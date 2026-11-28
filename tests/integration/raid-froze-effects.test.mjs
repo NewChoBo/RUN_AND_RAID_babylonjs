@@ -130,6 +130,42 @@ test('the oriented ice lance puts its tip on the simulated flight and final cont
   assert.ok(!mesh.isEnabled());
 });
 
+test('only a successful guard shows a ground-level sword orbit that moves with Froze and clears on expiry', (t) => {
+  const { scene, draw } = field(t);
+  const match = new RaidMatch(['froze', 'longshot', 'flare', 'hammer']);
+  const [froze] = match.runners;
+  const blades = () =>
+    scene.meshes.filter((m) => m.name === 'Froze orbiting ice blade' && m.isEnabled());
+  assert.ok(match.cast(0, 2));
+  draw(match);
+  assert.equal(blades().length, 0);
+  assert.ok(match.cast(2, 1));
+  match.step();
+  froze.heroView.iceCrystals = 0;
+  draw(match);
+  const active = blades(),
+    root = active[0].parent;
+  assert.equal(active.length, 4);
+  assert.ok(active.every((m) => !m.isPickable && m.geometry === active[0].geometry));
+  const before = root.rotation.y;
+  draw(match, 0.75);
+  assert.notEqual(root.rotation.y, before);
+  froze.x += 3;
+  froze.jumping = 12;
+  draw(match, 0, 0, true);
+  assert.equal(root.position.x, froze.x);
+  assert.ok(root.position.y > 0 && root.position.y < 0.4);
+  const still = root.rotation.y;
+  draw(match, 0.8, 0, true);
+  assert.equal(root.rotation.y, still);
+  draw({ ...match, runners: match.runners, iceLances: [], tick: 91, result: null });
+  assert.equal(blades().length, 0);
+  draw(match);
+  assert.deepEqual(blades(), active);
+  draw({ runners: match.runners, iceLances: [], tick: 3, result: { reason: 'time', winner: 0 } });
+  assert.equal(blades().length, 0);
+});
+
 test('spending the final crystal, passive recharge and match end are reflected immediately', (t) => {
   const { match, draw, crystals, lance } = field(t);
   for (let i = 0; i < 5; i++) {

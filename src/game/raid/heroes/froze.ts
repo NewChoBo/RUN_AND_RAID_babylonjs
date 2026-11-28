@@ -2,6 +2,7 @@ import { defineHero, type HeroCombat, type HeroEvents, type Hit } from './hero-d
 import type { RaidAttackEffect } from '../../../content/raid/attack-effects.ts';
 import { noAttack } from '../skills/attack-rule.ts';
 import { chartStats } from '../../../content/raid/base-stats.ts';
+import { originalCooldownSeconds } from '../../../content/raid/skill-cooldowns.ts';
 import { RAID_HZ } from '../raid-rules.ts';
 import { slow, stun } from '../raid-control.ts';
 import { sweep } from '../skills/skill-effects.ts';
@@ -9,10 +10,18 @@ import { sweep } from '../skills/skill-effects.ts';
 // The May 25 patch adds a short delay to basic attacks after Ice Blink. The exact duration is unknown.
 const blinkBasicRecoveryTicks = 6;
 export const ICE_CRYSTAL_CAPACITY = 5;
+// GM skill guide 5742 and balance patch 9789. Damage constants use the source game's scale.
+export const iceBlades = {
+  duration: 3 * RAID_HZ,
+  interval: RAID_HZ / 2,
+  radius: 6,
+  baseDamage: [19, 26, 33, 40],
+  chilledBonus: [4, 5, 6, 7],
+} as const;
 
 class Frostbite implements HeroEvents {
   private recharge = 3 * RAID_HZ;
-  readonly view = { iceCrystals: ICE_CRYSTAL_CAPACITY, guardUntil: 0 };
+  readonly view = { iceCrystals: ICE_CRYSTAL_CAPACITY, guardUntil: 0, iceBladesUntil: 0 };
   readonly chilledUntil = new Map<number | 'wagon', number>();
   onCast(_c: HeroCombat, skill: number) {
     if (skill < 3) this.view.iceCrystals -= skill === 1 ? 2 : 1;
@@ -30,19 +39,38 @@ class Frostbite implements HeroEvents {
   onIncomingHit(c: HeroCombat, hit: Hit, damageType: RaidAttackEffect['damage'] | undefined) {
     if (
       this.view.guardUntil <= c.tick() ||
-      hit.skill === undefined ||
       hit.rule?.piercesShield ||
-      (c.rulesVersion >= 41 && damageType !== 'magic')
+      (!(c.rulesVersion >= 42 && hit.bossLightning) &&
+        (hit.skill === undefined || (c.rulesVersion >= 41 && damageType !== 'magic')))
     )
       return false;
     this.view.guardUntil = 0;
+    if (c.rulesVersion >= 42) this.view.iceBladesUntil = c.tick() + iceBlades.duration;
     return true;
+  }
+  onBeforeHits(c: HeroCombat) {
+    const left = this.view.iceBladesUntil - c.tick();
+    if (
+      !this.view.iceBladesUntil ||
+      left < 0 ||
+      left >= iceBlades.duration ||
+      left % iceBlades.interval !== 0
+    )
+      return;
+    for (const id of c.enemies(c.self, iceBlades.radius))
+      c.strike(id, { powerScale: 0.2, recurring: true, effectStage: 'periodic' }, 2);
   }
   onOutgoingHit(c: HeroCombat, hit: Hit) {
     const chilled = (this.chilledUntil.get(hit.target) ?? 0) > c.tick();
     if (hit.skill === undefined && chilled) this.rechargeBy(RAID_HZ);
     if (hit.skill !== undefined && hit.skill !== 1)
       this.chilledUntil.set(hit.target, c.tick() + 4 * RAID_HZ);
+    if (hit.skill === 2 && hit.rule?.effectStage === 'periodic') {
+      const rank = (c.self.rageLoadout.iceShieldRank ?? 1) - 1;
+      const flat = iceBlades.baseDamage[rank]! + (chilled ? iceBlades.chilledBonus[rank]! : 0);
+      // Convert flat source HP to the remake scale, then add the scaled magic power contribution.
+      return Math.round(flat / 3 + hit.amount);
+    }
     return chilled ? Math.round(hit.amount * 1.25) : hit.amount;
   }
 }
@@ -84,6 +112,10 @@ export const froze = defineHero(
       apply(c, cast, state) {
         state.view.guardUntil = c.tick() + 2 * RAID_HZ;
         c.record(cast.skill, c.self);
+        if (c.rulesVersion >= 42)
+          return (
+            originalCooldownSeconds('froze', 2, c.self.rageLoadout.iceShieldRank ?? 1)! * RAID_HZ
+          );
       },
     },
     // Fifteen ticks stunned, then sixty ticks of slowed movement.

@@ -26,6 +26,7 @@ const damageToFull = {
 
 export interface RaidRageLoadout {
   readonly counterRank?: number;
+  readonly iceShieldRank?: number;
   readonly swiftRageBonus?: boolean;
 }
 
@@ -36,6 +37,15 @@ export function normalizeRaidRageLoadout(
   const rank = loadout?.counterRank;
   if (hero === 'rildin' && rank !== undefined && Number.isInteger(rank) && rank >= 2 && rank <= 4)
     return { counterRank: rank };
+  const shieldRank = loadout?.iceShieldRank;
+  if (
+    hero === 'froze' &&
+    shieldRank !== undefined &&
+    Number.isInteger(shieldRank) &&
+    shieldRank >= 2 &&
+    shieldRank <= 4
+  )
+    return { iceShieldRank: shieldRank };
   if (hero === 'swift' && loadout?.swiftRageBonus === true) return { swiftRageBonus: true };
   return {};
 }

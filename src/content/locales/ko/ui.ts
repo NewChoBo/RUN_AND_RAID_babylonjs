@@ -47,6 +47,7 @@ export const korean = {
   darkKnight: '다크기사',
   kaikenSet: '카이켄',
   draftPreview: '스킨은 경기에 적용 · 능력 옵션과 장비는 미리보기',
+  draftIceShieldApplied: '얼음 방패 레벨에 따라 칼날 피해와 재사용 시간이 달라집니다.',
   draftCounterApplied:
     '반격 랭크에 따라 막은 공격에서 얻는 분노가 늘어납니다. 장비와 능력 옵션은 미리보기입니다.',
   draftRageApplied:

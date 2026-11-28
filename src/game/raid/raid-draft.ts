@@ -93,6 +93,8 @@ export function isRageLoadout(hero: unknown, value: unknown): value is RaidRageL
   return Object.entries(value).every(([key, field]) => {
     if (key === 'counterRank')
       return hero === 'rildin' && Number.isInteger(field) && field >= 1 && field <= 4;
+    if (key === 'iceShieldRank')
+      return hero === 'froze' && Number.isInteger(field) && field >= 1 && field <= 4;
     return key === 'swiftRageBonus' && hero === 'swift' && typeof field === 'boolean';
   });
 }

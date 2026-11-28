@@ -56,6 +56,7 @@ export interface HeroView {
   readonly burns?: readonly { readonly target: RaidTarget; readonly next: number }[];
   readonly shieldMode?: boolean;
   readonly iceCrystals?: number;
+  readonly iceBladesUntil?: number;
   readonly orbTicks?: number;
   readonly poisonArmed?: boolean;
   readonly comboPoints?: number;
@@ -112,6 +113,7 @@ export interface HeroCombat extends CombatRead {
 }
 export interface Hit {
   from: number | null;
+  readonly bossLightning?: true;
   target: RaidTarget;
   amount: number;
   skill?: Skill;

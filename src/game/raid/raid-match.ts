@@ -185,7 +185,13 @@ export class RaidMatch implements RaidView {
   #result: RaidView['result'] = null;
   readonly #boss = new RaidBoss();
   readonly #bossHit = (slot: number, amount: number, stunTicks: number) => {
-    this.#hits.enqueue({ from: null, target: slot, amount, rule: { control: [stun(stunTicks)] } });
+    this.#hits.enqueue({
+      from: null,
+      bossLightning: true,
+      target: slot,
+      amount,
+      rule: { control: [stun(stunTicks)] },
+    });
   };
   readonly #hits: RaidHitResolution;
   readonly #projectiles = new RaidProjectiles();

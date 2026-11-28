@@ -32,6 +32,24 @@ test('Swift’s selected option is independent of her equipped outfit; Rildin us
   assert.equal(draftRageLoadout('hammer', draftPreset('hammer', { ranks: [1, 4, 1] })), undefined);
 });
 
+test('Froze’s E rank transfers from the draft to both peers and sets her shield cooldown', () => {
+  for (const rank of [1, 2, 3, 4]) {
+    const preset = draftPreset('froze', { ranks: [1, 1, rank] });
+    const rageLoadout = draftRageLoadout('froze', preset);
+    assert.deepEqual(rageLoadout, rank === 1 ? undefined : { iceShieldRank: rank });
+    const host = [
+      { actor: 1, hero: 'froze', rageLoadout },
+      { actor: 2, hero: 'flare' },
+    ];
+    for (const seats of [host, JSON.parse(JSON.stringify(host))]) {
+      assert.ok(isRaidRoster(seats));
+      const { match } = new RaidRound(seats);
+      assert.ok(match.cast(0, 2));
+      assert.equal(match.runners[0].cooldowns[2], (11 - rank) * 30);
+    }
+  }
+});
+
 test('a roster transfers ready and timed-out selections to the actor’s simulation slots on every peer', () => {
   const seats = draftMembers([], [9, 12]);
   const ready = readDraftChoice({
@@ -95,6 +113,9 @@ test('claimed previews discard their expired loadout on fallback and invalid wir
     ['rildin', { counterRank: '4' }],
     ['swift', { swiftRageBonus: 1 }],
     ['swift', { counterRank: 4 }],
+    ['froze', { iceShieldRank: 0 }],
+    ['froze', { iceShieldRank: 1.5 }],
+    ['rildin', { iceShieldRank: 4 }],
     ['hammer', { swiftRageBonus: true }],
     ['hammer', []],
     ['rildin', null],

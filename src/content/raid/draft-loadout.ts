@@ -112,6 +112,7 @@ export function draftRageLoadout(
   preset: DraftPreset,
 ): RaidRageLoadout | undefined {
   if (hero === 'rildin' && preset.ranks[1] > 1) return { counterRank: preset.ranks[1] };
+  if (hero === 'froze' && preset.ranks[2] > 1) return { iceShieldRank: preset.ranks[2] };
   if (
     hero === 'swift' &&
     draftCatalog.swift.skins.some((s) => s.art === preset.option && s.effect === 'rage')

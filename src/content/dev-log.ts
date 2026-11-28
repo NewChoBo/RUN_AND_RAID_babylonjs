@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T03:15+09:00',
+    tag: 'arena',
+    title: '프로즈 얼음 방패의 회전 칼날',
+    body: '프로즈가 얼음 방패로 적 마법 스킬이나 보스 번개를 막으면 발밑에 얼음 칼날이 생깁니다. 칼날은 3초간 프로즈를 따라 돌며 0.5초마다 주변 6m의 적을 공격합니다. 동상에 걸린 적에게는 추가 피해를 주고, 픽창에서 얼음 방패 레벨을 올리면 칼날이 강해지고 재사용 시간이 짧아집니다.',
+  },
+  {
     updatedAt: '2026-11-29T03:01+09:00',
     tag: 'arena',
     title: '공격별 방어 판정과 체력바의 보호막',

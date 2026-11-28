@@ -78,6 +78,34 @@ test('version 40 replays preserve the old Ice Shield and defense rules to the fi
   assert.deepEqual(player.match.damage, tape.damage);
 });
 
+test('an absorbed spell replays the v41 guard or the six v42 counter pulses through rewind and the final score', () => {
+  for (const [version, damage, enemyHp] of [
+    [41, [5158, 4914], 105],
+    [42, [5318, 5004], 64],
+  ]) {
+    const tape = {
+      version,
+      durationTicks: 9000,
+      heroes: ['froze', 'longshot', 'flare', 'hammer'],
+      loadouts: [{}, {}, {}, {}],
+      humanSlots: [0, 1, 2, 3],
+      events: [
+        { tick: 0, slot: 0, action: 'cast', payload: { skill: 2 } },
+        { tick: 0, slot: 2, action: 'cast', payload: { skill: 1 } },
+      ],
+      result: { reason: 'time', winner: 0 },
+      damage,
+    };
+    const player = new RaidReplayPlayer(tape);
+    player.seek(91);
+    assert.equal(player.match.runners[2].hp, enemyHp);
+    player.seek(1);
+    assert.equal(player.match.runners[0].heroView.iceBladesUntil, version === 42 ? 91 : 0);
+    player.seek(tape.durationTicks);
+    assert.deepEqual(player.match.damage, damage);
+  }
+});
+
 test('a solo replay regenerates bots, viewport changes and ordered inputs, including after a rewind', () => {
   let aspect = 1.3;
   const recorder = new RaidReplayRecorder();

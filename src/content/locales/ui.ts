@@ -50,6 +50,7 @@ const english = {
   darkKnight: 'Dark Knight',
   kaikenSet: 'Kaiken',
   draftPreview: 'Skin equipped in matches · stats and gear are previews',
+  draftIceShieldApplied: 'Ice Shield rank changes blade damage and cooldown.',
   draftCounterApplied:
     'Counter rank determines Rage gained on a parry. Gear and stat options are previews.',
   draftRageApplied:

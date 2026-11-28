@@ -59,7 +59,7 @@ export const raidText = defineMessages(
     hofFury: 'Remote Detonation',
     froze: 'Froze',
     frozeInfo:
-      'Blink behind a target with Ice Flash. It deals damage if Ice Lance has chilled the target. Ice Shield blocks one enemy magic skill. Frozen Ground stuns nearby enemies, then slows them.',
+      'Ice Blink moves behind a target and damages chilled enemies. When Ice Shield blocks an enemy spell or boss lightning, ice blades circle you for 3 seconds, striking every half second. Frozen Ground stuns nearby enemies, then slows them.',
     frozePulse: 'Ice Lance',
     frozeBolt: 'Ice Flash',
     frozeField: 'Ice Shield',

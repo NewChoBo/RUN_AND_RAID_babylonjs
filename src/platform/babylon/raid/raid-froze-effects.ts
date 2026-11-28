@@ -7,10 +7,12 @@ import {
   Vector3,
   type Mesh,
   type Scene,
+  type TransformNode,
 } from '@babylonjs/core';
 import { createFlightLights } from './raid-flight-lights.ts';
 import { raidLightMaterial } from './raid-light-sprite.ts';
-import { ICE_CRYSTAL_CAPACITY } from '../../../game/raid/heroes/froze.ts';
+import { ICE_CRYSTAL_CAPACITY, iceBlades } from '../../../game/raid/heroes/froze.ts';
+import { createFrostBladeOrbit } from './raid-frost-blades.ts';
 import { raidIceLancePosition } from '../../../game/raid/raid-ice-lances.ts';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
 import type { RaidPoint, RaidRunner, RaidView, Team } from '../../../game/raid/raid-view.ts';
@@ -48,6 +50,7 @@ export function createRaidFrozeEffects(scene: Scene) {
   const lights = createFlightLights(scene, 'Froze lance glint');
   const orbit: Mesh[] = [];
   const lances: Mesh[] = [];
+  const counters: TransformNode[] = [];
   const direction = new Vector3();
   let material: StandardMaterial | undefined;
   function piece(kind: 'orbit' | 'lance') {
@@ -97,7 +100,8 @@ export function createRaidFrozeEffects(scene: Scene) {
     team: Team,
     reducedMotion: boolean,
   ) => {
-    let crystalCount = 0,
+    let counterCount = 0,
+      crystalCount = 0,
       lanceCount = 0;
     const concealed = (r: RaidRunner) =>
       r.team !== team && (r.heroView.concealedUntil ?? 0) > view.tick;
@@ -105,8 +109,17 @@ export function createRaidFrozeEffects(scene: Scene) {
       const phase = reducedMotion ? 0 : ((view.tick + subtick) / RAID_HZ) * 2.5;
       for (const r of view.runners) {
         const count = r.heroView.iceCrystals ?? 0;
-        if (!count || r.respawn || r.hp <= 0 || concealed(r)) continue;
+        if (r.respawn || r.hp <= 0 || concealed(r)) continue;
         const center = positions[r.slot]!;
+        const left = (r.heroView.iceBladesUntil ?? 0) - view.tick - subtick;
+        if (left > 0) {
+          const ring = (counters[counterCount++] ??= createFrostBladeOrbit(scene));
+          const age = iceBlades.duration - left;
+          ring.position.set(center.x, 0.27, center.z);
+          ring.rotation.y = reducedMotion ? 0 : -(age * Math.PI) / RAID_HZ;
+          ring.setEnabled(true);
+        }
+        if (!count) continue;
         const height = raidRunnerHeight(r, subtick) + 1.18;
         for (let i = 0; i < count; i++) {
           const mesh = (orbit[crystalCount++] ??= piece('orbit'));
@@ -166,5 +179,6 @@ export function createRaidFrozeEffects(scene: Scene) {
     lights.end();
     for (let i = crystalCount; i < orbit.length; i++) orbit[i]!.setEnabled(false);
     for (let i = lanceCount; i < lances.length; i++) lances[i]!.setEnabled(false);
+    for (let i = counterCount; i < counters.length; i++) counters[i]!.setEnabled(false);
   };
 }

@@ -281,6 +281,8 @@ export function createDraftLoadout(changePreference: () => void) {
       // A timeout can assign an unpreviewed champion. Show the settings the host actually locked.
       if (locked && hero === 'rildin' && preset.ranks[1] !== (seatLoadout?.counterRank ?? 1))
         preset = { ...preset, ranks: [1, seatLoadout?.counterRank ?? 1, 1] };
+      if (locked && hero === 'froze' && preset.ranks[2] !== (seatLoadout?.iceShieldRank ?? 1))
+        preset = { ...preset, ranks: [1, 1, seatLoadout?.iceShieldRank ?? 1] };
       if (
         locked &&
         hero === 'swift' &&
@@ -295,9 +297,11 @@ export function createDraftLoadout(changePreference: () => void) {
       previewNote.data = t(
         hero === 'rildin'
           ? 'draftCounterApplied'
-          : hero === 'swift'
-            ? 'draftRageApplied'
-            : 'draftPreview',
+          : hero === 'froze'
+            ? 'draftIceShieldApplied'
+            : hero === 'swift'
+              ? 'draftRageApplied'
+              : 'draftPreview',
       );
       hideRankInfo();
       reference.href = 'https://cafe.naver.com/runandraid/' + draftCatalog[hero].article;
