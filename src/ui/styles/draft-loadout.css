@@ -1,222 +1,407 @@
-#overlay .runner-picker .raid-pick-profile {
+﻿/* Original pick window: roster and ranks on the left, portrait and equipment on the right. */
+#runner-picker {
+  --picker-gap: 3px;
+  --picker-metal: #71685a;
+  --picker-strip: linear-gradient(#403d39, #302e2b);
+  --picker-control: 44px;
+  width: min(calc(100dvw - 12px), 168dvh, 900px);
+  height: min(calc(100dvh - 10px), 540px);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: var(--picker-gap);
+  overflow: hidden;
+  border: 2px ridge #b2a58e;
+  border-radius: 5px;
+  background: #242322;
+  color: #f6efdf;
+  font: 600 clamp(12px, 2.8dvh, 15px)/1.2 var(--font-ui);
+}
+#runner-picker::backdrop,
+.draft-character-details::backdrop {
+  background: #080807b5;
+}
+#runner-picker[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--picker-gap);
+}
+.picker-roster,
+.picker-preview {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+}
+.picker-roster {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #282726;
+}
+#runner-picker h3,
+.draft-ranks header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 0;
+  padding: 3px 6px;
+  background: var(--picker-strip);
+  border-bottom: 1px solid var(--picker-metal);
+  font: 700 clamp(13px, 3.3dvh, 19px)/1.25 var(--font-ui);
+}
+#runner-picker .picker-clock,
+.draft-ranks header span {
+  font-size: 0.87em;
+  font-variant-numeric: tabular-nums;
+}
+#runner-picker .raid-pick-grid {
+  container-type: size;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  justify-items: center;
+  min-height: 0;
+  padding: 2px;
+  gap: var(--picker-gap);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #998e7d #292725;
+}
+#runner-picker .picker-roster .raid-pick-grid button {
   position: relative;
+  width: min(100%, max(44px, calc((100cqh - 2 * var(--picker-gap)) / 3)));
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border: 1px solid #82786b;
+  background: #262b31;
 }
-#overlay .runner-picker .raid-pick-profile > img {
-  height: clamp(65px, 27dvh, 176px);
-  width: 100%;
-  object-fit: cover;
-  object-position: var(--portrait-x, 50%) 32%;
-}
-#overlay .runner-picker .raid-pick-profile figcaption > strong {
+#runner-picker .raid-pick-grid img {
   position: absolute;
-  top: 4px;
-  left: 5px;
-  padding: 1px 4px;
-  font-size: clamp(11px, 2.8dvh, 15px);
-  line-height: 1.25;
+  inset: 0 auto auto 0;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+}
+#runner-picker .picker-roster button[aria-pressed='true'] {
+  border: 2px solid #f3d076;
+  box-shadow: 0 0 0 1px #423623;
+}
+#runner-picker .raid-pick-grid small {
+  position: absolute;
+  inset: auto 0 0 auto;
+  display: grid;
+  place-items: center;
+  padding: 2px;
   color: white;
-  background: #16120ec9;
+  background: #243e23ec;
 }
-#overlay .runner-picker .raid-pick-profile > img.archive-portrait {
-  object-fit: contain;
-  object-position: center;
-  background-color: #202733;
+.draft-ranks header span {
+  color: #e1cfa5;
 }
-.draft-kit {
-  padding: 3px 4px;
-  background: #38332d;
-  font-size: clamp(10px, 2.4dvh, 14px);
+.rank-slots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px;
+  align-items: center;
+  justify-items: center;
+  padding: 1px;
+  background: #302e2c;
 }
-#overlay .draft-kit .raid-pick-skills {
+.rank-slots > div {
+  display: grid;
+  width: 100%;
+  justify-items: center;
+  align-items: center;
+  grid-template-rows: repeat(3, var(--picker-control));
+}
+#runner-picker .rank-slots .rank-icon {
+  position: relative;
+  grid-row: 2;
+  display: grid;
+  place-items: center;
+  width: var(--picker-control);
+  max-width: 100%;
+  height: var(--picker-control);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.rank-icon img {
+  width: 89%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 1px solid #a59677;
+  border-radius: 50%;
+  background: #23282a;
+}
+.rank-icon b {
+  position: absolute;
+  align-self: center;
+  color: white;
+  font: 800 clamp(18px, 4.9dvh, 25px)/1 var(--font-ui);
+  text-shadow:
+    0 1px 4px #000,
+    1px 0 2px #000,
+    -1px 0 2px #000;
+}
+#runner-picker .rank-slots .ui-icon-button {
+  width: 100%;
+  height: var(--picker-control);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  color: #f5e7cc;
+  background: transparent;
+}
+.rank-slots .ui-icon-button svg {
+  box-sizing: content-box;
+  padding: 4px;
+  border: 1px solid #786f60;
+  border-radius: 3px;
+  background: linear-gradient(#534e47, #37332f);
+}
+#runner-picker .rank-slots .ui-icon-button:disabled {
+  opacity: 0.25;
+}
+#runner-picker .rank-slots > button {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--picker-control);
+  padding: 0 1px;
+  font: inherit;
+}
+#runner-picker .draft-kit {
+  padding: 4px;
+  background: #39352f;
+}
+#runner-picker .draft-kit .raid-pick-skills {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-items: start;
-  margin: 2px 0 0;
-  gap: 2px;
+  margin: 4px 0 0;
 }
 .draft-kit .raid-pick-skill {
   flex-direction: column;
   text-align: center;
-  line-height: 1.1;
 }
-.draft-ranks header {
+.picker-preview {
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'art' 'bonuses' 'actions';
+  gap: var(--picker-gap);
+}
+#runner-picker .picker-preview .raid-pick-profile {
+  position: relative;
+  grid-area: art;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--picker-metal);
+  background: #34312e;
+}
+#runner-picker .picker-preview .raid-pick-profile > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+  object-position: var(--portrait-x, 50%) 32%;
+}
+#runner-picker .picker-preview img.archive-portrait {
+  object-fit: contain;
+}
+#runner-picker .raid-pick-profile .draft-details-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  --ui-icon-size: 18px;
+  width: var(--picker-control);
+  height: var(--picker-control);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  color: white;
+  background: transparent;
+}
+.draft-details-button .ui-icon {
+  box-sizing: content-box;
+  padding: 4px;
+  border: 1px solid #b4a78a80;
+  border-radius: 3px;
+  background: #211e1ac9;
+}
+#runner-picker .raid-pick-profile figcaption > strong {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  padding: 2px 5px;
+  background: #191713c9;
+  color: white;
+  font: 750 clamp(13px, 3.4dvh, 19px)/1.25 var(--font-ui);
+}
+#runner-picker label:has(select) {
   display: flex;
   align-items: center;
   gap: 4px;
-  flex-wrap: wrap;
-  background: #403a34;
-  padding: 2px 4px;
-}
-.draft-ranks header span {
-  margin-left: auto;
-}
-.draft-ranks,
-.draft-loadout {
-  font-size: clamp(10px, 2.5dvh, 14px);
-}
-#overlay .draft-ranks header button {
-  min-width: 36px;
-  min-height: 24px;
-  padding: 0 3px;
-}
-.rank-slots {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 2px;
-  padding: 2px;
-  background: #292724;
-}
-.rank-slots > div {
-  display: grid;
-  justify-items: center;
-  align-items: center;
-  grid-template-rows: 1fr auto 1fr;
-}
-.rank-icon {
-  grid-row: 2;
-  width: min(100%, clamp(24px, 8.2dvh, 46px));
-  aspect-ratio: 1;
-  position: relative;
-  border: 1px solid #ac976d;
-  border-radius: 50%;
-  overflow: hidden;
-  background: #27221e;
-}
-.rank-icon img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.rank-icon b {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  color: #fff;
-  font: bold clamp(16px, 4dvh, 24px)/1 var(--font-ui);
-  text-shadow:
-    0 1px 3px black,
-    1px 1px 2px black,
-    -1px -1px 2px black;
-}
-#overlay .runner-picker .rank-slots button:not(.rank-icon) {
-  --ui-icon-size: 15px;
-  width: min(92%, 44px);
   min-width: 0;
-  min-height: clamp(26px, 6.8dvh, 36px);
-  padding: 0;
-  border: 1px solid #766957;
-  background: linear-gradient(#595045, #3c372f);
-  color: #fff0cf;
-  line-height: 1;
-  font-size: 1rem;
+  font: inherit;
 }
-#overlay .runner-picker .rank-slots button:disabled {
-  opacity: 0.56;
+#runner-picker select {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  min-height: var(--picker-control);
+  max-width: 100%;
+  padding: 0 4px;
+  font: inherit;
+  color: #f8f2e3;
+  background: #423e37;
+  border: 1px solid #796e5f;
+  border-radius: 3px;
+  text-overflow: ellipsis;
+}
+#runner-picker .draft-appearance {
+  position: absolute;
+  bottom: 3px;
+  left: 3px;
+  max-width: calc(100% - 6px);
+  background: #211e1bdc;
+}
+#runner-picker .draft-appearance select {
+  field-sizing: content;
+  background-color: transparent;
+}
+.draft-appearance > span,
+.draft-equipment > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.draft-appearance option {
+  color: #f6efdf;
+  background: #34312e;
+}
+#runner-picker .draft-rank-info {
+  position: absolute;
+  inset: auto 4px calc(var(--picker-control) + 8px);
+  margin: 0;
+  padding: 3px 6px;
+  color: #fff1be;
+  background: #241f18ee;
+  pointer-events: none;
+}
+.draft-loadout {
+  grid-area: bonuses;
+  display: grid;
+  gap: 2px;
+}
+.draft-option {
+  padding-inline: 5px 1px;
+  background: var(--picker-strip);
+}
+.draft-option select {
+  color: #d0f8b0;
 }
 .draft-skin-note {
-  display: block;
-  padding-inline: 3px;
-  color: #d3dca6;
-}
-#overlay .draft-loadout label {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 4px;
-  align-items: center;
-  padding: 1px 3px;
-}
-#overlay .draft-loadout select {
-  box-sizing: border-box;
-  min-width: 0;
-  width: 100%;
-  min-height: 26px;
-  padding: 1px;
-  font: inherit;
-  color: #f5e9d1;
-  background: #3c372e;
+  padding: 1px 5px;
+  color: #d0dba7;
 }
 .draft-gear {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 3px;
-  align-items: start;
-  background: #262321;
-  padding: 3px;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  background: #2e2b28;
 }
-#overlay .draft-gear ul {
+#runner-picker .draft-gear ul {
   display: block;
-  list-style: none;
-  padding: 0;
   margin: 0;
-}
-#overlay .draft-gear li {
-  border: 0;
   padding: 0;
-  color: #b2e59c;
-  line-height: 1.3;
+  list-style: none;
+  font-size: clamp(11px, 2.8dvh, 15px);
+}
+#runner-picker .draft-gear li {
+  padding: 0;
+  border: 0;
+  color: #b8e49b;
+  line-height: 1.25;
 }
 .draft-gear-items {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, clamp(26px, 7.5dvh, 42px));
   gap: 2px;
 }
-.draft-gear-items span {
-  width: clamp(24px, 7.3dvh, 41px);
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  background: #332e27;
-  color: #b9aa91;
-}
 .draft-gear-items img {
+  display: block;
   width: 100%;
-  height: 100%;
+  aspect-ratio: 1;
   object-fit: contain;
 }
-.draft-loadout > small {
-  display: block;
-  color: #d1c2a8;
-  padding-inline: 3px;
+#runner-picker footer {
+  grid-area: actions;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 3px;
+}
+.draft-equipment {
+  flex: 1;
+}
+#runner-picker footer button {
+  width: 35%;
+  min-height: var(--picker-control);
+  padding: 0 4px;
+  border-color: #bb5943;
+  background: linear-gradient(#ec482b, #a52011);
+  color: white;
+  font: 750 clamp(15px, 3.6dvh, 20px)/1 var(--font-ui);
 }
 .draft-character-details {
-  padding: 0 3px;
+  width: min(28rem, calc(100% - 20px));
+  max-height: calc(100dvh - 20px);
 }
-@media (max-height: 345px) {
-  .runner-picker > section {
-    grid-template-rows: auto minmax(96px, 1fr) auto;
+.draft-character-details > div {
+  padding: 8px 12px;
+}
+.draft-character-details p {
+  margin: 6px 0;
+}
+.draft-loadout-notes {
+  display: block;
+  margin-top: 8px;
+}
+.draft-character-details a {
+  color: #f5d899;
+}
+@media (pointer: fine) {
+  #runner-picker {
+    --picker-control: 38px;
+    height: min(88dvh, 540px);
+  }
+}
+/* Short landscape viewports can scroll each side without squeezing the controls. */
+@media (max-height: 330px) {
+  #runner-picker {
+    width: min(calc(100dvw - 8px), 680px);
+    height: calc(100dvh - 6px);
+  }
+  .picker-roster {
+    grid-template-rows: auto minmax(88px, 1fr) auto;
     overflow-y: auto;
-    overscroll-behavior: contain;
   }
-}
-
-#overlay .rank-slots button.rank-icon {
-  padding: 0;
-  min-width: 0;
-  min-height: 0;
-  width: min(100%, clamp(24px, 8.2dvh, 46px));
-  border-radius: 50%;
-}
-#overlay .draft-ranks > output {
-  margin: 0;
-  padding: 1px 4px;
-  color: #efd9a2;
-}
-@media (pointer: coarse) {
-  #overlay .runner-picker {
-    height: min(calc(100dvh - 8px), 560px);
-  }
-  #overlay .draft-ranks header button,
-  #overlay .runner-picker .rank-slots button,
-  #overlay .draft-loadout select {
-    min-height: var(--ui-touch-target);
-  }
-  #overlay .runner-picker .rank-slots button {
-    width: min(100%, var(--ui-touch-target));
-    min-width: 0;
-  }
-  #overlay .runner-picker .rank-slots button:not(.rank-icon) {
-    min-height: var(--ui-touch-target);
-    width: min(100%, var(--ui-touch-target));
+  .picker-preview {
+    grid-template-rows: minmax(92px, 1fr) auto auto;
+    overflow-y: auto;
   }
 }

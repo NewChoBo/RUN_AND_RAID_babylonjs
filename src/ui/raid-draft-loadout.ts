@@ -27,13 +27,16 @@ import { setSkillIcon } from './raid-skill-icon.ts';
 import { uiIcon } from './icons.ts';
 
 const battleSkills = ['Pulse', 'Bolt', 'Field', 'Fury'] as const;
+const rankInfoDurationMs = 4500;
 
-function selectField(parent: HTMLElement, label: UiMessage) {
+function selectField(label: UiMessage, className: string) {
   const row = document.createElement('label');
+  row.className = className;
+  const name = document.createElement('span');
+  name.textContent = t(label);
   const select = document.createElement('select');
-  row.append(t(label), select);
-  parent.append(row);
-  return select;
+  row.append(name, select);
+  return { row, select };
 }
 
 export function createDraftLoadout(changePreference: () => void) {
@@ -48,22 +51,29 @@ export function createDraftLoadout(changePreference: () => void) {
   const reset = document.createElement('button');
   reset.type = 'button';
   reset.textContent = t('resetRanks');
-  header.append(title, remaining, reset);
+  header.append(title, remaining);
   const row = document.createElement('div');
   row.className = 'rank-slots';
   const info = document.createElement('output');
+  info.className = 'draft-rank-info';
   info.hidden = true;
-  skills.append(header, row, info);
+  let rankInfoTimer: number | undefined;
+  function hideRankInfo() {
+    window.clearTimeout(rankInfoTimer);
+    info.hidden = true;
+  }
+  skills.append(header, row);
   const settings = document.createElement('section');
   settings.className = 'draft-loadout';
-  const art = selectField(settings, 'battleSkin');
+  const { row: appearance, select: art } = selectField('battleSkin', 'draft-appearance');
   const intrinsic = document.createElement('small');
   intrinsic.className = 'draft-skin-note';
-  settings.append(intrinsic);
-  const option = selectField(settings, 'skinEffect');
-  const gear = selectField(settings, 'equippedGear');
-  for (const key of ['empty', 'darkKnight', 'kaikenSet'] as const)
-    gear.add(new Option(t(key), key));
+  const { row: optionRow, select: option } = selectField('skinEffect', 'draft-option');
+  const { row: equipment, select: gear } = selectField('equippedGear', 'draft-equipment');
+  const examples = document.createElement('optgroup');
+  examples.label = t('gearExamples');
+  for (const key of ['darkKnight', 'kaikenSet'] as const) examples.append(new Option(t(key), key));
+  gear.append(new Option(t('empty'), 'empty'), examples);
   const equipped = document.createElement('div');
   equipped.className = 'draft-gear';
   const bonuses = document.createElement('ul');
@@ -72,13 +82,14 @@ export function createDraftLoadout(changePreference: () => void) {
   items.className = 'draft-gear-items';
   equipped.append(bonuses, items);
   const note = document.createElement('small');
+  note.className = 'draft-loadout-notes';
   const previewNote = document.createTextNode('');
   const reference = document.createElement('a');
   reference.append(t('skinReference'), ' ', uiIcon('external'));
   reference.target = '_blank';
   reference.rel = 'noopener noreferrer';
   note.append(previewNote, ' · ', reference);
-  settings.append(equipped, note);
+  settings.append(optionRow, intrinsic, equipped);
 
   const presets = new Map<CatalogHero, DraftPreset>();
   let selected: CatalogHero | undefined;
@@ -148,6 +159,7 @@ export function createDraftLoadout(changePreference: () => void) {
     row.append(cell);
     return { up, down, icon, image, level };
   });
+  row.append(reset);
   function explainRank(i: number) {
     if (!selected) return;
     const rank = preset.ranks[i]!;
@@ -155,15 +167,16 @@ export function createDraftLoadout(changePreference: () => void) {
     const name = raidText(`${selected}${battleSkills[slot]}`);
     const seconds = originalCooldownSeconds(selected, slot, rank);
     const battle = raidSkillCooldown(selected, slot) / RAID_HZ;
+    window.clearTimeout(rankInfoTimer);
+    info.hidden = false;
     info.textContent =
       t('rankValue', { skill: name, n: rank }) +
       (seconds === undefined ? '' : ' · ' + t('originalCooldown', { seconds })) +
       ' · ' +
       t('battleCooldown', {
-        skill: name,
         seconds: Number(battle.toFixed(2)),
       });
-    info.hidden = false;
+    rankInfoTimer = window.setTimeout(hideRankInfo, rankInfoDurationMs);
   }
   function updateRanks() {
     const left = remainingPoints(preset);
@@ -181,7 +194,7 @@ export function createDraftLoadout(changePreference: () => void) {
     }
   }
   reset.onclick = () => {
-    info.hidden = true;
+    hideRankInfo();
     const changedCounter = selected === 'rildin' && preset.ranks[1] > 1;
     preset.ranks = [1, 1, 1];
     updateRanks();
@@ -192,25 +205,20 @@ export function createDraftLoadout(changePreference: () => void) {
     bonuses.replaceChildren();
     items.replaceChildren();
     const page = equipmentPages[preset.gear];
-    for (let i = 0; i < 4; i++) {
-      const piece = page[i];
+    equipped.hidden = !page.length;
+    for (const piece of page) {
       const slot = document.createElement('span');
-      if (piece) {
-        const image = document.createElement('img');
-        image.alt = t(piece.item);
-        image.referrerPolicy = 'no-referrer';
-        image.src = gearIcon(piece.item);
-        slot.append(image);
-        const lines = piece.stats.map(([stat, value]) => t(stat) + ' ' + value);
-        slot.title = t(piece.item) + ' · ' + lines.join(', ');
-        for (const line of lines) {
-          const li = document.createElement('li');
-          li.textContent = line;
-          bonuses.append(li);
-        }
-      } else {
-        slot.textContent = '—';
-        slot.setAttribute('aria-label', t('emptySlot'));
+      const image = document.createElement('img');
+      image.alt = t(piece.item);
+      image.referrerPolicy = 'no-referrer';
+      image.src = gearIcon(piece.item);
+      slot.append(image);
+      const lines = piece.stats.map(([stat, value]) => t(stat) + ' ' + value);
+      slot.title = t(piece.item) + ' · ' + lines.join(', ');
+      for (const line of lines) {
+        const li = document.createElement('li');
+        li.textContent = line;
+        bonuses.append(li);
       }
       items.append(slot);
     }
@@ -247,12 +255,17 @@ export function createDraftLoadout(changePreference: () => void) {
   return {
     skills,
     settings,
+    appearance,
+    gear: equipment,
+    notes: note,
+    rankInfo: info,
     outfit: () => (selected ? art.value || undefined : undefined),
     rageLoadout: () => (selected ? draftRageLoadout(selected, preset) : undefined),
     show(hero: RaidHero, locked: boolean, seatOutfit?: string, seatLoadout?: RaidRageLoadout) {
       const active = hasDraftCatalog(hero);
-      skills.hidden = settings.hidden = !active;
+      for (const part of [skills, settings, appearance, equipment, note]) part.hidden = !active;
       if (!active) {
+        hideRankInfo();
         selected = undefined;
         return;
       }
@@ -286,7 +299,7 @@ export function createDraftLoadout(changePreference: () => void) {
             ? 'draftRageApplied'
             : 'draftPreview',
       );
-      info.hidden = true;
+      hideRankInfo();
       reference.href = 'https://cafe.naver.com/runandraid/' + draftCatalog[hero].article;
       slots.forEach(({ up, down, icon, image }, i) => {
         const suffix = battleSkills[i - 1];
@@ -315,7 +328,7 @@ export function createDraftLoadout(changePreference: () => void) {
         art.add(
           new Option(outfit.clips.length ? name : name + ' · ' + t('missingMotion'), outfit.id),
         );
-        if (effect) option.add(new Option(name + ' · ' + bonus, skin.art));
+        if (effect) option.add(new Option(bonus + ' · ' + name, skin.art));
       }
       option.disabled = locked || !option.length;
       if (!option.length) option.add(new Option(t('unconfirmedEffect'), preset.option));

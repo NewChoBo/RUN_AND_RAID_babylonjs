@@ -10,7 +10,7 @@ import { officialGuides } from '../content/raid/official-guides.ts';
 import { battleIconIndex, skillLabel } from './raid-skill-icon.ts';
 import { createDraftChat } from './raid-draft-chat.ts';
 import { RAID_ROOM_CAPACITY } from '../content/raid/match-format.ts';
-import { uiIcon } from './icons.ts';
+import { setButtonIcon, uiIcon } from './icons.ts';
 import {
   isRaidRoster,
   pickNumber,
@@ -53,7 +53,7 @@ export function createRaidLobby(
   });
   const chat = createDraftChat(actions.chat);
   const toolbarChat = document.querySelector<HTMLButtonElement>('[data-room-chat]')!;
-  toolbarChat.onclick = () => chat.open.click();
+  toolbarChat.onclick = chat.open;
   const code = document.createElement('input');
   code.placeholder = t('roomCode');
   code.setAttribute('aria-label', t('roomCode'));
@@ -90,6 +90,7 @@ export function createRaidLobby(
   const clockLabel = versus.querySelector('span')!;
   const roomTime = versus.querySelector('time')!;
   const picker = document.createElement('dialog');
+  picker.id = 'runner-picker';
   picker.className = 'runner-picker';
   picker.setAttribute('aria-label', uiText('chooseCharacter'));
   const confirm = document.createElement('button');
@@ -98,7 +99,7 @@ export function createRaidLobby(
     const own = seats.find((seat) => seat.actor === self);
     if (own && !own.hero && (own.preferred !== preview || own.outfit !== loadout.outfit()))
       changePreference();
-    picker.close();
+    closePicker();
   };
   const draft = document.createElement('div');
   draft.className = 'raid-draft';
@@ -138,16 +139,30 @@ export function createRaidLobby(
   source.rel = 'noopener noreferrer';
   guide.append(guideTitle, originalSkills, source);
   const loadout = createDraftLoadout(changePreference);
-  const more = document.createElement('details');
-  more.className = 'draft-character-details';
-  const moreTitle = document.createElement('summary');
-  moreTitle.textContent = uiText('championDetails');
-  more.append(moreTitle, baseStats, detail, skills, guide);
+  const more = document.createElement('dialog');
+  more.className = 'ui-dialog draft-character-details';
+  more.setAttribute('aria-labelledby', 'draft-details-title');
+  const moreHeader = document.createElement('header');
+  moreHeader.className = 'ui-dialog-header';
+  const moreTitle = document.createElement('h2');
+  moreTitle.id = 'draft-details-title';
+  const dismissDetails = document.createElement('button');
+  setButtonIcon(dismissDetails, 'close', uiText('close'));
+  dismissDetails.onclick = () => more.close();
+  moreHeader.append(moreTitle, dismissDetails);
+  const moreBody = document.createElement('div');
+  moreBody.append(baseStats, detail, skills, loadout.notes, guide);
+  more.append(moreHeader, moreBody);
+  const detailsButton = document.createElement('button');
+  setButtonIcon(detailsButton, 'more', uiText('championDetails'));
+  detailsButton.classList.add('draft-details-button');
+  detailsButton.setAttribute('aria-haspopup', 'dialog');
+  detailsButton.onclick = () => more.showModal();
   function changePreference() {
     actions.prefer(preview, loadout.outfit(), loadout.rageLoadout());
     paint();
   }
-  caption.append(heroName, loadout.settings, more);
+  caption.append(heroName, detailsButton, loadout.appearance, loadout.rankInfo);
   profile.append(portrait, caption);
   const notice = document.createElement('p');
   notice.className = 'draft-notice';
@@ -247,8 +262,8 @@ export function createRaidLobby(
     }
     const kit = heroKit(preview);
     const catalogued = hasDraftCatalog(preview);
-    if (guide.dataset.hero !== preview) more.open = kit !== preview;
     heroName.textContent = t(preview);
+    moreTitle.textContent = t(preview) + ' · ' + uiText('championDetails');
     if (guide.dataset.hero !== preview) {
       guide.dataset.hero = preview;
       guide.open = false;
@@ -257,7 +272,7 @@ export function createRaidLobby(
       guide.hidden = !original;
       portrait.classList.toggle('archive-portrait', !catalogued);
       kitPanel.hidden = catalogued;
-      if (catalogued) more.insertBefore(skills, guide);
+      if (catalogued) moreBody.insertBefore(skills, loadout.notes);
       else {
         kitTitle.textContent =
           kit !== hero ? t('borrowedKit') + ' · ' + t(kit) : t('practiceRunner') + ' · ' + t(hero);
@@ -325,10 +340,18 @@ export function createRaidLobby(
   choose.textContent = uiText('chooseCharacter');
   choose.onclick = () => picker.showModal();
   const selection = document.createElement('section');
+  selection.className = 'picker-roster';
   selection.append(title, cards, loadout.skills, kitPanel);
   const pickerTools = document.createElement('footer');
-  pickerTools.append(chat.open, confirm);
-  picker.append(selection, profile, pickerTools);
+  pickerTools.append(loadout.gear, confirm);
+  const selectionPreview = document.createElement('div');
+  selectionPreview.className = 'picker-preview';
+  selectionPreview.append(profile, loadout.settings, pickerTools);
+  picker.append(selection, selectionPreview, more);
+  function closePicker() {
+    more.close();
+    picker.close();
+  }
   draft.append(choose, lock);
   group.append(teams, versus, notice, chat.dock, draft, picker, chat.dialog);
   function button(label: string, click: () => void) {
@@ -412,7 +435,7 @@ export function createRaidLobby(
       self = 0;
       preview = actions.selected();
       chat.reset();
-      picker.close();
+      closePicker();
     }
     group.classList.toggle('drafting', stage === 'draft');
     parent.classList.toggle('in-room', room);
@@ -437,12 +460,12 @@ export function createRaidLobby(
       toolbarChat.disabled = true;
       dialog.close();
       chat.reset();
-      picker.close();
+      closePicker();
     },
     closePicker() {
       window.clearTimeout(clockTimer);
       chat.dialog.close();
-      if (picker.open) picker.close();
+      closePicker();
     },
     chat(actor: number, text: string) {
       const n = pickNumber(seats.findIndex((seat) => seat.actor === actor));

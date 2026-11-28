@@ -293,61 +293,13 @@
 #overlay .drafting > .raid-draft button:last-child {
   order: -1;
 }
-#overlay .runner-picker {
-  width: min(94vw, 145dvh, 900px);
-  height: min(86dvh, 540px);
-  max-height: calc(100% - 8px);
-  padding: 5px;
-  overflow: hidden;
-  color: #f3ead5;
-  background: #262422;
-  border: 3px ridge #ada28c;
-}
-.runner-picker::backdrop,
 .draft-chat-dialog::backdrop {
   background: #000b;
-}
-#overlay .runner-picker[open] {
-  display: grid;
-  grid-template: minmax(0, 1fr) auto / repeat(2, minmax(0, 1fr));
-  gap: 5px;
-}
-.runner-picker > section {
-  min-height: 0;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-}
-#overlay .runner-picker h3 {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  margin: 0;
-  padding: 0.25em 0.4em;
-  background: #403a34;
-}
-#overlay .runner-picker .raid-pick-grid {
-  overflow-y: auto;
-  min-height: 0;
-  align-content: start;
-  grid-auto-rows: max-content;
-  overscroll-behavior: contain;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 3px;
-  gap: 3px;
 }
 @media (pointer: coarse) {
   .team-versus .draft-room-info:has(.draft-room-code) {
     row-gap: 10px;
   }
-}
-#overlay .runner-picker .raid-pick-grid img {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  max-width: none;
-  height: auto;
-  pointer-events: none;
 }
 .raid-lobby
   img:is([data-hero='hammer'], [data-hero='abyss'], [data-hero='jade'], [data-hero='kali']) {
@@ -359,57 +311,6 @@
 .raid-lobby img:is([data-hero='kaiken'], [data-hero='swift']) {
   --portrait-x: 32%;
 }
-#overlay .runner-picker .raid-pick-profile {
-  grid-column: 2;
-  grid-row: 1;
-  margin: 0;
-  padding: 0;
-}
-#overlay .runner-picker .raid-pick-profile > img {
-  height: clamp(72px, 32vh, 270px);
-  max-height: none;
-  object-fit: contain;
-}
-#overlay .runner-picker .raid-pick-grid button {
-  width: 100%;
-  min-width: 0;
-  aspect-ratio: 1;
-  min-height: 0;
-  overflow: hidden;
-  padding: 0;
-  background: #202733;
-}
-.runner-picker .raid-pick-grid button small {
-  --ui-icon-size: 1em;
-  display: grid;
-  place-items: center;
-  position: absolute;
-  inset: auto 1px 1px auto;
-  padding: 1px 3px;
-  color: white;
-  background: #201b16cf;
-  font-size: clamp(10px, 2.3dvh, 14px);
-  line-height: 1.2;
-}
-#overlay .runner-picker .raid-pick-profile {
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-.runner-picker footer {
-  grid-column: 1 / -1;
-  display: flex;
-  gap: 4px;
-}
-#overlay .runner-picker footer button {
-  padding: 2px 8px;
-}
-#overlay .runner-picker footer button:last-child {
-  margin-left: auto;
-  width: clamp(76px, 19%, 140px);
-  color: white;
-  background: linear-gradient(#f64222, #ab1204);
-}
-
 #overlay .drafting > .draft-chat-dock {
   grid-area: 2 / 1;
   margin: 0;
@@ -508,15 +409,6 @@
 .draft-chat-expand {
   display: none;
 }
-@media (max-height: 345px) {
-  #overlay .runner-picker {
-    width: min(96vw, 205dvh);
-    height: calc(100dvh - 8px);
-  }
-  #overlay .runner-picker .raid-pick-grid {
-    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
-  }
-}
 @media (max-height: 290px) {
   #overlay:has(.drafting) {
     width: min(100%, 194dvh);
@@ -565,13 +457,6 @@
     font-size: 11px;
     grid-area: auto;
   }
-  #overlay .runner-picker {
-    width: min(94vw, 200dvh);
-  }
-  #overlay .runner-picker footer button {
-    min-width: 44px;
-    padding-inline: 4px;
-  }
 }
 .raid-original-guide {
   margin-top: 0.4em;
@@ -603,15 +488,6 @@
   height: 24px;
   flex: none;
 }
-@media (max-height: 480px) {
-  #overlay .runner-picker .raid-pick-grid button {
-    font-size: 0.7rem;
-  }
-  #overlay .runner-picker .raid-pick-profile p {
-    font-size: 0.7rem;
-  }
-}
-
 .touch-picker {
   width: min(94vw, 780px);
   max-height: 90dvh;

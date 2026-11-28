@@ -77,14 +77,11 @@ export function createDraftChat(send: (text: string) => void) {
   dialog.onclose = () => {
     if (!dialog.open) dock.append(pane);
   };
-  const open = document.createElement('button');
-  open.type = 'button';
-  open.textContent = uiText('teamChat');
-  open.setAttribute('aria-haspopup', 'dialog');
-  open.onclick = expand.onclick = () => {
+  function open() {
     dialog.prepend(pane);
     dialog.showModal();
-  };
+  }
+  expand.onclick = open;
   function reset() {
     dialog.close();
     dock.append(pane);

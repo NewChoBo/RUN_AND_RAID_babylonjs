@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T01:00+09:00',
+    tag: 'controls',
+    title: '모바일 주자 선택창의 얼굴 목록과 장비 배치',
+    body: '가로형 휴대폰에서 주자 얼굴을 다섯 칸씩 세 줄로 봅니다. 왼쪽 아래에서 스킬 포인트를 조절하고, 오른쪽 일러스트에서 스킨을 고릅니다. 장비 선택 옆의 확인을 누르면 팀 채팅과 준비 버튼이 있는 대기실로 돌아갑니다.',
+  },
+  {
     updatedAt: '2026-11-29T00:50+09:00',
     tag: 'arena',
     title: '돌길 위의 전기 기둥과 명중 순간의 타격감',
