@@ -93,6 +93,7 @@ export const korean = {
   language: '언어',
   battleSounds: '전투 효과음',
   showMatchPerformance: 'FPS와 핑 표시',
+  hitCameraShake: '강타 시 화면 흔들림',
   graphics: '그래픽',
   lowerGraphics: '그래픽 품질 낮추기',
   raiseGraphics: '그래픽 품질 높이기',

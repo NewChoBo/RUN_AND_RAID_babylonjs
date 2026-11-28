@@ -20,9 +20,9 @@ const setupTicks = 36;
 const frostMuzzleY = 0.65;
 const frostMetresPerTick = 36 / RAID_HZ;
 const hits = [
-  { powerScale: 0.9 },
-  { powerScale: 1.3, control: [slow(RAID_HZ, 15)] },
-  { powerScale: 0.8 },
+  { powerScale: 0.9, recurring: true },
+  { powerScale: 1.3, recurring: true, control: [slow(RAID_HZ, 15)] },
+  { powerScale: 0.8, recurring: true },
 ] as const;
 interface Installation extends HofTurret {
   next: number;
@@ -99,7 +99,13 @@ class Workshop {
         else c.strike(target, hits[t.slot], t.slot, false, shot);
       }
       if (overload)
-        c.strike(target, { powerScale: 0.7, control: [silence(RAID_HZ)] }, 2, false, shot);
+        c.strike(
+          target,
+          { powerScale: 0.7, recurring: true, control: [silence(RAID_HZ)] },
+          2,
+          false,
+          shot,
+        );
     }
   }
   advanceProjectiles(c: HeroCombat) {

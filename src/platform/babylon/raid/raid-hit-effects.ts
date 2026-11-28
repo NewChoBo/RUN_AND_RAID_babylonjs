@@ -1,6 +1,7 @@
 import { Color3, Mesh, MeshBuilder, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
 import type { RaidAttackVisual } from '../../../content/raid/attack-effects.ts';
-import type { RaidView, Team } from '../../../game/raid/raid-view.ts';
+import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/impact-feedback.ts';
+import type { RaidHealthChange, RaidTarget, RaidView, Team } from '../../../game/raid/raid-view.ts';
 import { raidRoadTravel } from '../../../game/raid/runner-motion.ts';
 import { createFlame } from './raid-ignition.ts';
 import { raidLightMaterial } from './raid-light-sprite.ts';
@@ -18,6 +19,40 @@ export const attackColors: Record<RaidAttackVisual, string> = {
 
 type HitVisual = Exclude<RaidAttackVisual, 'heal' | 'support'>;
 type HitBurst = { body: Mesh; light?: Mesh };
+type ImpactGlint = { mesh: Mesh; intensity: number };
+const { durationTicks: glintTicks, heavyWidth, lightWidth } = RAID_IMPACT_FEEDBACK.glint;
+
+// One sharp contact at each recipient, before the wider elemental debris opens.
+function drawImpactGlint(
+  accents: Map<RaidTarget, ImpactGlint>,
+  hit: RaidHealthChange,
+  body: Mesh,
+  age: number,
+) {
+  if (age >= glintTicks || hit.impact === 'repeated') return;
+  const life = 1 - age / glintTicks;
+  const heavy = hit.impact === 'heavy';
+  const intensity = (heavy ? 1 : 0.72) * life;
+  let accent = accents.get(hit.target);
+  if (accent && intensity <= accent.intensity) return;
+  const scene = body.getScene();
+  if (!accent) {
+    const mesh = MeshBuilder.CreatePlane('impact glint', { size: 1 }, scene);
+    mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
+    mesh.isPickable = false;
+    mesh.rotation.z = -0.38;
+    accent = { mesh, intensity: 0 };
+    accents.set(hit.target, accent);
+  }
+  accent.intensity = intensity;
+  const glint = accent.mesh;
+  glint.material = raidLightMaterial(scene, attackColors[hit.visual], 'glint');
+  glint.position.copyFrom(body.position);
+  glint.position.z -= 0.08;
+  const size = (heavy ? heavyWidth : lightWidth) * (0.7 + 0.3 * life);
+  glint.scaling.set(size, size * 0.7, 1);
+  glint.visibility = intensity;
+}
 
 // One small additional billboard for the heat shimmer, ice glint or electric afterglow.
 const contactLights = {
@@ -71,8 +106,8 @@ function fragments(scene: Scene, kind: 'physical' | 'ice' | 'poison') {
         : MeshBuilder.CreatePolyhedron('chip', { type: 1, size: 1 }, scene);
     if (kind === 'poison') piece.scaling.set(0.88, 1.3, 0.85);
     else {
-      const thin = kind === 'physical' ? 0.026 : 0.095;
-      piece.scaling.set(thin, kind === 'physical' ? 0.32 : 0.22, thin);
+      const thin = kind === 'physical' ? 0.047 + 0.009 * (i % 3) : 0.095;
+      piece.scaling.set(thin, kind === 'physical' ? 0.23 + 0.085 * (i % 3) : 0.22, thin);
       piece.rotation.z = -angle;
     }
     piece.position.set(0.34 * Math.sin(angle), 0.34 * Math.cos(angle), 0);
@@ -119,6 +154,7 @@ export function createRaidHitEffects(scene: Scene, fire: StandardMaterial) {
   }
   const pool = new Map<HitVisual, HitBurst[]>();
   const used = new Map<HitVisual, number>();
+  const accents = new Map<RaidTarget, ImpactGlint>();
   return (
     view: RaidView,
     subtick: number,
@@ -127,6 +163,7 @@ export function createRaidHitEffects(scene: Scene, fire: StandardMaterial) {
     roadTick = view.tick + subtick,
   ) => {
     used.clear();
+    for (const accent of accents.values()) accent.intensity = 0;
     for (const hit of view.healthChanges) {
       const kind = hit.visual;
       // Boss discharges and positive health changes already have their own contact effects.
@@ -187,10 +224,12 @@ export function createRaidHitEffects(scene: Scene, fire: StandardMaterial) {
       );
       mesh.visibility = opacity;
       mesh.setEnabled(true);
+      if (!reducedMotion) drawImpactGlint(accents, hit, mesh, age);
       if (!reducedMotion && (kind === 'fire' || kind === 'ice' || kind === 'lightning'))
         drawContactLight(burst, kind, t);
       else burst.light?.setEnabled(false);
     }
+    for (const accent of accents.values()) accent.mesh.setEnabled(accent.intensity > 0);
     for (const [kind, meshes] of pool)
       for (let i = used.get(kind) ?? 0; i < meshes.length; i++) {
         meshes[i]!.body.setEnabled(false);

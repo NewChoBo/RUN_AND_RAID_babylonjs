@@ -33,7 +33,7 @@ class Ignition implements HeroEvents {
     this.view.burns = this.view.burns.filter((burn) => {
       if (!c.position(burn.target)) return false;
       if (c.tick() >= burn.next) {
-        c.strike(burn.target, { powerScale: 1 }, 2);
+        c.strike(burn.target, { powerScale: 1, recurring: true }, 2);
         burn.next += RAID_HZ;
         burn.remaining--;
       }

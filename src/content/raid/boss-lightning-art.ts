@@ -3,7 +3,7 @@ export const RAID_LIGHTNING_ART = {
   zigzag: { glow: [0.4, 0.83, 0.07], core: [1, 1, 0.6] },
   groundOffsetMetres: 0.045,
   pillar: {
-    heightMetres: 5.8,
+    heightMetres: 8.5,
     warningWidthScale: 0.47,
     warningHeightScale: 0.48,
     warningHeightGrowth: 0.16,

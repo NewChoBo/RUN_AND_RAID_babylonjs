@@ -4,6 +4,7 @@ import { RaidHitResolution } from '../../src/game/raid/combat/hit-resolution.ts'
 import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
 import { HEROES, RaidMatch, RAID_HZ, WAGON_HP } from '../../src/game/raid/raid-match.ts';
 import { RaidBoss } from '../../src/game/raid/raid-boss.ts';
+import { raidImpactCameraLift } from '../../src/platform/babylon/raid/raid-camera-impact.ts';
 
 function fight() {
   const { runners } = new RaidMatch(['rime', 'rend', 'jade', 'bastion']);
@@ -40,6 +41,38 @@ test('armor and magic resistance use the damage school of each impact, including
   assert.equal(impact(1, 2, { skill: 0 }), 66);
   assert.equal(impact(null, 2), 100);
   assert.equal(impact(1, 'wagon', { skill: 0 }), 100);
+});
+
+test('only substantial resolved direct hits trigger a short local camera response', () => {
+  const { hits, runners } = fight();
+  const victim = runners[2];
+  const strike = (overrides) =>
+    hits.enqueue({ from: 0, target: 'wagon', amount: 30, ...overrides });
+  strike({});
+  strike({ skill: 0, amount: 23 });
+  strike({ skill: 0, amount: 24 });
+  strike({ skill: 1, rule: { recurring: true } });
+  strike({ from: null, target: victim.slot, amount: 24 });
+  hits.resolve(40);
+  const [basic, weak, heavy, repeated, boss] = hits.healthChanges;
+  assert.deepEqual(
+    hits.healthChanges.map((hit) => hit.impact),
+    ['light', 'light', 'heavy', 'repeated', 'heavy'],
+  );
+  assert.equal(raidImpactCameraLift([basic, weak, repeated], 40, 0), 0);
+  assert.equal(raidImpactCameraLift([heavy], 40, 1), 0);
+  assert.equal(raidImpactCameraLift([heavy], 39.9, 0), 0);
+  const peak = raidImpactCameraLift([heavy], 40, 0);
+  assert.ok(peak > 0 && peak < 0.06);
+  assert.equal(raidImpactCameraLift([heavy, heavy], 40, 0), peak);
+  assert.equal(raidImpactCameraLift([boss], 40, victim.slot), peak);
+  assert.ok(Math.abs(raidImpactCameraLift([heavy], 41.25, 0)) < peak);
+  assert.equal(raidImpactCameraLift([heavy], 44, 0), 0);
+  victim.barrier = { amount: 23, ticks: 20 };
+  strike({ from: null, target: victim.slot, amount: 24 });
+  hits.resolve(45);
+  assert.equal(hits.healthChanges.at(-1).amount, -1);
+  assert.equal(hits.healthChanges.at(-1).impact, 'light');
 });
 
 test('a full-health Longshot survives Hammer’s opening combo and falls to sustained basics', (t) => {

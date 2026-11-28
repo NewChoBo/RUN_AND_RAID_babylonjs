@@ -6,6 +6,8 @@ import type { RaidPoint } from '../raid-view.ts';
 export interface HitRule {
   readonly powerScale: number;
   readonly effectStage?: 'periodic';
+  /** Ongoing pulses or automatic rounds use a quieter contact cue. */
+  readonly recurring?: true;
   readonly control?: readonly CrowdControlEffect[];
   readonly displacement?: 'pull' | 'push';
   readonly displacementOrigin?: RaidPoint;

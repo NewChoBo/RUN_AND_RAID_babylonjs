@@ -18,9 +18,11 @@ test('the performance HUD defaults on for existing players and keeps an explicit
   assert.equal(sanitizePreferences(null).showPerformance, true);
   const controls = createPreferences(storage);
   assert.equal(controls.get().showPerformance, true);
-  controls.set({ ...controls.get(), showPerformance: false });
+  assert.equal(controls.get().hitCameraShake, false);
+  controls.set({ ...controls.get(), showPerformance: false, hitCameraShake: true });
   const reloaded = createPreferences(storage);
   assert.equal(reloaded.get().showPerformance, false);
+  assert.equal(reloaded.get().hitCameraShake, true);
   assert.equal(reloaded.get().raidSkillSize, 125);
 });
 

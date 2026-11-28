@@ -710,7 +710,15 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     if (reducedMotion.matches && state === 'ending') showResultSheet();
   });
   function renderCourse(dt: number, subtick: number, waitingSeconds?: number) {
-    course.render(match, dt, subtick, slot, matchOutfits, waitingSeconds);
+    course.render(
+      match,
+      dt,
+      subtick,
+      slot,
+      matchOutfits,
+      waitingSeconds,
+      device.get().hitCameraShake,
+    );
     hud.drawCombatNumbers(
       match.healthChanges,
       match.tick + subtick,

@@ -15,8 +15,9 @@ export function triggerAttack(
   target?: RaidTarget,
 ) {
   if (attack.kind === 'area' && attack.on === event) {
+    const hit = event === 'spinPulse' ? { ...attack.hit, recurring: true as const } : attack.hit;
     for (const id of areaTargets(combat, attack.area, center, areaRadius(attack.area, combat)))
-      combat.strike(id, attack.hit, skill);
+      combat.strike(id, hit, skill);
   }
   if (
     attack.kind === 'direct' &&

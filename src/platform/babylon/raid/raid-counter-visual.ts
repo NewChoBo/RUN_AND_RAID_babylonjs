@@ -1,9 +1,12 @@
 import {
   Color3,
   Constants,
+  Matrix,
+  Mesh,
   MeshBuilder,
   ShaderMaterial,
   TransformNode,
+  VertexData,
   type Scene,
 } from '@babylonjs/core';
 import { RAID_LIGHTNING_ART } from '../../../content/raid/boss-lightning-art.ts';
@@ -25,17 +28,18 @@ const electricShader = {
     attribute vec2 uv;
     uniform mat4 worldViewProjection;
     varying vec2 coord;
-    varying float upright;
+    varying float upright, cornerSide;
     void main() {
       coord = uv;
       upright = 1.0 - abs(normal.y);
+      cornerSide = upright > 0.5 && abs(position.z) > 0.01 ? sign(position.x) : 0.0;
       gl_Position = worldViewProjection * vec4(position, 1.0);
     }`,
   fragmentSource: `
     precision highp float;
     varying vec2 coord;
-    varying float upright;
-    uniform float age, seed, strength, pillarWave, groundAspect, strike, bankEdges;
+    varying float upright, cornerSide;
+    uniform float age, seed, strength, groundAspect, strike, bankEdges;
     uniform vec3 glowColor, coreColor;
 
     float hash(float x) { return fract(sin(x * 12.9898 + seed) * 4375.17); }
@@ -47,54 +51,39 @@ const electricShader = {
     bool hasOutsideEdge(float x) {
       return x < 0.0 ? mod(bankEdges, 2.0) > 0.5 : bankEdges >= 2.0;
     }
-    vec3 pillarGround(vec2 p, float frame) {
-      // A translucent fill and a bright outer edge cover exactly the collidable road.
-      float edge = (1.0 - abs(p.y)) * groundAspect;
-      if (hasOutsideEdge(p.x)) edge = min(edge, 1.0 - abs(p.x));
-      float lip = exp(-9.0 * edge);
-      float rim = exp(-35.0 * edge);
-      float reach = abs(p.x);
-      float bend = 4.0 * reach * (1.0 - reach);
-      // Pin the ends at each cell centre and seam so currents meet across adjacent cells.
-      float fork = bend * (0.31 + 0.32 * jag(p.x * 6.0, frame));
-      float split = bend * (-0.21 + 0.20 * jag(p.x * 9.0, frame + 5.0));
-      float spread = min(abs(p.y - fork), abs(p.y - split) * 1.6) * groundAspect;
-      float taper = hasOutsideEdge(p.x) ? 1.0 - smoothstep(0.70, 1.0, reach) : 1.0;
-      float current = exp(-18.0 * spread) * taper;
-      vec2 road = vec2(p.x, p.y * groundAspect);
-      float foot = exp(-7.5 * dot(road, road));
-      float film = mix(0.30, 0.45, strike);
-      vec3 color = glowColor * (film + 0.55 * lip + 0.64 * foot + current);
-      return color + coreColor * (0.57 * rim + 0.64 * foot * foot
-        + mix(0.18, 0.75, strike) * current * current);
-    }
     void main() {
       vec2 p = coord * 2.0 - 1.0;
       float frame = 7.0 * floor(age / 3.0);
       float discharge = smoothstep(0.60, 0.92, strength);
       float d, fade, pool = 0.0;
       vec2 warningLight = vec2(0.78, 0.60);
-      if (upright > 0.5) {
+      if (abs(cornerSide) > 0.5) {
+        // A short upright spark at each exposed corner marks depth without painting the road.
+        if (!hasOutsideEdge(cornerSide)) discard;
         float h = coord.y;
-        float trunk = (0.32 * jag(h * 9.0, frame) + 0.09 * jag(h * 19.0, frame + 15.0))
-          * min(h * 5.0, 1.0) * mix(0.42, 1.0, discharge);
-        d = abs(p.x - trunk);
-        if (discharge > 0.0) {
-          float fork = abs(p.x - trunk - (0.63 - h) * 1.2 - 0.11 * jag(h * 18.0, frame + 3.0));
-          if (h > 0.16 && h < 0.63) d = min(d, fork * 1.5);
-          float spur = abs(p.x - trunk + (0.83 - h) * 1.05 + 0.08 * jag(h * 14.0, frame + 7.0));
-          if (h > 0.45 && h < 0.83) d = min(d, spur * 1.7);
-          // Only bridge to a neighbouring solid cell. The arc leaves the safe lane open.
-          if (h < 0.40 && !hasOutsideEdge(p.x)) {
-            float reach = abs(p.x);
-            float bend = 4.0 * reach * (1.0 - reach);
-            float arcHeight = mix(0.28, 0.17, reach) + bend * 0.12 * jag(p.x * 7.0, frame);
-            d = min(d, 4.0 * abs(h - arcHeight));
-          }
-        }
-        fade = 1.0 - smoothstep(0.78, 1.0, h);
-      } else if (pillarWave > 0.5) {
-        gl_FragColor = vec4(pillarGround(p, frame), min(1.0, strength + 0.23));
+        float tip = cornerSide * (0.92 - 1.35 * h + 0.35 * jag(h * 5.0, frame));
+        d = abs(p.x - tip) * 0.27;
+        fade = mix(0.34, 0.55, strike) * (1.0 - smoothstep(0.4, 1.0, h));
+      } else if (upright > 0.5) {
+        // Reference columns have a nearly straight white spine, frayed halo and a tiny contact spark.
+        float h = coord.y;
+        float x = p.x / mix(${pillarArt.warningWidthScale}, 1.0, strike);
+        float trunk = (0.14 * jag(h * 7.0, frame) + 0.07 * jag(h * 19.0, frame + 15.0))
+          * smoothstep(0.0, 0.15, h);
+        float distanceToSpine = abs(x - trunk);
+        float spine = exp(-30.0 * distanceToSpine);
+        float halo = exp(-4.3 * distanceToSpine) * (1.0 - smoothstep(0.65, 1.0, abs(p.x)));
+        float fringe = 0.15 + 0.18 * jag(13.0 * h, frame + 7.0);
+        float fringe2 = -0.21 + 0.13 * jag(19.0 * h, frame + 9.0);
+        float filament = exp(-39.0 * abs(x - trunk - fringe)) + 0.68 * exp(-38.0 * abs(x - trunk - fringe2));
+        // A blue column also has a violet fringe; zigzag keeps its yellow-green glow.
+        float blue = step(0.5, glowColor.b - glowColor.r);
+        vec3 corona = mix(1.45 * glowColor, vec3(0.08, 0.38, 2.10), blue);
+        vec3 strand = mix(glowColor, vec3(0.64, 0.25, 1.0), blue);
+        vec3 beam = corona * halo + 0.54 * strand * filament + coreColor * (1.27 * spine + 0.14 * halo);
+        float foot = exp(-5.6 * abs(p.x) - 195.0 * abs(h - 0.013));
+        vec3 color = beam * (1.0 - smoothstep(0.83, 1.0, h)) + (glowColor + coreColor) * foot;
+        gl_FragColor = vec4(color, strength + 0.16 * (1.0 - strike));
         return;
       } else {
         // Ground UVs span the rectangular damage cell. Measure the circle in road units.
@@ -110,9 +99,34 @@ const electricShader = {
       float glow = exp(-9.0 * d), core = exp(-42.0 * d);
       vec3 glowLight = glowColor * (pool + glow * mix(warningLight.x, 1.0, discharge));
       vec3 coreLight = coreColor * (0.28 * pool + core * mix(warningLight.y, 1.0, discharge));
-      gl_FragColor = vec4((glowLight + coreLight) * fade, strength);
+      float alpha = upright > 0.5 && strike < 0.5 ? strength + 0.16 : strength;
+      gl_FragColor = vec4((glowLight + coreLight) * fade, alpha);
     }`,
 };
+
+function pillarMesh(scene: Scene, index: number) {
+  const { width, depth } = RAID_ELECTRIC_GRID;
+  const height = pillarArt.heightMetres;
+  const data = VertexData.CreatePlane({ width, height });
+  const sparkWidth = width * 0.16;
+  const sparkHeight = 0.68;
+  for (const side of [-1, 1]) {
+    for (const end of [-1, 1]) {
+      const spark = VertexData.CreatePlane({ width: sparkWidth, height: sparkHeight });
+      spark.transform(
+        Matrix.Translation(
+          (side * (width - sparkWidth)) / 2,
+          (sparkHeight - height) / 2 + 0.14,
+          (end * depth) / 2,
+        ),
+      );
+      data.merge(spark);
+    }
+  }
+  const pillar = new Mesh('wagon electric pillar ' + index, scene);
+  data.applyToMesh(pillar);
+  return pillar;
+}
 
 function electricTile(scene: Scene, index: number) {
   const { width, depth } = RAID_ELECTRIC_GRID;
@@ -124,7 +138,6 @@ function electricTile(scene: Scene, index: number) {
       'age',
       'seed',
       'strength',
-      'pillarWave',
       'groundAspect',
       'bankEdges',
       'strike',
@@ -143,11 +156,7 @@ function electricTile(scene: Scene, index: number) {
     scene,
   );
   floor.position.y = RAID_LIGHTNING_ART.groundOffsetMetres;
-  const pillar = MeshBuilder.CreatePlane(
-    'wagon electric pillar ' + index,
-    { width, height: pillarArt.heightMetres },
-    scene,
-  );
+  const pillar = pillarMesh(scene, index);
   for (const mesh of [floor, pillar]) {
     mesh.parent = root;
     mesh.material = material;
@@ -198,6 +207,7 @@ export function createRaidCounterVisual(scene: Scene) {
       tile.root.setEnabled(true);
       tile.root.position.set(cell.x, 0, cell.z - raidRoadTravel(roadSubtick));
       const elapsed = (strike ? timing.active : timing.windup) - cell.ticks + subtick;
+      tile.floor.setEnabled(!pillar);
       tile.pillar.setEnabled(pillar);
       if (pillar) {
         const columns = rowColumns.get(cell.row)!;
@@ -209,7 +219,7 @@ export function createRaidCounterVisual(scene: Scene) {
           ? 1
           : pillarArt.warningHeightScale +
             pillarArt.warningHeightGrowth * (elapsed / timing.windup);
-        tile.pillar.scaling.set(strike ? 1 : pillarArt.warningWidthScale, heightScale, 1);
+        tile.pillar.scaling.y = heightScale;
         tile.pillar.position.y = tile.floor.position.y + (pillarArt.heightMetres * heightScale) / 2;
       }
       // The discharge fades on the same hazardous cell.
@@ -219,7 +229,6 @@ export function createRaidCounterVisual(scene: Scene) {
         : brightness.warningBase + brightness.warningGain * Math.min(1, elapsed / timing.windup);
       tile.material.setColor3('glowColor', palette.glow);
       tile.material.setColor3('coreColor', palette.core);
-      tile.material.setFloat('pillarWave', pillar ? 1 : 0);
       tile.material.setFloat('strike', strike ? 1 : 0);
       tile.material.setFloat('strength', strength);
       tile.material.setFloat(

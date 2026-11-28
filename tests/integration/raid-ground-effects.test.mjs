@@ -391,8 +391,7 @@ test('electric tells follow road cells and reuse their meshes when switching bet
       const { minimumWorld, maximumWorld } = worldBox(pool);
       assert.ok(Math.abs(maximumWorld.x - minimumWorld.x - width) < 1e-6);
       assert.ok(Math.abs(maximumWorld.z - minimumWorld.z - depth) < 1e-6);
-      const { pillarWave, groundAspect } = pool.material.serialize().floats;
-      assert.equal(pillarWave, 0);
+      const { groundAspect } = pool.material.serialize().floats;
       assert.equal(groundAspect, depth / width);
     }
   }
@@ -401,37 +400,40 @@ test('electric tells follow road cells and reuse their meshes when switching bet
   const warnings = cells.map((cell) => ({ ...cell, phase: 'warning' }));
   draw({ ...counter, kind: 'pillar', cells: warnings.reverse() }, 0.75);
   assert.ok(pillars[0].isEnabled() && !pillars[0].isPickable && !pillars[1].isEnabled());
-  assert.ok(pools[0].isEnabled() && !pools[1].isEnabled());
+  assert.ok(pools.every((pool) => !pool.isEnabled()));
   assert.equal(pillars[0].parent, pools[0].parent);
   assert.equal(pillars[0].parent.position.z, cells[0].z - raidRoadTravel(0.75));
   assert.equal(pillars[0].material, pools[0].material);
-  assert.equal(pools[0].material.serialize().floats.pillarWave, 1);
-  const foot = worldBox(pools[0]);
-  assert.ok(Math.abs(foot.maximumWorld.x - foot.minimumWorld.x - width) < 1e-6);
-  assert.ok(Math.abs(foot.maximumWorld.z - foot.minimumWorld.z - depth) < 1e-6);
   const warningColumn = worldBox(pillars[0]);
   const warningWidth = warningColumn.maximumWorld.x - warningColumn.minimumWorld.x;
   const warningHeight = warningColumn.maximumWorld.y - warningColumn.minimumWorld.y;
-  assert.ok(warningHeight > warningWidth && warningWidth > 0);
-  assert.ok(Math.abs(warningColumn.minimumWorld.y - foot.maximumWorld.y) < 0.05);
+  assert.ok(Math.abs(warningWidth - width) < 1e-6);
+  assert.ok(Math.abs(warningColumn.maximumWorld.z - warningColumn.minimumWorld.z - depth) < 1e-6);
+  assert.ok(warningHeight > warningWidth && warningColumn.minimumWorld.y > 0);
 
   draw({ ...counter, kind: 'pillar' }, 0.75);
-  assert.ok(pillars[0].isEnabled() && !pillars[1].isEnabled() && !pools[1].isEnabled());
+  assert.ok(pillars[0].isEnabled() && !pillars[1].isEnabled());
+  assert.ok(pools.every((pool) => !pool.isEnabled()));
   const impactColumn = worldBox(pillars[0]);
-  assert.ok(impactColumn.maximumWorld.x - impactColumn.minimumWorld.x > warningWidth);
+  assert.ok(
+    Math.abs(impactColumn.maximumWorld.x - impactColumn.minimumWorld.x - warningWidth) < 1e-6,
+  );
   assert.ok(impactColumn.maximumWorld.y - impactColumn.minimumWorld.y > warningHeight);
-  assert.ok(Math.abs(impactColumn.minimumWorld.y - foot.maximumWorld.y) < 0.05);
+  assert.ok(impactColumn.minimumWorld.y > 0);
+  // Every face, including the sparks defining the depth boundary, stands upright.
+  const normals = pillars[0].getVerticesData('normal');
+  assert.ok(normals.length > 0 && normals.every((n, i) => i % 3 !== 1 || n === 0));
 
   // Motion reduction keeps the footprint legible while the road passes under it.
   const pillarWave = { ...counter, kind: 'pillar' };
   draw(pillarWave, 0.25, 0.25, true);
-  const stillAge = pools[0].material.serialize().floats.age;
+  const stillAge = pillars[0].material.serialize().floats.age;
   draw(pillarWave, 0.9, 0.9, true);
-  assert.ok(pools[0].isEnabled() && pillars[0].isEnabled());
-  assert.equal(pools[0].material.serialize().floats.age, stillAge);
-  assert.equal(pools[0].parent.position.z, cells[0].z - raidRoadTravel(0.9));
+  assert.ok(!pools[0].isEnabled() && pillars[0].isEnabled());
+  assert.equal(pillars[0].material.serialize().floats.age, stillAge);
+  assert.equal(pillars[0].parent.position.z, cells[0].z - raidRoadTravel(0.9));
   draw(pillarWave, 0.9);
-  assert.notEqual(pools[0].material.serialize().floats.age, stillAge);
+  assert.notEqual(pillars[0].material.serialize().floats.age, stillAge);
 
   draw({ ...counter, cells: cells.slice(0, 1) }, 0.75);
   assert.ok(pools[0].isEnabled() && !pools[1].isEnabled());
@@ -503,22 +505,23 @@ test('straight and zigzag volleys keep their palette while only the leading pill
         return found;
       });
     }
-    meshesAtCells(pillars, wave.kind === 'pillar' ? expected : []);
-    return meshesAtCells(pools, expected).map((pool, i) => {
-      const { colors3, floats } = pool.material.serialize();
-      assert.equal(floats.pillarWave, Number(wave.kind === 'pillar'));
+    const isPillar = wave.kind === 'pillar';
+    const visible = meshesAtCells(isPillar ? pillars : pools, expected);
+    assert.equal((isPillar ? pools : pillars).length, 0);
+    return visible.map((part, i) => {
+      const { colors3, floats } = part.material.serialize();
       if (wave.kind === 'pillar') {
         const cell = expected[i];
         assert.equal(floats.strike, Number(cell.phase === 'impact'));
-        pool.computeWorldMatrix(true);
-        const { minimumWorld, maximumWorld } = pool.getBoundingInfo().boundingBox;
+        part.computeWorldMatrix(true);
+        const { minimumWorld, maximumWorld } = part.getBoundingInfo().boundingBox;
         const { width, depth } = RAID_ELECTRIC_GRID;
         const z = cell.z - raidRoadTravel(subtick);
         assert.ok(Math.abs(minimumWorld.x - (cell.x - width / 2)) < 1e-5);
         assert.ok(Math.abs(maximumWorld.x - (cell.x + width / 2)) < 1e-5);
         assert.ok(Math.abs(minimumWorld.z - (z - depth / 2)) < 1e-5);
         assert.ok(Math.abs(maximumWorld.z - (z + depth / 2)) < 1e-5);
-        // The shader joins dangerous neighbors. The outer edge faces a safe lane on this row.
+        // The boundary sparks face a safe lane on this row, never the seam between two hazards.
         const occupied = (x) => expected.some((c) => inElectricCell(c, { x, z: cell.z }));
         const leftEdge = occupied(minimumWorld.x - 0.001) ? 0 : 1;
         const rightEdge = occupied(maximumWorld.x + 0.001) ? 0 : 2;

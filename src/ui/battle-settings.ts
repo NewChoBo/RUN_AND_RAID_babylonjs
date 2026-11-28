@@ -60,19 +60,26 @@ export function createBattleSettings(parent: HTMLElement, prefix: string) {
   const level = element('output', quality);
   const more = button(quality, '', () => change(1));
   setButtonIcon(more, 'next', t('raiseGraphics'));
-  const performanceLabel = element('label', body);
-  performanceLabel.className = 'battle-performance';
-  element('span', performanceLabel, t('showMatchPerformance'));
-  const performanceToggle = element('input', performanceLabel);
-  performanceToggle.type = 'checkbox';
-  performanceToggle.id = prefix + '-performance';
-  performanceToggle.onchange = () =>
-    devicePreferences.set({
-      ...devicePreferences.get(),
-      showPerformance: performanceToggle.checked,
-    });
+  function preferenceToggle(key: 'showPerformance' | 'hitCameraShake', text: string, id: string) {
+    const label = element('label', body);
+    label.className = 'battle-performance';
+    element('span', label, text);
+    const toggle = element('input', label);
+    toggle.type = 'checkbox';
+    toggle.id = prefix + '-' + id;
+    toggle.onchange = () =>
+      devicePreferences.set({ ...devicePreferences.get(), [key]: toggle.checked });
+    return toggle;
+  }
+  const performanceToggle = preferenceToggle(
+    'showPerformance',
+    t('showMatchPerformance'),
+    'performance',
+  );
+  const shakeToggle = preferenceToggle('hitCameraShake', t('hitCameraShake'), 'hit-shake');
   function refresh() {
     performanceToggle.checked = devicePreferences.get().showPerformance;
+    shakeToggle.checked = devicePreferences.get().hitCameraShake;
     const percent = audioVolume();
     enabled.checked = percent > 0;
     slider.value = String(percent);

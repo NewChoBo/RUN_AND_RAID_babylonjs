@@ -44,7 +44,7 @@ class Kali implements HeroEvents {
     if (!combat.position(poison.target)) {
       this.poison = null;
     } else if (combat.tick() >= poison.next) {
-      combat.strike(poison.target, { powerScale: 1 }, 1);
+      combat.strike(poison.target, { powerScale: 1, recurring: true }, 1);
       poison.next += shadow.poisonInterval;
       if (!--poison.remaining) this.poison = null;
     }

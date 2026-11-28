@@ -26,6 +26,7 @@ import { RAID_RUNNER_SCALE } from './hero-appearance.ts';
 import { createRenderer } from '../rendering/renderer.ts';
 import { observeRaidResolution } from './raid-resolution.ts';
 import { createRaidCounterVisual } from './raid-counter-visual.ts';
+import { raidImpactCameraLift } from './raid-camera-impact.ts';
 import { createRaidEffects } from './raid-effects.ts';
 import { hitRaidTarget, nearestRaidTarget, type RaidTargetBody } from './raid-target-pick.ts';
 import { createRaidAimGuide } from './raid-aim-guide.ts';
@@ -226,6 +227,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     outfits: readonly (string | undefined)[] = [],
     waitingSeconds?: number,
     endingTicks?: number,
+    cameraShake = false,
   ) {
     displayedView = view;
     const player = view.runners[slot]!;
@@ -319,12 +321,20 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
           : goal + (pullback - goal) * Math.exp(-dt / 0.1);
     }
     const pose = raidCameraPose(runnerPosition, pullback);
+    const lift =
+      cameraShake &&
+      !reducedMotion.matches &&
+      !aimKind &&
+      waitingSeconds === undefined &&
+      !match.result
+        ? raidImpactCameraLift(view.healthChanges, frameTick, slot)
+        : 0;
     // Keep the wagon readable when the runner brakes far behind it.
     const fogOffset = pullback + Math.max(0, carriage.z - runnerPosition.z - 36);
     scene.fogStart = 31 + fogOffset;
     scene.fogEnd = 115 + fogOffset;
-    camera.position.copyFromFloats(pose.eye.x, pose.eye.y, pose.eye.z);
-    look.set(pose.look.x, pose.look.y, pose.look.z);
+    camera.position.copyFromFloats(pose.eye.x, pose.eye.y + lift, pose.eye.z);
+    look.set(pose.look.x, pose.look.y + lift, pose.look.z);
     camera.setTarget(look);
     scene.render();
   }
@@ -379,9 +389,10 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
       slot = 0,
       outfits: readonly (string | undefined)[] = [],
       waitingSeconds?: number,
+      cameraShake = false,
     ) {
       ending = undefined;
-      draw(view, dt, subtick, slot, outfits, waitingSeconds);
+      draw(view, dt, subtick, slot, outfits, waitingSeconds, undefined, cameraShake);
     },
     renderEnding(
       final: RaidView,

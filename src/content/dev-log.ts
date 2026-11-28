@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T00:50+09:00',
+    tag: 'arena',
+    title: '돌길 위의 전기 기둥과 명중 순간의 타격감',
+    body: '마차의 청색 전기 기둥에 흰 심과 청보라색 잔광이 서고, 발치 사이로 돌길이 보입니다. 평타와 강타는 맞은 부위의 빛과 타격음으로 구별할 수 있습니다. 로비나 경기 설정에서 강타 시 화면 흔들림을 켜면 내가 강타를 주거나 받을 때 시점이 짧게 반응합니다.',
+  },
+  {
     updatedAt: '2026-11-29T00:35+09:00',
     tag: 'arena',
     title: '전기 기둥 사이까지 보이는 피격 범위',

@@ -157,3 +157,54 @@ test('Magnus magnetic field keeps its magic hit when a shield taunt is cast in t
     match.healthChanges.some((h) => h.tick === RAID_HZ && h.target === 2 && h.visual === 'magic'),
   );
 });
+
+test('a confirmed hit accents its own contact for 117 ms and overlaps select one glint per target', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidHitEffects(scene, createFlameMaterial(scene));
+  const { runners } = new RaidMatch();
+  const basic = {
+    visual: 'physical',
+    tick: 10,
+    from: 0,
+    target: 2,
+    amount: -7,
+    x: -2,
+    z: 4,
+    elevation: 1,
+  };
+  const heavy = { ...basic, impact: 'heavy', visual: 'ice', amount: -25, x: 0.5 };
+  const repeated = { ...heavy, impact: 'repeated', amount: -30, x: 3 };
+  const frame = (time, hits, reduced = false) =>
+    draw({ tick: Math.floor(time), runners, healthChanges: hits }, time % 1, 0, reduced, 10);
+  const glints = () => scene.meshes.filter((m) => m.name === 'impact glint' && m.isEnabled());
+
+  frame(9.9, [basic]);
+  assert.deepEqual(glints(), []);
+  frame(10, [basic]);
+  const [contact] = glints();
+  const basicSize = contact.scaling.x;
+  const basicIntensity = contact.visibility;
+  assert.deepEqual(contact.position.asArray(), [-2, 2.05, 4 - 0.55 - 0.08]);
+  assert.ok(!contact.isPickable && contact.renderingGroupId === 0);
+
+  frame(10, [basic, repeated, heavy, { ...basic, impact: 'light', target: 3, x: 2 }]);
+  assert.equal(glints().length, 2);
+  assert.equal(glints()[0], contact);
+  assert.equal(contact.position.x, heavy.x);
+  assert.ok(contact.scaling.x > 1.5 * basicSize && contact.visibility > basicIntensity);
+  frame(12, [heavy]);
+  assert.ok(contact.visibility < basicIntensity);
+  frame(13.5, [heavy]);
+  assert.deepEqual(glints(), []);
+  assert.ok(scene.getMeshByName('ice hit').isEnabled());
+
+  frame(10, [repeated]);
+  assert.deepEqual(glints(), []);
+  frame(10, [heavy], true);
+  assert.deepEqual(glints(), []);
+  runners[2].heroView.concealedUntil = 15;
+  frame(10, [heavy]);
+  assert.deepEqual(glints(), []);
+});

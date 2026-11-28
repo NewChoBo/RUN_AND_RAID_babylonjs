@@ -58,9 +58,11 @@ export class RaidFields {
             if (effect.kind === 'damageEnemies')
               combat.strike(
                 id,
-                effect.pullToCenter
-                  ? { ...effect.hit, displacement: 'pull', displacementOrigin: center }
-                  : effect.hit,
+                {
+                  ...effect.hit,
+                  recurring: count > 1 || undefined,
+                  ...(effect.pullToCenter && { displacement: 'pull', displacementOrigin: center }),
+                },
                 field.skill,
               );
             else if (id !== 'wagon' && !participants[id]!.controlImmune())

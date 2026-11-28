@@ -1,4 +1,5 @@
 import { raidRageGain } from '../../../content/raid/rage.ts';
+import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/impact-feedback.ts';
 import { raidChampionDamage } from '../../../content/raid/defenses.ts';
 import { raidAttackEffect, type RaidAttackVisual } from '../../../content/raid/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../heroes/hero-definition.ts';
@@ -9,16 +10,9 @@ import {
   raidRespawnTicks,
   WAGON_HP,
 } from '../raid-rules.ts';
-import { wagonCenter, wagonContact } from '../wagon.ts';
+import { wagonContact } from '../wagon.ts';
 import { limitRaidPlacement, raidRunnerHeight } from '../runner-motion.ts';
-import type {
-  RaidHealingFlight,
-  RaidHealthChange,
-  RaidPoint,
-  RaidRunner,
-  RaidTarget,
-  Runner,
-} from '../raid-view.ts';
+import type { RaidHealingFlight, RaidHealthChange, RaidRunner, Runner } from '../raid-view.ts';
 import { applyCrowdControl } from '../raid-control.ts';
 export function raidBossBonusPercent(runners: readonly RaidRunner[], attackingTeam: number) {
   return (
@@ -30,6 +24,14 @@ function chargeRageFromDamage(runner: Runner, damage: number) {
   const rage = runner.rage + raidRageGain(runner.hero, damage, runner.rageLoadout);
   // Many small hits must fill the meter at the same HP threshold as a single hit.
   runner.rage = rage >= 100 - 1e-9 ? 100 : rage;
+}
+
+type Contact = Omit<Hit, 'amount'>;
+function impactWeight(hit: Contact, damage: number): NonNullable<RaidHealthChange['impact']> {
+  if (hit.rule?.recurring || hit.rule?.effectStage === 'periodic') return 'repeated';
+  if ((hit.skill !== undefined || hit.from === null) && damage >= RAID_IMPACT_FEEDBACK.heavyDamage)
+    return 'heavy';
+  return 'light';
 }
 
 /** Owns the damage ledger and resolves queued hits in insertion order, including parries. */
@@ -63,16 +65,16 @@ export class RaidHitResolution {
   }
   #record(
     tick: number,
-    from: number | null,
-    target: RaidTarget,
+    hit: Contact,
     amount: number,
     visual: RaidAttackVisual,
     displayTick?: number,
-    contact?: RaidPoint,
   ) {
     if (!amount) return;
+    const { from, target } = hit;
     const runner = target === 'wagon' ? undefined : this.contexts[target]!.self;
-    const { x, z } = contact ?? runner ?? wagonCenter(tick);
+    // Only a runner can damage the wagon. Keep the point on the hull nearest the attack.
+    const { x, z } = hit.contact ?? runner ?? wagonContact(this.contexts[from!]!.self, tick);
     this.#changes.push({
       tick,
       ...(displayTick !== undefined && { displayTick }),
@@ -80,6 +82,7 @@ export class RaidHitResolution {
       target,
       amount,
       visual,
+      ...(amount < 0 && { impact: impactWeight(hit, -amount) }),
       x,
       z,
       elevation: runner ? raidRunnerHeight(runner) : 0,
@@ -89,7 +92,7 @@ export class RaidHitResolution {
     const { self, stats } = this.contexts[target]!;
     const healed = Math.min(amount, stats.hp - self.hp);
     self.hp += healed;
-    this.#record(tick, from.slot, target, healed, 'heal', displayTick);
+    this.#record(tick, { from: from.slot, target }, healed, 'heal', displayTick);
   }
   #sendRecovery(tick: number, killer: Runner, victim: Runner, ally: Runner) {
     if (victim.team === killer.team || ally.team !== killer.team || ally.respawn || ally.hp <= 0)
@@ -147,8 +150,7 @@ export class RaidHitResolution {
           const damage = Math.min(boosted, WAGON_HP - this.damage[attacker.team]);
           this.damage[attacker.team] += damage;
           attacker.wagonDamage += damage;
-          const contact = hit.contact ?? wagonContact(attacker, tick);
-          this.#record(tick, attacker.slot, hit.target, -damage, visual, undefined, contact);
+          this.#record(tick, hit, -damage, visual);
           if (hit.designated && damage > 0) attacker.lastStrike = 'wagon';
         }
         continue;
@@ -170,7 +172,7 @@ export class RaidHitResolution {
       }
       const damage = Math.min(victim.hp, remaining);
       victim.hp -= damage;
-      this.#record(tick, hit.from, hit.target, -damage, visual, undefined, hit.contact);
+      this.#record(tick, hit, -damage, visual);
       if (attacker && hit.designated && damage > 0) attacker.lastStrike = victim.slot;
       chargeRageFromDamage(victim, damage);
       const contributors = this.#contributors[victim.slot]!;

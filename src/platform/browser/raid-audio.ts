@@ -2,6 +2,7 @@ import { heroKit } from '../../game/raid/heroes/hero-id.ts';
 import { raidSkill } from '../../game/raid/heroes/hero-catalog.ts';
 import { RAID_COUNTERS } from '../../game/raid/raid-boss.ts';
 import type { RaidAction, RaidView } from '../../game/raid/raid-view.ts';
+import { RAID_IMPACT_FEEDBACK } from '../../content/raid/impact-feedback.ts';
 import { audioVolume } from './battle-settings.ts';
 
 const effects = [
@@ -20,28 +21,34 @@ const effects = [
   'signal',
 ] as const;
 type Effect = (typeof effects)[number];
-// Each row follows basic attack, Q, W, E and R in the current playable kit.
+// Release cues for basic, Q, W, E and R. Keep the short impact sample exclusive to confirmed hits.
+type ReleaseEffect = Exclude<Effect, 'impact'>;
 const sounds: Partial<
-  Record<ReturnType<typeof heroKit>, readonly [Effect, Effect, Effect, Effect, Effect]>
+  Record<
+    ReturnType<typeof heroKit>,
+    readonly [ReleaseEffect, ReleaseEffect, ReleaseEffect, ReleaseEffect, ReleaseEffect]
+  >
 > = {
-  hammer: ['hammer', 'impact', 'hammer', 'blade', 'hammer'],
+  hammer: ['hammer', 'hammer', 'hammer', 'blade', 'hammer'],
   longshot: ['bow', 'bow', 'bow', 'bow', 'bow'],
-  flare: ['fire', 'fire', 'impact', 'spark', 'fire'],
-  alice: ['ward', 'impact', 'ward', 'spark', 'ward'],
-  hof: ['shot', 'shot', 'ice', 'spark', 'impact'],
+  flare: ['fire', 'fire', 'fire', 'spark', 'fire'],
+  alice: ['ward', 'spark', 'ward', 'spark', 'ward'],
+  hof: ['shot', 'shot', 'ice', 'spark', 'shot'],
   kali: ['blade', 'blade', 'void', 'void', 'blade'],
   kaiken: ['blade', 'blade', 'spark', 'blade', 'blade'],
   abyss: ['void', 'void', 'spark', 'void', 'void'],
-  froze: ['ice', 'ice', 'impact', 'ward', 'ice'],
-  magnus: ['hammer', 'hammer', 'spark', 'ward', 'impact'],
+  froze: ['ice', 'ice', 'ice', 'ward', 'ice'],
+  magnus: ['hammer', 'hammer', 'spark', 'ward', 'ward'],
   swift: ['blade', 'blade', 'blade', 'spark', 'blade'],
   rildin: ['blade', 'blade', 'hammer', 'blade', 'spark'],
-  jade: ['spark', 'ward', 'spark', 'spark', 'impact'],
-  theresa: ['hammer', 'ward', 'hammer', 'blade', 'impact'],
-  drizz: ['void', 'void', 'hammer', 'impact', 'hammer'],
+  jade: ['spark', 'ward', 'spark', 'spark', 'spark'],
+  theresa: ['hammer', 'ward', 'hammer', 'blade', 'ward'],
+  drizz: ['void', 'void', 'hammer', 'hammer', 'hammer'],
   vallet: ['shot', 'shot', 'blade', 'shot', 'shot'],
   freesia: ['spark', 'spark', 'ward', 'ward', 'void'],
 };
+
+const contacts = RAID_IMPACT_FEEDBACK.sounds;
 
 /** Cue ownership stays with the match. The audio clock only plays short samples. */
 export function createRaidAudio() {
@@ -52,6 +59,8 @@ export function createRaidAudio() {
   let seen = new WeakSet<object>();
   let countdown = -1;
   let lastDischargeTick = -1;
+  let lastContactTick = -Infinity;
+  let lastContactVolume = 0;
   function electricCue(view: RaidView, slot: number) {
     const counter = view.hazard;
     if (!counter) return;
@@ -97,8 +106,8 @@ export function createRaidAudio() {
     const buffer = buffers.get(name);
     const percent = audioVolume();
     if (!percent || document.hidden || !buffer || context?.state !== 'running') return;
-    // An accepted team ping stays audible even during a full volley of combat sounds.
-    if (active.size >= 10 && name !== 'ping') return;
+    // Reserve one voice for confirmed contact during volleys. Team pings always get through.
+    if (name !== 'ping' && active.size >= (name === 'impact' ? 10 : 9)) return;
     const source = context.createBufferSource();
     const gain = context.createGain();
     source.buffer = buffer;
@@ -132,6 +141,8 @@ export function createRaidAudio() {
       seen = new WeakSet();
       countdown = -1;
       lastDischargeTick = -1;
+      lastContactTick = -Infinity;
+      lastContactVolume = 0;
     },
     skipPast(view: RaidView) {
       lastDischargeTick = view.tick;
@@ -159,7 +170,7 @@ export function createRaidAudio() {
         if (age > 9 || cue.cancelledAt !== undefined) continue;
         const basic = cue.skill === 'basic';
         const sound =
-          sounds[heroKit(cue.hero)]?.[cue.skill === 'basic' ? 0 : cue.skill + 1] ?? 'impact';
+          sounds[heroKit(cue.hero)]?.[cue.skill === 'basic' ? 0 : cue.skill + 1] ?? 'blade';
         const volume = (cue.slot === slot ? 0.55 : 0.24) * (basic ? 0.55 : 1);
         play(sound, volume, cue.skill === 3 ? 0.78 : basic ? 1.18 : 1);
       }
@@ -173,8 +184,8 @@ export function createRaidAudio() {
         for (const turret of r.heroView.turrets ?? [])
           if (turret.shot) sound(turret.shot, (['shot', 'ice', 'spark'] as const)[turret.slot]);
       }
-      let hit = false,
-        heal = false;
+      let contact: (typeof contacts)[keyof typeof contacts] | undefined;
+      let heal = false;
       for (const change of view.healthChanges) {
         if (seen.has(change)) continue;
         const displayTick = change.displayTick ?? change.tick;
@@ -189,9 +200,20 @@ export function createRaidAudio() {
         )
           continue;
         if (change.amount > 0) heal = true;
-        else hit = true;
+        else if (change.amount < 0) {
+          const candidate = contacts[change.impact ?? 'light'];
+          if (!contact || candidate.volume > contact.volume) contact = candidate;
+        }
       }
-      if (hit) play('impact', 0.38);
+      // A cleave has one contact sound across its targets. A heavy strike can interrupt a quiet tick.
+      if (
+        contact &&
+        (view.tick - lastContactTick >= contact.gapTicks || contact.volume > lastContactVolume)
+      ) {
+        play('impact', contact.volume, contact.pitch);
+        lastContactTick = view.tick;
+        lastContactVolume = contact.volume;
+      }
       if (heal) play('ward', 0.32, 1.24);
       const call = view.calls[view.runners[slot]!.team];
       if (call && !seen.has(call)) {

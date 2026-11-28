@@ -24,7 +24,7 @@ class RollingShot {
       const age = c.tick() - arrow.tick;
       if (age === airArrowFlight)
         for (const enemy of c.enemies(raidGroundPointAfter(arrow, age), 3))
-          c.strike(enemy, { powerScale: 1.625 }, 2);
+          c.strike(enemy, { powerScale: 1.625, recurring: true }, 2);
     }
     while (arrows.length && c.tick() - arrows[0]!.tick > airArrowFlight) arrows.shift();
   }

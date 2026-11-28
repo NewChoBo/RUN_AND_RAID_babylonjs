@@ -51,6 +51,8 @@ type RaidCall = Readonly<
 /** Effective HP delta at the impact position, in the wagon frame. A null source is the boss. */
 export interface RaidHealthChange extends Readonly<RaidPoint> {
   readonly visual: RaidAttackVisual;
+  /** Presentation weight of damage that reached HP after defense and absorption. */
+  readonly impact?: 'light' | 'heavy' | 'repeated';
   readonly tick: number;
   /** KO recovery is applied with the kill, but the number and crosses arrive with the energy. */
   readonly displayTick?: number;

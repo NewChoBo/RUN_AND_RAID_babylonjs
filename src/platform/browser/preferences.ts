@@ -31,6 +31,7 @@ export interface InputSettings {
   cameraShoulder: 'left' | 'center' | 'right';
   pointerLock: boolean;
   showPerformance: boolean;
+  hitCameraShake: boolean;
   shadowQuality: 'performance' | 'balanced' | 'sharp';
   fpsLimit: number | null;
   bindings: Record<InputAction, string>;
@@ -45,6 +46,7 @@ export const DEFAULTS: InputSettings = {
   cameraShoulder: 'left',
   pointerLock: true,
   showPerformance: true,
+  hitCameraShake: false,
   shadowQuality: 'balanced',
   fpsLimit: null,
   bindings: {
@@ -153,6 +155,7 @@ export function sanitizePreferences(raw: unknown): InputSettings {
           )
         : DEFAULTS.sensitivity,
     pointerLock: typeof value?.pointerLock === 'boolean' ? value.pointerLock : true,
+    hitCameraShake: value.hitCameraShake === true,
     // Earlier saves wrote an unused false default before the HUD had this option.
     showPerformance:
       Number(value.version) >= 12 && typeof value.showPerformance === 'boolean'

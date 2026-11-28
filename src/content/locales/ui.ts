@@ -96,6 +96,7 @@ const english = {
   language: 'Language',
   battleSounds: 'Combat sounds',
   showMatchPerformance: 'Show FPS and ping',
+  hitCameraShake: 'Camera shake on heavy hits',
   graphics: 'Graphics',
   lowerGraphics: 'Lower graphics quality',
   raiseGraphics: 'Raise graphics quality',
