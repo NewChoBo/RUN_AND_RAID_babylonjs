@@ -26,6 +26,9 @@ import { createRunnerBearings } from './raid-runner-bearings.ts';
 import { RAID_RUNNER_SCALE } from './hero-appearance.ts';
 import { createRenderer } from '../rendering/renderer.ts';
 import { observeRaidResolution } from './raid-resolution.ts';
+import { observeGraphicsQuality } from '../../browser/battle-settings.ts';
+import { createRaidSunShadows } from './raid-sun-shadows.ts';
+import { setRaidSurfaceQuality } from './raid-surface-light.ts';
 import { createRaidCounterVisual } from './raid-counter-visual.ts';
 import { raidImpactCameraLift } from './raid-camera-impact.ts';
 import { createRaidEffects } from './raid-effects.ts';
@@ -100,11 +103,17 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   const sun = new DirectionalLight('low warm sidelight', new Vector3(0.55, -0.9, 0.32), scene);
   sun.diffuse = new Color3(1, 0.91, 0.73);
   sun.intensity = 0.93;
+  const shadows = createRaidSunShadows(sun);
+  const stopObservingQuality = observeGraphicsQuality((quality) => {
+    setRaidSurfaceQuality(scene, quality);
+    shadows.setEnabled(quality === 'high');
+  });
+  scene.onDisposeObservable.addOnce(stopObservingQuality);
   const blue = raidMaterial(scene, 'allied ward', '#61dad0', 0.65),
     red = raidMaterial(scene, 'rival ward', '#ff667a', 0.65);
   const { ground, gate, update: drawCauseway } = createRaidCauseway(scene);
   const horizon = createRaidHorizon(scene, gate);
-  const wagon = createRaidWagonVisual(scene, red);
+  const wagon = createRaidWagonVisual(scene, red, shadows);
   let boss: Awaited<ReturnType<typeof loadInkApparition>> | undefined;
   // A missing decorative model must not prevent joining a running match.
   void loadInkApparition(scene, wagon.commander).then(
@@ -200,7 +209,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   function actorFor(hero: RaidHero) {
     let actor = actors.get(hero);
     if (!actor) {
-      actor = createRaidActor(scene, hero, blue, red, shadowMat);
+      actor = createRaidActor(scene, hero, blue, red, shadowMat, shadows);
       actors.set(hero, actor);
     }
     return actor;

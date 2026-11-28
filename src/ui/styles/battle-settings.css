@@ -98,6 +98,12 @@
 .battle-quality output {
   text-align: center;
 }
+.battle-quality small {
+  grid-column: 1 / -1;
+  color: inherit;
+  font-size: 0.85em;
+  font-weight: 500;
+}
 .battle-performance {
   display: flex;
   grid-column: 1 / -1;

@@ -1,4 +1,5 @@
 import { Color3, StandardMaterial, type Scene } from '@babylonjs/core';
+import { registerRaidSurface, type RaidSurface } from './raid-surface-light.ts';
 
 export const raidColors = {
   flare: '#ff7544',
@@ -23,10 +24,17 @@ export const raidColors = {
   rime: '#8de8ff',
 };
 
-export function raidMaterial(scene: Scene, name: string, hex: string, glow = 0) {
+export function raidMaterial(
+  scene: Scene,
+  name: string,
+  hex: string,
+  glow = 0,
+  surface?: RaidSurface,
+) {
   const material = new StandardMaterial(name, scene);
   material.diffuseColor = Color3.FromHexString(hex);
   material.specularColor = material.diffuseColor.scale(0.22);
   material.emissiveColor = material.diffuseColor.scale(glow);
+  if (surface) registerRaidSurface(material, surface);
   return material;
 }

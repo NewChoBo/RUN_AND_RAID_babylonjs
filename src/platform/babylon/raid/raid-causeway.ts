@@ -407,6 +407,7 @@ export function createRaidCauseway(scene: Scene) {
   paving.vScale = length / textureRepeat;
   road.diffuseTexture = paving;
   ground.material = road;
+  ground.receiveShadows = true;
 
   const lines: Vector3[][] = [];
   for (let col = 1; col < grid.columns; col++) {

@@ -11,12 +11,17 @@ import { WAGON_BODY } from '../../../game/raid/wagon.ts';
 import type { RaidPoint } from '../../../game/raid/raid-view.ts';
 import { raidMaterial } from './raid-material.ts';
 import type { RaidTargetBody } from './raid-target-pick.ts';
+import type { RaidSunShadows } from './raid-sun-shadows.ts';
 
-export function createRaidWagonVisual(scene: Scene, red: StandardMaterial) {
-  const iron = raidMaterial(scene, 'tempered iron', '#424451'),
+export function createRaidWagonVisual(
+  scene: Scene,
+  red: StandardMaterial,
+  sunShadows?: RaidSunShadows,
+) {
+  const iron = raidMaterial(scene, 'tempered iron', '#424451', 0, 'steel'),
     oak = raidMaterial(scene, 'wagon oak', '#aa8263'),
-    brass = raidMaterial(scene, 'bronze bands', '#cba264'),
-    ember = raidMaterial(scene, 'ward amber', '#ffb355', 0.65);
+    brass = raidMaterial(scene, 'bronze bands', '#cba264', 0, 'bronze'),
+    ember = raidMaterial(scene, 'ward amber', '#ffb355', 0.65, 'gem');
   oak.diffuseTexture = new Texture('./assets/polyhaven/old_wooden_floor_01_diff_1k.jpg', scene);
   const root = new TransformNode('siege wagon', scene);
   function part(name: string, y: number) {
@@ -44,13 +49,17 @@ export function createRaidWagonVisual(scene: Scene, red: StandardMaterial) {
     return mesh;
   }
   const frame = part('wagon chassis', 1.05);
-  box('wagon bed', frame, 0, 0, 0, 3.4, 0.4, 3.55, iron);
-  box('wagon keep', frame, 0, 0.9, 0, 2.88, 1.6, 3.25, oak);
   const cargo = part('wagon roof load', 2.85);
-  box('armored crown', cargo, 0, 0, 0, 3.28, 0.32, 3.6, iron);
+  // Small trim lies inside the chassis silhouette. Only the outer pieces need a shadow draw.
+  const casters = [
+    box('wagon bed', frame, 0, 0, 0, 3.4, 0.4, 3.55, iron),
+    box('wagon keep', frame, 0, 0.9, 0, 2.88, 1.6, 3.25, oak),
+    box('armored crown', cargo, 0, 0, 0, 3.28, 0.32, 3.6, iron),
+  ];
   for (const x of [-1.25, 1.25]) {
     box('band', frame, x, 0.93, 0, 0.18, 1.85, 3.35, brass);
-    for (const z of [-1.4, 1.4]) box('crown spike', cargo, x, 0.27, z, 0.3, 0.55, 0.35, brass);
+    for (const z of [-1.4, 1.4])
+      casters.push(box('crown spike', cargo, x, 0.27, z, 0.3, 0.55, 0.35, brass));
   }
   box('rear standard', frame, 0, 0.87, -1.66, 1.25, 1.38, 0.09, red);
   const seal = box('boss seal', frame, 0, 0.97, -1.74, 0.53, 0.53, 0.1, ember);
@@ -76,6 +85,7 @@ export function createRaidWagonVisual(scene: Scene, red: StandardMaterial) {
       wheel.rotation.z = Math.PI / 2;
       wheel.parent = axle;
       wheel.material = iron;
+      casters.push(wheel);
       for (const ang of [0, Math.PI / 3, (Math.PI * 2) / 3])
         box('wheel spokes', axle, 0, 0, 0, 0.18, 1.34, 0.12, brass).rotation.x = ang;
       // The near-side wheel rolls clear; the others settle against the frame.
@@ -84,6 +94,7 @@ export function createRaidWagonVisual(scene: Scene, red: StandardMaterial) {
     }
   }
   const carriageMeshes = root.getChildMeshes();
+  sunShadows?.setCasters(root, casters);
   for (const mesh of carriageMeshes) mesh.overlayColor.set(1, 1, 1);
   const hull = box(
     'wagon hit volume',
@@ -155,6 +166,7 @@ export function createRaidWagonVisual(scene: Scene, red: StandardMaterial) {
     body,
     commander,
     addCommanderTarget() {
+      sunShadows?.setCasters(commander, commander.getChildMeshes());
       const hit = box('commander hit volume', commander, 0, 1.28, 0, 1.55, 2.55, 0.98, iron);
       hit.visibility = 0;
       body.meshes = [...body.meshes, hit];

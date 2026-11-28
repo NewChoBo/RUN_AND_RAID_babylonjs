@@ -23,7 +23,7 @@ export function observeRaidResolution(canvas: HTMLCanvasElement, engine: Abstrac
   observer.observe(canvas);
   let previousDensity = window.devicePixelRatio;
   resize();
-  // A display change can leave the CSS box unchanged, including while the match is paused.
+  // Resizing clears the back buffer. Apply a menu choice on the next rendered frame.
   const frame = engine.onBeginFrameObservable.add(() => {
     if (previousDensity === window.devicePixelRatio && quality === graphicsQuality()) return;
     quality = graphicsQuality();

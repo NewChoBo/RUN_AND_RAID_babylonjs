@@ -92,3 +92,35 @@ test('a legacy mute, last audible volume and graphics quality survive a reload',
   assert.equal(audible.audioVolume(), 37);
   assert.equal(values.get('run-and-raid.audio.voice'), 'off');
 });
+
+test('the first graphics preset follows the primary pointer and a saved choice overrides it', async (t) => {
+  const values = new Map();
+  let coarse = true;
+  const storage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  };
+  const matchMedia = (query) => ({ matches: query === '(pointer: coarse)' && coarse });
+  for (const [key, value] of Object.entries({ localStorage: storage, matchMedia })) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, key, original);
+      else delete globalThis[key];
+    });
+  }
+  const mobile = await import('../../src/platform/browser/battle-settings.ts?touch');
+  const changes = [];
+  const stop = mobile.observeGraphicsQuality((level) => changes.push(level));
+  mobile.setGraphicsQuality('high');
+  mobile.setGraphicsQuality('high');
+  stop();
+  mobile.setGraphicsQuality('low');
+  assert.deepEqual(changes, ['medium', 'high']);
+  const saved = await import('../../src/platform/browser/battle-settings.ts?saved-touch');
+  assert.equal(saved.graphicsQuality(), 'low');
+  values.clear();
+  coarse = false;
+  const desktop = await import('../../src/platform/browser/battle-settings.ts?mouse');
+  assert.equal(desktop.graphicsQuality(), 'high');
+});

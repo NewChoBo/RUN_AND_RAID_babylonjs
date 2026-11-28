@@ -9,8 +9,14 @@ function equipHand(
   gear: 'warhammer' | 'staff',
   socket: TransformNode,
 ) {
-  const iron = raidMaterial(scene, hero + ' weapon steel', '#4d566a');
-  const trim = raidMaterial(scene, hero + ' weapon inlay', raidColors[heroKit(hero)], 0.5);
+  const iron = raidMaterial(scene, hero + ' weapon steel', '#4d566a', 0, 'steel');
+  const trim = raidMaterial(
+    scene,
+    hero + ' weapon inlay',
+    raidColors[heroKit(hero)],
+    0.5,
+    gear === 'staff' ? 'gem' : 'bronze',
+  );
   const haft = MeshBuilder.CreateCylinder(
     hero + ' haft',
     { height: 1.54, diameter: 0.11, tessellation: 8 },
@@ -65,7 +71,7 @@ export function equipRaidGear(
   if (gear === 'rapier' || gear === 'saber') {
     const rapier = gear === 'rapier';
     const socket = nodes.find((n) => n.name === 'handslot.r')!;
-    const steel = raidMaterial(scene, hero + ' blade steel', '#dce5ec', 0.28);
+    const steel = raidMaterial(scene, hero + ' blade steel', '#dce5ec', 0.28, 'steel');
     const blade = MeshBuilder.CreateCylinder(
       hero + ' blade',
       {
@@ -91,7 +97,13 @@ export function equipRaidGear(
     guard.parent = socket;
     guard.position.y = 0.12;
     guard.scaling.y = rapier ? 0.54 : 0.2;
-    guard.material = raidMaterial(scene, hero + ' guard metal', rapier ? '#d5a645' : '#515267');
+    guard.material = raidMaterial(
+      scene,
+      hero + ' guard metal',
+      rapier ? '#d5a645' : '#515267',
+      0,
+      rapier ? 'bronze' : 'steel',
+    );
   }
   if (gear === 'quiver') {
     const quiver = MeshBuilder.CreateCylinder(
@@ -130,7 +142,13 @@ export function equipRaidGear(
         : MeshBuilder.CreatePolyhedron('rime crystal', { type: 1, size: 0.29 }, scene);
     weapon.parent = socket;
     weapon.position.y = 0.52;
-    weapon.material = raidMaterial(scene, hero + ' relic', raidColors[heroKit(hero)], 0.4);
+    weapon.material = raidMaterial(
+      scene,
+      hero + ' relic',
+      raidColors[heroKit(hero)],
+      0.4,
+      gear === 'crystal' ? 'gem' : 'steel',
+    );
     if (gear === 'shieldBlade') {
       const buckler = MeshBuilder.CreateCylinder(
         'tomb shield',
@@ -139,7 +157,7 @@ export function equipRaidGear(
       );
       buckler.parent = nodes.find((n) => n.name === 'handslot.l')!;
       buckler.rotation.z = Math.PI / 2;
-      buckler.material = raidMaterial(scene, 'tomb shield bronze', '#b5996d');
+      buckler.material = raidMaterial(scene, 'tomb shield bronze', '#b5996d', 0, 'bronze');
     }
   }
 }

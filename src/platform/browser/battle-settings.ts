@@ -37,9 +37,19 @@ export function setAudioVolume(percent: number) {
 
 const graphicsKey = 'run-and-raid.graphics';
 const stored = read(graphicsKey);
-let quality: GraphicsLevel = graphicsLevels.find((level) => level === stored) ?? 'high';
+const qualityListeners = new Set<(level: GraphicsLevel) => void>();
+let quality: GraphicsLevel =
+  graphicsLevels.find((level) => level === stored) ??
+  (globalThis.matchMedia?.('(pointer: coarse)').matches ? 'medium' : 'high');
 export const graphicsQuality = () => quality;
+export function observeGraphicsQuality(apply: (level: GraphicsLevel) => void) {
+  apply(quality);
+  qualityListeners.add(apply);
+  return () => qualityListeners.delete(apply);
+}
 export function setGraphicsQuality(level: GraphicsLevel) {
-  quality = level;
   write(graphicsKey, level);
+  if (level === quality) return;
+  quality = level;
+  for (const apply of qualityListeners) apply(level);
 }

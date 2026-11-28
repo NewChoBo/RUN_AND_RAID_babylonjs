@@ -14,6 +14,7 @@ import {
 import { heroModelSource } from './hero-model-source.ts';
 import { placeSourceModel } from './source-model-size.ts';
 import { equipRaidGear } from './raid-equipment.ts';
+import type { RaidSunShadows } from './raid-sun-shadows.ts';
 import {
   Color3,
   FresnelParameters,
@@ -102,6 +103,7 @@ export function createRaidActor(
   blue: StandardMaterial,
   red: StandardMaterial,
   shadowMat: StandardMaterial,
+  sunShadows: RaidSunShadows,
 ) {
   const art = appearance[heroKit(hero)];
   const root = new TransformNode(hero + ' runner', scene);
@@ -121,6 +123,7 @@ export function createRaidActor(
   hit.parent = body;
   hit.position.y = capsuleHeight / 2;
   const placeholder = hit.clone(hero + ' loading body', body);
+  const loadingCasters = [placeholder];
   placeholder.isPickable = false;
   hit.visibility = 0;
   let motion: ModelMotion | undefined;
@@ -137,6 +140,7 @@ export function createRaidActor(
   function prepareModel(outfit?: string) {
     if ((current || loading) && requested === outfit) return loading ?? true;
     const version = ++generation;
+    sunShadows.setCasters(root, root.isEnabled() ? loadingCasters : undefined);
     bladeTrail?.dispose();
     bladeTrail = undefined;
     current?.model.dispose();
@@ -160,6 +164,7 @@ export function createRaidActor(
           return false;
         }
         current = loaded;
+        if (root.isEnabled()) sunShadows.setCasters(root, loaded.model.meshes);
         motion = loaded.motion;
         if (motion) bladeTrail = createSwordAfterimage(hero, loaded.model.meshes);
         const size = loaded.modelSize;
@@ -283,6 +288,7 @@ export function createRaidActor(
   }
   for (const part of [shadow, ring, bar, ward]) part.isPickable = false;
   function hide() {
+    sunShadows.setCasters(root);
     bladeTrail?.hide();
     settledFall = undefined;
     endingLeap = undefined;
@@ -324,7 +330,8 @@ export function createRaidActor(
     placeholder.material = r.team === localTeam ? blue : red;
     ring.material = localRing ?? placeholder.material;
     ring.setEnabled((!!localRing || !r.respawn) && !concealed);
-    shadow.setEnabled(root.isEnabled());
+    shadow.setEnabled(!sunShadows.active && !concealed);
+    sunShadows.setCasters(root, concealed ? undefined : (current?.model.meshes ?? loadingCasters));
     if (!root.isEnabled()) {
       bladeTrail?.hide();
       return;

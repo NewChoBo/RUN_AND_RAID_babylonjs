@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T02:23+09:00',
+    tag: 'arena',
+    title: '그래픽 품질에 따른 마차 반사광과 전투 그림자',
+    body: '그래픽을 중으로 올리면 마차의 철제 바퀴와 황동 띠가 햇빛을 받습니다. 상에서는 금속에 협곡 풍경이 비치고, 주자와 마차가 움직이는 대로 돌길에 그림자가 드리웁니다. 로비나 경기 중 설정에서 화질을 바꿀 수 있습니다.',
+  },
+  {
     updatedAt: '2026-11-29T02:11+09:00',
     tag: 'controls',
     title: '스킬 조준 유지와 기절 시 취소',

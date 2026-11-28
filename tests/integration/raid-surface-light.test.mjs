@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { NullEngine, Scene } from '@babylonjs/core';
+import { raidMaterial } from '../../src/platform/babylon/raid/raid-material.ts';
+import { setRaidSurfaceQuality } from '../../src/platform/babylon/raid/raid-surface-light.ts';
+
+test('quality changes restore matte surfaces and share one environment among polished materials', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const oak = raidMaterial(scene, 'oak', '#aa8263');
+  const brass = raidMaterial(scene, 'band', '#cba264', 0, 'bronze');
+  const matte = oak.specularColor.clone();
+  const original = brass.specularColor.clone();
+  setRaidSurfaceQuality(scene, 'medium');
+  assert.ok(brass.specularColor.r > original.r);
+  assert.equal(brass.reflectionTexture, null);
+  setRaidSurfaceQuality(scene, 'high');
+  const environment = brass.reflectionTexture;
+  assert.ok(environment);
+  const steel = raidMaterial(scene, 'blade', '#4d566a', 0, 'steel');
+  assert.equal(steel.reflectionTexture, environment);
+  assert.ok(!steel.specularColor.equals(brass.specularColor));
+  setRaidSurfaceQuality(scene, 'high');
+  assert.equal(scene.textures.length, 1);
+  assert.equal(oak.reflectionTexture, null);
+  assert.ok(oak.specularColor.equals(matte));
+  setRaidSurfaceQuality(scene, 'low');
+  assert.equal(scene.textures.length, 0);
+  assert.equal(brass.reflectionTexture, null);
+  assert.ok(brass.specularColor.equals(original));
+  setRaidSurfaceQuality(scene, 'high');
+  assert.equal(scene.textures.length, 1);
+  assert.equal(steel.reflectionTexture, brass.reflectionTexture);
+});

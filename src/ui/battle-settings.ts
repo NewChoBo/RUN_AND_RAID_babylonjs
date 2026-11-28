@@ -12,6 +12,12 @@ import { button, element } from './elements.ts';
 import { setButtonIcon, uiIcon } from './icons.ts';
 import './styles/battle-settings.css';
 
+const qualityLabels = {
+  low: ['qualityLow', 'qualityLowEffects'],
+  medium: ['qualityMedium', 'qualityMediumEffects'],
+  high: ['qualityHigh', 'qualityHighEffects'],
+} as const;
+
 /** Both settings windows edit the same preferences. Refresh when a window is opened. */
 export function createBattleSettings(parent: HTMLElement, prefix: string) {
   const body = element('div', parent);
@@ -60,6 +66,9 @@ export function createBattleSettings(parent: HTMLElement, prefix: string) {
   const level = element('output', quality);
   const more = button(quality, '', () => change(1));
   setButtonIcon(more, 'next', t('raiseGraphics'));
+  const description = element('small', quality);
+  description.id = prefix + '-graphics-effects';
+  level.setAttribute('aria-describedby', description.id);
   function preferenceToggle(key: 'showPerformance' | 'hitCameraShake', text: string, id: string) {
     const label = element('label', body);
     label.className = 'battle-performance';
@@ -86,9 +95,9 @@ export function createBattleSettings(parent: HTMLElement, prefix: string) {
     value.textContent = percent + '%';
     slider.setAttribute('aria-valuetext', value.textContent);
     const current = graphicsQuality();
-    level.textContent = t(
-      ({ high: 'qualityHigh', medium: 'qualityMedium', low: 'qualityLow' } as const)[current],
-    );
+    const [name, effects] = qualityLabels[current];
+    level.textContent = t(name);
+    description.textContent = t(effects);
     less.disabled = current === 'low';
     more.disabled = current === 'high';
   }
