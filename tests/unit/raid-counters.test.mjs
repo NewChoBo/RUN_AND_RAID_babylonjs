@@ -297,20 +297,23 @@ test('one electric contact deals damage and stuns for exactly the configured tic
   match.step();
   assert.equal(runner.hp, hp - damage);
   assert.equal(runner.stunned, 0.6 * RAID_HZ);
-  assert.ok(match.move(runner.slot, 1, 0));
-  const x = runner.x;
+  assert.ok(match.move(runner.slot, 1, 1));
+  const { x, z } = runner;
   for (let remaining = stunTicks; remaining > 0; remaining--) {
     assert.equal(runner.stunned, remaining);
+    assert.deepEqual(raidRunnerPositionAfter(runner, 0.5), { x, z });
+    assert.equal(canUseRaidSkill(runner, 0), false);
     assert.equal(match.cast(runner.slot, 0), false);
     assert.equal(match.jump(runner.slot), false);
     match.step();
-    assert.equal(runner.x, x);
+    assert.deepEqual({ x: runner.x, z: runner.z }, { x, z });
     assert.equal(runner.hp, hp - damage);
   }
   assert.equal(runner.stunned, 0);
   assert.ok(match.cast(runner.slot, 0));
   match.step();
   assert.ok(runner.x > x);
+  assert.ok(runner.z < z);
 });
 
 test('a counter blocks the electric hit, Whirlwind resists its stun and a damage barrier only absorbs its damage', () => {

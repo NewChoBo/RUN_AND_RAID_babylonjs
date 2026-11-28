@@ -5,6 +5,7 @@ import { createSwordAfterimage, type WeaponSwing } from './raid-sword-afterimage
 import { heroKit } from '../../../game/raid/heroes/hero-id.ts';
 import {
   appearance,
+  RAID_FALLBACK_FALL_SECONDS,
   RAID_MODEL_SCALE,
   RAID_RIG_SCALE,
   RAID_RUNNER_SCALE,
@@ -28,11 +29,10 @@ import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { raidColors, raidMaterial } from './raid-material.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
 import { raidActiveAction, raidFacing } from '../../../game/raid/raid-facing.ts';
-import { RAID_JUMP_TICKS } from '../../../game/raid/runner-motion.ts';
+import { RAID_JUMP_TICKS, raidCorpsePose } from '../../../game/raid/runner-motion.ts';
 import { RaidActionPlayback } from './raid-action-playback.ts';
 import {
   RAID_HZ,
-  raidRespawnTicks,
   RAID_LEAP_TICKS,
   raidRunnerHeight,
   type RaidAction,
@@ -119,7 +119,11 @@ export function createRaidActor(
   );
   hit.parent = body;
   hit.position.y = capsuleHeight / 2;
+  const placeholder = hit.clone(hero + ' loading body', body);
+  placeholder.isPickable = false;
+  hit.visibility = 0;
   let motion: ModelMotion | undefined;
+  let settledFall: ModelMotion | undefined;
   let playback = new RaidActionPlayback();
   let greatsword: TransformNode | undefined;
   let bladeTrail: ReturnType<typeof createSwordAfterimage>;
@@ -138,7 +142,7 @@ export function createRaidActor(
     motion = undefined;
     playback = new RaidActionPlayback();
     greatsword = undefined;
-    hit.visibility = 1;
+    placeholder.setEnabled(true);
     hit.scaling.setAll(1);
     hit.position.y = capsuleHeight / 2;
     ward.parent = body;
@@ -171,7 +175,7 @@ export function createRaidActor(
         loading = undefined;
         if (art.empoweredMesh)
           greatsword = rig.getChildMeshes().find((mesh) => mesh.name === art.empoweredMesh);
-        hit.visibility = 0;
+        placeholder.setEnabled(false);
       },
       (error: unknown) => {
         if (version !== generation) return;
@@ -275,6 +279,7 @@ export function createRaidActor(
   for (const part of [shadow, ring, bar, ward]) part.isPickable = false;
   function hide() {
     bladeTrail?.hide();
+    settledFall = undefined;
     playback = new RaidActionPlayback();
     root.setEnabled(false);
     shadow.setEnabled(false);
@@ -300,13 +305,12 @@ export function createRaidActor(
         Math.sin(now * 0.08) * 0.56,
       );
     }
-    const fallAge = raidRespawnTicks(r.deaths) - r.respawn;
+    const corpse = raidCorpsePose(r, subtick);
+    if (!corpse) settledFall = undefined;
     const concealed = r.team !== localTeam && (r.heroView.concealedUntil ?? 0) > tick;
-    root.setEnabled(
-      !concealed && (!r.respawn || fallAge < (motion?.duration('fall') || 0.6) * RAID_HZ),
-    );
+    root.setEnabled(!concealed);
     hit.setEnabled(!r.respawn && !concealed);
-    hit.material = ring.material = r.team === localTeam ? blue : red;
+    placeholder.material = ring.material = r.team === localTeam ? blue : red;
     ring.setEnabled(!r.respawn && !concealed);
     shadow.setEnabled(root.isEnabled());
     if (!root.isEnabled()) {
@@ -315,18 +319,23 @@ export function createRaidActor(
     }
     bar.setEnabled(!r.respawn);
     const vitals = healthMeter(r, tick);
-    ward.setEnabled(vitals.reducedDamage || vitals.barrier > 0 || vitals.guarding);
+    ward.setEnabled(!corpse && (vitals.reducedDamage || vitals.barrier > 0 || vitals.guarding));
     if (exhaust) {
       exhaust.setEnabled(isJetFiring(r) && !r.respawn);
       exhaust.scaling.y = 0.95 + 0.18 * Math.sin((tick + subtick) * 1.7);
     }
-    const { x, z } = position;
-    const elevation = raidRunnerHeight(r, subtick);
+    const { x, z } = corpse ?? position;
+    const elevation = corpse ? 0 : raidRunnerHeight(r, subtick);
     root.position.set(x, elevation, z);
     ring.position.set(x, 0.055, z);
     shadow.position.set(x, 0.032, z);
     if (paintHp(vitals, r.team === localTeam)) texture.update();
-    rig.rotation.z = 0.26 * Math.min(1, Math.max(r.staggered, r.stunned) / 4);
+    // Archive models without a death take and the loading capsule tip onto the road.
+    body.rotation.x =
+      corpse && !motion?.has('fall')
+        ? (-Math.PI / 2) * Math.min(1, corpse.seconds / RAID_FALLBACK_FALL_SECONDS)
+        : 0;
+    rig.rotation.z = r.stunned ? 0 : 0.26 * Math.min(1, r.staggered / 4);
     if (!current) return;
     if (greatsword) greatsword.scaling.setAll((r.heroView.empoweredUntil ?? 0) > tick ? 1.45 : 1);
     if (waitingSeconds !== undefined) {
@@ -335,12 +344,19 @@ export function createRaidActor(
       motion?.idle(waitingSeconds);
       return;
     }
-    if (r.respawn) {
+    if (corpse) {
       bladeTrail?.hide();
-      motion?.once('fall', (fallAge + subtick) / RAID_HZ, dt);
+      if (motion && corpse.seconds < motion.duration('fall')) {
+        settledFall = undefined;
+        motion.once('fall', corpse.seconds, dt);
+      } else if (motion && motion !== settledFall) {
+        // Keep the last pose on its road tile without sampling every bone until respawn.
+        motion.seek('fall', 1, 0, false);
+        settledFall = motion;
+      }
       return;
     }
-    if ((r.staggered || r.stunned) && !r.leap && !r.jumping) {
+    if (r.staggered && !r.stunned && !r.leap && !r.jumping) {
       bladeTrail?.hide();
       motion?.seek('fall', 0.13, dt);
       return;
@@ -367,9 +383,21 @@ export function createRaidActor(
       clip = actionClip(clip);
       return { clip, duration: motion?.duration(clip) ?? 0, start };
     });
-    const facing = raidFacing(r, pose?.cue ?? active);
+    const groundedStun = r.stunned > 0 && !r.jumping && !r.leap;
+    const facing = groundedStun ? 0 : raidFacing(r, pose?.cue ?? active);
+    function drawGait(walk: boolean) {
+      const gait = modeClip('shieldRun', walk ? 'walk' : 'run');
+      motion?.gait(
+        gait,
+        now / RAID_HZ + r.slot * 0.13,
+        dt,
+        gait === 'run' ? current?.runCycle : undefined,
+      );
+    }
     let swing: WeaponSwing | undefined;
-    if (r.leap) {
+    if (groundedStun) {
+      drawGait(false);
+    } else if (r.leap) {
       motion?.once(actionClip(clips[r.leap.skill]), (r.leap.elapsed + subtick) / RAID_HZ, dt);
     } else if (r.dash) {
       const clip = r.heroView.shieldMode
@@ -426,15 +454,7 @@ export function createRaidActor(
     else if (r.heroView.orbTicks && motion?.has('orbLoop')) {
       const elapsed = (5 * RAID_HZ - r.heroView.orbTicks + subtick) / RAID_HZ;
       motion.loop('orbLoop', Math.max(0, elapsed - motion.duration('fury')), dt);
-    } else {
-      const gait = modeClip('shieldRun', r.slowed || r.appliedBrake >= 0.5 ? 'walk' : 'run');
-      motion?.gait(
-        gait,
-        now / RAID_HZ + r.slot * 0.13,
-        dt,
-        gait === 'run' ? current.runCycle : undefined,
-      );
-    }
+    } else drawGait(!!r.slowed || r.appliedBrake >= 0.5);
     const turn = facing - rig.rotation.y;
     rig.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 20);
     bladeTrail?.draw(swing, now, root.position, (r.heroView.empoweredUntil ?? 0) > tick);

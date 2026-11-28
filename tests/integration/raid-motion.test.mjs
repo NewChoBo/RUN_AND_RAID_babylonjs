@@ -10,6 +10,46 @@ import {
 } from '@babylonjs/core';
 import { ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
 import { RaidActionPlayback } from '../../src/platform/babylon/raid/raid-action-playback.ts';
+import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../src/game/raid/raid-match.ts';
+import {
+  raidCorpsePose,
+  raidGroundPointAfter,
+  raidRunnerPositionAfter,
+} from '../../src/game/raid/runner-motion.ts';
+import { raidCameraPose } from '../../src/game/raid/raid-sight.ts';
+
+test('a knocked-out runner stays on the same paving while the chase camera continues with the wagon', () => {
+  const match = new RaidMatch(['rend', 'rime', 'longshot', 'abyss']);
+  const [attacker, , victim] = match.runners;
+  for (const runner of match.runners) runner.basic = 9999;
+  victim.hp = 1;
+  victim.deaths = 1;
+  assert.equal(raidCorpsePose(victim), null);
+  assert.ok(match.canTarget(attacker.slot, victim.slot));
+  assert.ok(match.cast(attacker.slot, 1, victim.slot));
+  match.step();
+  const atDeath = { x: victim.x, z: victim.z };
+  const wait = raidRespawnTicks(2);
+  assert.equal(victim.respawn, wait);
+  const camera = raidCameraPose(atDeath);
+  let elapsed = 0;
+  for (const age of [0, 4 * RAID_HZ, wait - 1]) {
+    for (; elapsed < age; elapsed++) match.step();
+    for (const subtick of [0, 0.5]) {
+      const chasePosition = raidRunnerPositionAfter(victim, subtick);
+      assert.deepEqual(raidCameraPose(chasePosition), camera);
+      assert.deepEqual(raidCorpsePose(victim, subtick), {
+        ...raidGroundPointAfter(atDeath, age + subtick),
+        seconds: (age + subtick) / RAID_HZ,
+      });
+    }
+    assert.equal(match.canTarget(attacker.slot, victim.slot), false);
+  }
+  match.step();
+  assert.equal(victim.respawn, 0);
+  assert.equal(raidCorpsePose(victim, 0.5), null);
+  assert.notDeepEqual(raidRunnerPositionAfter(victim, 0), atDeath);
+});
 
 test('starting-line models loop their own idle or hold their first pose until the race starts', (t) => {
   const engine = new NullEngine();

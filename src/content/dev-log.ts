@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-28T21:14+09:00',
+    tag: 'runner',
+    title: '쓰러진 주자는 뒤로 멀어지고, 기절한 주자는 대열을 유지',
+    body: '사망하면 몸과 그림자가 쓰러진 돌바닥에 남아 뒤로 멀어집니다. 지상에서 기절하면 머리 위에 별이 돌고 발은 계속 달립니다. 기절이 풀릴 때까지 마차와의 거리와 좌우 위치는 그대로입니다.',
+  },
+  {
     updatedAt: '2026-11-28T21:05+09:00',
     tag: 'controls',
     title: '원작처럼 밝아지는 궁극기 아이콘',

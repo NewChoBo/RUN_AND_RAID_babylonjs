@@ -2,12 +2,24 @@ import { activeSlow } from './raid-control.ts';
 import { airHeightAfter, RAID_JUMP_TICKS } from './air-movement.ts';
 export { RAID_JUMP_TICKS } from './air-movement.ts';
 import type { RaidRunner, RaidPoint } from './raid-view.ts';
-import { RAID_HZ, RAID_LEAP_TICKS, RAID_RUN_LIMIT_X, WAGON } from './raid-rules.ts';
+import {
+  RAID_HZ,
+  RAID_LEAP_TICKS,
+  RAID_RUN_LIMIT_X,
+  raidRespawnTicks,
+  WAGON,
+} from './raid-rules.ts';
 /** Distance in metres travelled by the wagon over this many match ticks (including sub-ticks). */
 export const raidRoadTravel = (ticks: number) => (ticks * 6) / RAID_HZ;
 /** A stationary patch of road, expressed in the wagon's frame at cast time and again after age ticks. */
 export function raidGroundPointAfter(point: Readonly<RaidPoint>, age: number): RaidPoint {
   return { x: point.x, z: point.z - raidRoadTravel(age) };
+}
+/** The body stays on the road where it fell. The chase camera keeps its own formation position. */
+export function raidCorpsePose(r: RaidRunner, subtick = 0) {
+  if (!r.respawn) return null;
+  const age = raidRespawnTicks(r.deaths) - r.respawn + subtick;
+  return { ...raidGroundPointAfter(r, age), seconds: age / RAID_HZ };
 }
 export const raidLeapHeight = (fraction: number) => 2.2 * 4 * fraction * (1 - fraction);
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
