@@ -8,6 +8,9 @@ import {
   type Scene,
 } from '@babylonjs/core';
 
+// Midway between the grounded pelvis (1.08 m) and lower spine (1.19–1.20 m) on Kaiken's four rigs.
+const crescentHeight = 1.14;
+
 /** A bowed blade of light with a white leading edge and a translucent wake. Unit half-width is one metre. */
 export function createBladeWave(scene: Scene, name: string, color: Color3, ridgeHeight = 0) {
   const mesh = new Mesh(name, scene);
@@ -123,7 +126,7 @@ export function createFlyingBlade(scene: Scene) {
         blade.releaseSubMeshes();
         shape.applyToMesh(blade);
       }
-      root.position.set(x, form === 'horizontal' ? 0.36 : 1, z);
+      root.position.set(x, form === 'horizontal' ? crescentHeight : 1, z);
       root.rotation.y = yaw;
       blade.rotation.z = form === 'upright' ? Math.PI / 2 : 0;
       blade.scaling.set(halfWidth, 1, form === 'horizontal' ? 1.18 : 0.8);

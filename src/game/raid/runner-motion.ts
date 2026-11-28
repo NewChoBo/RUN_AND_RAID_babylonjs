@@ -91,9 +91,9 @@ export function raidRunnerHeight(r: RaidRunner, subtick = 0) {
 }
 /** Predict the next ground position, or sample an earlier pose within the active dash for its trail. */
 export function raidRunnerPositionAfter(r: RaidRunner, ticks: number): RaidPoint {
-  if (r.stunned || r.launchDuration || (r.staggered && !r.leap)) return { x: r.x, z: r.z };
-  if (r.heroView.rootedTicks)
-    return { x: r.x, z: Math.max(RAID_REAR_Z, r.z - raidRoadTravel(ticks)) };
+  // A runner locked in place keeps pace with the wagon, including during Full Moon's sweep.
+  if (r.stunned || r.launchDuration || (r.staggered && !r.leap) || r.heroView.rootedTicks)
+    return { x: r.x, z: r.z };
   const dash = r.dash;
   const motion = dash ?? r.leap;
   if (motion) {

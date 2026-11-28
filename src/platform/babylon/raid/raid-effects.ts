@@ -40,10 +40,13 @@ import {
 } from '../../../game/raid/raid-match.ts';
 import { attackColors, createRaidHitEffects } from './raid-hit-effects.ts';
 
+const isFullMoonSpin = (cue: RaidAction) =>
+  cue.hero === 'kaiken' && cue.skill === 2 && cue.phase === 'spin';
+
 const lifetime = (cue: RaidAction) =>
   cue.skill !== 'basic' && raidAimKind(cue.hero, cue.skill) === 'field'
     ? Math.max(36, (cue.fieldTicks ?? 0) + 4)
-    : cue.phase === 'spin' && cue.hero === 'kaiken' && cue.skill === 2
+    : isFullMoonSpin(cue)
       ? FULL_MOON_SPIN_TICKS
       : cue.skill === 3
         ? 28
@@ -225,15 +228,22 @@ export function createRaidEffects(
       // Swift cuts on arrival. The caster and sword already show both phases of the lunge.
       if (lunge) return;
       const kind = skill === 'basic' ? null : raidAimKind(hero, skill);
-      const roadMotion = cue.phase === 'dash' || cue.phase === 'spin';
+      const roadMotion = cue.phase === 'dash';
       const roadAge = Math.max(0, roadTick - cue.tick);
       const afterContact = Math.max(0, roadAge - delay);
-      const from = roadMotion ? raidGroundPointAfter(cue.from, afterContact) : cue.from;
+      let from = roadMotion ? raidGroundPointAfter(cue.from, afterContact) : cue.from;
       let to =
         roadMotion || kind === 'field' || kind === 'leap'
           ? raidGroundPointAfter(cue.to, roadAge)
           : cue.to;
-      if (hero === 'hammer' && skill === 0) {
+      if (isFullMoonSpin(cue)) {
+        // The Full Moon finisher is a sweep around the runner as the road passes underneath.
+        from = to = raidVisualRunnerPosition(
+          view.runners[cue.slot]!,
+          subtick,
+          roadTick < view.tick + subtick,
+        );
+      } else if (hero === 'hammer' && skill === 0) {
         // Use the caster's position on the contact tick. If a frame skipped over it,
         // interpolate from the cast position to the latest sim position.
         if (!slamOrigin) {
@@ -408,13 +418,18 @@ export function createRaidEffects(
     const visible = view.actions.filter((cue) => {
       const delay = contactDelay(cue);
       const contact = cue.tick + delay;
+      const finisher = isFullMoonSpin(cue);
+      const runner = view.runners[cue.slot]!;
       const weaponSweep =
-        (cue.skill === 0 && (cue.hero === 'rildin' || cue.hero === 'kali')) ||
-        (cue.hero === 'kaiken' && cue.skill === 2 && cue.phase === 'spin');
+        (cue.skill === 0 && (cue.hero === 'rildin' || cue.hero === 'kali')) || finisher;
       return (
         now >= contact &&
         now - contact < lifetime(cue) &&
         now < (cue.cancelledAt ?? Infinity) &&
+        !(
+          finisher &&
+          (!runner.heroView.rootedTicks || (runner.stunned && !runner.jumping && !runner.leap))
+        ) &&
         !(delay && interruptedBeforeContact(view, cue, contact, roadTick)) &&
         !(weaponSweep && hasBladeTrail(cue.hero)) &&
         !(heroKit(cue.hero) === 'hof' && cue.skill !== 'basic') &&

@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T01:09+09:00',
+    tag: 'arena',
+    title: '카이켄 반월의 비행 높이와 만월 회전 위치',
+    body: '반월의 푸른 검기가 카이켄의 허리 높이로 날아갑니다. 만월은 돌진을 끝까지 쓰거나 중간에 다시 눌러도 회전하는 동안 마차와의 거리를 유지합니다. 회전 중 누르고 있던 이동 입력은 회전이 끝나면 이어집니다.',
+  },
+  {
     updatedAt: '2026-11-29T01:00+09:00',
     tag: 'controls',
     title: '모바일 주자 선택창의 얼굴 목록과 장비 배치',

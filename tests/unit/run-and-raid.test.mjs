@@ -169,7 +169,7 @@ test('jumping clears the low Crescent but not an upright Rising Moon blade; the 
   assert.ok(shot(1, false, 2.13) > 0);
 });
 
-test('Kaiken can cut Full Moon short and spin on the road tile at the interruption', () => {
+test('Kaiken can cut Full Moon short and hold formation at the interruption', () => {
   const { match, send } = battle('kaiken');
   const [r, , victim] = match.runners;
   for (const runner of match.runners) {
@@ -189,14 +189,21 @@ test('Kaiken can cut Full Moon short and spin on the road tile at the interrupti
   assert.equal(r.cooldowns[2], cooldown);
   assert.equal(send(0, 'cast', { skill: 2 }), false);
   assert.deepEqual(match.actions.at(-1).to, stop);
-  assert.ok(send(0, 'move', { side: 1, brake: 0 }));
-  match.step();
-  assert.equal(r.x, stop.x);
-  assert.ok(Math.abs(r.z + raidRoadTravel(1) - stop.z) < 1e-8);
+  assert.ok(send(0, 'move', { side: 1, brake: 1 }));
+  for (let tick = 0; tick < 15; tick++) {
+    assert.deepEqual(raidRunnerPositionAfter(r, 0.5), stop);
+    match.step();
+    assert.deepEqual({ x: r.x, z: r.z }, stop);
+  }
   assert.ok(victim.hp < HEROES[victim.hero].hp);
   assert.equal(victim.staggered, 0);
+  // Moon Dance can start on the last sweep tick. Held WALK and steering resume on the next.
   r.rage = 100;
   assert.ok(send(0, 'cast', { skill: 3 }));
+  match.step();
+  assert.deepEqual({ x: r.x, z: r.z }, stop);
+  match.step();
+  assert.ok(r.x > stop.x && r.z < stop.z);
 });
 
 test('Kaiken channels five ultimate pulses with other attacks locked and no rage refund', () => {
@@ -257,8 +264,7 @@ test('Full Moon follows the facing of a sideways slash and sweeps once on natura
   assert.deepEqual(cues[1].to, { x: r.x, z: r.z });
   assert.ok(send(0, 'move', { side: 1, brake: 0 }));
   advance(match, 16);
-  assert.equal(r.x, cues[1].to.x);
-  assert.ok(Math.abs(r.z + raidRoadTravel(16) - cues[1].to.z) < 1e-8);
+  assert.deepEqual({ x: r.x, z: r.z }, cues[1].to);
   const endOfSpin = { x: r.x, z: r.z };
   match.step();
   assert.ok(r.x > endOfSpin.x && r.z > endOfSpin.z);

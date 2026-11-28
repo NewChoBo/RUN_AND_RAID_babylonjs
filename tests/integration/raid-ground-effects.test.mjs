@@ -59,6 +59,14 @@ test('blade waves reuse meshes, keep their contact width and switch between hori
         (m) => m.scaling.x === width && m.rotation.z === (form === 'upright' ? Math.PI / 2 : 0),
       ),
     );
+    for (const blade of blades) {
+      const height = blade.parent.position.y;
+      // In course metres, the four grounded Kaiken outfits have their pelvis at 1.08
+      // and the first spine joint at 1.19–1.20. The upright tips still skim the road.
+      if (form === 'horizontal') assert.ok(height >= 1.08 && height <= 1.2);
+      else if (form === 'upright') assert.equal(height - blade.scaling.x, 0);
+      else assert.equal(height, 1);
+    }
     assert.ok(Math.abs(blades[Math.floor(count / 2)].parent.rotation.y - Math.PI / 2) < 1e-8);
     assert.equal(
       scene.meshes.filter((m) => m.name === 'crossing sword wave' && m.isEnabled()).length,
@@ -176,7 +184,7 @@ test('Dark Blades follows the moving caster, layers two cuts and finishes with t
   }
 });
 
-test('Full Moon uses the weapon trail or a road-anchored fallback only while the finisher plays', (t) => {
+test('Full Moon keeps the fallback sweep on the runner until the weapon trail takes over or the spin ends', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
@@ -198,13 +206,19 @@ test('Full Moon uses the weapon trail or a road-anchored fallback only while the
         mesh.material?.name === 'kaiken impact light',
     );
     assert.ok(ring);
-    assert.equal(ring.position.x, spin.to.x);
-    assert.ok(Math.abs(ring.position.z + raidRoadTravel(age + 0.5) - spin.to.z) < 1e-8);
-    assert.ok(Math.abs(ring.position.z + raidRoadTravel(0.5) - match.runners[0].z) < 1e-8);
+    assert.equal(ring.position.x, match.runners[0].x);
+    assert.equal(ring.position.z, match.runners[0].z);
+    assert.equal(ring.position.z, spin.to.z);
     hasWeapon = true;
     draw(match, 0.5);
     assert.ok(!ring.isEnabled());
     hasWeapon = false;
+    if (age === 5) match.runners[0].x += 0.25;
+    if (age === 8) {
+      match.runners[0].stunned = 1;
+      draw(match, 0.5);
+      assert.ok(!ring.isEnabled());
+    }
     match.step();
   }
   draw(match, 0);
