@@ -8,12 +8,18 @@ export function createRaidCombatNumbers(parent: HTMLElement) {
   layer.setAttribute('aria-hidden', 'true');
   parent.append(layer);
   const labels = new Map<RaidHealthChange, HTMLSpanElement>();
+  let viewpoint: number | undefined;
   return function draw(
     changes: readonly RaidHealthChange[],
     tick: number,
     slot: number,
     project: (change: RaidHealthChange) => { x: number; y: number } | null,
   ) {
+    if (viewpoint !== slot) {
+      viewpoint = slot;
+      layer.replaceChildren();
+      labels.clear();
+    }
     for (const [change, label] of labels) {
       if (changes.includes(change)) continue;
       label.remove();

@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T04:27+09:00',
+    tag: 'arena',
+    title: '리플레이 주자 시점 전환',
+    body: '다시 보기에서 네 주자 중 한 명을 선택해 따라갈 수 있습니다. 일시정지 중에도 재생 위치를 유지한 채 시점을 바꿀 수 있고, 점수판과 팀 핑은 선택한 주자의 팀을 기준으로 표시됩니다.',
+  },
+  {
     updatedAt: '2026-11-29T04:21+09:00',
     tag: 'arena',
     title: '전기 기둥 예고와 드리즈 손 안개',

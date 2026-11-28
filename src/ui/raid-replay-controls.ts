@@ -1,4 +1,5 @@
 import { raidText as t } from '../content/locales/run-and-raid.ts';
+import type { RaidHero } from '../game/raid/heroes/hero-id.ts';
 import { RAID_HZ } from '../game/raid/raid-rules.ts';
 import { button, element } from './elements.ts';
 import { matchClock } from './raid-scoreboard.ts';
@@ -16,24 +17,40 @@ export function showReplayError() {
 
 export function createReplayControls(
   duration: number,
+  runners: readonly { hero: RaidHero }[],
+  initialSlot: number,
   actions: {
     toggle(): void;
     seek(tick: number): void;
     speed(value: number): void;
+    view(slot: number): void;
   },
 ) {
   const panel = element('section', document.body);
   panel.className = 'raid-replay-bar';
   panel.setAttribute('aria-label', t('replay'));
   const title = element('strong', panel, t('replay'));
+  const view = element('select', panel);
+  view.className = 'raid-replay-view';
+  view.setAttribute('aria-label', t('replayView'));
+  for (const [slot, runner] of runners.entries()) {
+    const relation =
+      slot === initialSlot ? t('replayRecordedView') : t('replayViewTeam', { n: slot < 2 ? 1 : 2 });
+    view.add(
+      new Option(t(runner.hero) + ' · ' + relation, String(slot), false, slot === initialSlot),
+    );
+  }
+  view.onchange = () => actions.view(view.selectedIndex);
   const toggle = button(panel, t('replayPause'), actions.toggle);
-  const slider = element('input', panel);
+  const timeline = element('div', panel);
+  timeline.className = 'raid-replay-timeline';
+  const slider = element('input', timeline);
   slider.type = 'range';
   slider.min = '0';
   slider.max = String(duration);
   slider.value = '0';
   slider.setAttribute('aria-label', t('replayPosition'));
-  const clock = element('span', panel);
+  const clock = element('span', timeline);
   const total = matchClock(Math.floor(duration / RAID_HZ));
   function showTime(tick: number) {
     const time = matchClock(Math.floor(tick / RAID_HZ));

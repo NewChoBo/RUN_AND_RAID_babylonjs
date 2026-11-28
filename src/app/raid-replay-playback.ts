@@ -19,6 +19,7 @@ export function createRaidPlayback(
 ) {
   const { slot, ticks } = record;
   const outfits = record.runners.map((r) => r.outfit);
+  let viewSlot = slot;
   const endingDuration =
     ((resultBannerMs + (record.result.reason === 'destruction' ? wreckAfterBannerMs : 0)) *
       RAID_HZ) /
@@ -30,7 +31,7 @@ export function createRaidPlayback(
     previous = 0,
     fraction = 0,
     lastHudTick = -1;
-  const controls = createReplayControls(ticks, {
+  const controls = createReplayControls(ticks, record.runners, slot, {
     toggle() {
       if (playing) pause();
       else {
@@ -43,31 +44,42 @@ export function createRaidPlayback(
       rate = value;
       previous = performance.now();
     },
+    view(next) {
+      if (viewSlot === next || !player.match.runners[next]) return;
+      viewSlot = next;
+      lastHudTick = -1;
+      audio.skipPast(player.match);
+      draw(0);
+    },
   });
 
   function updateControls() {
     const { result, runners, tick } = player.match;
     const verdict =
       result &&
-      (result.winner === 'draw' ? 'draw' : result.winner === runners[slot]!.team ? 'win' : 'lose');
+      (result.winner === 'draw'
+        ? 'draw'
+        : result.winner === runners[viewSlot]!.team
+          ? 'win'
+          : 'lose');
     controls.update(tick, playing, verdict ? raidText(verdict) : undefined);
   }
   function draw(dt: number) {
     const match = player.match;
     // All recorded inputs, including the original player's jump, arrive on a fixed tick.
-    if (match.result) course.renderEnding(match, endingTicks, dt, slot, outfits, null);
-    else course.render(match, dt, fraction, slot, outfits, undefined, false, null);
+    if (match.result) course.renderEnding(match, endingTicks, dt, viewSlot, outfits, null);
+    else course.render(match, dt, fraction, viewSlot, outfits, undefined, false, null);
     hud.drawCombatNumbers(
       match.healthChanges,
       match.tick + (match.result ? endingTicks : fraction),
-      slot,
+      viewSlot,
       course.projectHealthChange,
     );
     if (lastHudTick !== match.tick) {
-      hud.updateSpectator(match, slot);
+      hud.updateSpectator(match, viewSlot);
       lastHudTick = match.tick;
     }
-    if (match.result) hud.updateEnding(match, slot, endingTicks);
+    if (match.result) hud.updateEnding(match, viewSlot, endingTicks);
     updateControls();
   }
   function pause() {
@@ -123,12 +135,15 @@ export function createRaidPlayback(
       fraction = 0;
     }
     draw(elapsed);
-    audio.update(player.match, slot);
+    audio.update(player.match, viewSlot);
     if (player.match.tick === ticks && endingTicks === endingDuration) pause();
   }
   return {
     get match() {
       return player.match;
+    },
+    get viewSlot() {
+      return viewSlot;
     },
     start() {
       hud.spectate();

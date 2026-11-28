@@ -716,29 +716,32 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     value: Object.freeze({
       snapshot: () => {
         const current = state === 'replay' ? playback?.match : match;
+        const viewSlot = state === 'replay' ? (playback?.viewSlot ?? slot) : slot;
+        const runner = current?.runners[viewSlot];
         return {
           ready: true,
           started: state !== 'setup' && state !== 'loading',
           paused: state === 'paused',
           raid: state !== 'setup' &&
             state !== 'loading' &&
-            current && {
+            current &&
+            runner && {
               tick: current.tick,
-              slot,
+              slot: viewSlot,
               online: !!round,
               replay: state === 'replay',
-              hero: current.runners[slot]!.hero,
+              hero: runner.hero,
               ...(current.training && { training: { ...current.training } }),
               health: current.runners.map((r) => r.hp),
               deaths: current.runners.map((r) => r.deaths),
               camera: course.cameraPosition(),
               damage: [...current.damage],
               position: {
-                x: current.runners[slot]!.x,
-                z: current.runners[slot]!.z,
-                height: raidRunnerHeight(current.runners[slot]!),
+                x: runner.x,
+                z: runner.z,
+                height: raidRunnerHeight(runner),
               },
-              movement: { side: current.runners[slot]!.side, brake: current.runners[slot]!.brake },
+              movement: { side: runner.side, brake: runner.brake },
             },
         };
       },
