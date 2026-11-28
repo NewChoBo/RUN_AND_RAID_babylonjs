@@ -8,6 +8,8 @@ import {
   type Mesh,
   type Scene,
 } from '@babylonjs/core';
+import { createFlightLights } from './raid-flight-lights.ts';
+import { raidLightMaterial } from './raid-light-sprite.ts';
 import { ICE_CRYSTAL_CAPACITY } from '../../../game/raid/heroes/froze.ts';
 import { raidIceLancePosition } from '../../../game/raid/raid-ice-lances.ts';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
@@ -43,6 +45,7 @@ function lanceShape() {
 }
 
 export function createRaidFrozeEffects(scene: Scene) {
+  const lights = createFlightLights(scene, 'Froze lance glint');
   const orbit: Mesh[] = [];
   const lances: Mesh[] = [];
   const direction = new Vector3();
@@ -148,8 +151,19 @@ export function createRaidFrozeEffects(scene: Scene) {
           (mesh.rotationQuaternion ??= Quaternion.Identity()),
         );
         mesh.setEnabled(true);
+        // Catch light on the spearhead, leaving the simulated tip and long, faceted shaft visible.
+        const glint = reducedMotion ? 0 : Math.sin((view.tick - shot.launchTick + subtick) * 0.36);
+        lights.draw(
+          tip.x - direction.x * 0.42,
+          tip.height - direction.y * 0.42,
+          tip.z - direction.z * 0.42,
+          1.18 + 0.12 * glint,
+          0.76,
+          raidLightMaterial(scene, '#82ddff', 'glint'),
+        );
       }
     }
+    lights.end();
     for (let i = crystalCount; i < orbit.length; i++) orbit[i]!.setEnabled(false);
     for (let i = lanceCount; i < lances.length; i++) lances[i]!.setEnabled(false);
   };

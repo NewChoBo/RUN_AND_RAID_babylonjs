@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T00:12+09:00',
+    tag: 'arena',
+    title: '전투에서 구별되는 열기와 결정광',
+    body: '플레어의 화염구에 흔들리는 열기가 남고, 프로즈의 얼음창과 호프의 냉기탄은 날아가는 방향으로 반짝입니다. 전류포탑의 빔에는 포신에서 표적으로 빛이 흐릅니다. 꽃가루와 소용돌이의 빛은 바닥의 타격 범위를 따라갑니다. 첫 화면의 손 위 불꽃은 원화 그대로 멈춰 있습니다.',
+  },
+  {
     updatedAt: '2026-11-28T23:57+09:00',
     tag: 'arena',
     title: '마지막 공격에서 경기 결과표까지',

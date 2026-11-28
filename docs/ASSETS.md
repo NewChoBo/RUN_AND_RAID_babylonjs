@@ -2,7 +2,7 @@
 
 [기존 런앤레이드 웹판](https://github.com/NewChoBo/oblivion-archive/tree/3fcadc2)에서 같은 영웅 ID와 애니메이션 클립 이름으로 가져왔습니다.
 
-첫 접속 타이틀 그림(`assets/raid/lobby/title-screen.webp`)은 원작 1.28 해머 플레이 영상 0:08.9에서 가져온 1196×560 프레임이다. 금색 게임 로고 아래의 배급사 문구만 주변 갑옷과 머리카락 색에 맞춰 채웠다. 원본 크기에서 바뀐 픽셀은 12,687개(전체의 1.89%)이며 모두 로고 아래에 있다. 얼굴과 눈은 원본 프레임에서 그대로 가져왔다. 완성본을 Lanczos 보간으로 2배 확대해 2392×1120 WebP로 저장했다. 손 위 화염은 같은 그림의 불꽃 부분을 작게 움직이고 불씨 네 개를 겹쳐 표현한다. 제작사 bluedice와 원곡 작곡가 Matthew Pablo 표기는 하단에 둔다. [원작 타이틀 장면](https://www.youtube.com/watch?v=-Fh_uNWDOps&t=9s)
+첫 접속 타이틀 그림(`assets/raid/lobby/title-screen.webp`)은 원작 1.28 해머 플레이 영상 0:08.9에서 가져온 1196×560 프레임이다. 금색 게임 로고 아래의 배급사 문구만 주변 갑옷과 머리카락 색에 맞춰 채웠다. 원본 크기에서 바뀐 픽셀은 12,687개(전체의 1.89%)이며 모두 로고 아래에 있다. 얼굴과 눈은 원본 프레임에서 그대로 가져왔다. 완성본을 Lanczos 보간으로 2배 확대해 2392×1120 WebP로 저장했다. 손 위 화염은 원화에 그려진 모습 그대로 표시한다. 제작사 bluedice와 원곡 작곡가 Matthew Pablo 표기는 하단에 둔다. [원작 타이틀 장면](https://www.youtube.com/watch?v=-Fh_uNWDOps&t=9s)
 
 경기 진입 화면은 원작의 두 명씩 마주 보는 초상 카드와 금색 VS 배치를 참고했다. 복각판 카드는 실제로 출전하는 주자와 스킨에 연결된 일러스트를 사용한다. [원작 경기 로딩 0:52](https://www.youtube.com/watch?v=-hAwkMhU1wQ&t=52s) · [스킨을 착용한 로딩 카드 1:28](https://www.youtube.com/watch?v=-Fh_uNWDOps&t=88s)
 

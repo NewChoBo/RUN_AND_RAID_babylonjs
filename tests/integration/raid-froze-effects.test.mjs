@@ -85,7 +85,7 @@ test('Froze shows exactly the remaining reserve and keeps its orbit on the airbo
 });
 
 test('the oriented ice lance puts its tip on the simulated flight and final contact, including height', (t) => {
-  const { match, draw, crystals, lance } = field(t);
+  const { match, scene, draw, crystals, lance } = field(t);
   const foe = match.runners[2];
   foe.jumping = 15;
   assert.ok(match.cast(0, 0, 2));
@@ -97,6 +97,10 @@ test('the oriented ice lance puts its tip on the simulated flight and final cont
     const tip = Vector3.TransformCoordinates(Vector3.UpReadOnly, m.computeWorldMatrix(true));
     const pos = raidIceLancePosition(shot, match.runners, match.tick, sub);
     assert.ok(Vector3.Distance(tip, new Vector3(pos.x, pos.height, pos.z)) < 1e-5);
+    const glint = scene.getMeshByName('Froze lance glint');
+    assert.ok(glint.isEnabled() && !glint.isPickable);
+    const shoulder = Vector3.Lerp(tip, m.position, 0.42 / 1.05);
+    assert.ok(Vector3.Distance(shoulder, glint.position) < 1e-5);
     return tip;
   };
   const atLaunch = checkTip(0);
@@ -109,6 +113,7 @@ test('the oriented ice lance puts its tip on the simulated flight and final cont
   foe.heroView.concealedUntil = 1;
   draw();
   assert.equal(lance(), undefined);
+  assert.ok(!scene.getMeshByName('Froze lance glint').isEnabled());
   foe.heroView.concealedUntil = 0;
   match.runners[0].respawn = 200;
   for (let i = 0; i < 20 && shot.impactTick === null; i++) {

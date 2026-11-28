@@ -563,5 +563,22 @@ test('persistent ground rings and sigils stay on the same road tile between tick
         assert.ok(Math.abs(part.position.z + raidRoadTravel(now) - roadZ) < 1e-6);
       }
     }
+    const lights = scene.meshes.filter((m) => m.name === 'raid field light' && m.isEnabled());
+    assert.equal(
+      lights.length,
+      2,
+      'the vortex and pollen emit light while the arrows keep their silhouettes',
+    );
+    for (const light of lights) {
+      assert.equal(light.position.x, aim.x);
+      assert.ok(Math.abs(light.position.z + raidRoadTravel(now) - roadZ) < 1e-6);
+      assert.ok(light.scaling.x < 12, 'soft light stays inside the six metre radius');
+    }
   }
+  const meshCount = scene.meshes.length;
+  renderEffects(match, 0, [], 0, true);
+  assert.ok(!scene.meshes.some((m) => m.name === 'raid field light' && m.isEnabled()));
+  assert.ok(scene.meshes.some((m) => m.name === 'raid impact rim' && m.isEnabled()));
+  renderEffects(match, 0);
+  assert.equal(scene.meshes.length, meshCount, 'toggling motion reuses the field lights');
 });

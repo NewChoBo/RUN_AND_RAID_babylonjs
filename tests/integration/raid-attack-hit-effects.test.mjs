@@ -24,8 +24,9 @@ test('six damage families draw distinct contacts and expire without reallocating
   }));
   const view = { runners, tick: 1, healthChanges };
   const active = () => scene.meshes.filter((mesh) => mesh.isEnabled());
+  const bodies = () => active().filter((mesh) => mesh.name.endsWith(' hit'));
   draw(view, 0, 0, false);
-  const first = active();
+  const first = bodies();
   assert.deepEqual(
     first.map((mesh) => mesh.name),
     types.map((visual) => visual + ' hit'),
@@ -53,7 +54,7 @@ test('six damage families draw distinct contacts and expire without reallocating
   draw(view, 0, 0, false);
   assert.deepEqual(active(), []);
   draw(view, 0, 1, false);
-  assert.deepEqual(active(), first);
+  assert.deepEqual(bodies(), first);
   draw({ ...view, result: {} }, 0, 1, false);
   assert.deepEqual(active(), []);
   const count = scene.meshes.length;
@@ -72,6 +73,70 @@ test('six damage families draw distinct contacts and expire without reallocating
   );
   assert.deepEqual(active(), []);
   assert.equal(scene.meshes.length, count);
+});
+
+test('local contact lights and silhouettes follow the age of each hit and settle in reduced motion', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidHitEffects(scene, createFlameMaterial(scene));
+  const { runners } = new RaidMatch();
+  const kinds = ['magic', 'fire', 'poison', 'ice', 'lightning'];
+  const hits = kinds.map((visual, i) => ({
+    visual,
+    tick: 10,
+    from: 0,
+    target: 2,
+    amount: -9,
+    x: i,
+    z: 0,
+    elevation: 0,
+  }));
+  hits.push({ ...hits[3], tick: 13, x: 10 });
+  const frame = (tick, reduced = false) =>
+    draw({ tick, runners, healthChanges: hits }, 0, 0, reduced, 10);
+  const mesh = (name) => scene.getMeshByName(name);
+  frame(11);
+  const arc = mesh('lightning hit'),
+    glow = mesh('lightning contact light'),
+    heat = mesh('fire contact light'),
+    ice = mesh('ice contact light'),
+    sigil = mesh('magic hit'),
+    poison = mesh('poison hit');
+  const early = {
+    arc: arc.visibility,
+    heatX: heat.position.x,
+    iceX: ice.position.x,
+    sigil: sigil.rotation.z,
+    poisonY: poison.position.y,
+  };
+  frame(16);
+  assert.ok(arc.visibility < early.arc / 4 && glow.visibility > arc.visibility);
+  assert.notEqual(heat.position.x, early.heatX);
+  assert.ok(
+    ice.position.x > early.iceX &&
+      sigil.rotation.z > early.sigil &&
+      poison.position.y > early.poisonY,
+  );
+  const glints = scene.meshes.filter((m) => m.name === 'ice contact light' && m.isEnabled());
+  assert.equal(glints.length, 2);
+  assert.equal(glints[0].material, glints[1].material);
+  assert.ok(glints[0].visibility > glints[1].visibility);
+  frame(19);
+  assert.ok(!glow.isEnabled() && !arc.isEnabled());
+  assert.ok(poison.position.y < early.poisonY);
+  frame(15, true);
+  const staticScale = poison.scaling.clone();
+  assert.ok(!scene.meshes.some((m) => m.name.endsWith(' contact light') && m.isEnabled()));
+  assert.equal(sigil.rotation.z, 0);
+  frame(16, true);
+  assert.deepEqual(poison.scaling, staticScale);
+  const meshCount = scene.meshes.length,
+    materialCount = scene.materials.length;
+  frame(26);
+  frame(15);
+  assert.equal(scene.meshes.length, meshCount);
+  assert.equal(scene.materials.length, materialCount);
 });
 
 test('Magnus magnetic field keeps its magic hit when a shield taunt is cast in the same fight', () => {

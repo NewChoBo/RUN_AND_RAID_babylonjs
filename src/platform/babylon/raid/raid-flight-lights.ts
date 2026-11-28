@@ -1,0 +1,35 @@
+﻿import { Mesh, MeshBuilder, type Scene, type StandardMaterial } from '@babylonjs/core';
+
+/** Small camera-facing quads at flight samples. All entries in a pool share the first plane's geometry. */
+export function createFlightLights(scene: Scene, name: string) {
+  const lights: Mesh[] = [];
+  let count = 0;
+  return {
+    draw(
+      x: number,
+      y: number,
+      z: number,
+      diameter: number,
+      opacity: number,
+      material: StandardMaterial,
+    ) {
+      let sprite = lights[count];
+      if (!sprite) {
+        sprite = lights[0]?.clone(name) ?? MeshBuilder.CreatePlane(name, { size: 1 }, scene);
+        sprite.isPickable = false;
+        sprite.billboardMode = Mesh.BILLBOARDMODE_ALL;
+        lights.push(sprite);
+      }
+      count++;
+      sprite.material = material;
+      sprite.position.set(x, y, z);
+      sprite.scaling.set(diameter, diameter, 1);
+      sprite.visibility = opacity;
+      sprite.setEnabled(true);
+    },
+    end() {
+      for (let i = count; i < lights.length; i++) lights[i]!.setEnabled(false);
+      count = 0;
+    },
+  };
+}

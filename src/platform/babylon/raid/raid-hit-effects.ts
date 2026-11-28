@@ -3,6 +3,7 @@ import type { RaidAttackVisual } from '../../../content/raid/attack-effects.ts';
 import type { RaidView, Team } from '../../../game/raid/raid-view.ts';
 import { raidRoadTravel } from '../../../game/raid/runner-motion.ts';
 import { createFlame } from './raid-ignition.ts';
+import { raidLightMaterial } from './raid-light-sprite.ts';
 
 export const attackColors: Record<RaidAttackVisual, string> = {
   physical: '#ffdeb0',
@@ -16,6 +17,49 @@ export const attackColors: Record<RaidAttackVisual, string> = {
 };
 
 type HitVisual = Exclude<RaidAttackVisual, 'heal' | 'support'>;
+type HitBurst = { body: Mesh; light?: Mesh };
+
+// One small additional billboard for the heat shimmer, ice glint or electric afterglow.
+const contactLights = {
+  fire: ['#ffad77', 'haze'],
+  ice: ['#e6fcff', 'glint'],
+  lightning: ['#8cafff', 'halo'],
+} as const;
+
+function drawContactLight(burst: HitBurst, kind: keyof typeof contactLights, t: number) {
+  let light = burst.light;
+  if (!light) {
+    const scene = burst.body.getScene();
+    light = burst.light = MeshBuilder.CreatePlane(kind + ' contact light', { size: 1 }, scene);
+    const [color, shape] = contactLights[kind];
+    light.material = raidLightMaterial(scene, color, shape);
+    light.billboardMode = Mesh.BILLBOARDMODE_ALL;
+    light.isPickable = false;
+  }
+  light.position.copyFrom(burst.body.position);
+  light.position.z -= 0.06;
+  if (kind === 'fire') {
+    const curl = Math.sin(t * 2 * Math.PI);
+    light.position.x += 0.15 * curl;
+    light.position.y += 0.25 + t * 0.38;
+    light.rotation.z = 0.22 * curl;
+    light.scaling.set(0.85 + 0.65 * t, 1.1 + 0.5 * t, 1);
+    light.visibility = 0.55 * Math.sin(Math.PI * (0.15 + 0.85 * t));
+  } else if (kind === 'ice') {
+    // A single highlight sweeps diagonally across the separating ice facets.
+    const shine = Math.sin(Math.PI * t);
+    light.position.x += (t - 0.5) * 0.65;
+    light.position.y += t * 0.27;
+    light.rotation.z = -0.23;
+    light.scaling.set(0.65 + 0.75 * shine, 0.45 + 0.38 * shine, 1);
+    light.visibility = shine;
+  } else {
+    // The thin arc collapses first. Its diffuse blue halo lingers without another flash.
+    light.scaling.set(0.55 + 0.85 * t, 1.3 - 0.35 * t, 1);
+    light.visibility = 0.8 * (1 - t);
+  }
+  light.setEnabled(light.visibility > 0.01);
+}
 
 // One mesh per burst. Its pieces separate as the silhouette expands from the contact point.
 function fragments(scene: Scene, kind: 'physical' | 'ice' | 'poison') {
@@ -25,7 +69,8 @@ function fragments(scene: Scene, kind: 'physical' | 'ice' | 'poison') {
       kind === 'poison'
         ? MeshBuilder.CreateSphere('drop', { diameter: 0.27 - 0.04 * i, segments: 5 }, scene)
         : MeshBuilder.CreatePolyhedron('chip', { type: 1, size: 1 }, scene);
-    if (kind !== 'poison') {
+    if (kind === 'poison') piece.scaling.set(0.88, 1.3, 0.85);
+    else {
       const thin = kind === 'physical' ? 0.026 : 0.095;
       piece.scaling.set(thin, kind === 'physical' ? 0.32 : 0.22, thin);
       piece.rotation.z = -angle;
@@ -72,7 +117,7 @@ export function createRaidHitEffects(scene: Scene, fire: StandardMaterial) {
     sources.set(kind, mesh);
     return mesh;
   }
-  const pool = new Map<HitVisual, Mesh[]>();
+  const pool = new Map<HitVisual, HitBurst[]>();
   const used = new Map<HitVisual, number>();
   return (
     view: RaidView,
@@ -103,25 +148,53 @@ export function createRaidHitEffects(scene: Scene, fire: StandardMaterial) {
       if (!meshes) pool.set(kind, (meshes = []));
       const index = used.get(kind) ?? 0;
       used.set(kind, index + 1);
-      const mesh = (meshes[index] ??= source(kind).clone(kind + ' hit'));
+      const burst = (meshes[index] ??= { body: source(kind).clone(kind + ' hit') });
+      const mesh = burst.body;
       const t = age / duration;
       const scale = reducedMotion ? 0.95 : 0.55 + 1.05 * Math.sin((t * Math.PI) / 2);
       mesh.scaling.setAll(scale);
       if (kind === 'fire') mesh.scaling.y *= 1.6;
       let drift = 0;
+      let opacity = Math.min(1, (1 - t) * 2);
+      mesh.rotation.z = 0;
       if (!reducedMotion) {
-        if (kind === 'ice') drift = 0.3 * t - 0.6 * t * t;
-        if (kind === 'poison' || kind === 'fire') drift = 0.65 * t;
+        switch (kind) {
+          case 'fire':
+            drift = 0.65 * t;
+            mesh.rotation.z = 0.1 * Math.sin(2 * Math.PI * t);
+            break;
+          case 'ice':
+            drift = 0.3 * t - 0.6 * t * t;
+            break;
+          case 'lightning':
+            mesh.scaling.set(0.65 + 0.65 * (1 - t), 0.7 + 0.8 * (1 - t), 1);
+            opacity = (1 - t) ** 2;
+            break;
+          case 'poison':
+            // Viscous drops fan out, hang for a moment and fall below the contact.
+            drift = 1.45 * t - 1.85 * t * t;
+            mesh.scaling.set(0.65 + t, 0.8 + 0.55 * t * t, 1);
+            break;
+          case 'magic':
+            mesh.rotation.z = 0.85 * (1 - (1 - t) ** 2);
+            break;
+        }
       }
       mesh.position.set(
         hit.x,
         hit.elevation + (target ? 1.05 : 1.8) + drift,
         hit.z - raidRoadTravel(Math.max(0, roadTick - hit.tick)) - (target ? 0.55 : 0.15),
       );
-      mesh.visibility = Math.min(1, (1 - t) * 2);
+      mesh.visibility = opacity;
       mesh.setEnabled(true);
+      if (!reducedMotion && (kind === 'fire' || kind === 'ice' || kind === 'lightning'))
+        drawContactLight(burst, kind, t);
+      else burst.light?.setEnabled(false);
     }
     for (const [kind, meshes] of pool)
-      for (let i = used.get(kind) ?? 0; i < meshes.length; i++) meshes[i]!.setEnabled(false);
+      for (let i = used.get(kind) ?? 0; i < meshes.length; i++) {
+        meshes[i]!.body.setEnabled(false);
+        meshes[i]!.light?.setEnabled(false);
+      }
   };
 }

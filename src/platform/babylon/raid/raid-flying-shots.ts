@@ -12,6 +12,8 @@ import { appearance } from './hero-appearance.ts';
 import { createRaidArrow } from './raid-arrow.ts';
 import { createFlyingBlade } from './raid-blade-wave.ts';
 import { createDrizzHand } from './raid-drizz-hand.ts';
+import { createFlightLights } from './raid-flight-lights.ts';
+import { raidLightMaterial } from './raid-light-sprite.ts';
 import { raidMaterial } from './raid-material.ts';
 
 // The original skill icons show a dark sphere with a violet rim and a hot orange fireball.
@@ -33,6 +35,7 @@ export function createFlyingShots(
 ) {
   const bodies: Mesh[] = [],
     arrows: Mesh[] = [];
+  const lights = createFlightLights(scene, 'orb flight light');
   const waves: ReturnType<typeof createFlyingBlade>[] = [];
   const hands: ReturnType<typeof createDrizzHand>[] = [];
   let arrowSource: Mesh | undefined;
@@ -40,7 +43,7 @@ export function createFlyingShots(
     fireball: StandardMaterial | undefined,
     brass: StandardMaterial | undefined;
 
-  return (view: RaidView, subtick: number) => {
+  return (view: RaidView, subtick: number, reducedMotion = false) => {
     let bodyCount = 0,
       arrowCount = 0,
       waveCount = 0,
@@ -99,7 +102,34 @@ export function createFlyingShots(
         body.scaling.set(0.32, 0.32, 0.7);
         body.material = light(kit, p.skill);
       }
+      if (form === 'fireball' || form === 'orb') {
+        const fire = form === 'fireball';
+        const phase = (view.tick + subtick) * 0.28 + p.caster;
+        const ripple = reducedMotion ? 0 : Math.sin(phase);
+        lights.draw(
+          x,
+          1,
+          z,
+          (fire ? 1.7 : 1.6) + 0.09 * ripple,
+          fire ? 0.82 : 0.68,
+          raidLightMaterial(scene, fire ? '#ff751f' : '#ad5aff'),
+        );
+        // Wake follows the shot's bearing even when fired back at the camera. The dark core stays clear.
+        if (fire && !reducedMotion && p.remaining > 0) {
+          const trail = Math.min(0.78, p.attack.flight.reach - p.remaining + advance);
+          const bend = 0.07 * ripple * trail;
+          lights.draw(
+            x - p.dx * trail + p.dz * bend,
+            1 + 0.16 * trail,
+            z - p.dz * trail - p.dx * bend,
+            1.04 + 0.1 * ripple,
+            0.58 * Math.min(1, trail / 0.45),
+            raidLightMaterial(scene, '#ff902f', 'haze'),
+          );
+        }
+      }
     }
+    lights.end();
     for (let i = bodyCount; i < bodies.length; i++) bodies[i]!.setEnabled(false);
     for (let i = arrowCount; i < arrows.length; i++) arrows[i]!.setEnabled(false);
     for (let i = waveCount; i < waves.length; i++) waves[i]!.hide();

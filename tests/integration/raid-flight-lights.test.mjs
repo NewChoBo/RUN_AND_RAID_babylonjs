@@ -1,0 +1,83 @@
+﻿import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Mesh, NullEngine, Scene, StandardMaterial, Vector3 } from '@babylonjs/core';
+import { RaidMatch } from '../../src/game/raid/raid-match.ts';
+import { createFlyingShots } from '../../src/platform/babylon/raid/raid-flying-shots.ts';
+import { createHofShotEffects } from '../../src/platform/babylon/raid/raid-hof-shots.ts';
+
+test('orb and wake track a rearward flight, reuse geometry, and keep just the steady core in reduced motion', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine),
+    ink = new StandardMaterial('fallback', scene);
+  const draw = createFlyingShots(scene, () => ink);
+  const match = new RaidMatch(['flare', 'jade', 'abyss', 'hammer']);
+  const caster = match.runners[0];
+  caster.x = 2;
+  caster.z = -10;
+  assert.ok(match.cast(0, 0, { dx: 0, dz: -1 }));
+  match.step();
+  const glow = () => scene.meshes.filter((m) => m.isEnabled() && m.name === 'orb flight light');
+  draw(match, 0.5);
+  const [core, wake] = glow(),
+    body = scene.getMeshByName('raid projectile');
+  assert.deepEqual(core.position.asArray(), body.position.asArray());
+  assert.ok(wake.position.z > core.position.z && wake.position.y >= core.position.y);
+  assert.ok(!core.isPickable && core.billboardMode === Mesh.BILLBOARDMODE_ALL);
+  assert.equal(core.geometry, wake.geometry);
+  assert.equal(core.getTotalIndices(), 6);
+  const size = core.scaling.x;
+  draw(match, 0.9);
+  assert.notEqual(core.scaling.x, size);
+  draw(match, 0.4, true);
+  const steady = core.scaling.x;
+  assert.equal(glow().length, 1);
+  draw(match, 0.9, true);
+  assert.equal(core.scaling.x, steady);
+  assert.deepEqual(core.position.asArray(), body.position.asArray());
+  draw(new RaidMatch(), 0);
+  assert.equal(glow().length, 0);
+  const other = new RaidMatch(['abyss', 'hof', 'longshot', 'theresa']);
+  assert.ok(other.cast(0, 0, { dx: 1, dz: 0 }));
+  draw(other, 0);
+  assert.equal(glow()[0], core);
+  assert.equal(glow().length, 1);
+  assert.ok(core.material.emissiveColor.b > core.material.emissiveColor.r);
+});
+
+test('Hof highlights stay on the ice shard and live beam segment; the moving light clears on reduced motion or lost target', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine),
+    fx = createHofShotEffects(scene);
+  const from = new Vector3(2, 1, 0),
+    target = new Vector3(1, 2.8, 8);
+  const ice = { slot: 1, tick: 0, impactTick: 12, x: 0, z: 6, toY: 1.8 };
+  const lights = () =>
+    scene.meshes.filter((m) => m.isEnabled() && m.name === 'Hof turret flight light');
+  fx.begin(4);
+  fx.shot(ice, 4, () => from);
+  fx.beam(from, target, false);
+  fx.end();
+  const [glint, pulse] = lights(),
+    shard = scene.getMeshByName('Hof ice shard');
+  assert.deepEqual(glint.position.asArray(), shard.position.asArray());
+  assert.ok(Vector3.Distance(pulse.position, Vector3.Lerp(from, target, 0.25)) < 1e-7);
+  const core = scene.getMeshByName('Hof current beam');
+  target.x = -3;
+  target.y = 1.3;
+  fx.begin(8);
+  fx.beam(from, target, false);
+  fx.end();
+  assert.equal(lights().length, 1);
+  assert.ok(Vector3.Distance(lights()[0].position, Vector3.Lerp(from, target, 0.5)) < 1e-7);
+  fx.begin(10, true);
+  fx.beam(from, target, false);
+  fx.end();
+  assert.equal(lights().length, 0);
+  assert.ok(core.isEnabled());
+  fx.begin(11);
+  fx.end();
+  assert.ok(!core.isEnabled());
+  assert.equal(lights().length, 0);
+});

@@ -134,6 +134,7 @@ export function createHofTurrets(scene: Scene) {
     subtick: number,
     outfits: readonly (string | undefined)[],
     roadTick = view.tick + subtick,
+    reducedMotion = false,
   ) => {
     if (match?.actions !== view.actions) {
       for (const key of live.keys()) remove(key);
@@ -142,7 +143,7 @@ export function createHofTurrets(scene: Scene) {
     const now = view.tick + subtick,
       visible = new Set<string>();
     let blastCount = 0;
-    effects.begin();
+    effects.begin(now, reducedMotion);
     for (const r of view.runners) {
       const outfit = outfits[r.slot];
       const skin =

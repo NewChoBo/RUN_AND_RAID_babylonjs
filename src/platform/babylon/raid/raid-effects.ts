@@ -14,6 +14,7 @@ import { createRaidArrowRain } from './raid-arrow-rain.ts';
 import { createSwiftDaggerFx } from './raid-swift-dagger.ts';
 import { createIgnitionFx, createFlame, createFlameMaterial } from './raid-ignition.ts';
 import { createFlyingShots } from './raid-flying-shots.ts';
+import { raidLightMaterial } from './raid-light-sprite.ts';
 import { createRaidDashWind, type DashShoulders } from './raid-dash-wind.ts';
 import { createShadowBlades } from './raid-shadow-blades.ts';
 import {
@@ -149,6 +150,7 @@ export function createRaidEffects(
     let blades: ReturnType<typeof createShadowBlades> | undefined;
     let lightning: LinesMesh | undefined;
     let swordCut: Mesh | undefined;
+    let groundLight: Mesh | undefined;
     let slamOrigin: RaidPoint | undefined;
     const parts = [stamp, flare, ring, ...shards];
     function hide() {
@@ -157,6 +159,7 @@ export function createRaidEffects(
       sector?.setEnabled(false);
       for (const pillar of pillars ?? []) pillar.setEnabled(false);
       swordCut?.setEnabled(false);
+      groundLight?.setEnabled(false);
       rain?.hide();
       blades?.hide();
       lightning?.dispose();
@@ -171,6 +174,7 @@ export function createRaidEffects(
       subtick: number,
       delay: number,
       roadTick: number,
+      reducedMotion: boolean,
     ) {
       const { hero, skill } = cue;
       const art = appearance[heroKit(hero)];
@@ -257,6 +261,36 @@ export function createRaidEffects(
       const ringSize = radius * Math.min(1, 0.18 + burst * 4);
       const fade = Math.min(1, (1 - t) * 4);
       const angle = tau * t;
+      // Keep the feathered light inside the footprint and anchored to the same patch of road.
+      if (
+        !reducedMotion &&
+        field?.kind === 'field' &&
+        (cue.visual === 'fire' || cue.visual === 'poison' || cue.visual === 'magic')
+      ) {
+        if (!groundLight) {
+          groundLight = MeshBuilder.CreateGround(
+            'raid field light',
+            { width: 1, height: 1 },
+            scene,
+          );
+          groundLight.isPickable = false;
+        }
+        const haze = cue.visual !== 'magic';
+        const swell = field.pulse
+          ? (1 + Math.cos((tau * age) / field.pulse.intervalTicks)) / 2
+          : 1 - t;
+        groundLight.material = raidLightMaterial(
+          scene,
+          attackColors[cue.visual],
+          haze ? 'haze' : 'halo',
+        );
+        groundLight.position.set(to.x, 0.065, to.z);
+        groundLight.rotation.y = haze ? 0.28 * Math.sin(age * 0.12 + cue.slot) : 0;
+        const diameter = radius * (1.4 + 0.35 * swell);
+        groundLight.scaling.set(diameter, 1, diameter);
+        groundLight.visibility = (0.18 + 0.18 * swell) * fade;
+        groundLight.setEnabled(true);
+      } else groundLight?.setEnabled(false);
       stamp.setEnabled(halfAngle === undefined && (area || skill === 3));
       stamp.material = flare.material = sigil;
       stamp.position.set(to.x, 0.08, to.z);
@@ -364,13 +398,13 @@ export function createRaidEffects(
     roadTick = view.tick + subtick,
   ) => {
     drawDashWind(view, subtick);
-    drawTurrets(view, subtick, outfits, roadTick);
+    drawTurrets(view, subtick, outfits, roadTick, reducedMotion);
     drawAirArrows(view, subtick, roadTick);
     drawSwiftDagger(view, subtick, roadTick);
     drawIgnition(view, subtick, roadTick);
     drawHits(view, subtick, localTeam, reducedMotion, roadTick);
     const now = view.tick + subtick;
-    drawFlyingShots(view, subtick);
+    drawFlyingShots(view, subtick, reducedMotion);
     const visible = view.actions.filter((cue) => {
       const delay = contactDelay(cue);
       const contact = cue.tick + delay;
@@ -413,7 +447,7 @@ export function createRaidEffects(
       const contact = cue.tick + delay;
       const fx = active.get(cue.id) ?? pool.pop() ?? allocate();
       active.set(cue.id, fx);
-      fx.draw(cue, now - contact, view, subtick, delay, roadTick);
+      fx.draw(cue, now - contact, view, subtick, delay, roadTick, reducedMotion);
     }
   };
 }

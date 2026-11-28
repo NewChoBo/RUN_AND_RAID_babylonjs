@@ -1,5 +1,7 @@
 import { Mesh, MeshBuilder, Vector3, type Scene, type StandardMaterial } from '@babylonjs/core';
 import type { HofTurretShot } from '../../../game/raid/heroes/hero-definition.ts';
+import { createFlightLights } from './raid-flight-lights.ts';
+import { raidLightMaterial } from './raid-light-sprite.ts';
 import { raidMaterial } from './raid-material.ts';
 
 function light(scene: Scene, name: string, color: string) {
@@ -27,6 +29,7 @@ function tube(scene: Scene, name: string, ink: StandardMaterial) {
 }
 
 export function createHofShotEffects(scene: Scene) {
+  const lights = createFlightLights(scene, 'Hof turret flight light');
   const yellow = light(scene, 'Hof shell gold', '#ffe78a');
   const frost = raidMaterial(scene, 'Hof frost crystal', '#8ee6ff', 0.52);
   frost.specularColor.set(0.9, 1, 1);
@@ -50,8 +53,12 @@ export function createHofShotEffects(scene: Scene) {
     nIce = 0,
     nBeam = 0,
     nFlash = 0;
+  let clock = 0,
+    reducedMotion = false;
   return {
-    begin() {
+    begin(tick = 0, reduce = false) {
+      clock = tick;
+      reducedMotion = reduce;
       nGun = nIce = nBeam = nFlash = 0;
     },
     beam(from: Vector3, target: Vector3, overload: boolean) {
@@ -76,7 +83,21 @@ export function createHofShotEffects(scene: Scene) {
       beam.contact.position.copyFrom(target);
       beam.contact.scaling.setAll(overload ? 0.15 : 0.072);
       line(beam.core, from, target, overload ? 0.058 : 0.043);
-      line(beam.glow, from, target, overload ? 0.15 : 0.102);
+      const wave = reducedMotion ? 0 : Math.sin(clock * 0.36);
+      line(beam.glow, from, target, (overload ? 0.15 : 0.102) * (1 + 0.09 * wave));
+      // Keep the observed straight beam. A moving highlight follows the live barrel-to-target line.
+      if (!reducedMotion) {
+        const phase = (((clock % 16) + 16) % 16) / 16;
+        Vector3.LerpToRef(from, target, phase, leading);
+        lights.draw(
+          leading.x,
+          leading.y,
+          leading.z,
+          overload ? 0.76 : 0.58,
+          0.55 * Math.sin(Math.PI * phase),
+          raidLightMaterial(scene, '#ffad49'),
+        );
+      }
     },
     shot(shot: HofTurretShot, age: number, origin: () => Vector3) {
       const flight = shot.impactTick - shot.tick;
@@ -148,7 +169,16 @@ export function createHofShotEffects(scene: Scene) {
         const { shard, dust } = item;
         shard.setEnabled(true);
         shard.position.copyFrom(leading);
-        shard.rotation.set(0.38 + travel * 2.4, 0.2 + travel * 3.2, 0.13);
+        const turn = reducedMotion ? 0 : travel;
+        shard.rotation.set(0.38 + turn * 2.4, 0.2 + turn * 3.2, 0.13);
+        lights.draw(
+          leading.x,
+          leading.y,
+          leading.z,
+          0.92 + 0.1 * Math.sin(turn * Math.PI * 2),
+          0.66,
+          raidLightMaterial(scene, '#8ae4ff', 'glint'),
+        );
         dust.setEnabled(true);
         dust.position.copyFrom(leading);
         to.subtractToRef(from, trailing);
@@ -157,6 +187,7 @@ export function createHofShotEffects(scene: Scene) {
       }
     },
     end() {
+      lights.end();
       for (let i = nGun; i < guns.length; i++) guns[i]!.setEnabled(false);
       for (let i = nIce; i < ice.length; i++) {
         ice[i]!.shard.setEnabled(false);
