@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T03:35+09:00',
+    tag: 'lobby',
+    title: '원작 일러스트와 주자 얼굴 화질 개선',
+    body: '팀 좌석과 감상실에서 화면 크기에 맞는 카페 원화를 불러옵니다. 픽창과 핑에 뜨는 얼굴은 원작 표정으로 다시 잘랐고, 모델 초상과 스킨 미리보기도 실제 출전 모델로 다시 촬영했습니다. 타이틀은 원작 영상에서 직접 가져와 눈과 시선을 살렸고, 협곡 원경은 더 큰 제작 원본을 적용했습니다.',
+  },
+  {
     updatedAt: '2026-11-29T03:15+09:00',
     tag: 'arena',
     title: '프로즈 얼음 방패의 회전 칼날',

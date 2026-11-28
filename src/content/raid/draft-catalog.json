@@ -1,6 +1,6 @@
 {
   "hammer": {
-    "face": "https://cafeptthumb-phinf.pstatic.net/20140421_59/chivalrykgt_13980663116355wqCP_JPEG/%C7%D8%B8%D3.jpg?type=w800",
+    "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_59/chivalrykgt_13980663116355wqCP_JPEG/%C7%D8%B8%D3.jpg",
     "article": 3292,
     "skins": [
       {
@@ -31,7 +31,7 @@
     ]
   },
   "longshot": {
-    "face": "https://cafeptthumb-phinf.pstatic.net/20140516_158/chivalrykgt_1400204160695Aohoc_JPEG/B7A61.JPG?type=w800",
+    "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140516_158/chivalrykgt_1400204160695Aohoc_JPEG/B7A61.JPG",
     "article": 3294,
     "skins": [
       {
@@ -62,7 +62,7 @@
     ]
   },
   "flare": {
-    "face": "https://cafeptthumb-phinf.pstatic.net/20140421_269/chivalrykgt_139806635196961oDV_JPEG/%C7%C3%B7%B9%BE%EE.jpg?type=w800",
+    "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_269/chivalrykgt_139806635196961oDV_JPEG/%C7%C3%B7%B9%BE%EE.jpg",
     "article": 3297,
     "skins": [
       {
@@ -86,7 +86,7 @@
     ]
   },
   "alice": {
-    "face": "https://cafeptthumb-phinf.pstatic.net/20140421_282/chivalrykgt_1398066400915cCwOh_JPEG/%BE%D9%B8%AE%BD%BA.jpg?type=w800",
+    "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_282/chivalrykgt_1398066400915cCwOh_JPEG/%BE%D9%B8%AE%BD%BA.jpg",
     "article": 3301,
     "skins": [
       {
@@ -116,7 +116,7 @@
     ]
   },
   "hof": {
-    "face": "https://cafeptthumb-phinf.pstatic.net/20140421_285/chivalrykgt_1398066375978wwpIY_JPEG/%C8%A3%C7%C1.jpg?type=w800",
+    "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_285/chivalrykgt_1398066375978wwpIY_JPEG/%C8%A3%C7%C1.jpg",
     "article": 3305,
     "skins": [
       {
@@ -140,7 +140,7 @@
     ]
   },
   "kali": {
-    "face": "https://cafeptthumb-phinf.pstatic.net/20140421_158/chivalrykgt_1398066516278etsKy_JPEG/%C4%AE%B8%AE.jpg?type=w800",
+    "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_158/chivalrykgt_1398066516278etsKy_JPEG/%C4%AE%B8%AE.jpg",
     "article": 2880,
     "skins": [
       {
@@ -177,7 +177,7 @@
     ]
   },
   "kaiken": {
-    "face": "https://cafeptthumb-phinf.pstatic.net/20140421_89/chivalrykgt_1398066540514zn1Wk_JPEG/%C4%AB%C0%CC%C4%CB.jpg?type=w800",
+    "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_89/chivalrykgt_1398066540514zn1Wk_JPEG/%C4%AB%C0%CC%C4%CB.jpg",
     "article": 3312,
     "skins": [
       {
@@ -201,7 +201,7 @@
     ]
   },
   "abyss": {
-    "face": "https://cafeptthumb-phinf.pstatic.net/20140421_291/chivalrykgt_1398066556191y7tn1_JPEG/%BE%EE%BA%F1%BD%BA.jpg?type=w800",
+    "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_291/chivalrykgt_1398066556191y7tn1_JPEG/%BE%EE%BA%F1%BD%BA.jpg",
     "article": 3319,
     "skins": [
       {
@@ -232,7 +232,7 @@
     ]
   },
   "froze": {
-    "face": "https://cafeptthumb-phinf.pstatic.net/20140421_22/chivalrykgt_1398066568233UW6Jh_JPEG/%C7%C1%B7%CE%C1%EE.jpg?type=w800",
+    "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_22/chivalrykgt_1398066568233UW6Jh_JPEG/%C7%C1%B7%CE%C1%EE.jpg",
     "article": 3322,
     "skins": [
       {
@@ -256,7 +256,7 @@
     ]
   },
   "magnus": {
-    "face": "https://cafeptthumb-phinf.pstatic.net/20140421_110/chivalrykgt_1398066580451F8nc6_JPEG/%B8%C5%B1%D7%B3%CA%BD%BA.jpg?type=w800",
+    "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_110/chivalrykgt_1398066580451F8nc6_JPEG/%B8%C5%B1%D7%B3%CA%BD%BA.jpg",
     "article": 3324,
     "skins": [
       {
@@ -280,7 +280,7 @@
     ]
   },
   "swift": {
-    "face": "https://cafeptthumb-phinf.pstatic.net/20140421_139/chivalrykgt_1398066592857fHyP7_JPEG/%BD%BA%C0%A7%C7%C1%C6%AE.jpg?type=w800",
+    "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_139/chivalrykgt_1398066592857fHyP7_JPEG/%BD%BA%C0%A7%C7%C1%C6%AE.jpg",
     "article": 3325,
     "skins": [
       {
@@ -310,7 +310,7 @@
     ]
   },
   "rildin": {
-    "face": "https://cafeptthumb-phinf.pstatic.net/20140421_99/chivalrykgt_13980666120068UbWg_JPEG/%B8%B1%B5%F2.jpg?type=w800",
+    "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_99/chivalrykgt_13980666120068UbWg_JPEG/%B8%B1%B5%F2.jpg",
     "article": 3327,
     "skins": [
       {
@@ -328,7 +328,7 @@
     ]
   },
   "jade": {
-    "face": "https://cafeptthumb-phinf.pstatic.net/20140421_241/chivalrykgt_1398066624329CxHpg_JPEG/%C1%A6%C0%CC%B5%E5.jpg?type=w800",
+    "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_241/chivalrykgt_1398066624329CxHpg_JPEG/%C1%A6%C0%CC%B5%E5.jpg",
     "article": 3328,
     "skins": [
       {
@@ -346,7 +346,7 @@
     ]
   },
   "theresa": {
-    "face": "https://cafeptthumb-phinf.pstatic.net/20140421_217/chivalrykgt_1398066640064S2yvD_JPEG/%C5%D7%B7%B9%BB%E7.jpg?type=w800",
+    "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_217/chivalrykgt_1398066640064S2yvD_JPEG/%C5%D7%B7%B9%BB%E7.jpg",
     "article": 3332,
     "skins": [
       {
@@ -370,7 +370,7 @@
     ]
   },
   "drizz": {
-    "face": "https://cafeptthumb-phinf.pstatic.net/20140516_106/chivalrykgt_14002041786496rz2a_JPEG/%B5%E5%B8%AE%C1%EE.jpg?type=w800",
+    "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140516_106/chivalrykgt_14002041786496rz2a_JPEG/%B5%E5%B8%AE%C1%EE.jpg",
     "article": 9887,
     "skins": [
       {
@@ -388,7 +388,7 @@
     ]
   },
   "vallet": {
-    "face": "https://cafeptthumb-phinf.pstatic.net/20140516_297/chivalrykgt_14002041952411rGCP_JPEG/%B9%DF%B7%BF.jpg?type=w800",
+    "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140516_297/chivalrykgt_14002041952411rGCP_JPEG/%B9%DF%B7%BF.jpg",
     "article": 17866,
     "skins": [
       {
@@ -413,7 +413,7 @@
     ]
   },
   "freesia": {
-    "face": "https://cafeptthumb-phinf.pstatic.net/20140609_232/chivalrykgt_14022988888292FQA5_PNG/thumnail_freesia.png?type=w800",
+    "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140609_232/chivalrykgt_14022988888292FQA5_PNG/thumnail_freesia.png",
     "article": 29349,
     "skins": [
       {

@@ -1,6 +1,15 @@
 import illustrations from './illustrations.json' with { type: 'json' };
 import { getLocale } from '../locales/locale.ts';
 export { illustrations };
+const artWidths = new Map(illustrations.map((art) => [art.image, art.width] as const));
+
+export function illustrationSrcset(source: string) {
+  const width = artWidths.get(source);
+  if (!width) return '';
+  const preview = source.replace(/\/([^/]+)\.jpg$/, '/previews/$1.webp');
+  return `${preview} 640w, ${source} ${width}w`;
+}
+
 const names: Record<string, string> = {
   hammer: '해머',
   abyss: '어비스',

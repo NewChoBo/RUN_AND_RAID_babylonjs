@@ -1,6 +1,6 @@
 import type { RaidHero } from '../game/raid/heroes/hero-id.ts';
 import type { battleOutfit } from '../content/raid/battle-outfits.ts';
-import { characterArt } from '../content/raid/gallery.ts';
+import { characterArt, illustrationSrcset } from '../content/raid/gallery.ts';
 
 export function setRunnerArt(
   image: HTMLImageElement,
@@ -12,23 +12,23 @@ export function setRunnerArt(
   if (image.dataset.hero === hero && image.dataset.art === source) return;
   image.dataset.art = source;
   image.dataset.hero = hero;
-  image.referrerPolicy = 'no-referrer';
   const fallback = outfit?.portrait ?? './assets/raid/portraits/' + hero + '.webp';
-  image.style.background =
-    source === fallback ? '' : `url("${fallback}") center / contain no-repeat`;
-  image.onload = () => {
-    image.style.background = '';
-  };
   image.onerror =
     source === fallback
       ? null
       : () => {
           image.onerror = null;
+          image.removeAttribute('srcset');
+          image.removeAttribute('sizes');
           image.src = fallback;
         };
-  if (thumbnail && source.startsWith('https://cafeptthumb-phinf.pstatic.net/')) {
-    const url = new URL(source);
-    url.searchParams.set('type', 'w220');
-    image.src = url.href;
-  } else image.src = source;
+  const candidates = thumbnail && illustrationSrcset(source);
+  if (candidates) {
+    image.sizes = '(max-height: 500px) 28vw, 35vw';
+    image.srcset = candidates;
+  } else {
+    image.removeAttribute('srcset');
+    image.removeAttribute('sizes');
+  }
+  image.src = source;
 }

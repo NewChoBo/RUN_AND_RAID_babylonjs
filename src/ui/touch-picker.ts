@@ -1,4 +1,5 @@
 import { uiText } from '../content/locales/ui.ts';
+import { illustrationSrcset } from '../content/raid/gallery.ts';
 import { setButtonIcon } from './icons.ts';
 export type TouchChoice = { value: string; label: string; image?: string; group?: string };
 
@@ -11,7 +12,11 @@ export function choiceCard(choice: TouchChoice, active: boolean, choose: () => v
     const image = document.createElement('img');
     image.alt = '';
     image.loading = 'lazy';
-    image.referrerPolicy = 'no-referrer';
+    const candidates = illustrationSrcset(choice.image);
+    if (candidates) {
+      image.sizes = 'auto, 30vw';
+      image.srcset = candidates;
+    }
     image.src = choice.image;
     card.append(image);
   }
