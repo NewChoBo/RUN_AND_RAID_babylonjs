@@ -8,6 +8,7 @@ import { appearance } from './hero-appearance.ts';
 import { raidProjectileProfile, raidSkill } from '../../../game/raid/heroes/hero-catalog.ts';
 import { createBladeWave } from './raid-blade-wave.ts';
 import { createHofTurrets } from './raid-hof-turrets.ts';
+import { raidVisualRunnerPosition } from './raid-ending-view.ts';
 import { createAirArrows } from './raid-air-arrows.ts';
 import { createRaidArrowRain } from './raid-arrow-rain.ts';
 import { createSwiftDaggerFx } from './raid-swift-dagger.ts';
@@ -30,7 +31,6 @@ import {
   raidGroundPointAfter,
   raidRespawnTicks,
   RAID_LEAP_TICKS,
-  raidRunnerPositionAfter,
   raidRunnerHeight,
   type RaidAction,
   type RaidHero,
@@ -61,9 +61,17 @@ function contactDelay(cue: RaidAction) {
   return cue.hero === 'kaiken' && cue.skill === 'basic' ? 6 / (cue.basicSpeed ?? 1) : 0;
 }
 
-function interruptedBeforeContact(view: RaidView, cue: RaidAction, contact: number) {
+function interruptedBeforeContact(
+  view: RaidView,
+  cue: RaidAction,
+  contact: number,
+  roadTick: number,
+) {
   const runner = view.runners[cue.slot]!;
-  if (runner.respawn && view.tick - (raidRespawnTicks(runner.deaths) - runner.respawn) <= contact)
+  if (
+    runner.respawn &&
+    Math.floor(roadTick) - (raidRespawnTicks(runner.deaths) - runner.respawn) <= contact
+  )
     return true;
   // Hammer's leap records its action on landing. Takeoff already replaced the previous swing.
   if (runner.leap && view.tick - runner.leap.elapsed <= contact) return true;
@@ -156,7 +164,14 @@ export function createRaidEffects(
     }
     for (const part of parts) part.isPickable = false;
     hide();
-    function draw(cue: RaidAction, age: number, view: RaidView, subtick: number, delay: number) {
+    function draw(
+      cue: RaidAction,
+      age: number,
+      view: RaidView,
+      subtick: number,
+      delay: number,
+      roadTick: number,
+    ) {
       const { hero, skill } = cue;
       const art = appearance[heroKit(hero)];
       if (cue.lines?.length && !lightning) {
@@ -180,7 +195,7 @@ export function createRaidEffects(
         if (runner.respawn || actionLocked(runner)) blades.hide();
         else
           blades.draw(
-            raidRunnerPositionAfter(runner, subtick),
+            raidVisualRunnerPosition(runner, subtick, roadTick < view.tick + subtick),
             Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z),
             age,
           );
@@ -193,7 +208,7 @@ export function createRaidEffects(
       ) {
         swordCut ??= createBladeWave(scene, 'melee sword trail', new Color3(1, 0.81, 0.48));
         const runner = view.runners[cue.slot]!;
-        const point = raidRunnerPositionAfter(runner, subtick);
+        const point = raidVisualRunnerPosition(runner, subtick, roadTick < view.tick + subtick);
         const phase = (age - (lunge ? lungeTicks : 0)) / 12;
         const facing = Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z);
         const direction = (cue.comboStep ?? 0) % 2 ? -1 : 1;
@@ -207,10 +222,12 @@ export function createRaidEffects(
       if (lunge) return;
       const kind = skill === 'basic' ? null : raidAimKind(hero, skill);
       const roadMotion = cue.phase === 'dash' || cue.phase === 'spin';
-      const from = roadMotion ? raidGroundPointAfter(cue.from, age) : cue.from;
+      const roadAge = Math.max(0, roadTick - cue.tick);
+      const afterContact = Math.max(0, roadAge - delay);
+      const from = roadMotion ? raidGroundPointAfter(cue.from, afterContact) : cue.from;
       let to =
         roadMotion || kind === 'field' || kind === 'leap'
-          ? raidGroundPointAfter(cue.to, age + delay)
+          ? raidGroundPointAfter(cue.to, roadAge)
           : cue.to;
       if (hero === 'hammer' && skill === 0) {
         // Use the caster's position on the contact tick. If a frame skipped over it,
@@ -223,7 +240,7 @@ export function createRaidEffects(
             z: from.z + (runner.z - from.z) * fraction,
           };
         }
-        to = raidGroundPointAfter(slamOrigin, age);
+        to = raidGroundPointAfter(slamOrigin, afterContact);
       }
       const t = age / lifetime(cue);
       const { sigil, light } = paint(heroKit(hero), cue.visual);
@@ -344,13 +361,14 @@ export function createRaidEffects(
     outfits: readonly (string | undefined)[] = [],
     localTeam: Team = 0,
     reducedMotion = false,
+    roadTick = view.tick + subtick,
   ) => {
     drawDashWind(view, subtick);
-    drawTurrets(view, subtick, outfits);
-    drawAirArrows(view, subtick);
-    drawSwiftDagger(view, subtick);
-    drawIgnition(view, subtick);
-    drawHits(view, subtick, localTeam, reducedMotion);
+    drawTurrets(view, subtick, outfits, roadTick);
+    drawAirArrows(view, subtick, roadTick);
+    drawSwiftDagger(view, subtick, roadTick);
+    drawIgnition(view, subtick, roadTick);
+    drawHits(view, subtick, localTeam, reducedMotion, roadTick);
     const now = view.tick + subtick;
     drawFlyingShots(view, subtick);
     const visible = view.actions.filter((cue) => {
@@ -363,7 +381,7 @@ export function createRaidEffects(
         now >= contact &&
         now - contact < lifetime(cue) &&
         now < (cue.cancelledAt ?? Infinity) &&
-        !(delay && interruptedBeforeContact(view, cue, contact)) &&
+        !(delay && interruptedBeforeContact(view, cue, contact, roadTick)) &&
         !(weaponSweep && hasBladeTrail(cue.hero)) &&
         !(heroKit(cue.hero) === 'hof' && cue.skill !== 'basic') &&
         !(heroKit(cue.hero) === 'froze' && cue.skill === 0) &&
@@ -384,7 +402,7 @@ export function createRaidEffects(
       );
     });
     for (const [id, fx] of active) {
-      if (match === view && visible.some((cue) => cue.id === id)) continue;
+      if (match?.actions === view.actions && visible.some((cue) => cue.id === id)) continue;
       fx.hide();
       pool.push(fx);
       active.delete(id);
@@ -395,7 +413,7 @@ export function createRaidEffects(
       const contact = cue.tick + delay;
       const fx = active.get(cue.id) ?? pool.pop() ?? allocate();
       active.set(cue.id, fx);
-      fx.draw(cue, now - contact, view, subtick, delay);
+      fx.draw(cue, now - contact, view, subtick, delay, roadTick);
     }
   };
 }

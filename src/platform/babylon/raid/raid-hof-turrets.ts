@@ -9,11 +9,8 @@ import {
   type Mesh,
   type Scene,
 } from '@babylonjs/core';
-import {
-  raidGroundPointAfter,
-  raidRunnerHeight,
-  raidRunnerPositionAfter,
-} from '../../../game/raid/runner-motion.ts';
+import { raidGroundPointAfter, raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
+import { raidVisualRunnerPosition } from './raid-ending-view.ts';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
 import { wagonContact } from '../../../game/raid/wagon.ts';
 import type { HofTurretShot, TurretSlot } from '../../../game/raid/heroes/hero-definition.ts';
@@ -132,8 +129,13 @@ export function createHofTurrets(scene: Scene) {
       );
     assets.clear();
   });
-  return (view: RaidView, subtick: number, outfits: readonly (string | undefined)[]) => {
-    if (match !== view) {
+  return (
+    view: RaidView,
+    subtick: number,
+    outfits: readonly (string | undefined)[],
+    roadTick = view.tick + subtick,
+  ) => {
+    if (match?.actions !== view.actions) {
       for (const key of live.keys()) remove(key);
       match = view;
     }
@@ -171,12 +173,12 @@ export function createHofTurrets(scene: Scene) {
         }
         if (turret.target === undefined) continue;
         if (turret.target === 'wagon') {
-          const point = wagonContact(turret, now);
+          const point = wagonContact(turret, roadTick);
           target.set(point.x, 1.9, point.z);
         } else {
           const runner = view.runners[turret.target]!;
           if (runner.respawn) continue;
-          const point = raidRunnerPositionAfter(runner, subtick);
+          const point = raidVisualRunnerPosition(runner, subtick, roadTick < now);
           target.set(point.x, 1 + raidRunnerHeight(runner, subtick), point.z);
         }
         barrel?.aim(target);
@@ -198,7 +200,7 @@ export function createHofTurrets(scene: Scene) {
         ring.setEnabled(true);
         ring.material = inks[0]!;
         ring.isPickable = false;
-        const pos = raidGroundPointAfter(b, age);
+        const pos = raidGroundPointAfter(b, Math.max(0, roadTick - b.tick));
         ring.position.set(pos.x, 0.12, pos.z);
         ring.scaling.setAll(0.4 + (5.6 * age) / 12);
       }

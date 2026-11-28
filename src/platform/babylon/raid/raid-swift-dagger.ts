@@ -3,7 +3,8 @@ import { daggerSpeed } from '../../../content/raid/heroes/swift.ts';
 import type { TrackingDagger } from '../../../game/raid/heroes/swift.ts';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
 import { wagonContact } from '../../../game/raid/wagon.ts';
-import { raidRunnerHeight, raidRunnerPositionAfter } from '../../../game/raid/runner-motion.ts';
+import { raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
+import { raidVisualRunnerPosition } from './raid-ending-view.ts';
 import type { RaidView } from '../../../game/raid/raid-view.ts';
 import { raidMaterial } from './raid-material.ts';
 
@@ -43,7 +44,7 @@ export function createSwiftDaggerFx(scene: Scene) {
     root.rotationQuaternion = Quaternion.Identity();
     return root;
   }
-  return (view: RaidView, subtick: number) => {
+  return (view: RaidView, subtick: number, roadTick = view.tick + subtick) => {
     let count = 0;
     for (const runner of view.runners) {
       const shot = runner.heroView.trackingDagger;
@@ -51,8 +52,8 @@ export function createSwiftDaggerFx(scene: Scene) {
       const target = shot.target === 'wagon' ? undefined : view.runners[shot.target];
       if (target?.respawn) continue;
       const end = target
-        ? raidRunnerPositionAfter(target, subtick)
-        : wagonContact(shot, view.tick + subtick);
+        ? raidVisualRunnerPosition(target, subtick, roadTick < view.tick + subtick)
+        : wagonContact(shot, roadTick);
       const to = new Vector3(end.x, target ? raidRunnerHeight(target, subtick) + 1 : 1.8, end.z);
       const root = (daggers[count] ??= createDagger());
       count++;

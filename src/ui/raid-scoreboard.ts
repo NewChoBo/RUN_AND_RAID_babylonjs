@@ -102,15 +102,19 @@ export function createRaidScoreboard(root: HTMLElement) {
   const hint = element('output', announcements);
   hint.className = 'raid-hint';
   hint.hidden = true;
-  function update(view: RaidView, runner: RaidRunner) {
-    const fallen = view.runners.filter((r) => r.team !== runner.team && r.respawn > 0);
+  function updateEnemyRespawns(view: RaidView, team: Team, elapsedTicks = 0) {
+    const fallen = view.runners.filter((r) => r.team !== team && r.respawn > 0);
     enemyRespawns.hidden = fallen.length === 0;
     while (enemyList.children.length > fallen.length) enemyList.lastElementChild!.remove();
     fallen.forEach((r, i) => {
       const row = enemyList.children[i] ?? element('li', enemyList);
-      const text = t('runnerRespawn', { name: t(r.hero), seconds: Math.ceil(r.respawn / RAID_HZ) });
+      const seconds = Math.ceil(Math.max(0, r.respawn - elapsedTicks) / RAID_HZ);
+      const text = t('runnerRespawn', { name: t(r.hero), seconds });
       if (row.textContent !== text) row.textContent = text;
     });
+  }
+  function update(view: RaidView, runner: RaidRunner) {
+    updateEnemyRespawns(view, runner.team);
     const message = teamCallMessage(view, runner.team);
     const text = message?.text ?? '';
     const label = message?.label ?? null;
@@ -148,6 +152,7 @@ export function createRaidScoreboard(root: HTMLElement) {
   }
   return {
     update,
+    updateEnemyRespawns,
     hint,
     showPerformance,
     hidePerformance: () => {

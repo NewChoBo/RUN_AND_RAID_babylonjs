@@ -9,11 +9,36 @@ import { matchClock } from './raid-scoreboard.ts';
 import './styles/raid-result.css';
 
 export function createRaidResult(actions: { retry(): void; leave(): void }) {
+  const ending = element('dialog', document.body);
+  ending.className = 'raid-ending';
+  ending.dataset.screen = 'ending';
+  let skipEnding: (() => void) | undefined;
+  function skip() {
+    const action = skipEnding;
+    skipEnding = undefined;
+    action?.();
+  }
+  const skipButton = button(ending, '', skip);
+  skipButton.className = 'raid-ending-skip';
+  skipButton.setAttribute('aria-keyshortcuts', 'Enter Space Escape');
+  const banner = element('span', skipButton);
+  banner.className = 'raid-result-banner';
+  banner.lang = 'en';
+  banner.setAttribute('aria-hidden', 'true');
+  ending.oncancel = (event) => {
+    event.preventDefault();
+    skip();
+  };
+  ending.addEventListener('keydown', (event) => {
+    event.stopPropagation();
+    if (event.key === 'Tab' && !skipButton.hasAttribute('data-keyboard-focus')) {
+      event.preventDefault();
+      skipButton.dataset.keyboardFocus = '';
+    }
+  });
   const dialog = element('dialog', document.body);
   dialog.className = 'raid-result';
   dialog.dataset.screen = 'result';
-  const banner = button(dialog, '', reveal);
-  banner.className = 'raid-result-banner';
   const sheet = element('section', dialog);
   const header = element('header', sheet);
   const art = element('img', header);
@@ -38,18 +63,7 @@ export function createRaidResult(actions: { retry(): void; leave(): void }) {
   const retry = button(footer, t('retry'), actions.retry);
   button(footer, t('backToLobby'), actions.leave).className = 'raid-result-lobby';
 
-  let bannerTimer: number | undefined;
-  function reveal() {
-    window.clearTimeout(bannerTimer);
-    banner.hidden = true;
-    sheet.hidden = false;
-    dialog.removeAttribute('data-intro');
-    title.focus({ preventScroll: true });
-  }
-  dialog.oncancel = (event) => {
-    event.preventDefault();
-    if (!banner.hidden) reveal();
-  };
+  dialog.oncancel = (event) => event.preventDefault();
   dialog.addEventListener('keydown', (event) => event.stopPropagation());
 
   function show(
@@ -58,16 +72,30 @@ export function createRaidResult(actions: { retry(): void; leave(): void }) {
     slot: number,
     online: boolean,
     outfits: readonly (string | undefined)[],
+    onSkip?: () => void,
   ) {
     const player = view.runners[slot]!;
     const outcome =
       result.winner === 'draw' ? 'draw' : result.winner === player.team ? 'win' : 'lose';
     const verdict = t(outcome);
     const recordsLabel = verdict + ' · ' + t('resultRecords');
+    if (onSkip) {
+      if (dialog.open) dialog.close();
+      skipEnding = onSkip;
+      ending.dataset.outcome = outcome;
+      ending.setAttribute('aria-label', verdict);
+      skipButton.setAttribute('aria-label', t('showResultRecords'));
+      delete skipButton.dataset.keyboardFocus;
+      banner.textContent = { win: 'VICTORY', lose: 'DEFEAT', draw: 'DRAW' }[outcome];
+      banner.hidden = false;
+      if (!ending.open) ending.showModal();
+      skipButton.focus({ preventScroll: true });
+      return;
+    }
+    closeEnding();
     dialog.dataset.outcome = outcome;
     dialog.setAttribute('aria-label', recordsLabel);
-    banner.setAttribute('aria-label', recordsLabel);
-    banner.textContent = title.textContent = verdict;
+    title.textContent = verdict;
     reason.textContent = t(result.reason === 'time' ? 'timeUp' : 'destruction');
     elapsed.textContent = matchClock(Math.floor(view.tick / RAID_HZ));
     setRunnerArt(art, player.hero, false, battleOutfit(player.hero, outfits[slot]));
@@ -107,19 +135,22 @@ export function createRaidResult(actions: { retry(): void; leave(): void }) {
       }
     }
 
-    const intro = !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    banner.hidden = !intro;
-    sheet.hidden = intro;
-    dialog.toggleAttribute('data-intro', intro);
-    dialog.showModal();
-    if (intro) {
-      banner.focus({ preventScroll: true });
-      bannerTimer = window.setTimeout(reveal, 1400);
-    } else title.focus({ preventScroll: true });
+    if (!dialog.open) dialog.showModal();
+    title.focus({ preventScroll: true });
+  }
+  function closeEnding() {
+    skipEnding = undefined;
+    if (ending.open) ending.close();
   }
   function hide() {
-    window.clearTimeout(bannerTimer);
+    closeEnding();
     if (dialog.open) dialog.close();
   }
-  return { show, hide };
+  return {
+    show,
+    hide,
+    hideEndingBanner() {
+      banner.hidden = true;
+    },
+  };
 }

@@ -1,7 +1,7 @@
-.raid-result {
+:is(.raid-ending, .raid-result) {
   --glow: #75d9ff;
 }
-dialog.raid-result[open] {
+dialog:is(.raid-ending, .raid-result)[open] {
   position: fixed;
   inset: 0;
   display: grid;
@@ -20,19 +20,19 @@ dialog.raid-result[open] {
   font: 600 clamp(13px, 3.3dvh, 17px)/1.2 var(--font-ui);
   font-variant-numeric: tabular-nums;
 }
-.raid-result[data-outcome='lose'] {
+:is(.raid-ending, .raid-result)[data-outcome='lose'] {
   --glow: #ff967e;
 }
-.raid-result[data-outcome='draw'] {
+:is(.raid-ending, .raid-result)[data-outcome='draw'] {
   --glow: #e8cc89;
 }
 .raid-result::backdrop {
   background: #090b0deb;
 }
-.raid-result[data-intro]::backdrop {
-  background: #080c102e;
+.raid-ending::backdrop {
+  background: transparent;
 }
-.raid-result [hidden] {
+:is(.raid-ending, .raid-result) [hidden] {
   display: none;
 }
 .raid-result-banner,
@@ -47,13 +47,36 @@ dialog.raid-result[open] {
     0 0 5px var(--glow),
     0 0 16px var(--glow);
 }
-.raid-result-banner {
+.raid-ending-skip {
   position: absolute;
   inset: 0;
   width: 100%;
+  height: 100%;
+  padding: 0;
   border: 0;
   background: transparent;
-  font-size: clamp(48px, 16dvh, 112px);
+  touch-action: manipulation;
+}
+.raid-ending-skip:focus-visible {
+  outline: none;
+}
+.raid-ending-skip[data-keyboard-focus]:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: -5px;
+}
+.raid-result-banner {
+  position: absolute;
+  top: 35%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(38px, min(11vw, 19dvh), 160px);
+  text-shadow:
+    0 0 2px white,
+    0 0 0.06em var(--glow),
+    0 0 0.13em var(--glow);
+}
+body:has(.raid-ending[open]) .raid-respawn {
+  top: 56%;
 }
 .raid-result section {
   display: flex;

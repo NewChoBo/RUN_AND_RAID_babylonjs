@@ -12,7 +12,7 @@ export function createAirArrows(scene: Scene) {
   const arrows: Mesh[] = [];
   const down = Vector3.Down();
   let source: Mesh | undefined;
-  return (view: RaidView, subtick: number) => {
+  return (view: RaidView, subtick: number, roadTick = view.tick + subtick) => {
     let count = 0;
     for (const r of view.runners) {
       for (const shot of r.heroView.airArrows ?? []) {
@@ -37,7 +37,10 @@ export function createAirArrows(scene: Scene) {
         count++;
         arrow.setEnabled(true);
         arrow.material = ink;
-        const ground = raidGroundPointAfter(shot, airArrowFlight);
+        const ground = raidGroundPointAfter(
+          shot,
+          Math.max(0, roadTick - shot.tick) + airArrowFlight - age,
+        );
         const end = new Vector3(ground.x, 0.06, ground.z);
         Vector3.LerpToRef(from, end, age / airArrowFlight, arrow.position);
         Quaternion.FromUnitVectorsToRef(

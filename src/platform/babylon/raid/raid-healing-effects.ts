@@ -124,6 +124,7 @@ export function createRaidHealingEffects(scene: Scene) {
     localTeam: Team,
     barHeight: (slot: number) => number,
     reducedMotion: boolean,
+    roadTick = view.tick + subtick,
   ) => {
     const now = view.tick + subtick;
     function visible(slot: number) {
@@ -140,7 +141,7 @@ export function createRaidHealingEffects(scene: Scene) {
         const t = Math.min(1, Math.max(0, age / (flight.arrives - flight.started)));
         const end = positions[flight.target]!;
         const startY = flight.elevation + 0.5 * barHeight(flight.victim);
-        const startZ = flight.z - raidRoadTravel(age);
+        const startZ = flight.z - raidRoadTravel(Math.max(0, roadTick - flight.started));
         const endY =
           raidRunnerHeight(view.runners[flight.target]!, subtick) + 0.5 * barHeight(flight.target);
         fx.mote.setEnabled(true);

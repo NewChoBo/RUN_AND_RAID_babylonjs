@@ -137,7 +137,7 @@ function firstPillarWarning(cells: RaidCounter['cells']) {
 
 export function createRaidCounterVisual(scene: Scene) {
   const tiles: ReturnType<typeof electricTile>[] = [];
-  return (counter: RaidCounter | null, subtick: number) => {
+  return (counter: RaidCounter | null, subtick: number, roadSubtick = subtick) => {
     if (!counter) {
       for (const tile of tiles) tile.root.setEnabled(false);
       return;
@@ -153,7 +153,7 @@ export function createRaidCounterVisual(scene: Scene) {
       const i = count++;
       const tile = (tiles[i] ??= electricTile(scene, i));
       tile.root.setEnabled(true);
-      tile.root.position.set(cell.x, 0, cell.z - raidRoadTravel(subtick));
+      tile.root.position.set(cell.x, 0, cell.z - raidRoadTravel(roadSubtick));
       const elapsed = (strike ? timing.active : timing.windup) - cell.ticks + subtick;
       tile.floor.scaling.set(
         pillar ? pillarArt.footWidthInCells : 1,

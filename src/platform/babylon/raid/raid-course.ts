@@ -8,12 +8,12 @@ import {
   Mesh,
   MeshBuilder,
   Scene,
-  type StandardMaterial,
-  Texture,
-  TransformNode,
   Vector3,
   type AbstractEngine,
 } from '@babylonjs/core';
+import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
+import { createRaidEndingView, raidVisualRunnerPosition } from './raid-ending-view.ts';
+import { createRaidWagonVisual } from './raid-wagon-visual.ts';
 import { raidMaterial } from './raid-material.ts';
 import type { RaidHealthChange } from '../../../game/raid/raid-view.ts';
 import { createRaidActor } from './raid-actor.ts';
@@ -35,7 +35,7 @@ import { createRaidCauseway } from './raid-causeway.ts';
 import { createRaidHorizon } from './raid-horizon.ts';
 import { loadInkApparition } from '../chapter/chapter-creatures.ts';
 import { RAID_COUNTERS } from '../../../game/raid/raid-boss.ts';
-import { WAGON_BODY, wagonCenter } from '../../../game/raid/wagon.ts';
+import { wagonCenter } from '../../../game/raid/wagon.ts';
 import {
   RAID_BASIC_HALF_ANGLE,
   RAID_CAMERA,
@@ -45,9 +45,7 @@ import {
 import {
   type RaidHero,
   raidBasicReach,
-  raidRoadTravel,
   raidRunnerHeight,
-  raidRunnerPositionAfter,
   type RaidAim,
   type RaidPoint,
   type RaidView,
@@ -100,92 +98,21 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   const sun = new DirectionalLight('low warm sidelight', new Vector3(0.55, -0.9, 0.32), scene);
   sun.diffuse = new Color3(1, 0.91, 0.73);
   sun.intensity = 0.93;
-  const iron = raidMaterial(scene, 'tempered iron', '#424451'),
-    oak = raidMaterial(scene, 'wagon oak', '#aa8263'),
-    brass = raidMaterial(scene, 'bronze bands', '#cba264'),
-    ember = raidMaterial(scene, 'ward amber', '#ffb355', 0.65);
   const blue = raidMaterial(scene, 'allied ward', '#61dad0', 0.65),
     red = raidMaterial(scene, 'rival ward', '#ff667a', 0.65);
-  oak.diffuseTexture = new Texture('./assets/polyhaven/old_wooden_floor_01_diff_1k.jpg', scene);
-  function box(
-    name: string,
-    parent: TransformNode | null,
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-    material: StandardMaterial,
-  ) {
-    const mesh = MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, scene);
-    mesh.parent = parent;
-    mesh.position.set(x, y, z);
-    mesh.material = material;
-    mesh.isPickable = false;
-    return mesh;
-  }
   const { ground, gate, update: drawCauseway } = createRaidCauseway(scene);
   const horizon = createRaidHorizon(scene, gate);
-  const wagon = new TransformNode('siege wagon', scene);
-  box('wagon bed', wagon, 0, 1.05, 0, 3.4, 0.4, 3.55, iron);
-  box('wagon keep', wagon, 0, 1.95, 0, 2.88, 1.6, 3.25, oak);
-  box('armored crown', wagon, 0, 2.85, 0, 3.28, 0.32, 3.6, iron);
-  for (const x of [-1.25, 1.25]) {
-    box('band', wagon, x, 1.98, 0, 0.18, 1.85, 3.35, brass);
-    for (const z of [-1.4, 1.4]) box('crown spike', wagon, x, 3.12, z, 0.3, 0.55, 0.35, brass);
-  }
-  box('rear standard', wagon, 0, 1.92, -1.66, 1.25, 1.38, 0.09, red);
-  const seal = box('boss seal', wagon, 0, 2.02, -1.74, 0.53, 0.53, 0.1, ember);
-  seal.rotation.z = Math.PI / 4;
-  const wheels: TransformNode[] = [];
-  for (const side of [-1, 1])
-    for (const z of [-1.13, 1.13]) {
-      const pivot = new TransformNode('axle', scene);
-      pivot.parent = wagon;
-      pivot.position.set(side * 1.62, 0.77, z);
-      wheels.push(pivot);
-      const wheel = MeshBuilder.CreateTorus(
-        'iron wheel',
-        { diameter: 1.36, thickness: 0.21, tessellation: 18 },
-        scene,
-      );
-      wheel.rotation.z = Math.PI / 2;
-      wheel.parent = pivot;
-      wheel.material = iron;
-      for (const ang of [0, Math.PI / 3, (Math.PI * 2) / 3])
-        box('wheel spokes', pivot, 0, 0, 0, 0.18, 1.34, 0.12, brass).rotation.x = ang;
-    }
-  const carriageMeshes = wagon.getChildMeshes();
-  for (const mesh of carriageMeshes) mesh.overlayColor.set(1, 1, 1);
-  const hull = box(
-    'wagon hit volume',
-    wagon,
-    0,
-    1.7,
-    0,
-    2 * WAGON_BODY.halfWidth,
-    3.4,
-    2 * WAGON_BODY.halfDepth,
-    iron,
-  );
-  hull.visibility = 0;
-  const wagonBody: RaidTargetBody = { target: 'wagon', meshes: [hull] };
-  const bossMount = new TransformNode('wagon commander', scene);
-  bossMount.parent = wagon;
-  bossMount.position.set(0, 3.02, -0.35);
+  const wagon = createRaidWagonVisual(scene, red);
   let boss: Awaited<ReturnType<typeof loadInkApparition>> | undefined;
   // A missing decorative model must not prevent joining a running match.
-  void loadInkApparition(scene, bossMount).then(
+  void loadInkApparition(scene, wagon.commander).then(
     (model) => {
       if (scene.isDisposed) return;
       boss = model;
       // The animated cloak and fingers share the wagon's target and one inexpensive pick volume.
-      const body = box('commander hit volume', bossMount, 0, 1.28, 0, 1.55, 2.55, 0.98, iron);
-      body.visibility = 0;
-      wagonBody.meshes = [...wagonBody.meshes, body];
+      wagon.addCommanderTarget();
     },
-    () => bossMount.setEnabled(false),
+    () => wagon.commander.setEnabled(false),
   );
   const alliedBodies: RaidTargetBody[] = [];
   const rivalBodies: RaidTargetBody[] = [];
@@ -251,14 +178,15 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   const look = new Vector3();
   const impact = new Vector3();
   const projected = new Vector3();
+  let displayedView: RaidView | undefined;
   function barHeight(slot: number) {
-    const runner = displayedMatch?.runners[slot];
+    const runner = displayedView?.runners[slot];
     return (runner && actors.get(runner.hero)?.barHeight) ?? 2.2 * RAID_RUNNER_SCALE;
   }
   function projectHealthChange(change: RaidHealthChange) {
     const recipient =
       change.displayTick !== undefined && change.target !== 'wagon'
-        ? displayedMatch?.runners[change.target]
+        ? displayedView?.runners[change.target]
         : undefined;
     if (recipient?.respawn) return null;
     impact.set(
@@ -288,22 +216,25 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     return actor;
   }
   let pullback = 0;
-  let wagonFlash = 0;
+  let ending: { final: RaidView; sample: ReturnType<typeof createRaidEndingView> } | undefined;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  function render(
+  function draw(
     view: RaidView,
     dt: number,
     subtick: number,
     slot = 0,
     outfits: readonly (string | undefined)[] = [],
     waitingSeconds?: number,
+    endingTicks?: number,
   ) {
+    displayedView = view;
     const player = view.runners[slot]!;
     const localTeam = player.team;
     const frameTick = view.tick + subtick;
-    const scroll = raidRoadTravel(frameTick);
-    const carriage = wagonCenter(frameTick);
-    wagon.position.set(carriage.x, 0, carriage.z);
+    // Linger and debris have their own clock while the chase camera and track stay at the verdict.
+    const match = ending?.final ?? view;
+    const roadTick = ending ? match.tick : frameTick;
+    const carriage = wagonCenter(roadTick);
     const lastHit = view.healthChanges.reduce(
       (tick, change) =>
         change.target === 'wagon' && change.amount < 0 ? Math.max(tick, change.tick) : tick,
@@ -311,34 +242,28 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     );
     const flash =
       Math.max(0, 1 - (frameTick - lastHit) / 3) * (reducedMotion.matches ? 0.22 : 0.65);
-    if (wagonFlash !== flash) {
-      wagonFlash = flash;
-      for (const mesh of carriageMeshes) {
-        mesh.renderOverlay = flash > 0;
-        mesh.overlayAlpha = flash;
-      }
-    }
-    const positions = view.runners.map((r) => raidRunnerPositionAfter(r, subtick));
-    const runnerPosition = positions[player.slot]!;
-    drawCauseway(runnerPosition.z, frameTick);
+    const wreckTicks = match.result?.reason === 'destruction' ? endingTicks : undefined;
+    wagon.draw(carriage, roadTick, flash, wreckTicks);
+    const positions = view.runners.map((r) => raidVisualRunnerPosition(r, subtick, !!ending));
+    const runnerPosition = ending ? match.runners[slot]! : positions[player.slot]!;
+    drawCauseway(runnerPosition.z, roadTick, frameTick);
     horizon.position.z = runnerPosition.z;
-    for (const wheel of wheels) wheel.rotation.x = scroll / 0.77;
-    selfMark.setEnabled(!player.respawn && !view.result);
+    selfMark.setEnabled(!player.respawn && !match.result);
     selfMark.position.set(runnerPosition.x, 0.09, runnerPosition.z - 0.78 * RAID_RUNNER_SCALE);
-    basicRange.setEnabled(!aimKind && !player.respawn && !view.result);
+    basicRange.setEnabled(!aimKind && !player.respawn && !match.result);
     basicRange.position.set(runnerPosition.x, 0.065, runnerPosition.z);
     basicRange.scaling.setAll(raidBasicReach(player, view.tick));
-    if (displayedMatch !== view) {
+    if (displayedMatch !== match) {
       pullback = 0;
       alliedBodies.length = rivalBodies.length = 0;
-      rivalBodies.push(wagonBody);
+      rivalBodies.push(wagon.body);
       for (const actor of actors.values()) actor.hide();
       for (const { hero, slot: target, team } of view.runners) {
         const actor = actorFor(hero);
         actor.prepareModel(outfits[target]);
         (team === localTeam ? alliedBodies : rivalBodies).push({ target, meshes: [actor.hit] });
       }
-      displayedMatch = view;
+      displayedMatch = match;
     }
     for (const r of view.runners)
       actors
@@ -352,9 +277,10 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
           dt,
           localTeam,
           waitingSeconds,
-          r.slot === slot && !view.result ? aimFacing : undefined,
+          r.slot === slot && !match.result ? aimFacing : undefined,
+          endingTicks === undefined ? undefined : endingTicks / RAID_HZ,
         );
-    effects(view, subtick, outfits, localTeam, reducedMotion.matches);
+    effects(view, subtick, outfits, localTeam, reducedMotion.matches, roadTick);
     const jade = view.runners.find((r) => r.hero === 'jade' && !r.respawn);
     lightningOrb.setEnabled(!!jade);
     if (jade) {
@@ -363,12 +289,12 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
       lightningOrb.position.set(p.x, 2 + raidRunnerHeight(carrier, subtick), p.z);
     }
     drawQuarryMarks(view, positions, subtick, barHeight);
-    drawHealing(view, positions, subtick, localTeam, barHeight, reducedMotion.matches);
+    drawHealing(view, positions, subtick, localTeam, barHeight, reducedMotion.matches, roadTick);
     drawFroze(view, positions, subtick, localTeam, reducedMotion.matches);
     drawStatus(view, positions, subtick, localTeam, barHeight, reducedMotion.matches);
     drawTeamPings(view, positions, subtick, slot, barHeight, carriage, boss ? 5.85 : 4.4);
     const hazard = view.hazard;
-    if (boss) {
+    if (boss && wreckTicks === undefined) {
       const elapsed = hazard ? view.tick + subtick - hazard.startedAt : 0;
       const timing = hazard && RAID_COUNTERS[hazard.kind];
       const winding = !!timing && elapsed < timing.windup;
@@ -383,13 +309,15 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
             : 0,
       });
     }
-    drawCounter(hazard, subtick);
-    const goal = player.respawn || view.result ? 0 : raidAimPullback(aimKind);
-    // Frame-rate independent easing. Switching skills reverses from the current position.
-    pullback =
-      view.result || reducedMotion.matches || Math.abs(goal - pullback) < 0.01
-        ? goal
-        : goal + (pullback - goal) * Math.exp(-dt / 0.1);
+    drawCounter(hazard, subtick, ending ? 0 : subtick);
+    if (!match.result) {
+      const goal = player.respawn ? 0 : raidAimPullback(aimKind);
+      // Only the live chase changes zoom. Closing the aim guide at the verdict preserves framing.
+      pullback =
+        reducedMotion.matches || Math.abs(goal - pullback) < 0.01
+          ? goal
+          : goal + (pullback - goal) * Math.exp(-dt / 0.1);
+    }
     const pose = raidCameraPose(runnerPosition, pullback);
     // Keep the wagon readable when the runner brakes far behind it.
     const fogOffset = pullback + Math.max(0, carriage.z - runnerPosition.z - 36);
@@ -444,7 +372,31 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     return { target, point: hit.point };
   }
   return {
-    render,
+    render(
+      view: RaidView,
+      dt: number,
+      subtick: number,
+      slot = 0,
+      outfits: readonly (string | undefined)[] = [],
+      waitingSeconds?: number,
+    ) {
+      ending = undefined;
+      draw(view, dt, subtick, slot, outfits, waitingSeconds);
+    },
+    renderEnding(
+      final: RaidView,
+      elapsedTicks: number,
+      dt: number,
+      slot: number,
+      outfits: readonly (string | undefined)[],
+    ) {
+      if (ending?.final !== final) {
+        ending = { final, sample: createRaidEndingView(final) };
+        showAim(null);
+      }
+      const age = Math.max(0, elapsedTicks);
+      draw(ending.sample(age), dt, age % 1, slot, outfits, undefined, age);
+    },
     prepareRunner: (hero: RaidHero, outfit?: string) => actorFor(hero).prepareModel(outfit),
     projectHealthChange,
     placement: (event: ScreenPoint, caster: RaidPoint, range: number) =>

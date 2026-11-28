@@ -441,7 +441,7 @@ export function createRaidCauseway(scene: Scene) {
   return {
     ground,
     gate,
-    update(runnerZ: number, tick: number) {
+    update(runnerZ: number, tick: number, waterTick = tick) {
       const origin = raidElectricRowZ(0, tick);
       const relative = runnerZ - origin;
       // Two grid rows are one texture repeat. Recentring preserves both pavement and damage cells.
@@ -455,7 +455,7 @@ export function createRaidCauseway(scene: Scene) {
         const z = origin + span * spanLength;
         for (const part of sections[slot]!) part.position.z = z;
       }
-      streaks.vOffset = (-(tick / RAID_HZ) * 0.59) % 1;
+      streaks.vOffset = (-(waterTick / RAID_HZ) * 0.59) % 1;
     },
   };
 }

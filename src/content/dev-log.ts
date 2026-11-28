@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-28T23:57+09:00',
+    tag: 'arena',
+    title: '마지막 공격에서 경기 결과표까지',
+    body: '승패가 정해지면 점수와 피해량이 확정되고, 전투 HUD 위에 승패 문구가 2.5초 동안 뜹니다. 주자는 마지막 동작을 마치고 이미 날아가던 투사체와 번개도 사라집니다. 마차를 파괴하면 차체가 기울고 바퀴와 짐이 떨어지는 모습을 조금 더 볼 수 있습니다. 화면을 누르면 바로 결과표가 열립니다.',
+  },
+  {
     updatedAt: '2026-11-28T23:40+09:00',
     tag: 'runner',
     title: '카이켄 만월의 돌진 속도와 후방 조준',

@@ -124,6 +124,7 @@ export function createRaidActor(
   hit.visibility = 0;
   let motion: ModelMotion | undefined;
   let settledFall: ModelMotion | undefined;
+  let endingLeap: { clip: string; start: number } | undefined;
   let playback = new RaidActionPlayback();
   let greatsword: TransformNode | undefined;
   let bladeTrail: ReturnType<typeof createSwordAfterimage>;
@@ -140,6 +141,7 @@ export function createRaidActor(
     current?.model.dispose();
     current = undefined;
     motion = undefined;
+    endingLeap = undefined;
     playback = new RaidActionPlayback();
     greatsword = undefined;
     placeholder.setEnabled(true);
@@ -282,6 +284,7 @@ export function createRaidActor(
   function hide() {
     bladeTrail?.hide();
     settledFall = undefined;
+    endingLeap = undefined;
     playback = new RaidActionPlayback();
     root.setEnabled(false);
     shadow.setEnabled(false);
@@ -298,6 +301,7 @@ export function createRaidActor(
     localTeam = 0,
     waitingSeconds?: number,
     aimFacing?: number,
+    endingSeconds?: number,
   ) {
     const now = tick + subtick;
     if (orb) {
@@ -308,7 +312,9 @@ export function createRaidActor(
         Math.sin(now * 0.08) * 0.56,
       );
     }
-    const corpse = raidCorpsePose(r, subtick);
+    const corpse = raidCorpsePose(r, endingSeconds === undefined ? subtick : 0);
+    // On the stopped road the final tile stays fixed while the existing fall take settles.
+    if (corpse && endingSeconds !== undefined) corpse.seconds += endingSeconds;
     if (!corpse) settledFall = undefined;
     const concealed = r.team !== localTeam && (r.heroView.concealedUntil ?? 0) > tick;
     root.setEnabled(!concealed);
@@ -343,6 +349,7 @@ export function createRaidActor(
     if (greatsword) greatsword.scaling.setAll((r.heroView.empoweredUntil ?? 0) > tick ? 1.45 : 1);
     if (waitingSeconds !== undefined) {
       bladeTrail?.hide();
+      endingLeap = undefined;
       rig.rotation.y = 0;
       motion?.idle(waitingSeconds);
       return;
@@ -368,6 +375,9 @@ export function createRaidActor(
     // Partial rigs reuse their own attack or locomotion take at its authored speed.
     const actionClip = (name: string) =>
       motion?.has(name) ? name : motion?.has('basic') ? 'basic' : 'run';
+    if (r.leap)
+      endingLeap = { clip: actionClip(clips[r.leap.skill]), start: tick - r.leap.elapsed };
+    else if (endingSeconds === undefined) endingLeap = undefined;
     const modeClip = (alternate: string, normal: string) =>
       r.heroView.shieldMode && motion?.has(alternate) ? alternate : normal;
     const pose = playback.update(actions, r.slot, now, (cue) => {
@@ -400,9 +410,16 @@ export function createRaidActor(
     }
     let swing: WeaponSwing | undefined;
     if (groundedStun) {
-      drawGait(false);
+      if (endingSeconds === undefined) drawGait(false);
+      else motion?.idle(endingSeconds);
     } else if (r.leap) {
       motion?.once(actionClip(clips[r.leap.skill]), (r.leap.elapsed + subtick) / RAID_HZ, dt);
+    } else if (
+      endingLeap &&
+      endingSeconds !== undefined &&
+      now - endingLeap.start < (motion?.duration(endingLeap.clip) ?? 0) * RAID_HZ
+    ) {
+      motion?.once(endingLeap.clip, (now - endingLeap.start) / RAID_HZ, dt);
     } else if (r.dash) {
       const clip = r.heroView.shieldMode
         ? modeClip('shieldCharge', clips[r.dash.skill])
@@ -458,6 +475,9 @@ export function createRaidActor(
     else if (r.heroView.orbTicks && motion?.has('orbLoop')) {
       const elapsed = (5 * RAID_HZ - r.heroView.orbTicks + subtick) / RAID_HZ;
       motion.loop('orbLoop', Math.max(0, elapsed - motion.duration('fury')), dt);
+    } else if (endingSeconds !== undefined) {
+      if (motion?.has('idle')) motion.loop('idle', endingSeconds, dt);
+      else motion?.seek('run', 0, dt);
     } else drawGait(!!r.slowed || r.appliedBrake >= 0.5);
     // Align the release frame immediately. Basic attacks and the running gait keep their turn.
     if (

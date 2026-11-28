@@ -286,6 +286,7 @@ export const korean = {
   red: '상대 팀',
   boss: '마차 피해',
   resultRecords: '경기 기록',
+  showResultRecords: '경기 기록 보기',
   resultTime: '경기 시간',
   resultTeamDamage: '팀 마차 피해',
   resultLeadChanges: '선두 교체 {count}회',

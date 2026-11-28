@@ -18,7 +18,7 @@ import {
 import { practiceRoster } from '../game/raid/raid-draft.ts';
 import type { RaidRageLoadout } from '../content/raid/rage.ts';
 import { RAID_SHORTCUTS, RAID_TOUCH } from '../content/raid/controls.ts';
-import { startDelayMs } from '../content/raid/match-format.ts';
+import { resultBannerMs, startDelayMs, wreckAfterBannerMs } from '../content/raid/match-format.ts';
 import type { RaidCommandName } from '../game/raid/raid-feature.ts';
 import { RaidSimulation } from '../game/raid/raid-simulation.ts';
 import type { openRaidCourse } from '../platform/babylon/raid/raid-course.ts';
@@ -57,7 +57,10 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   let onlineStart = 0;
   let lastFrameAt = 0;
   let onlineRespawning = false;
-  let state: 'setup' | 'loading' | 'countdown' | 'playing' | 'paused' | 'finished' = 'setup';
+  let state: 'setup' | 'loading' | 'countdown' | 'playing' | 'paused' | 'ending' | 'finished' =
+    'setup';
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let endingStartedAt = 0;
   let countdownMs = 0;
   let lastHudCall: RaidView['calls'][number] = null;
   let aiming: Skill | null = null;
@@ -187,22 +190,64 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     canvas.inert = true;
   }
   function finishMatch() {
-    if (state === 'finished') return;
-    const renderFinalFrame = state !== 'paused' && !document.hidden;
-    state = 'finished';
+    if (state === 'ending' || state === 'finished' || !match.result) return;
+    const inBattle = state === 'playing' || state === 'countdown';
+    if (state === 'loading') {
+      closeLoadingScreen();
+      document.getElementById('overlay')!.hidden = true;
+    }
+    state = 'ending';
     clearInterval(timer);
-    course.stopRendering(renderFrame);
     jetInputs.clear();
     pressed.clear();
+    padSide = 0;
+    padBrake = 0;
     aiming = null;
     aimPointer = null;
     keyboardAimPoint = null;
+    course.showAim(null);
     canvas.inert = true;
-    hud.showPanel(match, slot, !!round, matchOutfits);
-    if (renderFinalFrame) {
-      renderCourse(0, 0);
-      audio.update(match, slot);
+    if (inBattle && !document.hidden) audio.update(match, slot);
+    if (!inBattle || document.hidden || reducedMotion.matches || !playableViewport.matches) {
+      showResultSheet();
+      return;
     }
+    previous = endingStartedAt = performance.now();
+    hud.showEnding(match, slot, !!round, matchOutfits, showResultSheet);
+    renderEnding(endingStartedAt);
+  }
+  function showResultSheet() {
+    if (state !== 'ending') return;
+    state = 'finished';
+    course.stopRendering(renderFrame);
+    hud.showPanel(match, slot, !!round, matchOutfits);
+  }
+  function renderEnding(now: number) {
+    const elapsedMs = now - endingStartedAt;
+    const durationMs =
+      resultBannerMs + (match.result?.reason === 'destruction' ? wreckAfterBannerMs : 0);
+    if (elapsedMs >= durationMs) {
+      showResultSheet();
+      return;
+    }
+    if (elapsedMs >= resultBannerMs && previous - endingStartedAt < resultBannerMs)
+      hud.hideEndingBanner();
+    const elapsedTicks = (elapsedMs * RAID_HZ) / 1000;
+    course.renderEnding(
+      match,
+      elapsedTicks,
+      Math.min((now - previous) / 1000, 0.1),
+      slot,
+      matchOutfits,
+    );
+    hud.drawCombatNumbers(
+      match.healthChanges,
+      match.tick + elapsedTicks,
+      slot,
+      course.projectHealthChange,
+    );
+    hud.updateEnding(match, slot, elapsedTicks);
+    previous = now;
   }
   // Prepare the arena before joining Photon so renderer startup cannot delay an online round.
   let preparing: Promise<void> | undefined;
@@ -529,7 +574,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
           }, 1000 / RAID_HZ);
         },
         intent(sender, data) {
-          round?.enqueue(sender, data, performance.now() < onlineStart);
+          if (round && !round.match.result)
+            round.enqueue(sender, data, performance.now() < onlineStart);
         },
         frames(data) {
           lastFrameAt = performance.now();
@@ -649,10 +695,19 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   });
   window.addEventListener('blur', pause);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pause();
+    if (document.hidden) {
+      if (state === 'ending') showResultSheet();
+      else pause();
+    }
   });
   playableViewport.addEventListener('change', () => {
-    if (!playableViewport.matches) pause();
+    if (!playableViewport.matches) {
+      if (state === 'ending') showResultSheet();
+      else pause();
+    }
+  });
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches && state === 'ending') showResultSheet();
   });
   function renderCourse(dt: number, subtick: number, waitingSeconds?: number) {
     course.render(match, dt, subtick, slot, matchOutfits, waitingSeconds);
@@ -664,6 +719,10 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     );
   }
   function renderFrame() {
+    if (state === 'ending') {
+      renderEnding(performance.now());
+      return;
+    }
     if (state !== 'playing' && state !== 'countdown') return;
     const now = performance.now();
     if (device.get().showPerformance) {

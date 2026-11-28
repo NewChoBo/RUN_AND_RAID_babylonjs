@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { NullEngine, Scene } from '@babylonjs/core';
+import { RaidMatch } from '../../src/game/raid/raid-match.ts';
+import { RAID_COUNTERS } from '../../src/game/raid/raid-boss.ts';
+import { raidRunnerHeight, raidRunnerPositionAfter } from '../../src/game/raid/runner-motion.ts';
+import {
+  createRaidEndingView,
+  raidVisualRunnerPosition,
+} from '../../src/platform/babylon/raid/raid-ending-view.ts';
+import { createRaidHitEffects } from '../../src/platform/babylon/raid/raid-hit-effects.ts';
+import { createRaidEffects } from '../../src/platform/babylon/raid/raid-effects.ts';
+import { raidRespawnTicks } from '../../src/game/raid/raid-rules.ts';
+import { createFlameMaterial } from '../../src/platform/babylon/raid/raid-ignition.ts';
+
+function terminal(match, extra = {}) {
+  return {
+    tick: match.tick,
+    runners: match.runners,
+    actions: match.actions,
+    calls: match.calls,
+    damage: match.damage,
+    leadChanges: match.leadChanges,
+    healthChanges: match.healthChanges,
+    healingFlights: match.healingFlights,
+    projectiles: match.projectiles,
+    endedProjectiles: match.endedProjectiles,
+    iceLances: match.iceLances,
+    hazard: match.hazard,
+    result: { reason: 'time', winner: 0 },
+    ...extra,
+  };
+}
+
+test('ending presentation lands active leaps, dashes and jet flight, and never resurrects a defeated runner', () => {
+  const match = new RaidMatch(['longshot', 'hof', 'hammer', 'jade']);
+  const [archer, pilot, hammer, down] = match.runners;
+  assert.ok(match.cast(archer.slot, 2, { dx: 1, dz: 0 }));
+  assert.ok(match.jump(pilot.slot, true));
+  assert.ok(match.cast(hammer.slot, 1, { x: hammer.x, z: hammer.z + 3 }));
+  for (let i = 0; i < 5; i++) match.step();
+  down.hp = 0;
+  down.deaths = 2;
+  down.respawn = 1;
+  const final = terminal(match),
+    saved = structuredClone(final);
+  const sample = createRaidEndingView(final),
+    view = sample(0);
+  const end = raidRunnerPositionAfter(archer, archer.dash.ticks - archer.dash.elapsed);
+  assert.ok(view.runners[1].air && !view.runners[1].air.thrust);
+  assert.equal(sample(1.9), view);
+  assert.equal(view.tick, final.tick + 1);
+  assert.equal(view.runners[0].dash.elapsed, archer.dash.elapsed + 1);
+  assert.equal(view.runners[2].leap.elapsed, hammer.leap.elapsed + 1);
+  sample(90);
+  assert.equal(view.runners[0].dash, null);
+  assert.deepEqual({ x: view.runners[0].x, z: view.runners[0].z }, end);
+  assert.equal(view.runners[2].leap, null);
+  assert.equal(view.runners[1].air, null);
+  assert.equal(raidRunnerHeight(view.runners[1]), 0);
+  assert.equal(view.runners[3].respawn, 1);
+  assert.equal(raidVisualRunnerPosition(view.runners[0], 0.5, true), view.runners[0]);
+  assert.equal(view.runners[3].hp, 0);
+  assert.deepEqual(structuredClone(final), saved);
+  assert.equal(sample(0), view);
+  assert.deepEqual(view.runners[0].dash, archer.dash);
+});
+
+test('only already telegraphed cells discharge and expire on the stationary road without changing combat', () => {
+  const match = new RaidMatch('hammer');
+  const cell = { x: 1, z: 0, column: 3, row: 2 };
+  const final = terminal(match, {
+    hazard: {
+      startedAt: 0,
+      kind: 'pillar',
+      zigzag: false,
+      cells: [
+        { ...cell, phase: 'warning', ticks: 2 },
+        { ...cell, row: 1, z: -3.6, phase: 'impact', ticks: 1 },
+      ],
+    },
+  });
+  const saved = structuredClone(final),
+    sample = createRaidEndingView(final);
+  assert.equal(sample(1).hazard.cells.length, 1);
+  const view = sample(2);
+  assert.deepEqual(view.hazard.cells, [
+    { ...cell, phase: 'impact', ticks: RAID_COUNTERS.pillar.active },
+  ]);
+  assert.equal(sample(2 + RAID_COUNTERS.pillar.active).hazard, null);
+  assert.equal(sample(200).hazard, null);
+  assert.deepEqual(
+    view.runners.map((r) => r.hp),
+    final.runners.map((r) => r.hp),
+  );
+  assert.deepEqual(structuredClone(final), saved);
+});
+
+test('released bolts, ice lances and healing finish on the presentation clock without enqueueing impacts', () => {
+  const match = new RaidMatch(['kaiken', 'froze', 'hammer', 'jade']);
+  const target = match.runners[2];
+  target.z = 2;
+  assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
+  assert.ok(match.cast(1, 0, target.slot));
+  const final = terminal(match, {
+    healingFlights: [
+      { started: 0, arrives: 4, x: 0, z: 0, elevation: 0, victim: 2, killer: 0, target: 1 },
+    ],
+  });
+  const saved = structuredClone(final),
+    sample = createRaidEndingView(final);
+  const before = final.projectiles[0],
+    lance = final.iceLances[0];
+  let view = sample(1);
+  assert.equal(view.projectiles[0].z, before.z + before.metersPerTick);
+  assert.notEqual(view.iceLances[0].x, lance.x);
+  assert.equal(view.healingFlights.length, 1);
+  assert.equal(sample(4).healingFlights.length, 0);
+  const last = Math.ceil(before.remaining / before.metersPerTick);
+  view = sample(last);
+  assert.equal(view.projectiles.length, 0);
+  assert.ok(view.endedProjectiles.length);
+  assert.equal(view.iceLances.length, 0);
+  assert.equal(sample(last + 1).endedProjectiles.length, 0);
+  assert.deepEqual(view.damage, final.damage);
+  assert.deepEqual(view.healthChanges, final.healthChanges);
+  assert.deepEqual(view.actions, final.actions);
+  assert.deepEqual(structuredClone(final), saved);
+});
+
+test('a final hit flash expands and fades at the same road coordinate after the wagon stops', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidHitEffects(scene, createFlameMaterial(scene));
+  const match = new RaidMatch('kaiken');
+  match.step();
+  const final = terminal(match, {
+    healthChanges: [
+      { tick: 0, from: 0, amount: -5, target: 2, visual: 'physical', x: 1, z: 2, elevation: 0 },
+    ],
+  });
+  const sample = createRaidEndingView(final);
+  draw(sample(0), 0, 0, false, final.tick);
+  const flash = scene.getMeshByName('physical hit');
+  assert.ok(flash.isEnabled());
+  const z = flash.position.z,
+    size = flash.scaling.x;
+  draw(sample(4), 0.8, 0, false, final.tick);
+  assert.equal(flash.position.z, z);
+  assert.ok(flash.scaling.x > size && flash.visibility < 1);
+  draw(sample(7), 0, 0, false, final.tick);
+  assert.equal(flash.isEnabled(), false);
+});
+
+test('a Hammer knocked out before the downswing cannot produce a new slam during the ending', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const match = new RaidMatch('hammer');
+  assert.ok(match.cast(0, 0));
+  match.step();
+  Object.assign(match.runners[0], { hp: 0, deaths: 1, respawn: raidRespawnTicks(1) });
+  const final = terminal(match),
+    sample = createRaidEndingView(final);
+  for (const age of [1, 9, 18]) {
+    draw(sample(age), 0, [], 0, false, final.tick);
+    assert.ok(
+      !scene.meshes.some(
+        (m) =>
+          m.name === 'raid impact rim' &&
+          m.material?.name === 'hammer impact light' &&
+          m.isEnabled(),
+      ),
+    );
+  }
+});

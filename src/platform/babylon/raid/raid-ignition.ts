@@ -9,7 +9,8 @@ import {
 } from '@babylonjs/core';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
 import { wagonContact } from '../../../game/raid/wagon.ts';
-import { raidRunnerHeight, raidRunnerPositionAfter } from '../../../game/raid/runner-motion.ts';
+import { raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
+import { raidVisualRunnerPosition } from './raid-ending-view.ts';
 import type { RaidView } from '../../../game/raid/raid-view.ts';
 
 export function createFlameMaterial(scene: Scene) {
@@ -64,16 +65,16 @@ export function createIgnitionFx(scene: Scene, material: StandardMaterial) {
   function cluster() {
     return Array.from({ length: 5 }, () => createFlame(scene, 'ignite flame', material));
   }
-  return (view: RaidView, subtick: number) => {
+  return (view: RaidView, subtick: number, roadTick = view.tick + subtick) => {
     let used = 0;
     for (const caster of view.runners) {
       for (const burn of caster.heroView.burns ?? []) {
         const target = burn.target === 'wagon' ? undefined : view.runners[burn.target];
         if (target?.respawn) continue;
         const center = target
-          ? raidRunnerPositionAfter(target, subtick)
-          : wagonContact(caster, view.tick + subtick);
-        const floor = target ? raidRunnerHeight(target) : 1.4;
+          ? raidVisualRunnerPosition(target, subtick, roadTick < view.tick + subtick)
+          : wagonContact(caster, roadTick);
+        const floor = target ? raidRunnerHeight(target, subtick) : 1.4;
         const age = view.tick + subtick - (burn.next - RAID_HZ);
         const pulse = Math.exp(-Math.max(0, age) / 5);
         const flames = (pool[used] ??= cluster());

@@ -289,6 +289,7 @@ export const raidText = defineMessages(
     red: 'Rivals',
     boss: 'Wagon damage',
     resultRecords: 'Match results',
+    showResultRecords: 'Show match results',
     resultTime: 'Match time',
     resultTeamDamage: 'Team wagon damage',
     resultLeadChanges: 'Lead changes · {count}',

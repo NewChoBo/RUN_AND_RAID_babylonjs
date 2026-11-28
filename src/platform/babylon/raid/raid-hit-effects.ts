@@ -74,7 +74,13 @@ export function createRaidHitEffects(scene: Scene, fire: StandardMaterial) {
   }
   const pool = new Map<HitVisual, Mesh[]>();
   const used = new Map<HitVisual, number>();
-  return (view: RaidView, subtick: number, team: Team, reducedMotion: boolean) => {
+  return (
+    view: RaidView,
+    subtick: number,
+    team: Team,
+    reducedMotion: boolean,
+    roadTick = view.tick + subtick,
+  ) => {
     used.clear();
     for (const hit of view.healthChanges) {
       const kind = hit.visual;
@@ -110,7 +116,7 @@ export function createRaidHitEffects(scene: Scene, fire: StandardMaterial) {
       mesh.position.set(
         hit.x,
         hit.elevation + (target ? 1.05 : 1.8) + drift,
-        hit.z - raidRoadTravel(age) - (target ? 0.55 : 0.15),
+        hit.z - raidRoadTravel(Math.max(0, roadTick - hit.tick)) - (target ? 0.55 : 0.15),
       );
       mesh.visibility = Math.min(1, (1 - t) * 2);
       mesh.setEnabled(true);

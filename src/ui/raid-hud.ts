@@ -69,6 +69,7 @@ export function createRaidHud(
   const drawCombatNumbers = createRaidCombatNumbers(root);
   const {
     update: updateScore,
+    updateEnemyRespawns,
     hint,
     showPerformance,
     hidePerformance,
@@ -167,6 +168,13 @@ export function createRaidHud(
   const skills = createSkillRack(deck, aimPad, actions);
   const menu = createRaidMenu(root, actions, settings);
   const result = createRaidResult(actions);
+  function updateRespawn(ticks: number, elapsedTicks = 0) {
+    respawn.hidden = ticks === 0;
+    if (!ticks) return;
+    const seconds = Math.ceil(Math.max(0, ticks - elapsedTicks) / RAID_HZ);
+    const remaining = t('respawn', { seconds });
+    if (countdown.textContent !== remaining) countdown.textContent = remaining;
+  }
   function update(view: RaidView, aiming: Skill | null, slot = 0) {
     // A keyboard-armed skill can point to either half of the screen.
     if (aiming !== null && !stick.pad.hidden) stick.reset();
@@ -188,7 +196,7 @@ export function createRaidHud(
       );
     } else
       jump.setAttribute('aria-label', t(runner.air && !runner.air.second ? 'airJump' : 'jump'));
-    ping.update(view, runner.team, !!view.result || aiming !== null || aimPad.skill !== null);
+    ping.update(view, runner.team, aiming !== null || aimPad.skill !== null);
     const slow = activeSlow(runner);
     const conditions = [
       runner.stunned ? t('stun') : runner.staggered && t('stagger'),
@@ -230,14 +238,41 @@ export function createRaidHud(
     heroResources.hidden = !resources.length;
     heroResources.textContent = resources.join(' · ');
     skills.update(runner, aiming);
-    if (runner.respawn) {
-      const remaining = t('respawn', { seconds: Math.ceil(runner.respawn / RAID_HZ) });
-      if (countdown.textContent !== remaining) countdown.textContent = remaining;
-    }
-    respawn.hidden = !runner.respawn;
+    updateRespawn(runner.respawn);
     if (aiming !== null || performance.now() >= feedbackUntil)
       hint.textContent = aiming !== null ? t('aim') : '';
     hint.hidden = !!runner.respawn || !hint.textContent;
+  }
+  function releaseControls() {
+    releaseJump();
+    jump.hidden = false;
+    stick.reset();
+    ping.close();
+    aimPad.close();
+    skills.endGesture();
+  }
+  function showEnding(
+    view: RaidView,
+    slot: number,
+    online: boolean,
+    outfits: readonly (string | undefined)[],
+    onSkip: () => void,
+  ) {
+    if (!view.result) return;
+    releaseControls();
+    actions.clearPreview();
+    menu.hide();
+    showStartCountdown(0);
+    feedbackUntil = 0;
+    root.inert = true;
+    root.hidden = false;
+    update(view, null, slot);
+    result.show(view, view.result, slot, online, outfits, onSkip);
+  }
+  function updateEnding(view: RaidView, slot: number, elapsedTicks: number) {
+    const runner = view.runners[slot]!;
+    updateRespawn(runner.respawn, elapsedTicks);
+    updateEnemyRespawns(view, runner.team, elapsedTicks);
   }
   function showPanel(
     view: RaidView | null,
@@ -245,19 +280,17 @@ export function createRaidHud(
     online = false,
     outfits: readonly (string | undefined)[] = [],
   ) {
-    releaseJump();
-    jump.hidden = false;
-    stick.reset();
-    ping.close();
-    aimPad.close();
-    skills.endGesture();
+    releaseControls();
     actions.clearPreview();
     root.hidden = !!view;
     root.inert = true;
     if (view?.result) {
       menu.hide();
       result.show(view, view.result, slot, online, outfits);
-    } else menu.show(online);
+    } else {
+      result.hide();
+      menu.show(online);
+    }
   }
   function showStartCountdown(seconds: number) {
     const text = seconds > 0 ? String(seconds) : '';
@@ -274,19 +307,17 @@ export function createRaidHud(
     updateSkills: skills.update,
     drawCombatNumbers,
     reset() {
-      releaseJump();
-      jump.hidden = false;
-      ping.close();
+      releaseControls();
       menu.hide();
       result.hide();
       root.hidden = true;
-      aimPad.close();
-      stick.reset();
-      skills.endGesture();
     },
     update,
     showStartCountdown,
     showPanel,
+    showEnding,
+    hideEndingBanner: result.hideEndingBanner,
+    updateEnding,
     showSkillAim(aim: RaidAimFeedback) {
       hint.hidden = false;
       const { state, metrics } = aimFeedback(aim);
