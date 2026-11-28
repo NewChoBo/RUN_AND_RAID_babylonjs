@@ -1,7 +1,7 @@
 import { RAID_ROOM_CAPACITY } from '../../content/raid/match-format.ts';
 import { HERO_IDS, type RaidHero } from '../../game/raid/heroes/hero-id.ts';
 import { isRaidReplayTape, type RaidReplayTape } from '../../game/raid/raid-replay.ts';
-import { RAID_REPLAY_VERSION } from '../../game/raid/raid-version.ts';
+import { isSupportedRaidReplayVersion } from '../../game/raid/raid-version.ts';
 import type { RaidView } from '../../game/raid/raid-view.ts';
 
 export const RAID_HISTORY_LIMIT = 20;
@@ -69,7 +69,7 @@ function isSummary(value: unknown): value is StoredSummary {
 }
 
 function displaySummary({ replayVersion, ...summary }: StoredSummary): RaidRecordSummary {
-  return { ...summary, replayAvailable: replayVersion === RAID_REPLAY_VERSION };
+  return { ...summary, replayAvailable: isSupportedRaidReplayVersion(replayVersion) };
 }
 
 function openHistory(): Promise<IDBDatabase> {
@@ -123,14 +123,14 @@ export async function loadRaidReplay(id: string) {
     const data = replays.get(id);
     return (): [unknown, unknown] => [row.result, data.result];
   });
-  if (!isSummary(record) || record.replayVersion !== RAID_REPLAY_VERSION) return null;
-  if (!isRaidReplayTape(tape) || !matchesSummary(tape, record)) return null;
+  if (!isSummary(record) || !isRaidReplayTape(tape)) return null;
+  if (tape.version !== record.replayVersion || !matchesSummary(tape, record)) return null;
   return { summary: displaySummary(record), tape };
 }
 
 function matchesSummary(tape: RaidReplayTape, record: StoredSummary) {
   return (
-    tape.version === RAID_REPLAY_VERSION &&
+    isSupportedRaidReplayVersion(tape.version) &&
     tape.durationTicks === record.ticks &&
     tape.result.winner === record.result.winner &&
     tape.result.reason === record.result.reason &&

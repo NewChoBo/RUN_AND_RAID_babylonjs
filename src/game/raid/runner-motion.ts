@@ -94,12 +94,14 @@ export function raidRunnerHeight(r: RaidRunner, subtick = 0) {
         r.launchDuration ? r.launchFromHeight : 0,
       );
 }
-/** End the interrupted travel while carrying its current height and any downward momentum. */
+/** Keep the height and downward momentum of an interrupted airborne skill. */
+export function fallFromRaidSkill(r: Runner) {
+  const height = raidRunnerHeight(r);
+  if (height > 0) startRaidFall(r, height, Math.min(0, raidRunnerHeight(r, 1) - height));
+}
+
 export function interruptRaidTravel(r: Runner, cancelLeap: boolean) {
-  if (r.dash?.aerialVolley || (cancelLeap && r.leap)) {
-    const height = raidRunnerHeight(r);
-    if (height > 0) startRaidFall(r, height, Math.min(0, raidRunnerHeight(r, 1) - height));
-  }
+  if (r.dash?.aerialVolley || (cancelLeap && r.leap)) fallFromRaidSkill(r);
   r.dash = null;
   if (cancelLeap) r.leap = null;
 }

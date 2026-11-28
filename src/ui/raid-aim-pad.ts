@@ -42,7 +42,7 @@ export interface RaidAimActions {
   aimSensitivity(): number;
   preview(skill: Skill, input: RaidAimInput): RaidAimFeedback;
   clearPreview(): void;
-  drop(skill: Skill, input: RaidAimInput): void;
+  drop(skill: Skill, input: RaidAimInput): boolean;
 }
 
 /** Selecting a skill arms the pad. Only a new contact on the pad can aim and cast. */
@@ -88,13 +88,14 @@ export class RaidAimPad {
       this.#move(e);
       if (
         this.#slot !== null &&
-        this.#surface.contains(document.elementFromPoint(e.clientX, e.clientY))
+        this.#surface.contains(document.elementFromPoint(e.clientX, e.clientY)) &&
+        this.#actions.drop(this.#slot, this.#input)
       )
-        this.#actions.drop(this.#slot, this.#input);
-      this.close();
+        this.close();
+      else this.releaseContact();
     };
     this.#surface.onpointercancel = this.#surface.onlostpointercapture = (e) => {
-      if (this.#contact?.id === e.pointerId) this.close();
+      if (this.#contact?.id === e.pointerId) this.releaseContact();
     };
   }
 
@@ -206,14 +207,18 @@ export class RaidAimPad {
     }
   }
 
-  close() {
-    if (this.#slot === null) return;
-    this.#slot = null;
+  releaseContact() {
     const id = this.#contact?.id;
     this.#contact = null;
     if (id !== undefined && this.#surface.hasPointerCapture(id))
       this.#surface.releasePointerCapture(id);
     this.#stick.hidden = true;
+  }
+
+  close() {
+    if (this.#slot === null) return;
+    this.#slot = null;
+    this.releaseContact();
     this.#layer.hidden = true;
     this.#onToggle(false);
     this.#actions.clearPreview();

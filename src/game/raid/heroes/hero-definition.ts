@@ -132,6 +132,8 @@ export interface HeroEvents {
   onOutgoingHit?(combat: HeroCombat, hit: Hit, victim?: Runner): number;
   onDamageDealt?(combat: HeroCombat, hit: Hit, victim: Runner, damage: number): void;
   resistsControl?(runner: RaidRunner): boolean;
+  /** End an unfinished cast on stun. Return its slot so its animation ends on the same tick. */
+  interruptCast?(combat: HeroCombat): Skill | undefined;
   /** Handle life-state reset in place when private cooldowns must survive a knockout. */
   onKnockout?(combat: HeroCombat): void;
   onRespawn?(combat: HeroCombat): void;

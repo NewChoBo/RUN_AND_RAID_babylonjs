@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T02:11+09:00',
+    tag: 'controls',
+    title: '스킬 조준 유지와 기절 시 취소',
+    body: '패드 밖에서 손을 떼거나 다른 스킬 키를 눌러도 조준이 유지됩니다. 기절하면 조준이 풀려 회복 후 다시 선택해야 합니다. 기절은 발렛 E의 착지 폭발, 스위프트 E의 단검 투척 준비, 카이켄 E의 후속 회전도 끊습니다.',
+  },
+  {
     updatedAt: '2026-11-29T01:56+09:00',
     tag: 'arena',
     title: '경기 기록과 리플레이',

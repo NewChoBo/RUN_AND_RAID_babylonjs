@@ -5,7 +5,7 @@ import { isRaidCommandName, type RaidCommandName } from './raid-feature.ts';
 import { RaidMatch, standardAspect, type RaidHero } from './raid-match.ts';
 import { ROUND_TICKS, WAGON_HP } from './raid-rules.ts';
 import { RaidSimulation } from './raid-simulation.ts';
-import { RAID_REPLAY_VERSION } from './raid-version.ts';
+import { isSupportedRaidReplayVersion, RAID_REPLAY_VERSION } from './raid-version.ts';
 
 export { RAID_REPLAY_VERSION };
 
@@ -51,7 +51,7 @@ function validPayload(action: RaidCommandName, v: unknown) {
 }
 
 export function isRaidReplayTape(value: unknown): value is RaidReplayTape {
-  if (!record(value) || value.version !== RAID_REPLAY_VERSION) return false;
+  if (!record(value) || !isSupportedRaidReplayVersion(value.version)) return false;
   const { heroes, humanSlots, loadouts, durationTicks, result, damage, events } = value;
   if (
     !Array.isArray(heroes) ||
@@ -136,7 +136,7 @@ export class RaidReplayRecorder {
   finish(match: RaidMatch): RaidReplayTape | null {
     if (this.#match !== match || !match.result) return null;
     return {
-      version: RAID_REPLAY_VERSION,
+      version: match.rulesVersion,
       durationTicks: match.tick,
       heroes: match.runners.map((r) => r.hero),
       humanSlots: [...this.#humanSlots],
@@ -161,7 +161,12 @@ export class RaidReplayPlayer {
     this.#simulation = this.#newSimulation();
   }
   #newSimulation() {
-    const match = new RaidMatch(this.#tape.heroes, () => this.#aspect, this.#tape.loadouts);
+    const match = new RaidMatch(
+      this.#tape.heroes,
+      () => this.#aspect,
+      this.#tape.loadouts,
+      this.#tape.version,
+    );
     return new RaidSimulation(match, new Set(this.#tape.humanSlots));
   }
   get match() {

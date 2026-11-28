@@ -1,6 +1,7 @@
 import { normalizeRaidRageLoadout, type RaidRageLoadout } from '../../content/raid/rage.ts';
 import { raidAttackEffect } from '../../content/raid/attack-effects.ts';
 import { actionLocked, activeSlow, advanceSlows, stun } from './raid-control.ts';
+import { RAID_RULES_VERSION } from './raid-version.ts';
 import { advanceRaidAir, JET_CAPACITY, startRaidJump } from './air-movement.ts';
 import { triggerAttack } from './skills/skill-execution.ts';
 import { measureSkill } from './skills/skill-range.ts';
@@ -150,6 +151,7 @@ const makeRunner = (
     return activeSlow(this)?.ticks ?? 0;
   },
   stunned: 0,
+  castInterruptions: 0,
   launchDuration: 0,
   staggered: 0,
   staggerGuard: 0,
@@ -165,6 +167,7 @@ const makeRunner = (
 
 /** The authority advances exactly one tick per step. All damage in a tick resolves together. */
 export class RaidMatch implements RaidView {
+  readonly rulesVersion: number;
   readonly #runners: Runner[];
   readonly #heroes: RaidHeroRuntime[];
   readonly #contexts: (HeroCombat & TargetRead)[];
@@ -207,7 +210,7 @@ export class RaidMatch implements RaidView {
     return this.#projectiles.ended;
   }
   #sequence = 0;
-  #actions: (RaidAction & { facing?: number })[] = [];
+  #actions: (RaidAction & { facing?: number; cancelledAt?: number })[] = [];
   readonly #fields = new RaidFields();
   get actions(): readonly RaidAction[] {
     return this.#actions;
@@ -216,7 +219,9 @@ export class RaidMatch implements RaidView {
     hero: RaidHero | readonly RaidHero[] = 'hammer',
     playerAspect: () => number = () => standardAspect,
     loadouts: readonly RaidRageLoadout[] = [],
+    rulesVersion: number = RAID_RULES_VERSION,
   ) {
+    this.rulesVersion = rulesVersion;
     const heroes =
       typeof hero === 'string'
         ? [
@@ -580,6 +585,19 @@ export class RaidMatch implements RaidView {
       this.#charging.delete(slot);
     }
   }
+  #interruptStunnedCast(r: Runner) {
+    const cast = this.#heroes[r.slot]!.events.interruptCast?.(this.#contexts[r.slot]!);
+    const travel = (r.dash ?? r.leap)?.skill;
+    for (const skill of [cast, travel]) {
+      if (skill === undefined) continue;
+      for (let i = this.#actions.length - 1; i >= 0; i--) {
+        const cue = this.#actions[i]!;
+        if (cue.slot !== r.slot || cue.skill !== skill) continue;
+        cue.cancelledAt = this.tick;
+        break;
+      }
+    }
+  }
   #startDash(r: Runner, skill: Skill, point: RaidPoint, ticks: number, target?: RaidTarget) {
     // A contact can be a live runner. Keep the endpoint in the road frame at release.
     const desired = { x: point.x, z: point.z };
@@ -829,6 +847,7 @@ export class RaidMatch implements RaidView {
     }
     for (const r of this.#runners) {
       // The first rendered pose after a hit already belongs to the interrupted motion.
+      if (this.rulesVersion >= 40 && r.stunned) this.#interruptStunnedCast(r);
       if (actionLocked(r)) interruptRaidTravel(r, !!r.stunned);
       // A remembered target belongs to this life, even if the same slot later respawns.
       if (r.respawn || (typeof r.lastStrike === 'number' && this.#runners[r.lastStrike]!.respawn))

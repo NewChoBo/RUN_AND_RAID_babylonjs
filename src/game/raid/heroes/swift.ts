@@ -54,6 +54,12 @@ class Swift implements HeroEvents {
     if (skill !== 2 && this.view.trackingDagger && c.tick() < this.view.trackingDagger.releaseTick)
       this.view.trackingDagger = null;
   }
+  interruptCast(c: HeroCombat) {
+    const shot = this.view.trackingDagger;
+    if (!shot || c.tick() > shot.releaseTick) return;
+    this.view.trackingDagger = null;
+    return 2 as const;
+  }
   onBeforeHits(c: HeroCombat) {
     const dagger = this.view.trackingDagger;
     if (!dagger) return;

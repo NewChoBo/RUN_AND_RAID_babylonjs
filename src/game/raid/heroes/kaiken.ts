@@ -36,6 +36,11 @@ class Kaiken implements HeroEvents {
   onTimersAdvanced() {
     if (this.view.rootedTicks) this.view.rootedTicks--;
   }
+  interruptCast() {
+    if (!this.view.rootedTicks) return;
+    this.view.rootedTicks = 0;
+    return 2 as const;
+  }
   onRespawn(combat: HeroCombat) {
     this.lastMoonHit = combat.tick();
   }

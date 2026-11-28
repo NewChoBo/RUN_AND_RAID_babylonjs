@@ -8,6 +8,8 @@ export interface RaidControl {
   slows: ActiveSlow[];
   silenced: number;
   stunned: number;
+  /** A stun or knockout invalidates any aim that started before the hit. */
+  castInterruptions: number;
   staggered: number;
   staggerGuard: number;
 }
@@ -63,6 +65,7 @@ export function applyCrowdControl(victim: RaidControl, effects: readonly CrowdCo
         break;
       case 'stun':
         victim.stunned = Math.max(victim.stunned, effect.ticks);
+        if (effect.ticks > 0) victim.castInterruptions++;
         break;
       case 'stagger':
         if (!victim.staggerGuard) {

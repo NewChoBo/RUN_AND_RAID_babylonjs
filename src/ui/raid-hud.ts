@@ -35,7 +35,7 @@ interface RaidActions extends RaidAimActions {
   leave(): void;
   jump(held?: boolean): void;
   steer(side: number, brake: number): void;
-  beginPadAim(): void;
+  beginPadAim(slot: Skill): boolean;
   setHudPreference(key: keyof RaidHudSettings, value: number): void;
 }
 
@@ -242,12 +242,13 @@ export function createRaidHud(
       hint.textContent = aiming !== null ? t('aim') : '';
     hint.hidden = !!runner.respawn || !hint.textContent;
   }
-  function releaseControls() {
+  function releaseControls(keepAim = false) {
     releaseJump();
     jump.hidden = false;
     stick.reset();
     ping.close();
-    aimPad.close();
+    if (keepAim) aimPad.releaseContact();
+    else aimPad.close();
     skills.endGesture();
   }
   function showEnding(
@@ -279,7 +280,7 @@ export function createRaidHud(
     online = false,
     outfits: readonly (string | undefined)[] = [],
   ) {
-    releaseControls();
+    releaseControls(view === null);
     actions.clearPreview();
     root.hidden = !!view;
     root.inert = true;

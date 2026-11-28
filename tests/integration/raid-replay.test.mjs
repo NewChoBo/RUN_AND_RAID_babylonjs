@@ -23,6 +23,29 @@ const state = (m) =>
     }),
   );
 
+test('a version 39 replay keeps the recorded landing after a midair stun', () => {
+  // Captured with the first replay release. Theresa stuns Vallet on tick 10.
+  const tape = {
+    version: 39,
+    durationTicks: 9000,
+    heroes: ['vallet', 'swift', 'theresa', 'hammer'],
+    humanSlots: [0, 1, 2, 3],
+    loadouts: [{}, {}, {}, {}],
+    events: [
+      { tick: 0, slot: 0, action: 'cast', payload: { skill: 2 } },
+      { tick: 1, slot: 2, action: 'cast', payload: { skill: 1, target: 0 } },
+    ],
+    result: { reason: 'time', winner: 1 },
+    damage: [5161, 5839],
+  };
+  const player = new RaidReplayPlayer(tape);
+  player.seek(10);
+  assert.equal(player.match.runners[0].stunned, 23);
+  assert.equal(player.match.runners[0].heroView.escapeTicks, 50);
+  player.seek(tape.durationTicks);
+  assert.deepEqual(player.match.damage, tape.damage);
+});
+
 test('a solo replay regenerates bots, viewport changes and ordered inputs, including after a rewind', () => {
   let aspect = 1.3;
   const recorder = new RaidReplayRecorder();

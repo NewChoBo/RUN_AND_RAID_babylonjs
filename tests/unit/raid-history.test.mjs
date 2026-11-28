@@ -49,7 +49,8 @@ test('an unfinished match does not create a record, and unavailable storage does
 
 test('the archive keeps the score of an older rules version and ignores malformed rows', async (t) => {
   const rows = [
-    record('old', RAID_REPLAY_VERSION - 1),
+    record('old', 38),
+    record('first-release', 39),
     { ...record('invalid', null), runners: [] },
     { ...record('missing runner', null), runners: new Array(4) },
     record('current', RAID_REPLAY_VERSION),
@@ -90,6 +91,7 @@ test('the archive keeps the score of an older rules version and ignores malforme
     [
       ['score-only', false],
       ['current', true],
+      ['first-release', true],
       ['old', false],
     ],
   );

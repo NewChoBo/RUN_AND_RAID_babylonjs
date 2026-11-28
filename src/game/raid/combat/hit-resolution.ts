@@ -221,6 +221,7 @@ export class RaidHitResolution {
         }
         contributors.clear();
         victim.deaths++;
+        victim.castInterruptions++;
         victim.silenced = 0;
         victim.slows.length = 0;
         victim.stunned = victim.launchDuration = 0;

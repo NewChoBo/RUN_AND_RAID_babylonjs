@@ -11,10 +11,9 @@ import { button, element } from './elements.ts';
 const skills = ['pulse', 'bolt', 'field', 'fury'] as const;
 const skillNames = ['Pulse', 'Bolt', 'Field', 'Fury'] as const;
 interface SkillActions {
-  clearPreview(): void;
   repeatCast(slot: Skill): void;
   skill(slot: Skill): void;
-  beginPadAim(): void;
+  beginPadAim(slot: Skill): boolean;
 }
 export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: SkillActions) {
   const rack = element('div', deck);
@@ -37,7 +36,6 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
     if (!current) return;
     if (current.button.hasPointerCapture(current.id))
       current.button.releasePointerCapture(current.id);
-    actions.clearPreview();
   }
   let displayedRunner: RaidView['runners'][number] | undefined;
   const buttons = skills.map((key, i) => {
@@ -81,15 +79,14 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
         actions.skill(slot);
         return;
       }
-      actions.beginPadAim();
-      aimPad.open(slot, name.textContent ?? '', kind);
+      if (actions.beginPadAim(slot)) aimPad.open(slot, name.textContent ?? '', kind);
     };
     b.onpointercancel = b.onlostpointercapture = (e) => {
       if (gesture?.id === e.pointerId) endGesture();
     };
     // Keyboard and assistive activations have no preceding pointer sequence.
     b.onclick = (e) => {
-      if (e.detail === 0 && !gesture) actions.skill(slot);
+      if (e.detail === 0 && !gesture && aimPad.skill === null) actions.skill(slot);
     };
     return { slot, b, art, charge, name };
   });
@@ -128,7 +125,6 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
       if (name.textContent !== label) name.textContent = label;
       if (b.disabled !== !status.ready) b.disabled = !status.ready;
       if (b.disabled && gesture?.slot === slot) endGesture();
-      if (b.disabled && aimPad.skill === slot) aimPad.close();
       b.toggleAttribute('data-cancel-active', status.cancelActive);
       b.toggleAttribute('data-cooling', status.ticks > 0);
       const angle = status.degrees + 'deg';

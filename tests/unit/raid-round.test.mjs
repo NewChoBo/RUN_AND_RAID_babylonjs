@@ -10,6 +10,7 @@ import { HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
 import { RaidSimulation } from '../../src/game/raid/raid-simulation.ts';
 import { HEROES, RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/raid-round.ts';
+import { applyCrowdControl, stun } from '../../src/game/raid/raid-control.ts';
 import { RAID_PING_VISIBLE_TICKS } from '../../src/game/raid/raid-rules.ts';
 import {
   isRaidRoster,
@@ -32,6 +33,95 @@ const players = ['jade', 'rend', 'bastion', 'rime'].map((hero, i) => ({
   actor: [8, 12, 20, 25][i],
   hero,
 }));
+test('aimed casts notify host and guest only once the host admits the cast', () => {
+  const seats = [
+    { actor: 7, hero: 'froze' },
+    { actor: 12, hero: 'hammer' },
+  ];
+  const hostCasts = [],
+    guestCasts = [];
+  const host = new RaidRound(seats, undefined, (...cast) => hostCasts.push(cast));
+  const guest = new RaidRound(seats, undefined, (...cast) => guestCasts.push(cast));
+  const slot = host.slot(7),
+    enemy = host.slot(12);
+  for (const { match } of [host, guest]) {
+    Object.assign(match.runners[slot], { x: 0, z: 6 });
+    Object.assign(match.runners[enemy], { x: 0, z: 7 });
+  }
+  const request = (seq, target, aimId = 1) => ({
+    seq,
+    aimId,
+    action: 'cast',
+    payload: { skill: 0, target },
+  });
+  assert.ok(host.enqueue(7, request(1, slot)));
+  const denied = host.advance(1);
+  assert.deepEqual(denied.frames, [[]]);
+  assert.ok(guest.replay(denied));
+  assert.deepEqual(hostCasts, []);
+  assert.deepEqual(guestCasts, []);
+
+  const cast = request(2, enemy);
+  assert.ok(host.enqueue(7, cast));
+  assert.equal(host.enqueue(7, cast), false);
+  assert.ok(host.enqueue(7, request(3, enemy)));
+  assert.deepEqual(hostCasts, []);
+  const approved = host.advance(1);
+  assert.deepEqual(approved.frames, [[{ slot, action: 'cast', payload: cast.payload }]]);
+  assert.deepEqual(hostCasts, [[slot, 0, false]]);
+  assert.deepEqual(guestCasts, []);
+  assert.ok(guest.replay(approved));
+  assert.equal(guest.replay(approved), false);
+  assert.deepEqual(guestCasts, hostCasts);
+
+  const waitForReady = () => {
+    while (host.match.runners[slot].cooldowns[0] > 0) assert.ok(guest.replay(host.advance(1)));
+  };
+  waitForReady();
+  assert.ok(host.enqueue(7, request(4, enemy)));
+  const late = host.advance(1);
+  assert.deepEqual(late.frames, [[]]);
+  assert.ok(guest.replay(late));
+  assert.ok(host.enqueue(7, request(5, enemy, 2)));
+  assert.ok(guest.replay(host.advance(1)));
+  waitForReady();
+  assert.ok(host.enqueue(7, { seq: 6, action: 'cast', payload: { skill: 0, repeat: true } }));
+  assert.ok(guest.replay(host.advance(1)));
+  assert.deepEqual(hostCasts, [
+    [slot, 0, false],
+    [slot, 0, false],
+    [slot, 0, true],
+  ]);
+  assert.deepEqual(guestCasts, hostCasts);
+});
+test('a cast sent before stun cannot fire on a delayed arrival after recovery', () => {
+  const seats = [
+    { actor: 7, hero: 'kaiken' },
+    { actor: 12, hero: 'hammer' },
+  ];
+  const host = new RaidRound(seats),
+    guest = new RaidRound(seats);
+  const slot = host.slot(7);
+  const prior = host.match.runners[slot].castInterruptions;
+  const payload = { skill: 1, dx: 1, dz: 0 };
+  for (const { match } of [host, guest]) applyCrowdControl(match.runners[slot], [stun(2)]);
+  assert.ok(guest.replay(host.advance(2)));
+  assert.equal(host.match.runners[slot].stunned, 0);
+  const current = host.match.runners[slot].castInterruptions;
+  assert.equal(current, prior + 1);
+  assert.ok(
+    host.enqueue(7, { seq: 1, aimId: 1, castInterruptions: prior, action: 'cast', payload }),
+  );
+  const rejected = host.advance(1);
+  assert.deepEqual(rejected.frames, [[]]);
+  assert.ok(guest.replay(rejected));
+  assert.ok(
+    host.enqueue(7, { seq: 2, aimId: 2, castInterruptions: current, action: 'cast', payload }),
+  );
+  const accepted = host.advance(1);
+  assert.deepEqual(accepted.frames, [[{ slot, action: 'cast', payload }]]);
+  assert.ok(guest.replay(accepted));
+});
 test('countdown steering keeps the latest input per seat for the first tick', () => {
   const host = new RaidRound(players);
   const peer = new RaidRound(players);

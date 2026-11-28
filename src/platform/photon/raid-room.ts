@@ -376,9 +376,9 @@ export class RaidRoom {
     this.#host = host;
     this.#callbacks.start(roster, this.self, this.host);
   }
-  order(action: RaidCommandName, payload?: unknown) {
+  order(action: RaidCommandName, payload?: unknown, aimId?: number, castInterruptions?: number) {
     if (this.#closed || !this.#roster.length) return false;
-    const data = { seq: ++this.#seq, action, payload };
+    const data = { seq: ++this.#seq, action, payload, aimId, castInterruptions };
     if (this.host) this.#callbacks.intent(this.self, data);
     else
       this.#client.raiseEvent(event.intent, JSON.stringify(data), { targetActors: [this.#host] });

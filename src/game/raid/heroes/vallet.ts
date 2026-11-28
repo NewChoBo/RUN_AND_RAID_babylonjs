@@ -2,7 +2,7 @@ import { defineHero, type HeroCombat, type HeroEvents } from './hero-definition.
 import { chartStats } from '../../../content/raid/base-stats.ts';
 import { RAID_HZ } from '../raid-rules.ts';
 import type { SkillCast } from '../skills/skill-rule.ts';
-import { raidRoadTravel } from '../runner-motion.ts';
+import { fallFromRaidSkill, raidRoadTravel } from '../runner-motion.ts';
 import { shot } from './archive-skills.ts';
 import { bolt } from '../skills/skill-effects.ts';
 
@@ -37,6 +37,12 @@ class Vallet implements HeroEvents {
   onKnockout(c: HeroCombat) {
     this.setStacks(c, 0);
     this.firingUntil = this.view.escapeTicks = 0;
+  }
+  interruptCast(c: HeroCombat) {
+    if (!this.view.escapeTicks) return;
+    if (!c.self.launchDuration) fallFromRaidSkill(c.self);
+    this.view.escapeTicks = 0;
+    return 2 as const;
   }
   land(c: HeroCombat) {
     this.view.escapeTicks = 0;
