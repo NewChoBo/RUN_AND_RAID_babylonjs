@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T01:42+09:00',
+    tag: 'arena',
+    title: '밀기·끌기와 공중 피격 때 이어지는 이동',
+    body: '매그너스에게 밀리거나 드리즈에게 끌릴 때 이동 경로가 보입니다. 공중에서 다시 맞으면 그 높이에서 떠오르거나 떨어지고, 봇과 온라인 주자의 일반 점프는 바닥에서 시작합니다. 드리즈는 돌진 중 적이 점멸해도 손이 닿았던 지점으로 향합니다.',
+  },
+  {
     updatedAt: '2026-11-29T01:31+09:00',
     tag: 'arena',
     title: '매그너스 방패 달리기의 무릎갑옷 부착',

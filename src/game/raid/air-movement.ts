@@ -14,6 +14,11 @@ export interface AirMovement {
   elapsed: number;
   second: boolean;
   thrust: boolean;
+  interrupted?: true;
+}
+
+export function hasAirJump(r: RaidRunner) {
+  return r.hero === 'longshot' && !!r.air && !r.air.second && !r.air.interrupted;
 }
 
 export function canPressJump(r: RaidRunner) {
@@ -21,7 +26,7 @@ export function canPressJump(r: RaidRunner) {
   if (r.hero === 'kaiken' && r.spin) return false;
   if (!r.jumping) return true;
   if (!r.air) return false;
-  if (r.hero === 'longshot') return !r.air.second;
+  if (r.hero === 'longshot') return hasAirJump(r);
   return r.jetFuel !== undefined && r.jetFuel > 0;
 }
 
@@ -50,6 +55,19 @@ export function startRaidJump(r: Runner, held: boolean) {
 
 function flightTicks(height: number, speed: number) {
   return Math.ceil((speed + Math.sqrt(speed * speed + 2 * gravity * height)) / gravity - 1e-8);
+}
+
+/** Resume gravity on the descending half of the jump pose after a travel skill is interrupted. */
+export function startRaidFall(r: Runner, height: number, speed: number) {
+  r.air = {
+    height,
+    speed,
+    elapsed: RAID_JUMP_TICKS / 2,
+    second: false,
+    thrust: false,
+    interrupted: true,
+  };
+  r.jumping = Math.max(1, flightTicks(height, speed));
 }
 
 export function isJetFiring(r: RaidRunner) {

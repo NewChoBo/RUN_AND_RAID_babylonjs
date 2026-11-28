@@ -239,6 +239,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       Math.min((now - previous) / 1000, 0.1),
       slot,
       matchOutfits,
+      round ? null : slot,
     );
     hud.drawCombatNumbers(
       match.healthChanges,
@@ -718,6 +719,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       matchOutfits,
       waitingSeconds,
       device.get().hitCameraShake,
+      round ? null : slot,
     );
     hud.drawCombatNumbers(
       match.healthChanges,

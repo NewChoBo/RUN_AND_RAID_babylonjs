@@ -11,9 +11,10 @@ import {
   WAGON_HP,
 } from '../raid-rules.ts';
 import { wagonContact } from '../wagon.ts';
-import { limitRaidPlacement, raidRunnerHeight } from '../runner-motion.ts';
+import { interruptRaidTravel, limitRaidPlacement, raidRunnerHeight } from '../runner-motion.ts';
 import type { RaidHealingFlight, RaidHealthChange, RaidRunner, Runner } from '../raid-view.ts';
 import { applyCrowdControl } from '../raid-control.ts';
+import { displaceRaidRunner } from './displacement.ts';
 export function raidBossBonusPercent(runners: readonly RaidRunner[], attackingTeam: number) {
   return (
     15 * runners.filter((runner) => runner.team !== attackingTeam && runner.respawn > 0).length
@@ -183,11 +184,13 @@ export class RaidHitResolution {
         if (attacker && hit.rule.tauntTicks)
           victim.taunt = { from: attacker.slot, until: tick + hit.rule.tauntTicks };
         if (attacker && (hit.rule.launchTicks || hit.rule.displacement)) {
-          victim.dash = victim.leap = null;
           if (hit.rule.launchTicks) {
+            victim.launchFromHeight = raidRunnerHeight(victim);
+            victim.dash = victim.leap = null;
             victim.air = null;
             victim.jumping = victim.launchDuration = hit.rule.launchTicks;
           } else {
+            interruptRaidTravel(victim, true);
             const origin = hit.rule.displacementOrigin ?? attacker;
             const dx = victim.x - origin.x;
             const dz = victim.z - origin.z;
@@ -198,8 +201,7 @@ export class RaidHitResolution {
               x: origin.x + (separation ? dx / separation : 0) * reach,
               z: origin.z + (separation ? dz / separation : 1) * reach,
             });
-            victim.x = to.x;
-            victim.z = to.z;
+            displaceRaidRunner(victim, to);
           }
         }
       }

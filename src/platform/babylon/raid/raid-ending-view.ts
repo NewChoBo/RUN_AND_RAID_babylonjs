@@ -1,5 +1,9 @@
 import { daggerSpeed } from '../../../content/raid/heroes/swift.ts';
 import { advanceRaidAir } from '../../../game/raid/air-movement.ts';
+import {
+  advanceRaidDisplacement,
+  raidDisplacedPosition,
+} from '../../../game/raid/combat/displacement.ts';
 import type { HeroView } from '../../../game/raid/heroes/hero-definition.ts';
 import { activeSlow, advanceSlows } from '../../../game/raid/raid-control.ts';
 import { RAID_COUNTERS } from '../../../game/raid/raid-boss.ts';
@@ -13,7 +17,8 @@ type EndingRunner = Omit<Runner, 'heroView'> & { heroView: Mutable<HeroView> };
 
 /** Sample ongoing skill travel. Grounded actors stand on their final tile once the road stops. */
 export function raidVisualRunnerPosition(r: RaidRunner, subtick: number, roadStopped: boolean) {
-  return roadStopped && !r.dash && !r.leap ? r : raidRunnerPositionAfter(r, subtick);
+  const point = roadStopped && !r.dash && !r.leap ? r : raidRunnerPositionAfter(r, subtick);
+  return raidDisplacedPosition(point, r, subtick);
 }
 
 function copyRunner(r: RaidRunner, tick: number): EndingRunner {
@@ -45,6 +50,7 @@ function copyRunner(r: RaidRunner, tick: number): EndingRunner {
 }
 
 function advanceRunner(r: EndingRunner, tick: number) {
+  advanceRaidDisplacement(r);
   if (r.respawn) return;
   if (r.dash || r.leap) {
     const position = raidRunnerPositionAfter(r, 1);

@@ -15,6 +15,7 @@ import {
 import { RaidProjectiles, type RaidDirection } from './raid-projectiles.ts';
 import { RaidIceLances } from './raid-ice-lances.ts';
 import { RaidFields } from './combat/active-fields.ts';
+import { advanceRaidDisplacement } from './combat/displacement.ts';
 import { RaidHitResolution } from './combat/hit-resolution.ts';
 export { raidBossBonusPercent } from './combat/hit-resolution.ts';
 import { RaidBoss } from './raid-boss.ts';
@@ -51,6 +52,7 @@ import {
 } from './raid-rules.ts';
 import {
   raidBrakeAfter,
+  interruptRaidTravel,
   limitRaidDash,
   limitRaidPlacement,
   raidGroundPointAfter,
@@ -419,6 +421,7 @@ export class RaidMatch implements RaidView {
       dash: (skill, to, ticks, target) => this.#startDash(r, skill, to, ticks, target),
       blink: (point) => {
         const to = limitRaidPlacement(point);
+        r.displacement = undefined;
         r.x = to.x;
         r.z = to.z;
       },
@@ -573,7 +576,9 @@ export class RaidMatch implements RaidView {
       this.#charging.delete(slot);
     }
   }
-  #startDash(r: Runner, skill: Skill, desired: RaidPoint, ticks: number, target?: RaidTarget) {
+  #startDash(r: Runner, skill: Skill, point: RaidPoint, ticks: number, target?: RaidTarget) {
+    // A contact can be a live runner. Keep the endpoint in the road frame at release.
+    const desired = { x: point.x, z: point.z };
     const rule = raidSkill(r.hero, skill);
     const aerialVolley = 'travelTicks' in rule && rule.aerialVolley;
     const formationTarget =
@@ -716,6 +721,7 @@ export class RaidMatch implements RaidView {
     }
     for (const r of this.#runners) {
       for (const skill of [0, 1, 2, 3]) if (r.cooldowns[skill]!) r.cooldowns[skill]!--;
+      advanceRaidDisplacement(r);
       if (r.respawn) {
         if (--r.respawn === 0) {
           r.hp = HEROES[r.hero].hp;
@@ -729,8 +735,7 @@ export class RaidMatch implements RaidView {
         continue;
       }
       if (actionLocked(r)) {
-        if (r.stunned) r.leap = null;
-        r.dash = null;
+        interruptRaidTravel(r, !!r.stunned);
         this.#cancelCharge(r.slot);
       }
       if (r.spinTicks && this.#contexts[r.slot]!.controlImmune()) r.slows.length = 0;
@@ -819,6 +824,8 @@ export class RaidMatch implements RaidView {
       }
     }
     for (const r of this.#runners) {
+      // The first rendered pose after a hit already belongs to the interrupted motion.
+      if (actionLocked(r)) interruptRaidTravel(r, !!r.stunned);
       // A remembered target belongs to this life, even if the same slot later respawns.
       if (r.respawn || (typeof r.lastStrike === 'number' && this.#runners[r.lastStrike]!.respawn))
         r.lastStrike = null;

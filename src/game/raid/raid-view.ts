@@ -120,6 +120,8 @@ export interface Runner extends RaidPoint, RaidControl {
   team: Team;
   hero: RaidHero;
   hp: number;
+  /** Visual offset from the resolved combat position during a push or pull. */
+  displacement?: { readonly x: number; readonly z: number; readonly remaining: number };
   rage: number;
   readonly rageLoadout: RaidRageLoadout;
   lastStrike: RaidTarget | null;
@@ -146,6 +148,8 @@ export interface Runner extends RaidPoint, RaidControl {
   controlGuardUntil: number;
   readonly slowed: number;
   launchDuration: number;
+  /** Height at impact, sampled before a knock-up replaces the current airborne motion. */
+  launchFromHeight?: number;
   cooldownDurations: number[];
   kills: number;
   wagonDamage: number;

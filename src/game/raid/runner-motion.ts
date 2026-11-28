@@ -1,7 +1,8 @@
 import { activeSlow } from './raid-control.ts';
-import { airHeightAfter, RAID_JUMP_TICKS } from './air-movement.ts';
+import { raidDisplacedPosition } from './combat/displacement.ts';
+import { airHeightAfter, RAID_JUMP_TICKS, startRaidFall } from './air-movement.ts';
 export { RAID_JUMP_TICKS } from './air-movement.ts';
-import type { RaidRunner, RaidPoint } from './raid-view.ts';
+import type { RaidRunner, RaidPoint, Runner } from './raid-view.ts';
 import {
   RAID_HZ,
   RAID_LEAP_TICKS,
@@ -19,7 +20,10 @@ export function raidGroundPointAfter(point: Readonly<RaidPoint>, age: number): R
 export function raidCorpsePose(r: RaidRunner, subtick = 0) {
   if (!r.respawn) return null;
   const age = raidRespawnTicks(r.deaths) - r.respawn + subtick;
-  return { ...raidGroundPointAfter(r, age), seconds: age / RAID_HZ };
+  return {
+    ...raidDisplacedPosition(raidGroundPointAfter(r, age), r, subtick),
+    seconds: age / RAID_HZ,
+  };
 }
 export const raidLeapHeight = (fraction: number) => 2.2 * 4 * fraction * (1 - fraction);
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
@@ -87,8 +91,19 @@ export function raidRunnerHeight(r: RaidRunner, subtick = 0) {
     : jumpHeight(
         Math.max(0, r.jumping - subtick),
         r.launchDuration || (r.heroView.escapeTicks ? 2 * RAID_HZ : RAID_JUMP_TICKS),
+        r.launchDuration ? r.launchFromHeight : 0,
       );
 }
+/** End the interrupted travel while carrying its current height and any downward momentum. */
+export function interruptRaidTravel(r: Runner, cancelLeap: boolean) {
+  if (r.dash?.aerialVolley || (cancelLeap && r.leap)) {
+    const height = raidRunnerHeight(r);
+    if (height > 0) startRaidFall(r, height, Math.min(0, raidRunnerHeight(r, 1) - height));
+  }
+  r.dash = null;
+  if (cancelLeap) r.leap = null;
+}
+
 /** Predict the next ground position, or sample an earlier pose within the active dash for its trail. */
 export function raidRunnerPositionAfter(r: RaidRunner, ticks: number): RaidPoint {
   // A runner locked in place keeps pace with the wagon, including during Full Moon's sweep.
@@ -125,7 +140,8 @@ export function raidRunnerPositionAfter(r: RaidRunner, ticks: number): RaidPoint
     ),
   };
 }
-export function jumpHeight(ticks: number, duration = RAID_JUMP_TICKS) {
+export function jumpHeight(ticks: number, duration = RAID_JUMP_TICKS, fromHeight = 0) {
   const t = clamp(ticks / duration, 0, 1);
-  return 4 * 3.2 * t * (1 - t);
+  // The inherited height eases out by landing, with the same final velocity as a ground launch.
+  return 4 * 3.2 * t * (1 - t) + fromHeight * t * t;
 }

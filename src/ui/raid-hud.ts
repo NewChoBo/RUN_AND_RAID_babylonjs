@@ -7,7 +7,7 @@ import { createRaidResult } from './raid-result.ts';
 import { createSkillRack } from './raid-skill-rack.ts';
 import { healthMeter, healthMeterPainter } from './raid-health-meter.ts';
 import { activeSlow } from '../game/raid/raid-control.ts';
-import { canPressJump, JET_CAPACITY } from '../game/raid/air-movement.ts';
+import { canPressJump, hasAirJump, JET_CAPACITY } from '../game/raid/air-movement.ts';
 import { raidText as t } from '../content/locales/run-and-raid.ts';
 import { uiText } from '../content/locales/ui.ts';
 import { RAID_HZ, type RaidView, type Skill } from '../game/raid/raid-match.ts';
@@ -185,7 +185,7 @@ export function createRaidHud(
     jump.disabled = !jetHeld && !canPressJump(runner);
     fuel.hidden = runner.jetFuel === undefined;
     const nextLabel = t(
-      runner.jetFuel !== undefined ? 'jet' : runner.air && !runner.air.second ? 'airJump' : 'jump',
+      runner.jetFuel !== undefined ? 'jet' : hasAirJump(runner) ? 'airJump' : 'jump',
     );
     if (jumpLabel.textContent !== nextLabel) jumpLabel.textContent = nextLabel;
     if (runner.jetFuel !== undefined) {
@@ -194,8 +194,7 @@ export function createRaidHud(
         'aria-label',
         t('jetHold') + ' · ' + t('jetFuel') + ' ' + Math.round((100 * fuel.value) / fuel.max) + '%',
       );
-    } else
-      jump.setAttribute('aria-label', t(runner.air && !runner.air.second ? 'airJump' : 'jump'));
+    } else jump.setAttribute('aria-label', nextLabel);
     ping.update(view, runner.team, aiming !== null || aimPad.skill !== null);
     const slow = activeSlow(runner);
     const conditions = [

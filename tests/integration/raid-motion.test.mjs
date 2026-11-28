@@ -14,9 +14,66 @@ import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../src/game/raid/raid-m
 import {
   raidCorpsePose,
   raidGroundPointAfter,
+  raidRunnerHeight,
   raidRunnerPositionAfter,
 } from '../../src/game/raid/runner-motion.ts';
 import { raidCameraPose } from '../../src/game/raid/raid-sight.ts';
+
+test('a knock-up starts at the current jump or knock-up height and lands on its last tick', () => {
+  const m = new RaidMatch(['theresa', 'theresa', 'longshot', 'hammer']);
+  const target = m.runners[2];
+  for (const r of m.runners) {
+    r.basic = 9999;
+    r.x = r.z = 0;
+  }
+  assert.ok(m.jump(target.slot));
+  for (let i = 0; i < 6; i++) m.step();
+  for (const caster of [0, 1]) {
+    const heightAtHit = raidRunnerHeight(target, 1);
+    assert.ok(heightAtHit > 2);
+    assert.ok(m.cast(caster, 2));
+    m.step();
+    assert.equal(target.launchDuration, RAID_HZ);
+    assert.equal(raidRunnerHeight(target), heightAtHit);
+    assert.ok(raidRunnerHeight(target, 0.5) > heightAtHit);
+    m.step();
+  }
+  while (target.jumping > 1) m.step();
+  assert.ok(raidRunnerHeight(target, 0.5) > 0);
+  assert.equal(raidRunnerHeight(target, 1), 0);
+  m.step();
+  assert.equal(target.launchDuration, 0);
+  assert.equal(raidRunnerHeight(target), 0);
+});
+
+test('stunning an airborne Rolling Shot cancels its travel and lets the archer fall from impact', () => {
+  const m = new RaidMatch(['hammer', 'theresa', 'longshot', 'hammer']);
+  const archer = m.runners[2];
+  for (const r of m.runners) {
+    r.basic = 9999;
+    r.x = 0;
+  }
+  m.runners[0].rage = 100;
+  assert.ok(m.cast(archer.slot, 2, { dx: 0, dz: 1 }));
+  for (let i = 0; i < 10; i++) m.step();
+  assert.ok(m.cast(0, 3, archer.slot));
+  const impactHeight = raidRunnerHeight(archer, 1);
+  assert.equal(impactHeight, 2.1);
+  m.step();
+  assert.ok(archer.stunned > 0);
+  assert.equal(archer.dash, null);
+  assert.equal(raidRunnerHeight(archer), impactHeight);
+  let y = impactHeight;
+  for (let i = 0; i < 20 && archer.jumping; i++) {
+    const predicted = raidRunnerHeight(archer, 1);
+    assert.ok(predicted < y);
+    m.step();
+    y = raidRunnerHeight(archer);
+    assert.equal(y, predicted);
+  }
+  assert.equal(y, 0);
+  assert.equal(archer.air, null);
+});
 
 test('a knocked-out runner stays on the same paving while the chase camera continues with the wagon', () => {
   const match = new RaidMatch(['rend', 'rime', 'longshot', 'abyss']);

@@ -12,6 +12,7 @@ import {
 } from '@babylonjs/core';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
 import { createRaidEndingView, raidVisualRunnerPosition } from './raid-ending-view.ts';
+import { presentRaidTakeoffs } from './raid-jump-view.ts';
 import { createRaidWagonVisual } from './raid-wagon-visual.ts';
 import { raidMaterial } from './raid-material.ts';
 import type { RaidHealthChange } from '../../../game/raid/raid-view.ts';
@@ -208,7 +209,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   let ending: { final: RaidView; sample: ReturnType<typeof createRaidEndingView> } | undefined;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   function draw(
-    view: RaidView,
+    source: RaidView,
     dt: number,
     subtick: number,
     slot = 0,
@@ -216,13 +217,15 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     waitingSeconds?: number,
     endingTicks?: number,
     cameraShake = false,
+    immediateJumpSlot: number | null = slot,
   ) {
+    const view = presentRaidTakeoffs(source, subtick, immediateJumpSlot);
     displayedView = view;
     const player = view.runners[slot]!;
     const localTeam = player.team;
     const frameTick = view.tick + subtick;
     // Linger and debris have their own clock while the chase camera and track stay at the verdict.
-    const match = ending?.final ?? view;
+    const match = ending?.final ?? source;
     const roadTick = ending ? match.tick : frameTick;
     const carriage = wagonCenter(roadTick);
     const lastHit = view.healthChanges.reduce(
@@ -235,7 +238,9 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     const wreckTicks = match.result?.reason === 'destruction' ? endingTicks : undefined;
     wagon.draw(carriage, roadTick, flash, wreckTicks);
     const positions = view.runners.map((r) => raidVisualRunnerPosition(r, subtick, !!ending));
-    const runnerPosition = ending ? match.runners[slot]! : positions[player.slot]!;
+    const runnerPosition = ending
+      ? raidVisualRunnerPosition(match.runners[slot]!, 0, true)
+      : positions[player.slot]!;
     drawCauseway(runnerPosition.z, roadTick, frameTick);
     horizon.position.z = runnerPosition.z;
     drawRunnerBearings(
@@ -384,9 +389,20 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
       outfits: readonly (string | undefined)[] = [],
       waitingSeconds?: number,
       cameraShake = false,
+      immediateJumpSlot: number | null = slot,
     ) {
       ending = undefined;
-      draw(view, dt, subtick, slot, outfits, waitingSeconds, undefined, cameraShake);
+      draw(
+        view,
+        dt,
+        subtick,
+        slot,
+        outfits,
+        waitingSeconds,
+        undefined,
+        cameraShake,
+        immediateJumpSlot,
+      );
     },
     renderEnding(
       final: RaidView,
@@ -394,13 +410,24 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
       dt: number,
       slot: number,
       outfits: readonly (string | undefined)[],
+      immediateJumpSlot: number | null = slot,
     ) {
       if (ending?.final !== final) {
         ending = { final, sample: createRaidEndingView(final) };
         showAim(null);
       }
       const age = Math.max(0, elapsedTicks);
-      draw(ending.sample(age), dt, age % 1, slot, outfits, undefined, age);
+      draw(
+        ending.sample(age),
+        dt,
+        age % 1,
+        slot,
+        outfits,
+        undefined,
+        age,
+        false,
+        immediateJumpSlot,
+      );
     },
     prepareRunner: (hero: RaidHero, outfit?: string) => actorFor(hero).prepareModel(outfit),
     projectHealthChange,
