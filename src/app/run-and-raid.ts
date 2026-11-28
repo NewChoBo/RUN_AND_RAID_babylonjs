@@ -29,6 +29,7 @@ import { createRaidHud } from '../ui/raid-hud.ts';
 import type { AimPoint, RaidAimFeedback, RaidAimInput } from '../ui/raid-aim-pad.ts';
 import { playableViewport } from '../ui/viewport-limit.ts';
 import { closeLoadingScreen, showArenaLoading } from '../ui/loading-screen.ts';
+import { matchLoadingRoster, type MatchLoadingRoster } from '../ui/match-loading-roster.ts';
 
 export function prepareRaid(showStartupError: (error: unknown) => void) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
@@ -205,19 +206,47 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   }
   // Prepare the arena before joining Photon so renderer startup cannot delay an online round.
   let preparing: Promise<void> | undefined;
-  async function prepareCourse(prepareModels?: () => Promise<unknown>) {
-    if (course && !prepareModels) return true;
+  async function prepareCourse(roster?: MatchLoadingRoster) {
+    if (course && !roster) return true;
     const token = attempt;
     state = 'loading';
-    showArenaLoading(() => resetLobby());
+    const modelPrepared = showArenaLoading(() => resetLobby(), roster);
+    // Warm caches can settle in a microtask. Let players see their line-up on repeat entries.
+    const showUntil = performance.now() + 850;
+    let cutoff: number | undefined;
     try {
       if (!course)
         await (preparing ??= loadCourse().finally(() => {
           preparing = undefined;
         }));
       if (token !== attempt) return false;
-      await prepareModels?.();
-      return token === attempt;
+      if (roster) {
+        const models = Promise.all(
+          roster.map(async (seat) => {
+            const available = await course.prepareRunner(seat.hero, seat.outfit?.id);
+            modelPrepared(seat.slot, available);
+          }),
+        );
+        // Preserve time for steering during the authoritative countdown on a slow guest.
+        const prepared = round
+          ? Promise.race([
+              models,
+              new Promise<void>((resolve) => {
+                cutoff = window.setTimeout(
+                  resolve,
+                  Math.max(0, onlineStart - performance.now() - 1000),
+                );
+              }),
+            ])
+          : models;
+        await Promise.all([
+          prepared,
+          new Promise<void>((resolve) =>
+            window.setTimeout(resolve, Math.max(0, showUntil - performance.now())),
+          ),
+        ]);
+      }
+      return token === attempt && state === 'loading';
     } catch (error) {
       if (token === attempt) {
         resetLobby();
@@ -225,7 +254,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       }
       return false;
     } finally {
-      if (token === attempt) {
+      window.clearTimeout(cutoff);
+      if (token === attempt && state === 'loading') {
         closeLoadingScreen();
         state = 'setup';
       }
@@ -244,10 +274,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   }
   async function launchSolo() {
     const roster = practiceRoster(chosenHero);
-    const ready = await prepareCourse(() =>
-      Promise.all(
-        roster.map((hero, i) => course.prepareRunner(hero, i === 0 ? soloOutfit : undefined)),
-      ),
+    const ready = await prepareCourse(
+      matchLoadingRoster(roster, [{ slot: 0, actor: 1, outfit: soloOutfit }], 0),
     );
     if (!ready) return;
     slot = 0;
@@ -461,14 +489,25 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
         },
         start(seats, self, host) {
           round = new RaidRound(seats);
-          matchOutfits = [];
-          for (const seat of seats) matchOutfits[round.slot(seat.actor)!] = seat.outfit;
+          const players = seats.map((seat) => ({
+            ...seat,
+            slot: round!.slot(seat.actor)!,
+            name: room?.playerName(seat.actor),
+          }));
           slot = round.slot(self)!;
           match = round.match;
+          const roster = matchLoadingRoster(
+            match.runners.map((r) => r.hero),
+            players,
+            slot,
+          );
+          matchOutfits = roster.map((seat) => seat.outfit?.id);
           onlineStart = performance.now() + startDelayMs;
           lastFrameAt = onlineStart;
           onlineRespawning = false;
-          launch();
+          void prepareCourse(roster).then((ready) => {
+            if (ready) launch();
+          });
           // Keep the authoritative clock independent of rendering, focus and local menus.
           timer = window.setInterval(() => {
             if (!room || !round) return;

@@ -1,57 +1,21 @@
-<dialog id="launch-splash" data-i18n-aria="gameName" aria-label="런앤레이드" open>
-  <div class="title-frame">
+﻿<dialog id="arena-loading" aria-labelledby="loading-title">
+  <div class="loading-stage">
     <img
-      class="title-art"
-      src="./assets/raid/lobby/title-screen.webp"
-      width="1196"
-      height="560"
+      class="loading-art"
+      loading="lazy"
+      src="./assets/raid/lobby/returning-runners.webp"
       alt=""
-      fetchpriority="high"
     />
-    <div class="title-actions">
-      <p id="launch-status" role="status">
-        <span lang="ko">게임 불러오는 중…</span><span lang="en">Loading game…</span>
-      </p>
-      <button id="title-start" type="button" hidden>
-        <span lang="ko">게임 시작하기</span><span lang="en">Start Game</span>
-      </button>
-      <div class="loading-recovery" role="alert">
-        <p>
-          <span lang="ko">게임 화면을 불러오지 못했습니다.</span
-          ><span lang="en">Could not load the game.</span>
-        </p>
-        <button type="button" onclick="location.reload()">
-          <span lang="ko">다시 불러오기</span><span lang="en">Reload</span>
-        </button>
-      </div>
+    <h1 id="loading-title" tabindex="-1"></h1>
+    <div class="match-lineup" hidden>
+      <div class="match-team" data-team="blue" role="group"></div>
+      <b class="match-versus" aria-hidden="true">VS</b>
+      <div class="match-team" data-team="red" role="group"></div>
     </div>
-    <small class="title-credits" lang="en">
-      <span>© 2014 bluedice Inc. All Rights Reserved</span>
-      <span>Original music by Matthew Pablo</span>
-    </small>
   </div>
-</dialog>
-<dialog id="arena-loading" aria-labelledby="loading-title">
-  <img class="loading-art" src="./assets/raid/lobby/returning-runners.webp" alt="" />
-  <h1 id="loading-title" tabindex="-1">
-    <span lang="ko">런앤레이드</span><span lang="en">Run &amp; Raid</span>
-  </h1>
   <div class="loading-footer">
-    <div class="loading-rule" aria-hidden="true"></div>
-    <div class="loading-caption">
-      <div class="loading-tip">
-        <strong><span lang="ko">플레이 팁</span><span lang="en">Play tip</span></strong>
-        <p id="loading-tip">
-          <span lang="ko">느낌표에서 위로 밀면 아군에게 전진 신호를 보냅니다.</span
-          ><span lang="en"
-            >Drag up from the exclamation mark to tell your teammate to advance.</span
-          >
-        </p>
-      </div>
-      <p class="loading-status" role="status">
-        <span lang="ko">게임 불러오는 중…</span><span lang="en">Loading game…</span>
-      </p>
-    </div>
+    <p class="loading-status" role="status"></p>
+    <p class="loading-tip"><strong></strong> <span id="loading-tip"></span></p>
+    <button type="button" class="loading-cancel"></button>
   </div>
-  <button type="button" class="loading-cancel" hidden></button>
 </dialog>

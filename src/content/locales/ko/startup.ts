@@ -1,4 +1,6 @@
 export const korean = {
+  loadingTitleArt: '타이틀 그림 준비 중…',
+  loadingLobbyArt: '로비 준비 중…',
   chooseMap: '맵 선택',
   enter: '입장',
   chapter: '제1장',

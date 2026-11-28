@@ -130,10 +130,10 @@ export function createRaidActor(
   let current: Awaited<ReturnType<typeof loadModel>> | undefined;
   let requested: string | undefined;
   let generation = 0;
-  let loading: Promise<void> | undefined;
+  let loading: Promise<boolean> | undefined;
   // The team-colored body remains visible and pickable until its model is ready.
   function prepareModel(outfit?: string) {
-    if ((current || loading) && requested === outfit) return loading;
+    if ((current || loading) && requested === outfit) return loading ?? true;
     const version = ++generation;
     bladeTrail?.dispose();
     bladeTrail = undefined;
@@ -154,7 +154,7 @@ export function createRaidActor(
       (loaded) => {
         if (version !== generation) {
           loaded.model.dispose();
-          return;
+          return false;
         }
         current = loaded;
         motion = loaded.motion;
@@ -176,11 +176,13 @@ export function createRaidActor(
         if (art.empoweredMesh)
           greatsword = rig.getChildMeshes().find((mesh) => mesh.name === art.empoweredMesh);
         placeholder.setEnabled(false);
+        return true;
       },
       (error: unknown) => {
-        if (version !== generation) return;
+        if (version !== generation) return false;
         loading = undefined;
         if (!scene.isDisposed) console.warn('Could not load raid model', hero, error);
+        return false;
       },
     );
     return loading;

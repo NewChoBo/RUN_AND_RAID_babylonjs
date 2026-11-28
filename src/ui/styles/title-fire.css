@@ -1,0 +1,104 @@
+/* The overlay samples the painted flame from the same WebP as the title. Its
+   bounds are fractions of the illustration, so the hand and flame scale together. */
+.title-fire {
+  --left: 0.713;
+  --top: 0.083;
+  --width: 0.109;
+  --height: 0.403;
+  position: absolute;
+  left: calc(100% * var(--left));
+  top: calc(100% * var(--top));
+  width: calc(100% * var(--width));
+  height: calc(100% * var(--height));
+  pointer-events: none;
+}
+#title-illustration[hidden] + .title-fire {
+  display: none;
+}
+.title-fire::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url('/assets/raid/lobby/title-screen.webp?v=32ceed716f56');
+  background-size: calc(100% / var(--width)) calc(100% / var(--height));
+  background-position: calc(100% * var(--left) / (1 - var(--width)))
+    calc(100% * var(--top) / (1 - var(--height)));
+  background-repeat: no-repeat;
+  mask-image: radial-gradient(ellipse at 52% 55%, black 30%, #000d 55%, transparent 78%);
+  transform-origin: 52% 94%;
+}
+#launch-splash[open] .title-fire::before {
+  animation: title-flame-sway 1.65s ease-in-out infinite alternate;
+}
+.title-fire i {
+  position: absolute;
+  top: 70%;
+  left: 40%;
+  width: 1.8%;
+  height: 1.5%;
+  border-radius: 70% 30%;
+  background: #ffdb77;
+  box-shadow: 0 0 3px #ff7f26;
+  opacity: 0;
+  --drift: -0.9cqw;
+  --rise: -6.4cqw;
+  --delay: -0.9s;
+}
+.title-fire i:nth-child(2) {
+  left: 62%;
+  --drift: 0.5cqw;
+  --rise: -5cqw;
+  --delay: -1.8s;
+}
+.title-fire i:nth-child(3) {
+  top: 60%;
+  left: 49%;
+  --drift: 1cqw;
+  --rise: -6.9cqw;
+  --delay: -0.3s;
+}
+.title-fire i:nth-child(4) {
+  top: 48%;
+  left: 31%;
+  --drift: -0.4cqw;
+  --rise: -4.8cqw;
+  --delay: -2.4s;
+}
+#launch-splash[open] .title-fire i {
+  animation: title-fire-ember 3.1s ease-out var(--delay) infinite;
+}
+@keyframes title-flame-sway {
+  0% {
+    transform: skewX(-1.8deg) scale(0.98, 0.97);
+  }
+  38% {
+    transform: skewX(1.2deg) scale(1.02, 1.04);
+  }
+  67% {
+    transform: skewX(-0.6deg) scale(0.99, 1.01);
+  }
+  100% {
+    transform: skewX(2.1deg) scale(1.01, 1.07);
+  }
+}
+@keyframes title-fire-ember {
+  0% {
+    opacity: 0;
+  }
+  16% {
+    opacity: 0.9;
+  }
+  68% {
+    opacity: 0.65;
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), var(--rise)) rotate(28deg) scale(0.4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .title-fire {
+    display: none;
+  }
+}

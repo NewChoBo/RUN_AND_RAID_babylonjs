@@ -2,6 +2,8 @@ import { defineMessages } from './locale.ts';
 import { korean } from './ko/startup.ts';
 
 const english = {
+  loadingTitleArt: 'Preparing title artwork…',
+  loadingLobbyArt: 'Preparing the lobby…',
   chooseMap: 'Choose a map',
   enter: 'Enter',
   chapter: 'Chapter 1',

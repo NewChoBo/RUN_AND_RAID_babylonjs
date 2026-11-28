@@ -2,7 +2,7 @@
 import './app/home.ts';
 import { prepareRaid } from './app/run-and-raid.ts';
 import { replaceGameUrl, syncGameUrl } from './platform/browser/game-navigation.ts';
-import { launchScreen, showTitleScreen } from './ui/loading-screen.ts';
+import { launchScreen, showTitleScreen } from './ui/title-screen.ts';
 import { installSettings } from './ui/settings.ts';
 import { installViewportLimit } from './ui/viewport-limit.ts';
 
@@ -70,9 +70,10 @@ shop.onclick = () => {
 };
 export function openInitialRoute() {
   window.addEventListener('hashchange', route);
+  let titleReady: Promise<void> | undefined;
   if (location.hash) route();
   else {
-    showTitleScreen(() => {
+    titleReady = showTitleScreen(() => {
       const url = new URL(location.href);
       url.hash = '/home';
       replaceGameUrl(url);
@@ -82,4 +83,5 @@ export function openInitialRoute() {
   }
   installSettings();
   installViewportLimit(document.querySelector<HTMLDialogElement>('#viewport-limit')!);
+  return titleReady;
 }

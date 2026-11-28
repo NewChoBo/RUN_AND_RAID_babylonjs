@@ -1,6 +1,7 @@
 declare module 'photon-realtime' {
   interface Actor {
     actorNr: number;
+    name?: string;
   }
   class Client {
     constructor(protocol: number, appId: string, version: string);

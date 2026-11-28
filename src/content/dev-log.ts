@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-28T22:47+09:00',
+    tag: 'controls',
+    title: '원작 타이틀과 대전 로딩 화면',
+    body: '원작 인물의 시선을 살려 타이틀 그림을 2배로 확대하고 손 위의 불꽃과 불씨에 움직임을 더했습니다. 준비가 끝나면 화면 어디든 터치해 입장할 수 있습니다. 경기 시작 전에는 양 팀의 주자와 스킨, 이 기기에서 각 모델을 불러온 상태를 확인할 수 있습니다.',
+  },
+  {
     updatedAt: '2026-11-28T22:18+09:00',
     tag: 'controls',
     title: '전투 화면에서 확인하는 FPS와 핑',

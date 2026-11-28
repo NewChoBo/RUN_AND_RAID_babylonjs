@@ -212,6 +212,9 @@ export class RaidRoom {
   get host() {
     return this.self === this.#host;
   }
+  playerName(actor: number) {
+    return this.#client.myRoomActorsArray().find((player) => player.actorNr === actor)?.name;
+  }
   // SDK getRtt() has no sample time. A self-addressed game-server echo lets us
   // match its reply even if two requests have the same RTT or the tab was hidden.
   pingMs(): number | null {
