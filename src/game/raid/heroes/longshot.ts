@@ -11,7 +11,7 @@ import { field, projectile } from '../skills/skill-effects.ts';
 import { slow } from '../raid-control.ts';
 import { RAID_HZ } from '../raid-rules.ts';
 
-const arrowRainHit = { powerScale: 3, control: [slow(30, 18)] };
+const arrowRainHit = { powerScale: 2, control: [slow(30, 18)] };
 
 class RollingShot {
   readonly view = { airArrows: [] as AirArrow[] };

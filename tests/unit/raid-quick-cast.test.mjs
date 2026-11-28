@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
 import {
   RaidMatch,
   RAID_HZ,
@@ -151,7 +152,7 @@ test('Emergency Escape lands on a second tap or after two seconds with a single 
       match.step();
     } else for (let i = 0; i < 30; i++) match.step();
     assert.equal(raidRunnerHeight(r), 0);
-    assert.equal(enemy.hp, hp - 30);
+    assert.equal(enemy.hp, hp - raidChampionDamage(enemy.hero, 'magic', 30));
     assert.equal(r.cooldownDurations[2], 21 * RAID_HZ);
     assert.equal(cast({ skill: 2 }), false);
   }
@@ -174,7 +175,7 @@ test('Freesia can shield an ally or blind an enemy, conceal herself, and plant a
   assert.equal(enemy.hp, hp);
   enemy.x = -6;
   match.step();
-  assert.equal(enemy.hp, hp - 50);
+  assert.equal(enemy.hp, hp - raidChampionDamage(enemy.hero, 'magic', 50));
   assert.equal(enemy.slowed, 90);
 });
 

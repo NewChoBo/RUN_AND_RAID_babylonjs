@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidHitResolution } from '../../src/game/raid/combat/hit-resolution.ts';
+import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
 import { HEROES, RaidMatch, RAID_HZ, WAGON_HP } from '../../src/game/raid/raid-match.ts';
+import { RaidBoss } from '../../src/game/raid/raid-boss.ts';
 
 function fight() {
   const { runners } = new RaidMatch(['rime', 'rend', 'jade', 'bastion']);
@@ -12,6 +14,61 @@ function fight() {
   );
   return { hits, runners };
 }
+
+test('armor and magic resistance use the damage school of each impact, including delayed hits', () => {
+  const match = new RaidMatch(['magnus', 'flare', 'hammer', 'froze']);
+  const { runners } = match;
+  assert.ok(match.cast(0, 3));
+  const hits = new RaidHitResolution(
+    runners.map((self) => ({ self, stats: HEROES[self.hero], controlImmune: () => false })),
+    () => ({}),
+    () => {},
+  );
+  function impact(from, target, details = {}) {
+    if (target !== 'wagon') runners[target].hp = HEROES[runners[target].hero].hp;
+    hits.enqueue({ from, target, amount: 100, ...details });
+    hits.resolve(1);
+    return -hits.healthChanges.at(-1).amount;
+  }
+  // Shield-mode taunt and the lingering magnetic field can both hit from the W slot.
+  assert.equal(impact(0, 2, { skill: 1, rule: { tauntTicks: 30 } }), 58);
+  assert.equal(impact(0, 2, { skill: 1, rule: { effectStage: 'periodic' } }), 66);
+  assert.equal(impact(0, 3, { skill: 1, rule: { tauntTicks: 30 } }), 66);
+  assert.equal(impact(0, 3, { skill: 1, rule: { effectStage: 'periodic' } }), 58);
+  // Flare's ordinary attack uses armor even though the impact is fire-colored.
+  assert.equal(impact(1, 2), 58);
+  assert.equal(impact(1, 2, { skill: 0 }), 66);
+  assert.equal(impact(null, 2), 100);
+  assert.equal(impact(1, 'wagon', { skill: 0 }), 100);
+});
+
+test('a full-health Longshot survives Hammer’s opening combo and falls to sustained basics', (t) => {
+  t.mock.method(RaidBoss.prototype, 'step', () => {});
+  const match = new RaidMatch(['hammer', 'jade', 'longshot', 'jade']);
+  const [hammer, ally, target, other] = match.runners;
+  for (const r of match.runners) Object.assign(r, { brake: 0.4, appliedBrake: 0.4, basic: 300 });
+  Object.assign(hammer, { x: 0, z: -22, basic: 0 });
+  Object.assign(target, { x: 0, z: -20.5 });
+  Object.assign(ally, { x: -5, z: -40 });
+  Object.assign(other, { x: 5, z: -40 });
+
+  assert.ok(match.cast(0, 0));
+  let firstHit;
+  while (!target.respawn && match.tick < 9 * RAID_HZ) {
+    if (match.tick === 9) assert.ok(match.cast(0, 1, { x: target.x, z: target.z + 3 }));
+    if (match.tick === 26) assert.ok(match.cast(0, 2));
+    match.step();
+    for (const hit of match.healthChanges) {
+      if (hit.tick === match.tick && hit.target === target.slot) {
+        assert.equal(hit.from, hammer.slot);
+        firstHit ??= hit.tick;
+      }
+    }
+  }
+  assert.equal(hammer.kills, 1);
+  assert.equal(target.deaths, 1);
+  assert.ok(match.tick - firstHit >= 5 * RAID_HZ);
+});
 
 test('combat numbers report applied health changes, including lethal hits, overheal and the last wagon HP', () => {
   const { runners } = new RaidMatch(['jade', 'rend', 'rime', 'bastion']);
@@ -63,7 +120,7 @@ test('life steal shows the actual self-heal alongside the hit without charging i
   assert.deepEqual(
     match.healthChanges.map(({ target, amount }) => [target, amount]),
     [
-      [victim.slot, -2 * HEROES.rend.power],
+      [victim.slot, -raidChampionDamage(victim.hero, 'unconfirmed', 2 * HEROES.rend.power)],
       [rend.slot, 2],
     ],
   );
@@ -83,7 +140,7 @@ test('assist credit and the recovery flight share the same inclusive five-second
     Object.assign(killer, { hp: 1, rage: 18 });
     hits.enqueue({ from: ally.slot, target: victim.slot, amount: 1 });
     hits.resolve(10);
-    hits.enqueue({ from: killer.slot, target: victim.slot, amount: victim.hp });
+    hits.enqueue({ from: killer.slot, target: victim.slot, amount: 2 * victim.hp });
     const knockout = 10 + age;
     hits.resolve(knockout);
     assert.equal(ally.assists, assists);
@@ -174,7 +231,7 @@ test('a recipient dying in flight or on arrival cancels their pending effects wi
     const [killer, ally, victim] = runners;
     killer.hp = ally.hp = 1;
     hits.enqueue({ from: ally.slot, target: victim.slot, amount: 1 });
-    hits.enqueue({ from: killer.slot, target: victim.slot, amount: victim.hp });
+    hits.enqueue({ from: killer.slot, target: victim.slot, amount: 2 * victim.hp });
     hits.resolve(1);
     assert.equal(hits.healingFlights.length, 2);
     hits.enqueue({ from: null, target: downedSlot, amount: runners[downedSlot].hp });
@@ -205,7 +262,7 @@ test('recovery uses HP after all hits in the KO tick, including zero missing HP'
     } = fight();
     const wound = { from: other.slot, target: killer.slot, amount: 5 };
     if (incoming === 'before') hits.enqueue(wound);
-    hits.enqueue({ from: killer.slot, target: rival.slot, amount: rival.hp });
+    hits.enqueue({ from: killer.slot, target: rival.slot, amount: 2 * rival.hp });
     if (incoming === 'after') hits.enqueue(wound);
     hits.resolve(10);
     assert.equal(killer.hp, HEROES[killer.hero].hp);
@@ -213,7 +270,7 @@ test('recovery uses HP after all hits in the KO tick, including zero missing HP'
     const gains = hits.healthChanges.filter((h) => h.amount > 0);
     assert.deepEqual(
       gains.map((h) => h.amount),
-      incoming === 'none' ? [] : [5],
+      incoming === 'none' ? [] : [raidChampionDamage(killer.hero, 'unconfirmed', wound.amount)],
     );
   }
 });

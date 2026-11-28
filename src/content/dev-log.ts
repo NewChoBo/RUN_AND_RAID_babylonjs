@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T00:25+09:00',
+    tag: 'arena',
+    title: '대인전 방어력과 다단히트 피해',
+    body: '해머는 물리 공격을, 프로즈는 마법 공격을 더 잘 버팁니다. 해머 소용돌이와 롱샷 화살비는 한 타의 위력을 원작 기술표의 비율에 맞췄습니다. 원작 주자 17명이 출전한 봇전 68경기에서 회복과 보스가 끼지 않은 연속 교전의 처치 시간 중앙값은 3.13초에서 5.29초로 늘었습니다.',
+  },
+  {
     updatedAt: '2026-11-29T00:12+09:00',
     tag: 'arena',
     title: '전투에서 구별되는 열기와 결정광',

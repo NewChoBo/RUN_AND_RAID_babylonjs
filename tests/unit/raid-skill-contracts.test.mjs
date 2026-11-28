@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
 import { areaTargets } from '../../src/game/raid/skills/attack-area.ts';
 import { RaidFields } from '../../src/game/raid/combat/active-fields.ts';
 import { RaidHitResolution } from '../../src/game/raid/combat/hit-resolution.ts';
@@ -84,7 +85,8 @@ test('two impacts of one skill carry independent shield and crowd control rules'
     rule: { powerScale: 1, piercesShield: true, control: [slow(10), silence(18), stagger(60)] },
   });
   damage.resolve(1);
-  assert.equal(hp - victim.hp, 5 + 9);
+  const resisted = raidChampionDamage(victim.hero, 'unconfirmed', 9);
+  assert.equal(hp - victim.hp, Math.ceil(resisted / 2) + resisted);
   assert.deepEqual(
     [victim.slowed, victim.silenced, victim.staggered, victim.staggerGuard],
     [40, 18, 12, 36],

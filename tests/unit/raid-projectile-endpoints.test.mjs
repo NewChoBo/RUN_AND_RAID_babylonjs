@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 
 test('a fireball ending in its first tick leaves its own shape at the contact for that tick', () => {
@@ -20,10 +21,10 @@ test('a fireball ending in its first tick leaves its own shape at the contact fo
   assert.ok(Math.abs(shot.x - contactX) < 1e-9);
   assert.ok(Math.abs(shot.z - target.z) < 1e-9);
   assert.equal(shot.remaining, 0);
-  assert.equal(target.hp, hp - 30);
+  assert.equal(target.hp, hp - raidChampionDamage(target.hero, 'magic', 30));
   match.step();
   assert.equal(match.endedProjectiles.length, 0);
-  assert.equal(target.hp, hp - 30);
+  assert.equal(target.hp, hp - raidChampionDamage(target.hero, 'magic', 30));
 });
 
 test('a missed shot ends at its range and clears on the next tick and in a fresh match', () => {

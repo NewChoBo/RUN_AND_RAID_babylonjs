@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidRageDamageToFull, raidRageGain } from '../../src/content/raid/rage.ts';
+import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
 import { RaidHitResolution } from '../../src/game/raid/combat/hit-resolution.ts';
 import { ORIGINAL_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
 import { HEROES, RaidMatch } from '../../src/game/raid/raid-match.ts';
@@ -47,7 +48,7 @@ test('barriers, mitigation and overkill charge only HP lost while kill and assis
   hits.resolve(1);
   assert.equal(victim.hp, 7);
   assert.equal(victim.rage, 0);
-  hits.enqueue({ from: attacker.slot, target: victim.slot, amount: 6 });
+  hits.enqueue({ from: attacker.slot, target: victim.slot, amount: 12 });
   hits.resolve(2);
   assert.equal(victim.hp, 5);
   assert.equal(victim.rage, raidRageGain(victim.hero, 2));
@@ -107,7 +108,10 @@ test('Rildin counter rank multiplies the first blocked hit, with normal charge f
     assert.ok(match.cast(second.slot, 1, guard.slot));
     match.step();
     const ordinaryDamage = HEROES[guard.hero].hp - guard.hp;
-    assert.equal(ordinaryDamage, HEROES[second.hero].power * 3);
+    assert.equal(
+      ordinaryDamage,
+      raidChampionDamage(guard.hero, 'unconfirmed', HEROES[second.hero].power * 3),
+    );
     const parriedDamage = HEROES[first.hero].power * 3;
     assert.equal(
       guard.rage,
@@ -126,7 +130,10 @@ test('the Bunny Girl stat option increases Swift’s incoming charge by 20 perce
     for (const r of match.runners) r.basic = 1000;
     assert.ok(match.cast(2, 1, 0));
     match.step();
-    assert.equal(HEROES[hero].hp - match.runners[0].hp, HEROES.rend.power * 3);
+    assert.equal(
+      HEROES[hero].hp - match.runners[0].hp,
+      raidChampionDamage(hero, 'unconfirmed', HEROES.rend.power * 3),
+    );
     return match.runners[0].rage;
   }
   assert.ok(Math.abs(takenCharge('swift', true) - takenCharge('swift', false) * 1.2) < 1e-9);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
 import { HEROES, RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { distance } from '../../src/game/raid/raid-rules.ts';
 import { inRaidSight } from '../../src/game/raid/raid-sight.ts';
@@ -107,7 +108,7 @@ test('a fireball hitting a rival beside the wagon also splashes the nearby hull 
   while (match.projectiles.length) match.step();
   const [impact] = match.endedProjectiles;
   assert.ok(distance(impact, wagonCenter(match.tick)) > 3);
-  assert.equal(hp - rival.hp, HEROES.flare.power * 3);
+  assert.equal(hp - rival.hp, raidChampionDamage(rival.hero, 'magic', HEROES.flare.power * 3));
   assert.equal(caster.wagonDamage, HEROES.flare.power * 3);
 });
 

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
 import { RaidMatch, raidRunnerHeight, WAGON } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/raid-round.ts';
 import { RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
@@ -45,7 +46,7 @@ test('Rolling Shot moves on the selected course heading during the original flip
   );
   assert.deepEqual({ x: archer.x, z: archer.z }, aim.dash.end);
   assert.equal(archer.dash, null);
-  assert.equal(health - enemy.hp, 5 * 13);
+  assert.equal(health - enemy.hp, 5 * raidChampionDamage(enemy.hero, 'magic', 13));
   assert.equal(far.hp, farHealth); // Jade stayed outside the flight path.
 });
 test('airborne casts inherit jump height, retreat on a backward aim and stop firing if interrupted', () => {
@@ -151,7 +152,7 @@ test('Remote Detonation originates at each owned turret, applies overlap and bos
   assert.equal(r.heroView.blasts.length, 3);
   m.step();
   assert.equal(m.damage[0], 51);
-  assert.equal(enemy.hp, 200 - 102);
+  assert.equal(enemy.hp, 200 - raidChampionDamage(enemy.hero, 'magic', 102));
   assert.equal(
     m.healthChanges.filter((h) => h.tick === 1 && h.from === 0 && h.target === 'wagon').length,
     1,
@@ -286,7 +287,7 @@ test('electric contact breaks on range loss, concealment and KO, and overload fo
     const electricHits = m.healthChanges.filter((h) => h.from === owner.slot && h.tick === m.tick);
     assert.deepEqual(
       electricHits.map((h) => h.amount),
-      [-7],
+      [-raidChampionDamage(target.hero, 'magic', 7)],
     );
   }
 });
@@ -321,7 +322,7 @@ test('a frost round follows its selected recipient through replacement and deton
     assert.equal(other.slowed, 0);
     if (lost) assert.deepEqual(hits, []);
     else {
-      assert.equal(before - target.hp, 13);
+      assert.equal(before - target.hp, raidChampionDamage(target.hero, 'magic', 13));
       assert.equal(target.slowed, 30);
       assert.deepEqual(
         hits.map(({ tick, target, x, z }) => ({ tick, target, x, z })),

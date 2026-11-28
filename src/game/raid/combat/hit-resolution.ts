@@ -1,4 +1,5 @@
 import { raidRageGain } from '../../../content/raid/rage.ts';
+import { raidChampionDamage } from '../../../content/raid/defenses.ts';
 import { raidAttackEffect, type RaidAttackVisual } from '../../../content/raid/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../heroes/hero-definition.ts';
 import {
@@ -133,12 +134,13 @@ export class RaidHitResolution {
         source && outgoing?.onOutgoingHit
           ? outgoing.onOutgoingHit(source, hit, victim)
           : hit.amount;
-      const visual = attacker
+      const effect = attacker
         ? raidAttackEffect(attacker.hero, hit.skill ?? 'basic', {
             shieldMode: hit.rule?.tauntTicks ? true : attacker.heroView.shieldMode,
             stage: hit.rule?.effectStage,
-          }).visual
-        : 'lightning';
+          })
+        : undefined;
+      const visual = effect?.visual ?? 'lightning';
       if (hit.target === 'wagon') {
         if (attacker) {
           const boosted = Math.round((base * (100 + bonuses[attacker.team])) / 100);
@@ -152,7 +154,11 @@ export class RaidHitResolution {
         continue;
       }
       if (!victim) continue;
-      let remaining = this.events(victim.slot).onIncomingDamage?.(base) ?? base;
+      const resisted =
+        attacker && attacker.team !== victim.team && effect
+          ? raidChampionDamage(victim.hero, effect.damage, base)
+          : base;
+      let remaining = this.events(victim.slot).onIncomingDamage?.(resisted) ?? resisted;
       if (!hit.rule?.piercesShield) {
         if (victim.shield) remaining = Math.ceil(remaining / 2);
         if (victim.barrier) {

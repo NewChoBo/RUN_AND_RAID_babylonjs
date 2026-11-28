@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
 import { raidSkillCooldown } from '../../src/game/raid/heroes/hero-catalog.ts';
 import { originalCooldownSeconds } from '../../src/content/raid/skill-cooldowns.ts';
 import { RaidMatch, HEROES, ROUND_TICKS, RAID_HZ } from '../../src/game/raid/raid-match.ts';
@@ -31,15 +32,16 @@ test('Ignite follows its target for four one-second ticks and another skill adds
     if (extended) assert.ok(m.cast(0, 1));
     target.x = 6;
     advance(m, 29);
-    const before = initial - (extended ? 30 : 0);
+    const burn = raidChampionDamage(target.hero, 'magic', 10);
+    const before = initial - (extended ? raidChampionDamage(target.hero, 'magic', 30) : 0);
     assert.equal(target.hp, before);
     m.step();
-    assert.equal(target.hp, before - 10);
+    assert.equal(target.hp, before - burn);
     advance(m, 90);
-    assert.equal(target.hp, before - 40);
+    assert.equal(target.hp, before - 4 * burn);
     assert.equal(m.runners[0].heroView.burns.length, Number(extended));
     advance(m, 30);
-    assert.equal(target.hp, before - (extended ? 50 : 40));
+    assert.equal(target.hp, before - (extended ? 5 : 4) * burn);
     assert.equal(m.runners[0].heroView.burns.length, 0);
   }
 });
@@ -54,7 +56,10 @@ test('Fireball explodes on collision and Flame Burst protects against control fo
   advance(m, 8);
   assert.deepEqual(
     [primary.hp, nearby.hp],
-    hp.map((value) => value - 30),
+    [
+      hp[0] - raidChampionDamage(primary.hero, 'magic', 30),
+      hp[1] - raidChampionDamage(nearby.hero, 'magic', 30),
+    ],
   );
   assert.ok(primary.slowed && nearby.slowed);
   assert.ok(m.cast(0, 1));
@@ -78,7 +83,13 @@ test('Piercing Shot deals half the previous damage after each target', () => {
   caster.rage = 100;
   assert.ok(m.cast(0, 3, { dx: 0, dz: 1 }));
   advance(m, 45);
-  assert.deepEqual([hp[0] - first.hp, hp[1] - second.hp], [56, 28]);
+  assert.deepEqual(
+    [hp[0] - first.hp, hp[1] - second.hp],
+    [
+      raidChampionDamage(first.hero, 'physical', 56),
+      raidChampionDamage(second.hero, 'physical', 28),
+    ],
+  );
 });
 
 test('chart grades control starting health, unmodified basic damage and ticks between hits', () => {
@@ -131,7 +142,10 @@ test('Drizz pulls a rival, launches them, lands from his own jump and punches th
   assert.ok(n.cast(0, 3, { dx: 0, dz: 1 }));
   assert.equal(n.runners[0].dash, null);
   advance(n, 13);
-  assert.equal(HEROES.abyss.hp - target.hp, HEROES.drizz.power * 6);
+  assert.equal(
+    HEROES.abyss.hp - target.hp,
+    raidChampionDamage(target.hero, 'physical', HEROES.drizz.power * 6),
+  );
 });
 
 test('Alice can heal or ward herself and her partner, silence or slow enemies, and repel grounded targets', () => {
@@ -142,10 +156,12 @@ test('Alice can heal or ward herself and her partner, silence or slow enemies, a
   assert.equal(ally.hp, HEROES.jade.hp - 15);
   assert.ok(m.cast(0, 2, 1));
   assert.equal(ally.barrier.amount, 20);
-  assert.ok(m.cast(2, 1, 1));
+  enemy.rage = 100;
+  assert.ok(m.cast(2, 3, 1));
   m.step();
   assert.equal(ally.barrier, null);
-  assert.ok(ally.hp < HEROES.jade.hp - 15);
+  const overflow = raidChampionDamage(ally.hero, 'unconfirmed', HEROES.bastion.power * 7) - 20;
+  assert.equal(ally.hp, HEROES.jade.hp - 15 - overflow);
   r.cooldowns[1] = r.cooldowns[2] = 0;
   assert.ok(m.cast(0, 1, 2));
   assert.ok(m.cast(0, 2, 2));
@@ -183,7 +199,7 @@ test('Holy Orb follows Alice for five pulses, healing allies and resisting contr
   const before = enemy.hp;
   advance(m, 4 * RAID_HZ - 1);
   assert.equal(ally.hp, 65);
-  assert.equal(before - enemy.hp, 4 * 14);
+  assert.equal(before - enemy.hp, 4 * raidChampionDamage(enemy.hero, 'magic', 14));
   assert.ok(m.jump(0));
   advance(m, RAID_HZ);
   assert.equal(ally.hp, 65);
@@ -219,7 +235,10 @@ test('only a successful Ice Blink delays Froze’s next basic and preserves long
     advance(match, recovery - 1);
     assert.equal(enemy.hp, hp);
     match.step();
-    assert.equal(enemy.hp, hp - HEROES.froze.basicAttack);
+    assert.equal(
+      enemy.hp,
+      hp - raidChampionDamage(enemy.hero, 'unconfirmed', HEROES.froze.basicAttack),
+    );
   }
 });
 
@@ -237,7 +256,10 @@ test('Froze spends ice crystals, flashes only chilled targets and absorbs one ho
   const chilledHp = enemy.hp;
   assert.ok(m.cast(0, 1, enemy.slot));
   m.step();
-  assert.equal(enemy.hp, chilledHp - HEROES.froze.power * 4 * 1.25);
+  assert.equal(
+    enemy.hp,
+    chilledHp - raidChampionDamage(enemy.hero, 'magic', HEROES.froze.power * 4 * 1.25),
+  );
   assert.equal(r.heroView.iceCrystals, 0);
   assert.equal(m.cast(0, 2), false);
   enemy.x = 3; // Leave the first boss lane so the rival survives to test the shield.
@@ -339,7 +361,9 @@ test('Jade casts from the orb carrier, chains through an ally and reduces repeat
   assert.equal(carrier.hp, allyHp);
   assert.deepEqual(chain[2].to, wagonContact(chain[1].to, match.actions.at(-1).tick));
   assert.deepEqual(chain[3].to, { x: 0, z: 4 });
-  assert.equal(hp - rival.hp, 60);
+  const chainDamage =
+    raidChampionDamage(rival.hero, 'magic', 40) + raidChampionDamage(rival.hero, 'magic', 20);
+  assert.equal(hp - rival.hp, chainDamage);
   // A single enemy and the caster can relay four jumps; the second hit deals half damage.
   carrier.z = -25;
   rival.z = -4;
@@ -350,7 +374,7 @@ test('Jade casts from the orb carrier, chains through an ally and reduces repeat
   const before = rival.hp;
   assert.ok(match.cast(0, 2));
   match.step();
-  assert.equal(before - rival.hp, 60);
+  assert.equal(before - rival.hp, chainDamage);
 });
 
 test('Jade releases five beams and a local burst from the ally carrying the orb', () => {
@@ -369,7 +393,10 @@ test('Jade releases five beams and a local burst from the ally carrying the orb'
   assert.ok(cue.lines.every((l) => l.from.x === 0 && l.from.z === 0));
   const hp = between.hp;
   match.step();
-  assert.equal(near.hp, 0);
+  const beam = raidChampionDamage(near.hero, 'magic', 60);
+  const additionalBeam = raidChampionDamage(near.hero, 'magic', 21);
+  const burst = raidChampionDamage(near.hero, 'magic', 50);
+  assert.equal(near.hp, HEROES.rend.hp - beam - 2 * additionalBeam - burst);
   assert.equal(between.hp, hp);
   assert.equal(jade.rage, 0);
 });

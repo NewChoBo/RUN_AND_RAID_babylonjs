@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
 import { HEROES, RAID_HZ, RaidMatch } from '../../src/game/raid/raid-match.ts';
 
 function encounter(hero = 'abyss') {
@@ -26,13 +27,19 @@ test('Sacrifice checks a 5m inclusive radius at spell impact before barriers and
     target.barrier = { amount: 10, until: 100 };
     assert.ok(match.cast(0, 0, { dx: 1, dz: 0 }));
     advance(match, 10);
-    assert.equal(HEROES.hammer.hp - target.hp, spellDamage * scale - 10);
+    assert.equal(
+      HEROES.hammer.hp - target.hp,
+      raidChampionDamage(target.hero, 'magic', spellDamage * scale) - 10,
+    );
     assert.equal(match.healthChanges.filter((h) => h.target === target.slot).length, 1);
     const afterSpell = target.hp;
     Object.assign(target, { x: 0, z: 3 });
     caster.basic = 0;
     match.step();
-    assert.equal(afterSpell - target.hp, HEROES.abyss.basicAttack);
+    assert.equal(
+      afterSpell - target.hp,
+      raidChampionDamage(target.hero, 'unconfirmed', HEROES.abyss.basicAttack),
+    );
   }
 });
 
@@ -46,8 +53,8 @@ test('the delayed Distortion uses the current distance from Abyss to each victim
   advance(match, RAID_HZ - 1);
   caster.x = 4;
   match.step();
-  assert.equal(HEROES.hammer.hp - near.hp, 37.5);
-  assert.equal(HEROES.kali.hp - far.hp, 30);
+  assert.equal(HEROES.hammer.hp - near.hp, raidChampionDamage(near.hero, 'magic', 37.5));
+  assert.equal(HEROES.kali.hp - far.hp, raidChampionDamage(far.hero, 'magic', 30));
 });
 
 test('the wagon is eligible and an archived runner keeps its borrowed spell damage at either distance', () => {
@@ -76,7 +83,10 @@ test('an orb still in flight after knockout loses Sacrifice and the passive retu
   match.step();
   assert.ok(caster.respawn);
   advance(match, 10);
-  assert.equal(HEROES.hammer.hp - target.hp, HEROES.abyss.power * 2.4);
+  assert.equal(
+    HEROES.hammer.hp - target.hp,
+    raidChampionDamage(target.hero, 'magic', HEROES.abyss.power * 2.4),
+  );
   advance(match, caster.respawn);
   assert.equal(caster.respawn, 0);
   Object.assign(caster, { x: 0, z: 0, brake: 0.4, appliedBrake: 0.4 });
@@ -84,5 +94,8 @@ test('an orb still in flight after knockout loses Sacrifice and the passive retu
   const beforePulse = target.hp;
   assert.ok(match.cast(0, 2));
   advance(match, RAID_HZ / 2);
-  assert.equal(beforePulse - target.hp, 1.2 * HEROES.abyss.power * 1.25);
+  assert.equal(
+    beforePulse - target.hp,
+    raidChampionDamage(target.hero, 'magic', 1.2 * HEROES.abyss.power * 1.25),
+  );
 });

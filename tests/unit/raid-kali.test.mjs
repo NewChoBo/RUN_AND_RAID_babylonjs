@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
 import { HEROES, RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { wagonContact } from '../../src/game/raid/wagon.ts';
 import { RaidRound } from '../../src/game/raid/raid-round.ts';
@@ -24,7 +25,7 @@ test('Shadow Strike hits inside three metres, halves boss damage and awards one 
   assert.equal(r.cooldowns[0], 120);
   m.step();
   assert.equal(m.damage[0], 18);
-  assert.equal(enemy.hp, HEROES.rend.hp - 36);
+  assert.equal(enemy.hp, HEROES.rend.hp - raidChampionDamage(enemy.hero, 'physical', 36));
   assert.equal(far.hp, HEROES.hammer.hp);
   assert.equal(r.heroView.comboPoints, 1);
   advance(m, 150);
@@ -67,7 +68,8 @@ test('Shadow Step uses either team, excludes self and checks sight and thirteen-
     assert.deepEqual([r.x, r.z], [point.x, Math.min(RAID_FRONT_Z, point.z - 0.85)]);
     m.step();
     if (target === 'wagon') assert.equal(m.damage[0], 18);
-    else assert.equal(point.hp, hp - (target === 2 ? 18 : 0));
+    else
+      assert.equal(point.hp, hp - (target === 2 ? raidChampionDamage(point.hero, 'magic', 18) : 0));
     assert.equal(r.lastStrike, target);
   }
   const m = new RaidMatch(['kali', 'jade', 'rend', 'hammer'], () => 0.8),
@@ -112,7 +114,7 @@ test('Dark Blades crosses moving rivals once per dash, preserves saved rage and 
   assert.deepEqual([r.rage, r.heroView.ultimateRecasts], [0, 2]);
   assert.equal(enemy.hp, HEROES.rend.hp);
   advance(m, 12);
-  assert.equal(enemy.hp, HEROES.rend.hp - 36);
+  assert.equal(enemy.hp, HEROES.rend.hp - raidChampionDamage(enemy.hero, 'physical', 36));
   assert.equal(miss.hp, HEROES.hammer.hp);
   advance(m, 77);
   assert.equal(m.cast(0, 3, { dx: -1, dz: 0 }), false);

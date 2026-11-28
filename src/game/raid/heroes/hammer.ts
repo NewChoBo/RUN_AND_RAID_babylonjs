@@ -15,7 +15,7 @@ const whirlwind = {
   kind: 'area',
   on: 'spinPulse',
   area: casterCircle,
-  hit: { powerScale: 1.5 },
+  hit: { powerScale: 1 },
 } as const satisfies AreaAttack;
 const hammerEvents: HeroEvents = {
   resistsControl(runner) {
