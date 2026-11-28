@@ -7,6 +7,51 @@ import { battleOutfit, battleOutfits } from '../../src/content/raid/battle-outfi
 import { ORIGINAL_HERO_IDS, PRACTICE_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
 import { HEROES, RAID_HZ } from '../../src/game/raid/raid-match.ts';
 
+test('Magnus keeps both kneepads on the calves in takes authored for the other body', () => {
+  const foreignTakes = [
+    'shieldRun',
+    'shieldJump',
+    'shieldBasic',
+    'shieldCharge',
+    'bolt',
+    'field',
+    'fury',
+  ];
+  for (const skin of ['default', 'oz']) {
+    const data = readFileSync(
+      new URL('../../public/assets/fighters/magnus-' + skin + '.glb', import.meta.url),
+    );
+    const jsonSize = data.readUInt32LE(12);
+    const doc = JSON.parse(data.toString('utf8', 20, 20 + jsonSize));
+    for (const side of ['L', 'R']) {
+      const node = doc.nodes.findIndex((n) => n.name === side + 'calfarmor_bn');
+      const calf = doc.nodes.find((n) => n.name === 'Bip001 ' + side + ' Calf');
+      assert.ok(calf.children.includes(node));
+      for (const name of foreignTakes) {
+        const clip = doc.animations.find((a) => a.name === name);
+        for (const { target, sampler } of clip.channels.filter((c) => c.target.node === node)) {
+          const rotation = target.path === 'rotation';
+          const bind =
+            doc.nodes[node][target.path] ??
+            (rotation ? [0, 0, 0, 1] : target.path === 'scale' ? [1, 1, 1] : [0, 0, 0]);
+          const a = doc.accessors[clip.samplers[sampler].output];
+          const view = doc.bufferViews[a.bufferView];
+          assert.equal(a.componentType, 5126);
+          const start = 28 + jsonSize + (view.byteOffset ?? 0) + (a.byteOffset ?? 0);
+          for (let i = 0; i < a.count; i++) {
+            const at = start + i * (view.byteStride ?? bind.length * 4);
+            const values = bind.map((_, j) => data.readFloatLE(at + j * 4));
+            const error = rotation
+              ? 1 - Math.abs(values.reduce((dot, v, j) => dot + v * bind[j], 0))
+              : Math.hypot(...values.map((v, j) => v - bind[j]));
+            assert.ok(Math.abs(error) < 1e-5, [skin, name, side, target.path, error].join(' '));
+          }
+        }
+      }
+    }
+  }
+});
+
 test('every original champion battle outfit and each practice runner includes a waiting motion', () => {
   for (const outfit of battleOutfits.filter((o) => ORIGINAL_HERO_IDS.includes(o.group))) {
     assert.ok(outfit.clips.includes('idle'), outfit.id);

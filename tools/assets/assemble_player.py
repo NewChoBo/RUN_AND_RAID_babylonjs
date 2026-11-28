@@ -85,6 +85,18 @@ def sample_motion(target, mesh, scene, body):
         b.name: b.matrix_local.inverted() for b in source.data.bones if b.name in bones
     }
     required = {g.name for g in mesh.vertex_groups if g.name in bones}
+    if scene["source_max"].lower().startswith("magnus/"):
+        # Shield takes use the Armored Forces body. Its unused kneepad helpers can be
+        # nearly a metre off the shins. An outfit with plates keeps its own calf bind
+        # on these takes; the normal run has weighted helpers and keeps their motion.
+        unweighted = {"Lcalfarmor_bn", "Rcalfarmor_bn"} - set(native["groups"])
+        for name in unweighted:
+            group = mesh.vertex_groups.get(name)
+            if group and any(
+                w.group == group.index and w.weight > 0
+                for v in mesh.data.vertices for w in v.groups
+            ):
+                source_rest_inv.pop(name, None)
     if not source_rest_inv.keys() & required:
         raise ValueError(f"No corresponding weighted bones for {scene.name}")
     local_inv = {

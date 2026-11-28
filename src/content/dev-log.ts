@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T01:31+09:00',
+    tag: 'arena',
+    title: '매그너스 방패 달리기의 무릎갑옷 부착',
+    body: '기본·양철 나무꾼 매그너스가 방패를 들고 달리거나 공격할 때 무릎갑옷이 각 다리를 따라갑니다. 일반 달리기는 원본에 기록된 무릎판 움직임을 사용합니다.',
+  },
+  {
     updatedAt: '2026-11-29T01:19+09:00',
     tag: 'arena',
     title: '등 뒤의 주자를 가리키는 전장파악 화살표',
