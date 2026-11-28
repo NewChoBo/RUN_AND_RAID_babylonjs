@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-28T23:11+09:00',
+    tag: 'runner',
+    title: '호프의 기관총·냉기탄·전류 빔',
+    body: '호프의 세 포탑이 각자 포신을 돌려 공격합니다. 연발포탑은 짧은 총구 섬광과 예광탄을, 냉기포탑은 적중하면 둔화를 거는 푸른 얼음탄을 쏩니다. 전류포탑의 가는 주황빛 빔은 적을 따라가며 같은 표적에 3초간 연결되면 1초 동안 침묵시킵니다.',
+  },
+  {
     updatedAt: '2026-11-28T22:56+09:00',
     tag: 'controls',
     title: '방향으로 밀어 보내는 팀 핑',

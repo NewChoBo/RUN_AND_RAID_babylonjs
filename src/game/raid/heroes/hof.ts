@@ -1,32 +1,41 @@
 import { chartStats } from '../../../content/raid/base-stats.ts';
 import { silence, slow } from '../raid-control.ts';
 import { distance, RAID_HZ } from '../raid-rules.ts';
-import type { RaidPoint, RaidTarget } from '../raid-view.ts';
+import type { RaidPoint, RaidRunner, RaidTarget } from '../raid-view.ts';
 import { noAttack } from '../skills/attack-rule.ts';
 import {
   defineHero,
   type Hit,
   type HeroCombat,
   type HofTurret,
+  type HofTurretEvent,
+  type HofTurretShot,
   type TurretSlot,
 } from './hero-definition.ts';
 
 const ranges = [20, 16, 14] as const;
 const periods = [15, 30, RAID_HZ] as const;
+const setupTicks = 36;
+// GLB ice muzzles stand at about 0.65 m. The original flight speed is unconfirmed.
+const frostMuzzleY = 0.65;
+const frostMetresPerTick = 36 / RAID_HZ;
 const hits = [
   { powerScale: 0.9 },
   { powerScale: 1.3, control: [slow(RAID_HZ, 15)] },
   { powerScale: 0.8 },
 ] as const;
 interface Installation extends HofTurret {
-  target?: RaidTarget;
   next: number;
-  pulses: number;
 }
+type FrostRound = HofTurretShot & { x: number; z: number; toY: number };
 class Workshop {
-  readonly view = { turrets: [] as Installation[], blasts: [] as (RaidPoint & { tick: number })[] };
+  readonly view = {
+    turrets: [] as Installation[],
+    turretShots: [] as HofTurretShot[],
+    blasts: [] as HofTurretEvent[],
+  };
   private sequence = 0;
-  private silencedAt = new Map<RaidTarget, number>();
+  private frost: FrostRound[] = [];
 
   place(c: HeroCombat, slot: TurretSlot, point: RaidPoint) {
     this.view.turrets = this.view.turrets.filter((t) => t.slot !== slot);
@@ -35,59 +44,108 @@ class Workshop {
       slot,
       id: ++this.sequence,
       placed: c.tick(),
-      next: c.tick() + 36,
-      pulses: 0,
+      next: c.tick() + setupTicks,
     });
     c.record(slot, point, 'ground');
   }
   onBeforeHits(c: HeroCombat) {
     const tick = c.tick();
-    this.view.blasts = this.view.blasts.filter((b) => tick - b.tick < 12);
     for (const t of this.view.turrets) {
-      const pos = t;
-      if (t.target !== undefined) {
-        const tracked = c.position(t.target, pos);
-        if (!tracked || distance(pos, tracked) > ranges[t.slot]) {
-          t.target = undefined;
-          t.pulses = 0;
+      if (tick - t.placed < setupTicks) continue;
+      let target: RaidTarget | undefined;
+      let to: RaidPoint | RaidRunner | undefined;
+      let nearest = Infinity;
+      for (const id of c.enemies(t, ranges[t.slot])) {
+        const point = c.position(id, t)!;
+        if ('heroView' in point && (point.heroView.concealedUntil ?? 0) > tick) continue;
+        const gap = distance(t, point);
+        if (gap < nearest) {
+          nearest = gap;
+          target = id;
+          to = point;
         }
       }
-      if (tick < t.next) continue;
-      // Acquire from the installation, even when its owner has moved past the target.
-      const targets = c.enemies(pos, ranges[t.slot]);
-      const target = targets.sort(
-        (a, b) => distance(pos, c.position(a, pos)!) - distance(pos, c.position(b, pos)!),
-      )[0];
-      if (target === undefined) {
-        t.target = undefined;
-        t.pulses = 0;
-        continue;
+      if (target !== t.target) {
+        t.target = target;
+        if (t.slot === 2) t.contactSince = target === undefined ? undefined : tick;
       }
-      t.pulses = t.target === target ? t.pulses + 1 : 1;
-      t.target = target;
-      t.next = tick + periods[t.slot];
-      const to = c.position(target, pos)!;
-      t.shot = { x: to.x, z: to.z, tick };
-      c.strike(target, hits[t.slot], t.slot);
-      if (
-        t.slot === 2 &&
-        t.pulses >= 3 &&
-        tick - (this.silencedAt.get(target) ?? -Infinity) >= 3 * RAID_HZ
-      ) {
-        c.strike(target, { powerScale: 0.7, control: [silence(RAID_HZ)] }, 2);
-        this.silencedAt.set(target, tick);
-        t.pulses = 0;
+      if (target === undefined || !to) continue;
+      const pulse = tick >= t.next;
+      const contactTicks = t.contactSince === undefined ? 0 : tick - t.contactSince;
+      const overload = contactTicks > 0 && contactTicks % (3 * RAID_HZ) === 0;
+      if (!pulse && !overload) continue;
+      const toY = 'jumping' in to ? 1 + c.height(to) : 1.9;
+      const flightTicks =
+        t.slot === 1
+          ? Math.max(1, Math.ceil(Math.hypot(nearest, toY - frostMuzzleY) / frostMetresPerTick))
+          : 0;
+      const shot = {
+        tick,
+        slot: t.slot,
+        turretId: t.id,
+        from: { x: t.x, z: t.z },
+        target,
+        x: to.x,
+        z: to.z,
+        toY,
+        overload,
+        impactTick: tick + flightTicks,
+      };
+      t.shot = shot;
+      this.view.turretShots.push(shot);
+      if (pulse) {
+        t.next = tick + periods[t.slot];
+        if (t.slot === 1) this.frost.push(shot);
+        else c.strike(target, hits[t.slot], t.slot, false, shot);
       }
+      if (overload)
+        c.strike(target, { powerScale: 0.7, control: [silence(RAID_HZ)] }, 2, false, shot);
     }
   }
+  advanceProjectiles(c: HeroCombat) {
+    if (!this.frost.length) return;
+    this.frost = this.frost.filter((shot) => {
+      const target = c.position(shot.target, shot.from);
+      if (!target) return false;
+      shot.x = target.x;
+      shot.z = target.z;
+      shot.toY = 'jumping' in target ? 1 + c.height(target) : 1.9;
+      if (c.tick() < shot.impactTick) return true;
+      c.strike(shot.target, hits[1], 1, false, shot);
+      return false;
+    });
+  }
+  onKnockout() {
+    this.view.turrets = [];
+  }
+  onTickEnd(c: HeroCombat) {
+    // A batch can replace or detonate the firing model before the next render.
+    const { turretShots, blasts } = this.view;
+    const tick = c.tick();
+    while (turretShots.length && tick - turretShots[0]!.tick >= RAID_HZ) turretShots.shift();
+    while (blasts.length && tick - blasts[0]!.tick >= 12) blasts.shift();
+  }
   detonate(c: HeroCombat) {
-    const counts = new Map<RaidTarget, number>();
+    const hits = new Map<RaidTarget, { count: number; contact: RaidPoint; distance: number }>();
     for (const t of this.view.turrets) {
       const center = { x: t.x, z: t.z };
-      this.view.blasts.push({ ...center, tick: c.tick() });
-      for (const id of c.enemies(center, 6)) counts.set(id, (counts.get(id) ?? 0) + 1);
+      this.view.blasts.push({ ...center, tick: c.tick(), turretId: t.id, slot: t.slot });
+      for (const id of c.enemies(center, 6)) {
+        const to = c.position(id, center)!;
+        const gap = distance(center, to);
+        const hit = hits.get(id);
+        if (!hit) hits.set(id, { count: 1, contact: { x: to.x, z: to.z }, distance: gap });
+        else {
+          hit.count++;
+          if (gap < hit.distance) {
+            hit.contact = { x: to.x, z: to.z };
+            hit.distance = gap;
+          }
+        }
+      }
     }
-    for (const [id, count] of counts) c.strike(id, { powerScale: 6 * (1 + 0.35 * (count - 1)) }, 3);
+    for (const [id, hit] of hits)
+      c.strike(id, { powerScale: 6 * (1 + 0.35 * (hit.count - 1)) }, 3, false, hit.contact);
     this.view.turrets = [];
     for (const slot of [0, 1, 2] as const)
       c.self.cooldowns[slot] = Math.ceil(c.self.cooldowns[slot]! / 2);

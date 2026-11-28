@@ -9,21 +9,60 @@ import {
   type Mesh,
   type Scene,
 } from '@babylonjs/core';
-import { raidGroundPointAfter } from '../../../game/raid/runner-motion.ts';
+import {
+  raidGroundPointAfter,
+  raidRunnerHeight,
+  raidRunnerPositionAfter,
+} from '../../../game/raid/runner-motion.ts';
+import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
+import { wagonContact } from '../../../game/raid/wagon.ts';
+import type { HofTurretShot, TurretSlot } from '../../../game/raid/heroes/hero-definition.ts';
 import type { RaidView } from '../../../game/raid/raid-view.ts';
 import { raidMaterial } from './raid-material.ts';
+import { bindHofBarrel } from './raid-hof-barrel.ts';
+import { createHofShotEffects } from './raid-hof-shots.ts';
 
 interface InstalledModel {
   root: TransformNode;
-  beam: Mesh;
+  placed: number;
+  barrel?: ReturnType<typeof bindHofBarrel>;
   instances?: InstantiatedEntries;
   motion?: ModelMotion;
 }
 const kinds = ['gun', 'ice', 'thunder'] as const;
+// Attack frame zero, measured from each GLB. Used only before the GPU model arrives.
+const restMuzzles = {
+  default: [
+    [0.65, 0.528],
+    [0.656, 0.675],
+    [0.654, 0.636],
+  ],
+  astronaut: [
+    [0.644, 0.53],
+    [0.649, 0.528],
+    [0.65, 0.638],
+  ],
+  western: [
+    [0.722, 0.629],
+    [0.722, 0.63],
+    [0.804, 0.754],
+  ],
+} as const;
+type TurretSkin = keyof typeof restMuzzles;
+
+function fallbackMuzzle(skin: TurretSkin, kind: TurretSlot, x: number, z: number, target: Vector3) {
+  const [height, reach] = restMuzzles[skin][kind];
+  const muzzle = new Vector3(x, height, z);
+  return muzzle.addInPlace(target.subtract(muzzle).normalize().scaleInPlace(reach));
+}
+
 export function createHofTurrets(scene: Scene) {
   const assets = new Map<string, Promise<AssetContainer>>();
   const live = new Map<string, InstalledModel>();
-  const inks = ['#f5b54d', '#86deff', '#ae98ff'].map((color, i) =>
+  const effects = createHofShotEffects(scene);
+  const target = Vector3.Zero(),
+    muzzle = Vector3.Zero();
+  const inks = ['#f5b54d', '#86deff', '#ff8253'].map((color, i) =>
     raidMaterial(scene, 'Hof ' + kinds[i] + ' shot', color, 0.9),
   );
   const blasts: Mesh[] = [];
@@ -32,10 +71,9 @@ export function createHofTurrets(scene: Scene) {
     const item = live.get(key)!;
     item.instances?.dispose();
     item.root.dispose();
-    item.beam.dispose();
     live.delete(key);
   }
-  function spawn(key: string, skin: string, slot: 0 | 1 | 2) {
+  function spawn(key: string, skin: TurretSkin, slot: TurretSlot, placed: number) {
     const root = new TransformNode('Hof ' + kinds[slot] + ' installation', scene);
     const ring = MeshBuilder.CreateTorus(
       'Hof placement ring',
@@ -46,15 +84,7 @@ export function createHofTurrets(scene: Scene) {
     ring.position.y = 0.05;
     ring.material = inks[slot]!;
     ring.isPickable = false;
-    const beam = MeshBuilder.CreateCylinder(
-      'Hof ' + kinds[slot] + ' tracer',
-      { height: 1, diameter: slot === 1 ? 0.12 : 0.07, tessellation: 5 },
-      scene,
-    );
-    beam.material = inks[slot]!;
-    beam.isPickable = false;
-    beam.setEnabled(false);
-    const item: InstalledModel = { root, beam };
+    const item: InstalledModel = { root, placed };
     live.set(key, item);
     const url = './assets/raid/turrets/hof-' + skin + '-' + kinds[slot] + '.glb';
     let load = assets.get(url);
@@ -73,8 +103,12 @@ export function createHofTurrets(scene: Scene) {
         );
         item.instances = model;
         item.motion = new ModelMotion(model.animationGroups, ['spawn', 'attack', 'run']);
+        item.motion.once('attack', 0, 1);
         for (const node of model.rootNodes) {
-          for (const mesh of node.getChildMeshes()) mesh.isPickable = false;
+          for (const mesh of node.getChildMeshes()) {
+            mesh.isPickable = false;
+            if (/Turret_Gun(?:\.|$)/i.test(mesh.name)) item.barrel = bindHofBarrel(mesh);
+          }
           node.parent = root;
         }
       })
@@ -82,6 +116,13 @@ export function createHofTurrets(scene: Scene) {
         if (!scene.isDisposed) console.warn('Could not load Hof turret', url, error);
       });
     return item;
+  }
+  function shotOrigin(item: InstalledModel | undefined, skin: TurretSkin, shot: HofTurretShot) {
+    target.set(shot.x, shot.toY, shot.z);
+    if (!item?.barrel) return fallbackMuzzle(skin, shot.slot, shot.from.x, shot.from.z, target);
+    item.motion?.once('attack', 0, 1);
+    item.barrel.aim(target);
+    return item.barrel.muzzle(Vector3.Zero());
   }
   scene.onDisposeObservable.addOnce(() => {
     for (const asset of assets.values())
@@ -99,31 +140,51 @@ export function createHofTurrets(scene: Scene) {
     const now = view.tick + subtick,
       visible = new Set<string>();
     let blastCount = 0;
+    effects.begin();
     for (const r of view.runners) {
       const outfit = outfits[r.slot];
       const skin =
         outfit === 'hof/western' ? 'western' : outfit === 'hof/astronaut' ? 'astronaut' : 'default';
-      for (const turret of r.heroView.turrets ?? []) {
-        const key = [r.slot, turret.id, turret.placed, skin].join('/');
+      const installations = r.heroView.turrets ?? [];
+      const keyFor = (id: number) => r.slot + '/' + id + '/' + skin;
+      for (const turret of installations) {
+        const key = keyFor(turret.id);
         visible.add(key);
-        const { root, beam, motion } = live.get(key) ?? spawn(key, skin, turret.slot);
-        const pos = turret;
-        root.position.set(pos.x, 0, pos.z);
+        if (live.has(key) && live.get(key)!.placed !== turret.placed) remove(key);
+        const item = live.get(key) ?? spawn(key, skin, turret.slot, turret.placed);
+        item.root.position.set(turret.x, 0, turret.z);
+      }
+      for (const shot of r.heroView.turretShots ?? []) {
+        effects.shot(shot, now - shot.tick, () =>
+          shotOrigin(live.get(keyFor(shot.turretId)), skin, shot),
+        );
+      }
+      for (const turret of installations) {
+        const { motion, barrel } = live.get(keyFor(turret.id))!;
         const shot = turret.shot;
-        if (now - turret.placed < 36) motion?.once('spawn', (now - turret.placed) / 30, 1);
-        else if (shot && now - shot.tick < 25) motion?.once('attack', (now - shot.tick) / 30, 1);
-        else motion?.loop('run', (now - turret.placed) / 30, 1);
-        beam.setEnabled(!!shot && now - shot.tick < 4);
-        if (!shot) continue;
-        const target = shot;
-        root.rotation.y = Math.atan2(target.x - pos.x, target.z - pos.z);
-        if (!beam.isEnabled()) continue;
-        const muzzle = new Vector3(pos.x, 0.55, pos.z),
-          end = new Vector3(target.x, 0.85, target.z);
-        const dir = end.subtract(muzzle);
-        beam.position.copyFrom(muzzle.add(end).scale(0.5));
-        beam.scaling.y = dir.length();
-        beam.setDirection(dir, 0, Math.PI / 2);
+        const deployed = (now - turret.placed) / RAID_HZ;
+        if (motion) {
+          if (deployed < motion.duration('spawn')) motion.once('spawn', deployed, 1);
+          else if (shot && (now - shot.tick) / RAID_HZ < motion.duration('attack'))
+            motion.once('attack', (now - shot.tick) / RAID_HZ, 1);
+          else motion.loop('run', deployed, 1);
+        }
+        if (turret.target === undefined) continue;
+        if (turret.target === 'wagon') {
+          const point = wagonContact(turret, now);
+          target.set(point.x, 1.9, point.z);
+        } else {
+          const runner = view.runners[turret.target]!;
+          if (runner.respawn) continue;
+          const point = raidRunnerPositionAfter(runner, subtick);
+          target.set(point.x, 1 + raidRunnerHeight(runner, subtick), point.z);
+        }
+        barrel?.aim(target);
+        if (turret.slot === 2) {
+          const start =
+            barrel?.muzzle(muzzle) ?? fallbackMuzzle(skin, turret.slot, turret.x, turret.z, target);
+          effects.beam(start, target, !!shot?.overload && now - shot.tick < 4);
+        }
       }
       for (const b of r.heroView.blasts ?? []) {
         const age = now - b.tick;
@@ -142,6 +203,7 @@ export function createHofTurrets(scene: Scene) {
         ring.scaling.setAll(0.4 + (5.6 * age) / 12);
       }
     }
+    effects.end();
     for (const key of live.keys()) if (!visible.has(key)) remove(key);
     for (const b of blasts.slice(blastCount)) b.setEnabled(false);
   };

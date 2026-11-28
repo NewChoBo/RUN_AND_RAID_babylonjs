@@ -42,7 +42,7 @@ export const raidText = defineMessages(
     flareFury: 'Pillar of Fire',
     hof: 'Hof',
     hofInfo:
-      'Deploy gun, frost and electric turrets. Frost slows enemies and repeated shocks silence them. Remote Detonation explodes all your turrets.',
+      'The gun turret fires bursts. The frost turret fires ice rounds that slow for 1 second. Keep the electric beam on one enemy for 3 seconds to silence them for 1 second. Remote Detonation blows up all deployed turrets.',
     hofPulse: 'Gun Turret',
     hofBolt: 'Frost Turret',
     hofField: 'Electric Turret',

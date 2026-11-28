@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch, raidRunnerHeight, WAGON } from '../../src/game/raid/raid-match.ts';
+import { RaidRound } from '../../src/game/raid/raid-round.ts';
 import { RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
+import { wagonContact } from '../../src/game/raid/wagon.ts';
 
 function arena(roster) {
   const m = new RaidMatch(roster);
@@ -68,7 +70,7 @@ test('airborne casts inherit jump height, retreat on a backward aim and stop fir
   advance(m, 45);
   assert.equal(r.x, aim.dash.end.x);
 });
-test('three independent Hof installations acquire and fire by range, with frost and three consecutive electric pulses', () => {
+test('three independent Hof installations fire from range, apply frost on arrival and overload after three uninterrupted seconds', () => {
   const m = arena(['hof', 'longshot', 'hammer', 'jade']),
     r = m.runners[0],
     enemy = m.runners[2];
@@ -82,18 +84,45 @@ test('three independent Hof installations acquire and fire by range, with frost 
     r.heroView.turrets.map((t) => t.slot),
     [0, 1, 2],
   );
-  advance(m, 35);
+  advance(m, 30);
+  assert.ok(m.jump(enemy.slot));
+  advance(m, 5);
   assert.ok(r.heroView.turrets.every((t) => !t.shot));
   m.step();
   assert.deepEqual(
     r.heroView.turrets.map((t) => t.shot.tick),
     [36, 36, 36],
   );
+  const shots = [...r.heroView.turretShots];
+  assert.deepEqual(
+    shots,
+    r.heroView.turrets.map((t) => t.shot),
+  );
+  assert.ok(shots.every((s) => s.target === enemy.slot && !s.overload));
+  assert.ok(shots.every((s) => s.toY === 1 + raidRunnerHeight(enemy) && s.toY > 1));
+  assert.deepEqual(
+    m.healthChanges.filter((h) => h.tick === 36 && h.from === r.slot).map((h) => h.visual),
+    ['physical', 'lightning'],
+  );
+  assert.equal(enemy.slows.length, 0);
+  assert.ok(shots[1].impactTick > 36);
+  advance(m, shots[1].impactTick - m.tick);
+  assert.ok(
+    m.healthChanges.some((h) => h.tick === m.tick && h.from === r.slot && h.visual === 'ice'),
+  );
   assert.equal(enemy.slows[0].percent, 15);
-  advance(m, 59);
+  advance(m, 125 - m.tick);
   assert.equal(enemy.silenced, 0);
   m.step();
   assert.equal(enemy.silenced, 30);
+  const pulses = r.heroView.turretShots.filter((s) => s.tick === 126 && s.slot === 2);
+  assert.equal(pulses.length, 1);
+  assert.equal(pulses[0].overload, true);
+  assert.equal(
+    m.healthChanges.filter((h) => h.tick === 126 && h.from === r.slot && h.visual === 'lightning')
+      .length,
+    2,
+  );
   advance(m, 31);
   assert.equal(enemy.silenced, 0);
   assert.ok(r.heroView.turrets.length === 3);
@@ -128,4 +157,202 @@ test('Remote Detonation originates at each owned turret, applies overlap and bos
     1,
   );
   assert.ok(WAGON.z - r.z > 6);
+});
+test('each turret hits its own wagon contact and a completed shot survives replacement and detonation', () => {
+  const m = arena(['hof', 'alice', 'hammer', 'jade']);
+  const owner = m.runners[0];
+  owner.z = 6;
+  m.runners[2].z = m.runners[3].z = -15;
+  const positions = [
+    { x: -4, z: 6 },
+    { x: 4, z: 6 },
+    { x: 0, z: 6 },
+  ];
+  for (const [slot, point] of positions.entries()) assert.ok(m.cast(owner.slot, slot, point));
+  owner.x = 5;
+  advance(m, 36);
+  const shots = [...owner.heroView.turretShots];
+  assert.equal(shots.length, 3);
+  assert.equal(m.healthChanges.filter((h) => h.from === owner.slot && h.tick === 36).length, 2);
+  advance(m, shots[1].impactTick - m.tick);
+  for (const [i, s] of shots.entries()) {
+    assert.equal(s.slot, i);
+    assert.equal(s.turretId, owner.heroView.turrets[i].id);
+    assert.deepEqual(s.from, positions[i]);
+    assert.equal(s.target, 'wagon');
+    assert.equal(s.toY, 1.9);
+    const contact = wagonContact(s.from, s.impactTick);
+    assert.deepEqual({ x: s.x, z: s.z }, contact);
+    const hit = m.healthChanges.find(
+      (h) =>
+        h.from === owner.slot &&
+        h.tick === s.impactTick &&
+        h.visual === ['physical', 'ice', 'lightning'][i],
+    );
+    assert.deepEqual({ x: hit.x, z: hit.z }, contact);
+  }
+  owner.cooldowns[0] = 0;
+  assert.ok(m.cast(owner.slot, 0, { x: 5, z: 7 }));
+  const replacement = owner.heroView.turrets.find((t) => t.slot === 0);
+  assert.notEqual(replacement.id, shots[0].turretId);
+  assert.equal(replacement.shot, undefined);
+  owner.rage = 100;
+  assert.ok(m.cast(owner.slot, 3));
+  assert.equal(owner.heroView.turrets.length, 0);
+  assert.deepEqual(owner.heroView.turretShots, shots);
+  assert.deepEqual(
+    owner.heroView.blasts.map((b) => b.turretId),
+    [shots[1].turretId, shots[2].turretId, replacement.id],
+  );
+  assert.deepEqual(
+    owner.heroView.blasts.map((b) => b.slot),
+    [1, 2, 0],
+  );
+  m.step();
+  const blast = m.healthChanges.filter((h) => h.tick === m.tick && h.from === owner.slot);
+  assert.equal(blast.length, 1);
+  assert.deepEqual({ x: blast[0].x, z: blast[0].z }, wagonContact(positions[2], 36));
+  advance(m, 66 - m.tick);
+  assert.deepEqual(owner.heroView.turretShots, []);
+  assert.deepEqual(owner.heroView.blasts, []);
+});
+test('batched private-room replay preserves each installation and its independent shots', () => {
+  const seats = ['hof', 'longshot', 'alice', 'hammer'].map((hero, i) => ({ actor: i + 1, hero }));
+  const host = new RaidRound(seats),
+    guest = new RaidRound(seats);
+  const slot = host.slot(1);
+  for (const { match } of [host, guest]) {
+    for (const r of match.runners)
+      Object.assign(r, { x: 0, z: 0, brake: 0.4, appliedBrake: 0.4, basic: 1000 });
+  }
+  for (const skill of [0, 1, 2])
+    assert.ok(
+      host.enqueue(1, { seq: skill + 1, action: 'cast', payload: { skill, x: skill - 1, z: 2 } }),
+    );
+  const fired = new Set();
+  for (let i = 0; i < 22; i++) {
+    const batch = JSON.parse(JSON.stringify(host.advance(6)));
+    assert.ok(guest.replay(batch));
+    const view = host.match.runners[slot].heroView;
+    assert.deepEqual(guest.match.runners[slot].heroView, view);
+    assert.deepEqual(guest.match.healthChanges, host.match.healthChanges);
+    for (const s of view.turretShots) fired.add(s.slot);
+  }
+  assert.deepEqual([...fired].sort(), [0, 1, 2]);
+});
+test('electric contact breaks on range loss, concealment and KO, and overload follows the new contact clock', () => {
+  const m = arena(['hof', 'alice', 'freesia', 'hammer']);
+  const [owner, , target, other] = m.runners;
+  owner.z = -10;
+  target.z = -9;
+  target.hp = 1000;
+  other.z = 7;
+  assert.ok(m.cast(owner.slot, 2, { x: 0, z: -10 }));
+  const turret = owner.heroView.turrets[0];
+  advance(m, 40);
+  assert.deepEqual([turret.target, turret.contactSince], [target.slot, 36]);
+  target.z = 7;
+  m.step();
+  assert.equal(turret.target, undefined);
+  assert.equal(turret.contactSince, undefined);
+  target.z = -9;
+  m.step();
+  assert.equal(turret.contactSince, 42);
+  assert.ok(m.cast(target.slot, 2));
+  other.z = -8;
+  m.step();
+  assert.deepEqual([turret.target, turret.contactSince], [other.slot, 43]);
+  other.respawn = 150;
+  m.step();
+  assert.equal(turret.target, undefined);
+  advance(m, target.heroView.concealedUntil - m.tick);
+  assert.deepEqual([turret.target, turret.contactSince], [target.slot, m.tick]);
+  other.respawn = 0;
+  other.z = -10;
+  m.step();
+  assert.equal(turret.target, other.slot);
+  other.z = 7;
+  m.step();
+  const start = m.tick;
+  assert.deepEqual([turret.target, turret.contactSince], [target.slot, start]);
+  for (let i = 0; i < 2; i++) {
+    advance(m, 89);
+    assert.equal(target.silenced, 0);
+    m.step();
+    assert.equal(turret.shot.overload, true);
+    assert.equal(turret.shot.tick, start + 90 * (i + 1));
+    assert.equal(target.silenced, 30);
+    // A target change between regular pulses never adds an extra ordinary pulse.
+    const electricHits = m.healthChanges.filter((h) => h.from === owner.slot && h.tick === m.tick);
+    assert.deepEqual(
+      electricHits.map((h) => h.amount),
+      [-7],
+    );
+  }
+});
+test('a frost round follows its selected recipient through replacement and detonation, drops a lost target and never transfers its slow', () => {
+  for (const lost of [false, true]) {
+    const m = arena(['hof', 'alice', 'hammer', 'jade']);
+    const [owner, , target, other] = m.runners;
+    owner.z = -9;
+    target.z = -2;
+    other.z = 5;
+    assert.ok(m.cast(owner.slot, 1, { x: 0, z: -9 }));
+    advance(m, 36);
+    const shot = owner.heroView.turretShots[0];
+    const arrival = shot.impactTick;
+    assert.equal(shot.target, target.slot);
+    assert.ok(arrival > m.tick + 1);
+    owner.cooldowns[1] = 0;
+    assert.ok(m.cast(owner.slot, 1, { x: -3, z: -9 }));
+    owner.rage = 100;
+    assert.ok(m.cast(owner.slot, 3));
+    assert.deepEqual(owner.heroView.turrets, []);
+    assert.equal(owner.heroView.turretShots[0], shot);
+    target.x = 3;
+    other.z = -6;
+    if (lost) target.respawn = 90;
+    advance(m, arrival - m.tick - 1);
+    assert.equal(target.slowed, 0);
+    const before = target.hp;
+    m.step();
+    const hits = m.healthChanges.filter((h) => h.visual === 'ice' && h.from === owner.slot);
+    assert.equal(shot.impactTick, arrival);
+    assert.equal(other.slowed, 0);
+    if (lost) assert.deepEqual(hits, []);
+    else {
+      assert.equal(before - target.hp, 13);
+      assert.equal(target.slowed, 30);
+      assert.deepEqual(
+        hits.map(({ tick, target, x, z }) => ({ tick, target, x, z })),
+        [{ tick: arrival, target: target.slot, x: shot.x, z: shot.z }],
+      );
+      assert.deepEqual({ x: shot.x, z: shot.z }, { x: target.x, z: target.z });
+    }
+  }
+});
+test('a frost round already in flight still arrives after its owner is knocked out', () => {
+  const m = arena(['hof', 'alice', 'jade', 'hammer']);
+  const [owner, , target, attacker] = m.runners;
+  owner.z = -9;
+  owner.hp = 1;
+  target.z = -2;
+  attacker.z = 5;
+  assert.ok(m.cast(owner.slot, 1, { x: 0, z: -9 }));
+  advance(m, 36);
+  const shot = owner.heroView.turretShots[0];
+  assert.equal(shot.target, target.slot);
+  attacker.z = owner.z;
+  assert.ok(m.cast(attacker.slot, 0));
+  m.step();
+  assert.ok(owner.respawn > 0);
+  assert.deepEqual(owner.heroView.turrets, []);
+  assert.equal(target.slowed, 0);
+  advance(m, shot.impactTick - m.tick);
+  assert.equal(target.slowed, 30);
+  assert.ok(
+    m.healthChanges.some(
+      (h) => h.tick === shot.impactTick && h.from === owner.slot && h.target === target.slot,
+    ),
+  );
 });

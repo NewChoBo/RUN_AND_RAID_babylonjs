@@ -19,11 +19,28 @@ export interface AirArrow extends RaidPoint {
   height: number;
 }
 export type TurretSlot = 0 | 1 | 2;
+export interface HofTurretEvent extends Readonly<RaidPoint> {
+  readonly turretId: number;
+  readonly slot: TurretSlot;
+  readonly tick: number;
+}
+/** Frost rounds update their destination until arrival. Other shots capture it at release. */
+export interface HofTurretShot extends HofTurretEvent {
+  readonly from: Readonly<RaidPoint>;
+  readonly target: RaidTarget;
+  readonly toY: number;
+  readonly overload: boolean;
+  /** Frost arrival time is fixed from the distance at release. */
+  readonly impactTick: number;
+}
 export interface HofTurret extends RaidPoint {
   slot: TurretSlot;
   id: number;
   placed: number;
-  shot?: RaidPoint & { tick: number };
+  target?: RaidTarget;
+  /** First tick of uninterrupted contact with the electric turret's current target. */
+  contactSince?: number;
+  shot?: HofTurretShot;
 }
 export interface HeroView {
   readonly firingStacks?: number;
@@ -32,7 +49,8 @@ export interface HeroView {
   readonly concealedUntil?: number;
   readonly airArrows?: readonly AirArrow[];
   readonly turrets?: readonly HofTurret[];
-  readonly blasts?: readonly (RaidPoint & { tick: number })[];
+  readonly turretShots?: readonly HofTurretShot[];
+  readonly blasts?: readonly HofTurretEvent[];
   readonly burns?: readonly { readonly target: RaidTarget; readonly next: number }[];
   readonly shieldMode?: boolean;
   readonly iceCrystals?: number;
@@ -119,6 +137,8 @@ export interface HeroEvents {
   onRespawn?(combat: HeroCombat): void;
   /** All runners have moved. Hits queued here resolve in this same simulation tick. */
   onBeforeHits?(combat: HeroCombat): void;
+  /** Already fired rounds keep flying after their owner is knocked out. */
+  advanceProjectiles?(combat: HeroCombat): void;
   onTickEnd?(combat: HeroCombat): void;
 }
 type Slots<T> = readonly [T, T, T, T];

@@ -770,7 +770,10 @@ export class RaidMatch implements RaidView {
       }
     }
     for (const r of this.#runners) {
-      if (!r.respawn) this.#heroes[r.slot]!.events.onBeforeHits?.(this.#contexts[r.slot]!);
+      const events = this.#heroes[r.slot]!.events;
+      const combat = this.#contexts[r.slot]!;
+      if (!r.respawn) events.onBeforeHits?.(combat);
+      events.advanceProjectiles?.(combat);
     }
     this.#boss.step(this.#tick, this.runners, raidRunnerHeight, this.#bossHit);
     if (previous)
