@@ -137,6 +137,11 @@ test('both movement arrows stay in the centre lane as the viewer, sender and wag
         z: mesh.position.z + (movement === 'advance' ? 1 : -1),
       });
     }
+    // Falling while a teammate's call is active keeps the road marker visible.
+    match.runners[0].respawn = 60;
+    render(match, positions, 0, 0, () => 2, wagonCenter(match.tick), 5.85);
+    assert.deepEqual(arrowVertices(mesh), fixed);
+    match.runners[0].respawn = 0;
   }
 });
 

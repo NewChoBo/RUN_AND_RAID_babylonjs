@@ -2,6 +2,7 @@ import { setButtonIcon } from './icons.ts';
 import { RAID_SHORTCUTS } from '../content/raid/controls.ts';
 import { keyLabel } from '../platform/browser/preferences.ts';
 import { addPickFace } from './raid-pick-face.ts';
+import { createPingSwipe } from './raid-ping-swipe.ts';
 import { raidText as t } from '../content/locales/run-and-raid.ts';
 import { enemySlots, type RaidPing, type RaidView, type Team } from '../game/raid/raid-view.ts';
 
@@ -46,7 +47,7 @@ export function createRaidPing(parent: HTMLElement, send: (intent: RaidPing) => 
       button.append(portrait);
     } else setButtonIcon(button, intent === 'advance' ? 'up' : 'down', t(intent));
     button.onclick = (e) => {
-      if (e.detail !== 0 || pointerId !== null || choices.hidden || button.disabled) return;
+      if (e.detail !== 0 || pointer || choices.hidden || button.disabled) return;
       send(intent);
       close();
       trigger.focus({ preventScroll: true });
@@ -56,10 +57,10 @@ export function createRaidPing(parent: HTMLElement, send: (intent: RaidPing) => 
   });
   pad.append(trigger, choices);
   parent.append(pad);
-  let pointerId: number | null = null;
-  let openingTap = false;
+  let pointer: { id: number; opened: boolean; swipe: ReturnType<typeof createPingSwipe> } | null =
+    null;
   function dismissOutside(e: PointerEvent) {
-    if (pointerId === null && !pad.contains(e.target as Node)) close();
+    if (!pointer && !pad.contains(e.target as Node)) close();
   }
   function open() {
     choices.hidden = false;
@@ -67,9 +68,9 @@ export function createRaidPing(parent: HTMLElement, send: (intent: RaidPing) => 
     document.addEventListener('pointerdown', dismissOutside, true);
   }
   function releasePointer() {
-    const id = pointerId;
-    pointerId = null;
-    if (id !== null && trigger.hasPointerCapture(id)) trigger.releasePointerCapture(id);
+    const id = pointer?.id;
+    pointer = null;
+    if (id !== undefined && trigger.hasPointerCapture(id)) trigger.releasePointerCapture(id);
     delete pad.dataset.selected;
   }
   function close() {
@@ -78,47 +79,51 @@ export function createRaidPing(parent: HTMLElement, send: (intent: RaidPing) => 
     trigger.setAttribute('aria-expanded', 'false');
     document.removeEventListener('pointerdown', dismissOutside, true);
   }
-  function hitButton(e: PointerEvent) {
-    // Pointer capture routes events to the trigger even when a choice is under the finger.
-    return document.elementFromPoint(e.clientX, e.clientY)?.closest('button');
-  }
-  function choiceFor(button: HTMLButtonElement | null | undefined) {
-    return entries.find((entry) => entry.button === button && !entry.button.disabled);
-  }
-  pad.onpointerdown = (e) => {
-    if (e.button !== 0 || pointerId !== null || trigger.disabled) return;
-    e.preventDefault();
-    openingTap = !!choices.hidden;
-    pointerId = e.pointerId;
-    trigger.setPointerCapture(e.pointerId);
-    open();
-    const choice = choiceFor(hitButton(e));
-    if (choice) pad.dataset.selected = choice.intent;
-  };
-  trigger.onpointermove = (e) => {
-    if (pointerId !== e.pointerId) return;
-    const button = hitButton(e);
-    if (button !== trigger) openingTap = false;
-    const choice = choiceFor(button);
+  function select(e: PointerEvent) {
+    const intent = pointer?.swipe.direction(e);
+    const choice = entries.find((entry) => entry.intent === intent && !entry.button.disabled);
     if (choice) pad.dataset.selected = choice.intent;
     else delete pad.dataset.selected;
+    return choice;
+  }
+  pad.onpointerdown = (e) => {
+    if (e.button !== 0 || pointer || trigger.disabled) return;
+    const button = e.target instanceof Element ? e.target.closest('button') : null;
+    if (button?.disabled) return;
+    e.preventDefault();
+    const rect = trigger.getBoundingClientRect();
+    pointer = {
+      id: e.pointerId,
+      opened: Boolean(choices.hidden),
+      swipe: createPingSwipe(
+        rect.left + rect.width / 2,
+        rect.top + rect.height / 2,
+        e,
+        !button || button === trigger,
+      ),
+    };
+    trigger.setPointerCapture(e.pointerId);
+    open();
+    select(e);
+  };
+  trigger.onpointermove = (e) => {
+    if (pointer?.id === e.pointerId) select(e);
   };
   trigger.onpointerup = (e) => {
-    if (pointerId !== e.pointerId) return;
-    const button = hitButton(e);
-    if (openingTap && button === trigger) {
+    if (pointer?.id !== e.pointerId) return;
+    const choice = select(e);
+    if (pointer.opened && pointer.swipe.isTap) {
       releasePointer();
       return;
     }
-    const choice = choiceFor(button);
     close();
     if (choice) send(choice.intent);
   };
   trigger.onpointercancel = trigger.onlostpointercapture = (e) => {
-    if (pointerId === e.pointerId) close();
+    if (pointer?.id === e.pointerId) close();
   };
   function toggleKeyboardMenu() {
-    if (trigger.disabled || pointerId !== null) return;
+    if (trigger.disabled || pointer) return;
     if (!choices.hidden) {
       close();
       trigger.focus({ preventScroll: true });
@@ -148,7 +153,7 @@ export function createRaidPing(parent: HTMLElement, send: (intent: RaidPing) => 
     }
   };
   pad.addEventListener('focusout', (e) => {
-    if (pointerId === null && !pad.contains(e.relatedTarget as Node | null)) close();
+    if (!pointer && !pad.contains(e.relatedTarget as Node | null)) close();
   });
   return {
     close,

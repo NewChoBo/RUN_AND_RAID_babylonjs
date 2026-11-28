@@ -188,11 +188,7 @@ export function createRaidHud(
       );
     } else
       jump.setAttribute('aria-label', t(runner.air && !runner.air.second ? 'airJump' : 'jump'));
-    ping.update(
-      view,
-      runner.team,
-      !!runner.respawn || !!view.result || aiming !== null || aimPad.skill !== null,
-    );
+    ping.update(view, runner.team, !!view.result || aiming !== null || aimPad.skill !== null);
     const slow = activeSlow(runner);
     const conditions = [
       runner.stunned ? t('stun') : runner.staggered && t('stagger'),

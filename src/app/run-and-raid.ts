@@ -110,7 +110,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
         keyboardAimPoint,
         'enemies',
         RAID_TOUCH.targetRadiusPx,
-        (id) => match.canTarget(slot, id),
+        (id) => match.canSeeTarget(slot, id),
       );
       if (target !== undefined) {
         order('call', target);

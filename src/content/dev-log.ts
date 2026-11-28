@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-28T22:56+09:00',
+    tag: 'controls',
+    title: '방향으로 밀어 보내는 팀 핑',
+    body: '느낌표에서 위·아래로 밀면 전진·후퇴를, 좌·우로 밀면 집중공격할 적을 고릅니다. 아이콘을 지나 멀리 밀어도 손을 뗄 때 한 번 전송됩니다. 부활을 기다리는 동안에도 팀원에게 핑을 보내고 전장의 표식을 볼 수 있습니다.',
+  },
+  {
     updatedAt: '2026-11-28T22:47+09:00',
     tag: 'controls',
     title: '원작 타이틀과 대전 로딩 화면',

@@ -2,6 +2,7 @@
 export const RAID_TOUCH = {
   targetRadiusPx: 22,
   skillDragThresholdPx: 12,
+  pingDeadZonePx: 12,
   directionDeadZone: 0.07,
   directionThumbTravel: 0.33,
 } as const;

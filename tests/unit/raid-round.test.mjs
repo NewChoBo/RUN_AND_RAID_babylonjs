@@ -223,15 +223,57 @@ test('movement pings survive replay, guide the team bot and leave human controls
     assert.deepEqual(peer.match.runners, host.match.runners);
   }
 });
-test('a ping cannot attack a downed portrait or originate from a downed runner', () => {
+test('a focus ping requires a living enemy and clears when that target falls', () => {
   const match = new RaidRound(players).match;
   match.runners[2].respawn = 5;
   assert.equal(match.callTarget(0, 'enemy1'), false);
-  assert.equal(match.callTarget(2, 'retreat'), false);
   assert.ok(match.callTarget(0, 'enemy2'));
   match.runners[3].respawn = 5;
   match.step();
   assert.equal(match.calls[0], null);
+});
+
+test('a knocked-out player can send team pings during respawn while combat commands stay blocked', () => {
+  const host = new RaidRound(players);
+  const peer = new RaidRound(players);
+  for (const round of [host, peer]) {
+    for (const r of round.match.runners) r.basic = 1000;
+    Object.assign(round.match.runners[0], { hp: 1, x: 0, z: 2 });
+    Object.assign(round.match.runners[2], { x: 0, z: 0 });
+    Object.assign(round.match.runners[3], { x: 0, z: 6 });
+  }
+  assert.ok(host.enqueue(12, { seq: 1, action: 'cast', payload: { skill: 1, target: 0 } }));
+  assert.ok(peer.replay(host.advance(1)));
+  assert.ok(host.match.runners[0].respawn > 0);
+  assert.equal(host.match.canTarget(0, 3), false);
+  assert.equal(host.match.canSeeTarget(0, 3), true);
+  let seq = 0;
+  for (const [action, payload] of [
+    ['move', { side: 1, brake: 0 }],
+    ['jump', true],
+    ['cast', { skill: 0, ally: 1 }],
+    ['call', 1],
+  ])
+    assert.ok(host.enqueue(8, { seq: ++seq, action, payload }));
+  for (const [intent, expected] of [
+    ['advance', { movement: 'advance' }],
+    ['retreat', { movement: 'retreat' }],
+    ['enemy1', { target: 2 }],
+    ['enemy2', { target: 3 }],
+    [3, { target: 3 }],
+  ]) {
+    assert.ok(host.enqueue(8, { seq: ++seq, action: 'call', payload: intent }));
+    const tick = host.match.tick;
+    const batch = host.advance(1);
+    assert.deepEqual(batch.frames[0], [{ slot: 0, action: 'call', payload: intent }]);
+    assert.ok(peer.replay(JSON.parse(JSON.stringify(batch))));
+    assert.deepEqual(host.match.calls, [
+      { from: 0, ...expected, until: tick + RAID_PING_VISIBLE_TICKS },
+      null,
+    ]);
+    assert.deepEqual(peer.match.calls, host.match.calls);
+    assert.ok(peer.match.runners[0].respawn > 0);
+  }
 });
 
 test('repeating the same ping creates a fresh cue and a teammate can immediately replace it', () => {
@@ -437,6 +479,7 @@ test('local authority and network replay run the same commands, bots and combat 
     }
   }
   assert.deepEqual(guest.match.result, local.match.result);
+  assert.equal(local.dispatch(0, 'call', 'advance'), false);
 });
 
 test('the host binds input to the sender and a guest reproduces the same complete match with bots', () => {

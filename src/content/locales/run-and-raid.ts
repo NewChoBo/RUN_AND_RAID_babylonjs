@@ -191,7 +191,7 @@ export const raidText = defineMessages(
     controls: `Drag the left pad sideways to steer or pull it down to walk. Tap a skill marked with a crosshair, then aim and release. Other skills cast with one tap. Drag an aimed skill off its button to reuse the previous target or aim. On a keyboard, press ${RAID_SHORTCUTS.repeatModifier} + its number.`,
     pingTeam: 'Team ping',
     pingHelp:
-      'Tap ! to open the menu, then tap an arrow or enemy portrait. You can also hold !, drag to an icon and release to send. Drag back to ! or into empty space to cancel. Press {key} to open the menu, or point at an enemy or the wagon and press {key} to call for focus fire.',
+      'Swipe from ! up to advance, down to fall back, or left or right to focus the enemy on that side. Release to send, even past the icon. Return to the center and release to cancel. You can also tap ! and choose an icon. Pings work while respawning. Press {key} to open the menu, or point at an enemy or the wagon and press {key} to call for focus fire.',
     advance: 'Advance',
     retreat: 'Fall back',
     enemy1: 'Enemy 1',

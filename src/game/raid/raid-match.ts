@@ -360,8 +360,11 @@ export class RaidMatch implements RaidView {
     );
   }
   canTarget(slot: number, target: RaidTarget) {
-    const r = this.#active(slot);
-    return !!r && !!this.#visibleTarget(r, target);
+    return !this.#runners[slot]?.respawn && this.canSeeTarget(slot, target);
+  }
+  canSeeTarget(slot: number, target: RaidTarget) {
+    const r = this.#runners[slot];
+    return !!r && !this.#result && !!this.#visibleTarget(r, target);
   }
   #areaTargets(r: Runner, center: RaidPoint, radius: number) {
     return RAID_TARGETS.filter((id) => {
@@ -467,8 +470,8 @@ export class RaidMatch implements RaidView {
     ).preview;
   }
   callTarget(slot: number, intent: RaidTarget | RaidPing) {
-    const r = this.#active(slot);
-    if (!r) return false;
+    const r = this.#runners[slot];
+    if (!r || this.#result) return false;
     const until = this.tick + RAID_PING_VISIBLE_TICKS;
     if (intent === 'advance' || intent === 'retreat') {
       this.#calls[r.team] = { from: slot, movement: intent, until };

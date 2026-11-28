@@ -66,7 +66,7 @@ export function createRaidTeamPings(scene: Scene) {
         : runner && !runner.respawn && (runner.heroView.concealedUntil ?? 0) <= view.tick
           ? positions[runner.slot]
           : undefined;
-    drawArrow(!local.respawn && call && 'movement' in call ? call.movement : undefined);
+    drawArrow(call && 'movement' in call ? call.movement : undefined);
     if (!point) {
       marker.setEnabled(false);
       return;
