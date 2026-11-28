@@ -40,7 +40,7 @@ export function presentRaidTakeoffs(view: RaidView, subtick: number, immediateSl
     result: view.result,
     projectiles: view.projectiles,
     endedProjectiles: view.endedProjectiles,
-    iceLances: view.iceLances,
+    homingShots: view.homingShots,
     hazard: view.hazard,
   } satisfies RaidView;
 }

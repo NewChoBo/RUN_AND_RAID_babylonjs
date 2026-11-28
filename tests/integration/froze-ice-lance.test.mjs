@@ -4,7 +4,7 @@ import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
 import { lightningAffinity } from '../../src/content/raid/heroes/jade.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/raid-round.ts';
-import { raidIceLancePosition } from '../../src/game/raid/raid-ice-lances.ts';
+import { raidHomingShotPosition } from '../../src/game/raid/raid-homing-shots.ts';
 import { wagonContact } from '../../src/game/raid/wagon.ts';
 
 function stage(match = new RaidMatch(['froze', 'rime', 'elfprince', 'rime'])) {
@@ -14,8 +14,8 @@ function stage(match = new RaidMatch(['froze', 'rime', 'elfprince', 'rime'])) {
 }
 
 function untilImpact(match) {
-  for (let i = 0; i < 40 && match.iceLances[0]?.impactTick == null; i++) match.step();
-  const shot = match.iceLances[0];
+  for (let i = 0; i < 40 && match.homingShots[0]?.impactTick == null; i++) match.step();
+  const shot = match.homingShots[0];
   assert.equal(shot?.impactTick, match.tick);
   return shot;
 }
@@ -29,15 +29,15 @@ test('Ice Lance spends one crystal on a valid throw, passes a nearer rival and c
     assert.equal(match.cast(0, 0, aim), false);
   assert.equal(caster.heroView.iceCrystals, 5);
   assert.equal(caster.cooldowns[0], 0);
-  assert.equal(match.iceLances.length, 0);
+  assert.equal(match.homingShots.length, 0);
 
   target.z = 9;
   assert.ok(match.cast(0, 0, target.slot));
   assert.equal(caster.heroView.iceCrystals, 4);
   assert.equal(caster.cooldowns[0], 15);
-  const shot = match.iceLances[0];
+  const shot = match.homingShots[0];
   const from = structuredClone(shot);
-  const half = raidIceLancePosition(shot, match.runners, match.tick, 0.5);
+  const half = raidHomingShotPosition(shot, match.runners, match.tick, 0.5);
   assert.ok(half.z > shot.z && half.z < shot.z + shot.metersPerTick);
   assert.deepEqual(shot, from, 'render prediction leaves the launch untouched');
   assert.ok(match.cast(0, 1, target.slot), 'Ice Blink can follow the throw');
@@ -61,7 +61,7 @@ test('Ice Lance spends one crystal on a valid throw, passes a nearer rival and c
   assert.equal(target.slowed, 30);
   assert.equal(caster.lastStrike, target.slot);
   match.step();
-  assert.equal(match.iceLances.length, 0);
+  assert.equal(match.homingShots.length, 0);
 });
 
 test('a late Ice Shield blocks the arriving lance and frostbite, while the wagon receives one designated hit', () => {
@@ -90,7 +90,7 @@ test('a late Ice Shield blocks the arriving lance and frostbite, while the wagon
   assert.equal(cart.damage[0], 30);
   assert.equal(cart.runners[0].lastStrike, 'wagon');
   cart.step();
-  assert.equal(cart.iceLances.length, 0);
+  assert.equal(cart.homingShots.length, 0);
   assert.equal(cart.damage[0], 30);
 });
 
@@ -107,10 +107,10 @@ test('a launched lance survives its caster and drops a knocked-out target withou
     match.step();
     assert.ok(match.runners[victim].respawn);
     if (victim === 2) {
-      assert.equal(match.iceLances.length, 0);
+      assert.equal(match.homingShots.length, 0);
       assert.equal(caster.lastStrike, null);
     } else {
-      assert.equal(match.iceLances.length, 1);
+      assert.equal(match.homingShots.length, 1);
       untilImpact(match);
       assert.equal(target.hp, hp - raidChampionDamage(target.hero, 'magic', 30));
     }
@@ -129,7 +129,7 @@ test('a second cast can launch while the first target runs outside cast range', 
   assert.equal(first.hp, hp[0]);
   assert.ok(match.cast(0, 0, second.slot));
   assert.deepEqual(
-    match.iceLances.map((s) => [s.launchTick, s.target]),
+    match.homingShots.map((s) => [s.launchTick, s.target]),
     [
       [0, first.slot],
       [15, second.slot],
@@ -139,7 +139,7 @@ test('a second cast can launch while the first target runs outside cast range', 
   assert.equal(first.hp, hp[0] - raidChampionDamage(first.hero, 'magic', 30));
   assert.equal(second.hp, hp[1] - raidChampionDamage(second.hero, 'magic', 30));
   assert.equal(caster.heroView.iceCrystals, 3);
-  assert.equal(match.iceLances.length, 0);
+  assert.equal(match.homingShots.length, 0);
 });
 
 test('host and peer replay each moving Ice Lance pose and apply the same single hit', () => {
@@ -157,14 +157,14 @@ test('host and peer replay each moving Ice Lance pose and apply the same single 
     const batch = host.advance(1);
     if (i === 0) assert.equal(batch.frames[0].length, 2);
     assert.ok(peer.replay(batch));
-    assert.deepEqual(peer.match.iceLances, host.match.iceLances);
+    assert.deepEqual(peer.match.homingShots, host.match.homingShots);
     assert.deepEqual(peer.match.runners, host.match.runners);
-    if (host.match.iceLances[0]?.impactTick === host.match.tick) impact++;
+    if (host.match.homingShots[0]?.impactTick === host.match.tick) impact++;
   }
   assert.equal(impact, 1);
   assert.equal(
     host.match.runners[target].hp,
     hp - raidChampionDamage(host.match.runners[target].hero, 'magic', 30, lightningAffinity),
   );
-  assert.equal(peer.match.iceLances.length, 0);
+  assert.equal(peer.match.homingShots.length, 0);
 });

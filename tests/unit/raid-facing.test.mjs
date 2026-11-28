@@ -87,7 +87,7 @@ test('Full Moon follows a backward Q or W through its final pose, then defaults 
   }
 });
 
-test('a host and peer keep a sideways W through an overlapping forward basic and the following E', () => {
+test('a host and peer keep a sideways W until the following E without an unseen basic', () => {
   const seats = ['kaiken', 'alice', 'hammer', 'longshot'].map((hero, i) => ({
     hero,
     actor: i + 1,
@@ -103,7 +103,8 @@ test('a host and peer keep a sideways W through an overlapping forward basic and
   }
   assert.ok(host.enqueue(1, { seq: 1, action: 'cast', payload: { skill: 1, dx: -1, dz: 0 } }));
   for (let i = 0; i < 4; i++) assert.ok(peer.replay(host.advance(6)));
-  assert.ok(host.match.actions.some((c) => c.skill === 'basic' && c.slot === slot));
+  assert.ok(host.match.projectiles.some((shot) => shot.caster === slot && shot.skill === 1));
+  assert.ok(!host.match.actions.some((c) => c.skill === 'basic' && c.slot === slot));
   assert.ok(host.enqueue(1, { seq: 2, action: 'cast', payload: { skill: 2 } }));
   assert.ok(peer.replay(host.advance(1)));
   assert.equal(host.match.runners[slot].dash.facing, -Math.PI / 2);

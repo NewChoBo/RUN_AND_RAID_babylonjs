@@ -51,6 +51,8 @@ test('blade waves reuse meshes, keep their contact width and switch between hori
   ]) {
     const match = new RaidMatch(hero);
     assert.ok(match.cast(0, skill, { dx: 1, dz: 0 }));
+    const release = match.actions.at(-1).releaseTick ?? match.tick;
+    while (match.tick < release) match.step();
     draw(match, 0);
     const blades = scene.meshes.filter((m) => m.name === 'sword wave' && m.isEnabled());
     assert.equal(blades.length, count);
@@ -283,7 +285,7 @@ test('superseding or losing a Hammer swing during wind-up suppresses its cosmeti
   }
 });
 
-test('Hammer landing burst waits one contact frame and melee basics honor attack playback speed', (t) => {
+test('Hammer landing burst waits one contact frame and melee visuals wait for actual contact', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine),
@@ -315,8 +317,8 @@ test('Hammer landing burst waits one contact frame and melee basics honor attack
     melee.step();
     const basic = melee.actions.find((a) => a.slot === 0 && a.skill === 'basic');
     assert.ok(basic);
-    basic.basicSpeed = 2;
-    const contact = basic.tick + frame / 2;
+    const contact = basic.releaseTick;
+    assert.equal(contact, basic.tick + frame);
     while (melee.tick < Math.floor(contact - 0.1)) melee.step();
     draw(melee, contact - 0.1 - melee.tick);
     assert.equal(part('raid impact flash'), undefined);

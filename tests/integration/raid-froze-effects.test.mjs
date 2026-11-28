@@ -6,7 +6,7 @@ import {
   raidRunnerHeight,
   raidRunnerPositionAfter,
 } from '../../src/game/raid/raid-match.ts';
-import { raidIceLancePosition } from '../../src/game/raid/raid-ice-lances.ts';
+import { raidHomingShotPosition } from '../../src/game/raid/raid-homing-shots.ts';
 import { createRaidFrozeEffects } from '../../src/platform/babylon/raid/raid-froze-effects.ts';
 
 function field(t) {
@@ -89,13 +89,13 @@ test('the oriented ice lance puts its tip on the simulated flight and final cont
   const foe = match.runners[2];
   foe.jumping = 15;
   assert.ok(match.cast(0, 0, 2));
-  const shot = match.iceLances[0];
+  const shot = match.homingShots[0];
   const checkTip = (sub) => {
     draw(match, sub);
     const m = lance();
     assert.ok(m?.isEnabled() && !m.isPickable);
     const tip = Vector3.TransformCoordinates(Vector3.UpReadOnly, m.computeWorldMatrix(true));
-    const pos = raidIceLancePosition(shot, match.runners, match.tick, sub);
+    const pos = raidHomingShotPosition(shot, match.runners, match.tick, sub);
     assert.ok(Vector3.Distance(tip, new Vector3(pos.x, pos.height, pos.z)) < 1e-5);
     const glint = scene.getMeshByName('Froze lance glint');
     assert.ok(glint.isEnabled() && !glint.isPickable);
@@ -158,11 +158,11 @@ test('only a successful guard shows a ground-level sword orbit that moves with F
   const still = root.rotation.y;
   draw(match, 0.8, 0, true);
   assert.equal(root.rotation.y, still);
-  draw({ ...match, runners: match.runners, iceLances: [], tick: 91, result: null });
+  draw({ ...match, runners: match.runners, homingShots: [], tick: 91, result: null });
   assert.equal(blades().length, 0);
   draw(match);
   assert.deepEqual(blades(), active);
-  draw({ runners: match.runners, iceLances: [], tick: 3, result: { reason: 'time', winner: 0 } });
+  draw({ runners: match.runners, homingShots: [], tick: 3, result: { reason: 'time', winner: 0 } });
   assert.equal(blades().length, 0);
 });
 
@@ -177,7 +177,7 @@ test('spending the final crystal, passive recharge and match end are reflected i
   const ended = () =>
     draw({
       runners: match.runners,
-      iceLances: match.iceLances,
+      homingShots: match.homingShots,
       tick: match.tick,
       result: { reason: 'time', winner: 0 },
     });

@@ -518,6 +518,7 @@ export function createRaidActor(
     draw,
     hide,
     prepareModel,
+    facingNode: rig,
     get hasBladeTrail() {
       return !!bladeTrail;
     },

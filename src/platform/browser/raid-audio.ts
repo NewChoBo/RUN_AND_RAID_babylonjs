@@ -135,6 +135,7 @@ export function createRaidAudio() {
     if (context?.state === 'running') void context.suspend().catch(() => {});
   }
   function releaseTick(cue: RaidAction) {
+    if (cue.releaseTick !== undefined) return cue.releaseTick;
     const attack = cue.skill === 'basic' ? undefined : raidSkill(cue.hero, cue.skill).attack;
     return cue.tick + (attack?.kind === 'projectile' ? (attack.windupTicks ?? 0) : 0);
   }

@@ -205,7 +205,7 @@ test('Rising Moon hits a nearby rival three times with reduced damage on the ove
   other.x = 8;
   const hp = enemy.hp;
   assert.ok(match.cast(0, 1, { dx: 0, dz: 1 }));
-  advance(match, 4);
+  advance(match, match.actions.at(-1).releaseTick + 4);
   const full = HEROES.kaiken.power * 2;
   assert.equal(
     hp - enemy.hp,
@@ -226,8 +226,9 @@ test('jumping clears the low Crescent but not an upright Rising Moon blade; the 
     victim.x = x;
     victim.z = 6;
     const start = victim.hp;
-    if (jump) assert.ok(send(2, 'jump'));
     assert.ok(send(0, 'cast', { skill, dx: 0, dz: 1 }));
+    advance(match, match.actions.at(-1).releaseTick);
+    if (jump) assert.ok(send(2, 'jump'));
     advance(match, 16);
     return start - victim.hp;
   }
@@ -811,7 +812,9 @@ test('each charged ultimate applies its hero effect to the selected formation', 
           : { skill: 3, target: 3 },
       ),
     );
-    advance(match, hero === 'longshot' ? RAID_HZ + 10 : 1);
+    if (hero === 'hammer') {
+      for (let i = 0; i < 50 && rear.hp === beforeRear; i++) match.step();
+    } else advance(match, hero === 'longshot' ? RAID_HZ + 10 : 1);
     assert.equal(caster.rage, 0);
     const type = hero === 'hammer' ? 'magic' : hero === 'longshot' ? 'physical' : 'unconfirmed';
     const direct = raidChampionDamage(
@@ -1017,6 +1020,8 @@ test('each runner opens fire as the wagon crosses the radius of their basic atta
       match.step();
     }
     assert.ok(player.basic > 0 && gap() <= metres, hero);
+    const release = match.actions.findLast((a) => a.slot === 0 && a.skill === 'basic').releaseTick;
+    while (match.tick < release) match.step();
     assert.equal(match.damage[0] - before, HEROES[hero].basicAttack, hero);
   }
 });
@@ -1175,6 +1180,8 @@ test('an opponent beside the runner enters basic attack range only after moving 
   send(0, 'move', { side: 1, walk: true });
   advance(match, 12);
   assert.ok(rival.z - player.z >= Math.abs(rival.x - player.x));
+  const release = match.actions.findLast((a) => a.slot === 0 && a.skill === 'basic').releaseTick;
+  while (match.tick < release) match.step();
   assert.equal(
     rival.hp,
     HEROES.longshot.hp - raidChampionDamage(rival.hero, 'unconfirmed', HEROES.hammer.basicAttack),
@@ -1391,7 +1398,7 @@ test('opposing hits unlock one ultimate and attacking the wagon spends the charg
   assert.equal(send(0, 'cast', { skill: 3, target: 'wagon' }), true);
   assert.equal(player.rage, 0);
   assert.equal(send(0, 'cast', { skill: 3, target: 'wagon' }), false);
-  match.step();
+  for (let i = 0; i < 50 && !match.damage[0]; i++) match.step();
   assert.ok(match.damage[0] > 0);
   assert.equal(player.rage, 0);
 });
@@ -1722,7 +1729,7 @@ test('Hammer slams at his feet and each whirlwind pulse can reach a new opponent
   assert.equal(send(0, 'cast', { skill: 0, target: 2 }), false);
   assert.equal(send(0, 'cast', { skill: 2, ...WAGON }), false);
   assert.ok(send(0, 'cast', { skill: 0 }));
-  match.step();
+  advance(match, match.actions.at(-1).releaseTick);
   assert.equal(
     first.hp,
     HEROES[first.hero].hp - raidChampionDamage(first.hero, 'physical', HEROES.hammer.power * 3),

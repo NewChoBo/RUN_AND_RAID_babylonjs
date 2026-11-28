@@ -121,12 +121,15 @@ test('the ground guide starts at the caster, stops at reach and shows a field at
     assert.ok(scene.getMeshByName('skill volley rim').isEnabled());
   }
   const swordsman = new RaidMatch('kaiken');
+  swordsman.move(0, 0, 0.4);
+  swordsman.runners[0].appliedBrake = 0.4;
   const blades = swordsman.previewSkill(0, 1, { x: 9, z: 4 });
   draw(blades);
   const lanes = arrow.getChildren().filter((n) => n.name === 'skill flight lane');
   assert.equal(lanes.length, 3);
   assert.ok(!scene.getMeshByName('skill volley sector').isEnabled());
   assert.ok(swordsman.cast(0, 1, { dx: 9 - blades.origin.x, dz: 4 - blades.origin.z }));
+  while (swordsman.tick < swordsman.actions[0].releaseTick) swordsman.step();
   for (const [i, lane] of lanes.entries()) {
     const tip = Vector3.TransformCoordinates(new Vector3(0, 0, 1), lane.computeWorldMatrix(true));
     const p = swordsman.projectiles[i];

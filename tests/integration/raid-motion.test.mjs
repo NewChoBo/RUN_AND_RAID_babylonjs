@@ -46,7 +46,7 @@ test('a knock-up starts at the current jump or knock-up height and lands on its 
   assert.equal(raidRunnerHeight(target), 0);
 });
 
-test('stunning an airborne Rolling Shot cancels its travel and lets the archer fall from impact', () => {
+test('a thrown hammer interrupts airborne Rolling Shot and lets the archer fall from impact', () => {
   const m = new RaidMatch(['hammer', 'theresa', 'longshot', 'hammer']);
   const archer = m.runners[2];
   for (const r of m.runners) {
@@ -54,12 +54,16 @@ test('stunning an airborne Rolling Shot cancels its travel and lets the archer f
     r.x = 0;
   }
   m.runners[0].rage = 100;
-  assert.ok(m.cast(archer.slot, 2, { dx: 0, dz: 1 }));
-  for (let i = 0; i < 10; i++) m.step();
   assert.ok(m.cast(0, 3, archer.slot));
-  const impactHeight = raidRunnerHeight(archer, 1);
-  assert.equal(impactHeight, 2.1);
-  m.step();
+  const release = m.actions.at(-1).releaseTick;
+  while (m.tick < release - 5) m.step();
+  assert.ok(m.cast(archer.slot, 2, { dx: 0, dz: 1 }));
+  let impactHeight;
+  while (!archer.stunned && m.tick < release + 20) {
+    impactHeight = raidRunnerHeight(archer, 1);
+    m.step();
+  }
+  assert.ok(impactHeight > 0);
   assert.ok(archer.stunned > 0);
   assert.equal(archer.dash, null);
   assert.equal(raidRunnerHeight(archer), impactHeight);

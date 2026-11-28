@@ -46,6 +46,9 @@ test('an absorbed Drizz Q passes its skin hand to the moving victim and releases
   assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
   drawAt(0.5);
   assert.equal(scene.getMeshByName('Drizz grasp mist'), null);
+  assert.equal(scene.getMeshByName('Drizz flying hand'), null);
+  while (match.tick < match.actions.at(-1).releaseTick) match.step();
+  drawAt(0.5);
   assert.ok(scene.getMeshByName('Drizz flying hand').isEnabled());
   // Give the wake room to form behind the hand instead of drawing smoke in front.
   match.step();

@@ -25,7 +25,8 @@ test('knockout light arcs from the fallen runner and gives way to a single pulse
   Object.assign(victim, { x: 2, z: 0, hp: 1 });
   other.x = 6;
   assert.ok(match.cast(killer.slot, 0));
-  match.step();
+  const release = match.actions.at(-1).releaseTick;
+  while (match.tick < release) match.step();
   render();
   const [flight] = match.healingFlights;
   const [mote] = enabled('healing energy mote');

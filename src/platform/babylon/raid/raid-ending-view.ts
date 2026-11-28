@@ -113,7 +113,7 @@ function snapshot(final: RaidView) {
     result: null,
     projectiles: final.projectiles.map((shot) => ({ ...shot })),
     endedProjectiles: final.endedProjectiles.map((shot) => ({ ...shot })),
-    iceLances: final.iceLances.map((shot) => ({ ...shot, previous: { ...shot.previous } })),
+    homingShots: final.homingShots.map((shot) => ({ ...shot, previous: { ...shot.previous } })),
     hazard: final.hazard && {
       ...final.hazard,
       cells: final.hazard.cells.map((cell) => ({ ...cell })),
@@ -152,7 +152,7 @@ export function createRaidEndingView(final: RaidView): (elapsedTicks: number) =>
         view.endedProjectiles.push(shot);
         return false;
       });
-      view.iceLances = view.iceLances.filter((shot) => {
+      view.homingShots = view.homingShots.filter((shot) => {
         if (shot.impactTick !== null) return false;
         shot.previous = { x: shot.x, z: shot.z, height: shot.height };
         if (finishFlight(shot, view.runners, final.tick, shot.metersPerTick))

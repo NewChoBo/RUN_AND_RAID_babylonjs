@@ -1,5 +1,7 @@
 import type { HeroCombat } from './heroes/hero-definition.ts';
+import type { RaidHero } from './heroes/hero-id.ts';
 import type { HomingAttack } from './skills/attack-rule.ts';
+import { areaRadius, areaTargets } from './skills/attack-area.ts';
 import { RAID_HZ } from './raid-rules.ts';
 import type { RaidPoint, RaidRunner, RaidTarget, Skill } from './raid-view.ts';
 import { raidRunnerHeight, raidRunnerPositionAfter } from './runner-motion.ts';
@@ -9,8 +11,9 @@ interface FlightPoint extends RaidPoint {
   height: number;
 }
 
-interface IceLance extends FlightPoint {
+interface HomingShot extends FlightPoint {
   readonly caster: number;
+  readonly hero: RaidHero;
   readonly target: RaidTarget;
   readonly launchTick: number;
   readonly previous: FlightPoint;
@@ -20,12 +23,12 @@ interface IceLance extends FlightPoint {
   impactTick: number | null;
 }
 
-export type RaidIceLance = Readonly<Omit<IceLance, 'attack' | 'skill' | 'previous'>> & {
+export type RaidHomingShot = Readonly<Omit<HomingShot, 'attack' | 'previous'>> & {
   readonly previous: Readonly<FlightPoint>;
 };
 
 function aimPoint(
-  shot: RaidIceLance,
+  shot: RaidHomingShot,
   runners: readonly RaidRunner[],
   tick: number,
   subtick: number,
@@ -39,7 +42,7 @@ function aimPoint(
   };
 }
 
-function flightStep(shot: RaidIceLance, aim: FlightPoint, ticks: number) {
+function flightStep(shot: RaidHomingShot, aim: FlightPoint, ticks: number) {
   const dx = aim.x - shot.x;
   const dz = aim.z - shot.z;
   const dh = aim.height - shot.height;
@@ -58,8 +61,8 @@ function flightStep(shot: RaidIceLance, aim: FlightPoint, ticks: number) {
 }
 
 /** Project only the current render fraction. The simulation owns contact and its terminal pose. */
-export function raidIceLancePosition(
-  shot: RaidIceLance,
+export function raidHomingShotPosition(
+  shot: RaidHomingShot,
   runners: readonly RaidRunner[],
   tick: number,
   subtick: number,
@@ -70,10 +73,10 @@ export function raidIceLancePosition(
   return aim ? flightStep(shot, aim, fraction).position : shot;
 }
 
-export class RaidIceLances {
-  #shots: IceLance[] = [];
+export class RaidHomingShots {
+  #shots: HomingShot[] = [];
 
-  get shots(): readonly RaidIceLance[] {
+  get shots(): readonly RaidHomingShot[] {
     return this.#shots;
   }
 
@@ -83,6 +86,7 @@ export class RaidIceLances {
       ...start,
       previous: start,
       caster: c.self.slot,
+      hero: c.self.hero,
       target,
       skill,
       attack,
@@ -113,6 +117,10 @@ export class RaidIceLances {
       if (arrived) {
         shot.impactTick = tick;
         c.strike(shot.target, shot.attack.hit, shot.skill, true, position);
+        const splash = shot.attack.splash;
+        if (splash)
+          for (const id of areaTargets(c, splash.area, position, areaRadius(splash.area, c)))
+            if (id !== shot.target) c.strike(id, splash.hit, shot.skill);
       }
       return true;
     });

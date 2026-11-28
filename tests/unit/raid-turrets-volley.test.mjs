@@ -333,7 +333,7 @@ test('a frost round follows its selected recipient through replacement and deton
   }
 });
 test('a frost round already in flight still arrives after its owner is knocked out', () => {
-  const m = arena(['hof', 'alice', 'jade', 'hammer']);
+  const m = arena(['hof', 'alice', 'jade', 'rime']);
   const [owner, , target, attacker] = m.runners;
   owner.z = -9;
   owner.hp = 1;

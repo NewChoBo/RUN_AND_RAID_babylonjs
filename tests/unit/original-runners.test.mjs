@@ -110,8 +110,10 @@ test('chart grades control starting health, unmodified basic damage and ticks be
     Object.assign(runner, { x: 0, z: 8 });
     assert.equal(runner.hp, hp, hero);
     match.step();
-    assert.equal(match.damage[0], basic, hero);
     assert.equal(runner.basic, interval, hero);
+    const windup = (match.actions.at(-1).releaseTick ?? match.tick) - match.tick;
+    advance(match, windup);
+    assert.equal(match.damage[0], basic, hero);
     advance(match, interval - 1);
     assert.equal(match.damage[0], basic, hero);
     match.step();
@@ -123,7 +125,7 @@ test('Drizz pulls a rival, launches them, lands from his own jump and punches th
   const m = arena('drizz');
   const [r, , enemy] = m.runners;
   assert.ok(m.cast(0, 0, { dx: 0, dz: 1 }));
-  advance(m, 8);
+  advance(m, m.actions.at(-1).releaseTick + 8);
   assert.equal(enemy.silenced, 0);
   assert.ok(Math.hypot(enemy.x - r.x, enemy.z - r.z) <= 1.01);
   assert.ok(m.cast(0, 1));
@@ -142,7 +144,7 @@ test('Drizz pulls a rival, launches them, lands from his own jump and punches th
   assert.equal(n.cast(0, 3, 2), false);
   assert.ok(n.cast(0, 3, { dx: 0, dz: 1 }));
   assert.equal(n.runners[0].dash, null);
-  advance(n, 13);
+  advance(n, n.actions.at(-1).releaseTick + 13);
   assert.equal(
     HEROES.abyss.hp - target.hp,
     raidChampionDamage(target.hero, 'physical', HEROES.drizz.power * 6),

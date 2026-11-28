@@ -191,7 +191,7 @@ test('Drizz leaves shoulder wind to other rushes even after his thrown hand conn
   assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
   draw(match, 0.5);
   assert.equal(drawScene.meshes.length, 0);
-  while (!drizz.dash && match.tick < 12) match.step();
+  while (!drizz.dash && match.tick < 24) match.step();
   assert.ok(drizz.dash);
   assert.ok(match.cast(1, 3));
   assert.ok(match.cast(1, 0));
@@ -201,7 +201,7 @@ test('Drizz leaves shoulder wind to other rushes even after his thrown hand conn
   assert.ok(left.isEnabled() && right.isEnabled());
   assert.equal(left.geometry, right.geometry);
   assert.equal(left.material, right.material);
-  while (match.tick < 18) match.step();
+  while (match.runners[1].dash) match.step();
   draw(match, 0.5);
   assert.ok(!left.isEnabled() && !right.isEnabled());
 });

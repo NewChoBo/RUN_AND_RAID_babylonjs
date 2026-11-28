@@ -13,10 +13,11 @@ import { createFlightLights } from './raid-flight-lights.ts';
 import { raidLightMaterial } from './raid-light-sprite.ts';
 import { ICE_CRYSTAL_CAPACITY, iceBlades } from '../../../game/raid/heroes/froze.ts';
 import { createFrostBladeOrbit } from './raid-frost-blades.ts';
-import { raidIceLancePosition } from '../../../game/raid/raid-ice-lances.ts';
+import { raidHomingShotPosition } from '../../../game/raid/raid-homing-shots.ts';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
 import type { RaidPoint, RaidRunner, RaidView, Team } from '../../../game/raid/raid-view.ts';
 import { raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
+import { heroKit } from '../../../game/raid/heroes/hero-id.ts';
 
 // The Q icon has a broad spearhead above a narrow waist and a long, tapered shaft.
 function lanceShape() {
@@ -135,12 +136,13 @@ export function createRaidFrozeEffects(scene: Scene) {
           mesh.setEnabled(true);
         }
       }
-      for (const shot of view.iceLances) {
+      for (const shot of view.homingShots) {
+        if (heroKit(shot.hero) !== 'froze') continue;
         const caster = view.runners[shot.caster]!;
         const target = typeof shot.target === 'number' ? view.runners[shot.target] : undefined;
         if (concealed(caster) || (target && concealed(target))) continue;
         const mesh = (lances[lanceCount++] ??= piece('lance'));
-        const sample = raidIceLancePosition(shot, view.runners, view.tick, subtick || 1);
+        const sample = raidHomingShotPosition(shot, view.runners, view.tick, subtick || 1);
         direction.set(sample.x - shot.x, sample.height - shot.height, sample.z - shot.z);
         if (direction.lengthSquared() < 1e-10)
           direction.set(

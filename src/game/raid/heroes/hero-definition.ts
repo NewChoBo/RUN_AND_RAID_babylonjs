@@ -1,7 +1,13 @@
 import type { RaidAction, RaidPoint, RaidRunner, Runner, RaidTarget, Skill } from '../raid-view.ts';
 import type { RaidAttackEffect } from '../../../content/raid/attack-effects.ts';
 import type { RaidDefenseModifiers } from '../../../content/raid/defenses.ts';
-import type { FieldPulse, HitRule, HomingAttack, ProjectileAttack } from '../skills/attack-rule.ts';
+import type {
+  AreaAttack,
+  FieldPulse,
+  HitRule,
+  HomingAttack,
+  ProjectileAttack,
+} from '../skills/attack-rule.ts';
 import type { RaidDirection } from '../raid-projectiles.ts';
 import type { TrackingDagger } from './swift.ts';
 import { applySkill } from '../skills/skill-execution.ts';
@@ -104,6 +110,7 @@ export interface HeroCombat extends CombatRead {
   counter(skill: Skill): void;
   fire(skill: Skill, direction: RaidDirection, attack: ProjectileAttack): void;
   fireAt(skill: Skill, target: RaidTarget, point: RaidPoint, attack: HomingAttack): void;
+  strikeArea(cast: ResolvedCast, attack: AreaAttack): void;
   heal(ally: number, amount: number): void;
   allies(center: RaidPoint, radius: number): number[];
   controlImmune(): boolean;

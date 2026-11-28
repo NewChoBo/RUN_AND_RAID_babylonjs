@@ -7,7 +7,7 @@ import type { RaidHero } from './heroes/hero-id.ts';
 import type { RaidControl } from './raid-control.ts';
 import type { RaidCounter } from './raid-boss.ts';
 import type { RaidProjectile } from './raid-projectiles.ts';
-import type { RaidIceLance } from './raid-ice-lances.ts';
+import type { RaidHomingShot } from './raid-homing-shots.ts';
 import type { ProjectileProfile } from './skills/attack-rule.ts';
 export interface RaidDash {
   skill: Skill;
@@ -86,6 +86,9 @@ export interface RaidAction {
   readonly fieldTicks?: number;
   readonly basicSpeed?: number;
   readonly cancelledAt?: number;
+  readonly releaseTick?: number;
+  /** Caster's position when a delayed area hit lands. */
+  readonly impactOrigin?: Readonly<RaidPoint>;
   readonly comboStep?: number;
   readonly lines?: readonly { from: RaidPoint; to: RaidPoint }[];
   readonly id: number;
@@ -176,7 +179,7 @@ export type RaidRunner = Readonly<Omit<Runner, 'cooldowns'>> & {
 };
 export interface RaidView {
   readonly training?: Readonly<{ dummySlot: number; lastDamage: number; totalDamage: number }>;
-  readonly iceLances: readonly RaidIceLance[];
+  readonly homingShots: readonly RaidHomingShot[];
   readonly healingFlights: readonly RaidHealingFlight[];
   readonly healthChanges: readonly RaidHealthChange[];
   readonly calls: readonly (RaidCall | null)[];

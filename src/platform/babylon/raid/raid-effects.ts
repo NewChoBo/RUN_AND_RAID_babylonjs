@@ -1,4 +1,5 @@
 import { actionLocked } from '../../../game/raid/raid-control.ts';
+import { attackTiming } from '../../../content/raid/attack-timing.ts';
 import { lungeTicks } from '../../../content/raid/heroes/swift.ts';
 import { FULL_MOON_SPIN_TICKS } from '../../../game/raid/heroes/kaiken.ts';
 import { heroKit, type HeroKit } from '../../../game/raid/heroes/hero-id.ts';
@@ -58,12 +59,15 @@ const tau = Math.PI * 2;
 
 // First forward strike / downswing in the four authored 30 FPS battle skins of each hero.
 function contactDelay(cue: RaidAction) {
+  if (cue.releaseTick !== undefined) return cue.releaseTick - cue.tick;
   if (cue.hero === 'hammer') {
-    if (cue.skill === 'basic') return 7 / (cue.basicSpeed ?? 1);
-    if (cue.skill === 0) return 10;
+    if (cue.skill === 'basic') return attackTiming.hammer.basic / (cue.basicSpeed ?? 1);
+    if (cue.skill === 0) return attackTiming.hammer.slamContact;
     if (cue.skill === 1 && cue.phase === 'ground') return 16 - RAID_LEAP_TICKS;
   }
-  return cue.hero === 'kaiken' && cue.skill === 'basic' ? 6 / (cue.basicSpeed ?? 1) : 0;
+  return cue.hero === 'kaiken' && cue.skill === 'basic'
+    ? attackTiming.kaiken.basic / (cue.basicSpeed ?? 1)
+    : 0;
 }
 
 function interruptedBeforeContact(
@@ -256,7 +260,7 @@ export function createRaidEffects(
             z: from.z + (runner.z - from.z) * fraction,
           };
         }
-        to = raidGroundPointAfter(slamOrigin, afterContact);
+        to = raidGroundPointAfter(cue.impactOrigin ?? slamOrigin, afterContact);
       }
       const t = age / lifetime(cue);
       const { sigil, light } = paint(heroKit(hero), cue.visual);
@@ -433,10 +437,21 @@ export function createRaidEffects(
           finisher &&
           (!runner.heroView.rootedTicks || (runner.stunned && !runner.jumping && !runner.leap))
         ) &&
-        !(delay && interruptedBeforeContact(view, cue, contact, roadTick)) &&
+        !(
+          delay &&
+          cue.releaseTick === undefined &&
+          interruptedBeforeContact(view, cue, contact, roadTick)
+        ) &&
         !(weaponSweep && hasBladeTrail(cue.hero)) &&
         !(heroKit(cue.hero) === 'hof' && cue.skill !== 'basic') &&
         !(heroKit(cue.hero) === 'froze' && cue.skill === 0) &&
+        !(heroKit(cue.hero) === 'hammer' && cue.skill === 3 && cue.releaseTick !== undefined) &&
+        !(
+          cue.hero === 'hammer' &&
+          cue.skill === 0 &&
+          cue.releaseTick !== undefined &&
+          !cue.impactOrigin
+        ) &&
         !(cue.hero === 'longshot' && cue.skill === 2) &&
         !(cue.hero === 'swift' && cue.skill === 2) &&
         !(cue.hero === 'rildin' && cue.skill === 2 && cue.phase === 'dash') &&

@@ -38,7 +38,7 @@ test('real targeted skills, crowd control, cooldowns and basic attacks use the i
   assert.equal(simulation.dispatch(0, 'cast', { skill: 3, target: dummy.slot }), false);
   // A nearly depleted target must credit the full strike and cannot trigger a knockout.
   dummy.hp = 1;
-  simulation.step();
+  for (let i = 0; i < 50 && !dummy.stunned; i++) simulation.step();
   assert.ok(dummy.stunned);
   assert.ok(match.training.totalDamage > 1);
   assert.equal(dummy.respawn, 0);

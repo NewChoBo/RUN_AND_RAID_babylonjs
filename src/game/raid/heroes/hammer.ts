@@ -1,6 +1,7 @@
 import { leapImpactRadius, stats, steadfast } from '../../../content/raid/heroes/hammer.ts';
 import { defineHero } from './hero-definition.ts';
-import { bolt, spin, sweep } from '../skills/skill-effects.ts';
+import { spin, sweep } from '../skills/skill-effects.ts';
+import { attackTiming } from '../../../content/raid/attack-timing.ts';
 import type { HeroEvents } from './hero-definition.ts';
 import { casterCircle } from '../skills/attack-area.ts';
 import type { AreaAttack } from '../skills/attack-rule.ts';
@@ -42,8 +43,15 @@ export const hammer = defineHero(stats, () => hammerEvents, [
     },
   },
   spin(60, whirlwind, { cancelOnRetap: true }),
-  bolt(
-    { powerScale: 7, control: [stun(45)] },
-    { range: 10, splash: { area: { kind: 'circle', radius: 6 }, hit: { powerScale: 3.5 } } },
-  ),
+  {
+    kind: 'target',
+    range: 10,
+    attack: {
+      kind: 'homing',
+      speed: attackTiming.hammer.throwSpeed,
+      windupTicks: attackTiming.hammer.throwRelease,
+      hit: { powerScale: 7, control: [stun(45)] },
+      splash: { area: { kind: 'circle', radius: 6 }, hit: { powerScale: 3.5 } },
+    },
+  },
 ]);

@@ -72,6 +72,8 @@ export interface HomingAttack {
   readonly kind: 'homing';
   readonly speed: number;
   readonly hit: HitRule;
+  readonly splash?: AreaHit;
+  readonly windupTicks?: number;
 }
 export type FieldEffect =
   | { readonly kind: 'damageEnemies'; readonly hit: HitRule; readonly pullToCenter?: true }
@@ -109,6 +111,8 @@ export function attackArea(attack: SkillAttack) {
     case 'field':
     case 'none':
       return attack.area;
+    case 'homing':
+      return attack.splash?.area;
     case 'direct':
       return attack.on === 'cast' ? attack.splash?.area : undefined;
     default:

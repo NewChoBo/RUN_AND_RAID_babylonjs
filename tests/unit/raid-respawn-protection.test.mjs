@@ -16,13 +16,13 @@ function arena(heroes, version) {
 }
 
 test('a real knockout grants 45 ticks of invulnerability from revival, with movement and attacks enabled', () => {
-  const match = arena(['froze', 'jade', 'hammer', 'flare']);
-  const [runner, , hammer] = match.runners;
+  const match = arena(['froze', 'jade', 'drizz', 'flare']);
+  const [runner, , attacker] = match.runners;
   const maxHp = runner.hp;
   assert.equal(healthMeter(runner, match.tick).invulnerable, false);
   runner.hp = 1;
   runner.shield = 60;
-  assert.ok(match.cast(2, 0));
+  assert.ok(match.cast(2, 1));
   match.step();
   assert.equal(runner.respawn, raidRespawnTicks(1));
   while (runner.respawn) match.step();
@@ -34,24 +34,25 @@ test('a real knockout grants 45 ticks of invulnerability from revival, with move
   assert.equal(runner.respawnInvulnerableUntil, expires);
   assert.ok(healthMeter(runner, revived).invulnerable);
 
-  hammer.x = runner.x;
-  hammer.z = runner.z + 0.5;
+  attacker.x = runner.x;
+  attacker.z = runner.z + 0.5;
   assert.ok(match.cast(0, 0, 2));
   assert.ok(match.move(0, 0.5, 0.4));
   const x = runner.x;
-  const hp = hammer.hp;
+  const hp = attacker.hp;
   match.step();
   assert.ok(runner.x > x);
   match.move(0, 0, 0.4);
   while (match.tick < expires - 2) match.step();
-  assert.ok(hammer.hp < hp);
+  assert.ok(attacker.hp < hp);
 
-  Object.assign(hammer, { x: runner.x, z: runner.z });
+  Object.assign(attacker, { x: runner.x, z: runner.z });
   runner.barrier = { amount: 8, capacity: 8, until: expires + 30 };
   const rage = runner.rage;
   function sweep() {
-    hammer.cooldowns[0] = 0;
-    assert.ok(match.cast(2, 0));
+    attacker.cooldowns[2] = 0;
+    assert.ok(match.jump(2));
+    assert.ok(match.cast(2, 2));
     match.step();
   }
   sweep();

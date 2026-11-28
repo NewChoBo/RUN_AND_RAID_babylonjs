@@ -25,7 +25,7 @@ function terminal(match, extra = {}) {
     healingFlights: match.healingFlights,
     projectiles: match.projectiles,
     endedProjectiles: match.endedProjectiles,
-    iceLances: match.iceLances,
+    homingShots: match.homingShots,
     hazard: match.hazard,
     result: { reason: 'time', winner: 0 },
     ...extra,
@@ -101,26 +101,37 @@ test('released bolts, ice lances and healing finish on the presentation clock wi
   const target = match.runners[2];
   target.z = 2;
   assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
+  const release = match.actions.at(-1).releaseTick;
+  while (match.tick < release) match.step();
   assert.ok(match.cast(1, 0, target.slot));
   const final = terminal(match, {
     healingFlights: [
-      { started: 0, arrives: 4, x: 0, z: 0, elevation: 0, victim: 2, killer: 0, target: 1 },
+      {
+        started: match.tick,
+        arrives: match.tick + 4,
+        x: 0,
+        z: 0,
+        elevation: 0,
+        victim: 2,
+        killer: 0,
+        target: 1,
+      },
     ],
   });
   const saved = structuredClone(final),
     sample = createRaidEndingView(final);
   const before = final.projectiles[0],
-    lance = final.iceLances[0];
+    lance = final.homingShots[0];
   let view = sample(1);
   assert.equal(view.projectiles[0].z, before.z + before.metersPerTick);
-  assert.notEqual(view.iceLances[0].x, lance.x);
+  assert.notEqual(view.homingShots[0].x, lance.x);
   assert.equal(view.healingFlights.length, 1);
   assert.equal(sample(4).healingFlights.length, 0);
   const last = Math.ceil(before.remaining / before.metersPerTick);
   view = sample(last);
   assert.equal(view.projectiles.length, 0);
   assert.ok(view.endedProjectiles.length);
-  assert.equal(view.iceLances.length, 0);
+  assert.equal(view.homingShots.length, 0);
   assert.equal(sample(last + 1).endedProjectiles.length, 0);
   assert.deepEqual(view.damage, final.damage);
   assert.deepEqual(view.healthChanges, final.healthChanges);

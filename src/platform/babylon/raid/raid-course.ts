@@ -21,6 +21,7 @@ import { createRaidTrainingDummy } from './raid-training-dummy.ts';
 import { createQuarryMarks } from './raid-quarry-mark.ts';
 import { createRaidHealingEffects } from './raid-healing-effects.ts';
 import { createRaidFrozeEffects } from './raid-froze-effects.ts';
+import { createRaidHammerThrow } from './raid-hammer-throw.ts';
 import { createRaidStatusEffects } from './raid-status-effects.ts';
 import { createRaidTeamPings } from './raid-team-pings.ts';
 import { createRunnerBearings } from './raid-runner-bearings.ts';
@@ -131,6 +132,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   const shadowMat = raidMaterial(scene, 'runner contact shade', '#1a1b23');
   shadowMat.alpha = 0.55;
   const actors = new Map<RaidHero, ReturnType<typeof createRaidActor>>();
+  const activeActors: ReturnType<typeof createRaidActor>[] = [];
   const lightningOrb = MeshBuilder.CreateSphere(
     'Jade lightning orb',
     { diameter: 0.31, segments: 12 },
@@ -149,6 +151,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   const drawQuarryMarks = createQuarryMarks(scene);
   const drawHealing = createRaidHealingEffects(scene);
   const drawFroze = createRaidFrozeEffects(scene);
+  const drawHammer = createRaidHammerThrow(scene, (slot) => activeActors[slot]?.facingNode);
   const drawStatus = createRaidStatusEffects(scene);
   const localRing = raidMaterial(scene, 'local runner ring', '#94bd42', 1);
   localRing.disableLighting = true;
@@ -272,6 +275,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
       practiceDummy?.hide();
       if (!match.training) rivalBodies.push(wagon.body);
       for (const actor of actors.values()) actor.hide();
+      activeActors.length = 0;
       for (const { hero, slot: target, team } of view.runners) {
         if (target === match.training?.dummySlot) {
           practiceDummy ??= createRaidTrainingDummy(scene, shadows);
@@ -279,6 +283,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
           continue;
         }
         const actor = actorFor(hero);
+        activeActors[target] = actor;
         actor.prepareModel(outfits[target]);
         (team === localTeam ? alliedBodies : rivalBodies).push({ target, meshes: [actor.hit] });
       }
@@ -299,21 +304,19 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
         );
         continue;
       }
-      actors
-        .get(r.hero)!
-        .draw(
-          r,
-          positions[r.slot]!,
-          view.actions,
-          view.tick,
-          subtick,
-          dt,
-          localTeam,
-          waitingSeconds,
-          r.slot === slot && !match.result ? aimFacing : undefined,
-          endingTicks === undefined ? undefined : endingTicks / RAID_HZ,
-          r.slot === slot && !match.result ? localRing : undefined,
-        );
+      activeActors[r.slot]!.draw(
+        r,
+        positions[r.slot]!,
+        view.actions,
+        view.tick,
+        subtick,
+        dt,
+        localTeam,
+        waitingSeconds,
+        r.slot === slot && !match.result ? aimFacing : undefined,
+        endingTicks === undefined ? undefined : endingTicks / RAID_HZ,
+        r.slot === slot && !match.result ? localRing : undefined,
+      );
     }
     effects(view, subtick, outfits, localTeam, reducedMotion.matches, roadTick);
     const jade = view.runners.find((r) => r.hero === 'jade' && !r.respawn);
@@ -326,6 +329,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     drawQuarryMarks(view, positions, subtick, barHeight);
     drawHealing(view, positions, subtick, localTeam, barHeight, reducedMotion.matches, roadTick);
     drawFroze(view, positions, subtick, localTeam, reducedMotion.matches);
+    drawHammer(view, subtick, reducedMotion.matches);
     drawStatus(view, positions, subtick, localTeam, barHeight, reducedMotion.matches);
     drawTeamPings(view, positions, subtick, slot, barHeight, carriage, boss ? 5.85 : 4.4);
     const hazard = view.hazard;

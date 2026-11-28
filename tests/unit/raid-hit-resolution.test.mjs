@@ -76,7 +76,8 @@ test('Ice Shield lets a physical skill land and still blocks the following eleme
   const hp = victim.hp;
   assert.ok(match.cast(2, 2));
   assert.ok(match.cast(0, 0));
-  match.step();
+  const release = match.actions.at(-1).releaseTick;
+  while (match.tick < release) match.step();
   assert.equal(hp - victim.hp, 24);
   assert.ok(victim.heroView.guardUntil > match.tick);
   assert.ok(match.cast(1, 1));
@@ -109,7 +110,8 @@ test('Jade gains magic resistance and penetration exactly while she carries her 
   // While carrying the orb Jade still uses her plain armor against Hammer's physical Q.
   const before = jade.hp;
   assert.ok(match.cast(3, 0));
-  match.step();
+  const release = match.actions.at(-1).releaseTick;
+  while (match.tick < release) match.step();
   assert.equal(before - jade.hp, 24);
 });
 
@@ -191,7 +193,7 @@ test('a full-health Longshot survives Hammer’s opening combo and falls to sust
   assert.ok(match.cast(0, 0));
   let firstHit;
   while (!target.respawn && match.tick < 9 * RAID_HZ) {
-    if (match.tick === 9) assert.ok(match.cast(0, 1, { x: target.x, z: target.z + 3 }));
+    if (match.tick === 10) assert.ok(match.cast(0, 1, { x: target.x, z: target.z + 3 }));
     if (match.tick === 26) assert.ok(match.cast(0, 2));
     match.step();
     for (const hit of match.healthChanges) {
@@ -326,7 +328,8 @@ test('a capped knockout heal applies at the kill and its delayed number survives
   victim.hp = 1;
   killer.hp -= 3;
   assert.ok(match.cast(killer.slot, 0));
-  match.step();
+  const release = match.actions.at(-1).releaseTick;
+  while (match.tick < release) match.step();
   assert.equal(match.healingFlights.length, 1);
   const flight = match.healingFlights[0];
   assert.deepEqual(

@@ -3,7 +3,7 @@ import { MeshBuilder, type Scene, type TransformNode } from '@babylonjs/core';
 import type { RaidHero } from '../../../game/raid/heroes/hero-id.ts';
 import { raidMaterial, raidColors } from './raid-material.ts';
 import { appearance } from './hero-appearance.ts';
-function equipHand(
+export function equipRaidHand(
   scene: Scene,
   hero: RaidHero,
   gear: 'warhammer' | 'staff',
@@ -128,7 +128,7 @@ export function equipRaidGear(
     }
   }
   if (gear === 'staff' || gear === 'warhammer')
-    equipHand(
+    equipRaidHand(
       scene,
       hero,
       gear,

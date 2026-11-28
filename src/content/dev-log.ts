@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T04:55+09:00',
+    tag: 'arena',
+    title: '해머의 망치 비행과 타격 시점 조정',
+    body: '천벌의 망치를 던지면 장착한 망치가 손을 떠나 회전하며 날아갑니다. 대상에 닿는 순간 피해와 기절이 들어갑니다. 해머·카이켄의 평타와 해머 분쇄를 타격 자세에 맞췄고, 카이켄 검기와 드리즈의 손은 발사 자세에서 날아갑니다.',
+  },
+  {
     updatedAt: '2026-11-29T04:35+09:00',
     tag: 'arena',
     title: '주자 선택과 전투 배경음 추가',
