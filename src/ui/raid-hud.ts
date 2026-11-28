@@ -12,6 +12,8 @@ import { raidText as t } from '../content/locales/run-and-raid.ts';
 import { uiText } from '../content/locales/ui.ts';
 import { RAID_HZ, type RaidView, type Skill } from '../game/raid/raid-match.ts';
 import { createRaidPing } from './raid-ping.ts';
+import { createRaidTrainingHud } from './raid-training-hud.ts';
+import type { RaidHero } from '../game/raid/heroes/hero-id.ts';
 import type { RaidPing, RaidRunner } from '../game/raid/raid-view.ts';
 import { createTouchPad } from './touch-pad.ts';
 import { createRaidCombatNumbers } from './raid-combat-numbers.ts';
@@ -26,6 +28,7 @@ import './styles/raid-touch.css';
 import './styles/raid-scoreboard.css';
 
 interface RaidActions extends RaidAimActions {
+  changeTrainingHero(hero: RaidHero): void;
   repeatCast(slot: Skill): void;
   ping(intent: RaidPing): void;
   skill(slot: Skill): void;
@@ -168,6 +171,7 @@ export function createRaidHud(
   const skills = createSkillRack(deck, aimPad, actions);
   const menu = createRaidMenu(root, actions, settings);
   const result = createRaidResult(actions);
+  let trainingPanel: ReturnType<typeof createRaidTrainingHud> | undefined;
   function updateRespawn(ticks: number, elapsedTicks = 0) {
     respawn.hidden = ticks === 0;
     if (!ticks) return;
@@ -181,6 +185,7 @@ export function createRaidHud(
     if (!paintHp(vitals, true)) return;
     hpText.textContent = t('hp') + ' ' + vitals.total + '/' + vitals.max;
     const status = [
+      vitals.invulnerable && t('respawnInvulnerable'),
       vitals.barrier && t('barrierPoints', { n: vitals.barrier }),
       vitals.reducedDamage && t('damageWard'),
       vitals.guarding && t('guardActive'),
@@ -198,7 +203,11 @@ export function createRaidHud(
     if (aiming !== null && !stick.pad.hidden) stick.reset();
     stick.pad.hidden = aiming !== null;
     const runner = view.runners[slot]!;
-    updateScore(view, runner);
+    root.toggleAttribute('data-training', !!view.training);
+    if (view.training) {
+      trainingPanel ??= createRaidTrainingHud(root, actions.changeTrainingHero, actions.leave);
+      trainingPanel(view.training, runner.hero);
+    } else updateScore(view, runner);
     setAiming(aiming !== null || aimPad.skill !== null);
     jump.disabled = !jetHeld && !canPressJump(runner);
     fuel.hidden = runner.jetFuel === undefined;
@@ -310,6 +319,7 @@ export function createRaidHud(
     drawCombatNumbers,
     reset() {
       releaseControls();
+      root.removeAttribute('data-training');
       menu.hide();
       result.hide();
       result.setRecord();
@@ -318,6 +328,7 @@ export function createRaidHud(
     },
     setRecord: result.setRecord,
     spectate() {
+      root.removeAttribute('data-training');
       root.hidden = root.inert = false;
       stick.pad.hidden = deck.hidden = pauseButton.hidden = true;
       showStartCountdown(0);

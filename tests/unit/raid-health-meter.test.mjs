@@ -11,7 +11,15 @@ test('HUD and overhead bars track remaining absorption, expiry, guard and respaw
     shield: 1,
     heroView: { guardUntil: 12 },
   };
-  const full = { hp: 155, max: 165, total: 165, barrier: 10, reducedDamage: true, guarding: true };
+  const full = {
+    hp: 155,
+    max: 165,
+    total: 165,
+    barrier: 10,
+    invulnerable: false,
+    reducedDamage: true,
+    guarding: true,
+  };
   assert.deepEqual(healthMeter(protectedRunner, 11), full);
   protectedRunner.barrier.amount = 4;
   assert.deepEqual(healthMeter(protectedRunner, 12), {

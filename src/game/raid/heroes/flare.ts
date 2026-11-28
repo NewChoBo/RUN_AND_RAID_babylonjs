@@ -1,7 +1,7 @@
 import { chartStats } from '../../../content/raid/base-stats.ts';
 import { slow, stun } from '../raid-control.ts';
 import { RAID_HZ } from '../raid-rules.ts';
-import type { RaidTarget } from '../raid-view.ts';
+import { raidRespawnProtected, type RaidTarget } from '../raid-view.ts';
 import { noAttack } from '../skills/attack-rule.ts';
 import type { SkillCast } from '../skills/skill-rule.ts';
 import { field, sweep } from '../skills/skill-effects.ts';
@@ -61,8 +61,10 @@ export const flare = defineHero(
       range: 10,
       attack: noAttack,
       apply(c, cast, state) {
-        state.ignite(cast.target, c.tick());
-        c.self.lastStrike = cast.target;
+        if (!raidRespawnProtected(c.position(cast.target), c.tick())) {
+          state.ignite(cast.target, c.tick());
+          c.self.lastStrike = cast.target;
+        }
         c.record(cast.skill, cast.point);
       },
     },

@@ -165,6 +165,9 @@ export function createRaidWagonVisual(
     draw,
     body,
     commander,
+    setVisible(visible: boolean) {
+      root.setEnabled(visible);
+    },
     addCommanderTarget() {
       sunShadows?.setCasters(commander, commander.getChildMeshes());
       const hit = box('commander hit volume', commander, 0, 1.28, 0, 1.55, 2.55, 0.98, iron);

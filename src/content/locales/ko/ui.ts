@@ -158,6 +158,7 @@ export const korean = {
   joinByCode: '참가하기',
   enterCode: '방 코드 입력',
   offlinePractice: '오프라인 봇 연습',
+  trainingGround: '훈련장',
   lockedPicks: '준비 완료',
   blueTeam: '블루',
   redTeam: '레드',

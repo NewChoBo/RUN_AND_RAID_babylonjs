@@ -1,5 +1,5 @@
 import { HEROES } from '../game/raid/heroes/hero-catalog.ts';
-import type { RaidRunner } from '../game/raid/raid-view.ts';
+import { raidRespawnProtected, type RaidRunner } from '../game/raid/raid-view.ts';
 
 // Original footage shows divisions. The unit here uses restoration HP.
 export const HP_PER_SEGMENT = 25;
@@ -16,6 +16,7 @@ export function healthMeter(runner: RaidRunner, tick: number) {
     barrier,
     total: hp + barrier,
     max: HEROES[runner.hero].hp + (shield?.capacity ?? barrier),
+    invulnerable: alive && raidRespawnProtected(runner, tick),
     reducedDamage: alive && runner.shield > 0,
     guarding: alive && (runner.heroView.guardUntil ?? 0) > tick,
   };
@@ -37,6 +38,7 @@ export function healthMeterPainter(ctx: MeterContext, width: number, height: num
       previous.hp === v.hp &&
       previous.max === v.max &&
       previous.barrier === v.barrier &&
+      previous.invulnerable === v.invulnerable &&
       previous.reducedDamage === v.reducedDamage &&
       previous.guarding === v.guarding
     )
@@ -69,6 +71,10 @@ export function healthMeterPainter(ctx: MeterContext, width: number, height: num
     if (v.guarding) {
       ctx.fillStyle = '#d3aeff';
       ctx.fillRect(0, v.reducedDamage ? height - 2 * pad : height - pad, width, pad);
+    }
+    if (v.invulnerable) {
+      ctx.fillStyle = '#fff1b9';
+      ctx.fillRect(0, 0, width, pad);
     }
     return true;
   };

@@ -159,6 +159,11 @@ export function createRaidPing(parent: HTMLElement, send: (intent: RaidPing) => 
     close,
     toggleKeyboardMenu,
     update(view: RaidView, team: Team, disabled: boolean) {
+      if (view.training) {
+        if (!choices.hidden) close();
+        trigger.disabled = true;
+        return;
+      }
       if (disabled && !choices.hidden) close();
       trigger.disabled = disabled;
       for (const { intent, button, portrait } of entries) {

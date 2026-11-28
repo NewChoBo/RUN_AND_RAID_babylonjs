@@ -30,6 +30,7 @@ export function createRaidLobby(
     connect(code: string, entry: RaidEntry): void;
     start(): void;
     practice(): void;
+    training(): void;
     chat(text: string): void;
     leave(): void;
     pick(hero: RaidHero | null, outfit?: string, rageLoadout?: RaidRageLoadout): void;
@@ -394,7 +395,9 @@ export function createRaidLobby(
   const leave = button(t('leaveRoom'), actions.leave);
   const back = button(uiText('back'), () => menu(page === 'code' ? 'private' : 'entry'));
   const practice = button(uiText('offlinePractice'), actions.practice);
-  options.append(quick, privateRooms, host, enterCode, code, join, practice, back);
+  const training = button(uiText('trainingGround'), actions.training);
+  training.className = 'training-entry';
+  options.append(quick, privateRooms, host, enterCode, code, join, practice, training, back);
   const cancelMatch = button(t('cancelMatch'), actions.leave);
   cancelMatch.className = 'cancel-match';
   cancelMatch.hidden = true;
@@ -418,7 +421,7 @@ export function createRaidLobby(
     cancelMatch.hidden = !quickMatch || (stage !== 'connecting' && stage !== 'waiting');
     message.textContent = '';
     document.getElementById('startup-error')!.hidden = true;
-    quick.hidden = privateRooms.hidden = room || page !== 'entry';
+    quick.hidden = privateRooms.hidden = training.hidden = room || page !== 'entry';
     host.hidden = enterCode.hidden = room || page !== 'private';
     code.hidden = join.hidden = room || page !== 'code';
     back.hidden = room || page === 'entry';

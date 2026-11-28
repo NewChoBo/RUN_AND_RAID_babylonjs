@@ -1263,6 +1263,8 @@ test('each runner starts at ten seconds, adds five per knockout and caps at thir
   const { match, send } = battle(['rend', 'rime', 'longshot', 'abyss']);
   const [caster, , first, second] = match.runners;
   function knockOut(victim, seconds) {
+    // Stage encounters after the previous revival's protection, just as the wait below is shortened.
+    victim.respawnInvulnerableUntil = match.tick;
     victim.hp = 1;
     caster.cooldowns[1] = 0;
     assert.ok(send(0, 'cast', { skill: 1, target: victim.slot }));
@@ -1555,14 +1557,14 @@ test('both bot formations steer without a manual lock and space their casts acro
   }
 });
 test('each loadout contests wagon damage per active runner when the same teams swap sides', () => {
-  function play({ match, send }, slot) {
+  function play({ match, send }, slot, castOffset) {
     const hero = match.runners[slot].hero;
     const humanSlots = new Set([slot]);
     const activeTicks = [0, 0];
     while (!match.result) {
       for (const runner of match.runners) if (!runner.respawn) activeTicks[runner.team]++;
       driveRaidBots(match, send, humanSlots);
-      if (match.tick % 45 === 0) {
+      if (match.tick % 45 === castOffset) {
         const r = match.runners[slot];
         const priority = [3];
         const towers = r.heroView.turrets;
@@ -1620,16 +1622,19 @@ test('each loadout contests wagon damage per active runner when the same teams s
     return { damage: match.damage, activeTicks };
   }
   for (const hero of HERO_IDS) {
-    const first = battle(hero);
-    const [a, b, c, d] = first.match.runners.map((runner) => runner.hero);
-    const blue = play(first, 0);
-    const red = play(battle([c, d, a, b]), 2);
-    // Aggregate damage and living runner-ticks by lineup across the two spawn sides.
-    const rates = [0, 1].map(
-      (team) =>
-        (blue.damage[team] + red.damage[1 - team]) /
-        (blue.activeTicks[team] + red.activeTicks[1 - team]),
-    );
+    const totals = [0, 1].map(() => ({ damage: 0, activeTicks: 0 }));
+    // Sample the entire cast cadence: a cast on revival can miss a full window of damage.
+    for (const offset of [0, 15, 30]) {
+      const first = battle(hero);
+      const [a, b, c, d] = first.match.runners.map((runner) => runner.hero);
+      const blue = play(first, 0, offset);
+      const red = play(battle([c, d, a, b]), 2, offset);
+      for (const [team, total] of totals.entries()) {
+        total.damage += blue.damage[team] + red.damage[1 - team];
+        total.activeTicks += blue.activeTicks[team] + red.activeTicks[1 - team];
+      }
+    }
+    const rates = totals.map(({ damage, activeTicks }) => damage / activeTicks);
     assert.ok(Math.min(...rates) >= Math.max(...rates) * 0.75, hero + ' ' + rates);
   }
 });

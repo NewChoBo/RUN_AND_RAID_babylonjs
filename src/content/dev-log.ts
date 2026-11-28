@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T03:41+09:00',
+    tag: 'arena',
+    title: '허수아비 훈련장과 부활 직후 무적',
+    body: '게임시작 메뉴에 훈련장을 추가했습니다. 전투 중에 주자를 교체하고, 허수아비에 평타와 스킬을 맞히며 최근 피해와 누적 피해를 볼 수 있습니다. 훈련 중에는 분노가 가득 차 있어 궁극기를 시험할 수 있습니다. 경기에서 부활하면 1.5초 동안 피해와 상태이상을 막으며, 보호가 끝날 때까지 몸 주위에 금빛 광채가 나타납니다.',
+  },
+  {
     updatedAt: '2026-11-29T03:35+09:00',
     tag: 'lobby',
     title: '원작 일러스트와 주자 얼굴 화질 개선',

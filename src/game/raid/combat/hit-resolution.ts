@@ -13,6 +13,7 @@ import {
 import { wagonContact } from '../wagon.ts';
 import { interruptRaidTravel, limitRaidPlacement, raidRunnerHeight } from '../runner-motion.ts';
 import type { RaidHealingFlight, RaidHealthChange, RaidRunner, Runner } from '../raid-view.ts';
+import { raidRespawnProtected } from '../raid-view.ts';
 import { applyCrowdControl } from '../raid-control.ts';
 import { displaceRaidRunner } from './displacement.ts';
 export function raidBossBonusPercent(runners: readonly RaidRunner[], attackingTeam: number) {
@@ -136,7 +137,7 @@ export class RaidHitResolution {
           })
         : undefined;
       if (victim) {
-        if (victim.respawn) continue;
+        if (victim.respawn || raidRespawnProtected(victim, tick)) continue;
         const blocked = this.events(victim.slot).onIncomingHit?.(
           this.contexts[victim.slot]!,
           hit,
@@ -184,8 +185,10 @@ export class RaidHitResolution {
           if (!victim.barrier.amount) victim.barrier = null;
         }
       }
-      const damage = Math.min(victim.hp, remaining);
+      // A training target reports the full post-defense hit and resets for the next strike.
+      const damage = victim.trainingDummy ? remaining : Math.min(victim.hp, remaining);
       victim.hp -= damage;
+      if (victim.trainingDummy && victim.hp <= 0) victim.hp = this.contexts[victim.slot]!.stats.hp;
       this.#record(tick, hit, -damage, visual);
       if (attacker && hit.designated && damage > 0) attacker.lastStrike = victim.slot;
       chargeRageFromDamage(victim, damage);
@@ -196,7 +199,7 @@ export class RaidHitResolution {
         if (hit.rule.control) applyCrowdControl(victim, hit.rule.control);
         if (attacker && hit.rule.tauntTicks)
           victim.taunt = { from: attacker.slot, until: tick + hit.rule.tauntTicks };
-        if (attacker && (hit.rule.launchTicks || hit.rule.displacement)) {
+        if (attacker && !victim.trainingDummy && (hit.rule.launchTicks || hit.rule.displacement)) {
           if (hit.rule.launchTicks) {
             victim.launchFromHeight = raidRunnerHeight(victim);
             victim.dash = victim.leap = null;

@@ -1,0 +1,80 @@
+.raid-hud:not([data-training]) .raid-training-tools,
+.raid-hud[data-training]
+  :is(
+    .raid-score > .raid-team,
+    .raid-score > time,
+    .raid-enemy-respawns,
+    .raid-ping,
+    .raid-callout,
+    .raid-counter
+  ) {
+  display: none;
+}
+.raid-training-tools {
+  position: absolute;
+  inset-block-start: var(--hud-top);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  gap: clamp(6px, 1.5vw, 20px);
+  padding: 3px 7px;
+  border: 1px solid #baa57088;
+  border-radius: 5px;
+  background: #1d211ee5;
+  color: #f3ebd6;
+  pointer-events: auto;
+  white-space: nowrap;
+  font: 600 clamp(11px, 2.8dvh, 14px)/1.15 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.raid-training-tools label,
+.raid-training-tools dl {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin: 0;
+}
+.raid-training-tools :is(label > span, dt) {
+  font-size: 0.9em;
+  color: #ded1ac;
+}
+.raid-training-tools dd {
+  margin: 1px 0 0;
+  color: #fff5de;
+  font-weight: 750;
+}
+.raid-training-tools :is(select, button) {
+  min-height: 34px;
+  padding: 2px 7px;
+  border: 1px solid #9d906e;
+  border-radius: 3px;
+  background: #383c31;
+  color: #fff4da;
+  font: inherit;
+  cursor: pointer;
+}
+.raid-training-tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.raid-training-tools .ui-icon {
+  width: 1em;
+  height: 1em;
+}
+.raid-hud[data-training] .raid-announcements {
+  top: max(48px, 100%);
+}
+@media (max-width: 740px) {
+  .raid-training-tools label {
+    display: grid;
+    gap: 0;
+  }
+  .raid-training-tools label > span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+  }
+}

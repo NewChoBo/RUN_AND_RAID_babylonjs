@@ -342,7 +342,7 @@ test('a counter blocks the electric hit, Whirlwind resists its stun and a damage
   assert.equal(protectedRunner.runner.stunned, RAID_COUNTERS.low.stunTicks);
 });
 
-test('respawn protection halves electric damage and a shorter discharge cannot replace a longer stun', () => {
+test('a damage ward halves electric damage and a shorter discharge cannot replace a longer stun', () => {
   const { damage, stunTicks } = RAID_COUNTERS.low;
   for (const previousStun of [0, stunTicks + 8]) {
     const { match, runner, hp } = beforeFirstLowImpact('hammer');
@@ -352,6 +352,19 @@ test('respawn protection halves electric damage and a shorter discharge cannot r
     assert.equal(runner.hp, hp - Math.ceil(damage / 2));
     assert.equal(runner.stunned, Math.max(previousStun - 1, stunTicks));
   }
+});
+
+test('respawn invulnerability blocks both damage and stun from a live road discharge', () => {
+  const { match, runner, hp } = beforeFirstLowImpact('hammer');
+  runner.respawnInvulnerableUntil = match.tick + 2;
+  const rage = runner.rage;
+  match.step();
+  assert.equal(runner.hp, hp);
+  assert.equal(runner.rage, rage);
+  assert.equal(runner.stunned, 0);
+  assert.ok(
+    !match.healthChanges.some((change) => change.tick === match.tick && change.target === 0),
+  );
 });
 
 test('stagger holds steering and basic attacks, denies jumps and casts, then restores held movement while a subsequent stun bypasses stagger recovery', () => {

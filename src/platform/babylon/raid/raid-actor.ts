@@ -261,6 +261,15 @@ export function createRaidActor(
     power: 2,
   });
   shield.alpha = 0.13;
+  // Light the silhouette so the freshly revived runner and its facing stay readable.
+  const respawnWard = raidMaterial(scene, hero + ' respawn rim', '#ffdc88', 1);
+  respawnWard.disableLighting = true;
+  respawnWard.alpha = 0.07;
+  respawnWard.opacityFresnelParameters = new FresnelParameters({
+    leftColor: Color3.FromHexString('#c6c6c6'),
+    rightColor: Color3.Black(),
+    power: 1,
+  });
   const exhaust =
     hero === 'hof'
       ? MeshBuilder.CreateCylinder(
@@ -338,7 +347,11 @@ export function createRaidActor(
     }
     bar.setEnabled(!r.respawn);
     const vitals = healthMeter(r, tick);
-    ward.setEnabled(!corpse && (vitals.reducedDamage || vitals.barrier > 0 || vitals.guarding));
+    ward.setEnabled(
+      !corpse &&
+        (vitals.invulnerable || vitals.reducedDamage || vitals.barrier > 0 || vitals.guarding),
+    );
+    ward.material = vitals.invulnerable ? respawnWard : shield;
     if (exhaust) {
       exhaust.setEnabled(isJetFiring(r) && !r.respawn);
       exhaust.scaling.y = 0.95 + 0.18 * Math.sin((tick + subtick) * 1.7);

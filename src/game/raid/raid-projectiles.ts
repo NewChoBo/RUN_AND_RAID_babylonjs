@@ -90,6 +90,7 @@ export class RaidProjectiles {
     tick: number,
     height: (runner: RaidRunner) => number,
     strike: (caster: number, target: RaidTarget, skill: Skill, hit: HitRule) => void,
+    wagonPresent = true,
   ) {
     this.#active = this.#active.filter((p) => {
       const step = Math.min(p.remaining, p.metersPerTick);
@@ -97,14 +98,16 @@ export class RaidProjectiles {
         dz = p.dz * step;
       const contacts: { t: number; target: RaidTarget }[] = [];
       // Runner profiles already include the runner body. Only the extra blade width sweeps the hull.
-      const wagonTime = wagonProjectileContact(
-        p,
-        { x: p.x + dx, z: p.z + dz },
-        tick,
-        p.dx,
-        p.dz,
-        Math.max(0, p.attack.flight.contact.halfWidth - standardContact.halfWidth),
-      );
+      const wagonTime = wagonPresent
+        ? wagonProjectileContact(
+            p,
+            { x: p.x + dx, z: p.z + dz },
+            tick,
+            p.dx,
+            p.dz,
+            Math.max(0, p.attack.flight.contact.halfWidth - standardContact.halfWidth),
+          )
+        : null;
       if (wagonTime !== null) contacts.push({ t: wagonTime, target: 'wagon' });
       for (const r of runners) {
         if (r.respawn || r.team === runners[p.caster]!.team) continue;
@@ -158,6 +161,7 @@ export class RaidProjectiles {
             }
             const impact = { x, z };
             if (
+              wagonPresent &&
               target !== 'wagon' &&
               distance(impact, wagonContact(impact, tick - 1 + t)) <= p.attack.splashRadius
             )

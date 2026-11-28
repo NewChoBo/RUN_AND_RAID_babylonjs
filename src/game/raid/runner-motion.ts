@@ -109,7 +109,13 @@ export function interruptRaidTravel(r: Runner, cancelLeap: boolean) {
 /** Predict the next ground position, or sample an earlier pose within the active dash for its trail. */
 export function raidRunnerPositionAfter(r: RaidRunner, ticks: number): RaidPoint {
   // A runner locked in place keeps pace with the wagon, including during Full Moon's sweep.
-  if (r.stunned || r.launchDuration || (r.staggered && !r.leap) || r.heroView.rootedTicks)
+  if (
+    r.trainingDummy ||
+    r.stunned ||
+    r.launchDuration ||
+    (r.staggered && !r.leap) ||
+    r.heroView.rootedTicks
+  )
     return { x: r.x, z: r.z };
   const dash = r.dash;
   const motion = dash ?? r.leap;

@@ -17,6 +17,7 @@ import { createRaidWagonVisual } from './raid-wagon-visual.ts';
 import { raidMaterial } from './raid-material.ts';
 import type { RaidHealthChange } from '../../../game/raid/raid-view.ts';
 import { createRaidActor } from './raid-actor.ts';
+import { createRaidTrainingDummy } from './raid-training-dummy.ts';
 import { createQuarryMarks } from './raid-quarry-mark.ts';
 import { createRaidHealingEffects } from './raid-healing-effects.ts';
 import { createRaidFrozeEffects } from './raid-froze-effects.ts';
@@ -178,7 +179,9 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   const impact = new Vector3();
   const projected = new Vector3();
   let displayedView: RaidView | undefined;
+  let practiceDummy: ReturnType<typeof createRaidTrainingDummy> | undefined;
   function barHeight(slot: number) {
+    if (slot === displayedView?.training?.dummySlot && practiceDummy) return practiceDummy.height;
     const runner = displayedView?.runners[slot];
     return (runner && actors.get(runner.hero)?.barHeight) ?? 2.2 * RAID_RUNNER_SCALE;
   }
@@ -245,7 +248,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     const flash =
       Math.max(0, 1 - (frameTick - lastHit) / 3) * (reducedMotion.matches ? 0.22 : 0.65);
     const wreckTicks = match.result?.reason === 'destruction' ? endingTicks : undefined;
-    wagon.draw(carriage, roadTick, flash, wreckTicks);
+    if (!match.training) wagon.draw(carriage, roadTick, flash, wreckTicks);
     const positions = view.runners.map((r) => raidVisualRunnerPosition(r, subtick, !!ending));
     const runnerPosition = ending
       ? raidVisualRunnerPosition(match.runners[slot]!, 0, true)
@@ -265,16 +268,37 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     if (displayedMatch !== match) {
       pullback = 0;
       alliedBodies.length = rivalBodies.length = 0;
-      rivalBodies.push(wagon.body);
+      wagon.setVisible(!match.training);
+      practiceDummy?.hide();
+      if (!match.training) rivalBodies.push(wagon.body);
       for (const actor of actors.values()) actor.hide();
       for (const { hero, slot: target, team } of view.runners) {
+        if (target === match.training?.dummySlot) {
+          practiceDummy ??= createRaidTrainingDummy(scene, shadows);
+          rivalBodies.push({ target, meshes: practiceDummy.meshes });
+          continue;
+        }
         const actor = actorFor(hero);
         actor.prepareModel(outfits[target]);
         (team === localTeam ? alliedBodies : rivalBodies).push({ target, meshes: [actor.hit] });
       }
       displayedMatch = match;
     }
-    for (const r of view.runners)
+    for (const r of view.runners) {
+      if (r.slot === match.training?.dummySlot) {
+        const lastHit = view.healthChanges.reduce(
+          (last, change) =>
+            change.target === r.slot && change.amount < 0 ? Math.max(last, change.tick) : last,
+          -Infinity,
+        );
+        practiceDummy!.draw(
+          positions[r.slot]!,
+          raidRunnerHeight(r, subtick),
+          frameTick - lastHit,
+          reducedMotion.matches,
+        );
+        continue;
+      }
       actors
         .get(r.hero)!
         .draw(
@@ -290,6 +314,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
           endingTicks === undefined ? undefined : endingTicks / RAID_HZ,
           r.slot === slot && !match.result ? localRing : undefined,
         );
+    }
     effects(view, subtick, outfits, localTeam, reducedMotion.matches, roadTick);
     const jade = view.runners.find((r) => r.hero === 'jade' && !r.respawn);
     lightningOrb.setEnabled(!!jade);
@@ -304,7 +329,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     drawStatus(view, positions, subtick, localTeam, barHeight, reducedMotion.matches);
     drawTeamPings(view, positions, subtick, slot, barHeight, carriage, boss ? 5.85 : 4.4);
     const hazard = view.hazard;
-    if (boss && wreckTicks === undefined) {
+    if (boss && !match.training && wreckTicks === undefined) {
       const elapsed = hazard ? view.tick + subtick - hazard.startedAt : 0;
       const timing = hazard && RAID_COUNTERS[hazard.kind];
       const winding = !!timing && elapsed < timing.windup;

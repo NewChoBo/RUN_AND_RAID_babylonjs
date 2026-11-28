@@ -36,7 +36,7 @@ export class RaidSimulation {
 
   step() {
     this.#recorder?.sampleAspect(this.match);
-    driveRaidBots(this.match, this.#apply, this.#humans);
+    if (!this.match.training) driveRaidBots(this.match, this.#apply, this.#humans);
     this.match.step();
   }
 }

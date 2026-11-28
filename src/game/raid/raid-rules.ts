@@ -13,6 +13,8 @@ export const WAGON_HP = 6300;
 /** Count this knockout. Each runner starts a fresh progression in the next match. */
 export const raidRespawnTicks = (deaths: number) =>
   Math.min(35, 10 + 5 * Math.max(0, deaths - 1)) * RAID_HZ;
+// Preserve the restoration's 1.5 s protection window. Its original duration is unconfirmed.
+export const RAID_RESPAWN_INVULNERABILITY_TICKS = Math.round(1.5 * RAID_HZ);
 export const SKILL_COOLDOWNS = [150, 105, 210, 30] as const;
 export const RAID_LEAP_TICKS = 15;
 export const RAID_SKILL_RANGE = { field: 15, shot: 16, ward: 8, leap: 10 } as const;

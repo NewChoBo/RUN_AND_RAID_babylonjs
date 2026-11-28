@@ -45,6 +45,7 @@ import {
   RAID_HZ,
   RAID_LEAP_TICKS,
   RAID_PING_VISIBLE_TICKS,
+  RAID_RESPAWN_INVULNERABILITY_TICKS,
   RAID_SKILL_RANGE,
   RAID_TARGETS,
   ROUND_TICKS,
@@ -52,6 +53,7 @@ import {
   distance,
 } from './raid-rules.ts';
 import {
+  RAID_FRONT_Z,
   raidBrakeAfter,
   interruptRaidTravel,
   limitRaidDash,
@@ -60,7 +62,7 @@ import {
   raidRunnerHeight,
   raidRunnerPositionAfter,
 } from './runner-motion.ts';
-import { enemySlots, type RaidPing } from './raid-view.ts';
+import { enemySlots, raidRespawnProtected, type RaidPing } from './raid-view.ts';
 import type {
   RaidAction,
   RaidAim,
@@ -140,6 +142,7 @@ const makeRunner = (
   jetFuel: hero === 'hof' ? JET_CAPACITY : undefined,
   leap: null,
   respawn: 0,
+  respawnInvulnerableUntil: 0,
   basic: 0,
   cooldowns: [0, 0, 0, 0],
   shield: 0,
@@ -167,6 +170,25 @@ const makeRunner = (
 
 /** The authority advances exactly one tick per step. All damage in a tick resolves together. */
 export class RaidMatch implements RaidView {
+  #training?: { dummySlot: number; lastDamage: number; totalDamage: number };
+  get training(): RaidView['training'] {
+    return this.#training;
+  }
+  static trainingGround(hero: RaidHero, playerAspect?: () => number) {
+    // Rend has equal physical and magical defense and no passive response to an incoming hit.
+    const match = new RaidMatch([hero, 'rend'], playerAspect);
+    const [player, dummy] = match.#runners as [Runner, Runner];
+    player.x = 0;
+    player.z = RAID_FRONT_Z;
+    // In the chase view the player must not hide the target. Keep it inside the melee cone.
+    dummy.x = 1.35;
+    dummy.z = RAID_FRONT_Z + 1.7;
+    player.rage = 100;
+    dummy.team = 1;
+    dummy.trainingDummy = true;
+    match.#training = { dummySlot: dummy.slot, lastDamage: 0, totalDamage: 0 };
+    return match;
+  }
   readonly rulesVersion: number;
   readonly #runners: Runner[];
   readonly #heroes: RaidHeroRuntime[];
@@ -292,7 +314,7 @@ export class RaidMatch implements RaidView {
   }
   #active(slot: number) {
     const r = this.#runners[slot];
-    return r && !r.respawn && !this.#result ? r : undefined;
+    return r && !r.trainingDummy && !r.respawn && !this.#result ? r : undefined;
   }
   move(slot: number, side: number, brake: number) {
     const r = this.#active(slot);
@@ -312,7 +334,7 @@ export class RaidMatch implements RaidView {
     return startRaidJump(r, held === true);
   }
   #position(r: Runner, target: RaidTarget, from: RaidPoint = r): RaidPoint | Runner | undefined {
-    if (target === 'wagon') return wagonContact(from, this.tick);
+    if (target === 'wagon') return this.#training ? undefined : wagonContact(from, this.tick);
     const other = this.#runners[target];
     return other && other.team !== r.team && !other.respawn ? other : undefined;
   }
@@ -409,10 +431,13 @@ export class RaidMatch implements RaidView {
           .filter((ally) => this.#inHealingArea(r, ally, p, radius))
           .map((ally) => ally.slot),
       controlImmune: () =>
-        r.controlGuardUntil > this.tick || !!this.#heroes[r.slot]!.events.resistsControl?.(r),
+        raidRespawnProtected(r, this.tick) ||
+        r.controlGuardUntil > this.tick ||
+        !!this.#heroes[r.slot]!.events.resistsControl?.(r),
       height: raidRunnerHeight,
       targetPoint: (id, from = r) => {
         if (id !== 'wagon') return this.#runners[id] ?? null;
+        if (this.#training) return null;
         const nearest = wagonContact(from, this.tick);
         return this.#visibleWagonSide(r, nearest, raidAimPullback('target')) ?? nearest;
       },
@@ -490,7 +515,7 @@ export class RaidMatch implements RaidView {
   }
   callTarget(slot: number, intent: RaidTarget | RaidPing) {
     const r = this.#runners[slot];
-    if (!r || this.#result) return false;
+    if (!r || this.#result || this.#training) return false;
     const until = this.tick + RAID_PING_VISIBLE_TICKS;
     if (intent === 'advance' || intent === 'retreat') {
       this.#calls[r.team] = { from: slot, movement: intent, until };
@@ -670,7 +695,7 @@ export class RaidMatch implements RaidView {
     const cooldown = hero.cast(c, resolved) ?? raidSkillCooldown(r.hero, skill);
     this.#faceNewActions(firstCue, facing);
     if (facing !== undefined && r.dash && r.dash !== previousDash) r.dash.facing = facing;
-    if (spendRage) r.rage = 0;
+    if (spendRage && !this.#training) r.rage = 0;
     hero.events.onCast?.(c, skill);
     if (!finishingDash && !landing) r.cooldownDurations[skill] = r.cooldowns[skill] = cooldown;
     return true;
@@ -701,6 +726,7 @@ export class RaidMatch implements RaidView {
   }
   #basicTarget(r: Runner, target: RaidTarget) {
     if (target === 'wagon') {
+      if (this.#training) return;
       const point = wagonSectorContact(r, this.tick, RAID_BASIC_HALF_ANGLE);
       return point ? this.#visibleWagonSide(r, point) : undefined;
     }
@@ -759,7 +785,10 @@ export class RaidMatch implements RaidView {
           r.z = -6;
           if (previous) previous[r.slot] = { x: r.x, z: r.z, height: 0 };
           this.#heroes[r.slot]!.events.onRespawn?.(this.#contexts[r.slot]!);
-          r.shield = 45;
+          if (this.rulesVersion >= 43) {
+            r.shield = 0;
+            r.respawnInvulnerableUntil = this.tick + RAID_RESPAWN_INVULNERABILITY_TICKS;
+          } else r.shield = 45;
         }
         continue;
       }
@@ -801,6 +830,7 @@ export class RaidMatch implements RaidView {
         this.#record(r, skill, impact, 'ground', { facing: raidPointFacing(from, to) });
         this.#impact(r, skill, 'land', impact);
       } else if (
+        !r.trainingDummy &&
         !r.respawn &&
         !r.leap &&
         !r.basic &&
@@ -826,7 +856,7 @@ export class RaidMatch implements RaidView {
       if (!r.respawn) events.onBeforeHits?.(combat);
       events.advanceProjectiles?.(combat);
     }
-    this.#boss.step(this.#tick, this.runners, raidRunnerHeight, this.#bossHit);
+    if (!this.#training) this.#boss.step(this.#tick, this.runners, raidRunnerHeight, this.#bossHit);
     if (previous)
       this.#projectiles.step(
         this.runners,
@@ -838,10 +868,23 @@ export class RaidMatch implements RaidView {
           if (!this.#heroes[slot]!.events.onProjectileContact?.(c, target, skill))
             c.strike(target, hit, skill);
         },
+        !this.#training,
       );
     this.#iceLances.step(this.#contexts, this.runners, this.tick);
     this.#fields.step(this.tick, this.#contexts);
     this.#hits.resolve(this.tick);
+    if (this.#training) {
+      for (const change of this.healthChanges) {
+        if (
+          change.tick !== this.tick ||
+          change.target !== this.#training.dummySlot ||
+          change.amount >= 0
+        )
+          continue;
+        this.#training.lastDamage = -change.amount;
+        this.#training.totalDamage -= change.amount;
+      }
+    }
     // Release at the end of the charge tick, from the caster's current position.
     // The first flight step always belongs to the next tick, even when other bolts are in flight.
     for (const [slot, shot] of this.#charging) {
@@ -874,6 +917,7 @@ export class RaidMatch implements RaidView {
       )
         this.#calls[team] = null;
     }
+    if (this.#training) return;
     const [blue, red] = this.#hits.damage;
     // Read the settled tick. A tie preserves the last outright lead, including on the final tick.
     if (blue !== red) {

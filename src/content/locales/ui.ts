@@ -161,6 +161,7 @@ const english = {
   joinByCode: 'Join a room',
   enterCode: 'Enter room code',
   offlinePractice: 'Offline bot practice',
+  trainingGround: 'Training ground',
   lockedPicks: 'Picks locked',
   blueTeam: 'BLUE',
   redTeam: 'RED',

@@ -6,7 +6,7 @@ import type { RaidDirection } from '../game/raid/raid-projectiles.ts';
 export type AimPoint = Pick<PointerEvent, 'clientX' | 'clientY'>;
 export type RaidAimInput = AimPoint | RaidDirection;
 export type RaidAimFeedback = RaidAim & {
-  targetName?: RaidHero | 'wagon';
+  targetName?: RaidHero | 'wagon' | 'trainingDummy';
   limitedCursor?: AimPoint;
 };
 export function aimFeedback(aim: RaidAimFeedback) {

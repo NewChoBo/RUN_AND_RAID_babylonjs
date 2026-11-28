@@ -29,6 +29,7 @@ export function presentRaidTakeoffs(view: RaidView, subtick: number, immediateSl
   // RaidMatch exposes its state through getters. Only the rendered runners are copied.
   return {
     tick: view.tick,
+    ...(view.training && { training: view.training }),
     runners,
     actions: view.actions,
     healthChanges: view.healthChanges,

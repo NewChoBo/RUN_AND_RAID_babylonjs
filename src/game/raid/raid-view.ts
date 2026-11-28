@@ -103,6 +103,7 @@ export interface RaidAction {
 }
 
 export interface Runner extends RaidPoint, RaidControl {
+  trainingDummy?: true;
   air: AirMovement | null;
   jetFuel?: number;
   readonly spinTicks: number;
@@ -144,6 +145,7 @@ export interface Runner extends RaidPoint, RaidControl {
     elapsed: number;
   }> | null;
   respawn: number;
+  respawnInvulnerableUntil: number;
   basic: number;
   cooldowns: number[];
   shield: number;
@@ -162,10 +164,18 @@ export interface Runner extends RaidPoint, RaidControl {
   deaths: number;
   assists: number;
 }
+/** Aiming at a protected runner is allowed. Status and damage are checked on contact. */
+export function raidRespawnProtected(
+  target: (RaidPoint & { readonly respawnInvulnerableUntil?: number }) | undefined,
+  tick: number,
+) {
+  return tick < (target?.respawnInvulnerableUntil ?? 0);
+}
 export type RaidRunner = Readonly<Omit<Runner, 'cooldowns'>> & {
   readonly cooldowns: readonly number[];
 };
 export interface RaidView {
+  readonly training?: Readonly<{ dummySlot: number; lastDamage: number; totalDamage: number }>;
   readonly iceLances: readonly RaidIceLance[];
   readonly healingFlights: readonly RaidHealingFlight[];
   readonly healthChanges: readonly RaidHealthChange[];

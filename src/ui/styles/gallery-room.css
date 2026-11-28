@@ -638,6 +638,7 @@
   min-height: clamp(44px, 10.5dvh, 58px);
   font-size: clamp(0.9rem, 3dvh, 1.15rem);
 }
+#match-menu .training-entry,
 #match-menu .match-options > :last-child {
   grid-column: 1 / -1;
 }
