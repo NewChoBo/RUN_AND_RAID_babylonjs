@@ -2,7 +2,7 @@ import { Mesh, VertexBuffer, VertexData, type Scene } from '@babylonjs/core';
 import type { RaidHero } from '../../../game/raid/heroes/hero-id.ts';
 
 /** Both battle skins contain the separately authored right hand, rigidly weighted to these bones. */
-function copyHand(body: Mesh) {
+function copyHand(body: Mesh, name: string) {
   const handBones = new Set(
     body
       .skeleton!.bones.filter((bone) => bone.name === 'Rhand_bn' || bone.name.startsWith('Rfinger'))
@@ -40,7 +40,7 @@ function copyHand(body: Mesh) {
   vertices.normals = directions;
   vertices.uvs = texture;
   vertices.indices = faces;
-  const mesh = new Mesh('Drizz flying hand', body.getScene());
+  const mesh = new Mesh(name, body.getScene());
   vertices.applyToMesh(mesh);
   mesh.material = body.material;
   mesh.isPickable = false;
@@ -53,14 +53,14 @@ function copyHand(body: Mesh) {
   return mesh;
 }
 
-export function createDrizzHand(scene: Scene) {
+export function createDrizzHand(scene: Scene, name = 'Drizz flying hand') {
   let body: Mesh | undefined, hand: Mesh | undefined;
   let owner: RaidHero | undefined;
   return {
     hide() {
       hand?.setEnabled(false);
     },
-    draw(hero: RaidHero, x: number, z: number, yaw: number) {
+    draw(hero: RaidHero, x: number, z: number, yaw: number, height = 1, opacity = 1) {
       if (hero !== owner || !body || body.isDisposed()) {
         hand?.dispose();
         owner = hero;
@@ -68,12 +68,13 @@ export function createDrizzHand(scene: Scene) {
           .getTransformNodeByName(hero + ' facing')
           ?.getChildMeshes()
           .find((part): part is Mesh => part instanceof Mesh && !!part.skeleton);
-        hand = body && copyHand(body);
+        hand = body && copyHand(body, name);
       }
       if (!hand) return false;
       hand.setEnabled(true);
-      hand.position.set(x, 1, z);
+      hand.position.set(x, height, z);
       hand.rotation.y = yaw;
+      hand.visibility = opacity;
       return true;
     },
   };

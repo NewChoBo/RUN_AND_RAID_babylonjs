@@ -121,7 +121,13 @@ export interface Runner extends RaidPoint, RaidControl {
   hero: RaidHero;
   hp: number;
   /** Visual offset from the resolved combat position during a push or pull. */
-  displacement?: { readonly x: number; readonly z: number; readonly remaining: number };
+  displacement?: {
+    /** Source slot for effects attached to the moving body. */
+    readonly from: number;
+    readonly x: number;
+    readonly z: number;
+    readonly remaining: number;
+  };
   rage: number;
   readonly rageLoadout: RaidRageLoadout;
   lastStrike: RaidTarget | null;

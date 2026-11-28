@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T02:35+09:00',
+    tag: 'arena',
+    title: '드리즈 어둠손아귀의 명중과 회수 효과',
+    body: '어둠손아귀가 적을 끌어오면 드리즈의 오른손이 상대를 붙잡은 채 돌아오고 둘 사이의 보랏빛 궤적이 짧아집니다. 보호막이 피해를 전부 흡수해도 끌리는 손이 보입니다. 파멸의 주먹으로 드리즈 자신이 돌진할 때는 주먹 앞이 잠시 빛납니다.',
+  },
+  {
     updatedAt: '2026-11-29T02:23+09:00',
     tag: 'arena',
     title: '그래픽 품질에 따른 마차 반사광과 전투 그림자',

@@ -11,10 +11,11 @@ export function raidDisplacedPosition(point: RaidPoint, r: RaidRunner, subtick =
   return { x: point.x + offset.x * weight, z: point.z + offset.z * weight };
 }
 
-export function displaceRaidRunner(r: Runner, to: RaidPoint) {
+export function displaceRaidRunner(r: Runner, to: RaidPoint, fromSlot: number) {
   if (r.x === to.x && r.z === to.z) return;
   const from = raidDisplacedPosition(r, r);
   r.displacement = {
+    from: fromSlot,
     x: from.x - to.x,
     z: from.z - to.z,
     remaining: RAID_IMPACT_FEEDBACK.displacementTicks,

@@ -46,12 +46,14 @@ test('shielded pushes keep the body continuous on a second hit and settle at the
     false,
   );
   assert.equal(target.z, 4.5);
+  assert.equal(target.displacement.from, 0);
   assert.equal(raidVisualRunnerPosition(target, 0, false).z, 2);
   const next = raidVisualRunnerPosition(target, 1, false).z;
   assert.ok(next > 2 && next < target.z);
   assert.ok(m.cast(1, 0));
   m.step();
   assert.equal(target.z, 7);
+  assert.equal(target.displacement.from, 1);
   assert.equal(raidVisualRunnerPosition(target, 0, false).z, next);
   let previous = next;
   for (let tick = 0; tick < RAID_IMPACT_FEEDBACK.displacementTicks; tick++) {

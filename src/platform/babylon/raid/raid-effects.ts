@@ -14,6 +14,7 @@ import { createRaidArrowRain } from './raid-arrow-rain.ts';
 import { createSwiftDaggerFx } from './raid-swift-dagger.ts';
 import { createIgnitionFx, createFlame, createFlameMaterial } from './raid-ignition.ts';
 import { createFlyingShots } from './raid-flying-shots.ts';
+import { createDrizzGrasp } from './raid-drizz-grasp.ts';
 import { raidLightMaterial } from './raid-light-sprite.ts';
 import { createRaidDashWind, type DashShoulders } from './raid-dash-wind.ts';
 import { createShadowBlades } from './raid-shadow-blades.ts';
@@ -93,6 +94,7 @@ export function createRaidEffects(
   shoulders?: (hero: RaidHero) => DashShoulders | undefined,
 ) {
   const drawDashWind = createRaidDashWind(scene, shoulders);
+  const drawDrizzGrasp = createDrizzGrasp(scene, shoulders);
   const drawTurrets = createHofTurrets(scene);
   const drawAirArrows = createAirArrows(scene);
   const drawSwiftDagger = createSwiftDaggerFx(scene);
@@ -408,6 +410,7 @@ export function createRaidEffects(
     roadTick = view.tick + subtick,
   ) => {
     drawDashWind(view, subtick);
+    drawDrizzGrasp(view, subtick, localTeam, reducedMotion, roadTick);
     drawTurrets(view, subtick, outfits, roadTick, reducedMotion);
     drawAirArrows(view, subtick, roadTick);
     drawSwiftDagger(view, subtick, roadTick);

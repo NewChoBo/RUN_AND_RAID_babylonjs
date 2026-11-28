@@ -201,7 +201,7 @@ export class RaidHitResolution {
               x: origin.x + (separation ? dx / separation : 0) * reach,
               z: origin.z + (separation ? dz / separation : 1) * reach,
             });
-            displaceRaidRunner(victim, to);
+            displaceRaidRunner(victim, to, attacker.slot);
           }
         }
       }
