@@ -30,7 +30,10 @@ export type SkillInfo =
   | (SkillDefinition<'pulse', NonAttacking | AreaAttack<'cast' | 'counter' | 'spinPulse'>> & {
       readonly recastDuringDash?: never;
     })
-  | (RangedSkill<'pulse', AreaAttack<'dashEnd'>> & { readonly recastDuringDash: true })
+  | (RangedSkill<'pulse', AreaAttack<'dashEnd'>> & {
+      readonly recastDuringDash: true;
+      readonly travelFrame?: 'wagon';
+    })
   | RangedSkill<'ward', NonAttacking>
   | (RangedSkill<'target', DirectAttack | DashStrike | HomingAttack | NonAttacking> & {
       readonly allowAlly?: true | 'includingSelf';

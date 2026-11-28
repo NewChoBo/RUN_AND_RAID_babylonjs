@@ -11,11 +11,7 @@ import {
 import type { RaidHero } from '../../../game/raid/heroes/hero-id.ts';
 import { actionLocked } from '../../../game/raid/raid-control.ts';
 import type { RaidView, Skill } from '../../../game/raid/raid-view.ts';
-import {
-  raidRoadTravel,
-  raidRunnerHeight,
-  raidRunnerPositionAfter,
-} from '../../../game/raid/runner-motion.ts';
+import { raidRunnerHeight, raidRunnerPositionAfter } from '../../../game/raid/runner-motion.ts';
 
 const rushSkill: Partial<Record<RaidHero, Skill>> = {
   swift: 1,
@@ -133,13 +129,16 @@ export function createRaidDashWind(
         raidRunnerHeight(r, subtick) > 0
       )
         continue;
-      // The caster and the chase camera use wagon-relative metres. The dash endpoint is a road tile.
-      const dx = dash.to.x - dash.from.x,
-        dz = dash.to.z - dash.from.z - raidRoadTravel(dash.ticks);
-      const speed = Math.hypot(dx, dz) / dash.ticks;
       const age = dash.elapsed + subtick;
       const style = r.hero === 'swift' || r.hero === 'kaiken' ? r.hero : 'standard';
-      const length = Math.min(2, speed * Math.min(age, windProfiles[style].trailTicks));
+      const center = raidRunnerPositionAfter(r, subtick);
+      const tail = raidRunnerPositionAfter(
+        r,
+        subtick - Math.min(age, windProfiles[style].trailTicks),
+      );
+      const dx = center.x - tail.x,
+        dz = center.z - tail.z;
+      const length = Math.min(2, Math.hypot(dx, dz));
       if (length < 0.1 || age >= dash.ticks) continue;
       const yaw = Math.atan2(dx, dz);
       const acrossX = Math.cos(yaw),
@@ -149,7 +148,6 @@ export function createRaidDashWind(
         pose.left.computeWorldMatrix(true).getTranslationToRef(left);
         pose.right.computeWorldMatrix(true).getTranslationToRef(right);
       } else {
-        const center = raidRunnerPositionAfter(r, subtick);
         left.set(center.x - acrossX * 0.29, 0.76, center.z - acrossZ * 0.29);
         right.set(center.x + acrossX * 0.29, 1, center.z + acrossZ * 0.29);
       }

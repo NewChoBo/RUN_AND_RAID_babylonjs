@@ -1,4 +1,4 @@
-import { stats, crescent, risingMoon } from '../../../content/raid/heroes/kaiken.ts';
+import { stats, crescent, risingMoon, fullMoonDash } from '../../../content/raid/heroes/kaiken.ts';
 import { defineHero } from './hero-definition.ts';
 
 import { projectile, spin } from '../skills/skill-effects.ts';
@@ -16,7 +16,6 @@ const moonDance = {
   area: { kind: 'circle', radius: 8 },
   hit: { powerScale: 2 },
 } as const satisfies AreaAttack;
-const dashRange = 5.5;
 export const FULL_MOON_SPIN_TICKS = 16;
 class Kaiken implements HeroEvents {
   readonly view = { rootedTicks: 0, rootDuration: FULL_MOON_SPIN_TICKS };
@@ -46,7 +45,8 @@ export const kaiken = defineHero(stats, () => new Kaiken(), [
   projectile(risingMoon, { powerScale: 2 }),
   {
     kind: 'pulse',
-    range: dashRange,
+    range: fullMoonDash.range,
+    travelFrame: 'wagon',
     recastDuringDash: true,
     attack: fullMoon,
     apply(combat) {
@@ -58,10 +58,10 @@ export const kaiken = defineHero(stats, () => new Kaiken(), [
       combat.dash(
         2,
         {
-          x: combat.self.x + Math.sin(yaw) * dashRange,
-          z: combat.self.z + Math.cos(yaw) * dashRange,
+          x: combat.self.x + Math.sin(yaw) * fullMoonDash.range,
+          z: combat.self.z + Math.cos(yaw) * fullMoonDash.range,
         },
-        18,
+        fullMoonDash.ticks,
       );
     },
   },

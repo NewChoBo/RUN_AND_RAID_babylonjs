@@ -354,6 +354,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
               : { skill, target: hit.target };
     if (!order('cast', payload)) return;
     aiming = null;
+    course.showAim(null);
     hud.update(match, null, slot);
   }
   function previewSkill(skill: Skill, event: RaidAimInput) {

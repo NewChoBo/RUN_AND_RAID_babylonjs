@@ -26,7 +26,7 @@ import {
   visibleWagonSide,
 } from './raid-sight.ts';
 import { WAGON_BODY, wagonCenter, wagonContact, wagonSectorContact } from './wagon.ts';
-import { raidActiveAction, raidFacing } from './raid-facing.ts';
+import { raidActiveAction, raidAimFacing, raidFacing, raidPointFacing } from './raid-facing.ts';
 import {
   HEROES,
   heroCatalog,
@@ -205,7 +205,7 @@ export class RaidMatch implements RaidView {
     return this.#projectiles.ended;
   }
   #sequence = 0;
-  #actions: RaidAction[] = [];
+  #actions: (RaidAction & { facing?: number })[] = [];
   readonly #fields = new RaidFields();
   get actions(): readonly RaidAction[] {
     return this.#actions;
@@ -521,7 +521,7 @@ export class RaidMatch implements RaidView {
     skill: RaidAction['skill'],
     point: RaidPoint,
     phase?: RaidAction['phase'],
-    detail?: Pick<RaidAction, 'lines' | 'comboStep' | 'basicSpeed'>,
+    detail?: Pick<RaidAction, 'lines' | 'comboStep' | 'basicSpeed' | 'facing'>,
   ) {
     const target = this.#runners.find((other) => other === point);
     const rule = skill === 'basic' ? undefined : raidSkill(r.hero, skill);
@@ -562,6 +562,10 @@ export class RaidMatch implements RaidView {
     this.#actions.push(action);
     return action;
   }
+  #faceNewActions(first: number, facing: number | undefined) {
+    if (facing === undefined) return;
+    for (let i = first; i < this.#actions.length; i++) this.#actions[i]!.facing = facing;
+  }
   #cancelCharge(slot: number) {
     const shot = this.#charging.get(slot);
     if (shot) {
@@ -572,20 +576,25 @@ export class RaidMatch implements RaidView {
   #startDash(r: Runner, skill: Skill, desired: RaidPoint, ticks: number, target?: RaidTarget) {
     const rule = raidSkill(r.hero, skill);
     const aerialVolley = 'travelTicks' in rule && rule.aerialVolley;
-    const to = limitRaidDash(r, desired, aerialVolley ? 0 : ticks);
+    const formationTarget =
+      'travelFrame' in rule && rule.travelFrame === 'wagon' ? desired : undefined;
+    const to = limitRaidDash(r, desired, aerialVolley || formationTarget ? 0 : ticks);
     const takeoffHeight = aerialVolley ? raidRunnerHeight(r) : undefined;
     if (aerialVolley) {
       r.jumping = 0;
       r.air = null;
     }
-    this.#record(r, skill, to, 'dash');
+    const facing = raidPointFacing(r, desired);
+    this.#record(r, skill, to, 'dash', { facing });
     const struck = raidSkill(r.hero, skill).attack.kind === 'dashPath' ? [] : undefined;
     r.dash = {
       skill,
+      facing,
       from: { x: r.x, z: r.z },
       to,
       elapsed: 0,
       ticks,
+      formationTarget,
       target,
       struck,
       aerialVolley,
@@ -604,7 +613,7 @@ export class RaidMatch implements RaidView {
       return true;
     }
     const c = this.#contexts[slot]!;
-    const { resolved } = resolveSkill(
+    const { resolved, preview } = resolveSkill(
       c,
       rule,
       skill,
@@ -620,7 +629,13 @@ export class RaidMatch implements RaidView {
     this.#cancelCharge(slot);
     const finishingDash = !!r.dash && rule.kind === 'pulse' && rule.recastDuringDash;
     const landing = skill === 2 && !!r.heroView.escapeTicks;
+    // Capture the player's aim before a blink, recoil or road constraint moves the caster.
+    const facing = raidAimFacing(preview);
+    const firstCue = this.#actions.length;
+    const previousDash = r.dash;
     const cooldown = hero.cast(c, resolved) ?? raidSkillCooldown(r.hero, skill);
+    this.#faceNewActions(firstCue, facing);
+    if (facing !== undefined && r.dash && r.dash !== previousDash) r.dash.facing = facing;
     if (spendRage) r.rage = 0;
     hero.events.onCast?.(c, skill);
     if (!finishingDash && !landing) r.cooldownDurations[skill] = r.cooldowns[skill] = cooldown;
@@ -645,7 +660,9 @@ export class RaidMatch implements RaidView {
   #finishDash(r: Runner) {
     const dash = r.dash!;
     r.dash = null;
+    const firstCue = this.#actions.length;
     this.#heroes[r.slot]!.events.onDashEnd?.(this.#contexts[r.slot]!, dash.target);
+    this.#faceNewActions(firstCue, dash.facing ?? raidPointFacing(dash.from, dash.to));
     this.#impact(r, dash.skill, 'dashEnd', r, dash.target);
   }
   #basicTarget(r: Runner, target: RaidTarget) {
@@ -744,10 +761,10 @@ export class RaidMatch implements RaidView {
         }
         if (++dash.elapsed === dash.ticks) this.#finishDash(r);
       } else if (r.leap?.elapsed === RAID_LEAP_TICKS) {
-        const { skill, to, elapsed } = r.leap;
+        const { skill, from, to, elapsed } = r.leap;
         const impact = raidGroundPointAfter(to, elapsed);
         r.leap = null;
-        this.#record(r, skill, impact, 'ground');
+        this.#record(r, skill, impact, 'ground', { facing: raidPointFacing(from, to) });
         this.#impact(r, skill, 'land', impact);
       } else if (
         !r.respawn &&

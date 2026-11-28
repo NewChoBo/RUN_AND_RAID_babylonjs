@@ -89,7 +89,7 @@ export function raidRunnerHeight(r: RaidRunner, subtick = 0) {
         r.launchDuration || (r.heroView.escapeTicks ? 2 * RAID_HZ : RAID_JUMP_TICKS),
       );
 }
-/** Predict up to one tick from the current ground position for both the match and the camera. */
+/** Predict the next ground position, or sample an earlier pose within the active dash for its trail. */
 export function raidRunnerPositionAfter(r: RaidRunner, ticks: number): RaidPoint {
   if (r.stunned || r.launchDuration || (r.staggered && !r.leap)) return { x: r.x, z: r.z };
   if (r.heroView.rootedTicks)
@@ -97,8 +97,6 @@ export function raidRunnerPositionAfter(r: RaidRunner, ticks: number): RaidPoint
   const dash = r.dash;
   const motion = dash ?? r.leap;
   if (motion) {
-    // Skill endpoints are road positions sampled in the wagon frame when the cast starts.
-    // Convert the interpolated position back into the current frame exactly once.
     const { from, to, elapsed } = motion;
     const duration = dash?.ticks ?? RAID_LEAP_TICKS;
     const age = Math.min(duration, elapsed + ticks);
@@ -107,11 +105,10 @@ export function raidRunnerPositionAfter(r: RaidRunner, ticks: number): RaidPoint
       return { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
     }
     const t = age / duration;
-    const end = dash ? to : limitRaidPlacement(to, duration);
-    return raidGroundPointAfter(
-      { x: from.x + (end.x - from.x) * t, z: from.z + (end.z - from.z) * t },
-      age,
-    );
+    const end = dash ? (dash.formationTarget ?? to) : limitRaidPlacement(to, duration);
+    const point = { x: from.x + (end.x - from.x) * t, z: from.z + (end.z - from.z) * t };
+    // Full Moon keeps its speed up to the wall and can still be tapped there to spin.
+    return dash?.formationTarget ? limitRaidDash(from, point, 0) : raidGroundPointAfter(point, age);
   }
   // Keep steering intent through a stagger so held controls resume on recovery.
   const speed = (1 - (activeSlow(r)?.percent ?? 0) / 100) * (r.hasteTicks ? 1.2 : 1);

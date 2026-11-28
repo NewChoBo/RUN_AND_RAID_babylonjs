@@ -11,11 +11,15 @@ import type { RaidIceLance } from './raid-ice-lances.ts';
 import type { ProjectileProfile } from './skills/attack-rule.ts';
 export interface RaidDash {
   skill: Skill;
-  // Road endpoints in the wagon frame at cast time, including the sampled aim of a targeted dash.
+  /** Aim at release can differ from travel, for instance for recoil or a wall-clipped dash. */
+  facing?: number;
+  // Endpoints at cast time. Ground dashes track the road unless a formation target is supplied.
   from: RaidPoint;
   to: RaidPoint;
   elapsed: number;
   ticks: number;
+  /** Unbounded aim relative to the wagon. Only the body stops at an arena edge. */
+  readonly formationTarget?: RaidPoint;
   target?: RaidTarget;
   readonly aerialVolley?: boolean;
   readonly takeoffHeight?: number;
@@ -76,6 +80,7 @@ export interface RaidAim {
 export type Team = 0 | 1;
 export interface RaidAction {
   readonly visual: RaidAttackVisual;
+  readonly facing?: number;
   readonly fieldTicks?: number;
   readonly basicSpeed?: number;
   readonly cancelledAt?: number;

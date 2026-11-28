@@ -29,6 +29,7 @@ import { createRaidCounterVisual } from './raid-counter-visual.ts';
 import { createRaidEffects } from './raid-effects.ts';
 import { hitRaidTarget, nearestRaidTarget, type RaidTargetBody } from './raid-target-pick.ts';
 import { createRaidAimGuide } from './raid-aim-guide.ts';
+import { raidAimFacing } from '../../../game/raid/raid-facing.ts';
 import { pickRaidGroundAim } from './raid-ground-aim.ts';
 import { createRaidCauseway } from './raid-causeway.ts';
 import { createRaidHorizon } from './raid-horizon.ts';
@@ -239,8 +240,10 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   basicRange.isPickable = false;
   const drawAim = createRaidAimGuide(scene);
   let aimKind: RaidAim['kind'] | undefined;
+  let aimFacing: number | undefined;
   function showAim(aim: RaidAim | null) {
     aimKind = aim?.kind;
+    aimFacing = aim ? raidAimFacing(aim) : undefined;
     canvas.classList.toggle('raid-placement-aim', aimKind === 'field' || aimKind === 'leap');
     drawAim(aim);
   }
@@ -349,6 +352,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
           dt,
           localTeam,
           waitingSeconds,
+          r.slot === slot && !view.result ? aimFacing : undefined,
         );
     effects(view, subtick, outfits, localTeam, reducedMotion.matches);
     const jade = view.runners.find((r) => r.hero === 'jade' && !r.respawn);

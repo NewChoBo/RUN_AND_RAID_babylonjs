@@ -28,7 +28,7 @@ import {
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { raidColors, raidMaterial } from './raid-material.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
-import { raidActiveAction, raidFacing } from '../../../game/raid/raid-facing.ts';
+import { raidActiveAction, raidActionFacing } from '../../../game/raid/raid-facing.ts';
 import { RAID_JUMP_TICKS, raidCorpsePose } from '../../../game/raid/runner-motion.ts';
 import { RaidActionPlayback } from './raid-action-playback.ts';
 import {
@@ -297,6 +297,7 @@ export function createRaidActor(
     dt: number,
     localTeam = 0,
     waitingSeconds?: number,
+    aimFacing?: number,
   ) {
     const now = tick + subtick;
     if (orb) {
@@ -386,7 +387,8 @@ export function createRaidActor(
       return { clip, duration: motion?.duration(clip) ?? 0, start };
     });
     const groundedStun = r.stunned > 0 && !r.jumping && !r.leap;
-    const facing = groundedStun ? 0 : raidFacing(r, pose?.cue ?? active);
+    const cue = pose?.cue ?? active;
+    const facing = groundedStun ? undefined : (aimFacing ?? raidActionFacing(r, cue));
     function drawGait(walk: boolean) {
       const gait = modeClip('shieldRun', walk ? 'walk' : 'run');
       motion?.gait(
@@ -457,8 +459,16 @@ export function createRaidActor(
       const elapsed = (5 * RAID_HZ - r.heroView.orbTicks + subtick) / RAID_HZ;
       motion.loop('orbLoop', Math.max(0, elapsed - motion.duration('fury')), dt);
     } else drawGait(!!r.slowed || r.appliedBrake >= 0.5);
-    const turn = facing - rig.rotation.y;
-    rig.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 20);
+    // Align the release frame immediately. Basic attacks and the running gait keep their turn.
+    if (
+      facing !== undefined &&
+      (aimFacing !== undefined || r.dash || r.leap || cue?.skill !== 'basic')
+    )
+      rig.rotation.y = facing;
+    else {
+      const turn = (groundedStun ? 0 : (facing ?? r.side * 0.25)) - rig.rotation.y;
+      rig.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 20));
+    }
     bladeTrail?.draw(swing, now, root.position, (r.heroView.empoweredUntil ?? 0) > tick);
   }
   return {

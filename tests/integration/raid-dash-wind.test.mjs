@@ -9,11 +9,7 @@ import {
   Vector3,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
-import {
-  RaidMatch,
-  raidRoadTravel,
-  raidRunnerPositionAfter,
-} from '../../src/game/raid/raid-match.ts';
+import { RaidMatch, raidRunnerPositionAfter } from '../../src/game/raid/raid-match.ts';
 import { createRaidDashWind } from '../../src/platform/babylon/raid/raid-dash-wind.ts';
 import { ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
 
@@ -24,6 +20,7 @@ test('wind follows the actual ground dash, disappears on early recast, and reuse
     draw = createRaidDashWind(scene);
   const match = new RaidMatch('kaiken'),
     runner = match.runners[0];
+  assert.ok(match.cast(0, 0, { dx: 0.6, dz: -0.8 }));
   assert.ok(match.cast(0, 2));
   draw(match, 0);
   assert.equal(scene.meshes.length, 0);
@@ -35,9 +32,8 @@ test('wind follows the actual ground dash, disappears on early recast, and reuse
   const second = scene.meshes[1];
   const midpoint = Vector3.Center(wind.position, second.position);
   assert.ok(Vector3.Distance(midpoint, new Vector3(x, 0.88, z)) < 1e-6);
-  assert.equal(
-    wind.rotation.y,
-    Math.atan2(dash.to.x - dash.from.x, dash.to.z - dash.from.z - raidRoadTravel(dash.ticks)),
+  assert.ok(
+    Math.abs(wind.rotation.y - Math.atan2(dash.to.x - dash.from.x, dash.to.z - dash.from.z)) < 1e-8,
   );
   const length = wind.scaling.z;
   draw(match, 0.5);

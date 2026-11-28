@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-28T23:40+09:00',
+    tag: 'runner',
+    title: '카이켄 만월의 돌진 속도와 후방 조준',
+    body: '카이켄이 만월로 바라보는 방향을 따라 0.6초 동안 마차 기준 7.5m를 돌진합니다. 돌진 도중 다시 누르면 현재 위치에서 회전해 벱니다. 후방으로 조준하면 주자가 그쪽을 바라보고, 반월이나 상월을 뒤로 쓴 뒤 동작이 끝나기 전에 만월을 쓰면 뒤로 돌진합니다.',
+  },
+  {
     updatedAt: '2026-11-28T23:11+09:00',
     tag: 'runner',
     title: '호프의 기관총·냉기탄·전류 빔',

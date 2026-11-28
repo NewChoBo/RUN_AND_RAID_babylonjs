@@ -173,7 +173,7 @@ test('Kaiken can cut Full Moon short and spin on the road tile at the interrupti
   assert.equal(raidAimKind('kaiken', 2), 'pulse');
   assert.equal(send(0, 'cast', { skill: 2, dx: 1, dz: 0 }), false);
   assert.ok(send(0, 'cast', { skill: 2 }));
-  assert.deepEqual(r.dash.to, { x: r.x, z: r.z + 5.5 });
+  assert.deepEqual(r.dash.to, { x: r.x, z: r.z + 7.5 });
   advance(match, 4);
   const stop = { x: r.x, z: r.z };
   const cooldown = r.cooldowns[2];
@@ -208,12 +208,33 @@ test('Kaiken channels five ultimate pulses with other attacks locked and no rage
   assert.equal(r.rage, 0);
 });
 
+test('Full Moon reaches a nearby wagon boundary at its open-road speed and can still finish there', () => {
+  const { match } = battle('kaiken');
+  const r = match.runners[0];
+  const start = RAID_FRONT_Z - 0.8;
+  Object.assign(r, { x: 0, z: start });
+  const reach = match.skillRange(0, 2).range;
+  assert.ok(match.cast(0, 2));
+  const { ticks } = r.dash;
+  const perTick = reach / ticks;
+  const expected = (age) => Math.min(RAID_FRONT_Z, start + age * perTick);
+  for (let i = 0; i < ticks - 1; i++) {
+    assert.ok(Math.abs(raidRunnerPositionAfter(r, 0.5).z - expected(i + 0.5)) < 1e-8);
+    match.step();
+    assert.ok(Math.abs(r.z - expected(i + 1)) < 1e-8);
+  }
+  assert.ok(match.cast(0, 2));
+  assert.equal(r.dash, null);
+  assert.equal(match.actions.at(-1).phase, 'spin');
+  assert.ok(Math.abs(match.actions.at(-1).from.z - RAID_FRONT_Z) < 1e-8);
+});
+
 test('Full Moon follows the facing of a sideways slash and sweeps once on natural arrival', () => {
   const { match, send } = battle('kaiken');
   const [r] = match.runners;
-  r.x = 0;
+  r.x = 5;
   assert.ok(send(0, 'cast', { skill: 0, dx: -1, dz: 0 }));
-  const endpoint = { x: r.x - 5.5, z: r.z };
+  const endpoint = { x: r.x - 7.5, z: r.z };
   assert.ok(send(0, 'cast', { skill: 2 }));
   assert.equal(r.dash.to.x, endpoint.x);
   assert.ok(Math.abs(r.dash.to.z - endpoint.z) < 1e-8);
@@ -236,12 +257,12 @@ test('Full Moon follows the facing of a sideways slash and sweeps once on natura
 });
 
 for (const [hero, reach, ticks] of [
-  ['kaiken', 5.5, 18],
+  ['kaiken', 7.5, 18],
   ['rildin', 3, 6],
   ['swift', 3, 6],
   ['hammer', 10, RAID_LEAP_TICKS],
 ]) {
-  test(`${hero} travels the skill distance on the road in every direction regardless of steering or brake`, () => {
+  test(`${hero} travels the skill distance in every direction regardless of steering or brake`, () => {
     for (const [dx, dz] of [
       [0, -1],
       [0, 1],
@@ -286,10 +307,9 @@ for (const [hero, reach, ticks] of [
             [r, age + 1],
           ]) {
             assert.ok(Math.abs(point.x - origin.x - (dx * reach * elapsed) / ticks) < 1e-8);
+            const roadTravel = hero === 'kaiken' ? 0 : raidRoadTravel(elapsed);
             assert.ok(
-              Math.abs(
-                point.z - origin.z + raidRoadTravel(elapsed) - (dz * reach * elapsed) / ticks,
-              ) < 1e-8,
+              Math.abs(point.z - origin.z + roadTravel - (dz * reach * elapsed) / ticks) < 1e-8,
             );
           }
         }

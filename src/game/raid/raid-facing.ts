@@ -1,7 +1,11 @@
-import type { RaidAction, RaidRunner } from './raid-view.ts';
+import { swordCastTicks } from '../../content/raid/heroes/kaiken.ts';
+import type { RaidAction, RaidAim, RaidPoint, RaidRunner } from './raid-view.ts';
 
-export const raidActionTicks = (a: RaidAction) =>
-  a.skill === 'basic' ? 10 : a.skill === 3 ? 24 : 16;
+export function raidActionTicks(a: RaidAction) {
+  // Full Moon starts along the current facing, including the tail of either original sword cast.
+  if (a.hero === 'kaiken' && (a.skill === 0 || a.skill === 1)) return swordCastTicks[a.skill];
+  return a.skill === 'basic' ? 10 : a.skill === 3 ? 24 : 16;
+}
 
 // A stronger attack keeps its facing when a basic attack overlaps its pose.
 export function raidActiveAction(actions: readonly RaidAction[], slot: number, tick: number) {
@@ -23,9 +27,29 @@ export function raidActiveAction(actions: readonly RaidAction[], slot: number, t
   return active;
 }
 
+export function raidPointFacing(from: Readonly<RaidPoint>, to: Readonly<RaidPoint>) {
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  return Math.hypot(dx, dz) > 1e-6 ? Math.atan2(dx, dz) : undefined;
+}
+
+/** Targeted casts preview the selected body. Empty ground supplies no target for a ward or bolt. */
+export function raidAimFacing(aim: RaidAim) {
+  if (!aim.point || aim.kind === 'pulse' || aim.status === 'unavailable') return;
+  if ((aim.kind === 'target' || aim.kind === 'ward') && aim.target === undefined) return;
+  return raidPointFacing(aim.origin, aim.point);
+}
+
+export function raidActionFacing(r: RaidRunner, active?: RaidAction) {
+  const motion = r.leap ?? r.dash;
+  return (
+    r.dash?.facing ??
+    (motion && raidPointFacing(motion.from, motion.to)) ??
+    active?.facing ??
+    (active && raidPointFacing(active.from, active.to))
+  );
+}
+
 export function raidFacing(r: RaidRunner, active?: RaidAction) {
-  const motion = r.leap ?? r.dash ?? active;
-  if (motion && (motion.from.x !== motion.to.x || motion.from.z !== motion.to.z))
-    return Math.atan2(motion.to.x - motion.from.x, motion.to.z - motion.from.z);
-  return r.side * 0.25;
+  return raidActionFacing(r, active) ?? r.side * 0.25;
 }
