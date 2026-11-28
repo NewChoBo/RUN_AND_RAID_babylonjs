@@ -9,6 +9,7 @@ import {
   RAID_MODEL_SCALE,
   RAID_RIG_SCALE,
   RAID_RUNNER_SCALE,
+  RAID_TEAM_RING_DIAMETER,
 } from './hero-appearance.ts';
 import { heroModelSource } from './hero-model-source.ts';
 import { placeSourceModel } from './source-model-size.ts';
@@ -191,7 +192,7 @@ export function createRaidActor(
   }
   const ring = MeshBuilder.CreateTorus(
     hero + ' team marking',
-    { diameter: 1.18, thickness: 0.07, tessellation: 28 },
+    { diameter: RAID_TEAM_RING_DIAMETER, thickness: 0.07, tessellation: 28 },
     scene,
   );
   ring.scaling.setAll(RAID_RUNNER_SCALE);
@@ -302,6 +303,7 @@ export function createRaidActor(
     waitingSeconds?: number,
     aimFacing?: number,
     endingSeconds?: number,
+    localRing?: StandardMaterial,
   ) {
     const now = tick + subtick;
     if (orb) {
@@ -319,8 +321,9 @@ export function createRaidActor(
     const concealed = r.team !== localTeam && (r.heroView.concealedUntil ?? 0) > tick;
     root.setEnabled(!concealed);
     hit.setEnabled(!r.respawn && !concealed);
-    placeholder.material = ring.material = r.team === localTeam ? blue : red;
-    ring.setEnabled(!r.respawn && !concealed);
+    placeholder.material = r.team === localTeam ? blue : red;
+    ring.material = localRing ?? placeholder.material;
+    ring.setEnabled((!!localRing || !r.respawn) && !concealed);
     shadow.setEnabled(root.isEnabled());
     if (!root.isEnabled()) {
       bladeTrail?.hide();

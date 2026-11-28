@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T01:19+09:00',
+    tag: 'arena',
+    title: '등 뒤의 주자를 가리키는 전장파악 화살표',
+    body: '내 발밑 링에서 긴 연두색 화살촉은 아군 한 명을, 짧은 빨간 화살촉은 적 두 명을 각각 가리킵니다. 점프하거나 조준선을 돌려도 화살촉은 지면에서 주자의 방향을 가리켜 뒤쪽으로 스킬을 겨눌 수 있습니다.',
+  },
+  {
     updatedAt: '2026-11-29T01:09+09:00',
     tag: 'arena',
     title: '카이켄 반월의 비행 높이와 만월 회전 위치',

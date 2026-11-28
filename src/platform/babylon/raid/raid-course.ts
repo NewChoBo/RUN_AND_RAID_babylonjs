@@ -5,7 +5,6 @@ import {
   FreeCamera,
   HemisphericLight,
   Matrix,
-  Mesh,
   MeshBuilder,
   Scene,
   Vector3,
@@ -22,6 +21,7 @@ import { createRaidHealingEffects } from './raid-healing-effects.ts';
 import { createRaidFrozeEffects } from './raid-froze-effects.ts';
 import { createRaidStatusEffects } from './raid-status-effects.ts';
 import { createRaidTeamPings } from './raid-team-pings.ts';
+import { createRunnerBearings } from './raid-runner-bearings.ts';
 import { RAID_RUNNER_SCALE } from './hero-appearance.ts';
 import { createRenderer } from '../rendering/renderer.ts';
 import { observeRaidResolution } from './raid-resolution.ts';
@@ -139,21 +139,9 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   const drawHealing = createRaidHealingEffects(scene);
   const drawFroze = createRaidFrozeEffects(scene);
   const drawStatus = createRaidStatusEffects(scene);
-  // The local runner remains identifiable when a teammate overlaps the same team ring.
-  const selfMark = MeshBuilder.CreateRibbon(
-    'local runner chevron',
-    {
-      pathArray: [
-        [new Vector3(-0.34, 0, -0.34), new Vector3(0, 0, -0.1), new Vector3(0.34, 0, -0.34)],
-        [new Vector3(-0.34, 0, -0.53), new Vector3(0, 0, -0.29), new Vector3(0.34, 0, -0.53)],
-      ],
-      sideOrientation: Mesh.DOUBLESIDE,
-    },
-    scene,
-  );
-  selfMark.material = raidMaterial(scene, 'local runner ivory', '#f5ffed', 0.8);
-  selfMark.scaling.setAll(RAID_RUNNER_SCALE);
-  selfMark.isPickable = false;
+  const localRing = raidMaterial(scene, 'local runner ring', '#94bd42', 1);
+  localRing.disableLighting = true;
+  const drawRunnerBearings = createRunnerBearings(scene);
   const edge = Array.from({ length: 33 }, (_, i) => {
     const angle = RAID_BASIC_HALF_ANGLE * (i / 16 - 1);
     return new Vector3(Math.sin(angle), 0, Math.cos(angle));
@@ -250,8 +238,13 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     const runnerPosition = ending ? match.runners[slot]! : positions[player.slot]!;
     drawCauseway(runnerPosition.z, roadTick, frameTick);
     horizon.position.z = runnerPosition.z;
-    selfMark.setEnabled(!player.respawn && !match.result);
-    selfMark.position.set(runnerPosition.x, 0.09, runnerPosition.z - 0.78 * RAID_RUNNER_SCALE);
+    drawRunnerBearings(
+      view,
+      positions,
+      slot,
+      waitingSeconds === undefined && !match.result,
+      subtick,
+    );
     basicRange.setEnabled(!aimKind && !player.respawn && !match.result);
     basicRange.position.set(runnerPosition.x, 0.065, runnerPosition.z);
     basicRange.scaling.setAll(raidBasicReach(player, view.tick));
@@ -281,6 +274,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
           waitingSeconds,
           r.slot === slot && !match.result ? aimFacing : undefined,
           endingTicks === undefined ? undefined : endingTicks / RAID_HZ,
+          r.slot === slot && !match.result ? localRing : undefined,
         );
     effects(view, subtick, outfits, localTeam, reducedMotion.matches, roadTick);
     const jade = view.runners.find((r) => r.hero === 'jade' && !r.respawn);

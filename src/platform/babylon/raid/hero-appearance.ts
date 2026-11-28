@@ -3,6 +3,7 @@ import type { Skill } from '../../../game/raid/raid-view.ts';
 
 /** Scale of runner models and body markings relative to the course. Attack footprints use world metres. */
 export const RAID_RUNNER_SCALE = 0.75;
+export const RAID_TEAM_RING_DIAMETER = 1.18;
 // Shared visual multiplier applied to the model rig after its base scale.
 export const RAID_MODEL_SCALE = 1.6;
 export const RAID_RIG_SCALE = 0.8 * RAID_MODEL_SCALE;
