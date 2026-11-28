@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T02:41+09:00',
+    tag: 'controls',
+    title: '이동 패드 위치와 투명도 조정',
+    body: '이동 패드를 왼쪽과 아래 가장자리에서 조금 안쪽으로 옮겼습니다. 반원과 손잡이 뒤로 전장이 비치고, 손가락을 대면 손잡이 테두리가 밝아집니다.',
+  },
+  {
     updatedAt: '2026-11-29T02:35+09:00',
     tag: 'arena',
     title: '드리즈 어둠손아귀의 명중과 회수 효과',

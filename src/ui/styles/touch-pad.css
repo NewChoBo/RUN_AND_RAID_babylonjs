@@ -56,6 +56,8 @@
 }
 .touch-pad[data-shape='semicircle'] {
   --pad-width: clamp(112px, min(34dvh, 25vw), 168px);
+  --pad-left: calc(var(--hud-left) + clamp(14px, 2.6vw, 28px));
+  --pad-bottom: calc(var(--base) + clamp(8px, 2.8dvh, 16px));
   display: block;
   pointer-events: none;
   bottom: auto;
@@ -63,22 +65,22 @@
   width: var(--pad-width);
   height: auto;
   aspect-ratio: 2 / 1;
-  border: 1px solid #aaa69b;
+  border: 1px solid #d2cbb99c;
   border-radius: 0 0 50% 50% / 0 0 100% 100%;
-  background: linear-gradient(#262522d4, #100f0feb);
-  box-shadow: 0 2px 4px #0005;
+  background: linear-gradient(#26252266, #100f0f8f);
+  box-shadow: 0 1px 3px #0005;
 }
 .touch-pad[data-shape='semicircle'].held {
-  left: max(var(--contact-x), calc(var(--hud-left) + var(--pad-width) / 2));
+  left: max(var(--contact-x), calc(var(--pad-left) + var(--pad-width) / 2));
   top: clamp(
     calc(var(--hud-top) + var(--pad-width) * 0.21),
     var(--contact-y),
-    calc(100% - var(--base) - var(--pad-width) / 2)
+    calc(100% - var(--pad-bottom) - var(--pad-width) / 2)
   );
 }
 .touch-pad[data-shape='semicircle']:not(.held) {
-  left: var(--hud-left);
-  bottom: var(--base);
+  left: var(--pad-left);
+  bottom: var(--pad-bottom);
   transform: none;
 }
 .touch-pad[data-shape='semicircle'] i {
@@ -87,8 +89,11 @@
   display: grid;
   align-content: center;
   justify-items: center;
-  border: 1px solid #aaa69b;
-  background: radial-gradient(ellipse at 48% 42%, #757471, #282724 58%, #0e0e0e 78%);
+  border: 1px solid #d2cbb9ad;
+  background: radial-gradient(ellipse at 48% 42%, #757471a6, #282724ad 58%, #0e0e0ebd 78%);
+}
+.touch-pad[data-shape='semicircle'].held i {
+  border-color: #fff0c4;
 }
 .touch-pad[data-shape='semicircle'] i::before {
   content: '';
@@ -110,6 +115,7 @@
 }
 .touch-pad[data-shape='semicircle'] :is(i, span) {
   color: #f2eee5;
+  text-shadow: 0 1px 2px #100e0b;
   text-transform: uppercase;
   font: 800 clamp(9px, 2.4dvh, 13px)/1 var(--font-ui);
 }
