@@ -1,5 +1,6 @@
-import type { RaidCommandName } from './raid-feature.ts';
+import { isRaidCommandName, type RaidCommandName } from './raid-feature.ts';
 import { RaidSimulation } from './raid-simulation.ts';
+import type { RaidReplayRecorder } from './raid-replay.ts';
 import { HERO_IDS, RaidMatch } from './raid-match.ts';
 import { isRaidRoster, type RaidSeat } from './raid-draft.ts';
 import { RAID_ROOM_CAPACITY, seatOrder } from '../../content/raid/match-format.ts';
@@ -12,9 +13,6 @@ interface Order {
 }
 function record(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
-}
-function action(v: unknown): v is RaidCommandName {
-  return v === 'move' || v === 'jump' || v === 'call' || v === 'cast';
 }
 export interface RaidFrames {
   tick: number;
@@ -29,7 +27,7 @@ export class RaidRound {
   readonly #seq = new Map<number, number>();
   readonly #pending: Order[] = [];
   readonly #pendingCounts = new Uint8Array(RAID_ROOM_CAPACITY);
-  constructor(roster: RaidSeat[]) {
+  constructor(roster: RaidSeat[], recorder?: RaidReplayRecorder) {
     if (!isRaidRoster(roster)) throw new Error('Invalid raid roster');
     const vacant = HERO_IDS.filter((hero) => !roster.some((p) => p.hero === hero));
     const seats = Array.from(
@@ -44,7 +42,7 @@ export class RaidRound {
     const loadouts = seats.map((seat) => seat?.rageLoadout ?? {});
     this.match = new RaidMatch(heroes, undefined, loadouts);
     this.#human = new Set(this.#slots.values());
-    this.#simulation = new RaidSimulation(this.match, this.#human);
+    this.#simulation = new RaidSimulation(this.match, this.#human, recorder);
   }
   slot(actor: number) {
     return this.#slots.get(actor);
@@ -55,7 +53,7 @@ export class RaidRound {
     if (
       slot === undefined ||
       !record(input) ||
-      !action(input.action) ||
+      !isRaidCommandName(input.action) ||
       (beforeStart && input.action !== 'move') ||
       typeof input.seq !== 'number' ||
       !Number.isSafeInteger(input.seq) ||
@@ -114,7 +112,7 @@ export class RaidRound {
           !record(o) ||
           typeof o.slot !== 'number' ||
           !this.#human.has(o.slot) ||
-          !action(o.action) ||
+          !isRaidCommandName(o.action) ||
           !this.#simulation.dispatch(o.slot, o.action, o.payload)
         )
           return false;

@@ -1,6 +1,6 @@
 import { startupText } from '../content/locales/startup.ts';
 import { uiText } from '../content/locales/ui.ts';
-import { landscapeFrame } from '../platform/browser/game-navigation.ts';
+import { isRaidScreenHash, landscapeFrame } from '../platform/browser/game-navigation.ts';
 import { installLanguagePicker } from '../platform/browser/ui-language.ts';
 import { createBattleSettings } from './battle-settings.ts';
 
@@ -22,8 +22,9 @@ function updateDisplay() {
 export function openSettings() {
   battleSettings.refresh();
   status.textContent = '';
-  dialog.querySelector<HTMLElement>('#settings-language-note')!.hidden =
-    location.hash !== '#/ready';
+  dialog.querySelector<HTMLElement>('#settings-language-note')!.hidden = !isRaidScreenHash(
+    location.hash,
+  );
   updateDisplay();
   dialog.showModal();
   return dialog;

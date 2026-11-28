@@ -5,6 +5,20 @@ type LandscapeFrame = HTMLIFrameElement & {
   gameReady(): void;
 };
 
+export function replayIdFromHash(hash: string): string | null {
+  const prefix = '#/replay/';
+  if (!hash.startsWith(prefix) || hash.length === prefix.length) return null;
+  try {
+    return decodeURIComponent(hash.slice(prefix.length));
+  } catch {
+    return null;
+  }
+}
+
+export function isRaidScreenHash(hash: string) {
+  return hash === '#/ready' || replayIdFromHash(hash) !== null;
+}
+
 export function landscapeFrame(): LandscapeFrame | null {
   const frame = window.frameElement;
   return frame && 'requestGameLandscape' in frame ? (frame as LandscapeFrame) : null;

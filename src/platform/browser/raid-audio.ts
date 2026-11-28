@@ -4,6 +4,7 @@ import { RAID_COUNTERS } from '../../game/raid/raid-boss.ts';
 import type { RaidAction, RaidView } from '../../game/raid/raid-view.ts';
 import { RAID_IMPACT_FEEDBACK } from '../../content/raid/impact-feedback.ts';
 import { audioVolume } from './battle-settings.ts';
+import { isRaidScreenHash } from './game-navigation.ts';
 
 const effects = [
   'ping',
@@ -80,7 +81,7 @@ export function createRaidAudio() {
     lastDischargeTick = newest;
   }
   function unlock() {
-    if (location.hash !== '#/ready' || !window.AudioContext) return;
+    if (!isRaidScreenHash(location.hash) || !window.AudioContext) return;
     try {
       context ??= new AudioContext();
       if (context.state !== 'running') void context.resume().catch(() => {});

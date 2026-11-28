@@ -309,7 +309,21 @@ export function createRaidHud(
       releaseControls();
       menu.hide();
       result.hide();
+      result.setRecord();
+      stick.pad.hidden = deck.hidden = pauseButton.hidden = false;
       root.hidden = true;
+    },
+    setRecord: result.setRecord,
+    spectate() {
+      root.hidden = root.inert = false;
+      stick.pad.hidden = deck.hidden = pauseButton.hidden = true;
+      showStartCountdown(0);
+      hidePerformance();
+    },
+    updateSpectator(view: RaidView, slot: number) {
+      const runner = view.runners[slot]!;
+      updateScore(view, runner);
+      updateRespawn(runner.respawn);
     },
     update,
     showStartCountdown,

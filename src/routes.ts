@@ -1,7 +1,11 @@
 ﻿import { uiText } from './content/locales/ui.ts';
 import './app/home.ts';
 import { prepareRaid } from './app/run-and-raid.ts';
-import { replaceGameUrl, syncGameUrl } from './platform/browser/game-navigation.ts';
+import {
+  replaceGameUrl,
+  replayIdFromHash,
+  syncGameUrl,
+} from './platform/browser/game-navigation.ts';
 import { launchScreen, showTitleScreen } from './ui/title-screen.ts';
 import { installSettings } from './ui/settings.ts';
 import { installViewportLimit } from './ui/viewport-limit.ts';
@@ -11,45 +15,66 @@ const overlay = document.querySelector<HTMLElement>('#overlay')!;
 const library = document.querySelector<HTMLElement>('#library')!;
 const home = document.querySelector<HTMLButtonElement>('[data-home]')!;
 const shop = document.querySelector<HTMLButtonElement>('[data-shop]')!;
+const historyButton = document.querySelector<HTMLButtonElement>('[data-history]')!;
+const historyPanel = document.querySelector<HTMLElement>('#match-history')!;
 const gallery = document.querySelector<HTMLElement>('#shop-gallery')!;
 const play = document.querySelector<HTMLAnchorElement>('.play')!;
 const startupError = document.querySelector<HTMLElement>('#startup-error')!;
 startupError.querySelector('button')!.onclick = () => location.reload();
 let raid: ReturnType<typeof prepareRaid> | undefined;
+let activeReplay: string | null = null;
+const lobbyRoutes: Record<string, 'ready' | 'assets' | 'shop' | 'history'> = {
+  '#/ready': 'ready',
+  '#/assets': 'assets',
+  '#/shop': 'shop',
+  '#/history': 'history',
+};
 
 function route() {
-  const screen =
-    location.hash === '#/ready'
-      ? 'ready'
-      : location.hash === '#/assets'
-        ? 'assets'
-        : location.hash === '#/shop'
-          ? 'shop'
-          : 'home';
-  if (lobby.dataset.screen === screen) return;
-  const leavingRaid = lobby.dataset.screen === 'ready';
+  const replayId = replayIdFromHash(location.hash);
+  const screen = replayId !== null ? 'replay' : (lobbyRoutes[location.hash] ?? 'home');
+  if (lobby.dataset.screen === screen && replayId === activeReplay) return;
+  const leavingRaid = lobby.dataset.screen === 'ready' || lobby.dataset.screen === 'replay';
   if (leavingRaid) raid?.exit();
+  activeReplay = replayId;
   lobby.dataset.screen = screen;
-  document.body.classList.toggle('raid-mode', screen === 'ready');
+  document.body.classList.toggle('raid-mode', screen === 'ready' || screen === 'replay');
   overlay.hidden = screen !== 'ready';
   library.hidden = screen !== 'assets';
   gallery.hidden = screen !== 'shop';
-  const titleKey = { home: 'lobby', ready: 'waitingRoom', assets: 'assets', shop: 'shop' } as const;
+  historyPanel.hidden = screen !== 'history';
+  const titleKey = {
+    home: 'lobby',
+    ready: 'waitingRoom',
+    assets: 'assets',
+    shop: 'shop',
+    history: 'matchHistory',
+    replay: 'historyReplay',
+  } as const;
   document.title = uiText('gameName') + ' · ' + uiText(titleKey[screen]);
-  shop.classList.toggle('current', screen === 'shop');
   syncGameUrl();
-  if (screen === 'shop') shop.setAttribute('aria-current', 'page');
-  else shop.removeAttribute('aria-current');
-  home.classList.toggle('current', screen === 'home');
-  if (screen === 'home') home.setAttribute('aria-current', 'page');
-  else home.removeAttribute('aria-current');
+  for (const [button, name] of [
+    [home, 'home'],
+    [shop, 'shop'],
+    [historyButton, 'history'],
+  ] as const) {
+    button.classList.toggle('current', screen === name);
+    if (screen === name) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
   play.textContent = uiText(screen === 'ready' ? 'room' : 'play');
-  if (screen === 'ready') {
+  if (screen === 'ready' || screen === 'replay') {
     raid ??= prepareRaid((error) => {
       console.error(error);
       startupError.hidden = false;
     });
-    raid.enter();
+    if (replayId !== null) void raid.enterReplay(replayId);
+    else raid.enter();
+  } else if (screen === 'history') {
+    historyPanel.querySelector('h1')?.focus({ preventScroll: true });
+    void import('./app/match-history.ts').then(({ showMatchHistory }) => {
+      if (!historyPanel.hidden) void showMatchHistory();
+    });
   } else if (screen === 'shop') {
     void import('./app/shop.ts');
   } else if (screen === 'assets') {
@@ -67,6 +92,9 @@ home.addEventListener('click', () => {
 });
 shop.onclick = () => {
   location.hash = '/shop';
+};
+historyButton.onclick = () => {
+  location.hash = '/history';
 };
 export function openInitialRoute() {
   window.addEventListener('hashchange', route);

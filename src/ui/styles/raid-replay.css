@@ -1,0 +1,54 @@
+.raid-replay-bar {
+  position: fixed;
+  z-index: 4;
+  bottom: max(0.55rem, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(46rem, calc(100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  display: flex;
+  align-items: center;
+  gap: clamp(0.28rem, 1vw, 0.75rem);
+  padding: 0.22rem 0.65rem;
+  color: #fff5df;
+  background: #1c1a18f2;
+  border: 1px solid #937649;
+  border-radius: 5px;
+  font: 600 clamp(12px, 2.8dvh, 15px)/1.2 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.raid-replay-bar strong {
+  color: #efce87;
+}
+.raid-replay-bar input {
+  flex: 1;
+  min-width: 3rem;
+  height: 36px;
+  accent-color: #e6b866;
+  touch-action: none;
+}
+.raid-replay-bar :is(a, button, select) {
+  color: inherit;
+  background: #36312c;
+  border: 1px solid #887a63;
+  border-radius: 3px;
+  padding: 0.2em 0.55em;
+  font: inherit;
+  min-height: 36px;
+  cursor: pointer;
+}
+.raid-replay-bar a {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.raid-replay-bar :focus-visible {
+  outline: 2px solid #ffda82;
+  outline-offset: 1px;
+}
+@media (min-height: 320px) {
+  .raid-replay-bar :is(a, button, select, input) {
+    min-height: 44px;
+  }
+}

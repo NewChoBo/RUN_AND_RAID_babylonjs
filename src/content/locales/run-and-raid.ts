@@ -5,6 +5,16 @@ import { korean } from './ko/run-and-raid.ts';
 export const raidText = defineMessages(
   {
     taunted: 'Taunted',
+    watchReplay: 'Watch replay',
+    replay: 'Replay',
+    replayPlay: 'Play',
+    replayPause: 'Pause',
+    replayRestart: 'Play again',
+    replayPosition: 'Playback position',
+    replaySpeed: 'Playback speed',
+    replayHistory: 'Match history',
+    replayUnavailable: 'This replay could not be opened.',
+    recordNotSaved: 'Match history could not be saved on this device.',
     matchPerformance: 'Match performance',
     networkPing: 'Ping',
     airi: 'Airi',

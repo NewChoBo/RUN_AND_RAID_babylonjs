@@ -88,7 +88,7 @@ export function isHero(value: unknown): value is RaidHero {
   return HERO_IDS.some((hero) => hero === value);
 }
 
-function isRageLoadout(hero: unknown, value: unknown): value is RaidRageLoadout {
+export function isRageLoadout(hero: unknown, value: unknown): value is RaidRageLoadout {
   if (!isHero(hero) || !value || typeof value !== 'object' || Array.isArray(value)) return false;
   return Object.entries(value).every(([key, field]) => {
     if (key === 'counterRank')

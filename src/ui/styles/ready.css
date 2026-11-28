@@ -4,7 +4,7 @@
   z-index: 1;
 }
 .lobby[data-screen='ready']:not(:has(#match-menu[open])),
-.lobby[data-screen='assets'] {
+.lobby:is([data-screen='assets'], [data-screen='history']) {
   grid-template-rows: var(--toolbar-height) minmax(0, 1fr);
 }
 /* Keep the catalog in its own scroll area while the preview module loads. */
@@ -16,7 +16,8 @@
 .lobby:not([data-screen='home']):not(:has(#match-menu[open])) > :is(.banner, .board) {
   display: none;
 }
-.lobby[data-screen='ready']:has(#overlay[hidden]) {
+.lobby[data-screen='ready']:has(#overlay[hidden]),
+.lobby[data-screen='replay'] {
   display: none;
 }
 #game {

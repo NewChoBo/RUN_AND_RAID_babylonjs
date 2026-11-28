@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T01:56+09:00',
+    tag: 'arena',
+    title: '경기 기록과 리플레이',
+    body: '이 기기에서 끝낸 최근 20경기가 로비의 경기 기록에 남습니다. 승패와 양 팀 네 주자의 전적·마차 피해를 보거나 내 시점으로 경기를 다시 볼 수 있습니다. 리플레이에서 재생 위치와 속도를 바꾸고 원하는 장면을 반복할 수 있습니다.',
+  },
+  {
     updatedAt: '2026-11-29T01:42+09:00',
     tag: 'arena',
     title: '밀기·끌기와 공중 피격 때 이어지는 이동',

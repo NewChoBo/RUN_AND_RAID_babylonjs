@@ -1,0 +1,29 @@
+<section id="match-history" aria-labelledby="history-heading" hidden>
+  <header>
+    <h1 id="history-heading" data-i18n="matchHistory" tabindex="-1">경기 기록</h1>
+    <small data-history-retention></small>
+  </header>
+  <div class="history-scroll">
+    <p class="history-status" role="status"></p>
+    <table class="history-list" aria-labelledby="history-heading" hidden>
+      <thead>
+        <tr></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <dialog id="history-details" aria-labelledby="history-detail-heading">
+    <header>
+      <div>
+        <h2 id="history-detail-heading" tabindex="-1"></h2>
+        <p></p>
+      </div>
+      <form method="dialog">
+        <button class="ui-icon-button" data-i18n-aria="close" aria-label="닫기">
+          <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-close" /></svg>
+        </button>
+      </form>
+    </header>
+    <div class="history-detail-table"></div>
+  </dialog>
+</section>

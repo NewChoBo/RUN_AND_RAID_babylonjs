@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { RaidMatch } from '../../src/game/raid/raid-match.ts';
+import { RaidRound } from '../../src/game/raid/raid-round.ts';
+import { RaidSimulation } from '../../src/game/raid/raid-simulation.ts';
+import {
+  isRaidReplayTape,
+  RaidReplayRecorder,
+  RaidReplayPlayer,
+} from '../../src/game/raid/raid-replay.ts';
+
+const state = (m) =>
+  JSON.parse(
+    JSON.stringify({
+      tick: m.tick,
+      runners: m.runners,
+      damage: m.damage,
+      calls: m.calls,
+      actions: m.actions,
+      hazard: m.hazard,
+      projectiles: m.projectiles,
+      result: m.result,
+    }),
+  );
+
+test('a solo replay regenerates bots, viewport changes and ordered inputs, including after a rewind', () => {
+  let aspect = 1.3;
+  const recorder = new RaidReplayRecorder();
+  const match = new RaidMatch(['swift', 'drizz', 'hof', 'froze'], () => aspect, [
+    { swiftRageBonus: true },
+  ]);
+  const solo = new RaidSimulation(match, new Set([0]), recorder);
+  assert.equal(recorder.finish(match), null);
+  const saved = new Map([[0, state(match)]]);
+  const intent = { side: -0.4, brake: 0.25 };
+  assert.ok(solo.dispatch(0, 'move', intent));
+  assert.ok(solo.dispatch(0, 'move', intent));
+  assert.equal(solo.dispatch(0, 'cast', { skill: 4 }), false);
+  intent.side = 1;
+  assert.ok(solo.dispatch(0, 'jump'));
+  while (!match.result) {
+    if (match.tick === 35) {
+      aspect = 0.91;
+      assert.ok(solo.dispatch(0, 'call', 'advance'));
+      aspect = 2.2;
+      assert.ok(solo.dispatch(0, 'move', intent));
+    }
+    if (match.tick === 60) aspect = 16 / 9;
+    solo.step();
+    if ([35, 36, 60, 500, 1300].includes(match.tick)) saved.set(match.tick, state(match));
+  }
+  const tape = JSON.parse(JSON.stringify(recorder.finish(match)));
+  assert.ok(isRaidReplayTape(tape));
+  assert.deepEqual(
+    tape.events.filter((e) => e.action === 'move').map((e) => e.payload.side),
+    [-0.4, 1],
+  );
+  assert.ok(tape.events.every((e) => !('slot' in e) || e.slot === 0));
+  assert.deepEqual(
+    tape.events.filter((e) => e.tick === 35).map((e) => e.aspect ?? e.action),
+    [0.91, 'call', 2.2, 'move'],
+  );
+  const player = new RaidReplayPlayer(tape);
+  for (const tick of [1300, 35, 36, 500, 60, 0]) {
+    player.seek(tick);
+    assert.deepEqual(state(player.match), saved.get(tick));
+  }
+  player.step(tape.durationTicks + 500);
+  assert.deepEqual(state(player.match), state(match));
+  player.restart();
+  assert.deepEqual(state(player.match), saved.get(0));
+
+  assert.equal(isRaidReplayTape({ ...tape, version: 0 }), false);
+  assert.equal(
+    isRaidReplayTape({ ...tape, events: [{ tick: 2, slot: 1, action: 'jump', payload: null }] }),
+    false,
+  );
+  assert.equal(
+    isRaidReplayTape({ ...tape, events: [{ tick: tape.durationTicks, aspect: 2 }] }),
+    false,
+  );
+  assert.throws(
+    () => new RaidReplayPlayer({ ...tape, damage: [1, 1] }).seek(tape.durationTicks),
+    /result/,
+  );
+});
+
+test('host and guest save identical replays from accepted orders across batched frames', () => {
+  const seats = [
+    { actor: 2, hero: 'magnus' },
+    { actor: 5, hero: 'rildin', rageLoadout: { counterRank: 4 } },
+  ];
+  const a = new RaidReplayRecorder(),
+    b = new RaidReplayRecorder();
+  const host = new RaidRound(seats, a),
+    guest = new RaidRound(seats, b);
+  assert.ok(host.enqueue(2, { seq: 1, action: 'move', payload: { side: -1, walk: true } }, true));
+  assert.ok(host.enqueue(2, { seq: 2, action: 'move', payload: { side: 0.3, walk: false } }, true));
+  assert.ok(host.enqueue(5, { seq: 1, action: 'cast', payload: { skill: 99 } }));
+  assert.ok(host.enqueue(5, { seq: 2, action: 'jump' }));
+  while (!host.match.result) {
+    if (host.match.tick === 60)
+      assert.ok(host.enqueue(2, { seq: 3, action: 'call', payload: 'enemy1' }));
+    assert.ok(guest.replay(host.advance(6)));
+  }
+  const tape = b.finish(guest.match);
+  assert.deepEqual(tape, a.finish(host.match));
+  assert.deepEqual(tape.humanSlots, [0, 2]);
+  assert.deepEqual(tape.loadouts[2], { counterRank: 4 });
+  assert.deepEqual(
+    tape.events.filter((e) => e.tick === 0).map((e) => e.action),
+    ['move', 'jump'],
+  );
+  const player = new RaidReplayPlayer(tape);
+  player.seek(tape.durationTicks);
+  assert.deepEqual(state(player.match), state(host.match));
+});

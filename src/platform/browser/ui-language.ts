@@ -1,6 +1,6 @@
 import { getLocale, resolveLocale, setLocale } from '../../content/locales/locale.ts';
 import { uiText, type UiMessage } from '../../content/locales/ui.ts';
-import { replaceGameUrl } from './game-navigation.ts';
+import { isRaidScreenHash, replaceGameUrl } from './game-navigation.ts';
 
 const storageKey = 'run-and-raid.ui-language';
 
@@ -43,7 +43,7 @@ export function initializeUiLanguage() {
 export function installLanguagePicker(picker: HTMLSelectElement) {
   picker.value = getLocale();
   function applyWhenOutOfRoom() {
-    if (picker.value !== getLocale() && location.hash !== '#/ready') location.reload();
+    if (picker.value !== getLocale() && !isRaidScreenHash(location.hash)) location.reload();
   }
   picker.onchange = () => {
     const choice = resolveLocale(picker.value);

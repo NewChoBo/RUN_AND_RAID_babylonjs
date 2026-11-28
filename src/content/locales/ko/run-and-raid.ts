@@ -3,6 +3,16 @@ import { RAID_SHORTCUTS } from '../../raid/controls.ts';
 
 export const korean = {
   taunted: '도발',
+  watchReplay: '다시 보기',
+  replay: '리플레이',
+  replayPlay: '재생',
+  replayPause: '일시정지',
+  replayRestart: '처음부터 재생',
+  replayPosition: '재생 위치',
+  replaySpeed: '재생 속도',
+  replayHistory: '경기 기록',
+  replayUnavailable: '이 리플레이를 열 수 없습니다.',
+  recordNotSaved: '이 기기에 경기 기록을 저장하지 못했습니다.',
   matchPerformance: '경기 성능',
   networkPing: '핑',
   airi: '아이리',

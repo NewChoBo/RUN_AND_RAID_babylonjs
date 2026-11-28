@@ -1,5 +1,6 @@
 import Photon from 'photon-realtime';
 import { RAID_ROOM_CAPACITY } from '../../content/raid/match-format.ts';
+import { RAID_RULES_VERSION } from '../../game/raid/raid-version.ts';
 import type { RaidRageLoadout } from '../../content/raid/rage.ts';
 import {
   readDraftChoice,
@@ -22,7 +23,7 @@ const Client = Photon.LoadBalancing.LoadBalancingClient;
 // The npm distribution defaults to its Node ws adapter. Browsers use native WSS.
 Photon.PhotonPeer.setWebSocketImpl(WebSocket);
 // Replaying approved inputs requires every peer to use the same combat rules.
-const version = 'run-and-raid-39';
+const version = 'run-and-raid-' + RAID_RULES_VERSION;
 const event = {
   start: 10,
   intent: 11,

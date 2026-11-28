@@ -1,6 +1,6 @@
 import { startupText } from '../content/locales/startup.ts';
 import { canRequestLandscape, requestLandscape } from '../platform/browser/landscape.ts';
-import { landscapeFrame } from '../platform/browser/game-navigation.ts';
+import { isRaidScreenHash, landscapeFrame } from '../platform/browser/game-navigation.ts';
 
 const regular = { width: 568, height: 320 };
 const compact = { width: 480, height: 216 };
@@ -29,7 +29,7 @@ export function installViewportLimit(dialog: HTMLDialogElement) {
   const portraitHelp = instructions.textContent;
 
   const update = () => {
-    if (location.hash !== '#/ready' || playableViewport.matches) {
+    if (!isRaidScreenHash(location.hash) || playableViewport.matches) {
       if (dialog.open) dialog.close();
       message.textContent = '';
       return;
@@ -92,5 +92,5 @@ export function installViewportLimit(dialog: HTMLDialogElement) {
   window.addEventListener('hashchange', update);
   update();
   // Installed apps and some tabs can rotate on launch without a fullscreen gesture.
-  if (location.hash === '#/ready' && portrait.matches && mobile) void requestLandscape();
+  if (isRaidScreenHash(location.hash) && portrait.matches && mobile) void requestLandscape();
 }

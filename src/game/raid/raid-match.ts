@@ -102,7 +102,7 @@ export type {
   Skill,
 } from './raid-view.ts';
 const emptyView: HeroView = Object.freeze({});
-const standardAspect = 16 / 9;
+export const standardAspect = 16 / 9;
 export function inRaidCastRange(caster: RaidPoint, point: RaidPoint, skill: Skill) {
   return distance(caster, point) <= (skill === 2 ? RAID_SKILL_RANGE.field : RAID_SKILL_RANGE.shot);
 }
@@ -254,6 +254,10 @@ export class RaidMatch implements RaidView {
   get runners(): readonly RaidRunner[] {
     return this.#runners;
   }
+  get playerAspect() {
+    const aspect = this.#playerAspect();
+    return Number.isFinite(aspect) && aspect > 0 ? aspect : standardAspect;
+  }
   get damage(): readonly number[] {
     return this.#hits.damage;
   }
@@ -315,7 +319,7 @@ export class RaidMatch implements RaidView {
       r,
       near,
       farZ,
-      r.slot === 0 ? this.#playerAspect() : standardAspect,
+      r.slot === 0 ? this.playerAspect : standardAspect,
       pullback,
     );
   }
@@ -325,7 +329,7 @@ export class RaidMatch implements RaidView {
       r,
       point,
       height,
-      r.slot === 0 ? this.#playerAspect() : standardAspect,
+      r.slot === 0 ? this.playerAspect : standardAspect,
       pullback,
     );
   }

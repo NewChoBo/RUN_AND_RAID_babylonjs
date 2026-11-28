@@ -2,6 +2,9 @@ import type { GameFeature, CommandResult } from '../session/game-feature.ts';
 import { raidRunnerAimKind, type RaidMatch } from './raid-match.ts';
 
 export type RaidCommandName = 'move' | 'jump' | 'call' | 'cast';
+export function isRaidCommandName(value: unknown): value is RaidCommandName {
+  return value === 'move' || value === 'jump' || value === 'call' || value === 'cast';
+}
 export type RaidOrder = (slot: number, action: RaidCommandName, payload?: unknown) => void;
 
 const result = (ok: boolean): CommandResult =>

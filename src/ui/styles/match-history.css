@@ -1,0 +1,196 @@
+#match-history {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  background: #262321;
+  color: #f8f0de;
+  font-size: clamp(0.78rem, 1.65vw, 1rem);
+}
+#match-history > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.5em max(2.4%, calc((100% - 1080px) / 2));
+  border-block: 1px solid #796b57;
+  background: linear-gradient(#49423a, #342f2a);
+}
+#match-history h1 {
+  font-size: clamp(1rem, 2.3vw, 1.4rem);
+}
+#match-history small {
+  color: #d6cbb5;
+  font-size: 0.84em;
+  font-weight: 400;
+}
+.history-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #9b886d #292521;
+}
+.history-list {
+  width: min(100%, 1120px);
+  margin-inline: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.history-list thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 0.55em 0.6em;
+  border-bottom: 1px solid #655b4e;
+  background: #292520;
+  color: #d8c8ac;
+  font-size: 0.86em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.history-list tbody :is(td, th) {
+  padding: 0.52em 0.6em;
+  border-bottom: 1px solid #534a3c;
+  background: #34302b;
+}
+.history-list tbody tr:nth-child(even) > * {
+  background: #2e2b27;
+}
+.history-list tr > :first-child {
+  padding-inline-start: clamp(8px, 2.3vw, 25px);
+}
+.history-list tr > :last-child {
+  text-align: right;
+  padding-inline-end: clamp(8px, 2.3vw, 25px);
+}
+.history-list tr[data-outcome='win'] td:first-child {
+  color: #b9e99f;
+}
+.history-list tr[data-outcome='lose'] td:first-child {
+  color: #ffaca0;
+}
+.history-runner {
+  --ui-icon-size: 0.68em;
+  min-height: var(--ui-touch-target);
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.history-list tbody tr {
+  cursor: pointer;
+}
+.history-runner > .ui-icon {
+  color: #bcaa89;
+}
+.history-runner small,
+.history-list time small {
+  display: block;
+}
+.history-face {
+  position: relative;
+  flex: none;
+  width: clamp(28px, 4.8vw, 46px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid #8f806b;
+  background: #201e1a;
+}
+.history-face img {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: auto;
+  max-width: none;
+}
+.history-watch,
+.history-status button {
+  display: inline-flex;
+  gap: 0.35em;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ui-touch-target);
+  padding: 0.3em 0.85em;
+  border: 1px solid #9c896b;
+  border-radius: 3px;
+  background: linear-gradient(#e8ddc6, #c2b296);
+  color: #332919;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.history-watch {
+  --ui-icon-size: 0.8em;
+}
+.history-status {
+  display: grid;
+  min-height: 100%;
+  align-content: center;
+  justify-items: center;
+  gap: 0.8em;
+  color: #e1d6c4;
+}
+@media (max-width: 650px) {
+  .history-list tr > :is(td, th) {
+    padding-inline: 0.35em;
+  }
+  .history-runner {
+    gap: 0.35em;
+  }
+  .history-watch {
+    padding-inline: 0.45em;
+  }
+}
+
+#history-details {
+  width: min(92%, 730px);
+  max-height: 88dvh;
+  padding: 0;
+  border: 2px solid #9a8766;
+  background: #302c28;
+  color: #f8f0de;
+  font-size: clamp(0.78rem, 1.65vw, 1rem);
+}
+#history-details[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+#history-details::backdrop {
+  background: #100e0bd1;
+}
+#history-details header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+  padding: 0.5em 0.8em;
+  border-bottom: 1px solid #716452;
+  background: linear-gradient(#48423a, #36302a);
+}
+#history-details h2 {
+  font-size: 1.25em;
+}
+#history-details p {
+  color: #dbceb9;
+  font-size: 0.9em;
+}
+#history-details header button {
+  min-width: var(--ui-touch-target);
+  min-height: var(--ui-touch-target);
+  color: #f4e5c9;
+  background: #39332b;
+}
+.history-detail-table {
+  min-height: 0;
+  overflow: auto;
+  padding: 0 0.6em 0.6em;
+}
+.history-detail-table .raid-result-face {
+  width: clamp(24px, 7.5dvh, 42px);
+}

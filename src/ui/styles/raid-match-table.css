@@ -1,0 +1,95 @@
+.raid-match-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: center;
+}
+.raid-match-table thead th {
+  padding: 0.55em 4px;
+  color: #d6d2c7;
+  font-size: 0.82em;
+  font-weight: 600;
+}
+.raid-match-table thead th:nth-child(2) {
+  text-align: left;
+}
+.raid-match-table tbody {
+  --team: #499dcc;
+  --team-tint: #243543;
+}
+.raid-match-table tbody[data-team='red'] {
+  --team: #d46c62;
+  --team-tint: #3e2d2c;
+}
+.raid-match-table tbody :is(th, td) {
+  padding: clamp(2px, 0.65dvh, 5px) 5px;
+  background: #33322f;
+  border-bottom: 1px solid #504d46;
+}
+.raid-match-table tbody tr:first-child > * {
+  border-top: 1px solid var(--team);
+}
+.raid-match-table tbody tr:last-child > *,
+.raid-match-table tbody th[scope='rowgroup'] {
+  border-bottom: 1px solid var(--team);
+}
+.raid-match-table tbody tr > :last-child {
+  border-right: 1px solid var(--team);
+}
+.raid-match-table th[scope='rowgroup'] {
+  background: var(--team-tint);
+  border-left: 3px solid var(--team);
+  width: 22%;
+}
+.raid-match-table th[scope='rowgroup'] > * {
+  display: block;
+}
+.raid-match-table th[scope='rowgroup'] span {
+  color: #e6e0d4;
+  font-size: 0.86em;
+}
+.raid-match-table th[scope='rowgroup'] strong {
+  margin: 0.13em 0;
+  font-size: 1.38em;
+}
+.raid-match-table th[scope='rowgroup'] small {
+  color: #cec9c0;
+  font-size: 0.71em;
+}
+.raid-match-table th[scope='row'] div {
+  display: flex;
+  align-items: center;
+  gap: clamp(3px, 1vw, 10px);
+  text-align: left;
+}
+.raid-result-face {
+  position: relative;
+  flex: none;
+  width: clamp(26px, 8.5dvh, 48px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid #b9aa8c;
+  background: #201f1c;
+}
+.raid-result-face img {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: auto;
+  max-width: none;
+}
+.raid-match-table th[scope='row'] small {
+  color: #fbe19b;
+  font-size: 0.75em;
+}
+.raid-match-table td {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .raid-match-table th[scope='row'] div {
+    gap: 3px;
+  }
+  .raid-match-table tbody :is(th, td) {
+    padding-inline: 3px;
+  }
+}
