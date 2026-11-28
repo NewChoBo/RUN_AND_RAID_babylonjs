@@ -94,6 +94,7 @@ export function createRaidPlayback(
     previous = performance.now();
     playing = true;
     audio.unlock();
+    if (!player.match.result) audio.music.play('battle');
     course.startRendering(frame);
     updateControls();
   }
@@ -105,7 +106,10 @@ export function createRaidPlayback(
       lastHudTick = -1;
       audio.reset();
       audio.skipPast(player.match);
-      if (tick >= ticks) pause();
+      if (tick >= ticks) {
+        audio.music.stop();
+        pause();
+      } else if (playing) audio.music.play('battle');
       draw(0);
       previous = performance.now();
       return true;
@@ -129,6 +133,7 @@ export function createRaidPlayback(
     }
     fraction -= steps;
     if (player.match.tick === ticks) {
+      audio.music.stop();
       endingTicks = reducedMotion.matches
         ? endingDuration
         : Math.min(endingDuration, endingTicks + fraction);
@@ -155,6 +160,7 @@ export function createRaidPlayback(
     pause,
     dispose() {
       pause();
+      audio.music.stop();
       controls.dispose();
     },
   };

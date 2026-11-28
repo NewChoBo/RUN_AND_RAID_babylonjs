@@ -179,6 +179,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   }
   function enterCourse() {
     audio.unlock();
+    audio.music.play('battle');
     state = countdownMs > 0 ? 'countdown' : 'playing';
     hud.play(Math.ceil(countdownMs / 1000));
     canvas.inert = false;
@@ -225,6 +226,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       document.getElementById('overlay')!.hidden = true;
     }
     state = 'ending';
+    audio.music.stop();
     saveFinishedMatch();
     clearInterval(timer);
     jetInputs.clear();
@@ -301,6 +303,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     if (course && !roster && !trainingHero) return true;
     const token = attempt;
     state = 'loading';
+    audio.music.stop();
     const modelPrepared = showArenaLoading(() => {
       if (replay) location.hash = '/history';
       else resetLobby();
@@ -534,6 +537,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     preferences,
   );
   function drawOffline() {
+    audio.music.play('draft');
     lobby.room(
       '',
       [{ actor: 1, hero: offlinePick, outfit: soloOutfit, rageLoadout: soloRageLoadout }],
@@ -576,6 +580,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     leave: () => resetLobby(),
   });
   function resetLobby(reason?: RoomError, exiting = false) {
+    audio.music.stop();
     playback?.dispose();
     playback = undefined;
     replayError?.remove();
@@ -614,9 +619,13 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       const { RaidRoom } = await import('../platform/photon/raid-room.ts');
       if (token !== attempt) return;
       room = new RaidRoom(id, code, entry, {
-        waiting: (count) => lobby.waiting(count),
+        waiting(count) {
+          audio.music.stop();
+          lobby.waiting(count);
+        },
         chat: (actor, text) => lobby.chat(actor, text),
         lobby(seats, self, host, clock) {
+          audio.music.play('draft');
           for (const seat of seats) if (seat.hero) course.prepareRunner(seat.hero, seat.outfit);
           lobby.room(code, seats, self, host, clock);
         },

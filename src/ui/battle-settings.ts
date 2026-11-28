@@ -4,9 +4,12 @@ import {
   audioVolume,
   graphicsLevels,
   graphicsQuality,
+  musicVolume,
   setAudioEnabled,
   setAudioVolume,
   setGraphicsQuality,
+  setMusicEnabled,
+  setMusicVolume,
 } from '../platform/browser/battle-settings.ts';
 import { button, element } from './elements.ts';
 import { setButtonIcon, uiIcon } from './icons.ts';
@@ -18,13 +21,17 @@ const qualityLabels = {
   high: ['qualityHigh', 'qualityHighEffects'],
 } as const;
 
-/** Both settings windows edit the same preferences. Refresh when a window is opened. */
-export function createBattleSettings(parent: HTMLElement, prefix: string) {
-  const body = element('div', parent);
-  body.className = 'battle-settings';
-  const row = element('div', body);
+function volumeControl(
+  parent: HTMLElement,
+  id: string,
+  label: string,
+  current: () => number,
+  setEnabled: (on: boolean) => void,
+  setVolume: (percent: number) => void,
+) {
+  const row = element('div', parent);
   row.className = 'battle-volume';
-  const volumeLabel = element('label', row, t('battleSounds'));
+  const volumeLabel = element('label', row, label);
   const value = element('span', row);
   value.setAttribute('aria-hidden', 'true');
   const track = element('div', row);
@@ -32,8 +39,8 @@ export function createBattleSettings(parent: HTMLElement, prefix: string) {
   muteLabel.className = 'battle-speaker';
   const enabled = element('input', muteLabel);
   enabled.type = 'checkbox';
-  enabled.id = prefix + '-effects';
-  enabled.setAttribute('aria-label', t('battleSounds'));
+  enabled.id = id;
+  enabled.setAttribute('aria-label', label);
   muteLabel.append(uiIcon('sound'), uiIcon('muted'));
   const slider = element('input', track);
   slider.type = 'range';
@@ -42,14 +49,44 @@ export function createBattleSettings(parent: HTMLElement, prefix: string) {
   slider.min = '0';
   slider.max = '100';
   slider.step = '1';
+  function refresh() {
+    const percent = current();
+    enabled.checked = percent > 0;
+    slider.value = String(percent);
+    value.textContent = percent + '%';
+    slider.setAttribute('aria-valuetext', value.textContent);
+  }
   enabled.onchange = () => {
-    setAudioEnabled(enabled.checked);
+    setEnabled(enabled.checked);
     refresh();
   };
   slider.oninput = () => {
-    setAudioVolume(slider.valueAsNumber);
+    setVolume(slider.valueAsNumber);
     refresh();
   };
+  return refresh;
+}
+
+/** Both settings windows edit the same preferences. Refresh when a window is opened. */
+export function createBattleSettings(parent: HTMLElement, prefix: string) {
+  const body = element('div', parent);
+  body.className = 'battle-settings';
+  const refreshMusic = volumeControl(
+    body,
+    prefix + '-music',
+    t('backgroundMusic'),
+    musicVolume,
+    setMusicEnabled,
+    setMusicVolume,
+  );
+  const refreshEffects = volumeControl(
+    body,
+    prefix + '-effects',
+    t('battleSounds'),
+    audioVolume,
+    setAudioEnabled,
+    setAudioVolume,
+  );
   const quality = element('div', body);
   quality.className = 'battle-quality';
   const label = element('strong', quality, t('graphics'));
@@ -89,11 +126,8 @@ export function createBattleSettings(parent: HTMLElement, prefix: string) {
   function refresh() {
     performanceToggle.checked = devicePreferences.get().showPerformance;
     shakeToggle.checked = devicePreferences.get().hitCameraShake;
-    const percent = audioVolume();
-    enabled.checked = percent > 0;
-    slider.value = String(percent);
-    value.textContent = percent + '%';
-    slider.setAttribute('aria-valuetext', value.textContent);
+    refreshMusic();
+    refreshEffects();
     const current = graphicsQuality();
     const [name, effects] = qualityLabels[current];
     level.textContent = t(name);

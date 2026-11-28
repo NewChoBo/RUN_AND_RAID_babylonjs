@@ -5,6 +5,7 @@ import type { RaidAction, RaidView } from '../../game/raid/raid-view.ts';
 import { RAID_IMPACT_FEEDBACK } from '../../content/raid/impact-feedback.ts';
 import { audioVolume } from './battle-settings.ts';
 import { isRaidScreenHash } from './game-navigation.ts';
+import { createRaidMusic } from './raid-music.ts';
 
 const effects = [
   'ping',
@@ -51,9 +52,9 @@ const sounds: Partial<
 
 const contacts = RAID_IMPACT_FEEDBACK.sounds;
 
-/** Cue ownership stays with the match. The audio clock only plays short samples. */
 export function createRaidAudio() {
   let context: AudioContext | undefined;
+  const music = createRaidMusic();
   const buffers = new Map<Effect, AudioBuffer>();
   const loading = new Set<Effect>();
   const active = new Set<AudioBufferSourceNode>();
@@ -81,11 +82,12 @@ export function createRaidAudio() {
     if (volume > 0) play('spark', volume, counter.kind === 'low' ? 1.65 : 1.12);
     lastDischargeTick = newest;
   }
-  function unlock() {
+  function unlock(event?: Event) {
     if (!isRaidScreenHash(location.hash) || !window.AudioContext) return;
     try {
       context ??= new AudioContext();
       if (context.state !== 'running') void context.resume().catch(() => {});
+      music.unlock(context, event?.isTrusted === true);
     } catch {
       return;
     }
@@ -129,6 +131,7 @@ export function createRaidAudio() {
   }
   function suspend() {
     stop();
+    music.pause();
     if (context?.state === 'running') void context.suspend().catch(() => {});
   }
   function releaseTick(cue: RaidAction) {
@@ -136,6 +139,7 @@ export function createRaidAudio() {
     return cue.tick + (attack?.kind === 'projectile' ? (attack.windupTicks ?? 0) : 0);
   }
   return {
+    music,
     unlock,
     suspend,
     reset() {

@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T04:35+09:00',
+    tag: 'arena',
+    title: '주자 선택과 전투 배경음 추가',
+    body: '주자 선택 시 Matthew Pablo의 Wasteland Showdown이, 전투에 들어가면 Heroic Demise가 재생됩니다. 설정에서 배경음과 효과음 음량을 따로 조절할 수 있습니다.',
+  },
+  {
     updatedAt: '2026-11-29T04:27+09:00',
     tag: 'arena',
     title: '리플레이 주자 시점 전환',

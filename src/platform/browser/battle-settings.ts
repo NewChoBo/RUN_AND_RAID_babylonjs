@@ -15,25 +15,47 @@ function write(key: string, value: string) {
     /* Still applies for this session. */
   }
 }
-const effectsKey = 'run-and-raid.audio.effects';
-const savedVolume = Number(read(effectsKey + '.volume') ?? 100);
-let volume =
-  Number.isFinite(savedVolume) && savedVolume > 0 && savedVolume <= 100 ? savedVolume : 100;
-let enabled = read(effectsKey) !== 'off';
-export const audioVolume = () => (enabled ? volume : 0);
-export function setAudioEnabled(value: boolean) {
-  enabled = value;
-  write(effectsKey, value ? 'on' : 'off');
-}
-export function setAudioVolume(percent: number) {
-  if (!Number.isFinite(percent)) return;
-  const value = Math.max(0, Math.min(100, Math.round(percent)));
-  if (value) {
-    volume = value;
-    write(effectsKey + '.volume', String(value));
+function createVolumePreference(key: string, defaultVolume: number) {
+  const saved = Number(read(key + '.volume') ?? defaultVolume);
+  let volume = Number.isFinite(saved) && saved > 0 && saved <= 100 ? saved : defaultVolume;
+  let enabled = read(key) !== 'off';
+  const current = () => (enabled ? volume : 0);
+  const listeners = new Set<(percent: number) => void>();
+  function update(on: boolean, level: number) {
+    const previous = current();
+    if (volume !== level) write(key + '.volume', String(level));
+    if (enabled !== on) write(key, on ? 'on' : 'off');
+    enabled = on;
+    volume = level;
+    if (previous !== current()) for (const apply of listeners) apply(current());
   }
-  setAudioEnabled(value > 0);
+  return {
+    current,
+    setEnabled: (on: boolean) => update(on, volume),
+    setVolume(percent: number) {
+      if (!Number.isFinite(percent)) return;
+      const value = Math.max(0, Math.min(100, Math.round(percent)));
+      update(value > 0, value || volume);
+    },
+    observe(apply: (percent: number) => void) {
+      listeners.add(apply);
+      apply(current());
+      return () => listeners.delete(apply);
+    },
+  };
 }
+
+export const {
+  current: audioVolume,
+  setEnabled: setAudioEnabled,
+  setVolume: setAudioVolume,
+} = createVolumePreference('run-and-raid.audio.effects', 100);
+export const {
+  current: musicVolume,
+  setEnabled: setMusicEnabled,
+  setVolume: setMusicVolume,
+  observe: observeMusicVolume,
+} = createVolumePreference('run-and-raid.audio.music', 35);
 
 const graphicsKey = 'run-and-raid.graphics';
 const stored = read(graphicsKey);

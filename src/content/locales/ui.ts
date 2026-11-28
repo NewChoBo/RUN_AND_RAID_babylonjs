@@ -110,6 +110,8 @@ const english = {
   soloReady: 'Ready. Start the bot match when you’re set.',
   language: 'Language',
   battleSounds: 'Combat sounds',
+  backgroundMusic: 'Background music',
+  musicCredits: 'Music credits and licenses',
   showMatchPerformance: 'Show FPS and ping',
   hitCameraShake: 'Camera shake on heavy hits',
   graphics: 'Graphics',
