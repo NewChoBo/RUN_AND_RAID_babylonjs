@@ -59,6 +59,63 @@ test('wind follows the actual ground dash, disappears on early recast, and reuse
   assert.equal(scene.meshes.length, 2);
 });
 
+test('Swift and Kaiken retain distinct shoulder ribbons when pooled meshes change owners', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidDashWind(scene);
+  function cast(hero) {
+    const match = new RaidMatch(hero);
+    const [runner, , enemy] = match.runners;
+    enemy.x = runner.x + 3;
+    enemy.z = runner.z;
+    const aim = hero === 'swift' ? enemy.slot : hero === 'rildin' ? { dx: 1, dz: 0 } : undefined;
+    assert.ok(match.cast(0, hero === 'swift' ? 1 : 2, aim));
+    match.step();
+    draw(match, 0.5);
+    const [left, right] = scene.meshes;
+    assert.equal(scene.meshes.length, 2);
+    assert.equal(left.geometry, right.geometry);
+    assert.equal(left.material, right.material);
+    assert.equal(left.isEnabled() && right.isEnabled(), true);
+    for (const mesh of [left, right]) {
+      assert.equal(mesh.subMeshes.length, 1);
+      assert.equal(mesh.subMeshes[0].indexCount, mesh.geometry.getTotalIndices());
+    }
+    return left.geometry;
+  }
+  function crossSection(geometry) {
+    const positions = geometry.getVerticesData('position');
+    const colors = geometry.getVerticesData('color');
+    const result = [];
+    for (let i = 0; i < colors.length / 4; i++) {
+      if (positions[i * 3 + 2] === -0.5)
+        result.push({ x: positions[i * 3], red: colors[i * 4], alpha: colors[i * 4 + 3] });
+    }
+    return result;
+  }
+  const swift = cast('swift');
+  const blue = crossSection(swift);
+  const kaiken = cast('kaiken');
+  const white = crossSection(kaiken);
+  const standard = cast('rildin');
+  const plain = crossSection(standard);
+  const width = (section) => section.at(-1).x - section[0].x;
+  assert.ok(width(blue) > 2 * width(white));
+  assert.ok(width(white) > width(plain));
+  for (const section of [blue, white]) {
+    assert.equal(section[0].alpha, 0);
+    assert.equal(section.at(-1).alpha, 0);
+    const rim = section.at(-2);
+    assert.ok(rim.alpha > 0.7 && section[1].alpha < rim.alpha / 2);
+    assert.ok(section.at(-1).x - rim.x < width(section) / 5);
+  }
+  assert.ok(blue[1].red < 0.4 && white[1].red > 0.9);
+  assert.equal(plain.length, 2);
+  assert.equal(cast('swift'), swift);
+  assert.equal(scene.geometries.length, 3);
+});
+
 test('dash streamlines start at both posed shoulders on a charging Magnus skin', async (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());

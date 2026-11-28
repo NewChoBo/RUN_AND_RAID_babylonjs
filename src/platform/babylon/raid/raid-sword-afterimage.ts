@@ -1,5 +1,6 @@
 ﻿import {
   Color3,
+  Constants,
   Mesh,
   StandardMaterial,
   Vector3,
@@ -10,15 +11,17 @@
 } from '@babylonjs/core';
 import type { RaidAction, RaidRunner } from '../../../game/raid/raid-view.ts';
 import type { RaidHero } from '../../../game/raid/heroes/hero-id.ts';
+import { createSwordStrokeTexture, swordStroke } from './raid-sword-strokes.ts';
+import { createHammerSpinTrail } from './raid-hammer-spin.ts';
 
 type Spin = NonNullable<RaidRunner['spin']>;
 export type WeaponSwing = RaidAction | Spin;
-const historySize = 9;
+const historySize = 12;
 const subdivisions = 4;
 const rows = (historySize - 1) * subdivisions + 1;
-const lifetime = 4;
 const steel = [0.66, 0.8, 1, 0, 0.95, 0.98, 1, 0];
 const sunlight = [1, 0.72, 0.32, 0, 1, 0.95, 0.73, 0];
+const ivory = [1, 0.99, 0.95, 0, 1, 0.99, 0.92, 0];
 
 type EdgeSample = { point: Vector3; tangent: Vector3 };
 const makeEdgeSample = (): EdgeSample => ({ point: Vector3.Zero(), tangent: Vector3.Zero() });
@@ -123,10 +126,13 @@ function makeRibbon(
 
   const positions = new Float32Array(rows * 6);
   const colors = new Float32Array(rows * 8);
+  const uvs = new Float32Array(rows * 4);
+  const inks = new Map<string, ReturnType<typeof createSwordStrokeTexture>>();
   let palette: number[] | undefined;
   const data = new VertexData();
   const indices: number[] = [];
   for (let i = 0; i < rows; i++) {
+    uvs[i * 4 + 2] = 1;
     if (i) {
       const v = 2 * i;
       indices.push(v - 2, v - 1, v, v, v - 1, v + 1);
@@ -135,6 +141,7 @@ function makeRibbon(
   data.indices = indices;
   data.positions = positions;
   data.colors = colors;
+  data.uvs = uvs;
   data.applyToMesh(mesh, true);
 
   const samples = Array.from({ length: historySize }, () => ({
@@ -149,7 +156,8 @@ function makeRibbon(
   const turnIn = Vector3.Zero(),
     turnOut = Vector3.Zero();
   let count = 0,
-    lastCue: number | Spin | undefined;
+    lastCue: number | Spin | undefined,
+    started = 0;
 
   function hide() {
     count = 0;
@@ -158,12 +166,44 @@ function makeRibbon(
   }
   return {
     hide,
-    dispose: () => mesh.dispose(false, true),
-    draw(cue: number | Spin, now: number, origin: Vector3, empowered: boolean) {
+    dispose() {
+      mesh.dispose();
+      material.dispose();
+      for (const texture of inks.values()) texture.dispose();
+    },
+    draw(cue: WeaponSwing, now: number, origin: Vector3, empowered: boolean) {
+      const id = 'id' in cue ? cue.id : cue;
+      const stroke = swordStroke(hero, cue.skill, empowered);
+      const lifetime = stroke?.tail ?? 4;
       const elapsed = now - samples[0]!.at;
-      if (cue !== lastCue || elapsed < 0 || elapsed >= lifetime) hide();
+      if (id !== lastCue || (count && (elapsed < 0 || elapsed >= lifetime))) {
+        hide();
+        started = 'tick' in cue && Number.isFinite(cue.tick) ? cue.tick : now;
+      }
+      lastCue = id;
+      const clipAge = now - started;
+      const envelope = stroke?.window
+        ? Math.max(0, Math.min(1, clipAge - stroke.window[0], (stroke.window[1] - clipAge) / 2))
+        : 1;
+      if (!envelope) {
+        count = 0;
+        mesh.setEnabled(false);
+        return;
+      }
       if (count && !elapsed) return;
-      lastCue = cue;
+      if (stroke) {
+        let texture = inks.get(stroke.name);
+        if (!texture) {
+          texture = createSwordStrokeTexture(scene, stroke);
+          inks.set(stroke.name, texture);
+        }
+        material.diffuseTexture = texture;
+        material.alphaMode = Constants.ALPHA_ADD;
+        material.useAlphaFromDiffuseTexture = true;
+      } else if (material.diffuseTexture) {
+        material.diffuseTexture = null;
+        material.alphaMode = Constants.ALPHA_COMBINE;
+      }
       // Keep a live leading edge at 120Hz; retain history at most every half combat tick.
       if (count <= 1 || samples[0]!.at - samples[1]!.at >= 0.5 - 1e-6) {
         samples.unshift(samples.pop()!);
@@ -177,8 +217,7 @@ function makeRibbon(
       head.tip.point.subtractToRef(origin, head.relativeTip);
       head.tip.point.subtractToRef(head.base.point, head.direction).normalize();
       if (count < 2) return;
-      const ink =
-        hero === 'hammer' || hero === 'kali' || (hero === 'rildin' && empowered) ? sunlight : steel;
+      const ink = stroke ? ivory : hero === 'hammer' || hero === 'kali' ? sunlight : steel;
       if (ink !== palette) {
         for (let i = 0; i < rows; i++) colors.set(ink, i * 8);
         palette = ink;
@@ -210,10 +249,20 @@ function makeRibbon(
           writeCurvePoint(positions, row * 6, a.base, b.base, t, ticks);
           writeCurvePoint(positions, row * 6 + 3, a.tip, b.tip, t, ticks);
           const age = now - a.at + t * ticks;
+          if (stroke?.extension) {
+            // At age zero the leading edge still touches the blade. Open the departing
+            // crescent along that pose's blade direction, not around the actor's center.
+            const spread = stroke.extension * Math.min(1, age / 2);
+            for (let axis = 0; axis < 3; axis++) {
+              const inner = positions[row * 6 + axis]!;
+              const tip = row * 6 + 3 + axis;
+              positions[tip] = positions[tip]! + (positions[tip]! - inner) * spread;
+            }
+          }
           const alpha =
             Math.max(0, 1 - age / lifetime) * (a.strength + (b.strength - a.strength) * t);
-          colors[row * 8 + 3] = 0.12 * alpha;
-          colors[row * 8 + 7] = 0.88 * alpha;
+          colors[row * 8 + 3] = (stroke ? envelope : 0.12) * alpha;
+          colors[row * 8 + 7] = (stroke ? envelope : 0.88) * alpha;
           visible ||= alpha > 0;
           row++;
           if (t === end) break;
@@ -244,6 +293,7 @@ export function createSwordAfterimage(hero: RaidHero, meshes: readonly AbstractM
       : hero === 'kali'
         ? ['Lswordbone', 'Rswordbone']
         : ['Bip001 Prop1'];
+  let spinWeapon: ReturnType<typeof weaponEdge>;
   const ribbons = body.skeleton.bones.flatMap((bone) => {
     if (!names.includes(bone.name)) return [];
     const edge = weaponEdge(
@@ -252,19 +302,38 @@ export function createSwordAfterimage(hero: RaidHero, meshes: readonly AbstractM
       hero === 'hammer' || hero === 'kali' ? 'x' : 'z',
       hero === 'hammer' ? 0.7 : 0.22,
     );
+    if (hero === 'hammer') spinWeapon = edge;
     return edge ? [makeRibbon(body, hero, edge)] : [];
   });
   if (!ribbons.length) return;
   const previousOrigin = Vector3.Zero();
+  const spinTip = Vector3.Zero();
+  let spinTrail: ReturnType<typeof createHammerSpinTrail> | undefined;
   function hide() {
     for (const ribbon of ribbons) ribbon.hide();
+    spinTrail?.hide();
   }
   return {
     hide,
     dispose() {
       for (const ribbon of ribbons) ribbon.dispose();
+      spinTrail?.dispose();
     },
     draw(cue: WeaponSwing | undefined, now: number, origin: Vector3, empowered = false) {
+      if (spinWeapon && cue && 'remaining' in cue && cue.skill === 2) {
+        for (const ribbon of ribbons) ribbon.hide();
+        spinTrail ??= createHammerSpinTrail(body.getScene());
+        if (Vector3.DistanceSquared(previousOrigin, origin) > 1) spinTrail.hide();
+        previousOrigin.copyFrom(origin);
+        Vector3.TransformCoordinatesToRef(
+          spinWeapon.tip,
+          spinWeapon.node.computeWorldMatrix(true),
+          spinTip,
+        );
+        spinTrail.draw(cue, now, origin, spinTip);
+        return;
+      }
+      spinTrail?.hide();
       if (
         cue &&
         ('remaining' in cue ||
@@ -276,8 +345,7 @@ export function createSwordAfterimage(hero: RaidHero, meshes: readonly AbstractM
         // A knockback or pull can instantly move the runner between two samples.
         if (Vector3.DistanceSquared(previousOrigin, origin) > 1) hide();
         previousOrigin.copyFrom(origin);
-        for (const ribbon of ribbons)
-          ribbon.draw('id' in cue ? cue.id : cue, now, origin, empowered);
+        for (const ribbon of ribbons) ribbon.draw(cue, now, origin, empowered);
       } else hide();
     },
   };

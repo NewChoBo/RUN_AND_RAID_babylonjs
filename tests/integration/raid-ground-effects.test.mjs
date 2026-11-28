@@ -334,6 +334,34 @@ test('Chain Slash draws the frontal sector at its cast-time reach even after a l
   assert.equal(rim.getBoundingInfo().boundingBox.minimum.z, 0);
 });
 
+test('the equipped Kali and Rildin swords replace their fallback ground effects as soon as the rig loads', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  let equipped = false;
+  const draw = createRaidEffects(scene, () => equipped);
+  for (const hero of ['kali', 'rildin']) {
+    equipped = false;
+    const match = new RaidMatch(hero);
+    assert.ok(match.cast(0, 0));
+    draw(match, 0.25);
+    const tracers = scene.meshes.filter((m) => m.name === 'raid tracer' && m.isEnabled());
+    assert.ok(tracers.length > 0);
+    equipped = true;
+    draw(match, 0.25);
+    for (const part of scene.meshes.filter((m) =>
+      [
+        'raid tracer',
+        'raid impact rim',
+        'raid ground sigil',
+        'skill sector rim',
+        'melee sword trail',
+      ].includes(m.name),
+    ))
+      assert.ok(!part.isEnabled(), hero + ': ' + part.name);
+  }
+});
+
 test('electric tells follow road cells and reuse their meshes when switching between ground arcs and pillars', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());

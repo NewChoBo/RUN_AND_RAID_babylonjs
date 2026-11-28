@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-28T22:08+09:00',
+    tag: 'runner',
+    title: '해머의 세 겹 소용돌이와 무기별 잔상',
+    body: '원작 경기 영상을 따라 해머의 소용돌이를 굵은 백금색 띠와 두 가닥 금빛 꼬리로 바꿨습니다. 칼리의 양손에는 주황빛 이중 베기, 릴딘의 강화된 검에는 옅은 금빛 잔상이 남습니다. 카이켄의 반월은 푸른 꼬리가 갈라지고, 만월의 회전 베기와 스위프트의 돌진 바람도 각자 다른 굵기와 투명도로 보입니다.',
+  },
+  {
     updatedAt: '2026-11-28T21:52+09:00',
     tag: 'runner',
     title: '프로즈의 얼음 결정과 공격별 적중 효과',

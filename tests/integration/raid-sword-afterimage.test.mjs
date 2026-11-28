@@ -197,7 +197,7 @@ test('each afterimage reaches the equipped, animated blade and resets between sw
   }
 });
 
-test('Hammer sweeps and Kaiken spins trace both edges on every equipped weapon', async (t) => {
+test('Hammer sweeps and Kaiken spins stay attached to each equipped weapon', async (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
@@ -244,6 +244,7 @@ test('Hammer sweeps and Kaiken spins trace both edges on every equipped weapon',
         motions[0][0],
       );
       for (const [clip, swing] of motions) {
+        const whirlwind = hero === 'hammer' && clip === 'field';
         for (const fps of [30, 60, 120]) {
           let verified = 0;
           for (let frame = 0; frame < fps / 2; frame++) {
@@ -252,13 +253,17 @@ test('Hammer sweeps and Kaiken spins trace both edges on every equipped weapon',
             actor.rotation.y = seconds * 0.7;
             motion.once(clip, seconds, 1 / fps);
             effect.draw(swing, seconds * 30, actor.position);
-            if (!ribbon.isEnabled() || frame % (fps / 30)) continue;
-            const edge = ribbon.getVerticesData(VertexBuffer.PositionKind);
+            const trail = whirlwind ? scene.getMeshByName('hammer whirlwind bands') : ribbon;
+            if (!trail.isEnabled() || frame % (fps / 30)) continue;
+            const edge = trail.getVerticesData(VertexBuffer.PositionKind);
             body.skeleton.prepare(true);
             const posed = body.getPositionData(true);
             const world = body.computeWorldMatrix(true);
-            for (const offset of [0, 3]) {
-              const point = Vector3.FromArray(edge, offset);
+            for (const offset of whirlwind ? [6] : [0, 3]) {
+              const point = Vector3.TransformCoordinates(
+                Vector3.FromArray(edge, offset),
+                trail.computeWorldMatrix(true),
+              );
               assert.ok(
                 weapon.some(
                   (i) =>
@@ -276,6 +281,8 @@ test('Hammer sweeps and Kaiken spins trace both edges on every equipped weapon',
           // An old cast cue may still be in the event log after cancelling the spin.
           effect.draw({ id: 5, skill: 2 }, 15, actor.position);
           assert.equal(ribbon.isEnabled(), false);
+          if (whirlwind)
+            assert.equal(scene.getMeshByName('hammer whirlwind bands').isEnabled(), false);
         }
       }
       effect.dispose();

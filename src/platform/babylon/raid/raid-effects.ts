@@ -356,17 +356,15 @@ export function createRaidEffects(
     const visible = view.actions.filter((cue) => {
       const delay = contactDelay(cue);
       const contact = cue.tick + delay;
+      const weaponSweep =
+        (cue.skill === 0 && (cue.hero === 'rildin' || cue.hero === 'kali')) ||
+        (cue.hero === 'kaiken' && cue.skill === 2 && cue.phase === 'spin');
       return (
         now >= contact &&
         now - contact < lifetime(cue) &&
         now < (cue.cancelledAt ?? Infinity) &&
         !(delay && interruptedBeforeContact(view, cue, contact)) &&
-        !(
-          cue.hero === 'kaiken' &&
-          cue.skill === 2 &&
-          cue.phase === 'spin' &&
-          hasBladeTrail(cue.hero)
-        ) &&
+        !(weaponSweep && hasBladeTrail(cue.hero)) &&
         !(heroKit(cue.hero) === 'hof' && cue.skill !== 'basic') &&
         !(heroKit(cue.hero) === 'froze' && cue.skill === 0) &&
         !(cue.hero === 'longshot' && cue.skill === 2) &&

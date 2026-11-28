@@ -1,5 +1,6 @@
 import {
   Color3,
+  Geometry,
   Mesh,
   StandardMaterial,
   Vector3,
@@ -25,13 +26,48 @@ const rushSkill: Partial<Record<RaidHero, Skill>> = {
   drizz: 3,
 };
 
-function createWind(scene: Scene) {
-  const mesh = new Mesh('rush wind', scene);
-  const material = new StandardMaterial('rush wind light', scene);
-  material.disableLighting = true;
-  material.emissiveColor = Color3.White();
-  material.disableDepthWrite = true;
-  material.backFaceCulling = false;
+// Cross-sections run from the inner face to the outer edge of a shoulder ribbon.
+// Swift W shows a translucent blue sheet with a fine bright rim. Kaiken E has a
+// short white taper before the sword starts its separate spinning trail.
+const windProfiles = {
+  standard: {
+    curve: 0.33,
+    flare: 0.42,
+    trailTicks: 3,
+    edges: [
+      [0, 0.78, 0.92, 1, 0.8],
+      [0.085, 0.92, 0.97, 1, 0.2],
+    ],
+  },
+  swift: {
+    curve: 0.39,
+    flare: 0.42,
+    trailTicks: 3,
+    edges: [
+      [0, 0.18, 0.48, 0.86, 0],
+      [0.17, 0.13, 0.51, 0.96, 0.28],
+      [0.4, 0.29, 0.68, 1, 0.51],
+      [0.45, 0.84, 0.96, 1, 0.9],
+      [0.5, 0.59, 0.84, 1, 0],
+    ],
+  },
+  kaiken: {
+    curve: 0.08,
+    flare: -0.22,
+    trailTicks: 6,
+    edges: [
+      [0, 0.96, 0.94, 0.91, 0],
+      [0.072, 1, 0.97, 0.94, 0.4],
+      [0.163, 1, 0.99, 0.97, 0.89],
+      [0.2, 1, 0.97, 0.95, 0],
+    ],
+  },
+} as const;
+
+type WindStyle = keyof typeof windProfiles;
+
+function windGeometry(scene: Scene, style: WindStyle) {
+  const { curve, flare, edges } = windProfiles[style];
   const strip = new VertexData();
   const positions: number[] = [],
     colors: number[] = [],
@@ -40,18 +76,32 @@ function createWind(scene: Scene) {
   for (let i = 0; i <= 12; i++) {
     const t = i / 12,
       bend = Math.sin(Math.PI * t);
-    const x = 0.33 * bend + 0.42 * t;
+    const x = curve * bend + flare * t;
     const y = 0.17 * bend - 0.22 * t;
-    const width = 0.085 * bend,
-      base = positions.length / 3;
-    positions.push(x, y, -t, x + width, y + width, -t);
-    colors.push(0.78, 0.92, 1, 0.8 * bend, 0.92, 0.97, 1, 0.2 * bend);
-    if (i) indices.push(base - 2, base - 1, base, base, base - 1, base + 1);
+    for (const [edge, [offset, red, green, blue, opacity]] of edges.entries()) {
+      const width = offset * bend;
+      const vertex = positions.length / 3;
+      positions.push(x + width, y + width, -t);
+      colors.push(red, green, blue, opacity * bend);
+      if (i && edge) {
+        const previous = vertex - edges.length;
+        indices.push(previous - 1, previous, vertex - 1, vertex - 1, previous, vertex);
+      }
+    }
   }
   strip.positions = positions;
   strip.colors = colors;
   strip.indices = indices;
-  strip.applyToMesh(mesh);
+  return new Geometry(`rush wind ${style}`, scene, strip);
+}
+
+function createWind(scene: Scene) {
+  const mesh = new Mesh('rush wind', scene);
+  const material = new StandardMaterial('rush wind light', scene);
+  material.disableLighting = true;
+  material.emissiveColor = Color3.White();
+  material.disableDepthWrite = true;
+  material.backFaceCulling = false;
   mesh.material = material;
   mesh.hasVertexAlpha = true;
   mesh.isPickable = false;
@@ -65,6 +115,7 @@ export function createRaidDashWind(
   shoulders?: (hero: RaidHero) => DashShoulders | undefined,
 ) {
   const pool: Mesh[] = [];
+  const geometries: Partial<Record<WindStyle, Geometry>> = {};
   const left = Vector3.Zero(),
     right = Vector3.Zero();
   const anchors = [left, right];
@@ -87,7 +138,8 @@ export function createRaidDashWind(
         dz = dash.to.z - dash.from.z - raidRoadTravel(dash.ticks);
       const speed = Math.hypot(dx, dz) / dash.ticks;
       const age = dash.elapsed + subtick;
-      const length = Math.min(2, speed * Math.min(age, 3));
+      const style = r.hero === 'swift' || r.hero === 'kaiken' ? r.hero : 'standard';
+      const length = Math.min(2, speed * Math.min(age, windProfiles[style].trailTicks));
       if (length < 0.1 || age >= dash.ticks) continue;
       const yaw = Math.atan2(dx, dz);
       const acrossX = Math.cos(yaw),
@@ -103,8 +155,13 @@ export function createRaidDashWind(
       }
       const width = pose ? Vector3.Distance(left, right) / 0.58 : 1;
       const leftSign = (left.x - right.x) * acrossX + (left.z - right.z) * acrossZ > 0 ? 1 : -1;
+      const geometry = (geometries[style] ??= windGeometry(scene, style));
       for (const anchor of anchors) {
         const mesh = (pool[count++] ??= pool[0]?.clone('rush wind') ?? createWind(scene));
+        if (mesh.geometry !== geometry) {
+          mesh.releaseSubMeshes();
+          geometry.applyToMesh(mesh);
+        }
         mesh.position.copyFrom(anchor);
         mesh.rotation.y = yaw;
         mesh.scaling.set((anchor === left ? leftSign : -leftSign) * width, width, length);
