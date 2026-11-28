@@ -22,6 +22,21 @@ const counterLabels = {
   low: ['counterLow', 'counterLowZigzag'],
   pillar: ['counterPillar', 'counterPillarZigzag'],
 } as const;
+function counterMessage(hazard: RaidView['hazard']) {
+  if (!hazard) return '';
+  switch (hazard.pattern) {
+    case 'longitudinal':
+      return t('counterPillarLane');
+    case 'crossing':
+      return t('counterPillarCrossing');
+    case 'gate':
+      return t('counterPillarGap');
+    case 'split':
+      return t(hazard.kind === 'pillar' ? 'counterPillarGap' : 'counterLow');
+    default:
+      return t(counterLabels[hazard.kind][hazard.zigzag ? 1 : 0]);
+  }
+}
 export function teamCallMessage(view: RaidView, team: Team) {
   const call = activeTeamCall(view, team);
   if (!call) return null;
@@ -121,9 +136,7 @@ export function createRaidScoreboard(root: HTMLElement) {
     if (callout.textContent !== text) callout.textContent = text;
     if (callout.ariaLabel !== label) callout.ariaLabel = label;
     callout.hidden = !message;
-    const counterText = view.hazard
-      ? t(counterLabels[view.hazard.kind][view.hazard.zigzag ? 1 : 0])
-      : '';
+    const counterText = counterMessage(view.hazard);
     if (warning.textContent !== counterText) warning.textContent = counterText;
     warning.hidden = !counterText || !!view.result;
     const seconds = Math.ceil((ROUND_TICKS - view.tick) / RAID_HZ);

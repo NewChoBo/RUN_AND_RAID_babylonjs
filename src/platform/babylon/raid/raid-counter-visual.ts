@@ -39,7 +39,7 @@ const electricShader = {
     precision highp float;
     varying vec2 coord;
     varying float upright, cornerSide;
-    uniform float age, seed, strength, groundAspect, strike, bankEdges;
+    uniform float age, seed, strength, groundAspect, strike, bankEdges, groundMode;
     uniform vec3 glowColor, coreColor;
 
     float hash(float x) { return fract(sin(x * 12.9898 + seed) * 4375.17); }
@@ -57,9 +57,10 @@ const electricShader = {
       float discharge = smoothstep(0.60, 0.92, strength);
       float d, fade, pool = 0.0;
       vec2 warningLight = vec2(0.78, 0.60);
+      bool laneTell = groundMode > 1.5;
       if (abs(cornerSide) > 0.5) {
         // A short upright spark at each exposed corner marks depth without painting the road.
-        if (!hasOutsideEdge(cornerSide)) discard;
+        if (laneTell || !hasOutsideEdge(cornerSide)) discard;
         float h = coord.y;
         float tip = cornerSide * (0.92 - 1.35 * h + 0.35 * jag(h * 5.0, frame));
         d = abs(p.x - tip) * 0.27;
@@ -67,6 +68,12 @@ const electricShader = {
       } else if (upright > 0.5) {
         // Reference columns have a nearly straight white spine, frayed halo and a tiny contact spark.
         float h = coord.y;
+        if (laneTell) {
+          float x = p.x - 0.04 * jag(6.0 * h, frame);
+          float wisp = exp(-16.0 * abs(x)) * (1.0 - smoothstep(0.55, 1.0, h));
+          gl_FragColor = vec4(mix(glowColor, coreColor, 0.65) * wisp, 0.17 + 0.12 * strength);
+          return;
+        }
         float x = p.x / mix(${pillarArt.warningWidthScale}, 1.0, strike);
         float trunk = (0.14 * jag(h * 7.0, frame) + 0.07 * jag(h * 19.0, frame + 15.0))
           * smoothstep(0.0, 0.15, h);
@@ -89,6 +96,25 @@ const electricShader = {
         // Ground UVs span the rectangular damage cell. Measure the circle in road units.
         p.y *= groundAspect;
         float radius = length(p);
+        if (groundMode < 0.0) discard;
+        if (laneTell) {
+          // Pale ovals precede the tall flashes in the two longitudinal files at 2:51.
+          float spot = 1.0 - smoothstep(0.20, 0.69, radius);
+          float ripple = 0.28 * exp(-21.0 * abs(radius - 0.74));
+          vec3 light = mix(coreColor, vec3(1.0), 0.58) * 1.34 * spot
+            + mix(glowColor, coreColor, 0.25) * (ripple + 0.34 * exp(-3.9 * radius * radius));
+          gl_FragColor = vec4(light, 0.68 + 0.30 * strength);
+          return;
+        }
+        if (groundMode > 0.5) {
+          // Footprints in the Kaiken footage stay separate, even down the length of the road.
+          float spot = exp(-19.0 * radius * radius);
+          float edge = exp(-22.0 * abs(radius - 0.46));
+          float feather = 1.0 - smoothstep(0.51, 0.75, radius);
+          vec3 light = coreColor * spot + glowColor * (0.48 * spot + 0.25 * edge);
+          gl_FragColor = vec4(light * feather, strength + 0.20 * (1.0 - strike));
+          return;
+        }
         pool = 0.75 * exp(-5.5 * radius * radius) + 0.28 * exp(-15.0 * abs(radius - 0.52));
         float arc = 0.52 * jag(p.x * 5.0, frame) + 0.16 * jag(p.x * 11.0, frame + 2.0);
         float fork = abs(p.y - arc - 0.56 * (p.x + 0.12) - 0.1 * jag(p.x * 13.0, frame + 8.0));
@@ -108,6 +134,10 @@ function pillarMesh(scene: Scene, index: number) {
   const { width, depth } = RAID_ELECTRIC_GRID;
   const height = pillarArt.heightMetres;
   const data = VertexData.CreatePlane({ width, height });
+  // The stem, its little ground contact and all four outer sparks share one draw call.
+  const contact = VertexData.CreateGround({ width, height: depth, subdivisions: 1 });
+  contact.transform(Matrix.Translation(0, -height / 2, 0));
+  data.merge(contact);
   const sparkWidth = width * 0.16;
   const sparkHeight = 0.68;
   for (const side of [-1, 1]) {
@@ -139,6 +169,7 @@ function electricTile(scene: Scene, index: number) {
       'seed',
       'strength',
       'groundAspect',
+      'groundMode',
       'bankEdges',
       'strike',
       'glowColor',
@@ -165,18 +196,19 @@ function electricTile(scene: Scene, index: number) {
   return { root, floor, pillar, material };
 }
 
-function firstPillarWarning(cells: RaidCounter['cells']) {
-  let first: (typeof cells)[number] | undefined;
+function nextPillarWarning(cells: RaidCounter['cells'], legacy: boolean) {
+  let deadline = Infinity;
   for (const cell of cells) {
-    if (cell.phase === 'impact') return undefined;
-    if (!first || cell.ticks < first.ticks) first = cell;
+    if (cell.phase === 'warning') deadline = Math.min(deadline, cell.ticks);
+    else if (legacy) return Infinity;
   }
-  return first?.row;
+  return deadline;
 }
 
 export function createRaidCounterVisual(scene: Scene) {
   const tiles: ReturnType<typeof electricTile>[] = [];
-  const rowColumns = new Map<number, number>();
+  const impactColumns = new Map<number, number>();
+  const warningColumns = new Map<number, number>();
   return (
     counter: RaidCounter | null,
     subtick: number,
@@ -188,37 +220,47 @@ export function createRaidCounterVisual(scene: Scene) {
       return;
     }
     const timing = RAID_COUNTERS[counter.kind];
-    const palette = counter.zigzag ? zigzagColors : straightColors;
+    const windupTicks = counter.windupTicks ?? timing.windup;
+    const activeTicks = counter.activeTicks ?? timing.active;
+    const green = counter.green ?? counter.zigzag;
     const pillar = counter.kind === 'pillar';
-    const warningRow = pillar ? firstPillarWarning(counter.cells) : undefined;
-    rowColumns.clear();
+    const groundMode = pillar ? (counter.pattern ? 1 : -1) : 0;
+    const warningDeadline = pillar ? nextPillarWarning(counter.cells, !counter.pattern) : Infinity;
+    impactColumns.clear();
+    warningColumns.clear();
     if (pillar) {
       for (const cell of counter.cells) {
-        if (cell.phase === 'impact' || cell.row === warningRow)
-          rowColumns.set(cell.row, (rowColumns.get(cell.row) ?? 0) | (1 << cell.column));
+        const columns = cell.phase === 'impact' ? impactColumns : warningColumns;
+        if (cell.phase === 'impact' || cell.ticks === warningDeadline)
+          columns.set(cell.row, (columns.get(cell.row) ?? 0) | (1 << cell.column));
       }
     }
     let count = 0;
     for (const cell of counter.cells) {
       const strike = cell.phase === 'impact';
-      if (pillar && !strike && cell.row !== warningRow) continue;
+      const column = 1 << cell.column;
+      const impacts = impactColumns.get(cell.row) ?? 0;
+      // A gate or a crossing can warn on the same row that is striking. Show the next
+      // simultaneous group, retaining its gaps, and give any overlapping live strike priority.
+      if (pillar && !strike && (cell.ticks !== warningDeadline || (impacts & column) !== 0))
+        continue;
       const i = count++;
       const tile = (tiles[i] ??= electricTile(scene, i));
       tile.root.setEnabled(true);
       tile.root.position.set(cell.x, 0, cell.z - raidRoadTravel(roadSubtick));
-      const elapsed = (strike ? timing.active : timing.windup) - cell.ticks + subtick;
+      const elapsed = (strike ? activeTicks : windupTicks) - cell.ticks + subtick;
       tile.floor.setEnabled(!pillar);
       tile.pillar.setEnabled(pillar);
+      const laneTell = counter.pattern === 'longitudinal' && !strike;
+      tile.material.setFloat('groundMode', laneTell ? 2 : groundMode);
       if (pillar) {
-        const columns = rowColumns.get(cell.row)!;
-        const column = 1 << cell.column;
+        const columns = strike ? impacts : (warningColumns.get(cell.row) ?? 0) & ~impacts;
         const leftEdge = (columns & (column >> 1)) === 0;
         const rightEdge = (columns & (column << 1)) === 0;
         tile.material.setFloat('bankEdges', Number(leftEdge) + 2 * Number(rightEdge));
         const heightScale = strike
           ? 1
-          : pillarArt.warningHeightScale +
-            pillarArt.warningHeightGrowth * (elapsed / timing.windup);
+          : pillarArt.warningHeightScale + pillarArt.warningHeightGrowth * (elapsed / windupTicks);
         tile.pillar.scaling.y = heightScale;
         tile.pillar.position.y = tile.floor.position.y + (pillarArt.heightMetres * heightScale) / 2;
       }
@@ -226,14 +268,15 @@ export function createRaidCounterVisual(scene: Scene) {
       const strength = strike
         ? brightness.afterglow +
           brightness.impactGain * Math.min(1, (cell.ticks - subtick) / brightness.fadeTicks)
-        : brightness.warningBase + brightness.warningGain * Math.min(1, elapsed / timing.windup);
+        : brightness.warningBase + brightness.warningGain * Math.min(1, elapsed / windupTicks);
+      const palette = (cell.green ?? green) ? zigzagColors : straightColors;
       tile.material.setColor3('glowColor', palette.glow);
       tile.material.setColor3('coreColor', palette.core);
       tile.material.setFloat('strike', strike ? 1 : 0);
       tile.material.setFloat('strength', strength);
       tile.material.setFloat(
         'age',
-        pillar && reducedMotion ? 0 : elapsed + (strike ? timing.windup : 0),
+        pillar && reducedMotion ? 0 : elapsed + (strike ? windupTicks : 0),
       );
       tile.material.setFloat('seed', cell.row * 5 + cell.column * 13);
     }

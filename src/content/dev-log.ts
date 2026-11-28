@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T03:57+09:00',
+    tag: 'arena',
+    title: '마차 보스의 세로 기둥과 번개 배치 복원',
+    body: '마차 옆부터 주자 곁까지 세로줄을 따라 한꺼번에 솟는 청백색 기둥을 추가했습니다. 다음 방전에서는 두 줄 사이가 좁아지고 한쪽 길이 열립니다. 가로로 늘어선 기둥, 가운데가 빈 두 묶음, 길을 가로지르는 황록색 기둥도 등장합니다. 낮은 전기는 도로 한쪽이나 양쪽, 때로는 가로 한 줄을 따라 번집니다.',
+  },
+  {
     updatedAt: '2026-11-29T03:41+09:00',
     tag: 'arena',
     title: '허수아비 훈련장과 부활 직후 무적',

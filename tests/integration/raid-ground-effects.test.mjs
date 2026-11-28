@@ -434,9 +434,13 @@ test('electric tells follow road cells and reuse their meshes when switching bet
   );
   assert.ok(impactColumn.maximumWorld.y - impactColumn.minimumWorld.y > warningHeight);
   assert.ok(impactColumn.minimumWorld.y > 0);
-  // Every face, including the sparks defining the depth boundary, stands upright.
+  // Only the contact at the foot is horizontal; v43 draws neither it nor a ground pool.
   const normals = pillars[0].getVerticesData('normal');
-  assert.ok(normals.length > 0 && normals.every((n, i) => i % 3 !== 1 || n === 0));
+  const positions = pillars[0].getVerticesData('position');
+  assert.ok(normals.some((n, i) => i % 3 === 1 && n > 0));
+  const base = pillars[0].getBoundingInfo().boundingBox.minimum.y;
+  assert.ok(normals.every((n, i) => i % 3 !== 1 || n === 0 || positions[i] === base));
+  assert.equal(pillars[0].material.serialize().floats.groundMode, -1);
 
   // Motion reduction keeps the footprint legible while the road passes under it.
   const pillarWave = { ...counter, kind: 'pillar' };
@@ -464,7 +468,7 @@ test('straight and zigzag volleys keep their palette while only the leading pill
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const draw = createRaidCounterVisual(scene);
-  const boss = new RaidBoss();
+  const boss = new RaidBoss(43);
   const runners = new RaidMatch().runners;
   const samples = new Map();
   for (let tick = 1; tick < ROUND_TICKS; tick++) {
@@ -578,6 +582,63 @@ test('straight and zigzag volleys keep their palette while only the leading pill
   for (const sample of [...samples.values()].reverse()) checkVolley(sample);
   assert.deepEqual(scene.meshes, meshes);
   assert.deepEqual(scene.materials, materials);
+});
+
+test('road formations show every pillar in the next simultaneous tell and leave the gate open beside live strikes', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidCounterVisual(scene);
+  const { width, depth } = RAID_ELECTRIC_GRID;
+  const cell = (row, column, phase, ticks) => ({
+    row,
+    column,
+    phase,
+    ticks,
+    x: column * width,
+    z: row * depth,
+  });
+  const cells = [
+    cell(1, 2, 'warning', 15), // Later in the sweep, on the same row.
+    cell(1, 1, 'warning', 3),
+    cell(1, 1, 'impact', 6), // Still live when the return sweep warns here.
+    cell(1, 6, 'impact', 6),
+    cell(1, 5, 'warning', 3),
+    { ...cell(0, 2, 'warning', 3), green: false }, // Blue follow-up on a second road row.
+    { ...cell(0, 3, 'warning', 3), green: false },
+  ];
+  draw({ kind: 'pillar', pattern: 'gate', zigzag: true, startedAt: 1, cells }, 0);
+  const visible = scene.meshes.filter((m) => m.isEnabled());
+  assert.ok(visible.every((m) => m.name.startsWith('wagon electric pillar')));
+  for (const mesh of visible) {
+    const { colors3, floats } = mesh.material.serialize();
+    assert.equal(floats.groundMode, 1);
+    assert.equal(colors3.glowColor[2] > colors3.glowColor[1], mesh.parent.position.z === 0);
+  }
+  assert.deepEqual(
+    visible.map((m) => {
+      const { strike, bankEdges } = m.material.serialize().floats;
+      return [m.parent.position.z / depth, m.parent.position.x / width, strike, bankEdges];
+    }),
+    [
+      [1, 1, 1, 3],
+      [1, 6, 1, 3], // Neither border of the safe gap is joined.
+      [1, 5, 0, 3],
+      [0, 2, 0, 1],
+      [0, 3, 0, 2],
+    ],
+  );
+  draw(
+    {
+      kind: 'pillar',
+      pattern: 'row',
+      zigzag: false,
+      startedAt: 90,
+      cells: [cell(2, 4, 'impact', 8)],
+    },
+    0,
+  );
+  assert.equal(scene.meshes.filter((m) => m.isEnabled()).length, 1);
 });
 
 test('persistent ground rings and sigils stay on the same road tile between ticks and across bridge spans', (t) => {

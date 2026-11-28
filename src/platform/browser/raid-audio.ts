@@ -66,11 +66,12 @@ export function createRaidAudio() {
     const counter = view.hazard;
     if (!counter) return;
     const runner = view.runners[slot]!;
+    const activeTicks = counter.activeTicks ?? RAID_COUNTERS[counter.kind].active;
     let newest = lastDischargeTick;
     let volume = 0;
     for (const cell of counter.cells) {
       if (cell.phase !== 'impact') continue;
-      const released = view.tick + cell.ticks - RAID_COUNTERS[counter.kind].active;
+      const released = view.tick + cell.ticks - activeTicks;
       newest = Math.max(newest, released);
       if (released <= lastDischargeTick || view.tick - released > 3) continue;
       const distance = Math.hypot(runner.x - cell.x, runner.z - cell.z);

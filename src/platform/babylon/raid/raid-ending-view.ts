@@ -161,7 +161,7 @@ export function createRaidEndingView(final: RaidView): (elapsedTicks: number) =>
       });
       view.healingFlights = view.healingFlights.filter((f) => f.arrives > view.tick);
       if (view.hazard) {
-        const activeTicks = RAID_COUNTERS[view.hazard.kind].active;
+        const activeTicks = view.hazard.activeTicks ?? RAID_COUNTERS[view.hazard.kind].active;
         // Only cells of the discharge already in progress at the verdict can light up.
         view.hazard.cells = view.hazard.cells.filter((cell) => {
           if (--cell.ticks > 0) return true;

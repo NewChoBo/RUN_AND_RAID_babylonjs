@@ -21,7 +21,11 @@ import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
 import { lightningAffinity } from '../../src/content/raid/heroes/jade.ts';
 import { raidRageDamageToFull, raidRageGain } from '../../src/content/raid/rage.ts';
 import { driveRaidBots } from '../../src/game/raid/raid-bots.ts';
-import { RAID_COUNTERS, RAID_ELECTRIC_GRID } from '../../src/game/raid/raid-boss.ts';
+import {
+  RAID_COUNTERS,
+  RAID_ELECTRIC_GRID,
+  raidElectricColumnX,
+} from '../../src/game/raid/raid-boss.ts';
 import { RAID_FRONT_Z, RAID_REAR_Z } from '../../src/game/raid/runner-motion.ts';
 import { distance, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { wagonContact, wagonCenter, wagonSectorContact } from '../../src/game/raid/wagon.ts';
@@ -39,6 +43,70 @@ function battle(hero, playerAspect) {
     session.dispatch(String(slot), { kind: 'raid.' + action, payload }).ok;
   return { match, send };
 }
+
+test('bots on either side of a split pillar row steer into the open middle', () => {
+  const match = new RaidMatch('hammer');
+  const runner = match.runners[0];
+  runner.z = RAID_FRONT_Z;
+  const cells = [0, 1, 2, 5, 6, 7].map((column) => ({
+    row: 0,
+    column,
+    x: raidElectricColumnX(column),
+    z: runner.z,
+    phase: 'impact',
+    ticks: 5,
+  }));
+  Object.defineProperty(match, 'hazard', {
+    value: { kind: 'pillar', startedAt: 0, zigzag: false, cells },
+  });
+  for (const [column, expectedSide] of [
+    [2, 1],
+    [5, -1],
+  ]) {
+    runner.x = raidElectricColumnX(column);
+    let side;
+    driveRaidBots(
+      match,
+      (_, action, payload) => {
+        if (action === 'move') side = payload.side;
+      },
+      new Set([1, 2, 3]),
+    );
+    assert.equal(side, expectedSide);
+  }
+});
+
+test('a bot times its jump for the approaching low row even when it is already lit', () => {
+  const match = new RaidMatch('hammer');
+  match.runners[0].z = RAID_FRONT_Z;
+  match.runners[0].x = raidElectricColumnX(4);
+  const cell = {
+    x: raidElectricColumnX(4),
+    z: RAID_FRONT_Z + 8,
+    column: 4,
+    row: 0,
+    phase: 'impact',
+    ticks: 48,
+  };
+  Object.defineProperty(match, 'hazard', {
+    value: {
+      kind: 'low',
+      pattern: 'row',
+      activeTicks: 48,
+      startedAt: 0,
+      zigzag: false,
+      cells: [cell],
+    },
+  });
+  const reacts = () => {
+    const commands = [];
+    driveRaidBots(match, (_, action) => commands.push(action), new Set([1, 2, 3]));
+    return commands.includes('jump');
+  };
+  assert.equal(reacts(), false);
+  cell.z = RAID_FRONT_Z + 4;
+  assert.equal(reacts(), true);
+});
 
 test('Rildin weaves four frontal slashes with basics and reopens the chain with Unbound Sword', () => {
   const { match, send } = battle('rildin');
@@ -1557,6 +1625,7 @@ test('both bot formations steer without a manual lock and space their casts acro
   }
 });
 test('each loadout contests wagon damage per active runner when the same teams swap sides', () => {
+  const castInterval = 45;
   function play({ match, send }, slot, castOffset) {
     const hero = match.runners[slot].hero;
     const humanSlots = new Set([slot]);
@@ -1564,7 +1633,7 @@ test('each loadout contests wagon damage per active runner when the same teams s
     while (!match.result) {
       for (const runner of match.runners) if (!runner.respawn) activeTicks[runner.team]++;
       driveRaidBots(match, send, humanSlots);
-      if (match.tick % 45 === castOffset) {
+      if (match.tick % castInterval === castOffset) {
         const r = match.runners[slot];
         const priority = [3];
         const towers = r.heroView.turrets;
@@ -1623,8 +1692,9 @@ test('each loadout contests wagon damage per active runner when the same teams s
   }
   for (const hero of HERO_IDS) {
     const totals = [0, 1].map(() => ({ damage: 0, activeTicks: 0 }));
-    // Sample the entire cast cadence: a cast on revival can miss a full window of damage.
-    for (const offset of [0, 15, 30]) {
+    // Short pillar windows can stun a scripted caster on one offset but leave the next free.
+    // Include every starting tick so a particular alignment cannot determine the balance result.
+    for (let offset = 0; offset < castInterval; offset++) {
       const first = battle(hero);
       const [a, b, c, d] = first.match.runners.map((runner) => runner.hero);
       const blue = play(first, 0, offset);

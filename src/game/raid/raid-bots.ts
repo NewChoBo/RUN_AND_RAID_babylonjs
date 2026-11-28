@@ -1,7 +1,13 @@
 import { actionLocked } from './raid-control.ts';
 import { RAID_RUN_LIMIT_X } from './raid-rules.ts';
 import { wagonCenter, wagonContact } from './wagon.ts';
-import { RAID_COUNTERS, RAID_ELECTRIC_GRID, type RaidCounter } from './raid-boss.ts';
+import {
+  RAID_COUNTERS,
+  RAID_ELECTRIC_GRID,
+  raidElectricColumnX,
+  type RaidCounter,
+  type RaidCounterCell,
+} from './raid-boss.ts';
 import {
   RAID_STRAFE_SPEED,
   raidGroundPointAfter,
@@ -38,18 +44,59 @@ function aimWithinRange(from: RaidPoint, to: RaidPoint, range: number): RaidPoin
 // Consider the whole impact window: the road can carry an already live tile under the runner.
 function approachingCell(counter: RaidCounter, r: RaidRunner, goalX: number) {
   const { width, depth } = RAID_ELECTRIC_GRID;
+  const activeTicks = counter.activeTicks ?? RAID_COUNTERS[counter.kind].active;
   for (const cell of counter.cells) {
     const begin = cell.phase === 'impact' ? 0 : cell.ticks;
-    const end =
-      begin + (cell.phase === 'impact' ? cell.ticks : RAID_COUNTERS[counter.kind].active) - 1;
+    const end = begin + (cell.phase === 'impact' ? cell.ticks : activeTicks) - 1;
     const near = raidRunnerPositionAfter(r, begin).z - cell.z + raidRoadTravel(begin);
     const far = raidRunnerPositionAfter(r, end).z - cell.z + raidRoadTravel(end);
     if (Math.max(near, far) < -depth / 2 || Math.min(near, far) >= depth / 2) continue;
     // Keep a safe flank until the original formation position is clear as well.
     if (Math.min(r.x, goalX) < cell.x + width / 2 && Math.max(r.x, goalX) >= cell.x - width / 2) {
+      // A long-lived ground row can already be lit while it is still too far away to jump.
+      if (
+        counter.kind === 'low' &&
+        counter.activeTicks &&
+        (near < -depth / 2 || near >= depth / 2)
+      ) {
+        for (let arrival = begin + 1; arrival <= end; arrival++) {
+          const dz = raidRunnerPositionAfter(r, arrival).z - cell.z + raidRoadTravel(arrival);
+          if (dz >= -depth / 2 && dz < depth / 2) return { cell, arrival };
+        }
+        continue;
+      }
       return { cell, arrival: begin };
     }
   }
+}
+
+function pillarEscapeX(counter: RaidCounter, danger: RaidCounterCell, runnerX: number) {
+  // Two groups on the same line can leave a safe lane between them.
+  const occupied = new Set<number>();
+  let nearest = danger;
+  const pathLeft = Math.min(runnerX, danger.x);
+  const pathRight = Math.max(runnerX, danger.x);
+  for (const cell of counter.cells) {
+    if (cell.row !== danger.row || cell.phase !== danger.phase || cell.ticks !== danger.ticks)
+      continue;
+    occupied.add(cell.column);
+    if (
+      cell.x >= pathLeft &&
+      cell.x <= pathRight &&
+      Math.abs(cell.x - runnerX) < Math.abs(nearest.x - runnerX)
+    )
+      nearest = cell;
+  }
+  let first = nearest.column;
+  let last = nearest.column;
+  while (occupied.has(first - 1)) first--;
+  while (occupied.has(last + 1)) last++;
+  const margin = RAID_ELECTRIC_GRID.width / 2 + 0.65;
+  const left = raidElectricColumnX(first) - margin;
+  const right = raidElectricColumnX(last) + margin;
+  return left < -RAID_RUN_LIMIT_X || (right <= RAID_RUN_LIMIT_X && right - runnerX < runnerX - left)
+    ? right
+    : left;
 }
 
 /** Bots see the same positions, danger warning and target availability as a local player. */
@@ -101,14 +148,7 @@ export function driveRaidBots(
     const danger = threat?.cell;
     const arrival = threat?.arrival ?? Infinity;
     if (counter?.kind === 'pillar' && danger) {
-      const row = counter.cells.filter((cell) => cell.row === danger.row);
-      const margin = RAID_ELECTRIC_GRID.width / 2 + 0.65;
-      const left = row[0]!.x - margin;
-      const right = row[row.length - 1]!.x + margin;
-      const escapeX =
-        left < -RAID_RUN_LIMIT_X || (right <= RAID_RUN_LIMIT_X && right - r.x < r.x - left)
-          ? right
-          : left;
+      const escapeX = pillarEscapeX(counter, danger, r.x);
       // A full steering step is wider than half a lane. Ease into the open flank.
       side = Math.max(-1, Math.min(1, (escapeX - r.x) / steeringStride));
     }

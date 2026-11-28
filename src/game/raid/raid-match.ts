@@ -205,7 +205,7 @@ export class RaidMatch implements RaidView {
     return this.#calls;
   }
   #result: RaidView['result'] = null;
-  readonly #boss = new RaidBoss();
+  readonly #boss: RaidBoss;
   readonly #bossHit = (slot: number, amount: number, stunTicks: number) => {
     this.#hits.enqueue({
       from: null,
@@ -250,6 +250,7 @@ export class RaidMatch implements RaidView {
     rulesVersion: number = RAID_RULES_VERSION,
   ) {
     this.rulesVersion = rulesVersion;
+    this.#boss = new RaidBoss(rulesVersion);
     const heroes =
       typeof hero === 'string'
         ? [

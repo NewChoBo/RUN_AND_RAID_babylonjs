@@ -106,6 +106,34 @@ test('an absorbed spell replays the v41 guard or the six v42 counter pulses thro
   }
 });
 
+test('v43 replay keeps its travelling boss waves and original four-runner final score', () => {
+  // Captured on 3fd3942, before road formations and gap-aware bot steering.
+  const tape = {
+    version: 43,
+    durationTicks: 4845,
+    heroes: ['bastion', 'rime', 'jade', 'hammer'],
+    humanSlots: [0],
+    loadouts: [{}, {}, {}, {}],
+    events: [],
+    result: { reason: 'destruction', winner: 1 },
+    damage: [2143, 6300],
+  };
+  const player = new RaidReplayPlayer(tape);
+  player.seek(204);
+  assert.equal(player.match.hazard.pattern, undefined);
+  assert.deepEqual(
+    player.match.hazard.cells.map((c) => c.column),
+    [0, 1, 2, 3, 4],
+  );
+  player.seek(tape.durationTicks);
+  assert.deepEqual(player.match.damage, tape.damage);
+  assert.deepEqual(player.match.result, tape.result);
+  assert.deepEqual(
+    player.match.runners.map((r) => r.deaths),
+    [5, 5, 2, 1],
+  );
+});
+
 test('a solo replay regenerates bots, viewport changes and ordered inputs, including after a rewind', () => {
   let aspect = 1.3;
   const recorder = new RaidReplayRecorder();

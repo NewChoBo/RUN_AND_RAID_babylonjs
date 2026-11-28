@@ -332,15 +332,17 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     if (boss && !match.training && wreckTicks === undefined) {
       const elapsed = hazard ? view.tick + subtick - hazard.startedAt : 0;
       const timing = hazard && RAID_COUNTERS[hazard.kind];
-      const winding = !!timing && elapsed < timing.windup;
-      const releasing = !!timing && elapsed < timing.windup + timing.active;
+      const windupTicks = hazard?.windupTicks ?? timing?.windup ?? 0;
+      const activeTicks = hazard?.activeTicks ?? timing?.active ?? 0;
+      const winding = elapsed < windupTicks;
+      const releasing = elapsed < windupTicks + activeTicks;
       boss.pose(dt, false, 0, {
         kind: 'ranged',
         phase: winding ? 'windup' : releasing ? 'recovery' : 'ready',
         progress: winding
-          ? elapsed / timing.windup
+          ? elapsed / windupTicks
           : releasing
-            ? (elapsed - timing.windup) / timing.active
+            ? (elapsed - windupTicks) / activeTicks
             : 0,
       });
     }
