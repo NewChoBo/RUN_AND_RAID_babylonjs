@@ -19,7 +19,6 @@ const rushSkill: Partial<Record<RaidHero, Skill>> = {
   rildin: 2,
   magnus: 0,
   theresa: 1,
-  drizz: 3,
 };
 
 // Cross-sections run from the inner face to the outer edge of a shoulder ribbon.

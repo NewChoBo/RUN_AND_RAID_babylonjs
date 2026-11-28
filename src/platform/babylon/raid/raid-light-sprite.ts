@@ -7,7 +7,7 @@ import {
   type Scene,
 } from '@babylonjs/core';
 
-type LightShape = 'halo' | 'glint' | 'haze';
+type LightShape = 'halo' | 'glint' | 'haze' | 'mist';
 const sceneLights = new WeakMap<
   Scene,
   Map<LightShape, { mask: RawTexture; materials: Map<string, StandardMaterial> }>
@@ -29,6 +29,10 @@ function createMask(scene: Scene, shape: LightShape) {
       } else if (shape === 'haze') {
         const bend = u - 0.24 * Math.sin(4 * v + 0.6);
         intensity = edge ** 2 * Math.exp(-3 * bend * bend) * (0.8 + 0.2 * Math.sin(8 * u - 3 * v));
+      } else if (shape === 'mist') {
+        const curl = u + 0.34 * Math.sin(4.5 * v);
+        const wisps = 0.69 + 0.19 * Math.sin(9 * curl + 4 * v) + 0.12 * Math.cos(13 * v);
+        intensity = edge ** 2 * Math.exp(-1.8 * curl * curl) * wisps;
       }
       const offset = (y * size + x) * 4;
       pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = 255;
@@ -72,7 +76,7 @@ export function raidLightMaterial(scene: Scene, color: string, shape: LightShape
   material.diffuseColor = Color3.Black();
   material.emissiveColor = Color3.FromHexString(color);
   material.transparencyMode = StandardMaterial.MATERIAL_ALPHABLEND;
-  material.alphaMode = Constants.ALPHA_ADD;
+  material.alphaMode = shape === 'mist' ? Constants.ALPHA_COMBINE : Constants.ALPHA_ADD;
   style.materials.set(color, material);
   return material;
 }

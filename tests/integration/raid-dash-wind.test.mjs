@@ -177,7 +177,7 @@ test('recoil, airborne volleys and shadow blades retain their own effects', (t) 
   assert.equal(scene.meshes.length, 0);
 });
 
-test('Drizz only parts the air after his thrown hand connects, and concurrent rushes share geometry', (t) => {
+test('Drizz leaves shoulder wind to other rushes even after his thrown hand connects', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const drawScene = new Scene(engine),
@@ -196,11 +196,12 @@ test('Drizz only parts the air after his thrown hand connects, and concurrent ru
   assert.ok(match.cast(1, 3));
   assert.ok(match.cast(1, 0));
   draw(match, 0.9);
-  const [handRush, , shieldRush] = drawScene.meshes;
-  assert.ok(handRush.isEnabled() && shieldRush.isEnabled());
-  assert.equal(handRush.geometry, shieldRush.geometry);
-  assert.equal(handRush.material, shieldRush.material);
+  assert.equal(drawScene.meshes.length, 2);
+  const [left, right] = drawScene.meshes;
+  assert.ok(left.isEnabled() && right.isEnabled());
+  assert.equal(left.geometry, right.geometry);
+  assert.equal(left.material, right.material);
   while (match.tick < 18) match.step();
   draw(match, 0.5);
-  assert.ok(!handRush.isEnabled() && !shieldRush.isEnabled());
+  assert.ok(!left.isEnabled() && !right.isEnabled());
 });

@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T04:21+09:00',
+    tag: 'arena',
+    title: '전기 기둥 예고와 드리즈 손 안개',
+    body: '번개가 떨어질 칸 가운데의 예고 기둥을 조금 넓혔습니다. 길을 따라 두 줄로 서는 기둥도 바닥의 작은 빛 위에서 먼저 보입니다. 드리즈의 날아가는 손과 끌어오기에는 손 뒤로 옅은 자주색 안개가 짧게 따라갑니다.',
+  },
+  {
     updatedAt: '2026-11-29T03:57+09:00',
     tag: 'arena',
     title: '마차 보스의 세로 기둥과 번개 배치 복원',

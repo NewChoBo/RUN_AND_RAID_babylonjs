@@ -12,6 +12,7 @@ import { appearance } from './hero-appearance.ts';
 import { createRaidArrow } from './raid-arrow.ts';
 import { createFlyingBlade } from './raid-blade-wave.ts';
 import { createDrizzHand } from './raid-drizz-hand.ts';
+import { createDrizzMist } from './raid-drizz-mist.ts';
 import { createFlightLights } from './raid-flight-lights.ts';
 import { raidLightMaterial } from './raid-light-sprite.ts';
 import { raidMaterial } from './raid-material.ts';
@@ -36,6 +37,7 @@ export function createFlyingShots(
   const bodies: Mesh[] = [],
     arrows: Mesh[] = [];
   const lights = createFlightLights(scene, 'orb flight light');
+  const handMist = createDrizzMist(scene, 'Drizz flying hand mist');
   const waves: ReturnType<typeof createFlyingBlade>[] = [];
   const hands: ReturnType<typeof createDrizzHand>[] = [];
   let arrowSource: Mesh | undefined;
@@ -77,7 +79,18 @@ export function createFlyingShots(
       }
       if (form === 'hand') {
         const hand = (hands[handCount++] ??= createDrizzHand(scene));
-        if (hand.draw(p.hero, x, z, yaw)) continue;
+        if (hand.draw(p.hero, x, z, yaw)) {
+          if (!reducedMotion)
+            handMist.draw(
+              x,
+              1,
+              z,
+              yaw,
+              p.attack.flight.reach - p.remaining + advance,
+              view.tick + subtick,
+            );
+          continue;
+        }
       }
       const body = (bodies[bodyCount++] ??= MeshBuilder.CreateSphere(
         'raid projectile',
@@ -130,6 +143,7 @@ export function createFlyingShots(
       }
     }
     lights.end();
+    handMist.end();
     for (let i = bodyCount; i < bodies.length; i++) bodies[i]!.setEnabled(false);
     for (let i = arrowCount; i < arrows.length; i++) arrows[i]!.setEnabled(false);
     for (let i = waveCount; i < waves.length; i++) waves[i]!.hide();

@@ -94,7 +94,7 @@ export function createRaidEffects(
   shoulders?: (hero: RaidHero) => DashShoulders | undefined,
 ) {
   const drawDashWind = createRaidDashWind(scene, shoulders);
-  const drawDrizzGrasp = createDrizzGrasp(scene, shoulders);
+  const drawDrizzGrasp = createDrizzGrasp(scene);
   const drawTurrets = createHofTurrets(scene);
   const drawAirArrows = createAirArrows(scene);
   const drawSwiftDagger = createSwiftDaggerFx(scene);

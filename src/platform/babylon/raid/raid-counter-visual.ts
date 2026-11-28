@@ -69,9 +69,10 @@ const electricShader = {
         // Reference columns have a nearly straight white spine, frayed halo and a tiny contact spark.
         float h = coord.y;
         if (laneTell) {
-          float x = p.x - 0.04 * jag(6.0 * h, frame);
-          float wisp = exp(-16.0 * abs(x)) * (1.0 - smoothstep(0.55, 1.0, h));
-          gl_FragColor = vec4(mix(glowColor, coreColor, 0.65) * wisp, 0.17 + 0.12 * strength);
+          float x = abs(p.x - 0.025 * jag(6.0 * h, frame));
+          float stem = 1.0 - smoothstep(0.045, ${pillarArt.laneWarningWidth}, x);
+          float fadeUp = 1.0 - smoothstep(0.55, 1.0, h);
+          gl_FragColor = vec4(mix(glowColor, coreColor, 0.45) * stem * fadeUp, 0.30 + 0.16 * strength);
           return;
         }
         float x = p.x / mix(${pillarArt.warningWidthScale}, 1.0, strike);
