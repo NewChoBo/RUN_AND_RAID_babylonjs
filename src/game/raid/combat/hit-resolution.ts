@@ -1,4 +1,5 @@
 import { raidRageGain } from '../../../content/raid/rage.ts';
+import { raidAttackEffect, type RaidAttackVisual } from '../../../content/raid/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../heroes/hero-definition.ts';
 import {
   RAID_HZ,
@@ -7,11 +8,12 @@ import {
   raidRespawnTicks,
   WAGON_HP,
 } from '../raid-rules.ts';
-import { wagonCenter } from '../wagon.ts';
+import { wagonCenter, wagonContact } from '../wagon.ts';
 import { limitRaidPlacement, raidRunnerHeight } from '../runner-motion.ts';
 import type {
   RaidHealingFlight,
   RaidHealthChange,
+  RaidPoint,
   RaidRunner,
   RaidTarget,
   Runner,
@@ -63,17 +65,20 @@ export class RaidHitResolution {
     from: number | null,
     target: RaidTarget,
     amount: number,
+    visual: RaidAttackVisual,
     displayTick?: number,
+    contact?: RaidPoint,
   ) {
     if (!amount) return;
     const runner = target === 'wagon' ? undefined : this.contexts[target]!.self;
-    const { x, z } = runner ?? wagonCenter(tick);
+    const { x, z } = contact ?? runner ?? wagonCenter(tick);
     this.#changes.push({
       tick,
       ...(displayTick !== undefined && { displayTick }),
       from,
       target,
       amount,
+      visual,
       x,
       z,
       elevation: runner ? raidRunnerHeight(runner) : 0,
@@ -83,7 +88,7 @@ export class RaidHitResolution {
     const { self, stats } = this.contexts[target]!;
     const healed = Math.min(amount, stats.hp - self.hp);
     self.hp += healed;
-    this.#record(tick, from.slot, target, healed, displayTick);
+    this.#record(tick, from.slot, target, healed, 'heal', displayTick);
   }
   #sendRecovery(tick: number, killer: Runner, victim: Runner, ally: Runner) {
     if (victim.team === killer.team || ally.team !== killer.team || ally.respawn || ally.hp <= 0)
@@ -128,13 +133,20 @@ export class RaidHitResolution {
         source && outgoing?.onOutgoingHit
           ? outgoing.onOutgoingHit(source, hit, victim)
           : hit.amount;
+      const visual = attacker
+        ? raidAttackEffect(attacker.hero, hit.skill ?? 'basic', {
+            shieldMode: hit.rule?.tauntTicks ? true : attacker.heroView.shieldMode,
+            stage: hit.rule?.effectStage,
+          }).visual
+        : 'lightning';
       if (hit.target === 'wagon') {
         if (attacker) {
           const boosted = Math.round((base * (100 + bonuses[attacker.team])) / 100);
           const damage = Math.min(boosted, WAGON_HP - this.damage[attacker.team]);
           this.damage[attacker.team] += damage;
           attacker.wagonDamage += damage;
-          this.#record(tick, attacker.slot, hit.target, -damage);
+          const contact = hit.contact ?? wagonContact(attacker, tick);
+          this.#record(tick, attacker.slot, hit.target, -damage, visual, undefined, contact);
           if (hit.designated && damage > 0) attacker.lastStrike = 'wagon';
         }
         continue;
@@ -152,7 +164,7 @@ export class RaidHitResolution {
       }
       const damage = Math.min(victim.hp, remaining);
       victim.hp -= damage;
-      this.#record(tick, hit.from, hit.target, -damage);
+      this.#record(tick, hit.from, hit.target, -damage, visual, undefined, hit.contact);
       if (attacker && hit.designated && damage > 0) attacker.lastStrike = victim.slot;
       chargeRageFromDamage(victim, damage);
       const contributors = this.#contributors[victim.slot]!;

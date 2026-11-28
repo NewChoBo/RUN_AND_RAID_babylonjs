@@ -33,7 +33,8 @@ class Magnus implements HeroEvents {
   }
   onTimersAdvanced(c: HeroCombat) {
     if (this.magnetUntil >= c.tick() && (this.magnetUntil - c.tick()) % RAID_HZ === 0) {
-      for (const id of c.enemies(c.self, 5)) c.strike(id, { powerScale: 1 }, 1);
+      for (const id of c.enemies(c.self, 5))
+        c.strike(id, { powerScale: 1, effectStage: 'periodic' }, 1);
     }
   }
   onIncomingDamage(amount: number) {

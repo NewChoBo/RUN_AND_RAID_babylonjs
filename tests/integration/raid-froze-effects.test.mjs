@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { NullEngine, Scene, Vector3 } from '@babylonjs/core';
+import {
+  RaidMatch,
+  raidRunnerHeight,
+  raidRunnerPositionAfter,
+} from '../../src/game/raid/raid-match.ts';
+import { raidIceLancePosition } from '../../src/game/raid/raid-ice-lances.ts';
+import { createRaidFrozeEffects } from '../../src/platform/babylon/raid/raid-froze-effects.ts';
+
+function field(t) {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const render = createRaidFrozeEffects(scene);
+  const match = new RaidMatch(['froze', 'rildin', 'magnus', 'kali']);
+  for (const r of match.runners) Object.assign(r, { basic: 9999, x: 0, z: r.slot === 2 ? 7 : 0 });
+  return {
+    match,
+    scene,
+    draw(view = match, sub = 0, team = 0, reduced = false) {
+      render(
+        view,
+        view.runners.map((r) => raidRunnerPositionAfter(r, sub)),
+        sub,
+        team,
+        reduced,
+      );
+    },
+    crystals: () => scene.meshes.filter((m) => m.isEnabled() && m.name === 'Froze orbit crystal'),
+    lance: () => scene.meshes.find((m) => m.isEnabled() && m.name === 'Froze ice lance'),
+  };
+}
+
+test('Froze shows exactly the remaining reserve and keeps its orbit on the airborne runner', (t) => {
+  const { match, scene, draw, crystals } = field(t);
+  draw(new RaidMatch());
+  assert.equal(scene.meshes.length, 0);
+  draw();
+  const stock = crystals();
+  assert.equal(stock.length, 5);
+  assert.ok(
+    stock.every(
+      (m) => !m.isPickable && m.geometry === stock[0].geometry && m.material === stock[0].material,
+    ),
+  );
+  assert.equal(stock[0].getTotalIndices(), 8 * 3);
+  const r = match.runners[0];
+  assert.ok(match.cast(0, 1, 1));
+  draw();
+  assert.equal(crystals().length, 3);
+  assert.ok(match.cast(0, 2));
+  draw();
+  assert.equal(crystals().length, 2);
+  const pose = crystals().map((m) => m.position.asArray());
+  draw();
+  assert.deepEqual(
+    crystals().map((m) => m.position.asArray()),
+    pose,
+  );
+  draw(match, 0.75);
+  assert.notDeepEqual(crystals()[0].position.asArray(), pose[0]);
+  draw(match, 0, 0, true);
+  const groundY = crystals()[0].position.y;
+  r.jumping = 10;
+  draw(match, 0.6, 0, true);
+  assert.ok(Math.abs(crystals()[0].position.y - groundY - raidRunnerHeight(r, 0.6)) < 1e-8);
+  r.heroView.concealedUntil = 10;
+  draw(match, 0, 1);
+  assert.equal(crystals().length, 0);
+  draw();
+  assert.equal(crystals()[0], stock[0]);
+  r.respawn = 1;
+  draw();
+  assert.equal(crystals().length, 0);
+  match.step();
+  draw();
+  assert.equal(crystals().length, r.heroView.iceCrystals);
+  draw(new RaidMatch());
+  assert.equal(crystals().length, 0);
+  draw(new RaidMatch('froze'));
+  assert.deepEqual(crystals(), stock);
+  assert.equal(scene.meshes.length, stock.length);
+});
+
+test('the oriented ice lance puts its tip on the simulated flight and final contact, including height', (t) => {
+  const { match, draw, crystals, lance } = field(t);
+  const foe = match.runners[2];
+  foe.jumping = 15;
+  assert.ok(match.cast(0, 0, 2));
+  const shot = match.iceLances[0];
+  const checkTip = (sub) => {
+    draw(match, sub);
+    const m = lance();
+    assert.ok(m?.isEnabled() && !m.isPickable);
+    const tip = Vector3.TransformCoordinates(Vector3.UpReadOnly, m.computeWorldMatrix(true));
+    const pos = raidIceLancePosition(shot, match.runners, match.tick, sub);
+    assert.ok(Vector3.Distance(tip, new Vector3(pos.x, pos.height, pos.z)) < 1e-5);
+    return tip;
+  };
+  const atLaunch = checkTip(0);
+  const mesh = lance();
+  assert.ok(mesh.getTotalIndices() > crystals()[0].getTotalIndices());
+  assert.equal(mesh.material, crystals()[0].material);
+  assert.equal(crystals().length, 4);
+  const moving = checkTip(0.6);
+  assert.ok(moving.z > atLaunch.z && moving.y > atLaunch.y);
+  foe.heroView.concealedUntil = 1;
+  draw();
+  assert.equal(lance(), undefined);
+  foe.heroView.concealedUntil = 0;
+  match.runners[0].respawn = 200;
+  for (let i = 0; i < 20 && shot.impactTick === null; i++) {
+    match.step();
+    checkTip(0.35);
+    assert.equal(crystals().length, 0);
+  }
+  assert.equal(shot.impactTick, match.tick);
+  const arrival = checkTip(0);
+  assert.deepEqual(checkTip(0.99).asArray(), arrival.asArray());
+  match.step();
+  draw();
+  assert.equal(lance(), undefined);
+  assert.ok(!mesh.isEnabled());
+});
+
+test('spending the final crystal, passive recharge and match end are reflected immediately', (t) => {
+  const { match, draw, crystals, lance } = field(t);
+  for (let i = 0; i < 5; i++) {
+    match.runners[0].cooldowns[0] = 0;
+    assert.ok(match.cast(0, 0, 2));
+    draw();
+    assert.equal(crystals().length, 4 - i);
+  }
+  const ended = () =>
+    draw({
+      runners: match.runners,
+      iceLances: match.iceLances,
+      tick: match.tick,
+      result: { reason: 'time', winner: 0 },
+    });
+  assert.ok(lance());
+  ended();
+  assert.equal(lance(), undefined);
+  for (let i = 0; i < 90; i++) match.step();
+  draw();
+  assert.equal(crystals().length, 1);
+  ended();
+  assert.equal(crystals().length, 0);
+});

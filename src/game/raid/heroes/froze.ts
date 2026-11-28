@@ -3,14 +3,15 @@ import { noAttack } from '../skills/attack-rule.ts';
 import { chartStats } from '../../../content/raid/base-stats.ts';
 import { RAID_HZ } from '../raid-rules.ts';
 import { slow, stun } from '../raid-control.ts';
-import { bolt, sweep } from '../skills/skill-effects.ts';
+import { sweep } from '../skills/skill-effects.ts';
 
 // The May 25 patch adds a short delay to basic attacks after Ice Blink. The exact duration is unknown.
 const blinkBasicRecoveryTicks = 6;
+export const ICE_CRYSTAL_CAPACITY = 5;
 
 class Frostbite implements HeroEvents {
   private recharge = 3 * RAID_HZ;
-  readonly view = { iceCrystals: 5, guardUntil: 0 };
+  readonly view = { iceCrystals: ICE_CRYSTAL_CAPACITY, guardUntil: 0 };
   readonly chilledUntil = new Map<number | 'wagon', number>();
   onCast(_c: HeroCombat, skill: number) {
     if (skill < 3) this.view.iceCrystals -= skill === 1 ? 2 : 1;
@@ -18,7 +19,7 @@ class Frostbite implements HeroEvents {
   private rechargeBy(ticks: number) {
     this.recharge -= ticks;
     if (this.recharge <= 0) {
-      this.view.iceCrystals = Math.min(5, this.view.iceCrystals + 1);
+      this.view.iceCrystals = Math.min(ICE_CRYSTAL_CAPACITY, this.view.iceCrystals + 1);
       this.recharge += 3 * RAID_HZ;
     }
   }
@@ -44,7 +45,10 @@ export const froze = defineHero(
   () => new Frostbite(),
   [
     {
-      ...bolt({ powerScale: 3, control: [slow(30, 6)] }, { range: 12 }),
+      kind: 'target',
+      range: 12,
+      // The guide confirms a thrown lance. Its travel speed is a reconstruction.
+      attack: { kind: 'homing', speed: 24, hit: { powerScale: 3, control: [slow(30, 6)] } },
       cooldownTicks: 15,
       available: (r) => (r.heroView.iceCrystals ?? 0) >= 1,
     },

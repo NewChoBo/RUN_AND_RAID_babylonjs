@@ -7,6 +7,7 @@ import type {
   DashPathAttack,
   DirectAttack,
   FieldAttack,
+  HomingAttack,
   NonAttacking,
   ProjectileAttack,
   SkillAttack,
@@ -31,7 +32,7 @@ export type SkillInfo =
     })
   | (RangedSkill<'pulse', AreaAttack<'dashEnd'>> & { readonly recastDuringDash: true })
   | RangedSkill<'ward', NonAttacking>
-  | (RangedSkill<'target', DirectAttack | DashStrike | NonAttacking> & {
+  | (RangedSkill<'target', DirectAttack | DashStrike | HomingAttack | NonAttacking> & {
       readonly allowAlly?: true | 'includingSelf';
       readonly allyEffect?: 'heal' | 'barrier';
     })

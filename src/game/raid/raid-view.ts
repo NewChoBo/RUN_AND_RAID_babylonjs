@@ -1,4 +1,5 @@
 import type { RaidRageLoadout } from '../../content/raid/rage.ts';
+import type { RaidAttackVisual } from '../../content/raid/attack-effects.ts';
 import type { SkillKind } from './skills/skill-rule.ts';
 import type { AirMovement } from './air-movement.ts';
 import type { HeroView } from './heroes/hero-definition.ts';
@@ -6,6 +7,7 @@ import type { RaidHero } from './heroes/hero-id.ts';
 import type { RaidControl } from './raid-control.ts';
 import type { RaidCounter } from './raid-boss.ts';
 import type { RaidProjectile } from './raid-projectiles.ts';
+import type { RaidIceLance } from './raid-ice-lances.ts';
 import type { ProjectileProfile } from './skills/attack-rule.ts';
 export interface RaidDash {
   skill: Skill;
@@ -44,6 +46,7 @@ type RaidCall = Readonly<
 >;
 /** Effective HP delta at the impact position, in the wagon frame. A null source is the boss. */
 export interface RaidHealthChange extends Readonly<RaidPoint> {
+  readonly visual: RaidAttackVisual;
   readonly tick: number;
   /** KO recovery is applied with the kill, but the number and crosses arrive with the energy. */
   readonly displayTick?: number;
@@ -72,6 +75,7 @@ export interface RaidAim {
 }
 export type Team = 0 | 1;
 export interface RaidAction {
+  readonly visual: RaidAttackVisual;
   readonly fieldTicks?: number;
   readonly basicSpeed?: number;
   readonly cancelledAt?: number;
@@ -145,6 +149,7 @@ export type RaidRunner = Readonly<Omit<Runner, 'cooldowns'>> & {
   readonly cooldowns: readonly number[];
 };
 export interface RaidView {
+  readonly iceLances: readonly RaidIceLance[];
   readonly healingFlights: readonly RaidHealingFlight[];
   readonly healthChanges: readonly RaidHealthChange[];
   readonly calls: readonly (RaidCall | null)[];

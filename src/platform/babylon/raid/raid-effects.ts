@@ -1,7 +1,9 @@
 import { actionLocked } from '../../../game/raid/raid-control.ts';
 import { lungeTicks } from '../../../content/raid/heroes/swift.ts';
 import { FULL_MOON_SPIN_TICKS } from '../../../game/raid/heroes/kaiken.ts';
-import { heroKit, KIT_IDS } from '../../../game/raid/heroes/hero-id.ts';
+import { heroKit, type HeroKit } from '../../../game/raid/heroes/hero-id.ts';
+import { raidAttackEffect, type RaidAttackVisual } from '../../../content/raid/attack-effects.ts';
+import type { Team } from '../../../game/raid/raid-view.ts';
 import { appearance } from './hero-appearance.ts';
 import { raidProjectileProfile, raidSkill } from '../../../game/raid/heroes/hero-catalog.ts';
 import { createBladeWave } from './raid-blade-wave.ts';
@@ -35,7 +37,7 @@ import {
   type RaidPoint,
   type RaidView,
 } from '../../../game/raid/raid-match.ts';
-import { raidColors } from './raid-material.ts';
+import { attackColors, createRaidHitEffects } from './raid-hit-effects.ts';
 
 const lifetime = (cue: RaidAction) =>
   cue.skill !== 'basic' && raidAimKind(cue.hero, cue.skill) === 'field'
@@ -84,20 +86,31 @@ export function createRaidEffects(
   const drawSwiftDagger = createSwiftDaggerFx(scene);
   const fire = createFlameMaterial(scene);
   const drawIgnition = createIgnitionFx(scene, fire);
-  const materials = new Map<RaidHero, { sigil: StandardMaterial; light: StandardMaterial }>();
-  for (const hero of KIT_IDS) {
-    const color = Color3.FromHexString(raidColors[hero]);
+  const drawHits = createRaidHitEffects(scene, fire);
+  const materials = new Map<string, { sigil: StandardMaterial; light: StandardMaterial }>();
+  const masks = new Map<string, Texture>();
+  function paint(hero: HeroKit, visual: RaidAttackVisual) {
+    const key = hero + '/' + visual;
+    const existing = materials.get(key);
+    if (existing) return existing;
     const light = new StandardMaterial(hero + ' impact light', scene);
     light.disableLighting = true;
-    light.emissiveColor = color;
+    light.emissiveColor = Color3.FromHexString(attackColors[visual]);
     const sigil = light.clone(hero + ' particle ink')!;
-    const mask = new Texture('./assets/raid/' + appearance[hero].sprite + '.png', scene);
+    const sprite = appearance[hero].sprite;
+    let mask = masks.get(sprite);
+    if (!mask) {
+      mask = new Texture('./assets/raid/' + sprite + '.png', scene);
+      masks.set(sprite, mask);
+    }
     // The artist's PNGs store intensity in RGB on an opaque black background.
     mask.getAlphaFromRGB = true;
     sigil.opacityTexture = mask;
     sigil.backFaceCulling = false;
     sigil.disableDepthWrite = true;
-    materials.set(hero, { sigil, light });
+    const ink = { sigil, light };
+    materials.set(key, ink);
+    return ink;
   }
   function allocate() {
     const stamp = MeshBuilder.CreatePlane('raid ground sigil', { size: 1 }, scene);
@@ -213,7 +226,7 @@ export function createRaidEffects(
         to = raidGroundPointAfter(slamOrigin, age);
       }
       const t = age / lifetime(cue);
-      const { sigil, light } = materials.get(heroKit(hero))!;
+      const { sigil, light } = paint(heroKit(hero), cue.visual);
       const area = kind === 'field' || kind === 'leap' || kind === 'pulse';
       const healing = kind === 'ward';
       const impactTime = delay || area || healing || art.particles === 'heavy' ? 0 : 0.48;
@@ -320,14 +333,24 @@ export function createRaidEffects(
   }
   const active = new Map<number, ReturnType<typeof allocate>>();
   const pool: ReturnType<typeof allocate>[] = [];
-  const drawFlyingShots = createFlyingShots(scene, (kit) => materials.get(kit)!.light);
+  const drawFlyingShots = createFlyingShots(
+    scene,
+    (kit, skill) => paint(kit, raidAttackEffect(kit, skill).visual).light,
+  );
   let match: RaidView | undefined;
-  return (view: RaidView, subtick: number, outfits: readonly (string | undefined)[] = []) => {
+  return (
+    view: RaidView,
+    subtick: number,
+    outfits: readonly (string | undefined)[] = [],
+    localTeam: Team = 0,
+    reducedMotion = false,
+  ) => {
     drawDashWind(view, subtick);
     drawTurrets(view, subtick, outfits);
     drawAirArrows(view, subtick);
     drawSwiftDagger(view, subtick);
     drawIgnition(view, subtick);
+    drawHits(view, subtick, localTeam, reducedMotion);
     const now = view.tick + subtick;
     drawFlyingShots(view, subtick);
     const visible = view.actions.filter((cue) => {
@@ -345,6 +368,7 @@ export function createRaidEffects(
           hasBladeTrail(cue.hero)
         ) &&
         !(heroKit(cue.hero) === 'hof' && cue.skill !== 'basic') &&
+        !(heroKit(cue.hero) === 'froze' && cue.skill === 0) &&
         !(cue.hero === 'longshot' && cue.skill === 2) &&
         !(cue.hero === 'swift' && cue.skill === 2) &&
         !(cue.hero === 'rildin' && cue.skill === 2 && cue.phase === 'dash') &&

@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-28T21:52+09:00',
+    tag: 'runner',
+    title: '프로즈의 얼음 결정과 공격별 적중 효과',
+    body: '프로즈 주변에 남은 결정 개수만큼 얼음이 돕니다. Q로 얼음창을 던지면 창끝이 적이나 마차에 닿을 때 피해가 들어갑니다. 타격 지점에는 공격에 따라 금빛 파편, 보라색 마법진, 불꽃, 독 방울, 얼음 조각, 번개가 나타납니다.',
+  },
+  {
     updatedAt: '2026-11-28T21:37+09:00',
     tag: 'controls',
     title: '도로 중앙의 이동 핑과 적 머리 위의 칼',

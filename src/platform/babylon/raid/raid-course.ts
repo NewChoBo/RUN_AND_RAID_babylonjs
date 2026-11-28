@@ -19,6 +19,7 @@ import type { RaidHealthChange } from '../../../game/raid/raid-view.ts';
 import { createRaidActor } from './raid-actor.ts';
 import { createQuarryMarks } from './raid-quarry-mark.ts';
 import { createRaidHealingEffects } from './raid-healing-effects.ts';
+import { createRaidFrozeEffects } from './raid-froze-effects.ts';
 import { createRaidStatusEffects } from './raid-status-effects.ts';
 import { createRaidTeamPings } from './raid-team-pings.ts';
 import { RAID_RUNNER_SCALE } from './hero-appearance.ts';
@@ -207,6 +208,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   const drawTeamPings = createRaidTeamPings(scene);
   const drawQuarryMarks = createQuarryMarks(scene);
   const drawHealing = createRaidHealingEffects(scene);
+  const drawFroze = createRaidFrozeEffects(scene);
   const drawStatus = createRaidStatusEffects(scene);
   // The local runner remains identifiable when a teammate overlaps the same team ring.
   const selfMark = MeshBuilder.CreateRibbon(
@@ -348,7 +350,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
           localTeam,
           waitingSeconds,
         );
-    effects(view, subtick, outfits);
+    effects(view, subtick, outfits, localTeam, reducedMotion.matches);
     const jade = view.runners.find((r) => r.hero === 'jade' && !r.respawn);
     lightningOrb.setEnabled(!!jade);
     if (jade) {
@@ -358,6 +360,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     }
     drawQuarryMarks(view, positions, subtick, barHeight);
     drawHealing(view, positions, subtick, localTeam, barHeight, reducedMotion.matches);
+    drawFroze(view, positions, subtick, localTeam, reducedMotion.matches);
     drawStatus(view, positions, subtick, localTeam, barHeight, reducedMotion.matches);
     drawTeamPings(view, positions, subtick, slot, barHeight, carriage, boss ? 5.85 : 4.4);
     const hazard = view.hazard;

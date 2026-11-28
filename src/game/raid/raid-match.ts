@@ -1,4 +1,5 @@
 import { normalizeRaidRageLoadout, type RaidRageLoadout } from '../../content/raid/rage.ts';
+import { raidAttackEffect } from '../../content/raid/attack-effects.ts';
 import { actionLocked, activeSlow, advanceSlows, stun } from './raid-control.ts';
 import { advanceRaidAir, JET_CAPACITY, startRaidJump } from './air-movement.ts';
 import { triggerAttack } from './skills/skill-execution.ts';
@@ -12,6 +13,7 @@ import {
   type ProjectileAttack,
 } from './skills/attack-rule.ts';
 import { RaidProjectiles, type RaidDirection } from './raid-projectiles.ts';
+import { RaidIceLances } from './raid-ice-lances.ts';
 import { RaidFields } from './combat/active-fields.ts';
 import { RaidHitResolution } from './combat/hit-resolution.ts';
 export { raidBossBonusPercent } from './combat/hit-resolution.ts';
@@ -182,6 +184,7 @@ export class RaidMatch implements RaidView {
   };
   readonly #hits: RaidHitResolution;
   readonly #projectiles = new RaidProjectiles();
+  readonly #iceLances = new RaidIceLances();
   readonly #charging = new Map<
     number,
     {
@@ -194,6 +197,9 @@ export class RaidMatch implements RaidView {
   >();
   get projectiles() {
     return this.#projectiles.active;
+  }
+  get iceLances() {
+    return this.#iceLances.shots;
   }
   get endedProjectiles() {
     return this.#projectiles.ended;
@@ -233,6 +239,7 @@ export class RaidMatch implements RaidView {
       this.#contexts,
       (slot) => this.#heroes[slot]!.events,
       (slot) => {
+        this.#iceLances.loseTarget(slot);
         this.#lastAim[slot] = new LastAim();
         for (const aim of this.#lastAim) aim.forgetTarget(slot);
         const events = this.#heroes[slot]!.events;
@@ -401,8 +408,8 @@ export class RaidMatch implements RaidView {
       haste: (id, ticks) => {
         this.#runners[id]!.hasteTicks = ticks;
       },
-      strike: (id, hit, skill, designated) => {
-        this.#strike(r, id, HEROES[r.hero].power * hit.powerScale, skill, designated, hit);
+      strike: (id, hit, skill, designated, contact) => {
+        this.#strike(r, id, HEROES[r.hero].power * hit.powerScale, skill, designated, hit, contact);
       },
       placeField: (skill, point, radius, pulse) =>
         this.#fields.place(r.slot, skill, this.tick, point, radius, pulse),
@@ -429,6 +436,10 @@ export class RaidMatch implements RaidView {
             cue,
           });
         else this.#projectiles.launch(r, skill, direction, attack, RAID_HZ);
+      },
+      fireAt: (skill, target, point, attack) => {
+        this.#record(r, skill, point);
+        this.#iceLances.launch(this.#contexts[r.slot]!, target, skill, attack);
       },
       heal: (id, amount) => this.#hits.heal(this.tick, r, id, amount),
       barrier: (id, amount, ticks) => {
@@ -496,10 +507,11 @@ export class RaidMatch implements RaidView {
     skill?: Skill,
     designated = false,
     rule?: HitRule,
+    contact?: RaidPoint,
   ) {
     const point = this.#position(r, target);
     if (!point) return;
-    this.#hits.enqueue({ from: r.slot, target, amount, skill, designated, rule });
+    this.#hits.enqueue({ from: r.slot, target, amount, skill, designated, rule, contact });
   }
   #record(
     r: Runner,
@@ -509,7 +521,8 @@ export class RaidMatch implements RaidView {
     detail?: Pick<RaidAction, 'lines' | 'comboStep' | 'basicSpeed'>,
   ) {
     const target = this.#runners.find((other) => other === point);
-    const attack = skill === 'basic' ? undefined : raidSkill(r.hero, skill).attack;
+    const rule = skill === 'basic' ? undefined : raidSkill(r.hero, skill);
+    const attack = rule?.attack;
     const area =
       attack && phase !== 'dash' && !(attack.kind === 'area' && attack.on === 'counter')
         ? attackArea(attack)
@@ -520,6 +533,11 @@ export class RaidMatch implements RaidView {
       slot: r.slot,
       hero: r.hero,
       skill,
+      visual: raidAttackEffect(r.hero, skill, {
+        stage: 'cast',
+        allied: (rule?.kind === 'ward' || rule?.kind === 'target') && target?.team === r.team,
+        shieldMode: r.heroView.shieldMode,
+      }).visual,
       phase,
       fieldTicks:
         attack?.kind === 'field' && attack.pulse
@@ -764,6 +782,7 @@ export class RaidMatch implements RaidView {
             c.strike(target, hit, skill);
         },
       );
+    this.#iceLances.step(this.#contexts, this.runners, this.tick);
     this.#fields.step(this.tick, this.#contexts);
     this.#hits.resolve(this.tick);
     // Release at the end of the charge tick, from the caster's current position.

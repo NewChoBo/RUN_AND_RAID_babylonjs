@@ -1,5 +1,5 @@
 import type { RaidAction, RaidPoint, RaidRunner, Runner, RaidTarget, Skill } from '../raid-view.ts';
-import type { FieldPulse, HitRule, ProjectileAttack } from '../skills/attack-rule.ts';
+import type { FieldPulse, HitRule, HomingAttack, ProjectileAttack } from '../skills/attack-rule.ts';
 import type { RaidDirection } from '../raid-projectiles.ts';
 import type { TrackingDagger } from './swift.ts';
 import { applySkill } from '../skills/skill-execution.ts';
@@ -68,13 +68,20 @@ export interface HeroCombat extends CombatRead {
     detail?: Pick<RaidAction, 'lines' | 'comboStep'>,
   ): RaidAction;
   haste(slot: number, ticks: number): void;
-  strike(target: RaidTarget, hit: HitRule, skill: Skill, designated?: boolean): void;
+  strike(
+    target: RaidTarget,
+    hit: HitRule,
+    skill: Skill,
+    designated?: boolean,
+    contact?: RaidPoint,
+  ): void;
   placeField(skill: Skill, center: RaidPoint, radius: number, pulse: FieldPulse): void;
   dash(skill: Skill, to: RaidPoint, ticks: number, target?: RaidTarget): void;
   blink(to: RaidPoint): void;
   finishDash(): void;
   counter(skill: Skill): void;
   fire(skill: Skill, direction: RaidDirection, attack: ProjectileAttack): void;
+  fireAt(skill: Skill, target: RaidTarget, point: RaidPoint, attack: HomingAttack): void;
   heal(ally: number, amount: number): void;
   allies(center: RaidPoint, radius: number): number[];
   controlImmune(): boolean;
@@ -88,6 +95,7 @@ export interface Hit {
   amount: number;
   skill?: Skill;
   designated?: boolean;
+  contact?: RaidPoint;
   rule?: Omit<HitRule, 'powerScale'>;
 }
 /** Synchronous participant hooks. The defender can consume a hit before attacker modifiers

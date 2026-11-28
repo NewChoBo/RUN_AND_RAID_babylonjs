@@ -7,7 +7,7 @@ import {
   type Scene,
 } from '@babylonjs/core';
 import { heroKit, type HeroKit } from '../../../game/raid/heroes/hero-id.ts';
-import type { RaidView } from '../../../game/raid/raid-view.ts';
+import type { RaidView, Skill } from '../../../game/raid/raid-view.ts';
 import { appearance } from './hero-appearance.ts';
 import { createRaidArrow } from './raid-arrow.ts';
 import { createFlyingBlade } from './raid-blade-wave.ts';
@@ -27,7 +27,10 @@ function orbMaterial(scene: Scene, name: string, rim: string, center: string) {
   return material;
 }
 
-export function createFlyingShots(scene: Scene, light: (kit: HeroKit) => StandardMaterial) {
+export function createFlyingShots(
+  scene: Scene,
+  light: (kit: HeroKit, skill: Skill) => StandardMaterial,
+) {
   const bodies: Mesh[] = [],
     arrows: Mesh[] = [];
   const waves: ReturnType<typeof createFlyingBlade>[] = [];
@@ -61,7 +64,7 @@ export function createFlyingShots(scene: Scene, light: (kit: HeroKit) => Standar
         arrowSource ??= createRaidArrow(scene);
         const arrow = (arrows[arrowCount++] ??= arrowSource.clone('raid flying arrow'));
         arrow.setEnabled(true);
-        arrow.material = light(kit);
+        arrow.material = light(kit, p.skill);
         arrow.position.set(x, 0.95, z);
         arrow.rotation.set(-Math.PI / 2, yaw, 0);
         // Keep the shaft and arrowhead readable when the point is facing the chase camera.
@@ -94,7 +97,7 @@ export function createFlyingShots(scene: Scene, light: (kit: HeroKit) => Standar
         body.material = brass ??= raidMaterial(scene, 'Vallet shot', '#FFCE78', 0.75);
       } else {
         body.scaling.set(0.32, 0.32, 0.7);
-        body.material = light(kit);
+        body.material = light(kit, p.skill);
       }
     }
     for (let i = bodyCount; i < bodies.length; i++) bodies[i]!.setEnabled(false);

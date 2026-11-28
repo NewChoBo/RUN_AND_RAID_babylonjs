@@ -1,0 +1,156 @@
+import {
+  Color3,
+  Color4,
+  MeshBuilder,
+  Quaternion,
+  StandardMaterial,
+  Vector3,
+  type Mesh,
+  type Scene,
+} from '@babylonjs/core';
+import { ICE_CRYSTAL_CAPACITY } from '../../../game/raid/heroes/froze.ts';
+import { raidIceLancePosition } from '../../../game/raid/raid-ice-lances.ts';
+import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
+import type { RaidPoint, RaidRunner, RaidView, Team } from '../../../game/raid/raid-view.ts';
+import { raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
+
+// The Q icon has a broad spearhead above a narrow waist and a long, tapered shaft.
+function lanceShape() {
+  const ring = (y: number, radius: number) => [
+    [radius, y, 0],
+    [0, y, radius],
+    [-radius, y, 0],
+    [0, y, -radius],
+  ];
+  const vertex = [
+    [0, 1, 0],
+    ...ring(0.35, 1),
+    ...ring(-0.06, 0.17),
+    ...ring(-0.48, 0.39),
+    [0, -1, 0],
+  ];
+  const face: number[][] = [];
+  for (let k = 1; k <= 4; k++) {
+    const next = (k % 4) + 1;
+    face.push(
+      [next, k, 0],
+      [k + 4, k, next, next + 4],
+      [k + 8, k + 4, next + 4, next + 8],
+      [k + 8, next + 8, 13],
+    );
+  }
+  return { vertex, face };
+}
+
+export function createRaidFrozeEffects(scene: Scene) {
+  const orbit: Mesh[] = [];
+  const lances: Mesh[] = [];
+  const direction = new Vector3();
+  let material: StandardMaterial | undefined;
+  function piece(kind: 'orbit' | 'lance') {
+    const lance = kind === 'lance';
+    const name = lance ? 'Froze ice lance' : 'Froze orbit crystal';
+    const source = (lance ? lances : orbit)[0];
+    if (source) return source.clone(name);
+    const facets = lance
+      ? [
+          '#E2FDFF',
+          '#368FC7',
+          '#B1F5FF',
+          '#4289D7',
+          '#6FD7F7',
+          '#1A60A4',
+          '#7EDEFF',
+          '#235EAA',
+          '#267BCA',
+          '#134882',
+          '#53AEDA',
+          '#1A518E',
+          '#B1EEFF',
+          '#72ACDC',
+          '#E0FCFF',
+          '#60C0F9',
+        ]
+      : ['#D6FBFF', '#69DCFF', '#2079C2', '#82E7FF', '#368DD8', '#1883C0', '#ACF4FF', '#3AA7E5'];
+    const shape = lance ? { custom: lanceShape() } : { type: 1, size: Math.SQRT1_2 };
+    const mesh = MeshBuilder.CreatePolyhedron(
+      name,
+      { ...shape, faceColors: facets.map((hex) => Color4.FromHexString(hex + 'FF')) },
+      scene,
+    );
+    if (!material) {
+      material = new StandardMaterial('Froze faceted ice', scene);
+      material.disableLighting = true;
+      material.emissiveColor = Color3.White();
+    }
+    mesh.material = material;
+    mesh.isPickable = false;
+    return mesh;
+  }
+  return (
+    view: RaidView,
+    positions: readonly RaidPoint[],
+    subtick: number,
+    team: Team,
+    reducedMotion: boolean,
+  ) => {
+    let crystalCount = 0,
+      lanceCount = 0;
+    const concealed = (r: RaidRunner) =>
+      r.team !== team && (r.heroView.concealedUntil ?? 0) > view.tick;
+    if (!view.result) {
+      const phase = reducedMotion ? 0 : ((view.tick + subtick) / RAID_HZ) * 2.5;
+      for (const r of view.runners) {
+        const count = r.heroView.iceCrystals ?? 0;
+        if (!count || r.respawn || r.hp <= 0 || concealed(r)) continue;
+        const center = positions[r.slot]!;
+        const height = raidRunnerHeight(r, subtick) + 1.18;
+        for (let i = 0; i < count; i++) {
+          const mesh = (orbit[crystalCount++] ??= piece('orbit'));
+          // Each reserve keeps its own orbit slot as other crystals are spent or restored.
+          const angle = phase + (i * 2 * Math.PI) / ICE_CRYSTAL_CAPACITY;
+          mesh.position.set(
+            center.x + 1.05 * Math.cos(angle),
+            height + 0.17 * Math.sin(angle),
+            center.z + 1.05 * Math.sin(angle),
+          );
+          mesh.scaling.set(0.14, 0.34, 0.14);
+          mesh.rotation.set(0, -angle, 0.17);
+          mesh.setEnabled(true);
+        }
+      }
+      for (const shot of view.iceLances) {
+        const caster = view.runners[shot.caster]!;
+        const target = typeof shot.target === 'number' ? view.runners[shot.target] : undefined;
+        if (concealed(caster) || (target && concealed(target))) continue;
+        const mesh = (lances[lanceCount++] ??= piece('lance'));
+        const sample = raidIceLancePosition(shot, view.runners, view.tick, subtick || 1);
+        direction.set(sample.x - shot.x, sample.height - shot.height, sample.z - shot.z);
+        if (direction.lengthSquared() < 1e-10)
+          direction.set(
+            shot.x - shot.previous.x,
+            shot.height - shot.previous.height,
+            shot.z - shot.previous.z,
+          );
+        if (direction.lengthSquared() < 1e-10) direction.set(0, 0, 1);
+        direction.normalize();
+        const tip = subtick ? sample : shot;
+        const halfLength = 1.05;
+        mesh.position.set(
+          tip.x - halfLength * direction.x,
+          tip.height - halfLength * direction.y,
+          tip.z - halfLength * direction.z,
+        );
+        mesh.scaling.set(0.21, halfLength, 0.21);
+        Quaternion.FromUnitVectorsToRef(
+          Vector3.UpReadOnly,
+          direction,
+          (mesh.rotationQuaternion ??= Quaternion.Identity()),
+        );
+        mesh.setEnabled(true);
+      }
+    }
+    for (let i = crystalCount; i < orbit.length; i++) orbit[i]!.setEnabled(false);
+    for (let i = lanceCount; i < lances.length; i++) lances[i]!.setEnabled(false);
+  };
+}

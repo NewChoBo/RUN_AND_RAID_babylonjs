@@ -5,6 +5,7 @@ import type { RaidPoint } from '../raid-view.ts';
 /** Resolve base damage against the attacker's power at impact, then apply the defender's rules. */
 export interface HitRule {
   readonly powerScale: number;
+  readonly effectStage?: 'periodic';
   readonly control?: readonly CrowdControlEffect[];
   readonly displacement?: 'pull' | 'push';
   readonly displacementOrigin?: RaidPoint;
@@ -64,6 +65,12 @@ export interface ProjectileAttack {
   readonly flight: ProjectileProfile;
   readonly hit: HitRule;
 }
+/** A designated target is locked at cast time. Other bodies cannot intercept this shot. */
+export interface HomingAttack {
+  readonly kind: 'homing';
+  readonly speed: number;
+  readonly hit: HitRule;
+}
 export type FieldEffect =
   | { readonly kind: 'damageEnemies'; readonly hit: HitRule; readonly pullToCenter?: true }
   | { readonly kind: 'controlEnemies'; readonly control: readonly CrowdControlEffect[] }
@@ -90,6 +97,7 @@ export type SkillAttack =
   | DashPathAttack
   | AreaAttack
   | ProjectileAttack
+  | HomingAttack
   | FieldAttack;
 export const noAttack: NonAttacking = { kind: 'none' };
 
