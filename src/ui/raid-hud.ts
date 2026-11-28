@@ -8,7 +8,6 @@ import { createSkillRack } from './raid-skill-rack.ts';
 import { healthMeter, healthMeterPainter } from './raid-health-meter.ts';
 import { activeSlow } from '../game/raid/raid-control.ts';
 import { canPressJump, JET_CAPACITY } from '../game/raid/air-movement.ts';
-import { raidRageDamageToFull } from '../content/raid/rage.ts';
 import { raidText as t } from '../content/locales/run-and-raid.ts';
 import { uiText } from '../content/locales/ui.ts';
 import { RAID_HZ, type RaidView, type Skill } from '../game/raid/raid-match.ts';
@@ -109,7 +108,7 @@ export function createRaidHud(
   const paintHp = healthMeterPainter(hpBar.getContext('2d')!, hpBar.width, hpBar.height);
   const protection = element('small', hp);
   protection.className = 'raid-protection';
-  const rage = element('span', vitals);
+  const heroResources = element('span', vitals);
   const condition = element('output', vitals);
   condition.className = 'raid-condition';
   condition.hidden = true;
@@ -219,8 +218,6 @@ export function createRaidHud(
       hp.setAttribute('aria-valuetext', [hpText.textContent, status].filter(Boolean).join(' · '));
     }
     const resources: string[] = [];
-    if (raidRageDamageToFull(runner.hero) !== null)
-      resources.push(t('rage') + ' ' + Math.floor(runner.rage) + '%');
     if (runner.heroView.comboPoints !== undefined)
       resources.push(t('shadowCombo', { count: runner.heroView.comboPoints }));
     if (runner.heroView.poisonArmed) resources.push(t('poisonArmed'));
@@ -230,7 +227,8 @@ export function createRaidHud(
       resources.push(t('iceCrystals', { count: runner.heroView.iceCrystals }));
     if (runner.heroView.shieldMode !== undefined)
       resources.push(t(runner.heroView.shieldMode ? 'magnusFury' : 'magnusBattle'));
-    rage.textContent = resources.join(' · ');
+    heroResources.hidden = !resources.length;
+    heroResources.textContent = resources.join(' · ');
     skills.update(runner, aiming);
     if (runner.respawn) {
       const remaining = t('respawn', { seconds: Math.ceil(runner.respawn / RAID_HZ) });

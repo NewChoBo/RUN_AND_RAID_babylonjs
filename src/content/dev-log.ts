@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-28T21:05+09:00',
+    tag: 'controls',
+    title: '원작처럼 밝아지는 궁극기 아이콘',
+    body: '궁극기 버튼 오른쪽의 빨간 막대로 분노 충전량을 확인할 수 있습니다. 궁극기를 쓸 수 있으면 챔피언 고유 아이콘이 밝아지고, 사용하면 막대가 비고 아이콘이 어두워집니다. 완충 상태에서 기절하면 분노는 그대로 표시되고 기절이 풀릴 때 다시 밝아집니다.',
+  },
+  {
     updatedAt: '2026-11-28T20:56+09:00',
     tag: 'controls',
     title: '경기 설정에서 조준 커서 감도 조절',

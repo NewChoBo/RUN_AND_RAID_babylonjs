@@ -20,7 +20,6 @@ export function raidSkillIndicator(runner: RaidRunner, slot: Skill) {
   if (ticks) value = String(seconds);
   else if (usesRage && runner.heroView.ultimateRecasts)
     value = t('bladeCharges', { count: runner.heroView.ultimateRecasts });
-  else if (usesRage && runner.rage < 100) value = Math.floor(runner.rage) + '%';
   else if (slot === 0 && runner.heroView.slashes) value = 4 - runner.heroView.slashes + '/4';
   return {
     kind: rule.kind,

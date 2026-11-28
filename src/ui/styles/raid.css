@@ -313,22 +313,6 @@ body.raid-mode:has(.raid-hud:not([hidden]) .raid-respawn:not([hidden])) #game {
 .raid-skills small:empty {
   display: none;
 }
-.raid-hud .raid-skills[data-rage] [data-skill='fury']:not([data-cooling])::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(
-    to top,
-    #b54b6b88 var(--rage-fill, 0%),
-    transparent var(--rage-fill, 0%)
-  );
-}
-.raid-hud .raid-skills [data-skill='fury']:enabled {
-  border-color: #ffe4b8;
-  box-shadow: 0 0 8px #ffb38a99;
-}
 .raid-vitals {
   background: #0b141be6;
   border-radius: 4px;

@@ -445,7 +445,7 @@ body.raid-mode .title-copy h1 {
     #171a1d77;
   box-shadow: 0 0 2px 1px #111a;
 }
-.raid-skills[data-rage] button[data-skill='fury']::after {
+.raid-skills button[data-rage]::after {
   right: 2%;
 }
 .raid-skills button[data-cooling]::before {
@@ -516,16 +516,31 @@ body.raid-mode .title-copy h1 {
   text-overflow: ellipsis;
   font-size: 0.85em;
 }
-.raid-skills[data-rage]::after {
-  content: '';
+.raid-hud .raid-skills button[data-rage] {
+  border: 1px solid #c9c6bc;
+  box-shadow: 0 1px 2px #0008;
+}
+.raid-hud .raid-skills button[data-rage]:disabled {
+  border-color: #686661;
+}
+.raid-skills button[data-rage]:disabled .raid-skill-art {
+  filter: brightness(0.5);
+}
+.raid-rage-meter {
+  display: none;
   position: absolute;
-  bottom: calc(var(--disc) * 2.32);
-  right: -7px;
-  width: 5px;
-  height: calc(var(--disc) * 0.8);
-  border: 1px solid #9a8c77;
-  border-radius: 2px;
-  background: linear-gradient(to top, #ee392e var(--rage-fill), #312523 var(--rage-fill));
+  top: -1px;
+  bottom: -1px;
+  left: calc(100% + 3px);
+  width: clamp(4px, calc(var(--disc) * 0.11), 7px);
+  box-sizing: border-box;
+  border: 1px solid #a09b93;
+  border-radius: 1px;
+  background: linear-gradient(to top, #e72b21 var(--rage-fill), #211e1cd9 var(--rage-fill));
+  pointer-events: none;
+}
+button[data-rage] > .raid-rage-meter {
+  display: block;
 }
 .raid-hud .raid-skills .armed {
   outline: 2px solid #ffedb4;
@@ -578,10 +593,6 @@ body.raid-mode .title-copy h1 {
   .raid-hud .raid-skills [data-skill='field'],
   .raid-hud .raid-skills [data-skill='fury'] {
     right: calc(var(--wheel-column) + 5px);
-  }
-  .raid-skills[data-rage]::after {
-    right: calc(var(--wheel-column) - 2px);
-    bottom: calc(var(--disc) + 7px);
   }
   .raid-vitals {
     width: clamp(80px, 15vw, 106px);

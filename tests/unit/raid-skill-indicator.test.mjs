@@ -49,8 +49,13 @@ test('combo charges and rage never cover a running cooldown', () => {
   hammer.cooldowns[3] = 0;
   assert.equal(raidSkillIndicator(hammer, 3).ready, true);
   assert.equal(raidSkillIndicator(hammer, 3).value, '');
+  hammer.stunned = 1;
+  assert.equal(raidSkillIndicator(hammer, 3).ready, false);
+  assert.equal(raidSkillIndicator(hammer, 3).value, '');
+  hammer.stunned = 0;
   hammer.rage = 65;
-  assert.equal(raidSkillIndicator(hammer, 3).value, '65%');
+  assert.equal(raidSkillIndicator(hammer, 3).usesRage, true);
+  assert.equal(raidSkillIndicator(hammer, 3).value, '');
   assert.equal(raidSkillIndicator(hammer, 3).ready, false);
 });
 

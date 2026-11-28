@@ -19,6 +19,9 @@ interface SkillActions {
 export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: SkillActions) {
   const rack = element('div', deck);
   rack.className = 'raid-skills';
+  const rageMeter = document.createElement('span');
+  rageMeter.className = 'raid-rage-meter';
+  rageMeter.setAttribute('aria-hidden', 'true');
 
   let gesture: {
     id: number;
@@ -47,6 +50,7 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
     const charge = element('small', b);
     const name = element('span', b, t(key));
     name.className = 'raid-skill-name';
+    if (slot === 3) b.append(rageMeter);
     b.onpointerdown = (e) => {
       if (gesture || aimPad.skill !== null || e.button !== 0 || b.disabled) return;
       e.preventDefault();
@@ -130,13 +134,11 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
       const angle = status.degrees + 'deg';
       if (b.style.getPropertyValue('--cooldown') !== angle)
         b.style.setProperty('--cooldown', angle);
-      if (slot === 3) rack.toggleAttribute('data-rage', status.usesRage);
+      if (slot === 3) b.toggleAttribute('data-rage', status.usesRage);
       if (status.usesRage) {
-        rack.style.setProperty('--rage-fill', runner.rage + '%');
-        b.style.setProperty(
-          '--rage-fill',
-          runner.heroView.ultimateRecasts ? '100%' : runner.rage + '%',
-        );
+        const fill = runner.rage + '%';
+        if (rageMeter.style.getPropertyValue('--rage-fill') !== fill)
+          rageMeter.style.setProperty('--rage-fill', fill);
       }
       if (charge.textContent !== status.value) charge.textContent = status.value;
       const title = status.cancelActive ? skillName + ' · ' + label : label + ' · ' + typeLabel;
@@ -144,7 +146,14 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
       const detail = status.ticks
         ? t('cooldownRemaining', { seconds: status.value })
         : status.value;
-      const accessible = detail ? title + ' · ' + detail : title;
+      const accessible = [
+        title,
+        detail,
+        status.usesRage && t('rage') + ' ' + Math.floor(runner.rage) + '%',
+        status.usesRage && status.ready && t('ready'),
+      ]
+        .filter(Boolean)
+        .join(' · ');
       if (b.getAttribute('aria-label') !== accessible) b.setAttribute('aria-label', accessible);
       b.classList.toggle('armed', slot === aiming);
       const pressed =
