@@ -10,9 +10,9 @@ test('only the local team sees its active call, using the localized movement or 
   const roster = ['hammer', 'longshot', 'alice', 'kaiken'];
   for (const [intent, korean, english] of [
     ['advance', '팀원메시지: 전진! 앞으로 가자', 'Team message: Advance! Push forward!'],
-    ['retreat', '팀원메시지: 후퇴! 뒤로 빠지자', 'Team message: Retreat! Fall back!'],
-    ['enemy1', '팀원메시지: 앨리스 집중공격!', 'Team message: Focus fire on Alice!'],
-    ['wagon', '팀원메시지: 마차 집중공격!', 'Team message: Focus fire on the wagon!'],
+    ['retreat', '팀원메시지: 후퇴! 뒤로 가자', 'Team message: Retreat! Fall back!'],
+    ['enemy1', '팀원메시지: 앨리스 공격 요청', 'Team message: Focus fire on Alice!'],
+    ['wagon', '팀원메시지: 마차 공격 요청', 'Team message: Focus fire on the wagon!'],
   ]) {
     const match = new RaidMatch(roster);
     assert.ok(match.callTarget(1, intent));

@@ -3,20 +3,18 @@ import test from 'node:test';
 import { FreeCamera, Mesh, NullEngine, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { raidRunnerHeight } from '../../src/game/raid/runner-motion.ts';
-import { wagonCenter } from '../../src/game/raid/wagon.ts';
+import { wagonCenter, WAGON_BODY } from '../../src/game/raid/wagon.ts';
 import { RaidRound } from '../../src/game/raid/raid-round.ts';
-import { RAID_ROAD_WIDTH, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
-import { createRaidPingArrow } from '../../src/platform/babylon/raid/raid-ping-arrow.ts';
 import { createRaidTeamPings } from '../../src/platform/babylon/raid/raid-team-pings.ts';
 
 function setup(t) {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidPingArrow(scene);
+  const render = createRaidTeamPings(scene);
   const mesh = scene.getMeshByName('team ping ground arrow');
   assert.ok(mesh);
-  return { scene, draw, mesh };
+  return { render, mesh, marker: scene.getMeshByName('team attack request') };
 }
 
 test('the focus pointer follows its marked enemy above the health bar, changes targets and clears with the call', (t) => {
@@ -53,7 +51,7 @@ test('the focus pointer follows its marked enemy above the health bar, changes t
     restingHeight + raidRunnerHeight(giant, 0.5),
     24,
   ]);
-  assert.ok(marker.scaling.x > nearSize);
+  assert.equal(marker.scaling.x, nearSize);
   draw(match, assassin.slot);
   assert.equal(marker.isEnabled(), false);
   assert.ok(match.callTarget(1, 'enemy2'));
@@ -66,7 +64,8 @@ test('the focus pointer follows its marked enemy above the health bar, changes t
   assert.equal(arrow.isEnabled(), false);
   assassin.heroView.concealedUntil = match.tick;
   draw();
-  assert.ok(marker.isEnabled() && arrow.isEnabled());
+  assert.ok(marker.isEnabled());
+  assert.equal(arrow.isEnabled(), false);
   assassin.respawn = 30;
   draw();
   assert.equal(marker.isEnabled(), false);
@@ -74,6 +73,7 @@ test('the focus pointer follows its marked enemy above the health bar, changes t
   draw();
   const carriage = wagonCenter(match.tick + 0.5);
   assert.deepEqual(marker.position.asArray(), [carriage.x, 5.85, carriage.z]);
+  assert.equal(arrow.isEnabled(), false);
   assert.ok(marker.isEnabled());
   draw({ calls: match.calls, runners: match.runners, tick: match.calls[0].until });
   assert.equal(marker.isEnabled(), false);
@@ -112,75 +112,36 @@ function arrowTip(mesh, origin, target) {
   return tip;
 }
 
-test('an advance ping stays on the initially open side as the wagon crosses and stays inside the road edges', (t) => {
-  const { draw, mesh } = setup(t);
-  for (const side of [-1, 1]) {
-    const call = { from: 1, until: 120, movement: 'advance' };
-    for (const [runnerX, wagonX] of [
-      [0, side * 1.8],
-      [side, -side * 1.8],
-      [side * RAID_RUN_LIMIT_X, 0],
-      [-side * RAID_RUN_LIMIT_X, side * 1.8],
-    ]) {
-      const runner = { x: runnerX, z: runnerX - 3 };
-      draw(call, runner, undefined, wagonX);
-      const xs = arrowVertices(mesh).map((point) => point.x);
-      assert.ok(xs.every((x) => Math.abs(x) <= RAID_ROAD_WIDTH / 2 + 1e-5));
-      const laneX = (Math.min(...xs) + Math.max(...xs)) / 2;
-      const offset = laneX - runner.x;
-      assert.ok(Math.abs(offset) >= 1 - 1e-5 && Math.abs(offset) <= 2.4 + 1e-5);
-      assert.equal(Math.sign(offset), -side, 'hold the side opposite the wagon at the first draw');
-      arrowTip(mesh, { x: laneX, z: runner.z }, { x: laneX, z: runner.z + 1 });
-    }
-    draw(null, { x: 0, z: 0 });
-  }
-});
-
-test('retreat arrows follow the runner directly backward and reuse one unpickable mesh', (t) => {
-  const { scene, draw, mesh } = setup(t);
+test('both movement arrows stay in the centre lane as the viewer, sender and wagon change lanes', (t) => {
+  const { render, mesh } = setup(t);
+  const match = new RaidMatch(['hammer', 'rildin', 'magnus', 'kali']);
+  const positions = match.runners.map(({ x, z }) => ({ x, z }));
   assert.equal(mesh.isEnabled(), false);
   assert.equal(mesh.isPickable, false);
-  const call = { from: 1, until: 120, movement: 'retreat' };
-  let previousTip;
-  for (const origin of [
-    { x: -1.6, z: -3 },
-    { x: 3.5, z: 5 },
-  ]) {
-    draw(call, origin);
-    const tip = arrowTip(mesh, origin, { x: origin.x, z: origin.z - 1 });
-    if (previousTip !== undefined) assert.ok(Math.abs(tip - previousTip) < 1e-5);
-    previousTip = tip;
-    draw(null, origin);
-    assert.equal(mesh.isEnabled(), false);
-  }
-  assert.deepEqual(scene.meshes, [mesh]);
-});
-
-test('focus arrows track a moving enemy on either side, shorten at close range and disappear without a direction', (t) => {
-  const { draw, mesh } = setup(t);
-  const origin = { x: 3, z: -1 };
-  const call = { from: 1, until: 120, target: 2 };
-  for (const target of [
-    { x: -4, z: 2 },
-    { x: 7, z: -3 },
-    { x: 3.3, z: -0.6 },
-  ]) {
-    draw(call, origin, target);
-    const tip = arrowTip(mesh, origin, target);
-    const gap = Math.hypot(target.x - origin.x, target.z - origin.z);
-    if (gap < 1) assert.ok(Math.abs(tip - gap) < 1e-5);
-    else assert.ok(tip > 1 && tip <= gap + 1e-5);
-  }
-  for (const target of [origin, undefined]) {
-    draw(call, origin, { x: 4, z: 3 });
-    assert.ok(mesh.isEnabled());
-    draw(call, origin, target);
-    assert.equal(mesh.isEnabled(), false);
+  for (const movement of ['advance', 'retreat']) {
+    assert.ok(match.callTarget(1, movement));
+    let fixed;
+    for (const side of [-1, 1]) {
+      positions[0] = { x: side * 6.5, z: side * 8 };
+      positions[1] = { x: -side * 3, z: side * 2 };
+      render(match, positions, 0, 0, () => 2, { x: -side * 1.8, z: 11 }, 5.85);
+      const points = arrowVertices(mesh);
+      if (fixed) assert.deepEqual(points, fixed);
+      fixed = points;
+      const xs = points.map((p) => p.x),
+        zs = points.map((p) => p.z);
+      assert.ok(Math.abs(Math.max(...xs) + Math.min(...xs)) < 1e-5);
+      assert.ok(Math.max(...zs) < wagonCenter(0).z - WAGON_BODY.halfDepth);
+      arrowTip(mesh, mesh.position, {
+        x: 0,
+        z: mesh.position.z + (movement === 'advance' ? 1 : -1),
+      });
+    }
   }
 });
 
 test('each team sees its own replayed call and a fresh round clears a previously visible arrow', (t) => {
-  const { draw, mesh } = setup(t);
+  const { render, mesh, marker } = setup(t);
   const seats = ['hammer', 'jade', 'rend', 'rime'].map((hero, index) => ({
     actor: index + 1,
     hero,
@@ -190,24 +151,21 @@ test('each team sees its own replayed call and a fresh round clears a previously
   assert.ok(host.enqueue(1, { seq: 1, action: 'call', payload: 'retreat' }));
   assert.ok(host.enqueue(2, { seq: 1, action: 'call', payload: 'enemy1' }));
   assert.ok(guest.replay(host.advance(1)));
-  // The other two players receive their teammates' calls.
-  for (const actor of [3, 4]) {
-    const runner = guest.match.runners[guest.slot(actor)];
-    const call = guest.match.calls[runner.team];
-    assert.deepEqual(call, host.match.calls[runner.team]);
-    if (actor === 3) {
-      assert.equal(call.movement, 'retreat');
-      draw(call, runner);
-      arrowTip(mesh, runner, { x: runner.x, z: runner.z - 1 });
-    } else {
-      assert.equal(call.target, guest.slot(1));
-      const target = guest.match.runners[call.target];
-      draw(call, runner, target);
-      arrowTip(mesh, runner, target);
-    }
+  function draw(round, actor) {
+    const { match } = round;
+    render(match, match.runners, 0, round.slot(actor), () => 2, wagonCenter(match.tick), 5.85);
   }
-  const fresh = new RaidRound(seats);
-  const runner = fresh.match.runners[fresh.slot(4)];
-  draw(fresh.match.calls[runner.team], runner);
+  // Both peers accepted the same calls. Only the appropriate visual reaches each allied viewer.
+  assert.deepEqual(guest.match.calls, host.match.calls);
+  draw(guest, 3);
+  assert.ok(mesh.isEnabled());
+  assert.equal(marker.isEnabled(), false);
+  draw(guest, 4);
   assert.equal(mesh.isEnabled(), false);
+  assert.ok(marker.isEnabled());
+  const rival = guest.match.runners[guest.slot(1)];
+  assert.equal(marker.position.x, rival.x);
+  assert.equal(marker.position.z, rival.z);
+  draw(new RaidRound(seats), 4);
+  assert.equal(mesh.isEnabled() || marker.isEnabled(), false);
 });

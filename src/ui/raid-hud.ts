@@ -12,7 +12,6 @@ import { raidText as t } from '../content/locales/run-and-raid.ts';
 import { uiText } from '../content/locales/ui.ts';
 import { RAID_HZ, type RaidView, type Skill } from '../game/raid/raid-match.ts';
 import { createRaidPing } from './raid-ping.ts';
-import { createRaidMinimap } from './raid-minimap.ts';
 import type { RaidPing } from '../game/raid/raid-view.ts';
 import { createTouchPad } from './touch-pad.ts';
 import { createRaidCombatNumbers } from './raid-combat-numbers.ts';
@@ -94,9 +93,7 @@ export function createRaidHud(
   root.append(stick.pad);
   const deck = element('div', root);
   deck.className = 'raid-deck';
-  const runnerInfo = element('div', deck);
-  runnerInfo.className = 'raid-runner-info';
-  const vitals = element('div', runnerInfo);
+  const vitals = element('div', deck);
   vitals.className = 'raid-vitals';
   const hp = element('div', vitals);
   hp.className = 'raid-health';
@@ -115,7 +112,6 @@ export function createRaidHud(
   const condition = element('output', vitals);
   condition.className = 'raid-condition';
   condition.hidden = true;
-  const updateMinimap = createRaidMinimap(runnerInfo);
   const ping = createRaidPing(deck, actions.ping);
   const jump = button(deck, '');
   const jumpLabel = element('span', jump, t('jump'));
@@ -172,7 +168,6 @@ export function createRaidHud(
     stick.pad.hidden = aiming !== null;
     const runner = view.runners[slot]!;
     updateScore(view, runner);
-    updateMinimap(view, runner);
     setAiming(aiming !== null || aimPad.skill !== null);
     jump.disabled = !jetHeld && !canPressJump(runner);
     fuel.hidden = runner.jetFuel === undefined;

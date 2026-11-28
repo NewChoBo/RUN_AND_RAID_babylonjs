@@ -188,7 +188,6 @@ export const raidText = defineMessages(
     rules: `Two teams chase one wagon. Destroy it first to win. After ${ROUND_MINUTES} minutes, the team that dealt more wagon damage wins.`,
     controls: `Drag the left pad sideways to steer or pull it down to walk. Tap a skill marked with a crosshair, then aim and release. Other skills cast with one tap. Drag an aimed skill off its button to reuse the previous target or aim. On a keyboard, press ${RAID_SHORTCUTS.repeatModifier} + its number.`,
     pingTeam: 'Team ping',
-    raidMinimap: 'Battle minimap',
     pingHelp:
       'Tap ! to open the menu, then tap an arrow or enemy portrait. You can also hold !, drag to an icon and release to send. Drag back to ! or into empty space to cancel. Press {key} to open the menu, or point at an enemy or the wagon and press {key} to call for focus fire.',
     advance: 'Advance',

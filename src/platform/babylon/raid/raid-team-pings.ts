@@ -1,4 +1,4 @@
-import { Color3, Mesh, StandardMaterial, Vector3, VertexData, type Scene } from '@babylonjs/core';
+import { Color3, Mesh, StandardMaterial, VertexData, type Scene } from '@babylonjs/core';
 import { activeTeamCall, type RaidPoint, type RaidView } from '../../../game/raid/raid-view.ts';
 import { raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
 import { createRaidPingArrow } from './raid-ping-arrow.ts';
@@ -6,34 +6,39 @@ import { createRaidPingArrow } from './raid-ping-arrow.ts';
 function focusMarker(scene: Scene) {
   const mesh = new Mesh('team attack request', scene);
   const data = new VertexData();
-  // Two triangular contours give the gold pointer an opaque outline on fire, sky and stone.
-  const outer = [
-    [-0.5, 0.64],
-    [0.5, 0.64],
-    [0, 0],
-  ] as const;
-  const inner = [
-    [-0.36, 0.56],
-    [0.36, 0.56],
-    [0, 0.12],
-  ] as const;
-  data.positions = [...outer, ...inner, ...inner].flatMap(([x, y]) => [x, y, 0]);
-  data.indices = [0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4, 2, 0, 3, 2, 3, 5, 6, 7, 8];
-  const border = [0.16, 0.075, 0.025, 1];
-  data.colors = [
-    ...Array(6).fill(border),
-    [1, 0.96, 0.68, 1],
-    [1, 0.78, 0.27, 1],
-    [1, 0.49, 0.04, 1],
-  ].flat();
+  const positions: number[] = [],
+    indices: number[] = [],
+    colors: number[] = [];
+  // Swift's footage shows a vertical blade grading from orange-red at the guard to gold at the tip.
+  function face(fill: 'edge' | 'gold', ...points: [number, number][]) {
+    const first = positions.length / 3;
+    for (const [x, y] of points) {
+      positions.push(x, y, 0);
+      if (fill === 'edge') colors.push(0.1, 0.025, 0, 1);
+      else colors.push(1, 0.77 - 0.64 * y, 0, 1);
+    }
+    for (let i = 2; i < points.length; i++) indices.push(first, first + i - 1, first + i);
+  }
+  face('edge', [0, 0], [-0.105, 0.22], [-0.115, 0.79], [0.115, 0.79], [0.105, 0.22]);
+  face('edge', [-0.055, 0.78], [-0.055, 1.02], [0.055, 1.02], [0.055, 0.78]);
+  face('edge', [-0.08, 1], [-0.055, 1.08], [0.055, 1.08], [0.08, 1]);
+  face('edge', [-0.18, 0.76], [-0.17, 0.83], [0.17, 0.83], [0.18, 0.76]);
+  face('gold', [0, 0.035], [-0.084, 0.23], [-0.09, 0.78], [0.09, 0.78], [0.084, 0.23]);
+  face('gold', [-0.033, 0.81], [-0.033, 1.03], [0.033, 1.03], [0.033, 0.81]);
+  face('gold', [-0.052, 1.015], [-0.036, 1.055], [0.036, 1.055], [0.052, 1.015]);
+  face('gold', [-0.157, 0.778], [-0.147, 0.814], [0.147, 0.814], [0.157, 0.778]);
+  data.positions = positions;
+  data.indices = indices;
+  data.colors = colors;
   data.applyToMesh(mesh);
   const material = new StandardMaterial('team attack gold', scene);
   material.emissiveColor = Color3.White();
-  material.disableLighting = true;
+  material.disableLighting = material.disableDepthWrite = true;
   material.backFaceCulling = false;
   material.fogEnabled = false;
   mesh.material = material;
   mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
+  mesh.scaling.setAll(1.65);
   mesh.isPickable = false;
   mesh.setEnabled(false);
   return mesh;
@@ -61,22 +66,15 @@ export function createRaidTeamPings(scene: Scene) {
         : runner && !runner.respawn && (runner.heroView.concealedUntil ?? 0) <= view.tick
           ? positions[runner.slot]
           : undefined;
-    drawArrow(local.respawn ? null : call, positions[slot]!, point, carriage.x);
+    drawArrow(!local.respawn && call && 'movement' in call ? call.movement : undefined);
     if (!point) {
       marker.setEnabled(false);
       return;
     }
     const height = runner
-      ? barHeight(runner.slot) + raidRunnerHeight(runner, subtick) + 0.25
+      ? barHeight(runner.slot) + raidRunnerHeight(runner, subtick) + 0.85
       : wagonHeight;
     marker.position.set(point.x, height, point.z);
-    // Give even distant targets a readable pointer on a landscape phone.
-    const camera = scene.activeCamera;
-    marker.scaling.setAll(
-      camera
-        ? Math.max(0.55, Vector3.Distance(camera.globalPosition, marker.position) * 0.042)
-        : 0.55,
-    );
     marker.setEnabled(true);
   };
 }

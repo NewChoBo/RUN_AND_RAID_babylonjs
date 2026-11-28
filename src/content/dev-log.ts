@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-28T21:37+09:00',
+    tag: 'controls',
+    title: '도로 중앙의 이동 핑과 적 머리 위의 칼',
+    body: '전진·후진 핑은 도로 중앙에 넓은 금빛 화살표를 표시합니다. 집중공격을 요청하면 대상 머리 위에 주황색 칼이 아래를 겨눕니다. 별도 미니맵을 걷어내고 원작 영상의 두 표식을 전장에 반영했습니다.',
+  },
+  {
     updatedAt: '2026-11-28T21:28+09:00',
     tag: 'controls',
     title: '손을 떼서 보내는 팀 핑과 전장 미니맵',

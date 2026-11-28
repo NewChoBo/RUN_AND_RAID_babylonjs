@@ -1,9 +1,14 @@
 import { Color3, Mesh, StandardMaterial, VertexData, type Scene } from '@babylonjs/core';
-import { RAID_ROAD_WIDTH } from '../../../game/raid/raid-rules.ts';
-import type { RaidPoint, RaidView } from '../../../game/raid/raid-view.ts';
-import { WAGON_BODY } from '../../../game/raid/wagon.ts';
+import { WAGON } from '../../../game/raid/raid-rules.ts';
+import type { RaidMovementPing } from '../../../game/raid/raid-view.ts';
 
-const headHalfWidth = 1.12;
+const headHalfWidth = 2.4;
+// GM guide #1034 shows the forward shaft extending from the foreground to the centre chevron.
+const advanceLength = 14;
+const advanceTipZ = WAGON.z - 2;
+// Keep the rearward point in sight even from the front of the formation.
+const retreatLength = 5;
+const retreatTailZ = WAGON.z - 1.3;
 
 export function createRaidPingArrow(scene: Scene) {
   const arrow = new Mesh('team ping ground arrow', scene);
@@ -15,19 +20,19 @@ export function createRaidPingArrow(scene: Scene) {
   // The tail fades into the road. A second, detached chevron defines the point in perspective.
   const vertices = [
     // x, forward distance as a fraction of the arrow length, opacity
-    [-0.82, 0, 0.04],
-    [0.82, 0, 0.04],
-    [-0.74, 0.62, 0.58],
-    [0.74, 0.62, 0.58],
-    [-headHalfWidth, 0.62, 0.72],
-    [headHalfWidth, 0.62, 0.72],
-    [0, 0.89, 0.86],
-    [-headHalfWidth, 0.73, 0.82],
-    [0, 0.95, 0.9],
-    [headHalfWidth, 0.73, 0.82],
-    [-headHalfWidth, 0.79, 0.82],
-    [0, 1, 0.96],
-    [headHalfWidth, 0.79, 0.82],
+    [-1.35, 0, 0.32],
+    [1.35, 0, 0.32],
+    [-1.35, 0.7, 0.67],
+    [1.35, 0.7, 0.67],
+    [-1.9, 0.7, 0.74],
+    [1.9, 0.7, 0.74],
+    [0, 0.88, 0.9],
+    [-headHalfWidth, 0.78, 0.82],
+    [0, 0.92, 0.95],
+    [headHalfWidth, 0.78, 0.82],
+    [-headHalfWidth, 0.84, 0.88],
+    [0, 1, 0.98],
+    [headHalfWidth, 0.84, 0.88],
   ] as const;
   shape.positions = vertices.flatMap(([x, z]) => [x, 0, z]);
   shape.colors = vertices.flatMap(([, , alpha]) => [1, 1, 1, alpha]);
@@ -38,39 +43,12 @@ export function createRaidPingArrow(scene: Scene) {
   arrow.isPickable = false;
   arrow.setEnabled(false);
 
-  let lastAdvance: RaidView['calls'][number] = null;
-  let advanceOffset = 0;
-  return (call: RaidView['calls'][number], origin: RaidPoint, target?: RaidPoint, wagonX = 0) => {
-    if (!call || ('target' in call && !target)) {
-      arrow.setEnabled(false);
-      return;
-    }
-    const movement = 'movement' in call;
-    const dx = movement ? 0 : target!.x - origin.x;
-    const dz = movement ? (call.movement === 'advance' ? 1 : -1) : target!.z - origin.z;
-    const gap = Math.hypot(dx, dz);
-    if (gap < 0.15) {
-      arrow.setEnabled(false);
-      return;
-    }
-    // The chase camera sees less road behind the runner than ahead.
-    const reach = dz < 0 ? Math.min(5, (2.8 * gap) / -dz) : 5;
-    const length = movement ? reach : Math.min(gap, reach);
-    let x = origin.x;
-    if (movement && call.movement === 'advance') {
-      // Keep the arrow beside the runner, on the open side of the wagon, throughout this call.
-      if (lastAdvance !== call) {
-        const lane = origin.x - wagonX;
-        const offset = Math.max(1.55, WAGON_BODY.halfWidth + 0.6 - Math.abs(lane));
-        advanceOffset = lane < 0 ? -offset : offset;
-        lastAdvance = call;
-      }
-      const edge = RAID_ROAD_WIDTH / 2 - headHalfWidth;
-      x = Math.max(-edge, Math.min(edge, x + advanceOffset));
-    }
-    arrow.position.set(x, 0.035, origin.z);
-    arrow.rotation.y = Math.atan2(dx, dz);
-    arrow.scaling.set(Math.min(1, length / 2), 1, length);
-    arrow.setEnabled(true);
+  return (movement?: RaidMovementPing) => {
+    arrow.setEnabled(movement !== undefined);
+    if (!movement) return;
+    const advance = movement === 'advance';
+    arrow.position.set(0, 0.035, advance ? advanceTipZ - advanceLength : retreatTailZ);
+    arrow.rotation.y = advance ? 0 : Math.PI;
+    arrow.scaling.set(advance ? 1 : 0.95, 1, advance ? advanceLength : retreatLength);
   };
 }
