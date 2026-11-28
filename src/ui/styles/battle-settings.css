@@ -98,6 +98,20 @@
 .battle-quality output {
   text-align: center;
 }
+.battle-performance {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--ui-touch-target);
+  cursor: pointer;
+}
+.battle-performance input {
+  width: 1.2em;
+  height: 1.2em;
+  margin-inline: 0.5em;
+  accent-color: #e8c980;
+}
 .battle-quality button {
   padding: 0;
   width: var(--ui-touch-target);

@@ -95,6 +95,7 @@ const english = {
   soloReady: 'Ready. Start the bot match when you’re set.',
   language: 'Language',
   battleSounds: 'Combat sounds',
+  showMatchPerformance: 'Show FPS and ping',
   graphics: 'Graphics',
   lowerGraphics: 'Lower graphics quality',
   raiseGraphics: 'Raise graphics quality',

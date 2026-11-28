@@ -1,4 +1,5 @@
 import { uiText as t } from '../content/locales/ui.ts';
+import { devicePreferences } from '../platform/browser/preferences.ts';
 import {
   audioVolume,
   graphicsLevels,
@@ -59,7 +60,19 @@ export function createBattleSettings(parent: HTMLElement, prefix: string) {
   const level = element('output', quality);
   const more = button(quality, '', () => change(1));
   setButtonIcon(more, 'next', t('raiseGraphics'));
+  const performanceLabel = element('label', body);
+  performanceLabel.className = 'battle-performance';
+  element('span', performanceLabel, t('showMatchPerformance'));
+  const performanceToggle = element('input', performanceLabel);
+  performanceToggle.type = 'checkbox';
+  performanceToggle.id = prefix + '-performance';
+  performanceToggle.onchange = () =>
+    devicePreferences.set({
+      ...devicePreferences.get(),
+      showPerformance: performanceToggle.checked,
+    });
   function refresh() {
+    performanceToggle.checked = devicePreferences.get().showPerformance;
     const percent = audioVolume();
     enabled.checked = percent > 0;
     slider.value = String(percent);

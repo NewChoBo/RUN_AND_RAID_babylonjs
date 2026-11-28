@@ -3,6 +3,8 @@ import { RAID_SHORTCUTS } from '../../raid/controls.ts';
 
 export const korean = {
   taunted: '도발',
+  matchPerformance: '경기 성능',
+  networkPing: '핑',
   airi: '아이리',
   bird: '새',
   demon: '데몬',

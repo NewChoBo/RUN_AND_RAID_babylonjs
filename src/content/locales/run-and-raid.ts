@@ -5,6 +5,8 @@ import { korean } from './ko/run-and-raid.ts';
 export const raidText = defineMessages(
   {
     taunted: 'Taunted',
+    matchPerformance: 'Match performance',
+    networkPing: 'Ping',
     airi: 'Airi',
     bird: 'Bird',
     demon: 'Demon',

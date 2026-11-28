@@ -13,6 +13,11 @@ import { activeTeamCall, type RaidRunner, type Team } from '../game/raid/raid-vi
 export function matchClock(seconds: number) {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 }
+export function performanceReadings(fps: number | null, pingMs: number | null, online: boolean) {
+  const reading = (value: number | null, suffix = '') =>
+    value !== null && Number.isFinite(value) && value >= 0 ? Math.round(value) + suffix : '—';
+  return { fps: reading(fps), ping: online ? reading(pingMs, ' ms') : null };
+}
 const counterLabels = {
   low: ['counterLow', 'counterLowZigzag'],
   pillar: ['counterPillar', 'counterPillarZigzag'],
@@ -29,6 +34,26 @@ export function teamCallMessage(view: RaidView, team: Team) {
   return { text, label: t('teamMessageFrom', { name: t(view.runners[call.from]!.hero) }) };
 }
 export function createRaidScoreboard(root: HTMLElement) {
+  const performance = element('div', root);
+  performance.className = 'raid-performance';
+  performance.hidden = true;
+  performance.setAttribute('role', 'group');
+  performance.setAttribute('aria-label', t('matchPerformance'));
+  const ping = element('span', performance, t('networkPing') + ' ');
+  ping.dataset.stat = 'ping';
+  const pingValue = element('b', ping);
+  const fps = element('span', performance, 'FPS ');
+  fps.dataset.stat = 'fps';
+  const fpsValue = element('b', fps);
+  function showPerformance(fps: number | null, pingMs: number | null, online: boolean) {
+    const readings = performanceReadings(fps, pingMs, online);
+    if (fpsValue.textContent !== readings.fps) fpsValue.textContent = readings.fps;
+    ping.hidden = readings.ping === null;
+    if (readings.ping !== null && pingValue.textContent !== readings.ping)
+      pingValue.textContent = readings.ping;
+    performance.hidden = false;
+  }
+
   const score = element('header', root);
   score.className = 'raid-score';
   function team(name: 'blue' | 'red') {
@@ -121,5 +146,12 @@ export function createRaidScoreboard(root: HTMLElement) {
       side.bonus.hidden = !percent;
     });
   }
-  return { update, hint };
+  return {
+    update,
+    hint,
+    showPerformance,
+    hidePerformance: () => {
+      performance.hidden = true;
+    },
+  };
 }

@@ -37,14 +37,14 @@ export interface InputSettings {
 }
 export type RaidHudSettings = Pick<InputSettings, keyof typeof RAID_CONTROL_RANGES>;
 export const DEFAULTS: InputSettings = {
-  version: 11,
+  version: 12,
   sensitivity: RAID_CONTROL_RANGES.sensitivity.defaultValue,
   raidSkillSize: RAID_CONTROL_RANGES.raidSkillSize.defaultValue,
   raidHudPadding: RAID_CONTROL_RANGES.raidHudPadding.defaultValue,
   dominantHand: 'right',
   cameraShoulder: 'left',
   pointerLock: true,
-  showPerformance: false,
+  showPerformance: true,
   shadowQuality: 'balanced',
   fpsLimit: null,
   bindings: {
@@ -153,7 +153,11 @@ export function sanitizePreferences(raw: unknown): InputSettings {
           )
         : DEFAULTS.sensitivity,
     pointerLock: typeof value?.pointerLock === 'boolean' ? value.pointerLock : true,
-    showPerformance: value?.showPerformance === true,
+    // Earlier saves wrote an unused false default before the HUD had this option.
+    showPerformance:
+      Number(value.version) >= 12 && typeof value.showPerformance === 'boolean'
+        ? value.showPerformance
+        : DEFAULTS.showPerformance,
     shadowQuality:
       value.shadowQuality === 'performance' ||
       value.shadowQuality === 'balanced' ||
@@ -206,3 +210,5 @@ export function createPreferences(storage?: Pick<Storage, 'getItem' | 'setItem'>
     },
   };
 }
+
+export const devicePreferences = createPreferences();

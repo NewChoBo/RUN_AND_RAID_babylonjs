@@ -32,7 +32,10 @@ const event = {
   syncDraft: 15,
   chat: 16,
   prefer: 17,
+  ping: 18,
 } as const;
+const pingIntervalMs = 4_000;
+const pingMaxAgeMs = 8_000;
 export type RoomError = 'connectError' | 'roomUnavailable' | 'roomEnded' | 'syncError';
 export type RaidEntry = 'host' | 'join' | 'quick';
 interface Callbacks {
@@ -57,15 +60,26 @@ export class RaidRoom {
   #clock: DraftClock | null = null;
   #draftTimer: ReturnType<typeof setTimeout> | undefined;
   #seq = 0;
+  #pingSeq = 0;
+  #pingSentAt = -Infinity;
+  #pingPending = false;
+  #pingSample: { ms: number; sentAt: number } | null = null;
+  #clearPing = () => {
+    this.#pingSentAt = -Infinity;
+    this.#pingPending = false;
+    this.#pingSample = null;
+  };
   #timer: ReturnType<typeof setTimeout> | undefined;
   constructor(appId: string, code: string, entry: RaidEntry, callbacks: Callbacks) {
     this.#callbacks = callbacks;
     this.#entry = entry;
     const client = new Client(Photon.ConnectionProtocol.Wss, appId, version);
     this.#client = client;
+    globalThis.document?.addEventListener('visibilitychange', this.#clearPing);
     client.setLogLevel(0);
     client.onStateChange = (state) => {
       if (this.#closed) return;
+      if (state !== Client.State.Joined) this.#clearPing();
       if (state === Client.State.JoinedLobby && !this.#joined) {
         if (entry === 'quick') {
           // Photon fills a public room or creates one atomically. Code rooms stay unlisted.
@@ -84,6 +98,7 @@ export class RaidRoom {
     };
     client.onJoinRoom = () => {
       if (this.#closed) return;
+      this.#clearPing();
       this.#joined = true;
       clearTimeout(this.#timer);
       this.#membershipChanged(true);
@@ -109,6 +124,21 @@ export class RaidRoom {
       if (error && (op === 225 || op === 226 || op === 227)) this.fail('roomUnavailable');
     };
     client.onEvent = (code, raw, sender) => {
+      if (code === event.ping) {
+        if (
+          this.#pingPending &&
+          sender === this.self &&
+          raw === String(this.#pingSeq) &&
+          !globalThis.document?.hidden &&
+          client.isJoinedToRoom()
+        ) {
+          this.#pingPending = false;
+          const elapsed = performance.now() - this.#pingSentAt;
+          if (elapsed < pingMaxAgeMs)
+            this.#pingSample = { ms: Math.round(elapsed), sentAt: this.#pingSentAt };
+        }
+        return;
+      }
       if (
         this.#closed ||
         !this.#joined ||
@@ -181,6 +211,26 @@ export class RaidRoom {
   }
   get host() {
     return this.self === this.#host;
+  }
+  // SDK getRtt() has no sample time. A self-addressed game-server echo lets us
+  // match its reply even if two requests have the same RTT or the tab was hidden.
+  pingMs(): number | null {
+    if (
+      this.#closed ||
+      !this.#joined ||
+      globalThis.document?.hidden ||
+      !this.#client.isJoinedToRoom()
+    )
+      return null;
+    const now = performance.now();
+    if (now - this.#pingSentAt >= (this.#pingPending ? pingMaxAgeMs : pingIntervalMs)) {
+      this.#pingPending = true;
+      this.#pingSentAt = now;
+      this.#client.raiseEvent(event.ping, String(++this.#pingSeq), { targetActors: [this.self] });
+    }
+    return this.#pingSample && now - this.#pingSample.sentAt < pingMaxAgeMs
+      ? this.#pingSample.ms
+      : null;
   }
   #members() {
     return draftMembers(
@@ -341,6 +391,8 @@ export class RaidRoom {
   close() {
     if (this.#closed) return;
     this.#closed = true;
+    this.#clearPing();
+    globalThis.document?.removeEventListener('visibilitychange', this.#clearPing);
     clearTimeout(this.#timer);
     clearTimeout(this.#draftTimer);
     this.#client.disconnect();

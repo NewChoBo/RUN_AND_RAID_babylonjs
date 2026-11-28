@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-28T22:18+09:00',
+    tag: 'controls',
+    title: '전투 화면에서 확인하는 FPS와 핑',
+    body: '왼쪽 위에서 실제 전투 화면의 초당 프레임 수를 확인할 수 있습니다. 온라인 경기에서는 내 기기와 게임 서버 사이의 왕복 시간도 밀리초로 표시합니다. 로비나 경기 설정에서 FPS와 핑 표시를 켜고 끌 수 있습니다.',
+  },
+  {
     updatedAt: '2026-11-28T22:08+09:00',
     tag: 'runner',
     title: '해머의 세 겹 소용돌이와 무기별 잔상',

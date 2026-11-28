@@ -7,6 +7,23 @@ import {
   STORAGE_KEY,
 } from '../../src/platform/browser/preferences.ts';
 
+test('the performance HUD defaults on for existing players and keeps an explicit off across reloads', () => {
+  const values = new Map([
+    [STORAGE_KEY, JSON.stringify({ version: 11, showPerformance: false, raidSkillSize: 125 })],
+  ]);
+  const storage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  };
+  assert.equal(sanitizePreferences(null).showPerformance, true);
+  const controls = createPreferences(storage);
+  assert.equal(controls.get().showPerformance, true);
+  controls.set({ ...controls.get(), showPerformance: false });
+  const reloaded = createPreferences(storage);
+  assert.equal(reloaded.get().showPerformance, false);
+  assert.equal(reloaded.get().raidSkillSize, 125);
+});
+
 test('old controls keep their skill size and save the HUD inset across sessions', () => {
   const values = new Map([[STORAGE_KEY, JSON.stringify({ version: 11, raidSkillSize: 125 })]]);
   const storage = {

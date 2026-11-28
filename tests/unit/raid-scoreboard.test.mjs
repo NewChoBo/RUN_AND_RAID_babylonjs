@@ -2,7 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getLocale, setLocale } from '../../src/content/locales/locale.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { teamCallMessage } from '../../src/ui/raid-scoreboard.ts';
+import { performanceReadings, teamCallMessage } from '../../src/ui/raid-scoreboard.ts';
+
+test('the scoreboard distinguishes an offline match, a pending sample and a measured zero', () => {
+  assert.deepEqual(performanceReadings(null, 86, false), { fps: '—', ping: null });
+  assert.deepEqual(performanceReadings(null, null, true), { fps: '—', ping: '—' });
+  assert.deepEqual(performanceReadings(59.8, 31.5, true), { fps: '60', ping: '32 ms' });
+  assert.deepEqual(performanceReadings(0, 0, true), { fps: '0', ping: '0 ms' });
+  assert.deepEqual(performanceReadings(NaN, -1, true), { fps: '—', ping: '—' });
+});
 
 test('only the local team sees its active call, using the localized movement or attack target', (t) => {
   const original = getLocale();

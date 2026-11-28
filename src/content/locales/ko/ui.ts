@@ -92,6 +92,7 @@ export const korean = {
   soloReady: '준비가 끝났습니다. 봇전을 시작할 수 있습니다.',
   language: '언어',
   battleSounds: '전투 효과음',
+  showMatchPerformance: 'FPS와 핑 표시',
   graphics: '그래픽',
   lowerGraphics: '그래픽 품질 낮추기',
   raiseGraphics: '그래픽 품질 높이기',

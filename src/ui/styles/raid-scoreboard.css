@@ -1,3 +1,28 @@
+.raid-hud {
+  --stat-font-size: clamp(11px, 2.85dvh, 14px);
+}
+.raid-performance {
+  position: absolute;
+  top: var(--hud-top);
+  left: var(--hud-left);
+  display: grid;
+  justify-items: start;
+  padding: 1px 3px;
+  pointer-events: none;
+  white-space: nowrap;
+  color: #fffaf0;
+  background: #171612b5;
+  border-radius: 2px;
+  font: 600 var(--stat-font-size)/1.15 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px #100e0c;
+}
+.raid-performance [data-stat='ping'] {
+  color: #b8e98e;
+}
+.raid-performance:not([hidden]):has([data-stat='ping']:not([hidden])) + .raid-score {
+  --score-flank: max(var(--hud-action-size), calc(7.5 * var(--stat-font-size) + 6px));
+}
 .raid-score {
   --bar-height: clamp(14px, 4.2dvh, 24px);
   position: absolute;
@@ -12,7 +37,10 @@
   width: min(
     76vw,
     760px,
-    calc(100% - 2 * (max(var(--hud-left), var(--gutter)) + var(--hud-action-size) + 4px))
+    calc(
+      100% - 2 *
+        (max(var(--hud-left), var(--gutter)) + var(--score-flank, var(--hud-action-size)) + 4px)
+    )
   );
   font-variant-numeric: tabular-nums;
   text-shadow:

@@ -22,7 +22,8 @@ import { startDelayMs } from '../content/raid/match-format.ts';
 import type { RaidCommandName } from '../game/raid/raid-feature.ts';
 import { RaidSimulation } from '../game/raid/raid-simulation.ts';
 import type { openRaidCourse } from '../platform/babylon/raid/raid-course.ts';
-import { createPreferences } from '../platform/browser/preferences.ts';
+import { devicePreferences as device } from '../platform/browser/preferences.ts';
+import { RenderFps } from '../platform/browser/render-fps.ts';
 import { createRaidAudio } from '../platform/browser/raid-audio.ts';
 import { createRaidHud } from '../ui/raid-hud.ts';
 import type { AimPoint, RaidAimFeedback, RaidAimInput } from '../ui/raid-aim-pad.ts';
@@ -32,8 +33,8 @@ import { closeLoadingScreen, showArenaLoading } from '../ui/loading-screen.ts';
 export function prepareRaid(showStartupError: (error: unknown) => void) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
   let course: Awaited<ReturnType<typeof openRaidCourse>>;
-  const device = createPreferences();
   const preferences = device.get();
+  const frameRate = new RenderFps();
   const audio = createRaidAudio();
   // Touch browsers grant audio activation on release. Online starts arrive later from the room.
   document.addEventListener('pointerup', audio.unlock, true);
@@ -160,7 +161,10 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     if (state === 'paused') audio.skipPast(match);
     previous = performance.now();
     if (round) countdownMs = Math.max(0, onlineStart - previous);
+    frameRate.reset();
     enterCourse();
+    if (device.get().showPerformance) hud.showPerformance(null, room?.pingMs() ?? null, !!round);
+    else hud.hidePerformance();
   }
   function pause() {
     if (state !== 'playing' && state !== 'countdown') return;
@@ -177,6 +181,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     state = 'paused';
     audio.suspend();
     course.stopRendering(renderFrame);
+    hud.hidePerformance();
     hud.showPanel(null, slot, !!round);
     canvas.inert = true;
   }
@@ -621,6 +626,10 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   function renderFrame() {
     if (state !== 'playing' && state !== 'countdown') return;
     const now = performance.now();
+    if (device.get().showPerformance) {
+      const fps = frameRate.frame(now);
+      if (fps !== null) hud.showPerformance(fps, room?.pingMs() ?? null, !!round);
+    }
     let elapsed = now - previous;
     previous = now;
     if (state === 'countdown') {

@@ -67,7 +67,12 @@ export function createRaidHud(
   root.className = 'raid-hud';
   root.hidden = true;
   const drawCombatNumbers = createRaidCombatNumbers(root);
-  const { update: updateScore, hint } = createRaidScoreboard(root);
+  const {
+    update: updateScore,
+    hint,
+    showPerformance,
+    hidePerformance,
+  } = createRaidScoreboard(root);
   const pauseButton = hudButton(root, '', actions.pause);
   pauseButton.className = 'raid-pause';
   setButtonIcon(pauseButton, 'settings', uiText('settings'));
@@ -267,6 +272,8 @@ export function createRaidHud(
   }
   return {
     aimPad,
+    showPerformance,
+    hidePerformance,
     togglePingMenu: ping.toggleKeyboardMenu,
     updateSkills: skills.update,
     drawCombatNumbers,

@@ -4,7 +4,7 @@ declare module 'photon-realtime' {
   }
   class Client {
     constructor(protocol: number, appId: string, version: string);
-    static State: { JoinedLobby: number; Disconnected: number; Error: number };
+    static State: { JoinedLobby: number; Joined: number; Disconnected: number; Error: number };
     onStateChange: (state: number) => void;
     onError: (code: number, message: string) => void;
     onOperationResponse: (code: number, message: string, operation: number) => void;
@@ -14,6 +14,7 @@ declare module 'photon-realtime' {
     onEvent: (code: number, data: unknown, sender: number) => void;
     connectToRegionMaster(region: string): boolean;
     disconnect(): void;
+    isJoinedToRoom(): boolean;
     myRoomActorsArray(): Actor[];
     myRoomMasterActorNr(): number;
     myActor(): Actor;
