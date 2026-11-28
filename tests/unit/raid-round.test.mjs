@@ -9,6 +9,7 @@ import { HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
 import { RaidSimulation } from '../../src/game/raid/raid-simulation.ts';
 import { HEROES, RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/raid-round.ts';
+import { RAID_PING_VISIBLE_TICKS } from '../../src/game/raid/raid-rules.ts';
 import {
   isRaidRoster,
   applyPick,
@@ -151,7 +152,7 @@ test('host and peer select the nearest basic target independently of pings, targ
   }
 });
 
-test('a team attack request is validated once, guides its bot, replays and expires', () => {
+test('the latest valid attack request guides its team bot, replays and expires', () => {
   const roster = players.slice(0, 2);
   const host = new RaidRound(roster),
     peer = new RaidRound(roster);
@@ -162,18 +163,18 @@ test('a team attack request is validated once, guides its bot, replays and expir
     round.match.runners[1].x = 0;
     round.match.runners[enemy].x = 3;
   }
-  for (const [seq, target] of [own, enemy, 'wagon'].entries())
+  for (const [seq, target] of [own, 'wagon', enemy, enemy].entries())
     assert.ok(host.enqueue(actor, { seq: seq + 1, action: 'call', payload: target }));
   const first = host.advance(6);
   assert.deepEqual(
     first.frames[0].map((o) => o.payload),
-    [enemy],
+    ['wagon', enemy, enemy],
   );
   assert.ok(peer.replay(first));
   assert.equal(host.match.runners[1].side, 1);
   assert.deepEqual(host.match.calls, peer.match.calls);
   assert.equal(host.match.calls[1], null);
-  for (let i = 6; i < 120; i += 6) assert.ok(peer.replay(host.advance(6)));
+  for (let i = 6; i < RAID_PING_VISIBLE_TICKS; i += 6) assert.ok(peer.replay(host.advance(6)));
   assert.equal(host.match.calls[0], null);
   assert.deepEqual(host.match.calls, peer.match.calls);
   assert.deepEqual(host.match.runners, peer.match.runners);
@@ -205,19 +206,19 @@ test('movement pings survive replay, guide the team bot and leave human controls
   for (const movement of ['advance', 'retreat']) {
     const host = new RaidRound(players.slice(0, 2)),
       peer = new RaidRound(players.slice(0, 2));
-    for (const [seq, payload] of ['invalid', movement, 'enemy1'].entries())
+    for (const [seq, payload] of ['invalid', 'enemy1', movement, movement].entries())
       assert.ok(host.enqueue(8, { seq: seq + 1, action: 'call', payload }));
     const frames = host.advance(6);
     assert.deepEqual(
       frames.frames.flat().map((o) => o.payload),
-      [movement],
+      ['enemy1', movement, movement],
     );
     assert.ok(peer.replay(frames));
     assert.equal(host.match.calls[0].movement, movement);
     assert.equal(host.match.calls[1], null);
     assert.equal(host.match.runners[1].brake, Number(movement === 'retreat'));
     assert.equal(host.match.runners[0].brake, 0);
-    for (let i = 6; i < 120; i += 6) assert.ok(peer.replay(host.advance(6)));
+    for (let i = 6; i < RAID_PING_VISIBLE_TICKS; i += 6) assert.ok(peer.replay(host.advance(6)));
     assert.equal(host.match.calls[0], null);
     assert.deepEqual(peer.match.runners, host.match.runners);
   }
@@ -231,6 +232,26 @@ test('a ping cannot attack a downed portrait or originate from a downed runner',
   match.runners[3].respawn = 5;
   match.step();
   assert.equal(match.calls[0], null);
+});
+
+test('repeating the same ping creates a fresh cue and a teammate can immediately replace it', () => {
+  const match = new RaidRound(players).match;
+  for (const intent of ['advance', 'retreat', 'enemy1', 'enemy2']) {
+    assert.ok(match.callTarget(0, intent));
+    const first = match.calls[0];
+    assert.equal(first.until, match.tick + RAID_PING_VISIBLE_TICKS);
+    assert.ok(match.callTarget(0, intent));
+    assert.deepEqual(match.calls[0], first);
+    assert.notEqual(match.calls[0], first);
+    match.step();
+    assert.ok(match.callTarget(1, intent));
+    const latest = match.calls[0];
+    assert.equal(latest.from, 1);
+    assert.equal(latest.until, first.until + 1);
+    assert.equal(match.callTarget(0, 1), false);
+    assert.equal(match.calls[0], latest);
+    assert.equal(match.calls[1], null);
+  }
 });
 test('two to four players alternate teams and each runner is assigned once', () => {
   for (const count of [2, 3, 4]) {

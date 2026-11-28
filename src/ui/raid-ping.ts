@@ -1,5 +1,5 @@
 import { setButtonIcon } from './icons.ts';
-import { RAID_SHORTCUTS, RAID_TOUCH } from '../content/raid/controls.ts';
+import { RAID_SHORTCUTS } from '../content/raid/controls.ts';
 import { keyLabel } from '../platform/browser/preferences.ts';
 import { addPickFace } from './raid-pick-face.ts';
 import { raidText as t } from '../content/locales/run-and-raid.ts';
@@ -45,8 +45,8 @@ export function createRaidPing(parent: HTMLElement, send: (intent: RaidPing) => 
       portrait.setAttribute('aria-hidden', 'true');
       button.append(portrait);
     } else setButtonIcon(button, intent === 'advance' ? 'up' : 'down', t(intent));
-    button.onclick = () => {
-      if (contact || choices.hidden || button.disabled) return;
+    button.onclick = (e) => {
+      if (e.detail !== 0 || pointerId !== null || choices.hidden || button.disabled) return;
       send(intent);
       close();
       trigger.focus({ preventScroll: true });
@@ -56,51 +56,69 @@ export function createRaidPing(parent: HTMLElement, send: (intent: RaidPing) => 
   });
   pad.append(trigger, choices);
   parent.append(pad);
-  let contact: { id: number; x: number; y: number } | null = null;
-  let selected: RaidPing | undefined;
+  let pointerId: number | null = null;
+  let openingTap = false;
+  function dismissOutside(e: PointerEvent) {
+    if (pointerId === null && !pad.contains(e.target as Node)) close();
+  }
   function open() {
     choices.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
+    document.addEventListener('pointerdown', dismissOutside, true);
+  }
+  function releasePointer() {
+    const id = pointerId;
+    pointerId = null;
+    if (id !== null && trigger.hasPointerCapture(id)) trigger.releasePointerCapture(id);
+    delete pad.dataset.selected;
   }
   function close() {
-    const id = contact?.id;
-    contact = null;
-    if (id !== undefined && trigger.hasPointerCapture(id)) trigger.releasePointerCapture(id);
-    selected = undefined;
-    delete pad.dataset.selected;
+    releasePointer();
     choices.hidden = true;
     trigger.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', dismissOutside, true);
   }
-  function track(e: PointerEvent) {
-    if (!contact || contact.id !== e.pointerId) return;
-    const dx = e.clientX - contact.x,
-      dy = e.clientY - contact.y;
-    if (Math.hypot(dx, dy) < RAID_TOUCH.pingDragThresholdPx) selected = undefined;
-    else if (Math.abs(dx) > Math.abs(dy)) selected = dx < 0 ? 'enemy1' : 'enemy2';
-    else selected = dy < 0 ? 'advance' : 'retreat';
-    if (selected) pad.dataset.selected = selected;
-    else delete pad.dataset.selected;
+  function hitButton(e: PointerEvent) {
+    // Pointer capture routes events to the trigger even when a choice is under the finger.
+    return document.elementFromPoint(e.clientX, e.clientY)?.closest('button');
   }
-  trigger.onpointerdown = (e) => {
-    if (e.button !== 0 || contact) return;
+  function choiceFor(button: HTMLButtonElement | null | undefined) {
+    return entries.find((entry) => entry.button === button && !entry.button.disabled);
+  }
+  pad.onpointerdown = (e) => {
+    if (e.button !== 0 || pointerId !== null || trigger.disabled) return;
     e.preventDefault();
-    contact = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    openingTap = !!choices.hidden;
+    pointerId = e.pointerId;
     trigger.setPointerCapture(e.pointerId);
     open();
+    const choice = choiceFor(hitButton(e));
+    if (choice) pad.dataset.selected = choice.intent;
   };
-  trigger.onpointermove = track;
+  trigger.onpointermove = (e) => {
+    if (pointerId !== e.pointerId) return;
+    const button = hitButton(e);
+    if (button !== trigger) openingTap = false;
+    const choice = choiceFor(button);
+    if (choice) pad.dataset.selected = choice.intent;
+    else delete pad.dataset.selected;
+  };
   trigger.onpointerup = (e) => {
-    if (contact?.id !== e.pointerId) return;
-    track(e);
-    const choice = entries.find((entry) => entry.intent === selected);
+    if (pointerId !== e.pointerId) return;
+    const button = hitButton(e);
+    if (openingTap && button === trigger) {
+      releasePointer();
+      return;
+    }
+    const choice = choiceFor(button);
     close();
-    if (choice && !choice.button.disabled) send(choice.intent);
+    if (choice) send(choice.intent);
   };
   trigger.onpointercancel = trigger.onlostpointercapture = (e) => {
-    if (contact?.id === e.pointerId) close();
+    if (pointerId === e.pointerId) close();
   };
   function toggleKeyboardMenu() {
-    if (trigger.disabled || contact) return;
+    if (trigger.disabled || pointerId !== null) return;
     if (!choices.hidden) {
       close();
       trigger.focus({ preventScroll: true });
@@ -130,7 +148,7 @@ export function createRaidPing(parent: HTMLElement, send: (intent: RaidPing) => 
     }
   };
   pad.addEventListener('focusout', (e) => {
-    if (!contact && !pad.contains(e.relatedTarget as Node | null)) close();
+    if (pointerId === null && !pad.contains(e.relatedTarget as Node | null)) close();
   });
   return {
     close,
@@ -142,6 +160,7 @@ export function createRaidPing(parent: HTMLElement, send: (intent: RaidPing) => 
         if (intent !== 'enemy1' && intent !== 'enemy2') continue;
         const enemy = view.runners[enemySlots[team][intent === 'enemy1' ? 0 : 1]]!;
         button.disabled = enemy.respawn > 0;
+        if (button.disabled && pad.dataset.selected === intent) delete pad.dataset.selected;
         if (portrait.dataset.hero === enemy.hero) continue;
         portrait.dataset.hero = enemy.hero;
         portrait.replaceChildren();

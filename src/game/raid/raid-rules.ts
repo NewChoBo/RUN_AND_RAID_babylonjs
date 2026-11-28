@@ -1,4 +1,5 @@
 export const RAID_HZ = 30;
+export const RAID_PING_VISIBLE_TICKS = 4 * RAID_HZ;
 // Team recovery after a champion knockout. See the footage and balance notes in COMBAT-AUDIT.
 export const RAID_KO_HEAL_TRAVEL = Math.round(1.4 * RAID_HZ);
 export const raidKnockoutHeal = (maxHp: number, assist: boolean) =>

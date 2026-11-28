@@ -193,10 +193,27 @@ body.raid-mode .title-copy h1 {
 .raid-deck {
   display: contents;
 }
-.raid-vitals {
+.raid-runner-info {
   position: absolute;
   top: calc(var(--hud-top) + clamp(32px, 8dvh, 48px));
   left: var(--hud-left);
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  pointer-events: none;
+}
+.raid-minimap {
+  display: block;
+  width: clamp(44px, 15dvh, 76px);
+  height: auto;
+  border: 1px solid #978565aa;
+  border-radius: 3px;
+  background: #15150fd9;
+}
+.raid-minimap[data-ping] {
+  border-color: #e8bd68;
+}
+.raid-vitals {
   align-items: flex-start;
   flex-direction: column;
   padding: 5px 8px;

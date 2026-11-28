@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { NullEngine, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
+import { FreeCamera, Mesh, NullEngine, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
+import { RaidMatch } from '../../src/game/raid/raid-match.ts';
+import { raidRunnerHeight } from '../../src/game/raid/runner-motion.ts';
+import { wagonCenter } from '../../src/game/raid/wagon.ts';
 import { RaidRound } from '../../src/game/raid/raid-round.ts';
 import { RAID_ROAD_WIDTH, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { createRaidPingArrow } from '../../src/platform/babylon/raid/raid-ping-arrow.ts';
+import { createRaidTeamPings } from '../../src/platform/babylon/raid/raid-team-pings.ts';
 
 function setup(t) {
   const engine = new NullEngine();
@@ -14,6 +18,70 @@ function setup(t) {
   assert.ok(mesh);
   return { scene, draw, mesh };
 }
+
+test('the focus pointer follows its marked enemy above the health bar, changes targets and clears with the call', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const camera = new FreeCamera('chase', new Vector3(0, 3, -8), scene);
+  scene.activeCamera = camera;
+  camera.getViewMatrix(true);
+  const render = createRaidTeamPings(scene);
+  const marker = scene.getMeshByName('team attack request');
+  const arrow = scene.getMeshByName('team ping ground arrow');
+  const match = new RaidMatch(['hammer', 'rildin', 'magnus', 'kali']);
+  const [, , giant, assassin] = match.runners;
+  const positions = match.runners.map(({ x, z }) => ({ x, z }));
+  const barHeight = (slot) => (slot === giant.slot ? 3.2 : 2);
+  function draw(view = match, slot = 0) {
+    render(view, positions, 0.5, slot, barHeight, wagonCenter(view.tick + 0.5), 5.85);
+  }
+  assert.equal(marker.isEnabled(), false);
+  assert.equal(marker.isPickable, false);
+  assert.equal(marker.billboardMode, Mesh.BILLBOARDMODE_ALL);
+  assert.ok(match.callTarget(1, 'enemy1'));
+  draw();
+  assert.ok(marker.isEnabled());
+  const restingHeight = marker.position.y;
+  assert.ok(restingHeight > barHeight(giant.slot));
+  const nearSize = marker.scaling.x;
+  positions[giant.slot] = { x: 3, z: 24 };
+  giant.jumping = 8;
+  draw();
+  assert.deepEqual(marker.position.asArray(), [
+    3,
+    restingHeight + raidRunnerHeight(giant, 0.5),
+    24,
+  ]);
+  assert.ok(marker.scaling.x > nearSize);
+  draw(match, assassin.slot);
+  assert.equal(marker.isEnabled(), false);
+  assert.ok(match.callTarget(1, 'enemy2'));
+  draw();
+  assert.equal(marker.position.x, positions[assassin.slot].x);
+  assert.ok(marker.position.y < restingHeight);
+  assassin.heroView.concealedUntil = match.tick + 10;
+  draw();
+  assert.equal(marker.isEnabled(), false);
+  assert.equal(arrow.isEnabled(), false);
+  assassin.heroView.concealedUntil = match.tick;
+  draw();
+  assert.ok(marker.isEnabled() && arrow.isEnabled());
+  assassin.respawn = 30;
+  draw();
+  assert.equal(marker.isEnabled(), false);
+  assert.ok(match.callTarget(0, 'wagon'));
+  draw();
+  const carriage = wagonCenter(match.tick + 0.5);
+  assert.deepEqual(marker.position.asArray(), [carriage.x, 5.85, carriage.z]);
+  assert.ok(marker.isEnabled());
+  draw({ calls: match.calls, runners: match.runners, tick: match.calls[0].until });
+  assert.equal(marker.isEnabled(), false);
+  assert.ok(match.callTarget(1, 'retreat'));
+  draw();
+  assert.equal(marker.isEnabled(), false);
+  assert.ok(arrow.isEnabled());
+});
 
 function arrowVertices(mesh) {
   assert.ok(mesh.isEnabled());

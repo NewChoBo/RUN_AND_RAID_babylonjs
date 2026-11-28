@@ -15,12 +15,12 @@ import {
   type AbstractEngine,
 } from '@babylonjs/core';
 import { raidMaterial } from './raid-material.ts';
-import { activeTeamCall, type RaidHealthChange } from '../../../game/raid/raid-view.ts';
+import type { RaidHealthChange } from '../../../game/raid/raid-view.ts';
 import { createRaidActor } from './raid-actor.ts';
 import { createQuarryMarks } from './raid-quarry-mark.ts';
 import { createRaidHealingEffects } from './raid-healing-effects.ts';
 import { createRaidStatusEffects } from './raid-status-effects.ts';
-import { createRaidPingArrow } from './raid-ping-arrow.ts';
+import { createRaidTeamPings } from './raid-team-pings.ts';
 import { RAID_RUNNER_SCALE } from './hero-appearance.ts';
 import { createRenderer } from '../rendering/renderer.ts';
 import { observeRaidResolution } from './raid-resolution.ts';
@@ -204,22 +204,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     (hero) => actors.get(hero)?.dashShoulders,
   );
   const drawCounter = createRaidCounterVisual(scene);
-  const callMarker = MeshBuilder.CreateLines(
-    'team attack request',
-    {
-      points: [
-        new Vector3(-0.44, 0.34, 0),
-        Vector3.Zero(),
-        new Vector3(0.44, 0.34, 0),
-        new Vector3(0, 0.78, 0),
-        new Vector3(-0.44, 0.34, 0),
-      ],
-    },
-    scene,
-  );
-  callMarker.color = Color3.FromHexString('#ffd253');
-  callMarker.isPickable = false;
-  const drawPingArrow = createRaidPingArrow(scene);
+  const drawTeamPings = createRaidTeamPings(scene);
   const drawQuarryMarks = createQuarryMarks(scene);
   const drawHealing = createRaidHealingEffects(scene);
   const drawStatus = createRaidStatusEffects(scene);
@@ -374,30 +359,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     drawQuarryMarks(view, positions, subtick, barHeight);
     drawHealing(view, positions, subtick, localTeam, barHeight, reducedMotion.matches);
     drawStatus(view, positions, subtick, localTeam, barHeight, reducedMotion.matches);
-    const call = activeTeamCall(view, localTeam);
-    const mark = call && 'target' in call ? call : null;
-    const markedPoint = mark
-      ? mark.target === 'wagon'
-        ? carriage
-        : positions[mark.target]
-      : undefined;
-    drawPingArrow(player.respawn ? null : call, runnerPosition, markedPoint, carriage.x);
-    callMarker.setEnabled(!!markedPoint);
-    if (mark && markedPoint) {
-      const onWagon = mark.target === 'wagon';
-      const height = onWagon
-        ? boss
-          ? 5.85
-          : 4.4
-        : barHeight(mark.target) +
-          0.2 * RAID_RUNNER_SCALE +
-          raidRunnerHeight(view.runners[mark.target]!, subtick);
-      callMarker.position.set(
-        markedPoint.x,
-        height + 0.12 * Math.sin((view.tick + subtick) / 4),
-        markedPoint.z,
-      );
-    }
+    drawTeamPings(view, positions, subtick, slot, barHeight, carriage, boss ? 5.85 : 4.4);
     const hazard = view.hazard;
     if (boss) {
       const elapsed = hazard ? view.tick + subtick - hazard.startedAt : 0;

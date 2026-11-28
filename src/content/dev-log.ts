@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-28T21:28+09:00',
+    tag: 'controls',
+    title: '손을 떼서 보내는 팀 핑과 전장 미니맵',
+    body: '느낌표를 탭하면 메뉴가 열린 채로 있고, 누른 채 끌면 손을 뗀 화살표나 적 얼굴로 핑을 보냅니다. 같은 핑도 바로 다시 보낼 수 있습니다. 미니맵에는 이동 방향과 집중공격 대상이 표시되고, 적 머리 위의 금색 표식은 움직이는 대상을 따라갑니다.',
+  },
+  {
     updatedAt: '2026-11-28T21:14+09:00',
     tag: 'runner',
     title: '쓰러진 주자는 뒤로 멀어지고, 기절한 주자는 대열을 유지',

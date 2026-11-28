@@ -40,6 +40,7 @@ import { LastAim } from './skills/last-aim.ts';
 import {
   RAID_HZ,
   RAID_LEAP_TICKS,
+  RAID_PING_VISIBLE_TICKS,
   RAID_SKILL_RANGE,
   RAID_TARGETS,
   ROUND_TICKS,
@@ -456,8 +457,8 @@ export class RaidMatch implements RaidView {
   }
   callTarget(slot: number, intent: RaidTarget | RaidPing) {
     const r = this.#active(slot);
-    if (!r || this.#calls[r.team]) return false;
-    const until = this.tick + 4 * RAID_HZ;
+    if (!r) return false;
+    const until = this.tick + RAID_PING_VISIBLE_TICKS;
     if (intent === 'advance' || intent === 'retreat') {
       this.#calls[r.team] = { from: slot, movement: intent, until };
     } else {
