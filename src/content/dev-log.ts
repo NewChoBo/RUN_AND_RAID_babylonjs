@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T02:49+09:00',
+    tag: 'lobby',
+    title: '로비 상단 빈 줄과 하단 잘림 수정',
+    body: '로딩 화면을 조립할 때 보이지 않는 문자가 빈 줄을 만들어 로비 전체가 아래로 밀리던 문제를 고쳤습니다. 이제 상단 메뉴와 하단 게시판이 화면 안에 함께 들어옵니다.',
+  },
+  {
     updatedAt: '2026-11-29T02:41+09:00',
     tag: 'controls',
     title: '이동 패드 위치와 투명도 조정',

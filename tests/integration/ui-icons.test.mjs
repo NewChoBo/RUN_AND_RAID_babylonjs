@@ -6,6 +6,13 @@ import { ORIGINAL_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
 import { battleIconIndex } from '../../src/ui/raid-skill-icon.ts';
 import icons from '../../src/content/raid/skill-icons.json' with { type: 'json' };
 
+test('template byte-order marks never become visible text rows in the lobby document', () => {
+  const entry = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  const dev = lobbyHtml.transformIndexHtml.handler(entry, { server: true });
+  const build = lobbyHtml.transform.handler.call({ addWatchFile() {} }, entry);
+  for (const html of [dev, build]) assert.ok(!html.includes('\uFEFF'));
+});
+
 test('the assembled game has unique IDs and every static icon points to a symbol in the same document', () => {
   const entry = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
   const html = lobbyHtml.transformIndexHtml.handler(entry, { server: true });

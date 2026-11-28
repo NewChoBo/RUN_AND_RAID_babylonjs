@@ -7,7 +7,8 @@ function expandTemplates(html, watchFile) {
   return html.replace(/<!-- ui: ([a-z0-9-]+) -->/g, (_, name) => {
     const file = resolve(templates, name + '.html');
     watchFile?.(file);
-    return readFileSync(file, 'utf8').trimEnd();
+    // A fragment's leading UTF-8 BOM would create a text line once inserted in the body.
+    return readFileSync(file, 'utf8').trim();
   });
 }
 
