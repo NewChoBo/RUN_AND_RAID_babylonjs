@@ -1,6 +1,6 @@
 import { slow } from '../raid-control.ts';
-import { stats } from '../../../content/raid/heroes/jade.ts';
-import { defineHero, type CombatRead } from './hero-definition.ts';
+import { lightningAffinity, stats } from '../../../content/raid/heroes/jade.ts';
+import { defineHero, type CombatRead, type HeroEvents } from './hero-definition.ts';
 import { distance, RAID_HZ } from '../raid-rules.ts';
 import { noAttack } from '../skills/attack-rule.ts';
 import type { RaidPoint, RaidTarget } from '../raid-view.ts';
@@ -11,7 +11,12 @@ const point = ({ x, z }: RaidPoint) => ({ x, z });
 const discharge = { kind: 'circle', radius: 6 } as const;
 const nova = { kind: 'circle', radius: 1.2 } as const;
 
-export const jade = defineHero(stats, () => ({}), [
+const jadeEvents: HeroEvents = {
+  defenseModifiers(combat) {
+    return carrier(combat).slot === combat.self.slot ? lightningAffinity : undefined;
+  },
+};
+export const jade = defineHero(stats, () => jadeEvents, [
   {
     kind: 'ward',
     attack: noAttack,

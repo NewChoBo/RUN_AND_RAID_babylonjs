@@ -1,4 +1,6 @@
 import type { RaidAction, RaidPoint, RaidRunner, Runner, RaidTarget, Skill } from '../raid-view.ts';
+import type { RaidAttackEffect } from '../../../content/raid/attack-effects.ts';
+import type { RaidDefenseModifiers } from '../../../content/raid/defenses.ts';
 import type { FieldPulse, HitRule, HomingAttack, ProjectileAttack } from '../skills/attack-rule.ts';
 import type { RaidDirection } from '../raid-projectiles.ts';
 import type { TrackingDagger } from './swift.ts';
@@ -77,6 +79,7 @@ export interface CombatRead {
   height(runner: RaidRunner): number;
 }
 export interface HeroCombat extends CombatRead {
+  readonly rulesVersion: number;
   readonly self: Runner;
   facing(target?: RaidTarget): number;
   record(
@@ -127,7 +130,12 @@ export interface HeroEvents {
   onProjectileContact?(combat: HeroCombat, target: RaidTarget, skill: Skill): boolean;
   onBasicAttack?(combat: HeroCombat): { amount: number; cooldown: number };
   /** A parry can convert the blocked hit to rage at its skill-specific multiplier. */
-  onIncomingHit?(combat: HeroCombat, hit: Hit): boolean | { rageMultiplier: number };
+  onIncomingHit?(
+    combat: HeroCombat,
+    hit: Hit,
+    damageType: RaidAttackEffect['damage'] | undefined,
+  ): boolean | { rageMultiplier: number };
+  defenseModifiers?(combat: HeroCombat): RaidDefenseModifiers | undefined;
   onIncomingDamage?(amount: number): number;
   onOutgoingHit?(combat: HeroCombat, hit: Hit, victim?: Runner): number;
   onDamageDealt?(combat: HeroCombat, hit: Hit, victim: Runner, damage: number): void;

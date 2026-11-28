@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
+import { lightningAffinity } from '../../src/content/raid/heroes/jade.ts';
 import { raidSkillCooldown } from '../../src/game/raid/heroes/hero-catalog.ts';
 import { originalCooldownSeconds } from '../../src/content/raid/skill-cooldowns.ts';
 import { RaidMatch, HEROES, ROUND_TICKS, RAID_HZ } from '../../src/game/raid/raid-match.ts';
@@ -362,7 +363,8 @@ test('Jade casts from the orb carrier, chains through an ally and reduces repeat
   assert.deepEqual(chain[2].to, wagonContact(chain[1].to, match.actions.at(-1).tick));
   assert.deepEqual(chain[3].to, { x: 0, z: 4 });
   const chainDamage =
-    raidChampionDamage(rival.hero, 'magic', 40) + raidChampionDamage(rival.hero, 'magic', 20);
+    raidChampionDamage(rival.hero, 'magic', 40, undefined, lightningAffinity) +
+    raidChampionDamage(rival.hero, 'magic', 20, undefined, lightningAffinity);
   assert.equal(hp - rival.hp, chainDamage);
   // A single enemy and the caster can relay four jumps; the second hit deals half damage.
   carrier.z = -25;

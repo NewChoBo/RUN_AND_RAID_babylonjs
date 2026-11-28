@@ -137,7 +137,7 @@ test('the Bunny Girl stat option increases Swift’s incoming charge by 20 perce
     return match.runners[0].rage;
   }
   assert.ok(Math.abs(takenCharge('swift', true) - takenCharge('swift', false) * 1.2) < 1e-9);
-  assert.equal(takenCharge('hammer', true), takenCharge('hammer', false));
+  assert.equal(takenCharge('longshot', true), takenCharge('longshot', false));
 });
 
 test('the mode switch stays available to Magnus on zero charge after a hit in multiplayer replay', () => {

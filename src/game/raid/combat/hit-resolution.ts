@@ -121,14 +121,27 @@ export class RaidHitResolution {
     // Hits land simultaneously. A knockout in this batch affects hits from the next tick.
     const runners = this.contexts.map((c) => c.self);
     const bonuses = [raidBossBonusPercent(runners, 0), raidBossBonusPercent(runners, 1)] as const;
+    const modifiers = this.contexts.map((c) =>
+      c.rulesVersion >= 41 ? this.events(c.self.slot).defenseModifiers?.(c) : undefined,
+    );
     for (const hit of this.#hits) {
       const attacker = hit.from === null ? undefined : this.contexts[hit.from]?.self;
       const victim = hit.target === 'wagon' ? undefined : this.contexts[hit.target]?.self;
       const source = attacker && this.contexts[attacker.slot];
       const outgoing = attacker && this.events(attacker.slot);
+      const effect = attacker
+        ? raidAttackEffect(attacker.hero, hit.skill ?? 'basic', {
+            shieldMode: hit.rule?.tauntTicks ? true : attacker.heroView.shieldMode,
+            stage: hit.rule?.effectStage,
+          })
+        : undefined;
       if (victim) {
         if (victim.respawn) continue;
-        const blocked = this.events(victim.slot).onIncomingHit?.(this.contexts[victim.slot]!, hit);
+        const blocked = this.events(victim.slot).onIncomingHit?.(
+          this.contexts[victim.slot]!,
+          hit,
+          effect?.damage,
+        );
         if (blocked) {
           if (blocked !== true) chargeRageFromDamage(victim, hit.amount * blocked.rageMultiplier);
           continue;
@@ -138,12 +151,6 @@ export class RaidHitResolution {
         source && outgoing?.onOutgoingHit
           ? outgoing.onOutgoingHit(source, hit, victim)
           : hit.amount;
-      const effect = attacker
-        ? raidAttackEffect(attacker.hero, hit.skill ?? 'basic', {
-            shieldMode: hit.rule?.tauntTicks ? true : attacker.heroView.shieldMode,
-            stage: hit.rule?.effectStage,
-          })
-        : undefined;
       const visual = effect?.visual ?? 'lightning';
       if (hit.target === 'wagon') {
         if (attacker) {
@@ -159,7 +166,13 @@ export class RaidHitResolution {
       if (!victim) continue;
       const resisted =
         attacker && attacker.team !== victim.team && effect
-          ? raidChampionDamage(victim.hero, effect.damage, base)
+          ? raidChampionDamage(
+              victim.hero,
+              effect.damage,
+              base,
+              modifiers[victim.slot],
+              modifiers[attacker.slot],
+            )
           : base;
       let remaining = this.events(victim.slot).onIncomingDamage?.(resisted) ?? resisted;
       if (!hit.rule?.piercesShield) {

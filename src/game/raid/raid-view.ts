@@ -147,7 +147,7 @@ export interface Runner extends RaidPoint, RaidControl {
   basic: number;
   cooldowns: number[];
   shield: number;
-  barrier: { amount: number; until: number } | null;
+  barrier: { amount: number; readonly capacity?: number; until: number } | null;
   taunt: { from: number; until: number } | null;
   hasteTicks: number;
   blindUntil: number;

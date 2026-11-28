@@ -2,6 +2,7 @@ import { uiText } from '../content/locales/ui.ts';
 import { raidText as t } from '../content/locales/run-and-raid.ts';
 import { createDraftLoadout } from './raid-draft-loadout.ts';
 import { hasDraftCatalog } from '../content/raid/draft-loadout.ts';
+import { raidDefensePercent } from '../content/raid/defenses.ts';
 import type { RaidRageLoadout } from '../content/raid/rage.ts';
 import { raidRageDamageToFull } from '../content/raid/rage.ts';
 import { addPickFace } from './raid-pick-face.ts';
@@ -320,6 +321,13 @@ export function createRaidLobby(
     });
     const threshold = raidRageDamageToFull(preview);
     if (threshold !== null) baseStats.textContent += ' · ' + t('rageThreshold', { hp: threshold });
+    baseStats.append(
+      document.createElement('br'),
+      t('baseDefenses', {
+        physical: raidDefensePercent(preview, 'physical'),
+        magic: raidDefensePercent(preview, 'magic'),
+      }),
+    );
     detail.textContent =
       kit === preview
         ? t(`${kit}Info`)

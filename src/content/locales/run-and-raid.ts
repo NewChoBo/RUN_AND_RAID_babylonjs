@@ -59,7 +59,7 @@ export const raidText = defineMessages(
     hofFury: 'Remote Detonation',
     froze: 'Froze',
     frozeInfo:
-      'Blink behind a target with Ice Flash. It deals damage if Ice Lance has chilled the target. Ice Shield blocks one enemy skill. Frozen Ground stuns nearby enemies, then slows them.',
+      'Blink behind a target with Ice Flash. It deals damage if Ice Lance has chilled the target. Ice Shield blocks one enemy magic skill. Frozen Ground stuns nearby enemies, then slows them.',
     frozePulse: 'Ice Lance',
     frozeBolt: 'Ice Flash',
     frozeField: 'Ice Shield',
@@ -177,6 +177,7 @@ export const raidText = defineMessages(
     pickPlayers: 'Waiting for another player.',
     baseCombatStats:
       'Base HP {hp} · Basic attack {attack} · Attack interval {seconds} s · Range {range} m',
+    baseDefenses: 'Base damage reduction · Physical {physical}% · Magic {magic}%',
     solo: 'Practice with bots',
     online: 'Online · 2v2',
     hostRoom: 'Create room',
@@ -285,13 +286,13 @@ export const raidText = defineMessages(
     longshot: 'Longshot',
     jade: 'Jade',
     hammerInfo:
-      'Crush slows nearby enemies. Leaping Attack knocks enemies near the marked point into the air when Hammer lands. Whirlwind deals damage as you move. Hammer of Judgment stuns on impact.',
+      'Gain 6 armor per enemy runner within 6 m. Crush slows nearby enemies. Leaping Attack knocks enemies into the air on landing. Whirlwind deals damage as you move. Hammer of Judgment stuns on impact.',
     abyssInfo:
       'Silence enemies or pull them in. Your skills deal 25% more damage to enemies hit within five metres of you. Into the Abyss prevents incoming damage for two seconds.',
     longshotInfo:
       'Fire a spread of arrows, slow enemies with arrow rain and fly in the aimed direction while firing five arrows below.',
     jadeInfo:
-      'Shield an ally with the orb. Discharge and fork lightning from its bearer, or chain it through allies and enemies.',
+      'Holding the orb grants 12.5 magic resistance and 10% magic penetration. Send it to an ally to shield them. Discharge and fork lightning from its bearer, or chain it through allies and enemies.',
     blue: 'Your team',
     allies: 'Allies',
     enemies: 'Rivals',
@@ -305,7 +306,7 @@ export const raidText = defineMessages(
     resultLeadChanges: 'Lead changes · {count}',
     time: 'Time left',
     startCountdown: 'Seconds until the chase starts',
-    barrierPoints: 'Shield +{n}',
+    barrierPoints: 'Includes {n} shield HP',
     damageWard: '50% damage reduction',
     guardActive: 'Guarding',
     hp: 'Health',

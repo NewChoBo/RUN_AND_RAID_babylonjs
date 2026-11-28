@@ -28,12 +28,31 @@ const grades = {
   rime: [3, 2],
 } as const satisfies Record<HeroKit, readonly [physical: Grade, magic: Grade]>;
 
+export function raidDefensePercent(hero: RaidHero, type: 'physical' | 'magic') {
+  return reduction[grades[heroKit(hero)][type === 'magic' ? 1 : 0]];
+}
+
+export interface RaidDefenseModifiers {
+  readonly armor?: number;
+  readonly magicResistance?: number;
+  readonly magicPenetrationPercent?: number;
+}
+
 export function raidChampionDamage(
   hero: RaidHero,
   type: RaidAttackEffect['damage'],
   amount: number,
+  defender?: RaidDefenseModifiers,
+  attacker?: RaidDefenseModifiers,
 ) {
   // Ordinary attacks and other unclassified hits use armor regardless of their visual effect.
-  const grade = grades[heroKit(hero)][type === 'magic' ? 1 : 0];
-  return Math.round((amount * (100 - reduction[grade])) / 100);
+  const school = type === 'magic' ? 'magic' : 'physical';
+  const percent = raidDefensePercent(hero, school);
+  const bonus = (school === 'physical' ? defender?.armor : defender?.magicResistance) ?? 0;
+  const penetration = school === 'magic' ? (attacker?.magicPenetrationPercent ?? 0) : 0;
+  if (!bonus && !penetration) return Math.round((amount * (100 - percent)) / 100);
+  // Remake conversion: invert the base reduction, add flat points, then apply percent penetration.
+  const baseRating = (100 * percent) / (100 - percent);
+  const effectiveRating = (baseRating + bonus) * (1 - penetration / 100);
+  return Math.round((100 * amount) / (100 + effectiveRating));
 }

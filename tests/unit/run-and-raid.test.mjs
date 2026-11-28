@@ -18,6 +18,7 @@ import {
 } from '../../src/game/raid/raid-match.ts';
 import { createRaidFeature } from '../../src/game/raid/raid-feature.ts';
 import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
+import { lightningAffinity } from '../../src/content/raid/heroes/jade.ts';
 import { raidRageDamageToFull, raidRageGain } from '../../src/content/raid/rage.ts';
 import { driveRaidBots } from '../../src/game/raid/raid-bots.ts';
 import { RAID_COUNTERS, RAID_ELECTRIC_GRID } from '../../src/game/raid/raid-boss.ts';
@@ -745,7 +746,12 @@ test('each charged ultimate applies its hero effect to the selected formation', 
     advance(match, hero === 'longshot' ? RAID_HZ + 10 : 1);
     assert.equal(caster.rage, 0);
     const type = hero === 'hammer' ? 'magic' : hero === 'longshot' ? 'physical' : 'unconfirmed';
-    const direct = raidChampionDamage(rear.hero, type, 7 * HEROES[hero].power);
+    const direct = raidChampionDamage(
+      rear.hero,
+      type,
+      7 * HEROES[hero].power,
+      rear.hero === 'jade' ? lightningAffinity : undefined,
+    );
     assert.equal(rear.hp, beforeRear - direct);
     if (hero === 'hammer') {
       assert.equal(
@@ -1274,7 +1280,13 @@ test('each runner starts at ten seconds, adds five per knockout and caps at thir
 // Use actual hostile bolts and an ally heal to build a nearly full meter without assigning rage.
 function takeBoltsUntilOneHitFromFull(match, send) {
   const [player, healer, attacker] = match.runners;
-  const damage = raidChampionDamage(player.hero, 'unconfirmed', HEROES[attacker.hero].power * 3);
+  // At the starting formation both opponents are inside Hammer's 6 m passive.
+  const damage = raidChampionDamage(
+    player.hero,
+    'unconfirmed',
+    HEROES[attacker.hero].power * 3,
+    player.hero === 'hammer' ? { armor: 12 } : undefined,
+  );
   const hits = Math.ceil(raidRageDamageToFull(player.hero) / damage) - 1;
   for (let i = 0; i < hits; i++) {
     attacker.cooldowns[1] = 0;

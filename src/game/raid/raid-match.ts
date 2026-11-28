@@ -388,6 +388,7 @@ export class RaidMatch implements RaidView {
   }
   #combat(r: Runner): HeroCombat & TargetRead {
     return {
+      rulesVersion: this.rulesVersion,
       self: r,
       stats: HEROES[r.hero],
       tick: () => this.tick,
@@ -458,7 +459,7 @@ export class RaidMatch implements RaidView {
       },
       heal: (id, amount) => this.#hits.heal(this.tick, r, id, amount),
       barrier: (id, amount, ticks) => {
-        this.#runners[id]!.barrier = { amount, until: this.tick + ticks };
+        this.#runners[id]!.barrier = { amount, capacity: amount, until: this.tick + ticks };
       },
       guardControl: (id, ticks) => {
         const ally = this.#runners[id]!;

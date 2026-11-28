@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
+import { lightningAffinity } from '../../src/content/raid/heroes/jade.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/raid-round.ts';
 import { raidIceLancePosition } from '../../src/game/raid/raid-ice-lances.ts';
@@ -163,7 +164,7 @@ test('host and peer replay each moving Ice Lance pose and apply the same single 
   assert.equal(impact, 1);
   assert.equal(
     host.match.runners[target].hp,
-    hp - raidChampionDamage(host.match.runners[target].hero, 'magic', 30),
+    hp - raidChampionDamage(host.match.runners[target].hero, 'magic', 30, lightningAffinity),
   );
   assert.equal(peer.match.iceLances.length, 0);
 });

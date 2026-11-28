@@ -12,7 +12,7 @@ import { raidText as t } from '../content/locales/run-and-raid.ts';
 import { uiText } from '../content/locales/ui.ts';
 import { RAID_HZ, type RaidView, type Skill } from '../game/raid/raid-match.ts';
 import { createRaidPing } from './raid-ping.ts';
-import type { RaidPing } from '../game/raid/raid-view.ts';
+import type { RaidPing, RaidRunner } from '../game/raid/raid-view.ts';
 import { createTouchPad } from './touch-pad.ts';
 import { createRaidCombatNumbers } from './raid-combat-numbers.ts';
 import {
@@ -175,6 +175,24 @@ export function createRaidHud(
     const remaining = t('respawn', { seconds });
     if (countdown.textContent !== remaining) countdown.textContent = remaining;
   }
+  function updateHealthAndSkills(runner: RaidRunner, tick: number, aiming: Skill | null) {
+    skills.update(runner, aiming);
+    const vitals = healthMeter(runner, tick);
+    if (!paintHp(vitals, true)) return;
+    hpText.textContent = t('hp') + ' ' + vitals.total + '/' + vitals.max;
+    const status = [
+      vitals.barrier && t('barrierPoints', { n: vitals.barrier }),
+      vitals.reducedDamage && t('damageWard'),
+      vitals.guarding && t('guardActive'),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    protection.textContent = status;
+    protection.hidden = !status;
+    hp.setAttribute('aria-valuemax', String(vitals.max));
+    hp.setAttribute('aria-valuenow', String(vitals.total));
+    hp.setAttribute('aria-valuetext', [hpText.textContent, status].filter(Boolean).join(' · '));
+  }
   function update(view: RaidView, aiming: Skill | null, slot = 0) {
     // A keyboard-armed skill can point to either half of the screen.
     if (aiming !== null && !stick.pad.hidden) stick.reset();
@@ -208,22 +226,6 @@ export function createRaidHud(
       .join(' · ');
     if (condition.textContent !== conditions) condition.textContent = conditions;
     condition.hidden = !conditions || !!runner.respawn;
-    const vitals = healthMeter(runner, view.tick);
-    if (paintHp(vitals, true)) {
-      hpText.textContent = t('hp') + ' ' + vitals.hp + '/' + vitals.max;
-      const status = [
-        vitals.barrier && t('barrierPoints', { n: vitals.barrier }),
-        vitals.reducedDamage && t('damageWard'),
-        vitals.guarding && t('guardActive'),
-      ]
-        .filter(Boolean)
-        .join(' · ');
-      protection.textContent = status;
-      protection.hidden = !status;
-      hp.setAttribute('aria-valuemax', String(vitals.max));
-      hp.setAttribute('aria-valuenow', String(vitals.hp));
-      hp.setAttribute('aria-valuetext', [hpText.textContent, status].filter(Boolean).join(' · '));
-    }
     const resources: string[] = [];
     if (runner.heroView.comboPoints !== undefined)
       resources.push(t('shadowCombo', { count: runner.heroView.comboPoints }));
@@ -236,7 +238,7 @@ export function createRaidHud(
       resources.push(t(runner.heroView.shieldMode ? 'magnusFury' : 'magnusBattle'));
     heroResources.hidden = !resources.length;
     heroResources.textContent = resources.join(' · ');
-    skills.update(runner, aiming);
+    updateHealthAndSkills(runner, view.tick, aiming);
     updateRespawn(runner.respawn);
     if (aiming !== null || performance.now() >= feedbackUntil)
       hint.textContent = aiming !== null ? t('aim') : '';
@@ -304,7 +306,7 @@ export function createRaidHud(
     showPerformance,
     hidePerformance,
     togglePingMenu: ping.toggleKeyboardMenu,
-    updateSkills: skills.update,
+    updateHealthAndSkills,
     drawCombatNumbers,
     reset() {
       releaseControls();

@@ -46,6 +46,38 @@ test('a version 39 replay keeps the recorded landing after a midair stun', () =>
   assert.deepEqual(player.match.damage, tape.damage);
 });
 
+test('version 40 replays preserve the old Ice Shield and defense rules to the final score', () => {
+  // Recorded on a53082e before type-specific guards, armor and orb affinity.
+  const tape = {
+    version: 40,
+    durationTicks: 9000,
+    heroes: ['froze', 'jade', 'hammer', 'flare'],
+    humanSlots: [0, 1, 2, 3],
+    loadouts: [{}, {}, {}, {}],
+    events: [
+      [0, 2],
+      [2, 0],
+      [3, 1],
+      [1, 1],
+    ].map(([slot, skill]) => ({
+      tick: 0,
+      slot,
+      action: 'cast',
+      payload: { skill },
+    })),
+    result: { reason: 'time', winner: 1 },
+    damage: [4920, 5396],
+  };
+  const player = new RaidReplayPlayer(tape);
+  player.seek(1);
+  assert.deepEqual(
+    player.match.runners.map((r) => r.hp),
+    [98, 81, 114, 105],
+  );
+  player.seek(tape.durationTicks);
+  assert.deepEqual(player.match.damage, tape.damage);
+});
+
 test('a solo replay regenerates bots, viewport changes and ordered inputs, including after a rewind', () => {
   let aspect = 1.3;
   const recorder = new RaidReplayRecorder();

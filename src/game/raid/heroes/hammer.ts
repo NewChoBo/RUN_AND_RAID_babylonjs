@@ -1,4 +1,4 @@
-import { leapImpactRadius, stats } from '../../../content/raid/heroes/hammer.ts';
+import { leapImpactRadius, stats, steadfast } from '../../../content/raid/heroes/hammer.ts';
 import { defineHero } from './hero-definition.ts';
 import { bolt, spin, sweep } from '../skills/skill-effects.ts';
 import type { HeroEvents } from './hero-definition.ts';
@@ -18,6 +18,10 @@ const whirlwind = {
   hit: { powerScale: 1 },
 } as const satisfies AreaAttack;
 const hammerEvents: HeroEvents = {
+  defenseModifiers(combat) {
+    const rivals = combat.enemies(combat.self, steadfast.radius).filter((id) => id !== 'wagon');
+    return { armor: rivals.length * steadfast.armorPerEnemy };
+  },
   resistsControl(runner) {
     return runner.spinTicks > 0;
   },

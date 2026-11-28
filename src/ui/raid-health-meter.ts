@@ -4,12 +4,18 @@ import type { RaidRunner } from '../game/raid/raid-view.ts';
 // Original footage shows divisions. The unit here uses restoration HP.
 export const HP_PER_SEGMENT = 25;
 export function healthMeter(runner: RaidRunner, tick: number) {
-  const max = HEROES[runner.hero].hp;
   const alive = !runner.respawn && runner.hp > 0;
+  const shield =
+    alive && runner.barrier && runner.barrier.until > tick && runner.barrier.amount > 0
+      ? runner.barrier
+      : null;
+  const hp = alive ? runner.hp : 0;
+  const barrier = shield?.amount ?? 0;
   return {
-    hp: alive ? runner.hp : 0,
-    max,
-    barrier: alive && runner.barrier && runner.barrier.until > tick ? runner.barrier.amount : 0,
+    hp,
+    barrier,
+    total: hp + barrier,
+    max: HEROES[runner.hero].hp + (shield?.capacity ?? barrier),
     reducedDamage: alive && runner.shield > 0,
     guarding: alive && (runner.heroView.guardUntil ?? 0) > tick,
   };
@@ -20,7 +26,7 @@ interface MeterContext {
   clearRect(x: number, y: number, w: number, h: number): void;
   fillRect(x: number, y: number, w: number, h: number): void;
 }
-// Both renderers use the same scale. A separate shield strip stays visible even at full HP.
+// The current shield grant sets the scale until it breaks, expires or is replaced.
 export function healthMeterPainter(ctx: MeterContext, width: number, height: number) {
   let previous: Vitals | undefined;
   let wasAlly: boolean | undefined;
@@ -40,25 +46,22 @@ export function healthMeterPainter(ctx: MeterContext, width: number, height: num
     ctx.clearRect(0, 0, width, height);
     const pad = 2;
     const inner = width - 2 * pad;
-    const shieldHeight = Math.round(height * 0.32);
-    const barTop = shieldHeight;
-    const mainHeight = height - barTop;
+    const fillHeight = height - 2 * pad;
+    const hpWidth = Math.round((inner * v.hp) / v.max);
     ctx.fillStyle = '#191c22';
-    ctx.fillRect(0, barTop, width, mainHeight);
+    ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = '#363e46';
-    ctx.fillRect(pad, barTop + pad, inner, mainHeight - 2 * pad);
+    ctx.fillRect(pad, pad, inner, fillHeight);
     ctx.fillStyle = ally ? '#8fd34d' : '#ed644d';
-    ctx.fillRect(pad, barTop + pad, (inner * v.hp) / v.max, mainHeight - 2 * pad);
+    ctx.fillRect(pad, pad, hpWidth, fillHeight);
     if (v.barrier > 0) {
-      const length = Math.max(1, Math.round(inner * Math.min(1, v.barrier / v.max)));
-      ctx.fillStyle = '#14383e';
-      ctx.fillRect(0, 0, length + 2 * pad, shieldHeight);
+      const filledWidth = Math.round((inner * v.total) / v.max);
       ctx.fillStyle = '#77ecf3';
-      ctx.fillRect(pad, pad, length, shieldHeight - pad);
+      ctx.fillRect(pad + hpWidth, pad, Math.max(1, filledWidth - hpWidth), fillHeight);
     }
     ctx.fillStyle = 'rgba(18,23,27,0.78)';
     for (let hp = HP_PER_SEGMENT; hp < v.max; hp += HP_PER_SEGMENT)
-      ctx.fillRect(pad + Math.round((inner * hp) / v.max), barTop + pad, 2, mainHeight - 2 * pad);
+      ctx.fillRect(pad + Math.round((inner * hp) / v.max), pad, 2, fillHeight);
     if (v.reducedDamage) {
       ctx.fillStyle = '#f9cb73';
       ctx.fillRect(0, height - pad, width, pad);

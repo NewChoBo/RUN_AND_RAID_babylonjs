@@ -43,6 +43,109 @@ test('armor and magic resistance use the damage school of each impact, including
   assert.equal(impact(1, 'wagon', { skill: 0 }), 100);
 });
 
+function stageDefenseFight(heroes) {
+  const match = new RaidMatch(heroes);
+  for (const r of match.runners)
+    Object.assign(r, { x: 0, z: -10, brake: 0.4, appliedBrake: 0.4, basic: 1000 });
+  return match;
+}
+
+test('Steadfast adds armor per living rival within six metres and excludes the wagon', () => {
+  function piercingDamage(archerZ, partnerX, knockedOut = false) {
+    const match = stageDefenseFight(['longshot', 'flare', 'hammer', 'jade']);
+    const [archer, partner, hammer, jade] = match.runners;
+    Object.assign(hammer, { x: 0, z: 6 });
+    Object.assign(archer, { z: archerZ, rage: 100 });
+    Object.assign(partner, { x: partnerX, z: 6, respawn: knockedOut ? 150 : 0 });
+    jade.x = -5;
+    const health = hammer.hp;
+    assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
+    while (health === hammer.hp && match.tick < 55) match.step();
+    return health - hammer.hp;
+  }
+  // The 56-point physical arrow crosses the same target; the wagon is nearby in all four cases.
+  assert.equal(piercingDamage(-3, 6.1), 32);
+  assert.equal(piercingDamage(2, 6.1), 31);
+  assert.equal(piercingDamage(2, 6), 30);
+  assert.equal(piercingDamage(2, 6, true), 31);
+});
+
+test('Ice Shield lets a physical skill land and still blocks the following elemental spell', () => {
+  const match = stageDefenseFight(['hammer', 'flare', 'froze', 'jade']);
+  const [, , victim] = match.runners;
+  const hp = victim.hp;
+  assert.ok(match.cast(2, 2));
+  assert.ok(match.cast(0, 0));
+  match.step();
+  assert.equal(hp - victim.hp, 24);
+  assert.ok(victim.heroView.guardUntil > match.tick);
+  assert.ok(match.cast(1, 1));
+  match.step();
+  assert.equal(hp - victim.hp, 24);
+  assert.equal(victim.heroView.guardUntil, 0);
+});
+
+test('Jade gains magic resistance and penetration exactly while she carries her orb', () => {
+  const match = stageDefenseFight(['jade', 'longshot', 'flare', 'hammer']);
+  const [jade, ally, flare] = match.runners;
+  function tradeSpells() {
+    jade.cooldowns[1] = flare.cooldowns[1] = 0;
+    assert.ok(match.cast(0, 1));
+    assert.ok(match.cast(2, 1));
+    const before = [jade.hp, flare.hp];
+    match.step();
+    return [before[0] - jade.hp, before[1] - flare.hp];
+  }
+  assert.deepEqual(tradeSpells(), [20, 30]);
+  assert.ok(match.cast(0, 0, 1));
+  assert.ok(ally.barrier);
+  ally.barrier = null; // Losing the granted shield does not return the orb.
+  assert.deepEqual(tradeSpells(), [22, 29]);
+  jade.cooldowns[0] = 0;
+  assert.ok(match.cast(0, 0, 0));
+  jade.barrier = null;
+  assert.deepEqual(tradeSpells(), [20, 30]);
+
+  // While carrying the orb Jade still uses her plain armor against Hammer's physical Q.
+  const before = jade.hp;
+  assert.ok(match.cast(3, 0));
+  match.step();
+  assert.equal(before - jade.hp, 24);
+});
+
+test('Jade discharges from either carrier without damaging the ally or piercing the wagon', () => {
+  const match = stageDefenseFight(['jade', 'longshot', 'flare', 'hammer']);
+  const [jade, ally] = match.runners;
+  jade.z = ally.z = 7;
+  for (const carrier of [jade, ally]) {
+    jade.cooldowns[0] = jade.cooldowns[1] = 0;
+    assert.ok(match.cast(0, 0, carrier.slot));
+    const before = match.damage[0];
+    const shield = carrier.barrier.amount;
+    assert.ok(match.cast(0, 1));
+    match.step();
+    assert.equal(match.damage[0] - before, 40);
+    assert.equal(ally.hp, HEROES.longshot.hp);
+    assert.equal(carrier.barrier.amount, shield);
+  }
+});
+
+test('Kali’s armed basic hits armor and each following poison tick hits magic resistance', () => {
+  const match = stageDefenseFight(['kali', 'longshot', 'hammer', 'flare']);
+  const [kali, ally, hammer, flare] = match.runners;
+  hammer.z = kali.z + 1;
+  ally.x = flare.x = 7;
+  assert.ok(match.cast(0, 1));
+  kali.basic = 0;
+  match.step();
+  kali.basic = 1000;
+  assert.equal(HEROES.hammer.hp - hammer.hp, 7);
+  for (let pulse = 1; pulse <= 3; pulse++) {
+    for (let i = 0; i < RAID_HZ; i++) match.step();
+    assert.equal(HEROES.hammer.hp - hammer.hp, 7 + 6 * pulse);
+  }
+});
+
 test('only substantial resolved direct hits trigger a short local camera response', () => {
   const { hits, runners } = fight();
   const victim = runners[2];

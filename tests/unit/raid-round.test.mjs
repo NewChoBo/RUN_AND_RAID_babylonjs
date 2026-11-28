@@ -235,7 +235,12 @@ test('host and peer select the nearest basic target independently of pings, targ
     assert.deepEqual(
       hits.map(({ target, amount }) => [target, amount]),
       [
-        [3, -raidChampionDamage(host.match.runners[3].hero, 'unconfirmed', 3 * HEROES.rend.power)],
+        [
+          3,
+          -raidChampionDamage(host.match.runners[3].hero, 'unconfirmed', 3 * HEROES.rend.power, {
+            armor: 12,
+          }),
+        ],
         [
           2,
           -raidChampionDamage(host.match.runners[2].hero, 'unconfirmed', HEROES.rend.basicAttack),

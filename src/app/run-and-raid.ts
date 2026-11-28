@@ -862,7 +862,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       lostAim
     ) {
       hud.update(match, aiming, slot);
-    } else if (match.tick !== lastHudTick) hud.updateSkills(match.runners[slot]!, aiming);
+    } else if (match.tick !== lastHudTick)
+      hud.updateHealthAndSkills(match.runners[slot]!, match.tick, aiming);
     lastHudTick = match.tick;
     lastHudCall = call;
     if (aiming !== null) refreshKeyboardAim();

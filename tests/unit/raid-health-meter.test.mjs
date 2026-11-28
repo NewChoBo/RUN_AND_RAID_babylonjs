@@ -7,20 +7,24 @@ test('HUD and overhead bars track remaining absorption, expiry, guard and respaw
   const runner = new RaidMatch(['magnus', 'jade', 'swift', 'rildin']).runners[0];
   const protectedRunner = {
     ...runner,
-    barrier: { amount: 10, until: 13 },
+    barrier: { amount: 10, capacity: 10, until: 13 },
     shield: 1,
     heroView: { guardUntil: 12 },
   };
-  const full = { hp: 155, max: 155, barrier: 10, reducedDamage: true, guarding: true };
+  const full = { hp: 155, max: 165, total: 165, barrier: 10, reducedDamage: true, guarding: true };
   assert.deepEqual(healthMeter(protectedRunner, 11), full);
-  assert.deepEqual(healthMeter({ ...protectedRunner, barrier: { amount: 4, until: 13 } }, 12), {
+  protectedRunner.barrier.amount = 4;
+  assert.deepEqual(healthMeter(protectedRunner, 12), {
     ...full,
+    total: 159,
     barrier: 4,
     guarding: false,
   });
   assert.deepEqual(healthMeter({ ...protectedRunner, hp: 80, shield: 0 }, 13), {
     ...full,
     hp: 80,
+    max: 155,
+    total: 80,
     barrier: 0,
     guarding: false,
     reducedDamage: false,
@@ -28,13 +32,17 @@ test('HUD and overhead bars track remaining absorption, expiry, guard and respaw
   assert.deepEqual(healthMeter({ ...protectedRunner, respawn: 3 }, 11), {
     ...full,
     hp: 0,
+    max: 155,
+    total: 0,
     barrier: 0,
     guarding: false,
     reducedDamage: false,
   });
+  protectedRunner.barrier.amount = 0;
+  assert.equal(healthMeter(protectedRunner, 11).max, 155);
 });
 
-test('155 HP has six 25 HP divisions and a short final cell, with a separate shield even at full HP', () => {
+test('health and shield share a segmented row, losing shield shortens only its cyan section', () => {
   const rects = [];
   const context = {
     fillStyle: '',
@@ -45,8 +53,15 @@ test('155 HP has six 25 HP divisions and a short final cell, with a separate shi
       rects.push({ color: this.fillStyle, x, y, w, h });
     },
   };
-  const paint = healthMeterPainter(context, 159, 32);
-  const full = { hp: 155, max: 155, barrier: 10, reducedDamage: false, guarding: false };
+  const paint = healthMeterPainter(context, 169, 32);
+  const full = {
+    hp: 155,
+    max: 165,
+    total: 165,
+    barrier: 10,
+    reducedDamage: false,
+    guarding: false,
+  };
   assert.ok(paint(full, true));
   const dividers = rects.filter((r) => r.color.startsWith('rgba'));
   assert.deepEqual(
@@ -57,13 +72,46 @@ test('155 HP has six 25 HP divisions and a short final cell, with a separate shi
   const shield = rects.find((r) => r.color === '#77ecf3');
   assert.equal(hp.w, 155);
   assert.equal(shield.w, 10);
-  assert.ok(shield.y + shield.h <= hp.y);
+  assert.deepEqual([shield.x, shield.y, shield.h], [hp.x + hp.w, hp.y, hp.h]);
   assert.equal(paint({ ...full }, true), false);
-  assert.ok(paint({ ...full, hp: 33, barrier: 0, reducedDamage: true, guarding: true }, false));
-  assert.equal(rects.find((r) => r.color === '#ed644d').w, 33);
+  assert.ok(paint({ ...full, total: 159, barrier: 4 }, true));
+  assert.deepEqual(
+    rects.find((r) => r.color === '#8fd34d'),
+    hp,
+  );
+  assert.deepEqual(
+    rects.find((r) => r.color === '#77ecf3'),
+    { ...shield, w: 4 },
+  );
+  assert.ok(paint({ ...full, hp: 33, total: 43 }, false));
+  const rival = rects.find((r) => r.color === '#ed644d');
+  const woundedShield = rects.find((r) => r.color === '#77ecf3');
+  assert.equal(rival.w, 33);
+  assert.equal(woundedShield.x, rival.x + rival.w);
+  assert.equal(woundedShield.w, 10);
+  assert.ok(
+    paint({ hp: 33, total: 33, max: 155, barrier: 0, reducedDamage: true, guarding: true }, false),
+  );
+  assert.equal(rects.find((r) => r.color === '#ed644d').w, Math.round((165 * 33) / 155));
   assert.ok(!rects.some((r) => r.color === '#77ecf3'));
   assert.notEqual(
     rects.find((r) => r.color === '#f9cb73').y,
     rects.find((r) => r.color === '#d3aeff').y,
   );
+});
+
+test('a new shield replaces the capacity used by the shared HP scale', () => {
+  const m = new RaidMatch(['jade', 'alice', 'magnus', 'swift']);
+  const target = m.runners[1];
+  const baseMax = healthMeter(target, 0).max;
+  target.hp -= 15;
+  assert.ok(m.cast(1, 2, 1));
+  assert.equal(healthMeter(target, 0).max, baseMax + 20);
+  target.barrier.amount = 5;
+  assert.equal(healthMeter(target, 0).max, baseMax + 20);
+  assert.ok(m.cast(0, 0, target.slot));
+  const meter = healthMeter(target, 0);
+  assert.equal(meter.total, target.hp + 43);
+  assert.equal(meter.max, baseMax + 43);
+  assert.equal(healthMeter(target, target.barrier.until).max, baseMax);
 });

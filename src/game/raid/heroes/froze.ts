@@ -1,4 +1,5 @@
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from './hero-definition.ts';
+import type { RaidAttackEffect } from '../../../content/raid/attack-effects.ts';
 import { noAttack } from '../skills/attack-rule.ts';
 import { chartStats } from '../../../content/raid/base-stats.ts';
 import { RAID_HZ } from '../raid-rules.ts';
@@ -26,8 +27,13 @@ class Frostbite implements HeroEvents {
   onTimersAdvanced() {
     this.rechargeBy(1);
   }
-  onIncomingHit(c: HeroCombat, hit: Hit) {
-    if (this.view.guardUntil <= c.tick() || hit.skill === undefined || hit.rule?.piercesShield)
+  onIncomingHit(c: HeroCombat, hit: Hit, damageType: RaidAttackEffect['damage'] | undefined) {
+    if (
+      this.view.guardUntil <= c.tick() ||
+      hit.skill === undefined ||
+      hit.rule?.piercesShield ||
+      (c.rulesVersion >= 41 && damageType !== 'magic')
+    )
       return false;
     this.view.guardUntil = 0;
     return true;
