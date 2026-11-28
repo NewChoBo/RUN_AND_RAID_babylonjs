@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T00:35+09:00',
+    tag: 'arena',
+    title: '전기 기둥 사이까지 보이는 피격 범위',
+    body: '마차의 전기 기둥이 솟을 자리는 예고부터 바닥이 한 줄로 빛납니다. 방전할 때는 이웃한 기둥 사이로 번개가 이어지고, 옆으로 빠져나갈 수 있는 칸에서 빛이 끊깁니다. 점프로 넘을 수 있는 낮은 번개는 둥근 바닥 표시로 구별할 수 있습니다.',
+  },
+  {
     updatedAt: '2026-11-29T00:25+09:00',
     tag: 'arena',
     title: '대인전 방어력과 다단히트 피해',

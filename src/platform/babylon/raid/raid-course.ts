@@ -309,7 +309,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
             : 0,
       });
     }
-    drawCounter(hazard, subtick, ending ? 0 : subtick);
+    drawCounter(hazard, subtick, ending ? 0 : subtick, reducedMotion.matches);
     if (!match.result) {
       const goal = player.respawn ? 0 : raidAimPullback(aimKind);
       // Only the live chase changes zoom. Closing the aim guide at the verdict preserves framing.

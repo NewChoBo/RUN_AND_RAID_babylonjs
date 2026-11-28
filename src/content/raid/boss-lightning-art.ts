@@ -4,10 +4,7 @@ export const RAID_LIGHTNING_ART = {
   groundOffsetMetres: 0.045,
   pillar: {
     heightMetres: 5.8,
-    widthInCells: 0.52,
-    footWidthInCells: 0.34,
-    footDepthInCells: 0.28,
-    warningWidthScale: 0.6,
+    warningWidthScale: 0.47,
     warningHeightScale: 0.48,
     warningHeightGrowth: 0.16,
   },

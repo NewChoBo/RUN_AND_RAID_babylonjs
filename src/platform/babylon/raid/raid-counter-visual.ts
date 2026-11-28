@@ -35,7 +35,7 @@ const electricShader = {
     precision highp float;
     varying vec2 coord;
     varying float upright;
-    uniform float age, seed, strength, pillarWave, groundAspect;
+    uniform float age, seed, strength, pillarWave, groundAspect, strike, bankEdges;
     uniform vec3 glowColor, coreColor;
 
     float hash(float x) { return fract(sin(x * 12.9898 + seed) * 4375.17); }
@@ -43,6 +43,30 @@ const electricShader = {
     float jag(float x, float frame) {
       float i = floor(x);
       return mix(hash(i + frame), hash(i + frame + 1.0), fract(x)) - 0.5;
+    }
+    bool hasOutsideEdge(float x) {
+      return x < 0.0 ? mod(bankEdges, 2.0) > 0.5 : bankEdges >= 2.0;
+    }
+    vec3 pillarGround(vec2 p, float frame) {
+      // A translucent fill and a bright outer edge cover exactly the collidable road.
+      float edge = (1.0 - abs(p.y)) * groundAspect;
+      if (hasOutsideEdge(p.x)) edge = min(edge, 1.0 - abs(p.x));
+      float lip = exp(-9.0 * edge);
+      float rim = exp(-35.0 * edge);
+      float reach = abs(p.x);
+      float bend = 4.0 * reach * (1.0 - reach);
+      // Pin the ends at each cell centre and seam so currents meet across adjacent cells.
+      float fork = bend * (0.31 + 0.32 * jag(p.x * 6.0, frame));
+      float split = bend * (-0.21 + 0.20 * jag(p.x * 9.0, frame + 5.0));
+      float spread = min(abs(p.y - fork), abs(p.y - split) * 1.6) * groundAspect;
+      float taper = hasOutsideEdge(p.x) ? 1.0 - smoothstep(0.70, 1.0, reach) : 1.0;
+      float current = exp(-18.0 * spread) * taper;
+      vec2 road = vec2(p.x, p.y * groundAspect);
+      float foot = exp(-7.5 * dot(road, road));
+      float film = mix(0.30, 0.45, strike);
+      vec3 color = glowColor * (film + 0.55 * lip + 0.64 * foot + current);
+      return color + coreColor * (0.57 * rim + 0.64 * foot * foot
+        + mix(0.18, 0.75, strike) * current * current);
     }
     void main() {
       vec2 p = coord * 2.0 - 1.0;
@@ -60,13 +84,17 @@ const electricShader = {
           if (h > 0.16 && h < 0.63) d = min(d, fork * 1.5);
           float spur = abs(p.x - trunk + (0.83 - h) * 1.05 + 0.08 * jag(h * 14.0, frame + 7.0));
           if (h > 0.45 && h < 0.83) d = min(d, spur * 1.7);
+          // Only bridge to a neighbouring solid cell. The arc leaves the safe lane open.
+          if (h < 0.40 && !hasOutsideEdge(p.x)) {
+            float reach = abs(p.x);
+            float bend = 4.0 * reach * (1.0 - reach);
+            float arcHeight = mix(0.28, 0.17, reach) + bend * 0.12 * jag(p.x * 7.0, frame);
+            d = min(d, 4.0 * abs(h - arcHeight));
+          }
         }
         fade = 1.0 - smoothstep(0.78, 1.0, h);
       } else if (pillarWave > 0.5) {
-        // Only a small point of light touches the road beneath a pillar.
-        float r2 = dot(p, p);
-        vec3 foot = glowColor * exp(-3.7 * r2) + coreColor * exp(-18.0 * r2);
-        gl_FragColor = vec4(foot * (1.0 - smoothstep(0.75, 1.0, r2)), strength);
+        gl_FragColor = vec4(pillarGround(p, frame), min(1.0, strength + 0.23));
         return;
       } else {
         // Ground UVs span the rectangular damage cell. Measure the circle in road units.
@@ -98,6 +126,8 @@ function electricTile(scene: Scene, index: number) {
       'strength',
       'pillarWave',
       'groundAspect',
+      'bankEdges',
+      'strike',
       'glowColor',
       'coreColor',
     ],
@@ -115,7 +145,7 @@ function electricTile(scene: Scene, index: number) {
   floor.position.y = RAID_LIGHTNING_ART.groundOffsetMetres;
   const pillar = MeshBuilder.CreatePlane(
     'wagon electric pillar ' + index,
-    { width: width * pillarArt.widthInCells, height: pillarArt.heightMetres },
+    { width, height: pillarArt.heightMetres },
     scene,
   );
   for (const mesh of [floor, pillar]) {
@@ -137,7 +167,13 @@ function firstPillarWarning(cells: RaidCounter['cells']) {
 
 export function createRaidCounterVisual(scene: Scene) {
   const tiles: ReturnType<typeof electricTile>[] = [];
-  return (counter: RaidCounter | null, subtick: number, roadSubtick = subtick) => {
+  const rowColumns = new Map<number, number>();
+  return (
+    counter: RaidCounter | null,
+    subtick: number,
+    roadSubtick = subtick,
+    reducedMotion = false,
+  ) => {
     if (!counter) {
       for (const tile of tiles) tile.root.setEnabled(false);
       return;
@@ -146,6 +182,13 @@ export function createRaidCounterVisual(scene: Scene) {
     const palette = counter.zigzag ? zigzagColors : straightColors;
     const pillar = counter.kind === 'pillar';
     const warningRow = pillar ? firstPillarWarning(counter.cells) : undefined;
+    rowColumns.clear();
+    if (pillar) {
+      for (const cell of counter.cells) {
+        if (cell.phase === 'impact' || cell.row === warningRow)
+          rowColumns.set(cell.row, (rowColumns.get(cell.row) ?? 0) | (1 << cell.column));
+      }
+    }
     let count = 0;
     for (const cell of counter.cells) {
       const strike = cell.phase === 'impact';
@@ -155,13 +198,13 @@ export function createRaidCounterVisual(scene: Scene) {
       tile.root.setEnabled(true);
       tile.root.position.set(cell.x, 0, cell.z - raidRoadTravel(roadSubtick));
       const elapsed = (strike ? timing.active : timing.windup) - cell.ticks + subtick;
-      tile.floor.scaling.set(
-        pillar ? pillarArt.footWidthInCells : 1,
-        1,
-        pillar ? pillarArt.footDepthInCells : 1,
-      );
       tile.pillar.setEnabled(pillar);
       if (pillar) {
+        const columns = rowColumns.get(cell.row)!;
+        const column = 1 << cell.column;
+        const leftEdge = (columns & (column >> 1)) === 0;
+        const rightEdge = (columns & (column << 1)) === 0;
+        tile.material.setFloat('bankEdges', Number(leftEdge) + 2 * Number(rightEdge));
         const heightScale = strike
           ? 1
           : pillarArt.warningHeightScale +
@@ -177,8 +220,12 @@ export function createRaidCounterVisual(scene: Scene) {
       tile.material.setColor3('glowColor', palette.glow);
       tile.material.setColor3('coreColor', palette.core);
       tile.material.setFloat('pillarWave', pillar ? 1 : 0);
+      tile.material.setFloat('strike', strike ? 1 : 0);
       tile.material.setFloat('strength', strength);
-      tile.material.setFloat('age', elapsed + (strike ? timing.windup : 0));
+      tile.material.setFloat(
+        'age',
+        pillar && reducedMotion ? 0 : elapsed + (strike ? timing.windup : 0),
+      );
       tile.material.setFloat('seed', cell.row * 5 + cell.column * 13);
     }
     for (let i = count; i < tiles.length; i++) tiles[i]!.root.setEnabled(false);

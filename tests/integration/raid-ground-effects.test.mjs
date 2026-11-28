@@ -3,7 +3,7 @@ import test from 'node:test';
 import { NullEngine, Scene, Vector3 } from '@babylonjs/core';
 import { RaidMatch, raidRespawnTicks, raidRoadTravel } from '../../src/game/raid/raid-match.ts';
 import { createRaidCounterVisual } from '../../src/platform/babylon/raid/raid-counter-visual.ts';
-import { RaidBoss, RAID_ELECTRIC_GRID } from '../../src/game/raid/raid-boss.ts';
+import { inElectricCell, RaidBoss, RAID_ELECTRIC_GRID } from '../../src/game/raid/raid-boss.ts';
 import { ROUND_TICKS } from '../../src/game/raid/raid-rules.ts';
 import { createRaidEffects } from '../../src/platform/babylon/raid/raid-effects.ts';
 
@@ -407,8 +407,8 @@ test('electric tells follow road cells and reuse their meshes when switching bet
   assert.equal(pillars[0].material, pools[0].material);
   assert.equal(pools[0].material.serialize().floats.pillarWave, 1);
   const foot = worldBox(pools[0]);
-  assert.ok(foot.maximumWorld.x - foot.minimumWorld.x < width * 0.4);
-  assert.ok(foot.maximumWorld.z - foot.minimumWorld.z < depth * 0.4);
+  assert.ok(Math.abs(foot.maximumWorld.x - foot.minimumWorld.x - width) < 1e-6);
+  assert.ok(Math.abs(foot.maximumWorld.z - foot.minimumWorld.z - depth) < 1e-6);
   const warningColumn = worldBox(pillars[0]);
   const warningWidth = warningColumn.maximumWorld.x - warningColumn.minimumWorld.x;
   const warningHeight = warningColumn.maximumWorld.y - warningColumn.minimumWorld.y;
@@ -421,6 +421,17 @@ test('electric tells follow road cells and reuse their meshes when switching bet
   assert.ok(impactColumn.maximumWorld.x - impactColumn.minimumWorld.x > warningWidth);
   assert.ok(impactColumn.maximumWorld.y - impactColumn.minimumWorld.y > warningHeight);
   assert.ok(Math.abs(impactColumn.minimumWorld.y - foot.maximumWorld.y) < 0.05);
+
+  // Motion reduction keeps the footprint legible while the road passes under it.
+  const pillarWave = { ...counter, kind: 'pillar' };
+  draw(pillarWave, 0.25, 0.25, true);
+  const stillAge = pools[0].material.serialize().floats.age;
+  draw(pillarWave, 0.9, 0.9, true);
+  assert.ok(pools[0].isEnabled() && pillars[0].isEnabled());
+  assert.equal(pools[0].material.serialize().floats.age, stillAge);
+  assert.equal(pools[0].parent.position.z, cells[0].z - raidRoadTravel(0.9));
+  draw(pillarWave, 0.9);
+  assert.notEqual(pools[0].material.serialize().floats.age, stillAge);
 
   draw({ ...counter, cells: cells.slice(0, 1) }, 0.75);
   assert.ok(pools[0].isEnabled() && !pools[1].isEnabled());
@@ -449,7 +460,8 @@ test('straight and zigzag volleys keep their palette while only the leading pill
     );
     const wave = boss.counter;
     if (!wave) continue;
-    const key = wave.kind + (wave.zigzag ? '-zigzag' : '-straight');
+    const span = wave.cells.filter((c) => c.row === wave.cells[0].row).length;
+    const key = wave.kind + (wave.zigzag ? '-zigzag' : '-straight') + '-' + span;
     if (!samples.has(key)) samples.set(key, { first: wave });
     const sample = samples.get(key);
     if (wave.startedAt !== sample.first.startedAt) continue;
@@ -463,13 +475,15 @@ test('straight and zigzag volleys keep their palette while only the leading pill
       wave.cells.some((c) => c.phase === 'warning')
     )
       sample.mixed = wave;
-    if (samples.size === 4 && [...samples.values()].every((s) => s.warning && s.mixed)) break;
+    if (samples.size === 6 && [...samples.values()].every((s) => s.warning && s.mixed)) break;
   }
   assert.deepEqual([...samples.keys()].sort(), [
-    'low-straight',
-    'low-zigzag',
-    'pillar-straight',
-    'pillar-zigzag',
+    'low-straight-1',
+    'low-zigzag-1',
+    'pillar-straight-3',
+    'pillar-straight-5',
+    'pillar-zigzag-3',
+    'pillar-zigzag-5',
   ]);
 
   function check(wave, expected) {
@@ -490,9 +504,26 @@ test('straight and zigzag volleys keep their palette while only the leading pill
       });
     }
     meshesAtCells(pillars, wave.kind === 'pillar' ? expected : []);
-    return meshesAtCells(pools, expected).map((pool) => {
+    return meshesAtCells(pools, expected).map((pool, i) => {
       const { colors3, floats } = pool.material.serialize();
       assert.equal(floats.pillarWave, Number(wave.kind === 'pillar'));
+      if (wave.kind === 'pillar') {
+        const cell = expected[i];
+        assert.equal(floats.strike, Number(cell.phase === 'impact'));
+        pool.computeWorldMatrix(true);
+        const { minimumWorld, maximumWorld } = pool.getBoundingInfo().boundingBox;
+        const { width, depth } = RAID_ELECTRIC_GRID;
+        const z = cell.z - raidRoadTravel(subtick);
+        assert.ok(Math.abs(minimumWorld.x - (cell.x - width / 2)) < 1e-5);
+        assert.ok(Math.abs(maximumWorld.x - (cell.x + width / 2)) < 1e-5);
+        assert.ok(Math.abs(minimumWorld.z - (z - depth / 2)) < 1e-5);
+        assert.ok(Math.abs(maximumWorld.z - (z + depth / 2)) < 1e-5);
+        // The shader joins dangerous neighbors. The outer edge faces a safe lane on this row.
+        const occupied = (x) => expected.some((c) => inElectricCell(c, { x, z: cell.z }));
+        const leftEdge = occupied(minimumWorld.x - 0.001) ? 0 : 1;
+        const rightEdge = occupied(maximumWorld.x + 0.001) ? 0 : 2;
+        assert.equal(floats.bankEdges, leftEdge + rightEdge);
+      }
       const [r, g, b] = colors3.glowColor;
       const [cr, cg, cb] = colors3.coreColor;
       if (wave.zigzag) {
