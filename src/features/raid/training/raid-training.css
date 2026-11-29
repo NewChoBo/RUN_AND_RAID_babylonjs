@@ -1,4 +1,5 @@
 .raid-hud:not([data-training]) .raid-training-tools,
+.raid-hud[data-tutorial] .raid-training-tools,
 .raid-hud[data-training]
   :is(
     .raid-score > .raid-team,

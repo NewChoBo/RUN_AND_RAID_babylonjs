@@ -19,6 +19,28 @@ export const raidText = defineMessages(
     replayUnavailable: 'This replay could not be opened.',
     recordNotSaved: 'Match history could not be saved on this device.',
     matchPerformance: 'Match performance',
+    tutorialMove: 'Steer left or right',
+    tutorialMoveHint:
+      'Drag the movement pad sideways, or press {left} or {right}. Your runner advances automatically.',
+    tutorialWalk: 'Slow to a walk',
+    tutorialWalkHint:
+      'Pull the movement pad down or hold {back} to keep moving forward at a slower pace.',
+    tutorialJump: 'Jump',
+    tutorialJumpHint: 'Tap JUMP or press {jump} to leave the ground.',
+    tutorialBasic: 'Land a basic attack',
+    tutorialBasicHint:
+      'Run toward the dummy. Your runner attacks automatically when the dummy is in front and in range.',
+    tutorialAim: 'Aim a ground skill',
+    tutorialAimHint:
+      'Tap Leaping Attack, then drag the aim pad toward the dummy and release. With a mouse, press {key} and click near the dummy.',
+    tutorialSkill: 'Cast an instant skill',
+    tutorialSkillHint: 'Get close to the dummy and tap Crush or press {key}.',
+    tutorialUltimate: 'Land an ultimate',
+    tutorialUltimateHint:
+      'Tap Hammer of Judgment or press {key}, then aim at the dummy. In a match, taking damage builds rage.',
+    tutorialComplete: 'Tutorial complete',
+    tutorialCompleteHint:
+      'In a match, work with your teammate to take down the wagon and dodge its lightning.',
     trainingDummy: 'Training dummy',
     trainingChangeHero: 'Switch runner',
     trainingLastDamage: 'Last hit',

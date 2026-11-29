@@ -195,7 +195,12 @@ export type RaidRunner = Readonly<Omit<Runner, 'cooldowns'>> & {
   readonly cooldowns: readonly number[];
 };
 export interface RaidView {
-  readonly training?: Readonly<{ dummySlot: number; lastDamage: number; totalDamage: number }>;
+  readonly training?: Readonly<{
+    dummySlot: number;
+    lastDamage: number;
+    totalDamage: number;
+    tutorial?: true;
+  }>;
   readonly homingShots: readonly RaidHomingShot[];
   readonly healingFlights: readonly RaidHealingFlight[];
   readonly healthChanges: readonly RaidHealthChange[];

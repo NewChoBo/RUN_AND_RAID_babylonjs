@@ -17,6 +17,26 @@ export const korean = {
   replayUnavailable: '이 리플레이를 열 수 없습니다.',
   recordNotSaved: '이 기기에 경기 기록을 저장하지 못했습니다.',
   matchPerformance: '경기 성능',
+  tutorialMove: '좌우로 이동하기',
+  tutorialMoveHint:
+    '이동 패드를 좌우로 밀거나 {left}, {right} 키를 누르세요. 주자는 자동으로 전진합니다.',
+  tutorialWalk: '천천히 걷기',
+  tutorialWalkHint: '이동 패드를 아래로 당기거나 {back} 키를 누르면 천천히 전진합니다.',
+  tutorialJump: '점프하기',
+  tutorialJumpHint: '점프 버튼을 누르거나 {jump} 키를 눌러 뛰어오르세요.',
+  tutorialBasic: '평타 맞히기',
+  tutorialBasicHint:
+    '허수아비를 정면에 두고 가까이 달려가세요. 사거리에 들어오면 자동으로 공격합니다.',
+  tutorialAim: '지점을 조준해 맞히기',
+  tutorialAimHint:
+    '도약 공격을 누르고 조준 패드를 허수아비 쪽으로 끌어 떼세요. 마우스는 {key} 키를 누른 뒤 허수아비 근처를 클릭하세요.',
+  tutorialSkill: '즉발 스킬 맞히기',
+  tutorialSkillHint: '허수아비 근처에서 분쇄 버튼을 누르거나 {key} 키를 누르세요.',
+  tutorialUltimate: '궁극기 맞히기',
+  tutorialUltimateHint:
+    '천벌의 망치를 누르거나 {key} 키를 누른 뒤 허수아비를 조준하세요. 실전에서는 피해를 받으면 분노가 찹니다.',
+  tutorialComplete: '튜토리얼 완료',
+  tutorialCompleteHint: '실전에서는 팀원과 함께 마차를 공격하고 번개를 피하세요.',
   trainingDummy: '허수아비',
   trainingChangeHero: '주자 교체',
   trainingLastDamage: '최근 피해',

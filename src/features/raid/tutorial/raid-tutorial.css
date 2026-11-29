@@ -1,0 +1,49 @@
+.raid-tutorial {
+  position: absolute;
+  inset-block-start: var(--hud-top);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(30rem, calc(100% - 2 * max(var(--hud-left), var(--gutter)) - 108px));
+  padding: clamp(5px, 1.6dvh, 10px) clamp(8px, 2vw, 16px);
+  border: 1px solid #a89061;
+  border-top: 2px solid #d3b579;
+  border-radius: 5px;
+  background: #24241feb;
+  color: #fff4d9;
+  box-shadow: 0 3px 12px #0005;
+  font: 600 clamp(11px, 3dvh, 15px)/1.32 var(--font-ui);
+  pointer-events: none;
+}
+.raid-tutorial-status {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.raid-tutorial h2,
+.raid-tutorial p {
+  margin: 0;
+}
+.raid-tutorial h2 {
+  font-size: 1.2em;
+}
+.raid-tutorial-status > span {
+  color: #eac986;
+  font-variant-numeric: tabular-nums;
+}
+.raid-tutorial p {
+  grid-column: 1 / -1;
+  color: #f2e7cd;
+}
+.raid-tutorial button {
+  min-height: 44px;
+  margin-top: 4px;
+  pointer-events: auto;
+}
+.raid-hud[data-tutorial='aim'] [data-skill='bolt']:enabled,
+.raid-hud[data-tutorial='skill'] [data-skill='pulse']:enabled,
+.raid-hud[data-tutorial='ultimate'] [data-skill='fury']:enabled,
+.raid-hud[data-tutorial='jump'] .raid-jump:enabled {
+  outline: 2px solid #ffe39b;
+  outline-offset: 3px;
+}

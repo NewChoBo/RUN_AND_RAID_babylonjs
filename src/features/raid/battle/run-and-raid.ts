@@ -17,6 +17,7 @@ import {
   type RaidTarget,
 } from '../../../game/raid/raid-match.ts';
 import { practiceRoster } from '../../../game/raid/session/raid-draft.ts';
+import { RaidTutorial } from '../tutorial/raid-tutorial.ts';
 import type { RaidBattleLoadout } from '../../../content/raid/draft/draft-loadout.ts';
 import { RAID_SHORTCUTS, RAID_TOUCH } from '../../../content/raid/battle/controls.ts';
 import {
@@ -67,6 +68,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   let matchOutfits: (string | undefined)[] = [];
   canvas.setAttribute('aria-label', raidText('canvas'));
   let match: RaidMatch, solo: RaidSimulation;
+  let tutorial: RaidTutorial | undefined;
   let recorder: RaidReplayRecorder | undefined;
   let playback: ReturnType<typeof createRaidPlayback> | undefined;
   let replayError: HTMLElement | undefined;
@@ -403,8 +405,9 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     solo = new RaidSimulation(match, new Set([slot]), recorder);
     launch();
   }
-  async function launchTraining(hero: RaidHero) {
-    const switching = (state === 'playing' || state === 'paused') && match.training;
+  async function launchTraining(hero: RaidHero, guided = false) {
+    const switching =
+      (state === 'playing' || state === 'paused') && match.training && !match.training.tutorial;
     if (room || round || (!switching && (state !== 'setup' || !playableViewport.matches))) return;
     attempt++;
     lobby.close();
@@ -420,7 +423,9 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     recorder = undefined;
     keyboardAimPoint = null;
     jetInputs.clear();
-    match = RaidMatch.trainingGround(hero, course.viewAspect);
+    match = RaidMatch.trainingGround(hero, course.viewAspect, guided);
+    tutorial = guided ? new RaidTutorial(match.runners[slot]!) : undefined;
+    if (tutorial) hud.setTutorial(tutorial.current);
     solo = new RaidSimulation(match, new Set([slot]));
     launch();
   }
@@ -572,6 +577,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   const lobby = createRaidLobby(document.querySelector<HTMLElement>('#menu-actions')!, {
     connect: (code, entry) => void connect(code, entry),
     training: () => void launchTraining(chosenHero),
+    tutorial: () => void launchTraining('hammer', true),
     practice() {
       offline = true;
       offlinePick = null;
@@ -608,6 +614,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     replayError?.remove();
     replayError = undefined;
     recorder = undefined;
+    tutorial = undefined;
     jetInputs.clear();
     audio.suspend();
     attempt++;
@@ -911,6 +918,9 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       const wasOut = match.runners[slot]!.respawn > 0;
       solo.step();
       carry--;
+      const step = tutorial?.advance(match, slot);
+      if (step === 'basic') match.placeTutorialDummy(slot);
+      if (step) hud.setTutorial(step);
       if (wasOut && !match.runners[slot]!.respawn) move();
     }
     if (match.result) {

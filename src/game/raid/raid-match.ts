@@ -69,6 +69,7 @@ import {
   RAID_LOCOMOTION,
   RAID_PING_VISIBLE_TICKS,
   RAID_RESPAWN_INVULNERABILITY_TICKS,
+  RAID_RUN_LIMIT_X,
   RAID_SKILL_RANGE,
   RAID_TARGETS,
   ROUND_TICKS,
@@ -229,11 +230,11 @@ const makeRunner = (
 
 /** The authority advances exactly one tick per step. All damage in a tick resolves together. */
 export class RaidMatch implements RaidView {
-  #training?: { dummySlot: number; lastDamage: number; totalDamage: number };
+  #training?: { dummySlot: number; lastDamage: number; totalDamage: number; tutorial?: true };
   get training(): RaidView['training'] {
     return this.#training;
   }
-  static trainingGround(hero: RaidHero, playerAspect?: () => number) {
+  static trainingGround(hero: RaidHero, playerAspect?: () => number, tutorial = false) {
     // Rend has equal physical and magical defense and no passive response to an incoming hit.
     const match = new RaidMatch([hero, 'rend'], playerAspect);
     const [player, dummy] = match.#runners as [Runner, Runner];
@@ -245,8 +246,20 @@ export class RaidMatch implements RaidView {
     player.rage = 100;
     dummy.team = 1;
     dummy.trainingDummy = true;
-    match.#training = { dummySlot: dummy.slot, lastDamage: 0, totalDamage: 0 };
+    match.#training = {
+      dummySlot: dummy.slot,
+      lastDamage: 0,
+      totalDamage: 0,
+      ...(tutorial && { tutorial: true }),
+    };
     return match;
+  }
+  placeTutorialDummy(slot: number) {
+    if (!this.#training?.tutorial) return;
+    const player = this.#runners[slot]!;
+    const dummy = this.#runners[this.#training.dummySlot]!;
+    const offset = player.x > RAID_RUN_LIMIT_X - 1 ? -0.8 : 0.8;
+    dummy.x = player.x + offset;
   }
   readonly rulesVersion: number;
   readonly #runners: Runner[];

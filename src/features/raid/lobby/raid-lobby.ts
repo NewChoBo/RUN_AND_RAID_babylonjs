@@ -33,6 +33,7 @@ export function createRaidLobby(
     start(): void;
     practice(): void;
     training(): void;
+    tutorial(): void;
     chat(text: string): void;
     leave(): void;
     pick(hero: RaidHero | null, outfit?: string, rageLoadout?: RaidBattleLoadout): void;
@@ -370,16 +371,24 @@ export function createRaidLobby(
   }
   draft.append(choose, lock);
   group.append(teams, versus, notice, chat.dock, draft, picker, chat.dialog);
-  function button(label: string, click: () => void) {
+  function button(label: string, click?: () => void) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = label;
-    b.onclick = click;
+    if (click) b.onclick = click;
+    else b.disabled = true;
     return b;
   }
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const quick = button(t('quickMatch'), () => actions.connect('', 'quick'));
-  const privateRooms = button(uiText('privateRoom'), () => menu('private'));
+  const modes = document.createElement('div');
+  modes.className = 'match-modes';
+  for (const label of [uiText('normalGame'), uiText('rankedGame')]) {
+    const together = button(uiText('playTogether'));
+    together.setAttribute('aria-label', uiText('playModeTogether', { mode: label }));
+    modes.append(button(label), together);
+  }
+  const custom = button(uiText('customGame'), () => menu('private'));
+  const tutorial = button(uiText('tutorial'), actions.tutorial);
   const host = button(t('hostRoom'), () =>
     actions.connect(
       Array.from(
@@ -403,8 +412,9 @@ export function createRaidLobby(
   const back = button(uiText('back'), () => menu(page === 'code' ? 'private' : 'entry'));
   const practice = button(uiText('offlinePractice'), actions.practice);
   const training = button(uiText('trainingGround'), actions.training);
-  training.className = 'training-entry';
-  options.append(quick, privateRooms, host, enterCode, code, join, practice, training, back);
+  modes.append(custom, tutorial, training, practice);
+  back.className = 'match-back';
+  options.append(modes, host, enterCode, code, join, back);
   const cancelMatch = button(t('cancelMatch'), actions.leave);
   cancelMatch.className = 'cancel-match';
   cancelMatch.hidden = true;
@@ -428,11 +438,10 @@ export function createRaidLobby(
     cancelMatch.hidden = !quickMatch || (stage !== 'connecting' && stage !== 'waiting');
     message.textContent = '';
     document.getElementById('startup-error')!.hidden = true;
-    quick.hidden = privateRooms.hidden = training.hidden = room || page !== 'entry';
+    modes.hidden = room || page !== 'entry';
     host.hidden = enterCode.hidden = room || page !== 'private';
     code.hidden = join.hidden = room || page !== 'code';
     back.hidden = room || page === 'entry';
-    practice.hidden = room || page !== 'private';
     group.dataset.stage = stage;
     heading.textContent =
       stage === 'waiting'
@@ -442,7 +451,7 @@ export function createRaidLobby(
           : page === 'entry'
             ? uiText('chooseMode')
             : page === 'private'
-              ? uiText('privateRoom')
+              ? uiText('customGame')
               : uiText('enterCode');
     if (stage !== 'draft') start.hidden = true;
     draft.hidden = versus.hidden = stage !== 'draft';
@@ -465,7 +474,7 @@ export function createRaidLobby(
       }
     } else {
       if (!dialog.open) dialog.showModal();
-      const focus = room ? heading : page === 'code' ? code : page === 'private' ? host : quick;
+      const focus = room ? heading : page === 'code' ? code : page === 'private' ? host : custom;
       focus.focus({ preventScroll: true });
     }
   }

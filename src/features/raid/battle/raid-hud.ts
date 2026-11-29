@@ -17,6 +17,8 @@ import { uiText } from '../../../content/locales/ui.ts';
 import { RAID_HZ, type RaidView, type Skill } from '../../../game/raid/raid-match.ts';
 import { createRaidPing } from '../ping/raid-ping.ts';
 import { createRaidTrainingHud } from '../training/raid-training-hud.ts';
+import { createRaidTutorialHud } from '../tutorial/raid-tutorial-hud.ts';
+import type { RaidTutorialStep } from '../tutorial/raid-tutorial.ts';
 import type { RaidHero } from '../../../game/raid/heroes/hero-id.ts';
 import type { RaidPing, RaidRunner } from '../../../game/raid/raid-view.ts';
 import { createTouchPad } from '../../../ui/touch-pad.ts';
@@ -178,6 +180,7 @@ export function createRaidHud(
   const menu = createRaidMenu(root, actions, settings);
   const result = createRaidResult(actions);
   let trainingPanel: ReturnType<typeof createRaidTrainingHud> | undefined;
+  let tutorialPanel: ReturnType<typeof createRaidTutorialHud> | undefined;
   function updateRespawn(ticks: number, elapsedTicks = 0) {
     respawn.hidden = ticks === 0;
     if (!ticks) return;
@@ -211,8 +214,10 @@ export function createRaidHud(
     const runner = view.runners[slot]!;
     root.toggleAttribute('data-training', !!view.training);
     if (view.training) {
-      trainingPanel ??= createRaidTrainingHud(root, actions.changeTrainingHero, actions.leave);
-      trainingPanel(view.training, runner.hero);
+      if (!view.training.tutorial) {
+        trainingPanel ??= createRaidTrainingHud(root, actions.changeTrainingHero, actions.leave);
+        trainingPanel(view.training, runner.hero);
+      }
     } else updateScore(view, runner);
     setAiming(aiming !== null || aimPad.skill !== null);
     jump.disabled = !jetHeld && !canPressJump(runner);
@@ -328,8 +333,13 @@ export function createRaidHud(
     togglePingMenu: ping.toggleKeyboardMenu,
     updateHealthAndSkills,
     drawCombatNumbers,
+    setTutorial(step: RaidTutorialStep) {
+      tutorialPanel ??= createRaidTutorialHud(root, actions.leave);
+      tutorialPanel(step);
+    },
     reset() {
       releaseControls();
+      tutorialPanel?.();
       root.removeAttribute('data-training');
       menu.hide();
       result.hide();
