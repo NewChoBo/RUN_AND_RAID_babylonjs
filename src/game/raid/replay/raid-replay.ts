@@ -1,11 +1,15 @@
 import { RAID_ROOM_CAPACITY } from '../../../content/raid/session/match-format.ts';
 import type { RaidBattleLoadout } from '../../../content/raid/draft/draft-loadout.ts';
 import { isHero, isBattleLoadout } from '../session/raid-draft.ts';
-import { isRaidCommandName, type RaidCommandName } from '../session/raid-feature.ts';
+import {
+  readRaidCommand,
+  type RaidCommand,
+  type RaidCommandName,
+} from '../session/raid-command.ts';
 import { RaidMatch, standardAspect, type RaidHero } from '../raid-match.ts';
 import { ROUND_TICKS, WAGON_HP } from '../raid-rules.ts';
 import { RaidSimulation } from '../session/raid-simulation.ts';
-import { isRaidMovementInput, raidMovementInput } from '../movement/raid-movement-input.ts';
+import { raidMovementInput } from '../movement/raid-movement-input.ts';
 import {
   isSupportedRaidReplayVersion,
   RAID_LOADOUT_VERSION,
@@ -43,23 +47,6 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 const integer = (v: unknown, low: number, high: number): v is number =>
   finite(v) && Number.isInteger(v) && v >= low && v <= high;
 const slotNumber = (v: unknown): v is number => integer(v, 0, RAID_ROOM_CAPACITY - 1);
-const target = (v: unknown) => v === 'wagon' || slotNumber(v);
-
-function validPayload(action: RaidCommandName, v: unknown) {
-  if (action === 'jump') return v === null || typeof v === 'boolean';
-  if (action === 'call')
-    return v === 'advance' || v === 'retreat' || v === 'enemy1' || v === 'enemy2' || target(v);
-  if (!record(v)) return false;
-  if (action === 'move') return isRaidMovementInput(v) && (!('retreat' in v) || v.retreat === true);
-  if (!integer(v.skill, 0, 3)) return false;
-  if ('repeat' in v) return v.repeat === true;
-  if ('target' in v) return target(v.target);
-  if ('ally' in v) return slotNumber(v.ally);
-  if ('dx' in v || 'dz' in v) return finite(v.dx) && finite(v.dz);
-  if ('x' in v || 'z' in v) return finite(v.x) && finite(v.z);
-  return Object.keys(v).length === 1;
-}
-
 export function isRaidReplayTape(value: unknown): value is RaidReplayTape {
   if (!record(value) || !isSupportedRaidReplayVersion(value.version)) return false;
   const { version, heroes, humanSlots, loadouts, durationTicks, result, damage, events } = value;
@@ -97,8 +84,7 @@ export function isRaidReplayTape(value: unknown): value is RaidReplayTape {
       if (!finite(event.aspect) || event.aspect <= 0) return false;
     } else if (
       !humanSlots.includes(event.slot) ||
-      !isRaidCommandName(event.action) ||
-      !validPayload(event.action, event.payload)
+      !readRaidCommand(event.action, event.payload, heroes.length)
     )
       return false;
   }
@@ -127,23 +113,21 @@ export class RaidReplayRecorder {
     }
   }
 
-  order(match: RaidMatch, slot: number, action: RaidCommandName, input: unknown) {
+  order(match: RaidMatch, slot: number, command: RaidCommand) {
     this.sampleAspect(match);
-    // Copy only fields consumed by the rules. Pointer payloads need not outlive dispatch.
-    let payload = input ?? null;
-    if (action === 'move') {
+    const { tick } = match;
+    if (command.action === 'move') {
+      // Older rules can disregard part of the movement intent.
       const { side, brake, retreat } = match.runners[slot]!;
-      payload = raidMovementInput(side, brake, retreat);
-    } else if (action === 'cast' && record(input)) {
-      const { skill, target, ally, x, z, dx, dz } = input;
-      if ('repeat' in input) payload = { skill, repeat: true };
-      else if ('target' in input) payload = { skill, target };
-      else if ('ally' in input) payload = { skill, ally };
-      else if ('dx' in input) payload = { skill, dx, dz };
-      else if ('x' in input) payload = { skill, x, z };
-      else payload = { skill };
+      this.#events.push({
+        tick,
+        slot,
+        action: 'move',
+        payload: raidMovementInput(side, brake, retreat),
+      });
+    } else {
+      this.#events.push({ tick, slot, ...command });
     }
-    this.#events.push({ tick: match.tick, slot, action, payload });
   }
 
   finish(match: RaidMatch): RaidReplayTape | null {

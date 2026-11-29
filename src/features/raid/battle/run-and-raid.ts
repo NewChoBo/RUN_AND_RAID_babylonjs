@@ -20,7 +20,7 @@ import {
   startDelayMs,
   wreckAfterBannerMs,
 } from '../../../content/raid/session/match-format.ts';
-import type { RaidCommandName } from '../../../game/raid/session/raid-feature.ts';
+import type { RaidCommandName } from '../../../game/raid/session/raid-command.ts';
 import { RaidSimulation } from '../../../game/raid/session/raid-simulation.ts';
 import {
   RaidReplayPlayer,

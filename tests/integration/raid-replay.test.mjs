@@ -288,6 +288,14 @@ test('shared replay files reject invalid metadata, unsupported versions and malf
   assert.deepEqual(decode({ tape: { ...tape, events: [{ tick: 0, aspect: -1 }] } }), {
     error: 'format',
   });
+  for (const payload of [
+    { skill: 1, repeat: true, target: 'wagon' },
+    { skill: 1, dx: 0, dz: 1, x: 2, z: 5 },
+    { skill: 1, target: 4 },
+  ]) {
+    const events = [{ tick: 0, slot: 0, action: 'cast', payload }];
+    assert.deepEqual(decode({ tape: { ...tape, events } }), { error: 'format' });
+  }
   assert.deepEqual(decodeRaidReplayFile('{'), { error: 'format' });
   assert.deepEqual(decode({}).replay.outfits, [undefined, undefined, undefined, undefined]);
 });
@@ -303,8 +311,8 @@ test('host and guest save identical replays from accepted orders across batched 
     guest = new RaidRound(seats, b);
   assert.ok(host.enqueue(2, { seq: 1, action: 'move', payload: { side: -1, walk: true } }, true));
   assert.ok(host.enqueue(2, { seq: 2, action: 'move', payload: { side: 0.3, walk: false } }, true));
-  assert.ok(host.enqueue(5, { seq: 1, action: 'cast', payload: { skill: 99 } }));
-  assert.ok(host.enqueue(5, { seq: 2, action: 'jump' }));
+  assert.equal(host.enqueue(5, { seq: 1, action: 'cast', payload: { skill: 99 } }), false);
+  assert.ok(host.enqueue(5, { seq: 1, action: 'jump' }));
   while (!host.match.result) {
     if (host.match.tick === 60)
       assert.ok(host.enqueue(2, { seq: 3, action: 'call', payload: 'enemy1' }));

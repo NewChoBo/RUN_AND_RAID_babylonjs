@@ -306,7 +306,8 @@ test('movement pings survive replay, guide the team bot and leave human controls
   for (const movement of ['advance', 'retreat']) {
     const host = new RaidRound(players.slice(0, 2)),
       peer = new RaidRound(players.slice(0, 2));
-    for (const [seq, payload] of ['invalid', 'enemy1', movement, movement].entries())
+    assert.equal(host.enqueue(8, { seq: 1, action: 'call', payload: 'invalid' }), false);
+    for (const [seq, payload] of ['enemy1', movement, movement].entries())
       assert.ok(host.enqueue(8, { seq: seq + 1, action: 'call', payload }));
     const frames = host.advance(6);
     assert.deepEqual(
@@ -597,7 +598,7 @@ test('the host binds input to the sender and a guest reproduces the same complet
   assert.equal(host.enqueue(300, move), false);
   assert.equal(host.enqueue(12, move), true);
   assert.equal(host.enqueue(12, move), false);
-  assert.equal(host.enqueue(12, { seq: 2, action: 'cast', payload: { skill: 99 } }), true);
+  assert.equal(host.enqueue(12, { seq: 2, action: 'cast', payload: { skill: 99 } }), false);
   const first = host.advance(1);
   assert.equal(first.frames[0].length, 1);
   assert.equal(first.frames[0][0].slot, 2);
@@ -609,4 +610,25 @@ test('the host binds input to the sender and a guest reproduces the same complet
     assert.equal(guest.replay(JSON.parse(JSON.stringify(host.advance(6)))), true);
   for (const key of ['runners', 'tick', 'damage', 'actions', 'result', 'projectiles'])
     assert.deepEqual(guest.match[key], host.match[key]);
+});
+
+test('mixed cast inputs are rejected before a sequence number or a peer tick is consumed', () => {
+  const host = new RaidRound(players);
+  const peer = new RaidRound(players);
+  const { actor } = players[0];
+  const slot = host.slot(actor);
+  const move = { action: 'move', payload: { side: 0.5, walk: true } };
+  const mixed = { action: 'cast', payload: { skill: 1, repeat: true, target: 'wagon' } };
+  assert.equal(host.enqueue(actor, { seq: 1, ...mixed }), false);
+  assert.ok(host.enqueue(actor, { seq: 1, ...move }));
+  assert.equal(
+    peer.replay({ tick: 0, frames: [[{ slot, ...move }], [{ slot, ...mixed }]] }),
+    false,
+  );
+  assert.equal(peer.match.tick, 0);
+  assert.equal(peer.match.runners[slot].side, 0);
+  const batch = host.advance(1);
+  assert.deepEqual(batch.frames, [[{ slot, action: 'move', payload: { side: 0.5, brake: 1 } }]]);
+  assert.ok(peer.replay(batch));
+  assert.deepEqual(peer.match.runners, host.match.runners);
 });

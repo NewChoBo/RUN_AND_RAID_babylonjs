@@ -3,7 +3,7 @@ import type { RaidProjectile } from '../combat/projectiles/raid-projectiles.ts';
 import { isRaidMovementInput, raidMovementInput } from '../movement/raid-movement-input.ts';
 import { RaidMatch } from '../raid-match.ts';
 import type { RaidPoint, Skill } from '../raid-view.ts';
-import type { RaidCommandName } from '../session/raid-feature.ts';
+import type { RaidCommandName } from '../session/raid-command.ts';
 import { RaidSimulation } from '../session/raid-simulation.ts';
 
 export const raidTutorialSteps = ['move', 'walk', 'dodge', 'basic', 'aim', 'skill'] as const;

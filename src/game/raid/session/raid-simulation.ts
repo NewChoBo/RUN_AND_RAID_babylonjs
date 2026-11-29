@@ -1,12 +1,13 @@
 import { GameSession } from '../../session/game-session.ts';
 import { driveRaidBots } from '../bots/raid-bots.ts';
-import { createRaidFeature, type RaidCommandName, type RaidPlayer } from './raid-feature.ts';
+import { createRaidFeature, type RaidPlayer } from './raid-feature.ts';
+import type { RaidCommand, RaidCommandName } from './raid-command.ts';
 import type { RaidMatch } from '../raid-match.ts';
 import type { RaidReplayRecorder } from '../replay/raid-replay.ts';
 
 /** One rules session per match. Its caller supplies human orders and decides when a tick is due. */
 export class RaidSimulation {
-  readonly #session: GameSession<RaidPlayer>;
+  readonly #session: GameSession<RaidPlayer, RaidCommand>;
   readonly #humans: ReadonlySet<number>;
   readonly #recorder?: RaidReplayRecorder;
   readonly match: RaidMatch;
@@ -21,22 +22,23 @@ export class RaidSimulation {
   }
 
   #apply = (slot: number, action: RaidCommandName, payload?: unknown) =>
-    this.#session.dispatch(String(slot), { kind: 'raid.' + action, payload }).ok;
+    this.#session.dispatch(String(slot), { kind: 'raid.' + action, payload });
 
   dispatch = (slot: number, action: RaidCommandName, payload?: unknown) => {
-    if (!this.#recorder || !this.#humans.has(slot)) return this.#apply(slot, action, payload);
+    if (!this.#recorder || !this.#humans.has(slot)) return this.#apply(slot, action, payload).ok;
     const runner = this.match.runners[slot]!;
     const { side, brake, retreat } = runner;
-    const accepted = this.#apply(slot, action, payload);
+    const result = this.#apply(slot, action, payload);
     if (
-      accepted &&
+      result.ok &&
+      result.event &&
       (action !== 'move' ||
         side !== runner.side ||
         brake !== runner.brake ||
         retreat !== runner.retreat)
     )
-      this.#recorder.order(this.match, slot, action, payload);
-    return accepted;
+      this.#recorder.order(this.match, slot, result.event);
+    return result.ok;
   };
 
   step(guidedSlot?: number) {

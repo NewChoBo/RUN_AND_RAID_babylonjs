@@ -28,7 +28,7 @@ import {
   type RaidMatch,
   type RaidRunner,
 } from '../raid-match.ts';
-import type { RaidOrder } from '../session/raid-feature.ts';
+import type { RaidOrder } from '../session/raid-command.ts';
 
 const soloSlot = new Set([0]);
 const steeringTicks = 8;

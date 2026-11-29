@@ -1,4 +1,4 @@
-import { isRaidCommandName, type RaidCommandName } from './raid-feature.ts';
+import { readRaidCommand, type RaidCommand } from './raid-command.ts';
 import { RaidSimulation } from './raid-simulation.ts';
 import type { RaidReplayRecorder } from '../replay/raid-replay.ts';
 import type { Skill } from '../raid-view.ts';
@@ -9,15 +9,11 @@ import { RAID_ROOM_CAPACITY, seatOrder } from '../../../content/raid/session/mat
 import { raidMovementInput } from '../movement/raid-movement-input.ts';
 
 export { seatOrder };
-interface Order {
-  slot: number;
-  action: RaidCommandName;
-  payload: unknown;
-}
-interface PendingOrder extends Order {
+type Order = RaidCommand & { slot: number };
+type PendingOrder = Order & {
   aimId?: number;
   castInterruptions?: number;
-}
+};
 type AcceptedCast = (slot: number, skill: Skill, repeat: boolean) => void;
 function record(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -75,13 +71,9 @@ export class RaidRound {
       this.#pendingCounts[slot] = 2;
     }
   }
-  #dispatch(slot: number, action: RaidCommandName, payload: unknown) {
+  #dispatch({ slot, action, payload }: Order) {
     const accepted = this.#simulation.dispatch(slot, action, payload);
-    // The simulation validates the skill before admitting a cast to the host's frame.
-    if (accepted && action === 'cast' && this.#onCast) {
-      const cast = payload as { skill: Skill; repeat?: true };
-      this.#onCast(slot, cast.skill, cast.repeat === true);
-    }
+    if (accepted && action === 'cast') this.#onCast?.(slot, payload.skill, 'repeat' in payload);
     return accepted;
   }
   // Only the transport's authenticated sender identifies the player.
@@ -90,34 +82,33 @@ export class RaidRound {
     if (
       slot === undefined ||
       !record(input) ||
-      !isRaidCommandName(input.action) ||
-      (beforeStart && input.action !== 'move') ||
       !integerAtLeast(input.seq, 1) ||
       input.seq <= (this.#seq.get(actor) ?? 0) ||
       this.#pendingCounts[slot]! >= perSeatLimit
     )
       return false;
+    const command = readRaidCommand(input.action, input.payload, this.match.runners.length);
+    if (!command || (beforeStart && command.action !== 'move')) return false;
     const { aimId, castInterruptions } = input;
     if (
-      (aimId !== undefined && (input.action !== 'cast' || !integerAtLeast(aimId, 1))) ||
+      (aimId !== undefined && (command.action !== 'cast' || !integerAtLeast(aimId, 1))) ||
       (castInterruptions !== undefined &&
-        (input.action !== 'cast' || !integerAtLeast(castInterruptions, 0)))
+        (command.action !== 'cast' || !integerAtLeast(castInterruptions, 0)))
     )
       return false;
     this.#seq.set(actor, input.seq);
     // The countdown can receive many stick samples before the first simulation tick.
     if (beforeStart) {
-      const previous = this.#pending.find((order) => order.slot === slot);
-      if (previous) {
-        previous.payload = input.payload;
+      const previous = this.#pending.findIndex((order) => order.slot === slot);
+      if (previous !== -1) {
+        this.#pending[previous] = { slot, ...command };
         return true;
       }
     }
     this.#pendingCounts[slot] = this.#pendingCounts[slot]! + 1;
     this.#pending.push({
       slot,
-      action: input.action,
-      payload: input.payload ?? null,
+      ...command,
       aimId,
       castInterruptions,
     });
@@ -128,7 +119,8 @@ export class RaidRound {
     for (let i = 0; i < ticks && !this.match.result; i++) {
       const accepted: Order[] = [];
       if (this.#pending.length) {
-        for (const { slot, action, payload, aimId, castInterruptions } of this.#pending) {
+        for (const { aimId, castInterruptions, ...order } of this.#pending) {
+          const { slot } = order;
           if (
             castInterruptions !== undefined &&
             castInterruptions !== this.match.runners[slot]!.castInterruptions
@@ -136,9 +128,9 @@ export class RaidRound {
             continue;
           // Retries of the same aim can arrive even after the skill is ready again.
           if (aimId !== undefined && aimId <= (this.#acceptedAim.get(slot) ?? 0)) continue;
-          if (this.#dispatch(slot, action, payload)) {
+          if (this.#dispatch(order)) {
             if (aimId !== undefined) this.#acceptedAim.set(slot, aimId);
-            accepted.push({ slot, action, payload });
+            accepted.push(order);
           }
         }
         this.#pending.length = 0;
@@ -158,23 +150,21 @@ export class RaidRound {
       batch.frames.length > 6
     )
       return false;
+    const frames: Order[][] = [];
     for (const frame of batch.frames) {
-      if (
-        this.match.result ||
-        !Array.isArray(frame) ||
-        frame.length > perSeatLimit * RAID_ROOM_CAPACITY
-      )
-        return false;
+      if (!Array.isArray(frame) || frame.length > perSeatLimit * RAID_ROOM_CAPACITY) return false;
+      const orders: Order[] = [];
       for (const o of frame) {
-        if (
-          !record(o) ||
-          typeof o.slot !== 'number' ||
-          !this.#human.has(o.slot) ||
-          !isRaidCommandName(o.action) ||
-          !this.#dispatch(o.slot, o.action, o.payload)
-        )
-          return false;
+        if (!record(o) || typeof o.slot !== 'number' || !this.#human.has(o.slot)) return false;
+        const command = readRaidCommand(o.action, o.payload, this.match.runners.length);
+        if (!command) return false;
+        orders.push({ slot: o.slot, ...command });
       }
+      frames.push(orders);
+    }
+    for (const frame of frames) {
+      if (this.match.result) return false;
+      for (const order of frame) if (!this.#dispatch(order)) return false;
       this.#simulation.step();
     }
     return true;

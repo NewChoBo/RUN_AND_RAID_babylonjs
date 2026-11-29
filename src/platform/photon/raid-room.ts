@@ -21,7 +21,7 @@ import {
   raidChatText,
   type RaidChatChannel,
 } from '../../game/raid/session/raid-chat.ts';
-import type { RaidCommandName } from '../../game/raid/session/raid-feature.ts';
+import type { RaidCommandName } from '../../game/raid/session/raid-command.ts';
 import { isOriginalRaidHero } from '../../game/raid/heroes/hero-id.ts';
 import type { RaidHero } from '../../game/raid/raid-match.ts';
 
