@@ -392,7 +392,6 @@ export function createRaidLobby(
   const modes = document.createElement('div');
   modes.className = 'match-modes';
   const normal = button(uiText('normalGame'), () => actions.connect('', 'quick'));
-  normal.disabled = true;
   for (const mode of [normal, button(uiText('rankedGame'))]) {
     const together = button(uiText('playTogether'));
     together.setAttribute('aria-label', uiText('playModeTogether', { mode: mode.textContent! }));
