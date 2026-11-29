@@ -6,7 +6,10 @@ import {
   raidRespawnTicks,
   RAID_RESPAWN_INVULNERABILITY_TICKS,
 } from '../../src/game/raid/raid-rules.ts';
-import { healthMeter, healthMeterPainter } from '../../src/ui/raid-health-meter.ts';
+import {
+  healthMeter,
+  healthMeterPainter,
+} from '../../src/features/raid/combat-feedback/raid-health-meter.ts';
 
 function arena(heroes, version) {
   const match = new RaidMatch(heroes, undefined, [], version);

@@ -1,12 +1,12 @@
-import { leapImpactRadius, stats, steadfast } from '../../../content/raid/heroes/hammer.ts';
-import { RaidEffectKind } from '../raid-effect-kind.ts';
-import { defineHero } from './hero-definition.ts';
-import { spin, sweep } from '../skills/skill-effects.ts';
-import { attackTiming } from '../../../content/raid/attack-timing.ts';
-import type { HeroEvents } from './hero-definition.ts';
-import { casterCircle } from '../skills/attack-area.ts';
-import type { AreaAttack } from '../skills/attack-rule.ts';
-import { slow, stun } from '../raid-control.ts';
+import { leapImpactRadius, stats, steadfast } from './tuning.ts';
+import { RaidEffectKind } from '../../../../game/raid/raid-effect-kind.ts';
+import { defineHero } from '../../../../game/raid/heroes/hero-definition.ts';
+import { spin, sweep } from '../../../../game/raid/skills/skill-effects.ts';
+import { attackTiming } from '../../../../content/raid/attack-timing.ts';
+import type { HeroEvents } from '../../../../game/raid/heroes/hero-definition.ts';
+import { casterCircle } from '../../../../game/raid/skills/attack-area.ts';
+import type { AreaAttack } from '../../../../game/raid/skills/attack-rule.ts';
+import { slow, stun } from '../../../../game/raid/raid-control.ts';
 const landing = {
   kind: 'area',
   on: 'land',

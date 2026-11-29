@@ -1,4 +1,7 @@
-import { healthMeter, healthMeterPainter } from '../../../ui/raid-health-meter.ts';
+import {
+  healthMeter,
+  healthMeterPainter,
+} from '../../../features/raid/combat-feedback/raid-health-meter.ts';
 import { isJetFiring } from '../../../game/raid/air-movement.ts';
 import { sacrificeRadius } from '../../../content/raid/heroes/abyss.ts';
 import { createSwordAfterimage, type WeaponSwing } from './raid-sword-afterimage.ts';
@@ -29,7 +32,10 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { raidColors, raidMaterial } from './raid-material.ts';
-import { createRaidBarrier, raidBarrierDiameter } from './raid-barrier.ts';
+import {
+  createRaidBarrier,
+  raidBarrierDiameter,
+} from '../../../features/raid/combat-feedback/raid-barrier.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
 import { raidActiveAction, raidActionFacing } from '../../../game/raid/raid-facing.ts';
 import {

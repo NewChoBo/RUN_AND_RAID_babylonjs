@@ -12,7 +12,7 @@
 import type { RaidAction, RaidRunner } from '../../../game/raid/raid-view.ts';
 import type { RaidHero } from '../../../game/raid/heroes/hero-id.ts';
 import { createSwordStrokeTexture, swordStroke } from './raid-sword-strokes.ts';
-import { createHammerSpinTrail } from './raid-hammer-spin.ts';
+import { createHammerSpinTrail } from '../../../features/raid/characters/hammer/raid-hammer-spin.ts';
 
 type Spin = NonNullable<RaidRunner['spin']>;
 export type WeaponSwing = RaidAction | Spin;

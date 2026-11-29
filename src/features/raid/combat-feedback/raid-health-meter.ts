@@ -1,4 +1,4 @@
-import { raidRespawnProtected, type RaidRunner } from '../game/raid/raid-view.ts';
+import { raidRespawnProtected, type RaidRunner } from '../../../game/raid/raid-view.ts';
 
 // Original footage shows divisions. The unit here uses restoration HP.
 export const HP_PER_SEGMENT = 25;

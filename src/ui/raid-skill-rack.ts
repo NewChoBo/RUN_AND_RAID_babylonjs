@@ -4,7 +4,7 @@ import { keyLabel } from '../platform/browser/preferences.ts';
 import { heroKit } from '../game/raid/heroes/hero-id.ts';
 import { raidRunnerAimKind } from '../game/raid/heroes/hero-catalog.ts';
 import type { RaidView, Skill } from '../game/raid/raid-match.ts';
-import type { RaidAimPad } from './raid-aim-pad.ts';
+import type { RaidAimPad } from '../features/raid/aim/raid-aim-pad.ts';
 import { battleIconIndex, setSkillIcon } from './raid-skill-icon.ts';
 import { raidSkillIndicator } from './raid-skill-indicator.ts';
 import { button, element } from './elements.ts';

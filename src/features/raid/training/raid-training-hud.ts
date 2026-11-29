@@ -1,10 +1,10 @@
-import { raidText as t } from '../content/locales/run-and-raid.ts';
-import { uiText } from '../content/locales/ui.ts';
-import { HERO_IDS, type RaidHero } from '../game/raid/heroes/hero-id.ts';
-import type { RaidView } from '../game/raid/raid-view.ts';
-import { button, element } from './elements.ts';
-import { uiIcon } from './icons.ts';
-import './styles/raid-training.css';
+import { raidText as t } from '../../../content/locales/run-and-raid.ts';
+import { uiText } from '../../../content/locales/ui.ts';
+import { HERO_IDS, type RaidHero } from '../../../game/raid/heroes/hero-id.ts';
+import type { RaidView } from '../../../game/raid/raid-view.ts';
+import { button, element } from '../../../ui/elements.ts';
+import { uiIcon } from '../../../ui/icons.ts';
+import './raid-training.css';
 
 export function createRaidTrainingHud(
   root: HTMLElement,

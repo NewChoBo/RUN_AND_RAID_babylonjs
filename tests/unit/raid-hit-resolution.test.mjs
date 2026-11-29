@@ -5,7 +5,7 @@ import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
 import { HEROES, RaidMatch, RAID_HZ, WAGON_HP } from '../../src/game/raid/raid-match.ts';
 import { RaidBoss } from '../../src/game/raid/raid-boss.ts';
 import { RAID_LOADOUT_VERSION } from '../../src/game/raid/raid-version.ts';
-import { raidImpactCameraLift } from '../../src/platform/babylon/raid/raid-camera-impact.ts';
+import { raidImpactCameraLift } from '../../src/features/raid/combat-feedback/raid-camera-impact.ts';
 
 function fight() {
   const { runners } = new RaidMatch(['rime', 'rend', 'jade', 'bastion']);

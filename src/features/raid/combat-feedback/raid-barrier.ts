@@ -1,5 +1,5 @@
 import { Color3, FresnelParameters, MeshBuilder, type Scene } from '@babylonjs/core';
-import { raidMaterial } from './raid-material.ts';
+import { raidMaterial } from '../../../platform/babylon/raid/raid-material.ts';
 
 export const raidBarrierDiameter = 1.5;
 

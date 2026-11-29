@@ -6,7 +6,7 @@ import { actionLocked } from '../raid-control.ts';
 import type { RaidHeroDefinition, HeroStats } from './hero-definition.ts';
 import { HERO_IDS, heroKit, type HeroKit, type RaidHero } from './hero-id.ts';
 import type { Skill, RaidRunner } from '../raid-view.ts';
-import { hammer } from './hammer.ts';
+import { hammer } from '../../../features/raid/characters/hammer/hammer.ts';
 import { abyss, archiveAbyss } from './abyss.ts';
 import { longshot } from './longshot.ts';
 import { jade } from './jade.ts';

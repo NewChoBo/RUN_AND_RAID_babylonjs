@@ -10,7 +10,7 @@ import { raidRoadTravel } from '../../../game/raid/runner-motion.ts';
 import { WAGON_BODY } from '../../../game/raid/wagon.ts';
 import type { RaidPoint } from '../../../game/raid/raid-view.ts';
 import { raidMaterial } from './raid-material.ts';
-import type { RaidTargetBody } from './raid-target-pick.ts';
+import type { RaidTargetBody } from '../../../features/raid/aim/raid-target-pick.ts';
 import type { RaidSunShadows } from './raid-sun-shadows.ts';
 
 export function createRaidWagonVisual(

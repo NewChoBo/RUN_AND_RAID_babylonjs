@@ -40,7 +40,10 @@ import {
   type RaidPoint,
   type RaidView,
 } from '../../../game/raid/raid-match.ts';
-import { attackColors, createRaidHitEffects } from './raid-hit-effects.ts';
+import {
+  attackColors,
+  createRaidHitEffects,
+} from '../../../features/raid/combat-feedback/raid-hit-effects.ts';
 
 const isFullMoonSpin = (cue: RaidAction) =>
   cue.hero === 'kaiken' && cue.skill === 2 && cue.phase === 'spin';

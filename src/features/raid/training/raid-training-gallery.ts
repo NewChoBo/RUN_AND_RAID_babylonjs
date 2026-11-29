@@ -12,7 +12,7 @@ import {
   trainingEffectTiming,
   trainingExhibits,
   trainingMistArt,
-} from '../../../content/raid/training-effects.ts';
+} from './training-effects.ts';
 import { raidDisplacedPosition } from '../../../game/raid/combat/displacement.ts';
 import { RaidEffectKind } from '../../../game/raid/raid-effect-kind.ts';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
@@ -23,14 +23,17 @@ import type {
   RaidView,
 } from '../../../game/raid/raid-view.ts';
 import { raidRoadTravel, raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
-import { createRaidBarrier } from './raid-barrier.ts';
-import { createFlightLights } from './raid-flight-lights.ts';
-import { createFrostBladeOrbit } from './raid-frost-blades.ts';
-import { createRaidHealingEffects } from './raid-healing-effects.ts';
-import { createRaidHitEffects } from './raid-hit-effects.ts';
-import { createFlameMaterial, createIgnitionFx } from './raid-ignition.ts';
-import { raidLightMaterial } from './raid-light-sprite.ts';
-import { createRaidStatusEffects } from './raid-status-effects.ts';
+import { createRaidBarrier } from '../combat-feedback/raid-barrier.ts';
+import { createFlightLights } from '../../../platform/babylon/raid/raid-flight-lights.ts';
+import { createFrostBladeOrbit } from '../../../platform/babylon/raid/raid-frost-blades.ts';
+import { createRaidHealingEffects } from '../combat-feedback/raid-healing-effects.ts';
+import { createRaidHitEffects } from '../combat-feedback/raid-hit-effects.ts';
+import {
+  createFlameMaterial,
+  createIgnitionFx,
+} from '../../../platform/babylon/raid/raid-ignition.ts';
+import { raidLightMaterial } from '../../../platform/babylon/raid/raid-light-sprite.ts';
+import { createRaidStatusEffects } from '../combat-feedback/raid-status-effects.ts';
 import { createRaidTrainingDummy } from './raid-training-dummy.ts';
 import { createTrainingMistIcons } from './raid-training-mist-icons.ts';
 

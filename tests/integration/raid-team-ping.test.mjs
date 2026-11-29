@@ -5,7 +5,7 @@ import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { raidRunnerHeight } from '../../src/game/raid/runner-motion.ts';
 import { wagonCenter, WAGON_BODY } from '../../src/game/raid/wagon.ts';
 import { RaidRound } from '../../src/game/raid/raid-round.ts';
-import { createRaidTeamPings } from '../../src/platform/babylon/raid/raid-team-pings.ts';
+import { createRaidTeamPings } from '../../src/features/raid/ping/raid-team-pings.ts';
 
 function setup(t) {
   const engine = new NullEngine();

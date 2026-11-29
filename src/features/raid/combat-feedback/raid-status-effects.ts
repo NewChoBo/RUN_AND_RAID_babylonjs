@@ -12,7 +12,7 @@ import { RaidEffectKind } from '../../../game/raid/raid-effect-kind.ts';
 import { raidPawnConditions } from '../../../game/raid/raid-pawn-feedback.ts';
 import type { RaidPoint, RaidView, Team } from '../../../game/raid/raid-view.ts';
 import { raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
-import { raidMaterial } from './raid-material.ts';
+import { raidMaterial } from '../../../platform/babylon/raid/raid-material.ts';
 
 type Point = [number, number, number];
 export type RaidGlyphStroke = readonly (readonly [number, number])[];

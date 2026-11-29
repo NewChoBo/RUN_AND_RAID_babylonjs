@@ -7,8 +7,8 @@ import {
   type RaidImpactOutcome,
 } from '../../../game/raid/raid-pawn-feedback.ts';
 import { raidRoadTravel } from '../../../game/raid/runner-motion.ts';
-import { createFlame } from './raid-ignition.ts';
-import { raidLightMaterial } from './raid-light-sprite.ts';
+import { createFlame } from '../../../platform/babylon/raid/raid-ignition.ts';
+import { raidLightMaterial } from '../../../platform/babylon/raid/raid-light-sprite.ts';
 
 export const attackColors: Record<RaidAttackVisual, string> = {
   physical: '#ffdeb0',

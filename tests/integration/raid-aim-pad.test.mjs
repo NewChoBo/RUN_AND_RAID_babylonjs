@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RaidAimPad, missedAimTarget } from '../../src/ui/raid-aim-pad.ts';
+import { RaidAimPad, missedAimTarget } from '../../src/features/raid/aim/raid-aim-pad.ts';
 
 // Supply pointer capture and separate viewport/pad bounds without a game renderer.
 function mountPad(t, actions) {

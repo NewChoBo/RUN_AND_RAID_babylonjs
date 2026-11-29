@@ -1,7 +1,7 @@
-import { raidText as t } from '../content/locales/run-and-raid.ts';
-import { RAID_TOUCH } from '../content/raid/controls.ts';
-import type { RaidAim, RaidHero, Skill } from '../game/raid/raid-match.ts';
-import type { RaidDirection } from '../game/raid/raid-projectiles.ts';
+import { raidText as t } from '../../../content/locales/run-and-raid.ts';
+import { RAID_TOUCH } from '../../../content/raid/controls.ts';
+import type { RaidAim, RaidHero, Skill } from '../../../game/raid/raid-match.ts';
+import type { RaidDirection } from '../../../game/raid/raid-projectiles.ts';
 
 export type AimPoint = Pick<PointerEvent, 'clientX' | 'clientY'>;
 export type RaidAimInput = AimPoint | RaidDirection;

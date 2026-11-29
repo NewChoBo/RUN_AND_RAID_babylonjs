@@ -7,13 +7,13 @@ import {
   VertexData,
   type Scene,
 } from '@babylonjs/core';
-import { heroKit, type RaidHero } from '../../../game/raid/heroes/hero-id.ts';
-import { attackTiming } from '../../../content/raid/attack-timing.ts';
-import { raidHomingShotPosition } from '../../../game/raid/raid-homing-shots.ts';
-import type { RaidView } from '../../../game/raid/raid-view.ts';
-import { equipRaidHand } from './raid-equipment.ts';
-import { createFlightLights } from './raid-flight-lights.ts';
-import { raidLightMaterial } from './raid-light-sprite.ts';
+import { heroKit, type RaidHero } from '../../../../game/raid/heroes/hero-id.ts';
+import { attackTiming } from '../../../../content/raid/attack-timing.ts';
+import { raidHomingShotPosition } from '../../../../game/raid/raid-homing-shots.ts';
+import type { RaidView } from '../../../../game/raid/raid-view.ts';
+import { equipRaidHand } from '../../../../platform/babylon/raid/raid-equipment.ts';
+import { createFlightLights } from '../../../../platform/babylon/raid/raid-flight-lights.ts';
+import { raidLightMaterial } from '../../../../platform/babylon/raid/raid-light-sprite.ts';
 
 function detachWeapon(body: Mesh, prop: TransformNode) {
   const bone = body.skeleton?.bones.find((part) => part.getTransformNode() === prop);

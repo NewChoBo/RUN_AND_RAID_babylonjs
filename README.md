@@ -51,7 +51,17 @@ npm run build
 
 조작 기본값·허용 범위와 스킬·핑 드래그 판정은 [조작 설정](src/content/raid/controls.ts)에서 조정합니다. 2대2 좌석 배치·픽 순서·제한 시간은 [매칭 설정](src/content/raid/match-format.ts)에 있습니다. 마차 번개의 격자·공격 주기·피해·기절은 [번개 판정 설정](src/content/raid/boss-lightning.ts)에서, 번개 색·기둥 크기·잔광은 [번개 연출 설정](src/content/raid/boss-lightning-art.ts)에서 조정합니다.
 
-경기 구현은 [기존 웹판의 3fcadc2](https://github.com/NewChoBo/oblivion-archive/tree/3fcadc2)에서 이식했습니다. 게임 규칙은 `src/game/raid`, 영웅별 콘텐츠는 `src/content/raid`, Babylon.js 렌더링은 `src/platform/babylon/raid`에 있습니다. 기본 플레이 모델과 파티클 출처는 [에셋 출처](docs/ASSETS.md)에 기록했습니다.
+경기 구현은 [기존 웹판의 3fcadc2](https://github.com/NewChoBo/oblivion-archive/tree/3fcadc2)에서 이식했습니다. 공용 경기 규칙은 `src/game/raid`, 콘텐츠 데이터는 `src/content/raid`, 공용 Babylon.js 전장과 모델 렌더링은 `src/platform/babylon/raid`에 있습니다.
+
+| 기능        | 경로                                   | 수정하는 내용                                   |
+| ----------- | -------------------------------------- | ----------------------------------------------- |
+| 조준        | `src/features/raid/aim/`               | 터치 패드, 조준선, 지면과 대상 선택             |
+| 훈련장      | `src/features/raid/training/`          | 연습 HUD, 허수아비, 상태이상 갤러리             |
+| 팀 핑       | `src/features/raid/ping/`              | 드래그 입력, 화면 안내, 경기장 화살표           |
+| 전투 피드백 | `src/features/raid/combat-feedback/`   | 체력바, 피해 숫자, 피격·회복·상태이상 표시      |
+| 해머        | `src/features/raid/characters/hammer/` | 스킬 슬롯과 패시브, 수치, 회전과 망치 투척 연출 |
+
+기능에서 함께 수정하는 UI와 렌더러는 같은 폴더에 둡니다. 여러 기능과 주자가 쓰는 경기 판정과 프리미티브는 공용 모듈에서 가져옵니다. 런타임에서 내려받는 모델과 텍스처, 아이콘은 `public/assets/`에 있습니다. [에셋 출처](docs/ASSETS.md)
 
 개발진 제공 Player.zip의 전체 변환과 원작 모션 준비 절차는 [Player 에셋 준비](docs/PLAYER-ASSETS.md)에 있습니다.
 

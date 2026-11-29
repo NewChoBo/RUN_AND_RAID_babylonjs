@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Mesh, NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch, raidRunnerHeight } from '../../src/game/raid/raid-match.ts';
 import { raidPawnConditions } from '../../src/game/raid/raid-pawn-feedback.ts';
-import { createRaidStatusEffects } from '../../src/platform/babylon/raid/raid-status-effects.ts';
+import { createRaidStatusEffects } from '../../src/features/raid/combat-feedback/raid-status-effects.ts';
 
 function field(t) {
   const engine = new NullEngine();

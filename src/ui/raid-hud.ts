@@ -5,25 +5,29 @@ import { createRaidMenu } from './raid-menu.ts';
 import type { RaidHudSettings } from '../platform/browser/preferences.ts';
 import { createRaidResult } from './raid-result.ts';
 import { createSkillRack } from './raid-skill-rack.ts';
-import { healthMeter, healthMeterPainter } from './raid-health-meter.ts';
+import {
+  healthMeter,
+  healthMeterPainter,
+} from '../features/raid/combat-feedback/raid-health-meter.ts';
 import { raidPawnConditions } from '../game/raid/raid-pawn-feedback.ts';
 import { canPressJump, hasAirJump, JET_CAPACITY } from '../game/raid/air-movement.ts';
 import { raidText as t } from '../content/locales/run-and-raid.ts';
 import { uiText } from '../content/locales/ui.ts';
 import { RAID_HZ, type RaidView, type Skill } from '../game/raid/raid-match.ts';
-import { createRaidPing } from './raid-ping.ts';
-import { createRaidTrainingHud } from './raid-training-hud.ts';
+import { createRaidPing } from '../features/raid/ping/raid-ping.ts';
+import { createRaidTrainingHud } from '../features/raid/training/raid-training-hud.ts';
 import type { RaidHero } from '../game/raid/heroes/hero-id.ts';
 import type { RaidPing, RaidRunner } from '../game/raid/raid-view.ts';
 import { createTouchPad } from './touch-pad.ts';
-import { createRaidCombatNumbers } from './raid-combat-numbers.ts';
+import { createRaidCombatNumbers } from '../features/raid/combat-feedback/raid-combat-numbers.ts';
 import {
   RaidAimPad,
   aimFeedback,
   type RaidAimActions,
   type RaidAimFeedback,
-} from './raid-aim-pad.ts';
+} from '../features/raid/aim/raid-aim-pad.ts';
 import './styles/raid.css';
+import '../features/raid/aim/raid-aim-pad.css';
 import './styles/raid-touch.css';
 import './styles/raid-scoreboard.css';
 

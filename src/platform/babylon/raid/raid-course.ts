@@ -17,14 +17,14 @@ import { createRaidWagonVisual } from './raid-wagon-visual.ts';
 import { raidMaterial } from './raid-material.ts';
 import type { RaidHealthChange } from '../../../game/raid/raid-view.ts';
 import { createRaidActor } from './raid-actor.ts';
-import { createRaidTrainingDummy } from './raid-training-dummy.ts';
-import { createRaidTrainingGallery } from './raid-training-gallery.ts';
+import { createRaidTrainingDummy } from '../../../features/raid/training/raid-training-dummy.ts';
+import { createRaidTrainingGallery } from '../../../features/raid/training/raid-training-gallery.ts';
 import { createQuarryMarks } from './raid-quarry-mark.ts';
-import { createRaidHealingEffects } from './raid-healing-effects.ts';
+import { createRaidHealingEffects } from '../../../features/raid/combat-feedback/raid-healing-effects.ts';
 import { createRaidFrozeEffects } from './raid-froze-effects.ts';
-import { createRaidHammerThrow } from './raid-hammer-throw.ts';
-import { createRaidStatusEffects } from './raid-status-effects.ts';
-import { createRaidTeamPings } from './raid-team-pings.ts';
+import { createRaidHammerThrow } from '../../../features/raid/characters/hammer/raid-hammer-throw.ts';
+import { createRaidStatusEffects } from '../../../features/raid/combat-feedback/raid-status-effects.ts';
+import { createRaidTeamPings } from '../../../features/raid/ping/raid-team-pings.ts';
 import { createRunnerBearings } from './raid-runner-bearings.ts';
 import { RAID_RUNNER_SCALE } from './hero-appearance.ts';
 import { createRenderer } from '../rendering/renderer.ts';
@@ -33,12 +33,16 @@ import { observeGraphicsQuality } from '../../browser/battle-settings.ts';
 import { createRaidSunShadows } from './raid-sun-shadows.ts';
 import { setRaidSurfaceQuality } from './raid-surface-light.ts';
 import { createRaidCounterVisual } from './raid-counter-visual.ts';
-import { raidImpactCameraLift } from './raid-camera-impact.ts';
+import { raidImpactCameraLift } from '../../../features/raid/combat-feedback/raid-camera-impact.ts';
 import { createRaidEffects } from './raid-effects.ts';
-import { hitRaidTarget, nearestRaidTarget, type RaidTargetBody } from './raid-target-pick.ts';
-import { createRaidAimGuide } from './raid-aim-guide.ts';
+import {
+  hitRaidTarget,
+  nearestRaidTarget,
+  type RaidTargetBody,
+} from '../../../features/raid/aim/raid-target-pick.ts';
+import { createRaidAimGuide } from '../../../features/raid/aim/raid-aim-guide.ts';
 import { raidAimFacing } from '../../../game/raid/raid-facing.ts';
-import { pickRaidGroundAim } from './raid-ground-aim.ts';
+import { pickRaidGroundAim } from '../../../features/raid/aim/raid-ground-aim.ts';
 import { createRaidCauseway } from './raid-causeway.ts';
 import { createRaidHorizon } from './raid-horizon.ts';
 import { loadInkApparition } from '../chapter/chapter-creatures.ts';

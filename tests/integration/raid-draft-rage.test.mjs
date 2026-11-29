@@ -12,7 +12,7 @@ import {
   RaidReplayRecorder,
 } from '../../src/game/raid/raid-replay.ts';
 import { RaidSimulation } from '../../src/game/raid/raid-simulation.ts';
-import { healthMeter } from '../../src/ui/raid-health-meter.ts';
+import { healthMeter } from '../../src/features/raid/combat-feedback/raid-health-meter.ts';
 import {
   applyTurnPick,
   draftMembers,

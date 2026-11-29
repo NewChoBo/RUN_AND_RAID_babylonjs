@@ -8,7 +8,7 @@ import {
   createRaidEndingView,
   raidVisualRunnerPosition,
 } from '../../src/platform/babylon/raid/raid-ending-view.ts';
-import { createRaidHitEffects } from '../../src/platform/babylon/raid/raid-hit-effects.ts';
+import { createRaidHitEffects } from '../../src/features/raid/combat-feedback/raid-hit-effects.ts';
 import { createRaidEffects } from '../../src/platform/babylon/raid/raid-effects.ts';
 import { raidRespawnTicks } from '../../src/game/raid/raid-rules.ts';
 import { createFlameMaterial } from '../../src/platform/babylon/raid/raid-ignition.ts';

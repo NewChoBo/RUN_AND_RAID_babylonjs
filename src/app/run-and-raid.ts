@@ -35,7 +35,7 @@ import {
   type AimPoint,
   type RaidAimFeedback,
   type RaidAimInput,
-} from '../ui/raid-aim-pad.ts';
+} from '../features/raid/aim/raid-aim-pad.ts';
 import { playableViewport } from '../ui/viewport-limit.ts';
 import { closeLoadingScreen, showArenaLoading } from '../ui/loading-screen.ts';
 import { matchLoadingRoster, type MatchLoadingRoster } from '../ui/match-loading-roster.ts';

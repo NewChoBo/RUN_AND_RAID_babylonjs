@@ -1,7 +1,7 @@
-import { raidText as t } from '../locales/run-and-raid.ts';
-import { RaidEffectKind } from '../../game/raid/raid-effect-kind.ts';
-import { RAID_HZ } from '../../game/raid/raid-rules.ts';
-import type { RaidAttackVisual } from './attack-effects.ts';
+import { raidText as t } from '../../../content/locales/run-and-raid.ts';
+import { RaidEffectKind } from '../../../game/raid/raid-effect-kind.ts';
+import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
+import type { RaidAttackVisual } from '../../../content/raid/attack-effects.ts';
 
 const effects = [
   [RaidEffectKind.Stun, 'magic', '#f6c46f'],

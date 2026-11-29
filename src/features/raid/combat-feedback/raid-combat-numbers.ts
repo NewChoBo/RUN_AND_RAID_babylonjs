@@ -1,5 +1,5 @@
-import type { RaidHealthChange } from '../game/raid/raid-view.ts';
-import { RAID_HZ } from '../game/raid/raid-rules.ts';
+import type { RaidHealthChange } from '../../../game/raid/raid-view.ts';
+import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
 
 /** Each label lives for one simulation second, including when several ticks are replayed per frame. */
 export function createRaidCombatNumbers(parent: HTMLElement) {
