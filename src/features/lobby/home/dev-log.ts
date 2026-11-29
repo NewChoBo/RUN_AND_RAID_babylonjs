@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T17:28+09:00',
+    tag: 'arena',
+    title: '주자 쪽으로 다가오는 마차 번개',
+    body: '낮은 전기와 청백색 기둥 묶음이 마차 쪽에서 먼저 번쩍인 뒤 가까운 줄로 이어집니다. 후반 청백색 낮은 전격은 두 갈래가 안쪽으로 모였다 다시 벌어집니다. 도로를 따라 동시에 솟는 기둥과 황록색 횡이동도 번갈아 볼 수 있습니다.',
+  },
+  {
     updatedAt: '2026-11-29T16:59+09:00',
     tag: 'arena',
     title: '한 경기로 이어지는 2대2 튜토리얼',

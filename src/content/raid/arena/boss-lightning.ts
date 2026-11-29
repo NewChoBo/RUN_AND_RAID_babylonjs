@@ -24,6 +24,15 @@ export const RAID_LIGHTNING = {
   lowJumpClearance: 0.6,
   // The original footage shows these formations. Their rotation and timing are restoration values.
   lowFormations: ['lane', 'right', 'left', 'split', 'row', 'lane'] as const,
+  // Alternating tracks seen in the late blue ground discharge. Lane steps are tuned for this road.
+  lowCrossingRows: [
+    [0, 1, 6, 7],
+    [1, 6],
+    [2, 5],
+    [3, 4],
+    [2, 5],
+    [1, 6],
+  ],
   pillarFormations: [
     'longitudinal',
     'three',

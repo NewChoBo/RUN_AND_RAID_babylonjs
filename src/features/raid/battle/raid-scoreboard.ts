@@ -32,7 +32,9 @@ function counterMessage(hazard: RaidView['hazard']) {
     case 'gate':
       return t('counterPillarGap');
     case 'split':
-      return t(hazard.kind === 'pillar' ? 'counterPillarGap' : 'counterLow');
+      return t(
+        hazard.kind === 'pillar' ? 'counterPillarGap' : counterLabels.low[hazard.zigzag ? 1 : 0],
+      );
     default:
       return t(counterLabels[hazard.kind][hazard.zigzag ? 1 : 0]);
   }

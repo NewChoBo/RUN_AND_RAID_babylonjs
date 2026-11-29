@@ -5,7 +5,7 @@ import {
 } from '../../../content/raid/arena/boss-lightning.ts';
 import { RAID_ROAD_WIDTH, RAID_RUN_LIMIT_X, ROUND_TICKS, WAGON } from '../raid-rules.ts';
 import { RAID_FRONT_Z, RAID_REAR_Z, raidRoadTravel } from '../movement/runner-motion.ts';
-import { RAID_RULES_VERSION } from '../raid-version.ts';
+import { RAID_ADVANCING_LIGHTNING_VERSION, RAID_RULES_VERSION } from '../raid-version.ts';
 import type { RaidPoint, RaidRunner } from '../raid-view.ts';
 
 export { RAID_COUNTERS, RAID_ELECTRIC_GRID };
@@ -63,12 +63,35 @@ const rowAt = (z: number, tick: number) =>
 const columnRun = (first: number, span: number) =>
   Array.from({ length: span }, (_, i) => first + i);
 
+function travellingRows(
+  tick: number,
+  kind: Discharge['kind'],
+  columnsForRow: (index: number) => readonly number[],
+  ticksPerRow: number = RAID_LIGHTNING.ticksPerRow,
+): Discharge['path'] {
+  const { windup } = RAID_COUNTERS[kind];
+  const rearEdge = RAID_REAR_Z - RAID_ELECTRIC_GRID.depth / 2;
+  // Windup is attached to the same patch of road as the later strike.
+  const firstImpact = tick + windup;
+  let row = rowAt(RAID_FRONT_Z, firstImpact);
+  const path: Discharge['path'] = [];
+  for (
+    let warningAt = tick;
+    raidElectricRowZ(row, warningAt + windup) >= rearEdge;
+    warningAt += ticksPerRow
+  ) {
+    path.push({ columns: columnsForRow(path.length), row, warningAt });
+    row--;
+  }
+  return path;
+}
+
 // The travelling attacks also reproduce the complete v39–43 schedule for saved matches.
 function travellingDischarge(tick: number, turn: number, targetX: number): Discharge {
   const kind = turn % 2 === 0 ? 'low' : 'pillar';
   const zigzag = tick >= ROUND_TICKS * RAID_LIGHTNING.zigzagFromRoundFraction;
-  const { columns, depth } = RAID_ELECTRIC_GRID;
-  const { pillarBanks, ticksPerRow } = RAID_LIGHTNING;
+  const { columns } = RAID_ELECTRIC_GRID;
+  const { pillarBanks } = RAID_LIGHTNING;
   const bank = pillarBanks[Math.floor(turn / 2) % pillarBanks.length]!;
   const span = kind === 'low' ? 1 : bank.span;
   const left = kind === 'low' ? leftRunColumn : 0;
@@ -78,26 +101,23 @@ function travellingDischarge(tick: number, turn: number, targetX: number): Disch
   let firstColumn =
     kind === 'pillar' ? bankStart : Math.min(right, Math.max(left, columnAt(targetX)));
   let direction = turn % 4 < 2 ? 1 : -1;
-  // The leading charged tile meets the front runners after its warning has scrolled with the road.
-  const firstImpact = tick + RAID_COUNTERS[kind].windup;
-  let row = rowAt(RAID_FRONT_Z, firstImpact);
-  const path: Discharge['path'] = [];
-  for (
-    let warningAt = tick;
-    raidElectricRowZ(row, warningAt + RAID_COUNTERS[kind].windup) >= RAID_REAR_Z - depth / 2;
-    warningAt += ticksPerRow
-  ) {
-    path.push({ columns: columnRun(firstColumn, span), row, warningAt });
-    row--;
+  const path = travellingRows(tick, kind, () => {
+    const lanes = columnRun(firstColumn, span);
     if (zigzag) {
       if (firstColumn + direction < left || firstColumn + direction > right) direction *= -1;
       firstColumn += direction;
     }
-  }
+    return lanes;
+  });
   return { startedAt: tick, kind, zigzag, path };
 }
 
-function roadFormation(tick: number, turn: number, target: RaidPoint): Discharge {
+function roadFormation(
+  tick: number,
+  turn: number,
+  target: RaidPoint,
+  rulesVersion: number,
+): Discharge {
   const volley = Math.floor(turn / 2);
   const kind = turn % 2 === 0 ? 'low' : 'pillar';
   const formation =
@@ -125,7 +145,7 @@ function roadFormation(tick: number, turn: number, target: RaidPoint): Discharge
     });
     return { ...base, pattern: 'longitudinal', windupTicks };
   }
-  // An isolated row forms in the running field. Its road tile then travels with the paving.
+  // Some formations appear directly in the running field, then travel with the paving.
   const row = rowAt(target.z, impact);
   const lanes = RAID_LIGHTNING.columns;
   if (formation === 'halves' || formation === 'pairAndEdge') {
@@ -181,18 +201,32 @@ function roadFormation(tick: number, turn: number, target: RaidPoint): Discharge
       : formation === 'split'
         ? split
         : lanes[formation];
+  const pattern =
+    formation === 'left' || formation === 'right'
+      ? 'flank'
+      : formation === 'split'
+        ? 'split'
+        : 'row';
+  const green = kind === 'low' && formation !== 'row';
+  // Keep the full-width ground row jumpable and the isolated right bank a separate attack.
+  if (
+    rulesVersion >= RAID_ADVANCING_LIGHTNING_VERSION &&
+    formation !== 'row' &&
+    formation !== 'rightThree'
+  ) {
+    const crossing = kind === 'low' && formation === 'split' && tick >= late;
+    const rows = crossing ? RAID_LIGHTNING.lowCrossingRows : [columns];
+    const cadence = kind === 'pillar' ? timing.active : RAID_LIGHTNING.ticksPerRow;
+    return {
+      ...base,
+      pattern,
+      zigzag: crossing,
+      green: green && !crossing,
+      path: travellingRows(tick, kind, (index) => rows[index % rows.length]!, cadence),
+    };
+  }
   path.push({ columns, row, warningAt: tick });
-  return {
-    ...base,
-    pattern:
-      formation === 'left' || formation === 'right'
-        ? 'flank'
-        : formation === 'split'
-          ? 'split'
-          : 'row',
-    green: kind === 'low' && formation !== 'row',
-    activeTicks: RAID_LIGHTNING.rowLifetimeTicks,
-  };
+  return { ...base, pattern, green, activeTicks: RAID_LIGHTNING.rowLifetimeTicks };
 }
 
 export class RaidBoss {
@@ -225,7 +259,7 @@ export class RaidBoss {
           alive.find((r) => r.slot === volley % runners.length) ?? alive[volley % alive.length]!;
         this.#discharge =
           this.#rulesVersion >= 44
-            ? roadFormation(tick, turn, target)
+            ? roadFormation(tick, turn, target, this.#rulesVersion)
             : travellingDischarge(tick, turn, target.x);
         this.#struck.clear();
       }
