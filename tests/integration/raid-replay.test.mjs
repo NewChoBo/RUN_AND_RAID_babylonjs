@@ -160,6 +160,8 @@ test('a solo replay regenerates bots, viewport changes and ordered inputs, inclu
       aspect = 2.2;
       assert.ok(solo.dispatch(0, 'move', intent));
     }
+    if (match.tick === 36) assert.ok(solo.dispatch(0, 'move', { ...intent, retreat: true }));
+    if (match.tick === 60) assert.ok(solo.dispatch(0, 'move', intent));
     if (match.tick === 60) aspect = 16 / 9;
     solo.step();
     if ([35, 36, 60, 500, 1300].includes(match.tick)) saved.set(match.tick, state(match));
@@ -167,8 +169,8 @@ test('a solo replay regenerates bots, viewport changes and ordered inputs, inclu
   const tape = JSON.parse(JSON.stringify(recorder.finish(match)));
   assert.ok(isRaidReplayTape(tape));
   assert.deepEqual(
-    tape.events.filter((e) => e.action === 'move').map((e) => e.payload.side),
-    [-0.4, 1],
+    tape.events.filter((e) => e.action === 'move').map((e) => e.payload),
+    [{ side: -0.4, brake: 0.25 }, intent, { ...intent, retreat: true }, intent],
   );
   assert.ok(tape.events.every((e) => !('slot' in e) || e.slot === 0));
   assert.deepEqual(

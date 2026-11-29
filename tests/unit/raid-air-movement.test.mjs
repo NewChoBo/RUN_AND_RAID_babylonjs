@@ -34,7 +34,8 @@ test('Longshot jumps again from the current height once per landing and can roll
   assert.ok(match.jump(0));
   step(2);
   const takeoff = raidRunnerHeight(r);
-  assert.ok(match.cast(0, 2, { dx: 1, dz: 0 }));
+  assert.ok(match.move(0, 1, 0));
+  assert.ok(match.cast(0, 2));
   assert.equal(r.air, null);
   assert.equal(raidRunnerHeight(r), takeoff);
   assert.equal(match.jump(0), false);

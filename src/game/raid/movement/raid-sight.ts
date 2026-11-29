@@ -28,10 +28,13 @@ export function raidCameraPose(runner: RaidPoint, pullback = 0) {
   };
 }
 
-// The attack cone faces +Z even while strafing. Its ground outline uses the same half-angle.
+// The cone faces along the road by default. Its ground outline uses the same half-angle.
 export const RAID_BASIC_HALF_ANGLE = Math.PI / 4;
-export function inBasicAttackArc(runner: RaidPoint, target: RaidPoint) {
-  return Math.atan2(Math.abs(target.x - runner.x), target.z - runner.z) <= RAID_BASIC_HALF_ANGLE;
+export function inBasicAttackArc(runner: RaidPoint, target: RaidPoint, facing = 0) {
+  const heading = Math.atan2(target.x - runner.x, target.z - runner.z);
+  const offset = heading - facing;
+  const angle = facing === 0 ? heading : Math.atan2(Math.sin(offset), Math.cos(offset));
+  return Math.abs(angle) <= RAID_BASIC_HALF_ANGLE;
 }
 
 export function inRaidSight(

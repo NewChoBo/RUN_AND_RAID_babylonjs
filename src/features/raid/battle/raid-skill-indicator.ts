@@ -2,6 +2,7 @@ import { raidText as t } from '../../../content/locales/run-and-raid.ts';
 import {
   canUseRaidSkill,
   isRaidSpinCancel,
+  raidRunnerAimKind,
   raidSkill,
 } from '../../../game/raid/heroes/hero-catalog.ts';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
@@ -26,7 +27,7 @@ export function raidSkillIndicator(runner: RaidRunner, slot: Skill) {
     value = t('bladeCharges', { count: runner.heroView.ultimateRecasts });
   else if (slot === 0 && runner.heroView.slashes) value = 4 - runner.heroView.slashes + '/4';
   return {
-    kind: rule.kind,
+    kind: raidRunnerAimKind(runner, slot),
     ready: canUseRaidSkill(runner, slot),
     cancelActive,
     land,

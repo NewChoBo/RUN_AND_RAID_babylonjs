@@ -13,6 +13,7 @@ import type { RaidAction, RaidRunner } from '../../../../game/raid/raid-view.ts'
 import type { RaidHero } from '../../../../game/raid/heroes/hero-id.ts';
 import { createSwordStrokeTexture, swordStroke } from './raid-sword-strokes.ts';
 import { createHammerSpinTrail } from '../../../../features/raid/characters/hammer/raid-hammer-spin.ts';
+import { createUnboundBlade } from '../../../../features/raid/characters/rildin/raid-unbound-blade.ts';
 
 type Spin = NonNullable<RaidRunner['spin']>;
 export type WeaponSwing = RaidAction | Spin;
@@ -294,6 +295,7 @@ export function createSwordAfterimage(hero: RaidHero, meshes: readonly AbstractM
         ? ['Lswordbone', 'Rswordbone']
         : ['Bip001 Prop1'];
   let spinWeapon: ReturnType<typeof weaponEdge>;
+  let unboundWeapon: ReturnType<typeof weaponEdge>;
   const ribbons = body.skeleton.bones.flatMap((bone) => {
     if (!names.includes(bone.name)) return [];
     const edge = weaponEdge(
@@ -303,23 +305,36 @@ export function createSwordAfterimage(hero: RaidHero, meshes: readonly AbstractM
       hero === 'hammer' ? 0.7 : 0.22,
     );
     if (hero === 'hammer') spinWeapon = edge;
+    if (hero === 'rildin') unboundWeapon = edge;
     return edge ? [makeRibbon(body, hero, edge)] : [];
   });
   if (!ribbons.length) return;
   const previousOrigin = Vector3.Zero();
   const spinTip = Vector3.Zero();
   let spinTrail: ReturnType<typeof createHammerSpinTrail> | undefined;
-  function hide() {
+  let unboundBlade: ReturnType<typeof createUnboundBlade> | undefined;
+  function hideTrail() {
     for (const ribbon of ribbons) ribbon.hide();
     spinTrail?.hide();
   }
   return {
-    hide,
+    hide() {
+      unboundBlade?.draw(false, 0);
+      hideTrail();
+    },
     dispose() {
       for (const ribbon of ribbons) ribbon.dispose();
       spinTrail?.dispose();
+      unboundBlade?.dispose();
     },
     draw(cue: WeaponSwing | undefined, now: number, origin: Vector3, empowered = false) {
+      if (empowered && unboundWeapon)
+        unboundBlade ??= createUnboundBlade(
+          unboundWeapon.node,
+          unboundWeapon.inner,
+          unboundWeapon.tip,
+        );
+      unboundBlade?.draw(empowered, now);
       if (spinWeapon && cue && 'remaining' in cue && cue.skill === 2) {
         for (const ribbon of ribbons) ribbon.hide();
         spinTrail ??= createHammerSpinTrail(body.getScene());
@@ -343,10 +358,10 @@ export function createSwordAfterimage(hero: RaidHero, meshes: readonly AbstractM
           (hero === 'kaiken' && cue.phase === 'spin'))
       ) {
         // A knockback or pull can instantly move the runner between two samples.
-        if (Vector3.DistanceSquared(previousOrigin, origin) > 1) hide();
+        if (Vector3.DistanceSquared(previousOrigin, origin) > 1) hideTrail();
         previousOrigin.copyFrom(origin);
         for (const ribbon of ribbons) ribbon.draw(cue, now, origin, empowered);
-      } else hide();
+      } else hideTrail();
     },
   };
 }

@@ -30,13 +30,14 @@ import { RAID_FRONT_Z, RAID_REAR_Z } from '../../src/game/raid/movement/runner-m
 import { distance, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { wagonContact, wagonCenter, wagonSectorContact } from '../../src/game/raid/arena/wagon.ts';
 import { RAID_BASIC_HALF_ANGLE } from '../../src/game/raid/movement/raid-sight.ts';
+import { RAID_PASSIVES_VERSION } from '../../src/game/raid/raid-version.ts';
 import { GameSession } from '../../src/game/session/game-session.ts';
 
 function advance(match, ticks) {
   for (let i = 0; i < ticks; i++) match.step();
 }
-function battle(hero, playerAspect) {
-  const match = new RaidMatch(hero, playerAspect);
+function battle(hero, playerAspect, rulesVersion) {
+  const match = new RaidMatch(hero, playerAspect, [], rulesVersion);
   const session = new GameSession([createRaidFeature(match)]);
   for (const r of match.runners) session.addPlayer(String(r.slot), { slot: r.slot });
   const send = (slot, action, payload) =>
@@ -132,12 +133,17 @@ test('Rildin weaves four frontal slashes with basics and reopens the chain with 
   assert.equal(r.rage, 0);
   assert.equal(raidBasicReach(r, match.tick), HEROES.rildin.reach + 1.5);
   assert.ok(send(0, 'cast', { skill: 0 }));
-  assert.ok(send(0, 'cast', { skill: 2, dx: 1, dz: 0 }));
+  Object.assign(r, { x: 0, z: 0 });
+  assert.equal(raidAimKind('rildin', 2), 'pulse');
+  assert.equal(send(0, 'cast', { skill: 2, dx: -1, dz: 0 }), false);
+  assert.ok(send(0, 'move', { side: 1, brake: 0 }));
+  assert.ok(send(0, 'cast', { skill: 2 }));
   advance(match, 6);
   const x = r.x;
-  assert.ok(send(0, 'cast', { skill: 2, dx: -1, dz: 0 }));
+  assert.ok(send(0, 'move', { side: -1, brake: 0 }));
+  assert.ok(send(0, 'cast', { skill: 2 }));
   advance(match, 6);
-  assert.ok(r.x < x - 2.9);
+  assert.ok(r.x < x - 2.5);
 });
 
 test('Counter negates one incoming hit and stuns enemies around Rildin', () => {
@@ -179,6 +185,25 @@ test('Chain Slash previews the same frontal, ground-level targets that it hits',
       before - rival.hp,
       hits * raidChampionDamage(rival.hero, 'physical', HEROES.rildin.power),
     );
+  }
+});
+
+test('Rildin slashes behind while holding WALK and can keep steering during the swing', () => {
+  for (const version of [undefined, RAID_PASSIVES_VERSION]) {
+    const { match, send } = battle(['rildin', 'jade', 'hammer', 'alice'], undefined, version);
+    const [runner, , behind, ahead] = match.runners;
+    for (const r of match.runners) Object.assign(r, { x: 0, z: 0, basic: 1000 });
+    behind.z = -3;
+    ahead.z = 3;
+    runner.appliedBrake = 1;
+    assert.ok(send(0, 'move', { side: -1, brake: 1, retreat: true }));
+    assert.ok(send(0, 'cast', { skill: 0 }));
+    assert.equal(match.actions.at(-1).facing, version ? undefined : Math.PI);
+    runner.basic = 1000;
+    match.step();
+    assert.ok(runner.x < 0 && runner.z < 0);
+    assert.equal(behind.hp < behind.stats.hp, !version);
+    assert.equal(ahead.hp < ahead.stats.hp, !!version);
   }
 });
 
@@ -314,15 +339,16 @@ test('Full Moon reaches a nearby wagon boundary at its open-road speed and can s
   assert.ok(Math.abs(match.actions.at(-1).from.z - RAID_FRONT_Z) < 1e-8);
 });
 
-test('Full Moon follows the facing of a sideways slash and sweeps once on natural arrival', () => {
+test('Full Moon follows steering and sweeps once on natural arrival', () => {
   const { match, send } = battle('kaiken');
   const [r] = match.runners;
   r.x = 5;
-  assert.ok(send(0, 'cast', { skill: 0, dx: -1, dz: 0 }));
-  const endpoint = { x: r.x - 7.5, z: r.z };
+  assert.ok(send(0, 'cast', { skill: 0, dx: 1, dz: 0 }));
+  assert.ok(send(0, 'move', { side: -1, brake: 0 }));
+  const origin = { x: r.x, z: r.z };
   assert.ok(send(0, 'cast', { skill: 2 }));
-  assert.equal(r.dash.to.x, endpoint.x);
-  assert.ok(Math.abs(r.dash.to.z - endpoint.z) < 1e-8);
+  assert.equal(r.dash.to.x, origin.x - 7.5);
+  assert.ok(Math.abs(r.dash.to.z - origin.z) < 1e-8);
   advance(match, 18);
   assert.equal(r.dash, null);
   assert.equal(send(0, 'cast', { skill: 2 }), false);
@@ -346,7 +372,7 @@ for (const [hero, reach, ticks] of [
   ['swift', 3, 6],
   ['hammer', 10, RAID_LEAP_TICKS],
 ]) {
-  test(`${hero} travels the skill distance in every direction regardless of steering or brake`, () => {
+  test(`${hero} travels the legacy skill distance in every direction regardless of steering or brake`, () => {
     for (const [dx, dz] of [
       [0, -1],
       [0, 1],
@@ -354,7 +380,7 @@ for (const [hero, reach, ticks] of [
       [-0.6, -0.8],
     ]) {
       for (const brake of [0, 0.5, 1]) {
-        const { match, send } = battle(hero);
+        const { match, send } = battle(hero, undefined, RAID_PASSIVES_VERSION);
         const [r] = match.runners;
         for (const runner of match.runners) runner.basic = 90;
         // Start each run with enough clear road for the entire intended trajectory.
@@ -407,7 +433,7 @@ for (const [hero, reach, ticks] of [
 test('forward dashes and blinks respect the running limit even when the targeted boss is farther ahead', () => {
   assert.equal(RAID_FRONT_Z, WAGON.z - 1.6);
   for (const [hero, skill, input] of [
-    ['rildin', 2, { dx: 0.3, dz: 1 }],
+    ['rildin', 2, undefined],
     ['kali', 3, { dx: 0.3, dz: 1 }],
     ['kaiken', 2, undefined],
     ['swift', 1, 'wagon'],
@@ -448,10 +474,24 @@ test('forward dashes and blinks respect the running limit even when the targeted
   }
 });
 
+test('Rildin and Kaiken can dash sideways with steering while touching the front edge', () => {
+  for (const hero of ['rildin', 'kaiken']) {
+    const { match, send } = battle(hero);
+    const runner = match.runners[0];
+    Object.assign(runner, { x: 0, z: RAID_FRONT_Z });
+    assert.ok(send(0, 'move', { side: 0.5, brake: 0 }));
+    assert.ok(send(0, 'cast', { skill: 2 }));
+    assert.equal(runner.dash.facing, Math.PI / 2);
+    while (runner.dash) match.step();
+    assert.ok(runner.x >= 3);
+    assert.ok(runner.z <= RAID_FRONT_Z);
+  }
+});
+
 test('a diagonal dash stops its body where its chase-frame path first touches either edge', () => {
   for (const side of [-1, 1]) {
     for (const sideGap of [0.1, 0.45]) {
-      const { match } = battle('rildin');
+      const { match } = battle('rildin', undefined, RAID_PASSIVES_VERSION);
       const runner = match.runners[0];
       const start = { x: side * (RAID_RUN_LIMIT_X - sideGap), z: RAID_FRONT_Z - 0.1 };
       Object.assign(runner, start);
@@ -871,7 +911,7 @@ test('an interrupted Piercing Shot ends its pose without firing later', () => {
     assert.ok(match.cast(0, 3, { dx: 1, dz: 0 }));
     const cue = match.actions.at(-1);
     advance(match, 4);
-    if (interrupt === 'cast') assert.ok(match.cast(0, 2, { dx: -1, dz: 0 }));
+    if (interrupt === 'cast') assert.ok(match.cast(0, 2));
     if (interrupt === 'stagger') caster.staggered = 1;
     if (interrupt === 'death') caster.respawn = 120;
     match.step();
@@ -900,7 +940,8 @@ test('Longshot lands separate arrows up close, slows with W and can still be hit
   assert.ok(match.cast(0, 1, { x: rival.x, z: rival.z }));
   match.step();
   assert.ok(rival.slowed > 0);
-  assert.ok(match.cast(0, 2, { dx: -1, dz: 0 }));
+  assert.ok(match.move(0, -1, 0));
+  assert.ok(match.cast(0, 2));
   assert.ok(match.cast(2, 1, 0));
   const before = caster.hp;
   match.step();
@@ -972,7 +1013,7 @@ test('a runner can hold a 56 m rear gap, then close with the wagon and attack it
 });
 test('leaps and backward dashes stop at the rear edge as the wagon moves', () => {
   for (const hero of ['hammer', 'rildin']) {
-    const { match } = battle(hero);
+    const { match } = battle(hero, undefined, RAID_PASSIVES_VERSION);
     const r = match.runners[0];
     r.z = RAID_REAR_Z;
     if (hero === 'hammer') {

@@ -24,6 +24,8 @@ export const RAID_LOCOMOTION = {
   roadMetresPerSecond: 6,
   runMetresPerSecond: 2.8,
   walkMetresPerSecond: -4.2,
+  reverseGroundMetresPerSecond: 1.8,
+  steeringDeadZone: 0.08,
   strafeMetresPerSecond: 4.8,
   brakeSeconds: 0.3,
   recoverSeconds: 0.4,

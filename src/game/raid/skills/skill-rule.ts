@@ -45,7 +45,12 @@ export type SkillInfo =
   | (RangedSkill<'direction', NonAttacking | DashPathAttack> & {
       readonly travelTicks: number;
       readonly aerialVolley?: true;
+      readonly steeringSince?: number;
     });
+
+export function usesSteering(rule: SkillInfo, rulesVersion: number) {
+  return 'steeringSince' in rule && rulesVersion >= (rule.steeringSince ?? Infinity);
+}
 
 export interface ResolvedCast {
   skill: Skill;

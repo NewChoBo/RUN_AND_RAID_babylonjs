@@ -21,7 +21,11 @@ export function createRaidFeature(match: RaidMatch): GameFeature<RaidPlayer> {
         if (!p || typeof p !== 'object' || !('side' in p) || typeof p.side !== 'number')
           return result(false);
         if ('brake' in p)
-          return result(typeof p.brake === 'number' && match.move(slot, p.side, p.brake));
+          return result(
+            typeof p.brake === 'number' &&
+              (!('retreat' in p) || typeof p.retreat === 'boolean') &&
+              match.move(slot, p.side, p.brake, 'retreat' in p && p.retreat === true),
+          );
         return result(
           'walk' in p && typeof p.walk === 'boolean' && match.move(slot, p.side, Number(p.walk)),
         );
@@ -48,7 +52,7 @@ export function createRaidFeature(match: RaidMatch): GameFeature<RaidPlayer> {
           );
         const caster = match.runners[slot];
         if (!caster) return result(false);
-        const kind = raidRunnerAimKind(caster, skill);
+        const kind = raidRunnerAimKind(caster, skill, match.rulesVersion);
         if (kind === 'direction')
           return result(
             !('target' in p) &&

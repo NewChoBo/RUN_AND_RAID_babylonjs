@@ -237,7 +237,7 @@ export function createRaidEffects(
         const runner = view.runners[cue.slot]!;
         const point = raidVisualRunnerPosition(runner, subtick, roadTick < view.tick + subtick);
         const phase = (age - (lunge ? lungeTicks : 0)) / 12;
-        const facing = Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z);
+        const facing = cue.facing ?? Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z);
         const direction = (cue.comboStep ?? 0) % 2 ? -1 : 1;
         swordCut.setEnabled(!runner.respawn && !actionLocked(runner) && phase >= 0 && phase < 1);
         swordCut.rotation.set(0.16, facing + direction * (phase - 0.5) * 2.8, direction * 0.28);
@@ -345,6 +345,7 @@ export function createRaidEffects(
         }
         sector.color = light.emissiveColor;
         sector.position.set(from.x, 0.1, from.z);
+        sector.rotation.y = cue.facing ?? 0;
         sector.scaling.setAll(ringSize * fade);
         sector.setEnabled(true);
       } else sector?.setEnabled(false);
@@ -398,7 +399,7 @@ export function createRaidEffects(
           const sweep =
             halfAngle === undefined
               ? a + (spiral ? angle : 0)
-              : Math.PI / 2 + halfAngle * ((2 * i) / (shards.length - 1) - 1);
+              : Math.PI / 2 - (cue.facing ?? 0) + halfAngle * ((2 * i) / (shards.length - 1) - 1);
           const spread = (area ? ringSize * 0.78 : 0.65 * strength) * (0.25 + t * 0.75);
           shard.position.set(
             x + Math.cos(sweep) * spread,

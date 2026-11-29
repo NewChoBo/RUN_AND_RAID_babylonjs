@@ -1,13 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   Animation,
   AnimationGroup,
+  LoadAssetContainerAsync,
   NullEngine,
   Scene,
   TransformNode,
   Vector3,
 } from '@babylonjs/core';
+import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
 import { RaidActionPlayback } from '../../src/platform/babylon/raid/actors/raid-action-playback.ts';
 import { raidGaitCycle } from '../../src/platform/babylon/raid/actors/raid-gait.ts';
@@ -19,6 +22,47 @@ import {
   raidRunnerPositionAfter,
 } from '../../src/game/raid/movement/runner-motion.ts';
 import { raidCameraPose } from '../../src/game/raid/movement/raid-sight.ts';
+
+test('Wanderer boot tips stay bound to the foot and a slash can overlay continuing strides', async (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const url = new URL(
+    '../../public/assets/raid/characters/rildin/models/rildin-rugged.glb',
+    import.meta.url,
+  );
+  const model = await LoadAssetContainerAsync(new Uint8Array(readFileSync(url)), scene, {
+    pluginExtension: '.glb',
+    pluginOptions: { gltf: { animationStartMode: 0, skipMaterials: true } },
+  });
+  model.addAllToScene();
+  const node = (name) => model.transformNodes.find((part) => part.name === 'Bip001 ' + name);
+  const toes = ['L Toe0', 'R Toe0'].map(node);
+  assert.ok(toes.every(Boolean));
+  const bind = toes.map((toe) => ({
+    offset: toe.position.clone(),
+    rotation: toe.rotationQuaternion.clone(),
+  }));
+  const motion = new ModelMotion(model.animationGroups, ['run', 'pulse', 'field']);
+  for (const clip of ['run', 'pulse', 'field']) {
+    for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+      motion.seek(clip, fraction, 0, false);
+      toes.forEach((toe, i) => {
+        assert.ok(toe.position.equalsWithEpsilon(bind[i].offset, 1e-6), clip);
+        assert.ok(Math.abs(toe.rotationQuaternion.dot(bind[i].rotation)) > 1 - 1e-6, clip);
+      });
+    }
+  }
+  const weapon = node('Prop1');
+  const shin = node('L Calf');
+  motion.seek('pulse', 0.25, 0, false);
+  const swing = weapon.rotationQuaternion.clone();
+  motion.gait('run', 0.18, 1 / 30, 0.8, true);
+  const stride = shin.rotationQuaternion.clone();
+  motion.gait('run', 0.28, 1 / 30, 0.8, true);
+  assert.ok(weapon.rotationQuaternion.equals(swing));
+  assert.ok(!shin.rotationQuaternion.equals(stride));
+});
 
 test('a knock-up starts at the current jump or knock-up height and lands on its last tick', () => {
   const m = new RaidMatch(['theresa', 'theresa', 'longshot', 'hammer']);
@@ -58,7 +102,7 @@ test('a thrown hammer interrupts airborne Rolling Shot and lets the archer fall 
   assert.ok(m.cast(0, 3, archer.slot));
   const release = m.actions.at(-1).releaseTick;
   while (m.tick < release - 5) m.step();
-  assert.ok(m.cast(archer.slot, 2, { dx: 0, dz: 1 }));
+  assert.ok(m.cast(archer.slot, 2));
   let impactHeight;
   while (!archer.stunned && m.tick < release + 20) {
     impactHeight = raidRunnerHeight(archer, 1);

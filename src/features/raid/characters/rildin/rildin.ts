@@ -1,12 +1,17 @@
 import { stats, chainSlash, advance, unboundSword } from './tuning.ts';
 import {
   defineHero,
+  type CombatRead,
   type HeroCombat,
   type HeroEvents,
 } from '../../../../game/raid/heroes/hero-definition.ts';
 import type { RaidRunner, Skill } from '../../../../game/raid/raid-view.ts';
 import { RAID_HZ } from '../../../../game/raid/raid-rules.ts';
 import { RAID_BASIC_HALF_ANGLE } from '../../../../game/raid/movement/raid-sight.ts';
+import {
+  RAID_REVERSE_MOVEMENT_VERSION,
+  RAID_STEERING_CAST_VERSION,
+} from '../../../../game/raid/raid-version.ts';
 
 import { noAttack, type AreaAttack } from '../../../../game/raid/skills/attack-rule.ts';
 import { stun } from '../../../../game/raid/combat/raid-control.ts';
@@ -15,12 +20,18 @@ function swordReachBonus(runner: RaidRunner, tick: number) {
   return (runner.heroView.empoweredUntil ?? 0) > tick ? unboundSword.reachBonus : 0;
 }
 
+function slashRearward(combat: CombatRead) {
+  if (combat.rulesVersion >= RAID_REVERSE_MOVEMENT_VERSION) return combat.self.retreat;
+  return combat.rulesVersion >= RAID_STEERING_CAST_VERSION && combat.self.brake >= 0.5;
+}
+
 const chainAttack: AreaAttack<'cast'> = {
   kind: 'area',
   on: 'cast',
   area: {
     kind: 'sector',
     halfAngle: RAID_BASIC_HALF_ANGLE,
+    rearward: slashRearward,
     belowHeight: chainSlash.maxHeight,
     radius: (combat) => chainSlash.reach + swordReachBonus(combat.self, combat.tick()),
   },
@@ -70,7 +81,10 @@ export const rildin = defineHero(
       kind: 'pulse',
       attack: chainAttack,
       apply(combat, _cast, state) {
-        combat.record(0, combat.self, undefined, { comboStep: state.view.slashes + 1 });
+        combat.record(0, combat.self, undefined, {
+          comboStep: state.view.slashes + 1,
+          ...(slashRearward(combat) && { facing: Math.PI }),
+        });
         if (++state.view.slashes < chainSlash.limit) {
           combat.self.basic = 0;
           if (state.view.slashes === 1) state.slashUntil = combat.tick() + chainSlash.windowTicks;
@@ -91,6 +105,7 @@ export const rildin = defineHero(
       kind: 'direction',
       range: advance.reach,
       travelTicks: advance.travelTicks,
+      steeringSince: RAID_STEERING_CAST_VERSION,
       attack: noAttack,
       apply(combat, _cast, state) {
         if (++state.strides < 2) {

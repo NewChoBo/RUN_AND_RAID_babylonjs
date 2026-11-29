@@ -13,7 +13,7 @@ import { createRaidFeature } from '../../src/game/raid/session/raid-feature.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 
 test('four-player replay resolves drag-out from the same accepted inputs as the host', () => {
-  const seats = ['longshot', 'hof', 'alice', 'theresa'].map((hero, actor) => ({
+  const seats = ['kaiken', 'hof', 'alice', 'theresa'].map((hero, actor) => ({
     hero,
     actor: actor + 1,
   }));
@@ -28,13 +28,13 @@ test('four-player replay resolves drag-out from the same accepted inputs as the 
     assert.ok(host.enqueue(actor, { seq: 1, action: 'cast', payload }));
   assert.ok(peer.replay(host.advance(1)));
   for (const [actor, skill] of [
-    [1, 2],
+    [1, 1],
     [2, 1],
     [3, 2],
   ])
     assert.ok(host.enqueue(actor, { seq: 2, action: 'cast', payload: { skill, repeat: true } }));
   assert.ok(peer.replay(host.advance(3)));
-  assert.ok(host.match.runners[0].dash);
+  assert.ok(host.match.actions.some((cue) => cue.slot === 0 && cue.skill === 1));
   assert.equal(host.match.runners[2].heroView.turrets.length, 2);
   assert.ok(host.match.runners[0].barrier);
   assert.deepEqual(peer.match.runners, host.match.runners);
@@ -50,16 +50,16 @@ function battle(hero) {
 }
 
 test('directional quick cast keeps a successful bearing across misses, team pings and malformed commands', () => {
-  const { match, cast, r } = battle('longshot');
-  assert.equal(cast({ skill: 2, repeat: true }), false);
+  const { match, cast, r } = battle('kaiken');
+  assert.equal(cast({ skill: 1, repeat: true }), false);
   assert.ok(cast({ skill: 0, dx: -2, dz: 1 }));
   assert.ok(match.callTarget(0, 'wagon'));
-  assert.equal(cast({ skill: 2, dx: 0, dz: 0 }), false);
-  assert.equal(cast({ skill: 2, repeat: true, dx: 1 }), false);
-  assert.equal(r.cooldowns[2], 0);
-  assert.ok(cast({ skill: 2, repeat: true }));
-  assert.ok(r.dash.to.x < r.x && r.dash.to.z > r.z);
-  assert.equal(cast({ skill: 2, repeat: true }), false);
+  assert.equal(cast({ skill: 1, dx: 0, dz: 0 }), false);
+  assert.equal(cast({ skill: 1, repeat: true, dx: 1 }), false);
+  assert.equal(r.cooldowns[1], 0);
+  assert.ok(cast({ skill: 1, repeat: true }));
+  assert.equal(match.actions.at(-1).facing, Math.atan2(-2, 1));
+  assert.equal(cast({ skill: 1, repeat: true }), false);
 });
 
 test('ground quick cast reuses relative distance and direction after the runner moves, including zero offset', () => {

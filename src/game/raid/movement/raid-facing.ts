@@ -1,5 +1,18 @@
 import { attackTiming } from '../../../content/raid/balance/attack-timing.ts';
 import type { RaidAction, RaidAim, RaidPoint, RaidRunner } from '../raid-view.ts';
+import { RAID_LOCOMOTION } from '../raid-rules.ts';
+
+type Steering = Pick<RaidRunner, 'side' | 'brake' | 'retreat'>;
+
+export function raidSteeringYaw(runner: Steering) {
+  const side = Math.abs(runner.side) < RAID_LOCOMOTION.steeringDeadZone ? 0 : runner.side;
+  if (runner.retreat) return Math.atan2(side, -runner.brake);
+  return (Math.sign(side) * Math.PI) / 2;
+}
+
+export function raidMovementFacing(runner: RaidRunner) {
+  return runner.walkBackward ? raidSteeringYaw(runner) : runner.side * 0.25;
+}
 
 export function raidActionTicks(a: RaidAction) {
   // Full Moon starts along the current facing, including the tail of either original sword cast.
@@ -52,5 +65,5 @@ export function raidActionFacing(r: RaidRunner, active?: RaidAction) {
 }
 
 export function raidFacing(r: RaidRunner, active?: RaidAction) {
-  return raidActionFacing(r, active) ?? r.side * 0.25;
+  return raidActionFacing(r, active) ?? raidMovementFacing(r);
 }

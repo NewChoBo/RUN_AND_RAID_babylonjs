@@ -45,7 +45,8 @@ test('wind follows the actual ground dash, disappears on early recast, and reuse
   assert.ok(!second.isEnabled());
 
   const rematch = new RaidMatch('rildin');
-  assert.ok(rematch.cast(0, 2, { dx: -1, dz: 0 }));
+  assert.ok(rematch.move(0, -1, 0));
+  assert.ok(rematch.cast(0, 2));
   rematch.step();
   draw(rematch, 0.5);
   assert.ok(wind.isEnabled() && wind.rotation.y < 0);
@@ -65,7 +66,7 @@ test('Swift and Kaiken retain distinct shoulder ribbons when pooled meshes chang
     const [runner, , enemy] = match.runners;
     enemy.x = runner.x + 3;
     enemy.z = runner.z;
-    const aim = hero === 'swift' ? enemy.slot : hero === 'rildin' ? { dx: 1, dz: 0 } : undefined;
+    const aim = hero === 'swift' ? enemy.slot : undefined;
     assert.ok(match.cast(0, hero === 'swift' ? 1 : 2, aim));
     match.step();
     draw(match, 0.5);
@@ -172,7 +173,8 @@ test('recoil, airborne volleys and shadow blades retain their own effects', (t) 
   ]) {
     const match = new RaidMatch(hero);
     match.runners[0].rage = 100;
-    assert.ok(match.cast(0, skill, { dx: 1, dz: 0 }));
+    if (hero === 'longshot') assert.ok(match.move(0, 1, 0));
+    assert.ok(match.cast(0, skill, hero === 'longshot' ? undefined : { dx: 1, dz: 0 }));
     assert.ok(match.runners[0].dash);
     match.step();
     draw(match, 0.5);

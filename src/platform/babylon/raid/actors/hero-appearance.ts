@@ -16,7 +16,6 @@ export interface HeroAppearance {
   sprite: string;
   equipment?: 'warhammer' | 'staff' | 'rapier' | 'saber' | 'quiver' | 'shieldBlade' | 'crystal';
   barHeight?: number;
-  empoweredMesh?: string;
   spinClip?: 'field' | 'fury';
   dashClip?: 'field' | 'fury';
   dashTrail?: 'shadowBlades';
@@ -57,7 +56,7 @@ export const appearance: Record<HeroKit, HeroAppearance> = {
   },
   alice: { cape: '#f0cb8b', sprite: 'magic_01', particles: 'spiral' },
   kali: { cape: '#713594', sprite: 'twirl_01', dashClip: 'fury', dashTrail: 'shadowBlades' },
-  rildin: { cape: '#a12f29', sprite: 'spark_05', empoweredMesh: '2H_Sword' },
+  rildin: { cape: '#a12f29', sprite: 'spark_05' },
   kaiken: {
     cape: '#cfcedc',
     sprite: 'twirl_01',

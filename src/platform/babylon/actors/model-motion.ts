@@ -14,6 +14,7 @@ interface Clip {
   group: AnimationGroup;
   seconds: number;
   tracks: Track[];
+  legs: Track[];
 }
 
 /** Sample imported glTF tracks on the gameplay clock, including while seeking an attack. */
@@ -24,6 +25,7 @@ export class ModelMotion {
   private lastGait?: Clip;
   private gaitTime = 0;
   private gaitPhase = 0;
+  private gaitLayered = false;
 
   constructor(groups: readonly AnimationGroup[], names: readonly string[], locomotion = 'run') {
     for (const name of names) {
@@ -45,7 +47,12 @@ export class ModelMotion {
         return { rotation: true, animation, value, previous: Quaternion.Identity() };
       });
       const fps = tracks[0]!.animation.framePerSecond;
-      this.clips.set(name, { group, tracks, seconds: (group.to - group.from) / fps });
+      const legs = tracks.filter((_, index) =>
+        /^Bip001 [LR] (Thigh|Calf|Foot|Toe0(Nub)?)$/.test(
+          group.targetedAnimations[index]!.target.name,
+        ),
+      );
+      this.clips.set(name, { group, tracks, legs, seconds: (group.to - group.from) / fps });
     }
     const loop = this.clips.get(locomotion);
     if (locomotion !== 'run' && loop) this.clips.set('run', loop);
@@ -72,18 +79,27 @@ export class ModelMotion {
     this.sample(clip, (seconds % clip.seconds) / clip.seconds, dt);
   }
 
-  gait(name: string, seconds: number, dt: number, cycleSeconds?: number) {
+  gait(name: string, seconds: number, dt: number, cycleSeconds?: number, legsOnly = false) {
     const clip = this.clips.get(name) ?? this.clips.get('run');
     if (!clip) return;
     const cycle = cycleSeconds ?? clip.seconds;
     // Keep the supporting foot in phase when braking changes the cycle or the take.
     this.gaitPhase =
-      this.lastGait && this.playing === this.lastGait && seconds >= this.gaitTime
+      this.lastGait &&
+      (this.playing === this.lastGait || this.gaitLayered || legsOnly) &&
+      seconds >= this.gaitTime
         ? (this.gaitPhase + (seconds - this.gaitTime) / cycle) % 1
         : (seconds % cycle) / cycle;
     this.gaitTime = seconds;
     this.lastGait = clip;
-    this.sample(clip, this.gaitPhase, dt);
+    this.gaitLayered = legsOnly;
+    if (!legsOnly) {
+      this.sample(clip, this.gaitPhase, dt);
+      return;
+    }
+    // Keep the authored attack on the torso and weapon while the legs keep their stride.
+    const frame = clip.group.from + (clip.group.to - clip.group.from) * this.gaitPhase;
+    for (const track of clip.legs) track.value.copyFrom(track.animation.evaluate(frame));
   }
 
   seek(name: string, fraction: number, dt: number, blend = true) {

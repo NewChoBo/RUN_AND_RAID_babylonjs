@@ -4,13 +4,19 @@ import {
   raidActiveAction,
   raidAimFacing,
   raidFacing,
+  raidSteeringYaw,
 } from '../../src/game/raid/movement/raid-facing.ts';
-import { RaidMatch } from '../../src/game/raid/raid-match.ts';
+import { RaidMatch, raidRoadTravel } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
-import { RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
+import { RAID_HZ, RAID_LOCOMOTION, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
+import {
+  RAID_PASSIVES_VERSION,
+  RAID_REVERSE_MOVEMENT_VERSION,
+  RAID_STEERING_CAST_VERSION,
+} from '../../src/game/raid/raid-version.ts';
 
-function arena(hero) {
-  const match = new RaidMatch([hero, 'alice', 'hammer', 'longshot']);
+function arena(hero, rulesVersion) {
+  const match = new RaidMatch([hero, 'alice', 'hammer', 'longshot'], undefined, [], rulesVersion);
   for (const r of match.runners)
     Object.assign(r, { x: 0, z: 0, brake: 0.4, appliedBrake: 0.4, basic: 1000 });
   return match;
@@ -54,7 +60,7 @@ test('targeted casts face the selected body and Hammer keeps his takeoff heading
   assert.equal(m.actions.findLast((a) => a.slot === 0 && a.skill === 1).facing, -Math.PI / 2);
 });
 
-test('Vallet faces his shotgun, and a Longshot dash at the lane edge faces its original aim', () => {
+test('Vallet faces his shotgun, and a Longshot dash at the lane edge faces his steering input', () => {
   const m = arena('vallet'),
     r = m.runners[0];
   assert.ok(m.cast(0, 1, { dx: -1, dz: 0 }));
@@ -66,18 +72,93 @@ test('Vallet faces his shotgun, and a Longshot dash at the lane edge faces its o
   const dash = arena('longshot'),
     archer = dash.runners[0];
   archer.x = RAID_RUN_LIMIT_X;
-  assert.ok(dash.cast(0, 2, { dx: 1, dz: -1 }));
+  assert.ok(dash.move(0, 1, 1, true));
+  assert.ok(dash.cast(0, 2));
   assert.equal(archer.dash.from.x, archer.dash.to.x);
   assert.equal(raidFacing(archer), Math.atan2(1, -1));
 });
 
-test('Full Moon follows a backward Q or W through its final pose, then defaults to road forward', () => {
+test('WALK keeps the forward heading and points steering-driven dashes backward', () => {
+  for (const [hero, skill] of [
+    ['rildin', 2],
+    ['kaiken', 2],
+    ['longshot', 2],
+    ['magnus', 0],
+  ]) {
+    const match = arena(hero);
+    const runner = match.runners[0];
+    if (hero === 'magnus') {
+      runner.rage = 100;
+      assert.ok(match.cast(0, 3));
+    }
+    assert.ok(match.move(0, 0, 1, true));
+    for (let i = 0; i < 10; i++) match.step();
+    const start = runner.z;
+    assert.equal(raidFacing(runner), 0);
+    for (let i = 0; i < RAID_HZ; i++) match.step();
+    const groundTravel = runner.z - start + raidRoadTravel(RAID_HZ);
+    assert.ok(
+      Math.abs(
+        groundTravel - (RAID_LOCOMOTION.roadMetresPerSecond + RAID_LOCOMOTION.walkMetresPerSecond),
+      ) < 1e-8,
+    );
+    assert.ok(match.move(0, -1, 1, true));
+    const diagonal = Math.atan2(-1, -1);
+    assert.equal(raidFacing(runner), -0.25);
+    assert.equal(match.previewSkill(0, skill, null).kind, 'pulse');
+    assert.ok(match.cast(0, skill));
+    assert.ok(runner.dash.to.x < runner.x && runner.dash.to.z < runner.z);
+    assert.ok(Math.abs(raidFacing(runner) - diagonal) < 1e-8);
+    const takeoff = runner.z;
+    const tick = match.tick;
+    while (runner.dash) match.step();
+    assert.ok(runner.z + raidRoadTravel(match.tick - tick) < takeoff);
+  }
+});
+
+test('the automatic basic attack still picks the target ahead while WALK is held', () => {
+  const match = arena('hammer');
+  const [runner, , ahead, behind] = match.runners;
+  ahead.z = 1.7;
+  behind.z = -1.4;
+  runner.basic = 0;
+  assert.ok(match.move(0, 0, 1, true));
+  match.step();
+  const attack = match.actions.find((cue) => cue.slot === 0 && cue.skill === 'basic');
+  assert.ok(attack && attack.to.z > attack.from.z);
+});
+
+test('version 50 keeps the recorded backward walk when restoring its inputs', () => {
+  const match = arena('longshot', RAID_REVERSE_MOVEMENT_VERSION);
+  const archer = match.runners[0];
+  assert.ok(match.move(0, 0, 1, true));
+  for (let i = 0; i < 10; i++) match.step();
+  const start = archer.z;
+  for (let i = 0; i < RAID_HZ; i++) match.step();
+  assert.ok(archer.z + raidRoadTravel(RAID_HZ) < start);
+  assert.equal(raidFacing(archer), Math.PI);
+});
+
+test('version 49 keeps braking and Longshot’s directional E', () => {
+  const match = arena('longshot', RAID_STEERING_CAST_VERSION);
+  const archer = match.runners[0];
+  assert.ok(match.move(0, 0, 1, true));
+  for (let i = 0; i < 10; i++) match.step();
+  const start = archer.z;
+  for (let i = 0; i < RAID_HZ; i++) match.step();
+  assert.ok(archer.z + raidRoadTravel(RAID_HZ) > start);
+  assert.equal(raidFacing(archer), 0);
+  assert.ok(match.cast(0, 2, { dx: 0, dz: -1 }));
+  assert.equal(raidFacing(archer), Math.PI);
+});
+
+test('version 48 Full Moon follows a backward Q or W through its final pose', () => {
   for (const [skill, duration] of [
     [0, 30],
     [1, 38],
   ]) {
     for (const ticks of [17, duration - 1, duration]) {
-      const m = arena('kaiken'),
+      const m = arena('kaiken', RAID_PASSIVES_VERSION),
         r = m.runners[0];
       assert.ok(m.cast(0, skill, { dx: 0, dz: -1 }));
       for (let i = 0; i < ticks; i++) m.step();
@@ -91,7 +172,7 @@ test('Full Moon follows a backward Q or W through its final pose, then defaults 
   }
 });
 
-test('a host and peer keep a sideways W until the following E without an unseen basic', () => {
+test('a host and peer follow held steering for E after a W in the opposite direction', () => {
   const seats = ['kaiken', 'alice', 'hammer', 'longshot'].map((hero, i) => ({
     hero,
     actor: i + 1,
@@ -109,9 +190,14 @@ test('a host and peer keep a sideways W until the following E without an unseen 
   for (let i = 0; i < 4; i++) assert.ok(peer.replay(host.advance(6)));
   assert.ok(host.match.projectiles.some((shot) => shot.caster === slot && shot.skill === 1));
   assert.ok(!host.match.actions.some((c) => c.skill === 'basic' && c.slot === slot));
-  assert.ok(host.enqueue(1, { seq: 2, action: 'cast', payload: { skill: 2 } }));
+  assert.ok(
+    host.enqueue(1, { seq: 2, action: 'move', payload: { side: 1, brake: 1, retreat: true } }),
+  );
+  assert.ok(host.enqueue(1, { seq: 3, action: 'cast', payload: { skill: 2 } }));
   assert.ok(peer.replay(host.advance(1)));
-  assert.equal(host.match.runners[slot].dash.facing, -Math.PI / 2);
+  const runner = host.match.runners[slot];
+  assert.equal(raidSteeringYaw(runner), Math.atan2(1, -1));
+  assert.ok(Math.abs(runner.dash.facing - raidSteeringYaw(runner)) < 1e-8);
   assert.deepEqual(peer.match.runners[slot].dash, host.match.runners[slot].dash);
   assert.deepEqual(peer.match.actions, host.match.actions);
 });

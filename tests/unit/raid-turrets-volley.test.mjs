@@ -25,9 +25,11 @@ test('Rolling Shot moves on the selected course heading during the original flip
   const farHealth = far.hp;
   const health = enemy.hp,
     start = { x: archer.x, z: archer.z };
-  const aim = m.previewSkill(0, 2, { x: 1, z: 0 });
-  assert.deepEqual(aim.dash.end, { x: 5, z: 0 });
-  assert.ok(m.cast(0, 2, { dx: 1, dz: 0 }));
+  assert.ok(m.move(0, 1, 0));
+  const aim = m.previewSkill(0, 2, null);
+  assert.equal(aim.dash.end.x, 5);
+  assert.ok(Math.abs(aim.dash.end.z) < 1e-9);
+  assert.ok(m.cast(0, 2));
   const releases = [],
     impacts = [];
   for (let i = 1; i <= 45; i++) {
@@ -49,13 +51,14 @@ test('Rolling Shot moves on the selected course heading during the original flip
   assert.equal(health - enemy.hp, 5 * raidChampionDamage(enemy.hero, 'magic', 13));
   assert.equal(far.hp, farHealth); // Jade stayed outside the flight path.
 });
-test('airborne casts inherit jump height, retreat on a backward aim and stop firing if interrupted', () => {
+test('airborne casts inherit jump height, retreat on backward input and stop firing if interrupted', () => {
   const m = arena(['longshot', 'hof', 'hammer', 'jade']),
     r = m.runners[0];
   assert.ok(m.jump(0));
   advance(m, 6);
   const height = raidRunnerHeight(r);
-  assert.ok(m.cast(0, 2, { dx: 0, dz: -1 }));
+  assert.ok(m.move(0, 0, 1, true));
+  assert.ok(m.cast(0, 2));
   assert.equal(raidRunnerHeight(r), height);
   advance(m, 7);
   assert.ok(r.z < 0 && r.heroView.airArrows.length === 1);
@@ -65,9 +68,10 @@ test('airborne casts inherit jump height, retreat on a backward aim and stop fir
   assert.equal(r.heroView.airArrows.length, 0);
   r.cooldowns[2] = 0;
   r.x = RAID_RUN_LIMIT_X - 0.5;
-  const aim = m.previewSkill(0, 2, { x: r.x + 1, z: r.z });
+  assert.ok(m.move(0, 1, 0));
+  const aim = m.previewSkill(0, 2, null);
   assert.equal(aim.dash.end.x, RAID_RUN_LIMIT_X);
-  assert.ok(m.cast(0, 2, { dx: 1, dz: 0 }));
+  assert.ok(m.cast(0, 2));
   advance(m, 45);
   assert.equal(r.x, aim.dash.end.x);
 });

@@ -37,7 +37,11 @@ import {
   raidBarrierDiameter,
 } from '../../../../features/raid/combat-feedback/raid-barrier.ts';
 import { ModelMotion } from '../../actors/model-motion.ts';
-import { raidActiveAction, raidActionFacing } from '../../../../game/raid/movement/raid-facing.ts';
+import {
+  raidActiveAction,
+  raidActionFacing,
+  raidMovementFacing,
+} from '../../../../game/raid/movement/raid-facing.ts';
 import {
   RAID_JUMP_TICKS,
   raidBrakeAfter,
@@ -142,7 +146,6 @@ export function createRaidActor(
   let settledFall: ModelMotion | undefined;
   let endingLeap: { clip: string; start: number } | undefined;
   let playback = new RaidActionPlayback();
-  let greatsword: TransformNode | undefined;
   let bladeTrail: ReturnType<typeof createSwordAfterimage>;
   let current: Awaited<ReturnType<typeof loadModel>> | undefined;
   let requested: string | undefined;
@@ -160,7 +163,6 @@ export function createRaidActor(
     motion = undefined;
     endingLeap = undefined;
     playback = new RaidActionPlayback();
-    greatsword = undefined;
     placeholder.setEnabled(true);
     hit.scaling.setAll(1);
     hit.position.y = capsuleHeight / 2;
@@ -193,8 +195,6 @@ export function createRaidActor(
             .scaleInPlace(1.15 / raidBarrierDiameter);
         } else bar.position.y = defaultBarHeight * RAID_MODEL_SCALE;
         loading = undefined;
-        if (art.empoweredMesh)
-          greatsword = rig.getChildMeshes().find((mesh) => mesh.name === art.empoweredMesh);
         placeholder.setEnabled(false);
         return true;
       },
@@ -366,7 +366,6 @@ export function createRaidActor(
         : 0;
     rig.rotation.z = r.stunned ? 0 : 0.26 * Math.min(1, r.staggered / 4);
     if (!current) return;
-    if (greatsword) greatsword.scaling.setAll((r.heroView.empoweredUntil ?? 0) > tick ? 1.45 : 1);
     if (waitingSeconds !== undefined) {
       bladeTrail?.hide();
       endingLeap = undefined;
@@ -419,7 +418,7 @@ export function createRaidActor(
     const groundedStun = r.stunned > 0 && !r.jumping && !r.leap;
     const cue = pose?.cue ?? active;
     const facing = groundedStun ? undefined : (aimFacing ?? raidActionFacing(r, cue));
-    function drawGait() {
+    function drawGait(legsOnly = false) {
       if (!motion) return;
       const brake = groundedStun ? 0 : raidBrakeAfter(r, subtick);
       const run = modeClip('shieldRun', 'run');
@@ -432,6 +431,7 @@ export function createRaidActor(
         now / RAID_HZ + r.slot * 0.13,
         dt,
         raidGaitCycle(runSeconds, takeSeconds, brake, r.side),
+        legsOnly,
       );
     }
     let swing: WeaponSwing | undefined;
@@ -486,6 +486,8 @@ export function createRaidActor(
       );
     } else if (pose && !(hero === 'longshot' && pose.cue.skill === 2)) {
       motion?.once(pose.clip, ((now - pose.start) / RAID_HZ) * (pose.cue.basicSpeed ?? 1), dt);
+      if (hero === 'rildin' && pose.cue.skill === 0 && !r.jumping && endingSeconds === undefined)
+        drawGait(true);
       if (pose.clip !== 'run' && pose.cue.phase !== 'spin') swing = pose.cue;
     } else if (r.jumping)
       motion?.once(
@@ -512,7 +514,7 @@ export function createRaidActor(
     )
       rig.rotation.y = facing;
     else {
-      const turn = (groundedStun ? 0 : (facing ?? r.side * 0.25)) - rig.rotation.y;
+      const turn = (groundedStun ? 0 : (facing ?? raidMovementFacing(r))) - rig.rotation.y;
       rig.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 20));
     }
     bladeTrail?.draw(swing, now, root.position, (r.heroView.empoweredUntil ?? 0) > tick);

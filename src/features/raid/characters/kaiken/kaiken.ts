@@ -8,6 +8,8 @@ import {
   swordWaveHit,
 } from './tuning.ts';
 import { defineHero } from '../../../../game/raid/heroes/hero-definition.ts';
+import { raidSteeringYaw } from '../../../../game/raid/movement/raid-facing.ts';
+import { RAID_STEERING_CAST_VERSION } from '../../../../game/raid/raid-version.ts';
 
 import { projectile, spin } from '../../../../game/raid/skills/skill-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../../../../game/raid/heroes/hero-definition.ts';
@@ -70,7 +72,10 @@ export const kaiken = defineHero(stats, () => new Kaiken(), [
         combat.finishDash();
         return;
       }
-      const yaw = combat.facing();
+      const yaw =
+        combat.rulesVersion >= RAID_STEERING_CAST_VERSION
+          ? raidSteeringYaw(combat.self)
+          : combat.facing();
       combat.dash(
         2,
         {

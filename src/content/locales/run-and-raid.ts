@@ -316,7 +316,7 @@ export const raidText = defineMessages(
     abyssInfo:
       'Silence enemies or pull them in. Your skills deal 25% more damage to enemies hit within five metres of you. Into the Abyss prevents incoming damage for two seconds.',
     longshotInfo:
-      'Fire a spread of arrows, slow enemies with arrow rain and fly in the aimed direction while firing five arrows below.',
+      'Fire a spread of arrows, slow enemies with arrow rain and fly in your movement direction while firing five arrows below.',
     jadeInfo:
       'Holding the orb grants 12.5 magic resistance and 10% magic penetration. Send it to an ally to shield them. Discharge and fork lightning from its bearer, or chain it through allies and enemies.',
     blue: 'Your team',

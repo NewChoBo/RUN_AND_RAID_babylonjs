@@ -9,7 +9,11 @@ import { noAttack } from '../../../../game/raid/skills/attack-rule.ts';
 import { RAID_HZ } from '../../../../game/raid/raid-rules.ts';
 import { taunt } from '../../../../game/raid/combat/raid-control.ts';
 import { RaidEffectKind } from '../../../../game/raid/combat/raid-effect-kind.ts';
-import { RAID_PASSIVES_VERSION } from '../../../../game/raid/raid-version.ts';
+import {
+  RAID_PASSIVES_VERSION,
+  RAID_REVERSE_MOVEMENT_VERSION,
+} from '../../../../game/raid/raid-version.ts';
+import { raidSteeringYaw } from '../../../../game/raid/movement/raid-facing.ts';
 
 const modeBarrier = { hpRatio: 0.05, seconds: 2, legacyAmount: 10 } as const;
 
@@ -67,7 +71,12 @@ export const magnus = defineHero(
       },
       apply(c, cast, state) {
         if (state.view.shieldMode) {
-          c.dash(cast.skill, { x: c.self.x, z: c.self.z + 5 }, 8);
+          const yaw = c.rulesVersion >= RAID_REVERSE_MOVEMENT_VERSION ? raidSteeringYaw(c.self) : 0;
+          c.dash(
+            cast.skill,
+            { x: c.self.x + 5 * Math.sin(yaw), z: c.self.z + 5 * Math.cos(yaw) },
+            8,
+          );
           return;
         }
         for (const id of c.enemies(c.self, 3))

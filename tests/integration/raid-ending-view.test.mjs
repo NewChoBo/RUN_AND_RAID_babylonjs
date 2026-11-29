@@ -38,7 +38,8 @@ function terminal(match, extra = {}) {
 test('ending presentation lands active leaps, dashes and jet flight, and never resurrects a defeated runner', () => {
   const match = new RaidMatch(['longshot', 'hof', 'hammer', 'jade']);
   const [archer, pilot, hammer, down] = match.runners;
-  assert.ok(match.cast(archer.slot, 2, { dx: 1, dz: 0 }));
+  assert.ok(match.move(archer.slot, 1, 0));
+  assert.ok(match.cast(archer.slot, 2));
   assert.ok(match.jump(pilot.slot, true));
   assert.ok(match.cast(hammer.slot, 1, { x: hammer.x, z: hammer.z + 3 }));
   for (let i = 0; i < 5; i++) match.step();

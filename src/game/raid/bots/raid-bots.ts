@@ -1,5 +1,6 @@
 import { actionLocked } from '../combat/raid-control.ts';
-import { RAID_RUN_LIMIT_X } from '../raid-rules.ts';
+import { RAID_REVERSE_MOVEMENT_VERSION } from '../raid-version.ts';
+import { RAID_LOCOMOTION, RAID_RUN_LIMIT_X } from '../raid-rules.ts';
 import { wagonCenter, wagonContact } from '../arena/wagon.ts';
 import {
   RAID_COUNTERS,
@@ -102,7 +103,15 @@ function pillarEscapeX(counter: RaidCounter, danger: RaidCounterCell, runnerX: n
 export function driveRaidBots(
   view: Pick<
     RaidMatch,
-    'runners' | 'damage' | 'tick' | 'hazard' | 'calls' | 'canTarget' | 'canShield' | 'skillRange'
+    | 'runners'
+    | 'damage'
+    | 'tick'
+    | 'hazard'
+    | 'calls'
+    | 'canTarget'
+    | 'canShield'
+    | 'skillRange'
+    | 'rulesVersion'
   >,
   send: RaidOrder,
   humanSlots: ReadonlySet<number> = soloSlot,
@@ -153,14 +162,14 @@ export function driveRaidBots(
     }
     // Ranged runners need their duel target in front of them to land a basic attack.
     const keepDistance = target && r.stats.reach >= 8 && target.z - r.z <= Math.abs(target.x - r.x);
+    const movementCall = call && 'movement' in call ? call.movement : undefined;
+    const retreat = movementCall
+      ? movementCall === 'retreat'
+      : !keepDistance && !target && partner.respawn > 0 && r.hp < 40 && r.z > 0;
     send(r.slot, 'move', {
       side,
-      brake:
-        call && 'movement' in call
-          ? Number(call.movement === 'retreat')
-          : keepDistance
-            ? 0.4
-            : Number(!target && partner.respawn > 0 && r.hp < 40 && r.z > 0),
+      brake: !movementCall && keepDistance ? 0.4 : Number(retreat),
+      ...(retreat && view.rulesVersion >= RAID_REVERSE_MOVEMENT_VERSION && { retreat: true }),
     });
     const evade = counter?.kind === 'low' && arrival <= 16;
     if (evade) send(r.slot, 'jump', r.jetFuel !== undefined ? true : undefined);
@@ -277,7 +286,7 @@ export function driveRaidBots(
       skill = 2;
     else continue;
     if (raidSkill(r.hero, skill).requiresJump && !r.jumping) send(r.slot, 'jump');
-    const kind = raidAimKind(r.hero, skill);
+    const kind = raidAimKind(r.hero, skill, view.rulesVersion);
     if (kind === 'leap') send(r.slot, 'cast', { skill, ...leapAim });
     else if (kind === 'field') {
       const { range, radius } = view.skillRange(r.slot, skill);
@@ -293,19 +302,21 @@ export function driveRaidBots(
         z: carriage.z + (attack.kind === 'field' && attack.hit ? Math.min(ahead, radius) : ahead),
       };
       send(r.slot, 'cast', { skill, ...aimWithinRange(r, aim, range) });
-    } else if (
-      kind === 'direction' &&
-      r.hero === 'longshot' &&
-      skill === 2 &&
-      needsEvasion &&
-      nearest
-    )
-      send(r.slot, 'cast', {
-        skill,
-        dx: r.x - nearest.x || (r.team ? 1 : -1),
-        dz: r.z - nearest.z,
-      });
-    else if (kind === 'direction') {
+    } else if (r.hero === 'longshot' && skill === 2 && needsEvasion && nearest) {
+      const dx = r.x - nearest.x;
+      const dz = r.z - nearest.z;
+      if (kind === 'direction') send(r.slot, 'cast', { skill, dx: dx || (r.team ? 1 : -1), dz });
+      else {
+        const gap = Math.hypot(dx, dz) || 1;
+        const brake = Math.max(0, -dz / gap);
+        send(r.slot, 'move', {
+          side: dx / gap,
+          brake,
+          ...(brake >= RAID_LOCOMOTION.steeringDeadZone && { retreat: true }),
+        });
+        send(r.slot, 'cast', { skill });
+      }
+    } else if (kind === 'direction') {
       const attack = raidSkill(r.hero, skill).attack;
       let origin: RaidPoint = r,
         aim: RaidPoint = target ?? carriage;

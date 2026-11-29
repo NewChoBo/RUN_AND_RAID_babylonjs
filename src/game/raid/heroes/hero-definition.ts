@@ -79,6 +79,7 @@ export interface HeroView {
   readonly rootDuration?: number;
 }
 export interface CombatRead {
+  readonly rulesVersion: number;
   readonly self: RaidRunner;
   tick(): number;
   readonly stats: HeroStats;
@@ -89,7 +90,6 @@ export interface CombatRead {
   height(runner: RaidRunner): number;
 }
 export interface HeroCombat extends CombatRead {
-  readonly rulesVersion: number;
   readonly self: Runner;
   skillCooldown(skill: Skill): number;
   facing(target?: RaidTarget): number;
@@ -97,7 +97,7 @@ export interface HeroCombat extends CombatRead {
     skill: Skill,
     point: RaidPoint,
     phase?: RaidAction['phase'],
-    detail?: Pick<RaidAction, 'lines' | 'comboStep'>,
+    detail?: Pick<RaidAction, 'lines' | 'comboStep' | 'facing'>,
   ): RaidAction;
   haste(slot: number, ticks: number): void;
   strike(

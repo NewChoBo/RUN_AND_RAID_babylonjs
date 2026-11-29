@@ -49,7 +49,12 @@ function validPayload(action: RaidCommandName, v: unknown) {
   if (!record(v)) return false;
   if (action === 'move')
     return (
-      finite(v.side) && Math.abs(v.side) <= 1 && finite(v.brake) && v.brake >= 0 && v.brake <= 1
+      finite(v.side) &&
+      Math.abs(v.side) <= 1 &&
+      finite(v.brake) &&
+      v.brake >= 0 &&
+      v.brake <= 1 &&
+      (!('retreat' in v) || v.retreat === true)
     );
   if (!integer(v.skill, 0, 3)) return false;
   if ('repeat' in v) return v.repeat === true;
@@ -131,8 +136,8 @@ export class RaidReplayRecorder {
     // Copy only fields consumed by the rules. Pointer payloads need not outlive dispatch.
     let payload = input ?? null;
     if (action === 'move') {
-      const { side, brake } = match.runners[slot]!;
-      payload = { side, brake };
+      const { side, brake, retreat } = match.runners[slot]!;
+      payload = { side, brake, ...(retreat && { retreat }) };
     } else if (action === 'cast' && record(input)) {
       const { skill, target, ally, x, z, dx, dz } = input;
       if ('repeat' in input) payload = { skill, repeat: true };

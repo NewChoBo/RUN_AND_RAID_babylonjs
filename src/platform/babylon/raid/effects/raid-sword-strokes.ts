@@ -56,7 +56,8 @@ const unboundSword: SwordStroke = {
     [0.94, 0xfff6c2, 0.82],
     [1, 0xffefad, 0.12],
   ],
-  tail: 3.5,
+  tail: 5,
+  extension: 0.85,
 };
 
 export function swordStroke(hero: RaidHero, skill: RaidAction['skill'], empowered: boolean) {

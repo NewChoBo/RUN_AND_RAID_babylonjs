@@ -11,6 +11,8 @@ import {
 import type { RaidAim, RaidPoint, RaidTarget, Skill } from '../raid-view.ts';
 import type { CombatRead } from '../heroes/hero-definition.ts';
 import type { ResolvedCast, SkillInfo } from './skill-rule.ts';
+import { usesSteering } from './skill-rule.ts';
+import { raidSteeringYaw } from '../movement/raid-facing.ts';
 
 export interface TargetRead extends CombatRead {
   targetPoint(id: RaidTarget, from?: RaidPoint): RaidPoint | null;
@@ -29,21 +31,29 @@ export function resolveSkill(
   rawDirection?: RaidDirection,
 ) {
   const { kind, attack } = rule;
+  const steering = usesSteering(rule, combat.rulesVersion);
   const area = attackArea(attack);
   const { range, radius } = measureSkill(rule, combat, skill);
   const target = kind === 'target' || kind === 'ward' ? id : undefined;
   const origin = rule.origin?.(combat) ?? combat.self;
   const point =
-    kind === 'pulse' ? origin : target === undefined ? ground : combat.targetPoint(target, origin);
+    kind === 'pulse' || steering
+      ? origin
+      : target === undefined
+        ? ground
+        : combat.targetPoint(target, origin);
   const metres = point ? distance(origin, point) : null;
   let status: RaidAim['status'] = 'ready';
+  const yaw = steering ? raidSteeringYaw(combat.self) : undefined;
   const direction =
-    kind === 'direction' && point
-      ? unitDirection(
-          rawDirection?.dx ?? point.x - combat.self.x,
-          rawDirection?.dz ?? point.z - combat.self.z,
-        )
-      : null;
+    yaw !== undefined
+      ? { dx: Math.sin(yaw), dz: Math.cos(yaw) }
+      : kind === 'direction' && point
+        ? unitDirection(
+            rawDirection?.dx ?? point.x - combat.self.x,
+            rawDirection?.dz ?? point.z - combat.self.z,
+          )
+        : null;
   if (!available) status = 'unavailable';
   else if (kind === 'direction') {
     if (!direction) status = 'needDirection';
@@ -77,9 +87,10 @@ export function resolveSkill(
     x: combat.self.x + direction.dx * range,
     z: combat.self.z + direction.dz * range,
   };
-  const roadTicks = 'travelTicks' in rule && !rule.aerialVolley ? rule.travelTicks : 0;
+  const roadTicks =
+    'travelTicks' in rule && (!rule.aerialVolley || combat.self.retreat) ? rule.travelTicks : 0;
   const preview: RaidAim = {
-    kind,
+    kind: steering ? 'pulse' : kind,
     status,
     origin,
     point,
@@ -126,8 +137,10 @@ export type SkillInput = RaidPoint | RaidTarget | RaidDirection;
 export function castInput(
   rule: SkillInfo,
   runner: RaidPoint,
-  input?: SkillInput,
+  input: SkillInput | undefined,
+  rulesVersion: number,
 ): { point: RaidPoint | null; target?: RaidTarget; direction?: RaidDirection } | null {
+  if (usesSteering(rule, rulesVersion)) return input === undefined ? { point: null } : null;
   switch (rule.kind) {
     case 'pulse':
       return input === undefined ? { point: null } : null;

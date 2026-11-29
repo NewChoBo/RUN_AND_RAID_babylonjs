@@ -131,6 +131,7 @@ test('each afterimage reaches the equipped, animated blade and resets between sw
   actor.rotation.y = 0.6;
   for (const [hero, skin, skill, clip] of [
     ['rildin', 'default', 0, 'pulse'],
+    ['rildin', 'rugged', 0, 'pulse'],
     ['kali', 'nurse', 0, 'pulse'],
     ['swift', 'default', 1, 'bolt'],
     ['kaiken', 'sin', 'basic', 'basic'],
@@ -151,6 +152,14 @@ test('each afterimage reaches the equipped, animated blade and resets between sw
     assert.ok(effect, hero + ' ' + skin);
     const ribbons = scene.meshes.filter((m) => m.name === hero + ' blade afterimage');
     assert.equal(ribbons.length, hero === 'kali' ? 2 : 1);
+    if (hero === 'rildin') {
+      effect.draw(undefined, 0, actor.position, true);
+      const blade = scene.getMeshByName('Rildin empowered blade edge');
+      assert.equal(blade.parent.name, 'Bip001 Prop1');
+      assert.ok(blade.isEnabled());
+      effect.draw(undefined, 1, actor.position, false);
+      assert.ok(!blade.isEnabled());
+    }
     let measured = 0;
     for (let tick = 0; tick <= 20; tick++) {
       motion.once(clip, tick / 30, 1 / 30);

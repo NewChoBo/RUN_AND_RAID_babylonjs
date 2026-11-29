@@ -119,6 +119,8 @@ await previewStaticHero('hammer', 'hammer/hammer#default.max');
 
 카운트다운 동안 네 주자는 정면을 보고 대기한다. 버드처럼 대기 클립이 없는 모델은 이동 클립의 첫 자세를 유지하고, 정적 모델은 기본 자세를 유지한다. 연습 주자 렌드·바스티온·라임은 각 KayKit 원본의 `Idle`을 사용한다. 스틱이나 이동 키로 미리 고른 방향은 출발 신호부터 적용한다.
 
+방랑자 릴딘의 신발 앞부분은 `Toe0`에 가중치가 있다. 이어 붙인 기본 MAX 동작의 신발은 `Foot` 본을 사용한다. 경기용 방랑자 GLB는 기본 동작을 재생할 때 발끝 본이 발에 대한 방랑자 스킨의 원래 위치와 회전을 유지하도록 보정한다.
+
 ### 전투 모션의 대조 방법
 
 Max Batch는 원본 장면별 FPS, 프레임당 틱, 시작·끝 틱, 미리보기 속도·실시간·반복 설정, 프레임 태그와 노트 키를 읽는다. 경기용 모션은 매 프레임 각 Skin 본의 정점 위치도 읽는다. 재생 시간은 `(끝 틱 − 시작 틱) / (프레임당 틱 × FPS)`로 구한다. Max 미리보기 속도는 편집기 설정으로 따로 보관한다. [Autodesk 시간 설정](https://help.autodesk.com/cloudhelp/2026/ENU/MAXScript-Help/files/MAXScript-Tools-and-Interaction/Interacting-with-the-3ds-Max/Time-Control/GUID-0E38D992-E687-4A0D-80BB-875F0BAD021E.html)

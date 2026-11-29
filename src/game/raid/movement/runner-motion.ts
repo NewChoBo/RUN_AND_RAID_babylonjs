@@ -33,30 +33,49 @@ export const raidLeapHeight = (fraction: number) =>
   RAID_LOCOMOTION.leapApexMetres * 4 * fraction * (1 - fraction);
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 // Metres per second relative to the wagon, from a free run to full braking.
-const { runMetresPerSecond: RUN_SPEED, walkMetresPerSecond: BRAKE_SPEED } = RAID_LOCOMOTION;
+const {
+  runMetresPerSecond: RUN_SPEED,
+  walkMetresPerSecond: BRAKE_SPEED,
+  reverseGroundMetresPerSecond: REVERSE_SPEED,
+  roadMetresPerSecond: ROAD_SPEED,
+} = RAID_LOCOMOTION;
 export const RAID_STRAFE_SPEED = RAID_LOCOMOTION.strafeMetresPerSecond;
-const forwardSpeed = (brake: number) => RUN_SPEED + (BRAKE_SPEED - RUN_SPEED) * brake;
+const brakeRange = RUN_SPEED - BRAKE_SPEED;
+const forwardSpeed = (brake: number) => RUN_SPEED - brakeRange * brake;
+const fullRetreatBrake = (RUN_SPEED + ROAD_SPEED + REVERSE_SPEED) / brakeRange;
 
 /** Intended stride speed over the road, before lane bounds and combat statuses. */
 export function raidGroundRunSpeed(brake: number, side: number) {
-  return Math.hypot(forwardSpeed(brake) + raidRoadTravel(RAID_HZ), side * RAID_STRAFE_SPEED);
+  return Math.hypot(forwardSpeed(brake) + ROAD_SPEED, side * RAID_STRAFE_SPEED);
 }
 
-// Full braking takes 0.30 s. Returning to a free run takes 0.40 s.
-function brakeTransitionTicks(r: RaidRunner) {
+function brakeDemand(r: RaidRunner) {
+  // Version 50's backward walk also had to make up the road scroll.
+  return r.walkBackward ? (RUN_SPEED + ROAD_SPEED + REVERSE_SPEED * r.brake) / brakeRange : r.brake;
+}
+
+// Reversing takes 0.30 s. Returning to a free run takes 0.40 s.
+function brakeTransitionTicks(r: RaidRunner, demand: number) {
+  const range = demand > 1 || r.appliedBrake > 1 ? fullRetreatBrake : 1;
   return (
-    (r.brake >= r.appliedBrake ? RAID_LOCOMOTION.brakeSeconds : RAID_LOCOMOTION.recoverSeconds) *
-    RAID_HZ
+    ((demand >= r.appliedBrake ? RAID_LOCOMOTION.brakeSeconds : RAID_LOCOMOTION.recoverSeconds) *
+      RAID_HZ) /
+    range
   );
 }
 export function raidBrakeAfter(r: RaidRunner, ticks: number) {
-  const step = ticks / brakeTransitionTicks(r);
-  return r.appliedBrake + clamp(r.brake - r.appliedBrake, -step, step);
+  const demand = brakeDemand(r);
+  const step = ticks / brakeTransitionTicks(r, demand);
+  return r.appliedBrake + clamp(demand - r.appliedBrake, -step, step);
 }
 function forwardTravel(r: RaidRunner, ticks: number) {
-  const rampTicks = Math.min(ticks, Math.abs(r.brake - r.appliedBrake) * brakeTransitionTicks(r));
+  const demand = brakeDemand(r);
+  const rampTicks = Math.min(
+    ticks,
+    Math.abs(demand - r.appliedBrake) * brakeTransitionTicks(r, demand),
+  );
   const meanSpeed = forwardSpeed((r.appliedBrake + raidBrakeAfter(r, rampTicks)) / 2);
-  return (meanSpeed * rampTicks + forwardSpeed(r.brake) * (ticks - rampTicks)) / RAID_HZ;
+  return (meanSpeed * rampTicks + forwardSpeed(demand) * (ticks - rampTicks)) / RAID_HZ;
 }
 // Wagon-relative rear boundary estimated from the distant chase frames in docs/CAMERA.md.
 export const RAID_REAR_Z = WAGON.z - 56;
@@ -163,7 +182,8 @@ export function raidRunnerPositionAfter(r: RaidRunner, ticks: number): RaidPoint
     const age = Math.min(duration, elapsed + ticks);
     if (dash?.aerialVolley) {
       const t = clamp((age - 3) / 33, 0, 1);
-      return { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
+      const point = { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
+      return dash.aerialRoadAnchored ? limitRaidPlacement(raidGroundPointAfter(point, age)) : point;
     }
     const t = age / duration;
     const end = dash ? (dash.formationTarget ?? to) : limitRaidPlacement(to, duration);
@@ -176,15 +196,21 @@ export function raidRunnerPositionAfter(r: RaidRunner, ticks: number): RaidPoint
   const movementBonus = (r.modifiers.moveSpeedPercent ?? 0) / 100;
   const seconds = r.respawn ? 0 : (ticks / RAID_HZ) * speed * (1 + movementBonus);
   const stride = RAID_STRAFE_SPEED * seconds;
-  const travel = r.respawn ? 0 : forwardTravel(r, ticks) * speed;
+  const road = raidRoadTravel(ticks);
+  const unmodified = forwardTravel(r, ticks);
+  const relativeTravel = unmodified * speed;
+  const travel =
+    r.walkBackward || r.appliedBrake > 1
+      ? (unmodified + road) * speed * (1 + movementBonus) - road
+      : relativeTravel + (relativeTravel + road) * movementBonus;
   return {
     x: runAxis(r.x, r.side * stride, -RAID_RUN_LIMIT_X, RAID_RUN_LIMIT_X, stride),
     z: runAxis(
       r.z,
-      r.respawn ? 0 : travel + (travel + raidRoadTravel(ticks)) * movementBonus,
+      r.respawn ? 0 : travel,
       RAID_REAR_Z,
       RAID_FRONT_Z,
-      -BRAKE_SPEED * seconds,
+      -Math.min(BRAKE_SPEED, forwardSpeed(r.appliedBrake)) * seconds,
     ),
   };
 }

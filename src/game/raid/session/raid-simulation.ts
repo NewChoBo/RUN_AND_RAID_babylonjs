@@ -26,10 +26,15 @@ export class RaidSimulation {
   dispatch = (slot: number, action: RaidCommandName, payload?: unknown) => {
     if (!this.#recorder || !this.#humans.has(slot)) return this.#apply(slot, action, payload);
     const runner = this.match.runners[slot]!;
-    const side = runner.side,
-      brake = runner.brake;
+    const { side, brake, retreat } = runner;
     const accepted = this.#apply(slot, action, payload);
-    if (accepted && (action !== 'move' || side !== runner.side || brake !== runner.brake))
+    if (
+      accepted &&
+      (action !== 'move' ||
+        side !== runner.side ||
+        brake !== runner.brake ||
+        retreat !== runner.retreat)
+    )
       this.#recorder.order(this.match, slot, action, payload);
     return accepted;
   };

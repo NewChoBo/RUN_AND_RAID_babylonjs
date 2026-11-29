@@ -25,6 +25,7 @@ export interface RaidDash {
   readonly formationTarget?: RaidPoint;
   target?: RaidTarget;
   readonly aerialVolley?: boolean;
+  readonly aerialRoadAnchored?: true;
   readonly takeoffHeight?: number;
   readonly struck?: RaidTarget[];
 }
@@ -159,6 +160,10 @@ export interface Runner extends RaidPawn {
   lastWard: number | null;
   side: number;
   brake: number;
+  /** Aim a steering-driven skill backward while the WALK control is held. */
+  retreat: boolean;
+  /** Version 50 also applied that intent to ordinary locomotion. */
+  walkBackward: boolean;
   appliedBrake: number;
   jumping: number;
   // Both endpoints describe fixed road positions in the wagon frame at takeoff.
