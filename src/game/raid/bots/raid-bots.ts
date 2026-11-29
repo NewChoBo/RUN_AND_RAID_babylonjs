@@ -1,6 +1,7 @@
 import { actionLocked } from '../combat/raid-control.ts';
 import { RAID_REVERSE_MOVEMENT_VERSION } from '../raid-version.ts';
-import { RAID_LOCOMOTION, RAID_RUN_LIMIT_X } from '../raid-rules.ts';
+import { RAID_RUN_LIMIT_X } from '../raid-rules.ts';
+import { raidMovementInput } from '../movement/raid-movement-input.ts';
 import { wagonCenter, wagonContact } from '../arena/wagon.ts';
 import {
   RAID_COUNTERS,
@@ -166,11 +167,12 @@ export function driveRaidBots(
     const retreat = movementCall
       ? movementCall === 'retreat'
       : !keepDistance && !target && partner.respawn > 0 && r.hp < 40 && r.z > 0;
-    send(r.slot, 'move', {
-      side,
-      brake: !movementCall && keepDistance ? 0.4 : Number(retreat),
-      ...(retreat && view.rulesVersion >= RAID_REVERSE_MOVEMENT_VERSION && { retreat: true }),
-    });
+    const brake = !movementCall && keepDistance ? 0.4 : Number(retreat);
+    send(
+      r.slot,
+      'move',
+      raidMovementInput(side, brake, retreat && view.rulesVersion >= RAID_REVERSE_MOVEMENT_VERSION),
+    );
     const evade = counter?.kind === 'low' && arrival <= 16;
     if (evade) send(r.slot, 'jump', r.jetFuel !== undefined ? true : undefined);
     else if (r.air?.thrust) send(r.slot, 'jump', false);
@@ -309,11 +311,7 @@ export function driveRaidBots(
       else {
         const gap = Math.hypot(dx, dz) || 1;
         const brake = Math.max(0, -dz / gap);
-        send(r.slot, 'move', {
-          side: dx / gap,
-          brake,
-          ...(brake >= RAID_LOCOMOTION.steeringDeadZone && { retreat: true }),
-        });
+        send(r.slot, 'move', raidMovementInput(dx / gap, brake, true));
         send(r.slot, 'cast', { skill });
       }
     } else if (kind === 'direction') {

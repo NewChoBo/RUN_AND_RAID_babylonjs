@@ -8,7 +8,10 @@ import {
   swordWaveHit,
 } from './tuning.ts';
 import { defineHero } from '../../../../game/raid/heroes/hero-definition.ts';
-import { raidSteeringYaw } from '../../../../game/raid/movement/raid-facing.ts';
+import {
+  raidDirectionFromYaw,
+  raidPointAlongDirection,
+} from '../../../../game/raid/movement/raid-movement-input.ts';
 import { RAID_STEERING_CAST_VERSION } from '../../../../game/raid/raid-version.ts';
 
 import { projectile, spin } from '../../../../game/raid/skills/skill-effects.ts';
@@ -64,24 +67,19 @@ export const kaiken = defineHero(stats, () => new Kaiken(), [
   {
     kind: 'pulse',
     range: fullMoon.range,
+    steeringSince: RAID_STEERING_CAST_VERSION,
     travelFrame: 'wagon',
     recastDuringDash: true,
     attack: fullMoonHit,
-    apply(combat) {
+    apply(combat, cast) {
       if (combat.self.dash) {
         combat.finishDash();
         return;
       }
-      const yaw =
-        combat.rulesVersion >= RAID_STEERING_CAST_VERSION
-          ? raidSteeringYaw(combat.self)
-          : combat.facing();
+      const direction = cast.direction ?? raidDirectionFromYaw(combat.facing());
       combat.dash(
-        2,
-        {
-          x: combat.self.x + Math.sin(yaw) * fullMoon.range,
-          z: combat.self.z + Math.cos(yaw) * fullMoon.range,
-        },
+        cast.skill,
+        raidPointAlongDirection(combat.self, direction, fullMoon.range),
         fullMoon.dashTicks,
       );
     },

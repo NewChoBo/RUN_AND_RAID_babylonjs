@@ -4,8 +4,11 @@ import {
   raidActiveAction,
   raidAimFacing,
   raidFacing,
-  raidSteeringYaw,
 } from '../../src/game/raid/movement/raid-facing.ts';
+import {
+  raidMovementInput,
+  raidSteeringYaw,
+} from '../../src/game/raid/movement/raid-movement-input.ts';
 import { RaidMatch, raidRoadTravel } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { RAID_HZ, RAID_LOCOMOTION, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
@@ -111,9 +114,22 @@ test('WALK keeps the forward heading and points steering-driven dashes backward'
     assert.ok(Math.abs(raidFacing(runner) - diagonal) < 1e-8);
     const takeoff = runner.z;
     const tick = match.tick;
+    const destination = runner.dash.to;
+    assert.ok(match.move(0, 1, 0));
+    assert.equal(runner.dash.to, destination);
+    assert.ok(Math.abs(raidFacing(runner) - diagonal) < 1e-8);
     while (runner.dash) match.step();
     assert.ok(runner.z + raidRoadTravel(match.tick - tick) < takeoff);
   }
+});
+
+test('WALK and ordinary pacing can share a speed without sharing a cast direction', () => {
+  const walk = raidMovementInput(0, 0.5, true);
+  const pace = raidMovementInput(0, 0.5, false);
+  assert.equal(walk.brake, pace.brake);
+  assert.equal(raidSteeringYaw(walk), Math.PI);
+  assert.equal(raidSteeringYaw(pace), 0);
+  assert.equal(raidSteeringYaw(raidMovementInput(0.02, 0.02, true)), 0);
 });
 
 test('the automatic basic attack still picks the target ahead while WALK is held', () => {

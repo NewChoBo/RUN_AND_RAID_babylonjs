@@ -1,5 +1,6 @@
 import type { GameFeature, CommandResult } from '../../session/game-feature.ts';
 import { raidRunnerAimKind, type RaidMatch } from '../raid-match.ts';
+import { isRaidMovementInput } from '../movement/raid-movement-input.ts';
 
 export type RaidCommandName = 'move' | 'jump' | 'call' | 'cast';
 export function isRaidCommandName(value: unknown): value is RaidCommandName {
@@ -21,11 +22,7 @@ export function createRaidFeature(match: RaidMatch): GameFeature<RaidPlayer> {
         if (!p || typeof p !== 'object' || !('side' in p) || typeof p.side !== 'number')
           return result(false);
         if ('brake' in p)
-          return result(
-            typeof p.brake === 'number' &&
-              (!('retreat' in p) || typeof p.retreat === 'boolean') &&
-              match.move(slot, p.side, p.brake, 'retreat' in p && p.retreat === true),
-          );
+          return result(isRaidMovementInput(p) && match.move(slot, p.side, p.brake, p.retreat));
         return result(
           'walk' in p && typeof p.walk === 'boolean' && match.move(slot, p.side, Number(p.walk)),
         );

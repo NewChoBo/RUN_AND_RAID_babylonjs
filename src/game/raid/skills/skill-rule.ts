@@ -26,14 +26,21 @@ export interface SkillDefinition<K extends string, A extends SkillAttack> {
 interface RangedSkill<K extends string, A extends SkillAttack> extends SkillDefinition<K, A> {
   readonly range: number;
 }
+interface SteeringCast {
+  /** Snapshot the held movement direction on cast. Directional dashes then cast with one press. */
+  readonly steeringSince?: number;
+}
+
 export type SkillInfo =
-  | (SkillDefinition<'pulse', NonAttacking | AreaAttack<'cast' | 'counter' | 'spinPulse'>> & {
-      readonly recastDuringDash?: never;
-    })
-  | (RangedSkill<'pulse', AreaAttack<'dashEnd'>> & {
-      readonly recastDuringDash: true;
-      readonly travelFrame?: 'wagon';
-    })
+  | (SkillDefinition<'pulse', NonAttacking | AreaAttack<'cast' | 'counter' | 'spinPulse'>> &
+      SteeringCast & {
+        readonly recastDuringDash?: never;
+      })
+  | (RangedSkill<'pulse', AreaAttack<'dashEnd'>> &
+      SteeringCast & {
+        readonly recastDuringDash: true;
+        readonly travelFrame?: 'wagon';
+      })
   | RangedSkill<'ward', NonAttacking>
   | (RangedSkill<'target', DirectAttack | DashStrike | HomingAttack | NonAttacking> & {
       readonly allowAlly?: true | 'includingSelf';
@@ -42,11 +49,11 @@ export type SkillInfo =
   | RangedSkill<'field', FieldAttack | NonAttacking>
   | RangedSkill<'leap', AreaAttack<'land'>>
   | SkillDefinition<'direction', ProjectileAttack>
-  | (RangedSkill<'direction', NonAttacking | DashPathAttack> & {
-      readonly travelTicks: number;
-      readonly aerialVolley?: true;
-      readonly steeringSince?: number;
-    });
+  | (RangedSkill<'direction', NonAttacking | DashPathAttack> &
+      SteeringCast & {
+        readonly travelTicks: number;
+        readonly aerialVolley?: true;
+      });
 
 export function usesSteering(rule: SkillInfo, rulesVersion: number) {
   return 'steeringSince' in rule && rulesVersion >= (rule.steeringSince ?? Infinity);

@@ -1,5 +1,5 @@
 import { canPressJump } from '../../../game/raid/movement/air-movement.ts';
-import { RAID_LOCOMOTION } from '../../../game/raid/raid-rules.ts';
+import { raidMovementInput } from '../../../game/raid/movement/raid-movement-input.ts';
 import { RaidRound } from '../../../game/raid/session/raid-round.ts';
 import { activeTeamCall, type RaidView } from '../../../game/raid/raid-view.ts';
 import { raidSkill } from '../../../game/raid/heroes/hero-catalog.ts';
@@ -105,11 +105,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     const actions = [...pressed.values()];
     const side = padSide + Number(actions.includes('right')) - Number(actions.includes('left'));
     const brake = actions.includes('walk') ? 1 : padBrake;
-    return {
-      side: Math.max(-1, Math.min(1, side)),
-      brake,
-      ...(brake >= RAID_LOCOMOTION.steeringDeadZone && { retreat: true }),
-    };
+    return raidMovementInput(Math.max(-1, Math.min(1, side)), brake, true);
   }
   function move() {
     if (state === 'playing' || (state === 'countdown' && room)) order('move', steering());

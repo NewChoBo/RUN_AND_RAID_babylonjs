@@ -13,7 +13,7 @@ import {
   RAID_PASSIVES_VERSION,
   RAID_REVERSE_MOVEMENT_VERSION,
 } from '../../../../game/raid/raid-version.ts';
-import { raidSteeringYaw } from '../../../../game/raid/movement/raid-facing.ts';
+import { raidPointAlongDirection } from '../../../../game/raid/movement/raid-movement-input.ts';
 
 const modeBarrier = { hpRatio: 0.05, seconds: 2, legacyAmount: 10 } as const;
 
@@ -65,18 +65,15 @@ export const magnus = defineHero(
   [
     {
       kind: 'pulse',
+      steeringSince: RAID_REVERSE_MOVEMENT_VERSION,
       attack: {
         kind: 'none',
         area: { kind: 'circle', radius: (c) => (c.self.heroView.shieldMode ? 4 : 3) },
       },
       apply(c, cast, state) {
         if (state.view.shieldMode) {
-          const yaw = c.rulesVersion >= RAID_REVERSE_MOVEMENT_VERSION ? raidSteeringYaw(c.self) : 0;
-          c.dash(
-            cast.skill,
-            { x: c.self.x + 5 * Math.sin(yaw), z: c.self.z + 5 * Math.cos(yaw) },
-            8,
-          );
+          const direction = cast.direction ?? { dx: 0, dz: 1 };
+          c.dash(cast.skill, raidPointAlongDirection(c.self, direction, 5), 8);
           return;
         }
         for (const id of c.enemies(c.self, 3))

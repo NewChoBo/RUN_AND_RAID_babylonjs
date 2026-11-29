@@ -5,6 +5,7 @@ import type { RaidAttackVisual } from '../../content/raid/balance/attack-effects
 import type { RaidDamageSchool } from '../../content/raid/balance/defenses.ts';
 import type { SkillKind } from './skills/skill-rule.ts';
 import type { AirMovement } from './movement/air-movement.ts';
+import type { RaidMovementInput } from './movement/raid-movement-input.ts';
 import type { HeroView } from './heroes/hero-definition.ts';
 import type { RaidHero } from './heroes/hero-id.ts';
 import type { RaidControl } from './combat/raid-control.ts';
@@ -127,7 +128,7 @@ export interface RaidPawn extends RaidPoint, RaidControl {
   controlGuardUntil: number;
 }
 
-export interface Runner extends RaidPawn {
+export interface Runner extends RaidPawn, RaidMovementInput {
   trainingDummy?: true;
   air: AirMovement | null;
   jetFuel?: number;
@@ -158,9 +159,6 @@ export interface Runner extends RaidPawn {
   readonly stats: HeroStats;
   lastStrike: RaidTarget | null;
   lastWard: number | null;
-  side: number;
-  brake: number;
-  /** Aim a steering-driven skill backward while the WALK control is held. */
   retreat: boolean;
   /** Version 50 also applied that intent to ordinary locomotion. */
   walkBackward: boolean;

@@ -21,6 +21,7 @@ import {
   RAID_RULES_VERSION,
 } from './raid-version.ts';
 import { advanceRaidAir, JET_CAPACITY, startRaidJump } from './movement/air-movement.ts';
+import { isRaidMovementInput, raidMovementInput } from './movement/raid-movement-input.ts';
 import { triggerAttack } from './skills/skill-execution.ts';
 import { measureSkill } from './skills/skill-range.ts';
 import { strikeAlongDash } from './skills/dash-path.ts';
@@ -66,7 +67,6 @@ import { LastAim } from './skills/last-aim.ts';
 import {
   RAID_HZ,
   RAID_LEAP_TICKS,
-  RAID_LOCOMOTION,
   RAID_PING_VISIBLE_TICKS,
   RAID_RESPAWN_INVULNERABILITY_TICKS,
   RAID_RUN_LIMIT_X,
@@ -389,13 +389,15 @@ export class RaidMatch implements RaidView {
   }
   move(slot: number, side: number, brake: number, retreat = false) {
     const r = this.#active(slot);
-    if (!r || !(side >= -1 && side <= 1 && brake >= 0 && brake <= 1)) return false;
-    r.side = side;
-    r.brake = brake;
-    r.retreat =
-      this.rulesVersion >= RAID_REVERSE_MOVEMENT_VERSION &&
-      retreat &&
-      brake >= RAID_LOCOMOTION.steeringDeadZone;
+    if (!r || !isRaidMovementInput({ side, brake, retreat })) return false;
+    const input = raidMovementInput(
+      side,
+      brake,
+      retreat && this.rulesVersion >= RAID_REVERSE_MOVEMENT_VERSION,
+    );
+    r.side = input.side;
+    r.brake = input.brake;
+    r.retreat = input.retreat === true;
     r.walkBackward = this.rulesVersion === RAID_REVERSE_MOVEMENT_VERSION && r.retreat;
     return true;
   }

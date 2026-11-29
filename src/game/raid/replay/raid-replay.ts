@@ -5,6 +5,7 @@ import { isRaidCommandName, type RaidCommandName } from '../session/raid-feature
 import { RaidMatch, standardAspect, type RaidHero } from '../raid-match.ts';
 import { ROUND_TICKS, WAGON_HP } from '../raid-rules.ts';
 import { RaidSimulation } from '../session/raid-simulation.ts';
+import { isRaidMovementInput, raidMovementInput } from '../movement/raid-movement-input.ts';
 import {
   isSupportedRaidReplayVersion,
   RAID_LOADOUT_VERSION,
@@ -47,15 +48,7 @@ function validPayload(action: RaidCommandName, v: unknown) {
   if (action === 'call')
     return v === 'advance' || v === 'retreat' || v === 'enemy1' || v === 'enemy2' || target(v);
   if (!record(v)) return false;
-  if (action === 'move')
-    return (
-      finite(v.side) &&
-      Math.abs(v.side) <= 1 &&
-      finite(v.brake) &&
-      v.brake >= 0 &&
-      v.brake <= 1 &&
-      (!('retreat' in v) || v.retreat === true)
-    );
+  if (action === 'move') return isRaidMovementInput(v) && (!('retreat' in v) || v.retreat === true);
   if (!integer(v.skill, 0, 3)) return false;
   if ('repeat' in v) return v.repeat === true;
   if ('target' in v) return target(v.target);
@@ -137,7 +130,7 @@ export class RaidReplayRecorder {
     let payload = input ?? null;
     if (action === 'move') {
       const { side, brake, retreat } = match.runners[slot]!;
-      payload = { side, brake, ...(retreat && { retreat }) };
+      payload = raidMovementInput(side, brake, retreat);
     } else if (action === 'cast' && record(input)) {
       const { skill, target, ally, x, z, dx, dz } = input;
       if ('repeat' in input) payload = { skill, repeat: true };

@@ -12,7 +12,11 @@ import type { RaidAim, RaidPoint, RaidTarget, Skill } from '../raid-view.ts';
 import type { CombatRead } from '../heroes/hero-definition.ts';
 import type { ResolvedCast, SkillInfo } from './skill-rule.ts';
 import { usesSteering } from './skill-rule.ts';
-import { raidSteeringYaw } from '../movement/raid-facing.ts';
+import {
+  raidDirectionFromYaw,
+  raidPointAlongDirection,
+  raidSteeringYaw,
+} from '../movement/raid-movement-input.ts';
 
 export interface TargetRead extends CombatRead {
   targetPoint(id: RaidTarget, from?: RaidPoint): RaidPoint | null;
@@ -44,16 +48,14 @@ export function resolveSkill(
         : combat.targetPoint(target, origin);
   const metres = point ? distance(origin, point) : null;
   let status: RaidAim['status'] = 'ready';
-  const yaw = steering ? raidSteeringYaw(combat.self) : undefined;
-  const direction =
-    yaw !== undefined
-      ? { dx: Math.sin(yaw), dz: Math.cos(yaw) }
-      : kind === 'direction' && point
-        ? unitDirection(
-            rawDirection?.dx ?? point.x - combat.self.x,
-            rawDirection?.dz ?? point.z - combat.self.z,
-          )
-        : null;
+  const direction = steering
+    ? raidDirectionFromYaw(raidSteeringYaw(combat.self))
+    : kind === 'direction' && point
+      ? unitDirection(
+          rawDirection?.dx ?? point.x - combat.self.x,
+          rawDirection?.dz ?? point.z - combat.self.z,
+        )
+      : null;
   if (!available) status = 'unavailable';
   else if (kind === 'direction') {
     if (!direction) status = 'needDirection';
@@ -83,10 +85,10 @@ export function resolveSkill(
     immediate && area && point && radius > 0 && status === 'ready'
       ? areaTargets(combat, area, point, radius)
       : undefined;
-  const end = direction && {
-    x: combat.self.x + direction.dx * range,
-    z: combat.self.z + direction.dz * range,
-  };
+  const end =
+    kind === 'direction' && direction
+      ? raidPointAlongDirection(combat.self, direction, range)
+      : null;
   const roadTicks =
     'travelTicks' in rule && (!rule.aerialVolley || combat.self.retreat) ? rule.travelTicks : 0;
   const preview: RaidAim = {
