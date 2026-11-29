@@ -1,4 +1,5 @@
 import { heroKit, type HeroKit, type RaidHero } from '../../../game/raid/heroes/hero-id.ts';
+import { damageAfterDefense, defensePercentWithBonus } from '../../../game/combat/damage.ts';
 import type { RaidAttackEffect } from './attack-effects.ts';
 
 // The GM chart (3424) gives grades. These PvP reduction percentages are remake tuning.
@@ -35,7 +36,6 @@ export function raidDamageSchool(type: RaidAttackEffect['damage']): RaidDamageSc
   return type === 'magic' ? 'magic' : 'physical';
 }
 
-const ratingFromPercent = (percent: number) => (100 * percent) / (100 - percent);
 const flatDefense = (school: RaidDamageSchool, modifiers?: RaidDefenseModifiers) =>
   (school === 'physical' ? modifiers?.armor : modifiers?.magicResistance) ?? 0;
 
@@ -45,10 +45,7 @@ export function raidDefensePercent(
   modifiers?: RaidDefenseModifiers,
 ) {
   const percent = reduction[grades[heroKit(hero)][type === 'magic' ? 1 : 0]];
-  const bonus = flatDefense(type, modifiers);
-  if (!bonus) return percent;
-  const rating = ratingFromPercent(percent) + bonus;
-  return (100 * rating) / (rating + 100);
+  return defensePercentWithBonus(percent, flatDefense(type, modifiers));
 }
 
 export interface RaidDefenseModifiers {
@@ -71,9 +68,5 @@ export function raidChampionDamage(
   const penetration =
     (school === 'magic' ? attacker?.magicPenetrationPercent : attacker?.armorPenetrationPercent) ??
     0;
-  if (!bonus && !penetration) return Math.round((amount * (100 - percent)) / 100);
-  // Remake conversion: invert the base reduction, add flat points, then apply percent penetration.
-  const baseRating = ratingFromPercent(percent);
-  const effectiveRating = (baseRating + bonus) * (1 - penetration / 100);
-  return Math.round((100 * amount) / (100 + effectiveRating));
+  return damageAfterDefense(amount, percent, bonus, penetration);
 }

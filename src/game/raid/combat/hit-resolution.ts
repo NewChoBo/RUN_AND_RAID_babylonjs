@@ -1,6 +1,7 @@
 import { raidRageGain } from '../../../content/raid/balance/rage.ts';
 import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/battle/impact-feedback.ts';
 import { raidChampionDamage, raidDamageSchool } from '../../../content/raid/balance/defenses.ts';
+import { applyDamage } from '../../combat/damage.ts';
 import {
   raidAttackEffect,
   type RaidAttackVisual,
@@ -233,20 +234,12 @@ export class RaidHitResolution {
               modifiers[attacker.slot],
             )
           : base;
-      let remaining = this.events(victim.slot).onIncomingDamage?.(resisted) ?? resisted;
-      let absorbed = 0;
-      if (!hit.rule?.piercesShield) {
-        if (victim.shield) remaining = Math.ceil(remaining / 2);
-        if (victim.barrier) {
-          absorbed = Math.min(remaining, victim.barrier.amount);
-          victim.barrier.amount -= absorbed;
-          remaining -= absorbed;
-          if (!victim.barrier.amount) victim.barrier = null;
-        }
-      }
+      const incoming = this.events(victim.slot).onIncomingDamage?.(resisted) ?? resisted;
+      const piercesShield = hit.rule?.piercesShield;
+      const guarded = !piercesShield && victim.shield ? Math.ceil(incoming / 2) : incoming;
+      const { hpLost, absorbed, remaining } = applyDamage(victim, guarded, piercesShield);
       // A training target reports the full post-defense hit and resets for the next strike.
-      const damage = victim.trainingDummy ? remaining : Math.min(victim.hp, remaining);
-      victim.hp -= damage;
+      const damage = victim.trainingDummy ? remaining : hpLost;
       if (victim.trainingDummy && victim.hp <= 0) victim.hp = this.contexts[victim.slot]!.stats.hp;
       this.#record(tick, hit, damage ? -damage : 0, visual, {
         ...(absorbed > 0 && { absorbed }),
