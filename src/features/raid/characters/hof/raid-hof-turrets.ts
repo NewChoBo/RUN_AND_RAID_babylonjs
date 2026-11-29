@@ -86,7 +86,7 @@ export function createHofTurrets(scene: Scene) {
     ring.isPickable = false;
     const item: InstalledModel = { root, placed };
     live.set(key, item);
-    const url = './assets/raid/turrets/hof-' + skin + '-' + kinds[slot] + '.glb';
+    const url = './assets/raid/characters/hof/turrets/hof-' + skin + '-' + kinds[slot] + '.glb';
     let load = assets.get(url);
     if (!load) {
       load = LoadAssetContainerAsync(url, scene, {

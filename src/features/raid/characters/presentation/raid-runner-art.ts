@@ -1,5 +1,6 @@
 import type { RaidHero } from '../../../../game/raid/heroes/hero-id.ts';
 import type { battleOutfit } from '../../../../content/raid/catalogs/battle-outfits.ts';
+import { characterPortrait } from '../../../../content/raid/catalogs/character-assets.ts';
 import { characterArt, illustrationSrcset } from '../../../../content/raid/catalogs/gallery.ts';
 
 export function setRunnerArt(
@@ -12,7 +13,7 @@ export function setRunnerArt(
   if (image.dataset.hero === hero && image.dataset.art === source) return;
   image.dataset.art = source;
   image.dataset.hero = hero;
-  const fallback = outfit?.portrait ?? './assets/raid/portraits/' + hero + '.webp';
+  const fallback = outfit?.portrait ?? characterPortrait(hero);
   image.onerror =
     source === fallback
       ? null

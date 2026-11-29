@@ -2,43 +2,43 @@
   {
     "group": "abyss",
     "skin": "death",
-    "model": "./assets/fighters/abyss-death.glb",
+    "model": "./assets/raid/characters/abyss/models/abyss-death.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "abyss",
     "skin": "default",
-    "model": "./assets/fighters/abyss-default.glb",
+    "model": "./assets/raid/characters/abyss/models/abyss-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "abyss",
     "skin": "fire",
-    "model": "./assets/fighters/abyss-fire.glb",
+    "model": "./assets/raid/characters/abyss/models/abyss-fire.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "abyss",
     "skin": "judgement",
-    "model": "./assets/fighters/abyss-judgement.glb",
+    "model": "./assets/raid/characters/abyss/models/abyss-judgement.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "airi",
     "skin": "default",
-    "model": "./assets/fighters/airi-default.glb",
+    "model": "./assets/raid/characters/airi/models/airi-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic"]
   },
   {
     "group": "airi",
     "skin": "skin2",
-    "model": "./assets/fighters/airi-skin2.glb",
+    "model": "./assets/raid/characters/airi/models/airi-skin2.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic"]
   },
   {
     "group": "alice",
     "skin": "bug",
-    "model": "./assets/fighters/alice-bug.glb",
+    "model": "./assets/raid/characters/alice/models/alice-bug.glb",
     "clips": [
       "idle",
       "run",
@@ -56,7 +56,7 @@
   {
     "group": "alice",
     "skin": "dark",
-    "model": "./assets/fighters/alice-dark.glb",
+    "model": "./assets/raid/characters/alice/models/alice-dark.glb",
     "clips": [
       "idle",
       "run",
@@ -74,7 +74,7 @@
   {
     "group": "alice",
     "skin": "default",
-    "model": "./assets/fighters/alice-default.glb",
+    "model": "./assets/raid/characters/alice/models/alice-default.glb",
     "clips": [
       "idle",
       "run",
@@ -92,7 +92,7 @@
   {
     "group": "alice",
     "skin": "dorothy",
-    "model": "./assets/fighters/alice-dorothy.glb",
+    "model": "./assets/raid/characters/alice/models/alice-dorothy.glb",
     "clips": [
       "idle",
       "run",
@@ -110,7 +110,7 @@
   {
     "group": "alice",
     "skin": "hanbok",
-    "model": "./assets/fighters/alice-hanbok.glb",
+    "model": "./assets/raid/characters/alice/models/alice-hanbok.glb",
     "clips": [
       "idle",
       "run",
@@ -128,7 +128,7 @@
   {
     "group": "alice",
     "skin": "skin3",
-    "model": "./assets/fighters/alice-skin3.glb",
+    "model": "./assets/raid/characters/alice/models/alice-skin3.glb",
     "clips": [
       "idle",
       "run",
@@ -146,7 +146,7 @@
   {
     "group": "alice",
     "skin": "wonderland",
-    "model": "./assets/fighters/alice-wonderland.glb",
+    "model": "./assets/raid/characters/alice/models/alice-wonderland.glb",
     "clips": [
       "idle",
       "run",
@@ -164,259 +164,259 @@
   {
     "group": "base",
     "skin": "assassin",
-    "model": "./assets/fighters/base-assassin.glb",
+    "model": "./assets/raid/characters/base/models/base-assassin.glb",
     "clips": []
   },
   {
     "group": "base",
     "skin": "beast",
-    "model": "./assets/fighters/base-beast.glb",
+    "model": "./assets/raid/characters/base/models/base-beast.glb",
     "clips": []
   },
   {
     "group": "base",
     "skin": "beast_big",
-    "model": "./assets/fighters/base-beast_big.glb",
+    "model": "./assets/raid/characters/base/models/base-beast_big.glb",
     "clips": []
   },
   {
     "group": "base",
     "skin": "girl",
-    "model": "./assets/fighters/base-girl.glb",
+    "model": "./assets/raid/characters/base/models/base-girl.glb",
     "clips": []
   },
   {
     "group": "base",
     "skin": "kali#skin2",
-    "model": "./assets/fighters/base-kali-skin2.glb",
+    "model": "./assets/raid/characters/base/models/base-kali-skin2.glb",
     "clips": ["Animation"]
   },
   {
     "group": "base",
     "skin": "man base#default",
-    "model": "./assets/fighters/base-man-base-default.glb",
+    "model": "./assets/raid/characters/base/models/base-man-base-default.glb",
     "clips": []
   },
   {
     "group": "base",
     "skin": "witchdoctor",
-    "model": "./assets/fighters/base-witchdoctor.glb",
+    "model": "./assets/raid/characters/base/models/base-witchdoctor.glb",
     "clips": []
   },
   {
     "group": "base",
     "skin": "youngirl",
-    "model": "./assets/fighters/base-youngirl.glb",
+    "model": "./assets/raid/characters/base/models/base-youngirl.glb",
     "clips": []
   },
   {
     "group": "bird",
     "skin": "default",
-    "model": "./assets/fighters/bird-default.glb",
+    "model": "./assets/raid/characters/bird/models/bird-default.glb",
     "clips": ["run", "walk"]
   },
   {
     "group": "bird",
     "skin": "bigbird#default",
-    "model": "./assets/fighters/bird-bigbird-default.glb",
+    "model": "./assets/raid/characters/bird/models/bird-bigbird-default.glb",
     "clips": ["run", "walk"]
   },
   {
     "group": "demon",
     "skin": "default",
-    "model": "./assets/fighters/demon-default.glb",
+    "model": "./assets/raid/characters/demon/models/demon-default.glb",
     "clips": []
   },
   {
     "group": "demonslayer",
     "skin": "default",
-    "model": "./assets/fighters/demonslayer-default.glb",
+    "model": "./assets/raid/characters/demonslayer/models/demonslayer-default.glb",
     "clips": ["Animation"]
   },
   {
     "group": "drizz",
     "skin": "default",
-    "model": "./assets/fighters/drizz-default.glb",
+    "model": "./assets/raid/characters/drizz/models/drizz-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "drizz",
     "skin": "demon",
-    "model": "./assets/fighters/drizz-demon.glb",
+    "model": "./assets/raid/characters/drizz/models/drizz-demon.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "drizz",
     "skin": "dragonarms",
-    "model": "./assets/fighters/drizz-dragonarms.glb",
+    "model": "./assets/raid/characters/drizz/models/drizz-dragonarms.glb",
     "clips": []
   },
   {
     "group": "dwight",
     "skin": "default",
-    "model": "./assets/fighters/dwight-default.glb",
+    "model": "./assets/raid/characters/dwight/models/dwight-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "fury"]
   },
   {
     "group": "dwight",
     "skin": "suit",
-    "model": "./assets/fighters/dwight-suit.glb",
+    "model": "./assets/raid/characters/dwight/models/dwight-suit.glb",
     "clips": ["idle", "run", "walk", "fall", "basic", "pulse", "bolt", "fury"]
   },
   {
     "group": "elfprince",
     "skin": "default",
-    "model": "./assets/fighters/elfprince-default.glb",
+    "model": "./assets/raid/characters/elfprince/models/elfprince-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "elfprince",
     "skin": "skin2",
-    "model": "./assets/fighters/elfprince-skin2.glb",
+    "model": "./assets/raid/characters/elfprince/models/elfprince-skin2.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "ella",
     "skin": "bigbird#default",
-    "model": "./assets/fighters/ella-bigbird-default.glb",
+    "model": "./assets/raid/characters/ella/models/ella-bigbird-default.glb",
     "clips": ["run", "walk", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "ella",
     "skin": "bird#default",
-    "model": "./assets/fighters/ella-bird-default.glb",
+    "model": "./assets/raid/characters/ella/models/ella-bird-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field"]
   },
   {
     "group": "ella",
     "skin": "bird#goddessofvictory",
-    "model": "./assets/fighters/ella-bird-goddessofvictory.glb",
+    "model": "./assets/raid/characters/ella/models/ella-bird-goddessofvictory.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field"]
   },
   {
     "group": "ella",
     "skin": "default",
-    "model": "./assets/fighters/ella-default.glb",
+    "model": "./assets/raid/characters/ella/models/ella-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "field"]
   },
   {
     "group": "ella",
     "skin": "goddessofvictory",
-    "model": "./assets/fighters/ella-goddessofvictory.glb",
+    "model": "./assets/raid/characters/ella/models/ella-goddessofvictory.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "field"]
   },
   {
     "group": "ella",
     "skin": "skin2",
-    "model": "./assets/fighters/ella-skin2.glb",
+    "model": "./assets/raid/characters/ella/models/ella-skin2.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "field"]
   },
   {
     "group": "ent",
     "skin": "default",
-    "model": "./assets/fighters/ent-default.glb",
+    "model": "./assets/raid/characters/ent/models/ent-default.glb",
     "clips": []
   },
   {
     "group": "flare",
     "skin": "battlemage",
-    "model": "./assets/fighters/flare-battlemage.glb",
+    "model": "./assets/raid/characters/flare/models/flare-battlemage.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "flare",
     "skin": "default",
-    "model": "./assets/fighters/flare-default.glb",
+    "model": "./assets/raid/characters/flare/models/flare-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "flare",
     "skin": "oriental",
-    "model": "./assets/fighters/flare-oriental.glb",
+    "model": "./assets/raid/characters/flare/models/flare-oriental.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "flare",
     "skin": "police",
-    "model": "./assets/fighters/flare-police.glb",
+    "model": "./assets/raid/characters/flare/models/flare-police.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "freesia",
     "skin": "bee",
-    "model": "./assets/fighters/freesia-bee.glb",
+    "model": "./assets/raid/characters/freesia/models/freesia-bee.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "freesia",
     "skin": "default",
-    "model": "./assets/fighters/freesia-default.glb",
+    "model": "./assets/raid/characters/freesia/models/freesia-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "froze",
     "skin": "citygirl",
-    "model": "./assets/fighters/froze-citygirl.glb",
+    "model": "./assets/raid/characters/froze/models/froze-citygirl.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "froze",
     "skin": "default",
-    "model": "./assets/fighters/froze-default.glb",
+    "model": "./assets/raid/characters/froze/models/froze-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "froze",
     "skin": "roadcat",
-    "model": "./assets/fighters/froze-roadcat.glb",
+    "model": "./assets/raid/characters/froze/models/froze-roadcat.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "froze",
     "skin": "schoolgirl",
-    "model": "./assets/fighters/froze-schoolgirl.glb",
+    "model": "./assets/raid/characters/froze/models/froze-schoolgirl.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "general",
     "skin": "default",
-    "model": "./assets/fighters/general-default.glb",
+    "model": "./assets/raid/characters/general/models/general-default.glb",
     "clips": []
   },
   {
     "group": "goblin",
     "skin": "default",
-    "model": "./assets/fighters/goblin-default.glb",
+    "model": "./assets/raid/characters/goblin/models/goblin-default.glb",
     "clips": []
   },
   {
     "group": "hammer",
     "skin": "default",
-    "model": "./assets/fighters/hammer-default.glb",
+    "model": "./assets/raid/characters/hammer/models/hammer-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "hammer",
     "skin": "doomguard",
-    "model": "./assets/fighters/hammer-doomguard.glb",
+    "model": "./assets/raid/characters/hammer/models/hammer-doomguard.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "hammer",
     "skin": "royalguard",
-    "model": "./assets/fighters/hammer-royalguard.glb",
+    "model": "./assets/raid/characters/hammer/models/hammer-royalguard.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "hammer",
     "skin": "warmachine",
-    "model": "./assets/fighters/hammer-warmachine.glb",
+    "model": "./assets/raid/characters/hammer/models/hammer-warmachine.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "hof",
     "skin": "astronaut",
-    "model": "./assets/fighters/hof-astronaut.glb",
+    "model": "./assets/raid/characters/hof/models/hof-astronaut.glb",
     "clips": [
       "idle",
       "run",
@@ -435,7 +435,7 @@
   {
     "group": "hof",
     "skin": "default",
-    "model": "./assets/fighters/hof-default.glb",
+    "model": "./assets/raid/characters/hof/models/hof-default.glb",
     "clips": [
       "idle",
       "run",
@@ -454,7 +454,7 @@
   {
     "group": "hof",
     "skin": "western",
-    "model": "./assets/fighters/hof-western.glb",
+    "model": "./assets/raid/characters/hof/models/hof-western.glb",
     "clips": [
       "idle",
       "run",
@@ -473,25 +473,25 @@
   {
     "group": "jade",
     "skin": "assistant",
-    "model": "./assets/fighters/jade-assistant.glb",
+    "model": "./assets/raid/characters/jade/models/jade-assistant.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "jade",
     "skin": "default",
-    "model": "./assets/fighters/jade-default.glb",
+    "model": "./assets/raid/characters/jade/models/jade-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "jade",
     "skin": "masterwizard",
-    "model": "./assets/fighters/jade-masterwizard.glb",
+    "model": "./assets/raid/characters/jade/models/jade-masterwizard.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "kaiken",
     "skin": "default",
-    "model": "./assets/fighters/kaiken-default.glb",
+    "model": "./assets/raid/characters/kaiken/models/kaiken-default.glb",
     "clips": [
       "idle",
       "run",
@@ -509,7 +509,7 @@
   {
     "group": "kaiken",
     "skin": "onimusha",
-    "model": "./assets/fighters/kaiken-onimusha.glb",
+    "model": "./assets/raid/characters/kaiken/models/kaiken-onimusha.glb",
     "clips": [
       "idle",
       "run",
@@ -527,7 +527,7 @@
   {
     "group": "kaiken",
     "skin": "sin",
-    "model": "./assets/fighters/kaiken-sin.glb",
+    "model": "./assets/raid/characters/kaiken/models/kaiken-sin.glb",
     "clips": [
       "idle",
       "run",
@@ -545,7 +545,7 @@
   {
     "group": "kaiken",
     "skin": "suit",
-    "model": "./assets/fighters/kaiken-suit.glb",
+    "model": "./assets/raid/characters/kaiken/models/kaiken-suit.glb",
     "clips": [
       "idle",
       "run",
@@ -563,37 +563,37 @@
   {
     "group": "kali",
     "skin": "default",
-    "model": "./assets/fighters/kali-default.glb",
+    "model": "./assets/raid/characters/kali/models/kali-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "kali",
     "skin": "may",
-    "model": "./assets/fighters/kali-may.glb",
+    "model": "./assets/raid/characters/kali/models/kali-may.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "kali",
     "skin": "nun",
-    "model": "./assets/fighters/kali-nun.glb",
+    "model": "./assets/raid/characters/kali/models/kali-nun.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "kali",
     "skin": "nurse",
-    "model": "./assets/fighters/kali-nurse.glb",
+    "model": "./assets/raid/characters/kali/models/kali-nurse.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "kali",
     "skin": "thiefguild",
-    "model": "./assets/fighters/kali-thiefguild.glb",
+    "model": "./assets/raid/characters/kali/models/kali-thiefguild.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "longshot",
     "skin": "default",
-    "model": "./assets/fighters/longshot-default.glb",
+    "model": "./assets/raid/characters/longshot/models/longshot-default.glb",
     "clips": [
       "idle",
       "run",
@@ -611,13 +611,13 @@
   {
     "group": "longshot",
     "skin": "default2",
-    "model": "./assets/fighters/longshot-default2.glb",
+    "model": "./assets/raid/characters/longshot/models/longshot-default2.glb",
     "clips": []
   },
   {
     "group": "longshot",
     "skin": "hitman",
-    "model": "./assets/fighters/longshot-hitman.glb",
+    "model": "./assets/raid/characters/longshot/models/longshot-hitman.glb",
     "clips": [
       "idle",
       "run",
@@ -635,13 +635,13 @@
   {
     "group": "longshot",
     "skin": "hitman2",
-    "model": "./assets/fighters/longshot-hitman2.glb",
+    "model": "./assets/raid/characters/longshot/models/longshot-hitman2.glb",
     "clips": []
   },
   {
     "group": "longshot",
     "skin": "royalguard",
-    "model": "./assets/fighters/longshot-royalguard.glb",
+    "model": "./assets/raid/characters/longshot/models/longshot-royalguard.glb",
     "clips": [
       "idle",
       "run",
@@ -659,13 +659,13 @@
   {
     "group": "longshot",
     "skin": "royalguard2",
-    "model": "./assets/fighters/longshot-royalguard2.glb",
+    "model": "./assets/raid/characters/longshot/models/longshot-royalguard2.glb",
     "clips": []
   },
   {
     "group": "longshot",
     "skin": "thiefguild",
-    "model": "./assets/fighters/longshot-thiefguild.glb",
+    "model": "./assets/raid/characters/longshot/models/longshot-thiefguild.glb",
     "clips": [
       "idle",
       "run",
@@ -683,7 +683,7 @@
   {
     "group": "magnus",
     "skin": "armoredforces",
-    "model": "./assets/fighters/magnus-armoredforces.glb",
+    "model": "./assets/raid/characters/magnus/models/magnus-armoredforces.glb",
     "clips": [
       "idle",
       "run",
@@ -704,7 +704,7 @@
   {
     "group": "magnus",
     "skin": "default",
-    "model": "./assets/fighters/magnus-default.glb",
+    "model": "./assets/raid/characters/magnus/models/magnus-default.glb",
     "clips": [
       "idle",
       "run",
@@ -725,7 +725,7 @@
   {
     "group": "magnus",
     "skin": "oz",
-    "model": "./assets/fighters/magnus-oz.glb",
+    "model": "./assets/raid/characters/magnus/models/magnus-oz.glb",
     "clips": [
       "idle",
       "run",
@@ -746,13 +746,13 @@
   {
     "group": "orc",
     "skin": "default",
-    "model": "./assets/fighters/orc-default.glb",
+    "model": "./assets/raid/characters/orc/models/orc-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic"]
   },
   {
     "group": "rildin",
     "skin": "default",
-    "model": "./assets/fighters/rildin-default.glb",
+    "model": "./assets/raid/characters/rildin/models/rildin-default.glb",
     "clips": [
       "idle",
       "run",
@@ -772,7 +772,7 @@
   {
     "group": "rildin",
     "skin": "fallen",
-    "model": "./assets/fighters/rildin-fallen.glb",
+    "model": "./assets/raid/characters/rildin/models/rildin-fallen.glb",
     "clips": [
       "idle",
       "run",
@@ -792,7 +792,7 @@
   {
     "group": "rildin",
     "skin": "party",
-    "model": "./assets/fighters/rildin-party.glb",
+    "model": "./assets/raid/characters/rildin/models/rildin-party.glb",
     "clips": [
       "idle",
       "run",
@@ -812,7 +812,7 @@
   {
     "group": "rildin",
     "skin": "rugged",
-    "model": "./assets/fighters/rildin-rugged.glb",
+    "model": "./assets/raid/characters/rildin/models/rildin-rugged.glb",
     "clips": [
       "idle",
       "run",
@@ -832,13 +832,13 @@
   {
     "group": "rildin",
     "skin": "skin2",
-    "model": "./assets/fighters/rildin-skin2.glb",
+    "model": "./assets/raid/characters/rildin/models/rildin-skin2.glb",
     "clips": []
   },
   {
     "group": "rildin",
     "skin": "skin3",
-    "model": "./assets/fighters/rildin-skin3.glb",
+    "model": "./assets/raid/characters/rildin/models/rildin-skin3.glb",
     "clips": [
       "idle",
       "run",
@@ -858,115 +858,115 @@
   {
     "group": "shaman",
     "skin": "default",
-    "model": "./assets/fighters/shaman-default.glb",
+    "model": "./assets/raid/characters/shaman/models/shaman-default.glb",
     "clips": []
   },
   {
     "group": "silurian",
     "skin": "china",
-    "model": "./assets/fighters/silurian-china.glb",
+    "model": "./assets/raid/characters/silurian/models/silurian-china.glb",
     "clips": []
   },
   {
     "group": "silurian",
     "skin": "default",
-    "model": "./assets/fighters/silurian-default.glb",
+    "model": "./assets/raid/characters/silurian/models/silurian-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "swift",
     "skin": "bunny",
-    "model": "./assets/fighters/swift-bunny.glb",
+    "model": "./assets/raid/characters/swift/models/swift-bunny.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "swift",
     "skin": "default",
-    "model": "./assets/fighters/swift-default.glb",
+    "model": "./assets/raid/characters/swift/models/swift-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "swift",
     "skin": "musician",
-    "model": "./assets/fighters/swift-musician.glb",
+    "model": "./assets/raid/characters/swift/models/swift-musician.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "swift",
     "skin": "secretary",
-    "model": "./assets/fighters/swift-secretary.glb",
+    "model": "./assets/raid/characters/swift/models/swift-secretary.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "swift",
     "skin": "skin2",
-    "model": "./assets/fighters/swift-skin2.glb",
+    "model": "./assets/raid/characters/swift/models/swift-skin2.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "swift",
     "skin": "skin3",
-    "model": "./assets/fighters/swift-skin3.glb",
+    "model": "./assets/raid/characters/swift/models/swift-skin3.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "theresa",
     "skin": "default",
-    "model": "./assets/fighters/theresa-default.glb",
+    "model": "./assets/raid/characters/theresa/models/theresa-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "theresa",
     "skin": "retinue",
-    "model": "./assets/fighters/theresa-retinue.glb",
+    "model": "./assets/raid/characters/theresa/models/theresa-retinue.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "theresa",
     "skin": "skin2",
-    "model": "./assets/fighters/theresa-skin2.glb",
+    "model": "./assets/raid/characters/theresa/models/theresa-skin2.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "theresa",
     "skin": "skin3",
-    "model": "./assets/fighters/theresa-skin3.glb",
+    "model": "./assets/raid/characters/theresa/models/theresa-skin3.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "theresa",
     "skin": "skin4",
-    "model": "./assets/fighters/theresa-skin4.glb",
+    "model": "./assets/raid/characters/theresa/models/theresa-skin4.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "theresa",
     "skin": "varlet",
-    "model": "./assets/fighters/theresa-varlet.glb",
+    "model": "./assets/raid/characters/theresa/models/theresa-varlet.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "vallet",
     "skin": "default",
-    "model": "./assets/fighters/vallet-default.glb",
+    "model": "./assets/raid/characters/vallet/models/vallet-default.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "vallet",
     "skin": "lady",
-    "model": "./assets/fighters/vallet-lady.glb",
+    "model": "./assets/raid/characters/vallet/models/vallet-lady.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "vallet",
     "skin": "navy",
-    "model": "./assets/fighters/vallet-navy.glb",
+    "model": "./assets/raid/characters/vallet/models/vallet-navy.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "vallet",
     "skin": "skin1",
-    "model": "./assets/fighters/vallet-skin1.glb",
+    "model": "./assets/raid/characters/vallet/models/vallet-skin1.glb",
     "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   }
 ]

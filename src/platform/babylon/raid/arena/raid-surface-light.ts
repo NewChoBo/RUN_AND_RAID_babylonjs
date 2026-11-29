@@ -35,7 +35,7 @@ function applyFinish(material: StandardMaterial, surface: Surface, state: Surfac
   if (state.quality === 'high' && !state.reflection) {
     // Reuse the distant canyon artwork as a static environment. No extra scene render.
     const texture = new Texture(
-      './assets/raid/environment/canyon-horizon.webp',
+      './assets/raid/arena/environment/canyon-horizon.webp',
       material.getScene(),
     );
     texture.coordinatesMode = Texture.EQUIRECTANGULAR_MODE;

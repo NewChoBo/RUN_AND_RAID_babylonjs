@@ -156,7 +156,7 @@ def main(timeline=None, selected=()):
                 if not doc.get("meshes"):
                     raise ValueError("Missing body mesh: " + str(path))
                 sha = hashlib.sha256(data).hexdigest()
-                asset = "assets/fighters/" + filename
+                asset = f"assets/raid/characters/{group.lower()}/models/{filename}"
                 write_changed(public_root / asset, data)
                 checksums[asset] = sha
                 clips = [a["name"] for a in doc.get("animations", [])]

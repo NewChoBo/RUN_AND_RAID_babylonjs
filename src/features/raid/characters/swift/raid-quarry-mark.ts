@@ -4,7 +4,7 @@ import type { RaidPoint, RaidView } from '../../../../game/raid/raid-view.ts';
 import { raidRunnerHeight } from '../../../../game/raid/movement/runner-motion.ts';
 
 export function createQuarryMarks(scene: Scene) {
-  const mask = new Texture('./assets/raid/spark_05.png', scene);
+  const mask = new Texture('./assets/raid/combat-feedback/particles/spark_05.png', scene);
   mask.getAlphaFromRGB = true;
   const glow = new StandardMaterial('tracking mark magenta', scene);
   glow.opacityTexture = mask;

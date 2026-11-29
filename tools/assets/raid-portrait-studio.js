@@ -15,6 +15,7 @@ import {
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { HERO_IDS, PRACTICE_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
 import { outfitCatalog } from '../../src/content/raid/catalogs/battle-outfits.ts';
+import { characterFallbackModel } from '../../src/content/raid/catalogs/character-assets.ts';
 import { equipRaidGear } from '../../src/platform/babylon/raid/actors/raid-equipment.ts';
 import { appearance } from '../../src/platform/babylon/raid/actors/hero-appearance.ts';
 import { raidMaterial } from '../../src/platform/babylon/raid/effects/raid-material.ts';
@@ -53,7 +54,7 @@ const entries = new Map();
 for (const hero of HERO_IDS) {
   const practice = PRACTICE_HERO_IDS.includes(hero);
   const source = practice
-    ? './assets/raid/' + hero + '.glb'
+    ? characterFallbackModel(hero)
     : outfitCatalog.find((outfit) => outfit.group === hero && outfit.skin === 'default').model;
   entries.set('portraits/' + hero, { hero, source, type: practice ? 'practice' : 'default' });
   if (Object.hasOwn(faceCameras, hero))

@@ -146,7 +146,7 @@ function silenceStatusMaterial(scene: Scene) {
   const shared = scene.getMaterialByName(name);
   if (shared) return shared;
 
-  const texture = new Texture('./assets/raid/status-icons/silence.svg', scene);
+  const texture = new Texture('./assets/raid/combat-feedback/status-icons/silence.svg', scene);
   texture.hasAlpha = true;
   const material = new StandardMaterial(name, scene);
   material.disableLighting = true;

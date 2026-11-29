@@ -12,7 +12,12 @@ async function blades(t, hero, clip) {
   const scene = new Scene(engine);
   const model = await LoadAssetContainerAsync(
     new Uint8Array(
-      readFileSync(new URL(`../../public/assets/fighters/${hero}-default.glb`, import.meta.url)),
+      readFileSync(
+        new URL(
+          `../../public/assets/raid/characters/${hero}/models/${hero}-default.glb`,
+          import.meta.url,
+        ),
+      ),
     ),
     scene,
     {

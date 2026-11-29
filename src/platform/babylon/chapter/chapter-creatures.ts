@@ -5,7 +5,7 @@ import { bindInkApparitionSurfaces } from './ink-apparition-surfaces.ts';
 import type { BotAttackPose } from '../../../game/raid/bots/bot-attack.ts';
 import type { Scene } from '@babylonjs/core';
 
-const path = './assets/chapter-art/';
+const path = './assets/chapters/ink/';
 
 export async function loadInkApparition(scene: Scene, parent: TransformNode) {
   const model = await ImportMeshAsync(path + 'ink-apparition.glb', scene, {

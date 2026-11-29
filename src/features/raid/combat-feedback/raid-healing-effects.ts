@@ -69,7 +69,7 @@ export function createRaidHealingEffects(scene: Scene) {
   ribbonMaterial.disableLighting = ribbonMaterial.disableDepthWrite = true;
   ribbonMaterial.backFaceCulling = false;
   ribbonMaterial.emissiveColor = Color3.White();
-  const spark = new Texture('./assets/raid/spark_05.png', scene);
+  const spark = new Texture('./assets/raid/combat-feedback/particles/spark_05.png', scene);
   spark.getAlphaFromRGB = true;
   const light = ribbonMaterial.clone('recovery energy')!;
   light.opacityTexture = spark;

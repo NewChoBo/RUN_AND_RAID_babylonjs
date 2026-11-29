@@ -26,7 +26,7 @@ export function effectFor(key: string | null) {
   if (effect) return bonusText(effect);
 }
 
-export const gearIcon = (item: GearItem) => './assets/raid/gear-icons/' + item + '.png';
+export const gearIcon = (item: GearItem) => './assets/raid/draft/gear-icons/' + item + '.png';
 export type SkillRanks = [number, number, number];
 export interface RaidBattleLoadout extends RaidRageLoadout {
   readonly ranks?: Readonly<SkillRanks>;

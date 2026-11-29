@@ -19,7 +19,10 @@ test('Magnus keeps both kneepads on the calves in takes authored for the other b
   ];
   for (const skin of ['default', 'oz']) {
     const data = readFileSync(
-      new URL('../../public/assets/fighters/magnus-' + skin + '.glb', import.meta.url),
+      new URL(
+        `../../public/assets/raid/characters/magnus/models/magnus-${skin}.glb`,
+        import.meta.url,
+      ),
     );
     const jsonSize = data.readUInt32LE(12);
     const doc = JSON.parse(data.toString('utf8', 20, 20 + jsonSize));
@@ -64,7 +67,10 @@ test('every original champion battle outfit and each practice runner includes a 
   }
   for (const hero of PRACTICE_HERO_IDS) {
     const data = readFileSync(
-      new URL('../../public/assets/raid/' + hero + '.glb', import.meta.url),
+      new URL(
+        `../../public/assets/raid/characters/${hero}/models/fallback/${hero}.glb`,
+        import.meta.url,
+      ),
     );
     const doc = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12)));
     assert.ok(
@@ -84,7 +90,7 @@ test('each published Player outfit embeds the advertised clips and renders its b
   );
   for (const outfit of outfits) {
     const skin = outfit.skin.toLowerCase().replace(/[^a-z0-9_-]+/g, '-');
-    const path = `assets/fighters/${outfit.group}-${skin}.glb`;
+    const path = `assets/raid/characters/${outfit.group}/models/${outfit.group}-${skin}.glb`;
     assert.equal(outfit.model, './' + path);
     assert.ok(!paths.has(path), path);
     paths.add(path);

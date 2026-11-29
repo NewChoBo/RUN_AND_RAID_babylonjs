@@ -7,7 +7,7 @@ import random
 import sys
 import wave
 
-DEST = Path(__file__).resolve().parents[2] / "public/assets/audio"
+DEST = Path(__file__).resolve().parents[2] / "public/assets/raid/audio/effects"
 RATE = 22050
 # Duration, start/end pitch, tonal partials, noise level, noise smoothing, decay.
 PATCHES = {

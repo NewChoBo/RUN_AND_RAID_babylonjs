@@ -61,7 +61,7 @@ Blender에서 `.asset-work/blender/hammer.blend`를 연다. 처음 열리는 `Mo
 
 직접 가져올 때는 Blender의 **Preferences → Get Extensions**에서 **Import Autodesk MAX (.max)**를 설치한 뒤 **File → Import → Autodesk MAX (.max)**를 사용한다. Blender 5.3과 확장 1.9.2로 해머 본체·달리기·평타 1·스킬 1 시작을 각각 열었다. 각 장면에서 메시 1개와 Empty 42개가 나왔고, Armature·가중치가 있는 정점·Action은 모두 0개였다. 본체의 512×512 디퓨즈 텍스처는 패킹된 상태로 다시 열었다. [Blender 확장](https://extensions.blender.org/add-ons/io-scene-max/) · [Biped 처리 변경 기록](https://extensions.blender.org/add-ons/io-scene-max/versions/?page=5)
 
-Blender에서 새 모션을 제작할 때는 `Model` 장면에서 리그를 만들고 메시 가중치를 연결한다. 현재 게임의 대체 리그와 9개 클립은 [해머 게임 모델](../public/assets/raid/hammer.glb)을 Blender에서 별도로 가져와 비교할 수 있다. 원작 키프레임을 옮기려면 아래 절차로 같은 소스의 FBX를 만든다. `prepare_blend.py`는 해당 FBX가 있으면 장면별로 우선 사용한다.
+Blender에서 새 모션을 제작할 때는 `Model` 장면에서 리그를 만들고 메시 가중치를 연결한다. 현재 게임의 대체 리그와 9개 클립은 [해머 게임 모델](../public/assets/raid/characters/hammer/models/fallback/hammer.glb)을 Blender에서 별도로 가져와 비교할 수 있다. 원작 키프레임을 옮기려면 아래 절차로 같은 소스의 FBX를 만든다. `prepare_blend.py`는 해당 FBX가 있으면 장면별로 우선 사용한다.
 
 ## 원작 모션 내보내기
 

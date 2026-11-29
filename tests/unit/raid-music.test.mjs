@@ -50,9 +50,9 @@ test('a single gesture-unlocked stream follows draft, battle, visibility and pau
   assert.equal(gain.gain.value, 0);
   music.play('draft');
   music.play('draft');
-  const draft = './assets/audio/music/wasteland-showdown.mp3';
-  const battle = './assets/audio/music/heroic-demise.mp3';
-  assert.deepEqual(plays, ['./assets/audio/count.wav', draft]);
+  const draft = './assets/raid/audio/music/wasteland-showdown.mp3';
+  const battle = './assets/raid/audio/music/heroic-demise.mp3';
+  assert.deepEqual(plays, ['./assets/raid/audio/effects/count.wav', draft]);
   assert.equal(player.loop, true);
   setMusicVolume(17);
   assert.equal(gain.gain.value, 0.17);

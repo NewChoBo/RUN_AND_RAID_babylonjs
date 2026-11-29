@@ -24,7 +24,7 @@ test('skill and draft equipment icons resolve to bundled images for every source
   for (const hero of ORIGINAL_HERO_IDS) {
     for (const [index] of skillIconSources[hero].entries()) {
       const path = skillIconPath(hero, index);
-      assert.equal(path, './assets/raid/skill-icons/' + hero + index + '.png');
+      assert.equal(path, `./assets/raid/characters/${hero}/skill-icons/${hero}${index}.png`);
       assert.ok(existsSync(new URL('../../public/' + path, import.meta.url)), path);
     }
     assert.equal(skillIconPath(hero, skillIconSources[hero].length), undefined);
@@ -33,17 +33,17 @@ test('skill and draft equipment icons resolve to bundled images for every source
   assert.equal(skillIconPath('bastion', 1), undefined);
   assert.equal(
     skillIconPath('magnus', battleIconIndex('magnus', 3)),
-    './assets/raid/skill-icons/magnus8.png',
+    './assets/raid/characters/magnus/skill-icons/magnus8.png',
   );
   assert.equal(
     skillIconPath('magnus', battleIconIndex('magnus', 3, true)),
-    './assets/raid/skill-icons/magnus4.png',
+    './assets/raid/characters/magnus/skill-icons/magnus4.png',
   );
   const items = Object.values(equipmentPages).flatMap((page) => page.map((piece) => piece.item));
   assert.deepEqual([...new Set(items)].sort(), Object.keys(gearIconSources).sort());
   for (const item of items) {
     const path = gearIcon(item);
-    assert.equal(path, './assets/raid/gear-icons/' + item + '.png');
+    assert.equal(path, './assets/raid/draft/gear-icons/' + item + '.png');
     assert.ok(existsSync(new URL('../../public/' + path, import.meta.url)), path);
   }
 });
@@ -53,7 +53,12 @@ test('all original runners have face art and every selectable skin resolves to i
   for (const [hero, { faceSource, skins }] of Object.entries(draftCatalog)) {
     assert.match(faceSource, /^https:/);
     assert.ok(
-      existsSync(new URL('../../public/assets/raid/pick-faces/' + hero + '.webp', import.meta.url)),
+      existsSync(
+        new URL(
+          `../../public/assets/raid/characters/${hero}/pick-faces/${hero}.webp`,
+          import.meta.url,
+        ),
+      ),
     );
     assert.equal(new Set(skins.map((s) => s.art)).size, skins.length);
     assert.equal(new Set(skins.map((s) => s.modelSkin)).size, skins.length);
@@ -72,7 +77,7 @@ test('all original runners have face art and every selectable skin resolves to i
 
 test('each gallery painting and its responsive preview ship with the game, including gallery-only art', () => {
   for (const art of illustrations) {
-    assert.match(art.image, /^\.\/assets\/raid\/illustrations\//);
+    assert.match(art.image, /^\.\/assets\/raid\/characters\/[^/]+\/illustrations\//);
     assert.match(art.source, /^https:/);
     const [preview, original] = illustrationSrcset(art.image).split(', ');
     assert.ok(preview.endsWith(' 640w'));
@@ -80,7 +85,7 @@ test('each gallery painting and its responsive preview ship with the game, inclu
     for (const url of [preview.split(' ')[0], art.image])
       assert.ok(existsSync(new URL('../../public/' + url, import.meta.url)), art.caption);
   }
-  assert.equal(illustrationSrcset('./assets/raid/portraits/bird.webp'), '');
+  assert.equal(illustrationSrcset('./assets/raid/characters/bird/portraits/bird.webp'), '');
 });
 
 test('skin art, stat option and equipment are independent and only legal point splits survive loading', () => {

@@ -1,4 +1,8 @@
 import { hasDraftCatalog } from '../../../../content/raid/draft/draft-loadout.ts';
+import {
+  characterFace,
+  characterPortrait,
+} from '../../../../content/raid/catalogs/character-assets.ts';
 import { heroKit, type HeroKit, type RaidHero } from '../../../../game/raid/heroes/hero-id.ts';
 
 // Square crop in source coordinates, measured from the upper left.
@@ -43,15 +47,15 @@ export function addPickFace(card: HTMLElement, hero: RaidHero) {
   const showModel = () => {
     if (kit === hero) {
       cropImage(image, portraitCrops[kit], 100);
-      image.src = './assets/raid/portraits/' + hero + '.webp';
-    } else image.src = './assets/raid/pick-faces/' + hero + '.webp';
+      image.src = characterPortrait(hero);
+    } else image.src = characterFace(hero);
   };
   if (hasDraftCatalog(hero)) {
     image.onerror = () => {
       image.onerror = null;
       showModel();
     };
-    image.src = './assets/raid/pick-faces/' + hero + '.webp';
+    image.src = characterFace(hero);
   } else showModel();
   card.append(image);
 }

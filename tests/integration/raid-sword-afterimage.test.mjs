@@ -20,7 +20,12 @@ test('sweeps round between measured poses while thrusts, stops and reversals sta
   const scene = new Scene(engine);
   const asset = await LoadAssetContainerAsync(
     new Uint8Array(
-      readFileSync(new URL('../../public/assets/fighters/hammer-default.glb', import.meta.url)),
+      readFileSync(
+        new URL(
+          '../../public/assets/raid/characters/hammer/models/hammer-default.glb',
+          import.meta.url,
+        ),
+      ),
     ),
     scene,
     {
@@ -131,7 +136,7 @@ test('each afterimage reaches the equipped, animated blade and resets between sw
     ['kaiken', 'sin', 'basic', 'basic'],
   ]) {
     const url = new URL(
-      '../../public/assets/fighters/' + hero + '-' + skin + '.glb',
+      `../../public/assets/raid/characters/${hero}/models/${hero}-${skin}.glb`,
       import.meta.url,
     );
     const asset = await LoadAssetContainerAsync(new Uint8Array(readFileSync(url)), scene, {
@@ -208,7 +213,10 @@ test('Hammer sweeps and Kaiken spins stay attached to each equipped weapon', asy
     ['kaiken', ['default', 'onimusha', 'sin', 'suit']],
   ]) {
     for (const skin of skins) {
-      const file = new URL(`../../public/assets/fighters/${hero}-${skin}.glb`, import.meta.url);
+      const file = new URL(
+        `../../public/assets/raid/characters/${hero}/models/${hero}-${skin}.glb`,
+        import.meta.url,
+      );
       const asset = await LoadAssetContainerAsync(new Uint8Array(readFileSync(file)), scene, {
         pluginExtension: '.glb',
         pluginOptions: { gltf: { animationStartMode: 0, skipMaterials: true } },

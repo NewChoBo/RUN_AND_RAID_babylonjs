@@ -132,7 +132,7 @@ export function createRaidEffects(
     const sprite = appearance[hero].sprite;
     let mask = masks.get(sprite);
     if (!mask) {
-      mask = new Texture('./assets/raid/' + sprite + '.png', scene);
+      mask = new Texture('./assets/raid/combat-feedback/particles/' + sprite + '.png', scene);
       masks.set(sprite, mask);
     }
     // The artist's PNGs store intensity in RGB on an opaque black background.

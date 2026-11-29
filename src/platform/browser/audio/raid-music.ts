@@ -1,8 +1,8 @@
 import { observeMusicVolume } from '../device/battle-settings.ts';
 
 const tracks = {
-  draft: './assets/audio/music/wasteland-showdown.mp3',
-  battle: './assets/audio/music/heroic-demise.mp3',
+  draft: './assets/raid/audio/music/wasteland-showdown.mp3',
+  battle: './assets/raid/audio/music/heroic-demise.mp3',
 } as const;
 type Track = keyof typeof tracks;
 
@@ -50,7 +50,7 @@ export function createRaidMusic() {
         // with a short, silent (zero gain) cue before switching it to the first song.
         primed = true;
         player.loop = false;
-        player.src = './assets/audio/count.wav';
+        player.src = './assets/raid/audio/effects/count.wav';
         void player.play().catch(() => {
           primed = false;
         });

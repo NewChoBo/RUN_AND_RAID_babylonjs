@@ -64,7 +64,7 @@ npm run build
 | 해머        | `src/features/raid/characters/hammer/` | 스킬 슬롯과 패시브, 수치, 회전과 망치 투척 연출        |
 | 프로즈      | `src/features/raid/characters/froze/`  | Q/W/E/R, 동상 패시브, 수치, 얼음 FX와 스킨·아이콘 연결 |
 
-기능에서 함께 수정하는 UI와 렌더러는 같은 폴더에 둡니다. 주자별 코드는 `src/features/raid/characters/<id>/`, 공개 모델은 `public/assets/fighters/`, 일러스트와 아이콘은 `public/assets/raid/` 아래에 있습니다. 공용 판정은 `src/game/raid/`의 전투·이동·경기 세션 모듈에, 공용 전장 리소스는 `public/assets/raid/environment/`과 `public/assets/polyhaven/`에 있습니다. 에셋 제작 작업은 `tools/assets/`, 로비 HTML 조합은 `tools/build/`가 담당합니다. [에셋 출처](docs/ASSETS.md)
+기능에서 함께 수정하는 UI와 렌더러는 같은 폴더에 둡니다. 주자별 코드는 `src/features/raid/characters/<id>/`, 해당 주자의 공개 모델·일러스트·아이콘은 `public/assets/raid/characters/<id>/`에 있습니다. 공용 판정은 `src/game/raid/`의 전투·이동·경기 세션 모듈에, 공용 전장 리소스는 `public/assets/raid/arena/`에 있습니다. 에셋 제작 작업은 `tools/assets/`, 공개 빌드와 이전 주소 호환 처리는 `tools/build/`가 담당합니다. [에셋 출처](docs/ASSETS.md)
 
 새로 정리하는 주자는 프로즈처럼 `skills.ts`에서 Q/W/E/R에 스킬을 연결하고, 패시브 상태는 주자별 실행 객체에서 관리합니다. 피해·상태이상·시전은 `src/game/raid/`의 공용 계약을 사용합니다. 전투 설정인 `tuning.ts`와 연출 설정인 `fx-tuning.ts`를 독립적으로 조정할 수 있습니다. 프로즈 E의 피해 반경과 타격 주기는 전투 설정에, 칼 개수·높이·회전 반경·잔상 길이는 연출 설정에 있습니다.
 

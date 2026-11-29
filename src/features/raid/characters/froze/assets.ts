@@ -1,11 +1,11 @@
 export const frozeAssets = {
   appearance: { cape: '#69d8fb', sprite: 'twirl_01', particles: 'spiral' },
   skillIcons: [
-    './assets/raid/skill-icons/froze0.png',
-    './assets/raid/skill-icons/froze1.png',
-    './assets/raid/skill-icons/froze2.png',
-    './assets/raid/skill-icons/froze3.png',
-    './assets/raid/skill-icons/froze4.png',
+    './assets/raid/characters/froze/skill-icons/froze0.png',
+    './assets/raid/characters/froze/skill-icons/froze1.png',
+    './assets/raid/characters/froze/skill-icons/froze2.png',
+    './assets/raid/characters/froze/skill-icons/froze3.png',
+    './assets/raid/characters/froze/skill-icons/froze4.png',
   ],
   draft: {
     faceSource:

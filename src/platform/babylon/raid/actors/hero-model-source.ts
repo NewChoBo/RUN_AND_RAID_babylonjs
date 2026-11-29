@@ -1,4 +1,5 @@
 import { battleOutfit } from '../../../../content/raid/catalogs/battle-outfits.ts';
+import { characterFallbackModel } from '../../../../content/raid/catalogs/character-assets.ts';
 import { raidModelUrl } from '../../../../content/raid/catalogs/model-url.ts';
 import type { RaidHero } from '../../../../game/raid/heroes/hero-id.ts';
 
@@ -35,7 +36,7 @@ export function heroModelSource(hero: RaidHero, outfit?: string) {
     };
   }
   return {
-    url: raidModelUrl('./assets/raid/' + hero + '.glb'),
+    url: raidModelUrl(characterFallbackModel(hero)),
     authored: false,
     loop: 'run',
     clips: undefined,

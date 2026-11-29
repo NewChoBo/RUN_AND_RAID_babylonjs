@@ -95,7 +95,7 @@ export function createRaidAudio() {
     for (const name of effects) {
       if (buffers.has(name) || loading.has(name)) continue;
       loading.add(name);
-      void fetch('./assets/audio/' + name + '.wav')
+      void fetch('./assets/raid/audio/effects/' + name + '.wav')
         .then((res) => {
           if (!res.ok) throw new Error(String(res.status));
           return res.arrayBuffer();

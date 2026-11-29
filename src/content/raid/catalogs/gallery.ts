@@ -1,5 +1,6 @@
 import illustrations from './illustrations.json' with { type: 'json' };
 import { getLocale } from '../../locales/locale.ts';
+import { characterPortrait } from './character-assets.ts';
 export { illustrations };
 const artWidths = new Map(illustrations.map((art) => [art.image, art.width] as const));
 
@@ -46,6 +47,6 @@ export function characterArt(id: string) {
   const hero = characterName(id);
   return (
     illustrations.find((i) => i.hero === hero && i.caption === hero + ' 기본')?.image ??
-    './assets/raid/portraits/' + id + '.webp'
+    characterPortrait(id)
   );
 }

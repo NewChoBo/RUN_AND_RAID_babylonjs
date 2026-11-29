@@ -37,7 +37,9 @@ jobs:
           for marker in 'class="symbols"' 'class="lobby-toolbar"' 'class="banner"' 'id="shop-gallery"' 'id="match-menu"' 'id="library"' 'id="game-settings"'; do
             grep -Fq "$marker" index.html
           done
-      - name: Preserve model URLs used by previously deployed clients
+      - name: Preserve assets used by previously deployed clients
+        run: node tools/build/legacy-assets.js dist
+      - name: Preserve older model versions used by previously deployed clients
         env:
           LEGACY_RELEASE: 7cb01b8c254877249d8954c72b186c305744dcb6
         run: |

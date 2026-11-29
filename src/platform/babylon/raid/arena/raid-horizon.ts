@@ -14,7 +14,7 @@ export function createRaidHorizon(scene: Scene, gate: Mesh) {
   const horizon = new TransformNode('far end of the canyon', scene);
   gate.parent = horizon;
   gate.position.z = 69;
-  const sky = new Texture('./assets/raid/environment/canyon-horizon.webp', scene);
+  const sky = new Texture('./assets/raid/arena/environment/canyon-horizon.webp', scene);
   sky.wrapU = sky.wrapV = Texture.CLAMP_ADDRESSMODE;
   // Extend the outermost sky pixels past wide viewports without stretching the central valley.
   sky.uScale = 520 / 176;

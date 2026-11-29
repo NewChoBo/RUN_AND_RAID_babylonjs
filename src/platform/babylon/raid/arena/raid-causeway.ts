@@ -177,7 +177,7 @@ function canyonBank(scene: Scene) {
   const bank = new Mesh('sunlit canyon banks', scene);
   data.applyToMesh(bank);
   const material = raidMaterial(scene, 'weathered canyon walls', '#efe4cf');
-  material.diffuseTexture = new Texture('./assets/raid/environment/canyon-rock.webp', scene);
+  material.diffuseTexture = new Texture('./assets/raid/arena/environment/canyon-rock.webp', scene);
   material.specularColor = new Color3(0.04, 0.04, 0.03);
   bank.material = material;
   bank.isPickable = false;
@@ -186,7 +186,10 @@ function canyonBank(scene: Scene) {
 
 function bridgeStonework(scene: Scene) {
   const material = raidMaterial(scene, 'rust sandstone', '#bba18c');
-  material.diffuseTexture = new Texture('./assets/polyhaven/rock_pitted_mossy_diff_1k.webp', scene);
+  material.diffuseTexture = new Texture(
+    './assets/raid/arena/textures/rock_pitted_mossy_diff_1k.webp',
+    scene,
+  );
   const box = VertexData.CreateBox({ size: 1 });
   const throughIndices = Array.from(box.indices!).filter(
     (index) => Math.abs(box.normals![index * 3 + 2]!) < 0.5,
@@ -401,7 +404,10 @@ export function createRaidCauseway(scene: Scene) {
     scene,
   );
   const road = raidMaterial(scene, 'warm flagstone paving', '#c0997e');
-  const paving = new Texture('./assets/polyhaven/cobblestone_floor_001_diff_1k.webp', scene);
+  const paving = new Texture(
+    './assets/raid/arena/textures/cobblestone_floor_001_diff_1k.webp',
+    scene,
+  );
   const textureRepeat = grid.depth * 2;
   paving.uScale = RAID_ROAD_WIDTH / textureRepeat;
   paving.vScale = length / textureRepeat;

@@ -352,7 +352,7 @@ if __name__ == "__main__":
     parser.add_argument("groups", nargs="*")
     parser.add_argument("--skins", nargs="+", help="Only check these outfit IDs")
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--models", type=Path, default=ROOT / "public/assets/fighters")
+    parser.add_argument("--models", type=Path, help="Override the packaged model directory with a flat folder")
     args = parser.parse_args()
     outfits = read_json(ROOT / "src/content/raid/catalogs/published-outfits.json")
     if args.skins:
@@ -361,9 +361,10 @@ if __name__ == "__main__":
     for group in sorted({o["group"] for o in outfits}):
         if args.groups and group not in args.groups:
             continue
+        models = args.models or ROOT / "public/assets/raid/characters" / group / "models"
         report.update(
             verify_group(
-                group, [o for o in outfits if o["group"] == group], args.models
+                group, [o for o in outfits if o["group"] == group], models
             )
         )
         args.out.write_text(json.dumps(report, indent=2), encoding="utf8")

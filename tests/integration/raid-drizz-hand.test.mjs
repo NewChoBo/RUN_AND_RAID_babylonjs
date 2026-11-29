@@ -22,7 +22,10 @@ test('Drizz throws the original hand from each equipped fighter and reuses its m
     ['default', 318, 476],
     ['demon', 250, 404],
   ]) {
-    const file = new URL('../../public/assets/fighters/drizz-' + skin + '.glb', import.meta.url);
+    const file = new URL(
+      `../../public/assets/raid/characters/drizz/models/drizz-${skin}.glb`,
+      import.meta.url,
+    );
     const model = await LoadAssetContainerAsync(new Uint8Array(readFileSync(file)), scene, {
       pluginExtension: '.glb',
       pluginOptions: { gltf: { animationStartMode: 0, skipMaterials: true } },

@@ -20,7 +20,10 @@ function lineup() {
 
 async function equipDrizz(scene) {
   const rig = new TransformNode('drizz facing', scene);
-  const file = new URL('../../public/assets/fighters/drizz-demon.glb', import.meta.url);
+  const file = new URL(
+    '../../public/assets/raid/characters/drizz/models/drizz-demon.glb',
+    import.meta.url,
+  );
   const model = await LoadAssetContainerAsync(new Uint8Array(readFileSync(file)), scene, {
     pluginExtension: '.glb',
     pluginOptions: { gltf: { animationStartMode: 0, skipMaterials: true } },

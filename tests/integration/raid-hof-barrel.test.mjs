@@ -65,7 +65,7 @@ test('all nine original Hof barrels follow their live bore across chassis poses 
   const scene = new Scene(engine);
   for (const skin of ['default', 'astronaut', 'western'])
     for (const kind of ['gun', 'ice', 'thunder']) {
-      const path = '../../public/assets/raid/turrets/hof-' + skin + '-' + kind + '.glb';
+      const path = `../../public/assets/raid/characters/hof/turrets/hof-${skin}-${kind}.glb`;
       const asset = await LoadAssetContainerAsync(
         new Uint8Array(readFileSync(new URL(path, import.meta.url))),
         scene,

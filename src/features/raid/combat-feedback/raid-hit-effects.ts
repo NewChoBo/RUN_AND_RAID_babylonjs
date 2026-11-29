@@ -138,7 +138,9 @@ export function createRaidHitEffects(scene: Scene, fire: StandardMaterial) {
       if (kind === 'magic' || kind === 'lightning') {
         mesh = MeshBuilder.CreatePlane(kind + ' hit', { size: 1.6 }, scene);
         const mask = new Texture(
-          './assets/raid/' + (kind === 'magic' ? 'magic_01' : 'spark_05') + '.png',
+          './assets/raid/combat-feedback/particles/' +
+            (kind === 'magic' ? 'magic_01' : 'spark_05') +
+            '.png',
           scene,
         );
         mask.getAlphaFromRGB = true;

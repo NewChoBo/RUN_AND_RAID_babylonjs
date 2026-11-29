@@ -15,7 +15,7 @@ from activate import fighter_materials
 from library import PUBLIC, ROOT, write_changed
 
 FOLDER = PUBLIC / "models/hof"
-OUTPUT = ROOT / "public/assets/raid/turrets"
+OUTPUT = ROOT / "public/assets/raid/characters/hof/turrets"
 WIDTH = {"SCALAR": 1, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
 

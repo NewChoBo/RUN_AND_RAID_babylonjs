@@ -18,7 +18,10 @@ test('each Hammer skin launches its equipped weapon and restores it after contac
   for (const skin of ['default', 'doomguard', 'royalguard', 'warmachine']) {
     const scene = new Scene(engine);
     const rig = new TransformNode('hammer facing', scene);
-    const path = new URL('../../public/assets/fighters/hammer-' + skin + '.glb', import.meta.url);
+    const path = new URL(
+      `../../public/assets/raid/characters/hammer/models/hammer-${skin}.glb`,
+      import.meta.url,
+    );
     const model = await LoadAssetContainerAsync(new Uint8Array(readFileSync(path)), scene, {
       pluginExtension: '.glb',
       pluginOptions: { gltf: { animationStartMode: 0, skipMaterials: true } },

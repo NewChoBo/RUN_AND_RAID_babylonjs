@@ -22,7 +22,10 @@ export function createRaidWagonVisual(
     oak = raidMaterial(scene, 'wagon oak', '#aa8263'),
     brass = raidMaterial(scene, 'bronze bands', '#cba264', 0, 'bronze'),
     ember = raidMaterial(scene, 'ward amber', '#ffb355', 0.65, 'gem');
-  oak.diffuseTexture = new Texture('./assets/polyhaven/old_wooden_floor_01_diff_1k.jpg', scene);
+  oak.diffuseTexture = new Texture(
+    './assets/raid/arena/textures/old_wooden_floor_01_diff_1k.jpg',
+    scene,
+  );
   const root = new TransformNode('siege wagon', scene);
   function part(name: string, y: number) {
     const group = new TransformNode(name, scene);

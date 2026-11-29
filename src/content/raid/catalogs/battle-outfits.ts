@@ -3,6 +3,7 @@ import { draftCatalog as catalog } from './draft-catalog.ts';
 import illustrations from './illustrations.json' with { type: 'json' };
 import { borrowedKits, type RaidHero } from '../../../game/raid/heroes/hero-id.ts';
 import type { Locale } from '../../locales/locale.ts';
+import { characterPortrait, characterSkinPreview } from './character-assets.ts';
 
 const namedSkins = new Map(
   Object.entries(catalog).flatMap(([hero, entry]) =>
@@ -23,8 +24,8 @@ export const outfitCatalog = published.map((model) => {
   );
   const portrait =
     skin && model.skin !== 'default'
-      ? './assets/raid/skin-previews/' + model.group + '-' + model.skin + '.webp'
-      : './assets/raid/portraits/' + model.group + '.webp';
+      ? characterSkinPreview(model.group, model.skin)
+      : characterPortrait(model.group);
   return { ...model, id, skinInfo: skin, image, portrait, playable };
 });
 export const battleOutfits = outfitCatalog.filter((o) => o.playable);

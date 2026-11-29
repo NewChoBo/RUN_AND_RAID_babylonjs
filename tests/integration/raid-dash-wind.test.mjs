@@ -119,7 +119,10 @@ test('dash streamlines start at both posed shoulders on a charging Magnus skin',
   const model = await LoadAssetContainerAsync(
     new Uint8Array(
       readFileSync(
-        new URL('../../public/assets/fighters/magnus-armoredforces.glb', import.meta.url),
+        new URL(
+          '../../public/assets/raid/characters/magnus/models/magnus-armoredforces.glb',
+          import.meta.url,
+        ),
       ),
     ),
     scene,
