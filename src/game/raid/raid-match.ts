@@ -3,7 +3,11 @@ import { raidAttackEffect } from '../../content/raid/attack-effects.ts';
 import { attackTiming } from '../../content/raid/attack-timing.ts';
 import { swordCastTicks } from '../../content/raid/heroes/kaiken.ts';
 import { actionLocked, activeSlow, advanceSlows, stun } from './raid-control.ts';
-import { RAID_CAST_TIMING_VERSION, RAID_RULES_VERSION } from './raid-version.ts';
+import {
+  RAID_CAST_TIMING_VERSION,
+  RAID_Q_RELEASE_VERSION,
+  RAID_RULES_VERSION,
+} from './raid-version.ts';
 import { advanceRaidAir, JET_CAPACITY, startRaidJump } from './air-movement.ts';
 import { triggerAttack } from './skills/skill-execution.ts';
 import { measureSkill } from './skills/skill-range.ts';
@@ -111,6 +115,11 @@ type MatchAction = Omit<RaidAction, 'facing' | 'cancelledAt' | 'releaseTick' | '
 const projectileReleaseFrames: Partial<Record<RaidHero, readonly number[]>> = {
   kaiken: [attackTiming.kaiken.crescentRelease, attackTiming.kaiken.risingMoonRelease],
   drizz: [attackTiming.drizz.graspRelease, 0, 0, attackTiming.drizz.furyRelease],
+};
+const qReleaseFrames: Partial<Record<RaidHero, number>> = {
+  flare: attackTiming.flare.fireballRelease,
+  abyss: attackTiming.abyss.orbRelease,
+  froze: attackTiming.froze.lanceRelease,
 };
 const skillRecoveryFrames: Partial<Record<RaidHero, readonly number[]>> = {
   hammer: [attackTiming.hammer.slamEnd, 0, 0, attackTiming.hammer.throwEnd],
@@ -486,17 +495,18 @@ export class RaidMatch implements RaidView {
           z: r.z + direction.dz * profile.reach,
         });
         const release = () => this.#projectiles.launch(r, skill, direction, attack, RAID_HZ);
-        const authored =
-          this.rulesVersion >= RAID_CAST_TIMING_VERSION
-            ? (projectileReleaseFrames[r.hero]?.[skill] ?? 0)
-            : 0;
-        this.#scheduleRelease(cue, attack.windupTicks ?? authored, release, true);
+        this.#scheduleRelease(
+          cue,
+          attack.windupTicks ?? this.#projectileWindup(r.hero, skill),
+          release,
+          true,
+        );
       },
       fireAt: (skill, target, point, attack) => {
         const cue = this.#record(r, skill, point);
         this.#scheduleRelease(
           cue,
-          attack.windupTicks ?? 0,
+          attack.windupTicks ?? this.#projectileWindup(r.hero, skill),
           () => {
             if (this.#position(r, target))
               this.#homingShots.launch(this.#contexts[r.slot]!, target, skill, attack);
@@ -659,6 +669,13 @@ export class RaidMatch implements RaidView {
     }
     cue.releaseTick = this.tick + ticks;
     this.#charging.set(cue.slot, { cue, release, afterHits });
+  }
+  #projectileWindup(hero: RaidHero, skill: Skill) {
+    const q = qReleaseFrames[hero];
+    if (skill === 0 && this.rulesVersion >= RAID_Q_RELEASE_VERSION && q !== undefined) return q;
+    return this.rulesVersion >= RAID_CAST_TIMING_VERSION
+      ? (projectileReleaseFrames[hero]?.[skill] ?? 0)
+      : 0;
   }
   #releaseCasts(afterHits: boolean) {
     for (const [slot, pending] of this.#charging) {

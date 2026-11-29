@@ -104,6 +104,8 @@ test('released bolts, ice lances and healing finish on the presentation clock wi
   const release = match.actions.at(-1).releaseTick;
   while (match.tick < release) match.step();
   assert.ok(match.cast(1, 0, target.slot));
+  const lanceRelease = match.actions.at(-1).releaseTick;
+  while (match.tick < lanceRelease) match.step();
   const final = terminal(match, {
     healingFlights: [
       {

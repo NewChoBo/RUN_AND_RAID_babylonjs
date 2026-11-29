@@ -105,3 +105,59 @@ test('Hammer slam checks its circle at the downswing, and a basic misses a targe
   advanceTo(match, basic.releaseTick);
   assert.equal(match.healthChanges.length, 1);
 });
+
+const qProjectiles = [
+  ['flare', attackTiming.flare.fireballRelease, [2, 9], [45, 0]],
+  ['abyss', attackTiming.abyss.orbRelease, [2, 9], [0, 30]],
+  ['froze', attackTiming.froze.lanceRelease, [3, 9], [30, 0]],
+];
+
+function castQ(hero, metres, version) {
+  const match = new RaidMatch([hero, 'jade', 'rend', 'bastion'], undefined, [], version);
+  for (const runner of match.runners)
+    Object.assign(runner, { basic: 300, brake: 0.4, appliedBrake: 0.4, x: 0, z: -15 });
+  const target = match.runners[2];
+  match.runners[3].x = 8;
+  target.x = 0.55;
+  const dz = Math.sqrt(metres ** 2 - target.x ** 2);
+  target.z += dz;
+  assert.ok(match.cast(0, 0, hero === 'froze' ? target.slot : { dx: target.x, dz }));
+  return { match, target };
+}
+
+test('fireball, dark orb and ice lance start at the release frame and deal damage and control on contact', () => {
+  for (const [hero, release, flightTicks, control] of qProjectiles) {
+    for (const [index, range] of [2, 7].entries()) {
+      const { match, target } = castQ(hero, range);
+      const { hp } = target;
+      assert.equal(match.actions[0].releaseTick, release);
+      advanceTo(match, release - 1);
+      assert.equal(match.projectiles.length + match.homingShots.length, 0, hero);
+      match.step();
+      assert.equal(match.projectiles.length + match.homingShots.length, 1, hero);
+      const impact = release + flightTicks[index];
+      advanceTo(match, impact - 1);
+      assert.equal(target.hp, hp, hero);
+      assert.deepEqual([target.slowed, target.silenced], [0, 0], hero);
+      match.step();
+      assert.ok(target.hp < hp, hero);
+      assert.equal(match.healthChanges[0].tick, impact, hero);
+      assert.deepEqual([target.slowed, target.silenced], control, hero);
+    }
+  }
+});
+
+test('an unreleased Q is interrupted by stun and rule 45 replays still launch without a windup', () => {
+  for (const [hero, release] of qProjectiles) {
+    const { match } = castQ(hero, 7);
+    advanceTo(match, release - 1);
+    match.runners[0].stunned = 1;
+    advanceTo(match, release + 12);
+    assert.equal(match.actions[0].cancelledAt, release, hero);
+    assert.equal(match.healthChanges.length, 0, hero);
+
+    const legacy = castQ(hero, 7, 45).match;
+    assert.equal(legacy.projectiles.length + legacy.homingShots.length, 1, hero);
+    assert.equal(legacy.actions[0].releaseTick, undefined, hero);
+  }
+});

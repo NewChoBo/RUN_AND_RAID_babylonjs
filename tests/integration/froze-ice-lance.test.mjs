@@ -13,6 +13,11 @@ function stage(match = new RaidMatch(['froze', 'rime', 'elfprince', 'rime'])) {
   return match;
 }
 
+function untilRelease(match) {
+  const release = match.actions.at(-1).releaseTick;
+  while (match.tick < release) match.step();
+}
+
 function untilImpact(match) {
   for (let i = 0; i < 40 && match.homingShots[0]?.impactTick == null; i++) match.step();
   const shot = match.homingShots[0];
@@ -35,6 +40,8 @@ test('Ice Lance spends one crystal on a valid throw, passes a nearer rival and c
   assert.ok(match.cast(0, 0, target.slot));
   assert.equal(caster.heroView.iceCrystals, 4);
   assert.equal(caster.cooldowns[0], 15);
+  assert.equal(match.homingShots.length, 0);
+  untilRelease(match);
   const shot = match.homingShots[0];
   const from = structuredClone(shot);
   const half = raidHomingShotPosition(shot, match.runners, match.tick, 0.5);
@@ -69,7 +76,7 @@ test('a late Ice Shield blocks the arriving lance and frostbite, while the wagon
   const [caster, , target] = match.runners;
   const hp = target.hp;
   assert.ok(match.cast(0, 0, target.slot));
-  match.step();
+  untilRelease(match);
   assert.ok(match.cast(target.slot, 2), 'the borrowed Froze kit raises the shield after launch');
   untilImpact(match);
   assert.equal(target.heroView.guardUntil, 0);
@@ -99,6 +106,7 @@ test('a launched lance survives its caster and drops a knocked-out target withou
     const match = stage();
     const [caster, , target] = match.runners;
     assert.ok(match.cast(0, 0, target.slot));
+    untilRelease(match);
     const hp = target.hp;
     const killer = victim === 2 ? 1 : 3;
     match.runners[killer].z = match.runners[victim].z - 0.8;
@@ -128,11 +136,13 @@ test('a second cast can launch while the first target runs outside cast range', 
   assert.ok(first.z - caster.z > 12);
   assert.equal(first.hp, hp[0]);
   assert.ok(match.cast(0, 0, second.slot));
+  assert.equal(match.homingShots.length, 1);
+  untilRelease(match);
   assert.deepEqual(
     match.homingShots.map((s) => [s.launchTick, s.target]),
     [
-      [0, first.slot],
-      [15, second.slot],
+      [4, first.slot],
+      [19, second.slot],
     ],
   );
   for (let i = 0; i < 15; i++) match.step();

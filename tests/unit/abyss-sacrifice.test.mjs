@@ -26,7 +26,7 @@ test('Sacrifice checks a 5m inclusive radius at spell impact before barriers and
     target.x = x;
     target.barrier = { amount: 10, until: 100 };
     assert.ok(match.cast(0, 0, { dx: 1, dz: 0 }));
-    advance(match, 10);
+    advance(match, match.actions.at(-1).releaseTick + 10);
     assert.equal(
       HEROES.hammer.hp - target.hp,
       raidChampionDamage(target.hero, 'magic', spellDamage * scale) - 10,
@@ -67,7 +67,7 @@ test('the wagon is eligible and an archived runner keeps its borrowed spell dama
     const match = encounter(hero);
     match.runners[0].z = z;
     assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
-    advance(match, 12);
+    advance(match, (match.actions.at(-1).releaseTick ?? 0) + 12);
     assert.equal(match.damage[0], expected);
   }
 });
@@ -79,6 +79,7 @@ test('an orb still in flight after knockout loses Sacrifice and the passive retu
   target.x = 4;
   Object.assign(killer, { x: 0, z: 2 });
   assert.ok(match.cast(0, 0, { dx: 1, dz: 0 }));
+  advance(match, match.actions.at(-1).releaseTick);
   assert.ok(match.cast(killer.slot, 0));
   match.step();
   assert.ok(caster.respawn);

@@ -23,6 +23,9 @@ test('an incoming orb keeps its shape at first contact, then its pooled mesh swi
     target.stunned = 2;
     for (const runner of match.runners) runner.basic = 999;
     assert.ok(match.cast(caster.slot, 0, { dx: -1, dz: 0 }));
+    const release = match.actions.at(-1).releaseTick;
+    while (match.tick < release) match.step();
+    target.stunned = 2;
     match.step();
     draw(match, 0.9);
     const body = scene.getMeshByName('raid projectile');

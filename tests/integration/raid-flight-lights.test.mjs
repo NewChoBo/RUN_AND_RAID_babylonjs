@@ -16,7 +16,8 @@ test('orb and wake track a rearward flight, reuse geometry, and keep just the st
   caster.x = 2;
   caster.z = -10;
   assert.ok(match.cast(0, 0, { dx: 0, dz: -1 }));
-  match.step();
+  const release = match.actions.at(-1).releaseTick;
+  while (match.tick <= release) match.step();
   const glow = () => scene.meshes.filter((m) => m.isEnabled() && m.name === 'orb flight light');
   draw(match, 0.5);
   const [core, wake] = glow(),
@@ -39,6 +40,8 @@ test('orb and wake track a rearward flight, reuse geometry, and keep just the st
   assert.equal(glow().length, 0);
   const other = new RaidMatch(['abyss', 'hof', 'longshot', 'theresa']);
   assert.ok(other.cast(0, 0, { dx: 1, dz: 0 }));
+  const orbRelease = other.actions.at(-1).releaseTick;
+  while (other.tick < orbRelease) other.step();
   draw(other, 0);
   assert.equal(glow()[0], core);
   assert.equal(glow().length, 1);

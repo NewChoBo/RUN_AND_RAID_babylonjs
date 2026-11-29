@@ -54,7 +54,7 @@ test('Fireball explodes on collision and Flame Burst protects against control fo
   nearby.z = primary.z;
   const hp = [primary.hp, nearby.hp];
   assert.ok(m.cast(0, 0, { dx: 0, dz: 1 }));
-  advance(m, 8);
+  advance(m, m.actions.at(-1).releaseTick + 8);
   assert.deepEqual(
     [primary.hp, nearby.hp],
     [

@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T10:26+09:00',
+    tag: 'arena',
+    title: '플레어·어비스·프로즈 Q 발사 시점 조정',
+    body: '화염구와 어둠의 구체, 얼음창이 시전 자세를 거쳐 발사됩니다. 투사체가 닿을 때 피해와 감속 또는 침묵이 적용됩니다. 훈련장과 사설방에서 발사와 명중 시점을 확인했습니다.',
+  },
+  {
     updatedAt: '2026-11-29T04:55+09:00',
     tag: 'arena',
     title: '해머의 망치 비행과 타격 시점 조정',

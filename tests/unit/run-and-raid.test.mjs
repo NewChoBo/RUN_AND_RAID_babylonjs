@@ -1481,15 +1481,15 @@ test('Abyss aims the silencing orb and delays Distortion on its road tile; Jade 
   assert.equal(send(0, 'cast', { skill: 0, ally: 3 }), false);
   assert.equal(send(abyss.slot, 'cast', { skill: 0, target: ally.slot }), false);
   assert.ok(send(abyss.slot, 'cast', { skill: 0, dx: 0, dz: 1 }));
+  advance(match, match.actions.at(-1).releaseTick + 10);
   assert.ok(send(abyss.slot, 'cast', { skill: 1, x: ally.x, z: ally.z + raidRoadTravel(RAID_HZ) }));
-  advance(match, 10);
   assert.ok(ally.silenced && !ally.slowed);
   assert.equal(send(ally.slot, 'cast', { skill: 0 }), false);
   const before = ally.hp;
   assert.ok(send(0, 'cast', { skill: 0, ally: 1 }));
   assert.ok(ally.barrier && ally.hp === before);
   const protection = ally.barrier.amount;
-  advance(match, 20);
+  advance(match, RAID_HZ);
   assert.equal(ally.slowed, 2 * RAID_HZ);
   assert.equal(
     ally.barrier.amount,
@@ -1583,6 +1583,8 @@ test('free-aim shots ignore a supplied target, accept empty space, and spend coo
     );
     assert.ok(send(0, 'cast', { skill, dx: -1, dz: 0 }));
     assert.ok(match.runners[0].cooldowns[skill] > 0);
+    const release = match.actions.at(-1).releaseTick ?? 0;
+    advance(match, release);
     assert.equal(match.projectiles.length, hero === 'flare' ? 1 : 7);
     const control = battle(hero).match;
     advance(control, 40);
@@ -1604,10 +1606,13 @@ test('a runner can dodge a fireball in flight or run into a shot aimed ahead', (
     send(2, 'move', { side: 0, brake: 1 });
     advance(match, 9);
     const hp = rival.hp;
-    assert.ok(send(0, 'cast', { skill: 0, dx: rival.x - player.x, dz: rival.z - player.z - lead }));
-    match.step();
+    const release = 12;
+    const from = raidRunnerPositionAfter(player, release);
+    const to = raidRunnerPositionAfter(rival, release);
+    assert.ok(send(0, 'cast', { skill: 0, dx: to.x - from.x, dz: to.z - from.z - lead }));
+    advance(match, release);
     assert.equal(rival.hp, hp);
-    advance(match, 7);
+    advance(match, 8);
     assert.equal(rival.hp, lead ? hp - raidChampionDamage(rival.hero, 'magic', 30) : hp);
   }
 });

@@ -82,7 +82,8 @@ test('a projectile clips the right wheel of the shifted wagon and a parallel sho
     assert.ok(center.x >= 1);
     Object.assign(runner, { x: center.x + WAGON_BODY.halfWidth + offset, z: 7 });
     assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
-    while (match.projectiles.length) match.step();
+    const release = match.actions.at(-1).releaseTick;
+    while (match.tick < release || match.projectiles.length) match.step();
     assert.equal(runner.wagonDamage > 0, hits);
     if (hits) assert.equal(match.endedProjectiles[0].z, center.z - WAGON_BODY.halfDepth);
   }
@@ -105,7 +106,8 @@ test('a fireball hitting a rival beside the wagon also splashes the nearby hull 
   rival.z = 8.1;
   const hp = rival.hp;
   assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
-  while (match.projectiles.length) match.step();
+  const release = match.actions.at(-1).releaseTick;
+  while (match.tick < release || match.projectiles.length) match.step();
   const [impact] = match.endedProjectiles;
   assert.ok(distance(impact, wagonCenter(match.tick)) > 3);
   assert.equal(hp - rival.hp, raidChampionDamage(rival.hero, 'magic', HEROES.flare.power * 3));

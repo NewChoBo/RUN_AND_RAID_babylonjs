@@ -89,6 +89,10 @@ test('the oriented ice lance puts its tip on the simulated flight and final cont
   const foe = match.runners[2];
   foe.jumping = 15;
   assert.ok(match.cast(0, 0, 2));
+  const release = match.actions.at(-1).releaseTick;
+  draw();
+  assert.equal(lance(), undefined);
+  while (match.tick < release) match.step();
   const shot = match.homingShots[0];
   const checkTip = (sub) => {
     draw(match, sub);
@@ -110,7 +114,7 @@ test('the oriented ice lance puts its tip on the simulated flight and final cont
   assert.equal(crystals().length, 4);
   const moving = checkTip(0.6);
   assert.ok(moving.z > atLaunch.z && moving.y > atLaunch.y);
-  foe.heroView.concealedUntil = 1;
+  foe.heroView.concealedUntil = match.tick + 1;
   draw();
   assert.equal(lance(), undefined);
   assert.ok(!scene.getMeshByName('Froze lance glint').isEnabled());
@@ -181,6 +185,9 @@ test('spending the final crystal, passive recharge and match end are reflected i
       tick: match.tick,
       result: { reason: 'time', winner: 0 },
     });
+  const release = match.actions.at(-1).releaseTick;
+  while (match.tick < release) match.step();
+  draw();
   assert.ok(lance());
   ended();
   assert.equal(lance(), undefined);

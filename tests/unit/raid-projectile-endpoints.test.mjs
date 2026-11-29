@@ -6,12 +6,16 @@ import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 test('a fireball ending in its first tick leaves its own shape at the contact for that tick', () => {
   const match = new RaidMatch(['hammer', 'hammer', 'flare', 'hammer']);
   const [target, , caster] = match.runners;
-  for (const runner of match.runners) runner.basic = 999;
+  for (const runner of match.runners)
+    Object.assign(runner, { basic: 999, brake: 0.4, appliedBrake: 0.4 });
   target.x = caster.x - 1.12;
   target.z = caster.z;
   target.stunned = 2;
   const hp = target.hp;
   assert.ok(match.cast(caster.slot, 0, { dx: -1, dz: 0 }));
+  const release = match.actions.at(-1).releaseTick;
+  while (match.tick < release) match.step();
+  target.stunned = 2;
   const [shot] = match.projectiles;
   const contactX = target.x + shot.attack.flight.contact.halfDepth;
 
@@ -30,6 +34,9 @@ test('a fireball ending in its first tick leaves its own shape at the contact fo
 test('a missed shot ends at its range and clears on the next tick and in a fresh match', () => {
   const match = new RaidMatch('flare');
   assert.ok(match.cast(0, 0, { dx: -1, dz: 0 }));
+  const release = match.actions.at(-1).releaseTick;
+  assert.equal(match.projectiles.length, 0);
+  while (match.tick < release) match.step();
   const [shot] = match.projectiles;
   const endX = shot.x - shot.attack.flight.reach;
   while (match.projectiles.length && match.tick < 40) match.step();

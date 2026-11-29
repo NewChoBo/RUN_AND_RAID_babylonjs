@@ -11,4 +11,7 @@ export const attackTiming = {
   },
   kaiken: { basic: 6, crescentRelease: 11, risingMoonRelease: 4 },
   drizz: { graspRelease: 8, graspEnd: 37, furyRelease: 9, furyEnd: 42 },
+  flare: { fireballRelease: 12 },
+  abyss: { orbRelease: 8 },
+  froze: { lanceRelease: 4 },
 } as const;
