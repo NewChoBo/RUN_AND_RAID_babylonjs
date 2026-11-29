@@ -1,4 +1,12 @@
-# 기존 플레이판 배포 자산
+# 배포 에셋 출처 · Published asset sources
+
+## 원작 자료의 권리 · Original game rights
+
+이 게임은 비공식 팬 프로젝트입니다. 원작 런앤레이드의 명칭·로고·캐릭터·일러스트·아이콘·모델·텍스처·애니메이션과 인용한 영상의 권리는 각 권리자에게 있습니다. 해당 자료의 이용 범위는 각 권리자의 허락 또는 적용되는 이용 조건을 따릅니다.
+
+This is an unofficial fan project. Rights in the original game's name, logo, characters, illustrations, icons, models, textures and animations, and in referenced video footage, belong to their respective rights holders. Their permissions and terms govern use of those materials. [원작 공식 카페 · Original game's official cafe](https://cafe.naver.com/runandraid)
+
+## 에셋 출처 · Asset sources
 
 [기존 런앤레이드 웹판](https://github.com/NewChoBo/oblivion-archive/tree/3fcadc2)에서 같은 영웅 ID와 애니메이션 클립 이름으로 가져왔습니다.
 
