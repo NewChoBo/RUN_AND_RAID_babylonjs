@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T18:01+09:00',
+    tag: 'runner',
+    title: '릴딘 연속 베기의 후퇴 동작',
+    body: '지상에서 뒤로 입력하며 Q를 쓰면 베는 방향으로 짧게 물러납니다. 뒤쪽 대각선 입력도 가능하며, 연속 베기 네 동작에 각각 적용됩니다.',
+  },
+  {
     updatedAt: '2026-11-29T17:45+09:00',
     tag: 'arena',
     title: '도로 끝까지 돌진하는 마차 번개',

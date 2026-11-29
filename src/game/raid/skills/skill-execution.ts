@@ -55,7 +55,7 @@ export function applySkill<S>(
       if (cast.target === undefined) break;
       const movement = cast.movement;
       if (movement?.kind === 'dash')
-        combat.dash(cast.skill, movement.point, movement.ticks, cast.target);
+        combat.dash(cast.skill, movement.point, movement.ticks, { target: cast.target });
       if (movement?.kind === 'blink') combat.blink(cast.skill, movement.point, cast.point);
       const cooldown = rule.apply?.(combat, { ...cast, target: cast.target }, state);
       if (rule.allowAlly && !combat.position(cast.target)) {

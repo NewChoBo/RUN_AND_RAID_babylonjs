@@ -14,7 +14,7 @@ export interface CircleArea extends AreaRange {
 export interface SectorArea extends AreaRange {
   readonly kind: 'sector';
   readonly halfAngle: number;
-  readonly rearward?: (read: CombatRead) => boolean;
+  readonly rearwardYaw?: (read: CombatRead) => number | undefined;
 }
 export type AttackArea = CircleArea | SectorArea;
 export const casterCircle: CircleArea = { kind: 'circle', radius: (read) => read.stats.radius };
@@ -28,10 +28,13 @@ export function areaRadius(area: AttackArea, read: CombatRead) {
 export function areaTargets(read: CombatRead, area: AttackArea, center: RaidPoint, radius: number) {
   const enemies = read.enemies(center, radius);
   if (area.kind === 'circle' && area.belowHeight === undefined) return enemies;
-  const rearward = area.kind === 'sector' && area.rearward?.(read);
+  const yaw = area.kind === 'sector' ? area.rearwardYaw?.(read) : undefined;
+  const diagonal = yaw !== undefined && yaw !== Math.PI;
+  const sin = diagonal ? Math.sin(yaw) : 0;
+  const cos = diagonal ? Math.cos(yaw) : 1;
   return enemies.filter((id) => {
     if (id === 'wagon' && area.kind === 'sector') {
-      if (rearward) return false;
+      if (yaw !== undefined) return false;
       const contact = wagonSectorContact(center, read.tick(), area.halfAngle);
       return contact !== null && distance(center, contact) <= radius;
     }
@@ -42,10 +45,12 @@ export function areaTargets(read: CombatRead, area: AttackArea, center: RaidPoin
       read.height(point) >= area.belowHeight
     )
       return false;
-    return (
-      area.kind === 'circle' ||
-      Math.atan2(Math.abs(point.x - center.x), (point.z - center.z) * (rearward ? -1 : 1)) <=
-        area.halfAngle
-    );
+    if (area.kind === 'circle') return true;
+    const dx = point.x - center.x;
+    const dz = point.z - center.z;
+    const angle = diagonal
+      ? Math.atan2(Math.abs(dx * cos - dz * sin), dx * sin + dz * cos)
+      : Math.atan2(Math.abs(dx), yaw === undefined ? dz : -dz);
+    return angle <= area.halfAngle;
   });
 }

@@ -31,9 +31,11 @@ import { distance, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { wagonContact, wagonCenter, wagonSectorContact } from '../../src/game/raid/arena/wagon.ts';
 import { RAID_BASIC_HALF_ANGLE } from '../../src/game/raid/movement/raid-sight.ts';
 import {
+  RAID_BOSS_PATTERN_VERSION,
   RAID_PASSIVES_VERSION,
   RAID_WALK_FORWARD_VERSION,
 } from '../../src/game/raid/raid-version.ts';
+import { chainSlash } from '../../src/features/raid/characters/rildin/tuning.ts';
 import { GameSession } from '../../src/game/session/game-session.ts';
 
 function advance(match, ticks) {
@@ -191,8 +193,8 @@ test('Chain Slash previews the same frontal, ground-level targets that it hits',
   }
 });
 
-test('Rildin slashes behind while holding WALK and can keep steering during the swing', () => {
-  for (const version of [undefined, RAID_PASSIVES_VERSION]) {
+test('Rildin keeps the original Chain Slash motion and facing when replaying prior rules', () => {
+  for (const version of [RAID_BOSS_PATTERN_VERSION, RAID_PASSIVES_VERSION]) {
     const { match, send } = battle(['rildin', 'jade', 'hammer', 'alice'], undefined, version);
     const [runner, , behind, ahead] = match.runners;
     for (const r of match.runners) Object.assign(r, { x: 0, z: 0, basic: 1000 });
@@ -201,12 +203,73 @@ test('Rildin slashes behind while holding WALK and can keep steering during the 
     runner.appliedBrake = 1;
     assert.ok(send(0, 'move', { side: -1, brake: 1, retreat: true }));
     assert.ok(send(0, 'cast', { skill: 0 }));
-    assert.equal(match.actions.at(-1).facing, version ? undefined : Math.PI);
+    const rearward = version === RAID_BOSS_PATTERN_VERSION;
+    assert.equal(match.actions.at(-1).facing, rearward ? Math.PI : undefined);
+    assert.equal(runner.dash, null);
     runner.basic = 1000;
     match.step();
     assert.ok(runner.x < 0 && runner.z < 0);
-    assert.equal(behind.hp < behind.stats.hp, !version);
-    assert.equal(ahead.hp < ahead.stats.hp, !!version);
+    assert.equal(behind.hp < behind.stats.hp, rearward);
+    assert.equal(ahead.hp < ahead.stats.hp, !rearward);
+  }
+});
+
+test('Rildin Q steps back on the road and hits in the held direction for the entire combo', () => {
+  for (const side of [-1, 0, 1]) {
+    const { match, send } = battle(['rildin', 'jade', 'hammer', 'alice']);
+    const [runner, , target, other] = match.runners;
+    for (const r of match.runners) Object.assign(r, { x: 0, z: 0, basic: 1000, appliedBrake: 1 });
+    Object.assign(other, { x: -3 * side, z: side ? -3 : 3 });
+    assert.ok(send(0, 'move', { side, brake: 1, retreat: true }));
+    advance(match, chainSlash.backstepTicks);
+    assert.ok(runner.z + raidRoadTravel(match.tick) > 0, 'WALK still advances on the road');
+
+    const yaw = Math.atan2(side, -1);
+    const step = chainSlash.backstepMetres / Math.hypot(side, 1);
+    for (let comboStep = 1; comboStep <= chainSlash.limit; comboStep++) {
+      Object.assign(target, { x: runner.x + 3 * side, z: runner.z - 3 });
+      runner.basic = 1000;
+      const from = { x: runner.x, z: runner.z };
+      const hp = target.hp;
+      const firstCue = match.actions.length;
+      assert.equal(match.previewSkill(0, 0, null).count, 1);
+      assert.ok(send(0, 'cast', { skill: 0 }));
+      const cue = match.actions.at(-1);
+      assert.equal(cue.comboStep, comboStep);
+      assert.ok(Math.abs(cue.facing - yaw) < 1e-8);
+      assert.deepEqual(cue.from, from);
+      assert.equal(cue.footprint.radius, chainSlash.reach);
+      assert.equal(runner.dash.ticks, chainSlash.backstepTicks);
+      assert.equal(runner.z, from.z, 'the cast does not teleport the runner');
+
+      match.step();
+      assert.ok(runner.z + raidRoadTravel(1) < from.z);
+      const damage = raidChampionDamage(target.hero, 'physical', HEROES.rildin.power);
+      assert.equal(hp - target.hp, damage);
+      advance(match, chainSlash.backstepTicks - 1);
+      assert.ok(Math.abs(runner.x - from.x - side * step) < 1e-8);
+      assert.ok(
+        Math.abs(runner.z + raidRoadTravel(chainSlash.backstepTicks) - from.z + step) < 1e-8,
+      );
+      assert.equal(runner.dash, null);
+      assert.equal(hp - target.hp, damage, 'movement adds no second hit');
+      assert.equal(other.hp, other.stats.hp);
+      assert.equal(match.actions.slice(firstCue).filter((action) => action.skill === 0).length, 1);
+      advance(match, chainSlash.recastTicks - chainSlash.backstepTicks);
+    }
+    assert.equal(runner.heroView.slashes, 0);
+  }
+});
+
+test('Rildin Q stays an instant slash without retreat intent or when already jumping', () => {
+  for (const airborne of [false, true]) {
+    const { match, send } = battle('rildin');
+    const runner = match.runners[0];
+    assert.ok(send(0, 'move', { side: 0, brake: 1, retreat: airborne }));
+    if (airborne) assert.ok(send(0, 'jump'));
+    assert.ok(send(0, 'cast', { skill: 0 }));
+    assert.equal(runner.dash, null);
+    assert.equal(match.actions.at(-1).facing, airborne ? Math.PI : undefined);
   }
 });
 

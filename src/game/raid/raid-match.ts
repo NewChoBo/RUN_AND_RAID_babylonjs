@@ -61,7 +61,13 @@ import {
   raidSkillCooldown,
 } from './heroes/hero-catalog.ts';
 import type { RaidHero } from './heroes/hero-id.ts';
-import type { HeroCombat, HeroStats, HeroView, RaidHeroRuntime } from './heroes/hero-definition.ts';
+import type {
+  DashOptions,
+  HeroCombat,
+  HeroStats,
+  HeroView,
+  RaidHeroRuntime,
+} from './heroes/hero-definition.ts';
 import { castInput, resolveSkill, type TargetRead } from './skills/skill-targeting.ts';
 import { LastAim } from './skills/last-aim.ts';
 import {
@@ -541,7 +547,7 @@ export class RaidMatch implements RaidView {
       },
       placeField: (skill, point, radius, pulse) =>
         this.#fields.place(r.slot, skill, this.tick, point, radius, pulse),
-      dash: (skill, to, ticks, target) => this.#startDash(r, skill, to, ticks, target),
+      dash: (skill, to, ticks, options) => this.#startDash(r, skill, to, ticks, options),
       blink: (skill, point, aim) => {
         const cue = this.#record(r, skill, aim);
         const to = limitRaidPlacement(point);
@@ -680,8 +686,11 @@ export class RaidMatch implements RaidView {
     const target = this.#runners.find((other) => other === point);
     const rule = skill === 'basic' ? undefined : raidSkill(r.hero, skill);
     const attack = rule?.attack;
+    const castArea = attack?.kind === 'area' && attack.on === 'cast';
     const area =
-      attack && phase !== 'dash' && !(attack.kind === 'area' && attack.on === 'counter')
+      attack &&
+      (castArea || phase !== 'dash') &&
+      !(attack.kind === 'area' && attack.on === 'counter')
         ? attackArea(attack)
         : undefined;
     const action: MatchAction = {
@@ -759,7 +768,7 @@ export class RaidMatch implements RaidView {
       }
     }
   }
-  #startDash(r: Runner, skill: Skill, point: RaidPoint, ticks: number, target?: RaidTarget) {
+  #startDash(r: Runner, skill: Skill, point: RaidPoint, ticks: number, options?: DashOptions) {
     // A contact can be a live runner. Keep the endpoint in the road frame at release.
     const desired = { x: point.x, z: point.z };
     const rule = raidSkill(r.hero, skill);
@@ -778,7 +787,7 @@ export class RaidMatch implements RaidView {
       r.air = null;
     }
     const facing = raidPointFacing(r, desired);
-    const cue = this.#record(r, skill, to, 'dash', { facing });
+    const cue = this.#record(r, skill, to, 'dash', { facing, comboStep: options?.comboStep });
     const attack = rule.attack;
     if (
       (attack.kind === 'direct' && attack.on === 'dashEnd') ||
@@ -794,7 +803,7 @@ export class RaidMatch implements RaidView {
       elapsed: 0,
       ticks,
       formationTarget,
-      target,
+      target: options?.target,
       struck,
       aerialVolley,
       aerialRoadAnchored,

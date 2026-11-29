@@ -90,6 +90,10 @@ export interface CombatRead {
   height(runner: RaidRunner): number;
   facing(target?: RaidTarget): number;
 }
+export interface DashOptions {
+  readonly target?: RaidTarget;
+  readonly comboStep?: number;
+}
 export interface HeroCombat extends CombatRead {
   readonly self: Runner;
   skillCooldown(skill: Skill): number;
@@ -108,7 +112,7 @@ export interface HeroCombat extends CombatRead {
     contact?: RaidPoint,
   ): void;
   placeField(skill: Skill, center: RaidPoint, radius: number, pulse: FieldPulse): void;
-  dash(skill: Skill, to: RaidPoint, ticks: number, target?: RaidTarget): void;
+  dash(skill: Skill, to: RaidPoint, ticks: number, options?: DashOptions): void;
   blink(skill: Skill, to: RaidPoint, aim: RaidPoint): void;
   recordLanding(skill: Skill): RaidPoint;
   finishDash(): void;

@@ -446,7 +446,7 @@ export function createRaidActor(
       now - endingLeap.start < (motion?.duration(endingLeap.clip) ?? 0) * RAID_HZ
     ) {
       motion?.once(endingLeap.clip, (now - endingLeap.start) / RAID_HZ, dt);
-    } else if (r.dash) {
+    } else if (r.dash && !(pose?.cue.skill === r.dash.skill && pose.cue.comboStep)) {
       const clip = r.heroView.shieldMode
         ? modeClip('shieldCharge', clips[r.dash.skill])
         : clips[r.dash.skill];
@@ -486,7 +486,13 @@ export function createRaidActor(
       );
     } else if (pose && !(hero === 'longshot' && pose.cue.skill === 2)) {
       motion?.once(pose.clip, ((now - pose.start) / RAID_HZ) * (pose.cue.basicSpeed ?? 1), dt);
-      if (hero === 'rildin' && pose.cue.skill === 0 && !r.jumping && endingSeconds === undefined)
+      if (
+        hero === 'rildin' &&
+        pose.cue.skill === 0 &&
+        !r.dash &&
+        !r.jumping &&
+        endingSeconds === undefined
+      )
         drawGait(true);
       if (pose.clip !== 'run' && pose.cue.phase !== 'spin') swing = pose.cue;
     } else if (r.jumping)

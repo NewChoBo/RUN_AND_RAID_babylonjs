@@ -12,7 +12,7 @@ const darkHand: HeroEvents = {
     if (skill !== 3) return false;
     const point = c.position(target);
     if (point && !c.self.respawn && !c.self.dash && !c.self.leap && !actionLocked(c.self))
-      c.dash(skill, point, 6, target);
+      c.dash(skill, point, 6, { target });
     return true;
   },
   onDashEnd(c, center, target) {

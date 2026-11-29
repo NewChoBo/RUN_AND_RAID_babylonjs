@@ -7,9 +7,15 @@ import {
 } from '../../../../game/raid/heroes/hero-definition.ts';
 import type { RaidRunner, Skill } from '../../../../game/raid/raid-view.ts';
 import { RAID_HZ } from '../../../../game/raid/raid-rules.ts';
+import {
+  raidDirectionFromYaw,
+  raidPointAlongDirection,
+  raidSteeringYaw,
+} from '../../../../game/raid/movement/raid-movement-input.ts';
 import { RAID_BASIC_HALF_ANGLE } from '../../../../game/raid/movement/raid-sight.ts';
 import {
   RAID_REVERSE_MOVEMENT_VERSION,
+  RAID_RILDIN_BACKSTEP_VERSION,
   RAID_STEERING_CAST_VERSION,
 } from '../../../../game/raid/raid-version.ts';
 
@@ -25,13 +31,26 @@ function slashRearward(combat: CombatRead) {
   return combat.rulesVersion >= RAID_STEERING_CAST_VERSION && combat.self.brake >= 0.5;
 }
 
+function backstepYaw(combat: CombatRead) {
+  if (
+    combat.rulesVersion >= RAID_RILDIN_BACKSTEP_VERSION &&
+    combat.self.retreat &&
+    !combat.self.jumping
+  )
+    return raidSteeringYaw(combat.self);
+}
+
+function slashRearwardYaw(combat: CombatRead) {
+  return backstepYaw(combat) ?? (slashRearward(combat) ? Math.PI : undefined);
+}
+
 const chainAttack: AreaAttack<'cast'> = {
   kind: 'area',
   on: 'cast',
   area: {
     kind: 'sector',
     halfAngle: RAID_BASIC_HALF_ANGLE,
-    rearward: slashRearward,
+    rearwardYaw: slashRearwardYaw,
     belowHeight: chainSlash.maxHeight,
     radius: (combat) => chainSlash.reach + swordReachBonus(combat.self, combat.tick()),
   },
@@ -81,10 +100,17 @@ export const rildin = defineHero(
       kind: 'pulse',
       attack: chainAttack,
       apply(combat, _cast, state) {
-        combat.record(0, combat.self, undefined, {
-          comboStep: state.view.slashes + 1,
-          ...(slashRearward(combat) && { facing: Math.PI }),
-        });
+        const comboStep = state.view.slashes + 1;
+        const yaw = backstepYaw(combat);
+        if (yaw !== undefined) {
+          const endpoint = raidPointAlongDirection(
+            combat.self,
+            raidDirectionFromYaw(yaw),
+            chainSlash.backstepMetres,
+          );
+          combat.dash(0, endpoint, chainSlash.backstepTicks, { comboStep });
+        } else
+          combat.record(0, combat.self, undefined, { comboStep, facing: slashRearwardYaw(combat) });
         if (++state.view.slashes < chainSlash.limit) {
           combat.self.basic = 0;
           if (state.view.slashes === 1) state.slashUntil = combat.tick() + chainSlash.windowTicks;
