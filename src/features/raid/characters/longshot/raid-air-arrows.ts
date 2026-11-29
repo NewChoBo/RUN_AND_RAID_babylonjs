@@ -1,5 +1,5 @@
 ﻿import { Quaternion, TransformNode, Vector3, type Mesh, type Scene } from '@babylonjs/core';
-import { rollingShot } from './tuning.ts';
+import { rollingShot } from '../../../../game/raid/characters/longshot/tuning.ts';
 import type { AirArrow } from '../../../../game/raid/heroes/hero-definition.ts';
 import type { RaidView } from '../../../../game/raid/raid-view.ts';
 import { raidGroundPointAfter } from '../../../../game/raid/movement/runner-motion.ts';

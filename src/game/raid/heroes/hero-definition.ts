@@ -9,7 +9,7 @@ import type {
   ProjectileAttack,
 } from '../skills/attack-rule.ts';
 import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
-import type { TrackingDagger } from '../../../features/raid/characters/swift/swift.ts';
+import type { TrackingDagger } from '../characters/swift/swift.ts';
 import { applySkill } from '../skills/skill-execution.ts';
 import type { HeroSkill, SkillInfo, ResolvedCast } from '../skills/skill-rule.ts';
 

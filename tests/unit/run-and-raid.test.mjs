@@ -18,7 +18,7 @@ import {
 } from '../../src/game/raid/raid-match.ts';
 import { createRaidFeature } from '../../src/game/raid/session/raid-feature.ts';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
-import { lightningAffinity } from '../../src/features/raid/characters/jade/tuning.ts';
+import { lightningAffinity } from '../../src/game/raid/characters/jade/tuning.ts';
 import { raidRageDamageToFull, raidRageGain } from '../../src/content/raid/balance/rage.ts';
 import { driveRaidBots } from '../../src/game/raid/bots/raid-bots.ts';
 import {
@@ -36,7 +36,7 @@ import {
   RAID_REFLECTING_LIGHTNING_VERSION,
   RAID_WALK_FORWARD_VERSION,
 } from '../../src/game/raid/raid-version.ts';
-import { chainSlash } from '../../src/features/raid/characters/rildin/tuning.ts';
+import { chainSlash } from '../../src/game/raid/characters/rildin/tuning.ts';
 import { GameSession } from '../../src/game/session/game-session.ts';
 
 function advance(match, ticks) {

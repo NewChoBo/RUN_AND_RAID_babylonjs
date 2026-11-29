@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
-import { lightningAffinity } from '../../src/features/raid/characters/jade/tuning.ts';
+import { lightningAffinity } from '../../src/game/raid/characters/jade/tuning.ts';
 import { raidSkillCooldown } from '../../src/game/raid/heroes/hero-catalog.ts';
 import { originalCooldownSeconds } from '../../src/content/raid/balance/skill-cooldowns.ts';
 import { RaidMatch, HEROES, ROUND_TICKS, RAID_HZ } from '../../src/game/raid/raid-match.ts';

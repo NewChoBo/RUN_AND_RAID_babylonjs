@@ -1,6 +1,6 @@
 import { MeshBuilder, Quaternion, TransformNode, Vector3, type Scene } from '@babylonjs/core';
-import { daggerSpeed } from './tuning.ts';
-import type { TrackingDagger } from './swift.ts';
+import { daggerSpeed } from '../../../../game/raid/characters/swift/tuning.ts';
+import type { TrackingDagger } from '../../../../game/raid/characters/swift/swift.ts';
 import { RAID_HZ } from '../../../../game/raid/raid-rules.ts';
 import { wagonContact } from '../../../../game/raid/arena/wagon.ts';
 import { raidRunnerHeight } from '../../../../game/raid/movement/runner-motion.ts';

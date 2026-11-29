@@ -1,4 +1,4 @@
-import { daggerSpeed } from '../../../../features/raid/characters/swift/tuning.ts';
+import { daggerSpeed } from '../../../../game/raid/characters/swift/tuning.ts';
 import { advanceRaidAir } from '../../../../game/raid/movement/air-movement.ts';
 import {
   advanceRaidDisplacement,

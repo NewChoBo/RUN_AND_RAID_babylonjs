@@ -63,16 +63,16 @@ npm run build
 
 경기 구현은 [기존 웹판의 3fcadc2](https://github.com/NewChoBo/oblivion-archive/tree/3fcadc2)에서 이식했습니다. 공용 경기 규칙은 `src/game/raid`, 콘텐츠 데이터는 `src/content/raid`, 공용 Babylon.js 전장과 모델 렌더링은 `src/platform/babylon/raid`에 있습니다.
 
-| 기능        | 경로                                   | 수정하는 내용                                          |
-| ----------- | -------------------------------------- | ------------------------------------------------------ |
-| 조준        | `src/features/raid/aim/`               | 터치 패드, 조준선, 지면과 대상 선택                    |
-| 훈련장      | `src/features/raid/training/`          | 연습 HUD, 허수아비, 상태이상 갤러리                    |
-| 팀 핑       | `src/features/raid/ping/`              | 드래그 입력, 화면 안내, 경기장 화살표                  |
-| 전투 피드백 | `src/features/raid/combat-feedback/`   | 체력바, 피해 숫자, 피격·회복·상태이상 표시             |
-| 해머        | `src/features/raid/characters/hammer/` | 스킬 슬롯과 패시브, 수치, 회전과 망치 투척 연출        |
-| 프로즈      | `src/features/raid/characters/froze/`  | Q/W/E/R, 동상 패시브, 수치, 얼음 FX와 스킨·아이콘 연결 |
+| 기능        | 경로                                 | 수정하는 내용                              |
+| ----------- | ------------------------------------ | ------------------------------------------ |
+| 조준        | `src/features/raid/aim/`             | 터치 패드, 조준선, 지면과 대상 선택        |
+| 훈련장      | `src/features/raid/training/`        | 연습 HUD, 허수아비, 상태이상 갤러리        |
+| 팀 핑       | `src/features/raid/ping/`            | 드래그 입력, 화면 안내, 경기장 화살표      |
+| 전투 피드백 | `src/features/raid/combat-feedback/` | 체력바, 피해 숫자, 피격·회복·상태이상 표시 |
+| 해머 전투   | `src/game/raid/characters/hammer/`   | 스킬 슬롯, 패시브, 전투 수치               |
+| 프로즈 전투 | `src/game/raid/characters/froze/`    | Q/W/E/R, 동상 패시브, 전투 수치            |
 
-기능에서 함께 수정하는 UI와 렌더러는 같은 폴더에 둡니다. 주자별 코드는 `src/features/raid/characters/<id>/`, 해당 주자의 공개 모델·일러스트·아이콘은 `public/assets/raid/characters/<id>/`에 있습니다. 공용 판정은 `src/game/raid/`의 전투·이동·경기 세션 모듈에, 공용 전장 리소스는 `public/assets/raid/arena/`에 있습니다. 에셋 제작 작업은 `tools/assets/`, 공개 빌드와 이전 주소 호환 처리는 `tools/build/`가 담당합니다. [에셋 출처](docs/ASSETS.md)
+주자별 전투 규칙과 수치는 `src/game/raid/characters/<id>/`, 픽과 스킨 대응 데이터는 `src/content/raid/characters/<id>/`, 브라우저 연출은 `src/features/raid/characters/<id>/`에 둡니다. 공개 모델·일러스트·아이콘은 `public/assets/raid/characters/<id>/`에 있습니다. 공용 판정은 `src/game/raid/`의 전투·이동·경기 세션 모듈에, 공용 전장 리소스는 `public/assets/raid/arena/`에 있습니다. 에셋 제작 작업은 `tools/assets/`, 공개 빌드와 이전 주소 호환 처리는 `tools/build/`가 담당합니다. [에셋 출처](docs/ASSETS.md)
 
 새로 정리하는 주자는 프로즈처럼 `skills.ts`에서 Q/W/E/R에 스킬을 연결하고, 패시브 상태는 주자별 실행 객체에서 관리합니다. 피해·상태이상·시전은 `src/game/raid/`의 공용 계약을 사용합니다. 전투 설정인 `tuning.ts`와 연출 설정인 `fx-tuning.ts`를 독립적으로 조정할 수 있습니다. 프로즈 E의 피해 반경과 타격 주기는 전투 설정에, 칼 개수·높이·회전 반경·잔상 길이는 연출 설정에 있습니다.
 

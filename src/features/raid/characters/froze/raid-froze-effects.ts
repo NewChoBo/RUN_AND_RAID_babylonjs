@@ -18,7 +18,7 @@ import { createFlightLights } from '../../../../platform/babylon/raid/effects/ra
 import { raidLightMaterial } from '../../../../platform/babylon/raid/effects/raid-light-sprite.ts';
 import { counterFx, crystalFx, lanceFx } from './fx-tuning.ts';
 import { createFrostBladeOrbit } from './raid-frost-blades.ts';
-import { frozeTuning } from './tuning.ts';
+import { frozeTuning } from '../../../../game/raid/characters/froze/tuning.ts';
 
 // The Q icon has a broad spearhead above a narrow waist and a long, tapered shaft.
 function lanceShape() {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { daggerReleaseTicks } from '../../src/features/raid/characters/swift/tuning.ts';
+import { daggerReleaseTicks } from '../../src/game/raid/characters/swift/tuning.ts';
 import { RaidMatch, raidRunnerHeight } from '../../src/game/raid/raid-match.ts';
 
 function battle(hero, version = 40, opponent = 'hammer') {

@@ -1,6 +1,6 @@
 import { heroKit, ORIGINAL_HERO_IDS, type RaidHero } from '../../../../game/raid/heroes/hero-id.ts';
 import type { Skill } from '../../../../game/raid/raid-match.ts';
-import { frozeAssets } from '../froze/assets.ts';
+import { frozeAssets } from '../../../../content/raid/characters/froze/assets.ts';
 import { characterSkillIcon } from '../../../../content/raid/catalogs/character-assets.ts';
 
 export function battleIconIndex(hero: RaidHero, slot: Skill, shieldMode = false) {

@@ -54,8 +54,31 @@
           {
             "patterns": [
               {
-                "group": ["@babylonjs/*", "node:*", "**/platform/**", "**/ui/**", "**/locales/**"],
+                "group": [
+                  "@babylonjs/*",
+                  "node:*",
+                  "**/platform/**",
+                  "**/features/**",
+                  "**/ui/**",
+                  "**/locales/**"
+                ],
                 "message": "Inject platform services or return game events from the simulation."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/content/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@babylonjs/*", "**/platform/**", "**/features/**", "**/ui/**"],
+                "message": "Keep content data independent of the application and renderer."
               }
             ]
           }
