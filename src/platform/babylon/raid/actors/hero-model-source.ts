@@ -1,7 +1,7 @@
-import { battleOutfit } from '../../../../content/raid/catalogs/battle-outfits.ts';
-import { characterFallbackModel } from '../../../../content/raid/catalogs/character-assets.ts';
-import { raidModelUrl } from '../../../../content/raid/catalogs/model-url.ts';
-import type { RaidHero } from '../../../../game/raid/heroes/hero-id.ts';
+import { battleOutfit } from '#content/raid/catalogs/battle-outfits.ts';
+import { characterFallbackModel } from '#content/raid/catalogs/character-assets.ts';
+import { raidModelUrl } from '#content/raid/catalogs/model-url.ts';
+import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 
 const installed = import.meta.glob<{ file: string }>(
   '../../../../content/raid/ready-heroes/*.json',

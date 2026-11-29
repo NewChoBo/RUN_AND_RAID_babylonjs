@@ -1,5 +1,5 @@
-import { arenaTexture, arenaEnvironment } from '../../../../content/raid/catalogs/texture-url.ts';
-import { RAID_GRAPHICS_STRENGTH } from '../../../../content/raid/arena/course-lighting.ts';
+import { arenaTexture, arenaEnvironment } from '#content/raid/catalogs/texture-url.ts';
+import { RAID_GRAPHICS_STRENGTH } from '#content/raid/arena/course-lighting.ts';
 import {
   Color3,
   Curve3,
@@ -12,8 +12,8 @@ import {
   Vector3,
   VertexData,
 } from '@babylonjs/core';
-import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '../../../../game/raid/arena/raid-boss.ts';
-import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '../../../../game/raid/raid-rules.ts';
+import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss.ts';
+import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
 import type { RaidSunShadows } from './raid-sun-shadows.ts';
 import { observeGraphicsSettings } from '../../../browser/device/battle-settings.ts';

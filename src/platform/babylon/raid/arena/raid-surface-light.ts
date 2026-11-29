@@ -1,4 +1,4 @@
-import { arenaEnvironment } from '../../../../content/raid/catalogs/texture-url.ts';
+import { arenaEnvironment } from '#content/raid/catalogs/texture-url.ts';
 import { Color3, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
 import type { GraphicsLevel } from '../../../browser/device/battle-settings.ts';
 

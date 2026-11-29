@@ -1,14 +1,10 @@
-import { uiText } from '../../../content/locales/ui.ts';
-import {
-  characterLabel,
-  characterName,
-  illustrations,
-} from '../../../content/raid/catalogs/gallery.ts';
-import { getLocale } from '../../../content/locales/locale.ts';
-import { outfitCatalog, outfitName } from '../../../content/raid/catalogs/battle-outfits.ts';
-import { raidModelUrl } from '../../../content/raid/catalogs/model-url.ts';
-import { raidOutfits } from '../../../content/raid/catalogs/outfits.ts';
-import { isOriginalRaidHero } from '../../../game/raid/heroes/hero-id.ts';
+import { uiText } from '#content/locales/ui.ts';
+import { characterLabel, characterName, illustrations } from '#content/raid/catalogs/gallery.ts';
+import { getLocale } from '#content/locales/locale.ts';
+import { outfitCatalog, outfitName } from '#content/raid/catalogs/battle-outfits.ts';
+import { raidModelUrl } from '#content/raid/catalogs/model-url.ts';
+import { raidOutfits } from '#content/raid/catalogs/outfits.ts';
+import { isOriginalRaidHero } from '#game/raid/heroes/hero-id.ts';
 import type { AssetContainer } from '@babylonjs/core';
 import type { createView } from '../../../platform/babylon/model-preview.ts';
 import { choiceCard, touchPicker } from '../../../ui/touch-picker.ts';

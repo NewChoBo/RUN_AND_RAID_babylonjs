@@ -1,12 +1,9 @@
-import { raidText as t } from '../../../content/locales/run-and-raid.ts';
-import { uiText } from '../../../content/locales/ui.ts';
-import { RAID_SHORTCUTS } from '../../../content/raid/battle/controls.ts';
+import { raidText as t } from '#content/locales/run-and-raid.ts';
+import { uiText } from '#content/locales/ui.ts';
+import { RAID_SHORTCUTS } from '#content/raid/battle/controls.ts';
 import { devicePreferences, keyLabel } from '../../../platform/browser/device/preferences.ts';
 import { button, element } from '../../../ui/elements.ts';
-import {
-  raidTutorialSteps,
-  type RaidTutorialStep,
-} from '../../../game/raid/tutorial/raid-tutorial.ts';
+import { raidTutorialSteps, type RaidTutorialStep } from '#game/raid/tutorial/raid-tutorial.ts';
 import './raid-tutorial.css';
 
 const prompts = {

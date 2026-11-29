@@ -1,6 +1,6 @@
 import type { Scene, Material } from '@babylonjs/core';
 import { createRaidArrow } from '../../../../platform/babylon/raid/effects/raid-arrow.ts';
-import type { RaidPoint } from '../../../../game/raid/raid-view.ts';
+import type { RaidPoint } from '#game/raid/raid-view.ts';
 
 /** Reuse one arrow mesh across the whole road-fixed footprint for every volley. */
 export function createRaidArrowRain(scene: Scene) {

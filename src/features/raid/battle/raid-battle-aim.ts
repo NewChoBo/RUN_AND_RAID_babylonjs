@@ -1,11 +1,7 @@
-import { RAID_TOUCH } from '../../../content/raid/battle/controls.ts';
-import { raidText } from '../../../content/locales/run-and-raid.ts';
-import {
-  canUseRaidSkill,
-  raidRunnerAimKind,
-  raidSkill,
-} from '../../../game/raid/heroes/hero-catalog.ts';
-import type { RaidMatch, RaidTarget, Skill } from '../../../game/raid/raid-match.ts';
+import { RAID_TOUCH } from '#content/raid/battle/controls.ts';
+import { raidText } from '#content/locales/run-and-raid.ts';
+import { canUseRaidSkill, raidRunnerAimKind, raidSkill } from '#game/raid/heroes/hero-catalog.ts';
+import type { RaidMatch, RaidTarget, Skill } from '#game/raid/raid-match.ts';
 import type { openRaidCourse } from '../../../platform/babylon/raid/raid-course.ts';
 import {
   missedAimTarget,

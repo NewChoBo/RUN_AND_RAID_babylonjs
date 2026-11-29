@@ -1,7 +1,7 @@
-﻿import { uiText } from '../content/locales/ui.ts';
+﻿import { uiText } from '#content/locales/ui.ts';
 import '../features/lobby/home/home.ts';
 import { prepareRaid } from '../features/raid/battle/run-and-raid.ts';
-import type { RaidReplaySource } from '../game/raid/replay/raid-replay.ts';
+import type { RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
 import {
   replaceGameUrl,
   replayIdFromHash,

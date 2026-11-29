@@ -9,16 +9,13 @@ import {
   type Mesh,
   type Scene,
 } from '@babylonjs/core';
-import { raidGroundPointAfter } from '../../../../game/raid/movement/runner-motion.ts';
-import { raidRunnerHeight } from '../../../../game/raid/movement/raid-view-motion.ts';
+import { raidGroundPointAfter } from '#game/raid/movement/runner-motion.ts';
+import { raidRunnerHeight } from '#game/raid/movement/raid-view-motion.ts';
 import { raidVisualRunnerPosition } from '../../../../platform/babylon/raid/arena/raid-ending-view.ts';
-import { RAID_HZ } from '../../../../game/raid/raid-rules.ts';
-import { wagonContact } from '../../../../game/raid/arena/wagon.ts';
-import type {
-  HofTurretShot,
-  TurretSlot,
-} from '../../../../game/raid/characters/hof/hof-turret-view.ts';
-import type { RaidView, Team } from '../../../../game/raid/raid-view.ts';
+import { RAID_HZ } from '#game/raid/raid-rules.ts';
+import { wagonContact } from '#game/raid/arena/wagon.ts';
+import type { HofTurretShot, TurretSlot } from '#game/raid/characters/hof/hof-turret-view.ts';
+import type { RaidView, Team } from '#game/raid/raid-view.ts';
 import { raidMaterial } from '../../../../platform/babylon/raid/effects/raid-material.ts';
 import { bindHofBarrel } from './raid-hof-barrel.ts';
 import { createHofShotEffects } from './raid-hof-shots.ts';

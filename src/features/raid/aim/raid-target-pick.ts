@@ -6,7 +6,7 @@ import {
   type Ray,
   type Scene,
 } from '@babylonjs/core';
-import type { RaidTarget } from '../../../game/raid/raid-match.ts';
+import type { RaidTarget } from '#game/raid/raid-match.ts';
 
 export interface RaidTargetBody {
   target: RaidTarget;

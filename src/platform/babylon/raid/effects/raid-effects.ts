@@ -1,14 +1,11 @@
-import { actionLocked } from '../../../../game/raid/combat/raid-control.ts';
-import { attackTiming } from '../../../../content/raid/balance/attack-timing.ts';
-import { fullMoon } from '../../../../game/raid/characters/kaiken/tuning.ts';
-import { heroKit, type HeroKit } from '../../../../game/raid/heroes/hero-id.ts';
-import {
-  raidAttackEffect,
-  type RaidAttackVisual,
-} from '../../../../content/raid/balance/attack-effects.ts';
-import type { Team } from '../../../../game/raid/raid-view.ts';
+import { actionLocked } from '#game/raid/combat/raid-control.ts';
+import { attackTiming } from '#content/raid/balance/attack-timing.ts';
+import { fullMoon } from '#game/raid/characters/kaiken/tuning.ts';
+import { heroKit, type HeroKit } from '#game/raid/heroes/hero-id.ts';
+import { raidAttackEffect, type RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
+import type { Team } from '#game/raid/raid-view.ts';
 import { appearance } from '../actors/hero-appearance.ts';
-import { raidProjectileProfile, raidSkill } from '../../../../game/raid/heroes/hero-catalog.ts';
+import { raidProjectileProfile, raidSkill } from '#game/raid/heroes/hero-catalog.ts';
 import { createBladeWave } from './raid-blade-wave.ts';
 import { createHofTurrets } from '../../../../features/raid/characters/hof/raid-hof-turrets.ts';
 import { raidVisualRunnerPosition } from '../arena/raid-ending-view.ts';
@@ -42,8 +39,8 @@ import {
   type RaidHero,
   type RaidPoint,
   type RaidView,
-} from '../../../../game/raid/raid-match.ts';
-import { raidRunnerHeight } from '../../../../game/raid/movement/raid-view-motion.ts';
+} from '#game/raid/raid-match.ts';
+import { raidRunnerHeight } from '#game/raid/movement/raid-view-motion.ts';
 import {
   attackColors,
   createRaidHitEffects,

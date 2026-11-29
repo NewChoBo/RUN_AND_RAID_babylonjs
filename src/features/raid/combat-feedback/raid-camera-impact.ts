@@ -1,5 +1,5 @@
-import type { RaidHealthChange } from '../../../game/raid/raid-view.ts';
-import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/battle/impact-feedback.ts';
+import type { RaidHealthChange } from '#game/raid/raid-view.ts';
+import { RAID_IMPACT_FEEDBACK } from '#content/raid/battle/impact-feedback.ts';
 
 const { durationTicks, maxLiftMetres } = RAID_IMPACT_FEEDBACK.camera;
 

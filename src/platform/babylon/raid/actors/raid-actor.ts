@@ -2,10 +2,10 @@ import {
   healthMeter,
   healthMeterPainter,
 } from '../../../../features/raid/combat-feedback/raid-health-meter.ts';
-import { isJetFiring } from '../../../../game/raid/movement/air-movement.ts';
-import { sacrificeRadius } from '../../../../game/raid/characters/abyss/tuning.ts';
+import { isJetFiring } from '#game/raid/movement/air-movement.ts';
+import { sacrificeRadius } from '#game/raid/characters/abyss/tuning.ts';
 import { createSwordAfterimage, type WeaponSwing } from '../effects/raid-sword-afterimage.ts';
-import { heroKit } from '../../../../game/raid/heroes/hero-id.ts';
+import { heroKit } from '#game/raid/heroes/hero-id.ts';
 import {
   appearance,
   RAID_FALLBACK_FALL_SECONDS,
@@ -38,13 +38,13 @@ import {
   raidBarrierDiameter,
 } from '../../../../features/raid/combat-feedback/raid-barrier.ts';
 import { ModelMotion } from '../../actors/model-motion.ts';
-import { raidActiveAction, raidActionFacing } from '../../../../game/raid/movement/raid-facing.ts';
-import { raidMovementFacing } from '../../../../game/raid/movement/raid-view-motion.ts';
+import { raidActiveAction, raidActionFacing } from '#game/raid/movement/raid-facing.ts';
+import { raidMovementFacing } from '#game/raid/movement/raid-view-motion.ts';
 import {
   RAID_JUMP_TICKS,
   raidBrakeAfter,
   raidCorpsePose,
-} from '../../../../game/raid/movement/runner-motion.ts';
+} from '#game/raid/movement/runner-motion.ts';
 import { RaidActionPlayback } from './raid-action-playback.ts';
 import { createRaidJetFuel } from './raid-jet-fuel.ts';
 import { raidGaitCycle } from './raid-gait.ts';
@@ -56,7 +56,7 @@ import {
   type RaidHero,
   type RaidPoint,
   type RaidRunner,
-} from '../../../../game/raid/raid-match.ts';
+} from '#game/raid/raid-match.ts';
 
 const clips = ['pulse', 'bolt', 'field', 'fury'] as const;
 

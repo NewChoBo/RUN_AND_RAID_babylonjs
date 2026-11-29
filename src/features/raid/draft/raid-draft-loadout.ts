@@ -1,12 +1,12 @@
-import { originalCooldownSeconds } from '../../../content/raid/balance/skill-cooldowns.ts';
-import { raidReducedCooldown, raidSkillCooldown } from '../../../game/raid/heroes/hero-catalog.ts';
-import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
-import { raidText } from '../../../content/locales/run-and-raid.ts';
-import { uiText as t, type UiMessage } from '../../../content/locales/ui.ts';
-import { battleOutfit, outfitName } from '../../../content/raid/catalogs/battle-outfits.ts';
-import { getLocale } from '../../../content/locales/locale.ts';
-import type { RaidHero } from '../../../game/raid/heroes/hero-id.ts';
-import { bonusText } from '../../../content/raid/draft/equipment.ts';
+import { originalCooldownSeconds } from '#content/raid/balance/skill-cooldowns.ts';
+import { raidReducedCooldown, raidSkillCooldown } from '#game/raid/heroes/hero-catalog.ts';
+import { RAID_HZ } from '#game/raid/raid-rules.ts';
+import { raidText } from '#content/locales/run-and-raid.ts';
+import { uiText as t, type UiMessage } from '#content/locales/ui.ts';
+import { battleOutfit, outfitName } from '#content/raid/catalogs/battle-outfits.ts';
+import { getLocale } from '#content/locales/locale.ts';
+import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
+import { bonusText } from '#content/raid/draft/equipment.ts';
 import {
   draftCatalog,
   draftPreset,
@@ -25,8 +25,8 @@ import {
   type DraftPreset,
   type GearPage,
   type RaidBattleLoadout,
-} from '../../../content/raid/draft/draft-loadout.ts';
-import { officialGuides } from '../../../content/raid/catalogs/official-guides.ts';
+} from '#content/raid/draft/draft-loadout.ts';
+import { officialGuides } from '#content/raid/catalogs/official-guides.ts';
 import './draft-loadout.css';
 import { setSkillIcon } from '../characters/presentation/raid-skill-icon.ts';
 import { uiIcon } from '../../../ui/icons.ts';

@@ -2,7 +2,7 @@ import type { ProjectileAttack, HitRule } from '../../skills/attack-rule.ts';
 import type { RaidHero } from '../../heroes/hero-id.ts';
 import type { RaidPoint, RaidRunner, Skill } from '../../raid-view.ts';
 import type { RaidDeployable, RaidDamageTarget } from '../raid-deployables.ts';
-import { standardContact } from '../../../../content/raid/balance/projectile-contact.ts';
+import { standardContact } from '#content/raid/balance/projectile-contact.ts';
 import { wagonContact, wagonProjectileContact } from '../../arena/wagon.ts';
 import { distance } from '../../raid-rules.ts';
 

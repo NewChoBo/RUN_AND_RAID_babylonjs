@@ -1,9 +1,9 @@
-import { getLocale } from '../../../content/locales/locale.ts';
-import { raidText } from '../../../content/locales/run-and-raid.ts';
-import { uiText } from '../../../content/locales/ui.ts';
-import { RAID_ROOM_CAPACITY } from '../../../content/raid/session/match-format.ts';
-import { battleOutfit, outfitName } from '../../../content/raid/catalogs/battle-outfits.ts';
-import type { RaidReplayTimeline } from '../../../game/raid/replay/raid-replay-timeline.ts';
+import { getLocale } from '#content/locales/locale.ts';
+import { raidText } from '#content/locales/run-and-raid.ts';
+import { uiText } from '#content/locales/ui.ts';
+import { RAID_ROOM_CAPACITY } from '#content/raid/session/match-format.ts';
+import { battleOutfit, outfitName } from '#content/raid/catalogs/battle-outfits.ts';
+import type { RaidReplayTimeline } from '#game/raid/replay/raid-replay-timeline.ts';
 import { element } from '../../../ui/elements.ts';
 import { setRunnerArt } from '../characters/presentation/raid-runner-art.ts';
 import { appendRaidChat } from '../chat/raid-chat.ts';

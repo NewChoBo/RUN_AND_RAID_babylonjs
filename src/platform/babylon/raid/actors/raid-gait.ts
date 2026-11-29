@@ -1,4 +1,4 @@
-import { raidGroundRunSpeed } from '../../../../game/raid/movement/runner-motion.ts';
+import { raidGroundRunSpeed } from '#game/raid/movement/runner-motion.ts';
 
 export function raidGaitCycle(
   runSeconds: number,

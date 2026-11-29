@@ -1,4 +1,4 @@
-import { chartStats } from '../../../../content/raid/balance/base-stats.ts';
+import { chartStats } from '#content/raid/balance/base-stats.ts';
 import { slow, stun } from '../../combat/raid-control.ts';
 import { RAID_HZ } from '../../raid-rules.ts';
 import { raidRespawnProtected, type RaidTarget } from '../../raid-view.ts';

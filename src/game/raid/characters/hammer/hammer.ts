@@ -2,7 +2,7 @@ import { hammerTuning } from './tuning.ts';
 import { RaidEffectKind } from '../../combat/raid-effect-kind.ts';
 import { defineHero } from '../../heroes/hero-definition.ts';
 import { spin, sweep } from '../../skills/skill-effects.ts';
-import { attackTiming } from '../../../../content/raid/balance/attack-timing.ts';
+import { attackTiming } from '#content/raid/balance/attack-timing.ts';
 import type { HeroEvents } from '../../heroes/hero-definition.ts';
 import { casterCircle } from '../../skills/attack-area.ts';
 import type { AreaAttack } from '../../skills/attack-rule.ts';

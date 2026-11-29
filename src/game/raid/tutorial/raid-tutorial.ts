@@ -1,4 +1,4 @@
-import { RAID_TUTORIAL_MATCH } from '../../../content/raid/battle/tutorial-match.ts';
+import { RAID_TUTORIAL_MATCH } from '#content/raid/battle/tutorial-match.ts';
 import type { RaidProjectile } from '../combat/projectiles/raid-projectiles.ts';
 import { isRaidMovementInput, raidMovementInput } from '../movement/raid-movement-input.ts';
 import { RaidMatch } from '../raid-match.ts';

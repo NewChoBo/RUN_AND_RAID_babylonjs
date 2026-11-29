@@ -1,5 +1,5 @@
 import { Matrix, Ray, Vector3, Viewport, type Camera } from '@babylonjs/core';
-import type { RaidPoint } from '../../../game/raid/raid-match.ts';
+import type { RaidPoint } from '#game/raid/raid-match.ts';
 
 /** Map a CSS cursor to the cast disc on the road, regardless of render resolution. */
 export function pickRaidGroundAim(

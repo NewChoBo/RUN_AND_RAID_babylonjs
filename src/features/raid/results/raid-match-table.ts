@@ -1,6 +1,6 @@
-import { getLocale } from '../../../content/locales/locale.ts';
-import { raidText as t } from '../../../content/locales/run-and-raid.ts';
-import type { RaidRunner } from '../../../game/raid/raid-view.ts';
+import { getLocale } from '#content/locales/locale.ts';
+import { raidText as t } from '#content/locales/run-and-raid.ts';
+import type { RaidRunner } from '#game/raid/raid-view.ts';
 import { element } from '../../../ui/elements.ts';
 import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
 import './raid-match-table.css';

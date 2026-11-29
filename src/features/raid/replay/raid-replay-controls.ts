@@ -1,7 +1,7 @@
-import { raidText as t } from '../../../content/locales/run-and-raid.ts';
-import { uiText } from '../../../content/locales/ui.ts';
-import type { RaidHero } from '../../../game/raid/heroes/hero-id.ts';
-import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
+import { raidText as t } from '#content/locales/run-and-raid.ts';
+import { uiText } from '#content/locales/ui.ts';
+import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
+import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { button, element } from '../../../ui/elements.ts';
 import { matchClock } from '../battle/raid-scoreboard.ts';
 import './raid-replay.css';

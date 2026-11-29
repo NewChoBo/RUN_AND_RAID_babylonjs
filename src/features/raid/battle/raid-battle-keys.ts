@@ -1,5 +1,5 @@
-import { RAID_SHORTCUTS } from '../../../content/raid/battle/controls.ts';
-import type { Skill } from '../../../game/raid/raid-view.ts';
+import { RAID_SHORTCUTS } from '#content/raid/battle/controls.ts';
+import type { Skill } from '#game/raid/raid-view.ts';
 import type { InputSettings } from '../../../platform/browser/device/preferences.ts';
 
 export type BattleMoveKey = 'left' | 'right' | 'walk';

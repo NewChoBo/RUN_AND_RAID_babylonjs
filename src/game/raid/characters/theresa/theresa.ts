@@ -4,7 +4,7 @@ import {
   type HeroCombat,
   type HeroEvents,
 } from '../../heroes/hero-definition.ts';
-import { chartStats } from '../../../../content/raid/balance/base-stats.ts';
+import { chartStats } from '#content/raid/balance/base-stats.ts';
 import { distance, RAID_HZ } from '../../raid-rules.ts';
 import { stun } from '../../combat/raid-control.ts';
 import { RaidEffectKind } from '../../combat/raid-effect-kind.ts';

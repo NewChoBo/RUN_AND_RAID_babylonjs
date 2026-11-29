@@ -1,4 +1,4 @@
-import { attackTiming } from '../../../content/raid/balance/attack-timing.ts';
+import { attackTiming } from '#content/raid/balance/attack-timing.ts';
 import type { RaidAction, RaidAim, RaidPoint, RaidRunner } from '../raid-view.ts';
 
 export function raidMovementFacing(runner: RaidRunner) {

@@ -1,6 +1,6 @@
-import { raidText as t } from '../../../content/locales/run-and-raid.ts';
-import { battleOutfit } from '../../../content/raid/catalogs/battle-outfits.ts';
-import { RAID_HZ, type RaidView } from '../../../game/raid/raid-match.ts';
+import { raidText as t } from '#content/locales/run-and-raid.ts';
+import { battleOutfit } from '#content/raid/catalogs/battle-outfits.ts';
+import { RAID_HZ, type RaidView } from '#game/raid/raid-match.ts';
 import { button, element } from '../../../ui/elements.ts';
 import { createRaidMatchTable } from './raid-match-table.ts';
 import { setRunnerArt } from '../characters/presentation/raid-runner-art.ts';

@@ -8,10 +8,10 @@ import {
   VertexBuffer,
   VertexData,
 } from '@babylonjs/core';
-import { RAID_HZ } from '../../../../game/raid/raid-rules.ts';
-import { raidRoadTravel } from '../../../../game/raid/movement/runner-motion.ts';
-import { WAGON_BODY, wagonHeading } from '../../../../game/raid/arena/wagon.ts';
-import type { RaidPoint } from '../../../../game/raid/raid-view.ts';
+import { RAID_HZ } from '#game/raid/raid-rules.ts';
+import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
+import { WAGON_BODY, wagonHeading } from '#game/raid/arena/wagon.ts';
+import type { RaidPoint } from '#game/raid/raid-view.ts';
 import type { RaidTargetBody } from '../../../../features/raid/aim/raid-target-pick.ts';
 import type { RaidSunShadows } from './raid-sun-shadows.ts';
 import { createRaidWagonCommander } from './raid-wagon-commander.ts';

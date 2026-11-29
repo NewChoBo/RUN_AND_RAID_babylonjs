@@ -1,4 +1,4 @@
-import { arenaEnvironment } from '../../../../content/raid/catalogs/texture-url.ts';
+import { arenaEnvironment } from '#content/raid/catalogs/texture-url.ts';
 import {
   Color3,
   type Mesh,

@@ -1,6 +1,6 @@
 import type { RaidAction, RaidPoint, RaidRunner, Runner, RaidTarget, Skill } from '../raid-view.ts';
-import type { RaidAttackEffect } from '../../../content/raid/balance/attack-effects.ts';
-import type { RaidDefenseModifiers } from '../../../content/raid/balance/defenses.ts';
+import type { RaidAttackEffect } from '#content/raid/balance/attack-effects.ts';
+import type { RaidDefenseModifiers } from '#content/raid/balance/defenses.ts';
 import type {
   AreaAttack,
   FieldPulse,

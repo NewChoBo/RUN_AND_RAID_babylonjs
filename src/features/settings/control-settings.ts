@@ -1,5 +1,5 @@
-import { raidText } from '../../content/locales/run-and-raid.ts';
-import { RAID_CONTROL_RANGES } from '../../content/raid/battle/controls.ts';
+import { raidText } from '#content/locales/run-and-raid.ts';
+import { RAID_CONTROL_RANGES } from '#content/raid/battle/controls.ts';
 import {
   devicePreferences,
   type RaidHudSettings,

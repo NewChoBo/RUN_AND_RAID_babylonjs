@@ -1,7 +1,7 @@
-import { startDelayMs } from '../../../content/raid/session/match-format.ts';
-import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
-import { RaidAuthority } from '../../../game/raid/session/raid-authority.ts';
-import type { RaidRound } from '../../../game/raid/session/raid-round.ts';
+import { startDelayMs } from '#content/raid/session/match-format.ts';
+import { RAID_HZ } from '#game/raid/raid-rules.ts';
+import { RaidAuthority } from '#game/raid/session/raid-authority.ts';
+import type { RaidRound } from '#game/raid/session/raid-round.ts';
 import type { RaidRoom } from '../../../platform/photon/raid-room.ts';
 
 const frameMs = 1000 / RAID_HZ;

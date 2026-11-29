@@ -1,4 +1,4 @@
-import { startupText } from '../../content/locales/startup.ts';
+import { startupText } from '#content/locales/startup.ts';
 
 export const launchScreen = document.querySelector<HTMLDialogElement>('#launch-splash')!;
 const start = launchScreen.querySelector<HTMLButtonElement>('#title-start')!;

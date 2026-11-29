@@ -1,12 +1,12 @@
-import { raidText as t } from '../../../content/locales/run-and-raid.ts';
+import { raidText as t } from '#content/locales/run-and-raid.ts';
 import {
   canUseRaidSkill,
   isRaidSpinCancel,
   raidRunnerAimKind,
   raidSkill,
-} from '../../../game/raid/heroes/hero-catalog.ts';
-import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
-import type { RaidRunner, Skill } from '../../../game/raid/raid-view.ts';
+} from '#game/raid/heroes/hero-catalog.ts';
+import { RAID_HZ } from '#game/raid/raid-rules.ts';
+import type { RaidRunner, Skill } from '#game/raid/raid-view.ts';
 
 export function raidSkillIndicator(runner: RaidRunner, slot: Skill) {
   const rule = raidSkill(runner.hero, slot);

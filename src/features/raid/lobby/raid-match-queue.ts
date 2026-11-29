@@ -1,4 +1,4 @@
-import { raidText as t } from '../../../content/locales/run-and-raid.ts';
+import { raidText as t } from '#content/locales/run-and-raid.ts';
 
 export function createRaidMatchQueue(button: HTMLButtonElement, cancel: () => void) {
   const clock = button.querySelector('time')!;

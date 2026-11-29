@@ -1,23 +1,17 @@
-import { daggerSpeed } from '../../../../game/raid/characters/swift/tuning.ts';
-import { advanceRaidAir } from '../../../../game/raid/movement/air-movement.ts';
-import {
-  advanceRaidDisplacement,
-  raidDisplacedPosition,
-} from '../../../../game/raid/combat/displacement.ts';
-import type { HeroView } from '../../../../game/raid/heroes/hero-definition.ts';
+import { daggerSpeed } from '#game/raid/characters/swift/tuning.ts';
+import { advanceRaidAir } from '#game/raid/movement/air-movement.ts';
+import { advanceRaidDisplacement, raidDisplacedPosition } from '#game/raid/combat/displacement.ts';
+import type { HeroView } from '#game/raid/heroes/hero-definition.ts';
 import {
   activeSlow,
   advanceSilenceAndSlows,
   advanceStunAndStagger,
-} from '../../../../game/combat/crowd-control.ts';
-import { RAID_COUNTERS } from '../../../../game/raid/arena/raid-boss.ts';
-import { RAID_HZ, RAID_LEAP_TICKS } from '../../../../game/raid/raid-rules.ts';
-import type { RaidRunner, RaidTarget, RaidView, Runner } from '../../../../game/raid/raid-view.ts';
-import {
-  raidRunnerHeight,
-  raidRunnerPositionAfter,
-} from '../../../../game/raid/movement/raid-view-motion.ts';
-import { wagonContact } from '../../../../game/raid/arena/wagon.ts';
+} from '#game/combat/crowd-control.ts';
+import { RAID_COUNTERS } from '#game/raid/arena/raid-boss.ts';
+import { RAID_HZ, RAID_LEAP_TICKS } from '#game/raid/raid-rules.ts';
+import type { RaidRunner, RaidTarget, RaidView, Runner } from '#game/raid/raid-view.ts';
+import { raidRunnerHeight, raidRunnerPositionAfter } from '#game/raid/movement/raid-view-motion.ts';
+import { wagonContact } from '#game/raid/arena/wagon.ts';
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 type EndingRunner = Omit<Runner, 'heroView'> & { heroView: Mutable<HeroView> };

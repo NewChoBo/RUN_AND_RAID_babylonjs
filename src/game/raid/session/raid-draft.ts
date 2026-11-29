@@ -4,14 +4,14 @@ import {
   isOriginalRaidHero,
   type RaidHero,
 } from '../heroes/hero-id.ts';
-import { battleOutfit } from '../../../content/raid/catalogs/battle-outfits.ts';
+import { battleOutfit } from '#content/raid/catalogs/battle-outfits.ts';
 import {
   draftSkinOption,
   hasDraftCatalog,
   isSkillRanks,
   type RaidBattleLoadout,
-} from '../../../content/raid/draft/draft-loadout.ts';
-import { isGearPage } from '../../../content/raid/draft/equipment.ts';
+} from '#content/raid/draft/draft-loadout.ts';
+import { isGearPage } from '#content/raid/draft/equipment.ts';
 
 import {
   RAID_ROOM_CAPACITY,
@@ -21,7 +21,7 @@ import {
   readyTimeMs,
   raidTeamOfSlot,
   seatOrder,
-} from '../../../content/raid/session/match-format.ts';
+} from '#content/raid/session/match-format.ts';
 
 export { pickTimeMs, readyTimeMs };
 

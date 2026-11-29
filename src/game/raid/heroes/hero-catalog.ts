@@ -1,7 +1,7 @@
 import { SKILL_COOLDOWNS } from '../raid-rules.ts';
-import { matchedCooldownTicks } from '../../../content/raid/balance/skill-cooldowns.ts';
-import type { RaidEquipmentModifiers } from '../../../content/raid/draft/equipment.ts';
-import type { RaidBattleLoadout } from '../../../content/raid/draft/draft-loadout.ts';
+import { matchedCooldownTicks } from '#content/raid/balance/skill-cooldowns.ts';
+import type { RaidEquipmentModifiers } from '#content/raid/draft/equipment.ts';
+import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import { actionLocked } from '../combat/raid-control.ts';
 import type { RaidHeroDefinition, HeroStats } from './hero-definition.ts';
 import { HERO_IDS, heroKit, type HeroKit, type RaidHero } from './hero-id.ts';

@@ -8,7 +8,7 @@ import {
   type Scene,
   type Vector3,
 } from '@babylonjs/core';
-import type { RaidRunner } from '../../../../game/raid/raid-view.ts';
+import type { RaidRunner } from '#game/raid/raid-view.ts';
 
 // In the 2:29–2:31 LawSon sequence a broad ivory sweep leads two finer translucent gold bands.
 const bands = [

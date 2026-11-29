@@ -2,7 +2,7 @@ import {
   RAID_COUNTERS,
   RAID_ELECTRIC_GRID,
   RAID_LIGHTNING,
-} from '../../../content/raid/arena/boss-lightning.ts';
+} from '#content/raid/arena/boss-lightning.ts';
 import { RAID_ROAD_WIDTH, RAID_RUN_LIMIT_X, ROUND_TICKS, WAGON } from '../raid-rules.ts';
 import { RAID_FRONT_Z, RAID_REAR_Z, raidRoadTravel } from '../movement/runner-motion.ts';
 import type { RaidPoint, RaidRunner } from '../raid-view.ts';

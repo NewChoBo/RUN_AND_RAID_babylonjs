@@ -1,20 +1,20 @@
-import { uiText } from '../../../content/locales/ui.ts';
-import { raidText as t } from '../../../content/locales/run-and-raid.ts';
-import { getLocale } from '../../../content/locales/locale.ts';
+import { uiText } from '#content/locales/ui.ts';
+import { raidText as t } from '#content/locales/run-and-raid.ts';
+import { getLocale } from '#content/locales/locale.ts';
 import { syncGameUrl } from '../../../platform/browser/navigation/game-navigation.ts';
 import { createRaidMatchQueue } from './raid-match-queue.ts';
 import { createDraftLoadout } from '../draft/raid-draft-loadout.ts';
-import { draftModifiers, hasDraftCatalog } from '../../../content/raid/draft/draft-loadout.ts';
-import { raidBattleStats } from '../../../game/raid/heroes/hero-catalog.ts';
-import { raidDefensePercent } from '../../../content/raid/balance/defenses.ts';
-import type { RaidBattleLoadout } from '../../../content/raid/draft/draft-loadout.ts';
-import { raidRageDamageToFull } from '../../../content/raid/balance/rage.ts';
+import { draftModifiers, hasDraftCatalog } from '#content/raid/draft/draft-loadout.ts';
+import { raidBattleStats } from '#game/raid/heroes/hero-catalog.ts';
+import { raidDefensePercent } from '#content/raid/balance/defenses.ts';
+import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
+import { raidRageDamageToFull } from '#content/raid/balance/rage.ts';
 import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
 import { setRunnerArt } from '../characters/presentation/raid-runner-art.ts';
-import { officialGuides } from '../../../content/raid/catalogs/official-guides.ts';
+import { officialGuides } from '#content/raid/catalogs/official-guides.ts';
 import { battleIconIndex, skillLabel } from '../characters/presentation/raid-skill-icon.ts';
 import { createDraftChat } from '../draft/raid-draft-chat.ts';
-import { RAID_ROOM_CAPACITY, seatOrder } from '../../../content/raid/session/match-format.ts';
+import { RAID_ROOM_CAPACITY, seatOrder } from '#content/raid/session/match-format.ts';
 import { setButtonIcon, uiIcon } from '../../../ui/icons.ts';
 import {
   isPlayableRaidRoster,
@@ -22,18 +22,18 @@ import {
   practiceRoster,
   type DraftClock,
   type DraftSeat,
-} from '../../../game/raid/session/raid-draft.ts';
-import { RAID_HZ, type RaidHero, type Skill } from '../../../game/raid/raid-match.ts';
+} from '#game/raid/session/raid-draft.ts';
+import { RAID_HZ, type RaidHero, type Skill } from '#game/raid/raid-match.ts';
 import {
   HERO_IDS,
   ORIGINAL_HERO_IDS,
   heroKit,
   isOriginalRaidHero,
-} from '../../../game/raid/heroes/hero-id.ts';
-import { adaptedSkills } from '../../../content/raid/draft/draft-profiles.ts';
-import { battleOutfit, outfitName } from '../../../content/raid/catalogs/battle-outfits.ts';
+} from '#game/raid/heroes/hero-id.ts';
+import { adaptedSkills } from '#content/raid/draft/draft-profiles.ts';
+import { battleOutfit, outfitName } from '#content/raid/catalogs/battle-outfits.ts';
 import type { RaidEntry, RoomError } from '../../../platform/photon/raid-room.ts';
-import type { RaidChatChannel } from '../../../game/raid/session/raid-chat.ts';
+import type { RaidChatChannel } from '#game/raid/session/raid-chat.ts';
 
 export function createRaidLobby(
   parent: HTMLElement,

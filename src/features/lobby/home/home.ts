@@ -1,5 +1,5 @@
 import { devLog } from './dev-log.ts';
-import { uiText } from '../../../content/locales/ui.ts';
+import { uiText } from '#content/locales/ui.ts';
 
 const items = document.querySelector<HTMLElement>('#items')!;
 const subject = document.querySelector<HTMLElement>('#subject')!;

@@ -7,14 +7,10 @@ import {
   type DirectionalLight,
   type TransformNode,
 } from '@babylonjs/core';
-import { RAID_COURSE_LIGHTING } from '../../../../content/raid/arena/course-lighting.ts';
-import { RAID_FRONT_Z, RAID_REAR_Z } from '../../../../game/raid/movement/runner-motion.ts';
-import {
-  RAID_CAMERA,
-  raidAimPullback,
-  raidCameraPose,
-} from '../../../../game/raid/movement/raid-sight.ts';
-import { RAID_ROAD_WIDTH } from '../../../../game/raid/raid-rules.ts';
+import { RAID_COURSE_LIGHTING } from '#content/raid/arena/course-lighting.ts';
+import { RAID_FRONT_Z, RAID_REAR_Z } from '#game/raid/movement/runner-motion.ts';
+import { RAID_CAMERA, raidAimPullback, raidCameraPose } from '#game/raid/movement/raid-sight.ts';
+import { RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
 
 /** Fit a stable sun map around the road visible from every chase position. */
 export function createRaidSunShadows(sun: DirectionalLight) {

@@ -23,6 +23,7 @@ try {
     'archive',
     '--output=' + archive,
     commit,
+    'package.json',
     'src',
   ]);
   execFileSync('tar', ['-xf', archive, '-C', temp]);

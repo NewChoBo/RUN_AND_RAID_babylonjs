@@ -1,11 +1,11 @@
 import { MeshBuilder, Quaternion, TransformNode, Vector3, type Scene } from '@babylonjs/core';
-import { daggerSpeed } from '../../../../game/raid/characters/swift/tuning.ts';
-import type { TrackingDagger } from '../../../../game/raid/characters/swift/swift.ts';
-import { RAID_HZ } from '../../../../game/raid/raid-rules.ts';
-import { wagonContact } from '../../../../game/raid/arena/wagon.ts';
-import { raidRunnerHeight } from '../../../../game/raid/movement/raid-view-motion.ts';
+import { daggerSpeed } from '#game/raid/characters/swift/tuning.ts';
+import type { TrackingDagger } from '#game/raid/characters/swift/swift.ts';
+import { RAID_HZ } from '#game/raid/raid-rules.ts';
+import { wagonContact } from '#game/raid/arena/wagon.ts';
+import { raidRunnerHeight } from '#game/raid/movement/raid-view-motion.ts';
 import { raidVisualRunnerPosition } from '../../../../platform/babylon/raid/arena/raid-ending-view.ts';
-import type { RaidView } from '../../../../game/raid/raid-view.ts';
+import type { RaidView } from '#game/raid/raid-view.ts';
 import { raidMaterial } from '../../../../platform/babylon/raid/effects/raid-material.ts';
 
 export function createSwiftDaggerFx(scene: Scene) {

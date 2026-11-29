@@ -1,7 +1,7 @@
-import { raidText as t } from '../../../content/locales/run-and-raid.ts';
-import type { RaidHero } from '../../../game/raid/heroes/hero-id.ts';
-import { RAID_HZ, RAID_KNOCKOUT_VISIBLE_TICKS } from '../../../game/raid/raid-rules.ts';
-import type { RaidRunner, RaidView, Team } from '../../../game/raid/raid-view.ts';
+import { raidText as t } from '#content/locales/run-and-raid.ts';
+import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
+import { RAID_HZ, RAID_KNOCKOUT_VISIBLE_TICKS } from '#game/raid/raid-rules.ts';
+import type { RaidRunner, RaidView, Team } from '#game/raid/raid-view.ts';
 import { element } from '../../../ui/elements.ts';
 import { uiIcon } from '../../../ui/icons.ts';
 import { addPickFace } from '../characters/presentation/raid-pick-face.ts';

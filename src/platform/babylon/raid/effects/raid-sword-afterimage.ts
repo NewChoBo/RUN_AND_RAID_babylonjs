@@ -9,8 +9,8 @@
   type AbstractMesh,
   type Bone,
 } from '@babylonjs/core';
-import type { RaidAction, RaidRunner } from '../../../../game/raid/raid-view.ts';
-import type { RaidHero } from '../../../../game/raid/heroes/hero-id.ts';
+import type { RaidAction, RaidRunner } from '#game/raid/raid-view.ts';
+import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import { createSwordStrokeTexture, swordStroke } from './raid-sword-strokes.ts';
 import { createHammerSpinTrail } from '../../../../features/raid/characters/hammer/raid-hammer-spin.ts';
 import { createUnboundBlade } from '../../../../features/raid/characters/rildin/raid-unbound-blade.ts';

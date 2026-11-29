@@ -1,4 +1,4 @@
-import { uiText as t } from '../../content/locales/ui.ts';
+import { uiText as t } from '#content/locales/ui.ts';
 import { devicePreferences } from '../../platform/browser/device/preferences.ts';
 import {
   audioVolume,

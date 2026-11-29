@@ -1,5 +1,5 @@
-import { getLocale, resolveLocale, setLocale } from '../../../content/locales/locale.ts';
-import { uiText, type UiMessage } from '../../../content/locales/ui.ts';
+import { getLocale, resolveLocale, setLocale } from '#content/locales/locale.ts';
+import { uiText, type UiMessage } from '#content/locales/ui.ts';
 import { isRaidScreenHash, replaceGameUrl } from '../navigation/game-navigation.ts';
 
 const storageKey = 'run-and-raid.ui-language';

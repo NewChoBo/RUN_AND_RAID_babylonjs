@@ -11,9 +11,9 @@ import {
   type StandardMaterial,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
-import { RAID_COUNTERS, type RaidCounter } from '../../../../game/raid/arena/raid-boss.ts';
-import { RAID_LIGHTNING_ART } from '../../../../content/raid/arena/boss-lightning-art.ts';
-import { raidModelUrl } from '../../../../content/raid/catalogs/model-url.ts';
+import { RAID_COUNTERS, type RaidCounter } from '#game/raid/arena/raid-boss.ts';
+import { RAID_LIGHTNING_ART } from '#content/raid/arena/boss-lightning-art.ts';
+import { raidModelUrl } from '#content/raid/catalogs/model-url.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
 import { createRaidWagonStreamer } from './raid-wagon-streamer.ts';
 

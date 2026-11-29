@@ -1,5 +1,5 @@
-import { uiText } from '../../../content/locales/ui.ts';
-import type { RaidChatChannel } from '../../../game/raid/session/raid-chat.ts';
+import { uiText } from '#content/locales/ui.ts';
+import type { RaidChatChannel } from '#game/raid/session/raid-chat.ts';
 import { appendRaidChat, createRaidChatComposer } from '../chat/raid-chat.ts';
 import { setButtonIcon } from '../../../ui/icons.ts';
 

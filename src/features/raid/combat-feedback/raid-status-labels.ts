@@ -6,7 +6,7 @@ import {
   StandardMaterial,
   type Scene,
 } from '@babylonjs/core';
-import type { RaidPoint } from '../../../game/raid/raid-view.ts';
+import type { RaidPoint } from '#game/raid/raid-view.ts';
 
 type StatusLabel = Readonly<{ text: string; color: string }>;
 

@@ -1,4 +1,4 @@
-import type { ORIGINAL_HERO_IDS, RaidHero } from '../../../game/raid/heroes/hero-id.ts';
+import type { ORIGINAL_HERO_IDS, RaidHero } from '#game/raid/heroes/hero-id.ts';
 
 type SkillSlots = readonly [string, string, string, string];
 

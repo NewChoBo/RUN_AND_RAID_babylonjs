@@ -6,7 +6,7 @@ import {
   StandardMaterial,
   type Scene,
 } from '@babylonjs/core';
-import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/battle/impact-feedback.ts';
+import { RAID_IMPACT_FEEDBACK } from '#content/raid/battle/impact-feedback.ts';
 import {
   trainingEffectLabel,
   trainingEffectTiming,
@@ -14,16 +14,11 @@ import {
   trainingExhibits,
   trainingMistArt,
 } from './training-effects.ts';
-import { raidDisplacedPosition } from '../../../game/raid/combat/displacement.ts';
-import { RaidEffectKind } from '../../../game/raid/combat/raid-effect-kind.ts';
-import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
-import type {
-  RaidHealthChange,
-  RaidPoint,
-  RaidRunner,
-  RaidView,
-} from '../../../game/raid/raid-view.ts';
-import { raidRoadTravel, raidRunnerHeight } from '../../../game/raid/movement/runner-motion.ts';
+import { raidDisplacedPosition } from '#game/raid/combat/displacement.ts';
+import { RaidEffectKind } from '#game/raid/combat/raid-effect-kind.ts';
+import { RAID_HZ } from '#game/raid/raid-rules.ts';
+import type { RaidHealthChange, RaidPoint, RaidRunner, RaidView } from '#game/raid/raid-view.ts';
+import { raidRoadTravel, raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import { createRaidBarrier } from '../combat-feedback/raid-barrier.ts';
 import { createFlightLights } from '../../../platform/babylon/raid/effects/raid-flight-lights.ts';
 import { counterFx } from '../characters/froze/fx-tuning.ts';

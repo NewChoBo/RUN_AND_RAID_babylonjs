@@ -1,16 +1,16 @@
-import { raidText as t } from '../../../content/locales/run-and-raid.ts';
+import { raidText as t } from '#content/locales/run-and-raid.ts';
 import {
   raidBossBonusPercent,
   RAID_HZ,
   ROUND_TICKS,
   WAGON_HP,
   type RaidView,
-} from '../../../game/raid/raid-match.ts';
+} from '#game/raid/raid-match.ts';
 import { element } from '../../../ui/elements.ts';
 import { uiIcon } from '../../../ui/icons.ts';
 import { createRaidBattleActivity } from './raid-battle-activity.ts';
 
-import { activeTeamCall, type RaidRunner, type Team } from '../../../game/raid/raid-view.ts';
+import { activeTeamCall, type RaidRunner, type Team } from '#game/raid/raid-view.ts';
 export function matchClock(seconds: number) {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 }

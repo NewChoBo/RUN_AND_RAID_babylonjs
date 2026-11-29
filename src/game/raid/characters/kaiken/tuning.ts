@@ -1,5 +1,5 @@
-import { chartStats } from '../../../../content/raid/balance/base-stats.ts';
-import { standardContact } from '../../../../content/raid/balance/projectile-contact.ts';
+import { chartStats } from '#content/raid/balance/base-stats.ts';
+import { standardContact } from '#content/raid/balance/projectile-contact.ts';
 
 export const stats = { ...chartStats.kaiken, power: 9, radius: 3.1 } as const;
 export const fullMoon = {

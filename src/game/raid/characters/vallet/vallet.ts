@@ -1,5 +1,5 @@
 import { defineHero, type HeroCombat, type HeroEvents } from '../../heroes/hero-definition.ts';
-import { chartStats } from '../../../../content/raid/balance/base-stats.ts';
+import { chartStats } from '#content/raid/balance/base-stats.ts';
 import { RAID_HZ } from '../../raid-rules.ts';
 import type { SkillCast } from '../../skills/skill-rule.ts';
 import { fallFromRaidSkill, raidRoadTravel } from '../../movement/runner-motion.ts';

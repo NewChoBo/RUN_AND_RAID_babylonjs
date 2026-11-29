@@ -1,6 +1,6 @@
 import { RawTexture, Texture, type Scene } from '@babylonjs/core';
-import type { RaidHero } from '../../../../game/raid/heroes/hero-id.ts';
-import type { RaidAction } from '../../../../game/raid/raid-view.ts';
+import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
+import type { RaidAction } from '#game/raid/raid-view.ts';
 
 // Stops run from the hilt side of the swept blade to its tip.
 type InkStop = readonly [position: number, rgb: number, opacity: number];

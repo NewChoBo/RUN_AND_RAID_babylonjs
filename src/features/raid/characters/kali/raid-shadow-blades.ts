@@ -6,7 +6,7 @@ import {
   VertexData,
   type Scene,
 } from '@babylonjs/core';
-import type { RaidPoint } from '../../../../game/raid/raid-view.ts';
+import type { RaidPoint } from '#game/raid/raid-view.ts';
 
 // Tapered low double cuts followed by one broader, pale finishing sweep.
 export function createShadowBlades(scene: Scene) {

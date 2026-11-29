@@ -1,6 +1,6 @@
 import { Color3, Mesh, StandardMaterial, VertexData, type Scene } from '@babylonjs/core';
-import { activeTeamCall, type RaidPoint, type RaidView } from '../../../game/raid/raid-view.ts';
-import { raidRunnerHeight } from '../../../game/raid/movement/runner-motion.ts';
+import { activeTeamCall, type RaidPoint, type RaidView } from '#game/raid/raid-view.ts';
+import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import { createRaidPingArrow } from './raid-ping-arrow.ts';
 
 function focusMarker(scene: Scene) {

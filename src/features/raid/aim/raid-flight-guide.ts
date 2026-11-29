@@ -7,7 +7,7 @@ import {
   type Scene,
   type StandardMaterial,
 } from '@babylonjs/core';
-import type { RaidAim } from '../../../game/raid/raid-view.ts';
+import type { RaidAim } from '#game/raid/raid-view.ts';
 
 const straight = [0];
 

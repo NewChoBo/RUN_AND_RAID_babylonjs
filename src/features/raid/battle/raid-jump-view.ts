@@ -1,5 +1,5 @@
-import { RAID_JUMP_TICKS } from '../../../game/raid/movement/air-movement.ts';
-import type { RaidRunner, RaidView } from '../../../game/raid/raid-view.ts';
+import { RAID_JUMP_TICKS } from '#game/raid/movement/air-movement.ts';
+import type { RaidRunner, RaidView } from '#game/raid/raid-view.ts';
 
 /** The first published tick of a bot or network jump already includes one full physics step. */
 export function presentRaidTakeoffs(view: RaidView, subtick: number, immediateSlot: number | null) {

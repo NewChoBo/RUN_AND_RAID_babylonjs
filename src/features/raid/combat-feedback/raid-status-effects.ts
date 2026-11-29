@@ -8,15 +8,15 @@ import {
   type Material,
   type Scene,
 } from '@babylonjs/core';
-import { RaidEffectKind } from '../../../game/raid/combat/raid-effect-kind.ts';
+import { RaidEffectKind } from '#game/raid/combat/raid-effect-kind.ts';
 import {
   raidPawnConditions,
   type RaidPawnConditions,
-} from '../../../game/raid/combat/raid-pawn-feedback.ts';
-import type { RaidPoint, RaidView, Team } from '../../../game/raid/raid-view.ts';
-import { raidRunnerHeight } from '../../../game/raid/movement/runner-motion.ts';
+} from '#game/raid/combat/raid-pawn-feedback.ts';
+import type { RaidPoint, RaidView, Team } from '#game/raid/raid-view.ts';
+import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import { raidMaterial } from '../../../platform/babylon/raid/effects/raid-material.ts';
-import { raidText } from '../../../content/locales/run-and-raid.ts';
+import { raidText } from '#content/locales/run-and-raid.ts';
 import { createRaidStatusLabels } from './raid-status-labels.ts';
 import { createRaidStatusGround } from './raid-status-ground.ts';
 

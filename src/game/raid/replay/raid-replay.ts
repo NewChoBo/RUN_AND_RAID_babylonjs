@@ -1,5 +1,5 @@
-import { RAID_ROOM_CAPACITY } from '../../../content/raid/session/match-format.ts';
-import type { RaidBattleLoadout } from '../../../content/raid/draft/draft-loadout.ts';
+import { RAID_ROOM_CAPACITY } from '#content/raid/session/match-format.ts';
+import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import { isHero, isBattleLoadout } from '../session/raid-draft.ts';
 import { readRaidCommand, type RaidCommandName } from '../session/raid-command.ts';
 import type { RaidMatch, RaidHero } from '../raid-match.ts';

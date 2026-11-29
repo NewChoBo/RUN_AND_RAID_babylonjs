@@ -1,7 +1,7 @@
 import { Material, Mesh, VertexData, type Scene } from '@babylonjs/core';
-import { RAID_ROOM_CAPACITY } from '../../../content/raid/session/match-format.ts';
-import type { RaidPoint, RaidView } from '../../../game/raid/raid-view.ts';
-import { raidCorpsePose } from '../../../game/raid/movement/runner-motion.ts';
+import { RAID_ROOM_CAPACITY } from '#content/raid/session/match-format.ts';
+import type { RaidPoint, RaidView } from '#game/raid/raid-view.ts';
+import { raidCorpsePose } from '#game/raid/movement/runner-motion.ts';
 import {
   RAID_RUNNER_SCALE,
   RAID_TEAM_RING_DIAMETER,

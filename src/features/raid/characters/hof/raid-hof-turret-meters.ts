@@ -1,5 +1,5 @@
 import { Mesh, MeshBuilder, type Scene, type TransformNode } from '@babylonjs/core';
-import type { RaidDeployableVitals } from '../../../../game/raid/combat/raid-deployables.ts';
+import type { RaidDeployableVitals } from '#game/raid/combat/raid-deployables.ts';
 import { raidMaterial } from '../../../../platform/babylon/raid/effects/raid-material.ts';
 
 export function createHofTurretMeters(scene: Scene) {

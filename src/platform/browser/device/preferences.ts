@@ -1,4 +1,4 @@
-import { RAID_CONTROL_RANGES } from '../../../content/raid/battle/controls.ts';
+import { RAID_CONTROL_RANGES } from '#content/raid/battle/controls.ts';
 
 const actionIds = [
   'forward',

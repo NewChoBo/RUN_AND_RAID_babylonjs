@@ -1,5 +1,5 @@
-import { heroKit, type HeroKit, type RaidHero } from '../../../game/raid/heroes/hero-id.ts';
-import { damageAfterDefense, defensePercentWithBonus } from '../../../game/combat/damage.ts';
+import { heroKit, type HeroKit, type RaidHero } from '#game/raid/heroes/hero-id.ts';
+import { damageAfterDefense, defensePercentWithBonus } from '#game/combat/damage.ts';
 import type { RaidAttackEffect } from './attack-effects.ts';
 
 // The GM chart (3424) gives grades. These PvP reduction percentages are remake tuning.

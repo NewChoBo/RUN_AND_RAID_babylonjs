@@ -1,4 +1,4 @@
-import { raidAttackEffect } from '../../../content/raid/balance/attack-effects.ts';
+import { raidAttackEffect } from '#content/raid/balance/attack-effects.ts';
 import { actionLocked } from './raid-control.ts';
 import { raidSkill } from '../heroes/hero-catalog.ts';
 import type { HeroCombat } from '../heroes/hero-definition.ts';

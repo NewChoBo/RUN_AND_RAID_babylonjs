@@ -1,5 +1,5 @@
 import { Color3, MeshBuilder, StandardMaterial, Vector3, type Scene } from '@babylonjs/core';
-import { raidLeapHeight, type RaidAim } from '../../../game/raid/raid-match.ts';
+import { raidLeapHeight, type RaidAim } from '#game/raid/raid-match.ts';
 import { createRaidFlightGuide } from './raid-flight-guide.ts';
 
 export function createRaidAimGuide(scene: Scene) {

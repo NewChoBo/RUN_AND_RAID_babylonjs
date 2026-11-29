@@ -9,8 +9,8 @@ import {
   VertexData,
   type Scene,
 } from '@babylonjs/core';
-import type { RaidHealingFlight, RaidPoint, RaidView, Team } from '../../../game/raid/raid-view.ts';
-import { raidRoadTravel, raidRunnerHeight } from '../../../game/raid/movement/runner-motion.ts';
+import type { RaidHealingFlight, RaidPoint, RaidView, Team } from '#game/raid/raid-view.ts';
+import { raidRoadTravel, raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 
 const segments = 10;
 const pulseTicks = 16;

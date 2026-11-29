@@ -1,4 +1,4 @@
-import { RAID_ROOM_CAPACITY } from '../../../content/raid/session/match-format.ts';
+import { RAID_ROOM_CAPACITY } from '#content/raid/session/match-format.ts';
 import { RAID_HZ } from '../raid-rules.ts';
 import { isHero, pickNumber, type DraftSeat } from '../session/raid-draft.ts';
 import { isRaidChatChannel, raidChatText, type RaidChatChannel } from '../session/raid-chat.ts';

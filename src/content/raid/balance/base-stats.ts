@@ -1,4 +1,4 @@
-import type { ORIGINAL_HERO_IDS } from '../../../game/raid/heroes/hero-id.ts';
+import type { ORIGINAL_HERO_IDS } from '#game/raid/heroes/hero-id.ts';
 
 // The cafe chart (3424) publishes bars, not absolute values. These scales are in game units.
 const health = { 2: 105, 3: 115, 4: 140, 5: 155 };

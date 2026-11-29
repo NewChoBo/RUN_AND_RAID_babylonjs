@@ -1,5 +1,5 @@
-import { startupText } from '../../content/locales/startup.ts';
-import { uiText } from '../../content/locales/ui.ts';
+import { startupText } from '#content/locales/startup.ts';
+import { uiText } from '#content/locales/ui.ts';
 import {
   isRaidScreenHash,
   landscapeFrame,

@@ -9,14 +9,14 @@ import {
   VertexData,
   type Scene,
 } from '@babylonjs/core';
-import { RAID_LIGHTNING_ART } from '../../../../content/raid/arena/boss-lightning-art.ts';
+import { RAID_LIGHTNING_ART } from '#content/raid/arena/boss-lightning-art.ts';
 import {
   RAID_COUNTERS,
   RAID_ELECTRIC_GRID,
   type RaidCounter,
   type RaidCounterCell,
-} from '../../../../game/raid/arena/raid-boss.ts';
-import { raidRoadTravel } from '../../../../game/raid/movement/runner-motion.ts';
+} from '#game/raid/arena/raid-boss.ts';
+import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
 
 const { straight, zigzag, pillar: pillarArt, brightness } = RAID_LIGHTNING_ART;
 const straightColors = { glow: new Color3(...straight.glow), core: new Color3(...straight.core) };

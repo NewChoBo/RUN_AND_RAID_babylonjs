@@ -1,4 +1,4 @@
-import { chartStats } from '../../../../content/raid/balance/base-stats.ts';
+import { chartStats } from '#content/raid/balance/base-stats.ts';
 import {
   defineHero,
   type HeroCombat,

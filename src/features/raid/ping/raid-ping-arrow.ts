@@ -1,6 +1,6 @@
 import { Color3, Mesh, StandardMaterial, VertexData, type Scene } from '@babylonjs/core';
-import { WAGON } from '../../../game/raid/raid-rules.ts';
-import type { RaidMovementPing } from '../../../game/raid/raid-view.ts';
+import { WAGON } from '#game/raid/raid-rules.ts';
+import type { RaidMovementPing } from '#game/raid/raid-view.ts';
 
 const headHalfWidth = 2.4;
 // GM guide #1034 shows the forward shaft extending from the foreground to the centre chevron.

@@ -1,5 +1,5 @@
 import { Mesh, VertexBuffer, VertexData, type Scene } from '@babylonjs/core';
-import type { RaidHero } from '../../../../game/raid/heroes/hero-id.ts';
+import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 
 /** Both battle skins contain the separately authored right hand, rigidly weighted to these bones. */
 function copyHand(body: Mesh, name: string) {

@@ -1,4 +1,4 @@
-import { arenaTexture } from '../../../../content/raid/catalogs/texture-url.ts';
+import { arenaTexture } from '#content/raid/catalogs/texture-url.ts';
 import {
   Mesh,
   Texture,

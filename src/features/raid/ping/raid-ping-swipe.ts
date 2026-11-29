@@ -1,5 +1,5 @@
-import { RAID_TOUCH } from '../../../content/raid/battle/controls.ts';
-import type { RaidPing } from '../../../game/raid/raid-view.ts';
+import { RAID_TOUCH } from '#content/raid/battle/controls.ts';
+import type { RaidPing } from '#game/raid/raid-view.ts';
 
 export function createPingSwipe(
   centerX: number,

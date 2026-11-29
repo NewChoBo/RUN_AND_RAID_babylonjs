@@ -1,4 +1,4 @@
-import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/battle/impact-feedback.ts';
+import { RAID_IMPACT_FEEDBACK } from '#content/raid/battle/impact-feedback.ts';
 import type { RaidPoint, RaidRunner, Runner } from '../raid-view.ts';
 
 /** Offset a displayed point while the body catches up to the resolved hit. */

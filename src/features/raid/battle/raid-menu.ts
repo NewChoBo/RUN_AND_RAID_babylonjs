@@ -1,5 +1,5 @@
-import { raidText as t } from '../../../content/locales/run-and-raid.ts';
-import { uiText as ui } from '../../../content/locales/ui.ts';
+import { raidText as t } from '#content/locales/run-and-raid.ts';
+import { uiText as ui } from '#content/locales/ui.ts';
 import { button, element } from '../../../ui/elements.ts';
 import { setButtonIcon } from '../../../ui/icons.ts';
 import { createBattleSettings } from '../../settings/battle-settings.ts';

@@ -1,4 +1,4 @@
-import { chartStats } from '../../../../content/raid/balance/base-stats.ts';
+import { chartStats } from '#content/raid/balance/base-stats.ts';
 import { RAID_HZ } from '../../raid-rules.ts';
 
 export const stats = { ...chartStats.kali, power: 9, radius: 3 } as const;

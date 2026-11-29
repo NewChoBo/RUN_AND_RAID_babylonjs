@@ -8,13 +8,10 @@ import {
   type Scene,
   type TransformNode,
 } from '@babylonjs/core';
-import type { RaidHero } from '../../../../game/raid/heroes/hero-id.ts';
-import { actionLocked } from '../../../../game/raid/combat/raid-control.ts';
-import type { RaidView, Skill } from '../../../../game/raid/raid-view.ts';
-import {
-  raidRunnerHeight,
-  raidRunnerPositionAfter,
-} from '../../../../game/raid/movement/raid-view-motion.ts';
+import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
+import { actionLocked } from '#game/raid/combat/raid-control.ts';
+import type { RaidView, Skill } from '#game/raid/raid-view.ts';
+import { raidRunnerHeight, raidRunnerPositionAfter } from '#game/raid/movement/raid-view-motion.ts';
 
 const rushSkill: Partial<Record<RaidHero, Skill>> = {
   swift: 1,

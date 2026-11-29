@@ -1,6 +1,6 @@
-import { heroKit } from '../../../../game/raid/heroes/hero-id.ts';
+import { heroKit } from '#game/raid/heroes/hero-id.ts';
 import { MeshBuilder, type Scene, type TransformNode } from '@babylonjs/core';
-import type { RaidHero } from '../../../../game/raid/heroes/hero-id.ts';
+import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import { raidMaterial, raidColors } from '../effects/raid-material.ts';
 import { appearance } from './hero-appearance.ts';
 export function equipRaidHand(

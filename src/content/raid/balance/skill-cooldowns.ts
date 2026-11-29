@@ -1,7 +1,7 @@
-import { heroKit, type RaidHero } from '../../../game/raid/heroes/hero-id.ts';
-import type { Skill } from '../../../game/raid/raid-view.ts';
-import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
-import { frozeTuning } from '../../../game/raid/characters/froze/tuning.ts';
+import { heroKit, type RaidHero } from '#game/raid/heroes/hero-id.ts';
+import type { Skill } from '#game/raid/raid-view.ts';
+import { RAID_HZ } from '#game/raid/raid-rules.ts';
+import { frozeTuning } from '#game/raid/characters/froze/tuning.ts';
 
 // Official skill sheets, with later published cooldown changes applied (see ORIGINAL-ROSTER.md).
 const originalCooldowns = {

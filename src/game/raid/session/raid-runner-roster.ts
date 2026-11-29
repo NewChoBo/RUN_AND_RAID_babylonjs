@@ -1,13 +1,13 @@
-import { normalizeRaidRageLoadout } from '../../../content/raid/balance/rage.ts';
+import { normalizeRaidRageLoadout } from '#content/raid/balance/rage.ts';
 import {
   draftModifiers,
   draftSkinOption,
   isSkillRanks,
   type RaidBattleLoadout,
   type SkillRanks,
-} from '../../../content/raid/draft/draft-loadout.ts';
-import { isGearPage } from '../../../content/raid/draft/equipment.ts';
-import { raidSpawn, raidTeamOfSlot } from '../../../content/raid/session/match-format.ts';
+} from '#content/raid/draft/draft-loadout.ts';
+import { isGearPage } from '#content/raid/draft/equipment.ts';
+import { raidSpawn, raidTeamOfSlot } from '#content/raid/session/match-format.ts';
 import { createSkillCooldowns } from '../../combat/skill-cooldowns.ts';
 import { activeSlow } from '../combat/raid-control.ts';
 import { heroCatalog, raidBattleStats } from '../heroes/hero-catalog.ts';

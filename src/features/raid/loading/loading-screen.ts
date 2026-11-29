@@ -1,5 +1,5 @@
-﻿import { loadingText } from '../../../content/locales/loading.ts';
-import { uiText } from '../../../content/locales/ui.ts';
+﻿import { loadingText } from '#content/locales/loading.ts';
+import { uiText } from '#content/locales/ui.ts';
 import type { MatchLoadingRoster } from './match-loading-roster.ts';
 import { matchPortraitPosition } from '../characters/presentation/match-portrait.ts';
 import { setRunnerArt } from '../characters/presentation/raid-runner-art.ts';

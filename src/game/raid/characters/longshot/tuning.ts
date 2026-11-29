@@ -1,5 +1,5 @@
-import { chartStats } from '../../../../content/raid/balance/base-stats.ts';
-import { standardContact } from '../../../../content/raid/balance/projectile-contact.ts';
+import { chartStats } from '#content/raid/balance/base-stats.ts';
+import { standardContact } from '#content/raid/balance/projectile-contact.ts';
 import { RAID_DOUBLE_JUMP_APEX_METRES } from '../../movement/air-movement.ts';
 
 export const stats = { ...chartStats.longshot, power: 8, radius: 2.8 } as const;

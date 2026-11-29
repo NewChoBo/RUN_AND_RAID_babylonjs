@@ -11,7 +11,7 @@ import type { GraphicsSettings } from '../../../browser/device/battle-settings.t
 import {
   RAID_COURSE_LIGHTING as tuning,
   RAID_GRAPHICS_STRENGTH,
-} from '../../../../content/raid/arena/course-lighting.ts';
+} from '#content/raid/arena/course-lighting.ts';
 
 export function createRaidCourseLook(scene: Scene, camera: Camera) {
   const processing = scene.imageProcessingConfiguration;

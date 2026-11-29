@@ -1,11 +1,11 @@
-import type { RaidBattleLoadout } from '../../content/raid/draft/draft-loadout.ts';
-import { enemySlots, raidSpawn } from '../../content/raid/session/match-format.ts';
+import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
+import { enemySlots, raidSpawn } from '#content/raid/session/match-format.ts';
 import { advanceSkillCooldowns, startSkillCooldown } from '../combat/skill-cooldowns.ts';
 import {
   attackTiming,
   projectileReleaseTicks,
   skillRecoveryTicks,
-} from '../../content/raid/balance/attack-timing.ts';
+} from '#content/raid/balance/attack-timing.ts';
 import {
   actionLocked,
   advanceSilenceAndSlows,

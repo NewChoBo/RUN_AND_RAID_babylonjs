@@ -1,6 +1,6 @@
 import { draftCatalog as entries } from '../catalogs/draft-catalog.ts';
 import { battleOutfit } from '../catalogs/battle-outfits.ts';
-import type { RaidHero } from '../../../game/raid/heroes/hero-id.ts';
+import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import type { RaidRageLoadout } from '../balance/rage.ts';
 import {
   bonusText,

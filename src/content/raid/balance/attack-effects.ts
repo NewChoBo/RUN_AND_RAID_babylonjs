@@ -1,5 +1,5 @@
-import { heroKit, type HeroKit, type RaidHero } from '../../../game/raid/heroes/hero-id.ts';
-import type { RaidAction } from '../../../game/raid/raid-view.ts';
+import { heroKit, type HeroKit, type RaidHero } from '#game/raid/heroes/hero-id.ts';
+import type { RaidAction } from '#game/raid/raid-view.ts';
 
 export type RaidAttackVisual =
   'physical' | 'magic' | 'fire' | 'poison' | 'ice' | 'lightning' | 'heal' | 'support';

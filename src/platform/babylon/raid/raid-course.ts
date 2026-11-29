@@ -8,13 +8,13 @@ import {
   Vector3,
   type AbstractEngine,
 } from '@babylonjs/core';
-import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
-import { RAID_COURSE_LIGHTING } from '../../../content/raid/arena/course-lighting.ts';
+import { RAID_HZ } from '#game/raid/raid-rules.ts';
+import { RAID_COURSE_LIGHTING } from '#content/raid/arena/course-lighting.ts';
 import { createRaidEndingView, raidVisualRunnerPosition } from './arena/raid-ending-view.ts';
 import { presentRaidTakeoffs } from '../../../features/raid/battle/raid-jump-view.ts';
 import { createRaidWagonVisual } from './arena/raid-wagon-visual.ts';
 import { raidMaterial } from './effects/raid-material.ts';
-import { raidHasWagon, type RaidHealthChange } from '../../../game/raid/raid-view.ts';
+import { raidHasWagon, type RaidHealthChange } from '#game/raid/raid-view.ts';
 import { createRaidActor } from './actors/raid-actor.ts';
 import { createRaidTrainingDummy } from '../../../features/raid/training/raid-training-dummy.ts';
 import { createRaidTrainingGallery } from '../../../features/raid/training/raid-training-gallery.ts';
@@ -41,17 +41,17 @@ import {
   type RaidTargetBody,
 } from '../../../features/raid/aim/raid-target-pick.ts';
 import { createRaidAimGuide } from '../../../features/raid/aim/raid-aim-guide.ts';
-import { raidAimFacing } from '../../../game/raid/movement/raid-facing.ts';
+import { raidAimFacing } from '#game/raid/movement/raid-facing.ts';
 import { pickRaidGroundAim } from '../../../features/raid/aim/raid-ground-aim.ts';
 import { createRaidCauseway } from './arena/raid-causeway.ts';
 import { createRaidHorizon } from './arena/raid-horizon.ts';
-import { wagonCenter } from '../../../game/raid/arena/wagon.ts';
+import { wagonCenter } from '#game/raid/arena/wagon.ts';
 import {
   RAID_BASIC_HALF_ANGLE,
   RAID_CAMERA,
   raidAimPullback,
   raidCameraPose,
-} from '../../../game/raid/movement/raid-sight.ts';
+} from '#game/raid/movement/raid-sight.ts';
 import {
   type RaidHero,
   raidBasicReach,
@@ -59,8 +59,8 @@ import {
   type RaidPoint,
   type RaidView,
   type RaidTarget,
-} from '../../../game/raid/raid-match.ts';
-import { raidRunnerHeight } from '../../../game/raid/movement/raid-view-motion.ts';
+} from '#game/raid/raid-match.ts';
+import { raidRunnerHeight } from '#game/raid/movement/raid-view-motion.ts';
 
 /** The lobby can be used before a renderer or animation loop exists. */
 export async function openRaidCourse(

@@ -6,8 +6,8 @@ import {
   type Mesh,
   type Scene,
 } from '@babylonjs/core';
-import { heroKit, type HeroKit } from '../../../../game/raid/heroes/hero-id.ts';
-import type { RaidView, Skill } from '../../../../game/raid/raid-view.ts';
+import { heroKit, type HeroKit } from '#game/raid/heroes/hero-id.ts';
+import type { RaidView, Skill } from '#game/raid/raid-view.ts';
 import { appearance } from '../actors/hero-appearance.ts';
 import { createRaidArrow } from './raid-arrow.ts';
 import { createFlyingBlade } from './raid-blade-wave.ts';

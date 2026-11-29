@@ -4,9 +4,9 @@ import type { AssetContainer } from '@babylonjs/core/assetContainer.js';
 import {
   CHARACTER_FINISH_MASKS,
   CHARACTER_HIGHLIGHT,
-} from '../../../../content/raid/catalogs/character-finishes.ts';
-import { characterMaterialTexture } from '../../../../content/raid/catalogs/texture-url.ts';
-import { RAID_GRAPHICS_STRENGTH } from '../../../../content/raid/arena/course-lighting.ts';
+} from '#content/raid/catalogs/character-finishes.ts';
+import { characterMaterialTexture } from '#content/raid/catalogs/texture-url.ts';
+import { RAID_GRAPHICS_STRENGTH } from '#content/raid/arena/course-lighting.ts';
 import { observeGraphicsSettings } from '../../../browser/device/battle-settings.ts';
 
 export function applyRaidCharacterFinishes(model: AssetContainer, outfit?: string) {

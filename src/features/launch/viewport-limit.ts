@@ -1,4 +1,4 @@
-import { startupText } from '../../content/locales/startup.ts';
+import { startupText } from '#content/locales/startup.ts';
 import { canRequestLandscape, requestLandscape } from '../../platform/browser/device/landscape.ts';
 import {
   isRaidScreenHash,

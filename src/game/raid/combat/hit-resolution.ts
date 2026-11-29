@@ -1,11 +1,8 @@
-import { raidRageGain } from '../../../content/raid/balance/rage.ts';
-import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/battle/impact-feedback.ts';
-import { raidChampionDamage, raidDamageSchool } from '../../../content/raid/balance/defenses.ts';
+import { raidRageGain } from '#content/raid/balance/rage.ts';
+import { RAID_IMPACT_FEEDBACK } from '#content/raid/battle/impact-feedback.ts';
+import { raidChampionDamage, raidDamageSchool } from '#content/raid/balance/defenses.ts';
 import { applyDamage } from '../../combat/damage.ts';
-import {
-  raidAttackEffect,
-  type RaidAttackVisual,
-} from '../../../content/raid/balance/attack-effects.ts';
+import { raidAttackEffect, type RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../heroes/hero-definition.ts';
 import {
   RAID_HZ,

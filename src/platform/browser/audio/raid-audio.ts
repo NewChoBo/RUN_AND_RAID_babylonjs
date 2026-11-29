@@ -1,8 +1,8 @@
-import { heroKit } from '../../../game/raid/heroes/hero-id.ts';
-import { raidSkill } from '../../../game/raid/heroes/hero-catalog.ts';
-import { RAID_COUNTERS } from '../../../game/raid/arena/raid-boss.ts';
-import type { RaidAction, RaidView } from '../../../game/raid/raid-view.ts';
-import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/battle/impact-feedback.ts';
+import { heroKit } from '#game/raid/heroes/hero-id.ts';
+import { raidSkill } from '#game/raid/heroes/hero-catalog.ts';
+import { RAID_COUNTERS } from '#game/raid/arena/raid-boss.ts';
+import type { RaidAction, RaidView } from '#game/raid/raid-view.ts';
+import { RAID_IMPACT_FEEDBACK } from '#content/raid/battle/impact-feedback.ts';
 import { audioVolume } from '../device/battle-settings.ts';
 import { isRaidScreenHash } from '../navigation/game-navigation.ts';
 import { createRaidMusic } from './raid-music.ts';

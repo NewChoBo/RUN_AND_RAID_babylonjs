@@ -1,4 +1,4 @@
-import { uiText } from '../../../content/locales/ui.ts';
+import { uiText } from '#content/locales/ui.ts';
 import './library.css';
 import {
   createView,

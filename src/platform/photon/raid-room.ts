@@ -1,7 +1,7 @@
 import Photon from 'photon-realtime';
-import { RAID_ROOM_CAPACITY } from '../../content/raid/session/match-format.ts';
-import { RAID_RULES_VERSION } from '../../game/raid/raid-version.ts';
-import type { RaidBattleLoadout } from '../../content/raid/draft/draft-loadout.ts';
+import { RAID_ROOM_CAPACITY } from '#content/raid/session/match-format.ts';
+import { RAID_RULES_VERSION } from '#game/raid/raid-version.ts';
+import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import {
   advanceRaidDraft,
   nextRaidHost,
@@ -13,16 +13,16 @@ import {
   type DraftSeat,
   type DraftClock,
   type RaidSeat,
-} from '../../game/raid/session/raid-draft.ts';
+} from '#game/raid/session/raid-draft.ts';
 import {
   isRaidChatChannel,
   raidChatText,
   type RaidChatChannel,
-} from '../../game/raid/session/raid-chat.ts';
-import type { RaidCommandName } from '../../game/raid/session/raid-command.ts';
-import type { RaidFrames } from '../../game/raid/session/raid-round.ts';
-import { isOriginalRaidHero } from '../../game/raid/heroes/hero-id.ts';
-import type { RaidHero } from '../../game/raid/raid-match.ts';
+} from '#game/raid/session/raid-chat.ts';
+import type { RaidCommandName } from '#game/raid/session/raid-command.ts';
+import type { RaidFrames } from '#game/raid/session/raid-round.ts';
+import { isOriginalRaidHero } from '#game/raid/heroes/hero-id.ts';
+import type { RaidHero } from '#game/raid/raid-match.ts';
 
 const Client = Photon.LoadBalancing.LoadBalancingClient;
 // The npm distribution defaults to its Node ws adapter. Browsers use native WSS.

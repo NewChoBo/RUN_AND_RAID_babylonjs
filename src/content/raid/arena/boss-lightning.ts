@@ -1,4 +1,4 @@
-import { RAID_ROAD_WIDTH } from '../../../game/raid/raid-rules.ts';
+import { RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
 
 // Distances are metres. Adjacent pillars in the reference footage are about 1/8 road width apart.
 const columns = 8;

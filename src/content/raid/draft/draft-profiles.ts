@@ -1,4 +1,4 @@
-import type { RaidHero } from '../../../game/raid/heroes/hero-id.ts';
+import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 
 // Slots with newly authored names or rules. Historical evidence and open questions are in docs/ORIGINAL-ROSTER.md.
 export const adaptedSkills: Partial<Record<RaidHero, readonly number[]>> = {

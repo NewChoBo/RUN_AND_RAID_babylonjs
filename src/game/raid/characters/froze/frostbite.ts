@@ -1,4 +1,4 @@
-import type { RaidAttackEffect } from '../../../../content/raid/balance/attack-effects.ts';
+import type { RaidAttackEffect } from '#content/raid/balance/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../../heroes/hero-definition.ts';
 import type { RaidTarget, Skill } from '../../raid-view.ts';
 import { frozeTuning } from './tuning.ts';

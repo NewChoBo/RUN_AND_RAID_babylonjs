@@ -1,5 +1,5 @@
-import type { RaidHealthChange } from '../../../game/raid/raid-view.ts';
-import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
+import type { RaidHealthChange } from '#game/raid/raid-view.ts';
+import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { uiIcon } from '../../../ui/icons.ts';
 
 function numberDamageType({ visual, school }: RaidHealthChange) {

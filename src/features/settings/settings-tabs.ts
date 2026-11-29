@@ -1,4 +1,4 @@
-import { uiText } from '../../content/locales/ui.ts';
+import { uiText } from '#content/locales/ui.ts';
 import { button, element } from '../../ui/elements.ts';
 
 const tabs = ['controls', 'graphics', 'audio'] as const;

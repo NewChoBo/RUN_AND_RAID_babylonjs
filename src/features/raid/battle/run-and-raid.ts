@@ -1,29 +1,24 @@
-import { canPressJump } from '../../../game/raid/movement/air-movement.ts';
-import { raidMovementInput } from '../../../game/raid/movement/raid-movement-input.ts';
-import { RaidRound } from '../../../game/raid/session/raid-round.ts';
-import { activeTeamCall, type RaidView } from '../../../game/raid/raid-view.ts';
+import { canPressJump } from '#game/raid/movement/air-movement.ts';
+import { raidMovementInput } from '#game/raid/movement/raid-movement-input.ts';
+import { RaidRound } from '#game/raid/session/raid-round.ts';
+import { activeTeamCall, type RaidView } from '#game/raid/raid-view.ts';
 import type { RaidEntry, RaidRoom, RoomError } from '../../../platform/photon/raid-room.ts';
 import { createRaidLobby } from '../lobby/raid-lobby.ts';
-import { raidText } from '../../../content/locales/run-and-raid.ts';
-import {
-  RaidMatch,
-  RAID_HZ,
-  raidRunnerHeight,
-  type RaidHero,
-} from '../../../game/raid/raid-match.ts';
-import { practiceRoster } from '../../../game/raid/session/raid-draft.ts';
-import { RaidTutorial } from '../../../game/raid/tutorial/raid-tutorial.ts';
-import { RAID_TUTORIAL_MATCH } from '../../../content/raid/battle/tutorial-match.ts';
-import type { RaidBattleLoadout } from '../../../content/raid/draft/draft-loadout.ts';
+import { raidText } from '#content/locales/run-and-raid.ts';
+import { RaidMatch, RAID_HZ, raidRunnerHeight, type RaidHero } from '#game/raid/raid-match.ts';
+import { practiceRoster } from '#game/raid/session/raid-draft.ts';
+import { RaidTutorial } from '#game/raid/tutorial/raid-tutorial.ts';
+import { RAID_TUTORIAL_MATCH } from '#content/raid/battle/tutorial-match.ts';
+import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import {
   resultBannerMs,
   startDelayMs,
   wreckAfterBannerMs,
-} from '../../../content/raid/session/match-format.ts';
-import type { RaidCommandName } from '../../../game/raid/session/raid-command.ts';
-import { RaidSimulation } from '../../../game/raid/session/raid-simulation.ts';
-import type { RaidReplaySource } from '../../../game/raid/replay/raid-replay.ts';
-import { RaidReplayRecorder } from '../../../game/raid/replay/raid-replay-recorder.ts';
+} from '#content/raid/session/match-format.ts';
+import type { RaidCommandName } from '#game/raid/session/raid-command.ts';
+import { RaidSimulation } from '#game/raid/session/raid-simulation.ts';
+import type { RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
+import { RaidReplayRecorder } from '#game/raid/replay/raid-replay-recorder.ts';
 import { loadRaidReplay, saveRaidRecord } from '../../../platform/browser/storage/raid-history.ts';
 import type { createRaidPlayback } from '../replay/raid-replay-playback.ts';
 import { showReplayError } from '../replay/raid-replay-controls.ts';
@@ -39,7 +34,7 @@ import { playableViewport } from '../../launch/viewport-limit.ts';
 import { closeLoadingScreen, showArenaLoading } from '../loading/loading-screen.ts';
 import { matchLoadingRoster, type MatchLoadingRoster } from '../loading/match-loading-roster.ts';
 import { createRaidBattleChat } from '../chat/raid-battle-chat.ts';
-import { RaidReplayTimelineRecorder } from '../../../game/raid/replay/raid-replay-timeline.ts';
+import { RaidReplayTimelineRecorder } from '#game/raid/replay/raid-replay-timeline.ts';
 
 export function prepareRaid(showStartupError: (error: unknown) => void) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
@@ -979,7 +974,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       }
       const { tape, outfits } = replay;
       const [{ createRaidReplayPlayer }, { createRaidPlayback }] = await Promise.all([
-        import('../../../game/raid/replay/raid-replay-player.ts'),
+        import('#game/raid/replay/raid-replay-player.ts'),
         import('../replay/raid-replay-playback.ts'),
       ]);
       const player = await createRaidReplayPlayer(tape);

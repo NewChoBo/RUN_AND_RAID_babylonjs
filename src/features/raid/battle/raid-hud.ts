@@ -6,24 +6,17 @@ import { createRaidMenu } from './raid-menu.ts';
 import { createRaidResult } from '../results/raid-result.ts';
 import { createSkillRack } from './raid-skill-rack.ts';
 import { healthMeter } from '../combat-feedback/raid-health-meter.ts';
-import { raidPawnConditions } from '../../../game/raid/combat/raid-pawn-feedback.ts';
-import {
-  canPressJump,
-  hasAirJump,
-  JET_CAPACITY,
-} from '../../../game/raid/movement/air-movement.ts';
-import { raidText as t } from '../../../content/locales/run-and-raid.ts';
-import { uiText } from '../../../content/locales/ui.ts';
-import type { RaidView, Skill } from '../../../game/raid/raid-match.ts';
+import { raidPawnConditions } from '#game/raid/combat/raid-pawn-feedback.ts';
+import { canPressJump, hasAirJump, JET_CAPACITY } from '#game/raid/movement/air-movement.ts';
+import { raidText as t } from '#content/locales/run-and-raid.ts';
+import { uiText } from '#content/locales/ui.ts';
+import type { RaidView, Skill } from '#game/raid/raid-match.ts';
 import { createRaidPing } from '../ping/raid-ping.ts';
 import { createRaidTrainingHud } from '../training/raid-training-hud.ts';
 import { createRaidTutorialHud } from '../tutorial/raid-tutorial-hud.ts';
-import {
-  raidTutorialControls,
-  type RaidTutorialStep,
-} from '../../../game/raid/tutorial/raid-tutorial.ts';
-import type { RaidHero } from '../../../game/raid/heroes/hero-id.ts';
-import type { RaidPing, RaidRunner } from '../../../game/raid/raid-view.ts';
+import { raidTutorialControls, type RaidTutorialStep } from '#game/raid/tutorial/raid-tutorial.ts';
+import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
+import type { RaidPing, RaidRunner } from '#game/raid/raid-view.ts';
 import { createTouchPad } from '../../../ui/touch-pad.ts';
 import { createRaidCombatNumbers } from '../combat-feedback/raid-combat-numbers.ts';
 import {

@@ -1,7 +1,7 @@
 ﻿import type { Scene } from '@babylonjs/core';
-import { heroKit } from '../../../../game/raid/heroes/hero-id.ts';
-import type { RaidRunner, RaidView, Team } from '../../../../game/raid/raid-view.ts';
-import { raidRunnerHeight } from '../../../../game/raid/movement/raid-view-motion.ts';
+import { heroKit } from '#game/raid/heroes/hero-id.ts';
+import type { RaidRunner, RaidView, Team } from '#game/raid/raid-view.ts';
+import { raidRunnerHeight } from '#game/raid/movement/raid-view-motion.ts';
 import { createDrizzHand } from './raid-drizz-hand.ts';
 import { createDrizzMist } from './raid-drizz-mist.ts';
 import { raidVisualRunnerPosition } from '../../../../platform/babylon/raid/arena/raid-ending-view.ts';

@@ -7,11 +7,11 @@ import {
   Texture,
   type Scene,
 } from '@babylonjs/core';
-import { RAID_HZ } from '../../../../game/raid/raid-rules.ts';
-import { wagonContact } from '../../../../game/raid/arena/wagon.ts';
-import { raidRunnerHeight } from '../../../../game/raid/movement/raid-view-motion.ts';
+import { RAID_HZ } from '#game/raid/raid-rules.ts';
+import { wagonContact } from '#game/raid/arena/wagon.ts';
+import { raidRunnerHeight } from '#game/raid/movement/raid-view-motion.ts';
 import { raidVisualRunnerPosition } from '../arena/raid-ending-view.ts';
-import type { RaidView } from '../../../../game/raid/raid-view.ts';
+import type { RaidView } from '#game/raid/raid-view.ts';
 
 export function createFlameMaterial(scene: Scene) {
   const size = 64;

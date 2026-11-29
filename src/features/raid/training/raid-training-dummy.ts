@@ -1,6 +1,6 @@
 import { MeshBuilder, TransformNode, type Scene } from '@babylonjs/core';
-import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
-import type { RaidPoint } from '../../../game/raid/raid-view.ts';
+import { RAID_HZ } from '#game/raid/raid-rules.ts';
+import type { RaidPoint } from '#game/raid/raid-view.ts';
 import { raidMaterial } from '../../../platform/babylon/raid/effects/raid-material.ts';
 import type { RaidSunShadows } from '../../../platform/babylon/raid/arena/raid-sun-shadows.ts';
 

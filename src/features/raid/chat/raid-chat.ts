@@ -1,9 +1,9 @@
-import { uiText } from '../../../content/locales/ui.ts';
+import { uiText } from '#content/locales/ui.ts';
 import {
   raidChatText,
   raidChatTextLimit,
   type RaidChatChannel,
-} from '../../../game/raid/session/raid-chat.ts';
+} from '#game/raid/session/raid-chat.ts';
 import { button, element } from '../../../ui/elements.ts';
 
 export function createRaidChatComposer(

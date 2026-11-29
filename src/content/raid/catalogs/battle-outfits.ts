@@ -1,7 +1,7 @@
 import published from './published-outfits.json' with { type: 'json' };
 import { draftCatalog as catalog } from './draft-catalog.ts';
 import illustrations from './illustrations.json' with { type: 'json' };
-import { borrowedKits, type RaidHero } from '../../../game/raid/heroes/hero-id.ts';
+import { borrowedKits, type RaidHero } from '#game/raid/heroes/hero-id.ts';
 import type { Locale } from '../../locales/locale.ts';
 import { characterPortrait, characterSkinPreview } from './character-assets.ts';
 

@@ -1,5 +1,5 @@
-import { RAID_HZ } from '../../../../game/raid/raid-rules.ts';
-import type { RaidAction } from '../../../../game/raid/raid-view.ts';
+import { RAID_HZ } from '#game/raid/raid-rules.ts';
+import type { RaidAction } from '#game/raid/raid-view.ts';
 
 type Take = { cue: RaidAction; clip: string; start: number; end: number };
 

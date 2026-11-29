@@ -1,8 +1,8 @@
-import { RAID_ROOM_CAPACITY } from '../../../content/raid/session/match-format.ts';
-import { HERO_IDS, type RaidHero } from '../../../game/raid/heroes/hero-id.ts';
-import type { RaidReplayTape } from '../../../game/raid/replay/raid-replay.ts';
-import { isSupportedRaidReplayVersion } from '../../../game/raid/replay/legacy/versions.ts';
-import type { RaidView } from '../../../game/raid/raid-view.ts';
+import { RAID_ROOM_CAPACITY } from '#content/raid/session/match-format.ts';
+import { HERO_IDS, type RaidHero } from '#game/raid/heroes/hero-id.ts';
+import type { RaidReplayTape } from '#game/raid/replay/raid-replay.ts';
+import { isSupportedRaidReplayVersion } from '#game/raid/replay/legacy/versions.ts';
+import type { RaidView } from '#game/raid/raid-view.ts';
 
 export const RAID_HISTORY_LIMIT = 20;
 type MatchMode = 'practice' | 'online';
@@ -125,7 +125,7 @@ export async function loadRaidReplay(id: string) {
     return (): [unknown, unknown] => [row.result, data.result];
   });
   if (!isSummary(record)) return null;
-  const { isRaidReplayTape } = await import('../../../game/raid/replay/raid-replay.ts');
+  const { isRaidReplayTape } = await import('#game/raid/replay/raid-replay.ts');
   if (!isRaidReplayTape(tape)) return null;
   if (tape.version !== record.replayVersion || !matchesSummary(tape, record)) return null;
   return {

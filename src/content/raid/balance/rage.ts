@@ -1,4 +1,4 @@
-import { heroKit, type HeroKit, type RaidHero } from '../../../game/raid/heroes/hero-id.ts';
+import { heroKit, type HeroKit, type RaidHero } from '#game/raid/heroes/hero-id.ts';
 
 // HP lost per full meter in the remake. The original guides do not publish these thresholds.
 const damageToFull = {

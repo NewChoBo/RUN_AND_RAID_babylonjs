@@ -1,4 +1,4 @@
-import { chartStats } from '../../../../content/raid/balance/base-stats.ts';
+import { chartStats } from '#content/raid/balance/base-stats.ts';
 export const stats = { ...chartStats.rildin, power: 9, radius: 3.5 } as const;
 export const chainSlash = {
   reach: 5,

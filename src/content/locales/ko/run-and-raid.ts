@@ -1,4 +1,4 @@
-import { ROUND_MINUTES } from '../../../game/raid/raid-rules.ts';
+import { ROUND_MINUTES } from '#game/raid/raid-rules.ts';
 import { RAID_SHORTCUTS } from '../../raid/battle/controls.ts';
 
 export const korean = {

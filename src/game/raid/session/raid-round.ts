@@ -5,7 +5,7 @@ import type { Skill } from '../raid-view.ts';
 import { ORIGINAL_HERO_IDS } from '../heroes/hero-id.ts';
 import { RaidMatch } from '../raid-match.ts';
 import { isRaidRoster, type RaidSeat } from './raid-draft.ts';
-import { RAID_ROOM_CAPACITY, seatOrder } from '../../../content/raid/session/match-format.ts';
+import { RAID_ROOM_CAPACITY, seatOrder } from '#content/raid/session/match-format.ts';
 import { raidMovementInput } from '../movement/raid-movement-input.ts';
 
 export { seatOrder };

@@ -1,11 +1,7 @@
-import { raidText as t } from '../../../content/locales/run-and-raid.ts';
-import { uiText } from '../../../content/locales/ui.ts';
-import {
-  ORIGINAL_HERO_IDS,
-  isOriginalRaidHero,
-  type RaidHero,
-} from '../../../game/raid/heroes/hero-id.ts';
-import type { RaidView } from '../../../game/raid/raid-view.ts';
+import { raidText as t } from '#content/locales/run-and-raid.ts';
+import { uiText } from '#content/locales/ui.ts';
+import { ORIGINAL_HERO_IDS, isOriginalRaidHero, type RaidHero } from '#game/raid/heroes/hero-id.ts';
+import type { RaidView } from '#game/raid/raid-view.ts';
 import { button, element } from '../../../ui/elements.ts';
 import { uiIcon } from '../../../ui/icons.ts';
 import './raid-training.css';
