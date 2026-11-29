@@ -4,6 +4,9 @@ import { noAttack } from '../skills/attack-rule.ts';
 import { RAID_HZ } from '../raid-rules.ts';
 import { taunt } from '../raid-control.ts';
 import { RaidEffectKind } from '../raid-effect-kind.ts';
+import { RAID_PASSIVES_VERSION } from '../raid-version.ts';
+
+const modeBarrier = { hpRatio: 0.05, seconds: 2, legacyAmount: 10 } as const;
 
 class Magnus implements HeroEvents {
   readonly view = { shieldMode: false };
@@ -105,7 +108,11 @@ export const magnus = defineHero(
       apply(c, cast, state) {
         state.changeMode(c);
         state.openingStrike = !state.view.shieldMode;
-        c.barrier(c.self.slot, 10, 2 * RAID_HZ);
+        const barrier =
+          c.rulesVersion >= RAID_PASSIVES_VERSION
+            ? Math.round(c.stats.hp * modeBarrier.hpRatio)
+            : modeBarrier.legacyAmount;
+        c.barrier(c.self.slot, barrier, modeBarrier.seconds * RAID_HZ);
         c.record(cast.skill, c.self);
       },
     },

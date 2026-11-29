@@ -4,6 +4,7 @@ import { RaidHitResolution } from '../../src/game/raid/combat/hit-resolution.ts'
 import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
 import { HEROES, RaidMatch, RAID_HZ, WAGON_HP } from '../../src/game/raid/raid-match.ts';
 import { RaidBoss } from '../../src/game/raid/raid-boss.ts';
+import { RAID_LOADOUT_VERSION } from '../../src/game/raid/raid-version.ts';
 import { raidImpactCameraLift } from '../../src/platform/babylon/raid/raid-camera-impact.ts';
 
 function fight() {
@@ -107,12 +108,118 @@ test('equipment armor applies and skill lifesteal counts only HP lost after abso
   assert.equal(kaiken.hp - hp, 3);
 });
 
-function stageDefenseFight(heroes) {
-  const match = new RaidMatch(heroes);
+function stageDefenseFight(heroes, { loadouts, rulesVersion } = {}) {
+  const match = new RaidMatch(heroes, undefined, loadouts, rulesVersion);
   for (const r of match.runners)
     Object.assign(r, { x: 0, z: -10, brake: 0.4, appliedBrake: 0.4, basic: 1000 });
   return match;
 }
+
+test('Holy Armor protects Theresa and living teammates up to 12 metres against magic', () => {
+  function hitWard({ support = 'theresa', distance = 12, knockedOut = false, rulesVersion } = {}) {
+    const match = stageDefenseFight([support, 'longshot', 'flare', 'jade'], { rulesVersion });
+    const [source] = match.runners;
+    Object.assign(source, { x: 0, z: -10 - distance, respawn: knockedOut ? 150 : 0 });
+    assert.ok(match.cast(2, 1));
+    match.step();
+    const hit = match.healthChanges.find(({ target, skill }) => target === 1 && skill === 1);
+    assert.equal(hit.school, 'magic');
+    return hit;
+  }
+
+  const protectedHit = hitWard();
+  const expected = (hit, bonus) =>
+    raidChampionDamage('longshot', 'magic', hit.beforeDefense, { magicResistance: bonus });
+  assert.equal(protectedHit.afterDefense, expected(protectedHit, 8));
+  for (const options of [
+    { distance: 12.01 },
+    { knockedOut: true },
+    { support: 'airi' },
+    { rulesVersion: RAID_LOADOUT_VERSION },
+  ]) {
+    const hit = hitWard(options);
+    assert.equal(hit.afterDefense, expected(hit, 0));
+    assert.ok(hit.afterDefense > protectedHit.afterDefense);
+  }
+
+  const match = stageDefenseFight(['theresa', 'theresa', 'flare', 'hammer']);
+  assert.ok(match.cast(2, 1));
+  match.step();
+  const hits = match.healthChanges.filter(({ from, target }) => from === 2 && target !== 'wagon');
+  assert.equal(hits.length, 2);
+  for (const hit of hits) {
+    // The source gets protection too, with no stacking from a second Theresa.
+    assert.equal(
+      hit.afterDefense,
+      raidChampionDamage('theresa', 'magic', hit.beforeDefense, {
+        magicResistance: 8,
+      }),
+    );
+  }
+  assert.ok(match.cast(3, 0));
+  const release = match.actions.at(-1).releaseTick;
+  while (match.tick < release) match.step();
+  const impact = match.healthChanges.find(({ from, target }) => from === 3 && target === 0);
+  assert.equal(impact.school, 'physical');
+  assert.equal(
+    impact.afterDefense,
+    raidChampionDamage('theresa', 'physical', impact.beforeDefense),
+  );
+});
+
+test('Flower Grace uses equipped power and stacks with gear and Holy Armor', () => {
+  function exchange(fighter, rulesVersion) {
+    const match = stageDefenseFight(['theresa', fighter, 'flare', 'jade'], {
+      loadouts: [{}, { gear: 'kaikenSet' }],
+      rulesVersion,
+    });
+    assert.ok(match.cast(1, 1, 2));
+    assert.ok(match.cast(2, 1));
+    match.step();
+    const magic = match.healthChanges.find(({ from, target }) => from === 2 && target === 1);
+    const ally = match.runners[1];
+    const equipmentResistance = ally.modifiers.magicResistance;
+    assert.ok(ally.stats.power > HEROES[fighter].power);
+    const passive = fighter === 'freesia' && rulesVersion !== RAID_LOADOUT_VERSION ? 6.7 : 0;
+    const aura = rulesVersion !== RAID_LOADOUT_VERSION ? 8 : 0;
+    assert.equal(
+      magic.afterDefense,
+      raidChampionDamage(fighter, 'magic', magic.beforeDefense, {
+        magicResistance: equipmentResistance + passive + aura,
+      }),
+    );
+    // The opposing Flare cannot receive Theresa's aura.
+    const counter = match.healthChanges.find(({ from, target }) => from === 1 && target === 2);
+    assert.equal(counter.afterDefense, raidChampionDamage('flare', 'magic', counter.beforeDefense));
+    return magic.afterDefense;
+  }
+
+  const current = exchange('freesia');
+  assert.ok(current < exchange('freesia', RAID_LOADOUT_VERSION));
+  assert.ok(current < exchange('bird'));
+});
+
+test('Magnus gains two seconds of barrier scaled to max HP when switching either stance', () => {
+  function changeStance(loadouts, rulesVersion) {
+    const match = stageDefenseFight(['magnus', 'longshot', 'flare', 'jade'], {
+      loadouts,
+      rulesVersion,
+    });
+    const [magnus] = match.runners;
+    magnus.hp = 20;
+    for (const shieldMode of [true, false]) {
+      assert.ok(match.cast(0, 3));
+      assert.equal(magnus.heroView.shieldMode, shieldMode);
+      assert.equal(magnus.barrier.until, match.tick + 2 * RAID_HZ);
+      magnus.cooldowns[3] = 0;
+    }
+    return magnus.barrier.amount;
+  }
+
+  assert.equal(changeStance([]), 8);
+  assert.equal(changeStance([{ gear: 'darkKnight' }]), 12);
+  assert.equal(changeStance([{ gear: 'darkKnight' }], RAID_LOADOUT_VERSION), 10);
+});
 
 test('Steadfast adds armor per living rival within six metres and excludes the wagon', () => {
   function piercingDamage(archerZ, partnerX, knockedOut = false) {

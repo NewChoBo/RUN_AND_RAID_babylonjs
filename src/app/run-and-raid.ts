@@ -30,7 +30,12 @@ import { devicePreferences as device } from '../platform/browser/preferences.ts'
 import { RenderFps } from '../platform/browser/render-fps.ts';
 import { createRaidAudio } from '../platform/browser/raid-audio.ts';
 import { createRaidHud } from '../ui/raid-hud.ts';
-import type { AimPoint, RaidAimFeedback, RaidAimInput } from '../ui/raid-aim-pad.ts';
+import {
+  missedAimTarget,
+  type AimPoint,
+  type RaidAimFeedback,
+  type RaidAimInput,
+} from '../ui/raid-aim-pad.ts';
 import { playableViewport } from '../ui/viewport-limit.ts';
 import { closeLoadingScreen, showArenaLoading } from '../ui/loading-screen.ts';
 import { matchLoadingRoster, type MatchLoadingRoster } from '../ui/match-loading-roster.ts';
@@ -470,7 +475,13 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       return false;
     }
     const hit = pickSkill(skill, event);
-    if (hit.status !== 'ready') return false;
+    if (hit.status !== 'ready') {
+      if (missedAimTarget(hit)) {
+        clearAim();
+        hud.update(match, null, slot);
+      }
+      return false;
+    }
     const payload =
       hit.kind === 'direction' && hit.point
         ? { skill, dx: hit.point.x - hit.origin.x, dz: hit.point.z - hit.origin.z }

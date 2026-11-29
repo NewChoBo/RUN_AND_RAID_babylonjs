@@ -148,6 +148,8 @@ export interface HeroEvents {
     damageType: RaidAttackEffect['damage'] | undefined,
   ): boolean | { rageMultiplier: number };
   defenseModifiers?(combat: HeroCombat): RaidDefenseModifiers | undefined;
+  /** Bonus shared with the source and living teammates. Only the strongest aura applies. */
+  magicResistanceAura?(source: CombatRead, recipient: RaidRunner): number;
   onIncomingDamage?(amount: number): number;
   onOutgoingHit?(combat: HeroCombat, hit: Hit, victim?: Runner): number;
   onDamageDealt?(combat: HeroCombat, hit: Hit, victim: Runner, damage: number): void;
@@ -164,6 +166,7 @@ export interface HeroEvents {
   onTickEnd?(combat: HeroCombat): void;
 }
 type Slots<T> = readonly [T, T, T, T];
+type NamedSlots<T> = Readonly<{ q: T; w: T; e: T; r: T }>;
 export interface RaidHeroRuntime {
   readonly events: HeroEvents;
   cast(combat: HeroCombat, cast: ResolvedCast): number | void;
@@ -178,18 +181,19 @@ export interface RaidHeroDefinition {
 export function defineHero<S extends HeroEvents>(
   stats: HeroStats,
   create: () => S,
-  skills: Slots<HeroSkill<NoInfer<S>>>,
+  skills: Slots<HeroSkill<NoInfer<S>>> | NamedSlots<HeroSkill<NoInfer<S>>>,
   basicReach: RaidHeroDefinition['basicReach'] = () => stats.reach,
 ): RaidHeroDefinition {
+  const slots = 'q' in skills ? ([skills.q, skills.w, skills.e, skills.r] as const) : skills;
   return {
     stats,
-    skills,
+    skills: slots,
     basicReach,
     create() {
       const events = create();
       return {
         events,
-        cast: (combat, cast) => applySkill(skills[cast.skill], combat, cast, events),
+        cast: (combat, cast) => applySkill(slots[cast.skill], combat, cast, events),
       };
     },
   };

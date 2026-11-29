@@ -17,6 +17,7 @@ import type { RaidHealingFlight, RaidHealthChange, RaidRunner, Runner } from '..
 import { raidRespawnProtected } from '../raid-view.ts';
 import { applyCrowdControl } from '../raid-control.ts';
 import { RaidEffectKind } from '../raid-effect-kind.ts';
+import { RAID_PASSIVES_VERSION } from '../raid-version.ts';
 export function raidBossBonusPercent(runners: readonly RaidRunner[], attackingTeam: number) {
   return (
     RAID_KNOCKOUT_RECOVERY.wagonDamageBonusPerEnemy *
@@ -140,9 +141,18 @@ export class RaidHitResolution {
         c.rulesVersion >= 41 ? this.events(c.self.slot).defenseModifiers?.(c) : undefined;
       const { armor, magicResistance, armorPenetrationPercent, magicPenetrationPercent } =
         c.self.modifiers;
+      let auraResistance = 0;
+      if (c.rulesVersion >= RAID_PASSIVES_VERSION) {
+        for (const source of this.contexts) {
+          if (source.self.team !== c.self.team || source.self.respawn || source.self.hp <= 0)
+            continue;
+          const bonus = this.events(source.self.slot).magicResistanceAura?.(source, c.self) ?? 0;
+          auraResistance = Math.max(auraResistance, bonus);
+        }
+      }
       return {
         armor: (passive?.armor ?? 0) + (armor ?? 0),
-        magicResistance: (passive?.magicResistance ?? 0) + (magicResistance ?? 0),
+        magicResistance: (passive?.magicResistance ?? 0) + (magicResistance ?? 0) + auraResistance,
         armorPenetrationPercent:
           (passive?.armorPenetrationPercent ?? 0) + (armorPenetrationPercent ?? 0),
         magicPenetrationPercent:

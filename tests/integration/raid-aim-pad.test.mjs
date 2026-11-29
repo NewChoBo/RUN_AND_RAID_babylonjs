@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RaidAimPad } from '../../src/ui/raid-aim-pad.ts';
+import { RaidAimPad, missedAimTarget } from '../../src/ui/raid-aim-pad.ts';
 
-// Supply pointer capture and hit testing without a game renderer.
+// Supply pointer capture and separate viewport/pad bounds without a game renderer.
 function mountPad(t, actions) {
   const nodes = [];
-  let inside = true;
   const document = {
     createElement() {
       const node = {
@@ -14,7 +13,11 @@ function mountPad(t, actions) {
         classList: { toggle() {} },
         append() {},
         setAttribute() {},
-        getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 100 }),
+        getBoundingClientRect() {
+          return this.className === 'raid-aim-pad'
+            ? { left: 120, top: 55, width: 70, height: 40, right: 190, bottom: 95 }
+            : { left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100 };
+        },
         offsetWidth: 100,
         setPointerCapture(id) {
           this.captured = id;
@@ -26,14 +29,10 @@ function mountPad(t, actions) {
           this.captured = undefined;
           this.onlostpointercapture({ pointerId: id });
         },
-        contains(element) {
-          return this === element;
-        },
       };
       nodes.push(node);
       return node;
     },
-    elementFromPoint: () => (inside ? surface : null),
   };
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
   Object.defineProperty(globalThis, 'document', { configurable: true, value: document });
@@ -43,13 +42,12 @@ function mountPad(t, actions) {
   });
   const pad = new RaidAimPad({ append() {} }, actions, () => {});
   const surface = nodes.find((node) => node.className === 'raid-aim-pad');
-  const touch = (type, id, x = 80, onPad = true) => {
-    inside = onPad;
+  const touch = (type, id, x = 150, y = 70) => {
     surface['on' + type]({
       button: 0,
       pointerId: id,
       clientX: x,
-      clientY: 60,
+      clientY: y,
       preventDefault() {},
     });
   };
@@ -81,7 +79,7 @@ test('armed touch aim survives invalid releases and lost contacts until a cast s
   assert.deepEqual(drops, [{ dx: 0, dz: 0 }]);
   assert.equal(pad.skill, 1);
   touch('pointerdown', 2);
-  touch('pointerup', 2, 180, false);
+  touch('pointerup', 2, 99); // Rejected cast from the left half keeps the skill armed.
   touch('pointerdown', 3);
   touch('pointercancel', 3);
   touch('pointerdown', 4);
@@ -89,13 +87,77 @@ test('armed touch aim survives invalid releases and lost contacts until a cast s
   touch('pointerup', 4, 180);
   pad.open(2, 'Other skill', 'target');
   assert.equal(pad.skill, 1);
-  assert.equal(drops.length, 1);
+  assert.deepEqual(drops[1], { dx: -1, dz: -0 });
+  assert.equal(drops.length, 2);
   assert.equal(clears, 0);
   accepted = true;
   touch('pointerdown', 5);
-  touch('pointerup', 5, 180);
-  assert.deepEqual(drops[1], { dx: 1, dz: -0 });
+  touch('pointerup', 5, 199); // Accepted release outside the pad.
+  touch('pointerup', 5, 199);
+  assert.deepEqual(drops[2], { dx: 1, dz: -0 });
+  assert.equal(drops.length, 3);
   assert.equal(pad.skill, null);
   assert.equal(surface.captured, undefined);
   assert.equal(clears, 1);
+});
+
+test('ground aim casts at its visible range limit from a release above the pad', (t) => {
+  const rim = { clientX: 100, clientY: 22 };
+  const drops = [];
+  const { pad, touch } = mountPad(t, {
+    aimSensitivity: () => 1,
+    clearPreview() {},
+    preview: (_skill, point) => ({
+      kind: 'field',
+      status: 'ready',
+      range: 10,
+      radius: 4,
+      distance: 10,
+      ...(point.clientY < rim.clientY && { limitedCursor: rim }),
+    }),
+    drop: (_skill, point) => {
+      drops.push(point);
+      return true;
+    },
+  });
+  pad.open(1, 'Field', 'field');
+  touch('pointerdown', 1);
+  touch('pointerup', 1, 150, 3);
+  assert.deepEqual(drops, [rim]);
+  assert.equal(pad.skill, null);
+});
+
+test('target aim forwards releases outside either side of the pad', (t) => {
+  const drops = [];
+  const { pad, touch } = mountPad(t, {
+    aimSensitivity: () => 1,
+    clearPreview() {},
+    preview: () => ({ kind: 'target', status: 'needTarget', range: 10, radius: 0, distance: null }),
+    drop: (_skill, point) => {
+      drops.push(point);
+      return true;
+    },
+  });
+  pad.open(1, 'Target', 'target');
+  touch('pointerdown', 1);
+  touch('pointerup', 1, 197);
+  assert.equal(pad.skill, null);
+  pad.open(1, 'Target', 'target');
+  touch('pointerdown', 2);
+  touch('pointerup', 2, 29);
+  assert.deepEqual(drops, [
+    { clientX: 199, clientY: 50 },
+    { clientX: 0, clientY: 50 },
+  ]);
+  assert.equal(pad.skill, null);
+});
+
+test('only target and ward skills cancel when their target is missed or out of range', () => {
+  for (const kind of ['target', 'ward']) {
+    assert.equal(missedAimTarget({ kind, status: 'needTarget' }), true);
+    assert.equal(missedAimTarget({ kind, status: 'outOfRange' }), true);
+    assert.equal(missedAimTarget({ kind, status: 'ready' }), false);
+  }
+  assert.equal(missedAimTarget({ kind: 'field', status: 'outOfRange' }), false);
+  assert.equal(missedAimTarget({ kind: 'direction', status: 'needDirection' }), false);
 });

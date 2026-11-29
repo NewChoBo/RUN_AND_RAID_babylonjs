@@ -1,4 +1,11 @@
 .raid-aim {
+  /* The reference capture's aiming circle spans about 36% of the screen height. */
+  --aim-pad-height: clamp(
+    96px,
+    min(38dvh, calc(100dvh - var(--hud-top) - var(--base) - 94px)),
+    280px
+  );
+  --aim-pad-width: min(42vw, max(300px, 43dvh), 400px, calc(50% - var(--gutter) - 8px));
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -13,8 +20,8 @@
   position: absolute;
   right: var(--gutter);
   bottom: var(--base);
-  width: min(38vw, 272px);
-  height: var(--pad-height);
+  width: var(--aim-pad-width);
+  height: var(--aim-pad-height);
   box-sizing: border-box;
   border: 2px solid #ead4a4;
   border-radius: 4px;
@@ -119,6 +126,7 @@
 .raid-aim[data-kind='direction'][data-state='ready'] .raid-aim-pad strong {
   color: #d9e6ff;
 }
+
 body.raid-mode #overlay[data-screen='title'] {
   padding: 0;
 }

@@ -1,4 +1,13 @@
-import { Mesh, VertexData, type Scene } from '@babylonjs/core';
+import {
+  Color3,
+  Mesh,
+  MeshBuilder,
+  StandardMaterial,
+  Texture,
+  VertexData,
+  type Material,
+  type Scene,
+} from '@babylonjs/core';
 import { RaidEffectKind } from '../../../game/raid/raid-effect-kind.ts';
 import { raidPawnConditions } from '../../../game/raid/raid-pawn-feedback.ts';
 import type { RaidPoint, RaidView, Team } from '../../../game/raid/raid-view.ts';
@@ -6,8 +15,8 @@ import { raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
 import { raidMaterial } from './raid-material.ts';
 
 type Point = [number, number, number];
-type Stroke = [number, number][];
-const glyphs: Partial<Record<Status, Stroke[]>> = {
+export type RaidGlyphStroke = readonly (readonly [number, number])[];
+export const raidStatusGlyphs = {
   // A crossed speech bubble, an anger mark, a closed eye and an ice crystal.
   [RaidEffectKind.Silence]: [
     [
@@ -87,7 +96,7 @@ const glyphs: Partial<Record<Status, Stroke[]>> = {
       [0.17, 0.015],
     ],
   ],
-};
+} satisfies Partial<Record<RaidEffectKind, RaidGlyphStroke[]>>;
 const colors = {
   [RaidEffectKind.Stun]: '#ffffff',
   [RaidEffectKind.Slow]: '#7fdfff',
@@ -99,8 +108,34 @@ const colors = {
 };
 type Status = keyof typeof colors;
 const statuses = Object.keys(colors) as Status[];
+const glyphs: Partial<Record<Status, RaidGlyphStroke[]>> = raidStatusGlyphs;
 
-function makeStatusMesh(scene: Scene, kind: Status) {
+function silenceStatusMaterial(scene: Scene) {
+  const name = 'silence status';
+  const shared = scene.getMaterialByName(name);
+  if (shared) return shared;
+
+  const texture = new Texture('./assets/raid/status-icons/silence.svg', scene);
+  texture.hasAlpha = true;
+  const material = new StandardMaterial(name, scene);
+  material.disableLighting = true;
+  material.disableDepthWrite = true;
+  material.backFaceCulling = false;
+  material.diffuseColor = Color3.Black();
+  material.diffuseTexture = material.emissiveTexture = texture;
+  material.useAlphaFromDiffuseTexture = true;
+  material.transparencyMode = StandardMaterial.MATERIAL_ALPHABLEND;
+  return material;
+}
+
+function makeStatusMesh(scene: Scene, kind: Status, silenceMaterial: Material) {
+  if (kind === RaidEffectKind.Silence) {
+    const icon = MeshBuilder.CreatePlane('runner silence', { size: 0.54 }, scene);
+    icon.billboardMode = Mesh.BILLBOARDMODE_ALL;
+    icon.isPickable = false;
+    icon.material = silenceMaterial;
+    return icon;
+  }
   const positions: number[] = [];
   const indices: number[] = [];
   const tints: number[] = [];
@@ -193,6 +228,7 @@ function makeStatusMesh(scene: Scene, kind: Status) {
 }
 
 export function createRaidStatusEffects(scene: Scene) {
+  const silenceMaterial = silenceStatusMaterial(scene);
   const sources: Partial<Record<Status, Mesh>> = {};
   const pools: Partial<Record<Status, Mesh>>[] = [];
   return (
@@ -235,7 +271,7 @@ export function createRaidStatusEffects(scene: Scene) {
         let mesh = pool[kind];
         if (!mesh) {
           const source = sources[kind];
-          mesh = source ? source.clone(source.name) : makeStatusMesh(scene, kind);
+          mesh = source ? source.clone(source.name) : makeStatusMesh(scene, kind, silenceMaterial);
           sources[kind] ??= mesh;
           pool[kind] = mesh;
         }

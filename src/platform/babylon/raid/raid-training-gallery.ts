@@ -32,6 +32,7 @@ import { createFlameMaterial, createIgnitionFx } from './raid-ignition.ts';
 import { raidLightMaterial } from './raid-light-sprite.ts';
 import { createRaidStatusEffects } from './raid-status-effects.ts';
 import { createRaidTrainingDummy } from './raid-training-dummy.ts';
+import { createTrainingMistIcons } from './raid-training-mist-icons.ts';
 
 type Exhibit = (typeof trainingExhibits)[number];
 type ExhibitFrame = Pick<
@@ -154,6 +155,7 @@ export function createRaidTrainingGallery(scene: Scene) {
   const hit = createRaidHitEffects(scene, flames);
   const heal = createRaidHealingEffects(scene);
   const mist = createFlightLights(scene, 'training effect mist');
+  const icons = createTrainingMistIcons(scene);
   let visible = false;
   function drawMist(
     exhibit: Exhibit,
@@ -228,6 +230,7 @@ export function createRaidTrainingGallery(scene: Scene) {
         display.label.setEnabled(Math.abs(dz) < 3);
         display.dummy.draw(point, elevation, age, still);
         drawMist(exhibit, point, elevation, age + subtick, still);
+        icons.draw(exhibit.effect, exhibit.mist, point, elevation, age + subtick, still);
         if (display.barrier) {
           display.barrier.position.set(point.x, 1.16, point.z);
           display.barrier.scaling.set(1.2, 1.64, 1.2);
@@ -255,6 +258,7 @@ export function createRaidTrainingGallery(scene: Scene) {
         }
       }
       mist.end();
+      icons.end();
       visible = true;
       drawEffects(
         { tick: view.tick, result: null, runners, healthChanges, healingFlights: [] },
@@ -267,6 +271,7 @@ export function createRaidTrainingGallery(scene: Scene) {
       if (!visible) return;
       for (const display of displays.values()) hideExhibit(display);
       mist.end();
+      icons.end();
       drawEffects(
         { tick: 0, result: null, runners: [], healthChanges: [], healingFlights: [] },
         [],

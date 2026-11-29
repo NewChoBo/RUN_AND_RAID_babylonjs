@@ -46,6 +46,22 @@ export const trainingMistArt = {
   diameterStepMetres: 0.18,
 } as const;
 
+export const trainingMistIconArt = {
+  count: 3,
+  firstTick: 3,
+  intervalTicks: RAID_HZ,
+  staggerTicks: 4,
+  lifetimeTicks: 21,
+  popTicks: 5,
+  fadeTicks: 9,
+  opacity: 0.79,
+  radiusMetres: 0.94,
+  driftMetres: 0.28,
+  heightMetres: 0.68,
+  riseMetres: 1.1,
+  diameterMetres: 0.47,
+} as const;
+
 export const trainingExhibits = effects.map(([effect, visual, mist], index) => ({
   effect,
   visual,

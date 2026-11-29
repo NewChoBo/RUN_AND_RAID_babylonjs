@@ -9,6 +9,11 @@ export type RaidAimFeedback = RaidAim & {
   targetName?: RaidHero | 'wagon' | 'trainingDummy';
   limitedCursor?: AimPoint;
 };
+export function missedAimTarget({ kind, status }: Pick<RaidAim, 'kind' | 'status'>) {
+  return (
+    (kind === 'target' || kind === 'ward') && (status === 'needTarget' || status === 'outOfRange')
+  );
+}
 export function aimFeedback(aim: RaidAimFeedback) {
   const { status, distance, range, radius, kind } = aim;
   const state =
@@ -45,7 +50,7 @@ export interface RaidAimActions {
   drop(skill: Skill, input: RaidAimInput): boolean;
 }
 
-/** Selecting a skill arms the pad. Only a new contact on the pad can aim and cast. */
+/** Start on the pad and follow its captured contact through release anywhere on screen. */
 export class RaidAimPad {
   readonly #layer = document.createElement('div');
   readonly #surface = document.createElement('button');
@@ -86,12 +91,7 @@ export class RaidAimPad {
       const contact = this.#contact;
       if (contact?.id !== e.pointerId) return;
       this.#move(e);
-      if (
-        this.#slot !== null &&
-        this.#surface.contains(document.elementFromPoint(e.clientX, e.clientY)) &&
-        this.#actions.drop(this.#slot, this.#input)
-      )
-        this.close();
+      if (this.#slot !== null && this.#actions.drop(this.#slot, this.#input)) this.close();
       else this.releaseContact();
     };
     this.#surface.onpointercancel = this.#surface.onlostpointercapture = (e) => {
