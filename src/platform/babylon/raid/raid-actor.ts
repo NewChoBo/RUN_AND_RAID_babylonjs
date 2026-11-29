@@ -31,8 +31,13 @@ import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { raidColors, raidMaterial } from './raid-material.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
 import { raidActiveAction, raidActionFacing } from '../../../game/raid/raid-facing.ts';
-import { RAID_JUMP_TICKS, raidCorpsePose } from '../../../game/raid/runner-motion.ts';
+import {
+  RAID_JUMP_TICKS,
+  raidBrakeAfter,
+  raidCorpsePose,
+} from '../../../game/raid/runner-motion.ts';
 import { RaidActionPlayback } from './raid-action-playback.ts';
+import { raidGaitCycle } from './raid-gait.ts';
 import {
   RAID_HZ,
   RAID_LEAP_TICKS,
@@ -422,18 +427,24 @@ export function createRaidActor(
     const groundedStun = r.stunned > 0 && !r.jumping && !r.leap;
     const cue = pose?.cue ?? active;
     const facing = groundedStun ? undefined : (aimFacing ?? raidActionFacing(r, cue));
-    function drawGait(walk: boolean) {
-      const gait = modeClip('shieldRun', walk ? 'walk' : 'run');
-      motion?.gait(
+    function drawGait() {
+      if (!motion) return;
+      const brake = groundedStun ? 0 : raidBrakeAfter(r, subtick);
+      const run = modeClip('shieldRun', 'run');
+      const walk = !groundedStun && (r.slowed > 0 || brake >= 0.5);
+      const gait = walk && run === 'run' && motion.has('walk') ? 'walk' : run;
+      const runSeconds = (run === 'run' ? current?.runCycle : undefined) ?? motion.duration(run);
+      const takeSeconds = gait === run ? runSeconds : motion.duration(gait);
+      motion.gait(
         gait,
         now / RAID_HZ + r.slot * 0.13,
         dt,
-        gait === 'run' ? current?.runCycle : undefined,
+        raidGaitCycle(runSeconds, takeSeconds, brake, r.side),
       );
     }
     let swing: WeaponSwing | undefined;
     if (groundedStun) {
-      if (endingSeconds === undefined) drawGait(false);
+      if (endingSeconds === undefined) drawGait();
       else motion?.idle(endingSeconds);
     } else if (r.leap) {
       motion?.once(actionClip(clips[r.leap.skill]), (r.leap.elapsed + subtick) / RAID_HZ, dt);
@@ -501,7 +512,7 @@ export function createRaidActor(
     } else if (endingSeconds !== undefined) {
       if (motion?.has('idle')) motion.loop('idle', endingSeconds, dt);
       else motion?.seek('run', 0, dt);
-    } else drawGait(!!r.slowed || r.appliedBrake >= 0.5);
+    } else drawGait();
     // Align the release frame immediately. Basic attacks and the running gait keep their turn.
     if (
       facing !== undefined &&

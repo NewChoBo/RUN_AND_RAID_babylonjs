@@ -10,6 +10,7 @@ import {
 } from '@babylonjs/core';
 import { ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
 import { RaidActionPlayback } from '../../src/platform/babylon/raid/raid-action-playback.ts';
+import { raidGaitCycle } from '../../src/platform/babylon/raid/raid-gait.ts';
 import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../src/game/raid/raid-match.ts';
 import {
   raidCorpsePose,
@@ -177,6 +178,39 @@ test('a take samples its authored time and clamps at its last key', (t) => {
   assert.equal(node.position.x, 6);
   archive.gait('walk', 0.85, 1);
   assert.equal(node.position.x, 9);
+});
+
+test('holding WALK slows repeated locomotion keys and releasing it keeps the current foot phase', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const foot = new TransformNode('foot', scene);
+  function take(name) {
+    const group = new AnimationGroup(name, scene);
+    const animation = new Animation(name, 'position', 30, Animation.ANIMATIONTYPE_VECTOR3);
+    animation.setKeys([
+      { frame: 0, value: Vector3.Zero() },
+      { frame: 30, value: new Vector3(100, 0, 0) },
+    ]);
+    group.addTargetedAnimation(animation, foot);
+    return group;
+  }
+  const motion = new ModelMotion([take('run'), take('walk')], ['run', 'walk']);
+  const runCycle = motion.duration('run');
+  function sample(name, seconds, brake) {
+    motion.gait(name, seconds, 0.1, raidGaitCycle(runCycle, motion.duration(name), brake, 0));
+    return foot.position.x;
+  }
+
+  assert.equal(sample('run', 0.25, 0), 25);
+  assert.equal(sample('walk', 0.25, 1), 25);
+  const walked = 25 * (1.8 / 8.8);
+  assert.ok(Math.abs(sample('walk', 0.5, 1) - (25 + walked)) < 1e-9);
+  assert.ok(Math.abs(sample('run', 0.5, 0.25) - (25 + walked)) < 1e-9);
+  assert.ok(Math.abs(sample('run', 0.75, 0) - (50 + walked)) < 1e-9);
+  assert.equal(raidGaitCycle(1, 2, 0.5, 0), 2);
+  const diagonal = Math.hypot(8.8, 4.8) / Math.hypot(1.8, 4.8);
+  assert.ok(Math.abs(raidGaitCycle(1, 1, 1, 1) - diagonal) < 1e-9);
 });
 
 test('attack speed modifies only the affected take and a cancelled charge stops between frames', () => {

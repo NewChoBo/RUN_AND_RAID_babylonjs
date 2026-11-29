@@ -33,6 +33,12 @@ const RUN_SPEED = 2.8;
 const BRAKE_SPEED = -4.2;
 export const RAID_STRAFE_SPEED = 4.8;
 const forwardSpeed = (brake: number) => RUN_SPEED + (BRAKE_SPEED - RUN_SPEED) * brake;
+
+/** Intended stride speed over the road, before lane bounds and combat statuses. */
+export function raidGroundRunSpeed(brake: number, side: number) {
+  return Math.hypot(forwardSpeed(brake) + raidRoadTravel(RAID_HZ), side * RAID_STRAFE_SPEED);
+}
+
 // Full braking takes 0.30 s. Returning to a free run takes 0.40 s.
 function brakeTransitionTicks(r: RaidRunner) {
   return (r.brake >= r.appliedBrake ? 0.3 : 0.4) * RAID_HZ;
