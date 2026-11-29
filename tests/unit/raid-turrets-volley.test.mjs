@@ -3,14 +3,18 @@ import test from 'node:test';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { RaidMatch, raidRunnerHeight, WAGON } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
-import { RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
+import { RAID_HZ, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { wagonContact } from '../../src/game/raid/arena/wagon.ts';
 import { raidRunnerPositionAfter } from '../../src/game/raid/movement/runner-motion.ts';
 import { raidMovementInput } from '../../src/game/raid/movement/raid-movement-input.ts';
-import { RAID_PARAPET_MOVEMENT_VERSION } from '../../src/game/raid/raid-version.ts';
+import {
+  isSupportedRaidReplayVersion,
+  RAID_LONGSHOT_ROLLING_SHOT_HEIGHT_VERSION,
+  RAID_PARAPET_MOVEMENT_VERSION,
+} from '../../src/game/raid/raid-version.ts';
 
-function arena(roster, version) {
-  const m = new RaidMatch(roster, undefined, [], version);
+function arena(roster, version, loadouts = []) {
+  const m = new RaidMatch(roster, undefined, loadouts, version);
   for (const r of m.runners)
     Object.assign(r, { basic: 10000, x: 0, z: 0, brake: 0.4, appliedBrake: 0.4 });
   return m;
@@ -253,6 +257,76 @@ test('Remote Detonation originates at each owned turret, applies overlap and bos
     1,
   );
   assert.ok(WAGON.z - r.z > 6);
+});
+test('Hof turrets use their own skill ranks, refresh on replacement, and expire without affecting old replays', () => {
+  const roster = ['hof', 'longshot', 'hammer', 'jade'];
+  const pos = { x: 0, z: 3 };
+  const lifetime = 15 * RAID_HZ;
+  const m = arena(roster, undefined, [{ ranks: [4, 1, 1] }]);
+  const [owner] = m.runners;
+  owner.hp = 10000;
+  assert.ok(m.cast(0, 0, pos));
+  assert.ok(m.cast(0, 1, pos));
+  const [gun, ice] = owner.heroView.turrets;
+  assert.deepEqual(
+    [gun.vitals.hp, ice.vitals.hp, gun.vitals.expiresAt, ice.vitals.expiresAt],
+    [360, 195, lifetime, lifetime],
+  );
+  advance(m, 30);
+  assert.equal(gun.vitals.hp, gun.vitals.maxHp);
+  owner.cooldowns[0] = 0;
+  assert.ok(m.cast(0, 0, pos));
+  const replacement = owner.heroView.turrets.at(-1);
+  assert.notEqual(replacement.id, gun.id);
+  assert.equal(replacement.vitals.expiresAt, lifetime + 30);
+  advance(m, lifetime - m.tick - 1);
+  assert.deepEqual(
+    owner.heroView.turrets.map((t) => t.id),
+    [ice.id, replacement.id],
+  );
+  m.step();
+  assert.deepEqual(
+    owner.heroView.turrets.map((t) => t.id),
+    [replacement.id],
+  );
+  advance(m, 30);
+  assert.equal(owner.heroView.turrets.length, 0);
+  owner.rage = 100;
+  assert.equal(m.cast(0, 3), false);
+
+  const version = RAID_LONGSHOT_ROLLING_SHOT_HEIGHT_VERSION;
+  const legacy = arena(roster, version);
+  legacy.runners[0].hp = 10000;
+  assert.ok(isSupportedRaidReplayVersion(version));
+  assert.ok(legacy.cast(0, 0, pos));
+  advance(legacy, lifetime + 1);
+  assert.equal(legacy.runners[0].heroView.turrets.length, 1);
+  assert.equal(legacy.runners[0].heroView.turrets[0].vitals, undefined);
+});
+test('enemy projectiles, area attacks and basics damage a turret without crediting a knockout', () => {
+  const m = arena(['hof', 'flare', 'flare', 'jade']);
+  const [owner, ally, enemy, far] = m.runners;
+  far.x = -6;
+  assert.ok(m.cast(0, 0, { x: 0, z: 3 }));
+  owner.x = -6;
+  ally.x = -5;
+  const [turret] = owner.heroView.turrets;
+  assert.ok(m.cast(1, 1));
+  assert.ok(m.cast(2, 1));
+  m.step();
+  const afterArea = turret.vitals.maxHp - 3 * enemy.stats.power;
+  assert.equal(turret.vitals.hp, afterArea);
+  assert.ok(m.cast(2, 0, { dx: 0, dz: 1 }));
+  advance(m, 20);
+  assert.equal(turret.vitals.hp, afterArea - 3 * enemy.stats.power);
+  turret.vitals.hp = enemy.stats.basicAttack;
+  enemy.basic = 0;
+  m.step();
+  assert.equal(turret.vitals.hp, 0);
+  assert.equal(owner.heroView.turrets.length, 0);
+  assert.equal(enemy.kills, 0);
+  assert.equal(owner.deaths, 0);
+  assert.equal(m.knockouts.length, 0);
 });
 test('each turret hits its own wagon contact and a completed shot survives replacement and detonation', () => {
   const m = arena(['hof', 'alice', 'hammer', 'jade']);

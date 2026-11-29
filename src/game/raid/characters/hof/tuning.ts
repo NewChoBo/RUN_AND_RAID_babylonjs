@@ -4,7 +4,14 @@ import { RAID_HZ } from '../../raid-rules.ts';
 
 export const hofTuning = {
   stats: { ...chartStats.hof, power: 10, radius: 4.2 } satisfies HeroStats,
-  placement: { rangeMetres: 6, setupTicks: 36 },
+  placement: {
+    rangeMetres: 6,
+    setupTicks: 36,
+    lifetimeTicks: 15 * RAID_HZ,
+    baseHp: 140,
+    hpPerRank: 55,
+    contactRadius: 0.44,
+  },
   targetHeight: { runnerOffsetMetres: 1, wagonMetres: 1.9 },
   eventRetention: { shotTicks: RAID_HZ, blastTicks: 12 },
   wagonSkillDamageScale: 0.5,

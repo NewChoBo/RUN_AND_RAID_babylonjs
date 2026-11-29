@@ -9,6 +9,7 @@ import type {
   ProjectileAttack,
 } from '../skills/attack-rule.ts';
 import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
+import type { RaidDamageTarget, RaidTurretVitals } from '../combat/raid-turret.ts';
 import type { TrackingDagger } from '../characters/swift/swift.ts';
 import { applySkill } from '../skills/skill-execution.ts';
 import type { HeroSkill, SkillInfo, ResolvedCast } from '../skills/skill-rule.ts';
@@ -45,6 +46,7 @@ export interface HofTurret extends RaidPoint {
   slot: TurretSlot;
   id: number;
   placed: number;
+  readonly vitals?: RaidTurretVitals;
   target?: RaidTarget;
   /** First tick of uninterrupted contact with the electric turret's current target. */
   contactSince?: number;
@@ -83,10 +85,11 @@ export interface CombatRead {
   readonly self: RaidRunner;
   tick(): number;
   readonly stats: HeroStats;
-  /** Enemy runner or the closest point of the wagon body to the given origin (default: self). */
-  position(target: RaidTarget, from?: RaidPoint): RaidRunner | RaidPoint | undefined;
+  /** Enemy runner, turret, or the closest point of the wagon body to the given origin. */
+  position(target: RaidDamageTarget, from?: RaidPoint): RaidRunner | RaidPoint | undefined;
   ally(slot: number): RaidRunner | undefined;
   enemies(center: RaidPoint, radius: number): RaidTarget[];
+  damageTargets(center: RaidPoint, radius: number): RaidDamageTarget[];
   height(runner: RaidRunner): number;
   facing(target?: RaidTarget): number;
 }
@@ -105,7 +108,7 @@ export interface HeroCombat extends CombatRead {
   ): RaidAction;
   haste(slot: number, ticks: number): void;
   strike(
-    target: RaidTarget,
+    target: RaidDamageTarget,
     hit: HitRule,
     skill: Skill,
     designated?: boolean,
@@ -125,7 +128,7 @@ export interface HeroCombat extends CombatRead {
   controlImmune(): boolean;
   barrier(ally: number, amount: number, ticks: number): void;
   guardControl(ally: number, ticks: number): void;
-  canTarget(id: RaidTarget): boolean;
+  canTarget(id: RaidDamageTarget): boolean;
 }
 export interface Hit {
   from: number | null;

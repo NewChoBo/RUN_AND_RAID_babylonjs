@@ -22,6 +22,7 @@ import type { RaidHealingFlight, RaidHealthChange, RaidKnockout, Runner } from '
 import { raidRespawnProtected } from '../raid-view.ts';
 import { applyCrowdControl, clearCrowdControl } from './raid-control.ts';
 import { RaidEffectKind } from './raid-effect-kind.ts';
+import { turretActive, type DamageableTurret } from './raid-turret.ts';
 import { RAID_PASSIVES_VERSION } from '../raid-version.ts';
 function chargeRageFromDamage(runner: Runner, damage: number) {
   const rage = runner.rage + raidRageGain(runner.hero, damage, runner.rageLoadout);
@@ -30,6 +31,12 @@ function chargeRageFromDamage(runner: Runner, damage: number) {
 }
 
 type Contact = Omit<Hit, 'amount'>;
+type TurretHit = { from: number; target: DamageableTurret; amount: number };
+
+function isTurretHit(hit: Hit | TurretHit): hit is TurretHit {
+  return typeof hit.target === 'object';
+}
+
 function impactWeight(hit: Contact, damage: number): NonNullable<RaidHealthChange['impact']> {
   if (hit.rule?.recurring || hit.rule?.effectStage === 'periodic') return 'repeated';
   if ((hit.skill !== undefined || hit.from === null) && damage >= RAID_IMPACT_FEEDBACK.heavyDamage)
@@ -54,7 +61,7 @@ export class RaidHitResolution {
   get healthChanges(): readonly RaidHealthChange[] {
     return this.#changes;
   }
-  readonly #hits: Hit[] = [];
+  readonly #hits: Array<Hit | TurretHit> = [];
   readonly #contributors: Array<Map<number, number>>;
   readonly #wagon: RaidWagonContest;
   private readonly contexts: readonly HeroCombat[];
@@ -72,7 +79,7 @@ export class RaidHitResolution {
     this.#wagon = wagon;
     this.#contributors = contexts.map(() => new Map());
   }
-  enqueue(hit: Hit) {
+  enqueue(hit: Hit | TurretHit) {
     this.#hits.push(hit);
   }
   #record(
@@ -170,6 +177,12 @@ export class RaidHitResolution {
     });
     const drained = new Map<Runner, number>();
     for (const hit of this.#hits) {
+      if (isTurretHit(hit)) {
+        const turret = hit.target;
+        if (turretActive(turret, tick) && turret.vitals.team !== this.contexts[hit.from]!.self.team)
+          turret.vitals.hp = Math.max(0, turret.vitals.hp - Math.max(0, Math.round(hit.amount)));
+        continue;
+      }
       const attacker = hit.from === null ? undefined : this.contexts[hit.from]?.self;
       const victim = hit.target === 'wagon' ? undefined : this.contexts[hit.target]?.self;
       const source = attacker && this.contexts[attacker.slot];

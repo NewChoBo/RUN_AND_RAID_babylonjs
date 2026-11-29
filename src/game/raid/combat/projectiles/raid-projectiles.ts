@@ -1,6 +1,7 @@
 import type { ProjectileAttack, HitRule } from '../../skills/attack-rule.ts';
 import type { RaidHero } from '../../heroes/hero-id.ts';
-import type { RaidPoint, RaidRunner, RaidTarget, Skill } from '../../raid-view.ts';
+import type { RaidPoint, RaidRunner, Skill } from '../../raid-view.ts';
+import type { DamageableTurret, RaidDamageTarget } from '../raid-turret.ts';
 import { standardContact } from '../../../../content/raid/balance/projectile-contact.ts';
 import { wagonContact, wagonProjectileContact } from '../../arena/wagon.ts';
 import { distance } from '../../raid-rules.ts';
@@ -22,8 +23,8 @@ interface Projectile extends RaidPoint, RaidDirection {
   readonly attack: ProjectileAttack;
   remaining: number;
   // Piercing shots remember targets already passed. Most volleys share their hit set.
-  readonly hit: Set<RaidTarget>;
-  readonly volleyTargets?: Set<RaidTarget>;
+  readonly hit: Set<RaidDamageTarget>;
+  readonly volleyTargets?: Set<RaidDamageTarget>;
 }
 export type RaidProjectile = Readonly<Omit<Projectile, 'hit' | 'volleyTargets'>>;
 
@@ -65,8 +66,9 @@ export class RaidProjectiles {
   ) {
     const profile = attack.flight;
     const heading = Math.atan2(direction.dx, direction.dz);
-    const hit = new Set<RaidTarget>();
-    const volleyTargets = profile.repeatHitScale === undefined ? undefined : new Set<RaidTarget>();
+    const hit = new Set<RaidDamageTarget>();
+    const volleyTargets =
+      profile.repeatHitScale === undefined ? undefined : new Set<RaidDamageTarget>();
     for (const angle of profile.angles) {
       this.#active.push({
         volleyTargets,
@@ -80,7 +82,7 @@ export class RaidProjectiles {
         remaining: profile.reach,
         metersPerTick: profile.speed / hz,
         attack,
-        hit: profile.hitPerArrow ? new Set<RaidTarget>() : hit,
+        hit: profile.hitPerArrow ? new Set<RaidDamageTarget>() : hit,
       });
     }
   }
@@ -89,14 +91,17 @@ export class RaidProjectiles {
     previous: readonly (RaidPoint & { height: number })[],
     tick: number,
     height: (runner: RaidRunner) => number,
-    strike: (caster: number, target: RaidTarget, skill: Skill, hit: HitRule) => void,
+    strike: (caster: number, target: RaidDamageTarget, skill: Skill, hit: HitRule) => void,
     wagonPresent = true,
+    structures: readonly DamageableTurret[] = [],
   ) {
     this.#active = this.#active.filter((p) => {
       const step = Math.min(p.remaining, p.metersPerTick);
       const dx = p.dx * step,
         dz = p.dz * step;
-      const contacts: { t: number; target: RaidTarget }[] = [];
+      const contacts: { t: number; target: RaidDamageTarget }[] = [];
+      const team = runners[p.caster]!.team;
+      const profile = p.attack.flight.contact;
       // Runner profiles already include the runner body. Only the extra blade width sweeps the hull.
       const wagonTime = wagonPresent
         ? wagonProjectileContact(
@@ -105,12 +110,12 @@ export class RaidProjectiles {
             tick,
             p.dx,
             p.dz,
-            Math.max(0, p.attack.flight.contact.halfWidth - standardContact.halfWidth),
+            Math.max(0, profile.halfWidth - standardContact.halfWidth),
           )
         : null;
       if (wagonTime !== null) contacts.push({ t: wagonTime, target: 'wagon' });
       for (const r of runners) {
-        if (r.respawn || r.team === runners[p.caster]!.team) continue;
+        if (r.respawn || r.team === team) continue;
         const old = previous[r.slot]!;
         // Rotate into shot space so a broad horizontal blade has the same sweep in every direction.
         const x = p.x - old.x,
@@ -122,15 +127,30 @@ export class RaidProjectiles {
           x * p.dx + z * p.dz,
           vx * p.dz - vz * p.dx,
           vx * p.dx + vz * p.dz,
-          p.attack.flight.contact.halfWidth,
-          p.attack.flight.contact.halfDepth,
+          profile.halfWidth,
+          profile.halfDepth,
         );
         if (
           Number.isFinite(t) &&
-          (p.attack.flight.contact.maxHeight === undefined ||
-            old.height + (height(r) - old.height) * t <= p.attack.flight.contact.maxHeight)
+          (profile.maxHeight === undefined ||
+            old.height + (height(r) - old.height) * t <= profile.maxHeight)
         )
           contacts.push({ t, target: r.slot });
+      }
+      for (const turret of structures) {
+        if (turret.vitals.team === team) continue;
+        const x = p.x - turret.x,
+          z = p.z - turret.z;
+        const { contactRadius } = turret.vitals;
+        const t = contact(
+          x * p.dz - z * p.dx,
+          x * p.dx + z * p.dz,
+          0,
+          step,
+          Math.max(contactRadius, profile.halfWidth),
+          Math.max(contactRadius, profile.halfDepth),
+        );
+        if (Number.isFinite(t)) contacts.push({ t, target: turret });
       }
       for (const { target, t } of contacts.sort((a, b) => a.t - b.t)) {
         if (!p.hit.has(target)) {
@@ -151,8 +171,7 @@ export class RaidProjectiles {
             const x = p.x + dx * t,
               z = p.z + dz * t;
             for (const other of runners) {
-              if (other.slot === target || other.team === runners[p.caster]!.team || other.respawn)
-                continue;
+              if (other.slot === target || other.team === team || other.respawn) continue;
               const old = previous[other.slot]!;
               const ox = old.x + (other.x - old.x) * t,
                 oz = old.z + (other.z - old.z) * t;
@@ -160,6 +179,13 @@ export class RaidProjectiles {
                 strike(p.caster, other.slot, p.skill, p.attack.hit);
             }
             const impact = { x, z };
+            for (const turret of structures)
+              if (
+                turret !== target &&
+                turret.vitals.team !== team &&
+                distance(impact, turret) <= p.attack.splashRadius
+              )
+                strike(p.caster, turret, p.skill, p.attack.hit);
             if (
               wagonPresent &&
               target !== 'wagon' &&

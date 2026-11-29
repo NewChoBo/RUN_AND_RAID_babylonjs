@@ -38,7 +38,7 @@ class RollingShot {
     for (const arrow of arrows) {
       const age = c.tick() - arrow.tick;
       if (age === rollingShot.arrowFlightTicks)
-        for (const enemy of c.enemies(raidGroundPointAfter(arrow, age), rollingShot.radius))
+        for (const enemy of c.damageTargets(raidGroundPointAfter(arrow, age), rollingShot.radius))
           c.strike(enemy, rollingShot.hit, 2);
     }
     while (arrows.length && c.tick() - arrows[0]!.tick > rollingShot.arrowFlightTicks)

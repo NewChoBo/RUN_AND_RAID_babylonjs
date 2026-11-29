@@ -1,6 +1,7 @@
 import type { CombatRead, HeroCombat } from '../heroes/hero-definition.ts';
 import type { RaidPoint, RaidRunner, RaidTarget, Skill } from '../raid-view.ts';
 import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
+import type { RaidDamageTarget } from '../combat/raid-turret.ts';
 import type {
   AreaAttack,
   DashStrike,
@@ -75,7 +76,7 @@ export interface ResolvedCast {
   target?: RaidTarget;
   direction?: RaidDirection;
   radius: number;
-  enemies: readonly RaidTarget[];
+  enemies: readonly RaidDamageTarget[];
   movement?:
     { kind: 'dash'; point: RaidPoint; ticks: number } | { kind: 'blink'; point: RaidPoint };
 }

@@ -29,6 +29,11 @@ import { attackArea, type HitRule, type AreaAttack } from './skills/attack-rule.
 import { RaidProjectiles, type RaidDirection } from './combat/projectiles/raid-projectiles.ts';
 import { RaidHomingShots } from './combat/projectiles/raid-homing-shots.ts';
 import { RaidFields } from './combat/active-fields.ts';
+import {
+  raidDamageableTurrets,
+  turretActive,
+  type RaidDamageTarget,
+} from './combat/raid-turret.ts';
 import { advanceRaidDisplacement } from './combat/displacement.ts';
 import { RaidHitResolution } from './combat/hit-resolution.ts';
 import { RaidActionTimeline } from './combat/raid-action-timeline.ts';
@@ -293,17 +298,23 @@ export class RaidMatch implements RaidView {
     }
     return startRaidJump(r, held === true);
   }
-  #position(r: Runner, target: RaidTarget, from: RaidPoint = r): RaidPoint | Runner | undefined {
+  #position(
+    r: Runner,
+    target: RaidDamageTarget,
+    from: RaidPoint = r,
+  ): RaidPoint | Runner | undefined {
     if (target === 'wagon') return raidHasWagon(this) ? wagonContact(from, this.tick) : undefined;
+    if (typeof target === 'object')
+      return target.vitals.team !== r.team && turretActive(target, this.tick) ? target : undefined;
     const other = this.#runners[target];
     return other && other.team !== r.team && !other.respawn ? other : undefined;
   }
-  #visibleTarget(r: Runner, target: RaidTarget, pullback = 0) {
+  #visibleTarget(r: Runner, target: RaidDamageTarget, pullback = 0) {
     const point = this.#position(r, target);
     if (!point) return;
     if (target === 'wagon') return this.#visibleWagonSide(r, point, pullback);
     if ('heroView' in point && (point.heroView.concealedUntil ?? 0) > this.tick) return;
-    const height = 'jumping' in point ? 1 + raidRunnerHeight(point) : 2;
+    const height = 'jumping' in point ? 1 + raidRunnerHeight(point) : 1;
     if (this.#inSight(r, point, height, pullback)) return point;
   }
   #visibleWagonSide(r: Runner, near: RaidPoint, pullback = 0) {
@@ -388,6 +399,12 @@ export class RaidMatch implements RaidView {
         return ally?.team === r.team && !ally.respawn ? ally : undefined;
       },
       enemies: (p, radius) => this.#areaTargets(r, p, radius),
+      damageTargets: (p, radius) => {
+        const targets: RaidDamageTarget[] = this.#areaTargets(r, p, radius);
+        for (const turret of raidDamageableTurrets(this.runners, this.tick, r.team))
+          if (distance(p, turret) <= radius) targets.push(turret);
+        return targets;
+      },
       allies: (p, radius) =>
         this.#runners
           .filter((ally) => this.#inHealingArea(r, ally, p, radius))
@@ -545,7 +562,7 @@ export class RaidMatch implements RaidView {
   }
   #strike(
     r: Runner,
-    target: RaidTarget,
+    target: RaidDamageTarget,
     amount: number,
     skill?: Skill,
     designated = false,
@@ -554,7 +571,8 @@ export class RaidMatch implements RaidView {
   ) {
     const point = this.#position(r, target);
     if (!point) return;
-    this.#hits.enqueue({ from: r.slot, target, amount, skill, designated, rule, contact });
+    if (typeof target === 'object') this.#hits.enqueue({ from: r.slot, target, amount });
+    else this.#hits.enqueue({ from: r.slot, target, amount, skill, designated, rule, contact });
   }
   #interruptStunnedCast(r: Runner) {
     const cast = this.#heroes[r.slot]!.events.interruptCast?.(this.#contexts[r.slot]!);
@@ -704,7 +722,7 @@ export class RaidMatch implements RaidView {
     if (!legacy) cue.motionImpact = { point: cue.to, tick: this.tick, height: 0 };
     return cue.to;
   }
-  #basicTarget(r: Runner, target: RaidTarget) {
+  #basicTarget(r: Runner, target: RaidDamageTarget) {
     if (target === 'wagon') {
       if (!raidHasWagon(this) || r.walkBackward) return;
       const point = wagonSectorContact(r, this.tick, RAID_BASIC_HALF_ANGLE);
@@ -717,9 +735,14 @@ export class RaidMatch implements RaidView {
   #autoAttack(r: Runner) {
     const stats = r.stats;
     let nearest = raidBasicReach(r, this.tick);
-    let target: RaidTarget | undefined;
+    let target: RaidDamageTarget | undefined;
     let point: RaidPoint | undefined;
-    const candidates = r.taunt ? [r.taunt.from] : RAID_TARGETS;
+    const constructs = r.taunt ? [] : raidDamageableTurrets(this.runners, this.tick, r.team);
+    const candidates = r.taunt
+      ? [r.taunt.from]
+      : constructs.length
+        ? [...RAID_TARGETS, ...constructs]
+        : RAID_TARGETS;
     for (const candidate of candidates) {
       const position = this.#basicTarget(r, candidate);
       if (!position) continue;
@@ -855,10 +878,14 @@ export class RaidMatch implements RaidView {
         raidRunnerHeight,
         (slot, target, skill, hit) => {
           const c = this.#contexts[slot]!;
-          if (!this.#heroes[slot]!.events.onProjectileContact?.(c, target, skill))
+          if (
+            typeof target === 'object' ||
+            !this.#heroes[slot]!.events.onProjectileContact?.(c, target, skill)
+          )
             c.strike(target, hit, skill);
         },
         raidHasWagon(this),
+        raidDamageableTurrets(this.runners, this.tick),
       );
     this.#homingShots.step(this.#contexts, this.runners, this.tick);
     this.#fields.step(this.tick, this.#contexts);

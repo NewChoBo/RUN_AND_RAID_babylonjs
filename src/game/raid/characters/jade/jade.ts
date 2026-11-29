@@ -4,6 +4,7 @@ import { defineHero, type CombatRead, type HeroEvents } from '../../heroes/hero-
 import { distance, RAID_HZ } from '../../raid-rules.ts';
 import { noAttack } from '../../skills/attack-rule.ts';
 import type { RaidPoint, RaidTarget } from '../../raid-view.ts';
+import type { RaidDamageTarget } from '../../combat/raid-turret.ts';
 import { wagonSegmentContact } from '../../arena/wagon.ts';
 
 const carrier = (c: CombatRead) => c.ally(c.self.lastWard ?? c.self.slot) ?? c.self;
@@ -83,7 +84,7 @@ export const jade = defineHero(stats, () => jadeEvents, [
       const origin = cast.point,
         heading = c.facing(carrier(c).slot);
       const length = 8,
-        hitTargets = new Set<RaidTarget>(),
+        hitTargets = new Set<RaidDamageTarget>(),
         lines = [];
       for (let i = 0; i < 5; i++) {
         const angle = heading + (i * 2 * Math.PI) / 5;
@@ -91,7 +92,7 @@ export const jade = defineHero(stats, () => jadeEvents, [
           dz = Math.cos(angle);
         const to = { x: origin.x + dx * length, z: origin.z + dz * length };
         lines.push({ from: point(origin), to });
-        for (const id of c.enemies(origin, length + 0.6)) {
+        for (const id of c.damageTargets(origin, length + 0.6)) {
           if (id === 'wagon') {
             if (wagonSegmentContact(origin, to, c.tick()) === null) continue;
           } else {

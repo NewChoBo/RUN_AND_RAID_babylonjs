@@ -3,7 +3,7 @@ import { RaidEffectKind } from './raid-effect-kind.ts';
 import { raidGroundPointAfter } from '../movement/runner-motion.ts';
 import type { RaidPoint, Skill } from '../raid-view.ts';
 import type { HeroCombat } from '../heroes/hero-definition.ts';
-import type { FieldPulse } from '../skills/attack-rule.ts';
+import type { FieldPulse, HitRule } from '../skills/attack-rule.ts';
 import { applyCrowdControl } from './raid-control.ts';
 
 interface PlacedField {
@@ -53,21 +53,19 @@ export class RaidFields {
             )
               combat.heal(ally.slot, combat.stats.power * effect.powerScale);
           }
+        } else if (effect.kind === 'damageEnemies') {
+          const hit: HitRule = {
+            ...effect.hit,
+            recurring: count > 1 || undefined,
+            ...(effect.pullToCenter && {
+              forcedMotion: { kind: RaidEffectKind.Pull, origin: center },
+            }),
+          };
+          for (const id of combat.damageTargets(center, field.radius))
+            combat.strike(id, hit, field.skill);
         } else {
           for (const id of combat.enemies(center, field.radius)) {
-            if (effect.kind === 'damageEnemies')
-              combat.strike(
-                id,
-                {
-                  ...effect.hit,
-                  recurring: count > 1 || undefined,
-                  ...(effect.pullToCenter && {
-                    forcedMotion: { kind: RaidEffectKind.Pull, origin: center },
-                  }),
-                },
-                field.skill,
-              );
-            else if (id !== 'wagon' && !participants[id]!.controlImmune())
+            if (id !== 'wagon' && !participants[id]!.controlImmune())
               applyCrowdControl(participants[id]!.self, effect.control, tick, field.caster);
           }
         }

@@ -442,7 +442,7 @@ export function createRaidEffects(
   ) => {
     drawDashWind(view, subtick);
     drawDrizzGrasp(view, subtick, localTeam, reducedMotion, roadTick);
-    drawTurrets(view, subtick, outfits, roadTick, reducedMotion);
+    drawTurrets(view, subtick, outfits, roadTick, reducedMotion, localTeam);
     drawAirArrows(view, subtick, roadTick);
     drawSwiftDagger(view, subtick, roadTick);
     drawIgnition(view, subtick, roadTick);

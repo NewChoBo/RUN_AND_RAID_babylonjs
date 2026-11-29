@@ -21,12 +21,12 @@ class Freesia implements HeroEvents {
   onBeforeHits(c: HeroCombat) {
     if (this.decoy && c.tick() - this.decoy.tick >= 2 * RAID_HZ) {
       const point = raidGroundPointAfter(this.decoy, 2 * RAID_HZ);
-      for (const id of c.enemies(point, 3)) c.strike(id, { powerScale: 3 }, this.decoy.skill);
+      for (const id of c.damageTargets(point, 3)) c.strike(id, { powerScale: 3 }, this.decoy.skill);
       this.decoy = undefined;
     }
     this.traps = this.traps.filter((trap) => {
       const point = raidGroundPointAfter(trap, c.tick() - trap.tick);
-      const targets = c.enemies(point, 5);
+      const targets = c.damageTargets(point, 5);
       if (!targets.length) return point.z + 5 >= RAID_REAR_Z;
       for (const id of targets)
         c.strike(id, { powerScale: 5, control: [slow(3 * RAID_HZ, 30)] }, trap.skill);

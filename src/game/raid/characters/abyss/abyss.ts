@@ -28,7 +28,7 @@ class Abyss implements HeroEvents {
   onBeforeHits(c: HeroCombat) {
     const left = this.hiddenUntil - c.tick();
     if (this.hiddenUntil && left >= 0 && left % (RAID_HZ / 2) === 0)
-      for (const id of c.enemies(c.self, 4))
+      for (const id of c.damageTargets(c.self, 4))
         c.strike(id, { powerScale: this.depthPower, recurring: true }, 2);
   }
 }

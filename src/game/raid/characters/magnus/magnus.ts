@@ -45,7 +45,7 @@ class Magnus implements HeroEvents {
   }
   onTimersAdvanced(c: HeroCombat) {
     if (this.magnetUntil >= c.tick() && (this.magnetUntil - c.tick()) % RAID_HZ === 0) {
-      for (const id of c.enemies(c.self, 5))
+      for (const id of c.damageTargets(c.self, 5))
         c.strike(id, { powerScale: 1, effectStage: 'periodic' }, 1);
     }
   }
@@ -53,7 +53,7 @@ class Magnus implements HeroEvents {
     return this.view.shieldMode ? Math.round(amount * 0.8) : amount;
   }
   onDashEnd(c: HeroCombat, center: RaidPoint) {
-    for (const id of c.enemies(center, 4))
+    for (const id of c.damageTargets(center, 4))
       c.strike(id, { powerScale: 3, forcedMotion: { kind: RaidEffectKind.Push } }, 0);
   }
 }
@@ -75,7 +75,7 @@ export const magnus = defineHero(
           c.dash(cast.skill, raidPointAlongDirection(c.self, direction, 5), 8);
           return;
         }
-        for (const id of c.enemies(c.self, 3))
+        for (const id of c.damageTargets(c.self, 3))
           c.strike(id, { powerScale: 3, forcedMotion: { kind: RaidEffectKind.Push } }, cast.skill);
         c.record(cast.skill, c.self, 'ground');
       },
@@ -88,7 +88,7 @@ export const magnus = defineHero(
       },
       apply(c, cast, state) {
         if (state.view.shieldMode) {
-          for (const id of c.enemies(c.self, 8))
+          for (const id of c.damageTargets(c.self, 8))
             c.strike(id, { powerScale: 2, control: [taunt(RAID_HZ)] }, cast.skill);
         } else {
           c.barrier(c.self.slot, 24, 5 * RAID_HZ);

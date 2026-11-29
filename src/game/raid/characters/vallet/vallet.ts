@@ -48,7 +48,7 @@ class Vallet implements HeroEvents {
     this.view.escapeTicks = 0;
     if (!c.self.launchDuration) c.self.jumping = 0;
     const center = c.recordLanding(2);
-    for (const enemy of c.enemies(center, 4)) c.strike(enemy, { powerScale: 3 }, 2);
+    for (const enemy of c.damageTargets(center, 4)) c.strike(enemy, { powerScale: 3 }, 2);
   }
   onBeforeHits(c: HeroCombat) {
     if (this.view.escapeTicks && --this.view.escapeTicks === 0) this.land(c);

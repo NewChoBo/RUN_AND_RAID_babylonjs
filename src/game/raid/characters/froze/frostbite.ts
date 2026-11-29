@@ -49,7 +49,7 @@ export class Frostbite implements HeroEvents {
       left % counter.intervalTicks !== 0
     )
       return;
-    for (const id of c.enemies(c.self, counter.radiusMetres))
+    for (const id of c.damageTargets(c.self, counter.radiusMetres))
       c.strike(id, { powerScale: counter.powerScale, recurring: true, effectStage: 'periodic' }, 2);
   }
   onOutgoingHit(c: HeroCombat, hit: Hit) {

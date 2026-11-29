@@ -26,7 +26,7 @@ export function areaRadius(area: AttackArea, read: CombatRead) {
   return typeof area.radius === 'number' ? area.radius : area.radius(read);
 }
 export function areaTargets(read: CombatRead, area: AttackArea, center: RaidPoint, radius: number) {
-  const enemies = read.enemies(center, radius);
+  const enemies = read.damageTargets(center, radius);
   if (area.kind === 'circle' && area.belowHeight === undefined) return enemies;
   const yaw = area.kind === 'sector' ? area.rearwardYaw?.(read) : undefined;
   const diagonal = yaw !== undefined && yaw !== Math.PI;

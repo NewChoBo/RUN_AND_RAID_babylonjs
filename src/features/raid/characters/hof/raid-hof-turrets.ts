@@ -17,10 +17,11 @@ import { raidVisualRunnerPosition } from '../../../../platform/babylon/raid/aren
 import { RAID_HZ } from '../../../../game/raid/raid-rules.ts';
 import { wagonContact } from '../../../../game/raid/arena/wagon.ts';
 import type { HofTurretShot, TurretSlot } from '../../../../game/raid/heroes/hero-definition.ts';
-import type { RaidView } from '../../../../game/raid/raid-view.ts';
+import type { RaidView, Team } from '../../../../game/raid/raid-view.ts';
 import { raidMaterial } from '../../../../platform/babylon/raid/effects/raid-material.ts';
 import { bindHofBarrel } from './raid-hof-barrel.ts';
 import { createHofShotEffects } from './raid-hof-shots.ts';
+import { createHofTurretMeters } from './raid-hof-turret-meters.ts';
 
 interface InstalledModel {
   root: TransformNode;
@@ -28,6 +29,7 @@ interface InstalledModel {
   barrel?: ReturnType<typeof bindHofBarrel>;
   instances?: InstantiatedEntries;
   motion?: ModelMotion;
+  meters?: ReturnType<ReturnType<typeof createHofTurretMeters>>;
 }
 const kinds = ['gun', 'ice', 'thunder'] as const;
 // Attack frame zero, measured from each GLB. Used only before the GPU model arrives.
@@ -60,6 +62,7 @@ export function createHofTurrets(scene: Scene) {
   const assets = new Map<string, Promise<AssetContainer>>();
   const live = new Map<string, InstalledModel>();
   const effects = createHofShotEffects(scene);
+  const createMeters = createHofTurretMeters(scene);
   const target = Vector3.Zero(),
     muzzle = Vector3.Zero();
   const inks = ['#f5b54d', '#86deff', '#ff8253'].map((color, i) =>
@@ -138,6 +141,7 @@ export function createHofTurrets(scene: Scene) {
     outfits: readonly (string | undefined)[],
     roadTick = view.tick + subtick,
     reducedMotion = false,
+    localTeam: Team = 0,
   ) => {
     if (match?.actions !== view.actions) {
       for (const key of live.keys()) remove(key);
@@ -159,6 +163,10 @@ export function createHofTurrets(scene: Scene) {
         if (live.has(key) && live.get(key)!.placed !== turret.placed) remove(key);
         const item = live.get(key) ?? spawn(key, skin, turret.slot, turret.placed);
         item.root.position.set(turret.x, 0, turret.z);
+        if (turret.vitals) {
+          item.meters ??= createMeters(item.root, restMuzzles[skin][turret.slot][0] + 0.56);
+          item.meters(turret.vitals, now, turret.placed, r.team === localTeam);
+        }
       }
       for (const shot of r.heroView.turretShots ?? []) {
         effects.shot(shot, now - shot.tick, () =>

@@ -14,7 +14,7 @@ class Alice implements HeroEvents {
   }
   onTimersAdvanced(combat: HeroCombat) {
     if (this.orbTicks && --this.orbTicks % RAID_HZ === 0) {
-      for (const enemy of combat.enemies(combat.self, 14))
+      for (const enemy of combat.damageTargets(combat.self, 14))
         combat.strike(enemy, { powerScale: 1.4, recurring: true }, 3);
       for (const ally of combat.allies(combat.self, 14)) combat.heal(ally, 12);
     }

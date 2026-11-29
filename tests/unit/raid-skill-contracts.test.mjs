@@ -23,7 +23,7 @@ test('a customized field previews and delivers the registered area, first hit an
     fields = [];
   const combat = {
     self: { x: 0, z: 0 },
-    enemies: (point, radius) => {
+    damageTargets: (point, radius) => {
       assert.deepEqual(point, center);
       assert.equal(radius, 2);
       return [2];
@@ -53,7 +53,7 @@ test('a frontal sector includes its angular edge but excludes a jumper exactly a
     { x: 0, z: 3, jumping: 0.699 },
   ];
   const read = {
-    enemies: () => [0, 1, 2, 3],
+    damageTargets: () => [0, 1, 2, 3],
     position: (id) => points[id],
     height: (r) => r.jumping,
   };
@@ -99,7 +99,7 @@ test('overlapping fields use their own pulse intervals, final ticks and cast ord
   let tick = 0;
   const caster = {
     self: { respawn: 0 },
-    enemies: () => ['wagon'],
+    damageTargets: () => ['wagon'],
     strike: (_id, _hit, slot) => contacts.push([tick, slot]),
   };
   const effect = { kind: 'damageEnemies', hit: { powerScale: 1 } };
