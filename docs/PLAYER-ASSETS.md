@@ -26,6 +26,12 @@ uv run --no-project --python 3.13 --with pillow==11.1.0 python tools/assets/veri
 
 원본 ZIP은 로컬에서만 사용한다. 게임 플레이는 Babylon.js, 저작 형식 변환은 Blender를 사용한다. 원본 이미지의 RGBA와 원작 장면 파일을 보존하고, 복구할 수 있는 결과를 에셋별로 기록한다.
 
+## 경기용 반사 마스크
+
+해머·프로즈·롱샷·릴딘의 기본 외형은 한 색상 아틀라스에 무기, 장비, 피부와 천이 함께 들어 있다. 원본 UV를 기준으로 거칠기(G)와 금속도(B)를 칠한 별도 PNG를 주자의 `materials/`에 보관한다. 그래픽 상에서 선택한 외형과 재질 이름이 모두 일치할 때 연결한다. 색상 아틀라스의 픽셀은 그대로 사용한다. [외형별 재질 매핑](../src/content/raid/catalogs/character-finishes.ts)
+
+`python tools/assets/author_character_finishes.py`로 마스크를 재생성한다. Unreal에서 가져올 때는 sRGB를 끄고 G/B 채널을 각각 Roughness/Metallic에 연결한다. 다른 외형에 적용하려면 해당 외형의 UV에 맞춘 마스크를 추가한다.
+
 ## 전체 라이브러리 만들기
 
 Python 3.13, uv, Git이 필요하다. 프로젝트 루트에서 실행한다. 첫 변환 시 Blender Python과 공개 MAX 임포터를 다운로드한다.

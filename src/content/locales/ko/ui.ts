@@ -134,7 +134,7 @@ export const korean = {
   qualityHigh: '상',
   qualityLowEffects: '기본 조명 · 발밑 그림자',
   qualityMediumEffects: '금속 반사광 · 발밑 그림자',
-  qualityHighEffects: '금속 반사광 · 실시간 그림자',
+  qualityHighEffects: '재질별 반사광 · 실시간 그림자 · 빛 번짐',
   surrender: '항복하기',
   notImplemented: '미구현',
   leaveMatch: '게임 나가기',

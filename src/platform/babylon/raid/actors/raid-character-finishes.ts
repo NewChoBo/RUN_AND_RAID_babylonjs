@@ -1,0 +1,77 @@
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial.js';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
+import type { AssetContainer } from '@babylonjs/core/assetContainer.js';
+import {
+  CHARACTER_FINISH_MASKS,
+  CHARACTER_HIGHLIGHT,
+} from '../../../../content/raid/catalogs/character-finishes.ts';
+import { observeGraphicsQuality } from '../../../browser/device/battle-settings.ts';
+
+export function applyRaidCharacterFinishes(model: AssetContainer, outfit?: string) {
+  const materials = model.materials.filter((material): material is PBRMaterial => {
+    return material instanceof PBRMaterial && !material.unlit && !material.disableLighting;
+  });
+  for (const material of materials) {
+    const mask = outfit && material.name === CHARACTER_FINISH_MASKS[outfit] ? outfit : undefined;
+    observeCharacterFinish(material, mask);
+  }
+}
+
+function observeCharacterFinish(material: PBRMaterial, outfit?: string) {
+  const scene = material.getScene();
+  const base = material.albedoTexture;
+  const { metallic, roughness, metallicTexture, specularIntensity } = material;
+  const channels = {
+    useRoughnessFromMetallicTextureAlpha: material.useRoughnessFromMetallicTextureAlpha,
+    useRoughnessFromMetallicTextureGreen: material.useRoughnessFromMetallicTextureGreen,
+    useMetallnessFromMetallicTextureBlue: material.useMetallnessFromMetallicTextureBlue,
+  };
+  let mask: Texture | undefined;
+  const stop = observeGraphicsQuality((quality) => {
+    if (quality !== 'high') {
+      material.specularIntensity = specularIntensity;
+      material.roughness = roughness;
+      material.metallic = metallic;
+      material.metallicTexture = metallicTexture;
+      Object.assign(material, channels);
+      mask?.dispose();
+      mask = undefined;
+      return;
+    }
+    material.specularIntensity = specularIntensity * CHARACTER_HIGHLIGHT.intensity;
+    if (metallicTexture) return;
+    if (roughness !== null)
+      material.roughness = Math.min(roughness, CHARACTER_HIGHLIGHT.fallbackRoughness);
+    if (!outfit || !(base instanceof Texture) || mask) return;
+    const hero = outfit.split('/')[0];
+    const texture = new Texture(
+      `./assets/raid/characters/${hero}/materials/${hero}-default-orm.png`,
+      scene,
+      { gammaSpace: false, invertY: base.invertY },
+    );
+    mask = texture;
+    texture.coordinatesIndex = base.coordinatesIndex;
+    texture.wrapU = base.wrapU;
+    texture.wrapV = base.wrapV;
+    function attachMask() {
+      if (mask !== texture || scene.isDisposed) return;
+      material.useRoughnessFromMetallicTextureAlpha = false;
+      material.useRoughnessFromMetallicTextureGreen = true;
+      material.useMetallnessFromMetallicTextureBlue = true;
+      material.metallic = material.roughness = 1;
+      material.metallicTexture = texture;
+    }
+    if (texture.isReady()) attachMask();
+    else texture.onLoadObservable.addOnce(attachMask);
+  });
+  function dispose() {
+    stop();
+    mask?.dispose();
+    mask = undefined;
+  }
+  const stopWithScene = scene.onDisposeObservable.addOnce(dispose);
+  material.onDisposeObservable.addOnce(() => {
+    scene.onDisposeObservable.remove(stopWithScene);
+    dispose();
+  });
+}

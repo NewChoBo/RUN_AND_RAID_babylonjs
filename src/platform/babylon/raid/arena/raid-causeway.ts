@@ -4,6 +4,7 @@ import {
   DynamicTexture,
   Mesh,
   MeshBuilder,
+  type StandardMaterial,
   type Scene,
   Texture,
   Vector3,
@@ -13,10 +14,37 @@ import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '../../../../game/raid/aren
 import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '../../../../game/raid/raid-rules.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
 import type { RaidSunShadows } from './raid-sun-shadows.ts';
+import { observeGraphicsQuality } from '../../../browser/device/battle-settings.ts';
 
 // One repeat covers both banks. The rock profile meets its neighbour at either end.
 const spanLength = 72;
 const halfRoad = RAID_ROAD_WIDTH / 2;
+
+function addStoneRelief(material: StandardMaterial, diffuse: Texture, path: string, level: number) {
+  const scene = material.getScene();
+  let normal: Texture | undefined;
+  material.invertNormalMapX = !scene.useRightHandedSystem;
+  material.invertNormalMapY = scene.useRightHandedSystem;
+  const stop = observeGraphicsQuality((quality) => {
+    if (quality !== 'high') {
+      material.bumpTexture = null;
+      normal?.dispose();
+      normal = undefined;
+    } else if (!normal) {
+      const texture = new Texture(path, scene, { gammaSpace: false });
+      normal = texture;
+      texture.uScale = diffuse.uScale;
+      texture.vScale = diffuse.vScale;
+      texture.level = level;
+      if (texture.isReady()) material.bumpTexture = texture;
+      else
+        texture.onLoadObservable.addOnce(() => {
+          if (normal === texture && !scene.isDisposed) material.bumpTexture = texture;
+        });
+    }
+  });
+  scene.onDisposeObservable.addOnce(stop);
+}
 
 // Steep faces alternate with narrow, weathered shelves above the ravine floor.
 const bankX = [11.8, 15.8, 14.9, 17.1, 16.2, 19.8, 19.1, 25, 32];
@@ -187,9 +215,16 @@ function canyonBank(scene: Scene) {
 
 function bridgeStonework(scene: Scene) {
   const material = raidMaterial(scene, 'rust sandstone', '#bba18c');
-  material.diffuseTexture = new Texture(
+  const stoneTexture = new Texture(
     './assets/raid/arena/textures/rock_pitted_mossy_diff_1k.webp',
     scene,
+  );
+  material.diffuseTexture = stoneTexture;
+  addStoneRelief(
+    material,
+    stoneTexture,
+    './assets/raid/arena/textures/rock_pitted_mossy_nor_gl_512.webp',
+    0.48,
   );
   const box = VertexData.CreateBox({ size: 1 });
   const throughIndices = Array.from(box.indices!).filter(
@@ -413,6 +448,12 @@ export function createRaidCauseway(scene: Scene, shadows?: RaidSunShadows) {
   paving.uScale = RAID_ROAD_WIDTH / textureRepeat;
   paving.vScale = length / textureRepeat;
   road.diffuseTexture = paving;
+  addStoneRelief(
+    road,
+    paving,
+    './assets/raid/arena/textures/cobblestone_floor_001_nor_gl_512.webp',
+    0.48,
+  );
   ground.material = road;
   ground.receiveShadows = true;
 
@@ -431,10 +472,16 @@ export function createRaidCauseway(scene: Scene, shadows?: RaidSunShadows) {
   joints.color = Color3.FromHexString('#594a36');
   joints.alpha = 0.13;
   joints.isPickable = false;
+  const stopJointTint = observeGraphicsQuality((quality) => {
+    const tint = Color3.FromHexString('#594a36');
+    joints.color = quality === 'high' ? tint.toLinearSpace() : tint;
+  });
+  scene.onDisposeObservable.addOnce(stopJointTint);
 
   const { rails, gate } = bridgeStonework(scene);
   const { falls, streaks } = canyonFalls(scene);
-  const pieces = [rails, canyonBank(scene), falls];
+  const bank = canyonBank(scene);
+  const pieces = [rails, bank, falls];
   // Instance whole sections, including the two banks, instead of individual stones or posts.
   const sections = [
     pieces,
@@ -447,6 +494,7 @@ export function createRaidCauseway(scene: Scene, shadows?: RaidSunShadows) {
     ),
   ];
   shadows?.setShadowMeshes(rails, [rails, ...rails.instances]);
+  shadows?.setShadowMeshes(bank, [bank, ...bank.instances]);
   shadows?.setShadowMeshes(gate, [gate]);
   return {
     ground,

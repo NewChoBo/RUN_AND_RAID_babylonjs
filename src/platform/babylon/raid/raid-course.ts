@@ -1,10 +1,7 @@
 import {
   Color3,
   Color4,
-  ColorCurves,
-  DirectionalLight,
   FreeCamera,
-  HemisphericLight,
   Matrix,
   MeshBuilder,
   Scene,
@@ -33,6 +30,7 @@ import { createRenderer } from '../rendering/renderer.ts';
 import { observeRaidResolution } from './arena/raid-resolution.ts';
 import { observeGraphicsQuality } from '../../browser/device/battle-settings.ts';
 import { createRaidSunShadows } from './arena/raid-sun-shadows.ts';
+import { createRaidCourseLook } from './arena/raid-course-look.ts';
 import { setRaidSurfaceQuality } from './arena/raid-surface-light.ts';
 import { createRaidCounterVisual } from './arena/raid-counter-visual.ts';
 import { raidImpactCameraLift } from '../../../features/raid/combat-feedback/raid-camera-impact.ts';
@@ -98,26 +96,16 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   scene.skipPointerMovePicking = scene.skipPointerDownPicking = scene.skipPointerUpPicking = true;
   scene.clearColor = new Color4(0.49, 0.72, 0.87, 1);
   const lighting = RAID_COURSE_LIGHTING;
-  const curves = new ColorCurves();
-  curves.globalSaturation = lighting.saturation;
-  scene.imageProcessingConfiguration.colorCurves = curves;
-  scene.imageProcessingConfiguration.colorCurvesEnabled = true;
-  scene.imageProcessingConfiguration.contrast = lighting.contrast;
   scene.fogMode = Scene.FOGMODE_LINEAR;
   scene.fogColor = new Color3(...lighting.fog.color);
   const camera = new FreeCamera('chase camera', new Vector3(0, 6.7, -12), scene);
   camera.fov = RAID_CAMERA.fov;
   camera.minZ = RAID_CAMERA.near;
   camera.maxZ = RAID_CAMERA.far;
-  const fill = new HemisphericLight('canyon skylight', Vector3.Up(), scene);
-  fill.diffuse = new Color3(...lighting.fill.color);
-  fill.groundColor = new Color3(...lighting.fill.ground);
-  fill.intensity = lighting.fill.intensity;
-  const sun = new DirectionalLight('low warm sidelight', new Vector3(0.55, -0.9, 0.32), scene);
-  sun.diffuse = new Color3(...lighting.sun.color);
-  sun.intensity = lighting.sun.intensity;
-  const shadows = createRaidSunShadows(sun);
+  const courseLook = createRaidCourseLook(scene, camera);
+  const shadows = createRaidSunShadows(courseLook.sun);
   const stopObservingQuality = observeGraphicsQuality((quality) => {
+    courseLook.setQuality(quality);
     setRaidSurfaceQuality(scene, quality);
     shadows.setEnabled(quality === 'high');
   });

@@ -137,7 +137,7 @@ const english = {
   qualityHigh: 'High',
   qualityLowEffects: 'Basic lighting · Contact shadows',
   qualityMediumEffects: 'Metal highlights · Contact shadows',
-  qualityHighEffects: 'Metal reflections · Real-time shadows',
+  qualityHighEffects: 'Surface reflections · Real-time shadows · Bloom',
   surrender: 'Surrender',
   notImplemented: 'Not implemented',
   leaveMatch: 'Leave match',

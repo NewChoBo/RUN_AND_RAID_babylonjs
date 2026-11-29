@@ -15,6 +15,7 @@ import {
   RAID_TEAM_RING_DIAMETER,
 } from './hero-appearance.ts';
 import { heroModelSource } from './hero-model-source.ts';
+import { applyRaidCharacterFinishes } from './raid-character-finishes.ts';
 import { placeSourceModel } from './source-model-size.ts';
 import { equipRaidGear } from './raid-equipment.ts';
 import type { RaidSunShadows } from '../arena/raid-sun-shadows.ts';
@@ -86,6 +87,7 @@ async function loadModel(scene: Scene, hero: RaidHero, rig: TransformNode, outfi
         )
       : undefined;
     model.addAllToScene();
+    applyRaidCharacterFinishes(model, source.outfitId);
     const root = model.meshes[0]!;
     const modelSize = source.authored ? placeSourceModel(root, source.outfitId) : undefined;
     root.parent = rig;

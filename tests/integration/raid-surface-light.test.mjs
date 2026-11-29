@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { NullEngine, Scene } from '@babylonjs/core';
+import { AssetContainer, NullEngine, PBRMaterial, Scene, Texture } from '@babylonjs/core';
 import { raidMaterial } from '../../src/platform/babylon/raid/effects/raid-material.ts';
 import { setRaidSurfaceQuality } from '../../src/platform/babylon/raid/arena/raid-surface-light.ts';
+import { applyRaidCharacterFinishes } from '../../src/platform/babylon/raid/actors/raid-character-finishes.ts';
+import {
+  graphicsQuality,
+  setGraphicsQuality,
+} from '../../src/platform/browser/device/battle-settings.ts';
 
 test('quality changes restore matte surfaces and share one environment among polished materials', (t) => {
   const engine = new NullEngine();
@@ -32,4 +37,43 @@ test('quality changes restore matte surfaces and share one environment among pol
   setRaidSurfaceQuality(scene, 'high');
   assert.equal(scene.textures.length, 1);
   assert.equal(steel.reflectionTexture, brass.reflectionTexture);
+});
+
+test('outfit masks respect authored textures and are released when leaving high quality', (t) => {
+  const engine = new NullEngine();
+  const scene = new Scene(engine);
+  const originalQuality = graphicsQuality();
+  t.after(() => {
+    engine.dispose();
+    setGraphicsQuality(originalQuality);
+  });
+  const model = new AssetContainer(scene);
+  const atlas = new PBRMaterial('Material #57.002', scene);
+  atlas.albedoTexture = new Texture(null, scene, { invertY: false });
+  atlas.metallic = 0;
+  atlas.roughness = 0.86;
+  const authored = new PBRMaterial('metal surfaces', scene);
+  authored.metallicTexture = new Texture(null, scene);
+  const originalTexture = authored.metallicTexture;
+  model.materials.push(atlas, authored);
+  setGraphicsQuality('medium');
+  applyRaidCharacterFinishes(model, 'hammer/default');
+  setGraphicsQuality('high');
+  assert.ok(atlas.metallicTexture?.name.endsWith('/hammer-default-orm.png'));
+  assert.equal(atlas.metallicTexture.gammaSpace, false);
+  assert.equal(atlas.metallicTexture.invertY, false);
+  assert.equal(atlas.useRoughnessFromMetallicTextureGreen, true);
+  assert.equal(atlas.useMetallnessFromMetallicTextureBlue, true);
+  assert.equal(authored.metallicTexture, originalTexture);
+  const mask = atlas.metallicTexture;
+  setGraphicsQuality('medium');
+  assert.equal(atlas.metallicTexture, null);
+  assert.equal(atlas.metallic, 0);
+  assert.equal(atlas.roughness, 0.86);
+  assert.ok(!scene.textures.includes(mask));
+  setGraphicsQuality('high');
+  assert.ok(atlas.metallicTexture !== mask);
+  const nextMask = atlas.metallicTexture;
+  atlas.dispose();
+  assert.ok(!scene.textures.includes(nextMask));
 });

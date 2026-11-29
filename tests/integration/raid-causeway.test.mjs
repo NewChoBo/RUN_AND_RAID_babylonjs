@@ -65,11 +65,12 @@ test('roadside pillar pairs stay on the paving as runners walk, run and cross re
   assert.deepEqual(pillarCentres(rails, -1), local);
 
   const sections = [rails, ...rails.instances];
+  const banks = scene.getMeshByName('sunlit canyon banks');
   shadows.setEnabled(true);
   const casters = sun.getShadowGenerator().getShadowMap().renderList;
-  assert.equal(casters.length, sections.length + 1);
-  assert.ok(causeway.gate.receiveShadows && casters.includes(causeway.gate));
-  for (const section of sections) {
+  const terrain = [causeway.gate, ...sections, banks, ...banks.instances];
+  assert.deepEqual(new Set(casters), new Set(terrain));
+  for (const section of terrain) {
     assert.ok(casters.includes(section), section.name);
     assert.ok(section.receiveShadows, section.name);
   }
