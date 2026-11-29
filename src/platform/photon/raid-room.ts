@@ -1,14 +1,12 @@
 import Photon from 'photon-realtime';
-import { pickOrder, RAID_ROOM_CAPACITY } from '../../content/raid/session/match-format.ts';
+import { RAID_ROOM_CAPACITY } from '../../content/raid/session/match-format.ts';
 import { RAID_RULES_VERSION } from '../../game/raid/raid-version.ts';
 import type { RaidBattleLoadout } from '../../content/raid/draft/draft-loadout.ts';
 import {
-  readDraftChoice,
-  nextDraftClock,
+  advanceRaidDraft,
+  nextRaidHost,
   readDraftSnapshot,
-  timeoutPick,
   isPlayableRaidRoster,
-  applyTurnPick,
   draftMembers,
   draftTeammates,
   pickNumber,
@@ -311,32 +309,20 @@ export class RaidRoom {
     clearTimeout(this.#draftTimer);
     this.#draft = members;
     const now = performance.now();
-    this.#clock = nextDraftClock(this.#draft, this.#clock, now);
-    if (this.#clock && now >= this.#clock.endsAt) {
-      if (this.#clock.actor === null) {
-        this.start();
-        return;
-      }
-      timeoutPick(this.#draft, this.#clock.actor);
-      this.#clock = nextDraftClock(this.#draft, this.#clock, now);
+    const intent =
+      sender !== undefined && (code === event.pick || code === event.prefer)
+        ? ({
+            actor: sender,
+            action: code === event.pick ? 'pick' : 'prefer',
+            payload: data,
+          } as const)
+        : undefined;
+    const draft = advanceRaidDraft(this.#draft, this.#clock, now, intent);
+    this.#clock = draft.clock;
+    if (draft.start) {
+      this.start();
+      return;
     }
-    const seat = this.#draft.find((s) => s.actor === sender);
-    const choice = readDraftChoice(data);
-    if (seat && code === event.prefer && !seat.hero && choice) {
-      seat.preferred = choice.hero;
-      seat.outfit = choice.outfit;
-      seat.rageLoadout = choice.rageLoadout;
-    }
-    if (seat && code === event.pick && (data === null || choice))
-      applyTurnPick(
-        this.#draft,
-        this.#clock,
-        seat.actor,
-        choice?.hero ?? null,
-        choice?.outfit,
-        choice?.rageLoadout,
-      );
-    this.#clock = nextDraftClock(this.#draft, this.#clock, now);
     const remaining = this.#clock ? Math.max(0, this.#clock.endsAt - now) : null;
     if (remaining !== null)
       this.#draftTimer = setTimeout(() => this.#lobby(), Math.ceil(remaining));
@@ -454,21 +440,18 @@ export class RaidRoom {
     this.#departed.add(actor);
     const hostChanged = actor === this.#host;
     if (hostChanged) {
-      // Keep the original pick order even as Photon compacts its list of actors.
-      const live = this.#client.myRoomActorsArray();
-      const next = pickOrder
-        .map((index) => this.#roster[index])
-        .find(
-          (seat) =>
-            seat &&
-            !this.#departed.has(seat.actor) &&
-            live.some((player) => player.actorNr === seat.actor),
-        );
-      if (!next) {
+      const live = new Set(
+        this.#client
+          .myRoomActorsArray()
+          .map((player) => player.actorNr)
+          .filter((actor) => !this.#departed.has(actor)),
+      );
+      const next = nextRaidHost(this.#roster, live);
+      if (next === undefined) {
         this.fail('roomEnded');
         return;
       }
-      this.#host = next.actor;
+      this.#host = next;
     }
     this.#callbacks.membership([...this.#departed], hostChanged);
   }

@@ -13,6 +13,7 @@ import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { applyCrowdControl, stun } from '../../src/game/raid/combat/raid-control.ts';
 import { RAID_PING_VISIBLE_TICKS } from '../../src/game/raid/raid-rules.ts';
 import {
+  advanceRaidDraft,
   isRaidRoster,
   isPlayableRaidRoster,
   applyPick,
@@ -28,6 +29,28 @@ import {
   draftTeammates,
 } from '../../src/game/raid/session/raid-draft.ts';
 import { raidChatText, raidChatTextLimit } from '../../src/game/raid/session/raid-chat.ts';
+
+test('shared draft rules resolve pick and start deadlines before late selection changes', () => {
+  const seats = draftMembers([], [1, 2]);
+  const pick = (actor, hero) => ({ actor, action: 'pick', payload: hero && { hero } });
+  const first = advanceRaidDraft(seats, null, 0, {
+    actor: 1,
+    action: 'prefer',
+    payload: { hero: 'rildin' },
+  });
+  const second = advanceRaidDraft(seats, first.clock, first.clock.endsAt, pick(1, 'kali'));
+  assert.equal(seats[0].hero, 'rildin');
+  assert.equal(second.clock.actor, 2);
+  const ready = advanceRaidDraft(seats, second.clock, second.clock.endsAt - 1, pick(2, 'kali'));
+  assert.equal(ready.clock.actor, null);
+  assert.equal(ready.start, false);
+  const start = advanceRaidDraft(seats, ready.clock, ready.clock.endsAt, pick(1, null));
+  assert.equal(start.start, true);
+  assert.deepEqual(
+    seats.map((s) => s.hero),
+    ['rildin', 'kali'],
+  );
+});
 
 const players = ['jade', 'rend', 'bastion', 'rime'].map((hero, i) => ({
   actor: [8, 12, 20, 25][i],

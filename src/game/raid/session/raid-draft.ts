@@ -63,6 +63,48 @@ export interface DraftClock {
   endsAt: number;
 }
 
+interface DraftIntent {
+  actor: number;
+  action: 'pick' | 'prefer';
+  payload: unknown;
+}
+
+/** Resolve the deadline before considering a command received at that time. */
+export function advanceRaidDraft(
+  seats: DraftSeat[],
+  previous: DraftClock | null,
+  now: number,
+  intent?: DraftIntent,
+) {
+  let clock = nextDraftClock(seats, previous, now);
+  if (clock && now >= clock.endsAt) {
+    if (clock.actor === null) return { clock, start: true };
+    timeoutPick(seats, clock.actor);
+    clock = nextDraftClock(seats, clock, now);
+  }
+  if (intent) {
+    const { actor, action, payload } = intent;
+    const choice = readDraftChoice(payload);
+    if (action === 'pick' && (payload === null || choice))
+      applyTurnPick(seats, clock, actor, choice?.hero ?? null, choice?.outfit, choice?.rageLoadout);
+    if (action === 'prefer' && choice) {
+      const seat = seats.find((s) => s.actor === actor);
+      if (seat && !seat.hero) {
+        seat.preferred = choice.hero;
+        seat.outfit = choice.outfit;
+        seat.rageLoadout = choice.rageLoadout;
+      }
+    }
+  }
+  return { clock: nextDraftClock(seats, clock, now), start: false };
+}
+
+/** Succession uses original draft order even after a transport compacts its actor list. */
+export function nextRaidHost(roster: readonly RaidSeat[], eligible: ReadonlySet<number>) {
+  return pickOrder.map((index) => roster[index]).find((seat) => seat && eligible.has(seat.actor))
+    ?.actor;
+}
+
 /** All deadlines use the local monotonic clock. Only the room master advances turns. */
 export function nextDraftClock(seats: DraftSeat[], previous: DraftClock | null, now: number) {
   if (seats.length < minimumOnlineSeats) return null;
