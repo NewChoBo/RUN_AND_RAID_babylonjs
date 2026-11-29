@@ -3,7 +3,10 @@ import test from 'node:test';
 import { HEROES, RaidMatch, raidRunnerHeight } from '../../src/game/raid/raid-match.ts';
 import { RAID_TUTORIAL_DUEL } from '../../src/content/raid/battle/tutorial-duel.ts';
 import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
-import { RaidTutorial } from '../../src/features/raid/tutorial/raid-tutorial.ts';
+import {
+  RaidTutorial,
+  raidTutorialInputMode,
+} from '../../src/features/raid/tutorial/raid-tutorial.ts';
 
 test('the tutorial pauses an actual Crescent Moon, teaches the jump and lets the player retry and win the duel', () => {
   const practice = RaidMatch.trainingGround('hammer', undefined, true);
@@ -50,6 +53,7 @@ test('the tutorial pauses an actual Crescent Moon, teaches the jump and lets the
   order('cast', { skill: 3, target: dummy.slot });
   advanceTo('dodge');
   assert.ok(practice.training.totalDamage > 0);
+  assert.equal(raidTutorialInputMode(lesson.current), 'blocked');
   assert.ok(lesson.locksCombat);
   assert.equal(
     lesson.resumeWithJump(() => assert.fail('Jumping too early should be locked')),
@@ -64,6 +68,7 @@ test('the tutorial pauses an actual Crescent Moon, teaches the jump and lets the
     rival.stats.power < HEROES.kaiken.power && rival.stats.basicAttack < HEROES.kaiken.basicAttack,
   );
   advanceTo('dodgeJump');
+  assert.equal(raidTutorialInputMode(lesson.current), 'jump');
   const [slash] = match.projectiles;
   const frozen = { tick: match.tick, x: slash.x, z: slash.z };
   for (let i = 0; i < 90; i++) step();
@@ -80,10 +85,12 @@ test('the tutorial pauses an actual Crescent Moon, teaches the jump and lets the
   );
   until(() => raidRunnerHeight(trainee) > slash.attack.flight.contact.maxHeight);
   assert.equal(lesson.current, 'dodgeAir');
+  assert.equal(raidTutorialInputMode(lesson.current), 'blocked');
   advanceTo('duel');
   assert.equal(raidRunnerHeight(trainee), 0);
   assert.equal(trainee.hp, trainee.stats.hp);
   assert.ok(!lesson.locksCombat);
+  assert.equal(raidTutorialInputMode(lesson.current), 'normal');
 
   // Miss the next jump and lose to the real attack before retrying the fight.
   trainee.hp = 1;

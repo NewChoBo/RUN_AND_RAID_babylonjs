@@ -18,7 +18,7 @@ import { RAID_HZ, type RaidView, type Skill } from '../../../game/raid/raid-matc
 import { createRaidPing } from '../ping/raid-ping.ts';
 import { createRaidTrainingHud } from '../training/raid-training-hud.ts';
 import { createRaidTutorialHud } from '../tutorial/raid-tutorial-hud.ts';
-import type { RaidTutorialStep } from '../tutorial/raid-tutorial.ts';
+import { raidTutorialInputMode, type RaidTutorialStep } from '../tutorial/raid-tutorial.ts';
 import type { RaidHero } from '../../../game/raid/heroes/hero-id.ts';
 import type { RaidPing, RaidRunner } from '../../../game/raid/raid-view.ts';
 import { createTouchPad } from '../../../ui/touch-pad.ts';
@@ -139,9 +139,10 @@ export function createRaidHud(
   fuel.setAttribute('aria-label', t('jetFuel'));
   let jumpPointer: number | null = null;
   let jetHeld = false;
+  let tutorialInput = raidTutorialInputMode();
   // A second thumb does not always produce a compatibility click while steering.
   jump.onpointerdown = (e) => {
-    if (e.button !== 0 || jump.hidden || jumpPointer !== null) return;
+    if (e.button !== 0 || jump.hidden || jump.disabled || jumpPointer !== null) return;
     jumpPointer = e.pointerId;
     jump.setPointerCapture(e.pointerId);
     if (!fuel.hidden) {
@@ -168,12 +169,15 @@ export function createRaidHud(
   jump.onpointerup = (e) => {
     if (jumpPointer !== e.pointerId) return;
     const tapped =
-      !jetHeld && e.button === 0 && jump.contains(document.elementFromPoint(e.clientX, e.clientY));
+      !jetHeld &&
+      !jump.disabled &&
+      e.button === 0 &&
+      jump.contains(document.elementFromPoint(e.clientX, e.clientY));
     releaseJump();
     if (tapped) actions.jump();
   };
   jump.onclick = (e) => {
-    if (e.detail === 0 && !jump.hidden) actions.jump();
+    if (e.detail === 0 && !jump.hidden && !jump.disabled) actions.jump();
   };
   jump.className = 'raid-jump';
   const aimPad = new RaidAimPad(root, actions, setAiming);
@@ -190,7 +194,8 @@ export function createRaidHud(
     if (countdown.textContent !== remaining) countdown.textContent = remaining;
   }
   function updateHealthAndSkills(runner: RaidRunner, tick: number, aiming: Skill | null) {
-    skills.update(runner, aiming);
+    jump.disabled = tutorialInput === 'blocked' || (!jetHeld && !canPressJump(runner));
+    skills.update(runner, aiming, tutorialInput !== 'normal');
     const vitals = healthMeter(runner, tick);
     if (!paintHp(vitals, true)) return;
     hpText.textContent = t('hp') + ' ' + vitals.total + '/' + vitals.max;
@@ -221,7 +226,6 @@ export function createRaidHud(
       }
     } else updateScore(view, runner);
     setAiming(aiming !== null || aimPad.skill !== null);
-    jump.disabled = !jetHeld && !canPressJump(runner);
     fuel.hidden = runner.jetFuel === undefined;
     const nextLabel = t(
       runner.jetFuel !== undefined ? 'jet' : hasAirJump(runner) ? 'airJump' : 'jump',
@@ -279,6 +283,13 @@ export function createRaidHud(
     else aimPad.close();
     skills.endGesture();
   }
+  function setTutorialInput(step?: RaidTutorialStep) {
+    const input = raidTutorialInputMode(step);
+    if (input === tutorialInput) return;
+    tutorialInput = input;
+    releaseControls();
+    pauseButton.disabled = stick.pad.inert = input !== 'normal';
+  }
   function showEnding(
     view: RaidView,
     slot: number,
@@ -335,11 +346,13 @@ export function createRaidHud(
     updateHealthAndSkills,
     drawCombatNumbers,
     setTutorial(step: RaidTutorialStep) {
+      setTutorialInput(step);
       tutorialPanel ??= createRaidTutorialHud(root, actions.leave, actions.retryTutorial);
       tutorialPanel(step);
     },
     reset() {
       releaseControls();
+      setTutorialInput();
       tutorialPanel?.();
       root.removeAttribute('data-training');
       menu.hide();

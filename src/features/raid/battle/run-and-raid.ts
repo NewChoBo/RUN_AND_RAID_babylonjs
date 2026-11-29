@@ -17,7 +17,7 @@ import {
   type RaidTarget,
 } from '../../../game/raid/raid-match.ts';
 import { practiceRoster } from '../../../game/raid/session/raid-draft.ts';
-import { RaidTutorial } from '../tutorial/raid-tutorial.ts';
+import { RaidTutorial, type RaidTutorialStep } from '../tutorial/raid-tutorial.ts';
 import { RAID_TUTORIAL_DUEL } from '../../../content/raid/battle/tutorial-duel.ts';
 import type { RaidBattleLoadout } from '../../../content/raid/draft/draft-loadout.ts';
 import { RAID_SHORTCUTS, RAID_TOUCH } from '../../../content/raid/battle/controls.ts';
@@ -113,7 +113,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       order('move', steering());
   }
   function held(action: string, down: boolean, source: string) {
-    if (state !== 'playing' && state !== 'countdown') return;
+    if ((state !== 'playing' && state !== 'countdown') || tutorial?.locksCombat) return;
     if (down) pressed.set(source, action);
     else pressed.delete(source);
     move();
@@ -191,7 +191,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       if (step) {
         previous = performance.now();
         carry = 0;
-        hud.setTutorial(step);
+        showTutorialStep(step);
         hud.update(match, null, slot);
       }
       return;
@@ -208,8 +208,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     audio.music.play('battle');
     state = countdownMs > 0 ? 'countdown' : 'playing';
     hud.play(Math.ceil(countdownMs / 1000));
-    canvas.inert = false;
-    canvas.focus({ preventScroll: true });
+    canvas.inert = !!tutorial?.locksCombat;
+    if (!canvas.inert) canvas.focus({ preventScroll: true });
     course.startRendering(renderFrame);
   }
   function resume() {
@@ -446,7 +446,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     jetInputs.clear();
     match = RaidMatch.trainingGround(hero, course.viewAspect, guided);
     tutorial = guided ? new RaidTutorial(match.runners[slot]!) : undefined;
-    if (tutorial) hud.setTutorial(tutorial.current);
+    if (tutorial) showTutorialStep(tutorial.current);
     solo = new RaidSimulation(match, new Set([slot]));
     launch();
   }
@@ -459,12 +459,16 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     solo = new RaidSimulation(match, new Set([slot]));
     audio.reset();
   }
+  function showTutorialStep(step: RaidTutorialStep) {
+    hud.setTutorial(step);
+    if (state === 'playing') canvas.inert = !!tutorial?.locksCombat;
+  }
   function retryTutorial() {
     if (state !== 'playing' || !tutorial?.retry()) return;
     startTutorialDuel(false);
     previous = performance.now();
     carry = 0;
-    hud.setTutorial(tutorial.current);
+    showTutorialStep(tutorial.current);
     hud.update(match, null, slot);
   }
   function launch() {
@@ -571,7 +575,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   const hud = createRaidHud(
     {
       steer(side, brake) {
-        if (state !== 'playing' && state !== 'countdown') return;
+        if ((state !== 'playing' && state !== 'countdown') || tutorial?.locksCombat) return;
         if (padSide === side && padBrake === brake) return;
         padSide = side;
         padBrake = brake;
@@ -866,18 +870,24 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const action = moves.get(e.code);
-    if (action) {
-      e.preventDefault();
-      if (!e.repeat) held(action, true, e.code);
-      return;
-    }
-    if (state === 'countdown' && e.code !== 'Escape') return;
+    if (state === 'countdown' && !action && e.code !== 'Escape') return;
     const skillSlot = RAID_SHORTCUTS.skills.findIndex((code) => code === e.code);
-    if (e.code !== jump && e.code !== RAID_SHORTCUTS.ping && e.code !== 'Escape' && skillSlot < 0)
+    if (
+      !action &&
+      e.code !== jump &&
+      e.code !== RAID_SHORTCUTS.ping &&
+      e.code !== 'Escape' &&
+      skillSlot < 0
+    )
       return;
     e.preventDefault();
     if (e.repeat) return;
-    if (e.code === 'Escape') {
+    if (state === 'playing' && tutorial?.locksCombat) {
+      if (e.code === jump) evade(true, 'key');
+      return;
+    }
+    if (action) held(action, true, e.code);
+    else if (e.code === 'Escape') {
       if (state === 'paused') resume();
       else if (armedSkill() === null) pause();
     } else if (e.code === jump) evade(true, 'key');
@@ -970,7 +980,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
         match.startTutorialFight();
         move();
       }
-      if (step) hud.setTutorial(step);
+      if (step) showTutorialStep(step);
       if (tutorial?.frozen) {
         clearAim();
         carry = 0;

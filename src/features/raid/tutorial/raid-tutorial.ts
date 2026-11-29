@@ -16,6 +16,13 @@ export const raidTutorialSteps = [
 export type RaidTutorialStep =
   (typeof raidTutorialSteps)[number] | 'dodgeJump' | 'dodgeAir' | 'complete' | 'defeat';
 
+export function raidTutorialInputMode(step?: RaidTutorialStep) {
+  if (step === 'dodgeJump') return 'jump';
+  if (step === 'dodge' || step === 'dodgeAir' || step === 'complete' || step === 'defeat')
+    return 'blocked';
+  return 'normal';
+}
+
 export class RaidTutorial {
   #step: RaidTutorialStep = 'move';
   readonly #initialX: number;
@@ -36,7 +43,7 @@ export class RaidTutorial {
   }
 
   get locksCombat() {
-    return this.#step === 'dodge' || this.#step === 'dodgeAir' || this.frozen;
+    return raidTutorialInputMode(this.#step) !== 'normal';
   }
 
   #go(step: RaidTutorialStep) {

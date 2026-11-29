@@ -90,7 +90,7 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
     };
     return { slot, b, art, charge, name };
   });
-  function update(runner: RaidView['runners'][number], aiming: Skill | null) {
+  function update(runner: RaidView['runners'][number], aiming: Skill | null, locked: boolean) {
     displayedRunner = runner;
     buttons.forEach(({ slot, b, art, charge, name }) => {
       setSkillIcon(
@@ -123,7 +123,8 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
       else if (runner.heroView.shieldMode)
         label = t((['magnusCharge', 'magnusTaunt', 'magnusCry', 'magnusBattle'] as const)[slot]);
       if (name.textContent !== label) name.textContent = label;
-      if (b.disabled !== !status.ready) b.disabled = !status.ready;
+      const disabled = locked || !status.ready;
+      if (b.disabled !== disabled) b.disabled = disabled;
       if (b.disabled && gesture?.slot === slot) endGesture();
       b.toggleAttribute('data-cancel-active', status.cancelActive);
       b.toggleAttribute('data-cooling', status.ticks > 0);

@@ -17,7 +17,6 @@ const prompts = {
   dodgeJump: ['tutorialJumpNow', 'tutorialJumpNowHint'],
   dodgeAir: ['tutorialDodgeAir', 'tutorialDodgeAirHint'],
   duel: ['tutorialDuel', 'tutorialDuelHint'],
-  defeat: ['tutorialDefeat', 'tutorialDefeatHint'],
   complete: ['tutorialComplete', 'tutorialCompleteHint'],
 } as const;
 const skillSlot = { aim: 1, skill: 0, ultimate: 3 } as const;
@@ -46,13 +45,13 @@ export function createRaidTutorialHud(root: HTMLElement, leave: () => void, retr
       return;
     }
     root.dataset.tutorial = step;
-    const complete = step === 'complete';
     const defeat = step === 'defeat';
-    const [heading, instruction] = prompts[step];
+    const finished = step === 'complete' || defeat;
+    const [heading, instruction] = prompts[defeat ? 'complete' : step];
     const keys = devicePreferences.get().bindings;
     const slot = step === 'aim' || step === 'skill' || step === 'ultimate' ? skillSlot[step] : null;
-    progress.hidden = complete || defeat;
-    if (!complete && !defeat) {
+    progress.hidden = finished;
+    if (!finished) {
       const goal = step === 'dodgeJump' || step === 'dodgeAir' ? 'dodge' : step;
       progress.textContent = `${raidTutorialSteps.indexOf(goal) + 1} / ${raidTutorialSteps.length}`;
     }
@@ -65,6 +64,6 @@ export function createRaidTutorialHud(root: HTMLElement, leave: () => void, retr
       key: slot === null ? '' : keyLabel(RAID_SHORTCUTS.skills[slot]),
     });
     retryButton.hidden = !defeat;
-    exit.hidden = !complete && !defeat;
+    exit.hidden = !finished;
   };
 }
