@@ -136,10 +136,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
   const ping = createRaidPing(deck, actions.ping);
   const jump = button(deck, '');
   const jumpLabel = element('span', jump, t('jump'));
-  const fuel = element('progress', jump);
-  fuel.max = JET_CAPACITY;
-  fuel.hidden = true;
-  fuel.setAttribute('aria-label', t('jetFuel'));
+  let jetControl = false;
   let jumpPointer: number | null = null;
   let jetHeld = false;
   let tutorialInput = raidTutorialControls();
@@ -148,7 +145,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     if (e.button !== 0 || jump.hidden || jump.disabled || jumpPointer !== null) return;
     jumpPointer = e.pointerId;
     jump.setPointerCapture(e.pointerId);
-    if (!fuel.hidden) {
+    if (jetControl) {
       jetHeld = true;
       actions.jump(true);
     }
@@ -223,16 +220,20 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
       trainingPanel(view.training, runner.hero);
     } else updateScore(view, runner);
     setAiming(aiming !== null || aimPad.skill !== null);
-    fuel.hidden = runner.jetFuel === undefined;
+    jetControl = runner.jetFuel !== undefined;
     const nextLabel = t(
       runner.jetFuel !== undefined ? 'jet' : hasAirJump(runner) ? 'airJump' : 'jump',
     );
     if (jumpLabel.textContent !== nextLabel) jumpLabel.textContent = nextLabel;
     if (runner.jetFuel !== undefined) {
-      fuel.value = runner.jetFuel;
       jump.setAttribute(
         'aria-label',
-        t('jetHold') + ' · ' + t('jetFuel') + ' ' + Math.round((100 * fuel.value) / fuel.max) + '%',
+        t('jetHold') +
+          ' · ' +
+          t('jetFuel') +
+          ' ' +
+          Math.round((100 * runner.jetFuel) / JET_CAPACITY) +
+          '%',
       );
     } else jump.setAttribute('aria-label', nextLabel);
     ping.update(
@@ -369,6 +370,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     },
     reset() {
       releaseControls();
+      jetControl = false;
       setTutorialInput();
       tutorialPanel?.();
       root.removeAttribute('data-training');

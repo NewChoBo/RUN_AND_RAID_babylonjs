@@ -49,6 +49,7 @@ import {
   raidCorpsePose,
 } from '../../../../game/raid/movement/runner-motion.ts';
 import { RaidActionPlayback } from './raid-action-playback.ts';
+import { createRaidJetFuel } from './raid-jet-fuel.ts';
 import { raidGaitCycle } from './raid-gait.ts';
 import {
   RAID_HZ,
@@ -237,7 +238,8 @@ export function createRaidActor(
   shadow.rotation.x = Math.PI / 2;
   shadow.scaling.setAll(RAID_RUNNER_SCALE);
   shadow.material = shadowMat;
-  const bar = MeshBuilder.CreatePlane(hero + ' health', { width: 1.48, height: 0.22 }, scene);
+  const barSize = { width: 1.48, height: 0.22 };
+  const bar = MeshBuilder.CreatePlane(hero + ' health', barSize, scene);
   bar.parent = root;
   bar.billboardMode = Mesh.BILLBOARDMODE_ALL;
   const defaultBarHeight = (art.barHeight ?? 2.2) * RAID_RUNNER_SCALE;
@@ -256,6 +258,7 @@ export function createRaidActor(
   material.emissiveColor = Color3.White();
   material.backFaceCulling = false;
   bar.material = material;
+  const jetFuel = hero === 'hof' ? createRaidJetFuel(bar, barSize) : undefined;
   const paintHp = healthMeterPainter(texture.getContext(), 256, 32);
   const ward = createRaidBarrier(scene, hero);
   ward.parent = body;
@@ -349,6 +352,7 @@ export function createRaidActor(
     }
     bar.setEnabled(!r.respawn);
     const vitals = healthMeter(r, tick);
+    jetFuel?.draw(vitals.hp > 0 ? r.jetFuel : undefined);
     ward.setEnabled(
       !corpse &&
         (vitals.invulnerable || vitals.reducedDamage || vitals.barrier > 0 || vitals.guarding),
@@ -543,7 +547,7 @@ export function createRaidActor(
     },
     hit,
     get barHeight() {
-      return bar.position.y;
+      return bar.position.y + (jetFuel?.offset ?? 0);
     },
   };
 }

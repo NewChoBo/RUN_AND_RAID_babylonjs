@@ -5,6 +5,7 @@ import {
   Animation,
   AnimationGroup,
   LoadAssetContainerAsync,
+  MeshBuilder,
   NullEngine,
   Scene,
   TransformNode,
@@ -22,6 +23,33 @@ import {
   raidRunnerPositionAfter,
 } from '../../src/game/raid/movement/runner-motion.ts';
 import { raidCameraPose } from '../../src/game/raid/movement/raid-sight.ts';
+import { createRaidJetFuel } from '../../src/platform/babylon/raid/actors/raid-jet-fuel.ts';
+import { JET_CAPACITY } from '../../src/game/raid/movement/air-movement.ts';
+
+test('Hof jet fuel tracks the health bar and drains toward its left edge', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const size = { width: 1.48, height: 0.22 };
+  const health = MeshBuilder.CreatePlane('health', size, scene);
+  const fuel = createRaidJetFuel(health, size);
+  const track = scene.getMeshByName('Hof jet fuel track');
+  const fill = scene.getMeshByName('Hof jet fuel fill');
+  fuel.draw(JET_CAPACITY);
+  assert.equal(track.parent, health);
+  assert.ok(track.position.y > size.height / 2);
+  const left = () =>
+    fill.position.x + fill.getBoundingInfo().boundingBox.minimum.x * fill.scaling.x;
+  const fullLeft = left();
+  fuel.draw(JET_CAPACITY / 4);
+  assert.equal(fill.scaling.x, 0.25);
+  assert.ok(Math.abs(left() - fullLeft) < 1e-6);
+  fuel.draw(0);
+  assert.ok(track.isEnabled());
+  assert.ok(!fill.isEnabled());
+  fuel.draw();
+  assert.ok(!track.isEnabled());
+});
 
 test('Wanderer boot tips stay bound to the foot and a slash can overlay continuing strides', async (t) => {
   const engine = new NullEngine();

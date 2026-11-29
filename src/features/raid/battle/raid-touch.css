@@ -238,12 +238,6 @@ body.raid-mode .title-copy h1 {
   width: 0;
   height: 0;
 }
-.raid-jump progress {
-  display: block;
-  width: 49%;
-  height: 5px;
-  accent-color: #79dcef;
-}
 .raid-hud .raid-skills button {
   --well: #75412e;
   -webkit-tap-highlight-color: transparent;
