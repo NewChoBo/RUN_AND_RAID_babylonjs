@@ -1,5 +1,5 @@
 import { GameSession } from '../../session/game-session.ts';
-import { driveRaidBots } from '../bots/raid-bots.ts';
+import { createRaidBotController, type RaidBotController } from '../bots/raid-bots.ts';
 import { createRaidFeature, type RaidPlayer } from './raid-feature.ts';
 import type { RaidCommand, RaidCommandName } from './raid-command.ts';
 import type { RaidMatch } from '../raid-match.ts';
@@ -9,6 +9,7 @@ import type { RaidReplayRecorder } from '../replay/raid-replay-recorder.ts';
 export class RaidSimulation {
   readonly #session: GameSession<RaidPlayer, RaidCommand>;
   readonly #humans: ReadonlySet<number>;
+  readonly #bots: readonly RaidBotController[];
   readonly #recorder?: RaidReplayRecorder;
   readonly match: RaidMatch;
 
@@ -19,6 +20,11 @@ export class RaidSimulation {
     recorder?.begin(match, humans);
     this.#session = new GameSession([createRaidFeature(match)]);
     for (const { slot } of match.runners) this.#session.addPlayer(String(slot), { slot });
+    this.#bots = match.training
+      ? []
+      : match.runners
+          .filter((runner) => !humans.has(runner.slot))
+          .map((runner) => createRaidBotController(runner, this.#apply));
   }
 
   #apply = (slot: number, action: RaidCommandName, payload?: unknown) =>
@@ -43,8 +49,7 @@ export class RaidSimulation {
 
   step(guidedSlot?: number) {
     this.#recorder?.sampleAspect(this.match);
-    if (guidedSlot === undefined && !this.match.training)
-      driveRaidBots(this.match, this.#apply, this.#humans);
+    if (guidedSlot === undefined) for (const bot of this.#bots) bot(this.match);
     this.match.step(guidedSlot);
   }
 }
