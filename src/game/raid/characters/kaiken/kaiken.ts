@@ -12,7 +12,6 @@ import {
   raidDirectionFromYaw,
   raidPointAlongDirection,
 } from '../../movement/raid-movement-input.ts';
-import { RAID_STEERING_CAST_VERSION } from '../../raid-version.ts';
 
 import { projectile, spin } from '../../skills/skill-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../../heroes/hero-definition.ts';
@@ -68,7 +67,7 @@ export const kaiken = defineHero(stats, () => new Kaiken(), [
   {
     kind: 'pulse',
     range: fullMoon.range,
-    steeringSince: RAID_STEERING_CAST_VERSION,
+    steeringCast: true,
     travelFrame: 'wagon',
     recastDuringDash: true,
     attack: fullMoonHit,

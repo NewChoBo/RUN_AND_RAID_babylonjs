@@ -38,12 +38,12 @@ import {
   raidGroundPointAfter,
   raidRespawnTicks,
   RAID_LEAP_TICKS,
-  raidRunnerHeight,
   type RaidAction,
   type RaidHero,
   type RaidPoint,
   type RaidView,
 } from '../../../../game/raid/raid-match.ts';
+import { raidRunnerHeight } from '../../../../game/raid/movement/raid-view-motion.ts';
 import {
   attackColors,
   createRaidHitEffects,

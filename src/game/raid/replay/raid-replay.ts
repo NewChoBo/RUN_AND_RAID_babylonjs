@@ -1,24 +1,13 @@
 import { RAID_ROOM_CAPACITY } from '../../../content/raid/session/match-format.ts';
 import type { RaidBattleLoadout } from '../../../content/raid/draft/draft-loadout.ts';
 import { isHero, isBattleLoadout } from '../session/raid-draft.ts';
-import {
-  readRaidCommand,
-  type RaidCommand,
-  type RaidCommandName,
-} from '../session/raid-command.ts';
-import { standardAspect, type RaidMatch, type RaidHero } from '../raid-match.ts';
+import { readRaidCommand, type RaidCommandName } from '../session/raid-command.ts';
+import type { RaidMatch, RaidHero } from '../raid-match.ts';
 import { ROUND_TICKS, WAGON_HP } from '../raid-rules.ts';
-import { raidMovementInput } from '../movement/raid-movement-input.ts';
-import {
-  isSupportedRaidReplayVersion,
-  RAID_LOADOUT_VERSION,
-  RAID_REPLAY_VERSION,
-} from '../raid-version.ts';
+import { isSupportedRaidReplayVersion, RAID_LOADOUT_VERSION } from './legacy/versions.ts';
 import { isRaidReplayTimeline, type RaidReplayTimeline } from './raid-replay-timeline.ts';
 
-export { RAID_REPLAY_VERSION };
-
-type ReplayEvent =
+export type RaidReplayEvent =
   | { tick: number; aspect: number }
   | { tick: number; slot: number; action: RaidCommandName; payload: unknown };
 
@@ -27,7 +16,7 @@ export interface RaidReplayTape {
   heroes: RaidHero[];
   humanSlots: number[];
   loadouts: RaidBattleLoadout[];
-  events: ReplayEvent[];
+  events: RaidReplayEvent[];
   durationTicks: number;
   result: NonNullable<RaidMatch['result']>;
   damage: number[];
@@ -46,6 +35,23 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 const integer = (v: unknown, low: number, high: number): v is number =>
   finite(v) && Number.isInteger(v) && v >= low && v <= high;
 const slotNumber = (v: unknown): v is number => integer(v, 0, RAID_ROOM_CAPACITY - 1);
+
+export function replayCommandPayload(action: unknown, value: unknown) {
+  if (action === 'move' && record(value) && !('brake' in value) && typeof value.walk === 'boolean')
+    return { side: value.side, brake: Number(value.walk) };
+  return value;
+}
+
+function isReplayLoadout(hero: RaidHero, value: unknown, version: number) {
+  if (!isBattleLoadout(hero, value)) return false;
+  return (
+    version >= RAID_LOADOUT_VERSION ||
+    Object.keys(value).every((key) =>
+      ['counterRank', 'iceShieldRank', 'swiftRageBonus'].includes(key),
+    )
+  );
+}
+
 export function isRaidReplayTape(value: unknown): value is RaidReplayTape {
   if (!record(value) || !isSupportedRaidReplayVersion(value.version)) return false;
   const { version, heroes, humanSlots, loadouts, durationTicks, result, damage, events } = value;
@@ -58,9 +64,7 @@ export function isRaidReplayTape(value: unknown): value is RaidReplayTape {
     new Set(humanSlots).size !== humanSlots.length ||
     !Array.isArray(loadouts) ||
     loadouts.length !== heroes.length ||
-    !heroes.every((hero, slot) =>
-      isBattleLoadout(hero, loadouts[slot], version < RAID_LOADOUT_VERSION),
-    ) ||
+    !heroes.every((hero, slot) => isReplayLoadout(hero, loadouts[slot], version)) ||
     !integer(durationTicks, 1, ROUND_TICKS) ||
     (value.timeline !== undefined && !isRaidReplayTimeline(value.timeline, durationTicks)) ||
     !record(result) ||
@@ -83,63 +87,13 @@ export function isRaidReplayTape(value: unknown): value is RaidReplayTape {
       if (!finite(event.aspect) || event.aspect <= 0) return false;
     } else if (
       !humanSlots.includes(event.slot) ||
-      !readRaidCommand(event.action, event.payload, heroes.length)
+      !readRaidCommand(
+        event.action,
+        replayCommandPayload(event.action, event.payload),
+        heroes.length,
+      )
     )
       return false;
   }
   return true;
-}
-
-/** Bot decisions are already deterministic. Store accepted human inputs before their next tick. */
-export class RaidReplayRecorder {
-  #match?: RaidMatch;
-  #humanSlots: number[] = [];
-  #events: ReplayEvent[] = [];
-  #aspect = standardAspect;
-
-  begin(match: RaidMatch, humans: ReadonlySet<number>) {
-    this.#match = match.tick === 0 ? match : undefined;
-    this.#humanSlots = [...humans].sort((a, b) => a - b);
-    this.#events = [];
-    this.#aspect = standardAspect;
-  }
-
-  sampleAspect(match: RaidMatch) {
-    const aspect = match.playerAspect;
-    if (aspect !== this.#aspect) {
-      this.#aspect = aspect;
-      this.#events.push({ tick: match.tick, aspect });
-    }
-  }
-
-  order(match: RaidMatch, slot: number, command: RaidCommand) {
-    this.sampleAspect(match);
-    const { tick } = match;
-    if (command.action === 'move') {
-      // Older rules can disregard part of the movement intent.
-      const { side, brake, retreat } = match.runners[slot]!;
-      this.#events.push({
-        tick,
-        slot,
-        action: 'move',
-        payload: raidMovementInput(side, brake, retreat),
-      });
-    } else {
-      this.#events.push({ tick, slot, ...command });
-    }
-  }
-
-  finish(match: RaidMatch): RaidReplayTape | null {
-    if (this.#match !== match || !match.result) return null;
-    return {
-      version: match.rulesVersion,
-      durationTicks: match.tick,
-      heroes: match.runners.map((r) => r.hero),
-      humanSlots: [...this.#humanSlots],
-      loadouts: match.runners.map((r) => ({ ...r.rageLoadout })),
-      events: [...this.#events],
-      result: { ...match.result },
-      damage: [...match.damage],
-    };
-  }
 }

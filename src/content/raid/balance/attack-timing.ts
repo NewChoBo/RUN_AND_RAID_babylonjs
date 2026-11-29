@@ -1,7 +1,3 @@
-import {
-  RAID_CAST_TIMING_VERSION,
-  RAID_Q_RELEASE_VERSION,
-} from '../../../game/raid/raid-version.ts';
 import type { RaidHero } from '../../../game/raid/heroes/hero-id.ts';
 import type { Skill } from '../../../game/raid/raid-view.ts';
 import { frozeTuning } from '../../../game/raid/characters/froze/tuning.ts';
@@ -40,9 +36,8 @@ const recovery: Partial<Record<RaidHero, readonly number[]>> = {
   drizz: [attackTiming.drizz.graspEnd, 0, 0, attackTiming.drizz.furyEnd],
 };
 
-export function projectileReleaseTicks(hero: RaidHero, skill: Skill, version: number) {
-  if (version < RAID_CAST_TIMING_VERSION) return 0;
-  const release = skill === 0 && version >= RAID_Q_RELEASE_VERSION ? qReleases[hero] : undefined;
+export function projectileReleaseTicks(hero: RaidHero, skill: Skill) {
+  const release = skill === 0 ? qReleases[hero] : undefined;
   return release ?? releases[hero]?.[skill] ?? 0;
 }
 

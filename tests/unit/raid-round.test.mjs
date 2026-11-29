@@ -640,8 +640,12 @@ test('mixed cast inputs are rejected before a sequence number or a peer tick is 
   const peer = new RaidRound(players);
   const { actor } = players[0];
   const slot = host.slot(actor);
-  const move = { action: 'move', payload: { side: 0.5, walk: true } };
+  const move = { action: 'move', payload: { side: 0.5, brake: 1 } };
   const mixed = { action: 'cast', payload: { skill: 1, repeat: true, target: 'wagon' } };
+  assert.equal(
+    host.enqueue(actor, { seq: 1, action: 'move', payload: { side: 0.5, walk: true } }),
+    false,
+  );
   assert.equal(host.enqueue(actor, { seq: 1, ...mixed }), false);
   assert.ok(host.enqueue(actor, { seq: 1, ...move }));
   assert.equal(

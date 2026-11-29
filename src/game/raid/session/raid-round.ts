@@ -1,6 +1,6 @@
 import { readRaidCommand, type RaidCommand } from './raid-command.ts';
 import { RaidSimulation } from './raid-simulation.ts';
-import type { RaidReplayRecorder } from '../replay/raid-replay.ts';
+import type { RaidReplayRecorder } from '../replay/raid-replay-recorder.ts';
 import type { Skill } from '../raid-view.ts';
 import { ORIGINAL_HERO_IDS } from '../heroes/hero-id.ts';
 import { RaidMatch } from '../raid-match.ts';

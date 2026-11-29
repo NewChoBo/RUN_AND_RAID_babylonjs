@@ -22,10 +22,8 @@ import {
 } from '../../../content/raid/session/match-format.ts';
 import type { RaidCommandName } from '../../../game/raid/session/raid-command.ts';
 import { RaidSimulation } from '../../../game/raid/session/raid-simulation.ts';
-import {
-  RaidReplayRecorder,
-  type RaidReplaySource,
-} from '../../../game/raid/replay/raid-replay.ts';
+import type { RaidReplaySource } from '../../../game/raid/replay/raid-replay.ts';
+import { RaidReplayRecorder } from '../../../game/raid/replay/raid-replay-recorder.ts';
 import { loadRaidReplay, saveRaidRecord } from '../../../platform/browser/storage/raid-history.ts';
 import type { createRaidPlayback } from '../replay/raid-replay-playback.ts';
 import { showReplayError } from '../replay/raid-replay-controls.ts';

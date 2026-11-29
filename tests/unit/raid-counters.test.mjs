@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { matchWithRules, bossWithRules, legacy } from '../raid-rules-fixtures.mjs';
 import { RAID_LIGHTNING } from '../../src/content/raid/arena/boss-lightning.ts';
 import { activeSlow, applyCrowdControl, slow } from '../../src/game/raid/combat/raid-control.ts';
 import {
-  RaidBoss,
   RAID_COUNTERS,
   RAID_ELECTRIC_GRID,
   inElectricCell,
@@ -27,10 +27,10 @@ import {
   RAID_LANDING_IMPACT_VERSION,
   RAID_REFLECTING_LIGHTNING_VERSION,
   RAID_RILDIN_BACKSTEP_VERSION,
-} from '../../src/game/raid/raid-version.ts';
+} from '../../src/game/raid/replay/legacy/versions.ts';
 
 test('v53 low electricity warns and strikes on individual road cells', () => {
-  const boss = new RaidBoss(RAID_ADVANCING_LIGHTNING_VERSION);
+  const boss = bossWithRules(RAID_ADVANCING_LIGHTNING_VERSION);
   const runners = [8.4, 0, 0, -40, 0].map((z, slot) => ({
     slot,
     x: slot === 4 ? RAID_ELECTRIC_GRID.width : 0,
@@ -82,7 +82,7 @@ test('v53 low electricity warns and strikes on individual road cells', () => {
 });
 
 test('legacy pillar banks leave a safe flank and can hit airborne runners after the warning', () => {
-  const boss = new RaidBoss(43);
+  const boss = bossWithRules(43);
   const runners = [0, 1, 2, 3].map((slot) => ({ slot, x: 0, z: 0, respawn: slot === 3 ? 30 : 0 }));
   const hits = [];
   for (let tick = 204; tick < 348; tick++) {
@@ -159,7 +159,7 @@ test('aiming at the centre seam, landing damage and bot jumps all include only t
 });
 
 test('legacy four-slot targeting and alternating bank widths are preserved', () => {
-  const boss = new RaidBoss(43);
+  const boss = bossWithRules(43);
   const runners = [-6.6, -3.6, 3.6, 6.6].map((x, slot) => ({ slot, x, z: 0, respawn: 0 }));
   const low = [],
     pillar = [];
@@ -192,7 +192,7 @@ test('legacy four-slot targeting and alternating bank widths are preserved', () 
 });
 
 test('legacy bots jump the low tile, hold the open flank and return to their attack positions', () => {
-  const match = new RaidMatch(['longshot', 'hammer', 'rime', 'jade'], undefined, [], 43);
+  const match = matchWithRules(['longshot', 'hammer', 'rime', 'jade'], undefined, [], 43);
   const bot = match.runners[1],
     humans = new Set([0, 2, 3]);
   for (const r of match.runners) r.basic = 9999;
@@ -204,7 +204,7 @@ test('legacy bots jump the low tile, hold the open flank and return to their att
   let jumpedOverTile = false,
     dodgedPillars = false;
   while (match.tick < 330) {
-    driveRaidBots(
+    legacy.driveRaidBots(
       match,
       (slot, action, payload) => {
         if (action === 'move') match.move(slot, payload.side, payload.brake);
@@ -234,7 +234,7 @@ test('legacy bots jump the low tile, hold the open flank and return to their att
 test('legacy late discharges reverse at both flanks and always leave room to dodge', () => {
   const firstLate = 60 + Math.ceil((ROUND_TICKS / 2 - 60) / 144) * 144;
   for (const start of [firstLate, firstLate + 144]) {
-    const boss = new RaidBoss(43);
+    const boss = bossWithRules(43);
     const rows = new Map();
     for (let tick = start; tick < start + 144; tick++) {
       boss.step(
@@ -280,7 +280,7 @@ test('legacy late discharges reverse at both flanks and always leave room to dod
 });
 
 function formation(turn, runners, height = () => 0, rulesVersion) {
-  const boss = new RaidBoss(rulesVersion);
+  const boss = bossWithRules(rulesVersion);
   const { firstWarningTick, attackIntervalTicks } = RAID_LIGHTNING;
   const start = firstWarningTick + turn * attackIntervalTicks;
   const frames = [];
@@ -453,7 +453,15 @@ test('v55 replays the late blue ground wave closing and reopening its tracks', (
   );
   const initialRow = frames[0].cells[0].row;
   const { windup } = RAID_COUNTERS.low;
-  for (const [step, columns] of RAID_LIGHTNING.legacyLowCrossingRows.entries()) {
+  const expectedRows = [
+    [0, 1, 6, 7],
+    [1, 6],
+    [2, 5],
+    [3, 4],
+    [2, 5],
+    [1, 6],
+  ];
+  for (const [step, columns] of expectedRows.entries()) {
     const firstImpact = windup + step * RAID_LIGHTNING.ticksPerRow;
     const hazard = frames[firstImpact];
     assert.equal(hazard.green, false);

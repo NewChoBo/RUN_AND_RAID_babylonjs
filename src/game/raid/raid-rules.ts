@@ -1,5 +1,3 @@
-import { RAID_PARAPET_MOVEMENT_VERSION } from './raid-version.ts';
-
 export const RAID_HZ = 30;
 export const RAID_PING_VISIBLE_TICKS = 4 * RAID_HZ;
 export const RAID_KNOCKOUT_VISIBLE_TICKS = 4 * RAID_HZ;
@@ -23,15 +21,12 @@ export const RAID_PARAPET = {
   postCapWidth: 1.6,
   runnerClearance: 0.52,
 } as const;
-const legacyRunLimitX = RAID_ROAD_WIDTH / 2 - 2.4;
 // Leave body clearance from the innermost point of the repeating railing.
 export const RAID_RUN_LIMIT_X =
   RAID_ROAD_WIDTH / 2 +
   RAID_PARAPET.centreOffset -
   RAID_PARAPET.postCapWidth / 2 -
   RAID_PARAPET.runnerClearance;
-export const raidRunLimitX = (rulesVersion: number) =>
-  rulesVersion >= RAID_PARAPET_MOVEMENT_VERSION ? RAID_RUN_LIMIT_X : legacyRunLimitX;
 export const ROUND_MINUTES = 5;
 export const ROUND_TICKS = ROUND_MINUTES * 60 * RAID_HZ;
 export const WAGON_HP = 6300;
@@ -39,7 +34,6 @@ export const RAID_LOCOMOTION = {
   roadMetresPerSecond: 6,
   runMetresPerSecond: 2.8,
   walkMetresPerSecond: -4.2,
-  reverseGroundMetresPerSecond: 1.8,
   steeringDeadZone: 0.08,
   strafeMetresPerSecond: 4.8,
   brakeSeconds: 0.3,

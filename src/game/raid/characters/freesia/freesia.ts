@@ -5,7 +5,6 @@ import { RAID_REAR_Z, raidGroundPointAfter } from '../../movement/runner-motion.
 import { blind, slow } from '../../combat/raid-control.ts';
 import type { RaidPoint, Skill } from '../../raid-view.ts';
 import { field, bolt } from '../../skills/skill-effects.ts';
-import { RAID_PASSIVES_VERSION } from '../../raid-version.ts';
 
 const flowerGrace = { magicResistancePerPower: 0.25 } as const;
 type PlantedEffect = RaidPoint & { skill: Skill; tick: number };
@@ -15,7 +14,7 @@ class Freesia implements HeroEvents {
   decoy?: PlantedEffect;
   traps: PlantedEffect[] = [];
   defenseModifiers(c: HeroCombat) {
-    if (c.rulesVersion >= RAID_PASSIVES_VERSION && c.self.hero === 'freesia')
+    if (c.self.hero === 'freesia')
       return { magicResistance: c.stats.power * flowerGrace.magicResistancePerPower };
   }
   onBeforeHits(c: HeroCombat) {

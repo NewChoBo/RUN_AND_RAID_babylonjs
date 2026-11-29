@@ -14,18 +14,13 @@ import { heroCatalog, raidBattleStats } from '../heroes/hero-catalog.ts';
 import type { HeroStats, HeroView } from '../heroes/hero-definition.ts';
 import type { RaidHero } from '../heroes/hero-id.ts';
 import { JET_CAPACITY } from '../movement/air-movement.ts';
-import { raidRunLimitX } from '../raid-rules.ts';
-import { RAID_LOADOUT_VERSION } from '../raid-version.ts';
+import { RAID_RUN_LIMIT_X } from '../raid-rules.ts';
 import type { Runner } from '../raid-view.ts';
 
 const emptyView: HeroView = Object.freeze({});
 
-function battleLoadout(
-  hero: RaidHero,
-  selected: RaidBattleLoadout | undefined,
-  version: number,
-): RaidBattleLoadout {
-  if (!selected || version < RAID_LOADOUT_VERSION) return normalizeRaidRageLoadout(hero, selected);
+function battleLoadout(hero: RaidHero, selected: RaidBattleLoadout | undefined): RaidBattleLoadout {
+  if (!selected) return normalizeRaidRageLoadout(hero, selected);
   const ranks: SkillRanks | undefined = isSkillRanks(selected.ranks)
     ? [...selected.ranks]
     : undefined;
@@ -47,7 +42,6 @@ const makeRunner = (
   slot: number,
   view: () => HeroView,
   rageLoadout: RaidBattleLoadout,
-  runLimitX: number,
   statOverrides?: Partial<HeroStats>,
 ): Runner => {
   const modifiers = draftModifiers(hero, rageLoadout);
@@ -64,7 +58,7 @@ const makeRunner = (
     hero,
     slot,
     team: raidTeamOfSlot(slot),
-    runLimitX,
+    runLimitX: RAID_RUN_LIMIT_X,
     ...raidSpawn(slot),
     hp: stats.hp,
     rage: 0,
@@ -76,7 +70,6 @@ const makeRunner = (
     side: 0,
     brake: 0,
     retreat: false,
-    walkBackward: false,
     appliedBrake: 0,
     jumping: 0,
     air: null,
@@ -112,7 +105,6 @@ const makeRunner = (
 export function createRaidRunnerRoster(
   hero: RaidHero | readonly RaidHero[],
   loadouts: readonly RaidBattleLoadout[],
-  rulesVersion: number,
   statOverrides?: Readonly<Partial<Record<number, Partial<HeroStats>>>>,
 ) {
   const heroes =
@@ -130,8 +122,7 @@ export function createRaidRunnerRoster(
       id,
       slot,
       () => runtimes[slot]!.events.view ?? emptyView,
-      battleLoadout(id, loadouts[slot], rulesVersion),
-      raidRunLimitX(rulesVersion),
+      battleLoadout(id, loadouts[slot]),
       statOverrides?.[slot],
     ),
   );

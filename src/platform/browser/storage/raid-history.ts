@@ -1,7 +1,7 @@
 import { RAID_ROOM_CAPACITY } from '../../../content/raid/session/match-format.ts';
 import { HERO_IDS, type RaidHero } from '../../../game/raid/heroes/hero-id.ts';
-import { isRaidReplayTape, type RaidReplayTape } from '../../../game/raid/replay/raid-replay.ts';
-import { isSupportedRaidReplayVersion } from '../../../game/raid/raid-version.ts';
+import type { RaidReplayTape } from '../../../game/raid/replay/raid-replay.ts';
+import { isSupportedRaidReplayVersion } from '../../../game/raid/replay/legacy/versions.ts';
 import type { RaidView } from '../../../game/raid/raid-view.ts';
 
 export const RAID_HISTORY_LIMIT = 20;
@@ -124,7 +124,9 @@ export async function loadRaidReplay(id: string) {
     const data = replays.get(id);
     return (): [unknown, unknown] => [row.result, data.result];
   });
-  if (!isSummary(record) || !isRaidReplayTape(tape)) return null;
+  if (!isSummary(record)) return null;
+  const { isRaidReplayTape } = await import('../../../game/raid/replay/raid-replay.ts');
+  if (!isRaidReplayTape(tape)) return null;
   if (tape.version !== record.replayVersion || !matchesSummary(tape, record)) return null;
   return {
     summary: displaySummary(record),

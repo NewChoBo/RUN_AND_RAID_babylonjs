@@ -151,11 +151,7 @@ export function isHero(value: unknown): value is RaidHero {
   return HERO_IDS.some((hero) => hero === value);
 }
 
-export function isBattleLoadout(
-  hero: unknown,
-  value: unknown,
-  legacy = false,
-): value is RaidBattleLoadout {
+export function isBattleLoadout(hero: unknown, value: unknown): value is RaidBattleLoadout {
   if (!isHero(hero) || !value || typeof value !== 'object' || Array.isArray(value)) return false;
   return Object.entries(value).every(([key, field]) => {
     if (key === 'counterRank')
@@ -163,7 +159,7 @@ export function isBattleLoadout(
     if (key === 'iceShieldRank')
       return hero === 'froze' && Number.isInteger(field) && field >= 1 && field <= 4;
     if (key === 'swiftRageBonus') return hero === 'swift' && typeof field === 'boolean';
-    if (legacy || !hasDraftCatalog(hero)) return false;
+    if (!hasDraftCatalog(hero)) return false;
     if (key === 'ranks') return isSkillRanks(field);
     if (key === 'gear') return isGearPage(field);
     return key === 'skinOption' && !!draftSkinOption(hero, field);

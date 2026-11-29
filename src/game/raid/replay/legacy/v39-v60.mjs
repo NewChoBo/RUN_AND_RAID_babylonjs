@@ -7230,4 +7230,4 @@ var RaidSimulation = class {
 		this.match.step(guidedSlot);
 	}
 };
-export { RaidBoss, RaidMatch, RaidSimulation, createRaidFeature, driveRaidBots, raidRunnerHeight, raidRunnerPositionAfter };
+export { RaidBoss, RaidFields, RaidMatch, RaidSimulation, createRaidFeature, driveRaidBots, raidMovementFacing, raidRunnerHeight, raidRunnerPositionAfter };

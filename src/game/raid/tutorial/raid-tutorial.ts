@@ -55,7 +55,7 @@ export class RaidTutorial {
 
   #newMatch() {
     const { roster, opponentSlot, opponentStats } = RAID_TUTORIAL_MATCH;
-    const match = new RaidMatch(roster, this.#playerAspect, [], undefined, {
+    const match = new RaidMatch(roster, this.#playerAspect, [], {
       [opponentSlot]: opponentStats,
     });
     return new RaidSimulation(match, humans);

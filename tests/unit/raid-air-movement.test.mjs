@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { legacy, matchWithRules } from '../raid-rules-fixtures.mjs';
 import { RaidMatch, raidRunnerHeight, HEROES } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { JET_CAPACITY, RAID_JUMP_TICKS } from '../../src/game/raid/movement/air-movement.ts';
 import {
   isSupportedRaidReplayVersion,
   RAID_LONGSHOT_AIR_STEERING_VERSION,
-} from '../../src/game/raid/raid-version.ts';
+} from '../../src/game/raid/replay/legacy/versions.ts';
 
 function practice(hero, version) {
-  const match = new RaidMatch(hero, undefined, [], version);
+  const match = matchWithRules(hero, undefined, [], version);
   for (const r of match.runners) r.basic = 1000;
   return {
     match,
@@ -58,24 +59,24 @@ test('Rolling Shot reaches the double-jump apex and preserves its former height 
   const doubleJumpApex = raidRunnerHeight(r);
   while (r.air) step(1);
 
-  function rollingShotApex({ match, r, step }) {
+  function rollingShotApex({ match, r, step }, height = raidRunnerHeight) {
     assert.ok(match.cast(0, 2));
-    let peak = raidRunnerHeight(r);
+    let peak = height(r);
     const ticks = r.dash.ticks;
     for (let i = 0; i < ticks; i++) {
-      peak = Math.max(peak, raidRunnerHeight(r, 0.5));
+      peak = Math.max(peak, height(r, 0.5));
       step(1);
-      peak = Math.max(peak, raidRunnerHeight(r));
+      peak = Math.max(peak, height(r));
     }
     assert.equal(r.dash, null);
-    assert.equal(raidRunnerHeight(r), 0);
+    assert.equal(height(r), 0);
     return peak;
   }
 
   assert.ok(Math.abs(rollingShotApex(current) - doubleJumpApex) < 1e-6);
   assert.ok(isSupportedRaidReplayVersion(RAID_LONGSHOT_AIR_STEERING_VERSION));
-  const legacy = practice('longshot', RAID_LONGSHOT_AIR_STEERING_VERSION);
-  assert.equal(rollingShotApex(legacy), 2.1);
+  const archived = practice('longshot', RAID_LONGSHOT_AIR_STEERING_VERSION);
+  assert.equal(rollingShotApex(archived, legacy.raidRunnerHeight), 2.1);
 });
 
 test('Hof spends fuel only under thrust, can release and resume, and refills on the ground', () => {

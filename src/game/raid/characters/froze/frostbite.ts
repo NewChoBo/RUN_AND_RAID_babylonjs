@@ -32,12 +32,11 @@ export class Frostbite implements HeroEvents {
     if (
       this.view.guardUntil <= c.tick() ||
       hit.rule?.piercesShield ||
-      (!(c.rulesVersion >= 42 && hit.bossLightning) &&
-        (hit.skill === undefined || (c.rulesVersion >= 41 && damageType !== 'magic')))
+      (!hit.bossLightning && (hit.skill === undefined || damageType !== 'magic'))
     )
       return false;
     this.view.guardUntil = 0;
-    if (c.rulesVersion >= 42) this.view.iceBladesUntil = c.tick() + counter.durationTicks;
+    this.view.iceBladesUntil = c.tick() + counter.durationTicks;
     return true;
   }
   onBeforeHits(c: HeroCombat) {

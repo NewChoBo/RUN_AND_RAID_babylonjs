@@ -17,7 +17,6 @@ import {
   raidPointAlongDirection,
   raidSteeringYaw,
 } from '../movement/raid-movement-input.ts';
-import { RAID_LANDING_IMPACT_VERSION } from '../raid-version.ts';
 
 export interface TargetRead extends CombatRead {
   targetPoint(id: RaidTarget, from?: RaidPoint): RaidPoint | null;
@@ -36,7 +35,7 @@ export function resolveSkill(
   rawDirection?: RaidDirection,
 ) {
   const { kind, attack } = rule;
-  const steering = usesSteering(rule, combat.rulesVersion);
+  const steering = usesSteering(rule);
   const area = attackArea(attack);
   const { range, radius } = measureSkill(rule, combat, skill);
   const target = kind === 'target' || kind === 'ward' ? id : undefined;
@@ -126,10 +125,7 @@ export function resolveSkill(
     distance: metres,
     target,
     landing,
-    landingImpact:
-      landing && combat.rulesVersion >= RAID_LANDING_IMPACT_VERSION
-        ? raidGroundPointAfter(landing, RAID_LEAP_TICKS)
-        : undefined,
+    landingImpact: landing && raidGroundPointAfter(landing, RAID_LEAP_TICKS),
     flight: attack.kind === 'projectile' ? attack.flight : undefined,
     dash:
       'travelTicks' in rule
@@ -161,9 +157,8 @@ export function castInput(
   rule: SkillInfo,
   runner: RaidPoint,
   input: SkillInput | undefined,
-  rulesVersion: number,
 ): { point: RaidPoint | null; target?: RaidTarget; direction?: RaidDirection } | null {
-  if (usesSteering(rule, rulesVersion)) return input === undefined ? { point: null } : null;
+  if (usesSteering(rule)) return input === undefined ? { point: null } : null;
   switch (rule.kind) {
     case 'pulse':
       return input === undefined ? { point: null } : null;

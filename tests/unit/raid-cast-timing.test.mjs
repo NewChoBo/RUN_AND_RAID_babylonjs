@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { matchWithRules } from '../raid-rules-fixtures.mjs';
 import { attackTiming } from '../../src/content/raid/balance/attack-timing.ts';
-import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 
 function advanceTo(match, tick) {
   while (match.tick < tick) match.step();
 }
 
 function lineup(version) {
-  const match = new RaidMatch(['hammer', 'jade', 'rend', 'bastion'], undefined, [], version);
+  const match = matchWithRules(['hammer', 'jade', 'rend', 'bastion'], undefined, [], version);
   for (const runner of match.runners)
     Object.assign(runner, { basic: 300, brake: 0.4, appliedBrake: 0.4 });
   const [hammer, ally, target, splash] = match.runners;
@@ -113,7 +113,7 @@ const qProjectiles = [
 ];
 
 function castQ(hero, metres, version) {
-  const match = new RaidMatch([hero, 'jade', 'rend', 'bastion'], undefined, [], version);
+  const match = matchWithRules([hero, 'jade', 'rend', 'bastion'], undefined, [], version);
   for (const runner of match.runners)
     Object.assign(runner, { basic: 300, brake: 0.4, appliedBrake: 0.4, x: 0, z: -15 });
   const target = match.runners[2];

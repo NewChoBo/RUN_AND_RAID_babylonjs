@@ -1,13 +1,11 @@
 import { attackTiming } from '../../../content/raid/balance/attack-timing.ts';
 import type { RaidAction, RaidAim, RaidPoint, RaidRunner } from '../raid-view.ts';
-import { raidSteeringYaw } from './raid-movement-input.ts';
 
 export function raidMovementFacing(runner: RaidRunner) {
-  return runner.walkBackward ? raidSteeringYaw(runner) : runner.side * 0.25;
+  return runner.side * 0.25;
 }
 
 export function raidActionTicks(a: RaidAction) {
-  // Older Full Moon replays follow the preceding sword pose through its final frame.
   if (a.hero === 'kaiken' && (a.skill === 0 || a.skill === 1))
     return attackTiming.kaiken.swordEnd[a.skill];
   return a.skill === 'basic' ? 10 : a.skill === 3 ? 24 : 16;

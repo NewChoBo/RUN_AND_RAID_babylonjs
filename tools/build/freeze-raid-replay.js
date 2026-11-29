@@ -32,10 +32,12 @@ try {
     [
       "export { RaidMatch } from './src/game/raid/raid-match.ts';",
       "export { RaidBoss } from './src/game/raid/arena/raid-boss.ts';",
+      "export { RaidFields } from './src/game/raid/combat/active-fields.ts';",
       "export { RaidSimulation } from './src/game/raid/session/raid-simulation.ts';",
       "export { createRaidFeature } from './src/game/raid/session/raid-feature.ts';",
       "export { driveRaidBots } from './src/game/raid/bots/raid-bots.ts';",
       "export { raidRunnerHeight, raidRunnerPositionAfter } from './src/game/raid/movement/runner-motion.ts';",
+      "export { raidMovementFacing } from './src/game/raid/movement/raid-facing.ts';",
     ].join('\n'),
   );
   const result = await build({

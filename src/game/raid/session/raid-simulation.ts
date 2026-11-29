@@ -3,7 +3,7 @@ import { driveRaidBots } from '../bots/raid-bots.ts';
 import { createRaidFeature, type RaidPlayer } from './raid-feature.ts';
 import type { RaidCommand, RaidCommandName } from './raid-command.ts';
 import type { RaidMatch } from '../raid-match.ts';
-import type { RaidReplayRecorder } from '../replay/raid-replay.ts';
+import type { RaidReplayRecorder } from '../replay/raid-replay-recorder.ts';
 
 /** One rules session per match. Its caller supplies human orders and decides when a tick is due. */
 export class RaidSimulation {

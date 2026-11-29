@@ -6,7 +6,6 @@ import { actionLocked } from '../combat/raid-control.ts';
 import type { RaidHeroDefinition, HeroStats } from './hero-definition.ts';
 import { HERO_IDS, heroKit, type HeroKit, type RaidHero } from './hero-id.ts';
 import type { Skill, RaidRunner } from '../raid-view.ts';
-import { RAID_RULES_VERSION } from '../raid-version.ts';
 import { usesSteering } from '../skills/skill-rule.ts';
 import { hammer } from '../characters/hammer/hammer.ts';
 import { froze } from '../characters/froze/froze.ts';
@@ -77,19 +76,16 @@ export function raidReducedCooldown(ticks: number, modifiers: RaidEquipmentModif
 }
 export const raidBasicReach = (runner: RaidRunner, tick: number) =>
   heroCatalog[runner.hero].basicReach(runner, tick);
-export function raidAimKind(hero: RaidHero, skill: Skill, rulesVersion = RAID_RULES_VERSION) {
+export function raidAimKind(hero: RaidHero, skill: Skill) {
   const rule = raidSkill(hero, skill);
-  return usesSteering(rule, rulesVersion) ? 'pulse' : rule.kind;
+  return usesSteering(rule) ? 'pulse' : rule.kind;
 }
 export function raidProjectileProfile(hero: RaidHero, skill: Skill) {
   const { attack } = raidSkill(hero, skill);
   return attack.kind === 'projectile' ? attack.flight : undefined;
 }
-export const raidRunnerAimKind = (
-  runner: RaidRunner,
-  skill: Skill,
-  rulesVersion = RAID_RULES_VERSION,
-) => raidAimKind(runner.hero, skill, rulesVersion);
+export const raidRunnerAimKind = (runner: RaidRunner, skill: Skill) =>
+  raidAimKind(runner.hero, skill);
 export const isRaidLeap = (hero: RaidHero, skill: Skill) => raidAimKind(hero, skill) === 'leap';
 export const isRaidSpinCancel = (runner: RaidRunner, skill: Skill) =>
   runner.spin?.skill === skill && !!runner.spin.cancelCue;

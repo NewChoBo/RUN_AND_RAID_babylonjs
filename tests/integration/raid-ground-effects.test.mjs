@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { bossWithRules } from '../raid-rules-fixtures.mjs';
 import { NullEngine, Scene, Vector3 } from '@babylonjs/core';
 import { RaidMatch, raidRespawnTicks, raidRoadTravel } from '../../src/game/raid/raid-match.ts';
 import { createRaidCounterVisual } from '../../src/platform/babylon/raid/arena/raid-counter-visual.ts';
@@ -549,7 +550,7 @@ test('straight and zigzag volleys keep their palette while only the leading pill
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const draw = createRaidCounterVisual(scene);
-  const boss = new RaidBoss(43);
+  const boss = bossWithRules(43);
   const runners = new RaidMatch().runners;
   const samples = new Map();
   for (let tick = 1; tick < ROUND_TICKS; tick++) {

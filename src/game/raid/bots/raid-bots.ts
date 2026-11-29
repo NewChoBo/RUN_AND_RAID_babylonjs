@@ -1,5 +1,4 @@
 import { actionLocked } from '../combat/raid-control.ts';
-import { RAID_LANDING_IMPACT_VERSION, RAID_REVERSE_MOVEMENT_VERSION } from '../raid-version.ts';
 import { raidMovementInput } from '../movement/raid-movement-input.ts';
 import { wagonCenter, wagonContact } from '../arena/wagon.ts';
 import {
@@ -11,7 +10,6 @@ import {
 } from '../arena/raid-boss.ts';
 import {
   RAID_STRAFE_SPEED,
-  raidGroundPointAfter,
   raidLeapLanding,
   raidRunnerPositionAfter,
 } from '../movement/runner-motion.ts';
@@ -108,15 +106,7 @@ function pillarEscapeX(
 export function driveRaidBots(
   view: Pick<
     RaidMatch,
-    | 'runners'
-    | 'damage'
-    | 'tick'
-    | 'hazard'
-    | 'calls'
-    | 'canTarget'
-    | 'canShield'
-    | 'skillRange'
-    | 'rulesVersion'
+    'runners' | 'damage' | 'tick' | 'hazard' | 'calls' | 'canTarget' | 'canShield' | 'skillRange'
   >,
   send: RaidOrder,
   humanSlots: ReadonlySet<number> = soloSlot,
@@ -172,11 +162,7 @@ export function driveRaidBots(
       ? movementCall === 'retreat'
       : !keepDistance && !target && partner.respawn > 0 && r.hp < 40 && r.z > 0;
     const brake = !movementCall && keepDistance ? 0.4 : Number(retreat);
-    send(
-      r.slot,
-      'move',
-      raidMovementInput(side, brake, retreat && view.rulesVersion >= RAID_REVERSE_MOVEMENT_VERSION),
-    );
+    send(r.slot, 'move', raidMovementInput(side, brake, retreat));
     const evade = counter?.kind === 'low' && arrival <= 16;
     if (evade) send(r.slot, 'jump', r.jetFuel !== undefined ? true : undefined);
     else if (r.air?.thrust) send(r.slot, 'jump', false);
@@ -209,10 +195,7 @@ export function driveRaidBots(
       },
       leapRange.range,
     );
-    const landing =
-      view.rulesVersion >= RAID_LANDING_IMPACT_VERSION
-        ? raidLeapLanding(leapAim, r.runLimitX)
-        : raidGroundPointAfter(leapAim, RAID_LEAP_TICKS);
+    const landing = raidLeapLanding(leapAim, r.runLimitX);
     const landingGap = Math.hypot(leapTarget.x - landing.x, leapTarget.z - landing.z);
     const canLeap = leap.kind === 'leap' && !r.jumping && landingGap <= leapRange.radius;
     const pulse = view.skillRange(r.slot, 0);
@@ -295,7 +278,7 @@ export function driveRaidBots(
       skill = 2;
     else continue;
     if (raidSkill(r.hero, skill).requiresJump && !r.jumping) send(r.slot, 'jump');
-    const kind = raidAimKind(r.hero, skill, view.rulesVersion);
+    const kind = raidAimKind(r.hero, skill);
     if (kind === 'leap') send(r.slot, 'cast', { skill, ...leapAim });
     else if (kind === 'field') {
       const { range, radius } = view.skillRange(r.slot, skill);

@@ -9,10 +9,8 @@ import {
   type Mesh,
   type Scene,
 } from '@babylonjs/core';
-import {
-  raidGroundPointAfter,
-  raidRunnerHeight,
-} from '../../../../game/raid/movement/runner-motion.ts';
+import { raidGroundPointAfter } from '../../../../game/raid/movement/runner-motion.ts';
+import { raidRunnerHeight } from '../../../../game/raid/movement/raid-view-motion.ts';
 import { raidVisualRunnerPosition } from '../../../../platform/babylon/raid/arena/raid-ending-view.ts';
 import { RAID_HZ } from '../../../../game/raid/raid-rules.ts';
 import { wagonContact } from '../../../../game/raid/arena/wagon.ts';

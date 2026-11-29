@@ -2,7 +2,6 @@ import { hofTuning } from './tuning.ts';
 import { silence, slow } from '../../combat/raid-control.ts';
 import { turretActive, type RaidDamageTarget } from '../../combat/raid-turret.ts';
 import { distance, RAID_HZ } from '../../raid-rules.ts';
-import { RAID_HOF_TURRET_LIFETIME_VERSION } from '../../raid-version.ts';
 import type { RaidPoint, RaidRunner, RaidTarget } from '../../raid-view.ts';
 import { noAttack } from '../../skills/attack-rule.ts';
 import {
@@ -58,15 +57,13 @@ class Workshop {
       id: ++this.sequence,
       placed: tick,
       next: tick + placement.setupTicks,
-      ...(c.rulesVersion >= RAID_HOF_TURRET_LIFETIME_VERSION && {
-        vitals: {
-          team: c.self.team,
-          maxHp: hp,
-          hp,
-          expiresAt: tick + placement.lifetimeTicks,
-          contactRadius: placement.contactRadius,
-        },
-      }),
+      vitals: {
+        team: c.self.team,
+        maxHp: hp,
+        hp,
+        expiresAt: tick + placement.lifetimeTicks,
+        contactRadius: placement.contactRadius,
+      },
     });
     c.record(slot, point, 'ground');
   }

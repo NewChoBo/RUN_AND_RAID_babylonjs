@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RaidMatch } from '../../src/game/raid/raid-match.ts';
+import { legacy, matchWithRules } from '../raid-rules-fixtures.mjs';
 import { RaidFields } from '../../src/game/raid/combat/active-fields.ts';
 import {
   raidRespawnTicks,
@@ -12,7 +12,7 @@ import {
 } from '../../src/features/raid/combat-feedback/raid-health-meter.ts';
 
 function arena(heroes, version) {
-  const match = new RaidMatch(heroes, undefined, [], version);
+  const match = matchWithRules(heroes, undefined, [], version);
   for (const r of match.runners)
     Object.assign(r, { x: -1.6, z: -6, brake: 0.4, appliedBrake: 0.4, basic: 10000 });
   return match;
@@ -128,21 +128,24 @@ test('a poisoned basic on the revival tick cannot damage the runner or consume t
 });
 
 test('both damage and control-only field pulses respect the revival window', (t) => {
-  const place = RaidFields.prototype.place;
   // The shared field runner also supports pulses with no damage event to intercept.
-  for (const controlOnly of [false, true]) {
-    if (controlOnly)
-      t.mock.method(
-        RaidFields.prototype,
-        'place',
-        function (caster, skill, tick, point, radius, pulse) {
-          return place.call(this, caster, skill, tick, point, radius, {
-            ...pulse,
-            effect: { kind: 'controlEnemies', control: pulse.effect.hit.control },
-          });
-        },
-      );
-    for (const version of [42, 43]) {
+  for (const [version, fields] of [
+    [42, legacy.RaidFields],
+    [undefined, RaidFields],
+  ]) {
+    const place = fields.prototype.place;
+    for (const controlOnly of [false, true]) {
+      if (controlOnly)
+        t.mock.method(
+          fields.prototype,
+          'place',
+          function (caster, skill, tick, point, radius, pulse) {
+            return place.call(this, caster, skill, tick, point, radius, {
+              ...pulse,
+              effect: { kind: 'controlEnemies', control: pulse.effect.hit.control },
+            });
+          },
+        );
       const match = arena(['froze', 'jade', 'abyss', 'flare'], version);
       const [runner] = match.runners;
       const hp = runner.hp;

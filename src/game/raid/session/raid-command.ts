@@ -67,22 +67,8 @@ export function readRaidCommand(
     return null;
   }
   if (!record(value)) return null;
-  if (action === 'move') {
-    if (isRaidMovementInput(value))
-      return {
-        action,
-        payload: raidMovementInput(value.side, value.brake, value.retreat === true),
-      };
-    if (
-      !('brake' in value) &&
-      'side' in value &&
-      'walk' in value &&
-      typeof value.walk === 'boolean'
-    ) {
-      const legacy = { side: value.side, brake: Number(value.walk) };
-      if (isRaidMovementInput(legacy)) return { action, payload: legacy };
-    }
-  }
+  if (action === 'move' && isRaidMovementInput(value))
+    return { action, payload: raidMovementInput(value.side, value.brake, value.retreat === true) };
   if (action === 'cast') {
     const payload = readCast(value, seats);
     if (payload) return { action, payload };

@@ -81,7 +81,6 @@ export interface HeroView {
   readonly rootDuration?: number;
 }
 export interface CombatRead {
-  readonly rulesVersion: number;
   readonly self: RaidRunner;
   tick(): number;
   readonly stats: HeroStats;

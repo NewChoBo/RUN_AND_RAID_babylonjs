@@ -1,7 +1,7 @@
 import { Color3, Mesh, MeshBuilder, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
 import { wagonCenter } from '../../../../game/raid/arena/wagon.ts';
 import type { RaidPoint, RaidView } from '../../../../game/raid/raid-view.ts';
-import { raidRunnerHeight } from '../../../../game/raid/movement/runner-motion.ts';
+import { raidRunnerHeight } from '../../../../game/raid/movement/raid-view-motion.ts';
 
 export function createQuarryMarks(scene: Scene) {
   const mask = new Texture('./assets/raid/combat-feedback/particles/spark_05.png', scene);

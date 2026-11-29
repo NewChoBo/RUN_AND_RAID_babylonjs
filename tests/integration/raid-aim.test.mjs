@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { matchWithRules } from '../raid-rules-fixtures.mjs';
 import {
   FreeCamera,
   Matrix,
@@ -13,7 +14,7 @@ import {
 import { hitRaidTarget, nearestRaidTarget } from '../../src/features/raid/aim/raid-target-pick.ts';
 import { createRaidAimGuide } from '../../src/features/raid/aim/raid-aim-guide.ts';
 import { pickRaidGroundAim } from '../../src/features/raid/aim/raid-ground-aim.ts';
-import { RAID_PASSIVES_VERSION } from '../../src/game/raid/raid-version.ts';
+import { RAID_PASSIVES_VERSION } from '../../src/game/raid/replay/legacy/versions.ts';
 import { RaidMatch, raidRunnerHeight, WAGON } from '../../src/game/raid/raid-match.ts';
 import { RAID_LEAP_TICKS, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { RAID_FRONT_Z } from '../../src/game/raid/movement/runner-motion.ts';
@@ -243,7 +244,7 @@ test('cast range extends beyond the movement boundary while the dash path and le
     const z = positions.filter((_, index) => index % 3 === 2);
     return boundary.position.z + Math.max(...z) * boundary.scaling.z;
   };
-  const match = new RaidMatch('rildin', undefined, [], RAID_PASSIVES_VERSION);
+  const match = matchWithRules('rildin', undefined, [], RAID_PASSIVES_VERSION);
   const runner = match.runners[0];
   Object.assign(runner, { x: 0, z: RAID_FRONT_Z - 0.2 });
   const dash = match.previewSkill(0, 2, { x: 1, z: WAGON.z });

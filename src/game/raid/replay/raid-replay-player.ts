@@ -1,9 +1,9 @@
 import { RaidMatch, standardAspect } from '../raid-match.ts';
 import { RAID_RULES_VERSION } from '../raid-version.ts';
 import { RaidSimulation } from '../session/raid-simulation.ts';
-import type { RaidView } from '../raid-view.ts';
+import { RAID_VIEW_MOTION, type RaidView } from '../raid-view.ts';
 import type { RaidCommandName } from '../session/raid-command.ts';
-import { isRaidReplayTape, type RaidReplayTape } from './raid-replay.ts';
+import { isRaidReplayTape, replayCommandPayload, type RaidReplayTape } from './raid-replay.ts';
 
 interface PlaybackSimulation {
   readonly match: RaidView;
@@ -24,11 +24,12 @@ export async function createRaidReplayPlayer(tape: RaidReplayTape): Promise<Raid
     );
   }
   const legacy = await import('./legacy/v39-v60.mjs');
-  return new RaidReplayPlayer(
-    tape,
-    (aspect) =>
-      new legacy.RaidSimulation(new legacy.RaidMatch(heroes, aspect, loadouts, version), humans),
-  );
+  return new RaidReplayPlayer(tape, (aspect) => {
+    const match = new legacy.RaidMatch(heroes, aspect, loadouts, version);
+    for (const runner of match.runners)
+      Object.defineProperty(runner, RAID_VIEW_MOTION, { value: legacy, enumerable: true });
+    return new legacy.RaidSimulation(match, humans);
+  });
 }
 
 /** Seeking backwards rebuilds transient state such as queued hits, cooldowns and AI. */
@@ -69,7 +70,13 @@ export class RaidReplayPlayer {
       while (this.#cursor < events.length && events[this.#cursor]!.tick === this.match.tick) {
         const event = events[this.#cursor++]!;
         if ('aspect' in event) this.#aspect = event.aspect;
-        else if (!this.#simulation.dispatch(event.slot, event.action, event.payload))
+        else if (
+          !this.#simulation.dispatch(
+            event.slot,
+            event.action,
+            replayCommandPayload(event.action, event.payload),
+          )
+        )
           throw new Error('Recorded raid order could not be replayed');
       }
       this.#simulation.step();

@@ -16,7 +16,7 @@ import type { RaidRunner, RaidTarget, RaidView, Runner } from '../../../../game/
 import {
   raidRunnerHeight,
   raidRunnerPositionAfter,
-} from '../../../../game/raid/movement/runner-motion.ts';
+} from '../../../../game/raid/movement/raid-view-motion.ts';
 import { wagonContact } from '../../../../game/raid/arena/wagon.ts';
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };

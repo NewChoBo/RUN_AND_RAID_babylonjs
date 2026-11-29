@@ -9,11 +9,10 @@ import { noAttack } from '../../skills/attack-rule.ts';
 import { RAID_HZ } from '../../raid-rules.ts';
 import { taunt } from '../../combat/raid-control.ts';
 import { RaidEffectKind } from '../../combat/raid-effect-kind.ts';
-import { RAID_PASSIVES_VERSION, RAID_REVERSE_MOVEMENT_VERSION } from '../../raid-version.ts';
 import { raidPointAlongDirection } from '../../movement/raid-movement-input.ts';
 import type { RaidPoint } from '../../raid-view.ts';
 
-const modeBarrier = { hpRatio: 0.05, seconds: 2, legacyAmount: 10 } as const;
+const modeBarrier = { hpRatio: 0.05, seconds: 2 } as const;
 
 class Magnus implements HeroEvents {
   readonly view = { shieldMode: false };
@@ -63,7 +62,7 @@ export const magnus = defineHero(
   [
     {
       kind: 'pulse',
-      steeringSince: RAID_REVERSE_MOVEMENT_VERSION,
+      steeringCast: true,
       dashImpact: true,
       attack: {
         kind: 'none',
@@ -118,10 +117,7 @@ export const magnus = defineHero(
       apply(c, cast, state) {
         state.changeMode(c);
         state.openingStrike = !state.view.shieldMode;
-        const barrier =
-          c.rulesVersion >= RAID_PASSIVES_VERSION
-            ? Math.round(c.stats.hp * modeBarrier.hpRatio)
-            : modeBarrier.legacyAmount;
+        const barrier = Math.round(c.stats.hp * modeBarrier.hpRatio);
         c.barrier(c.self.slot, barrier, modeBarrier.seconds * RAID_HZ);
         c.record(cast.skill, c.self);
       },

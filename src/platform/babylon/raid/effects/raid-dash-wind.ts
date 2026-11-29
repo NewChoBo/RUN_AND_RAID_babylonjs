@@ -14,7 +14,7 @@ import type { RaidView, Skill } from '../../../../game/raid/raid-view.ts';
 import {
   raidRunnerHeight,
   raidRunnerPositionAfter,
-} from '../../../../game/raid/movement/runner-motion.ts';
+} from '../../../../game/raid/movement/raid-view-motion.ts';
 
 const rushSkill: Partial<Record<RaidHero, Skill>> = {
   swift: 1,

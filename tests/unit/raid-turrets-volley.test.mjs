@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { matchWithRules } from '../raid-rules-fixtures.mjs';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
-import { RaidMatch, raidRunnerHeight, WAGON } from '../../src/game/raid/raid-match.ts';
+import { raidRunnerHeight, WAGON } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { RAID_HZ, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { wagonContact } from '../../src/game/raid/arena/wagon.ts';
@@ -11,10 +12,10 @@ import {
   isSupportedRaidReplayVersion,
   RAID_LONGSHOT_ROLLING_SHOT_HEIGHT_VERSION,
   RAID_PARAPET_MOVEMENT_VERSION,
-} from '../../src/game/raid/raid-version.ts';
+} from '../../src/game/raid/replay/legacy/versions.ts';
 
 function arena(roster, version, loadouts = []) {
-  const m = new RaidMatch(roster, undefined, loadouts, version);
+  const m = matchWithRules(roster, undefined, loadouts, version);
   for (const r of m.runners)
     Object.assign(r, { basic: 10000, x: 0, z: 0, brake: 0.4, appliedBrake: 0.4 });
   return m;

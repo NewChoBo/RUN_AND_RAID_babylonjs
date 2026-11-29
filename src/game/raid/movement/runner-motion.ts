@@ -39,51 +39,36 @@ export const raidLeapHeight = (fraction: number) =>
   RAID_LOCOMOTION.leapApexMetres * 4 * fraction * (1 - fraction);
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const aerialTravelFraction = (age: number) => clamp((age - 3) / 33, 0, 1);
-const legacyAerialVolleyApexMetres = 2.1;
 // Metres per second relative to the wagon, from a free run to full braking.
 const {
   runMetresPerSecond: RUN_SPEED,
   walkMetresPerSecond: BRAKE_SPEED,
-  reverseGroundMetresPerSecond: REVERSE_SPEED,
   roadMetresPerSecond: ROAD_SPEED,
 } = RAID_LOCOMOTION;
 export const RAID_STRAFE_SPEED = RAID_LOCOMOTION.strafeMetresPerSecond;
 const brakeRange = RUN_SPEED - BRAKE_SPEED;
 const forwardSpeed = (brake: number) => RUN_SPEED - brakeRange * brake;
-const fullRetreatBrake = (RUN_SPEED + ROAD_SPEED + REVERSE_SPEED) / brakeRange;
 
 /** Intended stride speed over the road, before lane bounds and combat statuses. */
 export function raidGroundRunSpeed(brake: number, side: number) {
   return Math.hypot(forwardSpeed(brake) + ROAD_SPEED, side * RAID_STRAFE_SPEED);
 }
 
-function brakeDemand(r: RaidRunner) {
-  // Version 50's backward walk also had to make up the road scroll.
-  return r.walkBackward ? (RUN_SPEED + ROAD_SPEED + REVERSE_SPEED * r.brake) / brakeRange : r.brake;
-}
-
-// Reversing takes 0.30 s. Returning to a free run takes 0.40 s.
-function brakeTransitionTicks(r: RaidRunner, demand: number) {
-  const range = demand > 1 || r.appliedBrake > 1 ? fullRetreatBrake : 1;
+// Moving into a walk takes 0.30 s. Returning to a free run takes 0.40 s.
+function brakeTransitionTicks(r: RaidRunner) {
   return (
-    ((demand >= r.appliedBrake ? RAID_LOCOMOTION.brakeSeconds : RAID_LOCOMOTION.recoverSeconds) *
-      RAID_HZ) /
-    range
+    (r.brake >= r.appliedBrake ? RAID_LOCOMOTION.brakeSeconds : RAID_LOCOMOTION.recoverSeconds) *
+    RAID_HZ
   );
 }
 export function raidBrakeAfter(r: RaidRunner, ticks: number) {
-  const demand = brakeDemand(r);
-  const step = ticks / brakeTransitionTicks(r, demand);
-  return r.appliedBrake + clamp(demand - r.appliedBrake, -step, step);
+  const step = ticks / brakeTransitionTicks(r);
+  return r.appliedBrake + clamp(r.brake - r.appliedBrake, -step, step);
 }
 function forwardTravel(r: RaidRunner, ticks: number) {
-  const demand = brakeDemand(r);
-  const rampTicks = Math.min(
-    ticks,
-    Math.abs(demand - r.appliedBrake) * brakeTransitionTicks(r, demand),
-  );
+  const rampTicks = Math.min(ticks, Math.abs(r.brake - r.appliedBrake) * brakeTransitionTicks(r));
   const meanSpeed = forwardSpeed((r.appliedBrake + raidBrakeAfter(r, rampTicks)) / 2);
-  return (meanSpeed * rampTicks + forwardSpeed(demand) * (ticks - rampTicks)) / RAID_HZ;
+  return (meanSpeed * rampTicks + forwardSpeed(r.brake) * (ticks - rampTicks)) / RAID_HZ;
 }
 // Wagon-relative rear boundary estimated from the distant chase frames in docs/CAMERA.md.
 export const RAID_REAR_Z = WAGON.z - 56;
@@ -210,7 +195,7 @@ export function raidRunnerHeight(r: RaidRunner, subtick = 0) {
     const fall = clamp((36 - age) / 8, 0, 1);
     const smooth = (t: number) => t * t * (3 - 2 * t);
     const lift = smooth(rise);
-    const apex = r.dash.aerialApexMetres ?? legacyAerialVolleyApexMetres;
+    const apex = r.dash.aerialApexMetres ?? RAID_LOCOMOTION.jumpApexMetres;
     return apex * lift * smooth(fall) + (r.dash.takeoffHeight ?? 0) * (1 - lift);
   }
   if (r.air && !r.launchDuration) return airHeightAfter(r, subtick);
@@ -293,10 +278,7 @@ export function raidRunnerPositionAfter(r: RaidRunner, ticks: number): RaidPoint
   const road = raidRoadTravel(ticks);
   const unmodified = forwardTravel(r, ticks);
   const relativeTravel = unmodified * speed;
-  const travel =
-    r.walkBackward || r.appliedBrake > 1
-      ? (unmodified + road) * speed * (1 + movementBonus) - road
-      : relativeTravel + (relativeTravel + road) * movementBonus;
+  const travel = relativeTravel + (relativeTravel + road) * movementBonus;
   return {
     x: runAxis(r.x, r.side * stride, -runLimitX, runLimitX, stride),
     z: runAxis(

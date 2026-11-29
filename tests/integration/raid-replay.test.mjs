@@ -1,15 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { legacy } from '../raid-rules-fixtures.mjs';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
 import { RaidReplayTimelineRecorder } from '../../src/game/raid/replay/raid-replay-timeline.ts';
 import { RAID_REPLAY_VERSION } from '../../src/game/raid/raid-version.ts';
 import {
+  raidMovementFacing,
+  raidRunnerPositionAfter,
+} from '../../src/game/raid/movement/raid-view-motion.ts';
+import {
   decodeRaidReplayFile,
   encodeRaidReplayFile,
 } from '../../src/features/raid/replay/replay-file.ts';
-import { isRaidReplayTape, RaidReplayRecorder } from '../../src/game/raid/replay/raid-replay.ts';
+import { isRaidReplayTape } from '../../src/game/raid/replay/raid-replay.ts';
+import { RaidReplayRecorder } from '../../src/game/raid/replay/raid-replay-recorder.ts';
 import { createRaidReplayPlayer } from '../../src/game/raid/replay/raid-replay-player.ts';
 
 const state = (m) =>
@@ -22,6 +28,8 @@ const state = (m) =>
       actions: m.actions,
       hazard: m.hazard,
       projectiles: m.projectiles,
+      healthChanges: m.healthChanges,
+      homingShots: m.homingShots,
       result: m.result,
     }),
   );
@@ -192,6 +200,59 @@ test('v43 replay keeps its travelling boss waves and original four-runner final 
   );
 });
 
+test('a v50 replay restores old walk input, backward motion sampling and the final score', async () => {
+  const tape = {
+    version: 50,
+    durationTicks: 9000,
+    heroes: ['longshot', 'jade', 'hammer', 'hof'],
+    humanSlots: [0, 1, 2, 3],
+    loadouts: [{}, {}, {}, {}],
+    events: [
+      { tick: 0, slot: 0, action: 'move', payload: { side: 0, brake: 1, retreat: true } },
+      { tick: 30, slot: 0, action: 'move', payload: { side: 0.4, walk: false } },
+    ],
+    result: { reason: 'time', winner: 1 },
+    damage: [3894, 5680],
+  };
+  const player = await createRaidReplayPlayer(tape);
+  assert.ok(!(player.match instanceof RaidMatch));
+  player.seek(35);
+  assert.equal(player.match.runners[0].x, -1.2799999999999998);
+  player.seek(15);
+  const [runner] = player.match.runners;
+  assert.equal(raidMovementFacing(runner), Math.PI);
+  assert.equal(runner.z, -2.310000000000001);
+  const next = raidRunnerPositionAfter(runner, 1);
+  player.step();
+  assert.equal(runner.z, next.z);
+  player.seek(tape.durationTicks);
+  assert.deepEqual(player.match.damage, tape.damage);
+});
+
+test('the live v60 simulator matches the archived v60 rules through full bot matches', () => {
+  for (const heroes of [
+    ['hof', 'longshot', 'hammer', 'freesia'],
+    ['froze', 'kaiken', 'rildin', 'magnus'],
+  ]) {
+    const live = new RaidSimulation(new RaidMatch(heroes), new Set());
+    const archive = new legacy.RaidSimulation(
+      new legacy.RaidMatch(heroes, undefined, [], 60),
+      new Set(),
+    );
+    const compare = () => {
+      const expected = state(archive.match);
+      for (const runner of expected.runners) delete runner.walkBackward;
+      assert.deepEqual(state(live.match), expected);
+    };
+    while (!live.match.result && !archive.match.result) {
+      live.step();
+      archive.step();
+      if (live.match.tick % 30 === 0) compare();
+    }
+    compare();
+  }
+});
+
 test('a solo replay regenerates bots, viewport changes and ordered inputs, including after a rewind', async () => {
   let aspect = 1.3;
   const recorder = new RaidReplayRecorder();
@@ -304,8 +365,8 @@ test('host and guest save identical replays from accepted orders across batched 
     b = new RaidReplayRecorder();
   const host = new RaidRound(seats, a),
     guest = new RaidRound(seats, b);
-  assert.ok(host.enqueue(2, { seq: 1, action: 'move', payload: { side: -1, walk: true } }, true));
-  assert.ok(host.enqueue(2, { seq: 2, action: 'move', payload: { side: 0.3, walk: false } }, true));
+  assert.ok(host.enqueue(2, { seq: 1, action: 'move', payload: { side: -1, brake: 1 } }, true));
+  assert.ok(host.enqueue(2, { seq: 2, action: 'move', payload: { side: 0.3, brake: 0 } }, true));
   assert.equal(host.enqueue(5, { seq: 1, action: 'cast', payload: { skill: 99 } }), false);
   assert.ok(host.enqueue(5, { seq: 1, action: 'jump' }));
   while (!host.match.result) {

@@ -23,7 +23,6 @@ import { raidRespawnProtected } from '../raid-view.ts';
 import { applyCrowdControl, clearCrowdControl } from './raid-control.ts';
 import { RaidEffectKind } from './raid-effect-kind.ts';
 import { turretActive, type DamageableTurret } from './raid-turret.ts';
-import { RAID_PASSIVES_VERSION } from '../raid-version.ts';
 function chargeRageFromDamage(runner: Runner, damage: number) {
   const rage = runner.rage + raidRageGain(runner.hero, damage, runner.rageLoadout);
   // Many small hits must fill the meter at the same HP threshold as a single hit.
@@ -153,18 +152,15 @@ export class RaidHitResolution {
     const runners = this.contexts.map((c) => c.self);
     const bonuses = [raidBossBonusPercent(runners, 0), raidBossBonusPercent(runners, 1)] as const;
     const modifiers = this.contexts.map((c) => {
-      const passive =
-        c.rulesVersion >= 41 ? this.events(c.self.slot).defenseModifiers?.(c) : undefined;
+      const passive = this.events(c.self.slot).defenseModifiers?.(c);
       const { armor, magicResistance, armorPenetrationPercent, magicPenetrationPercent } =
         c.self.modifiers;
       let auraResistance = 0;
-      if (c.rulesVersion >= RAID_PASSIVES_VERSION) {
-        for (const source of this.contexts) {
-          if (source.self.team !== c.self.team || source.self.respawn || source.self.hp <= 0)
-            continue;
-          const bonus = this.events(source.self.slot).magicResistanceAura?.(source, c.self) ?? 0;
-          auraResistance = Math.max(auraResistance, bonus);
-        }
+      for (const source of this.contexts) {
+        if (source.self.team !== c.self.team || source.self.respawn || source.self.hp <= 0)
+          continue;
+        const bonus = this.events(source.self.slot).magicResistanceAura?.(source, c.self) ?? 0;
+        auraResistance = Math.max(auraResistance, bonus);
       }
       return {
         armor: (passive?.armor ?? 0) + (armor ?? 0),

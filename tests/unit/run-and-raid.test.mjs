@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { matchWithRules, featureForMatch } from '../raid-rules-fixtures.mjs';
 import {
   RaidMatch,
   HEROES,
@@ -16,7 +17,6 @@ import {
   WAGON,
   WAGON_HP,
 } from '../../src/game/raid/raid-match.ts';
-import { createRaidFeature } from '../../src/game/raid/session/raid-feature.ts';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { lightningAffinity } from '../../src/game/raid/characters/jade/tuning.ts';
 import { raidRageDamageToFull, raidRageGain } from '../../src/content/raid/balance/rage.ts';
@@ -35,7 +35,7 @@ import {
   RAID_PASSIVES_VERSION,
   RAID_REFLECTING_LIGHTNING_VERSION,
   RAID_WALK_FORWARD_VERSION,
-} from '../../src/game/raid/raid-version.ts';
+} from '../../src/game/raid/replay/legacy/versions.ts';
 import { chainSlash } from '../../src/game/raid/characters/rildin/tuning.ts';
 import { GameSession } from '../../src/game/session/game-session.ts';
 
@@ -43,8 +43,8 @@ function advance(match, ticks) {
   for (let i = 0; i < ticks; i++) match.step();
 }
 function battle(hero, playerAspect, rulesVersion) {
-  const match = new RaidMatch(hero, playerAspect, [], rulesVersion);
-  const session = new GameSession([createRaidFeature(match)]);
+  const match = matchWithRules(hero, playerAspect, [], rulesVersion);
+  const session = new GameSession([featureForMatch(match)]);
   for (const r of match.runners) session.addPlayer(String(r.slot), { slot: r.slot });
   const send = (slot, action, payload) =>
     session.dispatch(String(slot), { kind: 'raid.' + action, payload }).ok;
@@ -887,7 +887,7 @@ test('running into arrow rain or a dark vortex triggers a later pulse at the pla
     const hp = rival.hp;
     assert.ok(send(0, 'cast', { skill: 1, x: rival.x, z: 10 }));
     // The caster brakes and changes lanes after release. The rival keeps running straight.
-    assert.ok(send(0, 'move', { side: -1, walk: true }));
+    assert.ok(send(0, 'move', { side: -1, brake: 1 }));
     advance(match, 29);
     assert.equal(rival.hp, hp);
     assert.equal(rival.slowed, 0);
@@ -1077,14 +1077,14 @@ test('Bolt requires its own valid target and cannot redirect itself during coold
 test('a runner can hold a 56 m rear gap, then close with the wagon and attack it automatically', () => {
   const { match, send } = battle();
   const runner = match.runners[0];
-  send(0, 'move', { side: -1, walk: true });
+  send(0, 'move', { side: -1, brake: 1 });
   advance(match, 600);
   assert.equal(WAGON.z - runner.z, 56);
   assert.ok(runner.x < -1.6);
-  send(0, 'move', { side: 1, walk: false });
+  send(0, 'move', { side: 1, brake: 0 });
   for (let i = 0; i < RAID_HZ * 3 && runner.x < -1.6; i++) match.step();
   assert.ok(runner.x >= -1.6);
-  send(0, 'move', { side: 0, walk: false });
+  send(0, 'move', { side: 0, brake: 0 });
   const previousDamage = runner.wagonDamage;
   for (let i = 0; i < 40 * RAID_HZ && (runner.z <= 7 || runner.wagonDamage === previousDamage); i++)
     match.step();
@@ -1290,15 +1290,15 @@ test('an opponent crossing just behind the runner escapes basics but can still b
   // Keep the wagon outside automatic basic range throughout this crossing.
   for (const r of match.runners) r.z -= 4;
   match.runners[3].z = -40;
-  send(0, 'move', { side: 1, walk: true });
+  send(0, 'move', { side: 1, brake: 1 });
   advance(match, 20);
-  send(0, 'move', { side: 0, walk: false });
-  send(2, 'move', { side: 0, walk: true });
+  send(0, 'move', { side: 0, brake: 0 });
+  send(2, 'move', { side: 0, brake: 1 });
   for (let i = 0; i < 45 && rival.z >= player.z; i++) match.step();
   assert.ok(rival.z < player.z && player.z - rival.z < 0.45);
   assert.ok(Math.hypot(player.x - rival.x, player.z - rival.z) < HEROES.rend.reach);
   const hpBehind = rival.hp;
-  send(2, 'move', { side: 0, walk: false });
+  send(2, 'move', { side: 0, brake: 0 });
   advance(match, 30);
   assert.equal(rival.hp, hpBehind);
   assert.equal(player.basic, 0);
@@ -1312,14 +1312,14 @@ test('an opponent beside the runner enters basic attack range only after moving 
   const { match, send } = battle();
   const [player, , rival] = match.runners;
   rival.x = player.x + HEROES.hammer.reach - 0.1;
-  send(0, 'move', { side: 1, walk: false });
+  send(0, 'move', { side: 1, brake: 0 });
   match.step();
-  send(0, 'move', { side: 0, walk: false });
+  send(0, 'move', { side: 0, brake: 0 });
   advance(match, 30);
   assert.ok(Math.hypot(player.x - rival.x, player.z - rival.z) < HEROES.hammer.reach);
   assert.equal(rival.hp, HEROES.longshot.hp);
   assert.equal(player.basic, 0);
-  send(0, 'move', { side: 1, walk: true });
+  send(0, 'move', { side: 1, brake: 1 });
   advance(match, 12);
   assert.ok(rival.z - player.z >= Math.abs(rival.x - player.x));
   const release = match.actions.findLast((a) => a.slot === 0 && a.skill === 'basic').releaseTick;
@@ -1332,8 +1332,8 @@ test('an opponent beside the runner enters basic attack range only after moving 
 test('a viewport edge limits player targeting but leaves in-range fields and bot vision independent', () => {
   let aspect = 16 / 9;
   const { match, send } = battle(['rend', 'abyss', 'longshot', 'jade'], () => aspect);
-  send(0, 'move', { side: 0, walk: true });
-  send(3, 'move', { side: -1, walk: true });
+  send(0, 'move', { side: 0, brake: 1 });
+  send(3, 'move', { side: -1, brake: 1 });
   advance(match, 20);
   assert.ok(match.canTarget(0, 2));
   aspect = 0.15;
@@ -1387,7 +1387,7 @@ test('the approaching low electric tile can be avoided by jumping or sidesteppin
     assert.ok(
       Math.abs(match.hazard.cells[0].x - match.runners[0].x) < RAID_ELECTRIC_GRID.width / 2,
     );
-    if (mode === 'side') send(0, 'move', { side: -1, walk: false });
+    if (mode === 'side') send(0, 'move', { side: -1, brake: 0 });
     advance(match, 18);
     if (mode === 'jump') {
       assert.ok(send(0, 'jump'));
@@ -1404,7 +1404,7 @@ test('the approaching low electric tile can be avoided by jumping or sidesteppin
 test('PvP earns rage and a knockout, then the defeated runner rejoins behind the wagon', () => {
   const { match, send } = battle(['rend', 'bastion', 'longshot', 'jade']);
   const victim = match.runners[2];
-  for (const slot of [0, 1]) send(slot, 'move', { side: 0, walk: true });
+  for (const slot of [0, 1]) send(slot, 'move', { side: 0, brake: 1 });
   advance(match, 20);
   const wagonDamage = [...match.damage];
   victim.hp = 55;
@@ -1556,7 +1556,7 @@ test('opposing hits unlock one ultimate and attacking the wagon spends the charg
 test('a wagon hit gives no charge while its hazard charges from health lost', () => {
   const { match, send } = battle(['rend', 'abyss', 'longshot', 'jade']);
   const player = match.runners[0];
-  send(0, 'move', { side: -1, walk: true });
+  send(0, 'move', { side: -1, brake: 1 });
   assert.ok(send(0, 'cast', { skill: 1, target: 'wagon' }));
   match.step();
   assert.equal(match.damage[0], 33);
@@ -1684,7 +1684,7 @@ test('an intact wagon reaches the five-minute limit and decides the match on dam
     if (scored) assert.ok(send(0, 'cast', { skill: 2, ...WAGON }));
     for (let i = 0; i < fiveMinutes; i++) {
       for (const r of match.runners)
-        send(r.slot, 'move', { side: r.team === 0 ? -1 : 1, walk: true });
+        send(r.slot, 'move', { side: r.team === 0 ? -1 : 1, brake: 1 });
       match.step();
       if (i < fiveMinutes - 1) assert.equal(match.result, null);
     }

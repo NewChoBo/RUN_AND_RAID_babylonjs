@@ -24,15 +24,6 @@ export const RAID_LIGHTNING = {
   lowJumpClearance: 0.6,
   // The original footage shows these formations. Their rotation and timing are restoration values.
   lowFormations: ['lane', 'right', 'left', 'split', 'row', 'lane'] as const,
-  // Reproduce the turning blue ground discharge in v53–55 replays.
-  legacyLowCrossingRows: [
-    [0, 1, 6, 7],
-    [1, 6],
-    [2, 5],
-    [3, 4],
-    [2, 5],
-    [1, 6],
-  ],
   pillarFormations: [
     'longitudinal',
     'three',
@@ -54,10 +45,7 @@ export const RAID_LIGHTNING = {
       [1, 2],
     ],
   },
-  rowLifetimeTicks: 48,
-  gateFollowupRows: 2,
   gateFollowupDelayTicks: 18,
-  halfRoadWaves: { intervalTicks: 72, activeTicks: 27 },
   advancingHalfWaveDelay: 18,
   pairAndEdgeWaves: { intervalTicks: 84, activeTicks: 15 },
   columns: {
@@ -70,11 +58,7 @@ export const RAID_LIGHTNING = {
     five: [3, 4, 5, 6, 7],
     pair: [3, 4],
     fourAndOne: [0, 1, 2, 3, 7],
-    gate: [
-      [1, 6],
-      [2, 5],
-      [1, 6],
-    ],
+    gateStart: [1, 6],
     crossingStart: 2,
   },
   pillarBanks: [

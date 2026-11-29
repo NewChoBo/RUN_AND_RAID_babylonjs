@@ -55,12 +55,12 @@ import {
 import {
   type RaidHero,
   raidBasicReach,
-  raidRunnerHeight,
   type RaidAim,
   type RaidPoint,
   type RaidView,
   type RaidTarget,
 } from '../../../game/raid/raid-match.ts';
+import { raidRunnerHeight } from '../../../game/raid/movement/raid-view-motion.ts';
 
 /** The lobby can be used before a renderer or animation loop exists. */
 export async function openRaidCourse(

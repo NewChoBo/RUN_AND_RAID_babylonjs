@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { legacy, matchWithRules } from '../raid-rules-fixtures.mjs';
 import {
   raidActiveAction,
   raidAimFacing,
@@ -9,17 +10,17 @@ import {
   raidMovementInput,
   raidSteeringYaw,
 } from '../../src/game/raid/movement/raid-movement-input.ts';
-import { RaidMatch, raidRoadTravel } from '../../src/game/raid/raid-match.ts';
+import { raidRoadTravel } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { RAID_HZ, RAID_LOCOMOTION, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import {
   RAID_PASSIVES_VERSION,
   RAID_REVERSE_MOVEMENT_VERSION,
   RAID_STEERING_CAST_VERSION,
-} from '../../src/game/raid/raid-version.ts';
+} from '../../src/game/raid/replay/legacy/versions.ts';
 
 function arena(hero, rulesVersion) {
-  const match = new RaidMatch([hero, 'alice', 'hammer', 'longshot'], undefined, [], rulesVersion);
+  const match = matchWithRules([hero, 'alice', 'hammer', 'longshot'], undefined, [], rulesVersion);
   for (const r of match.runners)
     Object.assign(r, { x: 0, z: 0, brake: 0.4, appliedBrake: 0.4, basic: 1000 });
   return match;
@@ -156,7 +157,7 @@ test('version 50 keeps the recorded backward walk when restoring its inputs', ()
   const start = archer.z;
   for (let i = 0; i < RAID_HZ; i++) match.step();
   assert.ok(archer.z + raidRoadTravel(RAID_HZ) < start);
-  assert.equal(raidFacing(archer), Math.PI);
+  assert.equal(legacy.raidMovementFacing(archer), Math.PI);
 });
 
 test('version 49 keeps braking and Longshot’s directional E', () => {

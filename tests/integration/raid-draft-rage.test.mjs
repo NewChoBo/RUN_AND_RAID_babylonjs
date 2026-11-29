@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { matchWithRules, legacy } from '../raid-rules-fixtures.mjs';
 import {
   draftBattleLoadout,
   draftPreset,
   draftRageLoadout,
 } from '../../src/content/raid/draft/draft-loadout.ts';
-import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { isRaidReplayTape, RaidReplayRecorder } from '../../src/game/raid/replay/raid-replay.ts';
+import { isRaidReplayTape } from '../../src/game/raid/replay/raid-replay.ts';
+import { RaidReplayRecorder } from '../../src/game/raid/replay/raid-replay-recorder.ts';
 import { createRaidReplayPlayer } from '../../src/game/raid/replay/raid-replay-player.ts';
-import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
 import { healthMeter } from '../../src/features/raid/combat-feedback/raid-health-meter.ts';
 import {
   applyTurnPick,
@@ -185,9 +185,9 @@ test('equipment and skill ranks use the same values on both room peers and in th
 });
 
 test('v46 uses its rank-one cooldowns and playback keeps the legacy tape valid', async () => {
-  const match = new RaidMatch(['hammer', 'kaiken', 'longshot', 'jade'], undefined, [], 46);
+  const match = matchWithRules(['hammer', 'kaiken', 'longshot', 'jade'], undefined, [], 46);
   const tapeRecorder = new RaidReplayRecorder();
-  const solo = new RaidSimulation(match, new Set([0]), tapeRecorder);
+  const solo = new legacy.RaidSimulation(match, new Set([0]), tapeRecorder);
   assert.ok(solo.dispatch(0, 'cast', { skill: 0 }));
   assert.equal(match.runners[0].hp, 140);
   assert.equal(match.runners[0].cooldowns[0], 240);

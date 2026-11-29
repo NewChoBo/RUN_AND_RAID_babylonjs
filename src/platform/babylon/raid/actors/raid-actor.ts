@@ -38,11 +38,8 @@ import {
   raidBarrierDiameter,
 } from '../../../../features/raid/combat-feedback/raid-barrier.ts';
 import { ModelMotion } from '../../actors/model-motion.ts';
-import {
-  raidActiveAction,
-  raidActionFacing,
-  raidMovementFacing,
-} from '../../../../game/raid/movement/raid-facing.ts';
+import { raidActiveAction, raidActionFacing } from '../../../../game/raid/movement/raid-facing.ts';
+import { raidMovementFacing } from '../../../../game/raid/movement/raid-view-motion.ts';
 import {
   RAID_JUMP_TICKS,
   raidBrakeAfter,

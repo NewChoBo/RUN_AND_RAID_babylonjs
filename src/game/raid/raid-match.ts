@@ -12,13 +12,7 @@ import {
   advanceStunAndStagger,
   stun,
 } from './combat/raid-control.ts';
-import {
-  RAID_CAST_TIMING_VERSION,
-  RAID_LANDING_IMPACT_VERSION,
-  RAID_LONGSHOT_ROLLING_SHOT_HEIGHT_VERSION,
-  RAID_REVERSE_MOVEMENT_VERSION,
-  RAID_RULES_VERSION,
-} from './raid-version.ts';
+import { RAID_RULES_VERSION } from './raid-version.ts';
 import { advanceRaidAir, JET_CAPACITY, startRaidJump } from './movement/air-movement.ts';
 import { isRaidMovementInput, raidMovementInput } from './movement/raid-movement-input.ts';
 import { triggerAttack } from './skills/skill-execution.ts';
@@ -51,7 +45,6 @@ import {
   raidActiveAction,
   raidAimFacing,
   raidFacing,
-  raidMovementFacing,
   raidPointFacing,
 } from './movement/raid-facing.ts';
 import {
@@ -88,7 +81,6 @@ import {
   interruptRaidTravel,
   limitRaidPlacement,
   planRaidDash,
-  raidGroundPointAfter,
   raidRunnerHeight,
   raidRunnerPositionAfter,
   steerRaidAerialDash,
@@ -162,7 +154,7 @@ export class RaidMatch implements RaidView {
     };
     return match;
   }
-  readonly rulesVersion: number;
+  readonly rulesVersion = RAID_RULES_VERSION;
   readonly #runners: Runner[];
   readonly #heroes: RaidHeroRuntime[];
   readonly #contexts: (HeroCombat & TargetRead)[];
@@ -176,7 +168,7 @@ export class RaidMatch implements RaidView {
   get calls(): RaidView['calls'] {
     return this.#calls;
   }
-  readonly #boss: RaidBoss;
+  readonly #boss = new RaidBoss();
   readonly #bossHit = (slot: number, amount: number, stunTicks: number) => {
     this.#hits.enqueue({
       from: null,
@@ -207,17 +199,9 @@ export class RaidMatch implements RaidView {
     hero: RaidHero | readonly RaidHero[] = 'hammer',
     playerAspect: () => number = () => standardAspect,
     loadouts: readonly RaidBattleLoadout[] = [],
-    rulesVersion: number = RAID_RULES_VERSION,
     statOverrides?: Readonly<Partial<Record<number, Partial<HeroStats>>>>,
   ) {
-    this.rulesVersion = rulesVersion;
-    this.#boss = new RaidBoss(rulesVersion);
-    const { runners, runtimes } = createRaidRunnerRoster(
-      hero,
-      loadouts,
-      rulesVersion,
-      statOverrides,
-    );
+    const { runners, runtimes } = createRaidRunnerRoster(hero, loadouts, statOverrides);
     this.#runners = runners;
     this.#heroes = runtimes;
     this.#timeline = new RaidActionTimeline(runners);
@@ -276,15 +260,10 @@ export class RaidMatch implements RaidView {
   move(slot: number, side: number, brake: number, retreat = false) {
     const r = this.#active(slot);
     if (!r || !isRaidMovementInput({ side, brake, retreat })) return false;
-    const input = raidMovementInput(
-      side,
-      brake,
-      retreat && this.rulesVersion >= RAID_REVERSE_MOVEMENT_VERSION,
-    );
+    const input = raidMovementInput(side, brake, retreat);
     r.side = input.side;
     r.brake = input.brake;
     r.retreat = input.retreat === true;
-    r.walkBackward = this.rulesVersion === RAID_REVERSE_MOVEMENT_VERSION && r.retreat;
     if (r.dash?.airSteering) steerRaidAerialDash(r);
     return true;
   }
@@ -387,7 +366,6 @@ export class RaidMatch implements RaidView {
   }
   #combat(r: Runner): HeroCombat & TargetRead {
     return {
-      rulesVersion: this.rulesVersion,
       self: r,
       stats: r.stats,
       skillCooldown: (skill) =>
@@ -464,7 +442,7 @@ export class RaidMatch implements RaidView {
         this.#timeline.scheduleRelease(
           cue,
           this.tick,
-          attack.windupTicks ?? projectileReleaseTicks(r.hero, skill, this.rulesVersion),
+          attack.windupTicks ?? projectileReleaseTicks(r.hero, skill),
           release,
           true,
         );
@@ -474,7 +452,7 @@ export class RaidMatch implements RaidView {
         this.#timeline.scheduleRelease(
           cue,
           this.tick,
-          attack.windupTicks ?? projectileReleaseTicks(r.hero, skill, this.rulesVersion),
+          attack.windupTicks ?? projectileReleaseTicks(r.hero, skill),
           () => {
             if (this.#position(r, target))
               this.#homingShots.launch(this.#contexts[r.slot]!, target, skill, attack);
@@ -485,11 +463,7 @@ export class RaidMatch implements RaidView {
       },
       strikeArea: (cast, attack) => {
         const c = this.#contexts[r.slot]!;
-        if (
-          this.rulesVersion >= RAID_CAST_TIMING_VERSION &&
-          r.hero === 'hammer' &&
-          cast.skill === 0
-        ) {
+        if (r.hero === 'hammer' && cast.skill === 0) {
           const cue = this.#timeline.actions.at(-1)!;
           this.#timeline.scheduleRelease(cue, this.tick, attackTiming.hammer.slamContact, () => {
             const center = { x: r.x, z: r.z };
@@ -542,7 +516,7 @@ export class RaidMatch implements RaidView {
   }
   #repeatInput(slot: number, skill: Skill) {
     const c = this.#contexts[slot];
-    if (!c || raidRunnerAimKind(c.self, skill, this.rulesVersion) === 'pulse') return undefined;
+    if (!c || raidRunnerAimKind(c.self, skill) === 'pulse') return undefined;
     return this.#lastAim[slot]!.input(
       c,
       raidSkill(c.self.hero, skill),
@@ -553,7 +527,7 @@ export class RaidMatch implements RaidView {
     const aim = this.#repeatInput(slot, skill);
     if (aim === undefined) return null;
     const r = this.#runners[slot]!;
-    const input = castInput(raidSkill(r.hero, skill), r, aim, this.rulesVersion)!;
+    const input = castInput(raidSkill(r.hero, skill), r, aim)!;
     return this.previewSkill(slot, skill, input.point, input.target);
   }
   repeatCast(slot: number, skill: Skill) {
@@ -622,14 +596,9 @@ export class RaidMatch implements RaidView {
       struck,
       aerialVolley,
       aerialRoadAnchored,
-      aerialApexMetres:
-        this.rulesVersion >= RAID_LONGSHOT_ROLLING_SHOT_HEIGHT_VERSION && 'travelTicks' in rule
-          ? rule.aerialApexMetres
-          : undefined,
+      aerialApexMetres: 'travelTicks' in rule ? rule.aerialApexMetres : undefined,
       airSteering:
-        rule.kind === 'direction' &&
-        'travelTicks' in rule &&
-        this.rulesVersion >= (rule.airSteeringSince ?? Infinity)
+        rule.kind === 'direction' && 'travelTicks' in rule && rule.airSteering
           ? { range: distance(r, desired) }
           : undefined,
       takeoffHeight,
@@ -640,7 +609,7 @@ export class RaidMatch implements RaidView {
     const r = this.#active(slot);
     if (!r || ![0, 1, 2, 3].includes(skill) || !canUseRaidSkill(r, skill)) return false;
     const rule = raidSkill(r.hero, skill);
-    const input = castInput(rule, r, aim, this.rulesVersion);
+    const input = castInput(rule, r, aim);
     if (!input) return false;
     if (r.spin?.cancelCue) {
       r.spin.cancelCue.cancelledAt = this.tick;
@@ -679,8 +648,7 @@ export class RaidMatch implements RaidView {
     if (facing !== undefined && r.dash && r.dash !== previousDash) r.dash.facing = facing;
     if (spendRage && !this.#training) r.rage = 0;
     hero.events.onCast?.(c, skill);
-    if (this.rulesVersion >= RAID_CAST_TIMING_VERSION)
-      r.basic = Math.max(r.basic, skillRecoveryTicks(r.hero, skill));
+    r.basic = Math.max(r.basic, skillRecoveryTicks(r.hero, skill));
     if (!finishingDash && !landing) startSkillCooldown(r, skill, cooldown);
     return true;
   }
@@ -717,20 +685,19 @@ export class RaidMatch implements RaidView {
     this.#timeline.faceFrom(firstCue, dash.facing ?? raidPointFacing(dash.from, dash.to));
     this.#impact(r, dash.skill, 'dashEnd', center, dash.target);
   }
-  #recordLanding(r: Runner, skill: Skill, point: RaidPoint, facing?: number, legacy = false) {
+  #recordLanding(r: Runner, skill: Skill, point: RaidPoint, facing?: number) {
     const cue = this.#timeline.record(this.#contexts[r.slot]!, skill, point, 'ground', { facing });
-    if (!legacy) cue.motionImpact = { point: cue.to, tick: this.tick, height: 0 };
+    cue.motionImpact = { point: cue.to, tick: this.tick, height: 0 };
     return cue.to;
   }
   #basicTarget(r: Runner, target: RaidDamageTarget) {
     if (target === 'wagon') {
-      if (!raidHasWagon(this) || r.walkBackward) return;
+      if (!raidHasWagon(this)) return;
       const point = wagonSectorContact(r, this.tick, RAID_BASIC_HALF_ANGLE);
       return point ? this.#visibleWagonSide(r, point) : undefined;
     }
     const point = this.#visibleTarget(r, target);
-    const facing = r.walkBackward ? raidMovementFacing(r) : 0;
-    return point && inBasicAttackArc(r, point, facing) ? point : undefined;
+    return point && inBasicAttackArc(r, point) ? point : undefined;
   }
   #autoAttack(r: Runner) {
     const stats = r.stats;
@@ -765,7 +732,7 @@ export class RaidMatch implements RaidView {
       basicSpeed === 1 ? undefined : { basicSpeed },
     );
     const contact =
-      this.rulesVersion >= RAID_CAST_TIMING_VERSION && (r.hero === 'hammer' || r.hero === 'kaiken')
+      r.hero === 'hammer' || r.hero === 'kaiken'
         ? Math.ceil(attackTiming[r.hero].basic / basicSpeed)
         : 0;
     this.#timeline.scheduleRelease(cue, this.tick, contact, () => {
@@ -790,10 +757,8 @@ export class RaidMatch implements RaidView {
           r.z = spawn.z;
           if (previous) previous[r.slot] = { x: r.x, z: r.z, height: 0 };
           this.#heroes[r.slot]!.events.onRespawn?.(this.#contexts[r.slot]!);
-          if (this.rulesVersion >= 43) {
-            r.shield = 0;
-            r.respawnInvulnerableUntil = this.tick + RAID_RESPAWN_INVULNERABILITY_TICKS;
-          } else r.shield = 45;
+          r.shield = 0;
+          r.respawnInvulnerableUntil = this.tick + RAID_RESPAWN_INVULNERABILITY_TICKS;
         }
         continue;
       }
@@ -833,11 +798,9 @@ export class RaidMatch implements RaidView {
         }
         if (++dash.elapsed === dash.ticks) this.#finishDash(r);
       } else if (r.leap?.elapsed === RAID_LEAP_TICKS) {
-        const { skill, from, to, elapsed } = r.leap;
-        const legacy = this.rulesVersion < RAID_LANDING_IMPACT_VERSION;
-        const impact = legacy ? raidGroundPointAfter(to, elapsed) : r;
+        const { skill, from, to } = r.leap;
         r.leap = null;
-        const center = this.#recordLanding(r, skill, impact, raidPointFacing(from, to), legacy);
+        const center = this.#recordLanding(r, skill, r, raidPointFacing(from, to));
         this.#impact(r, skill, 'land', center);
       } else if (
         !r.trainingDummy &&
@@ -922,7 +885,7 @@ export class RaidMatch implements RaidView {
     for (const r of this.#runners) {
       if (r.respawn || actionLocked(r)) this.#timeline.cancelRelease(r.slot, this.tick);
       // The first rendered pose after a hit already belongs to the interrupted motion.
-      if (this.rulesVersion >= 40 && r.stunned) this.#interruptStunnedCast(r);
+      if (r.stunned) this.#interruptStunnedCast(r);
       if (actionLocked(r)) interruptRaidTravel(r, !!r.stunned);
       // A remembered target belongs to this life, even if the same slot later respawns.
       if (r.respawn || (typeof r.lastStrike === 'number' && this.#runners[r.lastStrike]!.respawn))

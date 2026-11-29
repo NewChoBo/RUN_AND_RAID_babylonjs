@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RaidMatch } from '../../src/game/raid/raid-match.ts';
+import { matchWithRules } from '../raid-rules-fixtures.mjs';
 
 function practice(rank = 1, version = 42) {
-  const match = new RaidMatch(
+  const match = matchWithRules(
     ['froze', 'longshot', 'flare', 'hammer'],
     () => 16 / 9,
     [{ iceShieldRank: rank }],

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { matchWithRules } from '../raid-rules-fixtures.mjs';
 import { daggerReleaseTicks } from '../../src/game/raid/characters/swift/tuning.ts';
-import { RaidMatch, raidRunnerHeight } from '../../src/game/raid/raid-match.ts';
+import { raidRunnerHeight } from '../../src/game/raid/raid-match.ts';
 
 function battle(hero, version = 40, opponent = 'hammer') {
-  const match = new RaidMatch([hero, 'alice', opponent, 'jade'], undefined, [], version);
+  const match = matchWithRules([hero, 'alice', opponent, 'jade'], undefined, [], version);
   for (const r of match.runners)
     Object.assign(r, { x: 0, z: 0, brake: 0.4, appliedBrake: 0.4, basic: 1000 });
   const step = (ticks) => {

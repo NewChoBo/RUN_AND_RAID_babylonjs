@@ -29,7 +29,7 @@ interface RangedSkill<K extends string, A extends SkillAttack> extends SkillDefi
 }
 interface SteeringCast {
   /** Snapshot the held movement direction on cast. Directional dashes then cast with one press. */
-  readonly steeringSince?: number;
+  readonly steeringCast?: true;
 }
 type TargetMovement =
   | {
@@ -63,11 +63,11 @@ export type SkillInfo =
         readonly travelTicks: number;
         readonly aerialVolley?: true;
         readonly aerialApexMetres?: number;
-        readonly airSteeringSince?: number;
+        readonly airSteering?: true;
       });
 
-export function usesSteering(rule: SkillInfo, rulesVersion: number) {
-  return 'steeringSince' in rule && rulesVersion >= (rule.steeringSince ?? Infinity);
+export function usesSteering(rule: SkillInfo) {
+  return 'steeringCast' in rule && rule.steeringCast === true;
 }
 
 export interface ResolvedCast {

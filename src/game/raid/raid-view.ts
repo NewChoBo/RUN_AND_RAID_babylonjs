@@ -175,8 +175,6 @@ export interface Runner extends RaidPawn, RaidMovementInput, SkillCooldowns {
   lastStrike: RaidTarget | null;
   lastWard: number | null;
   retreat: boolean;
-  /** Version 50 also applied that intent to ordinary locomotion. */
-  walkBackward: boolean;
   appliedBrake: number;
   jumping: number;
   // Both endpoints describe fixed road positions in the wagon frame at takeoff.
@@ -202,7 +200,15 @@ export function raidRespawnProtected(
 ) {
   return tick < (target?.respawnInvulnerableUntil ?? 0);
 }
+export const RAID_VIEW_MOTION = Symbol('raid view motion');
+export interface RaidViewMotion {
+  raidRunnerHeight(runner: RaidRunner, subtick?: number): number;
+  raidRunnerPositionAfter(runner: RaidRunner, ticks: number): RaidPoint;
+  raidMovementFacing(runner: RaidRunner): number;
+}
+
 export type RaidRunner = Readonly<Omit<Runner, 'cooldowns'>> & {
+  readonly [RAID_VIEW_MOTION]?: RaidViewMotion;
   readonly cooldowns: readonly number[];
 };
 export interface RaidTraining {

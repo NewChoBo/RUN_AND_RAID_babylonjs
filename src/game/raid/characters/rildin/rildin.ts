@@ -14,11 +14,6 @@ import {
   raidSteeringYaw,
 } from '../../movement/raid-movement-input.ts';
 import { RAID_BASIC_HALF_ANGLE } from '../../movement/raid-sight.ts';
-import {
-  RAID_REVERSE_MOVEMENT_VERSION,
-  RAID_RILDIN_BACKSTEP_VERSION,
-  RAID_STEERING_CAST_VERSION,
-} from '../../raid-version.ts';
 
 import { noAttack, type AreaAttack } from '../../skills/attack-rule.ts';
 import { stun } from '../../combat/raid-control.ts';
@@ -27,22 +22,12 @@ function swordReachBonus(runner: RaidRunner, tick: number) {
   return (runner.heroView.empoweredUntil ?? 0) > tick ? unboundSword.reachBonus : 0;
 }
 
-function slashRearward(combat: CombatRead) {
-  if (combat.rulesVersion >= RAID_REVERSE_MOVEMENT_VERSION) return combat.self.retreat;
-  return combat.rulesVersion >= RAID_STEERING_CAST_VERSION && combat.self.brake >= 0.5;
-}
-
 function backstepYaw(combat: CombatRead) {
-  if (
-    combat.rulesVersion >= RAID_RILDIN_BACKSTEP_VERSION &&
-    combat.self.retreat &&
-    !combat.self.jumping
-  )
-    return raidSteeringYaw(combat.self);
+  if (combat.self.retreat && !combat.self.jumping) return raidSteeringYaw(combat.self);
 }
 
 function slashRearwardYaw(combat: CombatRead) {
-  return backstepYaw(combat) ?? (slashRearward(combat) ? Math.PI : undefined);
+  return backstepYaw(combat) ?? (combat.self.retreat ? Math.PI : undefined);
 }
 
 const chainAttack: AreaAttack<'cast'> = {
@@ -132,7 +117,7 @@ export const rildin = defineHero(
       kind: 'direction',
       range: advance.reach,
       travelTicks: advance.travelTicks,
-      steeringSince: RAID_STEERING_CAST_VERSION,
+      steeringCast: true,
       attack: noAttack,
       apply(combat, _cast, state) {
         if (++state.strides < 2) {

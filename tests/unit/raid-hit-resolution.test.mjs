@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { matchWithRules } from '../raid-rules-fixtures.mjs';
 import { RaidHitResolution } from '../../src/game/raid/combat/hit-resolution.ts';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { HEROES, RaidMatch, RAID_HZ, WAGON_HP } from '../../src/game/raid/raid-match.ts';
 import { RaidBoss } from '../../src/game/raid/arena/raid-boss.ts';
-import { RAID_LOADOUT_VERSION } from '../../src/game/raid/raid-version.ts';
+import { RAID_LOADOUT_VERSION } from '../../src/game/raid/replay/legacy/versions.ts';
 import { raidImpactCameraLift } from '../../src/features/raid/combat-feedback/raid-camera-impact.ts';
 import { raidPawnConditions } from '../../src/game/raid/combat/raid-pawn-feedback.ts';
 
@@ -110,7 +111,7 @@ test('equipment armor applies and skill lifesteal counts only HP lost after abso
 });
 
 function stageDefenseFight(heroes, { loadouts, rulesVersion } = {}) {
-  const match = new RaidMatch(heroes, undefined, loadouts, rulesVersion);
+  const match = matchWithRules(heroes, undefined, loadouts, rulesVersion);
   for (const r of match.runners)
     Object.assign(r, { x: 0, z: -10, brake: 0.4, appliedBrake: 0.4, basic: 1000 });
   return match;

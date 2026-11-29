@@ -4,7 +4,6 @@ import { distance } from '../raid-rules.ts';
 import type { AreaAttack, SkillAttack } from './attack-rule.ts';
 import { areaTargets, areaRadius } from './attack-area.ts';
 import type { HeroSkill, ResolvedCast } from './skill-rule.ts';
-import { RAID_CAST_TIMING_VERSION } from '../raid-version.ts';
 
 // Motion and defense publish impact events for the slot that started them.
 export function triggerAttack(
@@ -63,14 +62,8 @@ export function applySkill<S>(
         return cooldown;
       }
       const attack = rule.attack;
-      if (
-        attack.kind === 'homing' &&
-        (!attack.windupTicks || combat.rulesVersion >= RAID_CAST_TIMING_VERSION)
-      )
-        combat.fireAt(cast.skill, cast.target, cast.point, attack);
-      else if (attack.kind === 'homing' || (attack.kind === 'direct' && attack.on === 'cast')) {
-        // Record the cast for older replays that gave this shot immediate damage.
-        if (attack.kind === 'homing') combat.record(cast.skill, cast.point);
+      if (attack.kind === 'homing') combat.fireAt(cast.skill, cast.target, cast.point, attack);
+      else if (attack.kind === 'direct' && attack.on === 'cast') {
         combat.strike(cast.target, attack.hit, cast.skill, true);
         if (attack.splash) {
           for (const id of areaTargets(combat, attack.splash.area, cast.point, cast.radius))

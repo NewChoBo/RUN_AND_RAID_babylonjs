@@ -58,8 +58,7 @@ export const frozeSkills = {
     apply(combat, cast, state) {
       state.view.guardUntil = combat.tick() + e.guardTicks;
       combat.record(cast.skill, combat.self);
-      if (combat.rulesVersion >= 42)
-        return e.cooldownSeconds[(combat.self.rageLoadout.iceShieldRank ?? 1) - 1]! * RAID_HZ;
+      return e.cooldownSeconds[(combat.self.rageLoadout.iceShieldRank ?? 1) - 1]! * RAID_HZ;
     },
   },
   r: sweep(
