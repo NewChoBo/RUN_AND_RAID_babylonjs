@@ -137,7 +137,7 @@
 #settings-battle {
   margin-block: 0.5rem;
 }
-.settings-music-credits {
+.settings-credits-link {
   justify-self: start;
   display: inline-flex;
   align-items: center;

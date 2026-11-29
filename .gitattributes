@@ -8,5 +8,6 @@
 *.png binary
 *.webp binary
 *.jpg binary
+public/assets/licenses/*.html text eol=lf
 public/assets/licenses/*.txt text eol=lf whitespace=-blank-at-eol
 public/assets/licenses/*.md text eol=lf

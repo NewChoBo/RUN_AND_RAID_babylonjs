@@ -2,6 +2,8 @@
 
 브라우저에서 실행하는 런앤레이드 전용 프로젝트입니다. 기존 2대2 화물 추격 경기, 영웅 선택, 봇 연습, 터치 조준과 온라인 방 코드를 포함합니다.
 
+비공식 팬 프로젝트입니다. 복각판 코드·문서의 권리 표기와 원작·외부 자료의 출처를 확인할 수 있습니다. [저작권 및 라이선스](LICENSE.md)
+
 [![런앤레이드 복각본 플레이 영상](docs/images/gameplay-preview.jpg)](https://www.youtube.com/watch?v=49o_huQxVYE)
 
 [유튜브에서 플레이 영상 보기 (33초)](https://www.youtube.com/watch?v=49o_huQxVYE)

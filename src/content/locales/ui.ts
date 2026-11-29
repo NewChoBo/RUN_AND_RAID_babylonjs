@@ -119,7 +119,7 @@ const english = {
   language: 'Language',
   battleSounds: 'Combat sounds',
   backgroundMusic: 'Background music',
-  musicCredits: 'Music credits and licenses',
+  copyrightAndLicenses: 'Copyright and licenses',
   showMatchPerformance: 'Show FPS and ping',
   hitCameraShake: 'Camera shake on heavy hits',
   graphics: 'Graphics',
