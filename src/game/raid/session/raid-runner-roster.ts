@@ -7,6 +7,7 @@ import {
   type SkillRanks,
 } from '../../../content/raid/draft/draft-loadout.ts';
 import { isGearPage } from '../../../content/raid/draft/equipment.ts';
+import { createSkillCooldowns } from '../../combat/skill-cooldowns.ts';
 import { activeSlow } from '../combat/raid-control.ts';
 import { heroCatalog, raidBattleStats } from '../heroes/hero-catalog.ts';
 import type { HeroStats, HeroView } from '../heroes/hero-definition.ts';
@@ -88,7 +89,7 @@ const makeRunner = (
     respawn: 0,
     respawnInvulnerableUntil: 0,
     basic: 0,
-    cooldowns: [0, 0, 0, 0],
+    ...createSkillCooldowns(4),
     shield: 0,
     barrier: null,
     taunt: null,
@@ -105,7 +106,6 @@ const makeRunner = (
     hasteTicks: 0,
     blindUntil: 0,
     controlGuardUntil: 0,
-    cooldownDurations: [0, 0, 0, 0],
     kills: 0,
     wagonDamage: 0,
     deaths: 0,

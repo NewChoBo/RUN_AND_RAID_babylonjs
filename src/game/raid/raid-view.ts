@@ -1,5 +1,6 @@
 import type { RaidBattleLoadout } from '../../content/raid/draft/draft-loadout.ts';
 import type { RaidEquipmentModifiers } from '../../content/raid/draft/equipment.ts';
+import type { SkillCooldowns } from '../combat/skill-cooldowns.ts';
 import type { HeroStats, HeroView } from './heroes/hero-definition.ts';
 import type { RaidAttackVisual } from '../../content/raid/balance/attack-effects.ts';
 import type { RaidDamageSchool } from '../../content/raid/balance/defenses.ts';
@@ -144,7 +145,7 @@ export interface RaidPawn extends RaidPoint, RaidControl {
   controlGuardUntil: number;
 }
 
-export interface Runner extends RaidPawn, RaidMovementInput {
+export interface Runner extends RaidPawn, RaidMovementInput, SkillCooldowns {
   readonly runLimitX: number;
   trainingDummy?: true;
   air: AirMovement | null;
@@ -189,11 +190,9 @@ export interface Runner extends RaidPawn, RaidMovementInput {
     elapsed: number;
   }> | null;
   basic: number;
-  cooldowns: number[];
   readonly slowed: number;
   /** Height at impact, sampled before a knock-up replaces the current airborne motion. */
   launchFromHeight?: number;
-  cooldownDurations: number[];
   kills: number;
   wagonDamage: number;
   deaths: number;

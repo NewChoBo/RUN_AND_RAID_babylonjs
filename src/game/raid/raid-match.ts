@@ -1,4 +1,5 @@
 import type { RaidBattleLoadout } from '../../content/raid/draft/draft-loadout.ts';
+import { advanceSkillCooldowns, startSkillCooldown } from '../combat/skill-cooldowns.ts';
 import {
   attackTiming,
   projectileReleaseTicks,
@@ -664,7 +665,7 @@ export class RaidMatch implements RaidView {
     hero.events.onCast?.(c, skill);
     if (this.rulesVersion >= RAID_CAST_TIMING_VERSION)
       r.basic = Math.max(r.basic, skillRecoveryTicks(r.hero, skill));
-    if (!finishingDash && !landing) r.cooldownDurations[skill] = r.cooldowns[skill] = cooldown;
+    if (!finishingDash && !landing) startSkillCooldown(r, skill, cooldown);
     return true;
   }
   #impact(
@@ -757,7 +758,7 @@ export class RaidMatch implements RaidView {
   }
   #advanceRunnerMovement(previous: Array<RaidPoint & { height: number }> | null) {
     for (const r of this.#runners) {
-      for (const skill of [0, 1, 2, 3]) if (r.cooldowns[skill]!) r.cooldowns[skill]!--;
+      advanceSkillCooldowns(r);
       advanceRaidDisplacement(r);
       if (r.respawn) {
         if (--r.respawn === 0) {

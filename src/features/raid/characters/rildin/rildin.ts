@@ -1,4 +1,5 @@
 import { stats, chainSlash, advance, unboundSword } from './tuning.ts';
+import { startSkillCooldown } from '../../../../game/combat/skill-cooldowns.ts';
 import {
   defineHero,
   type CombatRead,
@@ -77,11 +78,11 @@ class Rildin implements HeroEvents {
   onTimersAdvanced(combat: HeroCombat) {
     if (this.view.slashes && this.slashUntil <= combat.tick()) {
       this.view.slashes = 0;
-      combat.self.cooldownDurations[0] = combat.self.cooldowns[0] = combat.skillCooldown(0);
+      startSkillCooldown(combat.self, 0, combat.skillCooldown(0));
     }
     if (this.strides && this.strideUntil <= combat.tick()) {
       this.strides = 0;
-      combat.self.cooldownDurations[2] = combat.self.cooldowns[2] = combat.skillCooldown(2);
+      startSkillCooldown(combat.self, 2, combat.skillCooldown(2));
     }
   }
   onIncomingHit(combat: HeroCombat) {
