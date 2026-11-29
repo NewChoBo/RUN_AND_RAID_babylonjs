@@ -12,6 +12,7 @@ export const RaidEffectKind = {
   Haste: 'haste',
   Frostbite: 'frostbite',
   Burn: 'burn',
+  Poison: 'poison',
   Barrier: 'barrier',
   Counter: 'counter',
   Lifesteal: 'lifesteal',

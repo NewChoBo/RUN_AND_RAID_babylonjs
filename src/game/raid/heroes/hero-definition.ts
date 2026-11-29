@@ -67,6 +67,7 @@ export interface HeroView {
   readonly frostbiteUntil?: ReadonlyMap<RaidTarget, number>;
   readonly orbTicks?: number;
   readonly poisonArmed?: boolean;
+  readonly poison?: { readonly target: RaidTarget } | null;
   readonly comboPoints?: number;
   readonly ultimateRecasts?: number;
   readonly slashes?: number;

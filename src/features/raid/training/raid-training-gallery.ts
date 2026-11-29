@@ -25,7 +25,10 @@ import type {
 import { raidRoadTravel, raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
 import { createRaidBarrier } from '../combat-feedback/raid-barrier.ts';
 import { createFlightLights } from '../../../platform/babylon/raid/raid-flight-lights.ts';
-import { createFrostBladeOrbit } from '../../../platform/babylon/raid/raid-frost-blades.ts';
+import {
+  createFrostBladeOrbit,
+  FROZE_COUNTER_HIP_HEIGHT,
+} from '../../../platform/babylon/raid/raid-frost-blades.ts';
 import { createRaidHealingEffects } from '../combat-feedback/raid-healing-effects.ts';
 import { createRaidHitEffects } from '../combat-feedback/raid-hit-effects.ts';
 import {
@@ -33,7 +36,10 @@ import {
   createIgnitionFx,
 } from '../../../platform/babylon/raid/raid-ignition.ts';
 import { raidLightMaterial } from '../../../platform/babylon/raid/raid-light-sprite.ts';
-import { createRaidStatusEffects } from '../combat-feedback/raid-status-effects.ts';
+import {
+  createRaidStatusEffects,
+  hasRaidStatusLabel,
+} from '../combat-feedback/raid-status-effects.ts';
 import { createRaidTrainingDummy } from './raid-training-dummy.ts';
 import { createTrainingMistIcons } from './raid-training-mist-icons.ts';
 
@@ -81,7 +87,7 @@ function makeExhibit(scene: Scene, exhibit: Exhibit) {
   const barrier =
     exhibit.effect === RaidEffectKind.Barrier ? createRaidBarrier(scene, 'training exhibit') : null;
   const orbit = exhibit.effect === RaidEffectKind.Counter ? createFrostBladeOrbit(scene) : null;
-  return { label, dummy, barrier, orbit };
+  return { label, dummy, barrier, orbit, hasStatusLabel: hasRaidStatusLabel(exhibit.effect) };
 }
 
 /** Exhibit-only actors feed the existing FX readers and never enter the match or target list. */
@@ -128,6 +134,7 @@ function sampleRunner(
         activeTicks && { frostbiteUntil: new Map([[slot, tick + activeTicks]]) }),
       ...(effect === RaidEffectKind.Burn &&
         activeTicks && { burns: [{ target: slot, next: tick + RAID_HZ - (age % RAID_HZ) }] }),
+      ...(effect === RaidEffectKind.Poison && activeTicks && { poison: { target: slot } }),
     },
   };
 }
@@ -230,7 +237,9 @@ export function createRaidTrainingGallery(scene: Scene) {
         runners.push(runner);
         positions.push(point);
         display.label.position.y = display.dummy.height + 0.97 + elevation;
-        display.label.setEnabled(Math.abs(dz) < 3);
+        display.label.setEnabled(
+          Math.abs(dz) < 3 && (!display.hasStatusLabel || age >= effectTicks),
+        );
         display.dummy.draw(point, elevation, age, still);
         drawMist(exhibit, point, elevation, age + subtick, still);
         icons.draw(exhibit.effect, exhibit.mist, point, elevation, age + subtick, still);
@@ -240,7 +249,7 @@ export function createRaidTrainingGallery(scene: Scene) {
           display.barrier.setEnabled(age < effectTicks);
         }
         if (display.orbit) {
-          display.orbit.position.set(point.x, 0.27, point.z);
+          display.orbit.position.set(point.x, elevation + FROZE_COUNTER_HIP_HEIGHT, point.z);
           display.orbit.rotation.y = still ? 0 : -((age + subtick) * Math.PI) / RAID_HZ;
           display.orbit.setEnabled(age < effectTicks);
         }

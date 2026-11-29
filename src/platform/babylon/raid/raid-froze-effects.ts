@@ -12,7 +12,7 @@ import {
 import { createFlightLights } from './raid-flight-lights.ts';
 import { raidLightMaterial } from './raid-light-sprite.ts';
 import { ICE_CRYSTAL_CAPACITY, iceBlades } from '../../../game/raid/heroes/froze.ts';
-import { createFrostBladeOrbit } from './raid-frost-blades.ts';
+import { createFrostBladeOrbit, FROZE_COUNTER_HIP_HEIGHT } from './raid-frost-blades.ts';
 import { raidHomingShotPosition } from '../../../game/raid/raid-homing-shots.ts';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
 import type { RaidPoint, RaidRunner, RaidView, Team } from '../../../game/raid/raid-view.ts';
@@ -61,24 +61,24 @@ export function createRaidFrozeEffects(scene: Scene) {
     if (source) return source.clone(name);
     const facets = lance
       ? [
-          '#E2FDFF',
-          '#368FC7',
-          '#B1F5FF',
-          '#4289D7',
-          '#6FD7F7',
-          '#1A60A4',
-          '#7EDEFF',
-          '#235EAA',
-          '#267BCA',
-          '#134882',
-          '#53AEDA',
-          '#1A518E',
-          '#B1EEFF',
-          '#72ACDC',
-          '#E0FCFF',
-          '#60C0F9',
+          '#F0FFFE',
+          '#8CE6FB',
+          '#D9FFFC',
+          '#B0F8FF',
+          '#ADF8FB',
+          '#5CB9E5',
+          '#C6FCFF',
+          '#7FDAF8',
+          '#86DCFF',
+          '#4192CA',
+          '#B2F8FF',
+          '#62BDDD',
+          '#DFFFEE',
+          '#ACEBFA',
+          '#E9FFFE',
+          '#A4F4FF',
         ]
-      : ['#D6FBFF', '#69DCFF', '#2079C2', '#82E7FF', '#368DD8', '#1883C0', '#ACF4FF', '#3AA7E5'];
+      : ['#E7FFFB', '#96F5FF', '#4DB7E0', '#AFFAFF', '#69D1EC', '#37A4D0', '#D5FFFA', '#71DDF2'];
     const shape = lance ? { custom: lanceShape() } : { type: 1, size: Math.SQRT1_2 };
     const mesh = MeshBuilder.CreatePolyhedron(
       name,
@@ -110,18 +110,19 @@ export function createRaidFrozeEffects(scene: Scene) {
       const phase = reducedMotion ? 0 : ((view.tick + subtick) / RAID_HZ) * 2.5;
       for (const r of view.runners) {
         const count = r.heroView.iceCrystals ?? 0;
-        if (r.respawn || r.hp <= 0 || concealed(r)) continue;
-        const center = positions[r.slot]!;
         const left = (r.heroView.iceBladesUntil ?? 0) - view.tick - subtick;
+        if ((!count && left <= 0) || r.respawn || r.hp <= 0 || concealed(r)) continue;
+        const center = positions[r.slot]!;
+        const elevation = raidRunnerHeight(r, subtick);
         if (left > 0) {
           const ring = (counters[counterCount++] ??= createFrostBladeOrbit(scene));
           const age = iceBlades.duration - left;
-          ring.position.set(center.x, 0.27, center.z);
+          ring.position.set(center.x, elevation + FROZE_COUNTER_HIP_HEIGHT, center.z);
           ring.rotation.y = reducedMotion ? 0 : -(age * Math.PI) / RAID_HZ;
           ring.setEnabled(true);
         }
         if (!count) continue;
-        const height = raidRunnerHeight(r, subtick) + 1.18;
+        const height = elevation + 1.18;
         for (let i = 0; i < count; i++) {
           const mesh = (orbit[crystalCount++] ??= piece('orbit'));
           // Each reserve keeps its own orbit slot as other crystals are spent or restored.
@@ -131,7 +132,7 @@ export function createRaidFrozeEffects(scene: Scene) {
             height + 0.17 * Math.sin(angle),
             center.z + 1.05 * Math.sin(angle),
           );
-          mesh.scaling.set(0.14, 0.34, 0.14);
+          mesh.scaling.set(0.075, 0.34, 0.075);
           mesh.rotation.set(0, -angle, 0.17);
           mesh.setEnabled(true);
         }
@@ -172,9 +173,9 @@ export function createRaidFrozeEffects(scene: Scene) {
           tip.x - direction.x * 0.42,
           tip.height - direction.y * 0.42,
           tip.z - direction.z * 0.42,
-          1.18 + 0.12 * glint,
-          0.76,
-          raidLightMaterial(scene, '#82ddff', 'glint'),
+          1.24 + 0.12 * glint,
+          0.85,
+          raidLightMaterial(scene, '#b7fff7', 'glint'),
         );
       }
     }

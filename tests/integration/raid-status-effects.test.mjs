@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Mesh, NullEngine, Scene } from '@babylonjs/core';
+import { Color3, Mesh, NullEngine, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
 import { RaidMatch, raidRunnerHeight } from '../../src/game/raid/raid-match.ts';
 import { raidPawnConditions } from '../../src/game/raid/raid-pawn-feedback.ts';
 import { createRaidStatusEffects } from '../../src/features/raid/combat-feedback/raid-status-effects.ts';
+import { createFrostBladeOrbit } from '../../src/platform/babylon/raid/raid-frost-blades.ts';
 
 function field(t) {
   const engine = new NullEngine();
@@ -30,8 +31,15 @@ function field(t) {
   };
 }
 
+function groundColors(mesh) {
+  const rgba = mesh.getVerticesData(VertexBuffer.ColorKind);
+  const colors = new Set();
+  for (let i = 0; i < rgba.length; i += 4) colors.add(Color3.FromArray(rgba, i).toHexString());
+  return colors;
+}
+
 test('Froze stuns both rivals before the delayed slow becomes visible, then clears the ankle effects', (t) => {
-  const { scene, barHeight, draw, visible } = field(t);
+  const { scene, positions, barHeight, draw, visible } = field(t);
   const match = new RaidMatch(['froze', 'jade', 'hammer', 'longshot']);
   for (const runner of match.runners) Object.assign(runner, { basic: 9999, x: 0, z: 0 });
   draw(match);
@@ -45,6 +53,13 @@ test('Froze stuns both rivals before the delayed slow becomes visible, then clea
   assert.equal(stars[0].geometry, stars[1].geometry);
   assert.equal(stars[0].material, stars[1].material);
   assert.ok(stars.every((m) => !m.isPickable));
+  const glows = visible('status glow');
+  assert.equal(glows.length, 2);
+  assert.equal(glows[0].material, glows[1].material);
+  assert.ok(groundColors(glows[0]).has('#FFC457'));
+  assert.ok(glows.every((m) => !m.isPickable));
+  assert.deepEqual(glows[0].position.asArray(), [positions[2].x, 0.024, positions[2].z]);
+  const firstDiameter = glows[0].scaling.x;
   for (const [index, star] of stars.entries()) {
     const box = star.getBoundingInfo().boundingBox;
     assert.ok(star.position.y + box.minimum.y > barHeight(index + 2) + 0.11);
@@ -53,15 +68,18 @@ test('Froze stuns both rivals before the delayed slow becomes visible, then clea
   const angle = stars[0].rotation.y;
   draw(match, 0.5);
   assert.notEqual(stars[0].rotation.y, angle);
+  assert.ok(glows[0].scaling.x > firstDiameter);
   for (let tick = 0; tick < 12; tick++) match.step();
   draw(match);
   assert.equal(visible('stun')[0], stars[0]);
   assert.ok(Math.abs(stars[0].rotation.y - angle) >= Math.PI - 1e-8);
   draw(match, 0.25, 0, true);
   const stillStun = stars[0].rotation.y;
+  const stillGlow = glows[0].scaling.x;
   match.step();
   draw(match, 0.75, 0, true);
   assert.equal(visible('stun')[0].rotation.y, stillStun);
+  assert.equal(glows[0].scaling.x, stillGlow);
   while (match.runners[2].stunned) match.step();
   draw(match);
   assert.equal(visible('stun').length, 0);
@@ -75,13 +93,47 @@ test('Froze stuns both rivals before the delayed slow becomes visible, then clea
   draw(match);
   assert.equal(visible('slow').length, 0);
   assert.equal(visible('frostbite').length, 2);
+  assert.equal(visible('status glow')[0], glows[0]);
+  assert.deepEqual(groundColors(glows[0]), new Set(['#94F4FF']));
   const expires = match.runners[0].heroView.frostbiteUntil.get(2);
   while (match.tick < expires) match.step();
   draw(match);
   assert.equal(scene.meshes.filter((m) => m.isEnabled()).length, 0);
 });
 
-test('the lance applies the mark on contact and keeps it visible after the slow expires', (t) => {
+test('Froze counter blades are narrow and orbit close to the runner with their hilts inward', (t) => {
+  const { scene } = field(t);
+  const ring = createFrostBladeOrbit(scene);
+  const swords = ring.getChildMeshes().filter((mesh) => mesh.name === 'Froze orbiting ice blade');
+  assert.equal(swords.length, 5);
+  for (const sword of swords) {
+    const { minimum, maximum } = sword.getBoundingInfo().boundingBox;
+    assert.ok((maximum.x - minimum.x) * sword.scaling.x < 0.3);
+    assert.ok((maximum.y - minimum.y) * sword.scaling.y < 0.1);
+  }
+  ring.position.set(-2.5, 1.02, -7);
+  for (const phase of [0, Math.PI / 7, -Math.PI / 2]) {
+    ring.rotation.y = phase;
+    ring.computeWorldMatrix(true);
+    for (const sword of swords) {
+      const coordinates = sword.getVerticesData(VertexBuffer.PositionKind);
+      const endpoints = { tip: -Infinity, hilt: Infinity };
+      for (let i = 2; i < coordinates.length; i += 3) {
+        endpoints.tip = Math.max(endpoints.tip, coordinates[i]);
+        endpoints.hilt = Math.min(endpoints.hilt, coordinates[i]);
+      }
+      const world = sword.computeWorldMatrix(true);
+      const distance = (localZ) => {
+        const point = Vector3.TransformCoordinates(new Vector3(0, 0, localZ), world);
+        return Math.hypot(point.x - ring.position.x, point.z - ring.position.z);
+      };
+      assert.ok(distance(endpoints.hilt) < distance(0));
+      assert.ok(distance(endpoints.tip) > distance(0) && distance(endpoints.tip) < 2.4);
+    }
+  }
+});
+
+test('the lance shows both slow and frostbite colors, then keeps the mark after slow expires', (t) => {
   const { draw, visible, positions } = field(t);
   const match = new RaidMatch(['froze', 'jade', 'hammer', 'longshot']);
   for (const [slot, runner] of match.runners.entries())
@@ -93,6 +145,8 @@ test('the lance applies the mark on contact and keeps it visible after the slow 
   draw(match);
   assert.equal(visible('frostbite').length, 1);
   assert.equal(visible('slow').length, 1);
+  const glow = visible('status glow')[0];
+  assert.deepEqual(groundColors(glow), new Set(['#94F4FF', '#86BAFF']));
   assert.equal(raidPawnConditions(match, match.runners[2]).frostbite, 120);
   const mark = visible('frostbite')[0];
   assert.equal(mark.billboardMode, Mesh.BILLBOARDMODE_ALL);
@@ -100,6 +154,8 @@ test('the lance applies the mark on contact and keeps it visible after the slow 
   draw(match);
   assert.equal(visible('frostbite')[0], mark);
   assert.equal(visible('slow').length, 0);
+  assert.equal(visible('status glow')[0], glow);
+  assert.deepEqual(groundColors(glow), new Set(['#94F4FF']));
   assert.equal(raidPawnConditions(match, match.runners[2]).frostbite, 90);
   const expires = match.runners[0].heroView.frostbiteUntil.get(2);
   while (match.tick < expires) match.step();
@@ -133,8 +189,13 @@ test('status cues follow the player in the air, coexist and vanish on concealmen
     positions[0].z,
   ]);
   assert.equal(visible('haste')[0].position.y, height + 0.29);
+  const glow = visible('status glow')[0];
+  assert.ok(height > glow.position.y);
+  positions[0].x += 0.5;
   runner.stunned = 6;
   draw(match, 0.5);
+  assert.equal(visible('status glow')[0], glow);
+  assert.equal(glow.position.x, positions[0].x);
   const star = visible('stun')[0];
   assert.equal(star.position.x, positions[0].x);
   assert.equal(star.position.z, positions[0].z);

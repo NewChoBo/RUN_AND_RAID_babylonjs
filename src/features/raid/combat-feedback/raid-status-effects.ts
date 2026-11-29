@@ -9,10 +9,16 @@ import {
   type Scene,
 } from '@babylonjs/core';
 import { RaidEffectKind } from '../../../game/raid/raid-effect-kind.ts';
-import { raidPawnConditions } from '../../../game/raid/raid-pawn-feedback.ts';
+import {
+  raidPawnConditions,
+  type RaidPawnConditions,
+} from '../../../game/raid/raid-pawn-feedback.ts';
 import type { RaidPoint, RaidView, Team } from '../../../game/raid/raid-view.ts';
 import { raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
 import { raidMaterial } from '../../../platform/babylon/raid/raid-material.ts';
+import { raidText } from '../../../content/locales/run-and-raid.ts';
+import { createRaidStatusLabels } from './raid-status-labels.ts';
+import { createRaidStatusGround } from './raid-status-ground.ts';
 
 type Point = [number, number, number];
 export type RaidGlyphStroke = readonly (readonly [number, number])[];
@@ -109,6 +115,31 @@ const colors = {
 type Status = keyof typeof colors;
 const statuses = Object.keys(colors) as Status[];
 const glyphs: Partial<Record<Status, RaidGlyphStroke[]>> = raidStatusGlyphs;
+
+const statusStyles = [
+  [RaidEffectKind.Stun, '#ffc457', 'stun'],
+  [RaidEffectKind.KnockUp, '#ffe3a3', 'knockedUp'],
+  [RaidEffectKind.Stagger, '#ff9b57', 'stagger'],
+  [RaidEffectKind.Silence, '#d585ff', 'silence'],
+  [RaidEffectKind.Taunt, '#ff775a', 'taunted'],
+  [RaidEffectKind.Blind, '#ab9af5', 'blind'],
+  [RaidEffectKind.Frostbite, '#94f4ff', 'frostbite'],
+  [RaidEffectKind.Poison, '#aada55', 'poisoned'],
+  [RaidEffectKind.Burn, '#ff955c', 'burning'],
+  [RaidEffectKind.Slow, '#86baff', 'slowed'],
+] as const satisfies readonly (readonly [
+  keyof RaidPawnConditions,
+  string,
+  Parameters<typeof raidText>[0],
+])[];
+export const hasRaidStatusLabel = (effect: RaidEffectKind) =>
+  statusStyles.some(([kind]) => kind === effect);
+
+type StatusPool = {
+  cues: Partial<Record<Status, Mesh>>;
+  ground?: ReturnType<typeof createRaidStatusGround>;
+  labels?: ReturnType<typeof createRaidStatusLabels>;
+};
 
 function silenceStatusMaterial(scene: Scene) {
   const name = 'silence status';
@@ -229,8 +260,9 @@ function makeStatusMesh(scene: Scene, kind: Status, silenceMaterial: Material) {
 
 export function createRaidStatusEffects(scene: Scene) {
   const silenceMaterial = silenceStatusMaterial(scene);
+  const canDrawLabels = !!scene.getEngine().getRenderingCanvas();
   const sources: Partial<Record<Status, Mesh>> = {};
-  const pools: Partial<Record<Status, Mesh>>[] = [];
+  const pools: StatusPool[] = [];
   return (
     view: Pick<RaidView, 'runners' | 'tick' | 'result'>,
     positions: readonly RaidPoint[],
@@ -239,11 +271,12 @@ export function createRaidStatusEffects(scene: Scene) {
     barHeight: (slot: number) => number,
     reducedMotion: boolean,
   ) => {
-    const frame = reducedMotion ? 0 : view.tick + subtick;
+    const now = view.tick + subtick;
+    const frame = reducedMotion ? 0 : now;
     const phase = frame * 0.085;
     for (let slot = 0; slot < Math.max(pools.length, view.runners.length); slot++) {
       const r = view.runners[slot];
-      const pool = (pools[slot] ??= {});
+      const pool = (pools[slot] ??= { cues: {} });
       if (
         !r ||
         r.respawn ||
@@ -251,33 +284,46 @@ export function createRaidStatusEffects(scene: Scene) {
         view.result ||
         (r.team !== localTeam && (r.heroView.concealedUntil ?? 0) > view.tick)
       ) {
-        for (const kind of statuses) pool[kind]?.setEnabled(false);
+        for (const kind of statuses) pool.cues[kind]?.setEnabled(false);
+        pool.ground?.hide();
+        pool.labels?.hide();
         continue;
       }
       const active = raidPawnConditions(view, r);
+      const point = positions[slot]!;
+      const harmful = statusStyles.filter(([kind]) => active[kind]);
+      if (harmful.length) {
+        const ground = (pool.ground ??= createRaidStatusGround(scene));
+        ground.draw(
+          point,
+          harmful.map(([, color]) => color),
+          now,
+          reducedMotion,
+        );
+      } else pool.ground?.hide();
       const glyphCount =
         Number(!!active.silence) +
         Number(!!active.taunt) +
         Number(!!active.blind) +
         Number(!!active.frostbite);
       let glyphX = (1 - glyphCount) * 0.27;
-      const point = positions[slot]!;
       const height = raidRunnerHeight(r, subtick);
+      const aboveBar = height + barHeight(slot);
       for (const kind of statuses) {
         if (!active[kind]) {
-          pool[kind]?.setEnabled(false);
+          pool.cues[kind]?.setEnabled(false);
           continue;
         }
-        let mesh = pool[kind];
+        let mesh = pool.cues[kind];
         if (!mesh) {
           const source = sources[kind];
           mesh = source ? source.clone(source.name) : makeStatusMesh(scene, kind, silenceMaterial);
           sources[kind] ??= mesh;
-          pool[kind] = mesh;
+          pool.cues[kind] = mesh;
         }
         mesh.setEnabled(true);
         if (kind === RaidEffectKind.Stun) {
-          mesh.position.set(point.x, height + barHeight(slot) + 0.52, point.z);
+          mesh.position.set(point.x, aboveBar + 0.52, point.z);
           // Even the 18-tick wagon stun shows three quarters of a revolution.
           mesh.rotation.y = (-frame * Math.PI) / 12;
         } else if (kind === RaidEffectKind.Slow || kind === RaidEffectKind.Haste) {
@@ -285,10 +331,19 @@ export function createRaidStatusEffects(scene: Scene) {
           mesh.rotation.y = kind === RaidEffectKind.Slow ? -phase / 4 : phase;
         } else {
           const offset = active.stun ? 1.12 : 0.32;
-          mesh.position.set(point.x + glyphX, height + barHeight(slot) + offset, point.z);
+          mesh.position.set(point.x + glyphX, aboveBar + offset, point.z);
           glyphX += 0.54;
         }
       }
+      if (canDrawLabels && harmful.length) {
+        const labels = (pool.labels ??= createRaidStatusLabels(scene));
+        const clearance = active.stun ? (glyphCount ? 1.42 : 0.88) : glyphCount ? 0.62 : 0.17;
+        labels.draw(
+          point,
+          aboveBar + clearance,
+          harmful.map(([, color, label]) => ({ text: raidText(label), color })),
+        );
+      } else pool.labels?.hide();
     }
   };
 }

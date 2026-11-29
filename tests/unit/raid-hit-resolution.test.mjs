@@ -6,6 +6,7 @@ import { HEROES, RaidMatch, RAID_HZ, WAGON_HP } from '../../src/game/raid/raid-m
 import { RaidBoss } from '../../src/game/raid/raid-boss.ts';
 import { RAID_LOADOUT_VERSION } from '../../src/game/raid/raid-version.ts';
 import { raidImpactCameraLift } from '../../src/features/raid/combat-feedback/raid-camera-impact.ts';
+import { raidPawnConditions } from '../../src/game/raid/raid-pawn-feedback.ts';
 
 function fight() {
   const { runners } = new RaidMatch(['rime', 'rend', 'jade', 'bastion']);
@@ -309,13 +310,17 @@ test('Kali’s armed basic hits armor and each following poison tick hits magic 
   hammer.z = kali.z + 1;
   ally.x = flare.x = 7;
   assert.ok(match.cast(0, 1));
+  assert.equal(raidPawnConditions(match, hammer).poison, false);
   kali.basic = 0;
   match.step();
   kali.basic = 1000;
   assert.equal(HEROES.hammer.hp - hammer.hp, 7);
+  assert.equal(raidPawnConditions(match, hammer).poison, true);
+  assert.equal(raidPawnConditions(match, flare).poison, false);
   for (let pulse = 1; pulse <= 3; pulse++) {
     for (let i = 0; i < RAID_HZ; i++) match.step();
     assert.equal(HEROES.hammer.hp - hammer.hp, 7 + 6 * pulse);
+    assert.equal(raidPawnConditions(match, hammer).poison, pulse < 3);
   }
 });
 

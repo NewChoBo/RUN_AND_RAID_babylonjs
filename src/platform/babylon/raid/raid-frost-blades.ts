@@ -1,13 +1,22 @@
 import {
   Color3,
   Color4,
+  Constants,
   MeshBuilder,
   StandardMaterial,
   TransformNode,
   Vector3,
   type Scene,
 } from '@babylonjs/core';
-import { iceBlades } from '../../../game/raid/heroes/froze.ts';
+
+// The four Froze models place Bip001 Pelvis at 1.015–1.018 m above the grounded feet.
+export const FROZE_COUNTER_HIP_HEIGHT = 1.02;
+const counterArt = {
+  count: 5,
+  bladeRadiusMetres: 1.5,
+  wakeStartMetres: 1.82,
+  wakeEndMetres: 3.25,
+};
 
 // A low, faceted sword with a swept point, a crossguard and a short grip.
 function swordShape() {
@@ -24,7 +33,7 @@ function swordShape() {
   const vertex: number[][] = [],
     face: number[][] = [],
     colors: Color4[] = [];
-  const facets = ['#e0ffff', '#76dfff', '#4e95cb', '#addbff'];
+  const facets = ['#f1fffc', '#bcfff7', '#75d3e8', '#defefa'];
   for (const [z, x, halfWidth, rise] of stations) {
     const start = vertex.length;
     vertex.push([x - halfWidth, 0, z], [x, rise, z], [x + halfWidth, 0, z], [x, -rise, z]);
@@ -47,16 +56,18 @@ export function createFrostBladeOrbit(scene: Scene) {
   ice.backFaceCulling = false;
   sword.material = ice;
   sword.isPickable = false;
-  const radius = iceBlades.radius * 0.83;
-  const paths: Vector3[][] = [[], []];
+  const { count, bladeRadiusMetres, wakeStartMetres, wakeEndMetres } = counterArt;
+  const paths: Vector3[][] = [[], [], []];
   const colors: Color4[] = [];
-  for (let side = 0; side < 2; side++) {
+  for (const [row, path] of paths.entries()) {
     for (let i = 0; i <= 16; i++) {
       const t = i / 16,
-        angle = -0.16 - t * 0.82;
-      const r = radius + (side - 0.5) * 0.48 * (1 - t);
-      paths[side]!.push(new Vector3(r * Math.cos(angle) - radius, 0.05, r * Math.sin(angle)));
-      colors.push(new Color4(0.32, 0.82, 1, (1 - t) * (side ? 0.52 : 0.16)));
+        angle = -0.045 - 0.29 * t * t;
+      const r = wakeStartMetres + (wakeEndMetres - wakeStartMetres) * t;
+      const taper = (row - 1) * 0.22 * (1 - t);
+      path.push(new Vector3(r * Math.cos(angle), 0.04, r * Math.sin(angle) + taper));
+      const alpha = row === 1 ? 0.94 * (1 - t) ** 1.5 : 0;
+      colors.push(new Color4(0.5, 1, 0.94, alpha));
     }
   }
   const wake = MeshBuilder.CreateRibbon(
@@ -69,19 +80,20 @@ export function createFrostBladeOrbit(scene: Scene) {
   mist.emissiveColor = Color3.White();
   mist.backFaceCulling = false;
   mist.disableDepthWrite = true;
+  mist.alphaMode = Constants.ALPHA_ADD;
   wake.material = mist;
   wake.hasVertexAlpha = true;
   wake.isPickable = false;
-  for (let i = 0; i < 4; i++) {
-    const angle = (i * Math.PI) / 2;
+  for (let i = 0; i < count; i++) {
+    const angle = (i * 2 * Math.PI) / count;
     const blade = i ? sword.clone(sword.name) : sword;
     const trail = i ? wake.clone(wake.name) : wake;
-    for (const mesh of [blade, trail]) {
-      mesh.parent = root;
-      mesh.position.set(radius * Math.cos(angle), 0, radius * Math.sin(angle));
-      mesh.rotation.y = -angle;
-    }
-    blade.rotation.z = 0.32;
+    blade.parent = trail.parent = root;
+    blade.position.set(bladeRadiusMetres * Math.cos(angle), 0, bladeRadiusMetres * Math.sin(angle));
+    blade.scaling.set(0.34, 0.37, 0.56);
+    // The grip stays inward while the fading wake curves off the tip.
+    blade.rotation.set(0, Math.PI / 2 - angle, 0.32);
+    trail.rotation.y = -angle;
   }
   return root;
 }

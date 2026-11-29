@@ -46,6 +46,7 @@ test('Froze shows exactly the remaining reserve and keeps its orbit on the airbo
     ),
   );
   assert.equal(stock[0].getTotalIndices(), 8 * 3);
+  assert.ok(stock.every((m) => m.scaling.x / m.scaling.y < 0.25 && m.scaling.x === m.scaling.z));
   const r = match.runners[0];
   assert.ok(match.cast(0, 1, 1));
   draw();
@@ -134,7 +135,7 @@ test('the oriented ice lance puts its tip on the simulated flight and final cont
   assert.ok(!mesh.isEnabled());
 });
 
-test('only a successful guard shows a ground-level sword orbit that moves with Froze and clears on expiry', (t) => {
+test('only a successful guard shows a hip-height sword orbit that follows Froze and clears on expiry', (t) => {
   const { scene, draw } = field(t);
   const match = new RaidMatch(['froze', 'longshot', 'flare', 'hammer']);
   const [froze] = match.runners;
@@ -149,8 +150,9 @@ test('only a successful guard shows a ground-level sword orbit that moves with F
   draw(match);
   const active = blades(),
     root = active[0].parent;
-  assert.equal(active.length, 4);
+  assert.equal(active.length, 5);
   assert.ok(active.every((m) => !m.isPickable && m.geometry === active[0].geometry));
+  assert.equal(root.position.y, 1.02);
   const before = root.rotation.y;
   draw(match, 0.75);
   assert.notEqual(root.rotation.y, before);
@@ -158,7 +160,7 @@ test('only a successful guard shows a ground-level sword orbit that moves with F
   froze.jumping = 12;
   draw(match, 0, 0, true);
   assert.equal(root.position.x, froze.x);
-  assert.ok(root.position.y > 0 && root.position.y < 0.4);
+  assert.ok(Math.abs(root.position.y - raidRunnerHeight(froze) - 1.02) < 1e-8);
   const still = root.rotation.y;
   draw(match, 0.8, 0, true);
   assert.equal(root.rotation.y, still);

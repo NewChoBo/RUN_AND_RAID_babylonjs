@@ -4,10 +4,14 @@ import type { RaidTarget, Skill } from '../raid-view.ts';
 import { sweep } from '../skills/skill-effects.ts';
 
 class Kali implements HeroEvents {
-  readonly view = { comboPoints: 0, ultimateRecasts: 0, poisonArmed: false };
+  readonly view = {
+    comboPoints: 0,
+    ultimateRecasts: 0,
+    poisonArmed: false,
+    poison: null as { target: RaidTarget; next: number; remaining: number } | null,
+  };
   private comboUntil = 0;
   private credited = new Set<Skill>();
-  private poison: { target: RaidTarget; next: number; remaining: number } | null = null;
 
   onCast(_combat: HeroCombat, skill: Skill) {
     this.credited.delete(skill);
@@ -28,7 +32,7 @@ class Kali implements HeroEvents {
     if (empowered) this.view.comboPoints = 0;
     if (this.view.poisonArmed) {
       this.view.poisonArmed = false;
-      this.poison = {
+      this.view.poison = {
         target: hit.target,
         next: combat.tick() + shadow.poisonInterval,
         remaining: shadow.poisonCount,
@@ -39,14 +43,14 @@ class Kali implements HeroEvents {
   }
   onTimersAdvanced(combat: HeroCombat) {
     if (this.comboUntil <= combat.tick()) this.view.comboPoints = 0;
-    const poison = this.poison;
+    const poison = this.view.poison;
     if (!poison) return;
     if (!combat.position(poison.target)) {
-      this.poison = null;
+      this.view.poison = null;
     } else if (combat.tick() >= poison.next) {
       combat.strike(poison.target, { powerScale: 1, recurring: true }, 1);
       poison.next += shadow.poisonInterval;
-      if (!--poison.remaining) this.poison = null;
+      if (!--poison.remaining) this.view.poison = null;
     }
   }
 }

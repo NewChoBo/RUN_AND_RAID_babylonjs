@@ -13,6 +13,8 @@ export interface RaidPawnConditions {
   readonly [RaidEffectKind.Taunt]: number;
   readonly [RaidEffectKind.Blind]: number;
   readonly [RaidEffectKind.Frostbite]: number;
+  readonly [RaidEffectKind.Burn]: boolean;
+  readonly [RaidEffectKind.Poison]: boolean;
 }
 
 export function raidPawnConditions(
@@ -21,9 +23,13 @@ export function raidPawnConditions(
 ): RaidPawnConditions {
   const { tick } = view;
   let frostbite = 0;
+  let poison = false;
+  let burn = false;
   for (const source of view.runners) {
     const expires = source.heroView.frostbiteUntil?.get(runner.slot);
     if (expires !== undefined) frostbite = Math.max(frostbite, expires - tick);
+    poison ||= source.heroView.poison?.target === runner.slot;
+    burn ||= source.heroView.burns?.some((mark) => mark.target === runner.slot) ?? false;
   }
   return {
     stun: runner.stunned,
@@ -35,6 +41,8 @@ export function raidPawnConditions(
     taunt: Math.max(0, (runner.taunt?.until ?? 0) - tick),
     blind: Math.max(0, runner.blindUntil - tick),
     frostbite,
+    poison,
+    burn,
   };
 }
 

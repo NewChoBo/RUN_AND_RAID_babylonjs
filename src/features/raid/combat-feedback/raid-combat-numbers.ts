@@ -1,5 +1,18 @@
 import type { RaidHealthChange } from '../../../game/raid/raid-view.ts';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
+import { uiIcon } from '../../../ui/icons.ts';
+
+function numberDamageType({ visual, school }: RaidHealthChange) {
+  switch (visual) {
+    case 'fire':
+    case 'ice':
+    case 'poison':
+    case 'lightning':
+      return visual;
+    default:
+      return school ?? (visual === 'magic' ? 'magic' : 'physical');
+  }
+}
 
 /** Each label lives for one simulation second, including when several ticks are replayed per frame. */
 export function createRaidCombatNumbers(parent: HTMLElement) {
@@ -43,8 +56,19 @@ export function createRaidCombatNumbers(parent: HTMLElement) {
         label = document.createElement('span');
         const kind = change.amount > 0 ? 'heal' : change.target === slot ? 'taken' : 'dealt';
         label.className = kind;
-        const sign = kind === 'heal' ? '+' : kind === 'taken' ? '−' : '';
-        label.textContent = sign + Math.abs(change.amount);
+        if (kind === 'heal') {
+          label.textContent = '+' + change.amount;
+        } else {
+          const damage = numberDamageType(change);
+          label.dataset.damage = damage;
+          label.append(uiIcon(damage === 'physical' ? 'kill' : `damage-${damage}`));
+          if (kind === 'taken') {
+            const minus = document.createElement('b');
+            minus.textContent = '−';
+            label.append(minus);
+          }
+          label.append(String(-change.amount));
+        }
         layer.append(label);
         labels.set(change, label);
       }

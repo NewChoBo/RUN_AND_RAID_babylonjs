@@ -7,14 +7,14 @@ import {
   type Scene,
 } from '@babylonjs/core';
 
-type LightShape = 'halo' | 'glint' | 'haze' | 'mist';
+type LightShape = 'halo' | 'glint' | 'haze' | 'mist' | 'status-spread';
 const sceneLights = new WeakMap<
   Scene,
   Map<LightShape, { mask: RawTexture; materials: Map<string, StandardMaterial> }>
 >();
 
 function createMask(scene: Scene, shape: LightShape) {
-  const size = 64;
+  const size = shape === 'status-spread' ? 128 : 64;
   const pixels = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) {
     const v = ((y + 0.5) * 2) / size - 1;
@@ -33,6 +33,14 @@ function createMask(scene: Scene, shape: LightShape) {
         const curl = u + 0.34 * Math.sin(4.5 * v);
         const wisps = 0.69 + 0.19 * Math.sin(9 * curl + 4 * v) + 0.12 * Math.cos(13 * v);
         intensity = edge ** 2 * Math.exp(-1.8 * curl * curl) * wisps;
+      } else if (shape === 'status-spread') {
+        const radius = Math.sqrt(r2);
+        const angle = Math.atan2(v, u);
+        const length = 0.81 + 0.13 * Math.sin(7 * angle + 1.2);
+        const ray = 0.5 + 0.5 * Math.cos(14 * angle + 0.75 * Math.sin(5 * angle) - radius);
+        const falloff = Math.max(0, 1 - radius / length);
+        // A dim core joins narrow, uneven streaks that feather out across the stone.
+        intensity = Math.min(1, 0.27 * edge ** 5 + ray ** (3 + 8 * radius) * falloff ** 1.25);
       }
       const offset = (y * size + x) * 4;
       pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = 255;

@@ -18,7 +18,12 @@ export type UiIconName =
   | 'muted'
   | 'kill'
   | 'death'
-  | 'assist';
+  | 'assist'
+  | 'damage-magic'
+  | 'damage-fire'
+  | 'damage-ice'
+  | 'damage-poison'
+  | 'damage-lightning';
 
 /** The surrounding control owns the accessible name, language and touch area. */
 export function uiIcon(name: UiIconName) {

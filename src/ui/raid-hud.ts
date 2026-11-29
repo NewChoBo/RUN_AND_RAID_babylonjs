@@ -27,6 +27,7 @@ import {
   type RaidAimFeedback,
 } from '../features/raid/aim/raid-aim-pad.ts';
 import './styles/raid.css';
+import '../features/raid/combat-feedback/raid-combat-numbers.css';
 import '../features/raid/aim/raid-aim-pad.css';
 import './styles/raid-touch.css';
 import './styles/raid-scoreboard.css';
@@ -236,6 +237,8 @@ export function createRaidHud(
       status.taunt && t('taunted'),
       status.blind && t('blind'),
       status.frostbite && t('frostbite'),
+      status.poison && t('poisoned'),
+      status.burn && t('burning'),
       status.haste && t('haste'),
     ]
       .filter(Boolean)

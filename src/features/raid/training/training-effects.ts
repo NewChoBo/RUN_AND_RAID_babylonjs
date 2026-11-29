@@ -17,6 +17,7 @@ const effects = [
   [RaidEffectKind.Barrier, 'physical', '#73aaff'],
   [RaidEffectKind.Counter, 'ice', '#8ed6ea'],
   [RaidEffectKind.Lifesteal, 'heal', '#86cf9d'],
+  [RaidEffectKind.Poison, 'poison', '#aada55'],
 ] as const satisfies readonly (readonly [
   effect: RaidEffectKind,
   hit: RaidAttackVisual,
@@ -87,6 +88,8 @@ export function trainingEffectLabel(effect: TrainingEffect) {
       return t('frostbite');
     case RaidEffectKind.Burn:
       return t('trainingFxBurn');
+    case RaidEffectKind.Poison:
+      return t('poisoned');
     case RaidEffectKind.KnockUp:
       return t('knockedUp');
     case RaidEffectKind.Push:
