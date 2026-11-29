@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { NullEngine, Scene, VertexBuffer } from '@babylonjs/core';
+import { DirectionalLight, NullEngine, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
 import { RAID_ELECTRIC_GRID, raidElectricColumnX } from '../../src/game/raid/arena/raid-boss.ts';
 import { RAID_HZ, ROUND_TICKS } from '../../src/game/raid/raid-rules.ts';
 import {
@@ -9,6 +9,7 @@ import {
   raidRoadTravel,
 } from '../../src/game/raid/movement/runner-motion.ts';
 import { createRaidCauseway } from '../../src/platform/babylon/raid/arena/raid-causeway.ts';
+import { createRaidSunShadows } from '../../src/platform/babylon/raid/arena/raid-sun-shadows.ts';
 
 // Above the parapet, each cluster of masonry vertices belongs to one tall roadside pillar.
 function pillarCentres(mesh, side) {
@@ -40,7 +41,9 @@ test('roadside pillar pairs stay on the paving as runners walk, run and cross re
     }),
   });
   const scene = new Scene(engine);
-  const causeway = createRaidCauseway(scene);
+  const sun = new DirectionalLight('sun', new Vector3(0.55, -0.9, 0.32), scene);
+  const shadows = createRaidSunShadows(sun);
+  const causeway = createRaidCauseway(scene, shadows);
   const { minimum, maximum } = causeway.ground.getBoundingInfo().boundingBox;
   const texture = causeway.ground.material.diffuseTexture;
   assert.equal((maximum.x - minimum.x) / texture.uScale, (maximum.z - minimum.z) / texture.vScale);
@@ -62,6 +65,15 @@ test('roadside pillar pairs stay on the paving as runners walk, run and cross re
   assert.deepEqual(pillarCentres(rails, -1), local);
 
   const sections = [rails, ...rails.instances];
+  shadows.setEnabled(true);
+  const casters = sun.getShadowGenerator().getShadowMap().renderList;
+  assert.equal(casters.length, sections.length + 1);
+  assert.ok(causeway.gate.receiveShadows && casters.includes(causeway.gate));
+  for (const section of sections) {
+    assert.ok(casters.includes(section), section.name);
+    assert.ok(section.receiveShadows, section.name);
+  }
+  assert.ok(causeway.ground.receiveShadows);
   function stations(runnerZ, tick) {
     causeway.update(runnerZ, tick);
     return sections

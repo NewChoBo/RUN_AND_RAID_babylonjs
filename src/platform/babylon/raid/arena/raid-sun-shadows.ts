@@ -1,23 +1,55 @@
 import {
+  BoundingBox,
+  Matrix,
   ShadowGenerator,
+  Vector3,
   type AbstractMesh,
   type DirectionalLight,
   type TransformNode,
 } from '@babylonjs/core';
 import { RAID_COURSE_LIGHTING } from '../../../../content/raid/arena/course-lighting.ts';
-import { RAID_REAR_Z } from '../../../../game/raid/movement/runner-motion.ts';
-import { WAGON } from '../../../../game/raid/raid-rules.ts';
+import { RAID_FRONT_Z, RAID_REAR_Z } from '../../../../game/raid/movement/runner-motion.ts';
+import {
+  RAID_CAMERA,
+  raidAimPullback,
+  raidCameraPose,
+} from '../../../../game/raid/movement/raid-sight.ts';
+import { RAID_ROAD_WIDTH } from '../../../../game/raid/raid-rules.ts';
 
-/** One sun map covers the playable stretch in wagon coordinates, independent of camera motion. */
+/** Fit a stable sun map around the road visible from every chase position. */
 export function createRaidSunShadows(sun: DirectionalLight) {
+  const scene = sun.getScene();
+  const engine = scene.getEngine();
+  const tuning = RAID_COURSE_LIGHTING.sun.shadow;
   const groups = new Map<TransformNode, readonly AbstractMesh[]>();
   let generator: ShadowGenerator | undefined;
-  const extent = WAGON.z - RAID_REAR_Z + 12;
-  sun.position.copyFrom(sun.direction).normalize().scaleInPlace(-extent);
-  sun.position.z += (RAID_REAR_Z + WAGON.z) / 2;
-  sun.shadowFrustumSize = extent;
-  sun.shadowMinZ = extent / 2;
-  sun.shadowMaxZ = extent * 1.5;
+  const rear = raidCameraPose({ x: 0, z: RAID_REAR_Z }, raidAimPullback('target')).eye.z;
+  const far = RAID_FRONT_Z + RAID_CAMERA.far;
+  const halfWidth = RAID_ROAD_WIDTH / 2 + tuning.roadsideMargin;
+  const roadMin = new Vector3(-halfWidth, 0, rear);
+  const roadMax = new Vector3(halfWidth, tuning.sceneryHeight, far);
+  const centre = roadMin.add(roadMax).scaleInPlace(0.5);
+  const direction = sun.direction.normalizeToNew();
+  sun.position.copyFrom(centre).addInPlace(direction.scale(rear - far));
+  const view = Matrix.LookAtLH(sun.position, sun.position.add(direction), Vector3.Up());
+  const bounds = new BoundingBox(roadMin, roadMax, view);
+  const { minimumWorld: min, maximumWorld: max } = bounds;
+  const padding = tuning.frustumPadding;
+  const nearDepth = min.z - padding;
+  const farDepth = max.z + padding;
+  sun.customProjectionMatrixBuilder = (_view, _meshes, projection) => {
+    const reverse = engine.useReverseDepthBuffer;
+    Matrix.OrthoOffCenterLHToRef(
+      min.x - padding,
+      max.x + padding,
+      min.y - padding,
+      max.y + padding,
+      reverse ? farDepth : nearDepth,
+      reverse ? nearDepth : farDepth,
+      projection,
+      engine.isNDCHalfZRange,
+    );
+  };
 
   function refresh() {
     const map = generator?.getShadowMap();
@@ -38,24 +70,32 @@ export function createRaidSunShadows(sun: DirectionalLight) {
     setEnabled(enabled: boolean) {
       if (enabled === !!generator) return;
       if (enabled) {
-        const { mapSize, depthBias, darkness } = RAID_COURSE_LIGHTING.sun.shadow;
-        const { maxTextureSize } = sun.getScene().getEngine().getCaps();
+        const { mapSize, depthBias, normalBias, darkness } = tuning;
+        const { maxTextureSize } = engine.getCaps();
         generator = new ShadowGenerator(Math.min(mapSize, maxTextureSize), sun);
         // Babylon falls back to Poisson sampling on devices without shadow samplers.
         generator.usePercentageCloserFiltering = true;
         generator.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
         generator.bias = depthBias;
+        generator.normalBias = normalBias;
         generator.darkness = darkness;
         refresh();
       } else {
+        const usesDepthSampler = generator?.usePercentageCloserFiltering;
         generator?.dispose();
         generator = undefined;
+        // Discard shaders still sampling the released depth map during a quality change.
+        if (usesDepthSampler) {
+          for (const mesh of scene.meshes) if (mesh.receiveShadows) mesh.resetDrawCache();
+        }
       }
     },
-    setCasters(group: TransformNode, meshes?: readonly AbstractMesh[]) {
+    setShadowMeshes(group: TransformNode, meshes?: readonly AbstractMesh[]) {
       if (groups.get(group) === meshes) return;
-      if (meshes) groups.set(group, meshes);
-      else groups.delete(group);
+      if (meshes) {
+        for (const mesh of meshes) if (mesh.getTotalVertices() > 0) mesh.receiveShadows = true;
+        groups.set(group, meshes);
+      } else groups.delete(group);
       refresh();
     },
   };

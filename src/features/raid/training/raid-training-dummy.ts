@@ -70,8 +70,8 @@ export function createRaidTrainingDummy(scene: Scene, shadows?: RaidSunShadows) 
     disk.rotation.x = Math.PI / 2;
     disk.position.z = offset;
   }
-  const casters = root.getChildMeshes();
-  for (const mesh of casters) mesh.isPickable = false;
+  const model = root.getChildMeshes();
+  for (const mesh of model) mesh.isPickable = false;
   const hit = MeshBuilder.CreateCapsule(
     'training dummy target',
     { height: 2.35, radius: 0.39 },
@@ -90,11 +90,11 @@ export function createRaidTrainingDummy(scene: Scene, shadows?: RaidSunShadows) 
       root.position.set(position.x, elevation, position.z);
       const phase = Math.min(1, age / (0.32 * RAID_HZ));
       frame.rotation.x = reducedMotion ? 0 : 0.19 * Math.sin(phase * 2 * Math.PI) * (1 - phase);
-      shadows?.setCasters(root, casters);
+      shadows?.setShadowMeshes(root, model);
     },
     hide() {
       root.setEnabled(false);
-      shadows?.setCasters(root);
+      shadows?.setShadowMeshes(root);
     },
   };
 }

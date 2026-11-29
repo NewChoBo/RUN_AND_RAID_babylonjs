@@ -133,7 +133,7 @@ export function createRaidWagonCommander(scene: Scene, root: TransformNode) {
   const armRotation = Quaternion.Identity();
   const staffOrientation = Quaternion.Identity();
   staff.rotationQuaternion = Quaternion.Identity();
-  const shaft = place(
+  place(
     MeshBuilder.CreateCylinder(
       'commander staff shaft',
       { height: 2.68, diameterTop: 0.089, diameterBottom: 0.114, tessellation: 7 },
@@ -365,6 +365,5 @@ export function createRaidWagonCommander(scene: Scene, root: TransformNode) {
     load,
     loadMask,
     scale: riderScale,
-    casters: [fallback, fallbackMask, shaft],
   };
 }

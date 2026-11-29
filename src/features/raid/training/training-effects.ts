@@ -25,6 +25,7 @@ const effects = [
 ])[];
 
 export type TrainingEffect = (typeof effects)[number][0];
+export const trainingExhibitLabelRange = { full: 3, fadeOut: 12 } as const;
 export const trainingEffectTiming = {
   loopTicks: 4 * RAID_HZ,
   activeTicks: 3 * RAID_HZ,

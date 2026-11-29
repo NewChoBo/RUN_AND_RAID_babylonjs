@@ -12,6 +12,7 @@ import {
 import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '../../../../game/raid/arena/raid-boss.ts';
 import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '../../../../game/raid/raid-rules.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
+import type { RaidSunShadows } from './raid-sun-shadows.ts';
 
 // One repeat covers both banks. The rock profile meets its neighbour at either end.
 const spanLength = 72;
@@ -394,7 +395,7 @@ function canyonFalls(scene: Scene) {
   return { falls, streaks };
 }
 
-export function createRaidCauseway(scene: Scene) {
+export function createRaidCauseway(scene: Scene, shadows?: RaidSunShadows) {
   const grid = RAID_ELECTRIC_GRID;
   const rows = 65;
   const length = rows * grid.depth;
@@ -445,6 +446,8 @@ export function createRaidCauseway(scene: Scene) {
       }),
     ),
   ];
+  shadows?.setShadowMeshes(rails, [rails, ...rails.instances]);
+  shadows?.setShadowMeshes(gate, [gate]);
   return {
     ground,
     gate,

@@ -1,6 +1,18 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T20:46+09:00',
+    tag: 'arena',
+    title: '멀리까지 이어지는 그림자와 훈련장 전시',
+    body: '난간과 먼 석문의 그림자가 추격 카메라의 시야 끝까지 이어집니다. 훈련장의 상태이상 허수아비는 제자리에 두고, 이름표는 멀어질수록 서서히 흐려지게 했습니다.',
+  },
+  {
+    updatedAt: '2026-11-29T20:35+09:00',
+    tag: 'arena',
+    title: '마차와 주자에 닿는 그림자',
+    body: '그래픽 상 설정에서 마차, 고블린, 주자와 도로 난간이 서로 그림자를 드리웁니다. 가면 그림자가 발판에 닿고, 마차 옆에 선 주자도 마차 그림자를 받습니다.',
+  },
+  {
     updatedAt: '2026-11-29T20:24+09:00',
     tag: 'arena',
     title: '마차와 주자의 그림자 경계 개선',

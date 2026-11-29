@@ -1,8 +1,9 @@
 ﻿import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { NullEngine, Ray, Scene, Vector3 } from '@babylonjs/core';
+import { DirectionalLight, NullEngine, Ray, Scene, Vector3 } from '@babylonjs/core';
 import { createRaidWagonVisual } from '../../src/platform/babylon/raid/arena/raid-wagon-visual.ts';
+import { createRaidSunShadows } from '../../src/platform/babylon/raid/arena/raid-sun-shadows.ts';
 import { setRaidSurfaceQuality } from '../../src/platform/babylon/raid/arena/raid-surface-light.ts';
 import { RaidBoss, RAID_COUNTERS } from '../../src/game/raid/arena/raid-boss.ts';
 import { RAID_LIGHTNING } from '../../src/content/raid/arena/boss-lightning.ts';
@@ -140,7 +141,10 @@ test('the supplied witch doctor fragments form a two-sided rig that releases wit
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const wagon = createRaidWagonVisual(scene);
+  const sun = new DirectionalLight('sun', new Vector3(0.55, -0.9, 0.32), scene);
+  const shadows = createRaidSunShadows(sun);
+  const wagon = createRaidWagonVisual(scene, shadows);
+  shadows.setEnabled(true);
   const source = await readFile(
     new URL(
       '../../public/assets/raid/characters/base/models/base-witchdoctor.glb',
@@ -155,6 +159,12 @@ test('the supplied witch doctor fragments form a two-sided rig that releases wit
   const mask = scene.getMeshByName('commander carved mask');
   assert.equal(mask.parent.name, 'commander head');
   const parts = new Set(mask.getChildMeshes().filter((mesh) => mesh.getTotalVertices()));
+  const casters = sun.getShadowGenerator().getShadowMap().renderList;
+  assert.ok(!casters.includes(scene.getMeshByName('commander mask')));
+  for (const mesh of [...parts, scene.getMeshByName('Shaman1 restored')]) {
+    assert.ok(mesh.receiveShadows, `${mesh.name} receives shadows`);
+    assert.ok(casters.includes(mesh), `${mesh.name} casts shadows`);
+  }
   for (const name of [
     'Riveted brow strap',
     'Rear timber brace 1',

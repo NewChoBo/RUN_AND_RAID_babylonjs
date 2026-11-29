@@ -6,6 +6,14 @@ export const RAID_COURSE_LIGHTING = {
   sun: {
     color: [1, 0.9, 0.74],
     intensity: 1.04,
-    shadow: { mapSize: 2048, depthBias: 0.0003, darkness: 0.16 },
+    shadow: {
+      mapSize: 3072,
+      roadsideMargin: 5,
+      sceneryHeight: 9,
+      frustumPadding: 2,
+      depthBias: 0.0003,
+      normalBias: 0.018,
+      darkness: 0.16,
+    },
   },
 } as const;

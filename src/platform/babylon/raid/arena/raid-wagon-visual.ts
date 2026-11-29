@@ -72,7 +72,6 @@ function tailGuard(scene: Scene, frame: TransformNode, side: number, metal: Mate
   Object.assign(data, { positions, indices, normals, uvs });
   data.applyToMesh(guard);
   guard.convertToFlatShadedMesh();
-  return guard;
 }
 
 function alignTimberGrain(mesh: Mesh, size: readonly number[], offset: number) {
@@ -162,12 +161,10 @@ export function createRaidWagonVisual(scene: Scene, sunShadows?: RaidSunShadows)
   const frame = part('wagon chassis', 1.05);
   const cargo = part('wagon cargo', deckHeight);
   frame.parent = cargo.parent = suspension;
-  const casters = [
-    box('wagon bed', frame, 0, 0, 0.2, 3.15, 0.36, 3.13, heartwood),
-    box('wagon tail beam', frame, 0, -0.1, -1.52, 3.18, 0.28, 0.25, heartwood),
-    box('wagon cargo crate', cargo, -0.62, 0.53, 1.08, 1.32, 1.06, 1.17, oak),
-    box('wagon cargo locker', cargo, 0.63, 0.39, 1.16, 1.08, 0.78, 1.03, heartwood),
-  ];
+  box('wagon bed', frame, 0, 0, 0.2, 3.15, 0.36, 3.13, heartwood);
+  box('wagon tail beam', frame, 0, -0.1, -1.52, 3.18, 0.28, 0.25, heartwood);
+  box('wagon cargo crate', cargo, -0.62, 0.53, 1.08, 1.32, 1.06, 1.17, oak);
+  box('wagon cargo locker', cargo, 0.63, 0.39, 1.16, 1.08, 0.78, 1.03, heartwood);
   const ramps: Mesh[] = [];
   const trim: Mesh[] = [];
   const rivets: Mesh[] = [];
@@ -193,12 +190,10 @@ export function createRaidWagonVisual(scene: Scene, sunShadows?: RaidSunShadows)
     detail.name = name;
     detail.setParent(frame);
     detail.isPickable = false;
-    if (pieces === ramps) casters.push(detail);
   }
   for (const piece of [...rivets, ...trim, ...ramps]) piece.dispose();
   for (const side of [-1, 1]) {
-    const rail = box('wagon side rail', frame, side * 1.44, 0.64, 0.33, 0.14, 0.25, 2.6, oak);
-    casters.push(rail);
+    box('wagon side rail', frame, side * 1.44, 0.64, 0.33, 0.14, 0.25, 2.6, oak);
     for (const z of [-1.0, 1.54]) {
       box('wagon rail post', frame, side * 1.44, 0.41, z, 0.21, 0.92, 0.2, heartwood);
       box('wagon iron corner', frame, side * 1.44, 0.87, z, 0.24, 0.13, 0.23, iron);
@@ -206,7 +201,7 @@ export function createRaidWagonVisual(scene: Scene, sunShadows?: RaidSunShadows)
     }
     box('wagon tail ferrule', frame, side * 1.45, 0.1, -1.81, 0.26, 0.35, 0.19, iron);
     box('wagon cargo strap', cargo, -0.62 + side * 0.42, 0.55, 1.08, 0.09, 1.13, 1.22, copper);
-    casters.push(tailGuard(scene, frame, side, iron));
+    tailGuard(scene, frame, side, iron);
   }
   for (const [x, y, z, diameter] of [
     [-0.88, 1.212, 0.96, 0.45],
@@ -261,7 +256,6 @@ export function createRaidWagonVisual(scene: Scene, sunShadows?: RaidSunShadows)
       }
       wheel.setVerticesData(VertexBuffer.UVKind, bandUV);
       wheel.convertToFlatShadedMesh();
-      casters.push(wheel);
       for (const ang of [0, Math.PI / 3, (Math.PI * 2) / 3])
         box('wheel spokes', axle, 0, 0, 0, 0.14, 1.34, 0.14, oak).rotation.x = ang;
       const hub = MeshBuilder.CreateCylinder(
@@ -283,8 +277,9 @@ export function createRaidWagonVisual(scene: Scene, sunShadows?: RaidSunShadows)
   commander.parent = suspension;
   commander.position.z = commanderZ;
   const keeper = createRaidWagonCommander(scene, commander);
+  // Capture the visible assembly before adding the invisible pick volumes.
   const carriageMeshes = root.getChildMeshes();
-  sunShadows?.setCasters(root, [...casters, ...keeper.casters]);
+  sunShadows?.setShadowMeshes(root, carriageMeshes);
   for (const mesh of carriageMeshes) mesh.overlayColor.set(1, 1, 1);
   const hull = box(
     'wagon hit volume',
@@ -395,11 +390,10 @@ export function createRaidWagonVisual(scene: Scene, sunShadows?: RaidSunShadows)
         mesh.overlayAlpha = flash;
       }
       carriageMeshes.push(...restored);
-      sunShadows?.setCasters(root, [
-        ...casters,
-        ...keeper.casters.filter((mesh) => mesh.isEnabled(false)),
-        ...restored,
-      ]);
+      sunShadows?.setShadowMeshes(
+        root,
+        carriageMeshes.filter((mesh) => mesh.isEnabled(false)),
+      );
     },
     markerHeight: deckHeight + 3.4 * scale,
     setVisible(visible: boolean) {

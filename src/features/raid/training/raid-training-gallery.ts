@@ -10,6 +10,7 @@ import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/battle/impact-feedba
 import {
   trainingEffectLabel,
   trainingEffectTiming,
+  trainingExhibitLabelRange,
   trainingExhibits,
   trainingMistArt,
 } from './training-effects.ts';
@@ -156,7 +157,7 @@ function samplePosition(exhibit: Exhibit, runner: RaidRunner, age: number, subti
 }
 
 export function createRaidTrainingGallery(scene: Scene) {
-  const displays = new Map<Exhibit, ReturnType<typeof makeExhibit>>();
+  const displays = trainingExhibits.map((exhibit) => makeExhibit(scene, exhibit));
   const flames = createFlameMaterial(scene);
   const status = createRaidStatusEffects(scene);
   const ignite = createIgnitionFx(scene, flames);
@@ -217,28 +218,24 @@ export function createRaidTrainingGallery(scene: Scene) {
       const runners: RaidRunner[] = [],
         positions: RaidPoint[] = [],
         healthChanges: RaidHealthChange[] = [];
-      for (const exhibit of trainingExhibits) {
-        const dz = exhibit.z - viewer.z;
-        let display = displays.get(exhibit);
-        // Only nearby dummies spend render time and allocate their display meshes.
-        if (dz < -8 || dz > 16) {
-          if (display) hideExhibit(display);
-          continue;
-        }
-        if (!display) {
-          display = makeExhibit(scene, exhibit);
-          displays.set(exhibit, display);
-        }
+      // Keep one slot per exhibit. The scene frustum culls off-screen meshes.
+      for (const [slot, exhibit] of trainingExhibits.entries()) {
+        const display = displays[slot]!;
         const age = (view.tick + exhibit.phaseOffset) % loopTicks;
-        const slot = runners.length;
         const runner = sampleRunner(template, exhibit, slot, view.tick, age);
         const point = samplePosition(exhibit, runner, age, subtick);
         const elevation = raidRunnerHeight(runner, subtick);
         runners.push(runner);
         positions.push(point);
         display.label.position.y = display.dummy.height + 0.97 + elevation;
+        const { full, fadeOut } = trainingExhibitLabelRange;
+        const labelDistance = Math.abs(exhibit.z - viewer.z);
+        display.label.visibility = Math.max(
+          0,
+          Math.min(1, (fadeOut - labelDistance) / (fadeOut - full)),
+        );
         display.label.setEnabled(
-          Math.abs(dz) < 3 && (!display.hasStatusLabel || age >= effectTicks),
+          display.label.visibility > 0 && (!display.hasStatusLabel || age >= effectTicks),
         );
         display.dummy.draw(point, elevation, age, still);
         drawMist(exhibit, point, elevation, age + subtick, still);
@@ -283,7 +280,7 @@ export function createRaidTrainingGallery(scene: Scene) {
     },
     hide() {
       if (!visible) return;
-      for (const display of displays.values()) hideExhibit(display);
+      for (const display of displays) hideExhibit(display);
       mist.end();
       icons.end();
       drawEffects(

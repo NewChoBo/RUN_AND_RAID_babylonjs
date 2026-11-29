@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { NullEngine, Scene } from '@babylonjs/core';
+import { createRaidTrainingGallery } from '../../src/features/raid/training/raid-training-gallery.ts';
+import {
+  trainingEffectTiming,
+  trainingExhibits,
+} from '../../src/features/raid/training/training-effects.ts';
 import { HERO_IDS, RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { ROUND_TICKS } from '../../src/game/raid/raid-rules.ts';
 import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
@@ -9,6 +15,47 @@ function enter(hero) {
   const simulation = new RaidSimulation(match, new Set([0]));
   return { match, simulation, dummy: match.runners[match.training.dummySlot] };
 }
+
+test('the training exhibits stay in place across the viewing distance and fade their nameplates', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const noop = () => {};
+  const ink = {
+    clearRect: noop,
+    fillRect: noop,
+    fillText: noop,
+    measureText: () => ({ width: 220 }),
+    translate: noop,
+    scale: noop,
+    beginPath: noop,
+    moveTo: noop,
+    lineTo: noop,
+    stroke: noop,
+  };
+  engine.createCanvas = () => ({ getContext: () => ink });
+  const scene = new Scene(engine);
+  const gallery = createRaidTrainingGallery(scene);
+  const { match, simulation } = enter('hammer');
+  for (let tick = 0; tick < trainingEffectTiming.activeTicks; tick++) simulation.step();
+  gallery.draw(match, { x: 0, z: 1 }, 0, false);
+  const dummies = scene.transformNodes.filter((node) => node.name === 'training dummy');
+  assert.equal(dummies.length, trainingExhibits.length);
+  assert.ok(dummies.every((dummy) => dummy.isEnabled()));
+  const poses = dummies.map((dummy) => dummy.position.asArray());
+  const label = scene.getMeshByName('training exhibit stun');
+  assert.equal(label.visibility, 1);
+  gallery.draw(match, { x: 0, z: -6 }, 0, false);
+  assert.ok(label.isEnabled() && label.visibility > 0 && label.visibility < 1);
+  gallery.draw(match, { x: 0, z: -46 }, 0, false);
+  assert.ok(dummies.every((dummy) => dummy.isEnabled()));
+  assert.equal(label.visibility, 0);
+  assert.deepEqual(
+    dummies.map((dummy) => dummy.position.asArray()),
+    poses,
+  );
+  gallery.hide();
+  assert.ok(dummies.every((dummy) => !dummy.isEnabled()));
+});
 
 test('every selectable runner enters alone with an enemy dummy, a full ultimate and a clean session', () => {
   for (const hero of HERO_IDS) {
