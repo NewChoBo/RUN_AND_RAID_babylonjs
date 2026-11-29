@@ -95,6 +95,48 @@
   grid-template-columns: 1fr auto minmax(3.6em, auto) auto;
   align-items: center;
 }
+.graphics-strength {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.graphics-strength legend {
+  padding: 0;
+  margin-bottom: 5px;
+}
+.graphics-strength > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+}
+.graphics-strength label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--ui-touch-target, 44px);
+  border: 1px solid #8f8168;
+  border-radius: 3px;
+  background: #29251f;
+  cursor: pointer;
+}
+.graphics-strength input {
+  position: absolute;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.graphics-strength label:has(input:checked) {
+  border-color: #e5c581;
+  background: #695231;
+  color: #fff3ce;
+}
+.graphics-strength label:has(input:focus-visible) {
+  outline: 2px solid #ffe4a3;
+  outline-offset: -3px;
+}
 .battle-quality output {
   text-align: center;
 }

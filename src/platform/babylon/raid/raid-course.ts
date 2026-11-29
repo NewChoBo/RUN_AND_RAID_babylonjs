@@ -104,10 +104,11 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   camera.maxZ = RAID_CAMERA.far;
   const courseLook = createRaidCourseLook(scene, camera);
   const shadows = createRaidSunShadows(courseLook.sun);
-  const stopObservingQuality = observeGraphicsSettings(({ quality, style }) => {
-    courseLook.setStyle(style, quality);
+  const stopObservingQuality = observeGraphicsSettings((settings) => {
+    const { quality, strength } = settings;
+    courseLook.setEffects(settings);
     setRaidSurfaceQuality(scene, quality);
-    shadows.setEnabled(quality === 'high', style === 'enhanced');
+    shadows.setEnabled(quality === 'high', strength === 'strong');
   });
   scene.onDisposeObservable.addOnce(stopObservingQuality);
   const blue = raidMaterial(scene, 'allied ward', '#61dad0', 0.65),

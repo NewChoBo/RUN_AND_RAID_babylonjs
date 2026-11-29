@@ -6,9 +6,9 @@ import { setRaidSurfaceQuality } from '../../src/platform/babylon/raid/arena/rai
 import { applyRaidCharacterFinishes } from '../../src/platform/babylon/raid/actors/raid-character-finishes.ts';
 import {
   graphicsQuality,
-  graphicsStyle,
+  graphicsStrength,
   setGraphicsQuality,
-  setGraphicsStyle,
+  setGraphicsStrength,
 } from '../../src/platform/browser/device/battle-settings.ts';
 
 test('quality changes restore matte surfaces and share one environment among polished materials', (t) => {
@@ -41,15 +41,15 @@ test('quality changes restore matte surfaces and share one environment among pol
   assert.equal(steel.reflectionTexture, brass.reflectionTexture);
 });
 
-test('outfit masks respect authored textures and are released when leaving high quality', (t) => {
+test('outfit finishes scale in place and restore the original materials when disabled', (t) => {
   const engine = new NullEngine();
   const scene = new Scene(engine);
   const originalQuality = graphicsQuality();
-  const originalStyle = graphicsStyle();
+  const originalStrength = graphicsStrength();
   t.after(() => {
     engine.dispose();
     setGraphicsQuality(originalQuality);
-    setGraphicsStyle(originalStyle);
+    setGraphicsStrength(originalStrength);
   });
   const model = new AssetContainer(scene);
   const atlas = new PBRMaterial('Material #57.002', scene);
@@ -64,7 +64,7 @@ test('outfit masks respect authored textures and are released when leaving high 
   applyRaidCharacterFinishes(model, 'hammer/default');
   setGraphicsQuality('high');
   assert.equal(atlas.metallicTexture, null);
-  setGraphicsStyle('enhanced');
+  setGraphicsStrength('weak');
   assert.ok(atlas.metallicTexture?.name.endsWith('/hammer-default-orm.png'));
   assert.equal(atlas.metallicTexture.gammaSpace, false);
   assert.equal(atlas.metallicTexture.invertY, false);
@@ -72,15 +72,24 @@ test('outfit masks respect authored textures and are released when leaving high 
   assert.equal(atlas.useMetallnessFromMetallicTextureBlue, true);
   assert.equal(authored.metallicTexture, originalTexture);
   const mask = atlas.metallicTexture;
+  const weak = atlas.specularIntensity;
+  assert.equal(atlas.metallic, 0.3);
   setGraphicsQuality('medium');
+  setGraphicsStrength('medium');
   assert.equal(atlas.metallicTexture, mask);
-  setGraphicsStyle('classic');
+  assert.equal(atlas.metallic, 0.65);
+  const medium = atlas.specularIntensity;
+  setGraphicsStrength('strong');
+  assert.equal(atlas.metallicTexture, mask);
+  assert.equal(atlas.metallic, 1);
+  assert.ok(weak < medium && medium < atlas.specularIntensity);
+  setGraphicsStrength('off');
   assert.equal(atlas.metallicTexture, null);
   assert.equal(atlas.metallic, 0);
   assert.equal(atlas.roughness, 0.86);
   assert.ok(!scene.textures.includes(mask));
   setGraphicsQuality('high');
-  setGraphicsStyle('enhanced');
+  setGraphicsStrength('strong');
   assert.ok(atlas.metallicTexture !== mask);
   const nextMask = atlas.metallicTexture;
   atlas.dispose();

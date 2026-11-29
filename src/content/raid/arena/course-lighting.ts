@@ -1,3 +1,5 @@
+export const RAID_GRAPHICS_STRENGTH = { off: 0, weak: 0.3, medium: 0.65, strong: 1 } as const;
+
 export const RAID_COURSE_LIGHTING = {
   contrast: 1.13,
   saturation: 16,

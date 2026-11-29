@@ -6,10 +6,8 @@ import {
   CHARACTER_HIGHLIGHT,
 } from '../../../../content/raid/catalogs/character-finishes.ts';
 import { characterMaterialTexture } from '../../../../content/raid/catalogs/texture-url.ts';
-import {
-  observeGraphicsSettings,
-  usesEnhancedMaterials,
-} from '../../../browser/device/battle-settings.ts';
+import { RAID_GRAPHICS_STRENGTH } from '../../../../content/raid/arena/course-lighting.ts';
+import { observeGraphicsSettings } from '../../../browser/device/battle-settings.ts';
 
 export function applyRaidCharacterFinishes(model: AssetContainer, outfit?: string) {
   const materials = model.materials.filter((material): material is PBRMaterial => {
@@ -31,8 +29,10 @@ function observeCharacterFinish(material: PBRMaterial, outfit?: string) {
     useMetallnessFromMetallicTextureBlue: material.useMetallnessFromMetallicTextureBlue,
   };
   let mask: Texture | undefined;
-  const stop = observeGraphicsSettings((settings) => {
-    if (!usesEnhancedMaterials(settings)) {
+  let amount = 0;
+  const stop = observeGraphicsSettings(({ quality, strength }) => {
+    amount = quality === 'low' ? 0 : RAID_GRAPHICS_STRENGTH[strength];
+    if (!amount) {
       material.specularIntensity = specularIntensity;
       material.roughness = roughness;
       material.metallic = metallic;
@@ -42,11 +42,18 @@ function observeCharacterFinish(material: PBRMaterial, outfit?: string) {
       mask = undefined;
       return;
     }
-    material.specularIntensity = specularIntensity * CHARACTER_HIGHLIGHT.intensity;
+    material.specularIntensity =
+      specularIntensity * (1 + (CHARACTER_HIGHLIGHT.intensity - 1) * amount);
     if (metallicTexture) return;
-    if (roughness !== null)
-      material.roughness = Math.min(roughness, CHARACTER_HIGHLIGHT.fallbackRoughness);
-    if (!outfit || !(base instanceof Texture) || mask) return;
+    if (mask && material.metallicTexture === mask) {
+      material.metallic = amount;
+      return;
+    }
+    if (roughness !== null) {
+      const polished = Math.min(roughness, CHARACTER_HIGHLIGHT.fallbackRoughness);
+      material.roughness = roughness + (polished - roughness) * amount;
+    }
+    if (mask || !outfit || !(base instanceof Texture)) return;
     const [hero, skin] = outfit.split('/');
     if (!hero || !skin) return;
     const texture = new Texture(characterMaterialTexture(hero, `${hero}-${skin}-orm.png`), scene, {
@@ -62,7 +69,8 @@ function observeCharacterFinish(material: PBRMaterial, outfit?: string) {
       material.useRoughnessFromMetallicTextureAlpha = false;
       material.useRoughnessFromMetallicTextureGreen = true;
       material.useMetallnessFromMetallicTextureBlue = true;
-      material.metallic = material.roughness = 1;
+      material.metallic = amount;
+      material.roughness = 1;
       material.metallicTexture = texture;
     }
     if (texture.isReady()) attachMask();

@@ -4,12 +4,13 @@ import {
   audioVolume,
   graphicsLevels,
   graphicsQuality,
-  graphicsStyle,
+  graphicsStrength,
+  graphicsStrengths,
   musicVolume,
   setAudioEnabled,
   setAudioVolume,
   setGraphicsQuality,
-  setGraphicsStyle,
+  setGraphicsStrength,
   setMusicEnabled,
   setMusicVolume,
 } from '../../platform/browser/device/battle-settings.ts';
@@ -20,9 +21,15 @@ import { setButtonIcon, uiIcon } from '../../ui/icons.ts';
 import './battle-settings.css';
 
 const qualityLabels = {
-  low: ['qualityLow', 'qualityLowEffects'],
-  medium: ['qualityMedium', 'qualityMediumEffects'],
-  high: ['qualityHigh', 'qualityHighEffects'],
+  low: ['qualityLow', 'qualityLowEffects', 'enhancedLowEffects'],
+  medium: ['qualityMedium', 'qualityMediumEffects', 'enhancedMediumEffects'],
+  high: ['qualityHigh', 'qualityHighEffects', 'enhancedHighEffects'],
+} as const;
+const strengthLabels = {
+  off: 'graphicsStrengthOff',
+  weak: 'graphicsStrengthWeak',
+  medium: 'graphicsStrengthMedium',
+  strong: 'graphicsStrengthStrong',
 } as const;
 
 function volumeControl(
@@ -95,16 +102,23 @@ export function createBattleSettings(
     setAudioEnabled,
     setAudioVolume,
   );
-  const styleRow = element('label', graphics);
-  styleRow.className = 'settings-row';
-  element('span', styleRow, t('lightingStyle'));
-  const appearance = element('select', styleRow);
-  element('option', appearance, t('lightingClassic')).value = 'classic';
-  element('option', appearance, t('lightingEnhanced')).value = 'enhanced';
-  appearance.onchange = () => {
-    setGraphicsStyle(appearance.value === 'enhanced' ? 'enhanced' : 'classic');
-    refresh();
-  };
+  const strengthField = element('fieldset', graphics);
+  strengthField.className = 'graphics-strength';
+  element('legend', strengthField, t('graphicsEffectStrength'));
+  const choices = element('div', strengthField);
+  const strengthInputs = graphicsStrengths.map((strength) => {
+    const label = element('label', choices);
+    const input = element('input', label);
+    input.type = 'radio';
+    input.name = `${prefix}-graphics-strength`;
+    input.value = strength;
+    element('span', label, t(strengthLabels[strength]));
+    input.onchange = () => {
+      setGraphicsStrength(strength);
+      refresh();
+    };
+    return input;
+  });
   const quality = element('div', graphics);
   quality.className = 'battle-quality';
   const label = element('strong', quality, t('graphicsQuality'));
@@ -148,16 +162,11 @@ export function createBattleSettings(
     refreshEffects();
     refreshControls();
     const current = graphicsQuality();
-    const [name, effects] = qualityLabels[current];
-    appearance.value = graphicsStyle();
+    const strength = graphicsStrength();
+    const [name, effects, enhanced] = qualityLabels[current];
+    for (const input of strengthInputs) input.checked = input.value === strength;
     level.textContent = t(name);
-    description.textContent = t(
-      appearance.value === 'enhanced' && current !== 'low'
-        ? current === 'high'
-          ? 'enhancedHighEffects'
-          : 'enhancedMediumEffects'
-        : effects,
-    );
+    description.textContent = t(strength === 'off' ? effects : enhanced);
     less.disabled = current === 'low';
     more.disabled = current === 'high';
   }

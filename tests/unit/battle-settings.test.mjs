@@ -79,7 +79,7 @@ test('a legacy mute, last audible volume and graphics quality survive a reload',
   });
   const settings = await import('../../src/platform/browser/device/battle-settings.ts');
   assert.equal(settings.audioVolume(), 0);
-  assert.equal(settings.graphicsStyle(), 'classic');
+  assert.equal(settings.graphicsStrength(), 'off');
   const musicChanges = [];
   const stop = settings.observeMusicVolume((value) => musicChanges.push(value));
   settings.setAudioVolume(37);
@@ -95,12 +95,17 @@ test('a legacy mute, last audible volume and graphics quality survive a reload',
   assert.deepEqual(musicChanges, [35, 62, 0]);
   settings.setAudioVolume(0);
   settings.setGraphicsQuality('medium');
-  settings.setGraphicsStyle('enhanced');
+  values.set('run-and-raid.graphics.style', 'enhanced');
+  const legacyStyle =
+    await import('../../src/platform/browser/device/battle-settings.ts?legacyStyle');
+  assert.equal(legacyStyle.graphicsStrength(), 'strong');
+  assert.equal(legacyStyle.graphicsQuality(), 'medium');
+  settings.setGraphicsStrength('weak');
   const reloaded = await import('../../src/platform/browser/device/battle-settings.ts?reload');
   assert.equal(reloaded.audioVolume(), 0);
   assert.equal(reloaded.musicVolume(), 0);
   assert.equal(reloaded.graphicsQuality(), 'medium');
-  assert.equal(reloaded.graphicsStyle(), 'enhanced');
+  assert.equal(reloaded.graphicsStrength(), 'weak');
   reloaded.setAudioEnabled(true);
   assert.equal(reloaded.audioVolume(), 37);
   assert.equal(reloaded.musicVolume(), 0);

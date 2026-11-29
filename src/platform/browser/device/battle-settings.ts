@@ -1,9 +1,10 @@
 export const graphicsLevels = ['low', 'medium', 'high'] as const;
 export type GraphicsLevel = (typeof graphicsLevels)[number];
-export type GraphicsStyle = 'classic' | 'enhanced';
+export const graphicsStrengths = ['off', 'weak', 'medium', 'strong'] as const;
+export type GraphicsStrength = (typeof graphicsStrengths)[number];
 export interface GraphicsSettings {
   quality: GraphicsLevel;
-  style: GraphicsStyle;
+  strength: GraphicsStrength;
 }
 
 function read(key: string) {
@@ -63,7 +64,7 @@ export const {
 } = createVolumePreference('run-and-raid.audio.music', 35);
 
 const graphicsKey = 'run-and-raid.graphics';
-const styleKey = 'run-and-raid.graphics.style';
+const strengthKey = 'run-and-raid.graphics.strength';
 let stored = read(graphicsKey);
 if (stored === 'ultra') {
   stored = 'high';
@@ -74,24 +75,24 @@ let quality: GraphicsLevel =
   graphicsLevels.find((level) => level === stored) ??
   (globalThis.matchMedia?.('(pointer: coarse)').matches ? 'medium' : 'high');
 export const graphicsQuality = () => quality;
-let style: GraphicsStyle = read(styleKey) === 'enhanced' ? 'enhanced' : 'classic';
+const savedStrength = read(strengthKey);
+let strength: GraphicsStrength =
+  graphicsStrengths.find((level) => level === savedStrength) ??
+  (read('run-and-raid.graphics.style') === 'enhanced' ? 'strong' : 'off');
 const graphicsListeners = new Set<(settings: GraphicsSettings) => void>();
-export const graphicsStyle = () => style;
+export const graphicsStrength = () => strength;
 export function observeGraphicsSettings(apply: (settings: GraphicsSettings) => void) {
-  apply({ quality, style });
+  apply({ quality, strength });
   graphicsListeners.add(apply);
   return () => graphicsListeners.delete(apply);
 }
-export const usesEnhancedMaterials = ({ quality, style }: GraphicsSettings) =>
-  style === 'enhanced' && quality !== 'low';
-
 function refreshGraphics() {
-  for (const apply of graphicsListeners) apply({ quality, style });
+  for (const apply of graphicsListeners) apply({ quality, strength });
 }
-export function setGraphicsStyle(next: GraphicsStyle) {
-  if (next === style) return;
-  style = next;
-  write(styleKey, style);
+export function setGraphicsStrength(next: GraphicsStrength) {
+  if (next === strength) return;
+  strength = next;
+  write(strengthKey, strength);
   refreshGraphics();
 }
 export function observeGraphicsQuality(apply: (level: GraphicsLevel) => void) {

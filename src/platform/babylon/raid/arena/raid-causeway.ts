@@ -1,4 +1,5 @@
 import { arenaTexture, arenaEnvironment } from '../../../../content/raid/catalogs/texture-url.ts';
+import { RAID_GRAPHICS_STRENGTH } from '../../../../content/raid/arena/course-lighting.ts';
 import {
   Color3,
   Curve3,
@@ -15,10 +16,7 @@ import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '../../../../game/raid/aren
 import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '../../../../game/raid/raid-rules.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
 import type { RaidSunShadows } from './raid-sun-shadows.ts';
-import {
-  observeGraphicsSettings,
-  usesEnhancedMaterials,
-} from '../../../browser/device/battle-settings.ts';
+import { observeGraphicsSettings } from '../../../browser/device/battle-settings.ts';
 
 // One repeat covers both banks. The rock profile meets its neighbour at either end.
 const spanLength = 72;
@@ -29,23 +27,25 @@ function addStoneRelief(material: StandardMaterial, diffuse: Texture, path: stri
   let normal: Texture | undefined;
   material.invertNormalMapX = !scene.useRightHandedSystem;
   material.invertNormalMapY = scene.useRightHandedSystem;
-  const stop = observeGraphicsSettings((settings) => {
-    if (!usesEnhancedMaterials(settings)) {
+  const stop = observeGraphicsSettings(({ quality, strength }) => {
+    if (quality === 'low' || strength === 'off') {
       material.bumpTexture = null;
       normal?.dispose();
       normal = undefined;
-    } else if (!normal) {
+      return;
+    }
+    if (!normal) {
       const texture = new Texture(path, scene, { gammaSpace: false });
       normal = texture;
       texture.uScale = diffuse.uScale;
       texture.vScale = diffuse.vScale;
-      texture.level = level;
       if (texture.isReady()) material.bumpTexture = texture;
       else
         texture.onLoadObservable.addOnce(() => {
           if (normal === texture && !scene.isDisposed) material.bumpTexture = texture;
         });
     }
+    normal.level = level * RAID_GRAPHICS_STRENGTH[strength];
   });
   scene.onDisposeObservable.addOnce(stop);
 }
@@ -478,10 +478,11 @@ export function createRaidCauseway(scene: Scene, shadows?: RaidSunShadows) {
   shadows?.setShadowMeshes(rails, [rails, ...rails.instances]);
   shadows?.setShadowMeshes(gate, [gate]);
   const cliffs = [bank, ...bank.instances];
-  const stopTerrainLook = observeGraphicsSettings(({ quality, style }) => {
-    const enhanced = style === 'enhanced' && quality === 'high';
+  const stopTerrainLook = observeGraphicsSettings(({ quality, strength }) => {
+    const postProcessing = strength !== 'off' && quality === 'high';
+    const enhanced = strength === 'strong' && quality === 'high';
     const tint = Color3.FromHexString('#594a36');
-    joints.color = enhanced ? tint.toLinearSpace() : tint;
+    joints.color = postProcessing ? tint.toLinearSpace() : tint;
     shadows?.setShadowMeshes(bank, enhanced ? cliffs : undefined);
     for (const cliff of cliffs) cliff.receiveShadows = enhanced;
   });
