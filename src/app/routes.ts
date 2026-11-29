@@ -19,7 +19,7 @@ const shop = document.querySelector<HTMLButtonElement>('[data-shop]')!;
 const historyButton = document.querySelector<HTMLButtonElement>('[data-history]')!;
 const historyPanel = document.querySelector<HTMLElement>('#match-history')!;
 const gallery = document.querySelector<HTMLElement>('#shop-gallery')!;
-const play = document.querySelector<HTMLAnchorElement>('.play')!;
+const play = document.querySelector<HTMLAnchorElement>('a.play')!;
 const startupError = document.querySelector<HTMLElement>('#startup-error')!;
 startupError.querySelector('button')!.onclick = () => location.reload();
 let raid: ReturnType<typeof prepareRaid> | undefined;
@@ -53,7 +53,7 @@ function route() {
   historyPanel.hidden = screen !== 'history';
   const titleKey = {
     home: 'lobby',
-    ready: 'waitingRoom',
+    ready: 'lobby',
     assets: 'assets',
     shop: 'shop',
     history: 'matchHistory',
@@ -70,7 +70,7 @@ function route() {
     if (screen === name) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
-  play.textContent = uiText(screen === 'ready' ? 'room' : 'play');
+  play.textContent = uiText('play');
   if (screen === 'ready' || screen === 'replay') {
     raid ??= prepareRaid((error) => {
       console.error(error);

@@ -313,19 +313,27 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   }
   // Prepare the arena before joining Photon so renderer startup cannot delay an online round.
   let preparing: Promise<void> | undefined;
-  async function prepareCourse(
-    roster?: MatchLoadingRoster,
+  async function prepareCourse({
+    roster,
     replay = false,
-    trainingHero?: RaidHero,
-  ) {
+    trainingHero,
+    background = false,
+  }: {
+    roster?: MatchLoadingRoster;
+    replay?: boolean;
+    trainingHero?: RaidHero;
+    background?: boolean;
+  } = {}) {
     if (course && !roster && !trainingHero) return true;
     const token = attempt;
     state = 'loading';
     audio.music.stop();
-    const modelPrepared = showArenaLoading(() => {
-      if (replay) location.hash = '/history';
-      else resetLobby();
-    }, roster);
+    const modelPrepared = background
+      ? undefined
+      : showArenaLoading(() => {
+          if (replay) location.hash = '/history';
+          else resetLobby();
+        }, roster);
     // Warm caches can settle in a microtask. Let players see their line-up on repeat entries.
     const showUntil = performance.now() + 850;
     let cutoff: number | undefined;
@@ -340,7 +348,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
         const models = Promise.all(
           roster.map(async (seat) => {
             const available = await course.prepareRunner(seat.hero, seat.outfit?.id);
-            modelPrepared(seat.slot, available);
+            modelPrepared?.(seat.slot, available);
           }),
         );
         // Preserve time for steering during the authoritative countdown on a slow guest.
@@ -375,7 +383,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     } finally {
       window.clearTimeout(cutoff);
       if (token === attempt && state === 'loading') {
-        closeLoadingScreen();
+        if (!background) closeLoadingScreen();
         state = 'setup';
       }
     }
@@ -394,9 +402,9 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   }
   async function launchSolo() {
     const roster = practiceRoster(chosenHero);
-    const ready = await prepareCourse(
-      matchLoadingRoster(roster, [{ slot: 0, actor: 1, outfit: soloOutfit }], 0),
-    );
+    const ready = await prepareCourse({
+      roster: matchLoadingRoster(roster, [{ slot: 0, actor: 1, outfit: soloOutfit }], 0),
+    });
     if (!ready) return;
     slot = 0;
     matchOutfits = [soloOutfit];
@@ -417,7 +425,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       audio.suspend();
       hud.reset();
     }
-    if (!(await prepareCourse(undefined, false, hero))) return;
+    if (!(await prepareCourse({ trainingHero: hero }))) return;
     slot = 0;
     matchOutfits = [];
     recorder = undefined;
@@ -578,6 +586,10 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     connect: (code, entry) => void connect(code, entry),
     training: () => void launchTraining(chosenHero),
     tutorial: () => void launchTraining('hammer', true),
+    cancelMatch() {
+      resetLobby(undefined, true);
+      location.hash = '/home';
+    },
     practice() {
       offline = true;
       offlinePick = null;
@@ -641,16 +653,16 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     if (state !== 'setup' || room) return;
     const token = ++attempt;
     lobby.pending(entry);
-    if (!(await prepareCourse()) || token !== attempt) return;
+    if (!(await prepareCourse({ background: entry === 'quick' })) || token !== attempt) return;
     try {
       const id = import.meta.env.VITE_PHOTON_APP_ID;
       if (!id) throw new Error('Missing Photon App ID');
       const { RaidRoom } = await import('../../../platform/photon/raid-room.ts');
       if (token !== attempt) return;
       room = new RaidRoom(id, code, entry, {
-        waiting(count) {
+        waiting() {
           audio.music.stop();
-          lobby.waiting(count);
+          lobby.waiting();
         },
         chat: (actor, text) => lobby.chat(actor, text),
         lobby(seats, self, host, clock) {
@@ -689,7 +701,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
           onlineStart = performance.now() + startDelayMs;
           lastFrameAt = onlineStart;
           onlineRespawning = false;
-          void prepareCourse(roster).then((ready) => {
+          void prepareCourse({ roster }).then((ready) => {
             if (ready) launch();
           });
           // Keep the authoritative clock independent of rendering, focus and local menus.
@@ -985,7 +997,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
         })),
         slot,
       );
-      if (!(await prepareCourse(roster, true)) || token !== attempt) return;
+      if (!(await prepareCourse({ roster, replay: true })) || token !== attempt) return;
       state = 'replay';
       match = player.match;
       canvas.inert = true;

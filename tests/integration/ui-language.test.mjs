@@ -53,12 +53,13 @@ test('the selected language changes room and character labels while preserving o
   }
 });
 
-test('room and waiting labels display the supplied occupancy in either language', (t) => {
+test('room occupancy and elapsed matchmaking time have localized labels', (t) => {
   const previous = getLocale();
   t.after(() => setLocale(previous));
   for (const locale of ['ko', 'en']) {
     setLocale(locale);
-    for (const label of ['quickWaiting', 'quickRoomStatus', 'roomStatus']) {
+    assert.equal(raidText('quickElapsed', { seconds: 13 }), locale === 'ko' ? '13초' : '13s');
+    for (const label of ['quickRoomStatus', 'roomStatus']) {
       const message = raidText(label, { code: 'ABC234', count: 3, capacity: 8 });
       assert.match(message, /3\/8/);
       assert.doesNotMatch(message, /\{\w+\}/);

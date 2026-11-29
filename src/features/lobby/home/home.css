@@ -103,6 +103,21 @@ a:focus-visible {
   border-color: #7c260b;
   background: linear-gradient(#ff3300, #c51b00 56%, #9d1600);
 }
+.lobby-toolbar .match-queue {
+  gap: 2px;
+  padding: 2px 4px;
+  border-color: #a67b42;
+  background: linear-gradient(#6d4a26, #432e1b);
+  color: #fff5df;
+  font-size: clamp(11px, calc(2.35 * var(--unit)), 17px);
+  white-space: normal;
+  text-align: center;
+}
+.match-queue time {
+  color: #efcf8a;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
 .lobby-toolbar .wallet,
 .tools {
   min-height: 0;

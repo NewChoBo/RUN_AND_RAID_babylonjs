@@ -250,9 +250,8 @@ export const raidText = defineMessages(
     retreatRequest: 'Team message: Retreat! Fall back!',
     teamMessageFrom: 'Team message from {name}',
     quickMatch: 'Quick match',
-    quickSearching: 'Finding players',
-    quickWaiting:
-      '{count}/{capacity} players · Champion selection starts when both teams are full.',
+    quickSearching: 'Normal match queue',
+    quickElapsed: '{seconds}s',
     cancelMatch: 'Cancel matchmaking',
     quickRoomStatus: 'Public match · {count}/{capacity} players',
     attackRequest: 'Team message: Focus fire on {target}!',

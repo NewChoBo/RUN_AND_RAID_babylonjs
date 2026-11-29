@@ -3,7 +3,7 @@
   position: relative;
   z-index: 1;
 }
-.lobby[data-screen='ready']:not(:has(#match-menu[open])),
+.lobby[data-screen='ready']:has(#overlay[data-draft]),
 .lobby:is([data-screen='assets'], [data-screen='history']) {
   grid-template-rows: var(--toolbar-height) minmax(0, 1fr);
 }
@@ -13,7 +13,8 @@
   min-height: 0;
   overflow: auto;
 }
-.lobby:not([data-screen='home']):not(:has(#match-menu[open])) > :is(.banner, .board) {
+.lobby:not([data-screen='home'], [data-screen='ready']) > :is(.banner, .board),
+.lobby[data-screen='ready']:has(#overlay[data-draft]) > :is(.banner, .board) {
   display: none;
 }
 .lobby[data-screen='ready']:has(#overlay[hidden]),
@@ -37,16 +38,18 @@ body.raid-mode #game {
   color: #f8f0de;
   --line: #736550;
 }
-#overlay:has(#match-menu[open]) {
+#overlay:not([data-draft]) {
   position: absolute;
   inset: 0;
   background: transparent;
+  pointer-events: none;
 }
-#overlay:has(#match-menu[open]) > :is(.room-heading, .room-layout) {
+#overlay:not([data-draft]) > :is(.room-heading, .room-layout) {
   display: none;
 }
 #match-menu {
   width: min(calc(100% - 20px), clamp(304px, 96dvh, 420px));
+  pointer-events: auto;
 }
 .match-options,
 .match-modes {
@@ -90,12 +93,6 @@ body.raid-mode #game {
 .match-modes button:focus-visible {
   outline: 2px solid #ffe3a8;
   outline-offset: -4px;
-}
-#match-menu .cancel-match {
-  display: block;
-  min-height: 44px;
-  margin: 0.5rem auto 1rem;
-  padding-inline: 1rem;
 }
 #match-menu > output:not(:empty) {
   display: block;

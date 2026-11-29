@@ -1,6 +1,8 @@
 import { uiText } from '../../../content/locales/ui.ts';
 import { raidText as t } from '../../../content/locales/run-and-raid.ts';
 import { getLocale } from '../../../content/locales/locale.ts';
+import { syncGameUrl } from '../../../platform/browser/navigation/game-navigation.ts';
+import { createRaidMatchQueue } from './raid-match-queue.ts';
 import { createDraftLoadout } from '../draft/raid-draft-loadout.ts';
 import { draftModifiers, hasDraftCatalog } from '../../../content/raid/draft/draft-loadout.ts';
 import { raidBattleStats } from '../../../game/raid/heroes/hero-catalog.ts';
@@ -34,6 +36,7 @@ export function createRaidLobby(
     practice(): void;
     training(): void;
     tutorial(): void;
+    cancelMatch(): void;
     chat(text: string): void;
     leave(): void;
     pick(hero: RaidHero | null, outfit?: string, rageLoadout?: RaidBattleLoadout): void;
@@ -48,6 +51,12 @@ export function createRaidLobby(
   const heading = dialog.querySelector('h2')!;
   const options = dialog.querySelector<HTMLElement>('.match-options')!;
   const message = dialog.querySelector('output')!;
+  const overlay = parent.closest<HTMLElement>('#overlay')!;
+  const play = document.querySelector<HTMLAnchorElement>('a.play')!;
+  const queue = createRaidMatchQueue(
+    document.querySelector<HTMLButtonElement>('[data-match-queue]')!,
+    actions.cancelMatch,
+  );
   const dismiss = () => {
     location.hash = '/home';
   };
@@ -382,10 +391,12 @@ export function createRaidLobby(
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const modes = document.createElement('div');
   modes.className = 'match-modes';
-  for (const label of [uiText('normalGame'), uiText('rankedGame')]) {
+  const normal = button(uiText('normalGame'), () => actions.connect('', 'quick'));
+  normal.disabled = true;
+  for (const mode of [normal, button(uiText('rankedGame'))]) {
     const together = button(uiText('playTogether'));
-    together.setAttribute('aria-label', uiText('playModeTogether', { mode: label }));
-    modes.append(button(label), together);
+    together.setAttribute('aria-label', uiText('playModeTogether', { mode: mode.textContent! }));
+    modes.append(mode, together);
   }
   const custom = button(uiText('customGame'), () => menu('private'));
   const tutorial = button(uiText('tutorial'), actions.tutorial);
@@ -415,10 +426,6 @@ export function createRaidLobby(
   modes.append(custom, tutorial, training, practice);
   back.className = 'match-back';
   options.append(modes, host, enterCode, code, join, back);
-  const cancelMatch = button(t('cancelMatch'), actions.leave);
-  cancelMatch.className = 'cancel-match';
-  cancelMatch.hidden = true;
-  dialog.append(cancelMatch);
   draft.append(start);
   const roomInfo = document.createElement('div');
   roomInfo.className = 'draft-room-info';
@@ -430,12 +437,27 @@ export function createRaidLobby(
     show('entry');
   }
   let quickMatch = false;
+  function updateToolbar(drafting: boolean, searching = false) {
+    overlay.toggleAttribute('data-draft', drafting);
+    play.hidden = searching;
+    play.textContent = uiText(drafting ? 'room' : 'play');
+    if (drafting) play.removeAttribute('aria-haspopup');
+    else play.setAttribute('aria-haspopup', 'dialog');
+    if (searching) queue.show();
+    else queue.hide();
+    if (location.hash === '#/ready') {
+      document.title = uiText('gameName') + ' · ' + uiText(drafting ? 'waitingRoom' : 'lobby');
+      syncGameUrl();
+    }
+  }
   function show(stage: 'entry' | 'connecting' | 'waiting' | 'draft') {
+    const enteringDraft = stage === 'draft' && group.dataset.stage !== stage;
     if (stage === 'entry') quickMatch = false;
     const room = stage !== 'entry';
+    const searching = quickMatch && (stage === 'connecting' || stage === 'waiting');
+    updateToolbar(stage === 'draft', searching);
     toolbarChat.disabled = group.hidden = stage !== 'draft';
     options.hidden = room;
-    cancelMatch.hidden = !quickMatch || (stage !== 'connecting' && stage !== 'waiting');
     message.textContent = '';
     document.getElementById('startup-error')!.hidden = true;
     modes.hidden = room || page !== 'entry';
@@ -443,16 +465,13 @@ export function createRaidLobby(
     code.hidden = join.hidden = room || page !== 'code';
     back.hidden = room || page === 'entry';
     group.dataset.stage = stage;
-    heading.textContent =
-      stage === 'waiting'
-        ? t('quickSearching')
-        : stage === 'connecting'
-          ? t('connecting')
-          : page === 'entry'
-            ? uiText('chooseMode')
-            : page === 'private'
-              ? uiText('customGame')
-              : uiText('enterCode');
+    heading.textContent = room
+      ? t('connecting')
+      : page === 'entry'
+        ? uiText('chooseMode')
+        : page === 'private'
+          ? uiText('customGame')
+          : uiText('enterCode');
     if (stage !== 'draft') start.hidden = true;
     draft.hidden = versus.hidden = stage !== 'draft';
     if (stage !== 'draft') {
@@ -467,11 +486,10 @@ export function createRaidLobby(
     group.classList.toggle('drafting', stage === 'draft');
     parent.classList.toggle('in-room', room);
     join.disabled = code.value.length !== 6;
-    if (stage === 'draft') {
-      if (dialog.open) {
-        dialog.close();
-        choose.focus({ preventScroll: true });
-      }
+    if (stage === 'draft' || searching) {
+      if (dialog.open) dialog.close();
+      if (stage === 'connecting') queue.focus();
+      if (enteringDraft) choose.focus({ preventScroll: true });
     } else {
       if (!dialog.open) dialog.showModal();
       const focus = room ? heading : page === 'code' ? code : page === 'private' ? host : custom;
@@ -485,6 +503,7 @@ export function createRaidLobby(
     close() {
       window.clearTimeout(clockTimer);
       toolbarChat.disabled = true;
+      updateToolbar(false);
       dialog.close();
       chat.reset();
       closePicker();
@@ -504,10 +523,8 @@ export function createRaidLobby(
       preview = actions.selected();
       show('connecting');
     },
-    waiting(count: number) {
+    waiting() {
       if (group.dataset.stage !== 'waiting') show('waiting');
-      const text = t('quickWaiting', { count, capacity: RAID_ROOM_CAPACITY });
-      if (message.textContent !== text) message.textContent = text;
     },
     reset(reason?: RoomError) {
       show('entry');
