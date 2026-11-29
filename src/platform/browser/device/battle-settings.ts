@@ -76,9 +76,10 @@ let quality: GraphicsLevel =
   (globalThis.matchMedia?.('(pointer: coarse)').matches ? 'medium' : 'high');
 export const graphicsQuality = () => quality;
 const savedStrength = read(strengthKey);
+const legacyStyle = read('run-and-raid.graphics.style');
 let strength: GraphicsStrength =
   graphicsStrengths.find((level) => level === savedStrength) ??
-  (read('run-and-raid.graphics.style') === 'enhanced' ? 'strong' : 'off');
+  (legacyStyle === 'enhanced' ? 'strong' : legacyStyle === 'classic' ? 'off' : 'weak');
 const graphicsListeners = new Set<(settings: GraphicsSettings) => void>();
 export const graphicsStrength = () => strength;
 export function observeGraphicsSettings(apply: (settings: GraphicsSettings) => void) {
