@@ -14,6 +14,7 @@ import {
   RAID_COUNTERS,
   RAID_ELECTRIC_GRID,
   type RaidCounter,
+  type RaidCounterCell,
 } from '../../../../game/raid/arena/raid-boss.ts';
 import { raidRoadTravel } from '../../../../game/raid/movement/runner-motion.ts';
 
@@ -244,15 +245,17 @@ export function createRaidCounterVisual(scene: Scene) {
     const activeTicks = counter.activeTicks ?? timing.active;
     const green = counter.green ?? counter.zigzag;
     const pillar = counter.kind === 'pillar';
-    const limitWarnings = pillar || counter.advancing;
     const groundMode = pillar ? (counter.pattern ? 1 : -1) : 0;
-    const warningDeadline = limitWarnings ? nextWarning(counter.cells, !counter.pattern) : Infinity;
+    const warningDeadline =
+      pillar && !counter.advancing ? nextWarning(counter.cells, !counter.pattern) : Infinity;
+    const showWarning = (cell: RaidCounterCell) =>
+      counter.advancing ? cell.launchWarning : !pillar || cell.ticks === warningDeadline;
     impactColumns.clear();
     warningColumns.clear();
     if (pillar) {
       for (const cell of counter.cells) {
         const columns = cell.phase === 'impact' ? impactColumns : warningColumns;
-        if (cell.phase === 'impact' || cell.ticks === warningDeadline)
+        if (cell.phase === 'impact' || showWarning(cell))
           columns.set(cell.row, (columns.get(cell.row) ?? 0) | (1 << cell.column));
       }
     }
@@ -261,10 +264,8 @@ export function createRaidCounterVisual(scene: Scene) {
       const strike = cell.phase === 'impact';
       const column = 1 << cell.column;
       const impacts = impactColumns.get(cell.row) ?? 0;
-      // A gate or a crossing can warn on the same row that is striking. Show the next
-      // simultaneous group, retaining its gaps, and give any overlapping live strike priority.
-      if (limitWarnings && !strike && (cell.ticks !== warningDeadline || (impacts & column) !== 0))
-        continue;
+      // An advancing wave shows its launch only. An overlapping live strike takes priority.
+      if (!strike && (!showWarning(cell) || (impacts & column) !== 0)) continue;
       const i = count++;
       const tile = (tiles[i] ??= electricTile(scene, i));
       tile.root.setEnabled(true);

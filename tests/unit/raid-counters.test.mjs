@@ -25,6 +25,8 @@ import { WAGON_BODY, wagonCenter } from '../../src/game/raid/arena/wagon.ts';
 import {
   RAID_ADVANCING_LIGHTNING_VERSION,
   RAID_LANDING_IMPACT_VERSION,
+  RAID_REFLECTING_LIGHTNING_VERSION,
+  RAID_RILDIN_BACKSTEP_VERSION,
 } from '../../src/game/raid/raid-version.ts';
 
 test('v53 low electricity warns and strikes on individual road cells', () => {
@@ -293,6 +295,18 @@ function formation(turn, runners, height = () => 0, rulesVersion) {
 }
 const columnsOf = (cells) => [...new Set(cells.map((c) => c.column))].sort((a, b) => a - b);
 
+test('a runner on the newly reachable outside lane can be targeted by a straight low discharge', () => {
+  for (const [x, column, oldColumn] of [
+    [-RAID_RUN_LIMIT_X, 0, 1],
+    [RAID_RUN_LIMIT_X, 7, 6],
+  ]) {
+    const target = { slot: 0, x, z: 0, respawn: 0 };
+    assert.deepEqual(columnsOf(formation(0, [target]).frames[0].cells), [column]);
+    const replay = formation(0, [target], undefined, RAID_REFLECTING_LIGHTNING_VERSION);
+    assert.deepEqual(columnsOf(replay.frames[0].cells), [oldColumn]);
+  }
+});
+
 test('the longitudinal pillars warn and strike front and rear together in three successive layouts', () => {
   const at = (slot, column, z) => ({ slot, x: raidElectricColumnX(column), z, respawn: 0 });
   const runners = [at(0, 1, RAID_FRONT_Z), at(1, 6, -29), at(2, 4, 0), at(3, 5, -5)];
@@ -426,15 +440,20 @@ test('pillar banks and wide ground waves flash on successive tiles through the l
   }
 });
 
-test('the late blue ground wave closes and reopens its two tracks as it approaches', () => {
+test('v55 replays the late blue ground wave closing and reopening its tracks', () => {
   const runners = [
     { slot: 0, x: 0, z: -5, respawn: 0 },
     { slot: 1, x: 0, z: -5, respawn: 0 },
   ];
-  const { frames, hits } = formation(42, runners, (r) => (r.slot === 1 ? 2 : 0));
+  const { frames, hits } = formation(
+    42,
+    runners,
+    (r) => (r.slot === 1 ? 2 : 0),
+    RAID_RILDIN_BACKSTEP_VERSION,
+  );
   const initialRow = frames[0].cells[0].row;
   const { windup } = RAID_COUNTERS.low;
-  for (const [step, columns] of RAID_LIGHTNING.lowCrossingRows.entries()) {
+  for (const [step, columns] of RAID_LIGHTNING.legacyLowCrossingRows.entries()) {
     const firstImpact = windup + step * RAID_LIGHTNING.ticksPerRow;
     const hazard = frames[firstImpact];
     assert.equal(hazard.green, false);
@@ -510,7 +529,7 @@ test('an adjacent pillar pair gives way to four on the left and a lonely right e
   assert.deepEqual(columnsOf(formation(19, runners).frames[0].cells), [5, 6, 7]);
 });
 
-test('low electricity can sweep either flank, leave a centre gap or stretch across a jumpable row', () => {
+test('v55 low electricity can sweep either flank, leave a centre gap or stretch across a jumpable row', () => {
   const runners = [0, 0].map((z, slot) => ({ slot, z, x: 0, respawn: 0 }));
   for (const [turn, columns] of [
     [2, [4, 5, 6, 7]],
@@ -518,7 +537,12 @@ test('low electricity can sweep either flank, leave a centre gap or stretch acro
     [6, [0, 1, 6, 7]],
     [8, [0, 1, 2, 3, 4, 5, 6, 7]],
   ]) {
-    const { frames, hits } = formation(turn, runners, (r) => (r.slot === 1 ? 1.3 : 0));
+    const { frames, hits } = formation(
+      turn,
+      runners,
+      (r) => (r.slot === 1 ? 1.3 : 0),
+      RAID_RILDIN_BACKSTEP_VERSION,
+    );
     assert.deepEqual(columnsOf(frames[0].cells), columns);
     assert.equal(frames[0].green, turn !== 8);
     assert.equal(new Set(frames[0].cells.map((c) => c.row)).size, 1);
@@ -529,9 +553,9 @@ test('low electricity can sweep either flank, leave a centre gap or stretch acro
   }
 });
 
-test('a solitary green column crosses one road row and the two-sided green gate precedes the blue bank', () => {
+test('v55 green pillars cross one road row and the two-sided gate precedes the blue bank', () => {
   const r = { slot: 0, x: raidElectricColumnX(4), z: RAID_FRONT_Z, respawn: 0 };
-  const crossing = formation(9, [r]);
+  const crossing = formation(9, [r], undefined, RAID_RILDIN_BACKSTEP_VERSION);
   const landing = RAID_COUNTERS.pillar.windup;
   for (let i = 0; i < 6; i++) {
     const active = crossing.frames[landing + i * 9].cells.filter((c) => c.phase === 'impact');
@@ -546,7 +570,7 @@ test('a solitary green column crosses one road row and the two-sided green gate 
     crossing.hits.map((h) => h.t),
     [landing + 18],
   );
-  const { frames } = formation(5, [r]);
+  const { frames } = formation(5, [r], undefined, RAID_RILDIN_BACKSTEP_VERSION);
   const attackAt = (t) => frames[t].cells.filter((c) => c.phase === 'impact');
   assert.deepEqual(columnsOf(attackAt(landing)), [1, 6]);
   assert.deepEqual(columnsOf(attackAt(landing + 9)), [2, 5]);
@@ -555,6 +579,114 @@ test('a solitary green column crosses one road row and the two-sided green gate 
   assert.deepEqual(columnsOf(blue), [3, 4, 5, 6, 7]);
   assert.ok(blue.every((c) => c.green === false && c.row > attackAt(landing)[0].row));
   assert.ok(frames[landing].cells.some((c) => c.green === false && c.phase === 'warning'));
+});
+
+function advancingStrikes(frames, green) {
+  const strikes = [];
+  for (const [t, frame] of frames.entries()) {
+    const cells = frame?.cells.filter(
+      (cell) =>
+        cell.phase === 'impact' &&
+        cell.ticks === frame.activeTicks &&
+        (cell.green ?? frame.green) === green,
+    );
+    if (!cells?.length) continue;
+    const { row, z } = cells[0];
+    assert.ok(frame.advancing);
+    assert.ok(cells.every((cell) => cell.row === row));
+    if (strikes.length) {
+      assert.equal(row, strikes.at(-1).row - 1);
+      assert.ok(z < strikes.at(-1).z);
+    }
+    const { windup } = RAID_COUNTERS[frame.kind];
+    const warning = frames[t - windup].cells.filter(
+      (cell) => cell.row === row && cell.ticks === windup && (cell.green ?? frame.green) === green,
+    );
+    if (!strikes.length)
+      assert.ok(warning[0].z > wagonCenter(frame.startedAt).z + WAGON_BODY.halfDepth);
+    assert.deepEqual(columnsOf(warning), columnsOf(cells));
+    strikes.push({ row, z, t, columns: columnsOf(cells) });
+  }
+  assert.ok(strikes.length > 8);
+  assert.ok(strikes.at(-1).z <= RAID_REAR_Z + RAID_ELECTRIC_GRID.depth);
+  return strikes;
+}
+
+test('blue rows advance without changing lanes, including after a reflecting green pair', () => {
+  const runner = { slot: 0, x: 0, z: -5, respawn: 0 };
+  for (const [turn, columns] of [
+    [5, [3, 4, 5, 6, 7]],
+    [42, [0, 1, 6, 7]],
+  ]) {
+    const { frames, hits } = formation(turn, [runner]);
+    const strikes = advancingStrikes(frames, false);
+    assert.deepEqual(
+      strikes.map((row) => row.columns),
+      strikes.map(() => columns),
+    );
+    if (turn === 5) {
+      assert.equal(
+        strikes[0].t,
+        RAID_COUNTERS.pillar.windup + RAID_LIGHTNING.gateFollowupDelayTicks,
+      );
+    } else {
+      assert.equal(frames[0].zigzag, false);
+      assert.deepEqual(hits, [], 'the central gap stays open');
+    }
+  }
+});
+
+test('green pillars and low arcs reflect on contact and continue through successive road rows', () => {
+  const runner = { slot: 0, x: 0, z: -5, respawn: 0 };
+  for (const [turn, expected] of [
+    [9, [[2], [3], [4], [5], [6], [7], [6], [5]]],
+    [
+      5,
+      [
+        [1, 6],
+        [2, 5],
+        [3, 4],
+        [2, 5],
+        [1, 6],
+        [0, 7],
+        [1, 6],
+        [2, 5],
+      ],
+    ],
+    [
+      6,
+      [
+        [0, 1, 6, 7],
+        [1, 2, 5, 6],
+        [2, 3, 4, 5],
+        [1, 2, 5, 6],
+        [0, 1, 6, 7],
+      ],
+    ],
+  ]) {
+    const { frames } = formation(turn, [runner]);
+    assert.ok(frames[0].zigzag);
+    const strikes = advancingStrikes(frames, true);
+    assert.deepEqual(
+      strikes.slice(0, expected.length).map((row) => row.columns),
+      expected,
+    );
+    const contact = strikes[expected.length - 2];
+    const column = contact.columns[0];
+    const targets = [column, column, 7 - column].map((col, slot) => ({
+      slot,
+      x: raidElectricColumnX(col),
+      z: contact.z,
+      respawn: 0,
+    }));
+    // The advancing row that actually overlaps the target determines damage and jump clearance.
+    const { hits } = formation(turn, targets, (target) => (target.slot === 1 ? 2 : 0));
+    assert.ok(hits.some(({ slot, t }) => slot === 0 && t === contact.t));
+    assert.equal(
+      hits.some(({ slot }) => slot === 1),
+      turn !== 6,
+    );
+  }
 });
 
 function beforeFirstLowImpact(hero) {

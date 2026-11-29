@@ -80,6 +80,7 @@ import {
   ROUND_TICKS,
   WAGON_HP,
   distance,
+  raidRunLimitX,
 } from './raid-rules.ts';
 import {
   RAID_FRONT_Z,
@@ -180,6 +181,7 @@ const makeRunner = (
   slot: number,
   view: () => HeroView,
   rageLoadout: RaidBattleLoadout,
+  runLimitX: number,
   statOverrides?: Partial<HeroStats>,
 ): Runner => {
   const modifiers = draftModifiers(hero, rageLoadout);
@@ -196,6 +198,7 @@ const makeRunner = (
     hero,
     slot,
     team: slot < 2 ? 0 : 1,
+    runLimitX,
     x: spawnX[slot]!,
     z: slot % 2 === 0 ? 0 : -2,
     hp: stats.hp,
@@ -344,6 +347,7 @@ export class RaidMatch implements RaidView {
         slot,
         () => this.#heroes[slot]!.events.view ?? emptyView,
         battleLoadout(id, loadouts[slot], rulesVersion),
+        raidRunLimitX(rulesVersion),
         statOverrides?.[slot],
       ),
     );
@@ -550,7 +554,7 @@ export class RaidMatch implements RaidView {
       dash: (skill, to, ticks, options) => this.#startDash(r, skill, to, ticks, options),
       blink: (skill, point, aim) => {
         const cue = this.#record(r, skill, aim);
-        const to = limitRaidPlacement(point);
+        const to = limitRaidPlacement(point, 0, r.runLimitX);
         r.displacement = undefined;
         r.x = to.x;
         r.z = to.z;

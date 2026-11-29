@@ -722,33 +722,13 @@ test('road formations show every pillar in the next simultaneous tell and leave 
   assert.equal(scene.meshes.filter((m) => m.isEnabled()).length, 1);
 });
 
-test('advancing lightning shows the next footprint and flashes on its current road tile', (t) => {
+test('advancing lightning shows each launch and flashes on its current road tile', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const draw = createRaidCounterVisual(scene);
-  const { firstWarningTick, attackIntervalTicks } = RAID_LIGHTNING;
-  for (const [turn, kind, shape] of [
-    [8, 'low', 'pool'],
-    [11, 'pillar', 'pillar'],
-  ]) {
-    const boss = new RaidBoss();
-    const runners = new RaidMatch().runners;
-    const start = firstWarningTick + turn * attackIntervalTicks;
-    const sample = start + RAID_COUNTERS[kind].windup + 2;
-    for (let tick = start; tick <= sample; tick++) {
-      boss.step(
-        tick,
-        runners,
-        () => 0,
-        () => {},
-      );
-    }
-    const wave = boss.counter;
-    const deadline = Math.min(
-      ...wave.cells.filter((cell) => cell.phase === 'warning').map((cell) => cell.ticks),
-    );
-    const visible = wave.cells.filter((cell) => cell.phase === 'impact' || cell.ticks === deadline);
+  function check(wave, visible) {
+    const shape = wave.kind === 'low' ? 'pool' : 'pillar';
     draw(wave, 0.5);
     const meshes = scene.meshes.filter((mesh) => mesh.isEnabled());
     assert.equal(meshes.length, visible.length);
@@ -759,11 +739,66 @@ test('advancing lightning shows the next footprint and flashes on its current ro
       const z = cell.z - raidRoadTravel(0.5);
       assert.equal(mesh.parent.position.x, cell.x);
       assert.ok(Math.abs(mesh.parent.position.z - z) < 1e-9);
-      const { outline, bankEdges } = mesh.material.serialize().floats;
+      const {
+        floats: { outline, bankEdges },
+        colors3,
+      } = mesh.material.serialize();
       assert.equal(outline, Number(!strike));
-      if (kind === 'pillar') {
-        assert.equal(bankEdges, cell.column === 1 || cell.column === 5 ? 1 : 2);
+      const [red, green, blue] = colors3.glowColor;
+      if (cell.green ?? wave.green) assert.ok(green > red && red > blue);
+      else assert.ok(blue > green && green > red);
+      if (wave.kind === 'pillar') {
+        const neighbour = (side) =>
+          visible.some(
+            (c) => c.row === cell.row && c.phase === cell.phase && c.column === cell.column + side,
+          );
+        assert.equal(bankEdges, Number(!neighbour(-1)) + 2 * Number(!neighbour(1)));
       }
+    }
+  }
+
+  const { firstWarningTick, attackIntervalTicks, ticksPerRow } = RAID_LIGHTNING;
+  for (const [turn, kind, delay] of [
+    [8, 'low', 0],
+    [11, 'pillar', 0],
+    [5, 'pillar', RAID_LIGHTNING.gateFollowupDelayTicks],
+    [15, 'pillar', RAID_LIGHTNING.advancingHalfWaveDelay],
+  ]) {
+    const boss = new RaidBoss();
+    const runners = new RaidMatch().runners;
+    const start = firstWarningTick + turn * attackIntervalTicks;
+    const { windup } = RAID_COUNTERS[kind];
+    const lastSample = windup + delay + 2 * ticksPerRow;
+    const samples = new Set([0, 1 + ticksPerRow, delay, windup, windup + delay + 2, lastSample]);
+    const launchRows = new Map();
+    for (let offset = 0; offset <= lastSample; offset++) {
+      boss.step(
+        start + offset,
+        runners,
+        () => 0,
+        () => {},
+      );
+      if (!samples.has(offset)) continue;
+      const wave = boss.counter;
+      assert.ok(wave.advancing);
+      if (offset === 0 || offset === delay) {
+        // The follow-up starts on the farthest newly scheduled row.
+        const fresh = wave.cells.filter(
+          (cell) => cell.phase === 'warning' && cell.ticks === windup,
+        );
+        launchRows.set(offset, Math.max(...fresh.map((cell) => cell.row)));
+      }
+      const visible = wave.cells.filter(
+        (cell) =>
+          cell.phase === 'impact' || cell.row === launchRows.get(offset + cell.ticks - windup),
+      );
+      assert.ok(visible.length);
+      if (turn === 5 && offset === windup + delay + 2)
+        assert.deepEqual(
+          new Set(visible.map((c) => c.green ?? wave.green)),
+          new Set([true, false]),
+        );
+      check(wave, visible);
     }
   }
 });

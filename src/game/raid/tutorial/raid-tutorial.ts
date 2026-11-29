@@ -2,7 +2,6 @@ import { RAID_TUTORIAL_MATCH } from '../../../content/raid/battle/tutorial-match
 import type { RaidProjectile } from '../combat/projectiles/raid-projectiles.ts';
 import { isRaidMovementInput, raidMovementInput } from '../movement/raid-movement-input.ts';
 import { RaidMatch } from '../raid-match.ts';
-import { RAID_RUN_LIMIT_X } from '../raid-rules.ts';
 import type { RaidPoint, Skill } from '../raid-view.ts';
 import type { RaidCommandName } from '../session/raid-feature.ts';
 import { RaidSimulation } from '../session/raid-simulation.ts';
@@ -133,7 +132,7 @@ export class RaidTutorial {
     const runner = runners[playerSlot]!;
     const opponent = runners[opponentSlot]!;
     const offset =
-      runner.x > RAID_RUN_LIMIT_X - opponentSideOffsetMetres
+      runner.x > runner.runLimitX - opponentSideOffsetMetres
         ? -opponentSideOffsetMetres
         : opponentSideOffsetMetres;
     const side = clampSide((runner.x + offset - opponent.x) / opponentSteerDistanceMetres);

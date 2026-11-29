@@ -10,7 +10,7 @@ import {
   VertexData,
 } from '@babylonjs/core';
 import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '../../../../game/raid/arena/raid-boss.ts';
-import { RAID_HZ, RAID_ROAD_WIDTH } from '../../../../game/raid/raid-rules.ts';
+import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '../../../../game/raid/raid-rules.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
 
 // One repeat covers both banks. The rock profile meets its neighbour at either end.
@@ -250,7 +250,7 @@ function bridgeStonework(scene: Scene) {
     [12, 0],
   ] as const;
   for (const side of [-1, 1]) {
-    const x = side * (halfRoad + 0.42);
+    const x = side * (halfRoad + RAID_PARAPET.centreOffset);
     stone(x, -0.48, 0, 1.05, 1.7, spanLength, 0.72, 1, 0, true);
     stone(x, 0.22, 0, 1.15, 0.29, spanLength, 0.88, 0.91, 0, true);
     for (let bay = 0; bay < 6; bay++) {
@@ -270,7 +270,7 @@ function bridgeStonework(scene: Scene) {
       stone(x, 0.72, z, 1.29, 1.44, 1.52, 0.89, 0.88);
       stone(x, 1.15, z, 1.37, 0.2, 1.56, 0.75, 1.1);
       stone(x, 1.43, z, 1.22, 0.36, 1.48, 0.94, 1.2);
-      stone(x, 1.64, z, 1.6, 0.13, 1.89, 0.8);
+      stone(x, 1.64, z, RAID_PARAPET.postCapWidth, 0.13, 1.89, 0.8);
       stone(x, 2.06, z, 1.49, 0.71, 1.82, 0.96);
       stone(x, 2.44, z, 1.54, 0.07, 1.87, 1);
       // Every other parapet post backs onto a tall pier rooted below the bridge deck.

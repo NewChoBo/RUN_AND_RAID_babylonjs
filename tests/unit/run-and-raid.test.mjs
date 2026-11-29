@@ -33,6 +33,7 @@ import { RAID_BASIC_HALF_ANGLE } from '../../src/game/raid/movement/raid-sight.t
 import {
   RAID_BOSS_PATTERN_VERSION,
   RAID_PASSIVES_VERSION,
+  RAID_REFLECTING_LIGHTNING_VERSION,
   RAID_WALK_FORWARD_VERSION,
 } from '../../src/game/raid/raid-version.ts';
 import { chainSlash } from '../../src/features/raid/characters/rildin/tuning.ts';
@@ -559,7 +560,8 @@ test('a diagonal dash stops its body where its chase-frame path first touches ei
     for (const sideGap of [0.1, 0.45]) {
       const { match } = battle('rildin', undefined, RAID_PASSIVES_VERSION);
       const runner = match.runners[0];
-      const start = { x: side * (RAID_RUN_LIMIT_X - sideGap), z: RAID_FRONT_Z - 0.1 };
+      const { runLimitX } = runner;
+      const start = { x: side * (runLimitX - sideGap), z: RAID_FRONT_Z - 0.1 };
       Object.assign(runner, start);
       const direction = { dx: side * 0.6, dz: 0.8 };
       const range = match.skillRange(0, 2).range;
@@ -575,7 +577,7 @@ test('a diagonal dash stops its body where its chase-frame path first touches ei
       assert.ok(match.cast(0, 2, direction));
       while (runner.dash) {
         const mid = raidRunnerPositionAfter(runner, 0.5);
-        assert.ok(Math.abs(mid.x) <= RAID_RUN_LIMIT_X + 1e-8 && mid.z <= RAID_FRONT_Z + 1e-8);
+        assert.ok(Math.abs(mid.x) <= runLimitX + 1e-8 && mid.z <= RAID_FRONT_Z + 1e-8);
         match.step();
       }
       assert.ok(distance(runner, end) < 1e-8);
@@ -587,7 +589,8 @@ test('Hammer can aim beside the wagon and only damages it when the landing area 
   for (const [x, frontGap, hitsBoss] of [
     [0, 0, true],
     [6, 0, true],
-    [7, 0, true],
+    [6.6, 0, true],
+    [7, 0, false],
     [6, 4, false],
   ]) {
     const { match, send } = battle('hammer');
@@ -1073,16 +1076,20 @@ test('Bolt requires its own valid target and cannot redirect itself during coold
 });
 test('a runner can hold a 56 m rear gap, then close with the wagon and attack it automatically', () => {
   const { match, send } = battle();
+  const runner = match.runners[0];
   send(0, 'move', { side: -1, walk: true });
   advance(match, 600);
-  assert.equal(WAGON.z - match.runners[0].z, 56);
-  assert.ok(match.runners[0].x < -1.6);
+  assert.equal(WAGON.z - runner.z, 56);
+  assert.ok(runner.x < -1.6);
   send(0, 'move', { side: 1, walk: false });
-  advance(match, 30);
+  for (let i = 0; i < RAID_HZ * 3 && runner.x < -1.6; i++) match.step();
+  assert.ok(runner.x >= -1.6);
   send(0, 'move', { side: 0, walk: false });
-  advance(match, 750);
-  assert.ok(match.runners[0].z > 7);
-  assert.ok(match.damage[0] > 0);
+  const previousDamage = runner.wagonDamage;
+  for (let i = 0; i < 40 * RAID_HZ && (runner.z <= 7 || runner.wagonDamage === previousDamage); i++)
+    match.step();
+  assert.ok(runner.z > 7);
+  assert.ok(runner.wagonDamage > previousDamage);
 });
 test('leaps and backward dashes stop at the rear edge as the wagon moves', () => {
   for (const hero of ['hammer', 'rildin']) {
@@ -1140,18 +1147,39 @@ test('each runner opens fire as the wagon crosses the radius of their basic atta
   }
 });
 test('held steering reaches both widened lateral limits and releases inward immediately', () => {
+  for (const [version, expected] of [
+    [undefined, RAID_RUN_LIMIT_X],
+    [RAID_REFLECTING_LIGHTNING_VERSION, 6.6],
+  ]) {
+    for (const side of [-1, 1]) {
+      const { match, send } = battle('rildin', undefined, version);
+      const runner = match.runners[0];
+      runner.x = 0;
+      assert.ok(send(0, 'move', { side, brake: 0.4 }));
+      advance(match, 70);
+      assert.equal(runner.x, side * expected);
+      assert.equal(raidRunnerPositionAfter(runner, 0.5).x, runner.x);
+      assert.ok(send(0, 'move', { side: -side, brake: 0.4 }));
+      match.step();
+      assert.ok(Math.abs(runner.x) < expected);
+    }
+  }
+});
+
+test('a steering dash reaches the newly available side of the paving and stops at the parapet', () => {
   for (const side of [-1, 1]) {
-    // Cross the whole road before the first discharge can stun the runner.
-    const { match, send } = battle();
+    const { match, send } = battle('rildin');
     const runner = match.runners[0];
-    runner.x = -side * RAID_RUN_LIMIT_X;
-    assert.ok(send(0, 'move', { side, brake: 0.4 }));
-    advance(match, 84);
-    assert.equal(runner.x, side * 6.6);
-    assert.equal(raidRunnerPositionAfter(runner, 0.5).x, runner.x);
-    assert.ok(send(0, 'move', { side: -side, brake: 0.4 }));
-    match.step();
-    assert.ok(Math.abs(runner.x) < 6.6);
+    runner.x = side * 6.6;
+    assert.ok(send(0, 'move', { side, brake: 0 }));
+    const preview = match.previewSkill(0, 2, null);
+    assert.equal(preview.dash.end.x, side * RAID_RUN_LIMIT_X);
+    assert.ok(send(0, 'cast', { skill: 2 }));
+    while (runner.dash) {
+      assert.ok(Math.abs(raidRunnerPositionAfter(runner, 0.5).x) <= RAID_RUN_LIMIT_X);
+      match.step();
+    }
+    assert.equal(runner.x, side * RAID_RUN_LIMIT_X);
   }
 });
 

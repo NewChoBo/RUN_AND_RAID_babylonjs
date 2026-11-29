@@ -24,8 +24,8 @@ export const RAID_LIGHTNING = {
   lowJumpClearance: 0.6,
   // The original footage shows these formations. Their rotation and timing are restoration values.
   lowFormations: ['lane', 'right', 'left', 'split', 'row', 'lane'] as const,
-  // Alternating tracks seen in the late blue ground discharge. Lane steps are tuned for this road.
-  lowCrossingRows: [
+  // Reproduce the turning blue ground discharge in v53–55 replays.
+  legacyLowCrossingRows: [
     [0, 1, 6, 7],
     [1, 6],
     [2, 5],
@@ -56,6 +56,7 @@ export const RAID_LIGHTNING = {
   },
   rowLifetimeTicks: 48,
   gateFollowupRows: 2,
+  gateFollowupDelayTicks: 18,
   halfRoadWaves: { intervalTicks: 72, activeTicks: 27 },
   advancingHalfWaveDelay: 18,
   pairAndEdgeWaves: { intervalTicks: 84, activeTicks: 15 },

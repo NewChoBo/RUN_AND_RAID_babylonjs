@@ -1,6 +1,5 @@
 import { actionLocked } from '../combat/raid-control.ts';
 import { RAID_LANDING_IMPACT_VERSION, RAID_REVERSE_MOVEMENT_VERSION } from '../raid-version.ts';
-import { RAID_RUN_LIMIT_X } from '../raid-rules.ts';
 import { raidMovementInput } from '../movement/raid-movement-input.ts';
 import { wagonCenter, wagonContact } from '../arena/wagon.ts';
 import {
@@ -72,7 +71,11 @@ function approachingCell(counter: RaidCounter, r: RaidRunner, goalX: number) {
   }
 }
 
-function pillarEscapeX(counter: RaidCounter, danger: RaidCounterCell, runnerX: number) {
+function pillarEscapeX(
+  counter: RaidCounter,
+  danger: RaidCounterCell,
+  { x: runnerX, runLimitX }: RaidRunner,
+) {
   // Two groups on the same line can leave a safe lane between them.
   const occupied = new Set<number>();
   let nearest = danger;
@@ -96,7 +99,7 @@ function pillarEscapeX(counter: RaidCounter, danger: RaidCounterCell, runnerX: n
   const margin = RAID_ELECTRIC_GRID.width / 2 + 0.65;
   const left = raidElectricColumnX(first) - margin;
   const right = raidElectricColumnX(last) + margin;
-  return left < -RAID_RUN_LIMIT_X || (right <= RAID_RUN_LIMIT_X && right - runnerX < runnerX - left)
+  return left < -runLimitX || (right <= runLimitX && right - runnerX < runnerX - left)
     ? right
     : left;
 }
@@ -158,7 +161,7 @@ export function driveRaidBots(
     const danger = threat?.cell;
     const arrival = threat?.arrival ?? Infinity;
     if (counter?.kind === 'pillar' && danger) {
-      const escapeX = pillarEscapeX(counter, danger, r.x);
+      const escapeX = pillarEscapeX(counter, danger, r);
       // A full steering step is wider than half a lane. Ease into the open flank.
       side = Math.max(-1, Math.min(1, (escapeX - r.x) / steeringStride));
     }
@@ -208,7 +211,7 @@ export function driveRaidBots(
     );
     const landing =
       view.rulesVersion >= RAID_LANDING_IMPACT_VERSION
-        ? raidLeapLanding(leapAim)
+        ? raidLeapLanding(leapAim, r.runLimitX)
         : raidGroundPointAfter(leapAim, RAID_LEAP_TICKS);
     const landingGap = Math.hypot(leapTarget.x - landing.x, leapTarget.z - landing.z);
     const canLeap = leap.kind === 'leap' && !r.jumping && landingGap <= leapRange.radius;

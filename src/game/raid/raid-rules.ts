@@ -1,3 +1,5 @@
+import { RAID_PARAPET_MOVEMENT_VERSION } from './raid-version.ts';
+
 export const RAID_HZ = 30;
 export const RAID_PING_VISIBLE_TICKS = 4 * RAID_HZ;
 // Team recovery after a champion knockout. See the footage and balance notes in COMBAT-AUDIT.
@@ -15,8 +17,20 @@ export const raidKnockoutHeal = (maxHp: number, assist: boolean) =>
       (assist ? RAID_KNOCKOUT_RECOVERY.assistHpFraction : RAID_KNOCKOUT_RECOVERY.killerHpFraction),
   );
 export const RAID_ROAD_WIDTH = 18;
-// Runner centre to paving edge, estimated from the near-wall chase in docs/CAMERA.md.
-export const RAID_RUN_LIMIT_X = RAID_ROAD_WIDTH / 2 - 2.4;
+export const RAID_PARAPET = {
+  centreOffset: 0.42,
+  postCapWidth: 1.6,
+  runnerClearance: 0.52,
+} as const;
+const legacyRunLimitX = RAID_ROAD_WIDTH / 2 - 2.4;
+// Leave body clearance from the innermost point of the repeating railing.
+export const RAID_RUN_LIMIT_X =
+  RAID_ROAD_WIDTH / 2 +
+  RAID_PARAPET.centreOffset -
+  RAID_PARAPET.postCapWidth / 2 -
+  RAID_PARAPET.runnerClearance;
+export const raidRunLimitX = (rulesVersion: number) =>
+  rulesVersion >= RAID_PARAPET_MOVEMENT_VERSION ? RAID_RUN_LIMIT_X : legacyRunLimitX;
 export const ROUND_MINUTES = 5;
 export const ROUND_TICKS = ROUND_MINUTES * 60 * RAID_HZ;
 export const WAGON_HP = 6300;

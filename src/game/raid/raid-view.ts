@@ -135,6 +135,7 @@ export interface RaidPawn extends RaidPoint, RaidControl {
 }
 
 export interface Runner extends RaidPawn, RaidMovementInput {
+  readonly runLimitX: number;
   trainingDummy?: true;
   air: AirMovement | null;
   jetFuel?: number;

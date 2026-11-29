@@ -106,12 +106,15 @@ export function resolveSkill(
     resolved.movement =
       move.kind === 'dash'
         ? { kind: 'dash', ...move.plan(combat, resolved) }
-        : { kind: 'blink', point: limitRaidPlacement(move.plan(combat, resolved)) };
+        : {
+            kind: 'blink',
+            point: limitRaidPlacement(move.plan(combat, resolved), 0, combat.self.runLimitX),
+          };
   }
   const movement = resolved?.movement;
   const landing =
     kind === 'leap' && point && status === 'ready'
-      ? limitRaidPlacement(point, RAID_LEAP_TICKS)
+      ? limitRaidPlacement(point, RAID_LEAP_TICKS, combat.self.runLimitX)
       : undefined;
   const preview: RaidAim = {
     kind: steering ? 'pulse' : kind,
