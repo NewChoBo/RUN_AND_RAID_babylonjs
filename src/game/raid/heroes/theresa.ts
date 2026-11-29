@@ -51,7 +51,7 @@ export const theresa = defineHero(
         );
       },
     },
-    sweep({ powerScale: 3, launchTicks: RAID_HZ }),
+    sweep({ powerScale: 3, forcedMotion: { kind: 'knockUp', ticks: RAID_HZ } }),
     {
       kind: 'pulse',
       attack: { kind: 'none', area: { kind: 'circle', radius: 6 } },

@@ -104,7 +104,8 @@ test('a cast sent before stun cannot fire on a delayed arrival after recovery', 
   const slot = host.slot(7);
   const prior = host.match.runners[slot].castInterruptions;
   const payload = { skill: 1, dx: 1, dz: 0 };
-  for (const { match } of [host, guest]) applyCrowdControl(match.runners[slot], [stun(2)]);
+  for (const { match } of [host, guest])
+    applyCrowdControl(match.runners[slot], [stun(2)], match.tick, null);
   assert.ok(guest.replay(host.advance(2)));
   assert.equal(host.match.runners[slot].stunned, 0);
   const current = host.match.runners[slot].castInterruptions;

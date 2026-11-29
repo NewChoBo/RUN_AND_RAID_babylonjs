@@ -61,12 +61,12 @@ export class RaidFields {
                 {
                   ...effect.hit,
                   recurring: count > 1 || undefined,
-                  ...(effect.pullToCenter && { displacement: 'pull', displacementOrigin: center }),
+                  ...(effect.pullToCenter && { forcedMotion: { kind: 'pull', origin: center } }),
                 },
                 field.skill,
               );
             else if (id !== 'wagon' && !participants[id]!.controlImmune())
-              applyCrowdControl(participants[id]!.self, effect.control);
+              applyCrowdControl(participants[id]!.self, effect.control, tick, field.caster);
           }
         }
       }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Mesh, NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch, raidRunnerHeight } from '../../src/game/raid/raid-match.ts';
+import { raidPawnConditions } from '../../src/game/raid/raid-pawn-feedback.ts';
 import { createRaidStatusEffects } from '../../src/platform/babylon/raid/raid-status-effects.ts';
 
 function field(t) {
@@ -92,16 +93,19 @@ test('the lance applies the mark on contact and keeps it visible after the slow 
   draw(match);
   assert.equal(visible('frostbite').length, 1);
   assert.equal(visible('slow').length, 1);
+  assert.equal(raidPawnConditions(match, match.runners[2]).frostbite, 120);
   const mark = visible('frostbite')[0];
   assert.equal(mark.billboardMode, Mesh.BILLBOARDMODE_ALL);
   while (match.runners[2].slowed) match.step();
   draw(match);
   assert.equal(visible('frostbite')[0], mark);
   assert.equal(visible('slow').length, 0);
+  assert.equal(raidPawnConditions(match, match.runners[2]).frostbite, 90);
   const expires = match.runners[0].heroView.frostbiteUntil.get(2);
   while (match.tick < expires) match.step();
   draw(match);
   assert.equal(visible('frostbite').length, 0);
+  assert.equal(raidPawnConditions(match, match.runners[2]).frostbite, 0);
 });
 
 test('status cues follow the player in the air, coexist and vanish on concealment, death, result or reset', (t) => {
@@ -146,9 +150,12 @@ test('status cues follow the player in the air, coexist and vanish on concealmen
   draw(match, 0.5);
   assert.equal(visible('taunt')[0], glyphs[1]);
   assert.equal(scene.meshes.length, total);
-  draw({ tick: 12, runners: match.runners, result: null });
+  const expired = { tick: 12, runners: match.runners, result: null };
+  draw(expired);
   assert.equal(visible('blind').length + visible('taunt').length, 0);
   assert.equal(visible('silence').length, 1);
+  assert.equal(raidPawnConditions(expired, runner).blind, 0);
+  assert.equal(raidPawnConditions(expired, runner).taunt, 0);
   runner.respawn = 3;
   draw(match);
   assert.ok(scene.meshes.every((m) => !m.isEnabled()));

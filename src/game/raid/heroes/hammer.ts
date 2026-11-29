@@ -10,7 +10,7 @@ const landing = {
   kind: 'area',
   on: 'land',
   area: { kind: 'circle', radius: leapImpactRadius },
-  hit: { powerScale: 2, launchTicks: 30 },
+  hit: { powerScale: 2, forcedMotion: { kind: 'knockUp', ticks: 30 } },
 } as const satisfies AreaAttack;
 const whirlwind = {
   kind: 'area',

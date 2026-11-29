@@ -29,8 +29,8 @@ const darkHand: HeroEvents = {
 };
 
 export const drizz = defineHero(stats, () => darkHand, [
-  projectile(grasp, { powerScale: 2, displacement: 'pull' }),
-  sweep({ powerScale: 3, launchTicks: RAID_JUMP_TICKS }),
+  projectile(grasp, { powerScale: 2, forcedMotion: { kind: 'pull' } }),
+  sweep({ powerScale: 3, forcedMotion: { kind: 'knockUp', ticks: RAID_JUMP_TICKS } }),
   {
     kind: 'pulse',
     requiresJump: true,

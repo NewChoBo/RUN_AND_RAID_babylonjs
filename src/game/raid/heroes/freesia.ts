@@ -2,7 +2,7 @@ import { defineHero, type HeroCombat, type HeroEvents } from './hero-definition.
 import { RAID_HZ } from '../raid-rules.ts';
 import type { SkillCast } from '../skills/skill-rule.ts';
 import { RAID_REAR_Z, raidGroundPointAfter } from '../runner-motion.ts';
-import { slow } from '../raid-control.ts';
+import { blind, slow } from '../raid-control.ts';
 import type { RaidPoint } from '../raid-view.ts';
 import { field, bolt } from '../skills/skill-effects.ts';
 
@@ -46,7 +46,7 @@ export const freesia = defineHero(
       },
     },
     {
-      ...bolt({ powerScale: 2, blindTicks: 75 }, { range: 15 }),
+      ...bolt({ powerScale: 2, control: [blind(75)] }, { range: 15 }),
       allowAlly: 'includingSelf',
       allyEffect: 'barrier',
       apply(c: HeroCombat, cast: SkillCast<'target'>) {

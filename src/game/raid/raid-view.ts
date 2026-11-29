@@ -112,7 +112,19 @@ export interface RaidAction {
   readonly toY: number;
 }
 
-export interface Runner extends RaidPoint, RaidControl {
+export interface RaidPawn extends RaidPoint, RaidControl {
+  slot: number;
+  team: Team;
+  hp: number;
+  respawn: number;
+  respawnInvulnerableUntil: number;
+  shield: number;
+  barrier: { amount: number; readonly capacity?: number; until: number } | null;
+  hasteTicks: number;
+  controlGuardUntil: number;
+}
+
+export interface Runner extends RaidPawn {
   trainingDummy?: true;
   air: AirMovement | null;
   jetFuel?: number;
@@ -127,10 +139,7 @@ export interface Runner extends RaidPoint, RaidControl {
   } | null;
   dash: RaidDash | null;
   readonly heroView: HeroView;
-  slot: number;
-  team: Team;
   hero: RaidHero;
-  hp: number;
   /** Visual offset from the resolved combat position during a push or pull. */
   displacement?: {
     /** Source slot for effects attached to the moving body. */
@@ -154,18 +163,9 @@ export interface Runner extends RaidPoint, RaidControl {
     to: Readonly<RaidPoint>;
     elapsed: number;
   }> | null;
-  respawn: number;
-  respawnInvulnerableUntil: number;
   basic: number;
   cooldowns: number[];
-  shield: number;
-  barrier: { amount: number; readonly capacity?: number; until: number } | null;
-  taunt: { from: number; until: number } | null;
-  hasteTicks: number;
-  blindUntil: number;
-  controlGuardUntil: number;
   readonly slowed: number;
-  launchDuration: number;
   /** Height at impact, sampled before a knock-up replaces the current airborne motion. */
   launchFromHeight?: number;
   cooldownDurations: number[];

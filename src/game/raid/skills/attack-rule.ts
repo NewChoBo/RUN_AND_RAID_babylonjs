@@ -2,6 +2,11 @@ import type { CrowdControlEffect } from '../raid-control.ts';
 import type { AttackArea, CircleArea } from './attack-area.ts';
 import type { RaidPoint } from '../raid-view.ts';
 
+export type RaidForcedMotion =
+  | { readonly kind: 'knockUp'; readonly ticks: number }
+  | { readonly kind: 'push'; readonly origin?: RaidPoint; readonly distance?: number }
+  | { readonly kind: 'pull'; readonly origin?: RaidPoint; readonly stopDistance?: number };
+
 /** Resolve base damage against the attacker's power at impact, then apply the defender's rules. */
 export interface HitRule {
   readonly powerScale: number;
@@ -9,11 +14,7 @@ export interface HitRule {
   /** Ongoing pulses or automatic rounds use a quieter contact cue. */
   readonly recurring?: true;
   readonly control?: readonly CrowdControlEffect[];
-  readonly displacement?: 'pull' | 'push';
-  readonly displacementOrigin?: RaidPoint;
-  readonly launchTicks?: number;
-  readonly tauntTicks?: number;
-  readonly blindTicks?: number;
+  readonly forcedMotion?: RaidForcedMotion;
   readonly piercesShield?: true;
 }
 export interface AreaHit {

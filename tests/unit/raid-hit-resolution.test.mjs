@@ -32,9 +32,9 @@ test('armor and magic resistance use the damage school of each impact, including
     return -hits.healthChanges.at(-1).amount;
   }
   // Shield-mode taunt and the lingering magnetic field can both hit from the W slot.
-  assert.equal(impact(0, 2, { skill: 1, rule: { tauntTicks: 30 } }), 58);
+  assert.equal(impact(0, 2, { skill: 1, rule: { control: [{ kind: 'taunt', ticks: 30 }] } }), 58);
   assert.equal(impact(0, 2, { skill: 1, rule: { effectStage: 'periodic' } }), 66);
-  assert.equal(impact(0, 3, { skill: 1, rule: { tauntTicks: 30 } }), 66);
+  assert.equal(impact(0, 3, { skill: 1, rule: { control: [{ kind: 'taunt', ticks: 30 }] } }), 66);
   assert.equal(impact(0, 3, { skill: 1, rule: { effectStage: 'periodic' } }), 58);
   // Flare's ordinary attack uses armor even though the impact is fire-colored.
   assert.equal(impact(1, 2), 58);

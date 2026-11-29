@@ -620,7 +620,7 @@ test('each slow has its own expiry and only the strongest active slow changes st
     const victim = match.runners[0];
     for (const r of match.runners) r.basic = 90;
     match.move(0, 1, 0);
-    applyCrowdControl(victim, order);
+    applyCrowdControl(victim, order, match.tick, null);
     for (let tick = 0; tick <= 10; tick++) {
       const percent = tick < 4 ? 50 : tick < 10 ? 20 : 0;
       assert.equal(activeSlow(victim)?.percent ?? 0, percent);

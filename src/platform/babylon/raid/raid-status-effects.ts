@@ -1,5 +1,5 @@
 import { Mesh, VertexData, type Scene } from '@babylonjs/core';
-import { activeSlow } from '../../../game/raid/raid-control.ts';
+import { raidPawnConditions } from '../../../game/raid/raid-pawn-feedback.ts';
 import type { RaidPoint, RaidView, Team } from '../../../game/raid/raid-view.ts';
 import { raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
 import { raidMaterial } from './raid-material.ts';
@@ -193,15 +193,6 @@ function makeStatusMesh(scene: Scene, kind: Status) {
 export function createRaidStatusEffects(scene: Scene) {
   const sources: Partial<Record<Status, Mesh>> = {};
   const pools: Partial<Record<Status, Mesh>>[] = [];
-  const active = {
-    stun: false,
-    slow: false,
-    haste: false,
-    silence: false,
-    taunt: false,
-    blind: false,
-    frostbite: false,
-  };
   return (
     view: RaidView,
     positions: readonly RaidPoint[],
@@ -225,20 +216,12 @@ export function createRaidStatusEffects(scene: Scene) {
         for (const kind of statuses) pool[kind]?.setEnabled(false);
         continue;
       }
-      active.stun = r.stunned > 0;
-      active.slow = !!activeSlow(r);
-      active.haste = r.hasteTicks > 0;
-      active.silence = r.silenced > 0;
-      active.taunt = (r.taunt?.until ?? 0) > view.tick;
-      active.blind = r.blindUntil > view.tick;
-      active.frostbite = view.runners.some(
-        (source) => (source.heroView.frostbiteUntil?.get(slot) ?? 0) > view.tick,
-      );
+      const active = raidPawnConditions(view, r);
       const glyphCount =
-        Number(active.silence) +
-        Number(active.taunt) +
-        Number(active.blind) +
-        Number(active.frostbite);
+        Number(!!active.silence) +
+        Number(!!active.taunt) +
+        Number(!!active.blind) +
+        Number(!!active.frostbite);
       let glyphX = (1 - glyphCount) * 0.27;
       const point = positions[slot]!;
       const height = raidRunnerHeight(r, subtick);

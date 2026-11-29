@@ -1,4 +1,4 @@
-interface ActiveSlow {
+export interface ActiveSlow {
   readonly percent: number;
   ticks: number;
   delay: number;
@@ -12,15 +12,21 @@ export interface RaidControl {
   castInterruptions: number;
   staggered: number;
   staggerGuard: number;
+  blindUntil: number;
+  taunt: { readonly from: number; readonly until: number } | null;
+  launchDuration: number;
+}
+interface TimedControl<Kind extends string> {
+  readonly kind: Kind;
+  readonly ticks: number;
 }
 export type CrowdControlEffect =
-  | {
-      readonly kind: 'slow';
-      readonly ticks: number;
-      readonly percent: number;
-      readonly delay: number;
-    }
-  | { readonly kind: 'silence' | 'stagger' | 'stun'; readonly ticks: number };
+  | (TimedControl<'slow'> & { readonly percent: number; readonly delay: number })
+  | TimedControl<'blind'>
+  | TimedControl<'silence'>
+  | TimedControl<'stagger'>
+  | TimedControl<'stun'>
+  | TimedControl<'taunt'>;
 
 export const slow = (ticks: number, percent = 45, delay = 0): CrowdControlEffect => ({
   kind: 'slow',
@@ -31,9 +37,11 @@ export const slow = (ticks: number, percent = 45, delay = 0): CrowdControlEffect
 export const silence = (ticks: number): CrowdControlEffect => ({ kind: 'silence', ticks });
 export const stagger = (ticks: number): CrowdControlEffect => ({ kind: 'stagger', ticks });
 export const stun = (ticks: number): CrowdControlEffect => ({ kind: 'stun', ticks });
+export const blind = (ticks: number): CrowdControlEffect => ({ kind: 'blind', ticks });
+export const taunt = (ticks: number): CrowdControlEffect => ({ kind: 'taunt', ticks });
 
 export function actionLocked(
-  runner: Pick<RaidControl, 'staggered' | 'stunned'> & { readonly launchDuration: number },
+  runner: Pick<RaidControl, 'staggered' | 'stunned' | 'launchDuration'>,
 ) {
   return !!(runner.staggered || runner.stunned || runner.launchDuration);
 }
@@ -46,7 +54,12 @@ export function advanceSlows(victim: RaidControl) {
     else if (--slow.ticks === 0) victim.slows.splice(i, 1);
   }
 }
-export function applyCrowdControl(victim: RaidControl, effects: readonly CrowdControlEffect[]) {
+export function applyCrowdControl(
+  victim: RaidControl,
+  effects: readonly CrowdControlEffect[],
+  tick: number,
+  source: number | null,
+) {
   for (const effect of effects) {
     switch (effect.kind) {
       case 'slow': {
@@ -62,6 +75,12 @@ export function applyCrowdControl(victim: RaidControl, effects: readonly CrowdCo
       }
       case 'silence':
         victim.silenced = Math.max(victim.silenced, effect.ticks);
+        break;
+      case 'blind':
+        victim.blindUntil = Math.max(victim.blindUntil, tick + effect.ticks);
+        break;
+      case 'taunt':
+        if (source !== null) victim.taunt = { from: source, until: tick + effect.ticks };
         break;
       case 'stun':
         victim.stunned = Math.max(victim.stunned, effect.ticks);

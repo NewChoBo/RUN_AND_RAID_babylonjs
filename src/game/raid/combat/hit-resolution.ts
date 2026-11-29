@@ -11,11 +11,10 @@ import {
   WAGON_HP,
 } from '../raid-rules.ts';
 import { wagonContact } from '../wagon.ts';
-import { interruptRaidTravel, limitRaidPlacement, raidRunnerHeight } from '../runner-motion.ts';
+import { applyRaidForcedMotion, raidRunnerHeight } from '../runner-motion.ts';
 import type { RaidHealingFlight, RaidHealthChange, RaidRunner, Runner } from '../raid-view.ts';
 import { raidRespawnProtected } from '../raid-view.ts';
 import { applyCrowdControl } from '../raid-control.ts';
-import { displaceRaidRunner } from './displacement.ts';
 export function raidBossBonusPercent(runners: readonly RaidRunner[], attackingTeam: number) {
   return (
     15 * runners.filter((runner) => runner.team !== attackingTeam && runner.respawn > 0).length
@@ -141,9 +140,11 @@ export class RaidHitResolution {
       const victim = hit.target === 'wagon' ? undefined : this.contexts[hit.target]?.self;
       const source = attacker && this.contexts[attacker.slot];
       const outgoing = attacker && this.events(attacker.slot);
+      const control = hit.rule?.control;
       const effect = attacker
         ? raidAttackEffect(attacker.hero, hit.skill ?? 'basic', {
-            shieldMode: hit.rule?.tauntTicks ? true : attacker.heroView.shieldMode,
+            shieldMode:
+              control?.some((status) => status.kind === 'taunt') || attacker.heroView.shieldMode,
             stage: hit.rule?.effectStage,
           })
         : undefined;
@@ -213,32 +214,9 @@ export class RaidHitResolution {
       chargeRageFromDamage(victim, damage);
       const contributors = this.#contributors[victim.slot]!;
       if (hit.rule && !this.contexts[victim.slot]!.controlImmune()) {
-        if (hit.rule.blindTicks)
-          victim.blindUntil = Math.max(victim.blindUntil, tick + hit.rule.blindTicks);
-        if (hit.rule.control) applyCrowdControl(victim, hit.rule.control);
-        if (attacker && hit.rule.tauntTicks)
-          victim.taunt = { from: attacker.slot, until: tick + hit.rule.tauntTicks };
-        if (attacker && !victim.trainingDummy && (hit.rule.launchTicks || hit.rule.displacement)) {
-          if (hit.rule.launchTicks) {
-            victim.launchFromHeight = raidRunnerHeight(victim);
-            victim.dash = victim.leap = null;
-            victim.air = null;
-            victim.jumping = victim.launchDuration = hit.rule.launchTicks;
-          } else {
-            interruptRaidTravel(victim, true);
-            const origin = hit.rule.displacementOrigin ?? attacker;
-            const dx = victim.x - origin.x;
-            const dz = victim.z - origin.z;
-            const separation = Math.hypot(dx, dz);
-            const push = hit.rule.displacement === 'push';
-            const reach = push ? separation + 2.5 : Math.min(1, separation);
-            const to = limitRaidPlacement({
-              x: origin.x + (separation ? dx / separation : 0) * reach,
-              z: origin.z + (separation ? dz / separation : 1) * reach,
-            });
-            displaceRaidRunner(victim, to, attacker.slot);
-          }
-        }
+        if (control) applyCrowdControl(victim, control, tick, attacker?.slot ?? null);
+        if (attacker && hit.rule.forcedMotion)
+          applyRaidForcedMotion(victim, attacker, hit.rule.forcedMotion);
       }
       if (attacker) {
         contributors.set(attacker.slot, tick);

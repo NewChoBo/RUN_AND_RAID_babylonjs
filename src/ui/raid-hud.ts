@@ -6,7 +6,7 @@ import type { RaidHudSettings } from '../platform/browser/preferences.ts';
 import { createRaidResult } from './raid-result.ts';
 import { createSkillRack } from './raid-skill-rack.ts';
 import { healthMeter, healthMeterPainter } from './raid-health-meter.ts';
-import { activeSlow } from '../game/raid/raid-control.ts';
+import { raidPawnConditions } from '../game/raid/raid-pawn-feedback.ts';
 import { canPressJump, hasAirJump, JET_CAPACITY } from '../game/raid/air-movement.ts';
 import { raidText as t } from '../content/locales/run-and-raid.ts';
 import { uiText } from '../content/locales/ui.ts';
@@ -223,13 +223,16 @@ export function createRaidHud(
       );
     } else jump.setAttribute('aria-label', nextLabel);
     ping.update(view, runner.team, aiming !== null || aimPad.skill !== null);
-    const slow = activeSlow(runner);
+    const status = raidPawnConditions(view, runner);
     const conditions = [
-      runner.stunned ? t('stun') : runner.staggered && t('stagger'),
-      runner.launchDuration && t('knockedUp'),
-      slow && t('slow', { percent: slow.percent }),
-      runner.silenced && t('silence'),
-      runner.taunt && t('taunted'),
+      status.stun ? t('stun') : status.stagger && t('stagger'),
+      status.knockUp && t('knockedUp'),
+      status.slow && t('slow', { percent: status.slow.percent }),
+      status.silence && t('silence'),
+      status.taunt && t('taunted'),
+      status.blind && t('blind'),
+      status.frostbite && t('frostbite'),
+      status.haste && t('haste'),
     ]
       .filter(Boolean)
       .join(' · ');

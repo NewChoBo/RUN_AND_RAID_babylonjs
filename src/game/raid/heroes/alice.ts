@@ -31,7 +31,7 @@ export const alice = defineHero(stats, () => new Alice(), [
       kind: 'area',
       on: 'cast',
       area: { kind: 'circle', radius: 6, belowHeight: 0.65 },
-      hit: { powerScale: 2.5, displacement: 'push' },
+      hit: { powerScale: 2.5, forcedMotion: { kind: 'push' } },
     },
     apply(combat, cast) {
       combat.record(cast.skill, combat.self, 'ground');

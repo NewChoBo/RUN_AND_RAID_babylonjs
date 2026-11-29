@@ -2,6 +2,10 @@ import { Color3, Mesh, MeshBuilder, StandardMaterial, Texture, type Scene } from
 import type { RaidAttackVisual } from '../../../content/raid/attack-effects.ts';
 import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/impact-feedback.ts';
 import type { RaidHealthChange, RaidTarget, RaidView, Team } from '../../../game/raid/raid-view.ts';
+import {
+  raidImpactOutcome,
+  type RaidImpactOutcome,
+} from '../../../game/raid/raid-pawn-feedback.ts';
 import { raidRoadTravel } from '../../../game/raid/runner-motion.ts';
 import { createFlame } from './raid-ignition.ts';
 import { raidLightMaterial } from './raid-light-sprite.ts';
@@ -28,6 +32,7 @@ function drawImpactGlint(
   hit: RaidHealthChange,
   body: Mesh,
   age: number,
+  outcome: RaidImpactOutcome,
 ) {
   if (age >= glintTicks || hit.impact === 'repeated') return;
   const life = 1 - age / glintTicks;
@@ -46,9 +51,10 @@ function drawImpactGlint(
   }
   accent.intensity = intensity;
   const glint = accent.mesh;
-  glint.material = hit.amount
-    ? raidLightMaterial(scene, attackColors[hit.visual], 'glint')
-    : raidLightMaterial(scene, '#74cef5', 'halo');
+  glint.material =
+    outcome === 'damage'
+      ? raidLightMaterial(scene, attackColors[hit.visual], 'glint')
+      : raidLightMaterial(scene, '#74cef5', 'halo');
   glint.position.copyFrom(body.position);
   glint.position.z -= 0.08;
   const size = (heavy ? heavyWidth : lightWidth) * (0.7 + 0.3 * life);
@@ -168,14 +174,9 @@ export function createRaidHitEffects(scene: Scene, fire: StandardMaterial) {
     for (const accent of accents.values()) accent.intensity = 0;
     for (const hit of view.healthChanges) {
       const kind = hit.visual;
+      const outcome = raidImpactOutcome(hit);
       // Boss discharges and positive health changes already have their own contact effects.
-      if (
-        view.result ||
-        (hit.amount >= 0 && !hit.absorbed) ||
-        hit.from === null ||
-        kind === 'heal' ||
-        kind === 'support'
-      )
+      if (view.result || !outcome || hit.from === null || kind === 'heal' || kind === 'support')
         continue;
       const age = view.tick + subtick - hit.tick;
       const duration = kind === 'physical' || kind === 'lightning' ? 7 : 12;
@@ -226,7 +227,7 @@ export function createRaidHitEffects(scene: Scene, fire: StandardMaterial) {
       );
       mesh.visibility = opacity;
       mesh.setEnabled(true);
-      if (!reducedMotion) drawImpactGlint(accents, hit, mesh, age);
+      if (!reducedMotion) drawImpactGlint(accents, hit, mesh, age, outcome);
       if (!reducedMotion && (kind === 'fire' || kind === 'ice' || kind === 'lightning'))
         drawContactLight(burst, kind, t);
       else burst.light?.setEnabled(false);

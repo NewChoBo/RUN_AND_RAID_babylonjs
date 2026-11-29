@@ -1,5 +1,6 @@
 import { activeSlow } from './raid-control.ts';
-import { raidDisplacedPosition } from './combat/displacement.ts';
+import { displaceRaidRunner, raidDisplacedPosition } from './combat/displacement.ts';
+import type { RaidForcedMotion } from './skills/attack-rule.ts';
 import { airHeightAfter, RAID_JUMP_TICKS, startRaidFall } from './air-movement.ts';
 export { RAID_JUMP_TICKS } from './air-movement.ts';
 import type { RaidRunner, RaidPoint, Runner } from './raid-view.ts';
@@ -104,6 +105,31 @@ export function interruptRaidTravel(r: Runner, cancelLeap: boolean) {
   if (r.dash?.aerialVolley || (cancelLeap && r.leap)) fallFromRaidSkill(r);
   r.dash = null;
   if (cancelLeap) r.leap = null;
+}
+
+export function applyRaidForcedMotion(r: Runner, attacker: RaidRunner, motion: RaidForcedMotion) {
+  if (r.trainingDummy) return;
+  if (motion.kind === 'knockUp') {
+    r.launchFromHeight = raidRunnerHeight(r);
+    r.dash = r.leap = null;
+    r.air = null;
+    r.jumping = r.launchDuration = motion.ticks;
+    return;
+  }
+  interruptRaidTravel(r, true);
+  const origin = motion.origin ?? attacker;
+  const dx = r.x - origin.x;
+  const dz = r.z - origin.z;
+  const separation = Math.hypot(dx, dz);
+  const reach =
+    motion.kind === 'push'
+      ? separation + (motion.distance ?? 2.5)
+      : Math.min(motion.stopDistance ?? 1, separation);
+  const to = limitRaidPlacement({
+    x: origin.x + (separation ? dx / separation : 0) * reach,
+    z: origin.z + (separation ? dz / separation : 1) * reach,
+  });
+  displaceRaidRunner(r, to, attacker.slot);
 }
 
 /** Predict the next ground position, or sample an earlier pose within the active dash for its trail. */

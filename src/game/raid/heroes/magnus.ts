@@ -2,6 +2,7 @@ import { chartStats } from '../../../content/raid/base-stats.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from './hero-definition.ts';
 import { noAttack } from '../skills/attack-rule.ts';
 import { RAID_HZ } from '../raid-rules.ts';
+import { taunt } from '../raid-control.ts';
 
 class Magnus implements HeroEvents {
   readonly view = { shieldMode: false };
@@ -41,7 +42,8 @@ class Magnus implements HeroEvents {
     return this.view.shieldMode ? Math.round(amount * 0.8) : amount;
   }
   onDashEnd(c: HeroCombat) {
-    for (const id of c.enemies(c.self, 4)) c.strike(id, { powerScale: 3, displacement: 'push' }, 0);
+    for (const id of c.enemies(c.self, 4))
+      c.strike(id, { powerScale: 3, forcedMotion: { kind: 'push' } }, 0);
   }
 }
 export const magnus = defineHero(
@@ -60,7 +62,7 @@ export const magnus = defineHero(
           return;
         }
         for (const id of c.enemies(c.self, 3))
-          c.strike(id, { powerScale: 3, displacement: 'push' }, cast.skill);
+          c.strike(id, { powerScale: 3, forcedMotion: { kind: 'push' } }, cast.skill);
         c.record(cast.skill, c.self, 'ground');
       },
     },
@@ -73,7 +75,7 @@ export const magnus = defineHero(
       apply(c, cast, state) {
         if (state.view.shieldMode) {
           for (const id of c.enemies(c.self, 8))
-            c.strike(id, { powerScale: 2, tauntTicks: RAID_HZ }, cast.skill);
+            c.strike(id, { powerScale: 2, control: [taunt(RAID_HZ)] }, cast.skill);
         } else {
           c.barrier(c.self.slot, 24, 5 * RAID_HZ);
           state.magnetUntil = c.tick() + 5 * RAID_HZ;

@@ -1,11 +1,16 @@
 import type { CrowdControlEffect } from '../../src/game/raid/raid-control.ts';
-import type { AreaAttack, ProjectileAttack } from '../../src/game/raid/skills/attack-rule.ts';
+import type {
+  AreaAttack,
+  ProjectileAttack,
+  RaidForcedMotion,
+} from '../../src/game/raid/skills/attack-rule.ts';
 import type { SectorArea } from '../../src/game/raid/skills/attack-area.ts';
 import type { SkillInfo } from '../../src/game/raid/skills/skill-rule.ts';
 
 declare function register(skill: SkillInfo): void;
 declare function sector(shape: SectorArea): void;
 declare function control(effect: CrowdControlEffect): void;
+declare function force(effect: RaidForcedMotion): void;
 declare const shot: ProjectileAttack;
 declare const immediate: AreaAttack<'cast'>;
 declare const landing: AreaAttack<'land'>;
@@ -22,3 +27,9 @@ register({ kind: 'ward', range: 10, attack: shot });
 sector({ kind: 'sector', radius: 5 });
 // @ts-expect-error The duration of a crowd control effect is required.
 control({ kind: 'silence' });
+control({ kind: 'taunt', ticks: 30 });
+// @ts-expect-error Only a slow has a percentage.
+control({ kind: 'blind', ticks: 30, percent: 20 });
+force({ kind: 'push', distance: 2.5 });
+// @ts-expect-error A knock-up declares an airborne duration.
+force({ kind: 'knockUp' });
