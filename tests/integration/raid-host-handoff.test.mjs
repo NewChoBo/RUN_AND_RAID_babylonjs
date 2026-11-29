@@ -4,6 +4,7 @@ import Photon from 'photon-realtime';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { raidMovementInput } from '../../src/game/raid/movement/raid-movement-input.ts';
 import { RaidRoom } from '../../src/platform/photon/raid-room.ts';
+import { createRaidOnlineClock } from '../../src/features/raid/battle/raid-online-clock.ts';
 
 const seats = ['hammer', 'longshot', 'flare', 'alice'].map((hero, i) => ({ actor: i + 1, hero }));
 
@@ -93,4 +94,45 @@ test('the next host continues the shared tick and releases only the departing pl
     successor.match.runners.map(({ x, z }) => [x, z]),
   );
   assert.deepEqual(peer.match.damage, successor.match.damage);
+});
+
+test('a paused successor publishes from its last received tick without catching up paused time', (t) => {
+  let now = 1000;
+  let step;
+  t.mock.method(performance, 'now', () => now);
+  t.mock.method(globalThis, 'setInterval', (callback) => {
+    step = callback;
+    return 1;
+  });
+  const clear = t.mock.method(globalThis, 'clearInterval', () => {});
+  const room = { host: false, frames: t.mock.fn(), fail: t.mock.fn() };
+  const round = new RaidRound(seats);
+  const events = { paused: t.mock.fn(() => paused), advanced: t.mock.fn(), finished: t.mock.fn() };
+  let paused = false;
+  const clock = createRaidOnlineClock(room, round, events);
+  assert.equal(clock.startsAt, 4000);
+  now = 4400;
+  clock.receive(new RaidRound(seats).advance(5));
+  assert.equal(round.match.tick, 5);
+  assert.equal(room.frames.mock.callCount(), 0);
+
+  paused = true;
+  room.host = true;
+  clock.handoff(now);
+  now += 30_000;
+  step();
+  assert.equal(round.match.tick, 5);
+  assert.equal(room.fail.mock.callCount(), 0);
+  paused = false;
+  clock.resume(now);
+  now += 35;
+  step();
+  assert.equal(round.match.tick, 6);
+  assert.equal(room.frames.mock.calls[0].arguments[0].tick, 5);
+  assert.deepEqual(
+    events.advanced.mock.calls.map((call) => call.arguments[0]),
+    [4400, now],
+  );
+  clock.stop();
+  assert.equal(clear.mock.callCount(), 1);
 });

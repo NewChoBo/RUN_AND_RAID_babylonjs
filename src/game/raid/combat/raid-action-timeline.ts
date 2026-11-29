@@ -1,0 +1,153 @@
+import { raidAttackEffect } from '../../../content/raid/balance/attack-effects.ts';
+import { actionLocked } from './raid-control.ts';
+import { raidSkill } from '../heroes/hero-catalog.ts';
+import type { HeroCombat } from '../heroes/hero-definition.ts';
+import { raidRunnerHeight } from '../movement/runner-motion.ts';
+import { areaRadius } from '../skills/attack-area.ts';
+import { attackArea } from '../skills/attack-rule.ts';
+import type { RaidAction, RaidPoint, Runner, Skill } from '../raid-view.ts';
+
+type RaidActionCue = Omit<
+  RaidAction,
+  'facing' | 'cancelledAt' | 'releaseTick' | 'impactOrigin' | 'motionImpact' | 'footprint'
+> & {
+  facing?: number;
+  cancelledAt?: number;
+  releaseTick?: number;
+  impactOrigin?: RaidPoint;
+  motionImpact?: RaidAction['motionImpact'];
+  footprint?: RaidAction['footprint'];
+};
+interface ScheduledRelease {
+  cue: RaidActionCue;
+  afterHits: boolean;
+  release: () => void;
+}
+
+/** Combat cues and windups share a lifetime on the authoritative match clock. */
+export class RaidActionTimeline {
+  #sequence = 0;
+  readonly #actions: RaidActionCue[] = [];
+  readonly #charging = new Map<number, ScheduledRelease>();
+  readonly #runners: readonly Runner[];
+
+  constructor(runners: readonly Runner[]) {
+    this.#runners = runners;
+  }
+
+  get actions(): readonly RaidActionCue[] {
+    return this.#actions;
+  }
+
+  pending(slot: number) {
+    return this.#charging.get(slot);
+  }
+
+  cancelSuperseded(slot: number, previous: ScheduledRelease, tick: number) {
+    previous.cue.cancelledAt = tick;
+    if (this.#charging.get(slot) === previous) this.#charging.delete(slot);
+  }
+
+  cancelSkill(slot: number, skill: Skill, tick: number) {
+    for (let i = this.#actions.length - 1; i >= 0; i--) {
+      const cue = this.#actions[i]!;
+      if (cue.slot !== slot || cue.skill !== skill) continue;
+      cue.cancelledAt = tick;
+      return;
+    }
+  }
+
+  prune(tick: number) {
+    while (this.#actions.length) {
+      const first = this.#actions[0]!;
+      if (tick - first.tick < Math.max(40, (first.fieldTicks ?? 0) + 4)) break;
+      this.#actions.shift();
+    }
+  }
+  record(
+    combat: HeroCombat,
+    skill: RaidAction['skill'],
+    point: RaidPoint,
+    phase?: RaidAction['phase'],
+    detail?: Pick<RaidAction, 'lines' | 'comboStep' | 'basicSpeed' | 'facing' | 'motionImpact'>,
+  ) {
+    const r = combat.self;
+    const target = this.#runners.find((other) => other === point);
+    const rule = skill === 'basic' ? undefined : raidSkill(r.hero, skill);
+    const attack = rule?.attack;
+    const castArea = attack?.kind === 'area' && attack.on === 'cast';
+    const area =
+      attack &&
+      (castArea || phase !== 'dash') &&
+      !(attack.kind === 'area' && attack.on === 'counter')
+        ? attackArea(attack)
+        : undefined;
+    const action: RaidActionCue = {
+      id: ++this.#sequence,
+      tick: combat.tick(),
+      slot: r.slot,
+      hero: r.hero,
+      skill,
+      visual: raidAttackEffect(r.hero, skill, {
+        stage: 'cast',
+        allied: (rule?.kind === 'ward' || rule?.kind === 'target') && target?.team === r.team,
+        shieldMode: r.heroView.shieldMode,
+      }).visual,
+      phase,
+      fieldTicks:
+        attack?.kind === 'field' && attack.pulse
+          ? attack.pulse.intervalTicks * attack.pulse.count
+          : undefined,
+      ...detail,
+      from: { x: r.x, z: r.z },
+      footprint: area
+        ? {
+            radius: areaRadius(area, combat),
+            halfAngle: area.kind === 'sector' ? area.halfAngle : undefined,
+          }
+        : undefined,
+      fromY: 1 + raidRunnerHeight(r),
+      to: { x: point.x, z: point.z },
+      toY:
+        phase === 'ground' || phase === 'spin' ? 0.08 : target ? 1 + raidRunnerHeight(target) : 1.9,
+    };
+    this.#actions.push(action);
+    return action;
+  }
+  faceFrom(first: number, facing: number | undefined) {
+    if (facing === undefined) return;
+    for (let i = first; i < this.#actions.length; i++) this.#actions[i]!.facing = facing;
+  }
+  cancelRelease(slot: number, tick: number) {
+    const shot = this.#charging.get(slot);
+    if (shot) {
+      shot.cue.cancelledAt = tick;
+      this.#charging.delete(slot);
+    }
+  }
+  scheduleRelease(
+    cue: RaidActionCue,
+    tick: number,
+    ticks: number,
+    release: () => void,
+    afterHits = false,
+  ) {
+    if (!ticks) {
+      release();
+      return;
+    }
+    cue.releaseTick = tick + ticks;
+    this.#charging.set(cue.slot, { cue, release, afterHits });
+  }
+  releaseDue(tick: number, afterHits: boolean) {
+    for (const [slot, pending] of this.#charging) {
+      if (pending.afterHits !== afterHits) continue;
+      const caster = this.#runners[slot]!;
+      if (caster.respawn || actionLocked(caster)) this.cancelRelease(slot, tick);
+      else if (pending.cue.releaseTick! <= tick) {
+        this.#charging.delete(slot);
+        pending.release();
+      }
+    }
+  }
+}
