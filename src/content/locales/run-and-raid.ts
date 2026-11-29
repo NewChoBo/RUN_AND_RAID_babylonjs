@@ -24,26 +24,24 @@ export const raidText = defineMessages(
       'Drag the movement pad sideways, or press {left} or {right}. Your runner advances automatically.',
     tutorialWalk: 'Slow to a walk',
     tutorialWalkHint:
-      'Pull the movement pad down or hold {back} to keep moving forward at a slower pace.',
+      'Pull the movement pad down or hold {back} to walk until Kaiken moves ahead of you.',
     tutorialBasic: 'Land a basic attack',
     tutorialBasicHint:
-      'Run toward the dummy. Your runner attacks automatically when the dummy is in front and in range.',
+      'Run toward the wagon or a rival. Your runner attacks automatically when a target is in front and in range.',
     tutorialAim: 'Aim a ground skill',
     tutorialAimHint:
-      'Tap Leaping Attack, then drag the aim pad toward the dummy and release. With a mouse, press {key} and click near the dummy.',
+      'Tap Leaping Attack, then drag toward the wagon or a rival and release. With a mouse, press {key} and click the ground.',
     tutorialSkill: 'Cast an instant skill',
-    tutorialSkillHint: 'Get close to the dummy and tap Crush or press {key}.',
-    tutorialUltimate: 'Land an ultimate',
-    tutorialUltimateHint:
-      'Tap Hammer of Judgment or press {key}, then aim at the dummy. In a match, taking damage builds rage.',
+    tutorialSkillHint: 'Get close to the wagon or a rival and tap Crush or press {key}.',
     tutorialDodge: 'Dodge Kaiken’s Crescent Moon (Q)',
     tutorialDodgeHint: 'Watch for the low blade wave that travels toward you.',
     tutorialJumpNow: 'Jump now!',
     tutorialJumpNowHint: 'Tap JUMP or press {jump} to resume the fight.',
     tutorialDodgeAir: 'Jump over the blade wave',
     tutorialDodgeAirHint: 'A jump clears the low Crescent Moon.',
-    tutorialDuel: 'Win the practice fight',
-    tutorialDuelHint: 'You dodged Crescent Moon. Use basic attacks and skills to defeat Kaiken.',
+    tutorialMatch: '2v2 wagon chase',
+    tutorialMatchHint:
+      'Attack the wagon with your teammate. Taking damage builds rage for your ultimate.',
     tutorialRetry: 'Try again',
     tutorialComplete: 'Congratulations!',
     tutorialCompleteHint: 'You’ve completed the tutorial match.',

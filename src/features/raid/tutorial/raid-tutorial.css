@@ -1,6 +1,6 @@
 .raid-tutorial {
   position: absolute;
-  inset-block-start: var(--hud-top);
+  inset-block-start: calc(var(--hud-top) + clamp(46px, 11dvh, 64px));
   left: 50%;
   transform: translateX(-50%);
   width: min(30rem, calc(100% - 2 * max(var(--hud-left), var(--gutter)) - 108px));
@@ -42,7 +42,6 @@
 }
 .raid-hud[data-tutorial='aim'] [data-skill='bolt']:enabled,
 .raid-hud[data-tutorial='skill'] [data-skill='pulse']:enabled,
-.raid-hud[data-tutorial='ultimate'] [data-skill='fury']:enabled,
 .raid-hud[data-tutorial='dodgeJump'] .raid-jump:enabled {
   outline: 2px solid #ffe39b;
   outline-offset: 3px;

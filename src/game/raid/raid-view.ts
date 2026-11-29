@@ -200,10 +200,9 @@ export type RaidRunner = Readonly<Omit<Runner, 'cooldowns'>> & {
   readonly cooldowns: readonly number[];
 };
 export interface RaidTraining {
-  dummySlot: number | null;
+  dummySlot: number;
   lastDamage: number;
   totalDamage: number;
-  tutorial?: true;
 }
 
 export interface RaidView {

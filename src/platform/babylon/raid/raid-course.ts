@@ -265,7 +265,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
       : positions[player.slot]!;
     drawCauseway(runnerPosition.z, roadTick, frameTick);
     horizon.position.z = runnerPosition.z;
-    if (view.training && !view.training.tutorial) {
+    if (view.training) {
       trainingGallery ??= createRaidTrainingGallery(scene);
       trainingGallery.draw(view, runnerPosition, subtick, reducedMotion.matches);
     } else trainingGallery?.hide();

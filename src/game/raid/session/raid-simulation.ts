@@ -39,9 +39,10 @@ export class RaidSimulation {
     return accepted;
   };
 
-  step() {
+  step(guidedSlot?: number) {
     this.#recorder?.sampleAspect(this.match);
-    if (!this.match.training) driveRaidBots(this.match, this.#apply, this.#humans);
-    this.match.step();
+    if (guidedSlot === undefined && !this.match.training)
+      driveRaidBots(this.match, this.#apply, this.#humans);
+    this.match.step(guidedSlot);
   }
 }

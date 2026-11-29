@@ -3,7 +3,10 @@ import { uiText } from '../../../content/locales/ui.ts';
 import { RAID_SHORTCUTS } from '../../../content/raid/battle/controls.ts';
 import { devicePreferences, keyLabel } from '../../../platform/browser/device/preferences.ts';
 import { button, element } from '../../../ui/elements.ts';
-import { raidTutorialSteps, type RaidTutorialStep } from './raid-tutorial.ts';
+import {
+  raidTutorialSteps,
+  type RaidTutorialStep,
+} from '../../../game/raid/tutorial/raid-tutorial.ts';
 import './raid-tutorial.css';
 
 const prompts = {
@@ -12,14 +15,13 @@ const prompts = {
   basic: ['tutorialBasic', 'tutorialBasicHint'],
   aim: ['tutorialAim', 'tutorialAimHint'],
   skill: ['tutorialSkill', 'tutorialSkillHint'],
-  ultimate: ['tutorialUltimate', 'tutorialUltimateHint'],
   dodge: ['tutorialDodge', 'tutorialDodgeHint'],
   dodgeJump: ['tutorialJumpNow', 'tutorialJumpNowHint'],
   dodgeAir: ['tutorialDodgeAir', 'tutorialDodgeAirHint'],
-  duel: ['tutorialDuel', 'tutorialDuelHint'],
+  match: ['tutorialMatch', 'tutorialMatchHint'],
   complete: ['tutorialComplete', 'tutorialCompleteHint'],
 } as const;
-const skillSlot = { aim: 1, skill: 0, ultimate: 3 } as const;
+const skillSlot = { aim: 1, skill: 0 } as const;
 
 export function createRaidTutorialHud(root: HTMLElement, leave: () => void, retry: () => void) {
   const panel = element('section', root);
@@ -49,9 +51,9 @@ export function createRaidTutorialHud(root: HTMLElement, leave: () => void, retr
     const finished = step === 'complete' || defeat;
     const [heading, instruction] = prompts[defeat ? 'complete' : step];
     const keys = devicePreferences.get().bindings;
-    const slot = step === 'aim' || step === 'skill' || step === 'ultimate' ? skillSlot[step] : null;
-    progress.hidden = finished;
-    if (!finished) {
+    const slot = step === 'aim' || step === 'skill' ? skillSlot[step] : null;
+    progress.hidden = finished || step === 'match';
+    if (!finished && step !== 'match') {
       const goal = step === 'dodgeJump' || step === 'dodgeAir' ? 'dodge' : step;
       progress.textContent = `${raidTutorialSteps.indexOf(goal) + 1} / ${raidTutorialSteps.length}`;
     }

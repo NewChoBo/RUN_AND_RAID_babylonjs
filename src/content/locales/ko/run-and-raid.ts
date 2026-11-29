@@ -21,26 +21,25 @@ export const korean = {
   tutorialMoveHint:
     '이동 패드를 좌우로 밀거나 {left}, {right} 키를 누르세요. 주자는 자동으로 전진합니다.',
   tutorialWalk: '천천히 걷기',
-  tutorialWalkHint: '이동 패드를 아래로 당기거나 {back} 키를 누르면 천천히 전진합니다.',
+  tutorialWalkHint:
+    '이동 패드를 아래로 당기거나 {back} 키를 눌러 카이켄이 앞으로 나갈 때까지 걸으세요.',
   tutorialBasic: '평타 맞히기',
   tutorialBasicHint:
-    '허수아비를 정면에 두고 가까이 달려가세요. 사거리에 들어오면 자동으로 공격합니다.',
+    '마차나 상대를 정면에 두고 가까이 가세요. 사거리에 들어오면 자동으로 공격합니다.',
   tutorialAim: '지점을 조준해 맞히기',
   tutorialAimHint:
-    '도약 공격을 누르고 조준 패드를 허수아비 쪽으로 끌어 떼세요. 마우스는 {key} 키를 누른 뒤 허수아비 근처를 클릭하세요.',
+    '도약 공격을 누르고 조준 패드를 마차나 상대 쪽으로 끌어 떼세요. 마우스로는 {key} 키를 누른 뒤 지면을 클릭하세요.',
   tutorialSkill: '즉발 스킬 맞히기',
-  tutorialSkillHint: '허수아비 근처에서 분쇄 버튼을 누르거나 {key} 키를 누르세요.',
-  tutorialUltimate: '궁극기 맞히기',
-  tutorialUltimateHint:
-    '천벌의 망치를 누르거나 {key} 키를 누른 뒤 허수아비를 조준하세요. 실전에서는 피해를 받으면 분노가 찹니다.',
+  tutorialSkillHint: '마차나 상대 근처에서 분쇄 버튼을 누르거나 {key} 키를 누르세요.',
   tutorialDodge: '카이켄의 반월(Q) 피하기',
   tutorialDodgeHint: '카이켄이 낮게 날아오는 검기를 발사합니다. 검기가 다가오는 모습을 보세요.',
   tutorialJumpNow: '지금 점프하세요!',
   tutorialJumpNowHint: '점프 버튼이나 {jump} 키를 누르면 전투가 재개됩니다.',
   tutorialDodgeAir: '검기를 뛰어넘기',
   tutorialDodgeAirHint: '낮게 날아오는 반월은 점프로 넘을 수 있습니다.',
-  tutorialDuel: '연습전투에서 이기기',
-  tutorialDuelHint: '반월을 피했습니다. 평타와 스킬을 사용해 카이켄을 쓰러뜨리세요.',
+  tutorialMatch: '2대2 마차 추격전',
+  tutorialMatchHint:
+    '팀원과 함께 마차를 공격하세요. 피해를 받아 분노가 가득 차면 궁극기를 쓸 수 있습니다.',
   tutorialRetry: '다시 도전',
   tutorialComplete: '축하합니다.',
   tutorialCompleteHint: '튜토리얼 매칭을 완료하셨습니다.',

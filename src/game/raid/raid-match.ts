@@ -8,7 +8,6 @@ import {
 } from '../../content/raid/draft/draft-loadout.ts';
 import { isGearPage } from '../../content/raid/draft/equipment.ts';
 import { raidAttackEffect } from '../../content/raid/balance/attack-effects.ts';
-import { RAID_TUTORIAL_DUEL } from '../../content/raid/battle/tutorial-duel.ts';
 import {
   attackTiming,
   projectileReleaseTicks,
@@ -71,7 +70,6 @@ import {
   RAID_LEAP_TICKS,
   RAID_PING_VISIBLE_TICKS,
   RAID_RESPAWN_INVULNERABILITY_TICKS,
-  RAID_RUN_LIMIT_X,
   RAID_SKILL_RANGE,
   RAID_TARGETS,
   ROUND_TICKS,
@@ -240,11 +238,10 @@ const makeRunner = (
 /** The authority advances exactly one tick per step. All damage in a tick resolves together. */
 export class RaidMatch implements RaidView {
   #training?: RaidTraining;
-  #guidedDuel = false;
   get training(): RaidView['training'] {
     return this.#training;
   }
-  static trainingGround(hero: RaidHero, playerAspect?: () => number, tutorial = false) {
+  static trainingGround(hero: RaidHero, playerAspect?: () => number) {
     // Rend has equal physical and magical defense and no passive response to an incoming hit.
     const match = new RaidMatch([hero, 'rend'], playerAspect);
     const [player, dummy] = match.#runners as [Runner, Runner];
@@ -260,30 +257,8 @@ export class RaidMatch implements RaidView {
       dummySlot: dummy.slot,
       lastDamage: 0,
       totalDamage: 0,
-      ...(tutorial && { tutorial: true }),
     };
     return match;
-  }
-  static tutorialDuel(playerAspect?: () => number, guided = true) {
-    const { opponent, opponentSlot, opponentStats } = RAID_TUTORIAL_DUEL;
-    const match = new RaidMatch(['hammer', opponent], playerAspect, [], undefined, {
-      [opponentSlot]: opponentStats,
-    });
-    Object.assign(match.#runners[0]!, { x: 0, z: RAID_FRONT_Z - (guided ? 7 : 3) });
-    Object.assign(match.#runners[opponentSlot]!, { x: 0.65, z: RAID_FRONT_Z, team: 1 });
-    match.#training = { dummySlot: null, lastDamage: 0, totalDamage: 0, tutorial: true };
-    match.#guidedDuel = guided;
-    return match;
-  }
-  placeTutorialDummy(slot: number) {
-    if (!this.#training?.tutorial || this.#training.dummySlot === null) return;
-    const player = this.#runners[slot]!;
-    const dummy = this.#runners[this.#training.dummySlot]!;
-    const offset = player.x > RAID_RUN_LIMIT_X - 1 ? -0.8 : 0.8;
-    dummy.x = player.x + offset;
-  }
-  startTutorialFight() {
-    this.#guidedDuel = false;
   }
   readonly rulesVersion: number;
   readonly #runners: Runner[];
@@ -868,7 +843,7 @@ export class RaidMatch implements RaidView {
     }
     this.#faceNewActions(firstCue, facing);
     if (facing !== undefined && r.dash && r.dash !== previousDash) r.dash.facing = facing;
-    if (spendRage && this.#training?.dummySlot == null) r.rage = 0;
+    if (spendRage && !this.#training) r.rage = 0;
     hero.events.onCast?.(c, skill);
     if (this.rulesVersion >= RAID_CAST_TIMING_VERSION)
       r.basic = Math.max(r.basic, skillRecoveryTicks(r.hero, skill));
@@ -1004,7 +979,10 @@ export class RaidMatch implements RaidView {
       if (r.basic) r.basic--;
     }
   }
-  #advanceRunnerActions(previous: Array<RaidPoint & { height: number }> | null) {
+  #advanceRunnerActions(
+    previous: Array<RaidPoint & { height: number }> | null,
+    guidedSlot?: number,
+  ) {
     // Everyone moves before checking range so runner ordering cannot change who gets a hit.
     for (const r of this.#runners) {
       if (r.dash) {
@@ -1024,7 +1002,7 @@ export class RaidMatch implements RaidView {
         this.#impact(r, skill, 'land', center);
       } else if (
         !r.trainingDummy &&
-        !this.#guidedDuel &&
+        (guidedSlot === undefined || r.slot === guidedSlot) &&
         !r.respawn &&
         !r.leap &&
         !r.basic &&
@@ -1045,14 +1023,14 @@ export class RaidMatch implements RaidView {
       }
     }
   }
-  #resolveCombatTick(previous: Array<RaidPoint & { height: number }> | null) {
+  #resolveCombatTick(previous: Array<RaidPoint & { height: number }> | null, guided: boolean) {
     for (const r of this.#runners) {
       const events = this.#heroes[r.slot]!.events;
       const combat = this.#contexts[r.slot]!;
       if (!r.respawn) events.onBeforeHits?.(combat);
       events.advanceProjectiles?.(combat);
     }
-    if (raidHasWagon(this))
+    if (raidHasWagon(this) && !guided)
       this.#boss.step(this.tick, this.runners, raidRunnerHeight, this.#bossHit);
     if (previous)
       this.#projectiles.step(
@@ -1087,7 +1065,7 @@ export class RaidMatch implements RaidView {
     // The first flight step always belongs to the next tick, even when other bolts are in flight.
     this.#releaseCasts(true);
   }
-  step() {
+  step(guidedSlot?: number) {
     if (this.#result) return;
     this.#tick++;
     this.#projectiles.beginTick();
@@ -1101,8 +1079,8 @@ export class RaidMatch implements RaidView {
       this.#actions.shift();
     }
     this.#advanceRunnerMovement(previous);
-    this.#advanceRunnerActions(previous);
-    this.#resolveCombatTick(previous);
+    this.#advanceRunnerActions(previous, guidedSlot);
+    this.#resolveCombatTick(previous, guidedSlot !== undefined);
     for (const r of this.#runners) {
       if (r.respawn || actionLocked(r)) this.#cancelCharge(r.slot);
       // The first rendered pose after a hit already belongs to the interrupted motion.

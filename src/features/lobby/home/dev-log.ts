@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T16:59+09:00',
+    tag: 'arena',
+    title: '한 경기로 이어지는 2대2 튜토리얼',
+    body: '일반 경기와 같은 시작 카운트다운과 마차를 사용하는 2대2 봇전에서 이동과 걷기, 반월 회피, 평타와 두 스킬을 연습합니다. 연습이 끝나면 같은 경기에서 팀원과 마차를 공격합니다. 승패에 관계없이 같은 튜토리얼 완료 문구를 표시합니다.',
+  },
+  {
     updatedAt: '2026-11-29T16:36+09:00',
     tag: 'arena',
     title: '카이켄 모의전 튜토리얼',
