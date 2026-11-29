@@ -4,14 +4,46 @@ import test from 'node:test';
 import { battleOutfit } from '../../src/content/raid/battle-outfits.ts';
 import { illustrations, illustrationSrcset } from '../../src/content/raid/gallery.ts';
 import { ORIGINAL_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
+import { battleIconIndex, skillIconPath } from '../../src/ui/raid-skill-icon.ts';
+import skillIconSources from '../../src/content/raid/skill-icons.json' with { type: 'json' };
+import gearIconSources from '../../src/content/raid/gear-icons.json' with { type: 'json' };
 import {
   draftCatalog,
   draftPreset,
   effectFor,
   equipmentPages,
+  gearIcon,
   remainingPoints,
   selectableSkins,
 } from '../../src/content/raid/draft-loadout.ts';
+
+test('skill and draft equipment icons resolve to bundled images for every sourced entry', () => {
+  for (const hero of ORIGINAL_HERO_IDS) {
+    for (const [index] of skillIconSources[hero].entries()) {
+      const path = skillIconPath(hero, index);
+      assert.equal(path, './assets/raid/skill-icons/' + hero + index + '.png');
+      assert.ok(existsSync(new URL('../../public/' + path, import.meta.url)), path);
+    }
+    assert.equal(skillIconPath(hero, skillIconSources[hero].length), undefined);
+  }
+  assert.equal(skillIconPath('dwight', 1), skillIconPath('abyss', 1));
+  assert.equal(skillIconPath('bastion', 1), undefined);
+  assert.equal(
+    skillIconPath('magnus', battleIconIndex('magnus', 3)),
+    './assets/raid/skill-icons/magnus8.png',
+  );
+  assert.equal(
+    skillIconPath('magnus', battleIconIndex('magnus', 3, true)),
+    './assets/raid/skill-icons/magnus4.png',
+  );
+  const items = Object.values(equipmentPages).flatMap((page) => page.map((piece) => piece.item));
+  assert.deepEqual([...new Set(items)].sort(), Object.keys(gearIconSources).sort());
+  for (const item of items) {
+    const path = gearIcon(item);
+    assert.equal(path, './assets/raid/gear-icons/' + item + '.png');
+    assert.ok(existsSync(new URL('../../public/' + path, import.meta.url)), path);
+  }
+});
 
 test('all original runners have face art and every selectable skin resolves to its catalog artwork', () => {
   assert.deepEqual(Object.keys(draftCatalog).sort(), [...ORIGINAL_HERO_IDS].sort());

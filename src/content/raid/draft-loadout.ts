@@ -7,6 +7,7 @@ import {
   equipmentModifiers,
   isGearPage,
   skinBonus,
+  type GearItem,
   type GearPage,
 } from './equipment.ts';
 export { equipmentPages, type GearPage } from './equipment.ts';
@@ -25,25 +26,7 @@ export function effectFor(key: string | null) {
   if (effect) return bonusText(effect);
 }
 
-const gearIcons = {
-  sword:
-    'https://cafeptthumb-phinf.pstatic.net/20140424_295/chivalrykgt_1398331683688MMcMK_PNG/sword0.png?type=w800',
-  necklace:
-    'https://cafeptthumb-phinf.pstatic.net/20140424_78/chivalrykgt_1398331786894GMFzX_PNG/amulet0.png?type=w800',
-  helmet:
-    'https://cafeptthumb-phinf.pstatic.net/20140424_244/chivalrykgt_1398331982881NHRC5_PNG/helmet0.png?type=w800',
-  armor:
-    'https://cafeptthumb-phinf.pstatic.net/20140424_75/chivalrykgt_1398331869739RqapD_PNG/armor0.png?type=w800',
-  shield:
-    'https://cafeptthumb-phinf.pstatic.net/20140424_132/chivalrykgt_1398331811926l3Hsb_PNG/buckler1.png?type=w800',
-  staff:
-    'https://cafeptthumb-phinf.pstatic.net/20140424_220/chivalrykgt_1398331716703nmBYc_PNG/staff2.png?type=w800',
-  cloak:
-    'https://cafeptthumb-phinf.pstatic.net/20140424_291/chivalrykgt_139833184783597zQp_PNG/cloak1.png?type=w800',
-  earring:
-    'https://cafeptthumb-phinf.pstatic.net/20140424_23/chivalrykgt_1398331930470oKSGG_PNG/earring3.png?type=w800',
-};
-export const gearIcon = (item: keyof typeof gearIcons) => gearIcons[item];
+export const gearIcon = (item: GearItem) => './assets/raid/gear-icons/' + item + '.png';
 export type SkillRanks = [number, number, number];
 export interface RaidBattleLoadout extends RaidRageLoadout {
   readonly ranks?: Readonly<SkillRanks>;

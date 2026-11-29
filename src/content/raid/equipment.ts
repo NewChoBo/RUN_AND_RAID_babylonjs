@@ -68,6 +68,7 @@ export const equipmentPages = {
 } as const satisfies Record<string, readonly { item: string; stats: readonly Bonus[] }[]>;
 
 export type GearPage = keyof typeof equipmentPages;
+export type GearItem = (typeof equipmentPages)[GearPage][number]['item'];
 export const isGearPage = (value: unknown): value is GearPage =>
   typeof value === 'string' && Object.hasOwn(equipmentPages, value);
 

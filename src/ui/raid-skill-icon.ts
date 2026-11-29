@@ -1,8 +1,5 @@
-import icons from '../content/raid/skill-icons.json' with { type: 'json' };
-import { heroKit, type RaidHero } from '../game/raid/heroes/hero-id.ts';
+import { heroKit, ORIGINAL_HERO_IDS, type RaidHero } from '../game/raid/heroes/hero-id.ts';
 import type { Skill } from '../game/raid/raid-match.ts';
-
-const sources: Partial<Record<RaidHero, readonly string[]>> = icons;
 
 export function battleIconIndex(hero: RaidHero, slot: Skill, shieldMode = false) {
   hero = heroKit(hero);
@@ -11,16 +8,25 @@ export function battleIconIndex(hero: RaidHero, slot: Skill, shieldMode = false)
   return slot + 1;
 }
 
+export function skillIconPath(hero: RaidHero, index: number) {
+  const kit = heroKit(hero);
+  if (
+    !ORIGINAL_HERO_IDS.some((id) => id === kit) ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= (kit === 'magnus' ? 9 : 5)
+  )
+    return;
+  return './assets/raid/skill-icons/' + kit + index + '.png';
+}
+
 export function setSkillIcon(image: HTMLImageElement, hero: RaidHero, index: number) {
-  hero = heroKit(hero);
-  const source = sources[hero]?.[index];
+  const source = skillIconPath(hero, index);
   if (image.dataset.source === (source ?? '')) return;
   image.hidden = true;
   image.alt = '';
   image.draggable = false;
-  image.referrerPolicy = 'no-referrer';
   image.onload = null;
-  image.onerror = null;
   image.dataset.source = source ?? '';
   if (!source) {
     image.removeAttribute('src');
@@ -29,15 +35,7 @@ export function setSkillIcon(image: HTMLImageElement, hero: RaidHero, index: num
   image.onload = () => {
     image.hidden = false;
   };
-  if (import.meta.env.DEV) {
-    image.onerror = () => {
-      image.onerror = null;
-      image.src = source;
-    };
-    image.src = './player-assets/skill-icons/' + hero + index + '.png';
-  } else {
-    image.src = source;
-  }
+  image.src = source;
 }
 
 export function skillLabel(hero: RaidHero, index: number, text: string) {

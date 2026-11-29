@@ -229,7 +229,6 @@ export function createDraftLoadout(changePreference: () => void) {
       const slot = document.createElement('span');
       const image = document.createElement('img');
       image.alt = t(piece.item);
-      image.referrerPolicy = 'no-referrer';
       image.src = gearIcon(piece.item);
       slot.append(image);
       const lines = piece.stats.map((bonus) => {
