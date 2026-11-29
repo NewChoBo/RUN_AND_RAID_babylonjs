@@ -16,20 +16,20 @@ import {
   WAGON,
   WAGON_HP,
 } from '../../src/game/raid/raid-match.ts';
-import { createRaidFeature } from '../../src/game/raid/raid-feature.ts';
-import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
-import { lightningAffinity } from '../../src/content/raid/heroes/jade.ts';
-import { raidRageDamageToFull, raidRageGain } from '../../src/content/raid/rage.ts';
-import { driveRaidBots } from '../../src/game/raid/raid-bots.ts';
+import { createRaidFeature } from '../../src/game/raid/session/raid-feature.ts';
+import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
+import { lightningAffinity } from '../../src/features/raid/characters/jade/tuning.ts';
+import { raidRageDamageToFull, raidRageGain } from '../../src/content/raid/balance/rage.ts';
+import { driveRaidBots } from '../../src/game/raid/bots/raid-bots.ts';
 import {
   RAID_COUNTERS,
   RAID_ELECTRIC_GRID,
   raidElectricColumnX,
-} from '../../src/game/raid/raid-boss.ts';
-import { RAID_FRONT_Z, RAID_REAR_Z } from '../../src/game/raid/runner-motion.ts';
+} from '../../src/game/raid/arena/raid-boss.ts';
+import { RAID_FRONT_Z, RAID_REAR_Z } from '../../src/game/raid/movement/runner-motion.ts';
 import { distance, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
-import { wagonContact, wagonCenter, wagonSectorContact } from '../../src/game/raid/wagon.ts';
-import { RAID_BASIC_HALF_ANGLE } from '../../src/game/raid/raid-sight.ts';
+import { wagonContact, wagonCenter, wagonSectorContact } from '../../src/game/raid/arena/wagon.ts';
+import { RAID_BASIC_HALF_ANGLE } from '../../src/game/raid/movement/raid-sight.ts';
 import { GameSession } from '../../src/game/session/game-session.ts';
 
 function advance(match, ticks) {

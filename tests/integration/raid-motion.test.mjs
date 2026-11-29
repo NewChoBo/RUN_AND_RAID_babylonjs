@@ -9,16 +9,16 @@ import {
   Vector3,
 } from '@babylonjs/core';
 import { ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
-import { RaidActionPlayback } from '../../src/platform/babylon/raid/raid-action-playback.ts';
-import { raidGaitCycle } from '../../src/platform/babylon/raid/raid-gait.ts';
+import { RaidActionPlayback } from '../../src/platform/babylon/raid/actors/raid-action-playback.ts';
+import { raidGaitCycle } from '../../src/platform/babylon/raid/actors/raid-gait.ts';
 import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../src/game/raid/raid-match.ts';
 import {
   raidCorpsePose,
   raidGroundPointAfter,
   raidRunnerHeight,
   raidRunnerPositionAfter,
-} from '../../src/game/raid/runner-motion.ts';
-import { raidCameraPose } from '../../src/game/raid/raid-sight.ts';
+} from '../../src/game/raid/movement/runner-motion.ts';
+import { raidCameraPose } from '../../src/game/raid/movement/raid-sight.ts';
 
 test('a knock-up starts at the current jump or knock-up height and lands on its last tick', () => {
   const m = new RaidMatch(['theresa', 'theresa', 'longshot', 'hammer']);

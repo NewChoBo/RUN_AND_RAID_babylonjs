@@ -45,13 +45,13 @@ npm run build
 
 표시 언어는 **설정 → 언어**에서 한국어와 English 중 선택합니다. 첫 방문은 한국어이며, 선택은 이 브라우저에 저장됩니다. 대기실과 경기에서 선택한 언어는 로비로 돌아갈 때 적용됩니다. 메뉴와 경기 안내에 사용하는 번역은 `src/content/locales/`에서 관리합니다. 개발일지 글과 원작 작품 제목은 원문으로 표시합니다.
 
-로비 홈, 상점, 경기 대기실, 원작 에셋 화면의 마크업은 `src/ui/templates/`에 있습니다. 공통 상단 메뉴는 `toolbar.html`에 있고, 로비와 전투에서 함께 쓰는 아이콘은 `ui-icons.html`에 있습니다. 동적 버튼에는 `src/ui/icons.ts`의 `setButtonIcon`으로 아이콘과 현재 언어의 이름을 함께 지정합니다. 화면 동작은 `src/app/`, 스타일은 `src/ui/styles/`, 화면 전환은 `src/routes.ts`에서 관리합니다. [화면별 UI 점검과 공통 컴포넌트](docs/UI-AUDIT.md)
+로비 홈·상점·에셋 열람은 `src/features/lobby/`, 경기 대기실·픽·전투·리플레이는 `src/features/raid/`에서 수정합니다. 각 기능 폴더에 화면 동작, 해당 HTML 조각과 스타일을 모았습니다. 공용 상단 메뉴와 SVG 심볼은 `src/ui/templates/`, 공통 버튼과 스타일은 `src/ui/`, 화면 전환은 `src/app/routes.ts`에서 관리합니다. [화면별 UI 점검과 공통 컴포넌트](docs/UI-AUDIT.md)
 
 `index.html`에는 시작 화면, 게임 캔버스, 공통 대화상자와 각 템플릿의 위치가 있습니다. 예를 들어 `<!-- ui: shop -->` 위치에 Vite가 `shop.html`을 넣습니다. 개발 서버와 배포 빌드 모두 완성된 HTML을 브라우저에 전달하며, 템플릿 안의 이미지 경로는 `index.html` 기준으로 작성합니다.
 
 ## 게임 구현과 에셋
 
-조작 기본값·허용 범위와 스킬·핑 드래그 판정은 [조작 설정](src/content/raid/controls.ts)에서 조정합니다. 2대2 좌석 배치·픽 순서·제한 시간은 [매칭 설정](src/content/raid/match-format.ts)에 있습니다. 마차 번개의 격자·공격 주기·피해·기절은 [번개 판정 설정](src/content/raid/boss-lightning.ts)에서, 번개 색·기둥 크기·잔광은 [번개 연출 설정](src/content/raid/boss-lightning-art.ts)에서 조정합니다.
+조작 기본값·허용 범위와 스킬·핑 드래그 판정은 [조작 설정](src/content/raid/battle/controls.ts)에서 조정합니다. 2대2 좌석 배치·픽 순서·제한 시간은 [매칭 설정](src/content/raid/session/match-format.ts)에 있습니다. 마차 번개의 격자·공격 주기·피해·기절은 [번개 판정 설정](src/content/raid/arena/boss-lightning.ts)에서, 번개 색·기둥 크기·잔광은 [번개 연출 설정](src/content/raid/arena/boss-lightning-art.ts)에서 조정합니다.
 
 경기 구현은 [기존 웹판의 3fcadc2](https://github.com/NewChoBo/oblivion-archive/tree/3fcadc2)에서 이식했습니다. 공용 경기 규칙은 `src/game/raid`, 콘텐츠 데이터는 `src/content/raid`, 공용 Babylon.js 전장과 모델 렌더링은 `src/platform/babylon/raid`에 있습니다.
 
@@ -64,7 +64,7 @@ npm run build
 | 해머        | `src/features/raid/characters/hammer/` | 스킬 슬롯과 패시브, 수치, 회전과 망치 투척 연출        |
 | 프로즈      | `src/features/raid/characters/froze/`  | Q/W/E/R, 동상 패시브, 수치, 얼음 FX와 스킨·아이콘 연결 |
 
-기능에서 함께 수정하는 UI와 렌더러는 같은 폴더에 둡니다. 여러 기능과 주자가 쓰는 경기 판정과 프리미티브는 공용 모듈에서 가져옵니다. 런타임에서 내려받는 모델과 텍스처, 아이콘은 `public/assets/`에 있습니다. [에셋 출처](docs/ASSETS.md)
+기능에서 함께 수정하는 UI와 렌더러는 같은 폴더에 둡니다. 주자별 코드는 `src/features/raid/characters/<id>/`, 공개 모델은 `public/assets/fighters/`, 일러스트와 아이콘은 `public/assets/raid/` 아래에 있습니다. 공용 판정은 `src/game/raid/`의 전투·이동·경기 세션 모듈에, 공용 전장 리소스는 `public/assets/raid/environment/`과 `public/assets/polyhaven/`에 있습니다. 에셋 제작 작업은 `tools/assets/`, 로비 HTML 조합은 `tools/build/`가 담당합니다. [에셋 출처](docs/ASSETS.md)
 
 새로 정리하는 주자는 프로즈처럼 `skills.ts`에서 Q/W/E/R에 스킬을 연결하고, 패시브 상태는 주자별 실행 객체에서 관리합니다. 피해·상태이상·시전은 `src/game/raid/`의 공용 계약을 사용합니다. 전투 설정인 `tuning.ts`와 연출 설정인 `fx-tuning.ts`를 독립적으로 조정할 수 있습니다. 프로즈 E의 피해 반경과 타격 주기는 전투 설정에, 칼 개수·높이·회전 반경·잔상 길이는 연출 설정에 있습니다.
 

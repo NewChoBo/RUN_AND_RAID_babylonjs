@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
-import { lobbyHtml } from './tools/lobby-html.js';
+import { lobbyHtml } from './tools/build/lobby-html.js';
 
 // Public GLB filenames are also editor and archive references. Version their HTTP requests
 // by content so a returning client loads the clips advertised by the current build.

@@ -1,7 +1,10 @@
-import { raidRageGain } from '../../../content/raid/rage.ts';
-import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/impact-feedback.ts';
-import { raidChampionDamage, raidDamageSchool } from '../../../content/raid/defenses.ts';
-import { raidAttackEffect, type RaidAttackVisual } from '../../../content/raid/attack-effects.ts';
+import { raidRageGain } from '../../../content/raid/balance/rage.ts';
+import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/battle/impact-feedback.ts';
+import { raidChampionDamage, raidDamageSchool } from '../../../content/raid/balance/defenses.ts';
+import {
+  raidAttackEffect,
+  type RaidAttackVisual,
+} from '../../../content/raid/balance/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../heroes/hero-definition.ts';
 import {
   RAID_HZ,
@@ -11,12 +14,12 @@ import {
   raidRespawnTicks,
   WAGON_HP,
 } from '../raid-rules.ts';
-import { wagonContact } from '../wagon.ts';
-import { applyRaidForcedMotion, raidRunnerHeight } from '../runner-motion.ts';
+import { wagonContact } from '../arena/wagon.ts';
+import { applyRaidForcedMotion, raidRunnerHeight } from '../movement/runner-motion.ts';
 import type { RaidHealingFlight, RaidHealthChange, RaidRunner, Runner } from '../raid-view.ts';
 import { raidRespawnProtected } from '../raid-view.ts';
-import { applyCrowdControl } from '../raid-control.ts';
-import { RaidEffectKind } from '../raid-effect-kind.ts';
+import { applyCrowdControl } from './raid-control.ts';
+import { RaidEffectKind } from './raid-effect-kind.ts';
 import { RAID_PASSIVES_VERSION } from '../raid-version.ts';
 export function raidBossBonusPercent(runners: readonly RaidRunner[], attackingTeam: number) {
   return (

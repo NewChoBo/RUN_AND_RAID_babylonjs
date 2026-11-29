@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FreeCamera, NullEngine, Scene, Vector3, VertexBuffer, Viewport } from '@babylonjs/core';
-import { RAID_CAMERA, raidCameraPose } from '../../src/game/raid/raid-sight.ts';
-import { createFlyingBlade } from '../../src/platform/babylon/raid/raid-blade-wave.ts';
+import { RAID_CAMERA, raidCameraPose } from '../../src/game/raid/movement/raid-sight.ts';
+import { createFlyingBlade } from '../../src/platform/babylon/raid/effects/raid-blade-wave.ts';
 
 test('the Crescent has a broad bright face and three translucent trailing tips confined to one projectile', (t) => {
   const engine = new NullEngine();

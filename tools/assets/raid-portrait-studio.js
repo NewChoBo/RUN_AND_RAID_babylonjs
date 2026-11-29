@@ -14,10 +14,10 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { HERO_IDS, PRACTICE_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
-import { outfitCatalog } from '../../src/content/raid/battle-outfits.ts';
-import { equipRaidGear } from '../../src/platform/babylon/raid/raid-equipment.ts';
-import { appearance } from '../../src/platform/babylon/raid/hero-appearance.ts';
-import { raidMaterial } from '../../src/platform/babylon/raid/raid-material.ts';
+import { outfitCatalog } from '../../src/content/raid/catalogs/battle-outfits.ts';
+import { equipRaidGear } from '../../src/platform/babylon/raid/actors/raid-equipment.ts';
+import { appearance } from '../../src/platform/babylon/raid/actors/hero-appearance.ts';
+import { raidMaterial } from '../../src/platform/babylon/raid/effects/raid-material.ts';
 
 const canvas = globalThis.document.getElementById('view');
 const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, alpha: true }, false);

@@ -1,9 +1,13 @@
-import { unitDirection, type RaidDirection } from '../raid-projectiles.ts';
+import { unitDirection, type RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
 import { attackArea } from './attack-rule.ts';
 import { measureSkill } from './skill-range.ts';
 import { areaTargets } from './attack-area.ts';
 import { distance, RAID_LEAP_TICKS } from '../raid-rules.ts';
-import { limitRaidDash, limitRaidPlacement, raidGroundPointAfter } from '../runner-motion.ts';
+import {
+  limitRaidDash,
+  limitRaidPlacement,
+  raidGroundPointAfter,
+} from '../movement/runner-motion.ts';
 import type { RaidAim, RaidPoint, RaidTarget, Skill } from '../raid-view.ts';
 import type { CombatRead } from '../heroes/hero-definition.ts';
 import type { ResolvedCast, SkillInfo } from './skill-rule.ts';

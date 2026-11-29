@@ -10,12 +10,12 @@ import {
   type TransformNode,
 } from '@babylonjs/core';
 import { heroKit } from '../../../../game/raid/heroes/hero-id.ts';
-import { raidHomingShotPosition } from '../../../../game/raid/raid-homing-shots.ts';
+import { raidHomingShotPosition } from '../../../../game/raid/combat/projectiles/raid-homing-shots.ts';
 import { RAID_HZ } from '../../../../game/raid/raid-rules.ts';
 import type { RaidPoint, RaidRunner, RaidView, Team } from '../../../../game/raid/raid-view.ts';
-import { raidRunnerHeight } from '../../../../game/raid/runner-motion.ts';
-import { createFlightLights } from '../../../../platform/babylon/raid/raid-flight-lights.ts';
-import { raidLightMaterial } from '../../../../platform/babylon/raid/raid-light-sprite.ts';
+import { raidRunnerHeight } from '../../../../game/raid/movement/runner-motion.ts';
+import { createFlightLights } from '../../../../platform/babylon/raid/effects/raid-flight-lights.ts';
+import { raidLightMaterial } from '../../../../platform/babylon/raid/effects/raid-light-sprite.ts';
 import { counterFx, crystalFx, lanceFx } from './fx-tuning.ts';
 import { createFrostBladeOrbit } from './raid-frost-blades.ts';
 import { frozeTuning } from './tuning.ts';

@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NullEngine, Scene, VertexBuffer } from '@babylonjs/core';
-import { RAID_ELECTRIC_GRID, raidElectricColumnX } from '../../src/game/raid/raid-boss.ts';
+import { RAID_ELECTRIC_GRID, raidElectricColumnX } from '../../src/game/raid/arena/raid-boss.ts';
 import { RAID_HZ, ROUND_TICKS } from '../../src/game/raid/raid-rules.ts';
-import { RAID_FRONT_Z, RAID_REAR_Z, raidRoadTravel } from '../../src/game/raid/runner-motion.ts';
-import { createRaidCauseway } from '../../src/platform/babylon/raid/raid-causeway.ts';
+import {
+  RAID_FRONT_Z,
+  RAID_REAR_Z,
+  raidRoadTravel,
+} from '../../src/game/raid/movement/runner-motion.ts';
+import { createRaidCauseway } from '../../src/platform/babylon/raid/arena/raid-causeway.ts';
 
 // Above the parapet, each cluster of masonry vertices belongs to one tall roadside pillar.
 function pillarCentres(mesh, side) {

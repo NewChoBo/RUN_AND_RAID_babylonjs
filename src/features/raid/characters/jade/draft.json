@@ -1,0 +1,18 @@
+{
+  "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_241/chivalrykgt_1398066624329CxHpg_JPEG/%C1%A6%C0%CC%B5%E5.jpg",
+  "article": 3328,
+  "skins": [
+    {
+      "art": "제이드 기본",
+      "en": "Default",
+      "effect": "armor",
+      "modelSkin": "default"
+    },
+    {
+      "art": "마스터 위자드 제이드",
+      "en": "Master Wizard",
+      "effect": "power",
+      "modelSkin": "masterwizard"
+    }
+  ]
+}

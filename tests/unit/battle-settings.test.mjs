@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RAID_CONTROL_RANGES } from '../../src/content/raid/controls.ts';
+import { RAID_CONTROL_RANGES } from '../../src/content/raid/battle/controls.ts';
 import {
   createPreferences,
   sanitizePreferences,
   STORAGE_KEY,
-} from '../../src/platform/browser/preferences.ts';
+} from '../../src/platform/browser/device/preferences.ts';
 
 test('the performance HUD defaults on for existing players and keeps an explicit off across reloads', () => {
   const values = new Map([
@@ -77,7 +77,7 @@ test('a legacy mute, last audible volume and graphics quality survive a reload',
     if (original) Object.defineProperty(globalThis, 'localStorage', original);
     else delete globalThis.localStorage;
   });
-  const settings = await import('../../src/platform/browser/battle-settings.ts');
+  const settings = await import('../../src/platform/browser/device/battle-settings.ts');
   assert.equal(settings.audioVolume(), 0);
   const musicChanges = [];
   const stop = settings.observeMusicVolume((value) => musicChanges.push(value));
@@ -94,7 +94,7 @@ test('a legacy mute, last audible volume and graphics quality survive a reload',
   assert.deepEqual(musicChanges, [35, 62, 0]);
   settings.setAudioVolume(0);
   settings.setGraphicsQuality('medium');
-  const reloaded = await import('../../src/platform/browser/battle-settings.ts?reload');
+  const reloaded = await import('../../src/platform/browser/device/battle-settings.ts?reload');
   assert.equal(reloaded.audioVolume(), 0);
   assert.equal(reloaded.musicVolume(), 0);
   assert.equal(reloaded.graphicsQuality(), 'medium');
@@ -103,7 +103,7 @@ test('a legacy mute, last audible volume and graphics quality survive a reload',
   assert.equal(reloaded.musicVolume(), 0);
   reloaded.setMusicEnabled(true);
   assert.equal(reloaded.musicVolume(), 62);
-  const audible = await import('../../src/platform/browser/battle-settings.ts?audible');
+  const audible = await import('../../src/platform/browser/device/battle-settings.ts?audible');
   assert.equal(audible.audioVolume(), 37);
   assert.equal(audible.musicVolume(), 62);
   assert.equal(values.get('run-and-raid.audio.voice'), 'off');
@@ -125,7 +125,7 @@ test('the first graphics preset follows the primary pointer and a saved choice o
       else delete globalThis[key];
     });
   }
-  const mobile = await import('../../src/platform/browser/battle-settings.ts?touch');
+  const mobile = await import('../../src/platform/browser/device/battle-settings.ts?touch');
   const changes = [];
   const stop = mobile.observeGraphicsQuality((level) => changes.push(level));
   mobile.setGraphicsQuality('high');
@@ -133,10 +133,10 @@ test('the first graphics preset follows the primary pointer and a saved choice o
   stop();
   mobile.setGraphicsQuality('low');
   assert.deepEqual(changes, ['medium', 'high']);
-  const saved = await import('../../src/platform/browser/battle-settings.ts?saved-touch');
+  const saved = await import('../../src/platform/browser/device/battle-settings.ts?saved-touch');
   assert.equal(saved.graphicsQuality(), 'low');
   values.clear();
   coarse = false;
-  const desktop = await import('../../src/platform/browser/battle-settings.ts?mouse');
+  const desktop = await import('../../src/platform/browser/device/battle-settings.ts?mouse');
   assert.equal(desktop.graphicsQuality(), 'high');
 });

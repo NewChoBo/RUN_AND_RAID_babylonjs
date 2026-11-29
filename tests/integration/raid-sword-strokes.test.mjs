@@ -4,7 +4,7 @@ import test from 'node:test';
 import { LoadAssetContainerAsync, NullEngine, Scene, Vector3 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
 import { ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
-import { createSwordAfterimage } from '../../src/platform/babylon/raid/raid-sword-afterimage.ts';
+import { createSwordAfterimage } from '../../src/platform/babylon/raid/effects/raid-sword-afterimage.ts';
 
 async function blades(t, hero, clip) {
   const engine = new NullEngine();

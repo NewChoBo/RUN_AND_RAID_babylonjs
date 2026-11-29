@@ -1,7 +1,7 @@
 import { setButtonIcon } from '../../../ui/icons.ts';
-import { RAID_SHORTCUTS } from '../../../content/raid/controls.ts';
-import { keyLabel } from '../../../platform/browser/preferences.ts';
-import { addPickFace } from '../../../ui/raid-pick-face.ts';
+import { RAID_SHORTCUTS } from '../../../content/raid/battle/controls.ts';
+import { keyLabel } from '../../../platform/browser/device/preferences.ts';
+import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
 import { createPingSwipe } from './raid-ping-swipe.ts';
 import { raidText as t } from '../../../content/locales/run-and-raid.ts';
 import {

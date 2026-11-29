@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getLocale, setLocale } from '../../src/content/locales/locale.ts';
-import { practiceRoster } from '../../src/game/raid/raid-draft.ts';
-import { RaidRound } from '../../src/game/raid/raid-round.ts';
-import { matchLoadingRoster } from '../../src/ui/match-loading-roster.ts';
-import { matchPortraitPosition } from '../../src/ui/match-portrait.ts';
+import { practiceRoster } from '../../src/game/raid/session/raid-draft.ts';
+import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
+import { matchLoadingRoster } from '../../src/features/raid/loading/match-loading-roster.ts';
+import { matchPortraitPosition } from '../../src/features/raid/characters/presentation/match-portrait.ts';
 
 test('shared skin illustrations frame their selected champion', () => {
   assert.ok(parseFloat(matchPortraitPosition('longshot', 'thiefguild')) < 35);

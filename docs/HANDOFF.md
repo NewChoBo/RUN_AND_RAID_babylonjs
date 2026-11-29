@@ -6,7 +6,7 @@
 
 2026년 11월 27일 기준으로 전용 경기 이식, 원본 변환, 로컬 에셋 열람, 애니메이션 GLB 등록이 차례로 반영됐다. 마지막 구현 커밋은 `e37f936`이다. 봇 연습은 Photon 없이 실행할 수 있다.
 
-공개 Pages는 `main /`에서 원본 HTML을 서비스하고 있었다. 응답은 200이지만 게임 진입점이 `./src/bootstrap.ts`였다. 저장소의 Actions 변수에도 Photon App ID가 없었다.
+공개 Pages는 `main /`에서 원본 HTML을 서비스하고 있었다. 응답은 200이지만 게임 진입점이 `./src/app/bootstrap.ts`였다. 저장소의 Actions 변수에도 Photon App ID가 없었다.
 
 ## 1. GitHub Pages에 플레이판 배포
 

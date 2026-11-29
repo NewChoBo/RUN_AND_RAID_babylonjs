@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
+import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { HEROES, RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { distance } from '../../src/game/raid/raid-rules.ts';
-import { inRaidSight } from '../../src/game/raid/raid-sight.ts';
-import { WAGON_BODY, wagonCenter, wagonContact } from '../../src/game/raid/wagon.ts';
+import { inRaidSight } from '../../src/game/raid/movement/raid-sight.ts';
+import { WAGON_BODY, wagonCenter, wagonContact } from '../../src/game/raid/arena/wagon.ts';
 
 function practice(hero, playerAspect) {
   const match = new RaidMatch(hero, playerAspect);

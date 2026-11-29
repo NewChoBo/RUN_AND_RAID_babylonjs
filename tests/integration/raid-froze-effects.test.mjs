@@ -6,7 +6,7 @@ import {
   raidRunnerHeight,
   raidRunnerPositionAfter,
 } from '../../src/game/raid/raid-match.ts';
-import { raidHomingShotPosition } from '../../src/game/raid/raid-homing-shots.ts';
+import { raidHomingShotPosition } from '../../src/game/raid/combat/projectiles/raid-homing-shots.ts';
 import { createRaidFrozeEffects } from '../../src/features/raid/characters/froze/raid-froze-effects.ts';
 
 function field(t) {

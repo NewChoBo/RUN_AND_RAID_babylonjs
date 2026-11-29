@@ -1,0 +1,37 @@
+{
+  "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_158/chivalrykgt_1398066516278etsKy_JPEG/%C4%AE%B8%AE.jpg",
+  "article": 2880,
+  "skins": [
+    {
+      "art": "칼리 기본",
+      "en": "Default",
+      "effect": "move",
+      "modelSkin": "default"
+    },
+    {
+      "art": "5월의 신부 칼리",
+      "en": "May Bride",
+      "effect": "pierce",
+      "modelSkin": "may"
+    },
+    {
+      "art": "수녀 칼리",
+      "en": "Nun",
+      "effect": "attack",
+      "modelSkin": "nun"
+    },
+    {
+      "art": "간호사 칼리",
+      "en": "Nurse",
+      "effect": "speed",
+      "modelSkin": "nurse"
+    },
+    {
+      "art": "용병 길드 롱샷과 칼리",
+      "ko": "용병 길드 칼리",
+      "en": "Mercenary Guild",
+      "effect": null,
+      "modelSkin": "thiefguild"
+    }
+  ]
+}

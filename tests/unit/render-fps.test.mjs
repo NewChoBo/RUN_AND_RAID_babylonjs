@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RenderFps } from '../../src/platform/browser/render-fps.ts';
+import { RenderFps } from '../../src/platform/browser/performance/render-fps.ts';
 
 test('FPS counts actual render intervals across jitter and excludes time spent paused', () => {
   const fps = new RenderFps();

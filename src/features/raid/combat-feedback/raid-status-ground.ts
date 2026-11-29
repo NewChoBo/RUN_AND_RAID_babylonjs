@@ -1,6 +1,6 @@
 import { Color3, Mesh, VertexData, type Scene } from '@babylonjs/core';
 import type { RaidPoint } from '../../../game/raid/raid-view.ts';
-import { raidLightMaterial } from '../../../platform/babylon/raid/raid-light-sprite.ts';
+import { raidLightMaterial } from '../../../platform/babylon/raid/effects/raid-light-sprite.ts';
 
 const art = { liftMetres: 0.024, diameterMetres: 3.8, spreadTicks: 10, opacity: 0.62 };
 

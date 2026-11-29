@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidHitResolution } from '../../src/game/raid/combat/hit-resolution.ts';
-import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
+import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { HEROES, RaidMatch, RAID_HZ, WAGON_HP } from '../../src/game/raid/raid-match.ts';
-import { RaidBoss } from '../../src/game/raid/raid-boss.ts';
+import { RaidBoss } from '../../src/game/raid/arena/raid-boss.ts';
 import { RAID_LOADOUT_VERSION } from '../../src/game/raid/raid-version.ts';
 import { raidImpactCameraLift } from '../../src/features/raid/combat-feedback/raid-camera-impact.ts';
-import { raidPawnConditions } from '../../src/game/raid/raid-pawn-feedback.ts';
+import { raidPawnConditions } from '../../src/game/raid/combat/raid-pawn-feedback.ts';
 
 function fight() {
   const { runners } = new RaidMatch(['rime', 'rend', 'jade', 'bastion']);

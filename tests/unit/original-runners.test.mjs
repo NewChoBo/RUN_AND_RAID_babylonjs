@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
-import { lightningAffinity } from '../../src/content/raid/heroes/jade.ts';
+import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
+import { lightningAffinity } from '../../src/features/raid/characters/jade/tuning.ts';
 import { raidSkillCooldown } from '../../src/game/raid/heroes/hero-catalog.ts';
-import { originalCooldownSeconds } from '../../src/content/raid/skill-cooldowns.ts';
+import { originalCooldownSeconds } from '../../src/content/raid/balance/skill-cooldowns.ts';
 import { RaidMatch, HEROES, ROUND_TICKS, RAID_HZ } from '../../src/game/raid/raid-match.ts';
-import { practiceRoster, applyPick } from '../../src/game/raid/raid-draft.ts';
-import { RaidSimulation } from '../../src/game/raid/raid-simulation.ts';
-import { wagonContact } from '../../src/game/raid/wagon.ts';
-import { driveRaidBots } from '../../src/game/raid/raid-bots.ts';
+import { practiceRoster, applyPick } from '../../src/game/raid/session/raid-draft.ts';
+import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
+import { wagonContact } from '../../src/game/raid/arena/wagon.ts';
+import { driveRaidBots } from '../../src/game/raid/bots/raid-bots.ts';
 import { HERO_IDS, ORIGINAL_HERO_IDS, borrowedKits } from '../../src/game/raid/heroes/hero-id.ts';
 
 function arena(hero, rival = 'abyss') {

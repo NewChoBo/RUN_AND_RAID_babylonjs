@@ -2,7 +2,7 @@ import { Color3, HemisphericLight, ImportMeshAsync, TransformNode, Vector3 } fro
 import { ModelMotion } from '../actors/model-motion.ts';
 import { bindInkApparitionSurfaces } from './ink-apparition-surfaces.ts';
 
-import type { BotAttackPose } from '../../../game/ai/bot-attack.ts';
+import type { BotAttackPose } from '../../../game/raid/bots/bot-attack.ts';
 import type { Scene } from '@babylonjs/core';
 
 const path = './assets/chapter-art/';

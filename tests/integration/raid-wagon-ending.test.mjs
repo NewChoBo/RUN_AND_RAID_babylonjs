@@ -1,7 +1,7 @@
 ﻿import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NullEngine, Scene, StandardMaterial } from '@babylonjs/core';
-import { createRaidWagonVisual } from '../../src/platform/babylon/raid/raid-wagon-visual.ts';
+import { createRaidWagonVisual } from '../../src/platform/babylon/raid/arena/raid-wagon-visual.ts';
 
 test('wagon breakup carries its final wheel orientation into settled debris and restores the same carriage for a retry', (t) => {
   const engine = new NullEngine();

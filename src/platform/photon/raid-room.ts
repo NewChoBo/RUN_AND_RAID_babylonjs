@@ -1,7 +1,7 @@
 import Photon from 'photon-realtime';
-import { RAID_ROOM_CAPACITY } from '../../content/raid/match-format.ts';
+import { RAID_ROOM_CAPACITY } from '../../content/raid/session/match-format.ts';
 import { RAID_RULES_VERSION } from '../../game/raid/raid-version.ts';
-import type { RaidBattleLoadout } from '../../content/raid/draft-loadout.ts';
+import type { RaidBattleLoadout } from '../../content/raid/draft/draft-loadout.ts';
 import {
   readDraftChoice,
   nextDraftClock,
@@ -15,8 +15,8 @@ import {
   type DraftSeat,
   type DraftClock,
   type RaidSeat,
-} from '../../game/raid/raid-draft.ts';
-import type { RaidCommandName } from '../../game/raid/raid-feature.ts';
+} from '../../game/raid/session/raid-draft.ts';
+import type { RaidCommandName } from '../../game/raid/session/raid-feature.ts';
 import type { RaidHero } from '../../game/raid/raid-match.ts';
 
 const Client = Photon.LoadBalancing.LoadBalancingClient;

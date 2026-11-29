@@ -1,4 +1,4 @@
-import { chartStats } from '../../../../content/raid/base-stats.ts';
+import { chartStats } from '../../../../content/raid/balance/base-stats.ts';
 import type { HeroStats } from '../../../../game/raid/heroes/hero-definition.ts';
 import { RAID_HZ } from '../../../../game/raid/raid-rules.ts';
 

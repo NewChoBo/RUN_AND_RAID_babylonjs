@@ -354,7 +354,7 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--models", type=Path, default=ROOT / "public/assets/fighters")
     args = parser.parse_args()
-    outfits = read_json(ROOT / "src/content/raid/published-outfits.json")
+    outfits = read_json(ROOT / "src/content/raid/catalogs/published-outfits.json")
     if args.skins:
         outfits = [o for o in outfits if o["skin"] in args.skins]
     report = {}

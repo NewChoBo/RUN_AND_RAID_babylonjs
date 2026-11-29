@@ -1,0 +1,24 @@
+{
+  "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_89/chivalrykgt_1398066540514zn1Wk_JPEG/%C4%AB%C0%CC%C4%CB.jpg",
+  "article": 3312,
+  "skins": [
+    {
+      "art": "카이켄 기본",
+      "en": "Default",
+      "effect": "cooldown",
+      "modelSkin": "default"
+    },
+    {
+      "art": "정장 카이켄",
+      "en": "Suit",
+      "effect": "magicPierce",
+      "modelSkin": "suit"
+    },
+    {
+      "art": "군인 카이켄",
+      "en": "Soldier",
+      "effect": "hp",
+      "modelSkin": "sin"
+    }
+  ]
+}

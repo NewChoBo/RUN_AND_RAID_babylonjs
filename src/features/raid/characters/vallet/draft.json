@@ -1,0 +1,25 @@
+{
+  "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140516_297/chivalrykgt_14002041952411rGCP_JPEG/%B9%DF%B7%BF.jpg",
+  "article": 17866,
+  "skins": [
+    {
+      "art": "발렛 기본",
+      "en": "Default",
+      "effect": "pierce",
+      "modelSkin": "default"
+    },
+    {
+      "art": "레이디 발렛",
+      "en": "Lady",
+      "effect": "attack",
+      "modelSkin": "skin1"
+    },
+    {
+      "art": "발렛 · 차후 업데이트 원화",
+      "ko": "해군복 발렛 (설정화)",
+      "en": "Naval uniform concept",
+      "effect": null,
+      "modelSkin": "navy"
+    }
+  ]
+}

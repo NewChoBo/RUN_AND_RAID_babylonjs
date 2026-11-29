@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { lobbyHtml } from '../../tools/lobby-html.js';
+import { lobbyHtml } from '../../tools/build/lobby-html.js';
 import { ORIGINAL_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
-import { battleIconIndex } from '../../src/ui/raid-skill-icon.ts';
-import icons from '../../src/content/raid/skill-icons.json' with { type: 'json' };
+import { battleIconIndex } from '../../src/features/raid/characters/presentation/raid-skill-icon.ts';
+import icons from '../../src/content/raid/catalogs/skill-icons.json' with { type: 'json' };
 
 test('template byte-order marks never become visible text rows in the lobby document', () => {
   const entry = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');

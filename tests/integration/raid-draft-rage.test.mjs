@@ -4,14 +4,14 @@ import {
   draftBattleLoadout,
   draftPreset,
   draftRageLoadout,
-} from '../../src/content/raid/draft-loadout.ts';
+} from '../../src/content/raid/draft/draft-loadout.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import {
   isRaidReplayTape,
   RaidReplayPlayer,
   RaidReplayRecorder,
-} from '../../src/game/raid/raid-replay.ts';
-import { RaidSimulation } from '../../src/game/raid/raid-simulation.ts';
+} from '../../src/game/raid/replay/raid-replay.ts';
+import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
 import { healthMeter } from '../../src/features/raid/combat-feedback/raid-health-meter.ts';
 import {
   applyTurnPick,
@@ -21,8 +21,8 @@ import {
   readDraftChoice,
   readDraftSnapshot,
   timeoutPick,
-} from '../../src/game/raid/raid-draft.ts';
-import { RaidRound } from '../../src/game/raid/raid-round.ts';
+} from '../../src/game/raid/session/raid-draft.ts';
+import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 
 test('Swift’s selected option is independent of her equipped outfit; Rildin uses the W rank', () => {
   const bunny = '바니걸 스위프트';

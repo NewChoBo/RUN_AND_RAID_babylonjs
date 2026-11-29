@@ -2,8 +2,8 @@
 import test from 'node:test';
 import { Mesh, NullEngine, Scene, StandardMaterial, Vector3 } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { createFlyingShots } from '../../src/platform/babylon/raid/raid-flying-shots.ts';
-import { createHofShotEffects } from '../../src/platform/babylon/raid/raid-hof-shots.ts';
+import { createFlyingShots } from '../../src/platform/babylon/raid/effects/raid-flying-shots.ts';
+import { createHofShotEffects } from '../../src/features/raid/characters/hof/raid-hof-shots.ts';
 
 test('orb and wake track a rearward flight, reuse geometry, and keep just the steady core in reduced motion', (t) => {
   const engine = new NullEngine();

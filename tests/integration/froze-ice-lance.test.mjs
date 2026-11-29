@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
-import { lightningAffinity } from '../../src/content/raid/heroes/jade.ts';
+import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
+import { lightningAffinity } from '../../src/features/raid/characters/jade/tuning.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { RaidRound } from '../../src/game/raid/raid-round.ts';
-import { raidHomingShotPosition } from '../../src/game/raid/raid-homing-shots.ts';
-import { wagonContact } from '../../src/game/raid/wagon.ts';
+import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
+import { raidHomingShotPosition } from '../../src/game/raid/combat/projectiles/raid-homing-shots.ts';
+import { wagonContact } from '../../src/game/raid/arena/wagon.ts';
 
 function stage(match = new RaidMatch(['froze', 'rime', 'elfprince', 'rime'])) {
   for (const r of match.runners)

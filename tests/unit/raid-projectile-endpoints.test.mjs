@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
+import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 
 test('a fireball ending in its first tick leaves its own shape at the contact for that tick', () => {

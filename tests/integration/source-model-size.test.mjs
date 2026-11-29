@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Mesh, MeshBuilder, NullEngine, Scene, TransformNode } from '@babylonjs/core';
-import { placeSourceModel } from '../../src/platform/babylon/raid/source-model-size.ts';
+import { placeSourceModel } from '../../src/platform/babylon/raid/actors/source-model-size.ts';
 import {
   RAID_RIG_SCALE,
   RAID_RUNNER_SCALE,
-} from '../../src/platform/babylon/raid/hero-appearance.ts';
+} from '../../src/platform/babylon/raid/actors/hero-appearance.ts';
 
 test('the course preserves Player body and equipment dimensions across runners and outfits', (t) => {
   const engine = new NullEngine();

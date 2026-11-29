@@ -1,5 +1,5 @@
-import type { CrowdControlEffect } from '../raid-control.ts';
-import type { RaidEffectKind } from '../raid-effect-kind.ts';
+import type { CrowdControlEffect } from '../combat/raid-control.ts';
+import type { RaidEffectKind } from '../combat/raid-effect-kind.ts';
 import type { AttackArea, CircleArea } from './attack-area.ts';
 import type { RaidPoint } from '../raid-view.ts';
 

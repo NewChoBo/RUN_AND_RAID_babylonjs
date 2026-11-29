@@ -6,7 +6,7 @@ import {
   StandardMaterial,
   type Scene,
 } from '@babylonjs/core';
-import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/impact-feedback.ts';
+import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/battle/impact-feedback.ts';
 import {
   trainingEffectLabel,
   trainingEffectTiming,
@@ -14,7 +14,7 @@ import {
   trainingMistArt,
 } from './training-effects.ts';
 import { raidDisplacedPosition } from '../../../game/raid/combat/displacement.ts';
-import { RaidEffectKind } from '../../../game/raid/raid-effect-kind.ts';
+import { RaidEffectKind } from '../../../game/raid/combat/raid-effect-kind.ts';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
 import type {
   RaidHealthChange,
@@ -22,9 +22,9 @@ import type {
   RaidRunner,
   RaidView,
 } from '../../../game/raid/raid-view.ts';
-import { raidRoadTravel, raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
+import { raidRoadTravel, raidRunnerHeight } from '../../../game/raid/movement/runner-motion.ts';
 import { createRaidBarrier } from '../combat-feedback/raid-barrier.ts';
-import { createFlightLights } from '../../../platform/babylon/raid/raid-flight-lights.ts';
+import { createFlightLights } from '../../../platform/babylon/raid/effects/raid-flight-lights.ts';
 import { counterFx } from '../characters/froze/fx-tuning.ts';
 import { createFrostBladeOrbit } from '../characters/froze/raid-frost-blades.ts';
 import { createRaidHealingEffects } from '../combat-feedback/raid-healing-effects.ts';
@@ -32,8 +32,8 @@ import { createRaidHitEffects } from '../combat-feedback/raid-hit-effects.ts';
 import {
   createFlameMaterial,
   createIgnitionFx,
-} from '../../../platform/babylon/raid/raid-ignition.ts';
-import { raidLightMaterial } from '../../../platform/babylon/raid/raid-light-sprite.ts';
+} from '../../../platform/babylon/raid/effects/raid-ignition.ts';
+import { raidLightMaterial } from '../../../platform/babylon/raid/effects/raid-light-sprite.ts';
 import {
   createRaidStatusEffects,
   hasRaidStatusLabel,

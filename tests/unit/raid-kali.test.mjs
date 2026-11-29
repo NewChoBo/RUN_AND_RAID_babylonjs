@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
+import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { HEROES, RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { wagonContact } from '../../src/game/raid/wagon.ts';
-import { RaidRound } from '../../src/game/raid/raid-round.ts';
-import { RAID_FRONT_Z } from '../../src/game/raid/runner-motion.ts';
+import { wagonContact } from '../../src/game/raid/arena/wagon.ts';
+import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
+import { RAID_FRONT_Z } from '../../src/game/raid/movement/runner-motion.ts';
 
 function arena() {
   const m = new RaidMatch(['kali', 'jade', 'rend', 'hammer']);

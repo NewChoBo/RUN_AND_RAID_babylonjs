@@ -1,14 +1,14 @@
 import { Color3, Mesh, MeshBuilder, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
-import type { RaidAttackVisual } from '../../../content/raid/attack-effects.ts';
-import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/impact-feedback.ts';
+import type { RaidAttackVisual } from '../../../content/raid/balance/attack-effects.ts';
+import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/battle/impact-feedback.ts';
 import type { RaidHealthChange, RaidTarget, RaidView, Team } from '../../../game/raid/raid-view.ts';
 import {
   raidImpactOutcome,
   type RaidImpactOutcome,
-} from '../../../game/raid/raid-pawn-feedback.ts';
-import { raidRoadTravel } from '../../../game/raid/runner-motion.ts';
-import { createFlame } from '../../../platform/babylon/raid/raid-ignition.ts';
-import { raidLightMaterial } from '../../../platform/babylon/raid/raid-light-sprite.ts';
+} from '../../../game/raid/combat/raid-pawn-feedback.ts';
+import { raidRoadTravel } from '../../../game/raid/movement/runner-motion.ts';
+import { createFlame } from '../../../platform/babylon/raid/effects/raid-ignition.ts';
+import { raidLightMaterial } from '../../../platform/babylon/raid/effects/raid-light-sprite.ts';
 
 export const attackColors: Record<RaidAttackVisual, string> = {
   physical: '#ffdeb0',

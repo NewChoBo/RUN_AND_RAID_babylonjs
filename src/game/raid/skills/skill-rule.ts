@@ -1,6 +1,6 @@
 import type { CombatRead, HeroCombat } from '../heroes/hero-definition.ts';
 import type { RaidPoint, RaidRunner, RaidTarget, Skill } from '../raid-view.ts';
-import type { RaidDirection } from '../raid-projectiles.ts';
+import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
 import type {
   AreaAttack,
   DashStrike,

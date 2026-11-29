@@ -1,0 +1,24 @@
+{
+  "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_110/chivalrykgt_1398066580451F8nc6_JPEG/%B8%C5%B1%D7%B3%CA%BD%BA.jpg",
+  "article": 3324,
+  "skins": [
+    {
+      "art": "매그너스 기본",
+      "en": "Default",
+      "effect": "hp",
+      "modelSkin": "default"
+    },
+    {
+      "art": "양철 나무꾼 매그너스",
+      "en": "Tin Woodman",
+      "effect": "resist",
+      "modelSkin": "oz"
+    },
+    {
+      "art": "기갑부대 매그너스",
+      "en": "Armored Division",
+      "effect": "armor",
+      "modelSkin": "armoredforces"
+    }
+  ]
+}

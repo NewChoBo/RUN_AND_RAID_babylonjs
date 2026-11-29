@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidActiveAction, raidAimFacing, raidFacing } from '../../src/game/raid/raid-facing.ts';
+import {
+  raidActiveAction,
+  raidAimFacing,
+  raidFacing,
+} from '../../src/game/raid/movement/raid-facing.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { RaidRound } from '../../src/game/raid/raid-round.ts';
+import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 
 function arena(hero) {

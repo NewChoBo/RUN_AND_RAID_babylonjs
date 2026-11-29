@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch, raidRunnerHeight, HEROES } from '../../src/game/raid/raid-match.ts';
-import { RaidRound } from '../../src/game/raid/raid-round.ts';
-import { JET_CAPACITY } from '../../src/game/raid/air-movement.ts';
+import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
+import { JET_CAPACITY } from '../../src/game/raid/movement/air-movement.ts';
 
 function practice(hero) {
   const match = new RaidMatch(hero);

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { RaidRound } from '../../src/game/raid/raid-round.ts';
-import { raidRunnerHeight } from '../../src/game/raid/runner-motion.ts';
-import { presentRaidTakeoffs } from '../../src/platform/babylon/raid/raid-jump-view.ts';
+import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
+import { raidRunnerHeight } from '../../src/game/raid/movement/runner-motion.ts';
+import { presentRaidTakeoffs } from '../../src/features/raid/battle/raid-jump-view.ts';
 
 test('a published jump rises from the ground, rejoins the apex and lands on its authoritative tick', () => {
   const seats = [

@@ -1,5 +1,5 @@
 import { EngineStore, LoadAssetContainerAsync } from '@babylonjs/core';
-import { placeSourceModel } from '../../src/platform/babylon/raid/source-model-size.ts';
+import { placeSourceModel } from '../../src/platform/babylon/raid/actors/source-model-size.ts';
 
 // Run from the browser console after starting a local Vite practice match.
 export async function previewStaticHero(hero, sourcePath) {

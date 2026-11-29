@@ -1,0 +1,31 @@
+{
+  "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_291/chivalrykgt_1398066556191y7tn1_JPEG/%BE%EE%BA%F1%BD%BA.jpg",
+  "article": 3319,
+  "skins": [
+    {
+      "art": "어비스 기본",
+      "en": "Default",
+      "effect": "hp",
+      "modelSkin": "default"
+    },
+    {
+      "art": "심판관 어비스",
+      "en": "Inquisitor",
+      "effect": "power",
+      "modelSkin": "judgement"
+    },
+    {
+      "art": "홍염의 어비스",
+      "en": "Crimson Flame",
+      "effect": "drain",
+      "modelSkin": "fire"
+    },
+    {
+      "art": "어비스 스킨 설정화",
+      "ko": "사신 어비스 (설정화)",
+      "en": "Reaper concept",
+      "effect": null,
+      "modelSkin": "death"
+    }
+  ]
+}

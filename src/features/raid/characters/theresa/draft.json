@@ -1,0 +1,24 @@
+{
+  "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_217/chivalrykgt_1398066640064S2yvD_JPEG/%C5%D7%B7%B9%BB%E7.jpg",
+  "article": 3332,
+  "skins": [
+    {
+      "art": "테레사 기본",
+      "en": "Default",
+      "effect": "hp",
+      "modelSkin": "default"
+    },
+    {
+      "art": "견습 기사 테레사",
+      "en": "Squire",
+      "effect": "armor",
+      "modelSkin": "varlet"
+    },
+    {
+      "art": "가디언 테레사",
+      "en": "Guardian",
+      "effect": "resist",
+      "modelSkin": "retinue"
+    }
+  ]
+}

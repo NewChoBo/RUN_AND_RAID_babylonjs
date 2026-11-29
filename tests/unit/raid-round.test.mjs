@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
+import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import {
   battleOutfits,
   battleOutfit,
   outfitCatalog,
-} from '../../src/content/raid/battle-outfits.ts';
+} from '../../src/content/raid/catalogs/battle-outfits.ts';
 import { HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
-import { RaidSimulation } from '../../src/game/raid/raid-simulation.ts';
+import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
 import { HEROES, RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { RaidRound } from '../../src/game/raid/raid-round.ts';
-import { applyCrowdControl, stun } from '../../src/game/raid/raid-control.ts';
+import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
+import { applyCrowdControl, stun } from '../../src/game/raid/combat/raid-control.ts';
 import { RAID_PING_VISIBLE_TICKS } from '../../src/game/raid/raid-rules.ts';
 import {
   isRaidRoster,
@@ -27,7 +27,7 @@ import {
   draftMessage,
   draftMessageLimit,
   draftTeammates,
-} from '../../src/game/raid/raid-draft.ts';
+} from '../../src/game/raid/session/raid-draft.ts';
 
 const players = ['jade', 'rend', 'bastion', 'rime'].map((hero, i) => ({
   actor: [8, 12, 20, 25][i],

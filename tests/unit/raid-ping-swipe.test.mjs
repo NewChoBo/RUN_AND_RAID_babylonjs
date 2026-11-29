@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RAID_TOUCH } from '../../src/content/raid/controls.ts';
+import { RAID_TOUCH } from '../../src/content/raid/battle/controls.ts';
 import { createPingSwipe } from '../../src/features/raid/ping/raid-ping-swipe.ts';
 
 const center = { clientX: 310, clientY: 155 };

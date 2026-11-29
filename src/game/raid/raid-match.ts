@@ -1,46 +1,51 @@
-import { normalizeRaidRageLoadout } from '../../content/raid/rage.ts';
+import { normalizeRaidRageLoadout } from '../../content/raid/balance/rage.ts';
 import {
   draftModifiers,
   draftSkinOption,
   isSkillRanks,
   type RaidBattleLoadout,
   type SkillRanks,
-} from '../../content/raid/draft-loadout.ts';
-import { isGearPage } from '../../content/raid/equipment.ts';
-import { raidAttackEffect } from '../../content/raid/attack-effects.ts';
+} from '../../content/raid/draft/draft-loadout.ts';
+import { isGearPage } from '../../content/raid/draft/equipment.ts';
+import { raidAttackEffect } from '../../content/raid/balance/attack-effects.ts';
 import {
   attackTiming,
   projectileReleaseTicks,
   skillRecoveryTicks,
-} from '../../content/raid/attack-timing.ts';
-import { actionLocked, activeSlow, advanceSlows, stun } from './raid-control.ts';
+} from '../../content/raid/balance/attack-timing.ts';
+import { actionLocked, activeSlow, advanceSlows, stun } from './combat/raid-control.ts';
 import {
   RAID_CAST_TIMING_VERSION,
   RAID_LOADOUT_VERSION,
   RAID_RULES_VERSION,
 } from './raid-version.ts';
-import { advanceRaidAir, JET_CAPACITY, startRaidJump } from './air-movement.ts';
+import { advanceRaidAir, JET_CAPACITY, startRaidJump } from './movement/air-movement.ts';
 import { triggerAttack } from './skills/skill-execution.ts';
 import { measureSkill } from './skills/skill-range.ts';
 import { strikeAlongDash } from './skills/dash-path.ts';
 import { areaRadius, areaTargets } from './skills/attack-area.ts';
 import { attackArea, type HitRule, type AreaAttack } from './skills/attack-rule.ts';
-import { RaidProjectiles, type RaidDirection } from './raid-projectiles.ts';
-import { RaidHomingShots } from './raid-homing-shots.ts';
+import { RaidProjectiles, type RaidDirection } from './combat/projectiles/raid-projectiles.ts';
+import { RaidHomingShots } from './combat/projectiles/raid-homing-shots.ts';
 import { RaidFields } from './combat/active-fields.ts';
 import { advanceRaidDisplacement } from './combat/displacement.ts';
 import { RaidHitResolution } from './combat/hit-resolution.ts';
 export { raidBossBonusPercent } from './combat/hit-resolution.ts';
-import { RaidBoss } from './raid-boss.ts';
+import { RaidBoss } from './arena/raid-boss.ts';
 import {
   inBasicAttackArc,
   inRaidSight,
   raidAimPullback,
   RAID_BASIC_HALF_ANGLE,
   visibleWagonSide,
-} from './raid-sight.ts';
-import { WAGON_BODY, wagonCenter, wagonContact, wagonSectorContact } from './wagon.ts';
-import { raidActiveAction, raidAimFacing, raidFacing, raidPointFacing } from './raid-facing.ts';
+} from './movement/raid-sight.ts';
+import { WAGON_BODY, wagonCenter, wagonContact, wagonSectorContact } from './arena/wagon.ts';
+import {
+  raidActiveAction,
+  raidAimFacing,
+  raidFacing,
+  raidPointFacing,
+} from './movement/raid-facing.ts';
 import {
   HEROES,
   heroCatalog,
@@ -75,7 +80,7 @@ import {
   raidGroundPointAfter,
   raidRunnerHeight,
   raidRunnerPositionAfter,
-} from './runner-motion.ts';
+} from './movement/runner-motion.ts';
 import { enemySlots, raidRespawnProtected, type RaidPing } from './raid-view.ts';
 import type {
   RaidAction,
@@ -108,7 +113,7 @@ export {
   WAGON,
   WAGON_HP,
 } from './raid-rules.ts';
-export * from './runner-motion.ts';
+export * from './movement/runner-motion.ts';
 export type {
   RaidAction,
   RaidAim,

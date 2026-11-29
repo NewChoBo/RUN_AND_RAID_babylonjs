@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { devLog } from '../../src/content/dev-log.ts';
+import { devLog } from '../../src/features/lobby/home/dev-log.ts';
 
 test('development log entries include a 24-hour KST timestamp and appear newest first', () => {
   let previous = Infinity;

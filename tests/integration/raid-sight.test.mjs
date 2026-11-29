@@ -6,7 +6,7 @@ import {
   RAID_CAMERA,
   raidCameraPose,
   raidAimPullback,
-} from '../../src/game/raid/raid-sight.ts';
+} from '../../src/game/raid/movement/raid-sight.ts';
 
 test('the chase eye and look point keep their offsets when the runner changes lane or pace', () => {
   const origin = raidCameraPose({ x: 0, z: 0 });

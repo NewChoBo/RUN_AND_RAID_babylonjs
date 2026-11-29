@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import outfits from '../../src/content/raid/published-outfits.json' with { type: 'json' };
-import { battleOutfit, battleOutfits } from '../../src/content/raid/battle-outfits.ts';
+import outfits from '../../src/content/raid/catalogs/published-outfits.json' with { type: 'json' };
+import { battleOutfit, battleOutfits } from '../../src/content/raid/catalogs/battle-outfits.ts';
 import { ORIGINAL_HERO_IDS, PRACTICE_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
 import { HEROES, RAID_HZ } from '../../src/game/raid/raid-match.ts';
 

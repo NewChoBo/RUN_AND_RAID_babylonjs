@@ -1,16 +1,16 @@
-import type { RaidBattleLoadout } from '../../content/raid/draft-loadout.ts';
-import type { RaidEquipmentModifiers } from '../../content/raid/equipment.ts';
+import type { RaidBattleLoadout } from '../../content/raid/draft/draft-loadout.ts';
+import type { RaidEquipmentModifiers } from '../../content/raid/draft/equipment.ts';
 import type { HeroStats } from './heroes/hero-definition.ts';
-import type { RaidAttackVisual } from '../../content/raid/attack-effects.ts';
-import type { RaidDamageSchool } from '../../content/raid/defenses.ts';
+import type { RaidAttackVisual } from '../../content/raid/balance/attack-effects.ts';
+import type { RaidDamageSchool } from '../../content/raid/balance/defenses.ts';
 import type { SkillKind } from './skills/skill-rule.ts';
-import type { AirMovement } from './air-movement.ts';
+import type { AirMovement } from './movement/air-movement.ts';
 import type { HeroView } from './heroes/hero-definition.ts';
 import type { RaidHero } from './heroes/hero-id.ts';
-import type { RaidControl } from './raid-control.ts';
-import type { RaidCounter } from './raid-boss.ts';
-import type { RaidProjectile } from './raid-projectiles.ts';
-import type { RaidHomingShot } from './raid-homing-shots.ts';
+import type { RaidControl } from './combat/raid-control.ts';
+import type { RaidCounter } from './arena/raid-boss.ts';
+import type { RaidProjectile } from './combat/projectiles/raid-projectiles.ts';
+import type { RaidHomingShot } from './combat/projectiles/raid-homing-shots.ts';
 import type { ProjectileProfile } from './skills/attack-rule.ts';
 export interface RaidDash {
   skill: Skill;

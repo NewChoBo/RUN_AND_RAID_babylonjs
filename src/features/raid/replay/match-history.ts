@@ -1,0 +1,230 @@
+import { getLocale } from '../../../content/locales/locale.ts';
+import { raidText } from '../../../content/locales/run-and-raid.ts';
+import { uiText } from '../../../content/locales/ui.ts';
+import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
+import type { RaidReplaySource } from '../../../game/raid/replay/raid-replay.ts';
+import {
+  decodeRaidReplayFile,
+  encodeRaidReplayFile,
+  RAID_REPLAY_FILE_BYTES,
+} from './replay-file.ts';
+import {
+  listRaidRecords,
+  loadRaidReplay,
+  RAID_HISTORY_LIMIT,
+  type RaidRecordSummary,
+} from '../../../platform/browser/storage/raid-history.ts';
+import { button, element } from '../../../ui/elements.ts';
+import { uiIcon } from '../../../ui/icons.ts';
+import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
+import { createRaidMatchTable } from '../results/raid-match-table.ts';
+import { matchClock } from '../battle/raid-scoreboard.ts';
+
+const panel = document.querySelector<HTMLElement>('#match-history')!;
+const status = panel.querySelector<HTMLElement>('.history-status')!;
+const fileStatus = panel.querySelector<HTMLElement>('.history-file-status')!;
+const fileInput = panel.querySelector<HTMLInputElement>('[data-replay-file]')!;
+const openFile = panel.querySelector<HTMLButtonElement>('[data-replay-open]')!;
+const table = panel.querySelector<HTMLTableElement>('.history-list')!;
+const details = panel.querySelector<HTMLDialogElement>('#history-details')!;
+const detailHeading = details.querySelector('h2')!;
+const detailTable = createRaidMatchTable(details.querySelector('.history-detail-table')!);
+let latest = 0;
+
+openFile.onclick = () => fileInput.click();
+
+window.addEventListener('hashchange', () => {
+  if (details.open) details.close();
+});
+
+panel.querySelector('[data-history-retention]')!.textContent = uiText('historyRetention', {
+  count: RAID_HISTORY_LIMIT,
+});
+for (const heading of [
+  uiText('historyOutcome'),
+  raidText('runner'),
+  uiText('historyDate'),
+  raidText('resultTime'),
+  raidText('kda'),
+  uiText('historyReplay'),
+])
+  element('th', table.tHead!.rows[0]!, heading).scope = 'col';
+
+function showFileStatus(message?: Parameters<typeof uiText>[0]) {
+  fileStatus.hidden = message === undefined;
+  fileStatus.textContent = message ? uiText(message) : '';
+}
+
+async function downloadReplay(record: RaidRecordSummary, control: HTMLButtonElement) {
+  const request = latest;
+  control.disabled = true;
+  showFileStatus();
+  try {
+    const replay = await loadRaidReplay(record.id);
+    if (!replay) throw new Error('Missing replay');
+    const blob = new Blob([encodeRaidReplayFile(replay)], { type: 'application/json' });
+    if (blob.size > RAID_REPLAY_FILE_BYTES) {
+      if (request === latest && !panel.hidden) showFileStatus('historyFileTooLarge');
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const time = new Date(record.endedAt).toISOString().replaceAll(':', '-');
+    const anchor = element('a', document.body);
+    anchor.hidden = true;
+    anchor.href = url;
+    anchor.download = `run-and-raid-${time}.raid-replay.json`;
+    try {
+      anchor.click();
+    } finally {
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+    }
+  } catch {
+    if (request === latest && !panel.hidden) showFileStatus('historyDownloadError');
+  } finally {
+    control.disabled = false;
+  }
+}
+
+function addRecord(
+  record: RaidRecordSummary,
+  date: Intl.DateTimeFormat,
+  clock: Intl.DateTimeFormat,
+) {
+  const runner = record.runners[record.slot]!;
+  const name = raidText(runner.hero);
+  const winner = record.result.winner;
+  const outcome =
+    winner === 'draw' ? 'draw' : winner === (record.slot < 2 ? 0 : 1) ? 'win' : 'lose';
+  const mode = raidText(record.mode === 'practice' ? 'solo' : 'online');
+  const playedAt = date.format(record.endedAt) + ' ' + clock.format(record.endedAt);
+  const duration = matchClock(Math.floor(record.ticks / RAID_HZ));
+  function showDetails() {
+    detailHeading.textContent = name + ' · ' + raidText(outcome);
+    details.querySelector('header p')!.textContent = [
+      playedAt,
+      mode,
+      duration,
+      raidText(record.result.reason === 'time' ? 'timeUp' : 'destruction'),
+    ].join(' · ');
+    detailTable(
+      record.runners.map((member, slot) => ({ ...member, slot, team: slot < 2 ? 0 : 1 })),
+      record.damage,
+      record.slot,
+    );
+    details.showModal();
+    detailHeading.focus({ preventScroll: true });
+  }
+  const row = table.tBodies[0]!.insertRow();
+  row.dataset.outcome = outcome;
+  row.onclick = (event) => {
+    if (event.target instanceof Element && !event.target.closest('a, button')) showDetails();
+  };
+  element('strong', row.insertCell(), raidText(outcome));
+  const participant = element('th', row);
+  participant.scope = 'row';
+  const profile = button(participant, '', showDetails);
+  profile.className = 'history-runner';
+  profile.setAttribute('aria-label', uiText('historyDetail', { hero: name, date: playedAt }));
+  profile.setAttribute('aria-haspopup', 'dialog');
+  const face = element('span', profile);
+  face.className = 'history-face';
+  addPickFace(face, runner.hero);
+  const identity = element('span', profile);
+  element('strong', identity, name);
+  element('small', identity, mode);
+  profile.append(uiIcon('next'));
+  const time = element('time', row.insertCell());
+  time.dateTime = new Date(record.endedAt).toISOString();
+  element('span', time, date.format(record.endedAt));
+  element('small', time, clock.format(record.endedAt));
+  row.insertCell().textContent = duration;
+  row.insertCell().textContent = [runner.kills, runner.deaths, runner.assists].join(' / ');
+  const playback = row.insertCell();
+  if (record.replayAvailable) {
+    const actions = element('div', playback);
+    actions.className = 'history-actions';
+    const link = element('a', actions);
+    link.className = 'history-action';
+    link.href = '#/replay/' + encodeURIComponent(record.id);
+    link.setAttribute(
+      'aria-label',
+      uiText('historyWatchMatch', {
+        hero: name,
+        date: playedAt,
+      }),
+    );
+    link.append(uiIcon('next'), uiText('historyWatch'));
+    const download = button(actions, uiText('historyDownload'));
+    download.className = 'history-action';
+    download.setAttribute(
+      'aria-label',
+      uiText('historyDownloadMatch', { hero: name, date: playedAt }),
+    );
+    download.onclick = () => void downloadReplay(record, download);
+  } else {
+    element('small', playback, uiText('historyUnavailable'));
+  }
+}
+
+export async function showMatchHistory(playFile: (source: RaidReplaySource) => void) {
+  const request = ++latest;
+  showFileStatus();
+  openFile.disabled = false;
+  fileInput.onchange = async () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = '';
+    if (!file) return;
+    if (file.size > RAID_REPLAY_FILE_BYTES) {
+      showFileStatus('historyFileTooLarge');
+      return;
+    }
+    openFile.disabled = true;
+    showFileStatus('historyFileReading');
+    try {
+      const text = await file.text();
+      if (request !== latest || panel.hidden) return;
+      const loaded = decodeRaidReplayFile(text);
+      if ('error' in loaded) {
+        showFileStatus(loaded.error === 'version' ? 'historyFileVersion' : 'historyFileInvalid');
+        return;
+      }
+      showFileStatus();
+      playFile(loaded.replay);
+    } catch {
+      if (request === latest && !panel.hidden) showFileStatus('historyFileReadError');
+    } finally {
+      if (request === latest) openFile.disabled = false;
+    }
+  };
+  table.hidden = true;
+  table.tBodies[0]!.replaceChildren();
+  status.hidden = false;
+  status.textContent = uiText('historyLoading');
+  try {
+    const records = await listRaidRecords();
+    if (request !== latest || panel.hidden) return;
+    if (!records.length) {
+      status.textContent = uiText('historyEmpty');
+      return;
+    }
+    const date = new Intl.DateTimeFormat(getLocale(), {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    const clock = new Intl.DateTimeFormat(getLocale(), {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    for (const record of records) addRecord(record, date, clock);
+    status.hidden = true;
+    table.hidden = false;
+    panel.querySelector('.history-scroll')!.scrollTop = 0;
+  } catch {
+    if (request !== latest || panel.hidden) return;
+    status.textContent = uiText('historyLoadError');
+    button(status, uiText('historyRetry'), () => void showMatchHistory(playFile));
+  }
+}

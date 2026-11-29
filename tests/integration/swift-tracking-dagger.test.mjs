@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
+import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { NullEngine, Scene, TransformNode } from '@babylonjs/core';
-import { daggerReleaseTicks } from '../../src/content/raid/heroes/swift.ts';
+import { daggerReleaseTicks } from '../../src/features/raid/characters/swift/tuning.ts';
 import { RaidMatch, RAID_HZ, WAGON, HEROES } from '../../src/game/raid/raid-match.ts';
-import { createSwiftDaggerFx } from '../../src/platform/babylon/raid/raid-swift-dagger.ts';
+import { createSwiftDaggerFx } from '../../src/features/raid/characters/swift/raid-swift-dagger.ts';
 
 function practice() {
   const match = new RaidMatch(['swift', 'rime', 'rildin', 'rime']);

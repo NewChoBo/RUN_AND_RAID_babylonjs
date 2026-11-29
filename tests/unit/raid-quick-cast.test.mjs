@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
+import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import {
   RaidMatch,
   RAID_HZ,
@@ -8,9 +8,9 @@ import {
   raidRoadTravel,
   raidRunnerHeight,
 } from '../../src/game/raid/raid-match.ts';
-import { RAID_FRONT_Z } from '../../src/game/raid/runner-motion.ts';
-import { createRaidFeature } from '../../src/game/raid/raid-feature.ts';
-import { RaidRound } from '../../src/game/raid/raid-round.ts';
+import { RAID_FRONT_Z } from '../../src/game/raid/movement/runner-motion.ts';
+import { createRaidFeature } from '../../src/game/raid/session/raid-feature.ts';
+import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 
 test('four-player replay resolves drag-out from the same accepted inputs as the host', () => {
   const seats = ['longshot', 'hof', 'alice', 'theresa'].map((hero, actor) => ({

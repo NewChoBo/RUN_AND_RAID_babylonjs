@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { HERO_IDS, RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { ROUND_TICKS } from '../../src/game/raid/raid-rules.ts';
-import { RaidSimulation } from '../../src/game/raid/raid-simulation.ts';
+import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
 
 function enter(hero) {
   const match = RaidMatch.trainingGround(hero);

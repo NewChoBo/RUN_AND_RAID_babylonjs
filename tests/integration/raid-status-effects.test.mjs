@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Color3, Mesh, NullEngine, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
 import { RaidMatch, raidRunnerHeight } from '../../src/game/raid/raid-match.ts';
-import { raidPawnConditions } from '../../src/game/raid/raid-pawn-feedback.ts';
+import { raidPawnConditions } from '../../src/game/raid/combat/raid-pawn-feedback.ts';
 import { createRaidStatusEffects } from '../../src/features/raid/combat-feedback/raid-status-effects.ts';
 import { createFrostBladeOrbit } from '../../src/features/raid/characters/froze/raid-frost-blades.ts';
 

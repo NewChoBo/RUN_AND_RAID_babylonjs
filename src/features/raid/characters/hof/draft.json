@@ -1,0 +1,24 @@
+{
+  "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_285/chivalrykgt_1398066375978wwpIY_JPEG/%C8%A3%C7%C1.jpg",
+  "article": 3305,
+  "skins": [
+    {
+      "art": "호프 기본",
+      "en": "Default",
+      "effect": "hp",
+      "modelSkin": "default"
+    },
+    {
+      "art": "우주 비행사 호프",
+      "en": "Astronaut",
+      "effect": "pierce",
+      "modelSkin": "astronaut"
+    },
+    {
+      "art": "보안관 호프",
+      "en": "Sheriff",
+      "effect": "magicPierce",
+      "modelSkin": "western"
+    }
+  ]
+}

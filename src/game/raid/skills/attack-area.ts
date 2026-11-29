@@ -1,6 +1,6 @@
 import type { CombatRead } from '../heroes/hero-definition.ts';
 import type { RaidPoint } from '../raid-view.ts';
-import { wagonSectorContact } from '../wagon.ts';
+import { wagonSectorContact } from '../arena/wagon.ts';
 import { distance } from '../raid-rules.ts';
 
 /** Horizontal metres in the wagon frame. Sectors face forward (+Z), with angles in radians. */

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidAttackEffect } from '../../src/content/raid/attack-effects.ts';
+import { raidAttackEffect } from '../../src/content/raid/balance/attack-effects.ts';
 import {
   borrowedKits,
   ORIGINAL_HERO_IDS,

@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import Photon from 'photon-realtime';
-import { RAID_ROOM_CAPACITY, pickOrder, seatOrder } from '../../src/content/raid/match-format.ts';
-import { isDraft } from '../../src/game/raid/raid-draft.ts';
+import {
+  RAID_ROOM_CAPACITY,
+  pickOrder,
+  seatOrder,
+} from '../../src/content/raid/session/match-format.ts';
+import { isDraft } from '../../src/game/raid/session/raid-draft.ts';
 import { RaidRoom } from '../../src/platform/photon/raid-room.ts';
 
 // Drive the SDK membership callbacks in the order seen by one browser, without a server.

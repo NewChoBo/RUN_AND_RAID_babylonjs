@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
+import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { HEROES, RAID_HZ, RaidMatch } from '../../src/game/raid/raid-match.ts';
 
 function encounter(hero = 'abyss') {

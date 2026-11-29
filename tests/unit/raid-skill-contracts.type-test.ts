@@ -1,5 +1,5 @@
-import type { CrowdControlEffect } from '../../src/game/raid/raid-control.ts';
-import { RaidEffectKind } from '../../src/game/raid/raid-effect-kind.ts';
+import type { CrowdControlEffect } from '../../src/game/raid/combat/raid-control.ts';
+import { RaidEffectKind } from '../../src/game/raid/combat/raid-effect-kind.ts';
 import type {
   AreaAttack,
   ProjectileAttack,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { attackTiming } from '../../src/content/raid/attack-timing.ts';
+import { attackTiming } from '../../src/content/raid/balance/attack-timing.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 
 function advanceTo(match, tick) {

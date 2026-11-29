@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { RaidRound } from '../../src/game/raid/raid-round.ts';
-import { RaidSimulation } from '../../src/game/raid/raid-simulation.ts';
+import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
+import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
 import {
   decodeRaidReplayFile,
   encodeRaidReplayFile,
@@ -11,7 +11,7 @@ import {
   isRaidReplayTape,
   RaidReplayRecorder,
   RaidReplayPlayer,
-} from '../../src/game/raid/raid-replay.ts';
+} from '../../src/game/raid/replay/raid-replay.ts';
 
 const state = (m) =>
   JSON.parse(

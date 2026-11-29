@@ -1,0 +1,31 @@
+{
+  "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140516_158/chivalrykgt_1400204160695Aohoc_JPEG/B7A61.JPG",
+  "article": 3294,
+  "skins": [
+    {
+      "art": "롱샷 기본",
+      "en": "Default",
+      "effect": "pierce",
+      "modelSkin": "default"
+    },
+    {
+      "art": "근위대 롱샷",
+      "en": "Royal Guard",
+      "effect": "attack",
+      "modelSkin": "royalguard"
+    },
+    {
+      "art": "히트맨 롱샷",
+      "en": "Hitman",
+      "effect": "speed",
+      "modelSkin": "hitman"
+    },
+    {
+      "art": "용병 길드 롱샷과 칼리",
+      "ko": "용병 길드 롱샷",
+      "en": "Mercenary Guild",
+      "effect": null,
+      "modelSkin": "thiefguild"
+    }
+  ]
+}

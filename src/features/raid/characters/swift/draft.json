@@ -1,0 +1,30 @@
+{
+  "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_139/chivalrykgt_1398066592857fHyP7_JPEG/%BD%BA%C0%A7%C7%C1%C6%AE.jpg",
+  "article": 3325,
+  "skins": [
+    {
+      "art": "스위프트 기본",
+      "en": "Default",
+      "effect": "speed",
+      "modelSkin": "default"
+    },
+    {
+      "art": "비서 스위프트",
+      "en": "Secretary",
+      "effect": "pierce",
+      "modelSkin": "secretary"
+    },
+    {
+      "art": "궁중 악사 스위프트",
+      "en": "Court Musician",
+      "effect": "move",
+      "modelSkin": "musician"
+    },
+    {
+      "art": "바니걸 스위프트",
+      "en": "Bunny Girl",
+      "effect": "rage",
+      "modelSkin": "bunny"
+    }
+  ]
+}

@@ -11,8 +11,8 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
 import { ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
-import { bindHofBarrel } from '../../src/platform/babylon/raid/raid-hof-barrel.ts';
-import { createHofShotEffects } from '../../src/platform/babylon/raid/raid-hof-shots.ts';
+import { bindHofBarrel } from '../../src/features/raid/characters/hof/raid-hof-barrel.ts';
+import { createHofShotEffects } from '../../src/features/raid/characters/hof/raid-hof-shots.ts';
 
 test('three Hof firing forms use independent clocks, latch one muzzle per shot and leave no stale contact', (t) => {
   const engine = new NullEngine();

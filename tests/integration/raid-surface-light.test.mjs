@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NullEngine, Scene } from '@babylonjs/core';
-import { raidMaterial } from '../../src/platform/babylon/raid/raid-material.ts';
-import { setRaidSurfaceQuality } from '../../src/platform/babylon/raid/raid-surface-light.ts';
+import { raidMaterial } from '../../src/platform/babylon/raid/effects/raid-material.ts';
+import { setRaidSurfaceQuality } from '../../src/platform/babylon/raid/arena/raid-surface-light.ts';
 
 test('quality changes restore matte surfaces and share one environment among polished materials', (t) => {
   const engine = new NullEngine();

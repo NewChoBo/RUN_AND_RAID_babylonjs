@@ -1,4 +1,4 @@
-import { slow, stun } from '../../../../game/raid/raid-control.ts';
+import { slow, stun } from '../../../../game/raid/combat/raid-control.ts';
 import { RAID_HZ } from '../../../../game/raid/raid-rules.ts';
 import type { RaidRunner, Skill } from '../../../../game/raid/raid-view.ts';
 import { noAttack } from '../../../../game/raid/skills/attack-rule.ts';

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RAID_LIGHTNING } from '../../src/content/raid/boss-lightning.ts';
-import { activeSlow, applyCrowdControl, slow } from '../../src/game/raid/raid-control.ts';
+import { RAID_LIGHTNING } from '../../src/content/raid/arena/boss-lightning.ts';
+import { activeSlow, applyCrowdControl, slow } from '../../src/game/raid/combat/raid-control.ts';
 import {
   RaidBoss,
   RAID_COUNTERS,
@@ -9,7 +9,7 @@ import {
   inElectricCell,
   raidElectricColumnX,
   raidElectricRowZ,
-} from '../../src/game/raid/raid-boss.ts';
+} from '../../src/game/raid/arena/raid-boss.ts';
 import {
   RaidMatch,
   RAID_HZ,
@@ -17,11 +17,11 @@ import {
   canUseRaidSkill,
   raidRunnerPositionAfter,
 } from '../../src/game/raid/raid-match.ts';
-import { RaidRound } from '../../src/game/raid/raid-round.ts';
-import { driveRaidBots } from '../../src/game/raid/raid-bots.ts';
+import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
+import { driveRaidBots } from '../../src/game/raid/bots/raid-bots.ts';
 import { RAID_ROAD_WIDTH, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
-import { RAID_FRONT_Z } from '../../src/game/raid/runner-motion.ts';
-import { WAGON_BODY, wagonCenter } from '../../src/game/raid/wagon.ts';
+import { RAID_FRONT_Z } from '../../src/game/raid/movement/runner-motion.ts';
+import { WAGON_BODY, wagonCenter } from '../../src/game/raid/arena/wagon.ts';
 
 test('low electricity warns each road cell before striking, reaches rear runners later and only hits grounded runners once', () => {
   const boss = new RaidBoss();

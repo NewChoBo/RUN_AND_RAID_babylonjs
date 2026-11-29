@@ -2,16 +2,19 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { RAID_COUNTERS } from '../../src/game/raid/raid-boss.ts';
-import { raidRunnerHeight, raidRunnerPositionAfter } from '../../src/game/raid/runner-motion.ts';
+import { RAID_COUNTERS } from '../../src/game/raid/arena/raid-boss.ts';
+import {
+  raidRunnerHeight,
+  raidRunnerPositionAfter,
+} from '../../src/game/raid/movement/runner-motion.ts';
 import {
   createRaidEndingView,
   raidVisualRunnerPosition,
-} from '../../src/platform/babylon/raid/raid-ending-view.ts';
+} from '../../src/platform/babylon/raid/arena/raid-ending-view.ts';
 import { createRaidHitEffects } from '../../src/features/raid/combat-feedback/raid-hit-effects.ts';
-import { createRaidEffects } from '../../src/platform/babylon/raid/raid-effects.ts';
+import { createRaidEffects } from '../../src/platform/babylon/raid/effects/raid-effects.ts';
 import { raidRespawnTicks } from '../../src/game/raid/raid-rules.ts';
-import { createFlameMaterial } from '../../src/platform/babylon/raid/raid-ignition.ts';
+import { createFlameMaterial } from '../../src/platform/babylon/raid/effects/raid-ignition.ts';
 
 function terminal(match, extra = {}) {
   return {

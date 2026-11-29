@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch, RAID_HZ } from '../../src/game/raid/raid-match.ts';
-import { raidSkillIndicator } from '../../src/ui/raid-skill-indicator.ts';
+import { raidSkillIndicator } from '../../src/features/raid/battle/raid-skill-indicator.ts';
 
 test('a cooldown counts down through its last visible tenth and stays locked until the final tick', () => {
   const match = new RaidMatch('hammer');

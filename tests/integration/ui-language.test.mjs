@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { getLocale, resolveLocale, setLocale } from '../../src/content/locales/locale.ts';
 import { uiText } from '../../src/content/locales/ui.ts';
 import { raidText } from '../../src/content/locales/run-and-raid.ts';
-import { characterArt, characterLabel } from '../../src/content/raid/gallery.ts';
+import { characterArt, characterLabel } from '../../src/content/raid/catalogs/gallery.ts';
+import { lobbyTemplates } from '../../tools/build/lobby-html.js';
 
 test('first visits and unsupported preferences use Korean, and English variants resolve to English', () => {
   for (const value of [null, '', 'ko-KR', 'invalid tag', 'fr']) {
@@ -14,12 +15,11 @@ test('first visits and unsupported preferences use Korean, and English variants 
 });
 
 test('every HTML translation marker has UI copy in both languages', () => {
-  const templates = new URL('../../src/ui/templates/', import.meta.url);
   const pages = [
     ...['index.html', 'game.html', 'library.html'].map(
       (name) => new URL('../../' + name, import.meta.url),
     ),
-    ...readdirSync(templates).map((name) => new URL(name, templates)),
+    ...Object.values(lobbyTemplates),
   ];
   const previous = getLocale();
   try {

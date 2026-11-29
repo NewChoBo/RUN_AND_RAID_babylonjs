@@ -2,10 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NullEngine, Scene, Vector3 } from '@babylonjs/core';
 import { RaidMatch, raidRespawnTicks, raidRoadTravel } from '../../src/game/raid/raid-match.ts';
-import { createRaidCounterVisual } from '../../src/platform/babylon/raid/raid-counter-visual.ts';
-import { inElectricCell, RaidBoss, RAID_ELECTRIC_GRID } from '../../src/game/raid/raid-boss.ts';
+import { createRaidCounterVisual } from '../../src/platform/babylon/raid/arena/raid-counter-visual.ts';
+import {
+  inElectricCell,
+  RaidBoss,
+  RAID_ELECTRIC_GRID,
+} from '../../src/game/raid/arena/raid-boss.ts';
 import { ROUND_TICKS } from '../../src/game/raid/raid-rules.ts';
-import { createRaidEffects } from '../../src/platform/babylon/raid/raid-effects.ts';
+import { createRaidEffects } from '../../src/platform/babylon/raid/effects/raid-effects.ts';
 
 test('an incoming orb keeps its shape at first contact, then its pooled mesh switches to the next skill', (t) => {
   const engine = new NullEngine();

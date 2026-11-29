@@ -1,0 +1,24 @@
+{
+  "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_269/chivalrykgt_139806635196961oDV_JPEG/%C7%C3%B7%B9%BE%EE.jpg",
+  "article": 3297,
+  "skins": [
+    {
+      "art": "플레어 기본",
+      "en": "Default",
+      "effect": "hp",
+      "modelSkin": "default"
+    },
+    {
+      "art": "동양의 플레어",
+      "en": "Eastern",
+      "effect": "magicPierce",
+      "modelSkin": "oriental"
+    },
+    {
+      "art": "경관 플레어",
+      "en": "Police Officer",
+      "effect": "power",
+      "modelSkin": "police"
+    }
+  ]
+}

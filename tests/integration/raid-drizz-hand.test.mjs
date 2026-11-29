@@ -9,7 +9,7 @@ import {
   TransformNode,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
-import { createDrizzHand } from '../../src/platform/babylon/raid/raid-drizz-hand.ts';
+import { createDrizzHand } from '../../src/features/raid/characters/drizz/raid-drizz-hand.ts';
 
 test('Drizz throws the original hand from each equipped fighter and reuses its mesh during flight', async (t) => {
   const engine = new NullEngine();

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
+import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { areaTargets } from '../../src/game/raid/skills/attack-area.ts';
 import { RaidFields } from '../../src/game/raid/combat/active-fields.ts';
 import { RaidHitResolution } from '../../src/game/raid/combat/hit-resolution.ts';
-import { slow, silence, stagger } from '../../src/game/raid/raid-control.ts';
+import { slow, silence, stagger } from '../../src/game/raid/combat/raid-control.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { field } from '../../src/game/raid/skills/skill-effects.ts';
 import { resolveSkill } from '../../src/game/raid/skills/skill-targeting.ts';

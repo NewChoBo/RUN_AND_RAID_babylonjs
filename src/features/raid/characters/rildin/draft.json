@@ -1,0 +1,18 @@
+{
+  "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_99/chivalrykgt_13980666120068UbWg_JPEG/%B8%B1%B5%F2.jpg",
+  "article": 3327,
+  "skins": [
+    {
+      "art": "릴딘 기본",
+      "en": "Default",
+      "effect": "resist",
+      "modelSkin": "default"
+    },
+    {
+      "art": "방랑자 릴딘",
+      "en": "Wanderer",
+      "effect": "armor",
+      "modelSkin": "rugged"
+    }
+  ]
+}

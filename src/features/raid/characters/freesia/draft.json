@@ -1,0 +1,18 @@
+{
+  "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140609_232/chivalrykgt_14022988888292FQA5_PNG/thumnail_freesia.png",
+  "article": 29349,
+  "skins": [
+    {
+      "art": "프리지아 기본",
+      "en": "Default",
+      "effect": null,
+      "modelSkin": "default"
+    },
+    {
+      "art": "꿀벌 프리지아",
+      "en": "Honeybee",
+      "effect": null,
+      "modelSkin": "bee"
+    }
+  ]
+}

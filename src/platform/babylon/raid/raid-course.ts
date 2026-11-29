@@ -11,49 +11,49 @@ import {
   type AbstractEngine,
 } from '@babylonjs/core';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
-import { createRaidEndingView, raidVisualRunnerPosition } from './raid-ending-view.ts';
-import { presentRaidTakeoffs } from './raid-jump-view.ts';
-import { createRaidWagonVisual } from './raid-wagon-visual.ts';
-import { raidMaterial } from './raid-material.ts';
+import { createRaidEndingView, raidVisualRunnerPosition } from './arena/raid-ending-view.ts';
+import { presentRaidTakeoffs } from '../../../features/raid/battle/raid-jump-view.ts';
+import { createRaidWagonVisual } from './arena/raid-wagon-visual.ts';
+import { raidMaterial } from './effects/raid-material.ts';
 import type { RaidHealthChange } from '../../../game/raid/raid-view.ts';
-import { createRaidActor } from './raid-actor.ts';
+import { createRaidActor } from './actors/raid-actor.ts';
 import { createRaidTrainingDummy } from '../../../features/raid/training/raid-training-dummy.ts';
 import { createRaidTrainingGallery } from '../../../features/raid/training/raid-training-gallery.ts';
-import { createQuarryMarks } from './raid-quarry-mark.ts';
+import { createQuarryMarks } from '../../../features/raid/characters/swift/raid-quarry-mark.ts';
 import { createRaidHealingEffects } from '../../../features/raid/combat-feedback/raid-healing-effects.ts';
 import { createRaidFrozeEffects } from '../../../features/raid/characters/froze/raid-froze-effects.ts';
 import { createRaidHammerThrow } from '../../../features/raid/characters/hammer/raid-hammer-throw.ts';
 import { createRaidStatusEffects } from '../../../features/raid/combat-feedback/raid-status-effects.ts';
 import { createRaidTeamPings } from '../../../features/raid/ping/raid-team-pings.ts';
-import { createRunnerBearings } from './raid-runner-bearings.ts';
-import { RAID_RUNNER_SCALE } from './hero-appearance.ts';
+import { createRunnerBearings } from '../../../features/raid/battle/raid-runner-bearings.ts';
+import { RAID_RUNNER_SCALE } from './actors/hero-appearance.ts';
 import { createRenderer } from '../rendering/renderer.ts';
-import { observeRaidResolution } from './raid-resolution.ts';
-import { observeGraphicsQuality } from '../../browser/battle-settings.ts';
-import { createRaidSunShadows } from './raid-sun-shadows.ts';
-import { setRaidSurfaceQuality } from './raid-surface-light.ts';
-import { createRaidCounterVisual } from './raid-counter-visual.ts';
+import { observeRaidResolution } from './arena/raid-resolution.ts';
+import { observeGraphicsQuality } from '../../browser/device/battle-settings.ts';
+import { createRaidSunShadows } from './arena/raid-sun-shadows.ts';
+import { setRaidSurfaceQuality } from './arena/raid-surface-light.ts';
+import { createRaidCounterVisual } from './arena/raid-counter-visual.ts';
 import { raidImpactCameraLift } from '../../../features/raid/combat-feedback/raid-camera-impact.ts';
-import { createRaidEffects } from './raid-effects.ts';
+import { createRaidEffects } from './effects/raid-effects.ts';
 import {
   hitRaidTarget,
   nearestRaidTarget,
   type RaidTargetBody,
 } from '../../../features/raid/aim/raid-target-pick.ts';
 import { createRaidAimGuide } from '../../../features/raid/aim/raid-aim-guide.ts';
-import { raidAimFacing } from '../../../game/raid/raid-facing.ts';
+import { raidAimFacing } from '../../../game/raid/movement/raid-facing.ts';
 import { pickRaidGroundAim } from '../../../features/raid/aim/raid-ground-aim.ts';
-import { createRaidCauseway } from './raid-causeway.ts';
-import { createRaidHorizon } from './raid-horizon.ts';
+import { createRaidCauseway } from './arena/raid-causeway.ts';
+import { createRaidHorizon } from './arena/raid-horizon.ts';
 import { loadInkApparition } from '../chapter/chapter-creatures.ts';
-import { RAID_COUNTERS } from '../../../game/raid/raid-boss.ts';
-import { wagonCenter } from '../../../game/raid/wagon.ts';
+import { RAID_COUNTERS } from '../../../game/raid/arena/raid-boss.ts';
+import { wagonCenter } from '../../../game/raid/arena/wagon.ts';
 import {
   RAID_BASIC_HALF_ANGLE,
   RAID_CAMERA,
   raidAimPullback,
   raidCameraPose,
-} from '../../../game/raid/raid-sight.ts';
+} from '../../../game/raid/movement/raid-sight.ts';
 import {
   type RaidHero,
   raidBasicReach,

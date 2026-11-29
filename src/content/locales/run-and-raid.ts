@@ -1,5 +1,5 @@
 import { ROUND_MINUTES } from '../../game/raid/raid-rules.ts';
-import { RAID_SHORTCUTS } from '../raid/controls.ts';
+import { RAID_SHORTCUTS } from '../raid/battle/controls.ts';
 import { defineMessages } from './locale.ts';
 import { korean } from './ko/run-and-raid.ts';
 export const raidText = defineMessages(

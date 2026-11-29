@@ -1,5 +1,5 @@
 import { uiText } from '../content/locales/ui.ts';
-import { illustrationSrcset } from '../content/raid/gallery.ts';
+import { illustrationSrcset } from '../content/raid/catalogs/gallery.ts';
 import { setButtonIcon } from './icons.ts';
 export type TouchChoice = { value: string; label: string; image?: string; group?: string };
 

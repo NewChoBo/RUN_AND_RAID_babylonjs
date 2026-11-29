@@ -1,5 +1,5 @@
-import { battleOutfit } from '../../../content/raid/battle-outfits.ts';
-import { isRaidReplayTape, type RaidReplaySource } from '../../../game/raid/raid-replay.ts';
+import { battleOutfit } from '../../../content/raid/catalogs/battle-outfits.ts';
+import { isRaidReplayTape, type RaidReplaySource } from '../../../game/raid/replay/raid-replay.ts';
 import { isSupportedRaidReplayVersion } from '../../../game/raid/raid-version.ts';
 
 export const RAID_REPLAY_FILE_BYTES = 16 * 1024 * 1024;

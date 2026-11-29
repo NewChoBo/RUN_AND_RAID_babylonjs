@@ -1,0 +1,31 @@
+{
+  "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_59/chivalrykgt_13980663116355wqCP_JPEG/%C7%D8%B8%D3.jpg",
+  "article": 3292,
+  "skins": [
+    {
+      "art": "해머 기본",
+      "en": "Default",
+      "effect": "hp",
+      "modelSkin": "default"
+    },
+    {
+      "art": "근위대 해머",
+      "en": "Royal Guard",
+      "effect": "resist",
+      "modelSkin": "royalguard"
+    },
+    {
+      "art": "워머신 해머",
+      "en": "War Machine",
+      "effect": "armor",
+      "modelSkin": "warmachine"
+    },
+    {
+      "art": "둠가드 기본",
+      "ko": "둠가드 해머",
+      "en": "Doomguard",
+      "effect": "attack",
+      "modelSkin": "doomguard"
+    }
+  ]
+}

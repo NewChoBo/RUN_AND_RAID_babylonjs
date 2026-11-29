@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import test from 'node:test';
-import { battleOutfit } from '../../src/content/raid/battle-outfits.ts';
-import { illustrations, illustrationSrcset } from '../../src/content/raid/gallery.ts';
+import { battleOutfit } from '../../src/content/raid/catalogs/battle-outfits.ts';
+import { illustrations, illustrationSrcset } from '../../src/content/raid/catalogs/gallery.ts';
 import { ORIGINAL_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
-import { battleIconIndex, skillIconPath } from '../../src/ui/raid-skill-icon.ts';
-import skillIconSources from '../../src/content/raid/skill-icons.json' with { type: 'json' };
-import gearIconSources from '../../src/content/raid/gear-icons.json' with { type: 'json' };
+import {
+  battleIconIndex,
+  skillIconPath,
+} from '../../src/features/raid/characters/presentation/raid-skill-icon.ts';
+import skillIconSources from '../../src/content/raid/catalogs/skill-icons.json' with { type: 'json' };
+import gearIconSources from '../../src/content/raid/draft/gear-icons.json' with { type: 'json' };
 import {
   draftCatalog,
   draftPreset,
@@ -15,7 +18,7 @@ import {
   gearIcon,
   remainingPoints,
   selectableSkins,
-} from '../../src/content/raid/draft-loadout.ts';
+} from '../../src/content/raid/draft/draft-loadout.ts';
 
 test('skill and draft equipment icons resolve to bundled images for every sourced entry', () => {
   for (const hero of ORIGINAL_HERO_IDS) {

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidRageDamageToFull, raidRageGain } from '../../src/content/raid/rage.ts';
-import { raidChampionDamage } from '../../src/content/raid/defenses.ts';
+import { raidRageDamageToFull, raidRageGain } from '../../src/content/raid/balance/rage.ts';
+import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { RaidHitResolution } from '../../src/game/raid/combat/hit-resolution.ts';
 import { ORIGINAL_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
 import { HEROES, RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { RaidRound } from '../../src/game/raid/raid-round.ts';
+import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 
 function combat(heroes) {
   const { runners } = new RaidMatch(heroes);

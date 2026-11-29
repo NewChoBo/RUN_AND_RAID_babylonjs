@@ -10,7 +10,7 @@ import {
   type Scene,
 } from '@babylonjs/core';
 import type { RaidHealingFlight, RaidPoint, RaidView, Team } from '../../../game/raid/raid-view.ts';
-import { raidRoadTravel, raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
+import { raidRoadTravel, raidRunnerHeight } from '../../../game/raid/movement/runner-motion.ts';
 
 const segments = 10;
 const pulseTicks = 16;

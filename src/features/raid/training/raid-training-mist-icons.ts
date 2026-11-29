@@ -4,9 +4,9 @@ import {
   trainingMistIconArt as art,
   type TrainingEffect,
 } from './training-effects.ts';
-import { RaidEffectKind } from '../../../game/raid/raid-effect-kind.ts';
+import { RaidEffectKind } from '../../../game/raid/combat/raid-effect-kind.ts';
 import type { RaidPoint } from '../../../game/raid/raid-view.ts';
-import { createFlightLights } from '../../../platform/babylon/raid/raid-flight-lights.ts';
+import { createFlightLights } from '../../../platform/babylon/raid/effects/raid-flight-lights.ts';
 import { raidStatusGlyphs, type RaidGlyphStroke } from '../combat-feedback/raid-status-effects.ts';
 
 const glyphs = {

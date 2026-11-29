@@ -1,4 +1,4 @@
-import type { RaidDirection } from '../raid-projectiles.ts';
+import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
 import type { RaidTarget } from '../raid-view.ts';
 import type { SkillInfo, ResolvedCast } from './skill-rule.ts';
 import type { SkillInput, TargetRead } from './skill-targeting.ts';

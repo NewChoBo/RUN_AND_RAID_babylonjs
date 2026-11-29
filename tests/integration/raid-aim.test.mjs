@@ -15,8 +15,8 @@ import { createRaidAimGuide } from '../../src/features/raid/aim/raid-aim-guide.t
 import { pickRaidGroundAim } from '../../src/features/raid/aim/raid-ground-aim.ts';
 import { RaidMatch, raidRunnerHeight, WAGON } from '../../src/game/raid/raid-match.ts';
 import { RAID_LEAP_TICKS, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
-import { RAID_FRONT_Z, raidRoadTravel } from '../../src/game/raid/runner-motion.ts';
-import { RAID_CAMERA, raidCameraPose } from '../../src/game/raid/raid-sight.ts';
+import { RAID_FRONT_Z, raidRoadTravel } from '../../src/game/raid/movement/runner-motion.ts';
+import { RAID_CAMERA, raidCameraPose } from '../../src/game/raid/movement/raid-sight.ts';
 
 test('ground aim can pick tiles beyond the movement boundary and clips distant or sky input to skill range', (t) => {
   const engine = new NullEngine({ renderWidth: 1600, renderHeight: 800 });

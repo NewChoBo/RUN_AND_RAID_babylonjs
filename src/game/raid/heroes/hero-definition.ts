@@ -1,6 +1,6 @@
 import type { RaidAction, RaidPoint, RaidRunner, Runner, RaidTarget, Skill } from '../raid-view.ts';
-import type { RaidAttackEffect } from '../../../content/raid/attack-effects.ts';
-import type { RaidDefenseModifiers } from '../../../content/raid/defenses.ts';
+import type { RaidAttackEffect } from '../../../content/raid/balance/attack-effects.ts';
+import type { RaidDefenseModifiers } from '../../../content/raid/balance/defenses.ts';
 import type {
   AreaAttack,
   FieldPulse,
@@ -8,8 +8,8 @@ import type {
   HomingAttack,
   ProjectileAttack,
 } from '../skills/attack-rule.ts';
-import type { RaidDirection } from '../raid-projectiles.ts';
-import type { TrackingDagger } from './swift.ts';
+import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
+import type { TrackingDagger } from '../../../features/raid/characters/swift/swift.ts';
 import { applySkill } from '../skills/skill-execution.ts';
 import type { HeroSkill, SkillInfo, ResolvedCast } from '../skills/skill-rule.ts';
 

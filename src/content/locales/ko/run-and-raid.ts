@@ -1,5 +1,5 @@
 import { ROUND_MINUTES } from '../../../game/raid/raid-rules.ts';
-import { RAID_SHORTCUTS } from '../../raid/controls.ts';
+import { RAID_SHORTCUTS } from '../../raid/battle/controls.ts';
 
 export const korean = {
   taunted: '도발',

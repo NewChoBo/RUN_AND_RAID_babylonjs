@@ -1,0 +1,18 @@
+{
+  "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140516_106/chivalrykgt_14002041786496rz2a_JPEG/%B5%E5%B8%AE%C1%EE.jpg",
+  "article": 9887,
+  "skins": [
+    {
+      "art": "드리즈 기본",
+      "en": "Default",
+      "effect": "hp",
+      "modelSkin": "default"
+    },
+    {
+      "art": "폭주화 드리즈",
+      "en": "Berserk",
+      "effect": "attack",
+      "modelSkin": "demon"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+import { chartStats } from '../../../../content/raid/balance/base-stats.ts';
+import { standardContact } from '../../../../content/raid/balance/projectile-contact.ts';
+
+export const stats = { ...chartStats.kaiken, power: 9, radius: 3.1 } as const;
+export const fullMoon = {
+  range: 7.5,
+  dashTicks: 18,
+  spinTicks: 16,
+  radius: 5,
+  powerScale: 2,
+} as const;
+export const moonDance = { ticks: 75, radius: 8, powerScale: 2 } as const;
+export const moonPassive = { maxStacks: 5, ticksPerStack: 60, damagePerStack: 2 } as const;
+export const crescent = {
+  reach: 13,
+  speed: 19,
+  angles: [0],
+  pierces: true,
+  contact: { ...standardContact, halfWidth: 3, maxHeight: 0.48 },
+} as const;
+export const swordWaveHit = { powerScale: 2 } as const;
+export const risingMoon = {
+  reach: 12,
+  speed: 16,
+  angles: [-0.34, 0, 0.34],
+  hitPerArrow: true,
+  repeatHitScale: 0.4,
+  pierces: true,
+  contact: { ...standardContact, halfWidth: 1 },
+} as const;

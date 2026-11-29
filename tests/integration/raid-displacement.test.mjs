@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RAID_IMPACT_FEEDBACK } from '../../src/content/raid/impact-feedback.ts';
+import { RAID_IMPACT_FEEDBACK } from '../../src/content/raid/battle/impact-feedback.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { raidCorpsePose } from '../../src/game/raid/runner-motion.ts';
-import { raidVisualRunnerPosition } from '../../src/platform/babylon/raid/raid-ending-view.ts';
+import { raidCorpsePose } from '../../src/game/raid/movement/runner-motion.ts';
+import { raidVisualRunnerPosition } from '../../src/platform/babylon/raid/arena/raid-ending-view.ts';
 
 function prepare() {
   const match = new RaidMatch(['magnus', 'magnus', 'froze', 'alice']);

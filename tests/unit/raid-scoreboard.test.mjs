@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getLocale, setLocale } from '../../src/content/locales/locale.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { performanceReadings, teamCallMessage } from '../../src/ui/raid-scoreboard.ts';
+import {
+  performanceReadings,
+  teamCallMessage,
+} from '../../src/features/raid/battle/raid-scoreboard.ts';
 
 test('the scoreboard distinguishes an offline match, a pending sample and a measured zero', () => {
   assert.deepEqual(performanceReadings(null, 86, false), { fps: '—', ping: null });

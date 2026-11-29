@@ -6,7 +6,7 @@ import {
   listRaidRecords,
   loadRaidReplay,
   saveRaidRecord,
-} from '../../src/platform/browser/raid-history.ts';
+} from '../../src/platform/browser/storage/raid-history.ts';
 
 const heroes = ['hammer', 'alice', 'froze', 'longshot'];
 function record(id, replayVersion) {

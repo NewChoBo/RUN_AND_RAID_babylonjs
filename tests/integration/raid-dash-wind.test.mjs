@@ -10,7 +10,7 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
 import { RaidMatch, raidRunnerPositionAfter } from '../../src/game/raid/raid-match.ts';
-import { createRaidDashWind } from '../../src/platform/babylon/raid/raid-dash-wind.ts';
+import { createRaidDashWind } from '../../src/platform/babylon/raid/effects/raid-dash-wind.ts';
 import { ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
 
 test('wind follows the actual ground dash, disappears on early recast, and reuses its mesh', (t) => {

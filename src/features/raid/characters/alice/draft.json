@@ -1,0 +1,30 @@
+{
+  "faceSource": "https://cafeptthumb-phinf.pstatic.net/20140421_282/chivalrykgt_1398066400915cCwOh_JPEG/%BE%D9%B8%AE%BD%BA.jpg",
+  "article": 3301,
+  "skins": [
+    {
+      "art": "앨리스 기본",
+      "en": "Default",
+      "effect": "hp",
+      "modelSkin": "default"
+    },
+    {
+      "art": "이상한 나라의 앨리스",
+      "en": "Wonderland",
+      "effect": "cooldown",
+      "modelSkin": "wonderland"
+    },
+    {
+      "art": "오즈의 앨리스",
+      "en": "Oz",
+      "effect": "power",
+      "modelSkin": "dorothy"
+    },
+    {
+      "art": "무당벌레 앨리스",
+      "en": "Ladybug",
+      "effect": null,
+      "modelSkin": "bug"
+    }
+  ]
+}
