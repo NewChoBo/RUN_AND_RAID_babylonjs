@@ -211,7 +211,9 @@ export function createRaidTrainingGallery(scene: Scene) {
   }
   return {
     draw(view: RaidView, viewer: RaidPoint, subtick: number, still: boolean) {
-      const template = view.runners[view.training!.dummySlot]!;
+      const dummySlot = view.training?.dummySlot;
+      if (dummySlot == null) return;
+      const template = view.runners[dummySlot]!;
       const runners: RaidRunner[] = [],
         positions: RaidPoint[] = [],
         healthChanges: RaidHealthChange[] = [];

@@ -25,8 +25,6 @@ export const raidText = defineMessages(
     tutorialWalk: 'Slow to a walk',
     tutorialWalkHint:
       'Pull the movement pad down or hold {back} to keep moving forward at a slower pace.',
-    tutorialJump: 'Jump',
-    tutorialJumpHint: 'Tap JUMP or press {jump} to leave the ground.',
     tutorialBasic: 'Land a basic attack',
     tutorialBasicHint:
       'Run toward the dummy. Your runner attacks automatically when the dummy is in front and in range.',
@@ -38,9 +36,19 @@ export const raidText = defineMessages(
     tutorialUltimate: 'Land an ultimate',
     tutorialUltimateHint:
       'Tap Hammer of Judgment or press {key}, then aim at the dummy. In a match, taking damage builds rage.',
+    tutorialDodge: 'Dodge Kaiken’s Crescent Moon (Q)',
+    tutorialDodgeHint: 'Watch for the low blade wave that travels toward you.',
+    tutorialJumpNow: 'Jump now!',
+    tutorialJumpNowHint: 'Tap JUMP or press {jump} to resume the fight.',
+    tutorialDodgeAir: 'Jump over the blade wave',
+    tutorialDodgeAirHint: 'A jump clears the low Crescent Moon.',
+    tutorialDuel: 'Win the practice fight',
+    tutorialDuelHint: 'You dodged Crescent Moon. Use basic attacks and skills to defeat Kaiken.',
+    tutorialDefeat: 'Kaiken defeated you',
+    tutorialDefeatHint: 'Jump over Crescent Moon and counterattack after you land.',
+    tutorialRetry: 'Try again',
     tutorialComplete: 'Tutorial complete',
-    tutorialCompleteHint:
-      'In a match, work with your teammate to take down the wagon and dodge its lightning.',
+    tutorialCompleteHint: 'You defeated Kaiken and won the practice fight.',
     trainingDummy: 'Training dummy',
     trainingChangeHero: 'Switch runner',
     trainingLastDamage: 'Last hit',

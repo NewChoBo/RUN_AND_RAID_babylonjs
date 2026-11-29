@@ -15,7 +15,7 @@ import { createRaidEndingView, raidVisualRunnerPosition } from './arena/raid-end
 import { presentRaidTakeoffs } from '../../../features/raid/battle/raid-jump-view.ts';
 import { createRaidWagonVisual } from './arena/raid-wagon-visual.ts';
 import { raidMaterial } from './effects/raid-material.ts';
-import type { RaidHealthChange } from '../../../game/raid/raid-view.ts';
+import { raidHasWagon, type RaidHealthChange } from '../../../game/raid/raid-view.ts';
 import { createRaidActor } from './actors/raid-actor.ts';
 import { createRaidTrainingDummy } from '../../../features/raid/training/raid-training-dummy.ts';
 import { createRaidTrainingGallery } from '../../../features/raid/training/raid-training-gallery.ts';
@@ -257,7 +257,8 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     const flash =
       Math.max(0, 1 - (frameTick - lastHit) / 3) * (reducedMotion.matches ? 0.22 : 0.65);
     const wreckTicks = match.result?.reason === 'destruction' ? endingTicks : undefined;
-    if (!match.training) wagon.draw(carriage, roadTick, flash, wreckTicks);
+    const wagonActive = raidHasWagon(match);
+    if (wagonActive) wagon.draw(carriage, roadTick, flash, wreckTicks);
     const positions = view.runners.map((r) => raidVisualRunnerPosition(r, subtick, !!ending));
     const runnerPosition = ending
       ? raidVisualRunnerPosition(match.runners[slot]!, 0, true)
@@ -281,9 +282,9 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     if (displayedMatch !== match) {
       pullback = 0;
       alliedBodies.length = rivalBodies.length = 0;
-      wagon.setVisible(!match.training);
+      wagon.setVisible(wagonActive);
       practiceDummy?.hide();
-      if (!match.training) rivalBodies.push(wagon.body);
+      if (wagonActive) rivalBodies.push(wagon.body);
       for (const actor of actors.values()) actor.hide();
       activeActors.length = 0;
       for (const { hero, slot: target, team } of view.runners) {
@@ -343,7 +344,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     drawStatus(view, positions, subtick, localTeam, barHeight, reducedMotion.matches);
     drawTeamPings(view, positions, subtick, slot, barHeight, carriage, boss ? 5.85 : 4.4);
     const hazard = view.hazard;
-    if (boss && !match.training && wreckTicks === undefined) {
+    if (boss && wagonActive && wreckTicks === undefined) {
       const elapsed = hazard ? view.tick + subtick - hazard.startedAt : 0;
       const timing = hazard && RAID_COUNTERS[hazard.kind];
       const windupTicks = hazard?.windupTicks ?? timing?.windup ?? 0;

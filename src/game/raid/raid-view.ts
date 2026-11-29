@@ -199,13 +199,15 @@ export function raidRespawnProtected(
 export type RaidRunner = Readonly<Omit<Runner, 'cooldowns'>> & {
   readonly cooldowns: readonly number[];
 };
+export interface RaidTraining {
+  dummySlot: number | null;
+  lastDamage: number;
+  totalDamage: number;
+  tutorial?: true;
+}
+
 export interface RaidView {
-  readonly training?: Readonly<{
-    dummySlot: number;
-    lastDamage: number;
-    totalDamage: number;
-    tutorial?: true;
-  }>;
+  readonly training?: Readonly<RaidTraining>;
   readonly homingShots: readonly RaidHomingShot[];
   readonly healingFlights: readonly RaidHealingFlight[];
   readonly healthChanges: readonly RaidHealthChange[];
@@ -220,6 +222,10 @@ export interface RaidView {
   readonly tick: number;
   readonly result: Readonly<{ reason: 'destruction' | 'time'; winner: Team | 'draw' }> | null;
   readonly hazard: RaidCounter | null;
+}
+
+export function raidHasWagon(view: Pick<RaidView, 'training'>) {
+  return !view.training;
 }
 
 export function activeTeamCall(view: RaidView, team: Team) {

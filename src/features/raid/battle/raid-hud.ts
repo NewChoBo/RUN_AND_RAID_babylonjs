@@ -43,6 +43,7 @@ interface RaidActions extends RaidAimActions {
   pause(): void;
   resume(): void;
   retry(): void;
+  retryTutorial(): void;
   leave(): void;
   jump(held?: boolean): void;
   steer(side: number, brake: number): void;
@@ -334,7 +335,7 @@ export function createRaidHud(
     updateHealthAndSkills,
     drawCombatNumbers,
     setTutorial(step: RaidTutorialStep) {
-      tutorialPanel ??= createRaidTutorialHud(root, actions.leave);
+      tutorialPanel ??= createRaidTutorialHud(root, actions.leave, actions.retryTutorial);
       tutorialPanel(step);
     },
     reset() {

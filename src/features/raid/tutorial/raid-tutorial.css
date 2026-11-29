@@ -43,7 +43,13 @@
 .raid-hud[data-tutorial='aim'] [data-skill='bolt']:enabled,
 .raid-hud[data-tutorial='skill'] [data-skill='pulse']:enabled,
 .raid-hud[data-tutorial='ultimate'] [data-skill='fury']:enabled,
-.raid-hud[data-tutorial='jump'] .raid-jump:enabled {
+.raid-hud[data-tutorial='dodgeJump'] .raid-jump:enabled {
   outline: 2px solid #ffe39b;
   outline-offset: 3px;
+}
+.raid-hud[data-tutorial='dodgeJump'] .raid-tutorial {
+  border-color: #ffe39b;
+}
+.raid-hud[data-tutorial='dodgeJump'] .raid-skills {
+  opacity: 0.45;
 }

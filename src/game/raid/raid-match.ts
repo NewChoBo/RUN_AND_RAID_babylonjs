@@ -8,6 +8,7 @@ import {
 } from '../../content/raid/draft/draft-loadout.ts';
 import { isGearPage } from '../../content/raid/draft/equipment.ts';
 import { raidAttackEffect } from '../../content/raid/balance/attack-effects.ts';
+import { RAID_TUTORIAL_DUEL } from '../../content/raid/battle/tutorial-duel.ts';
 import {
   attackTiming,
   projectileReleaseTicks,
@@ -62,7 +63,7 @@ import {
   raidSkillCooldown,
 } from './heroes/hero-catalog.ts';
 import type { RaidHero } from './heroes/hero-id.ts';
-import type { HeroCombat, HeroView, RaidHeroRuntime } from './heroes/hero-definition.ts';
+import type { HeroCombat, HeroStats, HeroView, RaidHeroRuntime } from './heroes/hero-definition.ts';
 import { castInput, resolveSkill, type TargetRead } from './skills/skill-targeting.ts';
 import { LastAim } from './skills/last-aim.ts';
 import {
@@ -87,13 +88,14 @@ import {
   raidRunnerHeight,
   raidRunnerPositionAfter,
 } from './movement/runner-motion.ts';
-import { enemySlots, raidRespawnProtected, type RaidPing } from './raid-view.ts';
+import { enemySlots, raidHasWagon, raidRespawnProtected, type RaidPing } from './raid-view.ts';
 import type {
   RaidAction,
   RaidAim,
   RaidPoint,
   RaidRunner,
   RaidTarget,
+  RaidTraining,
   RaidView,
   Runner,
   Skill,
@@ -173,9 +175,10 @@ const makeRunner = (
   slot: number,
   view: () => HeroView,
   rageLoadout: RaidBattleLoadout,
+  statOverrides?: Partial<HeroStats>,
 ): Runner => {
   const modifiers = draftModifiers(hero, rageLoadout);
-  const stats = raidBattleStats(hero, modifiers);
+  const stats = { ...raidBattleStats(hero, modifiers), ...statOverrides };
   return {
     spin: null,
     get spinTicks() {
@@ -236,7 +239,8 @@ const makeRunner = (
 
 /** The authority advances exactly one tick per step. All damage in a tick resolves together. */
 export class RaidMatch implements RaidView {
-  #training?: { dummySlot: number; lastDamage: number; totalDamage: number; tutorial?: true };
+  #training?: RaidTraining;
+  #guidedDuel = false;
   get training(): RaidView['training'] {
     return this.#training;
   }
@@ -260,12 +264,26 @@ export class RaidMatch implements RaidView {
     };
     return match;
   }
+  static tutorialDuel(playerAspect?: () => number, guided = true) {
+    const { opponent, opponentSlot, opponentStats } = RAID_TUTORIAL_DUEL;
+    const match = new RaidMatch(['hammer', opponent], playerAspect, [], undefined, {
+      [opponentSlot]: opponentStats,
+    });
+    Object.assign(match.#runners[0]!, { x: 0, z: RAID_FRONT_Z - (guided ? 7 : 3) });
+    Object.assign(match.#runners[opponentSlot]!, { x: 0.65, z: RAID_FRONT_Z, team: 1 });
+    match.#training = { dummySlot: null, lastDamage: 0, totalDamage: 0, tutorial: true };
+    match.#guidedDuel = guided;
+    return match;
+  }
   placeTutorialDummy(slot: number) {
-    if (!this.#training?.tutorial) return;
+    if (!this.#training?.tutorial || this.#training.dummySlot === null) return;
     const player = this.#runners[slot]!;
     const dummy = this.#runners[this.#training.dummySlot]!;
     const offset = player.x > RAID_RUN_LIMIT_X - 1 ? -0.8 : 0.8;
     dummy.x = player.x + offset;
+  }
+  startTutorialFight() {
+    this.#guidedDuel = false;
   }
   readonly rulesVersion: number;
   readonly #runners: Runner[];
@@ -324,6 +342,7 @@ export class RaidMatch implements RaidView {
     playerAspect: () => number = () => standardAspect,
     loadouts: readonly RaidBattleLoadout[] = [],
     rulesVersion: number = RAID_RULES_VERSION,
+    statOverrides?: Readonly<Partial<Record<number, Partial<HeroStats>>>>,
   ) {
     this.rulesVersion = rulesVersion;
     this.#boss = new RaidBoss(rulesVersion);
@@ -343,6 +362,7 @@ export class RaidMatch implements RaidView {
         slot,
         () => this.#heroes[slot]!.events.view ?? emptyView,
         battleLoadout(id, loadouts[slot], rulesVersion),
+        statOverrides?.[slot],
       ),
     );
     this.#contexts = this.#runners.map((r) => this.#combat(r));
@@ -418,7 +438,7 @@ export class RaidMatch implements RaidView {
     return startRaidJump(r, held === true);
   }
   #position(r: Runner, target: RaidTarget, from: RaidPoint = r): RaidPoint | Runner | undefined {
-    if (target === 'wagon') return this.#training ? undefined : wagonContact(from, this.tick);
+    if (target === 'wagon') return raidHasWagon(this) ? wagonContact(from, this.tick) : undefined;
     const other = this.#runners[target];
     return other && other.team !== r.team && !other.respawn ? other : undefined;
   }
@@ -523,7 +543,7 @@ export class RaidMatch implements RaidView {
       height: raidRunnerHeight,
       targetPoint: (id, from = r) => {
         if (id !== 'wagon') return this.#runners[id] ?? null;
-        if (this.#training) return null;
+        if (!raidHasWagon(this)) return null;
         const nearest = wagonContact(from, this.tick);
         return this.#visibleWagonSide(r, nearest, raidAimPullback('target')) ?? nearest;
       },
@@ -848,7 +868,7 @@ export class RaidMatch implements RaidView {
     }
     this.#faceNewActions(firstCue, facing);
     if (facing !== undefined && r.dash && r.dash !== previousDash) r.dash.facing = facing;
-    if (spendRage && !this.#training) r.rage = 0;
+    if (spendRage && this.#training?.dummySlot == null) r.rage = 0;
     hero.events.onCast?.(c, skill);
     if (this.rulesVersion >= RAID_CAST_TIMING_VERSION)
       r.basic = Math.max(r.basic, skillRecoveryTicks(r.hero, skill));
@@ -895,7 +915,7 @@ export class RaidMatch implements RaidView {
   }
   #basicTarget(r: Runner, target: RaidTarget) {
     if (target === 'wagon') {
-      if (this.#training || r.walkBackward) return;
+      if (!raidHasWagon(this) || r.walkBackward) return;
       const point = wagonSectorContact(r, this.tick, RAID_BASIC_HALF_ANGLE);
       return point ? this.#visibleWagonSide(r, point) : undefined;
     }
@@ -1004,6 +1024,7 @@ export class RaidMatch implements RaidView {
         this.#impact(r, skill, 'land', center);
       } else if (
         !r.trainingDummy &&
+        !this.#guidedDuel &&
         !r.respawn &&
         !r.leap &&
         !r.basic &&
@@ -1031,7 +1052,8 @@ export class RaidMatch implements RaidView {
       if (!r.respawn) events.onBeforeHits?.(combat);
       events.advanceProjectiles?.(combat);
     }
-    if (!this.#training) this.#boss.step(this.#tick, this.runners, raidRunnerHeight, this.#bossHit);
+    if (raidHasWagon(this))
+      this.#boss.step(this.tick, this.runners, raidRunnerHeight, this.#bossHit);
     if (previous)
       this.#projectiles.step(
         this.runners,
@@ -1043,7 +1065,7 @@ export class RaidMatch implements RaidView {
           if (!this.#heroes[slot]!.events.onProjectileContact?.(c, target, skill))
             c.strike(target, hit, skill);
         },
-        !this.#training,
+        raidHasWagon(this),
       );
     this.#homingShots.step(this.#contexts, this.runners, this.tick);
     this.#fields.step(this.tick, this.#contexts);
