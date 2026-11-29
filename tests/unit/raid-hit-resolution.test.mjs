@@ -43,6 +43,45 @@ test('armor and magic resistance use the damage school of each impact, including
   assert.equal(impact(1, 'wagon', { skill: 0 }), 100);
 });
 
+test('a contact records its skill, mitigation and barrier absorption separately from lost HP', () => {
+  const { runners } = new RaidMatch(['flare', 'rildin', 'hammer', 'jade']);
+  const target = runners[2];
+  const hits = new RaidHitResolution(
+    runners.map((self) => ({ self, stats: HEROES[self.hero], controlImmune: () => false })),
+    () => ({}),
+    () => {},
+  );
+  const hp = target.hp;
+  target.barrier = { amount: 70, until: 10 };
+  hits.enqueue({ from: 0, target: 2, skill: 0, amount: 100 });
+  hits.resolve(1);
+  assert.equal(target.hp, hp);
+  assert.equal(target.rage, 0);
+  assert.equal(target.barrier.amount, 4);
+  hits.enqueue({ from: 0, target: 2, amount: 100 });
+  hits.resolve(2);
+  assert.equal(target.hp, hp - 54);
+  assert.equal(target.barrier, null);
+  assert.deepEqual(
+    hits.healthChanges.map(
+      ({ tick, skill, visual, school, beforeDefense, afterDefense, absorbed, amount }) => [
+        tick,
+        skill,
+        visual,
+        school,
+        beforeDefense,
+        afterDefense,
+        absorbed,
+        amount,
+      ],
+    ),
+    [
+      [1, 0, 'fire', 'magic', 100, 66, 66, 0],
+      [2, 'basic', 'fire', 'physical', 100, 58, 4, -54],
+    ],
+  );
+});
+
 function stageDefenseFight(heroes) {
   const match = new RaidMatch(heroes);
   for (const r of match.runners)

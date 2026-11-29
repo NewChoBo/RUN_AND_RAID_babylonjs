@@ -139,6 +139,36 @@ test('local contact lights and silhouettes follow the age of each hit and settle
   assert.equal(scene.materials.length, materialCount);
 });
 
+test('a fully absorbed hit still renders its elemental contact and a shield halo', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidHitEffects(scene, createFlameMaterial(scene));
+  const { runners } = new RaidMatch();
+  const healthChanges = [
+    {
+      visual: 'ice',
+      tick: 2,
+      from: 0,
+      target: 2,
+      amount: 0,
+      absorbed: 12,
+      x: 2,
+      z: 3,
+      elevation: 0,
+    },
+  ];
+  draw({ runners, tick: 1, healthChanges }, 0, 0, false);
+  assert.equal(scene.meshes.length, 0);
+  draw({ runners, tick: 2, healthChanges }, 0, 0, false);
+  assert.ok(scene.getMeshByName('ice hit').isEnabled());
+  const halo = scene.getMeshByName('impact glint');
+  assert.ok(halo.isEnabled());
+  assert.match(halo.material.name, /halo/);
+  draw({ runners, tick: 6, healthChanges }, 0, 0, false);
+  assert.ok(!halo.isEnabled());
+});
+
 test('Magnus magnetic field keeps its magic hit when a shield taunt is cast in the same fight', () => {
   const match = new RaidMatch(['magnus', 'froze', 'hammer', 'kali']);
   for (const r of match.runners) Object.assign(r, { x: r.slot * 0.4, z: 1, basic: 999 });

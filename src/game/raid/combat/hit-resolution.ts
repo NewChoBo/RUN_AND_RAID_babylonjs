@@ -1,6 +1,6 @@
 import { raidRageGain } from '../../../content/raid/rage.ts';
 import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/impact-feedback.ts';
-import { raidChampionDamage } from '../../../content/raid/defenses.ts';
+import { raidChampionDamage, raidDamageSchool } from '../../../content/raid/defenses.ts';
 import { raidAttackEffect, type RaidAttackVisual } from '../../../content/raid/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../heroes/hero-definition.ts';
 import {
@@ -70,21 +70,26 @@ export class RaidHitResolution {
     hit: Contact,
     amount: number,
     visual: RaidAttackVisual,
-    displayTick?: number,
+    details: Pick<
+      RaidHealthChange,
+      'displayTick' | 'absorbed' | 'school' | 'beforeDefense' | 'afterDefense'
+    > = {},
   ) {
-    if (!amount) return;
+    if (!amount && !details.absorbed) return;
     const { from, target } = hit;
+    const damage = amount < 0 || !!details.absorbed;
     const runner = target === 'wagon' ? undefined : this.contexts[target]!.self;
     // Only a runner can damage the wagon. Keep the point on the hull nearest the attack.
     const { x, z } = hit.contact ?? runner ?? wagonContact(this.contexts[from!]!.self, tick);
     this.#changes.push({
       tick,
-      ...(displayTick !== undefined && { displayTick }),
+      ...details,
       from,
       target,
       amount,
       visual,
-      ...(amount < 0 && { impact: impactWeight(hit, -amount) }),
+      ...(damage && { impact: impactWeight(hit, -amount) }),
+      ...(damage && from !== null && { skill: hit.skill ?? 'basic' }),
       x,
       z,
       elevation: runner ? raidRunnerHeight(runner) : 0,
@@ -94,7 +99,13 @@ export class RaidHitResolution {
     const { self, stats } = this.contexts[target]!;
     const healed = Math.min(amount, stats.hp - self.hp);
     self.hp += healed;
-    this.#record(tick, { from: from.slot, target }, healed, 'heal', displayTick);
+    this.#record(
+      tick,
+      { from: from.slot, target },
+      healed,
+      'heal',
+      displayTick === undefined ? undefined : { displayTick },
+    );
   }
   #sendRecovery(tick: number, killer: Runner, victim: Runner, ally: Runner) {
     if (victim.team === killer.team || ally.team !== killer.team || ally.respawn || ally.hp <= 0)
@@ -165,21 +176,26 @@ export class RaidHitResolution {
         continue;
       }
       if (!victim) continue;
-      const resisted =
+      const school =
         attacker && attacker.team !== victim.team && effect
+          ? raidDamageSchool(effect.damage)
+          : undefined;
+      const resisted =
+        school && attacker
           ? raidChampionDamage(
               victim.hero,
-              effect.damage,
+              school,
               base,
               modifiers[victim.slot],
               modifiers[attacker.slot],
             )
           : base;
       let remaining = this.events(victim.slot).onIncomingDamage?.(resisted) ?? resisted;
+      let absorbed = 0;
       if (!hit.rule?.piercesShield) {
         if (victim.shield) remaining = Math.ceil(remaining / 2);
         if (victim.barrier) {
-          const absorbed = Math.min(remaining, victim.barrier.amount);
+          absorbed = Math.min(remaining, victim.barrier.amount);
           victim.barrier.amount -= absorbed;
           remaining -= absorbed;
           if (!victim.barrier.amount) victim.barrier = null;
@@ -189,7 +205,10 @@ export class RaidHitResolution {
       const damage = victim.trainingDummy ? remaining : Math.min(victim.hp, remaining);
       victim.hp -= damage;
       if (victim.trainingDummy && victim.hp <= 0) victim.hp = this.contexts[victim.slot]!.stats.hp;
-      this.#record(tick, hit, -damage, visual);
+      this.#record(tick, hit, damage ? -damage : 0, visual, {
+        ...(absorbed > 0 && { absorbed }),
+        ...(school && { school, beforeDefense: base, afterDefense: resisted }),
+      });
       if (attacker && hit.designated && damage > 0) attacker.lastStrike = victim.slot;
       chargeRageFromDamage(victim, damage);
       const contributors = this.#contributors[victim.slot]!;

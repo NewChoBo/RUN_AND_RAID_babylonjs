@@ -72,7 +72,36 @@ test('Froze stuns both rivals before the delayed slow becomes visible, then clea
   assert.equal(visible('slow')[0].rotation.y, still);
   while (match.runners[2].slowed) match.step();
   draw(match);
+  assert.equal(visible('slow').length, 0);
+  assert.equal(visible('frostbite').length, 2);
+  const expires = match.runners[0].heroView.frostbiteUntil.get(2);
+  while (match.tick < expires) match.step();
+  draw(match);
   assert.equal(scene.meshes.filter((m) => m.isEnabled()).length, 0);
+});
+
+test('the lance applies the mark on contact and keeps it visible after the slow expires', (t) => {
+  const { draw, visible, positions } = field(t);
+  const match = new RaidMatch(['froze', 'jade', 'hammer', 'longshot']);
+  for (const [slot, runner] of match.runners.entries())
+    Object.assign(runner, positions[slot], { basic: 9999 });
+  assert.ok(match.cast(0, 0, 2));
+  draw(match);
+  assert.equal(visible('frostbite').length, 0);
+  while (!match.healthChanges.some((hit) => hit.target === 2) && match.tick < 25) match.step();
+  draw(match);
+  assert.equal(visible('frostbite').length, 1);
+  assert.equal(visible('slow').length, 1);
+  const mark = visible('frostbite')[0];
+  assert.equal(mark.billboardMode, Mesh.BILLBOARDMODE_ALL);
+  while (match.runners[2].slowed) match.step();
+  draw(match);
+  assert.equal(visible('frostbite')[0], mark);
+  assert.equal(visible('slow').length, 0);
+  const expires = match.runners[0].heroView.frostbiteUntil.get(2);
+  while (match.tick < expires) match.step();
+  draw(match);
+  assert.equal(visible('frostbite').length, 0);
 });
 
 test('status cues follow the player in the air, coexist and vanish on concealment, death, result or reset', (t) => {

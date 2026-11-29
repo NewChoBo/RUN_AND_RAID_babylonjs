@@ -58,7 +58,9 @@ test('an absorbed Drizz Q passes its skin hand to the moving victim and releases
   assert.ok(flightMist.isEnabled() && flightMist.position.z < flightHand.position.z);
   while (!victim.displacement && match.tick < 30) match.step();
   assert.equal(victim.displacement?.from, 0);
-  assert.ok(!match.healthChanges.some((hit) => hit.target === victim.slot));
+  const contact = match.healthChanges.find((hit) => hit.target === victim.slot);
+  assert.equal(contact?.amount, 0);
+  assert.ok(contact.absorbed > 0);
   drawAt(0);
   assert.equal(scene.getMeshByName('Drizz grasp mist'), null);
   assert.equal(scene.getMeshByName('Drizz grasping hand'), null);

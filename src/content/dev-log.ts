@@ -1,6 +1,12 @@
 // Use the change's commit time in KST (YYYY-MM-DDTHH:mm+09:00), newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T10:46+09:00',
+    tag: 'arena',
+    title: '발밑 방향 표시와 동상·보호막 피격 개선',
+    body: '같은 방향의 화살표는 발밑 링에 겹쳐 표시합니다. 동상은 감속이 끝난 뒤에도 별도 표식으로 남습니다. 피해를 보호막이 전부 흡수해도 접촉 효과와 보호막 섬광이 보입니다.',
+  },
+  {
     updatedAt: '2026-11-29T10:26+09:00',
     tag: 'arena',
     title: '플레어·어비스·프로즈 Q 발사 시점 조정',

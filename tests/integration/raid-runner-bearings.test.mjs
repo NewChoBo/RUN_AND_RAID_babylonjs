@@ -79,9 +79,11 @@ test('foot arrows track the displayed bearings of all three runners from either 
   for (const slot of [0, 1, 3]) checkDirection(arrow(slot), positions[2], positions[slot]);
 });
 
-test('runners on the same rear bearing remain distinguishable without changing their headings', (t) => {
+test('overlapping rear bearings stay on the foot ring and retain their headings', (t) => {
   const { positions, draw, arrow, visible } = field(t);
   const local = positions[0];
+  draw();
+  const radius = checkDirection(arrow(1), local, positions[1]);
   for (const slot of [1, 2, 3]) positions[slot] = { x: local.x, z: local.z - slot * 4 };
   for (const offset of [0, 0.2]) {
     // The last enemy crosses the -PI/+PI seam beside the other rear-facing arrowheads.
@@ -89,9 +91,11 @@ test('runners on the same rear bearing remain distinguishable without changing t
     positions[3].x = local.x + offset;
     draw();
     assert.equal(visible().length, 3);
-    const radii = [1, 2, 3].map((slot) => checkDirection(arrow(slot), local, positions[slot]));
-    radii.sort((a, b) => a - b);
-    assert.ok(radii[1] - radii[0] > 0.05 && radii[2] - radii[1] > 0.05);
+    assert.ok(arrow(2).alphaIndex > arrow(1).alphaIndex);
+    for (const slot of [1, 2, 3]) {
+      const actual = checkDirection(arrow(slot), local, positions[slot]);
+      assert.ok(Math.abs(actual - radius) < 1e-6);
+    }
   }
 });
 

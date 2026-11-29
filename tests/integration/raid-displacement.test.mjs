@@ -41,10 +41,9 @@ test('shielded pushes keep the body continuous on a second hit and settle at the
   target.barrier = { amount: 100, until: 100 };
   assert.ok(m.cast(0, 0));
   m.step();
-  assert.equal(
-    m.healthChanges.some((hit) => hit.target === target.slot),
-    false,
-  );
+  const contact = m.healthChanges.find((hit) => hit.target === target.slot);
+  assert.equal(contact?.amount, 0);
+  assert.ok(contact.absorbed > 0);
   assert.equal(target.z, 4.5);
   assert.equal(target.displacement.from, 0);
   assert.equal(raidVisualRunnerPosition(target, 0, false).z, 2);

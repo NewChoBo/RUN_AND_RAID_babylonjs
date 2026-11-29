@@ -46,7 +46,9 @@ function drawImpactGlint(
   }
   accent.intensity = intensity;
   const glint = accent.mesh;
-  glint.material = raidLightMaterial(scene, attackColors[hit.visual], 'glint');
+  glint.material = hit.amount
+    ? raidLightMaterial(scene, attackColors[hit.visual], 'glint')
+    : raidLightMaterial(scene, '#74cef5', 'halo');
   glint.position.copyFrom(body.position);
   glint.position.z -= 0.08;
   const size = (heavy ? heavyWidth : lightWidth) * (0.7 + 0.3 * life);
@@ -169,7 +171,7 @@ export function createRaidHitEffects(scene: Scene, fire: StandardMaterial) {
       // Boss discharges and positive health changes already have their own contact effects.
       if (
         view.result ||
-        hit.amount >= 0 ||
+        (hit.amount >= 0 && !hit.absorbed) ||
         hit.from === null ||
         kind === 'heal' ||
         kind === 'support'

@@ -28,7 +28,14 @@ const grades = {
   rime: [3, 2],
 } as const satisfies Record<HeroKit, readonly [physical: Grade, magic: Grade]>;
 
-export function raidDefensePercent(hero: RaidHero, type: 'physical' | 'magic') {
+export type RaidDamageSchool = 'physical' | 'magic';
+
+export function raidDamageSchool(type: RaidAttackEffect['damage']): RaidDamageSchool {
+  // Unclassified hits use armor regardless of their visual effect.
+  return type === 'magic' ? 'magic' : 'physical';
+}
+
+export function raidDefensePercent(hero: RaidHero, type: RaidDamageSchool) {
   return reduction[grades[heroKit(hero)][type === 'magic' ? 1 : 0]];
 }
 
@@ -45,8 +52,7 @@ export function raidChampionDamage(
   defender?: RaidDefenseModifiers,
   attacker?: RaidDefenseModifiers,
 ) {
-  // Ordinary attacks and other unclassified hits use armor regardless of their visual effect.
-  const school = type === 'magic' ? 'magic' : 'physical';
+  const school = raidDamageSchool(type);
   const percent = raidDefensePercent(hero, school);
   const bonus = (school === 'physical' ? defender?.armor : defender?.magicResistance) ?? 0;
   const penetration = school === 'magic' ? (attacker?.magicPenetrationPercent ?? 0) : 0;

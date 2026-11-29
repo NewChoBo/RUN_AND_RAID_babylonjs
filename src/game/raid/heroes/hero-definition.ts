@@ -63,6 +63,8 @@ export interface HeroView {
   readonly shieldMode?: boolean;
   readonly iceCrystals?: number;
   readonly iceBladesUntil?: number;
+  /** Expiry per target, owned by the runner who applied the mark. */
+  readonly frostbiteUntil?: ReadonlyMap<RaidTarget, number>;
   readonly orbTicks?: number;
   readonly poisonArmed?: boolean;
   readonly comboPoints?: number;

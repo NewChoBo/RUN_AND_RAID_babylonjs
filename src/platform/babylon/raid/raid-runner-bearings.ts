@@ -9,7 +9,6 @@ import { raidMaterial } from './raid-material.ts';
 const ringRadius = (RAID_TEAM_RING_DIAMETER * RAID_RUNNER_SCALE) / 2;
 const headLength = 0.24;
 const allyScale = 1.28;
-const overlapping = Math.cos(Math.PI / 8);
 
 export function createRunnerBearings(scene: Scene) {
   const ally = raidMaterial(scene, 'allied runner bearing', '#a5ed31', 1);
@@ -17,7 +16,7 @@ export function createRunnerBearings(scene: Scene) {
   for (const material of [ally, enemy]) {
     material.disableLighting = true;
     material.backFaceCulling = false;
-    // Sort after the translucent aim guides while retaining depth against the runner and road.
+    // Blend while preserving depth against the runner and road.
     material.transparencyMode = Material.MATERIAL_ALPHABLEND;
   }
   const head = new VertexData();
@@ -26,13 +25,10 @@ export function createRunnerBearings(scene: Scene) {
   const markers = Array.from({ length: RAID_ROOM_CAPACITY }, (_, slot) => {
     const mesh = new Mesh('runner bearing ' + slot, scene);
     head.applyToMesh(mesh);
-    // Babylon uses Number.MAX_VALUE as the default transparent draw order.
-    mesh.alphaIndex = Infinity;
     mesh.isPickable = false;
     mesh.setEnabled(false);
     return mesh;
   });
-  const outerRadii = new Float32Array(markers.length);
   return (
     view: RaidView,
     positions: readonly RaidPoint[],
@@ -44,7 +40,6 @@ export function createRunnerBearings(scene: Scene) {
     const origin = raidCorpsePose(local, subtick) ?? positions[slot]!;
     for (const [index, marker] of markers.entries()) {
       const target = view.runners[index];
-      outerRadii[index] = 0;
       if (
         !active ||
         !target ||
@@ -62,23 +57,16 @@ export function createRunnerBearings(scene: Scene) {
         marker.setEnabled(false);
         continue;
       }
-      const yaw = Math.atan2(dx, dz);
-      let radius = ringRadius;
-      // Stack aligned arrows along their true bearings so a rearward shot still lines up.
-      for (let i = 0; i < index; i++) {
-        if (outerRadii[i]! > 0 && Math.cos(markers[i]!.rotation.y - yaw) > overlapping)
-          radius = Math.max(radius, outerRadii[i]! + 0.035);
-      }
       const friendly = target.team === local.team;
-      const scale = friendly ? allyScale : 1;
-      outerRadii[index] = radius + headLength * scale;
       marker.material = friendly ? ally : enemy;
-      marker.scaling.setAll(scale);
-      marker.rotation.y = yaw;
+      // Keep enemies visible over allied arrows and the aim guide when they overlap.
+      marker.alphaIndex = friendly ? Number.MAX_VALUE : Infinity;
+      marker.scaling.setAll(friendly ? allyScale : 1);
+      marker.rotation.y = Math.atan2(dx, dz);
       marker.position.set(
-        origin.x + (radius * dx) / distance,
+        origin.x + (ringRadius * dx) / distance,
         0.085,
-        origin.z + (radius * dz) / distance,
+        origin.z + (ringRadius * dz) / distance,
       );
       marker.setEnabled(true);
     }

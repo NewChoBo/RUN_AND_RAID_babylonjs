@@ -21,8 +21,13 @@ export const iceBlades = {
 
 class Frostbite implements HeroEvents {
   private recharge = 3 * RAID_HZ;
-  readonly view = { iceCrystals: ICE_CRYSTAL_CAPACITY, guardUntil: 0, iceBladesUntil: 0 };
   readonly chilledUntil = new Map<number | 'wagon', number>();
+  readonly view = {
+    iceCrystals: ICE_CRYSTAL_CAPACITY,
+    guardUntil: 0,
+    iceBladesUntil: 0,
+    frostbiteUntil: this.chilledUntil,
+  };
   onCast(_c: HeroCombat, skill: number) {
     if (skill < 3) this.view.iceCrystals -= skill === 1 ? 2 : 1;
   }

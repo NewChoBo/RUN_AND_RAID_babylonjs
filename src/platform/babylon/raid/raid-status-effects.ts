@@ -6,8 +6,8 @@ import { raidMaterial } from './raid-material.ts';
 
 type Point = [number, number, number];
 type Stroke = [number, number][];
-const glyphs: Record<'silence' | 'taunt' | 'blind', Stroke[]> = {
-  // A crossed speech bubble, an anger mark and a closed eye.
+const glyphs: Partial<Record<Status, Stroke[]>> = {
+  // A crossed speech bubble, an anger mark, a closed eye and an ice crystal.
   silence: [
     [
       [-0.2, 0.13],
@@ -67,6 +67,25 @@ const glyphs: Record<'silence' | 'taunt' | 'blind', Stroke[]> = {
       [0.18, -0.12],
     ],
   ],
+  frostbite: [
+    [
+      [-0.17, -0.01],
+      [0.02, 0.24],
+      [0.17, 0.015],
+      [-0.02, -0.22],
+      [-0.17, -0.01],
+    ],
+    [
+      [0.02, 0.24],
+      [0.055, -0.025],
+      [-0.02, -0.22],
+    ],
+    [
+      [-0.17, -0.01],
+      [0.055, -0.025],
+      [0.17, 0.015],
+    ],
+  ],
 };
 const colors = {
   stun: '#ffffff',
@@ -75,6 +94,7 @@ const colors = {
   silence: '#e3a5ff',
   taunt: '#ff8364',
   blind: '#cfbeff',
+  frostbite: '#bcf4ff',
 };
 type Status = keyof typeof colors;
 const statuses = Object.keys(colors) as Status[];
@@ -88,8 +108,9 @@ function makeStatusMesh(scene: Scene, kind: Status) {
     for (const point of points) positions.push(...point);
     for (let i = 2; i < points.length; i++) indices.push(base, base + i - 1, base + i);
   }
-  if (kind === 'silence' || kind === 'taunt' || kind === 'blind') {
-    for (const stroke of glyphs[kind]) {
+  const strokes = glyphs[kind];
+  if (strokes) {
+    for (const stroke of strokes) {
       for (let i = 1; i < stroke.length; i++) {
         const [x, y] = stroke[i - 1]!;
         const [endX, endY] = stroke[i]!;
@@ -165,8 +186,7 @@ function makeStatusMesh(scene: Scene, kind: Status) {
   material.backFaceCulling = false;
   mesh.material = material;
   mesh.isPickable = false;
-  if (kind === 'silence' || kind === 'taunt' || kind === 'blind')
-    mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
+  if (strokes) mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
   return mesh;
 }
 
@@ -180,6 +200,7 @@ export function createRaidStatusEffects(scene: Scene) {
     silence: false,
     taunt: false,
     blind: false,
+    frostbite: false,
   };
   return (
     view: RaidView,
@@ -210,7 +231,14 @@ export function createRaidStatusEffects(scene: Scene) {
       active.silence = r.silenced > 0;
       active.taunt = (r.taunt?.until ?? 0) > view.tick;
       active.blind = r.blindUntil > view.tick;
-      const glyphCount = Number(active.silence) + Number(active.taunt) + Number(active.blind);
+      active.frostbite = view.runners.some(
+        (source) => (source.heroView.frostbiteUntil?.get(slot) ?? 0) > view.tick,
+      );
+      const glyphCount =
+        Number(active.silence) +
+        Number(active.taunt) +
+        Number(active.blind) +
+        Number(active.frostbite);
       let glyphX = (1 - glyphCount) * 0.27;
       const point = positions[slot]!;
       const height = raidRunnerHeight(r, subtick);

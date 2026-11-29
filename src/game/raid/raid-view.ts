@@ -1,5 +1,6 @@
 import type { RaidRageLoadout } from '../../content/raid/rage.ts';
 import type { RaidAttackVisual } from '../../content/raid/attack-effects.ts';
+import type { RaidDamageSchool } from '../../content/raid/defenses.ts';
 import type { SkillKind } from './skills/skill-rule.ts';
 import type { AirMovement } from './air-movement.ts';
 import type { HeroView } from './heroes/hero-definition.ts';
@@ -48,9 +49,15 @@ export const enemySlots = [
 type RaidCall = Readonly<
   { from: number; until: number } & ({ target: RaidTarget } | { movement: RaidMovementPing })
 >;
-/** Effective HP delta at the impact position, in the wagon frame. A null source is the boss. */
+/** Effective HP delta and barrier absorption at contact. A null source is the boss. */
 export interface RaidHealthChange extends Readonly<RaidPoint> {
   readonly visual: RaidAttackVisual;
+  readonly skill?: Skill | 'basic';
+  /** Which defense applies to the contact. Wagon and boss hits bypass runner defenses. */
+  readonly school?: RaidDamageSchool;
+  readonly beforeDefense?: number;
+  readonly afterDefense?: number;
+  readonly absorbed?: number;
   /** Presentation weight of damage that reached HP after defense and absorption. */
   readonly impact?: 'light' | 'heavy' | 'repeated';
   readonly tick: number;

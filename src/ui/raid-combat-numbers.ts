@@ -29,6 +29,7 @@ export function createRaidCombatNumbers(parent: HTMLElement) {
     const stacks = new Map<RaidHealthChange['target'], number>();
     for (let i = changes.length - 1; i >= 0; i--) {
       const change = changes[i]!;
+      if (!change.amount) continue;
       const displayTick = change.displayTick ?? change.tick;
       if (tick < displayTick) continue;
       if (change.from !== slot && change.target !== slot) continue;
