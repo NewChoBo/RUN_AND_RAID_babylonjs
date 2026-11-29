@@ -16,7 +16,7 @@ import {
   type RaidTarget,
 } from '../game/raid/raid-match.ts';
 import { practiceRoster } from '../game/raid/raid-draft.ts';
-import type { RaidRageLoadout } from '../content/raid/rage.ts';
+import type { RaidBattleLoadout } from '../content/raid/draft-loadout.ts';
 import { RAID_SHORTCUTS, RAID_TOUCH } from '../content/raid/controls.ts';
 import { resultBannerMs, startDelayMs, wreckAfterBannerMs } from '../content/raid/match-format.ts';
 import type { RaidCommandName } from '../game/raid/raid-feature.ts';
@@ -49,7 +49,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   let offline = false;
   let offlinePick: RaidHero | null = null;
   let soloOutfit: string | undefined;
-  let soloRageLoadout: RaidRageLoadout | undefined;
+  let soloRageLoadout: RaidBattleLoadout | undefined;
   let matchOutfits: (string | undefined)[] = [];
   canvas.setAttribute('aria-label', raidText('canvas'));
   let match: RaidMatch, solo: RaidSimulation;

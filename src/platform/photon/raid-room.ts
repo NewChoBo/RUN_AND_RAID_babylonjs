@@ -1,7 +1,7 @@
 import Photon from 'photon-realtime';
 import { RAID_ROOM_CAPACITY } from '../../content/raid/match-format.ts';
 import { RAID_RULES_VERSION } from '../../game/raid/raid-version.ts';
-import type { RaidRageLoadout } from '../../content/raid/rage.ts';
+import type { RaidBattleLoadout } from '../../content/raid/draft-loadout.ts';
 import {
   readDraftChoice,
   nextDraftClock,
@@ -44,7 +44,7 @@ interface Callbacks {
   chat(actor: number, text: string): void;
   lobby(seats: DraftSeat[], self: number, host: boolean, clock: DraftClock | null): void;
   start(seats: RaidSeat[], self: number, host: boolean): void;
-  solo(hero: RaidHero, outfit?: string, rageLoadout?: RaidRageLoadout): void;
+  solo(hero: RaidHero, outfit?: string, rageLoadout?: RaidBattleLoadout): void;
   intent(sender: number, data: unknown): void;
   frames(data: unknown): void;
   closed(reason: RoomError): void;
@@ -319,7 +319,7 @@ export class RaidRoom {
     );
     this.#callbacks.lobby(this.#draft, this.self, true, this.#clock);
   }
-  #choose(code: number, hero: RaidHero | null, outfit?: string, rageLoadout?: RaidRageLoadout) {
+  #choose(code: number, hero: RaidHero | null, outfit?: string, rageLoadout?: RaidBattleLoadout) {
     if (!this.#joined || this.#roster.length || this.#closed) return;
     const lineup = this.#lineup();
     if (lineup === undefined) return;
@@ -331,10 +331,10 @@ export class RaidRoom {
         targetActors: [master],
       });
   }
-  pick(hero: RaidHero | null, outfit?: string, rageLoadout?: RaidRageLoadout) {
+  pick(hero: RaidHero | null, outfit?: string, rageLoadout?: RaidBattleLoadout) {
     this.#choose(event.pick, hero, outfit, rageLoadout);
   }
-  prefer(hero: RaidHero, outfit?: string, rageLoadout?: RaidRageLoadout) {
+  prefer(hero: RaidHero, outfit?: string, rageLoadout?: RaidBattleLoadout) {
     this.#choose(event.prefer, hero, outfit, rageLoadout);
   }
   chat(value: string) {

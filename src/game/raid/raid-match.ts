@@ -1,11 +1,22 @@
-import { normalizeRaidRageLoadout, type RaidRageLoadout } from '../../content/raid/rage.ts';
+import { normalizeRaidRageLoadout } from '../../content/raid/rage.ts';
+import {
+  draftModifiers,
+  draftSkinOption,
+  isSkillRanks,
+  type RaidBattleLoadout,
+  type SkillRanks,
+} from '../../content/raid/draft-loadout.ts';
+import { isGearPage } from '../../content/raid/equipment.ts';
 import { raidAttackEffect } from '../../content/raid/attack-effects.ts';
-import { attackTiming } from '../../content/raid/attack-timing.ts';
-import { swordCastTicks } from '../../content/raid/heroes/kaiken.ts';
+import {
+  attackTiming,
+  projectileReleaseTicks,
+  skillRecoveryTicks,
+} from '../../content/raid/attack-timing.ts';
 import { actionLocked, activeSlow, advanceSlows, stun } from './raid-control.ts';
 import {
   RAID_CAST_TIMING_VERSION,
-  RAID_Q_RELEASE_VERSION,
+  RAID_LOADOUT_VERSION,
   RAID_RULES_VERSION,
 } from './raid-version.ts';
 import { advanceRaidAir, JET_CAPACITY, startRaidJump } from './air-movement.ts';
@@ -33,7 +44,9 @@ import { raidActiveAction, raidAimFacing, raidFacing, raidPointFacing } from './
 import {
   HEROES,
   heroCatalog,
+  raidBattleStats,
   raidBasicReach,
+  raidReducedCooldown,
   canUseRaidSkill,
   raidSkill,
   raidSkillCooldown,
@@ -112,82 +125,96 @@ type MatchAction = Omit<RaidAction, 'facing' | 'cancelledAt' | 'releaseTick' | '
   releaseTick?: number;
   impactOrigin?: RaidPoint;
 };
-const projectileReleaseFrames: Partial<Record<RaidHero, readonly number[]>> = {
-  kaiken: [attackTiming.kaiken.crescentRelease, attackTiming.kaiken.risingMoonRelease],
-  drizz: [attackTiming.drizz.graspRelease, 0, 0, attackTiming.drizz.furyRelease],
-};
-const qReleaseFrames: Partial<Record<RaidHero, number>> = {
-  flare: attackTiming.flare.fireballRelease,
-  abyss: attackTiming.abyss.orbRelease,
-  froze: attackTiming.froze.lanceRelease,
-};
-const skillRecoveryFrames: Partial<Record<RaidHero, readonly number[]>> = {
-  hammer: [attackTiming.hammer.slamEnd, 0, 0, attackTiming.hammer.throwEnd],
-  kaiken: swordCastTicks,
-  drizz: [attackTiming.drizz.graspEnd, 0, 0, attackTiming.drizz.furyEnd],
-};
 export const standardAspect = 16 / 9;
 export function inRaidCastRange(caster: RaidPoint, point: RaidPoint, skill: Skill) {
   return distance(caster, point) <= (skill === 2 ? RAID_SKILL_RANGE.field : RAID_SKILL_RANGE.shot);
 }
 const spawnX = [-1.6, -3.3, 1.6, 3.3];
+function battleLoadout(
+  hero: RaidHero,
+  selected: RaidBattleLoadout | undefined,
+  version: number,
+): RaidBattleLoadout {
+  if (!selected || version < RAID_LOADOUT_VERSION) return normalizeRaidRageLoadout(hero, selected);
+  const ranks: SkillRanks | undefined = isSkillRanks(selected.ranks)
+    ? [...selected.ranks]
+    : undefined;
+  const skin = draftSkinOption(hero, selected.skinOption);
+  const gear = isGearPage(selected.gear) ? selected.gear : undefined;
+  return {
+    ...normalizeRaidRageLoadout(hero, {
+      ...selected,
+      ...(ranks && { counterRank: ranks[1], iceShieldRank: ranks[2] }),
+      ...(skin && { swiftRageBonus: skin.effect === 'rage' }),
+    }),
+    ...(ranks && { ranks }),
+    ...(gear && gear !== 'empty' && { gear }),
+    ...(skin && { skinOption: skin.art }),
+  };
+}
 const makeRunner = (
   hero: RaidHero,
   slot: number,
   view: () => HeroView,
-  rageLoadout: RaidRageLoadout,
-): Runner => ({
-  spin: null,
-  get spinTicks() {
-    return this.spin?.remaining ?? 0;
-  },
-  dash: null,
-  get heroView() {
-    return view();
-  },
-  hero,
-  slot,
-  team: slot < 2 ? 0 : 1,
-  x: spawnX[slot]!,
-  z: slot % 2 === 0 ? 0 : -2,
-  hp: HEROES[hero].hp,
-  rage: 0,
-  rageLoadout,
-  lastStrike: null,
-  lastWard: null,
-  side: 0,
-  brake: 0,
-  appliedBrake: 0,
-  jumping: 0,
-  air: null,
-  jetFuel: hero === 'hof' ? JET_CAPACITY : undefined,
-  leap: null,
-  respawn: 0,
-  respawnInvulnerableUntil: 0,
-  basic: 0,
-  cooldowns: [0, 0, 0, 0],
-  shield: 0,
-  barrier: null,
-  taunt: null,
-  silenced: 0,
-  slows: [],
-  get slowed() {
-    return activeSlow(this)?.ticks ?? 0;
-  },
-  stunned: 0,
-  castInterruptions: 0,
-  launchDuration: 0,
-  staggered: 0,
-  staggerGuard: 0,
-  hasteTicks: 0,
-  blindUntil: 0,
-  controlGuardUntil: 0,
-  cooldownDurations: [0, 0, 0, 0],
-  kills: 0,
-  wagonDamage: 0,
-  deaths: 0,
-  assists: 0,
-});
+  rageLoadout: RaidBattleLoadout,
+): Runner => {
+  const modifiers = draftModifiers(hero, rageLoadout);
+  const stats = raidBattleStats(hero, modifiers);
+  return {
+    spin: null,
+    get spinTicks() {
+      return this.spin?.remaining ?? 0;
+    },
+    dash: null,
+    get heroView() {
+      return view();
+    },
+    hero,
+    slot,
+    team: slot < 2 ? 0 : 1,
+    x: spawnX[slot]!,
+    z: slot % 2 === 0 ? 0 : -2,
+    hp: stats.hp,
+    rage: 0,
+    rageLoadout,
+    modifiers,
+    stats,
+    lastStrike: null,
+    lastWard: null,
+    side: 0,
+    brake: 0,
+    appliedBrake: 0,
+    jumping: 0,
+    air: null,
+    jetFuel: hero === 'hof' ? JET_CAPACITY : undefined,
+    leap: null,
+    respawn: 0,
+    respawnInvulnerableUntil: 0,
+    basic: 0,
+    cooldowns: [0, 0, 0, 0],
+    shield: 0,
+    barrier: null,
+    taunt: null,
+    silenced: 0,
+    slows: [],
+    get slowed() {
+      return activeSlow(this)?.ticks ?? 0;
+    },
+    stunned: 0,
+    castInterruptions: 0,
+    launchDuration: 0,
+    staggered: 0,
+    staggerGuard: 0,
+    hasteTicks: 0,
+    blindUntil: 0,
+    controlGuardUntil: 0,
+    cooldownDurations: [0, 0, 0, 0],
+    kills: 0,
+    wagonDamage: 0,
+    deaths: 0,
+    assists: 0,
+  };
+};
 
 /** The authority advances exactly one tick per step. All damage in a tick resolves together. */
 export class RaidMatch implements RaidView {
@@ -265,7 +292,7 @@ export class RaidMatch implements RaidView {
   constructor(
     hero: RaidHero | readonly RaidHero[] = 'hammer',
     playerAspect: () => number = () => standardAspect,
-    loadouts: readonly RaidRageLoadout[] = [],
+    loadouts: readonly RaidBattleLoadout[] = [],
     rulesVersion: number = RAID_RULES_VERSION,
   ) {
     this.rulesVersion = rulesVersion;
@@ -285,7 +312,7 @@ export class RaidMatch implements RaidView {
         id,
         slot,
         () => this.#heroes[slot]!.events.view ?? emptyView,
-        normalizeRaidRageLoadout(id, loadouts[slot]),
+        battleLoadout(id, loadouts[slot], rulesVersion),
       ),
     );
     this.#contexts = this.#runners.map((r) => this.#combat(r));
@@ -438,7 +465,9 @@ export class RaidMatch implements RaidView {
     return {
       rulesVersion: this.rulesVersion,
       self: r,
-      stats: HEROES[r.hero],
+      stats: r.stats,
+      skillCooldown: (skill) =>
+        raidReducedCooldown(raidSkillCooldown(r.hero, skill, r.rageLoadout), r.modifiers),
       tick: () => this.tick,
       position: (id, from) => this.#position(r, id, from),
       ally: (id) => {
@@ -475,7 +504,7 @@ export class RaidMatch implements RaidView {
         this.#runners[id]!.hasteTicks = ticks;
       },
       strike: (id, hit, skill, designated, contact) => {
-        this.#strike(r, id, HEROES[r.hero].power * hit.powerScale, skill, designated, hit, contact);
+        this.#strike(r, id, r.stats.power * hit.powerScale, skill, designated, hit, contact);
       },
       placeField: (skill, point, radius, pulse) =>
         this.#fields.place(r.slot, skill, this.tick, point, radius, pulse),
@@ -497,7 +526,7 @@ export class RaidMatch implements RaidView {
         const release = () => this.#projectiles.launch(r, skill, direction, attack, RAID_HZ);
         this.#scheduleRelease(
           cue,
-          attack.windupTicks ?? this.#projectileWindup(r.hero, skill),
+          attack.windupTicks ?? projectileReleaseTicks(r.hero, skill, this.rulesVersion),
           release,
           true,
         );
@@ -506,7 +535,7 @@ export class RaidMatch implements RaidView {
         const cue = this.#record(r, skill, point);
         this.#scheduleRelease(
           cue,
-          attack.windupTicks ?? this.#projectileWindup(r.hero, skill),
+          attack.windupTicks ?? projectileReleaseTicks(r.hero, skill, this.rulesVersion),
           () => {
             if (this.#position(r, target))
               this.#homingShots.launch(this.#contexts[r.slot]!, target, skill, attack);
@@ -670,13 +699,6 @@ export class RaidMatch implements RaidView {
     cue.releaseTick = this.tick + ticks;
     this.#charging.set(cue.slot, { cue, release, afterHits });
   }
-  #projectileWindup(hero: RaidHero, skill: Skill) {
-    const q = qReleaseFrames[hero];
-    if (skill === 0 && this.rulesVersion >= RAID_Q_RELEASE_VERSION && q !== undefined) return q;
-    return this.rulesVersion >= RAID_CAST_TIMING_VERSION
-      ? (projectileReleaseFrames[hero]?.[skill] ?? 0)
-      : 0;
-  }
   #releaseCasts(afterHits: boolean) {
     for (const [slot, pending] of this.#charging) {
       if (pending.afterHits !== afterHits) continue;
@@ -763,7 +785,9 @@ export class RaidMatch implements RaidView {
     const facing = raidAimFacing(preview);
     const firstCue = this.#actions.length;
     const previousDash = r.dash;
-    const cooldown = hero.cast(c, resolved) ?? raidSkillCooldown(r.hero, skill);
+    const override = hero.cast(c, resolved);
+    const cooldown =
+      override === undefined ? c.skillCooldown(skill) : raidReducedCooldown(override, r.modifiers);
     if (interrupted) {
       // Some follow-ups read the current facing before replacing the previous motion.
       interrupted.cue.cancelledAt = this.tick;
@@ -774,7 +798,7 @@ export class RaidMatch implements RaidView {
     if (spendRage && !this.#training) r.rage = 0;
     hero.events.onCast?.(c, skill);
     if (this.rulesVersion >= RAID_CAST_TIMING_VERSION)
-      r.basic = Math.max(r.basic, skillRecoveryFrames[r.hero]?.[skill] ?? 0);
+      r.basic = Math.max(r.basic, skillRecoveryTicks(r.hero, skill));
     if (!finishingDash && !landing) r.cooldownDurations[skill] = r.cooldowns[skill] = cooldown;
     return true;
   }
@@ -812,7 +836,7 @@ export class RaidMatch implements RaidView {
     return point && inBasicAttackArc(r, point) ? point : undefined;
   }
   #autoAttack(r: Runner) {
-    const stats = HEROES[r.hero];
+    const stats = r.stats;
     let nearest = raidBasicReach(r, this.tick);
     let target: RaidTarget | undefined;
     let point: RaidPoint | undefined;
@@ -830,7 +854,7 @@ export class RaidMatch implements RaidView {
     if (target === undefined || !point) return;
     const attack = this.#heroes[r.slot]!.events.onBasicAttack?.(this.#contexts[r.slot]!);
     r.basic = attack?.cooldown ?? stats.cooldown;
-    const basicSpeed = stats.cooldown / r.basic;
+    const basicSpeed = HEROES[r.hero].cooldown / r.basic;
     const cue = this.#record(
       r,
       'basic',
@@ -851,25 +875,13 @@ export class RaidMatch implements RaidView {
       this.#strike(r, target, attack?.amount ?? stats.basicAttack);
     });
   }
-  step() {
-    if (this.#result) return;
-    this.#tick++;
-    this.#projectiles.beginTick();
-    const previous =
-      this.projectiles.length || this.runners.some((r) => r.dash?.struck)
-        ? this.runners.map((r) => ({ x: r.x, z: r.z, height: raidRunnerHeight(r) }))
-        : null;
-    while (this.#actions.length) {
-      const first = this.#actions[0]!;
-      if (this.#tick - first.tick < Math.max(40, (first.fieldTicks ?? 0) + 4)) break;
-      this.#actions.shift();
-    }
+  #advanceRunnerMovement(previous: Array<RaidPoint & { height: number }> | null) {
     for (const r of this.#runners) {
       for (const skill of [0, 1, 2, 3]) if (r.cooldowns[skill]!) r.cooldowns[skill]!--;
       advanceRaidDisplacement(r);
       if (r.respawn) {
         if (--r.respawn === 0) {
-          r.hp = HEROES[r.hero].hp;
+          r.hp = r.stats.hp;
           if (r.jetFuel !== undefined) r.jetFuel = JET_CAPACITY;
           r.x = spawnX[r.slot]!;
           r.z = -6;
@@ -903,6 +915,8 @@ export class RaidMatch implements RaidView {
       this.#heroes[r.slot]!.events.onTimersAdvanced?.(this.#contexts[r.slot]!);
       if (r.basic) r.basic--;
     }
+  }
+  #advanceRunnerActions(previous: Array<RaidPoint & { height: number }> | null) {
     // Everyone moves before checking range so runner ordering cannot change who gets a hit.
     for (const r of this.#runners) {
       if (r.dash) {
@@ -940,6 +954,8 @@ export class RaidMatch implements RaidView {
         if (!spin.remaining) r.spin = null;
       }
     }
+  }
+  #resolveCombatTick(previous: Array<RaidPoint & { height: number }> | null) {
     for (const r of this.#runners) {
       const events = this.#heroes[r.slot]!.events;
       const combat = this.#contexts[r.slot]!;
@@ -979,6 +995,23 @@ export class RaidMatch implements RaidView {
     // Release at the end of the charge tick, from the caster's current position.
     // The first flight step always belongs to the next tick, even when other bolts are in flight.
     this.#releaseCasts(true);
+  }
+  step() {
+    if (this.#result) return;
+    this.#tick++;
+    this.#projectiles.beginTick();
+    const previous =
+      this.projectiles.length || this.runners.some((r) => r.dash?.struck)
+        ? this.runners.map((r) => ({ x: r.x, z: r.z, height: raidRunnerHeight(r) }))
+        : null;
+    while (this.#actions.length) {
+      const first = this.#actions[0]!;
+      if (this.#tick - first.tick < Math.max(40, (first.fieldTicks ?? 0) + 4)) break;
+      this.#actions.shift();
+    }
+    this.#advanceRunnerMovement(previous);
+    this.#advanceRunnerActions(previous);
+    this.#resolveCombatTick(previous);
     for (const r of this.#runners) {
       if (r.respawn || actionLocked(r)) this.#cancelCharge(r.slot);
       // The first rendered pose after a hit already belongs to the interrupted motion.

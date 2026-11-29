@@ -1,7 +1,15 @@
 import entries from './draft-catalog.json' with { type: 'json' };
 import { battleOutfit } from './battle-outfits.ts';
 import type { RaidHero } from '../../game/raid/heroes/hero-id.ts';
-import { swiftRageBonusPercent, type RaidRageLoadout } from './rage.ts';
+import type { RaidRageLoadout } from './rage.ts';
+import {
+  bonusText,
+  equipmentModifiers,
+  isGearPage,
+  skinBonus,
+  type GearPage,
+} from './equipment.ts';
+export { equipmentPages, type GearPage } from './equipment.ts';
 
 export type CatalogHero = keyof typeof entries;
 export function hasDraftCatalog(hero: RaidHero): hero is CatalogHero {
@@ -12,23 +20,9 @@ export function selectableSkins(hero: CatalogHero) {
   return entries[hero].skins.filter((skin) => battleOutfit(hero, hero + '/' + skin.modelSkin));
 }
 
-// The June 17 patch doubled the published unlocks. Keep the rounded 1.88 source values explicit.
-export const skinEffects = {
-  hp: ['statHp', '+40'],
-  resist: ['statResist', '+7.5'],
-  armor: ['statArmor', '+7.5'],
-  attack: ['statAttack', '+1.88 × 2'],
-  pierce: ['statPierce', '+9.6%'],
-  speed: ['statSpeed', '+3%'],
-  magicPierce: ['statMagicPierce', '+12%'],
-  power: ['statPower', '+6'],
-  cooldown: ['statCooldown', '−3%'],
-  move: ['statMove', '+0.9%'],
-  drain: ['statDrain', '+1.88% × 2'],
-  rage: ['statRage', `+${swiftRageBonusPercent}%`],
-} as const;
 export function effectFor(key: string | null) {
-  if (key && Object.hasOwn(skinEffects, key)) return skinEffects[key as keyof typeof skinEffects];
+  const effect = skinBonus(key);
+  if (effect) return bonusText(effect);
 }
 
 const gearIcons = {
@@ -49,31 +43,36 @@ const gearIcons = {
   earring:
     'https://cafeptthumb-phinf.pstatic.net/20140424_23/chivalrykgt_1398331930470oKSGG_PNG/earring3.png?type=w800',
 };
-export const equipmentPages = {
-  empty: [],
-  darkKnight: [
-    { item: 'sword', stats: [['statAttack', '+8.65']] },
-    { item: 'necklace', stats: [['statMagicPierce', '+27%']] },
-    { item: 'helmet', stats: [['statRegen', '+17%']] },
-    { item: 'armor', stats: [['statHp', '+93.5']] },
-  ],
-  kaikenSet: [
-    { item: 'shield', stats: [['statArmor', '+18.2']] },
-    { item: 'staff', stats: [['statPower', '+16.8']] },
-    { item: 'cloak', stats: [['statResist', '+19.5']] },
-    {
-      item: 'earring',
-      stats: [
-        ['statDrain', '+11.7%'],
-        ['statSkillDrain', '+9.36%'],
-      ],
-    },
-  ],
-} as const;
-export type GearPage = keyof typeof equipmentPages;
 export const gearIcon = (item: keyof typeof gearIcons) => gearIcons[item];
+export type SkillRanks = [number, number, number];
+export interface RaidBattleLoadout extends RaidRageLoadout {
+  readonly ranks?: Readonly<SkillRanks>;
+  readonly gear?: GearPage;
+  readonly skinOption?: string;
+}
+
+export const defaultSkillRanks = (): SkillRanks => [1, 1, 1];
+export const maxSkillRank = 4;
+export const skillRankBudget = 6;
+export function isSkillRanks(value: unknown): value is SkillRanks {
+  return (
+    Array.isArray(value) &&
+    value.length === 3 &&
+    Array.from(value).every((n) => Number.isInteger(n) && n >= 1 && n <= maxSkillRank) &&
+    value.reduce((sum, n) => sum + n, 0) <= skillRankBudget
+  );
+}
+export function draftSkinOption(hero: RaidHero, art: unknown) {
+  if (!hasDraftCatalog(hero) || typeof art !== 'string') return;
+  return selectableSkins(hero).find((skin) => skin.art === art && skinBonus(skin.effect));
+}
+export function draftModifiers(hero: RaidHero, loadout?: RaidBattleLoadout) {
+  const bonus = skinBonus(draftSkinOption(hero, loadout?.skinOption)?.effect ?? null);
+  return equipmentModifiers(loadout?.gear, bonus);
+}
+
 export interface DraftPreset {
-  ranks: [number, number, number];
+  ranks: SkillRanks;
   art: string;
   option: string;
   gear: GearPage;
@@ -84,27 +83,14 @@ export function draftPreset(hero: CatalogHero, saved?: Partial<DraftPreset> | nu
   const first = skins[0]!.art;
   const ranks = saved?.ranks;
   return {
-    ranks:
-      Array.isArray(ranks) &&
-      ranks.length === 3 &&
-      ranks.every((n) => Number.isInteger(n) && n >= 1 && n <= 4) &&
-      ranks.reduce((sum, n) => sum + n, 0) <= 6
-        ? [...ranks]
-        : [1, 1, 1],
+    ranks: isSkillRanks(ranks) ? [...ranks] : defaultSkillRanks(),
     art: skins.find((s) => s.art === saved?.art)?.art ?? first,
-    option: skins.find((s) => s.effect && s.art === saved?.option)?.art ?? first,
-    gear:
-      typeof saved?.gear === 'string' && Object.hasOwn(equipmentPages, saved.gear)
-        ? saved.gear
-        : hero === 'hammer'
-          ? 'darkKnight'
-          : hero === 'kaiken'
-            ? 'kaikenSet'
-            : 'empty',
+    option: draftSkinOption(hero, saved?.option)?.art ?? '',
+    gear: isGearPage(saved?.gear) ? saved.gear : 'empty',
   };
 }
 export function remainingPoints(preset: DraftPreset) {
-  return 6 - preset.ranks.reduce((sum, n) => sum + n, 0);
+  return skillRankBudget - preset.ranks.reduce((sum, n) => sum + n, 0);
 }
 
 export function draftRageLoadout(
@@ -118,4 +104,21 @@ export function draftRageLoadout(
     draftCatalog.swift.skins.some((s) => s.art === preset.option && s.effect === 'rage')
   )
     return { swiftRageBonus: true };
+}
+
+export function draftBattleLoadout(
+  hero: CatalogHero,
+  preset: DraftPreset,
+): RaidBattleLoadout | undefined {
+  const ranks = preset.ranks.some((rank) => rank > 1)
+    ? ([...preset.ranks] as SkillRanks)
+    : undefined;
+  const gear = preset.gear;
+  const option = draftSkinOption(hero, preset.option)?.art;
+  if (!ranks && gear === 'empty' && !option) return;
+  return {
+    ...(ranks && { ranks }),
+    ...(gear !== 'empty' && { gear }),
+    ...(option && { skinOption: option }),
+  };
 }

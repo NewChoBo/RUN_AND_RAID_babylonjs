@@ -1,6 +1,12 @@
 import { HERO_IDS, type RaidHero } from './heroes/hero-id.ts';
 import { battleOutfit } from '../../content/raid/battle-outfits.ts';
-import type { RaidRageLoadout } from '../../content/raid/rage.ts';
+import {
+  draftSkinOption,
+  hasDraftCatalog,
+  isSkillRanks,
+  type RaidBattleLoadout,
+} from '../../content/raid/draft-loadout.ts';
+import { isGearPage } from '../../content/raid/equipment.ts';
 
 import {
   RAID_ROOM_CAPACITY,
@@ -26,7 +32,7 @@ export interface DraftSeat {
   hero: RaidHero | null;
   preferred?: RaidHero;
   outfit?: string;
-  rageLoadout?: RaidRageLoadout;
+  rageLoadout?: RaidBattleLoadout;
 }
 export interface RaidSeat extends DraftSeat {
   hero: RaidHero;
@@ -66,7 +72,7 @@ export function applyTurnPick(
   actor: number,
   hero: unknown,
   outfit?: string,
-  rageLoadout?: RaidRageLoadout,
+  rageLoadout?: RaidBattleLoadout,
 ) {
   if (hero !== null && clock && clock.actor !== actor) return false;
   return applyPick(seats, actor, hero, outfit, rageLoadout);
@@ -88,14 +94,22 @@ export function isHero(value: unknown): value is RaidHero {
   return HERO_IDS.some((hero) => hero === value);
 }
 
-export function isRageLoadout(hero: unknown, value: unknown): value is RaidRageLoadout {
+export function isBattleLoadout(
+  hero: unknown,
+  value: unknown,
+  legacy = false,
+): value is RaidBattleLoadout {
   if (!isHero(hero) || !value || typeof value !== 'object' || Array.isArray(value)) return false;
   return Object.entries(value).every(([key, field]) => {
     if (key === 'counterRank')
       return hero === 'rildin' && Number.isInteger(field) && field >= 1 && field <= 4;
     if (key === 'iceShieldRank')
       return hero === 'froze' && Number.isInteger(field) && field >= 1 && field <= 4;
-    return key === 'swiftRageBonus' && hero === 'swift' && typeof field === 'boolean';
+    if (key === 'swiftRageBonus') return hero === 'swift' && typeof field === 'boolean';
+    if (legacy || !hasDraftCatalog(hero)) return false;
+    if (key === 'ranks') return isSkillRanks(field);
+    if (key === 'gear') return isGearPage(field);
+    return key === 'skinOption' && !!draftSkinOption(hero, field);
   });
 }
 export function isDraft(value: unknown): value is DraftSeat[] {
@@ -107,7 +121,7 @@ export function isDraft(value: unknown): value is DraftSeat[] {
     if (seat.preferred !== undefined && !isHero(seat.preferred)) return false;
     if (
       seat.rageLoadout !== undefined &&
-      !isRageLoadout(seat.hero ?? seat.preferred, seat.rageLoadout)
+      !isBattleLoadout(seat.hero ?? seat.preferred, seat.rageLoadout)
     )
       return false;
     if (
@@ -163,7 +177,7 @@ export function applyPick(
   actor: number,
   hero: unknown,
   outfit?: string,
-  rageLoadout?: RaidRageLoadout,
+  rageLoadout?: RaidBattleLoadout,
 ): boolean {
   const seat = seats.find((s) => s.actor === actor);
   if (
@@ -172,7 +186,7 @@ export function applyPick(
       (!isHero(hero) ||
         seat.hero !== null ||
         seats.some((s) => s.hero === hero) ||
-        (rageLoadout !== undefined && !isRageLoadout(hero, rageLoadout)) ||
+        (rageLoadout !== undefined && !isBattleLoadout(hero, rageLoadout)) ||
         (outfit !== undefined && !battleOutfit(hero, outfit))))
   )
     return false;
@@ -197,7 +211,7 @@ export function readDraftChoice(value: unknown) {
     return null;
   if (!('rageLoadout' in value) || value.rageLoadout === undefined)
     return { hero: value.hero, outfit };
-  return isRageLoadout(value.hero, value.rageLoadout)
+  return isBattleLoadout(value.hero, value.rageLoadout)
     ? { hero: value.hero, outfit, rageLoadout: value.rageLoadout }
     : null;
 }

@@ -190,8 +190,8 @@ export const korean = {
   startSoloRoom: '봇전 시작',
   pickPlayers: '다른 참가자를 기다리는 중입니다.',
   baseCombatStats:
-    '기본 체력 {hp} · 평타 공격력 {attack} · 공격 간격 {seconds}초 · 사거리 {range}m',
-  baseDefenses: '기본 피해 감소 · 물리 {physical}% · 마법 {magic}%',
+    '최대 체력 {hp} · 평타 공격력 {attack} · 공격 간격 {seconds}초 · 사거리 {range}m',
+  baseDefenses: '피해 감소 · 물리 {physical}% · 마법 {magic}%',
   solo: '봇과 연습',
   online: '온라인 · 2대2',
   hostRoom: '방 만들기',

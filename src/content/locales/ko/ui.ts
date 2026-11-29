@@ -46,12 +46,8 @@ export const korean = {
   gearExamples: '원작 장비 예시',
   darkKnight: '다크기사',
   kaikenSet: '카이켄',
-  draftPreview: '스킨은 경기에 적용 · 능력 옵션과 장비는 미리보기',
-  draftIceShieldApplied: '얼음 방패 레벨에 따라 칼날 피해와 재사용 시간이 달라집니다.',
-  draftCounterApplied:
-    '반격 랭크에 따라 막은 공격에서 얻는 분노가 늘어납니다. 장비와 능력 옵션은 미리보기입니다.',
-  draftRageApplied:
-    '어떤 스킨을 입어도 선택한 분노 충전 옵션이 적용됩니다. 다른 능력 옵션과 장비는 미리보기입니다.',
+  draftPreview: '랭크별 재사용 시간과 선택한 스킨 옵션·장비가 경기에 적용됩니다.',
+  draftSourceOnly: '원작 참고',
   championDetails: '주자 상세',
   statHp: '체력',
   statRegen: '체력 재생',
@@ -75,7 +71,7 @@ export const korean = {
   staff: '지팡이',
   cloak: '망토',
   earring: '귀걸이',
-  intrinsicBonus: '이 스킨의 옵션 · {bonus}',
+  intrinsicBonus: '이 스킨의 원작 옵션 · {bonus}',
   skinReference: '스킨 옵션 출처',
   pointsRule: '일반 스킬 세 개에 3포인트를 나누어 배분합니다.',
   passiveSlot: '패시브',

@@ -32,6 +32,20 @@ export const trainingEffectTiming = {
   slowPercent: 40,
 } as const;
 
+export const trainingMistArt = {
+  layers: 3,
+  opacity: 0.52,
+  opacityStep: 0.16,
+  driftRadiansPerSecond: 1.4,
+  spreadMetres: 0.45,
+  spreadStepMetres: 0.14,
+  heightMetres: 0.53,
+  heightStepMetres: 0.28,
+  bobMetres: 0.1,
+  diameterMetres: 1.36,
+  diameterStepMetres: 0.18,
+} as const;
+
 export const trainingExhibits = effects.map(([effect, visual, mist], index) => ({
   effect,
   visual,

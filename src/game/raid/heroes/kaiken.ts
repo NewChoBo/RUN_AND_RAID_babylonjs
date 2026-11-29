@@ -1,36 +1,47 @@
-import { stats, crescent, risingMoon, fullMoonDash } from '../../../content/raid/heroes/kaiken.ts';
+import {
+  stats,
+  crescent,
+  risingMoon,
+  fullMoon,
+  moonDance,
+  moonPassive,
+  swordWaveHit,
+} from '../../../content/raid/heroes/kaiken.ts';
 import { defineHero } from './hero-definition.ts';
 
 import { projectile, spin } from '../skills/skill-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from './hero-definition.ts';
 import type { AreaAttack } from '../skills/attack-rule.ts';
-const fullMoon = {
+const fullMoonHit = {
   kind: 'area',
   on: 'dashEnd',
-  area: { kind: 'circle', radius: 5 },
-  hit: { powerScale: 2 },
+  area: { kind: 'circle', radius: fullMoon.radius },
+  hit: { powerScale: fullMoon.powerScale },
 } as const satisfies AreaAttack;
-const moonDance = {
+const moonDanceHit = {
   kind: 'area',
   on: 'spinPulse',
-  area: { kind: 'circle', radius: 8 },
-  hit: { powerScale: 2 },
+  area: { kind: 'circle', radius: moonDance.radius },
+  hit: { powerScale: moonDance.powerScale },
 } as const satisfies AreaAttack;
-export const FULL_MOON_SPIN_TICKS = 16;
 class Kaiken implements HeroEvents {
-  readonly view = { rootedTicks: 0, rootDuration: FULL_MOON_SPIN_TICKS };
+  readonly view = { rootedTicks: 0, rootDuration: fullMoon.spinTicks };
   private lastMoonHit = 0;
   resistsControl(runner: HeroCombat['self']) {
     return runner.spinTicks > 0;
   }
   onOutgoingHit(combat: HeroCombat, hit: Hit) {
     if (combat.self.respawn) return hit.amount;
-    const bonus = Math.min(5, Math.floor((combat.tick() - this.lastMoonHit) / 60)) * 2;
+    const bonus =
+      Math.min(
+        moonPassive.maxStacks,
+        Math.floor((combat.tick() - this.lastMoonHit) / moonPassive.ticksPerStack),
+      ) * moonPassive.damagePerStack;
     this.lastMoonHit = combat.tick();
     return hit.amount + bonus;
   }
   onDashEnd(combat: HeroCombat) {
-    this.view.rootedTicks = FULL_MOON_SPIN_TICKS;
+    this.view.rootedTicks = fullMoon.spinTicks;
     combat.record(2, combat.self, 'spin');
   }
   onTimersAdvanced() {
@@ -46,14 +57,14 @@ class Kaiken implements HeroEvents {
   }
 }
 export const kaiken = defineHero(stats, () => new Kaiken(), [
-  projectile(crescent, { powerScale: 2 }),
-  projectile(risingMoon, { powerScale: 2 }),
+  projectile(crescent, swordWaveHit),
+  projectile(risingMoon, swordWaveHit),
   {
     kind: 'pulse',
-    range: fullMoonDash.range,
+    range: fullMoon.range,
     travelFrame: 'wagon',
     recastDuringDash: true,
-    attack: fullMoon,
+    attack: fullMoonHit,
     apply(combat) {
       if (combat.self.dash) {
         combat.finishDash();
@@ -63,12 +74,12 @@ export const kaiken = defineHero(stats, () => new Kaiken(), [
       combat.dash(
         2,
         {
-          x: combat.self.x + Math.sin(yaw) * fullMoonDash.range,
-          z: combat.self.z + Math.cos(yaw) * fullMoonDash.range,
+          x: combat.self.x + Math.sin(yaw) * fullMoon.range,
+          z: combat.self.z + Math.cos(yaw) * fullMoon.range,
         },
-        fullMoonDash.ticks,
+        fullMoon.dashTicks,
       );
     },
   },
-  spin(75, moonDance),
+  spin(moonDance.ticks, moonDanceHit),
 ]);

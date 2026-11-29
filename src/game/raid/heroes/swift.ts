@@ -90,8 +90,9 @@ class Swift implements HeroEvents {
     dagger.height += dy * fraction;
   }
   onBasicAttack(combat: HeroCombat) {
-    this.vengeance += 4 * Math.floor((10 * (stats.hp - combat.self.hp)) / stats.hp);
-    let amount = stats.basicAttack;
+    const { hp, basicAttack, cooldown } = combat.stats;
+    this.vengeance += 4 * Math.floor((10 * (hp - combat.self.hp)) / hp);
+    let amount = basicAttack;
     if (this.vengeance >= 100) {
       amount *= 2;
       this.vengeance -= 100;
@@ -101,7 +102,7 @@ class Swift implements HeroEvents {
       target && this.quarryUntil > combat.tick()
         ? Math.max(0, 1.05 - 0.105 * Math.max(0, distance(combat.self, target) - 1))
         : 0;
-    return { amount, cooldown: Math.ceil(stats.cooldown / (1 + haste)) };
+    return { amount, cooldown: Math.ceil(cooldown / (1 + haste)) };
   }
   onIncomingHit(combat: HeroCombat) {
     return this.view.guardUntil > combat.tick();

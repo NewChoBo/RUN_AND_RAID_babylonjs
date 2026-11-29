@@ -15,7 +15,6 @@ import {
 } from './runner-motion.ts';
 import { canUseRaidSkill, raidSkill } from './heroes/hero-catalog.ts';
 import {
-  HEROES,
   RAID_HZ,
   RAID_LEAP_TICKS,
   raidBossBonusPercent,
@@ -153,8 +152,7 @@ export function driveRaidBots(
       side = Math.max(-1, Math.min(1, (escapeX - r.x) / steeringStride));
     }
     // Ranged runners need their duel target in front of them to land a basic attack.
-    const keepDistance =
-      target && HEROES[r.hero].reach >= 8 && target.z - r.z <= Math.abs(target.x - r.x);
+    const keepDistance = target && r.stats.reach >= 8 && target.z - r.z <= Math.abs(target.x - r.x);
     send(r.slot, 'move', {
       side,
       brake:
@@ -181,8 +179,8 @@ export function driveRaidBots(
     const opener = openingSkill.kind;
     const needsHealing =
       opener === 'ward' &&
-      (r.hp <= HEROES[r.hero].hp - 15 ||
-        (partner.hp <= HEROES[partner.hero].hp - 15 && view.canShield(r.slot, partner.slot)));
+      (r.hp <= r.stats.hp - 15 ||
+        (partner.hp <= partner.stats.hp - 15 && view.canShield(r.slot, partner.slot)));
     const distance = Math.hypot(point.x - r.x, point.z - r.z);
     // The marker is a road tile. Lead the moving formation by the road travel during the jump.
     const leapTarget = target ?? wagonContact(r, view.tick + RAID_LEAP_TICKS);
@@ -214,14 +212,13 @@ export function driveRaidBots(
       : opener === 'ward'
         ? needsHealing || repositionOrb
         : distance <= pulse.range;
-    const needsEvasion =
-      !!nearest && nearestDistance < 4 && (r.hp < HEROES[r.hero].hp * 0.55 || !!danger);
+    const needsEvasion = !!nearest && nearestDistance < 4 && (r.hp < r.stats.hp * 0.55 || !!danger);
     const canFlyBy = r.hero !== 'longshot' || needsEvasion || (!!target && distance <= 7);
     const canDischarge = r.hero !== 'jade' || orbGap <= 6;
-    const inSlamRange = leap.kind !== 'leap' || distance <= HEROES[r.hero].radius;
+    const inSlamRange = leap.kind !== 'leap' || distance <= r.stats.radius;
     const wounded = [r, partner]
-      .filter((ally) => ally.hp <= HEROES[ally.hero].hp - 15 && view.canShield(r.slot, ally.slot))
-      .sort((a, b) => a.hp / HEROES[a.hero].hp - b.hp / HEROES[b.hero].hp)[0];
+      .filter((ally) => ally.hp <= ally.stats.hp - 15 && view.canShield(r.slot, ally.slot))
+      .sort((a, b) => a.hp / a.stats.hp - b.hp / b.stats.hp)[0];
     const supportSkill =
       wounded &&
       ([1, 2] as const).find((slot) => {
@@ -232,7 +229,7 @@ export function driveRaidBots(
           (rule.allyEffect === 'heal' ||
             (rule.allyEffect === 'barrier' &&
               !wounded.barrier &&
-              wounded.hp < HEROES[wounded.hero].hp * 0.65))
+              wounded.hp < wounded.stats.hp * 0.65))
         );
       });
     let skill: Skill;
@@ -258,7 +255,7 @@ export function driveRaidBots(
       (r.hero !== 'jade' || orbGap <= 8)
     )
       skill = 3;
-    else if (canLeap && canUseRaidSkill(r, 1) && distance > HEROES[r.hero].radius) skill = 1;
+    else if (canLeap && canUseRaidSkill(r, 1) && distance > r.stats.radius) skill = 1;
     else if (r.heroView.iceCrystals !== undefined && nearestDistance <= 8 && canUseRaidSkill(r, 2))
       skill = 2;
     else if (
@@ -322,8 +319,7 @@ export function driveRaidBots(
       send(r.slot, 'cast', { skill, dx: aim.x - origin.x, dz: aim.z - origin.z });
     } else if (kind === 'ward') {
       const healPartner =
-        view.canShield(r.slot, partner.slot) &&
-        partner.hp / HEROES[partner.hero].hp < r.hp / HEROES[r.hero].hp;
+        view.canShield(r.slot, partner.slot) && partner.hp / partner.stats.hp < r.hp / r.stats.hp;
       send(r.slot, 'cast', {
         skill,
         ally: (repositionOrb ? passOrb : healPartner) ? partner.slot : r.slot,

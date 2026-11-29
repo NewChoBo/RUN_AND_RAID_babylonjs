@@ -1,11 +1,15 @@
 import { RAID_ROOM_CAPACITY } from '../../content/raid/match-format.ts';
-import type { RaidRageLoadout } from '../../content/raid/rage.ts';
-import { isHero, isRageLoadout } from './raid-draft.ts';
+import type { RaidBattleLoadout } from '../../content/raid/draft-loadout.ts';
+import { isHero, isBattleLoadout } from './raid-draft.ts';
 import { isRaidCommandName, type RaidCommandName } from './raid-feature.ts';
 import { RaidMatch, standardAspect, type RaidHero } from './raid-match.ts';
 import { ROUND_TICKS, WAGON_HP } from './raid-rules.ts';
 import { RaidSimulation } from './raid-simulation.ts';
-import { isSupportedRaidReplayVersion, RAID_REPLAY_VERSION } from './raid-version.ts';
+import {
+  isSupportedRaidReplayVersion,
+  RAID_LOADOUT_VERSION,
+  RAID_REPLAY_VERSION,
+} from './raid-version.ts';
 
 export { RAID_REPLAY_VERSION };
 
@@ -17,7 +21,7 @@ export interface RaidReplayTape {
   version: number;
   heroes: RaidHero[];
   humanSlots: number[];
-  loadouts: RaidRageLoadout[];
+  loadouts: RaidBattleLoadout[];
   events: ReplayEvent[];
   durationTicks: number;
   result: NonNullable<RaidMatch['result']>;
@@ -52,7 +56,7 @@ function validPayload(action: RaidCommandName, v: unknown) {
 
 export function isRaidReplayTape(value: unknown): value is RaidReplayTape {
   if (!record(value) || !isSupportedRaidReplayVersion(value.version)) return false;
-  const { heroes, humanSlots, loadouts, durationTicks, result, damage, events } = value;
+  const { version, heroes, humanSlots, loadouts, durationTicks, result, damage, events } = value;
   if (
     !Array.isArray(heroes) ||
     heroes.length !== RAID_ROOM_CAPACITY ||
@@ -62,7 +66,9 @@ export function isRaidReplayTape(value: unknown): value is RaidReplayTape {
     new Set(humanSlots).size !== humanSlots.length ||
     !Array.isArray(loadouts) ||
     loadouts.length !== heroes.length ||
-    !heroes.every((hero, slot) => isRageLoadout(hero, loadouts[slot])) ||
+    !heroes.every((hero, slot) =>
+      isBattleLoadout(hero, loadouts[slot], version < RAID_LOADOUT_VERSION),
+    ) ||
     !integer(durationTicks, 1, ROUND_TICKS) ||
     !record(result) ||
     !(

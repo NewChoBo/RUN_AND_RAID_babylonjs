@@ -1,10 +1,10 @@
 import { actionLocked } from './raid-control.ts';
+import { RAID_LOCOMOTION } from './raid-rules.ts';
 import type { RaidRunner, Runner } from './raid-view.ts';
 
 export const RAID_JUMP_TICKS = 22;
 export const JET_CAPACITY = 60;
-const apex = 3.2;
-const impulse = (4 * apex) / RAID_JUMP_TICKS;
+const impulse = (4 * RAID_LOCOMOTION.jumpApexMetres) / RAID_JUMP_TICKS;
 const gravity = (2 * impulse) / RAID_JUMP_TICKS;
 const jetCeiling = 5;
 

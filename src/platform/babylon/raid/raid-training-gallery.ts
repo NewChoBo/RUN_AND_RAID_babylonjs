@@ -11,6 +11,7 @@ import {
   trainingEffectLabel,
   trainingEffectTiming,
   trainingExhibits,
+  trainingMistArt,
 } from '../../../content/raid/training-effects.ts';
 import { raidDisplacedPosition } from '../../../game/raid/combat/displacement.ts';
 import { RaidEffectKind } from '../../../game/raid/raid-effect-kind.ts';
@@ -164,17 +165,19 @@ export function createRaidTrainingGallery(scene: Scene) {
     const rise = Math.min(1, age / mistRiseTicks);
     const fade = 1 - Math.max(0, age - effectTicks) / mistFadeTicks;
     if (rise === 0 || fade <= 0) return;
-    const opacity = 0.52 * rise * fade ** 2;
+    const art = trainingMistArt;
+    const opacity = art.opacity * rise * fade ** 2;
     const material = raidLightMaterial(scene, exhibit.mist, 'mist');
-    for (let i = 0; i < 3; i++) {
-      const angle = (still ? 0 : (age / RAID_HZ) * 1.4) + (i * Math.PI * 2) / 3;
-      const spread = 0.45 + 0.14 * i;
+    for (let i = 0; i < art.layers; i++) {
+      const angle =
+        (still ? 0 : (age / RAID_HZ) * art.driftRadiansPerSecond) + (i * Math.PI * 2) / art.layers;
+      const spread = art.spreadMetres + art.spreadStepMetres * i;
       mist.draw(
         point.x + spread * Math.cos(angle),
-        floor + 0.53 + 0.28 * i + 0.1 * Math.sin(angle * 2),
+        floor + art.heightMetres + art.heightStepMetres * i + art.bobMetres * Math.sin(angle * 2),
         point.z + spread * Math.sin(angle),
-        1.36 + 0.18 * i,
-        opacity * (1 - 0.16 * i),
+        art.diameterMetres + art.diameterStepMetres * i,
+        opacity * (1 - art.opacityStep * i),
         material,
       );
     }

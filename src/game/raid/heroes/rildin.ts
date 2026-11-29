@@ -1,7 +1,6 @@
 import { stats, chainSlash, advance, unboundSword } from '../../../content/raid/heroes/rildin.ts';
 import { defineHero, type HeroCombat, type HeroEvents } from './hero-definition.ts';
 import type { RaidRunner, Skill } from '../raid-view.ts';
-import { matchedCooldownTicks } from '../../../content/raid/skill-cooldowns.ts';
 import { RAID_HZ } from '../raid-rules.ts';
 import { RAID_BASIC_HALF_ANGLE } from '../raid-sight.ts';
 
@@ -44,17 +43,11 @@ class Rildin implements HeroEvents {
   onTimersAdvanced(combat: HeroCombat) {
     if (this.view.slashes && this.slashUntil <= combat.tick()) {
       this.view.slashes = 0;
-      combat.self.cooldownDurations[0] = combat.self.cooldowns[0] = matchedCooldownTicks(
-        'rildin',
-        0,
-      )!;
+      combat.self.cooldownDurations[0] = combat.self.cooldowns[0] = combat.skillCooldown(0);
     }
     if (this.strides && this.strideUntil <= combat.tick()) {
       this.strides = 0;
-      combat.self.cooldownDurations[2] = combat.self.cooldowns[2] = matchedCooldownTicks(
-        'rildin',
-        2,
-      )!;
+      combat.self.cooldownDurations[2] = combat.self.cooldowns[2] = combat.skillCooldown(2);
     }
   }
   onIncomingHit(combat: HeroCombat) {

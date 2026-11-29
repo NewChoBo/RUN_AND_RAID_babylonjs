@@ -58,8 +58,10 @@ test('skin art, stat option and equipment are independent and only legal point s
   }
   const other = draftPreset('hammer', { ...chosen, gear: 'removed' });
   assert.equal(other.art, '해머 기본');
-  assert.equal(other.option, '해머 기본');
-  assert.equal(equipmentPages[other.gear].length, 4);
+  assert.equal(other.option, '');
+  assert.equal(equipmentPages[other.gear].length, 0);
+  assert.equal(draftPreset('hammer').gear, 'empty');
+  assert.equal(draftPreset('kaiken').gear, 'empty');
   assert.equal(draftPreset('freesia').gear, 'empty');
   assert.equal(effectFor(draftCatalog.freesia.skins[0].effect), undefined);
 });

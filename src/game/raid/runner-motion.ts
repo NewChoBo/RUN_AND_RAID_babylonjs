@@ -8,12 +8,14 @@ import type { RaidRunner, RaidPoint, Runner } from './raid-view.ts';
 import {
   RAID_HZ,
   RAID_LEAP_TICKS,
+  RAID_LOCOMOTION,
   RAID_RUN_LIMIT_X,
   raidRespawnTicks,
   WAGON,
 } from './raid-rules.ts';
 /** Distance in metres travelled by the wagon over this many match ticks (including sub-ticks). */
-export const raidRoadTravel = (ticks: number) => (ticks * 6) / RAID_HZ;
+export const raidRoadTravel = (ticks: number) =>
+  (ticks * RAID_LOCOMOTION.roadMetresPerSecond) / RAID_HZ;
 /** A stationary patch of road, expressed in the wagon's frame at cast time and again after age ticks. */
 export function raidGroundPointAfter(point: Readonly<RaidPoint>, age: number): RaidPoint {
   return { x: point.x, z: point.z - raidRoadTravel(age) };
@@ -27,12 +29,12 @@ export function raidCorpsePose(r: RaidRunner, subtick = 0) {
     seconds: age / RAID_HZ,
   };
 }
-export const raidLeapHeight = (fraction: number) => 2.2 * 4 * fraction * (1 - fraction);
+export const raidLeapHeight = (fraction: number) =>
+  RAID_LOCOMOTION.leapApexMetres * 4 * fraction * (1 - fraction);
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 // Metres per second relative to the wagon, from a free run to full braking.
-const RUN_SPEED = 2.8;
-const BRAKE_SPEED = -4.2;
-export const RAID_STRAFE_SPEED = 4.8;
+const { runMetresPerSecond: RUN_SPEED, walkMetresPerSecond: BRAKE_SPEED } = RAID_LOCOMOTION;
+export const RAID_STRAFE_SPEED = RAID_LOCOMOTION.strafeMetresPerSecond;
 const forwardSpeed = (brake: number) => RUN_SPEED + (BRAKE_SPEED - RUN_SPEED) * brake;
 
 /** Intended stride speed over the road, before lane bounds and combat statuses. */
@@ -42,7 +44,10 @@ export function raidGroundRunSpeed(brake: number, side: number) {
 
 // Full braking takes 0.30 s. Returning to a free run takes 0.40 s.
 function brakeTransitionTicks(r: RaidRunner) {
-  return (r.brake >= r.appliedBrake ? 0.3 : 0.4) * RAID_HZ;
+  return (
+    (r.brake >= r.appliedBrake ? RAID_LOCOMOTION.brakeSeconds : RAID_LOCOMOTION.recoverSeconds) *
+    RAID_HZ
+  );
 }
 export function raidBrakeAfter(r: RaidRunner, ticks: number) {
   const step = ticks / brakeTransitionTicks(r);
@@ -168,13 +173,15 @@ export function raidRunnerPositionAfter(r: RaidRunner, ticks: number): RaidPoint
   }
   // Keep steering intent through a stagger so held controls resume on recovery.
   const speed = (1 - (activeSlow(r)?.percent ?? 0) / 100) * (r.hasteTicks ? 1.2 : 1);
-  const seconds = r.respawn ? 0 : (ticks / RAID_HZ) * speed;
+  const movementBonus = (r.modifiers.moveSpeedPercent ?? 0) / 100;
+  const seconds = r.respawn ? 0 : (ticks / RAID_HZ) * speed * (1 + movementBonus);
   const stride = RAID_STRAFE_SPEED * seconds;
+  const travel = r.respawn ? 0 : forwardTravel(r, ticks) * speed;
   return {
     x: runAxis(r.x, r.side * stride, -RAID_RUN_LIMIT_X, RAID_RUN_LIMIT_X, stride),
     z: runAxis(
       r.z,
-      r.respawn ? 0 : forwardTravel(r, ticks) * speed,
+      r.respawn ? 0 : travel + (travel + raidRoadTravel(ticks)) * movementBonus,
       RAID_REAR_Z,
       RAID_FRONT_Z,
       -BRAKE_SPEED * seconds,
@@ -184,5 +191,5 @@ export function raidRunnerPositionAfter(r: RaidRunner, ticks: number): RaidPoint
 export function jumpHeight(ticks: number, duration = RAID_JUMP_TICKS, fromHeight = 0) {
   const t = clamp(ticks / duration, 0, 1);
   // The inherited height eases out by landing, with the same final velocity as a ground launch.
-  return 4 * 3.2 * t * (1 - t) + fromHeight * t * t;
+  return 4 * RAID_LOCOMOTION.jumpApexMetres * t * (1 - t) + fromHeight * t * t;
 }

@@ -1,5 +1,5 @@
 ﻿import { Mesh, Quaternion, TransformNode, Vector3, type Scene } from '@babylonjs/core';
-import { airArrowFlight } from '../../../content/raid/heroes/longshot.ts';
+import { rollingShot } from '../../../content/raid/heroes/longshot.ts';
 import type { AirArrow } from '../../../game/raid/heroes/hero-definition.ts';
 import type { RaidView } from '../../../game/raid/raid-view.ts';
 import { raidGroundPointAfter } from '../../../game/raid/runner-motion.ts';
@@ -17,7 +17,7 @@ export function createAirArrows(scene: Scene) {
     for (const r of view.runners) {
       for (const shot of r.heroView.airArrows ?? []) {
         const age = view.tick + subtick - shot.tick;
-        if (age >= airArrowFlight) continue;
+        if (age >= rollingShot.arrowFlightTicks) continue;
         let from = launch.get(shot);
         if (!from) {
           // Sample the animated bow once. A late frame can still draw from the simulation sample.
@@ -39,10 +39,10 @@ export function createAirArrows(scene: Scene) {
         arrow.material = ink;
         const ground = raidGroundPointAfter(
           shot,
-          Math.max(0, roadTick - shot.tick) + airArrowFlight - age,
+          Math.max(0, roadTick - shot.tick) + rollingShot.arrowFlightTicks - age,
         );
         const end = new Vector3(ground.x, 0.06, ground.z);
-        Vector3.LerpToRef(from, end, age / airArrowFlight, arrow.position);
+        Vector3.LerpToRef(from, end, age / rollingShot.arrowFlightTicks, arrow.position);
         Quaternion.FromUnitVectorsToRef(
           down,
           end.subtract(from).normalize(),

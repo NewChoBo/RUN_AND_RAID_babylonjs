@@ -1,4 +1,6 @@
-import type { RaidRageLoadout } from '../../content/raid/rage.ts';
+import type { RaidBattleLoadout } from '../../content/raid/draft-loadout.ts';
+import type { RaidEquipmentModifiers } from '../../content/raid/equipment.ts';
+import type { HeroStats } from './heroes/hero-definition.ts';
 import type { RaidAttackVisual } from '../../content/raid/attack-effects.ts';
 import type { RaidDamageSchool } from '../../content/raid/defenses.ts';
 import type { SkillKind } from './skills/skill-rule.ts';
@@ -149,7 +151,10 @@ export interface Runner extends RaidPawn {
     readonly remaining: number;
   };
   rage: number;
-  readonly rageLoadout: RaidRageLoadout;
+  /** Historical wire field name retained for saved matches. */
+  readonly rageLoadout: RaidBattleLoadout;
+  readonly modifiers: RaidEquipmentModifiers;
+  readonly stats: HeroStats;
   lastStrike: RaidTarget | null;
   lastWard: number | null;
   side: number;

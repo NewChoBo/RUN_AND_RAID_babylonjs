@@ -1,9 +1,10 @@
 import { uiText } from '../content/locales/ui.ts';
 import { raidText as t } from '../content/locales/run-and-raid.ts';
 import { createDraftLoadout } from './raid-draft-loadout.ts';
-import { hasDraftCatalog } from '../content/raid/draft-loadout.ts';
+import { draftModifiers, hasDraftCatalog } from '../content/raid/draft-loadout.ts';
+import { raidBattleStats } from '../game/raid/heroes/hero-catalog.ts';
 import { raidDefensePercent } from '../content/raid/defenses.ts';
-import type { RaidRageLoadout } from '../content/raid/rage.ts';
+import type { RaidBattleLoadout } from '../content/raid/draft-loadout.ts';
 import { raidRageDamageToFull } from '../content/raid/rage.ts';
 import { addPickFace } from './raid-pick-face.ts';
 import { setRunnerArt } from './raid-runner-art.ts';
@@ -18,7 +19,7 @@ import {
   type DraftClock,
   type DraftSeat,
 } from '../game/raid/raid-draft.ts';
-import { HEROES, RAID_HZ, type RaidHero, type Skill } from '../game/raid/raid-match.ts';
+import { RAID_HZ, type RaidHero, type Skill } from '../game/raid/raid-match.ts';
 import { HERO_IDS, heroKit, PRACTICE_HERO_IDS } from '../game/raid/heroes/hero-id.ts';
 import { adaptedSkills } from '../content/raid/draft-profiles.ts';
 import { battleOutfit } from '../content/raid/battle-outfits.ts';
@@ -33,8 +34,8 @@ export function createRaidLobby(
     training(): void;
     chat(text: string): void;
     leave(): void;
-    pick(hero: RaidHero | null, outfit?: string, rageLoadout?: RaidRageLoadout): void;
-    prefer(hero: RaidHero, outfit?: string, rageLoadout?: RaidRageLoadout): void;
+    pick(hero: RaidHero | null, outfit?: string, rageLoadout?: RaidBattleLoadout): void;
+    prefer(hero: RaidHero, outfit?: string, rageLoadout?: RaidBattleLoadout): void;
     selected(): RaidHero;
   },
 ) {
@@ -313,7 +314,8 @@ export function createRaidLobby(
         source.href = 'https://cafe.naver.com/runandraid/' + original.article;
       }
     }
-    const stats = HEROES[preview];
+    const modifiers = draftModifiers(preview, loadout.rageLoadout());
+    const stats = raidBattleStats(preview, modifiers);
     baseStats.textContent = t('baseCombatStats', {
       hp: stats.hp,
       attack: stats.basicAttack,
@@ -325,8 +327,8 @@ export function createRaidLobby(
     baseStats.append(
       document.createElement('br'),
       t('baseDefenses', {
-        physical: raidDefensePercent(preview, 'physical'),
-        magic: raidDefensePercent(preview, 'magic'),
+        physical: Number(raidDefensePercent(preview, 'physical', modifiers).toFixed(1)),
+        magic: Number(raidDefensePercent(preview, 'magic', modifiers).toFixed(1)),
       }),
     );
     detail.textContent =

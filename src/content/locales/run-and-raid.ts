@@ -192,8 +192,8 @@ export const raidText = defineMessages(
     startSoloRoom: 'Start bot match',
     pickPlayers: 'Waiting for another player.',
     baseCombatStats:
-      'Base HP {hp} · Basic attack {attack} · Attack interval {seconds} s · Range {range} m',
-    baseDefenses: 'Base damage reduction · Physical {physical}% · Magic {magic}%',
+      'Max HP {hp} · Basic attack {attack} · Attack interval {seconds} s · Range {range} m',
+    baseDefenses: 'Damage reduction · Physical {physical}% · Magic {magic}%',
     solo: 'Practice with bots',
     online: 'Online · 2v2',
     hostRoom: 'Create room',

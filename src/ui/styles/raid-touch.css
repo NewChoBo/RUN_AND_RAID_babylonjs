@@ -161,10 +161,11 @@ body.raid-mode .title-copy h1 {
   --hud-action-size: var(--ui-touch-target);
   --pad-height: clamp(72px, min(34dvh, calc(100dvh - var(--hud-top) - var(--base) - 94px)), 152px);
   --default-disc: clamp(46px, 11.8dvh, 60px);
+  --skill-rack-span: 3.23;
   --disc: clamp(
     44px,
     calc(var(--default-disc) * var(--skill-scale, 1)),
-    calc((50vw - var(--gutter) - 5px) / 3.23)
+    calc((50vw - var(--gutter) - 5px) / var(--skill-rack-span))
   );
   --jump-size: clamp(54px, calc(var(--disc) * 1.55), 108px);
   --ping-step: var(--hud-action-size);
@@ -229,7 +230,7 @@ body.raid-mode .title-copy h1 {
   z-index: 2;
   right: calc(var(--gutter) + 1.5 * var(--ping-step) + 4px);
   bottom: min(
-    calc(var(--base) + var(--disc) * 3.23 + 1.5 * var(--ping-step) - 18px),
+    calc(var(--base) + var(--disc) * var(--skill-rack-span) + 1.5 * var(--ping-step) - 18px),
     calc(100dvh - var(--hud-top) - 1.5 * var(--ping-step) - 24px)
   );
   width: 44px;

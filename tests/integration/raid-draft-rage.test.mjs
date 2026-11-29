@@ -1,6 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { draftPreset, draftRageLoadout } from '../../src/content/raid/draft-loadout.ts';
+import {
+  draftBattleLoadout,
+  draftPreset,
+  draftRageLoadout,
+} from '../../src/content/raid/draft-loadout.ts';
+import { RaidMatch } from '../../src/game/raid/raid-match.ts';
+import {
+  isRaidReplayTape,
+  RaidReplayPlayer,
+  RaidReplayRecorder,
+} from '../../src/game/raid/raid-replay.ts';
+import { RaidSimulation } from '../../src/game/raid/raid-simulation.ts';
+import { healthMeter } from '../../src/ui/raid-health-meter.ts';
 import {
   applyTurnPick,
   draftMembers,
@@ -130,4 +142,62 @@ test('claimed previews discard their expired loadout on fallback and invalid wir
       false,
     );
   }
+});
+
+test('equipment and skill ranks use the same values on both room peers and in the saved replay', () => {
+  const preset = draftPreset('hammer', {
+    ranks: [4, 1, 1],
+    gear: 'darkKnight',
+    option: '해머 기본',
+  });
+  const choices = draftBattleLoadout('hammer', preset);
+  assert.ok(readDraftChoice({ hero: 'hammer', rageLoadout: choices }));
+  assert.equal(readDraftChoice({ hero: 'hammer', rageLoadout: { ranks: [4, 4, 4] } }), null);
+  assert.equal(
+    readDraftChoice({ hero: 'longshot', rageLoadout: { skinOption: '해머 기본' } }),
+    null,
+  );
+  assert.equal(readDraftChoice({ hero: 'hammer', rageLoadout: { gear: 'unknown' } }), null);
+
+  const seats = [
+    { actor: 1, hero: 'hammer', rageLoadout: choices },
+    { actor: 2, hero: 'kaiken' },
+  ];
+  const tapeRecorder = new RaidReplayRecorder();
+  const host = new RaidRound(seats, tapeRecorder);
+  const guest = new RaidRound(JSON.parse(JSON.stringify(seats)));
+  assert.ok(host.enqueue(1, { seq: 1, action: 'cast', payload: { skill: 0 } }));
+  assert.ok(guest.replay(host.advance(1)));
+  for (const { match } of [host, guest]) {
+    const runner = match.runners[0];
+    assert.equal(runner.stats.hp, 273.5);
+    assert.equal(healthMeter(runner, 1).max, 273.5);
+    assert.equal(runner.stats.basicAttack, 23.65);
+    assert.equal(runner.cooldownDurations[0], 150);
+  }
+  while (!host.match.result) assert.ok(guest.replay(host.advance(6)));
+  const tape = tapeRecorder.finish(host.match);
+  assert.ok(isRaidReplayTape(tape));
+  assert.equal(isRaidReplayTape({ ...tape, version: 46 }), false);
+  const replay = new RaidReplayPlayer(JSON.parse(JSON.stringify(tape)));
+  replay.seek(1);
+  assert.equal(replay.match.runners[0].cooldownDurations[0], 150);
+  assert.equal(replay.match.runners[0].stats.hp, 273.5);
+  replay.seek(tape.durationTicks);
+  assert.deepEqual(replay.match.damage, guest.match.damage);
+});
+
+test('v46 uses its rank-one cooldowns and playback keeps the legacy tape valid', () => {
+  const match = new RaidMatch(['hammer', 'kaiken', 'longshot', 'jade'], undefined, [], 46);
+  const tapeRecorder = new RaidReplayRecorder();
+  const solo = new RaidSimulation(match, new Set([0]), tapeRecorder);
+  assert.ok(solo.dispatch(0, 'cast', { skill: 0 }));
+  assert.equal(match.runners[0].hp, 140);
+  assert.equal(match.runners[0].cooldowns[0], 240);
+  while (!match.result) solo.step();
+  const tape = tapeRecorder.finish(match);
+  assert.ok(isRaidReplayTape(tape));
+  const replay = new RaidReplayPlayer(tape);
+  replay.seek(tape.durationTicks);
+  assert.deepEqual(replay.match.damage, match.damage);
 });

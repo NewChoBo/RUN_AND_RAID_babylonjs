@@ -90,6 +90,7 @@ export interface CombatRead {
 export interface HeroCombat extends CombatRead {
   readonly rulesVersion: number;
   readonly self: Runner;
+  skillCooldown(skill: Skill): number;
   facing(target?: RaidTarget): number;
   record(
     skill: Skill,

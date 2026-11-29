@@ -1,5 +1,7 @@
 import { SKILL_COOLDOWNS } from '../raid-rules.ts';
 import { matchedCooldownTicks } from '../../../content/raid/skill-cooldowns.ts';
+import type { RaidEquipmentModifiers } from '../../../content/raid/equipment.ts';
+import type { RaidBattleLoadout } from '../../../content/raid/draft-loadout.ts';
 import { actionLocked } from '../raid-control.ts';
 import type { RaidHeroDefinition, HeroStats } from './hero-definition.ts';
 import { HERO_IDS, heroKit, type HeroKit, type RaidHero } from './hero-id.ts';
@@ -53,10 +55,24 @@ export const HEROES = Object.fromEntries(
   HERO_IDS.map((id) => [id, heroCatalog[id].stats]),
 ) as Record<RaidHero, HeroStats>;
 export const raidSkill = (hero: RaidHero, skill: Skill) => heroCatalog[hero].skills[skill];
-export const raidSkillCooldown = (hero: RaidHero, skill: Skill) =>
-  matchedCooldownTicks(hero, skill) ??
+export function raidBattleStats(hero: RaidHero, modifiers: RaidEquipmentModifiers): HeroStats {
+  const base = HEROES[hero];
+  return {
+    ...base,
+    hp: base.hp + (modifiers.hp ?? 0),
+    basicAttack: base.basicAttack + (modifiers.basicAttack ?? 0),
+    power: base.power + (modifiers.power ?? 0),
+    cooldown: Math.round(base.cooldown / (1 + (modifiers.basicSpeedPercent ?? 0) / 100)),
+  };
+}
+export const raidSkillCooldown = (hero: RaidHero, skill: Skill, loadout?: RaidBattleLoadout) =>
+  matchedCooldownTicks(hero, skill, skill === 3 ? 1 : loadout?.ranks?.[skill]) ??
   raidSkill(hero, skill).cooldownTicks ??
   SKILL_COOLDOWNS[skill];
+export function raidReducedCooldown(ticks: number, modifiers: RaidEquipmentModifiers) {
+  const reduction = modifiers.cooldownReductionPercent;
+  return ticks === 0 || !reduction ? ticks : Math.max(1, Math.round(ticks * (1 - reduction / 100)));
+}
 export const raidBasicReach = (runner: RaidRunner, tick: number) =>
   heroCatalog[runner.hero].basicReach(runner, tick);
 export const raidAimKind = (hero: RaidHero, skill: Skill) => raidSkill(hero, skill).kind;

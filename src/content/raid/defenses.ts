@@ -35,14 +35,27 @@ export function raidDamageSchool(type: RaidAttackEffect['damage']): RaidDamageSc
   return type === 'magic' ? 'magic' : 'physical';
 }
 
-export function raidDefensePercent(hero: RaidHero, type: RaidDamageSchool) {
-  return reduction[grades[heroKit(hero)][type === 'magic' ? 1 : 0]];
+const ratingFromPercent = (percent: number) => (100 * percent) / (100 - percent);
+const flatDefense = (school: RaidDamageSchool, modifiers?: RaidDefenseModifiers) =>
+  (school === 'physical' ? modifiers?.armor : modifiers?.magicResistance) ?? 0;
+
+export function raidDefensePercent(
+  hero: RaidHero,
+  type: RaidDamageSchool,
+  modifiers?: RaidDefenseModifiers,
+) {
+  const percent = reduction[grades[heroKit(hero)][type === 'magic' ? 1 : 0]];
+  const bonus = flatDefense(type, modifiers);
+  if (!bonus) return percent;
+  const rating = ratingFromPercent(percent) + bonus;
+  return (100 * rating) / (rating + 100);
 }
 
 export interface RaidDefenseModifiers {
   readonly armor?: number;
   readonly magicResistance?: number;
   readonly magicPenetrationPercent?: number;
+  readonly armorPenetrationPercent?: number;
 }
 
 export function raidChampionDamage(
@@ -54,11 +67,13 @@ export function raidChampionDamage(
 ) {
   const school = raidDamageSchool(type);
   const percent = raidDefensePercent(hero, school);
-  const bonus = (school === 'physical' ? defender?.armor : defender?.magicResistance) ?? 0;
-  const penetration = school === 'magic' ? (attacker?.magicPenetrationPercent ?? 0) : 0;
+  const bonus = flatDefense(school, defender);
+  const penetration =
+    (school === 'magic' ? attacker?.magicPenetrationPercent : attacker?.armorPenetrationPercent) ??
+    0;
   if (!bonus && !penetration) return Math.round((amount * (100 - percent)) / 100);
   // Remake conversion: invert the base reduction, add flat points, then apply percent penetration.
-  const baseRating = (100 * percent) / (100 - percent);
+  const baseRating = ratingFromPercent(percent);
   const effectiveRating = (baseRating + bonus) * (1 - penetration / 100);
   return Math.round((100 * amount) / (100 + effectiveRating));
 }

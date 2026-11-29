@@ -1,9 +1,10 @@
-import { swordCastTicks } from '../../content/raid/heroes/kaiken.ts';
+import { attackTiming } from '../../content/raid/attack-timing.ts';
 import type { RaidAction, RaidAim, RaidPoint, RaidRunner } from './raid-view.ts';
 
 export function raidActionTicks(a: RaidAction) {
   // Full Moon starts along the current facing, including the tail of either original sword cast.
-  if (a.hero === 'kaiken' && (a.skill === 0 || a.skill === 1)) return swordCastTicks[a.skill];
+  if (a.hero === 'kaiken' && (a.skill === 0 || a.skill === 1))
+    return attackTiming.kaiken.swordEnd[a.skill];
   return a.skill === 'basic' ? 10 : a.skill === 3 ? 24 : 16;
 }
 

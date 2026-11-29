@@ -1,25 +1,30 @@
 import { originalCooldownSeconds } from '../content/raid/skill-cooldowns.ts';
-import { raidSkillCooldown } from '../game/raid/heroes/hero-catalog.ts';
+import { raidReducedCooldown, raidSkillCooldown } from '../game/raid/heroes/hero-catalog.ts';
 import { RAID_HZ } from '../game/raid/raid-rules.ts';
 import { raidText } from '../content/locales/run-and-raid.ts';
 import { uiText as t, type UiMessage } from '../content/locales/ui.ts';
 import { battleOutfit, outfitName } from '../content/raid/battle-outfits.ts';
 import { getLocale } from '../content/locales/locale.ts';
 import type { RaidHero } from '../game/raid/heroes/hero-id.ts';
-import type { RaidRageLoadout } from '../content/raid/rage.ts';
+import { bonusText } from '../content/raid/equipment.ts';
 import {
   draftCatalog,
   draftPreset,
-  draftRageLoadout,
+  defaultSkillRanks,
+  draftBattleLoadout,
+  draftModifiers,
+  draftSkinOption,
   effectFor,
   equipmentPages,
   gearIcon,
   hasDraftCatalog,
+  maxSkillRank,
   remainingPoints,
   selectableSkins,
   type CatalogHero,
   type DraftPreset,
   type GearPage,
+  type RaidBattleLoadout,
 } from '../content/raid/draft-loadout.ts';
 import { officialGuides } from '../content/raid/official-guides.ts';
 import './styles/draft-loadout.css';
@@ -95,7 +100,7 @@ export function createDraftLoadout(changePreference: () => void) {
   let selected: CatalogHero | undefined;
   let preset: DraftPreset;
   let isLocked = false;
-  const keyFor = (hero: CatalogHero) => 'run-and-raid.draft.v1.' + hero;
+  const keyFor = (hero: CatalogHero, version = 2) => 'run-and-raid.draft.v' + version + '.' + hero;
   function save() {
     if (!selected) return;
     try {
@@ -109,7 +114,17 @@ export function createDraftLoadout(changePreference: () => void) {
     if (cached) return cached;
     let value;
     try {
-      value = JSON.parse(localStorage.getItem(keyFor(hero)) ?? 'null');
+      const saved = localStorage.getItem(keyFor(hero));
+      value = JSON.parse(saved ?? localStorage.getItem(keyFor(hero, 1)) ?? 'null');
+      if (!saved && value && typeof value === 'object') {
+        // The v1 screen inserted example equipment and the default option automatically.
+        if (
+          value.gear ===
+          (hero === 'hammer' ? 'darkKnight' : hero === 'kaiken' ? 'kaikenSet' : 'empty')
+        )
+          delete value.gear;
+        if (value.option === draftCatalog[hero].skins[0]?.art) delete value.option;
+      }
     } catch {
       /* Use defaults. */
     }
@@ -140,7 +155,7 @@ export function createDraftLoadout(changePreference: () => void) {
         if (
           n === undefined ||
           n + delta < 1 ||
-          n + delta > 4 ||
+          n + delta > maxSkillRank ||
           (delta > 0 && !remainingPoints(preset))
         )
           return;
@@ -148,7 +163,7 @@ export function createDraftLoadout(changePreference: () => void) {
         updateRanks();
         explainRank(i);
         save();
-        if (selected === 'rildin' && i === 1) changePreference();
+        changePreference();
       };
       return button;
     };
@@ -166,7 +181,12 @@ export function createDraftLoadout(changePreference: () => void) {
     const slot = i as 0 | 1 | 2;
     const name = raidText(`${selected}${battleSkills[slot]}`);
     const seconds = originalCooldownSeconds(selected, slot, rank);
-    const battle = raidSkillCooldown(selected, slot) / RAID_HZ;
+    const choices = draftBattleLoadout(selected, preset);
+    const battle =
+      raidReducedCooldown(
+        raidSkillCooldown(selected, slot, choices),
+        draftModifiers(selected, choices),
+      ) / RAID_HZ;
     window.clearTimeout(rankInfoTimer);
     info.hidden = false;
     info.textContent =
@@ -185,7 +205,7 @@ export function createDraftLoadout(changePreference: () => void) {
     for (let i = 0; i < 3; i++) {
       const slot = slots[i + 1]!;
       slot.level.textContent = String(preset.ranks[i]);
-      slot.up.disabled = isLocked || !left || preset.ranks[i] === 4;
+      slot.up.disabled = isLocked || !left || preset.ranks[i] === maxSkillRank;
       slot.down.disabled = isLocked || preset.ranks[i] === 1;
       slot.icon.setAttribute(
         'aria-label',
@@ -195,11 +215,10 @@ export function createDraftLoadout(changePreference: () => void) {
   }
   reset.onclick = () => {
     hideRankInfo();
-    const changedCounter = selected === 'rildin' && preset.ranks[1] > 1;
-    preset.ranks = [1, 1, 1];
+    preset.ranks = defaultSkillRanks();
     updateRanks();
     save();
-    if (changedCounter) changePreference();
+    changePreference();
   };
   function updateGear() {
     bonuses.replaceChildren();
@@ -213,7 +232,12 @@ export function createDraftLoadout(changePreference: () => void) {
       image.referrerPolicy = 'no-referrer';
       image.src = gearIcon(piece.item);
       slot.append(image);
-      const lines = piece.stats.map(([stat, value]) => t(stat) + ' ' + value);
+      const lines = piece.stats.map((bonus) => {
+        const [stat, value] = bonusText(bonus);
+        return (
+          t(stat) + ' ' + value + (bonus[0] === 'regenPercent' ? ' ? ' + t('draftSourceOnly') : '')
+        );
+      });
       slot.title = t(piece.item) + ' · ' + lines.join(', ');
       for (const line of lines) {
         const li = document.createElement('li');
@@ -245,12 +269,13 @@ export function createDraftLoadout(changePreference: () => void) {
     preset.option = option.value;
     paintBonus();
     save();
-    if (selected === 'swift') changePreference();
+    changePreference();
   };
   gear.onchange = () => {
     preset.gear = gear.value as GearPage;
     updateGear();
     save();
+    changePreference();
   };
   return {
     skills,
@@ -260,8 +285,8 @@ export function createDraftLoadout(changePreference: () => void) {
     notes: note,
     rankInfo: info,
     outfit: () => (selected ? art.value || undefined : undefined),
-    rageLoadout: () => (selected ? draftRageLoadout(selected, preset) : undefined),
-    show(hero: RaidHero, locked: boolean, seatOutfit?: string, seatLoadout?: RaidRageLoadout) {
+    rageLoadout: () => (selected ? draftBattleLoadout(selected, preset) : undefined),
+    show(hero: RaidHero, locked: boolean, seatOutfit?: string, seatLoadout?: RaidBattleLoadout) {
       const active = hasDraftCatalog(hero);
       for (const part of [skills, settings, appearance, equipment, note]) part.hidden = !active;
       if (!active) {
@@ -278,31 +303,17 @@ export function createDraftLoadout(changePreference: () => void) {
       selected = hero;
       isLocked = locked;
       preset = read(hero);
-      // A timeout can assign an unpreviewed champion. Show the settings the host actually locked.
-      if (locked && hero === 'rildin' && preset.ranks[1] !== (seatLoadout?.counterRank ?? 1))
-        preset = { ...preset, ranks: [1, seatLoadout?.counterRank ?? 1, 1] };
-      if (locked && hero === 'froze' && preset.ranks[2] !== (seatLoadout?.iceShieldRank ?? 1))
-        preset = { ...preset, ranks: [1, 1, seatLoadout?.iceShieldRank ?? 1] };
-      if (
-        locked &&
-        hero === 'swift' &&
-        !!draftRageLoadout(hero, preset)?.swiftRageBonus !== !!seatLoadout?.swiftRageBonus
-      )
-        preset = {
+      // A timeout can assign an unpreviewed runner, with the loadout selected by the authority.
+      if (locked) {
+        const ranks = seatLoadout?.ranks ?? defaultSkillRanks();
+        preset = draftPreset(hero, {
           ...preset,
-          option: draftCatalog.swift.skins.find(
-            (s) => (s.effect === 'rage') === !!seatLoadout?.swiftRageBonus,
-          )!.art,
-        };
-      previewNote.data = t(
-        hero === 'rildin'
-          ? 'draftCounterApplied'
-          : hero === 'froze'
-            ? 'draftIceShieldApplied'
-            : hero === 'swift'
-              ? 'draftRageApplied'
-              : 'draftPreview',
-      );
+          ranks: [...ranks],
+          gear: seatLoadout?.gear,
+          option: draftSkinOption(hero, seatLoadout?.skinOption)?.art,
+        });
+      }
+      previewNote.data = t('draftPreview');
       hideRankInfo();
       reference.href = 'https://cafe.naver.com/runandraid/' + draftCatalog[hero].article;
       slots.forEach(({ up, down, icon, image }, i) => {
@@ -323,7 +334,7 @@ export function createDraftLoadout(changePreference: () => void) {
       });
       updateRanks();
       art.replaceChildren();
-      option.replaceChildren();
+      option.replaceChildren(new Option(t('empty'), ''));
       for (const skin of selectableSkins(hero)) {
         const effect = effectFor(skin.effect);
         const bonus = effect ? t(effect[0]) + ' ' + effect[1] : t('unconfirmedEffect');
@@ -334,8 +345,7 @@ export function createDraftLoadout(changePreference: () => void) {
         );
         if (effect) option.add(new Option(bonus + ' · ' + name, skin.art));
       }
-      option.disabled = locked || !option.length;
-      if (!option.length) option.add(new Option(t('unconfirmedEffect'), preset.option));
+      option.disabled = locked || option.length < 2;
       gear.disabled = locked;
       const saved = selectableSkins(hero).find((s) => s.art === preset.art);
       art.value = locked

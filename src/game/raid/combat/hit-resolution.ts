@@ -5,6 +5,7 @@ import { raidAttackEffect, type RaidAttackVisual } from '../../../content/raid/a
 import type { HeroCombat, HeroEvents, Hit } from '../heroes/hero-definition.ts';
 import {
   RAID_HZ,
+  RAID_KNOCKOUT_RECOVERY,
   RAID_KO_HEAL_TRAVEL,
   raidKnockoutHeal,
   raidRespawnTicks,
@@ -15,9 +16,11 @@ import { applyRaidForcedMotion, raidRunnerHeight } from '../runner-motion.ts';
 import type { RaidHealingFlight, RaidHealthChange, RaidRunner, Runner } from '../raid-view.ts';
 import { raidRespawnProtected } from '../raid-view.ts';
 import { applyCrowdControl } from '../raid-control.ts';
+import { RaidEffectKind } from '../raid-effect-kind.ts';
 export function raidBossBonusPercent(runners: readonly RaidRunner[], attackingTeam: number) {
   return (
-    15 * runners.filter((runner) => runner.team !== attackingTeam && runner.respawn > 0).length
+    RAID_KNOCKOUT_RECOVERY.wagonDamageBonusPerEnemy *
+    runners.filter((runner) => runner.team !== attackingTeam && runner.respawn > 0).length
   );
 }
 
@@ -132,9 +135,21 @@ export class RaidHitResolution {
     // Hits land simultaneously. A knockout in this batch affects hits from the next tick.
     const runners = this.contexts.map((c) => c.self);
     const bonuses = [raidBossBonusPercent(runners, 0), raidBossBonusPercent(runners, 1)] as const;
-    const modifiers = this.contexts.map((c) =>
-      c.rulesVersion >= 41 ? this.events(c.self.slot).defenseModifiers?.(c) : undefined,
-    );
+    const modifiers = this.contexts.map((c) => {
+      const passive =
+        c.rulesVersion >= 41 ? this.events(c.self.slot).defenseModifiers?.(c) : undefined;
+      const { armor, magicResistance, armorPenetrationPercent, magicPenetrationPercent } =
+        c.self.modifiers;
+      return {
+        armor: (passive?.armor ?? 0) + (armor ?? 0),
+        magicResistance: (passive?.magicResistance ?? 0) + (magicResistance ?? 0),
+        armorPenetrationPercent:
+          (passive?.armorPenetrationPercent ?? 0) + (armorPenetrationPercent ?? 0),
+        magicPenetrationPercent:
+          (passive?.magicPenetrationPercent ?? 0) + (magicPenetrationPercent ?? 0),
+      };
+    });
+    const drained = new Map<Runner, number>();
     for (const hit of this.#hits) {
       const attacker = hit.from === null ? undefined : this.contexts[hit.from]?.self;
       const victim = hit.target === 'wagon' ? undefined : this.contexts[hit.target]?.self;
@@ -144,7 +159,8 @@ export class RaidHitResolution {
       const effect = attacker
         ? raidAttackEffect(attacker.hero, hit.skill ?? 'basic', {
             shieldMode:
-              control?.some((status) => status.kind === 'taunt') || attacker.heroView.shieldMode,
+              control?.some((status) => status.kind === RaidEffectKind.Taunt) ||
+              attacker.heroView.shieldMode,
             stage: hit.rule?.effectStage,
           })
         : undefined;
@@ -219,6 +235,12 @@ export class RaidHitResolution {
           applyRaidForcedMotion(victim, attacker, hit.rule.forcedMotion);
       }
       if (attacker) {
+        const drain =
+          hit.skill === undefined
+            ? attacker.modifiers.basicDrainPercent
+            : attacker.modifiers.skillDrainPercent;
+        if (drain && damage > 0 && attacker.team !== victim.team)
+          drained.set(attacker, (drained.get(attacker) ?? 0) + (damage * drain) / 100);
         contributors.set(attacker.slot, tick);
         outgoing?.onDamageDealt?.(this.contexts[attacker.slot]!, hit, victim, damage);
       }
@@ -227,7 +249,10 @@ export class RaidHitResolution {
           attacker.kills++;
           this.#sendRecovery(tick, attacker, victim, attacker);
           for (const [slot, lastHitTick] of contributors)
-            if (slot !== attacker.slot && tick - lastHitTick <= 5 * RAID_HZ) {
+            if (
+              slot !== attacker.slot &&
+              tick - lastHitTick <= RAID_KNOCKOUT_RECOVERY.assistWindowSeconds * RAID_HZ
+            ) {
               this.contexts[slot]!.self.assists++;
               this.#sendRecovery(tick, attacker, victim, runners[slot]!);
             }
@@ -256,6 +281,9 @@ export class RaidHitResolution {
       }
     }
     this.#hits.length = 0;
+    for (const [attacker, healed] of drained)
+      if (!attacker.respawn && attacker.hp > 0)
+        this.heal(tick, attacker, attacker.slot, Math.round(healed));
     // Apply once, after simultaneous damage. Original footage shows the HP bar filling before contact.
     let kept = 0;
     for (let i = 0; i < this.#flights.length; i++) {

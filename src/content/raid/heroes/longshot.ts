@@ -21,5 +21,22 @@ export const piercing = {
   contact: standardContact,
 } as const;
 
-export const volleyFrames = [7, 13, 19, 25, 31];
-export const airArrowFlight = 3;
+export const scatterHit = { powerScale: 2.5 } as const;
+export const piercingHit = { powerScale: 7, piercesShield: true } as const;
+export const arrowRain = {
+  range: 13,
+  radius: 6,
+  pulses: 3,
+  intervalTicks: 15,
+  powerScale: 2,
+  slowTicks: 30,
+  slowPercent: 18,
+} as const;
+export const rollingShot = {
+  range: 5,
+  travelTicks: 45,
+  radius: 3,
+  volleyFrames: [7, 13, 19, 25, 31],
+  arrowFlightTicks: 3,
+  hit: { powerScale: 1.625, recurring: true },
+} as const;

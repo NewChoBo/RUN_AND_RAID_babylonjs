@@ -49,12 +49,8 @@ const english = {
   gearExamples: 'Original gear examples',
   darkKnight: 'Dark Knight',
   kaikenSet: 'Kaiken',
-  draftPreview: 'Skin equipped in matches · stats and gear are previews',
-  draftIceShieldApplied: 'Ice Shield rank changes blade damage and cooldown.',
-  draftCounterApplied:
-    'Counter rank determines Rage gained on a parry. Gear and stat options are previews.',
-  draftRageApplied:
-    'The Rage gain option works with any equipped skin. Other stats and gear are previews.',
+  draftPreview: 'Ranked cooldowns, selected skin bonuses and gear apply in battle.',
+  draftSourceOnly: 'Original reference only',
   championDetails: 'Runner details',
   statHp: 'Health',
   statRegen: 'Health regeneration',
@@ -78,7 +74,7 @@ const english = {
   staff: 'Staff',
   cloak: 'Cloak',
   earring: 'Earring',
-  intrinsicBonus: 'Bonus for this skin: {bonus}',
+  intrinsicBonus: 'Original option for this skin: {bonus}',
   skinReference: 'Skin bonus source',
   pointsRule: 'Distribute three points among the three basic skills.',
   passiveSlot: 'Passive',

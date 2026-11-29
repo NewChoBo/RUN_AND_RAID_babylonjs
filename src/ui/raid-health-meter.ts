@@ -1,4 +1,3 @@
-import { HEROES } from '../game/raid/heroes/hero-catalog.ts';
 import { raidRespawnProtected, type RaidRunner } from '../game/raid/raid-view.ts';
 
 // Original footage shows divisions. The unit here uses restoration HP.
@@ -15,7 +14,7 @@ export function healthMeter(runner: RaidRunner, tick: number) {
     hp,
     barrier,
     total: hp + barrier,
-    max: HEROES[runner.hero].hp + (shield?.capacity ?? barrier),
+    max: runner.stats.hp + (shield?.capacity ?? barrier),
     invulnerable: alive && raidRespawnProtected(runner, tick),
     reducedDamage: alive && runner.shield > 0,
     guarding: alive && (runner.heroView.guardUntil ?? 0) > tick,

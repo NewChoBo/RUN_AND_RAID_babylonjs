@@ -1,7 +1,7 @@
 import { actionLocked } from '../../../game/raid/raid-control.ts';
 import { attackTiming } from '../../../content/raid/attack-timing.ts';
 import { lungeTicks } from '../../../content/raid/heroes/swift.ts';
-import { FULL_MOON_SPIN_TICKS } from '../../../game/raid/heroes/kaiken.ts';
+import { fullMoon } from '../../../content/raid/heroes/kaiken.ts';
 import { heroKit, type HeroKit } from '../../../game/raid/heroes/hero-id.ts';
 import { raidAttackEffect, type RaidAttackVisual } from '../../../content/raid/attack-effects.ts';
 import type { Team } from '../../../game/raid/raid-view.ts';
@@ -49,7 +49,7 @@ const lifetime = (cue: RaidAction) =>
   cue.skill !== 'basic' && raidAimKind(cue.hero, cue.skill) === 'field'
     ? Math.max(36, (cue.fieldTicks ?? 0) + 4)
     : isFullMoonSpin(cue)
-      ? FULL_MOON_SPIN_TICKS
+      ? fullMoon.spinTicks
       : cue.skill === 3
         ? 28
         : cue.skill === 'basic'
@@ -63,7 +63,8 @@ function contactDelay(cue: RaidAction) {
   if (cue.hero === 'hammer') {
     if (cue.skill === 'basic') return attackTiming.hammer.basic / (cue.basicSpeed ?? 1);
     if (cue.skill === 0) return attackTiming.hammer.slamContact;
-    if (cue.skill === 1 && cue.phase === 'ground') return 16 - RAID_LEAP_TICKS;
+    if (cue.skill === 1 && cue.phase === 'ground')
+      return attackTiming.hammer.leapContact - RAID_LEAP_TICKS;
   }
   return cue.hero === 'kaiken' && cue.skill === 'basic'
     ? attackTiming.kaiken.basic / (cue.basicSpeed ?? 1)

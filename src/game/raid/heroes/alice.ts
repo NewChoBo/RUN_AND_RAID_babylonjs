@@ -46,7 +46,7 @@ export const alice = defineHero(stats, () => new Alice(), [
     attack: { kind: 'direct', on: 'cast', hit: { powerScale: 2, control: [silence(15)] } },
     apply(combat, cast) {
       if (typeof cast.target === 'number' && !combat.position(cast.target)) {
-        combat.heal(cast.target, Math.round(stats.power * 2.5));
+        combat.heal(cast.target, Math.round(combat.stats.power * 2.5));
         combat.self.lastWard = cast.target;
       }
       combat.record(cast.skill, cast.point);
@@ -60,7 +60,7 @@ export const alice = defineHero(stats, () => new Alice(), [
     attack: { kind: 'direct', on: 'cast', hit: { powerScale: 2.5, control: [slow(60, 20)] } },
     apply(combat, cast) {
       if (typeof cast.target === 'number' && !combat.position(cast.target)) {
-        combat.barrier(cast.target, 2 * stats.power, 75);
+        combat.barrier(cast.target, 2 * combat.stats.power, 75);
         combat.self.lastWard = cast.target;
       }
       combat.record(cast.skill, cast.point);

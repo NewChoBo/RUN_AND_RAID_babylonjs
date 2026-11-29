@@ -82,6 +82,31 @@ test('a contact records its skill, mitigation and barrier absorption separately 
   );
 });
 
+test('equipment armor applies and skill lifesteal counts only HP lost after absorption', () => {
+  const { runners } = new RaidMatch(['kaiken', 'jade', 'hammer', 'flare'], undefined, [
+    { gear: 'kaikenSet' },
+  ]);
+  const [kaiken, , hammer] = runners;
+  const hits = new RaidHitResolution(
+    runners.map((self) => ({ self, stats: self.stats, controlImmune: () => false })),
+    () => ({}),
+    () => {},
+  );
+  hits.enqueue({ from: 2, target: 0, amount: 100 });
+  hits.resolve(1);
+  assert.equal(kaiken.stats.hp - kaiken.hp, 59);
+
+  const hp = kaiken.hp;
+  hammer.barrier = { amount: 34, until: 30 };
+  hits.enqueue({ from: 0, target: 2, skill: 0, amount: 100 });
+  hits.resolve(2);
+  assert.equal(hammer.stats.hp - hammer.hp, 32);
+  assert.equal(kaiken.hp - hp, 3);
+  hits.enqueue({ from: 0, target: 'wagon', skill: 0, amount: 100 });
+  hits.resolve(3);
+  assert.equal(kaiken.hp - hp, 3);
+});
+
 function stageDefenseFight(heroes) {
   const match = new RaidMatch(heroes);
   for (const r of match.runners)
