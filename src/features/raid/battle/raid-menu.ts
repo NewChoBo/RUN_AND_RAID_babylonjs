@@ -43,7 +43,7 @@ export function createRaidMenu(root: HTMLElement, actions: MenuActions, saved: R
   const close = button(header, '', actions.closeSettings);
   close.dataset.resumeRaid = '';
   const body = element('div', panel);
-  body.className = 'raid-menu-body';
+  body.className = 'ui-dialog-body raid-menu-body';
   const reason = element('p', body);
   reason.className = 'raid-menu-reason';
   const matchPause = button(body, t('pauseCustomMatch'), actions.toggleMatchPause);

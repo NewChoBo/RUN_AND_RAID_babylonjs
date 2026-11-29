@@ -60,9 +60,6 @@ dialog.raid-panel::backdrop {
 }
 .raid-menu-body {
   padding: 9px 12px 4px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  min-height: 0;
 }
 .raid-menu-reason {
   margin: 0 0 0.4em;

@@ -2,12 +2,26 @@
   width: min(30rem, calc(100% - 24px));
   max-height: calc(100dvh - 16px);
   padding: 0;
-  overflow: auto;
+  overflow: hidden;
   color: #f8f0de;
   background: #302c29;
   border: 2px ridge #b6a589;
   border-radius: 6px;
   box-shadow: 0 12px 40px #0008;
+}
+.ui-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.ui-dialog > footer {
+  flex: none;
+}
+.ui-dialog-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 .ui-dialog::backdrop {
   background: #100e0bb8;

@@ -171,6 +171,7 @@
   width: min(92%, 730px);
   max-height: 88dvh;
   padding: 0;
+  overflow: hidden;
   border: 2px solid #9a8766;
   background: #302c28;
   color: #f8f0de;
@@ -206,8 +207,6 @@
   background: #39332b;
 }
 .history-detail-table {
-  min-height: 0;
-  overflow: auto;
   padding: 0 0.6em 0.6em;
 }
 .history-detail-table .raid-result-face {

@@ -13,11 +13,13 @@
         <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-close" /></svg>
       </button>
     </header>
-    <div id="startup-error" hidden>
-      <p role="alert" data-i18n="arenaError">경기장을 열지 못했습니다. 다시 시도해 주세요.</p>
-      <button type="button" data-i18n="reload">다시 불러오기</button>
+    <div class="ui-dialog-body">
+      <div id="startup-error" hidden>
+        <p role="alert" data-i18n="arenaError">경기장을 열지 못했습니다. 다시 시도해 주세요.</p>
+        <button type="button" data-i18n="reload">다시 불러오기</button>
+      </div>
+      <output aria-live="polite"></output>
+      <div class="match-options"></div>
     </div>
-    <output aria-live="polite"></output>
-    <div class="match-options"></div>
   </dialog>
 </section>

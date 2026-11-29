@@ -360,13 +360,6 @@
 .draft-chat-log b {
   color: #8ecff2;
 }
-.draft-chat form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.draft-chat form input {
-  width: 100%;
-}
 .draft-quick-chat {
   grid-auto-rows: minmax(26px, 1fr);
   gap: 1px;
@@ -385,17 +378,17 @@
 #overlay .draft-chat-dialog {
   width: min(94vw, 600px);
   height: min(76dvh, 320px);
-  padding: 6px;
   border: 2px ridge #ada28c;
   background: #262422;
 }
-#overlay .draft-chat-dialog[open] {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 4px;
+.draft-chat-dialog-body {
+  padding: 6px;
 }
-.draft-chat-dialog > button {
-  justify-self: end;
+.draft-chat-dialog .draft-messages {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.draft-chat-dialog .draft-messages > strong {
+  display: none;
 }
 @media (pointer: coarse) {
   .draft-quick-chat {
@@ -492,13 +485,8 @@
   width: min(94vw, 780px);
   max-height: 90dvh;
 }
-.touch-picker[open] {
+.touch-picker > .ui-dialog-body {
   display: flex;
-  flex-direction: column;
-}
-.touch-picker > div {
-  display: flex;
-  min-height: 0;
   overflow: hidden;
 }
 .touch-picker nav {

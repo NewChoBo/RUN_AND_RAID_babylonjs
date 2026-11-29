@@ -43,6 +43,7 @@ export function touchPicker(
   close.onclick = () => dialog.close();
   header.append(heading, close);
   const body = document.createElement('div');
+  body.className = 'ui-dialog-body';
   const groups = document.createElement('nav');
   groups.setAttribute('aria-label', uiText('character'));
   const cards = document.createElement('div');

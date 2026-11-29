@@ -21,10 +21,10 @@ export function createRaidBattleChat(
     uiText('close'),
   );
   const log = element('div', dialog);
-  log.className = 'raid-chat-log';
+  log.className = 'ui-dialog-body raid-chat-log';
   log.setAttribute('role', 'log');
   log.setAttribute('aria-label', uiText('matchChat'));
-  const composer = createRaidChatComposer(dialog, send);
+  const composer = createRaidChatComposer(element('footer', dialog), send);
   dialog.onclose = () => {
     if (!dialog.open) changed();
   };

@@ -187,6 +187,7 @@ export function createRaidLobby(
   dismissDetails.onclick = () => more.close();
   moreHeader.append(moreTitle, dismissDetails);
   const moreBody = document.createElement('div');
+  moreBody.className = 'ui-dialog-body';
   moreBody.append(baseStats, detail, skills, loadout.notes, guide);
   more.append(moreHeader, moreBody);
   const detailsButton = document.createElement('button');
@@ -412,12 +413,18 @@ export function createRaidLobby(
   choose.onclick = () => picker.showModal();
   const selection = document.createElement('section');
   selection.className = 'picker-roster';
-  selection.append(title, cards, loadout.skills, kitPanel);
+  const selectionBody = document.createElement('div');
+  selectionBody.className = 'picker-roster-body';
+  selectionBody.append(cards, loadout.skills, kitPanel);
+  selection.append(title, selectionBody);
   const pickerTools = document.createElement('footer');
   pickerTools.append(loadout.gear, confirm);
   const selectionPreview = document.createElement('div');
   selectionPreview.className = 'picker-preview';
-  selectionPreview.append(profile, loadout.settings, pickerTools);
+  const previewBody = document.createElement('div');
+  previewBody.className = 'picker-preview-body';
+  previewBody.append(profile, loadout.settings);
+  selectionPreview.append(previewBody, pickerTools);
   picker.append(selection, selectionPreview, more);
   function closePicker() {
     more.close();
