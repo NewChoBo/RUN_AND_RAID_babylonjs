@@ -7,6 +7,7 @@ import {
   type SkillRanks,
 } from '../../../content/raid/draft/draft-loadout.ts';
 import { isGearPage } from '../../../content/raid/draft/equipment.ts';
+import { raidSpawn, raidTeamOfSlot } from '../../../content/raid/session/match-format.ts';
 import { createSkillCooldowns } from '../../combat/skill-cooldowns.ts';
 import { activeSlow } from '../combat/raid-control.ts';
 import { heroCatalog, raidBattleStats } from '../heroes/hero-catalog.ts';
@@ -18,10 +19,6 @@ import { RAID_LOADOUT_VERSION } from '../raid-version.ts';
 import type { Runner } from '../raid-view.ts';
 
 const emptyView: HeroView = Object.freeze({});
-const spawnX = [-1.6, -3.3, 1.6, 3.3];
-export function raidRunnerSpawnX(slot: number) {
-  return spawnX[slot]!;
-}
 
 function battleLoadout(
   hero: RaidHero,
@@ -66,10 +63,9 @@ const makeRunner = (
     },
     hero,
     slot,
-    team: slot < 2 ? 0 : 1,
+    team: raidTeamOfSlot(slot),
     runLimitX,
-    x: raidRunnerSpawnX(slot),
-    z: slot % 2 === 0 ? 0 : -2,
+    ...raidSpawn(slot),
     hp: stats.hp,
     rage: 0,
     rageLoadout,

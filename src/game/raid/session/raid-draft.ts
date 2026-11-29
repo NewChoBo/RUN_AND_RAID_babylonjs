@@ -19,6 +19,8 @@ import {
   pickOrder,
   pickTimeMs,
   readyTimeMs,
+  raidTeamOfSlot,
+  seatOrder,
 } from '../../../content/raid/session/match-format.ts';
 
 export { pickTimeMs, readyTimeMs };
@@ -138,8 +140,10 @@ export function applyTurnPick(
 
 export function draftTeammates(seats: readonly DraftSeat[], actor: number) {
   const own = seats.findIndex((seat) => seat.actor === actor);
+  if (own < 0) return [];
+  const team = raidTeamOfSlot(seatOrder[own]!);
   return seats
-    .filter((_, i) => own >= 0 && i !== own && i % 2 === own % 2)
+    .filter((_, i) => i !== own && raidTeamOfSlot(seatOrder[i]!) === team)
     .map((seat) => seat.actor);
 }
 

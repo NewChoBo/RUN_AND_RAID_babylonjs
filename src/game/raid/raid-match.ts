@@ -1,4 +1,5 @@
 import type { RaidBattleLoadout } from '../../content/raid/draft/draft-loadout.ts';
+import { enemySlots, raidSpawn } from '../../content/raid/session/match-format.ts';
 import { advanceSkillCooldowns, startSkillCooldown } from '../combat/skill-cooldowns.ts';
 import {
   attackTiming,
@@ -31,6 +32,7 @@ import { advanceRaidDisplacement } from './combat/displacement.ts';
 import { RaidHitResolution } from './combat/hit-resolution.ts';
 import { RaidActionTimeline } from './combat/raid-action-timeline.ts';
 import { RaidBoss } from './arena/raid-boss.ts';
+import { RaidWagonContest } from './arena/wagon-contest.ts';
 import {
   inBasicAttackArc,
   inRaidSight,
@@ -65,15 +67,13 @@ import type {
 } from './heroes/hero-definition.ts';
 import { castInput, resolveSkill, type TargetRead } from './skills/skill-targeting.ts';
 import { LastAim } from './skills/last-aim.ts';
-import { createRaidRunnerRoster, raidRunnerSpawnX } from './session/raid-runner-roster.ts';
+import { createRaidRunnerRoster } from './session/raid-runner-roster.ts';
 import {
   RAID_HZ,
   RAID_LEAP_TICKS,
   RAID_PING_VISIBLE_TICKS,
   RAID_RESPAWN_INVULNERABILITY_TICKS,
   RAID_TARGETS,
-  ROUND_TICKS,
-  WAGON_HP,
   distance,
 } from './raid-rules.ts';
 import {
@@ -87,7 +87,7 @@ import {
   raidRunnerPositionAfter,
   steerRaidAerialDash,
 } from './movement/runner-motion.ts';
-import { enemySlots, raidHasWagon, raidRespawnProtected, type RaidPing } from './raid-view.ts';
+import { raidHasWagon, raidRespawnProtected, type RaidPing } from './raid-view.ts';
 import type {
   RaidAction,
   RaidAim,
@@ -98,10 +98,9 @@ import type {
   RaidView,
   Runner,
   Skill,
-  Team,
 } from './raid-view.ts';
 
-export { raidBossBonusPercent } from './combat/hit-resolution.ts';
+export { raidBossBonusPercent } from './arena/wagon-contest.ts';
 export type { RaidHero } from './heroes/hero-id.ts';
 export { HERO_IDS } from './heroes/hero-id.ts';
 export {
@@ -165,14 +164,12 @@ export class RaidMatch implements RaidView {
 
   readonly #playerAspect: () => number;
 
-  #lastLeader: Team | null = null;
-  #leadChanges = 0;
+  readonly #contest = new RaidWagonContest();
   #tick = 0;
   readonly #calls: Array<RaidView['calls'][number]> = [null, null];
   get calls(): RaidView['calls'] {
     return this.#calls;
   }
-  #result: RaidView['result'] = null;
   readonly #boss: RaidBoss;
   readonly #bossHit = (slot: number, amount: number, stunTicks: number) => {
     this.#hits.enqueue({
@@ -231,6 +228,7 @@ export class RaidMatch implements RaidView {
         if (events.onKnockout) return events.onKnockout(this.#contexts[slot]!);
         this.#heroes[slot] = heroCatalog[this.#runners[slot]!.hero].create();
       },
+      this.#contest,
     );
     this.#playerAspect = playerAspect;
   }
@@ -242,7 +240,7 @@ export class RaidMatch implements RaidView {
     return Number.isFinite(aspect) && aspect > 0 ? aspect : standardAspect;
   }
   get damage(): readonly number[] {
-    return this.#hits.damage;
+    return this.#contest.damage;
   }
   get healthChanges() {
     return this.#hits.healthChanges;
@@ -254,20 +252,20 @@ export class RaidMatch implements RaidView {
     return this.#hits.healingFlights;
   }
   get leadChanges() {
-    return this.#leadChanges;
+    return this.#contest.leadChanges;
   }
   get tick() {
     return this.#tick;
   }
   get result() {
-    return this.#result;
+    return this.#contest.result;
   }
   get hazard(): RaidView['hazard'] {
     return this.#boss.counter;
   }
   #active(slot: number) {
     const r = this.#runners[slot];
-    return r && !r.trainingDummy && !r.respawn && !this.#result ? r : undefined;
+    return r && !r.trainingDummy && !r.respawn && !this.result ? r : undefined;
   }
   move(slot: number, side: number, brake: number, retreat = false) {
     const r = this.#active(slot);
@@ -364,7 +362,7 @@ export class RaidMatch implements RaidView {
   }
   canSeeTarget(slot: number, target: RaidTarget) {
     const r = this.#runners[slot];
-    return !!r && !this.#result && !!this.#visibleTarget(r, target);
+    return !!r && !this.result && !!this.#visibleTarget(r, target);
   }
   #areaTargets(r: Runner, center: RaidPoint, radius: number) {
     return RAID_TARGETS.filter((id) => {
@@ -512,7 +510,7 @@ export class RaidMatch implements RaidView {
   }
   callTarget(slot: number, intent: RaidTarget | RaidPing) {
     const r = this.#runners[slot];
-    if (!r || this.#result || this.#training) return false;
+    if (!r || this.result || this.#training) return false;
     const until = this.tick + RAID_PING_VISIBLE_TICKS;
     if (intent === 'advance' || intent === 'retreat') {
       this.#calls[r.team] = { from: slot, movement: intent, until };
@@ -759,8 +757,9 @@ export class RaidMatch implements RaidView {
         if (--r.respawn === 0) {
           r.hp = r.stats.hp;
           if (r.jetFuel !== undefined) r.jetFuel = JET_CAPACITY;
-          r.x = raidRunnerSpawnX(r.slot);
-          r.z = -6;
+          const spawn = raidSpawn(r.slot, true);
+          r.x = spawn.x;
+          r.z = spawn.z;
           if (previous) previous[r.slot] = { x: r.x, z: r.z, height: 0 };
           this.#heroes[r.slot]!.events.onRespawn?.(this.#contexts[r.slot]!);
           if (this.rulesVersion >= 43) {
@@ -877,7 +876,7 @@ export class RaidMatch implements RaidView {
     this.#timeline.releaseDue(this.tick, true);
   }
   step(guidedSlot?: number) {
-    if (this.#result) return;
+    if (this.result) return;
     this.#tick++;
     this.#projectiles.beginTick();
     const previous =
@@ -911,21 +910,6 @@ export class RaidMatch implements RaidView {
       )
         this.#calls[team] = null;
     }
-    if (this.#training) return;
-    const [blue, red] = this.#hits.damage;
-    // Read the settled tick. A tie preserves the last outright lead, including on the final tick.
-    if (blue !== red) {
-      const leader = blue > red ? 0 : 1;
-      if (this.#lastLeader !== null && leader !== this.#lastLeader) this.#leadChanges++;
-      this.#lastLeader = leader;
-    }
-    if (Math.max(blue, red) >= WAGON_HP || this.#tick >= ROUND_TICKS) {
-      const destroyed = Math.max(blue, red) >= WAGON_HP;
-      const draw = blue === red || (blue >= WAGON_HP && red >= WAGON_HP);
-      this.#result = {
-        reason: destroyed ? 'destruction' : 'time',
-        winner: draw ? 'draw' : blue > red ? 0 : 1,
-      };
-    }
+    if (!this.#training) this.#contest.settle(this.tick);
   }
 }

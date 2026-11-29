@@ -1,6 +1,7 @@
 import { getLocale } from '../../../content/locales/locale.ts';
 import { raidText } from '../../../content/locales/run-and-raid.ts';
 import { uiText } from '../../../content/locales/ui.ts';
+import { raidTeamOfSlot } from '../../../content/raid/session/match-format.ts';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
 import { RAID_REPLAY_VERSION } from '../../../game/raid/raid-version.ts';
 import type { RaidReplaySource } from '../../../game/raid/replay/raid-replay.ts';
@@ -124,7 +125,7 @@ function addRecord(
       .filter(Boolean)
       .join(' · ');
     detailTable(
-      record.runners.map((member, slot) => ({ ...member, slot, team: slot < 2 ? 0 : 1 })),
+      record.runners.map((member, slot) => ({ ...member, slot, team: raidTeamOfSlot(slot) })),
       record.damage,
       record.slot,
     );

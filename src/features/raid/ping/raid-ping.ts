@@ -1,15 +1,11 @@
 import { setButtonIcon } from '../../../ui/icons.ts';
 import { RAID_SHORTCUTS } from '../../../content/raid/battle/controls.ts';
+import { enemySlots } from '../../../content/raid/session/match-format.ts';
 import { keyLabel } from '../../../platform/browser/device/preferences.ts';
 import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
 import { createPingSwipe } from './raid-ping-swipe.ts';
 import { raidText as t } from '../../../content/locales/run-and-raid.ts';
-import {
-  enemySlots,
-  type RaidPing,
-  type RaidView,
-  type Team,
-} from '../../../game/raid/raid-view.ts';
+import { type RaidPing, type RaidView, type Team } from '../../../game/raid/raid-view.ts';
 
 const directions = ['advance', 'retreat', 'enemy1', 'enemy2'] as const;
 const arrows: Record<string, RaidPing> = {

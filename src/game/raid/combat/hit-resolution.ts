@@ -14,28 +14,15 @@ import {
   RAID_KO_HEAL_TRAVEL,
   raidKnockoutHeal,
   raidRespawnTicks,
-  WAGON_HP,
 } from '../raid-rules.ts';
 import { wagonContact } from '../arena/wagon.ts';
+import { raidBossBonusPercent, RaidWagonContest } from '../arena/wagon-contest.ts';
 import { applyRaidForcedMotion, raidRunnerHeight } from '../movement/runner-motion.ts';
-import type {
-  RaidHealingFlight,
-  RaidHealthChange,
-  RaidKnockout,
-  RaidRunner,
-  Runner,
-} from '../raid-view.ts';
+import type { RaidHealingFlight, RaidHealthChange, RaidKnockout, Runner } from '../raid-view.ts';
 import { raidRespawnProtected } from '../raid-view.ts';
 import { applyCrowdControl, clearCrowdControl } from './raid-control.ts';
 import { RaidEffectKind } from './raid-effect-kind.ts';
 import { RAID_PASSIVES_VERSION } from '../raid-version.ts';
-export function raidBossBonusPercent(runners: readonly RaidRunner[], attackingTeam: number) {
-  return (
-    RAID_KNOCKOUT_RECOVERY.wagonDamageBonusPerEnemy *
-    runners.filter((runner) => runner.team !== attackingTeam && runner.respawn > 0).length
-  );
-}
-
 function chargeRageFromDamage(runner: Runner, damage: number) {
   const rage = runner.rage + raidRageGain(runner.hero, damage, runner.rageLoadout);
   // Many small hits must fill the meter at the same HP threshold as a single hit.
@@ -50,9 +37,11 @@ function impactWeight(hit: Contact, damage: number): NonNullable<RaidHealthChang
   return 'light';
 }
 
-/** Owns the damage ledger and resolves queued hits in insertion order, including parries. */
+/** Resolves queued hits in insertion order, including parries. */
 export class RaidHitResolution {
-  readonly damage: [number, number] = [0, 0];
+  get damage() {
+    return this.#wagon.damage;
+  }
   readonly #changes: RaidHealthChange[] = [];
   readonly #flights: RaidHealingFlight[] = [];
   readonly #knockouts: RaidKnockout[] = [];
@@ -67,6 +56,7 @@ export class RaidHitResolution {
   }
   readonly #hits: Hit[] = [];
   readonly #contributors: Array<Map<number, number>>;
+  readonly #wagon: RaidWagonContest;
   private readonly contexts: readonly HeroCombat[];
   private readonly events: (slot: number) => HeroEvents;
   private readonly resetHero: (slot: number) => void;
@@ -74,10 +64,12 @@ export class RaidHitResolution {
     contexts: readonly HeroCombat[],
     events: (slot: number) => HeroEvents,
     resetHero: (slot: number) => void,
+    wagon = new RaidWagonContest(),
   ) {
     this.contexts = contexts;
     this.events = events;
     this.resetHero = resetHero;
+    this.#wagon = wagon;
     this.#contributors = contexts.map(() => new Map());
   }
   enqueue(hit: Hit) {
@@ -210,9 +202,7 @@ export class RaidHitResolution {
       const visual = effect?.visual ?? 'lightning';
       if (hit.target === 'wagon') {
         if (attacker) {
-          const boosted = Math.round((base * (100 + bonuses[attacker.team])) / 100);
-          const damage = Math.min(boosted, WAGON_HP - this.damage[attacker.team]);
-          this.damage[attacker.team] += damage;
+          const damage = this.#wagon.strike(attacker.team, base, bonuses[attacker.team]);
           attacker.wagonDamage += damage;
           this.#record(tick, hit, -damage, visual);
           if (hit.designated && damage > 0) attacker.lastStrike = 'wagon';

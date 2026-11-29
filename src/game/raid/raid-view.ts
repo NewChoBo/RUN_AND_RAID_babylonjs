@@ -58,10 +58,6 @@ export interface RaidHealingFlight extends Readonly<RaidPoint> {
 }
 export type RaidMovementPing = 'advance' | 'retreat';
 export type RaidPing = RaidMovementPing | 'enemy1' | 'enemy2';
-export const enemySlots = [
-  [2, 3],
-  [0, 1],
-] as const;
 type RaidCall = Readonly<
   { from: number; until: number } & ({ target: RaidTarget } | { movement: RaidMovementPing })
 >;
