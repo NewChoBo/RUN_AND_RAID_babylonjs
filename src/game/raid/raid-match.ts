@@ -1,11 +1,7 @@
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import { enemySlots, raidSpawn } from '#content/raid/session/match-format.ts';
 import { advanceSkillCooldowns, startSkillCooldown } from '../combat/skill-cooldowns.ts';
-import {
-  attackTiming,
-  projectileReleaseTicks,
-  skillRecoveryTicks,
-} from '#content/raid/balance/attack-timing.ts';
+import { projectileReleaseTicks, skillRecoveryTicks } from '#content/raid/balance/attack-timing.ts';
 import {
   actionLocked,
   advanceSilenceAndSlows,
@@ -477,9 +473,10 @@ export class RaidMatch implements RaidView {
       },
       strikeArea: (cast, attack) => {
         const c = this.#contexts[r.slot]!;
-        if (r.hero === 'hammer' && cast.skill === 0) {
+        const delay = attack.contactDelay?.(r) ?? 0;
+        if (delay > 0) {
           const cue = this.#timeline.actions.at(-1)!;
-          this.#timeline.scheduleRelease(cue, this.tick, attackTiming.hammer.slamContact, () => {
+          this.#timeline.scheduleRelease(cue, this.tick, delay, () => {
             const center = { x: r.x, z: r.z };
             cue.impactOrigin = center;
             for (const id of areaTargets(c, attack.area, center, cast.radius))
@@ -745,10 +742,7 @@ export class RaidMatch implements RaidView {
       undefined,
       basicSpeed === 1 ? undefined : { basicSpeed },
     );
-    const contact =
-      r.hero === 'hammer' || r.hero === 'kaiken'
-        ? Math.ceil(attackTiming[r.hero].basic / basicSpeed)
-        : 0;
+    const contact = Math.ceil((heroCatalog[r.hero].basicContactTicks ?? 0) / basicSpeed);
     this.#timeline.scheduleRelease(cue, this.tick, contact, () => {
       if (contact) {
         const at = this.#basicTarget(r, target);

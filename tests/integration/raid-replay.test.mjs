@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { legacy } from '../raid-rules-fixtures.mjs';
+import { hofTurretView } from '../../src/game/raid/characters/hof/hof-turret-view.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
@@ -250,6 +251,38 @@ test('the live and archived v60 simulators agree through full bot matches withou
       if (live.match.tick % 30 === 0) compare();
     }
     compare();
+  }
+});
+
+test('archived Hof installations use the current presentation, including after a rewind', async () => {
+  const heroes = ['hof', 'longshot', 'hammer', 'jade'];
+  const humanSlots = [0, 1, 2, 3];
+  const loadouts = [{}, {}, {}, {}];
+  for (const version of [59, 60]) {
+    const match = new legacy.RaidMatch(heroes, undefined, loadouts, version);
+    const simulation = new legacy.RaidSimulation(match, new Set(humanSlots));
+    const { x, z } = match.runners[0];
+    const payload = { skill: 0, x, z };
+    assert.ok(simulation.dispatch(0, 'cast', payload));
+    while (!match.result) simulation.step();
+    const player = await createRaidReplayPlayer({
+      version,
+      heroes,
+      humanSlots,
+      loadouts,
+      events: [{ tick: 0, slot: 0, action: 'cast', payload }],
+      durationTicks: match.tick,
+      damage: match.damage,
+      result: match.result,
+    });
+    for (const tick of [1, 0, 1]) {
+      player.seek(tick);
+      const workshop = hofTurretView(player.match.runners[0].heroView);
+      assert.equal(workshop.turrets.length, tick);
+      if (tick) assert.equal(!!workshop.turrets[0].vitals, version === 60);
+    }
+    player.seek(match.tick);
+    assert.deepEqual(player.match.damage, match.damage);
   }
 });
 

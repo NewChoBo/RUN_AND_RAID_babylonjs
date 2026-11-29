@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { hofTurretView } from '../../src/game/raid/characters/hof/hof-turret-view.ts';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import {
   RaidMatch,
@@ -35,7 +36,7 @@ test('four-player replay resolves drag-out from the same accepted inputs as the 
     assert.ok(host.enqueue(actor, { seq: 2, action: 'cast', payload: { skill, repeat: true } }));
   assert.ok(peer.replay(host.advance(3)));
   assert.ok(host.match.actions.some((cue) => cue.slot === 0 && cue.skill === 1));
-  assert.equal(host.match.runners[2].heroView.turrets.length, 2);
+  assert.equal(hofTurretView(host.match.runners[2].heroView).turrets.length, 2);
   assert.ok(host.match.runners[0].barrier);
   assert.deepEqual(peer.match.runners, host.match.runners);
   assert.deepEqual(peer.match.actions, host.match.actions);
@@ -69,7 +70,7 @@ test('ground quick cast reuses relative distance and direction after the runner 
   r.z = 1;
   assert.equal(cast({ skill: 1, x: 20, z: 4 }), false);
   assert.ok(cast({ skill: 1, repeat: true }));
-  const tower = r.heroView.turrets[1];
+  const tower = hofTurretView(r.heroView).turrets[1];
   assert.ok(Math.abs(tower.x - 1) < 1e-8 && Math.abs(tower.z - 4) < 1e-8);
   assert.ok(cast({ skill: 2, x: r.x, z: r.z }));
   r.cooldowns[0] = 0;

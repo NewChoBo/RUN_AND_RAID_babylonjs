@@ -13,7 +13,7 @@ import { activeSlow } from '../combat/raid-control.ts';
 import { heroCatalog, raidBattleStats } from '../heroes/hero-catalog.ts';
 import type { HeroStats, HeroView } from '../heroes/hero-definition.ts';
 import type { RaidHero } from '../heroes/hero-id.ts';
-import { JET_CAPACITY } from '../movement/air-movement.ts';
+import { JET_CAPACITY, RAID_JUMP_RULES } from '../movement/air-movement.ts';
 import { RAID_RUN_LIMIT_X } from '../raid-rules.ts';
 import type { Runner } from '../raid-view.ts';
 
@@ -46,7 +46,9 @@ const makeRunner = (
 ): Runner => {
   const modifiers = draftModifiers(hero, rageLoadout);
   const stats = { ...raidBattleStats(hero, modifiers), ...statOverrides };
+  const jump = heroCatalog[hero].jump;
   return {
+    ...(jump && { [RAID_JUMP_RULES]: jump }),
     spin: null,
     get spinTicks() {
       return this.spin?.remaining ?? 0;
@@ -73,7 +75,7 @@ const makeRunner = (
     appliedBrake: 0,
     jumping: 0,
     air: null,
-    jetFuel: hero === 'hof' ? JET_CAPACITY : undefined,
+    jetFuel: jump?.jet ? JET_CAPACITY : undefined,
     leap: null,
     respawn: 0,
     respawnInvulnerableUntil: 0,

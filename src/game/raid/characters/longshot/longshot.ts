@@ -44,29 +44,34 @@ class RollingShot {
     return hit.skill === 1 && hit.target === 'wagon' ? Math.round(hit.amount / 2) : hit.amount;
   }
 }
-export const longshot = defineHero(stats, () => new RollingShot(), [
-  projectile(scatter, scatterHit),
-  {
-    ...field(
-      arrowRainHit,
-      {
-        intervalTicks: arrowRain.intervalTicks,
-        count: arrowRain.pulses,
-        effect: { kind: 'damageEnemies', hit: arrowRainHit },
-      },
-      { kind: 'circle', radius: arrowRain.radius },
-    ),
-    range: arrowRain.range,
-  },
-  {
-    kind: 'direction',
-    range: rollingShot.range,
-    travelTicks: rollingShot.travelTicks,
-    aerialApexMetres: rollingShot.apexMetres,
-    aerialVolley: true,
-    steeringCast: true,
-    airSteering: true,
-    attack: { kind: 'none', area: { kind: 'circle', radius: rollingShot.radius } },
-  },
-  projectile(piercing, piercingHit, RAID_HZ),
-]);
+export const longshot = defineHero(
+  stats,
+  () => new RollingShot(),
+  [
+    projectile(scatter, scatterHit),
+    {
+      ...field(
+        arrowRainHit,
+        {
+          intervalTicks: arrowRain.intervalTicks,
+          count: arrowRain.pulses,
+          effect: { kind: 'damageEnemies', hit: arrowRainHit },
+        },
+        { kind: 'circle', radius: arrowRain.radius },
+      ),
+      range: arrowRain.range,
+    },
+    {
+      kind: 'direction',
+      range: rollingShot.range,
+      travelTicks: rollingShot.travelTicks,
+      aerialApexMetres: rollingShot.apexMetres,
+      aerialVolley: true,
+      steeringCast: true,
+      airSteering: true,
+      attack: { kind: 'none', area: { kind: 'circle', radius: rollingShot.radius } },
+    },
+    projectile(piercing, piercingHit, RAID_HZ),
+  ],
+  { jump: { doubleJump: true } },
+);

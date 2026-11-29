@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { hofTurretView } from '../../src/game/raid/characters/hof/hof-turret-view.ts';
 import { matchWithRules, featureForMatch } from '../raid-rules-fixtures.mjs';
 import {
   RaidMatch,
@@ -1799,7 +1800,7 @@ test('each loadout contests wagon damage per active runner when the same teams s
       if (match.tick % castInterval === castOffset) {
         const r = match.runners[slot];
         const priority = [3];
-        const towers = r.heroView.turrets;
+        const towers = hofTurretView(r.heroView)?.turrets;
         const wagon = wagonCenter(match.tick);
         const contact = wagonContact(r, match.tick);
         if (towers && !towers.some((t) => distance(t, wagonContact(t, match.tick)) <= 6))

@@ -1,5 +1,6 @@
 import { heroKit } from '#game/raid/heroes/hero-id.ts';
 import { raidSkill } from '#game/raid/heroes/hero-catalog.ts';
+import { hofTurretView } from '#game/raid/characters/hof/hof-turret-view.ts';
 import { RAID_COUNTERS } from '#game/raid/arena/raid-boss.ts';
 import type { RaidAction, RaidView } from '#game/raid/raid-view.ts';
 import { RAID_IMPACT_FEEDBACK } from '#content/raid/battle/impact-feedback.ts';
@@ -158,7 +159,8 @@ export function createRaidAudio() {
         if ((change.displayTick ?? change.tick) <= view.tick) seen.add(change);
       for (const r of view.runners ?? []) {
         for (const arrow of r.heroView.airArrows ?? []) seen.add(arrow);
-        for (const turret of r.heroView.turrets ?? []) if (turret.shot) seen.add(turret.shot);
+        for (const turret of hofTurretView(r.heroView)?.turrets ?? [])
+          if (turret.shot) seen.add(turret.shot);
       }
       for (const call of view.calls) if (call) seen.add(call);
     },
@@ -188,7 +190,7 @@ export function createRaidAudio() {
           if (view.tick - event.tick <= 3) play(clip, r.slot === slot ? 0.28 : 0.14);
         }
         for (const arrow of r.heroView.airArrows ?? []) sound(arrow, 'bow');
-        for (const turret of r.heroView.turrets ?? [])
+        for (const turret of hofTurretView(r.heroView)?.turrets ?? [])
           if (turret.shot) sound(turret.shot, (['shot', 'ice', 'spark'] as const)[turret.slot]);
       }
       let contact: (typeof contacts)[keyof typeof contacts] | undefined;

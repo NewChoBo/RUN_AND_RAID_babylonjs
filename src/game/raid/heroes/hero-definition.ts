@@ -10,11 +10,7 @@ import type {
 } from '../skills/attack-rule.ts';
 import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
 import type { RaidDamageTarget, RaidDeployment } from '../combat/raid-deployables.ts';
-import type {
-  HofTurret,
-  HofTurretEvent,
-  HofTurretShot,
-} from '../characters/hof/hof-turret-view.ts';
+import type { RaidJumpRules } from '../movement/air-movement.ts';
 import type { TrackingDagger } from '../characters/swift/swift.ts';
 import { applySkill } from '../skills/skill-execution.ts';
 import type { HeroSkill, SkillInfo, ResolvedCast } from '../skills/skill-rule.ts';
@@ -33,14 +29,12 @@ export interface AirArrow extends RaidPoint {
   height: number;
 }
 export interface HeroView {
+  readonly characterState?: { readonly kind: string };
   readonly firingStacks?: number;
   readonly trackingDagger?: TrackingDagger | null;
   readonly escapeTicks?: number;
   readonly concealedUntil?: number;
   readonly airArrows?: readonly AirArrow[];
-  readonly turrets?: readonly HofTurret[];
-  readonly turretShots?: readonly HofTurretShot[];
-  readonly blasts?: readonly HofTurretEvent[];
   readonly burns?: readonly { readonly target: RaidTarget; readonly next: number }[];
   readonly shieldMode?: boolean;
   readonly iceCrystals?: number;
@@ -160,7 +154,12 @@ export interface RaidHeroRuntime {
   readonly events: HeroEvents;
   cast(combat: HeroCombat, cast: ResolvedCast): number | void;
 }
-export interface RaidHeroDefinition {
+interface RaidHeroTraits {
+  readonly jump?: RaidJumpRules;
+  readonly basicContactTicks?: number;
+  basicReach?(runner: RaidRunner, tick: number): number;
+}
+export interface RaidHeroDefinition extends RaidHeroTraits {
   readonly stats: HeroStats;
   readonly skills: Slots<SkillInfo>;
   basicReach(runner: RaidRunner, tick: number): number;
@@ -171,13 +170,14 @@ export function defineHero<S extends HeroEvents>(
   stats: HeroStats,
   create: () => S,
   skills: Slots<HeroSkill<NoInfer<S>>> | NamedSlots<HeroSkill<NoInfer<S>>>,
-  basicReach: RaidHeroDefinition['basicReach'] = () => stats.reach,
+  traits: RaidHeroTraits = {},
 ): RaidHeroDefinition {
   const slots = 'q' in skills ? ([skills.q, skills.w, skills.e, skills.r] as const) : skills;
   return {
+    ...traits,
     stats,
     skills: slots,
-    basicReach,
+    basicReach: traits.basicReach ?? (() => stats.reach),
     create() {
       const events = create();
       return {

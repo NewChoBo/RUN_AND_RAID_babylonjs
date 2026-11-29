@@ -1,7 +1,7 @@
 import type { CrowdControlEffect } from '../combat/raid-control.ts';
 import type { RaidEffectKind } from '../combat/raid-effect-kind.ts';
 import type { AttackArea, CircleArea } from './attack-area.ts';
-import type { RaidPoint } from '../raid-view.ts';
+import type { RaidPoint, RaidRunner } from '../raid-view.ts';
 
 export type RaidForcedMotion =
   | { readonly kind: typeof RaidEffectKind.KnockUp; readonly ticks: number }
@@ -51,6 +51,8 @@ export type AreaTrigger = 'cast' | 'land' | 'spinPulse' | 'counter' | 'dashEnd';
 export interface AreaAttack<T extends AreaTrigger = AreaTrigger> extends AreaHit {
   readonly kind: 'area';
   readonly on: T;
+  /** For a cast-triggered strike, resolve the area from the caster when the contact cue releases. */
+  contactDelay?(runner: RaidRunner): number;
 }
 // Ellipse axes are in metres, in the frame of the moving projectile. A height limit is inclusive.
 export interface ProjectileContact {

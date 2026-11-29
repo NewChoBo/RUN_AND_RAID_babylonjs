@@ -11,10 +11,14 @@ import type {
   ProjectileProfile,
 } from './attack-rule.ts';
 
-export function sweep(hit: HitRule, area: CircleArea = casterCircle): HeroSkill<unknown, 'pulse'> {
+export function sweep(
+  hit: HitRule,
+  area: CircleArea = casterCircle,
+  contactDelay?: AreaAttack<'cast'>['contactDelay'],
+): HeroSkill<unknown, 'pulse'> {
   return {
     kind: 'pulse',
-    attack: { kind: 'area', on: 'cast', area, hit },
+    attack: { kind: 'area', on: 'cast', area, hit, contactDelay },
     apply(combat, cast) {
       combat.record(cast.skill, combat.self, 'ground');
     },

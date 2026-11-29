@@ -137,5 +137,5 @@ export const rildin = defineHero(
       },
     },
   ],
-  (runner, tick) => stats.reach + swordReachBonus(runner, tick),
+  { basicReach: (runner, tick) => stats.reach + swordReachBonus(runner, tick) },
 );

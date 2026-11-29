@@ -1,5 +1,6 @@
 import type { RaidDeployable, RaidDeployableVitals } from '../../combat/raid-deployables.ts';
 import type { RaidPoint, RaidTarget } from '../../raid-view.ts';
+import type { HeroView } from '../../heroes/hero-definition.ts';
 
 export type TurretSlot = 0 | 1 | 2;
 
@@ -29,4 +30,15 @@ export interface HofTurretDetails {
 export interface HofTurret extends Omit<RaidDeployable, 'vitals' | 'removed'>, HofTurretDetails {
   /** Replays from before v60 have no turret health or expiration. */
   readonly vitals?: RaidDeployableVitals;
+}
+
+export interface HofTurretView {
+  readonly kind: 'hof';
+  readonly turrets: readonly HofTurret[];
+  readonly turretShots: readonly HofTurretShot[];
+  readonly blasts: readonly HofTurretEvent[];
+}
+
+export function hofTurretView(view: HeroView) {
+  return view.characterState?.kind === 'hof' ? (view.characterState as HofTurretView) : undefined;
 }

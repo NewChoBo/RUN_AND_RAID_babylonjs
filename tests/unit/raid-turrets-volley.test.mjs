@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { hofTurretView } from '../../src/game/raid/characters/hof/hof-turret-view.ts';
 import { matchWithRules } from '../raid-rules-fixtures.mjs';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { RaidDeployables } from '../../src/game/raid/combat/raid-deployables.ts';
@@ -189,22 +190,22 @@ test('three independent Hof installations fire from range, apply frost on arriva
   assert.equal(m.cast(0, 0, { x: 0, z: 6.1 }), false);
   for (const slot of [0, 1, 2]) assert.ok(m.cast(0, slot, point));
   assert.deepEqual(
-    r.heroView.turrets.map((t) => t.slot),
+    hofTurretView(r.heroView).turrets.map((t) => t.slot),
     [0, 1, 2],
   );
   advance(m, 30);
   assert.ok(m.jump(enemy.slot));
   advance(m, 5);
-  assert.ok(r.heroView.turrets.every((t) => !t.shot));
+  assert.ok(hofTurretView(r.heroView).turrets.every((t) => !t.shot));
   m.step();
   assert.deepEqual(
-    r.heroView.turrets.map((t) => t.shot.tick),
+    hofTurretView(r.heroView).turrets.map((t) => t.shot.tick),
     [36, 36, 36],
   );
-  const shots = [...r.heroView.turretShots];
+  const shots = [...hofTurretView(r.heroView).turretShots];
   assert.deepEqual(
     shots,
-    r.heroView.turrets.map((t) => t.shot),
+    hofTurretView(r.heroView).turrets.map((t) => t.shot),
   );
   assert.ok(shots.every((s) => s.target === enemy.slot && !s.overload));
   assert.ok(shots.every((s) => s.toY === 1 + raidRunnerHeight(enemy) && s.toY > 1));
@@ -223,7 +224,9 @@ test('three independent Hof installations fire from range, apply frost on arriva
   assert.equal(enemy.silenced, 0);
   m.step();
   assert.equal(enemy.silenced, 30);
-  const pulses = r.heroView.turretShots.filter((s) => s.tick === 126 && s.slot === 2);
+  const pulses = hofTurretView(r.heroView).turretShots.filter(
+    (s) => s.tick === 126 && s.slot === 2,
+  );
   assert.equal(pulses.length, 1);
   assert.equal(pulses[0].overload, true);
   assert.equal(
@@ -233,13 +236,13 @@ test('three independent Hof installations fire from range, apply frost on arriva
   );
   advance(m, 31);
   assert.equal(enemy.silenced, 0);
-  assert.ok(r.heroView.turrets.length === 3);
+  assert.ok(hofTurretView(r.heroView).turrets.length === 3);
   advance(m, 31);
-  assert.ok(r.heroView.turrets.every((t) => t.x === 0 && t.z === 6));
+  assert.ok(hofTurretView(r.heroView).turrets.every((t) => t.x === 0 && t.z === 6));
   r.cooldowns[0] = 0;
   assert.ok(m.cast(0, 0, { x: 1, z: 1 }));
-  assert.equal(r.heroView.turrets.length, 3);
-  assert.equal(r.heroView.turrets.find((t) => t.slot === 0).x, 1);
+  assert.equal(hofTurretView(r.heroView).turrets.length, 3);
+  assert.equal(hofTurretView(r.heroView).turrets.find((t) => t.slot === 0).x, 1);
 });
 test('Remote Detonation originates at each owned turret, applies overlap and boss reductions, and refunds the remaining cooldown', () => {
   const m = arena(['hof', 'hof', 'hammer', 'jade']),
@@ -253,10 +256,10 @@ test('Remote Detonation originates at each owned turret, applies overlap and bos
   r.z = -15;
   r.rage = 100;
   assert.ok(m.cast(0, 3));
-  assert.equal(r.heroView.turrets.length, 0);
-  assert.equal(ally.heroView.turrets.length, 1);
+  assert.equal(hofTurretView(r.heroView).turrets.length, 0);
+  assert.equal(hofTurretView(ally.heroView).turrets.length, 1);
   assert.deepEqual(r.cooldowns.slice(0, 3), [225, 225, 240]);
-  assert.equal(r.heroView.blasts.length, 3);
+  assert.equal(hofTurretView(r.heroView).blasts.length, 3);
   m.step();
   assert.equal(m.damage[0], 51);
   assert.equal(enemy.hp, 200 - raidChampionDamage(enemy.hero, 'magic', 102));
@@ -275,7 +278,7 @@ test('Hof turrets use their own skill ranks, refresh on replacement, and expire 
   owner.hp = 10000;
   assert.ok(m.cast(0, 0, pos));
   assert.ok(m.cast(0, 1, pos));
-  const [gun, ice] = owner.heroView.turrets;
+  const [gun, ice] = hofTurretView(owner.heroView).turrets;
   assert.deepEqual(
     [gun.vitals.hp, ice.vitals.hp, gun.vitals.expiresAt, ice.vitals.expiresAt],
     [360, 195, lifetime, lifetime],
@@ -284,21 +287,21 @@ test('Hof turrets use their own skill ranks, refresh on replacement, and expire 
   assert.equal(gun.vitals.hp, gun.vitals.maxHp);
   owner.cooldowns[0] = 0;
   assert.ok(m.cast(0, 0, pos));
-  const replacement = owner.heroView.turrets.at(-1);
+  const replacement = hofTurretView(owner.heroView).turrets.at(-1);
   assert.notEqual(replacement.id, gun.id);
   assert.equal(replacement.vitals.expiresAt, lifetime + 30);
   advance(m, lifetime - m.tick - 1);
   assert.deepEqual(
-    owner.heroView.turrets.map((t) => t.id),
+    hofTurretView(owner.heroView).turrets.map((t) => t.id),
     [ice.id, replacement.id],
   );
   m.step();
   assert.deepEqual(
-    owner.heroView.turrets.map((t) => t.id),
+    hofTurretView(owner.heroView).turrets.map((t) => t.id),
     [replacement.id],
   );
   advance(m, 30);
-  assert.equal(owner.heroView.turrets.length, 0);
+  assert.equal(hofTurretView(owner.heroView).turrets.length, 0);
   owner.rage = 100;
   assert.equal(m.cast(0, 3), false);
 
@@ -346,7 +349,7 @@ test('all Hof turrets use the runner bounds for preview and cast, including the 
       assert.ok(m.cast(0, skill, edge));
     }
     assert.deepEqual(
-      owner.heroView.turrets.map(({ x, z }) => ({ x, z })),
+      hofTurretView(owner.heroView).turrets.map(({ x, z }) => ({ x, z })),
       [edge, edge, edge],
     );
     assert.equal(m.previewSkill(1, 1, outside).status, 'ready'); // Longshot's ranged field.
@@ -390,7 +393,7 @@ test('enemy projectiles, area attacks and basics damage a turret without crediti
   assert.ok(m.cast(0, 0, { x: 0, z: 3 }));
   owner.x = -6;
   ally.x = -5;
-  const [turret] = owner.heroView.turrets;
+  const [turret] = hofTurretView(owner.heroView).turrets;
   assert.ok(m.cast(1, 1));
   assert.ok(m.cast(2, 1));
   m.step();
@@ -403,7 +406,7 @@ test('enemy projectiles, area attacks and basics damage a turret without crediti
   enemy.basic = 0;
   m.step();
   assert.equal(turret.vitals.hp, 0);
-  assert.equal(owner.heroView.turrets.length, 0);
+  assert.equal(hofTurretView(owner.heroView).turrets.length, 0);
   assert.equal(enemy.kills, 0);
   assert.equal(owner.deaths, 0);
   assert.equal(m.knockouts.length, 0);
@@ -421,13 +424,13 @@ test('each turret hits its own wagon contact and a completed shot survives repla
   for (const [slot, point] of positions.entries()) assert.ok(m.cast(owner.slot, slot, point));
   owner.x = 5;
   advance(m, 36);
-  const shots = [...owner.heroView.turretShots];
+  const shots = [...hofTurretView(owner.heroView).turretShots];
   assert.equal(shots.length, 3);
   assert.equal(m.healthChanges.filter((h) => h.from === owner.slot && h.tick === 36).length, 2);
   advance(m, shots[1].impactTick - m.tick);
   for (const [i, s] of shots.entries()) {
     assert.equal(s.slot, i);
-    assert.equal(s.turretId, owner.heroView.turrets[i].id);
+    assert.equal(s.turretId, hofTurretView(owner.heroView).turrets[i].id);
     assert.deepEqual(s.from, positions[i]);
     assert.equal(s.target, 'wagon');
     assert.equal(s.toY, 1.9);
@@ -443,19 +446,19 @@ test('each turret hits its own wagon contact and a completed shot survives repla
   }
   owner.cooldowns[0] = 0;
   assert.ok(m.cast(owner.slot, 0, { x: 5, z: 7 }));
-  const replacement = owner.heroView.turrets.find((t) => t.slot === 0);
+  const replacement = hofTurretView(owner.heroView).turrets.find((t) => t.slot === 0);
   assert.notEqual(replacement.id, shots[0].turretId);
   assert.equal(replacement.shot, undefined);
   owner.rage = 100;
   assert.ok(m.cast(owner.slot, 3));
-  assert.equal(owner.heroView.turrets.length, 0);
-  assert.deepEqual(owner.heroView.turretShots, shots);
+  assert.equal(hofTurretView(owner.heroView).turrets.length, 0);
+  assert.deepEqual(hofTurretView(owner.heroView).turretShots, shots);
   assert.deepEqual(
-    owner.heroView.blasts.map((b) => b.turretId),
+    hofTurretView(owner.heroView).blasts.map((b) => b.turretId),
     [shots[1].turretId, shots[2].turretId, replacement.id],
   );
   assert.deepEqual(
-    owner.heroView.blasts.map((b) => b.slot),
+    hofTurretView(owner.heroView).blasts.map((b) => b.slot),
     [1, 2, 0],
   );
   m.step();
@@ -463,8 +466,8 @@ test('each turret hits its own wagon contact and a completed shot survives repla
   assert.equal(blast.length, 1);
   assert.deepEqual({ x: blast[0].x, z: blast[0].z }, wagonContact(positions[2], 36));
   advance(m, 66 - m.tick);
-  assert.deepEqual(owner.heroView.turretShots, []);
-  assert.deepEqual(owner.heroView.blasts, []);
+  assert.deepEqual(hofTurretView(owner.heroView).turretShots, []);
+  assert.deepEqual(hofTurretView(owner.heroView).blasts, []);
 });
 test('batched private-room replay preserves each installation and its independent shots', () => {
   const seats = ['hof', 'longshot', 'alice', 'hammer'].map((hero, i) => ({ actor: i + 1, hero }));
@@ -486,7 +489,7 @@ test('batched private-room replay preserves each installation and its independen
     const view = host.match.runners[slot].heroView;
     assert.deepEqual(guest.match.runners[slot].heroView, view);
     assert.deepEqual(guest.match.healthChanges, host.match.healthChanges);
-    for (const s of view.turretShots) fired.add(s.slot);
+    for (const s of hofTurretView(view).turretShots) fired.add(s.slot);
   }
   assert.deepEqual([...fired].sort(), [0, 1, 2]);
 });
@@ -498,7 +501,7 @@ test('electric contact breaks on range loss, concealment and KO, and overload fo
   target.hp = 1000;
   other.z = 7;
   assert.ok(m.cast(owner.slot, 2, { x: 0, z: -10 }));
-  const turret = owner.heroView.turrets[0];
+  const turret = hofTurretView(owner.heroView).turrets[0];
   advance(m, 40);
   assert.deepEqual([turret.target, turret.contactSince], [target.slot, 36]);
   target.z = 7;
@@ -549,7 +552,7 @@ test('a frost round follows its selected recipient through replacement and deton
     other.z = 5;
     assert.ok(m.cast(owner.slot, 1, { x: 0, z: -9 }));
     advance(m, 36);
-    const shot = owner.heroView.turretShots[0];
+    const shot = hofTurretView(owner.heroView).turretShots[0];
     const arrival = shot.impactTick;
     assert.equal(shot.target, target.slot);
     assert.ok(arrival > m.tick + 1);
@@ -557,8 +560,8 @@ test('a frost round follows its selected recipient through replacement and deton
     assert.ok(m.cast(owner.slot, 1, { x: -3, z: -9 }));
     owner.rage = 100;
     assert.ok(m.cast(owner.slot, 3));
-    assert.deepEqual(owner.heroView.turrets, []);
-    assert.equal(owner.heroView.turretShots[0], shot);
+    assert.deepEqual(hofTurretView(owner.heroView).turrets, []);
+    assert.equal(hofTurretView(owner.heroView).turretShots[0], shot);
     target.x = 3;
     other.z = -6;
     if (lost) target.respawn = 90;
@@ -590,13 +593,13 @@ test('a frost round already in flight still arrives after its owner is knocked o
   attacker.z = 5;
   assert.ok(m.cast(owner.slot, 1, { x: 0, z: -9 }));
   advance(m, 36);
-  const shot = owner.heroView.turretShots[0];
+  const shot = hofTurretView(owner.heroView).turretShots[0];
   assert.equal(shot.target, target.slot);
   attacker.z = owner.z;
   assert.ok(m.cast(attacker.slot, 0));
   m.step();
   assert.ok(owner.respawn > 0);
-  assert.deepEqual(owner.heroView.turrets, []);
+  assert.deepEqual(hofTurretView(owner.heroView).turrets, []);
   assert.equal(target.slowed, 0);
   advance(m, shot.impactTick - m.tick);
   assert.equal(target.slowed, 30);

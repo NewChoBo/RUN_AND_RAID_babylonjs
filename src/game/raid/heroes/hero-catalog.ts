@@ -50,7 +50,15 @@ const kits = {
   magnus,
 } satisfies Record<HeroKit, RaidHeroDefinition>;
 export const heroCatalog = Object.fromEntries(
-  HERO_IDS.map((id) => [id, id === 'dwight' ? archiveAbyss : kits[heroKit(id)]]),
+  HERO_IDS.map((id) => {
+    const kit = heroKit(id);
+    const definition = id === 'dwight' ? archiveAbyss : kits[kit];
+    // Archive bodies borrow the kit, with their existing baseline jump and basic contact.
+    return [
+      id,
+      id === kit ? definition : { ...definition, jump: undefined, basicContactTicks: undefined },
+    ];
+  }),
 ) as Record<RaidHero, RaidHeroDefinition>;
 export const HEROES = Object.fromEntries(
   HERO_IDS.map((id) => [id, heroCatalog[id].stats]),

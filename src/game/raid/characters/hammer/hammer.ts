@@ -34,34 +34,43 @@ const hammerEvents: HeroEvents = {
     return runner.spinTicks > 0;
   },
 };
-export const hammer = defineHero(stats, () => hammerEvents, [
-  sweep({ powerScale: q.powerScale, control: [slow(q.slowTicks, q.slowPercent)] }),
-  {
-    kind: 'leap',
-    range: w.rangeMetres,
-    attack: landing,
-    apply(combat, cast) {
-      combat.self.leap = {
-        skill: cast.skill,
-        from: { x: combat.self.x, z: combat.self.z },
-        to: { x: cast.point.x, z: cast.point.z },
-        elapsed: 0,
-      };
-    },
-  },
-  spin(e.durationTicks, whirlwind, { cancelOnRetap: true }),
-  {
-    kind: 'target',
-    range: r.rangeMetres,
-    attack: {
-      kind: 'homing',
-      speed: attackTiming.hammer.throwSpeed,
-      windupTicks: attackTiming.hammer.throwRelease,
-      hit: { powerScale: r.powerScale, control: [stun(r.stunTicks)] },
-      splash: {
-        area: { kind: 'circle', radius: r.splashRadiusMetres },
-        hit: { powerScale: r.splashPowerScale },
+export const hammer = defineHero(
+  stats,
+  () => hammerEvents,
+  [
+    sweep(
+      { powerScale: q.powerScale, control: [slow(q.slowTicks, q.slowPercent)] },
+      casterCircle,
+      (runner) => (runner.hero === 'hammer' ? attackTiming.hammer.slamContact : 0),
+    ),
+    {
+      kind: 'leap',
+      range: w.rangeMetres,
+      attack: landing,
+      apply(combat, cast) {
+        combat.self.leap = {
+          skill: cast.skill,
+          from: { x: combat.self.x, z: combat.self.z },
+          to: { x: cast.point.x, z: cast.point.z },
+          elapsed: 0,
+        };
       },
     },
-  },
-]);
+    spin(e.durationTicks, whirlwind, { cancelOnRetap: true }),
+    {
+      kind: 'target',
+      range: r.rangeMetres,
+      attack: {
+        kind: 'homing',
+        speed: attackTiming.hammer.throwSpeed,
+        windupTicks: attackTiming.hammer.throwRelease,
+        hit: { powerScale: r.powerScale, control: [stun(r.stunTicks)] },
+        splash: {
+          area: { kind: 'circle', radius: r.splashRadiusMetres },
+          hit: { powerScale: r.splashPowerScale },
+        },
+      },
+    },
+  ],
+  { basicContactTicks: attackTiming.hammer.basic },
+);

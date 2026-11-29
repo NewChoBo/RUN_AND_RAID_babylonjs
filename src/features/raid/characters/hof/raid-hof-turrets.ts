@@ -14,7 +14,11 @@ import { raidRunnerHeight } from '#game/raid/movement/raid-view-motion.ts';
 import { raidVisualRunnerPosition } from '../../../../platform/babylon/raid/arena/raid-ending-view.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { wagonContact } from '#game/raid/arena/wagon.ts';
-import type { HofTurretShot, TurretSlot } from '#game/raid/characters/hof/hof-turret-view.ts';
+import {
+  hofTurretView,
+  type HofTurretShot,
+  type TurretSlot,
+} from '#game/raid/characters/hof/hof-turret-view.ts';
 import type { RaidView, Team } from '#game/raid/raid-view.ts';
 import { raidMaterial } from '../../../../platform/babylon/raid/effects/raid-material.ts';
 import { bindHofBarrel } from './raid-hof-barrel.ts';
@@ -150,10 +154,12 @@ export function createHofTurrets(scene: Scene) {
     let blastCount = 0;
     effects.begin(now, reducedMotion);
     for (const r of view.runners) {
+      const workshop = hofTurretView(r.heroView);
+      if (!workshop) continue;
       const outfit = outfits[r.slot];
       const skin =
         outfit === 'hof/western' ? 'western' : outfit === 'hof/astronaut' ? 'astronaut' : 'default';
-      const installations = r.heroView.turrets ?? [];
+      const installations = workshop.turrets;
       const keyFor = (id: number) => r.slot + '/' + id + '/' + skin;
       for (const turret of installations) {
         const key = keyFor(turret.id);
@@ -166,7 +172,7 @@ export function createHofTurrets(scene: Scene) {
           item.meters(turret.vitals, now, turret.placed, r.team === localTeam);
         }
       }
-      for (const shot of r.heroView.turretShots ?? []) {
+      for (const shot of workshop.turretShots) {
         effects.shot(shot, now - shot.tick, () =>
           shotOrigin(live.get(keyFor(shot.turretId)), skin, shot),
         );
@@ -181,7 +187,7 @@ export function createHofTurrets(scene: Scene) {
             motion.once('attack', (now - shot.tick) / RAID_HZ, 1);
           else motion.loop('run', deployed, 1);
         }
-        if (turret.target === undefined) continue;
+        if (turret.target === undefined || view.tick - roadTick >= 3) continue;
         if (turret.target === 'wagon') {
           const point = wagonContact(turret, roadTick);
           target.set(point.x, 1.9, point.z);
@@ -198,7 +204,7 @@ export function createHofTurrets(scene: Scene) {
           effects.beam(start, target, !!shot?.overload && now - shot.tick < 4);
         }
       }
-      for (const b of r.heroView.blasts ?? []) {
+      for (const b of workshop.blasts) {
         const age = now - b.tick;
         if (age >= 12) continue;
         const ring = (blasts[blastCount] ??= MeshBuilder.CreateTorus(
