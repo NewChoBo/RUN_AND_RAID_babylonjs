@@ -234,6 +234,8 @@ export const raidText = defineMessages(
     teamB: 'Team B',
     you: 'you',
     bot: 'Bot',
+    botAutoRunner: 'Auto select',
+    botRunnerForSeat: '{seat} bot runner',
     onlineMenu: 'Match in progress',
     customMatchPaused: 'The host paused the match',
     pauseCustomMatch: 'Pause match',

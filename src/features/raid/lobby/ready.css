@@ -3,6 +3,22 @@
   position: relative;
   z-index: 1;
 }
+.team-seats .draft-bot-hero {
+  position: absolute;
+  bottom: 5px;
+  max-width: 65%;
+  min-height: clamp(26px, 8dvh, 40px);
+  padding: 0.2em 0.42em;
+  color: #fff5df;
+  background: #28231eea;
+  border: 1px solid #ac9473;
+  border-radius: 4px;
+  font: 600 clamp(11px, 2.8dvh, 15px) var(--font-ui);
+}
+.team-seats .draft-bot-hero:focus-visible {
+  outline: 2px solid #ffda82;
+  outline-offset: 1px;
+}
 .lobby[data-screen='ready']:has(#overlay[data-draft]),
 .lobby:is([data-screen='assets'], [data-screen='history']) {
   grid-template-rows: var(--toolbar-height) minmax(0, 1fr);

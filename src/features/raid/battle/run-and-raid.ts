@@ -68,6 +68,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   let offlinePick: RaidHero | null = null;
   let soloOutfit: string | undefined;
   let soloRageLoadout: RaidBattleLoadout | undefined;
+  let soloBots: readonly (RaidHero | undefined)[] = [];
   let matchOutfits: (string | undefined)[] = [];
   canvas.setAttribute('aria-label', raidText('canvas'));
   let match: RaidMatch, solo: RaidSimulation | RaidTutorial;
@@ -513,7 +514,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     return launchSolo();
   }
   async function launchSolo() {
-    const roster = practiceRoster(chosenHero);
+    const roster = practiceRoster(chosenHero, soloBots);
     const ready = await prepareCourse({
       roster: matchLoadingRoster(roster, [{ slot: 0, actor: 1, outfit: soloOutfit }], 0),
     });
@@ -753,7 +754,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       soloRageLoadout = undefined;
       drawOffline();
     },
-    start() {
+    start(botPicks) {
+      soloBots = botPicks ? [...botPicks] : [];
       if (offline && offlinePick) {
         chosenHero = offlinePick;
         void begin();
@@ -804,6 +806,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     course?.showAim(null);
     offline = false;
     offlinePick = null;
+    soloBots = [];
     canvas.inert = true;
     document.getElementById('overlay')!.hidden = false;
     if (exiting) lobby.close();

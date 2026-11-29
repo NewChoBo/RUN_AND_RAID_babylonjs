@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getLocale, setLocale } from '../../src/content/locales/locale.ts';
 import { practiceRoster } from '../../src/game/raid/session/raid-draft.ts';
+import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { matchLoadingRoster } from '../../src/features/raid/loading/match-loading-roster.ts';
 import { matchPortraitPosition } from '../../src/features/raid/characters/presentation/match-portrait.ts';
@@ -60,4 +61,35 @@ test('offline retries label only the chosen runner as human and reject an unrela
   );
   assert.equal(cards[0].champion, '롱샷');
   assert.equal(cards[0].outfit, undefined);
+});
+
+test('manual bot picks keep their teams and reserve their heroes before automatic seats are filled', () => {
+  const heroes = practiceRoster('hammer', [undefined, 'longshot', 'kali']);
+  assert.deepEqual(heroes, ['hammer', 'flare', 'longshot', 'kali']);
+  const match = new RaidMatch(heroes);
+  assert.deepEqual(
+    match.runners.map(({ hero, team }) => [hero, team]),
+    [
+      ['hammer', 0],
+      ['flare', 0],
+      ['longshot', 1],
+      ['kali', 1],
+    ],
+  );
+});
+
+test('duplicate, archived and own-hero picks fall back to distinct original bots', () => {
+  assert.deepEqual(practiceRoster('hammer', ['kali', 'kali', 'hammer']), [
+    'hammer',
+    'kali',
+    'longshot',
+    'flare',
+  ]);
+  assert.deepEqual(practiceRoster('hammer', ['bird', undefined, 'flare']), [
+    'hammer',
+    'longshot',
+    'alice',
+    'flare',
+  ]);
+  assert.deepEqual(practiceRoster('freesia'), ['freesia', 'hammer', 'longshot', 'flare']);
 });

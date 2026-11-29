@@ -14,16 +14,22 @@ import { setRunnerArt } from '../characters/presentation/raid-runner-art.ts';
 import { officialGuides } from '../../../content/raid/catalogs/official-guides.ts';
 import { battleIconIndex, skillLabel } from '../characters/presentation/raid-skill-icon.ts';
 import { createDraftChat } from '../draft/raid-draft-chat.ts';
-import { RAID_ROOM_CAPACITY } from '../../../content/raid/session/match-format.ts';
+import { RAID_ROOM_CAPACITY, seatOrder } from '../../../content/raid/session/match-format.ts';
 import { setButtonIcon, uiIcon } from '../../../ui/icons.ts';
 import {
   isPlayableRaidRoster,
   pickNumber,
+  practiceRoster,
   type DraftClock,
   type DraftSeat,
 } from '../../../game/raid/session/raid-draft.ts';
 import { RAID_HZ, type RaidHero, type Skill } from '../../../game/raid/raid-match.ts';
-import { HERO_IDS, heroKit, isOriginalRaidHero } from '../../../game/raid/heroes/hero-id.ts';
+import {
+  HERO_IDS,
+  ORIGINAL_HERO_IDS,
+  heroKit,
+  isOriginalRaidHero,
+} from '../../../game/raid/heroes/hero-id.ts';
 import { adaptedSkills } from '../../../content/raid/draft/draft-profiles.ts';
 import { battleOutfit, outfitName } from '../../../content/raid/catalogs/battle-outfits.ts';
 import type { RaidEntry, RoomError } from '../../../platform/photon/raid-room.ts';
@@ -33,7 +39,7 @@ export function createRaidLobby(
   parent: HTMLElement,
   actions: {
     connect(code: string, entry: RaidEntry): void;
-    start(): void;
+    start(botPicks?: readonly (RaidHero | undefined)[]): void;
     practice(): void;
     training(): void;
     tutorial(): void;
@@ -79,6 +85,7 @@ export function createRaidLobby(
   status.setAttribute('aria-live', 'polite');
   const teams = document.createElement('ul');
   teams.className = 'team-seats';
+  const botPicks: (RaidHero | undefined)[] = [];
   const seatViews = Array.from({ length: RAID_ROOM_CAPACITY }, (_, i) => {
     const item = document.createElement('li');
     item.className = i % 2 ? 'red-seat' : 'blue-seat';
@@ -94,8 +101,22 @@ export function createRaidLobby(
     const ready = document.createElement('b');
     ready.textContent = uiText('seatReady');
     item.append(pick, name, runner, state);
+    const botIndex = seatOrder[i]! - 1;
+    const bot = i === 0 ? undefined : document.createElement('select');
+    if (bot) {
+      bot.className = 'draft-bot-hero';
+      bot.hidden = true;
+      bot.setAttribute('aria-label', t('botRunnerForSeat', { seat: team }));
+      bot.add(new Option(t('botAutoRunner'), ''));
+      for (const hero of ORIGINAL_HERO_IDS) bot.add(new Option(t(hero), hero));
+      bot.onchange = () => {
+        botPicks[botIndex] = isOriginalRaidHero(bot.value) ? bot.value : undefined;
+        paint();
+      };
+      item.append(bot);
+    }
     teams.append(item);
-    return { item, team, name, runner, image, state, ready };
+    return { item, team, name, runner, image, state, ready, bot, botIndex };
   });
   const versus = document.createElement('div');
   versus.className = 'team-versus';
@@ -242,16 +263,25 @@ export function createRaidLobby(
     const selectedOutfit = battleOutfit(preview, loadout.outfit());
     setRunnerArt(portrait, preview, false, selectedOutfit);
     const locale = getLocale();
-    for (const [i, { item, team, name, runner, image, state, ready }] of seatViews.entries()) {
+    const practice = soloRoom ? practiceRoster(preview, botPicks) : undefined;
+    for (const [
+      i,
+      { item, team, name, runner, image, state, ready, bot, botIndex },
+    ] of seatViews.entries()) {
       const seat = seats[i];
       const ownSeat = seat?.actor === self;
-      const hero = seat?.hero ?? (ownSeat ? preview : seat?.preferred);
+      const botHero = bot && practice?.[seatOrder[i]!];
+      const hero = seat?.hero ?? (ownSeat ? preview : seat?.preferred) ?? botHero;
       const current = !!seat && (clock ? clock.actor === seat.actor : !seat.hero);
       const text = current ? t('picking') : seat ? uiText('seatWaiting') : t('bot');
       item.classList.toggle('own-seat', ownSeat);
       if (current) item.setAttribute('aria-current', 'step');
       else item.removeAttribute('aria-current');
-      name.textContent = ownSeat ? team + ' · ' + t('you') : team;
+      name.textContent = ownSeat
+        ? team + ' · ' + t('you')
+        : botHero
+          ? team + ' · ' + t('bot')
+          : team;
       runner.classList.toggle('seat-runner-name', !!hero);
       if (hero) {
         const outfit = ownSeat ? selectedOutfit : battleOutfit(hero, seat?.outfit);
@@ -259,7 +289,7 @@ export function createRaidLobby(
         const label = skin ? (locale === 'ko' ? skin : skin + ' ' + t(hero)) : t(hero);
         runner.textContent = runner.title = label;
         setRunnerArt(image, hero, true, outfit);
-        image.classList.toggle('tentative-art', !seat?.hero);
+        image.classList.toggle('tentative-art', !seat?.hero && !botHero);
         if (!image.parentNode) item.prepend(image);
       } else {
         runner.textContent = text;
@@ -268,10 +298,24 @@ export function createRaidLobby(
       }
       if (seat?.hero) {
         if (state.firstChild !== ready) state.replaceChildren(ready);
-      } else state.textContent = hero ? text : '';
+      } else state.textContent = hero && !botHero ? text : '';
+      if (bot) {
+        bot.hidden = !botHero;
+        if (botHero) {
+          bot.value = botPicks[botIndex] ?? '';
+          for (const option of bot.options) {
+            if (!option.value) continue;
+            option.disabled =
+              option.value === preview ||
+              botPicks.some((pick, index) => index !== botIndex && pick === option.value);
+          }
+        }
+      }
     }
     for (const { hero, card, marker, available } of choices) {
-      const occupied = seats.some((s) => s.hero === hero && s.actor !== self);
+      const occupied =
+        seats.some((s) => s.hero === hero && s.actor !== self) ||
+        (soloRoom && botPicks.includes(hero));
       card.disabled = !available || occupied || (!!mine && hero !== mine);
       marker.hidden = available && !occupied;
       const status = available ? (occupied ? t('pickTaken') : '') : t('pickUnavailable');
@@ -418,7 +462,7 @@ export function createRaidLobby(
   code.onkeydown = (e) => {
     if (e.key === 'Enter' && !join.disabled) join.click();
   };
-  const start = button(t('startRound'), actions.start);
+  const start = button(t('startRound'), () => actions.start(soloRoom ? botPicks : undefined));
   const leave = button(t('leaveRoom'), actions.leave);
   const back = button(uiText('back'), () => menu(page === 'code' ? 'private' : 'entry'));
   const practice = button(uiText('offlinePractice'), actions.practice);
@@ -478,6 +522,7 @@ export function createRaidLobby(
       window.clearTimeout(clockTimer);
       clock = null;
       seats = [];
+      botPicks.length = 0;
       self = 0;
       preview = actions.selected();
       chat.reset();
@@ -546,6 +591,7 @@ export function createRaidLobby(
       self = actor;
       clock = nextClock;
       soloRoom = (!!roomCode || offline) && isHost && seats.length === 1;
+      if (!soloRoom) botPicks.length = 0;
       chat.mode(offline);
       show('draft');
       paint();

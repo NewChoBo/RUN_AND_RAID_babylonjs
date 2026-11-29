@@ -232,6 +232,8 @@ export const korean = {
   teamB: 'B팀',
   you: '나',
   bot: '봇',
+  botAutoRunner: '자동 선택',
+  botRunnerForSeat: '{seat} 봇 주자',
   onlineMenu: '경기 진행 중',
   customMatchPaused: '방장이 경기를 일시정지했습니다',
   pauseCustomMatch: '경기 일시정지',

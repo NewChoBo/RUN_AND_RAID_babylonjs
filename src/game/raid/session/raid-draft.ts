@@ -23,14 +23,24 @@ import {
 
 export { pickTimeMs, readyTimeMs };
 
-export function practiceRoster(hero: RaidHero): RaidHero[] {
+export function practiceRoster(
+  hero: RaidHero,
+  botPicks: readonly (RaidHero | undefined)[] = [],
+): RaidHero[] {
   const runner = isOriginalRaidHero(hero) ? hero : ORIGINAL_HERO_IDS[0];
   const start = ORIGINAL_HERO_IDS.indexOf(runner) + 1;
-  const bots = Array.from(
-    { length: RAID_ROOM_CAPACITY - 1 },
-    (_, offset) => ORIGINAL_HERO_IDS[(start + offset) % ORIGINAL_HERO_IDS.length]!,
-  );
-  return [runner, ...bots];
+  const taken = new Set([runner]);
+  const bots = Array.from({ length: RAID_ROOM_CAPACITY - 1 }, (_, i) => {
+    const pick = botPicks[i];
+    if (!isOriginalRaidHero(pick) || taken.has(pick)) return undefined;
+    taken.add(pick);
+    return pick;
+  });
+  const available = [
+    ...ORIGINAL_HERO_IDS.slice(start),
+    ...ORIGINAL_HERO_IDS.slice(0, start),
+  ].filter((pick) => !taken.has(pick));
+  return [runner, ...bots.map((pick) => pick ?? available.shift()!)];
 }
 
 export interface DraftSeat {
