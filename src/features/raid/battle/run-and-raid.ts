@@ -617,15 +617,17 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     if ('dx' in event) {
       return match.previewSkill(slot, skill, { x: runner.x + event.dx, z: runner.z + event.dz });
     }
-    if (kind === 'direction') return match.previewSkill(slot, skill, course.directionPoint(event));
     const rule = raidSkill(runner.hero, skill);
-    if (kind === 'field' || kind === 'leap') {
+    if (kind === 'direction' && rule.attack.kind !== 'projectile')
+      return match.previewSkill(slot, skill, course.directionPoint(event));
+    if (kind === 'field' || kind === 'leap' || kind === 'direction') {
       const { point, limitedCursor } = course.placement(
         event,
         runner,
         match.skillRange(slot, skill).range,
       );
-      return { ...match.previewSkill(slot, skill, point), limitedCursor };
+      const aim = match.previewSkill(slot, skill, point);
+      return kind === 'direction' ? aim : { ...aim, limitedCursor };
     }
     if (kind === 'pulse') return match.previewSkill(slot, skill, null);
     const eligible = (id: RaidTarget) =>

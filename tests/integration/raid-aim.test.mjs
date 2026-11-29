@@ -18,6 +18,7 @@ import { RaidMatch, raidRunnerHeight, WAGON } from '../../src/game/raid/raid-mat
 import { RAID_LEAP_TICKS, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { RAID_FRONT_Z } from '../../src/game/raid/movement/runner-motion.ts';
 import { RAID_CAMERA, raidCameraPose } from '../../src/game/raid/movement/raid-sight.ts';
+import { WAGON_BODY, wagonCenter } from '../../src/game/raid/arena/wagon.ts';
 
 test('ground aim can pick tiles beyond the movement boundary and clips distant or sky input to skill range', (t) => {
   const engine = new NullEngine({ renderWidth: 1600, renderHeight: 800 });
@@ -75,6 +76,65 @@ test('ground aim can pick tiles beyond the movement boundary and clips distant o
       assert.ok(match.cast(0, skill, point));
     }
   }
+});
+
+test('a projectile aimed at the road beyond the wagon follows that bearing past the hull', (t) => {
+  const engine = new NullEngine({ renderWidth: 1440, renderHeight: 720 });
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const camera = new FreeCamera('chase', Vector3.Zero(), scene);
+  camera.fov = RAID_CAMERA.fov;
+  camera.minZ = RAID_CAMERA.near;
+  camera.maxZ = RAID_CAMERA.far;
+
+  const match = new RaidMatch('kaiken');
+  const runner = match.runners[0];
+  for (const pawn of match.runners) Object.assign(pawn, { basic: 10000, z: -35 });
+  Object.assign(runner, { x: -1.2, z: RAID_FRONT_Z });
+  const { eye, look } = raidCameraPose(runner, 3.85);
+  camera.position.set(eye.x, eye.y, eye.z);
+  camera.setTarget(new Vector3(look.x, look.y, look.z));
+  scene.render();
+
+  const farSide = wagonCenter(0).z + WAGON_BODY.halfDepth;
+  const desired = { x: 0.6, z: farSide + 3 };
+  const bounds = { left: 20, top: 30, width: 720, height: 360 };
+  const projected = Vector3.Project(
+    new Vector3(desired.x, 0, desired.z),
+    Matrix.IdentityReadOnly,
+    camera.getTransformationMatrix(),
+    new Viewport(bounds.left, bounds.top, bounds.width, bounds.height),
+  );
+  const { range } = match.skillRange(0, 0);
+  const { point } = pickRaidGroundAim(
+    camera,
+    bounds,
+    { clientX: projected.x, clientY: projected.y },
+    runner,
+    range,
+  );
+  assert.ok(Math.hypot(point.x - desired.x, point.z - desired.z) < 1e-4);
+  const aim = match.previewSkill(0, 0, point);
+  assert.equal(aim.status, 'ready');
+  createRaidAimGuide(scene)(aim);
+  const lane = scene.getTransformNodeByName('skill flight lane');
+  const guideTip = Vector3.TransformCoordinates(
+    new Vector3(0, 0, 1),
+    lane.computeWorldMatrix(true),
+  );
+  assert.ok(guideTip.z > farSide);
+  assert.ok(match.cast(0, 0, { dx: point.x - runner.x, dz: point.z - runner.z }));
+  let traversed = false;
+  let hit = 0;
+  for (let i = 0; i < 75; i++) {
+    match.step();
+    if (runner.wagonDamage > 0) hit ||= runner.wagonDamage;
+    traversed ||= match.projectiles.some((shot) => shot.z > farSide);
+  }
+  assert.ok(traversed);
+  assert.ok(hit > 0);
+  assert.equal(runner.wagonDamage, hit);
+  assert.ok(runner.z <= RAID_FRONT_Z);
 });
 
 test('the ground guide starts at the caster, stops at reach and shows a field at its true radius', (t) => {
