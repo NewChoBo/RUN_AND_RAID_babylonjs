@@ -1,11 +1,12 @@
 import { button, element } from '../../../ui/elements.ts';
 import { setButtonIcon } from '../../../ui/icons.ts';
 import { createRaidScoreboard } from './raid-scoreboard.ts';
+import { raidRespawnSeconds } from './raid-battle-activity.ts';
 import { createRaidMenu } from './raid-menu.ts';
 import type { RaidHudSettings } from '../../../platform/browser/device/preferences.ts';
 import { createRaidResult } from '../results/raid-result.ts';
 import { createSkillRack } from './raid-skill-rack.ts';
-import { healthMeter, healthMeterPainter } from '../combat-feedback/raid-health-meter.ts';
+import { healthMeter } from '../combat-feedback/raid-health-meter.ts';
 import { raidPawnConditions } from '../../../game/raid/combat/raid-pawn-feedback.ts';
 import {
   canPressJump,
@@ -14,7 +15,7 @@ import {
 } from '../../../game/raid/movement/air-movement.ts';
 import { raidText as t } from '../../../content/locales/run-and-raid.ts';
 import { uiText } from '../../../content/locales/ui.ts';
-import { RAID_HZ, type RaidView, type Skill } from '../../../game/raid/raid-match.ts';
+import type { RaidView, Skill } from '../../../game/raid/raid-match.ts';
 import { createRaidPing } from '../ping/raid-ping.ts';
 import { createRaidTrainingHud } from '../training/raid-training-hud.ts';
 import { createRaidTutorialHud } from '../tutorial/raid-tutorial-hud.ts';
@@ -84,7 +85,7 @@ export function createRaidHud(
   const drawCombatNumbers = createRaidCombatNumbers(root);
   const {
     update: updateScore,
-    updateEnemyRespawns,
+    updateActivity,
     hint,
     showPerformance,
     hidePerformance,
@@ -114,23 +115,16 @@ export function createRaidHud(
   root.append(stick.pad);
   const deck = element('div', root);
   deck.className = 'raid-deck';
-  const vitals = element('div', deck);
-  vitals.className = 'raid-vitals';
-  const hp = element('div', vitals);
-  hp.className = 'raid-health';
-  hp.setAttribute('role', 'meter');
-  hp.setAttribute('aria-label', t('hp'));
-  hp.setAttribute('aria-valuemin', '0');
-  const hpText = element('strong', hp);
-  const hpBar = element('canvas', hp);
-  hpBar.width = 200;
-  hpBar.height = 24;
-  hpBar.setAttribute('aria-hidden', 'true');
-  const paintHp = healthMeterPainter(hpBar.getContext('2d')!, hpBar.width, hpBar.height);
-  const protection = element('small', hp);
+  const statusReadout = element('div', deck);
+  statusReadout.className = 'raid-runner-status';
+  statusReadout.hidden = true;
+  const protection = element('small', statusReadout);
   protection.className = 'raid-protection';
-  const heroResources = element('span', vitals);
-  const condition = element('output', vitals);
+  protection.hidden = true;
+  const heroResources = element('span', statusReadout);
+  heroResources.className = 'raid-runner-resource';
+  heroResources.hidden = true;
+  const condition = element('output', statusReadout);
   condition.className = 'raid-condition';
   condition.hidden = true;
   const ping = createRaidPing(deck, actions.ping);
@@ -190,18 +184,16 @@ export function createRaidHud(
   let trainingPanel: ReturnType<typeof createRaidTrainingHud> | undefined;
   let tutorialPanel: ReturnType<typeof createRaidTutorialHud> | undefined;
   function updateRespawn(ticks: number, elapsedTicks = 0) {
-    respawn.hidden = ticks === 0;
-    if (!ticks) return;
-    const seconds = Math.ceil(Math.max(0, ticks - elapsedTicks) / RAID_HZ);
+    const seconds = raidRespawnSeconds(ticks, elapsedTicks);
+    respawn.hidden = seconds === 0;
+    if (!seconds) return;
     const remaining = t('respawn', { seconds });
     if (countdown.textContent !== remaining) countdown.textContent = remaining;
   }
-  function updateHealthAndSkills(runner: RaidRunner, tick: number, aiming: Skill | null) {
+  function updateCombatControls(runner: RaidRunner, tick: number, aiming: Skill | null) {
     jump.disabled = !tutorialInput.jump || (!jetHeld && !canPressJump(runner));
     skills.update(runner, aiming, tutorialInput.skill);
     const vitals = healthMeter(runner, tick);
-    if (!paintHp(vitals, true)) return;
-    hpText.textContent = t('hp') + ' ' + vitals.total + '/' + vitals.max;
     const status = [
       vitals.invulnerable && t('respawnInvulnerable'),
       vitals.barrier && t('barrierPoints', { n: vitals.barrier }),
@@ -210,11 +202,9 @@ export function createRaidHud(
     ]
       .filter(Boolean)
       .join(' · ');
-    protection.textContent = status;
+    if (protection.textContent !== status) protection.textContent = status;
     protection.hidden = !status;
-    hp.setAttribute('aria-valuemax', String(vitals.max));
-    hp.setAttribute('aria-valuenow', String(vitals.total));
-    hp.setAttribute('aria-valuetext', [hpText.textContent, status].filter(Boolean).join(' · '));
+    statusReadout.hidden = protection.hidden && heroResources.hidden && condition.hidden;
   }
   function update(view: RaidView, aiming: Skill | null, slot = 0) {
     // A keyboard-armed skill can point to either half of the screen.
@@ -273,7 +263,7 @@ export function createRaidHud(
       resources.push(t(runner.heroView.shieldMode ? 'magnusFury' : 'magnusBattle'));
     heroResources.hidden = !resources.length;
     heroResources.textContent = resources.join(' · ');
-    updateHealthAndSkills(runner, view.tick, aiming);
+    updateCombatControls(runner, view.tick, aiming);
     updateRespawn(runner.respawn);
     if (aiming !== null || performance.now() >= feedbackUntil)
       hint.textContent = aiming !== null ? t('aim') : '';
@@ -317,7 +307,7 @@ export function createRaidHud(
   function updateEnding(view: RaidView, slot: number, elapsedTicks: number) {
     const runner = view.runners[slot]!;
     updateRespawn(runner.respawn, elapsedTicks);
-    updateEnemyRespawns(view, runner.team, elapsedTicks);
+    updateActivity(view, runner, elapsedTicks);
   }
   function showPanel(
     view: RaidView | null,
@@ -349,7 +339,7 @@ export function createRaidHud(
     showPerformance,
     hidePerformance,
     togglePingMenu: ping.toggleKeyboardMenu,
-    updateHealthAndSkills,
+    updateCombatControls,
     drawCombatNumbers,
     setTutorial(step: RaidTutorialStep) {
       setTutorialInput(step);

@@ -33,6 +33,7 @@ export function presentRaidTakeoffs(view: RaidView, subtick: number, immediateSl
     runners,
     actions: view.actions,
     healthChanges: view.healthChanges,
+    knockouts: view.knockouts,
     healingFlights: view.healingFlights,
     damage: view.damage,
     leadChanges: view.leadChanges,

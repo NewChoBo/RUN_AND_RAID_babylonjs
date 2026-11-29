@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getLocale, setLocale } from '../../src/content/locales/locale.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
+import { raidRespawnSeconds } from '../../src/features/raid/battle/raid-battle-activity.ts';
 import {
   performanceReadings,
   teamCallMessage,
@@ -13,6 +14,14 @@ test('the scoreboard distinguishes an offline match, a pending sample and a meas
   assert.deepEqual(performanceReadings(59.8, 31.5, true), { fps: '60', ping: '32 ms' });
   assert.deepEqual(performanceReadings(0, 0, true), { fps: '0', ping: '0 ms' });
   assert.deepEqual(performanceReadings(NaN, -1, true), { fps: '—', ping: '—' });
+});
+
+test('portrait and local respawn timers stay at one until the last tick, then disappear', () => {
+  assert.equal(raidRespawnSeconds(300), 10);
+  assert.equal(raidRespawnSeconds(300, 1), 10);
+  assert.equal(raidRespawnSeconds(300, 270), 1);
+  assert.equal(raidRespawnSeconds(300, 299), 1);
+  assert.equal(raidRespawnSeconds(300, 300), 0);
 });
 
 test('only the local team sees its active call, using the localized movement or attack target', (t) => {

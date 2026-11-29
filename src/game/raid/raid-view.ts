@@ -37,6 +37,12 @@ export interface RaidPoint {
   z: number;
 }
 export type RaidTarget = 'wagon' | number;
+export interface RaidKnockout {
+  readonly tick: number;
+  readonly attacker: number | null;
+  readonly victim: number;
+  readonly assists: readonly number[];
+}
 export interface RaidHealingFlight extends Readonly<RaidPoint> {
   readonly started: number;
   readonly arrives: number;
@@ -210,6 +216,7 @@ export interface RaidView {
   readonly homingShots: readonly RaidHomingShot[];
   readonly healingFlights: readonly RaidHealingFlight[];
   readonly healthChanges: readonly RaidHealthChange[];
+  readonly knockouts: readonly RaidKnockout[];
   readonly calls: readonly (RaidCall | null)[];
   readonly projectiles: readonly RaidProjectile[];
   /** Last position of each shot that ended on this tick. Zero remaining travel prevents overshoot. */

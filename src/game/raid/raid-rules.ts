@@ -2,6 +2,7 @@ import { RAID_PARAPET_MOVEMENT_VERSION } from './raid-version.ts';
 
 export const RAID_HZ = 30;
 export const RAID_PING_VISIBLE_TICKS = 4 * RAID_HZ;
+export const RAID_KNOCKOUT_VISIBLE_TICKS = 4 * RAID_HZ;
 // Team recovery after a champion knockout. See the footage and balance notes in COMBAT-AUDIT.
 export const RAID_KNOCKOUT_RECOVERY = {
   flightSeconds: 1.4,

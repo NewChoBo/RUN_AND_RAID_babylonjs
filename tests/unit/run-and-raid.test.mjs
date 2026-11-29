@@ -1421,11 +1421,20 @@ test('PvP earns rage and a knockout, then the defeated runner rejoins behind the
   assert.equal(match.runners[0].kills + match.runners[1].kills, 1);
   assert.equal(victim.deaths, 1);
   assert.equal(match.runners[0].assists + match.runners[1].assists, 1);
+  assert.deepEqual(match.knockouts, [
+    {
+      tick: match.tick,
+      attacker: match.runners.find((r) => r.kills === 1).slot,
+      victim: victim.slot,
+      assists: [match.runners.find((r) => r.assists === 1).slot],
+    },
+  ]);
   assert.equal(send(2, 'jump'), false);
   assert.equal(victim.respawn, 10 * RAID_HZ);
   const beforeRespawn = victim.wagonDamage;
   advance(match, raidRespawnTicks(victim.deaths) - 1);
   assert.equal(victim.respawn, 1);
+  assert.deepEqual(match.knockouts, []);
   assert.equal(victim.hp, 0);
   assert.equal(victim.rage, chargeAtKnockout);
   assert.equal(send(2, 'cast', { skill: 1, target: 'wagon' }), false);

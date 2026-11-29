@@ -8,6 +8,7 @@ import {
 } from '../../../game/raid/raid-match.ts';
 import { element } from '../../../ui/elements.ts';
 import { uiIcon } from '../../../ui/icons.ts';
+import { createRaidBattleActivity } from './raid-battle-activity.ts';
 
 import { activeTeamCall, type RaidRunner, type Team } from '../../../game/raid/raid-view.ts';
 export function matchClock(seconds: number) {
@@ -78,23 +79,34 @@ export function createRaidScoreboard(root: HTMLElement) {
   function team(name: 'blue' | 'red') {
     const group = element('div', score);
     group.className = 'raid-team ' + name;
-    element('small', group, t(name === 'blue' ? 'allies' : 'enemies'));
+    const teamLabel = t(name === 'blue' ? 'allies' : 'enemies');
+    const caption = element('small', group);
+    caption.dataset.peerLabel = t(name === 'blue' ? 'enemies' : 'allies');
+    element('span', caption, teamLabel);
     const value = element('strong', group);
+    value.setAttribute('aria-hidden', 'true');
     const bar = element('progress', group);
     bar.max = WAGON_HP;
-    bar.setAttribute('aria-label', t(name) + ' · ' + t('wagonHealth'));
-    const kills = element('small', group);
+    bar.setAttribute('aria-label', teamLabel + ' · ' + t('wagonHealth'));
+    const details = element('div', group);
+    details.className = 'raid-team-details';
+    const kills = element('strong', details);
     kills.className = 'raid-kills';
-    const bonus = element('small', group);
+    const bonus = element('span', details);
     bonus.className = 'raid-boss-bonus';
-    bonus.hidden = true;
-    return { group, value, bar, kills, bonus };
+    bonus.setAttribute('role', 'group');
+    const bonusLabel = element('small', bonus, 'BOSS');
+    bonusLabel.append(document.createElement('br'), 'DMG');
+    bonusLabel.setAttribute('aria-hidden', 'true');
+    const bonusValue = element('strong', bonus, '00%');
+    bonusValue.setAttribute('aria-hidden', 'true');
+    return { details, value, bar, kills, bonus, bonusValue };
   }
   const blue = team('blue');
   const clock = element('time', score);
   clock.setAttribute('aria-label', t('time'));
   const red = team('red');
-  const personal = element('div', blue.group);
+  const personal = element('div', blue.details);
   personal.className = 'raid-personal-score';
   personal.setAttribute('role', 'group');
   const personalValues = (['kill', 'death', 'assist'] as const).map((icon) => {
@@ -103,13 +115,7 @@ export function createRaidScoreboard(root: HTMLElement) {
     stat.append(uiIcon(icon));
     return element('span', stat);
   });
-  const enemyRespawns = element('div', score);
-  enemyRespawns.className = 'raid-enemy-respawns';
-  enemyRespawns.hidden = true;
-  const enemyHeading = element('strong', enemyRespawns, t('enemyRespawns'));
-  enemyHeading.id = 'raid-enemy-respawns-title';
-  const enemyList = element('ul', enemyRespawns);
-  enemyList.setAttribute('aria-labelledby', enemyHeading.id);
+  const updateActivity = createRaidBattleActivity(root);
   const announcements = element('div', score);
   announcements.className = 'raid-announcements';
   const callout = element('output', announcements);
@@ -121,19 +127,8 @@ export function createRaidScoreboard(root: HTMLElement) {
   const hint = element('output', announcements);
   hint.className = 'raid-hint';
   hint.hidden = true;
-  function updateEnemyRespawns(view: RaidView, team: Team, elapsedTicks = 0) {
-    const fallen = view.runners.filter((r) => r.team !== team && r.respawn > 0);
-    enemyRespawns.hidden = fallen.length === 0;
-    while (enemyList.children.length > fallen.length) enemyList.lastElementChild!.remove();
-    fallen.forEach((r, i) => {
-      const row = enemyList.children[i] ?? element('li', enemyList);
-      const seconds = Math.ceil(Math.max(0, r.respawn - elapsedTicks) / RAID_HZ);
-      const text = t('runnerRespawn', { name: t(r.hero), seconds });
-      if (row.textContent !== text) row.textContent = text;
-    });
-  }
   function update(view: RaidView, runner: RaidRunner) {
-    updateEnemyRespawns(view, runner.team);
+    updateActivity(view, runner);
     const message = teamCallMessage(view, runner.team);
     const text = message?.text ?? '';
     const label = message?.label ?? null;
@@ -162,14 +157,18 @@ export function createRaidScoreboard(root: HTMLElement) {
       side.kills.textContent = String(kills);
       side.kills.setAttribute('aria-label', t('teamKills', { count: kills }));
       const percent = raidBossBonusPercent(view.runners, teamId);
-      const bonus = percent ? t('bossBonus', { percent }) : '';
-      if (side.bonus.textContent !== bonus) side.bonus.textContent = bonus;
-      side.bonus.hidden = !percent;
+      side.bonus.toggleAttribute('data-active', percent > 0);
+      // Reserve the same width when the bonus is hidden so KDA stays in place.
+      const bonus = String(percent).padStart(2, '0') + '%';
+      if (side.bonusValue.textContent !== bonus) {
+        side.bonusValue.textContent = bonus;
+        side.bonus.setAttribute('aria-label', t('bossBonus', { percent }));
+      }
     });
   }
   return {
     update,
-    updateEnemyRespawns,
+    updateActivity,
     hint,
     showPerformance,
     hidePerformance: () => {

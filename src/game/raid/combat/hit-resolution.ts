@@ -9,6 +9,7 @@ import type { HeroCombat, HeroEvents, Hit } from '../heroes/hero-definition.ts';
 import {
   RAID_HZ,
   RAID_KNOCKOUT_RECOVERY,
+  RAID_KNOCKOUT_VISIBLE_TICKS,
   RAID_KO_HEAL_TRAVEL,
   raidKnockoutHeal,
   raidRespawnTicks,
@@ -16,7 +17,13 @@ import {
 } from '../raid-rules.ts';
 import { wagonContact } from '../arena/wagon.ts';
 import { applyRaidForcedMotion, raidRunnerHeight } from '../movement/runner-motion.ts';
-import type { RaidHealingFlight, RaidHealthChange, RaidRunner, Runner } from '../raid-view.ts';
+import type {
+  RaidHealingFlight,
+  RaidHealthChange,
+  RaidKnockout,
+  RaidRunner,
+  Runner,
+} from '../raid-view.ts';
 import { raidRespawnProtected } from '../raid-view.ts';
 import { applyCrowdControl } from './raid-control.ts';
 import { RaidEffectKind } from './raid-effect-kind.ts';
@@ -47,6 +54,10 @@ export class RaidHitResolution {
   readonly damage: [number, number] = [0, 0];
   readonly #changes: RaidHealthChange[] = [];
   readonly #flights: RaidHealingFlight[] = [];
+  readonly #knockouts: RaidKnockout[] = [];
+  get knockouts(): readonly RaidKnockout[] {
+    return this.#knockouts;
+  }
   get healingFlights(): readonly RaidHealingFlight[] {
     return this.#flights;
   }
@@ -128,6 +139,8 @@ export class RaidHitResolution {
     });
   }
   resolve(tick: number) {
+    while (this.#knockouts.length && tick - this.#knockouts[0]!.tick >= RAID_KNOCKOUT_VISIBLE_TICKS)
+      this.#knockouts.shift();
     for (let i = this.#changes.length - 1; i >= 0; i--) {
       const change = this.#changes[i]!;
       if (tick - (change.displayTick ?? change.tick) >= RAID_HZ) this.#changes.splice(i, 1);
@@ -258,6 +271,7 @@ export class RaidHitResolution {
         outgoing?.onDamageDealt?.(this.contexts[attacker.slot]!, hit, victim, damage);
       }
       if (victim.hp === 0) {
+        const assists: number[] = [];
         if (attacker) {
           attacker.kills++;
           this.#sendRecovery(tick, attacker, victim, attacker);
@@ -267,9 +281,16 @@ export class RaidHitResolution {
               tick - lastHitTick <= RAID_KNOCKOUT_RECOVERY.assistWindowSeconds * RAID_HZ
             ) {
               this.contexts[slot]!.self.assists++;
+              assists.push(slot);
               this.#sendRecovery(tick, attacker, victim, runners[slot]!);
             }
         }
+        this.#knockouts.push({
+          tick,
+          attacker: attacker?.slot ?? null,
+          victim: victim.slot,
+          assists,
+        });
         contributors.clear();
         victim.deaths++;
         victim.castInterruptions++;

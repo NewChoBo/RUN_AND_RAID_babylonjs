@@ -380,6 +380,9 @@ export class RaidMatch implements RaidView {
   get healthChanges() {
     return this.#hits.healthChanges;
   }
+  get knockouts() {
+    return this.#hits.knockouts;
+  }
   get healingFlights() {
     return this.#hits.healingFlights;
   }

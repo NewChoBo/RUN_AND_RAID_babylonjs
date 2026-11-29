@@ -4,7 +4,7 @@
   :is(
     .raid-score > .raid-team,
     .raid-score > time,
-    .raid-enemy-respawns,
+    .raid-battle-activity,
     .raid-ping,
     .raid-callout,
     .raid-counter

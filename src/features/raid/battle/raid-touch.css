@@ -73,32 +73,22 @@ body.raid-mode .title-copy h1 {
 .raid-deck {
   display: contents;
 }
-.raid-vitals {
+.raid-runner-status {
   position: absolute;
   top: calc(var(--hud-top) + clamp(32px, 8dvh, 48px));
   left: var(--hud-left);
+  display: flex;
   align-items: flex-start;
   flex-direction: column;
   padding: 5px 8px;
   gap: 2px;
+  border-radius: 4px;
   font-size: clamp(10px, 2.7dvh, 13px);
   background: linear-gradient(90deg, #211f1cbd, #211f1c70 75%, transparent);
   text-shadow: 0 1px 2px #111;
 }
-.raid-health {
-  display: grid;
-  width: clamp(95px, 16vw, 158px);
-  row-gap: 1px;
-  font-variant-numeric: tabular-nums;
-}
-.raid-health canvas {
-  display: block;
-  width: 100%;
-  height: 12px;
-}
-.raid-health strong {
-  color: #fff;
-  font-size: inherit;
+.raid-runner-resource {
+  color: #ffb3b6;
 }
 .raid-protection {
   color: #9eebef;
@@ -474,16 +464,10 @@ button[data-rage] > .raid-rage-meter {
   .raid-hud .raid-skills [data-skill='fury'] {
     right: calc(var(--wheel-column) + 5px);
   }
-  .raid-vitals {
-    width: clamp(80px, 15vw, 106px);
+  .raid-runner-status {
+    max-width: min(150px, 27vw);
     padding: 2px 3px;
     gap: 1px;
-  }
-  .raid-health {
-    width: 100%;
-  }
-  .raid-health canvas {
-    height: 8px;
   }
 }
 

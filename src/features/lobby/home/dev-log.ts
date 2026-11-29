@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T20:55+09:00',
+    tag: 'arena',
+    title: '전투 상단 체력바와 처치 정보',
+    body: '양 팀 체력바와 점수를 경기 시간 기준으로 대칭 배치하고, 모바일 체력바를 더 두껍게 표시합니다. 개인 처치·사망·도움은 아군 체력바의 왼쪽 끝부터 보스 추가 피해까지 펼쳤습니다. 자신의 체력은 주자 머리 위 체력바에서 확인할 수 있습니다.',
+  },
+  {
     updatedAt: '2026-11-29T20:46+09:00',
     tag: 'arena',
     title: '멀리까지 이어지는 그림자와 훈련장 전시',
