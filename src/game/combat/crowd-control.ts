@@ -1,0 +1,124 @@
+import { CombatEffectKind as Effect } from './effect-kind.ts';
+
+export interface ActiveSlow {
+  readonly percent: number;
+  ticks: number;
+  delay: number;
+}
+export interface CrowdControlState {
+  // Strongest first. Weaker effects continue counting down while covered.
+  slows: ActiveSlow[];
+  silenced: number;
+  stunned: number;
+  /** A stun or knockout invalidates any aim that started before the hit. */
+  castInterruptions: number;
+  staggered: number;
+  staggerGuard: number;
+  blindUntil: number;
+  taunt: { readonly from: number; readonly until: number } | null;
+  launchDuration: number;
+}
+interface TimedControl<Kind extends Effect> {
+  readonly kind: Kind;
+  readonly ticks: number;
+}
+export type CrowdControlEffect =
+  | (TimedControl<typeof Effect.Slow> & {
+      readonly percent: number;
+      readonly delay: number;
+    })
+  | TimedControl<typeof Effect.Blind>
+  | TimedControl<typeof Effect.Silence>
+  | TimedControl<typeof Effect.Stagger>
+  | TimedControl<typeof Effect.Stun>
+  | TimedControl<typeof Effect.Taunt>;
+
+export const slow = (ticks: number, percent: number, delay = 0): CrowdControlEffect => ({
+  kind: Effect.Slow,
+  ticks,
+  percent,
+  delay,
+});
+export const silence = (ticks: number): CrowdControlEffect => ({
+  kind: Effect.Silence,
+  ticks,
+});
+export const stagger = (ticks: number): CrowdControlEffect => ({
+  kind: Effect.Stagger,
+  ticks,
+});
+export const stun = (ticks: number): CrowdControlEffect => ({ kind: Effect.Stun, ticks });
+export const blind = (ticks: number): CrowdControlEffect => ({ kind: Effect.Blind, ticks });
+export const taunt = (ticks: number): CrowdControlEffect => ({ kind: Effect.Taunt, ticks });
+
+export function actionLocked(
+  runner: Pick<CrowdControlState, 'staggered' | 'stunned' | 'launchDuration'>,
+) {
+  return !!(runner.staggered || runner.stunned || runner.launchDuration);
+}
+export const activeSlow = (runner: Pick<CrowdControlState, 'slows'>) =>
+  runner.slows.find((s) => s.delay === 0);
+export function advanceSilenceAndSlows(victim: Pick<CrowdControlState, 'silenced' | 'slows'>) {
+  if (victim.silenced) victim.silenced--;
+  for (let i = victim.slows.length - 1; i >= 0; i--) {
+    const slow = victim.slows[i]!;
+    if (slow.delay) slow.delay--;
+    else if (--slow.ticks === 0) victim.slows.splice(i, 1);
+  }
+}
+export function advanceStunAndStagger(victim: Pick<CrowdControlState, 'stunned' | 'staggered'>) {
+  if (victim.stunned) victim.stunned--;
+  if (victim.staggered) victim.staggered--;
+}
+
+export function clearCrowdControl(victim: CrowdControlState) {
+  victim.silenced = 0;
+  victim.slows.length = 0;
+  victim.stunned = victim.launchDuration = 0;
+  victim.staggered = victim.staggerGuard = 0;
+  victim.blindUntil = 0;
+  victim.taunt = null;
+}
+
+export function applyCrowdControl(
+  victim: CrowdControlState,
+  effects: readonly CrowdControlEffect[],
+  tick: number,
+  source: number | null,
+  staggerProtectionTicks: number,
+) {
+  for (const effect of effects) {
+    switch (effect.kind) {
+      case Effect.Slow: {
+        const existing = victim.slows.find(
+          (s) => s.percent === effect.percent && s.delay === effect.delay,
+        );
+        if (existing) existing.ticks = Math.max(existing.ticks, effect.ticks);
+        else {
+          victim.slows.push({ percent: effect.percent, ticks: effect.ticks, delay: effect.delay });
+          victim.slows.sort((a, b) => b.percent - a.percent);
+        }
+        break;
+      }
+      case Effect.Silence:
+        victim.silenced = Math.max(victim.silenced, effect.ticks);
+        break;
+      case Effect.Blind:
+        victim.blindUntil = Math.max(victim.blindUntil, tick + effect.ticks);
+        break;
+      case Effect.Taunt:
+        if (source !== null) victim.taunt = { from: source, until: tick + effect.ticks };
+        break;
+      case Effect.Stun:
+        victim.stunned = Math.max(victim.stunned, effect.ticks);
+        if (effect.ticks > 0) victim.castInterruptions++;
+        break;
+      case Effect.Stagger:
+        if (!victim.staggerGuard) {
+          victim.staggered = effect.ticks;
+          victim.staggerGuard = effect.ticks + staggerProtectionTicks;
+        }
+        break;
+    }
+  }
+}

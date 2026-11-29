@@ -26,7 +26,7 @@ import type {
   Runner,
 } from '../raid-view.ts';
 import { raidRespawnProtected } from '../raid-view.ts';
-import { applyCrowdControl } from './raid-control.ts';
+import { applyCrowdControl, clearCrowdControl } from './raid-control.ts';
 import { RaidEffectKind } from './raid-effect-kind.ts';
 import { RAID_PASSIVES_VERSION } from '../raid-version.ts';
 export function raidBossBonusPercent(runners: readonly RaidRunner[], attackingTeam: number) {
@@ -287,17 +287,13 @@ export class RaidHitResolution {
         contributors.clear();
         victim.deaths++;
         victim.castInterruptions++;
-        victim.silenced = 0;
-        victim.slows.length = 0;
-        victim.stunned = victim.launchDuration = 0;
-        victim.staggered = victim.staggerGuard = 0;
+        clearCrowdControl(victim);
         victim.hasteTicks = 0;
-        victim.blindUntil = victim.controlGuardUntil = 0;
+        victim.controlGuardUntil = 0;
         victim.respawn = raidRespawnTicks(victim.deaths);
         victim.jumping = 0;
         victim.air = null;
         victim.barrier = null;
-        victim.taunt = null;
         victim.leap = null;
         victim.dash = null;
         this.resetHero(victim.slot);

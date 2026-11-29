@@ -5,7 +5,11 @@ import {
   raidDisplacedPosition,
 } from '../../../../game/raid/combat/displacement.ts';
 import type { HeroView } from '../../../../game/raid/heroes/hero-definition.ts';
-import { activeSlow, advanceSlows } from '../../../../game/raid/combat/raid-control.ts';
+import {
+  activeSlow,
+  advanceSilenceAndSlows,
+  advanceStunAndStagger,
+} from '../../../../game/combat/crowd-control.ts';
 import { RAID_COUNTERS } from '../../../../game/raid/arena/raid-boss.ts';
 import { RAID_HZ, RAID_LEAP_TICKS } from '../../../../game/raid/raid-rules.ts';
 import type { RaidRunner, RaidTarget, RaidView, Runner } from '../../../../game/raid/raid-view.ts';
@@ -73,13 +77,11 @@ function advanceRunner(r: EndingRunner, tick: number) {
   if (r.heroView.orbTicks) r.heroView.orbTicks--;
   if (r.heroView.escapeTicks) r.heroView.escapeTicks--;
   if (r.shield) r.shield--;
-  if (r.stunned) r.stunned--;
-  if (r.staggered) r.staggered--;
-  if (r.silenced) r.silenced--;
+  advanceStunAndStagger(r);
+  advanceSilenceAndSlows(r);
   if (r.hasteTicks) r.hasteTicks--;
   if (r.barrier && r.barrier.until <= tick) r.barrier = null;
   if (r.taunt && r.taunt.until <= tick) r.taunt = null;
-  advanceSlows(r);
 }
 
 /** Advance a released homing effect to its last recipient without delivering a combat hit. */

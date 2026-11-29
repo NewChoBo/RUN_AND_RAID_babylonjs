@@ -4,7 +4,12 @@ import {
   projectileReleaseTicks,
   skillRecoveryTicks,
 } from '../../content/raid/balance/attack-timing.ts';
-import { actionLocked, advanceSlows, stun } from './combat/raid-control.ts';
+import {
+  actionLocked,
+  advanceSilenceAndSlows,
+  advanceStunAndStagger,
+  stun,
+} from './combat/raid-control.ts';
 import {
   RAID_CAST_TIMING_VERSION,
   RAID_LANDING_IMPACT_VERSION,
@@ -779,8 +784,7 @@ export class RaidMatch implements RaidView {
       r.x = next.x;
       r.z = next.z;
       if (r.leap) r.leap = { ...r.leap, elapsed: r.leap.elapsed + 1 };
-      if (r.silenced) r.silenced--;
-      advanceSlows(r);
+      advanceSilenceAndSlows(r);
       if (r.hasteTicks) r.hasteTicks--;
       advanceRaidAir(r);
       if (r.shield) r.shield--;
@@ -825,8 +829,7 @@ export class RaidMatch implements RaidView {
       )
         this.#autoAttack(r);
       if (r.launchDuration && --r.jumping === 0) r.launchDuration = 0;
-      if (r.stunned) r.stunned--;
-      if (r.staggered) r.staggered--;
+      advanceStunAndStagger(r);
       if (r.staggerGuard) r.staggerGuard--;
       if (r.spin) {
         const spin = r.spin;
