@@ -107,8 +107,7 @@ test('a paused successor publishes from its last received tick without catching 
   const clear = t.mock.method(globalThis, 'clearInterval', () => {});
   const room = { host: false, frames: t.mock.fn(), fail: t.mock.fn() };
   const round = new RaidRound(seats);
-  const events = { paused: t.mock.fn(() => paused), advanced: t.mock.fn(), finished: t.mock.fn() };
-  let paused = false;
+  const events = { advanced: t.mock.fn(), finished: t.mock.fn() };
   const clock = createRaidOnlineClock(room, round, events);
   assert.equal(clock.startsAt, 4000);
   now = 4400;
@@ -116,15 +115,16 @@ test('a paused successor publishes from its last received tick without catching 
   assert.equal(round.match.tick, 5);
   assert.equal(room.frames.mock.callCount(), 0);
 
-  paused = true;
+  assert.equal(clock.enqueue(2, { seq: 1, action: 'move', payload: { side: 1, brake: 0 } }), false);
+  assert.ok(clock.setPaused(true, now));
   room.host = true;
-  clock.handoff(now);
+  clock.membership([1], true, now);
   now += 30_000;
   step();
   assert.equal(round.match.tick, 5);
   assert.equal(room.fail.mock.callCount(), 0);
-  paused = false;
-  clock.resume(now);
+  assert.ok(clock.setPaused(false, now));
+  assert.equal(clock.enqueue(1, { seq: 1, action: 'jump' }), false);
   now += 35;
   step();
   assert.equal(round.match.tick, 6);

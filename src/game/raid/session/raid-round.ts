@@ -25,6 +25,7 @@ export interface RaidFrames {
   tick: number;
   frames: Order[][];
 }
+export const RAID_FRAME_BATCH_LIMIT = 6;
 const perSeatLimit = 12;
 export class RaidRound {
   readonly match: RaidMatch;
@@ -147,7 +148,7 @@ export class RaidRound {
       batch.tick !== this.match.tick ||
       !Array.isArray(batch.frames) ||
       batch.frames.length < 1 ||
-      batch.frames.length > 6
+      batch.frames.length > RAID_FRAME_BATCH_LIMIT
     )
       return false;
     const frames: Order[][] = [];

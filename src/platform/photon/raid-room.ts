@@ -22,6 +22,7 @@ import {
   type RaidChatChannel,
 } from '../../game/raid/session/raid-chat.ts';
 import type { RaidCommandName } from '../../game/raid/session/raid-command.ts';
+import type { RaidFrames } from '../../game/raid/session/raid-round.ts';
 import { isOriginalRaidHero } from '../../game/raid/heroes/hero-id.ts';
 import type { RaidHero } from '../../game/raid/raid-match.ts';
 
@@ -479,7 +480,7 @@ export class RaidRoom {
       this.#client.raiseEvent(event.intent, JSON.stringify(data), { targetActors: [this.#host] });
     return true;
   }
-  frames(batch: unknown) {
+  frames(batch: RaidFrames) {
     if (this.host && !this.#closed) this.#client.raiseEvent(event.frames, JSON.stringify(batch));
   }
   setPaused(paused: boolean) {

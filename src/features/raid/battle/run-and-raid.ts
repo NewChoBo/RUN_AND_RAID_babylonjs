@@ -73,7 +73,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   let round: RaidRound | undefined;
   let attempt = 0;
   let onlineClock: ReturnType<typeof createRaidOnlineClock> | undefined;
-  let onlinePaused = false;
+  const onlinePaused = () => onlineClock?.paused ?? false;
   let onlineRespawning = false;
   let state:
     'setup' | 'loading' | 'countdown' | 'playing' | 'paused' | 'ending' | 'finished' | 'replay' =
@@ -90,7 +90,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     padBrake = 0;
   const onlineInputBlocked = () =>
     !!round &&
-    (onlinePaused ||
+    (onlinePaused() ||
       hud.settingsOpen() ||
       battleChat.open ||
       document.hidden ||
@@ -145,10 +145,10 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     if (focus && !canvas.inert) canvas.focus({ preventScroll: true });
   }
   function updatePauseControls() {
-    hud.setMatchPause(onlinePaused, state === 'playing' && !!room?.canPause);
+    hud.setMatchPause(onlinePaused(), state === 'playing' && !!room?.canPause);
   }
   function enterCourse() {
-    if (!onlinePaused) {
+    if (!onlinePaused()) {
       audio.unlock();
       audio.music.play('battle');
     }
@@ -182,7 +182,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     aim.hidePreview();
     if (round) {
       // Send neutral intent even when the local document cannot accept gameplay input.
-      if (!onlinePaused) {
+      if (!onlinePaused()) {
         if (jet) room?.order('jump', false);
         if (moving) room?.order('move', steering());
       }
@@ -221,15 +221,12 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     }
   }
   function applyMatchPause(paused: boolean) {
-    if (!round || match.result || paused === onlinePaused) return;
-    onlinePaused = paused;
+    const now = performance.now();
+    if (!onlineClock?.setPaused(paused, now)) return;
     if (paused) {
-      if (room?.host) round.releaseControls();
       releaseInput();
       audio.suspend();
     } else {
-      const now = performance.now();
-      onlineClock?.resume(now);
       previous = now;
       frameRate.reset();
       if (state === 'playing' || state === 'countdown') {
@@ -248,7 +245,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   }
   function toggleMatchPause() {
     if (state !== 'playing' || match.result) return;
-    const paused = !onlinePaused;
+    const paused = !onlinePaused();
     if (room?.setPaused(paused)) applyMatchPause(paused);
   }
   function onInputLost() {
@@ -662,7 +659,6 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     room?.close();
     room = undefined;
     round = undefined;
-    onlinePaused = false;
     state = 'setup';
     slot = 0;
     aim.resetKeyboard();
@@ -738,10 +734,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
             slot,
           );
           matchOutfits = roster.map((seat) => seat.outfit?.id);
-          onlinePaused = false;
           onlineRespawning = false;
           onlineClock = createRaidOnlineClock(room!, round, {
-            paused: () => onlinePaused,
             advanced: (now) => timeline?.battle(now),
             finished: finishMatch,
           });
@@ -750,8 +744,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
           });
         },
         intent(sender, data) {
-          if (round && onlineClock && !round.match.result && !onlinePaused)
-            round.enqueue(sender, data, performance.now() < onlineClock.startsAt);
+          onlineClock?.enqueue(sender, data);
         },
         frames(data) {
           onlineClock?.receive(data);
@@ -759,9 +752,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
         pause: applyMatchPause,
         membership(departed, hostChanged) {
           if (!round || !room || match.result) return;
-          if (room.host) round.releaseControls(onlinePaused ? undefined : departed);
+          onlineClock?.membership(departed, hostChanged, performance.now());
           if (!hostChanged) return;
-          onlineClock?.handoff(performance.now());
           updatePauseControls();
           if (state === 'playing' || state === 'countdown') move();
           if (room.host && state === 'playing') hud.showFeedback(raidText('hostTransferred'));
@@ -801,7 +793,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
         return {
           ready: true,
           started: state !== 'setup' && state !== 'loading',
-          paused: state === 'paused' || onlinePaused,
+          paused: state === 'paused' || onlinePaused(),
           settingsOpen: hud.settingsOpen(),
           raid: state !== 'setup' &&
             state !== 'loading' &&
@@ -896,7 +888,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       return;
     }
     if (state !== 'playing' && state !== 'countdown') return;
-    if (tutorial?.frozen || onlinePaused) return;
+    if (tutorial?.frozen || onlinePaused()) return;
     const now = performance.now();
     if (device.get().showPerformance) {
       const fps = frameRate.frame(now);
