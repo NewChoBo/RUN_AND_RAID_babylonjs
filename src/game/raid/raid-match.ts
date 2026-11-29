@@ -33,7 +33,6 @@ import { RaidHomingShots } from './combat/projectiles/raid-homing-shots.ts';
 import { RaidFields } from './combat/active-fields.ts';
 import { advanceRaidDisplacement } from './combat/displacement.ts';
 import { RaidHitResolution } from './combat/hit-resolution.ts';
-export { raidBossBonusPercent } from './combat/hit-resolution.ts';
 import { RaidBoss } from './arena/raid-boss.ts';
 import {
   inBasicAttackArc,
@@ -99,6 +98,8 @@ import type {
   Skill,
   Team,
 } from './raid-view.ts';
+
+export { raidBossBonusPercent } from './combat/hit-resolution.ts';
 export type { RaidHero } from './heroes/hero-id.ts';
 export { HERO_IDS } from './heroes/hero-id.ts';
 export {

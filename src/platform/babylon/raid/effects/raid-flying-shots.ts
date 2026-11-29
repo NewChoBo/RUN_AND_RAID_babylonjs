@@ -1,9 +1,9 @@
 import {
   Color3,
   FresnelParameters,
-  Mesh,
   MeshBuilder,
   StandardMaterial,
+  type Mesh,
   type Scene,
 } from '@babylonjs/core';
 import { heroKit, type HeroKit } from '../../../../game/raid/heroes/hero-id.ts';

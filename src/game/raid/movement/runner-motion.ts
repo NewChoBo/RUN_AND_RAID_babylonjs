@@ -3,7 +3,6 @@ import { RaidEffectKind } from '../combat/raid-effect-kind.ts';
 import { displaceRaidRunner, raidDisplacedPosition } from '../combat/displacement.ts';
 import type { RaidForcedMotion } from '../skills/attack-rule.ts';
 import { airHeightAfter, RAID_JUMP_TICKS, startRaidFall } from './air-movement.ts';
-export { RAID_JUMP_TICKS } from './air-movement.ts';
 import type { RaidDash, RaidRunner, RaidPoint, Runner } from '../raid-view.ts';
 import {
   RAID_HZ,
@@ -13,6 +12,9 @@ import {
   raidRespawnTicks,
   WAGON,
 } from '../raid-rules.ts';
+
+export { RAID_JUMP_TICKS } from './air-movement.ts';
+
 /** Distance in metres travelled by the wagon over this many match ticks (including sub-ticks). */
 export const raidRoadTravel = (ticks: number) =>
   (ticks * RAID_LOCOMOTION.roadMetresPerSecond) / RAID_HZ;

@@ -1,5 +1,5 @@
 import { activeSlow, type ActiveSlow } from './raid-control.ts';
-import { RaidEffectKind } from './raid-effect-kind.ts';
+import type { RaidEffectKind } from './raid-effect-kind.ts';
 import type { RaidHealthChange, RaidRunner, RaidView } from '../raid-view.ts';
 
 /** Active conditions on a pawn. Numeric durations are remaining simulation ticks. */

@@ -1,12 +1,11 @@
 import type { RaidBattleLoadout } from '../../content/raid/draft/draft-loadout.ts';
 import type { RaidEquipmentModifiers } from '../../content/raid/draft/equipment.ts';
-import type { HeroStats } from './heroes/hero-definition.ts';
+import type { HeroStats, HeroView } from './heroes/hero-definition.ts';
 import type { RaidAttackVisual } from '../../content/raid/balance/attack-effects.ts';
 import type { RaidDamageSchool } from '../../content/raid/balance/defenses.ts';
 import type { SkillKind } from './skills/skill-rule.ts';
 import type { AirMovement } from './movement/air-movement.ts';
 import type { RaidMovementInput } from './movement/raid-movement-input.ts';
-import type { HeroView } from './heroes/hero-definition.ts';
 import type { RaidHero } from './heroes/hero-id.ts';
 import type { RaidControl } from './combat/raid-control.ts';
 import type { RaidCounter } from './arena/raid-boss.ts';

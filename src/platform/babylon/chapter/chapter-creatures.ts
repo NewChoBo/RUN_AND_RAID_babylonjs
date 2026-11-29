@@ -1,9 +1,15 @@
-import { Color3, HemisphericLight, ImportMeshAsync, TransformNode, Vector3 } from '@babylonjs/core';
+import {
+  Color3,
+  HemisphericLight,
+  ImportMeshAsync,
+  Vector3,
+  type Scene,
+  type TransformNode,
+} from '@babylonjs/core';
 import { ModelMotion } from '../actors/model-motion.ts';
 import { bindInkApparitionSurfaces } from './ink-apparition-surfaces.ts';
 
 import type { BotAttackPose } from '../../../game/raid/bots/bot-attack.ts';
-import type { Scene } from '@babylonjs/core';
 
 const path = './assets/chapters/ink/';
 

@@ -1,11 +1,11 @@
 import {
   Mesh,
   MeshBuilder,
-  StandardMaterial,
   TransformNode,
   Vector3,
   VertexData,
   type Scene,
+  type StandardMaterial,
 } from '@babylonjs/core';
 import type { RaidAim } from '../../../game/raid/raid-view.ts';
 

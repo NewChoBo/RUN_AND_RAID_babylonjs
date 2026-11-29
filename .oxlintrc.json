@@ -1,9 +1,27 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "oxc"],
+  "plugins": ["typescript", "oxc", "import", "unicorn"],
   "categories": { "correctness": "error" },
+  "options": { "reportUnusedDisableDirectives": "error" },
   "env": { "builtin": true },
   "ignorePatterns": ["dist/", "asset-sources/", ".asset-work/", "public/"],
+  "rules": {
+    "array-callback-return": "error",
+    "default-case-last": "error",
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "import/first": "error",
+    "import/no-cycle": "error",
+    "import/no-self-import": "error",
+    "no-duplicate-imports": ["error", { "allowSeparateTypeImports": true }],
+    "no-else-return": "error",
+    "no-unneeded-ternary": "error",
+    "no-useless-return": "error",
+    "prefer-const": "error",
+    "unicorn/no-useless-spread": "error",
+    "unicorn/prefer-array-find": "error",
+    "unicorn/prefer-array-some": "error",
+    "unicorn/prefer-includes": "error"
+  },
   "overrides": [
     {
       "files": ["**/*.{js,mjs}"],
@@ -18,8 +36,15 @@
       "env": { "node": true }
     },
     {
+      "files": ["tests/**/*.{js,mjs,ts}"],
+      "rules": { "unicorn/no-new-array": "off" }
+    },
+    {
       "files": ["**/*.ts"],
-      "rules": { "typescript/no-explicit-any": "error" }
+      "rules": {
+        "typescript/consistent-type-imports": "error",
+        "typescript/no-explicit-any": "error"
+      }
     },
     {
       "files": ["src/game/**/*.ts"],
