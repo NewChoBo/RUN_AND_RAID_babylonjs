@@ -60,6 +60,7 @@ test('outfit finishes scale in place and restore the original materials when dis
   authored.metallicTexture = new Texture(null, scene);
   const originalTexture = authored.metallicTexture;
   model.materials.push(atlas, authored);
+  setGraphicsStrength('off');
   setGraphicsQuality('medium');
   applyRaidCharacterFinishes(model, 'hammer/default');
   setGraphicsQuality('high');
