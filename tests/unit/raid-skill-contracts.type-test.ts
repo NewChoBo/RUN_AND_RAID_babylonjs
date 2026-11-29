@@ -1,4 +1,5 @@
 import type { CrowdControlEffect } from '../../src/game/raid/raid-control.ts';
+import { RaidEffectKind } from '../../src/game/raid/raid-effect-kind.ts';
 import type {
   AreaAttack,
   ProjectileAttack,
@@ -28,8 +29,11 @@ sector({ kind: 'sector', radius: 5 });
 // @ts-expect-error The duration of a crowd control effect is required.
 control({ kind: 'silence' });
 control({ kind: 'taunt', ticks: 30 });
+control({ kind: RaidEffectKind.Slow, ticks: 30, percent: 20, delay: 0 });
+// @ts-expect-error A shared FX ID does not make a barrier a crowd control rule.
+control({ kind: RaidEffectKind.Barrier, ticks: 30 });
 // @ts-expect-error Only a slow has a percentage.
 control({ kind: 'blind', ticks: 30, percent: 20 });
-force({ kind: 'push', distance: 2.5 });
+force({ kind: RaidEffectKind.Push, distance: 2.5 });
 // @ts-expect-error A knock-up declares an airborne duration.
 force({ kind: 'knockUp' });

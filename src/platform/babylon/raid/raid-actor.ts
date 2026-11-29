@@ -29,6 +29,7 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { raidColors, raidMaterial } from './raid-material.ts';
+import { createRaidBarrier, raidBarrierDiameter } from './raid-barrier.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
 import { raidActiveAction, raidActionFacing } from '../../../game/raid/raid-facing.ts';
 import {
@@ -183,7 +184,7 @@ export function createRaidActor(
           ward.position.y = size.y / 2;
           ward.scaling
             .set(Math.max(size.x, size.y * 0.6), size.y, Math.max(size.z, size.y * 0.6))
-            .scaleInPlace(1.15 / wardDiameter);
+            .scaleInPlace(1.15 / raidBarrierDiameter);
         } else bar.position.y = defaultBarHeight * RAID_MODEL_SCALE;
         loading = undefined;
         if (art.empoweredMesh)
@@ -248,24 +249,9 @@ export function createRaidActor(
   material.backFaceCulling = false;
   bar.material = material;
   const paintHp = healthMeterPainter(texture.getContext(), 256, 32);
-  const wardDiameter = 1.5;
-  const ward = MeshBuilder.CreateSphere(
-    hero + ' ward',
-    { diameter: wardDiameter, segments: 14 },
-    scene,
-  );
+  const ward = createRaidBarrier(scene, hero);
   ward.parent = body;
-  ward.position.y = 0.99;
-  ward.scaling.y = 1.39;
-  const shield = raidMaterial(scene, hero + ' ward glow', '#78a7ff', 0.8);
-  ward.material = shield;
-  ward.isPickable = false;
-  shield.opacityFresnelParameters = new FresnelParameters({
-    leftColor: Color3.Black(),
-    rightColor: Color3.FromHexString('#afafaf'),
-    power: 2,
-  });
-  shield.alpha = 0.13;
+  const shield = ward.material;
   // Light the silhouette so the freshly revived runner and its facing stay readable.
   const respawnWard = raidMaterial(scene, hero + ' respawn rim', '#ffdc88', 1);
   respawnWard.disableLighting = true;

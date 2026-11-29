@@ -63,6 +63,25 @@
   width: 1em;
   height: 1em;
 }
+.raid-training-gallery-hint {
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 7px;
+  margin: 0;
+  border-radius: 3px;
+  background: #241f17da;
+  color: #e3d8bd;
+  font-size: 0.85em;
+  pointer-events: none;
+}
+.raid-training-gallery-hint strong {
+  color: #fff0b3;
+}
 .raid-hud[data-training] .raid-announcements {
   top: max(48px, 100%);
 }

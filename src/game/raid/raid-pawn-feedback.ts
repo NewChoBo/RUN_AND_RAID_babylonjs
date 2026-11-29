@@ -1,17 +1,18 @@
 import { activeSlow, type ActiveSlow } from './raid-control.ts';
+import { RaidEffectKind } from './raid-effect-kind.ts';
 import type { RaidHealthChange, RaidRunner, RaidView } from './raid-view.ts';
 
 /** Active conditions on a pawn. Numeric durations are remaining simulation ticks. */
 export interface RaidPawnConditions {
-  readonly stun: number;
-  readonly stagger: number;
-  readonly knockUp: number;
-  readonly slow: Readonly<ActiveSlow> | undefined;
-  readonly haste: number;
-  readonly silence: number;
-  readonly taunt: number;
-  readonly blind: number;
-  readonly frostbite: number;
+  readonly [RaidEffectKind.Stun]: number;
+  readonly [RaidEffectKind.Stagger]: number;
+  readonly [RaidEffectKind.KnockUp]: number;
+  readonly [RaidEffectKind.Slow]: Readonly<ActiveSlow> | undefined;
+  readonly [RaidEffectKind.Haste]: number;
+  readonly [RaidEffectKind.Silence]: number;
+  readonly [RaidEffectKind.Taunt]: number;
+  readonly [RaidEffectKind.Blind]: number;
+  readonly [RaidEffectKind.Frostbite]: number;
 }
 
 export function raidPawnConditions(

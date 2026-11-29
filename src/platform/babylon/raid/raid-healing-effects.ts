@@ -118,7 +118,7 @@ export function createRaidHealingEffects(scene: Scene) {
     );
   }
   return (
-    view: RaidView,
+    view: Pick<RaidView, 'runners' | 'tick' | 'result' | 'healthChanges' | 'healingFlights'>,
     positions: readonly RaidPoint[],
     subtick: number,
     localTeam: Team,
@@ -188,6 +188,10 @@ export function createRaidHealingEffects(scene: Scene) {
       fx.glow.position.set(x, y, z);
       fx.glow.scaling.setAll(1.1 + 0.5 * t);
       fx.glow.visibility = 0.85 * (1 - t);
+    }
+    for (let slot = view.runners.length; slot < pulses.length; slot++) {
+      pulses[slot]?.crosses.setEnabled(false);
+      pulses[slot]?.glow.setEnabled(false);
     }
   };
 }

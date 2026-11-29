@@ -1,4 +1,5 @@
 import { distance } from '../raid-rules.ts';
+import { RaidEffectKind } from '../raid-effect-kind.ts';
 import { raidGroundPointAfter } from '../runner-motion.ts';
 import type { RaidPoint } from '../raid-view.ts';
 import type { HeroCombat } from '../heroes/hero-definition.ts';
@@ -61,7 +62,9 @@ export class RaidFields {
                 {
                   ...effect.hit,
                   recurring: count > 1 || undefined,
-                  ...(effect.pullToCenter && { forcedMotion: { kind: 'pull', origin: center } }),
+                  ...(effect.pullToCenter && {
+                    forcedMotion: { kind: RaidEffectKind.Pull, origin: center },
+                  }),
                 },
                 field.skill,
               );

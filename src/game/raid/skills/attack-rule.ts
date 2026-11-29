@@ -1,11 +1,20 @@
 import type { CrowdControlEffect } from '../raid-control.ts';
+import type { RaidEffectKind } from '../raid-effect-kind.ts';
 import type { AttackArea, CircleArea } from './attack-area.ts';
 import type { RaidPoint } from '../raid-view.ts';
 
 export type RaidForcedMotion =
-  | { readonly kind: 'knockUp'; readonly ticks: number }
-  | { readonly kind: 'push'; readonly origin?: RaidPoint; readonly distance?: number }
-  | { readonly kind: 'pull'; readonly origin?: RaidPoint; readonly stopDistance?: number };
+  | { readonly kind: typeof RaidEffectKind.KnockUp; readonly ticks: number }
+  | {
+      readonly kind: typeof RaidEffectKind.Push;
+      readonly origin?: RaidPoint;
+      readonly distance?: number;
+    }
+  | {
+      readonly kind: typeof RaidEffectKind.Pull;
+      readonly origin?: RaidPoint;
+      readonly stopDistance?: number;
+    };
 
 /** Resolve base damage against the attacker's power at impact, then apply the defender's rules. */
 export interface HitRule {

@@ -1,5 +1,6 @@
 import { stats } from '../../../content/raid/heroes/alice.ts';
 import { silence, slow } from '../raid-control.ts';
+import { RaidEffectKind } from '../raid-effect-kind.ts';
 import { RAID_HZ } from '../raid-rules.ts';
 import { defineHero, type HeroCombat, type HeroEvents } from './hero-definition.ts';
 
@@ -31,7 +32,7 @@ export const alice = defineHero(stats, () => new Alice(), [
       kind: 'area',
       on: 'cast',
       area: { kind: 'circle', radius: 6, belowHeight: 0.65 },
-      hit: { powerScale: 2.5, forcedMotion: { kind: 'push' } },
+      hit: { powerScale: 2.5, forcedMotion: { kind: RaidEffectKind.Push } },
     },
     apply(combat, cast) {
       combat.record(cast.skill, combat.self, 'ground');

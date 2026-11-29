@@ -1,4 +1,5 @@
 import { Mesh, VertexData, type Scene } from '@babylonjs/core';
+import { RaidEffectKind } from '../../../game/raid/raid-effect-kind.ts';
 import { raidPawnConditions } from '../../../game/raid/raid-pawn-feedback.ts';
 import type { RaidPoint, RaidView, Team } from '../../../game/raid/raid-view.ts';
 import { raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
@@ -8,7 +9,7 @@ type Point = [number, number, number];
 type Stroke = [number, number][];
 const glyphs: Partial<Record<Status, Stroke[]>> = {
   // A crossed speech bubble, an anger mark, a closed eye and an ice crystal.
-  silence: [
+  [RaidEffectKind.Silence]: [
     [
       [-0.2, 0.13],
       [0.2, 0.13],
@@ -24,7 +25,7 @@ const glyphs: Partial<Record<Status, Stroke[]>> = {
       [0.19, 0.2],
     ],
   ],
-  taunt: [
+  [RaidEffectKind.Taunt]: [
     [
       [-0.18, 0.03],
       [-0.08, 0.07],
@@ -46,7 +47,7 @@ const glyphs: Partial<Record<Status, Stroke[]>> = {
       [-0.18, -0.04],
     ],
   ],
-  blind: [
+  [RaidEffectKind.Blind]: [
     [
       [-0.23, 0.07],
       [-0.11, -0.025],
@@ -67,7 +68,7 @@ const glyphs: Partial<Record<Status, Stroke[]>> = {
       [0.18, -0.12],
     ],
   ],
-  frostbite: [
+  [RaidEffectKind.Frostbite]: [
     [
       [-0.17, -0.01],
       [0.02, 0.24],
@@ -88,13 +89,13 @@ const glyphs: Partial<Record<Status, Stroke[]>> = {
   ],
 };
 const colors = {
-  stun: '#ffffff',
-  slow: '#7fdfff',
-  haste: '#97ffac',
-  silence: '#e3a5ff',
-  taunt: '#ff8364',
-  blind: '#cfbeff',
-  frostbite: '#bcf4ff',
+  [RaidEffectKind.Stun]: '#ffffff',
+  [RaidEffectKind.Slow]: '#7fdfff',
+  [RaidEffectKind.Haste]: '#97ffac',
+  [RaidEffectKind.Silence]: '#e3a5ff',
+  [RaidEffectKind.Taunt]: '#ff8364',
+  [RaidEffectKind.Blind]: '#cfbeff',
+  [RaidEffectKind.Frostbite]: '#bcf4ff',
 };
 type Status = keyof typeof colors;
 const statuses = Object.keys(colors) as Status[];
@@ -131,9 +132,10 @@ function makeStatusMesh(scene: Scene, kind: Status) {
       const start = (sector * Math.PI * 2) / 3;
       function edge(t: number, top: boolean): Point {
         const angle = start + t * 1.64;
-        const radius = kind === 'stun' ? 0.55 + (top ? 0.075 * t : 0) : 0.46;
-        const lift = kind === 'stun' ? 0.08 * t : kind === 'haste' ? 0.24 * t : 0;
-        const width = kind === 'stun' ? 0.085 * t : 0.08 * Math.sin(Math.PI * t);
+        const radius = kind === RaidEffectKind.Stun ? 0.55 + (top ? 0.075 * t : 0) : 0.46;
+        const lift =
+          kind === RaidEffectKind.Stun ? 0.08 * t : kind === RaidEffectKind.Haste ? 0.24 * t : 0;
+        const width = kind === RaidEffectKind.Stun ? 0.085 * t : 0.08 * Math.sin(Math.PI * t);
         return [radius * Math.cos(angle), lift + (top ? width : 0), radius * Math.sin(angle)];
       }
       for (let i = 0; i < 8; i++) {
@@ -143,16 +145,16 @@ function makeStatusMesh(scene: Scene, kind: Status) {
           edge((i + 1) / 8, true),
           edge(i / 8, true),
         );
-        if (kind === 'stun') {
+        if (kind === RaidEffectKind.Stun) {
           // Each amber wake widens and brightens toward its moving star.
           for (const t of [i / 8, (i + 1) / 8, (i + 1) / 8, i / 8])
             tints.push(0.5 + 0.5 * t, 0.21 + 0.5 * t, 0.03, 1);
         }
       }
-      if (kind === 'slow') {
+      if (kind === RaidEffectKind.Slow) {
         const [x, y, z] = edge(0.5, false);
         polygon(edge(0.35, false), edge(0.65, false), [x, y - 0.12, z]);
-      } else if (kind === 'stun') {
+      } else if (kind === RaidEffectKind.Stun) {
         const [x, y, z] = edge(1, false);
         const starSize = 0.21 - sector * 0.03;
         // Two crossed star faces keep the fast-moving silhouette visible from either side.
@@ -194,7 +196,7 @@ export function createRaidStatusEffects(scene: Scene) {
   const sources: Partial<Record<Status, Mesh>> = {};
   const pools: Partial<Record<Status, Mesh>>[] = [];
   return (
-    view: RaidView,
+    view: Pick<RaidView, 'runners' | 'tick' | 'result'>,
     positions: readonly RaidPoint[],
     subtick: number,
     localTeam: Team,
@@ -238,13 +240,13 @@ export function createRaidStatusEffects(scene: Scene) {
           pool[kind] = mesh;
         }
         mesh.setEnabled(true);
-        if (kind === 'stun') {
+        if (kind === RaidEffectKind.Stun) {
           mesh.position.set(point.x, height + barHeight(slot) + 0.52, point.z);
           // Even the 18-tick wagon stun shows three quarters of a revolution.
           mesh.rotation.y = (-frame * Math.PI) / 12;
-        } else if (kind === 'slow' || kind === 'haste') {
-          mesh.position.set(point.x, height + (kind === 'slow' ? 0.2 : 0.29), point.z);
-          mesh.rotation.y = kind === 'slow' ? -phase / 4 : phase;
+        } else if (kind === RaidEffectKind.Slow || kind === RaidEffectKind.Haste) {
+          mesh.position.set(point.x, height + (kind === RaidEffectKind.Slow ? 0.2 : 0.29), point.z);
+          mesh.rotation.y = kind === RaidEffectKind.Slow ? -phase / 4 : phase;
         } else {
           const offset = active.stun ? 1.12 : 0.32;
           mesh.position.set(point.x + glyphX, height + barHeight(slot) + offset, point.z);

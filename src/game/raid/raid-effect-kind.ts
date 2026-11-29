@@ -1,0 +1,20 @@
+/** Stable IDs for combat effects used by skill rules, pawn feedback and the FX gallery. */
+export const RaidEffectKind = {
+  Stun: 'stun',
+  Stagger: 'stagger',
+  Silence: 'silence',
+  Slow: 'slow',
+  Taunt: 'taunt',
+  Blind: 'blind',
+  KnockUp: 'knockUp',
+  Push: 'push',
+  Pull: 'pull',
+  Haste: 'haste',
+  Frostbite: 'frostbite',
+  Burn: 'burn',
+  Barrier: 'barrier',
+  Counter: 'counter',
+  Lifesteal: 'lifesteal',
+} as const;
+
+export type RaidEffectKind = (typeof RaidEffectKind)[keyof typeof RaidEffectKind];

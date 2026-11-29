@@ -2,6 +2,7 @@ import { defineHero, type HeroCombat, type HeroEvents } from './hero-definition.
 import { chartStats } from '../../../content/raid/base-stats.ts';
 import { distance, RAID_HZ } from '../raid-rules.ts';
 import { stun } from '../raid-control.ts';
+import { RaidEffectKind } from '../raid-effect-kind.ts';
 import { sweep } from '../skills/skill-effects.ts';
 import { raidRoadTravel } from '../runner-motion.ts';
 
@@ -51,7 +52,7 @@ export const theresa = defineHero(
         );
       },
     },
-    sweep({ powerScale: 3, forcedMotion: { kind: 'knockUp', ticks: RAID_HZ } }),
+    sweep({ powerScale: 3, forcedMotion: { kind: RaidEffectKind.KnockUp, ticks: RAID_HZ } }),
     {
       kind: 'pulse',
       attack: { kind: 'none', area: { kind: 'circle', radius: 6 } },

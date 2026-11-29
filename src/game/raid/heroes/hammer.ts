@@ -1,4 +1,5 @@
 import { leapImpactRadius, stats, steadfast } from '../../../content/raid/heroes/hammer.ts';
+import { RaidEffectKind } from '../raid-effect-kind.ts';
 import { defineHero } from './hero-definition.ts';
 import { spin, sweep } from '../skills/skill-effects.ts';
 import { attackTiming } from '../../../content/raid/attack-timing.ts';
@@ -10,7 +11,7 @@ const landing = {
   kind: 'area',
   on: 'land',
   area: { kind: 'circle', radius: leapImpactRadius },
-  hit: { powerScale: 2, forcedMotion: { kind: 'knockUp', ticks: 30 } },
+  hit: { powerScale: 2, forcedMotion: { kind: RaidEffectKind.KnockUp, ticks: 30 } },
 } as const satisfies AreaAttack;
 const whirlwind = {
   kind: 'area',

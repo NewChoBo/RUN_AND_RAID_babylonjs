@@ -65,7 +65,11 @@ export function createIgnitionFx(scene: Scene, material: StandardMaterial) {
   function cluster() {
     return Array.from({ length: 5 }, () => createFlame(scene, 'ignite flame', material));
   }
-  return (view: RaidView, subtick: number, roadTick = view.tick + subtick) => {
+  return (
+    view: Pick<RaidView, 'runners' | 'tick'>,
+    subtick: number,
+    roadTick = view.tick + subtick,
+  ) => {
     let used = 0;
     for (const caster of view.runners) {
       for (const burn of caster.heroView.burns ?? []) {

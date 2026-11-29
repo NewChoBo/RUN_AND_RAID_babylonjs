@@ -164,7 +164,7 @@ export function createRaidHitEffects(scene: Scene, fire: StandardMaterial) {
   const used = new Map<HitVisual, number>();
   const accents = new Map<RaidTarget, ImpactGlint>();
   return (
-    view: RaidView,
+    view: Pick<RaidView, 'runners' | 'tick' | 'result' | 'healthChanges'>,
     subtick: number,
     team: Team,
     reducedMotion: boolean,

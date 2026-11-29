@@ -18,6 +18,7 @@ import { raidMaterial } from './raid-material.ts';
 import type { RaidHealthChange } from '../../../game/raid/raid-view.ts';
 import { createRaidActor } from './raid-actor.ts';
 import { createRaidTrainingDummy } from './raid-training-dummy.ts';
+import { createRaidTrainingGallery } from './raid-training-gallery.ts';
 import { createQuarryMarks } from './raid-quarry-mark.ts';
 import { createRaidHealingEffects } from './raid-healing-effects.ts';
 import { createRaidFrozeEffects } from './raid-froze-effects.ts';
@@ -183,6 +184,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   const projected = new Vector3();
   let displayedView: RaidView | undefined;
   let practiceDummy: ReturnType<typeof createRaidTrainingDummy> | undefined;
+  let trainingGallery: ReturnType<typeof createRaidTrainingGallery> | undefined;
   function barHeight(slot: number) {
     if (slot === displayedView?.training?.dummySlot && practiceDummy) return practiceDummy.height;
     const runner = displayedView?.runners[slot];
@@ -258,6 +260,10 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
       : positions[player.slot]!;
     drawCauseway(runnerPosition.z, roadTick, frameTick);
     horizon.position.z = runnerPosition.z;
+    if (view.training) {
+      trainingGallery ??= createRaidTrainingGallery(scene);
+      trainingGallery.draw(view, runnerPosition, subtick, reducedMotion.matches);
+    } else trainingGallery?.hide();
     drawRunnerBearings(
       view,
       positions,

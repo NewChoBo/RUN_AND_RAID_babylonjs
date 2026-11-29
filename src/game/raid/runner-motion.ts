@@ -1,4 +1,5 @@
 import { activeSlow } from './raid-control.ts';
+import { RaidEffectKind } from './raid-effect-kind.ts';
 import { displaceRaidRunner, raidDisplacedPosition } from './combat/displacement.ts';
 import type { RaidForcedMotion } from './skills/attack-rule.ts';
 import { airHeightAfter, RAID_JUMP_TICKS, startRaidFall } from './air-movement.ts';
@@ -115,7 +116,7 @@ export function interruptRaidTravel(r: Runner, cancelLeap: boolean) {
 
 export function applyRaidForcedMotion(r: Runner, attacker: RaidRunner, motion: RaidForcedMotion) {
   if (r.trainingDummy) return;
-  if (motion.kind === 'knockUp') {
+  if (motion.kind === RaidEffectKind.KnockUp) {
     r.launchFromHeight = raidRunnerHeight(r);
     r.dash = r.leap = null;
     r.air = null;
@@ -128,7 +129,7 @@ export function applyRaidForcedMotion(r: Runner, attacker: RaidRunner, motion: R
   const dz = r.z - origin.z;
   const separation = Math.hypot(dx, dz);
   const reach =
-    motion.kind === 'push'
+    motion.kind === RaidEffectKind.Push
       ? separation + (motion.distance ?? 2.5)
       : Math.min(motion.stopDistance ?? 1, separation);
   const to = limitRaidPlacement({

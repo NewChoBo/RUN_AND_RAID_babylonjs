@@ -35,6 +35,10 @@ export function createRaidTrainingHud(
   const total = meter('trainingTotalDamage');
   const exit = button(panel, '', leave);
   exit.append(uiIcon('back'), t('trainingLeave'));
+  const gallery = element('p', panel);
+  gallery.className = 'raid-training-gallery-hint';
+  element('strong', gallery, t('trainingFxGallery'));
+  element('span', gallery, t('trainingFxDirections'));
   const number = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 1 });
   return (state: NonNullable<RaidView['training']>, hero: RaidHero) => {
     if (select.value !== hero) select.value = hero;

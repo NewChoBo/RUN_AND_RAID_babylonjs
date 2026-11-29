@@ -3,6 +3,7 @@ import { defineHero, type HeroCombat, type HeroEvents, type Hit } from './hero-d
 import { noAttack } from '../skills/attack-rule.ts';
 import { RAID_HZ } from '../raid-rules.ts';
 import { taunt } from '../raid-control.ts';
+import { RaidEffectKind } from '../raid-effect-kind.ts';
 
 class Magnus implements HeroEvents {
   readonly view = { shieldMode: false };
@@ -43,7 +44,7 @@ class Magnus implements HeroEvents {
   }
   onDashEnd(c: HeroCombat) {
     for (const id of c.enemies(c.self, 4))
-      c.strike(id, { powerScale: 3, forcedMotion: { kind: 'push' } }, 0);
+      c.strike(id, { powerScale: 3, forcedMotion: { kind: RaidEffectKind.Push } }, 0);
   }
 }
 export const magnus = defineHero(
@@ -62,7 +63,7 @@ export const magnus = defineHero(
           return;
         }
         for (const id of c.enemies(c.self, 3))
-          c.strike(id, { powerScale: 3, forcedMotion: { kind: 'push' } }, cast.skill);
+          c.strike(id, { powerScale: 3, forcedMotion: { kind: RaidEffectKind.Push } }, cast.skill);
         c.record(cast.skill, c.self, 'ground');
       },
     },

@@ -1,0 +1,276 @@
+import {
+  Color3,
+  DynamicTexture,
+  Mesh,
+  MeshBuilder,
+  StandardMaterial,
+  type Scene,
+} from '@babylonjs/core';
+import { RAID_IMPACT_FEEDBACK } from '../../../content/raid/impact-feedback.ts';
+import {
+  trainingEffectLabel,
+  trainingEffectTiming,
+  trainingExhibits,
+} from '../../../content/raid/training-effects.ts';
+import { raidDisplacedPosition } from '../../../game/raid/combat/displacement.ts';
+import { RaidEffectKind } from '../../../game/raid/raid-effect-kind.ts';
+import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
+import type {
+  RaidHealthChange,
+  RaidPoint,
+  RaidRunner,
+  RaidView,
+} from '../../../game/raid/raid-view.ts';
+import { raidRoadTravel, raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
+import { createRaidBarrier } from './raid-barrier.ts';
+import { createFlightLights } from './raid-flight-lights.ts';
+import { createFrostBladeOrbit } from './raid-frost-blades.ts';
+import { createRaidHealingEffects } from './raid-healing-effects.ts';
+import { createRaidHitEffects } from './raid-hit-effects.ts';
+import { createFlameMaterial, createIgnitionFx } from './raid-ignition.ts';
+import { raidLightMaterial } from './raid-light-sprite.ts';
+import { createRaidStatusEffects } from './raid-status-effects.ts';
+import { createRaidTrainingDummy } from './raid-training-dummy.ts';
+
+type Exhibit = (typeof trainingExhibits)[number];
+type ExhibitFrame = Pick<
+  RaidView,
+  'tick' | 'runners' | 'healthChanges' | 'healingFlights' | 'result'
+>;
+const {
+  loopTicks,
+  activeTicks: effectTicks,
+  mistRiseTicks,
+  mistFadeTicks,
+  slowPercent,
+} = trainingEffectTiming;
+const height = () => 2.58;
+
+function makeExhibit(scene: Scene, exhibit: Exhibit) {
+  const label = MeshBuilder.CreatePlane(
+    'training exhibit ' + exhibit.effect,
+    { width: 2.85, height: 0.54 },
+    scene,
+  );
+  label.billboardMode = Mesh.BILLBOARDMODE_ALL;
+  label.position.set(exhibit.x, 0, exhibit.z);
+  label.isPickable = false;
+  const texture = new DynamicTexture(label.name, { width: 512, height: 96 }, scene, false);
+  texture.drawText(
+    trainingEffectLabel(exhibit.effect),
+    null,
+    65,
+    '700 42px sans-serif',
+    '#fff1c1',
+    '#292319',
+    true,
+    true,
+  );
+  const ink = new StandardMaterial(label.name, scene);
+  ink.disableLighting = true;
+  ink.diffuseColor = Color3.Black();
+  ink.emissiveTexture = texture;
+  ink.backFaceCulling = false;
+  label.material = ink;
+  const dummy = createRaidTrainingDummy(scene);
+  const barrier =
+    exhibit.effect === RaidEffectKind.Barrier ? createRaidBarrier(scene, 'training exhibit') : null;
+  const orbit = exhibit.effect === RaidEffectKind.Counter ? createFrostBladeOrbit(scene) : null;
+  return { label, dummy, barrier, orbit };
+}
+
+/** Exhibit-only actors feed the existing FX readers and never enter the match or target list. */
+function sampleRunner(
+  template: RaidRunner,
+  exhibit: Exhibit,
+  slot: number,
+  tick: number,
+  age: number,
+): RaidRunner {
+  const activeTicks = Math.max(0, effectTicks - age);
+  const { effect, x, z } = exhibit;
+  const jumping = effect === RaidEffectKind.KnockUp ? Math.max(0, RAID_HZ - age) : 0;
+  return {
+    ...template,
+    slot,
+    team: 0,
+    x,
+    z,
+    hp: 100,
+    respawn: 0,
+    dash: null,
+    leap: null,
+    air: null,
+    jumping,
+    launchDuration: jumping ? RAID_HZ : 0,
+    launchFromHeight: 0,
+    displacement: undefined,
+    stunned: effect === RaidEffectKind.Stun ? activeTicks : 0,
+    staggered: 0,
+    silenced: effect === RaidEffectKind.Silence ? activeTicks : 0,
+    slows:
+      effect === RaidEffectKind.Slow && activeTicks
+        ? [{ percent: slowPercent, ticks: activeTicks, delay: 0 }]
+        : [],
+    hasteTicks: 0,
+    taunt:
+      effect === RaidEffectKind.Taunt && activeTicks
+        ? { from: slot, until: tick + activeTicks }
+        : null,
+    blindUntil: effect === RaidEffectKind.Blind ? tick + activeTicks : 0,
+    heroView: {
+      ...(effect === RaidEffectKind.Frostbite &&
+        activeTicks && { frostbiteUntil: new Map([[slot, tick + activeTicks]]) }),
+      ...(effect === RaidEffectKind.Burn &&
+        activeTicks && { burns: [{ target: slot, next: tick + RAID_HZ - (age % RAID_HZ) }] }),
+    },
+  };
+}
+
+function samplePosition(exhibit: Exhibit, runner: RaidRunner, age: number, subtick: number) {
+  const { effect, x, z } = exhibit;
+  if (effect !== RaidEffectKind.Push && effect !== RaidEffectKind.Pull) return runner;
+  const distance = Math.sign(x) * (effect === RaidEffectKind.Push ? 2.25 : -2.25);
+  if (age >= effectTicks) {
+    const t = (age + subtick - effectTicks) / (loopTicks - effectTicks);
+    const remaining = 1 - t * t * (3 - 2 * t);
+    return { x: x + distance * remaining, z };
+  }
+  const ticks = RAID_IMPACT_FEEDBACK.displacementTicks;
+  if (age >= ticks) return { x: x + distance, z };
+  return raidDisplacedPosition(
+    { x: x + distance, z },
+    { ...runner, displacement: { x: -distance, z: 0, remaining: ticks - age, from: runner.slot } },
+    subtick,
+  );
+}
+
+export function createRaidTrainingGallery(scene: Scene) {
+  const displays = new Map<Exhibit, ReturnType<typeof makeExhibit>>();
+  const flames = createFlameMaterial(scene);
+  const status = createRaidStatusEffects(scene);
+  const ignite = createIgnitionFx(scene, flames);
+  const hit = createRaidHitEffects(scene, flames);
+  const heal = createRaidHealingEffects(scene);
+  const mist = createFlightLights(scene, 'training effect mist');
+  let visible = false;
+  function drawMist(
+    exhibit: Exhibit,
+    point: RaidPoint,
+    floor: number,
+    age: number,
+    still: boolean,
+  ) {
+    const rise = Math.min(1, age / mistRiseTicks);
+    const fade = 1 - Math.max(0, age - effectTicks) / mistFadeTicks;
+    if (rise === 0 || fade <= 0) return;
+    const opacity = 0.52 * rise * fade ** 2;
+    const material = raidLightMaterial(scene, exhibit.mist, 'mist');
+    for (let i = 0; i < 3; i++) {
+      const angle = (still ? 0 : (age / RAID_HZ) * 1.4) + (i * Math.PI * 2) / 3;
+      const spread = 0.45 + 0.14 * i;
+      mist.draw(
+        point.x + spread * Math.cos(angle),
+        floor + 0.53 + 0.28 * i + 0.1 * Math.sin(angle * 2),
+        point.z + spread * Math.sin(angle),
+        1.36 + 0.18 * i,
+        opacity * (1 - 0.16 * i),
+        material,
+      );
+    }
+  }
+  function drawEffects(
+    view: ExhibitFrame,
+    positions: readonly RaidPoint[],
+    subtick: number,
+    still: boolean,
+  ) {
+    status(view, positions, subtick, 0, height, still);
+    ignite(view, subtick);
+    hit(view, subtick, 0, still);
+    heal(view, positions, subtick, 0, height, still);
+  }
+  function hideExhibit(display: ReturnType<typeof makeExhibit>) {
+    display.label.setEnabled(false);
+    display.dummy.hide();
+    display.barrier?.setEnabled(false);
+    display.orbit?.setEnabled(false);
+  }
+  return {
+    draw(view: RaidView, viewer: RaidPoint, subtick: number, still: boolean) {
+      const template = view.runners[view.training!.dummySlot]!;
+      const runners: RaidRunner[] = [],
+        positions: RaidPoint[] = [],
+        healthChanges: RaidHealthChange[] = [];
+      for (const exhibit of trainingExhibits) {
+        const dz = exhibit.z - viewer.z;
+        let display = displays.get(exhibit);
+        // Only nearby dummies spend render time and allocate their display meshes.
+        if (dz < -8 || dz > 16) {
+          if (display) hideExhibit(display);
+          continue;
+        }
+        if (!display) {
+          display = makeExhibit(scene, exhibit);
+          displays.set(exhibit, display);
+        }
+        const age = (view.tick + exhibit.phaseOffset) % loopTicks;
+        const slot = runners.length;
+        const runner = sampleRunner(template, exhibit, slot, view.tick, age);
+        const point = samplePosition(exhibit, runner, age, subtick);
+        const elevation = raidRunnerHeight(runner, subtick);
+        runners.push(runner);
+        positions.push(point);
+        display.label.position.y = display.dummy.height + 0.97 + elevation;
+        display.label.setEnabled(Math.abs(dz) < 3);
+        display.dummy.draw(point, elevation, age, still);
+        drawMist(exhibit, point, elevation, age + subtick, still);
+        if (display.barrier) {
+          display.barrier.position.set(point.x, 1.16, point.z);
+          display.barrier.scaling.set(1.2, 1.64, 1.2);
+          display.barrier.setEnabled(age < effectTicks);
+        }
+        if (display.orbit) {
+          display.orbit.position.set(point.x, 0.27, point.z);
+          display.orbit.rotation.y = still ? 0 : -((age + subtick) * Math.PI) / RAID_HZ;
+          display.orbit.setEnabled(age < effectTicks);
+        }
+        if (age < effectTicks) {
+          const recovery = exhibit.effect === RaidEffectKind.Lifesteal;
+          const blocked = exhibit.effect === RaidEffectKind.Barrier;
+          healthChanges.push({
+            from: slot,
+            target: slot,
+            tick: view.tick - age,
+            visual: exhibit.visual,
+            amount: recovery ? 1 : blocked ? 0 : -1,
+            ...(blocked && { absorbed: 1 }),
+            x: point.x,
+            z: point.z + raidRoadTravel(age + subtick),
+            elevation,
+          });
+        }
+      }
+      mist.end();
+      visible = true;
+      drawEffects(
+        { tick: view.tick, result: null, runners, healthChanges, healingFlights: [] },
+        positions,
+        subtick,
+        still,
+      );
+    },
+    hide() {
+      if (!visible) return;
+      for (const display of displays.values()) hideExhibit(display);
+      mist.end();
+      drawEffects(
+        { tick: 0, result: null, runners: [], healthChanges: [], healingFlights: [] },
+        [],
+        0,
+        true,
+      );
+      visible = false;
+    },
+  };
+}

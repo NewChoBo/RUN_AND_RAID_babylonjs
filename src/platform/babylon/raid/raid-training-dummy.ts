@@ -4,7 +4,7 @@ import type { RaidPoint } from '../../../game/raid/raid-view.ts';
 import { raidMaterial } from './raid-material.ts';
 import type { RaidSunShadows } from './raid-sun-shadows.ts';
 
-export function createRaidTrainingDummy(scene: Scene, shadows: RaidSunShadows) {
+export function createRaidTrainingDummy(scene: Scene, shadows?: RaidSunShadows) {
   const root = new TransformNode('training dummy', scene);
   const frame = new TransformNode('dummy upper frame', scene);
   frame.parent = root;
@@ -80,6 +80,7 @@ export function createRaidTrainingDummy(scene: Scene, shadows: RaidSunShadows) {
   hit.parent = root;
   hit.position.y = 1.18;
   hit.visibility = 0;
+  hit.isPickable = !!shadows;
   root.setEnabled(false);
   return {
     meshes: [hit, crossbar],
@@ -89,11 +90,11 @@ export function createRaidTrainingDummy(scene: Scene, shadows: RaidSunShadows) {
       root.position.set(position.x, elevation, position.z);
       const phase = Math.min(1, age / (0.32 * RAID_HZ));
       frame.rotation.x = reducedMotion ? 0 : 0.19 * Math.sin(phase * 2 * Math.PI) * (1 - phase);
-      shadows.setCasters(root, casters);
+      shadows?.setCasters(root, casters);
     },
     hide() {
       root.setEnabled(false);
-      shadows.setCasters(root);
+      shadows?.setCasters(root);
     },
   };
 }
