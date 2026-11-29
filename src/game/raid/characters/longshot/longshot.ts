@@ -66,6 +66,7 @@ export const longshot = defineHero(stats, () => new RollingShot(), [
     kind: 'direction',
     range: rollingShot.range,
     travelTicks: rollingShot.travelTicks,
+    aerialApexMetres: rollingShot.apexMetres,
     aerialVolley: true,
     steeringSince: RAID_REVERSE_MOVEMENT_VERSION,
     airSteeringSince: RAID_LONGSHOT_AIR_STEERING_VERSION,

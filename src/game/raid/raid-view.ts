@@ -26,6 +26,7 @@ export interface RaidDash {
   readonly formationTarget?: RaidPoint;
   target?: RaidTarget;
   readonly aerialVolley?: boolean;
+  readonly aerialApexMetres?: number;
   readonly aerialRoadAnchored?: true;
   readonly airSteering?: {
     readonly range: number;

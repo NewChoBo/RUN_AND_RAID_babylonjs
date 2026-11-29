@@ -61,6 +61,7 @@ export type SkillInfo =
       SteeringCast & {
         readonly travelTicks: number;
         readonly aerialVolley?: true;
+        readonly aerialApexMetres?: number;
         readonly airSteeringSince?: number;
       });
 

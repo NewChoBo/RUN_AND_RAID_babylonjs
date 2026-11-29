@@ -15,6 +15,7 @@ import {
 import {
   RAID_CAST_TIMING_VERSION,
   RAID_LANDING_IMPACT_VERSION,
+  RAID_LONGSHOT_ROLLING_SHOT_HEIGHT_VERSION,
   RAID_REVERSE_MOVEMENT_VERSION,
   RAID_RULES_VERSION,
 } from './raid-version.ts';
@@ -603,6 +604,10 @@ export class RaidMatch implements RaidView {
       struck,
       aerialVolley,
       aerialRoadAnchored,
+      aerialApexMetres:
+        this.rulesVersion >= RAID_LONGSHOT_ROLLING_SHOT_HEIGHT_VERSION && 'travelTicks' in rule
+          ? rule.aerialApexMetres
+          : undefined,
       airSteering:
         rule.kind === 'direction' &&
         'travelTicks' in rule &&

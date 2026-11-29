@@ -39,6 +39,7 @@ export const raidLeapHeight = (fraction: number) =>
   RAID_LOCOMOTION.leapApexMetres * 4 * fraction * (1 - fraction);
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const aerialTravelFraction = (age: number) => clamp((age - 3) / 33, 0, 1);
+const legacyAerialVolleyApexMetres = 2.1;
 // Metres per second relative to the wagon, from a free run to full braking.
 const {
   runMetresPerSecond: RUN_SPEED,
@@ -208,7 +209,9 @@ export function raidRunnerHeight(r: RaidRunner, subtick = 0) {
     const rise = clamp((age - 3) / 5, 0, 1);
     const fall = clamp((36 - age) / 8, 0, 1);
     const smooth = (t: number) => t * t * (3 - 2 * t);
-    return 2.1 * smooth(rise) * smooth(fall) + (r.dash.takeoffHeight ?? 0) * (1 - smooth(rise));
+    const lift = smooth(rise);
+    const apex = r.dash.aerialApexMetres ?? legacyAerialVolleyApexMetres;
+    return apex * lift * smooth(fall) + (r.dash.takeoffHeight ?? 0) * (1 - lift);
   }
   if (r.air && !r.launchDuration) return airHeightAfter(r, subtick);
   return r.leap

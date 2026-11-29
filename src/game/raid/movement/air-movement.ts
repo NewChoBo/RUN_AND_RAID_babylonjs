@@ -3,6 +3,7 @@ import { RAID_LOCOMOTION } from '../raid-rules.ts';
 import type { RaidRunner, Runner } from '../raid-view.ts';
 
 export const RAID_JUMP_TICKS = 22;
+export const RAID_DOUBLE_JUMP_APEX_METRES = 2 * RAID_LOCOMOTION.jumpApexMetres;
 export const JET_CAPACITY = 60;
 const impulse = (4 * RAID_LOCOMOTION.jumpApexMetres) / RAID_JUMP_TICKS;
 const gravity = (2 * impulse) / RAID_JUMP_TICKS;
