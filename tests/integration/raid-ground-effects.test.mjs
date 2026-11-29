@@ -6,8 +6,10 @@ import { createRaidCounterVisual } from '../../src/platform/babylon/raid/arena/r
 import {
   inElectricCell,
   RaidBoss,
+  RAID_COUNTERS,
   RAID_ELECTRIC_GRID,
 } from '../../src/game/raid/arena/raid-boss.ts';
+import { RAID_LIGHTNING } from '../../src/content/raid/arena/boss-lightning.ts';
 import { RAID_LEAP_TICKS, ROUND_TICKS } from '../../src/game/raid/raid-rules.ts';
 import { createRaidEffects } from '../../src/platform/babylon/raid/effects/raid-effects.ts';
 
@@ -718,6 +720,52 @@ test('road formations show every pillar in the next simultaneous tell and leave 
     0,
   );
   assert.equal(scene.meshes.filter((m) => m.isEnabled()).length, 1);
+});
+
+test('advancing lightning shows the next footprint and flashes on its current road tile', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidCounterVisual(scene);
+  const { firstWarningTick, attackIntervalTicks } = RAID_LIGHTNING;
+  for (const [turn, kind, shape] of [
+    [8, 'low', 'pool'],
+    [11, 'pillar', 'pillar'],
+  ]) {
+    const boss = new RaidBoss();
+    const runners = new RaidMatch().runners;
+    const start = firstWarningTick + turn * attackIntervalTicks;
+    const sample = start + RAID_COUNTERS[kind].windup + 2;
+    for (let tick = start; tick <= sample; tick++) {
+      boss.step(
+        tick,
+        runners,
+        () => 0,
+        () => {},
+      );
+    }
+    const wave = boss.counter;
+    const deadline = Math.min(
+      ...wave.cells.filter((cell) => cell.phase === 'warning').map((cell) => cell.ticks),
+    );
+    const visible = wave.cells.filter((cell) => cell.phase === 'impact' || cell.ticks === deadline);
+    draw(wave, 0.5);
+    const meshes = scene.meshes.filter((mesh) => mesh.isEnabled());
+    assert.equal(meshes.length, visible.length);
+    assert.ok(meshes.every((mesh) => mesh.name.startsWith('wagon electric ' + shape)));
+    for (const [i, mesh] of meshes.entries()) {
+      const cell = visible[i];
+      const strike = cell.phase === 'impact';
+      const z = cell.z - raidRoadTravel(0.5);
+      assert.equal(mesh.parent.position.x, cell.x);
+      assert.ok(Math.abs(mesh.parent.position.z - z) < 1e-9);
+      const { outline, bankEdges } = mesh.material.serialize().floats;
+      assert.equal(outline, Number(!strike));
+      if (kind === 'pillar') {
+        assert.equal(bankEdges, cell.column === 1 || cell.column === 5 ? 1 : 2);
+      }
+    }
+  }
 });
 
 test('persistent ground rings and sigils stay on the same road tile between ticks and across bridge spans', (t) => {

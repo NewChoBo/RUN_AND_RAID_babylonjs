@@ -24,6 +24,8 @@ const counterLabels = {
 } as const;
 function counterMessage(hazard: RaidView['hazard']) {
   if (!hazard) return '';
+  if (hazard.advancing && !hazard.zigzag)
+    return t(hazard.kind === 'pillar' ? 'counterPillarRush' : 'counterLowRush');
   switch (hazard.pattern) {
     case 'longitudinal':
       return t('counterPillarLane');

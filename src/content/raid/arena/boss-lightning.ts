@@ -57,6 +57,7 @@ export const RAID_LIGHTNING = {
   rowLifetimeTicks: 48,
   gateFollowupRows: 2,
   halfRoadWaves: { intervalTicks: 72, activeTicks: 27 },
+  advancingHalfWaveDelay: 18,
   pairAndEdgeWaves: { intervalTicks: 84, activeTicks: 15 },
   columns: {
     left: [0, 1, 2, 3],

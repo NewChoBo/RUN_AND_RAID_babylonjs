@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-11-29T17:45+09:00',
+    tag: 'arena',
+    title: '도로 끝까지 돌진하는 마차 번개',
+    body: '왼쪽에서 다가오는 기둥 묶음 뒤로 오른쪽 기둥이 이어집니다. 기둥과 낮은 가로 전격은 줄마다 번쩍이면서 도로 뒤쪽 끝까지 닿습니다. 기둥은 다음 줄의 밝은 발치와 옅은 세로빛으로, 낮은 전격은 원형 발치로 예고합니다.',
+  },
+  {
     updatedAt: '2026-11-29T17:28+09:00',
     tag: 'arena',
     title: '주자 쪽으로 다가오는 마차 번개',

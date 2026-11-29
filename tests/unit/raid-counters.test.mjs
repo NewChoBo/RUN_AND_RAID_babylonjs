@@ -20,12 +20,15 @@ import {
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { driveRaidBots } from '../../src/game/raid/bots/raid-bots.ts';
 import { RAID_ROAD_WIDTH, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
-import { RAID_FRONT_Z } from '../../src/game/raid/movement/runner-motion.ts';
+import { RAID_FRONT_Z, RAID_REAR_Z } from '../../src/game/raid/movement/runner-motion.ts';
 import { WAGON_BODY, wagonCenter } from '../../src/game/raid/arena/wagon.ts';
-import { RAID_LANDING_IMPACT_VERSION } from '../../src/game/raid/raid-version.ts';
+import {
+  RAID_ADVANCING_LIGHTNING_VERSION,
+  RAID_LANDING_IMPACT_VERSION,
+} from '../../src/game/raid/raid-version.ts';
 
-test('low electricity warns each road cell before striking, reaches rear runners later and only hits grounded runners once', () => {
-  const boss = new RaidBoss();
+test('v53 low electricity warns and strikes on individual road cells', () => {
+  const boss = new RaidBoss(RAID_ADVANCING_LIGHTNING_VERSION);
   const runners = [8.4, 0, 0, -40, 0].map((z, slot) => ({
     slot,
     x: slot === 4 ? RAID_ELECTRIC_GRID.width : 0,
@@ -362,13 +365,13 @@ test('the v52 single transverse row can appear directly on the rear road', () =>
   }
 });
 
-test('advancing pillar banks warn each depth and reach the rear after the front', () => {
+test('v53 advancing pillar banks warn each depth and strike one row at a time', () => {
   const runners = [
     { slot: 0, x: raidElectricColumnX(1), z: RAID_FRONT_Z, respawn: 0 },
     { slot: 1, x: raidElectricColumnX(1), z: -29, respawn: 0 },
     { slot: 2, x: raidElectricColumnX(4), z: -29, respawn: 0 },
   ];
-  const { frames, hits } = formation(3, runners, () => 2);
+  const { frames, hits } = formation(3, runners, () => 2, RAID_ADVANCING_LIGHTNING_VERSION);
   const first = frames[0].cells[0];
   assert.ok(first.z > RAID_FRONT_Z);
   const { windup, active } = RAID_COUNTERS.pillar;
@@ -388,6 +391,39 @@ test('advancing pillar banks warn each depth and reach the rear after the front'
     [0, 1],
   );
   assert.ok(hits[0].t < hits[1].t);
+});
+
+test('pillar banks and wide ground waves flash on successive tiles through the last playable metre', () => {
+  for (const [turn, kind, column] of [
+    [3, 'pillar', 1],
+    [8, 'low', 4],
+    [19, 'pillar', 6],
+  ]) {
+    const runners = [RAID_FRONT_Z, RAID_REAR_Z + 0.5, RAID_REAR_Z, RAID_REAR_Z + 0.5].map(
+      (z, slot) => ({ slot, x: raidElectricColumnX(column), z, respawn: 0 }),
+    );
+    const { frames, hits } = formation(turn, runners, (r) => (r.slot === 3 ? 2 : 0));
+    const first = frames[0];
+    assert.ok(first.advancing);
+    assert.ok(first.outlinedWarnings);
+    assert.equal(first.kind, kind);
+    const start = RAID_LIGHTNING.firstWarningTick + turn * RAID_LIGHTNING.attackIntervalTicks;
+    const rows = [];
+    for (const [t, frame] of frames.entries()) {
+      for (const cell of frame?.cells ?? []) {
+        assert.equal(cell.z, raidElectricRowZ(cell.row, start + t));
+        if (cell.phase === 'impact' && cell.row !== rows.at(-1)) rows.push(cell.row);
+      }
+    }
+    assert.ok(rows.length > 8);
+    assert.ok(rows.slice(1).every((row, i) => row === rows[i] - 1));
+    assert.deepEqual(
+      hits.map(({ slot }) => slot).sort((a, b) => a - b),
+      kind === 'low' ? [0, 1, 2] : [0, 1, 2, 3],
+    );
+    assert.ok(hits.at(-1).t > hits[0].t);
+    assert.equal(frames.at(-1), null);
+  }
 });
 
 test('the late blue ground wave closes and reopens its two tracks as it approaches', () => {
@@ -414,9 +450,9 @@ test('the late blue ground wave closes and reopens its two tracks as it approach
   );
 });
 
-test('four blue pillars strike the left half of the road together, then four strike the right', () => {
+test('v53 strikes the left and right halves on two individual tiles', () => {
   const runners = [1, 5].map((c, slot) => ({ slot, x: raidElectricColumnX(c), z: 0, respawn: 0 }));
-  const { frames, hits } = formation(15, runners);
+  const { frames, hits } = formation(15, runners, undefined, RAID_ADVANCING_LIGHTNING_VERSION);
   assert.deepEqual(columnsOf(frames[0].cells), [0, 1, 2, 3]);
   assert.equal(frames[70], null);
   assert.deepEqual(columnsOf(frames[72].cells), [4, 5, 6, 7]);
@@ -427,6 +463,29 @@ test('four blue pillars strike the left half of the road together, then four str
       [1, 114],
     ],
   );
+});
+
+test('the right bank follows the approaching left bank and both flash all the way to the rear', () => {
+  const runners = [
+    [1, RAID_FRONT_Z],
+    [5, RAID_FRONT_Z],
+    [1, RAID_REAR_Z],
+    [5, RAID_REAR_Z],
+  ].map(([column, z], slot) => ({ slot, x: raidElectricColumnX(column), z, respawn: 0 }));
+  const { frames, hits } = formation(15, runners);
+  const delay = RAID_LIGHTNING.advancingHalfWaveDelay;
+  assert.ok(frames[0].advancing);
+  assert.deepEqual(columnsOf(frames[0].cells), RAID_LIGHTNING.columns.left);
+  assert.ok(
+    frames[delay].cells.some(
+      (cell) => cell.column === 5 && cell.ticks === RAID_COUNTERS.pillar.windup,
+    ),
+  );
+  assert.deepEqual(
+    hits.map(({ slot }) => slot),
+    [0, 1, 2, 3],
+  );
+  assert.ok(hits.every((hit, i) => !i || hits[i - 1].t < hit.t));
 });
 
 test('an adjacent pillar pair gives way to four on the left and a lonely right edge, then the right three', () => {

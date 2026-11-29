@@ -39,7 +39,7 @@ const electricShader = {
     precision highp float;
     varying vec2 coord;
     varying float upright, cornerSide;
-    uniform float age, seed, strength, groundAspect, strike, bankEdges, groundMode;
+    uniform float age, seed, strength, groundAspect, strike, bankEdges, groundMode, outline;
     uniform vec3 glowColor, coreColor;
 
     float hash(float x) { return fract(sin(x * 12.9898 + seed) * 4375.17); }
@@ -91,9 +91,27 @@ const electricShader = {
         vec3 beam = corona * halo + 0.54 * strand * filament + coreColor * (1.27 * spine + 0.14 * halo);
         float foot = exp(-5.6 * abs(p.x) - 195.0 * abs(h - 0.013));
         vec3 color = beam * (1.0 - smoothstep(0.83, 1.0, h)) + (glowColor + coreColor) * foot;
-        gl_FragColor = vec4(color, strength + 0.16 * (1.0 - strike));
+        gl_FragColor = vec4(color, (strength + 0.16 * (1.0 - strike)) * mix(1.0, 0.55, outline));
         return;
       } else {
+        if (outline > 0.5 && !laneTell) {
+          // Bright contacts precede the columns. Small outer corners show the ends of each bank.
+          float line;
+          if (groundMode > 0.5) {
+            vec2 edge = abs(p);
+            float endLine = (1.0 - smoothstep(0.025, 0.09, abs(edge.y - 0.93)))
+              * smoothstep(0.65, 0.88, edge.x);
+            float sideLine = (1.0 - smoothstep(0.025, 0.09, abs(edge.x - 0.94)))
+              * smoothstep(0.65, 0.88, edge.y);
+            line = hasOutsideEdge(p.x) ? 0.62 * max(endLine, sideLine) : 0.0;
+          } else {
+            float rim = abs(length(vec2(p.x, p.y * groundAspect)) - 0.78);
+            line = 1.0 - smoothstep(0.025, 0.11, rim);
+          }
+          float foot = exp(-20.0 * dot(p, p));
+          gl_FragColor = vec4(mix(glowColor, coreColor, 0.76) * (line + 0.74 * foot), 0.84);
+          return;
+        }
         // Ground UVs span the rectangular damage cell. Measure the circle in road units.
         p.y *= groundAspect;
         float radius = length(p);
@@ -173,6 +191,7 @@ function electricTile(scene: Scene, index: number) {
       'groundMode',
       'bankEdges',
       'strike',
+      'outline',
       'glowColor',
       'coreColor',
     ],
@@ -197,7 +216,7 @@ function electricTile(scene: Scene, index: number) {
   return { root, floor, pillar, material };
 }
 
-function nextPillarWarning(cells: RaidCounter['cells'], legacy: boolean) {
+function nextWarning(cells: RaidCounter['cells'], legacy: boolean) {
   let deadline = Infinity;
   for (const cell of cells) {
     if (cell.phase === 'warning') deadline = Math.min(deadline, cell.ticks);
@@ -225,8 +244,9 @@ export function createRaidCounterVisual(scene: Scene) {
     const activeTicks = counter.activeTicks ?? timing.active;
     const green = counter.green ?? counter.zigzag;
     const pillar = counter.kind === 'pillar';
+    const limitWarnings = pillar || counter.advancing;
     const groundMode = pillar ? (counter.pattern ? 1 : -1) : 0;
-    const warningDeadline = pillar ? nextPillarWarning(counter.cells, !counter.pattern) : Infinity;
+    const warningDeadline = limitWarnings ? nextWarning(counter.cells, !counter.pattern) : Infinity;
     impactColumns.clear();
     warningColumns.clear();
     if (pillar) {
@@ -243,7 +263,7 @@ export function createRaidCounterVisual(scene: Scene) {
       const impacts = impactColumns.get(cell.row) ?? 0;
       // A gate or a crossing can warn on the same row that is striking. Show the next
       // simultaneous group, retaining its gaps, and give any overlapping live strike priority.
-      if (pillar && !strike && (cell.ticks !== warningDeadline || (impacts & column) !== 0))
+      if (limitWarnings && !strike && (cell.ticks !== warningDeadline || (impacts & column) !== 0))
         continue;
       const i = count++;
       const tile = (tiles[i] ??= electricTile(scene, i));
@@ -265,7 +285,7 @@ export function createRaidCounterVisual(scene: Scene) {
         tile.pillar.scaling.y = heightScale;
         tile.pillar.position.y = tile.floor.position.y + (pillarArt.heightMetres * heightScale) / 2;
       }
-      // The discharge fades on the same hazardous cell.
+      // Each flash fades on the same road cell where it struck.
       const strength = strike
         ? brightness.afterglow +
           brightness.impactGain * Math.min(1, (cell.ticks - subtick) / brightness.fadeTicks)
@@ -274,6 +294,7 @@ export function createRaidCounterVisual(scene: Scene) {
       tile.material.setColor3('glowColor', palette.glow);
       tile.material.setColor3('coreColor', palette.core);
       tile.material.setFloat('strike', strike ? 1 : 0);
+      tile.material.setFloat('outline', counter.outlinedWarnings && !strike ? 1 : 0);
       tile.material.setFloat('strength', strength);
       tile.material.setFloat(
         'age',
