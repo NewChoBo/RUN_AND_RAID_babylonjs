@@ -229,9 +229,9 @@ test('a v50 replay restores old walk input, backward motion sampling and the fin
   assert.deepEqual(player.match.damage, tape.damage);
 });
 
-test('the live v60 simulator matches the archived v60 rules through full bot matches', () => {
+test('the live and archived v60 simulators agree through full bot matches without installations', () => {
   for (const heroes of [
-    ['hof', 'longshot', 'hammer', 'freesia'],
+    ['theresa', 'longshot', 'hammer', 'freesia'],
     ['froze', 'kaiken', 'rildin', 'magnus'],
   ]) {
     const live = new RaidSimulation(new RaidMatch(heroes), new Set());

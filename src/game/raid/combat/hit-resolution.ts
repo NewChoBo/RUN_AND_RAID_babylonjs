@@ -22,7 +22,7 @@ import type { RaidHealingFlight, RaidHealthChange, RaidKnockout, Runner } from '
 import { raidRespawnProtected } from '../raid-view.ts';
 import { applyCrowdControl, clearCrowdControl } from './raid-control.ts';
 import { RaidEffectKind } from './raid-effect-kind.ts';
-import { turretActive, type DamageableTurret } from './raid-turret.ts';
+import { deployableActive, type RaidDeployable } from './raid-deployables.ts';
 function chargeRageFromDamage(runner: Runner, damage: number) {
   const rage = runner.rage + raidRageGain(runner.hero, damage, runner.rageLoadout);
   // Many small hits must fill the meter at the same HP threshold as a single hit.
@@ -30,9 +30,9 @@ function chargeRageFromDamage(runner: Runner, damage: number) {
 }
 
 type Contact = Omit<Hit, 'amount'>;
-type TurretHit = { from: number; target: DamageableTurret; amount: number };
+type DeployableHit = { from: number; target: RaidDeployable; amount: number };
 
-function isTurretHit(hit: Hit | TurretHit): hit is TurretHit {
+function isDeployableHit(hit: Hit | DeployableHit): hit is DeployableHit {
   return typeof hit.target === 'object';
 }
 
@@ -60,7 +60,7 @@ export class RaidHitResolution {
   get healthChanges(): readonly RaidHealthChange[] {
     return this.#changes;
   }
-  readonly #hits: Array<Hit | TurretHit> = [];
+  readonly #hits: Array<Hit | DeployableHit> = [];
   readonly #contributors: Array<Map<number, number>>;
   readonly #wagon: RaidWagonContest;
   private readonly contexts: readonly HeroCombat[];
@@ -78,7 +78,7 @@ export class RaidHitResolution {
     this.#wagon = wagon;
     this.#contributors = contexts.map(() => new Map());
   }
-  enqueue(hit: Hit | TurretHit) {
+  enqueue(hit: Hit | DeployableHit) {
     this.#hits.push(hit);
   }
   #record(
@@ -173,10 +173,16 @@ export class RaidHitResolution {
     });
     const drained = new Map<Runner, number>();
     for (const hit of this.#hits) {
-      if (isTurretHit(hit)) {
-        const turret = hit.target;
-        if (turretActive(turret, tick) && turret.vitals.team !== this.contexts[hit.from]!.self.team)
-          turret.vitals.hp = Math.max(0, turret.vitals.hp - Math.max(0, Math.round(hit.amount)));
+      if (isDeployableHit(hit)) {
+        const deployable = hit.target;
+        if (
+          deployableActive(deployable, tick) &&
+          deployable.vitals.team !== this.contexts[hit.from]!.self.team
+        )
+          deployable.vitals.hp = Math.max(
+            0,
+            deployable.vitals.hp - Math.max(0, Math.round(hit.amount)),
+          );
         continue;
       }
       const attacker = hit.from === null ? undefined : this.contexts[hit.from]?.self;

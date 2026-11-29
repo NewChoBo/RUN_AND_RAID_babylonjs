@@ -24,10 +24,10 @@ import { RaidProjectiles, type RaidDirection } from './combat/projectiles/raid-p
 import { RaidHomingShots } from './combat/projectiles/raid-homing-shots.ts';
 import { RaidFields } from './combat/active-fields.ts';
 import {
-  raidDamageableTurrets,
-  turretActive,
+  deployableActive,
   type RaidDamageTarget,
-} from './combat/raid-turret.ts';
+  type RaidDeployable,
+} from './combat/raid-deployables.ts';
 import { advanceRaidDisplacement } from './combat/displacement.ts';
 import { RaidHitResolution } from './combat/hit-resolution.ts';
 import { RaidActionTimeline } from './combat/raid-action-timeline.ts';
@@ -96,6 +96,7 @@ import type {
   RaidView,
   Runner,
   Skill,
+  Team,
 } from './raid-view.ts';
 
 export { raidBossBonusPercent } from './arena/wagon-contest.ts';
@@ -216,6 +217,7 @@ export class RaidMatch implements RaidView {
         for (const aim of this.#lastAim) aim.forgetTarget(slot);
         const events = this.#heroes[slot]!.events;
         if (events.onKnockout) return events.onKnockout(this.#contexts[slot]!);
+        events.deployment?.clear();
         this.#heroes[slot] = heroCatalog[this.#runners[slot]!.hero].create();
       },
       this.#contest,
@@ -284,7 +286,9 @@ export class RaidMatch implements RaidView {
   ): RaidPoint | Runner | undefined {
     if (target === 'wagon') return raidHasWagon(this) ? wagonContact(from, this.tick) : undefined;
     if (typeof target === 'object')
-      return target.vitals.team !== r.team && turretActive(target, this.tick) ? target : undefined;
+      return target.vitals.team !== r.team && deployableActive(target, this.tick)
+        ? target
+        : undefined;
     const other = this.#runners[target];
     return other && other.team !== r.team && !other.respawn ? other : undefined;
   }
@@ -361,6 +365,16 @@ export class RaidMatch implements RaidView {
       return point && distance(center, point) <= radius;
     });
   }
+  #damageableDeployables(excludeTeam?: Team) {
+    const targets: RaidDeployable[] = [];
+    for (const { events } of this.#heroes) {
+      for (const deployable of events.deployment?.items ?? []) {
+        if (deployable.vitals.team !== excludeTeam && deployableActive(deployable, this.tick))
+          targets.push(deployable);
+      }
+    }
+    return targets;
+  }
   #inHealingArea(caster: Runner, ally: Runner, center: RaidPoint, radius: number) {
     return !ally.respawn && ally.team === caster.team && distance(ally, center) <= radius;
   }
@@ -379,8 +393,8 @@ export class RaidMatch implements RaidView {
       enemies: (p, radius) => this.#areaTargets(r, p, radius),
       damageTargets: (p, radius) => {
         const targets: RaidDamageTarget[] = this.#areaTargets(r, p, radius);
-        for (const turret of raidDamageableTurrets(this.runners, this.tick, r.team))
-          if (distance(p, turret) <= radius) targets.push(turret);
+        for (const deployable of this.#damageableDeployables(r.team))
+          if (distance(p, deployable) <= radius) targets.push(deployable);
         return targets;
       },
       allies: (p, radius) =>
@@ -704,7 +718,7 @@ export class RaidMatch implements RaidView {
     let nearest = raidBasicReach(r, this.tick);
     let target: RaidDamageTarget | undefined;
     let point: RaidPoint | undefined;
-    const constructs = r.taunt ? [] : raidDamageableTurrets(this.runners, this.tick, r.team);
+    const constructs = r.taunt ? [] : this.#damageableDeployables(r.team);
     const candidates = r.taunt
       ? [r.taunt.from]
       : constructs.length
@@ -848,7 +862,7 @@ export class RaidMatch implements RaidView {
             c.strike(target, hit, skill);
         },
         raidHasWagon(this),
-        raidDamageableTurrets(this.runners, this.tick),
+        this.#damageableDeployables(),
       );
     this.#homingShots.step(this.#contexts, this.runners, this.tick);
     this.#fields.step(this.tick, this.#contexts);
@@ -892,7 +906,9 @@ export class RaidMatch implements RaidView {
         r.lastStrike = null;
       if (r.respawn || (r.lastWard !== null && this.#runners[r.lastWard]!.respawn))
         r.lastWard = null;
-      this.#heroes[r.slot]!.events.onTickEnd?.(this.#contexts[r.slot]!);
+      const events = this.#heroes[r.slot]!.events;
+      events.deployment?.expire(this.tick);
+      events.onTickEnd?.(this.#contexts[r.slot]!);
     }
     for (const team of [0, 1] as const) {
       const call = this.#calls[team];

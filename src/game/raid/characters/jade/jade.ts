@@ -4,7 +4,7 @@ import { defineHero, type CombatRead, type HeroEvents } from '../../heroes/hero-
 import { distance, RAID_HZ } from '../../raid-rules.ts';
 import { noAttack } from '../../skills/attack-rule.ts';
 import type { RaidPoint, RaidTarget } from '../../raid-view.ts';
-import type { RaidDamageTarget } from '../../combat/raid-turret.ts';
+import type { RaidDamageTarget } from '../../combat/raid-deployables.ts';
 import { wagonSegmentContact } from '../../arena/wagon.ts';
 
 const carrier = (c: CombatRead) => c.ally(c.self.lastWard ?? c.self.slot) ?? c.self;

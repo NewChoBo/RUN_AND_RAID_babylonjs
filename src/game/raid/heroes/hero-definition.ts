@@ -9,7 +9,12 @@ import type {
   ProjectileAttack,
 } from '../skills/attack-rule.ts';
 import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
-import type { RaidDamageTarget, RaidTurretVitals } from '../combat/raid-turret.ts';
+import type { RaidDamageTarget, RaidDeployment } from '../combat/raid-deployables.ts';
+import type {
+  HofTurret,
+  HofTurretEvent,
+  HofTurretShot,
+} from '../characters/hof/hof-turret-view.ts';
 import type { TrackingDagger } from '../characters/swift/swift.ts';
 import { applySkill } from '../skills/skill-execution.ts';
 import type { HeroSkill, SkillInfo, ResolvedCast } from '../skills/skill-rule.ts';
@@ -26,31 +31,6 @@ export interface HeroStats {
 export interface AirArrow extends RaidPoint {
   tick: number;
   height: number;
-}
-export type TurretSlot = 0 | 1 | 2;
-export interface HofTurretEvent extends Readonly<RaidPoint> {
-  readonly turretId: number;
-  readonly slot: TurretSlot;
-  readonly tick: number;
-}
-/** Frost rounds update their destination until arrival. Other shots capture it at release. */
-export interface HofTurretShot extends HofTurretEvent {
-  readonly from: Readonly<RaidPoint>;
-  readonly target: RaidTarget;
-  readonly toY: number;
-  readonly overload: boolean;
-  /** Frost arrival time is fixed from the distance at release. */
-  readonly impactTick: number;
-}
-export interface HofTurret extends RaidPoint {
-  slot: TurretSlot;
-  id: number;
-  placed: number;
-  readonly vitals?: RaidTurretVitals;
-  target?: RaidTarget;
-  /** First tick of uninterrupted contact with the electric turret's current target. */
-  contactSince?: number;
-  shot?: HofTurretShot;
 }
 export interface HeroView {
   readonly firingStacks?: number;
@@ -84,7 +64,7 @@ export interface CombatRead {
   readonly self: RaidRunner;
   tick(): number;
   readonly stats: HeroStats;
-  /** Enemy runner, turret, or the closest point of the wagon body to the given origin. */
+  /** Enemy runner, deployable, or the closest point of the wagon body to the given origin. */
   position(target: RaidDamageTarget, from?: RaidPoint): RaidRunner | RaidPoint | undefined;
   ally(slot: number): RaidRunner | undefined;
   enemies(center: RaidPoint, radius: number): RaidTarget[];
@@ -143,6 +123,7 @@ export interface Hit {
  * run. Damage-dealt receives the final amount on an opposing runner, after shields. */
 export interface HeroEvents {
   readonly view?: HeroView;
+  readonly deployment?: RaidDeployment;
   onCast?(combat: HeroCombat, skill: Skill): void;
   onTimersAdvanced?(combat: HeroCombat): void;
   onDashEnd?(combat: HeroCombat, center: RaidPoint, target?: RaidTarget): void;

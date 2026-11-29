@@ -1,7 +1,7 @@
 import type { ProjectileAttack, HitRule } from '../../skills/attack-rule.ts';
 import type { RaidHero } from '../../heroes/hero-id.ts';
 import type { RaidPoint, RaidRunner, Skill } from '../../raid-view.ts';
-import type { DamageableTurret, RaidDamageTarget } from '../raid-turret.ts';
+import type { RaidDeployable, RaidDamageTarget } from '../raid-deployables.ts';
 import { standardContact } from '../../../../content/raid/balance/projectile-contact.ts';
 import { wagonContact, wagonProjectileContact } from '../../arena/wagon.ts';
 import { distance } from '../../raid-rules.ts';
@@ -93,7 +93,7 @@ export class RaidProjectiles {
     height: (runner: RaidRunner) => number,
     strike: (caster: number, target: RaidDamageTarget, skill: Skill, hit: HitRule) => void,
     wagonPresent = true,
-    structures: readonly DamageableTurret[] = [],
+    deployables: readonly RaidDeployable[] = [],
   ) {
     this.#active = this.#active.filter((p) => {
       const step = Math.min(p.remaining, p.metersPerTick);
@@ -137,11 +137,11 @@ export class RaidProjectiles {
         )
           contacts.push({ t, target: r.slot });
       }
-      for (const turret of structures) {
-        if (turret.vitals.team === team) continue;
-        const x = p.x - turret.x,
-          z = p.z - turret.z;
-        const { contactRadius } = turret.vitals;
+      for (const deployable of deployables) {
+        if (deployable.vitals.team === team) continue;
+        const x = p.x - deployable.x,
+          z = p.z - deployable.z;
+        const { contactRadius } = deployable.vitals;
         const t = contact(
           x * p.dz - z * p.dx,
           x * p.dx + z * p.dz,
@@ -150,7 +150,7 @@ export class RaidProjectiles {
           Math.max(contactRadius, profile.halfWidth),
           Math.max(contactRadius, profile.halfDepth),
         );
-        if (Number.isFinite(t)) contacts.push({ t, target: turret });
+        if (Number.isFinite(t)) contacts.push({ t, target: deployable });
       }
       for (const { target, t } of contacts.sort((a, b) => a.t - b.t)) {
         if (!p.hit.has(target)) {
@@ -179,13 +179,13 @@ export class RaidProjectiles {
                 strike(p.caster, other.slot, p.skill, p.attack.hit);
             }
             const impact = { x, z };
-            for (const turret of structures)
+            for (const deployable of deployables)
               if (
-                turret !== target &&
-                turret.vitals.team !== team &&
-                distance(impact, turret) <= p.attack.splashRadius
+                deployable !== target &&
+                deployable.vitals.team !== team &&
+                distance(impact, deployable) <= p.attack.splashRadius
               )
-                strike(p.caster, turret, p.skill, p.attack.hit);
+                strike(p.caster, deployable, p.skill, p.attack.hit);
             if (
               wagonPresent &&
               target !== 'wagon' &&

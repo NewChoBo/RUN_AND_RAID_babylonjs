@@ -12,6 +12,10 @@
 
 전투 규칙이나 봇 판단을 변경할 때는 배포된 버전이 과거 시뮬레이터에 들어 있는지 확인하고 `RAID_RULES_VERSION`을 올린다. 빠진 버전은 배포 커밋에서 `node tools/build/freeze-raid-replay.js <revision> <snapshot.mjs>`로 생성하고 지원 버전 및 재생기에 등록한다. v60은 이미 보존돼 있다. 외부 전투 설정을 도입할 때는 경기 시작 시 설정 버전을 고정하고 공유 파일에도 기록한다. [버전 목록](../src/game/raid/replay/legacy/versions.ts)
 
+## 설치물
+
+`RaidDeployables`가 설치 시각·팀·체력·수명·충돌 반경을 관리하고, 경기 코어가 적의 공격 판정과 틱 종료 정리를 맡는다. 주자는 설치물 집합을 `HeroEvents.deployment`로 등록한다. 호프의 사격·침묵·교체·자폭은 호프 코드에 있다. 새 설치형 스킬은 지점 슬롯에 `placement: 'walkable'`을 지정해 조준·시전·봇 배치에 주자 이동 경계를 적용할 수 있다. [설치물 계약](../src/game/raid/combat/raid-deployables.ts) · [설치 판정](../src/game/raid/skills/skill-targeting.ts)
+
 ## 3. 경기 형식과 렌더 인스턴스
 
 좌석 번호 2 미만이 팀을 결정하고, 스폰·적 좌석·기록이 네 자리를 가정한다. 전장 모델 캐시는 주자 ID를 키로 쓰므로 동일 주자가 두 자리에 들어오면 같은 렌더 객체를 참조한다. 2대2 팀·좌석을 경기 형식에서 제공하도록 모은다. 공용 모델 데이터와 좌석별 렌더 인스턴스를 분리하면 4인 협동과 중복 선택을 각각 검증할 수 있다. [팀과 스폰](../src/game/raid/raid-match.ts#L137) · [적 좌석](../src/game/raid/raid-view.ts#L47) · [렌더 캐시](../src/platform/babylon/raid/raid-course.ts#L139)

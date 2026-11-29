@@ -86,6 +86,11 @@ export function limitRaidPlacement(
   return x === point.x && z === point.z ? point : { x, z };
 }
 
+export function raidCanStandAt(point: RaidPoint, runLimitX: number) {
+  const bounded = limitRaidPlacement(point, 0, runLimitX);
+  return point.x === bounded.x && point.z === bounded.z;
+}
+
 /** Position in the wagon frame when the leap reaches the road again. */
 export function raidLeapLanding(point: RaidPoint, runLimitX: number): RaidPoint {
   return raidGroundPointAfter(

@@ -14,7 +14,10 @@ import { raidRunnerHeight } from '../../../../game/raid/movement/raid-view-motio
 import { raidVisualRunnerPosition } from '../../../../platform/babylon/raid/arena/raid-ending-view.ts';
 import { RAID_HZ } from '../../../../game/raid/raid-rules.ts';
 import { wagonContact } from '../../../../game/raid/arena/wagon.ts';
-import type { HofTurretShot, TurretSlot } from '../../../../game/raid/heroes/hero-definition.ts';
+import type {
+  HofTurretShot,
+  TurretSlot,
+} from '../../../../game/raid/characters/hof/hof-turret-view.ts';
 import type { RaidView, Team } from '../../../../game/raid/raid-view.ts';
 import { raidMaterial } from '../../../../platform/babylon/raid/effects/raid-material.ts';
 import { bindHofBarrel } from './raid-hof-barrel.ts';

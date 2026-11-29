@@ -2,14 +2,21 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { matchWithRules } from '../raid-rules-fixtures.mjs';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
+import { RaidDeployables } from '../../src/game/raid/combat/raid-deployables.ts';
+import { heroCatalog } from '../../src/game/raid/heroes/hero-catalog.ts';
 import { raidRunnerHeight, WAGON } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { RAID_HZ, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { wagonContact } from '../../src/game/raid/arena/wagon.ts';
-import { raidRunnerPositionAfter } from '../../src/game/raid/movement/runner-motion.ts';
+import {
+  RAID_FRONT_Z,
+  RAID_REAR_Z,
+  raidRunnerPositionAfter,
+} from '../../src/game/raid/movement/runner-motion.ts';
 import { raidMovementInput } from '../../src/game/raid/movement/raid-movement-input.ts';
 import {
   isSupportedRaidReplayVersion,
+  RAID_HOF_TURRET_LIFETIME_VERSION,
   RAID_LONGSHOT_ROLLING_SHOT_HEIGHT_VERSION,
   RAID_PARAPET_MOVEMENT_VERSION,
 } from '../../src/game/raid/replay/legacy/versions.ts';
@@ -303,6 +310,78 @@ test('Hof turrets use their own skill ranks, refresh on replacement, and expire 
   advance(legacy, lifetime + 1);
   assert.equal(legacy.runners[0].heroView.turrets.length, 1);
   assert.equal(legacy.runners[0].heroView.turrets[0].vitals, undefined);
+});
+
+test('all Hof turrets use the runner bounds for preview and cast, including the exact edge', () => {
+  const roster = ['hof', 'longshot', 'hammer', 'jade'];
+  const cases = [
+    [
+      { x: -RAID_RUN_LIMIT_X, z: 0 },
+      { x: -0.01, z: 0 },
+    ],
+    [
+      { x: RAID_RUN_LIMIT_X, z: 0 },
+      { x: 0.01, z: 0 },
+    ],
+    [
+      { x: 0, z: RAID_FRONT_Z },
+      { x: 0, z: 0.01 },
+    ],
+    [
+      { x: 0, z: RAID_REAR_Z },
+      { x: 0, z: -0.01 },
+    ],
+  ];
+  for (const [edge, offset] of cases) {
+    const m = arena(roster);
+    const [owner, ally] = m.runners;
+    Object.assign(owner, edge);
+    Object.assign(ally, edge);
+    const outside = { x: edge.x + offset.x, z: edge.z + offset.z };
+    for (const skill of [0, 1, 2]) {
+      assert.equal(m.previewSkill(0, skill, outside).status, 'invalidGround');
+      assert.equal(m.cast(0, skill, outside), false);
+      assert.equal(owner.cooldowns[skill], 0);
+      assert.equal(m.previewSkill(0, skill, edge).status, 'ready');
+      assert.ok(m.cast(0, skill, edge));
+    }
+    assert.deepEqual(
+      owner.heroView.turrets.map(({ x, z }) => ({ x, z })),
+      [edge, edge, edge],
+    );
+    assert.equal(m.previewSkill(1, 1, outside).status, 'ready'); // Longshot's ranged field.
+  }
+
+  const version = RAID_HOF_TURRET_LIFETIME_VERSION;
+  assert.ok(isSupportedRaidReplayVersion(version));
+  const legacy = arena(roster, version);
+  legacy.runners[0].z = RAID_FRONT_Z;
+  assert.ok(legacy.cast(0, 0, { x: 0, z: RAID_FRONT_Z + 0.01 }));
+});
+
+test('a non-Hof deployment participates in combat and expires without a hero-specific hook', (t) => {
+  const deployment = new RaidDeployables();
+  const create = heroCatalog.alice.create;
+  t.mock.method(heroCatalog.alice, 'create', () => {
+    const runtime = create();
+    return { ...runtime, events: Object.assign(runtime.events, { deployment }) };
+  });
+  const m = arena(['alice', 'jade', 'flare', 'hammer']);
+  m.runners[0].x = m.runners[1].x = -6;
+  deployment.place(
+    { x: 0, z: 3 },
+    m.tick,
+    m.runners[0].team,
+    { maxHp: 100, lifetimeTicks: 10, contactRadius: 0.4 },
+    { purpose: 'healing' },
+  );
+  const [placed] = deployment.items;
+  assert.ok(m.cast(2, 1));
+  m.step();
+  assert.equal(placed.vitals.hp, 70);
+  assert.equal(deployment.items.length, 1);
+  advance(m, 9);
+  assert.equal(deployment.items.length, 0);
 });
 test('enemy projectiles, area attacks and basics damage a turret without crediting a knockout', () => {
   const m = arena(['hof', 'flare', 'flare', 'jade']);

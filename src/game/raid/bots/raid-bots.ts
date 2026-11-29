@@ -9,6 +9,7 @@ import {
   type RaidCounterCell,
 } from '../arena/raid-boss.ts';
 import {
+  limitRaidPlacement,
   RAID_STRAFE_SPEED,
   raidLeapLanding,
   raidRunnerPositionAfter,
@@ -277,12 +278,13 @@ export function driveRaidBots(
     )
       skill = 2;
     else continue;
-    if (raidSkill(r.hero, skill).requiresJump && !r.jumping) send(r.slot, 'jump');
+    const rule = raidSkill(r.hero, skill);
+    if (rule.requiresJump && !r.jumping) send(r.slot, 'jump');
     const kind = raidAimKind(r.hero, skill);
     if (kind === 'leap') send(r.slot, 'cast', { skill, ...leapAim });
     else if (kind === 'field') {
       const { range, radius } = view.skillRange(r.slot, skill);
-      const attack = raidSkill(r.hero, skill).attack;
+      const { attack } = rule;
       // Put a damaging field on the road the wagon will occupy at its first pulse.
       const lead =
         attack.kind === 'field' && attack.pulse?.effect.kind === 'damageEnemies'
@@ -293,7 +295,12 @@ export function driveRaidBots(
         x: wagonCenter(view.tick + lead).x,
         z: carriage.z + (attack.kind === 'field' && attack.hit ? Math.min(ahead, radius) : ahead),
       };
-      send(r.slot, 'cast', { skill, ...aimWithinRange(r, aim, range) });
+      const point = aimWithinRange(r, aim, range);
+      const placement =
+        rule.kind === 'field' && rule.placement === 'walkable'
+          ? limitRaidPlacement(point, 0, r.runLimitX)
+          : point;
+      send(r.slot, 'cast', { skill, ...placement });
     } else if (r.hero === 'longshot' && skill === 2 && needsEvasion && nearest) {
       const dx = r.x - nearest.x;
       const dz = r.z - nearest.z;

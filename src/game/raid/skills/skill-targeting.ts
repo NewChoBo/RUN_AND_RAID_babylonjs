@@ -6,6 +6,7 @@ import { distance, RAID_LEAP_TICKS } from '../raid-rules.ts';
 import {
   limitRaidPlacement,
   planRaidDash,
+  raidCanStandAt,
   raidGroundPointAfter,
 } from '../movement/runner-motion.ts';
 import type { RaidAim, RaidPoint, RaidTarget, Skill } from '../raid-view.ts';
@@ -61,6 +62,13 @@ export function resolveSkill(
     if (!direction) status = 'needDirection';
   } else if (metres !== null && metres > range + 1e-9) status = 'outOfRange';
   else if ((kind === 'field' || kind === 'leap') && (metres === null || !Number.isFinite(metres)))
+    status = 'invalidGround';
+  else if (
+    kind === 'field' &&
+    rule.placement === 'walkable' &&
+    point &&
+    !raidCanStandAt(point, combat.self.runLimitX)
+  )
     status = 'invalidGround';
   else if (
     kind === 'target' &&

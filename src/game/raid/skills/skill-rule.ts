@@ -1,7 +1,7 @@
 import type { CombatRead, HeroCombat } from '../heroes/hero-definition.ts';
 import type { RaidPoint, RaidRunner, RaidTarget, Skill } from '../raid-view.ts';
 import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
-import type { RaidDamageTarget } from '../combat/raid-turret.ts';
+import type { RaidDamageTarget } from '../combat/raid-deployables.ts';
 import type {
   AreaAttack,
   DashStrike,
@@ -55,7 +55,10 @@ export type SkillInfo =
       readonly allyEffect?: 'heal' | 'barrier';
       readonly movement?: TargetMovement;
     })
-  | RangedSkill<'field', FieldAttack | NonAttacking>
+  | (RangedSkill<'field', FieldAttack | NonAttacking> & {
+      /** Persistent installations occupy the same ground as runners. */
+      readonly placement?: 'walkable';
+    })
   | RangedSkill<'leap', AreaAttack<'land'>>
   | SkillDefinition<'direction', ProjectileAttack>
   | (RangedSkill<'direction', NonAttacking | DashPathAttack> &
