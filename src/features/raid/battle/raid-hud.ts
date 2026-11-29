@@ -44,8 +44,10 @@ interface RaidActions extends RaidAimActions {
   repeatCast(slot: Skill): void;
   ping(intent: RaidPing): void;
   skill(slot: Skill): void;
-  pause(): void;
-  resume(): void;
+  openSettings(): void;
+  openChat(): void;
+  closeSettings(): void;
+  toggleMatchPause(): void;
   retry(): void;
   retryTutorial(): void;
   leave(): void;
@@ -90,12 +92,18 @@ export function createRaidHud(
     showPerformance,
     hidePerformance,
   } = createRaidScoreboard(root);
-  const pauseButton = hudButton(root, '', actions.pause);
-  pauseButton.className = 'raid-pause';
-  setButtonIcon(pauseButton, 'settings', uiText('settings'));
-  pauseButton.setAttribute('aria-haspopup', 'dialog');
-  pauseButton.setAttribute('aria-controls', 'raid-match-settings');
-  pauseButton.setAttribute('aria-keyshortcuts', 'Escape');
+  const settingsButton = hudButton(root, '', actions.openSettings);
+  settingsButton.className = 'raid-pause';
+  setButtonIcon(settingsButton, 'settings', uiText('settings'));
+  settingsButton.setAttribute('aria-haspopup', 'dialog');
+  settingsButton.setAttribute('aria-controls', 'raid-match-settings');
+  settingsButton.setAttribute('aria-keyshortcuts', 'Escape');
+  const chatButton = hudButton(root, '', actions.openChat);
+  chatButton.className = 'raid-chat-toggle';
+  setButtonIcon(chatButton, 'chat', uiText('matchChat'));
+  chatButton.setAttribute('aria-haspopup', 'dialog');
+  chatButton.setAttribute('aria-keyshortcuts', 'Enter');
+  chatButton.hidden = true;
   let feedbackUntil = 0;
   const respawn = element('div', root);
   respawn.className = 'raid-respawn';
@@ -107,6 +115,10 @@ export function createRaidHud(
   startCountdown.className = 'raid-start-countdown';
   startCountdown.setAttribute('aria-label', t('startCountdown'));
   startCountdown.hidden = true;
+  const pausedNotice = element('p', root, t('customMatchPaused'));
+  pausedNotice.className = 'raid-match-paused';
+  pausedNotice.setAttribute('role', 'status');
+  pausedNotice.hidden = true;
   const stick = createTouchPad(
     t('steer'),
     { shape: 'semicircle', surface: course, moveLabel: t('movePad'), walkLabel: t('walkPad') },
@@ -283,8 +295,8 @@ export function createRaidHud(
     if (input === tutorialInput) return;
     tutorialInput = input;
     releaseControls();
-    pauseButton.disabled = !input.pause;
-    stick.pad.inert = !input.move;
+    settingsButton.disabled = !input.pause;
+    stick.pad.inert = !input.move || !pausedNotice.hidden;
   }
   function showEnding(
     view: RaidView,
@@ -297,6 +309,7 @@ export function createRaidHud(
     releaseControls();
     actions.clearPreview();
     menu.hide();
+    setMatchPause(false, false);
     showStartCountdown(0);
     feedbackUntil = 0;
     root.inert = true;
@@ -309,32 +322,46 @@ export function createRaidHud(
     updateRespawn(runner.respawn, elapsedTicks);
     updateActivity(view, runner, elapsedTicks);
   }
-  function showPanel(
-    view: RaidView | null,
-    slot = 0,
-    online = false,
-    outfits: readonly (string | undefined)[] = [],
-  ) {
-    releaseControls(view === null);
+  function showSettings(online: boolean) {
+    releaseControls(true);
     actions.clearPreview();
-    root.hidden = !!view;
-    root.inert = true;
-    if (view?.result) {
-      menu.hide();
-      result.show(view, view.result, slot, online, outfits);
-    } else {
-      result.hide();
-      menu.show(online);
-    }
+    result.hide();
+    root.hidden = false;
+    root.inert = !online;
+    menu.show(online);
+  }
+  function setMatchPause(paused: boolean, canPause: boolean) {
+    if (paused && pausedNotice.hidden) releaseControls(true);
+    pausedNotice.hidden = !paused;
+    stick.pad.inert = paused || !tutorialInput.move;
+    deck.inert = paused || !startCountdown.hidden;
+    menu.setMatchPause(paused, canPause);
+  }
+  function showResult(
+    view: RaidView,
+    slot: number,
+    online: boolean,
+    outfits: readonly (string | undefined)[],
+  ) {
+    if (!view.result) return;
+    releaseControls();
+    actions.clearPreview();
+    setMatchPause(false, false);
+    menu.hide();
+    root.hidden = root.inert = true;
+    result.show(view, view.result, slot, online, outfits);
   }
   function showStartCountdown(seconds: number) {
     const text = seconds > 0 ? String(seconds) : '';
     if (startCountdown.textContent === text) return;
     startCountdown.hidden = seconds === 0;
     startCountdown.textContent = text;
-    deck.inert = seconds > 0;
+    deck.inert = seconds > 0 || !pausedNotice.hidden;
   }
   return {
+    setChatAvailable(available: boolean) {
+      chatButton.hidden = !available;
+    },
     aimPad,
     showPerformance,
     hidePerformance,
@@ -352,16 +379,17 @@ export function createRaidHud(
       tutorialPanel?.();
       root.removeAttribute('data-training');
       menu.hide();
+      setMatchPause(false, false);
       result.hide();
       result.setRecord();
-      stick.pad.hidden = deck.hidden = pauseButton.hidden = false;
+      stick.pad.hidden = deck.hidden = settingsButton.hidden = false;
       root.hidden = true;
     },
     setRecord: result.setRecord,
     spectate() {
       root.removeAttribute('data-training');
       root.hidden = root.inert = false;
-      stick.pad.hidden = deck.hidden = pauseButton.hidden = true;
+      stick.pad.hidden = deck.hidden = settingsButton.hidden = true;
       showStartCountdown(0);
       hidePerformance();
     },
@@ -372,7 +400,12 @@ export function createRaidHud(
     },
     update,
     showStartCountdown,
-    showPanel,
+    showSettings,
+    hideSettings: menu.hide,
+    settingsOpen: menu.isOpen,
+    releaseControls,
+    setMatchPause,
+    showResult,
     showEnding,
     hideEndingBanner: result.hideEndingBanner,
     updateEnding,

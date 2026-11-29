@@ -1,4 +1,5 @@
 import { raidText as t } from '../../../content/locales/run-and-raid.ts';
+import { uiText } from '../../../content/locales/ui.ts';
 import type { RaidHero } from '../../../game/raid/heroes/hero-id.ts';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
 import { button, element } from '../../../ui/elements.ts';
@@ -24,6 +25,7 @@ export function createReplayControls(
     seek(tick: number): void;
     speed(value: number): void;
     view(slot: number): void;
+    toggleChat?: () => boolean;
   },
 ) {
   const panel = element('section', document.body);
@@ -75,6 +77,13 @@ export function createReplayControls(
   for (const value of [0.5, 1, 2])
     speed.add(new Option(value + '×', String(value), false, value === 1));
   speed.onchange = () => actions.speed(Number(speed.value));
+  if (actions.toggleChat) {
+    const chat = button(panel, uiText('matchChat'), () =>
+      chat.setAttribute('aria-pressed', String(actions.toggleChat?.())),
+    );
+    chat.setAttribute('aria-label', uiText('replayChat'));
+    chat.setAttribute('aria-pressed', 'true');
+  }
   const back = element('a', panel, t('replayHistory'));
   back.href = '#/history';
   return {

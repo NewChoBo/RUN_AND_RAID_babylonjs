@@ -1,0 +1,43 @@
+.raid-hud .raid-chat-toggle {
+  position: absolute;
+  top: calc(var(--hud-top) + 2 * var(--hud-action-size) + 8px);
+  inset-inline-end: var(--gutter);
+  width: var(--hud-action-size);
+  height: var(--hud-action-size);
+  pointer-events: auto;
+}
+.raid-battle-chat {
+  width: min(32rem, calc(100% - 2rem));
+}
+.raid-chat-log {
+  overflow-y: auto;
+  max-height: 35dvh;
+  min-height: 2rem;
+  overflow-wrap: anywhere;
+}
+:is(.raid-chat-log, .draft-chat-log) p {
+  margin: 0.2em 0;
+}
+:is(.raid-chat-log, .draft-chat-log) small {
+  margin-inline-end: 0.45em;
+  color: #e4c080;
+}
+:is(.raid-chat-log, .draft-chat-log) [data-channel='team'] small {
+  color: #9ad2ff;
+}
+:is(.raid-battle-chat, .draft-messages) form {
+  display: flex;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+:is(.raid-battle-chat, .draft-messages) form select {
+  max-width: 39%;
+  background: #26221e;
+  color: inherit;
+  font: inherit;
+}
+:is(.raid-battle-chat, .draft-messages) form input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+}

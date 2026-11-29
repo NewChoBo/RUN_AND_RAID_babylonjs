@@ -7,7 +7,11 @@ const format = 'run-and-raid.replay';
 const fileVersion = 1;
 
 export function encodeRaidReplayFile({ tape, slot, outfits }: RaidReplaySource) {
-  return JSON.stringify({ format, fileVersion, slot, outfits, tape });
+  const timeline = tape.timeline && {
+    ...tape.timeline,
+    chat: tape.timeline.chat.filter(({ channel }) => channel === 'all'),
+  };
+  return JSON.stringify({ format, fileVersion, slot, outfits, tape: { ...tape, timeline } });
 }
 
 type DecodedReplay = { replay: RaidReplaySource } | { error: 'format' | 'version' };

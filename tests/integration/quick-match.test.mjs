@@ -21,7 +21,8 @@ function peer(t, self = 1) {
   const waiting = t.mock.fn();
   const lobby = t.mock.fn();
   const start = t.mock.fn();
-  const room = new RaidRoom('test', '', 'quick', { waiting, lobby, start });
+  const chat = t.mock.fn();
+  const room = new RaidRoom('test', '', 'quick', { waiting, lobby, start, chat, membership() {} });
   t.after(() => room.close());
   client.myActor = () => ({ actorNr: self });
   client.myRoomActorsArray = () => members.map((actorNr) => ({ actorNr }));
@@ -35,6 +36,7 @@ function peer(t, self = 1) {
     waiting,
     lobby,
     start,
+    chat,
     join(actorNr) {
       members.push(actorNr);
       client.onActorJoin({ actorNr });
@@ -45,6 +47,49 @@ function peer(t, self = 1) {
     },
   };
 }
+
+test('all and team chat target the same audience in the draft and live match', (t) => {
+  const { client, room, chat, join, leave } = peer(t, 2);
+  assert.equal(room.chat('waiting', 'all'), false);
+  join(4);
+  const seats = ['hammer', 'longshot', 'flare', 'alice'].map((hero, i) => ({ actor: i + 1, hero }));
+  const lineup = '1,2,3,4';
+  const receive = (actor, channel, value, match = lineup) =>
+    client.onEvent(16, JSON.stringify({ lineup: match, channel, value }), actor);
+  client.onEvent(14, JSON.stringify({ seats, turn: null, remaining: 1000 }), 1);
+  for (const phase of ['draft', 'battle']) {
+    if (phase === 'battle') client.onEvent(10, JSON.stringify(seats), 1);
+    assert.equal(room.chat('  team\n message  ', 'team'), true);
+    assert.deepEqual(client.raiseEvent.mock.calls.at(-1).arguments, [
+      16,
+      JSON.stringify({ lineup, channel: 'team', value: 'team message' }),
+      { targetActors: [4] },
+    ]);
+    assert.equal(room.chat('hello', 'all'), true);
+    assert.deepEqual(client.raiseEvent.mock.calls.at(-1).arguments[2], { targetActors: [1, 3, 4] });
+    const count = chat.mock.callCount();
+    receive(1, 'team', 'enemy private');
+    receive(4, 'all', 'old group', '1,2,3,5');
+    receive(4, 'invalid', 'invalid channel');
+    receive(4, 'team', 'x'.repeat(141));
+    assert.equal(chat.mock.callCount(), count);
+    receive(4, 'team', 'our private');
+    receive(3, 'all', 'shared');
+    assert.deepEqual(
+      chat.mock.calls.slice(-2).map((call) => call.arguments),
+      [
+        [4, 'our private', 'team', 3],
+        [3, 'shared', 'all', 4],
+      ],
+    );
+  }
+  leave(4);
+  const count = chat.mock.callCount();
+  receive(4, 'team', 'departed');
+  assert.equal(chat.mock.callCount(), count);
+  room.chat('still live', 'all');
+  assert.deepEqual(client.raiseEvent.mock.calls.at(-1).arguments[2], { targetActors: [1, 3] });
+});
 
 test('public matchmaking, private rooms and draft packets use the same 2v2 capacity', (t) => {
   assert.equal(RAID_ROOM_CAPACITY, 4);

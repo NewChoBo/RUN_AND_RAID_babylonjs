@@ -7,6 +7,7 @@ import type { createRaidAudio } from '../../../platform/browser/audio/raid-audio
 import type { createRaidHud } from '../battle/raid-hud.ts';
 import { createReplayControls } from './raid-replay-controls.ts';
 import { playableViewport } from '../../launch/viewport-limit.ts';
+import { createRaidReplayTimelineView } from './raid-replay-timeline-view.ts';
 
 export function createRaidPlayback(
   player: RaidReplayPlayer,
@@ -17,6 +18,10 @@ export function createRaidPlayback(
   failed: () => void,
 ) {
   const ticks = tape.durationTicks;
+  const battleAt = tape.timeline?.battleAt ?? 0;
+  const timeline = tape.timeline ? createRaidReplayTimelineView(tape.timeline) : undefined;
+  let preparation = 0;
+  let showingPrep = battleAt > 0;
   let viewSlot = slot;
   const endingDuration =
     ((resultBannerMs + (tape.result.reason === 'destruction' ? wreckAfterBannerMs : 0)) * RAID_HZ) /
@@ -28,7 +33,7 @@ export function createRaidPlayback(
     previous = 0,
     fraction = 0,
     lastHudTick = -1;
-  const controls = createReplayControls(ticks, tape.heroes, slot, {
+  const controls = createReplayControls(battleAt + ticks, tape.heroes, slot, {
     toggle() {
       if (playing) pause();
       else {
@@ -37,6 +42,7 @@ export function createRaidPlayback(
       }
     },
     seek,
+    toggleChat: tape.timeline?.chat.length ? timeline?.toggle : undefined,
     speed(value) {
       rate = value;
       previous = performance.now();
@@ -59,10 +65,15 @@ export function createRaidPlayback(
         : result.winner === runners[viewSlot]!.team
           ? 'win'
           : 'lose');
-    controls.update(tick, playing, verdict ? raidText(verdict) : undefined);
+    controls.update(preparation + tick, playing, verdict ? raidText(verdict) : undefined);
   }
   function draw(dt: number) {
     const match = player.match;
+    timeline?.update(preparation + match.tick);
+    if (showingPrep) {
+      updateControls();
+      return;
+    }
     // All recorded inputs, including the original player's jump, arrive on a fixed tick.
     if (match.result) course.renderEnding(match, endingTicks, dt, viewSlot, outfits, null);
     else course.render(match, dt, fraction, viewSlot, outfits, undefined, false, null);
@@ -91,22 +102,25 @@ export function createRaidPlayback(
     previous = performance.now();
     playing = true;
     audio.unlock();
-    if (!player.match.result) audio.music.play('battle');
+    if (!player.match.result) audio.music.play(showingPrep ? 'draft' : 'battle');
     course.startRendering(frame);
     updateControls();
   }
   function seek(tick: number) {
     try {
-      player.seek(tick);
+      preparation = Math.min(tick, battleAt);
+      syncPreparation();
+      player.seek(tick - preparation);
       fraction = 0;
-      endingTicks = tick >= ticks ? endingDuration : 0;
+      const ended = player.match.tick >= ticks;
+      endingTicks = ended ? endingDuration : 0;
       lastHudTick = -1;
       audio.reset();
       audio.skipPast(player.match);
-      if (tick >= ticks) {
+      if (ended) {
         audio.music.stop();
         pause();
-      } else if (playing) audio.music.play('battle');
+      } else if (playing) audio.music.play(showingPrep ? 'draft' : 'battle');
       draw(0);
       previous = performance.now();
       return true;
@@ -115,12 +129,31 @@ export function createRaidPlayback(
       return false;
     }
   }
+  function syncPreparation() {
+    const next = preparation < battleAt;
+    if (showingPrep === next) return;
+    showingPrep = next;
+    lastHudTick = -1;
+    if (next) hud.reset();
+    else hud.spectate();
+  }
   function frame() {
     if (!playing) return;
     const now = performance.now();
     const elapsed = (Math.min(Math.max(0, now - previous), 250) / 1000) * rate;
     previous = now;
     fraction += elapsed * RAID_HZ;
+    if (showingPrep) {
+      const advance = Math.min(Math.floor(fraction), battleAt - preparation);
+      preparation += advance;
+      fraction -= advance;
+      syncPreparation();
+      if (showingPrep) {
+        draw(0);
+        return;
+      }
+      audio.music.play('battle');
+    }
     const steps = Math.min(Math.floor(fraction), ticks - player.match.tick);
     try {
       if (steps) player.step(steps);
@@ -148,7 +181,7 @@ export function createRaidPlayback(
       return viewSlot;
     },
     start() {
-      hud.spectate();
+      if (!showingPrep) hud.spectate();
       audio.reset();
       draw(0);
       controls.focus();
@@ -159,6 +192,7 @@ export function createRaidPlayback(
       pause();
       audio.music.stop();
       controls.dispose();
+      timeline?.dispose();
     },
   };
 }

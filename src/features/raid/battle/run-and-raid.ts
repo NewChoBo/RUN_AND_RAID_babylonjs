@@ -50,6 +50,8 @@ import {
 import { playableViewport } from '../../launch/viewport-limit.ts';
 import { closeLoadingScreen, showArenaLoading } from '../loading/loading-screen.ts';
 import { matchLoadingRoster, type MatchLoadingRoster } from '../loading/match-loading-roster.ts';
+import { createRaidBattleChat } from '../chat/raid-battle-chat.ts';
+import { RaidReplayTimelineRecorder } from '../../../game/raid/replay/raid-replay-timeline.ts';
 
 export function prepareRaid(showStartupError: (error: unknown) => void) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
@@ -71,6 +73,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   let match: RaidMatch, solo: RaidSimulation | RaidTutorial;
   let tutorial: RaidTutorial | undefined;
   let recorder: RaidReplayRecorder | undefined;
+  let timeline: RaidReplayTimelineRecorder | undefined;
   let playback: ReturnType<typeof createRaidPlayback> | undefined;
   let replayError: HTMLElement | undefined;
   let slot = 0;
@@ -80,6 +83,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   let timer: number | undefined;
   let onlineStart = 0;
   let lastFrameAt = 0;
+  let onlinePaused = false;
   let onlineRespawning = false;
   let state:
     'setup' | 'loading' | 'countdown' | 'playing' | 'paused' | 'ending' | 'finished' | 'replay' =
@@ -100,8 +104,16 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   let keyboardAimPoint: AimPoint | null = null;
   let padSide = 0,
     padBrake = 0;
+  const onlineInputBlocked = () =>
+    !!round &&
+    (onlinePaused ||
+      hud.settingsOpen() ||
+      battleChat.open ||
+      document.hidden ||
+      !playableViewport.matches);
   const order = (action: RaidCommandName, payload?: unknown) =>
-    room ? room.order(action, payload) : solo.dispatch(slot, action, payload);
+    !onlineInputBlocked() &&
+    (room ? room.order(action, payload) : solo.dispatch(slot, action, payload));
   function steering() {
     const actions = [...pressed.values()];
     const side = padSide + Number(actions.includes('right')) - Number(actions.includes('left'));
@@ -125,7 +137,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     return aiming ?? hud.aimPad.skill;
   }
   function beginAim(skill: Skill): boolean {
-    if (state !== 'playing' || armedSkill() !== null) return false;
+    if (state !== 'playing' || armedSkill() !== null || onlineInputBlocked()) return false;
     if (tutorial && tutorial.controls.skill !== 'all' && tutorial.controls.skill !== skill)
       return false;
     const runner = match.runners[slot]!;
@@ -161,7 +173,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     if (aiming !== null) refreshKeyboardAim();
   }
   function keyboardPing() {
-    if (state !== 'playing' || match.training || armedSkill() !== null) return;
+    if (state !== 'playing' || match.training || armedSkill() !== null || onlineInputBlocked())
+      return;
     if (tutorial && tutorial.controls.skill !== 'all') return;
     if (keyboardAimPoint && canvas.matches(':hover')) {
       const { target } = course.pickTarget(
@@ -178,7 +191,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     hud.togglePingMenu();
   }
   function repeatCast(skill: Skill) {
-    if (state !== 'playing' || armedSkill() !== null) return;
+    if (state !== 'playing' || armedSkill() !== null || onlineInputBlocked()) return;
     if (tutorial && tutorial.controls.skill !== 'all') return;
     if (raidRunnerAimKind(match.runners[slot]!, skill) === 'pulse') return;
     const preview = match.previewRepeat(slot, skill);
@@ -192,7 +205,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       if (jetInputs.delete(source) && !jetInputs.size && state === 'playing') order('jump', false);
       return;
     }
-    if (state !== 'playing' || armedSkill() !== null) return;
+    if (state !== 'playing' || armedSkill() !== null || onlineInputBlocked()) return;
     if (tutorial && tutorial.current !== 'match') {
       if (tutorial.controls.jump && order('jump')) {
         previous = performance.now();
@@ -209,46 +222,126 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     order('jump', jet ? true : undefined);
     hud.update(match, null, slot);
   }
+  function syncCanvasInput(focus = false) {
+    canvas.inert = (!!tutorial && !tutorial.controls.move) || onlineInputBlocked();
+    if (focus && !canvas.inert) canvas.focus({ preventScroll: true });
+  }
+  function updatePauseControls() {
+    hud.setMatchPause(onlinePaused, state === 'playing' && !!room?.canPause);
+  }
   function enterCourse() {
-    audio.unlock();
-    audio.music.play('battle');
+    if (!onlinePaused) {
+      audio.unlock();
+      audio.music.play('battle');
+    }
     state = countdownMs > 0 ? 'countdown' : 'playing';
     hud.play(Math.ceil(countdownMs / 1000));
-    canvas.inert = !!tutorial && !tutorial.controls.move;
-    if (!canvas.inert) canvas.focus({ preventScroll: true });
+    hud.setChatAvailable(!!round);
+    updatePauseControls();
+    syncCanvasInput(true);
     course.startRendering(renderFrame);
   }
   function resume() {
-    if (!playableViewport.matches) return;
+    if (!round && !playableViewport.matches) return;
     if (state === 'paused') audio.skipPast(match);
     clearInterruptedAim();
     previous = performance.now();
-    if (round) countdownMs = Math.max(0, onlineStart - previous);
+    if (round) countdownMs = match.tick > 0 ? 0 : Math.max(0, onlineStart - previous);
     frameRate.reset();
     enterCourse();
     hud.update(match, aiming, slot);
     if (device.get().showPerformance) hud.showPerformance(null, room?.pingMs() ?? null, !!round);
     else hud.hidePerformance();
   }
-  function pause() {
-    if (state === 'replay') playback?.pause();
-    if (state !== 'playing' && state !== 'countdown') return;
-    if (jetInputs.size) order('jump', false);
+  function releaseInput() {
+    const jet = jetInputs.size > 0;
+    const moving = pressed.size > 0 || padSide !== 0 || padBrake !== 0;
     jetInputs.clear();
     pressed.clear();
     padSide = 0;
     padBrake = 0;
-    if (state === 'countdown')
-      countdownMs = Math.max(0, countdownMs - (performance.now() - previous));
-    move();
     aimPointer = null;
     course.showAim(null);
+    if (round) {
+      // Send neutral intent even when the local document cannot accept gameplay input.
+      if (!onlinePaused) {
+        if (jet) room?.order('jump', false);
+        if (moving) room?.order('move', steering());
+      }
+    } else {
+      if (jet) order('jump', false);
+      move();
+    }
+  }
+  function openSettings() {
+    if (state !== 'playing' && state !== 'countdown') return;
+    releaseInput();
+    if (round) {
+      hud.showSettings(true);
+      syncCanvasInput();
+      return;
+    }
+    if (state === 'countdown')
+      countdownMs = Math.max(0, countdownMs - (performance.now() - previous));
     state = 'paused';
     audio.suspend();
     course.stopRendering(renderFrame);
     hud.hidePerformance();
-    hud.showPanel(null, slot, !!round);
+    hud.showSettings(false);
     canvas.inert = true;
+  }
+  function openChat() {
+    if (!round || (state !== 'playing' && state !== 'countdown') || hud.settingsOpen()) return;
+    releaseInput();
+    battleChat.show();
+  }
+  function closeSettings() {
+    if (state === 'paused') resume();
+    else if (round && (state === 'playing' || state === 'countdown')) {
+      hud.hideSettings();
+      syncCanvasInput(true);
+    }
+  }
+  function applyMatchPause(paused: boolean) {
+    if (!round || match.result || paused === onlinePaused) return;
+    onlinePaused = paused;
+    if (paused) {
+      if (room?.host) round.releaseControls();
+      releaseInput();
+      audio.suspend();
+    } else {
+      const now = performance.now();
+      // Start the host clock from the frozen tick. Paused time never creates simulation debt.
+      onlineStart = now - (match.tick * 1000) / RAID_HZ;
+      lastFrameAt = previous = now;
+      frameRate.reset();
+      if (state === 'playing' || state === 'countdown') {
+        audio.unlock();
+        audio.music.play('battle');
+      }
+    }
+    updatePauseControls();
+    if (state === 'playing' || state === 'countdown') {
+      syncCanvasInput();
+      if (paused && state === 'playing') {
+        renderCourse(0, 0);
+        hud.update(match, aiming, slot);
+      }
+    }
+  }
+  function toggleMatchPause() {
+    if (state !== 'playing' || match.result) return;
+    const paused = !onlinePaused;
+    if (room?.setPaused(paused)) applyMatchPause(paused);
+  }
+  function onInputLost() {
+    if (state === 'replay') playback?.pause();
+    else if (round) {
+      if (state !== 'playing' && state !== 'countdown') return;
+      releaseInput();
+      hud.releaseControls(true);
+      syncCanvasInput();
+    } else openSettings();
   }
   function finishMatch() {
     if (state === 'ending' || state === 'finished' || !match.result) return;
@@ -258,6 +351,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       document.getElementById('overlay')!.hidden = true;
     }
     state = 'ending';
+    hud.setChatAvailable(false);
+    battleChat.reset();
     audio.music.stop();
     saveFinishedMatch();
     clearInterval(timer);
@@ -282,7 +377,10 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     const final = match,
       token = attempt;
     const tape = recorder.finish(final);
+    const recordedTimeline = timeline?.finish();
+    if (tape && recordedTimeline) tape.timeline = recordedTimeline;
     recorder = undefined;
+    timeline = undefined;
     void saveRaidRecord(final, slot, round ? 'online' : 'practice', matchOutfits, tape)
       .then((record) => {
         if (token === attempt && match === final) hud.setRecord(record);
@@ -295,7 +393,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     if (state !== 'ending') return;
     state = 'finished';
     course.stopRendering(renderFrame);
-    hud.showPanel(match, slot, !!round, matchOutfits);
+    hud.showResult(match, slot, !!round, matchOutfits);
   }
   function renderEnding(now: number) {
     const elapsedMs = now - endingStartedAt;
@@ -496,11 +594,11 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     lastHudCall = null;
     document.getElementById('overlay')!.hidden = true;
     hud.update(match, null, slot);
-    renderCourse(0, 0, 0);
-    if (playableViewport.matches) resume();
+    renderCourse(0, 0, match.tick > 0 ? undefined : 0);
+    if (round || playableViewport.matches) resume();
     else {
       state = 'paused';
-      hud.showPanel(null, slot, !!round);
+      hud.showSettings(false);
     }
   }
   const { left, right, back, jump } = preferences.bindings;
@@ -537,7 +635,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     return match.previewSkill(slot, skill, hit.point, hit.target);
   }
   function drop(skill: Skill, event: RaidAimInput): boolean {
-    if (state !== 'playing' || armedSkill() !== skill) return false;
+    if (state !== 'playing' || armedSkill() !== skill || onlineInputBlocked()) return false;
     if (clearInterruptedAim()) {
       hud.update(match, null, slot);
       return false;
@@ -585,7 +683,11 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   const hud = createRaidHud(
     {
       steer(side, brake) {
-        if ((state !== 'playing' && state !== 'countdown') || tutorial?.controls.move === false)
+        if (
+          (state !== 'playing' && state !== 'countdown') ||
+          tutorial?.controls.move === false ||
+          onlineInputBlocked()
+        )
           return;
         if (padSide === side && padBrake === brake) return;
         padSide = side;
@@ -604,8 +706,10 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       },
       drop,
       skill: cast,
-      pause,
-      resume,
+      openSettings,
+      openChat,
+      closeSettings,
+      toggleMatchPause,
       retry: begin,
       retryTutorial,
       changeTrainingHero: (hero) => void launchTraining(hero),
@@ -628,6 +732,12 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       true,
     );
   }
+  const battleChat = createRaidBattleChat(
+    (text, channel) => room?.chat(text, channel) === true,
+    () => {
+      if (state === 'playing' || state === 'countdown') syncCanvasInput(!battleChat.open);
+    },
+  );
   const lobby = createRaidLobby(document.querySelector<HTMLElement>('#menu-actions')!, {
     connect: (code, entry) => void connect(code, entry),
     training: () => void launchTraining(chosenHero),
@@ -659,9 +769,9 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     },
     selected: () => chosenHero,
     prefer: (hero, outfit, rageLoadout) => room?.prefer(hero, outfit, rageLoadout),
-    chat(text) {
-      if (offline) lobby.chat(1, text);
-      else room?.chat(text);
+    chat(text, channel) {
+      if (offline) lobby.chat(1, text, 'team');
+      else return room?.chat(text, channel) === true;
     },
     leave: () => resetLobby(),
   });
@@ -672,6 +782,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     replayError?.remove();
     replayError = undefined;
     recorder = undefined;
+    timeline = undefined;
     tutorial = undefined;
     jetInputs.clear();
     audio.suspend();
@@ -681,11 +792,14 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     room?.close();
     room = undefined;
     round = undefined;
+    onlinePaused = false;
     state = 'setup';
     slot = 0;
     aiming = null;
     pressed.clear();
     hud.reset();
+    hud.setChatAvailable(false);
+    battleChat.reset();
     course?.stopRendering(renderFrame);
     course?.showAim(null);
     offline = false;
@@ -707,23 +821,37 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       if (token !== attempt) return;
       room = new RaidRoom(id, code, entry, {
         waiting() {
+          timeline = undefined;
           audio.music.stop();
           lobby.waiting();
         },
-        chat: (actor, text) => lobby.chat(actor, text),
+        chat(actor, text, channel, pick) {
+          if (match?.result && round) return;
+          timeline?.chat(performance.now(), round?.match.tick ?? 0, pick, channel, text);
+          if (round) battleChat.append(pick, text, channel, actor === room?.self);
+          else lobby.chat(actor, text, channel);
+        },
         lobby(seats, self, host, clock) {
+          const now = performance.now();
+          if (seats.length > 1) timeline ??= new RaidReplayTimelineRecorder(now);
+          timeline?.draft(seats, clock?.actor ?? null, now);
           audio.music.play('draft');
           for (const seat of seats) if (seat.hero) course.prepareRunner(seat.hero, seat.outfit);
           lobby.room(code, seats, self, host, clock);
         },
         solo(hero, outfit, rageLoadout) {
           room = undefined;
+          timeline = undefined;
           chosenHero = hero;
           soloOutfit = outfit;
           soloRageLoadout = rageLoadout;
           void launchSolo();
         },
-        start(seats, self, host) {
+        start(seats, self) {
+          const now = performance.now();
+          timeline ??= new RaidReplayTimelineRecorder(now);
+          timeline.draft(seats, null, now);
+          timeline.loading(now);
           recorder = new RaidReplayRecorder();
           round = new RaidRound(seats, recorder, (caster, skill, repeat) => {
             if (caster === slot && onlineAimSent && !repeat && armedSkill() === skill) {
@@ -746,20 +874,22 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
           matchOutfits = roster.map((seat) => seat.outfit?.id);
           onlineStart = performance.now() + startDelayMs;
           lastFrameAt = onlineStart;
+          onlinePaused = false;
           onlineRespawning = false;
           void prepareCourse({ roster }).then((ready) => {
             if (ready) launch();
           });
           // Keep the authoritative clock independent of rendering, focus and local menus.
           timer = window.setInterval(() => {
-            if (!room || !round) return;
+            if (!room || !round || onlinePaused) return;
             const now = performance.now();
-            if (!host) {
+            if (!room.host) {
               if (now - lastFrameAt > 20000) room.fail('connectError');
               return;
             }
             const due = Math.floor(((now - onlineStart) * RAID_HZ) / 1000) - match.tick;
             let ticks = Math.min(due, RAID_HZ * 2);
+            if (ticks > 0) timeline?.battle(now);
             while (ticks > 0 && !match.result) {
               const n = Math.min(6, ticks);
               room.frames(round.advance(n));
@@ -770,13 +900,32 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
           }, 1000 / RAID_HZ);
         },
         intent(sender, data) {
-          if (round && !round.match.result)
+          if (round && !round.match.result && !onlinePaused)
             round.enqueue(sender, data, performance.now() < onlineStart);
         },
         frames(data) {
           lastFrameAt = performance.now();
           if (!round?.replay(data)) room?.fail('syncError');
-          else if (match.result) finishMatch();
+          else {
+            timeline?.battle(lastFrameAt);
+            if (match.result) finishMatch();
+          }
+        },
+        pause: applyMatchPause,
+        membership(departed, hostChanged) {
+          if (!round || !room || match.result) return;
+          if (room.host) round.releaseControls(onlinePaused ? undefined : departed);
+          if (!hostChanged) return;
+          const now = performance.now();
+          lastFrameAt = now;
+          // The new host already replayed the old host's frames up to this tick.
+          if (room.host)
+            onlineStart = match.tick
+              ? now - (match.tick * 1000) / RAID_HZ
+              : Math.max(onlineStart, now);
+          updatePauseControls();
+          if (state === 'playing' || state === 'countdown') move();
+          if (room.host && state === 'playing') hud.showFeedback(raidText('hostTransferred'));
         },
         closed(reason) {
           if (round?.match.result) finishMatch();
@@ -818,7 +967,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
         return {
           ready: true,
           started: state !== 'setup' && state !== 'loading',
-          paused: state === 'paused',
+          paused: state === 'paused' || onlinePaused,
+          settingsOpen: hud.settingsOpen(),
           raid: state !== 'setup' &&
             state !== 'loading' &&
             current &&
@@ -826,6 +976,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
               tick: current.tick,
               slot: viewSlot,
               online: !!round,
+              host: !!room?.host,
               replay: state === 'replay',
               hero: runner.hero,
               ...(current.training && { training: { ...current.training } }),
@@ -881,6 +1032,13 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     )
       return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (battleChat.open) return;
+    if (e.code === 'Enter' && round && (e.target === canvas || e.target === document.body)) {
+      e.preventDefault();
+      if (!e.repeat) openChat();
+      return;
+    }
+    if (e.code !== 'Escape' && onlineInputBlocked()) return;
     const action = moves.get(e.code);
     if (state === 'countdown' && !action && e.code !== 'Escape') return;
     const skillSlot = RAID_SHORTCUTS.skills.findIndex((code) => code === e.code);
@@ -896,8 +1054,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     if (e.repeat) return;
     if (action) held(action, true, e.code);
     else if (e.code === 'Escape') {
-      if (state === 'paused') resume();
-      else if (armedSkill() === null && tutorial?.controls.pause !== false) pause();
+      if (state === 'paused') closeSettings();
+      else if (armedSkill() === null && tutorial?.controls.pause !== false) openSettings();
     } else if (e.code === jump) evade(true, 'key');
     else if (e.code === RAID_SHORTCUTS.ping) keyboardPing();
     else if (e.getModifierState(RAID_SHORTCUTS.repeatModifier)) repeatCast(skillSlot as Skill);
@@ -907,18 +1065,18 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     if (e.code === jump) evade(false, 'key');
     if (pressed.has(e.code)) held('', false, e.code);
   });
-  window.addEventListener('blur', pause);
+  window.addEventListener('blur', onInputLost);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       if (state === 'ending') showResultSheet();
-      else pause();
-    }
+      else onInputLost();
+    } else if (round && (state === 'playing' || state === 'countdown')) syncCanvasInput();
   });
   playableViewport.addEventListener('change', () => {
     if (!playableViewport.matches) {
       if (state === 'ending') showResultSheet();
-      else pause();
-    }
+      else onInputLost();
+    } else if (round && (state === 'playing' || state === 'countdown')) syncCanvasInput();
   });
   reducedMotion.addEventListener('change', () => {
     if (reducedMotion.matches && state === 'ending') showResultSheet();
@@ -947,7 +1105,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       return;
     }
     if (state !== 'playing' && state !== 'countdown') return;
-    if (tutorial?.frozen) return;
+    if (tutorial?.frozen || onlinePaused) return;
     const now = performance.now();
     if (device.get().showPerformance) {
       const fps = frameRate.frame(now);
@@ -969,7 +1127,9 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       // Only the part of this frame after the start signal advances the match.
       elapsed -= waiting;
       audio.count(0);
-      enterCourse();
+      state = 'playing';
+      hud.showStartCountdown(0);
+      updatePauseControls();
       if (!round) move();
     }
     const dt = elapsed / 1000;
@@ -1020,8 +1180,10 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       hud.updateCombatControls(match.runners[slot]!, match.tick, aiming);
     lastHudTick = match.tick;
     lastHudCall = call;
-    if (aiming !== null) refreshKeyboardAim();
-    else hud.aimPad.refresh();
+    if (!onlineInputBlocked()) {
+      if (aiming !== null) refreshKeyboardAim();
+      else hud.aimPad.refresh();
+    }
   }
   function failReplay() {
     playback?.dispose();

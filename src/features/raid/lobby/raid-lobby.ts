@@ -27,6 +27,7 @@ import { HERO_IDS, heroKit, isOriginalRaidHero } from '../../../game/raid/heroes
 import { adaptedSkills } from '../../../content/raid/draft/draft-profiles.ts';
 import { battleOutfit, outfitName } from '../../../content/raid/catalogs/battle-outfits.ts';
 import type { RaidEntry, RoomError } from '../../../platform/photon/raid-room.ts';
+import type { RaidChatChannel } from '../../../game/raid/session/raid-chat.ts';
 
 export function createRaidLobby(
   parent: HTMLElement,
@@ -37,7 +38,7 @@ export function createRaidLobby(
     training(): void;
     tutorial(): void;
     cancelMatch(): void;
-    chat(text: string): void;
+    chat(text: string, channel: RaidChatChannel): boolean | void;
     leave(): void;
     pick(hero: RaidHero | null, outfit?: string, rageLoadout?: RaidBattleLoadout): void;
     prefer(hero: RaidHero, outfit?: string, rageLoadout?: RaidBattleLoadout): void;
@@ -512,10 +513,10 @@ export function createRaidLobby(
       chat.dialog.close();
       closePicker();
     },
-    chat(actor: number, text: string) {
+    chat(actor: number, text: string, channel: RaidChatChannel) {
       const n = pickNumber(seats.findIndex((seat) => seat.actor === actor));
       const name = n ? uiText('pickSeat', { n }) : uiText('chatPlayer', { actor });
-      chat.append(actor === self ? t('you') + ' · ' + name : name, text, actor === self);
+      chat.append(actor === self ? t('you') + ' · ' + name : name, text, channel, actor === self);
     },
     pending(entry: RaidEntry) {
       quickMatch = entry === 'quick';

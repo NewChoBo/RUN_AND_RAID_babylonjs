@@ -1,5 +1,5 @@
 import Photon from 'photon-realtime';
-import { RAID_ROOM_CAPACITY } from '../../content/raid/session/match-format.ts';
+import { pickOrder, RAID_ROOM_CAPACITY } from '../../content/raid/session/match-format.ts';
 import { RAID_RULES_VERSION } from '../../game/raid/raid-version.ts';
 import type { RaidBattleLoadout } from '../../content/raid/draft/draft-loadout.ts';
 import {
@@ -10,12 +10,17 @@ import {
   isPlayableRaidRoster,
   applyTurnPick,
   draftMembers,
-  draftMessage,
   draftTeammates,
+  pickNumber,
   type DraftSeat,
   type DraftClock,
   type RaidSeat,
 } from '../../game/raid/session/raid-draft.ts';
+import {
+  isRaidChatChannel,
+  raidChatText,
+  type RaidChatChannel,
+} from '../../game/raid/session/raid-chat.ts';
 import type { RaidCommandName } from '../../game/raid/session/raid-feature.ts';
 import { isOriginalRaidHero } from '../../game/raid/heroes/hero-id.ts';
 import type { RaidHero } from '../../game/raid/raid-match.ts';
@@ -23,8 +28,8 @@ import type { RaidHero } from '../../game/raid/raid-match.ts';
 const Client = Photon.LoadBalancing.LoadBalancingClient;
 // The npm distribution defaults to its Node ws adapter. Browsers use native WSS.
 Photon.PhotonPeer.setWebSocketImpl(WebSocket);
-// Live peers must agree on both the combat rules and the roster allowed in the draft.
-const version = 'run-and-raid-' + RAID_RULES_VERSION + '-original-roster';
+// Live peers must handle the same pause and host-handoff rules.
+const version = 'run-and-raid-' + RAID_RULES_VERSION + '-original-roster-host-handoff-chat';
 const event = {
   start: 10,
   intent: 11,
@@ -35,6 +40,7 @@ const event = {
   chat: 16,
   prefer: 17,
   ping: 18,
+  pause: 19,
 } as const;
 const pingIntervalMs = 4_000;
 const pingMaxAgeMs = 8_000;
@@ -42,12 +48,14 @@ export type RoomError = 'connectError' | 'roomUnavailable' | 'roomEnded' | 'sync
 export type RaidEntry = 'host' | 'join' | 'quick';
 interface Callbacks {
   waiting(count: number): void;
-  chat(actor: number, text: string): void;
+  chat(actor: number, text: string, channel: RaidChatChannel, pick: number): void;
   lobby(seats: DraftSeat[], self: number, host: boolean, clock: DraftClock | null): void;
   start(seats: RaidSeat[], self: number, host: boolean): void;
   solo(hero: RaidHero, outfit?: string, rageLoadout?: RaidBattleLoadout): void;
   intent(sender: number, data: unknown): void;
   frames(data: unknown): void;
+  pause(paused: boolean): void;
+  membership(departed: readonly number[], hostChanged: boolean): void;
   closed(reason: RoomError): void;
 }
 export class RaidRoom {
@@ -58,6 +66,7 @@ export class RaidRoom {
   #joined = false;
   #host = 0;
   #roster: RaidSeat[] = [];
+  readonly #departed = new Set<number>();
   #draft: DraftSeat[] = [];
   #clock: DraftClock | null = null;
   #draftTimer: ReturnType<typeof setTimeout> | undefined;
@@ -117,8 +126,9 @@ export class RaidRoom {
         });
       else this.#membershipChanged();
     };
-    client.onActorLeave = (actor) => {
-      if (this.#roster.some((s) => s.actor === actor.actorNr)) this.fail('roomEnded');
+    client.onActorLeave = (actor, cleanup?: boolean) => {
+      if (this.#closed || cleanup) return;
+      if (this.#roster.length) this.#roundDeparture(actor.actorNr);
       else this.#membershipChanged();
     };
     client.onError = () => this.fail('connectError');
@@ -154,20 +164,18 @@ export class RaidRoom {
       } catch {
         return;
       }
+      if (code === event.chat) {
+        this.#receiveChat(sender, data);
+        return;
+      }
       if (!this.#roster.length) {
-        if (code === event.pick || code === event.prefer || code === event.chat) {
+        if (code === event.pick || code === event.prefer) {
           // A late command from a dissolved quick match must not affect its replacement.
           if (!data || typeof data !== 'object' || !('lineup' in data) || !('value' in data))
             return;
           const lineup = this.#lineup();
           if (lineup === undefined || data.lineup !== lineup) return;
           data = data.value;
-        }
-        if (code === event.chat) {
-          const text = draftMessage(data);
-          if (text && draftTeammates(this.#members(), this.self).includes(sender))
-            callbacks.chat(sender, text);
-          return;
         }
         const master = client.myRoomMasterActorNr();
         if (
@@ -200,10 +208,24 @@ export class RaidRoom {
         )
           this.fail('roomUnavailable');
         else this.#begin(data, sender);
-      } else if (this.#roster.length && code === event.intent && this.host)
+      } else if (
+        this.#roster.length &&
+        code === event.intent &&
+        this.host &&
+        !this.#departed.has(sender)
+      )
         callbacks.intent(sender, data);
       else if (this.#roster.length && code === event.frames && sender === this.#host && !this.host)
         callbacks.frames(data);
+      else if (
+        code === event.pause &&
+        entry !== 'quick' &&
+        this.#roster.length &&
+        sender === this.#host &&
+        !this.host &&
+        typeof data === 'boolean'
+      )
+        callbacks.pause(data);
     };
     this.#timer = setTimeout(() => this.fail('connectError'), 18000);
     if (!client.connectToRegionMaster('asia')) queueMicrotask(() => this.fail('connectError'));
@@ -213,6 +235,9 @@ export class RaidRoom {
   }
   get host() {
     return this.self === this.#host;
+  }
+  get canPause() {
+    return this.#entry !== 'quick' && !!this.#roster.length && this.host && !this.#closed;
   }
   playerName(actor: number) {
     return this.#client.myRoomActorsArray().find((player) => player.actorNr === actor)?.name;
@@ -338,17 +363,58 @@ export class RaidRoom {
   prefer(hero: RaidHero, outfit?: string, rageLoadout?: RaidBattleLoadout) {
     this.#choose(event.prefer, hero, outfit, rageLoadout);
   }
-  chat(value: string) {
-    const text = draftMessage(value);
-    if (!text || !this.#joined || this.#closed || this.#roster.length) return;
-    const lineup = this.#lineup();
-    if (lineup === undefined) return;
-    const targetActors = draftTeammates(this.#members(), this.self);
+  #chatSeats() {
+    if (this.#roster.length) return this.#roster;
+    if (this.#entry === 'quick' && !this.#includesQuickGroup(this.#draft)) return [];
+    return this.#members();
+  }
+  #receiveChat(sender: number, data: unknown) {
+    if (
+      !data ||
+      typeof data !== 'object' ||
+      !('lineup' in data) ||
+      !('channel' in data) ||
+      !('value' in data)
+    )
+      return;
+    const seats = this.#chatSeats();
+    const own = seats.findIndex((seat) => seat.actor === this.self);
+    const from = seats.findIndex((seat) => seat.actor === sender);
+    const text = raidChatText(data.value);
+    if (
+      own < 0 ||
+      from < 0 ||
+      sender === this.self ||
+      this.#departed.has(sender) ||
+      !text ||
+      !isRaidChatChannel(data.channel) ||
+      (data.channel === 'team' && !draftTeammates(seats, this.self).includes(sender)) ||
+      data.lineup !== seats.map((seat) => seat.actor).join(',')
+    )
+      return;
+    this.#callbacks.chat(sender, text, data.channel, pickNumber(from));
+  }
+  chat(value: string, channel: RaidChatChannel): boolean {
+    const text = raidChatText(value);
+    if (!text || !this.#joined || this.#closed || !isRaidChatChannel(channel)) return false;
+    const seats = this.#chatSeats();
+    const own = seats.findIndex((seat) => seat.actor === this.self);
+    if (own < 0) return false;
+    const audience =
+      channel === 'all' ? seats.map(({ actor }) => actor) : draftTeammates(seats, this.self);
+    const targetActors = audience.filter(
+      (actor) => actor !== this.self && !this.#departed.has(actor),
+    );
     if (targetActors.length)
-      this.#client.raiseEvent(event.chat, JSON.stringify({ lineup, value: text }), {
-        targetActors,
-      });
-    this.#callbacks.chat(this.self, text);
+      this.#client.raiseEvent(
+        event.chat,
+        JSON.stringify({ lineup: seats.map((seat) => seat.actor).join(','), channel, value: text }),
+        {
+          targetActors,
+        },
+      );
+    this.#callbacks.chat(this.self, text, channel, pickNumber(own));
+    return true;
   }
   start() {
     if (
@@ -382,6 +448,29 @@ export class RaidRoom {
     this.#host = host;
     this.#callbacks.start(roster, this.self, this.host);
   }
+  #roundDeparture(actor: number) {
+    if (this.#departed.has(actor) || !this.#roster.some((seat) => seat.actor === actor)) return;
+    this.#departed.add(actor);
+    const hostChanged = actor === this.#host;
+    if (hostChanged) {
+      // Keep the original pick order even as Photon compacts its list of actors.
+      const live = this.#client.myRoomActorsArray();
+      const next = pickOrder
+        .map((index) => this.#roster[index])
+        .find(
+          (seat) =>
+            seat &&
+            !this.#departed.has(seat.actor) &&
+            live.some((player) => player.actorNr === seat.actor),
+        );
+      if (!next) {
+        this.fail('roomEnded');
+        return;
+      }
+      this.#host = next.actor;
+    }
+    this.#callbacks.membership([...this.#departed], hostChanged);
+  }
   order(action: RaidCommandName, payload?: unknown, aimId?: number, castInterruptions?: number) {
     if (this.#closed || !this.#roster.length) return false;
     const data = { seq: ++this.#seq, action, payload, aimId, castInterruptions };
@@ -392,6 +481,11 @@ export class RaidRoom {
   }
   frames(batch: unknown) {
     if (this.host && !this.#closed) this.#client.raiseEvent(event.frames, JSON.stringify(batch));
+  }
+  setPaused(paused: boolean) {
+    if (!this.canPause || !this.#client.isJoinedToRoom()) return false;
+    this.#client.raiseEvent(event.pause, JSON.stringify(paused));
+    return true;
   }
   fail(reason: RoomError) {
     if (this.#closed) return;

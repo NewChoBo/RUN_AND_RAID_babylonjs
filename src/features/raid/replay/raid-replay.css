@@ -54,6 +54,60 @@
   outline: 2px solid #ffda82;
   outline-offset: 1px;
 }
+.raid-replay-preparation,
+.raid-replay-chat {
+  position: fixed;
+  z-index: 4;
+  background: #1c1a18f2;
+  color: #fff5df;
+  border: 1px solid #937649;
+  border-radius: 5px;
+  padding: 0.55rem;
+}
+.raid-replay-preparation {
+  top: 6dvh;
+  left: 50%;
+  translate: -50% 0;
+  width: min(34rem, calc(100% - 2rem));
+}
+.raid-replay-preparation h2 {
+  margin: 0 0 0.3rem;
+  font-size: clamp(0.95rem, 4dvh, 1.3rem);
+}
+.raid-replay-preparation ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.raid-replay-preparation li {
+  display: grid;
+  align-content: end;
+  gap: 0.15rem;
+  padding: 0.2rem;
+  min-height: 2.5rem;
+  border: 1px solid #93764980;
+}
+.raid-replay-preparation li[aria-current] {
+  border-color: #ffda82;
+}
+.raid-replay-preparation img {
+  width: 100%;
+  height: min(4rem, 17dvh);
+  object-fit: cover;
+}
+.raid-replay-preparation .tentative-art {
+  opacity: 0.55;
+}
+.raid-replay-chat {
+  bottom: max(7rem, calc(6rem + env(safe-area-inset-bottom)));
+  inset-inline-start: max(0.55rem, env(safe-area-inset-left));
+  width: min(22rem, calc(100% - 2rem));
+  max-height: 24dvh;
+  font-size: clamp(0.75rem, 3.1dvh, 0.95rem);
+}
 @media (max-width: 680px) {
   .raid-replay-bar {
     flex-wrap: wrap;

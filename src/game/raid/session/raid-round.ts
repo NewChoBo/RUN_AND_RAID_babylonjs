@@ -6,6 +6,7 @@ import { ORIGINAL_HERO_IDS } from '../heroes/hero-id.ts';
 import { RaidMatch } from '../raid-match.ts';
 import { isRaidRoster, type RaidSeat } from './raid-draft.ts';
 import { RAID_ROOM_CAPACITY, seatOrder } from '../../../content/raid/session/match-format.ts';
+import { raidMovementInput } from '../movement/raid-movement-input.ts';
 
 export { seatOrder };
 interface Order {
@@ -59,6 +60,20 @@ export class RaidRound {
   }
   slot(actor: number) {
     return this.#slots.get(actor);
+  }
+  releaseControls(actors?: readonly number[]) {
+    const slots = actors ? new Set(actors.map((actor) => this.slot(actor))) : this.#human;
+    for (let i = this.#pending.length - 1; i >= 0; i--)
+      if (slots.has(this.#pending[i]!.slot)) this.#pending.splice(i, 1);
+    for (const slot of slots) {
+      if (slot === undefined) continue;
+      // Process releases in a shared frame so peers and replays see them.
+      this.#pending.push(
+        { slot, action: 'move', payload: raidMovementInput(0, 0, true) },
+        { slot, action: 'jump', payload: false },
+      );
+      this.#pendingCounts[slot] = 2;
+    }
   }
   #dispatch(slot: number, action: RaidCommandName, payload: unknown) {
     const accepted = this.#simulation.dispatch(slot, action, payload);

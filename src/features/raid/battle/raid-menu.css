@@ -69,6 +69,17 @@ dialog.raid-panel::backdrop {
   color: #f8e7b5;
   font-size: 0.9em;
 }
+.raid-match-pause-toggle {
+  min-height: 44px;
+  width: 100%;
+  margin-bottom: 0.4em;
+  border: 1px solid #45341f;
+  border-radius: 3px;
+  background: linear-gradient(#9b7439, #64451f);
+  color: #fff4db;
+  font: inherit;
+  cursor: pointer;
+}
 .raid-hud-range {
   display: grid;
   grid-template-columns: 9em minmax(32px, 1fr) 4ch;

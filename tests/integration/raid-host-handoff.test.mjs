@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import Photon from 'photon-realtime';
+import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
+import { raidMovementInput } from '../../src/game/raid/movement/raid-movement-input.ts';
+import { RaidRoom } from '../../src/platform/photon/raid-room.ts';
+
+const seats = ['hammer', 'longshot', 'flare', 'alice'].map((hero, i) => ({ actor: i + 1, hero }));
+
+test('live host follows original picks even after two departures, and departed frames are ignored', (t) => {
+  const Client = Photon.LoadBalancing.LoadBalancingClient;
+  let client;
+  t.mock.method(Client.prototype, 'connectToRegionMaster', function () {
+    client = this;
+    return true;
+  });
+  const start = t.mock.fn(),
+    membership = t.mock.fn(),
+    received = t.mock.fn(),
+    intent = t.mock.fn();
+  const room = new RaidRoom('test', 'TEST01', 'join', {
+    start,
+    membership,
+    frames: received,
+    intent,
+    pause() {},
+    closed: () => assert.fail('The match should remain open'),
+  });
+  const live = seats.map((seat) => ({ actorNr: seat.actor }));
+  client.myRoomActorsArray = () => live;
+  client.myActor = () => ({ actorNr: 4 });
+  client.myRoomMasterActorNr = () => live[0].actorNr;
+  client.isJoinedToRoom = () => true;
+  client.raiseEvent = t.mock.fn();
+  client.disconnect = () => {};
+  t.after(() => room.close());
+  client.onJoinRoom();
+  client.onEvent(10, JSON.stringify(seats), 1);
+  assert.equal(start.mock.callCount(), 1);
+
+  const leave = () => client.onActorLeave(live.shift(), false);
+  leave();
+  assert.equal(room.host, false);
+  client.onEvent(12, '"old host"', 1);
+  client.onEvent(12, '"second pick"', 2);
+  assert.deepEqual(
+    received.mock.calls.map((call) => call.arguments),
+    [['second pick']],
+  );
+  leave();
+  assert.equal(client.myRoomMasterActorNr(), 3);
+  assert.equal(room.host, true, 'Actor 4 was pick 3 and actor 3 was pick 4');
+  assert.equal(room.setPaused(false), true);
+  client.onEvent(11, '"departed command"', 2);
+  client.onEvent(11, '"live command"', 3);
+  assert.deepEqual(
+    intent.mock.calls.map((call) => call.arguments),
+    [[3, 'live command']],
+  );
+  client.onActorLeave({ actorNr: 2 }, false);
+  client.onActorLeave({ actorNr: 4 }, true);
+  assert.deepEqual(
+    membership.mock.calls.map((call) => call.arguments),
+    [
+      [[1], true],
+      [[1, 2], true],
+    ],
+  );
+});
+
+test('the next host continues the shared tick and releases only the departing player controls', () => {
+  const oldHost = new RaidRound(seats),
+    successor = new RaidRound(seats),
+    peer = new RaidRound(seats);
+  const press = (round, actor, seq, side) =>
+    round.enqueue(actor, { seq, action: 'move', payload: raidMovementInput(side, 0, true) });
+  assert.ok(press(oldHost, 1, 1, -1));
+  assert.ok(press(oldHost, 2, 1, 1));
+  const finalOldFrame = oldHost.advance(5);
+  assert.ok(successor.replay(finalOldFrame));
+  assert.ok(peer.replay(finalOldFrame));
+  successor.releaseControls([1]);
+  assert.equal(successor.match.tick, 5);
+  assert.ok(press(successor, 2, 2, -1));
+  const firstNewFrame = successor.advance(1);
+  assert.equal(firstNewFrame.tick, 5);
+  assert.ok(peer.replay(firstNewFrame));
+  assert.equal(peer.match.tick, 6);
+  assert.equal(peer.match.runners[peer.slot(1)].side, 0);
+  assert.equal(peer.match.runners[peer.slot(2)].side, -1);
+  assert.deepEqual(
+    peer.match.runners.map(({ x, z }) => [x, z]),
+    successor.match.runners.map(({ x, z }) => [x, z]),
+  );
+  assert.deepEqual(peer.match.damage, successor.match.damage);
+});

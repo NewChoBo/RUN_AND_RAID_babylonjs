@@ -261,6 +261,23 @@ body.raid-mode:has(.raid-hud:not([hidden]) .raid-respawn:not([hidden])) #game {
   background: radial-gradient(ellipse, #111a25cc 10%, transparent 72%);
   text-shadow: 0 2px 5px #0d141d;
 }
+.raid-match-paused {
+  position: absolute;
+  top: 31%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 80vw;
+  margin: 0;
+  padding: 0.5em 1.2em;
+  border: 1px solid #ccb587;
+  border-radius: 4px;
+  background: #171610ed;
+  color: #ffebbf;
+  font: 700 clamp(15px, 3.8dvh, 24px)/1.2 var(--font-ui);
+  text-align: center;
+  pointer-events: none;
+}
 .raid-deck[inert] :is(.raid-skills, .raid-jump, .raid-ping) {
   opacity: 0.45;
 }

@@ -11,6 +11,7 @@ import {
   RAID_LOADOUT_VERSION,
   RAID_REPLAY_VERSION,
 } from '../raid-version.ts';
+import { isRaidReplayTimeline, type RaidReplayTimeline } from './raid-replay-timeline.ts';
 
 export { RAID_REPLAY_VERSION };
 
@@ -27,6 +28,7 @@ export interface RaidReplayTape {
   durationTicks: number;
   result: NonNullable<RaidMatch['result']>;
   damage: number[];
+  timeline?: RaidReplayTimeline;
 }
 
 export interface RaidReplaySource {
@@ -74,6 +76,7 @@ export function isRaidReplayTape(value: unknown): value is RaidReplayTape {
       isBattleLoadout(hero, loadouts[slot], version < RAID_LOADOUT_VERSION),
     ) ||
     !integer(durationTicks, 1, ROUND_TICKS) ||
+    (value.timeline !== undefined && !isRaidReplayTimeline(value.timeline, durationTicks)) ||
     !record(result) ||
     !(
       result.reason === 'destruction' ||

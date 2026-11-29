@@ -9,7 +9,8 @@ import { openSettings } from '../../settings/settings.ts';
 import './raid-menu.css';
 
 interface MenuActions {
-  resume(): void;
+  closeSettings(): void;
+  toggleMatchPause(): void;
   leave(): void;
   setHudPreference(key: keyof RaidHudSettings, value: number): void;
 }
@@ -39,13 +40,16 @@ export function createRaidMenu(root: HTMLElement, actions: MenuActions, saved: R
   setButtonIcon(settings, 'more', ui('moreSettings'));
   settings.setAttribute('aria-haspopup', 'dialog');
   settings.setAttribute('aria-controls', 'game-settings');
-  const resume = button(header, '', actions.resume);
-  resume.dataset.resumeRaid = '';
-  setButtonIcon(resume, 'close', t('resume'));
+  const close = button(header, '', actions.closeSettings);
+  close.dataset.resumeRaid = '';
   const body = element('div', panel);
   body.className = 'raid-menu-body';
   const reason = element('p', body);
   reason.className = 'raid-menu-reason';
+  const matchPause = button(body, t('pauseCustomMatch'), actions.toggleMatchPause);
+  matchPause.className = 'raid-match-pause-toggle';
+  matchPause.hidden = true;
+  let paused = false;
   const card = element('div', body);
   const options = createBattleSettings(card, 'match');
   function addHudSlider(
@@ -104,7 +108,7 @@ export function createRaidMenu(root: HTMLElement, actions: MenuActions, saved: R
   button(footer, ui('leaveMatch'), actions.leave).className = 'raid-leave';
   panel.oncancel = (e) => {
     e.preventDefault();
-    actions.resume();
+    actions.closeSettings();
   };
   panel.addEventListener('keydown', (e) => e.stopPropagation());
   function hide() {
@@ -114,11 +118,18 @@ export function createRaidMenu(root: HTMLElement, actions: MenuActions, saved: R
   }
   function show(online: boolean) {
     panel.hidden = false;
-    reason.textContent = online ? t('onlineMenu') : '';
+    setButtonIcon(close, 'close', online ? ui('close') : t('resume'));
+    reason.textContent = t(paused ? 'customMatchPaused' : 'onlineMenu');
     reason.hidden = !online;
     options.refresh();
     if (!panel.open) panel.showModal();
-    resume.focus({ preventScroll: true });
+    close.focus({ preventScroll: true });
   }
-  return { show, hide };
+  function setMatchPause(active: boolean, canPause: boolean) {
+    paused = active;
+    matchPause.hidden = !canPause;
+    matchPause.textContent = t(active ? 'resumeCustomMatch' : 'pauseCustomMatch');
+    reason.textContent = t(active ? 'customMatchPaused' : 'onlineMenu');
+  }
+  return { show, hide, isOpen: () => panel.open, setMatchPause };
 }

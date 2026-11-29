@@ -3,6 +3,8 @@ import test from 'node:test';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
+import { RaidReplayTimelineRecorder } from '../../src/game/raid/replay/raid-replay-timeline.ts';
+import { RAID_REPLAY_VERSION } from '../../src/game/raid/raid-version.ts';
 import {
   decodeRaidReplayFile,
   encodeRaidReplayFile,
@@ -26,6 +28,61 @@ const state = (m) =>
       result: m.result,
     }),
   );
+
+test('a replay carries the draft and visible chat before the battle, with team chat excluded on export', () => {
+  const recorder = new RaidReplayTimelineRecorder(1_000);
+  const seats = [
+    { actor: 1, hero: null, preferred: 'hammer' },
+    { actor: 2, hero: null },
+  ];
+  recorder.draft(seats, 1, 1_000);
+  recorder.chat(1_500, 0, 2, 'all', 'Hello');
+  const picked = [
+    { actor: 1, hero: 'hammer' },
+    { actor: 2, hero: 'longshot' },
+  ];
+  recorder.draft(picked, null, 2_000);
+  recorder.draft(picked, null, 3_000);
+  recorder.loading(4_000);
+  recorder.battle(7_000);
+  recorder.chat(10_000, 40, 1, 'team', 'Private');
+  const timeline = recorder.finish();
+  assert.equal(timeline.loadingAt, 90);
+  assert.equal(timeline.battleAt, 180);
+  assert.deepEqual(
+    timeline.draft.map(({ tick, turn }) => [tick, turn]),
+    [
+      [0, 1],
+      [30, 0],
+    ],
+  );
+  assert.deepEqual(
+    timeline.chat.map(({ tick }) => tick),
+    [15, 220],
+  );
+  const tape = {
+    version: RAID_REPLAY_VERSION,
+    heroes: ['hammer', 'flare', 'longshot', 'alice'],
+    humanSlots: [0, 2],
+    loadouts: [{}, {}, {}, {}],
+    events: [],
+    durationTicks: 150,
+    result: { winner: 0, reason: 'destruction' },
+    damage: [6300, 1000],
+    timeline,
+  };
+  assert.ok(isRaidReplayTape(tape));
+  assert.equal(isRaidReplayTape({ ...tape, timeline: { ...timeline, loadingAt: 181 } }), false);
+  assert.equal(
+    isRaidReplayTape({ ...tape, timeline: { ...timeline, chat: timeline.chat.toReversed() } }),
+    false,
+  );
+  const source = { tape, slot: 0, outfits: [null, null, null, null] };
+  const imported = decodeRaidReplayFile(encodeRaidReplayFile(source));
+  assert.deepEqual(imported.replay.tape.timeline.draft, timeline.draft);
+  assert.deepEqual(imported.replay.tape.timeline.chat, [timeline.chat[0]]);
+  assert.equal(tape.timeline.chat.length, 2);
+});
 
 test('a version 39 replay keeps the recorded landing after a midair stun', () => {
   // Captured with the first replay release. Theresa stuns Vallet on tick 10.

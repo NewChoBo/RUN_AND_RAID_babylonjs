@@ -1,7 +1,8 @@
 import { uiText } from '../../../content/locales/ui.ts';
-import { draftMessage, draftMessageLimit } from '../../../game/raid/session/raid-draft.ts';
+import type { RaidChatChannel } from '../../../game/raid/session/raid-chat.ts';
+import { appendRaidChat, createRaidChatComposer } from '../chat/raid-chat.ts';
 
-export function createDraftChat(send: (text: string) => void) {
+export function createDraftChat(send: (text: string, channel: RaidChatChannel) => boolean | void) {
   const dock = document.createElement('section');
   dock.className = 'draft-chat-dock';
   const pane = document.createElement('div');
@@ -12,28 +13,9 @@ export function createDraftChat(send: (text: string) => void) {
   const log = document.createElement('div');
   log.className = 'draft-chat-log';
   log.setAttribute('role', 'log');
-  log.setAttribute('aria-label', uiText('teamChat'));
-  const form = document.createElement('form');
-  const input = document.createElement('input');
-  input.maxLength = draftMessageLimit;
-  input.autocomplete = 'off';
-  input.placeholder = uiText('chatInput');
-  input.setAttribute('aria-label', input.placeholder);
-  const submit = document.createElement('button');
-  submit.type = 'submit';
-  submit.textContent = uiText('chatSend');
-  form.append(input, submit);
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    const text = draftMessage(input.value);
-    if (!text) return;
-    send(text);
-    input.value = '';
-  };
-  input.onkeydown = (e) => {
-    if (e.isComposing && e.key === 'Enter') e.preventDefault();
-  };
-  messages.append(heading, log, form);
+  log.setAttribute('aria-label', uiText('matchChat'));
+  messages.append(heading, log);
+  const composer = createRaidChatComposer(messages, send);
   const expand = document.createElement('button');
   expand.type = 'button';
   expand.className = 'draft-chat-expand';
@@ -60,7 +42,7 @@ export function createDraftChat(send: (text: string) => void) {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = text;
-    button.onclick = () => send(text);
+    button.onclick = () => send(text, 'team');
     quick.append(button);
   }
   pane.append(messages, quick);
@@ -68,7 +50,7 @@ export function createDraftChat(send: (text: string) => void) {
 
   const dialog = document.createElement('dialog');
   dialog.className = 'draft-chat-dialog';
-  dialog.setAttribute('aria-label', uiText('teamChat'));
+  dialog.setAttribute('aria-label', uiText('matchChat'));
   const close = document.createElement('button');
   close.type = 'button';
   close.textContent = uiText('close');
@@ -86,7 +68,7 @@ export function createDraftChat(send: (text: string) => void) {
     dialog.close();
     dock.append(pane);
     log.replaceChildren();
-    input.value = '';
+    composer.reset();
   }
   return {
     dock,
@@ -94,17 +76,11 @@ export function createDraftChat(send: (text: string) => void) {
     open,
     reset,
     mode(offline: boolean) {
-      heading.textContent = uiText(offline ? 'practiceChat' : 'teamChat');
+      heading.textContent = uiText(offline ? 'practiceChat' : 'matchChat');
+      composer.teamOnly(offline);
     },
-    append(sender: string, text: string, own: boolean) {
-      const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 4;
-      const line = document.createElement('p');
-      const name = document.createElement('b');
-      name.textContent = sender;
-      line.append(name, ' · ', text);
-      log.append(line);
-      if (log.childElementCount > 50) log.firstElementChild?.remove();
-      if (own || atBottom) log.scrollTop = log.scrollHeight;
+    append(sender: string, text: string, channel: RaidChatChannel, own: boolean) {
+      appendRaidChat(log, sender, text, channel, own);
     },
   };
 }
