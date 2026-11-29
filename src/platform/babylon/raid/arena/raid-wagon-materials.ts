@@ -1,8 +1,9 @@
+import { arenaTexture } from '../../../../content/raid/catalogs/texture-url.ts';
 import { BaseTexture, Color3, PBRMaterial, Texture, type Scene } from '@babylonjs/core';
 import { observeGraphicsQuality } from '../../../browser/device/battle-settings.ts';
 
 function loadAlbedo(scene: Scene, surface: 'wood' | 'iron') {
-  const path = './assets/raid/arena/textures/wagon-weathered-' + surface;
+  const path = arenaTexture(`wagon-weathered-${surface}`);
   return new Texture(path + '.webp', scene, {
     invertY: false,
     useSRGBBuffer: true,
@@ -11,7 +12,7 @@ function loadAlbedo(scene: Scene, surface: 'wood' | 'iron') {
 }
 
 function loadDetail(scene: Scene, surface: 'wood' | 'iron') {
-  const path = './assets/raid/arena/textures/wagon-weathered-' + surface;
+  const path = arenaTexture(`wagon-weathered-${surface}`);
   const normal = new Texture(path + '-normal.webp', scene, { invertY: false, gammaSpace: false });
   normal.level = surface === 'iron' ? 0.55 : 0.44;
   const arm = new Texture(path + '-arm.webp', scene, { invertY: false, gammaSpace: false });

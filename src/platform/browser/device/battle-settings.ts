@@ -1,5 +1,10 @@
 export const graphicsLevels = ['low', 'medium', 'high'] as const;
 export type GraphicsLevel = (typeof graphicsLevels)[number];
+export type GraphicsStyle = 'classic' | 'enhanced';
+export interface GraphicsSettings {
+  quality: GraphicsLevel;
+  style: GraphicsStyle;
+}
 
 function read(key: string) {
   try {
@@ -58,6 +63,7 @@ export const {
 } = createVolumePreference('run-and-raid.audio.music', 35);
 
 const graphicsKey = 'run-and-raid.graphics';
+const styleKey = 'run-and-raid.graphics.style';
 let stored = read(graphicsKey);
 if (stored === 'ultra') {
   stored = 'high';
@@ -68,6 +74,26 @@ let quality: GraphicsLevel =
   graphicsLevels.find((level) => level === stored) ??
   (globalThis.matchMedia?.('(pointer: coarse)').matches ? 'medium' : 'high');
 export const graphicsQuality = () => quality;
+let style: GraphicsStyle = read(styleKey) === 'enhanced' ? 'enhanced' : 'classic';
+const graphicsListeners = new Set<(settings: GraphicsSettings) => void>();
+export const graphicsStyle = () => style;
+export function observeGraphicsSettings(apply: (settings: GraphicsSettings) => void) {
+  apply({ quality, style });
+  graphicsListeners.add(apply);
+  return () => graphicsListeners.delete(apply);
+}
+export const usesEnhancedMaterials = ({ quality, style }: GraphicsSettings) =>
+  style === 'enhanced' && quality !== 'low';
+
+function refreshGraphics() {
+  for (const apply of graphicsListeners) apply({ quality, style });
+}
+export function setGraphicsStyle(next: GraphicsStyle) {
+  if (next === style) return;
+  style = next;
+  write(styleKey, style);
+  refreshGraphics();
+}
 export function observeGraphicsQuality(apply: (level: GraphicsLevel) => void) {
   apply(quality);
   qualityListeners.add(apply);
@@ -78,4 +104,5 @@ export function setGraphicsQuality(level: GraphicsLevel) {
   if (level === quality) return;
   quality = level;
   for (const apply of qualityListeners) apply(level);
+  refreshGraphics();
 }

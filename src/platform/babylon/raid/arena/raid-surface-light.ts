@@ -1,3 +1,4 @@
+import { arenaEnvironment } from '../../../../content/raid/catalogs/texture-url.ts';
 import { Color3, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
 import type { GraphicsLevel } from '../../../browser/device/battle-settings.ts';
 
@@ -34,10 +35,7 @@ function applyFinish(material: StandardMaterial, surface: Surface, state: Surfac
   material.specularPower = finish.power;
   if (state.quality === 'high' && !state.reflection) {
     // Reuse the distant canyon artwork as a static environment. No extra scene render.
-    const texture = new Texture(
-      './assets/raid/arena/environment/canyon-horizon.webp',
-      material.getScene(),
-    );
+    const texture = new Texture(arenaEnvironment('canyon-horizon.webp'), material.getScene());
     texture.coordinatesMode = Texture.EQUIRECTANGULAR_MODE;
     texture.wrapU = texture.wrapV = Texture.CLAMP_ADDRESSMODE;
     texture.level = 0.18;

@@ -28,7 +28,7 @@ import { createRunnerBearings } from '../../../features/raid/battle/raid-runner-
 import { RAID_RUNNER_SCALE } from './actors/hero-appearance.ts';
 import { createRenderer } from '../rendering/renderer.ts';
 import { observeRaidResolution } from './arena/raid-resolution.ts';
-import { observeGraphicsQuality } from '../../browser/device/battle-settings.ts';
+import { observeGraphicsSettings } from '../../browser/device/battle-settings.ts';
 import { createRaidSunShadows } from './arena/raid-sun-shadows.ts';
 import { createRaidCourseLook } from './arena/raid-course-look.ts';
 import { setRaidSurfaceQuality } from './arena/raid-surface-light.ts';
@@ -104,10 +104,10 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   camera.maxZ = RAID_CAMERA.far;
   const courseLook = createRaidCourseLook(scene, camera);
   const shadows = createRaidSunShadows(courseLook.sun);
-  const stopObservingQuality = observeGraphicsQuality((quality) => {
-    courseLook.setQuality(quality);
+  const stopObservingQuality = observeGraphicsSettings(({ quality, style }) => {
+    courseLook.setStyle(style, quality);
     setRaidSurfaceQuality(scene, quality);
-    shadows.setEnabled(quality === 'high');
+    shadows.setEnabled(quality === 'high', style === 'enhanced');
   });
   scene.onDisposeObservable.addOnce(stopObservingQuality);
   const blue = raidMaterial(scene, 'allied ward', '#61dad0', 0.65),

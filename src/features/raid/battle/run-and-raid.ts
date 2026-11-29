@@ -581,10 +581,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       leave: () => {
         location.hash = '/home';
       },
-      setHudPreference: (key, value) => device.set({ ...device.get(), [key]: value }),
     },
     canvas,
-    preferences,
   );
   function drawOffline() {
     audio.music.play('draft');

@@ -27,29 +27,34 @@ export function createRaidSunShadows(sun: DirectionalLight) {
   const far = RAID_FRONT_Z + RAID_CAMERA.far;
   const halfWidth = RAID_ROAD_WIDTH / 2 + tuning.roadsideMargin;
   const roadMin = new Vector3(-halfWidth, 0, rear);
-  const roadMax = new Vector3(halfWidth, tuning.sceneryHeight, far);
-  const centre = roadMin.add(roadMax).scaleInPlace(0.5);
   const direction = sun.direction.normalizeToNew();
-  sun.position.copyFrom(centre).addInPlace(direction.scale(rear - far));
-  const view = Matrix.LookAtLH(sun.position, sun.position.add(direction), Vector3.Up());
-  const bounds = new BoundingBox(roadMin, roadMax, view);
-  const { minimumWorld: min, maximumWorld: max } = bounds;
-  const padding = tuning.frustumPadding;
-  const nearDepth = min.z - padding;
-  const farDepth = max.z + padding;
-  sun.customProjectionMatrixBuilder = (_view, _meshes, projection) => {
-    const reverse = engine.useReverseDepthBuffer;
-    Matrix.OrthoOffCenterLHToRef(
-      min.x - padding,
-      max.x + padding,
-      min.y - padding,
-      max.y + padding,
-      reverse ? farDepth : nearDepth,
-      reverse ? nearDepth : farDepth,
-      projection,
-      engine.isNDCHalfZRange,
-    );
-  };
+  function fitFrustum(enhanced: boolean) {
+    const height = enhanced ? tuning.enhancedSceneryHeight : tuning.sceneryHeight;
+    const roadMax = new Vector3(halfWidth, height, far);
+    const centre = roadMin.add(roadMax).scaleInPlace(0.5);
+    sun.position.copyFrom(centre).addInPlace(direction.scale(rear - far));
+    const view = Matrix.LookAtLH(sun.position, sun.position.add(direction), Vector3.Up());
+    const { minimumWorld: min, maximumWorld: max } = new BoundingBox(roadMin, roadMax, view);
+    const padding = tuning.frustumPadding;
+    const nearDepth = min.z - padding;
+    const farDepth = max.z + padding;
+    sun.customProjectionMatrixBuilder = (_view, _meshes, projection) => {
+      const reverse = engine.useReverseDepthBuffer;
+      Matrix.OrthoOffCenterLHToRef(
+        min.x - padding,
+        max.x + padding,
+        min.y - padding,
+        max.y + padding,
+        reverse ? farDepth : nearDepth,
+        reverse ? nearDepth : farDepth,
+        projection,
+        engine.isNDCHalfZRange,
+      );
+    };
+    sun.forceProjectionMatrixCompute();
+  }
+  let wideFrustum = false;
+  fitFrustum(wideFrustum);
 
   function refresh() {
     const map = generator?.getShadowMap();
@@ -67,7 +72,11 @@ export function createRaidSunShadows(sun: DirectionalLight) {
     get active() {
       return !!generator;
     },
-    setEnabled(enabled: boolean) {
+    setEnabled(enabled: boolean, enhanced = false) {
+      if (enhanced !== wideFrustum) {
+        wideFrustum = enhanced;
+        fitFrustum(enhanced);
+      }
       if (enabled === !!generator) return;
       if (enabled) {
         const { mapSize, depthBias, normalBias, darkness } = tuning;

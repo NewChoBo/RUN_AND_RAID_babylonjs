@@ -588,24 +588,3 @@
 #overlay #menu-actions {
   grid-template-columns: minmax(0, 1fr);
 }
-.settings-body {
-  display: grid;
-  gap: 8px;
-  padding: clamp(8px, 3dvh, 20px);
-}
-.settings-row {
-  display: grid;
-  grid-template-columns: 1fr minmax(9rem, 1fr);
-  align-items: center;
-  gap: 8px;
-}
-.settings-row :is(button, select) {
-  min-height: 44px;
-}
-.settings-body p {
-  margin: 0;
-  color: #e6d5b8;
-}
-#settings-status:empty {
-  display: none;
-}

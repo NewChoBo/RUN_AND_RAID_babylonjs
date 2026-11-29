@@ -14,14 +14,15 @@
     </form>
   </header>
   <div class="ui-dialog-body settings-body">
-    <div class="settings-row">
+    <div id="settings-display" class="settings-row">
       <span data-i18n="displayMode">화면 모드</span>
       <button type="button" id="settings-fullscreen" data-i18n="enterFullscreen">
         전체 화면으로 전환
       </button>
     </div>
     <p id="settings-status" role="status"></p>
-    <div id="settings-battle"></div>
+  </div>
+  <footer class="settings-footer">
     <div class="settings-row">
       <label for="settings-language" data-i18n="language">언어</label>
       <select id="settings-language">
@@ -40,5 +41,5 @@
       data-i18n="copyrightAndLicenses"
       >저작권 및 라이선스</a
     >
-  </div>
+  </footer>
 </dialog>

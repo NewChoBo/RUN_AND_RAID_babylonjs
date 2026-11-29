@@ -28,9 +28,11 @@ uv run --no-project --python 3.13 --with pillow==11.1.0 python tools/assets/veri
 
 ## 경기용 반사 마스크
 
-해머·프로즈·롱샷·릴딘의 기본 외형은 한 색상 아틀라스에 무기, 장비, 피부와 천이 함께 들어 있다. 원본 UV를 기준으로 거칠기(G)와 금속도(B)를 칠한 별도 PNG를 주자의 `materials/`에 보관한다. 그래픽 상에서 선택한 외형과 재질 이름이 모두 일치할 때 연결한다. 색상 아틀라스의 픽셀은 그대로 사용한다. [외형별 재질 매핑](../src/content/raid/catalogs/character-finishes.ts)
+해머·프로즈·롱샷·릴딘·매그너스·카이켄·호프·어비스의 기본 외형은 한 색상 아틀라스에 여러 표면이 함께 들어 있다. 원본 UV를 기준으로 거칠기(G)와 금속도(B)를 칠한 별도 PNG를 주자의 `materials/`에 보관한다. 조명 강화의 중·상 품질에서 외형과 재질 이름이 모두 일치할 때 연결한다. 색상 아틀라스의 픽셀은 그대로 사용한다. [외형별 재질 매핑](../src/content/raid/catalogs/character-finishes.ts)
 
 `python tools/assets/author_character_finishes.py`로 마스크를 재생성한다. Unreal에서 가져올 때는 sRGB를 끄고 G/B 채널을 각각 Roughness/Metallic에 연결한다. 다른 외형에 적용하려면 해당 외형의 UV에 맞춘 마스크를 추가한다.
+
+Babylon의 실행 중 텍스처 로더에는 `arenaTexture('파일.webp')`, `arenaEnvironment('파일.webp')`, `characterMaterialTexture(주자, '파일.png')`로 URL을 전달한다. 배포 위치가 바뀌어도 문서 기준 상대 경로를 쓰며, `public/`의 파일명과 검증 해시는 유지한다. [경로 함수](../src/content/raid/catalogs/texture-url.ts) · [Vite 공개 에셋 경로](https://vite.dev/guide/assets.html#the-public-directory)
 
 ## 전체 라이브러리 만들기
 

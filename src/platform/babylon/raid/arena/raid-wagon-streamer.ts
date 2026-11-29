@@ -1,3 +1,4 @@
+import { arenaTexture } from '../../../../content/raid/catalogs/texture-url.ts';
 import {
   Mesh,
   Texture,
@@ -41,7 +42,7 @@ export function createRaidWagonStreamer(
   mesh.isPickable = false;
   const fabric = raidMaterial(scene, name, banner ? '#ffffff' : '#be9455');
   if (banner) {
-    const paint = new Texture('./assets/raid/arena/textures/wagon-banner.webp', scene);
+    const paint = new Texture(arenaTexture('wagon-banner.webp'), scene);
     paint.wrapU = paint.wrapV = Texture.CLAMP_ADDRESSMODE;
     fabric.diffuseTexture = paint;
   }

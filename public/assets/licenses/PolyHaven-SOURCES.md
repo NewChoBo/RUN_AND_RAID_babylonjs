@@ -28,4 +28,4 @@ Unity 씬의 기존 가구 앵커를 사용하며, 서가·바닥 충돌과 상�
 - Cobblestone Floor 001의 색상 텍스처와 OpenGL 노멀 맵을 도로에 사용한다. [원본 에셋](https://polyhaven.com/a/cobblestone_floor_001)
 - Rock Pitted Mossy의 색상 텍스처와 OpenGL 노멀 맵을 난간과 석문에 사용한다. [원본 에셋](https://polyhaven.com/a/rock_pitted_mossy)
 
-두 노멀 맵은 CC0 원본을 512px WebP로 변환했다. 그래픽 상에서만 가져온다. [Poly Haven 라이선스](https://polyhaven.com/license)
+두 노멀 맵은 CC0 원본을 512px WebP로 변환했다. 조명 강화의 중·상 품질에서 가져온다. [Poly Haven 라이선스](https://polyhaven.com/license)

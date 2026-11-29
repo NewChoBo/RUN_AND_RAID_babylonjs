@@ -4,14 +4,18 @@ import {
   audioVolume,
   graphicsLevels,
   graphicsQuality,
+  graphicsStyle,
   musicVolume,
   setAudioEnabled,
   setAudioVolume,
   setGraphicsQuality,
+  setGraphicsStyle,
   setMusicEnabled,
   setMusicVolume,
 } from '../../platform/browser/device/battle-settings.ts';
 import { button, element } from '../../ui/elements.ts';
+import { createControlSettings } from './control-settings.ts';
+import { createSettingsTabs } from './settings-tabs.ts';
 import { setButtonIcon, uiIcon } from '../../ui/icons.ts';
 import './battle-settings.css';
 
@@ -68,11 +72,15 @@ function volumeControl(
 }
 
 /** Both settings windows edit the same preferences. Refresh when a window is opened. */
-export function createBattleSettings(parent: HTMLElement, prefix: string) {
-  const body = element('div', parent);
-  body.className = 'battle-settings';
+export function createBattleSettings(
+  parent: HTMLElement,
+  prefix: string,
+  previewControls?: Parameters<typeof createControlSettings>[1],
+) {
+  const { controls, graphics, audio } = createSettingsTabs(parent, prefix);
+  const refreshControls = createControlSettings(controls, previewControls);
   const refreshMusic = volumeControl(
-    body,
+    audio,
     prefix + '-music',
     t('backgroundMusic'),
     musicVolume,
@@ -80,16 +88,26 @@ export function createBattleSettings(parent: HTMLElement, prefix: string) {
     setMusicVolume,
   );
   const refreshEffects = volumeControl(
-    body,
+    audio,
     prefix + '-effects',
     t('battleSounds'),
     audioVolume,
     setAudioEnabled,
     setAudioVolume,
   );
-  const quality = element('div', body);
+  const styleRow = element('label', graphics);
+  styleRow.className = 'settings-row';
+  element('span', styleRow, t('lightingStyle'));
+  const appearance = element('select', styleRow);
+  element('option', appearance, t('lightingClassic')).value = 'classic';
+  element('option', appearance, t('lightingEnhanced')).value = 'enhanced';
+  appearance.onchange = () => {
+    setGraphicsStyle(appearance.value === 'enhanced' ? 'enhanced' : 'classic');
+    refresh();
+  };
+  const quality = element('div', graphics);
   quality.className = 'battle-quality';
-  const label = element('strong', quality, t('graphics'));
+  const label = element('strong', quality, t('graphicsQuality'));
   label.id = prefix + '-graphics-label';
   quality.setAttribute('role', 'group');
   quality.setAttribute('aria-labelledby', label.id);
@@ -107,7 +125,7 @@ export function createBattleSettings(parent: HTMLElement, prefix: string) {
   description.id = prefix + '-graphics-effects';
   level.setAttribute('aria-describedby', description.id);
   function preferenceToggle(key: 'showPerformance' | 'hitCameraShake', text: string, id: string) {
-    const label = element('label', body);
+    const label = element('label', graphics);
     label.className = 'battle-performance';
     element('span', label, text);
     const toggle = element('input', label);
@@ -128,13 +146,21 @@ export function createBattleSettings(parent: HTMLElement, prefix: string) {
     shakeToggle.checked = devicePreferences.get().hitCameraShake;
     refreshMusic();
     refreshEffects();
+    refreshControls();
     const current = graphicsQuality();
     const [name, effects] = qualityLabels[current];
+    appearance.value = graphicsStyle();
     level.textContent = t(name);
-    description.textContent = t(effects);
+    description.textContent = t(
+      appearance.value === 'enhanced' && current !== 'low'
+        ? current === 'high'
+          ? 'enhancedHighEffects'
+          : 'enhancedMediumEffects'
+        : effects,
+    );
     less.disabled = current === 'low';
     more.disabled = current === 'high';
   }
   refresh();
-  return { refresh };
+  return { refresh, graphics };
 }

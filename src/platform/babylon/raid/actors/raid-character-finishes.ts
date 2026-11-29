@@ -5,7 +5,11 @@ import {
   CHARACTER_FINISH_MASKS,
   CHARACTER_HIGHLIGHT,
 } from '../../../../content/raid/catalogs/character-finishes.ts';
-import { observeGraphicsQuality } from '../../../browser/device/battle-settings.ts';
+import { characterMaterialTexture } from '../../../../content/raid/catalogs/texture-url.ts';
+import {
+  observeGraphicsSettings,
+  usesEnhancedMaterials,
+} from '../../../browser/device/battle-settings.ts';
 
 export function applyRaidCharacterFinishes(model: AssetContainer, outfit?: string) {
   const materials = model.materials.filter((material): material is PBRMaterial => {
@@ -27,8 +31,8 @@ function observeCharacterFinish(material: PBRMaterial, outfit?: string) {
     useMetallnessFromMetallicTextureBlue: material.useMetallnessFromMetallicTextureBlue,
   };
   let mask: Texture | undefined;
-  const stop = observeGraphicsQuality((quality) => {
-    if (quality !== 'high') {
+  const stop = observeGraphicsSettings((settings) => {
+    if (!usesEnhancedMaterials(settings)) {
       material.specularIntensity = specularIntensity;
       material.roughness = roughness;
       material.metallic = metallic;
@@ -43,12 +47,12 @@ function observeCharacterFinish(material: PBRMaterial, outfit?: string) {
     if (roughness !== null)
       material.roughness = Math.min(roughness, CHARACTER_HIGHLIGHT.fallbackRoughness);
     if (!outfit || !(base instanceof Texture) || mask) return;
-    const hero = outfit.split('/')[0];
-    const texture = new Texture(
-      `./assets/raid/characters/${hero}/materials/${hero}-default-orm.png`,
-      scene,
-      { gammaSpace: false, invertY: base.invertY },
-    );
+    const [hero, skin] = outfit.split('/');
+    if (!hero || !skin) return;
+    const texture = new Texture(characterMaterialTexture(hero, `${hero}-${skin}-orm.png`), scene, {
+      gammaSpace: false,
+      invertY: base.invertY,
+    });
     mask = texture;
     texture.coordinatesIndex = base.coordinatesIndex;
     texture.wrapU = base.wrapU;

@@ -3,7 +3,6 @@ import { setButtonIcon } from '../../../ui/icons.ts';
 import { createRaidScoreboard } from './raid-scoreboard.ts';
 import { raidRespawnSeconds } from './raid-battle-activity.ts';
 import { createRaidMenu } from './raid-menu.ts';
-import type { RaidHudSettings } from '../../../platform/browser/device/preferences.ts';
 import { createRaidResult } from '../results/raid-result.ts';
 import { createSkillRack } from './raid-skill-rack.ts';
 import { healthMeter } from '../combat-feedback/raid-health-meter.ts';
@@ -54,7 +53,6 @@ interface RaidActions extends RaidAimActions {
   jump(held?: boolean): void;
   steer(side: number, brake: number): void;
   beginPadAim(slot: Skill): boolean;
-  setHudPreference(key: keyof RaidHudSettings, value: number): void;
 }
 
 // A second thumb or a preceding aim drag can suppress the browser's compatibility click.
@@ -76,11 +74,7 @@ function hudButton(parent: HTMLElement, label: string, action: () => void) {
   };
   return control;
 }
-export function createRaidHud(
-  actions: RaidActions,
-  course: HTMLCanvasElement,
-  settings: RaidHudSettings,
-) {
+export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
   const root = element('section', document.body);
   root.className = 'raid-hud';
   root.hidden = true;
@@ -191,7 +185,7 @@ export function createRaidHud(
   jump.className = 'raid-jump';
   const aimPad = new RaidAimPad(root, actions, setAiming);
   const skills = createSkillRack(deck, aimPad, actions);
-  const menu = createRaidMenu(root, actions, settings);
+  const menu = createRaidMenu(root, actions);
   const result = createRaidResult(actions);
   let trainingPanel: ReturnType<typeof createRaidTrainingHud> | undefined;
   let tutorialPanel: ReturnType<typeof createRaidTutorialHud> | undefined;

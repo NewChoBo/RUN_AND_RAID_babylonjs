@@ -6,7 +6,9 @@ import { setRaidSurfaceQuality } from '../../src/platform/babylon/raid/arena/rai
 import { applyRaidCharacterFinishes } from '../../src/platform/babylon/raid/actors/raid-character-finishes.ts';
 import {
   graphicsQuality,
+  graphicsStyle,
   setGraphicsQuality,
+  setGraphicsStyle,
 } from '../../src/platform/browser/device/battle-settings.ts';
 
 test('quality changes restore matte surfaces and share one environment among polished materials', (t) => {
@@ -43,9 +45,11 @@ test('outfit masks respect authored textures and are released when leaving high 
   const engine = new NullEngine();
   const scene = new Scene(engine);
   const originalQuality = graphicsQuality();
+  const originalStyle = graphicsStyle();
   t.after(() => {
     engine.dispose();
     setGraphicsQuality(originalQuality);
+    setGraphicsStyle(originalStyle);
   });
   const model = new AssetContainer(scene);
   const atlas = new PBRMaterial('Material #57.002', scene);
@@ -59,6 +63,8 @@ test('outfit masks respect authored textures and are released when leaving high 
   setGraphicsQuality('medium');
   applyRaidCharacterFinishes(model, 'hammer/default');
   setGraphicsQuality('high');
+  assert.equal(atlas.metallicTexture, null);
+  setGraphicsStyle('enhanced');
   assert.ok(atlas.metallicTexture?.name.endsWith('/hammer-default-orm.png'));
   assert.equal(atlas.metallicTexture.gammaSpace, false);
   assert.equal(atlas.metallicTexture.invertY, false);
@@ -67,11 +73,14 @@ test('outfit masks respect authored textures and are released when leaving high 
   assert.equal(authored.metallicTexture, originalTexture);
   const mask = atlas.metallicTexture;
   setGraphicsQuality('medium');
+  assert.equal(atlas.metallicTexture, mask);
+  setGraphicsStyle('classic');
   assert.equal(atlas.metallicTexture, null);
   assert.equal(atlas.metallic, 0);
   assert.equal(atlas.roughness, 0.86);
   assert.ok(!scene.textures.includes(mask));
   setGraphicsQuality('high');
+  setGraphicsStyle('enhanced');
   assert.ok(atlas.metallicTexture !== mask);
   const nextMask = atlas.metallicTexture;
   atlas.dispose();

@@ -10,6 +10,12 @@ import {
 } from '../../src/game/raid/movement/runner-motion.ts';
 import { createRaidCauseway } from '../../src/platform/babylon/raid/arena/raid-causeway.ts';
 import { createRaidSunShadows } from '../../src/platform/babylon/raid/arena/raid-sun-shadows.ts';
+import {
+  graphicsQuality,
+  graphicsStyle,
+  setGraphicsQuality,
+  setGraphicsStyle,
+} from '../../src/platform/browser/device/battle-settings.ts';
 
 // Above the parapet, each cluster of masonry vertices belongs to one tall roadside pillar.
 function pillarCentres(mesh, side) {
@@ -30,7 +36,13 @@ function pillarCentres(mesh, side) {
 
 test('roadside pillar pairs stay on the paving as runners walk, run and cross recycled spans', (t) => {
   const engine = new NullEngine();
-  t.after(() => engine.dispose());
+  const previousQuality = graphicsQuality();
+  const previousStyle = graphicsStyle();
+  t.after(() => {
+    engine.dispose();
+    setGraphicsQuality(previousQuality);
+    setGraphicsStyle(previousStyle);
+  });
   // Only the waterfall texture needs a canvas. Geometry and instances use the real scene.
   engine.createCanvas = () => ({
     getContext: () => ({
@@ -69,9 +81,12 @@ test('roadside pillar pairs stay on the paving as runners walk, run and cross re
   shadows.setEnabled(true);
   const casters = sun.getShadowGenerator().getShadowMap().renderList;
   const terrain = [causeway.gate, ...sections, banks, ...banks.instances];
-  assert.deepEqual(new Set(casters), new Set(terrain));
+  assert.deepEqual(new Set(casters), new Set([causeway.gate, ...sections]));
+  setGraphicsQuality('high');
+  setGraphicsStyle('enhanced');
+  shadows.setEnabled(true, true);
+  assert.deepEqual(new Set(sun.getShadowGenerator().getShadowMap().renderList), new Set(terrain));
   for (const section of terrain) {
-    assert.ok(casters.includes(section), section.name);
     assert.ok(section.receiveShadows, section.name);
   }
   assert.ok(causeway.ground.receiveShadows);

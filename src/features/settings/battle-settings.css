@@ -134,26 +134,93 @@
   color: #918779;
   cursor: default;
 }
-#settings-battle {
-  margin-block: 0.5rem;
+.raid-hud-range {
+  display: grid;
+  grid-template-columns: 9em minmax(32px, 1fr) 4ch;
+  align-items: center;
+  gap: 6px;
+  border-top: 1px solid #938c795e;
+}
+
+.settings-tabs {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-inline: 6px;
+  background: #28241e;
+  border-bottom: 1px solid #817057;
+}
+.settings-tabs button {
+  min-height: var(--ui-touch-target, 44px);
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: #ded5c1;
+  background: transparent;
+  font: 700 0.94rem/1.2 var(--font-ui);
+  cursor: pointer;
+}
+.settings-tabs button[aria-selected='true'] {
+  border-bottom-color: #e5c581;
+  background: #4d4231;
+  color: #fff2d2;
+}
+.settings-tabs button:focus-visible {
+  outline: 2px solid #ffe4a3;
+  outline-offset: -3px;
+}
+.battle-settings[hidden] {
+  display: none;
+}
+.settings-body {
+  padding: clamp(8px, 3dvh, 20px);
+}
+:is(.settings-body, .raid-menu-body) {
+  block-size: clamp(140px, 48dvh, 238px);
+}
+.settings-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(6rem, auto);
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ui-touch-target, 44px);
+}
+.settings-row :is(button, select) {
+  min-height: 36px;
+  padding-inline: 7px;
+  font: inherit;
+  background: #29251f;
+  color: #f8f0de;
+  border: 1px solid #8f8168;
+  border-radius: 3px;
+}
+.settings-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 12px;
+  padding: 2px 12px;
+  border-top: 1px solid #817057;
+  font-size: 0.85rem;
+}
+.settings-footer .settings-row {
+  grid-template-columns: auto auto;
+}
+:is(#settings-status, #settings-language-note) {
+  margin: 0;
+  color: #e6d5b8;
+}
+#settings-language-note {
+  flex-basis: 100%;
+}
+#settings-status:empty {
+  display: none;
 }
 .settings-credits-link {
-  justify-self: start;
   display: inline-flex;
   align-items: center;
-  min-height: var(--ui-touch-target);
+  min-height: var(--ui-touch-target, 44px);
   color: #e6d5b8;
   text-underline-offset: 0.18em;
-}
-@media (orientation: landscape) and (max-height: 500px) and (min-width: 420px) {
-  #settings-battle .battle-settings {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 12px;
-  }
-  #settings-battle .battle-quality {
-    grid-column: 1 / -1;
-  }
-  #settings-battle .battle-performance {
-    grid-column: auto;
-  }
 }

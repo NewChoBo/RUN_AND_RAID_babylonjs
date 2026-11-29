@@ -38,7 +38,8 @@ export function installSettings() {
     '.lobby-toolbar [aria-controls="game-settings"]',
   )!.onclick = openSettings;
   installLanguagePicker(dialog.querySelector<HTMLSelectElement>('#settings-language')!);
-  battleSettings = createBattleSettings(dialog.querySelector('#settings-battle')!, 'settings');
+  battleSettings = createBattleSettings(dialog.querySelector('.settings-body')!, 'settings');
+  battleSettings.graphics.prepend(dialog.querySelector('#settings-display')!, status);
   toggle.onclick = async () => {
     switching = toggle.disabled = true;
     status.textContent = '';

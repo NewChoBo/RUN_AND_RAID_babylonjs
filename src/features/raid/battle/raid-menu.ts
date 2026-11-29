@@ -1,7 +1,5 @@
 import { raidText as t } from '../../../content/locales/run-and-raid.ts';
 import { uiText as ui } from '../../../content/locales/ui.ts';
-import { RAID_CONTROL_RANGES } from '../../../content/raid/battle/controls.ts';
-import type { RaidHudSettings } from '../../../platform/browser/device/preferences.ts';
 import { button, element } from '../../../ui/elements.ts';
 import { setButtonIcon } from '../../../ui/icons.ts';
 import { createBattleSettings } from '../../settings/battle-settings.ts';
@@ -12,10 +10,9 @@ interface MenuActions {
   closeSettings(): void;
   toggleMatchPause(): void;
   leave(): void;
-  setHudPreference(key: keyof RaidHudSettings, value: number): void;
 }
 
-export function createRaidMenu(root: HTMLElement, actions: MenuActions, saved: RaidHudSettings) {
+export function createRaidMenu(root: HTMLElement, actions: MenuActions) {
   const panel = element('dialog', document.body);
   panel.id = 'raid-match-settings';
   panel.className = 'raid-panel';
@@ -50,55 +47,14 @@ export function createRaidMenu(root: HTMLElement, actions: MenuActions, saved: R
   matchPause.className = 'raid-match-pause-toggle';
   matchPause.hidden = true;
   let paused = false;
-  const card = element('div', body);
-  const options = createBattleSettings(card, 'match');
-  function addHudSlider(
-    key: keyof RaidHudSettings,
-    label: string,
-    format: (value: number) => string,
-    apply?: (value: number) => void,
-  ) {
-    const limits = RAID_CONTROL_RANGES[key];
-    const row = element('label', card);
-    row.className = 'raid-hud-range';
-    element('span', row, label);
-    const slider = element('input', row);
-    slider.type = 'range';
-    slider.min = String(limits.min);
-    slider.max = String(limits.max);
-    slider.step = String(limits.step);
-    slider.value = String(saved[key]);
-    const readout = element('span', row);
-    readout.setAttribute('aria-hidden', 'true');
-    const paint = () => {
-      const value = slider.valueAsNumber;
-      readout.textContent = format(value);
-      slider.setAttribute('aria-valuetext', readout.textContent);
-      apply?.(value);
-    };
-    paint();
-    slider.oninput = paint;
-    slider.onchange = () => actions.setHudPreference(key, slider.valueAsNumber);
-    return row;
-  }
-  addHudSlider(
-    'raidSkillSize',
-    t('skillSize'),
-    (value) => value + '%',
-    (percent) => {
-      root.style.setProperty('--skill-scale', String(percent / 100));
-      root.classList.toggle('large-skills', percent > 100);
-    },
-  ).classList.add('raid-skill-size');
-  addHudSlider(
-    'raidHudPadding',
-    t('hudPadding'),
-    (value) => value + 'px',
-    (pixels) => {
-      root.style.setProperty('--hud-padding', pixels + 'px');
-    },
-  );
-  addHudSlider('sensitivity', t('aimSensitivity'), (value) => Math.round(value * 100) + '%');
+  const options = createBattleSettings(body, 'match', (key, value) => {
+    if (key === 'raidSkillSize') {
+      root.style.setProperty('--skill-scale', String(value / 100));
+      root.classList.toggle('large-skills', value > 100);
+    } else if (key === 'raidHudPadding') {
+      root.style.setProperty('--hud-padding', value + 'px');
+    }
+  });
 
   const footer = element('footer', panel);
   const surrender = button(footer, ui('surrender'));

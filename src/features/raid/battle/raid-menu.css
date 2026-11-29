@@ -77,13 +77,6 @@ dialog.raid-panel::backdrop {
   font: inherit;
   cursor: pointer;
 }
-.raid-hud-range {
-  display: grid;
-  grid-template-columns: 9em minmax(32px, 1fr) 4ch;
-  align-items: center;
-  gap: 6px;
-  border-top: 1px solid #938c795e;
-}
 .raid-menu-body .raid-hud-range input,
 .raid-menu-body .battle-volume input[type='range'] {
   height: 44px;
@@ -137,14 +130,6 @@ dialog.raid-panel::backdrop {
 @media (max-height: 360px) and (min-width: 420px) {
   dialog.raid-panel[open] {
     width: clamp(360px, 66vw, 420px);
-  }
-  .raid-menu-body .battle-settings {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: center;
-    column-gap: 12px;
-  }
-  .raid-menu-body .battle-quality {
-    grid-column: 1 / -1;
   }
 }
 @media (max-height: 300px) {
