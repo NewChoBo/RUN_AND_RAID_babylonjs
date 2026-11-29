@@ -1,28 +1,25 @@
 import { raidText } from '../content/locales/run-and-raid.ts';
 import { resultBannerMs, wreckAfterBannerMs } from '../content/raid/match-format.ts';
 import { RAID_HZ } from '../game/raid/raid-rules.ts';
-import type { RaidReplayPlayer } from '../game/raid/raid-replay.ts';
+import type { RaidReplayPlayer, RaidReplaySource } from '../game/raid/raid-replay.ts';
 import type { openRaidCourse } from '../platform/babylon/raid/raid-course.ts';
 import type { createRaidAudio } from '../platform/browser/raid-audio.ts';
-import type { RaidRecordSummary } from '../platform/browser/raid-history.ts';
 import type { createRaidHud } from '../ui/raid-hud.ts';
 import { createReplayControls } from '../ui/raid-replay-controls.ts';
 import { playableViewport } from '../ui/viewport-limit.ts';
 
 export function createRaidPlayback(
   player: RaidReplayPlayer,
-  record: RaidRecordSummary,
+  { tape, slot, outfits }: RaidReplaySource,
   course: Awaited<ReturnType<typeof openRaidCourse>>,
   hud: ReturnType<typeof createRaidHud>,
   audio: ReturnType<typeof createRaidAudio>,
   failed: () => void,
 ) {
-  const { slot, ticks } = record;
-  const outfits = record.runners.map((r) => r.outfit);
+  const ticks = tape.durationTicks;
   let viewSlot = slot;
   const endingDuration =
-    ((resultBannerMs + (record.result.reason === 'destruction' ? wreckAfterBannerMs : 0)) *
-      RAID_HZ) /
+    ((resultBannerMs + (tape.result.reason === 'destruction' ? wreckAfterBannerMs : 0)) * RAID_HZ) /
     1000;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let endingTicks = 0;
@@ -31,7 +28,7 @@ export function createRaidPlayback(
     previous = 0,
     fraction = 0,
     lastHudTick = -1;
-  const controls = createReplayControls(ticks, record.runners, slot, {
+  const controls = createReplayControls(ticks, tape.heroes, slot, {
     toggle() {
       if (playing) pause();
       else {

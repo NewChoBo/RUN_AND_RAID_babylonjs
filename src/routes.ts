@@ -1,6 +1,7 @@
 ﻿import { uiText } from './content/locales/ui.ts';
 import './app/home.ts';
 import { prepareRaid } from './app/run-and-raid.ts';
+import type { RaidReplaySource } from './game/raid/raid-replay.ts';
 import {
   replaceGameUrl,
   replayIdFromHash,
@@ -23,12 +24,19 @@ const startupError = document.querySelector<HTMLElement>('#startup-error')!;
 startupError.querySelector('button')!.onclick = () => location.reload();
 let raid: ReturnType<typeof prepareRaid> | undefined;
 let activeReplay: string | null = null;
+let fileReplay: { id: string; source: RaidReplaySource } | undefined;
 const lobbyRoutes: Record<string, 'ready' | 'assets' | 'shop' | 'history'> = {
   '#/ready': 'ready',
   '#/assets': 'assets',
   '#/shop': 'shop',
   '#/history': 'history',
 };
+
+function openReplayFile(source: RaidReplaySource) {
+  const id = 'file-' + crypto.getRandomValues(new Uint32Array(4)).join('-');
+  fileReplay = { id, source };
+  location.hash = '/replay/' + id;
+}
 
 function route() {
   const replayId = replayIdFromHash(location.hash);
@@ -68,12 +76,13 @@ function route() {
       console.error(error);
       startupError.hidden = false;
     });
-    if (replayId !== null) void raid.enterReplay(replayId);
+    if (replayId !== null)
+      void raid.enterReplay(fileReplay?.id === replayId ? fileReplay.source : replayId);
     else raid.enter();
   } else if (screen === 'history') {
     historyPanel.querySelector('h1')?.focus({ preventScroll: true });
     void import('./app/match-history.ts').then(({ showMatchHistory }) => {
-      if (!historyPanel.hidden) void showMatchHistory();
+      if (!historyPanel.hidden) void showMatchHistory(openReplayFile);
     });
   } else if (screen === 'shop') {
     void import('./app/shop.ts');

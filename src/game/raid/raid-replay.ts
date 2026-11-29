@@ -28,6 +28,12 @@ export interface RaidReplayTape {
   damage: number[];
 }
 
+export interface RaidReplaySource {
+  readonly tape: RaidReplayTape;
+  readonly slot: number;
+  readonly outfits: readonly (string | undefined)[];
+}
+
 const record = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);

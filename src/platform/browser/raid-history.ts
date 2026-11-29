@@ -125,7 +125,12 @@ export async function loadRaidReplay(id: string) {
   });
   if (!isSummary(record) || !isRaidReplayTape(tape)) return null;
   if (tape.version !== record.replayVersion || !matchesSummary(tape, record)) return null;
-  return { summary: displaySummary(record), tape };
+  return {
+    summary: displaySummary(record),
+    tape,
+    slot: record.slot,
+    outfits: record.runners.map((member) => member.outfit),
+  };
 }
 
 function matchesSummary(tape: RaidReplayTape, record: StoredSummary) {

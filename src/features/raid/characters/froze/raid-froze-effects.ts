@@ -9,15 +9,16 @@ import {
   type Scene,
   type TransformNode,
 } from '@babylonjs/core';
-import { createFlightLights } from './raid-flight-lights.ts';
-import { raidLightMaterial } from './raid-light-sprite.ts';
-import { ICE_CRYSTAL_CAPACITY, iceBlades } from '../../../game/raid/heroes/froze.ts';
-import { createFrostBladeOrbit, FROZE_COUNTER_HIP_HEIGHT } from './raid-frost-blades.ts';
-import { raidHomingShotPosition } from '../../../game/raid/raid-homing-shots.ts';
-import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
-import type { RaidPoint, RaidRunner, RaidView, Team } from '../../../game/raid/raid-view.ts';
-import { raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
-import { heroKit } from '../../../game/raid/heroes/hero-id.ts';
+import { heroKit } from '../../../../game/raid/heroes/hero-id.ts';
+import { raidHomingShotPosition } from '../../../../game/raid/raid-homing-shots.ts';
+import { RAID_HZ } from '../../../../game/raid/raid-rules.ts';
+import type { RaidPoint, RaidRunner, RaidView, Team } from '../../../../game/raid/raid-view.ts';
+import { raidRunnerHeight } from '../../../../game/raid/runner-motion.ts';
+import { createFlightLights } from '../../../../platform/babylon/raid/raid-flight-lights.ts';
+import { raidLightMaterial } from '../../../../platform/babylon/raid/raid-light-sprite.ts';
+import { counterFx, crystalFx, lanceFx } from './fx-tuning.ts';
+import { createFrostBladeOrbit } from './raid-frost-blades.ts';
+import { frozeTuning } from './tuning.ts';
 
 // The Q icon has a broad spearhead above a narrow waist and a long, tapered shaft.
 function lanceShape() {
@@ -107,7 +108,9 @@ export function createRaidFrozeEffects(scene: Scene) {
     const concealed = (r: RaidRunner) =>
       r.team !== team && (r.heroView.concealedUntil ?? 0) > view.tick;
     if (!view.result) {
-      const phase = reducedMotion ? 0 : ((view.tick + subtick) / RAID_HZ) * 2.5;
+      const phase = reducedMotion
+        ? 0
+        : ((view.tick + subtick) / RAID_HZ) * crystalFx.turnRadiansPerSecond;
       for (const r of view.runners) {
         const count = r.heroView.iceCrystals ?? 0;
         const left = (r.heroView.iceBladesUntil ?? 0) - view.tick - subtick;
@@ -116,23 +119,23 @@ export function createRaidFrozeEffects(scene: Scene) {
         const elevation = raidRunnerHeight(r, subtick);
         if (left > 0) {
           const ring = (counters[counterCount++] ??= createFrostBladeOrbit(scene));
-          const age = iceBlades.duration - left;
-          ring.position.set(center.x, elevation + FROZE_COUNTER_HIP_HEIGHT, center.z);
-          ring.rotation.y = reducedMotion ? 0 : -(age * Math.PI) / RAID_HZ;
+          const age = frozeTuning.e.counter.durationTicks - left;
+          ring.position.set(center.x, elevation + counterFx.hipHeightMetres, center.z);
+          ring.rotation.y = reducedMotion ? 0 : -(age * counterFx.turnRadiansPerSecond) / RAID_HZ;
           ring.setEnabled(true);
         }
         if (!count) continue;
-        const height = elevation + 1.18;
+        const height = elevation + crystalFx.heightMetres;
         for (let i = 0; i < count; i++) {
           const mesh = (orbit[crystalCount++] ??= piece('orbit'));
           // Each reserve keeps its own orbit slot as other crystals are spent or restored.
-          const angle = phase + (i * 2 * Math.PI) / ICE_CRYSTAL_CAPACITY;
+          const angle = phase + (i * 2 * Math.PI) / frozeTuning.passive.crystalCapacity;
           mesh.position.set(
-            center.x + 1.05 * Math.cos(angle),
-            height + 0.17 * Math.sin(angle),
-            center.z + 1.05 * Math.sin(angle),
+            center.x + crystalFx.radiusMetres * Math.cos(angle),
+            height + crystalFx.bobMetres * Math.sin(angle),
+            center.z + crystalFx.radiusMetres * Math.sin(angle),
           );
-          mesh.scaling.set(0.075, 0.34, 0.075);
+          mesh.scaling.set(...crystalFx.scale);
           mesh.rotation.set(0, -angle, 0.17);
           mesh.setEnabled(true);
         }
@@ -154,13 +157,13 @@ export function createRaidFrozeEffects(scene: Scene) {
         if (direction.lengthSquared() < 1e-10) direction.set(0, 0, 1);
         direction.normalize();
         const tip = subtick ? sample : shot;
-        const halfLength = 1.05;
+        const halfLength = lanceFx.halfLengthMetres;
         mesh.position.set(
           tip.x - halfLength * direction.x,
           tip.height - halfLength * direction.y,
           tip.z - halfLength * direction.z,
         );
-        mesh.scaling.set(0.21, halfLength, 0.21);
+        mesh.scaling.set(lanceFx.widthScale, halfLength, lanceFx.widthScale);
         Quaternion.FromUnitVectorsToRef(
           Vector3.UpReadOnly,
           direction,
@@ -170,12 +173,12 @@ export function createRaidFrozeEffects(scene: Scene) {
         // Catch light on the spearhead, leaving the simulated tip and long, faceted shaft visible.
         const glint = reducedMotion ? 0 : Math.sin((view.tick - shot.launchTick + subtick) * 0.36);
         lights.draw(
-          tip.x - direction.x * 0.42,
-          tip.height - direction.y * 0.42,
-          tip.z - direction.z * 0.42,
-          1.24 + 0.12 * glint,
-          0.85,
-          raidLightMaterial(scene, '#b7fff7', 'glint'),
+          tip.x - direction.x * lanceFx.glintBehindTipMetres,
+          tip.height - direction.y * lanceFx.glintBehindTipMetres,
+          tip.z - direction.z * lanceFx.glintBehindTipMetres,
+          lanceFx.glintDiameterMetres + lanceFx.glintPulseMetres * glint,
+          lanceFx.glintOpacity,
+          raidLightMaterial(scene, lanceFx.glintColor, 'glint'),
         );
       }
     }

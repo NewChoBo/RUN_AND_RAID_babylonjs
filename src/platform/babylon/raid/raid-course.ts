@@ -21,7 +21,7 @@ import { createRaidTrainingDummy } from '../../../features/raid/training/raid-tr
 import { createRaidTrainingGallery } from '../../../features/raid/training/raid-training-gallery.ts';
 import { createQuarryMarks } from './raid-quarry-mark.ts';
 import { createRaidHealingEffects } from '../../../features/raid/combat-feedback/raid-healing-effects.ts';
-import { createRaidFrozeEffects } from './raid-froze-effects.ts';
+import { createRaidFrozeEffects } from '../../../features/raid/characters/froze/raid-froze-effects.ts';
 import { createRaidHammerThrow } from '../../../features/raid/characters/hammer/raid-hammer-throw.ts';
 import { createRaidStatusEffects } from '../../../features/raid/combat-feedback/raid-status-effects.ts';
 import { createRaidTeamPings } from '../../../features/raid/ping/raid-team-pings.ts';

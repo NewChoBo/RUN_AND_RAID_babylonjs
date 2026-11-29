@@ -17,7 +17,7 @@ export function showReplayError() {
 
 export function createReplayControls(
   duration: number,
-  runners: readonly { hero: RaidHero }[],
+  heroes: readonly RaidHero[],
   initialSlot: number,
   actions: {
     toggle(): void;
@@ -33,12 +33,10 @@ export function createReplayControls(
   const view = element('select', panel);
   view.className = 'raid-replay-view';
   view.setAttribute('aria-label', t('replayView'));
-  for (const [slot, runner] of runners.entries()) {
+  for (const [slot, hero] of heroes.entries()) {
     const relation =
       slot === initialSlot ? t('replayRecordedView') : t('replayViewTeam', { n: slot < 2 ? 1 : 2 });
-    view.add(
-      new Option(t(runner.hero) + ' · ' + relation, String(slot), false, slot === initialSlot),
-    );
+    view.add(new Option(t(hero) + ' · ' + relation, String(slot), false, slot === initialSlot));
   }
   view.onchange = () => actions.view(view.selectedIndex);
   const toggle = button(panel, t('replayPause'), actions.toggle);

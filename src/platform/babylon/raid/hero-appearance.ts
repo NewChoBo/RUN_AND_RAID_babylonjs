@@ -1,5 +1,6 @@
 import type { HeroKit } from '../../../game/raid/heroes/hero-id.ts';
 import type { Skill } from '../../../game/raid/raid-view.ts';
+import { frozeAssets } from '../../../features/raid/characters/froze/assets.ts';
 
 /** Scale of runner models and body markings relative to the course. Attack footprints use world metres. */
 export const RAID_RUNNER_SCALE = 0.75;
@@ -37,7 +38,7 @@ export const appearance: Record<HeroKit, HeroAppearance> = {
     projectile: { 0: 'fireball' },
   },
   hof: { cape: '#e9bf63', sprite: 'scorch_01', particles: 'heavy' },
-  froze: { cape: '#69d8fb', sprite: 'twirl_01', particles: 'spiral' },
+  froze: frozeAssets.appearance,
   magnus: { cape: '#eab251', sprite: 'scorch_01', particles: 'heavy' },
   theresa: { cape: '#f0d168', sprite: 'spark_05', particles: 'heavy' },
   vallet: {

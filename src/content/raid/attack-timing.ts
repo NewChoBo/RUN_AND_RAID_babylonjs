@@ -1,6 +1,7 @@
 import { RAID_CAST_TIMING_VERSION, RAID_Q_RELEASE_VERSION } from '../../game/raid/raid-version.ts';
 import type { RaidHero } from '../../game/raid/heroes/hero-id.ts';
 import type { Skill } from '../../game/raid/raid-view.ts';
+import { frozeTuning } from '../../features/raid/characters/froze/tuning.ts';
 
 /** Contact and release frames measured in the battle GLBs, authored at 30 fps. */
 export const attackTiming = {
@@ -18,7 +19,7 @@ export const attackTiming = {
   drizz: { graspRelease: 8, graspEnd: 37, furyRelease: 9, furyEnd: 42 },
   flare: { fireballRelease: 12 },
   abyss: { orbRelease: 8 },
-  froze: { lanceRelease: 4 },
+  froze: { lanceRelease: frozeTuning.q.releaseTicks },
 } as const;
 
 const releases: Partial<Record<RaidHero, readonly number[]>> = {

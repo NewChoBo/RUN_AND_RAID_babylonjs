@@ -4,7 +4,7 @@ import { Color3, Mesh, NullEngine, Scene, Vector3, VertexBuffer } from '@babylon
 import { RaidMatch, raidRunnerHeight } from '../../src/game/raid/raid-match.ts';
 import { raidPawnConditions } from '../../src/game/raid/raid-pawn-feedback.ts';
 import { createRaidStatusEffects } from '../../src/features/raid/combat-feedback/raid-status-effects.ts';
-import { createFrostBladeOrbit } from '../../src/platform/babylon/raid/raid-frost-blades.ts';
+import { createFrostBladeOrbit } from '../../src/features/raid/characters/froze/raid-frost-blades.ts';
 
 function field(t) {
   const engine = new NullEngine();

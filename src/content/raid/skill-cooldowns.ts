@@ -1,6 +1,7 @@
 import { heroKit, type RaidHero } from '../../game/raid/heroes/hero-id.ts';
 import type { Skill } from '../../game/raid/raid-view.ts';
 import { RAID_HZ } from '../../game/raid/raid-rules.ts';
+import { frozeTuning } from '../../features/raid/characters/froze/tuning.ts';
 
 // Official skill sheets, with later published cooldown changes applied (see ORIGINAL-ROSTER.md).
 const originalCooldowns = {
@@ -16,7 +17,7 @@ const originalCooldowns = {
   kali: [[4], [11, 10, 9, 8], [13, 12, 11, 10]],
   kaiken: [[6], [7], [16, 14, 12, 10]],
   abyss: [[9], [12, 11, 10, 9], [23, 20, 17, 14]],
-  froze: [[], [], [10, 9, 8, 7]],
+  froze: [[], [], frozeTuning.e.cooldownSeconds],
   magnus: [
     [17, 16, 15, 14],
     [17, 16, 15, 14],

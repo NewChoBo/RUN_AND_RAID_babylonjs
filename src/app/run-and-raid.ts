@@ -21,7 +21,11 @@ import { RAID_SHORTCUTS, RAID_TOUCH } from '../content/raid/controls.ts';
 import { resultBannerMs, startDelayMs, wreckAfterBannerMs } from '../content/raid/match-format.ts';
 import type { RaidCommandName } from '../game/raid/raid-feature.ts';
 import { RaidSimulation } from '../game/raid/raid-simulation.ts';
-import { RaidReplayPlayer, RaidReplayRecorder } from '../game/raid/raid-replay.ts';
+import {
+  RaidReplayPlayer,
+  RaidReplayRecorder,
+  type RaidReplaySource,
+} from '../game/raid/raid-replay.ts';
 import { loadRaidReplay, saveRaidRecord } from '../platform/browser/raid-history.ts';
 import { createRaidPlayback } from './raid-replay-playback.ts';
 import { showReplayError } from '../ui/raid-replay-controls.ts';
@@ -942,25 +946,25 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     replayError?.remove();
     replayError = showReplayError();
   }
-  async function enterReplay(id: string) {
+  async function enterReplay(entry: string | RaidReplaySource) {
     const token = ++attempt;
     state = 'loading';
     try {
-      const stored = await loadRaidReplay(id);
+      const replay = typeof entry === 'string' ? await loadRaidReplay(entry) : entry;
       if (token !== attempt) return;
-      if (!stored) {
+      if (!replay) {
         failReplay();
         return;
       }
-      const { summary, tape } = stored;
+      const { tape, outfits } = replay;
       const player = new RaidReplayPlayer(tape);
-      slot = summary.slot;
+      slot = replay.slot;
       const roster = matchLoadingRoster(
         tape.heroes,
         tape.humanSlots.map((slot) => ({
           slot,
           actor: slot + 1,
-          outfit: summary.runners[slot]?.outfit,
+          outfit: outfits[slot],
         })),
         slot,
       );
@@ -968,7 +972,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       state = 'replay';
       match = player.match;
       canvas.inert = true;
-      playback = createRaidPlayback(player, summary, course, hud, audio, failReplay);
+      playback = createRaidPlayback(player, replay, course, hud, audio, failReplay);
       playback.start();
     } catch {
       if (token === attempt) failReplay();

@@ -1,7 +1,14 @@
 <section id="match-history" aria-labelledby="history-heading" hidden>
   <header>
-    <h1 id="history-heading" data-i18n="matchHistory" tabindex="-1">경기 기록</h1>
-    <small data-history-retention></small>
+    <div>
+      <h1 id="history-heading" data-i18n="matchHistory" tabindex="-1">경기 기록</h1>
+      <small data-history-retention></small>
+    </div>
+    <button type="button" class="history-action" data-i18n="historyOpenFile" data-replay-open>
+      리플레이 열기
+    </button>
+    <input type="file" accept=".json,application/json" data-replay-file hidden />
+    <p class="history-file-status" role="status" hidden></p>
   </header>
   <div class="history-scroll">
     <p class="history-status" role="status"></p>

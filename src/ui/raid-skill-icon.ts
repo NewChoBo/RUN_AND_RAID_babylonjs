@@ -1,5 +1,6 @@
 import { heroKit, ORIGINAL_HERO_IDS, type RaidHero } from '../game/raid/heroes/hero-id.ts';
 import type { Skill } from '../game/raid/raid-match.ts';
+import { frozeAssets } from '../features/raid/characters/froze/assets.ts';
 
 export function battleIconIndex(hero: RaidHero, slot: Skill, shieldMode = false) {
   hero = heroKit(hero);
@@ -17,6 +18,7 @@ export function skillIconPath(hero: RaidHero, index: number) {
     index >= (kit === 'magnus' ? 9 : 5)
   )
     return;
+  if (kit === 'froze') return frozeAssets.skillIcons[index];
   return './assets/raid/skill-icons/' + kit + index + '.png';
 }
 

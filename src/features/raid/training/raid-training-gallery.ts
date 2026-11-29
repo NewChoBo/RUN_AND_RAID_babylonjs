@@ -25,10 +25,8 @@ import type {
 import { raidRoadTravel, raidRunnerHeight } from '../../../game/raid/runner-motion.ts';
 import { createRaidBarrier } from '../combat-feedback/raid-barrier.ts';
 import { createFlightLights } from '../../../platform/babylon/raid/raid-flight-lights.ts';
-import {
-  createFrostBladeOrbit,
-  FROZE_COUNTER_HIP_HEIGHT,
-} from '../../../platform/babylon/raid/raid-frost-blades.ts';
+import { counterFx } from '../characters/froze/fx-tuning.ts';
+import { createFrostBladeOrbit } from '../characters/froze/raid-frost-blades.ts';
 import { createRaidHealingEffects } from '../combat-feedback/raid-healing-effects.ts';
 import { createRaidHitEffects } from '../combat-feedback/raid-hit-effects.ts';
 import {
@@ -249,8 +247,10 @@ export function createRaidTrainingGallery(scene: Scene) {
           display.barrier.setEnabled(age < effectTicks);
         }
         if (display.orbit) {
-          display.orbit.position.set(point.x, elevation + FROZE_COUNTER_HIP_HEIGHT, point.z);
-          display.orbit.rotation.y = still ? 0 : -((age + subtick) * Math.PI) / RAID_HZ;
+          display.orbit.position.set(point.x, elevation + counterFx.hipHeightMetres, point.z);
+          display.orbit.rotation.y = still
+            ? 0
+            : -((age + subtick) * counterFx.turnRadiansPerSecond) / RAID_HZ;
           display.orbit.setEnabled(age < effectTicks);
         }
         if (age < effectTicks) {

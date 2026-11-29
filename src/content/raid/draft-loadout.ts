@@ -1,4 +1,4 @@
-import entries from './draft-catalog.json' with { type: 'json' };
+import { draftCatalog as entries } from './draft-catalog.ts';
 import { battleOutfit } from './battle-outfits.ts';
 import type { RaidHero } from '../../game/raid/heroes/hero-id.ts';
 import type { RaidRageLoadout } from './rage.ts';

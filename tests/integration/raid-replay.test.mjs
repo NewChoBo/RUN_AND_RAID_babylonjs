@@ -4,6 +4,10 @@ import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/raid-round.ts';
 import { RaidSimulation } from '../../src/game/raid/raid-simulation.ts';
 import {
+  decodeRaidReplayFile,
+  encodeRaidReplayFile,
+} from '../../src/features/raid/replay/replay-file.ts';
+import {
   isRaidReplayTape,
   RaidReplayRecorder,
   RaidReplayPlayer,
@@ -171,7 +175,14 @@ test('a solo replay regenerates bots, viewport changes and ordered inputs, inclu
     tape.events.filter((e) => e.tick === 35).map((e) => e.aspect ?? e.action),
     [0.91, 'call', 2.2, 'move'],
   );
-  const player = new RaidReplayPlayer(tape);
+  const source = {
+    tape,
+    slot: 0,
+    outfits: ['swift/default', undefined, undefined, 'froze/roadcat'],
+  };
+  const shared = decodeRaidReplayFile(encodeRaidReplayFile(source));
+  assert.deepEqual(shared, { replay: source });
+  const player = new RaidReplayPlayer(shared.replay.tape);
   for (const tick of [1300, 35, 36, 500, 60, 0]) {
     player.seek(tick);
     assert.deepEqual(state(player.match), saved.get(tick));
@@ -194,6 +205,32 @@ test('a solo replay regenerates bots, viewport changes and ordered inputs, inclu
     () => new RaidReplayPlayer({ ...tape, damage: [1, 1] }).seek(tape.durationTicks),
     /result/,
   );
+});
+
+test('shared replay files reject invalid metadata, unsupported versions and malformed input orders', () => {
+  const tape = {
+    version: 40,
+    durationTicks: 9000,
+    heroes: ['froze', 'jade', 'hammer', 'flare'],
+    humanSlots: [0],
+    loadouts: [{}, {}, {}, {}],
+    events: [{ tick: 0, slot: 0, action: 'cast', payload: { skill: 2 } }],
+    result: { reason: 'time', winner: 1 },
+    damage: [4920, 5396],
+  };
+  const file = JSON.parse(
+    encodeRaidReplayFile({ tape, slot: 0, outfits: ['hammer/default', null, null, null] }),
+  );
+  const decode = (changes) => decodeRaidReplayFile(JSON.stringify({ ...file, ...changes }));
+  assert.deepEqual(decode({ fileVersion: 2 }), { error: 'version' });
+  assert.deepEqual(decode({ tape: { ...tape, version: 38 } }), { error: 'version' });
+  assert.deepEqual(decode({ slot: 4 }), { error: 'format' });
+  assert.deepEqual(decode({ outfits: [null] }), { error: 'format' });
+  assert.deepEqual(decode({ tape: { ...tape, events: [{ tick: 0, aspect: -1 }] } }), {
+    error: 'format',
+  });
+  assert.deepEqual(decodeRaidReplayFile('{'), { error: 'format' });
+  assert.deepEqual(decode({}).replay.outfits, [undefined, undefined, undefined, undefined]);
 });
 
 test('host and guest save identical replays from accepted orders across batched frames', () => {

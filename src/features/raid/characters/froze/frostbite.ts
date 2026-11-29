@@ -1,0 +1,67 @@
+import type { RaidAttackEffect } from '../../../../content/raid/attack-effects.ts';
+import type { HeroCombat, HeroEvents, Hit } from '../../../../game/raid/heroes/hero-definition.ts';
+import type { RaidTarget, Skill } from '../../../../game/raid/raid-view.ts';
+import { frozeTuning } from './tuning.ts';
+
+const { passive, e } = frozeTuning;
+const { counter } = e;
+
+export class Frostbite implements HeroEvents {
+  private recharge: number = passive.rechargeTicks;
+  readonly chilledUntil = new Map<RaidTarget, number>();
+  readonly view = {
+    iceCrystals: Number(passive.crystalCapacity),
+    guardUntil: 0,
+    iceBladesUntil: 0,
+    frostbiteUntil: this.chilledUntil,
+  };
+  onCast(_c: HeroCombat, skill: Skill) {
+    this.view.iceCrystals -= passive.crystalCost[skill];
+  }
+  private rechargeBy(ticks: number) {
+    this.recharge -= ticks;
+    if (this.recharge <= 0) {
+      this.view.iceCrystals = Math.min(passive.crystalCapacity, this.view.iceCrystals + 1);
+      this.recharge += passive.rechargeTicks;
+    }
+  }
+  onTimersAdvanced() {
+    this.rechargeBy(1);
+  }
+  onIncomingHit(c: HeroCombat, hit: Hit, damageType: RaidAttackEffect['damage'] | undefined) {
+    if (
+      this.view.guardUntil <= c.tick() ||
+      hit.rule?.piercesShield ||
+      (!(c.rulesVersion >= 42 && hit.bossLightning) &&
+        (hit.skill === undefined || (c.rulesVersion >= 41 && damageType !== 'magic')))
+    )
+      return false;
+    this.view.guardUntil = 0;
+    if (c.rulesVersion >= 42) this.view.iceBladesUntil = c.tick() + counter.durationTicks;
+    return true;
+  }
+  onBeforeHits(c: HeroCombat) {
+    const left = this.view.iceBladesUntil - c.tick();
+    if (
+      !this.view.iceBladesUntil ||
+      left < 0 ||
+      left >= counter.durationTicks ||
+      left % counter.intervalTicks !== 0
+    )
+      return;
+    for (const id of c.enemies(c.self, counter.radiusMetres))
+      c.strike(id, { powerScale: counter.powerScale, recurring: true, effectStage: 'periodic' }, 2);
+  }
+  onOutgoingHit(c: HeroCombat, hit: Hit) {
+    const chilled = (this.chilledUntil.get(hit.target) ?? 0) > c.tick();
+    if (hit.skill === undefined && chilled) this.rechargeBy(passive.basicRechargeBonusTicks);
+    if (hit.skill !== undefined && hit.skill !== 1)
+      this.chilledUntil.set(hit.target, c.tick() + passive.frostbiteTicks);
+    if (hit.skill === 2 && hit.rule?.effectStage === 'periodic') {
+      const rank = (c.self.rageLoadout.iceShieldRank ?? 1) - 1;
+      const flat = counter.baseDamage[rank]! + (chilled ? counter.frostbiteBonus[rank]! : 0);
+      return Math.round(flat / counter.flatDamageDivisor + hit.amount);
+    }
+    return chilled ? Math.round(hit.amount * passive.frostbiteDamageMultiplier) : hit.amount;
+  }
+}

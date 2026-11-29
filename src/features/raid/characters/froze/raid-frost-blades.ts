@@ -8,15 +8,7 @@ import {
   Vector3,
   type Scene,
 } from '@babylonjs/core';
-
-// The four Froze models place Bip001 Pelvis at 1.015–1.018 m above the grounded feet.
-export const FROZE_COUNTER_HIP_HEIGHT = 1.02;
-const counterArt = {
-  count: 5,
-  bladeRadiusMetres: 1.5,
-  wakeStartMetres: 1.82,
-  wakeEndMetres: 3.25,
-};
+import { counterFx } from './fx-tuning.ts';
 
 // A low, faceted sword with a swept point, a crossguard and a short grip.
 function swordShape() {
@@ -56,15 +48,15 @@ export function createFrostBladeOrbit(scene: Scene) {
   ice.backFaceCulling = false;
   sword.material = ice;
   sword.isPickable = false;
-  const { count, bladeRadiusMetres, wakeStartMetres, wakeEndMetres } = counterArt;
+  const { bladeCount, bladeRadiusMetres, wakeStartMetres, wakeLengthMetres } = counterFx;
   const paths: Vector3[][] = [[], [], []];
   const colors: Color4[] = [];
   for (const [row, path] of paths.entries()) {
     for (let i = 0; i <= 16; i++) {
       const t = i / 16,
         angle = -0.045 - 0.29 * t * t;
-      const r = wakeStartMetres + (wakeEndMetres - wakeStartMetres) * t;
-      const taper = (row - 1) * 0.22 * (1 - t);
+      const r = wakeStartMetres + wakeLengthMetres * t;
+      const taper = (row - 1) * counterFx.wakeHalfWidthMetres * (1 - t);
       path.push(new Vector3(r * Math.cos(angle), 0.04, r * Math.sin(angle) + taper));
       const alpha = row === 1 ? 0.94 * (1 - t) ** 1.5 : 0;
       colors.push(new Color4(0.5, 1, 0.94, alpha));
@@ -84,13 +76,13 @@ export function createFrostBladeOrbit(scene: Scene) {
   wake.material = mist;
   wake.hasVertexAlpha = true;
   wake.isPickable = false;
-  for (let i = 0; i < count; i++) {
-    const angle = (i * 2 * Math.PI) / count;
+  for (let i = 0; i < bladeCount; i++) {
+    const angle = (i * 2 * Math.PI) / bladeCount;
     const blade = i ? sword.clone(sword.name) : sword;
     const trail = i ? wake.clone(wake.name) : wake;
     blade.parent = trail.parent = root;
     blade.position.set(bladeRadiusMetres * Math.cos(angle), 0, bladeRadiusMetres * Math.sin(angle));
-    blade.scaling.set(0.34, 0.37, 0.56);
+    blade.scaling.set(...counterFx.bladeScale);
     // The grip stays inward while the fading wake curves off the tip.
     blade.rotation.set(0, Math.PI / 2 - angle, 0.32);
     trail.rotation.y = -angle;

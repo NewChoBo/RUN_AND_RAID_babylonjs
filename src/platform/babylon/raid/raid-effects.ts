@@ -19,6 +19,7 @@ import { createDrizzGrasp } from './raid-drizz-grasp.ts';
 import { raidLightMaterial } from './raid-light-sprite.ts';
 import { createRaidDashWind, type DashShoulders } from './raid-dash-wind.ts';
 import { createShadowBlades } from './raid-shadow-blades.ts';
+import { frozeCastColors } from '../../../features/raid/characters/froze/fx-tuning.ts';
 import {
   Color3,
   Constants,
@@ -48,10 +49,6 @@ import {
 
 const isFullMoonSpin = (cue: RaidAction) =>
   cue.hero === 'kaiken' && cue.skill === 2 && cue.phase === 'spin';
-const frozeCastColors: Partial<Record<RaidAttackVisual, string>> = {
-  ice: '#c6fff8',
-  support: '#adf8ff',
-};
 
 const lifetime = (cue: RaidAction) =>
   cue.skill !== 'basic' && raidAimKind(cue.hero, cue.skill) === 'field'
@@ -122,7 +119,10 @@ export function createRaidEffects(
     if (existing) return existing;
     const light = new StandardMaterial(hero + ' impact light', scene);
     light.disableLighting = true;
-    const frostLight = hero === 'froze' ? frozeCastColors[visual] : undefined;
+    const frostLight =
+      hero === 'froze' && (visual === 'ice' || visual === 'support')
+        ? frozeCastColors[visual]
+        : undefined;
     light.emissiveColor = Color3.FromHexString(frostLight ?? attackColors[visual]);
     const sigil = light.clone(hero + ' particle ink')!;
     if (frostLight) sigil.alphaMode = Constants.ALPHA_ADD;
