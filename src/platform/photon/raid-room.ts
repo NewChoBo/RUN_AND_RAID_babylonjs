@@ -7,7 +7,7 @@ import {
   nextDraftClock,
   readDraftSnapshot,
   timeoutPick,
-  isRaidRoster,
+  isPlayableRaidRoster,
   applyTurnPick,
   draftMembers,
   draftMessage,
@@ -17,13 +17,14 @@ import {
   type RaidSeat,
 } from '../../game/raid/session/raid-draft.ts';
 import type { RaidCommandName } from '../../game/raid/session/raid-feature.ts';
+import { isOriginalRaidHero } from '../../game/raid/heroes/hero-id.ts';
 import type { RaidHero } from '../../game/raid/raid-match.ts';
 
 const Client = Photon.LoadBalancing.LoadBalancingClient;
 // The npm distribution defaults to its Node ws adapter. Browsers use native WSS.
 Photon.PhotonPeer.setWebSocketImpl(WebSocket);
-// Replaying approved inputs requires every peer to use the same combat rules.
-const version = 'run-and-raid-' + RAID_RULES_VERSION;
+// Live peers must agree on both the combat rules and the roster allowed in the draft.
+const version = 'run-and-raid-' + RAID_RULES_VERSION + '-original-roster';
 const event = {
   start: 10,
   intent: 11,
@@ -192,7 +193,7 @@ export class RaidRoom {
       }
       if (code === event.start && !this.#roster.length && sender === client.myRoomMasterActorNr()) {
         if (
-          !isRaidRoster(data) ||
+          !isPlayableRaidRoster(data) ||
           !this.#includesQuickGroup(data) ||
           !data.some((s) => s.actor === this.self) ||
           !data.some((s) => s.actor === sender)
@@ -359,13 +360,18 @@ export class RaidRoom {
       return;
     const seats = this.#members();
     const only = seats[0];
-    if (this.#entry !== 'quick' && seats.length === 1 && only?.actor === this.self && only.hero) {
+    if (
+      this.#entry !== 'quick' &&
+      seats.length === 1 &&
+      only?.actor === this.self &&
+      isOriginalRaidHero(only.hero)
+    ) {
       this.#client.myRoom().setIsOpen(false);
       this.close();
       this.#callbacks.solo(only.hero, only.outfit, only.rageLoadout);
       return;
     }
-    if (!isRaidRoster(seats) || !this.#includesQuickGroup(seats)) return;
+    if (!isPlayableRaidRoster(seats) || !this.#includesQuickGroup(seats)) return;
     this.#client.myRoom().setIsOpen(false);
     this.#client.raiseEvent(event.start, JSON.stringify(seats));
     this.#begin(seats, this.self);

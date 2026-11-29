@@ -174,7 +174,7 @@
 .team-seats .seat-runner-name {
   position: absolute;
   inset: 2px 5px auto auto;
-  max-width: 49%;
+  max-width: calc(80% - 10px);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

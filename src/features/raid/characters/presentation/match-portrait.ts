@@ -2,8 +2,8 @@
 // Shared group pictures have different subjects for each selectable runner.
 const faceCenters: Record<string, Record<string, number>> = {
   hammer: { default: 65, royalguard: 38, warmachine: 35, doomguard: 56 },
-  longshot: { default: 70, royalguard: 40, hitman: 27, thiefguild: 24 },
-  flare: { default: 60, royalguard: 80, police: 47 },
+  longshot: { default: 70, royalguard: 40, hitman: 27, thiefguild: 32 },
+  flare: { default: 60, oriental: 82, police: 47 },
   alice: { default: 69, wonderland: 36, dorothy: 39, bug: 76 },
   hof: { default: 57, astronaut: 37, western: 43 },
   kali: { default: 65, may: 58, nun: 58, nurse: 27, thiefguild: 73 },

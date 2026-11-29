@@ -2,7 +2,8 @@ import { isRaidCommandName, type RaidCommandName } from './raid-feature.ts';
 import { RaidSimulation } from './raid-simulation.ts';
 import type { RaidReplayRecorder } from '../replay/raid-replay.ts';
 import type { Skill } from '../raid-view.ts';
-import { HERO_IDS, RaidMatch } from '../raid-match.ts';
+import { ORIGINAL_HERO_IDS } from '../heroes/hero-id.ts';
+import { RaidMatch } from '../raid-match.ts';
 import { isRaidRoster, type RaidSeat } from './raid-draft.ts';
 import { RAID_ROOM_CAPACITY, seatOrder } from '../../../content/raid/session/match-format.ts';
 
@@ -40,7 +41,7 @@ export class RaidRound {
   readonly #pendingCounts = new Uint8Array(RAID_ROOM_CAPACITY);
   constructor(roster: RaidSeat[], recorder?: RaidReplayRecorder, onCast?: AcceptedCast) {
     if (!isRaidRoster(roster)) throw new Error('Invalid raid roster');
-    const vacant = HERO_IDS.filter((hero) => !roster.some((p) => p.hero === hero));
+    const vacant = ORIGINAL_HERO_IDS.filter((hero) => !roster.some((p) => p.hero === hero));
     const seats = Array.from(
       { length: RAID_ROOM_CAPACITY },
       (_, slot) => roster[seatOrder.findIndex((s) => s === slot)],

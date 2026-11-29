@@ -185,6 +185,7 @@ export const raidText = defineMessages(
     unlockPick: 'Change pick',
     picking: 'Picking…',
     pickTaken: 'Taken',
+    pickUnavailable: 'Not playable',
     pickWait: 'Every player must lock in before the host can start.',
     pickConflict: 'Another player locked this runner. Choose a different runner.',
     pickReady: 'All picks locked.',

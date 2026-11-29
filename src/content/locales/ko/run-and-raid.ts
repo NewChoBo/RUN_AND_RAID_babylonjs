@@ -183,6 +183,7 @@ export const korean = {
   unlockPick: '다시 선택',
   picking: '선택 중',
   pickTaken: '선택됨',
+  pickUnavailable: '미구현',
   pickWait: '모두 선택을 확정하면 방장이 시작할 수 있습니다.',
   pickConflict: '다른 참가자가 먼저 확정했습니다. 다른 주자를 골라 주세요.',
   pickReady: '모두 선택을 확정했습니다.',

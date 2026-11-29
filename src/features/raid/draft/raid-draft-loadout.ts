@@ -71,9 +71,7 @@ export function createDraftLoadout(changePreference: () => void) {
   const settings = document.createElement('section');
   settings.className = 'draft-loadout';
   const { row: appearance, select: art } = selectField('battleSkin', 'draft-appearance');
-  const intrinsic = document.createElement('small');
-  intrinsic.className = 'draft-skin-note';
-  const { row: optionRow, select: option } = selectField('skinEffect', 'draft-option');
+  const { row: optionRow, select: option } = selectField('draftOption', 'draft-option');
   const { row: equipment, select: gear } = selectField('equippedGear', 'draft-equipment');
   const examples = document.createElement('optgroup');
   examples.label = t('gearExamples');
@@ -85,16 +83,22 @@ export function createDraftLoadout(changePreference: () => void) {
   bonuses.setAttribute('aria-label', t('gearSummary'));
   const items = document.createElement('div');
   items.className = 'draft-gear-items';
+  const gearSlots = Array.from({ length: 4 }, () => {
+    const slot = document.createElement('span');
+    slot.setAttribute('role', 'img');
+    items.append(slot);
+    return slot;
+  });
   equipped.append(bonuses, items);
   const note = document.createElement('small');
   note.className = 'draft-loadout-notes';
   const previewNote = document.createTextNode('');
   const reference = document.createElement('a');
-  reference.append(t('skinReference'), ' ', uiIcon('external'));
+  reference.append(t('optionReference'), ' ', uiIcon('external'));
   reference.target = '_blank';
   reference.rel = 'noopener noreferrer';
   note.append(previewNote, ' · ', reference);
-  settings.append(optionRow, intrinsic, equipped);
+  settings.append(optionRow, equipped);
 
   const presets = new Map<CatalogHero, DraftPreset>();
   let selected: CatalogHero | undefined;
@@ -222,13 +226,17 @@ export function createDraftLoadout(changePreference: () => void) {
   };
   function updateGear() {
     bonuses.replaceChildren();
-    items.replaceChildren();
     const page = equipmentPages[preset.gear];
-    equipped.hidden = !page.length;
-    for (const piece of page) {
-      const slot = document.createElement('span');
+    for (const [index, slot] of gearSlots.entries()) {
+      slot.replaceChildren();
+      const piece = page[index];
+      if (!piece) {
+        slot.title = t('emptyGearSlot');
+        slot.setAttribute('aria-label', slot.title);
+        continue;
+      }
       const image = document.createElement('img');
-      image.alt = t(piece.item);
+      image.alt = '';
       image.src = gearIcon(piece.item);
       slot.append(image);
       const lines = piece.stats.map((bonus) => {
@@ -238,35 +246,24 @@ export function createDraftLoadout(changePreference: () => void) {
         );
       });
       slot.title = t(piece.item) + ' · ' + lines.join(', ');
+      slot.setAttribute('aria-label', slot.title);
       for (const line of lines) {
         const li = document.createElement('li');
         li.textContent = line;
         bonuses.append(li);
       }
-      items.append(slot);
     }
-  }
-  function paintBonus() {
-    if (!selected) return;
-    const skin = battleOutfit(selected, art.value)?.skinInfo;
-    intrinsic.hidden = preset.option === skin?.art;
-    const effect = effectFor(skin?.effect ?? null);
-    intrinsic.textContent = t('intrinsicBonus', {
-      bonus: effect ? t(effect[0]) + ' ' + effect[1] : t('unconfirmedEffect'),
-    });
   }
   art.onchange = () => {
     if (!selected) return;
     const skin = battleOutfit(selected, art.value)?.skinInfo;
     if (!skin) return;
     preset.art = skin.art;
-    paintBonus();
     save();
     changePreference();
   };
   option.onchange = () => {
     preset.option = option.value;
-    paintBonus();
     save();
     changePreference();
   };
@@ -296,7 +293,6 @@ export function createDraftLoadout(changePreference: () => void) {
       art.disabled = locked;
       if (selected === hero && locked === isLocked) {
         if (locked) art.value = battleOutfit(hero, seatOutfit)?.id ?? hero + '/default';
-        paintBonus();
         return;
       }
       selected = hero;
@@ -333,16 +329,15 @@ export function createDraftLoadout(changePreference: () => void) {
       });
       updateRanks();
       art.replaceChildren();
-      option.replaceChildren(new Option(t('empty'), ''));
+      option.replaceChildren(new Option(t('noDraftOption'), ''));
       for (const skin of selectableSkins(hero)) {
         const effect = effectFor(skin.effect);
-        const bonus = effect ? t(effect[0]) + ' ' + effect[1] : t('unconfirmedEffect');
         const outfit = battleOutfit(hero, hero + '/' + skin.modelSkin)!;
         const name = outfitName(outfit, getLocale());
         art.add(
           new Option(outfit.clips.length ? name : name + ' · ' + t('missingMotion'), outfit.id),
         );
-        if (effect) option.add(new Option(bonus + ' · ' + name, skin.art));
+        if (effect) option.add(new Option(`${t(effect[0])} ${effect[1]}\u2003(${name})`, skin.art));
       }
       option.disabled = locked || option.length < 2;
       gear.disabled = locked;
@@ -353,7 +348,6 @@ export function createDraftLoadout(changePreference: () => void) {
       option.value = preset.option;
       gear.value = preset.gear;
       updateGear();
-      paintBonus();
     },
   };
 }

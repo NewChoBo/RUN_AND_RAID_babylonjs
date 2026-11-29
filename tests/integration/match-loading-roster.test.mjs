@@ -6,11 +6,12 @@ import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { matchLoadingRoster } from '../../src/features/raid/loading/match-loading-roster.ts';
 import { matchPortraitPosition } from '../../src/features/raid/characters/presentation/match-portrait.ts';
 
-test('shared skin illustrations frame their selected champion', () => {
+test('skin illustrations frame their selected champion', () => {
   assert.ok(parseFloat(matchPortraitPosition('longshot', 'thiefguild')) < 35);
   assert.ok(parseFloat(matchPortraitPosition('kali', 'thiefguild')) > 65);
   assert.ok(parseFloat(matchPortraitPosition('alice', 'bug')) > 65);
   assert.ok(parseFloat(matchPortraitPosition('freesia', 'bee')) < 35);
+  assert.ok(parseFloat(matchPortraitPosition('flare', 'oriental')) > 85);
   assert.equal(matchPortraitPosition('unmapped'), '50%');
 });
 

@@ -9,7 +9,12 @@ import { practiceRoster, applyPick } from '../../src/game/raid/session/raid-draf
 import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
 import { wagonContact } from '../../src/game/raid/arena/wagon.ts';
 import { driveRaidBots } from '../../src/game/raid/bots/raid-bots.ts';
-import { HERO_IDS, ORIGINAL_HERO_IDS, borrowedKits } from '../../src/game/raid/heroes/hero-id.ts';
+import {
+  HERO_IDS,
+  ORIGINAL_HERO_IDS,
+  borrowedKits,
+  isOriginalRaidHero,
+} from '../../src/game/raid/heroes/hero-id.ts';
 
 function arena(hero, rival = 'abyss') {
   const match = new RaidMatch([hero, 'jade', rival, 'longshot']);
@@ -300,14 +305,20 @@ test('Magnus changes modes without rage and forces nearby rivals to focus him', 
   assert.equal(r.heroView.shieldMode, false);
 });
 
-test('all profiles enter practice and every bot uses its full kit across two team compositions', () => {
+test('only original runners enter practice and every original bot uses its full kit', () => {
   assert.equal(ORIGINAL_HERO_IDS.length, 17);
   assert.equal(Object.keys(borrowedKits).length, 13);
   for (const hero of HERO_IDS) {
     const seats = [{ actor: 1, hero: null }];
-    assert.ok(applyPick(seats, 1, hero));
+    const available = isOriginalRaidHero(hero);
+    assert.equal(applyPick(seats, 1, hero), available);
+    if (!available) {
+      assert.deepEqual(practiceRoster(hero), practiceRoster('hammer'));
+      continue;
+    }
     const roster = practiceRoster(seats[0].hero);
     assert.equal(new Set(roster).size, 4);
+    assert.ok(roster.every(isOriginalRaidHero));
     const used = new Set();
     // An early wagon win can end a match before this runner has taken enough damage to use R.
     for (const team of [roster, [roster[0], roster[2], roster[1], roster[3]]]) {

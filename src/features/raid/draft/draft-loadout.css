@@ -100,6 +100,13 @@
   color: white;
   background: #243e23ec;
 }
+#runner-picker .unavailable-runner small {
+  inset-inline: 0;
+  padding: 1px;
+  background: #272324ed;
+  font-size: clamp(8px, 2dvh, 11px);
+  text-align: center;
+}
 .draft-ranks header span {
   color: #e1cfa5;
 }
@@ -312,14 +319,12 @@
 .draft-option select {
   color: #d0f8b0;
 }
-.draft-skin-note {
-  padding: 1px 5px;
-  color: #d0dba7;
-}
 .draft-gear {
+  --gear-slot-size: clamp(26px, 7.5dvh, 42px);
+  --gear-slot-gap: 2px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+  grid-template-rows: calc(2 * var(--gear-slot-size) + var(--gear-slot-gap));
   gap: 4px;
   padding: 2px 4px;
   background: #2e2b28;
@@ -328,6 +333,8 @@
   display: block;
   margin: 0;
   padding: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
   list-style: none;
   font-size: clamp(11px, 2.8dvh, 15px);
 }
@@ -339,13 +346,19 @@
 }
 .draft-gear-items {
   display: grid;
-  grid-template-columns: repeat(2, clamp(26px, 7.5dvh, 42px));
-  gap: 2px;
+  grid-template: repeat(2, var(--gear-slot-size)) / repeat(2, var(--gear-slot-size));
+  gap: var(--gear-slot-gap);
+}
+.draft-gear-items > span {
+  overflow: hidden;
+  border: 1px solid #70644e;
+  border-radius: 2px;
+  background: #211f1c;
 }
 .draft-gear-items img {
   display: block;
   width: 100%;
-  aspect-ratio: 1;
+  height: 100%;
   object-fit: contain;
 }
 #runner-picker footer {

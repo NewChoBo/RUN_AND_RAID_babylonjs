@@ -1,5 +1,6 @@
 import { uiText } from '../../../content/locales/ui.ts';
 import { raidText as t } from '../../../content/locales/run-and-raid.ts';
+import { getLocale } from '../../../content/locales/locale.ts';
 import { createDraftLoadout } from '../draft/raid-draft-loadout.ts';
 import { draftModifiers, hasDraftCatalog } from '../../../content/raid/draft/draft-loadout.ts';
 import { raidBattleStats } from '../../../game/raid/heroes/hero-catalog.ts';
@@ -14,15 +15,15 @@ import { createDraftChat } from '../draft/raid-draft-chat.ts';
 import { RAID_ROOM_CAPACITY } from '../../../content/raid/session/match-format.ts';
 import { setButtonIcon, uiIcon } from '../../../ui/icons.ts';
 import {
-  isRaidRoster,
+  isPlayableRaidRoster,
   pickNumber,
   type DraftClock,
   type DraftSeat,
 } from '../../../game/raid/session/raid-draft.ts';
 import { RAID_HZ, type RaidHero, type Skill } from '../../../game/raid/raid-match.ts';
-import { HERO_IDS, heroKit, PRACTICE_HERO_IDS } from '../../../game/raid/heroes/hero-id.ts';
+import { HERO_IDS, heroKit, isOriginalRaidHero } from '../../../game/raid/heroes/hero-id.ts';
 import { adaptedSkills } from '../../../content/raid/draft/draft-profiles.ts';
-import { battleOutfit } from '../../../content/raid/catalogs/battle-outfits.ts';
+import { battleOutfit, outfitName } from '../../../content/raid/catalogs/battle-outfits.ts';
 import type { RaidEntry, RoomError } from '../../../platform/photon/raid-room.ts';
 
 export function createRaidLobby(
@@ -192,24 +193,25 @@ export function createRaidLobby(
     const card = document.createElement('button');
     card.type = 'button';
     addPickFace(card, hero);
-    const taken = document.createElement('small');
-    taken.append(uiIcon('check'));
-    taken.setAttribute('aria-hidden', 'true');
-    const badge =
-      heroKit(hero) !== hero
-        ? 'borrowedKit'
-        : PRACTICE_HERO_IDS.some((id) => id === hero)
-          ? 'practiceRunner'
-          : undefined;
-    card.append(taken);
-    card.onclick = () => {
-      if (seats.find((s) => s.actor === self)?.hero) return;
-      preview = hero;
-      loadout.show(hero, false);
-      changePreference();
-    };
+    const available = isOriginalRaidHero(hero);
+    const marker = document.createElement('small');
+    marker.setAttribute('aria-hidden', 'true');
+    if (available) {
+      marker.append(uiIcon('check'));
+      card.onclick = () => {
+        if (card.disabled) return;
+        preview = hero;
+        loadout.show(hero, false);
+        changePreference();
+      };
+    } else {
+      card.disabled = true;
+      card.classList.add('unavailable-runner');
+      marker.textContent = t('pickUnavailable');
+    }
+    card.append(marker);
     cards.append(card);
-    return { hero, card, taken, badge } as const;
+    return { hero, card, marker, available };
   });
   function paint() {
     const own = seats.find((s) => s.actor === self);
@@ -228,6 +230,7 @@ export function createRaidLobby(
     loadout.show(preview, !!mine, own?.outfit, own?.rageLoadout);
     const selectedOutfit = battleOutfit(preview, loadout.outfit());
     setRunnerArt(portrait, preview, false, selectedOutfit);
+    const locale = getLocale();
     for (const [i, { item, team, name, runner, image, state, ready }] of seatViews.entries()) {
       const seat = seats[i];
       const ownSeat = seat?.actor === self;
@@ -238,27 +241,29 @@ export function createRaidLobby(
       if (current) item.setAttribute('aria-current', 'step');
       else item.removeAttribute('aria-current');
       name.textContent = ownSeat ? team + ' · ' + t('you') : team;
-      runner.textContent = hero ? t(hero) : text;
       runner.classList.toggle('seat-runner-name', !!hero);
       if (hero) {
-        setRunnerArt(
-          image,
-          hero,
-          true,
-          ownSeat ? selectedOutfit : battleOutfit(hero, seat?.outfit),
-        );
+        const outfit = ownSeat ? selectedOutfit : battleOutfit(hero, seat?.outfit);
+        const skin = outfit && outfit.skin !== 'default' ? outfitName(outfit, locale) : '';
+        const label = skin ? (locale === 'ko' ? skin : skin + ' ' + t(hero)) : t(hero);
+        runner.textContent = runner.title = label;
+        setRunnerArt(image, hero, true, outfit);
         image.classList.toggle('tentative-art', !seat?.hero);
         if (!image.parentNode) item.prepend(image);
-      } else image.remove();
+      } else {
+        runner.textContent = text;
+        runner.removeAttribute('title');
+        image.remove();
+      }
       if (seat?.hero) {
         if (state.firstChild !== ready) state.replaceChildren(ready);
       } else state.textContent = hero ? text : '';
     }
-    for (const { hero, card, taken, badge } of choices) {
+    for (const { hero, card, marker, available } of choices) {
       const occupied = seats.some((s) => s.hero === hero && s.actor !== self);
-      card.disabled = occupied || (!!mine && hero !== mine);
-      taken.hidden = !occupied;
-      const status = occupied ? t('pickTaken') : badge ? t(badge) : '';
+      card.disabled = !available || occupied || (!!mine && hero !== mine);
+      marker.hidden = available && !occupied;
+      const status = available ? (occupied ? t('pickTaken') : '') : t('pickUnavailable');
       card.title = status ? t(hero) + ' · ' + status : t(hero);
       card.setAttribute('aria-label', card.title);
       card.setAttribute('aria-pressed', String(hero === preview));
@@ -541,7 +546,9 @@ export function createRaidLobby(
         } else status.textContent = roomStatus;
       }
       start.textContent = t(soloRoom ? 'startSoloRoom' : 'startRound');
-      start.disabled = soloRoom ? !seats[0]?.hero : !isRaidRoster(seats);
+      start.disabled = soloRoom
+        ? !isOriginalRaidHero(seats[0]?.hero)
+        : !isPlayableRaidRoster(seats);
       start.hidden = quickMatch || !isHost || start.disabled;
       choose.hidden = !start.hidden;
     },

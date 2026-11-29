@@ -1,4 +1,9 @@
-import { HERO_IDS, type RaidHero } from '../heroes/hero-id.ts';
+import {
+  HERO_IDS,
+  ORIGINAL_HERO_IDS,
+  isOriginalRaidHero,
+  type RaidHero,
+} from '../heroes/hero-id.ts';
 import { battleOutfit } from '../../../content/raid/catalogs/battle-outfits.ts';
 import {
   draftSkinOption,
@@ -19,12 +24,13 @@ import {
 export { pickTimeMs, readyTimeMs };
 
 export function practiceRoster(hero: RaidHero): RaidHero[] {
-  const start = HERO_IDS.findIndex((id) => id === hero) + 1;
+  const runner = isOriginalRaidHero(hero) ? hero : ORIGINAL_HERO_IDS[0];
+  const start = ORIGINAL_HERO_IDS.indexOf(runner) + 1;
   const bots = Array.from(
     { length: RAID_ROOM_CAPACITY - 1 },
-    (_, offset) => HERO_IDS[(start + offset) % HERO_IDS.length]!,
+    (_, offset) => ORIGINAL_HERO_IDS[(start + offset) % ORIGINAL_HERO_IDS.length]!,
   );
-  return [hero, ...bots];
+  return [runner, ...bots];
 }
 
 export interface DraftSeat {
@@ -60,10 +66,11 @@ export function nextDraftClock(seats: DraftSeat[], previous: DraftClock | null, 
 
 export function timeoutPick(seats: DraftSeat[], actor: number) {
   const seat = seats.find((s) => s.actor === actor);
-  if (seat?.preferred && applyPick(seats, actor, seat.preferred, seat.outfit, seat.rageLoadout))
+  if (!seat) return;
+  if (seat.preferred && applyPick(seats, actor, seat.preferred, seat.outfit, seat.rageLoadout))
     return;
-  const hero = HERO_IDS.find((id) => !seats.some((s) => s.hero === id));
-  applyPick(seats, actor, hero);
+  const hero = ORIGINAL_HERO_IDS.find((id) => !seats.some((s) => s.hero === id));
+  if (applyPick(seats, actor, hero)) delete seat.preferred;
 }
 
 export function applyTurnPick(
@@ -142,10 +149,23 @@ export function isRaidRoster(value: unknown): value is RaidSeat[] {
   );
 }
 
+function hasOriginalDraftChoices(seats: readonly DraftSeat[]) {
+  return seats.every(
+    ({ hero, preferred }) =>
+      (hero === null || isOriginalRaidHero(hero)) &&
+      (preferred === undefined || isOriginalRaidHero(preferred)),
+  );
+}
+
+export function isPlayableRaidRoster(value: unknown): value is RaidSeat[] {
+  return isRaidRoster(value) && hasOriginalDraftChoices(value);
+}
+
 export function readDraftSnapshot(value: unknown, now: number) {
   if (!value || typeof value !== 'object' || !('seats' in value) || !isDraft(value.seats))
     return null;
   const seats = value.seats;
+  if (!hasOriginalDraftChoices(seats)) return null;
   if (!('turn' in value) || !('remaining' in value)) return null;
   const { turn, remaining } = value;
   if (seats.length === 1)
@@ -183,7 +203,7 @@ export function applyPick(
   if (
     !seat ||
     (hero !== null &&
-      (!isHero(hero) ||
+      (!isOriginalRaidHero(hero) ||
         seat.hero !== null ||
         seats.some((s) => s.hero === hero) ||
         (rageLoadout !== undefined && !isBattleLoadout(hero, rageLoadout)) ||
@@ -205,7 +225,8 @@ export function applyPick(
 }
 
 export function readDraftChoice(value: unknown) {
-  if (!value || typeof value !== 'object' || !('hero' in value) || !isHero(value.hero)) return null;
+  if (!value || typeof value !== 'object' || !('hero' in value) || !isOriginalRaidHero(value.hero))
+    return null;
   const outfit = 'outfit' in value ? value.outfit : undefined;
   if (outfit !== undefined && (typeof outfit !== 'string' || !battleOutfit(value.hero, outfit)))
     return null;

@@ -17,6 +17,11 @@ export const ORIGINAL_HERO_IDS = [
   'vallet',
   'freesia',
 ] as const;
+type OriginalRaidHero = (typeof ORIGINAL_HERO_IDS)[number];
+export function isOriginalRaidHero(value: unknown): value is OriginalRaidHero {
+  return ORIGINAL_HERO_IDS.some((hero) => hero === value);
+}
+
 export const PRACTICE_HERO_IDS = ['rend', 'bastion', 'rime'] as const;
 export const KIT_IDS = [...ORIGINAL_HERO_IDS, ...PRACTICE_HERO_IDS] as const;
 export type HeroKit = (typeof KIT_IDS)[number];

@@ -1,6 +1,10 @@
 import { raidText as t } from '../../../content/locales/run-and-raid.ts';
 import { uiText } from '../../../content/locales/ui.ts';
-import { HERO_IDS, type RaidHero } from '../../../game/raid/heroes/hero-id.ts';
+import {
+  ORIGINAL_HERO_IDS,
+  isOriginalRaidHero,
+  type RaidHero,
+} from '../../../game/raid/heroes/hero-id.ts';
 import type { RaidView } from '../../../game/raid/raid-view.ts';
 import { button, element } from '../../../ui/elements.ts';
 import { uiIcon } from '../../../ui/icons.ts';
@@ -17,9 +21,9 @@ export function createRaidTrainingHud(
   const label = element('label', panel);
   element('span', label, t('trainingChangeHero'));
   const select = element('select', label);
-  for (const hero of HERO_IDS) element('option', select, t(hero)).value = hero;
+  for (const hero of ORIGINAL_HERO_IDS) element('option', select, t(hero)).value = hero;
   select.onchange = () => {
-    changeHero(select.value as RaidHero);
+    if (isOriginalRaidHero(select.value)) changeHero(select.value);
     select.blur();
   };
   // Keep directional keys and Space available to the native select and the exit button.

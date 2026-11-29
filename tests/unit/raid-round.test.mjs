@@ -6,7 +6,7 @@ import {
   battleOutfit,
   outfitCatalog,
 } from '../../src/content/raid/catalogs/battle-outfits.ts';
-import { HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
+import { HERO_IDS, isOriginalRaidHero } from '../../src/game/raid/heroes/hero-id.ts';
 import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
 import { HEROES, RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
@@ -14,6 +14,7 @@ import { applyCrowdControl, stun } from '../../src/game/raid/combat/raid-control
 import { RAID_PING_VISIBLE_TICKS } from '../../src/game/raid/raid-rules.ts';
 import {
   isRaidRoster,
+  isPlayableRaidRoster,
   applyPick,
   applyTurnPick,
   nextDraftClock,
@@ -480,27 +481,34 @@ test('online turns follow the numbered seats; other players can preview but cann
   assert.equal(nextDraftClock(seats, clock, 3000).actor, 7);
 });
 
-test('only mapped appearances enter a match and a timed-out pick keeps its own valid outfit', () => {
+test('only original runners use mapped outfits in the draft and timeouts keep eligible outfits', () => {
   for (const item of battleOutfits) {
     const hero = item.group;
     assert.ok(HERO_IDS.includes(hero));
     assert.equal(battleOutfit(hero, item.id)?.model, item.model);
+    if (!isOriginalRaidHero(hero)) {
+      assert.equal(readDraftChoice({ hero, outfit: item.id }), null);
+      continue;
+    }
     assert.deepEqual(readDraftChoice({ hero, outfit: item.id }), { hero, outfit: item.id });
     const seats = [
       { actor: 1, hero: null, preferred: hero, outfit: item.id },
-      { actor: 2, hero: 'rend' },
+      { actor: 2, hero: hero === 'hammer' ? 'longshot' : 'hammer' },
     ];
     timeoutPick(seats, 1);
-    assert.ok(isRaidRoster(seats));
+    assert.ok(isPlayableRaidRoster(seats));
     assert.equal(seats[0].outfit, item.id);
   }
   const seats = [
-    { actor: 1, hero: 'bird' },
-    { actor: 2, hero: null, preferred: 'bird', outfit: 'bird/bigbird#default' },
+    { actor: 1, hero: 'jade' },
+    { actor: 2, hero: null, preferred: 'bird', outfit: 'bird/default' },
   ];
+  assert.equal(readDraftSnapshot({ seats, turn: 2, remaining: 100 }, 0), null);
+  assert.equal(isPlayableRaidRoster([seats[0], { ...seats[1], hero: 'bird' }]), false);
   timeoutPick(seats, 2);
-  assert.ok(isRaidRoster(seats));
+  assert.equal(seats[1].hero, 'hammer');
   assert.equal(seats[1].outfit, undefined);
+  assert.ok(isPlayableRaidRoster(seats));
   for (const item of outfitCatalog.filter((item) => !item.playable)) {
     const hero = item.group === 'base' ? 'bird' : item.group;
     assert.equal(battleOutfit(hero, item.id), undefined);
@@ -509,11 +517,11 @@ test('only mapped appearances enter a match and a timed-out pick keeps its own v
   for (const outfit of [
     'base/witchdoctor',
     'bird/bigbird#default',
-    'hammer/doomguard',
+    'kali/nurse',
     'https://example.com/test.glb',
     42,
   ])
-    assert.equal(readDraftChoice({ hero: 'bird', outfit }), null);
+    assert.equal(readDraftChoice({ hero: 'hammer', outfit }), null);
 });
 test('timeouts use the preview if free and preserve the active turn across joins and host changes', () => {
   let seats = draftMembers([], [5, 8, 15]);
