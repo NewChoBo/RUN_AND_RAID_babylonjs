@@ -139,4 +139,11 @@ test('the first graphics preset follows the primary pointer and a saved choice o
   coarse = false;
   const desktop = await import('../../src/platform/browser/device/battle-settings.ts?mouse');
   assert.equal(desktop.graphicsQuality(), 'high');
+  coarse = true;
+  values.set('run-and-raid.graphics', 'ultra');
+  const migrated =
+    await import('../../src/platform/browser/device/battle-settings.ts?retired-ultra');
+  assert.deepEqual(migrated.graphicsLevels, ['low', 'medium', 'high']);
+  assert.equal(migrated.graphicsQuality(), 'high');
+  assert.equal(values.get('run-and-raid.graphics'), 'high');
 });

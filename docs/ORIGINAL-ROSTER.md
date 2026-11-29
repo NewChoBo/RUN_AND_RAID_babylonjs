@@ -101,6 +101,23 @@
 
 Telegram 원본과 작업 사본의 SHA-256은 일치한다. 3ds Max 2027.3에서 연 원본에는 지오메트리 17개가 있으며, 30fps의 0~100프레임을 매 프레임 검사했을 때 월드 좌표의 정점 이동은 없었다. 장면에서 비트맵 참조는 발견되지 않았다. `Tube001`, `Box002`, `Tube003`에는 현재 환경에서 읽지 못한 수정자가 남아 있고 로드 로그에는 `TurboSmooth Pro.dlm` 누락이 기록됐다. 원작 탑승자의 도색과 동작은 미확인이다.
 
+복각판의 마차 탑승자는 원작자가 제공한 이 장면의 `Shaman1` 몸통을 사용한다. 머리·팔·다리의 편측 메시 `Object031`, `Object029`, `Object030`은 반전해서 양쪽을 구성했다. 원본 `Box001` 가면은 제공받은 GLB에 보존되어 있다. 플레이판에서는 새로 모델링한 판재 가면, 지팡이, 리그와 방전 동작을 사용한다. [보스 동작과 번개 타이밍](BOSS-LIGHTNING.md#복각판과의-차이)
+
+스위프트 경기 2:51.65~2:53.98과 9월 커스텀 경기 2:28.05~2:30.90의 연속 프레임을 확인했다. 마차 뒤의 붉은 탑승자는 몸을 낮춘 채 몸통과 가면이 짧게 흔들리고, 긴 창대는 대체로 세워 든다. 주자의 공격과 방전 광량이 겹치는 장면이 있어 손목 궤적이나 정확한 시전 프레임을 구분하기 어렵다. 복각판은 굽힌 대기 자세, 짧은 몸통 반동, 손에 붙은 창대의 작은 기울기를 적용했다. [스위프트 2:51](https://www.youtube.com/watch?v=jSlFzUSup7s&t=171s) · [9월 커스텀 2:28](https://www.youtube.com/watch?v=nPybwaB1OBk&t=148s)
+
+ImageGen으로 다듬은 첫 콘셉트를 참고해 탑승자 몸의 배율을 이전의 74%로 줄였다. 가면은 참고 도면을 바탕으로 Blender에서 세로로 긴 판재로 만들었다. 위쪽은 가운데를 깊게 파고 양쪽을 둥글게 올렸다. 붉은 면 위에는 노란 눈과 상아색 이빨 무늬를 그렸다. 눈 가장자리에는 물감이 흘러내린 자국을, 붉은 면에는 도장이 벗겨진 자국을 넣었다. 정면의 철 띠, 뒤쪽의 나무 덧대기 두 줄과 리벳은 판재에 붙는 별도 메시로 만들었다. 마차 뒤에는 붉은 철 띠를 두른 경사 발판과 휜 철제 가드가 있고, 적재함에는 철탄과 붉은 깃발이 있다. [초기 마차 탑승자 콘셉트 아트](images/witchdoctor-concept.png)
+
+나무판 중앙은 주자 쪽으로 볼록하고 양옆은 머리 쪽으로 감긴다. 철 띠와 뒤쪽 덧대기도 같은 곡률을 따른다. 가면을 위로 올리고 머리를 안쪽으로 내려, 주자가 마차를 쫓을 때 패인 윗변 위로 정수리가 드러나지 않게 했다.
+
+`uv run --no-project --python 3.13 --with bpy==5.3.0 --with pillow==11.1.0 python tools/assets/build_wagon_mask.py`로 가면을 생성한다. 편집용 `.blend`는 `.asset-work/wagon-mask/`에 저장된다. [게임용 가면 GLB](../public/assets/raid/arena/models/witchdoctor-mask.glb)
+
+<details>
+<summary>콘셉트 아트 생성 프롬프트</summary>
+
+Use case: precise-object-edit. Revise the supplied fantasy wagon-rider concept sheet into a softer, much shorter, slightly cute version for the same video-game character. Retain the two views, paper background, paint texture, earthy palette, low-poly fantasy treatment, olive skin, brown leather, and its tall wooden pole with a weathered ochre cloth strip. Change its proportions substantially: shorten the goblin itself, especially the legs and trunk, and make the red mask even wider and taller relative to the creature. It is a broad, almost rectangular red plank with clipped corners and a fairly flat lower edge, just slightly narrower at the bottom. Its surface should overlap the shoulders and cover almost the entire torso to the waist, so the creature reads as a cute, compact masked rider with only its short arms, feet, and hints of clothing peeking out around it. Maintain a forward hunch without making it look frail. On the lower rim, show a restrained row of pale, rounded, tooth-shaped carved pieces, as trim on the mask. Put a few faded ochre geometric patches near the upper corners, and keep the little sleepy round eyes and tiny smile low-contrast, almost lost in the warm red paint. A friendly, curious impression and broad mask silhouette are more important than facial detail. Preserve the wooden deck swatch and optional mask close-up, use the same proportions and placement in both views. No lettering, sharp grinning teeth, menacing eyes, big crystal or other prop changes.
+
+</details>
+
 ## 모델과 모션
 
 17명 모두 기본 GLB에 달리기·걷기·점프·쓰러짐·평타·스킬 1~4가 들어 있다. 별도 걷기 소스가 없을 때에는 대응하는 이동 장면을 원본 시간으로 재생한다. 호프의 점프는 상승·하강 장면을 이었고, 매그너스의 방패 돌진·달리기·평타·점프는 별도 원본 클립을 사용한다. 매그너스의 2번 몸짓에는 방패 공격 장면을 대용했다. 궁극기 분노, 스킨별 누락 텍스처 및 일부 모션은 기본 모델의 출전 여부와 별도로 관리한다. [원본 편집 파일과 변환 절차](PLAYER-ASSETS.md)

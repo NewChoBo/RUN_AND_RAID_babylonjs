@@ -15,3 +15,10 @@ Poly Haven은 해당 모델·텍스처의 수정, 상업적 사용, 재배포 �
 변형: glTF의 기하를 Unity의 좌표계·UV 원점으로 변환하고 바닥 기준 단위 크기로 정규화한 `WornBookshelf.asset`을 생성했다. 책장에는 512px 가져오기 제한과 무광의 따뜻한 색조를 사용하고, 마루는 1K 색상·512px 약한 노멀을 사용한다. 원본 이미지 바이트는 수정하지 않았다. 금속·거칠기·변위·8K 맵은 사용하지 않는다. 변환 도구는 `Tools/Prepare-LibraryEnvironment.mjs`다.
 
 Unity 씬의 기존 가구 앵커를 사용하며, 서가·바닥 충돌과 상호작용은 기존 오브젝트가 담당한다. 기존 Kenney 가구·책·캐릭터의 출처는 해당 팩의 `License.txt`에 별도로 보존한다. 이 문서는 Poly Haven 파일과 그 파생물에 대한 기록이다.
+
+## 런앤레이드 마차
+
+- Weathered Planks — Dimitrios Savva(촬영), Dario Barresi(가공). [원본 에셋](https://polyhaven.com/a/weathered_planks)
+- Metal Plate 02 — Rob Tuytel. [원본 에셋](https://polyhaven.com/a/metal_plate_02)
+
+두 에셋은 CC0이다. 색상과 모랫빛을 조정해 1,024px WebP로 배포한다. 그래픽 상에서는 512px 노멀과 앰비언트 오클루전·거칠기·금속도를 한 장에 담은 맵을 추가로 사용한다. [Poly Haven 라이선스](https://polyhaven.com/license)

@@ -58,7 +58,11 @@ export const {
 } = createVolumePreference('run-and-raid.audio.music', 35);
 
 const graphicsKey = 'run-and-raid.graphics';
-const stored = read(graphicsKey);
+let stored = read(graphicsKey);
+if (stored === 'ultra') {
+  stored = 'high';
+  write(graphicsKey, stored);
+}
 const qualityListeners = new Set<(level: GraphicsLevel) => void>();
 let quality: GraphicsLevel =
   graphicsLevels.find((level) => level === stored) ??

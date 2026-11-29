@@ -1,4 +1,4 @@
-import { RAID_HZ, WAGON } from '../raid-rules.ts';
+import { RAID_HZ, RAID_LOCOMOTION, WAGON } from '../raid-rules.ts';
 import type { RaidPoint } from '../raid-view.ts';
 
 // The rear and front wheels extend beyond the bed. Coordinates are horizontal road metres.
@@ -8,14 +8,25 @@ const centerZ = WAGON.z + 1;
 const laneOffsets = [0, 0, 1.8, 1.8, -1.8, -1.8, 0] as const;
 const legTicks = 3 * RAID_HZ;
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
+const legPhase = (tick: number) => (Math.max(0, tick) / legTicks) % (laneOffsets.length - 1);
 
 /** The match clock drives simulation, replay and fractional render frames along the same path. */
 export function wagonCenter(tick: number): RaidPoint {
-  const phase = (Math.max(0, tick) / legTicks) % (laneOffsets.length - 1);
+  const phase = legPhase(tick);
   const leg = Math.floor(phase);
   const t = phase - leg;
   const blend = t * t * (3 - 2 * t);
   return { x: laneOffsets[leg]! + (laneOffsets[leg + 1]! - laneOffsets[leg]!) * blend, z: centerZ };
+}
+
+/** Heading in the road frame. The wagon advances even though its chase-frame Z stays fixed. */
+export function wagonHeading(tick: number) {
+  const phase = legPhase(tick);
+  const leg = Math.floor(phase);
+  const t = phase - leg;
+  const lateralSpeed =
+    (laneOffsets[leg + 1]! - laneOffsets[leg]!) * 6 * t * (1 - t) * (RAID_HZ / legTicks);
+  return Math.atan2(lateralSpeed, RAID_LOCOMOTION.roadMetresPerSecond);
 }
 
 export function wagonContact(from: RaidPoint, tick: number): RaidPoint {

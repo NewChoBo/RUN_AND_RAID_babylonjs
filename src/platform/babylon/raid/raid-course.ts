@@ -1,6 +1,7 @@
 import {
   Color3,
   Color4,
+  ColorCurves,
   DirectionalLight,
   FreeCamera,
   HemisphericLight,
@@ -11,6 +12,7 @@ import {
   type AbstractEngine,
 } from '@babylonjs/core';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
+import { RAID_COURSE_LIGHTING } from '../../../content/raid/arena/course-lighting.ts';
 import { createRaidEndingView, raidVisualRunnerPosition } from './arena/raid-ending-view.ts';
 import { presentRaidTakeoffs } from '../../../features/raid/battle/raid-jump-view.ts';
 import { createRaidWagonVisual } from './arena/raid-wagon-visual.ts';
@@ -45,8 +47,6 @@ import { raidAimFacing } from '../../../game/raid/movement/raid-facing.ts';
 import { pickRaidGroundAim } from '../../../features/raid/aim/raid-ground-aim.ts';
 import { createRaidCauseway } from './arena/raid-causeway.ts';
 import { createRaidHorizon } from './arena/raid-horizon.ts';
-import { loadInkApparition } from '../chapter/chapter-creatures.ts';
-import { RAID_COUNTERS } from '../../../game/raid/arena/raid-boss.ts';
 import { wagonCenter } from '../../../game/raid/arena/wagon.ts';
 import {
   RAID_BASIC_HALF_ANGLE,
@@ -97,19 +97,25 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   // Gameplay picks its own target bodies after the HUD has handled the gesture.
   scene.skipPointerMovePicking = scene.skipPointerDownPicking = scene.skipPointerUpPicking = true;
   scene.clearColor = new Color4(0.49, 0.72, 0.87, 1);
+  const lighting = RAID_COURSE_LIGHTING;
+  const curves = new ColorCurves();
+  curves.globalSaturation = lighting.saturation;
+  scene.imageProcessingConfiguration.colorCurves = curves;
+  scene.imageProcessingConfiguration.colorCurvesEnabled = true;
+  scene.imageProcessingConfiguration.contrast = lighting.contrast;
   scene.fogMode = Scene.FOGMODE_LINEAR;
-  scene.fogColor = new Color3(0.63, 0.72, 0.77);
+  scene.fogColor = new Color3(...lighting.fog.color);
   const camera = new FreeCamera('chase camera', new Vector3(0, 6.7, -12), scene);
   camera.fov = RAID_CAMERA.fov;
   camera.minZ = RAID_CAMERA.near;
   camera.maxZ = RAID_CAMERA.far;
   const fill = new HemisphericLight('canyon skylight', Vector3.Up(), scene);
-  fill.diffuse = new Color3(0.85, 0.89, 0.94);
-  fill.groundColor = new Color3(0.32, 0.26, 0.19);
-  fill.intensity = 0.83;
+  fill.diffuse = new Color3(...lighting.fill.color);
+  fill.groundColor = new Color3(...lighting.fill.ground);
+  fill.intensity = lighting.fill.intensity;
   const sun = new DirectionalLight('low warm sidelight', new Vector3(0.55, -0.9, 0.32), scene);
-  sun.diffuse = new Color3(1, 0.91, 0.73);
-  sun.intensity = 0.93;
+  sun.diffuse = new Color3(...lighting.sun.color);
+  sun.intensity = lighting.sun.intensity;
   const shadows = createRaidSunShadows(sun);
   const stopObservingQuality = observeGraphicsQuality((quality) => {
     setRaidSurfaceQuality(scene, quality);
@@ -120,18 +126,10 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     red = raidMaterial(scene, 'rival ward', '#ff667a', 0.65);
   const { ground, gate, update: drawCauseway } = createRaidCauseway(scene);
   const horizon = createRaidHorizon(scene, gate);
-  const wagon = createRaidWagonVisual(scene, red, shadows);
-  let boss: Awaited<ReturnType<typeof loadInkApparition>> | undefined;
-  // A missing decorative model must not prevent joining a running match.
-  void loadInkApparition(scene, wagon.commander).then(
-    (model) => {
-      if (scene.isDisposed) return;
-      boss = model;
-      // The animated cloak and fingers share the wagon's target and one inexpensive pick volume.
-      wagon.addCommanderTarget();
-    },
-    () => wagon.commander.setEnabled(false),
-  );
+  const wagon = createRaidWagonVisual(scene, shadows);
+  void wagon.loadCommander().catch(() => {
+    // Keep the temporary rig if the optional asset cannot be loaded.
+  });
   const alliedBodies: RaidTargetBody[] = [];
   const rivalBodies: RaidTargetBody[] = [];
   const shadowMat = raidMaterial(scene, 'runner contact shade', '#1a1b23');
@@ -258,7 +256,19 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
       Math.max(0, 1 - (frameTick - lastHit) / 3) * (reducedMotion.matches ? 0.22 : 0.65);
     const wreckTicks = match.result?.reason === 'destruction' ? endingTicks : undefined;
     const wagonActive = raidHasWagon(match);
-    if (wagonActive) wagon.draw(carriage, roadTick, flash, wreckTicks);
+    if (wagonActive) {
+      wagon.draw(carriage, roadTick, flash, wreckTicks, reducedMotion.matches);
+      wagon.drawCommander(wreckTicks === undefined ? frameTick : roadTick, view.hazard, {
+        reducedMotion: reducedMotion.matches,
+        idleTick:
+          wreckTicks !== undefined
+            ? roadTick
+            : waitingSeconds === undefined
+              ? frameTick
+              : waitingSeconds * RAID_HZ,
+        hitAge: (wreckTicks === undefined ? frameTick : roadTick) - lastHit,
+      });
+    }
     const positions = view.runners.map((r) => raidVisualRunnerPosition(r, subtick, !!ending));
     const runnerPosition = ending
       ? raidVisualRunnerPosition(match.runners[slot]!, 0, true)
@@ -342,25 +352,8 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     drawFroze(view, positions, subtick, localTeam, reducedMotion.matches);
     drawHammer(view, subtick, reducedMotion.matches);
     drawStatus(view, positions, subtick, localTeam, barHeight, reducedMotion.matches);
-    drawTeamPings(view, positions, subtick, slot, barHeight, carriage, boss ? 5.85 : 4.4);
+    drawTeamPings(view, positions, subtick, slot, barHeight, carriage, wagon.markerHeight);
     const hazard = view.hazard;
-    if (boss && wagonActive && wreckTicks === undefined) {
-      const elapsed = hazard ? view.tick + subtick - hazard.startedAt : 0;
-      const timing = hazard && RAID_COUNTERS[hazard.kind];
-      const windupTicks = hazard?.windupTicks ?? timing?.windup ?? 0;
-      const activeTicks = hazard?.activeTicks ?? timing?.active ?? 0;
-      const winding = elapsed < windupTicks;
-      const releasing = elapsed < windupTicks + activeTicks;
-      boss.pose(dt, false, 0, {
-        kind: 'ranged',
-        phase: winding ? 'windup' : releasing ? 'recovery' : 'ready',
-        progress: winding
-          ? elapsed / windupTicks
-          : releasing
-            ? (elapsed - windupTicks) / activeTicks
-            : 0,
-      });
-    }
     drawCounter(hazard, subtick, ending ? 0 : subtick, reducedMotion.matches);
     if (!match.result) {
       const goal = player.respawn ? 0 : raidAimPullback(aimKind);
@@ -381,8 +374,8 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
         : 0;
     // Keep the wagon readable when the runner brakes far behind it.
     const fogOffset = pullback + Math.max(0, carriage.z - runnerPosition.z - 36);
-    scene.fogStart = 31 + fogOffset;
-    scene.fogEnd = 115 + fogOffset;
+    scene.fogStart = lighting.fog.startMetres + fogOffset;
+    scene.fogEnd = lighting.fog.endMetres + fogOffset;
     camera.position.copyFromFloats(pose.eye.x, pose.eye.y + lift, pose.eye.z);
     look.set(pose.look.x, pose.look.y + lift, pose.look.z);
     camera.setTarget(look);

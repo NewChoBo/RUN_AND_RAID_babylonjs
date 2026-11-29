@@ -4,6 +4,7 @@ import {
   type DirectionalLight,
   type TransformNode,
 } from '@babylonjs/core';
+import { RAID_COURSE_LIGHTING } from '../../../../content/raid/arena/course-lighting.ts';
 import { RAID_REAR_Z } from '../../../../game/raid/movement/runner-motion.ts';
 import { WAGON } from '../../../../game/raid/raid-rules.ts';
 
@@ -37,12 +38,14 @@ export function createRaidSunShadows(sun: DirectionalLight) {
     setEnabled(enabled: boolean) {
       if (enabled === !!generator) return;
       if (enabled) {
-        generator = new ShadowGenerator(1024, sun);
-        // The road can keep its previous shader while a quality change compiles.
-        // Poisson filtering samples ordinary textures throughout that transition.
-        generator.usePoissonSampling = true;
-        generator.bias = 0.0003;
-        generator.darkness = 0.16;
+        const { mapSize, depthBias, darkness } = RAID_COURSE_LIGHTING.sun.shadow;
+        const { maxTextureSize } = sun.getScene().getEngine().getCaps();
+        generator = new ShadowGenerator(Math.min(mapSize, maxTextureSize), sun);
+        // Babylon falls back to Poisson sampling on devices without shadow samplers.
+        generator.usePercentageCloserFiltering = true;
+        generator.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
+        generator.bias = depthBias;
+        generator.darkness = darkness;
         refresh();
       } else {
         generator?.dispose();
