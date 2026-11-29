@@ -23,9 +23,10 @@ export interface RaidRecordSummary {
   result: NonNullable<RaidView['result']>;
   damage: readonly [number, number];
   runners: readonly RunnerRecord[];
+  replayVersion: number | null;
   replayAvailable: boolean;
 }
-type StoredSummary = Omit<RaidRecordSummary, 'replayAvailable'> & { replayVersion: number | null };
+type StoredSummary = Omit<RaidRecordSummary, 'replayAvailable'>;
 
 const dbName = 'run-and-raid.history';
 const summaries = 'summaries';
@@ -68,8 +69,8 @@ function isSummary(value: unknown): value is StoredSummary {
   );
 }
 
-function displaySummary({ replayVersion, ...summary }: StoredSummary): RaidRecordSummary {
-  return { ...summary, replayAvailable: isSupportedRaidReplayVersion(replayVersion) };
+function displaySummary(summary: StoredSummary): RaidRecordSummary {
+  return { ...summary, replayAvailable: isSupportedRaidReplayVersion(summary.replayVersion) };
 }
 
 function openHistory(): Promise<IDBDatabase> {

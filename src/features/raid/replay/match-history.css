@@ -133,6 +133,10 @@
 .history-action:disabled {
   opacity: 0.65;
 }
+.history-replay-version {
+  display: block;
+  margin-block-end: 0.25em;
+}
 .history-actions {
   display: flex;
   flex-wrap: wrap;

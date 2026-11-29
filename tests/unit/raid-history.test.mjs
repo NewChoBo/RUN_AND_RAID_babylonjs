@@ -54,6 +54,7 @@ test('the archive keeps the score of an older rules version and ignores malforme
     { ...record('invalid', null), runners: [] },
     { ...record('missing runner', null), runners: new Array(4) },
     record('current', RAID_REPLAY_VERSION),
+    record('future', RAID_REPLAY_VERSION + 1),
     record('score-only', null),
   ];
   let tapeReads = 0;
@@ -87,12 +88,13 @@ test('the archive keeps the score of an older rules version and ignores malforme
   });
   const history = await listRaidRecords();
   assert.deepEqual(
-    history.map(({ id, replayAvailable }) => [id, replayAvailable]),
+    history.map(({ id, replayVersion, replayAvailable }) => [id, replayVersion, replayAvailable]),
     [
-      ['score-only', false],
-      ['current', true],
-      ['first-release', true],
-      ['old', false],
+      ['score-only', null, false],
+      ['future', RAID_REPLAY_VERSION + 1, false],
+      ['current', RAID_REPLAY_VERSION, true],
+      ['first-release', 39, true],
+      ['old', 38, false],
     ],
   );
   assert.equal(tapeReads, 0);
@@ -164,6 +166,7 @@ test('a failed replay write retries the score sheet and evicts the same game fro
   };
   const summary = await saveRaidRecord(view, 0, 'practice', [], tape);
   assert.equal(summary.replayAvailable, false);
+  assert.equal(summary.replayVersion, null);
   assert.deepEqual(summary.result, view.result);
   assert.deepEqual(erased, [['game-0'], ['game-0']]);
   assert.equal(closed.length, 2);

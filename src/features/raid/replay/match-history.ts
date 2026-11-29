@@ -2,6 +2,7 @@ import { getLocale } from '../../../content/locales/locale.ts';
 import { raidText } from '../../../content/locales/run-and-raid.ts';
 import { uiText } from '../../../content/locales/ui.ts';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
+import { RAID_REPLAY_VERSION } from '../../../game/raid/raid-version.ts';
 import type { RaidReplaySource } from '../../../game/raid/replay/raid-replay.ts';
 import {
   decodeRaidReplayFile,
@@ -99,6 +100,18 @@ function addRecord(
   const mode = raidText(record.mode === 'practice' ? 'solo' : 'online');
   const playedAt = date.format(record.endedAt) + ' ' + clock.format(record.endedAt);
   const duration = matchClock(Math.floor(record.ticks / RAID_HZ));
+  const version = record.replayVersion;
+  const versionLabel =
+    version === null
+      ? ''
+      : uiText(
+          version === RAID_REPLAY_VERSION
+            ? 'historyReplayCurrent'
+            : version < RAID_REPLAY_VERSION
+              ? 'historyReplayOlder'
+              : 'historyReplayNewer',
+          { version },
+        );
   function showDetails() {
     detailHeading.textContent = name + ' · ' + raidText(outcome);
     details.querySelector('header p')!.textContent = [
@@ -106,7 +119,10 @@ function addRecord(
       mode,
       duration,
       raidText(record.result.reason === 'time' ? 'timeUp' : 'destruction'),
-    ].join(' · ');
+      versionLabel,
+    ]
+      .filter(Boolean)
+      .join(' · ');
     detailTable(
       record.runners.map((member, slot) => ({ ...member, slot, team: slot < 2 ? 0 : 1 })),
       record.damage,
@@ -141,6 +157,7 @@ function addRecord(
   row.insertCell().textContent = duration;
   row.insertCell().textContent = [runner.kills, runner.deaths, runner.assists].join(' / ');
   const playback = row.insertCell();
+  if (versionLabel) element('small', playback, versionLabel).className = 'history-replay-version';
   if (record.replayAvailable) {
     const actions = element('div', playback);
     actions.className = 'history-actions';
