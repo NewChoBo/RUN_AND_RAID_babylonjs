@@ -10,21 +10,23 @@ export const RAID_LANDING_IMPACT_VERSION = 52;
 export const RAID_RULES_VERSION = RAID_LANDING_IMPACT_VERSION;
 export const RAID_REPLAY_VERSION = RAID_RULES_VERSION;
 
+const supportedRaidReplayVersions: ReadonlySet<number> = new Set([
+  39,
+  40,
+  41,
+  42,
+  43,
+  44,
+  RAID_CAST_TIMING_VERSION,
+  RAID_Q_RELEASE_VERSION,
+  RAID_LOADOUT_VERSION,
+  RAID_PASSIVES_VERSION,
+  RAID_STEERING_CAST_VERSION,
+  RAID_REVERSE_MOVEMENT_VERSION,
+  RAID_WALK_FORWARD_VERSION,
+  RAID_REPLAY_VERSION,
+]);
+
 export function isSupportedRaidReplayVersion(version: unknown): version is number {
-  return (
-    version === 39 ||
-    version === 40 ||
-    version === 41 ||
-    version === 42 ||
-    version === 43 ||
-    version === 44 ||
-    version === RAID_CAST_TIMING_VERSION ||
-    version === RAID_Q_RELEASE_VERSION ||
-    version === RAID_LOADOUT_VERSION ||
-    version === RAID_PASSIVES_VERSION ||
-    version === RAID_STEERING_CAST_VERSION ||
-    version === RAID_REVERSE_MOVEMENT_VERSION ||
-    version === RAID_WALK_FORWARD_VERSION ||
-    version === RAID_REPLAY_VERSION
-  );
+  return typeof version === 'number' && supportedRaidReplayVersions.has(version);
 }
