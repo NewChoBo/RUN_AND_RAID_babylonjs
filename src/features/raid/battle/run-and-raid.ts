@@ -23,12 +23,11 @@ import {
 import type { RaidCommandName } from '../../../game/raid/session/raid-command.ts';
 import { RaidSimulation } from '../../../game/raid/session/raid-simulation.ts';
 import {
-  RaidReplayPlayer,
   RaidReplayRecorder,
   type RaidReplaySource,
 } from '../../../game/raid/replay/raid-replay.ts';
 import { loadRaidReplay, saveRaidRecord } from '../../../platform/browser/storage/raid-history.ts';
-import { createRaidPlayback } from '../replay/raid-replay-playback.ts';
+import type { createRaidPlayback } from '../replay/raid-replay-playback.ts';
 import { showReplayError } from '../replay/raid-replay-controls.ts';
 import type { openRaidCourse } from '../../../platform/babylon/raid/raid-course.ts';
 import { devicePreferences as device } from '../../../platform/browser/device/preferences.ts';
@@ -981,7 +980,12 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
         return;
       }
       const { tape, outfits } = replay;
-      const player = new RaidReplayPlayer(tape);
+      const [{ createRaidReplayPlayer }, { createRaidPlayback }] = await Promise.all([
+        import('../../../game/raid/replay/raid-replay-player.ts'),
+        import('../replay/raid-replay-playback.ts'),
+      ]);
+      const player = await createRaidReplayPlayer(tape);
+      if (token !== attempt) return;
       slot = replay.slot;
       const roster = matchLoadingRoster(
         tape.heroes,
@@ -994,7 +998,6 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       );
       if (!(await prepareCourse({ roster, replay: true })) || token !== attempt) return;
       state = 'replay';
-      match = player.match;
       canvas.inert = true;
       playback = createRaidPlayback(player, replay, course, hud, audio, failReplay);
       playback.start();

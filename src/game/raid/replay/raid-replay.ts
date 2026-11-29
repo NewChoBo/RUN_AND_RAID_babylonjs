@@ -6,9 +6,8 @@ import {
   type RaidCommand,
   type RaidCommandName,
 } from '../session/raid-command.ts';
-import { RaidMatch, standardAspect, type RaidHero } from '../raid-match.ts';
+import { standardAspect, type RaidMatch, type RaidHero } from '../raid-match.ts';
 import { ROUND_TICKS, WAGON_HP } from '../raid-rules.ts';
-import { RaidSimulation } from '../session/raid-simulation.ts';
 import { raidMovementInput } from '../movement/raid-movement-input.ts';
 import {
   isSupportedRaidReplayVersion,
@@ -142,65 +141,5 @@ export class RaidReplayRecorder {
       result: { ...match.result },
       damage: [...match.damage],
     };
-  }
-}
-
-/** Seeking backwards rebuilds transient state such as queued hits, cooldowns and AI. */
-export class RaidReplayPlayer {
-  readonly #tape: RaidReplayTape;
-  #cursor = 0;
-  #aspect = standardAspect;
-  #simulation: RaidSimulation;
-
-  constructor(tape: RaidReplayTape) {
-    if (!isRaidReplayTape(tape)) throw new Error('Invalid or incompatible raid replay');
-    this.#tape = tape;
-    this.#simulation = this.#newSimulation();
-  }
-  #newSimulation() {
-    const match = new RaidMatch(
-      this.#tape.heroes,
-      () => this.#aspect,
-      this.#tape.loadouts,
-      this.#tape.version,
-    );
-    return new RaidSimulation(match, new Set(this.#tape.humanSlots));
-  }
-  get match() {
-    return this.#simulation.match;
-  }
-  restart() {
-    this.#cursor = 0;
-    this.#aspect = standardAspect;
-    this.#simulation = this.#newSimulation();
-  }
-  seek(tick: number) {
-    if (!Number.isFinite(tick)) throw new RangeError('Invalid replay tick');
-    const to = Math.max(0, Math.min(this.#tape.durationTicks, Math.floor(tick)));
-    if (to < this.match.tick) this.restart();
-    this.step(to - this.match.tick);
-  }
-  step(ticks = 1) {
-    if (!Number.isFinite(ticks) || ticks < 0) throw new RangeError('Invalid replay step');
-    const { events, durationTicks, result, damage } = this.#tape;
-    const until = Math.min(durationTicks, this.match.tick + Math.floor(ticks));
-    while (this.match.tick < until) {
-      while (this.#cursor < events.length && events[this.#cursor]!.tick === this.match.tick) {
-        const event = events[this.#cursor++]!;
-        if ('aspect' in event) this.#aspect = event.aspect;
-        else if (!this.#simulation.dispatch(event.slot, event.action, event.payload))
-          throw new Error('Recorded raid order could not be replayed');
-      }
-      this.#simulation.step();
-      if (this.match.result && this.match.tick !== durationTicks)
-        throw new Error('Replay ended before its recorded tick');
-    }
-    if (
-      this.match.tick === durationTicks &&
-      (this.match.result?.winner !== result.winner ||
-        this.match.result.reason !== result.reason ||
-        this.match.damage.some((score, team) => score !== damage[team]))
-    )
-      throw new Error('Replay result differs from the recorded match');
   }
 }

@@ -6,11 +6,8 @@ import {
   draftRageLoadout,
 } from '../../src/content/raid/draft/draft-loadout.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import {
-  isRaidReplayTape,
-  RaidReplayPlayer,
-  RaidReplayRecorder,
-} from '../../src/game/raid/replay/raid-replay.ts';
+import { isRaidReplayTape, RaidReplayRecorder } from '../../src/game/raid/replay/raid-replay.ts';
+import { createRaidReplayPlayer } from '../../src/game/raid/replay/raid-replay-player.ts';
 import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
 import { healthMeter } from '../../src/features/raid/combat-feedback/raid-health-meter.ts';
 import {
@@ -144,7 +141,7 @@ test('claimed previews discard their expired loadout on fallback and invalid wir
   }
 });
 
-test('equipment and skill ranks use the same values on both room peers and in the saved replay', () => {
+test('equipment and skill ranks use the same values on both room peers and in the saved replay', async () => {
   const preset = draftPreset('hammer', {
     ranks: [4, 1, 1],
     gear: 'darkKnight',
@@ -179,7 +176,7 @@ test('equipment and skill ranks use the same values on both room peers and in th
   const tape = tapeRecorder.finish(host.match);
   assert.ok(isRaidReplayTape(tape));
   assert.equal(isRaidReplayTape({ ...tape, version: 46 }), false);
-  const replay = new RaidReplayPlayer(JSON.parse(JSON.stringify(tape)));
+  const replay = await createRaidReplayPlayer(JSON.parse(JSON.stringify(tape)));
   replay.seek(1);
   assert.equal(replay.match.runners[0].cooldownDurations[0], 150);
   assert.equal(replay.match.runners[0].stats.hp, 273.5);
@@ -187,7 +184,7 @@ test('equipment and skill ranks use the same values on both room peers and in th
   assert.deepEqual(replay.match.damage, guest.match.damage);
 });
 
-test('v46 uses its rank-one cooldowns and playback keeps the legacy tape valid', () => {
+test('v46 uses its rank-one cooldowns and playback keeps the legacy tape valid', async () => {
   const match = new RaidMatch(['hammer', 'kaiken', 'longshot', 'jade'], undefined, [], 46);
   const tapeRecorder = new RaidReplayRecorder();
   const solo = new RaidSimulation(match, new Set([0]), tapeRecorder);
@@ -197,7 +194,7 @@ test('v46 uses its rank-one cooldowns and playback keeps the legacy tape valid',
   while (!match.result) solo.step();
   const tape = tapeRecorder.finish(match);
   assert.ok(isRaidReplayTape(tape));
-  const replay = new RaidReplayPlayer(tape);
+  const replay = await createRaidReplayPlayer(tape);
   replay.seek(tape.durationTicks);
   assert.deepEqual(replay.match.damage, match.damage);
 });

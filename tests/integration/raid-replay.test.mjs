@@ -9,11 +9,8 @@ import {
   decodeRaidReplayFile,
   encodeRaidReplayFile,
 } from '../../src/features/raid/replay/replay-file.ts';
-import {
-  isRaidReplayTape,
-  RaidReplayRecorder,
-  RaidReplayPlayer,
-} from '../../src/game/raid/replay/raid-replay.ts';
+import { isRaidReplayTape, RaidReplayRecorder } from '../../src/game/raid/replay/raid-replay.ts';
+import { createRaidReplayPlayer } from '../../src/game/raid/replay/raid-replay-player.ts';
 
 const state = (m) =>
   JSON.parse(
@@ -84,7 +81,7 @@ test('a replay carries the draft and visible chat before the battle, with team c
   assert.equal(tape.timeline.chat.length, 2);
 });
 
-test('a version 39 replay keeps the recorded landing after a midair stun', () => {
+test('a version 39 replay keeps the recorded landing after a midair stun', async () => {
   // Captured with the first replay release. Theresa stuns Vallet on tick 10.
   const tape = {
     version: 39,
@@ -99,7 +96,7 @@ test('a version 39 replay keeps the recorded landing after a midair stun', () =>
     result: { reason: 'time', winner: 1 },
     damage: [5161, 5839],
   };
-  const player = new RaidReplayPlayer(tape);
+  const player = await createRaidReplayPlayer(tape);
   player.seek(10);
   assert.equal(player.match.runners[0].stunned, 23);
   assert.equal(player.match.runners[0].heroView.escapeTicks, 50);
@@ -107,7 +104,7 @@ test('a version 39 replay keeps the recorded landing after a midair stun', () =>
   assert.deepEqual(player.match.damage, tape.damage);
 });
 
-test('version 40 replays preserve the old Ice Shield and defense rules to the final score', () => {
+test('version 40 replays preserve the old Ice Shield and defense rules to the final score', async () => {
   // Recorded on a53082e before type-specific guards, armor and orb affinity.
   const tape = {
     version: 40,
@@ -129,7 +126,7 @@ test('version 40 replays preserve the old Ice Shield and defense rules to the fi
     result: { reason: 'time', winner: 1 },
     damage: [4920, 5396],
   };
-  const player = new RaidReplayPlayer(tape);
+  const player = await createRaidReplayPlayer(tape);
   player.seek(1);
   assert.deepEqual(
     player.match.runners.map((r) => r.hp),
@@ -139,7 +136,7 @@ test('version 40 replays preserve the old Ice Shield and defense rules to the fi
   assert.deepEqual(player.match.damage, tape.damage);
 });
 
-test('an absorbed spell replays the v41 guard or the six v42 counter pulses through rewind and the final score', () => {
+test('an absorbed spell replays the v41 guard or the six v42 counter pulses through rewind and the final score', async () => {
   for (const [version, damage, enemyHp] of [
     [41, [5158, 4914], 105],
     [42, [5318, 5004], 64],
@@ -157,7 +154,7 @@ test('an absorbed spell replays the v41 guard or the six v42 counter pulses thro
       result: { reason: 'time', winner: 0 },
       damage,
     };
-    const player = new RaidReplayPlayer(tape);
+    const player = await createRaidReplayPlayer(tape);
     player.seek(91);
     assert.equal(player.match.runners[2].hp, enemyHp);
     player.seek(1);
@@ -167,7 +164,7 @@ test('an absorbed spell replays the v41 guard or the six v42 counter pulses thro
   }
 });
 
-test('v43 replay keeps its travelling boss waves and original four-runner final score', () => {
+test('v43 replay keeps its travelling boss waves and original four-runner final score', async () => {
   // Captured on 3fd3942, before road formations and gap-aware bot steering.
   const tape = {
     version: 43,
@@ -179,7 +176,7 @@ test('v43 replay keeps its travelling boss waves and original four-runner final 
     result: { reason: 'destruction', winner: 1 },
     damage: [2143, 6300],
   };
-  const player = new RaidReplayPlayer(tape);
+  const player = await createRaidReplayPlayer(tape);
   player.seek(204);
   assert.equal(player.match.hazard.pattern, undefined);
   assert.deepEqual(
@@ -195,7 +192,7 @@ test('v43 replay keeps its travelling boss waves and original four-runner final 
   );
 });
 
-test('a solo replay regenerates bots, viewport changes and ordered inputs, including after a rewind', () => {
+test('a solo replay regenerates bots, viewport changes and ordered inputs, including after a rewind', async () => {
   let aspect = 1.3;
   const recorder = new RaidReplayRecorder();
   const match = new RaidMatch(['swift', 'drizz', 'hof', 'froze'], () => aspect, [
@@ -241,7 +238,7 @@ test('a solo replay regenerates bots, viewport changes and ordered inputs, inclu
   };
   const shared = decodeRaidReplayFile(encodeRaidReplayFile(source));
   assert.deepEqual(shared, { replay: source });
-  const player = new RaidReplayPlayer(shared.replay.tape);
+  const player = await createRaidReplayPlayer(shared.replay.tape);
   for (const tick of [1300, 35, 36, 500, 60, 0]) {
     player.seek(tick);
     assert.deepEqual(state(player.match), saved.get(tick));
@@ -260,10 +257,8 @@ test('a solo replay regenerates bots, viewport changes and ordered inputs, inclu
     isRaidReplayTape({ ...tape, events: [{ tick: tape.durationTicks, aspect: 2 }] }),
     false,
   );
-  assert.throws(
-    () => new RaidReplayPlayer({ ...tape, damage: [1, 1] }).seek(tape.durationTicks),
-    /result/,
-  );
+  const mismatched = await createRaidReplayPlayer({ ...tape, damage: [1, 1] });
+  assert.throws(() => mismatched.seek(tape.durationTicks), /result/);
 });
 
 test('shared replay files reject invalid metadata, unsupported versions and malformed input orders', () => {
@@ -300,7 +295,7 @@ test('shared replay files reject invalid metadata, unsupported versions and malf
   assert.deepEqual(decode({}).replay.outfits, [undefined, undefined, undefined, undefined]);
 });
 
-test('host and guest save identical replays from accepted orders across batched frames', () => {
+test('host and guest save identical replays from accepted orders across batched frames', async () => {
   const seats = [
     { actor: 2, hero: 'magnus' },
     { actor: 5, hero: 'rildin', rageLoadout: { counterRank: 4 } },
@@ -326,7 +321,7 @@ test('host and guest save identical replays from accepted orders across batched 
     tape.events.filter((e) => e.tick === 0).map((e) => e.action),
     ['move', 'jump'],
   );
-  const player = new RaidReplayPlayer(tape);
+  const player = await createRaidReplayPlayer(tape);
   player.seek(tape.durationTicks);
   assert.deepEqual(state(player.match), state(host.match));
 });

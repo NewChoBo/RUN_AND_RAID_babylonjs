@@ -1,6 +1,7 @@
 node_modules
 dist
 .asset-work
+src/game/raid/replay/legacy/*.mjs
 asset-sources
 public
 __pycache__

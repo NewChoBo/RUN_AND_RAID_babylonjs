@@ -1,7 +1,8 @@
 import { raidText } from '../../../content/locales/run-and-raid.ts';
 import { resultBannerMs, wreckAfterBannerMs } from '../../../content/raid/session/match-format.ts';
 import { RAID_HZ } from '../../../game/raid/raid-rules.ts';
-import type { RaidReplayPlayer, RaidReplaySource } from '../../../game/raid/replay/raid-replay.ts';
+import type { RaidReplayPlayer } from '../../../game/raid/replay/raid-replay-player.ts';
+import type { RaidReplaySource } from '../../../game/raid/replay/raid-replay.ts';
 import type { openRaidCourse } from '../../../platform/babylon/raid/raid-course.ts';
 import type { createRaidAudio } from '../../../platform/browser/audio/raid-audio.ts';
 import type { createRaidHud } from '../battle/raid-hud.ts';
