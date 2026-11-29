@@ -30,13 +30,17 @@ export const frozeSkills = {
     attack: noAttack,
     cooldownTicks: w.cooldownTicks,
     available: hasCrystals(1),
+    movement: {
+      kind: 'blink',
+      plan(combat, cast) {
+        const facing = combat.facing(cast.target);
+        return {
+          x: cast.point.x - w.behindTargetMetres * Math.sin(facing),
+          z: cast.point.z - w.behindTargetMetres * Math.cos(facing),
+        };
+      },
+    },
     apply(combat, cast, state) {
-      combat.record(cast.skill, cast.point);
-      const facing = combat.facing(cast.target);
-      combat.blink({
-        x: cast.point.x - w.behindTargetMetres * Math.sin(facing),
-        z: cast.point.z - w.behindTargetMetres * Math.cos(facing),
-      });
       combat.self.basic = Math.max(combat.self.basic, w.basicRecoveryTicks);
       if ((state.chilledUntil.get(cast.target) ?? 0) > combat.tick())
         combat.strike(

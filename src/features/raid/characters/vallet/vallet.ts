@@ -51,8 +51,8 @@ class Vallet implements HeroEvents {
   land(c: HeroCombat) {
     this.view.escapeTicks = 0;
     if (!c.self.launchDuration) c.self.jumping = 0;
-    c.record(2, c.self, 'ground');
-    for (const enemy of c.enemies(c.self, 4)) c.strike(enemy, { powerScale: 3 }, 2);
+    const center = c.recordLanding(2);
+    for (const enemy of c.enemies(center, 4)) c.strike(enemy, { powerScale: 3 }, 2);
   }
   onBeforeHits(c: HeroCombat) {
     if (this.view.escapeTicks && --this.view.escapeTicks === 0) this.land(c);
@@ -86,7 +86,7 @@ export const vallet = defineHero(
           return;
         }
         state.view.escapeTicks = c.self.jumping = 2 * RAID_HZ;
-        c.record(cast.skill, c.self);
+        c.record(cast.skill, c.self, undefined, { motionImpact: 'pending' });
       },
     },
     shot({ powerScale: 6, piercesShield: true }, [0], true, 20),

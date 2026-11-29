@@ -30,11 +30,18 @@ interface SteeringCast {
   /** Snapshot the held movement direction on cast. Directional dashes then cast with one press. */
   readonly steeringSince?: number;
 }
+type TargetMovement =
+  | {
+      kind: 'dash';
+      plan(combat: CombatRead, cast: ResolvedCast): { point: RaidPoint; ticks: number };
+    }
+  | { kind: 'blink'; plan(combat: CombatRead, cast: ResolvedCast): RaidPoint };
 
 export type SkillInfo =
   | (SkillDefinition<'pulse', NonAttacking | AreaAttack<'cast' | 'counter' | 'spinPulse'>> &
       SteeringCast & {
         readonly recastDuringDash?: never;
+        readonly dashImpact?: true;
       })
   | (RangedSkill<'pulse', AreaAttack<'dashEnd'>> &
       SteeringCast & {
@@ -45,6 +52,7 @@ export type SkillInfo =
   | (RangedSkill<'target', DirectAttack | DashStrike | HomingAttack | NonAttacking> & {
       readonly allowAlly?: true | 'includingSelf';
       readonly allyEffect?: 'heal' | 'barrier';
+      readonly movement?: TargetMovement;
     })
   | RangedSkill<'field', FieldAttack | NonAttacking>
   | RangedSkill<'leap', AreaAttack<'land'>>
@@ -66,6 +74,8 @@ export interface ResolvedCast {
   direction?: RaidDirection;
   radius: number;
   enemies: readonly RaidTarget[];
+  movement?:
+    { kind: 'dash'; point: RaidPoint; ticks: number } | { kind: 'blink'; point: RaidPoint };
 }
 export type SkillKind = SkillInfo['kind'];
 export type SkillCast<K extends SkillKind> = ResolvedCast &

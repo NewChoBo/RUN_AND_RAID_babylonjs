@@ -20,7 +20,7 @@ export function aimFeedback(aim: RaidAimFeedback) {
     aim.dash && status === 'needDirection'
       ? t('needDashDirection')
       : kind === 'leap' && status === 'ready'
-        ? t('aimLeap')
+        ? t(aim.landingImpact ? 'aimLeapLanding' : 'aimLeap')
         : kind === 'direction' && status === 'ready'
           ? t(aim.dash ? 'aimDash' : 'aimDirection')
           : aim.allies !== undefined

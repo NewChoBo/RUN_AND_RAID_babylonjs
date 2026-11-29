@@ -8,7 +8,7 @@ import {
   RaidBoss,
   RAID_ELECTRIC_GRID,
 } from '../../src/game/raid/arena/raid-boss.ts';
-import { ROUND_TICKS } from '../../src/game/raid/raid-rules.ts';
+import { RAID_LEAP_TICKS, ROUND_TICKS } from '../../src/game/raid/raid-rules.ts';
 import { createRaidEffects } from '../../src/platform/babylon/raid/effects/raid-effects.ts';
 
 test('an incoming orb keeps its shape at first contact, then its pooled mesh switches to the next skill', (t) => {
@@ -85,11 +85,15 @@ test('blade waves reuse meshes, keep their contact width and switch between hori
   const match = new RaidMatch('swift');
   assert.ok(match.cast(0, 1, 2));
   draw(match, 0);
-  const cut = scene.getMeshByName('melee sword trail');
-  assert.ok(cut && !cut.isEnabled());
+  assert.ok(!scene.getMeshByName('melee sword trail')?.isEnabled());
   for (let i = 0; i < 6; i++) match.step();
   draw(match, 0);
+  const cut = scene.getMeshByName('melee sword trail');
+  const arrival = match.actions.find(
+    (action) => action.slot === 0 && action.skill === 1,
+  ).motionImpact;
   assert.ok(cut.isEnabled());
+  assert.deepEqual([cut.position.x, cut.position.z], [arrival.point.x, arrival.point.z]);
   rigReady = true;
   draw(match, 0.5);
   assert.ok(!cut.isEnabled());
@@ -292,7 +296,7 @@ test('superseding or losing a Hammer swing during wind-up suppresses its cosmeti
   }
 });
 
-test('Hammer landing burst waits one contact frame and melee visuals wait for actual contact', (t) => {
+test('Hammer landing and melee effects appear on the authoritative impact tick', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine),
@@ -300,12 +304,15 @@ test('Hammer landing burst waits one contact frame and melee visuals wait for ac
   const match = new RaidMatch('hammer');
   for (const r of match.runners) r.basic = 999;
   assert.ok(match.cast(0, 1, { x: 0, z: 1 }));
-  while (match.runners[0].leap) match.step();
-  const landingTick = match.tick,
-    landing = match.actions.at(-1);
+  while (match.runners[0].leap.elapsed < RAID_LEAP_TICKS - 1) match.step();
   const part = (name) => scene.meshes.find((m) => m.name === name && m.isEnabled());
   draw(match, 0.99);
-  assert.equal(part('raid impact rim'), undefined);
+  assert.ok(!part('raid impact rim'));
+  match.step();
+  const landingTick = match.tick,
+    landing = match.actions.at(-1);
+  draw(match, 0);
+  assert.equal(part('raid impact rim').position.z, landing.to.z);
   match.step();
   draw(match, 0.5);
   assert.equal(part('raid impact rim').position.z, landing.to.z - raidRoadTravel(1.5));
@@ -334,6 +341,69 @@ test('Hammer landing burst waits one contact frame and melee visuals wait for ac
     const flash = part('raid impact flash');
     assert.deepEqual(flash.position.asArray(), [basic.to.x, basic.toY, basic.to.z]);
   }
+});
+
+test('Magnus and Vallet emit a ground burst only at actual arrival, then leave it on that patch of road', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const rim = () =>
+    scene.meshes.find((mesh) => mesh.name === 'raid impact rim' && mesh.isEnabled());
+  for (const [hero, skill] of [
+    ['magnus', 0],
+    ['vallet', 2],
+  ]) {
+    const match = new RaidMatch(hero);
+    const [runner, , target] = match.runners;
+    for (const pawn of match.runners) pawn.basic = 99;
+    if (hero === 'magnus') {
+      assert.ok(match.cast(0, 3));
+      while (match.tick < 28) match.step();
+    }
+    Object.assign(runner, { x: 0, z: 5 });
+    Object.assign(target, { x: 0, z: 8.4, stunned: 29 });
+    assert.ok(match.cast(0, skill));
+    draw(match, 0.5);
+    assert.ok(!rim(), hero);
+    if (hero === 'magnus') while (runner.dash) match.step();
+    else {
+      match.move(0, 1, 0);
+      for (let i = 0; i < 8; i++) match.step();
+      assert.ok(match.cast(0, skill));
+      match.step();
+    }
+    const cue = match.actions.findLast((action) => action.slot === 0 && action.skill === skill);
+    const { point, tick } = cue.motionImpact;
+    const expectedZ = point.z - raidRoadTravel(match.tick - tick);
+    draw(match, 0);
+    assert.deepEqual([rim().position.x, rim().position.z], [point.x, expectedZ]);
+    const contact = match.healthChanges.find(
+      (hit) => hit.skill === skill && hit.target === target.slot,
+    );
+    assert.ok(contact && contact.amount < 0, hero);
+    draw(match, 0.5);
+    assert.ok(Math.abs(rim().position.z - (expectedZ - raidRoadTravel(0.5))) < 1e-8);
+  }
+});
+
+test('an interrupted targeted dash produces no arrival flash or contact damage', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const match = new RaidMatch('theresa');
+  const [runner, , target] = match.runners;
+  Object.assign(target, { x: runner.x, z: runner.z + 3 });
+  for (const pawn of match.runners) pawn.basic = 99;
+  assert.ok(match.cast(0, 1, target.slot));
+  match.step();
+  runner.stunned = 5;
+  for (let i = 0; i < 15; i++) match.step();
+  draw(match, 0);
+  assert.equal(runner.dash, null);
+  assert.ok(!match.healthChanges.some((hit) => hit.from === 0 && hit.skill === 1));
+  assert.ok(!scene.meshes.some((mesh) => mesh.name === 'raid impact flash' && mesh.isEnabled()));
 });
 
 test('Chain Slash draws the frontal sector at its cast-time reach even after a later empowerment', (t) => {

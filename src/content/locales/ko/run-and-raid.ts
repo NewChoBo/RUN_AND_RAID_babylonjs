@@ -270,6 +270,7 @@ export const korean = {
   ready: '시전 가능',
   needDirection: '발사 방향을 정하세요',
   aimLeap: '떼면 도약 · 착지 시 지정 지점 강타',
+  aimLeapLanding: '떼면 도약 · 표시된 착지 범위 강타',
   aimDirection: '조준한 방향으로 발사',
   needTarget: '표적을 조준하세요',
   outOfRange: '사거리 밖',

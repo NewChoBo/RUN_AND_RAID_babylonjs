@@ -14,6 +14,7 @@ import {
   RAID_REVERSE_MOVEMENT_VERSION,
 } from '../../../../game/raid/raid-version.ts';
 import { raidPointAlongDirection } from '../../../../game/raid/movement/raid-movement-input.ts';
+import type { RaidPoint } from '../../../../game/raid/raid-view.ts';
 
 const modeBarrier = { hpRatio: 0.05, seconds: 2, legacyAmount: 10 } as const;
 
@@ -54,8 +55,8 @@ class Magnus implements HeroEvents {
   onIncomingDamage(amount: number) {
     return this.view.shieldMode ? Math.round(amount * 0.8) : amount;
   }
-  onDashEnd(c: HeroCombat) {
-    for (const id of c.enemies(c.self, 4))
+  onDashEnd(c: HeroCombat, center: RaidPoint) {
+    for (const id of c.enemies(center, 4))
       c.strike(id, { powerScale: 3, forcedMotion: { kind: RaidEffectKind.Push } }, 0);
   }
 }
@@ -66,6 +67,7 @@ export const magnus = defineHero(
     {
       kind: 'pulse',
       steeringSince: RAID_REVERSE_MOVEMENT_VERSION,
+      dashImpact: true,
       attack: {
         kind: 'none',
         area: { kind: 'circle', radius: (c) => (c.self.heroView.shieldMode ? 4 : 3) },

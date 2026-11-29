@@ -17,6 +17,9 @@ export function createRaidAimGuide(scene: Scene) {
     scene,
   );
   footprint.material = ink;
+  const arrival = footprint.clone('skill arrival point');
+  arrival.material = ink;
+  arrival.scaling.setAll(0.42);
   const drawFlight = createRaidFlightGuide(scene, ink);
   const fill = ink.clone('skill area wash')!;
   fill.alpha = 0.18;
@@ -39,8 +42,8 @@ export function createRaidAimGuide(scene: Scene) {
     scene,
   );
   arc.isPickable = false;
-  const parts = [boundary, footprint, disc, arc];
-  for (const part of [boundary, footprint]) part.isPickable = false;
+  const parts = [boundary, footprint, disc, arc, arrival];
+  for (const part of [boundary, footprint, arrival]) part.isPickable = false;
   for (const part of parts) part.setEnabled(false);
   return (aim: RaidAim | null) => {
     if (!aim) {
@@ -58,6 +61,9 @@ export function createRaidAimGuide(scene: Scene) {
             ? empty
             : ready;
     drawFlight(aim);
+    const end = aim.dash?.end ?? aim.blinkEnd;
+    arrival.setEnabled(!!end && kind === 'target' && status === 'ready');
+    if (end && arrival.isEnabled()) arrival.position.set(end.x, 0.12, end.z);
     boundary.setEnabled(kind !== 'pulse' && aim.flight?.guide !== 'sector');
     if (boundary.isEnabled()) {
       boundary.position.set(origin.x, 0.09, origin.z);
@@ -70,10 +76,11 @@ export function createRaidAimGuide(scene: Scene) {
           kind === 'pulse' ||
           (status === 'ready' && (kind === 'ward' || kind === 'target'))),
     );
-    if (point && footprint.isEnabled()) {
+    const impact = aim.landingImpact ?? point;
+    if (impact && footprint.isEnabled()) {
       const extent = radius || 0.8;
       footprint.scaling.set(extent, 1, extent);
-      footprint.position.set(point.x, 0.12, point.z);
+      footprint.position.set(impact.x, 0.12, impact.z);
     }
     disc.setEnabled(kind === 'field' && !!point && radius > 0);
     if (point && disc.isEnabled()) {
@@ -81,7 +88,7 @@ export function createRaidAimGuide(scene: Scene) {
       disc.position.set(point.x, 0.085, point.z);
       disc.scaling.set(radius, radius, 1);
     }
-    const landing = aim.landing;
+    const landing = aim.landingImpact ?? aim.landing;
     arc.setEnabled(kind === 'leap' && !!landing && status === 'ready');
     if (landing && arc.isEnabled()) {
       arc.position.set(origin.x, 0.12, origin.z);

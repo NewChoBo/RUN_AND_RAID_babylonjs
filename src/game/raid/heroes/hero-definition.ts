@@ -88,16 +88,16 @@ export interface CombatRead {
   ally(slot: number): RaidRunner | undefined;
   enemies(center: RaidPoint, radius: number): RaidTarget[];
   height(runner: RaidRunner): number;
+  facing(target?: RaidTarget): number;
 }
 export interface HeroCombat extends CombatRead {
   readonly self: Runner;
   skillCooldown(skill: Skill): number;
-  facing(target?: RaidTarget): number;
   record(
     skill: Skill,
     point: RaidPoint,
     phase?: RaidAction['phase'],
-    detail?: Pick<RaidAction, 'lines' | 'comboStep' | 'facing'>,
+    detail?: Pick<RaidAction, 'lines' | 'comboStep' | 'facing' | 'motionImpact'>,
   ): RaidAction;
   haste(slot: number, ticks: number): void;
   strike(
@@ -109,7 +109,8 @@ export interface HeroCombat extends CombatRead {
   ): void;
   placeField(skill: Skill, center: RaidPoint, radius: number, pulse: FieldPulse): void;
   dash(skill: Skill, to: RaidPoint, ticks: number, target?: RaidTarget): void;
-  blink(to: RaidPoint): void;
+  blink(skill: Skill, to: RaidPoint, aim: RaidPoint): void;
+  recordLanding(skill: Skill): RaidPoint;
   finishDash(): void;
   counter(skill: Skill): void;
   fire(skill: Skill, direction: RaidDirection, attack: ProjectileAttack): void;
@@ -138,7 +139,7 @@ export interface HeroEvents {
   readonly view?: HeroView;
   onCast?(combat: HeroCombat, skill: Skill): void;
   onTimersAdvanced?(combat: HeroCombat): void;
-  onDashEnd?(combat: HeroCombat, target?: RaidTarget): void;
+  onDashEnd?(combat: HeroCombat, center: RaidPoint, target?: RaidTarget): void;
   /** Return true when contact starts a secondary action that delivers the hit. */
   onProjectileContact?(combat: HeroCombat, target: RaidTarget, skill: Skill): boolean;
   onBasicAttack?(combat: HeroCombat): { amount: number; cooldown: number };

@@ -74,13 +74,15 @@ export const kali = defineHero(stats, () => new Kali(), [
     range: shadow.stepRange,
     allowAlly: true,
     attack: { kind: 'direct', on: 'cast', hit: { powerScale: 2 } },
-    apply(combat, cast) {
-      combat.record(cast.skill, cast.point);
-      const facing = combat.facing(cast.target);
-      combat.blink({
-        x: cast.point.x - Math.sin(facing) * 0.85,
-        z: cast.point.z - Math.cos(facing) * 0.85,
-      });
+    movement: {
+      kind: 'blink',
+      plan(combat, cast) {
+        const facing = combat.facing(cast.target);
+        return {
+          x: cast.point.x - Math.sin(facing) * 0.85,
+          z: cast.point.z - Math.cos(facing) * 0.85,
+        };
+      },
     },
   },
   {

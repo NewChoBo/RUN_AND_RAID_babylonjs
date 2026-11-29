@@ -26,8 +26,8 @@ export function triggerAttack(
     event === 'dashEnd' &&
     target !== undefined
   ) {
-    const point = combat.position(target);
-    if (point && distance(combat.self, point) <= attack.contactRange)
+    const point = combat.position(target, center);
+    if (point && distance(center, point) <= attack.contactRange)
       combat.strike(target, attack.hit, skill, true);
   }
 }
@@ -53,6 +53,10 @@ export function applySkill<S>(
       break;
     case 'target': {
       if (cast.target === undefined) break;
+      const movement = cast.movement;
+      if (movement?.kind === 'dash')
+        combat.dash(cast.skill, movement.point, movement.ticks, cast.target);
+      if (movement?.kind === 'blink') combat.blink(cast.skill, movement.point, cast.point);
       const cooldown = rule.apply?.(combat, { ...cast, target: cast.target }, state);
       if (rule.allowAlly && !combat.position(cast.target)) {
         combat.self.lastStrike = cast.target;

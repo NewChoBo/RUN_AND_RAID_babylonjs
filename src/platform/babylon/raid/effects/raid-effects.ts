@@ -1,6 +1,5 @@
 import { actionLocked } from '../../../../game/raid/combat/raid-control.ts';
 import { attackTiming } from '../../../../content/raid/balance/attack-timing.ts';
-import { lungeTicks } from '../../../../features/raid/characters/swift/tuning.ts';
 import { fullMoon } from '../../../../features/raid/characters/kaiken/tuning.ts';
 import { heroKit, type HeroKit } from '../../../../game/raid/heroes/hero-id.ts';
 import {
@@ -67,6 +66,8 @@ const tau = Math.PI * 2;
 
 // First forward strike / downswing in the four authored 30 FPS battle skins of each hero.
 function contactDelay(cue: RaidAction) {
+  if (cue.motionImpact === 'pending') return Infinity;
+  if (cue.motionImpact) return cue.motionImpact.tick - cue.tick;
   if (cue.releaseTick !== undefined) return cue.releaseTick - cue.tick;
   if (cue.hero === 'hammer') {
     if (cue.skill === 'basic') return attackTiming.hammer.basic / (cue.basicSpeed ?? 1);
@@ -229,19 +230,28 @@ export function createRaidEffects(
         return;
       }
       const lunge = hero === 'swift' && skill === 1 && cue.phase === 'dash';
+      const arrival = cue.motionImpact === 'pending' ? undefined : cue.motionImpact;
+      const impact = arrival
+        ? raidGroundPointAfter(arrival.point, Math.max(0, roadTick - arrival.tick))
+        : undefined;
       if (
         ((hero === 'rildin' && skill === 0) || (hero === 'kali' && skill === 0) || lunge) &&
         !hasBladeTrail(hero)
       ) {
         swordCut ??= createBladeWave(scene, 'melee sword trail', new Color3(1, 0.81, 0.48));
         const runner = view.runners[cue.slot]!;
-        const point = raidVisualRunnerPosition(runner, subtick, roadTick < view.tick + subtick);
-        const phase = (age - (lunge ? lungeTicks : 0)) / 12;
+        const point =
+          impact ?? raidVisualRunnerPosition(runner, subtick, roadTick < view.tick + subtick);
+        const phase = age / 12;
         const facing = cue.facing ?? Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z);
         const direction = (cue.comboStep ?? 0) % 2 ? -1 : 1;
         swordCut.setEnabled(!runner.respawn && !actionLocked(runner) && phase >= 0 && phase < 1);
         swordCut.rotation.set(0.16, facing + direction * (phase - 0.5) * 2.8, direction * 0.28);
-        swordCut.position.set(point.x, 0.85 + raidRunnerHeight(runner, subtick), point.z);
+        swordCut.position.set(
+          point.x,
+          0.85 + (arrival?.height ?? raidRunnerHeight(runner, subtick)),
+          point.z,
+        );
         swordCut.scaling.set(1.6, 1, 2.5);
         swordCut.visibility = Math.max(0, 1 - phase * phase);
       } else swordCut?.setEnabled(false);
@@ -256,7 +266,9 @@ export function createRaidEffects(
         roadMotion || kind === 'field' || kind === 'leap'
           ? raidGroundPointAfter(cue.to, roadAge)
           : cue.to;
-      if (isFullMoonSpin(cue)) {
+      if (impact) {
+        from = to = impact;
+      } else if (isFullMoonSpin(cue)) {
         // The Full Moon finisher is a sweep around the runner as the road passes underneath.
         from = to = raidVisualRunnerPosition(
           view.runners[cue.slot]!,
@@ -280,7 +292,7 @@ export function createRaidEffects(
       const { sigil, light } = paint(heroKit(hero), cue.visual);
       const area = kind === 'field' || kind === 'leap' || kind === 'pulse';
       const healing = kind === 'ward';
-      const impactTime = delay || area || healing || art.particles === 'heavy' ? 0 : 0.48;
+      const impactTime = impact || delay || area || healing || art.particles === 'heavy' ? 0 : 0.48;
       const burst = Math.max(0, (t - impactTime) / (1 - impactTime));
       const strength = skill === 3 ? 1.75 : skill === 'basic' ? 0.65 : 1;
       const radius = cue.footprint?.radius ?? strength;
@@ -356,7 +368,7 @@ export function createRaidEffects(
       const travel = impactTime ? Math.min(1, t / impactTime) : 1;
       const x = from.x + (to.x - from.x) * travel;
       const z = from.z + (to.z - from.z) * travel;
-      const y = cue.fromY + (cue.toY - cue.fromY) * travel;
+      const y = arrival ? 0.9 + arrival.height : cue.fromY + (cue.toY - cue.fromY) * travel;
       flare.position.set(x, area ? 0.4 : y, z);
       flare.scaling.setAll((0.5 + Math.sin(Math.PI * t) * 1.8) * strength * fade);
       if (volley) {
@@ -455,6 +467,7 @@ export function createRaidEffects(
         !(
           delay &&
           cue.releaseTick === undefined &&
+          !cue.motionImpact &&
           interruptedBeforeContact(view, cue, contact, roadTick)
         ) &&
         !(weaponSweep && hasBladeTrail(cue.hero)) &&

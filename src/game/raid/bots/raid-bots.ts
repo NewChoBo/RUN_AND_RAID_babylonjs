@@ -1,5 +1,5 @@
 import { actionLocked } from '../combat/raid-control.ts';
-import { RAID_REVERSE_MOVEMENT_VERSION } from '../raid-version.ts';
+import { RAID_LANDING_IMPACT_VERSION, RAID_REVERSE_MOVEMENT_VERSION } from '../raid-version.ts';
 import { RAID_RUN_LIMIT_X } from '../raid-rules.ts';
 import { raidMovementInput } from '../movement/raid-movement-input.ts';
 import { wagonCenter, wagonContact } from '../arena/wagon.ts';
@@ -13,6 +13,7 @@ import {
 import {
   RAID_STRAFE_SPEED,
   raidGroundPointAfter,
+  raidLeapLanding,
   raidRunnerPositionAfter,
 } from '../movement/runner-motion.ts';
 import { canUseRaidSkill, raidSkill } from '../heroes/hero-catalog.ts';
@@ -205,7 +206,10 @@ export function driveRaidBots(
       },
       leapRange.range,
     );
-    const landing = raidGroundPointAfter(leapAim, RAID_LEAP_TICKS);
+    const landing =
+      view.rulesVersion >= RAID_LANDING_IMPACT_VERSION
+        ? raidLeapLanding(leapAim)
+        : raidGroundPointAfter(leapAim, RAID_LEAP_TICKS);
     const landingGap = Math.hypot(leapTarget.x - landing.x, leapTarget.z - landing.z);
     const canLeap = leap.kind === 'leap' && !r.jumping && landingGap <= leapRange.radius;
     const pulse = view.skillRange(r.slot, 0);

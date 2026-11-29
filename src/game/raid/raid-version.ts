@@ -6,7 +6,8 @@ export const RAID_PASSIVES_VERSION = 48;
 export const RAID_STEERING_CAST_VERSION = 49;
 export const RAID_REVERSE_MOVEMENT_VERSION = 50;
 export const RAID_WALK_FORWARD_VERSION = 51;
-export const RAID_RULES_VERSION = RAID_WALK_FORWARD_VERSION;
+export const RAID_LANDING_IMPACT_VERSION = 52;
+export const RAID_RULES_VERSION = RAID_LANDING_IMPACT_VERSION;
 export const RAID_REPLAY_VERSION = RAID_RULES_VERSION;
 
 export function isSupportedRaidReplayVersion(version: unknown): version is number {
@@ -23,6 +24,7 @@ export function isSupportedRaidReplayVersion(version: unknown): version is numbe
     version === RAID_PASSIVES_VERSION ||
     version === RAID_STEERING_CAST_VERSION ||
     version === RAID_REVERSE_MOVEMENT_VERSION ||
+    version === RAID_WALK_FORWARD_VERSION ||
     version === RAID_REPLAY_VERSION
   );
 }

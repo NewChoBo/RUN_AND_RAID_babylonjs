@@ -80,7 +80,8 @@ export function createRaidFlightGuide(scene: Scene, ink: StandardMaterial) {
   root.setEnabled(false);
   return (aim: RaidAim | null) => {
     const point = aim?.dash?.end ?? aim?.point;
-    if (aim?.kind !== 'direction' || !point) {
+    const targetDash = aim?.kind === 'target' && aim.status === 'ready' && !!aim.dash?.end;
+    if (!point || (aim?.kind !== 'direction' && !targetDash)) {
       root.setEnabled(false);
       return;
     }

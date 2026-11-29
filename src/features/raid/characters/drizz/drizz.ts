@@ -15,10 +15,10 @@ const darkHand: HeroEvents = {
       c.dash(skill, point, 6, target);
     return true;
   },
-  onDashEnd(c, target) {
+  onDashEnd(c, center, target) {
     if (target === undefined) return;
-    const point = c.position(target);
-    if (point && distance(c.self, point) <= stats.reach)
+    const point = c.position(target, center);
+    if (point && distance(center, point) <= stats.reach)
       c.strike(target, { powerScale: 6, piercesShield: true }, 3);
   },
   onOutgoingHit(combat, hit, victim) {

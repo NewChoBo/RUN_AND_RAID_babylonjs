@@ -16,7 +16,7 @@ import { pickRaidGroundAim } from '../../src/features/raid/aim/raid-ground-aim.t
 import { RAID_PASSIVES_VERSION } from '../../src/game/raid/raid-version.ts';
 import { RaidMatch, raidRunnerHeight, WAGON } from '../../src/game/raid/raid-match.ts';
 import { RAID_LEAP_TICKS, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
-import { RAID_FRONT_Z, raidRoadTravel } from '../../src/game/raid/movement/runner-motion.ts';
+import { RAID_FRONT_Z } from '../../src/game/raid/movement/runner-motion.ts';
 import { RAID_CAMERA, raidCameraPose } from '../../src/game/raid/movement/raid-sight.ts';
 
 test('ground aim can pick tiles beyond the movement boundary and clips distant or sky input to skill range', (t) => {
@@ -145,8 +145,11 @@ test('the ground guide starts at the caster, stops at reach and shows a field at
   const arc = scene.getMeshByName('leap trajectory');
   draw(leap);
   assert.ok(arc.isEnabled() && footprint.isEnabled() && !arrow.isEnabled());
-  assert.equal(arc.scaling.z, leap.distance);
-  assert.deepEqual([footprint.position.x, footprint.position.z, footprint.scaling.x], [3, 2, 5]);
+  assert.equal(
+    arc.scaling.z,
+    Math.hypot(leap.landingImpact.x - player.x, leap.landingImpact.z - player.z),
+  );
+  assert.deepEqual([footprint.position.x, footprint.position.z, footprint.scaling.x], [3, -1, 5]);
   const field = duelist.previewSkill(0, 2, { x: 2, z: 3 });
   draw(field);
   assert.ok(!arrow.isEnabled() && footprint.isEnabled() && range.isEnabled());
@@ -169,7 +172,7 @@ test('the ground guide starts at the caster, stops at reach and shows a field at
   assert.ok(!arrow.isEnabled() && !footprint.isEnabled() && !range.isEnabled());
 });
 
-test('the cast range and impact remain aimable across the boundary while dash and leap paths match body travel', (t) => {
+test('cast range extends beyond the movement boundary while the dash path and leap impact match body travel', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
@@ -199,7 +202,8 @@ test('the cast range and impact remain aimable across the boundary while dash an
   draw(leap);
   assert.ok(Math.abs(frontOfGuide() - jumper.z - leap.range) < 1e-6);
   const footprint = scene.getMeshByName('skill footprint').position;
-  assert.deepEqual([footprint.x, footprint.z], [requested.x, requested.z]);
+  assert.deepEqual(leap.point, requested);
+  assert.deepEqual([footprint.x, footprint.z], [RAID_RUN_LIMIT_X, RAID_FRONT_Z]);
   const arc = scene.getMeshByName('leap trajectory');
   const arcPoints = arc.getVerticesData('position');
   const arcWorld = arc.computeWorldMatrix(true);
@@ -215,14 +219,58 @@ test('the cast range and impact remain aimable across the boundary while dash an
       );
       assert.ok(Math.abs(sample.x - jumper.x) < 1e-6);
       assert.ok(Math.abs(sample.y - arc.position.y - raidRunnerHeight(jumper)) < 1e-6);
-      assert.ok(Math.abs(sample.z - raidRoadTravel(tick) - jumper.z) < 1e-6);
+      assert.ok(Math.abs(sample.z - jumper.z) < 1e-6);
     }
   }
+  assert.deepEqual(
+    hammer.actions.find((cue) => cue.slot === 0 && cue.skill === 1).to,
+    leap.landingImpact,
+  );
   const kaiken = new RaidMatch('kaiken');
   kaiken.runners[0].z = RAID_FRONT_Z;
   const shot = kaiken.previewSkill(0, 0, WAGON);
   draw(shot);
   assert.ok(Math.abs(frontOfGuide() - RAID_FRONT_Z - shot.range) < 1e-6);
+});
+
+test('targeted dashes and blinks preview the bounded arrival separately from their selected target', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidAimGuide(scene);
+  const marker = scene.getMeshByName('skill arrival point');
+  for (const [hero, skill] of [
+    ['swift', 1],
+    ['theresa', 1],
+    ['swift', 3],
+    ['kali', 2],
+    ['froze', 1],
+  ]) {
+    const match = new RaidMatch(hero);
+    const [runner, , target] = match.runners;
+    for (const pawn of match.runners) pawn.basic = 99;
+    Object.assign(runner, { x: 0, z: RAID_FRONT_Z - 1, rage: 100 });
+    Object.assign(target, { x: 1, z: WAGON.z + 1, stunned: 40 });
+    const aim = match.previewSkill(0, skill, null, target.slot);
+    assert.equal(aim.status, 'ready', hero);
+    const expected = aim.dash?.end ?? aim.blinkEnd;
+    assert.ok(expected && expected.z <= RAID_FRONT_Z + 1e-8, hero);
+    assert.ok(aim.point.z > expected.z, hero);
+    draw(aim);
+    assert.ok(marker.isEnabled());
+    assert.deepEqual([marker.position.x, marker.position.z], [expected.x, expected.z]);
+    assert.ok(match.cast(0, skill, target.slot), hero);
+    while (runner.dash) match.step();
+    assert.deepEqual({ x: runner.x, z: runner.z }, expected, hero);
+    assert.deepEqual(
+      match.actions.find((action) => action.slot === 0 && action.skill === skill).motionImpact
+        .point,
+      expected,
+      hero,
+    );
+    draw(null);
+    assert.ok(!marker.isEnabled());
+  }
 });
 
 test('exact picking hits the nearest active runner or the road through decorative geometry', (t) => {

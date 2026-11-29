@@ -29,6 +29,8 @@ export interface RaidDash {
   readonly aerialRoadAnchored?: true;
   readonly takeoffHeight?: number;
   readonly struck?: RaidTarget[];
+  /** The cast cue receives its impact position only if this dash reaches its finish. */
+  readonly landingCueId?: number;
 }
 /** Positions are metres relative to the moving wagon, +Z in the direction of travel. */
 export interface RaidPoint {
@@ -76,10 +78,13 @@ export type Skill = 0 | 1 | 2 | 3;
 export interface RaidAim {
   kind: SkillKind;
   flight?: Pick<ProjectileProfile, 'angles' | 'guide' | 'contact'>;
-  /** End of the directional dash in the wagon frame at arrival, once a direction is chosen. */
+  /** End of the dash in the wagon frame at arrival, when an aim is available. */
   dash?: { ticks: number; aerialVolley?: boolean; end: RaidPoint | null };
-  /** Runner's bounded landing position in cast-time road coordinates. The impact uses point. */
+  blinkEnd?: RaidPoint;
+  /** Runner's bounded landing position in cast-time road coordinates. */
   landing?: RaidPoint;
+  /** Leap impact in the wagon frame on arrival. Older versions used the selected tile. */
+  landingImpact?: RaidPoint;
   status: 'needDirection' | 'ready' | 'needTarget' | 'outOfRange' | 'invalidGround' | 'unavailable';
   origin: Readonly<RaidPoint>;
   point: Readonly<RaidPoint> | null;
@@ -100,6 +105,8 @@ export interface RaidAction {
   readonly releaseTick?: number;
   /** Caster's position when a delayed area hit lands. */
   readonly impactOrigin?: Readonly<RaidPoint>;
+  /** A motion impact is sampled once from the caster when it actually activates. */
+  readonly motionImpact?: 'pending' | { tick: number; point: Readonly<RaidPoint>; height: number };
   readonly comboStep?: number;
   readonly lines?: readonly { from: RaidPoint; to: RaidPoint }[];
   readonly id: number;

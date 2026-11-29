@@ -274,6 +274,7 @@ export const raidText = defineMessages(
     ready: 'Ready to cast',
     needDirection: 'Choose a direction',
     aimLeap: 'Release to leap and strike the marked area on landing',
+    aimLeapLanding: 'Release to leap and strike around the landing point',
     aimDirection: 'Fire in this direction',
     needTarget: 'Aim at a target',
     outOfRange: 'Out of range',

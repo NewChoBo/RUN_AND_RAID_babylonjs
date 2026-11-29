@@ -4,7 +4,7 @@ import { displaceRaidRunner, raidDisplacedPosition } from '../combat/displacemen
 import type { RaidForcedMotion } from '../skills/attack-rule.ts';
 import { airHeightAfter, RAID_JUMP_TICKS, startRaidFall } from './air-movement.ts';
 export { RAID_JUMP_TICKS } from './air-movement.ts';
-import type { RaidRunner, RaidPoint, Runner } from '../raid-view.ts';
+import type { RaidDash, RaidRunner, RaidPoint, Runner } from '../raid-view.ts';
 import {
   RAID_HZ,
   RAID_LEAP_TICKS,
@@ -89,6 +89,11 @@ export function limitRaidPlacement(point: RaidPoint, travelTicks = 0): RaidPoint
   return x === point.x && z === point.z ? point : { x, z };
 }
 
+/** Position in the wagon frame when the leap reaches the road again. */
+export function raidLeapLanding(point: RaidPoint): RaidPoint {
+  return raidGroundPointAfter(limitRaidPlacement(point, RAID_LEAP_TICKS), RAID_LEAP_TICKS);
+}
+
 /** Stop a straight dash at the first edge it meets in the arrival frame. */
 export function limitRaidDash(from: RaidPoint, to: RaidPoint, ticks: number): RaidPoint {
   const bounded = limitRaidPlacement(to, ticks);
@@ -100,6 +105,42 @@ export function limitRaidDash(from: RaidPoint, to: RaidPoint, ticks: number): Ra
   const tz = bounded.z === to.z || dz === 0 ? 1 : (bounded.z - travel - from.z) / dz;
   const fraction = Math.max(0, Math.min(tx, tz));
   return { x: from.x + dx * fraction, z: from.z + dz * fraction + travel };
+}
+
+/** One dash plan supplies both its road-relative motion and wagon-relative preview. */
+export function planRaidDash(
+  from: RaidRunner,
+  point: RaidPoint,
+  ticks: number,
+  travel: { readonly aerialVolley?: true; readonly travelFrame?: 'wagon' },
+) {
+  const { aerialVolley } = travel;
+  const aerialRoadAnchored = aerialVolley && from.retreat ? (true as const) : undefined;
+  const formationTarget = travel.travelFrame === 'wagon' && !from.retreat ? point : undefined;
+  const roadTicks = (aerialVolley && !aerialRoadAnchored) || formationTarget ? 0 : ticks;
+  const to = limitRaidDash(from, point, roadTicks);
+  const end = raidDashPositionAt(
+    { from, to, ticks, aerialVolley, aerialRoadAnchored, formationTarget },
+    ticks,
+  );
+  return { to, end, aerialVolley, aerialRoadAnchored, formationTarget };
+}
+
+function raidDashPositionAt(
+  dash: Pick<
+    RaidDash,
+    'from' | 'to' | 'ticks' | 'aerialVolley' | 'aerialRoadAnchored' | 'formationTarget'
+  >,
+  age: number,
+): RaidPoint {
+  const { from, to, ticks, formationTarget, aerialVolley, aerialRoadAnchored } = dash;
+  const end = formationTarget ?? to;
+  const t = aerialVolley ? clamp((age - 3) / 33, 0, 1) : age / ticks;
+  const point = { x: from.x + (end.x - from.x) * t, z: from.z + (end.z - from.z) * t };
+  if (aerialVolley)
+    return aerialRoadAnchored ? limitRaidPlacement(raidGroundPointAfter(point, age)) : point;
+  // Full Moon keeps its speed up to the wall and can still be tapped there to spin.
+  return formationTarget ? limitRaidDash(from, point, 0) : raidGroundPointAfter(point, age);
 }
 function runAxis(position: number, delta: number, low: number, high: number, recovery: number) {
   return clamp(
@@ -174,22 +215,14 @@ export function raidRunnerPositionAfter(r: RaidRunner, ticks: number): RaidPoint
     r.heroView.rootedTicks
   )
     return { x: r.x, z: r.z };
-  const dash = r.dash;
-  const motion = dash ?? r.leap;
-  if (motion) {
-    const { from, to, elapsed } = motion;
-    const duration = dash?.ticks ?? RAID_LEAP_TICKS;
-    const age = Math.min(duration, elapsed + ticks);
-    if (dash?.aerialVolley) {
-      const t = clamp((age - 3) / 33, 0, 1);
-      const point = { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
-      return dash.aerialRoadAnchored ? limitRaidPlacement(raidGroundPointAfter(point, age)) : point;
-    }
-    const t = age / duration;
-    const end = dash ? (dash.formationTarget ?? to) : limitRaidPlacement(to, duration);
+  if (r.dash) return raidDashPositionAt(r.dash, Math.min(r.dash.ticks, r.dash.elapsed + ticks));
+  if (r.leap) {
+    const { from, to, elapsed } = r.leap;
+    const age = Math.min(RAID_LEAP_TICKS, elapsed + ticks);
+    const t = age / RAID_LEAP_TICKS;
+    const end = limitRaidPlacement(to, RAID_LEAP_TICKS);
     const point = { x: from.x + (end.x - from.x) * t, z: from.z + (end.z - from.z) * t };
-    // Full Moon keeps its speed up to the wall and can still be tapped there to spin.
-    return dash?.formationTarget ? limitRaidDash(from, point, 0) : raidGroundPointAfter(point, age);
+    return raidGroundPointAfter(point, age);
   }
   // Keep steering intent through a stagger so held controls resume on recovery.
   const speed = (1 - (activeSlow(r)?.percent ?? 0) / 100) * (r.hasteTicks ? 1.2 : 1);

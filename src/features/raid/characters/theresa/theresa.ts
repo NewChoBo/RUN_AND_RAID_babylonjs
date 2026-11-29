@@ -41,19 +41,18 @@ const shieldCharge = {
     contactRange: 2.2,
     hit: { powerScale: 3, control: [stun(Math.ceil(0.75 * RAID_HZ))] },
   },
-  apply(c, cast) {
-    const gap = distance(c.self, cast.point);
-    const ticks = Math.max(1, Math.ceil((14 * gap) / 5));
-    const travel = Math.max(0, gap - 0.65) / Math.max(gap, 0.001);
-    c.dash(
-      cast.skill,
-      {
+  movement: {
+    kind: 'dash',
+    plan(c, cast) {
+      const gap = distance(c.self, cast.point);
+      const ticks = Math.max(1, Math.ceil((14 * gap) / 5));
+      const travel = Math.max(0, gap - 0.65) / Math.max(gap, 0.001);
+      const point = {
         x: c.self.x + (cast.point.x - c.self.x) * travel,
         z: c.self.z + (cast.point.z - c.self.z) * travel + raidRoadTravel(ticks),
-      },
-      ticks,
-      cast.target,
-    );
+      };
+      return { point, ticks };
+    },
   },
 } satisfies HeroSkill<unknown, 'target'>;
 

@@ -4,8 +4,8 @@ import { measureSkill } from './skill-range.ts';
 import { areaTargets } from './attack-area.ts';
 import { distance, RAID_LEAP_TICKS } from '../raid-rules.ts';
 import {
-  limitRaidDash,
   limitRaidPlacement,
+  planRaidDash,
   raidGroundPointAfter,
 } from '../movement/runner-motion.ts';
 import type { RaidAim, RaidPoint, RaidTarget, Skill } from '../raid-view.ts';
@@ -17,6 +17,7 @@ import {
   raidPointAlongDirection,
   raidSteeringYaw,
 } from '../movement/raid-movement-input.ts';
+import { RAID_LANDING_IMPACT_VERSION } from '../raid-version.ts';
 
 export interface TargetRead extends CombatRead {
   targetPoint(id: RaidTarget, from?: RaidPoint): RaidPoint | null;
@@ -89,39 +90,6 @@ export function resolveSkill(
     kind === 'direction' && direction
       ? raidPointAlongDirection(combat.self, direction, range)
       : null;
-  const roadTicks =
-    'travelTicks' in rule && (!rule.aerialVolley || combat.self.retreat) ? rule.travelTicks : 0;
-  const preview: RaidAim = {
-    kind: steering ? 'pulse' : kind,
-    status,
-    origin,
-    point,
-    range,
-    radius,
-    distance: metres,
-    target,
-    landing:
-      kind === 'leap' && point && status === 'ready'
-        ? limitRaidPlacement(point, RAID_LEAP_TICKS)
-        : undefined,
-    flight: attack.kind === 'projectile' ? attack.flight : undefined,
-    dash:
-      'travelTicks' in rule
-        ? {
-            ticks: rule.travelTicks,
-            aerialVolley: rule.aerialVolley,
-            end: end && raidGroundPointAfter(limitRaidDash(combat.self, end, roadTicks), roadTicks),
-          }
-        : undefined,
-    count: enemies?.length,
-    allies:
-      point &&
-      status === 'ready' &&
-      attack.kind === 'field' &&
-      attack.pulse?.effect.kind === 'healAllies'
-        ? combat.alliesInArea(point, radius)
-        : undefined,
-  };
   const resolved: ResolvedCast | null =
     status === 'ready' && point
       ? {
@@ -133,6 +101,56 @@ export function resolveSkill(
           enemies: enemies ?? [],
         }
       : null;
+  if (resolved && kind === 'target' && rule.movement) {
+    const move = rule.movement;
+    resolved.movement =
+      move.kind === 'dash'
+        ? { kind: 'dash', ...move.plan(combat, resolved) }
+        : { kind: 'blink', point: limitRaidPlacement(move.plan(combat, resolved)) };
+  }
+  const movement = resolved?.movement;
+  const landing =
+    kind === 'leap' && point && status === 'ready'
+      ? limitRaidPlacement(point, RAID_LEAP_TICKS)
+      : undefined;
+  const preview: RaidAim = {
+    kind: steering ? 'pulse' : kind,
+    status,
+    origin,
+    point,
+    range,
+    radius,
+    distance: metres,
+    target,
+    landing,
+    landingImpact:
+      landing && combat.rulesVersion >= RAID_LANDING_IMPACT_VERSION
+        ? raidGroundPointAfter(landing, RAID_LEAP_TICKS)
+        : undefined,
+    flight: attack.kind === 'projectile' ? attack.flight : undefined,
+    dash:
+      'travelTicks' in rule
+        ? {
+            ticks: rule.travelTicks,
+            aerialVolley: rule.aerialVolley,
+            end: end && planRaidDash(combat.self, end, rule.travelTicks, rule).end,
+          }
+        : movement?.kind === 'dash'
+          ? {
+              ticks: movement.ticks,
+              end: planRaidDash(combat.self, movement.point, movement.ticks, {}).end,
+            }
+          : undefined,
+    blinkEnd: movement?.kind === 'blink' ? movement.point : undefined,
+    count: enemies?.length,
+    allies:
+      point &&
+      status === 'ready' &&
+      attack.kind === 'field' &&
+      attack.pulse?.effect.kind === 'healAllies'
+        ? combat.alliesInArea(point, radius)
+        : undefined,
+  };
   return { preview, resolved };
 }
 export type SkillInput = RaidPoint | RaidTarget | RaidDirection;

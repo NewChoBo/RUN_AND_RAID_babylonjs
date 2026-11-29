@@ -124,16 +124,16 @@ export const swift = defineHero(stats, () => new Swift(), [
     kind: 'target',
     range: 12,
     attack: lunge,
-    apply(combat, cast) {
-      const point = cast.point;
-      const d = unitDirection(point.x - combat.self.x, point.z - combat.self.z);
-      const gap = Math.min(distance(combat.self, point), 0.85);
-      combat.dash(
-        1,
-        { x: point.x - (d?.dx ?? 0) * gap, z: point.z - (d?.dz ?? 1) * gap },
-        lungeTicks,
-        cast.target,
-      );
+    movement: {
+      kind: 'dash',
+      plan(combat, { point }) {
+        const d = unitDirection(point.x - combat.self.x, point.z - combat.self.z);
+        const gap = Math.min(distance(combat.self, point), 0.85);
+        return {
+          point: { x: point.x - (d?.dx ?? 0) * gap, z: point.z - (d?.dz ?? 1) * gap },
+          ticks: lungeTicks,
+        };
+      },
     },
   },
   {
@@ -150,9 +150,8 @@ export const swift = defineHero(stats, () => new Swift(), [
     kind: 'target',
     range: 8,
     attack: execution,
-    apply(combat, cast, state) {
-      combat.record(3, cast.point);
-      combat.blink({ x: cast.point.x, z: cast.point.z - 1.1 });
+    movement: { kind: 'blink', plan: (_combat, { point }) => ({ x: point.x, z: point.z - 1.1 }) },
+    apply(combat, _cast, state) {
       state.view.guardUntil = combat.tick() + 8;
     },
   },

@@ -30,7 +30,10 @@ import { RAID_FRONT_Z, RAID_REAR_Z } from '../../src/game/raid/movement/runner-m
 import { distance, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { wagonContact, wagonCenter, wagonSectorContact } from '../../src/game/raid/arena/wagon.ts';
 import { RAID_BASIC_HALF_ANGLE } from '../../src/game/raid/movement/raid-sight.ts';
-import { RAID_PASSIVES_VERSION } from '../../src/game/raid/raid-version.ts';
+import {
+  RAID_PASSIVES_VERSION,
+  RAID_WALK_FORWARD_VERSION,
+} from '../../src/game/raid/raid-version.ts';
 import { GameSession } from '../../src/game/session/game-session.ts';
 
 function advance(match, ticks) {
@@ -517,18 +520,19 @@ test('a diagonal dash stops its body where its chase-frame path first touches ei
   }
 });
 
-test('Hammer can aim beside the wagon and only damages it when the selected ground overlaps the hull', () => {
-  for (const [x, hitsBoss] of [
-    [0, true],
-    [6, true],
-    [7, false],
+test('Hammer can aim beside the wagon and only damages it when the landing area overlaps the hull', () => {
+  for (const [x, frontGap, hitsBoss] of [
+    [0, 0, true],
+    [6, 0, true],
+    [7, 0, true],
+    [6, 4, false],
   ]) {
     const { match, send } = battle('hammer');
     const r = match.runners[0];
     Object.assign(r, { x: 0, z: RAID_FRONT_Z - 1 });
     for (const runner of match.runners) runner.basic = 90;
     const contact = wagonContact(r, match.tick);
-    const request = { x, z: contact.z + raidRoadTravel(RAID_LEAP_TICKS) };
+    const request = { x, z: contact.z + raidRoadTravel(RAID_LEAP_TICKS) - frontGap };
     const preview = match.previewSkill(0, 1, request);
     assert.deepEqual(preview.point, request);
     assert.equal(preview.status, 'ready');
@@ -538,44 +542,50 @@ test('Hammer can aim beside the wagon and only damages it when the selected grou
       match.step();
       assert.ok(r.z <= RAID_FRONT_Z);
     }
-    assert.equal(r.z, RAID_FRONT_Z);
+    assert.equal(r.z, Math.min(RAID_FRONT_Z, contact.z - frontGap));
     assert.deepEqual(match.actions.find((cue) => cue.slot === 0 && cue.skill === 1).to, {
-      x,
-      z: contact.z,
+      x: Math.min(x, RAID_RUN_LIMIT_X),
+      z: r.z,
     });
     assert.equal(match.damage[0], hitsBoss ? HEROES.hammer.power * 2 : 0);
   }
 });
 
-test('Hammer hits the selected tile while a rival standing at his blocked landing escapes the slam', () => {
-  const { match, send } = battle('hammer');
-  const [hammer, , impactRival, bodyRival] = match.runners;
-  for (const runner of match.runners) runner.basic = 90;
-  Object.assign(hammer, { x: 0, z: RAID_FRONT_Z - 1 });
-  const request = { x: 0, z: hammer.z + 13 };
-  const impact = { x: request.x, z: request.z - raidRoadTravel(RAID_LEAP_TICKS) };
-  // Keep both collision probes fixed for the entire leap, including the one past the movement edge.
-  Object.assign(impactRival, impact, { stunned: RAID_LEAP_TICKS + 1 });
-  Object.assign(bodyRival, { x: 0, z: RAID_FRONT_Z, stunned: RAID_LEAP_TICKS + 1 });
-  const tooFar = { x: request.x, z: request.z + 0.01 };
-  assert.equal(match.previewSkill(0, 1, tooFar).status, 'outOfRange');
-  assert.equal(send(0, 'cast', { skill: 1, ...tooFar }), false);
-  assert.equal(hammer.cooldowns[1], 0);
-  assert.ok(Math.abs(match.previewSkill(0, 1, request).distance - 13) < 1e-8);
-  assert.ok(send(0, 'cast', { skill: 1, ...request }));
-  advance(match, RAID_LEAP_TICKS - 1);
-  assert.equal(impactRival.hp, HEROES[impactRival.hero].hp);
-  match.step();
-  assert.equal(hammer.z, RAID_FRONT_Z);
-  assert.equal(
-    impactRival.hp,
-    HEROES[impactRival.hero].hp -
-      raidChampionDamage(impactRival.hero, 'magic', HEROES.hammer.power * 2),
-  );
-  assert.equal(impactRival.launchDuration, RAID_HZ);
-  assert.equal(bodyRival.hp, HEROES[bodyRival.hero].hp);
-  assert.equal(bodyRival.launchDuration, 0);
-});
+for (const [version, hitsLanding] of [
+  [undefined, true],
+  [RAID_WALK_FORWARD_VERSION, false],
+]) {
+  test(`Hammer hits ${hitsLanding ? 'his actual landing' : 'the selected tile under v51 replay rules'}`, () => {
+    const { match, send } = battle('hammer', undefined, version);
+    const [hammer, , impactRival, bodyRival] = match.runners;
+    for (const runner of match.runners) runner.basic = 90;
+    Object.assign(hammer, { x: 0, z: RAID_FRONT_Z - 1 });
+    const request = { x: 0, z: hammer.z + 13 };
+    const impact = { x: request.x, z: request.z - raidRoadTravel(RAID_LEAP_TICKS) };
+    // Keep both collision probes fixed for the entire leap, including the one past the movement edge.
+    Object.assign(impactRival, impact, { stunned: RAID_LEAP_TICKS + 1 });
+    Object.assign(bodyRival, { x: 0, z: RAID_FRONT_Z, stunned: RAID_LEAP_TICKS + 1 });
+    const tooFar = { x: request.x, z: request.z + 0.01 };
+    assert.equal(match.previewSkill(0, 1, tooFar).status, 'outOfRange');
+    assert.equal(send(0, 'cast', { skill: 1, ...tooFar }), false);
+    assert.equal(hammer.cooldowns[1], 0);
+    assert.ok(Math.abs(match.previewSkill(0, 1, request).distance - 13) < 1e-8);
+    assert.ok(send(0, 'cast', { skill: 1, ...request }));
+    advance(match, RAID_LEAP_TICKS - 1);
+    for (const rival of [impactRival, bodyRival]) assert.equal(rival.hp, HEROES[rival.hero].hp);
+    match.step();
+    assert.equal(hammer.z, RAID_FRONT_Z);
+    const [struck, safe] = hitsLanding ? [bodyRival, impactRival] : [impactRival, bodyRival];
+    assert.ok(struck.hp < HEROES[struck.hero].hp);
+    assert.equal(struck.launchDuration, RAID_HZ);
+    assert.equal(safe.hp, HEROES[safe.hero].hp);
+    assert.equal(safe.launchDuration, 0);
+    assert.deepEqual(
+      match.actions.find((cue) => cue.slot === 0 && cue.skill === 1).to,
+      hitsLanding ? { x: hammer.x, z: hammer.z } : impact,
+    );
+  });
+}
 
 test('Hammer bots lead the wagon with a ground target beyond the running edge, up to their cast range', () => {
   for (const [startZ, canHit] of [
@@ -1910,7 +1920,7 @@ test('an empty leap stops at the side of the lane, while a knockout cancels touc
     assert.ok(hammer.x >= -RAID_RUN_LIMIT_X);
   }
   assert.equal(hammer.x, -RAID_RUN_LIMIT_X);
-  assert.equal(match.actions.find((cue) => cue.slot === 0 && cue.skill === 1).to.x, end.x);
+  assert.equal(match.actions.find((cue) => cue.slot === 0 && cue.skill === 1).to.x, hammer.x);
   match.step();
   assert.equal(hammer.x, -RAID_RUN_LIMIT_X);
   const control = battle().match;

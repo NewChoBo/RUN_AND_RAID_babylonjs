@@ -16,6 +16,7 @@ import { RAID_STEERING_CAST_VERSION } from '../../../../game/raid/raid-version.t
 
 import { projectile, spin } from '../../../../game/raid/skills/skill-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../../../../game/raid/heroes/hero-definition.ts';
+import type { RaidPoint } from '../../../../game/raid/raid-view.ts';
 import type { AreaAttack } from '../../../../game/raid/skills/attack-rule.ts';
 const fullMoonHit = {
   kind: 'area',
@@ -45,9 +46,9 @@ class Kaiken implements HeroEvents {
     this.lastMoonHit = combat.tick();
     return hit.amount + bonus;
   }
-  onDashEnd(combat: HeroCombat) {
+  onDashEnd(combat: HeroCombat, center: RaidPoint) {
     this.view.rootedTicks = fullMoon.spinTicks;
-    combat.record(2, combat.self, 'spin');
+    combat.record(2, center, 'spin');
   }
   onTimersAdvanced() {
     if (this.view.rootedTicks) this.view.rootedTicks--;
