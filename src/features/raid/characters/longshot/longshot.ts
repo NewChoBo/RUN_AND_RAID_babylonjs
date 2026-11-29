@@ -17,7 +17,10 @@ import {
 import { field, projectile } from '../../../../game/raid/skills/skill-effects.ts';
 import { slow } from '../../../../game/raid/combat/raid-control.ts';
 import { RAID_HZ } from '../../../../game/raid/raid-rules.ts';
-import { RAID_REVERSE_MOVEMENT_VERSION } from '../../../../game/raid/raid-version.ts';
+import {
+  RAID_LONGSHOT_AIR_STEERING_VERSION,
+  RAID_REVERSE_MOVEMENT_VERSION,
+} from '../../../../game/raid/raid-version.ts';
 
 const arrowRainHit = {
   powerScale: arrowRain.powerScale,
@@ -65,6 +68,7 @@ export const longshot = defineHero(stats, () => new RollingShot(), [
     travelTicks: rollingShot.travelTicks,
     aerialVolley: true,
     steeringSince: RAID_REVERSE_MOVEMENT_VERSION,
+    airSteeringSince: RAID_LONGSHOT_AIR_STEERING_VERSION,
     attack: { kind: 'none', area: { kind: 'circle', radius: rollingShot.radius } },
   },
   projectile(piercing, piercingHit, RAID_HZ),

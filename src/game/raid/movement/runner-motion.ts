@@ -3,6 +3,11 @@ import { RaidEffectKind } from '../combat/raid-effect-kind.ts';
 import { displaceRaidRunner, raidDisplacedPosition } from '../combat/displacement.ts';
 import type { RaidForcedMotion } from '../skills/attack-rule.ts';
 import { airHeightAfter, RAID_JUMP_TICKS, startRaidFall } from './air-movement.ts';
+import {
+  raidDirectionFromYaw,
+  raidPointAlongDirection,
+  raidSteeringYaw,
+} from './raid-movement-input.ts';
 import type { RaidDash, RaidRunner, RaidPoint, Runner } from '../raid-view.ts';
 import {
   RAID_HZ,
@@ -33,6 +38,7 @@ export function raidCorpsePose(r: RaidRunner, subtick = 0) {
 export const raidLeapHeight = (fraction: number) =>
   RAID_LOCOMOTION.leapApexMetres * 4 * fraction * (1 - fraction);
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+const aerialTravelFraction = (age: number) => clamp((age - 3) / 33, 0, 1);
 // Metres per second relative to the wagon, from a free run to full braking.
 const {
   runMetresPerSecond: RUN_SPEED,
@@ -140,17 +146,44 @@ export function planRaidDash(
   return { to, end, aerialVolley, aerialRoadAnchored, formationTarget };
 }
 
+/** Keep the current position and turn only the remaining airborne travel. */
+export function steerRaidAerialDash(runner: Runner) {
+  const dash = runner.dash;
+  if (!dash?.airSteering || aerialTravelFraction(dash.elapsed) >= 1) return;
+  const facing = raidSteeringYaw(runner);
+  if (Math.abs(facing - (dash.facing ?? 0)) < 1e-9) return;
+  dash.facing = facing;
+  dash.airSteering.turn = {
+    from: { x: runner.x, z: runner.z },
+    age: dash.elapsed,
+    direction: raidDirectionFromYaw(facing),
+  };
+}
+
 function raidDashPositionAt(
   dash: Pick<
     RaidDash,
-    'from' | 'to' | 'ticks' | 'aerialVolley' | 'aerialRoadAnchored' | 'formationTarget'
+    | 'from'
+    | 'to'
+    | 'ticks'
+    | 'aerialVolley'
+    | 'aerialRoadAnchored'
+    | 'formationTarget'
+    | 'airSteering'
   >,
   age: number,
   runLimitX: number,
 ): RaidPoint {
-  const { from, to, ticks, formationTarget, aerialVolley, aerialRoadAnchored } = dash;
+  const { from, to, ticks, formationTarget, aerialVolley, aerialRoadAnchored, airSteering } = dash;
   const end = formationTarget ?? to;
-  const t = aerialVolley ? clamp((age - 3) / 33, 0, 1) : age / ticks;
+  const t = aerialVolley ? aerialTravelFraction(age) : age / ticks;
+  const turn = airSteering?.turn;
+  if (airSteering && turn && age >= turn.age) {
+    const travelled = airSteering.range * (t - aerialTravelFraction(turn.age));
+    const point = raidPointAlongDirection(turn.from, turn.direction, travelled);
+    const roadTicks = turn.direction.dz < 0 ? age - turn.age : 0;
+    return limitRaidPlacement(raidGroundPointAfter(point, roadTicks), 0, runLimitX);
+  }
   const point = { x: from.x + (end.x - from.x) * t, z: from.z + (end.z - from.z) * t };
   if (aerialVolley)
     return aerialRoadAnchored

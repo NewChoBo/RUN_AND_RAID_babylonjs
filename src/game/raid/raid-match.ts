@@ -91,6 +91,7 @@ import {
   raidGroundPointAfter,
   raidRunnerHeight,
   raidRunnerPositionAfter,
+  steerRaidAerialDash,
 } from './movement/runner-motion.ts';
 import { enemySlots, raidHasWagon, raidRespawnProtected, type RaidPing } from './raid-view.ts';
 import type {
@@ -414,6 +415,7 @@ export class RaidMatch implements RaidView {
     r.brake = input.brake;
     r.retreat = input.retreat === true;
     r.walkBackward = this.rulesVersion === RAID_REVERSE_MOVEMENT_VERSION && r.retreat;
+    if (r.dash?.airSteering) steerRaidAerialDash(r);
     return true;
   }
   jump(slot: number, held?: boolean) {
@@ -814,6 +816,12 @@ export class RaidMatch implements RaidView {
       struck,
       aerialVolley,
       aerialRoadAnchored,
+      airSteering:
+        rule.kind === 'direction' &&
+        'travelTicks' in rule &&
+        this.rulesVersion >= (rule.airSteeringSince ?? Infinity)
+          ? { range: distance(r, desired) }
+          : undefined,
       takeoffHeight,
       landingCueId: cue.motionImpact === 'pending' ? cue.id : undefined,
     };

@@ -61,6 +61,7 @@ export type SkillInfo =
       SteeringCast & {
         readonly travelTicks: number;
         readonly aerialVolley?: true;
+        readonly airSteeringSince?: number;
       });
 
 export function usesSteering(rule: SkillInfo, rulesVersion: number) {

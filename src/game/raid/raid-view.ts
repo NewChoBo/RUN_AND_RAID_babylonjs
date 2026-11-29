@@ -9,7 +9,7 @@ import type { RaidMovementInput } from './movement/raid-movement-input.ts';
 import type { RaidHero } from './heroes/hero-id.ts';
 import type { RaidControl } from './combat/raid-control.ts';
 import type { RaidCounter } from './arena/raid-boss.ts';
-import type { RaidProjectile } from './combat/projectiles/raid-projectiles.ts';
+import type { RaidDirection, RaidProjectile } from './combat/projectiles/raid-projectiles.ts';
 import type { RaidHomingShot } from './combat/projectiles/raid-homing-shots.ts';
 import type { ProjectileProfile } from './skills/attack-rule.ts';
 export interface RaidDash {
@@ -26,6 +26,10 @@ export interface RaidDash {
   target?: RaidTarget;
   readonly aerialVolley?: boolean;
   readonly aerialRoadAnchored?: true;
+  readonly airSteering?: {
+    readonly range: number;
+    turn?: { from: RaidPoint; age: number; direction: RaidDirection };
+  };
   readonly takeoffHeight?: number;
   readonly struck?: RaidTarget[];
   /** The cast cue receives its impact position only if this dash reaches its finish. */

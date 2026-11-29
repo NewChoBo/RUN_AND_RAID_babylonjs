@@ -112,14 +112,18 @@ test('WALK keeps the forward heading and points steering-driven dashes backward'
     assert.ok(match.cast(0, skill));
     assert.ok(runner.dash.to.x < runner.x && runner.dash.to.z < runner.z);
     assert.ok(Math.abs(raidFacing(runner) - diagonal) < 1e-8);
-    const takeoff = runner.z;
+    const takeoff = { x: runner.x, z: runner.z };
     const tick = match.tick;
     const destination = runner.dash.to;
     assert.ok(match.move(0, 1, 0));
     assert.equal(runner.dash.to, destination);
-    assert.ok(Math.abs(raidFacing(runner) - diagonal) < 1e-8);
+    const inFlight = hero === 'longshot' ? Math.PI / 2 : diagonal;
+    assert.ok(Math.abs(raidFacing(runner) - inFlight) < 1e-8);
     while (runner.dash) match.step();
-    assert.ok(runner.z + raidRoadTravel(match.tick - tick) < takeoff);
+    if (hero === 'longshot') {
+      assert.ok(runner.x > takeoff.x);
+      assert.ok(Math.abs(runner.z - takeoff.z) < 1e-8);
+    } else assert.ok(runner.z + raidRoadTravel(match.tick - tick) < takeoff.z);
   }
 });
 

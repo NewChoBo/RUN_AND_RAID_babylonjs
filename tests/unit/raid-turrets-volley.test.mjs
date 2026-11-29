@@ -5,9 +5,12 @@ import { RaidMatch, raidRunnerHeight, WAGON } from '../../src/game/raid/raid-mat
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { wagonContact } from '../../src/game/raid/arena/wagon.ts';
+import { raidRunnerPositionAfter } from '../../src/game/raid/movement/runner-motion.ts';
+import { raidMovementInput } from '../../src/game/raid/movement/raid-movement-input.ts';
+import { RAID_PARAPET_MOVEMENT_VERSION } from '../../src/game/raid/raid-version.ts';
 
-function arena(roster) {
-  const m = new RaidMatch(roster);
+function arena(roster, version) {
+  const m = new RaidMatch(roster, undefined, [], version);
   for (const r of m.runners)
     Object.assign(r, { basic: 10000, x: 0, z: 0, brake: 0.4, appliedBrake: 0.4 });
   return m;
@@ -74,6 +77,94 @@ test('airborne casts inherit jump height, retreat on backward input and stop fir
   assert.ok(m.cast(0, 2));
   advance(m, 45);
   assert.equal(r.x, aim.dash.end.x);
+});
+test('Rolling Shot changes direction in flight and each arrow launches from the steered path', () => {
+  const m = arena(['longshot', 'hof', 'hammer', 'jade']);
+  const [r, , lead, far] = m.runners;
+  lead.x = far.x = -7;
+  assert.ok(m.move(0, 0, 0));
+  assert.ok(m.cast(0, 2));
+  advance(m, 8);
+  const start = { x: r.x, z: r.z };
+
+  assert.ok(m.move(0, 1, 0));
+  assert.deepEqual(raidRunnerPositionAfter(r, 0), start);
+  assert.equal(r.dash.facing, Math.PI / 2);
+  assert.ok(raidRunnerPositionAfter(r, 0.5).x > start.x);
+  advance(m, 5);
+  assert.ok(r.x > start.x);
+  assert.equal(r.heroView.airArrows.at(-1).tick, 13);
+  assert.equal(r.heroView.airArrows.at(-1).x, r.x);
+
+  const right = r.x;
+  assert.ok(m.move(0, -1, 0));
+  advance(m, 6);
+  assert.ok(r.x < right);
+  assert.equal(r.heroView.airArrows.at(-1).x, r.x);
+
+  const beforeRetreat = r.z;
+  assert.ok(m.move(0, 0, 1, true));
+  advance(m, 6);
+  const behind = r.z;
+  assert.ok(behind < beforeRetreat);
+  assert.equal(r.heroView.airArrows.at(-1).z, behind);
+
+  assert.ok(m.move(0, 0, 0));
+  advance(m, 6);
+  assert.equal(r.dash.facing, 0);
+  assert.ok(r.z > behind);
+  assert.equal(r.heroView.airArrows.at(-1).tick, 31);
+  assert.equal(r.heroView.airArrows.at(-1).z, r.z);
+  advance(m, 14);
+  assert.equal(r.dash, null);
+});
+
+test('steered Rolling Shot can turn away from the parapet and older tapes keep their original path', () => {
+  const roster = ['longshot', 'hof', 'hammer', 'jade'];
+  const turn = (m) => {
+    const [r] = m.runners;
+    r.x = RAID_RUN_LIMIT_X - 0.06;
+    assert.ok(m.move(0, 0, 0));
+    assert.ok(m.cast(0, 2));
+    advance(m, 8);
+    assert.ok(m.move(0, 1, 0));
+    advance(m, 4);
+    assert.ok(m.move(0, -1, 0));
+    advance(m, 4);
+    return r.x;
+  };
+  const current = arena(roster);
+  assert.ok(turn(current) < RAID_RUN_LIMIT_X - 0.4);
+  const legacy = arena(roster, RAID_PARAPET_MOVEMENT_VERSION);
+  assert.equal(turn(legacy), RAID_RUN_LIMIT_X - 0.06);
+});
+
+test('host and peer resolve Rolling Shot steering and arrow releases on the same ticks', () => {
+  const seats = ['longshot', 'hof', 'hammer', 'jade'].map((hero, index) => ({
+    actor: index + 1,
+    hero,
+  }));
+  const host = new RaidRound(seats),
+    peer = new RaidRound(seats);
+  const slot = host.slot(1);
+  assert.ok(host.enqueue(1, { seq: 1, action: 'cast', payload: { skill: 2 } }));
+  assert.ok(peer.replay(host.advance(6)));
+  for (const [i, input] of [
+    [1, 0],
+    [-0.6, 0],
+    [0, 1],
+    [0, 0],
+  ].entries()) {
+    assert.ok(
+      host.enqueue(1, { seq: i + 2, action: 'move', payload: raidMovementInput(...input, true) }),
+    );
+    assert.ok(peer.replay(host.advance(6)));
+    const a = host.match.runners[slot],
+      b = peer.match.runners[slot];
+    assert.equal(a.x, b.x);
+    assert.equal(a.z, b.z);
+    assert.deepEqual(a.heroView.airArrows, b.heroView.airArrows);
+  }
 });
 test('three independent Hof installations fire from range, apply frost on arrival and overload after three uninterrupted seconds', () => {
   const m = arena(['hof', 'longshot', 'hammer', 'jade']),
