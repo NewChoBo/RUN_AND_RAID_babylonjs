@@ -30,7 +30,7 @@ const Client = Photon.LoadBalancing.LoadBalancingClient;
 // The npm distribution defaults to its Node ws adapter. Browsers use native WSS.
 Photon.PhotonPeer.setWebSocketImpl(WebSocket);
 // Live peers must handle the same pause and host-handoff rules.
-const version = 'run-and-raid-' + RAID_RULES_VERSION + '-original-roster-host-handoff-chat';
+const version = 'run-and-raid-' + RAID_RULES_VERSION + '-original-roster-host-handoff-chat-cursors';
 const event = {
   start: 10,
   intent: 11,

@@ -54,7 +54,9 @@ export class RaidAuthority {
     let ticks = Math.min(due, RAID_HZ * 2);
     while (ticks > 0 && !match.result) {
       const count = Math.min(RAID_FRAME_BATCH_LIMIT, ticks);
-      batches.push(this.#round.advance(count));
+      const batch = this.#round.advance(count);
+      if (!batch.frames.length) break;
+      batches.push(batch);
       ticks -= count;
     }
     return batches;

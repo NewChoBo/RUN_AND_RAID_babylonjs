@@ -96,6 +96,42 @@ test('the next host continues the shared tick and releases only the departing pl
   assert.deepEqual(peer.match.damage, successor.match.damage);
 });
 
+test('host handoff preserves input and aim cursors even when an order did not apply', () => {
+  const oldHost = new RaidRound(seats);
+  const successor = new RaidRound(seats);
+  const actor = 3;
+  const slot = oldHost.slot(actor);
+  const cast = (seq, aimId) => ({
+    seq,
+    aimId,
+    action: 'cast',
+    payload: { skill: 0, dx: 0, dz: 1 },
+  });
+  assert.ok(oldHost.enqueue(actor, cast(7, 4)));
+  assert.ok(oldHost.enqueue(actor, cast(8, 5)));
+  const frame = JSON.parse(JSON.stringify(oldHost.advance(1)));
+  assert.equal(frame.frames[0].length, 1);
+  assert.deepEqual(frame.inputCursors, [{ slot, seq: 8, aimId: 4 }]);
+  assert.ok(successor.replay(frame));
+  assert.equal(successor.enqueue(actor, cast(7, 4)), false);
+  assert.equal(successor.enqueue(actor, cast(8, 5)), false);
+  successor.match.runners[slot].cooldowns[0] = 0;
+  assert.ok(successor.enqueue(actor, cast(9, 4)));
+  assert.deepEqual(successor.advance(1).frames, [[]]);
+  assert.ok(successor.enqueue(actor, cast(10, 5)));
+  assert.equal(successor.advance(1).frames[0].length, 1);
+});
+
+test('a round with a partially applied invalid batch cannot publish or receive another frame', () => {
+  const successor = new RaidRound(seats);
+  const move = { slot: 0, action: 'move', payload: { side: 1, brake: 0 } };
+  const wrongCast = { slot: 0, action: 'cast', payload: { skill: 1, ally: 0 } };
+  assert.equal(successor.replay({ tick: 0, frames: [[move, wrongCast]] }), false);
+  assert.equal(successor.replay({ tick: 0, frames: [[]] }), false);
+  assert.equal(successor.enqueue(1, { seq: 1, action: 'jump' }), false);
+  assert.deepEqual(successor.advance(1), { tick: 0, frames: [] });
+});
+
 test('a paused successor publishes from its last received tick without catching up paused time', (t) => {
   let now = 1000;
   let step;

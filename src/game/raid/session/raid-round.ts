@@ -15,6 +15,11 @@ type PendingOrder = Order & {
   castInterruptions?: number;
 };
 type AcceptedCast = (slot: number, skill: Skill, repeat: boolean) => void;
+interface InputCursor {
+  slot: number;
+  seq: number;
+  aimId?: number;
+}
 function record(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
@@ -24,6 +29,7 @@ function integerAtLeast(value: unknown, minimum: number): value is number {
 export interface RaidFrames {
   tick: number;
   frames: Order[][];
+  inputCursors?: InputCursor[];
 }
 export const RAID_FRAME_BATCH_LIMIT = 6;
 const perSeatLimit = 12;
@@ -35,8 +41,10 @@ export class RaidRound {
   readonly #onCast?: AcceptedCast;
   readonly #seq = new Map<number, number>();
   readonly #acceptedAim = new Map<number, number>();
+  readonly #updatedInputs = new Set<number>();
   readonly #pending: PendingOrder[] = [];
   readonly #pendingCounts = new Uint8Array(RAID_ROOM_CAPACITY);
+  #replayFailed = false;
   constructor(roster: RaidSeat[], recorder?: RaidReplayRecorder, onCast?: AcceptedCast) {
     if (!isRaidRoster(roster)) throw new Error('Invalid raid roster');
     const vacant = ORIGINAL_HERO_IDS.filter((hero) => !roster.some((p) => p.hero === hero));
@@ -59,6 +67,7 @@ export class RaidRound {
     return this.#slots.get(actor);
   }
   releaseControls(actors?: readonly number[]) {
+    if (this.#replayFailed) return;
     const slots = actors ? new Set(actors.map((actor) => this.slot(actor))) : this.#human;
     for (let i = this.#pending.length - 1; i >= 0; i--)
       if (slots.has(this.#pending[i]!.slot)) this.#pending.splice(i, 1);
@@ -81,10 +90,11 @@ export class RaidRound {
   enqueue(actor: number, input: unknown, beforeStart = false) {
     const slot = this.slot(actor);
     if (
+      this.#replayFailed ||
       slot === undefined ||
       !record(input) ||
       !integerAtLeast(input.seq, 1) ||
-      input.seq <= (this.#seq.get(actor) ?? 0) ||
+      input.seq <= (this.#seq.get(slot) ?? 0) ||
       this.#pendingCounts[slot]! >= perSeatLimit
     )
       return false;
@@ -97,7 +107,8 @@ export class RaidRound {
         (command.action !== 'cast' || !integerAtLeast(castInterruptions, 0)))
     )
       return false;
-    this.#seq.set(actor, input.seq);
+    this.#seq.set(slot, input.seq);
+    this.#updatedInputs.add(slot);
     // The countdown can receive many stick samples before the first simulation tick.
     if (beforeStart) {
       const previous = this.#pending.findIndex((order) => order.slot === slot);
@@ -117,6 +128,7 @@ export class RaidRound {
   }
   advance(ticks: number): RaidFrames {
     const batch: RaidFrames = { tick: this.match.tick, frames: [] };
+    if (this.#replayFailed) return batch;
     for (let i = 0; i < ticks && !this.match.result; i++) {
       const accepted: Order[] = [];
       if (this.#pending.length) {
@@ -140,10 +152,41 @@ export class RaidRound {
       batch.frames.push(accepted);
       this.#simulation.step();
     }
+    if (batch.frames.length && this.#updatedInputs.size) {
+      // A successor inherits received sequences even for orders that produced no action.
+      batch.inputCursors = [...this.#updatedInputs].map((slot) => ({
+        slot,
+        seq: this.#seq.get(slot)!,
+        ...(this.#acceptedAim.has(slot) && { aimId: this.#acceptedAim.get(slot) }),
+      }));
+      this.#updatedInputs.clear();
+    }
     return batch;
+  }
+  #readInputCursors(value: unknown): InputCursor[] | null {
+    if (value === undefined) return [];
+    if (!Array.isArray(value) || value.length > this.#human.size) return null;
+    const slots = new Set<number>();
+    const cursors: InputCursor[] = [];
+    for (const cursor of value) {
+      if (!record(cursor)) return null;
+      const { slot, seq, aimId } = cursor;
+      if (
+        typeof slot !== 'number' ||
+        !this.#human.has(slot) ||
+        slots.has(slot) ||
+        !integerAtLeast(seq, 1) ||
+        (aimId !== undefined && !integerAtLeast(aimId, 1))
+      )
+        return null;
+      slots.add(slot);
+      cursors.push({ slot, seq, aimId });
+    }
+    return cursors;
   }
   replay(batch: unknown): boolean {
     if (
+      this.#replayFailed ||
       !record(batch) ||
       batch.tick !== this.match.tick ||
       !Array.isArray(batch.frames) ||
@@ -151,6 +194,8 @@ export class RaidRound {
       batch.frames.length > RAID_FRAME_BATCH_LIMIT
     )
       return false;
+    const cursors = this.#readInputCursors(batch.inputCursors);
+    if (!cursors) return false;
     const frames: Order[][] = [];
     for (const frame of batch.frames) {
       if (!Array.isArray(frame) || frame.length > perSeatLimit * RAID_ROOM_CAPACITY) return false;
@@ -164,9 +209,17 @@ export class RaidRound {
       frames.push(orders);
     }
     for (const frame of frames) {
-      if (this.match.result) return false;
-      for (const order of frame) if (!this.#dispatch(order)) return false;
+      if (this.match.result || frame.some((order) => !this.#dispatch(order))) {
+        // A semantic failure may have changed state. Only a fresh round may resume.
+        this.#replayFailed = true;
+        return false;
+      }
       this.#simulation.step();
+    }
+    for (const { slot, seq, aimId } of cursors) {
+      this.#seq.set(slot, Math.max(seq, this.#seq.get(slot) ?? 0));
+      if (aimId !== undefined)
+        this.#acceptedAim.set(slot, Math.max(aimId, this.#acceptedAim.get(slot) ?? 0));
     }
     return true;
   }
