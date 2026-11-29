@@ -1,4 +1,3 @@
-import { controlText } from '../../../content/locales/controls.ts';
 import { RAID_CONTROL_RANGES } from '../../../content/raid/battle/controls.ts';
 
 const actionIds = [
@@ -19,9 +18,7 @@ const actionIds = [
   'inventory',
   'shop',
 ] as const;
-export const actionLabel = (id: (typeof actionIds)[number]) => controlText(`action.${id}`);
-export const ACTIONS = actionIds.map((id) => [id, actionLabel(id)] as const);
-export type InputAction = (typeof ACTIONS)[number][0];
+type InputAction = (typeof actionIds)[number];
 export interface InputSettings {
   version: number;
   sensitivity: number;
@@ -69,11 +66,6 @@ export const DEFAULTS: InputSettings = {
   },
 };
 export const STORAGE_KEY = 'run-and-raid.controls.v1';
-const equivalentKeys: Readonly<Record<string, string>> = {
-  ShiftRight: 'ShiftLeft',
-  ControlRight: 'ControlLeft',
-  AltRight: 'AltLeft',
-};
 const labels: Readonly<Record<string, string>> = {
   ShiftLeft: 'Shift',
   ControlLeft: 'Ctrl',
@@ -84,8 +76,7 @@ const labels: Readonly<Record<string, string>> = {
   ArrowLeft: '←',
   ArrowRight: '→',
 };
-export const canonicalKey = (code: string) => equivalentKeys[code] || code;
-export const validKey = (code: unknown): code is string =>
+const validKey = (code: unknown): code is string =>
   typeof code === 'string' &&
   /^(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Space|ShiftLeft|ControlLeft|AltLeft|Tab)$/.test(
     code,
@@ -93,8 +84,6 @@ export const validKey = (code: unknown): code is string =>
 export function keyLabel(code: string) {
   return labels[code] || code.replace(/^Key|^Digit/, '');
 }
-export const isAction = (id: unknown): id is InputAction =>
-  ACTIONS.some(([action]) => action === id);
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object';
 function sliderValue(
@@ -124,18 +113,18 @@ export function sanitizePreferences(raw: unknown): InputSettings {
   ] as const) {
     if (!stored) continue;
     if (stored[action] && !(action === 'shop' && Number(value.version) < 10)) continue;
-    const used = new Set(ACTIONS.filter(([id]) => id !== action).map(([id]) => bindings[id]));
+    const used = new Set(actionIds.filter((id) => id !== action).map((id) => bindings[id]));
     const candidates = [
       ...preferred,
       ...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', (letter) => 'Key' + letter),
     ];
     bindings[action] = candidates.find((code) => !used.has(code));
   }
-  const keys = ACTIONS.map(([id]) => bindings[id]);
+  const keys = actionIds.map((id) => bindings[id]);
   const good =
     keys.every(validKey) &&
     new Set(keys).size === keys.length &&
-    ACTIONS.every(([id]) => id === 'inventory' || bindings[id] !== 'Tab');
+    actionIds.every((id) => id === 'inventory' || bindings[id] !== 'Tab');
   return {
     version: DEFAULTS.version,
     raidSkillSize: sliderValue(value.raidSkillSize, RAID_CONTROL_RANGES.raidSkillSize),
@@ -174,15 +163,6 @@ export function sanitizePreferences(raw: unknown): InputSettings {
     bindings: good ? (bindings as InputSettings['bindings']) : { ...DEFAULTS.bindings },
   };
 }
-export function rebind(settings: InputSettings, action: string, code: string) {
-  code = canonicalKey(code);
-  if (!isAction(action) || !validKey(code) || (code === 'Tab' && action !== 'inventory'))
-    return { error: 'reserved' } as const;
-  const conflict = ACTIONS.find(([id]) => id !== action && settings.bindings[id] === code);
-  if (conflict) return { error: 'conflict', conflict: conflict[0] } as const;
-  return { value: { ...settings, bindings: { ...settings.bindings, [action]: code } } };
-}
-
 export function createPreferences(storage?: Pick<Storage, 'getItem' | 'setItem'>) {
   let value = sanitizePreferences(null),
     saved = true;

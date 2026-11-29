@@ -71,7 +71,6 @@ import {
   RAID_LEAP_TICKS,
   RAID_PING_VISIBLE_TICKS,
   RAID_RESPAWN_INVULNERABILITY_TICKS,
-  RAID_SKILL_RANGE,
   RAID_TARGETS,
   ROUND_TICKS,
   WAGON_HP,
@@ -116,7 +115,6 @@ export {
 export {
   RAID_HZ,
   RAID_LEAP_TICKS,
-  RAID_SKILL_RANGE,
   raidRespawnTicks,
   ROUND_TICKS,
   SKILL_COOLDOWNS,
@@ -134,9 +132,6 @@ export type {
   Skill,
 } from './raid-view.ts';
 export const standardAspect = 16 / 9;
-export function inRaidCastRange(caster: RaidPoint, point: RaidPoint, skill: Skill) {
-  return distance(caster, point) <= (skill === 2 ? RAID_SKILL_RANGE.field : RAID_SKILL_RANGE.shot);
-}
 /** The authority advances exactly one tick per step. All damage in a tick resolves together. */
 export class RaidMatch implements RaidView {
   #training?: RaidTraining;

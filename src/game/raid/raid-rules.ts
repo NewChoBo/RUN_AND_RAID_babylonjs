@@ -65,7 +65,7 @@ export const RAID_RESPAWN_INVULNERABILITY_TICKS = Math.round(
 );
 export const SKILL_COOLDOWNS = [150, 105, 210, 30] as const;
 export const RAID_LEAP_TICKS = 15;
-export const RAID_SKILL_RANGE = { field: 15, shot: 16, ward: 8, leap: 10 } as const;
+export const RAID_SKILL_RANGE = { field: 15, shot: 16 } as const;
 // Fixed chase-frame reference for road rows and runner limits. The body moves around it.
 export const WAGON = { x: 0, z: 10 } as const;
 export const RAID_TARGETS = ['wagon', 0, 1, 2, 3] as const;
