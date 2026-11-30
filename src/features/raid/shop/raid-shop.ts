@@ -14,7 +14,10 @@ import { outfitCatalog, outfitName } from '#content/raid/catalogs/battle-outfits
 import { raidModelUrl } from '#content/raid/catalogs/model-url.ts';
 import { raidOutfits } from '#content/raid/catalogs/outfits.ts';
 import { HERO_IDS, isOriginalRaidHero } from '#game/raid/heroes/hero-id.ts';
-import { raidSkill, raidSkillCooldown } from '#game/raid/heroes/hero-catalog.ts';
+import {
+  raidDisplaySkillRange,
+  raidDisplaySkillCooldown,
+} from '#content/raid/balance/hero-display.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { Skill } from '#game/raid/raid-view.ts';
 import { battleIconIndex, skillIconPath } from '../characters/presentation/raid-skill-icon.ts';
@@ -87,14 +90,8 @@ function skills(group: string): readonly GallerySkill[] {
     },
     ...skillSlots.map(([key, suffix], index) => {
       const slot = index as Skill;
-      const rule = raidSkill(hero, slot);
-      const seconds = raidSkillCooldown(hero, slot) / RAID_HZ;
-      const range =
-        rule.attack.kind === 'projectile'
-          ? rule.attack.flight.reach
-          : 'range' in rule
-            ? rule.range
-            : 0;
+      const seconds = raidDisplaySkillCooldown(hero, slot) / RAID_HZ;
+      const range = raidDisplaySkillRange(hero, slot);
       const details = [];
       if (seconds > 0)
         details.push(uiText('shopSkillCooldown', { seconds: number.format(seconds) }));

@@ -1,4 +1,5 @@
 import type { ORIGINAL_HERO_IDS } from '#game/raid/heroes/hero-id.ts';
+import type { RaidEquipmentModifiers } from '../draft/equipment.ts';
 
 // The cafe chart (3424) publishes bars, not absolute values. These scales are in game units.
 const health = { 2: 105, 3: 115, 4: 140, 5: 155 };
@@ -43,3 +44,30 @@ export const chartStats = {
   Exclude<(typeof ORIGINAL_HERO_IDS)[number], 'freesia'>,
   ReturnType<typeof rated>
 >;
+
+export const freesiaStats = {
+  hp: 96,
+  basicAttack: 12,
+  power: 10,
+  reach: 8,
+  cooldown: 32,
+  radius: 4,
+} as const;
+export const magnusStats = {
+  ...chartStats.magnus,
+  reach: chartStats.magnus.reach + 0.3,
+  power: 10,
+  radius: 4,
+} as const;
+
+export function raidAdjustedBasicStats(
+  base: ReturnType<typeof rated>,
+  modifiers: RaidEquipmentModifiers,
+) {
+  return {
+    hp: base.hp + (modifiers.hp ?? 0),
+    basicAttack: base.basicAttack + (modifiers.basicAttack ?? 0),
+    cooldown: Math.round(base.cooldown / (1 + (modifiers.basicSpeedPercent ?? 0) / 100)),
+    reach: base.reach,
+  };
+}

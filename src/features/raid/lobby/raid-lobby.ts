@@ -5,7 +5,7 @@ import { syncGameUrl } from '../../../platform/browser/navigation/game-navigatio
 import { createRaidMatchQueue } from './raid-match-queue.ts';
 import { createDraftLoadout } from '../draft/raid-draft-loadout.ts';
 import { draftModifiers, hasDraftCatalog } from '#content/raid/draft/draft-loadout.ts';
-import { raidBattleStats } from '#game/raid/heroes/hero-catalog.ts';
+import { raidDisplayStats } from '#content/raid/balance/hero-display.ts';
 import { raidDefensePercent } from '#content/raid/balance/defenses.ts';
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import { raidRageDamageToFull } from '#content/raid/balance/rage.ts';
@@ -376,7 +376,7 @@ export function createRaidLobby(
       }
     }
     const modifiers = draftModifiers(preview, loadout.rageLoadout());
-    const stats = raidBattleStats(preview, modifiers);
+    const stats = raidDisplayStats(preview, modifiers);
     baseStats.textContent = t('baseCombatStats', {
       hp: stats.hp,
       attack: stats.basicAttack,

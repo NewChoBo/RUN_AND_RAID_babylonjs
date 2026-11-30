@@ -2,6 +2,9 @@ import { heroKit, type RaidHero } from '#game/raid/heroes/hero-id.ts';
 import type { Skill } from '#game/raid/raid-view.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { frozeTuning } from '#game/raid/characters/froze/tuning.ts';
+import type { RaidEquipmentModifiers } from '../draft/equipment.ts';
+
+export const magnusUltimateCooldown = 5.5 * RAID_HZ;
 
 // Official skill sheets, with later published cooldown changes applied (see ORIGINAL-ROSTER.md).
 const originalCooldowns = {
@@ -62,4 +65,9 @@ export function matchedCooldownTicks(hero: RaidHero, skill: Skill, rank = 1) {
   const original = kit as OriginalHero;
   const seconds = originalCooldownSeconds(original, skill, rank);
   if (seconds !== undefined) return Math.round(seconds * RAID_HZ);
+}
+
+export function raidReducedCooldown(ticks: number, modifiers: RaidEquipmentModifiers) {
+  const reduction = modifiers.cooldownReductionPercent;
+  return ticks === 0 || !reduction ? ticks : Math.max(1, Math.round(ticks * (1 - reduction / 100)));
 }

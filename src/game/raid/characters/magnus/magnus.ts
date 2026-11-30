@@ -1,4 +1,5 @@
-import { chartStats } from '#content/raid/balance/base-stats.ts';
+import { magnusStats } from '#content/raid/balance/base-stats.ts';
+import { magnusUltimateCooldown } from '#content/raid/balance/skill-cooldowns.ts';
 import {
   defineHero,
   type HeroCombat,
@@ -63,71 +64,67 @@ class Magnus implements HeroEvents {
       c.strike(id, { powerScale: 3, forcedMotion: { kind: RaidEffectKind.Push } }, 0);
   }
 }
-export const magnus = defineHero(
-  { ...chartStats.magnus, reach: chartStats.magnus.reach + 0.3, power: 10, radius: 4 },
-  () => new Magnus(),
-  [
-    {
-      kind: 'pulse',
-      steeringCast: true,
-      dashImpact: true,
-      attack: {
-        kind: 'none',
-        area: { kind: 'circle', radius: (c) => (c.self.heroView.shieldMode ? 4 : 3) },
-      },
-      apply(c, cast, state) {
-        if (state.view.shieldMode) {
-          const direction = cast.direction ?? { dx: 0, dz: 1 };
-          c.dash(cast.skill, raidPointAlongDirection(c.self, direction, 5), 8);
-          return;
-        }
-        for (const id of c.damageTargets(c.self, 3))
-          c.strike(id, { powerScale: 3, forcedMotion: { kind: RaidEffectKind.Push } }, cast.skill);
-        c.record(cast.skill, c.self, 'ground');
-      },
+export const magnus = defineHero(magnusStats, () => new Magnus(), [
+  {
+    kind: 'pulse',
+    steeringCast: true,
+    dashImpact: true,
+    attack: {
+      kind: 'none',
+      area: { kind: 'circle', radius: (c) => (c.self.heroView.shieldMode ? 4 : 3) },
     },
-    {
-      kind: 'pulse',
-      attack: {
-        kind: 'none',
-        area: { kind: 'circle', radius: (c) => (c.self.heroView.shieldMode ? 8 : 5) },
-      },
-      apply(c, cast, state) {
-        if (state.view.shieldMode) {
-          for (const id of c.damageTargets(c.self, 8))
-            c.strike(id, { powerScale: 2, control: [taunt(RAID_HZ)] }, cast.skill);
-        } else {
-          c.barrier(c.self.slot, 24, 5 * RAID_HZ);
-          state.magnetUntil = c.tick() + 5 * RAID_HZ;
-        }
-        c.record(cast.skill, c.self);
-      },
+    apply(c, cast, state) {
+      if (state.view.shieldMode) {
+        const direction = cast.direction ?? { dx: 0, dz: 1 };
+        c.dash(cast.skill, raidPointAlongDirection(c.self, direction, 5), 8);
+        return;
+      }
+      for (const id of c.damageTargets(c.self, 3))
+        c.strike(id, { powerScale: 3, forcedMotion: { kind: RaidEffectKind.Push } }, cast.skill);
+      c.record(cast.skill, c.self, 'ground');
     },
-    {
-      kind: 'pulse',
-      attack: {
-        kind: 'none',
-        area: { kind: 'circle', radius: (c) => (c.self.heroView.shieldMode ? 8 : 0) },
-      },
-      apply(c, cast, state) {
-        if (state.view.shieldMode)
-          c.heal(c.self.slot, 12 + 8 * c.enemies(c.self, 8).filter((id) => id !== 'wagon').length);
-        else state.rageUntil = c.tick() + 5 * RAID_HZ;
-        c.record(cast.skill, c.self);
-      },
+  },
+  {
+    kind: 'pulse',
+    attack: {
+      kind: 'none',
+      area: { kind: 'circle', radius: (c) => (c.self.heroView.shieldMode ? 8 : 5) },
     },
-    {
-      kind: 'pulse',
-      attack: noAttack,
-      noRageCost: true,
-      cooldownTicks: 5.5 * RAID_HZ,
-      apply(c, cast, state) {
-        state.changeMode(c);
-        state.openingStrike = !state.view.shieldMode;
-        const barrier = Math.round(c.stats.hp * modeBarrier.hpRatio);
-        c.barrier(c.self.slot, barrier, modeBarrier.seconds * RAID_HZ);
-        c.record(cast.skill, c.self);
-      },
+    apply(c, cast, state) {
+      if (state.view.shieldMode) {
+        for (const id of c.damageTargets(c.self, 8))
+          c.strike(id, { powerScale: 2, control: [taunt(RAID_HZ)] }, cast.skill);
+      } else {
+        c.barrier(c.self.slot, 24, 5 * RAID_HZ);
+        state.magnetUntil = c.tick() + 5 * RAID_HZ;
+      }
+      c.record(cast.skill, c.self);
     },
-  ],
-);
+  },
+  {
+    kind: 'pulse',
+    attack: {
+      kind: 'none',
+      area: { kind: 'circle', radius: (c) => (c.self.heroView.shieldMode ? 8 : 0) },
+    },
+    apply(c, cast, state) {
+      if (state.view.shieldMode)
+        c.heal(c.self.slot, 12 + 8 * c.enemies(c.self, 8).filter((id) => id !== 'wagon').length);
+      else state.rageUntil = c.tick() + 5 * RAID_HZ;
+      c.record(cast.skill, c.self);
+    },
+  },
+  {
+    kind: 'pulse',
+    attack: noAttack,
+    noRageCost: true,
+    cooldownTicks: magnusUltimateCooldown,
+    apply(c, cast, state) {
+      state.changeMode(c);
+      state.openingStrike = !state.view.shieldMode;
+      const barrier = Math.round(c.stats.hp * modeBarrier.hpRatio);
+      c.barrier(c.self.slot, barrier, modeBarrier.seconds * RAID_HZ);
+      c.record(cast.skill, c.self);
+    },
+  },
+]);

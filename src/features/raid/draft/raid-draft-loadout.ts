@@ -1,5 +1,8 @@
-import { originalCooldownSeconds } from '#content/raid/balance/skill-cooldowns.ts';
-import { raidReducedCooldown, raidSkillCooldown } from '#game/raid/heroes/hero-catalog.ts';
+import {
+  originalCooldownSeconds,
+  raidReducedCooldown,
+} from '#content/raid/balance/skill-cooldowns.ts';
+import { raidDisplaySkillCooldown } from '#content/raid/balance/hero-display.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { raidText } from '#content/locales/run-and-raid.ts';
 import { uiText as t, type UiMessage } from '#content/locales/ui.ts';
@@ -188,7 +191,7 @@ export function createDraftLoadout(changePreference: () => void) {
     const choices = draftBattleLoadout(selected, preset);
     const battle =
       raidReducedCooldown(
-        raidSkillCooldown(selected, slot, choices),
+        raidDisplaySkillCooldown(selected, slot, choices),
         draftModifiers(selected, choices),
       ) / RAID_HZ;
     window.clearTimeout(rankInfoTimer);
