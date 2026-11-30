@@ -1,5 +1,6 @@
 import { RAID_HZ, RAID_LOCOMOTION, WAGON } from '../raid-rules.ts';
 import type { RaidPoint } from '../raid-view.ts';
+import { clamp, smoothstep } from '../../../shared/math.ts';
 
 // The rear and front wheels extend beyond the bed. Coordinates are horizontal road metres.
 export const WAGON_BODY = { halfWidth: 1.8, halfDepth: 1.92 } as const;
@@ -7,7 +8,6 @@ const centerZ = WAGON.z + 1;
 // Restoration timing: alternate short straight runs with a drift of one tenth of the road width.
 const laneOffsets = [0, 0, 1.8, 1.8, -1.8, -1.8, 0] as const;
 const legTicks = 3 * RAID_HZ;
-const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
 const legPhase = (tick: number) => (Math.max(0, tick) / legTicks) % (laneOffsets.length - 1);
 
 /** The match clock drives simulation, replay and fractional render frames along the same path. */
@@ -15,7 +15,7 @@ export function wagonCenter(tick: number): RaidPoint {
   const phase = legPhase(tick);
   const leg = Math.floor(phase);
   const t = phase - leg;
-  const blend = t * t * (3 - 2 * t);
+  const blend = smoothstep(t);
   return { x: laneOffsets[leg]! + (laneOffsets[leg + 1]! - laneOffsets[leg]!) * blend, z: centerZ };
 }
 

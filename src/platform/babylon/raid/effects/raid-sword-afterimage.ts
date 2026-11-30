@@ -11,6 +11,7 @@
 } from '@babylonjs/core';
 import type { RaidAction, RaidRunner } from '#game/raid/raid-view.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
+import { clamp, smoothstep } from '../../../../shared/math.ts';
 import { createSwordStrokeTexture, swordStroke } from './raid-sword-strokes.ts';
 import { createHammerSpinTrail } from '../../../../features/raid/characters/hammer/raid-hammer-spin.ts';
 import { createUnboundBlade } from '../../../../features/raid/characters/rildin/raid-unbound-blade.ts';
@@ -58,7 +59,7 @@ function updateTangent(
     // A fast continuous sweep can turn past 90 degrees between frames. Fade its
     // tangent towards zero near a U-turn, where the intervening path is ambiguous.
     const alignment = dot / (incomingSpeed * outgoingSpeed);
-    const turnWeight = Math.max(0, Math.min(1, 8 * (1 + alignment)));
+    const turnWeight = clamp(8 * (1 + alignment), 0, 1);
     tangent.normalize().scaleInPlace(speed * turnWeight);
   } else tangent.scaleInPlace(0.5 * speed);
 }
@@ -72,7 +73,7 @@ function writeCurvePoint(
   ticks: number,
 ) {
   // Cubic Hermite passes through both measured positions with their shared tangents.
-  const blend = t * t * (3 - 2 * t);
+  const blend = smoothstep(t);
   const depart = ticks * t * (1 - t) * (1 - t);
   const arrive = -ticks * t * t * (1 - t);
   const { point: a, tangent: va } = start,

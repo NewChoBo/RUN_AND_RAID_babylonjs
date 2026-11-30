@@ -1,6 +1,6 @@
 import { uiText } from '#content/locales/ui.ts';
-import type { AnimationGroup, AssetContainer } from '@babylonjs/core';
-import type { createView } from '../../platform/babylon/model-preview.ts';
+import type { AnimationGroup } from '@babylonjs/core';
+import { createModelPreview } from '../../platform/babylon/model-preview-loader.ts';
 import { choiceCard, touchPicker } from '../../ui/touch-picker.ts';
 
 interface GalleryItem {
@@ -65,20 +65,19 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   let mode: 'art' | 'model' = 'art';
   let rows: readonly GalleryItem[] = [];
   let selected: GalleryItem | undefined;
-  let request = 0;
-  let model: AssetContainer | undefined;
+  let animations: readonly AnimationGroup[] = [];
   let playing: AnimationGroup | undefined;
   let modelFailed = false;
-  let view: ReturnType<typeof createView> | undefined;
+  const modelPreview = createModelPreview(canvas, () => !root.hidden && !canvas.hidden);
   const picker = touchPicker(outfit, uiText('shopOutfits'), (value) => {
-    void preview(rows[Number(value)]);
+    preview(rows[Number(value)]);
   });
   const animationPicker = touchPicker(animation, uiText('shopAnimation'), (value) => {
     playAnimation(Number(value));
   });
 
   function playAnimation(index: number) {
-    const next = model?.animationGroups[index];
+    const next = animations[index];
     if (!next) return;
     // Restore tracks that the next clip does not animate before starting it.
     playing?.reset();
@@ -87,13 +86,11 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     playing.start(true);
   }
 
-  async function preview(item: GalleryItem | undefined) {
+  function preview(item: GalleryItem | undefined) {
     if (selected === item && item && !modelFailed) return;
     selected = item;
     modelFailed = false;
-    const id = ++request;
-    model?.dispose();
-    model = undefined;
+    animations = [];
     playing = undefined;
     animationPicker.close();
     animation.hidden = true;
@@ -104,10 +101,12 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     stage.style.removeProperty('--gallery-backdrop');
     status.textContent = '';
     if (!item) {
+      modelPreview.clear();
       status.textContent = uiText('noResults');
       return;
     }
     if (mode === 'art') {
+      modelPreview.clear();
       image.lang = caption.lang;
       image.alt = item.title;
       image.sizes = '(max-width: 600px) 70vw, 75vw';
@@ -116,42 +115,32 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
       return;
     }
     status.textContent = uiText('modelLoading');
-    try {
-      const { createView, frameModel, LoadAssetContainerAsync } =
-        await import('../../platform/babylon/model-preview.ts');
-      if (id !== request) return;
-      const v = (view ??= createView(canvas, () => !root.hidden && !canvas.hidden));
-      v.engine.resize();
-      const loaded = await LoadAssetContainerAsync(catalog.modelUrl(item.url), v.scene, {
-        pluginOptions: { gltf: { animationStartMode: 0 } },
-      });
-      if (id !== request) {
-        loaded.dispose();
-        return;
-      }
-      model = loaded;
-      model.addAllToScene();
-      frameModel(v, model);
-      const clips = loaded.animationGroups.flatMap((group, index) =>
-        group.targetedAnimations.length
-          ? [{ label: catalog.animationLabel(group.name), value: String(index) }]
-          : [],
-      );
-      const initial =
-        clips.find((clip) => loaded.animationGroups[Number(clip.value)]!.name === 'idle') ??
-        clips[0];
-      if (initial) {
-        playAnimation(Number(initial.value));
-        animationPicker.set(clips, initial.value);
-        animation.hidden = false;
-      }
-      status.textContent = uiText('modelControls');
-    } catch {
-      if (id === request) {
+    void modelPreview.load(catalog.modelUrl(item.url), {
+      options: { pluginOptions: { gltf: { animationStartMode: 0 } } },
+      ready(groups) {
+        animations = groups.filter((group) => group.targetedAnimations.length);
+        if (animations.length) {
+          const idle = animations.findIndex((group) => group.name === 'idle');
+          const initial = Math.max(0, idle);
+          playAnimation(initial);
+          animationPicker.set(
+            animations.map((group, index) => ({
+              label: catalog.animationLabel(group.name),
+              value: String(index),
+            })),
+            String(initial),
+          );
+          animation.hidden = false;
+        }
+        status.textContent = uiText('modelControls');
+      },
+      failed() {
+        animations = [];
+        playing = undefined;
         modelFailed = true;
         status.textContent = uiText('modelError');
-      }
-    }
+      },
+    });
   }
   image.onerror = () => {
     if (!image.hidden) status.textContent = uiText('artError');
@@ -177,14 +166,18 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
       rows[0];
     outfit.hidden = rows.length < 2;
     picker.set(
-      rows.map((row, index) => ({
-        label: row.title,
-        value: String(index),
-        image: mode === 'art' ? row.url : artwork.find((a) => a.outfitId === row.outfitId)?.url,
-      })),
+      rows.map((row, index) => {
+        const thumbnail = mode === 'art' ? row : artwork.find((a) => a.outfitId === row.outfitId);
+        return {
+          label: row.title,
+          value: String(index),
+          image: thumbnail?.url,
+          srcset: thumbnail?.srcset,
+        };
+      }),
       item ? String(rows.indexOf(item)) : '',
     );
-    void preview(item);
+    preview(item);
   }
 
   function showSkills(entries: readonly GallerySkill[]) {
@@ -234,7 +227,7 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     unavailable.hidden = tab !== 'items' && tab !== 'account-items';
     if (tab === 'main' || tab === 'items' || tab === 'account-items') {
       content.hidden = true;
-      void preview(undefined);
+      preview(undefined);
       return;
     }
     content.hidden = false;
@@ -242,11 +235,14 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     const { art, models } = section;
     const groups = [...new Set([...art, ...models].map((item) => item.group))];
     const cards = groups.map((group) => {
+      const portrait = catalog.characterPortrait(group);
+      const cover = art.find((item) => item.group === group);
       const card = choiceCard(
         {
           label: catalog.characterLabel(group),
           value: group,
-          image: catalog.characterPortrait(group) ?? art.find((item) => item.group === group)?.url,
+          image: portrait ?? cover?.url,
+          srcset: portrait ? undefined : cover?.srcset,
         },
         false,
         () => {

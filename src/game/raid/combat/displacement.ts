@@ -1,4 +1,5 @@
 import { RAID_IMPACT_FEEDBACK } from '#content/raid/battle/impact-feedback.ts';
+import { smoothstep } from '../../../shared/math.ts';
 import type { RaidPoint, RaidRunner, Runner } from '../raid-view.ts';
 
 /** Offset a displayed point while the body catches up to the resolved hit. */
@@ -7,7 +8,7 @@ export function raidDisplacedPosition(point: RaidPoint, r: RaidRunner, subtick =
   if (!offset) return point;
   const remaining =
     Math.max(0, offset.remaining - subtick) / RAID_IMPACT_FEEDBACK.displacementTicks;
-  const weight = remaining * remaining * (3 - 2 * remaining);
+  const weight = smoothstep(remaining);
   return { x: point.x + offset.x * weight, z: point.z + offset.z * weight };
 }
 

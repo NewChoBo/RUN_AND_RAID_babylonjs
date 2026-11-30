@@ -1,3 +1,5 @@
+import { clamp } from '../../../shared/math.ts';
+
 const AIR_JUMPS = Symbol('pawn air jumps');
 
 export interface AirMovement {
@@ -39,7 +41,7 @@ export function createPawnAirMovement(jumpTicks: number, apexMetres: number) {
   }
 
   function fixedHeight(ticks: number, duration = jumpTicks, fromHeight = 0) {
-    const t = Math.max(0, Math.min(1, ticks / duration));
+    const t = clamp(ticks / duration, 0, 1);
     return 4 * apexMetres * t * (1 - t) + fromHeight * t * t;
   }
 

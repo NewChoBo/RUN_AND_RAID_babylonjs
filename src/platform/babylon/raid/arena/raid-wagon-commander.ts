@@ -14,6 +14,7 @@ import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { RAID_COUNTERS, type RaidCounter } from '#game/raid/arena/raid-boss.ts';
 import { RAID_LIGHTNING_ART } from '#content/raid/arena/boss-lightning-art.ts';
 import { raidModelUrl } from '#content/raid/catalogs/model-url.ts';
+import { clamp, smoothstep } from '../../../../shared/math.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
 import { createRaidWagonStreamer } from './raid-wagon-streamer.ts';
 
@@ -42,10 +43,7 @@ const gesture = {
   hitRecoilTicks: 9,
 } as const;
 const tau = Math.PI * 2;
-const ease = (value: number) => {
-  const t = Math.max(0, Math.min(1, value));
-  return t * t * (3 - 2 * t);
-};
+const ease = (value: number) => smoothstep(clamp(value, 0, 1));
 
 function extendArm(shape: VertexData, pivot: Vector3) {
   const positions = shape.positions!;
@@ -70,7 +68,7 @@ function bendLeg(shape: VertexData, side: 1 | -1) {
   const normal = Vector3.Zero();
   for (let i = 0; i < positions.length; i += 3) {
     const y = positions[i + 1]! - sole;
-    const along = Math.max(0, Math.min(1, y / thighHeight));
+    const along = clamp(y / thighHeight, 0, 1);
     const wave = Math.sin(Math.PI * along);
     const knee = wave ** 3;
     const hipSlope = (6 * along * (1 - along)) / thighHeight;

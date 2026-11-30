@@ -1,4 +1,5 @@
 import { activeSlow } from '../combat/raid-control.ts';
+import { clamp, smoothstep } from '../../../shared/math.ts';
 import { RaidEffectKind } from '../combat/raid-effect-kind.ts';
 import { displaceRaidRunner, raidDisplacedPosition } from '../combat/displacement.ts';
 import type { RaidForcedMotion } from '../skills/attack-rule.ts';
@@ -37,7 +38,6 @@ export function raidCorpsePose(r: RaidRunner, subtick = 0) {
 }
 export const raidLeapHeight = (fraction: number) =>
   RAID_LOCOMOTION.leapApexMetres * 4 * fraction * (1 - fraction);
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const aerialTravelFraction = (age: number) => clamp((age - 3) / 33, 0, 1);
 // Metres per second relative to the wagon, from a free run to full braking.
 const {
@@ -198,10 +198,9 @@ export function raidRunnerHeight(r: RaidRunner, subtick = 0) {
     const age = r.dash.elapsed + subtick;
     const rise = clamp((age - 3) / 5, 0, 1);
     const fall = clamp((36 - age) / 8, 0, 1);
-    const smooth = (t: number) => t * t * (3 - 2 * t);
-    const lift = smooth(rise);
+    const lift = smoothstep(rise);
     const apex = r.dash.aerialApexMetres ?? RAID_LOCOMOTION.jumpApexMetres;
-    return apex * lift * smooth(fall) + (r.dash.takeoffHeight ?? 0) * (1 - lift);
+    return apex * lift * smoothstep(fall) + (r.dash.takeoffHeight ?? 0) * (1 - lift);
   }
   if (r.air && !r.launchDuration) return airHeightAfter(r, subtick);
   return r.leap
