@@ -2,7 +2,7 @@ import { activeSlow } from '../combat/raid-control.ts';
 import { RaidEffectKind } from '../combat/raid-effect-kind.ts';
 import { displaceRaidRunner, raidDisplacedPosition } from '../combat/displacement.ts';
 import type { RaidForcedMotion } from '../skills/attack-rule.ts';
-import { airHeightAfter, RAID_JUMP_TICKS, startRaidFall } from './air-movement.ts';
+import { airHeightAfter, jumpHeight, RAID_JUMP_TICKS, startRaidFall } from './air-movement.ts';
 import {
   raidDirectionFromYaw,
   raidPointAlongDirection,
@@ -294,9 +294,4 @@ export function raidRunnerPositionAfter(r: RaidRunner, ticks: number): RaidPoint
       -Math.min(BRAKE_SPEED, forwardSpeed(r.appliedBrake)) * seconds,
     ),
   };
-}
-export function jumpHeight(ticks: number, duration = RAID_JUMP_TICKS, fromHeight = 0) {
-  const t = clamp(ticks / duration, 0, 1);
-  // The inherited height eases out by landing, with the same final velocity as a ground launch.
-  return 4 * RAID_LOCOMOTION.jumpApexMetres * t * (1 - t) + fromHeight * t * t;
 }

@@ -5,10 +5,11 @@ import type { HeroStats, HeroView } from './heroes/hero-definition.ts';
 import type { RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
 import type { RaidDamageSchool } from '#content/raid/balance/defenses.ts';
 import type { SkillKind } from './skills/skill-rule.ts';
-import type { AirMovement, RaidJumpBehavior, RAID_JUMP_BEHAVIOR } from './movement/air-movement.ts';
+import type { RaidJumpBehavior, RAID_JUMP_BEHAVIOR } from './movement/air-movement.ts';
+import type { PawnAirState } from '../pawn/movement/air-movement.ts';
+import type { PawnPosition, PawnState } from '../pawn/pawn.ts';
 import type { RaidMovementInput } from './movement/raid-movement-input.ts';
 import type { RaidHero } from './heroes/hero-id.ts';
-import type { RaidControl } from './combat/raid-control.ts';
 import type { RaidCounter } from './arena/raid-boss.ts';
 import type { RaidDirection, RaidProjectile } from './combat/projectiles/raid-projectiles.ts';
 import type { RaidHomingShot } from './combat/projectiles/raid-homing-shots.ts';
@@ -38,10 +39,7 @@ export interface RaidDash {
   readonly landingCueId?: number;
 }
 /** Positions are metres relative to the moving wagon, +Z in the direction of travel. */
-export interface RaidPoint {
-  x: number;
-  z: number;
-}
+export type RaidPoint = PawnPosition;
 export type RaidTarget = 'wagon' | number;
 export interface RaidKnockout {
   readonly tick: number;
@@ -130,23 +128,15 @@ export interface RaidAction {
   readonly toY: number;
 }
 
-export interface RaidPawn extends RaidPoint, RaidControl {
+export interface RaidPawn extends PawnState {
   slot: number;
   team: Team;
-  hp: number;
-  respawn: number;
-  respawnInvulnerableUntil: number;
-  shield: number;
-  barrier: { amount: number; readonly capacity?: number; until: number } | null;
-  hasteTicks: number;
-  controlGuardUntil: number;
 }
 
-export interface Runner extends RaidPawn, RaidMovementInput, SkillCooldowns {
+export interface Runner extends RaidPawn, RaidMovementInput, PawnAirState, SkillCooldowns {
   readonly runLimitX: number;
   readonly [RAID_JUMP_BEHAVIOR]?: RaidJumpBehavior;
   trainingDummy?: true;
-  air: AirMovement | null;
   jetFuel?: number;
   readonly spinTicks: number;
   spin: {
@@ -177,7 +167,6 @@ export interface Runner extends RaidPawn, RaidMovementInput, SkillCooldowns {
   lastWard: number | null;
   retreat: boolean;
   appliedBrake: number;
-  jumping: number;
   // Both endpoints describe fixed road positions in the wagon frame at takeoff.
   leap: Readonly<{
     skill: Skill;

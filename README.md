@@ -74,6 +74,8 @@ npm run build
 
 주자별 전투 규칙과 수치는 `src/game/raid/characters/<id>/`, 픽과 스킨 대응 데이터는 `src/content/raid/characters/<id>/`, 브라우저 연출은 `src/features/raid/characters/<id>/`에 둡니다. 공개 모델·일러스트·아이콘은 `public/assets/raid/characters/<id>/`에 있습니다. 공용 판정은 `src/game/raid/`의 전투·이동·경기 세션 모듈에, 공용 전장 리소스는 `public/assets/raid/arena/`에 있습니다. 에셋 제작 작업은 `tools/assets/`, 공개 빌드와 이전 주소 호환 처리는 `tools/build/`가 담당합니다. [에셋 출처](docs/ASSETS.md)
 
+`src/game/pawn/`은 위치·체력·상태 이상을 포함한 개체 상태와 점프·제트 물리를 제공합니다. 레이드에서는 주자별 점프 구현을 등록하고, 마차를 기준으로 한 이동 경계와 팀·슬롯을 적용합니다.
+
 새로 정리하는 주자는 프로즈처럼 `skills.ts`에서 Q/W/E/R에 스킬을 연결하고, 패시브 상태는 주자별 실행 객체에서 관리합니다. 피해·상태이상·시전은 `src/game/raid/`의 공용 계약을 사용합니다. 전투 설정인 `tuning.ts`와 연출 설정인 `fx-tuning.ts`를 독립적으로 조정할 수 있습니다. 프로즈 E의 피해 반경과 타격 주기는 전투 설정에, 칼 개수·높이·회전 반경·잔상 길이는 연출 설정에 있습니다.
 
 현재 전투 설정은 빌드에 포함됩니다. 기존 리플레이를 재생할 때는 기록된 경기 규칙 버전을 따릅니다. 나중에 전투 설정을 별도로 배포한다면 경기 시작 전에 버전을 고정하고, 그 버전이나 설정 스냅샷을 리플레이에 남겨야 합니다.
