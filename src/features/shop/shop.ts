@@ -281,7 +281,10 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   for (const shortcut of root.querySelectorAll<HTMLButtonElement>('[data-shop-shortcut]')) {
     const target = shortcut.dataset.shopShortcut === 'characters' ? 'characters' : 'skins';
     const { art } = catalog.sections[target];
-    const cover = art.find((item) => item.group === catalog.initialHero) ?? art[0];
+    const featuredSkin =
+      target === 'skins' &&
+      art.find((item) => item.group === catalog.initialHero && !item.isDefault);
+    const cover = featuredSkin || art.find((item) => item.group === catalog.initialHero) || art[0];
     const picture = shortcut.querySelector('img')!;
     if (cover) {
       picture.sizes = '50vw';

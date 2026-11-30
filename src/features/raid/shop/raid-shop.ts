@@ -35,9 +35,7 @@ const sections: Record<GalleryTab, GallerySection> = {
 };
 const outfitsById = new Map(outfitCatalog.map((outfit) => [outfit.id, outfit]));
 const matched = outfitCatalog.filter((outfit) => outfit.image && isOriginalRaidHero(outfit.group));
-const matchedTabs = new Map(
-  matched.map((outfit) => [outfit.id, outfit.skin === 'default' ? 'characters' : 'skins'] as const),
-);
+const matchedIds = new Set(matched.map((outfit) => outfit.id));
 for (const i of illustrations) {
   const pairs = matched.filter((o) => o.skinInfo?.art === i.caption);
   const srcset = illustrationSrcset(i.image);
@@ -45,27 +43,34 @@ for (const i of illustrations) {
     sections.gallery.art.push({ group: i.hero, title: i.caption, url: i.image, srcset });
   }
   for (const o of pairs) {
-    sections[o.skin === 'default' ? 'characters' : 'skins'].art.push({
+    const item = {
       group: characterName(o.group),
       title: outfitName(o, getLocale()),
       url: i.image,
       srcset,
       isDefault: o.skin === 'default',
       outfitId: o.id,
-    });
+    };
+    sections.skins.art.push(item);
+    if (item.isDefault) sections.characters.art.push(item);
   }
 }
 for (const o of raidOutfits) {
   const id = o.group + '/' + o.skin;
   const outfit = outfitsById.get(id);
-  const section = sections[matchedTabs.get(id) ?? 'gallery'];
-  section.models.push({
+  const item = {
     group: characterName(o.group),
     title: outfit ? outfitName(outfit, getLocale()) : o.skin,
     url: o.model,
     isDefault: o.skin === 'default',
     outfitId: id,
-  });
+  };
+  if (matchedIds.has(id)) {
+    sections.skins.models.push(item);
+    if (item.isDefault) sections.characters.models.push(item);
+  } else {
+    sections.gallery.models.push(item);
+  }
 }
 
 const heroByName = new Map(HERO_IDS.map((hero) => [characterName(hero), hero]));
