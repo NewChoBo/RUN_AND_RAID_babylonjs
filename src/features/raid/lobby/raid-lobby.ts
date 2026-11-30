@@ -153,6 +153,9 @@ export function createRaidLobby(
   const portrait = document.createElement('img');
   portrait.alt = '';
   portrait.width = portrait.height = 240;
+  const portraitStatus = document.createElement('span');
+  portraitStatus.className = 'draft-portrait-status';
+  portraitStatus.setAttribute('role', 'status');
   const caption = document.createElement('figcaption');
   const heroName = document.createElement('strong');
   const baseStats = document.createElement('small');
@@ -200,7 +203,7 @@ export function createRaidLobby(
     paint();
   }
   caption.append(heroName, detailsButton, loadout.appearance, loadout.rankInfo);
-  profile.append(portrait, caption);
+  profile.append(portrait, portraitStatus, caption);
   const notice = document.createElement('p');
   notice.className = 'draft-notice';
   notice.setAttribute('aria-live', 'polite');
@@ -262,7 +265,7 @@ export function createRaidLobby(
     if (mine) preview = mine;
     loadout.show(preview, !!mine, own?.outfit, own?.rageLoadout);
     const selectedOutfit = battleOutfit(preview, loadout.outfit());
-    setRunnerArt(portrait, preview, false, selectedOutfit);
+    setRunnerArt(portrait, preview, false, selectedOutfit, portraitStatus);
     const locale = getLocale();
     const practice = soloRoom ? practiceRoster(preview, botPicks) : undefined;
     for (const [

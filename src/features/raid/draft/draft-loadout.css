@@ -233,6 +233,17 @@
 #runner-picker .picker-preview img.archive-portrait {
   object-fit: contain;
 }
+.draft-portrait-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 4px;
+  color: var(--ui-panel-muted);
+  font: 600 clamp(0.7rem, 3dvh, 0.9rem)/1.3 var(--font-ui);
+  text-align: center;
+  pointer-events: none;
+}
 #runner-picker .raid-pick-profile .draft-details-button {
   position: absolute;
   top: 0;

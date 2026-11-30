@@ -189,6 +189,7 @@ export const korean = {
   artAndOutfits: '작품 · 외형',
   modelCanvas: '회전 및 확대 가능한 캐릭터 모델',
   modelLoading: '모델 불러오는 중…',
+  artLoading: '일러스트 불러오는 중…',
   modelControls: '드래그로 회전 · 휠 또는 두 손가락으로 확대',
   modelError: '모델을 불러올 수 없습니다.',
   artError: '일러스트를 불러올 수 없습니다.',

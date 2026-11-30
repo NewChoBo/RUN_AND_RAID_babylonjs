@@ -192,6 +192,7 @@ const english = {
   artAndOutfits: 'Artwork and outfits',
   modelCanvas: 'Character model with rotation and zoom',
   modelLoading: 'Loading model…',
+  artLoading: 'Loading artwork…',
   modelControls: 'Drag to rotate. Scroll or pinch to zoom.',
   modelError: 'Could not load the model.',
   artError: 'Could not load the artwork.',

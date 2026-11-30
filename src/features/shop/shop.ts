@@ -1,6 +1,7 @@
 import { uiText } from '#content/locales/ui.ts';
 import type { AnimationGroup } from '@babylonjs/core';
 import { createModelPreview } from '../../platform/babylon/model-preview-loader.ts';
+import { clearImagePreview, loadImagePreview } from '../../ui/image-preview.ts';
 import { choiceCard, touchPicker } from '../../ui/touch-picker.ts';
 import { mountTabs } from '../../ui/tabs.ts';
 
@@ -76,7 +77,7 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   let selected: GalleryItem | undefined;
   let animations: readonly AnimationGroup[] = [];
   let playing: AnimationGroup | undefined;
-  let modelFailed = false;
+  let previewFailed = false;
   const modelPreview = createModelPreview(
     canvas,
     () => !root.hidden && !canvas.hidden,
@@ -100,9 +101,9 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   }
 
   function preview(item: GalleryItem | undefined) {
-    if (selected === item && item && !modelFailed) return;
+    if (selected === item && item && !previewFailed) return;
     selected = item;
-    modelFailed = false;
+    previewFailed = false;
     animations = [];
     playing = undefined;
     animationPicker.close();
@@ -113,6 +114,7 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     canvas.hidden = !item || mode !== 'model';
     stage.style.removeProperty('--gallery-backdrop');
     status.textContent = '';
+    if (image.hidden) clearImagePreview(image);
     if (!item) {
       modelPreview.clear();
       status.textContent = uiText('noResults');
@@ -122,9 +124,20 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
       modelPreview.clear();
       image.lang = caption.lang;
       image.alt = item.title;
-      image.sizes = '(max-width: 600px) 70vw, 75vw';
-      image.srcset = item.srcset ?? '';
-      image.src = item.url;
+      status.textContent = uiText('artLoading');
+      void loadImagePreview(image, {
+        src: item.url,
+        srcset: item.srcset,
+        sizes: '(max-width: 600px) 70vw, 75vw',
+        ready(src) {
+          status.textContent = '';
+          stage.style.setProperty('--gallery-backdrop', `url(${JSON.stringify(src)})`);
+        },
+        failed() {
+          previewFailed = true;
+          status.textContent = uiText('artError');
+        },
+      });
       return;
     }
     status.textContent = uiText('modelLoading');
@@ -150,18 +163,11 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
       failed() {
         animations = [];
         playing = undefined;
-        modelFailed = true;
+        previewFailed = true;
         status.textContent = uiText('modelError');
       },
     });
   }
-  image.onerror = () => {
-    if (!image.hidden) status.textContent = uiText('artError');
-  };
-  image.onload = () => {
-    if (!image.hidden)
-      stage.style.setProperty('--gallery-backdrop', `url(${JSON.stringify(image.currentSrc)})`);
-  };
 
   function updatePreview(preferredOutfit?: string) {
     const artwork = section.art.filter((item) => item.group === character);
@@ -299,7 +305,7 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   for (const button of modes)
     button.onclick = () => {
       const next = button.dataset.mode === 'model' ? 'model' : 'art';
-      if (mode === next && !modelFailed) return;
+      if (mode === next && !previewFailed) return;
       mode = next;
       updatePreview(selected?.outfitId);
     };
