@@ -16,6 +16,7 @@ export const korean = {
   historyRetry: '다시 시도',
   historyOutcome: '결과',
   historyDate: '경기 일시',
+  historyDurationShort: '시간',
   historyMatchVersion: '매치 버전',
   historyReplay: '리플레이',
   historyReplayCurrent: 'v{version} · 현재',

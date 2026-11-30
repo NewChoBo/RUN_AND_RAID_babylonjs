@@ -13,6 +13,9 @@
   display: flex;
   flex-direction: column;
 }
+.ui-dialog--bounded {
+  block-size: var(--ui-dialog-height);
+}
 .ui-dialog > footer {
   flex: none;
 }

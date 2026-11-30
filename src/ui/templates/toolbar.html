@@ -1,16 +1,24 @@
 <header class="lobby-toolbar">
   <nav data-i18n-aria="lobbyNav" aria-label="로비 메뉴">
-    <button data-i18n="lobby" class="current" aria-current="page" data-home>
-      <svg aria-hidden="true" focusable="false"><use href="#home" /></svg>로비
+    <button class="current" aria-current="page" data-home>
+      <svg aria-hidden="true" focusable="false"><use href="#home" /></svg>
+      <span class="toolbar-label" data-i18n="lobby">로비</span>
     </button>
-    <button data-i18n="shop" data-shop>
-      <svg aria-hidden="true" focusable="false"><use href="#shop" /></svg>상점</button
-    ><button data-i18n="gear" data-wip>
-      <svg aria-hidden="true" focusable="false"><use href="#gear" /></svg>장비</button
-    ><button data-i18n="historyNav" data-history aria-controls="match-history">
-      <svg aria-hidden="true" focusable="false"><use href="#match-history-icon" /></svg>경기 기록</button
-    ><button data-i18n="rankings" data-wip>
-      <svg aria-hidden="true" focusable="false"><use href="#cup" /></svg>랭킹
+    <button data-shop>
+      <svg aria-hidden="true" focusable="false"><use href="#shop" /></svg>
+      <span class="toolbar-label" data-i18n="shop">상점</span>
+    </button>
+    <button data-wip>
+      <svg aria-hidden="true" focusable="false"><use href="#gear" /></svg>
+      <span class="toolbar-label" data-i18n="gear">장비</span>
+    </button>
+    <button data-history aria-controls="match-history">
+      <svg aria-hidden="true" focusable="false"><use href="#match-history-icon" /></svg>
+      <span class="toolbar-label" data-i18n="historyNav">경기 기록</span>
+    </button>
+    <button data-wip>
+      <svg aria-hidden="true" focusable="false"><use href="#cup" /></svg>
+      <span class="toolbar-label" data-i18n="rankings">랭킹</span>
     </button>
   </nav>
   <a data-i18n="play" class="play" href="#/ready" aria-haspopup="dialog">게임시작</a>
@@ -38,10 +46,13 @@
         <span class="wallet-balance">0</span>
       </span>
     </button>
-    <button data-i18n="alerts" class="alerts" data-wip>
-      <svg aria-hidden="true" focusable="false"><use href="#chat" /></svg>알림</button
-    ><button data-i18n="friends" data-wip>
-      <svg aria-hidden="true" focusable="false"><use href="#friends" /></svg>친구목록
+    <button class="alerts" data-wip>
+      <svg aria-hidden="true" focusable="false"><use href="#chat" /></svg>
+      <span class="toolbar-label" data-i18n="alerts">알림</span>
+    </button>
+    <button data-wip>
+      <svg aria-hidden="true" focusable="false"><use href="#friends" /></svg>
+      <span class="toolbar-label" data-i18n="friends">친구목록</span>
     </button>
     <div class="tools">
       <button

@@ -1,4 +1,4 @@
-<dialog id="game-settings" class="ui-dialog" aria-labelledby="settings-heading">
+<dialog id="game-settings" class="ui-dialog ui-dialog--bounded" aria-labelledby="settings-heading">
   <header class="ui-dialog-header">
     <h2 id="settings-heading" data-i18n="settings">설정</h2>
     <form method="dialog">
@@ -21,6 +21,9 @@
       </button>
     </div>
     <p id="settings-status" role="status"></p>
+    <p id="settings-language-note" data-i18n="languageAfterRoom" hidden>
+      로비로 돌아가면 선택한 언어가 적용됩니다.
+    </p>
   </div>
   <footer class="settings-footer">
     <div class="settings-row">
@@ -30,9 +33,6 @@
         <option value="en" lang="en">English</option>
       </select>
     </div>
-    <p id="settings-language-note" data-i18n="languageAfterRoom" hidden>
-      로비로 돌아가면 선택한 언어가 적용됩니다.
-    </p>
     <a
       class="settings-credits-link"
       href="./assets/licenses/project.html"

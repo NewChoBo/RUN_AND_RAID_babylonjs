@@ -28,14 +28,45 @@
   scrollbar-color: #9b886d #292521;
 }
 .history-list {
-  --history-column-inset: 0.6em;
+  --history-column-inset: 9px;
   --history-edge-inset: clamp(8px, 2.3vw, 25px);
   width: min(100%, 1120px);
   margin-inline: auto;
+  table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
   text-align: left;
   font-variant-numeric: tabular-nums;
+}
+.history-list col.history-outcome {
+  width: clamp(40px, 8vw, 88px);
+}
+.history-list col.history-date {
+  width: clamp(82px, 16vw, 174px);
+}
+.history-list col.history-duration {
+  width: clamp(47px, 9vw, 100px);
+}
+.history-list col.history-kda {
+  width: clamp(64px, 15vw, 170px);
+}
+.history-list col.history-version {
+  width: clamp(74px, 13vw, 155px);
+}
+.history-list col.history-replay {
+  width: calc(
+    2 * var(--ui-touch-target) + var(--ui-action-gap) + var(--history-column-inset) +
+      var(--history-edge-inset)
+  );
+}
+.history-list :is(th, td) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.history-short-heading,
+.history-kda-compact {
+  display: none;
 }
 .history-list thead th {
   position: sticky;
@@ -79,8 +110,17 @@
   padding: 0;
   text-align: left;
   display: flex;
+  width: 100%;
   align-items: center;
   gap: 0.6em;
+}
+.history-runner-name {
+  min-width: 0;
+}
+.history-runner-name > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .history-list tbody tr {
   cursor: pointer;
@@ -116,15 +156,6 @@
   text-align: center;
   white-space: nowrap;
 }
-.history-version {
-  width: 1%;
-}
-.history-replay {
-  width: calc(
-    2 * var(--ui-touch-target) + var(--ui-action-gap) + var(--history-column-inset) +
-      var(--history-edge-inset)
-  );
-}
 .history-actions {
   --ui-icon-size: 1.125rem;
   justify-content: center;
@@ -143,11 +174,41 @@
 }
 @media (max-width: 650px) {
   .history-list {
-    --history-column-inset: 0.35em;
+    --history-column-inset: 4px;
     --history-edge-inset: var(--history-column-inset);
+  }
+  .history-full-heading {
+    display: none;
+  }
+  .history-short-heading {
+    display: inline;
   }
   .history-runner {
     gap: 0.35em;
+  }
+}
+@media (max-width: 560px) {
+  .history-list col.history-outcome {
+    width: 44px;
+  }
+  .history-list col.history-duration {
+    width: 42px;
+  }
+  .history-list col.history-date {
+    width: 90px;
+  }
+  .history-list col.history-kda {
+    width: 65px;
+  }
+  .history-list col.history-version {
+    width: 68px;
+  }
+  .history-kda-spaced,
+  .history-runner > .ui-icon {
+    display: none;
+  }
+  .history-kda-compact {
+    display: inline;
   }
 }
 

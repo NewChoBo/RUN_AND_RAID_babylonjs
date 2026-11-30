@@ -87,6 +87,13 @@ a:focus-visible {
   flex: none;
   fill: currentColor;
 }
+.toolbar-label,
+.wallet-balance {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .lobby-toolbar .current,
 .tools [data-room-chat]:enabled {
   background: linear-gradient(140deg, #1bd700, #128a00);
@@ -137,16 +144,16 @@ a:focus-visible {
 .wallet-row {
   display: grid;
   align-items: center;
-  grid-template-columns: 1em minmax(0, 1fr) 1em;
-  gap: 0.25em;
-  padding-inline: 0.35em;
+  grid-template-columns: 0.85em minmax(0, 1fr) 1em;
+  gap: 0.15em;
+  padding-inline: 0.2em;
   border-radius: 3px;
   background: linear-gradient(#544c3d, #302a22);
   color: #fff;
 }
 .wallet-icon {
-  width: 1em;
-  height: 1em;
+  width: 0.85em;
+  height: 0.85em;
 }
 .gold-coin {
   border: 1px solid #e6a42f;
@@ -193,7 +200,7 @@ a:focus-visible {
 }
 @media (pointer: coarse) and (max-height: 550px) {
   .toolbar-utilities {
-    grid-template-columns: minmax(65px, 1.35fr) repeat(2, minmax(0, 1fr)) auto;
+    grid-template-columns: minmax(90px, 1.35fr) repeat(2, minmax(0, 1fr)) auto;
   }
   .tools {
     grid-template: 1fr / repeat(2, var(--ui-touch-target));
@@ -221,6 +228,30 @@ a:focus-visible {
   }
   .tools button {
     min-height: var(--ui-touch-target);
+  }
+}
+@media (max-width: 760px) {
+  .toolbar-utilities > button:not(.wallet) .toolbar-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 620px) and (pointer: coarse) {
+  .toolbar-utilities {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .toolbar-utilities > button:not(.wallet) {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .lobby-toolbar nav .toolbar-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
 }
 .banner {

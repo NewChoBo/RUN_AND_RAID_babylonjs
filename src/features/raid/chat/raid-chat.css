@@ -7,13 +7,14 @@
   pointer-events: auto;
 }
 .raid-battle-chat {
+  --ui-dialog-height: clamp(160px, 62dvh, 320px);
   width: min(32rem, calc(100% - 2rem));
 }
 .raid-chat-log {
-  overflow-y: auto;
-  max-height: 35dvh;
-  min-height: 2rem;
   overflow-wrap: anywhere;
+}
+.raid-battle-chat form > * {
+  min-height: var(--ui-touch-target);
 }
 :is(.raid-chat-log, .draft-chat-log) p {
   margin: 0.2em 0;

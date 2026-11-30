@@ -3,6 +3,7 @@ import { uiText } from '#content/locales/ui.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { button, element } from '../../../ui/elements.ts';
+import { setButtonIcon, uiIcon } from '../../../ui/icons.ts';
 import { matchClock } from '../battle/raid-scoreboard.ts';
 import './raid-replay.css';
 
@@ -29,11 +30,12 @@ export function createReplayControls(
   },
 ) {
   const panel = element('section', document.body);
-  panel.className = 'raid-replay-bar';
+  panel.className = 'raid-replay-bar raid-replay-controls';
   panel.setAttribute('aria-label', t('replay'));
   const title = element('strong', panel, t('replay'));
+  title.className = 'raid-replay-title';
   const view = element('select', panel);
-  view.className = 'raid-replay-view';
+  view.className = 'ui-field raid-replay-view';
   view.setAttribute('aria-label', t('replayView'));
   for (const [slot, hero] of heroes.entries()) {
     const relation =
@@ -41,7 +43,9 @@ export function createReplayControls(
     view.add(new Option(t(hero) + ' · ' + relation, String(slot), false, slot === initialSlot));
   }
   view.onchange = () => actions.view(view.selectedIndex);
-  const toggle = button(panel, t('replayPause'), actions.toggle);
+  const toggle = button(panel, '', actions.toggle);
+  toggle.className = 'ui-button raid-replay-toggle';
+  setButtonIcon(toggle, 'pause', t('replayPause'));
   const timeline = element('div', panel);
   timeline.className = 'raid-replay-timeline';
   const slider = element('input', timeline);
@@ -73,27 +77,35 @@ export function createReplayControls(
     scrubbing = false;
   };
   const speed = element('select', panel);
+  speed.className = 'ui-field raid-replay-speed';
   speed.setAttribute('aria-label', t('replaySpeed'));
   for (const value of [0.5, 1, 2])
     speed.add(new Option(value + '×', String(value), false, value === 1));
   speed.onchange = () => actions.speed(Number(speed.value));
   if (actions.toggleChat) {
-    const chat = button(panel, uiText('matchChat'), () =>
+    const chat = button(panel, '', () =>
       chat.setAttribute('aria-pressed', String(actions.toggleChat?.())),
     );
-    chat.setAttribute('aria-label', uiText('replayChat'));
+    chat.className = 'ui-button raid-replay-chat-toggle';
+    setButtonIcon(chat, 'chat', uiText('replayChat'));
     chat.setAttribute('aria-pressed', 'true');
   }
-  const back = element('a', panel, t('replayHistory'));
+  const back = element('a', panel);
+  back.className = 'ui-button ui-icon-button raid-replay-back';
   back.href = '#/history';
+  back.title = t('replayHistory');
+  back.setAttribute('aria-label', back.title);
+  back.append(uiIcon('back'));
   return {
     update(tick: number, playing: boolean, verdict?: string) {
       if (!scrubbing) {
         slider.value = String(tick);
         showTime(tick);
       }
-      const label = t(playing ? 'replayPause' : tick >= duration ? 'replayRestart' : 'replayPlay');
-      if (toggle.textContent !== label) toggle.textContent = label;
+      const ended = tick >= duration;
+      const label = t(playing ? 'replayPause' : ended ? 'replayRestart' : 'replayPlay');
+      if (toggle.title !== label)
+        setButtonIcon(toggle, playing ? 'pause' : ended ? 'restart' : 'next', label);
       const heading = verdict ?? t('replay');
       if (title.textContent !== heading) title.textContent = heading;
     },

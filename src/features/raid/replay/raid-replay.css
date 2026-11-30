@@ -17,11 +17,41 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.raid-replay-bar strong {
+.raid-replay-controls {
+  display: grid;
+  grid-template-areas: 'title view toggle timeline speed chat back';
+  grid-template-columns:
+    minmax(0, 0.85fr) minmax(0, 1.25fr) var(--ui-touch-target) minmax(0, 2fr)
+    3.5rem var(--ui-touch-target) var(--ui-touch-target);
+}
+.raid-replay-title {
+  grid-area: title;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: #efce87;
 }
+.raid-replay-view {
+  grid-area: view;
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.raid-replay-toggle {
+  grid-area: toggle;
+}
+.raid-replay-speed {
+  grid-area: speed;
+  min-width: 0;
+  padding-inline: 4px;
+}
+.raid-replay-chat-toggle {
+  grid-area: chat;
+}
+.raid-replay-back {
+  grid-area: back;
+}
 .raid-replay-timeline {
-  flex: 1 1 10rem;
+  grid-area: timeline;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -30,11 +60,16 @@
 .raid-replay-bar input {
   flex: 1;
   min-width: 3rem;
-  height: 36px;
+  height: var(--ui-touch-target);
   accent-color: #e6b866;
   touch-action: none;
 }
-.raid-replay-bar :is(a, button, select) {
+.raid-replay-timeline > span {
+  flex: none;
+  width: 10.5ch;
+  text-align: end;
+}
+.raid-replay-bar:not(.raid-replay-controls) a {
   color: inherit;
   background: #36312c;
   border: 1px solid #887a63;
@@ -43,12 +78,15 @@
   font: inherit;
   min-height: 36px;
   cursor: pointer;
-}
-.raid-replay-bar a {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
   text-decoration: none;
+}
+.raid-replay-bar:not(.raid-replay-controls) > span {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .raid-replay-bar :focus-visible {
   outline: 2px solid #ffda82;
@@ -109,23 +147,12 @@
   font-size: clamp(0.75rem, 3.1dvh, 0.95rem);
 }
 @media (max-width: 680px) {
-  .raid-replay-bar {
-    flex-wrap: wrap;
-  }
-  .raid-replay-view {
-    max-width: 32%;
-    text-overflow: ellipsis;
-  }
-  .raid-replay-timeline {
-    flex-basis: 100%;
-    order: 1;
-  }
-  .raid-replay-bar a {
-    margin-left: 0;
-  }
-}
-@media (min-height: 320px) {
-  .raid-replay-bar :is(a, button, select, input) {
-    min-height: 44px;
+  .raid-replay-controls {
+    grid-template-areas:
+      'title view toggle speed chat back'
+      'timeline timeline timeline timeline timeline timeline';
+    grid-template-columns:
+      minmax(0, 1fr) minmax(0, 1.5fr) var(--ui-touch-target) 3.5rem
+      var(--ui-touch-target) var(--ui-touch-target);
   }
 }

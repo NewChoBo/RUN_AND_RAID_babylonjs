@@ -42,19 +42,26 @@ window.addEventListener('hashchange', () => {
 panel.querySelector('[data-history-retention]')!.textContent = uiText('historyRetention', {
   count: RAID_HISTORY_LIMIT,
 });
-const columns: readonly [heading: string, className?: string][] = [
+const columns: readonly [heading: string, className?: string, compactHeading?: string][] = [
   [uiText('historyOutcome')],
   [raidText('runner')],
   [uiText('historyDate')],
-  [raidText('resultTime')],
-  [raidText('kda')],
+  [raidText('resultTime'), undefined, uiText('historyDurationShort')],
+  [raidText('kda'), 'history-kda', 'K / D / A'],
   [uiText('historyMatchVersion'), 'history-version'],
   [uiText('historyReplay'), 'history-replay'],
 ];
-for (const [heading, className] of columns) {
+for (const [heading, className, compactHeading] of columns) {
   const column = element('th', table.tHead!.rows[0]!, heading);
   column.scope = 'col';
   if (className) column.className = className;
+  column.title = heading;
+  if (compactHeading) {
+    column.textContent = '';
+    column.setAttribute('aria-label', heading);
+    element('span', column, heading).className = 'history-full-heading';
+    element('span', column, compactHeading).className = 'history-short-heading';
+  }
 }
 
 function showFileStatus(message?: Parameters<typeof uiText>[0]) {
@@ -153,17 +160,25 @@ function addRecord(
   face.className = 'history-face';
   addPickFace(face, runner.hero);
   const identity = element('span', profile);
+  identity.className = 'history-runner-name';
   element('strong', identity, name);
   element('small', identity, mode);
   profile.append(uiIcon('next'));
   const time = element('time', row.insertCell());
   time.dateTime = new Date(record.endedAt).toISOString();
+  time.title = playedAt;
   element('span', time, date.format(record.endedAt));
   element('small', time, clock.format(record.endedAt));
   row.insertCell().textContent = duration;
-  row.insertCell().textContent = [runner.kills, runner.deaths, runner.assists].join(' / ');
+  const stats = [runner.kills, runner.deaths, runner.assists];
+  const score = row.insertCell();
+  score.className = 'history-kda';
+  score.title = stats.join(' / ');
+  element('span', score, score.title).className = 'history-kda-spaced';
+  element('span', score, stats.join('/')).className = 'history-kda-compact';
   const versionCell = row.insertCell();
   versionCell.className = 'history-version';
+  if (versionLabel) versionCell.title = versionLabel;
   element('small', versionCell, versionLabel || '—');
   const playback = row.insertCell();
   playback.className = 'history-replay';

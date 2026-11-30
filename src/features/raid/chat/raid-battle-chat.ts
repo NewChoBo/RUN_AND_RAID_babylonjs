@@ -10,7 +10,7 @@ export function createRaidBattleChat(
   changed: () => void,
 ) {
   const dialog = element('dialog', document.body);
-  dialog.className = 'ui-dialog raid-battle-chat';
+  dialog.className = 'ui-dialog ui-dialog--bounded raid-battle-chat';
   dialog.setAttribute('aria-label', uiText('matchChat'));
   const header = element('header', dialog);
   header.className = 'ui-dialog-header';

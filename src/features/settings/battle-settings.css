@@ -150,7 +150,10 @@
 .settings-body {
   padding: clamp(8px, 3dvh, 20px);
 }
-:is(.settings-body, .raid-menu-body) {
+#game-settings {
+  --ui-dialog-height: clamp(250px, 88dvh, 418px);
+}
+.raid-menu-body {
   block-size: clamp(140px, 48dvh, 238px);
 }
 .settings-row {
@@ -161,8 +164,8 @@
   min-height: var(--ui-touch-target, 44px);
 }
 .settings-footer {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   justify-content: space-between;
   column-gap: 12px;
@@ -178,7 +181,8 @@
   color: #e6d5b8;
 }
 #settings-language-note {
-  flex-basis: 100%;
+  margin-block-start: 8px;
+  font-size: 0.85em;
 }
 #settings-status:empty {
   display: none;
@@ -189,4 +193,6 @@
   min-height: var(--ui-touch-target, 44px);
   color: #e6d5b8;
   text-underline-offset: 0.18em;
+  justify-self: end;
+  min-width: 0;
 }

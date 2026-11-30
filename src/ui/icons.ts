@@ -8,6 +8,8 @@ export type UiIconName =
   | 'down'
   | 'previous'
   | 'next'
+  | 'pause'
+  | 'restart'
   | 'download'
   | 'plus'
   | 'minus'

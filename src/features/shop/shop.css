@@ -4,6 +4,7 @@
 #shop-gallery {
   --shop-gutter: clamp(6px, 1.25cqw, 18px);
   --shop-width: 1440px;
+  --shop-skill-size: clamp(var(--ui-touch-target), 9dvh, 64px);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
@@ -105,7 +106,7 @@
 }
 .shop-preview {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) clamp(174px, 43%, 350px);
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
   margin: 0;
@@ -190,18 +191,21 @@
   display: none;
 }
 .shop-preview-bar {
-  justify-content: end;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(var(--ui-touch-target), 1fr);
+  gap: 4px;
   border-bottom: 1px solid var(--ui-panel-line);
 }
 .shop-preview-bar > div {
-  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
 }
 .shop-preview-bar button {
-  padding: 3px clamp(5px, 1vw, 12px);
+  display: block;
+  min-width: 0;
+  padding: 3px 5px;
   font-size: clamp(0.72rem, 1.55vw, 0.95rem);
-}
-#gallery-outfit {
-  max-width: clamp(82px, 23vw, 260px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -209,7 +213,8 @@
 #gallery-profile {
   display: grid;
   grid-template-columns: minmax(0, auto) minmax(108px, 1fr);
-  align-items: center;
+  block-size: calc(var(--shop-skill-size) + 14px);
+  min-height: 0;
   gap: 7px;
   padding: 4px;
   border-top: 1px solid var(--ui-panel-line);
@@ -222,7 +227,7 @@
   position: relative;
   display: grid;
   flex: none;
-  width: clamp(44px, 9dvh, 64px);
+  width: var(--shop-skill-size);
   aspect-ratio: 1;
   place-items: center;
   padding: 3px;
@@ -243,7 +248,7 @@
 }
 .shop-skill-detail {
   min-width: 0;
-  max-height: clamp(44px, 15dvh, 100px);
+  min-height: 0;
   padding-inline: 4px;
   overflow: auto;
   overscroll-behavior: contain;
@@ -262,7 +267,26 @@
     aspect-ratio: auto;
   }
   .shop-preview figcaption {
-    flex-wrap: wrap;
     gap: 0 6px;
+  }
+}
+@media (max-height: 280px) {
+  .shop-main:has(#gallery-profile:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) clamp(88px, 25%, 140px);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .shop-preview {
+    grid-template-columns: minmax(0, 1fr) min(71%, 185px);
+  }
+  .shop-preview-bar {
+    padding-inline: 3px;
+  }
+  #gallery-profile {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--shop-skill-size) minmax(0, 1fr);
+    block-size: auto;
+    gap: 4px;
+    border-top: 0;
+    border-inline-start: 1px solid var(--ui-panel-line);
   }
 }

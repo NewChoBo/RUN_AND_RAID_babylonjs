@@ -10,11 +10,8 @@
   --activity-face-size: clamp(26px, 7.9dvh, 48px);
   --respawn-number-size: clamp(17px, 4.8dvh, 31px);
   --score-flank: var(--hud-action-size);
-  --score-details-clearance: 0px;
   --score-status-offset: 0px;
-  --score-shelf: calc(
-    var(--boss-bar-height) + var(--kill-score-size) + var(--score-details-clearance) + 6px
-  );
+  --score-shelf: calc(var(--boss-bar-height) + var(--kill-score-size) + 6px);
 }
 .raid-performance {
   position: absolute;
@@ -36,11 +33,10 @@
   color: #b8e98e;
 }
 .raid-hud:has(> .raid-performance:not([hidden]) [data-stat='ping']:not([hidden])) {
-  --score-flank: max(var(--hud-action-size), calc(7.5 * var(--stat-font-size) + 6px));
-  --score-details-clearance: max(
-    0px,
-    calc(2.3 * var(--stat-font-size) + 4px - var(--boss-bar-height))
-  );
+  --score-status-offset: calc(2.3 * var(--stat-font-size) + 5px);
+}
+.raid-performance:has([data-stat='ping']:not([hidden])) {
+  top: calc(var(--hud-top) + var(--score-shelf));
 }
 .raid-score {
   position: absolute;
@@ -158,9 +154,8 @@
   align-items: center;
   justify-content: flex-end;
   gap: clamp(3px, 0.65vw, 12px);
-  min-height: calc(var(--kill-score-size) + var(--score-details-clearance) + 3px);
+  min-height: calc(var(--kill-score-size) + 3px);
   margin-inline-end: calc(-1 * var(--score-centre-inset));
-  padding-block-start: var(--score-details-clearance);
 }
 .raid-team.red .raid-team-details {
   grid-column: 1;
@@ -184,8 +179,8 @@
   --ui-icon-size: 1.15em;
   order: -2;
   flex: 1;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   min-width: 0;
   gap: 0.2em;
   font: 800 calc(0.9 * var(--score-data-size))/1 var(--font-ui);
@@ -195,10 +190,17 @@
 .raid-personal-score > span {
   display: flex;
   align-items: center;
+  justify-content: start;
+  min-width: 0;
   gap: 0.18em;
   padding: 0.12em 0.15em;
   border-radius: 3px;
   background: #181a18c7;
+}
+.raid-personal-score > span > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .raid-boss-bonus {
   display: flex;
@@ -405,14 +407,10 @@
     display: none;
   }
 }
-@media (max-width: 740px) {
-  .raid-hud:has(> .raid-performance:not([hidden]) [data-stat='ping']:not([hidden])) {
-    --score-flank: var(--hud-action-size);
-    --score-details-clearance: 0px;
-    --score-status-offset: calc(2.3 * var(--stat-font-size) + 5px);
-  }
-  .raid-performance:has([data-stat='ping']:not([hidden])) {
-    top: calc(var(--hud-top) + var(--score-shelf));
+@media (max-width: 560px) {
+  .raid-personal-score > span {
+    flex-direction: column;
+    gap: 0.1em;
   }
 }
 @media (max-height: 375px) {
