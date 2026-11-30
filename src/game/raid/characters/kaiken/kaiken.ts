@@ -30,6 +30,13 @@ const moonDanceHit = {
   hit: { powerScale: moonDance.powerScale },
 } as const satisfies AreaAttack;
 class Kaiken implements HeroEvents {
+  readonly releaseSounds = {
+    basic: 'blade',
+    q: 'blade',
+    w: 'spark',
+    e: 'blade',
+    r: 'blade',
+  } as const;
   readonly view = { rootedTicks: 0, rootDuration: fullMoon.spinTicks };
   private lastMoonHit = 0;
   resistsControl(runner: HeroCombat['self']) {

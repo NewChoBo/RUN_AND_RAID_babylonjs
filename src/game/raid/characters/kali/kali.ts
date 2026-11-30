@@ -9,6 +9,13 @@ import type { RaidTarget, Skill } from '../../raid-view.ts';
 import { sweep } from '../../skills/skill-effects.ts';
 
 class Kali implements HeroEvents {
+  readonly releaseSounds = {
+    basic: 'blade',
+    q: 'blade',
+    w: 'void',
+    e: 'void',
+    r: 'blade',
+  } as const;
   readonly view = {
     comboPoints: 0,
     ultimateRecasts: 0,

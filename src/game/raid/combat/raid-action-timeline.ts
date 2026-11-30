@@ -1,7 +1,8 @@
 import { raidAttackEffect } from '#content/raid/balance/attack-effects.ts';
+import type { RaidSoundId } from '#content/raid/battle/sound-assets.ts';
 import { actionLocked } from './raid-control.ts';
 import { raidSkill } from '../heroes/hero-catalog.ts';
-import type { HeroCombat } from '../heroes/hero-definition.ts';
+import type { HeroCombat, RaidHeroRuntime } from '../heroes/hero-definition.ts';
 import { raidRunnerHeight } from '../movement/runner-motion.ts';
 import { areaRadius } from '../skills/attack-area.ts';
 import { attackArea } from '../skills/attack-rule.ts';
@@ -9,7 +10,7 @@ import type { RaidAction, RaidPoint, Runner, Skill } from '../raid-view.ts';
 
 type RaidActionCue = Omit<
   RaidAction,
-  'facing' | 'cancelledAt' | 'releaseTick' | 'impactOrigin' | 'motionImpact' | 'footprint'
+  'facing' | 'cancelledAt' | 'releaseTick' | 'impactOrigin' | 'motionImpact' | 'footprint' | 'sound'
 > & {
   facing?: number;
   cancelledAt?: number;
@@ -17,12 +18,14 @@ type RaidActionCue = Omit<
   impactOrigin?: RaidPoint;
   motionImpact?: RaidAction['motionImpact'];
   footprint?: RaidAction['footprint'];
+  sound: { readonly clip: RaidSoundId; tick: number };
 };
 interface ScheduledRelease {
   cue: RaidActionCue;
   afterHits: boolean;
   release: () => void;
 }
+const releaseSoundKeys = { basic: 'basic', 0: 'q', 1: 'w', 2: 'e', 3: 'r' } as const;
 
 /** Combat cues and windups share a lifetime on the authoritative match clock. */
 export class RaidActionTimeline {
@@ -30,9 +33,11 @@ export class RaidActionTimeline {
   readonly #actions: RaidActionCue[] = [];
   readonly #charging = new Map<number, ScheduledRelease>();
   readonly #runners: readonly Runner[];
+  readonly #heroes: readonly RaidHeroRuntime[];
 
-  constructor(runners: readonly Runner[]) {
+  constructor(runners: readonly Runner[], heroes: readonly RaidHeroRuntime[]) {
     this.#runners = runners;
+    this.#heroes = heroes;
   }
 
   get actions(): readonly RaidActionCue[] {
@@ -72,6 +77,7 @@ export class RaidActionTimeline {
     detail?: Pick<RaidAction, 'lines' | 'comboStep' | 'basicSpeed' | 'facing' | 'motionImpact'>,
   ) {
     const r = combat.self;
+    const tick = combat.tick();
     const target = this.#runners.find((other) => other === point);
     const rule = skill === 'basic' ? undefined : raidSkill(r.hero, skill);
     const attack = rule?.attack;
@@ -84,7 +90,7 @@ export class RaidActionTimeline {
         : undefined;
     const action: RaidActionCue = {
       id: ++this.#sequence,
-      tick: combat.tick(),
+      tick,
       slot: r.slot,
       hero: r.hero,
       skill,
@@ -93,6 +99,10 @@ export class RaidActionTimeline {
         allied: (rule?.kind === 'ward' || rule?.kind === 'target') && target?.team === r.team,
         shieldMode: r.heroView.shieldMode,
       }).visual,
+      sound: {
+        clip: this.#heroes[r.slot]!.events.releaseSounds?.[releaseSoundKeys[skill]] ?? 'blade',
+        tick: tick + (attack?.kind === 'projectile' ? (attack.windupTicks ?? 0) : 0),
+      },
       phase,
       fieldTicks:
         attack?.kind === 'field' && attack.pulse
@@ -137,6 +147,7 @@ export class RaidActionTimeline {
       return;
     }
     cue.releaseTick = tick + ticks;
+    cue.sound.tick = cue.releaseTick;
     this.#charging.set(cue.slot, { cue, release, afterHits });
   }
   releaseDue(tick: number, afterHits: boolean) {

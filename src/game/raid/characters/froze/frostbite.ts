@@ -7,6 +7,7 @@ const { passive, e } = frozeTuning;
 const { counter } = e;
 
 export class Frostbite implements HeroEvents {
+  readonly releaseSounds = { basic: 'ice', q: 'ice', w: 'ice', e: 'ward', r: 'ice' } as const;
   private recharge: number = passive.rechargeTicks;
   readonly chilledUntil = new Map<RaidTarget, number>();
   readonly view = {

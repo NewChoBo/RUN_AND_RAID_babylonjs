@@ -5,6 +5,7 @@ import { RAID_HZ } from '../../raid-rules.ts';
 import { defineHero, type HeroCombat, type HeroEvents } from '../../heroes/hero-definition.ts';
 
 class Alice implements HeroEvents {
+  readonly releaseSounds = { basic: 'ward', q: 'spark', w: 'ward', e: 'spark', r: 'ward' } as const;
   get view() {
     return this;
   }

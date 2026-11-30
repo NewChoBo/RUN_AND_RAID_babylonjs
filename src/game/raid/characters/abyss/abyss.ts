@@ -12,6 +12,7 @@ import { slow, silence } from '../../combat/raid-control.ts';
 import { distance, RAID_HZ } from '../../raid-rules.ts';
 
 class Abyss implements HeroEvents {
+  readonly releaseSounds = { basic: 'void', q: 'void', w: 'spark', e: 'void', r: 'void' } as const;
   hiddenUntil = 0;
   readonly depthPower: number;
   constructor(depthPower: number) {

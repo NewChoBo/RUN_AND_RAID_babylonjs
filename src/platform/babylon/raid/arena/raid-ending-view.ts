@@ -40,7 +40,6 @@ function copyRunner(r: RaidRunner, tick: number): EndingRunner {
     spin: r.spin && { ...r.spin },
     heroView: {
       ...hero,
-      turrets: hero.turrets?.map((t) => ({ ...t })),
       // A dagger still in the hand at the bell has not been released.
       trackingDagger:
         hero.trackingDagger && hero.trackingDagger.releaseTick <= tick
@@ -134,8 +133,6 @@ export function createRaidEndingView(final: RaidView): (elapsedTicks: number) =>
         advanceRunner(r, view.tick);
         if (r.heroView.burns?.length)
           r.heroView.burns = r.heroView.burns.filter((burn) => burn.next > view.tick);
-        if (view.tick - final.tick === 3)
-          for (const turret of r.heroView.turrets ?? []) turret.target = undefined;
       }
       for (const r of view.runners) {
         const dagger = r.heroView.trackingDagger;

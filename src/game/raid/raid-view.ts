@@ -3,6 +3,7 @@ import type { RaidEquipmentModifiers } from '#content/raid/draft/equipment.ts';
 import type { SkillCooldowns } from '../combat/skill-cooldowns.ts';
 import type { HeroStats, HeroView } from './heroes/hero-definition.ts';
 import type { RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
+import type { RaidSoundCue } from '#content/raid/battle/sound-assets.ts';
 import type { RaidDamageSchool } from '#content/raid/balance/defenses.ts';
 import type { SkillKind } from './skills/skill-rule.ts';
 import type { RaidJumpBehavior, RAID_JUMP_BEHAVIOR } from './movement/air-movement.ts';
@@ -103,6 +104,7 @@ export interface RaidAim {
 export type Team = 0 | 1;
 export interface RaidAction {
   readonly visual: RaidAttackVisual;
+  readonly sound: RaidSoundCue;
   readonly facing?: number;
   readonly fieldTicks?: number;
   readonly basicSpeed?: number;

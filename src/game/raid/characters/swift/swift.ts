@@ -28,6 +28,13 @@ export interface TrackingDagger extends RaidPoint {
 }
 
 class Swift implements HeroEvents {
+  readonly releaseSounds = {
+    basic: 'blade',
+    q: 'blade',
+    w: 'blade',
+    e: 'spark',
+    r: 'blade',
+  } as const;
   readonly view = {
     quarry: null as RaidTarget | null,
     guardUntil: 0,

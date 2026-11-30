@@ -1,6 +1,6 @@
 ﻿import { uiText } from '#content/locales/ui.ts';
 import '../features/lobby/home/home.ts';
-import { prepareRaid } from '../features/raid/battle/run-and-raid.ts';
+import type { prepareRaid } from '../features/raid/battle/run-and-raid.ts';
 import type { RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
 import {
   replaceGameUrl,
@@ -23,6 +23,7 @@ const play = document.querySelector<HTMLAnchorElement>('a.play')!;
 const startupError = document.querySelector<HTMLElement>('#startup-error')!;
 startupError.querySelector('button')!.onclick = () => location.reload();
 let raid: ReturnType<typeof prepareRaid> | undefined;
+let routeGeneration = 0;
 let activeReplay: string | null = null;
 let fileReplay: { id: string; source: RaidReplaySource } | undefined;
 const lobbyRoutes: Record<string, 'ready' | 'assets' | 'shop' | 'history'> = {
@@ -38,10 +39,32 @@ function openReplayFile(source: RaidReplaySource) {
   location.hash = '/replay/' + id;
 }
 
+function reportRaidStartupError(error: unknown) {
+  console.error(error);
+  startupError.hidden = false;
+}
+
+async function enterRaid(replayId: string | null, generation: number, hash: string) {
+  const isCurrent = () => routeGeneration === generation && location.hash === hash;
+  try {
+    if (!raid) {
+      const { prepareRaid } = await import('../features/raid/battle/run-and-raid.ts');
+      if (!isCurrent()) return;
+      raid ??= prepareRaid(reportRaidStartupError);
+    }
+    if (replayId === null) raid.enter();
+    else await raid.enterReplay(fileReplay?.id === replayId ? fileReplay.source : replayId);
+  } catch (error) {
+    if (isCurrent()) reportRaidStartupError(error);
+  }
+}
+
 function route() {
-  const replayId = replayIdFromHash(location.hash);
-  const screen = replayId !== null ? 'replay' : (lobbyRoutes[location.hash] ?? 'home');
+  const hash = location.hash;
+  const replayId = replayIdFromHash(hash);
+  const screen = replayId !== null ? 'replay' : (lobbyRoutes[hash] ?? 'home');
   if (lobby.dataset.screen === screen && replayId === activeReplay) return;
+  const generation = ++routeGeneration;
   const leavingRaid = lobby.dataset.screen === 'ready' || lobby.dataset.screen === 'replay';
   if (leavingRaid) raid?.exit();
   activeReplay = replayId;
@@ -72,13 +95,7 @@ function route() {
   }
   play.textContent = uiText('play');
   if (screen === 'ready' || screen === 'replay') {
-    raid ??= prepareRaid((error) => {
-      console.error(error);
-      startupError.hidden = false;
-    });
-    if (replayId !== null)
-      void raid.enterReplay(fileReplay?.id === replayId ? fileReplay.source : replayId);
-    else raid.enter();
+    void enterRaid(replayId, generation, hash);
   } else if (screen === 'history') {
     historyPanel.querySelector('h1')?.focus({ preventScroll: true });
     void import('../features/raid/replay/match-history.ts').then(({ showMatchHistory }) => {

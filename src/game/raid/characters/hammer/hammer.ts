@@ -26,6 +26,7 @@ const whirlwind = {
   hit: { powerScale: e.powerScale },
 } as const satisfies AreaAttack;
 const hammerEvents: HeroEvents = {
+  releaseSounds: { basic: 'hammer', q: 'hammer', w: 'hammer', e: 'blade', r: 'hammer' },
   defenseModifiers(combat) {
     const rivals = combat.enemies(combat.self, passive.radiusMetres).filter((id) => id !== 'wagon');
     return { armor: rivals.length * passive.armorPerEnemy };

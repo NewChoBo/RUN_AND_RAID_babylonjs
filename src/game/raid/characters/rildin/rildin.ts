@@ -49,6 +49,13 @@ const counter: AreaAttack<'counter'> = {
   hit: { powerScale: 1, control: [stun(30)] },
 };
 class Rildin implements HeroEvents {
+  readonly releaseSounds = {
+    basic: 'blade',
+    q: 'blade',
+    w: 'hammer',
+    e: 'blade',
+    r: 'spark',
+  } as const;
   readonly view = {
     slashes: 0,
     empoweredUntil: 0,

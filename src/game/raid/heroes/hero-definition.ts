@@ -1,6 +1,7 @@
 import type { RaidAction, RaidPoint, RaidRunner, Runner, RaidTarget, Skill } from '../raid-view.ts';
 import type { RaidAttackEffect } from '#content/raid/balance/attack-effects.ts';
 import type { RaidDefenseModifiers } from '#content/raid/balance/defenses.ts';
+import type { RaidSoundCue, RaidSoundId } from '#content/raid/battle/sound-assets.ts';
 import type {
   AreaAttack,
   FieldPulse,
@@ -10,11 +11,6 @@ import type {
 } from '../skills/attack-rule.ts';
 import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
 import type { RaidDamageTarget, RaidDeployment } from '../combat/raid-deployables.ts';
-import type {
-  HofTurret,
-  HofTurretEvent,
-  HofTurretShot,
-} from '../characters/hof/hof-turret-view.ts';
 import type { TrackingDagger } from '../characters/swift/swift.ts';
 import { applySkill } from '../skills/skill-execution.ts';
 import type { HeroSkill, SkillInfo, ResolvedCast } from '../skills/skill-rule.ts';
@@ -28,19 +24,17 @@ export interface HeroStats {
   readonly cooldown: number;
   readonly radius: number;
 }
-export interface AirArrow extends RaidPoint {
-  tick: number;
+export interface AirArrow extends RaidPoint, RaidSoundCue {
   height: number;
 }
 export interface HeroView {
+  readonly soundCues?: readonly RaidSoundCue[];
+  readonly characterState?: { readonly kind: string };
   readonly firingStacks?: number;
   readonly trackingDagger?: TrackingDagger | null;
   readonly escapeTicks?: number;
   readonly concealedUntil?: number;
   readonly airArrows?: readonly AirArrow[];
-  readonly turrets?: readonly HofTurret[];
-  readonly turretShots?: readonly HofTurretShot[];
-  readonly blasts?: readonly HofTurretEvent[];
   readonly burns?: readonly { readonly target: RaidTarget; readonly next: number }[];
   readonly shieldMode?: boolean;
   readonly iceCrystals?: number;
@@ -122,6 +116,7 @@ export interface Hit {
 /** Synchronous participant hooks. The defender can consume a hit before attacker modifiers
  * run. Damage-dealt receives the final amount on an opposing runner, after shields. */
 export interface HeroEvents {
+  readonly releaseSounds?: NamedSlots<RaidSoundId> & { readonly basic: RaidSoundId };
   readonly view?: HeroView;
   readonly deployment?: RaidDeployment;
   onCast?(combat: HeroCombat, skill: Skill): void;

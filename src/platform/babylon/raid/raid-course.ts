@@ -22,6 +22,7 @@ import { createQuarryMarks } from '../../../features/raid/characters/swift/raid-
 import { createRaidHealingEffects } from '../../../features/raid/combat-feedback/raid-healing-effects.ts';
 import { createRaidFrozeEffects } from '../../../features/raid/characters/froze/raid-froze-effects.ts';
 import { createRaidHammerThrow } from '../../../features/raid/characters/hammer/raid-hammer-throw.ts';
+import { createRaidJadeOrb } from '../../../features/raid/characters/jade/raid-jade-orb.ts';
 import { createRaidStatusEffects } from '../../../features/raid/combat-feedback/raid-status-effects.ts';
 import { createRaidTeamPings } from '../../../features/raid/ping/raid-team-pings.ts';
 import { createRunnerBearings } from '../../../features/raid/battle/raid-runner-bearings.ts';
@@ -125,14 +126,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   shadowMat.alpha = 0.55;
   const actors = new Map<RaidHero, ReturnType<typeof createRaidActor>>();
   const activeActors: ReturnType<typeof createRaidActor>[] = [];
-  const lightningOrb = MeshBuilder.CreateSphere(
-    'Jade lightning orb',
-    { diameter: 0.31, segments: 12 },
-    scene,
-  );
-  lightningOrb.material = raidMaterial(scene, 'Jade orb light', '#8aeaff', 1);
-  lightningOrb.isPickable = false;
-  lightningOrb.setEnabled(false);
+  const drawJadeOrb = createRaidJadeOrb(scene);
   const effects = createRaidEffects(
     scene,
     (hero) => actors.get(hero)?.hasBladeTrail ?? false,
@@ -329,13 +323,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
       );
     }
     effects(view, subtick, outfits, localTeam, reducedMotion.matches, roadTick);
-    const jade = view.runners.find((r) => r.hero === 'jade' && !r.respawn);
-    lightningOrb.setEnabled(!!jade);
-    if (jade) {
-      const carrier = view.runners[jade.lastWard ?? jade.slot]!;
-      const p = positions[carrier.slot]!;
-      lightningOrb.position.set(p.x, 2 + raidRunnerHeight(carrier, subtick), p.z);
-    }
+    drawJadeOrb(view, positions, subtick);
     drawQuarryMarks(view, positions, subtick, barHeight);
     drawHealing(view, positions, subtick, localTeam, barHeight, reducedMotion.matches, roadTick);
     drawFroze(view, positions, subtick, localTeam, reducedMotion.matches);

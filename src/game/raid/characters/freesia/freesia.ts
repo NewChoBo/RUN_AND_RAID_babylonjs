@@ -10,6 +10,7 @@ const flowerGrace = { magicResistancePerPower: 0.25 } as const;
 type PlantedEffect = RaidPoint & { skill: Skill; tick: number };
 
 class Freesia implements HeroEvents {
+  readonly releaseSounds = { basic: 'spark', q: 'spark', w: 'ward', e: 'ward', r: 'void' } as const;
   readonly view = { concealedUntil: 0 };
   decoy?: PlantedEffect;
   traps: PlantedEffect[] = [];

@@ -11,6 +11,7 @@ function basicInterval(base: number, stacks: number) {
 }
 
 class Vallet implements HeroEvents {
+  readonly releaseSounds = { basic: 'shot', q: 'shot', w: 'blade', e: 'shot', r: 'shot' } as const;
   readonly view = { escapeTicks: 0, firingStacks: 0 };
   private firingUntil = 0;
   private setStacks(c: HeroCombat, stacks: number) {

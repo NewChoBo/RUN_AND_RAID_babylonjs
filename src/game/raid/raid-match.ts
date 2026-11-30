@@ -205,7 +205,7 @@ export class RaidMatch implements RaidView {
     const { runners, runtimes } = createRaidRunnerRoster(hero, loadouts, statOverrides);
     this.#runners = runners;
     this.#heroes = runtimes;
-    this.#timeline = new RaidActionTimeline(runners);
+    this.#timeline = new RaidActionTimeline(runners, runtimes);
     this.#contexts = this.#runners.map((r) => this.#combat(r));
     this.#lastAim = runners.map(() => new LastAim());
     this.#hits = new RaidHitResolution(

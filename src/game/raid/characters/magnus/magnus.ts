@@ -15,6 +15,13 @@ import type { RaidPoint } from '../../raid-view.ts';
 const modeBarrier = { hpRatio: 0.05, seconds: 2 } as const;
 
 class Magnus implements HeroEvents {
+  readonly releaseSounds = {
+    basic: 'hammer',
+    q: 'hammer',
+    w: 'spark',
+    e: 'ward',
+    r: 'ward',
+  } as const;
   readonly view = { shieldMode: false };
   private readonly inactiveReadyAt = [0, 0, 0];
   changeMode(c: HeroCombat) {

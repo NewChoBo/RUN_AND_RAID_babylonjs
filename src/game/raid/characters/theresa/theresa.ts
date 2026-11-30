@@ -16,6 +16,13 @@ import type { HeroSkill } from '../../skills/skill-rule.ts';
 const holyArmor = { radius: 12, magicResistance: 8 } as const;
 
 class Theresa implements HeroEvents {
+  readonly releaseSounds = {
+    basic: 'hammer',
+    q: 'ward',
+    w: 'hammer',
+    e: 'blade',
+    r: 'ward',
+  } as const;
   healingAura?: { skill: Skill; ticks: number };
   magicResistanceAura(c: CombatRead, recipient: RaidRunner) {
     return c.self.hero === 'theresa' && distance(c.self, recipient) <= holyArmor.radius

@@ -8,6 +8,7 @@ import { projectile, sweep } from '../../skills/skill-effects.ts';
 import { defineHero, type HeroEvents } from '../../heroes/hero-definition.ts';
 
 const darkHand: HeroEvents = {
+  releaseSounds: { basic: 'void', q: 'void', w: 'hammer', e: 'hammer', r: 'hammer' },
   onProjectileContact(c, target, skill) {
     if (skill !== 3) return false;
     const point = c.position(target);

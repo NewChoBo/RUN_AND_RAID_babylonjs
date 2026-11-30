@@ -25,12 +25,18 @@ const arrowRainHit = {
 const volleyFrames: readonly number[] = rollingShot.volleyFrames;
 
 class RollingShot {
-  readonly view = { airArrows: [] as AirArrow[] };
+  readonly releaseSounds = { basic: 'bow', q: 'bow', w: 'bow', e: 'bow', r: 'bow' } as const;
+  readonly view = {
+    airArrows: [] as AirArrow[],
+    get soundCues() {
+      return this.airArrows;
+    },
+  };
   onBeforeHits(c: HeroCombat) {
     const arrows = this.view.airArrows;
     const r = c.self;
     if (r.dash?.aerialVolley && volleyFrames.includes(r.dash.elapsed))
-      arrows.push({ x: r.x, z: r.z, height: 1 + c.height(r), tick: c.tick() });
+      arrows.push({ x: r.x, z: r.z, height: 1 + c.height(r), tick: c.tick(), clip: 'bow' });
     for (const arrow of arrows) {
       const age = c.tick() - arrow.tick;
       if (age === rollingShot.arrowFlightTicks)

@@ -24,6 +24,7 @@ test('Hammer throws after the windup and his projectile stuns only on reaching i
   const charge = attackTiming.hammer;
   assert.ok(match.cast(hammer.slot, 3, target.slot));
   assert.equal(match.actions[0].releaseTick, charge.throwRelease);
+  assert.deepEqual(match.actions[0].sound, { clip: 'hammer', tick: charge.throwRelease });
   assert.equal(hammer.rage, 0);
   advanceTo(match, charge.throwRelease - 1);
   assert.deepEqual(match.homingShots, []);

@@ -14,6 +14,7 @@ import {
 } from '../../heroes/hero-definition.ts';
 
 class Ignition implements HeroEvents {
+  readonly releaseSounds = { basic: 'fire', q: 'fire', w: 'fire', e: 'spark', r: 'fire' } as const;
   readonly view = { burns: [] as { target: RaidTarget; next: number; remaining: number }[] };
   guardTicks = 0;
   ignite(target: RaidTarget, tick: number) {

@@ -1,5 +1,5 @@
 import { slow } from '../../combat/raid-control.ts';
-import { lightningAffinity, stats } from './tuning.ts';
+import { dischargeRadius, lightningAffinity, stats, ultimateReach } from './tuning.ts';
 import { defineHero, type CombatRead, type HeroEvents } from '../../heroes/hero-definition.ts';
 import { distance, RAID_HZ } from '../../raid-rules.ts';
 import { noAttack } from '../../skills/attack-rule.ts';
@@ -9,10 +9,11 @@ import { wagonSegmentContact } from '../../arena/wagon.ts';
 
 const carrier = (c: CombatRead) => c.ally(c.self.lastWard ?? c.self.slot) ?? c.self;
 const point = ({ x, z }: RaidPoint) => ({ x, z });
-const discharge = { kind: 'circle', radius: 6 } as const;
+const discharge = { kind: 'circle', radius: dischargeRadius } as const;
 const nova = { kind: 'circle', radius: 1.2 } as const;
 
 const jadeEvents: HeroEvents = {
+  releaseSounds: { basic: 'spark', q: 'ward', w: 'spark', e: 'spark', r: 'spark' },
   defenseModifiers(combat) {
     return carrier(combat).slot === combat.self.slot ? lightningAffinity : undefined;
   },
@@ -83,7 +84,7 @@ export const jade = defineHero(stats, () => jadeEvents, [
     apply(c, cast) {
       const origin = cast.point,
         heading = c.facing(carrier(c).slot);
-      const length = 8,
+      const length = ultimateReach,
         hitTargets = new Set<RaidDamageTarget>(),
         lines = [];
       for (let i = 0; i < 5; i++) {
