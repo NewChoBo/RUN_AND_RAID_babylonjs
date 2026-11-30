@@ -17,7 +17,7 @@ import {
   type RaidRecordSummary,
 } from '../../../platform/browser/storage/raid-history.ts';
 import { button, element } from '../../../ui/elements.ts';
-import { uiIcon } from '../../../ui/icons.ts';
+import { setButtonIcon, uiIcon } from '../../../ui/icons.ts';
 import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
 import { createRaidMatchTable } from '../results/raid-match-table.ts';
 import { matchClock } from '../battle/raid-scoreboard.ts';
@@ -42,15 +42,20 @@ window.addEventListener('hashchange', () => {
 panel.querySelector('[data-history-retention]')!.textContent = uiText('historyRetention', {
   count: RAID_HISTORY_LIMIT,
 });
-for (const heading of [
-  uiText('historyOutcome'),
-  raidText('runner'),
-  uiText('historyDate'),
-  raidText('resultTime'),
-  raidText('kda'),
-  uiText('historyReplay'),
-])
-  element('th', table.tHead!.rows[0]!, heading).scope = 'col';
+const columns: readonly [heading: string, className?: string][] = [
+  [uiText('historyOutcome')],
+  [raidText('runner')],
+  [uiText('historyDate')],
+  [raidText('resultTime')],
+  [raidText('kda')],
+  [uiText('historyMatchVersion'), 'history-version'],
+  [uiText('historyReplay'), 'history-replay'],
+];
+for (const [heading, className] of columns) {
+  const column = element('th', table.tHead!.rows[0]!, heading);
+  column.scope = 'col';
+  if (className) column.className = className;
+}
 
 function showFileStatus(message?: Parameters<typeof uiText>[0]) {
   fileStatus.hidden = message === undefined;
@@ -157,14 +162,16 @@ function addRecord(
   element('small', time, clock.format(record.endedAt));
   row.insertCell().textContent = duration;
   row.insertCell().textContent = [runner.kills, runner.deaths, runner.assists].join(' / ');
-  const playback = element('div', row.insertCell());
-  playback.className = 'history-playback';
-  if (versionLabel) element('small', playback, versionLabel);
+  const versionCell = row.insertCell();
+  versionCell.className = 'history-version';
+  element('small', versionCell, versionLabel || '—');
+  const playback = row.insertCell();
+  playback.className = 'history-replay';
   if (record.replayAvailable) {
     const actions = element('div', playback);
     actions.className = 'ui-actions history-actions';
     const link = element('a', actions);
-    link.className = 'ui-button ui-button--compact';
+    link.className = 'ui-button ui-button--compact ui-icon-button';
     link.href = '#/replay/' + encodeURIComponent(record.id);
     link.setAttribute(
       'aria-label',
@@ -175,16 +182,14 @@ function addRecord(
     );
     link.title = uiText('historyWatch');
     link.append(uiIcon('next'));
-    element('span', link, link.title);
     const download = button(actions, '');
     download.className = 'ui-button ui-button--compact';
-    download.title = uiText('historyDownload');
-    download.append(uiIcon('download'));
-    element('span', download, download.title);
-    download.setAttribute(
-      'aria-label',
+    setButtonIcon(
+      download,
+      'download',
       uiText('historyDownloadMatch', { hero: name, date: playedAt }),
     );
+    download.title = uiText('historyDownload');
     download.onclick = () => void downloadReplay(record, download);
   } else {
     element('small', playback, uiText('historyUnavailable'));

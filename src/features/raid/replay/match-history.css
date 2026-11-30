@@ -28,6 +28,8 @@
   scrollbar-color: #9b886d #292521;
 }
 .history-list {
+  --history-column-inset: 0.6em;
+  --history-edge-inset: clamp(8px, 2.3vw, 25px);
   width: min(100%, 1120px);
   margin-inline: auto;
   border-collapse: separate;
@@ -39,7 +41,7 @@
   position: sticky;
   z-index: 1;
   top: 0;
-  padding: 0.55em 0.6em;
+  padding: 0.55em var(--history-column-inset);
   border-bottom: 1px solid #655b4e;
   background: #292520;
   color: #d8c8ac;
@@ -48,7 +50,7 @@
   white-space: nowrap;
 }
 .history-list tbody :is(td, th) {
-  padding: 0.52em 0.6em;
+  padding: 0.52em var(--history-column-inset);
   border-bottom: 1px solid #534a3c;
   background: #34302b;
 }
@@ -56,11 +58,10 @@
   background: #2e2b27;
 }
 .history-list tr > :first-child {
-  padding-inline-start: clamp(8px, 2.3vw, 25px);
+  padding-inline-start: var(--history-edge-inset);
 }
 .history-list tr > :last-child {
-  text-align: right;
-  padding-inline-end: clamp(8px, 2.3vw, 25px);
+  padding-inline-end: var(--history-edge-inset);
 }
 .history-list tr[data-outcome='win'] td:first-child {
   color: #b9e99f;
@@ -107,31 +108,26 @@
   height: auto;
   max-width: none;
 }
-#match-history > header .ui-button,
-.history-actions .ui-button {
+#match-history > header .ui-button {
   white-space: nowrap;
 }
-.history-playback {
-  display: flex;
-  justify-content: end;
-  align-items: center;
-  gap: clamp(0.35em, 0.9vw, 0.9em);
-}
-.history-playback small {
+.history-version,
+.history-replay {
+  text-align: center;
   white-space: nowrap;
 }
-.history-actions .ui-button {
-  --ui-icon-size: 0.8em;
-  font-size: 0.86em;
+.history-version {
+  width: 1%;
 }
-@media (max-width: 780px) {
-  .history-actions .ui-button {
-    --ui-icon-size: 1.2rem;
-    padding-inline: 0;
-  }
-  .history-actions .ui-button > span {
-    display: none;
-  }
+.history-replay {
+  width: calc(
+    2 * var(--ui-touch-target) + var(--ui-action-gap) + var(--history-column-inset) +
+      var(--history-edge-inset)
+  );
+}
+.history-actions {
+  --ui-icon-size: 1.125rem;
+  justify-content: center;
 }
 .history-file-status {
   grid-column: 1 / -1;
@@ -146,8 +142,9 @@
   color: #e1d6c4;
 }
 @media (max-width: 650px) {
-  .history-list tr > :is(td, th) {
-    padding-inline: 0.35em;
+  .history-list {
+    --history-column-inset: 0.35em;
+    --history-edge-inset: var(--history-column-inset);
   }
   .history-runner {
     gap: 0.35em;

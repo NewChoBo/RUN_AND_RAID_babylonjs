@@ -19,6 +19,7 @@ const english = {
   historyRetry: 'Try again',
   historyOutcome: 'Result',
   historyDate: 'Played on',
+  historyMatchVersion: 'Match version',
   historyReplay: 'Replay',
   historyReplayCurrent: 'v{version} · Current',
   historyReplayOlder: 'v{version} · Older',
