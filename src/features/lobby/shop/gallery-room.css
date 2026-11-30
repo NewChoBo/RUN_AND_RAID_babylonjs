@@ -361,7 +361,7 @@
   color: #8ecff2;
 }
 .draft-quick-chat {
-  grid-auto-rows: minmax(26px, 1fr);
+  grid-auto-rows: max-content;
   gap: 1px;
 }
 #overlay .draft-chat :is(input, button) {
@@ -370,7 +370,12 @@
   padding: 2px 5px;
   font: inherit;
 }
-#overlay .draft-quick-chat button {
+#overlay .draft-chat .draft-quick-chat button {
+  display: grid;
+  place-items: center;
+  min-height: var(--quick-chat-min-height, 0px);
+  padding-block: 5px;
+  line-height: 1.25;
   color: #fff0d7;
   background: linear-gradient(#534a3e, #39332d);
   border: 0;
@@ -392,7 +397,7 @@
 }
 @media (pointer: coarse) {
   .draft-quick-chat {
-    grid-auto-rows: minmax(44px, 1fr);
+    --quick-chat-min-height: 44px;
   }
   #overlay .draft-chat :is(input, button),
   #overlay .team-versus .draft-room-info button {
