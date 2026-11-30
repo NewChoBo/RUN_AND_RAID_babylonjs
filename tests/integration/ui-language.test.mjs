@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { getLocale, resolveLocale, setLocale } from '../../src/content/locales/locale.ts';
+import { raidAnimationLabel } from '../../src/content/locales/raid-animation.ts';
 import { uiText } from '../../src/content/locales/ui.ts';
 import { raidText } from '../../src/content/locales/run-and-raid.ts';
 import { characterArt, characterLabel } from '../../src/content/raid/catalogs/gallery.ts';
@@ -65,5 +66,19 @@ test('room occupancy and elapsed matchmaking time have localized labels', (t) =>
       assert.doesNotMatch(message, /\{\w+\}/);
       if (label === 'roomStatus') assert.match(message, /ABC234/);
     }
+  }
+});
+
+test('animation IDs have localized labels and unknown clips retain their source names', (t) => {
+  const previous = getLocale();
+  t.after(() => setLocale(previous));
+  for (const [locale, run, shieldCharge] of [
+    ['ko', '달리기', '방패 돌진'],
+    ['en', 'Run', 'Shield charge'],
+  ]) {
+    setLocale(locale);
+    assert.equal(raidAnimationLabel('run'), run);
+    assert.equal(raidAnimationLabel('shieldCharge'), shieldCharge);
+    assert.equal(raidAnimationLabel('custom_take'), 'custom_take');
   }
 });

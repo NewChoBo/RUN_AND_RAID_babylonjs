@@ -1,44 +1,97 @@
 <section data-i18n-aria="shopGallery" id="shop-gallery" aria-label="상점 감상실" hidden>
-  <header>
-    <h1 data-i18n="shop">상점</h1>
-    <div data-i18n-aria="galleryMode" role="group" aria-label="감상 종류">
-      <button data-i18n="illustrations" type="button" data-mode="art" aria-pressed="true" disabled>
-        일러스트</button
-      ><button
-        data-i18n="characterModels"
-        type="button"
-        data-mode="model"
-        aria-pressed="false"
-        disabled
-      >
-        캐릭터 모델
-      </button>
+  <nav class="shop-tabs" data-i18n-aria="shopSections" aria-label="상점 탭">
+    <button data-i18n="shopMainTab" data-shop-tab="main" type="button" aria-pressed="true">
+      상점메인
+    </button>
+    <button data-i18n="character" data-shop-tab="characters" type="button" aria-pressed="false">
+      캐릭터
+    </button>
+    <button data-i18n="shopSkinsTab" data-shop-tab="skins" type="button" aria-pressed="false">
+      스킨
+    </button>
+    <button data-i18n="shopItemsTab" data-shop-tab="items" type="button" aria-pressed="false">
+      아이템
+    </button>
+    <button
+      data-i18n="shopAccountItemsTab"
+      data-shop-tab="account-items"
+      type="button"
+      aria-pressed="false"
+    >
+      계정아이템
+    </button>
+    <button data-i18n="shopGalleryTab" data-shop-tab="gallery" type="button" aria-pressed="false">
+      미구현정보
+    </button>
+  </nav>
+  <div class="shop-overview">
+    <button type="button" data-shop-shortcut="characters">
+      <img alt="" decoding="async" />
+      <strong data-i18n="shopBrowseCharacters">캐릭터 둘러보기</strong>
+    </button>
+    <button type="button" data-shop-shortcut="skins">
+      <img alt="" decoding="async" />
+      <strong data-i18n="shopBrowseSkins">스킨 둘러보기</strong>
+    </button>
+  </div>
+  <p class="shop-unavailable" data-i18n="notAvailable" role="status" hidden>미구현된 기능입니다.</p>
+  <div class="shop-content" hidden>
+    <div id="gallery-characters" data-i18n-aria="character" role="group" aria-label="캐릭터"></div>
+    <div class="shop-main">
+      <figure class="shop-preview">
+        <figcaption>
+          <strong id="gallery-name"></strong>
+          <span id="gallery-caption"></span>
+        </figcaption>
+        <div class="shop-preview-bar">
+          <div data-i18n-aria="galleryMode" role="group" aria-label="감상 종류">
+            <button
+              data-i18n="illustrations"
+              type="button"
+              data-mode="art"
+              aria-pressed="true"
+              disabled
+            >
+              일러스트
+            </button>
+            <button
+              data-i18n="shopModelView"
+              type="button"
+              data-mode="model"
+              aria-pressed="false"
+              disabled
+            >
+              3D 모델
+            </button>
+          </div>
+          <button id="gallery-outfit" data-i18n="shopOutfits" type="button" hidden>외형</button>
+        </div>
+        <div class="gallery-stage">
+          <img id="gallery-art" alt="" decoding="async" referrerpolicy="no-referrer" hidden />
+          <canvas
+            id="gallery-model"
+            data-i18n-aria="modelCanvas"
+            aria-label="회전 및 확대 가능한 캐릭터 모델"
+            hidden
+          ></canvas>
+          <button id="gallery-animation" data-i18n="shopAnimation" type="button" hidden>
+            애니메이션
+          </button>
+          <p id="gallery-status" role="status"></p>
+        </div>
+      </figure>
+      <section id="gallery-profile" data-i18n-aria="shopSkills" aria-label="스킬 정보" hidden>
+        <div
+          id="gallery-skills"
+          role="group"
+          data-i18n-aria="shopSkills"
+          aria-label="스킬 정보"
+        ></div>
+        <div class="shop-skill-detail" aria-live="polite" tabindex="0">
+          <strong id="gallery-skill-name"></strong>
+          <p id="gallery-skill-detail"></p>
+        </div>
+      </section>
     </div>
-  </header>
-  <div class="gallery-body">
-    <aside>
-      <button data-i18n="chooseCharacter" type="button" id="gallery-hero" disabled>
-        캐릭터 선택
-      </button>
-      <div
-        data-i18n-aria="artAndOutfits"
-        id="gallery-item"
-        aria-label="작품 · 외형"
-        role="group"
-      ></div>
-    </aside>
-    <figure>
-      <div class="gallery-stage">
-        <img id="gallery-art" alt="" referrerpolicy="no-referrer" /><canvas
-          data-i18n-aria="modelCanvas"
-          id="gallery-model"
-          aria-label="회전 및 확대 가능한 캐릭터 모델"
-          hidden
-        ></canvas>
-      </div>
-      <figcaption>
-        <strong id="gallery-name"></strong><span id="gallery-status" role="status"></span>
-      </figcaption>
-    </figure>
   </div>
 </section>
