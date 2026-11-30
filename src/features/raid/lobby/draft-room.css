@@ -1,70 +1,8 @@
 /* The original character-select screen puts the two teams across a central score strip. */
-.lobby[data-screen='shop'] {
-  grid-template-rows: var(--toolbar-height) minmax(0, 1fr);
-}
-#shop-gallery {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  min-height: 0;
-  background: #242322;
-  color: #fff1d8;
-}
-#shop-gallery header,
-#shop-gallery figcaption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  padding: 0.35em 0.8em;
-  background: linear-gradient(#4b453d, #292622);
-}
-#shop-gallery h1 {
-  font-size: clamp(1rem, 2vw, 1.4rem);
-}
-#shop-gallery button,
 .runner-picker button {
   background: linear-gradient(#fff3dc, #ad9c84);
   color: #29251f;
   border: 1px solid #746554;
-}
-#shop-gallery button[aria-pressed='true'] {
-  background: linear-gradient(#718b24, #465b14);
-  color: white;
-}
-.gallery-body {
-  display: grid;
-  grid-template-columns: clamp(120px, 24%, 320px) minmax(0, 1fr);
-  min-height: 0;
-}
-.gallery-body aside {
-  padding: clamp(5px, 1vw, 16px);
-  overflow: auto;
-  border-right: 2px ridge #837761;
-  background: #342f2b;
-}
-.gallery-body figure {
-  margin: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  min-height: 0;
-  min-width: 0;
-}
-.gallery-stage {
-  min-height: 0;
-  position: relative;
-  background: radial-gradient(ellipse at center, #44413c, #181818);
-}
-.gallery-stage img,
-.gallery-stage canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: contain;
-  touch-action: none;
-}
-#shop-gallery figcaption {
-  flex-wrap: wrap;
-  font-size: clamp(0.72rem, 1.6vw, 1rem);
 }
 #overlay:has(.drafting) {
   width: min(100%, 166.667dvh);
@@ -486,57 +424,6 @@
   height: 24px;
   flex: none;
 }
-.touch-picker {
-  width: min(94vw, 780px);
-  max-height: 90dvh;
-}
-.touch-picker > .ui-dialog-body {
-  display: flex;
-  overflow: hidden;
-}
-.touch-picker nav {
-  width: clamp(115px, 23vw, 180px);
-  flex: none;
-  overflow: auto;
-  padding: 5px;
-}
-.touch-picker nav button {
-  display: block;
-  width: 100%;
-  margin-bottom: 3px;
-}
-.choice-grid {
-  display: grid;
-  grid-auto-rows: max-content;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  flex: 1;
-  align-content: start;
-  gap: 4px;
-  overflow: auto;
-  padding: 5px;
-}
-.choice-card {
-  color: #312b21;
-  background: linear-gradient(#f8eed8, #b7a78f);
-  border: 1px solid #86765d;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 2px;
-  padding: 4px;
-  overflow-wrap: anywhere;
-}
-.choice-card img {
-  height: clamp(40px, 12dvh, 82px);
-  width: 100%;
-  object-fit: contain;
-}
-.choice-card[aria-pressed='true'] {
-  background: linear-gradient(#758d2a, #3c5117);
-  color: white;
-}
-.touch-picker button,
-#shop-gallery button,
 #overlay .raid-lobby button,
 #overlay .solo-setup button,
 .runner-picker button,
@@ -554,35 +441,8 @@
   width: calc(100% - 1.3rem);
   text-align: left;
 }
-#shop-gallery aside {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  overflow: hidden;
-}
-#gallery-item {
-  display: grid;
-  grid-auto-rows: max-content;
-  gap: 4px;
-  overflow: auto;
-  align-content: start;
-}
-#gallery-item .choice-card img {
-  height: clamp(42px, 11dvh, 95px);
-  object-fit: cover;
-}
-#gallery-hero {
-  flex: none;
-}
 @media (orientation: landscape) and (max-height: 500px) {
-  #items button,
-  #details,
-  #message button,
   #overlay .raid-lobby input {
-    min-height: 44px;
-  }
-  .lobby-toolbar nav button,
-  .play {
     min-height: 44px;
   }
 }

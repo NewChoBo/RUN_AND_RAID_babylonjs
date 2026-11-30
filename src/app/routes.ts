@@ -85,7 +85,7 @@ function route() {
       if (!historyPanel.hidden) void showMatchHistory(openReplayFile);
     });
   } else if (screen === 'shop') {
-    void import('../features/lobby/shop/shop.ts');
+    void import('../features/raid/shop/raid-shop.ts');
   } else if (screen === 'assets') {
     void import('../features/lobby/asset-library/asset-library.ts');
   } else if (leavingRaid) {

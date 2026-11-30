@@ -7,7 +7,7 @@ export const lobbyTemplates = {
   'ui-icons': resolve('src/ui/templates/ui-icons.html'),
   toolbar: resolve('src/ui/templates/toolbar.html'),
   home: resolve('src/features/lobby/home/home.html'),
-  shop: resolve('src/features/lobby/shop/shop.html'),
+  shop: resolve('src/features/shop/shop.html'),
   'match-history': resolve('src/features/raid/replay/match-history.html'),
   ready: resolve('src/features/raid/lobby/ready.html'),
   'asset-library': resolve('src/features/lobby/asset-library/asset-library.html'),

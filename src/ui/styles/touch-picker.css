@@ -1,0 +1,54 @@
+.touch-picker {
+  width: min(94vw, 780px);
+  max-height: 90dvh;
+}
+.touch-picker > .ui-dialog-body {
+  display: flex;
+  overflow: hidden;
+}
+.touch-picker nav {
+  width: clamp(115px, 23vw, 180px);
+  flex: none;
+  overflow: auto;
+  padding: 5px;
+}
+.touch-picker nav button {
+  display: block;
+  width: 100%;
+  margin-bottom: 3px;
+}
+.choice-grid {
+  display: grid;
+  grid-auto-rows: max-content;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  flex: 1;
+  align-content: start;
+  gap: 4px;
+  overflow: auto;
+  padding: 5px;
+}
+.choice-card {
+  color: #312b21;
+  background: linear-gradient(#f8eed8, #b7a78f);
+  border: 1px solid #86765d;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  padding: 4px;
+  overflow-wrap: anywhere;
+}
+.choice-card img {
+  height: clamp(40px, 12dvh, 82px);
+  width: 100%;
+  object-fit: contain;
+}
+.choice-card[aria-pressed='true'] {
+  background: linear-gradient(#758d2a, #3c5117);
+  color: white;
+}
+.touch-picker button {
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
