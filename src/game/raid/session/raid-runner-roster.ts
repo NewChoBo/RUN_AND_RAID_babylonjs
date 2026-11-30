@@ -10,7 +10,7 @@ import { isGearPage } from '#content/raid/draft/equipment.ts';
 import { raidSpawn, raidTeamOfSlot } from '#content/raid/session/match-format.ts';
 import { createSkillCooldowns } from '../../combat/skill-cooldowns.ts';
 import { activeSlow } from '../combat/raid-control.ts';
-import { heroCatalog, raidBattleStats } from '../heroes/hero-catalog.ts';
+import { raidHeroDefinition, raidBattleStats } from '../heroes/hero-catalog.ts';
 import type { HeroStats, HeroView } from '../heroes/hero-definition.ts';
 import type { RaidHero } from '../heroes/hero-id.ts';
 import { raidHeroJump } from '../heroes/hero-jump.ts';
@@ -121,7 +121,7 @@ export function createRaidRunnerRoster(
             .slice(0, 3),
         ]
       : hero;
-  const runtimes = heroes.map((id) => heroCatalog[id].create());
+  const runtimes = heroes.map((id) => raidHeroDefinition(id).create());
   const runners = heroes.map((id, slot) =>
     makeRunner(
       id,

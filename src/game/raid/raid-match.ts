@@ -48,8 +48,7 @@ import {
   raidPointFacing,
 } from './movement/raid-facing.ts';
 import {
-  HEROES,
-  heroCatalog,
+  raidHeroDefinition,
   raidBasicReach,
   raidRunnerAimKind,
   raidReducedCooldown,
@@ -136,9 +135,12 @@ export class RaidMatch implements RaidView {
   get training(): RaidView['training'] {
     return this.#training;
   }
-  static trainingGround(hero: RaidHero, playerAspect?: () => number) {
+  static trainingRoster(hero: RaidHero) {
     // Rend has equal physical and magical defense and no passive response to an incoming hit.
-    const match = new RaidMatch([hero, 'rend'], playerAspect);
+    return [hero, 'rend'] as const;
+  }
+  static trainingGround(hero: RaidHero, playerAspect?: () => number) {
+    const match = new RaidMatch(RaidMatch.trainingRoster(hero), playerAspect);
     const [player, dummy] = match.#runners as [Runner, Runner];
     player.x = 0;
     player.z = RAID_FRONT_Z;
@@ -218,7 +220,7 @@ export class RaidMatch implements RaidView {
         const events = this.#heroes[slot]!.events;
         if (events.onKnockout) return events.onKnockout(this.#contexts[slot]!);
         events.deployment?.clear();
-        this.#heroes[slot] = heroCatalog[this.#runners[slot]!.hero].create();
+        this.#heroes[slot] = raidHeroDefinition(this.#runners[slot]!.hero).create();
       },
       this.#contest,
     );
@@ -339,7 +341,7 @@ export class RaidMatch implements RaidView {
     const caster = this.#active(slot);
     return (
       !!caster &&
-      heroCatalog[caster.hero].skills.some(
+      raidHeroDefinition(caster.hero).skills.some(
         (rule) =>
           (rule.kind === 'ward' || (rule.kind === 'target' && rule.allyEffect)) &&
           this.#wardInRange(slot, ally, rule.range),
@@ -731,7 +733,7 @@ export class RaidMatch implements RaidView {
     if (target === undefined || !point) return;
     const attack = this.#heroes[r.slot]!.events.onBasicAttack?.(this.#contexts[r.slot]!);
     r.basic = attack?.cooldown ?? stats.cooldown;
-    const basicSpeed = HEROES[r.hero].cooldown / r.basic;
+    const basicSpeed = raidHeroDefinition(r.hero).stats.cooldown / r.basic;
     const cue = this.#timeline.record(
       this.#contexts[r.slot]!,
       'basic',

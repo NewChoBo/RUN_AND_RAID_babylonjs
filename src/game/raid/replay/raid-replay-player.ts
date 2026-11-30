@@ -1,9 +1,11 @@
 import { RaidMatch, standardAspect } from '../raid-match.ts';
+import { loadRaidHeroes } from '../heroes/hero-catalog.ts';
 import { RaidSimulation } from '../session/raid-simulation.ts';
 import { isRaidReplayTape, type RaidReplayTape } from './raid-replay.ts';
 
-export function createRaidReplayPlayer(tape: RaidReplayTape): RaidReplayPlayer {
+export async function createRaidReplayPlayer(tape: RaidReplayTape): Promise<RaidReplayPlayer> {
   if (!isRaidReplayTape(tape)) throw new Error('Invalid or incompatible raid replay');
+  await loadRaidHeroes(tape.heroes);
   return new RaidReplayPlayer(tape);
 }
 

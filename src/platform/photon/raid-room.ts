@@ -49,6 +49,7 @@ interface Callbacks {
   waiting(count: number): void;
   chat(actor: number, text: string, channel: RaidChatChannel, pick: number): void;
   lobby(seats: DraftSeat[], self: number, host: boolean, clock: DraftClock | null): void;
+  prepareRound?(seats: RaidSeat[]): Promise<void>;
   start(seats: RaidSeat[], self: number, host: boolean): void;
   solo(hero: RaidHero, outfit?: string, rageLoadout?: RaidBattleLoadout): void;
   intent(sender: number, data: unknown): void;
@@ -65,6 +66,7 @@ export class RaidRoom {
   #joined = false;
   #host = 0;
   #roster: RaidSeat[] = [];
+  #pendingRound?: Array<() => void>;
   readonly #departed = new Set<number>();
   #draft: DraftSeat[] = [];
   #clock: DraftClock | null = null;
@@ -127,8 +129,12 @@ export class RaidRoom {
     };
     client.onActorLeave = (actor, cleanup?: boolean) => {
       if (this.#closed || cleanup) return;
-      if (this.#roster.length) this.#roundDeparture(actor.actorNr);
-      else this.#membershipChanged();
+      if (!this.#roster.length) {
+        this.#membershipChanged();
+        return;
+      }
+      const live = client.myRoomActorsArray().map((player) => player.actorNr);
+      this.#deliverRound(() => this.#roundDeparture(actor.actorNr, live));
     };
     client.onError = () => this.fail('connectError');
     client.onOperationResponse = (error, _msg, op) => {
@@ -164,7 +170,7 @@ export class RaidRoom {
         return;
       }
       if (code === event.chat) {
-        this.#receiveChat(sender, data);
+        this.#deliverRound(() => this.#receiveChat(sender, data));
         return;
       }
       if (!this.#roster.length) {
@@ -209,22 +215,18 @@ export class RaidRoom {
         else this.#begin(data, sender);
       } else if (
         this.#roster.length &&
-        code === event.intent &&
-        this.host &&
-        !this.#departed.has(sender)
-      )
-        callbacks.intent(sender, data);
-      else if (this.#roster.length && code === event.frames && sender === this.#host && !this.host)
-        callbacks.frames(data);
-      else if (
-        code === event.pause &&
-        entry !== 'quick' &&
-        this.#roster.length &&
-        sender === this.#host &&
-        !this.host &&
-        typeof data === 'boolean'
-      )
-        callbacks.pause(data);
+        (code === event.intent || code === event.frames || code === event.pause)
+      ) {
+        this.#deliverRound(() => {
+          if (code === event.intent) {
+            if (this.host && !this.#departed.has(sender)) callbacks.intent(sender, data);
+            return;
+          }
+          if (sender !== this.#host || this.host) return;
+          if (code === event.frames) callbacks.frames(data);
+          else if (entry !== 'quick' && typeof data === 'boolean') callbacks.pause(data);
+        });
+      }
     };
     this.#timer = setTimeout(() => this.fail('connectError'), 18000);
     if (!client.connectToRegionMaster('asia')) queueMicrotask(() => this.fail('connectError'));
@@ -433,19 +435,39 @@ export class RaidRoom {
     clearTimeout(this.#draftTimer);
     this.#roster = roster;
     this.#host = host;
-    this.#callbacks.start(roster, this.self, this.host);
+    if (!this.#callbacks.prepareRound) {
+      this.#callbacks.start(roster, this.self, this.host);
+      return;
+    }
+    const pending: Array<() => void> = [];
+    this.#pendingRound = pending;
+    void this.#prepareRound(roster, pending);
   }
-  #roundDeparture(actor: number) {
+  async #prepareRound(roster: RaidSeat[], pending: Array<() => void>) {
+    try {
+      await this.#callbacks.prepareRound?.(roster);
+      if (this.#closed) return;
+      this.#pendingRound = undefined;
+      this.#callbacks.start(roster, this.self, this.host);
+      for (const deliver of pending) {
+        if (this.#closed) break;
+        deliver();
+      }
+    } catch {
+      this.fail('syncError');
+    }
+  }
+  // A peer can send frames or lose its host while this browser is still loading its roster.
+  #deliverRound(deliver: () => void) {
+    if (this.#pendingRound) this.#pendingRound.push(deliver);
+    else deliver();
+  }
+  #roundDeparture(actor: number, observedActors: readonly number[]) {
     if (this.#departed.has(actor) || !this.#roster.some((seat) => seat.actor === actor)) return;
     this.#departed.add(actor);
     const hostChanged = actor === this.#host;
     if (hostChanged) {
-      const live = new Set(
-        this.#client
-          .myRoomActorsArray()
-          .map((player) => player.actorNr)
-          .filter((actor) => !this.#departed.has(actor)),
-      );
+      const live = new Set(observedActors.filter((actor) => !this.#departed.has(actor)));
       const next = nextRaidHost(this.#roster, live);
       if (next === undefined) {
         this.fail('roomEnded');
@@ -479,6 +501,8 @@ export class RaidRoom {
   close() {
     if (this.#closed) return;
     this.#closed = true;
+    if (this.#pendingRound) this.#pendingRound.length = 0;
+    this.#pendingRound = undefined;
     this.#clearPing();
     globalThis.document?.removeEventListener('visibilitychange', this.#clearPing);
     clearTimeout(this.#timer);

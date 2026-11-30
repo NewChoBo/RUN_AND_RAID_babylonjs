@@ -33,6 +33,19 @@ export interface RaidFrames {
 }
 export const RAID_FRAME_BATCH_LIMIT = 6;
 const perSeatLimit = 12;
+
+function battleSeats(roster: readonly RaidSeat[]) {
+  if (!isRaidRoster(roster)) throw new Error('Invalid raid roster');
+  const vacant = ORIGINAL_HERO_IDS.filter((hero) => !roster.some((seat) => seat.hero === hero));
+  return Array.from({ length: RAID_ROOM_CAPACITY }, (_, slot) => {
+    const seat = roster[seatOrder.findIndex((candidate) => candidate === slot)];
+    return { seat, hero: seat?.hero ?? vacant.shift()! };
+  });
+}
+
+export const raidRoundHeroes = (roster: readonly RaidSeat[]) =>
+  battleSeats(roster).map(({ hero }) => hero);
+
 export class RaidRound {
   readonly match: RaidMatch;
   readonly #slots = new Map<number, number>();
@@ -46,18 +59,12 @@ export class RaidRound {
   readonly #pendingCounts = new Uint8Array(RAID_ROOM_CAPACITY);
   #replayFailed = false;
   constructor(roster: RaidSeat[], recorder?: RaidReplayRecorder, onCast?: AcceptedCast) {
-    if (!isRaidRoster(roster)) throw new Error('Invalid raid roster');
-    const vacant = ORIGINAL_HERO_IDS.filter((hero) => !roster.some((p) => p.hero === hero));
-    const seats = Array.from(
-      { length: RAID_ROOM_CAPACITY },
-      (_, slot) => roster[seatOrder.findIndex((s) => s === slot)],
-    );
-    const heroes = seats.map((seat, slot) => {
-      if (!seat) return vacant.shift()!;
-      this.#slots.set(seat.actor, slot);
-      return seat.hero;
+    const seats = battleSeats(roster);
+    seats.forEach(({ seat }, slot) => {
+      if (seat) this.#slots.set(seat.actor, slot);
     });
-    const loadouts = seats.map((seat) => seat?.rageLoadout ?? {});
+    const heroes = seats.map(({ hero }) => hero);
+    const loadouts = seats.map(({ seat }) => seat?.rageLoadout ?? {});
     this.match = new RaidMatch(heroes, undefined, loadouts);
     this.#human = new Set(this.#slots.values());
     this.#simulation = new RaidSimulation(this.match, this.#human, recorder);

@@ -69,6 +69,51 @@ test('live host follows original picks even after two departures, and departed f
   );
 });
 
+test('a loading guest receives frames and host changes in arrival order after its roster loads', async (t) => {
+  const Client = Photon.LoadBalancing.LoadBalancingClient;
+  let client;
+  t.mock.method(Client.prototype, 'connectToRegionMaster', function () {
+    client = this;
+    return true;
+  });
+  const rosterLoaded = Promise.withResolvers();
+  const delivered = [];
+  const room = new RaidRoom('test', 'TEST02', 'join', {
+    prepareRound(roster) {
+      assert.deepEqual(roster, seats);
+      return rosterLoaded.promise;
+    },
+    start: (_roster, _self, host) => delivered.push(['start', host]),
+    frames: (frame) => delivered.push(['frame', frame]),
+    membership: (departed, promoted) => delivered.push(['membership', departed, promoted]),
+    closed: () => assert.fail('The guest should stay in the round'),
+  });
+  const live = seats.map(({ actor }) => ({ actorNr: actor }));
+  client.myRoomActorsArray = () => live;
+  client.myActor = () => ({ actorNr: 4 });
+  client.myRoomMasterActorNr = () => live[0].actorNr;
+  client.isJoinedToRoom = () => true;
+  client.raiseEvent = t.mock.fn();
+  client.disconnect = () => {};
+  t.after(() => room.close());
+  client.onJoinRoom();
+  client.onEvent(10, JSON.stringify(seats), 1);
+  client.onEvent(12, '"old host frame"', 1);
+  client.onActorLeave(live.shift(), false);
+  client.onEvent(12, '"delayed departed frame"', 1);
+  client.onEvent(12, '"new host frame"', 2);
+  assert.deepEqual(delivered, []);
+
+  rosterLoaded.resolve();
+  await rosterLoaded.promise;
+  assert.deepEqual(delivered, [
+    ['start', false],
+    ['frame', 'old host frame'],
+    ['membership', [1], true],
+    ['frame', 'new host frame'],
+  ]);
+});
+
 test('the next host continues the shared tick and releases only the departing player controls', () => {
   const oldHost = new RaidRound(seats),
     successor = new RaidRound(seats),

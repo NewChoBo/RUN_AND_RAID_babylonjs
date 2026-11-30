@@ -1,6 +1,7 @@
 import { canPressJump } from '#game/raid/movement/air-movement.ts';
 import { raidMovementInput } from '#game/raid/movement/raid-movement-input.ts';
-import { RaidRound } from '#game/raid/session/raid-round.ts';
+import { RaidRound, raidRoundHeroes } from '#game/raid/session/raid-round.ts';
+import { loadRaidHeroes } from '#game/raid/heroes/hero-catalog.ts';
 import { activeTeamCall, type RaidView } from '#game/raid/raid-view.ts';
 import type { RaidEntry, RaidRoom, RoomError } from '../../../platform/photon/raid-room.ts';
 import { createRaidLobby } from '../lobby/raid-lobby.ts';
@@ -356,10 +357,15 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     const showUntil = performance.now() + 850;
     let cutoff: number | undefined;
     try {
-      if (!course)
-        await (preparing ??= loadCourse().finally(() => {
-          preparing = undefined;
-        }));
+      const courseReady = course
+        ? undefined
+        : (preparing ??= loadCourse().finally(() => {
+            preparing = undefined;
+          }));
+      const heroes =
+        roster?.map((seat) => seat.hero) ??
+        (trainingHero ? RaidMatch.trainingRoster(trainingHero) : []);
+      await Promise.all([courseReady, loadRaidHeroes(heroes)]);
       if (token !== attempt) return false;
       if (trainingHero) await course.prepareRunner(trainingHero);
       if (roster) {
@@ -704,6 +710,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
           soloRageLoadout = rageLoadout;
           void launchSolo();
         },
+        prepareRound: (seats) => loadRaidHeroes(raidRoundHeroes(seats)),
         start(seats, self) {
           const now = performance.now();
           timeline ??= new RaidReplayTimelineRecorder(now);
@@ -977,7 +984,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
         import('#game/raid/replay/raid-replay-player.ts'),
         import('../replay/raid-replay-playback.ts'),
       ]);
-      const player = createRaidReplayPlayer(tape);
+      const player = await createRaidReplayPlayer(tape);
       if (token !== attempt) return;
       slot = replay.slot;
       const roster = matchLoadingRoster(
