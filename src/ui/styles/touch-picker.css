@@ -28,10 +28,8 @@
   padding: 5px;
 }
 .choice-card {
-  color: #312b21;
-  background: linear-gradient(#f8eed8, #b7a78f);
-  border: 1px solid #86765d;
   display: grid;
+  justify-content: stretch;
   justify-items: center;
   align-content: center;
   gap: 2px;
@@ -43,12 +41,7 @@
   width: 100%;
   object-fit: contain;
 }
-.choice-card[aria-pressed='true'] {
-  background: linear-gradient(#758d2a, #3c5117);
-  color: white;
-}
-.touch-picker button {
-  min-width: 44px;
-  min-height: 44px;
-  touch-action: manipulation;
+.touch-picker .choice-card {
+  --ui-control-background: var(--ui-control-raised);
+  --ui-control-text: var(--ui-control-raised-text);
 }

@@ -1,0 +1,86 @@
+.ui-surface {
+  background: var(--ui-surface-background, var(--ui-panel));
+  color: var(--ui-panel-text);
+}
+.ui-surface--recessed {
+  --ui-surface-background: var(--ui-panel-recessed);
+}
+
+:is(.ui-button, .ui-field, .ui-choice) {
+  min-block-size: var(--ui-control-height, var(--ui-touch-target));
+  border: 1px solid var(--ui-control-border, var(--ui-panel-line));
+  border-radius: var(--ui-control-radius);
+  background: var(--ui-control-background, var(--ui-control));
+  color: var(--ui-control-text, var(--ui-panel-text));
+  font: inherit;
+  touch-action: manipulation;
+}
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-action-gap);
+  min-inline-size: var(--ui-touch-target);
+  padding: 0.3em 0.65em;
+  font-weight: 700;
+  text-decoration: none;
+}
+.ui-button--raised {
+  --ui-control-background: var(--ui-control-raised);
+  --ui-control-text: var(--ui-control-raised-text);
+}
+.ui-button--plain {
+  --ui-control-border: transparent;
+  --ui-control-background: transparent;
+}
+.ui-button.ui-icon-button {
+  padding: 0;
+  inline-size: var(--ui-touch-target);
+}
+@media (pointer: fine) {
+  .ui-button--compact {
+    --ui-control-height: var(--ui-compact-target);
+  }
+}
+.ui-field {
+  --ui-control-background: var(--ui-panel-recessed);
+  padding: 0.35em 0.6em;
+}
+.ui-choice {
+  position: relative;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.ui-choice > input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+:is(.ui-button[aria-pressed='true'], .ui-choice:has(> input:checked)) {
+  border-color: var(--ui-panel-accent);
+  background: var(--ui-panel-selected);
+  color: var(--ui-panel-text);
+}
+:is(.ui-button, .ui-field):not(:disabled):hover {
+  border-color: var(--ui-panel-accent);
+}
+:is(.ui-button, .ui-field):disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+:is(.ui-button, .ui-field):focus-visible,
+.ui-choice:has(> input:focus-visible) {
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: -3px;
+}
+
+:where(.ui-actions) {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-action-gap);
+}

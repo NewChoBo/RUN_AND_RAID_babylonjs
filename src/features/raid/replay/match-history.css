@@ -2,8 +2,6 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
-  background: #262321;
-  color: #f8f0de;
   font-size: clamp(0.78rem, 1.65vw, 1rem);
 }
 #match-history > header {
@@ -109,39 +107,31 @@
   height: auto;
   max-width: none;
 }
-.history-action,
-.history-status button {
-  display: inline-flex;
-  gap: 0.35em;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--ui-touch-target);
-  padding: 0.3em 0.85em;
-  border: 1px solid #9c896b;
-  border-radius: 3px;
-  background: linear-gradient(#e8ddc6, #c2b296);
-  color: #332919;
-  font-weight: 700;
-  text-decoration: none;
+#match-history > header .ui-button,
+.history-actions .ui-button {
   white-space: nowrap;
 }
-.history-action {
-  --ui-icon-size: 0.8em;
-  font-family: inherit;
-  font-size: inherit;
-}
-.history-action:disabled {
-  opacity: 0.65;
-}
-.history-replay-version {
-  display: block;
-  margin-block-end: 0.25em;
-}
-.history-actions {
+.history-playback {
   display: flex;
-  flex-wrap: wrap;
   justify-content: end;
-  gap: 0.35em;
+  align-items: center;
+  gap: clamp(0.35em, 0.9vw, 0.9em);
+}
+.history-playback small {
+  white-space: nowrap;
+}
+.history-actions .ui-button {
+  --ui-icon-size: 0.8em;
+  font-size: 0.86em;
+}
+@media (max-width: 780px) {
+  .history-actions .ui-button {
+    --ui-icon-size: 1.2rem;
+    padding-inline: 0;
+  }
+  .history-actions .ui-button > span {
+    display: none;
+  }
 }
 .history-file-status {
   grid-column: 1 / -1;
@@ -162,29 +152,15 @@
   .history-runner {
     gap: 0.35em;
   }
-  .history-action {
-    padding-inline: 0.45em;
-  }
 }
 
 #history-details {
   width: min(92%, 730px);
   max-height: 88dvh;
-  padding: 0;
-  overflow: hidden;
-  border: 2px solid #9a8766;
-  background: #302c28;
-  color: #f8f0de;
   font-size: clamp(0.78rem, 1.65vw, 1rem);
 }
-#history-details[open] {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-}
-#history-details::backdrop {
-  background: #100e0bd1;
-}
 #history-details header {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -199,12 +175,6 @@
 #history-details p {
   color: #dbceb9;
   font-size: 0.9em;
-}
-#history-details header button {
-  min-width: var(--ui-touch-target);
-  min-height: var(--ui-touch-target);
-  color: #f4e5c9;
-  background: #39332b;
 }
 .history-detail-table {
   padding: 0 0.6em 0.6em;

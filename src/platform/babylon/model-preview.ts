@@ -11,11 +11,15 @@ import type { AssetContainer } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 
 export { LoadAssetContainerAsync };
-export function createView(canvas: HTMLCanvasElement, visible: () => boolean) {
+export function createView(
+  canvas: HTMLCanvasElement,
+  visible: () => boolean,
+  background: readonly [number, number, number] = [0.14, 0.19, 0.23],
+) {
   const engine = new Engine(canvas, true, { stencil: true });
   const scene = new Scene(engine);
   scene.useRightHandedSystem = true;
-  scene.clearColor = new Color4(0.14, 0.19, 0.23, 1);
+  scene.clearColor = new Color4(...background, 1);
   const camera = new ArcRotateCamera('orbit', 1.1, 1.3, 4, Vector3.Zero(), scene);
   camera.attachControl(canvas, true);
   new HemisphericLight('light', new Vector3(0.3, 1, 0.5), scene).intensity = 1.2;

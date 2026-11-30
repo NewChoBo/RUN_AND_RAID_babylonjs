@@ -157,13 +157,14 @@ function addRecord(
   element('small', time, clock.format(record.endedAt));
   row.insertCell().textContent = duration;
   row.insertCell().textContent = [runner.kills, runner.deaths, runner.assists].join(' / ');
-  const playback = row.insertCell();
-  if (versionLabel) element('small', playback, versionLabel).className = 'history-replay-version';
+  const playback = element('div', row.insertCell());
+  playback.className = 'history-playback';
+  if (versionLabel) element('small', playback, versionLabel);
   if (record.replayAvailable) {
     const actions = element('div', playback);
-    actions.className = 'history-actions';
+    actions.className = 'ui-actions history-actions';
     const link = element('a', actions);
-    link.className = 'history-action';
+    link.className = 'ui-button ui-button--compact';
     link.href = '#/replay/' + encodeURIComponent(record.id);
     link.setAttribute(
       'aria-label',
@@ -172,9 +173,14 @@ function addRecord(
         date: playedAt,
       }),
     );
-    link.append(uiIcon('next'), uiText('historyWatch'));
-    const download = button(actions, uiText('historyDownload'));
-    download.className = 'history-action';
+    link.title = uiText('historyWatch');
+    link.append(uiIcon('next'));
+    element('span', link, link.title);
+    const download = button(actions, '');
+    download.className = 'ui-button ui-button--compact';
+    download.title = uiText('historyDownload');
+    download.append(uiIcon('download'));
+    element('span', download, download.title);
     download.setAttribute(
       'aria-label',
       uiText('historyDownloadMatch', { hero: name, date: playedAt }),
@@ -243,6 +249,7 @@ export async function showMatchHistory(playFile: (source: RaidReplaySource) => v
   } catch {
     if (request !== latest || panel.hidden) return;
     status.textContent = uiText('historyLoadError');
-    button(status, uiText('historyRetry'), () => void showMatchHistory(playFile));
+    button(status, uiText('historyRetry'), () => void showMatchHistory(playFile)).className =
+      'ui-button ui-button--raised';
   }
 }

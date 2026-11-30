@@ -1,0 +1,29 @@
+.ui-tabs {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding-inline: var(--ui-tab-inset, 6px);
+  background: var(--ui-panel-recessed);
+  border-bottom: 1px solid var(--ui-panel-line);
+}
+.ui-tabs > button {
+  min-height: var(--ui-touch-target);
+  padding: 3px 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--ui-panel-muted);
+  background: transparent;
+  font: 700 var(--ui-tab-font-size, 0.94rem) / 1.2 var(--font-ui);
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+.ui-tabs > button[aria-selected='true'] {
+  border-bottom-color: var(--ui-panel-accent);
+  background: var(--ui-panel-selected);
+  color: var(--ui-panel-text);
+}
+.ui-tabs > button:focus-visible {
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: -3px;
+}

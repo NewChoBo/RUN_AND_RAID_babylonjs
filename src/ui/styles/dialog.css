@@ -3,10 +3,10 @@
   max-height: calc(100dvh - 16px);
   padding: 0;
   overflow: hidden;
-  color: #f8f0de;
-  background: #302c29;
+  color: var(--ui-panel-text);
+  background: var(--ui-panel);
   border: 2px ridge #b6a589;
-  border-radius: 6px;
+  border-radius: var(--ui-dialog-radius);
   box-shadow: 0 12px 40px #0008;
 }
 .ui-dialog[open] {
@@ -49,16 +49,10 @@
   background: transparent;
   color: inherit;
 }
-.raid-resume-prompt > .ui-dialog-body {
-  padding: 0.5rem 1rem;
-}
-.raid-resume-prompt > footer {
-  display: flex;
+.ui-dialog-actions {
   justify-content: flex-end;
-  gap: 0.5rem;
-  padding: 0 1rem 1rem;
+  padding: 0.5rem 1rem 1rem;
 }
-.raid-resume-prompt > footer > button {
-  min-height: var(--ui-touch-target);
-  padding-inline: 0.8rem;
+.ui-dialog-message {
+  padding: 0.5rem 1rem;
 }

@@ -7,7 +7,11 @@ interface PreviewRequest {
   failed(): void;
 }
 
-export function createModelPreview(canvas: HTMLCanvasElement, visible: () => boolean) {
+export function createModelPreview(
+  canvas: HTMLCanvasElement,
+  visible: () => boolean,
+  background?: readonly [number, number, number],
+) {
   let generation = 0;
   let current: AssetContainer | undefined;
   let view: ReturnType<typeof createView> | undefined;
@@ -25,7 +29,7 @@ export function createModelPreview(canvas: HTMLCanvasElement, visible: () => boo
       const { createView, frameModel, LoadAssetContainerAsync } =
         await import('./model-preview.ts');
       if (id !== generation) return;
-      const preview = (view ??= createView(canvas, visible));
+      const preview = (view ??= createView(canvas, visible, background));
       preview.engine.resize();
       const model = await LoadAssetContainerAsync(url, preview.scene, options);
       if (id !== generation) {

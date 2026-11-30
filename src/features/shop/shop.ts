@@ -2,6 +2,7 @@ import { uiText } from '#content/locales/ui.ts';
 import type { AnimationGroup } from '@babylonjs/core';
 import { createModelPreview } from '../../platform/babylon/model-preview-loader.ts';
 import { choiceCard, touchPicker } from '../../ui/touch-picker.ts';
+import { mountTabs } from '../../ui/tabs.ts';
 
 interface GalleryItem {
   group: string;
@@ -55,6 +56,14 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   const skillDetail = root.querySelector<HTMLElement>('#gallery-skill-detail')!;
   const modes = root.querySelectorAll<HTMLButtonElement>('[data-mode]');
   const tabs = root.querySelectorAll<HTMLButtonElement>('[data-shop-tab]');
+  const panes: Record<ShopTab, HTMLElement> = {
+    main: overview,
+    items: unavailable,
+    'account-items': unavailable,
+    characters: content,
+    skins: content,
+    gallery: content,
+  };
   const lastCharacter = new Map<ShopTab, string>([
     ['characters', catalog.initialHero],
     ['skins', catalog.initialHero],
@@ -68,7 +77,11 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   let animations: readonly AnimationGroup[] = [];
   let playing: AnimationGroup | undefined;
   let modelFailed = false;
-  const modelPreview = createModelPreview(canvas, () => !root.hidden && !canvas.hidden);
+  const modelPreview = createModelPreview(
+    canvas,
+    () => !root.hidden && !canvas.hidden,
+    [0.17, 0.15, 0.13],
+  );
   const picker = touchPicker(outfit, uiText('shopOutfits'), (value) => {
     preview(rows[Number(value)]);
   });
@@ -185,6 +198,7 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     const buttons = entries.map((entry) => {
       const button = document.createElement('button');
       button.type = 'button';
+      button.className = 'ui-button';
       button.setAttribute('aria-label', entry.name);
       if (entry.icon) {
         const icon = document.createElement('img');
@@ -221,16 +235,10 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   function showTab(next: ShopTab) {
     if (tab === next) return;
     tab = next;
-    for (const button of tabs)
-      button.setAttribute('aria-pressed', String(button.dataset.shopTab === tab));
-    overview.hidden = tab !== 'main';
-    unavailable.hidden = tab !== 'items' && tab !== 'account-items';
     if (tab === 'main' || tab === 'items' || tab === 'account-items') {
-      content.hidden = true;
       preview(undefined);
       return;
     }
-    content.hidden = false;
     section = catalog.sections[tab];
     const { art, models } = section;
     const groups = [...new Set([...art, ...models].map((item) => item.group))];
@@ -261,7 +269,15 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     if (initial !== undefined) cards[groups.indexOf(initial)]?.scrollIntoView({ block: 'nearest' });
   }
 
-  for (const button of tabs) button.onclick = () => showTab(button.dataset.shopTab as ShopTab);
+  const selectTab = mountTabs(
+    root.querySelector<HTMLElement>('.shop-tabs')!,
+    [...tabs].map((control) => {
+      const tab = control.dataset.shopTab as ShopTab;
+      control.id = 'shop-tab-' + tab;
+      return { control, panel: panes[tab] };
+    }),
+    (control) => showTab(control.dataset.shopTab as ShopTab),
+  );
   for (const shortcut of root.querySelectorAll<HTMLButtonElement>('[data-shop-shortcut]')) {
     const target = shortcut.dataset.shopShortcut === 'characters' ? 'characters' : 'skins';
     const { art } = catalog.sections[target];
@@ -272,7 +288,10 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
       picture.srcset = cover.srcset ?? '';
       picture.src = cover.url;
     }
-    shortcut.onclick = () => showTab(target);
+    shortcut.onclick = () => {
+      const control = [...tabs].find((button) => button.dataset.shopTab === target);
+      if (control) selectTab(control, true);
+    };
   }
   for (const button of modes)
     button.onclick = () => {

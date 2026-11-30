@@ -1,0 +1,20 @@
+:root {
+  --font-ui: 'Malgun Gothic', system-ui, sans-serif;
+  --font-display: Georgia, var(--font-ui);
+  --ui-touch-target: 44px;
+  --ui-compact-target: 32px;
+  --ui-control-radius: 3px;
+  --ui-dialog-radius: 6px;
+  --ui-action-gap: 0.35em;
+  --ui-focus-ring: #ffe4a3;
+  --ui-panel: #302c29;
+  --ui-panel-recessed: #28241e;
+  --ui-panel-line: #817057;
+  --ui-panel-text: #f8f0de;
+  --ui-panel-muted: #ded5c1;
+  --ui-panel-accent: #e5c581;
+  --ui-panel-selected: #4d4231;
+  --ui-control: #39332b;
+  --ui-control-raised: linear-gradient(#e8ddc6, #c2b296);
+  --ui-control-raised-text: #332919;
+}

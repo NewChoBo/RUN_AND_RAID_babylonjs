@@ -42,7 +42,7 @@
   cursor: pointer;
 }
 .battle-speaker:has(input:focus-visible) {
-  outline: 2px solid #ffe4a3;
+  outline: 2px solid var(--ui-focus-ring);
   outline-offset: -3px;
 }
 .battle-speaker input:checked ~ svg:last-child,
@@ -110,33 +110,6 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2px;
 }
-.graphics-strength label {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-height: var(--ui-touch-target, 44px);
-  border: 1px solid #8f8168;
-  border-radius: 3px;
-  background: #29251f;
-  cursor: pointer;
-}
-.graphics-strength input {
-  position: absolute;
-  inline-size: 100%;
-  block-size: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.graphics-strength label:has(input:checked) {
-  border-color: #e5c581;
-  background: #695231;
-  color: #fff3ce;
-}
-.graphics-strength label:has(input:focus-visible) {
-  outline: 2px solid #ffe4a3;
-  outline-offset: -3px;
-}
 .battle-quality output {
   text-align: center;
 }
@@ -161,20 +134,7 @@
   accent-color: #e8c980;
 }
 .battle-quality button {
-  padding: 0;
-  width: var(--ui-touch-target);
-  height: var(--ui-touch-target);
   --ui-icon-size: 17px;
-  border: 0;
-  background: transparent;
-  color: #e3d6bd;
-  font: inherit;
-  cursor: pointer;
-  text-shadow: 0 1px 2px #000;
-}
-.battle-quality button:disabled {
-  color: #918779;
-  cursor: default;
 }
 .raid-hud-range {
   display: grid;
@@ -184,33 +144,6 @@
   border-top: 1px solid #938c795e;
 }
 
-.settings-tabs {
-  flex: none;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding-inline: 6px;
-  background: #28241e;
-  border-bottom: 1px solid #817057;
-}
-.settings-tabs button {
-  min-height: var(--ui-touch-target, 44px);
-  padding: 0 4px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  color: #ded5c1;
-  background: transparent;
-  font: 700 0.94rem/1.2 var(--font-ui);
-  cursor: pointer;
-}
-.settings-tabs button[aria-selected='true'] {
-  border-bottom-color: #e5c581;
-  background: #4d4231;
-  color: #fff2d2;
-}
-.settings-tabs button:focus-visible {
-  outline: 2px solid #ffe4a3;
-  outline-offset: -3px;
-}
 .battle-settings[hidden] {
   display: none;
 }
@@ -227,15 +160,6 @@
   gap: 8px;
   min-height: var(--ui-touch-target, 44px);
 }
-.settings-row :is(button, select) {
-  min-height: 36px;
-  padding-inline: 7px;
-  font: inherit;
-  background: #29251f;
-  color: #f8f0de;
-  border: 1px solid #8f8168;
-  border-radius: 3px;
-}
 .settings-footer {
   display: flex;
   flex-wrap: wrap;
@@ -243,7 +167,7 @@
   justify-content: space-between;
   column-gap: 12px;
   padding: 2px 12px;
-  border-top: 1px solid #817057;
+  border-top: 1px solid var(--ui-panel-line);
   font-size: 0.85rem;
 }
 .settings-footer .settings-row {

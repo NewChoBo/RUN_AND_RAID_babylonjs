@@ -108,6 +108,7 @@ export function createBattleSettings(
   const choices = element('div', strengthField);
   const strengthInputs = graphicsStrengths.map((strength) => {
     const label = element('label', choices);
+    label.className = 'ui-choice';
     const input = element('input', label);
     input.type = 'radio';
     input.name = `${prefix}-graphics-strength`;
@@ -131,9 +132,11 @@ export function createBattleSettings(
     refresh();
   }
   const less = button(quality, '', () => change(-1));
+  less.className = 'ui-button ui-button--plain';
   setButtonIcon(less, 'previous', t('lowerGraphics'));
   const level = element('output', quality);
   const more = button(quality, '', () => change(1));
+  more.className = 'ui-button ui-button--plain';
   setButtonIcon(more, 'next', t('raiseGraphics'));
   const description = element('small', quality);
   description.id = prefix + '-graphics-effects';

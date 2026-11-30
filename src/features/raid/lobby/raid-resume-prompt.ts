@@ -13,16 +13,17 @@ export function showRaidResumePrompt(rejoin: () => void) {
   heading.id = 'raid-resume-heading';
 
   const body = element('div', dialog);
-  body.className = 'ui-dialog-body';
+  body.className = 'ui-dialog-body ui-dialog-message';
   const question = element('p', body, raidText('resumePrompt'));
   question.id = 'raid-resume-question';
 
   const footer = element('footer', dialog);
-  button(footer, raidText('resumeSkip'), () => dialog.close());
+  footer.className = 'ui-actions ui-dialog-actions';
+  button(footer, raidText('resumeSkip'), () => dialog.close()).className = 'ui-button';
   button(footer, raidText('resumeJoin'), () => {
     dialog.close();
     rejoin();
-  });
+  }).className = 'ui-button ui-button--raised';
   dialog.addEventListener('close', () => dialog.remove(), { once: true });
   dialog.showModal();
 }

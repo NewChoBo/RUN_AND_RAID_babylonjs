@@ -11,7 +11,7 @@ export type TouchChoice = {
 export function choiceCard(choice: TouchChoice, active: boolean, choose: () => void) {
   const card = document.createElement('button');
   card.type = 'button';
-  card.className = 'choice-card';
+  card.className = 'ui-button choice-card';
   card.setAttribute('aria-pressed', String(active));
   if (choice.image) {
     const image = document.createElement('img');

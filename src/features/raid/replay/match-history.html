@@ -1,10 +1,20 @@
-<section id="match-history" aria-labelledby="history-heading" hidden>
+<section
+  id="match-history"
+  class="ui-surface ui-surface--recessed"
+  aria-labelledby="history-heading"
+  hidden
+>
   <header>
     <div>
       <h1 id="history-heading" data-i18n="matchHistory" tabindex="-1">경기 기록</h1>
       <small data-history-retention></small>
     </div>
-    <button type="button" class="history-action" data-i18n="historyOpenFile" data-replay-open>
+    <button
+      type="button"
+      class="ui-button ui-button--raised"
+      data-i18n="historyOpenFile"
+      data-replay-open
+    >
       리플레이 열기
     </button>
     <input type="file" accept=".json,application/json" data-replay-file hidden />
@@ -19,14 +29,18 @@
       <tbody></tbody>
     </table>
   </div>
-  <dialog id="history-details" aria-labelledby="history-detail-heading">
+  <dialog id="history-details" class="ui-dialog" aria-labelledby="history-detail-heading">
     <header>
       <div>
         <h2 id="history-detail-heading" tabindex="-1"></h2>
         <p></p>
       </div>
       <form method="dialog">
-        <button class="ui-icon-button" data-i18n-aria="close" aria-label="닫기">
+        <button
+          class="ui-button ui-button--plain ui-icon-button"
+          data-i18n-aria="close"
+          aria-label="닫기"
+        >
           <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-close" /></svg>
         </button>
       </form>
