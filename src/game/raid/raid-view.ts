@@ -5,7 +5,7 @@ import type { HeroStats, HeroView } from './heroes/hero-definition.ts';
 import type { RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
 import type { RaidDamageSchool } from '#content/raid/balance/defenses.ts';
 import type { SkillKind } from './skills/skill-rule.ts';
-import type { AirMovement } from './movement/air-movement.ts';
+import type { AirMovement, RaidJumpBehavior, RAID_JUMP_BEHAVIOR } from './movement/air-movement.ts';
 import type { RaidMovementInput } from './movement/raid-movement-input.ts';
 import type { RaidHero } from './heroes/hero-id.ts';
 import type { RaidControl } from './combat/raid-control.ts';
@@ -144,6 +144,7 @@ export interface RaidPawn extends RaidPoint, RaidControl {
 
 export interface Runner extends RaidPawn, RaidMovementInput, SkillCooldowns {
   readonly runLimitX: number;
+  readonly [RAID_JUMP_BEHAVIOR]?: RaidJumpBehavior;
   trainingDummy?: true;
   air: AirMovement | null;
   jetFuel?: number;

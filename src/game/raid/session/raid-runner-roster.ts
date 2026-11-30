@@ -13,7 +13,8 @@ import { activeSlow } from '../combat/raid-control.ts';
 import { heroCatalog, raidBattleStats } from '../heroes/hero-catalog.ts';
 import type { HeroStats, HeroView } from '../heroes/hero-definition.ts';
 import type { RaidHero } from '../heroes/hero-id.ts';
-import { JET_CAPACITY } from '../movement/air-movement.ts';
+import { raidHeroJump } from '../heroes/hero-jump.ts';
+import { RAID_JUMP_BEHAVIOR } from '../movement/air-movement.ts';
 import { RAID_RUN_LIMIT_X } from '../raid-rules.ts';
 import type { Runner } from '../raid-view.ts';
 
@@ -46,7 +47,8 @@ const makeRunner = (
 ): Runner => {
   const modifiers = draftModifiers(hero, rageLoadout);
   const stats = { ...raidBattleStats(hero, modifiers), ...statOverrides };
-  return {
+  const jumpBehavior = raidHeroJump(hero);
+  const runner: Runner = {
     spin: null,
     get spinTicks() {
       return this.spin?.remaining ?? 0;
@@ -59,6 +61,7 @@ const makeRunner = (
     slot,
     team: raidTeamOfSlot(slot),
     runLimitX: RAID_RUN_LIMIT_X,
+    ...(jumpBehavior && { [RAID_JUMP_BEHAVIOR]: jumpBehavior }),
     ...raidSpawn(slot),
     hp: stats.hp,
     rage: 0,
@@ -73,7 +76,7 @@ const makeRunner = (
     appliedBrake: 0,
     jumping: 0,
     air: null,
-    jetFuel: hero === 'hof' ? JET_CAPACITY : undefined,
+    jetFuel: undefined,
     leap: null,
     respawn: 0,
     respawnInvulnerableUntil: 0,
@@ -100,6 +103,8 @@ const makeRunner = (
     deaths: 0,
     assists: 0,
   };
+  jumpBehavior?.reset?.(runner);
+  return runner;
 };
 
 export function createRaidRunnerRoster(

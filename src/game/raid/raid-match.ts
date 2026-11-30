@@ -13,7 +13,7 @@ import {
   stun,
 } from './combat/raid-control.ts';
 import { RAID_RULES_VERSION } from './raid-version.ts';
-import { advanceRaidAir, JET_CAPACITY, startRaidJump } from './movement/air-movement.ts';
+import { advanceRaidAir, RAID_JUMP_BEHAVIOR, startRaidJump } from './movement/air-movement.ts';
 import { isRaidMovementInput, raidMovementInput } from './movement/raid-movement-input.ts';
 import { triggerAttack } from './skills/skill-execution.ts';
 import { measureSkill } from './skills/skill-range.ts';
@@ -271,13 +271,7 @@ export class RaidMatch implements RaidView {
   }
   jump(slot: number, held?: boolean) {
     const r = this.#active(slot);
-    if (!r) return false;
-    if (held === false) {
-      if (r.jetFuel === undefined) return false;
-      if (r.air) r.air.thrust = false;
-      return true;
-    }
-    return startRaidJump(r, held === true);
+    return !!r && startRaidJump(r, held);
   }
   #position(
     r: Runner,
@@ -765,7 +759,7 @@ export class RaidMatch implements RaidView {
       if (r.respawn) {
         if (--r.respawn === 0) {
           r.hp = r.stats.hp;
-          if (r.jetFuel !== undefined) r.jetFuel = JET_CAPACITY;
+          r[RAID_JUMP_BEHAVIOR]?.reset?.(r);
           const spawn = raidSpawn(r.slot, true);
           r.x = spawn.x;
           r.z = spawn.z;

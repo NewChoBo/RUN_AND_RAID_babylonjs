@@ -3,7 +3,13 @@ import test from 'node:test';
 import { legacy, matchWithRules } from '../raid-rules-fixtures.mjs';
 import { RaidMatch, raidRunnerHeight, HEROES } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
-import { JET_CAPACITY, RAID_JUMP_TICKS } from '../../src/game/raid/movement/air-movement.ts';
+import {
+  createRaidJump,
+  hasAirJump,
+  RAID_JUMP_BEHAVIOR,
+  RAID_JUMP_TICKS,
+} from '../../src/game/raid/movement/air-movement.ts';
+import { JET_CAPACITY } from '../../src/game/raid/movement/jet-jump.ts';
 import {
   isSupportedRaidReplayVersion,
   RAID_LONGSHOT_AIR_STEERING_VERSION,
@@ -47,6 +53,22 @@ test('Longshot jumps again from the current height once per landing and can roll
   const normal = practice('hammer');
   assert.ok(normal.match.jump(0));
   assert.equal(normal.match.jump(0), false);
+});
+
+test('a jump override can grant three jumps and resets the count after landing', () => {
+  const { match, r, step } = practice('hammer');
+  Object.assign(r, { [RAID_JUMP_BEHAVIOR]: createRaidJump(3) });
+  assert.equal(hasAirJump(r), false);
+  for (let used = 1; used <= 3; used++) {
+    assert.ok(match.jump(0));
+    step(RAID_JUMP_TICKS / 2);
+    assert.equal(hasAirJump(r), used < 3);
+  }
+  assert.equal(match.jump(0), false);
+  assert.ok(Math.abs(raidRunnerHeight(r) - 9.6) < 1e-6);
+  while (r.air) step(1);
+  assert.ok(match.jump(0));
+  assert.equal(hasAirJump(r), true);
 });
 
 test('Rolling Shot reaches the double-jump apex and preserves its former height in old replays', () => {

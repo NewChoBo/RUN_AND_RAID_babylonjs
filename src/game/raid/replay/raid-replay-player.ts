@@ -2,6 +2,8 @@ import { RaidMatch, standardAspect } from '../raid-match.ts';
 import { RAID_RULES_VERSION } from '../raid-version.ts';
 import { RaidSimulation } from '../session/raid-simulation.ts';
 import { RAID_VIEW_MOTION, type RaidView } from '../raid-view.ts';
+import { raidHeroJump } from '../heroes/hero-jump.ts';
+import { RAID_JUMP_BEHAVIOR } from '../movement/air-movement.ts';
 import type { RaidCommandName } from '../session/raid-command.ts';
 import { isRaidReplayTape, replayCommandPayload, type RaidReplayTape } from './raid-replay.ts';
 
@@ -27,7 +29,10 @@ export async function createRaidReplayPlayer(tape: RaidReplayTape): Promise<Raid
   return new RaidReplayPlayer(tape, (aspect) => {
     const match = new legacy.RaidMatch(heroes, aspect, loadouts, version);
     for (const runner of match.runners)
-      Object.defineProperty(runner, RAID_VIEW_MOTION, { value: legacy, enumerable: true });
+      Object.defineProperties(runner, {
+        [RAID_VIEW_MOTION]: { value: legacy, enumerable: true },
+        [RAID_JUMP_BEHAVIOR]: { value: raidHeroJump(runner.hero), enumerable: true },
+      });
     return new legacy.RaidSimulation(match, humans);
   });
 }

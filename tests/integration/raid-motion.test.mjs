@@ -24,7 +24,7 @@ import {
 } from '../../src/game/raid/movement/runner-motion.ts';
 import { raidCameraPose } from '../../src/game/raid/movement/raid-sight.ts';
 import { createRaidJetFuel } from '../../src/platform/babylon/raid/actors/raid-jet-fuel.ts';
-import { JET_CAPACITY } from '../../src/game/raid/movement/air-movement.ts';
+import { JET_CAPACITY } from '../../src/game/raid/movement/jet-jump.ts';
 
 test('Hof jet fuel tracks the health bar and drains toward its left edge', (t) => {
   const engine = new NullEngine();

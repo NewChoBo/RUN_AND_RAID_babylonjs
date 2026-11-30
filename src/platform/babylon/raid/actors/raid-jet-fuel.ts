@@ -1,5 +1,5 @@
 import { MeshBuilder, type Mesh } from '@babylonjs/core';
-import { JET_CAPACITY } from '#game/raid/movement/air-movement.ts';
+import { JET_CAPACITY } from '#game/raid/movement/jet-jump.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
 
 export function createRaidJetFuel(
