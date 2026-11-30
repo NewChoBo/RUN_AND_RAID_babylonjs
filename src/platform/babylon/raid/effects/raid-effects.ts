@@ -40,7 +40,7 @@ import {
   type RaidPoint,
   type RaidView,
 } from '#game/raid/raid-match.ts';
-import { raidRunnerHeight } from '#game/raid/movement/raid-view-motion.ts';
+import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import {
   attackColors,
   createRaidHitEffects,

@@ -93,12 +93,13 @@ test('the archive keeps the score of an older rules version and ignores malforme
       ['score-only', null, false],
       ['future', RAID_REPLAY_VERSION + 1, false],
       ['current', RAID_REPLAY_VERSION, true],
-      ['first-release', 39, true],
+      ['first-release', 39, false],
       ['old', 38, false],
     ],
   );
   assert.equal(tapeReads, 0);
   assert.equal(await loadRaidReplay('old'), null);
+  assert.equal(await loadRaidReplay('first-release'), null);
 });
 
 test('a failed replay write retries the score sheet and evicts the same game from both stores', async (t) => {

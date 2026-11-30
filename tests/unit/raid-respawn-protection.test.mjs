@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { legacy, matchWithRules } from '../raid-rules-fixtures.mjs';
+import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidFields } from '../../src/game/raid/combat/active-fields.ts';
 import {
   raidRespawnTicks,
@@ -11,8 +11,8 @@ import {
   healthMeterPainter,
 } from '../../src/features/raid/combat-feedback/raid-health-meter.ts';
 
-function arena(heroes, version) {
-  const match = matchWithRules(heroes, undefined, [], version);
+function arena(heroes) {
+  const match = new RaidMatch(heroes);
   for (const r of match.runners)
     Object.assign(r, { x: -1.6, z: -6, brake: 0.4, appliedBrake: 0.4, basic: 10000 });
   return match;
@@ -129,50 +129,29 @@ test('a poisoned basic on the revival tick cannot damage the runner or consume t
 
 test('both damage and control-only field pulses respect the revival window', (t) => {
   // The shared field runner also supports pulses with no damage event to intercept.
-  for (const [version, fields] of [
-    [42, legacy.RaidFields],
-    [undefined, RaidFields],
-  ]) {
-    const place = fields.prototype.place;
-    for (const controlOnly of [false, true]) {
-      if (controlOnly)
-        t.mock.method(
-          fields.prototype,
-          'place',
-          function (caster, skill, tick, point, radius, pulse) {
-            return place.call(this, caster, skill, tick, point, radius, {
-              ...pulse,
-              effect: { kind: 'controlEnemies', control: pulse.effect.hit.control },
-            });
-          },
-        );
-      const match = arena(['froze', 'jade', 'abyss', 'flare'], version);
-      const [runner] = match.runners;
-      const hp = runner.hp;
-      runner.respawn = 1;
-      match.step();
-      assert.ok(match.cast(2, 1, { x: runner.x, z: runner.z + 9 }));
-      for (let i = 0; i < 30; i++) match.step();
-      assert.equal(runner.slowed > 0, version < 43);
-      assert.equal(runner.hp < hp, version < 43 && !controlOnly);
-      assert.equal(Boolean(runner.displacement), version < 43 && !controlOnly);
-    }
-  }
-});
-
-test('old match rules still halve damage on revival and allow slows through', () => {
-  for (const version of [39, 40, 41, 42, 43]) {
-    const match = arena(['froze', 'jade', 'hammer', 'flare'], version);
+  const place = RaidFields.prototype.place;
+  for (const controlOnly of [false, true]) {
+    if (controlOnly)
+      t.mock.method(
+        RaidFields.prototype,
+        'place',
+        function (caster, skill, tick, point, radius, pulse) {
+          return place.call(this, caster, skill, tick, point, radius, {
+            ...pulse,
+            effect: { kind: 'controlEnemies', control: pulse.effect.hit.control },
+          });
+        },
+      );
+    const match = arena(['froze', 'jade', 'abyss', 'flare']);
     const [runner] = match.runners;
     const hp = runner.hp;
     runner.respawn = 1;
     match.step();
-    assert.equal(runner.shield, version < 43 ? 45 : 0);
-    assert.equal(healthMeter(runner, match.tick).invulnerable, version >= 43);
-    assert.ok(match.cast(2, 0));
-    match.step();
-    assert.equal(hp - runner.hp, version < 43 ? 12 : 0);
-    assert.equal(runner.slowed, version < 43 ? 30 : 0);
+    assert.ok(match.cast(2, 1, { x: runner.x, z: runner.z + 9 }));
+    for (let i = 0; i < 30; i++) match.step();
+    assert.equal(runner.slowed > 0, false);
+    assert.equal(runner.hp < hp, false);
+    assert.equal(Boolean(runner.displacement), false);
   }
 });
 

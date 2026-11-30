@@ -1,15 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { legacy } from '../raid-rules-fixtures.mjs';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
 import { RaidReplayTimelineRecorder } from '../../src/game/raid/replay/raid-replay-timeline.ts';
 import { RAID_REPLAY_VERSION } from '../../src/game/raid/raid-version.ts';
-import {
-  raidMovementFacing,
-  raidRunnerPositionAfter,
-} from '../../src/game/raid/movement/raid-view-motion.ts';
 import {
   decodeRaidReplayFile,
   encodeRaidReplayFile,
@@ -89,170 +84,6 @@ test('a replay carries the draft and visible chat before the battle, with team c
   assert.equal(tape.timeline.chat.length, 2);
 });
 
-test('a version 39 replay keeps the recorded landing after a midair stun', async () => {
-  // Captured with the first replay release. Theresa stuns Vallet on tick 10.
-  const tape = {
-    version: 39,
-    durationTicks: 9000,
-    heroes: ['vallet', 'swift', 'theresa', 'hammer'],
-    humanSlots: [0, 1, 2, 3],
-    loadouts: [{}, {}, {}, {}],
-    events: [
-      { tick: 0, slot: 0, action: 'cast', payload: { skill: 2 } },
-      { tick: 1, slot: 2, action: 'cast', payload: { skill: 1, target: 0 } },
-    ],
-    result: { reason: 'time', winner: 1 },
-    damage: [5161, 5839],
-  };
-  const player = await createRaidReplayPlayer(tape);
-  player.seek(10);
-  assert.equal(player.match.runners[0].stunned, 23);
-  assert.equal(player.match.runners[0].heroView.escapeTicks, 50);
-  player.seek(tape.durationTicks);
-  assert.deepEqual(player.match.damage, tape.damage);
-});
-
-test('version 40 replays preserve the old Ice Shield and defense rules to the final score', async () => {
-  // Recorded on a53082e before type-specific guards, armor and orb affinity.
-  const tape = {
-    version: 40,
-    durationTicks: 9000,
-    heroes: ['froze', 'jade', 'hammer', 'flare'],
-    humanSlots: [0, 1, 2, 3],
-    loadouts: [{}, {}, {}, {}],
-    events: [
-      [0, 2],
-      [2, 0],
-      [3, 1],
-      [1, 1],
-    ].map(([slot, skill]) => ({
-      tick: 0,
-      slot,
-      action: 'cast',
-      payload: { skill },
-    })),
-    result: { reason: 'time', winner: 1 },
-    damage: [4920, 5396],
-  };
-  const player = await createRaidReplayPlayer(tape);
-  player.seek(1);
-  assert.deepEqual(
-    player.match.runners.map((r) => r.hp),
-    [98, 81, 114, 105],
-  );
-  player.seek(tape.durationTicks);
-  assert.deepEqual(player.match.damage, tape.damage);
-});
-
-test('an absorbed spell replays the v41 guard or the six v42 counter pulses through rewind and the final score', async () => {
-  for (const [version, damage, enemyHp] of [
-    [41, [5158, 4914], 105],
-    [42, [5318, 5004], 64],
-  ]) {
-    const tape = {
-      version,
-      durationTicks: 9000,
-      heroes: ['froze', 'longshot', 'flare', 'hammer'],
-      loadouts: [{}, {}, {}, {}],
-      humanSlots: [0, 1, 2, 3],
-      events: [
-        { tick: 0, slot: 0, action: 'cast', payload: { skill: 2 } },
-        { tick: 0, slot: 2, action: 'cast', payload: { skill: 1 } },
-      ],
-      result: { reason: 'time', winner: 0 },
-      damage,
-    };
-    const player = await createRaidReplayPlayer(tape);
-    player.seek(91);
-    assert.equal(player.match.runners[2].hp, enemyHp);
-    player.seek(1);
-    assert.equal(player.match.runners[0].heroView.iceBladesUntil, version === 42 ? 91 : 0);
-    player.seek(tape.durationTicks);
-    assert.deepEqual(player.match.damage, damage);
-  }
-});
-
-test('v43 replay keeps its travelling boss waves and original four-runner final score', async () => {
-  // Captured on 3fd3942, before road formations and gap-aware bot steering.
-  const tape = {
-    version: 43,
-    durationTicks: 4845,
-    heroes: ['bastion', 'rime', 'jade', 'hammer'],
-    humanSlots: [0],
-    loadouts: [{}, {}, {}, {}],
-    events: [],
-    result: { reason: 'destruction', winner: 1 },
-    damage: [2143, 6300],
-  };
-  const player = await createRaidReplayPlayer(tape);
-  player.seek(204);
-  assert.equal(player.match.hazard.pattern, undefined);
-  assert.deepEqual(
-    player.match.hazard.cells.map((c) => c.column),
-    [0, 1, 2, 3, 4],
-  );
-  player.seek(tape.durationTicks);
-  assert.deepEqual(player.match.damage, tape.damage);
-  assert.deepEqual(player.match.result, tape.result);
-  assert.deepEqual(
-    player.match.runners.map((r) => r.deaths),
-    [5, 5, 2, 1],
-  );
-});
-
-test('a v50 replay restores old walk input, backward motion sampling and the final score', async () => {
-  const tape = {
-    version: 50,
-    durationTicks: 9000,
-    heroes: ['longshot', 'jade', 'hammer', 'hof'],
-    humanSlots: [0, 1, 2, 3],
-    loadouts: [{}, {}, {}, {}],
-    events: [
-      { tick: 0, slot: 0, action: 'move', payload: { side: 0, brake: 1, retreat: true } },
-      { tick: 30, slot: 0, action: 'move', payload: { side: 0.4, walk: false } },
-    ],
-    result: { reason: 'time', winner: 1 },
-    damage: [3894, 5680],
-  };
-  const player = await createRaidReplayPlayer(tape);
-  assert.ok(!(player.match instanceof RaidMatch));
-  player.seek(35);
-  assert.equal(player.match.runners[0].x, -1.2799999999999998);
-  player.seek(15);
-  const [runner] = player.match.runners;
-  assert.equal(raidMovementFacing(runner), Math.PI);
-  assert.equal(runner.z, -2.310000000000001);
-  const next = raidRunnerPositionAfter(runner, 1);
-  player.step();
-  assert.equal(runner.z, next.z);
-  player.seek(tape.durationTicks);
-  assert.deepEqual(player.match.damage, tape.damage);
-});
-
-test('the live and archived v60 simulators agree through full bot matches without installations', () => {
-  for (const heroes of [
-    ['theresa', 'longshot', 'hammer', 'freesia'],
-    ['froze', 'kaiken', 'rildin', 'magnus'],
-  ]) {
-    const live = new RaidSimulation(new RaidMatch(heroes), new Set());
-    const archive = new legacy.RaidSimulation(
-      new legacy.RaidMatch(heroes, undefined, [], 60),
-      new Set(),
-    );
-    const compare = () => {
-      const expected = state(archive.match);
-      for (const runner of expected.runners) delete runner.walkBackward;
-      assert.deepEqual(state(live.match), expected);
-    };
-    while (!live.match.result && !archive.match.result) {
-      live.step();
-      archive.step();
-      if (live.match.tick % 30 === 0) compare();
-    }
-    compare();
-  }
-});
-
 test('a solo replay regenerates bots, viewport changes and ordered inputs, including after a rewind', async () => {
   let aspect = 1.3;
   const recorder = new RaidReplayRecorder();
@@ -324,7 +155,7 @@ test('a solo replay regenerates bots, viewport changes and ordered inputs, inclu
 
 test('shared replay files reject invalid metadata, unsupported versions and malformed input orders', () => {
   const tape = {
-    version: 40,
+    version: RAID_REPLAY_VERSION,
     durationTicks: 9000,
     heroes: ['froze', 'jade', 'hammer', 'flare'],
     humanSlots: [0],
@@ -338,7 +169,10 @@ test('shared replay files reject invalid metadata, unsupported versions and malf
   );
   const decode = (changes) => decodeRaidReplayFile(JSON.stringify({ ...file, ...changes }));
   assert.deepEqual(decode({ fileVersion: 2 }), { error: 'version' });
-  assert.deepEqual(decode({ tape: { ...tape, version: 38 } }), { error: 'version' });
+  assert.deepEqual(decode({ tape: { ...tape, version: 60 } }), { error: 'version' });
+  assert.deepEqual(decode({ tape: { ...tape, version: RAID_REPLAY_VERSION + 1 } }), {
+    error: 'version',
+  });
   assert.deepEqual(decode({ slot: 4 }), { error: 'format' });
   assert.deepEqual(decode({ outfits: [null] }), { error: 'format' });
   assert.deepEqual(decode({ tape: { ...tape, events: [{ tick: 0, aspect: -1 }] } }), {

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { matchWithRules, legacy } from '../raid-rules-fixtures.mjs';
 import {
   draftBattleLoadout,
   draftPreset,
@@ -182,19 +181,4 @@ test('equipment and skill ranks use the same values on both room peers and in th
   assert.equal(replay.match.runners[0].stats.hp, 273.5);
   replay.seek(tape.durationTicks);
   assert.deepEqual(replay.match.damage, guest.match.damage);
-});
-
-test('v46 uses its rank-one cooldowns and playback keeps the legacy tape valid', async () => {
-  const match = matchWithRules(['hammer', 'kaiken', 'longshot', 'jade'], undefined, [], 46);
-  const tapeRecorder = new RaidReplayRecorder();
-  const solo = new legacy.RaidSimulation(match, new Set([0]), tapeRecorder);
-  assert.ok(solo.dispatch(0, 'cast', { skill: 0 }));
-  assert.equal(match.runners[0].hp, 140);
-  assert.equal(match.runners[0].cooldowns[0], 240);
-  while (!match.result) solo.step();
-  const tape = tapeRecorder.finish(match);
-  assert.ok(isRaidReplayTape(tape));
-  const replay = await createRaidReplayPlayer(tape);
-  replay.seek(tape.durationTicks);
-  assert.deepEqual(replay.match.damage, match.damage);
 });

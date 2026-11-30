@@ -4,13 +4,7 @@
   "categories": { "correctness": "error" },
   "options": { "reportUnusedDisableDirectives": "error" },
   "env": { "builtin": true },
-  "ignorePatterns": [
-    "dist/",
-    "asset-sources/",
-    ".asset-work/",
-    "public/",
-    "src/game/raid/replay/legacy/*.mjs"
-  ],
+  "ignorePatterns": ["dist/", "asset-sources/", ".asset-work/", "public/"],
   "rules": {
     "array-callback-return": "error",
     "default-case-last": "error",

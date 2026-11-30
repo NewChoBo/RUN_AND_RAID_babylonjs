@@ -9,8 +9,8 @@ import {
   type Mesh,
   type Scene,
 } from '@babylonjs/core';
-import { raidGroundPointAfter } from '#game/raid/movement/runner-motion.ts';
-import { raidRunnerHeight } from '#game/raid/movement/raid-view-motion.ts';
+import { raidGroundPointAfter, raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
+
 import { raidVisualRunnerPosition } from '../../../../platform/babylon/raid/arena/raid-ending-view.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { wagonContact } from '#game/raid/arena/wagon.ts';
@@ -161,10 +161,8 @@ export function createHofTurrets(scene: Scene) {
         if (live.has(key) && live.get(key)!.placed !== turret.placed) remove(key);
         const item = live.get(key) ?? spawn(key, skin, turret.slot, turret.placed);
         item.root.position.set(turret.x, 0, turret.z);
-        if (turret.vitals) {
-          item.meters ??= createMeters(item.root, restMuzzles[skin][turret.slot][0] + 0.56);
-          item.meters(turret.vitals, now, turret.placed, r.team === localTeam);
-        }
+        item.meters ??= createMeters(item.root, restMuzzles[skin][turret.slot][0] + 0.56);
+        item.meters(turret.vitals, now, turret.placed, r.team === localTeam);
       }
       for (const shot of r.heroView.turretShots ?? []) {
         effects.shot(shot, now - shot.tick, () =>

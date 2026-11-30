@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { matchWithRules } from '../raid-rules-fixtures.mjs';
+import { RaidMatch } from '../../src/game/raid/raid-match.ts';
+import { attackTiming } from '../../src/content/raid/balance/attack-timing.ts';
 
-function practice(rank = 1, version = 42) {
-  const match = matchWithRules(
-    ['froze', 'longshot', 'flare', 'hammer'],
-    () => 16 / 9,
-    [{ iceShieldRank: rank }],
-    version,
-  );
+function practice(rank = 1) {
+  const match = new RaidMatch(['froze', 'longshot', 'flare', 'hammer'], () => 16 / 9, [
+    { iceShieldRank: rank },
+  ]);
   for (const r of match.runners)
     Object.assign(r, { x: 0, z: -15, brake: 0.4, appliedBrake: 0.4, basic: 9999 });
   return match;
@@ -70,7 +68,7 @@ test('basics and physical skills leave the guard up, expiry is silent, and a kno
   flare.basic = 0;
   assert.ok(match.cast(0, 2));
   assert.ok(match.cast(3, 0));
-  match.step();
+  advance(match, attackTiming.hammer.slamContact);
   assert.ok(froze.hp < 115 && froze.heroView.guardUntil === 60);
   assert.equal(froze.heroView.iceBladesUntil, 0);
   advance(match, 59);
@@ -91,25 +89,4 @@ test('basics and physical skills leave the guard up, expiry is silent, and a kno
   hammer.x = 6;
   advance(match, 151);
   assert.equal(hammer.hp, hp);
-});
-
-test('actual boss lightning triggers the counter and prevents both damage and stun beginning in v42', () => {
-  for (const version of [41, 42]) {
-    const match = practice(1, version);
-    const [froze] = match.runners;
-    froze.z = 6;
-    advance(match, 60);
-    assert.ok(match.cast(0, 2));
-    const hp = froze.hp;
-    while (froze.hp === hp && !froze.heroView.iceBladesUntil && match.tick < 120) match.step();
-    assert.ok(match.tick < 120);
-    if (version === 41) {
-      assert.ok(froze.hp < hp && froze.stunned > 0);
-      assert.equal(froze.heroView.iceBladesUntil, 0);
-    } else {
-      assert.equal(froze.hp, hp);
-      assert.equal(froze.stunned, 0);
-      assert.equal(froze.heroView.iceBladesUntil, match.tick + 90);
-    }
-  }
 });

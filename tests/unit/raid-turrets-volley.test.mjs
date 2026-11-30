@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { matchWithRules } from '../raid-rules-fixtures.mjs';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { RaidDeployables } from '../../src/game/raid/combat/raid-deployables.ts';
 import { heroCatalog } from '../../src/game/raid/heroes/hero-catalog.ts';
-import { raidRunnerHeight, WAGON } from '../../src/game/raid/raid-match.ts';
+import { RaidMatch, raidRunnerHeight, WAGON } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { RAID_HZ, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { wagonContact } from '../../src/game/raid/arena/wagon.ts';
@@ -14,15 +13,9 @@ import {
   raidRunnerPositionAfter,
 } from '../../src/game/raid/movement/runner-motion.ts';
 import { raidMovementInput } from '../../src/game/raid/movement/raid-movement-input.ts';
-import {
-  isSupportedRaidReplayVersion,
-  RAID_HOF_TURRET_LIFETIME_VERSION,
-  RAID_LONGSHOT_ROLLING_SHOT_HEIGHT_VERSION,
-  RAID_PARAPET_MOVEMENT_VERSION,
-} from '../../src/game/raid/replay/legacy/versions.ts';
 
-function arena(roster, version, loadouts = []) {
-  const m = matchWithRules(roster, undefined, loadouts, version);
+function arena(roster, loadouts = []) {
+  const m = new RaidMatch(roster, undefined, loadouts);
   for (const r of m.runners)
     Object.assign(r, { basic: 10000, x: 0, z: 0, brake: 0.4, appliedBrake: 0.4 });
   return m;
@@ -131,7 +124,7 @@ test('Rolling Shot changes direction in flight and each arrow launches from the 
   assert.equal(r.dash, null);
 });
 
-test('steered Rolling Shot can turn away from the parapet and older tapes keep their original path', () => {
+test('steered Rolling Shot can turn away from the parapet', () => {
   const roster = ['longshot', 'hof', 'hammer', 'jade'];
   const turn = (m) => {
     const [r] = m.runners;
@@ -147,8 +140,6 @@ test('steered Rolling Shot can turn away from the parapet and older tapes keep t
   };
   const current = arena(roster);
   assert.ok(turn(current) < RAID_RUN_LIMIT_X - 0.4);
-  const legacy = arena(roster, RAID_PARAPET_MOVEMENT_VERSION);
-  assert.equal(turn(legacy), RAID_RUN_LIMIT_X - 0.06);
 });
 
 test('host and peer resolve Rolling Shot steering and arrow releases on the same ticks', () => {
@@ -266,11 +257,11 @@ test('Remote Detonation originates at each owned turret, applies overlap and bos
   );
   assert.ok(WAGON.z - r.z > 6);
 });
-test('Hof turrets use their own skill ranks, refresh on replacement, and expire without affecting old replays', () => {
+test('Hof turrets use their own skill ranks, refresh on replacement, and expire', () => {
   const roster = ['hof', 'longshot', 'hammer', 'jade'];
   const pos = { x: 0, z: 3 };
   const lifetime = 15 * RAID_HZ;
-  const m = arena(roster, undefined, [{ ranks: [4, 1, 1] }]);
+  const m = arena(roster, [{ ranks: [4, 1, 1] }]);
   const [owner] = m.runners;
   owner.hp = 10000;
   assert.ok(m.cast(0, 0, pos));
@@ -301,15 +292,6 @@ test('Hof turrets use their own skill ranks, refresh on replacement, and expire 
   assert.equal(owner.heroView.turrets.length, 0);
   owner.rage = 100;
   assert.equal(m.cast(0, 3), false);
-
-  const version = RAID_LONGSHOT_ROLLING_SHOT_HEIGHT_VERSION;
-  const legacy = arena(roster, version);
-  legacy.runners[0].hp = 10000;
-  assert.ok(isSupportedRaidReplayVersion(version));
-  assert.ok(legacy.cast(0, 0, pos));
-  advance(legacy, lifetime + 1);
-  assert.equal(legacy.runners[0].heroView.turrets.length, 1);
-  assert.equal(legacy.runners[0].heroView.turrets[0].vitals, undefined);
 });
 
 test('all Hof turrets use the runner bounds for preview and cast, including the exact edge', () => {
@@ -351,12 +333,6 @@ test('all Hof turrets use the runner bounds for preview and cast, including the 
     );
     assert.equal(m.previewSkill(1, 1, outside).status, 'ready'); // Longshot's ranged field.
   }
-
-  const version = RAID_HOF_TURRET_LIFETIME_VERSION;
-  assert.ok(isSupportedRaidReplayVersion(version));
-  const legacy = arena(roster, version);
-  legacy.runners[0].z = RAID_FRONT_Z;
-  assert.ok(legacy.cast(0, 0, { x: 0, z: RAID_FRONT_Z + 0.01 }));
 });
 
 test('a non-Hof deployment participates in combat and expires without a hero-specific hook', (t) => {

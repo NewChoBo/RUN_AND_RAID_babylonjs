@@ -977,7 +977,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
         import('#game/raid/replay/raid-replay-player.ts'),
         import('../replay/raid-replay-playback.ts'),
       ]);
-      const player = await createRaidReplayPlayer(tape);
+      const player = createRaidReplayPlayer(tape);
       if (token !== attempt) return;
       slot = replay.slot;
       const roster = matchLoadingRoster(

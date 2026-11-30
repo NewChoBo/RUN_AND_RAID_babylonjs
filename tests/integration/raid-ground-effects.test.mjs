@@ -1,17 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bossWithRules } from '../raid-rules-fixtures.mjs';
 import { NullEngine, Scene, Vector3 } from '@babylonjs/core';
 import { RaidMatch, raidRespawnTicks, raidRoadTravel } from '../../src/game/raid/raid-match.ts';
 import { createRaidCounterVisual } from '../../src/platform/babylon/raid/arena/raid-counter-visual.ts';
 import {
-  inElectricCell,
   RaidBoss,
   RAID_COUNTERS,
   RAID_ELECTRIC_GRID,
 } from '../../src/game/raid/arena/raid-boss.ts';
 import { RAID_LIGHTNING } from '../../src/content/raid/arena/boss-lightning.ts';
-import { RAID_LEAP_TICKS, ROUND_TICKS } from '../../src/game/raid/raid-rules.ts';
+import { RAID_LEAP_TICKS } from '../../src/game/raid/raid-rules.ts';
 import { createRaidEffects } from '../../src/platform/babylon/raid/effects/raid-effects.ts';
 
 test('an incoming orb keeps its shape at first contact, then its pooled mesh switches to the next skill', (t) => {
@@ -543,127 +541,6 @@ test('electric tells follow road cells and reuse their meshes when switching bet
   draw(counter, 0);
   checkGroundArcs(0);
   assert.equal(scene.meshes.length, 4);
-});
-
-test('straight and zigzag volleys keep their palette while only the leading pillar warning or actual impact cells appear', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
-  const draw = createRaidCounterVisual(scene);
-  const boss = bossWithRules(43);
-  const runners = new RaidMatch().runners;
-  const samples = new Map();
-  for (let tick = 1; tick < ROUND_TICKS; tick++) {
-    boss.step(
-      tick,
-      runners,
-      () => 0,
-      () => {},
-    );
-    const wave = boss.counter;
-    if (!wave) continue;
-    const span = wave.cells.filter((c) => c.row === wave.cells[0].row).length;
-    const key = wave.kind + (wave.zigzag ? '-zigzag' : '-straight') + '-' + span;
-    if (!samples.has(key)) samples.set(key, { first: wave });
-    const sample = samples.get(key);
-    if (wave.startedAt !== sample.first.startedAt) continue;
-    const impacts = wave.cells.filter((cell) => cell.phase === 'impact');
-    if (!sample.warning && !impacts.length && new Set(wave.cells.map((c) => c.row)).size >= 3)
-      sample.warning = wave;
-    if (
-      !sample.mixed &&
-      impacts.some((c) => c.ticks === 1) &&
-      impacts.some((c) => c.ticks > 2) &&
-      wave.cells.some((c) => c.phase === 'warning')
-    )
-      sample.mixed = wave;
-    if (samples.size === 6 && [...samples.values()].every((s) => s.warning && s.mixed)) break;
-  }
-  assert.deepEqual([...samples.keys()].sort(), [
-    'low-straight-1',
-    'low-zigzag-1',
-    'pillar-straight-3',
-    'pillar-straight-5',
-    'pillar-zigzag-3',
-    'pillar-zigzag-5',
-  ]);
-
-  function check(wave, expected) {
-    const subtick = 0.5;
-    draw(wave, subtick);
-    const active = scene.meshes.filter((mesh) => mesh.isEnabled());
-    const pools = active.filter((mesh) => mesh.name.startsWith('wagon electric pool '));
-    const pillars = active.filter((mesh) => mesh.name.startsWith('wagon electric pillar '));
-    function meshesAtCells(meshes, cells) {
-      assert.equal(meshes.length, cells.length);
-      return cells.map((cell) => {
-        const z = cell.z - raidRoadTravel(subtick);
-        const found = meshes.find(
-          (mesh) => mesh.parent.position.x === cell.x && mesh.parent.position.z === z,
-        );
-        assert.ok(found, 'missing effect at column ' + cell.column + ', row ' + cell.row);
-        return found;
-      });
-    }
-    const isPillar = wave.kind === 'pillar';
-    const visible = meshesAtCells(isPillar ? pillars : pools, expected);
-    assert.equal((isPillar ? pools : pillars).length, 0);
-    return visible.map((part, i) => {
-      const { colors3, floats } = part.material.serialize();
-      if (wave.kind === 'pillar') {
-        const cell = expected[i];
-        assert.equal(floats.strike, Number(cell.phase === 'impact'));
-        part.computeWorldMatrix(true);
-        const { minimumWorld, maximumWorld } = part.getBoundingInfo().boundingBox;
-        const { width, depth } = RAID_ELECTRIC_GRID;
-        const z = cell.z - raidRoadTravel(subtick);
-        assert.ok(Math.abs(minimumWorld.x - (cell.x - width / 2)) < 1e-5);
-        assert.ok(Math.abs(maximumWorld.x - (cell.x + width / 2)) < 1e-5);
-        assert.ok(Math.abs(minimumWorld.z - (z - depth / 2)) < 1e-5);
-        assert.ok(Math.abs(maximumWorld.z - (z + depth / 2)) < 1e-5);
-        // The boundary sparks face a safe lane on this row, never the seam between two hazards.
-        const occupied = (x) => expected.some((c) => inElectricCell(c, { x, z: cell.z }));
-        const leftEdge = occupied(minimumWorld.x - 0.001) ? 0 : 1;
-        const rightEdge = occupied(maximumWorld.x + 0.001) ? 0 : 2;
-        assert.equal(floats.bankEdges, leftEdge + rightEdge);
-      }
-      const [r, g, b] = colors3.glowColor;
-      const [cr, cg, cb] = colors3.coreColor;
-      if (wave.zigzag) {
-        assert.ok(g > r && r > b, 'yellow-green branches and pool');
-        assert.ok(cr > cb && cg > cb && cr > r, 'pale yellow flash');
-      } else {
-        assert.deepEqual([r, g, b], [0.12, 0.48, 1]);
-        assert.deepEqual([cr, cg, cb], [0.78, 0.96, 1]);
-      }
-      return floats.strength;
-    });
-  }
-  function checkVolley({ first, warning, mixed }) {
-    assert.ok(warning && mixed);
-    assert.equal(new Set(first.cells.map((c) => c.row)).size, 1);
-    check(first, first.cells);
-    // Select by warning deadline and impact phase, independently of mesh allocation order.
-    const deadline = Math.min(...warning.cells.map((cell) => cell.ticks));
-    const lead = warning.cells.filter((cell) => cell.ticks === deadline);
-    const ground = first.kind === 'low';
-    const warningStrengths = check(warning, ground ? warning.cells : lead);
-    const impact = mixed.cells.filter((cell) => cell.phase === 'impact');
-    assert.ok(new Set(impact.map((cell) => cell.row)).size > 1);
-    const visible = ground ? mixed.cells : impact;
-    const strengths = check(mixed, visible);
-    const peak = strengths[visible.findIndex((c) => c.phase === 'impact' && c.ticks > 2)];
-    const afterglow = strengths[visible.findIndex((c) => c.phase === 'impact' && c.ticks === 1)];
-    assert.ok(Math.max(...warningStrengths) < afterglow && afterglow < peak);
-  }
-  for (const sample of samples.values()) checkVolley(sample);
-  const meshes = [...scene.meshes];
-  const materials = [...scene.materials];
-  draw(null, 0);
-  assert.ok(scene.meshes.every((mesh) => !mesh.isEnabled()));
-  for (const sample of [...samples.values()].reverse()) checkVolley(sample);
-  assert.deepEqual(scene.meshes, meshes);
-  assert.deepEqual(scene.materials, materials);
 });
 
 test('road formations show every pillar in the next simultaneous tell and leave the gate open beside live strikes', (t) => {

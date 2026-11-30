@@ -201,15 +201,7 @@ export function raidRespawnProtected(
 ) {
   return tick < (target?.respawnInvulnerableUntil ?? 0);
 }
-export const RAID_VIEW_MOTION = Symbol('raid view motion');
-export interface RaidViewMotion {
-  raidRunnerHeight(runner: RaidRunner, subtick?: number): number;
-  raidRunnerPositionAfter(runner: RaidRunner, ticks: number): RaidPoint;
-  raidMovementFacing(runner: RaidRunner): number;
-}
-
 export type RaidRunner = Readonly<Omit<Runner, 'cooldowns'>> & {
-  readonly [RAID_VIEW_MOTION]?: RaidViewMotion;
   readonly cooldowns: readonly number[];
 };
 export interface RaidTraining {

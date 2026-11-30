@@ -1,4 +1,4 @@
-import type { RaidDeployable, RaidDeployableVitals } from '../../combat/raid-deployables.ts';
+import type { RaidDeployable } from '../../combat/raid-deployables.ts';
 import type { RaidPoint, RaidTarget } from '../../raid-view.ts';
 
 export type TurretSlot = 0 | 1 | 2;
@@ -26,7 +26,4 @@ export interface HofTurretDetails {
   shot?: HofTurretShot;
 }
 
-export interface HofTurret extends Omit<RaidDeployable, 'vitals' | 'removed'>, HofTurretDetails {
-  /** Replays from before v60 have no turret health or expiration. */
-  readonly vitals?: RaidDeployableVitals;
-}
+export interface HofTurret extends Omit<RaidDeployable, 'removed'>, HofTurretDetails {}

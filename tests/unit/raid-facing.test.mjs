@@ -1,26 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { legacy, matchWithRules } from '../raid-rules-fixtures.mjs';
-import {
-  raidActiveAction,
-  raidAimFacing,
-  raidFacing,
-} from '../../src/game/raid/movement/raid-facing.ts';
+import { raidAimFacing, raidFacing } from '../../src/game/raid/movement/raid-facing.ts';
 import {
   raidMovementInput,
   raidSteeringYaw,
 } from '../../src/game/raid/movement/raid-movement-input.ts';
-import { raidRoadTravel } from '../../src/game/raid/raid-match.ts';
+import { RaidMatch, raidRoadTravel } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { RAID_HZ, RAID_LOCOMOTION, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
-import {
-  RAID_PASSIVES_VERSION,
-  RAID_REVERSE_MOVEMENT_VERSION,
-  RAID_STEERING_CAST_VERSION,
-} from '../../src/game/raid/replay/legacy/versions.ts';
 
-function arena(hero, rulesVersion) {
-  const match = matchWithRules([hero, 'alice', 'hammer', 'longshot'], undefined, [], rulesVersion);
+function arena(hero) {
+  const match = new RaidMatch([hero, 'alice', 'hammer', 'longshot']);
   for (const r of match.runners)
     Object.assign(r, { x: 0, z: 0, brake: 0.4, appliedBrake: 0.4, basic: 1000 });
   return match;
@@ -147,50 +137,6 @@ test('the automatic basic attack still picks the target ahead while WALK is held
   match.step();
   const attack = match.actions.find((cue) => cue.slot === 0 && cue.skill === 'basic');
   assert.ok(attack && attack.to.z > attack.from.z);
-});
-
-test('version 50 keeps the recorded backward walk when restoring its inputs', () => {
-  const match = arena('longshot', RAID_REVERSE_MOVEMENT_VERSION);
-  const archer = match.runners[0];
-  assert.ok(match.move(0, 0, 1, true));
-  for (let i = 0; i < 10; i++) match.step();
-  const start = archer.z;
-  for (let i = 0; i < RAID_HZ; i++) match.step();
-  assert.ok(archer.z + raidRoadTravel(RAID_HZ) < start);
-  assert.equal(legacy.raidMovementFacing(archer), Math.PI);
-});
-
-test('version 49 keeps braking and Longshot’s directional E', () => {
-  const match = arena('longshot', RAID_STEERING_CAST_VERSION);
-  const archer = match.runners[0];
-  assert.ok(match.move(0, 0, 1, true));
-  for (let i = 0; i < 10; i++) match.step();
-  const start = archer.z;
-  for (let i = 0; i < RAID_HZ; i++) match.step();
-  assert.ok(archer.z + raidRoadTravel(RAID_HZ) > start);
-  assert.equal(raidFacing(archer), 0);
-  assert.ok(match.cast(0, 2, { dx: 0, dz: -1 }));
-  assert.equal(raidFacing(archer), Math.PI);
-});
-
-test('version 48 Full Moon follows a backward Q or W through its final pose', () => {
-  for (const [skill, duration] of [
-    [0, 30],
-    [1, 38],
-  ]) {
-    for (const ticks of [17, duration - 1, duration]) {
-      const m = arena('kaiken', RAID_PASSIVES_VERSION),
-        r = m.runners[0];
-      assert.ok(m.cast(0, skill, { dx: 0, dz: -1 }));
-      for (let i = 0; i < ticks; i++) m.step();
-      const expected = ticks < duration ? Math.PI : 0;
-      assert.equal(raidFacing(r, raidActiveAction(m.actions, r.slot, m.tick)), expected);
-      assert.ok(m.cast(0, 2));
-      assert.equal(raidFacing(r), expected);
-      while (r.dash) m.step();
-      assert.equal(m.actions.findLast((a) => a.slot === 0 && a.phase === 'spin').facing, expected);
-    }
-  }
 });
 
 test('a host and peer follow held steering for E after a W in the opposite direction', () => {

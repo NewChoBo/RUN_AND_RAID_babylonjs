@@ -8,9 +8,9 @@
 
 ## 2. 규칙 버전별 리플레이 기준
 
-리플레이는 규칙 버전과 입력을 저장한다. v39~60의 시뮬레이터는 커밋 `e8e6b2b`를 기준으로 보스·봇·캐릭터 수치까지 묶어 보존한다. 최신 리플레이는 현재 게임 규칙을 쓰고 이전 리플레이는 재생을 요청할 때 과거 시뮬레이터를 가져온다. 기존 기록의 종료 점수와 되감기, v60의 분리 전후 경기 상태를 비교한다. [녹화 형식](../src/game/raid/replay/raid-replay.ts) · [재생기](../src/game/raid/replay/raid-replay-player.ts) · [회귀 테스트](../tests/integration/raid-replay.test.mjs)
+리플레이는 규칙 버전과 입력을 저장하며 현재 경기 버전에서 재생할 수 있다. 브라우저에 저장된 이전 버전의 경기 요약은 경기 기록에 표시한다. 공유한 구버전 파일은 지원하지 않는 버전으로 안내한다. [녹화 형식](../src/game/raid/replay/raid-replay.ts) · [재생기](../src/game/raid/replay/raid-replay-player.ts) · [회귀 테스트](../tests/integration/raid-replay.test.mjs)
 
-전투 규칙이나 봇 판단을 변경할 때는 배포된 버전이 과거 시뮬레이터에 들어 있는지 확인하고 `RAID_RULES_VERSION`을 올린다. 빠진 버전은 배포 커밋에서 `node tools/build/freeze-raid-replay.js <revision> <snapshot.mjs>`로 생성하고 지원 버전 및 재생기에 등록한다. v60은 이미 보존돼 있다. 외부 전투 설정을 도입할 때는 경기 시작 시 설정 버전을 고정하고 공유 파일에도 기록한다. [버전 목록](../src/game/raid/replay/legacy/versions.ts)
+전투 판정이나 봇 결정에 영향을 주는 변경에서는 `RAID_RULES_VERSION`을 올린다. 기존 리플레이를 재현해야 하면 해당 규칙을 사용하던 Git 리비전으로 실행한다. 외부 전투 설정을 도입할 때는 경기 시작 시 설정 버전을 고정하고 공유 파일에도 기록한다. [경기 버전](../src/game/raid/raid-version.ts)
 
 ## 설치물
 

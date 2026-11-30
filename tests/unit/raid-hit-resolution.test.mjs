@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { matchWithRules } from '../raid-rules-fixtures.mjs';
 import { RaidHitResolution } from '../../src/game/raid/combat/hit-resolution.ts';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { HEROES, RaidMatch, RAID_HZ, WAGON_HP } from '../../src/game/raid/raid-match.ts';
 import { RaidBoss } from '../../src/game/raid/arena/raid-boss.ts';
-import { RAID_LOADOUT_VERSION } from '../../src/game/raid/replay/legacy/versions.ts';
 import { raidImpactCameraLift } from '../../src/features/raid/combat-feedback/raid-camera-impact.ts';
 import { raidPawnConditions } from '../../src/game/raid/combat/raid-pawn-feedback.ts';
 
@@ -110,16 +108,16 @@ test('equipment armor applies and skill lifesteal counts only HP lost after abso
   assert.equal(kaiken.hp - hp, 3);
 });
 
-function stageDefenseFight(heroes, { loadouts, rulesVersion } = {}) {
-  const match = matchWithRules(heroes, undefined, loadouts, rulesVersion);
+function stageDefenseFight(heroes, { loadouts } = {}) {
+  const match = new RaidMatch(heroes, undefined, loadouts);
   for (const r of match.runners)
     Object.assign(r, { x: 0, z: -10, brake: 0.4, appliedBrake: 0.4, basic: 1000 });
   return match;
 }
 
 test('Holy Armor protects Theresa and living teammates up to 12 metres against magic', () => {
-  function hitWard({ support = 'theresa', distance = 12, knockedOut = false, rulesVersion } = {}) {
-    const match = stageDefenseFight([support, 'longshot', 'flare', 'jade'], { rulesVersion });
+  function hitWard({ support = 'theresa', distance = 12, knockedOut = false } = {}) {
+    const match = stageDefenseFight([support, 'longshot', 'flare', 'jade']);
     const [source] = match.runners;
     Object.assign(source, { x: 0, z: -10 - distance, respawn: knockedOut ? 150 : 0 });
     assert.ok(match.cast(2, 1));
@@ -133,12 +131,7 @@ test('Holy Armor protects Theresa and living teammates up to 12 metres against m
   const expected = (hit, bonus) =>
     raidChampionDamage('longshot', 'magic', hit.beforeDefense, { magicResistance: bonus });
   assert.equal(protectedHit.afterDefense, expected(protectedHit, 8));
-  for (const options of [
-    { distance: 12.01 },
-    { knockedOut: true },
-    { support: 'airi' },
-    { rulesVersion: RAID_LOADOUT_VERSION },
-  ]) {
+  for (const options of [{ distance: 12.01 }, { knockedOut: true }, { support: 'airi' }]) {
     const hit = hitWard(options);
     assert.equal(hit.afterDefense, expected(hit, 0));
     assert.ok(hit.afterDefense > protectedHit.afterDefense);
@@ -170,10 +163,9 @@ test('Holy Armor protects Theresa and living teammates up to 12 metres against m
 });
 
 test('Flower Grace uses equipped power and stacks with gear and Holy Armor', () => {
-  function exchange(fighter, rulesVersion) {
+  function exchange(fighter) {
     const match = stageDefenseFight(['theresa', fighter, 'flare', 'jade'], {
       loadouts: [{}, { gear: 'kaikenSet' }],
-      rulesVersion,
     });
     assert.ok(match.cast(1, 1, 2));
     assert.ok(match.cast(2, 1));
@@ -182,8 +174,8 @@ test('Flower Grace uses equipped power and stacks with gear and Holy Armor', () 
     const ally = match.runners[1];
     const equipmentResistance = ally.modifiers.magicResistance;
     assert.ok(ally.stats.power > HEROES[fighter].power);
-    const passive = fighter === 'freesia' && rulesVersion !== RAID_LOADOUT_VERSION ? 6.7 : 0;
-    const aura = rulesVersion !== RAID_LOADOUT_VERSION ? 8 : 0;
+    const passive = fighter === 'freesia' ? 6.7 : 0;
+    const aura = 8;
     assert.equal(
       magic.afterDefense,
       raidChampionDamage(fighter, 'magic', magic.beforeDefense, {
@@ -197,15 +189,13 @@ test('Flower Grace uses equipped power and stacks with gear and Holy Armor', () 
   }
 
   const current = exchange('freesia');
-  assert.ok(current < exchange('freesia', RAID_LOADOUT_VERSION));
   assert.ok(current < exchange('bird'));
 });
 
 test('Magnus gains two seconds of barrier scaled to max HP when switching either stance', () => {
-  function changeStance(loadouts, rulesVersion) {
+  function changeStance(loadouts) {
     const match = stageDefenseFight(['magnus', 'longshot', 'flare', 'jade'], {
       loadouts,
-      rulesVersion,
     });
     const [magnus] = match.runners;
     magnus.hp = 20;
@@ -220,7 +210,6 @@ test('Magnus gains two seconds of barrier scaled to max HP when switching either
 
   assert.equal(changeStance([]), 8);
   assert.equal(changeStance([{ gear: 'darkKnight' }]), 12);
-  assert.equal(changeStance([{ gear: 'darkKnight' }], RAID_LOADOUT_VERSION), 10);
 });
 
 test('Steadfast adds armor per living rival within six metres and excludes the wagon', () => {

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { matchWithRules, featureForMatch } from '../raid-rules-fixtures.mjs';
 import {
   RaidMatch,
   HEROES,
@@ -30,21 +29,16 @@ import { RAID_FRONT_Z, RAID_REAR_Z } from '../../src/game/raid/movement/runner-m
 import { distance, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { wagonContact, wagonCenter, wagonSectorContact } from '../../src/game/raid/arena/wagon.ts';
 import { RAID_BASIC_HALF_ANGLE } from '../../src/game/raid/movement/raid-sight.ts';
-import {
-  RAID_BOSS_PATTERN_VERSION,
-  RAID_PASSIVES_VERSION,
-  RAID_REFLECTING_LIGHTNING_VERSION,
-  RAID_WALK_FORWARD_VERSION,
-} from '../../src/game/raid/replay/legacy/versions.ts';
 import { chainSlash } from '../../src/game/raid/characters/rildin/tuning.ts';
+import { createRaidFeature } from '../../src/game/raid/session/raid-feature.ts';
 import { GameSession } from '../../src/game/session/game-session.ts';
 
 function advance(match, ticks) {
   for (let i = 0; i < ticks; i++) match.step();
 }
-function battle(hero, playerAspect, rulesVersion) {
-  const match = matchWithRules(hero, playerAspect, [], rulesVersion);
-  const session = new GameSession([featureForMatch(match)]);
+function battle(hero, playerAspect) {
+  const match = new RaidMatch(hero, playerAspect);
+  const session = new GameSession([createRaidFeature(match)]);
   for (const r of match.runners) session.addPlayer(String(r.slot), { slot: r.slot });
   const send = (slot, action, payload) =>
     session.dispatch(String(slot), { kind: 'raid.' + action, payload }).ok;
@@ -191,27 +185,6 @@ test('Chain Slash previews the same frontal, ground-level targets that it hits',
       before - rival.hp,
       hits * raidChampionDamage(rival.hero, 'physical', HEROES.rildin.power),
     );
-  }
-});
-
-test('Rildin keeps the original Chain Slash motion and facing when replaying prior rules', () => {
-  for (const version of [RAID_BOSS_PATTERN_VERSION, RAID_PASSIVES_VERSION]) {
-    const { match, send } = battle(['rildin', 'jade', 'hammer', 'alice'], undefined, version);
-    const [runner, , behind, ahead] = match.runners;
-    for (const r of match.runners) Object.assign(r, { x: 0, z: 0, basic: 1000 });
-    behind.z = -3;
-    ahead.z = 3;
-    runner.appliedBrake = 1;
-    assert.ok(send(0, 'move', { side: -1, brake: 1, retreat: true }));
-    assert.ok(send(0, 'cast', { skill: 0 }));
-    const rearward = version === RAID_BOSS_PATTERN_VERSION;
-    assert.equal(match.actions.at(-1).facing, rearward ? Math.PI : undefined);
-    assert.equal(runner.dash, null);
-    runner.basic = 1000;
-    match.step();
-    assert.ok(runner.x < 0 && runner.z < 0);
-    assert.equal(behind.hp < behind.stats.hp, rearward);
-    assert.equal(ahead.hp < ahead.stats.hp, !rearward);
   }
 });
 
@@ -433,70 +406,6 @@ test('Full Moon follows steering and sweeps once on natural arrival', () => {
   assert.ok(r.x > endOfSpin.x && r.z > endOfSpin.z);
 });
 
-for (const [hero, reach, ticks] of [
-  ['kaiken', 7.5, 18],
-  ['rildin', 3, 6],
-  ['swift', 3, 6],
-  ['hammer', 10, RAID_LEAP_TICKS],
-]) {
-  test(`${hero} travels the legacy skill distance in every direction regardless of steering or brake`, () => {
-    for (const [dx, dz] of [
-      [0, -1],
-      [0, 1],
-      [1, 0],
-      [-0.6, -0.8],
-    ]) {
-      for (const brake of [0, 0.5, 1]) {
-        const { match, send } = battle(hero, undefined, RAID_PASSIVES_VERSION);
-        const [r] = match.runners;
-        for (const runner of match.runners) runner.basic = 90;
-        // Start each run with enough clear road for the entire intended trajectory.
-        r.x = (-dx * reach) / 2;
-        r.z = -3;
-        const origin = { x: r.x, z: r.z };
-        assert.ok(send(0, 'move', { side: 1, brake }));
-        switch (hero) {
-          case 'kaiken':
-            assert.ok(send(0, 'cast', { skill: 0, dx, dz }));
-            assert.ok(send(0, 'cast', { skill: 2 }));
-            break;
-          case 'rildin':
-            assert.ok(send(0, 'cast', { skill: 2, dx, dz }));
-            break;
-          case 'swift': {
-            const target = match.runners[2];
-            target.x = origin.x + dx * (reach + 0.85);
-            target.z = origin.z + dz * (reach + 0.85);
-            assert.ok(send(0, 'cast', { skill: 1, target: target.slot }));
-            break;
-          }
-          case 'hammer':
-            assert.ok(
-              send(0, 'cast', { skill: 1, x: origin.x + dx * reach, z: origin.z + dz * reach }),
-            );
-            break;
-        }
-        for (let age = 0; age < ticks; age++) {
-          const predicted = raidRunnerPositionAfter(r, 0.5);
-          match.step();
-          for (const [point, elapsed] of [
-            [predicted, age + 0.5],
-            [r, age + 1],
-          ]) {
-            assert.ok(Math.abs(point.x - origin.x - (dx * reach * elapsed) / ticks) < 1e-8);
-            const roadTravel = hero === 'kaiken' ? 0 : raidRoadTravel(elapsed);
-            assert.ok(
-              Math.abs(point.z - origin.z + roadTravel - (dz * reach * elapsed) / ticks) < 1e-8,
-            );
-          }
-        }
-        assert.equal(r.dash, null);
-        assert.equal(r.leap, null);
-      }
-    }
-  });
-}
-
 test('forward dashes and blinks respect the running limit even when the targeted boss is farther ahead', () => {
   assert.equal(RAID_FRONT_Z, WAGON.z - 1.6);
   for (const [hero, skill, input] of [
@@ -555,36 +464,6 @@ test('Rildin and Kaiken can dash sideways with steering while touching the front
   }
 });
 
-test('a diagonal dash stops its body where its chase-frame path first touches either edge', () => {
-  for (const side of [-1, 1]) {
-    for (const sideGap of [0.1, 0.45]) {
-      const { match } = battle('rildin', undefined, RAID_PASSIVES_VERSION);
-      const runner = match.runners[0];
-      const { runLimitX } = runner;
-      const start = { x: side * (runLimitX - sideGap), z: RAID_FRONT_Z - 0.1 };
-      Object.assign(runner, start);
-      const direction = { dx: side * 0.6, dz: 0.8 };
-      const range = match.skillRange(0, 2).range;
-      const aim = { x: start.x + direction.dx * range, z: start.z + direction.dz * range };
-      const preview = match.previewSkill(0, 2, aim);
-      assert.equal(preview.status, 'ready');
-      assert.deepEqual(preview.point, aim);
-      const dx = direction.dx * range;
-      const dz = direction.dz * range - raidRoadTravel(preview.dash.ticks);
-      const fraction = Math.min(sideGap / Math.abs(dx), (RAID_FRONT_Z - start.z) / dz);
-      const end = { x: start.x + dx * fraction, z: start.z + dz * fraction };
-      assert.ok(distance(preview.dash.end, end) < 1e-8);
-      assert.ok(match.cast(0, 2, direction));
-      while (runner.dash) {
-        const mid = raidRunnerPositionAfter(runner, 0.5);
-        assert.ok(Math.abs(mid.x) <= runLimitX + 1e-8 && mid.z <= RAID_FRONT_Z + 1e-8);
-        match.step();
-      }
-      assert.ok(distance(runner, end) < 1e-8);
-    }
-  }
-});
-
 test('Hammer can aim beside the wagon and only damages it when the landing area overlaps the hull', () => {
   for (const [x, frontGap, hitsBoss] of [
     [0, 0, true],
@@ -617,41 +496,36 @@ test('Hammer can aim beside the wagon and only damages it when the landing area 
   }
 });
 
-for (const [version, hitsLanding] of [
-  [undefined, true],
-  [RAID_WALK_FORWARD_VERSION, false],
-]) {
-  test(`Hammer hits ${hitsLanding ? 'his actual landing' : 'the selected tile under v51 replay rules'}`, () => {
-    const { match, send } = battle('hammer', undefined, version);
-    const [hammer, , impactRival, bodyRival] = match.runners;
-    for (const runner of match.runners) runner.basic = 90;
-    Object.assign(hammer, { x: 0, z: RAID_FRONT_Z - 1 });
-    const request = { x: 0, z: hammer.z + 13 };
-    const impact = { x: request.x, z: request.z - raidRoadTravel(RAID_LEAP_TICKS) };
-    // Keep both collision probes fixed for the entire leap, including the one past the movement edge.
-    Object.assign(impactRival, impact, { stunned: RAID_LEAP_TICKS + 1 });
-    Object.assign(bodyRival, { x: 0, z: RAID_FRONT_Z, stunned: RAID_LEAP_TICKS + 1 });
-    const tooFar = { x: request.x, z: request.z + 0.01 };
-    assert.equal(match.previewSkill(0, 1, tooFar).status, 'outOfRange');
-    assert.equal(send(0, 'cast', { skill: 1, ...tooFar }), false);
-    assert.equal(hammer.cooldowns[1], 0);
-    assert.ok(Math.abs(match.previewSkill(0, 1, request).distance - 13) < 1e-8);
-    assert.ok(send(0, 'cast', { skill: 1, ...request }));
-    advance(match, RAID_LEAP_TICKS - 1);
-    for (const rival of [impactRival, bodyRival]) assert.equal(rival.hp, HEROES[rival.hero].hp);
-    match.step();
-    assert.equal(hammer.z, RAID_FRONT_Z);
-    const [struck, safe] = hitsLanding ? [bodyRival, impactRival] : [impactRival, bodyRival];
-    assert.ok(struck.hp < HEROES[struck.hero].hp);
-    assert.equal(struck.launchDuration, RAID_HZ);
-    assert.equal(safe.hp, HEROES[safe.hero].hp);
-    assert.equal(safe.launchDuration, 0);
-    assert.deepEqual(
-      match.actions.find((cue) => cue.slot === 0 && cue.skill === 1).to,
-      hitsLanding ? { x: hammer.x, z: hammer.z } : impact,
-    );
+test('Hammer hits his actual landing', () => {
+  const { match, send } = battle('hammer');
+  const [hammer, , impactRival, bodyRival] = match.runners;
+  for (const runner of match.runners) runner.basic = 90;
+  Object.assign(hammer, { x: 0, z: RAID_FRONT_Z - 1 });
+  const request = { x: 0, z: hammer.z + 13 };
+  const impact = { x: request.x, z: request.z - raidRoadTravel(RAID_LEAP_TICKS) };
+  // Keep both collision probes fixed for the entire leap, including the one past the movement edge.
+  Object.assign(impactRival, impact, { stunned: RAID_LEAP_TICKS + 1 });
+  Object.assign(bodyRival, { x: 0, z: RAID_FRONT_Z, stunned: RAID_LEAP_TICKS + 1 });
+  const tooFar = { x: request.x, z: request.z + 0.01 };
+  assert.equal(match.previewSkill(0, 1, tooFar).status, 'outOfRange');
+  assert.equal(send(0, 'cast', { skill: 1, ...tooFar }), false);
+  assert.equal(hammer.cooldowns[1], 0);
+  assert.ok(Math.abs(match.previewSkill(0, 1, request).distance - 13) < 1e-8);
+  assert.ok(send(0, 'cast', { skill: 1, ...request }));
+  advance(match, RAID_LEAP_TICKS - 1);
+  for (const rival of [impactRival, bodyRival]) assert.equal(rival.hp, HEROES[rival.hero].hp);
+  match.step();
+  assert.equal(hammer.z, RAID_FRONT_Z);
+  const [struck, safe] = [bodyRival, impactRival];
+  assert.ok(struck.hp < HEROES[struck.hero].hp);
+  assert.equal(struck.launchDuration, RAID_HZ);
+  assert.equal(safe.hp, HEROES[safe.hero].hp);
+  assert.equal(safe.launchDuration, 0);
+  assert.deepEqual(match.actions.find((cue) => cue.slot === 0 && cue.skill === 1).to, {
+    x: hammer.x,
+    z: hammer.z,
   });
-}
+});
 
 test('Hammer bots lead the wagon with a ground target beyond the running edge, up to their cast range', () => {
   for (const [startZ, canHit] of [
@@ -1093,7 +967,7 @@ test('a runner can hold a 56 m rear gap, then close with the wagon and attack it
 });
 test('leaps and backward dashes stop at the rear edge as the wagon moves', () => {
   for (const hero of ['hammer', 'rildin']) {
-    const { match } = battle(hero, undefined, RAID_PASSIVES_VERSION);
+    const { match } = battle(hero);
     const r = match.runners[0];
     r.z = RAID_REAR_Z;
     if (hero === 'hammer') {
@@ -1104,7 +978,8 @@ test('leaps and backward dashes stop at the rear edge as the wagon moves', () =>
       assert.ok(match.cast(0, 1, requested));
     } else {
       r.z += 1;
-      assert.ok(match.cast(0, 2, { dx: 0, dz: -1 }));
+      assert.ok(match.move(0, 0, 1, true));
+      assert.ok(match.cast(0, 2));
     }
     const ticks = r.dash?.ticks ?? RAID_LEAP_TICKS;
     for (let i = 0; i < ticks; i++) {
@@ -1114,7 +989,7 @@ test('leaps and backward dashes stop at the rear edge as the wagon moves', () =>
     assert.ok(Math.abs(r.z - RAID_REAR_Z) < 1e-8);
     if (hero === 'hammer') {
       const cue = match.actions.find((action) => action.slot === r.slot && action.skill === 1);
-      assert.equal(cue.to.z, RAID_REAR_Z - 10 - raidRoadTravel(ticks));
+      assert.equal(cue.to.z, RAID_REAR_Z);
     }
   }
 });
@@ -1147,22 +1022,17 @@ test('each runner opens fire as the wagon crosses the radius of their basic atta
   }
 });
 test('held steering reaches both widened lateral limits and releases inward immediately', () => {
-  for (const [version, expected] of [
-    [undefined, RAID_RUN_LIMIT_X],
-    [RAID_REFLECTING_LIGHTNING_VERSION, 6.6],
-  ]) {
-    for (const side of [-1, 1]) {
-      const { match, send } = battle('rildin', undefined, version);
-      const runner = match.runners[0];
-      runner.x = 0;
-      assert.ok(send(0, 'move', { side, brake: 0.4 }));
-      advance(match, 70);
-      assert.equal(runner.x, side * expected);
-      assert.equal(raidRunnerPositionAfter(runner, 0.5).x, runner.x);
-      assert.ok(send(0, 'move', { side: -side, brake: 0.4 }));
-      match.step();
-      assert.ok(Math.abs(runner.x) < expected);
-    }
+  for (const side of [-1, 1]) {
+    const { match, send } = battle('rildin');
+    const runner = match.runners[0];
+    runner.x = 0;
+    assert.ok(send(0, 'move', { side, brake: 0.4 }));
+    advance(match, 70);
+    assert.equal(runner.x, side * RAID_RUN_LIMIT_X);
+    assert.equal(raidRunnerPositionAfter(runner, 0.5).x, runner.x);
+    assert.ok(send(0, 'move', { side: -side, brake: 0.4 }));
+    match.step();
+    assert.ok(Math.abs(runner.x) < RAID_RUN_LIMIT_X);
   }
 });
 

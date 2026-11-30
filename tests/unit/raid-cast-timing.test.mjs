@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { matchWithRules } from '../raid-rules-fixtures.mjs';
+import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { attackTiming } from '../../src/content/raid/balance/attack-timing.ts';
 
 function advanceTo(match, tick) {
   while (match.tick < tick) match.step();
 }
 
-function lineup(version) {
-  const match = matchWithRules(['hammer', 'jade', 'rend', 'bastion'], undefined, [], version);
+function lineup() {
+  const match = new RaidMatch(['hammer', 'jade', 'rend', 'bastion']);
   for (const runner of match.runners)
     Object.assign(runner, { basic: 300, brake: 0.4, appliedBrake: 0.4 });
   const [hammer, ally, target, splash] = match.runners;
@@ -63,7 +63,7 @@ test('an adjacent target can be hit during follow-through, once the released ham
   assert.ok(match.tick < attackTiming.hammer.throwEnd);
 });
 
-test('an interrupted throw never spawns a projectile and v44 replays keep their cast-time hit', () => {
+test('an interrupted throw never spawns a projectile', () => {
   const { match, hammer, target } = lineup();
   assert.ok(match.cast(hammer.slot, 3, target.slot));
   advanceTo(match, 5);
@@ -72,12 +72,6 @@ test('an interrupted throw never spawns a projectile and v44 replays keep their 
   assert.equal(match.actions[0].cancelledAt, 6);
   assert.deepEqual(match.homingShots, []);
   assert.deepEqual(match.healthChanges, []);
-
-  const old = lineup(44);
-  assert.ok(old.match.cast(0, 3, old.target.slot));
-  old.match.step();
-  assert.equal(old.target.stunned, 45);
-  assert.deepEqual(old.match.homingShots, []);
 });
 
 test('Hammer slam checks its circle at the downswing, and a basic misses a target that leaves reach', () => {
@@ -112,8 +106,8 @@ const qProjectiles = [
   ['froze', attackTiming.froze.lanceRelease, [3, 9], [30, 0]],
 ];
 
-function castQ(hero, metres, version) {
-  const match = matchWithRules([hero, 'jade', 'rend', 'bastion'], undefined, [], version);
+function castQ(hero, metres) {
+  const match = new RaidMatch([hero, 'jade', 'rend', 'bastion']);
   for (const runner of match.runners)
     Object.assign(runner, { basic: 300, brake: 0.4, appliedBrake: 0.4, x: 0, z: -15 });
   const target = match.runners[2];
@@ -147,7 +141,7 @@ test('fireball, dark orb and ice lance start at the release frame and deal damag
   }
 });
 
-test('an unreleased Q is interrupted by stun and rule 45 replays still launch without a windup', () => {
+test('an unreleased Q is interrupted by stun', () => {
   for (const [hero, release] of qProjectiles) {
     const { match } = castQ(hero, 7);
     advanceTo(match, release - 1);
@@ -155,9 +149,5 @@ test('an unreleased Q is interrupted by stun and rule 45 replays still launch wi
     advanceTo(match, release + 12);
     assert.equal(match.actions[0].cancelledAt, release, hero);
     assert.equal(match.healthChanges.length, 0, hero);
-
-    const legacy = castQ(hero, 7, 45).match;
-    assert.equal(legacy.projectiles.length + legacy.homingShots.length, 1, hero);
-    assert.equal(legacy.actions[0].releaseTick, undefined, hero);
   }
 });
