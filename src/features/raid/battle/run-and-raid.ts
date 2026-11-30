@@ -46,7 +46,12 @@ import { RaidReplayTimelineRecorder } from '#game/raid/replay/raid-replay-timeli
 
 export function prepareRaid(showStartupError: (error: unknown) => void) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
-  let course: Awaited<ReturnType<typeof openRaidCourse>>;
+  type RaidCourse = Awaited<ReturnType<typeof openRaidCourse>>;
+  let course: RaidCourse | undefined;
+  function activeCourse(): RaidCourse {
+    if (!course) throw new Error('Raid course is not ready');
+    return course;
+  }
   const preferences = device.get();
   const frameRate = new RenderFps();
   const audio = createRaidAudio();
@@ -160,7 +165,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     hud.setChatAvailable(!!round);
     updatePauseControls();
     syncCanvasInput(true);
-    course.startRendering(renderFrame);
+    activeCourse().startRendering(renderFrame);
   }
   function resume() {
     if (!round && !playableViewport.matches) return;
@@ -206,7 +211,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       countdownMs = Math.max(0, countdownMs - (performance.now() - previous));
     state = 'paused';
     audio.suspend();
-    course.stopRendering(renderFrame);
+    activeCourse().stopRendering(renderFrame);
     hud.hidePerformance();
     hud.showSettings(false);
     canvas.inert = true;
@@ -312,7 +317,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   function showResultSheet() {
     if (state !== 'ending') return;
     state = 'finished';
-    course.stopRendering(renderFrame);
+    activeCourse().stopRendering(renderFrame);
     hud.showResult(match, slot, !!round, matchOutfits);
   }
   function renderEnding(now: number) {
@@ -326,6 +331,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     if (elapsedMs >= resultBannerMs && previous - endingStartedAt < resultBannerMs)
       hud.hideEndingBanner();
     const elapsedTicks = (elapsedMs * RAID_HZ) / 1000;
+    const course = activeCourse();
     course.renderEnding(
       match,
       elapsedTicks,
@@ -344,7 +350,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     previous = now;
   }
   // Prepare the arena before joining Photon so renderer startup cannot delay an online round.
-  let preparing: Promise<void> | undefined;
+  let preparing: { controller: AbortController; ready: Promise<RaidCourse> } | undefined;
   async function prepareCourse({
     roster,
     replay = false,
@@ -356,7 +362,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     trainingHero?: RaidHero;
     background?: boolean;
   } = {}) {
-    if (course && !roster && !trainingHero) return true;
+    if (course && !roster && !trainingHero) return course;
     const token = attempt;
     state = 'loading';
     audio.music.stop();
@@ -370,21 +376,16 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     const showUntil = performance.now() + 850;
     let cutoff: number | undefined;
     try {
-      const courseReady = course
-        ? undefined
-        : (preparing ??= loadCourse().finally(() => {
-            preparing = undefined;
-          }));
       const heroes =
         roster?.map((seat) => seat.hero) ??
         (trainingHero ? RaidMatch.trainingRoster(trainingHero) : []);
-      await Promise.all([courseReady, loadRaidHeroes(heroes)]);
-      if (token !== attempt) return false;
-      if (trainingHero) await course.prepareRunner(trainingHero);
+      const [arena] = await Promise.all([course ?? loadCourse(), loadRaidHeroes(heroes)]);
+      if (token !== attempt) return;
+      if (trainingHero) await arena.prepareRunner(trainingHero);
       if (roster) {
         const models = Promise.all(
           roster.map(async (seat) => {
-            const available = await course.prepareRunner(seat.hero, seat.outfit?.id);
+            const available = await arena.prepareRunner(seat.hero, seat.outfit?.id);
             modelPrepared?.(seat.slot, available);
           }),
         );
@@ -409,7 +410,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
           ),
         ]);
       }
-      return token === attempt && state === 'loading';
+      if (token === attempt && state === 'loading') return arena;
     } catch (error) {
       if (token === attempt) {
         if (replay) failReplay();
@@ -418,7 +419,6 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
           showStartupError(error);
         }
       }
-      return false;
     } finally {
       window.clearTimeout(cutoff);
       if (token === attempt && state === 'loading') {
@@ -427,9 +427,28 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       }
     }
   }
-  async function loadCourse() {
-    const { openRaidCourse } = await import('../../../platform/babylon/raid/raid-course.ts');
-    course = await openRaidCourse(canvas, preferences.fpsLimit, aim.resize);
+  function loadCourse() {
+    if (preparing && !preparing.controller.signal.aborted) return preparing.ready;
+    const previous = preparing?.ready;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const ready = (async () => {
+      // Let the cancelled attempt release the canvas before creating its replacement.
+      await previous?.catch(() => undefined);
+      const { openRaidCourse } = await import('../../../platform/babylon/raid/raid-course.ts');
+      signal.throwIfAborted();
+      const arena = await openRaidCourse(canvas, device.get().fpsLimit, aim.resize, signal);
+      if (signal.aborted) {
+        arena.dispose();
+        signal.throwIfAborted();
+      }
+      course = arena;
+      return arena;
+    })().finally(() => {
+      if (preparing?.controller === controller) preparing = undefined;
+    });
+    preparing = { controller, ready };
+    return ready;
   }
   function begin() {
     if (room || !playableViewport.matches || (state !== 'setup' && state !== 'finished')) return;
@@ -443,7 +462,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     if (!ready) return;
     slot = 0;
     matchOutfits = [soloOutfit];
-    match = new RaidMatch(roster, course.viewAspect, [soloRageLoadout ?? {}]);
+    match = new RaidMatch(roster, ready.viewAspect, [soloRageLoadout ?? {}]);
     recorder = new RaidReplayRecorder();
     solo = new RaidSimulation(match, new Set([slot]), recorder);
     launch();
@@ -454,18 +473,19 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     attempt++;
     lobby.close();
     if (switching) {
-      course.stopRendering(renderFrame);
+      activeCourse().stopRendering(renderFrame);
       aim.clear();
       audio.suspend();
       hud.reset();
     }
-    if (!(await prepareCourse({ trainingHero: hero }))) return;
+    const arena = await prepareCourse({ trainingHero: hero });
+    if (!arena) return;
     slot = 0;
     matchOutfits = [];
     recorder = undefined;
     aim.forgetCursor();
     jetInputs.clear();
-    solo = new RaidSimulation(RaidMatch.trainingGround(hero, course.viewAspect), new Set([slot]));
+    solo = new RaidSimulation(RaidMatch.trainingGround(hero, arena.viewAspect), new Set([slot]));
     match = solo.match;
     launch();
   }
@@ -474,11 +494,12 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     attempt++;
     lobby.close();
     const roster = matchLoadingRoster(RAID_TUTORIAL_MATCH.roster, [{ slot: 0, actor: 1 }], 0);
-    if (!(await prepareCourse({ roster }))) return;
+    const arena = await prepareCourse({ roster });
+    if (!arena) return;
     slot = 0;
     matchOutfits = [];
     recorder = undefined;
-    solo = tutorial = new RaidTutorial(course.viewAspect);
+    solo = tutorial = new RaidTutorial(arena.viewAspect);
     syncTutorial(tutorial);
     launch();
   }
@@ -511,7 +532,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     padBrake = 0;
     aim.resetKeyboard();
     carry = 0;
-    course.showAim(null);
+    activeCourse().showAim(null);
     lastHudTick = -1;
     countdownMs = match.training ? 0 : startDelayMs;
     lastHudCall = null;
@@ -526,7 +547,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   }
   const aim = createRaidBattleAim(canvas, {
     get course() {
-      return course;
+      return activeCourse();
     },
     get match() {
       return match;
@@ -570,7 +591,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
         padBrake = brake;
         move();
       },
-      clearPreview: () => course.showAim(null),
+      clearPreview: () => course?.showAim(null),
       beginPadAim: aim.begin,
       preview: aim.preview,
       aimSensitivity: () => device.get().sensitivity,
@@ -678,8 +699,10 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     hud.reset();
     hud.setChatAvailable(false);
     battleChat.reset();
-    course?.stopRendering(renderFrame);
     course?.showAim(null);
+    course?.dispose();
+    course = undefined;
+    preparing?.controller.abort();
     offline = false;
     offlinePick = null;
     soloBots = [];
@@ -694,11 +717,11 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     resumeTicket = saved;
     lobby.pending(saved ? 'join' : entry);
     try {
-      const [ready] = await Promise.all([
+      const [arena] = await Promise.all([
         prepareCourse({ background: entry === 'quick' || !!saved }),
         saved ? loadRaidHeroes(raidRoundHeroes(saved.seats)) : undefined,
       ]);
-      if (!ready || token !== attempt) return;
+      if (!arena || token !== attempt) return;
       const id = import.meta.env.VITE_PHOTON_APP_ID;
       if (!id) throw new Error('Missing Photon App ID');
       const { RaidRoom } = await import('../../../platform/photon/raid-room.ts');
@@ -720,7 +743,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
           if (seats.length > 1) timeline ??= new RaidReplayTimelineRecorder(now);
           timeline?.draft(seats, clock?.actor ?? null, now);
           audio.music.play('draft');
-          for (const seat of seats) if (seat.hero) course.prepareRunner(seat.hero, seat.outfit);
+          for (const seat of seats) if (seat.hero) arena.prepareRunner(seat.hero, seat.outfit);
           lobby.room(code, seats, self, host, clock);
         },
         solo(hero, outfit, rageLoadout) {
@@ -880,7 +903,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
               ...(current.training && { training: { ...current.training } }),
               health: current.runners.map((r) => r.hp),
               deaths: current.runners.map((r) => r.deaths),
-              camera: course.cameraPosition(),
+              camera: course?.cameraPosition(),
               damage: [...current.damage],
               position: {
                 x: runner.x,
@@ -937,6 +960,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     if (reducedMotion.matches && state === 'ending') showResultSheet();
   });
   function renderCourse(dt: number, subtick: number, waitingSeconds?: number) {
+    const course = activeCourse();
     course.render(
       match,
       dt,
@@ -1071,10 +1095,11 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
         })),
         slot,
       );
-      if (!(await prepareCourse({ roster, replay: true })) || token !== attempt) return;
+      const arena = await prepareCourse({ roster, replay: true });
+      if (!arena || token !== attempt) return;
       state = 'replay';
       canvas.inert = true;
-      playback = createRaidPlayback(player, replay, course, hud, audio, failReplay);
+      playback = createRaidPlayback(player, replay, arena, hud, audio, failReplay);
       playback.start();
     } catch {
       if (token === attempt) failReplay();

@@ -68,23 +68,34 @@ export async function openRaidCourse(
   canvas: HTMLCanvasElement,
   fpsLimit: number | null,
   onResize: () => void,
+  signal: AbortSignal,
 ) {
   const engine = await createRenderer(canvas, new URLSearchParams(location.search), {
     antialias: true,
   });
-  engine.maxFPS = fpsLimit ?? undefined;
+  let abort: (() => void) | undefined;
   try {
+    signal.throwIfAborted();
+    engine.maxFPS = fpsLimit ?? undefined;
     observeRaidResolution(canvas, engine);
-    const course = await createRaidCourse(engine, canvas);
+    const cancelled = new Promise<never>((_, reject) => {
+      abort = () => reject(signal.reason);
+      signal.addEventListener('abort', abort, { once: true });
+    });
+    const course = await Promise.race([createRaidCourse(engine, canvas), cancelled]);
+    signal.throwIfAborted();
     engine.onResizeObservable.add(onResize);
     return {
       ...course,
       startRendering: (frame: () => void) => engine.runRenderLoop(frame),
       stopRendering: (frame: () => void) => engine.stopRenderLoop(frame),
+      dispose: () => engine.dispose(),
     };
   } catch (error) {
     engine.dispose();
     throw error;
+  } finally {
+    if (abort) signal.removeEventListener('abort', abort);
   }
 }
 
