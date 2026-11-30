@@ -64,7 +64,7 @@ export function createRaidOnlineClock(
           if (paused) authority.setPaused(true, now);
         } else authority = undefined;
       }
-      authority?.removeParticipants(departed);
+      authority?.setDeparted(departed);
     },
     receive(data: unknown) {
       lastFrameAt = performance.now();

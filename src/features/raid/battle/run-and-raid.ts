@@ -1,9 +1,15 @@
 import { canPressJump } from '#game/raid/movement/air-movement.ts';
 import { raidMovementInput } from '#game/raid/movement/raid-movement-input.ts';
 import { RaidRound, raidRoundHeroes } from '#game/raid/session/raid-round.ts';
+import { RAID_RESUME_WINDOW_MS, type RaidResumeTicket } from '#game/raid/session/raid-resume.ts';
 import { loadRaidHeroes } from '#game/raid/heroes/hero-catalog.ts';
 import { activeTeamCall, type RaidView } from '#game/raid/raid-view.ts';
-import type { RaidEntry, RaidRoom, RoomError } from '../../../platform/photon/raid-room.ts';
+import type {
+  RaidEntry,
+  RaidRoom,
+  RaidRoomCallbacks,
+  RoomError,
+} from '../../../platform/photon/raid-room.ts';
 import { createRaidLobby } from '../lobby/raid-lobby.ts';
 import { raidText } from '#content/locales/run-and-raid.ts';
 import { RaidMatch, RAID_HZ, raidRunnerHeight, type RaidHero } from '#game/raid/raid-match.ts';
@@ -21,6 +27,7 @@ import { RaidSimulation } from '#game/raid/session/raid-simulation.ts';
 import type { RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
 import { RaidReplayRecorder } from '#game/raid/replay/raid-replay-recorder.ts';
 import { loadRaidReplay, saveRaidRecord } from '../../../platform/browser/storage/raid-history.ts';
+import { clearRaidResume, saveRaidResume } from '../../../platform/browser/storage/raid-resume.ts';
 import type { createRaidPlayback } from '../replay/raid-replay-playback.ts';
 import { showReplayError } from '../replay/raid-replay-controls.ts';
 import type { openRaidCourse } from '../../../platform/babylon/raid/raid-course.ts';
@@ -63,6 +70,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   let replayError: HTMLElement | undefined;
   let slot = 0;
   let room: RaidRoom | undefined;
+  let resumeTicket: RaidResumeTicket | undefined;
+  let reconnecting = false;
   let round: RaidRound | undefined;
   let attempt = 0;
   let onlineClock: ReturnType<typeof createRaidOnlineClock> | undefined;
@@ -83,7 +92,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     padBrake = 0;
   const onlineInputBlocked = () =>
     !!round &&
-    (onlinePaused() ||
+    (reconnecting ||
+      onlinePaused() ||
       hud.settingsOpen() ||
       battleChat.open ||
       document.hidden ||
@@ -258,6 +268,9 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       document.getElementById('overlay')!.hidden = true;
     }
     state = 'ending';
+    room?.complete();
+    if (resumeTicket) clearRaidResume(resumeTicket);
+    resumeTicket = undefined;
     hud.setChatAvailable(false);
     battleChat.reset();
     audio.music.stop();
@@ -654,6 +667,9 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     onlineClock = undefined;
     room?.close();
     room = undefined;
+    if (resumeTicket) clearRaidResume(resumeTicket);
+    resumeTicket = undefined;
+    reconnecting = false;
     round = undefined;
     state = 'setup';
     slot = 0;
@@ -672,17 +688,22 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     if (exiting) lobby.close();
     else lobby.reset(reason);
   }
-  async function connect(code: string, entry: RaidEntry) {
+  async function connect(code: string, entry: RaidEntry, saved?: RaidResumeTicket) {
     if (state !== 'setup' || room) return;
     const token = ++attempt;
-    lobby.pending(entry);
-    if (!(await prepareCourse({ background: entry === 'quick' })) || token !== attempt) return;
+    resumeTicket = saved;
+    lobby.pending(saved ? 'join' : entry);
     try {
+      const [ready] = await Promise.all([
+        prepareCourse({ background: entry === 'quick' || !!saved }),
+        saved ? loadRaidHeroes(raidRoundHeroes(saved.seats)) : undefined,
+      ]);
+      if (!ready || token !== attempt) return;
       const id = import.meta.env.VITE_PHOTON_APP_ID;
       if (!id) throw new Error('Missing Photon App ID');
       const { RaidRoom } = await import('../../../platform/photon/raid-room.ts');
       if (token !== attempt) return;
-      room = new RaidRoom(id, code, entry, {
+      const callbacks: RaidRoomCallbacks = {
         waiting() {
           timeline = undefined;
           audio.music.stop();
@@ -711,13 +732,47 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
           void launchSolo();
         },
         prepareRound: (seats) => loadRaidHeroes(raidRoundHeroes(seats)),
-        start(seats, self) {
+        ticket(ticket) {
+          resumeTicket = ticket;
+          saveRaidResume(ticket);
+        },
+        reconnecting() {
+          reconnecting = true;
+          onlineClock?.stop();
+          releaseInput();
+          hud.setChatAvailable(false);
+          battleChat.hide();
+          syncCanvasInput();
+          hud.showFeedback(raidText('reconnecting'));
+        },
+        resumeState(actor) {
+          if (!round) return;
+          return {
+            batches: round.history,
+            tick: round.match.tick,
+            paused: onlinePaused(),
+            ...round.inputCursor(actor),
+          };
+        },
+        start(seats, self, _host, resumeState) {
           const now = performance.now();
+          const recovering = !!resumeState;
           timeline ??= new RaidReplayTimelineRecorder(now);
-          timeline.draft(seats, null, now);
-          timeline.loading(now);
+          if (!recovering) {
+            timeline.draft(seats, null, now);
+            timeline.loading(now);
+          }
           recorder = new RaidReplayRecorder();
           round = new RaidRound(seats, recorder, aim.confirm);
+          if (resumeState) {
+            aim.clear();
+            for (const batch of resumeState.batches) {
+              if (!round.replay(batch)) throw new Error('Invalid raid resume history');
+            }
+            if (round.match.tick !== resumeState.tick) throw new Error('Incomplete raid resume');
+            aim.resumeCursor(resumeState.aimId);
+            lobby.close();
+          }
           const players = seats.map((seat) => ({
             ...seat,
             slot: round!.slot(seat.actor)!,
@@ -732,12 +787,19 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
           );
           matchOutfits = roster.map((seat) => seat.outfit?.id);
           onlineRespawning = false;
+          reconnecting = false;
           onlineClock = createRaidOnlineClock(room!, round, {
             advanced: (now) => timeline?.battle(now),
             finished: finishMatch,
           });
+          if (resumeState) {
+            onlineClock.setPaused(resumeState.paused, now);
+            onlineClock.membership(resumeState.departed, false, now);
+          }
           void prepareCourse({ roster }).then((ready) => {
-            if (ready) launch();
+            if (!ready) return;
+            if (match.result) finishMatch();
+            else launch();
           });
         },
         intent(sender, data) {
@@ -759,7 +821,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
           if (round?.match.result) finishMatch();
           else resetLobby(reason);
         },
-      });
+      };
+      room = new RaidRoom(id, code, entry, callbacks, saved);
     } catch {
       if (token === attempt) resetLobby('connectError');
     }
@@ -770,6 +833,17 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       return;
     }
     onlineClock?.stop();
+    if (room && resumeTicket && !round?.match.result) {
+      saveRaidResume({
+        ...resumeTicket,
+        expiresAt: reconnecting ? resumeTicket.expiresAt : Date.now() + RAID_RESUME_WINDOW_MS,
+      });
+      room.close(true);
+      course?.stopRendering(renderFrame);
+      if (event.persisted)
+        window.addEventListener('pageshow', () => location.reload(), { once: true });
+      return;
+    }
     if (
       room ||
       offline ||
@@ -792,6 +866,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
           started: state !== 'setup' && state !== 'loading',
           paused: state === 'paused' || onlinePaused(),
           settingsOpen: hud.settingsOpen(),
+          reconnecting,
           raid: state !== 'setup' &&
             state !== 'loading' &&
             current &&
@@ -885,7 +960,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       return;
     }
     if (state !== 'playing' && state !== 'countdown') return;
-    if (tutorial?.frozen || onlinePaused()) return;
+    if (tutorial?.frozen || reconnecting || onlinePaused()) return;
     const now = performance.now();
     if (device.get().showPerformance) {
       const fps = frameRate.frame(now);
@@ -1005,5 +1080,11 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       if (token === attempt) failReplay();
     }
   }
-  return { enter: lobby.open, enterReplay, exit: () => resetLobby(undefined, true) };
+  return {
+    enter: lobby.open,
+    enterReplay,
+    resume: (ticket: RaidResumeTicket) =>
+      void connect(ticket.room, ticket.quick ? 'quick' : 'join', ticket),
+    exit: () => resetLobby(undefined, true),
+  };
 }

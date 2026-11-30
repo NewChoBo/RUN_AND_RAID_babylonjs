@@ -56,6 +56,7 @@ export class RaidRound {
   readonly #acceptedAim = new Map<number, number>();
   readonly #updatedInputs = new Set<number>();
   readonly #pending: PendingOrder[] = [];
+  readonly #history: RaidFrames[] = [];
   readonly #pendingCounts = new Uint8Array(RAID_ROOM_CAPACITY);
   #replayFailed = false;
   constructor(roster: RaidSeat[], recorder?: RaidReplayRecorder, onCast?: AcceptedCast) {
@@ -72,6 +73,16 @@ export class RaidRound {
   }
   slot(actor: number) {
     return this.#slots.get(actor);
+  }
+  get history(): readonly RaidFrames[] {
+    return this.#history;
+  }
+  inputCursor(actor: number) {
+    const slot = this.slot(actor);
+    return {
+      seq: slot === undefined ? 0 : (this.#seq.get(slot) ?? 0),
+      aimId: slot === undefined ? 0 : (this.#acceptedAim.get(slot) ?? 0),
+    };
   }
   releaseControls(actors?: readonly number[]) {
     if (this.#replayFailed) return;
@@ -168,6 +179,7 @@ export class RaidRound {
       }));
       this.#updatedInputs.clear();
     }
+    if (batch.frames.length) this.#history.push(batch);
     return batch;
   }
   #readInputCursors(value: unknown): InputCursor[] | null {
@@ -228,6 +240,11 @@ export class RaidRound {
       if (aimId !== undefined)
         this.#acceptedAim.set(slot, Math.max(aimId, this.#acceptedAim.get(slot) ?? 0));
     }
+    this.#history.push({
+      tick: batch.tick as number,
+      frames,
+      ...(cursors.length && { inputCursors: cursors }),
+    });
     return true;
   }
 }

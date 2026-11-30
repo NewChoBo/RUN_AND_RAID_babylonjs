@@ -39,6 +39,9 @@ export function createRaidBattleChat(
       composer.focus();
       log.scrollTop = log.scrollHeight;
     },
+    hide() {
+      if (dialog.open) dialog.close();
+    },
     reset() {
       dialog.close();
       log.replaceChildren();

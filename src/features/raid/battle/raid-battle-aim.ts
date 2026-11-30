@@ -199,6 +199,9 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
     clear,
     clearInterrupted,
     resetKeyboard,
+    resumeCursor(accepted: number) {
+      aimId = Math.max(aimId, accepted);
+    },
     forgetCursor() {
       cursor = null;
     },

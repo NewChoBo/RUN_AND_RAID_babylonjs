@@ -39,7 +39,7 @@ test('a headless authority drives countdown, pauses and departed inputs while a 
   assert.equal(round.match.tick, 2);
   assert.equal(round.match.runners[round.slot(1)].side, 0);
 
-  authority.removeParticipants([1]);
+  authority.setDeparted([1]);
   assert.equal(authority.enqueue(1, move(3, 1), 60_050), false);
   assert.ok(authority.enqueue(2, move(1, -1), 60_050));
   advance(90_000);

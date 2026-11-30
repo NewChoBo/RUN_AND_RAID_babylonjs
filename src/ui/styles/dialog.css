@@ -49,3 +49,16 @@
   background: transparent;
   color: inherit;
 }
+.raid-resume-prompt > .ui-dialog-body {
+  padding: 0.5rem 1rem;
+}
+.raid-resume-prompt > footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0 1rem 1rem;
+}
+.raid-resume-prompt > footer > button {
+  min-height: var(--ui-touch-target);
+  padding-inline: 0.8rem;
+}

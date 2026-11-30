@@ -2,6 +2,7 @@ declare module 'photon-realtime' {
   interface Actor {
     actorNr: number;
     name?: string;
+    suspended?: boolean;
   }
   class Client {
     constructor(protocol: number, appId: string, version: string);
@@ -11,17 +12,29 @@ declare module 'photon-realtime' {
     onOperationResponse: (code: number, message: string, operation: number) => void;
     onJoinRoom: () => void;
     onActorJoin: (actor: Actor) => void;
-    onActorLeave: (actor: Actor) => void;
+    onActorLeave: (actor: Actor, cleanup?: boolean) => void;
+    onActorSuspend: (actor: Actor) => void;
     onEvent: (code: number, data: unknown, sender: number) => void;
     connectToRegionMaster(region: string): boolean;
+    reconnectAndRejoin(): boolean;
+    state(): number;
+    setUserId(userId: string): void;
     disconnect(): void;
+    leaveRoom(): void;
+    suspendRoom(): void;
     isJoinedToRoom(): boolean;
     myRoomActorsArray(): Actor[];
     myRoomMasterActorNr(): number;
     myActor(): Actor;
-    myRoom(): { setIsOpen(open: boolean): void };
+    myRoom(): {
+      name: string;
+      setIsOpen(open: boolean): void;
+      setPlayerTTL(ms: number): void;
+      setCustomProperty(name: string, value: unknown): void;
+      getCustomProperty(name: string): unknown;
+    };
     createRoom(name: string, options: { maxPlayers: number; isVisible: boolean }): void;
-    joinRoom(name: string): void;
+    joinRoom(name: string, options?: { rejoin: boolean }): boolean;
     joinRandomOrCreateRoom(
       options: { expectedMaxPlayers: number },
       name: string,
@@ -33,7 +46,13 @@ declare module 'photon-realtime' {
   const Photon: {
     ConnectionProtocol: { Wss: number };
     PhotonPeer: { setWebSocketImpl(impl: typeof WebSocket): void };
-    LoadBalancing: { LoadBalancingClient: typeof Client };
+    LoadBalancing: {
+      LoadBalancingClient: typeof Client;
+      Constants: {
+        ErrorCode: { GameDoesNotExist: number; JoinFailedWithRejoinerNotFound: number };
+        OperationCode: { JoinRandomGame: number; JoinGame: number; CreateGame: number };
+      };
+    };
   };
   export default Photon;
 }

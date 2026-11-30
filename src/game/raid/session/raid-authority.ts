@@ -41,9 +41,11 @@ export class RaidAuthority {
     return true;
   }
 
-  removeParticipants(participants: readonly number[]) {
+  setDeparted(participants: readonly number[]) {
+    const newlyDeparted = participants.filter((participant) => !this.#departed.has(participant));
+    this.#departed.clear();
     for (const participant of participants) this.#departed.add(participant);
-    this.#round.releaseControls(this.#paused ? undefined : participants);
+    if (newlyDeparted.length) this.#round.releaseControls(this.#paused ? undefined : newlyDeparted);
   }
 
   advance(now: number): RaidFrames[] {

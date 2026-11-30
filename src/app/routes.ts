@@ -2,6 +2,9 @@
 import '../features/lobby/home/home.ts';
 import type { prepareRaid } from '../features/raid/battle/run-and-raid.ts';
 import type { RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
+import type { RaidResumeTicket } from '#game/raid/session/raid-resume.ts';
+import { readRaidResume } from '../platform/browser/storage/raid-resume.ts';
+import { showRaidResumePrompt } from '../features/raid/lobby/raid-resume-prompt.ts';
 import {
   replaceGameUrl,
   replayIdFromHash,
@@ -25,6 +28,7 @@ startupError.querySelector('button')!.onclick = () => location.reload();
 let raid: ReturnType<typeof prepareRaid> | undefined;
 let routeGeneration = 0;
 let activeReplay: string | null = null;
+let pendingResume: RaidResumeTicket | undefined;
 let fileReplay: { id: string; source: RaidReplaySource } | undefined;
 const lobbyRoutes: Record<string, 'ready' | 'assets' | 'shop' | 'history'> = {
   '#/ready': 'ready',
@@ -52,7 +56,11 @@ async function enterRaid(replayId: string | null, generation: number, hash: stri
       if (!isCurrent()) return;
       raid ??= prepareRaid(reportRaidStartupError);
     }
-    if (replayId === null) raid.enter();
+    if (replayId === null && pendingResume) {
+      const ticket = pendingResume;
+      pendingResume = undefined;
+      raid.resume(ticket);
+    } else if (replayId === null) raid.enter();
     else await raid.enterReplay(fileReplay?.id === replayId ? fileReplay.source : replayId);
   } catch (error) {
     if (isCurrent()) reportRaidStartupError(error);
@@ -124,15 +132,32 @@ historyButton.onclick = () => {
 };
 export function openInitialRoute() {
   window.addEventListener('hashchange', route);
+  const ticket = readRaidResume();
+  const offerResume = () => {
+    if (!ticket || ticket.expiresAt <= Date.now()) return;
+    showRaidResumePrompt(() => {
+      pendingResume = ticket;
+      location.hash = '/ready';
+    });
+  };
   let titleReady: Promise<void> | undefined;
-  if (location.hash) route();
-  else {
+  if (location.hash) {
+    const canOfferResume = location.hash === '#/ready' || location.hash === '#/home';
+    if (ticket && location.hash === '#/ready') {
+      const url = new URL(location.href);
+      url.hash = '/home';
+      replaceGameUrl(url);
+    }
+    route();
+    if (canOfferResume) offerResume();
+  } else {
     titleReady = showTitleScreen(() => {
       const url = new URL(location.href);
       url.hash = '/home';
       replaceGameUrl(url);
       route();
       play.focus({ preventScroll: true });
+      offerResume();
     });
   }
   installSettings();

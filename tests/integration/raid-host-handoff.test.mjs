@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import Photon from 'photon-realtime';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
+import { RaidAuthority } from '../../src/game/raid/session/raid-authority.ts';
 import { raidMovementInput } from '../../src/game/raid/movement/raid-movement-input.ts';
 import { RaidRoom } from '../../src/platform/photon/raid-room.ts';
 import { createRaidOnlineClock } from '../../src/features/raid/battle/raid-online-clock.ts';
@@ -165,6 +166,43 @@ test('host handoff preserves input and aim cursors even when an order did not ap
   assert.deepEqual(successor.advance(1).frames, [[]]);
   assert.ok(successor.enqueue(actor, cast(10, 5)));
   assert.equal(successor.advance(1).frames[0].length, 1);
+});
+
+test('rejoin history restores the original slot and accepted aim cursor after a host transfer', () => {
+  const original = new RaidRound(seats);
+  const successor = new RaidRound(seats);
+  const returning = new RaidRound(seats);
+  const actor = 3;
+  const slot = original.slot(actor);
+  assert.ok(
+    original.enqueue(actor, {
+      seq: 7,
+      aimId: 4,
+      action: 'cast',
+      payload: { skill: 0, dx: 0, dz: 1 },
+    }),
+  );
+  assert.ok(successor.replay(original.advance(5)));
+  const authority = new RaidAuthority(successor, 0);
+  const move = { seq: 8, action: 'move', payload: raidMovementInput(1, 0, true) };
+  authority.setDeparted([actor]);
+  assert.equal(authority.enqueue(actor, move, 200), false);
+  authority.advance(300);
+
+  const history = JSON.parse(JSON.stringify(successor.history));
+  for (const batch of history) assert.ok(returning.replay(batch));
+  assert.equal(returning.slot(actor), slot);
+  assert.equal(returning.match.tick, successor.match.tick);
+  assert.deepEqual(returning.inputCursor(actor), { seq: 7, aimId: 4 });
+  assert.deepEqual(returning.match.runners, successor.match.runners);
+  assert.deepEqual(returning.match.damage, successor.match.damage);
+
+  authority.setDeparted([]);
+  assert.ok(authority.enqueue(actor, move, 330));
+  for (const batch of authority.advance(400)) assert.ok(returning.replay(batch));
+  assert.equal(returning.match.runners[slot].side, 1);
+  assert.deepEqual(returning.inputCursor(actor), { seq: 8, aimId: 4 });
+  assert.deepEqual(returning.match.runners, successor.match.runners);
 });
 
 test('a round with a partially applied invalid batch cannot publish or receive another frame', () => {
