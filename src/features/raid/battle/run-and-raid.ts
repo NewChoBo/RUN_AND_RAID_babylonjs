@@ -25,6 +25,7 @@ import {
 import type { RaidCommandName } from '#game/raid/session/raid-command.ts';
 import { RaidSimulation } from '#game/raid/session/raid-simulation.ts';
 import { millisecondsToTicks } from '#game/session/tick-time.ts';
+import { FixedTickStepper } from '#game/session/fixed-tick-stepper.ts';
 import type { RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
 import { RaidReplayRecorder } from '#game/raid/replay/raid-replay-recorder.ts';
 import { loadRaidReplay, saveRaidRecord } from '../../../platform/browser/storage/raid-history.ts';
@@ -90,8 +91,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
   let endingStartedAt = 0;
   let countdownMs = 0;
   let lastHudCall: RaidView['calls'][number] = null;
-  let carry = 0,
-    previous = 0,
+  const localTicks = new FixedTickStepper();
+  let previous = 0,
     lastHudTick = -1;
   const pressed = new Map<string, string>();
   const neutralMovement = raidMovementInput(0, 0, false);
@@ -138,7 +139,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
     if (tutorial && tutorial.current !== 'match') {
       if (tutorial.controls.jump && order('jump')) {
         previous = performance.now();
-        carry = 0;
+        localTicks.reset();
         syncTutorial(tutorial);
         hud.update(match, null, slot);
       }
@@ -531,7 +532,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
     pressed.clear();
     padInput = neutralMovement;
     aim.resetKeyboard();
-    carry = 0;
+    localTicks.reset();
     activeCourse().showAim(null);
     lastHudTick = -1;
     countdownMs = match.training ? 0 : startDelayMs;
@@ -987,6 +988,23 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
       course.projectHealthChange,
     );
   }
+  const canStepLocalBattle = () => !match.result;
+  function stepLocalBattle() {
+    const wasOut = match.runners[slot]!.respawn > 0;
+    const tutorialStep = tutorial?.current;
+    solo.step();
+    if (tutorial && tutorial.current !== tutorialStep) {
+      syncTutorial(tutorial);
+      move();
+    }
+    if (tutorial?.frozen) {
+      aim.clear();
+      localTicks.reset();
+      return;
+    }
+    if (wasOut && !match.runners[slot]!.respawn) move();
+  }
+
   function renderFrame() {
     if (state === 'ending') {
       renderEnding(performance.now());
@@ -1021,25 +1039,10 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
       if (!round) move();
     }
     const dt = elapsed / 1000;
-    // Catch up the match clock in fixed ticks, even if a foreground frame takes longer to render.
-    if (!round) carry += dt * match.tickRate;
     const wasRespawning = match.runners[slot]!.respawn > 0;
-    while (!round && carry >= 1 && !match.result) {
-      const wasOut = match.runners[slot]!.respawn > 0;
-      const tutorialStep = tutorial?.current;
-      solo.step();
-      carry--;
-      if (tutorial && tutorial.current !== tutorialStep) {
-        syncTutorial(tutorial);
-        move();
-      }
-      if (tutorial?.frozen) {
-        aim.clear();
-        carry = 0;
-        break;
-      }
-      if (wasOut && !match.runners[slot]!.respawn) move();
-    }
+    const localSubtick = round
+      ? 0
+      : localTicks.advance(dt * match.tickRate, canStepLocalBattle, stepLocalBattle);
     if (match.result && !tutorial) {
       finishMatch();
       return;
@@ -1051,7 +1054,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
     }
     const lostAim = aim.clearInterrupted();
     // The network owns whole ticks. Sample only the fraction before its next tick.
-    const subtick = onlineClock?.subtick(now) ?? carry;
+    const subtick = onlineClock?.subtick(now) ?? localSubtick;
     renderCourse(tutorial?.frozen ? 0 : Math.min(dt, 0.1), subtick);
     audio.update(match, slot);
     const call = activeTeamCall(match, match.runners[slot]!.team);
