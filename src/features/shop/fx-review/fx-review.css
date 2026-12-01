@@ -156,6 +156,24 @@
   padding-inline-start: 1.3rem;
   margin-block: 4px 8px;
 }
+.fx-review-audio-sample {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-block: 4px;
+}
+.fx-review-audio-takes {
+  flex-basis: 100%;
+}
+.fx-review-audio-takes summary {
+  cursor: pointer;
+  color: var(--ui-panel-accent);
+}
+.fx-review-audio-takes ul {
+  margin-block: 4px;
+  padding-inline-start: 1rem;
+}
 .fx-review-measurement-result > button {
   margin-block-start: 8px;
 }

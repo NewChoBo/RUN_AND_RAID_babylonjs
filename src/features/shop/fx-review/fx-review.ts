@@ -11,13 +11,25 @@ import {
   fxWeaponCases,
   impactLabels,
 } from './fx-review-criteria.ts';
+import originalAudio from './original-audio.json' with { type: 'json' };
 import originals from './original-scenes.json' with { type: 'json' };
 import './fx-review.css';
 
 type Hero = (typeof ORIGINAL_HERO_IDS)[number];
 type Subject = Hero | 'wagon';
 type OriginalScene = { video: string | null; start: number; duration: number; note: string };
+type OriginalAudioTake = { id: string; video: string; start: number; duration: number };
+type OriginalAudioSample = OriginalAudioTake & { title: string };
+type AudioPhase = { at: number; label: string };
 const scenes: Partial<Record<string, OriginalScene>> = originals;
+const originalAudioSkills = new Set<string>(originalAudio.skills);
+const mutedOriginalAudio = new Set<string>(originalAudio.muted);
+const withheldOriginalAudio = new Set<string>(originalAudio.withheldSkills);
+const otherOriginalAudio: Partial<Record<Hero, readonly OriginalAudioSample[]>> =
+  originalAudio.other;
+const additionalOriginalAudio: Partial<Record<string, readonly OriginalAudioTake[]>> =
+  originalAudio.additional;
+const originalAudioPhases: Partial<Record<string, readonly AudioPhase[]>> = originalAudio.phases;
 const slots = [
   ['Q', 'Pulse', 'magnusCharge'],
   ['W', 'Bolt', 'magnusTaunt'],
@@ -32,6 +44,13 @@ const originalCount = (hero: Hero, shield = false) =>
   slots.filter(([key]) => scenes[sceneId(hero, key, shield)]).length;
 const timestamp = (time: number) =>
   Math.floor(time / 60) + ':' + (time % 60).toFixed(2).padStart(5, '0');
+
+function originalLink(parent: HTMLElement, source: { video: string; start: number }) {
+  const link = element('a', parent, '원본 ' + timestamp(source.start));
+  link.href = `https://www.youtube.com/watch?v=${source.video}&t=${Math.floor(source.start)}s`;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+}
 
 function evidenceFrame(
   figure: HTMLElement,
@@ -86,7 +105,7 @@ export function mountFxReview(panel: HTMLElement) {
   const player = element('audio', shell);
   player.hidden = true;
   player.preload = 'none';
-  let playing: { control: HTMLButtonElement } | undefined;
+  let playing: { control: HTMLButtonElement; label: string } | undefined;
   const audioStatus = element('p', section);
   audioStatus.setAttribute('role', 'status');
   audioStatus.hidden = true;
@@ -94,7 +113,7 @@ export function mountFxReview(panel: HTMLElement) {
   function stopAudio() {
     player.pause();
     if (playing) {
-      playing.control.textContent = '효과음 재생';
+      playing.control.textContent = playing.label;
       playing.control.setAttribute('aria-pressed', 'false');
       playing = undefined;
     }
@@ -102,17 +121,18 @@ export function mountFxReview(panel: HTMLElement) {
 
   player.addEventListener('ended', stopAudio);
 
-  async function playAudio(control: HTMLButtonElement, url: string) {
+  async function playAudio(control: HTMLButtonElement, url: string, offset: number) {
     const toggleOff = playing?.control === control;
     stopAudio();
     audioStatus.hidden = true;
     if (toggleOff) return;
-    const selection = { control };
+    const selection = { control, label: control.textContent ?? '' };
     playing = selection;
     control.textContent = '효과음 정지';
     control.setAttribute('aria-pressed', 'true');
     player.src = url;
     try {
+      if (offset) player.currentTime = offset;
       await player.play();
     } catch {
       if (playing !== selection) return;
@@ -120,6 +140,21 @@ export function mountFxReview(panel: HTMLElement) {
       audioStatus.textContent = '효과음을 재생할 수 없습니다.';
       audioStatus.hidden = false;
     }
+  }
+
+  function audioButton(
+    parent: HTMLElement,
+    label: string,
+    url: string,
+    description: string,
+    offset = 0,
+  ) {
+    const sound = button(parent, label, () => {
+      void playAudio(sound, assetRoot + url, offset);
+    });
+    sound.className = 'ui-button ui-button--compact';
+    sound.setAttribute('aria-pressed', 'false');
+    sound.setAttribute('aria-label', description);
   }
 
   let subject: Subject = ORIGINAL_HERO_IDS[0];
@@ -260,6 +295,7 @@ export function mountFxReview(panel: HTMLElement) {
     originalGuide.href = 'https://cafe.naver.com/runandraid/' + guide.article;
     stance.hidden = hero !== 'magnus';
     renderMeasurements(hero, shield);
+    renderOtherAudio(hero);
     for (const [index, [key, suffix, shieldLabel]] of slots.entries()) {
       const id = sceneId(hero, key, shield);
       const originalTitle = originalNames[index]!;
@@ -310,13 +346,8 @@ export function mountFxReview(panel: HTMLElement) {
         const caption = element('figcaption', figure);
         if (source) {
           element('span', caption, source.note);
-          const time = timestamp(source.start);
-          if (source.video) {
-            const link = element('a', caption, '원본 ' + time);
-            link.href = `https://www.youtube.com/watch?v=${source.video}&t=${Math.floor(source.start)}s`;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-          } else element('span', caption, '보관 영상 ' + time);
+          if (source.video) originalLink(caption, { video: source.video, start: source.start });
+          else element('span', caption, '보관 영상 ' + timestamp(source.start));
         } else if (title !== originalTitle) {
           element('span', caption, title);
         }
@@ -324,16 +355,96 @@ export function mountFxReview(panel: HTMLElement) {
         download.href = url;
         download.download = side + '-' + id + '.gif';
         if (side === 'revival') {
-          const sound = button(caption, '효과음 재생', () => {
-            void playAudio(sound, assetRoot + 'revival/' + id + '.mp3');
-          });
-          sound.className = 'ui-button ui-button--compact';
-          sound.setAttribute('aria-pressed', 'false');
-          sound.setAttribute('aria-label', `${korean[hero]} ${key} ${title} 효과음`);
+          audioButton(
+            caption,
+            '효과음 재생',
+            'revival/' + id + '.mp3',
+            `${korean[hero]} ${key} ${title} 리바이벌 효과음`,
+          );
+        } else if (originalAudioSkills.has(id)) {
+          audioButton(
+            caption,
+            '원작 영상 소리 재생',
+            'original-audio/' + id + '.mp3',
+            `${korean[hero]} ${key} ${title} 원작 영상 소리`,
+          );
+          element('span', caption, mutedOriginalAudio.has(id) ? '음성 구간 묵음' : '영상 혼합음');
+          if (source) renderAudioPhases(caption, id, source.start);
         } else {
-          element('span', caption, '원작 효과음 미확인');
+          element(
+            'span',
+            caption,
+            withheldOriginalAudio.has(id) ? '음성 혼입으로 오디오 제외' : '원작 오디오 미확인',
+          );
         }
+        if (side === 'original')
+          renderAdditionalAudio(caption, id, `${korean[hero]} ${key} ${title}`);
       }
+    }
+  }
+
+  function renderAudioPhases(parent: HTMLElement, id: string, start: number) {
+    const phases = originalAudioPhases[id];
+    if (!phases?.length) return;
+    const details = element('details', parent);
+    details.className = 'fx-review-audio-takes';
+    element('summary', details, '장면별 소리 듣기');
+    element('p', details, '영상에서 확인한 지점 직전부터 혼합음을 재생합니다.');
+    const clips = element('ul', details);
+    for (const phase of phases) {
+      const item = element('li', clips);
+      item.className = 'fx-review-audio-sample';
+      const time = timestamp(phase.at);
+      audioButton(
+        item,
+        phase.label + ' ' + time,
+        'original-audio/' + id + '.mp3',
+        phase.label + ' ' + time + '부터 원작 영상 소리 재생',
+        Math.max(0, phase.at - start - 0.08),
+      );
+    }
+  }
+
+  function renderAdditionalAudio(parent: HTMLElement, id: string, title: string) {
+    const takes = additionalOriginalAudio[id];
+    if (!takes?.length) return;
+    const details = element('details', parent);
+    details.className = 'fx-review-audio-takes';
+    element('summary', details, `추가 녹음 ${takes.length}개`);
+    const clips = element('ul', details);
+    for (const take of takes) {
+      const item = element('li', clips);
+      item.className = 'fx-review-audio-sample';
+      const time = timestamp(take.start);
+      audioButton(item, '재생', 'original-audio/' + take.id + '.mp3', `${title} 추가 녹음 ${time}`);
+      if (mutedOriginalAudio.has(take.id)) element('span', item, '음성 구간 묵음');
+      originalLink(item, take);
+      renderAudioPhases(item, take.id, take.start);
+    }
+  }
+
+  function renderOtherAudio(hero: Hero) {
+    const samples = otherOriginalAudio[hero];
+    if (!samples?.length) return;
+    const details = element('details', rows);
+    details.className = 'fx-review-measurement';
+    element('summary', details, '기타 원작 소리');
+    element('p', details, '원작 영상의 혼합음입니다.');
+    const clips = element('ul', details);
+    for (const sample of samples) {
+      const item = element('li', clips);
+      item.className = 'fx-review-audio-sample';
+      element('span', item, sample.title);
+      audioButton(
+        item,
+        '재생',
+        'original-audio/' + sample.id + '.mp3',
+        `${sample.title} 원작 영상 소리`,
+      );
+      originalLink(item, sample);
+      if (mutedOriginalAudio.has(sample.id)) element('span', item, '음성 구간 묵음');
+      renderAudioPhases(item, sample.id, sample.start);
+      renderAdditionalAudio(item, sample.id, sample.title);
     }
   }
 

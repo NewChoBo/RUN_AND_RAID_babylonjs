@@ -1,0 +1,104 @@
+{
+  "skills": [
+    "hammer-e",
+    "hammer-q",
+    "kali-e",
+    "kali-q",
+    "kali-r",
+    "longshot-e",
+    "longshot-q",
+    "longshot-w",
+    "swift-q",
+    "swift-r"
+  ],
+  "other": {
+    "longshot": [
+      {
+        "id": "longshot-basic",
+        "title": "활 평타 · 마차 적중",
+        "video": "RcAu-_BsHQM",
+        "start": 35.62,
+        "duration": 0.72
+      },
+      {
+        "id": "longshot-first-kill",
+        "title": "처치 알림 · 1 KILL 표시",
+        "video": "amkpAtZ4i2s",
+        "start": 951.88,
+        "duration": 0.75
+      }
+    ]
+  },
+  "phases": {
+    "hammer-e-take2": [
+      {
+        "at": 191.45,
+        "label": "회전 시작"
+      }
+    ],
+    "longshot-basic": [
+      {
+        "at": 35.98,
+        "label": "흰 화살 비행"
+      },
+      {
+        "at": 36.05,
+        "label": "마차 피격광"
+      }
+    ],
+    "longshot-e": [
+      {
+        "at": 43.08,
+        "label": "공중 시전"
+      },
+      {
+        "at": 43.22,
+        "label": "첫 화살 궤적·착탄"
+      },
+      {
+        "at": 43.29,
+        "label": "마차 피격광"
+      }
+    ]
+  },
+  "additional": {
+    "hammer-e": [
+      {
+        "id": "hammer-e-take2",
+        "video": "-Fh_uNWDOps",
+        "start": 191.13,
+        "duration": 2.2
+      }
+    ],
+    "longshot-basic": [
+      {
+        "id": "longshot-basic-take2",
+        "video": "RcAu-_BsHQM",
+        "start": 40.02,
+        "duration": 0.39
+      }
+    ],
+    "longshot-w": [
+      {
+        "id": "longshot-w-take2",
+        "video": "RcAu-_BsHQM",
+        "start": 56.55,
+        "duration": 2.62
+      }
+    ]
+  },
+  "muted": ["hammer-e", "hammer-e-take2", "hammer-q", "kali-r", "swift-q", "swift-r"],
+  "withheldSkills": [
+    "drizz-e",
+    "drizz-q",
+    "drizz-w",
+    "hammer-w",
+    "longshot-r",
+    "rildin-e",
+    "rildin-q",
+    "rildin-r",
+    "rildin-w",
+    "swift-e",
+    "swift-w"
+  ]
+}
