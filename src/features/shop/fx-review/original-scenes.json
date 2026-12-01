@@ -48,6 +48,14 @@
     "note": "전방으로 날아가는 화염구와 마차 앞 폭발",
     "archivedFile": null
   },
+  "flare-r": {
+    "video": "7hIH4F02Ags",
+    "start": 208.64,
+    "duration": 2.28,
+    "note": "프로즈 부활 대기 중, 황금색 지면 원이 생긴 뒤 같은 지점에서 여러 불기둥이 솟고 주변 주자가 반응한다.",
+    "archivedFile": null,
+    "perspective": { "hero": "froze", "relation": "enemy" }
+  },
   "flare-w": {
     "video": "nPybwaB1OBk",
     "start": 107.27,
@@ -88,6 +96,13 @@
     "start": 282.4,
     "duration": 1.8,
     "note": "근접 분쇄와 망치 궤적",
+    "archivedFile": null
+  },
+  "hammer-r": {
+    "video": "-hAwkMhU1wQ",
+    "start": 192.17,
+    "duration": 1.18,
+    "note": "분노 소모 직후 금색 발동광이 생기고 해머가 던진 큰 망치가 앞의 적에게 날아간다.",
     "archivedFile": null
   },
   "hammer-w": {

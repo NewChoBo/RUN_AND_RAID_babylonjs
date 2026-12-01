@@ -22,7 +22,13 @@ import './fx-review.css';
 
 type Hero = (typeof ORIGINAL_HERO_IDS)[number];
 type Subject = Hero | 'wagon';
-type OriginalScene = { video: string | null; start: number; duration: number; note: string };
+type OriginalScene = {
+  video: string | null;
+  start: number;
+  duration: number;
+  note: string;
+  perspective?: { hero: string; relation: string };
+};
 type OriginalAudioTake = { id: string; video: string; start: number; duration: number };
 type OriginalAudioSample = OriginalAudioTake & { title: string };
 type AudioPhase = { at: number; label: string };
@@ -86,6 +92,13 @@ const originalCount = (hero: Hero, shield = false) =>
   slots.filter(([key]) => scenes[sceneId(hero, key, shield)]).length;
 const timestamp = (time: number) =>
   Math.floor(time / 60) + ':' + (time % 60).toFixed(2).padStart(5, '0');
+function perspectiveLabel(source: OriginalScene) {
+  if (!source.perspective) return;
+  const { hero, relation } = source.perspective;
+  const viewer = ORIGINAL_HERO_IDS.find((id) => id === hero);
+  if (!viewer || (relation !== 'ally' && relation !== 'enemy')) return;
+  return `${relation === 'ally' ? '아군' : '상대'} ${korean[viewer]} 시점`;
+}
 
 function originalLink(parent: HTMLElement, source: { video: string; start: number }) {
   const link = element('a', parent, '원본 ' + timestamp(source.start));
@@ -413,6 +426,8 @@ export function mountFxReview(panel: HTMLElement) {
 
         const caption = element('figcaption', figure);
         if (source) {
+          const perspective = perspectiveLabel(source);
+          if (perspective) element('strong', caption, perspective);
           element('span', caption, source.note);
           if (assessment) element('span', caption, assessment.note);
           if (source.video) originalLink(caption, { video: source.video, start: source.start });
@@ -497,11 +512,14 @@ export function mountFxReview(panel: HTMLElement) {
         }
       }
       const source = scenes[id];
-      if (source?.video)
+      if (source?.video) {
+        const perspective = perspectiveLabel(source);
+        if (perspective) element('p', evidence, perspective + ' · 시전 입력 미확인');
         originalLink(evidence, {
           video: source.video,
           start: assessment?.aimClipStart ?? source.start,
         });
+      }
       return revival;
     });
     let loaded = false;
