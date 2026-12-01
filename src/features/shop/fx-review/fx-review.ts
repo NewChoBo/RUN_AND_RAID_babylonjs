@@ -8,6 +8,7 @@ import originals from './original-scenes.json' with { type: 'json' };
 import './fx-review.css';
 
 type Hero = (typeof ORIGINAL_HERO_IDS)[number];
+type Subject = Hero | 'wagon';
 type OriginalScene = { video: string | null; start: number; duration: number; note: string };
 const scenes: Partial<Record<string, OriginalScene>> = originals;
 const slots = [
@@ -75,7 +76,7 @@ export function mountFxReview(panel: HTMLElement) {
   stance.setAttribute('aria-label', '매그너스 모드');
   element('option', stance, '전투 모드').value = 'combat';
   element('option', stance, '방패 모드').value = 'shield';
-  let subject: Hero = ORIGINAL_HERO_IDS[0];
+  let subject: Subject = ORIGINAL_HERO_IDS[0];
   let revision = 0;
   button(actions, '다시 재생', () => {
     revision++;
@@ -107,12 +108,13 @@ export function mountFxReview(panel: HTMLElement) {
     pair.replaceChildren();
   });
 
-  const subjects = ORIGINAL_HERO_IDS;
+  const subjects = ['wagon', ...ORIGINAL_HERO_IDS] as const;
+  const wagonTitle = '적 보스 · 마차';
   const controls = subjects.map((id) => {
-    const label = korean[id];
+    const label = id === 'wagon' ? wagonTitle : korean[id];
     const control = choiceCard({ value: id, label }, id === subject, () => selectSubject(id));
     control.classList.add('ui-button--compact');
-    element('small', control, originalCount(id) + '/4');
+    if (id !== 'wagon') element('small', control, originalCount(id) + '/4');
     heroes.append(control);
     element('option', mobile, label).value = id;
     return { id, control };
@@ -123,10 +125,27 @@ export function mountFxReview(panel: HTMLElement) {
   };
   stance.onchange = render;
 
-  function selectSubject(selected: Hero) {
+  function selectSubject(selected: Subject) {
     subject = selected;
     render();
     panel.scrollTop = 0;
+  }
+
+  function renderWagon(target: HTMLElement, enlarge?: () => void) {
+    for (const [edition, imageFile, credit] of [
+      ['원작', 'original.png', '사용자 제공 캡처'],
+      ['리바이벌', 'revival.webp', '게임 렌더러 캡처'],
+    ]) {
+      const figure = element('figure', target);
+      element('h3', figure, edition);
+      evidenceFrame(figure, {
+        url: assetRoot + 'wagon/' + imageFile,
+        alt: `${edition} 마차와 탑승 보스`,
+        error: '이미지를 열 수 없음',
+        enlarge,
+      }).classList.add('fx-review-wagon-frame');
+      element('figcaption', figure, credit);
+    }
   }
 
   function render() {
@@ -134,7 +153,24 @@ export function mountFxReview(panel: HTMLElement) {
     mobile.value = current;
     for (const { id, control } of controls)
       control.setAttribute('aria-pressed', String(id === current));
+    const showingWagon = current === 'wagon';
+    actions.hidden = showingWagon;
+    columns.hidden = showingWagon;
+    originalGuide.hidden = showingWagon;
     rows.replaceChildren();
+    if (showingWagon) {
+      name.textContent = wagonTitle;
+      status.textContent = '마차와 탑승 보스 외형';
+      const comparison = element('div', rows);
+      comparison.className = 'fx-review-pair';
+      renderWagon(comparison, () => {
+        dialogTitle.textContent = wagonTitle;
+        pair.replaceChildren();
+        renderWagon(pair);
+        dialog.showModal();
+      });
+      return;
+    }
     const hero = current;
     const shield = hero === 'magnus' && stance.value === 'shield';
     const guide = officialGuides[hero]!;
