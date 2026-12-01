@@ -76,6 +76,45 @@ export function mountFxReview(panel: HTMLElement) {
   stance.setAttribute('aria-label', '매그너스 모드');
   element('option', stance, '전투 모드').value = 'combat';
   element('option', stance, '방패 모드').value = 'shield';
+  const player = element('audio', shell);
+  player.hidden = true;
+  player.preload = 'none';
+  let playing: { control: HTMLButtonElement } | undefined;
+  const audioStatus = element('p', section);
+  audioStatus.setAttribute('role', 'status');
+  audioStatus.hidden = true;
+
+  function stopAudio() {
+    player.pause();
+    if (playing) {
+      playing.control.textContent = '효과음 재생';
+      playing.control.setAttribute('aria-pressed', 'false');
+      playing = undefined;
+    }
+  }
+
+  player.addEventListener('ended', stopAudio);
+
+  async function playAudio(control: HTMLButtonElement, url: string) {
+    const toggleOff = playing?.control === control;
+    stopAudio();
+    audioStatus.hidden = true;
+    if (toggleOff) return;
+    const selection = { control };
+    playing = selection;
+    control.textContent = '효과음 정지';
+    control.setAttribute('aria-pressed', 'true');
+    player.src = url;
+    try {
+      await player.play();
+    } catch {
+      if (playing !== selection) return;
+      stopAudio();
+      audioStatus.textContent = '효과음을 재생할 수 없습니다.';
+      audioStatus.hidden = false;
+    }
+  }
+
   let subject: Subject = ORIGINAL_HERO_IDS[0];
   let revision = 0;
   button(actions, '다시 재생', () => {
@@ -105,6 +144,7 @@ export function mountFxReview(panel: HTMLElement) {
   const pair = element('div', body);
   pair.className = 'fx-review-pair';
   dialog.addEventListener('close', () => {
+    stopAudio();
     pair.replaceChildren();
   });
 
@@ -149,6 +189,8 @@ export function mountFxReview(panel: HTMLElement) {
   }
 
   function render() {
+    stopAudio();
+    audioStatus.hidden = true;
     const current = subject;
     mobile.value = current;
     for (const { id, control } of controls)
@@ -191,6 +233,7 @@ export function mountFxReview(panel: HTMLElement) {
       const original = scenes[id];
 
       const open = () => {
+        stopAudio();
         dialogTitle.textContent = `${korean[hero]} · ${key} ${originalTitle}`;
         pair.replaceChildren();
         showClip(pair, 'original', originalTitle, undefined, original);
@@ -241,12 +284,23 @@ export function mountFxReview(panel: HTMLElement) {
         const download = element('a', caption, 'GIF 저장');
         download.href = url;
         download.download = side + '-' + id + '.gif';
+        if (side === 'revival') {
+          const sound = button(caption, '효과음 재생', () => {
+            void playAudio(sound, assetRoot + 'revival/' + id + '.mp3');
+          });
+          sound.className = 'ui-button ui-button--compact';
+          sound.setAttribute('aria-pressed', 'false');
+          sound.setAttribute('aria-label', `${korean[hero]} ${key} ${title} 효과음`);
+        } else {
+          element('span', caption, '원작 효과음 미확인');
+        }
       }
     }
   }
 
   render();
   return () => {
+    stopAudio();
     dialog.close();
   };
 }
