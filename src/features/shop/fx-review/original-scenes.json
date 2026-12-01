@@ -22,9 +22,9 @@
   },
   "drizz-e": {
     "video": "-Fh_uNWDOps",
-    "start": 563.7,
-    "duration": 2.0,
-    "note": "공중 동작과 착지의 보라색 고리",
+    "start": 563.44,
+    "duration": 1.9,
+    "note": "도약에 이어 공중 동작과 착지까지",
     "archivedFile": null
   },
   "drizz-q": {
@@ -50,9 +50,9 @@
   },
   "flare-w": {
     "video": "nPybwaB1OBk",
-    "start": 207.0,
-    "duration": 1.35,
-    "note": "시전자 주변으로 퍼지는 주황색 화염 폭발",
+    "start": 107.27,
+    "duration": 1.18,
+    "note": "시전자 중심의 화염 폭발과 바닥 잔광",
     "archivedFile": null
   },
   "freesia-q": {
@@ -71,9 +71,9 @@
   },
   "froze-e": {
     "video": "7hIH4F02Ags",
-    "start": 137.55,
-    "duration": 3.5,
-    "note": "방어 후 회전하는 얼음 칼날",
+    "start": 137.48,
+    "duration": 2.44,
+    "note": "시전과 방어막, 피격 반응까지",
     "archivedFile": null
   },
   "froze-q": {
@@ -85,9 +85,9 @@
   },
   "froze-r": {
     "video": "7hIH4F02Ags",
-    "start": 288.32,
-    "duration": 2.65,
-    "note": "푸른 결정 뒤에 지면으로 퍼지는 얼음 가시",
+    "start": 288.25,
+    "duration": 3.28,
+    "note": "시전과 빙결에 이어 얼음 파편이 걷히는 구간",
     "archivedFile": null
   },
   "froze-w": {
@@ -127,9 +127,9 @@
   },
   "hof-q": {
     "video": "N9XFgfg-YP8",
-    "start": 24.85,
-    "duration": 2.3,
-    "note": "황금색 포탑 설치와 발사",
+    "start": 24.34,
+    "duration": 1.99,
+    "note": "지점 지정과 포탑 설치, 설치 후 동작까지",
     "archivedFile": null
   },
   "hof-w": {
@@ -155,9 +155,9 @@
   },
   "kaiken-e": {
     "video": "eLLz8hqIJwU",
-    "start": 77.95,
-    "duration": 1.6,
-    "note": "돌진과 회전 베기",
+    "start": 166.35,
+    "duration": 1.85,
+    "note": "정면 돌진의 청백색 잔상과 돌진 종료 후 회전 베기",
     "archivedFile": null
   },
   "kaiken-q": {
@@ -176,9 +176,9 @@
   },
   "kali-e": {
     "video": "OIz9KlrOhVg",
-    "start": 64.72,
-    "duration": 1.6,
-    "note": "대상 쪽 순간 이동과 자홍색 섬광",
+    "start": 64.73,
+    "duration": 2.02,
+    "note": "순간 이동 전후 위치와 대상 앞 섬광",
     "archivedFile": null
   },
   "kali-q": {
@@ -218,9 +218,9 @@
   },
   "rildin-q": {
     "video": "RggZbGW3Aao",
-    "start": 178.28,
-    "duration": 1.75,
-    "note": "강화 대검의 연속 베기와 금색 궤적",
+    "start": 178.17,
+    "duration": 2.47,
+    "note": "강화 대검의 연속 베기와 마지막 금색 궤적",
     "archivedFile": null
   },
   "rildin-r": {
@@ -253,16 +253,16 @@
   },
   "swift-r": {
     "video": "jSlFzUSup7s",
-    "start": 134.08,
-    "duration": 2.4,
-    "note": "돌진 뒤 연속 검격",
+    "start": 133.96,
+    "duration": 2.91,
+    "note": "표적 지정, 돌진과 교차 검기의 마무리",
     "archivedFile": null
   },
   "swift-w": {
     "video": "jSlFzUSup7s",
-    "start": 38.15,
-    "duration": 1.55,
-    "note": "돌진 중 어깨에서 퍼지는 푸른 바람",
+    "start": 38.03,
+    "duration": 1.75,
+    "note": "조준과 단검 발사, 이동 궤적과 명중",
     "archivedFile": null
   },
   "theresa-e": {
@@ -288,16 +288,16 @@
   },
   "vallet-e": {
     "video": "eHL7Gk8tbgA",
-    "start": 111.85,
-    "duration": 2.15,
-    "note": "공중 탈출과 착지의 금색 원",
+    "start": 111.72,
+    "duration": 2.42,
+    "note": "공중 탈출부터 금색 착지 효과가 걷힐 때까지",
     "archivedFile": null
   },
   "vallet-q": {
     "video": "eHL7Gk8tbgA",
-    "start": 80,
-    "duration": 3.1,
-    "note": "시전 후 폭발탄",
+    "start": 80.54,
+    "duration": 2.56,
+    "note": "발사 전 위치부터 탄도와 폭발까지",
     "archivedFile": null
   },
   "vallet-w": {
