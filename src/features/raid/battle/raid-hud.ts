@@ -9,6 +9,7 @@ import { healthMeter } from '../combat-feedback/raid-health-meter.ts';
 import { raidPawnConditions } from '#game/raid/combat/raid-pawn-feedback.ts';
 import { canPressJump, hasAirJump } from '#game/raid/movement/air-movement.ts';
 import { JET_CAPACITY } from '#game/raid/movement/jet-jump.ts';
+import type { RaidMovementInput } from '#game/raid/movement/raid-movement-input.ts';
 import { raidText as t } from '#content/locales/run-and-raid.ts';
 import { uiText } from '#content/locales/ui.ts';
 import type { RaidView, Skill } from '#game/raid/raid-match.ts';
@@ -45,7 +46,7 @@ interface RaidActions extends RaidAimActions {
   retryTutorial(): void;
   leave(): void;
   jump(held?: boolean): void;
-  steer(side: number, brake: number): void;
+  steer(input: RaidMovementInput): void;
   beginPadAim(slot: Skill): boolean;
 }
 
@@ -110,7 +111,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
   const stick = createTouchPad(
     t('steer'),
     { shape: 'semicircle', surface: course, moveLabel: t('movePad'), walkLabel: t('walkPad') },
-    actions.steer,
+    (side, brake, _sprint, yaw) => actions.steer({ side, brake, yaw }),
   );
   root.append(stick.pad);
   const deck = element('div', root);

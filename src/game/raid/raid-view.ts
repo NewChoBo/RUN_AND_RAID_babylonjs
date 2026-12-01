@@ -167,7 +167,6 @@ export interface Runner extends RaidPawn, RaidMovementInput, PawnAirState, Skill
   readonly stats: HeroStats;
   lastStrike: RaidTarget | null;
   lastWard: number | null;
-  retreat: boolean;
   appliedBrake: number;
   // Both endpoints describe fixed road positions in the wagon frame at takeoff.
   leap: Readonly<{

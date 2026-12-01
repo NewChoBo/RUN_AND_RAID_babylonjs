@@ -1,6 +1,6 @@
 import { RAID_TUTORIAL_MATCH } from '#content/raid/battle/tutorial-match.ts';
 import type { RaidProjectile } from '../combat/projectiles/raid-projectiles.ts';
-import { isRaidMovementInput, raidMovementInput } from '../movement/raid-movement-input.ts';
+import { readRaidMovementInput } from '../movement/raid-movement-input.ts';
 import { RaidMatch } from '../raid-match.ts';
 import type { RaidPoint, Skill } from '../raid-view.ts';
 import type { RaidCommandName } from '../session/raid-command.ts';
@@ -85,13 +85,11 @@ export class RaidTutorial {
       this.#step = 'dodgeAir';
       return true;
     }
-    if (action === 'move' && this.controls.move && isRaidMovementInput(payload)) {
-      const { side, brake, retreat } = payload;
-      const input = raidMovementInput(
-        this.#step === 'walk' ? 0 : side,
-        this.#step === 'move' ? 0 : brake,
-        retreat === true,
-      );
+    if (action === 'move' && this.controls.move) {
+      const input = readRaidMovementInput(payload);
+      if (!input) return false;
+      if (this.#step === 'walk') input.side = 0;
+      if (this.#step === 'move') input.brake = 0;
       return this.#simulation.dispatch(slot, action, input);
     }
     return (

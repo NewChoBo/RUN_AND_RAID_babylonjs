@@ -30,7 +30,7 @@ function apply(match: RaidMatch, slot: number, command: RaidCommand) {
   const { action, payload } = command;
   switch (action) {
     case 'move':
-      return match.move(slot, payload.side, payload.brake, payload.retreat);
+      return match.move(slot, payload.side, payload.brake, payload.yaw);
     case 'jump':
       return match.jump(slot, payload ?? undefined);
     case 'call':

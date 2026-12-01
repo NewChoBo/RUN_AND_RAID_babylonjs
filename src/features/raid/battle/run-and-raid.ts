@@ -93,8 +93,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     previous = 0,
     lastHudTick = -1;
   const pressed = new Map<string, string>();
-  let padSide = 0,
-    padBrake = 0;
+  const neutralMovement = raidMovementInput(0, 0, false);
+  let padInput = neutralMovement;
   const onlineInputBlocked = () =>
     !!round &&
     (reconnecting ||
@@ -108,9 +108,11 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     (room ? room.order(action, payload) : solo.dispatch(slot, action, payload));
   function steering() {
     const actions = [...pressed.values()];
-    const side = padSide + Number(actions.includes('right')) - Number(actions.includes('left'));
-    const brake = actions.includes('walk') ? 1 : padBrake;
-    return raidMovementInput(Math.max(-1, Math.min(1, side)), brake, true);
+    const lateral = Number(actions.includes('right')) - Number(actions.includes('left'));
+    const walk = actions.includes('walk');
+    if (!lateral && !walk) return padInput;
+    const side = Math.max(-1, Math.min(1, padInput.side + lateral));
+    return raidMovementInput(side, walk ? 1 : padInput.brake, true);
   }
   function move() {
     if (
@@ -182,11 +184,10 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   }
   function releaseInput() {
     const jet = jetInputs.size > 0;
-    const moving = pressed.size > 0 || padSide !== 0 || padBrake !== 0;
+    const moving = pressed.size > 0 || padInput !== neutralMovement;
     jetInputs.clear();
     pressed.clear();
-    padSide = 0;
-    padBrake = 0;
+    padInput = neutralMovement;
     aim.hidePreview();
     if (round) {
       // Send neutral intent even when the local document cannot accept gameplay input.
@@ -283,8 +284,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     onlineClock?.stop();
     jetInputs.clear();
     pressed.clear();
-    padSide = 0;
-    padBrake = 0;
+    padInput = neutralMovement;
     aim.clear();
     aim.forgetCursor();
     canvas.inert = true;
@@ -507,7 +507,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     const newMatch = match !== lesson.match;
     if (newMatch || !lesson.controls.move) {
       pressed.clear();
-      padSide = padBrake = 0;
+      padInput = neutralMovement;
     }
     if (newMatch) {
       aim.clear();
@@ -528,8 +528,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     hud.setRecord();
     lobby.closePicker();
     pressed.clear();
-    padSide = 0;
-    padBrake = 0;
+    padInput = neutralMovement;
     aim.resetKeyboard();
     carry = 0;
     activeCourse().showAim(null);
@@ -579,16 +578,15 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   });
   const hud = createRaidHud(
     {
-      steer(side, brake) {
+      steer({ side, brake, yaw }) {
         if (
           (state !== 'playing' && state !== 'countdown') ||
           tutorial?.controls.move === false ||
           onlineInputBlocked()
         )
           return;
-        if (padSide === side && padBrake === brake) return;
-        padSide = side;
-        padBrake = brake;
+        if (padInput.side === side && padInput.brake === brake && padInput.yaw === yaw) return;
+        padInput = side || brake || yaw ? { side, brake, yaw } : neutralMovement;
         move();
       },
       clearPreview: () => course?.showAim(null),
@@ -910,7 +908,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
                 z: runner.z,
                 height: raidRunnerHeight(runner),
               },
-              movement: { side: runner.side, brake: runner.brake },
+              movement: { side: runner.side, brake: runner.brake, yaw: runner.yaw },
             },
         };
       },

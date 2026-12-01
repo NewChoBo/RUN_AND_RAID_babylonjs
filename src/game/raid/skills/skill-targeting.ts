@@ -13,11 +13,7 @@ import type { RaidAim, RaidPoint, RaidTarget, Skill } from '../raid-view.ts';
 import type { CombatRead } from '../heroes/hero-definition.ts';
 import type { ResolvedCast, SkillInfo } from './skill-rule.ts';
 import { usesSteering } from './skill-rule.ts';
-import {
-  raidDirectionFromYaw,
-  raidPointAlongDirection,
-  raidSteeringYaw,
-} from '../movement/raid-movement-input.ts';
+import { raidDirectionFromYaw, raidPointAlongDirection } from '../movement/raid-movement-input.ts';
 
 export interface TargetRead extends CombatRead {
   targetPoint(id: RaidTarget, from?: RaidPoint): RaidPoint | null;
@@ -50,7 +46,7 @@ export function resolveSkill(
   const metres = point ? distance(origin, point) : null;
   let status: RaidAim['status'] = 'ready';
   const direction = steering
-    ? raidDirectionFromYaw(raidSteeringYaw(combat.self))
+    ? raidDirectionFromYaw(combat.self.yaw)
     : kind === 'direction' && point
       ? unitDirection(
           rawDirection?.dx ?? point.x - combat.self.x,

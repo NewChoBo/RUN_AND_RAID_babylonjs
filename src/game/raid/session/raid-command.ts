@@ -1,9 +1,5 @@
 import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
-import {
-  isRaidMovementInput,
-  raidMovementInput,
-  type RaidMovementInput,
-} from '../movement/raid-movement-input.ts';
+import { readRaidMovementInput, type RaidMovementInput } from '../movement/raid-movement-input.ts';
 import type { RaidPing, RaidPoint, RaidTarget, Skill } from '../raid-view.ts';
 
 export type RaidCastInput =
@@ -67,8 +63,10 @@ export function readRaidCommand(
     return null;
   }
   if (!record(value)) return null;
-  if (action === 'move' && isRaidMovementInput(value))
-    return { action, payload: raidMovementInput(value.side, value.brake, value.retreat === true) };
+  if (action === 'move') {
+    const payload = readRaidMovementInput(value);
+    if (payload) return { action, payload };
+  }
   if (action === 'cast') {
     const payload = readCast(value, seats);
     if (payload) return { action, payload };

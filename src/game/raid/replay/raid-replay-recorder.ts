@@ -1,6 +1,5 @@
 import { standardAspect, type RaidMatch } from '../raid-match.ts';
 import type { RaidCommand } from '../session/raid-command.ts';
-import { raidMovementInput } from '../movement/raid-movement-input.ts';
 import type { RaidReplayEvent, RaidReplayTape } from './raid-replay.ts';
 
 /** Bot decisions are already deterministic. Store accepted human inputs before their next tick. */
@@ -27,18 +26,7 @@ export class RaidReplayRecorder {
 
   order(match: RaidMatch, slot: number, command: RaidCommand) {
     this.sampleAspect(match);
-    const { tick } = match;
-    if (command.action === 'move') {
-      const { side, brake, retreat } = match.runners[slot]!;
-      this.#events.push({
-        tick,
-        slot,
-        action: 'move',
-        payload: raidMovementInput(side, brake, retreat),
-      });
-    } else {
-      this.#events.push({ tick, slot, ...command });
-    }
+    this.#events.push({ tick: match.tick, slot, ...command });
   }
 
   finish(match: RaidMatch): RaidReplayTape | null {

@@ -72,7 +72,7 @@ const makeRunner = (
     lastWard: null,
     side: 0,
     brake: 0,
-    retreat: false,
+    yaw: 0,
     appliedBrake: 0,
     jumping: 0,
     air: null,

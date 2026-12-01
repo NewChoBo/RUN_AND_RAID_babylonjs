@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidAimFacing, raidFacing } from '../../src/game/raid/movement/raid-facing.ts';
-import {
-  raidMovementInput,
-  raidSteeringYaw,
-} from '../../src/game/raid/movement/raid-movement-input.ts';
+import { raidMovementInput } from '../../src/game/raid/movement/raid-movement-input.ts';
 import { RaidMatch, raidRoadTravel } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { RAID_HZ, RAID_LOCOMOTION, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
@@ -122,9 +119,36 @@ test('WALK and ordinary pacing can share a speed without sharing a cast directio
   const walk = raidMovementInput(0, 0.5, true);
   const pace = raidMovementInput(0, 0.5, false);
   assert.equal(walk.brake, pace.brake);
-  assert.equal(raidSteeringYaw(walk), Math.PI);
-  assert.equal(raidSteeringYaw(pace), 0);
-  assert.equal(raidSteeringYaw(raidMovementInput(0.02, 0.02, true)), 0);
+  assert.equal(walk.yaw, Math.PI);
+  assert.equal(pace.yaw, 0);
+  assert.equal(raidMovementInput(0.02, 0.02, true).yaw, 0);
+});
+
+test('steering-driven dashes keep each forward angle from ten to two o’clock', () => {
+  for (const [hero, skill] of [
+    ['rildin', 2],
+    ['kaiken', 2],
+    ['longshot', 2],
+    ['magnus', 0],
+  ]) {
+    for (const hour of [-2, -1, 0, 1, 2]) {
+      const match = arena(hero);
+      const runner = match.runners[0];
+      if (hero === 'magnus') {
+        runner.rage = 100;
+        assert.ok(match.cast(0, 3));
+      }
+      const angle = (hour * Math.PI) / 6;
+      assert.ok(match.move(0, 0, 0.4, angle));
+      assert.ok(match.cast(0, skill), hero);
+      assert.ok(runner.dash, hero);
+      assert.ok(Math.abs(raidFacing(runner) - angle) < 1e-8, hero);
+      const { x, z } = runner;
+      while (runner.dash) match.step();
+      assert.ok(runner.z > z, hero);
+      assert.equal(Math.sign(runner.x - x), Math.sign(hour), hero);
+    }
+  }
 });
 
 test('the automatic basic attack still picks the target ahead while WALK is held', () => {
@@ -158,13 +182,13 @@ test('a host and peer follow held steering for E after a W in the opposite direc
   assert.ok(host.match.projectiles.some((shot) => shot.caster === slot && shot.skill === 1));
   assert.ok(!host.match.actions.some((c) => c.skill === 'basic' && c.slot === slot));
   assert.ok(
-    host.enqueue(1, { seq: 2, action: 'move', payload: { side: 1, brake: 1, retreat: true } }),
+    host.enqueue(1, { seq: 2, action: 'move', payload: { side: 1, brake: 0, yaw: Math.PI / 3 } }),
   );
   assert.ok(host.enqueue(1, { seq: 3, action: 'cast', payload: { skill: 2 } }));
   assert.ok(peer.replay(host.advance(1)));
   const runner = host.match.runners[slot];
-  assert.equal(raidSteeringYaw(runner), Math.atan2(1, -1));
-  assert.ok(Math.abs(runner.dash.facing - raidSteeringYaw(runner)) < 1e-8);
+  assert.equal(runner.yaw, Math.PI / 3);
+  assert.ok(Math.abs(runner.dash.facing - runner.yaw) < 1e-8);
   assert.deepEqual(peer.match.runners[slot].dash, host.match.runners[slot].dash);
   assert.deepEqual(peer.match.actions, host.match.actions);
 });

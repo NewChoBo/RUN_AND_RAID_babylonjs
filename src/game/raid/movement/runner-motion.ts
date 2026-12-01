@@ -4,11 +4,7 @@ import { RaidEffectKind } from '../combat/raid-effect-kind.ts';
 import { displaceRaidRunner, raidDisplacedPosition } from '../combat/displacement.ts';
 import type { RaidForcedMotion } from '../skills/attack-rule.ts';
 import { airHeightAfter, jumpHeight, RAID_JUMP_TICKS, startRaidFall } from './air-movement.ts';
-import {
-  raidDirectionFromYaw,
-  raidPointAlongDirection,
-  raidSteeringYaw,
-} from './raid-movement-input.ts';
+import { raidDirectionFromYaw, raidPointAlongDirection } from './raid-movement-input.ts';
 import type { RaidDash, RaidRunner, RaidPoint, Runner } from '../raid-view.ts';
 import {
   RAID_HZ,
@@ -125,8 +121,9 @@ export function planRaidDash(
   travel: { readonly aerialVolley?: true; readonly travelFrame?: 'wagon' },
 ) {
   const { aerialVolley } = travel;
-  const aerialRoadAnchored = aerialVolley && from.retreat ? (true as const) : undefined;
-  const formationTarget = travel.travelFrame === 'wagon' && !from.retreat ? point : undefined;
+  const roadAnchored = point.z < from.z;
+  const aerialRoadAnchored = aerialVolley && roadAnchored ? (true as const) : undefined;
+  const formationTarget = travel.travelFrame === 'wagon' && !roadAnchored ? point : undefined;
   const roadTicks = (aerialVolley && !aerialRoadAnchored) || formationTarget ? 0 : ticks;
   const to = limitRaidDash(from, point, roadTicks, from.runLimitX);
   const end = raidDashPositionAt(
@@ -141,7 +138,7 @@ export function planRaidDash(
 export function steerRaidAerialDash(runner: Runner) {
   const dash = runner.dash;
   if (!dash?.airSteering || aerialTravelFraction(dash.elapsed) >= 1) return;
-  const facing = raidSteeringYaw(runner);
+  const facing = runner.yaw;
   if (Math.abs(facing - (dash.facing ?? 0)) < 1e-9) return;
   dash.facing = facing;
   dash.airSteering.turn = {

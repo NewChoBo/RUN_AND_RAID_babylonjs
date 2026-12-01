@@ -8,7 +8,7 @@ type PadLayout =
 export function createTouchPad(
   label: string,
   layout: PadLayout,
-  move: (x: number, y: number, sprint: boolean) => void,
+  move: (x: number, y: number, sprint: boolean, yaw: number) => void,
 ) {
   const pad = document.createElement('div');
   pad.className = 'touch-pad';
@@ -31,27 +31,33 @@ export function createTouchPad(
     neutralY = 0,
     lastX = 0,
     lastY = 0,
-    lastSprint = false;
-  function axes(x: number, y: number, sprint = false) {
-    if (x === lastX && y === lastY && sprint === lastSprint) return;
+    lastSprint = false,
+    lastYaw = 0;
+  function axes(x: number, y: number, sprint = false, yaw = 0) {
+    if (x === lastX && y === lastY && sprint === lastSprint && yaw === lastYaw) return;
     lastSprint = sprint;
     lastX = x;
     lastY = y;
-    move(x, y, sprint);
+    lastYaw = yaw;
+    move(x, y, sprint, yaw);
   }
   function track(e: PointerEvent) {
     if (e.pointerId !== pointer) return;
-    // On the chase pad the flat edge is full speed. A captured thumb can cross it to steer.
+    // Both input axes share a circular radius. Only the chase puck's display is clipped at the top.
     const semicircle = layout.shape === 'semicircle';
     const travelX = rect.width * (semicircle ? 0.38 : 0.31);
     const travelY = rect.height * (semicircle ? 0.54 : 0.31);
     const x = (e.clientX - neutralX) / (semicircle ? travelX : rect.width * 0.39);
-    const dy = e.clientY - neutralY;
-    const y = semicircle ? Math.max(0, dy) / travelY : dy / (rect.height * 0.39);
-    const length = Math.max(1, Math.hypot(x, y));
-    puck.style.transform = `translate(calc(-50% + ${(x / length) * travelX}px), calc(-50% + ${(y / length) * travelY}px))`;
-    if (semicircle) axes(x / length, y / length);
-    else {
+    const y = (e.clientY - neutralY) / (semicircle ? travelX : rect.height * 0.39);
+    const distance = Math.hypot(x, y);
+    const length = Math.max(1, distance);
+    const displayY = semicircle ? Math.max(0, y) : y;
+    puck.style.transform = `translate(calc(-50% + ${(x / length) * travelX}px), calc(-50% + ${(displayY / length) * travelY}px))`;
+    if (semicircle) {
+      const yaw = distance < 0.08 ? 0 : Math.atan2(x, -y);
+      const brake = Math.min(1, (displayY * travelX) / (length * travelY));
+      axes(x / length, brake, false, yaw);
+    } else {
       // The disc drives the same directional actions as the chapter and arena keys.
       const axis = (v: number) => (v < -0.3 ? -1 : v > 0.3 ? 1 : 0);
       axes(axis(x), axis(y), y < -0.9);

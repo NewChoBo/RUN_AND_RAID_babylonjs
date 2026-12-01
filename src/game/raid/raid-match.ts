@@ -14,7 +14,7 @@ import {
 } from './combat/raid-control.ts';
 import { RAID_RULES_VERSION } from './raid-version.ts';
 import { advanceRaidAir, RAID_JUMP_BEHAVIOR, startRaidJump } from './movement/air-movement.ts';
-import { isRaidMovementInput, raidMovementInput } from './movement/raid-movement-input.ts';
+import { readRaidMovementInput } from './movement/raid-movement-input.ts';
 import { triggerAttack } from './skills/skill-execution.ts';
 import { measureSkill } from './skills/skill-range.ts';
 import { strikeAlongDash } from './skills/dash-path.ts';
@@ -261,13 +261,17 @@ export class RaidMatch implements RaidView {
     const r = this.#runners[slot];
     return r && !r.trainingDummy && !r.respawn && !this.result ? r : undefined;
   }
-  move(slot: number, side: number, brake: number, retreat = false) {
+  move(slot: number, side: number, brake: number, heading: number | boolean = false) {
     const r = this.#active(slot);
-    if (!r || !isRaidMovementInput({ side, brake, retreat })) return false;
-    const input = raidMovementInput(side, brake, retreat);
+    const input = readRaidMovementInput(
+      typeof heading === 'number'
+        ? { side, brake, yaw: heading }
+        : { side, brake, retreat: heading },
+    );
+    if (!r || !input) return false;
     r.side = input.side;
     r.brake = input.brake;
-    r.retreat = input.retreat === true;
+    r.yaw = input.yaw;
     if (r.dash?.airSteering) steerRaidAerialDash(r);
     return true;
   }

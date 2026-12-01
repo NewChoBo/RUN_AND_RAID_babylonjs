@@ -655,7 +655,9 @@ test('mixed cast inputs are rejected before a sequence number or a peer tick is 
   assert.equal(peer.match.tick, 0);
   assert.equal(peer.match.runners[slot].side, 0);
   const batch = host.advance(1);
-  assert.deepEqual(batch.frames, [[{ slot, action: 'move', payload: { side: 0.5, brake: 1 } }]]);
+  assert.deepEqual(batch.frames, [
+    [{ slot, action: 'move', payload: { side: 0.5, brake: 1, yaw: Math.PI / 2 } }],
+  ]);
   assert.ok(peer.replay(batch));
   assert.deepEqual(peer.match.runners, host.match.runners);
 });

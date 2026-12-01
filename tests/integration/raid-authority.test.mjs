@@ -29,7 +29,9 @@ test('a headless authority drives countdown, pauses and departed inputs while a 
   assert.ok(authority.enqueue(1, move(2, 1), 3_950));
   assert.deepEqual(advance(4_000), []);
   const [first] = advance(4_034);
-  assert.deepEqual(first.frames, [[{ slot: 0, action: 'move', payload: { side: 1, brake: 0 } }]]);
+  assert.deepEqual(first.frames, [
+    [{ slot: 0, action: 'move', payload: { side: 1, brake: 0, yaw: Math.PI / 2 } }],
+  ]);
 
   assert.ok(authority.setPaused(true, 4_050));
   assert.equal(authority.enqueue(1, move(3, -1), 4_060), false);

@@ -11,7 +11,6 @@ import { RAID_HZ } from '../../raid-rules.ts';
 import {
   raidDirectionFromYaw,
   raidPointAlongDirection,
-  raidSteeringYaw,
 } from '../../movement/raid-movement-input.ts';
 import { RAID_BASIC_HALF_ANGLE } from '../../movement/raid-sight.ts';
 
@@ -22,12 +21,8 @@ function swordReachBonus(runner: RaidRunner, tick: number) {
   return (runner.heroView.empoweredUntil ?? 0) > tick ? unboundSword.reachBonus : 0;
 }
 
-function backstepYaw(combat: CombatRead) {
-  if (combat.self.retreat && !combat.self.jumping) return raidSteeringYaw(combat.self);
-}
-
-function slashRearwardYaw(combat: CombatRead) {
-  return backstepYaw(combat) ?? (combat.self.retreat ? Math.PI : undefined);
+function slashRearwardYaw({ self }: CombatRead) {
+  if (Math.abs(self.yaw) > Math.PI / 2) return self.jumping ? Math.PI : self.yaw;
 }
 
 const chainAttack: AreaAttack<'cast'> = {
@@ -94,16 +89,15 @@ export const rildin = defineHero(
       attack: chainAttack,
       apply(combat, _cast, state) {
         const comboStep = state.view.slashes + 1;
-        const yaw = backstepYaw(combat);
-        if (yaw !== undefined) {
+        const yaw = slashRearwardYaw(combat);
+        if (yaw !== undefined && !combat.self.jumping) {
           const endpoint = raidPointAlongDirection(
             combat.self,
             raidDirectionFromYaw(yaw),
             chainSlash.backstepMetres,
           );
           combat.dash(0, endpoint, chainSlash.backstepTicks, { comboStep });
-        } else
-          combat.record(0, combat.self, undefined, { comboStep, facing: slashRearwardYaw(combat) });
+        } else combat.record(0, combat.self, undefined, { comboStep, facing: yaw });
         if (++state.view.slashes < chainSlash.limit) {
           combat.self.basic = 0;
           if (state.view.slashes === 1) state.slashUntil = combat.tick() + chainSlash.windowTicks;
