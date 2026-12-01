@@ -15,7 +15,6 @@ import {
 import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss.ts';
 import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
-import type { RaidSunShadows } from './raid-sun-shadows.ts';
 import { observeGraphicsSettings } from '../../../browser/device/battle-settings.ts';
 
 // One repeat covers both banks. The rock profile meets its neighbour at either end.
@@ -305,15 +304,6 @@ function bridgeStonework(scene: Scene) {
       stone(x, 1.64, z, RAID_PARAPET.postCapWidth, 0.13, 1.89, 0.8);
       stone(x, 2.06, z, 1.49, 0.71, 1.82, 0.96);
       stone(x, 2.44, z, 1.54, 0.07, 1.87, 1);
-      // Every other parapet post backs onto a tall pier rooted below the bridge deck.
-      if (bay % 2 === 0) {
-        const pierX = side * (halfRoad + 2.1);
-        stone(pierX, -2.5, z, 3.2, 6, 3.6, 0.77, 0.94);
-        stone(pierX, 0.65, z, 2.98, 0.3, 3.25, 0.9);
-        stone(pierX, 3.8, z, 2.45, 6, 2.7, 0.84, 0.88);
-        stone(pierX, 7.3, z, 2.28, 1, 2.63, 0.94, 1.55);
-        stone(pierX, 7.9, z, 3.64, 0.2, 4.18, 1);
-      }
     }
   }
   const rails = finish('moulded stone parapets');
@@ -426,7 +416,7 @@ function canyonFalls(scene: Scene) {
   return { falls, streaks };
 }
 
-export function createRaidCauseway(scene: Scene, shadows?: RaidSunShadows) {
+export function createRaidCauseway(scene: Scene) {
   const grid = RAID_ELECTRIC_GRID;
   const rows = 65;
   const length = rows * grid.depth;
@@ -475,16 +465,10 @@ export function createRaidCauseway(scene: Scene, shadows?: RaidSunShadows) {
       }),
     ),
   ];
-  shadows?.setShadowMeshes(rails, [rails, ...rails.instances]);
-  shadows?.setShadowMeshes(gate, [gate]);
-  const cliffs = [bank, ...bank.instances];
   const stopTerrainLook = observeGraphicsSettings(({ quality, strength }) => {
     const postProcessing = strength !== 'off' && quality === 'high';
-    const enhanced = strength === 'strong' && quality === 'high';
     const tint = Color3.FromHexString('#594a36');
     joints.color = postProcessing ? tint.toLinearSpace() : tint;
-    shadows?.setShadowMeshes(bank, enhanced ? cliffs : undefined);
-    for (const cliff of cliffs) cliff.receiveShadows = enhanced;
   });
   scene.onDisposeObservable.addOnce(stopTerrainLook);
   return {

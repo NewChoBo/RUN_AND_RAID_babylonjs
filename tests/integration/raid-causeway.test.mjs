@@ -17,12 +17,12 @@ import {
   setGraphicsStrength,
 } from '../../src/platform/browser/device/battle-settings.ts';
 
-// Above the parapet, each cluster of masonry vertices belongs to one tall roadside pillar.
-function pillarCentres(mesh, side) {
+// Above the railing, each cluster belongs to one short parapet post.
+function postCentres(mesh, side) {
   const positions = mesh.getVerticesData(VertexBuffer.PositionKind);
   const depths = [];
   for (let i = 0; i < positions.length; i += 3) {
-    if (positions[i + 1] > 5 && Math.sign(positions[i]) === side) depths.push(positions[i + 2]);
+    if (positions[i + 1] > 2 && Math.sign(positions[i]) === side) depths.push(positions[i + 2]);
   }
   depths.sort((a, b) => a - b);
   const clusters = [];
@@ -34,7 +34,7 @@ function pillarCentres(mesh, side) {
   return clusters.map(({ start, end }) => (start + end) / 2);
 }
 
-test('roadside pillar pairs stay on the paving as runners walk, run and cross recycled spans', (t) => {
+test('short parapet posts stay on the paving without terrain shadow casters', (t) => {
   const engine = new NullEngine();
   const previousQuality = graphicsQuality();
   const previousStrength = graphicsStrength();
@@ -55,7 +55,7 @@ test('roadside pillar pairs stay on the paving as runners walk, run and cross re
   const scene = new Scene(engine);
   const sun = new DirectionalLight('sun', new Vector3(0.55, -0.9, 0.32), scene);
   const shadows = createRaidSunShadows(sun);
-  const causeway = createRaidCauseway(scene, shadows);
+  const causeway = createRaidCauseway(scene);
   const { minimum, maximum } = causeway.ground.getBoundingInfo().boundingBox;
   const texture = causeway.ground.material.diffuseTexture;
   assert.equal((maximum.x - minimum.x) / texture.uScale, (maximum.z - minimum.z) / texture.vScale);
@@ -72,28 +72,27 @@ test('roadside pillar pairs stay on the paving as runners walk, run and cross re
     ),
   );
   const rails = scene.getMeshByName('moulded stone parapets');
-  const local = pillarCentres(rails, 1);
-  assert.equal(local.length, 3);
-  assert.deepEqual(pillarCentres(rails, -1), local);
+  assert.ok(rails.getBoundingInfo().boundingBox.maximum.y < 2.5);
+  const local = postCentres(rails, 1);
+  assert.equal(local.length, 6);
+  assert.deepEqual(postCentres(rails, -1), local);
 
   const sections = [rails, ...rails.instances];
   const banks = scene.getMeshByName('sunlit canyon banks');
   shadows.setEnabled(true);
-  const casters = sun.getShadowGenerator().getShadowMap().renderList;
   const terrain = [causeway.gate, ...sections, banks, ...banks.instances];
-  assert.deepEqual(new Set(casters), new Set([causeway.gate, ...sections]));
   setGraphicsQuality('high');
   setGraphicsStrength('weak');
-  assert.deepEqual(new Set(sun.getShadowGenerator().getShadowMap().renderList), new Set(casters));
+  assert.equal(sun.getShadowGenerator().getShadowMap().renderList.length, 0);
   const relief = causeway.ground.material.bumpTexture;
   const weakRelief = relief.level;
   setGraphicsStrength('strong');
   shadows.setEnabled(true, true);
   assert.equal(causeway.ground.material.bumpTexture, relief);
   assert.ok(relief.level > weakRelief);
-  assert.deepEqual(new Set(sun.getShadowGenerator().getShadowMap().renderList), new Set(terrain));
+  assert.equal(sun.getShadowGenerator().getShadowMap().renderList.length, 0);
   for (const section of terrain) {
-    assert.ok(section.receiveShadows, section.name);
+    assert.equal(section.receiveShadows, false, section.name);
   }
   assert.ok(causeway.ground.receiveShadows);
   function stations(runnerZ, tick) {
@@ -108,8 +107,8 @@ test('roadside pillar pairs stay on the paving as runners walk, run and cross re
   let runnerZ = 0;
   const initial = stations(runnerZ, 0);
   assert.deepEqual(stations(runnerZ, 0), initial);
-  const spacing = 24;
-  // Follow the same sequence of physical pillars from just behind the runner to the far approach.
+  const spacing = 12;
+  // Follow the same sequence of posts from just behind the runner to the far approach.
   const near = -8;
   const far = 80;
   for (let tick = RAID_HZ / 2; tick <= ROUND_TICKS; tick += RAID_HZ / 2) {
@@ -120,6 +119,6 @@ test('roadside pillar pairs stay on the paving as runners walk, run and cross re
     const first = Math.ceil((runnerZ + near - anchor) / spacing);
     const expected = [];
     for (let z = anchor + first * spacing; z <= runnerZ + far; z += spacing) expected.push(z);
-    assert.deepEqual(actual, expected, 'roadside pillar positions at tick ' + tick);
+    assert.deepEqual(actual, expected, 'parapet post positions at tick ' + tick);
   }
 });
