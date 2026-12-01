@@ -173,6 +173,7 @@ export const korean = {
   shopItemsTab: '아이템',
   shopAccountItemsTab: '계정아이템',
   shopGalleryTab: '미구현정보',
+  shopFxReview: '(임시) FX 평가',
   shopBrowseCharacters: '캐릭터·스킨 둘러보기',
   galleryMode: '감상 종류',
   illustrations: '일러스트',

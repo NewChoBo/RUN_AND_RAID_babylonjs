@@ -1,0 +1,163 @@
+{
+  "hammer-w": {
+    "video": "-Fh_uNWDOps",
+    "start": 146.25,
+    "duration": 2.55,
+    "note": "도약과 착지",
+    "archivedFile": null
+  },
+  "hammer-e": {
+    "video": "-Fh_uNWDOps",
+    "start": 148.8,
+    "duration": 2.9,
+    "note": "회전과 망치 잔상",
+    "archivedFile": null
+  },
+  "longshot-q": {
+    "video": "RcAu-_BsHQM",
+    "start": 33.25,
+    "duration": 1.85,
+    "note": "부채꼴로 퍼지는 화살",
+    "archivedFile": null
+  },
+  "longshot-w": {
+    "video": "RcAu-_BsHQM",
+    "start": 36.7,
+    "duration": 2.9,
+    "note": "화살비 발동과 낙하",
+    "archivedFile": null
+  },
+  "hof-q": {
+    "video": "N9XFgfg-YP8",
+    "start": 24.85,
+    "duration": 2.3,
+    "note": "황금색 포탑 설치와 발사",
+    "archivedFile": null
+  },
+  "hof-w": {
+    "video": "7hIH4F02Ags",
+    "start": 179.35,
+    "duration": 1.9,
+    "note": "냉기탄 비행과 적중",
+    "archivedFile": null
+  },
+  "hof-e": {
+    "video": "7hIH4F02Ags",
+    "start": 191.85,
+    "duration": 4.3,
+    "note": "전류 빔과 침묵 발동",
+    "archivedFile": null
+  },
+  "kali-q": {
+    "video": "OIz9KlrOhVg",
+    "start": 91.3,
+    "duration": 1.45,
+    "note": "양손 단검의 주황색 잔상",
+    "archivedFile": null
+  },
+  "kaiken-q": {
+    "video": "eLLz8hqIJwU",
+    "start": 55.06,
+    "duration": 1.45,
+    "note": "수평 청백색 검기",
+    "archivedFile": null
+  },
+  "kaiken-w": {
+    "video": "eLLz8hqIJwU",
+    "start": 53.05,
+    "duration": 1.7,
+    "note": "수직 검기 세 줄",
+    "archivedFile": null
+  },
+  "kaiken-e": {
+    "video": "eLLz8hqIJwU",
+    "start": 77.95,
+    "duration": 1.6,
+    "note": "돌진과 회전 베기",
+    "archivedFile": null
+  },
+  "abyss-q": {
+    "video": "14SXy2o1HjQ",
+    "start": 54.8,
+    "duration": 1.75,
+    "note": "검은 구체와 자홍색 적중",
+    "archivedFile": null
+  },
+  "froze-q": {
+    "video": "7hIH4F02Ags",
+    "start": 31.9,
+    "duration": 1.65,
+    "note": "얼음 창 발사와 플레어 피격",
+    "archivedFile": null
+  },
+  "froze-e": {
+    "video": "7hIH4F02Ags",
+    "start": 137.55,
+    "duration": 3.5,
+    "note": "방어 후 회전하는 얼음 칼날",
+    "archivedFile": null
+  },
+  "swift-w": {
+    "video": "jSlFzUSup7s",
+    "start": 38.15,
+    "duration": 1.55,
+    "note": "돌진 중 어깨에서 퍼지는 푸른 바람",
+    "archivedFile": null
+  },
+  "swift-e": {
+    "video": "jSlFzUSup7s",
+    "start": 39.65,
+    "duration": 4.5,
+    "note": "단검 적중 후 대상 머리 위 표식",
+    "archivedFile": null
+  },
+  "rildin-r": {
+    "video": "RggZbGW3Aao",
+    "start": 173.3,
+    "duration": 3.8,
+    "note": "분노 소모와 발동 후 금빛 대검",
+    "archivedFile": null
+  },
+  "kali-r": {
+    "video": "OIz9KlrOhVg",
+    "start": 93.55,
+    "duration": 2.35,
+    "note": "지점 조준 뒤 검은 칼날과 회전",
+    "archivedFile": null
+  },
+  "swift-r": {
+    "video": "jSlFzUSup7s",
+    "start": 134.08,
+    "duration": 2.4,
+    "note": "돌진 뒤 연속 검격",
+    "archivedFile": null
+  },
+  "freesia-q": {
+    "video": null,
+    "start": 77.55,
+    "duration": 2.2,
+    "note": "마차 주변에 놓이는 꽃가루",
+    "archivedFile": "ranged-basic-review/others/s7.mp4"
+  },
+  "freesia-w": {
+    "video": null,
+    "start": 72.13,
+    "duration": 1.9,
+    "note": "전방으로 퍼지는 황록색 꽃가루",
+    "archivedFile": "ranged-basic-review/others/s7.mp4"
+  },
+  "drizz-q": {
+    "video": "-Fh_uNWDOps",
+    "start": 508.87,
+    "duration": 1.9,
+    "note": "전방 조준 뒤 어둠손아귀 발동",
+    "archivedFile": null
+  },
+  "vallet-q": {
+    "video": "eHL7Gk8tbgA",
+    "start": 80,
+    "duration": 3.1,
+    "note": "시전 후 폭발탄",
+    "archivedFile": null
+  }
+}

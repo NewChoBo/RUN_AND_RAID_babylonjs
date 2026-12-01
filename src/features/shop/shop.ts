@@ -15,7 +15,7 @@ interface GalleryItem {
 }
 
 export type GalleryTab = 'characters' | 'gallery';
-type ShopTab = 'main' | 'items' | 'account-items' | GalleryTab;
+type ShopTab = 'main' | 'items' | 'account-items' | 'fx-review' | GalleryTab;
 export interface GallerySection {
   art: GalleryItem[];
   models: GalleryItem[];
@@ -42,6 +42,7 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   const overview = root.querySelector<HTMLElement>('.shop-overview')!;
   const content = root.querySelector<HTMLElement>('.shop-content')!;
   const unavailable = root.querySelector<HTMLElement>('.shop-unavailable')!;
+  const fxPanel = root.querySelector<HTMLElement>('#shop-fx-review')!;
   const characters = root.querySelector<HTMLElement>('#gallery-characters')!;
   const outfit = root.querySelector<HTMLButtonElement>('#gallery-outfit')!;
   const animation = root.querySelector<HTMLButtonElement>('#gallery-animation')!;
@@ -63,7 +64,9 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     'account-items': unavailable,
     characters: content,
     gallery: content,
+    'fx-review': fxPanel,
   };
+  let closeFxDialog: (() => void) | undefined;
   const lastCharacter = new Map<ShopTab, string>([['characters', catalog.initialHero]]);
   let tab: ShopTab = 'main';
   let section = catalog.sections.characters;
@@ -242,8 +245,14 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   function showTab(next: ShopTab) {
     if (tab === next) return;
     tab = next;
-    if (tab === 'main' || tab === 'items' || tab === 'account-items') {
+    closeFxDialog?.();
+    if (tab !== 'characters' && tab !== 'gallery') {
       preview(undefined);
+      if (tab === 'fx-review' && !closeFxDialog) {
+        void import('./fx-review/fx-review.ts').then(({ mountFxReview }) => {
+          closeFxDialog ??= mountFxReview(fxPanel);
+        });
+      }
       return;
     }
     section = catalog.sections[tab];
@@ -306,5 +315,6 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   return () => {
     picker.close();
     animationPicker.close();
+    closeFxDialog?.();
   };
 }
