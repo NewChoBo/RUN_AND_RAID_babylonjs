@@ -97,7 +97,7 @@ test('Hammer throws after the windup and his projectile stuns only on reaching i
   const charge = attackTiming.hammer;
   assert.ok(match.cast(hammer.slot, 3, target.slot));
   assert.equal(match.actions[0].releaseTick, charge.throwRelease);
-  assert.deepEqual(match.actions[0].sound, { clip: 'hammer', tick: charge.throwRelease });
+  assert.deepEqual(match.actions[0].sound, { clip: 'blade', tick: charge.throwRelease });
   assert.equal(hammer.rage, 0);
   advanceTo(match, charge.throwRelease - 1);
   assert.deepEqual(match.homingShots, []);
@@ -116,6 +116,11 @@ test('Hammer throws after the windup and his projectile stuns only on reaching i
   assert.deepEqual(match.healthChanges, []);
   for (let i = 0; i < 40 && shot.impactTick === null; i++) match.step();
   assert.equal(shot.impactTick, match.tick);
+  assert.deepEqual(match.actions[0].motionImpact, {
+    tick: match.tick,
+    point: { x: shot.x, z: shot.z },
+    height: shot.height,
+  });
   assert.deepEqual([shot.x, shot.z], [target.x, target.z]);
   assert.equal(target.stunned, 45);
   assert.equal(splash.stunned, 0);
@@ -135,6 +140,20 @@ test('an adjacent target can be hit during follow-through, once the released ham
   match.step();
   assert.equal(target.stunned, 45);
   assert.ok(match.tick < attackTiming.hammer.throwEnd);
+});
+
+test('Hammer impact splashes within six metres at half the direct hit power', () => {
+  for (const offset of [5.95, 6.05]) {
+    const { match, hammer, target, splash } = lineup();
+    assert.deepEqual(match.skillRange(hammer.slot, 3), { range: 10, radius: 6 });
+    splash.x = offset;
+    assert.ok(match.cast(hammer.slot, 3, target.slot));
+    advanceTo(match, attackTiming.hammer.throwRelease + 15);
+    const direct = match.healthChanges.find((hit) => hit.target === target.slot);
+    const secondary = match.healthChanges.find((hit) => hit.target === splash.slot);
+    assert.ok(direct);
+    assert.equal(secondary?.beforeDefense, offset < 6 ? direct.beforeDefense / 2 : undefined);
+  }
 });
 
 test('an interrupted throw never spawns a projectile', () => {

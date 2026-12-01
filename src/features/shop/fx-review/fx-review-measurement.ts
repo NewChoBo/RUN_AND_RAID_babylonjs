@@ -183,12 +183,13 @@ export async function measureFxSkills(hero: RaidHero, shield: boolean, distance:
         for (const action of match.actions) {
           if (action.slot !== 0 || action.skill !== skill || action.tick < initialTick) continue;
           const event = cues.get(action.id) ?? { cue: action.tick - initialTick };
+          const release = action.releaseTick ?? action.fieldImpactTick;
           if (
-            action.releaseTick !== undefined &&
-            action.releaseTick <= match.tick &&
-            (action.cancelledAt === undefined || action.releaseTick < action.cancelledAt)
+            release !== undefined &&
+            release <= match.tick &&
+            (action.cancelledAt === undefined || release < action.cancelledAt)
           )
-            event.release = action.releaseTick - initialTick;
+            event.release = release - initialTick;
           if (action.motionImpact && action.motionImpact !== 'pending')
             event.arrival = action.motionImpact.tick - initialTick;
           cues.set(action.id, event);

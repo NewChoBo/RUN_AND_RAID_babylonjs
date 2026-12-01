@@ -75,14 +75,21 @@ export function raidHomingShotPosition(
 
 export class RaidHomingShots {
   #shots: HomingShot[] = [];
+  readonly #contacts = new WeakMap<HomingShot, (point: FlightPoint) => void>();
 
   get shots(): readonly RaidHomingShot[] {
     return this.#shots;
   }
 
-  launch(c: HeroCombat, target: RaidTarget, skill: Skill, attack: HomingAttack) {
+  launch(
+    c: HeroCombat,
+    target: RaidTarget,
+    skill: Skill,
+    attack: HomingAttack,
+    onImpact?: (point: FlightPoint) => void,
+  ) {
     const start = { x: c.self.x, z: c.self.z, height: c.height(c.self) + 1 };
-    this.#shots.push({
+    const shot: HomingShot = {
       ...start,
       previous: start,
       caster: c.self.slot,
@@ -93,7 +100,9 @@ export class RaidHomingShots {
       metersPerTick: attack.speed / RAID_HZ,
       launchTick: c.tick(),
       impactTick: null,
-    });
+    };
+    this.#shots.push(shot);
+    if (onImpact) this.#contacts.set(shot, onImpact);
   }
 
   loseTarget(slot: number) {
@@ -116,6 +125,7 @@ export class RaidHomingShots {
       shot.height = position.height;
       if (arrived) {
         shot.impactTick = tick;
+        this.#contacts.get(shot)?.(position);
         c.strike(shot.target, shot.attack.hit, shot.skill, true, position);
         const splash = shot.attack.splash;
         if (splash)

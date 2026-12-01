@@ -12,7 +12,8 @@ import { raidVisualRunnerPosition } from '../arena/raid-ending-view.ts';
 import { createAirArrows } from '../../../../features/raid/characters/longshot/raid-air-arrows.ts';
 import { createRaidArrowRain } from '../../../../features/raid/characters/longshot/raid-arrow-rain.ts';
 import { createSwiftDaggerFx } from '../../../../features/raid/characters/swift/raid-swift-dagger.ts';
-import { createIgnitionFx, createFlame, createFlameMaterial } from './raid-ignition.ts';
+import { createIgnitionFx, createFlameMaterial } from './raid-ignition.ts';
+import { createRaidFirePillar } from './raid-fire-pillar.ts';
 import { createFlyingShots } from './raid-flying-shots.ts';
 import { createDrizzGrasp } from '../../../../features/raid/characters/drizz/raid-drizz-grasp.ts';
 import { raidLightMaterial } from './raid-light-sprite.ts';
@@ -50,15 +51,17 @@ const isFullMoonSpin = (cue: RaidAction) =>
   cue.hero === 'kaiken' && cue.skill === 2 && cue.phase === 'spin';
 
 const lifetime = (cue: RaidAction) =>
-  cue.skill !== 'basic' && raidAimKind(cue.hero, cue.skill) === 'field'
-    ? Math.max(36, (cue.fieldTicks ?? 0) + 4)
-    : isFullMoonSpin(cue)
-      ? fullMoon.spinTicks
-      : cue.skill === 3
-        ? 28
-        : cue.skill === 'basic'
-          ? 10
-          : 18;
+  cue.hero === 'flare' && cue.skill === 3
+    ? (cue.fieldImpactTick ?? cue.tick) - cue.tick + 28
+    : cue.skill !== 'basic' && raidAimKind(cue.hero, cue.skill) === 'field'
+      ? Math.max(36, (cue.fieldTicks ?? 0) + 4)
+      : isFullMoonSpin(cue)
+        ? fullMoon.spinTicks
+        : cue.skill === 3
+          ? 28
+          : cue.skill === 'basic'
+            ? 10
+            : 18;
 const tau = Math.PI * 2;
 
 // First forward strike / downswing in the four authored 30 FPS battle skins of each hero.
@@ -112,6 +115,9 @@ export function createRaidEffects(
   const fire = createFlameMaterial(scene);
   const drawIgnition = createIgnitionFx(scene, fire);
   const drawHits = createRaidHitEffects(scene, fire);
+  const hammerGold = new StandardMaterial('Hammer impact gold', scene);
+  hammerGold.disableLighting = true;
+  hammerGold.emissiveColor = Color3.FromHexString('#ffd17a');
   const materials = new Map<string, { sigil: StandardMaterial; light: StandardMaterial }>();
   const masks = new Map<string, Texture>();
   function paint(hero: HeroKit, visual: RaidAttackVisual) {
@@ -165,7 +171,7 @@ export function createRaidEffects(
       ),
     );
     let sector: LinesMesh | undefined;
-    let pillars: Mesh[] | undefined;
+    let firePillar: ReturnType<typeof createRaidFirePillar> | undefined;
     let sectorAngle: number | undefined;
     let rain: ReturnType<typeof createRaidArrowRain> | undefined;
     let blades: ReturnType<typeof createShadowBlades> | undefined;
@@ -178,7 +184,7 @@ export function createRaidEffects(
       slamOrigin = undefined;
       for (const part of parts) part.setEnabled(false);
       sector?.setEnabled(false);
-      for (const pillar of pillars ?? []) pillar.setEnabled(false);
+      firePillar?.hide();
       swordCut?.setEnabled(false);
       groundLight?.setEnabled(false);
       rain?.hide();
@@ -294,6 +300,29 @@ export function createRaidEffects(
       const strength = skill === 3 ? 1.75 : skill === 'basic' ? 0.65 : 1;
       const radius = cue.footprint?.radius ?? strength;
       const halfAngle = cue.footprint?.halfAngle;
+      if (hero === 'flare' && skill === 3) {
+        firePillar ??= createRaidFirePillar(scene, fire);
+        firePillar.draw(
+          to,
+          radius,
+          age - ((cue.fieldImpactTick ?? cue.tick) - cue.tick),
+          reducedMotion,
+        );
+        return;
+      }
+      if (hero === 'hammer' && skill === 3 && arrival && impact) {
+        ring.material = hammerGold;
+        ring.position.set(to.x, 0.1, to.z);
+        ring.scaling.set(radius, 1, radius);
+        ring.visibility = 0.8 * (1 - t) ** 3;
+        ring.setEnabled(true);
+        flare.material = raidLightMaterial(scene, '#ffde8b', 'glint');
+        flare.position.set(to.x, arrival.height, to.z);
+        flare.scaling.setAll(3.6 - 1.5 * t);
+        flare.visibility = (reducedMotion ? 0.5 : 0.95) * (1 - t) ** 5;
+        flare.setEnabled(true);
+        return;
+      }
       const field = kind === 'field' && skill !== 'basic' ? raidSkill(hero, skill).attack : null;
       const volley =
         art.particles === 'arrows' && field?.kind === 'field' ? field.pulse : undefined;
@@ -332,6 +361,7 @@ export function createRaidEffects(
       } else groundLight?.setEnabled(false);
       stamp.setEnabled(halfAngle === undefined && (area || skill === 3));
       stamp.material = flare.material = sigil;
+      ring.visibility = flare.visibility = 1;
       stamp.position.set(to.x, 0.08, to.z);
       stamp.rotation.y = art.particles === 'vortex' ? angle : cue.slot * 0.7;
       stamp.scaling.setAll(2 * ringSize * fade);
@@ -386,19 +416,7 @@ export function createRaidEffects(
         const phase = (age / 15 + i * 0.19) % 1;
         shard.material = light;
         shard.setEnabled(true);
-        if (heroKit(hero) === 'flare' && skill === 3) {
-          pillars ??= shards.map(() => createFlame(scene, 'pillar of fire', fire));
-          const pillar = pillars[i]!;
-          const rise = Math.sin(Math.PI * t) * (3.5 + 2 * phase);
-          shard.setEnabled(false);
-          pillar.setEnabled(true);
-          pillar.position.set(
-            to.x + Math.cos(a) * radius * 0.32,
-            rise / 2,
-            to.z + Math.sin(a) * radius * 0.32,
-          );
-          pillar.scaling.set(2.2 * fade, rise, 1);
-        } else if (art.particles === 'arrows' && !area && travel < 1) {
+        if (art.particles === 'arrows' && !area && travel < 1) {
           shard.setEnabled(i === 0);
           shard.position.set(x, y, z);
           shard.rotation.set(Math.PI / 2, Math.atan2(to.x - from.x, to.z - from.z), 0);
@@ -471,7 +489,7 @@ export function createRaidEffects(
         !(heroKit(cue.hero) === 'hof' && cue.skill !== 'basic') &&
         !(heroKit(cue.hero) === 'froze' && cue.skill === 0) &&
         !(cue.hero === 'vallet' && cue.skill === 0) &&
-        !(heroKit(cue.hero) === 'hammer' && cue.skill === 3 && cue.releaseTick !== undefined) &&
+        !(cue.hero === 'hammer' && cue.skill === 3 && !cue.motionImpact) &&
         !(
           cue.hero === 'hammer' &&
           cue.skill === 0 &&

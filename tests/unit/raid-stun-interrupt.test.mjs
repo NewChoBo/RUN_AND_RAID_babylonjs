@@ -4,7 +4,8 @@ import { daggerReleaseTicks } from '../../src/game/raid/characters/swift/tuning.
 import { RaidMatch, raidRunnerHeight } from '../../src/game/raid/raid-match.ts';
 
 function battle(hero, opponent = 'flare') {
-  const match = new RaidMatch([hero, 'alice', opponent, 'jade']);
+  // The interruption fixtures apply Flare's stun on an exact, preselected tick.
+  const match = new RaidMatch([hero, 'alice', opponent, 'jade'], undefined, [], undefined, 64);
   for (const r of match.runners)
     Object.assign(r, { x: 0, z: 0, brake: 0.4, appliedBrake: 0.4, basic: 1000 });
   const step = (ticks) => {

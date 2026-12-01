@@ -14,6 +14,7 @@ import type { RaidView } from '#game/raid/raid-view.ts';
 import { equipRaidHand } from '../../../../platform/babylon/raid/actors/raid-equipment.ts';
 import { createFlightLights } from '../../../../platform/babylon/raid/effects/raid-flight-lights.ts';
 import { raidLightMaterial } from '../../../../platform/babylon/raid/effects/raid-light-sprite.ts';
+import { raidVisualRunnerPosition } from '../../../../platform/babylon/raid/arena/raid-ending-view.ts';
 
 function detachWeapon(body: Mesh, prop: TransformNode) {
   const bone = body.skeleton?.bones.find((part) => part.getTransformNode() === prop);
@@ -105,6 +106,26 @@ export function createRaidHammerThrow(
   const wake = createFlightLights(scene, 'Hammer flight wake');
   return (view: RaidView, subtick: number, reducedMotion = false) => {
     drawn.clear();
+    const now = view.tick + subtick;
+    if (!reducedMotion) {
+      for (const cue of view.actions) {
+        if (cue.hero !== 'hammer' || cue.skill !== 3 || cue.releaseTick === undefined) continue;
+        if (now < cue.tick || now >= cue.releaseTick || now >= (cue.cancelledAt ?? Infinity))
+          continue;
+        const runner = view.runners[cue.slot]!;
+        const center = raidVisualRunnerPosition(runner, subtick, false);
+        const progress = (now - cue.tick) / (cue.releaseTick - cue.tick);
+        const opacity = Math.sin(progress * Math.PI * 0.5) ** 2;
+        wake.draw(
+          center.x,
+          1.1,
+          center.z,
+          3.2,
+          0.68 * opacity,
+          raidLightMaterial(scene, '#ffc76c'),
+        );
+      }
+    }
     for (const shot of view.homingShots) {
       if (heroKit(shot.hero) !== 'hammer' || shot.skill !== 3 || shot.impactTick !== null) continue;
       let flight = flights.get(shot.caster);
@@ -158,8 +179,15 @@ export function createRaidHammerThrow(
       weapon.setEnabled(true);
       if (!reducedMotion) {
         const { x, y, z } = weapon.position;
-        // Lift a little glint above the dark steel so flight reads in the chase view.
-        wake.draw(x, y + 0.38, z, 1.5, 0.7, raidLightMaterial(scene, '#ffd186', 'glint'));
+        wake.draw(x, y, z, 2.5, 0.68, raidLightMaterial(scene, '#ffba45'));
+        wake.draw(
+          x - dx * 0.6,
+          y + 0.2,
+          z - dz * 0.6,
+          1.4,
+          0.75,
+          raidLightMaterial(scene, '#ffe5a3', 'glint'),
+        );
       }
       drawn.add(shot.caster);
     }

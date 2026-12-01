@@ -6,6 +6,7 @@ import type {
   AreaHit,
   AreaAttack,
   FieldPulse,
+  FieldAttack,
   HitRule,
   ProjectileAttack,
   ProjectileProfile,
@@ -24,7 +25,7 @@ export function field(
   hit: HitRule = { powerScale: 3 },
   pulse?: FieldPulse,
   area: CircleArea = fieldCircle,
-): HeroSkill<unknown, 'field'> {
+): HeroSkill<unknown, 'field'> & { readonly attack: FieldAttack } {
   return {
     kind: 'field',
     range: RAID_SKILL_RANGE.field,

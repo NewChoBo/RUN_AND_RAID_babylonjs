@@ -5,7 +5,7 @@ import { raidSkill } from '../heroes/hero-catalog.ts';
 import type { HeroCombat, RaidHeroRuntime } from '../heroes/hero-definition.ts';
 import { raidRunnerHeight } from '../movement/runner-motion.ts';
 import { areaRadius } from '../skills/attack-area.ts';
-import { attackArea } from '../skills/attack-rule.ts';
+import { attackArea, fieldHitDelay } from '../skills/attack-rule.ts';
 import type { RaidAction, RaidPoint, Runner, Skill } from '../raid-view.ts';
 
 type RaidActionCue = Omit<
@@ -62,10 +62,16 @@ export class RaidActionTimeline {
     }
   }
 
+  cancelPendingFields(slot: number, tick: number) {
+    for (const cue of this.#actions)
+      if (cue.slot === slot && (cue.fieldImpactTick ?? 0) > tick) cue.cancelledAt = tick;
+  }
+
   prune(tick: number) {
     while (this.#actions.length) {
       const first = this.#actions[0]!;
-      if (tick - first.tick < Math.max(40, (first.fieldTicks ?? 0) + 4)) break;
+      const fieldDelay = (first.fieldImpactTick ?? first.tick) - first.tick;
+      if (tick - first.tick < Math.max(40, (first.fieldTicks ?? 0) + 4, fieldDelay + 28)) break;
       this.#actions.shift();
     }
   }
@@ -81,6 +87,7 @@ export class RaidActionTimeline {
     const target = this.#runners.find((other) => other === point);
     const rule = skill === 'basic' ? undefined : raidSkill(r.hero, skill);
     const attack = rule?.attack;
+    const fieldDelay = attack?.kind === 'field' ? fieldHitDelay(attack, combat.rulesVersion) : 0;
     const castArea = attack?.kind === 'area' && attack.on === 'cast';
     const area =
       attack &&
@@ -101,9 +108,10 @@ export class RaidActionTimeline {
       }).visual,
       sound: {
         clip: this.#heroes[r.slot]!.events.releaseSounds?.[releaseSoundKeys[skill]] ?? 'blade',
-        tick: tick + (attack?.kind === 'projectile' ? (attack.windupTicks ?? 0) : 0),
+        tick: tick + (attack?.kind === 'projectile' ? (attack.windupTicks ?? 0) : fieldDelay),
       },
       phase,
+      ...(fieldDelay && { fieldImpactTick: tick + fieldDelay }),
       fieldTicks:
         attack?.kind === 'field' && attack.pulse
           ? attack.pulse.intervalTicks * attack.pulse.count

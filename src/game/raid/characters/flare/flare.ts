@@ -50,6 +50,10 @@ class Ignition implements HeroEvents {
 
 const fireball = shot({ powerScale: 3, control: [slow(45, 15)] }, [0], false, 20);
 const burst = sweep({ powerScale: 3 }, { kind: 'circle', radius: 6 });
+const pillar = field({ powerScale: 6, control: [stun(45)] }, undefined, {
+  kind: 'circle',
+  radius: 10,
+});
 export const flare = defineHero(
   { ...chartStats.flare, power: 10, radius: 4 },
   () => new Ignition(),
@@ -74,6 +78,12 @@ export const flare = defineHero(
         c.record(cast.skill, cast.point);
       },
     },
-    field({ powerScale: 6, control: [stun(45)] }, undefined, { kind: 'circle', radius: 10 }),
+    {
+      ...pillar,
+      attack: {
+        ...pillar.attack,
+        hitDelay: { sinceRulesVersion: 65, ticks: Math.round(0.6 * RAID_HZ) },
+      },
+    },
   ],
 );

@@ -175,6 +175,64 @@ test('Ignite flames travel with the marked runner and clear on expiry', (t) => {
   assert.ok(flames.every((m) => !m.isEnabled()));
 });
 
+test('Fire Pillar warns at its full radius, then hits the current occupants once', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const match = new RaidMatch(['flare', 'hammer', 'hammer', 'jade']);
+  const [caster, , enters, leaves] = match.runners;
+  for (const runner of match.runners) runner.basic = 1000;
+  Object.assign(caster, { x: 0, z: -5, rage: 100 });
+  const point = { x: 0, z: 0 };
+  Object.assign(enters, { x: 0, z: -11 });
+  Object.assign(leaves, { x: 1, z: -3 });
+  assert.deepEqual(match.skillRange(0, 3), { range: 15, radius: 10 });
+  assert.ok(match.cast(0, 3, point));
+  const action = match.actions.at(-1);
+  assert.equal(action.fieldImpactTick - action.tick, 18);
+  assert.equal(action.sound.tick, action.fieldImpactTick);
+  draw(match, 0);
+  const ring = scene.getMeshByName('fire pillar footprint');
+  const flames = scene.meshes.filter((mesh) => mesh.name === 'fire pillar tongue');
+  assert.ok(ring.isEnabled());
+  assert.equal(ring.scaling.x, 10);
+  assert.ok(flames.every((mesh) => !mesh.isEnabled()));
+  const hits = () =>
+    match.healthChanges.filter((change) => change.from === 0 && change.skill === 3);
+  while (match.tick < action.fieldImpactTick - 1) match.step();
+  assert.deepEqual(hits(), []);
+  const impactZ = point.z - raidRoadTravel(action.fieldImpactTick - action.tick);
+  Object.assign(enters, { x: 0, z: impactZ - 9.5 });
+  Object.assign(leaves, { x: 0, z: impactZ + 10.5 });
+  caster.stunned = 3;
+  match.step();
+  draw(match, 0);
+  assert.deepEqual(
+    hits()
+      .filter((hit) => hit.target !== 'wagon')
+      .map((hit) => hit.target),
+    [enters.slot],
+  );
+  assert.equal(enters.stunned, 45);
+  assert.equal(ring.position.z, impactZ);
+  assert.ok(flames.every((mesh) => mesh.isEnabled()));
+  while (match.tick < action.fieldImpactTick + 28) match.step();
+  draw(match, 0);
+  assert.ok(!ring.isEnabled());
+  assert.ok(flames.every((mesh) => !mesh.isEnabled()));
+
+  const legacy = new RaidMatch('flare', undefined, [], undefined, 64);
+  const rival = legacy.runners[2];
+  legacy.runners[0].rage = 100;
+  assert.ok(legacy.cast(0, 3, rival));
+  assert.equal(legacy.actions.at(-1).fieldImpactTick, undefined);
+  legacy.step();
+  assert.ok(
+    legacy.healthChanges.some((change) => change.target === rival.slot && change.skill === 3),
+  );
+});
+
 test('Dark Blades follows the moving caster, layers two cuts and finishes with the pale sweep', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());

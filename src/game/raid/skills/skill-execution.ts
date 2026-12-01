@@ -2,6 +2,7 @@ import type { HeroCombat } from '../heroes/hero-definition.ts';
 import type { RaidPoint, RaidTarget, Skill } from '../raid-view.ts';
 import { distance } from '../raid-rules.ts';
 import type { AreaAttack, SkillAttack } from './attack-rule.ts';
+import { fieldHitDelay } from './attack-rule.ts';
 import { areaTargets, areaRadius } from './attack-area.ts';
 import type { HeroSkill, ResolvedCast } from './skill-rule.ts';
 
@@ -82,7 +83,14 @@ export function applySkill<S>(
         combat.placeField(cast.skill, cast.point, cast.radius, attack.pulse);
       if (attack.kind === 'area' && attack.on === 'cast') combat.strikeArea(cast, attack);
       else if (attack.kind === 'field' && attack.hit) {
-        for (const id of cast.enemies) combat.strike(id, attack.hit, cast.skill);
+        const delay = fieldHitDelay(attack, combat.rulesVersion);
+        if (delay)
+          combat.placeField(cast.skill, cast.point, cast.radius, {
+            intervalTicks: delay,
+            count: 1,
+            effect: { kind: 'damageEnemies', hit: attack.hit },
+          });
+        else for (const id of cast.enemies) combat.strike(id, attack.hit, cast.skill);
       }
       return cooldown;
     }

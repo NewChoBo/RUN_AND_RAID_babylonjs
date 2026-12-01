@@ -545,9 +545,11 @@ test('Frozen Ground locks actions for fifteen ticks before its two-second slow s
 test('Whirlwind ignores a ground stun and Leap cannot land after a direct stun', () => {
   const match = new RaidMatch(['flare', 'hammer', 'hammer', 'hammer']);
   for (const r of match.runners) Object.assign(r, { basic: 1000, x: 0, z: 0, rage: 100 });
+  assert.ok(match.cast(0, 3, { x: 0, z: 0 }));
+  const impact = match.actions.at(-1).fieldImpactTick;
+  while (match.tick < impact - 1) match.step();
   assert.ok(match.cast(2, 2));
   assert.ok(match.cast(3, 1, { x: 1, z: 1 }));
-  assert.ok(match.cast(0, 3, { x: 0, z: 0 }));
   match.step();
   assert.equal(match.runners[2].stunned, 0);
   assert.equal(match.runners[3].stunned, 45);

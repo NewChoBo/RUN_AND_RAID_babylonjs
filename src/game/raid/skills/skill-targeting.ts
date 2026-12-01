@@ -1,5 +1,5 @@
 import { unitDirection, type RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
-import { attackArea } from './attack-rule.ts';
+import { attackArea, fieldHitDelay } from './attack-rule.ts';
 import { measureSkill } from './skill-range.ts';
 import { areaTargets } from './attack-area.ts';
 import { distance, RAID_LEAP_TICKS } from '../raid-rules.ts';
@@ -16,6 +16,7 @@ import { usesSteering } from './skill-rule.ts';
 import { raidDirectionFromYaw, raidPointAlongDirection } from '../movement/raid-movement-input.ts';
 
 export interface TargetRead extends CombatRead {
+  readonly rulesVersion: number;
   targetPoint(id: RaidTarget, from?: RaidPoint): RaidPoint | null;
   canTarget(id: RaidTarget): boolean;
   canShield(id: number, range: number): boolean;
@@ -82,7 +83,7 @@ export function resolveSkill(
     status = 'needTarget';
   // Counts describe immediate hits only. Travel, landings and future pulses resolve on their own ticks.
   const immediate =
-    (attack.kind === 'field' && !!attack.hit) ||
+    (attack.kind === 'field' && !!attack.hit && !fieldHitDelay(attack, combat.rulesVersion)) ||
     (attack.kind === 'area' &&
       (attack.on === 'cast' || (attack.on === 'dashEnd' && !!combat.self.dash)));
   const enemies =

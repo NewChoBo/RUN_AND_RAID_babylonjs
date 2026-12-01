@@ -103,6 +103,7 @@ export interface RaidAction {
   readonly sound: RaidSoundCue;
   readonly facing?: number;
   readonly fieldTicks?: number;
+  readonly fieldImpactTick?: number;
   readonly basicSpeed?: number;
   readonly cancelledAt?: number;
   readonly releaseTick?: number;

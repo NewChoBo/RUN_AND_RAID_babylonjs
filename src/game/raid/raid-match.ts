@@ -218,6 +218,7 @@ export class RaidMatch implements RaidView {
       (slot) => this.#heroes[slot]!.events,
       (slot) => {
         this.#homingShots.loseTarget(slot);
+        this.#timeline.cancelPendingFields(slot, this.tick);
         this.#lastAim[slot] = new LastAim();
         for (const aim of this.#lastAim) aim.forgetTarget(slot);
         const events = this.#heroes[slot]!.events;
@@ -478,7 +479,17 @@ export class RaidMatch implements RaidView {
             projectileReleaseTicks(r.hero, skill, this.rulesVersion, this.tickRate),
           () => {
             if (this.#position(r, target))
-              this.#homingShots.launch(this.#contexts[r.slot]!, target, skill, attack);
+              this.#homingShots.launch(
+                this.#contexts[r.slot]!,
+                target,
+                skill,
+                attack,
+                r.hero === 'hammer'
+                  ? ({ x, z, height }) => {
+                      cue.motionImpact = { tick: this.tick, point: { x, z }, height };
+                    }
+                  : undefined,
+              );
             else cue.cancelledAt = this.tick;
           },
           true,
