@@ -1,0 +1,192 @@
+{
+  "ticksPerSecond": 30,
+  "tape": {
+    "version": 61,
+    "durationTicks": 5604,
+    "heroes": ["hammer", "hof", "longshot", "jade"],
+    "humanSlots": [0],
+    "loadouts": [{}, {}, {}, {}],
+    "events": [
+      { "tick": 0, "slot": 0, "action": "move", "payload": { "side": 0.5, "brake": 0 } },
+      { "tick": 0, "slot": 0, "action": "jump", "payload": null },
+      {
+        "tick": 12,
+        "slot": 0,
+        "action": "move",
+        "payload": { "side": 0, "brake": 0.75, "retreat": true }
+      },
+      { "tick": 27, "slot": 0, "action": "move", "payload": { "side": 0, "brake": 0 } },
+      { "tick": 35, "aspect": 1.5 },
+      { "tick": 41, "slot": 0, "action": "cast", "payload": { "skill": 1, "x": 1.5, "z": 4 } },
+      { "tick": 58, "slot": 0, "action": "cast", "payload": { "skill": 0 } },
+      { "tick": 83, "slot": 0, "action": "cast", "payload": { "skill": 2 } }
+    ],
+    "result": { "reason": "destruction", "winner": 1 },
+    "damage": [2824, 6300]
+  },
+  "checkpoints": [
+    {
+      "tick": 12,
+      "runners": [
+        {
+          "slot": 0,
+          "position": { "x": -0.64, "z": 1.12, "height": 3.173554 },
+          "hp": 140,
+          "respawn": 0,
+          "cooldowns": [0, 0, 0, 0]
+        }
+      ],
+      "contacts": [],
+      "wagonDamage": [12, 24]
+    },
+    {
+      "tick": 27,
+      "runners": [
+        {
+          "slot": 0,
+          "position": { "x": -0.64, "z": 0.485625, "height": 0 },
+          "hp": 140,
+          "respawn": 0,
+          "cooldowns": [0, 0, 0, 0]
+        }
+      ],
+      "contacts": [],
+      "wagonDamage": [12, 24]
+    },
+    {
+      "tick": 56,
+      "runners": [
+        {
+          "slot": 0,
+          "position": { "x": 1.5, "z": 1, "height": 0 },
+          "hp": 140,
+          "respawn": 0,
+          "cooldowns": [0, 465, 0, 0]
+        },
+        {
+          "slot": 2,
+          "position": { "x": 0.32, "z": 5.226667, "height": 0 },
+          "hp": 105,
+          "respawn": 0,
+          "cooldowns": [366, 0, 0, 0]
+        },
+        {
+          "slot": 3,
+          "position": { "x": 2.02, "z": 3.226667, "height": 0 },
+          "hp": 88,
+          "respawn": 0,
+          "cooldowns": [318, 0, 0, 0]
+        }
+      ],
+      "contacts": [
+        { "from": 0, "target": 2, "skill": 1, "amount": 0, "absorbed": 17 },
+        { "from": 0, "target": 3, "skill": 1, "amount": -17, "absorbed": 0 }
+      ],
+      "wagonDamage": [24, 84]
+    },
+    {
+      "tick": 68,
+      "runners": [
+        {
+          "slot": 0,
+          "position": { "x": 1.5, "z": 2.12, "height": 0 },
+          "hp": 140,
+          "respawn": 0,
+          "cooldowns": [230, 453, 0, 0]
+        },
+        {
+          "slot": 2,
+          "position": { "x": 0.32, "z": 5.226667, "height": 3.072 },
+          "hp": 105,
+          "respawn": 0,
+          "cooldowns": [354, 0, 0, 0]
+        },
+        {
+          "slot": 3,
+          "position": { "x": 2.02, "z": 3.226667, "height": 3.072 },
+          "hp": 64,
+          "respawn": 0,
+          "cooldowns": [306, 0, 0, 0]
+        }
+      ],
+      "contacts": [
+        { "from": 0, "target": 2, "skill": 0, "amount": 0, "absorbed": 24 },
+        { "from": 0, "target": 3, "skill": 0, "amount": -24, "absorbed": 0 }
+      ],
+      "wagonDamage": [24, 84]
+    },
+    {
+      "tick": 98,
+      "runners": [
+        {
+          "slot": 0,
+          "position": { "x": 1.5, "z": 4.92, "height": 0 },
+          "hp": 113,
+          "respawn": 0,
+          "cooldowns": [200, 423, 405, 0]
+        }
+      ],
+      "contacts": [
+        { "from": 0, "target": "wagon", "skill": 2, "amount": -12, "absorbed": 0 },
+        { "from": 0, "target": 2, "skill": 2, "amount": -6, "absorbed": 2 },
+        { "from": 0, "target": 3, "skill": 2, "amount": -8, "absorbed": 0 }
+      ],
+      "wagonDamage": [58, 92]
+    },
+    {
+      "tick": 150,
+      "runners": [
+        {
+          "slot": 0,
+          "position": { "x": 1.5, "z": 8.4, "height": 0 },
+          "hp": 0,
+          "respawn": 300,
+          "cooldowns": [148, 371, 353, 0]
+        },
+        {
+          "slot": 1,
+          "position": { "x": -0.996, "z": 8.4, "height": 0 },
+          "hp": 0,
+          "respawn": 300,
+          "cooldowns": [344, 376, 438, 0]
+        }
+      ],
+      "contacts": [
+        { "from": 2, "target": "wagon", "skill": 2, "amount": -13, "absorbed": 0 },
+        { "from": 2, "target": 0, "skill": 2, "amount": -9, "absorbed": 0 },
+        { "from": 2, "target": 1, "skill": 2, "amount": -6, "absorbed": 0 },
+        { "from": 2, "target": 2, "skill": null, "amount": 18, "absorbed": 0 },
+        { "from": 2, "target": 3, "skill": null, "amount": 8, "absorbed": 0 },
+        { "from": 2, "target": 2, "skill": null, "amount": 18, "absorbed": 0 },
+        { "from": 2, "target": 3, "skill": null, "amount": 8, "absorbed": 0 }
+      ],
+      "wagonDamage": [130, 247]
+    },
+    {
+      "tick": 450,
+      "runners": [
+        {
+          "slot": 0,
+          "position": { "x": -1.6, "z": -6, "height": 0 },
+          "hp": 140,
+          "respawn": 0,
+          "cooldowns": [0, 71, 53, 0]
+        },
+        {
+          "slot": 1,
+          "position": { "x": -3.3, "z": -6, "height": 0 },
+          "hp": 115,
+          "respawn": 0,
+          "cooldowns": [44, 76, 138, 0]
+        }
+      ],
+      "contacts": [
+        { "from": 2, "target": "wagon", "skill": 0, "amount": -20, "absorbed": 0 },
+        { "from": 2, "target": "wagon", "skill": 0, "amount": -4, "absorbed": 0 },
+        { "from": 2, "target": "wagon", "skill": 0, "amount": -4, "absorbed": 0 },
+        { "from": 2, "target": "wagon", "skill": 0, "amount": -4, "absorbed": 0 }
+      ],
+      "wagonDamage": [130, 601]
+    }
+  ]
+}
