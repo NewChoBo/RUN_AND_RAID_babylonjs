@@ -95,7 +95,7 @@ a:focus-visible {
   text-overflow: ellipsis;
 }
 .lobby-toolbar .current,
-.tools [data-room-chat]:enabled {
+.tools [data-lobby-chat][aria-expanded='true'] {
   background: linear-gradient(140deg, #1bd700, #128a00);
   color: #064600;
 }
@@ -301,15 +301,6 @@ a:focus-visible {
   font-size: calc(5.3 * var(--unit));
   letter-spacing: -0.075em;
   line-height: 1.15;
-}
-.banner p {
-  max-width: 47%;
-  word-break: keep-all;
-  text-wrap: balance;
-  font-weight: 800;
-  line-height: 1.35;
-  font-size: calc(2.8 * var(--unit));
-  letter-spacing: -0.04em;
 }
 .banner small {
   max-width: 48%;
