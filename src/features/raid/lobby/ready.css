@@ -110,11 +110,6 @@ body.raid-mode #game {
   outline: 2px solid #ffe3a8;
   outline-offset: -4px;
 }
-#match-menu .match-modes .match-experiments-entry {
-  grid-column: 1 / -1;
-  border-color: #bb9b64;
-  background: linear-gradient(#5b4930, #3b3022);
-}
 #match-menu:has(.match-experiments:not([hidden])) {
   width: min(calc(100% - 20px), 460px);
 }

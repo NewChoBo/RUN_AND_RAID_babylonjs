@@ -470,7 +470,6 @@ export function createRaidLobby(
   const practice = button(uiText('offlinePractice'), actions.practice);
   const training = button(uiText('trainingGround'), actions.training);
   const experiments = button(uiText('aiSlop'), () => menu('experiments'));
-  experiments.classList.add('match-experiments-entry');
   modes.append(custom, tutorial, training, practice, experiments);
   const lab = document.createElement('section');
   lab.className = 'match-experiments';
