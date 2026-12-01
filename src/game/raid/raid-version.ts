@@ -2,7 +2,9 @@
 export const RAID_RULES_VERSION = 62;
 export const RAID_REPLAY_VERSION = RAID_RULES_VERSION;
 
+// The command reader translates version 61 movement input into a steering angle.
+const supportedRaidReplayVersions: ReadonlySet<number> = new Set([61, RAID_REPLAY_VERSION]);
+
 export function isSupportedRaidReplayVersion(version: unknown): version is number {
-  // The command reader translates version 61 movement input into a steering angle.
-  return version === RAID_REPLAY_VERSION || version === 61;
+  return typeof version === 'number' && supportedRaidReplayVersions.has(version);
 }
