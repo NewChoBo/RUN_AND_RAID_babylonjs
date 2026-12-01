@@ -20,3 +20,16 @@ Node 기준값만 확인할 때는 `node tools/native-poc/check.mjs --node-only`
 ## 범위
 
 `reset / step / read`는 단일 전투 상태를 가진 검증용 인터페이스다. 위치는 조준 방향과 주어진 속도를 사용해 계산하고, 공격 대상은 사거리 안에 고정한다. 전체 매치·리플레이, 가속·충돌, 영웅 로딩, 동시 인스턴스, 브라우저 WASI 어댑터, Unity·Unreal 연동은 별도 검증 대상이다.
+
+## 엔진 이식 시 경기 결과 비교
+
+[해머 봇전 기준 경기](../../tests/fixtures/raid/hammer-bot-match.json)는 규칙 61로 진행된 30Hz 리플레이다. 새 엔진의 검증 호스트는 `tape`의 영웅, 장비, 입력을 재생하고 `checkpoints`에 있는 틱과 경기 종료 시점의 상태를 JSON으로 기록한다. 웹 기준 경기 테스트와 새 엔진 출력은 같은 비교 함수를 사용한다.
+
+```powershell
+node tools/native-poc/compare-match.mjs --reference
+node tools/native-poc/compare-match.mjs --compare C:\path\to\engine-trace.json
+```
+
+`--reference`가 출력하는 필드와 배열 순서를 출력 형식으로 사용한다. 각 체크포인트에서 지정한 좌석만 기록한다. 좌표는 마차 기준 미터로 변환해 `x`(가로), `z`(전방), `height`(높이)를 기록한다. 좌표 허용 오차는 0.0001m다. 틱·피격 순서·체력·부활·쿨다운·마차 피해·최종 승패는 정확히 일치해야 한다. 틱 N의 입력은 체크포인트 N을 기록한 뒤, N+1로 진행하기 전에 적용한다.
+
+이 경기로 검증하는 범위는 기록된 버전의 전투 재현이다. 이식할 시점의 최신 규칙, 자유 이동 전장, 각 엔진의 렌더링과 조작감은 별도 플레이 장면으로 검증한다.
