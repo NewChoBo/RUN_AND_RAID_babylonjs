@@ -1,6 +1,7 @@
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import type { RaidEquipmentModifiers } from '#content/raid/draft/equipment.ts';
 import type { SkillCooldowns } from '../combat/skill-cooldowns.ts';
+import type { EliminationEvent } from '../combat/elimination-log.ts';
 import type { HeroStats, HeroView } from './heroes/hero-definition.ts';
 import type { RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
 import type { RaidSoundCue } from '#content/raid/battle/sound-assets.ts';
@@ -42,12 +43,6 @@ export interface RaidDash {
 /** Positions are metres relative to the moving wagon, +Z in the direction of travel. */
 export type RaidPoint = PawnPosition;
 export type RaidTarget = 'wagon' | number;
-export interface RaidKnockout {
-  readonly tick: number;
-  readonly attacker: number | null;
-  readonly victim: number;
-  readonly assists: readonly number[];
-}
 export interface RaidHealingFlight extends Readonly<RaidPoint> {
   readonly started: number;
   readonly arrives: number;
@@ -205,7 +200,7 @@ export interface RaidView {
   readonly homingShots: readonly RaidHomingShot[];
   readonly healingFlights: readonly RaidHealingFlight[];
   readonly healthChanges: readonly RaidHealthChange[];
-  readonly knockouts: readonly RaidKnockout[];
+  readonly knockouts: readonly EliminationEvent[];
   readonly calls: readonly (RaidCall | null)[];
   readonly projectiles: readonly RaidProjectile[];
   /** Last position of each shot that ended on this tick. Zero remaining travel prevents overshoot. */

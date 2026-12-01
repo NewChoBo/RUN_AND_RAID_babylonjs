@@ -1,7 +1,8 @@
 import { raidText as t } from '#content/locales/run-and-raid.ts';
+import type { EliminationEvent } from '#game/combat/elimination-log.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import { RAID_HZ, RAID_KNOCKOUT_VISIBLE_TICKS } from '#game/raid/raid-rules.ts';
-import type { RaidKnockout, RaidRunner, RaidView, Team } from '#game/raid/raid-view.ts';
+import type { RaidRunner, RaidView, Team } from '#game/raid/raid-view.ts';
 import { element } from '../../../ui/elements.ts';
 import { uiIcon } from '../../../ui/icons.ts';
 import { createKillFeed, type KillFeedEntry } from '../../../ui/kill-feed.ts';
@@ -24,7 +25,7 @@ function portrait(parent: HTMLElement, hero?: RaidHero) {
 function raidKillEntry(
   view: RaidView,
   team: Team,
-  knockout: RaidKnockout,
+  knockout: EliminationEvent,
 ): KillFeedEntry<RaidHero> {
   const { attacker, victim, assists } = knockout;
   const killer = attacker === null ? undefined : view.runners[attacker];

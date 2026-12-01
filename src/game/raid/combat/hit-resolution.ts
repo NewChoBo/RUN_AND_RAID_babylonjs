@@ -2,6 +2,7 @@ import { raidRageGain } from '#content/raid/balance/rage.ts';
 import { RAID_IMPACT_FEEDBACK } from '#content/raid/battle/impact-feedback.ts';
 import { raidChampionDamage, raidDamageSchool } from '#content/raid/balance/defenses.ts';
 import { applyDamage } from '../../combat/damage.ts';
+import { EliminationLog } from '../../combat/elimination-log.ts';
 import { raidAttackEffect, type RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../heroes/hero-definition.ts';
 import {
@@ -15,7 +16,7 @@ import {
 import { wagonContact } from '../arena/wagon.ts';
 import { raidBossBonusPercent, RaidWagonContest } from '../arena/wagon-contest.ts';
 import { applyRaidForcedMotion, raidRunnerHeight } from '../movement/runner-motion.ts';
-import type { RaidHealingFlight, RaidHealthChange, RaidKnockout, Runner } from '../raid-view.ts';
+import type { RaidHealingFlight, RaidHealthChange, Runner } from '../raid-view.ts';
 import { raidRespawnProtected } from '../raid-view.ts';
 import { applyCrowdControl, clearCrowdControl } from './raid-control.ts';
 import { RaidEffectKind } from './raid-effect-kind.ts';
@@ -47,9 +48,9 @@ export class RaidHitResolution {
   }
   readonly #changes: RaidHealthChange[] = [];
   readonly #flights: RaidHealingFlight[] = [];
-  readonly #knockouts: RaidKnockout[] = [];
-  get knockouts(): readonly RaidKnockout[] {
-    return this.#knockouts;
+  readonly #knockouts = new EliminationLog(RAID_KNOCKOUT_VISIBLE_TICKS);
+  get knockouts() {
+    return this.#knockouts.events;
   }
   get healingFlights(): readonly RaidHealingFlight[] {
     return this.#flights;
@@ -135,8 +136,7 @@ export class RaidHitResolution {
     });
   }
   resolve(tick: number) {
-    while (this.#knockouts.length && tick - this.#knockouts[0]!.tick >= RAID_KNOCKOUT_VISIBLE_TICKS)
-      this.#knockouts.shift();
+    this.#knockouts.prune(tick);
     for (let i = this.#changes.length - 1; i >= 0; i--) {
       const change = this.#changes[i]!;
       if (tick - (change.displayTick ?? change.tick) >= RAID_HZ) this.#changes.splice(i, 1);
@@ -280,7 +280,7 @@ export class RaidHitResolution {
               this.#sendRecovery(tick, attacker, victim, runners[slot]!);
             }
         }
-        this.#knockouts.push({
+        this.#knockouts.record({
           tick,
           attacker: attacker?.slot ?? null,
           victim: victim.slot,
