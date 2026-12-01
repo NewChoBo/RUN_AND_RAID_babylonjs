@@ -4,7 +4,7 @@ import { RAID_HZ } from '../../raid-rules.ts';
 import type { SkillCast } from '../../skills/skill-rule.ts';
 import { fallFromRaidSkill, raidRoadTravel } from '../../movement/runner-motion.ts';
 import { shot } from '../../heroes/archive-skills.ts';
-import { bolt } from '../../skills/skill-effects.ts';
+import type { HomingAttack } from '../../skills/attack-rule.ts';
 
 function basicInterval(base: number, stacks: number) {
   return Math.ceil(base / (1 + 0.3 * stacks));
@@ -56,11 +56,29 @@ class Vallet implements HeroEvents {
   }
 }
 const scatter = shot({ powerScale: 2 }, [-0.28, 0, 0.28], false, 6);
+const explosiveRound: HomingAttack = {
+  kind: 'homing',
+  speed: 24,
+  windupTicks: 4,
+  hit: { powerScale: 2 },
+};
 export const vallet = defineHero(
   { ...chartStats.vallet, power: 10, radius: 3.8 },
   () => new Vallet(),
   [
-    bolt({ powerScale: 2 }, { range: 10 }),
+    {
+      kind: 'target',
+      range: 10,
+      attack: { kind: 'none' },
+      apply(c, cast) {
+        if (c.rulesVersion >= 64) {
+          c.fireAt(cast.skill, cast.target, cast.point, explosiveRound);
+        } else {
+          c.record(cast.skill, cast.point);
+          c.strike(cast.target, explosiveRound.hit, cast.skill, true);
+        }
+      },
+    },
     {
       ...scatter,
       apply(c: HeroCombat, cast: SkillCast<'direction'>) {

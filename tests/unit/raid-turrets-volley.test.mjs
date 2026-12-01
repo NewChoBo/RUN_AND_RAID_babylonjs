@@ -71,9 +71,12 @@ test('airborne casts inherit jump height, retreat on backward input and stop fir
   assert.equal(raidRunnerHeight(r), height);
   advance(m, 7);
   assert.ok(r.z < 0 && r.heroView.airArrows.length === 1);
+  const [lastArrow] = r.heroView.airArrows;
   r.stunned = 5;
   advance(m, 12);
   assert.equal(r.dash, null);
+  assert.deepEqual(r.heroView.airArrows, [lastArrow]);
+  advance(m, 2);
   assert.equal(r.heroView.airArrows.length, 0);
   r.cooldowns[2] = 0;
   r.x = RAID_RUN_LIMIT_X - 0.5;

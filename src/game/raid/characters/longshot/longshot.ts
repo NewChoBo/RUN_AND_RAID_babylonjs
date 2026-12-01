@@ -43,7 +43,10 @@ class RollingShot {
         for (const enemy of c.damageTargets(raidGroundPointAfter(arrow, age), rollingShot.radius))
           c.strike(enemy, rollingShot.hit, 2);
     }
-    while (arrows.length && c.tick() - arrows[0]!.tick > rollingShot.arrowFlightTicks)
+    while (
+      arrows.length &&
+      c.tick() - arrows[0]!.tick >= rollingShot.arrowFlightTicks + rollingShot.plantedArrowTicks
+    )
       arrows.shift();
   }
   onOutgoingHit(_combat: HeroCombat, hit: Hit) {

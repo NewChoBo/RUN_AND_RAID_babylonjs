@@ -193,11 +193,17 @@ export function raidRunnerHeight(r: RaidRunner, subtick = 0) {
   if (r.dash?.aerialVolley) {
     // The Max take flips around the pelvis. The moving character supplies the lift above the road.
     const age = r.dash.elapsed + subtick;
+    const apex = r.dash.aerialApexMetres ?? RAID_LOCOMOTION.jumpApexMetres;
+    const takeoff = r.dash.takeoffHeight ?? 0;
+    if (r.dash.smoothAerialLift) {
+      const peak = Math.max(apex, takeoff);
+      if (age <= 18) return takeoff + (peak - takeoff) * smoothstep(clamp((age - 3) / 15, 0, 1));
+      return peak * smoothstep(clamp((36 - age) / 18, 0, 1));
+    }
     const rise = clamp((age - 3) / 5, 0, 1);
     const fall = clamp((36 - age) / 8, 0, 1);
     const lift = smoothstep(rise);
-    const apex = r.dash.aerialApexMetres ?? RAID_LOCOMOTION.jumpApexMetres;
-    return apex * lift * smoothstep(fall) + (r.dash.takeoffHeight ?? 0) * (1 - lift);
+    return apex * lift * smoothstep(fall) + takeoff * (1 - lift);
   }
   if (r.air && !r.launchDuration) return airHeightAfter(r, subtick);
   return r.leap

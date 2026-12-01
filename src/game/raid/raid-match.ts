@@ -387,6 +387,7 @@ export class RaidMatch implements RaidView {
   #combat(r: Runner): HeroCombat & TargetRead {
     return {
       self: r,
+      rulesVersion: this.rulesVersion,
       stats: r.stats,
       skillCooldown: (skill) =>
         raidReducedCooldown(raidSkillCooldown(r.hero, skill, r.rageLoadout), r.modifiers),
@@ -619,6 +620,7 @@ export class RaidMatch implements RaidView {
       aerialVolley,
       aerialRoadAnchored,
       aerialApexMetres: 'travelTicks' in rule ? rule.aerialApexMetres : undefined,
+      smoothAerialLift: aerialVolley && this.rulesVersion >= 64 ? true : undefined,
       airSteering:
         rule.kind === 'direction' && 'travelTicks' in rule && rule.airSteering
           ? { range: distance(r, desired) }

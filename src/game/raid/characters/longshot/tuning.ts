@@ -40,5 +40,6 @@ export const rollingShot = {
   radius: 3,
   volleyFrames: [7, 13, 19, 25, 31],
   arrowFlightTicks: 3,
+  plantedArrowTicks: 10,
   hit: { powerScale: 1.625, recurring: true },
 } as const;

@@ -48,6 +48,42 @@ test('Vallet windup can be interrupted and version 62 replays still launch immed
   assert.equal(replay.match.projectiles.length, 1);
 });
 
+test('Vallet’s explosive round deals damage on arrival to the selected target only', () => {
+  const heroes = ['vallet', 'jade', 'flare', 'bastion'];
+  const setup = (version) => {
+    const match = new RaidMatch(heroes, undefined, [], undefined, version);
+    for (const runner of match.runners) runner.basic = 300;
+    Object.assign(match.runners[0], { x: 0, z: -15 });
+    Object.assign(match.runners[2], { x: 0, z: -9 });
+    Object.assign(match.runners[3], { x: 1, z: -9 });
+    return match;
+  };
+  const match = setup();
+  assert.ok(match.cast(0, 0, 2));
+  const release = match.actions[0].releaseTick;
+  assert.equal(release, 4);
+  advanceTo(match, release - 1);
+  assert.equal(match.homingShots.length, 0);
+  advanceTo(match, release);
+  assert.equal(match.homingShots.length, 1);
+  assert.equal(match.healthChanges.length, 0);
+  advanceTo(match, release + 15);
+  assert.deepEqual(
+    match.healthChanges.map(({ target }) => target),
+    [2],
+  );
+
+  const legacy = setup(63);
+  assert.ok(legacy.cast(0, 0, 2));
+  assert.equal(legacy.homingShots.length, 0);
+  assert.equal(legacy.actions[0].releaseTick, undefined);
+  legacy.step();
+  assert.deepEqual(
+    legacy.healthChanges.map(({ target }) => target),
+    [2],
+  );
+});
+
 function lineup() {
   const match = new RaidMatch(['hammer', 'jade', 'rend', 'bastion']);
   for (const runner of match.runners)

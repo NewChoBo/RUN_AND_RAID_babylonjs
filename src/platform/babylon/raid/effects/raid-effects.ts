@@ -440,7 +440,7 @@ export function createRaidEffects(
     drawDashWind(view, subtick);
     drawDrizzGrasp(view, subtick, localTeam, reducedMotion, roadTick);
     drawTurrets(view, subtick, outfits, roadTick, reducedMotion, localTeam);
-    drawAirArrows(view, subtick, roadTick);
+    drawAirArrows(view, subtick, roadTick, reducedMotion);
     drawSwiftDagger(view, subtick, roadTick);
     drawIgnition(view, subtick, roadTick);
     drawHits(view, subtick, localTeam, reducedMotion, roadTick);
@@ -470,6 +470,7 @@ export function createRaidEffects(
         !(weaponSweep && hasBladeTrail(cue.hero)) &&
         !(heroKit(cue.hero) === 'hof' && cue.skill !== 'basic') &&
         !(heroKit(cue.hero) === 'froze' && cue.skill === 0) &&
+        !(cue.hero === 'vallet' && cue.skill === 0 && cue.releaseTick !== undefined) &&
         !(heroKit(cue.hero) === 'hammer' && cue.skill === 3 && cue.releaseTick !== undefined) &&
         !(
           cue.hero === 'hammer' &&

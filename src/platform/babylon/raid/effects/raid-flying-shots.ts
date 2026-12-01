@@ -9,6 +9,7 @@ import {
 import { heroKit, type HeroKit } from '#game/raid/heroes/hero-id.ts';
 import type { RaidView, Skill } from '#game/raid/raid-view.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
+import { raidHomingShotPosition } from '#game/raid/combat/projectiles/raid-homing-shots.ts';
 import { appearance } from '../actors/hero-appearance.ts';
 import { createRaidArrow } from './raid-arrow.ts';
 import { createFlyingBlade } from './raid-blade-wave.ts';
@@ -54,6 +55,25 @@ export function createFlyingShots(
     const active = view.projectiles,
       ended = view.endedProjectiles;
     const now = view.tick + subtick;
+    for (const shot of view.homingShots) {
+      if (shot.hero !== 'vallet' || shot.skill !== 0 || shot.impactTick !== null) continue;
+      const { x, z, height } = raidHomingShotPosition(shot, view.runners, view.tick, subtick);
+      lights.draw(x, height, z, 0.64, 0.95, raidLightMaterial(scene, '#ffcf7a'));
+    }
+    for (const hit of view.healthChanges) {
+      if (hit.from === null || hit.skill !== 0 || (hit.amount >= 0 && !hit.absorbed)) continue;
+      if (view.runners[hit.from]?.hero !== 'vallet') continue;
+      const age = now - hit.tick;
+      if (age >= 7 || age < 0) continue;
+      lights.draw(
+        hit.x,
+        hit.elevation + 0.9,
+        hit.z,
+        0.75 + age * 0.14,
+        1 - age / 7,
+        raidLightMaterial(scene, '#ffb267'),
+      );
+    }
     for (const cue of view.actions) {
       if (cue.hero !== 'vallet' || cue.skill !== 3 || cue.releaseTick === undefined) continue;
       if (cue.cancelledAt !== undefined && cue.cancelledAt <= now) continue;

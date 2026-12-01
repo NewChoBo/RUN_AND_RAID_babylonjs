@@ -30,6 +30,7 @@ export interface RaidDash {
   target?: RaidTarget;
   readonly aerialVolley?: boolean;
   readonly aerialApexMetres?: number;
+  readonly smoothAerialLift?: true;
   readonly aerialRoadAnchored?: true;
   readonly airSteering?: {
     readonly range: number;
