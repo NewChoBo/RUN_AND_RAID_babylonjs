@@ -1,8 +1,9 @@
 import { uiText } from '#content/locales/ui.ts';
 import { raidChatTextLimit } from '#game/raid/session/raid-chat.ts';
 import type { connectLobbyChat } from '../../../platform/photon/lobby-chat.ts';
-import { button, element } from '../../../ui/elements.ts';
+import { button, element, uiButton } from '../../../ui/elements.ts';
 import { setButtonIcon } from '../../../ui/icons.ts';
+import { dialogHeader } from '../../../ui/dialog.ts';
 import './lobby-chat.css';
 
 export function installLobbyChat(lobby: HTMLElement, overlay: HTMLElement) {
@@ -11,12 +12,11 @@ export function installLobbyChat(lobby: HTMLElement, overlay: HTMLElement) {
   const dialog = element('dialog', lobby);
   dialog.id = 'lobby-chat';
   dialog.className = 'ui-dialog lobby-chat-sheet';
-  const header = element('header', dialog);
-  header.className = 'ui-dialog-header';
-  const heading = element('h2', header, uiText('lobbyChat'));
-  heading.id = 'lobby-chat-title';
-  dialog.setAttribute('aria-labelledby', heading.id);
+  const { header, heading } = dialogHeader(dialog, uiText('lobbyChat'), {
+    titleId: 'lobby-chat-title',
+  });
   const resize = button(header, '', () => updateSize(dialog.toggleAttribute('data-expanded')));
+  heading.after(resize);
   resize.classList.add('lobby-chat-size');
   function updateSize(expanded: boolean) {
     setButtonIcon(
@@ -27,19 +27,14 @@ export function installLobbyChat(lobby: HTMLElement, overlay: HTMLElement) {
     resize.setAttribute('aria-expanded', String(expanded));
   }
   updateSize(false);
-  setButtonIcon(
-    button(header, '', () => dialog.close()),
-    'close',
-    uiText('close'),
-  );
   const body = element('div', dialog);
   body.className = 'ui-dialog-body lobby-chat-body';
   const connectionBar = element('div', body);
   connectionBar.className = 'ui-actions lobby-chat-connection';
   const status = element('output', connectionBar);
   status.setAttribute('role', 'status');
-  const retry = button(connectionBar, uiText('historyRetry'), () => void join());
-  retry.className = 'ui-button ui-button--compact';
+  const retry = uiButton(uiText('historyRetry'), { action: () => void join(), variant: 'compact' });
+  connectionBar.append(retry);
   retry.hidden = true;
   const transcript = element('div', body);
   transcript.className = 'lobby-chat-transcript';
@@ -51,11 +46,15 @@ export function installLobbyChat(lobby: HTMLElement, overlay: HTMLElement) {
   const messages = element('div', log);
   const empty = element('p', log, uiText('chatEmpty'));
   empty.className = 'lobby-chat-empty';
-  const latest = button(transcript, '', () => {
-    log.focus({ preventScroll: true });
-    scrollToLatest();
+  const latest = uiButton('', {
+    variant: 'compact',
+    action: () => {
+      log.focus({ preventScroll: true });
+      scrollToLatest();
+    },
   });
-  latest.className = 'ui-button ui-button--compact lobby-chat-latest';
+  transcript.append(latest);
+  latest.classList.add('lobby-chat-latest');
   setButtonIcon(latest, 'down', uiText('chatLatest'));
   latest.hidden = true;
   const form = element('form', body);
@@ -66,9 +65,9 @@ export function installLobbyChat(lobby: HTMLElement, overlay: HTMLElement) {
   input.autocomplete = 'off';
   input.placeholder = uiText('lobbyChatInput');
   input.setAttribute('aria-label', input.placeholder);
-  const send = button(form, uiText('chatSend'));
-  send.className = 'ui-button ui-button--raised';
+  const send = uiButton(uiText('chatSend'), { variant: 'raised' });
   send.type = 'submit';
+  form.append(send);
 
   let generation = 0;
   let connection: ReturnType<typeof connectLobbyChat> | undefined;

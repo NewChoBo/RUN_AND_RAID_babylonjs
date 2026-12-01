@@ -4,6 +4,7 @@ import { createModelPreview } from '../../platform/babylon/model-preview-loader.
 import { clearImagePreview, loadImagePreview } from '../../ui/image-preview.ts';
 import { choiceCard, touchPicker } from '../../ui/touch-picker.ts';
 import { mountTabs } from '../../ui/tabs.ts';
+import { uiButton } from '../../ui/elements.ts';
 
 interface GalleryItem {
   group: string;
@@ -206,9 +207,7 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   function showSkills(entries: readonly GallerySkill[]) {
     profile.hidden = !entries.length;
     const buttons = entries.map((entry) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'ui-button';
+      const button = uiButton('');
       button.setAttribute('aria-label', entry.name);
       if (entry.icon) {
         const icon = document.createElement('img');

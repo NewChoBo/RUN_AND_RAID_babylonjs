@@ -1,8 +1,8 @@
 import { korean } from '#content/locales/ko/run-and-raid.ts';
 import { officialGuides } from '#content/raid/catalogs/official-guides.ts';
 import { ORIGINAL_HERO_IDS } from '#game/raid/heroes/hero-id.ts';
-import { button, element } from '../../../ui/elements.ts';
-import { setButtonIcon } from '../../../ui/icons.ts';
+import { element, uiButton } from '../../../ui/elements.ts';
+import { dialogHeader } from '../../../ui/dialog.ts';
 import { choiceCard } from '../../../ui/touch-picker.ts';
 import {
   conditionLabels,
@@ -111,10 +111,9 @@ function evidenceFrame(
   figure: HTMLElement,
   { url, alt, error, enlarge }: { url: string; alt: string; error: string; enlarge?: () => void },
 ) {
-  const frame = enlarge ? button(figure, '', enlarge) : element('div', figure);
-  frame.className = 'fx-review-frame ui-surface ui-surface--recessed';
+  const frame = enlarge ? uiButton('', { action: enlarge }) : document.createElement('div');
+  frame.classList.add('fx-review-frame', 'ui-surface', 'ui-surface--recessed');
   if (frame instanceof HTMLButtonElement) {
-    frame.classList.add('ui-button');
     frame.setAttribute('aria-label', alt + ' 확대');
     frame.setAttribute('aria-haspopup', 'dialog');
   }
@@ -127,6 +126,7 @@ function evidenceFrame(
     frame.textContent = error;
   };
   image.src = url;
+  figure.append(frame);
   return frame;
 }
 
@@ -204,21 +204,27 @@ export function mountFxReview(panel: HTMLElement) {
     description: string,
     offset = 0,
   ) {
-    const sound = button(parent, label, () => {
-      void playAudio(sound, assetRoot + url, offset);
+    const sound = uiButton(label, {
+      variant: 'compact',
+      action: () => void playAudio(sound, assetRoot + url, offset),
     });
-    sound.className = 'ui-button ui-button--compact';
     sound.setAttribute('aria-pressed', 'false');
     sound.setAttribute('aria-label', description);
+    parent.append(sound);
   }
 
   let subject: Subject = ORIGINAL_HERO_IDS[0];
   let revision = 0;
   let testDistance = 3;
-  button(actions, '다시 재생', () => {
-    revision++;
-    render();
-  }).className = 'ui-button ui-button--compact';
+  actions.append(
+    uiButton('다시 재생', {
+      variant: 'compact',
+      action: () => {
+        revision++;
+        render();
+      },
+    }),
+  );
   const audit = element('details', section);
   audit.className = 'fx-review-measurement';
   element('summary', audit, '반복 비교 기준과 검증 케이스');
@@ -257,13 +263,18 @@ export function mountFxReview(panel: HTMLElement) {
     const group = element('div', audit);
     group.className = 'ui-actions fx-review-case-buttons';
     for (const [label, hero, shield] of cases)
-      button(group, label, () => {
-        testDistance = 3;
-        stance.value = shield ? 'shield' : 'combat';
-        selectSubject(hero);
-        const measurement = rows.querySelector('details');
-        if (measurement) measurement.open = true;
-      }).className = 'ui-button ui-button--compact';
+      group.append(
+        uiButton(label, {
+          variant: 'compact',
+          action: () => {
+            testDistance = 3;
+            stance.value = shield ? 'shield' : 'combat';
+            selectSubject(hero);
+            const measurement = rows.querySelector('details');
+            if (measurement) measurement.open = true;
+          },
+        }),
+      );
   }
   const columns = element('div', section);
   columns.className = 'fx-review-columns';
@@ -272,17 +283,10 @@ export function mountFxReview(panel: HTMLElement) {
 
   const dialog = element('dialog', shell);
   dialog.className = 'ui-dialog fx-review-dialog';
-  dialog.setAttribute('aria-labelledby', 'fx-review-dialog-title');
-  const dialogHeader = element('header', dialog);
-  dialogHeader.className = 'ui-dialog-header';
-  const dialogTitle = element('h2', dialogHeader);
-  dialogTitle.id = 'fx-review-dialog-title';
-  const form = element('form', dialogHeader);
-  form.method = 'dialog';
-  const close = element('button', form);
-  close.type = 'submit';
-  close.autofocus = true;
-  setButtonIcon(close, 'close', '닫기');
+  const { heading: dialogTitle } = dialogHeader(dialog, '', {
+    titleId: 'fx-review-dialog-title',
+    autofocusClose: true,
+  });
   const body = element('div', dialog);
   body.className = 'ui-dialog-body';
   const pair = element('div', body);
@@ -651,9 +655,9 @@ export function mountFxReview(panel: HTMLElement) {
     input.step = '0.5';
     input.value = String(testDistance);
     input.required = true;
-    const measure = element('button', form, '실측');
+    const measure = uiButton('실측', { variant: 'compact' });
     measure.type = 'submit';
-    measure.className = 'ui-button ui-button--compact';
+    form.append(measure);
     const areaCases = fxAreaCases.filter((test) => test.hero === hero);
     element(
       'p',
@@ -838,10 +842,7 @@ export function mountFxReview(panel: HTMLElement) {
               `${side === 'caster' ? '시전자' : '대상'} ${conditionLabels[effect] ?? effect} · ${at(from)} → ${until === undefined ? '측정 종료 시 유지' : at(until)}`,
             );
         }
-        const download = document.createElement('button');
-        download.type = 'button';
-        download.className = 'ui-button ui-button--compact';
-        download.textContent = '실측 기록 저장';
+        const download = uiButton('실측 기록 저장', { variant: 'compact' });
         download.onclick = () => {
           const url = URL.createObjectURL(
             new Blob(

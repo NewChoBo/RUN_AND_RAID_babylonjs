@@ -16,7 +16,8 @@ import { battleIconIndex, skillLabel } from '../characters/presentation/raid-ski
 import { createDraftChat } from '../draft/raid-draft-chat.ts';
 import { RAID_ROOM_CAPACITY, seatOrder } from '#content/raid/session/match-format.ts';
 import { setButtonIcon, uiIcon } from '../../../ui/icons.ts';
-import { element, menuButton } from '../../../ui/elements.ts';
+import { element, menuButton, uiButton } from '../../../ui/elements.ts';
+import { dialogHeader } from '../../../ui/dialog.ts';
 import {
   isPlayableRaidRoster,
   pickNumber,
@@ -172,19 +173,11 @@ export function createRaidLobby(
   const loadout = createDraftLoadout(changePreference);
   const more = document.createElement('dialog');
   more.className = 'ui-dialog draft-character-details';
-  more.setAttribute('aria-labelledby', 'draft-details-title');
-  const moreHeader = document.createElement('header');
-  moreHeader.className = 'ui-dialog-header';
-  const moreTitle = document.createElement('h2');
-  moreTitle.id = 'draft-details-title';
-  const dismissDetails = document.createElement('button');
-  setButtonIcon(dismissDetails, 'close', uiText('close'));
-  dismissDetails.onclick = () => more.close();
-  moreHeader.append(moreTitle, dismissDetails);
+  const { heading: moreTitle } = dialogHeader(more, '', { titleId: 'draft-details-title' });
   const moreBody = document.createElement('div');
   moreBody.className = 'ui-dialog-body';
   moreBody.append(baseStats, detail, skills, loadout.notes, guide);
-  more.append(moreHeader, moreBody);
+  more.append(moreBody);
   const detailsButton = document.createElement('button');
   setButtonIcon(detailsButton, 'more', uiText('championDetails'));
   detailsButton.classList.add('draft-details-button');
@@ -426,15 +419,6 @@ export function createRaidLobby(
   }
   draft.append(choose, lock);
   group.append(teams, versus, notice, chat.dock, draft, picker, chat.dialog);
-  function button(label: string, click?: () => void) {
-    const b = document.createElement('button');
-    b.className = 'ui-button';
-    b.type = 'button';
-    b.textContent = label;
-    if (click) b.onclick = click;
-    else b.disabled = true;
-    return b;
-  }
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const modes = document.createElement('div');
   modes.className = 'match-modes';
@@ -449,17 +433,18 @@ export function createRaidLobby(
   }
   const custom = menuButton(modes, uiText('customGame'), { action: () => menu('private') });
   menuButton(modes, uiText('tutorial'), { action: actions.tutorial });
-  const host = button(t('hostRoom'), () =>
-    actions.connect(
-      Array.from(
-        crypto.getRandomValues(new Uint8Array(6)),
-        (v) => alphabet[v % alphabet.length],
-      ).join(''),
-      'host',
-    ),
-  );
-  const enterCode = button(uiText('joinByCode'), () => menu('code'));
-  const join = button(t('joinRoom'), () => actions.connect(code.value, 'join'));
+  const host = uiButton(t('hostRoom'), {
+    action: () =>
+      actions.connect(
+        Array.from(
+          crypto.getRandomValues(new Uint8Array(6)),
+          (v) => alphabet[v % alphabet.length],
+        ).join(''),
+        'host',
+      ),
+  });
+  const enterCode = uiButton(uiText('joinByCode'), { action: () => menu('code') });
+  const join = uiButton(t('joinRoom'), { action: () => actions.connect(code.value, 'join') });
   code.oninput = () => {
     code.value = code.value.toUpperCase().replace(/[^A-Z2-9]/g, '');
     join.disabled = code.value.length !== 6;
@@ -467,9 +452,13 @@ export function createRaidLobby(
   code.onkeydown = (e) => {
     if (e.key === 'Enter' && !join.disabled) join.click();
   };
-  const start = button(t('startRound'), () => actions.start(soloRoom ? botPicks : undefined));
-  const leave = button(t('leaveRoom'), actions.leave);
-  const back = button(uiText('back'), () => menu(page === 'code' ? 'private' : 'entry'));
+  const start = uiButton(t('startRound'), {
+    action: () => actions.start(soloRoom ? botPicks : undefined),
+  });
+  const leave = uiButton(t('leaveRoom'), { action: actions.leave });
+  const back = uiButton(uiText('back'), {
+    action: () => menu(page === 'code' ? 'private' : 'entry'),
+  });
   menuButton(modes, uiText('trainingGround'), { action: actions.training, variant: 'practice' });
   menuButton(modes, uiText('offlinePractice'), { action: actions.practice, variant: 'practice' });
   const experiments = menuButton(modes, uiText('aiSlop'), {

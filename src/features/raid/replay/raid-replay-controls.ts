@@ -1,7 +1,7 @@
 import { raidText as t } from '#content/locales/run-and-raid.ts';
 import { uiText } from '#content/locales/ui.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
-import { button, element } from '../../../ui/elements.ts';
+import { element, uiButton } from '../../../ui/elements.ts';
 import { setButtonIcon, uiIcon } from '../../../ui/icons.ts';
 import { matchClock } from '../battle/raid-scoreboard.ts';
 import './raid-replay.css';
@@ -43,9 +43,10 @@ export function createReplayControls(
     view.add(new Option(t(hero) + ' · ' + relation, String(slot), false, slot === initialSlot));
   }
   view.onchange = () => actions.view(view.selectedIndex);
-  const toggle = button(panel, '', actions.toggle);
-  toggle.className = 'ui-button raid-replay-toggle';
+  const toggle = uiButton('', { action: actions.toggle });
+  toggle.classList.add('raid-replay-toggle');
   setButtonIcon(toggle, 'pause', t('replayPause'));
+  panel.append(toggle);
   const timeline = element('div', panel);
   timeline.className = 'raid-replay-timeline';
   const slider = element('input', timeline);
@@ -83,12 +84,13 @@ export function createReplayControls(
     speed.add(new Option(value + '×', String(value), false, value === 1));
   speed.onchange = () => actions.speed(Number(speed.value));
   if (actions.toggleChat) {
-    const chat = button(panel, '', () =>
-      chat.setAttribute('aria-pressed', String(actions.toggleChat?.())),
-    );
-    chat.className = 'ui-button raid-replay-chat-toggle';
+    const chat = uiButton('', {
+      action: () => chat.setAttribute('aria-pressed', String(actions.toggleChat?.())),
+    });
+    chat.classList.add('raid-replay-chat-toggle');
     setButtonIcon(chat, 'chat', uiText('replayChat'));
     chat.setAttribute('aria-pressed', 'true');
+    panel.append(chat);
   }
   const back = element('a', panel);
   back.className = 'ui-button ui-icon-button raid-replay-back';

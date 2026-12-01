@@ -14,7 +14,7 @@ import {
   setMusicEnabled,
   setMusicVolume,
 } from '../../platform/browser/device/battle-settings.ts';
-import { button, element } from '../../ui/elements.ts';
+import { element, uiButton } from '../../ui/elements.ts';
 import { createControlSettings } from './control-settings.ts';
 import { createSettingsTabs } from './settings-tabs.ts';
 import { setButtonIcon, uiIcon } from '../../ui/icons.ts';
@@ -131,12 +131,12 @@ export function createBattleSettings(
     if (graphicsLevels[index]) setGraphicsQuality(graphicsLevels[index]);
     refresh();
   }
-  const less = button(quality, '', () => change(-1));
-  less.className = 'ui-button ui-button--plain';
+  const less = uiButton('', { action: () => change(-1), variant: 'plain' });
+  quality.append(less);
   setButtonIcon(less, 'previous', t('lowerGraphics'));
   const level = element('output', quality);
-  const more = button(quality, '', () => change(1));
-  more.className = 'ui-button ui-button--plain';
+  const more = uiButton('', { action: () => change(1), variant: 'plain' });
+  quality.append(more);
   setButtonIcon(more, 'next', t('raiseGraphics'));
   const description = element('small', quality);
   description.id = prefix + '-graphics-effects';

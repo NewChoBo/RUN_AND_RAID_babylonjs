@@ -1,16 +1,15 @@
 import { raidText } from '#content/locales/run-and-raid.ts';
-import { button, element } from '../../../ui/elements.ts';
+import { element, uiButton } from '../../../ui/elements.ts';
+import { dialogHeader } from '../../../ui/dialog.ts';
 
 export function showRaidResumePrompt(rejoin: () => void) {
   const dialog = element('dialog', document.body);
   dialog.className = 'ui-dialog raid-resume-prompt';
-  dialog.setAttribute('aria-labelledby', 'raid-resume-heading');
   dialog.setAttribute('aria-describedby', 'raid-resume-question');
-
-  const header = element('header', dialog);
-  header.className = 'ui-dialog-header';
-  const heading = element('h2', header, raidText('resumeTitle'));
-  heading.id = 'raid-resume-heading';
+  dialogHeader(dialog, raidText('resumeTitle'), {
+    titleId: 'raid-resume-heading',
+    dismissible: false,
+  });
 
   const body = element('div', dialog);
   body.className = 'ui-dialog-body ui-dialog-message';
@@ -19,11 +18,16 @@ export function showRaidResumePrompt(rejoin: () => void) {
 
   const footer = element('footer', dialog);
   footer.className = 'ui-actions ui-dialog-actions';
-  button(footer, raidText('resumeSkip'), () => dialog.close()).className = 'ui-button';
-  button(footer, raidText('resumeJoin'), () => {
-    dialog.close();
-    rejoin();
-  }).className = 'ui-button ui-button--raised';
+  footer.append(
+    uiButton(raidText('resumeSkip'), { action: () => dialog.close() }),
+    uiButton(raidText('resumeJoin'), {
+      variant: 'raised',
+      action: () => {
+        dialog.close();
+        rejoin();
+      },
+    }),
+  );
   dialog.addEventListener('close', () => dialog.remove(), { once: true });
   dialog.showModal();
 }

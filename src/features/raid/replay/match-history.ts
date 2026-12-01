@@ -16,7 +16,7 @@ import {
   RAID_HISTORY_LIMIT,
   type RaidRecordSummary,
 } from '../../../platform/browser/storage/raid-history.ts';
-import { button, element } from '../../../ui/elements.ts';
+import { button, element, uiButton } from '../../../ui/elements.ts';
 import { setButtonIcon, uiIcon } from '../../../ui/icons.ts';
 import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
 import { createRaidMatchTable } from '../results/raid-match-table.ts';
@@ -197,8 +197,7 @@ function addRecord(
     );
     link.title = uiText('historyWatch');
     link.append(uiIcon('next'));
-    const download = button(actions, '');
-    download.className = 'ui-button ui-button--compact';
+    const download = uiButton('', { variant: 'compact' });
     setButtonIcon(
       download,
       'download',
@@ -206,6 +205,7 @@ function addRecord(
     );
     download.title = uiText('historyDownload');
     download.onclick = () => void downloadReplay(record, download);
+    actions.append(download);
   } else {
     element('small', playback, uiText('historyUnavailable'));
   }
@@ -269,7 +269,11 @@ export async function showMatchHistory(playFile: (source: RaidReplaySource) => v
   } catch {
     if (request !== latest || panel.hidden) return;
     status.textContent = uiText('historyLoadError');
-    button(status, uiText('historyRetry'), () => void showMatchHistory(playFile)).className =
-      'ui-button ui-button--raised';
+    status.append(
+      uiButton(uiText('historyRetry'), {
+        variant: 'raised',
+        action: () => void showMatchHistory(playFile),
+      }),
+    );
   }
 }

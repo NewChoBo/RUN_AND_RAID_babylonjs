@@ -1,7 +1,7 @@
 import { uiText } from '#content/locales/ui.ts';
 import type { RaidChatChannel } from '#game/raid/session/raid-chat.ts';
-import { button, element } from '../../../ui/elements.ts';
-import { setButtonIcon } from '../../../ui/icons.ts';
+import { element } from '../../../ui/elements.ts';
+import { dialogHeader } from '../../../ui/dialog.ts';
 import { appendRaidChat, createRaidChatComposer } from './raid-chat.ts';
 import './raid-chat.css';
 
@@ -11,15 +11,7 @@ export function createRaidBattleChat(
 ) {
   const dialog = element('dialog', document.body);
   dialog.className = 'ui-dialog ui-dialog--bounded raid-battle-chat';
-  dialog.setAttribute('aria-label', uiText('matchChat'));
-  const header = element('header', dialog);
-  header.className = 'ui-dialog-header';
-  element('h2', header, uiText('matchChat'));
-  setButtonIcon(
-    button(header, '', () => dialog.close()),
-    'close',
-    uiText('close'),
-  );
+  dialogHeader(dialog, uiText('matchChat'));
   const log = element('div', dialog);
   log.className = 'ui-dialog-body raid-chat-log';
   log.setAttribute('role', 'log');

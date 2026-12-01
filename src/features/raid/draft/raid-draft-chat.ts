@@ -1,7 +1,7 @@
 import { uiText } from '#content/locales/ui.ts';
 import type { RaidChatChannel } from '#game/raid/session/raid-chat.ts';
 import { appendRaidChat, createRaidChatComposer } from '../chat/raid-chat.ts';
-import { setButtonIcon } from '../../../ui/icons.ts';
+import { dialogHeader } from '../../../ui/dialog.ts';
 
 export function createDraftChat(send: (text: string, channel: RaidChatChannel) => boolean | void) {
   const dock = document.createElement('section');
@@ -51,19 +51,10 @@ export function createDraftChat(send: (text: string, channel: RaidChatChannel) =
 
   const dialog = document.createElement('dialog');
   dialog.className = 'ui-dialog draft-chat-dialog';
-  dialog.setAttribute('aria-label', uiText('matchChat'));
-  const header = document.createElement('header');
-  header.className = 'ui-dialog-header';
-  const title = document.createElement('h2');
-  title.textContent = uiText('matchChat');
-  const close = document.createElement('button');
-  close.type = 'button';
-  setButtonIcon(close, 'close', uiText('close'));
-  close.onclick = () => dialog.close();
-  header.append(title, close);
+  const { heading: title } = dialogHeader(dialog, uiText('matchChat'));
   const body = document.createElement('div');
   body.className = 'ui-dialog-body draft-chat-dialog-body';
-  dialog.append(header, body);
+  dialog.append(body);
   dialog.onclose = () => {
     if (!dialog.open) dock.append(pane);
   };

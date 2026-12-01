@@ -1,5 +1,6 @@
 import { uiText } from '#content/locales/ui.ts';
-import { setButtonIcon } from './icons.ts';
+import { dialogHeader } from './dialog.ts';
+import { uiButton } from './elements.ts';
 export type TouchChoice = {
   value: string;
   label: string;
@@ -9,9 +10,8 @@ export type TouchChoice = {
 };
 
 export function choiceCard(choice: TouchChoice, active: boolean, choose: () => void) {
-  const card = document.createElement('button');
-  card.type = 'button';
-  card.className = 'ui-button choice-card';
+  const card = uiButton('', { action: choose });
+  card.classList.add('choice-card');
   card.setAttribute('aria-pressed', String(active));
   if (choice.image) {
     const image = document.createElement('img');
@@ -25,7 +25,6 @@ export function choiceCard(choice: TouchChoice, active: boolean, choose: () => v
     card.append(image);
   }
   card.append(choice.label);
-  card.onclick = choose;
   return card;
 }
 
@@ -37,16 +36,7 @@ export function touchPicker(
 ) {
   const dialog = document.createElement('dialog');
   dialog.className = 'ui-dialog touch-picker';
-  dialog.setAttribute('aria-label', title);
-  const header = document.createElement('header');
-  header.className = 'ui-dialog-header';
-  const heading = document.createElement('h2');
-  heading.textContent = title;
-  const close = document.createElement('button');
-  close.type = 'button';
-  setButtonIcon(close, 'close', uiText('close'));
-  close.onclick = () => dialog.close();
-  header.append(heading, close);
+  dialogHeader(dialog, title);
   const body = document.createElement('div');
   body.className = 'ui-dialog-body';
   const groups = document.createElement('nav');
@@ -54,7 +44,7 @@ export function touchPicker(
   const cards = document.createElement('div');
   cards.className = 'choice-grid';
   body.append(groups, cards);
-  dialog.append(header, body);
+  dialog.append(body);
   document.body.append(dialog);
   trigger.setAttribute('aria-haspopup', 'dialog');
   const portrait = matchMedia('(orientation: portrait)');
