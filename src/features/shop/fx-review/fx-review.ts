@@ -8,6 +8,7 @@ import {
   conditionLabels,
   fxCriteria,
   fxStatusCases,
+  fxTimingEvidence,
   fxWeaponCases,
   impactLabels,
 } from './fx-review-criteria.ts';
@@ -177,10 +178,18 @@ export function mountFxReview(panel: HTMLElement) {
     audit,
     '동일한 대상·시작 거리에서 반복하고, 영상 프레임과 실측 틱을 함께 기록합니다.',
   );
-  for (const [title, cases] of [
+  const auditCases = [
     ['무기별 평타', fxWeaponCases],
     ['상태이상·보호 사례', fxStatusCases],
-  ] as const) {
+    [
+      '선딜·애니메이션 사례',
+      [
+        ['롱샷 R · 관통사격', 'longshot'],
+        ['발렛 R · 저격', 'vallet'],
+      ],
+    ],
+  ] as const;
+  for (const [title, cases] of auditCases) {
     element('h3', audit, title);
     const group = element('div', audit);
     group.className = 'ui-actions fx-review-case-buttons';
@@ -469,8 +478,43 @@ export function mountFxReview(panel: HTMLElement) {
     element(
       'p',
       details,
-      '아이템 없이 정면의 플레어를 6초간 측정합니다. 거리와 반경은 시전 시점의 조준 설정값입니다. 타임라인은 전투 로그의 시점이며 화면의 첫 이펙트 프레임은 영상에서 측정합니다.',
+      '아이템 없이 정면의 플레어를 6초간 측정합니다. 거리와 반경은 시전 시점의 조준 설정값입니다. 전투 로그는 입력이 승인된 틱을 기준으로 합니다.',
     );
+    for (const [key] of slots) {
+      const id = sceneId(hero, key, shield);
+      const evidence = fxTimingEvidence[id];
+      if (!evidence) continue;
+      const source = scenes[id];
+      element('h3', details, `${key} · 선딜과 효과 프레임`);
+      const frameResult = element('div', details);
+      frameResult.className = 'fx-review-measurement-result';
+      const table = element('table', frameResult);
+      element('caption', table, '각 GIF의 0번 프레임부터 센 위치와 기준 프레임 이후 경과 시간');
+      const headings = element('tr', element('thead', table));
+      for (const label of ['단서', '원작 GIF', '리바이벌 GIF'])
+        element('th', headings, label).scope = 'col';
+      const body = element('tbody', table);
+      for (const [stage, label] of [
+        ['anchor', '기준'],
+        ['release', '발사 효과'],
+        ['outcome', '결과 표시'],
+      ] as const) {
+        const row = element('tr', body);
+        element('th', row, label).scope = 'row';
+        for (const clip of [evidence.original, evidence.revival]) {
+          const mark = clip[stage];
+          const cell = element('td', row);
+          if (!mark) {
+            cell.textContent = '식별 보류';
+            continue;
+          }
+          const [frame, ms, cue] = mark;
+          cell.textContent = `${cue} · ${frame}프레임 · ${stage === 'anchor' ? '기준 0ms' : `+${ms - clip.anchor[1]}ms`}`;
+        }
+      }
+      element('p', details, evidence.note);
+      if (source?.video) originalLink(details, { video: source.video, start: source.start });
+    }
     const result = element('div', details);
     result.className = 'fx-review-measurement-result';
     result.setAttribute('aria-live', 'polite');
@@ -525,7 +569,8 @@ export function mountFxReview(panel: HTMLElement) {
                 .map(({ cue, release, arrival }) =>
                   [
                     `연출 신호 ${at(cue)}`,
-                    release !== undefined && `발사·동작 확정 ${at(release)}`,
+                    release !== undefined &&
+                      `발사·동작 확정 ${at(release)} (신호부터 ${at(release - cue)})`,
                     arrival !== undefined && `이동 도착 ${at(arrival)}`,
                   ]
                     .filter(Boolean)
@@ -533,6 +578,10 @@ export function mountFxReview(panel: HTMLElement) {
                 )
                 .join(' · '),
             );
+          const release = cues.length === 1 ? cues[0]?.release : undefined;
+          const firstContact = contacts[0]?.tick;
+          if (release !== undefined && firstContact !== undefined && firstContact >= release)
+            element('li', stages, `발사·동작 확정 → 첫 피격 ${at(firstContact - release)}`);
           element(
             'li',
             stages,
