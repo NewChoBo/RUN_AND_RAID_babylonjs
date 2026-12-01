@@ -1,4 +1,5 @@
 import { raidSoundIds, type RaidSoundId } from '#content/raid/battle/sound-assets.ts';
+import { raidSoundRecordings } from '#content/raid/battle/sound-recordings.ts';
 import { RAID_COUNTERS } from '#game/raid/arena/raid-boss.ts';
 import type { RaidView } from '#game/raid/raid-view.ts';
 import { RAID_IMPACT_FEEDBACK } from '#content/raid/battle/impact-feedback.ts';
@@ -7,6 +8,26 @@ import { isRaidScreenHash } from '../navigation/game-navigation.ts';
 import { createRaidMusic } from './raid-music.ts';
 
 const contacts = RAID_IMPACT_FEEDBACK.sounds;
+
+export async function loadRaidEffect(
+  context: Pick<AudioContext, 'decodeAudioData'>,
+  name: RaidSoundId,
+  recording = raidSoundRecordings[name],
+) {
+  async function decode(url: string) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Audio request failed: ${response.status}`);
+    return context.decodeAudioData(await response.arrayBuffer());
+  }
+  if (recording) {
+    try {
+      return await decode('./assets/raid/audio/recordings/' + encodeURIComponent(recording));
+    } catch {
+      // A missing or invalid custom clip should still play the standard cue.
+    }
+  }
+  return decode('./assets/raid/audio/effects/' + name + '.wav');
+}
 
 export function createRaidAudio() {
   let context: AudioContext | undefined;
@@ -51,12 +72,7 @@ export function createRaidAudio() {
     for (const name of raidSoundIds) {
       if (buffers.has(name) || loading.has(name)) continue;
       loading.add(name);
-      void fetch('./assets/raid/audio/effects/' + name + '.wav')
-        .then((res) => {
-          if (!res.ok) throw new Error(String(res.status));
-          return res.arrayBuffer();
-        })
-        .then((data) => ctx.decodeAudioData(data))
+      void loadRaidEffect(ctx, name)
         .then((buffer) => buffers.set(name, buffer))
         .catch(() => {})
         .finally(() => loading.delete(name));
