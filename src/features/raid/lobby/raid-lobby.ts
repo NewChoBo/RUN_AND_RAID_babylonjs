@@ -476,15 +476,17 @@ export function createRaidLobby(
   lab.setAttribute('aria-labelledby', heading.id);
   element('p', lab, uiText('aiSlopIntro'));
   const experimentList = element('ul', lab);
+  experimentList.className = 'match-modes';
   for (const [name, description] of [
     ['experimentSiege', 'experimentSiegeInfo'],
     ['experimentControl', 'experimentControlInfo'],
     ['experimentSurvival', 'experimentSurvivalInfo'],
     ['experimentOpenField', 'experimentOpenFieldInfo'],
   ] as const) {
-    const mode = element('li', experimentList);
-    element('h3', mode, uiText(name));
-    element('p', mode, uiText(description));
+    const mode = button('');
+    element('strong', mode, uiText(name));
+    element('span', mode, uiText(description));
+    element('li', experimentList).append(mode);
   }
   back.classList.add('match-back');
   options.append(modes, lab, host, enterCode, code, join, back);
