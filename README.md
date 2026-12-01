@@ -59,6 +59,8 @@ npm run build
 
 ## 게임 구현과 에셋
 
+[프로젝트 문서 목차](docs/README.md)에서 공용 아키텍처, 모드별 설계, 원작 조사와 에셋 작업 문서를 찾을 수 있습니다.
+
 조작 기본값·허용 범위와 스킬·핑 드래그 판정은 [조작 설정](src/content/raid/battle/controls.ts)에서 조정합니다. 2대2 좌석 배치·픽 순서·제한 시간은 [매칭 설정](src/content/raid/session/match-format.ts)에 있습니다. 마차 번개의 격자·공격 주기·피해·기절은 [번개 판정 설정](src/content/raid/arena/boss-lightning.ts)에서, 번개 색·기둥 크기·잔광은 [번개 연출 설정](src/content/raid/arena/boss-lightning-art.ts)에서 조정합니다.
 
 경기 구현은 [기존 웹판의 3fcadc2](https://github.com/NewChoBo/oblivion-archive/tree/3fcadc2)에서 이식했습니다. 공용 경기 규칙은 `src/game/raid`, 콘텐츠 데이터는 `src/content/raid`, 공용 Babylon.js 전장과 모델 렌더링은 `src/platform/babylon/raid`에 있습니다.
