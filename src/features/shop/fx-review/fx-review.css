@@ -118,6 +118,65 @@
   gap: 2px 9px;
   margin-top: 4px;
 }
+.fx-review-measurement {
+  border-block-start: 1px solid var(--ui-panel-line);
+  padding: 8px 0;
+  font-size: 0.85rem;
+}
+.fx-review-measurement summary {
+  cursor: pointer;
+  color: var(--ui-panel-accent);
+}
+.fx-review-measurement form {
+  flex-wrap: wrap;
+  align-items: center;
+  margin-block: 8px;
+}
+.fx-review-measurement input {
+  width: 5rem;
+  margin-inline-start: 6px;
+}
+.fx-review-measurement p {
+  color: var(--ui-panel-muted);
+}
+.fx-review-measurement dt {
+  font-weight: 700;
+}
+.fx-review-measurement dd {
+  margin: 0 0 6px;
+}
+.fx-review-measurement h3 {
+  font-size: 0.9rem;
+  margin-block: 10px 4px;
+}
+.fx-review-case-buttons {
+  flex-wrap: wrap;
+}
+.fx-review-measurement ul {
+  padding-inline-start: 1.3rem;
+  margin-block: 4px 8px;
+}
+.fx-review-measurement-result > button {
+  margin-block-start: 8px;
+}
+.fx-review-measurement-result {
+  overflow-x: auto;
+}
+.fx-review-measurement table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 8px;
+}
+.fx-review-measurement caption {
+  text-align: start;
+  padding-block: 5px;
+}
+.fx-review-measurement :is(th, td) {
+  padding: 5px 8px;
+  white-space: nowrap;
+  border-block-start: 1px solid var(--ui-panel-line);
+  text-align: start;
+}
 .fx-review-dialog {
   width: min(1160px, calc(100% - 24px));
 }

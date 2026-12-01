@@ -1,0 +1,176 @@
+import { raidPawnConditions } from '#game/raid/combat/raid-pawn-feedback.ts';
+import { loadRaidHeroes, raidBasicReach, raidSkill } from '#game/raid/heroes/hero-catalog.ts';
+import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
+import { RAID_FRONT_Z } from '#game/raid/movement/runner-motion.ts';
+import { RaidMatch } from '#game/raid/raid-match.ts';
+import type { RaidHealthChange, RaidRunner, Skill } from '#game/raid/raid-view.ts';
+import { usesSteering } from '#game/raid/skills/skill-rule.ts';
+
+const slots = [0, 1, 2, 3, 'basic'] as const;
+const targetSlot = 2;
+const observerSlot = 3;
+
+export async function measureFxSkills(hero: RaidHero, shield: boolean, distance: number) {
+  const lineup = [hero, 'theresa', 'flare', 'jade'] as const;
+  await loadRaidHeroes(lineup);
+  return slots.map((skill) => {
+    const match = new RaidMatch(lineup, undefined, [], { [targetSlot]: { hp: 10000 } });
+    const player = match.runners[0]!;
+    const target = match.runners[targetSlot]!;
+    for (const runner of match.runners) Object.assign(runner, { basic: 10000 });
+    Object.assign(player, { rage: 100 });
+
+    const step = (ticks: number) => {
+      for (let i = 0; i < ticks; i++) match.step(observerSlot);
+    };
+    const cast = (slot: number, key: Skill, victim: number) => {
+      const rule = raidSkill(match.runners[slot]!.hero, key);
+      const point = match.runners[victim]!;
+      if (rule.kind === 'target') return match.cast(slot, key, victim);
+      if (rule.kind === 'ward') return match.cast(slot, key, slot);
+      if (rule.kind === 'field' || rule.kind === 'leap')
+        return match.cast(slot, key, { x: point.x, z: point.z });
+      if (rule.kind === 'direction' && !usesSteering(rule))
+        return match.cast(slot, key, { dx: 0, dz: slot === 0 ? 1 : -1 });
+      return match.cast(slot, key);
+    };
+
+    let setup = '';
+    if (shield) {
+      cast(0, 3, targetSlot);
+      step(player.cooldowns[3]!);
+    }
+    const startZ = Math.min(-5, RAID_FRONT_Z - distance - 2);
+    Object.assign(player, { x: 0, z: startZ });
+    Object.assign(match.runners[1]!, { x: -5, z: startZ });
+    Object.assign(target, { x: 0, z: startZ + distance });
+    Object.assign(match.runners[observerSlot]!, { x: 5, z: target.z });
+    if ((hero === 'hof' && skill === 3) || (hero === 'froze' && skill === 1)) {
+      if (cast(0, 0, targetSlot)) {
+        step(hero === 'hof' ? 40 : 22);
+        setup = 'Q 선행';
+      }
+    }
+    if (skill !== 'basic' && raidSkill(hero, skill).requiresJump) {
+      match.jump(0);
+      step(3);
+      setup = '점프 후 시전';
+    }
+
+    const { range, radius } =
+      skill === 'basic'
+        ? { range: raidBasicReach(player, match.tick), radius: 0 }
+        : match.skillRange(0, skill);
+    const initialTick = match.tick + Number(skill === 'basic');
+    const hits = new Set<RaidHealthChange>();
+    const cues = new Map<number, { cue: number; release?: number; arrival?: number }>();
+    const windows: { side: 'target' | 'caster'; effect: string; from: number; until?: number }[] =
+      [];
+    const active = new Map<string, (typeof windows)[number]>();
+
+    function sampleConditions(side: 'target' | 'caster', runner: RaidRunner) {
+      const conditions = {
+        ...raidPawnConditions(match, runner),
+        barrier: !!runner.barrier || runner.shield,
+        displacement: runner.displacement?.remaining,
+      };
+      const tick = match.tick - initialTick;
+      for (const [effect, value] of Object.entries(conditions)) {
+        const key = side + ':' + effect;
+        const window = active.get(key);
+        const present = typeof value === 'number' ? value > 0 : !!value;
+        if (!window && present) {
+          const opened = { side, effect, from: tick };
+          active.set(key, opened);
+          windows.push(opened);
+        } else if (window && !present) {
+          window.until = tick;
+          active.delete(key);
+        }
+      }
+    }
+
+    // Allow exactly one tick of automatic targeting for the basic attack.
+    if (skill === 'basic') {
+      Object.assign(player, { basic: 0 });
+      match.step(0);
+    }
+    const accepted =
+      skill === 'basic'
+        ? match.actions.some((action) => action.slot === 0 && action.skill === skill)
+        : cast(0, skill, targetSlot);
+    const poisonOnBasic = hero === 'kali' && skill === 1;
+    if (accepted) {
+      if (poisonOnBasic) setup = '시전 후 평타 시도';
+      for (let elapsed = 0; elapsed <= 6 * match.tickRate; elapsed++) {
+        sampleConditions('caster', player);
+        sampleConditions('target', target);
+        for (const action of match.actions) {
+          if (action.slot !== 0 || action.skill !== skill || action.tick < initialTick) continue;
+          const event = cues.get(action.id) ?? { cue: action.tick - initialTick };
+          if (
+            action.releaseTick !== undefined &&
+            action.releaseTick <= match.tick &&
+            (action.cancelledAt === undefined || action.releaseTick < action.cancelledAt)
+          )
+            event.release = action.releaseTick - initialTick;
+          if (action.motionImpact && action.motionImpact !== 'pending')
+            event.arrival = action.motionImpact.tick - initialTick;
+          cues.set(action.id, event);
+        }
+        for (const change of match.healthChanges)
+          if (
+            change.tick >= initialTick &&
+            change.from === 0 &&
+            change.skill === skill &&
+            change.target === targetSlot &&
+            (change.amount < 0 || change.absorbed)
+          )
+            hits.add(change);
+        if (elapsed === 6 * match.tickRate) break;
+        if (
+          elapsed === 8 &&
+          ((hero === 'froze' && skill === 2) || (hero === 'rildin' && skill === 1))
+        ) {
+          cast(targetSlot, 1, 0);
+          setup = '적의 마법 공격으로 반격 유도';
+        }
+        if (poisonOnBasic && elapsed === 6) {
+          Object.assign(player, { basic: 0 });
+          match.step(0);
+        } else {
+          step(1);
+        }
+      }
+    }
+    const contacts = [...hits];
+    return {
+      skill,
+      range,
+      radius,
+      setup,
+      accepted,
+      hits: hits.size,
+      hpDamage: contacts.reduce((sum, hit) => sum - hit.amount, 0),
+      rawDamage: contacts.reduce(
+        (sum, hit) => sum + (hit.beforeDefense ?? -hit.amount + (hit.absorbed ?? 0)),
+        0,
+      ),
+      timing: {
+        tickRate: match.tickRate,
+        rulesVersion: match.rulesVersion,
+        cues: [...cues.values()],
+        contacts: contacts.map((hit) => ({
+          tick: hit.tick - initialTick,
+          numberTick: (hit.displayTick ?? hit.tick) - initialTick,
+          visual: hit.visual,
+          hp: -hit.amount,
+          absorbed: hit.absorbed ?? 0,
+          beforeDefense: hit.beforeDefense,
+          afterDefense: hit.afterDefense,
+        })),
+        conditions: windows,
+      },
+    };
+  });
+}
