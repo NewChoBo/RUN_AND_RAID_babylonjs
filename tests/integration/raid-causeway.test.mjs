@@ -34,7 +34,7 @@ function postCentres(mesh, side) {
   return clusters.map(({ start, end }) => (start + end) / 2);
 }
 
-test('short parapet posts stay on the paving without terrain shadow casters', (t) => {
+test('short parapet posts stay on the paving and terrain casts shadows by graphics setting', (t) => {
   const engine = new NullEngine();
   const previousQuality = graphicsQuality();
   const previousStrength = graphicsStrength();
@@ -55,7 +55,7 @@ test('short parapet posts stay on the paving without terrain shadow casters', (t
   const scene = new Scene(engine);
   const sun = new DirectionalLight('sun', new Vector3(0.55, -0.9, 0.32), scene);
   const shadows = createRaidSunShadows(sun);
-  const causeway = createRaidCauseway(scene);
+  const causeway = createRaidCauseway(scene, shadows);
   const { minimum, maximum } = causeway.ground.getBoundingInfo().boundingBox;
   const texture = causeway.ground.material.diffuseTexture;
   assert.equal((maximum.x - minimum.x) / texture.uScale, (maximum.z - minimum.z) / texture.vScale);
@@ -83,16 +83,19 @@ test('short parapet posts stay on the paving without terrain shadow casters', (t
   const terrain = [causeway.gate, ...sections, banks, ...banks.instances];
   setGraphicsQuality('high');
   setGraphicsStrength('weak');
-  assert.equal(sun.getShadowGenerator().getShadowMap().renderList.length, 0);
+  assert.deepEqual(
+    new Set(sun.getShadowGenerator().getShadowMap().renderList),
+    new Set([causeway.gate, ...sections]),
+  );
   const relief = causeway.ground.material.bumpTexture;
   const weakRelief = relief.level;
   setGraphicsStrength('strong');
   shadows.setEnabled(true, true);
   assert.equal(causeway.ground.material.bumpTexture, relief);
   assert.ok(relief.level > weakRelief);
-  assert.equal(sun.getShadowGenerator().getShadowMap().renderList.length, 0);
+  assert.deepEqual(new Set(sun.getShadowGenerator().getShadowMap().renderList), new Set(terrain));
   for (const section of terrain) {
-    assert.equal(section.receiveShadows, false, section.name);
+    assert.ok(section.receiveShadows, section.name);
   }
   assert.ok(causeway.ground.receiveShadows);
   function stations(runnerZ, tick) {

@@ -125,7 +125,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   scene.onDisposeObservable.addOnce(stopObservingQuality);
   const blue = raidMaterial(scene, 'allied ward', '#61dad0', 0.65),
     red = raidMaterial(scene, 'rival ward', '#ff667a', 0.65);
-  const { ground, gate, update: drawCauseway } = createRaidCauseway(scene);
+  const { ground, gate, update: drawCauseway } = createRaidCauseway(scene, shadows);
   const horizon = createRaidHorizon(scene, gate);
   const wagon = createRaidWagonVisual(scene, shadows);
   void wagon.loadCommander().catch(() => {

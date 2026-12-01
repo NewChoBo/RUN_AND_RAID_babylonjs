@@ -15,6 +15,7 @@ import {
 import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss.ts';
 import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
+import type { RaidSunShadows } from './raid-sun-shadows.ts';
 import { observeGraphicsSettings } from '../../../browser/device/battle-settings.ts';
 
 // One repeat covers both banks. The rock profile meets its neighbour at either end.
@@ -416,7 +417,7 @@ function canyonFalls(scene: Scene) {
   return { falls, streaks };
 }
 
-export function createRaidCauseway(scene: Scene) {
+export function createRaidCauseway(scene: Scene, shadows?: RaidSunShadows) {
   const grid = RAID_ELECTRIC_GRID;
   const rows = 65;
   const length = rows * grid.depth;
@@ -465,10 +466,16 @@ export function createRaidCauseway(scene: Scene) {
       }),
     ),
   ];
+  shadows?.setShadowMeshes(rails, [rails, ...rails.instances]);
+  shadows?.setShadowMeshes(gate, [gate]);
+  const cliffs = [bank, ...bank.instances];
   const stopTerrainLook = observeGraphicsSettings(({ quality, strength }) => {
     const postProcessing = strength !== 'off' && quality === 'high';
+    const enhanced = strength === 'strong' && quality === 'high';
     const tint = Color3.FromHexString('#594a36');
     joints.color = postProcessing ? tint.toLinearSpace() : tint;
+    shadows?.setShadowMeshes(bank, enhanced ? cliffs : undefined);
+    for (const cliff of cliffs) cliff.receiveShadows = enhanced;
   });
   scene.onDisposeObservable.addOnce(stopTerrainLook);
   return {
