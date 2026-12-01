@@ -34,3 +34,17 @@ This is an unofficial fan project. Rights in the original game's name, logo, cha
 픽창 장비 두 세트의 아이콘 8종은 카페에 게시된 PNG를 `public/assets/raid/draft/gear-icons/`에 저장해 제공한다. README의 플레이 영상 미리보기는 업로드한 영상의 썸네일을 `docs/images/gameplay-preview.jpg`에 저장한다. [장비 아이콘별 출처](../src/content/raid/draft/gear-icons.json) · [플레이 영상](https://www.youtube.com/watch?v=49o_huQxVYE)
 
 전투 버튼과 픽창의 플레이판 기술에는 같은 도안을 사용한다. 호프·어비스·발렛을 포함해 기본 액티브 네 칸은 1·2·3·4번 그림을 쓴다. 매그너스는 현재 태세에 따라 앞의 세 그림이 바뀌고, 태세 전환 버튼은 누르면 들어갈 태세의 그림을 쓴다. 원작 기술명과 그림의 조합은 픽창의 **원작 스킬표**에서 확인할 수 있다. [버튼별 그림 선택 코드](../src/features/raid/characters/presentation/raid-skill-icon.ts) · [호프](https://cafe.naver.com/runandraid/5738) · [어비스](https://cafe.naver.com/runandraid/5741) · [발렛](https://cafe.naver.com/runandraid/22713) · [매그너스](https://cafe.naver.com/runandraid/5743)
+
+## 전투 효과음 녹음본 적용
+
+배포에 사용할 수 있는 녹음에서 같은 효과를 독립적으로 녹음한 테이크를 모은다. 가능한 경우 음악과 음성은 끄고, 시전음·발사음·피격음은 다른 행동이 끼지 않는 조건에서 각각 녹음한다. 같은 파일을 재인코딩한 사본은 하나의 테이크로 본다. 테이크별 원본 경로, 효과 발생 시간, 대상, 피치나 거리 설정을 남긴다.
+
+1. 같은 효과와 피치의 짧은 구간 여러 개를 동일한 샘플레이트의 모노 16비트 PCM WAV로 가져온다. 각 구간에서 효과 시작은 비슷한 위치에 두고 앞뒤 여유를 남긴다.
+2. `tools/audio/stack-recordings.py`는 상관도로 같은 파형을 샘플 단위로 정렬하고, 잘 맞은 테이크의 샘플 중앙값을 합성한다. 출력에 사용 여부, 정렬 오프셋, 상관 점수가 남는다. 유효 테이크 3개 이상이 있어야 WAV를 저장한다. [SciPy 상호상관 문서](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.correlate.html)
+3. 가장 깨끗한 단일 테이크와 합성 결과를 같은 음량으로 비교한다. 모든 테이크에 같은 위상으로 들어간 배경음, 클리핑, 잘린 고주파는 재녹음을 우선한다. 일정한 잡음은 무음 구간을 기준으로 추가로 줄일 수 있다. [Audacity 잡음 제거 설명서](https://manual.audacityteam.org/man/noise_reduction.html)
+4. 검수한 WAV를 `public/assets/raid/audio/recordings/`에 넣고 [큐별 녹음 설정](../src/content/raid/battle/sound-recordings.ts)에 파일명을 지정한다. 예를 들어 `impact: 'approved-impact-v1.wav'`는 공용 피격 큐를 교체한다. 로딩이나 디코딩에 실패하면 기본음을 재생한다. 같은 큐를 쓰는 여러 영웅에 적용되므로 공용 큐 교체 후 대표 스킬을 함께 들어본다. 배포용 정적 파일 해시도 갱신한다.
+
+```powershell
+py -m pip install numpy scipy
+py tools/audio/stack-recordings.py take1.wav take2.wav take3.wav --start-ms 150 --length-ms 440 --output reviewed-impact.wav
+```
