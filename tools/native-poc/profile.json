@@ -1,0 +1,21 @@
+{
+  "profile_format": 1,
+  "name": "raid",
+  "entry": "raid-combat.ts",
+  "emission": "llvm",
+  "abi": {
+    "prefix": "raid_",
+    "init_symbol": "raid_init",
+    "sink_register_symbol": "raid_sink"
+  },
+  "exports": [
+    { "export": "reset", "symbol": "raid_reset", "params": ["bool"], "returns": "void" },
+    {
+      "export": "step",
+      "symbol": "raid_step",
+      "params": ["f64", "f64", "bool", "bool"],
+      "returns": "void"
+    },
+    { "export": "read", "symbol": "raid_read", "params": ["u32"], "returns": "f64" }
+  ]
+}
