@@ -60,14 +60,10 @@ test('Vallet’s explosive round deals damage on arrival to the selected target 
   };
   const match = setup();
   assert.ok(match.cast(0, 0, 2));
-  const release = match.actions[0].releaseTick;
-  assert.equal(release, 4);
-  advanceTo(match, release - 1);
-  assert.equal(match.homingShots.length, 0);
-  advanceTo(match, release);
   assert.equal(match.homingShots.length, 1);
+  assert.equal(match.actions[0].sound.tick, 0);
   assert.equal(match.healthChanges.length, 0);
-  advanceTo(match, release + 15);
+  advanceTo(match, 15);
   assert.deepEqual(
     match.healthChanges.map(({ target }) => target),
     [2],

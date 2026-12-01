@@ -470,7 +470,7 @@ export function createRaidEffects(
         !(weaponSweep && hasBladeTrail(cue.hero)) &&
         !(heroKit(cue.hero) === 'hof' && cue.skill !== 'basic') &&
         !(heroKit(cue.hero) === 'froze' && cue.skill === 0) &&
-        !(cue.hero === 'vallet' && cue.skill === 0 && cue.releaseTick !== undefined) &&
+        !(cue.hero === 'vallet' && cue.skill === 0) &&
         !(heroKit(cue.hero) === 'hammer' && cue.skill === 3 && cue.releaseTick !== undefined) &&
         !(
           cue.hero === 'hammer' &&

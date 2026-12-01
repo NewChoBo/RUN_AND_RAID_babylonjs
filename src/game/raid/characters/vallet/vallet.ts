@@ -59,7 +59,6 @@ const scatter = shot({ powerScale: 2 }, [-0.28, 0, 0.28], false, 6);
 const explosiveRound: HomingAttack = {
   kind: 'homing',
   speed: 24,
-  windupTicks: 4,
   hit: { powerScale: 2 },
 };
 export const vallet = defineHero(
