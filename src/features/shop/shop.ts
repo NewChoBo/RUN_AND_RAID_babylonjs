@@ -294,6 +294,16 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     }),
     (control) => showTab(control.dataset.shopTab as ShopTab),
   );
+  if (import.meta.hot) {
+    const key = 'raid-dev-shop-reload-tab';
+    const previous = sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+    const previousTab = [...tabs].find((control) => control.dataset.shopTab === previous);
+    if (previousTab) selectTab(previousTab);
+    import.meta.hot.on('vite:beforeFullReload', () => {
+      if (!root.hidden) sessionStorage.setItem(key, tab);
+    });
+  }
   const shortcut = root.querySelector<HTMLButtonElement>('[data-shop-shortcut]')!;
   const characterTab = root.querySelector<HTMLButtonElement>('[data-shop-tab="characters"]')!;
   const { art } = catalog.sections.characters;
