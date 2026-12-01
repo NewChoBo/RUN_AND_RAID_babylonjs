@@ -14,7 +14,7 @@ interface GalleryItem {
   outfitId?: string;
 }
 
-export type GalleryTab = 'characters' | 'skins' | 'gallery';
+export type GalleryTab = 'characters' | 'gallery';
 type ShopTab = 'main' | 'items' | 'account-items' | GalleryTab;
 export interface GallerySection {
   art: GalleryItem[];
@@ -62,13 +62,9 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     items: unavailable,
     'account-items': unavailable,
     characters: content,
-    skins: content,
     gallery: content,
   };
-  const lastCharacter = new Map<ShopTab, string>([
-    ['characters', catalog.initialHero],
-    ['skins', catalog.initialHero],
-  ]);
+  const lastCharacter = new Map<ShopTab, string>([['characters', catalog.initialHero]]);
   let tab: ShopTab = 'main';
   let section = catalog.sections.characters;
   let character: string | undefined;
@@ -83,9 +79,14 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     () => !root.hidden && !canvas.hidden,
     [0.17, 0.15, 0.13],
   );
-  const picker = touchPicker(outfit, uiText('shopOutfits'), (value) => {
-    preview(rows[Number(value)]);
-  });
+  const picker = touchPicker(
+    outfit,
+    uiText('shopOutfits'),
+    (value) => preview(rows[Number(value)]),
+    {
+      showSelection: false,
+    },
+  );
   const animationPicker = touchPicker(animation, uiText('shopAnimation'), (value) => {
     playAnimation(Number(value));
   });
@@ -284,24 +285,17 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     }),
     (control) => showTab(control.dataset.shopTab as ShopTab),
   );
-  for (const shortcut of root.querySelectorAll<HTMLButtonElement>('[data-shop-shortcut]')) {
-    const target = shortcut.dataset.shopShortcut === 'characters' ? 'characters' : 'skins';
-    const { art } = catalog.sections[target];
-    const featuredSkin =
-      target === 'skins' &&
-      art.find((item) => item.group === catalog.initialHero && !item.isDefault);
-    const cover = featuredSkin || art.find((item) => item.group === catalog.initialHero) || art[0];
+  const shortcut = root.querySelector<HTMLButtonElement>('[data-shop-shortcut]')!;
+  const characterTab = root.querySelector<HTMLButtonElement>('[data-shop-tab="characters"]')!;
+  const { art } = catalog.sections.characters;
+  const cover = art.find((item) => item.group === catalog.initialHero && item.isDefault) ?? art[0];
+  if (cover) {
     const picture = shortcut.querySelector('img')!;
-    if (cover) {
-      picture.sizes = '50vw';
-      picture.srcset = cover.srcset ?? '';
-      picture.src = cover.url;
-    }
-    shortcut.onclick = () => {
-      const control = [...tabs].find((button) => button.dataset.shopTab === target);
-      if (control) selectTab(control, true);
-    };
+    picture.sizes = '100vw';
+    picture.srcset = cover.srcset ?? '';
+    picture.src = cover.url;
   }
+  shortcut.onclick = () => selectTab(characterTab, true);
   for (const button of modes)
     button.onclick = () => {
       const next = button.dataset.mode === 'model' ? 'model' : 'art';

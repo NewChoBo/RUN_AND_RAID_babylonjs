@@ -30,7 +30,6 @@ import {
 
 const sections: Record<GalleryTab, GallerySection> = {
   characters: { art: [], models: [] },
-  skins: { art: [], models: [] },
   gallery: { art: [], models: [] },
 };
 const outfitsById = new Map(outfitCatalog.map((outfit) => [outfit.id, outfit]));
@@ -43,16 +42,14 @@ for (const i of illustrations) {
     sections.gallery.art.push({ group: i.hero, title: i.caption, url: i.image, srcset });
   }
   for (const o of pairs) {
-    const item = {
+    sections.characters.art.push({
       group: characterName(o.group),
       title: outfitName(o, getLocale()),
       url: i.image,
       srcset,
       isDefault: o.skin === 'default',
       outfitId: o.id,
-    };
-    sections.skins.art.push(item);
-    if (item.isDefault) sections.characters.art.push(item);
+    });
   }
 }
 for (const o of raidOutfits) {
@@ -65,12 +62,7 @@ for (const o of raidOutfits) {
     isDefault: o.skin === 'default',
     outfitId: id,
   };
-  if (matchedIds.has(id)) {
-    sections.skins.models.push(item);
-    if (item.isDefault) sections.characters.models.push(item);
-  } else {
-    sections.gallery.models.push(item);
-  }
+  sections[matchedIds.has(id) ? 'characters' : 'gallery'].models.push(item);
 }
 
 const heroByName = new Map(HERO_IDS.map((hero) => [characterName(hero), hero]));

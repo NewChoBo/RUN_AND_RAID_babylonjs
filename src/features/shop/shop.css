@@ -24,9 +24,8 @@
 }
 .shop-overview {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: start;
-  gap: var(--shop-gutter);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(var(--ui-touch-target), 1fr);
   width: min(calc(100% - 2 * var(--shop-gutter)), var(--shop-width));
   min-height: 0;
   margin-inline: auto;
@@ -40,7 +39,6 @@
   grid-template-rows: minmax(0, 1fr) auto;
   justify-content: stretch;
   gap: 0;
-  aspect-ratio: 16 / 10;
   padding: 0;
   overflow: hidden;
 }
@@ -260,12 +258,6 @@
   color: var(--ui-panel-text);
 }
 @media (max-height: 460px) {
-  .shop-overview {
-    align-content: stretch;
-  }
-  .shop-overview button {
-    aspect-ratio: auto;
-  }
   .shop-preview figcaption {
     gap: 0 6px;
   }

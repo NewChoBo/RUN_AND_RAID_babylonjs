@@ -33,6 +33,7 @@ export function touchPicker(
   trigger: HTMLButtonElement,
   title: string,
   onPick: (value: string) => void,
+  { showSelection = true } = {},
 ) {
   const dialog = document.createElement('dialog');
   dialog.className = 'ui-dialog touch-picker';
@@ -64,7 +65,9 @@ export function touchPicker(
   let value = '';
   function setValue(next: string) {
     value = next;
-    trigger.textContent = title + ' · ' + (choices.find((c) => c.value === next)?.label ?? '');
+    trigger.textContent = showSelection
+      ? title + ' · ' + (choices.find((c) => c.value === next)?.label ?? '')
+      : title;
   }
   function display(group?: string) {
     for (const b of groups.querySelectorAll('button'))
@@ -74,8 +77,7 @@ export function touchPicker(
         .filter((c) => c.group === group)
         .map((c) =>
           choiceCard(c, c.value === value, () => {
-            value = c.value;
-            trigger.textContent = title + ' · ' + c.label;
+            setValue(c.value);
             dialog.close();
             onPick(value);
           }),
