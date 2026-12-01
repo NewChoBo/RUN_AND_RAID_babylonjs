@@ -54,6 +54,57 @@ export const fxAreaCases = [
 
 export type FxAreaCase = (typeof fxAreaCases)[number];
 
+export const fxBasicEvidence = [
+  {
+    hero: 'longshot',
+    id: 'longshot-basic',
+    video: 'RcAu-_BsHQM',
+    start: 35.53,
+    label: '활 · 마차',
+    note: '흰 화살 한 발 뒤 차체가 번쩍이고 피해 숫자 43이 뜹니다.',
+  },
+  {
+    hero: 'longshot',
+    id: 'longshot-basic-repeat',
+    video: 'RcAu-_BsHQM',
+    start: 82.11,
+    label: '활 · 마차 재접근',
+    note: '다른 주자가 없는 장면에서 같은 단발과 차체 점멸을 확인했습니다.',
+  },
+  {
+    hero: 'jade',
+    id: 'jade-basic',
+    video: 'p8T0apEb8d0',
+    start: 32.61,
+    label: '번개 단발 · 마차',
+    note: '손을 앞으로 뻗고 청백색 탄이 나갑니다. 번개 구는 유지되고 차체가 번쩍입니다.',
+  },
+  {
+    hero: 'jade',
+    id: 'jade-basic-repeat',
+    video: 'p8T0apEb8d0',
+    start: 34.23,
+    label: '번개 단발 · 마차 재사격',
+    note: '가까워진 위치에서 단발과 마차 피격광이 반복됩니다. 새 스킬 대기는 시작하지 않습니다.',
+  },
+  {
+    hero: 'vallet',
+    id: 'vallet-basic',
+    video: 'eHL7Gk8tbgA',
+    start: 151.77,
+    label: '총구 섬광 · 표적 보류',
+    note: '단발과 전방 섬광이 보입니다. 스위프트가 마차와 겹쳐 어느 쪽이 맞았는지는 보류합니다.',
+  },
+  {
+    hero: 'abyss',
+    id: 'abyss-basic',
+    video: '14SXy2o1HjQ',
+    start: 49.76,
+    label: '보라색 단발 · 피격 보류',
+    note: '스킬이 준비된 상태에서 보라색 단발이 나갑니다. 상대 부활 효과가 겹쳐 명중은 보류합니다.',
+  },
+] as const;
+
 type FrameMark = readonly [frame: number, ms: number, label: string];
 type TimingClip = {
   anchor: FrameMark;

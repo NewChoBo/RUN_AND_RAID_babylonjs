@@ -7,6 +7,7 @@ import { choiceCard } from '../../../ui/touch-picker.ts';
 import {
   conditionLabels,
   fxAreaCases,
+  fxBasicEvidence,
   fxCriteria,
   fxStatusCases,
   fxTimingEvidence,
@@ -14,6 +15,7 @@ import {
   impactLabels,
 } from './fx-review-criteria.ts';
 import originalAudio from './original-audio.json' with { type: 'json' };
+import originalAudit from './original-skill-audit.json' with { type: 'json' };
 import originals from './original-scenes.json' with { type: 'json' };
 import './fx-review.css';
 
@@ -23,6 +25,14 @@ type OriginalScene = { video: string | null; start: number; duration: number; no
 type OriginalAudioTake = { id: string; video: string; start: number; duration: number };
 type OriginalAudioSample = OriginalAudioTake & { title: string };
 type AudioPhase = { at: number; label: string };
+const auditLabels = {
+  matched: '주요 장면 대응',
+  difference: '차이 확인',
+  evidence: '추가 증적 필요',
+  updated: '리바이벌 개선 반영',
+} as const;
+const skillAudit: Partial<Record<string, { status: keyof typeof auditLabels; note: string }>> =
+  originalAudit as Record<string, { status: keyof typeof auditLabels; note: string }>;
 const scenes: Partial<Record<string, OriginalScene>> = originals;
 const originalAudioSkills = new Set<string>(originalAudio.skills);
 const mutedOriginalAudio = new Set<string>(originalAudio.muted);
@@ -174,6 +184,8 @@ export function mountFxReview(panel: HTMLElement) {
     element('dt', checklist, title);
     element('dd', checklist, description);
   }
+  const reviewed = Object.keys(scenes).filter((id) => skillAudit[id]).length;
+  element('p', audit, `원작 등록 스킬 ${Object.keys(scenes).length}개 중 ${reviewed}개 검토 기록`);
   element(
     'p',
     audit,
@@ -312,6 +324,7 @@ export function mountFxReview(panel: HTMLElement) {
     originalGuide.href = 'https://cafe.naver.com/runandraid/' + guide.article;
     stance.hidden = hero !== 'magnus';
     renderMeasurements(hero, shield);
+    renderBasicEvidence(hero);
     renderOtherAudio(hero);
     for (const [index, [key, suffix, shieldLabel]] of slots.entries()) {
       const id = sceneId(hero, key, shield);
@@ -323,6 +336,13 @@ export function mountFxReview(panel: HTMLElement) {
       element('kbd', label, key);
       element('h3', label, originalTitle);
       const original = scenes[id];
+      const assessment = skillAudit[id];
+      if (original)
+        element(
+          'small',
+          label,
+          assessment ? auditLabels[assessment.status] : '검토 대기',
+        ).className = 'fx-review-audit-status';
 
       const open = () => {
         stopAudio();
@@ -363,6 +383,7 @@ export function mountFxReview(panel: HTMLElement) {
         const caption = element('figcaption', figure);
         if (source) {
           element('span', caption, source.note);
+          if (assessment) element('span', caption, assessment.note);
           if (source.video) originalLink(caption, { video: source.video, start: source.start });
           else element('span', caption, '보관 영상 ' + timestamp(source.start));
         } else if (title !== originalTitle) {
@@ -397,6 +418,36 @@ export function mountFxReview(panel: HTMLElement) {
         if (side === 'original')
           renderAdditionalAudio(caption, id, `${korean[hero]} ${key} ${title}`);
       }
+    }
+  }
+
+  function renderBasicEvidence(hero: Hero) {
+    const samples = fxBasicEvidence.filter((sample) => sample.hero === hero);
+    if (!samples.length) return;
+    const details = element('details', rows);
+    details.className = 'fx-review-measurement';
+    element('summary', details, `원작 평타·피격 증적 ${samples.length}개`);
+    for (const sample of samples) {
+      const grid = element('div', details);
+      grid.className = 'fx-review-pair fx-review-basic-pair';
+      const figure = element('figure', grid);
+      evidenceFrame(figure, {
+        url: assetRoot + 'original-basic/' + sample.id + '.gif',
+        alt: sample.label,
+        error: '평타 증적을 가져오지 못했습니다.',
+      });
+      const caption = element('figcaption', figure);
+      element('strong', caption, `원작 · ${sample.label}`);
+      element('span', caption, sample.note);
+      originalLink(caption, sample);
+      const revival = element('figure', grid);
+      const target = hero === 'longshot' || hero === 'jade' ? '마차' : '플레어';
+      evidenceFrame(revival, {
+        url: assetRoot + 'revival-basic/' + hero + '-basic.gif',
+        alt: `리바이벌 평타 · ${target} 피격`,
+        error: '평타 실측 영상을 가져오지 못했습니다.',
+      });
+      element('figcaption', revival, `리바이벌 · ${target} 피격`);
     }
   }
 

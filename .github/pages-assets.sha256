@@ -501,6 +501,12 @@ a43ae3fd2a7b389aff6b1e3d8475461dbcde309d1a59471bd5540a513ea880ca  assets/raid/sk
 f22f8eb49343a7927ce4e883e566a29dd84ef54f467e082af800a5a7b89ff705  assets/raid/skill-fx/original-audio/longshot-w.mp3
 cff666d41c49a120655622cc970f8a9697d7ec6bb79ea405a9264c642be67637  assets/raid/skill-fx/original-audio/swift-q.mp3
 581b81ec33e0ccb1a18dd06316cb4e33d350cf73a7eedf67b3bd39dc172d3ac4  assets/raid/skill-fx/original-audio/swift-r.mp3
+b6ab15d3229eb6969088f0fef9ec185354a4ca0ad1d8a670d2ccb1c353c9f1dc  assets/raid/skill-fx/original-basic/abyss-basic.gif
+4769f3698866000b89a1daeb72bbc87746297db47daf664cacbf960905338de2  assets/raid/skill-fx/original-basic/jade-basic-repeat.gif
+ddf3422c9f6a3533ebe781e299a0a85ea5fd64f9cf13c0a01c3da0eb6ad98af6  assets/raid/skill-fx/original-basic/jade-basic.gif
+99b22851a6181fdea61910bd5d2d90aa847c4e887f75cd55667eafb70a9a98ec  assets/raid/skill-fx/original-basic/longshot-basic-repeat.gif
+a09aea1fa8e80cabb81311f14ef38be2e03a44f15a9fe063a094ebe232027a8f  assets/raid/skill-fx/original-basic/longshot-basic.gif
+667ffacd60ef2f58a431750fa9c6482baad4b8d26b85a4ce4361ce2da0862691  assets/raid/skill-fx/original-basic/vallet-basic.gif
 550cdc2086aa133b88303e4857f5d55b5a74de3044e3a0b1f54233345b8647e7  assets/raid/skill-fx/original/abyss-e.gif
 4b6ba9397f4740dc6b61557a8b6f6b9d80c7eb8887b908bc1b0bebc32bf6ab49  assets/raid/skill-fx/original/abyss-q.gif
 fcbfad952f4183b513124f94e9ed193952e318661e41d30d540943d391e9244a  assets/raid/skill-fx/original/abyss-w.gif
@@ -545,6 +551,10 @@ d43183653e440b594233610e3fab3e4f1c49cdbeffa4885921cd03de42f69caa  assets/raid/sk
 e0df54636e19665a32050082addc0a416768a792a9f0a41658de2f9376192ad1  assets/raid/skill-fx/original/vallet-q.gif
 68de5e8d51ea5622f86de482bce90a3b8893ed6e52642f5ba535d1dfd138aaa8  assets/raid/skill-fx/original/vallet-r.gif
 312e5899c48356a360d2f360ad9cfcc0b36721babf303f196980c743baf51ebc  assets/raid/skill-fx/original/vallet-w.gif
+691d1e296b1e04ce56ada7a4e38c7afd8a56908e1dea7e6c710c9951787c40bb  assets/raid/skill-fx/revival-basic/abyss-basic.gif
+932404331a36bc3fc426fefbcd1cfc5da052f8a3676ba5c591542bcd86aa71b1  assets/raid/skill-fx/revival-basic/jade-basic.gif
+cdc3538301c35e0655dda03e689b3662b1fe566d022e08cacc372d62537f97df  assets/raid/skill-fx/revival-basic/longshot-basic.gif
+b8fbe7245e47c6a8a245b7d1ca5427e742bb0434aaf8e53cb8a2f67768724c8d  assets/raid/skill-fx/revival-basic/vallet-basic.gif
 2f2c959e7cebeeb7c7c6c93438e9d8e79293b0e519a1b81f87cacf9082d8d90f  assets/raid/skill-fx/revival/abyss-e.gif
 39d32c6356ce597ddfca4a5a0222eb8f24a4b37bc9d356e4ed440f990c2e9596  assets/raid/skill-fx/revival/abyss-e.mp3
 b009e895fec8559f080a68ea6fafc80c1da061385997b40642763e1252f23c98  assets/raid/skill-fx/revival/abyss-q.gif
@@ -633,7 +643,7 @@ ca7785c1bb929e1a2d3a326d289a7f27778eef291bc00d9ff7755b170aa3d309  assets/raid/sk
 fc7c92c2d8bb96d634024a969b491980bc41b89c8ee40314f9a7d07f8374ec89  assets/raid/skill-fx/revival/kali-r.mp3
 9f5b33670471bf394623d3e97ab641c6146ccadb3fa733430e8d86fe6f2943c2  assets/raid/skill-fx/revival/kali-w.gif
 a3cba22481c4279e819af3778b7d2a0089bf212b0f9d16b54b68c0b6e3a496a6  assets/raid/skill-fx/revival/kali-w.mp3
-48ce86d9dfd97d8e4f1eac0d94fd9714721259457e06d8c1a87085d9def3730e  assets/raid/skill-fx/revival/longshot-e.gif
+7a038bb54a440375e8a12d51b57184761d254cffd20d9c19e518e50aa21c736f  assets/raid/skill-fx/revival/longshot-e.gif
 242238ddfff03be92d259bccfa53452c360db5698ff47b2c879d0431ddb2cef5  assets/raid/skill-fx/revival/longshot-e.mp3
 11c4691dcab4dafbe15f083bf6474488199cc2c7407caf03e97347604d77cacb  assets/raid/skill-fx/revival/longshot-q.gif
 9090c57020b883ff0a8f3bd2af84ecd3450a2082e7d7b88b48954a6df3c4e105  assets/raid/skill-fx/revival/longshot-q.mp3
@@ -683,8 +693,8 @@ c6d7141147b250a82dd0eea0fe9cfa1b5712682d148c43ddf9bb60a3e9e62c7e  assets/raid/sk
 93b81bc562719dc4ddaad38c12bd99c04d24cf1ca34f109eb234593fdfa66233  assets/raid/skill-fx/revival/theresa-w.mp3
 c7697c35df9e821175a7fd6ae7a0ca186e2ad5f14e93a7b5435f68483eec26ec  assets/raid/skill-fx/revival/vallet-e.gif
 7674b88bb7121b6a68f656917958e1d9e8397a2657f8a60626d48c47838fc97a  assets/raid/skill-fx/revival/vallet-e.mp3
-76860d774df6f6e4d158d1b1d67426319b318b3136645fc5e4df4967da0929f5  assets/raid/skill-fx/revival/vallet-q.gif
-a6f85274c87d9762719ee47b024e886fa13c74cd0edce8bbcd28c5365fdd6fb3  assets/raid/skill-fx/revival/vallet-q.mp3
+ea351d5ef705d4b765c4851c870a773ca2933dbee79dea926bd6f24d174afd0b  assets/raid/skill-fx/revival/vallet-q.gif
+7b6b263fcb0d089e425193c6e8f24f08021eb9e54d88bd1393f864f07b23ae37  assets/raid/skill-fx/revival/vallet-q.mp3
 a913bcb35dc27dd40a8ce6479093a1a0ef79c73f3b57a5ff667bd9cae71371d1  assets/raid/skill-fx/revival/vallet-r.gif
 9f7203cbcf315220dbab258126f3344eae7766aef32506041f4aedd9c073dd45  assets/raid/skill-fx/revival/vallet-r.mp3
 95d3bbcd4746548803e879afbaadbcde2254057677eaaac71b66ad0b8a1ab473  assets/raid/skill-fx/revival/vallet-w.gif

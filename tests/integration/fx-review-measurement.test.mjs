@@ -1,10 +1,23 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fxAreaCases } from '../../src/features/shop/fx-review/fx-review-criteria.ts';
 import {
   measureFxArea,
   measureFxSkills,
 } from '../../src/features/shop/fx-review/fx-review-measurement.ts';
+
+test('every original skill GIF has a comparison record', () => {
+  const read = (file) =>
+    JSON.parse(readFileSync(new URL('../../src/features/shop/fx-review/' + file, import.meta.url)));
+  const scenes = read('original-scenes.json');
+  const audit = read('original-skill-audit.json');
+  assert.deepEqual(Object.keys(audit).sort(), Object.keys(scenes).sort());
+  for (const { status, note } of Object.values(audit)) {
+    assert.ok(['matched', 'difference', 'evidence', 'updated'].includes(status));
+    assert.ok(note.trim());
+  }
+});
 
 test('FX area samples distinguish projectile splash, caster burst and direct-only hits', async () => {
   const [fireball, burst, explosiveRound] = await Promise.all(
