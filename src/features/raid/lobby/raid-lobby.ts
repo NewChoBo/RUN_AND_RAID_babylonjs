@@ -65,8 +65,6 @@ export function createRaidLobby(
     actions.cancelMatch,
   );
   const chat = createDraftChat(actions.chat);
-  const toolbarChat = document.querySelector<HTMLButtonElement>('[data-room-chat]')!;
-  toolbarChat.onclick = chat.open;
   const code = document.createElement('input');
   code.className = 'ui-field';
   code.placeholder = t('roomCode');
@@ -503,7 +501,7 @@ export function createRaidLobby(
     const room = stage !== 'entry';
     const searching = quickMatch && (stage === 'connecting' || stage === 'waiting');
     updateToolbar(stage === 'draft', searching);
-    toolbarChat.disabled = group.hidden = stage !== 'draft';
+    group.hidden = stage !== 'draft';
     options.hidden = room;
     message.textContent = '';
     document.getElementById('startup-error')!.hidden = true;
@@ -553,7 +551,6 @@ export function createRaidLobby(
     },
     close() {
       window.clearTimeout(clockTimer);
-      toolbarChat.disabled = true;
       updateToolbar(false);
       dialog.close();
       chat.reset();

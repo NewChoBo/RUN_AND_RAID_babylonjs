@@ -34,7 +34,11 @@ declare module 'photon-realtime' {
       getCustomProperty(name: string): unknown;
     };
     createRoom(name: string, options: { maxPlayers: number; isVisible: boolean }): void;
-    joinRoom(name: string, options?: { rejoin: boolean }): boolean;
+    joinRoom(
+      name: string,
+      options?: { rejoin?: boolean; createIfNotExists?: boolean },
+      create?: { maxPlayers: number; isVisible: boolean },
+    ): boolean;
     joinRandomOrCreateRoom(
       options: { expectedMaxPlayers: number },
       name: string,

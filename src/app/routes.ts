@@ -1,5 +1,6 @@
 ﻿import { uiText } from '#content/locales/ui.ts';
 import '../features/lobby/home/home.ts';
+import { installLobbyChat } from '../features/lobby/chat/lobby-chat.ts';
 import type { prepareRaid } from '../features/raid/battle/run-and-raid.ts';
 import type { RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
 import type { RaidResumeTicket } from '#game/raid/session/raid-resume.ts';
@@ -184,6 +185,7 @@ export function openInitialRoute() {
     });
   }
   installSettings(() => raid?.matchmaking ?? false);
+  installLobbyChat(lobby, overlay);
   installViewportLimit(document.querySelector<HTMLDialogElement>('#viewport-limit')!);
   return titleReady;
 }

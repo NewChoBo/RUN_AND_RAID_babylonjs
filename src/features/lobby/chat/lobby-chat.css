@@ -1,0 +1,92 @@
+.lobby-chat-sheet {
+  width: min(72rem, calc(100% - max(6px, var(--safe-left)) - max(6px, var(--safe-right))));
+  height: clamp(156px, 46dvh, 26rem);
+  max-height: calc(100dvh - var(--toolbar-height) - max(6px, var(--safe-bottom)) - 6px);
+  background: color-mix(in srgb, var(--ui-panel) 93%, transparent);
+}
+.lobby-chat-sheet:modal {
+  position: fixed;
+  inset-block: auto max(6px, var(--safe-bottom));
+  inset-inline: max(6px, var(--safe-left)) max(6px, var(--safe-right));
+  margin: 0 auto;
+}
+.lobby-chat-sheet[data-expanded] {
+  height: 100dvh;
+}
+.lobby-chat-sheet::backdrop {
+  background: #100e0b38;
+}
+.lobby-chat-sheet .ui-dialog-header > h2 {
+  color: inherit;
+}
+.lobby-chat-size {
+  grid-area: 1 / 1;
+}
+.lobby-chat-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.lobby-chat-connection {
+  flex: none;
+  min-height: 24px;
+  padding: 2px 8px;
+  color: var(--ui-panel-muted);
+  border-bottom: 1px solid var(--ui-panel-line);
+  font-size: 0.82rem;
+}
+.lobby-chat-transcript {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.lobby-chat-log {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0.25em var(--ui-touch-target) 0.3em 8px;
+  overflow-wrap: anywhere;
+  scrollbar-color: var(--ui-panel-line) transparent;
+  font-size: clamp(0.8rem, 2.8dvh, 1rem);
+}
+.lobby-chat-log > :first-child {
+  margin-block-start: auto;
+}
+.lobby-chat-log:focus-visible {
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: -2px;
+}
+.lobby-chat-sheet .lobby-chat-log p {
+  margin: 0.1em 0;
+  color: var(--ui-panel-text);
+  line-height: 1.4;
+}
+.lobby-chat-log b {
+  color: var(--ui-panel-accent);
+  margin-inline-end: 0.35em;
+}
+.lobby-chat-sheet .lobby-chat-log [data-own],
+.lobby-chat-log [data-own] b {
+  color: #c6edbe;
+}
+.lobby-chat-sheet .lobby-chat-log .lobby-chat-empty {
+  color: var(--ui-panel-muted);
+}
+.lobby-chat-latest {
+  position: absolute;
+  inset: auto 4px 4px auto;
+}
+.lobby-chat-compose {
+  flex: none;
+  padding: 5px;
+  background: var(--ui-panel);
+  border-top: 1px solid var(--ui-panel-line);
+}
+.lobby-chat-compose input {
+  flex: 1;
+  min-width: 0;
+}
