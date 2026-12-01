@@ -110,6 +110,44 @@ body.raid-mode #game {
   outline: 2px solid #ffe3a8;
   outline-offset: -4px;
 }
+#match-menu .match-modes .match-experiments-entry {
+  grid-column: 1 / -1;
+  border-color: #bb9b64;
+  background: linear-gradient(#5b4930, #3b3022);
+}
+#match-menu:has(.match-experiments:not([hidden])) {
+  width: min(calc(100% - 20px), 460px);
+}
+.match-experiments {
+  grid-column: 1 / -1;
+  min-width: 0;
+  color: #f3e9d5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.match-experiments p {
+  margin: 0;
+  font: 500 clamp(12px, 2.8dvh, 14px) / 1.4 var(--font-ui);
+}
+.match-experiments ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+  margin: 9px 0 0;
+  list-style: none;
+}
+.match-experiments li {
+  padding: 6px 8px;
+  border: 1px solid #9b835d;
+  border-radius: 4px;
+  background: #29241d;
+}
+.match-experiments h3 {
+  margin: 0 0 3px;
+  color: #ffdfab;
+  font: 750 clamp(13px, 3dvh, 16px) / 1.2 var(--font-ui);
+}
 #match-menu output:not(:empty) {
   display: block;
   margin: 0;

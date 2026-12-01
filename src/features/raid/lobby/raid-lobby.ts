@@ -16,6 +16,7 @@ import { battleIconIndex, skillLabel } from '../characters/presentation/raid-ski
 import { createDraftChat } from '../draft/raid-draft-chat.ts';
 import { RAID_ROOM_CAPACITY, seatOrder } from '#content/raid/session/match-format.ts';
 import { setButtonIcon, uiIcon } from '../../../ui/icons.ts';
+import { element } from '../../../ui/elements.ts';
 import {
   isPlayableRaidRoster,
   pickNumber,
@@ -468,18 +469,37 @@ export function createRaidLobby(
   const back = button(uiText('back'), () => menu(page === 'code' ? 'private' : 'entry'));
   const practice = button(uiText('offlinePractice'), actions.practice);
   const training = button(uiText('trainingGround'), actions.training);
-  modes.append(custom, tutorial, training, practice);
+  const experiments = button(uiText('aiSlop'), () => menu('experiments'));
+  experiments.classList.add('match-experiments-entry');
+  modes.append(custom, tutorial, training, practice, experiments);
+  const lab = document.createElement('section');
+  lab.className = 'match-experiments';
+  lab.setAttribute('aria-labelledby', heading.id);
+  element('p', lab, uiText('aiSlopIntro'));
+  const experimentList = element('ul', lab);
+  for (const [name, description] of [
+    ['experimentSiege', 'experimentSiegeInfo'],
+    ['experimentControl', 'experimentControlInfo'],
+    ['experimentSurvival', 'experimentSurvivalInfo'],
+    ['experimentOpenField', 'experimentOpenFieldInfo'],
+  ] as const) {
+    const mode = element('li', experimentList);
+    element('h3', mode, uiText(name));
+    element('p', mode, uiText(description));
+  }
   back.classList.add('match-back');
-  options.append(modes, host, enterCode, code, join, back);
+  options.append(modes, lab, host, enterCode, code, join, back);
   draft.append(start);
   const roomInfo = document.createElement('div');
   roomInfo.className = 'draft-room-info';
   roomInfo.append(status, leave);
   versus.append(roomInfo);
-  let page: 'entry' | 'private' | 'code' = 'entry';
+  let page: 'entry' | 'private' | 'code' | 'experiments' = 'entry';
   function menu(next: typeof page) {
+    const returnFromExperiments = page === 'experiments' && next === 'entry' && dialog.open;
     page = next;
     show('entry');
+    if (returnFromExperiments) experiments.focus({ preventScroll: true });
   }
   let quickMatch = false;
   function updateToolbar(drafting: boolean, searching = false) {
@@ -506,6 +526,7 @@ export function createRaidLobby(
     message.textContent = '';
     document.getElementById('startup-error')!.hidden = true;
     modes.hidden = room || page !== 'entry';
+    lab.hidden = room || page !== 'experiments';
     host.hidden = enterCode.hidden = room || page !== 'private';
     code.hidden = join.hidden = room || page !== 'code';
     back.hidden = room || page === 'entry';
@@ -516,7 +537,9 @@ export function createRaidLobby(
         ? uiText('chooseMode')
         : page === 'private'
           ? uiText('customGame')
-          : uiText('enterCode');
+          : page === 'experiments'
+            ? uiText('aiSlop')
+            : uiText('enterCode');
     if (stage !== 'draft') start.hidden = true;
     draft.hidden = versus.hidden = stage !== 'draft';
     if (stage !== 'draft') {
@@ -538,7 +561,14 @@ export function createRaidLobby(
       if (enteringDraft) choose.focus({ preventScroll: true });
     } else {
       if (!dialog.open) dialog.showModal();
-      const focus = room ? heading : page === 'code' ? code : page === 'private' ? host : custom;
+      const focus =
+        room || page === 'experiments'
+          ? heading
+          : page === 'code'
+            ? code
+            : page === 'private'
+              ? host
+              : custom;
       focus.focus({ preventScroll: true });
     }
   }
