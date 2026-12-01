@@ -5,10 +5,67 @@ import { RAID_FRONT_Z } from '#game/raid/movement/runner-motion.ts';
 import { RaidMatch } from '#game/raid/raid-match.ts';
 import type { RaidHealthChange, RaidRunner, Skill } from '#game/raid/raid-view.ts';
 import { usesSteering } from '#game/raid/skills/skill-rule.ts';
+import type { FxAreaCase } from './fx-review-criteria.ts';
 
 const slots = [0, 1, 2, 3, 'basic'] as const;
 const targetSlot = 2;
 const observerSlot = 3;
+
+export async function measureFxArea(
+  { hero, skill, center, offsets }: FxAreaCase,
+  distance: number,
+) {
+  const lineup = [hero, 'theresa', 'flare', 'jade'] as const;
+  await loadRaidHeroes(lineup);
+  return offsets.map((offset) => {
+    const match = new RaidMatch(lineup);
+    const caster = match.runners[0]!;
+    const primary = match.runners[targetSlot]!;
+    const probe = match.runners[observerSlot]!;
+    for (const runner of match.runners) Object.assign(runner, { basic: 10000 });
+    const startZ = Math.min(-5, RAID_FRONT_Z - distance - 2);
+    Object.assign(caster, { x: 0, z: startZ });
+    Object.assign(match.runners[1]!, { x: -5, z: startZ });
+    Object.assign(primary, { x: 0, z: startZ + distance });
+    Object.assign(probe, { x: offset, z: center === 'caster' ? startZ : primary.z });
+
+    const { range, radius } = match.skillRange(0, skill);
+    const rule = raidSkill(hero, skill);
+    const aim =
+      rule.kind === 'direction'
+        ? { dx: 0, dz: 1 }
+        : rule.kind === 'target'
+          ? targetSlot
+          : undefined;
+    const accepted = match.cast(0, skill, aim);
+    let impactDistance: number | undefined = center === 'caster' && accepted ? offset : undefined;
+    let primaryDamage = 0;
+    let probeDamage = 0;
+    if (accepted) {
+      for (let elapsed = 0; elapsed <= 6 * match.tickRate; elapsed++) {
+        const changes = match.healthChanges.filter(
+          (event) => event.skill === skill && event.from === 0 && event.amount < 0,
+        );
+        const hit = changes.find((event) => event.target === targetSlot);
+        const sideHit = changes.find((event) => event.target === observerSlot);
+        if (hit || (center === 'caster' && sideHit)) {
+          primaryDamage = hit ? -hit.amount : 0;
+          probeDamage = sideHit ? -sideHit.amount : 0;
+          if (center === 'impact') {
+            const projectile = match.endedProjectiles.find(
+              (shot) => shot.caster === 0 && shot.skill === skill,
+            );
+            const impact = rule.kind === 'target' ? primary : projectile;
+            if (impact) impactDistance = Math.hypot(probe.x - impact.x, probe.z - impact.z);
+          }
+          break;
+        }
+        match.step(observerSlot);
+      }
+    }
+    return { offset, impactDistance, range, radius, accepted, primaryDamage, probeDamage };
+  });
+}
 
 export async function measureFxSkills(hero: RaidHero, shield: boolean, distance: number) {
   const lineup = [hero, 'theresa', 'flare', 'jade'] as const;

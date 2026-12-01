@@ -1,6 +1,32 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { measureFxSkills } from '../../src/features/shop/fx-review/fx-review-measurement.ts';
+import { fxAreaCases } from '../../src/features/shop/fx-review/fx-review-criteria.ts';
+import {
+  measureFxArea,
+  measureFxSkills,
+} from '../../src/features/shop/fx-review/fx-review-measurement.ts';
+
+test('FX area samples distinguish projectile splash, caster burst and direct-only hits', async () => {
+  const [fireball, burst, explosiveRound] = await Promise.all(
+    fxAreaCases.map((sample) => measureFxArea(sample, 3)),
+  );
+  assert.deepEqual(
+    fireball.map(({ probeDamage }) => probeDamage > 0),
+    [true, true, false, false],
+  );
+  assert.ok(fireball[1].impactDistance < 3 && fireball[2].impactDistance > 3);
+  assert.deepEqual(
+    burst.map(({ probeDamage }) => probeDamage > 0),
+    [true, true, false],
+  );
+  assert.ok(
+    explosiveRound.every(({ primaryDamage, probeDamage }) => primaryDamage > 0 && !probeDamage),
+  );
+  const outOfRange = await measureFxArea(fxAreaCases[2], 11);
+  assert.ok(
+    outOfRange.every(({ accepted, impactDistance }) => !accepted && impactDistance === undefined),
+  );
+});
 
 test('FX measurements distinguish a delayed basic contact from a ranged instant hit', async () => {
   const hammer = (await measureFxSkills('hammer', false, 3)).at(-1);

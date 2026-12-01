@@ -11,9 +11,48 @@ export const fxCriteria = [
     '시전·피해 타이밍',
     '발사·착지 → 피격광 → HP 감소·피해 숫자·효과음의 간격을 기록합니다. 대상과 시작 거리를 맞춥니다.',
   ],
-  ['범위·피해', '경계 안·밖과 대상별 피해를 확인하고 방어 전 피해, 흡수량, HP 감소를 기록합니다.'],
+  [
+    '사거리·스플래시·폭발 범위',
+    '시전 사거리와 효과 중심을 따로 기록합니다. 직격 대상과 주변 대상의 피격을 구분하고, 연출 경계와 실제 피해 경계를 각각 확인합니다.',
+  ],
   ['반복·가독성', '연타와 지속 피해의 간격, 여러 효과가 겹치거나 취소될 때의 표시를 확인합니다.'],
 ] as const;
+
+export const fxAreaCases = [
+  {
+    hero: 'flare',
+    skill: 0,
+    label: '플레어 Q · 착탄 스플래시',
+    center: 'impact',
+    offsets: [2.5, 2.9, 3, 3.5],
+    official: '운영진 스킬표는 사거리 20m, 광역 피해 범위 3m로 표기합니다.',
+    original:
+      'GIF 5~7번에서 마차 앞 착탄이 보입니다. 뒤이어 시전자 중심의 폭발이 겹칩니다. 착탄 주변의 주자 피격 경계는 식별 보류입니다.',
+  },
+  {
+    hero: 'flare',
+    skill: 1,
+    label: '플레어 W · 시전자 중심 폭발',
+    center: 'caster',
+    offsets: [5.5, 6, 6.5],
+    official: '운영진 스킬표는 시전자 주변 피해 범위 6m로 표기합니다.',
+    original:
+      'GIF 2~11번에서 시전자 주위로 퍼지는 바닥 잔광이 보입니다. 옆 주자가 공중에 있고 거리를 확인할 기준점이 부족해 지상 피해 경계는 식별 보류입니다.',
+  },
+  {
+    hero: 'vallet',
+    skill: 0,
+    label: '발렛 Q · 폭발탄환',
+    center: 'impact',
+    offsets: [1, 2, 3],
+    official:
+      '운영진 스킬표는 대상 피해와 사거리 10m를 명시합니다. 광역 피해나 반경 수치는 기재되어 있지 않습니다.',
+    original:
+      'GIF 17~21번에서 착탄 지점의 폭발이 보입니다. 같은 폭발에 맞은 두 번째 적을 식별하기 어려워 광역 피해 유무와 반경은 증적 부족입니다.',
+  },
+] as const;
+
+export type FxAreaCase = (typeof fxAreaCases)[number];
 
 type FrameMark = readonly [frame: number, ms: number, label: string];
 type TimingClip = {

@@ -6,6 +6,7 @@ import { setButtonIcon } from '../../../ui/icons.ts';
 import { choiceCard } from '../../../ui/touch-picker.ts';
 import {
   conditionLabels,
+  fxAreaCases,
   fxCriteria,
   fxStatusCases,
   fxTimingEvidence,
@@ -181,6 +182,13 @@ export function mountFxReview(panel: HTMLElement) {
   const auditCases = [
     ['무기별 평타', fxWeaponCases],
     ['상태이상·보호 사례', fxStatusCases],
+    [
+      '스플래시·폭발 범위 사례',
+      [
+        ['플레어 Q·W · 화염구와 화염 폭발', 'flare'],
+        ['발렛 Q · 폭발탄환', 'vallet'],
+      ],
+    ],
     [
       '선딜·애니메이션 사례',
       [
@@ -475,10 +483,12 @@ export function mountFxReview(panel: HTMLElement) {
     const measure = element('button', form, '실측');
     measure.type = 'submit';
     measure.className = 'ui-button ui-button--compact';
+    const areaCases = fxAreaCases.filter((test) => test.hero === hero);
     element(
       'p',
       details,
-      '아이템 없이 정면의 플레어를 6초간 측정합니다. 거리와 반경은 시전 시점의 조준 설정값입니다. 전투 로그는 입력이 승인된 틱을 기준으로 합니다.',
+      '아이템 없이 정면의 플레어를 6초간 측정합니다. 거리와 반경은 시전 시점의 설정값입니다. 전투 로그는 입력이 승인된 틱을 기준으로 합니다.' +
+        (areaCases.length ? ' 피해 경계 표는 측면의 제이드를 추가 배치한 결과입니다.' : ''),
     );
     for (const [key] of slots) {
       const id = sceneId(hero, key, shield);
@@ -525,15 +535,23 @@ export function mountFxReview(panel: HTMLElement) {
       measure.disabled = true;
       result.textContent = '실측 중…';
       try {
-        const { measureFxSkills } = await import('./fx-review-measurement.ts');
-        const data = await measureFxSkills(hero, shield, distance);
+        const { measureFxSkills, measureFxArea } = await import('./fx-review-measurement.ts');
+        const [data, areaTests] = await Promise.all([
+          measureFxSkills(hero, shield, distance),
+          Promise.all(
+            areaCases.map(async (test) => ({
+              ...test,
+              samples: await measureFxArea(test, distance),
+            })),
+          ),
+        ]);
         const table = document.createElement('table');
         element('caption', table, `시작 거리 ${distance} m · ${korean[hero]}`);
         const headings = element('tr', element('thead', table));
         for (const title of [
           '스킬',
-          '사거리',
-          '반경',
+          '조준·도달 거리',
+          '설정 반경',
           '적중',
           '방어 전 피해',
           '체력 피해',
@@ -552,6 +570,51 @@ export function mountFxReview(panel: HTMLElement) {
           for (const value of [sample.hits, sample.rawDamage, sample.hpDamage])
             element('td', row, sample.accepted ? String(value) : '—');
           element('td', row, sample.accepted ? sample.setup || '1회' : '입력 불가 / 사거리 밖');
+        }
+        const areaTables = document.createElement('div');
+        for (const test of areaTests) {
+          element('h3', areaTables, test.label);
+          element('p', areaTables, test.original);
+          const source = scenes[sceneId(hero, slots[test.skill][0], shield)];
+          if (source?.video) originalLink(areaTables, { video: source.video, start: source.start });
+          const published = element('p', areaTables, test.official + ' ');
+          const guideLink = element('a', published, '운영진 스킬표');
+          guideLink.href = originalGuide.href;
+          guideLink.target = '_blank';
+          guideLink.rel = 'noopener noreferrer';
+          const area = element('table', areaTables);
+          const origin = test.center === 'caster' ? '시전자' : '착탄점';
+          element('caption', area, `리바이벌 피해 경계 · ${origin} 기준 · 지상 대상`);
+          const headers = element('tr', element('thead', area));
+          for (const title of [
+            '측면 배치',
+            '중심까지 실측 거리',
+            test.center === 'caster' ? '정면 대상 HP 피해' : '직격 HP 피해',
+            '측면 대상 HP 피해',
+          ])
+            element('th', headers, title).scope = 'col';
+          const probes = element('tbody', area);
+          for (const {
+            offset,
+            impactDistance,
+            accepted,
+            primaryDamage,
+            probeDamage,
+          } of test.samples) {
+            const row = element('tr', probes);
+            element('th', row, `${offset} m`).scope = 'row';
+            element(
+              'td',
+              row,
+              impactDistance === undefined ? '—' : `${impactDistance.toFixed(2)} m`,
+            );
+            element('td', row, accepted ? String(primaryDamage) : '시전 불가');
+            element(
+              'td',
+              row,
+              impactDistance === undefined ? '측정 기준 없음' : String(probeDamage),
+            );
+          }
         }
         const timeline = document.createElement('details');
         element('summary', timeline, '판정 타임라인');
@@ -611,7 +674,13 @@ export function mountFxReview(panel: HTMLElement) {
         download.onclick = () => {
           const url = URL.createObjectURL(
             new Blob(
-              [JSON.stringify({ hero, shield, distance, target: 'flare', samples: data }, null, 2)],
+              [
+                JSON.stringify(
+                  { hero, shield, distance, target: 'flare', samples: data, areaTests },
+                  null,
+                  2,
+                ),
+              ],
               { type: 'application/json' },
             ),
           );
@@ -621,7 +690,7 @@ export function mountFxReview(panel: HTMLElement) {
           link.click();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
         };
-        result.replaceChildren(table, timeline, download);
+        result.replaceChildren(table, areaTables, timeline, download);
       } catch {
         measured = false;
         result.textContent = '실측 결과를 불러오지 못했습니다.';
