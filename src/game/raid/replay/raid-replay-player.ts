@@ -23,9 +23,9 @@ export class RaidReplayPlayer {
     this.#simulation = this.#newSimulation();
   }
   #newSimulation() {
-    const { heroes, loadouts, humanSlots } = this.#tape;
+    const { heroes, loadouts, humanSlots, version } = this.#tape;
     return new RaidSimulation(
-      new RaidMatch(heroes, () => this.#aspect, loadouts),
+      new RaidMatch(heroes, () => this.#aspect, loadouts, undefined, version),
       new Set(humanSlots),
     );
   }

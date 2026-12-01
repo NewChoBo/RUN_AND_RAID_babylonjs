@@ -8,6 +8,7 @@ import {
 } from '@babylonjs/core';
 import { heroKit, type HeroKit } from '#game/raid/heroes/hero-id.ts';
 import type { RaidView, Skill } from '#game/raid/raid-view.ts';
+import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import { appearance } from '../actors/hero-appearance.ts';
 import { createRaidArrow } from './raid-arrow.ts';
 import { createFlyingBlade } from './raid-blade-wave.ts';
@@ -52,6 +53,27 @@ export function createFlyingShots(
       handCount = 0;
     const active = view.projectiles,
       ended = view.endedProjectiles;
+    const now = view.tick + subtick;
+    for (const cue of view.actions) {
+      if (cue.hero !== 'vallet' || cue.skill !== 3 || cue.releaseTick === undefined) continue;
+      if (cue.cancelledAt !== undefined && cue.cancelledAt <= now) continue;
+      const runner = view.runners[cue.slot];
+      if (!runner || runner.respawn) continue;
+      const sinceRelease = now - cue.releaseTick;
+      if (sinceRelease >= 3) continue;
+      const charging = sinceRelease < 0;
+      const progress = (now - cue.tick) / (cue.releaseTick - cue.tick);
+      const intensity = charging ? 0.28 + 0.42 * progress : 1 - sinceRelease / 3;
+      const yaw = Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z);
+      lights.draw(
+        runner.x + 0.65 * Math.sin(yaw),
+        raidRunnerHeight(runner, subtick) + 1.25,
+        runner.z + 0.65 * Math.cos(yaw),
+        charging ? 0.4 + 0.28 * progress : 1.2,
+        intensity,
+        raidLightMaterial(scene, '#ffcb7c'),
+      );
+    }
     for (let i = 0; i < active.length + ended.length; i++) {
       const p = active[i] ?? ended[i - active.length]!;
       const kit = heroKit(p.hero),

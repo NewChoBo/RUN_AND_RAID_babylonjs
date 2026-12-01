@@ -157,7 +157,7 @@ export class RaidMatch implements RaidView {
     };
     return match;
   }
-  readonly rulesVersion = RAID_RULES_VERSION;
+  readonly rulesVersion: number;
   readonly tickRate = RAID_HZ;
   readonly #runners: Runner[];
   readonly #heroes: RaidHeroRuntime[];
@@ -204,7 +204,9 @@ export class RaidMatch implements RaidView {
     playerAspect: () => number = () => standardAspect,
     loadouts: readonly RaidBattleLoadout[] = [],
     statOverrides?: Readonly<Partial<Record<number, Partial<HeroStats>>>>,
+    rulesVersion = RAID_RULES_VERSION,
   ) {
+    this.rulesVersion = rulesVersion;
     const { runners, runtimes } = createRaidRunnerRoster(hero, loadouts, statOverrides);
     this.#runners = runners;
     this.#heroes = runtimes;
@@ -460,7 +462,8 @@ export class RaidMatch implements RaidView {
         this.#timeline.scheduleRelease(
           cue,
           this.tick,
-          attack.windupTicks ?? projectileReleaseTicks(r.hero, skill),
+          attack.windupTicks ??
+            projectileReleaseTicks(r.hero, skill, this.rulesVersion, this.tickRate),
           release,
           true,
         );
@@ -470,7 +473,8 @@ export class RaidMatch implements RaidView {
         this.#timeline.scheduleRelease(
           cue,
           this.tick,
-          attack.windupTicks ?? projectileReleaseTicks(r.hero, skill),
+          attack.windupTicks ??
+            projectileReleaseTicks(r.hero, skill, this.rulesVersion, this.tickRate),
           () => {
             if (this.#position(r, target))
               this.#homingShots.launch(this.#contexts[r.slot]!, target, skill, attack);

@@ -114,12 +114,15 @@ test('target quick cast remembers the selected unit before impact and validates 
   assert.equal(cast({ skill: 2, repeat: true }), false);
 });
 
-test('a directional finisher fires toward a visible previous unit at its current position', () => {
+test('a directional finisher locks the previous unit’s position when the windup starts', () => {
   const { match, cast, r, enemy } = battle('vallet');
   assert.ok(cast({ skill: 0, target: enemy.slot }));
   enemy.x = 4;
   r.rage = 100;
   assert.ok(cast({ skill: 3, repeat: true }));
+  assert.equal(match.projectiles.length, 0);
+  enemy.x = -4;
+  for (let i = 0; i < RAID_HZ; i++) match.step();
   assert.ok(Math.abs(match.projectiles[0].dx - 0.8) < 1e-9);
 });
 

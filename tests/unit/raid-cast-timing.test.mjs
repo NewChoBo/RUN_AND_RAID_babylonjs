@@ -2,10 +2,51 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { attackTiming } from '../../src/content/raid/balance/attack-timing.ts';
+import { RAID_HZ } from '../../src/game/raid/raid-rules.ts';
+import { RaidReplayPlayer } from '../../src/game/raid/replay/raid-replay-player.ts';
 
 function advanceTo(match, tick) {
   while (match.tick < tick) match.step();
 }
+
+test('Vallet begins a visible windup and launches, sounds and hits in order', () => {
+  const match = new RaidMatch(['vallet', 'jade', 'flare', 'bastion']);
+  const [caster, ally, target, other] = match.runners;
+  for (const runner of match.runners) runner.basic = 300;
+  Object.assign(caster, { x: 0, z: -15, rage: 100 });
+  Object.assign(ally, { x: -6, z: -15 });
+  Object.assign(target, { x: 0, z: -12 });
+  Object.assign(other, { x: 6, z: -12 });
+  assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
+  assert.equal(match.actions[0].releaseTick, RAID_HZ);
+  assert.deepEqual(match.actions[0].sound, { clip: 'shot', tick: RAID_HZ });
+  advanceTo(match, RAID_HZ - 1);
+  assert.equal(match.projectiles.length, 0);
+  assert.equal(match.healthChanges.length, 0);
+  advanceTo(match, RAID_HZ);
+  assert.equal(match.projectiles.length, 1);
+  assert.equal(match.healthChanges.length, 0);
+  advanceTo(match, RAID_HZ + 6);
+  assert.ok(match.healthChanges.some((hit) => hit.target === target.slot && hit.skill === 3));
+});
+
+test('Vallet windup can be interrupted and version 62 replays still launch immediately', () => {
+  const heroes = ['vallet', 'jade', 'flare', 'bastion'];
+  const match = new RaidMatch(heroes);
+  match.runners[0].rage = 100;
+  assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
+  advanceTo(match, RAID_HZ - 1);
+  match.runners[0].stunned = 3;
+  advanceTo(match, RAID_HZ);
+  assert.equal(match.actions[0].cancelledAt, RAID_HZ);
+  assert.equal(match.projectiles.length, 0);
+
+  const replay = new RaidReplayPlayer({ version: 62, heroes, humanSlots: [0], loadouts: [] });
+  replay.match.runners[0].rage = 100;
+  assert.ok(replay.match.cast(0, 3, { dx: 0, dz: 1 }));
+  assert.equal(replay.match.actions[0].releaseTick, undefined);
+  assert.equal(replay.match.projectiles.length, 1);
+});
 
 function lineup() {
   const match = new RaidMatch(['hammer', 'jade', 'rend', 'bastion']);
