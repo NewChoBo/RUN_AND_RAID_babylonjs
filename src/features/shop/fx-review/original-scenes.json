@@ -55,20 +55,6 @@
     "note": "시전자 중심의 화염 폭발과 바닥 잔광",
     "archivedFile": null
   },
-  "freesia-q": {
-    "video": null,
-    "start": 77.55,
-    "duration": 2.2,
-    "note": "마차 주변에 놓이는 꽃가루",
-    "archivedFile": "ranged-basic-review/others/s7.mp4"
-  },
-  "freesia-w": {
-    "video": null,
-    "start": 72.13,
-    "duration": 1.9,
-    "note": "전방으로 퍼지는 황록색 꽃가루",
-    "archivedFile": "ranged-basic-review/others/s7.mp4"
-  },
   "froze-e": {
     "video": "7hIH4F02Ags",
     "start": 137.48,
@@ -88,13 +74,6 @@
     "start": 288.25,
     "duration": 3.28,
     "note": "시전과 빙결에 이어 얼음 파편이 걷히는 구간",
-    "archivedFile": null
-  },
-  "froze-w": {
-    "video": "7hIH4F02Ags",
-    "start": 69.38,
-    "duration": 1.8,
-    "note": "대상 방향으로 순간 이동",
     "archivedFile": null
   },
   "hammer-e": {
@@ -119,10 +98,10 @@
     "archivedFile": null
   },
   "hof-e": {
-    "video": "7hIH4F02Ags",
-    "start": 191.85,
-    "duration": 4.3,
-    "note": "전류 빔과 침묵 발동",
+    "video": "N9XFgfg-YP8",
+    "start": 16.9,
+    "duration": 2.5,
+    "note": "호프 시점에서 붉은 전류포탑 조준·설치와 첫 포구 섬광",
     "archivedFile": null
   },
   "hof-q": {
@@ -133,10 +112,10 @@
     "archivedFile": null
   },
   "hof-w": {
-    "video": "7hIH4F02Ags",
-    "start": 179.35,
-    "duration": 1.9,
-    "note": "냉기탄 비행과 적중",
+    "video": "N9XFgfg-YP8",
+    "start": 24.3,
+    "duration": 1.95,
+    "note": "호프 시점에서 파란 냉기포탑 설치와 W 재사용 대기. 후반에 Q 설치가 이어짐",
     "archivedFile": null
   },
   "jade-e": {
