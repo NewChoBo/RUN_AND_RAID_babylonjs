@@ -49,12 +49,12 @@ const windProfiles = {
   kaiken: {
     curve: 0.08,
     flare: -0.22,
-    trailTicks: 6,
+    trailTicks: 8,
     edges: [
       [0, 0.96, 0.94, 0.91, 0],
-      [0.072, 1, 0.97, 0.94, 0.4],
-      [0.163, 1, 0.99, 0.97, 0.89],
-      [0.2, 1, 0.97, 0.95, 0],
+      [0.08, 1, 0.97, 0.94, 0.44],
+      [0.19, 1, 0.99, 0.97, 0.95],
+      [0.225, 1, 0.97, 0.95, 0],
     ],
   },
 } as const;
@@ -137,7 +137,7 @@ export function createRaidDashWind(
       );
       const dx = center.x - tail.x,
         dz = center.z - tail.z;
-      const length = Math.min(2, Math.hypot(dx, dz));
+      const length = Math.min(style === 'kaiken' ? 3.2 : 2, Math.hypot(dx, dz));
       if (length < 0.1 || age >= dash.ticks) continue;
       const yaw = Math.atan2(dx, dz);
       const acrossX = Math.cos(yaw),
