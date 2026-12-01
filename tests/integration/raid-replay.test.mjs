@@ -96,6 +96,7 @@ test('a solo replay regenerates bots, viewport changes and ordered inputs, inclu
   const intent = { side: -0.4, brake: 0.25 };
   assert.ok(solo.dispatch(0, 'move', intent));
   assert.ok(solo.dispatch(0, 'move', intent));
+  assert.equal(solo.dispatch(0, 'move', { ...intent, yaw: NaN }), false);
   assert.equal(solo.dispatch(0, 'cast', { skill: 4 }), false);
   intent.side = 1;
   assert.ok(solo.dispatch(0, 'jump'));
@@ -115,6 +116,7 @@ test('a solo replay regenerates bots, viewport changes and ordered inputs, inclu
   }
   const tape = JSON.parse(JSON.stringify(recorder.finish(match)));
   assert.ok(isRaidReplayTape(tape));
+  assert.equal(tape.tickRate, 30);
   assert.deepEqual(
     tape.events.filter((e) => e.action === 'move').map((e) => e.payload),
     [
@@ -138,6 +140,7 @@ test('a solo replay regenerates bots, viewport changes and ordered inputs, inclu
   const shared = decodeRaidReplayFile(encodeRaidReplayFile(source));
   assert.deepEqual(shared, { replay: source });
   const player = await createRaidReplayPlayer(shared.replay.tape);
+  assert.equal(player.tickRate, tape.tickRate);
   for (const tick of [1300, 35, 36, 500, 60, 0]) {
     player.seek(tick);
     assert.deepEqual(state(player.match), saved.get(tick));
@@ -180,6 +183,7 @@ test('shared replay files reject invalid metadata, unsupported versions and malf
   assert.deepEqual(decode({ tape: { ...tape, version: RAID_REPLAY_VERSION + 1 } }), {
     error: 'version',
   });
+  assert.deepEqual(decode({ tape: { ...tape, tickRate: 60 } }), { error: 'format' });
   assert.deepEqual(decode({ slot: 4 }), { error: 'format' });
   assert.deepEqual(decode({ outfits: [null] }), { error: 'format' });
   assert.deepEqual(decode({ tape: { ...tape, events: [{ tick: 0, aspect: -1 }] } }), {

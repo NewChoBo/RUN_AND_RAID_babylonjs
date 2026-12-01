@@ -14,7 +14,7 @@ import {
 } from './combat/raid-control.ts';
 import { RAID_RULES_VERSION } from './raid-version.ts';
 import { advanceRaidAir, RAID_JUMP_BEHAVIOR, startRaidJump } from './movement/air-movement.ts';
-import { readRaidMovementInput } from './movement/raid-movement-input.ts';
+import { readRaidMovementInput, type RaidMovementInput } from './movement/raid-movement-input.ts';
 import { triggerAttack } from './skills/skill-execution.ts';
 import { measureSkill } from './skills/skill-range.ts';
 import { strikeAlongDash } from './skills/dash-path.ts';
@@ -158,6 +158,7 @@ export class RaidMatch implements RaidView {
     return match;
   }
   readonly rulesVersion = RAID_RULES_VERSION;
+  readonly tickRate = RAID_HZ;
   readonly #runners: Runner[];
   readonly #heroes: RaidHeroRuntime[];
   readonly #contexts: (HeroCombat & TargetRead)[];
@@ -262,13 +263,16 @@ export class RaidMatch implements RaidView {
     return r && !r.trainingDummy && !r.respawn && !this.result ? r : undefined;
   }
   move(slot: number, side: number, brake: number, heading: number | boolean = false) {
-    const r = this.#active(slot);
     const input = readRaidMovementInput(
       typeof heading === 'number'
         ? { side, brake, yaw: heading }
         : { side, brake, retreat: heading },
     );
-    if (!r || !input) return false;
+    return input !== null && this.applyMovement(slot, input);
+  }
+  applyMovement(slot: number, input: RaidMovementInput) {
+    const r = this.#active(slot);
+    if (!r) return false;
     r.side = input.side;
     r.brake = input.brake;
     r.yaw = input.yaw;

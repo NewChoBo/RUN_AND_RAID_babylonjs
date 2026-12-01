@@ -12,7 +12,7 @@ import type {
 } from '../../../platform/photon/raid-room.ts';
 import { createRaidLobby } from '../lobby/raid-lobby.ts';
 import { raidText } from '#content/locales/run-and-raid.ts';
-import { RaidMatch, RAID_HZ, raidRunnerHeight, type RaidHero } from '#game/raid/raid-match.ts';
+import { RaidMatch, raidRunnerHeight, type RaidHero } from '#game/raid/raid-match.ts';
 import { practiceRoster } from '#game/raid/session/raid-draft.ts';
 import { RaidTutorial } from '#game/raid/tutorial/raid-tutorial.ts';
 import { RAID_TUTORIAL_MATCH } from '#content/raid/battle/tutorial-match.ts';
@@ -24,6 +24,7 @@ import {
 } from '#content/raid/session/match-format.ts';
 import type { RaidCommandName } from '#game/raid/session/raid-command.ts';
 import { RaidSimulation } from '#game/raid/session/raid-simulation.ts';
+import { millisecondsToTicks } from '#game/session/tick-time.ts';
 import type { RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
 import { RaidReplayRecorder } from '#game/raid/replay/raid-replay-recorder.ts';
 import { loadRaidReplay, saveRaidRecord } from '../../../platform/browser/storage/raid-history.ts';
@@ -330,7 +331,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     }
     if (elapsedMs >= resultBannerMs && previous - endingStartedAt < resultBannerMs)
       hud.hideEndingBanner();
-    const elapsedTicks = (elapsedMs * RAID_HZ) / 1000;
+    const elapsedTicks = millisecondsToTicks(elapsedMs, match.tickRate);
     const course = activeCourse();
     course.renderEnding(
       match,
@@ -1011,7 +1012,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     }
     const dt = elapsed / 1000;
     // Catch up the match clock in fixed ticks, even if a foreground frame takes longer to render.
-    if (!round) carry += dt * RAID_HZ;
+    if (!round) carry += dt * match.tickRate;
     const wasRespawning = match.runners[slot]!.respawn > 0;
     while (!round && carry >= 1 && !match.result) {
       const wasOut = match.runners[slot]!.respawn > 0;

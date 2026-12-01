@@ -47,8 +47,32 @@
       }
     },
     {
-      "files": ["src/game/**/*.ts"],
+      "files": ["src/game/**/*.ts", "src/shared/**/*.ts"],
       "rules": {
+        "import/no-nodejs-modules": "error",
+        "no-restricted-globals": [
+          "error",
+          {
+            "checkGlobalObject": true,
+            "globals": [
+              { "name": "globalThis", "message": "Pass host services explicitly into the core." },
+              { "name": "Date", "message": "Supply time from the host or use the match tick." },
+              { "name": "performance", "message": "Keep the host clock outside the game core." },
+              { "name": "crypto", "message": "Supply match randomness from a reproducible seed." },
+              "setTimeout",
+              "setInterval",
+              "requestAnimationFrame"
+            ]
+          }
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "Math",
+            "property": "random",
+            "message": "Use a seeded generator whose state can be replayed."
+          }
+        ],
         "no-restricted-imports": [
           "error",
           {
@@ -56,7 +80,11 @@
               {
                 "group": [
                   "@babylonjs/*",
-                  "node:*",
+                  "three",
+                  "three/*",
+                  "photon-realtime",
+                  "photon-realtime/*",
+                  "**/app/**",
                   "**/platform/**",
                   "**/features/**",
                   "**/ui/**",
@@ -73,12 +101,23 @@
     {
       "files": ["src/content/**/*.ts"],
       "rules": {
+        "import/no-nodejs-modules": "error",
         "no-restricted-imports": [
           "error",
           {
             "patterns": [
               {
-                "group": ["@babylonjs/*", "**/platform/**", "**/features/**", "**/ui/**"],
+                "group": [
+                  "@babylonjs/*",
+                  "three",
+                  "three/*",
+                  "photon-realtime",
+                  "photon-realtime/*",
+                  "**/app/**",
+                  "**/platform/**",
+                  "**/features/**",
+                  "**/ui/**"
+                ],
                 "message": "Keep content data independent of the application and renderer."
               }
             ]

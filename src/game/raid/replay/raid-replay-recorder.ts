@@ -33,6 +33,7 @@ export class RaidReplayRecorder {
     if (this.#match !== match || !match.result) return null;
     return {
       version: match.rulesVersion,
+      tickRate: match.tickRate,
       durationTicks: match.tick,
       heroes: match.runners.map((r) => r.hero),
       humanSlots: [...this.#humanSlots],

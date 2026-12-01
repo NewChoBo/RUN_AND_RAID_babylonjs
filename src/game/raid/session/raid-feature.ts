@@ -26,11 +26,11 @@ function cast(match: RaidMatch, slot: number, aim: RaidCastInput) {
   return kind === 'pulse' && match.cast(slot, skill);
 }
 
-function apply(match: RaidMatch, slot: number, command: RaidCommand) {
+export function applyRaidCommand(match: RaidMatch, slot: number, command: RaidCommand): boolean {
   const { action, payload } = command;
   switch (action) {
     case 'move':
-      return match.move(slot, payload.side, payload.brake, payload.yaw);
+      return match.applyMovement(slot, payload);
     case 'jump':
       return match.jump(slot, payload ?? undefined);
     case 'call':
@@ -46,7 +46,7 @@ export function createRaidFeature(match: RaidMatch): GameFeature<RaidPlayer, Rai
     (action: RaidCommandName): CommandHandler<RaidPlayer, RaidCommand> =>
     ({ slot }, payload) => {
       const command = readRaidCommand(action, payload, match.runners.length);
-      return command && apply(match, slot, command)
+      return command && applyRaidCommand(match, slot, command)
         ? { ok: true, event: command }
         : { ok: false, error: 'raid.unavailable' };
     };

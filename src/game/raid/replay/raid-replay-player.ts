@@ -1,7 +1,7 @@
 import { RaidMatch, standardAspect } from '../raid-match.ts';
 import { loadRaidHeroes } from '../heroes/hero-catalog.ts';
 import { RaidSimulation } from '../session/raid-simulation.ts';
-import { isRaidReplayTape, type RaidReplayTape } from './raid-replay.ts';
+import { isRaidReplayTape, RAID_LEGACY_REPLAY_HZ, type RaidReplayTape } from './raid-replay.ts';
 
 export async function createRaidReplayPlayer(tape: RaidReplayTape): Promise<RaidReplayPlayer> {
   if (!isRaidReplayTape(tape)) throw new Error('Invalid or incompatible raid replay');
@@ -11,12 +11,14 @@ export async function createRaidReplayPlayer(tape: RaidReplayTape): Promise<Raid
 
 /** Seeking backwards rebuilds transient state such as queued hits, cooldowns and AI. */
 export class RaidReplayPlayer {
+  readonly tickRate: number;
   readonly #tape: RaidReplayTape;
   #cursor = 0;
   #aspect = standardAspect;
   #simulation: RaidSimulation;
 
   constructor(tape: RaidReplayTape) {
+    this.tickRate = tape.tickRate ?? RAID_LEGACY_REPLAY_HZ;
     this.#tape = tape;
     this.#simulation = this.#newSimulation();
   }

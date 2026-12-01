@@ -1,4 +1,4 @@
-import { RAID_HZ } from '../raid-rules.ts';
+import { millisecondsToTicks, ticksToMilliseconds } from '../../session/tick-time.ts';
 import { RAID_FRAME_BATCH_LIMIT, type RaidFrames, type RaidRound } from './raid-round.ts';
 
 /** The caller supplies monotonic time and the authenticated participant from its transport. */
@@ -18,7 +18,8 @@ export class RaidAuthority {
   }
 
   get lastTickAt() {
-    return this.#startsAt + (this.#round.match.tick * 1000) / RAID_HZ;
+    const { tick, tickRate } = this.#round.match;
+    return this.#startsAt + ticksToMilliseconds(tick, tickRate);
   }
 
   enqueue(participant: number, input: unknown, now: number) {
@@ -36,7 +37,8 @@ export class RaidAuthority {
     if (paused) this.#round.releaseControls();
     else {
       // Time spent paused never creates simulation debt.
-      this.#startsAt = now - (this.#round.match.tick * 1000) / RAID_HZ;
+      const { tick, tickRate } = this.#round.match;
+      this.#startsAt = now - ticksToMilliseconds(tick, tickRate);
     }
     return true;
   }
@@ -52,8 +54,8 @@ export class RaidAuthority {
     const { match } = this.#round;
     const batches: RaidFrames[] = [];
     if (this.#paused || match.result) return batches;
-    const due = Math.floor(((now - this.#startsAt) * RAID_HZ) / 1000) - match.tick;
-    let ticks = Math.min(due, RAID_HZ * 2);
+    const due = Math.floor(millisecondsToTicks(now - this.#startsAt, match.tickRate)) - match.tick;
+    let ticks = Math.min(due, match.tickRate * 2);
     while (ticks > 0 && !match.result) {
       const count = Math.min(RAID_FRAME_BATCH_LIMIT, ticks);
       const batch = this.#round.advance(count);

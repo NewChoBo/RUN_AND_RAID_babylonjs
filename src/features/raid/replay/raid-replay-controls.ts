@@ -1,7 +1,6 @@
 import { raidText as t } from '#content/locales/run-and-raid.ts';
 import { uiText } from '#content/locales/ui.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
-import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { button, element } from '../../../ui/elements.ts';
 import { setButtonIcon, uiIcon } from '../../../ui/icons.ts';
 import { matchClock } from '../battle/raid-scoreboard.ts';
@@ -19,6 +18,7 @@ export function showReplayError() {
 
 export function createReplayControls(
   duration: number,
+  tickRate: number,
   heroes: readonly RaidHero[],
   initialSlot: number,
   actions: {
@@ -55,9 +55,9 @@ export function createReplayControls(
   slider.value = '0';
   slider.setAttribute('aria-label', t('replayPosition'));
   const clock = element('span', timeline);
-  const total = matchClock(Math.floor(duration / RAID_HZ));
+  const total = matchClock(Math.floor(duration / tickRate));
   function showTime(tick: number) {
-    const time = matchClock(Math.floor(tick / RAID_HZ));
+    const time = matchClock(Math.floor(tick / tickRate));
     const text = time + ' / ' + total;
     if (clock.textContent !== text) {
       clock.textContent = text;

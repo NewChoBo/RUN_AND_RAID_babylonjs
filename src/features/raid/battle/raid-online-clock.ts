@@ -1,10 +1,9 @@
 import { startDelayMs } from '#content/raid/session/match-format.ts';
-import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { RaidAuthority } from '#game/raid/session/raid-authority.ts';
 import type { RaidRound } from '#game/raid/session/raid-round.ts';
+import { millisecondsToTicks, ticksToMilliseconds } from '#game/session/tick-time.ts';
 import type { RaidRoom } from '../../../platform/photon/raid-room.ts';
 
-const frameMs = 1000 / RAID_HZ;
 const peerFrameTimeoutMs = 20_000;
 
 /** Adapt the current Photon host and the browser timer to the match authority. */
@@ -14,6 +13,7 @@ export function createRaidOnlineClock(
   events: { advanced(now: number): void; finished(): void },
 ) {
   const match = round.match;
+  const tickIntervalMs = ticksToMilliseconds(1, match.tickRate);
   let startsAt = performance.now() + startDelayMs;
   let lastFrameAt = startsAt;
   let paused = false;
@@ -30,7 +30,7 @@ export function createRaidOnlineClock(
     for (const batch of batches) room.frames(batch);
     lastFrameAt = authority.lastTickAt;
     if (match.result) events.finished();
-  }, frameMs);
+  }, tickIntervalMs);
 
   return {
     get startsAt() {
@@ -47,7 +47,7 @@ export function createRaidOnlineClock(
       paused = next;
       authority?.setPaused(next, now);
       if (!next) {
-        startsAt = authority?.startsAt ?? now - (match.tick * 1000) / RAID_HZ;
+        startsAt = authority?.startsAt ?? now - ticksToMilliseconds(match.tick, match.tickRate);
         lastFrameAt = now;
       }
       return true;
@@ -59,7 +59,9 @@ export function createRaidOnlineClock(
       if (hostChanged) {
         lastFrameAt = now;
         if (room.host) {
-          startsAt = match.tick ? now - (match.tick * 1000) / RAID_HZ : Math.max(startsAt, now);
+          startsAt = match.tick
+            ? now - ticksToMilliseconds(match.tick, match.tickRate)
+            : Math.max(startsAt, now);
           authority = new RaidAuthority(round, startsAt);
           if (paused) authority.setPaused(true, now);
         } else authority = undefined;
@@ -75,7 +77,7 @@ export function createRaidOnlineClock(
       }
     },
     subtick(now: number) {
-      return Math.min(1, Math.max(0, ((now - lastFrameAt) * RAID_HZ) / 1000));
+      return Math.min(1, Math.max(0, millisecondsToTicks(now - lastFrameAt, match.tickRate)));
     },
   };
 }

@@ -1,6 +1,6 @@
 import { raidText } from '#content/locales/run-and-raid.ts';
 import { resultBannerMs, wreckAfterBannerMs } from '#content/raid/session/match-format.ts';
-import { RAID_HZ } from '#game/raid/raid-rules.ts';
+import { millisecondsToTicks } from '#game/session/tick-time.ts';
 import type { RaidReplayPlayer } from '#game/raid/replay/raid-replay-player.ts';
 import type { RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
 import type { openRaidCourse } from '../../../platform/babylon/raid/raid-course.ts';
@@ -19,14 +19,16 @@ export function createRaidPlayback(
   failed: () => void,
 ) {
   const ticks = tape.durationTicks;
+  const { tickRate } = player;
   const battleAt = tape.timeline?.battleAt ?? 0;
   const timeline = tape.timeline ? createRaidReplayTimelineView(tape.timeline) : undefined;
   let preparation = 0;
   let showingPrep = battleAt > 0;
   let viewSlot = slot;
-  const endingDuration =
-    ((resultBannerMs + (tape.result.reason === 'destruction' ? wreckAfterBannerMs : 0)) * RAID_HZ) /
-    1000;
+  const endingDuration = millisecondsToTicks(
+    resultBannerMs + (tape.result.reason === 'destruction' ? wreckAfterBannerMs : 0),
+    tickRate,
+  );
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let endingTicks = 0;
   let playing = false,
@@ -34,7 +36,7 @@ export function createRaidPlayback(
     previous = 0,
     fraction = 0,
     lastHudTick = -1;
-  const controls = createReplayControls(battleAt + ticks, tape.heroes, slot, {
+  const controls = createReplayControls(battleAt + ticks, tickRate, tape.heroes, slot, {
     toggle() {
       if (playing) pause();
       else {
@@ -143,7 +145,7 @@ export function createRaidPlayback(
     const now = performance.now();
     const elapsed = (Math.min(Math.max(0, now - previous), 250) / 1000) * rate;
     previous = now;
-    fraction += elapsed * RAID_HZ;
+    fraction += elapsed * tickRate;
     if (showingPrep) {
       const advance = Math.min(Math.floor(fraction), battleAt - preparation);
       preparation += advance;

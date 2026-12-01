@@ -99,9 +99,10 @@ export class RaidRound {
       this.#pendingCounts[slot] = 2;
     }
   }
-  #dispatch({ slot, action, payload }: Order) {
-    const accepted = this.#simulation.dispatch(slot, action, payload);
-    if (accepted && action === 'cast') this.#onCast?.(slot, payload.skill, 'repeat' in payload);
+  #dispatch(order: Order) {
+    const accepted = this.#simulation.dispatchCommand(order.slot, order);
+    if (accepted && order.action === 'cast')
+      this.#onCast?.(order.slot, order.payload.skill, 'repeat' in order.payload);
     return accepted;
   }
   // Only the transport's authenticated sender identifies the player.

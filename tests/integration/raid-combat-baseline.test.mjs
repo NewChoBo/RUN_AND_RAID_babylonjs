@@ -53,6 +53,7 @@ test('Hammer bot match reproduces the versioned combat checkpoints and result', 
   const { ticksPerSecond, tape, checkpoints } = fixture;
   assert.equal(RAID_HZ, ticksPerSecond);
   const player = await createRaidReplayPlayer(tape);
+  assert.equal(player.tickRate, ticksPerSecond);
   for (const checkpoint of checkpoints) verifyCheckpoint(player, checkpoint);
 
   player.seek(tape.durationTicks);
