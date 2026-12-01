@@ -465,6 +465,21 @@ export function createRaidLobby(
     action: () => menu('experiments'),
     variant: 'practice',
   });
+  const storyButton = menuButton(modes, uiText('storyMode'), {
+    action: () => menu('story'),
+    variant: 'practice',
+  });
+  const story = document.createElement('ol');
+  story.className = 'match-story';
+  story.setAttribute('role', 'list');
+  story.setAttribute('aria-labelledby', heading.id);
+  for (const level of [1, 2, 3]) {
+    const step = element('li', story);
+    if (level === 1) step.setAttribute('aria-current', 'step');
+    element('strong', step, uiText('storyLevel', { level })).className =
+      'ui-surface ui-surface--recessed';
+    element('small', step, uiText(level === 1 ? 'storyLevelPending' : 'storyLevelLocked'));
+  }
   const lab = document.createElement('ul');
   lab.className = 'match-modes match-experiments';
   lab.setAttribute('aria-labelledby', heading.id);
@@ -475,22 +490,34 @@ export function createRaidLobby(
     'experimentOpenField',
     'experimentZombie',
     'experimentOperations',
+    'experimentIsometricRpg',
   ] as const) {
     menuButton(element('li', lab), uiText(name));
   }
   back.classList.add('match-back');
-  options.append(modes, lab, host, enterCode, code, join, back);
+  options.append(modes, lab, story, host, enterCode, code, join, back);
   draft.append(start);
   const roomInfo = document.createElement('div');
   roomInfo.className = 'draft-room-info';
   roomInfo.append(status, leave);
   versus.append(roomInfo);
-  let page: 'entry' | 'private' | 'code' | 'experiments' = 'entry';
-  function menu(next: typeof page) {
-    const returnFromExperiments = page === 'experiments' && next === 'entry' && dialog.open;
+  const pageTitle = {
+    entry: 'chooseMode',
+    private: 'customGame',
+    code: 'enterCode',
+    experiments: 'aiSlop',
+    story: 'storyMode',
+  } as const;
+  let page: keyof typeof pageTitle = 'entry';
+  const pageTriggers: Partial<Record<keyof typeof pageTitle, HTMLButtonElement>> = {
+    experiments,
+    story: storyButton,
+  };
+  function menu(next: keyof typeof pageTitle) {
+    const returnTo = next === 'entry' && dialog.open ? pageTriggers[page] : undefined;
     page = next;
     show('entry');
-    if (returnFromExperiments) experiments.focus({ preventScroll: true });
+    returnTo?.focus({ preventScroll: true });
   }
   let quickMatch = false;
   function updateToolbar(drafting: boolean, searching = false) {
@@ -518,19 +545,12 @@ export function createRaidLobby(
     document.getElementById('startup-error')!.hidden = true;
     modes.hidden = room || page !== 'entry';
     lab.hidden = room || page !== 'experiments';
+    story.hidden = room || page !== 'story';
     host.hidden = enterCode.hidden = room || page !== 'private';
     code.hidden = join.hidden = room || page !== 'code';
     back.hidden = room || page === 'entry';
     group.dataset.stage = stage;
-    heading.textContent = room
-      ? t('connecting')
-      : page === 'entry'
-        ? uiText('chooseMode')
-        : page === 'private'
-          ? uiText('customGame')
-          : page === 'experiments'
-            ? uiText('aiSlop')
-            : uiText('enterCode');
+    heading.textContent = room ? t('connecting') : uiText(pageTitle[page]);
     if (stage !== 'draft') start.hidden = true;
     draft.hidden = versus.hidden = stage !== 'draft';
     if (stage !== 'draft') {
@@ -553,7 +573,7 @@ export function createRaidLobby(
     } else {
       if (!dialog.open) dialog.showModal();
       const focus =
-        room || page === 'experiments'
+        room || pageTriggers[page]
           ? heading
           : page === 'code'
             ? code

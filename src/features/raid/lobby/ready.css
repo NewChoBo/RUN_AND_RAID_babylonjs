@@ -82,6 +82,7 @@ body.raid-mode #game {
   touch-action: manipulation;
 }
 .match-modes,
+.match-story,
 .match-back {
   grid-column: 1 / -1;
 }
@@ -93,6 +94,38 @@ body.raid-mode #game {
 .match-experiments li > button {
   width: 100%;
   height: 100%;
+}
+.match-story {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0.65rem 0;
+  list-style: none;
+  text-align: center;
+}
+.match-story > li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+}
+.match-story > li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  inset: 1.35rem -50% auto 50%;
+  border-block-start: 1px solid var(--ui-panel-line);
+}
+.match-story strong {
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  min-block-size: 2.7rem;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--ui-panel-line);
+  border-radius: var(--ui-control-radius);
+}
+.match-story [aria-current='step'] > strong {
+  border-color: var(--ui-panel-accent);
 }
 #match-menu output:not(:empty) {
   display: block;
