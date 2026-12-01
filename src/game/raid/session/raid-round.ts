@@ -105,6 +105,20 @@ export class RaidRound {
       this.#onCast?.(order.slot, order.payload.skill, 'repeat' in order.payload);
     return accepted;
   }
+  #replaceableMoveIndex(slot: number, beforeStart: boolean): number {
+    if (!this.#pendingCounts[slot]) return -1;
+    // The countdown keeps one steering sample per seat.
+    if (beforeStart) return this.#pending.findIndex((order) => order.slot === slot);
+    if (this.match.runners[slot]!.dash?.airSteering) return -1;
+    let previous = -1;
+    for (let i = 0; i < this.#pending.length; i++) {
+      const order = this.#pending[i]!;
+      // An action can read the current direction or start a steerable dash.
+      if (order.action !== 'move') return -1;
+      if (order.slot === slot) previous = i;
+    }
+    return previous;
+  }
   // Only the transport's authenticated sender identifies the player.
   enqueue(actor: number, input: unknown, beforeStart = false) {
     const slot = this.slot(actor);
@@ -128,15 +142,13 @@ export class RaidRound {
       return false;
     this.#seq.set(slot, input.seq);
     this.#updatedInputs.add(slot);
-    // The countdown can receive many stick samples before the first simulation tick.
-    if (beforeStart) {
-      const previous = this.#pending.findIndex((order) => order.slot === slot);
-      if (previous !== -1) {
-        this.#pending[previous] = { slot, ...command };
-        return true;
-      }
+    const previous = command.action === 'move' ? this.#replaceableMoveIndex(slot, beforeStart) : -1;
+    if (previous !== -1 && beforeStart) {
+      this.#pending[previous] = { slot, ...command };
+      return true;
     }
-    this.#pendingCounts[slot] = this.#pendingCounts[slot]! + 1;
+    if (previous === -1) this.#pendingCounts[slot] = this.#pendingCounts[slot]! + 1;
+    else this.#pending.splice(previous, 1);
     this.#pending.push({
       slot,
       ...command,

@@ -184,6 +184,52 @@ test('countdown steering keeps the latest input per seat for the first tick', ()
   assert.ok(peer.replay(batch));
   assert.deepEqual(peer.match.runners, host.match.runners);
 });
+
+test('movement bursts leave room for casts and jumps and preserve steering around them', () => {
+  const seats = ['longshot', 'rend', 'bastion', 'rime'].map((hero, i) => ({ hero, actor: i + 1 }));
+  const host = new RaidRound(seats);
+  const peer = new RaidRound(seats);
+  const move = (seq, yaw) => ({ seq, action: 'move', payload: { side: 0, brake: 0, yaw } });
+  const longshot = host.slot(1);
+  const other = host.slot(2);
+
+  for (let seq = 1; seq <= 12; seq++) {
+    assert.ok(host.enqueue(1, move(seq, seq / 12)));
+    assert.ok(host.enqueue(2, move(seq, -seq / 12)));
+  }
+  const cast = { skill: 2 };
+  assert.ok(host.enqueue(1, { seq: 13, action: 'cast', payload: cast }));
+  assert.ok(host.enqueue(2, { seq: 13, action: 'jump' }));
+  assert.ok(host.enqueue(1, move(14, 0.75)));
+  assert.ok(host.enqueue(1, move(15, 1)));
+  const batch = host.advance(1);
+  assert.deepEqual(batch.frames[0], [
+    { slot: longshot, action: 'move', payload: move(12, 1).payload },
+    { slot: other, action: 'move', payload: move(12, -1).payload },
+    { slot: longshot, action: 'cast', payload: cast },
+    { slot: other, action: 'jump', payload: null },
+    { slot: longshot, action: 'move', payload: move(14, 0.75).payload },
+    { slot: longshot, action: 'move', payload: move(15, 1).payload },
+  ]);
+  const cue = host.match.actions.find((action) => action.slot === longshot && action.skill === 2);
+  assert.equal(cue?.facing, 1);
+  assert.ok(peer.replay(batch));
+  assert.equal(peer.inputCursor(1).seq, 15);
+  assert.equal(peer.inputCursor(2).seq, 13);
+  assert.deepEqual(peer.match.runners, host.match.runners);
+
+  assert.ok(host.match.runners[longshot].dash?.airSteering);
+  assert.ok(host.enqueue(1, move(16, -0.75)));
+  assert.ok(host.enqueue(1, move(17, 1)));
+  const aerial = host.advance(1);
+  assert.deepEqual(
+    aerial.frames[0].map((order) => order.payload.yaw),
+    [-0.75, 1],
+  );
+  assert.ok(peer.replay(aerial));
+  assert.deepEqual(peer.match.runners, host.match.runners);
+});
+
 test('the three sword users and moving Hammer spin replay from the same four-player inputs', () => {
   const seats = ['rildin', 'kaiken', 'swift', 'hammer'].map((hero, i) => ({ hero, actor: i + 1 }));
   const host = new RaidRound(seats),
@@ -577,15 +623,15 @@ test('timeouts use the preview if free and preserve the active turn across joins
 });
 test('each player can fill their own input budget and submit again on the next tick', () => {
   const round = new RaidRound(players);
-  const move = (seq) => ({ seq, action: 'move', payload: { side: 0, brake: 0 } });
-  for (let seq = 1; seq <= 12; seq++) assert.ok(round.enqueue(8, move(seq)));
-  assert.equal(round.enqueue(8, move(13)), false);
-  assert.ok(round.enqueue(25, move(1)));
+  const call = (seq) => ({ seq, action: 'call', payload: 'advance' });
+  for (let seq = 1; seq <= 12; seq++) assert.ok(round.enqueue(8, call(seq)));
+  assert.equal(round.enqueue(8, call(13)), false);
+  assert.ok(round.enqueue(25, call(1)));
   assert.deepEqual(
     round.advance(2).frames.map((f) => f.length),
     [13, 0],
   );
-  assert.ok(round.enqueue(8, move(13)));
+  assert.ok(round.enqueue(8, call(13)));
 });
 
 test('local authority and network replay run the same commands, bots and combat through the result', () => {
