@@ -5,37 +5,22 @@
 }
 
 .fx-review {
-  --fx-line: #39484b;
-  --fx-mint: #b9e0cb;
-  --fx-amber: #edc385;
-  --fx-muted: #aebdbe;
-  --fx-surface: #1e272b;
-  color: #edf4ef;
-  background: #141a1d;
   margin: 0 auto;
-  max-width: 1420px;
+  max-width: var(--shop-width);
   min-height: 100%;
   padding: clamp(12px, 3vw, 38px);
+  padding-block-start: clamp(10px, 1.5vw, 20px);
 }
-.fx-review :is(h1, h2, h3, p, figure) {
+.fx-review :is(h2, h3, p, figure) {
   margin: 0;
 }
-.fx-review h1 {
-  font-size: clamp(1.42rem, 3vw, 2.15rem);
-  margin-bottom: 6px;
-}
-.fx-review > header {
-  border-bottom: 1px solid var(--fx-line);
-  padding-bottom: 16px;
-  margin-bottom: 16px;
-}
-.fx-review :is(header p, figcaption, .fx-review-heading p) {
-  color: var(--fx-muted);
+.fx-review :is(figcaption, .fx-review-heading p, nav small) {
+  color: var(--ui-panel-muted);
   font-size: 0.8rem;
   line-height: 1.55;
 }
 .fx-review a {
-  color: var(--fx-mint);
+  color: var(--ui-panel-accent);
 }
 .fx-review-layout {
   display: grid;
@@ -53,37 +38,13 @@
   font-weight: 700;
   margin: 4px 0 8px;
 }
-.fx-review :is(button, select) {
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.fx-review :is(button, a, select):focus-visible {
-  outline: 2px solid var(--fx-amber);
-  outline-offset: 2px;
-}
-.fx-review nav button {
+.fx-review nav .choice-card {
   display: flex;
   width: 100%;
-  min-height: 34px;
   justify-content: space-between;
-  align-items: center;
   text-align: start;
-  padding: 5px 9px;
-  background: transparent;
-  border: 0;
-  border-inline-start: 2px solid transparent;
-}
-.fx-review nav button:hover {
-  background: var(--fx-surface);
-}
-.fx-review nav button[aria-current='true'] {
-  border-color: var(--fx-amber);
-  background: #30302a;
-  color: var(--fx-amber);
-}
-.fx-review nav small {
-  color: var(--fx-muted);
+  margin-block-end: 3px;
+  padding-inline: 8px;
 }
 .fx-review-mobile {
   display: none;
@@ -96,19 +57,11 @@
   gap: 8px;
   margin-bottom: 16px;
 }
-.fx-review-heading a,
-.fx-review figcaption {
-  font-size: 0.76rem;
+.fx-review-heading a {
+  font-size: 0.8rem;
 }
-.fx-review-heading button,
-.fx-review select,
-.fx-review dialog button {
-  border: 1px solid var(--fx-line);
-  background: var(--fx-surface);
-  border-radius: 5px;
-  padding: 6px 9px;
-  margin-inline-end: 4px;
-  font-size: 0.85rem;
+.fx-review-heading .ui-actions {
+  flex-wrap: wrap;
 }
 .fx-review-columns,
 .fx-review-row {
@@ -117,17 +70,12 @@
   gap: clamp(6px, 1.2vw, 16px);
 }
 .fx-review-columns {
+  color: var(--ui-panel-accent);
   padding-bottom: 6px;
   font-weight: 700;
 }
-.fx-review-columns :nth-child(2) {
-  color: var(--fx-amber);
-}
-.fx-review-columns :nth-child(3) {
-  color: var(--fx-mint);
-}
 .fx-review-row {
-  border-top: 1px solid var(--fx-line);
+  border-top: 1px solid var(--ui-panel-line);
   padding: 10px 0;
 }
 .fx-review-row h3 {
@@ -137,21 +85,20 @@
 }
 .fx-review-row kbd {
   display: inline-block;
-  border: 1px solid #6b7469;
-  border-radius: 5px;
+  border: 1px solid var(--ui-panel-line);
+  border-radius: var(--ui-control-radius);
   padding: 3px 8px;
 }
-.fx-review-frame,
-.fx-review-empty {
+.fx-review-frame {
+  --ui-control-background: var(--ui-panel-recessed);
   display: grid;
   place-items: center;
   width: 100%;
   aspect-ratio: 16 / 9;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--fx-line);
-  border-radius: 5px;
-  background: #0b1011;
+  border: 1px solid var(--ui-panel-line);
+  border-radius: var(--ui-control-radius);
 }
 .fx-review-frame img {
   display: block;
@@ -160,34 +107,22 @@
   object-fit: contain;
 }
 .fx-review-empty {
-  background: var(--fx-surface);
   text-align: center;
-  color: var(--fx-muted);
+  color: var(--ui-panel-muted);
   font-size: clamp(0.65rem, 1.4vw, 0.86rem);
 }
 .fx-review figcaption {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 2px 9px;
   margin-top: 4px;
 }
-.fx-review dialog {
-  width: min(1160px, 96vw);
-  color: inherit;
-  background: #141a1d;
-  border: 1px solid var(--fx-line);
-  border-radius: 8px;
+.fx-review-dialog {
+  width: min(1160px, calc(100% - 24px));
+}
+.fx-review-dialog .ui-dialog-body {
   padding: 12px;
-}
-.fx-review dialog::backdrop {
-  background: #000c;
-}
-.fx-review dialog header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
 }
 .fx-review-pair {
   display: grid;

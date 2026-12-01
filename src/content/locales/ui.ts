@@ -176,7 +176,7 @@ const english = {
   shopItemsTab: 'Items',
   shopAccountItemsTab: 'Account items',
   shopGalleryTab: 'Unimplemented',
-  shopFxReview: '(Temporary) FX Review',
+  shopFidelityReview: '(Temporary) Fidelity Review',
   shopBrowseCharacters: 'Browse characters and skins',
   galleryMode: 'Gallery mode',
   illustrations: 'Artwork',
