@@ -16,6 +16,7 @@ import {
 } from './fx-review-criteria.ts';
 import originalAudio from './original-audio.json' with { type: 'json' };
 import originalAudit from './original-skill-audit.json' with { type: 'json' };
+import originalAimAudit from './original-aim-audit.json' with { type: 'json' };
 import originals from './original-scenes.json' with { type: 'json' };
 import './fx-review.css';
 
@@ -31,6 +32,35 @@ const auditLabels = {
   evidence: '추가 증적 필요',
   updated: '리바이벌 개선 반영',
 } as const;
+const aimKindLabels = {
+  enemy: '적 지정',
+  ally: '아군·자신 지정',
+  either: '아군·적 지정',
+  unit: '유닛 지정',
+  direction: '방향 조준',
+  ground: '지점 지정',
+  instant: '즉발',
+  unknown: '미확인',
+} as const;
+const aimEvidenceLabels = {
+  video: '영상에서 확인',
+  guide: '운영진 표 기반',
+  likely: '유력 · 추가 확인 필요',
+  unknown: '증적 부족',
+} as const;
+const aimAudit = originalAimAudit as Readonly<
+  Partial<
+    Record<
+      string,
+      {
+        kind: keyof typeof aimKindLabels;
+        confidence: keyof typeof aimEvidenceLabels;
+        note: string;
+        aimClipStart?: number;
+      }
+    >
+  >
+>;
 const skillAudit: Partial<Record<string, { status: keyof typeof auditLabels; note: string }>> =
   originalAudit as Record<string, { status: keyof typeof auditLabels; note: string }>;
 const scenes: Partial<Record<string, OriginalScene>> = originals;
@@ -324,6 +354,7 @@ export function mountFxReview(panel: HTMLElement) {
     originalGuide.href = 'https://cafe.naver.com/runandraid/' + guide.article;
     stance.hidden = hero !== 'magnus';
     renderMeasurements(hero, shield);
+    renderAimAudit(hero, shield, originalNames);
     renderBasicEvidence(hero);
     renderOtherAudio(hero);
     for (const [index, [key, suffix, shieldLabel]] of slots.entries()) {
@@ -419,6 +450,77 @@ export function mountFxReview(panel: HTMLElement) {
           renderAdditionalAudio(caption, id, `${korean[hero]} ${key} ${title}`);
       }
     }
+  }
+
+  function renderAimAudit(hero: Hero, shield: boolean, skillNames: readonly string[]) {
+    const details = element('details', rows);
+    details.className = 'fx-review-measurement';
+    element('summary', details, '타게팅·논타게팅 입력 대조');
+    element(
+      'p',
+      details,
+      '타게팅은 적이나 아군을 지정합니다. 논타게팅은 방향·지점을 고르거나 즉발합니다. 원작의 조준 패드나 발사 후 탄도만으로는 입력을 확정하기 어렵습니다.',
+    );
+    const scroll = element('div', details);
+    scroll.className = 'fx-review-measurement-result';
+    const table = element('table', scroll);
+    element(
+      'caption',
+      table,
+      `${korean[hero]} 원작과 리바이벌 입력 · 전체 ${Object.keys(aimAudit).length}칸 조사`,
+    );
+    const headings = element('tr', element('thead', table));
+    for (const label of ['스킬', '원작', '리바이벌', '원작 근거'])
+      element('th', headings, label).scope = 'col';
+    const body = element('tbody', table);
+    const live = slots.map(([key], index) => {
+      const id = sceneId(hero, key, shield);
+      const assessment = aimAudit[id];
+      const row = element('tr', body);
+      element('th', row, `${key} · ${skillNames[index]}`).scope = 'row';
+      element('td', row, assessment ? aimKindLabels[assessment.kind] : '조사 대기');
+      const revival = element('td', row, '펼치면 불러옵니다');
+      const evidence = element('td', row);
+      evidence.className = 'fx-review-aim-evidence';
+      if (assessment) {
+        element('strong', evidence, aimEvidenceLabels[assessment.confidence]);
+        element('p', evidence, assessment.note);
+        if (assessment.aimClipStart !== undefined) {
+          const clip = element('figure', evidence);
+          clip.className = 'fx-review-aim-clip';
+          evidenceFrame(clip, {
+            url: assetRoot + 'original-aim/' + id + '.gif',
+            alt: `${korean[hero]} ${key} 원작 조준에서 시전까지`,
+            error: '조준 증적을 가져오지 못했습니다.',
+          });
+          element('figcaption', clip, '원작 조준 구간 · 0.4배속');
+        }
+      }
+      const source = scenes[id];
+      if (source?.video)
+        originalLink(evidence, {
+          video: source.video,
+          start: assessment?.aimClipStart ?? source.start,
+        });
+      return revival;
+    });
+    let loaded = false;
+    details.addEventListener('toggle', async () => {
+      if (!details.open || loaded) return;
+      loaded = true;
+      try {
+        const { readFxAimKinds } = await import('./fx-review-measurement.ts');
+        const kinds = await readFxAimKinds(hero, shield);
+        live.forEach((cell, index) => {
+          cell.textContent = kinds[index]!;
+        });
+      } catch {
+        loaded = false;
+        live.forEach((cell) => {
+          cell.textContent = '입력을 불러오지 못했습니다';
+        });
+      }
+    });
   }
 
   function renderBasicEvidence(hero: Hero) {

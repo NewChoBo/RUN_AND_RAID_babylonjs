@@ -11,6 +11,24 @@ const slots = [0, 1, 2, 3, 'basic'] as const;
 const targetSlot = 2;
 const observerSlot = 3;
 
+export async function readFxAimKinds(hero: RaidHero, shield: boolean) {
+  await loadRaidHeroes([hero]);
+  return ([0, 1, 2, 3] as const).map((skill) => {
+    const rule = raidSkill(hero, skill);
+    if (rule.kind === 'target') {
+      if (rule.allowAlly === 'includingSelf') return '아군·자신·적 지정';
+      return rule.allowAlly ? '아군·적 지정' : '적 지정';
+    }
+    if (rule.kind === 'ward') return '아군·자신 지정';
+    if (usesSteering(rule) && (hero !== 'magnus' || shield)) return '즉발 · 이동 방향 연동';
+    if (rule.kind === 'direction') return '방향 조준';
+    if (rule.kind === 'field' || rule.kind === 'leap') return '지점 지정';
+    if (hero === 'magnus' && skill === 3) return '즉발 · 모드 전환';
+    if (hero === 'vallet' && skill === 2) return '즉발 · 재입력 착지';
+    return rule.requiresJump ? '즉발 · 점프 중' : '즉발';
+  });
+}
+
 export async function measureFxArea(
   { hero, skill, center, offsets }: FxAreaCase,
   distance: number,

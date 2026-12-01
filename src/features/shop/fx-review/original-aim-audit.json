@@ -1,0 +1,363 @@
+{
+  "hammer-q": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "자기 주변 분쇄로 설명되고, 영상은 망치를 내려치는 위치를 확인할 수 있다."
+  },
+  "hammer-w": {
+    "kind": "ground",
+    "confidence": "video",
+    "note": "영상에서 청록색 원을 착지 위치에 놓고 도약한다. 표도 지정 위치를 명시한다."
+  },
+  "hammer-e": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "시전자 주변의 회전이 시전과 함께 유지된다."
+  },
+  "hammer-r": {
+    "kind": "enemy",
+    "confidence": "likely",
+    "note": "망치가 대상 한 명을 먼저 맞히고 주변에도 피해를 준다. 시전 시 대상을 고르는 장면은 미확인이다."
+  },
+  "longshot-q": {
+    "kind": "direction",
+    "confidence": "likely",
+    "note": "영상에서 부채꼴 조준과 발사를 볼 수 있다. 빈 방향에 발사를 확정하는 장면은 미확인이다."
+  },
+  "longshot-w": {
+    "kind": "ground",
+    "confidence": "video",
+    "note": "0:36~0:37에 지면 원을 배치한 뒤 화살비가 시작된다."
+  },
+  "longshot-e": {
+    "kind": "unknown",
+    "confidence": "unknown",
+    "note": "공중 이동 중 다섯 발을 발사한다. 별도 방향 확정과 이동 조작을 영상만으로 구분하기 어렵다."
+  },
+  "longshot-r": {
+    "kind": "enemy",
+    "confidence": "likely",
+    "note": "15:53.3~15:53.7에 적 몸 주변에 큰 붉은 표식이 보이고, 뒤이어 궁극기 충전 바가 열린다. 빈 곳에서도 시전되는지, 충전 중 표적을 계속 따라가는지는 미확인이다.",
+    "aimClipStart": 953.29
+  },
+  "flare-q": {
+    "kind": "direction",
+    "confidence": "likely",
+    "note": "표는 차징 화염구, 영상은 전방 탄도를 보여 준다. 방향 또는 대상 선택을 확정하는 순간은 미확인이다."
+  },
+  "flare-w": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "플레어 자신의 위치를 중심으로 폭발한다."
+  },
+  "flare-e": {
+    "kind": "enemy",
+    "confidence": "likely",
+    "note": "한 대상에게 점화가 붙는다. 대상 선택 화면은 미확인이다."
+  },
+  "flare-r": {
+    "kind": "ground",
+    "confidence": "likely",
+    "note": "표는 사거리 내의 특정 지역 안에 불기둥이 생기는 동작을 설명한다. 빈 지점 지정 화면은 미확인이다."
+  },
+  "alice-q": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "자신의 주변 적들을 밀쳐낸다."
+  },
+  "alice-w": {
+    "kind": "either",
+    "confidence": "guide",
+    "note": "선택한 쪽에 따라 아군 회복과 적 침묵으로 달라진다."
+  },
+  "alice-e": {
+    "kind": "either",
+    "confidence": "guide",
+    "note": "선택한 쪽에 따라 아군 보호막과 적 감속으로 달라진다."
+  },
+  "alice-r": {
+    "kind": "unknown",
+    "confidence": "unknown",
+    "note": "구가 생긴 지역을 설명하지만 시전자 중심인지 지점을 선택하는지는 표만으로 확정할 수 없다."
+  },
+  "hof-q": {
+    "kind": "ground",
+    "confidence": "video",
+    "note": "본인 시점에서 지면 원을 조작한 뒤 연발포탑이 놓인다."
+  },
+  "hof-w": {
+    "kind": "ground",
+    "confidence": "video",
+    "note": "본인 시점의 지면 조준 뒤 파란 냉기포탑이 놓이고 W 재사용 대기가 열린다."
+  },
+  "hof-e": {
+    "kind": "ground",
+    "confidence": "video",
+    "note": "본인 시점의 지면 원을 확정한 뒤 붉은 전류포탑이 놓인다."
+  },
+  "hof-r": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "기존 포탑 전체에 원격폭발을 지시한다. 폭발 중심은 각 포탑이다."
+  },
+  "kali-q": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "자신과 가까운 적들을 베는 근접 공격이다."
+  },
+  "kali-w": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "다음 평타에 중독을 준비한다. 발동과 평타의 자동 표적은 구별한다."
+  },
+  "kali-e": {
+    "kind": "either",
+    "confidence": "guide",
+    "note": "지정한 유닛의 뒤로 이동하고, 그 유닛이 적일 때 피해를 준다."
+  },
+  "kali-r": {
+    "kind": "direction",
+    "confidence": "likely",
+    "note": "지면 조준 뒤 직선 돌진이 보인다. 입력이 임의 방향인지 지점 선택인지는 미확인이다."
+  },
+  "kaiken-q": {
+    "kind": "direction",
+    "confidence": "video",
+    "note": "약 0:55의 방향 패드 이후 첫 슬롯의 수평 검기가 나간다."
+  },
+  "kaiken-w": {
+    "kind": "direction",
+    "confidence": "video",
+    "note": "약 0:53.25의 방향 패드 이후 두 번째 슬롯의 수직 검기가 나간다."
+  },
+  "kaiken-e": {
+    "kind": "unknown",
+    "confidence": "unknown",
+    "note": "전방 돌진과 후속 회전이 보인다. 이동 입력 연동과 별도 방향 확정은 판별하기 어렵다."
+  },
+  "kaiken-r": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "시전자 주변에 참격이 반복되며 시전 중 점프 제한이 있다."
+  },
+  "abyss-q": {
+    "kind": "direction",
+    "confidence": "likely",
+    "note": "구체가 전방 궤적을 따라간다. 표의 침묵 대상이 입력 표적인지는 명시되지 않는다."
+  },
+  "abyss-w": {
+    "kind": "ground",
+    "confidence": "guide",
+    "note": "목표 지역을 왜곡해 그 중심으로 적을 끌어당긴다고 명시돼 있다."
+  },
+  "abyss-e": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "본체가 숨고 시전자 주변에 피해가 반복된다."
+  },
+  "abyss-r": {
+    "kind": "ground",
+    "confidence": "likely",
+    "note": "사거리와 구체 주변 효과가 분리돼 있다. 빈 지점 발동 장면은 미확인이다."
+  },
+  "froze-q": {
+    "kind": "enemy",
+    "confidence": "likely",
+    "note": "표는 한 대상에게 얼음 창을 던지는 것으로 설명한다. 스킬 패드의 유효 표적 표시가 필요한 사례다."
+  },
+  "froze-w": {
+    "kind": "unit",
+    "confidence": "guide",
+    "note": "선택한 유닛 뒤로 이동한다고 명시한다. 원작에서 적·아군 양쪽이 허용되는지는 미확인이다."
+  },
+  "froze-e": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "자신의 얼음 방패를 켜고 방어에 성공하면 주변에 반격한다."
+  },
+  "froze-r": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "시전자 주변 땅이 얼어붙으며 주변 적에게 피해를 준다."
+  },
+  "magnus-q": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "전투 모드에서 자기 주변 충격파를 일으킨다."
+  },
+  "magnus-w": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "전투 모드에서 자기장 막을 생성하고 주변 적에게 피해를 준다."
+  },
+  "magnus-e": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "전투 모드에서 자신의 공격력을 늘린다."
+  },
+  "magnus-r": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "스킬 버튼으로 모드를 전환하고 전환 효과를 얻는다."
+  },
+  "magnus-shield-q": {
+    "kind": "unknown",
+    "confidence": "unknown",
+    "note": "방패를 들고 달리며 접촉한다. 이동 조작 연동과 별도의 방향 확정은 미확인이다."
+  },
+  "magnus-shield-w": {
+    "kind": "instant",
+    "confidence": "likely",
+    "note": "주변 범위 도발로 해석한다. 단일 유닛을 선택하는지 판별할 영상은 미확인이다."
+  },
+  "magnus-shield-e": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "외침 때 범위 내 적과 보스를 세어 자신을 회복한다."
+  },
+  "magnus-shield-r": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "스킬 버튼으로 모드를 전환하고 전환 효과를 얻는다."
+  },
+  "swift-q": {
+    "kind": "direction",
+    "confidence": "likely",
+    "note": "방향 조준과 십자 검기 궤적이 보인다. 빈 방향만 확정하는 장면은 미확인이다."
+  },
+  "swift-w": {
+    "kind": "enemy",
+    "confidence": "likely",
+    "note": "표는 대상에게 돌진한다고 설명한다. 영상에서 표적과 이동 경로가 겹쳐 조준 확정 순간을 추가 확인해야 한다."
+  },
+  "swift-e": {
+    "kind": "enemy",
+    "confidence": "likely",
+    "note": "적에게 표식을 새긴다. 명중 후 표식 자체는 시전 입력 증거와 구별한다."
+  },
+  "swift-r": {
+    "kind": "enemy",
+    "confidence": "likely",
+    "note": "조준 중 주자를 가리킨 뒤 돌진한다. 동일 영상에서 빈 곳을 확정하는 동작은 미확인이다."
+  },
+  "rildin-q": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "전방 베기를 이어서 최대 네 번 사용한다. 각 연타에 대상 선택 설명은 없다."
+  },
+  "rildin-w": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "자신이 반격 자세를 켜고 성공 시 주변에 반격한다."
+  },
+  "rildin-e": {
+    "kind": "unknown",
+    "confidence": "unknown",
+    "note": "짧은 두 번의 돌진은 확인된다. 조향 입력과 별도 방향 조준은 미확인이다."
+  },
+  "rildin-r": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "자신의 무기를 강화하고 Q 대기시간을 초기화한다."
+  },
+  "jade-q": {
+    "kind": "ally",
+    "confidence": "guide",
+    "note": "자신이나 아군에게 번개 구 보호막을 지정한다고 명시한다."
+  },
+  "jade-w": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "이미 설치된 번개 구 주변에서 폭발한다."
+  },
+  "jade-e": {
+    "kind": "instant",
+    "confidence": "likely",
+    "note": "번개 구를 시작점으로 연쇄가 발생한다. 수동으로 첫 대상도 지정해야 하는지는 미확인이다."
+  },
+  "jade-r": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "이미 설치된 번개 구에서 번개가 방사된다."
+  },
+  "theresa-q": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "자기와 주변 아군을 회복한다."
+  },
+  "theresa-w": {
+    "kind": "enemy",
+    "confidence": "likely",
+    "note": "표는 대상 피해와 기절을, 영상은 방패돌격과 접촉을 보여 준다. 선택 화면은 미확인이다."
+  },
+  "theresa-e": {
+    "kind": "instant",
+    "confidence": "likely",
+    "note": "지면 원이 시전자와 함께 보인다. 별도의 지점 선택은 미확인이다."
+  },
+  "theresa-r": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "자신 주변의 아군과 적에게 반복 효과가 적용된다."
+  },
+  "drizz-q": {
+    "kind": "direction",
+    "confidence": "likely",
+    "note": "전방 조준과 손의 비행이 보인다. 유닛 지정이 필수인지 확인할 표본은 없다."
+  },
+  "drizz-w": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "주변 적을 올려쳐 띄우는 근접 발동이다."
+  },
+  "drizz-e": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "점프 중 자신이 내려찍는 위치가 충격 중심이다."
+  },
+  "drizz-r": {
+    "kind": "direction",
+    "confidence": "likely",
+    "note": "먼저 날아간 손에 맞은 대상으로 돌진한다. 손을 내보낼 때 유닛 지정이 필수인지는 미확인이다."
+  },
+  "vallet-q": {
+    "kind": "enemy",
+    "confidence": "likely",
+    "note": "한 적에게 주는 피해와 사거리가 안내돼 있다. 조준 화면에서 유효 표적 제한은 미확인이다."
+  },
+  "vallet-w": {
+    "kind": "direction",
+    "confidence": "likely",
+    "note": "조준 뒤 전방 부채꼴에 산탄이 나간다. 유닛 없이 발사 가능한지는 미확인이다."
+  },
+  "vallet-e": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "즉시 뛰어오르며 같은 버튼을 다시 쓰면 조기 착지한다."
+  },
+  "vallet-r": {
+    "kind": "direction",
+    "confidence": "likely",
+    "note": "시전 바 뒤 직선 탄도가 보인다. 빈 방향에서의 확정 또는 표적 선택 여부는 미확인이다."
+  },
+  "freesia-q": {
+    "kind": "unknown",
+    "confidence": "unknown",
+    "note": "표의 사거리와 범위만으로 지점·대상 지정을 구분할 수 없다. 기존 영상의 롱샷 시점을 증적에서 제외했다."
+  },
+  "freesia-w": {
+    "kind": "either",
+    "confidence": "guide",
+    "note": "적에게 쓰면 실명, 아군에게 쓰면 보호막과 상태 이상 면역을 준다."
+  },
+  "freesia-e": {
+    "kind": "instant",
+    "confidence": "guide",
+    "note": "자신이 숨고 남긴 분신 위치에서 후속 효과가 생긴다."
+  },
+  "freesia-r": {
+    "kind": "ground",
+    "confidence": "likely",
+    "note": "발동 위치에 덫이 남는다. 두 번째 지점 선택 동작은 미확인이다."
+  }
+}

@@ -201,6 +201,14 @@
   border-block-start: 1px solid var(--ui-panel-line);
   text-align: start;
 }
+.fx-review-measurement .fx-review-aim-evidence {
+  min-width: 12rem;
+  white-space: normal;
+}
+.fx-review .fx-review-aim-clip {
+  margin-block: 6px;
+  max-width: 20rem;
+}
 .fx-review-dialog {
   width: min(1160px, calc(100% - 24px));
 }

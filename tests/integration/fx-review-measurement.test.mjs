@@ -1,11 +1,30 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { ORIGINAL_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
 import { fxAreaCases } from '../../src/features/shop/fx-review/fx-review-criteria.ts';
 import {
   measureFxArea,
   measureFxSkills,
+  readFxAimKinds,
 } from '../../src/features/shop/fx-review/fx-review-measurement.ts';
+
+test('the input audit includes every original skill slot and reads current aim rules', async () => {
+  const audit = JSON.parse(
+    readFileSync(
+      new URL('../../src/features/shop/fx-review/original-aim-audit.json', import.meta.url),
+    ),
+  );
+  const ids = [...ORIGINAL_HERO_IDS, 'magnus-shield'].flatMap((hero) =>
+    [...'qwer'].map((key) => hero + '-' + key),
+  );
+  assert.deepEqual(Object.keys(audit).sort(), ids.sort());
+  assert.equal(audit['longshot-r'].kind, 'enemy');
+  assert.equal(audit['longshot-r'].confidence, 'likely');
+  assert.equal((await readFxAimKinds('longshot', false))[3], '방향 조준');
+  assert.equal((await readFxAimKinds('magnus', false))[0], '즉발');
+  assert.equal((await readFxAimKinds('magnus', true))[0], '즉발 · 이동 방향 연동');
+});
 
 test('every original skill GIF has a comparison record', () => {
   const read = (file) =>
