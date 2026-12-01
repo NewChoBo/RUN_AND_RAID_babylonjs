@@ -79,6 +79,35 @@
   outline-offset: -3px;
 }
 
+.ui-button--menu {
+  --ui-control-border: #78969c;
+  --ui-control-radius: 4px;
+  --ui-control-background: linear-gradient(#3c5b64, #29434b);
+  --ui-control-text: #fff5df;
+  --ui-control-height: clamp(44px, 12dvh, 56px);
+  padding: 4px 8px;
+  font: 750 clamp(0.93rem, 3.2dvh, 1.15rem) / 1.18 var(--font-ui);
+}
+.ui-button--menu-practice {
+  --ui-control-border: #829776;
+  --ui-control-background: linear-gradient(#474f3e, #333e31);
+}
+.ui-button--menu:disabled {
+  --ui-control-border: #625b53;
+  --ui-control-background: #272522;
+  --ui-control-text: #b9b1a3;
+  border-color: var(--ui-control-border);
+  opacity: 1;
+}
+.ui-button--menu:not(:disabled):hover {
+  border-color: var(--ui-control-border);
+  filter: brightness(1.18);
+}
+.ui-button--menu:focus-visible {
+  outline-color: #ffe3a8;
+  outline-offset: -4px;
+}
+
 :where(.ui-actions) {
   display: flex;
   align-items: center;

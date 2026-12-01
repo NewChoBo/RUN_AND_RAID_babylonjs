@@ -85,31 +85,6 @@ body.raid-mode #game {
 .match-back {
   grid-column: 1 / -1;
 }
-#match-menu .match-modes button {
-  padding: 4px 8px;
-  border: 1px solid #78969c;
-  border-radius: 4px;
-  color: #fff5df;
-  background: linear-gradient(#3c5b64, #29434b);
-  font: 750 clamp(0.93rem, 3.2dvh, 1.15rem)/1.18 var(--font-ui);
-}
-#match-menu .match-modes button:nth-child(n + 7) {
-  border-color: #829776;
-  background: linear-gradient(#474f3e, #333e31);
-}
-#match-menu .match-modes button:disabled {
-  border-color: #625b53;
-  color: #b9b1a3;
-  background: #272522;
-  opacity: 1;
-}
-.match-modes button:enabled:hover {
-  filter: brightness(1.18);
-}
-.match-modes button:focus-visible {
-  outline: 2px solid #ffe3a8;
-  outline-offset: -4px;
-}
 .match-experiments {
   margin: 0;
   padding: 0;

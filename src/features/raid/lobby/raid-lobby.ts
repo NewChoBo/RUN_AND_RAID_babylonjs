@@ -16,7 +16,7 @@ import { battleIconIndex, skillLabel } from '../characters/presentation/raid-ski
 import { createDraftChat } from '../draft/raid-draft-chat.ts';
 import { RAID_ROOM_CAPACITY, seatOrder } from '#content/raid/session/match-format.ts';
 import { setButtonIcon, uiIcon } from '../../../ui/icons.ts';
-import { element } from '../../../ui/elements.ts';
+import { element, menuButton } from '../../../ui/elements.ts';
 import {
   isPlayableRaidRoster,
   pickNumber,
@@ -438,14 +438,17 @@ export function createRaidLobby(
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const modes = document.createElement('div');
   modes.className = 'match-modes';
-  const normal = button(uiText('normalGame'), () => actions.connect('', 'quick'));
-  for (const mode of [normal, button(uiText('rankedGame'))]) {
-    const together = button(uiText('playTogether'));
-    together.setAttribute('aria-label', uiText('playModeTogether', { mode: mode.textContent! }));
-    modes.append(mode, together);
+  for (const [name, action] of [
+    ['normalGame', () => actions.connect('', 'quick')],
+    ['rankedGame', undefined],
+  ] as const) {
+    const mode = uiText(name);
+    menuButton(modes, mode, { action });
+    const together = menuButton(modes, uiText('playTogether'));
+    together.setAttribute('aria-label', uiText('playModeTogether', { mode }));
   }
-  const custom = button(uiText('customGame'), () => menu('private'));
-  const tutorial = button(uiText('tutorial'), actions.tutorial);
+  const custom = menuButton(modes, uiText('customGame'), { action: () => menu('private') });
+  menuButton(modes, uiText('tutorial'), { action: actions.tutorial });
   const host = button(t('hostRoom'), () =>
     actions.connect(
       Array.from(
@@ -467,10 +470,12 @@ export function createRaidLobby(
   const start = button(t('startRound'), () => actions.start(soloRoom ? botPicks : undefined));
   const leave = button(t('leaveRoom'), actions.leave);
   const back = button(uiText('back'), () => menu(page === 'code' ? 'private' : 'entry'));
-  const practice = button(uiText('offlinePractice'), actions.practice);
-  const training = button(uiText('trainingGround'), actions.training);
-  const experiments = button(uiText('aiSlop'), () => menu('experiments'));
-  modes.append(custom, tutorial, training, practice, experiments);
+  menuButton(modes, uiText('trainingGround'), { action: actions.training, variant: 'practice' });
+  menuButton(modes, uiText('offlinePractice'), { action: actions.practice, variant: 'practice' });
+  const experiments = menuButton(modes, uiText('aiSlop'), {
+    action: () => menu('experiments'),
+    variant: 'practice',
+  });
   const lab = document.createElement('ul');
   lab.className = 'match-modes match-experiments';
   lab.setAttribute('aria-labelledby', heading.id);
@@ -482,7 +487,7 @@ export function createRaidLobby(
     'experimentZombie',
     'experimentOperations',
   ] as const) {
-    element('li', lab).append(button(uiText(name)));
+    menuButton(element('li', lab), uiText(name));
   }
   back.classList.add('match-back');
   options.append(modes, lab, host, enterCode, code, join, back);

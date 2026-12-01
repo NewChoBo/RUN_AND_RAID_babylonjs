@@ -15,3 +15,15 @@ export function button(parent: HTMLElement, text: string, action?: () => void) {
   if (action) node.onclick = action;
   return node;
 }
+
+export function menuButton(
+  parent: HTMLElement,
+  text: string,
+  { action, variant = 'standard' }: { action?: () => void; variant?: 'standard' | 'practice' } = {},
+) {
+  const node = button(parent, text, action);
+  node.classList.add('ui-button', 'ui-button--menu');
+  if (variant === 'practice') node.classList.add('ui-button--menu-practice');
+  node.disabled = !action;
+  return node;
+}
