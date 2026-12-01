@@ -5,6 +5,12 @@ import { korean } from './ko/run-and-raid.ts';
 export const raidText = defineMessages(
   {
     taunted: 'Taunted',
+    runnerEffects: 'Passive and active effects',
+    effectSeconds: '{seconds}s',
+    effectShield: 'Shield {n}',
+    controlImmune: 'Control immunity',
+    concealed: 'Concealed',
+    iceCounterActive: 'Ice blades',
     watchReplay: 'Watch replay',
     replay: 'Replay',
     replayPlay: 'Play',

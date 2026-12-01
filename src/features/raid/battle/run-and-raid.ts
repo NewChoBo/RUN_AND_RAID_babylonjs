@@ -1063,7 +1063,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
     ) {
       hud.update(match, aim.keyboardSkill, slot);
     } else if (match.tick !== lastHudTick)
-      hud.updateCombatControls(match.runners[slot]!, match.tick, aim.keyboardSkill);
+      hud.updateCombatControls(match.runners[slot]!, aim.keyboardSkill);
     lastHudTick = match.tick;
     lastHudCall = call;
     if (!onlineInputBlocked()) aim.refresh();

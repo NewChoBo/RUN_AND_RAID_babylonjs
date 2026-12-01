@@ -5,8 +5,7 @@ import { raidRespawnSeconds } from './raid-battle-activity.ts';
 import { createRaidMenu } from './raid-menu.ts';
 import { createRaidResult } from '../results/raid-result.ts';
 import { createSkillRack } from './raid-skill-rack.ts';
-import { healthMeter } from '../combat-feedback/raid-health-meter.ts';
-import { raidPawnConditions } from '#game/raid/combat/raid-pawn-feedback.ts';
+import { createRaidRunnerStatus } from './raid-runner-status.ts';
 import { canPressJump, hasAirJump } from '#game/raid/movement/air-movement.ts';
 import { JET_CAPACITY } from '#game/raid/movement/jet-jump.ts';
 import type { RaidMovementInput } from '#game/raid/movement/raid-movement-input.ts';
@@ -82,6 +81,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     showPerformance,
     hidePerformance,
   } = createRaidScoreboard(root);
+  const updateRunnerStatus = createRaidRunnerStatus(root);
   const settingsButton = hudButton(root, '', actions.openSettings);
   settingsButton.className = 'raid-pause';
   setButtonIcon(settingsButton, 'settings', uiText('settings'));
@@ -117,18 +117,6 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
   root.append(stick.pad);
   const deck = element('div', root);
   deck.className = 'raid-deck';
-  const statusReadout = element('div', deck);
-  statusReadout.className = 'raid-runner-status';
-  statusReadout.hidden = true;
-  const protection = element('small', statusReadout);
-  protection.className = 'raid-protection';
-  protection.hidden = true;
-  const heroResources = element('span', statusReadout);
-  heroResources.className = 'raid-runner-resource';
-  heroResources.hidden = true;
-  const condition = element('output', statusReadout);
-  condition.className = 'raid-condition';
-  condition.hidden = true;
   const ping = createRaidPing(deck, actions.ping);
   const jump = button(deck, '');
   const jumpLabel = element('span', jump, t('jump'));
@@ -189,21 +177,9 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     const remaining = t('respawn', { seconds });
     if (countdown.textContent !== remaining) countdown.textContent = remaining;
   }
-  function updateCombatControls(runner: RaidRunner, tick: number, aiming: Skill | null) {
+  function updateCombatControls(runner: RaidRunner, aiming: Skill | null) {
     jump.disabled = !tutorialInput.jump || (!jetHeld && !canPressJump(runner));
     skills.update(runner, aiming, tutorialInput.skill);
-    const vitals = healthMeter(runner, tick);
-    const status = [
-      vitals.invulnerable && t('respawnInvulnerable'),
-      vitals.barrier && t('barrierPoints', { n: vitals.barrier }),
-      vitals.reducedDamage && t('damageWard'),
-      vitals.guarding && t('guardActive'),
-    ]
-      .filter(Boolean)
-      .join(' · ');
-    if (protection.textContent !== status) protection.textContent = status;
-    protection.hidden = !status;
-    statusReadout.hidden = protection.hidden && heroResources.hidden && condition.hidden;
   }
   function update(view: RaidView, aiming: Skill | null, slot = 0) {
     // A keyboard-armed skill can point to either half of the screen.
@@ -237,36 +213,8 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
       runner.team,
       tutorialInput.skill !== 'all' || aiming !== null || aimPad.skill !== null,
     );
-    const status = raidPawnConditions(view, runner);
-    const conditions = [
-      status.stun ? t('stun') : status.stagger && t('stagger'),
-      status.knockUp && t('knockedUp'),
-      status.slow && t('slow', { percent: status.slow.percent }),
-      status.silence && t('silence'),
-      status.taunt && t('taunted'),
-      status.blind && t('blind'),
-      status.frostbite && t('frostbite'),
-      status.poison && t('poisoned'),
-      status.burn && t('burning'),
-      status.haste && t('haste'),
-    ]
-      .filter(Boolean)
-      .join(' · ');
-    if (condition.textContent !== conditions) condition.textContent = conditions;
-    condition.hidden = !conditions || !!runner.respawn;
-    const resources: string[] = [];
-    if (runner.heroView.comboPoints !== undefined)
-      resources.push(t('shadowCombo', { count: runner.heroView.comboPoints }));
-    if (runner.heroView.poisonArmed) resources.push(t('poisonArmed'));
-    if (runner.heroView.firingStacks)
-      resources.push(t('firingStacks', { count: runner.heroView.firingStacks }));
-    if (runner.heroView.iceCrystals !== undefined)
-      resources.push(t('iceCrystals', { count: runner.heroView.iceCrystals }));
-    if (runner.heroView.shieldMode !== undefined)
-      resources.push(t(runner.heroView.shieldMode ? 'magnusFury' : 'magnusBattle'));
-    heroResources.hidden = !resources.length;
-    heroResources.textContent = resources.join(' · ');
-    updateCombatControls(runner, view.tick, aiming);
+    updateRunnerStatus(view, runner);
+    updateCombatControls(runner, aiming);
     updateRespawn(runner.respawn);
     if (aiming !== null || performance.now() >= feedbackUntil)
       hint.textContent = aiming !== null ? t('aim') : '';
@@ -388,6 +336,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     updateSpectator(view: RaidView, slot: number) {
       const runner = view.runners[slot]!;
       updateScore(view, runner);
+      updateRunnerStatus(view, runner);
       updateRespawn(runner.respawn);
     },
     update,

@@ -15,8 +15,10 @@ import {
 
 class Ignition implements HeroEvents {
   readonly releaseSounds = { basic: 'fire', q: 'fire', w: 'fire', e: 'spark', r: 'fire' } as const;
-  readonly view = { burns: [] as { target: RaidTarget; next: number; remaining: number }[] };
-  guardTicks = 0;
+  readonly view = {
+    burns: [] as { target: RaidTarget; next: number; remaining: number }[],
+    controlImmunityTicks: 0,
+  };
   ignite(target: RaidTarget, tick: number) {
     const burns = this.view.burns.filter((b) => b.target !== target);
     this.view.burns = [...burns, { target, next: tick + RAID_HZ, remaining: 4 }];
@@ -29,10 +31,10 @@ class Ignition implements HeroEvents {
     return hit.amount;
   }
   resistsControl() {
-    return this.guardTicks > 0;
+    return this.view.controlImmunityTicks > 0;
   }
   onTickEnd() {
-    if (this.guardTicks) this.guardTicks--;
+    if (this.view.controlImmunityTicks) this.view.controlImmunityTicks--;
   }
   onTimersAdvanced(c: HeroCombat) {
     if (!this.view.burns.length) return;
@@ -62,7 +64,7 @@ export const flare = defineHero(
     {
       ...burst,
       apply(c: HeroCombat, cast: SkillCast<'pulse'>, state: Ignition) {
-        state.guardTicks = RAID_HZ / 2;
+        state.view.controlImmunityTicks = RAID_HZ / 2;
         c.record(cast.skill, c.self, 'ground');
       },
     },

@@ -217,10 +217,6 @@ body.raid-mode:has(.raid-hud:not([hidden]) .raid-respawn:not([hidden])) #game {
   color: #afa9a0;
   background: #10161cd9;
 }
-.raid-condition {
-  color: #ffcc8a;
-  font-weight: 700;
-}
 .raid-hint {
   background: #181c26eb;
   color: #ffe6ab;

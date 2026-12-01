@@ -34,6 +34,10 @@ export interface HeroView {
   readonly trackingDagger?: TrackingDagger | null;
   readonly escapeTicks?: number;
   readonly concealedUntil?: number;
+  readonly phasedUntil?: number;
+  readonly controlImmunityTicks?: number;
+  readonly magneticFieldUntil?: number;
+  readonly attackBoostUntil?: number;
   readonly airArrows?: readonly AirArrow[];
   readonly burns?: readonly { readonly target: RaidTarget; readonly next: number }[];
   readonly shieldMode?: boolean;

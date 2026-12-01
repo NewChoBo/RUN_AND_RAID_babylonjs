@@ -3,6 +3,12 @@ import { RAID_SHORTCUTS } from '../../raid/battle/controls.ts';
 
 export const korean = {
   taunted: '도발',
+  runnerEffects: '패시브 및 활성 효과',
+  effectSeconds: '{seconds}초',
+  effectShield: '보호막 {n}',
+  controlImmune: '상태이상 면역',
+  concealed: '은신',
+  iceCounterActive: '얼음 칼날',
   watchReplay: '다시 보기',
   replay: '리플레이',
   replayPlay: '재생',

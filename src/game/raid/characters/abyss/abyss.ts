@@ -13,7 +13,7 @@ import { distance, RAID_HZ } from '../../raid-rules.ts';
 
 class Abyss implements HeroEvents {
   readonly releaseSounds = { basic: 'void', q: 'void', w: 'spark', e: 'void', r: 'void' } as const;
-  hiddenUntil = 0;
+  readonly view = { phasedUntil: 0 };
   readonly depthPower: number;
   constructor(depthPower: number) {
     this.depthPower = depthPower;
@@ -24,11 +24,11 @@ class Abyss implements HeroEvents {
     return target && distance(c.self, target) <= sacrificeRadius ? hit.amount * 1.25 : hit.amount;
   }
   onIncomingHit(c: HeroCombat) {
-    return c.tick() < this.hiddenUntil;
+    return c.tick() < this.view.phasedUntil;
   }
   onBeforeHits(c: HeroCombat) {
-    const left = this.hiddenUntil - c.tick();
-    if (this.hiddenUntil && left >= 0 && left % (RAID_HZ / 2) === 0)
+    const left = this.view.phasedUntil - c.tick();
+    if (this.view.phasedUntil && left >= 0 && left % (RAID_HZ / 2) === 0)
       for (const id of c.damageTargets(c.self, 4))
         c.strike(id, { powerScale: this.depthPower, recurring: true }, 2);
   }
@@ -66,7 +66,7 @@ function defineAbyss(power: { orb: number; depths: number; voidOrb: number }) {
       kind: 'pulse',
       attack: { kind: 'none', area: { kind: 'circle', radius: 4 } },
       apply(c, cast, state) {
-        state.hiddenUntil = c.tick() + 2 * RAID_HZ;
+        state.view.phasedUntil = c.tick() + 2 * RAID_HZ;
         c.record(cast.skill, c.self, 'ground');
       },
     },

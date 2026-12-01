@@ -1,0 +1,73 @@
+.raid-runner-status {
+  position: absolute;
+  inset-block-start: calc(var(--hud-top) + 48px);
+  inset-inline-start: var(--hud-left);
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  max-inline-size: min(390px, 43vw);
+  pointer-events: none;
+  font: 700 clamp(10px, 2.7dvh, 14px) / 1.15 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: #fff5dc;
+}
+
+.raid-passive {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 7px 2px 2px;
+  border: 1px solid #c8ad67;
+  border-radius: 4px;
+  background: #211e19ed;
+  color: #ffe4a2;
+}
+
+.raid-passive img {
+  width: clamp(20px, 5.8dvh, 31px);
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 2px;
+}
+
+.raid-runner-status ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.raid-runner-status li {
+  --status-ink: #f4d990;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  padding: 0.25em 0.45em;
+  border: 1px solid color-mix(in srgb, var(--status-ink) 65%, #252421);
+  border-radius: 3px;
+  background: #1d1b17eb;
+  color: var(--status-ink);
+  white-space: nowrap;
+}
+
+.raid-runner-status [data-tone='buff'] {
+  --status-ink: #bcf5c9;
+}
+
+.raid-runner-status [data-tone='debuff'] {
+  --status-ink: #ffc0ab;
+}
+
+.raid-runner-status small {
+  color: #fff6e7;
+  font: inherit;
+}
+
+@media (max-height: 400px) {
+  .raid-runner-status {
+    max-inline-size: min(300px, 42vw);
+    gap: 3px;
+  }
+}

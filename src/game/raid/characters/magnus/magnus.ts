@@ -23,7 +23,7 @@ class Magnus implements HeroEvents {
     e: 'ward',
     r: 'ward',
   } as const;
-  readonly view = { shieldMode: false };
+  readonly view = { shieldMode: false, magneticFieldUntil: 0, attackBoostUntil: 0 };
   private readonly inactiveReadyAt = [0, 0, 0];
   changeMode(c: HeroCombat) {
     const now = c.tick();
@@ -36,22 +36,24 @@ class Magnus implements HeroEvents {
   }
   onKnockout(c: HeroCombat) {
     if (this.view.shieldMode) this.changeMode(c);
-    this.magnetUntil = this.rageUntil = 0;
+    this.view.magneticFieldUntil = this.view.attackBoostUntil = 0;
     this.openingStrike = false;
   }
   resistsControl(r: HeroCombat['self']) {
     return this.view.shieldMode && r.dash?.skill === 0;
   }
-  magnetUntil = 0;
-  rageUntil = 0;
   openingStrike = false;
   onOutgoingHit(c: HeroCombat, hit: Hit) {
     const opening = this.openingStrike && hit.skill === undefined;
     if (opening) this.openingStrike = false;
-    return Math.round(hit.amount * (this.rageUntil > c.tick() ? 1.3 : 1)) + (opening ? 10 : 0);
+    return (
+      Math.round(hit.amount * (this.view.attackBoostUntil > c.tick() ? 1.3 : 1)) +
+      (opening ? 10 : 0)
+    );
   }
   onTimersAdvanced(c: HeroCombat) {
-    if (this.magnetUntil >= c.tick() && (this.magnetUntil - c.tick()) % RAID_HZ === 0) {
+    const remaining = this.view.magneticFieldUntil - c.tick();
+    if (remaining >= 0 && remaining % RAID_HZ === 0) {
       for (const id of c.damageTargets(c.self, 5))
         c.strike(id, { powerScale: 1, effectStage: 'periodic' }, 1);
     }
@@ -96,7 +98,7 @@ export const magnus = defineHero(magnusStats, () => new Magnus(), [
           c.strike(id, { powerScale: 2, control: [taunt(RAID_HZ)] }, cast.skill);
       } else {
         c.barrier(c.self.slot, 24, 5 * RAID_HZ);
-        state.magnetUntil = c.tick() + 5 * RAID_HZ;
+        state.view.magneticFieldUntil = c.tick() + 5 * RAID_HZ;
       }
       c.record(cast.skill, c.self);
     },
@@ -110,7 +112,7 @@ export const magnus = defineHero(magnusStats, () => new Magnus(), [
     apply(c, cast, state) {
       if (state.view.shieldMode)
         c.heal(c.self.slot, 12 + 8 * c.enemies(c.self, 8).filter((id) => id !== 'wagon').length);
-      else state.rageUntil = c.tick() + 5 * RAID_HZ;
+      else state.view.attackBoostUntil = c.tick() + 5 * RAID_HZ;
       c.record(cast.skill, c.self);
     },
   },
