@@ -282,25 +282,25 @@
   top: calc(var(--hud-top) + var(--score-shelf) + var(--score-status-offset));
 }
 .raid-battle-activity {
+  --kill-feed-face-size: var(--activity-face-size);
   position: absolute;
   top: calc(var(--hud-top) + max(var(--score-shelf), var(--hud-action-size) + 4px));
   right: var(--gutter);
   display: grid;
   justify-items: end;
-  gap: 5px;
+  gap: 3px;
   pointer-events: none;
 }
-.raid-battle-activity :is(ol, ul) {
+.raid-respawn-rosters {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: flex-end;
   gap: 3px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.raid-battle-activity :is(ol, ul):empty,
-.raid-respawn-rosters:not(:has(li)) {
+.raid-respawn-rosters:empty {
   display: none;
 }
 .raid-battle-activity [data-side='ally'] {
@@ -309,22 +309,9 @@
 .raid-battle-activity [data-side='enemy'] {
   --activity-ink: #f08675;
 }
-.raid-battle-activity [data-side='boss'] {
-  --activity-ink: #ebc488;
-}
-.raid-battle-activity .raid-kill-feed {
-  flex-direction: column;
-  align-items: flex-end;
-}
-.raid-kill-feed > li {
+.raid-respawn-rosters > li {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px;
-  padding-inline-start: 4px;
-  border-inline-end: 2px solid var(--activity-ink);
-  border-radius: 4px 2px 2px 4px;
-  background: #191d1bde;
 }
 .raid-activity-portrait {
   --face-size: var(--activity-face-size);
@@ -347,34 +334,20 @@
   height: auto;
   pointer-events: none;
 }
-.raid-assist-face {
+.raid-activity-portrait.kill-feed-assist {
   --face-size: calc(var(--activity-face-size) * 0.7);
-  align-self: end;
-  opacity: 0.9;
 }
-.raid-kill-arrow {
-  color: var(--activity-ink);
-  font: 900 clamp(13px, 3.7dvh, 24px)/1 var(--font-ui);
-}
-.raid-respawn-rosters {
-  display: flex;
-  justify-content: flex-end;
-  align-items: flex-start;
-  gap: 6px;
-}
-.raid-respawn-rosters ul {
-  flex-direction: column;
-}
-.raid-respawn-rosters li {
-  position: relative;
-  overflow: hidden;
-  border-block-end: 2px solid var(--activity-ink);
-  border-radius: 3px;
-}
-.raid-respawn-rosters img {
+.raid-respawn-face img {
   filter: grayscale(0.8) brightness(0.48);
 }
-.raid-respawn-rosters strong {
+.raid-respawn-face::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--activity-ink);
+}
+.raid-respawn-face strong {
   position: absolute;
   inset: 0;
   display: grid;
@@ -403,7 +376,7 @@
     --boss-bar-height: clamp(26px, 7dvh, 36px);
     --activity-face-size: clamp(24px, 7.3dvh, 31px);
   }
-  .raid-kill-feed > li + li {
+  .raid-battle-activity [data-older-kill] {
     display: none;
   }
 }

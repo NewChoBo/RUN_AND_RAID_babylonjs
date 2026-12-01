@@ -1,9 +1,10 @@
 import { raidText as t } from '#content/locales/run-and-raid.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import { RAID_HZ, RAID_KNOCKOUT_VISIBLE_TICKS } from '#game/raid/raid-rules.ts';
-import type { RaidRunner, RaidView, Team } from '#game/raid/raid-view.ts';
+import type { RaidKnockout, RaidRunner, RaidView, Team } from '#game/raid/raid-view.ts';
 import { element } from '../../../ui/elements.ts';
 import { uiIcon } from '../../../ui/icons.ts';
+import { createKillFeed, type KillFeedEntry } from '../../../ui/kill-feed.ts';
 import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
 
 export function raidRespawnSeconds(ticks: number, elapsedTicks = 0) {
@@ -20,32 +21,56 @@ function portrait(parent: HTMLElement, hero?: RaidHero) {
   return face;
 }
 
+function raidKillEntry(
+  view: RaidView,
+  team: Team,
+  knockout: RaidKnockout,
+): KillFeedEntry<RaidHero> {
+  const { attacker, victim, assists } = knockout;
+  const killer = attacker === null ? undefined : view.runners[attacker];
+  const helper = assists[0];
+  const victimHero = view.runners[victim]!.hero;
+  const event = t('knockoutFeedEntry', {
+    attacker: killer ? t(killer.hero) : t('knockoutBoss'),
+    victim: t(victimHero),
+  });
+  const support = assists.length
+    ? t('knockoutFeedAssists', {
+        names: assists.map((slot) => t(view.runners[slot]!.hero)).join(', '),
+      })
+    : '';
+  return {
+    attacker: killer?.hero,
+    assist: helper === undefined ? undefined : view.runners[helper]!.hero,
+    victim: victimHero,
+    tone: killer ? (killer.team === team ? 'ally' : 'enemy') : 'neutral',
+    label: support ? event + ' · ' + support : event,
+  };
+}
+
 export function createRaidBattleActivity(root: HTMLElement) {
   const activity = element('aside', root);
   activity.className = 'raid-battle-activity';
   activity.hidden = true;
-  const feed = element('ol', activity);
-  feed.className = 'raid-kill-feed';
-  feed.setAttribute('aria-label', t('killFeed'));
-  feed.setAttribute('aria-live', 'polite');
-  const respawns = element('div', activity);
+  const respawns = element('ol', activity);
   respawns.className = 'raid-respawn-rosters';
-  const lists = (['allyRespawns', 'enemyRespawns'] as const).map((label, i) => {
-    const list = element('ul', respawns);
-    list.dataset.side = i === 0 ? 'ally' : 'enemy';
-    list.setAttribute('aria-label', t(label));
-    return list;
+  respawns.setAttribute('aria-label', t('allyRespawns') + ' / ' + t('enemyRespawns'));
+  const showKills = createKillFeed<RaidHero>(activity, {
+    label: t('killFeed'),
+    renderPortrait: portrait,
+    announcementRoot: root,
   });
   const cards = new Map<number, ReturnType<typeof respawnCard>>();
   let shown: RaidView['knockouts'] = [];
   let viewedTeam: Team | undefined;
 
-  function respawnCard(list: HTMLElement, hero: RaidHero) {
-    const item = element('li', list);
-    portrait(item, hero);
-    const timer = element('strong', item);
+  function respawnCard(hero: RaidHero) {
+    const item = element('li', respawns);
+    const face = portrait(item, hero);
+    face.classList.add('raid-respawn-face');
+    const timer = element('strong', face);
     timer.setAttribute('aria-hidden', 'true');
-    return { item, timer, hero };
+    return { item, face, timer, hero };
   }
 
   function update(view: RaidView, observer: RaidRunner, elapsedTicks = 0) {
@@ -53,62 +78,54 @@ export function createRaidBattleActivity(root: HTMLElement) {
     const recent = view.knockouts
       .filter((event) => event.tick <= now && now - event.tick < RAID_KNOCKOUT_VISIBLE_TICKS)
       .slice(-feedLimit);
-    if (
+    const feedChanged =
       viewedTeam !== observer.team ||
       recent.length !== shown.length ||
-      recent.some((e, i) => e !== shown[i])
-    ) {
-      viewedTeam = observer.team;
-      shown = recent;
-      feed.replaceChildren();
-      for (const { attacker, victim, assists } of [...recent].reverse()) {
-        const killer = attacker === null ? undefined : view.runners[attacker];
-        const target = view.runners[victim]!;
-        const row = element('li', feed);
-        row.dataset.side = killer ? (killer.team === observer.team ? 'ally' : 'enemy') : 'boss';
-        const helper = assists[0];
-        if (helper !== undefined)
-          portrait(row, view.runners[helper]!.hero).classList.add('raid-assist-face');
-        portrait(row, killer?.hero);
-        const arrow = element('span', row, '→');
-        arrow.className = 'raid-kill-arrow';
-        arrow.setAttribute('aria-hidden', 'true');
-        portrait(row, target.hero);
-        const event = t('knockoutFeedEntry', {
-          attacker: killer ? t(killer.hero) : t('knockoutBoss'),
-          victim: t(target.hero),
-        });
-        const support = assists.length
-          ? t('knockoutFeedAssists', {
-              names: assists.map((slot) => t(view.runners[slot]!.hero)).join(', '),
-            })
-          : '';
-        row.setAttribute('aria-label', [event, support].filter(Boolean).join(' · '));
-      }
-    }
+      recent.some((e, i) => e !== shown[i]);
+    let cardsChanged = false;
     for (const runner of view.runners) {
       const seconds = raidRespawnSeconds(runner.respawn, elapsedTicks);
       let card = cards.get(runner.slot);
-      if (!seconds || runner.slot === observer.slot || card?.hero !== runner.hero) {
-        card?.item.remove();
+      if (card && (!seconds || runner.slot === observer.slot || card.hero !== runner.hero)) {
+        card.item.remove();
         cards.delete(runner.slot);
         card = undefined;
+        cardsChanged = true;
       }
       if (!seconds || runner.slot === observer.slot) continue;
-      const list = lists[runner.team === observer.team ? 0 : 1]!;
       if (!card) {
-        card = respawnCard(list, runner.hero);
+        card = respawnCard(runner.hero);
         cards.set(runner.slot, card);
-      } else if (card.item.parentElement !== list) list.append(card.item);
+        cardsChanged = true;
+      }
+      const side = runner.team === observer.team ? 'ally' : 'enemy';
       const text = String(seconds);
-      if (card.timer.textContent === text) continue;
+      if (card.item.dataset.side === side && card.timer.textContent === text) continue;
+      card.item.dataset.side = side;
       card.timer.textContent = text;
-      card.item.setAttribute('aria-label', t('runnerRespawn', { name: t(runner.hero), seconds }));
+      card.item.setAttribute(
+        'aria-label',
+        t(side === 'ally' ? 'allyRespawns' : 'enemyRespawns') +
+          ' · ' +
+          t('runnerRespawn', { name: t(runner.hero), seconds }),
+      );
     }
     for (const [slot, card] of cards) {
       if (view.runners[slot]) continue;
       card.item.remove();
       cards.delete(slot);
+      cardsChanged = true;
+    }
+    if (feedChanged || cardsChanged) {
+      showKills(
+        [...recent].reverse().map((knockout) => ({
+          ...raidKillEntry(view, observer.team, knockout),
+          anchor: cards.get(knockout.victim)?.face,
+          announce: !shown.includes(knockout),
+        })),
+      );
+      shown = recent;
+      viewedTeam = observer.team;
     }
     activity.hidden = !shown.length && !cards.size;
   }

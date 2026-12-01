@@ -31,6 +31,7 @@ import './raid.css';
 import '../combat-feedback/raid-combat-numbers.css';
 import '../aim/raid-aim-pad.css';
 import './raid-touch.css';
+import '../../../ui/styles/kill-feed.css';
 import './raid-scoreboard.css';
 
 interface RaidActions extends RaidAimActions {

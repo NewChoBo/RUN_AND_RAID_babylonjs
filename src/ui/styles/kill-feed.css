@@ -1,0 +1,49 @@
+.kill-feed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kill-feed:empty {
+  display: none;
+}
+.kill-feed > li,
+.kill-feed-detail {
+  display: flex;
+  align-items: center;
+}
+.kill-feed-detail {
+  --kill-feed-ink: var(--kill-feed-neutral, #ebc488);
+  gap: 4px;
+  min-height: var(--kill-feed-face-size, 28px);
+  padding-inline: clamp(8px, calc(var(--kill-feed-face-size, 28px) * 0.4), 20px) 4px;
+  background: linear-gradient(to left, #191d1bd2, #191d1ba3 60%, #191d1b00);
+}
+.kill-feed-detail[data-tone='ally'] {
+  --kill-feed-ink: var(--kill-feed-ally, #b9e782);
+}
+.kill-feed-detail[data-tone='enemy'] {
+  --kill-feed-ink: var(--kill-feed-enemy, #f08675);
+}
+.kill-feed-assist {
+  align-self: end;
+  opacity: 0.9;
+}
+.kill-feed-arrow {
+  color: var(--kill-feed-ink);
+  font: 900 clamp(13px, 3.7dvh, 24px)/1 var(--font-ui, system-ui);
+  text-shadow:
+    0 1px 2px #170e02,
+    0 0 2px #170e02;
+}
+.kill-feed-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
