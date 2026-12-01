@@ -1,15 +1,18 @@
 import { raidText as t } from '#content/locales/run-and-raid.ts';
 
-export function createRaidMatchQueue(button: HTMLButtonElement, cancel: () => void) {
-  const clock = button.querySelector('time')!;
-  const label = t('quickSearching');
-  button.querySelector('span')!.textContent = label;
+export function createRaidMatchQueue(queue: HTMLElement, cancel: () => void) {
+  const clock = queue.querySelector('time')!;
+  const button = queue.querySelector('button')!;
+  queue.querySelector('span')!.textContent = t('quickSearching');
   button.title = t('cancelMatch');
-  button.setAttribute('aria-label', `${label} · ${button.title}`);
+  button.setAttribute('aria-label', button.title);
   button.onclick = cancel;
   let timer: number | undefined;
 
   return {
+    get active() {
+      return timer !== undefined;
+    },
     show() {
       if (timer !== undefined) return;
       const startedAt = performance.now();
@@ -19,13 +22,13 @@ export function createRaidMatchQueue(button: HTMLButtonElement, cancel: () => vo
         clock.textContent = t('quickElapsed', { seconds });
       };
       paint();
-      button.hidden = false;
+      queue.hidden = false;
       timer = window.setInterval(paint, 1000);
     },
     hide() {
       window.clearInterval(timer);
       timer = undefined;
-      button.hidden = true;
+      queue.hidden = true;
     },
     focus() {
       button.focus({ preventScroll: true });

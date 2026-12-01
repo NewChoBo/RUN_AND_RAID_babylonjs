@@ -61,21 +61,14 @@ export function createRaidLobby(
   const overlay = parent.closest<HTMLElement>('#overlay')!;
   const play = document.querySelector<HTMLAnchorElement>('a.play')!;
   const queue = createRaidMatchQueue(
-    document.querySelector<HTMLButtonElement>('[data-match-queue]')!,
+    document.querySelector<HTMLElement>('[data-match-queue]')!,
     actions.cancelMatch,
   );
-  const dismiss = () => {
-    location.hash = '/home';
-  };
-  dialog.querySelector('button')!.onclick = dismiss;
-  dialog.addEventListener('cancel', (event) => {
-    event.preventDefault();
-    dismiss();
-  });
   const chat = createDraftChat(actions.chat);
   const toolbarChat = document.querySelector<HTMLButtonElement>('[data-room-chat]')!;
   toolbarChat.onclick = chat.open;
   const code = document.createElement('input');
+  code.className = 'ui-field';
   code.placeholder = t('roomCode');
   code.setAttribute('aria-label', t('roomCode'));
   code.maxLength = 6;
@@ -400,7 +393,6 @@ export function createRaidLobby(
         ? t(`${kit}Info`)
         : t('borrowedKitFrom', { name: t(kit) }) + ' ' + t(`${kit}Info`);
     lock.textContent = uiText(mine ? 'cancelReady' : 'readyUp');
-    if (!mine) lock.textContent += ' · ' + t(preview);
     lock.disabled =
       !mine && ((!!clock && active !== self) || seats.some((s) => s.hero === preview));
   }
@@ -437,6 +429,7 @@ export function createRaidLobby(
   group.append(teams, versus, notice, chat.dock, draft, picker, chat.dialog);
   function button(label: string, click?: () => void) {
     const b = document.createElement('button');
+    b.className = 'ui-button';
     b.type = 'button';
     b.textContent = label;
     if (click) b.onclick = click;
@@ -478,7 +471,7 @@ export function createRaidLobby(
   const practice = button(uiText('offlinePractice'), actions.practice);
   const training = button(uiText('trainingGround'), actions.training);
   modes.append(custom, tutorial, training, practice);
-  back.className = 'match-back';
+  back.classList.add('match-back');
   options.append(modes, host, enterCode, code, join, back);
   draft.append(start);
   const roomInfo = document.createElement('div');
@@ -552,8 +545,11 @@ export function createRaidLobby(
     }
   }
   return {
+    get matchmaking() {
+      return queue.active;
+    },
     open() {
-      menu('entry');
+      if (!queue.active && !overlay.hasAttribute('data-draft')) menu('entry');
     },
     close() {
       window.clearTimeout(clockTimer);

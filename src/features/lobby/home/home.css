@@ -111,19 +111,34 @@ a:focus-visible {
   background: linear-gradient(#ff3300, #c51b00 56%, #9d1600);
 }
 .lobby-toolbar .match-queue {
-  gap: 2px;
-  padding: 2px 4px;
-  border-color: #a67b42;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--ui-touch-target);
+  border: 1px solid #a67b42;
+  border-radius: 0.4cqw;
   background: linear-gradient(#6d4a26, #432e1b);
   color: #fff5df;
-  font-size: clamp(11px, calc(2.35 * var(--unit)), 17px);
-  white-space: normal;
+  font-size: clamp(10px, calc(2.35 * var(--unit)), 17px);
+  font-weight: 800;
+  line-height: 1.1;
   text-align: center;
+}
+.match-queue-status {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  padding: 1px 2px;
+  overflow-wrap: anywhere;
 }
 .match-queue time {
   color: #efcf8a;
   font-size: 0.85em;
   font-variant-numeric: tabular-nums;
+}
+.lobby-toolbar .match-queue-cancel {
+  --ui-icon-size: clamp(18px, 3.6cqh, 22px);
+  border: 0;
+  border-inline-start: 1px solid #a67b42;
+  border-radius: 0;
 }
 .lobby-toolbar .wallet,
 .tools {

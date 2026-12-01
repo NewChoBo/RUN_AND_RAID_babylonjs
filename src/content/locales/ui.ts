@@ -258,7 +258,7 @@ const english = {
   enterFullscreen: 'Enter fullscreen',
   exitFullscreen: 'Exit fullscreen',
   fullscreenFailed: 'The browser could not change the display mode. Please try again.',
-  languageAfterRoom: 'Your language will change when you return to the lobby.',
+  languageAfterRoom: 'Your language will change when you navigate after matchmaking or play ends.',
   rotate: 'Rotate screen',
   launchScreen: 'Game launch screen',
   loadingGame: 'Loading game…',

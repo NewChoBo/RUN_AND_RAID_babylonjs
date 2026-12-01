@@ -16,6 +16,7 @@ import { installViewportLimit } from '../features/launch/viewport-limit.ts';
 
 const lobby = document.querySelector<HTMLElement>('.lobby')!;
 const overlay = document.querySelector<HTMLElement>('#overlay')!;
+const matchMenu = document.querySelector<HTMLDialogElement>('#match-menu')!;
 const library = document.querySelector<HTMLElement>('#library')!;
 const home = document.querySelector<HTMLButtonElement>('[data-home]')!;
 const shop = document.querySelector<HTMLButtonElement>('[data-shop]')!;
@@ -25,6 +26,16 @@ const gallery = document.querySelector<HTMLElement>('#shop-gallery')!;
 const play = document.querySelector<HTMLAnchorElement>('a.play')!;
 const startupError = document.querySelector<HTMLElement>('#startup-error')!;
 startupError.querySelector('button')!.onclick = () => location.reload();
+function dismissMatchMenu() {
+  matchMenu.close();
+  if (location.hash === '#/ready') location.hash = '/home';
+}
+matchMenu.querySelector<HTMLButtonElement>('header button')!.onclick = dismissMatchMenu;
+matchMenu.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  dismissMatchMenu();
+});
+
 let raid: ReturnType<typeof prepareRaid> | undefined;
 let routeGeneration = 0;
 let activeReplay: string | null = null;
@@ -46,6 +57,12 @@ function openReplayFile(source: RaidReplaySource) {
 function reportRaidStartupError(error: unknown) {
   console.error(error);
   startupError.hidden = false;
+  if (!matchMenu.open) matchMenu.showModal();
+}
+
+function showRaidRoom() {
+  if (location.hash !== '#/ready') location.hash = '/ready';
+  route(false);
 }
 
 async function enterRaid(replayId: string | null, generation: number, hash: string) {
@@ -54,7 +71,7 @@ async function enterRaid(replayId: string | null, generation: number, hash: stri
     if (!raid) {
       const { prepareRaid } = await import('../features/raid/battle/run-and-raid.ts');
       if (!isCurrent()) return;
-      raid ??= prepareRaid(reportRaidStartupError);
+      raid ??= prepareRaid(reportRaidStartupError, showRaidRoom);
     }
     if (replayId === null && pendingResume) {
       const ticket = pendingResume;
@@ -67,14 +84,15 @@ async function enterRaid(replayId: string | null, generation: number, hash: stri
   }
 }
 
-function route() {
+function route(openReadyMenu = true) {
   const hash = location.hash;
   const replayId = replayIdFromHash(hash);
   const screen = replayId !== null ? 'replay' : (lobbyRoutes[hash] ?? 'home');
   if (lobby.dataset.screen === screen && replayId === activeReplay) return;
   const generation = ++routeGeneration;
   const leavingRaid = lobby.dataset.screen === 'ready' || lobby.dataset.screen === 'replay';
-  if (leavingRaid) raid?.exit();
+  if (screen === 'replay' || (leavingRaid && !raid?.matchmaking)) raid?.exit();
+  matchMenu.close();
   activeReplay = replayId;
   lobby.dataset.screen = screen;
   document.body.classList.toggle('raid-mode', screen === 'ready' || screen === 'replay');
@@ -101,9 +119,8 @@ function route() {
     if (screen === name) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   }
-  play.textContent = uiText('play');
   if (screen === 'ready' || screen === 'replay') {
-    void enterRaid(replayId, generation, hash);
+    if (screen === 'replay' || openReadyMenu) void enterRaid(replayId, generation, hash);
   } else if (screen === 'history') {
     historyPanel.querySelector('h1')?.focus({ preventScroll: true });
     void import('../features/raid/replay/match-history.ts').then(({ showMatchHistory }) => {
@@ -130,8 +147,14 @@ shop.onclick = () => {
 historyButton.onclick = () => {
   location.hash = '/history';
 };
+play.addEventListener('click', (event) => {
+  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+    return;
+  event.preventDefault();
+  void enterRaid(null, routeGeneration, location.hash);
+});
 export function openInitialRoute() {
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', () => route());
   const ticket = readRaidResume();
   const offerResume = () => {
     if (!ticket || ticket.expiresAt <= Date.now()) return;
@@ -160,7 +183,7 @@ export function openInitialRoute() {
       offerResume();
     });
   }
-  installSettings();
+  installSettings(() => raid?.matchmaking ?? false);
   installViewportLimit(document.querySelector<HTMLDialogElement>('#viewport-limit')!);
   return titleReady;
 }

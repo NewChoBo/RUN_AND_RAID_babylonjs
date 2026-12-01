@@ -22,10 +22,15 @@
     </button>
   </nav>
   <a data-i18n="play" class="play" href="#/ready" aria-haspopup="dialog">게임시작</a>
-  <button type="button" class="match-queue" data-match-queue hidden>
-    <span></span>
-    <time></time>
-  </button>
+  <div class="match-queue" data-match-queue hidden>
+    <div class="match-queue-status">
+      <span></span>
+      <time></time>
+    </div>
+    <button type="button" class="ui-icon-button match-queue-cancel">
+      <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#ui-close" /></svg>
+    </button>
+  </div>
   <div class="toolbar-utilities">
     <button
       type="button"

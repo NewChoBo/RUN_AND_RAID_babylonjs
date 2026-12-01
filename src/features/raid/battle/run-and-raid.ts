@@ -45,7 +45,7 @@ import { matchLoadingRoster, type MatchLoadingRoster } from '../loading/match-lo
 import { createRaidBattleChat } from '../chat/raid-battle-chat.ts';
 import { RaidReplayTimelineRecorder } from '#game/raid/replay/raid-replay-timeline.ts';
 
-export function prepareRaid(showStartupError: (error: unknown) => void) {
+export function prepareRaid(showStartupError: (error: unknown) => void, showRoom: () => void) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
   type RaidCourse = Awaited<ReturnType<typeof openRaidCourse>>;
   let course: RaidCourse | undefined;
@@ -634,13 +634,21 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
   );
   const lobby = createRaidLobby(document.querySelector<HTMLElement>('#menu-actions')!, {
     connect: (code, entry) => void connect(code, entry),
-    training: () => void launchTraining(chosenHero),
-    tutorial: () => void launchTutorial(),
+    training() {
+      showRoom();
+      void launchTraining(chosenHero);
+    },
+    tutorial() {
+      showRoom();
+      void launchTutorial();
+    },
     cancelMatch() {
       resetLobby(undefined, true);
-      location.hash = '/home';
+      if (location.hash === '#/ready') location.hash = '/home';
+      else document.querySelector<HTMLAnchorElement>('a.play')!.focus({ preventScroll: true });
     },
     practice() {
+      showRoom();
       offline = true;
       offlinePick = null;
       soloOutfit = undefined;
@@ -706,12 +714,13 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     offlinePick = null;
     soloBots = [];
     canvas.inert = true;
-    document.getElementById('overlay')!.hidden = false;
+    document.getElementById('overlay')!.hidden = location.hash !== '#/ready';
     if (exiting) lobby.close();
     else lobby.reset(reason);
   }
   async function connect(code: string, entry: RaidEntry, saved?: RaidResumeTicket) {
     if (state !== 'setup' || room) return;
+    if (entry !== 'quick' || saved) showRoom();
     const token = ++attempt;
     resumeTicket = saved;
     lobby.pending(saved ? 'join' : entry);
@@ -738,6 +747,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
           else lobby.chat(actor, text, channel);
         },
         lobby(seats, self, host, clock) {
+          showRoom();
           const now = performance.now();
           if (seats.length > 1) timeline ??= new RaidReplayTimelineRecorder(now);
           timeline?.draft(seats, clock?.actor ?? null, now);
@@ -874,7 +884,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
       state === 'loading' ||
       state === 'replay'
     )
-      resetLobby();
+      resetLobby(undefined, location.hash !== '#/ready');
     else attempt++;
   });
   Object.defineProperty(window, '__ROOM_DEMO__', {
@@ -1105,6 +1115,9 @@ export function prepareRaid(showStartupError: (error: unknown) => void) {
     }
   }
   return {
+    get matchmaking() {
+      return lobby.matchmaking;
+    },
     enter: lobby.open,
     enterReplay,
     resume: (ticket: RaidResumeTicket) =>

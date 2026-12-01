@@ -15,6 +15,7 @@ const languageNote = dialog.querySelector<HTMLElement>('#settings-language-note'
 const display = landscapeFrame()?.ownerDocument ?? document;
 let switching = false;
 let battleSettings: ReturnType<typeof createBattleSettings>;
+let sessionActive = () => isRaidScreenHash(location.hash);
 
 function updateDisplay() {
   const active = Boolean(display.fullscreenElement);
@@ -27,7 +28,7 @@ function updateDisplay() {
 export function openSettings() {
   battleSettings.refresh();
   status.textContent = '';
-  languageNote.hidden = !isRaidScreenHash(location.hash);
+  languageNote.hidden = !sessionActive();
   if (languageNote.hidden) language.removeAttribute('aria-describedby');
   else language.setAttribute('aria-describedby', languageNote.id);
   updateDisplay();
@@ -35,11 +36,12 @@ export function openSettings() {
   return dialog;
 }
 
-export function installSettings() {
+export function installSettings(isMatchmaking: () => boolean) {
+  sessionActive = () => isRaidScreenHash(location.hash) || isMatchmaking();
   document.querySelector<HTMLButtonElement>(
     '.lobby-toolbar [aria-controls="game-settings"]',
   )!.onclick = openSettings;
-  installLanguagePicker(language);
+  installLanguagePicker(language, sessionActive);
   const body = dialog.querySelector<HTMLElement>('.settings-body')!;
   battleSettings = createBattleSettings(body, 'settings');
   body.append(languageNote);

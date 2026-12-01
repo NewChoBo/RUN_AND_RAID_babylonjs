@@ -253,7 +253,7 @@ export const korean = {
   enterFullscreen: '전체 화면으로 전환',
   exitFullscreen: '전체 화면 해제',
   fullscreenFailed: '브라우저에서 화면 모드를 바꾸지 못했습니다. 다시 시도해 주세요.',
-  languageAfterRoom: '로비로 돌아가면 선택한 언어가 적용됩니다.',
+  languageAfterRoom: '매칭이나 플레이가 끝난 뒤 화면을 이동하면 선택한 언어가 적용됩니다.',
   rotate: '화면 회전',
   launchScreen: '게임 시작 화면',
   loadingGame: '게임 불러오는 중…',
