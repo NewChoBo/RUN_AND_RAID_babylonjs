@@ -206,6 +206,8 @@ body.raid-mode:has(.raid-hud:not([hidden]) .raid-respawn:not([hidden])) #game {
   pointer-events: auto;
   cursor: pointer;
   touch-action: none;
+}
+.raid-hud button:not(:where(.combat-jump-button)) {
   color: #f8f3e8;
   border: 1px solid #bfa27088;
   background: #142029ed;
@@ -213,7 +215,7 @@ body.raid-mode:has(.raid-hud:not([hidden]) .raid-respawn:not([hidden])) #game {
   padding: 0.55em 0.8em;
   font: inherit;
 }
-.raid-hud button:disabled {
+.raid-hud button:disabled:not(:where(.combat-jump-button)) {
   color: #afa9a0;
   background: #10161cd9;
 }
@@ -305,7 +307,7 @@ body.raid-mode:has(.raid-hud:not([hidden]) .raid-respawn:not([hidden])) #game {
   border-color: #f0cf88;
 }
 @media (max-height: 480px), (max-width: 700px) {
-  .raid-hud button {
+  .raid-hud button:not(:where(.combat-jump-button)) {
     padding: 0.42em 0.5em;
   }
   .raid-skills button {
