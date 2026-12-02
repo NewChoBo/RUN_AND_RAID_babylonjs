@@ -1,10 +1,7 @@
 import { hofTuning } from './tuning.ts';
 import { silence, slow } from '../../raid/combat/raid-control.ts';
-import {
-  RaidDeployables,
-  deployableActive,
-  type RaidDamageTarget,
-} from '../../raid/combat/raid-deployables.ts';
+import { Deployables, deployableActive } from '../../combat/deployables.ts';
+import type { RaidDamageTarget } from '../../raid/combat/raid-deployables.ts';
 import { distance, RAID_HZ } from '../../raid/raid-rules.ts';
 import type { RaidPoint, RaidRunner, RaidTarget } from '../../raid/raid-view.ts';
 import { noAttack } from '../../combat/attack-rule.ts';
@@ -45,7 +42,7 @@ interface Installation extends HofTurretDetails {
 type FrostRound = HofTurretShot & { x: number; z: number; toY: number };
 class Workshop {
   readonly releaseSounds = { basic: 'shot', q: 'shot', w: 'ice', e: 'spark', r: 'shot' } as const;
-  readonly deployment = new RaidDeployables<Installation>();
+  readonly deployment = new Deployables<Installation>();
   private readonly turretState = {
     kind: 'hof',
     turrets: this.deployment.items,

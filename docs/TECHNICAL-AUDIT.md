@@ -14,7 +14,7 @@
 
 ## 설치물
 
-`RaidDeployables`가 설치 시각·팀·체력·수명·충돌 반경을 관리하고, 경기 코어가 적의 공격 판정과 틱 종료 정리를 맡는다. 주자는 설치물 집합을 `HeroEvents.deployment`로 등록한다. 호프의 사격·침묵·교체·자폭은 호프 코드에 있다. 새 설치형 스킬은 지점 슬롯에 `placement: 'walkable'`을 지정해 조준·시전·봇 배치에 주자 이동 경계를 적용할 수 있다. [설치물 계약](../src/game/raid/combat/raid-deployables.ts) · [설치 판정](../src/game/raid/skills/skill-targeting.ts)
+공용 `Deployables`가 설치 시각·팀·체력·수명·충돌 반경을 관리하고, 경기 코어가 적의 공격 판정과 틱 종료 정리를 맡는다. 주자는 설치물 집합을 `HeroEvents.deployment`로 등록한다. 호프의 사격·침묵·교체·자폭은 호프 코드에 있다. 새 설치형 스킬은 지점 슬롯에 `placement: 'walkable'`을 지정해 조준·시전·봇 배치에 주자 이동 경계를 적용할 수 있다. [설치물 계약](../src/game/combat/deployables.ts) · [설치 판정](../src/game/raid/skills/skill-targeting.ts)
 
 ## 3. 경기 형식과 렌더 인스턴스
 

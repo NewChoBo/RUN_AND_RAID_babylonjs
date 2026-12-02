@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hofTurretView } from '../../src/game/heroes/hof/hof-turret-view.ts';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
-import { RaidDeployables } from '../../src/game/raid/combat/raid-deployables.ts';
+import { Deployables } from '../../src/game/combat/deployables.ts';
 import { heroCatalog } from '../../src/game/raid/heroes/hero-catalog.ts';
 import { RaidMatch, raidRunnerHeight, WAGON } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
@@ -352,7 +352,7 @@ test('all Hof turrets use the runner bounds for preview and cast, including the 
 });
 
 test('a non-Hof deployment participates in combat and expires without a hero-specific hook', (t) => {
-  const deployment = new RaidDeployables();
+  const deployment = new Deployables();
   const create = heroCatalog.alice.create;
   t.mock.method(heroCatalog.alice, 'create', () => {
     const runtime = create();

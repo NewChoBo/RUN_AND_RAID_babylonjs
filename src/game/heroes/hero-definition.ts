@@ -17,7 +17,8 @@ import type {
   ProjectileAttack,
 } from '../combat/attack-rule.ts';
 import type { ShotDirection } from '../combat/projectile-contact.ts';
-import type { RaidDamageTarget, RaidDeployment } from '../raid/combat/raid-deployables.ts';
+import type { RaidDamageTarget } from '../raid/combat/raid-deployables.ts';
+import type { Deployment } from '../combat/deployables.ts';
 import type { TrackingDagger } from './swift/swift.ts';
 import { applySkill } from '../combat/skill-execution.ts';
 import type { HeroSkill, SkillInfo, ResolvedCast } from '../combat/skill-rule.ts';
@@ -152,7 +153,7 @@ export interface Hit {
 export interface HeroEvents {
   readonly releaseSounds?: NamedSlots<RaidSoundId> & { readonly basic: RaidSoundId };
   readonly view?: HeroView;
-  readonly deployment?: RaidDeployment;
+  readonly deployment?: Deployment;
   onCast?(combat: HeroCombat, skill: Skill): void;
   onTimersAdvanced?(combat: HeroCombat): void;
   onDashEnd?(combat: HeroCombat, center: RaidPoint, target?: RaidTarget): void;

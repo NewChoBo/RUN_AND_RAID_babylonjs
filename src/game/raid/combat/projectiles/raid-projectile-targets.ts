@@ -1,13 +1,14 @@
 import type { Hittable } from '../../../combat/combat-target.ts';
 import { sweptEllipseContact } from '../../../combat/projectile-contact.ts';
 import type { RaidPoint, RaidRunner } from '../../raid-view.ts';
-import type { RaidDamageTarget, RaidDeployable } from '../raid-deployables.ts';
+import type { RaidDamageTarget } from '../raid-deployables.ts';
+import type { Deployable } from '../../../combat/deployables.ts';
 
 export function raidProjectileTargets(
   runners: readonly RaidRunner[],
   previous: readonly (RaidPoint & { height: number })[],
   height: (runner: RaidRunner) => number,
-  deployables: readonly RaidDeployable[],
+  deployables: readonly Deployable[],
   objective?: Hittable<RaidDamageTarget>,
 ) {
   const targets: Hittable<RaidDamageTarget>[] = [];

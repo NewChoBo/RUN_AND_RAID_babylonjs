@@ -4,11 +4,11 @@ import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidProjectiles } from '../../src/game/raid/combat/projectiles/raid-projectiles.ts';
 import { raidProjectileTargets } from '../../src/game/raid/combat/projectiles/raid-projectile-targets.ts';
-import { RaidDeployables } from '../../src/game/raid/combat/raid-deployables.ts';
+import { Deployables } from '../../src/game/combat/deployables.ts';
 
 test('deployment target IDs distinguish owners and replacements in the same tick', () => {
-  const first = new RaidDeployables();
-  const second = new RaidDeployables();
+  const first = new Deployables();
+  const second = new Deployables();
   const point = { x: 0, z: 0 };
   const spec = { maxHp: 1, lifetimeTicks: 10, contactRadius: 1 };
   first.place(point, 3, { slot: 0, team: 0 }, spec, {});

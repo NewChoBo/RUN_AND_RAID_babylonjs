@@ -35,11 +35,10 @@ import { raidHomingAimPoint } from './combat/projectiles/raid-homing-shots.ts';
 import { RaidFields } from './combat/active-fields.ts';
 import {
   deployableActive,
-  isDeploymentTarget,
   type DeploymentTargetId,
-  type RaidDamageTarget,
-  type RaidDeployable,
-} from './combat/raid-deployables.ts';
+  type Deployable,
+} from '../combat/deployables.ts';
+import { isDeploymentTarget, type RaidDamageTarget } from './combat/raid-deployables.ts';
 import { advanceRaidDisplacement } from './combat/displacement.ts';
 import { RaidHitResolution } from './combat/hit-resolution.ts';
 import { RaidActionTimeline } from './combat/raid-action-timeline.ts';
@@ -424,7 +423,7 @@ export class RaidMatch implements RaidView {
     });
   }
   #damageableDeployables(excludeTeam?: Team) {
-    const targets: RaidDeployable[] = [];
+    const targets: Deployable[] = [];
     for (const { events } of this.#heroes) {
       for (const deployable of events.deployment?.items ?? []) {
         if (deployable.vitals.team !== excludeTeam && deployableActive(deployable, this.tick))

@@ -1,5 +1,5 @@
 import type { RaidSoundCue } from '#content/raid/battle/sound-assets.ts';
-import type { RaidDeployable } from '../../raid/combat/raid-deployables.ts';
+import type { Deployable } from '../../combat/deployables.ts';
 import type { HeroView } from '../hero-definition.ts';
 import type { RaidPoint, RaidTarget } from '../../raid/raid-view.ts';
 
@@ -28,7 +28,7 @@ export interface HofTurretDetails {
   shot?: HofTurretShot;
 }
 
-export interface HofTurret extends Omit<RaidDeployable, 'removed'>, HofTurretDetails {}
+export interface HofTurret extends Omit<Deployable, 'removed'>, HofTurretDetails {}
 
 export interface HofTurretView {
   readonly kind: 'hof';

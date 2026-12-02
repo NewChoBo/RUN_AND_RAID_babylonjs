@@ -22,10 +22,10 @@ import { applyCrowdControl, clearCrowdControl } from './raid-control.ts';
 import { RaidEffectKind } from './raid-effect-kind.ts';
 import {
   deployableActive,
-  isDeploymentTarget,
   type DeploymentTargetId,
-  type RaidDeployable,
-} from './raid-deployables.ts';
+  type Deployable,
+} from '../../combat/deployables.ts';
+import { isDeploymentTarget } from './raid-deployables.ts';
 function chargeRageFromDamage(runner: Runner, damage: number) {
   const rage = runner.rage + raidRageGain(runner.hero, damage, runner.rageLoadout);
   // Many small hits must fill the meter at the same HP threshold as a single hit.
@@ -69,13 +69,13 @@ export class RaidHitResolution {
   private readonly contexts: readonly HeroCombat[];
   private readonly events: (slot: number) => HeroEvents;
   private readonly resetHero: (slot: number) => void;
-  private readonly deploymentOf: (id: DeploymentTargetId) => RaidDeployable | undefined;
+  private readonly deploymentOf: (id: DeploymentTargetId) => Deployable | undefined;
   constructor(
     contexts: readonly HeroCombat[],
     events: (slot: number) => HeroEvents,
     resetHero: (slot: number) => void,
     wagon = new RaidWagonContest(),
-    deploymentOf: (id: DeploymentTargetId) => RaidDeployable | undefined = () => undefined,
+    deploymentOf: (id: DeploymentTargetId) => Deployable | undefined = () => undefined,
   ) {
     this.contexts = contexts;
     this.events = events;

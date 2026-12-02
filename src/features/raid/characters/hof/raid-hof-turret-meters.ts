@@ -1,5 +1,5 @@
 import { Mesh, MeshBuilder, type Scene, type TransformNode } from '@babylonjs/core';
-import type { RaidDeployableVitals } from '#game/raid/combat/raid-deployables.ts';
+import type { DeployableVitals } from '#game/combat/deployables.ts';
 import { raidMaterial } from '../../../../platform/babylon/raid/effects/raid-material.ts';
 
 export function createHofTurretMeters(scene: Scene) {
@@ -45,7 +45,7 @@ export function createHofTurretMeters(scene: Scene) {
     };
     const drawHealth = fill(health, 0.12);
     const drawLife = fill(life, 0.07);
-    return (vitals: RaidDeployableVitals, now: number, placed: number, allied: boolean) => {
+    return (vitals: DeployableVitals, now: number, placed: number, allied: boolean) => {
       drawHealth(vitals.hp / vitals.maxHp, allied ? 1 : 2);
       drawLife((vitals.expiresAt - now) / (vitals.expiresAt - placed), 3);
     };
