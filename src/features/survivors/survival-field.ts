@@ -7,7 +7,6 @@ import { combatSoundDirectory, combatSoundIds } from '#content/combat/sound-asse
 import { combatSoundRecordings } from '#content/combat/sound-recordings.ts';
 import { type SurvivalPosition } from '#game/survivors/field-movement.ts';
 import { skillAimKind } from '#game/combat/skill-input.ts';
-import { canPressJump, hasAirJump } from '#game/raid/movement/air-movement.ts';
 import {
   createHeroPractice,
   type HeroPractice,
@@ -16,7 +15,6 @@ import {
 } from '#game/survivors/hero-practice.ts';
 import { FixedTickStepper } from '#game/session/fixed-tick-stepper.ts';
 import { characterFace } from '#content/characters/catalogs/character-assets.ts';
-import { canUseCombatSkill } from '#game/combat/skill-availability.ts';
 import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import { AimPad, missedAimTarget, type AimFeedback, type AimInput } from '../combat/aim/aim-pad.ts';
@@ -112,7 +110,7 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
             controller.signal,
             exit,
             practice,
-            createCombatAudio(effects.play, practice.match.tickRate),
+            createCombatAudio(effects.play, practice.tickRate),
             () => {
               controller.abort();
               session = undefined;
@@ -218,7 +216,7 @@ function mountField(
   function inspectAim(slot: Skill, input: AimInput): AimFeedback {
     const rule = skills[slot];
     const origin = practice.position;
-    const { range } = practice.match.skillRange(0, slot);
+    const range = practice.skillRange(slot);
     const cursor = 'clientX' in input ? input : undefined;
     const placement =
       cursor && (rule.kind === 'field' || rule.kind === 'leap')
@@ -234,7 +232,7 @@ function mountField(
         ? view?.pickTarget(
             cursor,
             AIM_CONTROLS.targetRadiusPx,
-            (index) => practice.match.previewSkill(0, slot, null, index).status === 'ready',
+            (index) => practice.previewSkill(slot, null, index).status === 'ready',
           )
         : undefined;
     const target = typeof picked === 'number' ? picked : undefined;
@@ -243,7 +241,7 @@ function mountField(
       : rule.kind === 'direction' && cursor
         ? view?.aimAt(cursor.clientX, cursor.clientY)
         : placement?.point;
-    const preview = practice.match.previewSkill(0, slot, ground ?? null, target);
+    const preview = practice.previewSkill(slot, ground ?? null, target);
     return {
       ...preview,
       targetLabel:
@@ -294,7 +292,7 @@ function mountField(
   function selectSkill(skill: SurvivalSkill) {
     if (!view) return;
     const slot = survivalSkills.indexOf(skill) as Skill;
-    if (!canUseCombatSkill(practice.runner, slot, practice.definition.skills[slot])) return;
+    if (!practice.canUseSkill(slot)) return;
     if (skillAim.skill === slot) return;
     skillAim.close();
     const kind = skillAimKind(skills[slot]);
@@ -331,7 +329,7 @@ function mountField(
       activate: select,
       dragOut() {
         if (kind === 'pulse') return;
-        const aim = practice.match.previewRepeat(0, slot);
+        const aim = practice.previewRepeat(slot);
         if (aim?.status === 'ready') {
           feedback.hidden = true;
           queuedCast = { skill, repeat: true };
@@ -350,7 +348,7 @@ function mountField(
     key.dataset.touchLabel = skill.toUpperCase();
     return { slot, button, art, countdown };
   });
-  const jet = practice.runner.jetFuel !== undefined;
+  const jet = practice.usesJet;
   function releaseJump() {
     if (jet) queuedJump = queuedJump === 'hold' ? true : 'release';
   }
@@ -368,7 +366,7 @@ function mountField(
     touch.reset();
     jumpControl.release();
     queuedJump = false;
-    if (jet) practice.match.jump(0, false);
+    practice.releaseControls();
     queuedCast = undefined;
     skillAim.close();
     gestures.end();
@@ -448,35 +446,27 @@ function mountField(
     { once: true },
   );
   function paintHud() {
-    const runner = practice.runner;
+    const hud = practice.readHud();
     const jump = jumpControl.button;
-    jump.disabled = !jumpControl.held && !canPressJump(runner);
-    const jumpLabel = t('raid', jet ? 'jet' : hasAirJump(runner) ? 'airJump' : 'jump');
+    jump.disabled = !jumpControl.held && !hud.canJump;
+    const jumpLabel = t('raid', jet ? 'jet' : hud.airJump ? 'airJump' : 'jump');
     if (jumpControl.label.textContent !== jumpLabel) jumpControl.label.textContent = jumpLabel;
     if (!feedback.hidden && performance.now() >= feedbackUntil) feedback.hidden = true;
     for (const { slot, button, art, countdown } of abilityButtons) {
-      const ticks = runner.cooldowns[slot]!;
-      const unavailable = !canUseCombatSkill(runner, slot, skills[slot]);
-      setSkillIcon(
-        art,
-        practice.hero,
-        battleIconIndex(practice.hero, slot, runner.heroView.shieldMode),
-      );
+      const { cooldown: ticks, duration, available } = hud.skills[slot]!;
+      const unavailable = !available;
+      setSkillIcon(art, practice.hero, battleIconIndex(practice.hero, slot, hud.shieldMode));
       if (button.disabled !== unavailable) button.disabled = unavailable;
-      paintSkillCooldown(
-        button,
-        ticks > 0,
-        skillCooldownDegrees(ticks, runner.cooldownDurations[slot]!),
-      );
-      const label = formatSkillCooldown(ticks, practice.match.tickRate);
+      paintSkillCooldown(button, ticks > 0, skillCooldownDegrees(ticks, duration));
+      const label = formatSkillCooldown(ticks, practice.tickRate);
       if (countdown.textContent !== label) countdown.textContent = label;
     }
-    const health = runner.respawn
+    const health = hud.respawnTicks
       ? t('survivors', 'reviving', {
-          seconds: Math.ceil(runner.respawn / practice.match.tickRate),
+          seconds: Math.ceil(hud.respawnTicks / practice.tickRate),
         })
-      : t('survivors', 'health', { current: runner.hp, max: runner.stats.hp });
-    const status = `${health} · ${t('survivors', 'kills', { value: runner.kills })}`;
+      : t('survivors', 'health', { current: hud.hp, max: hud.maxHp });
+    const status = `${health} · ${t('survivors', 'kills', { value: hud.kills })}`;
     if (score.textContent !== status) score.textContent = status;
   }
   return import('../../platform/babylon/survivors/field-view.ts').then(
@@ -497,7 +487,7 @@ function mountField(
           touchX + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'),
           -touchY + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown'),
         );
-        const blend = clock.advance(dt * practice.match.tickRate, active, () => {
+        const blend = clock.advance(dt * practice.tickRate, active, () => {
           previous = practice.position;
           previousHeight = practice.height;
           practice.step({
@@ -518,7 +508,7 @@ function mountField(
         if (hudTick !== practice.tick) {
           hudTick = practice.tick;
           paintHud();
-          audio.update(practice.match, practice.runner.slot);
+          audio.update(practice.combatView, practice.playerSlot);
         }
         skillAim.refresh();
         field.draw(
@@ -530,10 +520,10 @@ function mountField(
           blend,
         );
         drawCombatNumbers(
-          practice.match.healthChanges,
+          practice.combatView.healthChanges,
           practice.tick + blend,
-          practice.runner.slot,
-          practice.match.tickRate,
+          practice.playerSlot,
+          practice.tickRate,
           field.projectHealthChange,
         );
       });

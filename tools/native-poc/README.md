@@ -33,3 +33,31 @@ node tools/native-poc/compare-match.mjs --compare C:\path\to\engine-trace.json
 `--reference`가 출력하는 필드와 배열 순서를 출력 형식으로 사용한다. 각 체크포인트에서 지정한 좌석만 기록한다. 좌표는 마차 기준 미터로 변환해 `x`(가로), `z`(전방), `height`(높이)를 기록한다. 좌표 허용 오차는 0.0001m다. 틱·피격 순서·체력·부활·쿨다운·마차 피해·최종 승패는 정확히 일치해야 한다. 틱 N의 입력은 체크포인트 N을 기록한 뒤, N+1로 진행하기 전에 적용한다.
 
 이 경기로 검증하는 범위는 기록된 버전의 전투 재현이다. 이식할 시점의 최신 규칙, 자유 이동 전장, 각 엔진의 렌더링과 조작감은 별도 플레이 장면으로 검증한다.
+
+## 최신 생존전 코어의 JavaScript 호스트 검증
+
+`check-practice.mjs`는 현재 웹 생존전과 같은 `HeroPractice`와 실제 영웅 정의를 단일 JavaScript 파일로 묶는다. 슬라임과 해머의 교전, 롱샷의 대상 지정 궁극기와 이동 중 공중 스킬을 각각 150틱 실행한다. 원본 TypeScript 결과를 기준으로 틱, 시전과 피격, HP, 쿨다운은 정확히 비교하고 위치와 높이는 0.0001m 오차를 허용한다.
+
+웹 생존전과 검증 코드는 같은 `step(input)`을 사용한다. `previewSkill`과 `previewRepeat`는 월드 지점이나 대상 슬롯에서 조준 결과를 계산하고, 실제 시전은 틱에 적용할 때 다시 판정한다. `releaseControls`는 틱을 진행하지 않고 제트를 해제한다. 검증 기록은 `readSnapshot()`으로 복사하며, 현재 Babylon의 애니메이션과 FX는 별도로 전투 상태를 읽는다.
+
+```powershell
+node tools/native-poc/check-practice.mjs
+
+$quickjs = Join-Path $env:TEMP 'run-and-raid-quickjs-0.32.0'
+npm install --prefix $quickjs --no-save --package-lock=false quickjs-emscripten@0.32.0
+node tools/native-poc/check-practice.mjs --quickjs $quickjs
+```
+
+출력에 표시된 임시 폴더의 `practice.js`를 호스트에서 실행하고 `RaidPracticeProbe.runPracticeTrace()`가 반환하는 Promise를 처리한다. 결과 객체를 JSON으로 저장한 뒤 비교한다.
+
+```powershell
+node tools/native-poc/check-practice.mjs --compare C:\path\to\engine-trace.json
+```
+
+기본 실행은 Node의 격리된 JavaScript 컨텍스트에서 번들을 실행한다. QuickJS 옵션은 별도의 JavaScript 엔진에서도 같은 번들을 검증한다.
+
+### Unity 에디터에서 실행
+
+빈 Unity 프로젝트에 [PuerTS 3.0.2](https://github.com/Tencent/puerts/releases/tag/Unity_v3.0.2)의 Core와 Quickjs 패키지를 추가한다. [에디터 스크립트](unity/RaidPracticeProbe.cs)를 프로젝트의 `Assets/Editor`에 복사한다. PowerShell에서 `RAID_PROBE_BUNDLE`을 생성된 `practice.js`의 절대 경로로, `RAID_PROBE_TRACE`를 기록할 JSON의 절대 경로로 지정한다.
+
+Unity 에디터를 `-batchmode -nographics -quit -projectPath <Unity 프로젝트> -executeMethod RaidPracticeProbe.Run -logFile <로그 파일>`로 실행하고, 생성된 JSON을 `--compare`로 검사한다. Windows Unity 6000.6.0f1 에디터에서 300틱 일치를 확인했다. 이 경로는 전투 시뮬레이션을 실행한다. 패키징과 실제 입력·카메라·애니메이션 연동은 이후 빌드에서 검증한다.

@@ -2,10 +2,13 @@ import { terrainSkillGeometry } from '../combat/combat-terrain.ts';
 import { combatActionFacing, activeCombatAction } from '../combat/combat-facing.ts';
 import { heroDefinition, loadHeroes } from '../heroes/hero-catalog.ts';
 import type { HeroId } from '../heroes/hero-id.ts';
-import { CombatMatch } from '../combat/combat-match.ts';
+import { CombatMatch, type CombatView } from '../combat/combat-match.ts';
 import { createCombatRoster } from '../combat/combat-roster.ts';
 import type { Skill, Team } from '../combat/combat-state.ts';
-import { applyRaidForcedMotion, raidRunnerHeight } from '../raid/movement/runner-motion.ts';
+import { combatantHeight } from '../combat/combatant-height.ts';
+import { canUseCombatSkill } from '../combat/skill-availability.ts';
+import { canPressJump, hasAirJump } from '../raid/movement/air-movement.ts';
+import { applyRaidForcedMotion } from '../raid/movement/runner-motion.ts';
 import { RAID_RULES_VERSION } from '../raid/raid-version.ts';
 import { usesSteering } from '../combat/skill-input.ts';
 import {
@@ -20,7 +23,7 @@ import { slime, slimeSpawn, steerSlime } from './slime.ts';
 export const survivalSkills = ['q', 'w', 'e', 'r'] as const;
 export type SurvivalSkill = (typeof survivalSkills)[number];
 
-interface PracticeInput {
+export interface PracticeInput {
   move: SurvivalPosition;
   aim?: SurvivalPosition;
   target?: SurvivalPosition;
@@ -111,7 +114,7 @@ export class HeroPractice {
           encounter === 'slime'
             ? secondsToTicks(victim.slot ? slime.respawnSeconds : 2, tickRate)
             : Math.min(35, 10 + 5 * Math.max(0, deaths - 1)) * tickRate,
-        height: raidRunnerHeight,
+        height: combatantHeight,
         forceMotion: (runner, attacker, motion) =>
           applyRaidForcedMotion(runner, attacker, motion, terrain),
       },
@@ -131,21 +134,107 @@ export class HeroPractice {
   get hero() {
     return this.runner.hero;
   }
+  get playerSlot() {
+    return this.runner.slot;
+  }
   get position() {
     const { x, z } = this.runner;
     return { x, z };
   }
   get height() {
-    return raidRunnerHeight(this.runner);
+    return combatantHeight(this.runner);
   }
   get tick() {
     return this.match.tick;
+  }
+  get tickRate() {
+    return this.match.tickRate;
+  }
+  get rulesVersion() {
+    return this.match.rulesVersion;
+  }
+  get combatView(): CombatView {
+    return this.match;
   }
   get action() {
     return activeCombatAction(this.match.actions, 0, this.tick);
   }
   get facing() {
     return combatActionFacing(this.runner, this.action) ?? this.runner.yaw;
+  }
+
+  skillRange(slot: Skill) {
+    return this.match.skillRange(this.runner.slot, slot).range;
+  }
+
+  previewSkill(slot: Skill, point: SurvivalPosition | null, target?: number) {
+    return this.match.previewSkill(this.runner.slot, slot, point, target);
+  }
+
+  previewRepeat(slot: Skill) {
+    return this.match.previewRepeat(this.runner.slot, slot);
+  }
+
+  canUseSkill(slot: Skill) {
+    return canUseCombatSkill(this.runner, slot, this.definition.skills[slot]);
+  }
+
+  get usesJet() {
+    return this.runner.jetFuel !== undefined;
+  }
+
+  /** Release held thrust even when a paused host cannot step. */
+  releaseControls() {
+    if (this.usesJet) this.match.jump(this.runner.slot, false);
+  }
+
+  readHud() {
+    const runner = this.runner;
+    return {
+      hp: runner.hp,
+      maxHp: runner.stats.hp,
+      kills: runner.kills,
+      respawnTicks: runner.respawn,
+      shieldMode: runner.heroView.shieldMode,
+      canJump: canPressJump(runner),
+      airJump: hasAirJump(runner),
+      skills: survivalSkills.map((_, index) => {
+        const slot = index as Skill;
+        return {
+          cooldown: runner.cooldowns[slot]!,
+          duration: runner.cooldownDurations[slot]!,
+          available: this.canUseSkill(slot),
+        };
+      }),
+    };
+  }
+
+  /** Copy tick data for engine hosts. The Babylon effects view consumes a richer in-process view. */
+  readSnapshot() {
+    const { healthChanges, runners, tick } = this.combatView;
+    const { action } = this;
+    return {
+      tick,
+      runners: runners.map(({ x, z, hp, kills, cooldowns }) => ({
+        x,
+        z,
+        hp,
+        kills,
+        cooldowns: [...cooldowns],
+      })),
+      height: this.height,
+      damage: this.damage,
+      action: action && {
+        id: action.id,
+        skill: action.skill,
+        tick: action.tick,
+        releaseTick: action.releaseTick,
+        target: action.trackedTarget,
+      },
+      hits: healthChanges
+        .filter((change) => change.tick === tick)
+        .map(({ from, target, amount, skill }) => ({ from, target, amount, skill })),
+    };
   }
 
   step(input: PracticeInput) {
