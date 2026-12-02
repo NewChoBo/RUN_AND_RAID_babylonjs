@@ -20,7 +20,7 @@ import { raidTutorialControls, type RaidTutorialStep } from '#game/raid/tutorial
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import type { RaidPing, RaidRunner } from '#game/raid/raid-view.ts';
 import { createTouchPad } from '../../../ui/touch-pad.ts';
-import { createRaidCombatNumbers } from '../combat-feedback/raid-combat-numbers.ts';
+import { createCombatNumbers } from '../../../ui/combat-numbers.ts';
 import {
   RaidAimPad,
   aimFeedback,
@@ -28,7 +28,7 @@ import {
   type RaidAimFeedback,
 } from '../aim/raid-aim-pad.ts';
 import './raid.css';
-import '../combat-feedback/raid-combat-numbers.css';
+import '../../../ui/styles/combat-numbers.css';
 import '../aim/raid-aim-pad.css';
 import './raid-touch.css';
 import '../../../ui/styles/kill-feed.css';
@@ -61,7 +61,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
   const root = element('section', document.body);
   root.className = 'raid-hud';
   root.hidden = true;
-  const drawCombatNumbers = createRaidCombatNumbers(root);
+  const drawCombatNumbers = createCombatNumbers(root);
   const {
     update: updateScore,
     updateActivity,

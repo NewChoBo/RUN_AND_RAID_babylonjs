@@ -16,6 +16,7 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { arenaTexture } from '#content/raid/catalogs/texture-url.ts';
+import type { HealthChange } from '#game/combat/combat-state.ts';
 import { SURVIVAL_FIELD_SIZE, type SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { raidActionTicks } from '#game/raid/movement/raid-facing.ts';
@@ -34,9 +35,12 @@ import { applyRaidCharacterFinishes } from '../raid/actors/raid-character-finish
 import { placeSourceModel } from '../raid/actors/source-model-size.ts';
 import { createRenderer } from '../rendering/renderer.ts';
 import { observeBattleResolution } from '../rendering/battle-resolution.ts';
+import { createViewportProjection } from '../rendering/viewport-projection.ts';
 
 const cameraOffset = new Vector3(-7, 13, -11);
 const forward = new Vector3(-cameraOffset.x, 0, -cameraOffset.z).normalize();
+const targetCenter = 1.3;
+const targetDiameter = 1.25;
 
 export function fieldDirection(right: number, up: number): SurvivalPosition {
   return { x: forward.z * right + forward.x * up, z: forward.z * up - forward.x * right };
@@ -115,6 +119,7 @@ export async function createSurvivalView(
     scene.skipPointerMovePicking = scene.skipPointerDownPicking = scene.skipPointerUpPicking = true;
     scene.clearColor = new Color4(0.13, 0.18, 0.15, 1);
     const camera = new FreeCamera('field camera', cameraOffset.clone(), scene);
+    const project = createViewportProjection(scene, camera);
     camera.fov = 0.68;
     camera.minZ = 0.2;
     camera.maxZ = 100;
@@ -235,7 +240,7 @@ export async function createSurvivalView(
           stands[slot] = stand;
           face = MeshBuilder.CreateSphere(
             'practice target',
-            { diameter: 1.25, segments: 12 },
+            { diameter: targetDiameter, segments: 12 },
             scene,
           );
           face.scaling.z = 0.42;
@@ -243,7 +248,7 @@ export async function createSurvivalView(
           targetBodies.push({ target: slot, meshes: [face] });
         }
         stands[slot]!.position.set(runner.x, 0.7, runner.z);
-        face.position.set(runner.x, 1.3, runner.z);
+        face.position.set(runner.x, targetCenter, runner.z);
         face.material = practice.match.healthChanges.some(
           ({ tick, target, amount }) => target === slot && amount < 0 && practice.tick - tick < 6,
         )
@@ -259,6 +264,13 @@ export async function createSurvivalView(
     }
     return {
       draw,
+      projectHealthChange: (change: HealthChange) => {
+        const headHeight =
+          change.target === practice.runner.slot
+            ? size.y * rig.scaling.y
+            : targetCenter + targetDiameter / 2;
+        return project(change.x, change.elevation + headHeight, change.z);
+      },
       fieldDirection,
       aimAt,
       showAim,

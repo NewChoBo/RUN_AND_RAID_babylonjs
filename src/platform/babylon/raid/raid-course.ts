@@ -2,7 +2,6 @@ import {
   Color3,
   Color4,
   FreeCamera,
-  Matrix,
   MeshBuilder,
   Scene,
   Vector3,
@@ -28,6 +27,7 @@ import { createRaidTeamPings } from '../../../features/raid/ping/raid-team-pings
 import { createRunnerBearings } from '../../../features/raid/battle/raid-runner-bearings.ts';
 import { RAID_RUNNER_SCALE } from './actors/hero-appearance.ts';
 import { createRenderer } from '../rendering/renderer.ts';
+import { createViewportProjection } from '../rendering/viewport-projection.ts';
 import { observeBattleResolution } from '../rendering/battle-resolution.ts';
 import { observeGraphicsSettings } from '../../browser/device/battle-settings.ts';
 import { createRaidSunShadows } from './arena/raid-sun-shadows.ts';
@@ -176,8 +176,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   }
   await scene.whenReadyAsync();
   const look = new Vector3();
-  const impact = new Vector3();
-  const projected = new Vector3();
+  const project = createViewportProjection(scene, camera);
   let displayedView: RaidView | undefined;
   let practiceDummy: ReturnType<typeof createRaidTrainingDummy> | undefined;
   let trainingGallery: ReturnType<typeof createRaidTrainingGallery> | undefined;
@@ -192,7 +191,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
         ? displayedView?.runners[change.target]
         : undefined;
     if (recipient?.respawn) return null;
-    impact.set(
+    return project(
       recipient?.x ?? change.x,
       (recipient ? raidRunnerHeight(recipient) : change.elevation) +
         (typeof change.target === 'number'
@@ -200,16 +199,6 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
           : 3.75),
       recipient?.z ?? change.z,
     );
-    // Project into the normalized canvas viewport, independently of the drawing-buffer density.
-    Vector3.ProjectToRef(
-      impact,
-      Matrix.IdentityReadOnly,
-      scene.getTransformMatrix(),
-      camera.viewport,
-      projected,
-    );
-    const { x, y, z } = projected;
-    return z >= 0 && z <= 1 && x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null;
   }
   let displayedMatch: RaidView | undefined;
   function actorFor(hero: RaidHero) {

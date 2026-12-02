@@ -346,6 +346,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
       match.healthChanges,
       match.tick + elapsedTicks,
       slot,
+      match.tickRate,
       course.projectHealthChange,
     );
     hud.updateEnding(match, slot, elapsedTicks);
@@ -985,6 +986,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
       match.healthChanges,
       match.tick + subtick,
       slot,
+      match.tickRate,
       course.projectHealthChange,
     );
   }

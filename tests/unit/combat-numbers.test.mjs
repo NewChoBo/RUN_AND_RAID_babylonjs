@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createRaidCombatNumbers } from '../../src/features/raid/combat-feedback/raid-combat-numbers.ts';
+import { createCombatNumbers } from '../../src/ui/combat-numbers.ts';
 
 test('damage numbers use elemental hit cues, mitigation school and an independent incoming sign', (t) => {
   function node() {
@@ -10,6 +10,10 @@ test('damage numbers use elemental hit cues, mitigation school and an independen
       attributes: {},
       style: { setProperty() {} },
       append(...children) {
+        for (const child of children) {
+          if (typeof child === 'object')
+            child.remove = () => this.children.splice(this.children.indexOf(child), 1);
+        }
         this.children.push(...children);
       },
       replaceChildren() {
@@ -30,7 +34,7 @@ test('damage numbers use elemental hit cues, mitigation school and an independen
     else delete globalThis.document;
   });
   const parent = node();
-  const draw = createRaidCombatNumbers(parent);
+  const draw = createCombatNumbers(parent);
   const base = { from: 0, target: 2, tick: 10, amount: -23, x: 0, z: 0, elevation: 0 };
   draw(
     [
@@ -45,6 +49,7 @@ test('damage numbers use elemental hit cues, mitigation school and an independen
     ],
     10,
     0,
+    30,
     () => ({ x: 0.5, y: 0.5 }),
   );
   const labels = parent.children[0].children;
@@ -66,4 +71,14 @@ test('damage numbers use elemental hit cues, mitigation school and an independen
     dealt.map((label) => label.children[0].children[0].attributes.href),
     ['#ui-damage-ice', '#ui-damage-poison', '#ui-damage-fire', '#ui-kill', '#ui-damage-magic'],
   );
+
+  const delayed = [{ ...base, visual: 'physical', displayTick: 20 }];
+  const project = () => ({ x: 0.5, y: 0.5 });
+  draw(delayed, 19, 0, 60, project);
+  assert.equal(labels.length, 0);
+  draw(delayed, 79.5, 0, 60, project);
+  assert.equal(labels.length, 1);
+  assert.ok(Number(labels[0].style.opacity) > 0);
+  draw(delayed, 80, 0, 60, project);
+  assert.equal(labels.length, 0);
 });

@@ -1,4 +1,5 @@
 import './survival-field.css';
+import '../../ui/styles/combat-numbers.css';
 import '../raid/aim/raid-aim-pad.css';
 import { survivalText as t } from '#content/locales/survivors.ts';
 import { raidText } from '#content/locales/run-and-raid.ts';
@@ -26,6 +27,7 @@ import {
 import { devicePreferences } from '../../platform/browser/device/preferences.ts';
 import { battleIconIndex, setSkillIcon } from '../raid/characters/presentation/raid-skill-icon.ts';
 import type { createSurvivalView } from '../../platform/babylon/survivors/field-view.ts';
+import { createCombatNumbers } from '../../ui/combat-numbers.ts';
 import { element, uiButton } from '../../ui/elements.ts';
 import {
   bindCombatTap,
@@ -143,6 +145,7 @@ function mountField(
   const title = uiText('experimentOpenField');
   screen.setAttribute('aria-label', title);
   const canvas = element('canvas', screen);
+  const drawCombatNumbers = createCombatNumbers(screen);
   canvas.setAttribute('aria-label', t('field'));
   const toolbar = element('header', screen);
   toolbar.className = 'survival-field-toolbar ui-surface';
@@ -518,6 +521,13 @@ function mountField(
           motionTime,
           dt,
           blend,
+        );
+        drawCombatNumbers(
+          practice.match.healthChanges,
+          practice.tick + blend,
+          practice.runner.slot,
+          practice.match.tickRate,
+          field.projectHealthChange,
         );
       });
       field.draw(previous, { x: 0, z: 0 }, previousHeight, 0, 0, 0);

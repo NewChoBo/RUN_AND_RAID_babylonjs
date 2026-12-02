@@ -84,6 +84,7 @@ export function createRaidPlayback(
       match.healthChanges,
       match.tick + (match.result ? endingTicks : fraction),
       viewSlot,
+      match.tickRate,
       course.projectHealthChange,
     );
     if (lastHudTick !== match.tick) {

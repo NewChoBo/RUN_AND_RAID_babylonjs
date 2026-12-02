@@ -1,8 +1,7 @@
-import type { RaidHealthChange } from '#game/raid/raid-view.ts';
-import { RAID_HZ } from '#game/raid/raid-rules.ts';
-import { uiIcon } from '../../../ui/icons.ts';
+import type { HealthChange } from '#game/combat/combat-state.ts';
+import { uiIcon } from './icons.ts';
 
-function numberDamageType({ visual, school }: RaidHealthChange) {
+function numberDamageType({ visual, school }: HealthChange) {
   switch (visual) {
     case 'fire':
     case 'ice':
@@ -15,18 +14,19 @@ function numberDamageType({ visual, school }: RaidHealthChange) {
 }
 
 /** Each label lives for one simulation second, including when several ticks are replayed per frame. */
-export function createRaidCombatNumbers(parent: HTMLElement) {
+export function createCombatNumbers(parent: HTMLElement) {
   const layer = document.createElement('div');
-  layer.className = 'raid-combat-numbers';
+  layer.className = 'combat-numbers';
   layer.setAttribute('aria-hidden', 'true');
   parent.append(layer);
-  const labels = new Map<RaidHealthChange, HTMLSpanElement>();
+  const labels = new Map<HealthChange, HTMLSpanElement>();
   let viewpoint: number | undefined;
   return function draw(
-    changes: readonly RaidHealthChange[],
+    changes: readonly HealthChange[],
     tick: number,
     slot: number,
-    project: (change: RaidHealthChange) => { x: number; y: number } | null,
+    tickRate: number,
+    project: (change: HealthChange) => { x: number; y: number } | null,
   ) {
     if (viewpoint !== slot) {
       viewpoint = slot;
@@ -34,17 +34,19 @@ export function createRaidCombatNumbers(parent: HTMLElement) {
       labels.clear();
     }
     for (const [change, label] of labels) {
-      if (changes.includes(change)) continue;
+      if (changes.includes(change) && tick < (change.displayTick ?? change.tick) + tickRate)
+        continue;
       label.remove();
       labels.delete(change);
     }
     if (!changes.length) return;
-    const stacks = new Map<RaidHealthChange['target'], number>();
+    const stacks = new Map<HealthChange['target'], number>();
     for (let i = changes.length - 1; i >= 0; i--) {
       const change = changes[i]!;
       if (!change.amount) continue;
       const displayTick = change.displayTick ?? change.tick;
-      if (tick < displayTick) continue;
+      const age = (tick - displayTick) / tickRate;
+      if (age < 0 || age >= 1) continue;
       if (change.from !== slot && change.target !== slot) continue;
       const anchor = project(change);
       let label = labels.get(change);
@@ -73,7 +75,6 @@ export function createRaidCombatNumbers(parent: HTMLElement) {
         labels.set(change, label);
       }
       label.hidden = false;
-      const age = Math.min(1, Math.max(0, (tick - displayTick) / RAID_HZ));
       const row = stacks.get(change.target) ?? 0;
       stacks.set(change.target, row + 1);
       label.style.left = anchor.x * 100 + '%';

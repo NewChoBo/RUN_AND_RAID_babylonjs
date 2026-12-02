@@ -1,10 +1,10 @@
-.raid-combat-numbers {
+.combat-numbers {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
 }
-.raid-combat-numbers > span {
+.combat-numbers > span {
   position: absolute;
   display: inline-flex;
   align-items: center;
@@ -17,36 +17,36 @@
   text-shadow: 0 2px 3px #181214;
   transform: translate(-50%, calc(-100% + var(--row) + var(--rise)));
 }
-.raid-combat-numbers .ui-icon {
+.combat-numbers .ui-icon {
   width: 0.76em;
   height: 0.76em;
   margin-inline-end: 0.05em;
   filter: drop-shadow(0 1px 1px #16141c);
 }
-.raid-combat-numbers .taken b {
+.combat-numbers .taken b {
   color: #ff919b;
   font-weight: inherit;
 }
-.raid-combat-numbers [data-damage='magic'] {
+.combat-numbers [data-damage='magic'] {
   color: #dabcff;
 }
-.raid-combat-numbers [data-damage='fire'] {
+.combat-numbers [data-damage='fire'] {
   color: #ff9e71;
 }
-.raid-combat-numbers [data-damage='ice'] {
+.combat-numbers [data-damage='ice'] {
   color: #9beaff;
 }
-.raid-combat-numbers [data-damage='poison'] {
+.combat-numbers [data-damage='poison'] {
   color: #c4ef79;
 }
-.raid-combat-numbers [data-damage='lightning'] {
+.combat-numbers [data-damage='lightning'] {
   color: #a1b6ff;
 }
-.raid-combat-numbers .heal {
+.combat-numbers .heal {
   color: #88ffaf;
 }
 @media (prefers-reduced-motion: reduce) {
-  .raid-combat-numbers > span {
+  .combat-numbers > span {
     transform: translate(-50%, calc(-100% + var(--row)));
   }
 }
