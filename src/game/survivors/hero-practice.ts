@@ -40,20 +40,21 @@ export async function createHeroPractice(hero: RaidHero) {
 }
 
 export class HeroPractice {
-  readonly hero: RaidHero;
   readonly match: RaidMatch;
   readonly definition;
   damage = 0;
   jumpTick = 0;
 
   constructor(hero: RaidHero) {
-    this.hero = hero;
     this.definition = raidHeroDefinition(hero);
     this.match = RaidMatch.combatPractice(hero, terrain, targets);
   }
 
   get runner() {
     return this.match.runners[0]!;
+  }
+  get hero() {
+    return this.runner.hero;
   }
   get position() {
     const { x, z } = this.runner;

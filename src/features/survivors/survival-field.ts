@@ -89,17 +89,20 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
         status.textContent = t('loading');
         try {
           const practice = await createHeroPractice(hero);
-          if (controller.signal.aborted) return;
-          picker.hidden = true;
-          mountField(controller.signal, exit, practice, () => {
+          controller.signal.throwIfAborted();
+          const showField = await mountField(controller.signal, exit, practice, () => {
             controller.abort();
             session = undefined;
             picker.hidden = roster.inert = false;
             status.textContent = '';
             button.focus({ preventScroll: true });
           });
+          controller.signal.throwIfAborted();
+          picker.hidden = true;
+          showField();
         } catch (error) {
           if (controller.signal.aborted) return;
+          controller.abort();
           console.error(error);
           session = undefined;
           picker.hidden = roster.inert = false;
@@ -134,6 +137,9 @@ function mountField(
 ) {
   const screen = element('main', document.body);
   screen.className = 'survival-field';
+  screen.inert = true;
+  screen.style.visibility = 'hidden';
+  signal.addEventListener('abort', () => screen.remove(), { once: true });
   const title = uiText('experimentOpenField');
   screen.setAttribute('aria-label', title);
   const canvas = element('canvas', screen);
@@ -145,8 +151,6 @@ function mountField(
   toolbar.append(uiButton(raidText(practice.hero), { action: changeHero, variant: 'compact' }));
   element('span', toolbar, t('keyboard')).className = 'survival-field-keys';
   element('span', toolbar, t('mouse')).className = 'survival-field-keys';
-  const status = element('output', screen, t('loading'));
-  status.className = 'survival-field-status ui-surface';
   const keys = new Set<string>();
   const aimKeys = new Set<string>();
   let touchX = 0;
@@ -435,21 +439,18 @@ function mountField(
     'abort',
     () => {
       clearInput();
-      screen.remove();
     },
     { once: true },
   );
-  void import('../../platform/babylon/survivors/field-view.ts')
-    .then(async ({ createSurvivalView, fieldDirection }) => {
-      if (signal.aborted) return;
-      const field = await createSurvivalView(canvas, signal, practice.hero);
-      if (signal.aborted) return;
+  return import('../../platform/babylon/survivors/field-view.ts').then(
+    async ({ createSurvivalView, fieldDirection }) => {
+      signal.throwIfAborted();
+      const field = await createSurvivalView(canvas, signal, practice);
+      signal.throwIfAborted();
       view = field;
-      status.hidden = true;
       touch.pad.hidden = false;
       aim.pad.hidden = false;
       actions.hidden = false;
-      canvas.focus({ preventScroll: true });
       const resize = new ResizeObserver(field.resize);
       resize.observe(canvas);
       signal.addEventListener('abort', () => resize.disconnect(), { once: true });
@@ -513,14 +514,14 @@ function mountField(
           previousHeight + (practice.height - previousHeight) * blend,
           motionTime,
           dt,
-          practice,
         );
       });
-    })
-    .catch((error: unknown) => {
-      if (signal.aborted) return;
-      console.error(error);
-      status.textContent = t('error');
-      status.setAttribute('role', 'alert');
-    });
+      field.draw(previous, { x: 0, z: 0 }, previousHeight, 0, 0);
+      return () => {
+        screen.inert = false;
+        screen.style.removeProperty('visibility');
+        canvas.focus({ preventScroll: true });
+      };
+    },
+  );
 }

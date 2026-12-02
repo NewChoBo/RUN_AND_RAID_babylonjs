@@ -21,7 +21,6 @@ import {
   SURVIVAL_TICK_RATE,
   type SurvivalPosition,
 } from '#game/survivors/field-movement.ts';
-import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { raidActionTicks } from '#game/raid/movement/raid-facing.ts';
 import { createRaidEffects } from '../raid/effects/raid-effects.ts';
@@ -102,8 +101,9 @@ function createTerrain(scene: Scene) {
 export async function createSurvivalView(
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
-  hero: HeroId,
+  practice: HeroPractice,
 ) {
+  const hero = practice.hero;
   const engine = await createRenderer(canvas, new URLSearchParams(location.search), {
     antialias: true,
   });
@@ -195,7 +195,6 @@ export async function createSurvivalView(
       height: number,
       seconds: number,
       dt: number,
-      practice: HeroPractice,
     ) {
       rig.position.set(position.x, height, position.z);
       shadow.position.set(position.x, 0.015, position.z);

@@ -27,12 +27,6 @@
   gap: 0.7em;
   padding: 4px 10px 4px 4px;
 }
-.survival-field-status {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  transform: translate(-50%, -50%);
-  padding: 0.75rem 1rem;
-}
 .survival-hero-picker {
   position: absolute;
   inset: max(8px, var(--safe-top)) max(8px, var(--safe-right)) max(8px, var(--safe-bottom))
