@@ -1,8 +1,8 @@
-import { raidRespawnProtected, type RaidRunner } from '#game/raid/raid-view.ts';
+import { respawnProtected, type CombatantView } from '#game/combat/combat-state.ts';
 
 // Original footage shows divisions. The unit here uses restoration HP.
 export const HP_PER_SEGMENT = 25;
-export function healthMeter(runner: RaidRunner, tick: number) {
+export function healthMeter(runner: CombatantView, tick: number) {
   const alive = !runner.respawn && runner.hp > 0;
   const shield =
     alive && runner.barrier && runner.barrier.until > tick && runner.barrier.amount > 0
@@ -15,7 +15,7 @@ export function healthMeter(runner: RaidRunner, tick: number) {
     barrier,
     total: hp + barrier,
     max: runner.stats.hp + (shield?.capacity ?? barrier),
-    invulnerable: alive && raidRespawnProtected(runner, tick),
+    invulnerable: alive && respawnProtected(runner, tick),
     reducedDamage: alive && runner.shield > 0,
     guarding: alive && (runner.heroView.guardUntil ?? 0) > tick,
   };

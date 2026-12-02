@@ -1,7 +1,5 @@
-import {
-  healthMeter,
-  healthMeterPainter,
-} from '../../../../features/raid/combat-feedback/raid-health-meter.ts';
+import { healthMeter } from '../../../../ui/combat-health-meter.ts';
+import { combatHealthBarSize, createCombatHealthBar } from '../../actors/combat-health-bar.ts';
 import { createHeroAttachments } from '../../actors/hero-attachments.ts';
 import { createSwordAfterimage } from '../../effects/sword-afterimage.ts';
 import { heroKit } from '#game/raid/heroes/hero-id.ts';
@@ -19,9 +17,6 @@ import { equipFallbackHero } from '../../actors/hero-equipment.ts';
 import { createContactShadow } from '../../rendering/contact-shadow.ts';
 import type { SunShadows } from '../../rendering/sun-shadows.ts';
 import {
-  Color3,
-  DynamicTexture,
-  Mesh,
   LoadAssetContainerAsync,
   MeshBuilder,
   type StandardMaterial,
@@ -206,32 +201,14 @@ export function createRaidActor(
     shadowMat,
     sunShadows,
   );
-  const barSize = { width: 1.48, height: 0.22 };
-  const bar = MeshBuilder.CreatePlane(hero + ' health', barSize, scene);
-  bar.parent = root;
-  bar.billboardMode = Mesh.BILLBOARDMODE_ALL;
   const defaultBarHeight = (art.barHeight ?? 2.2) * HERO_BODY_SCALE;
-  bar.position.y = defaultBarHeight;
-  const texture = new DynamicTexture(
-    hero + ' health meter',
-    { width: 256, height: 32 },
-    scene,
-    false,
-  );
-  texture.hasAlpha = true;
-  const material = raidMaterial(scene, hero + ' health meter', '#ffffff');
-  material.diffuseTexture = texture;
-  material.useAlphaFromDiffuseTexture = true;
-  material.disableLighting = true;
-  material.emissiveColor = Color3.White();
-  material.backFaceCulling = false;
-  bar.material = material;
-  const jetFuel = hero === 'hof' ? createRaidJetFuel(bar, barSize) : undefined;
-  const paintHp = healthMeterPainter(texture.getContext(), 256, 32);
+  const healthBar = createCombatHealthBar(scene, root, hero, defaultBarHeight);
+  const bar = healthBar.mesh;
+  const jetFuel = hero === 'hof' ? createRaidJetFuel(bar, combatHealthBarSize) : undefined;
   const protection = createCombatProtection(scene, hero);
   const ward = protection.mesh;
   ward.parent = body;
-  for (const part of [ring, bar, ward]) part.isPickable = false;
+  for (const part of [ring, ward]) part.isPickable = false;
   function hide() {
     sunShadows.setShadowMeshes(root);
     bladeTrail?.hide();
@@ -279,7 +256,6 @@ export function createRaidActor(
       bladeTrail?.hide();
       return;
     }
-    bar.setEnabled(!r.respawn);
     const vitals = healthMeter(r, tick);
     jetFuel?.draw(vitals.hp > 0 ? r.jetFuel : undefined);
     protection.draw(vitals, !corpse);
@@ -289,7 +265,7 @@ export function createRaidActor(
     ring.position.set(x, 0.055, z);
     attachments?.draw(r, now, { x, z }, ring.isEnabled());
     shadow.draw(x, 0.032, z, !concealed);
-    if (paintHp(vitals, r.team === localTeam)) texture.update();
+    healthBar.draw(vitals, r.team === localTeam);
     // Archive models without a death take and the loading capsule tip onto the road.
     body.rotation.x =
       corpse && !motion?.has('death')

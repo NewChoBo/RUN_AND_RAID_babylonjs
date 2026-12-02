@@ -37,7 +37,8 @@ import {
 import { createHeroAttachments } from '../actors/hero-attachments.ts';
 import { createSwordAfterimage } from '../effects/sword-afterimage.ts';
 import { createCombatProtection } from '../effects/barrier.ts';
-import { healthMeter } from '../../../features/raid/combat-feedback/raid-health-meter.ts';
+import { healthMeter } from '../../../ui/combat-health-meter.ts';
+import { createCombatHealthBar } from '../actors/combat-health-bar.ts';
 import { HERO_RIG_SCALE, HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
 import { equipFallbackHero } from '../actors/hero-equipment.ts';
 import { heroModelSource } from '../actors/hero-model-source.ts';
@@ -176,6 +177,9 @@ export async function createSurvivalView(
     const attachments = createHeroAttachments(scene, hero, actor);
     const protection = createCombatProtection(scene, hero);
     const wardHeight = protection.mesh.position.y;
+    const playerHeadHeight = size.y * rig.scaling.y;
+    const playerBarHeight = playerHeadHeight + 0.31;
+    const healthBar = createCombatHealthBar(scene, actor, hero, playerBarHeight);
     const ink = new StandardMaterial('shadow', scene);
     ink.diffuseColor = Color3.FromHexString('#152016');
     ink.disableLighting = true;
@@ -207,7 +211,7 @@ export async function createSurvivalView(
       actorPosition: (runner, ticks) => practice.match.positionAfter(runner, ticks),
       hasBladeTrail: (id) => id === hero && !!bladeTrail,
       rigFor: (slot) => (slot === 0 ? rig : undefined),
-      barHeight: (slot) => (slot === 0 ? size.y * rig.scaling.y : enemyHeadHeight),
+      barHeight: (slot) => (slot === 0 ? playerHeadHeight : enemyHeadHeight),
     });
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const identity = Matrix.Identity();
@@ -245,7 +249,9 @@ export async function createSurvivalView(
       else shadow.draw(position.x, 0.015, position.z);
       attachments?.draw(runner, practice.tick + subtick, position, !runner.respawn);
       protection.mesh.position.set(position.x, height + wardHeight, position.z);
-      protection.draw(healthMeter(runner, practice.tick));
+      const vitals = healthMeter(runner, practice.tick);
+      protection.draw(vitals);
+      healthBar.draw(vitals, true);
       const frame = combatMotion.resolve(motion, runner, practice.match.actions, {
         tick: practice.tick,
         subtick,
@@ -316,9 +322,9 @@ export async function createSurvivalView(
     return {
       draw,
       projectHealthChange: (change: HealthChange) => {
-        const headHeight =
-          change.target === practice.runner.slot ? size.y * rig.scaling.y : enemyHeadHeight;
-        return project(change.x, change.elevation + headHeight, change.z);
+        const barHeight =
+          change.target === practice.runner.slot ? playerBarHeight : enemyHeadHeight;
+        return project(change.x, change.elevation + barHeight + 0.25, change.z);
       },
       fieldDirection,
       aimAt,

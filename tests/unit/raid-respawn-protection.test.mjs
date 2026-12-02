@@ -9,7 +9,7 @@ import {
 import {
   healthMeter,
   healthMeterPainter,
-} from '../../src/features/raid/combat-feedback/raid-health-meter.ts';
+} from '../../src/ui/combat-health-meter.ts';
 
 function arena(heroes) {
   const match = new RaidMatch(heroes);

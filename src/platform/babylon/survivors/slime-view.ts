@@ -1,7 +1,6 @@
 import {
   Color3,
   LoadAssetContainerAsync,
-  Mesh,
   MeshBuilder,
   StandardMaterial,
   TransformNode,
@@ -12,6 +11,8 @@ import { slime, slimeAttack } from '#game/survivors/slime.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import { secondsToTicks } from '#game/session/tick-time.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
+import { healthMeter } from '../../../ui/combat-health-meter.ts';
+import { createCombatHealthBar } from '../actors/combat-health-bar.ts';
 
 export const slimeHeadHeight = 1.5;
 // GreenBlob reaches maximum forward extension on the seventh frame of Bite_Front.
@@ -51,7 +52,6 @@ export async function createSlimeView(scene: Scene, match: CombatMatch, signal: 
     return paint;
   }
   const warning = material('slime windup', '#ffac4d');
-  const meterBackground = material('slime health background', '#142822');
   const tell = MeshBuilder.CreateTorus(
     'slime melee warning',
     { diameter: 2 * slime.reach, thickness: 0.045, tessellation: 48 },
@@ -59,19 +59,10 @@ export async function createSlimeView(scene: Scene, match: CombatMatch, signal: 
   );
   tell.material = warning;
   tell.isPickable = false;
-  const meter = new TransformNode('slime health', scene);
-  meter.position.y = slimeHeadHeight;
-  meter.parent = root;
-  meter.billboardMode = Mesh.BILLBOARDMODE_ALL;
-  const track = MeshBuilder.CreatePlane('slime health track', { width: 1.1, height: 0.11 }, scene);
-  track.material = meterBackground;
-  track.parent = meter;
-  track.isPickable = false;
-  const fill = MeshBuilder.CreatePlane('slime health fill', { width: 1.03, height: 0.065 }, scene);
-  fill.material = warning;
-  fill.position.z = -0.015;
-  fill.parent = meter;
-  fill.isPickable = false;
+  const healthBar = createCombatHealthBar(scene, root, 'slime', slimeHeadHeight, {
+    width: 1.1,
+    height: 0.16,
+  });
 
   return {
     root,
@@ -83,7 +74,7 @@ export async function createSlimeView(scene: Scene, match: CombatMatch, signal: 
       const deathSeconds = (respawnTicks - enemy.respawn + subtick) / match.tickRate;
       const dying = !alive && deathSeconds < deathLength;
       root.setEnabled(alive || dying);
-      meter.setEnabled(alive);
+      healthBar.draw(healthMeter(enemy, match.tick), false);
       const attack = slimeAttack(match, enemy.slot);
       const release = attack?.releaseTick ?? -Infinity;
       const charging = alive && attack !== undefined && clock < release;
@@ -112,9 +103,6 @@ export async function createSlimeView(scene: Scene, match: CombatMatch, signal: 
           reducedMotion ? 0 : clock / match.tickRate,
           dt,
         );
-      const health = enemy.hp / enemy.stats.hp;
-      fill.scaling.x = health;
-      fill.position.x = (health - 1) * 0.515;
     },
   };
 }
