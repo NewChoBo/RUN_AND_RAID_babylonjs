@@ -4,7 +4,7 @@ import {
   isOriginalRaidHero,
   type RaidHero,
 } from '../heroes/hero-id.ts';
-import { battleOutfit } from '#content/raid/catalogs/battle-outfits.ts';
+import { battleOutfit } from '#content/characters/catalogs/battle-outfits.ts';
 import {
   draftSkinOption,
   hasDraftCatalog,

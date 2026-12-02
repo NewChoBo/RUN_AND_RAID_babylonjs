@@ -1,4 +1,4 @@
-import { slow } from '../../raid/combat/raid-control.ts';
+import { slow } from '../../combat/crowd-control.ts';
 import { field, projectile } from '../../combat/skill-effects.ts';
 import type {
   AerialVolleySkill,

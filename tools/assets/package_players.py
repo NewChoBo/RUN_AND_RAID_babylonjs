@@ -106,7 +106,7 @@ def main(timeline=None, selected=()):
         raise ValueError(f"Unknown Player groups: {sorted(unknown)}")
     if timeline:
         package_fbx(groups, work, timeline)
-    manifest = ROOT / "src/content/raid/catalogs/published-outfits.json"
+    manifest = ROOT / "src/content/characters/catalogs/published-outfits.json"
     approved = read_json(manifest)
     if len({outfit_name(i["group"], i["skin"]) for i in approved}) != len(approved):
         raise ValueError("Duplicate published outfit filename")

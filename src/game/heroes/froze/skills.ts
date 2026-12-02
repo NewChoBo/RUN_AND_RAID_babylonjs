@@ -1,5 +1,5 @@
-import { slow, stun } from '../../raid/combat/raid-control.ts';
-import type { RaidRunner, Skill } from '../../raid/raid-view.ts';
+import { slow, stun } from '../../combat/crowd-control.ts';
+import type { CombatantView, Skill } from '../../combat/combat-state.ts';
 import { noAttack } from '../../combat/attack-rule.ts';
 import { sweep } from '../../combat/skill-effects.ts';
 import type { HeroSkill } from '../../combat/skill-rule.ts';
@@ -7,7 +7,7 @@ import type { Frostbite } from './frostbite.ts';
 import { frozeTuning } from './tuning.ts';
 
 const { passive, q, w, e, r } = frozeTuning;
-const hasCrystals = (skill: Skill) => (runner: RaidRunner) =>
+const hasCrystals = (skill: Skill) => (runner: CombatantView) =>
   (runner.heroView.iceCrystals ?? 0) >= passive.crystalCost[skill];
 
 export const frozeSkills = {

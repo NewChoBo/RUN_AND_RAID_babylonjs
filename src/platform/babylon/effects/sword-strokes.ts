@@ -1,6 +1,6 @@
 import { RawTexture, Texture, type Scene } from '@babylonjs/core';
-import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
-import type { RaidAction } from '#game/raid/raid-view.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
+import type { CombatAction } from '#game/combat/combat-state.ts';
 
 // Stops run from the hilt side of the swept blade to its tip.
 type InkStop = readonly [position: number, rgb: number, opacity: number];
@@ -60,7 +60,7 @@ const unboundSword: SwordStroke = {
   extension: 0.85,
 };
 
-export function swordStroke(hero: RaidHero, skill: RaidAction['skill'], empowered: boolean) {
+export function swordStroke(hero: HeroId, skill: CombatAction['skill'], empowered: boolean) {
   if (hero === 'kali' && skill === 0) return shadowStrike;
   if (hero === 'kaiken' && skill === 2) return fullMoon;
   if (hero === 'rildin' && empowered) return unboundSword;

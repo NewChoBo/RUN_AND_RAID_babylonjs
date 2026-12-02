@@ -1,4 +1,4 @@
-import { chartStats } from '#content/raid/balance/base-stats.ts';
+import { chartStats } from '#content/combat/hero-stats.ts';
 import type { HeroStats } from '../hero-definition.ts';
 
 export const hammerTuning = {

@@ -1,5 +1,5 @@
 import { orbDurationSeconds, stats } from './tuning.ts';
-import { silence, slow } from '../../raid/combat/raid-control.ts';
+import { silence, slow } from '../../combat/crowd-control.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type HeroView } from '../hero-definition.ts';
 
@@ -22,6 +22,7 @@ class Alice implements HeroEvents {
   }
   onTimersAdvanced(combat: HeroCombat) {
     if (this.orb.remaining && --this.orb.remaining % combat.tickRate === 0) {
+      combat.recordAreaImpact(3, combat.self, orbArea.radius);
       for (const enemy of combat.damageTargets(combat.self, orbArea.radius))
         combat.strike(enemy, { powerScale: 1.4, recurring: true }, 3);
       for (const ally of combat.allies(combat.self, orbArea.radius)) combat.heal(ally, 12);

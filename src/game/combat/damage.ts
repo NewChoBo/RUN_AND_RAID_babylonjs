@@ -1,3 +1,11 @@
+export type DamageSchool = 'physical' | 'magic';
+export interface DefenseModifiers {
+  readonly armor?: number;
+  readonly magicResistance?: number;
+  readonly magicPenetrationPercent?: number;
+  readonly armorPenetrationPercent?: number;
+}
+
 const ratingFromPercent = (percent: number) => (100 * percent) / (100 - percent);
 
 export function defensePercentWithBonus(basePercent: number, bonus: number) {

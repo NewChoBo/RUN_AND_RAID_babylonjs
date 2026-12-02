@@ -1,21 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Mesh, MeshBuilder, NullEngine, Scene, TransformNode } from '@babylonjs/core';
-import { placeSourceModel } from '../../src/platform/babylon/raid/actors/source-model-size.ts';
+import { AssetContainer, Mesh, MeshBuilder, NullEngine, Scene, TransformNode } from '@babylonjs/core';
+import { equipFallbackHero } from '../../src/platform/babylon/actors/hero-equipment.ts';
+import { placeSourceModel } from '../../src/platform/babylon/actors/source-model-size.ts';
 import {
-  RAID_RIG_SCALE,
-  RAID_RUNNER_SCALE,
-} from '../../src/platform/babylon/raid/actors/hero-appearance.ts';
+  HERO_RIG_SCALE,
+  HERO_BODY_SCALE,
+} from '../../src/platform/babylon/actors/hero-appearance.ts';
 
 test('the course preserves Player body and equipment dimensions across runners and outfits', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const runner = new TransformNode('runner', scene);
-  runner.scaling.setAll(RAID_RUNNER_SCALE);
+  runner.scaling.setAll(HERO_BODY_SCALE);
   const rig = new TransformNode('facing', scene);
   rig.parent = runner;
-  rig.scaling.setAll(RAID_RIG_SCALE);
+  rig.scaling.setAll(HERO_RIG_SCALE);
   for (const [id, height, width, factor] of [
     ['kaiken/default', 1.9337, 1.2, 1],
     ['magnus/default', 2.6969, 3.4, 1],
@@ -37,7 +38,27 @@ test('the course preserves Player body and equipment dimensions across runners a
     close(min.y, 0);
     close(max.y, height * factor);
     close(max.x - min.x, width * factor);
-    close(size.y * RAID_RIG_SCALE * RAID_RUNNER_SCALE, max.y);
+    close(size.y * HERO_RIG_SCALE * HERO_BODY_SCALE, max.y);
     assert.ok(root.scaling.z < 0);
   }
+});
+
+test('fallback weapons follow their hand sockets and remain owned by the model', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const rig = new TransformNode('hero', scene);
+  const model = new AssetContainer(scene);
+  equipFallbackHero(model, 'hammer', rig);
+  assert.equal(model.meshes.length, 0);
+
+  const socket = new TransformNode('handslot.r', scene);
+  socket.parent = rig;
+  model.transformNodes.push(socket);
+  equipFallbackHero(model, 'hammer', rig);
+  assert.equal(model.meshes.find((mesh) => mesh.name === 'hammer haft')?.parent, socket);
+  assert.ok(model.meshes.some((mesh) => mesh.name === 'warhammer head'));
+  assert.ok(model.materials.length > 0);
+  model.dispose();
+  assert.equal(scene.getMeshByName('warhammer head'), null);
 });

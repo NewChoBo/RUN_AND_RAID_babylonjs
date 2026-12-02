@@ -1,5 +1,5 @@
 import { Color3, Mesh, VertexData, type Scene } from '@babylonjs/core';
-import type { RaidPoint } from '#game/raid/raid-view.ts';
+import type { CombatPoint } from '#game/combat/combat-state.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 
 const art = { liftMetres: 0.024, diameterMetres: 3.8, spreadTicks: 10, opacity: 0.62 };
@@ -47,7 +47,7 @@ export function createRaidStatusGround(scene: Scene) {
   let previous = '';
   let startedAt: number | undefined;
   return {
-    draw(point: RaidPoint, colors: readonly string[], now: number, still: boolean) {
+    draw(point: CombatPoint, colors: readonly string[], now: number, still: boolean) {
       const key = colors.join();
       if (key !== previous) paintSectors(mesh, colors);
       if (key !== previous || startedAt === undefined || now < startedAt) startedAt = now;

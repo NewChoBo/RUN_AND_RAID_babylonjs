@@ -42,6 +42,7 @@ test('Poison arms the next landed basic and ticks three times after contact', ()
   assert.equal(m.damage[0], 0);
   r.basic = 0;
   m.step();
+  advance(m, m.actions.findLast((cue) => cue.slot === 0 && cue.skill === 'basic').releaseTick - m.tick);
   r.basic = 1000;
   assert.equal(r.heroView.poisonArmed, false);
   assert.equal(r.heroView.comboPoints, 1);
@@ -91,16 +92,18 @@ test('three different skill hits empower one basic, then start a fresh combo', (
   assert.ok(m.cast(0, 0));
   assert.ok(m.cast(0, 1));
   assert.ok(m.cast(0, 2, 'wagon'));
-  r.basic = 0;
-  m.step();
+  const landedBasic = () => {
+    r.basic = 0;
+    m.step();
+    advance(m, m.actions.findLast((cue) => cue.slot === 0 && cue.skill === 'basic').releaseTick - m.tick);
+  };
+  landedBasic();
   assert.equal(r.heroView.comboPoints, 3);
   const before = m.damage[0];
-  r.basic = 0;
-  m.step();
+  landedBasic();
   assert.equal(m.damage[0] - before, HEROES.kali.basicAttack + 9);
   assert.equal(r.heroView.comboPoints, 0);
-  r.basic = 0;
-  m.step();
+  landedBasic();
   assert.equal(m.damage[0] - before, 2 * HEROES.kali.basicAttack + 9);
 });
 test('Dark Blades crosses moving rivals once per dash, preserves saved rage and requires three manual releases', () => {
@@ -132,9 +135,10 @@ test('a knockout discards unused Dark Blades and an armed Poison', () => {
   const m = arena(),
     [r, , enemy] = m.runners;
   Object.assign(r, { rage: 100, hp: 1 });
-  Object.assign(enemy, { x: r.x, z: r.z - 0.15, basic: 0 });
+  Object.assign(enemy, { x: r.x, z: r.z - 0.15 });
   assert.ok(m.cast(0, 1));
   assert.ok(m.cast(0, 3, { dx: 0, dz: 1 }));
+  assert.ok(m.cast(2, 1, 0));
   m.step();
   assert.ok(r.respawn);
   assert.deepEqual([r.dash, r.heroView.ultimateRecasts, r.heroView.poisonArmed], [null, 0, false]);

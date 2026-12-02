@@ -2,14 +2,14 @@ import { stats } from './tuning.ts';
 import { defineHero } from '../hero-definition.ts';
 import { bolt, field, sweep } from '../../combat/skill-effects.ts';
 import type { HeroEvents } from '../hero-definition.ts';
-import { RAID_HZ } from '../../raid/raid-rules.ts';
-import { stagger } from '../../raid/combat/raid-control.ts';
+import { authoredCombatHz } from '../../session/tick-time.ts';
+import { stagger } from '../../combat/crowd-control.ts';
 const armor: HeroEvents = {
   onCast(combat, skill) {
-    if (skill === 0) combat.self.shield = Math.max(combat.self.shield, 2 * RAID_HZ);
+    if (skill === 0) combat.self.shield = Math.max(combat.self.shield, 2 * authoredCombatHz);
   },
   onDamageDealt(combat, hit) {
-    if (hit.skill === 3) combat.self.shield = Math.max(combat.self.shield, 3 * RAID_HZ);
+    if (hit.skill === 3) combat.self.shield = Math.max(combat.self.shield, 3 * authoredCombatHz);
   },
 };
 export const bastion = defineHero('bastion', {

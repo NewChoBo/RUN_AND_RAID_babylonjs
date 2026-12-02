@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { raidEffectSpace } from '../../src/platform/babylon/raid/raid-effect-space.ts';
 import { NullEngine, Scene, Vector3 } from '@babylonjs/core';
 import {
   RaidMatch,
   raidRunnerHeight,
   raidRunnerPositionAfter,
 } from '../../src/game/raid/raid-match.ts';
-import { raidHomingShotPosition } from '../../src/game/raid/combat/projectiles/raid-homing-shots.ts';
-import { createRaidFrozeEffects } from '../../src/features/raid/characters/froze/raid-froze-effects.ts';
+import { createRaidFrozeEffects } from '../../src/platform/babylon/effects/heroes/froze/froze-effects.ts';
 
 function field(t) {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const render = createRaidFrozeEffects(scene);
+  const render = createRaidFrozeEffects(scene, raidEffectSpace.homing);
   const match = new RaidMatch(['froze', 'rildin', 'magnus', 'kali']);
   for (const r of match.runners) Object.assign(r, { basic: 9999, x: 0, z: r.slot === 2 ? 7 : 0 });
   return {
@@ -100,7 +100,7 @@ test('the oriented ice lance puts its tip on the simulated flight and final cont
     const m = lance();
     assert.ok(m?.isEnabled() && !m.isPickable);
     const tip = Vector3.TransformCoordinates(Vector3.UpReadOnly, m.computeWorldMatrix(true));
-    const pos = raidHomingShotPosition(shot, match.runners, match.tick, sub);
+    const pos = raidEffectSpace.homing.sample(shot, match.runners, match.tick, sub);
     assert.ok(Vector3.Distance(tip, new Vector3(pos.x, pos.height, pos.z)) < 1e-5);
     const glint = scene.getMeshByName('Froze lance glint');
     assert.ok(glint.isEnabled() && !glint.isPickable);

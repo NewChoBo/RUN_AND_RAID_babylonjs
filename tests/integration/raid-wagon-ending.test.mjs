@@ -3,7 +3,8 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { DirectionalLight, NullEngine, Ray, Scene, Vector3 } from '@babylonjs/core';
 import { createRaidWagonVisual } from '../../src/platform/babylon/raid/arena/raid-wagon-visual.ts';
-import { createRaidSunShadows } from '../../src/platform/babylon/raid/arena/raid-sun-shadows.ts';
+import { raidSunShadowProfile } from '../../src/platform/babylon/raid/arena/raid-shadow-profile.ts';
+import { createSunShadows } from '../../src/platform/babylon/rendering/sun-shadows.ts';
 import { setRaidSurfaceQuality } from '../../src/platform/babylon/raid/arena/raid-surface-light.ts';
 import { RaidBoss, RAID_COUNTERS } from '../../src/game/raid/arena/raid-boss.ts';
 import { RAID_LIGHTNING } from '../../src/content/raid/arena/boss-lightning.ts';
@@ -142,7 +143,7 @@ test('the supplied witch doctor fragments form a two-sided rig that releases wit
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const sun = new DirectionalLight('sun', new Vector3(0.55, -0.9, 0.32), scene);
-  const shadows = createRaidSunShadows(sun);
+  const shadows = createSunShadows(sun, raidSunShadowProfile());
   const wagon = createRaidWagonVisual(scene, shadows);
   shadows.setEnabled(true);
   const source = await readFile(

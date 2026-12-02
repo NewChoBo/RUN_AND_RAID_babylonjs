@@ -1,12 +1,12 @@
 import { activeSlow } from '../combat/raid-control.ts';
-import { clamp, smoothstep } from '../../../shared/math.ts';
+import { clamp } from '../../../shared/math.ts';
 import { AERIAL_LANDING_TICK, aerialTravelFraction } from '../../pawn/aerial-dash.ts';
 import type { CombatTerrain } from '../../combat/combat-terrain.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { displaceRaidRunner, raidDisplacedPosition } from '../combat/displacement.ts';
 import type { ForcedMotion } from '../../combat/attack-rule.ts';
-import { activeJumpTicks, leapTravelTicks } from '../../combat/air-timing.ts';
-import { airHeightAfter, raidAirMovementAt } from './air-movement.ts';
+import { leapTravelTicks } from '../../combat/air-timing.ts';
+import { raidAirMovementAt } from './air-movement.ts';
 import { raidDirectionFromYaw, raidPointAlongDirection } from './raid-movement-input.ts';
 import type { RaidDash, RaidRunner, RaidPoint, Runner } from '../raid-view.ts';
 import {
@@ -17,6 +17,9 @@ import {
   WAGON,
 } from '../raid-rules.ts';
 
+import { combatantHeight as raidRunnerHeight } from '../../combat/combatant-height.ts';
+export { combatantHeight as raidRunnerHeight } from '../../combat/combatant-height.ts';
+export { combatLeapHeight as raidLeapHeight } from '../../combat/combatant-height.ts';
 export { RAID_JUMP_TICKS } from './air-movement.ts';
 
 /** Distance in metres travelled by the wagon over this many match ticks (including sub-ticks). */
@@ -39,8 +42,6 @@ export function raidCorpsePose(r: RaidRunner, subtick = 0) {
     seconds: age / r.tickRate,
   };
 }
-export const raidLeapHeight = (fraction: number) =>
-  RAID_LOCOMOTION.leapApexMetres * 4 * fraction * (1 - fraction);
 // Metres per second relative to the wagon, from a free run to full braking.
 const {
   runMetresPerSecond: RUN_SPEED,
@@ -234,31 +235,6 @@ function runAxis(position: number, delta: number, low: number, high: number, rec
     Math.min(low, position + recovery),
     Math.max(high, position - recovery),
   );
-}
-export function raidRunnerHeight(r: RaidRunner, subtick = 0) {
-  if (r.dash?.aerialVolley) {
-    // The Max take flips around the pelvis. The moving character supplies the lift above the road.
-    const age = (r.dash.elapsed + subtick) * (RAID_HZ / r.tickRate);
-    const apex = r.dash.aerialApexMetres ?? RAID_LOCOMOTION.jumpApexMetres;
-    const takeoff = r.dash.takeoffHeight ?? 0;
-    if (r.dash.aerialFlightOnly) {
-      const progress = Math.min(1, (r.dash.elapsed + subtick) / r.dash.ticks);
-      const peak = Math.max(apex, takeoff);
-      if (progress <= 0.5) return takeoff + (peak - takeoff) * smoothstep(progress * 2);
-      return peak * smoothstep((1 - progress) * 2);
-    }
-    const peak = Math.max(apex, takeoff);
-    if (age <= 18) return takeoff + (peak - takeoff) * smoothstep(clamp((age - 3) / 15, 0, 1));
-    return peak * smoothstep(clamp((AERIAL_LANDING_TICK - age) / 18, 0, 1));
-  }
-  if (r.air && !r.launchDuration) return airHeightAfter(r, subtick);
-  return r.leap
-    ? raidLeapHeight(Math.min(1, (r.leap.elapsed + subtick) / leapTravelTicks(r.tickRate)))
-    : raidAirMovementAt(r.tickRate).fixedHeight(
-        Math.max(0, r.jumping - subtick),
-        activeJumpTicks(r),
-        r.launchDuration ? r.launchFromHeight : 0,
-      );
 }
 /** Keep the height and downward momentum of an interrupted airborne skill. */
 export function fallFromRaidSkill(r: Runner) {

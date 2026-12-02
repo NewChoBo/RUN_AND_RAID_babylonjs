@@ -5,7 +5,7 @@ import {
   battleOutfits,
   battleOutfit,
   outfitCatalog,
-} from '../../src/content/raid/catalogs/battle-outfits.ts';
+} from '../../src/content/characters/catalogs/battle-outfits.ts';
 import { HERO_IDS, isOriginalRaidHero } from '../../src/game/raid/heroes/hero-id.ts';
 import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
 import { HEROES, RaidMatch } from '../../src/game/raid/raid-match.ts';
@@ -301,7 +301,11 @@ test('host and peer select the nearest basic target independently of pings, targ
     }
     assert.ok(peer.replay(host.advance(1)));
     assert.equal(host.match.calls[0].target, 'wagon');
-    const hits = host.match.healthChanges.filter((hit) => hit.tick === host.match.tick);
+    const start = host.match.tick;
+    const basic = host.match.actions.findLast((cue) => cue.slot === 0 && cue.skill === 'basic');
+    assert.equal(basic.tick, start);
+    assert.ok(peer.replay(host.advance(basic.releaseTick - start)));
+    const hits = host.match.healthChanges.filter((hit) => hit.tick >= start && hit.from === 0);
     assert.deepEqual(
       hits.map(({ target, amount }) => [target, amount]),
       [

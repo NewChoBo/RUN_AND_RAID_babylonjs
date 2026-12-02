@@ -5,10 +5,13 @@ import {
   MeshBuilder,
   NullEngine,
   Scene,
+  StandardMaterial,
   TransformNode,
   Vector3,
 } from '@babylonjs/core';
-import { createRaidSunShadows } from '../../src/platform/babylon/raid/arena/raid-sun-shadows.ts';
+import { raidSunShadowProfile } from '../../src/platform/babylon/raid/arena/raid-shadow-profile.ts';
+import { createContactShadow } from '../../src/platform/babylon/rendering/contact-shadow.ts';
+import { createSunShadows } from '../../src/platform/babylon/rendering/sun-shadows.ts';
 import { createRaidWagonVisual } from '../../src/platform/babylon/raid/arena/raid-wagon-visual.ts';
 
 test('the high-quality sun follows visible models and releases its render target at lower quality', (t) => {
@@ -17,7 +20,7 @@ test('the high-quality sun follows visible models and releases its render target
   const scene = new Scene(engine);
   engine.getCaps().maxTextureSize = 4096;
   const light = new DirectionalLight('sun', new Vector3(0.55, -0.9, 0.32), scene);
-  const shadows = createRaidSunShadows(light);
+  const shadows = createSunShadows(light, raidSunShadowProfile());
   createRaidWagonVisual(scene, shadows);
   const runner = new TransformNode('runner', scene);
   const placeholder = MeshBuilder.CreateBox('loading body', {}, scene);
@@ -74,4 +77,33 @@ test('the high-quality sun follows visible models and releases its render target
   assert.ok(newMap.renderList.includes(model));
   shadows.setEnabled(true);
   assert.equal(light.getShadowGenerator().getShadowMap(), newMap);
+  runner.dispose();
+  assert.ok(!newMap.renderList.includes(model));
+});
+
+test('contact shade follows the actor only when the shadow map is off and the actor is visible', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const light = new DirectionalLight('sun', new Vector3(0.55, -0.9, 0.32), scene);
+  const shadows = createSunShadows(light, raidSunShadowProfile());
+  const material = new StandardMaterial('shade', scene);
+  const contact = createContactShadow(scene, 'contact', 0.5, material, shadows);
+  const mesh = scene.getMeshByName('contact');
+  assert.ok(!mesh.isEnabled());
+  contact.draw(2, 0.03, 3);
+  assert.ok(mesh.isEnabled());
+  assert.deepEqual(mesh.position.asArray(), [2, 0.03, 3]);
+  assert.ok(!mesh.isPickable);
+  shadows.setEnabled(true);
+  contact.draw(4, 0.03, 5);
+  assert.ok(!mesh.isEnabled());
+  shadows.setEnabled(false);
+  contact.draw(4, 0.03, 5, false);
+  assert.ok(!mesh.isEnabled());
+  contact.draw(4, 0.03, 5);
+  assert.ok(mesh.isEnabled());
+  assert.deepEqual(mesh.position.asArray(), [4, 0.03, 5]);
+  contact.hide();
+  assert.ok(!mesh.isEnabled());
 });

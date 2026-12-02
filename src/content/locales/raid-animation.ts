@@ -1,6 +1,6 @@
 import { defineMessages } from './locale.ts';
 import { koRaidAnimationMessages } from './ko/raid-animation.ts';
-import { characterAnimationId } from '#content/raid/catalogs/character-assets.ts';
+import { characterAnimationId } from '#content/characters/catalogs/character-assets.ts';
 
 const messages = {
   idle: 'Idle',

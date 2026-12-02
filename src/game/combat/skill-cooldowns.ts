@@ -21,3 +21,5 @@ export function advanceSkillCooldowns({ cooldowns }: Pick<SkillCooldowns, 'coold
     if (ticks) cooldowns[slot] = ticks - 1;
   }
 }
+
+export const defaultSkillCooldowns = [150, 105, 210, 30] as const;

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { raidEffectSpace } from '../../src/platform/babylon/raid/raid-effect-space.ts';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { NullEngine, Scene, TransformNode } from '@babylonjs/core';
 import { daggerReleaseTicks } from '../../src/game/heroes/swift/tuning.ts';
 import { RaidMatch, RAID_HZ, WAGON, HEROES } from '../../src/game/raid/raid-match.ts';
-import { createSwiftDaggerFx } from '../../src/features/raid/characters/swift/raid-swift-dagger.ts';
+import { createSwiftDaggerFx } from '../../src/platform/babylon/effects/heroes/swift/swift-dagger.ts';
 
 function practice() {
   const match = new RaidMatch(['swift', 'rime', 'rildin', 'rime']);
@@ -91,7 +92,7 @@ test('released dagger flies from the throwing hand and disappears at wagon impac
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine),
-    draw = createSwiftDaggerFx(scene);
+    draw = createSwiftDaggerFx(scene, raidEffectSpace.actorPosition, raidEffectSpace.objectiveContact);
   const match = practice(),
     [caster] = match.runners;
   const rig = new TransformNode('swift facing', scene);

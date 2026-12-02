@@ -13,7 +13,7 @@ import { createRaidRunnerRoster } from '#game/raid/session/raid-runner-roster.ts
 import { raidRespawnTicks, raidRespawnProtectionTicks } from '#game/raid/raid-rules.ts';
 import { moveSurvivor } from '#game/survivors/field-movement.ts';
 import { raidSkillCooldown } from '#game/raid/heroes/hero-catalog.ts';
-import { projectileReleaseTicks, skillRecoveryTicks } from '#content/raid/balance/attack-timing.ts';
+import { projectileReleaseTicks, skillRecoveryTicks } from '#content/combat/attack-timing.ts';
 import { applyCrowdControl, slow, stagger } from '#game/raid/combat/raid-control.ts';
 
 const rates = [30, 60, 120, 240];

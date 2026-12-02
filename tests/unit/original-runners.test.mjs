@@ -3,7 +3,7 @@ import test from 'node:test';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { lightningAffinity } from '../../src/game/heroes/jade/tuning.ts';
 import { raidSkillCooldown } from '../../src/game/raid/heroes/hero-catalog.ts';
-import { originalCooldownSeconds } from '../../src/content/raid/balance/skill-cooldowns.ts';
+import { originalCooldownSeconds } from '../../src/content/combat/hero-cooldowns.ts';
 import { RaidMatch, HEROES, ROUND_TICKS, RAID_HZ } from '../../src/game/raid/raid-match.ts';
 import { practiceRoster, applyPick } from '../../src/game/raid/session/raid-draft.ts';
 import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
@@ -241,6 +241,10 @@ test('only a successful Ice Blink delays Froze’s next basic and preserves long
     advance(match, recovery - 1);
     assert.equal(enemy.hp, hp);
     match.step();
+    const basic = match.actions.findLast((cue) => cue.slot === 0 && cue.skill === 'basic');
+    assert.equal(basic.tick, recovery);
+    assert.equal(enemy.hp, hp);
+    advance(match, basic.releaseTick - match.tick);
     assert.equal(
       enemy.hp,
       hp - raidChampionDamage(enemy.hero, 'unconfirmed', HEROES.froze.basicAttack),

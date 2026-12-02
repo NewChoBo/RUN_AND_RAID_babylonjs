@@ -9,14 +9,11 @@ import {
   type Scene,
 } from '@babylonjs/core';
 import { CombatEffectKind } from '#game/combat/effect-kind.ts';
-import {
-  raidPawnConditions,
-  type RaidPawnConditions,
-} from '#game/raid/combat/raid-pawn-feedback.ts';
+import { pawnConditions, type PawnConditions } from '#game/combat/pawn-feedback.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint, Team } from '#game/combat/combat-state.ts';
-import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
-import { raidMaterial } from '../raid/effects/raid-material.ts';
+import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { effectMaterial } from './effect-material.ts';
 import { raidText } from '#content/locales/run-and-raid.ts';
 import { createRaidStatusLabels } from './status-labels.ts';
 import { createRaidStatusGround } from './status-ground.ts';
@@ -129,7 +126,7 @@ const statusStyles = [
   [CombatEffectKind.Burn, '#ff955c', 'burning'],
   [CombatEffectKind.Slow, '#86baff', 'slowed'],
 ] as const satisfies readonly (readonly [
-  keyof RaidPawnConditions,
+  keyof PawnConditions,
   string,
   Parameters<typeof raidText>[0],
 ])[];
@@ -254,7 +251,7 @@ function makeStatusMesh(scene: Scene, kind: Status, silenceMaterial: Material) {
   data.indices = indices;
   if (tints.length) data.colors = tints;
   data.applyToMesh(mesh);
-  const material = raidMaterial(scene, kind + ' status', colors[kind], 1);
+  const material = effectMaterial(scene, kind + ' status', colors[kind], 1);
   material.disableLighting = true;
   material.backFaceCulling = false;
   mesh.material = material;
@@ -294,7 +291,7 @@ export function createRaidStatusEffects(scene: Scene) {
         pool.labels?.hide();
         continue;
       }
-      const active = raidPawnConditions(view, r);
+      const active = pawnConditions(view, r);
       const point = positions[slot]!;
       const harmful = statusStyles.filter(([kind]) => active[kind]);
       if (harmful.length) {
@@ -312,7 +309,7 @@ export function createRaidStatusEffects(scene: Scene) {
         Number(!!active.blind) +
         Number(!!active.frostbite);
       let glyphX = (1 - glyphCount) * 0.27;
-      const height = raidRunnerHeight(r, subtick);
+      const height = combatantHeight(r, subtick);
       const aboveBar = height + barHeight(slot);
       for (const kind of statuses) {
         if (!active[kind]) {

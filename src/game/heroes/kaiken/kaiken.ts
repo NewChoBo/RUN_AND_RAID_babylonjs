@@ -8,14 +8,11 @@ import {
   swordWaveHit,
 } from './tuning.ts';
 import { defineHero } from '../hero-definition.ts';
-import {
-  raidDirectionFromYaw,
-  raidPointAlongDirection,
-} from '../../raid/movement/raid-movement-input.ts';
+import { directionFromYaw, pointAlongDirection } from '../../combat/projectile-contact.ts';
 
 import { projectile, spin } from '../../combat/skill-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../hero-definition.ts';
-import type { RaidPoint } from '../../raid/raid-view.ts';
+import type { CombatPoint } from '../../combat/combat-state.ts';
 import type { AreaAttack } from '../../combat/attack-rule.ts';
 const fullMoonHit = {
   kind: 'area',
@@ -52,7 +49,7 @@ class Kaiken implements HeroEvents {
     this.lastMoonHit = combat.tick();
     return hit.amount + bonus;
   }
-  onDashEnd(combat: HeroCombat, center: RaidPoint) {
+  onDashEnd(combat: HeroCombat, center: CombatPoint) {
     this.view.rootedTicks = fullMoon.spinTicks;
     combat.record(2, center, 'spin');
   }
@@ -86,10 +83,10 @@ export const kaiken = defineHero('kaiken', {
           combat.finishDash();
           return;
         }
-        const direction = cast.direction ?? raidDirectionFromYaw(combat.facing());
+        const direction = cast.direction ?? directionFromYaw(combat.facing());
         combat.dash(
           cast.skill,
-          raidPointAlongDirection(combat.self, direction, fullMoon.range),
+          pointAlongDirection(combat.self, direction, fullMoon.range),
           fullMoon.dashTicks,
         );
       },

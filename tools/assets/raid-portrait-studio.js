@@ -14,8 +14,8 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { HERO_IDS, PRACTICE_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
-import { outfitCatalog } from '../../src/content/raid/catalogs/battle-outfits.ts';
-import { characterFallbackModel } from '../../src/content/raid/catalogs/character-assets.ts';
+import { outfitCatalog } from '../../src/content/characters/catalogs/battle-outfits.ts';
+import { characterFallbackModel } from '../../src/content/characters/catalogs/character-assets.ts';
 import { equipRaidGear } from '../../src/platform/babylon/raid/actors/raid-equipment.ts';
 import { appearance } from '../../src/platform/babylon/raid/actors/hero-appearance.ts';
 import { raidMaterial } from '../../src/platform/babylon/raid/effects/raid-material.ts';

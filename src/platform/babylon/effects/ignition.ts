@@ -7,11 +7,13 @@ import {
   Texture,
   type Scene,
 } from '@babylonjs/core';
-import { wagonContact } from '#game/raid/arena/wagon.ts';
-import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
-import { raidVisualRunnerPosition } from '../raid/arena/raid-ending-view.ts';
-import type { RaidView } from '#game/raid/raid-view.ts';
-import type { FxActorPosition, FxObjectiveContact } from './effect-space.ts';
+import { combatantHeight } from '#game/combat/combatant-height.ts';
+import type { CombatView } from '#game/combat/combat-match.ts';
+import {
+  currentActorPosition,
+  type FxActorPosition,
+  type FxObjectiveContact,
+} from './effect-space.ts';
 
 export function createFlameMaterial(scene: Scene) {
   const size = 64;
@@ -63,16 +65,15 @@ export function createFlame(scene: Scene, name: string, material: StandardMateri
 export function createIgnitionFx(
   scene: Scene,
   material: StandardMaterial,
-  actorPosition: FxActorPosition = raidVisualRunnerPosition,
-  objectiveContact: FxObjectiveContact = (target, from, tick) =>
-    target === 'wagon' ? wagonContact(from, tick) : undefined,
+  actorPosition: FxActorPosition = currentActorPosition,
+  objectiveContact: FxObjectiveContact = () => undefined,
 ) {
   const pool: Mesh[][] = [];
   function cluster() {
     return Array.from({ length: 5 }, () => createFlame(scene, 'ignite flame', material));
   }
   return (
-    view: Pick<RaidView, 'runners' | 'tick'>,
+    view: Pick<CombatView, 'runners' | 'tick'>,
     subtick: number,
     roadTick = view.tick + subtick,
   ) => {
@@ -85,7 +86,7 @@ export function createIgnitionFx(
           ? actorPosition(target, subtick, roadTick < view.tick + subtick)
           : objectiveContact(burn.target, caster, roadTick);
         if (!center) continue;
-        const floor = target ? raidRunnerHeight(target, subtick) : 1.4;
+        const floor = target ? combatantHeight(target, subtick) : 1.4;
         const age = view.tick + subtick - (burn.next - caster.tickRate);
         const pulse = Math.exp(-Math.max(0, age) / 5);
         const flames = (pool[used] ??= cluster());

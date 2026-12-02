@@ -1,5 +1,5 @@
 import { Color3, MeshBuilder, type Scene, StandardMaterial } from '@babylonjs/core';
-import type { RaidPoint } from '#game/raid/raid-view.ts';
+import type { CombatPoint } from '#game/combat/combat-state.ts';
 import { createFlame } from './ignition.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 
@@ -34,7 +34,7 @@ export function createRaidFirePillar(scene: Scene, material: StandardMaterial) {
     hide() {
       for (const mesh of parts) mesh.setEnabled(false);
     },
-    draw(center: RaidPoint, radius: number, sinceImpact: number, reducedMotion: boolean) {
+    draw(center: CombatPoint, radius: number, sinceImpact: number, reducedMotion: boolean) {
       const erupting = sinceImpact >= 0;
       const rise = erupting ? Math.min(1, (sinceImpact + 1) / 5) : 0;
       const fade = erupting ? Math.max(0, 1 - sinceImpact / 28) : 1;

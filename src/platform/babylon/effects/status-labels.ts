@@ -6,7 +6,7 @@ import {
   StandardMaterial,
   type Scene,
 } from '@babylonjs/core';
-import type { RaidPoint } from '#game/raid/raid-view.ts';
+import type { CombatPoint } from '#game/combat/combat-state.ts';
 
 type StatusLabel = Readonly<{ text: string; color: string }>;
 
@@ -33,7 +33,7 @@ export function createRaidStatusLabels(scene: Scene) {
   plane.material = ink;
   let previous = '';
   return {
-    draw(point: RaidPoint, baseline: number, labels: readonly StatusLabel[]) {
+    draw(point: CombatPoint, baseline: number, labels: readonly StatusLabel[]) {
       const value = labels.map(({ text }) => text).join('\n');
       if (value !== previous) {
         previous = value;

@@ -1,3 +1,4 @@
+import { fixedGroundPoint } from './effect-space.ts';
 import {
   Color3,
   Mesh,
@@ -11,7 +12,7 @@ import {
 } from '@babylonjs/core';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint, Team } from '#game/combat/combat-state.ts';
-import { raidRoadTravel, raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
+import { combatantHeight } from '#game/combat/combatant-height.ts';
 
 const segments = 10;
 const pulseTicks = 16;
@@ -67,10 +68,7 @@ function makeCrosses(scene: Scene, material: StandardMaterial) {
 
 export function createRaidHealingEffects(
   scene: Scene,
-  groundPointAfter = (point: CombatPoint, ticks: number) => ({
-    x: point.x,
-    z: point.z - raidRoadTravel(ticks),
-  }),
+  groundPointAfter: (point: CombatPoint, ticks: number) => CombatPoint = fixedGroundPoint,
 ) {
   const ribbonMaterial = new StandardMaterial('recovery green', scene);
   ribbonMaterial.disableLighting = ribbonMaterial.disableDepthWrite = true;
@@ -150,7 +148,7 @@ export function createRaidHealingEffects(
         const startY = flight.elevation + 0.5 * barHeight(flight.victim);
         const origin = groundPointAfter(flight, Math.max(0, roadTick - flight.started));
         const endY =
-          raidRunnerHeight(view.runners[flight.target]!, subtick) + 0.5 * barHeight(flight.target);
+          combatantHeight(view.runners[flight.target]!, subtick) + 0.5 * barHeight(flight.target);
         fx.mote.setEnabled(true);
         fx.mesh.setEnabled(true);
         for (let i = 0; i <= segments; i++) {
@@ -187,7 +185,7 @@ export function createRaidHealingEffects(
       const fx = (pulses[r.slot] ??= makePulse());
       const { x, z } = positions[r.slot]!;
       const t = age / pulseTicks;
-      const y = raidRunnerHeight(r, subtick) + 0.5 * barHeight(r.slot);
+      const y = combatantHeight(r, subtick) + 0.5 * barHeight(r.slot);
       fx.crosses.setEnabled(true);
       fx.crosses.position.set(x, y + (reducedMotion ? 0 : 0.6 * t), z);
       fx.crosses.visibility = Math.min(1, 3 * (1 - t));

@@ -9,7 +9,8 @@ import {
   raidRoadTravel,
 } from '../../src/game/raid/movement/runner-motion.ts';
 import { createRaidCauseway } from '../../src/platform/babylon/raid/arena/raid-causeway.ts';
-import { createRaidSunShadows } from '../../src/platform/babylon/raid/arena/raid-sun-shadows.ts';
+import { raidSunShadowProfile } from '../../src/platform/babylon/raid/arena/raid-shadow-profile.ts';
+import { createSunShadows } from '../../src/platform/babylon/rendering/sun-shadows.ts';
 import {
   graphicsQuality,
   graphicsStrength,
@@ -54,7 +55,7 @@ test('short parapet posts stay on the paving and terrain casts shadows by graphi
   });
   const scene = new Scene(engine);
   const sun = new DirectionalLight('sun', new Vector3(0.55, -0.9, 0.32), scene);
-  const shadows = createRaidSunShadows(sun);
+  const shadows = createSunShadows(sun, raidSunShadowProfile());
   const causeway = createRaidCauseway(scene, shadows);
   const { minimum, maximum } = causeway.ground.getBoundingInfo().boundingBox;
   const texture = causeway.ground.material.diffuseTexture;

@@ -5,7 +5,7 @@ import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { HEROES, RaidMatch, RAID_HZ, WAGON_HP } from '../../src/game/raid/raid-match.ts';
 import { RaidBoss } from '../../src/game/raid/arena/raid-boss.ts';
 import { raidImpactCameraLift } from '../../src/features/raid/combat-feedback/raid-camera-impact.ts';
-import { raidPawnConditions } from '../../src/game/raid/combat/raid-pawn-feedback.ts';
+import { pawnConditions } from '../../src/game/combat/pawn-feedback.ts';
 
 function fight() {
   const { runners } = new RaidMatch(['rime', 'rend', 'jade', 'bastion']);
@@ -300,17 +300,19 @@ test('Kali’s armed basic hits armor and each following poison tick hits magic 
   hammer.z = kali.z + 1;
   ally.x = flare.x = 7;
   assert.ok(match.cast(0, 1));
-  assert.equal(raidPawnConditions(match, hammer).poison, false);
+  assert.equal(pawnConditions(match, hammer).poison, false);
   kali.basic = 0;
   match.step();
+  const basic = match.actions.findLast((cue) => cue.slot === 0 && cue.skill === 'basic');
+  while (match.tick < basic.releaseTick) match.step();
   kali.basic = 1000;
   assert.equal(HEROES.hammer.hp - hammer.hp, 7);
-  assert.equal(raidPawnConditions(match, hammer).poison, true);
-  assert.equal(raidPawnConditions(match, flare).poison, false);
+  assert.equal(pawnConditions(match, hammer).poison, true);
+  assert.equal(pawnConditions(match, flare).poison, false);
   for (let pulse = 1; pulse <= 3; pulse++) {
     for (let i = 0; i < RAID_HZ; i++) match.step();
     assert.equal(HEROES.hammer.hp - hammer.hp, 7 + 6 * pulse);
-    assert.equal(raidPawnConditions(match, hammer).poison, pulse < 3);
+    assert.equal(pawnConditions(match, hammer).poison, pulse < 3);
   }
 });
 

@@ -2,11 +2,11 @@ import { hammerTuning } from './tuning.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { defineHero } from '../hero-definition.ts';
 import { spin, sweep } from '../../combat/skill-effects.ts';
-import { attackFramesPerSecond, attackTiming } from '#content/raid/balance/attack-timing.ts';
+import { attackFramesPerSecond, attackTiming } from '#content/combat/attack-timing.ts';
 import type { HeroEvents } from '../hero-definition.ts';
 import { casterCircle } from '../../combat/attack-area.ts';
 import type { AreaAttack } from '../../combat/attack-rule.ts';
-import { slow, stun } from '../../raid/combat/raid-control.ts';
+import { slow, stun } from '../../combat/crowd-control.ts';
 
 const { stats, passive, q, w, e, r } = hammerTuning;
 

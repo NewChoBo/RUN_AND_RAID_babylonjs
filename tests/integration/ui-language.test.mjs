@@ -5,7 +5,7 @@ import { getLocale, resolveLocale, setLocale } from '../../src/content/locales/l
 import { raidAnimationLabel } from '../../src/content/locales/raid-animation.ts';
 import { uiText } from '../../src/content/locales/ui.ts';
 import { raidText } from '../../src/content/locales/run-and-raid.ts';
-import { characterArt, characterLabel } from '../../src/content/raid/catalogs/gallery.ts';
+import { characterArt, characterLabel } from '../../src/content/characters/catalogs/gallery.ts';
 import { lobbyTemplates } from '../../tools/build/lobby-html.js';
 
 test('first visits and unsupported preferences use Korean, and English variants resolve to English', () => {

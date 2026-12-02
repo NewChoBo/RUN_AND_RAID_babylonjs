@@ -13,7 +13,7 @@ import {
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { RAID_COUNTERS, type RaidCounter } from '#game/raid/arena/raid-boss.ts';
 import { RAID_LIGHTNING_ART } from '#content/raid/arena/boss-lightning-art.ts';
-import { raidModelUrl } from '#content/raid/catalogs/model-url.ts';
+import { versionedModelUrl } from '#content/characters/catalogs/model-url.ts';
 import { clamp, smoothstep } from '../../../../shared/math.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
 import { createRaidWagonStreamer } from './raid-wagon-streamer.ts';
@@ -259,7 +259,7 @@ export function createRaidWagonCommander(scene: Scene, root: TransformNode) {
     }
   }
 
-  async function loadMask(source: string | ArrayBufferView = raidModelUrl(maskModel)) {
+  async function loadMask(source: string | ArrayBufferView = versionedModelUrl(maskModel)) {
     const model = await LoadAssetContainerAsync(source, scene, { pluginExtension: '.glb' });
     try {
       if (scene.isDisposed) throw new Error('Raid scene disposed');

@@ -120,6 +120,7 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
       readonly contact: readonly Hittable<Target>[];
       readonly splash: readonly Hittable<Target>[];
     },
+    recordSplash?: (caster: number, skill: Skill, center: PawnPosition, radius: number) => void,
   ) {
     this.#active = this.#active.filter((p) => {
       const step = Math.min(p.remaining, p.metersPerTick);
@@ -160,6 +161,7 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
           strike(p.caster, target, p.skill, hit);
           if (splash) {
             const impact = { x: p.x + dx * t, z: p.z + dz * t };
+            recordSplash?.(p.caster, p.skill, impact, splash);
             for (const body of targets.splash)
               if (
                 body.id !== target &&

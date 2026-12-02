@@ -1,4 +1,4 @@
-import { stats, chainSlash, advance, unboundSword } from './tuning.ts';
+import { stats, chainSlash, advance, unboundSword, swordplayWindupScale } from './tuning.ts';
 import { startSkillCooldown } from '../../combat/skill-cooldowns.ts';
 import {
   defineHero,
@@ -6,18 +6,13 @@ import {
   type HeroCombat,
   type HeroEvents,
 } from '../hero-definition.ts';
-import type { RaidRunner, Skill } from '../../raid/raid-view.ts';
-import { RAID_HZ } from '../../raid/raid-rules.ts';
-import {
-  raidDirectionFromYaw,
-  raidPointAlongDirection,
-} from '../../raid/movement/raid-movement-input.ts';
-import { RAID_BASIC_HALF_ANGLE } from '../../raid/movement/raid-sight.ts';
-
+import type { CombatantView, Skill } from '../../combat/combat-state.ts';
+import { authoredCombatHz } from '../../session/tick-time.ts';
+import { directionFromYaw, pointAlongDirection } from '../../combat/projectile-contact.ts';
 import { noAttack, type AreaAttack } from '../../combat/attack-rule.ts';
-import { stun } from '../../raid/combat/raid-control.ts';
+import { stun } from '../../combat/crowd-control.ts';
 
-function swordReachBonus(runner: RaidRunner, tick: number) {
+function swordReachBonus(runner: CombatantView, tick: number) {
   return (runner.heroView.empoweredUntil ?? 0) > tick ? unboundSword.reachBonus : 0;
 }
 
@@ -30,7 +25,7 @@ const chainAttack: AreaAttack<'cast'> = {
   on: 'cast',
   area: {
     kind: 'sector',
-    halfAngle: RAID_BASIC_HALF_ANGLE,
+    halfAngle: Math.PI / 4,
     rearwardYaw: slashRearwardYaw,
     belowHeight: chainSlash.maxHeight,
     radius: (combat) => chainSlash.reach + swordReachBonus(combat.self, combat.tick()),
@@ -59,8 +54,18 @@ class Rildin implements HeroEvents {
   slashUntil = 0;
   strides = 0;
   strideUntil = 0;
+  private quickBasic = false;
+  readyBasic(combat: HeroCombat) {
+    combat.self.basic = 0;
+    this.quickBasic = true;
+  }
   onCast(combat: HeroCombat, skill: Skill) {
-    if (skill !== 0) combat.self.basic = 0;
+    if (skill !== 0) this.readyBasic(combat);
+  }
+  onBasicAttack() {
+    if (!this.quickBasic) return;
+    this.quickBasic = false;
+    return { windupScale: swordplayWindupScale };
   }
   onTimersAdvanced(combat: HeroCombat) {
     if (this.view.slashes && this.slashUntil <= combat.tick()) {
@@ -93,15 +98,15 @@ export const rildin = defineHero('rildin', {
         const comboStep = state.view.slashes + 1;
         const yaw = slashRearwardYaw(combat);
         if (yaw !== undefined && !combat.self.jumping) {
-          const endpoint = raidPointAlongDirection(
+          const endpoint = pointAlongDirection(
             combat.self,
-            raidDirectionFromYaw(yaw),
+            directionFromYaw(yaw),
             chainSlash.backstepMetres,
           );
           combat.dash(0, endpoint, chainSlash.backstepTicks, { comboStep });
         } else combat.record(0, combat.self, undefined, { comboStep, facing: yaw });
         if (++state.view.slashes < chainSlash.limit) {
-          combat.self.basic = 0;
+          state.readyBasic(combat);
           if (state.view.slashes === 1) state.slashUntil = combat.tick() + chainSlash.windowTicks;
           return chainSlash.recastTicks;
         }
@@ -113,7 +118,7 @@ export const rildin = defineHero('rildin', {
       attack: counter,
       apply(combat, _cast, state) {
         combat.record(1, combat.self);
-        state.view.guardUntil = combat.tick() + RAID_HZ + 1;
+        state.view.guardUntil = combat.tick() + authoredCombatHz + 1;
       },
     },
     {

@@ -1,6 +1,6 @@
-import { chartStats } from '#content/raid/balance/base-stats.ts';
+import { chartStats } from '#content/combat/hero-stats.ts';
 import type { HeroStats } from '../hero-definition.ts';
-import { RAID_HZ } from '../../raid/raid-rules.ts';
+import { authoredCombatHz } from '../../session/tick-time.ts';
 
 type SkillRanks = readonly [number, number, number, number];
 
@@ -9,9 +9,9 @@ export const frozeTuning = {
   passive: {
     crystalCapacity: 5,
     crystalCost: [1, 2, 1, 0],
-    rechargeTicks: 3 * RAID_HZ,
-    basicRechargeBonusTicks: RAID_HZ,
-    frostbiteTicks: 4 * RAID_HZ,
+    rechargeTicks: 3 * authoredCombatHz,
+    basicRechargeBonusTicks: authoredCombatHz,
+    frostbiteTicks: 4 * authoredCombatHz,
     frostbiteDamageMultiplier: 1.25,
   },
   q: {
@@ -21,7 +21,7 @@ export const frozeTuning = {
     releaseTicks: 4,
     cooldownTicks: 15,
     powerScale: 3,
-    slowTicks: RAID_HZ,
+    slowTicks: authoredCombatHz,
     slowPercent: 6,
   },
   w: {
@@ -31,16 +31,16 @@ export const frozeTuning = {
     // The May 25 patch confirms a short delay. The exact duration is unknown.
     basicRecoveryTicks: 6,
     powerScale: 4,
-    slowTicks: RAID_HZ,
+    slowTicks: authoredCombatHz,
     slowPercent: 15,
   },
   e: {
-    guardTicks: 2 * RAID_HZ,
+    guardTicks: 2 * authoredCombatHz,
     // GM skill guide 5742 and balance patch 9789. Flat damage uses the source scale.
     cooldownSeconds: [10, 9, 8, 7] as const satisfies SkillRanks,
     counter: {
-      durationTicks: 3 * RAID_HZ,
-      intervalTicks: RAID_HZ / 2,
+      durationTicks: 3 * authoredCombatHz,
+      intervalTicks: authoredCombatHz / 2,
       radiusMetres: 6,
       powerScale: 0.2,
       baseDamage: [19, 26, 33, 40] as const satisfies SkillRanks,

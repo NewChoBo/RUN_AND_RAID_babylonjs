@@ -354,7 +354,7 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--models", type=Path, help="Override the packaged model directory with a flat folder")
     args = parser.parse_args()
-    outfits = read_json(ROOT / "src/content/raid/catalogs/published-outfits.json")
+    outfits = read_json(ROOT / "src/content/characters/catalogs/published-outfits.json")
     if args.skins:
         outfits = [o for o in outfits if o["skin"] in args.skins]
     report = {}

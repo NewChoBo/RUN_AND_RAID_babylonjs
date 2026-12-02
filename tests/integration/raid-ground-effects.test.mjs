@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { raidEffectSpace } from '../../src/platform/babylon/raid/raid-effect-space.ts';
 import { NullEngine, Scene, StandardMaterial, Vector3 } from '@babylonjs/core';
 import {
   RaidMatch,
@@ -21,7 +22,7 @@ import { hofTurretView } from '#game/heroes/hof/hof-turret-view.ts';
 import { createArrowRain } from '../../src/platform/babylon/effects/arrow-rain.ts';
 
 const createRaidEffects = (scene, hasBladeTrail) =>
-  createCombatEffects(scene, { hasBladeTrail, groundPointAfter: raidGroundPointAfter });
+  createCombatEffects(scene, { ...raidEffectSpace, hasBladeTrail });
 
 test('Vallet E reads the same skill footprint for damage and FX on moving and stationary terrain', (t) => {
   const engine = new NullEngine();
@@ -46,12 +47,16 @@ test('Vallet E reads the same skill footprint for damage and FX on moving and st
     const impact = match.actions.at(-1);
     assert.equal(impact.skillId, rule.id);
     assert.equal(impact.footprint.radius, radius);
+    const scene = new Scene(engine);
+    const draw = createCombatEffects(scene, { groundPointAfter });
+    draw(match, 0);
+    const rim = scene.getMeshByName('raid impact rim');
+    assert.ok(rim.isEnabled());
+    assert.equal(rim.scaling.x, radius);
     for (let i = 0; i < 4; i++) match.step();
     assert.ok(match.healthChanges.some(({ target, skill }) => target === inner && skill === 2));
     assert.ok(!match.healthChanges.some(({ target, skill }) => target === outer && skill === 2));
-    const scene = new Scene(engine);
-    createCombatEffects(scene, { groundPointAfter })(match, 0);
-    const rim = scene.getMeshByName('raid impact rim');
+    draw(match, 0);
     assert.ok(rim.isEnabled());
     assert.equal(rim.scaling.x, radius);
     assert.equal(rim.position.z, groundPointAfter?.(impact.to, 4).z ?? impact.to.z);
@@ -78,7 +83,37 @@ test('Hof R draws a separate world-anchored blast using its deployment radius', 
   const ring = scene.getMeshByName('Hof remote blast');
   assert.ok(ring.isEnabled());
   assert.equal(ring.position.z, origin.z);
-  assert.ok(Math.abs(ring.scaling.x - (0.4 + (radius - 0.4) / 2)) < 1e-9);
+  assert.equal(ring.scaling.x, radius);
+  assert.ok(ring.visibility < 0.72);
+});
+
+test('Flare Q draws the splash at the actual projectile contact and keeps its radius while fading', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createCombatEffects(scene);
+  const { match } = new HeroPractice('flare');
+  for (const actor of match.runners) actor.basic = 999;
+  Object.assign(match.runners[2], { x: 2.75, z: 2.25 });
+  Object.assign(match.runners[3], { x: -3.25, z: 2.25 });
+  const { radius } = match.skillRange(0, 0);
+  assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
+  draw(match, 0);
+  assert.equal(scene.getMeshByName('combat area rim'), null);
+  for (let tick = 0; tick < 45 && !match.areaImpacts.length; tick++) match.step();
+  const [impact] = match.areaImpacts;
+  const [shot] = match.endedProjectiles;
+  assert.deepEqual([impact.x, impact.z, impact.radius], [shot.x, shot.z, radius]);
+  assert.ok(match.healthChanges.some(({ target, skill }) => target === 2 && skill === 0));
+  assert.ok(!match.healthChanges.some(({ target, skill }) => target === 3 && skill === 0));
+  draw(match, 0);
+  const rim = scene.getMeshByName('combat area rim');
+  const peak = rim.visibility;
+  assert.deepEqual([rim.position.x, rim.position.z, rim.scaling.x], [impact.x, impact.z, radius]);
+  for (let tick = 0; tick < 4; tick++) match.step();
+  draw(match, 0);
+  assert.equal(rim.scaling.x, radius);
+  assert.ok(rim.visibility < peak);
 });
 
 test('an incoming orb keeps its shape at first contact, then its pooled mesh switches to the next skill', (t) => {
@@ -283,6 +318,8 @@ test('Longshot basic attacks use a nonemissive arrow and Rolling Shot keeps the 
   const practice = new HeroPractice('longshot');
   const input = { move: { x: 0, z: 0 }, jump: false, auto: true, shoot: false };
   practice.step(input);
+  const release = practice.action.releaseTick;
+  while (practice.tick < release) practice.step({ ...input, auto: false });
   draw(practice.match, 0);
   const basic = scene.getMeshByName('Longshot basic arrow');
   assert.ok(basic?.isEnabled());
@@ -320,6 +357,8 @@ test('Longshot R uses the normal arrow geometry, trails its actual path and hold
   const practice = new HeroPractice('longshot');
   const input = { move: { x: 0, z: 0 }, jump: false, auto: true, shoot: false };
   practice.step(input);
+  const firstRelease = practice.action.releaseTick;
+  while (practice.tick < firstRelease) practice.step({ ...input, auto: false });
   draw(practice.match, 0);
   const basic = scene.getMeshByName('Longshot basic arrow');
   const basicSpeed = practice.match.homingShots[0].metersPerTick;
@@ -370,6 +409,10 @@ test('Longshot R uses the normal arrow geometry, trails its actual path and hold
   practice.step(input);
   draw(practice.match, 0);
   assert.ok(!laser.isEnabled());
+  const basicCue = practice.action;
+  assert.equal(basicCue.tick, cue.recoveryUntil);
+  assert.equal(practice.match.homingShots.length, 0);
+  while (practice.tick < basicCue.releaseTick) practice.step(input);
   assert.equal(practice.match.homingShots[0]?.launchTick, practice.tick);
 });
 
@@ -467,7 +510,7 @@ test('Dark Blades follows the moving caster, layers two cuts and finishes with t
   }
 });
 
-test('Full Moon keeps the fallback sweep on the runner until the weapon trail takes over or the spin ends', (t) => {
+test('Full Moon keeps its damage boundary on the runner with either weapon effect', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
@@ -494,7 +537,8 @@ test('Full Moon keeps the fallback sweep on the runner until the weapon trail ta
     assert.equal(ring.position.z, spin.to.z);
     hasWeapon = true;
     draw(match, 0.5);
-    assert.ok(!ring.isEnabled());
+    assert.ok(ring.isEnabled());
+    assert.equal(ring.scaling.x, spin.footprint.radius);
     hasWeapon = false;
     if (age === 5) match.runners[0].x += 0.25;
     if (age === 8) {
@@ -693,11 +737,12 @@ test('Chain Slash draws the frontal sector at its cast-time reach even after a l
   const rim = scene.getMeshByName('skill sector rim');
   assert.ok(rim.isEnabled());
   assert.equal(rim.scaling.x, 5);
+  assert.equal(rim.position.z, raidGroundPointAfter(slash.from, 6).z);
   assert.ok(Math.abs(rim.getBoundingInfo().boundingBox.maximum.x - Math.sin(Math.PI / 4)) < 1e-6);
   assert.equal(rim.getBoundingInfo().boundingBox.minimum.z, 0);
 });
 
-test('the equipped Kali and Rildin swords replace their fallback ground effects as soon as the rig loads', (t) => {
+test('equipped swords replace the fallback particles while keeping the damage boundary', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
@@ -712,14 +757,13 @@ test('the equipped Kali and Rildin swords replace their fallback ground effects 
     assert.ok(tracers.length > 0);
     equipped = true;
     draw(match, 0.25);
+    const boundary = scene.getMeshByName(
+      hero === 'rildin' ? 'skill sector rim' : 'raid impact rim',
+    );
+    assert.ok(boundary.isEnabled());
+    assert.equal(boundary.scaling.x, match.actions[0].footprint.radius);
     for (const part of scene.meshes.filter((m) =>
-      [
-        'raid tracer',
-        'raid impact rim',
-        'raid ground sigil',
-        'skill sector rim',
-        'melee sword trail',
-      ].includes(m.name),
+      ['raid tracer', 'raid ground sigil', 'melee sword trail'].includes(m.name),
     ))
       assert.ok(!part.isEnabled(), hero + ': ' + part.name);
   }

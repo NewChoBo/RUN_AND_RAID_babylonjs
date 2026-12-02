@@ -1,12 +1,9 @@
-import {
-  originalCooldownSeconds,
-  raidReducedCooldown,
-} from '#content/raid/balance/skill-cooldowns.ts';
+import { originalCooldownSeconds, reducedSkillCooldown } from '#content/combat/hero-cooldowns.ts';
 import { raidDisplaySkillCooldown } from '#content/raid/balance/hero-display.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { raidText } from '#content/locales/run-and-raid.ts';
 import { uiText as t, type UiMessage } from '#content/locales/ui.ts';
-import { battleOutfit, outfitName } from '#content/raid/catalogs/battle-outfits.ts';
+import { battleOutfit, outfitName } from '#content/characters/catalogs/battle-outfits.ts';
 import { getLocale } from '#content/locales/locale.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import { bonusText } from '#content/raid/draft/equipment.ts';
@@ -29,9 +26,9 @@ import {
   type GearPage,
   type RaidBattleLoadout,
 } from '#content/raid/draft/draft-loadout.ts';
-import { officialGuides } from '#content/raid/catalogs/official-guides.ts';
+import { officialGuides } from '#content/characters/catalogs/official-guides.ts';
 import './draft-loadout.css';
-import { setSkillIcon } from '../characters/presentation/raid-skill-icon.ts';
+import { setSkillIcon } from '../../combat/skill-icon.ts';
 import { uiIcon } from '../../../ui/icons.ts';
 
 const battleSkills = ['Pulse', 'Bolt', 'Field', 'Fury'] as const;
@@ -190,7 +187,7 @@ export function createDraftLoadout(changePreference: () => void) {
     const seconds = originalCooldownSeconds(selected, slot, rank);
     const choices = draftBattleLoadout(selected, preset);
     const battle =
-      raidReducedCooldown(
+      reducedSkillCooldown(
         raidDisplaySkillCooldown(selected, slot, choices),
         draftModifiers(selected, choices),
       ) / RAID_HZ;

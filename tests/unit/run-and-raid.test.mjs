@@ -1134,6 +1134,8 @@ test('automatic basics reconsider the wagon and runners every attack, including 
   function attack() {
     attacker.basic = 0;
     match.step();
+    const cue = match.actions.findLast((action) => action.slot === attacker.slot && action.tick === match.tick && action.skill === 'basic');
+    if (cue) advance(match, cue.releaseTick - match.tick);
     return match.healthChanges
       .filter((hit) => hit.tick === match.tick && hit.from === attacker.slot)
       .map((hit) => hit.target);
@@ -1148,10 +1150,12 @@ test('automatic basics reconsider the wagon and runners every attack, including 
   assert.deepEqual(attack(), ['wagon']);
   first.z = 7;
   second.z = 7.5;
-  attacker.taunt = { from: second.slot, until: match.tick + 3 };
+  attacker.taunt = { from: second.slot, until: match.tick + 9 };
   assert.deepEqual(attack(), [second.slot]);
   second.z = 5;
   assert.deepEqual(attack(), []);
+  attacker.basic = 1000;
+  while (attacker.taunt) match.step();
   assert.deepEqual(attack(), [first.slot]);
 });
 

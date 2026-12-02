@@ -1,31 +1,31 @@
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { leapTravelTicks } from '#game/combat/air-timing.ts';
-import { actionLocked } from '#game/raid/combat/raid-control.ts';
-import { attackTiming } from '#content/raid/balance/attack-timing.ts';
+import { actionLocked } from '#game/combat/crowd-control.ts';
+import { attackTiming } from '#content/combat/attack-timing.ts';
 import { fullMoon } from '#game/heroes/kaiken/tuning.ts';
 import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { CombatAction, CombatPoint, CombatTarget, Team } from '#game/combat/combat-state.ts';
-import { appearance } from '../raid/actors/hero-appearance.ts';
+import { appearance } from '../actors/hero-appearance.ts';
 import { createBladeWave } from './blade-wave.ts';
-import { createHofTurrets } from '../../../features/raid/characters/hof/raid-hof-turrets.ts';
-import { createAirArrows } from '../../../features/raid/characters/longshot/raid-air-arrows.ts';
-import { longshotArrowPalette } from '../../../features/raid/characters/longshot/arrow-palette.ts';
+import { createHofTurrets } from './heroes/hof/hof-turrets.ts';
+import { createAirArrows } from './heroes/longshot/air-arrows.ts';
+import { longshotArrowPalette } from './heroes/longshot/arrow-palette.ts';
 import { createArrowRain } from './arrow-rain.ts';
-import { createSwiftDaggerFx } from '../../../features/raid/characters/swift/raid-swift-dagger.ts';
+import { createSwiftDaggerFx } from './heroes/swift/swift-dagger.ts';
 import { createIgnitionFx, createFlameMaterial } from './ignition.ts';
 import { createRaidFirePillar } from './fire-pillar.ts';
 import { createFlyingShots } from './flying-shots.ts';
-import { createDrizzGrasp } from '../../../features/raid/characters/drizz/raid-drizz-grasp.ts';
+import { createDrizzGrasp } from './heroes/drizz/drizz-grasp.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 import { createRaidDashWind, type DashShoulders } from './dash-wind.ts';
-import { createShadowBlades } from '../../../features/raid/characters/kali/raid-shadow-blades.ts';
-import { frozeCastColors } from '../../../features/raid/characters/froze/fx-tuning.ts';
-import { createQuarryMarks } from '../../../features/raid/characters/swift/raid-quarry-mark.ts';
+import { createShadowBlades } from './heroes/kali/shadow-blades.ts';
+import { frozeCastColors } from './heroes/froze/fx-tuning.ts';
+import { createQuarryMarks } from './heroes/swift/quarry-mark.ts';
 import { createRaidHealingEffects } from './healing-effects.ts';
-import { createRaidFrozeEffects } from '../../../features/raid/characters/froze/raid-froze-effects.ts';
-import { createRaidHammerThrow } from '../../../features/raid/characters/hammer/raid-hammer-throw.ts';
-import { createRaidJadeOrb } from '../../../features/raid/characters/jade/raid-jade-orb.ts';
+import { createRaidFrozeEffects } from './heroes/froze/froze-effects.ts';
+import { createRaidHammerThrow } from './heroes/hammer/hammer-throw.ts';
+import { createRaidJadeOrb } from './heroes/jade/jade-orb.ts';
 import { createRaidStatusEffects } from './status-effects.ts';
 import {
   Color3,
@@ -39,10 +39,16 @@ import {
   type Scene,
   type TransformNode,
 } from '@babylonjs/core';
-import { raidRespawnTicks } from '#game/raid/raid-rules.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
-import type { FxActorPosition, FxObjectiveContact } from './effect-space.ts';
-import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
+import {
+  createFxHomingSampler,
+  currentActorPosition,
+  fixedGroundPoint,
+  type FxActorPosition,
+  type FxObjectiveContact,
+  type FxHomingSampler,
+} from './effect-space.ts';
+import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { attackColors, createRaidHitEffects } from './hit-effects.ts';
 
 const isFullMoonSpin = (cue: CombatAction) => cue.fx === 'fullMoon' && cue.phase === 'spin';
@@ -66,26 +72,19 @@ function contactDelay(cue: CombatAction) {
   if (cue.motionImpact === 'pending') return Infinity;
   if (cue.motionImpact) return cue.motionImpact.tick - cue.tick;
   if (cue.releaseTick !== undefined) return cue.releaseTick - cue.tick;
-  if (cue.hero === 'hammer' && cue.skill === 'basic')
-    return attackTiming.hammer.basic / (cue.basicSpeed ?? 1);
   if (cue.fx === 'hammerSlam') return attackTiming.hammer.slamContact;
   if (cue.fx === 'hammerLeap' && cue.phase === 'ground')
     return attackTiming.hammer.leapContact - leapTravelTicks(30);
-  return cue.hero === 'kaiken' && cue.skill === 'basic'
-    ? attackTiming.kaiken.basic / (cue.basicSpeed ?? 1)
-    : 0;
+  return 0;
 }
 
-function interruptedBeforeContact(
-  view: CombatView,
-  cue: CombatAction,
-  contact: number,
-  roadTick: number,
-) {
+function interruptedBeforeContact(view: CombatView, cue: CombatAction, contact: number) {
   const runner = view.runners[cue.slot]!;
   if (
     runner.respawn &&
-    Math.floor(roadTick) - (raidRespawnTicks(runner.deaths) - runner.respawn) <= contact
+    view.knockouts?.some(
+      ({ victim, tick }) => victim === cue.slot && tick >= cue.tick && tick <= contact,
+    )
   )
     return true;
   // Hammer's leap records its action on landing. Takeoff already replaced the previous swing.
@@ -103,7 +102,9 @@ interface CombatEffectsOptions {
   shoulders?: (hero: HeroId) => DashShoulders | undefined;
   groundPointAfter?: (point: CombatPoint, ticks: number) => CombatPoint;
   actorPosition?: FxActorPosition;
+  dashPosition?: FxActorPosition;
   objectiveContact?: FxObjectiveContact;
+  homing?: FxHomingSampler;
   rigFor?: (slot: number) => TransformNode | undefined;
   barHeight?: (slot: number) => number;
   objectiveMark?: (
@@ -117,17 +118,19 @@ export function createCombatEffects(
   {
     hasBladeTrail = () => false,
     shoulders,
-    groundPointAfter = (point) => point,
-    actorPosition = (runner) => runner,
+    groundPointAfter = fixedGroundPoint,
+    actorPosition = currentActorPosition,
+    dashPosition = actorPosition,
     objectiveContact = () => undefined,
     rigFor = () => undefined,
     barHeight = () => 2.2,
     objectiveMark,
+    homing = createFxHomingSampler(actorPosition),
   }: CombatEffectsOptions = {},
 ) {
-  const drawDashWind = createRaidDashWind(scene, shoulders);
+  const drawDashWind = createRaidDashWind(scene, shoulders, dashPosition);
   const drawDrizzGrasp = createDrizzGrasp(scene, actorPosition);
-  const drawTurrets = createHofTurrets(scene, groundPointAfter);
+  const drawTurrets = createHofTurrets(scene, groundPointAfter, actorPosition, objectiveContact);
   const drawAirArrows = createAirArrows(scene, groundPointAfter);
   const drawSwiftDagger = createSwiftDaggerFx(scene, actorPosition, objectiveContact, rigFor);
   const fire = createFlameMaterial(scene);
@@ -136,8 +139,8 @@ export function createCombatEffects(
   const drawJadeOrb = createRaidJadeOrb(scene);
   const drawQuarryMarks = createQuarryMarks(scene, objectiveMark);
   const drawHealing = createRaidHealingEffects(scene, groundPointAfter);
-  const drawFroze = createRaidFrozeEffects(scene);
-  const drawHammer = createRaidHammerThrow(scene, rigFor, actorPosition);
+  const drawFroze = createRaidFrozeEffects(scene, homing);
+  const drawHammer = createRaidHammerThrow(scene, rigFor, actorPosition, homing);
   const drawStatus = createRaidStatusEffects(scene);
   const hammerGold = new StandardMaterial('Hammer impact gold', scene);
   hammerGold.disableLighting = true;
@@ -272,7 +275,7 @@ export function createCombatEffects(
         swordCut.rotation.set(0.16, facing + direction * (phase - 0.5) * 2.8, direction * 0.28);
         swordCut.position.set(
           point.x,
-          0.85 + (arrival?.height ?? raidRunnerHeight(runner, subtick)),
+          0.85 + (arrival?.height ?? combatantHeight(runner, subtick)),
           point.z,
         );
         swordCut.scaling.set(1.6, 1, 2.5);
@@ -306,10 +309,14 @@ export function createCombatEffects(
           };
         }
         to = groundPointAfter(cue.impactOrigin ?? slamOrigin, afterContact);
+      } else if (cue.footprint && kind === 'pulse' && !roadMotion) {
+        from = groundPointAfter(from, afterContact);
+        to = groundPointAfter(to, afterContact);
       }
       const t = age / lifetime(cue);
       const strength = skill === 3 ? 1.75 : skill === 'basic' ? 0.65 : 1;
       const radius = cue.footprint?.radius ?? strength;
+      const footprintRadius = cue.footprint?.radius ?? 0;
       if (fx === 'arrowRain') {
         const palette = longshotArrowPalette(scene);
         ring.material = palette.skill;
@@ -385,12 +392,15 @@ export function createCombatEffects(
       } else groundLight?.setEnabled(false);
       stamp.setEnabled(halfAngle === undefined && (area || skill === 3));
       stamp.material = flare.material = sigil;
-      ring.visibility = flare.visibility = 1;
+      flare.visibility = 1;
+      ring.visibility = footprintRadius ? 0.65 * fade : 1;
       stamp.position.set(to.x, 0.08, to.z);
       stamp.rotation.y = art.particles === 'vortex' ? angle : cue.slot * 0.7;
       stamp.scaling.setAll(2 * ringSize * fade);
       ring.material = light;
-      ring.setEnabled(halfAngle === undefined && (area || healing || skill === 3));
+      ring.setEnabled(
+        halfAngle === undefined && (footprintRadius > 0 || area || healing || skill === 3),
+      );
       if (halfAngle !== undefined) {
         if (!sector || sectorAngle !== halfAngle) {
           sector?.dispose();
@@ -409,11 +419,23 @@ export function createCombatEffects(
         sector.color = light.emissiveColor;
         sector.position.set(from.x, 0.1, from.z);
         sector.rotation.y = cue.facing ?? 0;
-        sector.scaling.setAll(ringSize * fade);
+        sector.scaling.setAll(radius);
+        sector.alpha = 0.7 * fade;
         sector.setEnabled(true);
       } else sector?.setEnabled(false);
-      ring.position.set(to.x, healing ? 0.25 + t * 1.6 : 0.1 + 0.04 * Math.sin(angle), to.z);
-      ring.scaling.set(ringSize * fade, 1, ringSize * fade);
+      ring.position.set(
+        to.x,
+        footprintRadius ? 0.1 : healing ? 0.25 + t * 1.6 : 0.1 + 0.04 * Math.sin(angle),
+        to.z,
+      );
+      const boundary = footprintRadius || ringSize * fade;
+      ring.scaling.set(boundary, 1, boundary);
+      if ((fx === 'weaponSweep' || isFullMoonSpin(cue)) && hasBladeTrail(hero)) {
+        stamp.setEnabled(false);
+        flare.setEnabled(false);
+        for (const shard of shards) shard.setEnabled(false);
+        return;
+      }
       flare.setEnabled(true);
       const travel = impactTime ? Math.min(1, t / impactTime) : 1;
       const x = from.x + (to.x - from.x) * travel;
@@ -452,9 +474,11 @@ export function createCombatEffects(
   }
   const active = new Map<number, ReturnType<typeof allocate>>();
   const pool: ReturnType<typeof allocate>[] = [];
+  const areaRims: Mesh[] = [];
   const drawFlyingShots = createFlyingShots(
     scene,
     (kit, skill) => paint(kit, combatAttackEffect(kit, skill).visual).light,
+    homing,
   );
   let match: CombatView | undefined;
   return (
@@ -476,13 +500,57 @@ export function createCombatEffects(
     drawIgnition(view, subtick, roadTick);
     drawHits(view, subtick, localTeam, reducedMotion, roadTick);
     const now = view.tick + subtick;
+    let rimCount = 0;
+    function drawAreaRim(
+      center: CombatPoint,
+      radius: number,
+      hero: HeroId,
+      visual: CombatAttackVisual,
+      opacity: number,
+    ) {
+      const rim = (areaRims[rimCount++] ??= MeshBuilder.CreateTorus(
+        'combat area rim',
+        { diameter: 2, thickness: 0.035, tessellation: 40 },
+        scene,
+      ));
+      rim.position.set(center.x, 0.09, center.z);
+      rim.scaling.set(radius, 1, radius);
+      rim.material = paint(heroKit(hero), visual).light;
+      rim.visibility = opacity;
+      rim.isPickable = false;
+      rim.setEnabled(true);
+    }
+    for (const impact of view.areaImpacts ?? []) {
+      const runner = view.runners[impact.slot]!;
+      const age = (now - impact.tick) / runner.tickRate;
+      if (age < 0 || age >= 0.3) continue;
+      const visual = combatAttackEffect(runner.hero, impact.skill).visual;
+      drawAreaRim(
+        groundPointAfter(impact, Math.max(0, roadTick - impact.tick)),
+        impact.radius,
+        runner.hero,
+        visual,
+        0.65 * (1 - age / 0.3),
+      );
+    }
+    for (const runner of view.runners) {
+      const spin = runner.spin;
+      if (
+        !spin ||
+        runner.respawn ||
+        (runner.team !== localTeam && (runner.heroView.concealedUntil ?? 0) > view.tick)
+      )
+        continue;
+      const visual = combatAttackEffect(runner.hero, spin.skill).visual;
+      drawAreaRim(positions[runner.slot]!, spin.radius, runner.hero, visual, 0.48);
+    }
+    for (let i = rimCount; i < areaRims.length; i++) areaRims[i]!.setEnabled(false);
     drawFlyingShots(view, subtick, reducedMotion);
     const visible = view.actions.filter((cue) => {
       const delay = contactDelay(cue);
       const contact = cue.tick + delay;
       const finisher = isFullMoonSpin(cue);
       const runner = view.runners[cue.slot]!;
-      const weaponSweep = cue.fx === 'weaponSweep' || finisher;
       return (
         now >= contact &&
         now - contact < lifetime(cue) &&
@@ -495,9 +563,8 @@ export function createCombatEffects(
           delay &&
           cue.releaseTick === undefined &&
           !cue.motionImpact &&
-          interruptedBeforeContact(view, cue, contact, roadTick)
+          interruptedBeforeContact(view, cue, contact)
         ) &&
-        !(weaponSweep && hasBladeTrail(cue.hero)) &&
         cue.fx !== 'custom' &&
         !(cue.fx === 'trackingDagger' && cue.hero === 'swift') &&
         !(cue.fx === 'hammerThrow' && !cue.motionImpact) &&

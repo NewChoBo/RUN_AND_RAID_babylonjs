@@ -8,7 +8,7 @@ import type {
   DamageTarget,
 } from '../combat/combat-state.ts';
 import { combatAttackEffect, type CombatAttackEffect } from '#content/combat/attack-effects.ts';
-import type { RaidDefenseModifiers } from '#content/raid/balance/defenses.ts';
+import type { DefenseModifiers } from '../combat/damage.ts';
 import type { CombatSoundCue, CombatSoundId } from '#content/combat/sound-assets.ts';
 import type {
   AreaAttack,
@@ -81,7 +81,7 @@ export interface CombatRead {
   readonly self: CombatantView;
   tick(): number;
   readonly stats: HeroStats;
-  /** Enemy runner, deployable, or the closest point of the wagon body to the given origin. */
+  /** Position or nearest collider point for the given origin. */
   position(target: DamageTarget, from?: CombatPoint): CombatantView | CombatPoint | undefined;
   ally(slot: number): CombatantView | undefined;
   enemies(center: CombatPoint, radius: number): CombatTarget[];
@@ -123,6 +123,7 @@ export interface HeroCombat extends CombatRead {
     phase?: CombatAction['phase'],
     detail?: Pick<CombatAction, 'lines' | 'comboStep' | 'facing' | 'motionImpact'>,
   ): CombatAction;
+  recordAreaImpact(skill: Skill, center: CombatPoint, radius: number): void;
   haste(slot: number, ticks: number): void;
   strike(
     target: DamageTarget,
@@ -183,14 +184,16 @@ export interface HeroEvents {
   onDashEnd?(combat: HeroCombat, center: CombatPoint, target?: CombatTarget): void;
   /** Return true when contact starts a secondary action that delivers the hit. */
   onProjectileContact?(combat: HeroCombat, target: CombatTarget, skill: Skill): boolean;
-  onBasicAttack?(combat: HeroCombat): { amount: number; cooldown: number };
+  onBasicAttack?(
+    combat: HeroCombat,
+  ): { amount?: number; cooldown?: number; windupScale?: number } | undefined;
   /** A parry can convert the blocked hit to rage at its skill-specific multiplier. */
   onIncomingHit?(
     combat: HeroCombat,
     hit: Hit,
     damageType: CombatAttackEffect['damage'] | undefined,
   ): boolean | { rageMultiplier: number };
-  defenseModifiers?(combat: HeroCombat): RaidDefenseModifiers | undefined;
+  defenseModifiers?(combat: HeroCombat): DefenseModifiers | undefined;
   /** Bonus shared with the source and living teammates. Only the strongest aura applies. */
   magicResistanceAura?(source: CombatRead, recipient: CombatantView): number;
   onIncomingDamage?(amount: number): number;

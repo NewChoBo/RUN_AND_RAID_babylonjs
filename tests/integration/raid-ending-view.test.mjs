@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { raidEffectSpace } from '../../src/platform/babylon/raid/raid-effect-space.ts';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RAID_COUNTERS } from '../../src/game/raid/arena/raid-boss.ts';
 import {
-  raidGroundPointAfter,
   raidRunnerHeight,
   raidRunnerPositionAfter,
 } from '../../src/game/raid/movement/runner-motion.ts';
@@ -150,7 +150,7 @@ test('a final hit flash expands and fades at the same road coordinate after the 
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidHitEffects(scene, createFlameMaterial(scene));
+  const draw = createRaidHitEffects(scene, createFlameMaterial(scene), raidEffectSpace.groundPointAfter);
   const match = new RaidMatch('kaiken');
   match.step();
   const final = terminal(match, {
@@ -175,7 +175,7 @@ test('a Hammer knocked out before the downswing cannot produce a new slam during
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createCombatEffects(scene, { groundPointAfter: raidGroundPointAfter });
+  const draw = createCombatEffects(scene, raidEffectSpace);
   const match = new RaidMatch('hammer');
   assert.ok(match.cast(0, 0));
   match.step();

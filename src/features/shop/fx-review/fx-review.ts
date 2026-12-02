@@ -1,5 +1,5 @@
 import { korean } from '#content/locales/ko/run-and-raid.ts';
-import { officialGuides } from '#content/raid/catalogs/official-guides.ts';
+import { officialGuides } from '#content/characters/catalogs/official-guides.ts';
 import { ORIGINAL_HERO_IDS } from '#game/raid/heroes/hero-id.ts';
 import { element, uiButton } from '../../../ui/elements.ts';
 import { dialogHeader } from '../../../ui/dialog.ts';

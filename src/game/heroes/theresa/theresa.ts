@@ -4,12 +4,13 @@ import {
   type HeroCombat,
   type HeroEvents,
 } from '../hero-definition.ts';
-import { chartStats } from '#content/raid/balance/base-stats.ts';
-import { distance, RAID_HZ } from '../../raid/raid-rules.ts';
-import { stun } from '../../raid/combat/raid-control.ts';
+import { chartStats } from '#content/combat/hero-stats.ts';
+import { planarDistance as distance } from '../../../shared/math.ts';
+import { authoredCombatHz } from '../../session/tick-time.ts';
+import { stun } from '../../combat/crowd-control.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { sweep } from '../../combat/skill-effects.ts';
-import type { RaidRunner, Skill } from '../../raid/raid-view.ts';
+import type { CombatantView, Skill } from '../../combat/combat-state.ts';
 import type { HeroSkill } from '../../combat/skill-rule.ts';
 
 const holyArmor = { radius: 12, magicResistance: 8 } as const;
@@ -24,14 +25,15 @@ class Theresa implements HeroEvents {
     r: 'ward',
   } as const;
   healingAura?: { skill: Skill; ticks: number };
-  magicResistanceAura(c: CombatRead, recipient: RaidRunner) {
+  magicResistanceAura(c: CombatRead, recipient: CombatantView) {
     return c.self.hero === 'theresa' && distance(c.self, recipient) <= holyArmor.radius
       ? holyArmor.magicResistance
       : 0;
   }
   onBeforeHits(c: HeroCombat) {
     const aura = this.healingAura;
-    if (aura?.ticks && --aura.ticks % RAID_HZ === 0) {
+    if (aura?.ticks && --aura.ticks % authoredCombatHz === 0) {
+      c.recordAreaImpact(aura.skill, c.self, healingAuraArea.radius);
       for (const ally of c.allies(c.self, healingAuraArea.radius))
         if (ally !== c.self.slot) c.heal(ally, c.stats.power);
       for (const enemy of c.damageTargets(c.self, healingAuraArea.radius))
@@ -47,7 +49,7 @@ const shieldCharge = {
     kind: 'direct',
     on: 'dashEnd',
     contactRange: 2.2,
-    hit: { powerScale: 3, control: [stun(Math.ceil(0.75 * RAID_HZ))] },
+    hit: { powerScale: 3, control: [stun(Math.ceil(0.75 * authoredCombatHz))] },
   },
   movement: {
     kind: 'dash',
@@ -78,12 +80,15 @@ export const theresa = defineHero('theresa', {
       },
     },
     w: shieldCharge,
-    e: sweep({ powerScale: 3, forcedMotion: { kind: CombatEffectKind.KnockUp, ticks: RAID_HZ } }),
+    e: sweep({
+      powerScale: 3,
+      forcedMotion: { kind: CombatEffectKind.KnockUp, ticks: authoredCombatHz },
+    }),
     r: {
       kind: 'pulse',
       attack: { kind: 'none', area: healingAuraArea },
       apply(c, cast, state) {
-        state.healingAura = { skill: cast.skill, ticks: 5 * RAID_HZ };
+        state.healingAura = { skill: cast.skill, ticks: 5 * authoredCombatHz };
         c.record(cast.skill, c.self, 'ground');
       },
     },

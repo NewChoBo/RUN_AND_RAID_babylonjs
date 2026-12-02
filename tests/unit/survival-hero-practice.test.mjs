@@ -52,6 +52,9 @@ test('automatic attacks continue while moving and manual aim restricts the targe
   assert.equal(manual.damage, 0);
   manual.step({ ...idle, shoot: true, aim: { x: 0, z: 1 } });
   assert.equal(manual.damage, 0);
+  const { releaseTick } = manual.action;
+  assert.equal(manual.match.homingShots.length, 0);
+  advance(manual, releaseTick - manual.tick);
   const shot = manual.match.homingShots[0];
   assert.equal(shot.skill, 'basic');
   assert.equal(shot.impactTick, null);

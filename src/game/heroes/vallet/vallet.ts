@@ -1,10 +1,9 @@
 import { defineHero, type HeroCombat, type HeroEvents } from '../hero-definition.ts';
-import { chartStats } from '#content/raid/balance/base-stats.ts';
-import { RAID_HZ } from '../../raid/raid-rules.ts';
+import { chartStats } from '#content/combat/hero-stats.ts';
 import type { SkillCast } from '../../combat/skill-rule.ts';
 import { shot } from '../archive-skills.ts';
 import type { HomingAttack } from '../../combat/attack-rule.ts';
-import { secondsToTicks } from '../../session/tick-time.ts';
+import { authoredCombatHz, secondsToTicks } from '../../session/tick-time.ts';
 
 const escapeDurationSeconds = 2;
 
@@ -26,7 +25,7 @@ class Vallet implements HeroEvents {
   }
   onCast(c: HeroCombat) {
     this.setStacks(c, Math.min(3, this.view.firingStacks + 1));
-    this.firingUntil = c.tick() + 3 * RAID_HZ;
+    this.firingUntil = c.tick() + 3 * authoredCombatHz;
   }
   onBasicAttack(c: HeroCombat) {
     return {

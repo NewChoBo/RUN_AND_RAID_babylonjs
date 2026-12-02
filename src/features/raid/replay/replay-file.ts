@@ -1,4 +1,4 @@
-import { battleOutfit } from '#content/raid/catalogs/battle-outfits.ts';
+import { battleOutfit } from '#content/characters/catalogs/battle-outfits.ts';
 import { isRaidReplayTape, type RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
 import { isSupportedRaidReplayVersion } from '#game/raid/raid-version.ts';
 

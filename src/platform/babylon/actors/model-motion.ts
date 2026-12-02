@@ -5,7 +5,7 @@ import {
   type Animation,
   type AnimationGroup,
 } from '@babylonjs/core';
-import { characterAnimationId } from '#content/raid/catalogs/character-assets.ts';
+import { characterAnimationId } from '#content/characters/catalogs/character-assets.ts';
 import type { AirMovement } from '#game/pawn/movement/air-movement.ts';
 
 type Track =

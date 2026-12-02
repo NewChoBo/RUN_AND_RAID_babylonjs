@@ -1,7 +1,7 @@
 import { ActiveFields } from './active-fields.ts';
 import type { HeroCombat } from '../heroes/hero-definition.ts';
 import type { CombatPoint, DamageTarget, Skill } from './combat-state.ts';
-import { applyCrowdControl } from '../raid/combat/raid-control.ts';
+import { applyAuthoredCrowdControl } from './crowd-control.ts';
 
 export class CombatFields extends ActiveFields<Skill, DamageTarget, HeroCombat> {
   constructor(groundPointAfter: (point: CombatPoint, ticks: number) => CombatPoint) {
@@ -9,7 +9,7 @@ export class CombatFields extends ActiveFields<Skill, DamageTarget, HeroCombat> 
       if (typeof target !== 'number') return;
       const recipient = participants[target]!;
       if (!recipient.controlImmune())
-        applyCrowdControl(recipient.self, effects, tick, caster, recipient.tickRate);
+        applyAuthoredCrowdControl(recipient.self, effects, tick, caster, recipient.tickRate);
     });
   }
 }

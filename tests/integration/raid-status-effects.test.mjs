@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Color3, Mesh, NullEngine, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
 import { RaidMatch, raidRunnerHeight } from '../../src/game/raid/raid-match.ts';
-import { raidPawnConditions } from '../../src/game/raid/combat/raid-pawn-feedback.ts';
+import { pawnConditions } from '../../src/game/combat/pawn-feedback.ts';
 import { createRaidStatusEffects } from '../../src/platform/babylon/effects/status-effects.ts';
-import { createFrostBladeOrbit } from '../../src/features/raid/characters/froze/raid-frost-blades.ts';
+import { createFrostBladeOrbit } from '../../src/platform/babylon/effects/heroes/froze/frost-blades.ts';
 
 function field(t) {
   const engine = new NullEngine();
@@ -147,7 +147,7 @@ test('the lance shows both slow and frostbite colors, then keeps the mark after 
   assert.equal(visible('slow').length, 1);
   const glow = visible('status glow')[0];
   assert.deepEqual(groundColors(glow), new Set(['#94F4FF', '#86BAFF']));
-  assert.equal(raidPawnConditions(match, match.runners[2]).frostbite, 120);
+  assert.equal(pawnConditions(match, match.runners[2]).frostbite, 120);
   const mark = visible('frostbite')[0];
   assert.equal(mark.billboardMode, Mesh.BILLBOARDMODE_ALL);
   while (match.runners[2].slowed) match.step();
@@ -156,12 +156,12 @@ test('the lance shows both slow and frostbite colors, then keeps the mark after 
   assert.equal(visible('slow').length, 0);
   assert.equal(visible('status glow')[0], glow);
   assert.deepEqual(groundColors(glow), new Set(['#94F4FF']));
-  assert.equal(raidPawnConditions(match, match.runners[2]).frostbite, 90);
+  assert.equal(pawnConditions(match, match.runners[2]).frostbite, 90);
   const expires = match.runners[0].heroView.frostbiteUntil.get(2);
   while (match.tick < expires) match.step();
   draw(match);
   assert.equal(visible('frostbite').length, 0);
-  assert.equal(raidPawnConditions(match, match.runners[2]).frostbite, 0);
+  assert.equal(pawnConditions(match, match.runners[2]).frostbite, 0);
 });
 
 test('status cues follow the player in the air, coexist and vanish on concealment, death, result or reset', (t) => {
@@ -215,8 +215,8 @@ test('status cues follow the player in the air, coexist and vanish on concealmen
   draw(expired);
   assert.equal(visible('blind').length + visible('taunt').length, 0);
   assert.equal(visible('silence').length, 1);
-  assert.equal(raidPawnConditions(expired, runner).blind, 0);
-  assert.equal(raidPawnConditions(expired, runner).taunt, 0);
+  assert.equal(pawnConditions(expired, runner).blind, 0);
+  assert.equal(pawnConditions(expired, runner).taunt, 0);
   runner.respawn = 3;
   draw(match);
   assert.ok(scene.meshes.every((m) => !m.isEnabled()));

@@ -8,7 +8,7 @@ import type {
 } from '../combat/combat-state.ts';
 import type { RaidCounter } from './arena/raid-boss.ts';
 import type { RaidProjectile } from './combat/projectiles/raid-projectiles.ts';
-import type { RaidHomingShot } from './combat/projectiles/raid-homing-shots.ts';
+import type { CombatView } from '../combat/combat-match.ts';
 
 export {
   type CombatDash as RaidDash,
@@ -40,7 +40,7 @@ export interface RaidTraining {
 
 export interface RaidView {
   readonly training?: Readonly<RaidTraining>;
-  readonly homingShots: readonly RaidHomingShot[];
+  readonly homingShots: CombatView['homingShots'];
   readonly healingFlights: readonly HealingFlight[];
   readonly healthChanges: readonly HealthChange[];
   readonly knockouts: readonly EliminationEvent[];
@@ -49,6 +49,7 @@ export interface RaidView {
   /** Last position of each shot that ended on this tick. Zero remaining travel prevents overshoot. */
   readonly endedProjectiles: readonly RaidProjectile[];
   readonly actions: readonly CombatAction[];
+  readonly areaImpacts: CombatView['areaImpacts'];
   readonly runners: readonly CombatantView[];
   readonly damage: readonly number[];
   readonly leadChanges: number;

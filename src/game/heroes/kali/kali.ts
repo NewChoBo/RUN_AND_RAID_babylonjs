@@ -1,6 +1,6 @@
 import { shadow, stats } from './tuning.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
-import type { RaidTarget, Skill } from '../../raid/raid-view.ts';
+import type { CombatTarget, Skill } from '../../combat/combat-state.ts';
 import { sweep } from '../../combat/skill-effects.ts';
 
 class Kali implements HeroEvents {
@@ -15,7 +15,7 @@ class Kali implements HeroEvents {
     comboPoints: 0,
     ultimateRecasts: 0,
     poisonArmed: false,
-    poison: null as { target: RaidTarget; next: number; remaining: number } | null,
+    poison: null as { target: CombatTarget; next: number; remaining: number } | null,
   };
   private comboUntil = 0;
   private credited = new Set<Skill>();

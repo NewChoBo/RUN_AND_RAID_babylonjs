@@ -1,6 +1,6 @@
 import type { CombatAttackEffect } from '#content/combat/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../hero-definition.ts';
-import type { RaidTarget, Skill } from '../../raid/raid-view.ts';
+import type { CombatTarget, Skill } from '../../combat/combat-state.ts';
 import { frozeTuning } from './tuning.ts';
 
 const { passive, e } = frozeTuning;
@@ -9,7 +9,7 @@ const { counter } = e;
 export class Frostbite implements HeroEvents {
   readonly releaseSounds = { basic: 'ice', q: 'ice', w: 'ice', e: 'ward', r: 'ice' } as const;
   private recharge: number = passive.rechargeTicks;
-  readonly chilledUntil = new Map<RaidTarget, number>();
+  readonly chilledUntil = new Map<CombatTarget, number>();
   readonly view = {
     iceCrystals: Number(passive.crystalCapacity),
     guardUntil: 0,
@@ -49,6 +49,7 @@ export class Frostbite implements HeroEvents {
       left % counter.intervalTicks !== 0
     )
       return;
+    c.recordAreaImpact(2, c.self, counter.radiusMetres);
     for (const id of c.damageTargets(c.self, counter.radiusMetres))
       c.strike(id, { powerScale: counter.powerScale, recurring: true, effectStage: 'periodic' }, 2);
   }

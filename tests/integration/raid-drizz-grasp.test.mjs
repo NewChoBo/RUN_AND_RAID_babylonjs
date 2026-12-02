@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { raidEffectSpace } from '../../src/platform/babylon/raid/raid-effect-space.ts';
 import { LoadAssetContainerAsync, NullEngine, Scene, TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { createDrizzGrasp } from '../../src/features/raid/characters/drizz/raid-drizz-grasp.ts';
+import { createDrizzGrasp } from '../../src/platform/babylon/effects/heroes/drizz/drizz-grasp.ts';
 import { raidVisualRunnerPosition } from '../../src/platform/babylon/raid/arena/raid-ending-view.ts';
 import { createFlyingShots } from '../../src/platform/babylon/effects/flying-shots.ts';
 
@@ -36,8 +37,8 @@ test('an absorbed Drizz Q passes its skin hand to the moving victim and releases
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createDrizzGrasp(scene);
-  const shots = createFlyingShots(scene, () => assert.fail('expected the equipped hand'));
+  const draw = createDrizzGrasp(scene, raidEffectSpace.actorPosition);
+  const shots = createFlyingShots(scene, () => assert.fail('expected the equipped hand'), raidEffectSpace.homing);
   await equipDrizz(scene);
   const match = lineup(),
     victim = match.runners[2];
@@ -95,7 +96,7 @@ test('miss, control immunity, wagon and hidden bodies do not receive a grasp', a
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine),
-    draw = createDrizzGrasp(scene);
+    draw = createDrizzGrasp(scene, raidEffectSpace.actorPosition);
   await equipDrizz(scene);
   for (const outcome of ['miss', 'immune', 'wagon', 'hidden victim', 'hidden caster']) {
     const match = lineup(),
@@ -146,7 +147,7 @@ test('Drizz R leaves mist behind his own rush and follows its bearing through a 
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine),
-    draw = createDrizzGrasp(scene);
+    draw = createDrizzGrasp(scene, raidEffectSpace.actorPosition);
   const match = lineup(),
     caster = match.runners[0];
   caster.rage = 100;

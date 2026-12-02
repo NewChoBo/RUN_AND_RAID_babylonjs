@@ -1,6 +1,6 @@
-import { raidRageGain } from '#content/raid/balance/rage.ts';
-import { RAID_IMPACT_FEEDBACK } from '#content/raid/battle/impact-feedback.ts';
-import { raidChampionDamage, raidDamageSchool } from '#content/raid/balance/defenses.ts';
+import { rageGain } from '#content/combat/hero-rage.ts';
+import { combatImpactFeedback } from '#content/combat/impact-feedback.ts';
+import { championDamage, damageSchool } from '#content/combat/hero-defenses.ts';
 import { applyDamage } from './damage.ts';
 import { EliminationLog } from './elimination-log.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
@@ -17,7 +17,7 @@ import {
   type HealthChange,
   type Skill,
 } from './combat-state.ts';
-import { applyCrowdControl, clearCrowdControl } from '../raid/combat/raid-control.ts';
+import { applyAuthoredCrowdControl, clearCrowdControl } from './crowd-control.ts';
 import { CombatEffectKind } from './effect-kind.ts';
 import {
   deployableActive,
@@ -26,7 +26,7 @@ import {
   type Deployable,
 } from './deployables.ts';
 function chargeRageFromDamage(runner: Runner, damage: number) {
-  const rage = runner.rage + raidRageGain(runner.hero, damage, runner.rageLoadout);
+  const rage = runner.rage + rageGain(runner.hero, damage, runner.rageLoadout);
   // Many small hits must fill the meter at the same HP threshold as a single hit.
   runner.rage = rage >= 100 - 1e-9 ? 100 : rage;
 }
@@ -40,7 +40,7 @@ function isDeployableHit(hit: Hit | DeployableHit): hit is DeployableHit {
 
 function impactWeight(hit: Contact, damage: number): NonNullable<HealthChange['impact']> {
   if (hit.rule?.recurring || hit.rule?.effectStage === 'periodic') return 'repeated';
-  if ((hit.skill !== undefined || hit.from === null) && damage >= RAID_IMPACT_FEEDBACK.heavyDamage)
+  if ((hit.skill !== undefined || hit.from === null) && damage >= combatImpactFeedback.heavyDamage)
     return 'heavy';
   return 'light';
 }
@@ -263,11 +263,11 @@ export class CombatHitResolution {
       if (!victim) continue;
       const school =
         attacker && attacker.team !== victim.team && effect
-          ? raidDamageSchool(effect.damage)
+          ? damageSchool(effect.damage)
           : undefined;
       const resisted =
         school && attacker
-          ? raidChampionDamage(
+          ? championDamage(
               victim.hero,
               school,
               base,
@@ -291,7 +291,7 @@ export class CombatHitResolution {
       const contributors = this.#contributors[victim.slot]!;
       if (hit.rule && !this.contexts[victim.slot]!.controlImmune()) {
         if (control)
-          applyCrowdControl(victim, control, tick, attacker?.slot ?? null, this.#tickRate);
+          applyAuthoredCrowdControl(victim, control, tick, attacker?.slot ?? null, this.#tickRate);
         if (attacker && hit.rule.forcedMotion)
           this.#rules.forceMotion(victim, attacker, hit.rule.forcedMotion);
       }

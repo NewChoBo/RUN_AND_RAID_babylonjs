@@ -28,7 +28,7 @@ uv run --no-project --python 3.13 --with pillow==11.1.0 python tools/assets/veri
 
 ## 경기용 반사 마스크
 
-해머·프로즈·롱샷·릴딘·매그너스·카이켄·호프·어비스의 기본 외형은 한 색상 아틀라스에 여러 표면이 함께 들어 있다. 원본 UV를 기준으로 거칠기(G)와 금속도(B)를 칠한 별도 PNG를 주자의 `materials/`에 보관한다. 그래픽 품질이 중·상이고 효과 강도가 약 이상일 때 외형과 재질 이름이 모두 일치할 때 연결한다. 색상 아틀라스의 픽셀은 그대로 사용한다. [외형별 재질 매핑](../../src/content/raid/catalogs/character-finishes.ts)
+해머·프로즈·롱샷·릴딘·매그너스·카이켄·호프·어비스의 기본 외형은 한 색상 아틀라스에 여러 표면이 함께 들어 있다. 원본 UV를 기준으로 거칠기(G)와 금속도(B)를 칠한 별도 PNG를 주자의 `materials/`에 보관한다. 그래픽 품질이 중·상이고 효과 강도가 약 이상일 때 외형과 재질 이름이 모두 일치할 때 연결한다. 색상 아틀라스의 픽셀은 그대로 사용한다. [외형별 재질 매핑](../../src/content/characters/catalogs/character-finishes.ts)
 
 `python tools/assets/author_character_finishes.py`로 마스크를 재생성한다. Unreal에서 가져올 때는 sRGB를 끄고 G/B 채널을 각각 Roughness/Metallic에 연결한다. 다른 외형에 적용하려면 해당 외형의 UV에 맞춘 마스크를 추가한다.
 
@@ -100,7 +100,7 @@ python tools/assets/activate.py hammer C:/art/hammer-ready.glb
 
 영웅 외형은 개발진 제공 원작 모델·텍스처·무기와 복원 가능한 원작 모션을 우선한다. 준비 중인 영웅은 기존 범용 모델과 모션을 임시 사용한다. 공개 배포 범위가 확인된 경기용 결과물만 개별 검토해 공개 에셋 해시 목록에 추가한다. 원본 묶음·전체 변환본·팬카페 자료는 로컬에 보관한다.
 
-픽창의 **출전 스킨**이 팀 좌석의 일러스트와 봇전·온라인 경기의 GLB를 함께 정한다. `draft-catalog.ts`가 주자별 `art`와 `modelSkin`을 모으며, 프로즈의 대응표는 `src/content/raid/characters/froze/assets.ts`에 있다. 캐릭터와 모델 키가 모두 일치해야 출전할 수 있다. 자료가 추가되면 해당 주자의 대응표를 갱신한다. 배포 GLB 목록과 클립은 생성된 `published-outfits.json`에서 읽는다. 임시 주자는 각자 확인한 기본 모델만 사용한다. 추가 로컬 외형과 미대응 모델은 감상실에 표시한다.
+픽창의 **출전 스킨**이 팀 좌석의 일러스트와 봇전·온라인 경기의 GLB를 함께 정한다. `draft-catalog.ts`가 주자별 `art`와 `modelSkin`을 모으며, 프로즈의 대응표는 `src/content/characters/froze/assets.ts`에 있다. 캐릭터와 모델 키가 모두 일치해야 출전할 수 있다. 자료가 추가되면 해당 주자의 대응표를 갱신한다. 배포 GLB 목록과 클립은 생성된 `published-outfits.json`에서 읽는다. 임시 주자는 각자 확인한 기본 모델만 사용한다. 추가 로컬 외형과 미대응 모델은 감상실에 표시한다.
 
 테레사의 견습 기사는 `varlet`, 가디언은 `retinue`다. 용병 길드 일러스트는 롱샷과 칼리가 공유하며 각자 자기 모델을 사용한다. 해군복 발렛과 사신 어비스는 설정화와 모델을 대조해 연결했고 정식 출시명은 미확인이다. 폭주화 드리즈는 일러스트와 일치하지만 GLB에 모션 클립이 없어 픽창에 **모션 미복원**으로 표시한다.
 

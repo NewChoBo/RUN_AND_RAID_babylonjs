@@ -1,4 +1,4 @@
-import { raidPawnConditions } from '#game/raid/combat/raid-pawn-feedback.ts';
+import { pawnConditions } from '#game/combat/pawn-feedback.ts';
 import { loadRaidHeroes, raidBasicReach, raidSkill } from '#game/raid/heroes/hero-catalog.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import { RAID_FRONT_Z } from '#game/raid/movement/runner-motion.ts';
@@ -145,7 +145,7 @@ export async function measureFxSkills(hero: RaidHero, shield: boolean, distance:
 
     function sampleConditions(side: 'target' | 'caster', runner: RaidRunner) {
       const conditions = {
-        ...raidPawnConditions(match, runner),
+        ...pawnConditions(match, runner),
         barrier: !!runner.barrier || runner.shield,
         displacement: runner.displacement?.remaining,
       };

@@ -9,12 +9,13 @@ import {
   type Scene,
   type TransformNode,
 } from '@babylonjs/core';
-import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
-import { actionLocked } from '#game/raid/combat/raid-control.ts';
-import type { Skill } from '#game/raid/raid-view.ts';
-import { raidRunnerHeight, raidRunnerPositionAfter } from '#game/raid/movement/runner-motion.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
+import { actionLocked } from '#game/combat/crowd-control.ts';
+import type { Skill } from '#game/combat/combat-state.ts';
+import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { currentActorPosition, type FxActorPosition } from './effect-space.ts';
 
-const rushSkill: Partial<Record<RaidHero, Skill>> = {
+const rushSkill: Partial<Record<HeroId, Skill>> = {
   swift: 1,
   kaiken: 2,
   rildin: 2,
@@ -108,7 +109,8 @@ export type DashShoulders = { left: TransformNode; right: TransformNode };
 
 export function createRaidDashWind(
   scene: Scene,
-  shoulders?: (hero: RaidHero) => DashShoulders | undefined,
+  shoulders?: (hero: HeroId) => DashShoulders | undefined,
+  position: FxActorPosition = currentActorPosition,
 ) {
   const pool: Mesh[] = [];
   const geometries: Partial<Record<WindStyle, Geometry>> = {};
@@ -126,16 +128,13 @@ export function createRaidDashWind(
         r.respawn ||
         actionLocked(r) ||
         r.heroView.rootedTicks ||
-        raidRunnerHeight(r, subtick) > 0
+        combatantHeight(r, subtick) > 0
       )
         continue;
       const age = dash.elapsed + subtick;
       const style = r.hero === 'swift' || r.hero === 'kaiken' ? r.hero : 'standard';
-      const center = raidRunnerPositionAfter(r, subtick);
-      const tail = raidRunnerPositionAfter(
-        r,
-        subtick - Math.min(age, windProfiles[style].trailTicks),
-      );
+      const center = position(r, subtick, false);
+      const tail = position(r, subtick - Math.min(age, windProfiles[style].trailTicks), false);
       const dx = center.x - tail.x,
         dz = center.z - tail.z;
       const length = Math.min(style === 'kaiken' ? 3.2 : 2, Math.hypot(dx, dz));

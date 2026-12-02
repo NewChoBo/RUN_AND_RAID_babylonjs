@@ -1,3 +1,4 @@
+import type { CombatModifiers } from '#game/combat/combat-loadout.ts';
 import { swiftRageBonusPercent } from '../balance/rage.ts';
 
 const stats = {
@@ -15,10 +16,10 @@ const stats = {
   skillDrainPercent: 'statSkillDrain',
   ragePercent: 'statRage',
   regenPercent: 'statRegen',
-} as const;
+} as const satisfies Record<keyof CombatModifiers, string>;
 type Stat = keyof typeof stats;
 type Bonus = readonly [Stat, number];
-export type RaidEquipmentModifiers = Readonly<Partial<Record<Stat, number>>>;
+export type RaidEquipmentModifiers = CombatModifiers;
 
 export function bonusText([stat, value]: Bonus) {
   const sign = stat === 'cooldownReductionPercent' ? '−' : '+';

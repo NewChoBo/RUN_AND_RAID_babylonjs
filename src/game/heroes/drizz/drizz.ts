@@ -1,8 +1,9 @@
-import { RAID_JUMP_TICKS } from '../../raid/movement/runner-motion.ts';
+import { authoredCombatHz } from '../../session/tick-time.ts';
+import { standardJumpTicks } from '../../combat/air-timing.ts';
 import { grasp, stats } from './tuning.ts';
-import { actionLocked, slow } from '../../raid/combat/raid-control.ts';
+import { actionLocked, slow } from '../../combat/crowd-control.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
-import { distance } from '../../raid/raid-rules.ts';
+import { planarDistance as distance } from '../../../shared/math.ts';
 import { shot } from '../archive-skills.ts';
 import { projectile, sweep } from '../../combat/skill-effects.ts';
 import { defineHero, type HeroEvents } from '../hero-definition.ts';
@@ -37,7 +38,7 @@ export const drizz = defineHero('drizz', {
     projectile(grasp, { powerScale: 2, forcedMotion: { kind: CombatEffectKind.Pull } }),
     sweep({
       powerScale: 3,
-      forcedMotion: { kind: CombatEffectKind.KnockUp, ticks: RAID_JUMP_TICKS },
+      forcedMotion: { kind: CombatEffectKind.KnockUp, ticks: standardJumpTicks(authoredCombatHz) },
     }),
     {
       kind: 'pulse',

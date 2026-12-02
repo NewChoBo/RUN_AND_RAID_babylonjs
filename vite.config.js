@@ -15,7 +15,7 @@ for (const line of readFileSync(
 }
 
 export default defineConfig({
-  define: { __RAID_MODEL_VERSIONS__: JSON.stringify(modelVersions) },
+  define: { __MODEL_VERSIONS__: JSON.stringify(modelVersions) },
   base: './',
   plugins: [lobbyHtml],
   server: {

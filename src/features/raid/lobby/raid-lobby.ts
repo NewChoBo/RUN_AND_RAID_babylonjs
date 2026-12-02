@@ -11,8 +11,9 @@ import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import { raidRageDamageToFull } from '#content/raid/balance/rage.ts';
 import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
 import { setRunnerArt } from '../characters/presentation/raid-runner-art.ts';
-import { officialGuides } from '#content/raid/catalogs/official-guides.ts';
-import { battleIconIndex, skillLabel } from '../characters/presentation/raid-skill-icon.ts';
+import { officialGuides } from '#content/characters/catalogs/official-guides.ts';
+import { battleIconIndex } from '../../combat/skill-icon.ts';
+import { skillLabel } from '../characters/presentation/raid-skill-icon.ts';
 import { createDraftChat } from '../draft/raid-draft-chat.ts';
 import { RAID_ROOM_CAPACITY, seatOrder } from '#content/raid/session/match-format.ts';
 import { setButtonIcon, uiIcon } from '../../../ui/icons.ts';
@@ -33,7 +34,7 @@ import {
   isOriginalRaidHero,
 } from '#game/raid/heroes/hero-id.ts';
 import { adaptedSkills } from '#content/raid/draft/draft-profiles.ts';
-import { battleOutfit, outfitName } from '#content/raid/catalogs/battle-outfits.ts';
+import { battleOutfit, outfitName } from '#content/characters/catalogs/battle-outfits.ts';
 import type { RaidEntry, RoomError } from '../../../platform/photon/raid-room.ts';
 import type { RaidChatChannel } from '#game/raid/session/raid-chat.ts';
 

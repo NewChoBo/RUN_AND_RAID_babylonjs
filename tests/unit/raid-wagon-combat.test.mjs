@@ -25,8 +25,9 @@ test('a frontal slash and a basic reach the wagon flank when its nearest corner 
   assert.equal(match.previewSkill(0, 0, null).count, 1);
   assert.ok(match.cast(0, 0));
   match.step();
-  assert.equal(match.damage[0], HEROES.rildin.power + HEROES.rildin.basicAttack);
   const basic = match.actions.find((action) => action.skill === 'basic');
+  while (match.tick < basic.releaseTick) match.step();
+  assert.equal(match.damage[0], HEROES.rildin.power + HEROES.rildin.basicAttack);
   assert.equal(basic.to.x, closest.x);
   assert.ok(basic.to.z > closest.z);
 });

@@ -1,7 +1,7 @@
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
-import type { battleOutfit } from '#content/raid/catalogs/battle-outfits.ts';
-import { characterPortrait } from '#content/raid/catalogs/character-assets.ts';
-import { characterArt, illustrationSrcset } from '#content/raid/catalogs/gallery.ts';
+import type { battleOutfit } from '#content/characters/catalogs/battle-outfits.ts';
+import { characterPortrait } from '#content/characters/catalogs/character-assets.ts';
+import { characterArt, illustrationSrcset } from '#content/characters/catalogs/gallery.ts';
 import { uiText } from '#content/locales/ui.ts';
 import { loadImagePreview } from '../../../../ui/image-preview.ts';
 

@@ -1,5 +1,5 @@
 import { terrainSkillGeometry } from '../combat/combat-terrain.ts';
-import { raidActionFacing, raidActiveAction } from '../raid/movement/raid-facing.ts';
+import { combatActionFacing, activeCombatAction } from '../combat/combat-facing.ts';
 import { heroDefinition, loadHeroes } from '../heroes/hero-catalog.ts';
 import type { HeroId } from '../heroes/hero-id.ts';
 import { CombatMatch } from '../combat/combat-match.ts';
@@ -111,10 +111,10 @@ export class HeroPractice {
     return this.match.tick;
   }
   get action() {
-    return raidActiveAction(this.match.actions, 0, this.tick);
+    return activeCombatAction(this.match.actions, 0, this.tick);
   }
   get facing() {
-    return raidActionFacing(this.runner, this.action) ?? this.runner.yaw;
+    return combatActionFacing(this.runner, this.action) ?? this.runner.yaw;
   }
 
   step(input: PracticeInput) {

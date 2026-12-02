@@ -403,6 +403,8 @@ test('enemy projectiles, area attacks and basics damage a turret without crediti
   enemy.basic = 0;
   m.step();
   assert.equal(turret.vitals.hp, enemy.stats.basicAttack);
+  const basic = m.actions.findLast((cue) => cue.slot === enemy.slot && cue.skill === 'basic');
+  advance(m, basic.releaseTick - m.tick);
   while (m.homingShots.some((shot) => shot.target === turret.targetId && shot.impactTick === null))
     m.step();
   assert.equal(turret.vitals.hp, 0);

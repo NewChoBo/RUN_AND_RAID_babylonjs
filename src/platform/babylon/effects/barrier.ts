@@ -1,6 +1,5 @@
 import { Color3, FresnelParameters, MeshBuilder, type Scene } from '@babylonjs/core';
-import { raidMaterial } from '../raid/effects/raid-material.ts';
-import type { healthMeter } from '../../../features/raid/combat-feedback/raid-health-meter.ts';
+import { effectMaterial } from './effect-material.ts';
 
 export const raidBarrierDiameter = 1.5;
 
@@ -13,7 +12,7 @@ export function createRaidBarrier(scene: Scene, name: string) {
   mesh.position.y = 0.99;
   mesh.scaling.y = 1.39;
   mesh.isPickable = false;
-  const material = raidMaterial(scene, name + ' ward glow', '#78a7ff', 0.8);
+  const material = effectMaterial(scene, name + ' ward glow', '#78a7ff', 0.8);
   material.opacityFresnelParameters = new FresnelParameters({
     leftColor: Color3.Black(),
     rightColor: Color3.FromHexString('#afafaf'),
@@ -27,7 +26,7 @@ export function createRaidBarrier(scene: Scene, name: string) {
 export function createCombatProtection(scene: Scene, name: string) {
   const mesh = createRaidBarrier(scene, name);
   const shield = mesh.material;
-  const respawn = raidMaterial(scene, name + ' respawn rim', '#ffdc88', 1);
+  const respawn = effectMaterial(scene, name + ' respawn rim', '#ffdc88', 1);
   respawn.disableLighting = true;
   respawn.alpha = 0.07;
   respawn.opacityFresnelParameters = new FresnelParameters({
@@ -37,7 +36,10 @@ export function createCombatProtection(scene: Scene, name: string) {
   });
   return {
     mesh,
-    draw(vitals: ReturnType<typeof healthMeter>, visible = true) {
+    draw(
+      vitals: { invulnerable: boolean; reducedDamage: boolean; barrier: number; guarding: boolean },
+      visible = true,
+    ) {
       const { invulnerable, reducedDamage, barrier, guarding } = vitals;
       mesh.setEnabled(visible && (invulnerable || reducedDamage || barrier > 0 || guarding));
       mesh.material = invulnerable ? respawn : shield;

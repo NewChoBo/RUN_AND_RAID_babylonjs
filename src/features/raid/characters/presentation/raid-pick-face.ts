@@ -1,5 +1,5 @@
 import { hasDraftCatalog } from '#content/raid/draft/draft-loadout.ts';
-import { characterFace, characterPortrait } from '#content/raid/catalogs/character-assets.ts';
+import { characterFace, characterPortrait } from '#content/characters/catalogs/character-assets.ts';
 import { heroKit, type HeroKit, type RaidHero } from '#game/raid/heroes/hero-id.ts';
 
 // Square crop in source coordinates, measured from the upper left.

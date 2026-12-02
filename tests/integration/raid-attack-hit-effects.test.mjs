@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { raidEffectSpace } from '../../src/platform/babylon/raid/raid-effect-space.ts';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch, RAID_HZ } from '../../src/game/raid/raid-match.ts';
 import { createRaidHitEffects } from '../../src/platform/babylon/effects/hit-effects.ts';
@@ -9,7 +10,7 @@ test('six damage families draw distinct contacts and expire without reallocating
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidHitEffects(scene, createFlameMaterial(scene));
+  const draw = createRaidHitEffects(scene, createFlameMaterial(scene), raidEffectSpace.groundPointAfter);
   const { runners } = new RaidMatch();
   const types = ['physical', 'magic', 'fire', 'poison', 'ice', 'lightning'];
   const healthChanges = types.map((visual, i) => ({
@@ -79,7 +80,7 @@ test('local contact lights and silhouettes follow the age of each hit and settle
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidHitEffects(scene, createFlameMaterial(scene));
+  const draw = createRaidHitEffects(scene, createFlameMaterial(scene), raidEffectSpace.groundPointAfter);
   const { runners } = new RaidMatch();
   const kinds = ['magic', 'fire', 'poison', 'ice', 'lightning'];
   const hits = kinds.map((visual, i) => ({
@@ -143,7 +144,7 @@ test('a fully absorbed hit still renders its elemental contact and a shield halo
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidHitEffects(scene, createFlameMaterial(scene));
+  const draw = createRaidHitEffects(scene, createFlameMaterial(scene), raidEffectSpace.groundPointAfter);
   const { runners } = new RaidMatch();
   const healthChanges = [
     {
@@ -192,7 +193,7 @@ test('a confirmed hit accents its own contact for 117 ms and overlaps select one
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidHitEffects(scene, createFlameMaterial(scene));
+  const draw = createRaidHitEffects(scene, createFlameMaterial(scene), raidEffectSpace.groundPointAfter);
   const { runners } = new RaidMatch();
   const basic = {
     visual: 'physical',

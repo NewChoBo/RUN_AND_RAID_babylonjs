@@ -116,13 +116,16 @@ test('a poisoned basic on the revival tick cannot damage the runner or consume t
   assert.ok(match.cast(2, 1));
   match.step();
   assert.ok(kali.basic > 0);
-  assert.ok(match.actions.some((cue) => cue.slot === 2 && cue.skill === 'basic'));
+  const blocked = match.actions.find((cue) => cue.slot === 2 && cue.skill === 'basic');
+  while (match.tick < blocked.releaseTick) match.step();
   assert.equal(runner.hp, hp);
   assert.equal(runner.rage, 0);
   assert.equal(kali.heroView.poisonArmed, true);
   while (match.tick < runner.respawnInvulnerableUntil - 1) match.step();
   kali.basic = 0;
   match.step();
+  const pastProtection = match.actions.findLast((cue) => cue.slot === 2 && cue.skill === 'basic');
+  while (match.tick < pastProtection.releaseTick) match.step();
   assert.ok(runner.hp < hp);
   assert.equal(kali.heroView.poisonArmed, false);
 });

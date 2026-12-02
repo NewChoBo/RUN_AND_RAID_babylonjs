@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { raidEffectSpace } from '../../src/platform/babylon/raid/raid-effect-space.ts';
 import { readFileSync } from 'node:fs';
 import {
   LoadAssetContainerAsync,
@@ -17,7 +18,7 @@ test('wind follows the actual ground dash, disappears on early recast, and reuse
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine),
-    draw = createRaidDashWind(scene);
+    draw = createRaidDashWind(scene, undefined, raidEffectSpace.dashPosition);
   const match = new RaidMatch('kaiken'),
     runner = match.runners[0];
   assert.ok(match.cast(0, 0, { dx: 0.6, dz: -0.8 }));
@@ -60,7 +61,7 @@ test('Swift and Kaiken retain distinct shoulder ribbons when pooled meshes chang
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidDashWind(scene);
+  const draw = createRaidDashWind(scene, undefined, raidEffectSpace.dashPosition);
   function cast(hero) {
     const match = new RaidMatch(hero);
     const [runner, , enemy] = match.runners;
@@ -141,7 +142,7 @@ test('dash streamlines start at both posed shoulders on a charging Magnus skin',
   const left = model.transformNodes.find((node) => node.name === 'Bip001 L UpperArm');
   const right = model.transformNodes.find((node) => node.name === 'Bip001 R UpperArm');
   assert.ok(left && right);
-  const draw = createRaidDashWind(scene, () => ({ left, right }));
+  const draw = createRaidDashWind(scene, () => ({ left, right }), raidEffectSpace.dashPosition);
   const match = new RaidMatch('magnus');
   match.runners[0].rage = 100;
   assert.ok(match.cast(0, 3));
@@ -165,7 +166,7 @@ test('recoil, airborne volleys and shadow blades retain their own effects', (t) 
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine),
-    draw = createRaidDashWind(scene);
+    draw = createRaidDashWind(scene, undefined, raidEffectSpace.dashPosition);
   for (const [hero, skill] of [
     ['vallet', 1],
     ['longshot', 2],
@@ -186,7 +187,7 @@ test('Drizz leaves shoulder wind to other rushes even after his thrown hand conn
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const drawScene = new Scene(engine),
-    draw = createRaidDashWind(drawScene);
+    draw = createRaidDashWind(drawScene, undefined, raidEffectSpace.dashPosition);
   const match = new RaidMatch(['drizz', 'magnus', 'swift', 'hof']);
   const [drizz, , target] = match.runners;
   target.x = drizz.x;

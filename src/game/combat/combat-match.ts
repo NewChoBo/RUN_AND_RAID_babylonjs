@@ -1,18 +1,15 @@
 import { advanceSkillCooldowns, startSkillCooldown } from './skill-cooldowns.ts';
 import type { CombatTerrain } from './combat-terrain.ts';
 import { CombatTick } from './combat-tick.ts';
-import { secondsToTicks } from '../session/tick-time.ts';
+import { authoredCombatHz, authoredTicksAtRate, secondsToTicks } from '../session/tick-time.ts';
 import {
   attackTiming,
   attackFrameTicks,
+  basicContactSeconds,
   projectileReleaseTicks,
   skillRecoveryTicks,
-} from '#content/raid/balance/attack-timing.ts';
-import {
-  actionLocked,
-  advanceSilenceAndSlows,
-  advanceStunAndStagger,
-} from '../raid/combat/raid-control.ts';
+} from '#content/combat/attack-timing.ts';
+import { actionLocked, advanceSilenceAndSlows, advanceStunAndStagger } from './crowd-control.ts';
 import {
   advanceRaidAir,
   RAID_JUMP_BEHAVIOR,
@@ -61,15 +58,15 @@ import {
   raidPointFacing,
 } from '../raid/movement/raid-facing.ts';
 import { heroDefinition } from '../heroes/hero-catalog.ts';
-import type { HeroId } from '../heroes/hero-id.ts';
+import { heroKit, type HeroId } from '../heroes/hero-id.ts';
 import type { CombatSkillDefinition } from './skill-rule.ts';
 import { castInput, skillAimKind } from './skill-input.ts';
 import { canUseCombatSkill } from './skill-availability.ts';
-import { raidSkillCooldown, raidReducedCooldown } from '../raid/heroes/hero-catalog.ts';
+import { heroSkillCooldown, reducedSkillCooldown } from '#content/combat/hero-cooldowns.ts';
 import type { DashOptions, HeroCombat, HeroRuntime } from '../heroes/hero-definition.ts';
 import { resolveSkill, type SkillGeometry, type TargetRead } from './skill-targeting.ts';
 import { LastAim } from './last-aim.ts';
-import { RAID_HZ, raidTicksAtRate, distance } from '../raid/raid-rules.ts';
+import { planarDistance as distance } from '../../shared/math.ts';
 import { leapTravelTicks } from './air-timing.ts';
 import {
   fallFromRaidSkill,
@@ -174,6 +171,9 @@ export class CombatMatch {
   get actions(): readonly CombatAction[] {
     return this.#timeline.actions;
   }
+  get areaImpacts() {
+    return this.#timeline.areaImpacts;
+  }
   constructor({
     roster,
     playerAspect = () => standardAspect,
@@ -241,6 +241,9 @@ export class CombatMatch {
   }
   get runners(): readonly CombatantView[] {
     return this.#runners;
+  }
+  positionAfter(runner: CombatantView, ticks: number) {
+    return raidRunnerPositionAfter(runner, ticks, this.#terrain);
   }
   get playerAspect() {
     const aspect = this.#playerAspect();
@@ -415,8 +418,14 @@ export class CombatMatch {
       tickRate: this.tickRate,
       stats: r.stats,
       skillCooldown: (skill) =>
-        raidReducedCooldown(
-          raidSkillCooldown(r.hero, skill, r.rageLoadout, this.tickRate),
+        reducedSkillCooldown(
+          heroSkillCooldown(
+            r.hero,
+            skill,
+            heroDefinition(r.hero).skills[skill].cooldownTicks,
+            skill === 3 ? 1 : r.rageLoadout.ranks?.[skill],
+            this.tickRate,
+          ),
           r.modifiers,
         ),
       tick: () => this.tick,
@@ -488,8 +497,10 @@ export class CombatMatch {
             ) ?? this.#runners[target]!.yaw),
       record: (skill, p, phase, detail) =>
         this.#timeline.record(this.#contexts[r.slot]!, skill, p, phase, detail),
+      recordAreaImpact: (skill, { x, z }, radius) =>
+        this.#timeline.recordAreaImpact({ x, z, tick: this.tick, slot: r.slot, skill, radius }),
       haste: (id, ticks) => {
-        this.#runners[id]!.hasteTicks = raidTicksAtRate(ticks, this.tickRate);
+        this.#runners[id]!.hasteTicks = authoredTicksAtRate(ticks, this.tickRate);
       },
       strike: (id, hit, skill, designated, contact) => {
         this.#strike(r, id, r.stats.power * hit.powerScale, skill, designated, hit, contact);
@@ -510,11 +521,11 @@ export class CombatMatch {
           this.tick,
           point,
           radius,
-          this.tickRate === RAID_HZ
+          this.tickRate === authoredCombatHz
             ? pulse
             : {
                 ...pulse,
-                intervalTicks: raidTicksAtRate(pulse.intervalTicks, this.tickRate),
+                intervalTicks: authoredTicksAtRate(pulse.intervalTicks, this.tickRate),
               },
         ),
       dash: (skill, to, ticks, options) => this.#startDash(r, skill, to, ticks, options),
@@ -603,14 +614,14 @@ export class CombatMatch {
         this.#runners[id]!.barrier = {
           amount,
           capacity: amount,
-          until: this.tick + raidTicksAtRate(ticks, this.tickRate),
+          until: this.tick + authoredTicksAtRate(ticks, this.tickRate),
         };
       },
       guardControl: (id, ticks) => {
         const ally = this.#runners[id]!;
         ally.controlGuardUntil = Math.max(
           ally.controlGuardUntil,
-          this.tick + raidTicksAtRate(ticks, this.tickRate),
+          this.tick + authoredTicksAtRate(ticks, this.tickRate),
         );
       },
     };
@@ -828,7 +839,7 @@ export class CombatMatch {
     const previousDash = r.dash;
     const override = hero.cast(c, resolved, rule);
     const cooldown =
-      override === undefined ? c.skillCooldown(skill) : raidReducedCooldown(override, r.modifiers);
+      override === undefined ? c.skillCooldown(skill) : reducedSkillCooldown(override, r.modifiers);
     if (interrupted) {
       // Some follow-ups read the current facing before replacing the previous motion.
       this.#timeline.cancelSuperseded(slot, interrupted, this.tick);
@@ -896,7 +907,7 @@ export class CombatMatch {
   #autoAttack(r: Combatant, aimYaw?: number) {
     const stats = r.stats;
     const definition = heroDefinition(r.hero);
-    let nearest = heroDefinition(r.hero).basicReach(r, this.tick);
+    let nearest = definition.basicReach(r, this.tick);
     let target: DamageTarget | undefined;
     let point: CombatPoint | undefined;
     const constructs = r.taunt
@@ -921,26 +932,22 @@ export class CombatMatch {
     const attack = this.#heroes[r.slot]!.events.onBasicAttack?.(this.#contexts[r.slot]!);
     r.basic = attack?.cooldown ?? stats.cooldown;
     const basicSpeed =
-      raidTicksAtRate(heroDefinition(r.hero).stats.cooldown, this.tickRate) / r.basic;
+      authoredTicksAtRate(heroDefinition(r.hero).stats.cooldown, this.tickRate) / r.basic;
     const delivery = definition.basicDelivery;
+    const contactSeconds = basicContactSeconds(heroKit(r.hero), !!delivery);
+    const contact = Math.max(
+      1,
+      Math.ceil((contactSeconds * this.tickRate * (attack?.windupScale ?? 1)) / basicSpeed),
+    );
     const cue = this.#timeline.record(this.#contexts[r.slot]!, 'basic', point, undefined, {
       ...(basicSpeed !== 1 && { basicSpeed }),
       ...(delivery && { projectile: true }),
+      basicContactSeconds: contactSeconds,
     });
-    const contact =
-      r.hero === 'hammer' || r.hero === 'kaiken'
-        ? Math.ceil(attackFrameTicks(attackTiming[r.hero].basic, this.tickRate) / basicSpeed)
-        : 0;
     this.#timeline.scheduleRelease(cue, this.tick, contact, () => {
-      if (contact) {
-        const at = this.#basicTarget(r, target, aimYaw);
-        if (
-          !at ||
-          distance(r, at) > heroDefinition(r.hero).basicReach(r, this.tick) ||
-          r.blindUntil > this.tick
-        )
-          return;
-      }
+      const at = this.#basicTarget(r, target, aimYaw);
+      if (!at || distance(r, at) > definition.basicReach(r, this.tick) || r.blindUntil > this.tick)
+        return;
       const damage = attack?.amount ?? stats.basicAttack;
       this.#deliverAt(
         r,
@@ -1067,6 +1074,8 @@ export class CombatMatch {
           this.#damageableDeployables(),
           this.#objective,
         ),
+        (slot, skill, point, radius) =>
+          this.#contexts[slot]!.recordAreaImpact(skill, point, radius),
       );
   }
   #advanceHomingShots() {
@@ -1135,10 +1144,12 @@ export class CombatMatch {
 export type CombatView = Pick<
   CombatMatch,
   | 'actions'
+  | 'areaImpacts'
   | 'endedProjectiles'
   | 'healthChanges'
   | 'healingFlights'
   | 'homingShots'
+  | 'knockouts'
   | 'projectiles'
   | 'result'
   | 'runners'

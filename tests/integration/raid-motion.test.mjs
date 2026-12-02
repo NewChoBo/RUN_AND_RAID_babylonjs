@@ -13,7 +13,10 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { airJumpTime, ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
-import { CombatActionPlayback } from '../../src/platform/babylon/actors/combat-action-playback.ts';
+import {
+  CombatActionPlayback,
+  combatTakeSeconds,
+} from '../../src/platform/babylon/actors/combat-action-playback.ts';
 import { CombatMotion } from '../../src/platform/babylon/actors/combat-motion.ts';
 import { raidGaitCycle } from '../../src/platform/babylon/raid/actors/raid-gait.ts';
 import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../src/game/raid/raid-match.ts';
@@ -352,9 +355,8 @@ test('a take survives action-history expiry and a new cast can interrupt recover
   const player = new CombatActionPlayback();
   const resolve = (cue) => ({ clip: String(cue.skill), duration: 2, start: cue.tick });
   const cast = { id: 1, slot: 0, tick: 0, skill: 2 };
-  const basic = { id: 2, slot: 0, tick: 5, skill: 'basic' };
-  assert.equal(player.update([cast, basic], 0, 5, RAID_HZ, resolve).cue.id, 1);
-  assert.equal(player.update([{ ...basic, id: 3, tick: 40 }], 0, 40, RAID_HZ, resolve).cue.id, 1);
+  assert.equal(player.update([cast], 0, 5, RAID_HZ, resolve).cue.id, 1);
+  assert.equal(player.update([], 0, 40, RAID_HZ, resolve).cue.id, 1);
   assert.equal(player.update([], 0, 45, RAID_HZ, resolve).cue.id, 1);
   assert.equal(player.update([], 0, 60, RAID_HZ, resolve), undefined);
   const next = { id: 4, tick: 61, skill: 0, slot: 0 },
@@ -363,6 +365,25 @@ test('a take survives action-history expiry and a new cast can interrupt recover
   assert.equal(player.update([next, cancel], 0, 64, RAID_HZ, resolve).cue.id, 5);
   assert.equal(player.update([next, cancel], 0, 125, RAID_HZ, resolve), undefined);
   assert.equal(player.update([cast], 0, 0, RAID_HZ, resolve).cue.id, 1);
+});
+
+test('an accepted basic takes over a skill pose and reaches its contact frame with the damage clock', () => {
+  const player = new CombatActionPlayback();
+  const resolve = (cue) => ({ clip: String(cue.skill), duration: 1, start: cue.tick });
+  const cast = { id: 1, slot: 0, tick: 0, skill: 2 };
+  const basic = {
+    id: 2,
+    slot: 0,
+    tick: 5,
+    skill: 'basic',
+    releaseTick: 7,
+    basicContactSeconds: 0.2,
+  };
+  const take = player.update([cast, basic], 0, 6, RAID_HZ, resolve);
+  assert.equal(take.cue, basic);
+  assert.equal(combatTakeSeconds(take, 6, RAID_HZ), 0.1);
+  assert.equal(combatTakeSeconds(take, 7, RAID_HZ), 0.2);
+  assert.ok(Math.abs(combatTakeSeconds(take, 10, RAID_HZ) - 0.3) < 1e-9);
 });
 
 test('basic attacks leave the end of their take free for locomotion during attack recovery', () => {
@@ -395,6 +416,34 @@ function practiceMotion(practice, durations) {
       subtick: 0,
     }).pose;
 }
+
+test('Rildin shows his shortened follow-up, hits on its contact frame, then recovers for a normal basic', () => {
+  const practice = new HeroPractice('rildin');
+  const { match, runner } = practice;
+  const pose = practiceMotion(practice, { basic: 1, bolt: 1.1 });
+  const target = match.runners[1];
+  const startingHp = target.hp;
+  assert.ok(match.cast(0, 1));
+  assert.equal(pose().clip, 'bolt');
+  practice.step({ ...stationary, auto: true });
+  const quick = practice.action;
+  assert.equal(quick.skill, 'basic');
+  assert.equal(quick.releaseTick - quick.tick, 2);
+  assert.deepEqual(pose(), { clip: 'basic', seconds: 0 });
+  const interval = runner.basic;
+  practice.step({ ...stationary, auto: true });
+  assert.ok(pose().seconds > 0);
+  assert.equal(target.hp, startingHp);
+  practice.step({ ...stationary, auto: true });
+  assert.equal(pose().seconds, quick.basicContactSeconds);
+  assert.ok(target.hp < startingHp);
+  while (match.tick < quick.tick + interval - 1) practice.step({ ...stationary, auto: true });
+  assert.equal(practice.action, undefined);
+  practice.step({ ...stationary, auto: true });
+  const normal = practice.action;
+  assert.equal(normal.tick, quick.tick + interval);
+  assert.equal(normal.releaseTick - normal.tick, 6);
+});
 
 test('Hammer E and Kaiken R animate through their last active spin tick', () => {
   for (const [hero, skill, clip, seconds, duration] of [

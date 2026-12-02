@@ -1,7 +1,7 @@
-import { chartStats } from '#content/raid/balance/base-stats.ts';
-import { slow, stun } from '../../raid/combat/raid-control.ts';
-import { RAID_HZ } from '../../raid/raid-rules.ts';
-import type { RaidTarget } from '../../raid/raid-view.ts';
+import { chartStats } from '#content/combat/hero-stats.ts';
+import { slow, stun } from '../../combat/crowd-control.ts';
+import { authoredCombatHz } from '../../session/tick-time.ts';
+import type { CombatTarget } from '../../combat/combat-state.ts';
 import { noAttack } from '../../combat/attack-rule.ts';
 import type { SkillCast } from '../../combat/skill-rule.ts';
 import { field, sweep } from '../../combat/skill-effects.ts';
@@ -11,12 +11,12 @@ import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-
 class Ignition implements HeroEvents {
   readonly releaseSounds = { basic: 'fire', q: 'fire', w: 'fire', e: 'spark', r: 'fire' } as const;
   readonly view = {
-    burns: [] as { target: RaidTarget; next: number; remaining: number }[],
+    burns: [] as { target: CombatTarget; next: number; remaining: number }[],
     controlImmunityTicks: 0,
   };
-  ignite(target: RaidTarget, tick: number) {
+  ignite(target: CombatTarget, tick: number) {
     const burns = this.view.burns.filter((b) => b.target !== target);
-    this.view.burns = [...burns, { target, next: tick + RAID_HZ, remaining: 4 }];
+    this.view.burns = [...burns, { target, next: tick + authoredCombatHz, remaining: 4 }];
   }
   onOutgoingHit(_combat: HeroCombat, hit: Hit) {
     if (hit.skill !== undefined && hit.skill !== 2) {
@@ -37,7 +37,7 @@ class Ignition implements HeroEvents {
       if (!c.position(burn.target)) return false;
       if (c.tick() >= burn.next) {
         c.strike(burn.target, { powerScale: 1, recurring: true }, 2);
-        burn.next += RAID_HZ;
+        burn.next += authoredCombatHz;
         burn.remaining--;
       }
       return burn.remaining > 0;
@@ -60,7 +60,7 @@ export const flare = defineHero('flare', {
     {
       ...burst,
       apply(c: HeroCombat, cast: SkillCast<'pulse'>, state: Ignition) {
-        state.view.controlImmunityTicks = RAID_HZ / 2;
+        state.view.controlImmunityTicks = authoredCombatHz / 2;
         c.record(cast.skill, c.self, 'ground');
       },
     },
@@ -81,7 +81,7 @@ export const flare = defineHero('flare', {
       fx: 'firePillar',
       attack: {
         ...pillar.attack,
-        hitDelayTicks: Math.round(0.6 * RAID_HZ),
+        hitDelayTicks: Math.round(0.6 * authoredCombatHz),
       },
     },
   ],

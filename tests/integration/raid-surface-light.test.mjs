@@ -3,7 +3,7 @@ import test from 'node:test';
 import { AssetContainer, NullEngine, PBRMaterial, Scene, Texture } from '@babylonjs/core';
 import { raidMaterial } from '../../src/platform/babylon/raid/effects/raid-material.ts';
 import { setRaidSurfaceQuality } from '../../src/platform/babylon/raid/arena/raid-surface-light.ts';
-import { applyRaidCharacterFinishes } from '../../src/platform/babylon/raid/actors/raid-character-finishes.ts';
+import { applyCharacterFinishes } from '../../src/platform/babylon/actors/character-finishes.ts';
 import {
   graphicsQuality,
   graphicsStrength,
@@ -62,7 +62,7 @@ test('outfit finishes scale in place and restore the original materials when dis
   model.materials.push(atlas, authored);
   setGraphicsStrength('off');
   setGraphicsQuality('medium');
-  applyRaidCharacterFinishes(model, 'hammer/default');
+  applyCharacterFinishes(model, 'hammer/default');
   setGraphicsQuality('high');
   assert.equal(atlas.metallicTexture, null);
   setGraphicsStrength('weak');

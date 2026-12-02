@@ -16,10 +16,10 @@ import {
   type SurvivalSkill,
 } from '#game/survivors/hero-practice.ts';
 import { FixedTickStepper } from '#game/session/fixed-tick-stepper.ts';
-import { characterFace } from '#content/raid/catalogs/character-assets.ts';
+import { characterFace } from '#content/characters/catalogs/character-assets.ts';
 import { canUseCombatSkill } from '#game/combat/skill-availability.ts';
 import { RAID_TOUCH } from '#content/raid/battle/controls.ts';
-import type { Skill } from '#game/raid/raid-view.ts';
+import type { Skill } from '#game/combat/combat-state.ts';
 import {
   RaidAimPad,
   missedAimTarget,
@@ -27,7 +27,7 @@ import {
   type RaidAimInput,
 } from '../raid/aim/raid-aim-pad.ts';
 import { devicePreferences } from '../../platform/browser/device/preferences.ts';
-import { battleIconIndex, setSkillIcon } from '../raid/characters/presentation/raid-skill-icon.ts';
+import { battleIconIndex, setSkillIcon } from '../combat/skill-icon.ts';
 import type { createSurvivalView } from '../../platform/babylon/survivors/field-view.ts';
 import { createCombatNumbers } from '../../ui/combat-numbers.ts';
 import { element, uiButton } from '../../ui/elements.ts';

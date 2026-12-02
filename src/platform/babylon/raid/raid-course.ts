@@ -19,17 +19,16 @@ import { createRaidTrainingDummy } from '../../../features/raid/training/raid-tr
 import { createRaidTrainingGallery } from '../../../features/raid/training/raid-training-gallery.ts';
 import { createRaidTeamPings } from '../../../features/raid/ping/raid-team-pings.ts';
 import { createRunnerBearings } from '../../../features/raid/battle/raid-runner-bearings.ts';
-import { RAID_RUNNER_SCALE } from './actors/hero-appearance.ts';
+import { HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
 import { createRenderer } from '../rendering/renderer.ts';
 import { createViewportProjection } from '../rendering/viewport-projection.ts';
-import { observeBattleResolution } from '../rendering/battle-resolution.ts';
-import { observeGraphicsSettings } from '../../browser/device/battle-settings.ts';
-import { createRaidSunShadows } from './arena/raid-sun-shadows.ts';
-import { createRaidCourseLook } from './arena/raid-course-look.ts';
+import { createBattleGraphics } from '../rendering/battle-graphics.ts';
+import { raidSunShadowProfile } from './arena/raid-shadow-profile.ts';
 import { setRaidSurfaceQuality } from './arena/raid-surface-light.ts';
 import { createRaidCounterVisual } from './arena/raid-counter-visual.ts';
 import { raidImpactCameraLift } from '../../../features/raid/combat-feedback/raid-camera-impact.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
+import { raidEffectSpace } from './raid-effect-space.ts';
 import {
   hitRaidTarget,
   nearestRaidTarget,
@@ -40,7 +39,7 @@ import { raidAimFacing } from '#game/raid/movement/raid-facing.ts';
 import { pickRaidGroundAim } from '../../../features/raid/aim/raid-ground-aim.ts';
 import { createRaidCauseway } from './arena/raid-causeway.ts';
 import { createRaidHorizon } from './arena/raid-horizon.ts';
-import { wagonCenter, wagonContact } from '#game/raid/arena/wagon.ts';
+import { wagonCenter } from '#game/raid/arena/wagon.ts';
 import {
   RAID_BASIC_HALF_ANGLE,
   RAID_CAMERA,
@@ -55,7 +54,7 @@ import {
   type RaidView,
   type RaidTarget,
 } from '#game/raid/raid-match.ts';
-import { raidGroundPointAfter, raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
+import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 
 /** The lobby can be used before a renderer or animation loop exists. */
 export async function openRaidCourse(
@@ -71,7 +70,6 @@ export async function openRaidCourse(
   try {
     signal.throwIfAborted();
     engine.maxFPS = fpsLimit ?? undefined;
-    observeBattleResolution(canvas, engine);
     const cancelled = new Promise<never>((_, reject) => {
       abort = () => reject(signal.reason);
       signal.addEventListener('abort', abort, { once: true });
@@ -108,15 +106,14 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   camera.fov = RAID_CAMERA.fov;
   camera.minZ = RAID_CAMERA.near;
   camera.maxZ = RAID_CAMERA.far;
-  const courseLook = createRaidCourseLook(scene, camera);
-  const shadows = createRaidSunShadows(courseLook.sun);
-  const stopObservingQuality = observeGraphicsSettings((settings) => {
-    const { quality, strength } = settings;
-    courseLook.setEffects(settings);
-    setRaidSurfaceQuality(scene, quality);
-    shadows.setEnabled(quality === 'high', strength === 'strong');
-  });
-  scene.onDisposeObservable.addOnce(stopObservingQuality);
+  const shadows = createBattleGraphics(
+    scene,
+    camera,
+    canvas,
+    lighting,
+    raidSunShadowProfile(),
+    ({ quality }) => setRaidSurfaceQuality(scene, quality),
+  );
   const blue = raidMaterial(scene, 'allied ward', '#61dad0', 0.65),
     red = raidMaterial(scene, 'rival ward', '#ff667a', 0.65);
   const { ground, gate, update: drawCauseway } = createRaidCauseway(scene, shadows);
@@ -134,14 +131,9 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   const effects = createCombatEffects(scene, {
     hasBladeTrail: (hero) => actors.get(hero)?.hasBladeTrail ?? false,
     shoulders: (hero) => actors.get(hero)?.dashShoulders,
-    groundPointAfter: raidGroundPointAfter,
-    actorPosition: raidVisualRunnerPosition,
+    ...raidEffectSpace,
     rigFor: (slot) => activeActors[slot]?.facingNode,
     barHeight,
-    objectiveContact: (target, from, tick) =>
-      target === 'wagon' ? wagonContact(from, tick) : undefined,
-    objectiveMark: (target, tick) =>
-      target === 'wagon' ? { ...wagonCenter(tick), height: 4.3 } : undefined,
   });
   const drawCounter = createRaidCounterVisual(scene);
   const drawTeamPings = createRaidTeamPings(scene);
@@ -178,7 +170,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   function barHeight(slot: number) {
     if (slot === displayedView?.training?.dummySlot && practiceDummy) return practiceDummy.height;
     const runner = displayedView?.runners[slot];
-    return (runner && actors.get(runner.hero)?.barHeight) ?? 2.2 * RAID_RUNNER_SCALE;
+    return (runner && actors.get(runner.hero)?.barHeight) ?? 2.2 * HERO_BODY_SCALE;
   }
   function projectHealthChange(change: RaidHealthChange) {
     const recipient =
@@ -190,7 +182,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
       recipient?.x ?? change.x,
       (recipient ? raidRunnerHeight(recipient) : change.elevation) +
         (typeof change.target === 'number'
-          ? barHeight(change.target) + 0.15 * RAID_RUNNER_SCALE
+          ? barHeight(change.target) + 0.15 * HERO_BODY_SCALE
           : 3.75),
       recipient?.z ?? change.z,
     );

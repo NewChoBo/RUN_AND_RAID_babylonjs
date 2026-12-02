@@ -1,9 +1,14 @@
 import { hofTuning } from './tuning.ts';
-import { silence, slow } from '../../raid/combat/raid-control.ts';
+import { silence, slow } from '../../combat/crowd-control.ts';
 import { Deployables, deployableActive } from '../../combat/deployables.ts';
-import type { RaidDamageTarget } from '../../raid/combat/raid-deployables.ts';
-import { distance, RAID_HZ } from '../../raid/raid-rules.ts';
-import type { RaidPoint, RaidRunner, RaidTarget } from '../../raid/raid-view.ts';
+import { planarDistance as distance } from '../../../shared/math.ts';
+import { authoredCombatHz } from '../../session/tick-time.ts';
+import type {
+  CombatPoint,
+  CombatantView,
+  CombatTarget,
+  DamageTarget,
+} from '../../combat/combat-state.ts';
 import { defineHero, type Hit, type HeroCombat } from '../hero-definition.ts';
 import {
   hofTurretView,
@@ -18,7 +23,7 @@ const { stats, placement, turrets, targetHeight, eventRetention, r: detonation }
 const [gun, frost, thunder] = turrets;
 const shotSounds = ['shot', 'ice', 'spark'] as const;
 const overloadTuning = thunder.overload;
-const frostMetresPerTick = frost.projectileMetresPerSecond / RAID_HZ;
+const frostMetresPerTick = frost.projectileMetresPerSecond / authoredCombatHz;
 const hits = [
   { powerScale: gun.powerScale, recurring: true },
   {
@@ -29,7 +34,7 @@ const hits = [
   { powerScale: thunder.powerScale, recurring: true },
 ] as const;
 
-function turretTargetHeight(combat: HeroCombat, target: RaidPoint | RaidRunner) {
+function turretTargetHeight(combat: HeroCombat, target: CombatPoint | CombatantView) {
   return 'jumping' in target
     ? targetHeight.runnerOffsetMetres + combat.height(target)
     : targetHeight.wagonMetres;
@@ -55,7 +60,7 @@ class Workshop {
     },
   };
 
-  place(c: HeroCombat, slot: TurretSlot, point: RaidPoint) {
+  place(c: HeroCombat, slot: TurretSlot, point: CombatPoint) {
     const tick = c.tick();
     const hp = placement.baseHp + placement.hpPerRank * (c.self.rageLoadout.ranks?.[slot] ?? 1);
     const previous = this.deployment.items.find((item) => item.slot === slot);
@@ -75,8 +80,8 @@ class Workshop {
     for (const t of this.turretState.turrets) {
       if (!deployableActive(t, tick) || tick - t.placed < placement.setupTicks) continue;
       const turret = turrets[t.slot];
-      let target: RaidTarget | undefined;
-      let to: RaidPoint | RaidRunner | undefined;
+      let target: CombatTarget | undefined;
+      let to: CombatPoint | CombatantView | undefined;
       let nearest = Infinity;
       for (const id of c.enemies(t, turret.rangeMetres)) {
         const point = c.position(id, t)!;
@@ -105,7 +110,7 @@ class Workshop {
               Math.ceil(Math.hypot(nearest, toY - frost.muzzleHeightMetres) / frostMetresPerTick),
             )
           : t.slot === 0
-            ? Math.ceil(Math.max(2, Math.min(5, nearest / 2.8)) * (c.tickRate / RAID_HZ))
+            ? Math.ceil(Math.max(2, Math.min(5, nearest / 2.8)) * (c.tickRate / authoredCombatHz))
             : 0;
       const shot: TurretRound = {
         tick,
@@ -169,10 +174,7 @@ class Workshop {
     while (blasts.length && tick - blasts[0]!.tick >= eventRetention.blastTicks) blasts.shift();
   }
   detonate(c: HeroCombat, radius: number) {
-    const hits = new Map<
-      RaidDamageTarget,
-      { count: number; contact: RaidPoint; distance: number }
-    >();
+    const hits = new Map<DamageTarget, { count: number; contact: CombatPoint; distance: number }>();
     for (const t of this.turretState.turrets) {
       if (!deployableActive(t, c.tick())) continue;
       const center = { x: t.x, z: t.z };
@@ -222,7 +224,7 @@ function turret(slot: TurretSlot) {
     fx: 'custom' as const,
     range: placement.rangeMetres,
     attack: { kind: 'none', area: { kind: 'circle', radius: turrets[slot].rangeMetres } } as const,
-    apply: (c: HeroCombat, cast: { point: RaidPoint }, state: Workshop) =>
+    apply: (c: HeroCombat, cast: { point: CombatPoint }, state: Workshop) =>
       state.place(c, slot, cast.point),
   };
 }

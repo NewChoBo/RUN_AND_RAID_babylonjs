@@ -2,7 +2,6 @@ import {
   Color3,
   Color4,
   FreeCamera,
-  HemisphericLight,
   LoadAssetContainerAsync,
   Matrix,
   MeshBuilder,
@@ -15,11 +14,12 @@ import {
   type Mesh,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
+import { SURVIVAL_FIELD_LIGHTING } from '#content/survivors/field-lighting.ts';
 import { arenaTexture } from '#content/raid/catalogs/texture-url.ts';
 import type { HealthChange } from '#game/combat/combat-state.ts';
 import { SURVIVAL_FIELD_SIZE, type SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { HeroPractice } from '#game/survivors/hero-practice.ts';
-import { raidActionFacing } from '#game/raid/movement/raid-facing.ts';
+import { combatActionFacing } from '#game/combat/combat-facing.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createRaidAimGuide } from '../../../features/raid/aim/raid-aim-guide.ts';
 import { pickRaidGroundAim } from '../../../features/raid/aim/raid-ground-aim.ts';
@@ -29,15 +29,18 @@ import {
 } from '../../../features/raid/aim/raid-target-pick.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
 import { CombatMotion, sampleCombatPose } from '../actors/combat-motion.ts';
+import { createHeroAttachments } from '../actors/hero-attachments.ts';
 import { createSwordAfterimage } from '../effects/sword-afterimage.ts';
 import { createCombatProtection } from '../effects/barrier.ts';
 import { healthMeter } from '../../../features/raid/combat-feedback/raid-health-meter.ts';
-import { RAID_RIG_SCALE, RAID_RUNNER_SCALE } from '../raid/actors/hero-appearance.ts';
-import { heroModelSource } from '../raid/actors/hero-model-source.ts';
-import { applyRaidCharacterFinishes } from '../raid/actors/raid-character-finishes.ts';
-import { placeSourceModel } from '../raid/actors/source-model-size.ts';
+import { HERO_RIG_SCALE, HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
+import { equipFallbackHero } from '../actors/hero-equipment.ts';
+import { heroModelSource } from '../actors/hero-model-source.ts';
+import { applyCharacterFinishes } from '../actors/character-finishes.ts';
+import { placeSourceModel } from '../actors/source-model-size.ts';
 import { createRenderer } from '../rendering/renderer.ts';
-import { observeBattleResolution } from '../rendering/battle-resolution.ts';
+import { createBattleGraphics } from '../rendering/battle-graphics.ts';
+import { createContactShadow } from '../rendering/contact-shadow.ts';
 import { createViewportProjection } from '../rendering/viewport-projection.ts';
 
 const cameraOffset = new Vector3(-7, 13, -11);
@@ -61,6 +64,7 @@ function createTerrain(scene: Scene) {
     scene,
   );
   field.material = soil;
+  field.receiveShadows = true;
   const grass = Color3.FromHexString('#8ca66e');
   const path = Color3.FromHexString('#b0a07a');
   const vertices = field.getVerticesData(VertexBuffer.PositionKind)!;
@@ -116,7 +120,6 @@ export async function createSurvivalView(
   signal.addEventListener('abort', dispose, { once: true });
   try {
     signal.throwIfAborted();
-    observeBattleResolution(canvas, engine);
     // The field uses its own aim rays and target picker.
     scene.preventDefaultOnPointerDown = false;
     scene.skipPointerMovePicking = scene.skipPointerDownPicking = scene.skipPointerUpPicking = true;
@@ -127,11 +130,20 @@ export async function createSurvivalView(
     camera.minZ = 0.2;
     camera.maxZ = 100;
     const target = Vector3.Zero();
-    new HemisphericLight('daylight', new Vector3(-0.3, 1, -0.2), scene).intensity = 1.35;
+    const halfField = SURVIVAL_FIELD_SIZE / 2;
+    const shadows = createBattleGraphics(scene, camera, canvas, SURVIVAL_FIELD_LIGHTING, {
+      ...SURVIVAL_FIELD_LIGHTING.shadow,
+      bounds: {
+        min: new Vector3(-halfField, 0, -halfField),
+        max: new Vector3(halfField, 8, halfField),
+      },
+    });
     createTerrain(scene);
 
+    const actor = new TransformNode(hero + ' actor', scene);
     const rig = new TransformNode(hero, scene);
-    rig.scaling.setAll(RAID_RIG_SCALE * RAID_RUNNER_SCALE);
+    rig.parent = actor;
+    rig.scaling.setAll(HERO_RIG_SCALE * HERO_BODY_SCALE);
     const source = heroModelSource(hero);
     const model = await LoadAssetContainerAsync(source.url, scene, {
       pluginOptions: { gltf: { animationStartMode: 0 } },
@@ -141,10 +153,12 @@ export async function createSurvivalView(
       signal.throwIfAborted();
     }
     model.addAllToScene();
-    applyRaidCharacterFinishes(model, source.outfitId);
+    applyCharacterFinishes(model, source.outfitId);
     const root = model.meshes[0]!;
     const size = placeSourceModel(root, source.outfitId);
     root.parent = rig;
+    if (!source.authored) equipFallbackHero(model, hero, rig);
+    shadows.setShadowMeshes(rig, model.meshes);
     const motion = new ModelMotion(
       model.animationGroups,
       source.clips ?? model.animationGroups.map((group) => group.name),
@@ -152,16 +166,15 @@ export async function createSurvivalView(
     );
     const combatMotion = new CombatMotion(hero);
     const bladeTrail = createSwordAfterimage(hero, model.meshes);
+    const attachments = createHeroAttachments(scene, hero, actor);
     const protection = createCombatProtection(scene, hero);
     const wardHeight = protection.mesh.position.y;
-    const shadow = MeshBuilder.CreateDisc('runner shadow', { radius: 0.56 }, scene);
-    shadow.rotation.x = Math.PI / 2;
     const ink = new StandardMaterial('shadow', scene);
     ink.diffuseColor = Color3.FromHexString('#152016');
     ink.disableLighting = true;
     ink.emissiveColor = ink.diffuseColor;
     ink.alpha = 0.55;
-    shadow.material = ink;
+    const shadow = createContactShadow(scene, 'runner shadow', 0.56, ink, shadows);
     const material = (name: string, color: string) => {
       const finish = new StandardMaterial(name, scene);
       finish.diffuseColor = Color3.FromHexString(color);
@@ -175,6 +188,7 @@ export async function createSurvivalView(
     const stands: Mesh[] = [];
     const targetBodies: RaidTargetBody[] = [{ target: 0, meshes: model.meshes }];
     const effects = createCombatEffects(scene, {
+      actorPosition: (runner, ticks) => practice.match.positionAfter(runner, ticks),
       hasBladeTrail: (id) => id === hero && !!bladeTrail,
       rigFor: (slot) => (slot === 0 ? rig : undefined),
       barHeight: (slot) =>
@@ -208,16 +222,17 @@ export async function createSurvivalView(
       dt: number,
       subtick: number,
     ) {
-      rig.position.set(position.x, height, position.z);
-      shadow.position.set(position.x, 0.015, position.z);
+      actor.position.set(position.x, height, position.z);
+      shadow.draw(position.x, 0.015, position.z);
       const runner = practice.runner;
+      attachments?.draw(runner, practice.tick + subtick, position, !runner.respawn);
       protection.mesh.position.set(position.x, height + wardHeight, position.z);
       protection.draw(healthMeter(runner, practice.tick));
       const frame = combatMotion.resolve(motion, runner, practice.match.actions, {
         tick: practice.tick,
         subtick,
       });
-      rig.rotation.y = raidActionFacing(runner, frame.cue ?? practice.action) ?? runner.yaw;
+      rig.rotation.y = combatActionFacing(runner, frame.cue ?? practice.action) ?? runner.yaw;
       const moving = Boolean(delta.x || delta.z) && !frame.groundedStun;
       const run = combatMotion.stanceClip(motion, runner, 'run', 'run');
       if (frame.pose) {
@@ -230,7 +245,7 @@ export async function createSurvivalView(
       bladeTrail?.draw(
         frame.swing,
         practice.tick + subtick,
-        rig.position,
+        actor.position,
         (runner.heroView.empoweredUntil ?? 0) > practice.tick,
       );
       for (const runner of practice.match.runners.slice(1)) {
@@ -251,6 +266,7 @@ export async function createSurvivalView(
           );
           face.scaling.z = 0.42;
           targets[slot] = face;
+          shadows.setShadowMeshes(stand, [stand, face]);
           targetBodies.push({ target: slot, meshes: [face] });
         }
         stands[slot]!.position.set(runner.x, 0.7, runner.z);

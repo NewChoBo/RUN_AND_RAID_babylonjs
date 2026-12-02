@@ -18,9 +18,12 @@ class RollingShot {
       arrows.push({ x: r.x, z: r.z, height: 1 + c.height(r), tick: c.tick(), clip: 'bow' });
     for (const arrow of arrows) {
       const age = c.tick() - arrow.tick;
-      if (age === rollingShot.arrowFlightTicks)
-        for (const enemy of c.damageTargets(c.groundPointAfter(arrow, age), rollingShot.radius))
+      if (age === rollingShot.arrowFlightTicks) {
+        const center = c.groundPointAfter(arrow, age);
+        c.recordAreaImpact(2, center, rollingShot.radius);
+        for (const enemy of c.damageTargets(center, rollingShot.radius))
           c.strike(enemy, rollingShot.hit, 2);
+      }
     }
     while (
       arrows.length &&

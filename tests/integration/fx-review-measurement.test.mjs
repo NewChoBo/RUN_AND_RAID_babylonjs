@@ -69,7 +69,8 @@ test('FX measurements distinguish a melee windup from ranged flight after releas
     hammer.timing.contacts.map(({ tick, numberTick }) => [tick, numberTick]),
     [[7, 7]],
   );
-  assert.equal(longshot.timing.contacts[0].tick, 3);
+  assert.deepEqual(longshot.timing.cues, [{ cue: 0, release: 4 }]);
+  assert.equal(longshot.timing.contacts[0].tick, longshot.timing.cues[0].release + 3);
   assert.equal((await measureFxSkills('hammer', false, 4)).at(-1).accepted, false);
 });
 
@@ -97,7 +98,7 @@ test('FX timeline retains the control handoff and damage ticks for periodic atta
   const poison = (await measureFxSkills('kali', false, 3))[1];
   assert.deepEqual(
     poison.timing.contacts.map(({ tick }) => tick),
-    [37, 67, 97],
+    [43, 73, 103],
   );
   assert.equal(poison.hits, 3);
 });

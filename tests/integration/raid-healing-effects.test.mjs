@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { raidEffectSpace } from '../../src/platform/babylon/raid/raid-effect-space.ts';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RAID_KO_HEAL_TRAVEL } from '../../src/game/raid/raid-rules.ts';
@@ -9,7 +10,7 @@ function setup(t) {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidHealingEffects(scene);
+  const draw = createRaidHealingEffects(scene, raidEffectSpace.groundPointAfter);
   const match = new RaidMatch(['hammer', 'theresa', 'swift', 'freesia']);
   for (const r of match.runners) r.basic = 999;
   const render = (reduced = false) => draw(match, match.runners, 0, 0, () => 2, reduced);

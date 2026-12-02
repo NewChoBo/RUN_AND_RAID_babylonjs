@@ -2,23 +2,22 @@ import {
   healthMeter,
   healthMeterPainter,
 } from '../../../../features/raid/combat-feedback/raid-health-meter.ts';
-import { isJetFiring } from '#game/raid/movement/air-movement.ts';
-import { sacrificeRadius } from '#game/heroes/abyss/tuning.ts';
+import { createHeroAttachments } from '../../actors/hero-attachments.ts';
 import { createSwordAfterimage } from '../../effects/sword-afterimage.ts';
 import { heroKit } from '#game/raid/heroes/hero-id.ts';
+import { RAID_FALLBACK_DEATH_SECONDS, RAID_TEAM_RING_DIAMETER } from './hero-appearance.ts';
 import {
+  HERO_MODEL_SCALE,
+  HERO_RIG_SCALE,
+  HERO_BODY_SCALE,
   appearance,
-  RAID_FALLBACK_DEATH_SECONDS,
-  RAID_MODEL_SCALE,
-  RAID_RIG_SCALE,
-  RAID_RUNNER_SCALE,
-  RAID_TEAM_RING_DIAMETER,
-} from './hero-appearance.ts';
-import { heroModelSource } from './hero-model-source.ts';
-import { applyRaidCharacterFinishes } from './raid-character-finishes.ts';
-import { placeSourceModel } from './source-model-size.ts';
-import { equipRaidGear } from './raid-equipment.ts';
-import type { RaidSunShadows } from '../arena/raid-sun-shadows.ts';
+} from '../../actors/hero-appearance.ts';
+import { heroModelSource } from '../../actors/hero-model-source.ts';
+import { applyCharacterFinishes } from '../../actors/character-finishes.ts';
+import { placeSourceModel } from '../../actors/source-model-size.ts';
+import { equipFallbackHero } from '../../actors/hero-equipment.ts';
+import { createContactShadow } from '../../rendering/contact-shadow.ts';
+import type { SunShadows } from '../../rendering/sun-shadows.ts';
 import {
   Color3,
   DynamicTexture,
@@ -27,11 +26,10 @@ import {
   MeshBuilder,
   type StandardMaterial,
   TransformNode,
-  Vector3,
   type Scene,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
-import { raidColors, raidMaterial } from '../effects/raid-material.ts';
+import { raidMaterial } from '../effects/raid-material.ts';
 import { createCombatProtection, raidBarrierDiameter } from '../../effects/barrier.ts';
 import { ModelMotion } from '../../actors/model-motion.ts';
 import { CombatMotion, sampleCombatPose } from '../../actors/combat-motion.ts';
@@ -78,20 +76,11 @@ async function loadModel(scene: Scene, hero: RaidHero, rig: TransformNode, outfi
         )
       : undefined;
     model.addAllToScene();
-    applyRaidCharacterFinishes(model, source.outfitId);
+    applyCharacterFinishes(model, source.outfitId);
     const root = model.meshes[0]!;
     const modelSize = source.authored ? placeSourceModel(root, source.outfitId) : undefined;
     root.parent = rig;
-    if (!source.authored) {
-      const meshCount = scene.meshes.length;
-      const materialCount = scene.materials.length;
-      const cape = model.meshes.find((m) => m.name.endsWith('_Cape') || m.name.endsWith('_Cloak'));
-      if (cape)
-        cape.material = raidMaterial(scene, hero + ' mantle', appearance[heroKit(hero)].cape, 0.12);
-      equipRaidGear(scene, hero, model.transformNodes, cape ?? rig);
-      model.meshes.push(...scene.meshes.slice(meshCount));
-      model.materials.push(...scene.materials.slice(materialCount));
-    }
+    if (!source.authored) equipFallbackHero(model, hero, rig, raidMaterial);
     for (const mesh of rig.getChildMeshes()) mesh.isPickable = false;
     // Rildin's default run repeats in about 0.70 s in match footage (see ORIGINAL-ROSTER).
     const runCycle =
@@ -112,16 +101,16 @@ export function createRaidActor(
   blue: StandardMaterial,
   red: StandardMaterial,
   shadowMat: StandardMaterial,
-  sunShadows: RaidSunShadows,
+  sunShadows: SunShadows,
 ) {
   const art = appearance[heroKit(hero)];
   const root = new TransformNode(hero + ' runner', scene);
   const body = new TransformNode(hero + ' body', scene);
   body.parent = root;
-  body.scaling.setAll(RAID_RUNNER_SCALE);
+  body.scaling.setAll(HERO_BODY_SCALE);
   const rig = new TransformNode(hero + ' facing', scene);
   rig.parent = body;
-  rig.scaling.setAll(RAID_RIG_SCALE);
+  rig.scaling.setAll(HERO_RIG_SCALE);
   // The moving hand, cape and weapon do not change the touch target's size.
   const capsuleHeight = 1.86;
   const hit = MeshBuilder.CreateCapsule(
@@ -177,7 +166,7 @@ export function createRaidActor(
         const size = loaded.modelSize;
         if (size) {
           const height = size.y * rig.scaling.y;
-          bar.position.y = height * RAID_RUNNER_SCALE + 0.26;
+          bar.position.y = height * HERO_BODY_SCALE + 0.26;
           const touchHeight = Math.max(capsuleHeight, height);
           hit.scaling.setAll(touchHeight / capsuleHeight);
           hit.position.y = touchHeight / 2;
@@ -186,7 +175,7 @@ export function createRaidActor(
           ward.scaling
             .set(Math.max(size.x, size.y * 0.6), size.y, Math.max(size.z, size.y * 0.6))
             .scaleInPlace(1.15 / raidBarrierDiameter);
-        } else bar.position.y = defaultBarHeight * RAID_MODEL_SCALE;
+        } else bar.position.y = defaultBarHeight * HERO_MODEL_SCALE;
         loading = undefined;
         placeholder.setEnabled(false);
         return true;
@@ -205,34 +194,20 @@ export function createRaidActor(
     { diameter: RAID_TEAM_RING_DIAMETER, thickness: 0.07, tessellation: 28 },
     scene,
   );
-  ring.scaling.setAll(RAID_RUNNER_SCALE);
-  if (hero === 'abyss') {
-    const point = (angle: number) =>
-      new Vector3(sacrificeRadius * Math.sin(angle), 0, sacrificeRadius * Math.cos(angle));
-    const lines = Array.from({ length: 48 }, (_, i) => [
-      point((i * Math.PI) / 24),
-      point(((i + 0.65) * Math.PI) / 24),
-    ]);
-    const sacrifice = MeshBuilder.CreateLineSystem('Abyss sacrifice radius', { lines }, scene);
-    sacrifice.parent = ring;
-    sacrifice.scaling.setAll(1 / RAID_RUNNER_SCALE);
-    sacrifice.color = Color3.FromHexString('#cc9aed');
-    sacrifice.alpha = 0.65;
-    sacrifice.isPickable = false;
-  }
-  const shadow = MeshBuilder.CreateDisc(
-    hero + ' foot contact',
-    { radius: 0.5, tessellation: 18 },
+  ring.scaling.setAll(HERO_BODY_SCALE);
+  const attachments = createHeroAttachments(scene, hero, root);
+  const shadow = createContactShadow(
     scene,
+    hero + ' foot contact',
+    0.5 * HERO_BODY_SCALE,
+    shadowMat,
+    sunShadows,
   );
-  shadow.rotation.x = Math.PI / 2;
-  shadow.scaling.setAll(RAID_RUNNER_SCALE);
-  shadow.material = shadowMat;
   const barSize = { width: 1.48, height: 0.22 };
   const bar = MeshBuilder.CreatePlane(hero + ' health', barSize, scene);
   bar.parent = root;
   bar.billboardMode = Mesh.BILLBOARDMODE_ALL;
-  const defaultBarHeight = (art.barHeight ?? 2.2) * RAID_RUNNER_SCALE;
+  const defaultBarHeight = (art.barHeight ?? 2.2) * HERO_BODY_SCALE;
   bar.position.y = defaultBarHeight;
   const texture = new DynamicTexture(
     hero + ' health meter',
@@ -253,40 +228,16 @@ export function createRaidActor(
   const protection = createCombatProtection(scene, hero);
   const ward = protection.mesh;
   ward.parent = body;
-  const exhaust =
-    hero === 'hof'
-      ? MeshBuilder.CreateCylinder(
-          'Hof jet exhaust',
-          { height: 0.85, diameterTop: 0.24, diameterBottom: 0, tessellation: 12 },
-          scene,
-        )
-      : undefined;
-  if (exhaust) {
-    exhaust.parent = body;
-    exhaust.position.set(0, 0.47, -0.24);
-    exhaust.isPickable = false;
-    exhaust.material = raidMaterial(scene, 'jet flame', '#7bdcff', 1);
-    exhaust.setEnabled(false);
-  }
-  const orb =
-    hero === 'alice'
-      ? MeshBuilder.CreateSphere('Holy Orb', { diameter: 0.36, segments: 12 }, scene)
-      : undefined;
-  if (orb) {
-    orb.parent = root;
-    orb.isPickable = false;
-    orb.material = raidMaterial(scene, 'Holy Orb light', raidColors.alice, 0.95);
-    orb.setEnabled(false);
-  }
-  for (const part of [shadow, ring, bar, ward]) part.isPickable = false;
+  for (const part of [ring, bar, ward]) part.isPickable = false;
   function hide() {
     sunShadows.setShadowMeshes(root);
     bladeTrail?.hide();
+    attachments?.hide();
     settledDeath = undefined;
     endingLeap = undefined;
     combatMotion = new CombatMotion(hero);
     root.setEnabled(false);
-    shadow.setEnabled(false);
+    shadow.hide();
     ring.setEnabled(false);
   }
   hide();
@@ -304,14 +255,6 @@ export function createRaidActor(
     localRing?: StandardMaterial,
   ) {
     const now = tick + subtick;
-    if (orb) {
-      orb.setEnabled(!r.respawn && !!r.heroView.orbTicks);
-      orb.position.set(
-        Math.cos(now * 0.08) * 0.56,
-        1.5 + 0.12 * Math.sin(now * 0.12),
-        Math.sin(now * 0.08) * 0.56,
-      );
-    }
     const corpse = raidCorpsePose(r, endingSeconds === undefined ? subtick : 0);
     // On the stopped road the final tile stays fixed while the death take settles.
     if (corpse && endingSeconds !== undefined) corpse.seconds += endingSeconds;
@@ -322,12 +265,12 @@ export function createRaidActor(
     placeholder.material = r.team === localTeam ? blue : red;
     ring.material = localRing ?? placeholder.material;
     ring.setEnabled((!!localRing || !r.respawn) && !concealed);
-    shadow.setEnabled(!sunShadows.active && !concealed);
     sunShadows.setShadowMeshes(
       root,
       concealed ? undefined : (current?.model.meshes ?? loadingCasters),
     );
     if (!root.isEnabled()) {
+      attachments?.hide();
       bladeTrail?.hide();
       return;
     }
@@ -335,15 +278,12 @@ export function createRaidActor(
     const vitals = healthMeter(r, tick);
     jetFuel?.draw(vitals.hp > 0 ? r.jetFuel : undefined);
     protection.draw(vitals, !corpse);
-    if (exhaust) {
-      exhaust.setEnabled(isJetFiring(r) && !r.respawn);
-      exhaust.scaling.y = 0.95 + 0.18 * Math.sin((tick + subtick) * 1.7);
-    }
     const { x, z } = corpse ?? position;
     const elevation = corpse ? 0 : raidRunnerHeight(r, subtick);
     root.position.set(x, elevation, z);
     ring.position.set(x, 0.055, z);
-    shadow.position.set(x, 0.032, z);
+    attachments?.draw(r, now, { x, z }, ring.isEnabled());
+    shadow.draw(x, 0.032, z, !concealed);
     if (paintHp(vitals, r.team === localTeam)) texture.update();
     // Archive models without a death take and the loading capsule tip onto the road.
     body.rotation.x =

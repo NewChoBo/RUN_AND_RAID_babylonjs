@@ -3,7 +3,7 @@ import { activeSlow } from './crowd-control.ts';
 import type { Combatant, CombatPoint, Team } from './combat-state.ts';
 import type { HeroDefinition, HeroStats, HeroView } from '../heroes/hero-definition.ts';
 import { PAWN_JUMP_BEHAVIOR } from '../pawn/movement/air-movement.ts';
-import { resolveRaidJump } from '../raid/movement/air-movement.ts';
+import { resolveCombatJump } from './combatant-height.ts';
 import type { HeroId } from '../heroes/hero-id.ts';
 
 const emptyView: HeroView = Object.freeze({});
@@ -26,7 +26,7 @@ function makeCombatant(
   tickRate: number,
 ): Combatant {
   const profile = definition.jump;
-  const jumpBehavior = profile && resolveRaidJump(profile, tickRate);
+  const jumpBehavior = profile && resolveCombatJump(profile, tickRate);
   const runner: Combatant = {
     spin: null,
     get spinTicks() {

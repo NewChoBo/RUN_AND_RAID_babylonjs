@@ -1,13 +1,13 @@
-import { slow } from '../../raid/combat/raid-control.ts';
+import { slow } from '../../combat/crowd-control.ts';
 import { dischargeRadius, lightningAffinity, stats, ultimateReach } from './tuning.ts';
 import { defineHero, type CombatRead, type HeroEvents } from '../hero-definition.ts';
-import { distance, RAID_HZ } from '../../raid/raid-rules.ts';
+import { planarDistance as distance } from '../../../shared/math.ts';
+import { authoredCombatHz } from '../../session/tick-time.ts';
 import { noAttack } from '../../combat/attack-rule.ts';
-import type { RaidPoint, RaidTarget } from '../../raid/raid-view.ts';
-import type { RaidDamageTarget } from '../../raid/combat/raid-deployables.ts';
+import type { CombatPoint, CombatTarget, DamageTarget } from '../../combat/combat-state.ts';
 
 const carrier = (c: CombatRead) => c.ally(c.self.lastWard ?? c.self.slot) ?? c.self;
-const point = ({ x, z }: RaidPoint) => ({ x, z });
+const point = ({ x, z }: CombatPoint) => ({ x, z });
 const discharge = { kind: 'circle', radius: dischargeRadius } as const;
 const nova = { kind: 'circle', radius: 1.2 } as const;
 
@@ -41,11 +41,11 @@ export const jade = defineHero('jade', {
         area: discharge,
         hit: {
           powerScale: 4,
-          control: [slow(RAID_HZ, 20)],
+          control: [slow(authoredCombatHz, 20)],
         },
       },
       apply(c, cast) {
-        c.haste(carrier(c).slot, RAID_HZ);
+        c.haste(carrier(c).slot, authoredCombatHz);
         c.record(cast.skill, cast.point, 'ground');
       },
     },
@@ -54,9 +54,9 @@ export const jade = defineHero('jade', {
       origin: carrier,
       attack: noAttack,
       apply(c, cast) {
-        let current: RaidTarget = carrier(c).slot;
+        let current: CombatTarget = carrier(c).slot;
         let from = cast.point;
-        const visited = new Set<RaidTarget>([current]);
+        const visited = new Set<CombatTarget>([current]);
         const lines = [];
         for (let hop = 0; hop < 4; hop++) {
           const candidates = [
@@ -89,7 +89,7 @@ export const jade = defineHero('jade', {
         const origin = cast.point,
           heading = c.facing(carrier(c).slot);
         const length = ultimateReach,
-          hitTargets = new Set<RaidDamageTarget>(),
+          hitTargets = new Set<DamageTarget>(),
           lines = [];
         for (let i = 0; i < 5; i++) {
           const angle = heading + (i * 2 * Math.PI) / 5;

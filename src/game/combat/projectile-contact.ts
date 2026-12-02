@@ -1,3 +1,5 @@
+import type { PawnPosition } from '../pawn/pawn.ts';
+
 export interface ShotDirection {
   dx: number;
   dz: number;
@@ -6,6 +8,18 @@ export interface ShotDirection {
 export function unitDirection(dx: number, dz: number): ShotDirection | null {
   const length = Math.hypot(dx, dz);
   return Number.isFinite(length) && length > 0.000001 ? { dx: dx / length, dz: dz / length } : null;
+}
+
+export function directionFromYaw(yaw: number): ShotDirection {
+  return { dx: Math.sin(yaw), dz: Math.cos(yaw) };
+}
+
+export function pointAlongDirection(
+  from: Readonly<PawnPosition>,
+  direction: ShotDirection,
+  metres: number,
+): PawnPosition {
+  return { x: from.x + direction.dx * metres, z: from.z + direction.dz * metres };
 }
 
 /** First contact in [0, 1], in the frame of the moving target ellipse. */

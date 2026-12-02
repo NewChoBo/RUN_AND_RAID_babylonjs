@@ -13,7 +13,7 @@ import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
 import { WAGON_BODY, wagonHeading } from '#game/raid/arena/wagon.ts';
 import type { RaidPoint } from '#game/raid/raid-view.ts';
 import type { RaidTargetBody } from '../../../../features/raid/aim/raid-target-pick.ts';
-import type { RaidSunShadows } from './raid-sun-shadows.ts';
+import type { SunShadows } from '../../rendering/sun-shadows.ts';
 import { createRaidWagonCommander } from './raid-wagon-commander.ts';
 import { createRaidWagonMaterials } from './raid-wagon-materials.ts';
 import { createRaidWagonStreamer } from './raid-wagon-streamer.ts';
@@ -125,7 +125,7 @@ function roadJolt(distance: number) {
   return Math.max(0, (wave + 0.12) / 1.12) ** 2 * 0.058;
 }
 
-export function createRaidWagonVisual(scene: Scene, sunShadows?: RaidSunShadows) {
+export function createRaidWagonVisual(scene: Scene, sunShadows?: SunShadows) {
   const { iron, fittings, oak, heartwood, copper, lacquer } = createRaidWagonMaterials(scene);
   const root = new TransformNode('siege wagon', scene);
   const heading = new TransformNode('wagon heading', scene);

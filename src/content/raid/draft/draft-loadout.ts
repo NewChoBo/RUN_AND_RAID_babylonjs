@@ -1,7 +1,7 @@
-import { draftCatalog as entries } from '../catalogs/draft-catalog.ts';
-import { battleOutfit } from '../catalogs/battle-outfits.ts';
+import { draftCatalog as entries } from '#content/characters/catalogs/draft-catalog.ts';
+import { battleOutfit } from '#content/characters/catalogs/battle-outfits.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
-import type { RaidRageLoadout } from '../balance/rage.ts';
+import type { CombatLoadout, RageLoadout } from '#game/combat/combat-loadout.ts';
 import {
   bonusText,
   equipmentModifiers,
@@ -28,8 +28,7 @@ export function effectFor(key: string | null) {
 
 export const gearIcon = (item: GearItem) => './assets/raid/draft/gear-icons/' + item + '.png';
 export type SkillRanks = [number, number, number];
-export interface RaidBattleLoadout extends RaidRageLoadout {
-  readonly ranks?: Readonly<SkillRanks>;
+export interface RaidBattleLoadout extends CombatLoadout {
   readonly gear?: GearPage;
   readonly skinOption?: string;
 }
@@ -76,10 +75,7 @@ export function remainingPoints(preset: DraftPreset) {
   return skillRankBudget - preset.ranks.reduce((sum, n) => sum + n, 0);
 }
 
-export function draftRageLoadout(
-  hero: CatalogHero,
-  preset: DraftPreset,
-): RaidRageLoadout | undefined {
+export function draftRageLoadout(hero: CatalogHero, preset: DraftPreset): RageLoadout | undefined {
   if (hero === 'rildin' && preset.ranks[1] > 1) return { counterRank: preset.ranks[1] };
   if (hero === 'froze' && preset.ranks[2] > 1) return { iceShieldRank: preset.ranks[2] };
   if (

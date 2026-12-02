@@ -1,7 +1,7 @@
 ﻿import { getLocale } from '#content/locales/locale.ts';
 import { raidText } from '#content/locales/run-and-raid.ts';
 import { uiText } from '#content/locales/ui.ts';
-import { battleOutfit, outfitName } from '#content/raid/catalogs/battle-outfits.ts';
+import { battleOutfit, outfitName } from '#content/characters/catalogs/battle-outfits.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 
 export interface LoadingPlayer {

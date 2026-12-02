@@ -1,11 +1,11 @@
+import { combatJumpApexMetres, combatLeapApexMetres } from '../combat/combatant-height.ts';
 import { leapTravelTicks } from '../combat/air-timing.ts';
 
 export const RAID_HZ = 30;
 export function isSupportedRaidTickRate(tickRate: unknown): tickRate is number {
   return tickRate === RAID_HZ;
 }
-export const raidTicksAtRate = (authoredTicks: number, tickRate: number) =>
-  tickRate === RAID_HZ ? authoredTicks : Math.round(authoredTicks * (tickRate / RAID_HZ));
+export { authoredTicksAtRate as raidTicksAtRate } from '../session/tick-time.ts';
 export const RAID_PING_VISIBLE_TICKS = 4 * RAID_HZ;
 export const raidKnockoutVisibleTicks = (tickRate: number) => 4 * tickRate;
 export const RAID_KNOCKOUT_VISIBLE_TICKS = raidKnockoutVisibleTicks(RAID_HZ);
@@ -49,8 +49,8 @@ export const RAID_LOCOMOTION = {
   strafeMetresPerSecond: 4.8,
   brakeSeconds: 0.3,
   recoverSeconds: 0.4,
-  jumpApexMetres: 3.2,
-  leapApexMetres: 2.2,
+  jumpApexMetres: combatJumpApexMetres,
+  leapApexMetres: combatLeapApexMetres,
 } as const;
 // The original duration of the protection window is unconfirmed.
 export const RAID_RESPAWN = {
@@ -68,7 +68,7 @@ export const raidRespawnTicks = (deaths: number, tickRate = RAID_HZ) =>
 export const raidRespawnProtectionTicks = (tickRate: number) =>
   Math.round(RAID_RESPAWN.protectionSeconds * tickRate);
 export const RAID_RESPAWN_INVULNERABILITY_TICKS = raidRespawnProtectionTicks(RAID_HZ);
-export const SKILL_COOLDOWNS = [150, 105, 210, 30] as const;
+export { defaultSkillCooldowns as SKILL_COOLDOWNS } from '../combat/skill-cooldowns.ts';
 export const RAID_LEAP_TICKS = leapTravelTicks(RAID_HZ);
 // Fixed chase-frame reference for road rows and runner limits. The body moves around it.
 export const WAGON = { x: 0, z: 10 } as const;

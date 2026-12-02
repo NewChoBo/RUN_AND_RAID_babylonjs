@@ -3,10 +3,11 @@ import { defineHero } from '../hero-definition.ts';
 
 import { projectile } from '../../combat/skill-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../hero-definition.ts';
-import type { RaidPoint, RaidTarget, Skill } from '../../raid/raid-view.ts';
-import { distance, RAID_HZ } from '../../raid/raid-rules.ts';
-import { unitDirection } from '../../raid/combat/projectiles/raid-projectiles.ts';
-import { actionLocked, slow } from '../../raid/combat/raid-control.ts';
+import type { CombatPoint, CombatTarget, Skill } from '../../combat/combat-state.ts';
+import { planarDistance as distance } from '../../../shared/math.ts';
+import { authoredCombatHz } from '../../session/tick-time.ts';
+import { unitDirection } from '../../combat/projectile-contact.ts';
+import { actionLocked, slow } from '../../combat/crowd-control.ts';
 import { noAttack } from '../../combat/attack-rule.ts';
 import type { DirectAttack, DashStrike } from '../../combat/attack-rule.ts';
 const lunge = {
@@ -21,8 +22,8 @@ const execution = {
   hit: { powerScale: 7, control: [slow(30, 50)] },
 } as const satisfies DirectAttack;
 
-export interface TrackingDagger extends RaidPoint {
-  target: RaidTarget;
+export interface TrackingDagger extends CombatPoint {
+  target: CombatTarget;
   height: number;
   releaseTick: number;
 }
@@ -36,13 +37,13 @@ class Swift implements HeroEvents {
     r: 'blade',
   } as const;
   readonly view = {
-    quarry: null as RaidTarget | null,
+    quarry: null as CombatTarget | null,
     guardUntil: 0,
     trackingDagger: null as TrackingDagger | null,
   };
   private quarryUntil = 0;
   private vengeance = 0;
-  aimDagger(c: HeroCombat, target: RaidTarget) {
+  aimDagger(c: HeroCombat, target: CombatTarget) {
     this.view.trackingDagger = {
       x: c.self.x,
       z: c.self.z,
@@ -79,7 +80,7 @@ class Swift implements HeroEvents {
       dz = point.z - dagger.z;
     const dy = ('jumping' in point ? c.height(point) + 1 : 1.8) - dagger.height;
     const gap = Math.hypot(dx, dy, dz);
-    const step = daggerSpeed / RAID_HZ;
+    const step = daggerSpeed / authoredCombatHz;
     if (gap <= step) {
       c.strike(dagger.target, { powerScale: 1 }, 2, true);
       this.view.trackingDagger = null;
@@ -111,7 +112,7 @@ class Swift implements HeroEvents {
   onOutgoingHit(combat: HeroCombat, hit: Hit) {
     if (!combat.self.respawn && hit.skill === 2) {
       this.view.quarry = hit.target;
-      this.quarryUntil = combat.tick() + 5 * RAID_HZ;
+      this.quarryUntil = combat.tick() + 5 * authoredCombatHz;
     }
     return hit.amount;
   }

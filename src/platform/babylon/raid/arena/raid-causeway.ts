@@ -1,5 +1,4 @@
 import { arenaTexture, arenaEnvironment } from '#content/raid/catalogs/texture-url.ts';
-import { RAID_GRAPHICS_STRENGTH } from '#content/raid/arena/course-lighting.ts';
 import {
   Color3,
   Curve3,
@@ -15,8 +14,11 @@ import {
 import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss.ts';
 import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
-import type { RaidSunShadows } from './raid-sun-shadows.ts';
-import { observeGraphicsSettings } from '../../../browser/device/battle-settings.ts';
+import type { SunShadows } from '../../rendering/sun-shadows.ts';
+import {
+  graphicsStrengthScale,
+  observeGraphicsSettings,
+} from '../../../browser/device/battle-settings.ts';
 
 // One repeat covers both banks. The rock profile meets its neighbour at either end.
 const spanLength = 72;
@@ -45,7 +47,7 @@ function addStoneRelief(material: StandardMaterial, diffuse: Texture, path: stri
           if (normal === texture && !scene.isDisposed) material.bumpTexture = texture;
         });
     }
-    normal.level = level * RAID_GRAPHICS_STRENGTH[strength];
+    normal.level = level * graphicsStrengthScale[strength];
   });
   scene.onDisposeObservable.addOnce(stop);
 }
@@ -417,7 +419,7 @@ function canyonFalls(scene: Scene) {
   return { falls, streaks };
 }
 
-export function createRaidCauseway(scene: Scene, shadows?: RaidSunShadows) {
+export function createRaidCauseway(scene: Scene, shadows?: SunShadows) {
   const grid = RAID_ELECTRIC_GRID;
   const rows = 65;
   const length = rows * grid.depth;

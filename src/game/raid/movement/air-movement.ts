@@ -1,39 +1,19 @@
 import { actionLocked } from '../combat/raid-control.ts';
-import { RAID_HZ, RAID_LOCOMOTION } from '../raid-rules.ts';
+import { RAID_HZ } from '../raid-rules.ts';
 import type { RaidRunner, Runner } from '../raid-view.ts';
-import {
-  createPawnAirMovement,
-  PAWN_JUMP_BEHAVIOR as RAID_JUMP_BEHAVIOR,
-} from '../../pawn/movement/air-movement.ts';
-import { createPawnJumpResolver } from '../../pawn/movement/jump-profile.ts';
+import { PAWN_JUMP_BEHAVIOR as RAID_JUMP_BEHAVIOR } from '../../pawn/movement/air-movement.ts';
 import { standardJumpTicks } from '../../combat/air-timing.ts';
+import { combatAirMovementAt as raidAirMovementAt } from '../../combat/combatant-height.ts';
 
 export const RAID_JUMP_TICKS = standardJumpTicks(RAID_HZ);
-export const RAID_DOUBLE_JUMP_APEX_METRES = 2 * RAID_LOCOMOTION.jumpApexMetres;
 export { RAID_JUMP_BEHAVIOR };
-export const raidAirMovement = createPawnAirMovement(
-  RAID_JUMP_TICKS,
-  RAID_LOCOMOTION.jumpApexMetres,
-);
+export const raidAirMovement = raidAirMovementAt(RAID_HZ);
+export { raidAirMovementAt };
 export const {
   createJump: createRaidJump,
   fixedHeight: jumpHeight,
   startFall: startRaidFall,
 } = raidAirMovement;
-const movementByRate = new Map([[RAID_HZ, raidAirMovement]]);
-
-export function raidAirMovementAt(tickRate: number) {
-  const cached = movementByRate.get(tickRate);
-  if (cached) return cached;
-  const movement = createPawnAirMovement(
-    standardJumpTicks(tickRate),
-    RAID_LOCOMOTION.jumpApexMetres,
-  );
-  movementByRate.set(tickRate, movement);
-  return movement;
-}
-
-export const resolveRaidJump = createPawnJumpResolver<Runner, RaidRunner>(raidAirMovementAt);
 
 export const isJetFiring = (runner: RaidRunner) =>
   runner[RAID_JUMP_BEHAVIOR]?.isFiring?.(runner) ?? false;
@@ -64,13 +44,6 @@ export function startRaidJump(r: Runner, held?: boolean) {
     return true;
   }
   return canPressJump(r) && jump.press(r, held === true);
-}
-
-export function airHeightAfter(r: RaidRunner, ticks: number) {
-  return (
-    r[RAID_JUMP_BEHAVIOR]?.heightAfter?.(r, ticks) ??
-    raidAirMovementAt(r.tickRate).ballisticHeight(r.air!, ticks)
-  );
 }
 
 export function advanceRaidAir(r: Runner) {

@@ -2,9 +2,9 @@ import { MeshBuilder, TransformNode, type Scene } from '@babylonjs/core';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { RaidPoint } from '#game/raid/raid-view.ts';
 import { raidMaterial } from '../../../platform/babylon/raid/effects/raid-material.ts';
-import type { RaidSunShadows } from '../../../platform/babylon/raid/arena/raid-sun-shadows.ts';
+import type { SunShadows } from '../../../platform/babylon/rendering/sun-shadows.ts';
 
-export function createRaidTrainingDummy(scene: Scene, shadows?: RaidSunShadows) {
+export function createRaidTrainingDummy(scene: Scene, shadows?: SunShadows) {
   const root = new TransformNode('training dummy', scene);
   const frame = new TransformNode('dummy upper frame', scene);
   frame.parent = root;

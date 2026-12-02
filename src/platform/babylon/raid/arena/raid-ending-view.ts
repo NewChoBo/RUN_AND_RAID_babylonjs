@@ -108,6 +108,7 @@ function snapshot(final: RaidView) {
     tick: final.tick,
     runners: final.runners.map((r) => copyRunner(r, final.tick)),
     actions: final.actions,
+    areaImpacts: final.areaImpacts,
     healthChanges: final.healthChanges,
     knockouts: final.knockouts,
     healingFlights: final.healingFlights,

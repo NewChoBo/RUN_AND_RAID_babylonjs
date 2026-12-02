@@ -1,6 +1,9 @@
-import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
 import { RAID_LOCOMOTION } from '../raid-rules.ts';
-import type { RaidPoint } from '../raid-view.ts';
+
+export {
+  directionFromYaw as raidDirectionFromYaw,
+  pointAlongDirection as raidPointAlongDirection,
+} from '../../combat/projectile-contact.ts';
 
 /** Side and brake control locomotion. Yaw is the steering angle for movement skills. */
 export interface RaidMovementInput {
@@ -35,16 +38,4 @@ export function readRaidMovementInput(value: unknown): RaidMovementInput | null 
     return typeof yaw === 'number' && Math.abs(yaw) <= Math.PI ? { side, brake, yaw } : null;
   if ('retreat' in value && typeof retreat !== 'boolean') return null;
   return raidMovementInput(side, brake, retreat === true);
-}
-
-export function raidDirectionFromYaw(yaw: number): RaidDirection {
-  return { dx: Math.sin(yaw), dz: Math.cos(yaw) };
-}
-
-export function raidPointAlongDirection(
-  from: Readonly<RaidPoint>,
-  direction: RaidDirection,
-  metres: number,
-): RaidPoint {
-  return { x: from.x + direction.dx * metres, z: from.z + direction.dz * metres };
 }

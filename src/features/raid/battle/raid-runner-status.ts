@@ -1,13 +1,13 @@
-import { officialGuides } from '#content/raid/catalogs/official-guides.ts';
+import { officialGuides } from '#content/characters/catalogs/official-guides.ts';
 import { getLocale } from '#content/locales/locale.ts';
 import { raidText as t } from '#content/locales/run-and-raid.ts';
 import { uiText } from '#content/locales/ui.ts';
-import { raidPawnConditions } from '#game/raid/combat/raid-pawn-feedback.ts';
+import { pawnConditions } from '#game/combat/pawn-feedback.ts';
 import { heroKit } from '#game/raid/heroes/hero-id.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { RaidRunner, RaidView } from '#game/raid/raid-view.ts';
 import { element } from '../../../ui/elements.ts';
-import { setSkillIcon } from '../characters/presentation/raid-skill-icon.ts';
+import { setSkillIcon } from '../../combat/skill-icon.ts';
 import { healthMeter } from '../combat-feedback/raid-health-meter.ts';
 import './raid-runner-status.css';
 
@@ -55,7 +55,7 @@ export function createRaidRunnerStatus(parent: HTMLElement) {
     const { tick } = view;
     if (!runner.respawn && runner.hp > 0) {
       const v = healthMeter(runner, tick);
-      const s = raidPawnConditions(view, runner);
+      const s = pawnConditions(view, runner);
       const h = runner.heroView;
       show('debuff', s.stun, t('stun'), s.stun);
       show('debuff', !s.stun && s.stagger, t('stagger'), s.stagger);

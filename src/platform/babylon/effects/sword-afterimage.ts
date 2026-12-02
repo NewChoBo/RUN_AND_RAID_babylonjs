@@ -9,15 +9,15 @@
   type AbstractMesh,
   type Bone,
 } from '@babylonjs/core';
-import type { RaidAction, RaidRunner } from '#game/raid/raid-view.ts';
-import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
+import type { CombatAction, CombatantView } from '#game/combat/combat-state.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 import { clamp, smoothstep } from '../../../shared/math.ts';
 import { createSwordStrokeTexture, swordStroke } from './sword-strokes.ts';
-import { createHammerSpinTrail } from '../../../features/raid/characters/hammer/raid-hammer-spin.ts';
-import { createUnboundBlade } from '../../../features/raid/characters/rildin/raid-unbound-blade.ts';
+import { createHammerSpinTrail } from './heroes/hammer/hammer-spin.ts';
+import { createUnboundBlade } from './heroes/rildin/unbound-blade.ts';
 
-type Spin = NonNullable<RaidRunner['spin']>;
-export type WeaponSwing = RaidAction | Spin;
+type Spin = NonNullable<CombatantView['spin']>;
+export type WeaponSwing = CombatAction | Spin;
 const historySize = 12;
 const subdivisions = 4;
 const rows = (historySize - 1) * subdivisions + 1;
@@ -112,7 +112,7 @@ function weaponEdge(body: AbstractMesh, bone: Bone, axis: 'x' | 'z', innerFracti
 
 function makeRibbon(
   body: AbstractMesh,
-  hero: RaidHero,
+  hero: HeroId,
   edge: NonNullable<ReturnType<typeof weaponEdge>>,
 ) {
   const scene = body.getScene();
@@ -285,7 +285,7 @@ function makeRibbon(
 }
 
 /** Bind to the imported weapon, independently for each hand and equipped skin. */
-export function createSwordAfterimage(hero: RaidHero, meshes: readonly AbstractMesh[]) {
+export function createSwordAfterimage(hero: HeroId, meshes: readonly AbstractMesh[]) {
   if (!['hammer', 'rildin', 'swift', 'kaiken', 'kali'].includes(hero)) return;
   const body = meshes.find((m) => m.skeleton);
   if (!body?.skeleton) return;

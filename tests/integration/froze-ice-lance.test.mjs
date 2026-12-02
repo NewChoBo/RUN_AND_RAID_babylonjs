@@ -4,7 +4,7 @@ import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { lightningAffinity } from '../../src/game/heroes/jade/tuning.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
-import { raidHomingShotPosition } from '../../src/game/raid/combat/projectiles/raid-homing-shots.ts';
+import { raidEffectSpace } from '../../src/platform/babylon/raid/raid-effect-space.ts';
 import { wagonContact } from '../../src/game/raid/arena/wagon.ts';
 
 function stage(match = new RaidMatch(['froze', 'rime', 'elfprince', 'rime'])) {
@@ -44,7 +44,7 @@ test('Ice Lance spends one crystal on a valid throw, passes a nearer rival and c
   untilRelease(match);
   const shot = match.homingShots[0];
   const from = structuredClone(shot);
-  const half = raidHomingShotPosition(shot, match.runners, match.tick, 0.5);
+  const half = raidEffectSpace.homing.sample(shot, match.runners, match.tick, 0.5);
   assert.ok(half.z > shot.z && half.z < shot.z + shot.metersPerTick);
   assert.deepEqual(shot, from, 'render prediction leaves the launch untouched');
   assert.ok(match.cast(0, 1, target.slot), 'Ice Blink can follow the throw');

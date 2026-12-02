@@ -9,22 +9,19 @@ import {
   type Mesh,
   type Scene,
 } from '@babylonjs/core';
-import { heroKit, type HeroKit } from '#game/raid/heroes/hero-id.ts';
-import type { Skill } from '#game/raid/raid-view.ts';
-import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
-import {
-  raidHomingAimPoint,
-  raidHomingShotPosition,
-} from '#game/raid/combat/projectiles/raid-homing-shots.ts';
-import { appearance } from '../raid/actors/hero-appearance.ts';
+import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
+import type { Skill } from '#game/combat/combat-state.ts';
+import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { createFxHomingSampler } from './effect-space.ts';
+import { appearance } from '../actors/hero-appearance.ts';
 import { createArrow } from './arrow.ts';
 import { createFlyingBlade } from './blade-wave.ts';
-import { createDrizzHand } from '../../../features/raid/characters/drizz/raid-drizz-hand.ts';
-import { createDrizzMist } from '../../../features/raid/characters/drizz/raid-drizz-mist.ts';
-import { longshotArrowPalette } from '../../../features/raid/characters/longshot/arrow-palette.ts';
+import { createDrizzHand } from './heroes/drizz/drizz-hand.ts';
+import { createDrizzMist } from './heroes/drizz/drizz-mist.ts';
+import { longshotArrowPalette } from './heroes/longshot/arrow-palette.ts';
 import { createFlightLights } from './flight-lights.ts';
 import { raidLightMaterial } from './light-sprite.ts';
-import { raidColors, raidMaterial } from '../raid/effects/raid-material.ts';
+import { heroColors, effectMaterial } from './effect-material.ts';
 
 // The original skill icons show a dark sphere with a violet rim and a hot orange fireball.
 function orbMaterial(scene: Scene, name: string, rim: string, center: string) {
@@ -60,6 +57,7 @@ function createLongshotLaser(scene: Scene) {
 export function createFlyingShots(
   scene: Scene,
   light: (kit: HeroKit, skill: Skill) => StandardMaterial,
+  homing = createFxHomingSampler(),
 ) {
   const bodies: Mesh[] = [],
     arrows: Mesh[] = [],
@@ -93,10 +91,10 @@ export function createFlyingShots(
     for (const shot of view.homingShots) {
       if (shot.skill === 'basic') {
         const kit = heroKit(shot.hero);
-        const position = raidHomingShotPosition(shot, view.runners, view.tick, subtick);
+        const position = homing.sample(shot, view.runners, view.tick, subtick);
         const target =
           shot.launchTick === view.tick
-            ? (raidHomingAimPoint(shot, view.runners, view.tick, subtick) ?? position)
+            ? (homing.aim(shot, view.runners, view.tick, subtick) ?? position)
             : position;
         direction.set(
           target.x - shot.previous.x,
@@ -124,10 +122,10 @@ export function createFlyingShots(
           const bullet = kit === 'vallet' || kit === 'hof';
           let ink = basicInks.get(kit);
           if (!ink) {
-            ink = raidMaterial(
+            ink = effectMaterial(
               scene,
               kit + ' basic projectile',
-              bullet ? '#ffce78' : raidColors[kit],
+              bullet ? '#ffce78' : heroColors[kit],
               0.7,
             );
             basicInks.set(kit, ink);
@@ -140,7 +138,7 @@ export function createFlyingShots(
           body.setEnabled(true);
         }
       } else if (shot.hero === 'vallet' && shot.skill === 0 && shot.impactTick === null) {
-        const { x, z, height } = raidHomingShotPosition(shot, view.runners, view.tick, subtick);
+        const { x, z, height } = homing.sample(shot, view.runners, view.tick, subtick);
         lights.draw(x, height, z, 0.64, 0.95, raidLightMaterial(scene, '#ffcf7a'));
       }
     }
@@ -197,7 +195,7 @@ export function createFlyingShots(
       const yaw = Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z);
       lights.draw(
         runner.x + 0.65 * Math.sin(yaw),
-        raidRunnerHeight(runner, subtick) + 1.25,
+        combatantHeight(runner, subtick) + 1.25,
         runner.z + 0.65 * Math.cos(yaw),
         charging ? 0.4 + 0.28 * progress : 1.2,
         intensity,
@@ -280,7 +278,7 @@ export function createFlyingShots(
       } else if (form === 'pellet' || form === 'slug') {
         const width = form === 'slug' ? 0.38 : 0.24;
         body.scaling.set(width, width, form === 'slug' ? 1.25 : 0.65);
-        body.material = brass ??= raidMaterial(scene, 'Vallet shot', '#FFCE78', 0.75);
+        body.material = brass ??= effectMaterial(scene, 'Vallet shot', '#FFCE78', 0.75);
       } else {
         body.scaling.set(0.32, 0.32, 0.7);
         body.material = light(kit, p.skill);

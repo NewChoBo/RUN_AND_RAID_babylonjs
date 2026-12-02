@@ -1,4 +1,4 @@
-import { standardContact } from '#content/raid/balance/projectile-contact.ts';
+import { standardContact } from '#content/combat/contact-profile.ts';
 import { projectile } from '../combat/skill-effects.ts';
 import type { HitRule } from '../combat/attack-rule.ts';
 

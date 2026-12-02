@@ -1,19 +1,21 @@
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
+import { attackFrameTicks } from '#content/combat/attack-timing.ts';
 import type { CombatSoundId } from '#content/combat/sound-assets.ts';
 import { actionLocked } from './crowd-control.ts';
 import type { CombatSkillDefinition } from './skill-rule.ts';
 import { skillAimKind } from './skill-input.ts';
 import type { HeroCombat, HeroRuntime } from '../heroes/hero-definition.ts';
-import { raidRunnerHeight } from '../raid/movement/runner-motion.ts';
+import { combatantHeight } from './combatant-height.ts';
 import { areaRadius } from './attack-area.ts';
+import { secondsToTicks } from '../session/tick-time.ts';
 import { attackArea, attackWindupTicks, isProjectileAttack } from './attack-rule.ts';
 import type {
   CombatAction as RaidAction,
+  CombatAreaImpact,
   CombatPoint as RaidPoint,
   Combatant as Runner,
   Skill,
 } from './combat-state.ts';
-import { raidTicksAtRate } from '../raid/raid-rules.ts';
 
 type RaidActionCue = Omit<
   RaidAction,
@@ -49,6 +51,7 @@ const releaseSoundKeys = { basic: 'basic', 0: 'q', 1: 'w', 2: 'e', 3: 'r' } as c
 export class CombatActionTimeline {
   #sequence = 0;
   readonly #actions: RaidActionCue[] = [];
+  readonly #areaImpacts: CombatAreaImpact[] = [];
   readonly #charging = new Map<number, ScheduledRelease>();
   readonly #runners: readonly Runner[];
   readonly #heroes: readonly HeroRuntime[];
@@ -67,6 +70,12 @@ export class CombatActionTimeline {
 
   get actions(): readonly RaidActionCue[] {
     return this.#actions;
+  }
+  get areaImpacts(): readonly CombatAreaImpact[] {
+    return this.#areaImpacts;
+  }
+  recordAreaImpact(impact: CombatAreaImpact) {
+    this.#areaImpacts.push(impact);
   }
 
   pending(slot: number) {
@@ -93,6 +102,11 @@ export class CombatActionTimeline {
   }
 
   prune(tick: number) {
+    if (this.#areaImpacts.length) {
+      const impactRetention = secondsToTicks(0.5, this.#runners[0]!.tickRate);
+      while (this.#areaImpacts.length && tick - this.#areaImpacts[0]!.tick >= impactRetention)
+        this.#areaImpacts.shift();
+    }
     while (this.#actions.length) {
       const first = this.#actions[0]!;
       const fieldDelay = (first.fieldImpactTick ?? first.tick) - first.tick;
@@ -119,6 +133,7 @@ export class CombatActionTimeline {
       | 'lines'
       | 'comboStep'
       | 'basicSpeed'
+      | 'basicContactSeconds'
       | 'facing'
       | 'motionImpact'
       | 'projectile'
@@ -131,10 +146,10 @@ export class CombatActionTimeline {
     const rule = skill === 'basic' ? undefined : this.#skill(r, skill);
     const attack = rule?.attack;
     const fieldDelay =
-      attack?.kind === 'field' ? raidTicksAtRate(attack.hitDelayTicks ?? 0, combat.tickRate) : 0;
+      attack?.kind === 'field' ? attackFrameTicks(attack.hitDelayTicks ?? 0, combat.tickRate) : 0;
     const fieldPulse =
       attack?.kind === 'field' && attack.pulse
-        ? raidTicksAtRate(attack.pulse.intervalTicks, combat.tickRate)
+        ? attackFrameTicks(attack.pulse.intervalTicks, combat.tickRate)
         : undefined;
     const castArea = attack?.kind === 'area' && attack.on === 'cast';
     const area =
@@ -187,10 +202,10 @@ export class CombatActionTimeline {
             halfAngle: area.kind === 'sector' ? area.halfAngle : undefined,
           }
         : undefined,
-      fromY: 1 + raidRunnerHeight(r),
+      fromY: 1 + combatantHeight(r),
       to: { x: point.x, z: point.z },
       toY:
-        phase === 'ground' || phase === 'spin' ? 0.08 : target ? 1 + raidRunnerHeight(target) : 1.9,
+        phase === 'ground' || phase === 'spin' ? 0.08 : target ? 1 + combatantHeight(target) : 1.9,
     };
     this.#actions.push(action);
     return action;

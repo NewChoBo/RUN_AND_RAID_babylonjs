@@ -18,13 +18,18 @@ import { raidDisplacedPosition } from '#game/raid/combat/displacement.ts';
 import { CombatEffectKind } from '#game/combat/effect-kind.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { RaidHealthChange, RaidPoint, RaidRunner, RaidView } from '#game/raid/raid-view.ts';
-import { raidRoadTravel, raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
+import {
+  raidGroundPointAfter,
+  raidRoadTravel,
+  raidRunnerHeight,
+} from '#game/raid/movement/runner-motion.ts';
 import { createRaidBarrier } from '../../../platform/babylon/effects/barrier.ts';
 import { createFlightLights } from '../../../platform/babylon/effects/flight-lights.ts';
-import { counterFx } from '../characters/froze/fx-tuning.ts';
-import { createFrostBladeOrbit } from '../characters/froze/raid-frost-blades.ts';
+import { counterFx } from '../../../platform/babylon/effects/heroes/froze/fx-tuning.ts';
+import { createFrostBladeOrbit } from '../../../platform/babylon/effects/heroes/froze/frost-blades.ts';
 import { createRaidHealingEffects } from '../../../platform/babylon/effects/healing-effects.ts';
 import { createRaidHitEffects } from '../../../platform/babylon/effects/hit-effects.ts';
+import { raidEffectSpace } from '../../../platform/babylon/raid/raid-effect-space.ts';
 import {
   createFlameMaterial,
   createIgnitionFx,
@@ -157,9 +162,14 @@ export function createRaidTrainingGallery(scene: Scene) {
   const displays = trainingExhibits.map((exhibit) => makeExhibit(scene, exhibit));
   const flames = createFlameMaterial(scene);
   const status = createRaidStatusEffects(scene);
-  const ignite = createIgnitionFx(scene, flames);
-  const hit = createRaidHitEffects(scene, flames);
-  const heal = createRaidHealingEffects(scene);
+  const ignite = createIgnitionFx(
+    scene,
+    flames,
+    raidEffectSpace.actorPosition,
+    raidEffectSpace.objectiveContact,
+  );
+  const hit = createRaidHitEffects(scene, flames, raidGroundPointAfter);
+  const heal = createRaidHealingEffects(scene, raidGroundPointAfter);
   const mist = createFlightLights(scene, 'training effect mist');
   const icons = createTrainingMistIcons(scene);
   let visible = false;

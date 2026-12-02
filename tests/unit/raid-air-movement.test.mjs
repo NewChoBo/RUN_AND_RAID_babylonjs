@@ -1,3 +1,4 @@
+import { resolveCombatJump } from '../../src/game/combat/combatant-height.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch, raidRunnerHeight, HEROES } from '../../src/game/raid/raid-match.ts';
@@ -8,7 +9,6 @@ import {
   isJetFiring,
   RAID_JUMP_BEHAVIOR,
   RAID_JUMP_TICKS,
-  resolveRaidJump,
 } from '../../src/game/raid/movement/air-movement.ts';
 import { hofTuning } from '../../src/game/heroes/hof/tuning.ts';
 
@@ -56,7 +56,7 @@ test('Longshot jumps again from the current height once per landing and can roll
 
 test('a jump profile can grant three jumps and resets the count after landing', () => {
   const { match, r, step } = practice('hammer');
-  Object.assign(r, { [RAID_JUMP_BEHAVIOR]: resolveRaidJump({ maxJumps: 3 }, r.tickRate) });
+  Object.assign(r, { [RAID_JUMP_BEHAVIOR]: resolveCombatJump({ maxJumps: 3 }, r.tickRate) });
   assert.equal(hasAirJump(r), false);
   for (let used = 1; used <= 3; used++) {
     assert.ok(match.jump(0));

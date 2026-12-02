@@ -1,3 +1,4 @@
+import { authoredCombatHz, authoredTicksAtRate } from '../session/tick-time.ts';
 import { CombatEffectKind as Effect } from './effect-kind.ts';
 
 export interface ActiveSlow {
@@ -33,7 +34,7 @@ export type CrowdControlEffect =
   | TimedControl<typeof Effect.Stun>
   | TimedControl<typeof Effect.Taunt>;
 
-export const slow = (ticks: number, percent: number, delay = 0): CrowdControlEffect => ({
+export const slow = (ticks: number, percent = 45, delay = 0): CrowdControlEffect => ({
   kind: Effect.Slow,
   ticks,
   percent,
@@ -121,4 +122,32 @@ export function applyCrowdControl(
         break;
     }
   }
+}
+
+const staggerProtectionTicks = 24;
+
+export function applyAuthoredCrowdControl(
+  target: CrowdControlState,
+  effects: readonly CrowdControlEffect[],
+  tick: number,
+  source: number | null,
+  tickRate = authoredCombatHz,
+) {
+  const timed =
+    tickRate === authoredCombatHz
+      ? effects
+      : effects.map((effect) => ({
+          ...effect,
+          ticks: authoredTicksAtRate(effect.ticks, tickRate),
+          ...(effect.kind === Effect.Slow && {
+            delay: authoredTicksAtRate(effect.delay, tickRate),
+          }),
+        }));
+  applyCrowdControl(
+    target,
+    timed,
+    tick,
+    source,
+    authoredTicksAtRate(staggerProtectionTicks, tickRate),
+  );
 }

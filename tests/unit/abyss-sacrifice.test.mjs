@@ -37,6 +37,7 @@ test('Sacrifice checks a 5m inclusive radius at spell impact before barriers and
     caster.basic = 0;
     match.step();
     assert.equal(target.hp, afterSpell);
+    advance(match, match.actions.findLast((cue) => cue.slot === 0 && cue.skill === 'basic').releaseTick - match.tick);
     advance(match, 4);
     assert.equal(
       afterSpell - target.hp,

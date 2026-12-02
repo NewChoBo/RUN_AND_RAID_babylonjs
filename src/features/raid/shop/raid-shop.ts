@@ -3,16 +3,16 @@ import {
   characterName,
   illustrations,
   illustrationSrcset,
-} from '#content/raid/catalogs/gallery.ts';
+} from '#content/characters/catalogs/gallery.ts';
 import { getLocale } from '#content/locales/locale.ts';
 import { raidAnimationLabel } from '#content/locales/raid-animation.ts';
 import { uiText } from '#content/locales/ui.ts';
 import { raidText } from '#content/locales/run-and-raid.ts';
-import { characterFace } from '#content/raid/catalogs/character-assets.ts';
-import { officialGuides } from '#content/raid/catalogs/official-guides.ts';
-import { outfitCatalog, outfitName } from '#content/raid/catalogs/battle-outfits.ts';
-import { raidModelUrl } from '#content/raid/catalogs/model-url.ts';
-import { raidOutfits } from '#content/raid/catalogs/outfits.ts';
+import { characterFace } from '#content/characters/catalogs/character-assets.ts';
+import { officialGuides } from '#content/characters/catalogs/official-guides.ts';
+import { outfitCatalog, outfitName } from '#content/characters/catalogs/battle-outfits.ts';
+import { versionedModelUrl } from '#content/characters/catalogs/model-url.ts';
+import { raidOutfits } from '#content/characters/catalogs/outfits.ts';
 import { HERO_IDS, isOriginalRaidHero } from '#game/raid/heroes/hero-id.ts';
 import {
   raidDisplaySkillRange,
@@ -20,7 +20,7 @@ import {
 } from '#content/raid/balance/hero-display.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { Skill } from '#game/raid/raid-view.ts';
-import { battleIconIndex, skillIconPath } from '../characters/presentation/raid-skill-icon.ts';
+import { battleIconIndex, skillIconPath } from '../../combat/skill-icon.ts';
 import {
   mountShopGallery,
   type GallerySection,
@@ -113,7 +113,7 @@ const closePicker = mountShopGallery(document.querySelector<HTMLElement>('#shop-
   },
   skills,
   animationLabel: raidAnimationLabel,
-  modelUrl: raidModelUrl,
+  modelUrl: versionedModelUrl,
 });
 window.addEventListener('hashchange', () => {
   if (location.hash !== '#/shop') closePicker();

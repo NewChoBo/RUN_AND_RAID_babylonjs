@@ -3,8 +3,9 @@ import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-
 import { shot } from '../archive-skills.ts';
 import { type HitRule } from '../../combat/attack-rule.ts';
 import type { HeroSkill } from '../../combat/skill-rule.ts';
-import { slow, silence } from '../../raid/combat/raid-control.ts';
-import { distance, RAID_HZ } from '../../raid/raid-rules.ts';
+import { slow, silence } from '../../combat/crowd-control.ts';
+import { planarDistance as distance } from '../../../shared/math.ts';
+import { authoredCombatHz } from '../../session/tick-time.ts';
 
 const depthsArea = { kind: 'circle', radius: 4 } as const;
 
@@ -25,9 +26,11 @@ class Abyss implements HeroEvents {
   }
   onBeforeHits(c: HeroCombat) {
     const left = this.view.phasedUntil - c.tick();
-    if (this.view.phasedUntil && left >= 0 && left % (RAID_HZ / 2) === 0)
+    if (this.view.phasedUntil && left >= 0 && left % (authoredCombatHz / 2) === 0) {
+      c.recordAreaImpact(2, c.self, depthsArea.radius);
       for (const id of c.damageTargets(c.self, depthsArea.radius))
         c.strike(id, { powerScale: this.depthPower, recurring: true }, 2);
+    }
   }
 }
 
@@ -45,7 +48,7 @@ function vortex(
       area: { kind: 'circle', radius },
       pulse: {
         count,
-        intervalTicks: RAID_HZ,
+        intervalTicks: authoredCombatHz,
         effect: { kind: 'damageEnemies', hit, pullToCenter: true },
       },
     },
@@ -64,13 +67,13 @@ function defineAbyss(
     stats,
     create: () => new Abyss(power.depths),
     skills: [
-      shot({ powerScale: power.orb, control: [silence(RAID_HZ)] }, [0], false, 11),
-      vortex(15, 6, 1, { powerScale: 3, control: [slow(2 * RAID_HZ, 20)] }),
+      shot({ powerScale: power.orb, control: [silence(authoredCombatHz)] }, [0], false, 11),
+      vortex(15, 6, 1, { powerScale: 3, control: [slow(2 * authoredCombatHz, 20)] }),
       {
         kind: 'pulse',
         attack: { kind: 'none', area: depthsArea },
         apply(c, cast, state) {
-          state.view.phasedUntil = c.tick() + 2 * RAID_HZ;
+          state.view.phasedUntil = c.tick() + 2 * authoredCombatHz;
           c.record(cast.skill, c.self, 'ground');
         },
       },

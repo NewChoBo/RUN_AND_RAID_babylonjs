@@ -1,8 +1,7 @@
-import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
-import type { RaidEquipmentModifiers } from '#content/raid/draft/equipment.ts';
 import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { CombatSoundCue } from '#content/combat/sound-assets.ts';
-import type { RaidDamageSchool } from '#content/raid/balance/defenses.ts';
+import type { DamageSchool } from './damage.ts';
+import type { CombatLoadout, CombatModifiers } from './combat-loadout.ts';
 import type { HeroStats, HeroView } from '../heroes/hero-definition.ts';
 import type { HeroId } from '../heroes/hero-id.ts';
 import type { PawnPosition, PawnState } from '../pawn/pawn.ts';
@@ -68,7 +67,7 @@ export interface HealthChange extends Readonly<CombatPoint> {
   readonly visual: CombatAttackVisual;
   readonly skill?: Skill | 'basic';
   /** Which defense applies to the contact. Wagon and boss hits bypass runner defenses. */
-  readonly school?: RaidDamageSchool;
+  readonly school?: DamageSchool;
   readonly beforeDefense?: number;
   readonly afterDefense?: number;
   readonly absorbed?: number;
@@ -104,6 +103,13 @@ export interface CombatAim {
   allies?: number;
 }
 export type Team = 0 | 1;
+/** A secondary circle is anchored where the attack actually resolved. */
+export interface CombatAreaImpact extends Readonly<CombatPoint> {
+  readonly tick: number;
+  readonly slot: number;
+  readonly skill: Skill;
+  readonly radius: number;
+}
 export interface CombatAction {
   readonly visual: CombatAttackVisual;
   readonly skillId?: SkillId;
@@ -116,6 +122,8 @@ export interface CombatAction {
   readonly fieldTicks?: number;
   readonly fieldImpactTick?: number;
   readonly basicSpeed?: number;
+  /** Clip time sampled at the scheduled strike or projectile release. */
+  readonly basicContactSeconds?: number;
   readonly projectile?: true;
   readonly cancelledAt?: number;
   readonly releaseTick?: number;
@@ -177,8 +185,8 @@ export interface Combatant extends CombatPawn, CombatMovementInput, PawnAirState
   };
   rage: number;
   /** Historical wire field name retained for saved matches. */
-  readonly rageLoadout: RaidBattleLoadout;
-  readonly modifiers: RaidEquipmentModifiers;
+  readonly rageLoadout: CombatLoadout;
+  readonly modifiers: CombatModifiers;
   readonly stats: HeroStats;
   lastStrike: CombatTarget | null;
   lastWard: number | null;

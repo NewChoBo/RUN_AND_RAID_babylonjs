@@ -2,7 +2,7 @@ import { RAID_HZ, RAID_LOCOMOTION, WAGON } from '../raid-rules.ts';
 import type { RaidPoint } from '../raid-view.ts';
 import { clamp, smoothstep } from '../../../shared/math.ts';
 import type { Hittable, Targetable } from '../../combat/combat-target.ts';
-import { standardContact } from '#content/raid/balance/projectile-contact.ts';
+import { standardContact } from '#content/combat/contact-profile.ts';
 
 // The rear and front wheels extend beyond the bed. Coordinates are horizontal road metres.
 export const WAGON_BODY = { halfWidth: 1.8, halfDepth: 1.92 } as const;

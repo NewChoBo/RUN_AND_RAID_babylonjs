@@ -1,6 +1,6 @@
-import { chartStats } from '#content/raid/balance/base-stats.ts';
-import { standardContact } from '#content/raid/balance/projectile-contact.ts';
-import { RAID_DOUBLE_JUMP_APEX_METRES } from '../../raid/movement/air-movement.ts';
+import { chartStats } from '#content/combat/hero-stats.ts';
+import { standardContact } from '#content/combat/contact-profile.ts';
+import { combatJumpApexMetres } from '../../combat/combatant-height.ts';
 
 export const stats = { ...chartStats.longshot, power: 8, radius: 2.8 } as const;
 export const scatter = {
@@ -33,7 +33,7 @@ export const arrowRain = {
 export const rollingShot = {
   range: 5,
   travelTicks: 45,
-  apexMetres: RAID_DOUBLE_JUMP_APEX_METRES,
+  apexMetres: 2 * combatJumpApexMetres,
   radius: 3,
   volleyFrames: [7, 13, 19, 25, 31],
   arrowFlightTicks: 3,

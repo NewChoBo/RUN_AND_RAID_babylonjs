@@ -364,7 +364,7 @@ if __name__ == "__main__":
         plan = {"motion": set(), "bodies": set()} if args.plan else None
         approved = {
             (o["group"], o["skin"])
-            for o in read_json(ROOT / "src/content/raid/catalogs/published-outfits.json")
+            for o in read_json(ROOT / "src/content/characters/catalogs/published-outfits.json")
         }
         bodies = {
             r["model"]: r for r in read_json(PUBLIC / "catalog.json")["files"] if r.get("model")

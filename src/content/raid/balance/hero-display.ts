@@ -16,8 +16,9 @@ import { shadow } from '#game/heroes/kali/tuning.ts';
 import { crescent, fullMoon, risingMoon } from '#game/heroes/kaiken/tuning.ts';
 import { scatter, arrowRain, rollingShot, ultimate } from '#game/heroes/longshot/tuning.ts';
 import { advance } from '#game/heroes/rildin/tuning.ts';
-import { chartStats, freesiaStats, magnusStats, raidAdjustedBasicStats } from './base-stats.ts';
-import { magnusUltimateCooldown, matchedCooldownTicks } from './skill-cooldowns.ts';
+import { chartStats, freesiaStats, magnusStats } from '#content/combat/hero-stats.ts';
+import { raidAdjustedBasicStats } from './base-stats.ts';
+import { magnusUltimateCooldown, matchedCooldownTicks } from '#content/combat/hero-cooldowns.ts';
 import type { RaidBattleLoadout } from '../draft/draft-loadout.ts';
 import type { RaidEquipmentModifiers } from '../draft/equipment.ts';
 

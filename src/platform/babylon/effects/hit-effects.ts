@@ -1,10 +1,11 @@
+import { fixedGroundPoint } from './effect-space.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { Color3, Mesh, MeshBuilder, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
 import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
-import { RAID_IMPACT_FEEDBACK } from '#content/raid/battle/impact-feedback.ts';
-import type { RaidHealthChange, RaidTarget, Team } from '#game/raid/raid-view.ts';
-import { raidImpactOutcome, type RaidImpactOutcome } from '#game/raid/combat/raid-pawn-feedback.ts';
-import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
+import { combatImpactFeedback } from '#content/combat/impact-feedback.ts';
+import type { CombatPoint, HealthChange, CombatTarget, Team } from '#game/combat/combat-state.ts';
+import { impactOutcome, type ImpactOutcome } from '#game/combat/pawn-feedback.ts';
+
 import { createFlame } from './ignition.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 
@@ -22,15 +23,15 @@ export const attackColors: Record<CombatAttackVisual, string> = {
 type HitVisual = Exclude<CombatAttackVisual, 'heal' | 'support'>;
 type HitBurst = { body: Mesh; light?: Mesh };
 type ImpactGlint = { mesh: Mesh; intensity: number };
-const { durationTicks: glintTicks, heavyWidth, lightWidth } = RAID_IMPACT_FEEDBACK.glint;
+const { durationTicks: glintTicks, heavyWidth, lightWidth } = combatImpactFeedback.glint;
 
 // One sharp contact at each recipient, before the wider elemental debris opens.
 function drawImpactGlint(
-  accents: Map<RaidTarget, ImpactGlint>,
-  hit: RaidHealthChange,
+  accents: Map<CombatTarget, ImpactGlint>,
+  hit: HealthChange,
   body: Mesh,
   age: number,
-  outcome: RaidImpactOutcome,
+  outcome: ImpactOutcome,
 ) {
   if (age >= glintTicks || hit.impact === 'repeated') return;
   const life = 1 - age / glintTicks;
@@ -125,10 +126,7 @@ function fragments(scene: Scene, kind: 'physical' | 'ice' | 'poison') {
 export function createRaidHitEffects(
   scene: Scene,
   fire: StandardMaterial,
-  groundPointAfter = (point: { x: number; z: number }, ticks: number) => ({
-    x: point.x,
-    z: point.z - raidRoadTravel(ticks),
-  }),
+  groundPointAfter: (point: CombatPoint, ticks: number) => CombatPoint = fixedGroundPoint,
 ) {
   const sources = new Map<HitVisual, Mesh>();
   function source(kind: HitVisual) {
@@ -169,7 +167,7 @@ export function createRaidHitEffects(
   }
   const pool = new Map<HitVisual, HitBurst[]>();
   const used = new Map<HitVisual, number>();
-  const accents = new Map<RaidTarget, ImpactGlint>();
+  const accents = new Map<CombatTarget, ImpactGlint>();
   return (
     view: Pick<CombatView, 'runners' | 'tick' | 'result' | 'healthChanges'>,
     subtick: number,
@@ -181,7 +179,7 @@ export function createRaidHitEffects(
     for (const accent of accents.values()) accent.intensity = 0;
     for (const hit of view.healthChanges) {
       const kind = hit.visual;
-      const outcome = raidImpactOutcome(hit);
+      const outcome = impactOutcome(hit);
       // Boss discharges and positive health changes already have their own contact effects.
       if (view.result || !outcome || hit.from === null || kind === 'heal' || kind === 'support')
         continue;

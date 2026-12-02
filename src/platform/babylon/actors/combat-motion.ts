@@ -2,7 +2,7 @@ import { heroMotionProfile } from '#content/combat/hero-motion.ts';
 import { activeJumpTicks, leapTravelTicks, standardJumpTicks } from '#game/combat/air-timing.ts';
 import type { CombatAction, CombatantView, Skill } from '#game/combat/combat-state.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
-import { CombatActionPlayback } from './combat-action-playback.ts';
+import { CombatActionPlayback, combatTakeSeconds } from './combat-action-playback.ts';
 import { airJumpTime, type ModelMotion } from './model-motion.ts';
 
 const skills = ['pulse', 'bolt', 'field', 'fury'] as const;
@@ -115,18 +115,11 @@ export class CombatMotion {
       frame.swing = spin;
     } else {
       const airJump = airJumpTime(motion, air, tickRate, subtick);
-      const basicOrFree = !take || take.cue.skill === 'basic';
       const jet = this.profile.jet;
       const sustained = this.profile.sustained;
-      if (airJump !== undefined && basicOrFree) {
+      if (airJump !== undefined && !take) {
         frame.pose = { clip: 'airJump', seconds: airJump };
-      } else if (
-        air &&
-        basicOrFree &&
-        runner.jetFuel !== undefined &&
-        jet &&
-        motion.has(jet.rise)
-      ) {
+      } else if (air && !take && runner.jetFuel !== undefined && jet && motion.has(jet.rise)) {
         frame.pose = {
           clip: air.speed >= 0 ? jet.rise : jet.fall,
           seconds: (air.elapsed + subtick) / tickRate,
@@ -135,7 +128,7 @@ export class CombatMotion {
       } else if (take && take.cue.skill !== this.profile.dashOnlySkill) {
         frame.pose = {
           clip: take.clip,
-          seconds: ((now - take.start) / tickRate) * (take.cue.basicSpeed ?? 1),
+          seconds: combatTakeSeconds(take, now, tickRate),
         };
         frame.cast = take.cue.skill;
         if (!dash && !runner.jumping && take.cue.skill === this.profile.strideSkill)
