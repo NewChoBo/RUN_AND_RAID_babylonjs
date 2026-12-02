@@ -37,6 +37,7 @@ import {
   paintSkillCooldown,
 } from '../../ui/combat-skill-button.ts';
 import { createAimStick, createMovementStick } from '../../ui/touch-pad.ts';
+import { formatSkillCooldown } from '../../ui/skill-cooldown.ts';
 import { setButtonIcon } from '../../ui/icons.ts';
 import { playableViewport } from '../launch/viewport-limit.ts';
 
@@ -475,7 +476,7 @@ function mountField(
         ticks > 0,
         (360 * ticks) / Math.max(1, runner.cooldownDurations[slot]!),
       );
-      const label = ticks ? String(Math.ceil(ticks / practice.match.tickRate)) : '';
+      const label = formatSkillCooldown(ticks, practice.match.tickRate);
       if (countdown.textContent !== label) countdown.textContent = label;
     }
     const damage = t('damage', { value: practice.damage });

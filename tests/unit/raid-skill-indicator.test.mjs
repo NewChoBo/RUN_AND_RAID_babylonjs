@@ -2,6 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch, RAID_HZ } from '../../src/game/raid/raid-match.ts';
 import { raidSkillIndicator } from '../../src/features/raid/battle/raid-skill-indicator.ts';
+import { formatSkillCooldown } from '../../src/ui/skill-cooldown.ts';
+
+test('the shared timer rounds up to a tenth below one second at the mode tick rate', () => {
+  assert.equal(formatSkillCooldown(61, 60), '2');
+  assert.equal(formatSkillCooldown(60, 60), '1');
+  assert.equal(formatSkillCooldown(54, 60), '0.9');
+  assert.equal(formatSkillCooldown(12, 60), '0.2');
+  assert.equal(formatSkillCooldown(1, 60), '0.1');
+  assert.equal(formatSkillCooldown(0, 60), '');
+});
 
 test('a cooldown counts down through its last visible tenth and stays locked until the final tick', () => {
   const match = new RaidMatch('hammer');
