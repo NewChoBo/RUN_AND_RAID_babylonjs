@@ -95,6 +95,13 @@ export interface HeroCombat extends CombatRead {
     contact?: RaidPoint,
   ): void;
   placeField(skill: Skill, center: RaidPoint, radius: number, pulse: FieldPulse): void;
+  damageTargetsAlong(
+    origin: RaidPoint,
+    direction: RaidDirection,
+    length: number,
+    halfWidth: number,
+  ): RaidDamageTarget[];
+  isRespawnProtected(target: RaidTarget): boolean;
   dash(skill: Skill, to: RaidPoint, ticks: number, options?: DashOptions): void;
   blink(skill: Skill, to: RaidPoint, aim: RaidPoint): void;
   recordLanding(skill: Skill): RaidPoint;

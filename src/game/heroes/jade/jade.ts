@@ -5,7 +5,6 @@ import { distance, RAID_HZ } from '../../raid/raid-rules.ts';
 import { noAttack } from '../../raid/skills/attack-rule.ts';
 import type { RaidPoint, RaidTarget } from '../../raid/raid-view.ts';
 import type { RaidDamageTarget } from '../../raid/combat/raid-deployables.ts';
-import { wagonSegmentContact } from '../../raid/arena/wagon.ts';
 
 const carrier = (c: CombatRead) => c.ally(c.self.lastWard ?? c.self.slot) ?? c.self;
 const point = ({ x, z }: RaidPoint) => ({ x, z });
@@ -93,16 +92,7 @@ export const jade = defineHero(stats, () => jadeEvents, [
           dz = Math.cos(angle);
         const to = { x: origin.x + dx * length, z: origin.z + dz * length };
         lines.push({ from: point(origin), to });
-        for (const id of c.damageTargets(origin, length + 0.6)) {
-          if (id === 'wagon') {
-            if (wagonSegmentContact(origin, to, c.tick()) === null) continue;
-          } else {
-            const target = c.position(id)!;
-            const x = target.x - origin.x,
-              z = target.z - origin.z;
-            const along = dx * x + dz * z;
-            if (along < 0 || along > length || Math.abs(x * dz - z * dx) > 0.6) continue;
-          }
+        for (const id of c.damageTargetsAlong(origin, { dx, dz }, length, 0.6)) {
           c.strike(id, { powerScale: hitTargets.has(id) ? 2.1 : 6 }, cast.skill);
           hitTargets.add(id);
         }

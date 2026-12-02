@@ -41,7 +41,13 @@ import {
   RAID_BASIC_HALF_ANGLE,
   visibleWagonSide,
 } from './movement/raid-sight.ts';
-import { WAGON_BODY, wagonCenter, wagonContact, wagonSectorContact } from './arena/wagon.ts';
+import {
+  WAGON_BODY,
+  wagonCenter,
+  wagonContact,
+  wagonSectorContact,
+  wagonSegmentContact,
+} from './arena/wagon.ts';
 import {
   raidActiveAction,
   raidAimFacing,
@@ -409,6 +415,19 @@ export class RaidMatch implements RaidView {
           if (distance(p, deployable) <= radius) targets.push(deployable);
         return targets;
       },
+      damageTargetsAlong: (origin, { dx, dz }, length, halfWidth) => {
+        const end = { x: origin.x + dx * length, z: origin.z + dz * length };
+        const candidates = this.#contexts[r.slot]!.damageTargets(origin, length + halfWidth);
+        return candidates.filter((target) => {
+          if (target === 'wagon') return wagonSegmentContact(origin, end, this.tick) !== null;
+          const point = this.#position(r, target)!;
+          const x = point.x - origin.x;
+          const z = point.z - origin.z;
+          const along = dx * x + dz * z;
+          return along >= 0 && along <= length && Math.abs(x * dz - z * dx) <= halfWidth;
+        });
+      },
+      isRespawnProtected: (target) => raidRespawnProtected(this.#position(r, target), this.tick),
       allies: (p, radius) =>
         this.#runners
           .filter((ally) => this.#inHealingArea(r, ally, p, radius))
