@@ -36,7 +36,7 @@ import {
   paintSkillAimKind,
   paintSkillCooldown,
 } from '../../ui/combat-skill-button.ts';
-import { createTouchPad } from '../../ui/touch-pad.ts';
+import { createAimStick, createMovementStick } from '../../ui/touch-pad.ts';
 import { setButtonIcon } from '../../ui/icons.ts';
 import { playableViewport } from '../launch/viewport-limit.ts';
 
@@ -168,19 +168,32 @@ function mountField(
   let pointer: PointerEvent | undefined;
   const skills = practice.definition.skills;
   const skillName = (slot: Skill) => raidText(`${heroKit(practice.hero)}${skillNameKeys[slot]}`);
-  const touch = createTouchPad(t('movement'), { shape: 'disc', analog: true }, (x, y) => {
-    touchX = x;
-    touchY = y;
-  });
+  const touch = createMovementStick(
+    t('movement'),
+    canvas,
+    {
+      shape: 'disc',
+      response: 'linear',
+      signal,
+      enabled: () => !screen.inert && playableViewport.matches,
+    },
+    (x, y) => {
+      touchX = x;
+      touchY = y;
+    },
+  );
   touch.pad.hidden = true;
   screen.append(touch.pad);
-  const aim = createTouchPad(t('aim'), { shape: 'disc', analog: true }, (x, y) => {
-    aimX = x;
-    aimY = y;
-  });
+  const aim = createAimStick(
+    t('aim'),
+    (x, y) => {
+      aimX = x;
+      aimY = y;
+    },
+    signal,
+  );
   aim.pad.classList.add('survival-field-aim');
   aim.pad.hidden = true;
-  aim.pad.querySelector('span')!.textContent = t('aim');
   screen.append(aim.pad);
   const actions = element('div', screen);
   actions.className = 'survival-field-actions';
@@ -427,8 +440,8 @@ function mountField(
     canvas.setPointerCapture(event.pointerId);
     canvas.focus({ preventScroll: true });
   });
-  canvas.addEventListener('lostpointercapture', () => {
-    manual = false;
+  canvas.addEventListener('lostpointercapture', (event) => {
+    if (event.pointerType === 'mouse') manual = false;
   });
 
   const clock = new FixedTickStepper();

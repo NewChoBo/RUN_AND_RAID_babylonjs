@@ -19,7 +19,7 @@ import { createRaidTutorialHud } from '../tutorial/raid-tutorial-hud.ts';
 import { raidTutorialControls, type RaidTutorialStep } from '#game/raid/tutorial/raid-tutorial.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import type { RaidPing, RaidRunner } from '#game/raid/raid-view.ts';
-import { createTouchPad } from '../../../ui/touch-pad.ts';
+import { createMovementStick } from '../../../ui/touch-pad.ts';
 import { createCombatNumbers } from '../../../ui/combat-numbers.ts';
 import {
   RaidAimPad,
@@ -97,10 +97,18 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
   pausedNotice.className = 'raid-match-paused';
   pausedNotice.setAttribute('role', 'status');
   pausedNotice.hidden = true;
-  const stick = createTouchPad(
+  const stick = createMovementStick(
     t('steer'),
-    { shape: 'semicircle', surface: course, moveLabel: t('movePad'), walkLabel: t('walkPad') },
-    (side, brake, _sprint, yaw) => actions.steer({ side, brake, yaw }),
+    course,
+    {
+      shape: 'semicircle',
+      response: 'steering',
+      puckLabel: t('movePad'),
+      legend: t('walkPad'),
+      allowMouse: true,
+      enabled: () => !root.hidden && !root.inert,
+    },
+    (side, brake, yaw) => actions.steer({ side, brake, yaw }),
   );
   root.append(stick.pad);
   const deck = element('div', root);

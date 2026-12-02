@@ -63,10 +63,6 @@
   height: 34px;
   object-fit: cover;
 }
-.survival-field .touch-pad {
-  height: auto;
-  aspect-ratio: 1;
-}
 .survival-field .survival-field-aim {
   width: var(--jump-size);
   left: auto;

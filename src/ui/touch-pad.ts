@@ -1,115 +1,151 @@
 import './styles/touch-pad.css';
 
-type PadLayout =
-  | { shape: 'disc'; analog?: boolean }
-  | { shape: 'semicircle'; surface: HTMLElement; moveLabel: string; walkLabel: string };
+interface StickOptions {
+  shape: 'disc' | 'semicircle';
+  response: 'linear' | 'steering';
+  legend?: string;
+  puckLabel?: string;
+  signal?: AbortSignal;
+}
 
-// Capture one thumb independently of any look or skill gesture on the other side.
-export function createTouchPad(
+interface MovementStickOptions extends StickOptions {
+  allowMouse?: boolean;
+  enabled?: () => boolean;
+}
+
+type Move = (x: number, y: number, yaw: number) => void;
+
+// Movement starts at the first contact on the left half of the play surface.
+export function createMovementStick(
   label: string,
-  layout: PadLayout,
-  move: (x: number, y: number, sprint: boolean, yaw: number) => void,
+  surface: HTMLElement,
+  options: MovementStickOptions,
+  move: Move,
+) {
+  return createStick(label, options, move, {
+    surface,
+    canStart(event) {
+      if (!options.allowMouse && event.pointerType !== 'touch') return false;
+      if (options.enabled?.() === false) return false;
+      const bounds = surface.getBoundingClientRect();
+      return event.clientX < bounds.left + bounds.width / 2;
+    },
+  });
+}
+
+export function createAimStick(label: string, move: Move, signal: AbortSignal) {
+  return createStick(label, { shape: 'disc', response: 'linear', legend: label, signal }, move);
+}
+
+function createStick(
+  label: string,
+  options: StickOptions,
+  move: Move,
+  contact?: { surface: HTMLElement; canStart(event: PointerEvent): boolean },
 ) {
   const pad = document.createElement('div');
   pad.className = 'touch-pad';
-  pad.dataset.shape = layout.shape;
+  pad.dataset.shape = options.shape;
+  if (contact) pad.dataset.anchor = 'contact';
   pad.setAttribute('role', 'group');
   pad.setAttribute('aria-label', label);
   const puck = document.createElement('i');
   const legend = document.createElement('span');
-  if (layout.shape === 'semicircle') {
-    puck.textContent = layout.moveLabel;
-    puck.setAttribute('aria-hidden', 'true');
-  }
-  legend.textContent = layout.shape === 'semicircle' ? layout.walkLabel : '⌄';
+  puck.textContent = options.puckLabel ?? '';
+  puck.setAttribute('aria-hidden', 'true');
+  legend.textContent = options.legend ?? '⌄';
   legend.setAttribute('aria-hidden', 'true');
   pad.append(puck, legend);
-  const surface = layout.shape === 'semicircle' ? layout.surface : pad;
-  let pointer: number | null = null;
-  let rect: DOMRect,
-    neutralX = 0,
-    neutralY = 0,
-    lastX = 0,
-    lastY = 0,
-    lastSprint = false,
-    lastYaw = 0;
-  function axes(x: number, y: number, sprint = false, yaw = 0) {
-    if (x === lastX && y === lastY && sprint === lastSprint && yaw === lastYaw) return;
-    lastSprint = sprint;
+  const surface = contact?.surface ?? pad;
+  const semicircle = options.shape === 'semicircle';
+  const listeners = { signal: options.signal };
+  let active: { id: number; x: number; y: number; width: number; height: number } | undefined;
+  let lastX = 0;
+  let lastY = 0;
+  let lastYaw = 0;
+  function axes(x: number, y: number, yaw = 0) {
+    if (x === lastX && y === lastY && yaw === lastYaw) return;
     lastX = x;
     lastY = y;
     lastYaw = yaw;
-    move(x, y, sprint, yaw);
+    move(x, y, yaw);
   }
   function track(e: PointerEvent) {
-    if (e.pointerId !== pointer) return;
-    // Both input axes share a circular radius. Only the chase puck's display is clipped at the top.
-    const semicircle = layout.shape === 'semicircle';
-    const travelX = rect.width * (semicircle ? 0.38 : 0.31);
-    const travelY = rect.height * (semicircle ? 0.54 : 0.31);
-    const x = (e.clientX - neutralX) / (semicircle ? travelX : rect.width * 0.39);
-    const y = (e.clientY - neutralY) / (semicircle ? travelX : rect.height * 0.39);
+    if (!active || e.pointerId !== active.id) return;
+    const travelX = active.width * (semicircle ? 0.38 : 0.31);
+    const travelY = active.height * (semicircle ? 0.54 : 0.31);
+    const x = (e.clientX - active.x) / (semicircle ? travelX : active.width * 0.39);
+    const y = (e.clientY - active.y) / (semicircle ? travelX : active.height * 0.39);
     const distance = Math.hypot(x, y);
     const length = Math.max(1, distance);
     const displayY = semicircle ? Math.max(0, y) : y;
     puck.style.transform = `translate(calc(-50% + ${(x / length) * travelX}px), calc(-50% + ${(displayY / length) * travelY}px))`;
-    if (semicircle) {
+    if (options.response === 'steering') {
       const yaw = distance < 0.08 ? 0 : Math.atan2(x, -y);
-      const brake = Math.min(1, (displayY * travelX) / (length * travelY));
-      axes(x / length, brake, false, yaw);
-    } else {
-      // The disc drives the same directional actions as the chapter and arena keys.
-      const axis = (v: number) => (v < -0.3 ? -1 : v > 0.3 ? 1 : 0);
-      if (layout.analog && distance >= 0.2) axes(x / length, y / length);
-      else if (layout.analog) axes(0, 0);
-      else axes(axis(x), axis(y), y < -0.9);
-    }
+      const brake = Math.min(1, (Math.max(0, y) * travelX) / (length * travelY));
+      axes(x / length, brake, yaw);
+    } else if (distance >= 0.2) axes(x / length, y / length);
+    else axes(0, 0);
   }
   function reset() {
-    const id = pointer;
-    pointer = null;
-    if (id !== null && surface.hasPointerCapture(id)) surface.releasePointerCapture(id);
+    const previous = active;
+    active = undefined;
+    if (previous && surface.hasPointerCapture(previous.id))
+      surface.releasePointerCapture(previous.id);
     puck.style.transform = '';
-    if (layout.shape === 'semicircle') {
+    if (contact) {
       pad.style.removeProperty('--contact-x');
       pad.style.removeProperty('--contact-y');
     }
     pad.classList.remove('held');
     axes(0, 0);
   }
-  surface.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || pad.hidden) return;
-    if (layout.shape === 'semicircle') {
-      const bounds = surface.getBoundingClientRect();
-      if (e.clientX >= bounds.left + bounds.width / 2) return;
+  surface.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (
+        e.defaultPrevented ||
+        e.button !== 0 ||
+        pad.hidden ||
+        pad.inert ||
+        (contact && !contact.canStart(e))
+      )
+        return;
+      if (active) {
+        if (contact) e.preventDefault();
+        return;
+      }
+      const rect = pad.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      try {
+        surface.setPointerCapture(e.pointerId);
+      } catch {
+        return;
+      }
+      active = {
+        id: e.pointerId,
+        x: contact ? e.clientX : rect.left + rect.width / 2,
+        y: contact ? e.clientY : rect.top + rect.height / 2,
+        width: rect.width,
+        height: rect.height,
+      };
+      if (contact) {
+        // Edge clamping may move the artwork while movement still uses the first contact.
+        pad.style.setProperty('--contact-x', active.x + 'px');
+        pad.style.setProperty('--contact-y', active.y + 'px');
+      }
+      pad.classList.add('held');
       e.preventDefault();
-      if (pointer !== null) return;
-      // The pad can sit inside the screen edge while steering stays relative to the touch.
-      pad.style.setProperty('--contact-x', e.clientX + 'px');
-      pad.style.setProperty('--contact-y', e.clientY + 'px');
-    } else {
-      if (pointer !== null) return;
-      e.preventDefault();
-    }
-    pad.classList.add('held');
-    rect = pad.getBoundingClientRect();
-    if (layout.shape === 'semicircle') {
-      neutralX = e.clientX;
-      neutralY = e.clientY;
-    } else {
-      neutralX = rect.left + rect.width / 2;
-      neutralY = rect.top + rect.height / 2;
-    }
-    pointer = e.pointerId;
-    surface.setPointerCapture(pointer);
-    track(e);
-  });
-  surface.addEventListener('pointermove', track);
+      if (!contact) track(e);
+    },
+    listeners,
+  );
+  surface.addEventListener('pointermove', track, listeners);
   function release(e: PointerEvent) {
-    if (e.pointerId === pointer) reset();
+    if (e.pointerId === active?.id) reset();
   }
-  surface.addEventListener('pointerup', release);
-  surface.addEventListener('pointercancel', release);
-  surface.addEventListener('lostpointercapture', release);
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
+    surface.addEventListener(event, release, listeners);
+  options.signal?.addEventListener('abort', reset, { once: true });
   return { pad, reset };
 }

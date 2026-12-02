@@ -1,7 +1,7 @@
 .touch-pad {
   display: none;
   width: clamp(112px, 32dvh, 158px);
-  height: clamp(90px, 26dvh, 126px);
+  aspect-ratio: 1;
   position: absolute;
   left: max(14px, var(--safe-left));
   bottom: max(10px, var(--safe-bottom));
@@ -9,14 +9,13 @@
   touch-action: none;
   user-select: none;
   border-radius: 50%;
-  border: 1px solid #c7ba9990;
-  box-shadow:
-    inset 0 0 0 4px #12192388,
-    inset 0 0 0 5px #bfaf884d,
-    0 2px 8px #05080e66;
-  background: radial-gradient(ellipse, #3e485855, #16212ab0 72%);
-  color: #fbefcf;
-  font: 600 10px/1 var(--font-ui);
+  border: 1px solid #d2cbb99c;
+  box-shadow: 0 1px 3px #0005;
+  background: linear-gradient(#26252266, #100f0f8f);
+  color: #f2eee5;
+  text-shadow: 0 1px 2px #100e0b;
+  text-transform: uppercase;
+  font: 800 clamp(9px, 2.4dvh, 13px)/1 var(--font-ui);
 }
 .touch-pad::before,
 .touch-pad::after {
@@ -46,13 +45,43 @@
   aspect-ratio: 1;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  background: radial-gradient(circle at 38% 30%, #7c857b, #34424a 62%);
-  border: 2px solid #d6c599;
+  background: radial-gradient(ellipse at 48% 42%, #757471a6, #282724ad 58%, #0e0e0ebd 78%);
+  border: 1px solid #d2cbb9ad;
   box-shadow: 0 2px 5px #06090cb0;
   pointer-events: none;
 }
 .touch-pad.held i {
-  border-color: #fff0b7;
+  border-color: #fff0c4;
+}
+.touch-pad[data-anchor='contact'] {
+  pointer-events: none;
+}
+.touch-pad[data-anchor='contact'][data-shape='disc'] {
+  --stick-size: clamp(112px, 32dvh, 158px);
+  width: var(--stick-size);
+}
+.touch-pad[data-anchor='contact'][data-shape='disc'] > span {
+  inset: 11% 0;
+  display: grid;
+  align-content: end;
+}
+.touch-pad[data-anchor='contact'][data-shape='disc'] > span::before {
+  content: '⌃';
+  position: absolute;
+  inset: 0 0 auto;
+}
+.touch-pad[data-anchor='contact'][data-shape='disc'].held {
+  left: clamp(
+    var(--safe-left),
+    calc(var(--contact-x) - var(--stick-size) / 2),
+    calc(100% - var(--safe-right) - var(--stick-size))
+  );
+  top: clamp(
+    var(--safe-top),
+    calc(var(--contact-y) - var(--stick-size) / 2),
+    calc(100% - var(--safe-bottom) - var(--stick-size))
+  );
+  bottom: auto;
 }
 .touch-pad[data-shape='semicircle'] {
   --pad-width: clamp(112px, min(34dvh, 25vw), 168px);
@@ -63,12 +92,8 @@
   bottom: auto;
   transform: translateX(-50%);
   width: var(--pad-width);
-  height: auto;
   aspect-ratio: 2 / 1;
-  border: 1px solid #d2cbb99c;
   border-radius: 0 0 50% 50% / 0 0 100% 100%;
-  background: linear-gradient(#26252266, #100f0f8f);
-  box-shadow: 0 1px 3px #0005;
 }
 .touch-pad[data-shape='semicircle'].held {
   left: max(var(--contact-x), calc(var(--pad-left) + var(--pad-width) / 2));
@@ -89,11 +114,6 @@
   display: grid;
   align-content: center;
   justify-items: center;
-  border: 1px solid #d2cbb9ad;
-  background: radial-gradient(ellipse at 48% 42%, #757471a6, #282724ad 58%, #0e0e0ebd 78%);
-}
-.touch-pad[data-shape='semicircle'].held i {
-  border-color: #fff0c4;
 }
 .touch-pad[data-shape='semicircle'] i::before {
   content: '';
@@ -112,12 +132,6 @@
     25% 70%,
     25% 100%
   );
-}
-.touch-pad[data-shape='semicircle'] :is(i, span) {
-  color: #f2eee5;
-  text-shadow: 0 1px 2px #100e0b;
-  text-transform: uppercase;
-  font: 800 clamp(9px, 2.4dvh, 13px)/1 var(--font-ui);
 }
 .touch-pad[data-shape='semicircle']::before,
 .touch-pad[data-shape='semicircle']::after {
