@@ -11,26 +11,29 @@ export async function createRaidReplayPlayer(tape: RaidReplayTape): Promise<Raid
 
 /** Seeking backwards rebuilds transient state such as queued hits, cooldowns and AI. */
 export class RaidReplayPlayer {
-  readonly tickRate: number;
   readonly #tape: RaidReplayTape;
   #cursor = 0;
   #aspect = standardAspect;
   #simulation: RaidSimulation;
 
   constructor(tape: RaidReplayTape) {
-    this.tickRate = tape.tickRate ?? RAID_LEGACY_REPLAY_HZ;
     this.#tape = tape;
     this.#simulation = this.#newSimulation();
   }
   #newSimulation() {
     const { heroes, loadouts, humanSlots, version } = this.#tape;
     return new RaidSimulation(
-      new RaidMatch(heroes, () => this.#aspect, loadouts, undefined, version),
+      new RaidMatch(heroes, () => this.#aspect, loadouts, undefined, version, {
+        tickRate: this.#tape.tickRate ?? RAID_LEGACY_REPLAY_HZ,
+      }),
       new Set(humanSlots),
     );
   }
   get match() {
     return this.#simulation.match;
+  }
+  get tickRate() {
+    return this.match.tickRate;
   }
   restart() {
     this.#cursor = 0;

@@ -11,10 +11,11 @@ test('a headless server binds input to the session actor and two peers follow it
     { actor: 52, hero: 'longshot' },
   ];
   let now = 100;
-  const server = await createRaidServerMatch(roster, () => now);
+  const server = await createRaidServerMatch(roster, () => now, { tickRate: 30 });
   const peers = [new RaidRound(roster), new RaidRound(roster)];
   const move = { seq: 1, actor: 52, action: 'move', payload: { side: 1, brake: 0 } };
   assert.equal(server.startDelayMs, startDelayMs);
+  assert.equal(server.tickRate, 30);
   assert.equal(server.submitInput(99, move), false);
   assert.equal(server.submitInput(41, move), true);
   assert.equal(server.submitInput(41, move), false);
@@ -47,4 +48,15 @@ test('a headless server binds input to the session actor and two peers follow it
   assert.ok(server.result);
   for (const peer of peers) assert.deepEqual(peer.match.result, server.result);
   assert.deepEqual(server.advance(), []);
+});
+
+test('the server rejects a simulation rate whose raid rules cannot run at that rate', async () => {
+  const roster = [
+    { actor: 41, hero: 'hammer' },
+    { actor: 52, hero: 'longshot' },
+  ];
+  await assert.rejects(
+    createRaidServerMatch(roster, () => 100, { tickRate: 60 }),
+    /Unsupported raid tick rate/,
+  );
 });

@@ -15,9 +15,17 @@ interface CombatPhases<Sample, Input> {
 export class CombatTick<Sample, Input> {
   #tick = 0;
   readonly #phases: CombatPhases<Sample, Input>;
+  readonly #tickRate: number;
 
-  constructor(phases: CombatPhases<Sample, Input>) {
+  constructor(tickRate: number, phases: CombatPhases<Sample, Input>) {
+    if (!Number.isSafeInteger(tickRate) || tickRate <= 0)
+      throw new RangeError('Invalid combat tick rate');
+    this.#tickRate = tickRate;
     this.#phases = phases;
+  }
+
+  get tickRate() {
+    return this.#tickRate;
   }
 
   get tick() {

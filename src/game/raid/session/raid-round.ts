@@ -3,7 +3,7 @@ import { RaidSimulation } from './raid-simulation.ts';
 import type { RaidReplayRecorder } from '../replay/raid-replay-recorder.ts';
 import type { Skill } from '../raid-view.ts';
 import { ORIGINAL_HERO_IDS } from '../heroes/hero-id.ts';
-import { RaidMatch } from '../raid-match.ts';
+import { RaidMatch, type RaidMatchOptions } from '../raid-match.ts';
 import { isRaidRoster, type RaidSeat } from './raid-draft.ts';
 import { RAID_ROOM_CAPACITY, seatOrder } from '#content/raid/session/match-format.ts';
 import { raidMovementInput } from '../movement/raid-movement-input.ts';
@@ -59,14 +59,19 @@ export class RaidRound {
   readonly #history: RaidFrames[] = [];
   readonly #pendingCounts = new Uint8Array(RAID_ROOM_CAPACITY);
   #replayFailed = false;
-  constructor(roster: RaidSeat[], recorder?: RaidReplayRecorder, onCast?: AcceptedCast) {
+  constructor(
+    roster: RaidSeat[],
+    recorder?: RaidReplayRecorder,
+    onCast?: AcceptedCast,
+    matchOptions?: RaidMatchOptions,
+  ) {
     const seats = battleSeats(roster);
     seats.forEach(({ seat }, slot) => {
       if (seat) this.#slots.set(seat.actor, slot);
     });
     const heroes = seats.map(({ hero }) => hero);
     const loadouts = seats.map(({ seat }) => seat?.rageLoadout ?? {});
-    this.match = new RaidMatch(heroes, undefined, loadouts);
+    this.match = new RaidMatch(heroes, undefined, loadouts, undefined, undefined, matchOptions);
     this.#human = new Set(this.#slots.values());
     this.#simulation = new RaidSimulation(this.match, this.#human, recorder);
     this.#onCast = onCast;

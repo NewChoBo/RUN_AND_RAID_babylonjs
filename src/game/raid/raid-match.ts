@@ -79,6 +79,8 @@ import {
   RAID_PING_VISIBLE_TICKS,
   RAID_RESPAWN_INVULNERABILITY_TICKS,
   RAID_TARGETS,
+  isSupportedRaidTickRate,
+  raidRoundTicks,
   distance,
 } from './raid-rules.ts';
 import {
@@ -141,6 +143,10 @@ export type {
 type CombatSample = Array<RaidPoint & { height: number }> | null;
 type CombatInput = { guidedSlot?: number; aimYaw?: number };
 
+export interface RaidMatchOptions {
+  readonly tickRate?: number;
+}
+
 export const standardAspect = 16 / 9;
 /** The authority advances exactly one tick per step. All damage in a tick resolves together. */
 export class RaidMatch implements RaidView {
@@ -185,7 +191,6 @@ export class RaidMatch implements RaidView {
   #terrain?: CombatTerrain;
   #targetSlots: readonly RaidTarget[] = RAID_TARGETS;
   readonly rulesVersion: number;
-  readonly tickRate = RAID_HZ;
   readonly #runners: Runner[];
   readonly #heroes: HeroRuntime[];
   readonly #contexts: (HeroCombat & TargetRead)[];
@@ -193,22 +198,8 @@ export class RaidMatch implements RaidView {
 
   readonly #playerAspect: () => number;
 
-  readonly #contest = new RaidWagonContest();
-  readonly #combatTick = new CombatTick<CombatSample, CombatInput>({
-    prepare: () => this.#prepareCombatTick(),
-    move: (sample) => this.#advanceRunnerMovement(sample),
-    act: (sample, { guidedSlot, aimYaw }) => this.#advanceRunnerActions(sample, guidedSlot, aimYaw),
-    beforeContacts: ({ guidedSlot }) => this.#advanceBeforeContacts(guidedSlot !== undefined),
-    projectiles: (sample) => this.#advanceProjectiles(sample),
-    homingShots: () => this.#advanceHomingShots(),
-    fields: () => this.#fields.step(this.tick, this.#contexts),
-    releaseWindups: (afterHits) => this.#timeline.releaseDue(this.tick, afterHits),
-    resolveHits: () => {
-      this.#hits.resolve(this.tick);
-      this.#recordTrainingDamage();
-    },
-    finish: () => this.#finishCombatTick(),
-  });
+  readonly #contest: RaidWagonContest;
+  readonly #combatTick: CombatTick<CombatSample, CombatInput>;
   readonly #calls: Array<RaidView['calls'][number]> = [null, null];
   get calls(): RaidView['calls'] {
     return this.#calls;
@@ -248,7 +239,26 @@ export class RaidMatch implements RaidView {
     loadouts: readonly RaidBattleLoadout[] = [],
     statOverrides?: Readonly<Partial<Record<number, Partial<HeroStats>>>>,
     rulesVersion = RAID_RULES_VERSION,
+    { tickRate = RAID_HZ }: RaidMatchOptions = {},
   ) {
+    if (!isSupportedRaidTickRate(tickRate)) throw new RangeError('Unsupported raid tick rate');
+    this.#contest = new RaidWagonContest(raidRoundTicks(tickRate));
+    this.#combatTick = new CombatTick<CombatSample, CombatInput>(tickRate, {
+      prepare: () => this.#prepareCombatTick(),
+      move: (sample) => this.#advanceRunnerMovement(sample),
+      act: (sample, { guidedSlot, aimYaw }) =>
+        this.#advanceRunnerActions(sample, guidedSlot, aimYaw),
+      beforeContacts: ({ guidedSlot }) => this.#advanceBeforeContacts(guidedSlot !== undefined),
+      projectiles: (sample) => this.#advanceProjectiles(sample),
+      homingShots: () => this.#advanceHomingShots(),
+      fields: () => this.#fields.step(this.tick, this.#contexts),
+      releaseWindups: (afterHits) => this.#timeline.releaseDue(this.tick, afterHits),
+      resolveHits: () => {
+        this.#hits.resolve(this.tick);
+        this.#recordTrainingDamage();
+      },
+      finish: () => this.#finishCombatTick(),
+    });
     this.rulesVersion = rulesVersion;
     const { runners, runtimes } = createRaidRunnerRoster(hero, loadouts, statOverrides);
     this.#runners = runners;
@@ -295,6 +305,9 @@ export class RaidMatch implements RaidView {
   }
   get leadChanges() {
     return this.#contest.leadChanges;
+  }
+  get tickRate() {
+    return this.#combatTick.tickRate;
   }
   get tick() {
     return this.#combatTick.tick;

@@ -3,7 +3,7 @@ import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import { isHero, isBattleLoadout } from '../session/raid-draft.ts';
 import { readRaidCommand, type RaidCommandName } from '../session/raid-command.ts';
 import type { RaidMatch, RaidHero } from '../raid-match.ts';
-import { RAID_HZ, ROUND_TICKS, WAGON_HP } from '../raid-rules.ts';
+import { isSupportedRaidTickRate, raidRoundTicks, WAGON_HP } from '../raid-rules.ts';
 import { isSupportedRaidReplayVersion } from '../raid-version.ts';
 import { isRaidReplayTimeline, type RaidReplayTimeline } from './raid-replay-timeline.ts';
 
@@ -42,7 +42,8 @@ const slotNumber = (v: unknown): v is number => integer(v, 0, RAID_ROOM_CAPACITY
 export function isRaidReplayTape(value: unknown): value is RaidReplayTape {
   if (!record(value) || !isSupportedRaidReplayVersion(value.version)) return false;
   const { tickRate = RAID_LEGACY_REPLAY_HZ } = value;
-  if (tickRate !== RAID_HZ) return false;
+  if (!isSupportedRaidTickRate(tickRate)) return false;
+  const roundTicks = raidRoundTicks(tickRate);
   const { heroes, humanSlots, loadouts, durationTicks, result, damage, events } = value;
   if (
     !Array.isArray(heroes) ||
@@ -54,12 +55,12 @@ export function isRaidReplayTape(value: unknown): value is RaidReplayTape {
     !Array.isArray(loadouts) ||
     loadouts.length !== heroes.length ||
     !heroes.every((hero, slot) => isBattleLoadout(hero, loadouts[slot])) ||
-    !integer(durationTicks, 1, ROUND_TICKS) ||
+    !integer(durationTicks, 1, roundTicks) ||
     (value.timeline !== undefined && !isRaidReplayTimeline(value.timeline, durationTicks)) ||
     !record(result) ||
     !(
       result.reason === 'destruction' ||
-      (result.reason === 'time' && durationTicks === ROUND_TICKS)
+      (result.reason === 'time' && durationTicks === roundTicks)
     ) ||
     !(result.winner === 'draw' || result.winner === 0 || result.winner === 1) ||
     !Array.isArray(damage) ||

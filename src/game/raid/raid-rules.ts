@@ -1,4 +1,7 @@
 export const RAID_HZ = 30;
+export function isSupportedRaidTickRate(tickRate: unknown): tickRate is number {
+  return tickRate === RAID_HZ;
+}
 export const RAID_PING_VISIBLE_TICKS = 4 * RAID_HZ;
 export const RAID_KNOCKOUT_VISIBLE_TICKS = 4 * RAID_HZ;
 // Team recovery after a champion knockout. See the footage and balance notes in COMBAT-AUDIT.
@@ -28,7 +31,8 @@ export const RAID_RUN_LIMIT_X =
   RAID_PARAPET.postCapWidth / 2 -
   RAID_PARAPET.runnerClearance;
 export const ROUND_MINUTES = 5;
-export const ROUND_TICKS = ROUND_MINUTES * 60 * RAID_HZ;
+export const raidRoundTicks = (tickRate: number) => ROUND_MINUTES * 60 * tickRate;
+export const ROUND_TICKS = raidRoundTicks(RAID_HZ);
 export const WAGON_HP = 6300;
 export const RAID_LOCOMOTION = {
   roadMetresPerSecond: 6,

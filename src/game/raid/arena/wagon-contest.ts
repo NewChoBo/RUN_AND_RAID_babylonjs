@@ -14,6 +14,11 @@ export class RaidWagonContest {
   #lastLeader: Team | null = null;
   #leadChanges = 0;
   #result: RaidView['result'] = null;
+  readonly #roundTicks: number;
+
+  constructor(roundTicks = ROUND_TICKS) {
+    this.#roundTicks = roundTicks;
+  }
 
   get leadChanges() {
     return this.#leadChanges;
@@ -38,7 +43,7 @@ export class RaidWagonContest {
       if (this.#lastLeader !== null && leader !== this.#lastLeader) this.#leadChanges++;
       this.#lastLeader = leader;
     }
-    if (Math.max(blue, red) >= WAGON_HP || tick >= ROUND_TICKS) {
+    if (Math.max(blue, red) >= WAGON_HP || tick >= this.#roundTicks) {
       const destroyed = Math.max(blue, red) >= WAGON_HP;
       const draw = blue === red || (blue >= WAGON_HP && red >= WAGON_HP);
       this.#result = {
