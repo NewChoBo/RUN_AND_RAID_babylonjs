@@ -1,5 +1,10 @@
 import { heroMotionProfile } from '#content/combat/hero-motion.ts';
-import { activeJumpTicks, leapTravelTicks, standardJumpTicks } from '#game/combat/air-timing.ts';
+import {
+  activeJumpTicks,
+  isAirborne,
+  leapTravelTicks,
+  standardJumpTicks,
+} from '#game/combat/air-timing.ts';
 import type { CombatAction, CombatantView, Skill } from '#game/combat/combat-state.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import { CombatActionPlayback, combatTakeSeconds } from './combat-action-playback.ts';
@@ -57,7 +62,7 @@ export class CombatMotion {
     const now = tick + subtick;
     const groundedStun = runner.stunned > 0 && !runner.jumping && !leap;
     if (!motion) return { groundedStun };
-    const take = this.playback.update(actions, runner.slot, now, tickRate, (cue) => {
+    let take = this.playback.update(actions, runner.slot, now, tickRate, (cue) => {
       const { skill } = cue;
       let clip =
         skill === 'basic'
@@ -78,6 +83,10 @@ export class CombatMotion {
       clip = this.usable(motion, clip);
       return { clip, duration: motion.duration(clip), start };
     });
+    if (take?.cue.skill === 'basic' && isAirborne(runner)) {
+      this.playback.endBasicPose();
+      take = undefined;
+    }
     const frame: MotionFrame = { groundedStun, cue: take?.cue };
     if (groundedStun) return frame;
     if (leap) {

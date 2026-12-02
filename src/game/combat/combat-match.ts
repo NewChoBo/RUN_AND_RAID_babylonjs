@@ -67,7 +67,7 @@ import type { DashOptions, HeroCombat, HeroRuntime } from '../heroes/hero-defini
 import { resolveSkill, type SkillGeometry, type TargetRead } from './skill-targeting.ts';
 import { LastAim } from './last-aim.ts';
 import { planarDistance as distance } from '../../shared/math.ts';
-import { leapTravelTicks } from './air-timing.ts';
+import { isAirborne, leapTravelTicks } from './air-timing.ts';
 import {
   fallFromRaidSkill,
   raidBrakeAfter,
@@ -297,7 +297,10 @@ export class CombatMatch {
   }
   jump(slot: number, held?: boolean) {
     const r = this.#active(slot);
-    return !!r && startRaidJump(r, held);
+    if (!r || !startRaidJump(r, held)) return false;
+    if (held !== false && this.#timeline.pending(slot)?.cue.skill === 'basic')
+      this.#timeline.cancelRelease(slot, this.tick);
+    return true;
   }
   protected position(
     r: Combatant,
@@ -1027,7 +1030,7 @@ export class CombatMatch {
         !r.trainingDummy &&
         (guidedSlot === undefined || r.slot === guidedSlot) &&
         !r.respawn &&
-        !r.leap &&
+        !isAirborne(r) &&
         !r.basic &&
         r.blindUntil <= this.tick &&
         !actionLocked(r) &&

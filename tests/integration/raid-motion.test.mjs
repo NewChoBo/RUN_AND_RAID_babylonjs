@@ -435,8 +435,9 @@ test('ordinary grounded attacks can layer strides while jumps, dashes and spins 
   assert.equal(grounded.stride, true);
   assert.equal(grounded.pose.clip, 'basic');
   const airborne = resolve({ ...runner, jumping: 10 });
-  assert.equal(airborne.pose.clip, 'basic');
+  assert.equal(airborne.pose.clip, 'jump');
   assert.equal(airborne.stride, undefined);
+  assert.equal(resolve(runner).pose, undefined);
   assert.equal(
     resolve(runner, { id: 2, slot: 0, tick: 2, skill: 0, phase: 'ground' }).stride,
     true,

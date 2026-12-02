@@ -63,6 +63,45 @@ test('automatic attacks continue while moving and manual aim restricts the targe
   assert.equal(shot.impactTick, manual.tick);
 });
 
+test('automatic and manual basic attacks wait for landing', () => {
+  for (const attack of [{ auto: true }, { shoot: true, aim: { x: 0, z: 1 } }]) {
+    const practice = new HeroPractice('longshot');
+    const input = { ...idle, ...attack };
+    practice.step({ ...input, jump: true });
+    assert.ok(practice.runner.jumping > 0);
+    for (let tick = 0; practice.runner.jumping > 0 && tick < 100; tick++) {
+      assert.equal(practice.action, undefined);
+      practice.step(input);
+    }
+    assert.equal(practice.runner.jumping, 0);
+    assert.equal(practice.action.skill, 'basic');
+  }
+});
+
+test('takeoff cancels a charging basic attack and leaves a released shot in flight', () => {
+  const charging = new HeroPractice('longshot');
+  charging.step({ ...idle, auto: true });
+  const cancelled = charging.action;
+  assert.equal(cancelled.skill, 'basic');
+  charging.step({ ...idle, jump: true });
+  assert.notEqual(cancelled.cancelledAt, undefined);
+  advance(charging, cancelled.releaseTick - charging.tick + 2);
+  assert.equal(charging.match.homingShots.length, 0);
+  assert.equal(charging.damage, 0);
+
+  const released = new HeroPractice('longshot');
+  released.step({ ...idle, auto: true });
+  const fired = released.action;
+  advance(released, fired.releaseTick - released.tick);
+  const shot = released.match.homingShots[0];
+  assert.equal(shot.impactTick, null);
+  released.step({ ...idle, jump: true });
+  advance(released, 2);
+  assert.ok(released.runner.jumping > 0);
+  assert.equal(fired.cancelledAt, undefined);
+  assert.ok(shot.impactTick !== null && released.damage > 0);
+});
+
 test('projectile target selection, charge, single-target contact and airborne steering use the real kit', () => {
   const practice = new HeroPractice('longshot');
   practice.step({ ...idle, skill: 'r', target: { x: 0, z: 6 } });

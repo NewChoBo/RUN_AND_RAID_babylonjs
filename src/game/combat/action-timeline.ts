@@ -6,6 +6,7 @@ import type { CombatSkillDefinition } from './skill-rule.ts';
 import { skillAimKind } from './skill-input.ts';
 import type { HeroCombat, HeroRuntime } from '../heroes/hero-definition.ts';
 import { combatantHeight } from './combatant-height.ts';
+import { isAirborne } from './air-timing.ts';
 import { areaRadius } from './attack-area.ts';
 import { secondsToTicks } from '../session/tick-time.ts';
 import { attackArea, attackWindupTicks, isProjectileAttack } from './attack-rule.ts';
@@ -241,7 +242,12 @@ export class CombatActionTimeline {
     for (const [slot, pending] of this.#charging) {
       if (pending.afterHits !== afterHits) continue;
       const caster = this.#runners[slot]!;
-      if (caster.respawn || actionLocked(caster)) this.cancelRelease(slot, tick);
+      if (
+        caster.respawn ||
+        actionLocked(caster) ||
+        (pending.cue.skill === 'basic' && isAirborne(caster))
+      )
+        this.cancelRelease(slot, tick);
       else if (pending.cue.releaseTick! <= tick) {
         this.#charging.delete(slot);
         pending.release();

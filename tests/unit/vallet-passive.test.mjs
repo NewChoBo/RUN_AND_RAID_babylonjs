@@ -27,7 +27,14 @@ test('each successful cast accelerates actual basic shots and their animation cu
     if (stacks >= 2) assert.ok(match.cast(0, 2));
     if (stacks >= 3) assert.ok(match.cast(0, 2));
     assert.equal(shooter.heroView.firingStacks, stacks);
+    if (shooter.heroView.escapeTicks) {
+      advance(shooter.heroView.escapeTicks - 1);
+      assert.ok(shooter.jumping > 0);
+      assert.equal(shots().length, 0);
+    }
     advance(1);
+    assert.equal(shooter.jumping, 0);
+    const firstShotTick = match.tick;
     assert.equal(shooter.basic, interval);
     assert.equal(shots().at(-1).basicSpeed ?? 1, base / interval);
     assert.equal(
@@ -44,7 +51,7 @@ test('each successful cast accelerates actual basic shots and their animation cu
     advance(1);
     assert.deepEqual(
       shots().map((a) => a.tick),
-      [1, 1 + interval],
+      [firstShotTick, firstShotTick + interval],
     );
   }
 });

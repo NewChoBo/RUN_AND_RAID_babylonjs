@@ -23,6 +23,10 @@ export class CombatActionPlayback {
   private lastTick = -1;
   private current?: Take;
 
+  endBasicPose() {
+    if (this.current?.cue.skill === 'basic') this.current = undefined;
+  }
+
   private advance(tick: number) {
     if (
       this.current &&
