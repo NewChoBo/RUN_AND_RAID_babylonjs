@@ -16,7 +16,7 @@ import type {
 } from '../../../platform/photon/raid-room.ts';
 import { createRaidLobby } from '../lobby/raid-lobby.ts';
 import { t } from '#content/locales/locale.ts';
-import { RaidMatch, raidRunnerHeight, type RaidHero } from '#game/raid/raid-match.ts';
+import { RaidMatch, type RaidHero } from '#game/raid/raid-match.ts';
 import { practiceRoster } from '#game/raid/session/raid-draft.ts';
 import { RaidTutorial } from '#game/raid/tutorial/raid-tutorial.ts';
 import { RAID_TUTORIAL_MATCH } from '#content/raid/battle/tutorial-match.ts';
@@ -36,16 +36,17 @@ import { loadRaidReplay, saveRaidRecord } from '../../../platform/browser/storag
 import { clearRaidResume, saveRaidResume } from '../../../platform/browser/storage/raid-resume.ts';
 import type { createRaidPlayback } from '../replay/raid-replay-playback.ts';
 import { showReplayError } from '../replay/raid-replay-controls.ts';
-import type { openRaidCourse } from '../../../platform/babylon/raid/raid-course.ts';
 import { devicePreferences as device } from '../../../platform/browser/device/preferences.ts';
 import { RenderFps } from '../../../platform/browser/performance/render-fps.ts';
 import { createRaidAudio } from '../../../platform/browser/audio/raid-audio.ts';
 import { createRaidHud } from './raid-hud.ts';
+import { installRaidDiagnostics } from './raid-diagnostics.ts';
 import { createRaidBattleAim } from './raid-battle-aim.ts';
 import { bindRaidBattleKeys } from './raid-battle-keys.ts';
 import { createRaidOnlineClock } from './raid-online-clock.ts';
 import { playableViewport } from '../../launch/viewport-limit.ts';
 import { closeLoadingScreen, showArenaLoading } from '../loading/loading-screen.ts';
+import { createRaidCourseLoader } from '../loading/raid-course-loader.ts';
 import { matchLoadingRoster, type MatchLoadingRoster } from '../loading/match-loading-roster.ts';
 import { createRaidBattleChat } from '../chat/raid-battle-chat.ts';
 import { RaidReplayTimelineRecorder } from '#game/raid/replay/raid-replay-timeline.ts';
@@ -56,12 +57,11 @@ export function prepareRaid(
   matchMenu: ReturnType<typeof mountMatchMenu>,
 ) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
-  type RaidCourse = Awaited<ReturnType<typeof openRaidCourse>>;
-  let course: RaidCourse | undefined;
-  function activeCourse(): RaidCourse {
-    if (!course) throw new Error('Raid course is not ready');
-    return course;
-  }
+  const courseLoader = createRaidCourseLoader(
+    canvas,
+    () => device.get().fpsLimit,
+    () => aim.resize(),
+  );
   const preferences = device.get();
   const frameRate = new RenderFps();
   const audio = createRaidAudio();
@@ -186,7 +186,7 @@ export function prepareRaid(
     hud.setChatAvailable(!!round);
     updatePauseControls();
     syncCanvasInput(true);
-    activeCourse().startRendering(renderFrame);
+    courseLoader.require().startRendering(renderFrame);
   }
   function resume() {
     if (!round && !playableViewport.matches) return;
@@ -231,7 +231,7 @@ export function prepareRaid(
       countdownMs = Math.max(0, countdownMs - (performance.now() - previous));
     state = 'paused';
     audio.suspend();
-    activeCourse().stopRendering(renderFrame);
+    courseLoader.require().stopRendering(renderFrame);
     hud.hidePerformance();
     hud.showSettings(false);
     canvas.inert = true;
@@ -336,7 +336,7 @@ export function prepareRaid(
   function showResultSheet() {
     if (state !== 'ending') return;
     state = 'finished';
-    activeCourse().stopRendering(renderFrame);
+    courseLoader.require().stopRendering(renderFrame);
     hud.showResult(match, slot, !!round, matchOutfits);
   }
   function renderEnding(now: number) {
@@ -350,7 +350,7 @@ export function prepareRaid(
     if (elapsedMs >= resultBannerMs && previous - endingStartedAt < resultBannerMs)
       hud.hideEndingBanner();
     const elapsedTicks = millisecondsToTicks(elapsedMs, match.tickRate);
-    const course = activeCourse();
+    const course = courseLoader.require();
     course.renderEnding(
       match,
       elapsedTicks,
@@ -370,7 +370,6 @@ export function prepareRaid(
     previous = now;
   }
   // Prepare the arena before joining Photon so renderer startup cannot delay an online round.
-  let preparing: { controller: AbortController; ready: Promise<RaidCourse> } | undefined;
   async function prepareCourse({
     roster,
     replay = false,
@@ -382,7 +381,7 @@ export function prepareRaid(
     trainingHero?: RaidHero;
     background?: boolean;
   } = {}) {
-    if (course && !roster && !trainingHero) return course;
+    if (courseLoader.current && !roster && !trainingHero) return courseLoader.current;
     const token = attempt;
     state = 'loading';
     audio.music.stop();
@@ -392,44 +391,14 @@ export function prepareRaid(
           if (replay) location.hash = '/history';
           else resetLobby();
         }, roster);
-    // Warm caches can settle in a microtask. Let players see their line-up on repeat entries.
-    const showUntil = performance.now() + 850;
-    let cutoff: number | undefined;
     try {
-      const heroes =
-        roster?.map((seat) => seat.hero) ??
-        (trainingHero ? RaidMatch.trainingRoster(trainingHero) : []);
-      const [arena] = await Promise.all([course ?? loadCourse(), loadRaidHeroes(heroes)]);
-      if (token !== attempt) return;
-      if (trainingHero) await arena.prepareRunner(trainingHero);
-      if (roster) {
-        const models = Promise.all(
-          roster.map(async (seat) => {
-            const available = await arena.prepareRunner(seat.hero, seat.outfit?.id);
-            modelPrepared?.(seat.slot, available);
-          }),
-        );
-        // Preserve time for steering during the authoritative countdown on a slow guest.
-        const startsAt = onlineClock?.startsAt;
-        const prepared =
-          startsAt !== undefined
-            ? Promise.race([
-                models,
-                new Promise<void>((resolve) => {
-                  cutoff = window.setTimeout(
-                    resolve,
-                    Math.max(0, startsAt - performance.now() - 1000),
-                  );
-                }),
-              ])
-            : models;
-        await Promise.all([
-          prepared,
-          new Promise<void>((resolve) =>
-            window.setTimeout(resolve, Math.max(0, showUntil - performance.now())),
-          ),
-        ]);
-      }
+      const arena = await courseLoader.prepare({
+        roster,
+        trainingHero,
+        modelPrepared,
+        roundStartsAt: () => onlineClock?.startsAt,
+        isCurrent: () => token === attempt,
+      });
       if (token === attempt && state === 'loading') return arena;
     } catch (error) {
       if (token === attempt) {
@@ -440,35 +409,11 @@ export function prepareRaid(
         }
       }
     } finally {
-      window.clearTimeout(cutoff);
       if (token === attempt && state === 'loading') {
         if (!background) closeLoadingScreen();
         state = 'setup';
       }
     }
-  }
-  function loadCourse() {
-    if (preparing && !preparing.controller.signal.aborted) return preparing.ready;
-    const previous = preparing?.ready;
-    const controller = new AbortController();
-    const { signal } = controller;
-    const ready = (async () => {
-      // Let the cancelled attempt release the canvas before creating its replacement.
-      await previous?.catch(() => undefined);
-      const { openRaidCourse } = await import('../../../platform/babylon/raid/raid-course.ts');
-      signal.throwIfAborted();
-      const arena = await openRaidCourse(canvas, device.get().fpsLimit, aim.resize, signal);
-      if (signal.aborted) {
-        arena.dispose();
-        signal.throwIfAborted();
-      }
-      course = arena;
-      return arena;
-    })().finally(() => {
-      if (preparing?.controller === controller) preparing = undefined;
-    });
-    preparing = { controller, ready };
-    return ready;
   }
   function begin() {
     if (room || !playableViewport.matches || (state !== 'setup' && state !== 'finished')) return;
@@ -493,7 +438,7 @@ export function prepareRaid(
     attempt++;
     lobby.close();
     if (switching) {
-      activeCourse().stopRendering(renderFrame);
+      courseLoader.require().stopRendering(renderFrame);
       aim.clear();
       audio.suspend();
       hud.reset();
@@ -551,7 +496,7 @@ export function prepareRaid(
     padInput = neutralMovement;
     aim.resetKeyboard();
     localTicks.reset();
-    activeCourse().showAim(null);
+    courseLoader.require().showAim(null);
     lastHudTick = -1;
     countdownMs = match.training ? 0 : startDelayMs;
     lastHudCall = null;
@@ -566,7 +511,7 @@ export function prepareRaid(
   }
   const aim = createRaidBattleAim(canvas, {
     get course() {
-      return activeCourse();
+      return courseLoader.require();
     },
     get match() {
       return match;
@@ -618,7 +563,7 @@ export function prepareRaid(
             : neutralMovement;
         move();
       },
-      clearPreview: () => course?.showAim(null),
+      clearPreview: () => courseLoader.current?.showAim(null),
       beginPadAim: aim.begin,
       preview: aim.preview,
       aimSensitivity: () => device.get().sensitivity,
@@ -734,10 +679,7 @@ export function prepareRaid(
     hud.reset();
     hud.setChatAvailable(false);
     battleChat.reset();
-    course?.showAim(null);
-    course?.dispose();
-    course = undefined;
-    preparing?.controller.abort();
+    courseLoader.dispose();
     offline = false;
     offlinePick = null;
     soloBots = [];
@@ -899,7 +841,7 @@ export function prepareRaid(
         expiresAt: reconnecting ? resumeTicket.expiresAt : Date.now() + RAID_RESUME_WINDOW_MS,
       });
       room.close(true);
-      course?.stopRendering(renderFrame);
+      courseLoader.current?.stopRendering(renderFrame);
       if (event.persisted)
         window.addEventListener('pageshow', () => location.reload(), { once: true });
       return;
@@ -915,49 +857,18 @@ export function prepareRaid(
       resetLobby(undefined, location.hash !== '#/ready');
     else attempt++;
   });
-  Object.defineProperty(window, '__ROOM_DEMO__', {
-    value: Object.freeze({
-      snapshot: () => {
-        const current = state === 'replay' ? playback?.match : match;
-        const viewSlot = state === 'replay' ? (playback?.viewSlot ?? slot) : slot;
-        const runner = current?.runners[viewSlot];
-        return {
-          ready: true,
-          started: state !== 'setup' && state !== 'loading',
-          paused: state === 'paused' || onlinePaused(),
-          settingsOpen: hud.settingsOpen(),
-          reconnecting,
-          raid: state !== 'setup' &&
-            state !== 'loading' &&
-            current &&
-            runner && {
-              tick: current.tick,
-              slot: viewSlot,
-              online: !!round,
-              host: !!room?.host,
-              replay: state === 'replay',
-              hero: runner.hero,
-              ...(current.training && { training: { ...current.training } }),
-              health: current.runners.map((r) => r.hp),
-              deaths: current.runners.map((r) => r.deaths),
-              camera: course?.cameraPosition(),
-              damage: [...current.damage],
-              position: {
-                x: runner.x,
-                z: runner.z,
-                height: raidRunnerHeight(runner),
-              },
-              movement: {
-                side: runner.side,
-                brake: runner.brake,
-                yaw: runner.yaw,
-                steeringStrength: runner.steeringStrength,
-              },
-            },
-        };
-      },
-    }),
-  });
+  installRaidDiagnostics(() => ({
+    started: state !== 'setup' && state !== 'loading',
+    paused: state === 'paused' || onlinePaused(),
+    settingsOpen: hud.settingsOpen(),
+    reconnecting,
+    match: state === 'replay' ? playback?.match : match,
+    slot: state === 'replay' ? (playback?.viewSlot ?? slot) : slot,
+    online: !!round,
+    host: !!room?.host,
+    replay: state === 'replay',
+    course: courseLoader.current,
+  }));
   bindRaidBattleKeys(canvas, preferences.bindings, {
     get phase() {
       return state === 'playing' || state === 'countdown' || state === 'paused' ? state : undefined;
@@ -1002,7 +913,7 @@ export function prepareRaid(
     if (reducedMotion.matches && state === 'ending') showResultSheet();
   });
   function renderCourse(dt: number, subtick: number, waitingSeconds?: number) {
-    const course = activeCourse();
+    const course = courseLoader.require();
     course.render(
       match,
       dt,
