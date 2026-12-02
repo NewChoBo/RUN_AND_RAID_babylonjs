@@ -28,6 +28,8 @@ export type UiIconName =
   | 'damage-poison'
   | 'damage-lightning';
 
+export const uiIconHref = (name: UiIconName) => '#ui-' + name;
+
 /** The surrounding control owns the accessible name, language and touch area. */
 export function uiIcon(name: UiIconName) {
   const icon = document.createElementNS(svgNamespace, 'svg');
@@ -35,7 +37,7 @@ export function uiIcon(name: UiIconName) {
   icon.setAttribute('aria-hidden', 'true');
   icon.setAttribute('focusable', 'false');
   const use = document.createElementNS(svgNamespace, 'use');
-  use.setAttribute('href', '#ui-' + name);
+  use.setAttribute('href', uiIconHref(name));
   icon.append(use);
   return icon;
 }

@@ -1,9 +1,15 @@
 import { t } from '#content/locales/locale.ts';
-import { button, element } from '../../../ui/elements.ts';
-import { setButtonIcon } from '../../../ui/icons.ts';
-import { createBattleSettings } from '../../settings/battle-settings.ts';
-import { openSettings } from '../../settings/settings.ts';
-import './raid-menu.css';
+import {
+  devicePreferences,
+  type RaidHudSettings,
+} from '../../../platform/browser/device/preferences.ts';
+import {
+  closeSessionSettings,
+  openSettings,
+  sessionSettingsOpen,
+  updateSessionSettings,
+  type SettingsSession,
+} from '../../settings/settings.ts';
 
 interface MenuActions {
   closeSettings(): void;
@@ -12,79 +18,62 @@ interface MenuActions {
 }
 
 export function createRaidMenu(root: HTMLElement, actions: MenuActions) {
-  const panel = element('dialog', document.body);
-  panel.id = 'raid-match-settings';
-  panel.className = 'raid-panel';
-  panel.hidden = true;
-  panel.dataset.screen = 'settings';
-  panel.setAttribute('aria-labelledby', 'raid-menu-title');
-  const header = element('header', panel);
-  const title = element('h2', header, t('ui', 'settings'));
-  title.id = 'raid-menu-title';
-  let moreSettings: HTMLDialogElement | undefined;
-  const settings = button(header, '', () => {
-    moreSettings = openSettings();
-    moreSettings.addEventListener(
-      'close',
-      () => {
-        moreSettings = undefined;
-        options.refresh();
-      },
-      { once: true },
-    );
-  });
-  setButtonIcon(settings, 'more', t('ui', 'moreSettings'));
-  settings.setAttribute('aria-haspopup', 'dialog');
-  settings.setAttribute('aria-controls', 'game-settings');
-  const close = button(header, '', actions.closeSettings);
-  close.dataset.resumeRaid = '';
-  const body = element('div', panel);
-  body.className = 'ui-dialog-body raid-menu-body';
-  const reason = element('p', body);
-  reason.className = 'raid-menu-reason';
-  const matchPause = button(body, t('raid', 'pauseCustomMatch'), actions.toggleMatchPause);
-  matchPause.className = 'raid-match-pause-toggle';
-  matchPause.hidden = true;
+  let online = false;
   let paused = false;
-  const options = createBattleSettings(body, 'match', (key, value) => {
+  let canPause = false;
+  const isOpen = () => sessionSettingsOpen(actions.closeSettings);
+
+  function previewControls(key: keyof RaidHudSettings, value: number) {
     if (key === 'raidSkillSize') {
       root.style.setProperty('--skill-scale', String(value / 100));
       root.classList.toggle('large-skills', value > 100);
     } else if (key === 'raidHudPadding') {
       root.style.setProperty('--hud-padding', value + 'px');
     }
-  });
+  }
 
-  const footer = element('footer', panel);
-  const surrender = button(footer, t('ui', 'surrender'));
-  surrender.className = 'raid-surrender';
-  surrender.disabled = true;
-  element('small', surrender, t('ui', 'notImplemented'));
-  button(footer, t('ui', 'leaveMatch'), actions.leave).className = 'raid-leave';
-  panel.oncancel = (e) => {
-    e.preventDefault();
-    actions.closeSettings();
+  function syncHud(preferences: RaidHudSettings) {
+    if (isOpen()) return;
+    previewControls('raidSkillSize', preferences.raidSkillSize);
+    previewControls('raidHudPadding', preferences.raidHudPadding);
+  }
+
+  devicePreferences.subscribe(syncHud);
+  syncHud(devicePreferences.get());
+
+  function session(): SettingsSession {
+    return {
+      dismiss: actions.closeSettings,
+      closeLabel: online ? t('ui', 'close') : t('raid', 'resume'),
+      notice: online ? t('raid', paused ? 'customMatchPaused' : 'onlineMenu') : undefined,
+      primaryAction: canPause
+        ? {
+            label: t('raid', paused ? 'resumeCustomMatch' : 'pauseCustomMatch'),
+            run: actions.toggleMatchPause,
+          }
+        : undefined,
+      actions: [
+        { label: t('ui', 'surrender'), detail: t('ui', 'notImplemented') },
+        { label: t('ui', 'leaveMatch'), run: actions.leave },
+      ],
+      previewControls,
+    };
+  }
+
+  return {
+    show(isOnline: boolean) {
+      online = isOnline;
+      openSettings(session());
+    },
+    hide() {
+      closeSessionSettings(actions.closeSettings);
+    },
+    isOpen,
+    setMatchPause(active: boolean, canToggle: boolean) {
+      if (active === paused && canToggle === canPause) return;
+      paused = active;
+      canPause = canToggle;
+      if (isOpen()) updateSessionSettings(session());
+    },
   };
-  panel.addEventListener('keydown', (e) => e.stopPropagation());
-  function hide() {
-    moreSettings?.close();
-    if (panel.open) panel.close();
-    panel.hidden = true;
-  }
-  function show(online: boolean) {
-    panel.hidden = false;
-    setButtonIcon(close, 'close', online ? t('ui', 'close') : t('raid', 'resume'));
-    reason.textContent = t('raid', paused ? 'customMatchPaused' : 'onlineMenu');
-    reason.hidden = !online;
-    options.refresh();
-    if (!panel.open) panel.showModal();
-    close.focus({ preventScroll: true });
-  }
-  function setMatchPause(active: boolean, canPause: boolean) {
-    paused = active;
-    matchPause.hidden = !canPause;
-    matchPause.textContent = t('raid', active ? 'resumeCustomMatch' : 'pauseCustomMatch');
-    reason.textContent = t('raid', active ? 'customMatchPaused' : 'onlineMenu');
-  }
-  return { show, hide, isOpen: () => panel.open, setMatchPause };
 }

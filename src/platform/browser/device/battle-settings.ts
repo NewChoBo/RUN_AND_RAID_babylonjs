@@ -56,6 +56,7 @@ export const {
   current: audioVolume,
   setEnabled: setAudioEnabled,
   setVolume: setAudioVolume,
+  observe: observeAudioVolume,
 } = createVolumePreference('run-and-raid.audio.effects', 100);
 export const {
   current: musicVolume,

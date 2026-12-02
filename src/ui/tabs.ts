@@ -1,3 +1,18 @@
+export function tabIndexForKey(key: string, index: number, count: number) {
+  switch (key) {
+    case 'ArrowLeft':
+      return (index + count - 1) % count;
+    case 'ArrowRight':
+      return (index + 1) % count;
+    case 'Home':
+      return 0;
+    case 'End':
+      return count - 1;
+    default:
+      return -1;
+  }
+}
+
 export function mountTabs(
   rail: HTMLElement,
   views: readonly { control: HTMLButtonElement; panel: HTMLElement }[],
@@ -30,14 +45,7 @@ export function mountTabs(
   rail.addEventListener('keydown', (event) => {
     const at = views.findIndex(({ control }) => control === event.target);
     if (at < 0) return;
-    const count = views.length;
-    const shortcuts: Record<string, number> = {
-      ArrowLeft: (at + count - 1) % count,
-      ArrowRight: (at + 1) % count,
-      Home: 0,
-      End: count - 1,
-    };
-    const next = views[shortcuts[event.key] ?? -1];
+    const next = views[tabIndexForKey(event.key, at, views.length)];
     if (!next) return;
     event.preventDefault();
     select(next.control, true);

@@ -74,7 +74,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
   settingsButton.className = 'raid-pause';
   setButtonIcon(settingsButton, 'settings', t('ui', 'settings'));
   settingsButton.setAttribute('aria-haspopup', 'dialog');
-  settingsButton.setAttribute('aria-controls', 'raid-match-settings');
+  settingsButton.setAttribute('aria-controls', 'game-settings');
   settingsButton.setAttribute('aria-keyshortcuts', 'Escape');
   const chatButton = hudButton(root, '', actions.openChat);
   chatButton.className = 'raid-chat-toggle';

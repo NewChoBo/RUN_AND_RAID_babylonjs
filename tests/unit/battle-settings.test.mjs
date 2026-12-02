@@ -34,9 +34,14 @@ test('old controls keep their skill size and save the HUD inset across sessions'
   };
   const controls = createPreferences(storage);
   assert.equal(controls.get().raidHudPadding, 0);
+  const observed = [];
+  const stop = controls.subscribe(({ raidHudPadding }) => observed.push(raidHudPadding));
   controls.set({ ...controls.get(), raidHudPadding: 19 });
+  stop();
   const reloaded = createPreferences(storage);
   assert.equal(reloaded.get().raidHudPadding, 20);
+  controls.set({ ...controls.get(), raidHudPadding: 8 });
+  assert.deepEqual(observed, [20]);
   assert.equal(reloaded.get().raidSkillSize, 125);
   for (const [given, expected] of [
     [-10, 0],
@@ -82,6 +87,8 @@ test('a legacy mute, last audible volume and graphics quality survive a reload',
   assert.equal(settings.graphicsStrength(), 'weak');
   const musicChanges = [];
   const stop = settings.observeMusicVolume((value) => musicChanges.push(value));
+  const effectsChanges = [];
+  const stopEffects = settings.observeAudioVolume((value) => effectsChanges.push(value));
   settings.setAudioVolume(37);
   assert.equal(settings.audioVolume(), 37);
   settings.setMusicVolume(62);
@@ -94,6 +101,8 @@ test('a legacy mute, last audible volume and graphics quality survive a reload',
   settings.setMusicVolume(0);
   assert.deepEqual(musicChanges, [35, 62, 0]);
   settings.setAudioVolume(0);
+  stopEffects();
+  assert.deepEqual(effectsChanges, [0, 37, 0]);
   settings.setGraphicsQuality('medium');
   values.set('run-and-raid.graphics.style', 'enhanced');
   const legacyStyle =

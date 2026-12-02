@@ -1,5 +1,6 @@
 import { flushSync, mount } from 'svelte';
 import { t } from '#content/locales/locale.ts';
+import type { RaidHudSettings } from '../../platform/browser/device/preferences.ts';
 import {
   isRaidScreenHash,
   landscapeFrame,
@@ -9,22 +10,51 @@ import SettingsDialog from './SettingsDialog.svelte';
 
 let settings: ReturnType<typeof SettingsDialog>;
 
-export function openSettings() {
-  return settings.open();
+interface SettingsAction {
+  label: string;
+  run?: () => void;
+  detail?: string;
+}
+
+export interface SettingsSession {
+  dismiss: () => void;
+  closeLabel: string;
+  notice?: string;
+  primaryAction?: SettingsAction;
+  actions: readonly SettingsAction[];
+  previewControls?: (key: keyof RaidHudSettings, value: number) => void;
+}
+
+export function openSettings(session?: SettingsSession) {
+  settings.open(session);
+}
+
+export function updateSessionSettings(session: SettingsSession) {
+  settings.update(session);
+}
+
+export function closeSessionSettings(dismiss: SettingsSession['dismiss']) {
+  settings.close(dismiss);
+}
+
+export function sessionSettingsOpen(dismiss: SettingsSession['dismiss']) {
+  return settings?.isOpen(dismiss) ?? false;
 }
 
 export function installSettings(isMatchmaking: () => boolean) {
   const dialog = document.querySelector<HTMLDialogElement>('#game-settings')!;
   const display = landscapeFrame()?.ownerDocument ?? document;
-  dialogHeader(dialog, t('ui', 'settings'), {
+  const { header } = dialogHeader(dialog, t('ui', 'settings'), {
     titleId: 'settings-heading',
     autofocusClose: true,
+    onClose: () => settings.dismiss(),
   });
   settings = flushSync(() =>
     mount(SettingsDialog, {
       target: dialog,
       props: {
         dialog,
+        closeButton: header.querySelector('button')!,
         display,
         sessionActive: () => isRaidScreenHash(location.hash) || isMatchmaking(),
       },
@@ -32,5 +62,5 @@ export function installSettings(isMatchmaking: () => boolean) {
   );
   document.querySelector<HTMLButtonElement>(
     '.lobby-toolbar [aria-controls="game-settings"]',
-  )!.onclick = openSettings;
+  )!.onclick = () => openSettings();
 }

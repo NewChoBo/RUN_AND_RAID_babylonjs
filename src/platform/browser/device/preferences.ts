@@ -174,7 +174,10 @@ export function createPreferences(storage?: Pick<Storage, 'getItem' | 'setItem'>
   return {
     get: () => value,
     label: (id: InputAction) => keyLabel(value.bindings[id]),
-    subscribe: (listener: (value: InputSettings) => void) => listeners.add(listener),
+    subscribe(listener: (value: InputSettings) => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
     set(next: unknown) {
       value = sanitizePreferences(next);
       try {

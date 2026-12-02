@@ -153,8 +153,13 @@
 #game-settings {
   --ui-dialog-height: clamp(250px, 88dvh, 418px);
 }
-.raid-menu-body {
-  block-size: clamp(140px, 48dvh, 238px);
+.settings-session-notice {
+  margin-block: 0 0.5rem;
+}
+.settings-session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .settings-row {
   display: grid;
