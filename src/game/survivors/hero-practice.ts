@@ -21,8 +21,8 @@ interface PracticeInput {
 
 const terrain = {
   bound: boundSurvivalPoint,
-  move: (point: SurvivalPosition, yaw: number, magnitude: number) =>
-    moveSurvivor(point, { x: Math.sin(yaw), z: Math.cos(yaw) }, magnitude),
+  move: (point: SurvivalPosition, yaw: number, magnitude: number, tickRate: number) =>
+    moveSurvivor(point, { x: Math.sin(yaw), z: Math.cos(yaw) }, magnitude, tickRate),
 };
 const targets = [
   { x: 0, z: 2.25 },

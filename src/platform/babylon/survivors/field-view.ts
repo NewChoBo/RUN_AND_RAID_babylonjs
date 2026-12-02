@@ -16,11 +16,7 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { arenaTexture } from '#content/raid/catalogs/texture-url.ts';
-import {
-  SURVIVAL_FIELD_SIZE,
-  SURVIVAL_TICK_RATE,
-  type SurvivalPosition,
-} from '#game/survivors/field-movement.ts';
+import { SURVIVAL_FIELD_SIZE, type SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { raidActionTicks } from '#game/raid/movement/raid-facing.ts';
 import { createRaidEffects } from '../raid/effects/raid-effects.ts';
@@ -207,12 +203,12 @@ export async function createSurvivalView(
       } else if (action && practice.tick - action.tick < raidActionTicks(action)) {
         motion.once(
           action.skill === 'basic' ? 'basic' : castingClips[action.skill],
-          (practice.tick - action.tick) / SURVIVAL_TICK_RATE,
+          (practice.tick - action.tick) / practice.match.tickRate,
           dt,
         );
         if (moving && height === 0) motion.gait('run', seconds, dt, undefined, true);
       } else if (height > 0) {
-        motion.once('jump', (practice.tick - practice.jumpTick) / SURVIVAL_TICK_RATE, dt);
+        motion.once('jump', (practice.tick - practice.jumpTick) / practice.match.tickRate, dt);
       } else if (moving) {
         motion.loop(source.loop ?? 'run', seconds, dt);
       } else motion.loop('idle', seconds, dt);

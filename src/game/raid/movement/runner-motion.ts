@@ -8,22 +8,20 @@ import type { ForcedMotion } from '../../combat/attack-rule.ts';
 import { airHeightAfter, jumpHeight, RAID_JUMP_TICKS, startRaidFall } from './air-movement.ts';
 import { raidDirectionFromYaw, raidPointAlongDirection } from './raid-movement-input.ts';
 import type { RaidDash, RaidRunner, RaidPoint, Runner } from '../raid-view.ts';
-import {
-  RAID_HZ,
-  RAID_LEAP_TICKS,
-  RAID_LOCOMOTION,
-  raidRespawnTicks,
-  WAGON,
-} from '../raid-rules.ts';
+import { RAID_HZ, raidLeapTicks, RAID_LOCOMOTION, raidRespawnTicks, WAGON } from '../raid-rules.ts';
 
 export { RAID_JUMP_TICKS } from './air-movement.ts';
 
 /** Distance in metres travelled by the wagon over this many match ticks (including sub-ticks). */
-export const raidRoadTravel = (ticks: number) =>
-  (ticks * RAID_LOCOMOTION.roadMetresPerSecond) / RAID_HZ;
+export const raidRoadTravel = (ticks: number, tickRate = RAID_HZ) =>
+  (ticks * RAID_LOCOMOTION.roadMetresPerSecond) / tickRate;
 /** A stationary patch of road, expressed in the wagon's frame at cast time and again after age ticks. */
-export function raidGroundPointAfter(point: Readonly<RaidPoint>, age: number): RaidPoint {
-  return { x: point.x, z: point.z - raidRoadTravel(age) };
+export function raidGroundPointAfter(
+  point: Readonly<RaidPoint>,
+  age: number,
+  tickRate = RAID_HZ,
+): RaidPoint {
+  return { x: point.x, z: point.z - raidRoadTravel(age, tickRate) };
 }
 /** The body stays on the road where it fell. The chase camera keeps its own formation position. */
 export function raidCorpsePose(r: RaidRunner, subtick = 0) {
@@ -55,7 +53,7 @@ export function raidGroundRunSpeed(brake: number, side: number) {
 function brakeTransitionTicks(r: RaidRunner) {
   return (
     (r.brake >= r.appliedBrake ? RAID_LOCOMOTION.brakeSeconds : RAID_LOCOMOTION.recoverSeconds) *
-    RAID_HZ
+    r.tickRate
   );
 }
 export function raidBrakeAfter(r: RaidRunner, ticks: number) {
@@ -65,7 +63,7 @@ export function raidBrakeAfter(r: RaidRunner, ticks: number) {
 function forwardTravel(r: RaidRunner, ticks: number) {
   const rampTicks = Math.min(ticks, Math.abs(r.brake - r.appliedBrake) * brakeTransitionTicks(r));
   const meanSpeed = forwardSpeed((r.appliedBrake + raidBrakeAfter(r, rampTicks)) / 2);
-  return (meanSpeed * rampTicks + forwardSpeed(r.brake) * (ticks - rampTicks)) / RAID_HZ;
+  return (meanSpeed * rampTicks + forwardSpeed(r.brake) * (ticks - rampTicks)) / r.tickRate;
 }
 // Wagon-relative rear boundary estimated from the distant chase frames in docs/CAMERA.md.
 export const RAID_REAR_Z = WAGON.z - 56;
@@ -76,8 +74,9 @@ export function limitRaidPlacement(
   point: RaidPoint,
   travelTicks: number,
   runLimitX: number,
+  tickRate = RAID_HZ,
 ): RaidPoint {
-  const travel = raidRoadTravel(travelTicks);
+  const travel = raidRoadTravel(travelTicks, tickRate);
   const x = clamp(point.x, -runLimitX, runLimitX);
   const z = clamp(point.z, RAID_REAR_Z + travel, RAID_FRONT_Z + travel);
   return x === point.x && z === point.z ? point : { x, z };
@@ -89,10 +88,16 @@ export function raidCanStandAt(point: RaidPoint, runLimitX: number) {
 }
 
 /** Position in the wagon frame when the leap reaches the road again. */
-export function raidLeapLanding(point: RaidPoint, runLimitX: number): RaidPoint {
+export function raidLeapLanding(
+  point: RaidPoint,
+  runLimitX: number,
+  tickRate = RAID_HZ,
+): RaidPoint {
+  const leapTicks = raidLeapTicks(tickRate);
   return raidGroundPointAfter(
-    limitRaidPlacement(point, RAID_LEAP_TICKS, runLimitX),
-    RAID_LEAP_TICKS,
+    limitRaidPlacement(point, leapTicks, runLimitX, tickRate),
+    leapTicks,
+    tickRate,
   );
 }
 
@@ -102,10 +107,11 @@ export function limitRaidDash(
   to: RaidPoint,
   ticks: number,
   runLimitX: number,
+  tickRate = RAID_HZ,
 ): RaidPoint {
-  const bounded = limitRaidPlacement(to, ticks, runLimitX);
+  const bounded = limitRaidPlacement(to, ticks, runLimitX, tickRate);
   if (bounded === to) return to;
-  const travel = raidRoadTravel(ticks);
+  const travel = raidRoadTravel(ticks, tickRate);
   const dx = to.x - from.x;
   const dz = to.z - travel - from.z;
   const tx = bounded.x === to.x || dx === 0 ? 1 : (bounded.x - from.x) / dx;
@@ -137,11 +143,12 @@ export function planRaidDash(
   const aerialRoadAnchored = aerialVolley && roadAnchored ? (true as const) : undefined;
   const formationTarget = travel.travelFrame === 'formation' && !roadAnchored ? point : undefined;
   const roadTicks = (aerialVolley && !aerialRoadAnchored) || formationTarget ? 0 : ticks;
-  const to = limitRaidDash(from, point, roadTicks, from.runLimitX);
+  const to = limitRaidDash(from, point, roadTicks, from.runLimitX, from.tickRate);
   const end = raidDashPositionAt(
     { from, to, ticks, aerialVolley, aerialRoadAnchored, formationTarget },
     ticks,
     from.runLimitX,
+    from.tickRate,
   );
   return { to, end, aerialVolley, aerialRoadAnchored, formationTarget };
 }
@@ -149,7 +156,8 @@ export function planRaidDash(
 /** Keep the current position and turn only the remaining airborne travel. */
 export function steerRaidAerialDash(runner: Runner) {
   const dash = runner.dash;
-  if (!dash?.airSteering || aerialTravelFraction(dash.elapsed) >= 1) return;
+  if (!dash?.airSteering || aerialTravelFraction(dash.elapsed * (RAID_HZ / runner.tickRate)) >= 1)
+    return;
   const facing = runner.yaw;
   if (Math.abs(facing - (dash.facing ?? 0)) < 1e-9) return;
   dash.facing = facing;
@@ -173,29 +181,36 @@ function raidDashPositionAt(
   >,
   age: number,
   runLimitX: number,
+  tickRate: number,
   terrain?: CombatTerrain,
 ): RaidPoint {
   const { from, to, ticks, formationTarget, aerialVolley, aerialRoadAnchored, airSteering } = dash;
   const end = formationTarget ?? to;
-  const t = aerialVolley ? aerialTravelFraction(age) : age / ticks;
+  const referenceTickScale = RAID_HZ / tickRate;
+  const t = aerialVolley ? aerialTravelFraction(age * referenceTickScale) : age / ticks;
   const turn = airSteering?.turn;
   if (airSteering && turn && age >= turn.age) {
-    const travelled = airSteering.range * (t - aerialTravelFraction(turn.age));
+    const travelled = airSteering.range * (t - aerialTravelFraction(turn.age * referenceTickScale));
     const point = raidPointAlongDirection(turn.from, turn.direction, travelled);
     if (terrain) return terrain.bound(point);
     const roadTicks = turn.direction.dz < 0 ? age - turn.age : 0;
-    return limitRaidPlacement(raidGroundPointAfter(point, roadTicks), 0, runLimitX);
+    return limitRaidPlacement(
+      raidGroundPointAfter(point, roadTicks, tickRate),
+      0,
+      runLimitX,
+      tickRate,
+    );
   }
   const point = { x: from.x + (end.x - from.x) * t, z: from.z + (end.z - from.z) * t };
   if (terrain) return terrain.bound(point);
   if (aerialVolley)
     return aerialRoadAnchored
-      ? limitRaidPlacement(raidGroundPointAfter(point, age), 0, runLimitX)
+      ? limitRaidPlacement(raidGroundPointAfter(point, age, tickRate), 0, runLimitX, tickRate)
       : point;
   // Full Moon keeps its speed up to the wall and can still be tapped there to spin.
   return formationTarget
-    ? limitRaidDash(from, point, 0, runLimitX)
-    : raidGroundPointAfter(point, age);
+    ? limitRaidDash(from, point, 0, runLimitX, tickRate)
+    : raidGroundPointAfter(point, age, tickRate);
 }
 function runAxis(position: number, delta: number, low: number, high: number, recovery: number) {
   return clamp(
@@ -207,7 +222,7 @@ function runAxis(position: number, delta: number, low: number, high: number, rec
 export function raidRunnerHeight(r: RaidRunner, subtick = 0) {
   if (r.dash?.aerialVolley) {
     // The Max take flips around the pelvis. The moving character supplies the lift above the road.
-    const age = r.dash.elapsed + subtick;
+    const age = (r.dash.elapsed + subtick) * (RAID_HZ / r.tickRate);
     const apex = r.dash.aerialApexMetres ?? RAID_LOCOMOTION.jumpApexMetres;
     const takeoff = r.dash.takeoffHeight ?? 0;
     if (r.dash.smoothAerialLift) {
@@ -222,7 +237,7 @@ export function raidRunnerHeight(r: RaidRunner, subtick = 0) {
   }
   if (r.air && !r.launchDuration) return airHeightAfter(r, subtick);
   return r.leap
-    ? raidLeapHeight(Math.min(1, (r.leap.elapsed + subtick) / RAID_LEAP_TICKS))
+    ? raidLeapHeight(Math.min(1, (r.leap.elapsed + subtick) / raidLeapTicks(r.tickRate)))
     : jumpHeight(
         Math.max(0, r.jumping - subtick),
         r.launchDuration || (r.heroView.escapeTicks ? 2 * RAID_HZ : RAID_JUMP_TICKS),
@@ -285,29 +300,33 @@ export function raidRunnerPositionAfter(
     r.heroView.rootedTicks
   )
     return { x: r.x, z: r.z };
-  const { runLimitX } = r;
+  const { runLimitX, tickRate } = r;
   if (r.dash)
     return raidDashPositionAt(
       r.dash,
       Math.min(r.dash.ticks, r.dash.elapsed + ticks),
       runLimitX,
+      tickRate,
       terrain,
     );
   if (r.leap) {
     const { from, to, elapsed } = r.leap;
-    const age = Math.min(RAID_LEAP_TICKS, elapsed + ticks);
-    const t = age / RAID_LEAP_TICKS;
-    const end = terrain ? terrain.bound(to) : limitRaidPlacement(to, RAID_LEAP_TICKS, runLimitX);
+    const leapTicks = raidLeapTicks(tickRate);
+    const age = Math.min(leapTicks, elapsed + ticks);
+    const t = age / leapTicks;
+    const end = terrain
+      ? terrain.bound(to)
+      : limitRaidPlacement(to, leapTicks, runLimitX, tickRate);
     const point = { x: from.x + (end.x - from.x) * t, z: from.z + (end.z - from.z) * t };
-    return terrain ? point : raidGroundPointAfter(point, age);
+    return terrain ? point : raidGroundPointAfter(point, age, tickRate);
   }
   // Keep steering intent through a stagger so held controls resume on recovery.
   const speed = (1 - (activeSlow(r)?.percent ?? 0) / 100) * (r.hasteTicks ? 1.2 : 1);
-  if (terrain) return terrain.move(r, r.yaw, r.side * ticks * speed);
+  if (terrain) return terrain.move(r, r.yaw, r.side * ticks * speed, tickRate);
   const movementBonus = (r.modifiers.moveSpeedPercent ?? 0) / 100;
-  const seconds = r.respawn ? 0 : (ticks / RAID_HZ) * speed * (1 + movementBonus);
+  const seconds = r.respawn ? 0 : (ticks / tickRate) * speed * (1 + movementBonus);
   const stride = RAID_STRAFE_SPEED * seconds;
-  const road = raidRoadTravel(ticks);
+  const road = raidRoadTravel(ticks, tickRate);
   const unmodified = forwardTravel(r, ticks);
   const relativeTravel = unmodified * speed;
   const travel = relativeTravel + (relativeTravel + road) * movementBonus;

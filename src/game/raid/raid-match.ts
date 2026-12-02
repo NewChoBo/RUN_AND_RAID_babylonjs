@@ -75,7 +75,7 @@ import { LastAim } from './skills/last-aim.ts';
 import { createRaidRunnerRoster } from './session/raid-runner-roster.ts';
 import {
   RAID_HZ,
-  RAID_LEAP_TICKS,
+  raidLeapTicks,
   RAID_PING_VISIBLE_TICKS,
   RAID_RESPAWN_INVULNERABILITY_TICKS,
   RAID_TARGETS,
@@ -228,7 +228,7 @@ export class RaidMatch implements RaidView {
     return this.#projectiles.ended;
   }
   readonly #fields = new RaidFields((point, ticks) =>
-    this.#terrain ? point : raidGroundPointAfter(point, ticks),
+    this.#terrain ? point : raidGroundPointAfter(point, ticks, this.tickRate),
   );
   get actions(): readonly RaidAction[] {
     return this.#timeline.actions;
@@ -260,7 +260,7 @@ export class RaidMatch implements RaidView {
       finish: () => this.#finishCombatTick(),
     });
     this.rulesVersion = rulesVersion;
-    const { runners, runtimes } = createRaidRunnerRoster(hero, loadouts, statOverrides);
+    const { runners, runtimes } = createRaidRunnerRoster(hero, loadouts, statOverrides, tickRate);
     this.#runners = runners;
     this.#heroes = runtimes;
     this.#timeline = new RaidActionTimeline(runners, runtimes);
@@ -511,7 +511,7 @@ export class RaidMatch implements RaidView {
         !!this.#heroes[r.slot]!.events.resistsControl?.(r),
       height: raidRunnerHeight,
       groundPointAfter: (point, ticks) =>
-        this.#terrain ? point : raidGroundPointAfter(point, ticks),
+        this.#terrain ? point : raidGroundPointAfter(point, ticks, this.tickRate),
       groundAreaActive: (point, radius) =>
         this.#terrain
           ? distance(point, this.#terrain.bound(point)) <= radius
@@ -952,7 +952,7 @@ export class RaidMatch implements RaidView {
             );
         }
         if (++dash.elapsed === dash.ticks) this.#finishDash(r);
-      } else if (r.leap?.elapsed === RAID_LEAP_TICKS) {
+      } else if (r.leap?.elapsed === raidLeapTicks(this.tickRate)) {
         const { skill, from, to } = r.leap;
         r.leap = null;
         const center = this.#recordLanding(r, skill, r, raidPointFacing(from, to));

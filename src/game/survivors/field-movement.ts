@@ -13,9 +13,13 @@ export function boundSurvivalPoint({ x, z }: SurvivalPosition): SurvivalPosition
 }
 
 /** Move one tick along the field, preserving speed on diagonals and sliding at the edge. */
-export function moveSurvivor(position: SurvivalPosition, input: SurvivalPosition, speedScale = 1) {
+export function moveSurvivor(
+  position: SurvivalPosition,
+  input: SurvivalPosition,
+  speedScale = 1,
+  tickRate = SURVIVAL_TICK_RATE,
+) {
   const step =
-    (SURVIVAL_MOVE_SPEED * speedScale) /
-    (SURVIVAL_TICK_RATE * Math.max(1, Math.hypot(input.x, input.z)));
+    (SURVIVAL_MOVE_SPEED * speedScale) / (tickRate * Math.max(1, Math.hypot(input.x, input.z)));
   return boundSurvivalPoint({ x: position.x + input.x * step, z: position.z + input.z * step });
 }

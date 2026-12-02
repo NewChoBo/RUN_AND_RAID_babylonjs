@@ -133,6 +133,7 @@ export interface RaidPawn extends PawnState {
 }
 
 export interface Runner extends RaidPawn, RaidMovementInput, PawnAirState, SkillCooldowns {
+  readonly tickRate: number;
   readonly runLimitX: number;
   readonly [RAID_JUMP_BEHAVIOR]?: RaidJumpBehavior;
   trainingDummy?: true;

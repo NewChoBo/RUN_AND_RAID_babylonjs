@@ -62,7 +62,8 @@ export const RAID_RESPAWN_INVULNERABILITY_TICKS = Math.round(
   RAID_RESPAWN.protectionSeconds * RAID_HZ,
 );
 export const SKILL_COOLDOWNS = [150, 105, 210, 30] as const;
-export const RAID_LEAP_TICKS = 15;
+export const raidLeapTicks = (tickRate: number) => Math.round(0.5 * tickRate);
+export const RAID_LEAP_TICKS = raidLeapTicks(RAID_HZ);
 // Fixed chase-frame reference for road rows and runner limits. The body moves around it.
 export const WAGON = { x: 0, z: 10 } as const;
 export const RAID_TARGETS = ['wagon', 0, 1, 2, 3] as const;

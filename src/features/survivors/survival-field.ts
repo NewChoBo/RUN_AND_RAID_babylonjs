@@ -4,7 +4,7 @@ import { survivalText as t } from '#content/locales/survivors.ts';
 import { raidText } from '#content/locales/run-and-raid.ts';
 import { HERO_IDS, PRACTICE_HERO_IDS, heroKit } from '#game/heroes/hero-id.ts';
 import { uiText } from '#content/locales/ui.ts';
-import { SURVIVAL_TICK_RATE, type SurvivalPosition } from '#game/survivors/field-movement.ts';
+import { type SurvivalPosition } from '#game/survivors/field-movement.ts';
 import { skillAimKind } from '#game/combat/skill-input.ts';
 import {
   createHeroPractice,
@@ -464,7 +464,7 @@ function mountField(
           touchX + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'),
           -touchY + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown'),
         );
-        const blend = clock.advance(dt * SURVIVAL_TICK_RATE, active, () => {
+        const blend = clock.advance(dt * practice.match.tickRate, active, () => {
           previous = practice.position;
           previousHeight = practice.height;
           const aiming = Boolean(aimX || aimY);
@@ -486,7 +486,7 @@ function mountField(
         });
         const delta = { x: practice.position.x - previous.x, z: practice.position.z - previous.z };
         for (const { slot, button, art, countdown } of abilityButtons) {
-          const remaining = practice.runner.cooldowns[slot]! / SURVIVAL_TICK_RATE;
+          const remaining = practice.runner.cooldowns[slot]! / practice.match.tickRate;
           const unavailable = !canUseRaidSkill(practice.runner, slot);
           setSkillIcon(
             art,

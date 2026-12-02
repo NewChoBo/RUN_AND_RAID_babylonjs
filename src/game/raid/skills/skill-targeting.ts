@@ -2,7 +2,7 @@ import { unitDirection, type RaidDirection } from '../combat/projectiles/raid-pr
 import { attackArea, fieldHitDelay } from '../../combat/attack-rule.ts';
 import { measureSkill } from './skill-range.ts';
 import { areaTargets } from '../../combat/attack-area.ts';
-import { distance, RAID_LEAP_TICKS } from '../raid-rules.ts';
+import { distance, RAID_HZ, raidLeapTicks } from '../raid-rules.ts';
 import {
   limitRaidPlacement,
   planRaidDash,
@@ -36,9 +36,13 @@ export function resolveSkill(
   rawDirection?: RaidDirection,
 ) {
   const { kind, attack } = rule;
+  const tickRate = combat.self.tickRate ?? RAID_HZ;
+  const leapTicks = raidLeapTicks(tickRate);
   const terrain = combat.terrain?.();
   const bound = (point: RaidPoint, ticks: number) =>
-    terrain ? terrain.bound(point) : limitRaidPlacement(point, ticks, combat.self.runLimitX);
+    terrain
+      ? terrain.bound(point)
+      : limitRaidPlacement(point, ticks, combat.self.runLimitX, tickRate);
   const steering = usesSteering(rule);
   const area = attackArea(attack);
   const { range, radius } = measureSkill(rule, combat, skill);
@@ -126,7 +130,7 @@ export function resolveSkill(
   }
   const movement = resolved?.movement;
   const landing =
-    kind === 'leap' && point && status === 'ready' ? bound(point, RAID_LEAP_TICKS) : undefined;
+    kind === 'leap' && point && status === 'ready' ? bound(point, leapTicks) : undefined;
   const preview: RaidAim = {
     kind: skillAimKind(rule),
     status,
@@ -137,7 +141,8 @@ export function resolveSkill(
     distance: metres,
     target,
     landing,
-    landingImpact: landing && (terrain ? landing : raidGroundPointAfter(landing, RAID_LEAP_TICKS)),
+    landingImpact:
+      landing && (terrain ? landing : raidGroundPointAfter(landing, leapTicks, tickRate)),
     flight: attack.kind === 'projectile' ? attack.flight : undefined,
     dash: isDirectionalDash(rule)
       ? {

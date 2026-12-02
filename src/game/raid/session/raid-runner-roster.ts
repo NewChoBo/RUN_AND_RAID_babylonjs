@@ -15,7 +15,7 @@ import type { HeroStats, HeroView } from '../../heroes/hero-definition.ts';
 import type { RaidHero } from '../heroes/hero-id.ts';
 import { raidHeroJump } from '../heroes/hero-jump.ts';
 import { RAID_JUMP_BEHAVIOR } from '../movement/air-movement.ts';
-import { RAID_RUN_LIMIT_X } from '../raid-rules.ts';
+import { RAID_HZ, RAID_RUN_LIMIT_X } from '../raid-rules.ts';
 import type { Runner } from '../raid-view.ts';
 
 const emptyView: HeroView = Object.freeze({});
@@ -43,6 +43,7 @@ const makeRunner = (
   slot: number,
   view: () => HeroView,
   rageLoadout: RaidBattleLoadout,
+  tickRate: number,
   statOverrides?: Partial<HeroStats>,
 ): Runner => {
   const modifiers = draftModifiers(hero, rageLoadout);
@@ -59,6 +60,7 @@ const makeRunner = (
     },
     hero,
     slot,
+    tickRate,
     team: raidTeamOfSlot(slot),
     runLimitX: RAID_RUN_LIMIT_X,
     ...(jumpBehavior && { [RAID_JUMP_BEHAVIOR]: jumpBehavior }),
@@ -111,6 +113,7 @@ export function createRaidRunnerRoster(
   hero: RaidHero | readonly RaidHero[],
   loadouts: readonly RaidBattleLoadout[],
   statOverrides?: Readonly<Partial<Record<number, Partial<HeroStats>>>>,
+  tickRate = RAID_HZ,
 ) {
   const heroes =
     typeof hero === 'string'
@@ -128,6 +131,7 @@ export function createRaidRunnerRoster(
       slot,
       () => runtimes[slot]!.events.view ?? emptyView,
       battleLoadout(id, loadouts[slot]),
+      tickRate,
       statOverrides?.[slot],
     ),
   );
