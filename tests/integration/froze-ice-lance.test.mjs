@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
-import { lightningAffinity } from '../../src/game/raid/characters/jade/tuning.ts';
+import { lightningAffinity } from '../../src/game/heroes/jade/tuning.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { raidHomingShotPosition } from '../../src/game/raid/combat/projectiles/raid-homing-shots.ts';

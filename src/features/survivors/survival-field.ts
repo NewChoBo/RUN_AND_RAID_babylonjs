@@ -14,7 +14,7 @@ import {
 import { FixedTickStepper } from '#game/session/fixed-tick-stepper.ts';
 import { characterSkillIcon } from '#content/raid/catalogs/character-assets.ts';
 import { RAID_TOUCH } from '#content/raid/battle/controls.ts';
-import { longshotSkills } from '#game/raid/characters/longshot/skills.ts';
+import { longshotSkills } from '#game/heroes/longshot/skills.ts';
 import type { Skill } from '#game/raid/raid-view.ts';
 import {
   RaidAimPad,

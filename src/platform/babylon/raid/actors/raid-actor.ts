@@ -3,7 +3,7 @@ import {
   healthMeterPainter,
 } from '../../../../features/raid/combat-feedback/raid-health-meter.ts';
 import { isJetFiring } from '#game/raid/movement/jet-jump.ts';
-import { sacrificeRadius } from '#game/raid/characters/abyss/tuning.ts';
+import { sacrificeRadius } from '#game/heroes/abyss/tuning.ts';
 import { createSwordAfterimage, type WeaponSwing } from '../effects/raid-sword-afterimage.ts';
 import { heroKit } from '#game/raid/heroes/hero-id.ts';
 import {

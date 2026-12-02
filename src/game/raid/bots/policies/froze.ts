@@ -1,6 +1,6 @@
 import type { RaidBotPolicy } from '../raid-bot-policy.ts';
 import type { Skill } from '../../raid-view.ts';
-import { frozeTuning } from '../../characters/froze/tuning.ts';
+import { frozeTuning } from '../../../heroes/froze/tuning.ts';
 
 export const frozeBot: RaidBotPolicy = ({ runner, nearestDistance, distance }) => {
   const crystals = runner.heroView.iceCrystals;

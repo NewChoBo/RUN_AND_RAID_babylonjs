@@ -88,7 +88,7 @@ test('a revived runner keeps Ice Shield against a spell, rejects Ignite and shie
   assert.notEqual(flare.lastStrike, 0);
   archer.z = froze.z - 2;
   archer.rage = 100;
-  assert.ok(match.cast(3, 3, { dx: 0, dz: 1 }));
+  assert.ok(match.cast(3, 3, froze.slot));
   while (match.tick < froze.respawnInvulnerableUntil - 1) match.step();
   assert.equal(froze.hp, hp);
   assert.equal(froze.rage, 0);

@@ -1,0 +1,165 @@
+import { stats, crossSlash, lungeTicks, daggerReleaseTicks, daggerSpeed } from './tuning.ts';
+import { defineHero } from '../../raid/heroes/hero-definition.ts';
+
+import { projectile } from '../../raid/skills/skill-effects.ts';
+import type { HeroCombat, HeroEvents, Hit } from '../../raid/heroes/hero-definition.ts';
+import type { RaidPoint, RaidTarget, Skill } from '../../raid/raid-view.ts';
+import { distance, RAID_HZ } from '../../raid/raid-rules.ts';
+import { unitDirection } from '../../raid/combat/projectiles/raid-projectiles.ts';
+import { actionLocked, slow } from '../../raid/combat/raid-control.ts';
+import { noAttack } from '../../raid/skills/attack-rule.ts';
+import type { DirectAttack, DashStrike } from '../../raid/skills/attack-rule.ts';
+const lunge = {
+  kind: 'direct',
+  on: 'dashEnd',
+  contactRange: stats.reach,
+  hit: { powerScale: 3 },
+} as const satisfies DashStrike;
+const execution = {
+  kind: 'direct',
+  on: 'cast',
+  hit: { powerScale: 7, control: [slow(30, 50)] },
+} as const satisfies DirectAttack;
+
+export interface TrackingDagger extends RaidPoint {
+  target: RaidTarget;
+  height: number;
+  releaseTick: number;
+}
+
+class Swift implements HeroEvents {
+  readonly releaseSounds = {
+    basic: 'blade',
+    q: 'blade',
+    w: 'blade',
+    e: 'spark',
+    r: 'blade',
+  } as const;
+  readonly view = {
+    quarry: null as RaidTarget | null,
+    guardUntil: 0,
+    trackingDagger: null as TrackingDagger | null,
+  };
+  private quarryUntil = 0;
+  private vengeance = 0;
+  aimDagger(c: HeroCombat, target: RaidTarget) {
+    this.view.trackingDagger = {
+      x: c.self.x,
+      z: c.self.z,
+      height: c.height(c.self) + 1.2,
+      target,
+      releaseTick: c.tick() + daggerReleaseTicks,
+    };
+  }
+  onCast(c: HeroCombat, skill: Skill) {
+    if (skill !== 2 && this.view.trackingDagger && c.tick() < this.view.trackingDagger.releaseTick)
+      this.view.trackingDagger = null;
+  }
+  interruptCast(c: HeroCombat) {
+    const shot = this.view.trackingDagger;
+    if (!shot || c.tick() > shot.releaseTick) return;
+    this.view.trackingDagger = null;
+    return 2 as const;
+  }
+  onBeforeHits(c: HeroCombat) {
+    const dagger = this.view.trackingDagger;
+    if (!dagger) return;
+    const point = c.position(dagger.target, dagger);
+    if (!point || (c.tick() <= dagger.releaseTick && actionLocked(c.self))) {
+      this.view.trackingDagger = null;
+      return;
+    }
+    if (c.tick() <= dagger.releaseTick) {
+      dagger.x = c.self.x;
+      dagger.z = c.self.z;
+      dagger.height = c.height(c.self) + 1.2;
+      return;
+    }
+    const dx = point.x - dagger.x,
+      dz = point.z - dagger.z;
+    const dy = ('jumping' in point ? c.height(point) + 1 : 1.8) - dagger.height;
+    const gap = Math.hypot(dx, dy, dz);
+    const step = daggerSpeed / RAID_HZ;
+    if (gap <= step) {
+      c.strike(dagger.target, { powerScale: 1 }, 2, true);
+      this.view.trackingDagger = null;
+      return;
+    }
+    const fraction = step / gap;
+    dagger.x += dx * fraction;
+    dagger.z += dz * fraction;
+    dagger.height += dy * fraction;
+  }
+  onBasicAttack(combat: HeroCombat) {
+    const { hp, basicAttack, cooldown } = combat.stats;
+    this.vengeance += 4 * Math.floor((10 * (hp - combat.self.hp)) / hp);
+    let amount = basicAttack;
+    if (this.vengeance >= 100) {
+      amount *= 2;
+      this.vengeance -= 100;
+    }
+    const target = this.view.quarry !== null && combat.position(this.view.quarry);
+    const haste =
+      target && this.quarryUntil > combat.tick()
+        ? Math.max(0, 1.05 - 0.105 * Math.max(0, distance(combat.self, target) - 1))
+        : 0;
+    return { amount, cooldown: Math.ceil(cooldown / (1 + haste)) };
+  }
+  onIncomingHit(combat: HeroCombat) {
+    return this.view.guardUntil > combat.tick();
+  }
+  onOutgoingHit(combat: HeroCombat, hit: Hit) {
+    if (!combat.self.respawn && hit.skill === 2) {
+      this.view.quarry = hit.target;
+      this.quarryUntil = combat.tick() + 5 * RAID_HZ;
+    }
+    return hit.amount;
+  }
+  onTickEnd(combat: HeroCombat) {
+    if (this.view.trackingDagger && !combat.position(this.view.trackingDagger.target))
+      this.view.trackingDagger = null;
+    if (
+      this.view.quarry !== null &&
+      (this.quarryUntil <= combat.tick() || !combat.position(this.view.quarry))
+    )
+      this.view.quarry = null;
+  }
+}
+export const swift = defineHero(stats, () => new Swift(), [
+  projectile(crossSlash, { powerScale: 2, control: [slow(30, 20)] }),
+  {
+    kind: 'target',
+    range: 12,
+    attack: lunge,
+    movement: {
+      kind: 'dash',
+      plan(combat, { point }) {
+        const d = unitDirection(point.x - combat.self.x, point.z - combat.self.z);
+        const gap = Math.min(distance(combat.self, point), 0.85);
+        return {
+          point: { x: point.x - (d?.dx ?? 0) * gap, z: point.z - (d?.dz ?? 1) * gap },
+          ticks: lungeTicks,
+        };
+      },
+    },
+  },
+  {
+    kind: 'target',
+    range: 12,
+    attack: noAttack,
+    apply(c, cast, state) {
+      if (c.self.hero === 'swift') state.aimDagger(c, cast.target);
+      else c.strike(cast.target, { powerScale: 1 }, cast.skill, true);
+      c.record(cast.skill, cast.point);
+    },
+  },
+  {
+    kind: 'target',
+    range: 8,
+    attack: execution,
+    movement: { kind: 'blink', plan: (_combat, { point }) => ({ x: point.x, z: point.z - 1.1 }) },
+    apply(combat, _cast, state) {
+      state.view.guardUntil = combat.tick() + 8;
+    },
+  },
+]);

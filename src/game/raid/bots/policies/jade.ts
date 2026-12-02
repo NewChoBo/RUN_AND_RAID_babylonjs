@@ -1,7 +1,7 @@
 import { wagonContact } from '../../arena/wagon.ts';
 import type { RaidBotPolicy } from '../raid-bot-policy.ts';
 import { distance } from '../../raid-rules.ts';
-import { dischargeRadius, ultimateReach } from '../../characters/jade/tuning.ts';
+import { dischargeRadius, ultimateReach } from '../../../heroes/jade/tuning.ts';
 
 export const jadeBot: RaidBotPolicy = ({
   runner,

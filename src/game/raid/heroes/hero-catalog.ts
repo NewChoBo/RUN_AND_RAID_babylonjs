@@ -5,49 +5,20 @@ import type { RaidEquipmentModifiers } from '#content/raid/draft/equipment.ts';
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import { actionLocked } from '../combat/raid-control.ts';
 import type { RaidHeroDefinition, HeroStats } from './hero-definition.ts';
-import { heroKit, type HeroKit, type RaidHero } from './hero-id.ts';
+import type { RaidHero } from './hero-id.ts';
+import { loadHeroDefinition } from '../../heroes/hero-kit-loader.ts';
 import type { Skill, RaidRunner } from '../raid-view.ts';
 import { skillAimKind } from '../../combat/skill-input.ts';
 import { RAID_RULES_VERSION } from '../raid-version.ts';
-const kitLoaders: { [K in HeroKit]: () => Promise<Record<K, RaidHeroDefinition>> } = {
-  hammer: () => import('../characters/hammer/hammer.ts'),
-  abyss: () => import('../characters/abyss/abyss.ts'),
-  longshot: () => import('../characters/longshot/longshot.ts'),
-  jade: () => import('../characters/jade/jade.ts'),
-  rend: () => import('../characters/rend/rend.ts'),
-  bastion: () => import('../characters/bastion/bastion.ts'),
-  rime: () => import('../characters/rime/rime.ts'),
-  rildin: () => import('../characters/rildin/rildin.ts'),
-  kaiken: () => import('../characters/kaiken/kaiken.ts'),
-  swift: () => import('../characters/swift/swift.ts'),
-  kali: () => import('../characters/kali/kali.ts'),
-  drizz: () => import('../characters/drizz/drizz.ts'),
-  alice: () => import('../characters/alice/alice.ts'),
-  flare: () => import('../characters/flare/flare.ts'),
-  froze: () => import('../characters/froze/froze.ts'),
-  theresa: () => import('../characters/theresa/theresa.ts'),
-  hof: () => import('../characters/hof/hof.ts'),
-  vallet: () => import('../characters/vallet/vallet.ts'),
-  freesia: () => import('../characters/freesia/freesia.ts'),
-  magnus: () => import('../characters/magnus/magnus.ts'),
-};
-
 export const heroCatalog: Partial<Record<RaidHero, RaidHeroDefinition>> = {};
 export const HEROES: Partial<Record<RaidHero, HeroStats>> = {};
-
-async function loadKit<K extends HeroKit>(kit: K) {
-  return (await kitLoaders[kit]())[kit];
-}
 
 /** Resolve definitions before constructing a match. Each match still creates its own hero state. */
 export async function loadRaidHeroes(heroes: readonly RaidHero[]) {
   await Promise.all(
     [...new Set(heroes)].map(async (hero) => {
       if (heroCatalog[hero]) return;
-      const definition =
-        hero === 'dwight'
-          ? (await import('../characters/abyss/abyss.ts')).archiveAbyss
-          : await loadKit(heroKit(hero));
+      const definition = await loadHeroDefinition(hero);
       heroCatalog[hero] = definition;
       HEROES[hero] = definition.stats;
     }),

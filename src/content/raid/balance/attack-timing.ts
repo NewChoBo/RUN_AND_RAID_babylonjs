@@ -1,6 +1,6 @@
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import type { Skill } from '#game/raid/raid-view.ts';
-import { frozeTuning } from '#game/raid/characters/froze/tuning.ts';
+import { frozeTuning } from '#game/heroes/froze/tuning.ts';
 
 /** Contact and release frames measured in the battle GLBs, authored at 30 fps. */
 export const attackTiming = {

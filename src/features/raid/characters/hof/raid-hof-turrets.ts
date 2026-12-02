@@ -18,7 +18,7 @@ import {
   hofTurretView,
   type HofTurretShot,
   type TurretSlot,
-} from '#game/raid/characters/hof/hof-turret-view.ts';
+} from '#game/heroes/hof/hof-turret-view.ts';
 import type { RaidView, Team } from '#game/raid/raid-view.ts';
 import { raidMaterial } from '../../../../platform/babylon/raid/effects/raid-material.ts';
 import { bindHofBarrel } from './raid-hof-barrel.ts';

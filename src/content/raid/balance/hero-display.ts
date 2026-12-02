@@ -6,21 +6,16 @@ import {
 } from '#game/raid/heroes/hero-id.ts';
 import type { Skill } from '#game/raid/raid-view.ts';
 import { SKILL_COOLDOWNS } from '#game/raid/raid-rules.ts';
-import { stats as bastion } from '#game/raid/characters/bastion/tuning.ts';
-import { stats as rend } from '#game/raid/characters/rend/tuning.ts';
-import { stats as rime } from '#game/raid/characters/rime/tuning.ts';
-import { frozeTuning } from '#game/raid/characters/froze/tuning.ts';
-import { hammerTuning } from '#game/raid/characters/hammer/tuning.ts';
-import { hofTuning } from '#game/raid/characters/hof/tuning.ts';
-import { shadow } from '#game/raid/characters/kali/tuning.ts';
-import { crescent, fullMoon, risingMoon } from '#game/raid/characters/kaiken/tuning.ts';
-import {
-  scatter,
-  arrowRain,
-  rollingShot,
-  piercing,
-} from '#game/raid/characters/longshot/tuning.ts';
-import { advance } from '#game/raid/characters/rildin/tuning.ts';
+import { stats as bastion } from '#game/heroes/bastion/tuning.ts';
+import { stats as rend } from '#game/heroes/rend/tuning.ts';
+import { stats as rime } from '#game/heroes/rime/tuning.ts';
+import { frozeTuning } from '#game/heroes/froze/tuning.ts';
+import { hammerTuning } from '#game/heroes/hammer/tuning.ts';
+import { hofTuning } from '#game/heroes/hof/tuning.ts';
+import { shadow } from '#game/heroes/kali/tuning.ts';
+import { crescent, fullMoon, risingMoon } from '#game/heroes/kaiken/tuning.ts';
+import { scatter, arrowRain, rollingShot, piercing } from '#game/heroes/longshot/tuning.ts';
+import { advance } from '#game/heroes/rildin/tuning.ts';
 import { chartStats, freesiaStats, magnusStats, raidAdjustedBasicStats } from './base-stats.ts';
 import { magnusUltimateCooldown, matchedCooldownTicks } from './skill-cooldowns.ts';
 import type { RaidBattleLoadout } from '../draft/draft-loadout.ts';

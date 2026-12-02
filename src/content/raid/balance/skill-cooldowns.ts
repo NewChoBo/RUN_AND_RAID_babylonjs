@@ -1,7 +1,7 @@
 import { heroKit, type RaidHero } from '#game/raid/heroes/hero-id.ts';
 import type { Skill } from '#game/raid/raid-view.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
-import { frozeTuning } from '#game/raid/characters/froze/tuning.ts';
+import { frozeTuning } from '#game/heroes/froze/tuning.ts';
 import type { RaidEquipmentModifiers } from '../draft/equipment.ts';
 
 export const magnusUltimateCooldown = 5.5 * RAID_HZ;

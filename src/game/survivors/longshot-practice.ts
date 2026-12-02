@@ -1,5 +1,5 @@
-import { longshotSkills } from '../raid/characters/longshot/skills.ts';
-import { rollingShot } from '../raid/characters/longshot/tuning.ts';
+import { longshotSkills } from '../heroes/longshot/skills.ts';
+import { rollingShot } from '../heroes/longshot/tuning.ts';
 import { usesSteering } from '../combat/skill-input.ts';
 import { sweptEllipseContact } from '../combat/projectile-contact.ts';
 import { aerialTravelFraction } from '../pawn/aerial-dash.ts';

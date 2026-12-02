@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hofTurretView } from '../../src/game/raid/characters/hof/hof-turret-view.ts';
+import { hofTurretView } from '../../src/game/heroes/hof/hof-turret-view.ts';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { RaidDeployables } from '../../src/game/raid/combat/raid-deployables.ts';
 import { heroCatalog } from '../../src/game/raid/heroes/hero-catalog.ts';

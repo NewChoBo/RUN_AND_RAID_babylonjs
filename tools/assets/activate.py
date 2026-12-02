@@ -32,7 +32,7 @@ def write_glb_json(data, model):
 
 
 def activate(hero, path):
-    ids = re.findall(r"'([a-z0-9-]+)'", (ROOT/"src/game/raid/heroes/hero-id.ts").read_text("utf8"))
+    ids = re.findall(r"'([a-z0-9-]+)'", (ROOT/"src/game/heroes/hero-id.ts").read_text("utf8"))
     if hero not in ids:
         raise ValueError("Unknown playable hero")
     data = path.read_bytes()

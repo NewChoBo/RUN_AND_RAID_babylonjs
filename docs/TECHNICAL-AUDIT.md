@@ -4,7 +4,7 @@
 
 ## 1. 원작 주자별 전투 수치와 FX
 
-해머 R은 사거리 10m, 피해 계수 7, 기절 45틱, 폭발 반경 6m를 스킬 코드 안에서 정의한다. 호프의 포탑별 사거리 20·16·14m, 피해와 둔화, 폭파 중첩 계수도 실행 코드에 있다. 공용 FX는 많은 스킬에 궁극기 1.75와 평타 0.65의 강도를 일괄 적용한다. 해머와 호프부터 프로즈의 형식으로 수치를 옮기고, 단위와 원작 근거를 남긴다. [해머 R](../src/game/raid/characters/hammer/hammer.ts#L47) · [호프 포탑](../src/game/raid/characters/hof/hof.ts#L16) · [공용 FX](../src/platform/babylon/raid/effects/raid-effects.ts#L279)
+해머 R은 사거리 10m, 피해 계수 7, 기절 45틱, 폭발 반경 6m를 스킬 코드 안에서 정의한다. 호프의 포탑별 사거리 20·16·14m, 피해와 둔화, 폭파 중첩 계수도 실행 코드에 있다. 공용 FX는 많은 스킬에 궁극기 1.75와 평타 0.65의 강도를 일괄 적용한다. 해머와 호프부터 프로즈의 형식으로 수치를 옮기고, 단위와 원작 근거를 남긴다. [해머 R](../src/game/heroes/hammer/hammer.ts#L47) · [호프 포탑](../src/game/heroes/hof/hof.ts#L16) · [공용 FX](../src/platform/babylon/raid/effects/raid-effects.ts#L279)
 
 ## 2. 규칙 버전별 리플레이 기준
 

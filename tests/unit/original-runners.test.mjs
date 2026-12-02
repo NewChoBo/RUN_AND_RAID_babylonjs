@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
-import { lightningAffinity } from '../../src/game/raid/characters/jade/tuning.ts';
+import { lightningAffinity } from '../../src/game/heroes/jade/tuning.ts';
 import { raidSkillCooldown } from '../../src/game/raid/heroes/hero-catalog.ts';
 import { originalCooldownSeconds } from '../../src/content/raid/balance/skill-cooldowns.ts';
 import { RaidMatch, HEROES, ROUND_TICKS, RAID_HZ } from '../../src/game/raid/raid-match.ts';
@@ -87,7 +87,7 @@ test('Piercing Shot deals half the previous damage after each target', () => {
   second.z = 7;
   const hp = [first.hp, second.hp];
   caster.rage = 100;
-  assert.ok(m.cast(0, 3, { dx: 0, dz: 1 }));
+  assert.ok(m.cast(0, 3, first.slot));
   advance(m, 45);
   assert.deepEqual(
     [hp[0] - first.hp, hp[1] - second.hp],

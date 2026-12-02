@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hofTurretView } from '../../src/game/raid/characters/hof/hof-turret-view.ts';
+import { hofTurretView } from '../../src/game/heroes/hof/hof-turret-view.ts';
 import {
   RaidMatch,
   HEROES,
@@ -18,7 +18,7 @@ import {
   WAGON_HP,
 } from '../../src/game/raid/raid-match.ts';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
-import { lightningAffinity } from '../../src/game/raid/characters/jade/tuning.ts';
+import { lightningAffinity } from '../../src/game/heroes/jade/tuning.ts';
 import { raidRageDamageToFull, raidRageGain } from '../../src/content/raid/balance/rage.ts';
 import { driveRaidBots } from '../../src/game/raid/bots/raid-bots.ts';
 import {
@@ -30,7 +30,7 @@ import { RAID_FRONT_Z, RAID_REAR_Z } from '../../src/game/raid/movement/runner-m
 import { distance, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { wagonContact, wagonCenter, wagonSectorContact } from '../../src/game/raid/arena/wagon.ts';
 import { RAID_BASIC_HALF_ANGLE } from '../../src/game/raid/movement/raid-sight.ts';
-import { chainSlash } from '../../src/game/raid/characters/rildin/tuning.ts';
+import { chainSlash } from '../../src/game/heroes/rildin/tuning.ts';
 import { createRaidFeature } from '../../src/game/raid/session/raid-feature.ts';
 import { GameSession } from '../../src/game/session/game-session.ts';
 

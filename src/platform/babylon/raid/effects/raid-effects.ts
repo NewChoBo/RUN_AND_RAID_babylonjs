@@ -1,6 +1,6 @@
 import { actionLocked } from '#game/raid/combat/raid-control.ts';
 import { attackTiming } from '#content/raid/balance/attack-timing.ts';
-import { fullMoon } from '#game/raid/characters/kaiken/tuning.ts';
+import { fullMoon } from '#game/heroes/kaiken/tuning.ts';
 import { heroKit, type HeroKit } from '#game/raid/heroes/hero-id.ts';
 import { raidAttackEffect, type RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
 import type { Team } from '#game/raid/raid-view.ts';

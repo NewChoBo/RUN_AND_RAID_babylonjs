@@ -221,7 +221,7 @@ test('Steadfast adds armor per living rival within six metres and excludes the w
     Object.assign(partner, { x: partnerX, z: 6, respawn: knockedOut ? 150 : 0 });
     jade.x = -5;
     const health = hammer.hp;
-    assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
+    assert.ok(match.cast(0, 3, hammer.slot));
     while (health === hammer.hp && match.tick < 55) match.step();
     return health - hammer.hp;
   }

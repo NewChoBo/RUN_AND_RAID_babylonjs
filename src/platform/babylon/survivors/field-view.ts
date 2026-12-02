@@ -21,8 +21,8 @@ import {
   SURVIVAL_TICK_RATE,
   type SurvivalPosition,
 } from '#game/survivors/field-movement.ts';
-import { rollingShot } from '#game/raid/characters/longshot/tuning.ts';
-import { longshotSkills } from '#game/raid/characters/longshot/skills.ts';
+import { rollingShot } from '#game/heroes/longshot/tuning.ts';
+import { longshotSkills } from '#game/heroes/longshot/skills.ts';
 import { createRaidAimGuide } from '../../../features/raid/aim/raid-aim-guide.ts';
 import { pickRaidGroundAim } from '../../../features/raid/aim/raid-ground-aim.ts';
 import {

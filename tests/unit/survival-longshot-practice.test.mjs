@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { LongshotPractice } from '#game/survivors/longshot-practice.ts';
 import { skillAimKind } from '#game/combat/skill-input.ts';
-import { longshotSkills } from '#game/raid/characters/longshot/skills.ts';
+import { longshotSkills } from '#game/heroes/longshot/skills.ts';
 
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
 const advance = (practice, count, input = idle) => {

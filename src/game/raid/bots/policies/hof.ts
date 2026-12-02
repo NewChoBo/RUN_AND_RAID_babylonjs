@@ -1,8 +1,8 @@
 import { wagonContact } from '../../arena/wagon.ts';
 import type { RaidBotPolicy } from '../raid-bot-policy.ts';
 import { distance } from '../../raid-rules.ts';
-import { hofTurretView } from '../../characters/hof/hof-turret-view.ts';
-import { hofTuning } from '../../characters/hof/tuning.ts';
+import { hofTurretView } from '../../../heroes/hof/hof-turret-view.ts';
+import { hofTuning } from '../../../heroes/hof/tuning.ts';
 
 export const hofBot: RaidBotPolicy = ({ runner, runners, tick, distance: gap, openingRange }) => {
   const turrets = hofTurretView(runner.heroView)?.turrets ?? [];
