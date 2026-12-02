@@ -7,11 +7,11 @@ import {
   Texture,
   type Scene,
 } from '@babylonjs/core';
-import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { wagonContact } from '#game/raid/arena/wagon.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
-import { raidVisualRunnerPosition } from '../arena/raid-ending-view.ts';
+import { raidVisualRunnerPosition } from '../raid/arena/raid-ending-view.ts';
 import type { RaidView } from '#game/raid/raid-view.ts';
+import type { FxActorPosition, FxObjectiveContact } from './effect-space.ts';
 
 export function createFlameMaterial(scene: Scene) {
   const size = 64;
@@ -60,7 +60,13 @@ export function createFlame(scene: Scene, name: string, material: StandardMateri
 }
 
 /** The flames belong to the marked target and brighten on the scheduled damage tick. */
-export function createIgnitionFx(scene: Scene, material: StandardMaterial) {
+export function createIgnitionFx(
+  scene: Scene,
+  material: StandardMaterial,
+  actorPosition: FxActorPosition = raidVisualRunnerPosition,
+  objectiveContact: FxObjectiveContact = (target, from, tick) =>
+    target === 'wagon' ? wagonContact(from, tick) : undefined,
+) {
   const pool: Mesh[][] = [];
   function cluster() {
     return Array.from({ length: 5 }, () => createFlame(scene, 'ignite flame', material));
@@ -76,10 +82,11 @@ export function createIgnitionFx(scene: Scene, material: StandardMaterial) {
         const target = typeof burn.target === 'number' ? view.runners[burn.target] : undefined;
         if (target?.respawn) continue;
         const center = target
-          ? raidVisualRunnerPosition(target, subtick, roadTick < view.tick + subtick)
-          : wagonContact(caster, roadTick);
+          ? actorPosition(target, subtick, roadTick < view.tick + subtick)
+          : objectiveContact(burn.target, caster, roadTick);
+        if (!center) continue;
         const floor = target ? raidRunnerHeight(target, subtick) : 1.4;
-        const age = view.tick + subtick - (burn.next - RAID_HZ);
+        const age = view.tick + subtick - (burn.next - caster.tickRate);
         const pulse = Math.exp(-Math.max(0, age) / 5);
         const flames = (pool[used] ??= cluster());
         used++;

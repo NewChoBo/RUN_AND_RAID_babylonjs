@@ -12,7 +12,7 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
 import { ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
-import { createSwordAfterimage } from '../../src/platform/babylon/raid/effects/raid-sword-afterimage.ts';
+import { createSwordAfterimage } from '../../src/platform/babylon/effects/sword-afterimage.ts';
 
 test('sweeps round between measured poses while thrusts, stops and reversals stay on their line', async (t) => {
   const engine = new NullEngine();

@@ -1,7 +1,8 @@
-import { raidAttackEffect } from '#content/raid/balance/attack-effects.ts';
+import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import type { CombatSoundId } from '#content/combat/sound-assets.ts';
 import { actionLocked } from './crowd-control.ts';
-import type { SkillInfo } from './skill-rule.ts';
+import type { CombatSkillDefinition } from './skill-rule.ts';
+import { skillAimKind } from './skill-input.ts';
 import type { HeroCombat, HeroRuntime } from '../heroes/hero-definition.ts';
 import { raidRunnerHeight } from '../raid/movement/runner-motion.ts';
 import { areaRadius } from './attack-area.ts';
@@ -52,12 +53,12 @@ export class CombatActionTimeline {
   readonly #runners: readonly Runner[];
   readonly #heroes: readonly HeroRuntime[];
 
-  readonly #skill: (runner: Runner, slot: Skill) => SkillInfo;
+  readonly #skill: (runner: Runner, slot: Skill) => CombatSkillDefinition;
 
   constructor(
     runners: readonly Runner[],
     heroes: readonly HeroRuntime[],
-    skill: (runner: Runner, slot: Skill) => SkillInfo,
+    skill: (runner: Runner, slot: Skill) => CombatSkillDefinition,
   ) {
     this.#skill = skill;
     this.#runners = runners;
@@ -131,10 +132,15 @@ export class CombatActionTimeline {
     const attack = rule?.attack;
     const fieldDelay =
       attack?.kind === 'field' ? raidTicksAtRate(attack.hitDelayTicks ?? 0, combat.tickRate) : 0;
+    const fieldPulse =
+      attack?.kind === 'field' && attack.pulse
+        ? raidTicksAtRate(attack.pulse.intervalTicks, combat.tickRate)
+        : undefined;
     const castArea = attack?.kind === 'area' && attack.on === 'cast';
     const area =
       attack &&
       (castArea || phase !== 'dash') &&
+      !(attack.kind === 'none' && attack.areaCenter) &&
       !(attack.kind === 'area' && attack.on === 'counter')
         ? attackArea(attack)
         : undefined;
@@ -144,11 +150,19 @@ export class CombatActionTimeline {
       slot: r.slot,
       hero: r.hero,
       skill,
-      visual: raidAttackEffect(r.hero, skill, {
-        stage: 'cast',
-        allied: (rule?.kind === 'ward' || rule?.kind === 'target') && target?.team === r.team,
-        shieldMode: r.heroView.shieldMode,
-      }).visual,
+      visual: rule
+        ? rule.effect({
+            stage: 'cast',
+            allied: (rule.kind === 'ward' || rule.kind === 'target') && target?.team === r.team,
+            shieldMode: r.heroView.shieldMode,
+          }).visual
+        : combatAttackEffect(r.hero, 'basic').visual,
+      ...(rule && {
+        skillId: rule.id,
+        fx: rule.fx,
+        aimKind: skillAimKind(rule),
+        attackKind: rule.attack.kind,
+      }),
       sound: {
         clip: this.#heroes[r.slot]!.events.releaseSounds?.[releaseSoundKeys[skill]] ?? 'blade',
         tick:
@@ -159,10 +173,12 @@ export class CombatActionTimeline {
       },
       phase,
       ...(fieldDelay && { fieldImpactTick: tick + fieldDelay }),
-      fieldTicks:
-        attack?.kind === 'field' && attack.pulse
-          ? raidTicksAtRate(attack.pulse.intervalTicks, combat.tickRate) * attack.pulse.count
-          : undefined,
+      ...(attack?.kind === 'field' &&
+        attack.pulse &&
+        fieldPulse !== undefined && {
+          fieldPulse,
+          fieldTicks: fieldPulse * attack.pulse.count,
+        }),
       ...detail,
       from: { x: r.x, z: r.z },
       footprint: area

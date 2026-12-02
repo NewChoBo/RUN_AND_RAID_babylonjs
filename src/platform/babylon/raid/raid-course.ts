@@ -17,12 +17,6 @@ import { raidHasWagon, type RaidHealthChange } from '#game/raid/raid-view.ts';
 import { createRaidActor } from './actors/raid-actor.ts';
 import { createRaidTrainingDummy } from '../../../features/raid/training/raid-training-dummy.ts';
 import { createRaidTrainingGallery } from '../../../features/raid/training/raid-training-gallery.ts';
-import { createQuarryMarks } from '../../../features/raid/characters/swift/raid-quarry-mark.ts';
-import { createRaidHealingEffects } from '../../../features/raid/combat-feedback/raid-healing-effects.ts';
-import { createRaidFrozeEffects } from '../../../features/raid/characters/froze/raid-froze-effects.ts';
-import { createRaidHammerThrow } from '../../../features/raid/characters/hammer/raid-hammer-throw.ts';
-import { createRaidJadeOrb } from '../../../features/raid/characters/jade/raid-jade-orb.ts';
-import { createRaidStatusEffects } from '../../../features/raid/combat-feedback/raid-status-effects.ts';
 import { createRaidTeamPings } from '../../../features/raid/ping/raid-team-pings.ts';
 import { createRunnerBearings } from '../../../features/raid/battle/raid-runner-bearings.ts';
 import { RAID_RUNNER_SCALE } from './actors/hero-appearance.ts';
@@ -46,7 +40,7 @@ import { raidAimFacing } from '#game/raid/movement/raid-facing.ts';
 import { pickRaidGroundAim } from '../../../features/raid/aim/raid-ground-aim.ts';
 import { createRaidCauseway } from './arena/raid-causeway.ts';
 import { createRaidHorizon } from './arena/raid-horizon.ts';
-import { wagonCenter } from '#game/raid/arena/wagon.ts';
+import { wagonCenter, wagonContact } from '#game/raid/arena/wagon.ts';
 import {
   RAID_BASIC_HALF_ANGLE,
   RAID_CAMERA,
@@ -137,19 +131,20 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   shadowMat.alpha = 0.55;
   const actors = new Map<RaidHero, ReturnType<typeof createRaidActor>>();
   const activeActors: ReturnType<typeof createRaidActor>[] = [];
-  const drawJadeOrb = createRaidJadeOrb(scene);
   const effects = createCombatEffects(scene, {
     hasBladeTrail: (hero) => actors.get(hero)?.hasBladeTrail ?? false,
     shoulders: (hero) => actors.get(hero)?.dashShoulders,
     groundPointAfter: raidGroundPointAfter,
+    actorPosition: raidVisualRunnerPosition,
+    rigFor: (slot) => activeActors[slot]?.facingNode,
+    barHeight,
+    objectiveContact: (target, from, tick) =>
+      target === 'wagon' ? wagonContact(from, tick) : undefined,
+    objectiveMark: (target, tick) =>
+      target === 'wagon' ? { ...wagonCenter(tick), height: 4.3 } : undefined,
   });
   const drawCounter = createRaidCounterVisual(scene);
   const drawTeamPings = createRaidTeamPings(scene);
-  const drawQuarryMarks = createQuarryMarks(scene);
-  const drawHealing = createRaidHealingEffects(scene);
-  const drawFroze = createRaidFrozeEffects(scene);
-  const drawHammer = createRaidHammerThrow(scene, (slot) => activeActors[slot]?.facingNode);
-  const drawStatus = createRaidStatusEffects(scene);
   const localRing = raidMaterial(scene, 'local runner ring', '#94bd42', 1);
   localRing.disableLighting = true;
   const drawRunnerBearings = createRunnerBearings(scene);
@@ -324,13 +319,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
         r.slot === slot && !match.result ? localRing : undefined,
       );
     }
-    effects(view, subtick, outfits, localTeam, reducedMotion.matches, roadTick);
-    drawJadeOrb(view, positions, subtick);
-    drawQuarryMarks(view, positions, subtick, barHeight);
-    drawHealing(view, positions, subtick, localTeam, barHeight, reducedMotion.matches, roadTick);
-    drawFroze(view, positions, subtick, localTeam, reducedMotion.matches);
-    drawHammer(view, subtick, reducedMotion.matches);
-    drawStatus(view, positions, subtick, localTeam, barHeight, reducedMotion.matches);
+    effects(view, subtick, outfits, localTeam, reducedMotion.matches, roadTick, positions);
     drawTeamPings(view, positions, subtick, slot, barHeight, carriage, wagon.markerHeight);
     const hazard = view.hazard;
     drawCounter(hazard, subtick, ending ? 0 : subtick, reducedMotion.matches);

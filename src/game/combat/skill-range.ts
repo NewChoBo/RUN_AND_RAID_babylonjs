@@ -8,6 +8,7 @@ export interface SkillRange {
   /** Maximum input or travel distance, and horizontal impact radius, in metres. */
   readonly range: number;
   readonly radius: number;
+  readonly areaCenter?: 'volleyImpact' | 'deployment';
 }
 
 export function measureSkill(rule: SkillInfo, combat: CombatRead, slot: Skill): SkillRange {
@@ -22,5 +23,10 @@ export function measureSkill(rule: SkillInfo, combat: CombatRead, slot: Skill): 
       range: attack.flight.reach,
       radius: attack.splashRadius ?? radius,
     };
-  return { range: !recast && 'range' in rule ? (rule.range ?? radius) : radius, radius };
+  const areaCenter = attack.kind === 'none' ? attack.areaCenter : undefined;
+  return {
+    range: !recast && 'range' in rule ? (rule.range ?? radius) : areaCenter ? 0 : radius,
+    radius,
+    ...(areaCenter && { areaCenter }),
+  };
 }

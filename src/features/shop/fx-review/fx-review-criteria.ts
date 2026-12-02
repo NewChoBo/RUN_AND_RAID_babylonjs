@@ -1,4 +1,4 @@
-import type { RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
+import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
 
 export const fxCriteria = [
   ['무기·속성별 피격', '평타와 스킬을 구분하고 접촉 위치, 섬광, 타격음, 피격 자세를 확인합니다.'],
@@ -185,7 +185,7 @@ export const conditionLabels: Readonly<Record<string, string>> = {
   displacement: '강제 이동',
 };
 
-export const impactLabels: Record<RaidAttackVisual, string> = {
+export const impactLabels: Record<CombatAttackVisual, string> = {
   physical: '무기 피격',
   magic: '마법 피격',
   fire: '화염 피격',

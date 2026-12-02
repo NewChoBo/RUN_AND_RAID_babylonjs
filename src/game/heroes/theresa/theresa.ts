@@ -13,6 +13,7 @@ import type { RaidRunner, Skill } from '../../raid/raid-view.ts';
 import type { HeroSkill } from '../../combat/skill-rule.ts';
 
 const holyArmor = { radius: 12, magicResistance: 8 } as const;
+const healingAuraArea = { kind: 'circle', radius: 6 } as const;
 
 class Theresa implements HeroEvents {
   readonly releaseSounds = {
@@ -31,8 +32,9 @@ class Theresa implements HeroEvents {
   onBeforeHits(c: HeroCombat) {
     const aura = this.healingAura;
     if (aura?.ticks && --aura.ticks % RAID_HZ === 0) {
-      for (const ally of c.allies(c.self, 6)) if (ally !== c.self.slot) c.heal(ally, c.stats.power);
-      for (const enemy of c.damageTargets(c.self, 6))
+      for (const ally of c.allies(c.self, healingAuraArea.radius))
+        if (ally !== c.self.slot) c.heal(ally, c.stats.power);
+      for (const enemy of c.damageTargets(c.self, healingAuraArea.radius))
         c.strike(enemy, { powerScale: 1.5, recurring: true }, aura.skill);
     }
   }
@@ -62,7 +64,7 @@ const shieldCharge = {
   },
 } satisfies HeroSkill<unknown, 'target'>;
 
-export const theresa = defineHero({
+export const theresa = defineHero('theresa', {
   stats: { ...chartStats.theresa, power: 10, radius: 3 },
   create: () => new Theresa(),
   skills: {
@@ -70,7 +72,8 @@ export const theresa = defineHero({
       kind: 'pulse',
       attack: { kind: 'none', area: { kind: 'circle', radius: 6 } },
       apply(c, cast) {
-        for (const ally of c.allies(c.self, 6)) c.heal(ally, ally === c.self.slot ? 28 : 14);
+        for (const ally of c.allies(cast.point, cast.radius))
+          c.heal(ally, ally === c.self.slot ? 28 : 14);
         c.record(cast.skill, c.self, 'ground');
       },
     },
@@ -78,7 +81,7 @@ export const theresa = defineHero({
     e: sweep({ powerScale: 3, forcedMotion: { kind: CombatEffectKind.KnockUp, ticks: RAID_HZ } }),
     r: {
       kind: 'pulse',
-      attack: { kind: 'none', area: { kind: 'circle', radius: 6 } },
+      attack: { kind: 'none', area: healingAuraArea },
       apply(c, cast, state) {
         state.healingAura = { skill: cast.skill, ticks: 5 * RAID_HZ };
         c.record(cast.skill, c.self, 'ground');

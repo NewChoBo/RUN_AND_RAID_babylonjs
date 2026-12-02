@@ -15,8 +15,8 @@ import { raidHomingShotPosition } from '#game/raid/combat/projectiles/raid-homin
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { RaidPoint, RaidRunner, Team } from '#game/raid/raid-view.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
-import { createFlightLights } from '../../../../platform/babylon/raid/effects/raid-flight-lights.ts';
-import { raidLightMaterial } from '../../../../platform/babylon/raid/effects/raid-light-sprite.ts';
+import { createFlightLights } from '../../../../platform/babylon/effects/flight-lights.ts';
+import { raidLightMaterial } from '../../../../platform/babylon/effects/light-sprite.ts';
 import { counterFx, crystalFx, lanceFx } from './fx-tuning.ts';
 import { createFrostBladeOrbit } from './raid-frost-blades.ts';
 import { frozeTuning } from '#game/heroes/froze/tuning.ts';

@@ -1,16 +1,16 @@
-import { heroKit, type HeroKit, type RaidHero } from '#game/raid/heroes/hero-id.ts';
-import type { RaidAction } from '#game/raid/raid-view.ts';
+import { heroKit, type HeroId, type HeroKit } from '#game/heroes/hero-id.ts';
+import type { Skill } from '#game/combat/combat-state.ts';
 
-export type RaidAttackVisual =
+export type CombatAttackVisual =
   'physical' | 'magic' | 'fire' | 'poison' | 'ice' | 'lightning' | 'heal' | 'support';
 
 /** Describes the effect at this stage. The original damage category is independent of its appearance. */
-export interface RaidAttackEffect {
-  readonly visual: RaidAttackVisual;
+export interface CombatAttackEffect {
+  readonly visual: CombatAttackVisual;
   readonly damage: 'physical' | 'magic' | 'none' | 'unconfirmed';
 }
 
-interface AttackContext {
+export interface AttackContext {
   readonly shieldMode?: boolean;
   /** Set only when this particular recipient is friendly, including a self-heal. */
   readonly allied?: boolean;
@@ -18,13 +18,13 @@ interface AttackContext {
 }
 
 interface SkillEffects {
-  readonly hit: RaidAttackEffect;
-  readonly cast?: RaidAttackEffect;
-  readonly allied?: RaidAttackEffect;
-  readonly periodic?: RaidAttackEffect;
+  readonly hit: CombatAttackEffect;
+  readonly cast?: CombatAttackEffect;
+  readonly allied?: CombatAttackEffect;
+  readonly periodic?: CombatAttackEffect;
 }
-type Slot = RaidAttackEffect | SkillEffects;
-type Loadout = readonly [basic: RaidAttackEffect, q: Slot, w: Slot, e: Slot, r: Slot];
+type Slot = CombatAttackEffect | SkillEffects;
+type Loadout = readonly [basic: CombatAttackEffect, q: Slot, w: Slot, e: Slot, r: Slot];
 
 const physical = { visual: 'physical', damage: 'physical' } as const;
 const magic = { visual: 'magic', damage: 'magic' } as const;
@@ -126,11 +126,11 @@ const magnusShield: Loadout = [
   support,
 ];
 
-export function raidAttackEffect(
-  hero: RaidHero,
-  skill: RaidAction['skill'],
+export function combatAttackEffect(
+  hero: HeroId,
+  skill: Skill | 'basic',
   context?: AttackContext,
-): RaidAttackEffect {
+): CombatAttackEffect {
   const kit = heroKit(hero);
   const loadout = kit === 'magnus' && context?.shieldMode ? magnusShield : loadouts[kit];
   const effect = skill === 'basic' ? loadout[0] : loadout[skill + 1]!;

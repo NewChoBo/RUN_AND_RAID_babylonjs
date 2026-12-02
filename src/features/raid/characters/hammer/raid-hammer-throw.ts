@@ -10,11 +10,12 @@ import {
 import { heroKit, type RaidHero } from '#game/raid/heroes/hero-id.ts';
 import { attackTiming } from '#content/raid/balance/attack-timing.ts';
 import { raidHomingShotPosition } from '#game/raid/combat/projectiles/raid-homing-shots.ts';
-import type { RaidView } from '#game/raid/raid-view.ts';
+import type { CombatView } from '#game/combat/combat-match.ts';
 import { equipRaidHand } from '../../../../platform/babylon/raid/actors/raid-equipment.ts';
-import { createFlightLights } from '../../../../platform/babylon/raid/effects/raid-flight-lights.ts';
-import { raidLightMaterial } from '../../../../platform/babylon/raid/effects/raid-light-sprite.ts';
+import { createFlightLights } from '../../../../platform/babylon/effects/flight-lights.ts';
+import { raidLightMaterial } from '../../../../platform/babylon/effects/light-sprite.ts';
 import { raidVisualRunnerPosition } from '../../../../platform/babylon/raid/arena/raid-ending-view.ts';
+import type { FxActorPosition } from '../../../../platform/babylon/effects/effect-space.ts';
 
 function detachWeapon(body: Mesh, prop: TransformNode) {
   const bone = body.skeleton?.bones.find((part) => part.getTransformNode() === prop);
@@ -75,6 +76,7 @@ function detachWeapon(body: Mesh, prop: TransformNode) {
 export function createRaidHammerThrow(
   scene: Scene,
   rigFor: (slot: number) => TransformNode | undefined,
+  actorPosition: FxActorPosition = raidVisualRunnerPosition,
 ) {
   function create(hero: RaidHero, rig: TransformNode | undefined) {
     const prop = rig?.getChildTransformNodes().find((node) => node.name === 'wp_bn');
@@ -104,16 +106,16 @@ export function createRaidHammerThrow(
   const flights = new Map<number, Flight>();
   const drawn = new Set<number>();
   const wake = createFlightLights(scene, 'Hammer flight wake');
-  return (view: RaidView, subtick: number, reducedMotion = false) => {
+  return (view: CombatView, subtick: number, reducedMotion = false) => {
     drawn.clear();
     const now = view.tick + subtick;
     if (!reducedMotion) {
       for (const cue of view.actions) {
-        if (cue.hero !== 'hammer' || cue.skill !== 3 || cue.releaseTick === undefined) continue;
+        if (cue.fx !== 'hammerThrow' || cue.releaseTick === undefined) continue;
         if (now < cue.tick || now >= cue.releaseTick || now >= (cue.cancelledAt ?? Infinity))
           continue;
         const runner = view.runners[cue.slot]!;
-        const center = raidVisualRunnerPosition(runner, subtick, false);
+        const center = actorPosition(runner, subtick, false);
         const progress = (now - cue.tick) / (cue.releaseTick - cue.tick);
         const opacity = Math.sin(progress * Math.PI * 0.5) ** 2;
         wake.draw(

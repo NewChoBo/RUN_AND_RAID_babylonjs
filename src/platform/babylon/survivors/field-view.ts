@@ -21,7 +21,6 @@ import { SURVIVAL_FIELD_SIZE, type SurvivalPosition } from '#game/survivors/fiel
 import type { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { raidActionFacing } from '#game/raid/movement/raid-facing.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
-import { createRaidFrozeEffects } from '../../../features/raid/characters/froze/raid-froze-effects.ts';
 import { createRaidAimGuide } from '../../../features/raid/aim/raid-aim-guide.ts';
 import { pickRaidGroundAim } from '../../../features/raid/aim/raid-ground-aim.ts';
 import {
@@ -30,6 +29,9 @@ import {
 } from '../../../features/raid/aim/raid-target-pick.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
 import { CombatMotion, sampleCombatPose } from '../actors/combat-motion.ts';
+import { createSwordAfterimage } from '../effects/sword-afterimage.ts';
+import { createCombatProtection } from '../effects/barrier.ts';
+import { healthMeter } from '../../../features/raid/combat-feedback/raid-health-meter.ts';
 import { RAID_RIG_SCALE, RAID_RUNNER_SCALE } from '../raid/actors/hero-appearance.ts';
 import { heroModelSource } from '../raid/actors/hero-model-source.ts';
 import { applyRaidCharacterFinishes } from '../raid/actors/raid-character-finishes.ts';
@@ -149,6 +151,9 @@ export async function createSurvivalView(
       source.loop,
     );
     const combatMotion = new CombatMotion(hero);
+    const bladeTrail = createSwordAfterimage(hero, model.meshes);
+    const protection = createCombatProtection(scene, hero);
+    const wardHeight = protection.mesh.position.y;
     const shadow = MeshBuilder.CreateDisc('runner shadow', { radius: 0.56 }, scene);
     shadow.rotation.x = Math.PI / 2;
     const ink = new StandardMaterial('shadow', scene);
@@ -169,8 +174,12 @@ export async function createSurvivalView(
     const targets: Mesh[] = [];
     const stands: Mesh[] = [];
     const targetBodies: RaidTargetBody[] = [{ target: 0, meshes: model.meshes }];
-    const effects = createCombatEffects(scene);
-    const ice = createRaidFrozeEffects(scene);
+    const effects = createCombatEffects(scene, {
+      hasBladeTrail: (id) => id === hero && !!bladeTrail,
+      rigFor: (slot) => (slot === 0 ? rig : undefined),
+      barHeight: (slot) =>
+        slot === 0 ? size.y * rig.scaling.y : targetCenter + targetDiameter / 2,
+    });
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const identity = Matrix.Identity();
     const showAim = createRaidAimGuide(scene);
@@ -202,6 +211,8 @@ export async function createSurvivalView(
       rig.position.set(position.x, height, position.z);
       shadow.position.set(position.x, 0.015, position.z);
       const runner = practice.runner;
+      protection.mesh.position.set(position.x, height + wardHeight, position.z);
+      protection.draw(healthMeter(runner, practice.tick));
       const frame = combatMotion.resolve(motion, runner, practice.match.actions, {
         tick: practice.tick,
         subtick,
@@ -216,6 +227,12 @@ export async function createSurvivalView(
       } else if (moving) motion.loop(run, seconds, dt);
       else if (motion.has('idle')) motion.loop('idle', seconds, dt);
       else motion.idle(seconds);
+      bladeTrail?.draw(
+        frame.swing,
+        practice.tick + subtick,
+        rig.position,
+        (runner.heroView.empoweredUntil ?? 0) > practice.tick,
+      );
       for (const runner of practice.match.runners.slice(1)) {
         const slot = runner.slot;
         let face = targets[slot];
@@ -244,8 +261,10 @@ export async function createSurvivalView(
           ? hit
           : bullseye;
       }
-      effects(practice.match, subtick, [source.outfitId], 0, reducedMotion.matches);
-      ice(practice.match, practice.match.runners, subtick, 0, reducedMotion.matches);
+      effects(practice.match, subtick, [source.outfitId], 0, reducedMotion.matches, undefined, [
+        position,
+        ...practice.match.runners.slice(1),
+      ]);
       target.set(position.x, size.y * rig.scaling.y * 0.42, position.z);
       target.addToRef(cameraOffset, camera.position);
       camera.setTarget(target);

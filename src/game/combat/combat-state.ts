@@ -1,6 +1,6 @@
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import type { RaidEquipmentModifiers } from '#content/raid/draft/equipment.ts';
-import type { RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
+import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { CombatSoundCue } from '#content/combat/sound-assets.ts';
 import type { RaidDamageSchool } from '#content/raid/balance/defenses.ts';
 import type { HeroStats, HeroView } from '../heroes/hero-definition.ts';
@@ -12,8 +12,9 @@ import type {
   PawnJumpBehavior,
 } from '../pawn/movement/air-movement.ts';
 import type { ShotDirection } from './projectile-contact.ts';
-import type { ProjectileProfile } from './attack-rule.ts';
-import type { SkillKind } from './skill-rule.ts';
+import type { ProjectileProfile, SkillAttack } from './attack-rule.ts';
+import type { CombatSkillDefinition, SkillKind, SkillId } from './skill-rule.ts';
+import type { SkillAimKind } from './skill-input.ts';
 import type { SkillCooldowns } from './skill-cooldowns.ts';
 import type { CombatTargetId } from './combat-target.ts';
 import type { ProjectileTrace } from './projectiles.ts';
@@ -64,7 +65,7 @@ export type RaidMovementPing = 'advance' | 'retreat';
 export type RaidPing = RaidMovementPing | 'enemy1' | 'enemy2';
 /** Effective HP delta and barrier absorption at contact. A null source is the boss. */
 export interface HealthChange extends Readonly<CombatPoint> {
-  readonly visual: RaidAttackVisual;
+  readonly visual: CombatAttackVisual;
   readonly skill?: Skill | 'basic';
   /** Which defense applies to the contact. Wagon and boss hits bypass runner defenses. */
   readonly school?: RaidDamageSchool;
@@ -104,7 +105,12 @@ export interface CombatAim {
 }
 export type Team = 0 | 1;
 export interface CombatAction {
-  readonly visual: RaidAttackVisual;
+  readonly visual: CombatAttackVisual;
+  readonly skillId?: SkillId;
+  readonly fx?: CombatSkillDefinition['fx'];
+  readonly aimKind?: SkillAimKind;
+  readonly attackKind?: SkillAttack['kind'];
+  readonly fieldPulse?: number;
   readonly sound: CombatSoundCue;
   readonly facing?: number;
   readonly fieldTicks?: number;

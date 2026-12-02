@@ -9,7 +9,8 @@ import {
   VertexData,
   type Scene,
 } from '@babylonjs/core';
-import type { RaidHealingFlight, RaidPoint, RaidView, Team } from '#game/raid/raid-view.ts';
+import type { CombatView } from '#game/combat/combat-match.ts';
+import type { CombatPoint, Team } from '#game/combat/combat-state.ts';
 import { raidRoadTravel, raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 
 const segments = 10;
@@ -64,7 +65,13 @@ function makeCrosses(scene: Scene, material: StandardMaterial) {
   return mesh;
 }
 
-export function createRaidHealingEffects(scene: Scene) {
+export function createRaidHealingEffects(
+  scene: Scene,
+  groundPointAfter = (point: CombatPoint, ticks: number) => ({
+    x: point.x,
+    z: point.z - raidRoadTravel(ticks),
+  }),
+) {
   const ribbonMaterial = new StandardMaterial('recovery green', scene);
   ribbonMaterial.disableLighting = ribbonMaterial.disableDepthWrite = true;
   ribbonMaterial.backFaceCulling = false;
@@ -102,24 +109,24 @@ export function createRaidHealingEffects(scene: Scene) {
   const lastHeal: number[] = [];
   const point = Vector3.Zero();
   function flightPoint(
-    flight: RaidHealingFlight,
+    origin: CombatPoint,
+    target: number,
     startY: number,
-    startZ: number,
-    end: RaidPoint,
+    end: CombatPoint,
     endY: number,
     t: number,
   ) {
     const bend = Math.sin(Math.PI * t);
-    const side = flight.target % 2 ? 1 : -1;
+    const side = target % 2 ? 1 : -1;
     point.set(
-      flight.x + (end.x - flight.x) * t + side * 1.15 * bend,
+      origin.x + (end.x - origin.x) * t + side * 1.15 * bend,
       startY + (endY - startY) * t + 1.4 * bend,
-      startZ + (end.z - startZ) * t,
+      origin.z + (end.z - origin.z) * t,
     );
   }
   return (
-    view: Pick<RaidView, 'runners' | 'tick' | 'result' | 'healthChanges' | 'healingFlights'>,
-    positions: readonly RaidPoint[],
+    view: Pick<CombatView, 'runners' | 'tick' | 'result' | 'healthChanges' | 'healingFlights'>,
+    positions: readonly CombatPoint[],
     subtick: number,
     localTeam: Team,
     barHeight: (slot: number) => number,
@@ -141,14 +148,14 @@ export function createRaidHealingEffects(scene: Scene) {
         const t = Math.min(1, Math.max(0, age / (flight.arrives - flight.started)));
         const end = positions[flight.target]!;
         const startY = flight.elevation + 0.5 * barHeight(flight.victim);
-        const startZ = flight.z - raidRoadTravel(Math.max(0, roadTick - flight.started));
+        const origin = groundPointAfter(flight, Math.max(0, roadTick - flight.started));
         const endY =
           raidRunnerHeight(view.runners[flight.target]!, subtick) + 0.5 * barHeight(flight.target);
         fx.mote.setEnabled(true);
         fx.mesh.setEnabled(true);
         for (let i = 0; i <= segments; i++) {
           const u = i / segments;
-          flightPoint(flight, startY, startZ, end, endY, Math.max(0, t - 0.24 * (1 - u)));
+          flightPoint(origin, flight.target, startY, end, endY, Math.max(0, t - 0.24 * (1 - u)));
           const w = 0.07 * Math.sin(Math.PI * u);
           const j = i * 6;
           fx.vertices[j] = fx.vertices[j + 3] = point.x;

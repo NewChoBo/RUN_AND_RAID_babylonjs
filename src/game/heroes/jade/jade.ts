@@ -17,7 +17,7 @@ const jadeEvents: HeroEvents = {
     return carrier(combat).slot === combat.self.slot ? lightningAffinity : undefined;
   },
 };
-export const jade = defineHero({
+export const jade = defineHero('jade', {
   basicDelivery: { kind: 'homing', speed: 60 },
   stats,
   create: () => jadeEvents,

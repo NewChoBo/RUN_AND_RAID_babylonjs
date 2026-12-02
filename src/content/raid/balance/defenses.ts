@@ -1,6 +1,6 @@
 import { heroKit, type HeroKit, type RaidHero } from '#game/raid/heroes/hero-id.ts';
 import { damageAfterDefense, defensePercentWithBonus } from '#game/combat/damage.ts';
-import type { RaidAttackEffect } from './attack-effects.ts';
+import type { CombatAttackEffect } from '../../combat/attack-effects.ts';
 
 // The GM chart (3424) gives grades. These PvP reduction percentages are remake tuning.
 const reduction = { 2: 28, 3: 34, 4: 39, 5: 42 } as const;
@@ -31,7 +31,7 @@ const grades = {
 
 export type RaidDamageSchool = 'physical' | 'magic';
 
-export function raidDamageSchool(type: RaidAttackEffect['damage']): RaidDamageSchool {
+export function raidDamageSchool(type: CombatAttackEffect['damage']): RaidDamageSchool {
   // Unclassified hits use armor regardless of their visual effect.
   return type === 'magic' ? 'magic' : 'physical';
 }
@@ -57,7 +57,7 @@ export interface RaidDefenseModifiers {
 
 export function raidChampionDamage(
   hero: RaidHero,
-  type: RaidAttackEffect['damage'],
+  type: CombatAttackEffect['damage'],
   amount: number,
   defender?: RaidDefenseModifiers,
   attacker?: RaidDefenseModifiers,

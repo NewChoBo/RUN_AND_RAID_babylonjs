@@ -68,7 +68,7 @@ class Kaiken implements HeroEvents {
     this.lastMoonHit = combat.tick();
   }
 }
-export const kaiken = defineHero({
+export const kaiken = defineHero('kaiken', {
   stats,
   create: () => new Kaiken(),
   skills: [
@@ -77,6 +77,7 @@ export const kaiken = defineHero({
     {
       kind: 'pulse',
       range: fullMoon.range,
+      fx: 'fullMoon',
       steeringCast: true,
       recastDuringDash: true,
       attack: fullMoonHit,

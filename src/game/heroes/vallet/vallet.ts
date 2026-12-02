@@ -50,8 +50,7 @@ class Vallet implements HeroEvents {
   land(c: HeroCombat) {
     this.view.escapeTicks = 0;
     if (!c.self.launchDuration) c.self.jumping = 0;
-    const center = c.recordLanding(2);
-    for (const enemy of c.damageTargets(center, 4)) c.strike(enemy, { powerScale: 3 }, 2);
+    c.recordLanding(2);
   }
   onBeforeHits(c: HeroCombat) {
     if (this.view.escapeTicks && --this.view.escapeTicks === 0) this.land(c);
@@ -63,7 +62,7 @@ const explosiveRound: HomingAttack = {
   speed: 24,
   hit: { powerScale: 2 },
 };
-export const vallet = defineHero({
+export const vallet = defineHero('vallet', {
   basicDelivery: { kind: 'homing', speed: 90 },
   stats: { ...chartStats.vallet, power: 10, radius: 3.8 },
   create: () => new Vallet(),
@@ -71,10 +70,8 @@ export const vallet = defineHero({
     {
       kind: 'target',
       range: 10,
-      attack: { kind: 'none' },
-      apply(c, cast) {
-        c.fireAt(cast.skill, cast.target, cast.point, explosiveRound);
-      },
+      fx: 'custom',
+      attack: explosiveRound,
     },
     {
       ...scatter,
@@ -94,7 +91,12 @@ export const vallet = defineHero({
     },
     {
       kind: 'pulse',
-      attack: { kind: 'none', area: { kind: 'circle', radius: 4 } },
+      attack: {
+        kind: 'area',
+        on: 'land',
+        area: { kind: 'circle', radius: 4 },
+        hit: { powerScale: 3 },
+      },
       apply(c, cast, state) {
         if (state.view.escapeTicks) {
           state.land(c);

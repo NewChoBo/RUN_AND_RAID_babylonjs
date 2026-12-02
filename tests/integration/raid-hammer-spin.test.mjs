@@ -10,7 +10,7 @@ import {
   Vector3,
   VertexBuffer,
 } from '@babylonjs/core';
-import { createSwordAfterimage } from '../../src/platform/babylon/raid/effects/raid-sword-afterimage.ts';
+import { createSwordAfterimage } from '../../src/platform/babylon/effects/sword-afterimage.ts';
 
 function weapon(t) {
   const engine = new NullEngine();

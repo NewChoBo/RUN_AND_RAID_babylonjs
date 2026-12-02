@@ -7,7 +7,7 @@ import type {
   Skill,
   DamageTarget,
 } from '../combat/combat-state.ts';
-import type { RaidAttackEffect } from '#content/raid/balance/attack-effects.ts';
+import { combatAttackEffect, type CombatAttackEffect } from '#content/combat/attack-effects.ts';
 import type { RaidDefenseModifiers } from '#content/raid/balance/defenses.ts';
 import type { CombatSoundCue, CombatSoundId } from '#content/combat/sound-assets.ts';
 import type {
@@ -22,7 +22,14 @@ import type { ShotDirection } from '../combat/projectile-contact.ts';
 import type { Deployment } from '../combat/deployables.ts';
 import type { TrackingDagger } from './swift/swift.ts';
 import { applySkill } from '../combat/skill-execution.ts';
-import type { HeroSkill, SkillInfo, ResolvedCast } from '../combat/skill-rule.ts';
+import {
+  skillKeys,
+  type CombatSkillDefinition,
+  type HeroSkill,
+  type SkillInfo,
+  type ResolvedCast,
+} from '../combat/skill-rule.ts';
+import type { HeroId } from './hero-id.ts';
 import type { PawnJumpProfile } from '../pawn/movement/jump-profile.ts';
 import type { TargetedDelivery, TrackTarget } from '../combat/targeted-attacks.ts';
 
@@ -134,7 +141,7 @@ export interface HeroCombat extends CombatRead {
   isRespawnProtected(target: CombatTarget): boolean;
   dash(skill: Skill, to: CombatPoint, ticks: number, options?: DashOptions): void;
   blink(skill: Skill, to: CombatPoint, aim: CombatPoint): void;
-  recordLanding(skill: Skill): CombatPoint;
+  recordLanding(skill: Skill): void;
   finishDash(): void;
   fallFromSkill(): void;
   groundAreaActive(point: CombatPoint, radius: number): boolean;
@@ -181,7 +188,7 @@ export interface HeroEvents {
   onIncomingHit?(
     combat: HeroCombat,
     hit: Hit,
-    damageType: RaidAttackEffect['damage'] | undefined,
+    damageType: CombatAttackEffect['damage'] | undefined,
   ): boolean | { rageMultiplier: number };
   defenseModifiers?(combat: HeroCombat): RaidDefenseModifiers | undefined;
   /** Bonus shared with the source and living teammates. Only the strongest aura applies. */
@@ -207,7 +214,7 @@ export interface HeroRuntime {
 }
 export interface HeroDefinition {
   readonly stats: HeroStats;
-  readonly skills: Slots<SkillInfo>;
+  readonly skills: Slots<CombatSkillDefinition>;
   readonly jump?: PawnJumpProfile;
   readonly basicDelivery?: { readonly kind: 'homing'; readonly speed: number };
   basicReach(runner: CombatantView, tick: number): number;
@@ -222,18 +229,22 @@ interface HeroOptions<S> {
   readonly basicReach?: HeroDefinition['basicReach'];
 }
 // Rules are shared. Only the participant's bound callbacks can reach its private counters.
-export function defineHero<S extends HeroEvents>({
-  stats,
-  create,
-  skills,
-  jump,
-  basicDelivery,
-  basicReach = () => stats.reach,
-}: HeroOptions<S>): HeroDefinition {
+export function defineHero<S extends HeroEvents>(
+  hero: HeroId,
+  { stats, create, skills, jump, basicDelivery, basicReach = () => stats.reach }: HeroOptions<S>,
+): HeroDefinition {
   const slots = 'q' in skills ? ([skills.q, skills.w, skills.e, skills.r] as const) : skills;
+  const defineSkill = (slot: Skill): CombatSkillDefinition => {
+    const id = `${hero}:${skillKeys[slot]}` as const;
+    return {
+      ...slots[slot],
+      id,
+      effect: (context) => combatAttackEffect(hero, slot, context),
+    };
+  };
   return {
     stats,
-    skills: slots,
+    skills: [defineSkill(0), defineSkill(1), defineSkill(2), defineSkill(3)],
     basicReach,
     ...(jump && { jump }),
     ...(basicDelivery && { basicDelivery }),

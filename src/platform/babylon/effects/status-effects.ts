@@ -13,12 +13,13 @@ import {
   raidPawnConditions,
   type RaidPawnConditions,
 } from '#game/raid/combat/raid-pawn-feedback.ts';
-import type { RaidPoint, RaidView, Team } from '#game/raid/raid-view.ts';
+import type { CombatView } from '#game/combat/combat-match.ts';
+import type { CombatPoint, Team } from '#game/combat/combat-state.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
-import { raidMaterial } from '../../../platform/babylon/raid/effects/raid-material.ts';
+import { raidMaterial } from '../raid/effects/raid-material.ts';
 import { raidText } from '#content/locales/run-and-raid.ts';
-import { createRaidStatusLabels } from './raid-status-labels.ts';
-import { createRaidStatusGround } from './raid-status-ground.ts';
+import { createRaidStatusLabels } from './status-labels.ts';
+import { createRaidStatusGround } from './status-ground.ts';
 
 type Point = [number, number, number];
 export type RaidGlyphStroke = readonly (readonly [number, number])[];
@@ -200,7 +201,11 @@ function makeStatusMesh(scene: Scene, kind: Status, silenceMaterial: Material) {
         const angle = start + t * 1.64;
         const radius = kind === CombatEffectKind.Stun ? 0.55 + (top ? 0.075 * t : 0) : 0.46;
         const lift =
-          kind === CombatEffectKind.Stun ? 0.08 * t : kind === CombatEffectKind.Haste ? 0.24 * t : 0;
+          kind === CombatEffectKind.Stun
+            ? 0.08 * t
+            : kind === CombatEffectKind.Haste
+              ? 0.24 * t
+              : 0;
         const width = kind === CombatEffectKind.Stun ? 0.085 * t : 0.08 * Math.sin(Math.PI * t);
         return [radius * Math.cos(angle), lift + (top ? width : 0), radius * Math.sin(angle)];
       }
@@ -264,8 +269,8 @@ export function createRaidStatusEffects(scene: Scene) {
   const sources: Partial<Record<Status, Mesh>> = {};
   const pools: StatusPool[] = [];
   return (
-    view: Pick<RaidView, 'runners' | 'tick' | 'result'>,
-    positions: readonly RaidPoint[],
+    view: Pick<CombatView, 'runners' | 'tick' | 'result'>,
+    positions: readonly CombatPoint[],
     subtick: number,
     localTeam: Team,
     barHeight: (slot: number) => number,
@@ -327,7 +332,11 @@ export function createRaidStatusEffects(scene: Scene) {
           // Even the 18-tick wagon stun shows three quarters of a revolution.
           mesh.rotation.y = (-frame * Math.PI) / 12;
         } else if (kind === CombatEffectKind.Slow || kind === CombatEffectKind.Haste) {
-          mesh.position.set(point.x, height + (kind === CombatEffectKind.Slow ? 0.2 : 0.29), point.z);
+          mesh.position.set(
+            point.x,
+            height + (kind === CombatEffectKind.Slow ? 0.2 : 0.29),
+            point.z,
+          );
           mesh.rotation.y = kind === CombatEffectKind.Slow ? -phase / 4 : phase;
         } else {
           const offset = active.stun ? 1.12 : 0.32;

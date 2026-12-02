@@ -1,7 +1,7 @@
 import { Mesh, MeshBuilder, Vector3, type Scene, type StandardMaterial } from '@babylonjs/core';
 import type { HofTurretShot } from '#game/heroes/hof/hof-turret-view.ts';
-import { createFlightLights } from '../../../../platform/babylon/raid/effects/raid-flight-lights.ts';
-import { raidLightMaterial } from '../../../../platform/babylon/raid/effects/raid-light-sprite.ts';
+import { createFlightLights } from '../../../../platform/babylon/effects/flight-lights.ts';
+import { raidLightMaterial } from '../../../../platform/babylon/effects/light-sprite.ts';
 import { raidMaterial } from '../../../../platform/babylon/raid/effects/raid-material.ts';
 
 function light(scene: Scene, name: string, color: string) {

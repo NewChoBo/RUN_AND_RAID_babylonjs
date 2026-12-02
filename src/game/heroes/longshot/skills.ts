@@ -19,6 +19,7 @@ export const longshotSkills = {
   q: projectile(scatter, scatterHit),
   w: {
     ...rain,
+    fx: 'arrowRain',
     range: arrowRain.range,
     attack: {
       ...rain.attack,
@@ -36,9 +37,14 @@ export const longshotSkills = {
     travelTicks: rollingShot.travelTicks,
     aerialApexMetres: rollingShot.apexMetres,
     aerialVolley: true,
+    fx: 'custom',
     steeringCast: true,
     airSteering: true,
-    attack: { kind: 'none', area: { kind: 'circle', radius: rollingShot.radius } },
+    attack: {
+      kind: 'none',
+      area: { kind: 'circle', radius: rollingShot.radius },
+      areaCenter: 'volleyImpact',
+    },
   },
   r: {
     kind: 'target',

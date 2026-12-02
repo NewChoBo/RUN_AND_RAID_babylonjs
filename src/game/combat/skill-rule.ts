@@ -8,6 +8,8 @@ import type {
   DamageTarget,
 } from './combat-state.ts';
 import type { ShotDirection } from './projectile-contact.ts';
+import type { HeroId } from '../heroes/hero-id.ts';
+import type { AttackContext, CombatAttackEffect } from '#content/combat/attack-effects.ts';
 import type {
   AreaAttack,
   DashStrike,
@@ -25,6 +27,7 @@ import type {
 interface SkillDefinition<K extends SkillAimKind, A extends SkillAttack> {
   readonly kind: K;
   readonly attack: A;
+  readonly fx?: SkillFx;
   readonly cooldownTicks?: number;
   readonly requiresJump?: true;
   readonly noRageCost?: true;
@@ -40,7 +43,7 @@ interface SteeringCast {
 }
 export interface InstantSkill
   extends
-    SkillDefinition<'pulse', NonAttacking | AreaAttack<'cast' | 'counter' | 'spinPulse'>>,
+    SkillDefinition<'pulse', NonAttacking | AreaAttack<'cast' | 'counter' | 'spinPulse' | 'land'>>,
     SteeringCast {
   readonly recastDuringDash?: never;
   readonly dashImpact?: true;
@@ -156,3 +159,23 @@ export interface SkillBehavior<S, K extends SkillKind> {
 export type HeroSkill<S, Mode extends SkillKind = SkillKind> = {
   [K in Mode]: Extract<SkillInfo, { kind: K }> & SkillBehavior<S, K>;
 }[Mode];
+
+export const skillKeys = ['q', 'w', 'e', 'r'] as const;
+export type SkillId = `${HeroId}:${(typeof skillKeys)[Skill]}`;
+export type SkillFx =
+  | 'arrowRain'
+  | 'firePillar'
+  | 'hammerSlam'
+  | 'hammerLeap'
+  | 'hammerThrow'
+  | 'weaponSweep'
+  | 'swiftLunge'
+  | 'trackingDagger'
+  | 'fullMoon'
+  | 'dashOnly'
+  | 'custom';
+
+export type CombatSkillDefinition = SkillInfo & {
+  readonly id: SkillId;
+  effect(context?: AttackContext): CombatAttackEffect;
+};

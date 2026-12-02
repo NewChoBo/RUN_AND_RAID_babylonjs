@@ -1,4 +1,4 @@
-import type { RaidAttackEffect } from '#content/raid/balance/attack-effects.ts';
+import type { CombatAttackEffect } from '#content/combat/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../hero-definition.ts';
 import type { RaidTarget, Skill } from '../../raid/raid-view.ts';
 import { frozeTuning } from './tuning.ts';
@@ -29,7 +29,7 @@ export class Frostbite implements HeroEvents {
   onTimersAdvanced() {
     this.rechargeBy(1);
   }
-  onIncomingHit(c: HeroCombat, hit: Hit, damageType: RaidAttackEffect['damage'] | undefined) {
+  onIncomingHit(c: HeroCombat, hit: Hit, damageType: CombatAttackEffect['damage'] | undefined) {
     if (
       this.view.guardUntil <= c.tick() ||
       hit.rule?.piercesShield ||

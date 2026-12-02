@@ -61,7 +61,7 @@ function fallbackMuzzle(skin: TurretSkin, kind: TurretSlot, x: number, z: number
   return muzzle.addInPlace(target.subtract(muzzle).normalize().scaleInPlace(reach));
 }
 
-export function createHofTurrets(scene: Scene) {
+export function createHofTurrets(scene: Scene, groundPointAfter = raidGroundPointAfter) {
   const assets = new Map<string, Promise<AssetContainer>>();
   const live = new Map<string, InstalledModel>();
   const effects = createHofShotEffects(scene);
@@ -216,9 +216,9 @@ export function createHofTurrets(scene: Scene) {
         ring.setEnabled(true);
         ring.material = inks[0]!;
         ring.isPickable = false;
-        const pos = raidGroundPointAfter(b, Math.max(0, roadTick - b.tick));
+        const pos = groundPointAfter(b, Math.max(0, roadTick - b.tick));
         ring.position.set(pos.x, 0.12, pos.z);
-        ring.scaling.setAll(0.4 + (5.6 * age) / 12);
+        ring.scaling.setAll(0.4 + ((b.radius - 0.4) * age) / 12);
       }
     }
     effects.end();

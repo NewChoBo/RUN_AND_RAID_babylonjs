@@ -125,7 +125,7 @@ class Swift implements HeroEvents {
       this.view.quarry = null;
   }
 }
-export const swift = defineHero({
+export const swift = defineHero('swift', {
   stats,
   create: () => new Swift(),
   skills: [
@@ -134,6 +134,7 @@ export const swift = defineHero({
       kind: 'target',
       range: 12,
       attack: lunge,
+      fx: 'swiftLunge',
       movement: {
         kind: 'dash',
         plan(combat, { point }) {
@@ -150,6 +151,7 @@ export const swift = defineHero({
       kind: 'target',
       range: 12,
       attack: noAttack,
+      fx: 'trackingDagger',
       apply(c, cast, state) {
         if (c.self.hero === 'swift') state.aimDagger(c, cast.target);
         else c.strike(cast.target, { powerScale: 1 }, cast.skill, true);

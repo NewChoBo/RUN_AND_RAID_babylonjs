@@ -4,7 +4,7 @@ import {
 } from '../../../../features/raid/combat-feedback/raid-health-meter.ts';
 import { isJetFiring } from '#game/raid/movement/air-movement.ts';
 import { sacrificeRadius } from '#game/heroes/abyss/tuning.ts';
-import { createSwordAfterimage } from '../effects/raid-sword-afterimage.ts';
+import { createSwordAfterimage } from '../../effects/sword-afterimage.ts';
 import { heroKit } from '#game/raid/heroes/hero-id.ts';
 import {
   appearance,
@@ -21,7 +21,6 @@ import { equipRaidGear } from './raid-equipment.ts';
 import type { RaidSunShadows } from '../arena/raid-sun-shadows.ts';
 import {
   Color3,
-  FresnelParameters,
   DynamicTexture,
   Mesh,
   LoadAssetContainerAsync,
@@ -33,10 +32,7 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { raidColors, raidMaterial } from '../effects/raid-material.ts';
-import {
-  createRaidBarrier,
-  raidBarrierDiameter,
-} from '../../../../features/raid/combat-feedback/raid-barrier.ts';
+import { createCombatProtection, raidBarrierDiameter } from '../../effects/barrier.ts';
 import { ModelMotion } from '../../actors/model-motion.ts';
 import { CombatMotion, sampleCombatPose } from '../../actors/combat-motion.ts';
 import {
@@ -254,18 +250,9 @@ export function createRaidActor(
   bar.material = material;
   const jetFuel = hero === 'hof' ? createRaidJetFuel(bar, barSize) : undefined;
   const paintHp = healthMeterPainter(texture.getContext(), 256, 32);
-  const ward = createRaidBarrier(scene, hero);
+  const protection = createCombatProtection(scene, hero);
+  const ward = protection.mesh;
   ward.parent = body;
-  const shield = ward.material;
-  // Light the silhouette so the freshly revived runner and its facing stay readable.
-  const respawnWard = raidMaterial(scene, hero + ' respawn rim', '#ffdc88', 1);
-  respawnWard.disableLighting = true;
-  respawnWard.alpha = 0.07;
-  respawnWard.opacityFresnelParameters = new FresnelParameters({
-    leftColor: Color3.FromHexString('#c6c6c6'),
-    rightColor: Color3.Black(),
-    power: 1,
-  });
   const exhaust =
     hero === 'hof'
       ? MeshBuilder.CreateCylinder(
@@ -347,11 +334,7 @@ export function createRaidActor(
     bar.setEnabled(!r.respawn);
     const vitals = healthMeter(r, tick);
     jetFuel?.draw(vitals.hp > 0 ? r.jetFuel : undefined);
-    ward.setEnabled(
-      !corpse &&
-        (vitals.invulnerable || vitals.reducedDamage || vitals.barrier > 0 || vitals.guarding),
-    );
-    ward.material = vitals.invulnerable ? respawnWard : shield;
+    protection.draw(vitals, !corpse);
     if (exhaust) {
       exhaust.setEnabled(isJetFiring(r) && !r.respawn);
       exhaust.scaling.y = 0.95 + 0.18 * Math.sin((tick + subtick) * 1.7);

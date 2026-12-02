@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidAttackEffect } from '../../src/content/raid/balance/attack-effects.ts';
+import { combatAttackEffect } from '../../src/content/combat/attack-effects.ts';
 import {
   borrowedKits,
   ORIGINAL_HERO_IDS,
@@ -34,25 +34,25 @@ test('each original skill has its own guide-based hit effect; basic damage types
   assert.deepEqual(Object.keys(hits).sort(), [...ORIGINAL_HERO_IDS].sort());
   for (const hero of ORIGINAL_HERO_IDS) {
     assert.deepEqual(
-      skills.map((skill) => raidAttackEffect(hero, skill).visual),
+      skills.map((skill) => combatAttackEffect(hero, skill).visual),
       hits[hero],
       hero,
     );
-    assert.equal(raidAttackEffect(hero, 'basic').damage, 'unconfirmed', hero);
+    assert.equal(combatAttackEffect(hero, 'basic').damage, 'unconfirmed', hero);
   }
 });
 
 test('element visuals and original damage types are independent, including mixed scaling and bleed', () => {
-  assert.deepEqual(raidAttackEffect('flare', 'basic'), effect('fire', 'unconfirmed'));
-  assert.deepEqual(raidAttackEffect('flare', 0), effect('fire', 'magic'));
-  assert.deepEqual(raidAttackEffect('hof', 1), effect('ice', 'magic'));
-  assert.deepEqual(raidAttackEffect('hof', 2), effect('lightning', 'magic'));
-  assert.deepEqual(raidAttackEffect('kali', 1, { stage: 'periodic' }), effect('poison', 'magic'));
-  assert.deepEqual(raidAttackEffect('vallet', 1), effect('physical', 'physical'));
-  assert.deepEqual(raidAttackEffect('swift', 3), effect('magic', 'magic'));
-  assert.deepEqual(raidAttackEffect('vallet', 3), effect('physical', 'physical'));
+  assert.deepEqual(combatAttackEffect('flare', 'basic'), effect('fire', 'unconfirmed'));
+  assert.deepEqual(combatAttackEffect('flare', 0), effect('fire', 'magic'));
+  assert.deepEqual(combatAttackEffect('hof', 1), effect('ice', 'magic'));
+  assert.deepEqual(combatAttackEffect('hof', 2), effect('lightning', 'magic'));
+  assert.deepEqual(combatAttackEffect('kali', 1, { stage: 'periodic' }), effect('poison', 'magic'));
+  assert.deepEqual(combatAttackEffect('vallet', 1), effect('physical', 'physical'));
+  assert.deepEqual(combatAttackEffect('swift', 3), effect('magic', 'magic'));
+  assert.deepEqual(combatAttackEffect('vallet', 3), effect('physical', 'physical'));
   assert.deepEqual(
-    raidAttackEffect('vallet', 3, { stage: 'periodic' }),
+    combatAttackEffect('vallet', 3, { stage: 'periodic' }),
     effect('physical', 'magic'),
   );
 });
@@ -68,14 +68,14 @@ test('conditional hits wait for the actual counter, trap, landing, orb or turret
     ['freesia', 3],
     ...skills.map((slot) => ['hof', slot]),
   ]) {
-    assert.deepEqual(raidAttackEffect(hero, slot, { stage: 'cast' }), effect('support', 'none'));
-    assert.notEqual(raidAttackEffect(hero, slot, { stage: 'hit' }).damage, 'none');
+    assert.deepEqual(combatAttackEffect(hero, slot, { stage: 'cast' }), effect('support', 'none'));
+    assert.notEqual(combatAttackEffect(hero, slot, { stage: 'hit' }).damage, 'none');
   }
   assert.deepEqual(
-    raidAttackEffect('freesia', 0, { stage: 'periodic' }),
+    combatAttackEffect('freesia', 0, { stage: 'periodic' }),
     effect('poison', 'magic'),
   );
-  assert.deepEqual(raidAttackEffect('freesia', 1), effect('magic', 'magic'));
+  assert.deepEqual(combatAttackEffect('freesia', 1), effect('magic', 'magic'));
 });
 
 test('allied recipients receive the appropriate heal, shield or movement instead of hostile damage', () => {
@@ -91,28 +91,28 @@ test('allied recipients receive the appropriate heal, shield or movement instead
     ['kali', 2, 'support'],
     ['froze', 1, 'support'],
   ]) {
-    assert.deepEqual(raidAttackEffect(hero, slot, { allied: true }), effect(visual, 'none'));
-    assert.equal(raidAttackEffect(hero, slot, { allied: false }).damage, 'magic');
+    assert.deepEqual(combatAttackEffect(hero, slot, { allied: true }), effect(visual, 'none'));
+    assert.equal(combatAttackEffect(hero, slot, { allied: false }).damage, 'magic');
   }
 });
 
 test('Magnus shield taunt and a surviving magnetic field can resolve on the same tick', () => {
   assert.deepEqual(
-    raidAttackEffect('magnus', 1, { shieldMode: true, stage: 'cast' }),
+    combatAttackEffect('magnus', 1, { shieldMode: true, stage: 'cast' }),
     effect('support', 'none'),
   );
   assert.deepEqual(
-    raidAttackEffect('magnus', 1, { shieldMode: true }),
+    combatAttackEffect('magnus', 1, { shieldMode: true }),
     effect('physical', 'unconfirmed'),
   );
   for (const shieldMode of [false, true]) {
     assert.deepEqual(
-      raidAttackEffect('magnus', 1, { shieldMode, stage: 'periodic' }),
+      combatAttackEffect('magnus', 1, { shieldMode, stage: 'periodic' }),
       effect('magic', 'magic'),
     );
   }
-  assert.deepEqual(raidAttackEffect('magnus', 2, { shieldMode: true }), effect('heal', 'none'));
-  assert.deepEqual(raidAttackEffect('magnus', 2, { shieldMode: false }), effect('support', 'none'));
+  assert.deepEqual(combatAttackEffect('magnus', 2, { shieldMode: true }), effect('heal', 'none'));
+  assert.deepEqual(combatAttackEffect('magnus', 2, { shieldMode: false }), effect('support', 'none'));
 });
 
 test('borrowed bodies follow their playable kit in each phase; practice damage is not attributed to the original', () => {
@@ -121,8 +121,8 @@ test('borrowed bodies follow their playable kit in each phase; practice damage i
       for (const stage of stages) {
         for (const allied of [false, true]) {
           assert.deepEqual(
-            raidAttackEffect(body, slot, { stage, allied }),
-            raidAttackEffect(kit, slot, { stage, allied }),
+            combatAttackEffect(body, slot, { stage, allied }),
+            combatAttackEffect(kit, slot, { stage, allied }),
           );
         }
       }
@@ -130,6 +130,6 @@ test('borrowed bodies follow their playable kit in each phase; practice damage i
   }
   for (const hero of PRACTICE_HERO_IDS) {
     for (const slot of ['basic', ...skills])
-      assert.equal(raidAttackEffect(hero, slot).damage, 'unconfirmed');
+      assert.equal(combatAttackEffect(hero, slot).damage, 'unconfirmed');
   }
 });

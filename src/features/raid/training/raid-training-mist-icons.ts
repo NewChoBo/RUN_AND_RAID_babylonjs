@@ -6,8 +6,11 @@ import {
 } from './training-effects.ts';
 import { CombatEffectKind } from '#game/combat/effect-kind.ts';
 import type { RaidPoint } from '#game/raid/raid-view.ts';
-import { createFlightLights } from '../../../platform/babylon/raid/effects/raid-flight-lights.ts';
-import { raidStatusGlyphs, type RaidGlyphStroke } from '../combat-feedback/raid-status-effects.ts';
+import { createFlightLights } from '../../../platform/babylon/effects/flight-lights.ts';
+import {
+  raidStatusGlyphs,
+  type RaidGlyphStroke,
+} from '../../../platform/babylon/effects/status-effects.ts';
 
 const glyphs = {
   ...raidStatusGlyphs,

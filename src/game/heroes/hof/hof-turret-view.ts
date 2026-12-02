@@ -11,6 +11,10 @@ export interface HofTurretEvent extends Readonly<RaidPoint> {
   readonly tick: number;
 }
 
+export interface HofTurretBlast extends HofTurretEvent {
+  readonly radius: number;
+}
+
 /** Traveling rounds update their destination until arrival or cancellation. */
 export interface HofTurretShot extends HofTurretEvent, CombatSoundCue {
   readonly from: Readonly<RaidPoint>;
@@ -35,7 +39,7 @@ export interface HofTurretView {
   readonly kind: 'hof';
   readonly turrets: readonly HofTurret[];
   readonly turretShots: readonly HofTurretShot[];
-  readonly blasts: readonly HofTurretEvent[];
+  readonly blasts: readonly HofTurretBlast[];
 }
 
 export function hofTurretView(view: HeroView) {

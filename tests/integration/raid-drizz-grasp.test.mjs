@@ -6,7 +6,7 @@ import '@babylonjs/loaders/glTF/index.js';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { createDrizzGrasp } from '../../src/features/raid/characters/drizz/raid-drizz-grasp.ts';
 import { raidVisualRunnerPosition } from '../../src/platform/babylon/raid/arena/raid-ending-view.ts';
-import { createFlyingShots } from '../../src/platform/babylon/raid/effects/raid-flying-shots.ts';
+import { createFlyingShots } from '../../src/platform/babylon/effects/flying-shots.ts';
 
 function lineup() {
   const match = new RaidMatch(['drizz', 'alice', 'froze', 'jade']);

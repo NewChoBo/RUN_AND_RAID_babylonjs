@@ -1,9 +1,15 @@
 import { Color3, Mesh, MeshBuilder, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
-import { wagonCenter } from '#game/raid/arena/wagon.ts';
-import type { RaidPoint, RaidView } from '#game/raid/raid-view.ts';
+import type { CombatView } from '#game/combat/combat-match.ts';
+import type { CombatPoint, CombatTarget } from '#game/combat/combat-state.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 
-export function createQuarryMarks(scene: Scene) {
+export function createQuarryMarks(
+  scene: Scene,
+  objectiveMark?: (
+    target: CombatTarget,
+    tick: number,
+  ) => (CombatPoint & { height: number }) | undefined,
+) {
   const mask = new Texture('./assets/raid/combat-feedback/particles/spark_05.png', scene);
   mask.getAlphaFromRGB = true;
   const glow = new StandardMaterial('tracking mark magenta', scene);
@@ -29,27 +35,25 @@ export function createQuarryMarks(scene: Scene) {
     return mark;
   }
   return (
-    view: RaidView,
-    positions: readonly RaidPoint[],
+    view: CombatView,
+    positions: readonly CombatPoint[],
     subtick: number,
     barHeight: (slot: number) => number,
   ) => {
     for (const caster of view.runners) {
       const target = caster.heroView.quarry;
-      if (
-        (typeof target !== 'number' && target !== 'wagon') ||
-        caster.respawn ||
-        (target !== 'wagon' && view.runners[target]!.respawn)
-      ) {
+      const runner = typeof target === 'number' ? view.runners[target] : undefined;
+      const objective =
+        typeof target === 'string' ? objectiveMark?.(target, view.tick + subtick) : undefined;
+      const point = runner ? positions[runner.slot] : objective;
+      if (caster.respawn || runner?.respawn || !point) {
         marks[caster.slot]?.setEnabled(false);
         continue;
       }
       const mark = (marks[caster.slot] ??= makeMark());
-      const point = target === 'wagon' ? wagonCenter(view.tick + subtick) : positions[target]!;
-      const height =
-        target === 'wagon'
-          ? 4.3
-          : barHeight(target) + raidRunnerHeight(view.runners[target]!, subtick);
+      const height = runner
+        ? barHeight(runner.slot) + raidRunnerHeight(runner, subtick)
+        : objective!.height;
       mark.position.set(point.x, height, point.z);
       mark.setEnabled(true);
     }

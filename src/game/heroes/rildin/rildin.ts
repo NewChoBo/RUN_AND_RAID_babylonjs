@@ -80,7 +80,7 @@ class Rildin implements HeroEvents {
     return { rageMultiplier: 2 + (rank - 1) * 0.5 };
   }
 }
-export const rildin = defineHero({
+export const rildin = defineHero('rildin', {
   stats,
   create: () => new Rildin(),
   basicReach: (runner, tick) => stats.reach + swordReachBonus(runner, tick),
@@ -88,6 +88,7 @@ export const rildin = defineHero({
     {
       kind: 'pulse',
       attack: chainAttack,
+      fx: 'weaponSweep',
       apply(combat, _cast, state) {
         const comboStep = state.view.slashes + 1;
         const yaw = slashRearwardYaw(combat);
@@ -118,6 +119,7 @@ export const rildin = defineHero({
     {
       kind: 'direction',
       range: advance.reach,
+      fx: 'dashOnly',
       travelTicks: advance.travelTicks,
       steeringCast: true,
       attack: noAttack,

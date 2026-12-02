@@ -1,7 +1,7 @@
 import { Color3, MeshBuilder, type Scene, StandardMaterial } from '@babylonjs/core';
 import type { RaidPoint } from '#game/raid/raid-view.ts';
-import { createFlame } from './raid-ignition.ts';
-import { raidLightMaterial } from './raid-light-sprite.ts';
+import { createFlame } from './ignition.ts';
+import { raidLightMaterial } from './light-sprite.ts';
 
 const flameSpots = [
   [0, 0, 8],

@@ -2,7 +2,7 @@ import { stats } from './tuning.ts';
 import { defineHero } from '../hero-definition.ts';
 import { bolt, field, sweep } from '../../combat/skill-effects.ts';
 import { slow } from '../../raid/combat/raid-control.ts';
-export const rime = defineHero({
+export const rime = defineHero('rime', {
   stats,
   create: () => ({}),
   skills: [

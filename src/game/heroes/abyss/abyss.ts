@@ -6,6 +6,8 @@ import type { HeroSkill } from '../../combat/skill-rule.ts';
 import { slow, silence } from '../../raid/combat/raid-control.ts';
 import { distance, RAID_HZ } from '../../raid/raid-rules.ts';
 
+const depthsArea = { kind: 'circle', radius: 4 } as const;
+
 class Abyss implements HeroEvents {
   readonly releaseSounds = { basic: 'void', q: 'void', w: 'spark', e: 'void', r: 'void' } as const;
   readonly view = { phasedUntil: 0 };
@@ -24,7 +26,7 @@ class Abyss implements HeroEvents {
   onBeforeHits(c: HeroCombat) {
     const left = this.view.phasedUntil - c.tick();
     if (this.view.phasedUntil && left >= 0 && left % (RAID_HZ / 2) === 0)
-      for (const id of c.damageTargets(c.self, 4))
+      for (const id of c.damageTargets(c.self, depthsArea.radius))
         c.strike(id, { powerScale: this.depthPower, recurring: true }, 2);
   }
 }
@@ -53,8 +55,11 @@ function vortex(
   };
 }
 
-function defineAbyss(power: { orb: number; depths: number; voidOrb: number }) {
-  return defineHero({
+function defineAbyss(
+  variant: 'abyss' | 'dwight',
+  power: { orb: number; depths: number; voidOrb: number },
+) {
+  return defineHero(variant, {
     basicDelivery: { kind: 'homing', speed: 36 },
     stats,
     create: () => new Abyss(power.depths),
@@ -63,7 +68,7 @@ function defineAbyss(power: { orb: number; depths: number; voidOrb: number }) {
       vortex(15, 6, 1, { powerScale: 3, control: [slow(2 * RAID_HZ, 20)] }),
       {
         kind: 'pulse',
-        attack: { kind: 'none', area: { kind: 'circle', radius: 4 } },
+        attack: { kind: 'none', area: depthsArea },
         apply(c, cast, state) {
           state.view.phasedUntil = c.tick() + 2 * RAID_HZ;
           c.record(cast.skill, c.self, 'ground');
@@ -74,5 +79,5 @@ function defineAbyss(power: { orb: number; depths: number; voidOrb: number }) {
   });
 }
 
-export const abyss = defineAbyss({ orb: 2.4, depths: 1.2, voidOrb: 2.4 });
-export const archiveAbyss = defineAbyss({ orb: 3, depths: 1.5, voidOrb: 2.5 });
+export const abyss = defineAbyss('abyss', { orb: 2.4, depths: 1.2, voidOrb: 2.4 });
+export const archiveAbyss = defineAbyss('dwight', { orb: 3, depths: 1.5, voidOrb: 2.5 });

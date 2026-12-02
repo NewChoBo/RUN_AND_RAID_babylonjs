@@ -17,10 +17,69 @@ import { RAID_LIGHTNING } from '../../src/content/raid/arena/boss-lightning.ts';
 import { RAID_LEAP_TICKS } from '../../src/game/raid/raid-rules.ts';
 import { createCombatEffects } from '../../src/platform/babylon/effects/combat-effects.ts';
 import { HeroPractice } from '../../src/game/survivors/hero-practice.ts';
+import { hofTurretView } from '#game/heroes/hof/hof-turret-view.ts';
 import { createArrowRain } from '../../src/platform/babylon/effects/arrow-rain.ts';
 
 const createRaidEffects = (scene, hasBladeTrail) =>
   createCombatEffects(scene, { hasBladeTrail, groundPointAfter: raidGroundPointAfter });
+
+test('Vallet E reads the same skill footprint for damage and FX on moving and stationary terrain', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const practice = new HeroPractice('vallet');
+  const raid = new RaidMatch(['vallet', 'hammer', 'alice', 'longshot']);
+  const rule = practice.definition.skills[2];
+  assert.equal(rule.id, 'vallet:e');
+  assert.equal(rule.attack.kind, 'area');
+  const radius = rule.attack.area.radius;
+  for (const [match, inner, outer, groundPointAfter] of [
+    [raid, 2, 3, raidGroundPointAfter],
+    [practice.match, 1, 2, undefined],
+  ]) {
+    const [caster] = match.runners;
+    for (const actor of match.runners) actor.basic = 999;
+    Object.assign(match.runners[inner], { x: caster.x + radius - 0.1, z: caster.z });
+    Object.assign(match.runners[outer], { x: caster.x - radius - 0.1, z: caster.z });
+    assert.equal(match.skillRange(0, 2).radius, radius);
+    assert.ok(match.cast(0, 2));
+    assert.ok(match.cast(0, 2));
+    const impact = match.actions.at(-1);
+    assert.equal(impact.skillId, rule.id);
+    assert.equal(impact.footprint.radius, radius);
+    for (let i = 0; i < 4; i++) match.step();
+    assert.ok(match.healthChanges.some(({ target, skill }) => target === inner && skill === 2));
+    assert.ok(!match.healthChanges.some(({ target, skill }) => target === outer && skill === 2));
+    const scene = new Scene(engine);
+    createCombatEffects(scene, { groundPointAfter })(match, 0);
+    const rim = scene.getMeshByName('raid impact rim');
+    assert.ok(rim.isEnabled());
+    assert.equal(rim.scaling.x, radius);
+    assert.equal(rim.position.z, groundPointAfter?.(impact.to, 4).z ?? impact.to.z);
+    scene.dispose();
+  }
+});
+
+test('Hof R draws a separate world-anchored blast using its deployment radius', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const { match, runner } = new HeroPractice('hof');
+  const origin = { x: 0, z: 3 };
+  assert.ok(match.cast(0, 0, origin));
+  const { range, radius, areaCenter } = match.skillRange(0, 3);
+  assert.equal(range, 0);
+  assert.equal(areaCenter, 'deployment');
+  assert.ok(match.cast(0, 3));
+  const [blast] = hofTurretView(runner.heroView).blasts;
+  assert.equal(blast.radius, radius);
+  const draw = createCombatEffects(scene);
+  for (let i = 0; i < 6; i++) match.step();
+  draw(match, 0);
+  const ring = scene.getMeshByName('Hof remote blast');
+  assert.ok(ring.isEnabled());
+  assert.equal(ring.position.z, origin.z);
+  assert.ok(Math.abs(ring.scaling.x - (0.4 + (radius - 0.4) / 2)) < 1e-9);
+});
 
 test('an incoming orb keeps its shape at first contact, then its pooled mesh switches to the next skill', (t) => {
   const engine = new NullEngine();

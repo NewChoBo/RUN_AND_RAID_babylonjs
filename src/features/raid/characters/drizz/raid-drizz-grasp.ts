@@ -6,8 +6,12 @@ import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import { createDrizzHand } from './raid-drizz-hand.ts';
 import { createDrizzMist } from './raid-drizz-mist.ts';
 import { raidVisualRunnerPosition } from '../../../../platform/babylon/raid/arena/raid-ending-view.ts';
+import type { FxActorPosition } from '../../../../platform/babylon/effects/effect-space.ts';
 
-export function createDrizzGrasp(scene: Scene) {
+export function createDrizzGrasp(
+  scene: Scene,
+  actorPosition: FxActorPosition = raidVisualRunnerPosition,
+) {
   const hands: ReturnType<typeof createDrizzHand>[] = [];
   const mist = createDrizzMist(scene, 'Drizz grasp mist');
   return (
@@ -28,7 +32,7 @@ export function createDrizzGrasp(scene: Scene) {
       if (dash?.skill === 3 && heroKit(r.hero) === 'drizz' && !reducedMotion) {
         const target = typeof dash.target === 'number' ? view.runners[dash.target] : undefined;
         if (!target || visible(target)) {
-          const p = raidVisualRunnerPosition(r, subtick, stopped);
+          const p = actorPosition(r, subtick, stopped);
           const yaw = Math.atan2(dash.to.x - dash.from.x, dash.to.z - dash.from.z);
           mist.draw(
             p.x + 0.48 * Math.sin(yaw),
@@ -49,8 +53,8 @@ export function createDrizzGrasp(scene: Scene) {
       // The flight renderer owns the hand and its trail on the contact tick.
       if (view.endedProjectiles.some((shot) => shot.caster === caster.slot && shot.skill === 0))
         continue;
-      const from = raidVisualRunnerPosition(caster, subtick, stopped);
-      const to = raidVisualRunnerPosition(r, subtick, stopped);
+      const from = actorPosition(caster, subtick, stopped);
+      const to = actorPosition(r, subtick, stopped);
       const yaw = Math.atan2(to.x - from.x, to.z - from.z);
       const x = to.x - 0.2 * Math.sin(yaw);
       const z = to.z - 0.2 * Math.cos(yaw);

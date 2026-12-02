@@ -9,6 +9,9 @@ import { raidPointAlongDirection } from '../../raid/movement/raid-movement-input
 import type { RaidPoint } from '../../raid/raid-view.ts';
 
 const modeBarrier = { hpRatio: 0.05, seconds: 2 } as const;
+const shieldChargeRadius = 4;
+const magneticFieldRadius = 5;
+const pushHit = { powerScale: 3, forcedMotion: { kind: CombatEffectKind.Push } } as const;
 
 class Magnus implements HeroEvents {
   readonly releaseSounds = {
@@ -49,7 +52,7 @@ class Magnus implements HeroEvents {
   onTimersAdvanced(c: HeroCombat) {
     const remaining = this.view.magneticFieldUntil - c.tick();
     if (remaining >= 0 && remaining % RAID_HZ === 0) {
-      for (const id of c.damageTargets(c.self, 5))
+      for (const id of c.damageTargets(c.self, magneticFieldRadius))
         c.strike(id, { powerScale: 1, effectStage: 'periodic' }, 1);
     }
   }
@@ -57,11 +60,10 @@ class Magnus implements HeroEvents {
     return this.view.shieldMode ? Math.round(amount * 0.8) : amount;
   }
   onDashEnd(c: HeroCombat, center: RaidPoint) {
-    for (const id of c.damageTargets(center, 4))
-      c.strike(id, { powerScale: 3, forcedMotion: { kind: CombatEffectKind.Push } }, 0);
+    for (const id of c.damageTargets(center, shieldChargeRadius)) c.strike(id, pushHit, 0);
   }
 }
-export const magnus = defineHero({
+export const magnus = defineHero('magnus', {
   stats: magnusStats,
   create: () => new Magnus(),
   skills: [
@@ -71,7 +73,10 @@ export const magnus = defineHero({
       dashImpact: true,
       attack: {
         kind: 'none',
-        area: { kind: 'circle', radius: (c) => (c.self.heroView.shieldMode ? 4 : 3) },
+        area: {
+          kind: 'circle',
+          radius: (c) => (c.self.heroView.shieldMode ? shieldChargeRadius : 3),
+        },
       },
       apply(c, cast, state) {
         if (state.view.shieldMode) {
@@ -79,8 +84,8 @@ export const magnus = defineHero({
           c.dash(cast.skill, raidPointAlongDirection(c.self, direction, 5), 8);
           return;
         }
-        for (const id of c.damageTargets(c.self, 3))
-          c.strike(id, { powerScale: 3, forcedMotion: { kind: CombatEffectKind.Push } }, cast.skill);
+        for (const id of c.damageTargets(cast.point, cast.radius))
+          c.strike(id, pushHit, cast.skill);
         c.record(cast.skill, c.self, 'ground');
       },
     },
@@ -88,11 +93,14 @@ export const magnus = defineHero({
       kind: 'pulse',
       attack: {
         kind: 'none',
-        area: { kind: 'circle', radius: (c) => (c.self.heroView.shieldMode ? 8 : 5) },
+        area: {
+          kind: 'circle',
+          radius: (c) => (c.self.heroView.shieldMode ? 8 : magneticFieldRadius),
+        },
       },
       apply(c, cast, state) {
         if (state.view.shieldMode) {
-          for (const id of c.damageTargets(c.self, 8))
+          for (const id of c.damageTargets(cast.point, cast.radius))
             c.strike(id, { powerScale: 2, control: [taunt(RAID_HZ)] }, cast.skill);
         } else {
           c.barrier(c.self.slot, 24, 5 * RAID_HZ);
@@ -108,7 +116,8 @@ export const magnus = defineHero({
         area: { kind: 'circle', radius: (c) => (c.self.heroView.shieldMode ? 8 : 0) },
       },
       apply(c, cast, state) {
-        if (state.view.shieldMode) c.heal(c.self.slot, 12 + 8 * c.opponentCount(c.self, 8));
+        if (state.view.shieldMode)
+          c.heal(c.self.slot, 12 + 8 * c.opponentCount(cast.point, cast.radius));
         else state.view.attackBoostUntil = c.tick() + 5 * RAID_HZ;
         c.record(cast.skill, c.self);
       },

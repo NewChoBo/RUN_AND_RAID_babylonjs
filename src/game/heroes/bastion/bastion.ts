@@ -12,7 +12,7 @@ const armor: HeroEvents = {
     if (hit.skill === 3) combat.self.shield = Math.max(combat.self.shield, 3 * RAID_HZ);
   },
 };
-export const bastion = defineHero({
+export const bastion = defineHero('bastion', {
   stats,
   create: () => armor,
   skills: [

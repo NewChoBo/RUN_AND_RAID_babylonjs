@@ -8,7 +8,7 @@ const lifeSteal: HeroEvents = {
       combat.heal(combat.self.slot, Math.ceil(damage / 3));
   },
 };
-export const rend = defineHero({
+export const rend = defineHero('rend', {
   stats,
   create: () => lifeSteal,
   skills: [sweep({ powerScale: 2 }), bolt({ powerScale: 3 }), field(), bolt({ powerScale: 7 })],

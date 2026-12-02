@@ -3,7 +3,7 @@ import test from 'node:test';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RAID_KO_HEAL_TRAVEL } from '../../src/game/raid/raid-rules.ts';
-import { createRaidHealingEffects } from '../../src/features/raid/combat-feedback/raid-healing-effects.ts';
+import { createRaidHealingEffects } from '../../src/platform/babylon/effects/healing-effects.ts';
 
 function setup(t) {
   const engine = new NullEngine();

@@ -13,6 +13,7 @@ const hasCrystals = (skill: Skill) => (runner: RaidRunner) =>
 export const frozeSkills = {
   q: {
     kind: 'target',
+    fx: 'custom',
     range: q.rangeMetres,
     attack: {
       kind: 'homing',

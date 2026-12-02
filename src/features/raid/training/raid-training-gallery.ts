@@ -19,21 +19,21 @@ import { CombatEffectKind } from '#game/combat/effect-kind.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { RaidHealthChange, RaidPoint, RaidRunner, RaidView } from '#game/raid/raid-view.ts';
 import { raidRoadTravel, raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
-import { createRaidBarrier } from '../combat-feedback/raid-barrier.ts';
-import { createFlightLights } from '../../../platform/babylon/raid/effects/raid-flight-lights.ts';
+import { createRaidBarrier } from '../../../platform/babylon/effects/barrier.ts';
+import { createFlightLights } from '../../../platform/babylon/effects/flight-lights.ts';
 import { counterFx } from '../characters/froze/fx-tuning.ts';
 import { createFrostBladeOrbit } from '../characters/froze/raid-frost-blades.ts';
-import { createRaidHealingEffects } from '../combat-feedback/raid-healing-effects.ts';
-import { createRaidHitEffects } from '../combat-feedback/raid-hit-effects.ts';
+import { createRaidHealingEffects } from '../../../platform/babylon/effects/healing-effects.ts';
+import { createRaidHitEffects } from '../../../platform/babylon/effects/hit-effects.ts';
 import {
   createFlameMaterial,
   createIgnitionFx,
-} from '../../../platform/babylon/raid/effects/raid-ignition.ts';
-import { raidLightMaterial } from '../../../platform/babylon/raid/effects/raid-light-sprite.ts';
+} from '../../../platform/babylon/effects/ignition.ts';
+import { raidLightMaterial } from '../../../platform/babylon/effects/light-sprite.ts';
 import {
   createRaidStatusEffects,
   hasRaidStatusLabel,
-} from '../combat-feedback/raid-status-effects.ts';
+} from '../../../platform/babylon/effects/status-effects.ts';
 import { createRaidTrainingDummy } from './raid-training-dummy.ts';
 import { createTrainingMistIcons } from './raid-training-mist-icons.ts';
 
@@ -79,7 +79,9 @@ function makeExhibit(scene: Scene, exhibit: Exhibit) {
   label.material = ink;
   const dummy = createRaidTrainingDummy(scene);
   const barrier =
-    exhibit.effect === CombatEffectKind.Barrier ? createRaidBarrier(scene, 'training exhibit') : null;
+    exhibit.effect === CombatEffectKind.Barrier
+      ? createRaidBarrier(scene, 'training exhibit')
+      : null;
   const orbit = exhibit.effect === CombatEffectKind.Counter ? createFrostBladeOrbit(scene) : null;
   return { label, dummy, barrier, orbit, hasStatusLabel: hasRaidStatusLabel(exhibit.effect) };
 }

@@ -3,6 +3,8 @@ import { silence, slow } from '../../raid/combat/raid-control.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type HeroView } from '../hero-definition.ts';
 
+const orbArea = { kind: 'circle', radius: 14 } as const;
+
 class Alice implements HeroEvents {
   readonly releaseSounds = { basic: 'ward', q: 'spark', w: 'ward', e: 'spark', r: 'ward' } as const;
   readonly orb = { remaining: 0 };
@@ -20,9 +22,9 @@ class Alice implements HeroEvents {
   }
   onTimersAdvanced(combat: HeroCombat) {
     if (this.orb.remaining && --this.orb.remaining % combat.tickRate === 0) {
-      for (const enemy of combat.damageTargets(combat.self, 14))
+      for (const enemy of combat.damageTargets(combat.self, orbArea.radius))
         combat.strike(enemy, { powerScale: 1.4, recurring: true }, 3);
-      for (const ally of combat.allies(combat.self, 14)) combat.heal(ally, 12);
+      for (const ally of combat.allies(combat.self, orbArea.radius)) combat.heal(ally, 12);
     }
     if (combat.tick() % (12 * combat.tickRate) === 0) {
       for (const ally of combat.allies(combat.self, 10)) {
@@ -31,7 +33,7 @@ class Alice implements HeroEvents {
     }
   }
 }
-export const alice = defineHero({
+export const alice = defineHero('alice', {
   basicDelivery: { kind: 'homing', speed: 36 },
   stats,
   create: () => new Alice(),
@@ -78,7 +80,7 @@ export const alice = defineHero({
     },
     {
       kind: 'pulse',
-      attack: { kind: 'none', area: { kind: 'circle', radius: 14 } },
+      attack: { kind: 'none', area: orbArea },
       apply(combat, cast, state) {
         state.orb.remaining = orbDurationSeconds * combat.tickRate;
         combat.self.jumpLock = state.orb;

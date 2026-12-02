@@ -1,6 +1,6 @@
 import type { Scene } from '@babylonjs/core';
 import { raidMaterial } from '../../../../platform/babylon/raid/effects/raid-material.ts';
-import { raidLightMaterial } from '../../../../platform/babylon/raid/effects/raid-light-sprite.ts';
+import { raidLightMaterial } from '../../../../platform/babylon/effects/light-sprite.ts';
 
 const palettes = new WeakMap<Scene, ReturnType<typeof createPalette>>();
 

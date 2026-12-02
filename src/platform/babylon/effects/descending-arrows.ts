@@ -1,5 +1,5 @@
 import { Quaternion, Vector3, type Mesh, type Scene, type StandardMaterial } from '@babylonjs/core';
-import { createFlightLights } from '../raid/effects/raid-flight-lights.ts';
+import { createFlightLights } from './flight-lights.ts';
 import { createArrow } from './arrow.ts';
 
 export function createDescendingArrows(

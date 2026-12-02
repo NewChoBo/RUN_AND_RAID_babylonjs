@@ -62,7 +62,7 @@ import {
 } from '../raid/movement/raid-facing.ts';
 import { heroDefinition } from '../heroes/hero-catalog.ts';
 import type { HeroId } from '../heroes/hero-id.ts';
-import type { SkillInfo } from './skill-rule.ts';
+import type { CombatSkillDefinition } from './skill-rule.ts';
 import { castInput, skillAimKind } from './skill-input.ts';
 import { canUseCombatSkill } from './skill-availability.ts';
 import { raidSkillCooldown, raidReducedCooldown } from '../raid/heroes/hero-catalog.ts';
@@ -128,7 +128,7 @@ export interface CombatMatchOptions {
   readonly targets?: readonly CombatTarget[];
   readonly training?: CombatTraining;
   readonly playerAspect?: () => number;
-  readonly skill?: (hero: HeroId, slot: Skill) => SkillInfo;
+  readonly skill?: (hero: HeroId, slot: Skill) => CombatSkillDefinition;
 }
 
 export const standardAspect = 16 / 9;
@@ -235,6 +235,7 @@ export class CombatMatch {
       },
       hitRules,
       (id) => this.#deployable(id),
+      this.#skill,
     );
     this.#playerAspect = playerAspect;
   }
@@ -525,7 +526,10 @@ export class CombatMatch {
         r.z = to.z;
         cue.motionImpact = { point: to, tick: this.tick, height: raidRunnerHeight(r) };
       },
-      recordLanding: (skill) => this.#recordLanding(r, skill, r),
+      recordLanding: (skill) => {
+        const center = this.#recordLanding(r, skill, r);
+        this.#impact(r, skill, 'land', center);
+      },
       finishDash: () => this.#finishDash(r),
       fallFromSkill: () => fallFromRaidSkill(r),
       counter: (skill) => this.#impact(r, skill, 'counter'),
@@ -1133,6 +1137,7 @@ export type CombatView = Pick<
   | 'actions'
   | 'endedProjectiles'
   | 'healthChanges'
+  | 'healingFlights'
   | 'homingShots'
   | 'projectiles'
   | 'result'

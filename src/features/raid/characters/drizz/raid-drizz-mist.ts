@@ -1,6 +1,6 @@
 import type { Scene } from '@babylonjs/core';
-import { createFlightLights } from '../../../../platform/babylon/raid/effects/raid-flight-lights.ts';
-import { raidLightMaterial } from '../../../../platform/babylon/raid/effects/raid-light-sprite.ts';
+import { createFlightLights } from '../../../../platform/babylon/effects/flight-lights.ts';
+import { raidLightMaterial } from '../../../../platform/babylon/effects/light-sprite.ts';
 
 export function createDrizzMist(scene: Scene, name: string) {
   const cloud = createFlightLights(scene, name);

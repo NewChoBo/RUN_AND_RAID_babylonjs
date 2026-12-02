@@ -1,7 +1,7 @@
 import { raidText as t } from '#content/locales/run-and-raid.ts';
 import { CombatEffectKind } from '#game/combat/effect-kind.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
-import type { RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
+import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
 
 const effects = [
   [CombatEffectKind.Stun, 'magic', '#f6c46f'],
@@ -20,7 +20,7 @@ const effects = [
   [CombatEffectKind.Poison, 'poison', '#aada55'],
 ] as const satisfies readonly (readonly [
   effect: CombatEffectKind,
-  hit: RaidAttackVisual,
+  hit: CombatAttackVisual,
   mist: string,
 ])[];
 

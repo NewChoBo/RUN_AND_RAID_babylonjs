@@ -12,10 +12,10 @@ import {
   createRaidEndingView,
   raidVisualRunnerPosition,
 } from '../../src/platform/babylon/raid/arena/raid-ending-view.ts';
-import { createRaidHitEffects } from '../../src/features/raid/combat-feedback/raid-hit-effects.ts';
+import { createRaidHitEffects } from '../../src/platform/babylon/effects/hit-effects.ts';
 import { createCombatEffects } from '../../src/platform/babylon/effects/combat-effects.ts';
 import { raidRespawnTicks } from '../../src/game/raid/raid-rules.ts';
-import { createFlameMaterial } from '../../src/platform/babylon/raid/effects/raid-ignition.ts';
+import { createFlameMaterial } from '../../src/platform/babylon/effects/ignition.ts';
 
 function terminal(match, extra = {}) {
   return {

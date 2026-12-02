@@ -3,8 +3,11 @@ import { RAID_IMPACT_FEEDBACK } from '#content/raid/battle/impact-feedback.ts';
 import { raidChampionDamage, raidDamageSchool } from '#content/raid/balance/defenses.ts';
 import { applyDamage } from './damage.ts';
 import { EliminationLog } from './elimination-log.ts';
-import { raidAttackEffect, type RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
+import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../heroes/hero-definition.ts';
+import { heroDefinition } from '../heroes/hero-catalog.ts';
+import type { HeroId } from '../heroes/hero-id.ts';
+import type { CombatSkillDefinition } from './skill-rule.ts';
 import type { ForcedMotion } from './attack-rule.ts';
 import {
   respawnProtected,
@@ -12,6 +15,7 @@ import {
   type Combatant as Runner,
   type HealingFlight,
   type HealthChange,
+  type Skill,
 } from './combat-state.ts';
 import { applyCrowdControl, clearCrowdControl } from '../raid/combat/raid-control.ts';
 import { CombatEffectKind } from './effect-kind.ts';
@@ -80,18 +84,22 @@ export class CombatHitResolution {
   private readonly events: (slot: number) => HeroEvents;
   private readonly resetHero: (slot: number) => void;
   private readonly deploymentOf: (id: DeploymentTargetId) => Deployable | undefined;
+  private readonly skill: (hero: HeroId, slot: Skill) => CombatSkillDefinition;
   constructor(
     contexts: readonly HeroCombat[],
     events: (slot: number) => HeroEvents,
     resetHero: (slot: number) => void,
     rules: CombatHitRules,
     deploymentOf: (id: DeploymentTargetId) => Deployable | undefined = () => undefined,
+    skill: (hero: HeroId, slot: Skill) => CombatSkillDefinition = (hero, slot) =>
+      heroDefinition(hero).skills[slot],
   ) {
     this.contexts = contexts;
     this.events = events;
     this.resetHero = resetHero;
     this.#rules = rules;
     this.deploymentOf = deploymentOf;
+    this.skill = skill;
     this.#tickRate = contexts[0]?.tickRate ?? 30;
     this.#knockouts = new EliminationLog(rules.knockoutVisibleTicks);
     this.#contributors = contexts.map(() => new Map());
@@ -103,7 +111,7 @@ export class CombatHitResolution {
     tick: number,
     hit: Contact,
     amount: number,
-    visual: RaidAttackVisual,
+    visual: CombatAttackVisual,
     details: Pick<
       HealthChange,
       'displayTick' | 'absorbed' | 'school' | 'beforeDefense' | 'afterDefense'
@@ -217,14 +225,16 @@ export class CombatHitResolution {
       const source = attacker && this.contexts[attacker.slot];
       const outgoing = attacker && this.events(attacker.slot);
       const control = hit.rule?.control;
-      const effect = attacker
-        ? raidAttackEffect(attacker.hero, hit.skill ?? 'basic', {
-            shieldMode:
-              control?.some((status) => status.kind === CombatEffectKind.Taunt) ||
-              attacker.heroView.shieldMode,
-            stage: hit.rule?.effectStage,
-          })
-        : undefined;
+      const effect = !attacker
+        ? undefined
+        : hit.skill === undefined
+          ? combatAttackEffect(attacker.hero, 'basic')
+          : this.skill(attacker.hero, hit.skill).effect({
+              shieldMode:
+                control?.some((status) => status.kind === CombatEffectKind.Taunt) ||
+                attacker.heroView.shieldMode,
+              stage: hit.rule?.effectStage,
+            });
       if (victim) {
         if (victim.respawn || respawnProtected(victim, tick)) continue;
         const blocked = this.events(victim.slot).onIncomingHit?.(

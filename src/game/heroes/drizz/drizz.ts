@@ -30,7 +30,7 @@ const darkHand: HeroEvents = {
   },
 };
 
-export const drizz = defineHero({
+export const drizz = defineHero('drizz', {
   stats,
   create: () => darkHand,
   skills: [

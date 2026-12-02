@@ -63,11 +63,11 @@ class Kali implements HeroEvents {
     }
   }
 }
-export const kali = defineHero({
+export const kali = defineHero('kali', {
   stats,
   create: () => new Kali(),
   skills: [
-    sweep({ powerScale: 4 }),
+    { ...sweep({ powerScale: 4 }), fx: 'weaponSweep' },
     {
       kind: 'pulse',
       attack: { kind: 'none' },

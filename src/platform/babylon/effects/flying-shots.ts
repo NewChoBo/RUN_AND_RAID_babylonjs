@@ -16,15 +16,15 @@ import {
   raidHomingAimPoint,
   raidHomingShotPosition,
 } from '#game/raid/combat/projectiles/raid-homing-shots.ts';
-import { appearance } from '../actors/hero-appearance.ts';
-import { createArrow } from '../../effects/arrow.ts';
-import { createFlyingBlade } from './raid-blade-wave.ts';
-import { createDrizzHand } from '../../../../features/raid/characters/drizz/raid-drizz-hand.ts';
-import { createDrizzMist } from '../../../../features/raid/characters/drizz/raid-drizz-mist.ts';
-import { longshotArrowPalette } from '../../../../features/raid/characters/longshot/arrow-palette.ts';
-import { createFlightLights } from './raid-flight-lights.ts';
-import { raidLightMaterial } from './raid-light-sprite.ts';
-import { raidColors, raidMaterial } from './raid-material.ts';
+import { appearance } from '../raid/actors/hero-appearance.ts';
+import { createArrow } from './arrow.ts';
+import { createFlyingBlade } from './blade-wave.ts';
+import { createDrizzHand } from '../../../features/raid/characters/drizz/raid-drizz-hand.ts';
+import { createDrizzMist } from '../../../features/raid/characters/drizz/raid-drizz-mist.ts';
+import { longshotArrowPalette } from '../../../features/raid/characters/longshot/arrow-palette.ts';
+import { createFlightLights } from './flight-lights.ts';
+import { raidLightMaterial } from './light-sprite.ts';
+import { raidColors, raidMaterial } from '../raid/effects/raid-material.ts';
 
 // The original skill icons show a dark sphere with a violet rim and a hot orange fireball.
 function orbMaterial(scene: Scene, name: string, rim: string, center: string) {

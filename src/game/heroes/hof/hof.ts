@@ -4,12 +4,11 @@ import { Deployables, deployableActive } from '../../combat/deployables.ts';
 import type { RaidDamageTarget } from '../../raid/combat/raid-deployables.ts';
 import { distance, RAID_HZ } from '../../raid/raid-rules.ts';
 import type { RaidPoint, RaidRunner, RaidTarget } from '../../raid/raid-view.ts';
-import { noAttack } from '../../combat/attack-rule.ts';
 import { defineHero, type Hit, type HeroCombat } from '../hero-definition.ts';
 import {
   hofTurretView,
   type HofTurretDetails,
-  type HofTurretEvent,
+  type HofTurretBlast,
   type HofTurretShot,
   type HofTurretView,
   type TurretSlot,
@@ -47,7 +46,7 @@ class Workshop {
     kind: 'hof',
     turrets: this.deployment.items,
     turretShots: [] as HofTurretShot[],
-    blasts: [] as HofTurretEvent[],
+    blasts: [] as HofTurretBlast[],
   } satisfies HofTurretView;
   readonly view = {
     characterState: this.turretState,
@@ -169,7 +168,7 @@ class Workshop {
       turretShots.shift();
     while (blasts.length && tick - blasts[0]!.tick >= eventRetention.blastTicks) blasts.shift();
   }
-  detonate(c: HeroCombat) {
+  detonate(c: HeroCombat, radius: number) {
     const hits = new Map<
       RaidDamageTarget,
       { count: number; contact: RaidPoint; distance: number }
@@ -177,8 +176,14 @@ class Workshop {
     for (const t of this.turretState.turrets) {
       if (!deployableActive(t, c.tick())) continue;
       const center = { x: t.x, z: t.z };
-      this.turretState.blasts.push({ ...center, tick: c.tick(), turretId: t.id, slot: t.slot });
-      for (const id of c.damageTargets(center, detonation.radiusMetres)) {
+      this.turretState.blasts.push({
+        ...center,
+        radius,
+        tick: c.tick(),
+        turretId: t.id,
+        slot: t.slot,
+      });
+      for (const id of c.damageTargets(center, radius)) {
         const to = c.position(id, center)!;
         const gap = distance(center, to);
         const hit = hits.get(id);
@@ -214,13 +219,14 @@ function turret(slot: TurretSlot) {
   return {
     kind: 'field' as const,
     placement: 'walkable' as const,
+    fx: 'custom' as const,
     range: placement.rangeMetres,
     attack: { kind: 'none', area: { kind: 'circle', radius: turrets[slot].rangeMetres } } as const,
     apply: (c: HeroCombat, cast: { point: RaidPoint }, state: Workshop) =>
       state.place(c, slot, cast.point),
   };
 }
-export const hof = defineHero({
+export const hof = defineHero('hof', {
   basicDelivery: { kind: 'homing', speed: 84 },
   stats,
   create: () => new Workshop(),
@@ -231,9 +237,14 @@ export const hof = defineHero({
     turret(2),
     {
       kind: 'pulse',
-      attack: noAttack,
+      fx: 'custom',
+      attack: {
+        kind: 'none',
+        area: { kind: 'circle', radius: detonation.radiusMetres },
+        areaCenter: 'deployment',
+      },
       available: (r) => !!hofTurretView(r.heroView)?.turrets.length,
-      apply: (c, _cast, state) => state.detonate(c),
+      apply: (c, cast, state) => state.detonate(c, cast.radius),
     },
   ],
 });

@@ -132,6 +132,8 @@ export interface FieldAttack {
 export interface NonAttacking {
   readonly kind: 'none';
   readonly area?: CircleArea;
+  /** A custom effect can apply around a later contact or an existing installation. */
+  readonly areaCenter?: 'volleyImpact' | 'deployment';
 }
 export type SkillAttack =
   | NonAttacking

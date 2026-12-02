@@ -1,14 +1,14 @@
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { Color3, Mesh, MeshBuilder, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
-import type { RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
+import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import { RAID_IMPACT_FEEDBACK } from '#content/raid/battle/impact-feedback.ts';
 import type { RaidHealthChange, RaidTarget, Team } from '#game/raid/raid-view.ts';
 import { raidImpactOutcome, type RaidImpactOutcome } from '#game/raid/combat/raid-pawn-feedback.ts';
 import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
-import { createFlame } from '../../../platform/babylon/raid/effects/raid-ignition.ts';
-import { raidLightMaterial } from '../../../platform/babylon/raid/effects/raid-light-sprite.ts';
+import { createFlame } from './ignition.ts';
+import { raidLightMaterial } from './light-sprite.ts';
 
-export const attackColors: Record<RaidAttackVisual, string> = {
+export const attackColors: Record<CombatAttackVisual, string> = {
   physical: '#ffdeb0',
   magic: '#cd9aff',
   fire: '#ff7334',
@@ -19,7 +19,7 @@ export const attackColors: Record<RaidAttackVisual, string> = {
   support: '#ffe09d',
 };
 
-type HitVisual = Exclude<RaidAttackVisual, 'heal' | 'support'>;
+type HitVisual = Exclude<CombatAttackVisual, 'heal' | 'support'>;
 type HitBurst = { body: Mesh; light?: Mesh };
 type ImpactGlint = { mesh: Mesh; intensity: number };
 const { durationTicks: glintTicks, heavyWidth, lightWidth } = RAID_IMPACT_FEEDBACK.glint;
@@ -122,7 +122,14 @@ function fragments(scene: Scene, kind: 'physical' | 'ice' | 'poison') {
   return Mesh.MergeMeshes(pieces, true)!;
 }
 
-export function createRaidHitEffects(scene: Scene, fire: StandardMaterial) {
+export function createRaidHitEffects(
+  scene: Scene,
+  fire: StandardMaterial,
+  groundPointAfter = (point: { x: number; z: number }, ticks: number) => ({
+    x: point.x,
+    z: point.z - raidRoadTravel(ticks),
+  }),
+) {
   const sources = new Map<HitVisual, Mesh>();
   function source(kind: HitVisual) {
     const existing = sources.get(kind);
@@ -220,10 +227,11 @@ export function createRaidHitEffects(scene: Scene, fire: StandardMaterial) {
             break;
         }
       }
+      const point = groundPointAfter(hit, Math.max(0, roadTick - hit.tick));
       mesh.position.set(
-        hit.x,
+        point.x,
         hit.elevation + (target ? 1.05 : 1.8) + drift,
-        hit.z - raidRoadTravel(Math.max(0, roadTick - hit.tick)) - (target ? 0.55 : 0.15),
+        point.z - (target ? 0.55 : 0.15),
       );
       mesh.visibility = opacity;
       mesh.setEnabled(true);
