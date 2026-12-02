@@ -1,4 +1,4 @@
-export const koRaidAnimationMessages = {
+export const korean = {
   idle: '대기',
   run: '달리기',
   walk: '걷기',

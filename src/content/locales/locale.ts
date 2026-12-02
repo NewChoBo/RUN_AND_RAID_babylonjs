@@ -1,6 +1,23 @@
+import { createInstance } from 'i18next';
+
 export type Locale = 'en' | 'ko';
 export const DEFAULT_LOCALE: Locale = 'ko';
 let locale: Locale = DEFAULT_LOCALE;
+
+const messages = createInstance();
+void messages.init({
+  lng: DEFAULT_LOCALE,
+  fallbackLng: 'en',
+  supportedLngs: ['ko', 'en'],
+  ns: [],
+  resources: {},
+  initAsync: false,
+  keySeparator: false,
+  nsSeparator: false,
+  returnEmptyString: false,
+  interpolation: { prefix: '{', suffix: '}', escapeValue: false },
+  missingInterpolationHandler: (_text, match) => match[0] ?? '',
+});
 
 export function resolveLocale(value: string | null | undefined): Locale {
   try {
@@ -24,16 +41,21 @@ export function defineMessages<
   K extends string,
   T extends Translation<NoInfer<K>> = Translation<K>,
 >(
+  namespace: string,
   english: Readonly<Record<K, string>>,
   // Check extra keys even when a translation is imported from its own module.
   korean?: T & Record<Exclude<keyof T, K>, never>,
 ) {
+  messages.addResourceBundle('en', namespace, english);
+  if (korean) messages.addResourceBundle('ko', namespace, korean);
   return (key: K, args: MessageArguments = {}): string => {
-    const template = (locale === 'ko' && korean?.[key]) || english[key];
-    if (template === undefined) throw new Error('Unknown message key: ' + key);
-    // Translations can reorder named arguments. Keep an unbound placeholder visible.
-    return template.replace(/\{(\w+)\}/g, (token, name: string) =>
-      Object.hasOwn(args, name) ? String(args[name]) : token,
-    );
+    if (!Object.hasOwn(english, key)) throw new Error('Unknown message key: ' + key);
+    return messages.t(key, {
+      lng: locale,
+      ns: namespace,
+      defaultValue: english[key],
+      replace: args,
+      nest: false,
+    });
   };
 }

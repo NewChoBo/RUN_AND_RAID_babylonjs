@@ -6,6 +6,7 @@
 | --------------------- | ------------------------------------------------------------------ |
 | Babylon.js            | [Apache-2.0](BabylonJS-LICENSE.md) · [Notice](BabylonJS-NOTICE.md) |
 | Photon Realtime       | Exit Games · [Photon terms](https://www.photonengine.com/terms)    |
+| i18next               | [MIT](i18next-LICENSE.txt)                                         |
 
 ## 에셋 · Assets
 

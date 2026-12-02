@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { getLocale, resolveLocale, setLocale } from '../../src/content/locales/locale.ts';
+import {
+  defineMessages,
+  getLocale,
+  resolveLocale,
+  setLocale,
+} from '../../src/content/locales/locale.ts';
 import { raidAnimationLabel } from '../../src/content/locales/raid-animation.ts';
 import { uiText } from '../../src/content/locales/ui.ts';
 import { raidText } from '../../src/content/locales/run-and-raid.ts';
@@ -13,6 +18,35 @@ test('first visits and unsupported preferences use Korean, and English variants 
     assert.equal(resolveLocale(value), 'ko');
   }
   assert.equal(resolveLocale('en-US'), 'en');
+});
+
+test('catalogs keep independent keys, English fallbacks, and plain text interpolation', (t) => {
+  const previous = getLocale();
+  t.after(() => setLocale(previous));
+  const mainText = defineMessages(
+    'test-main',
+    { label: 'English {name}', empty: '', missing: 'English fallback' },
+    { label: '{lng} {count} {name} {extra} $t(missing)', empty: '' },
+  );
+  const otherText = defineMessages(
+    'test-other',
+    { label: 'Other English' },
+    { label: '다른 번역' },
+  );
+
+  setLocale('ko');
+  assert.equal(
+    mainText('label', { lng: 'en', count: 0, name: '<x>$&' }),
+    'en 0 <x>$& {extra} $t(missing)',
+  );
+  assert.equal(mainText('missing'), 'English fallback');
+  assert.equal(mainText('empty'), '');
+  assert.equal(otherText('label'), '다른 번역');
+  assert.throws(() => mainText('unknown'), /Unknown message key/);
+
+  setLocale('en');
+  assert.equal(mainText('label', { name: 'Player' }), 'English Player');
+  assert.equal(otherText('label'), 'Other English');
 });
 
 test('every HTML translation marker has UI copy in both languages', () => {
