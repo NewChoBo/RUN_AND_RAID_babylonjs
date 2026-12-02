@@ -3,7 +3,8 @@ export function isSupportedRaidTickRate(tickRate: unknown): tickRate is number {
   return tickRate === RAID_HZ;
 }
 export const RAID_PING_VISIBLE_TICKS = 4 * RAID_HZ;
-export const RAID_KNOCKOUT_VISIBLE_TICKS = 4 * RAID_HZ;
+export const raidKnockoutVisibleTicks = (tickRate: number) => 4 * tickRate;
+export const RAID_KNOCKOUT_VISIBLE_TICKS = raidKnockoutVisibleTicks(RAID_HZ);
 // Team recovery after a champion knockout. See the footage and balance notes in COMBAT-AUDIT.
 export const RAID_KNOCKOUT_RECOVERY = {
   flightSeconds: 1.4,
@@ -12,7 +13,9 @@ export const RAID_KNOCKOUT_RECOVERY = {
   assistWindowSeconds: 5,
   wagonDamageBonusPerEnemy: 15,
 } as const;
-export const RAID_KO_HEAL_TRAVEL = Math.round(RAID_KNOCKOUT_RECOVERY.flightSeconds * RAID_HZ);
+export const raidRecoveryFlightTicks = (tickRate: number) =>
+  Math.round(RAID_KNOCKOUT_RECOVERY.flightSeconds * tickRate);
+export const RAID_KO_HEAL_TRAVEL = raidRecoveryFlightTicks(RAID_HZ);
 export const raidKnockoutHeal = (maxHp: number, assist: boolean) =>
   Math.round(
     maxHp *
@@ -53,14 +56,14 @@ export const RAID_RESPAWN = {
   protectionSeconds: 1.5,
 } as const;
 /** Count this knockout. Each runner starts a fresh progression in the next match. */
-export const raidRespawnTicks = (deaths: number) =>
+export const raidRespawnTicks = (deaths: number, tickRate = RAID_HZ) =>
   Math.min(
     RAID_RESPAWN.maxSeconds,
     RAID_RESPAWN.firstSeconds + RAID_RESPAWN.incrementSeconds * Math.max(0, deaths - 1),
-  ) * RAID_HZ;
-export const RAID_RESPAWN_INVULNERABILITY_TICKS = Math.round(
-  RAID_RESPAWN.protectionSeconds * RAID_HZ,
-);
+  ) * tickRate;
+export const raidRespawnProtectionTicks = (tickRate: number) =>
+  Math.round(RAID_RESPAWN.protectionSeconds * tickRate);
+export const RAID_RESPAWN_INVULNERABILITY_TICKS = raidRespawnProtectionTicks(RAID_HZ);
 export const SKILL_COOLDOWNS = [150, 105, 210, 30] as const;
 export const raidLeapTicks = (tickRate: number) => Math.round(0.5 * tickRate);
 export const RAID_LEAP_TICKS = raidLeapTicks(RAID_HZ);

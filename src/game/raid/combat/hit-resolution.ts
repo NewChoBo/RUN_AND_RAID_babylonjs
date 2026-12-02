@@ -8,8 +8,8 @@ import type { HeroCombat, HeroEvents, Hit } from '../../heroes/hero-definition.t
 import {
   RAID_HZ,
   RAID_KNOCKOUT_RECOVERY,
-  RAID_KNOCKOUT_VISIBLE_TICKS,
-  RAID_KO_HEAL_TRAVEL,
+  raidKnockoutVisibleTicks,
+  raidRecoveryFlightTicks,
   raidKnockoutHeal,
   raidRespawnTicks,
 } from '../raid-rules.ts';
@@ -53,7 +53,8 @@ export class RaidHitResolution {
   }
   readonly #changes: RaidHealthChange[] = [];
   readonly #flights: RaidHealingFlight[] = [];
-  readonly #knockouts = new EliminationLog(RAID_KNOCKOUT_VISIBLE_TICKS);
+  readonly #knockouts: EliminationLog;
+  readonly #tickRate: number;
   get knockouts() {
     return this.#knockouts.events;
   }
@@ -82,6 +83,8 @@ export class RaidHitResolution {
     this.resetHero = resetHero;
     this.#wagon = wagon;
     this.deploymentOf = deploymentOf;
+    this.#tickRate = contexts[0]?.tickRate ?? RAID_HZ;
+    this.#knockouts = new EliminationLog(raidKnockoutVisibleTicks(this.#tickRate));
     this.#contributors = contexts.map(() => new Map());
   }
   enqueue(hit: Hit | DeployableHit) {
@@ -134,7 +137,7 @@ export class RaidHitResolution {
       return;
     this.#flights.push({
       started: tick,
-      arrives: tick + RAID_KO_HEAL_TRAVEL,
+      arrives: tick + raidRecoveryFlightTicks(this.#tickRate),
       x: victim.x,
       z: victim.z,
       elevation: raidRunnerHeight(victim),
@@ -147,7 +150,7 @@ export class RaidHitResolution {
     this.#knockouts.prune(tick);
     for (let i = this.#changes.length - 1; i >= 0; i--) {
       const change = this.#changes[i]!;
-      if (tick - (change.displayTick ?? change.tick) >= RAID_HZ) this.#changes.splice(i, 1);
+      if (tick - (change.displayTick ?? change.tick) >= this.#tickRate) this.#changes.splice(i, 1);
     }
     for (let i = this.#flights.length - 1; i >= 0; i--)
       if (tick >= this.#flights[i]!.arrives) this.#flights.splice(i, 1);
@@ -282,7 +285,7 @@ export class RaidHitResolution {
           for (const [slot, lastHitTick] of contributors)
             if (
               slot !== attacker.slot &&
-              tick - lastHitTick <= RAID_KNOCKOUT_RECOVERY.assistWindowSeconds * RAID_HZ
+              tick - lastHitTick <= RAID_KNOCKOUT_RECOVERY.assistWindowSeconds * this.#tickRate
             ) {
               this.contexts[slot]!.self.assists++;
               assists.push(slot);
@@ -301,7 +304,7 @@ export class RaidHitResolution {
         clearCrowdControl(victim);
         victim.hasteTicks = 0;
         victim.controlGuardUntil = 0;
-        victim.respawn = raidRespawnTicks(victim.deaths);
+        victim.respawn = raidRespawnTicks(victim.deaths, this.#tickRate);
         victim.jumping = 0;
         victim.air = null;
         victim.barrier = null;

@@ -10,11 +10,12 @@ interface JetSettings {
   ceiling: number;
   liftPerTick: number;
   rechargePerTick: number;
+  fuelPerTick?: number;
 }
 
 export function createPawnJetJump(
   movement: ReturnType<typeof createPawnAirMovement>,
-  { capacity, ceiling, liftPerTick, rechargePerTick }: JetSettings,
+  { capacity, ceiling, liftPerTick, rechargePerTick, fuelPerTick = 1 }: JetSettings,
 ) {
   function isFiring(pawn: Readonly<PawnJetState>) {
     return (
@@ -50,7 +51,7 @@ export function createPawnJetJump(
         movement.advance(pawn);
         return;
       }
-      pawn.jetFuel = Math.max(0, pawn.jetFuel! - 1);
+      pawn.jetFuel = Math.max(0, pawn.jetFuel! - fuelPerTick);
       movement.finishTick(pawn, height, height < ceiling ? liftPerTick : 0);
     },
   };

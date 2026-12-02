@@ -77,7 +77,7 @@ import {
   RAID_HZ,
   raidLeapTicks,
   RAID_PING_VISIBLE_TICKS,
-  RAID_RESPAWN_INVULNERABILITY_TICKS,
+  raidRespawnProtectionTicks,
   RAID_TARGETS,
   isSupportedRaidTickRate,
   raidRoundTicks,
@@ -908,7 +908,7 @@ export class RaidMatch implements RaidView {
           if (previous) previous[r.slot] = { x: r.x, z: r.z, height: 0 };
           this.#heroes[r.slot]!.events.onRespawn?.(this.#contexts[r.slot]!);
           r.shield = 0;
-          r.respawnInvulnerableUntil = this.tick + RAID_RESPAWN_INVULNERABILITY_TICKS;
+          r.respawnInvulnerableUntil = this.tick + raidRespawnProtectionTicks(this.tickRate);
         }
         continue;
       }

@@ -48,7 +48,7 @@ const makeRunner = (
 ): Runner => {
   const modifiers = draftModifiers(hero, rageLoadout);
   const stats = { ...raidBattleStats(hero, modifiers), ...statOverrides };
-  const jumpBehavior = raidHeroJump(hero);
+  const jumpBehavior = raidHeroJump(hero, tickRate);
   const runner: Runner = {
     spin: null,
     get spinTicks() {

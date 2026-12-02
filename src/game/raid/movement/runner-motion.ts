@@ -5,7 +5,7 @@ import type { CombatTerrain } from '../../combat/combat-terrain.ts';
 import { RaidEffectKind } from '../combat/raid-effect-kind.ts';
 import { displaceRaidRunner, raidDisplacedPosition } from '../combat/displacement.ts';
 import type { ForcedMotion } from '../../combat/attack-rule.ts';
-import { airHeightAfter, jumpHeight, RAID_JUMP_TICKS, startRaidFall } from './air-movement.ts';
+import { airHeightAfter, raidAirMovementAt, raidJumpTicks } from './air-movement.ts';
 import { raidDirectionFromYaw, raidPointAlongDirection } from './raid-movement-input.ts';
 import type { RaidDash, RaidRunner, RaidPoint, Runner } from '../raid-view.ts';
 import { RAID_HZ, raidLeapTicks, RAID_LOCOMOTION, raidRespawnTicks, WAGON } from '../raid-rules.ts';
@@ -26,10 +26,10 @@ export function raidGroundPointAfter(
 /** The body stays on the road where it fell. The chase camera keeps its own formation position. */
 export function raidCorpsePose(r: RaidRunner, subtick = 0) {
   if (!r.respawn) return null;
-  const age = raidRespawnTicks(r.deaths) - r.respawn + subtick;
+  const age = raidRespawnTicks(r.deaths, r.tickRate) - r.respawn + subtick;
   return {
-    ...raidDisplacedPosition(raidGroundPointAfter(r, age), r, subtick),
-    seconds: age / RAID_HZ,
+    ...raidDisplacedPosition(raidGroundPointAfter(r, age, r.tickRate), r, subtick),
+    seconds: age / r.tickRate,
   };
 }
 export const raidLeapHeight = (fraction: number) =>
@@ -238,16 +238,21 @@ export function raidRunnerHeight(r: RaidRunner, subtick = 0) {
   if (r.air && !r.launchDuration) return airHeightAfter(r, subtick);
   return r.leap
     ? raidLeapHeight(Math.min(1, (r.leap.elapsed + subtick) / raidLeapTicks(r.tickRate)))
-    : jumpHeight(
+    : raidAirMovementAt(r.tickRate).fixedHeight(
         Math.max(0, r.jumping - subtick),
-        r.launchDuration || (r.heroView.escapeTicks ? 2 * RAID_HZ : RAID_JUMP_TICKS),
+        r.launchDuration || (r.heroView.escapeTicks ? 2 * r.tickRate : raidJumpTicks(r.tickRate)),
         r.launchDuration ? r.launchFromHeight : 0,
       );
 }
 /** Keep the height and downward momentum of an interrupted airborne skill. */
 export function fallFromRaidSkill(r: Runner) {
   const height = raidRunnerHeight(r);
-  if (height > 0) startRaidFall(r, height, Math.min(0, raidRunnerHeight(r, 1) - height));
+  if (height > 0)
+    raidAirMovementAt(r.tickRate).startFall(
+      r,
+      height,
+      Math.min(0, raidRunnerHeight(r, 1) - height),
+    );
 }
 
 export function interruptRaidTravel(r: Runner, cancelLeap: boolean) {
