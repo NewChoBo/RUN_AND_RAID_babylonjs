@@ -1,12 +1,5 @@
-import {
-  stats,
-  scatter,
-  piercing,
-  arrowRain,
-  rollingShot,
-  scatterHit,
-  piercingHit,
-} from './tuning.ts';
+import { stats, rollingShot } from './tuning.ts';
+import { longshotSkills } from './skills.ts';
 import { raidGroundPointAfter } from '../../movement/runner-motion.ts';
 import {
   defineHero,
@@ -14,15 +7,6 @@ import {
   type Hit,
   type HeroCombat,
 } from '../../heroes/hero-definition.ts';
-import { field, projectile } from '../../skills/skill-effects.ts';
-import type { AerialVolleySkill } from '../../skills/skill-rule.ts';
-import { slow } from '../../combat/raid-control.ts';
-import { RAID_HZ } from '../../raid-rules.ts';
-
-const arrowRainHit = {
-  powerScale: arrowRain.powerScale,
-  control: [slow(arrowRain.slowTicks, arrowRain.slowPercent)],
-};
 const volleyFrames: readonly number[] = rollingShot.volleyFrames;
 
 class RollingShot {
@@ -54,29 +38,4 @@ class RollingShot {
     return hit.skill === 1 && hit.target === 'wagon' ? Math.round(hit.amount / 2) : hit.amount;
   }
 }
-export const longshot = defineHero(stats, () => new RollingShot(), [
-  projectile(scatter, scatterHit),
-  {
-    ...field(
-      arrowRainHit,
-      {
-        intervalTicks: arrowRain.intervalTicks,
-        count: arrowRain.pulses,
-        effect: { kind: 'damageEnemies', hit: arrowRainHit },
-      },
-      { kind: 'circle', radius: arrowRain.radius },
-    ),
-    range: arrowRain.range,
-  },
-  {
-    kind: 'direction',
-    range: rollingShot.range,
-    travelTicks: rollingShot.travelTicks,
-    aerialApexMetres: rollingShot.apexMetres,
-    aerialVolley: true,
-    steeringCast: true,
-    airSteering: true,
-    attack: { kind: 'none', area: { kind: 'circle', radius: rollingShot.radius } },
-  } satisfies AerialVolleySkill,
-  projectile(piercing, piercingHit, RAID_HZ),
-]);
+export const longshot = defineHero(stats, () => new RollingShot(), longshotSkills);

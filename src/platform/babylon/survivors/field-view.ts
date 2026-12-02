@@ -22,6 +22,7 @@ import {
   type SurvivalPosition,
 } from '#game/survivors/field-movement.ts';
 import { rollingShot } from '#game/raid/characters/longshot/tuning.ts';
+import { longshotSkills } from '#game/raid/characters/longshot/skills.ts';
 import { createRaidAimGuide } from '../../../features/raid/aim/raid-aim-guide.ts';
 import { pickRaidGroundAim } from '../../../features/raid/aim/raid-ground-aim.ts';
 import { PRACTICE_RAIN_RADIUS, type LongshotPractice } from '#game/survivors/longshot-practice.ts';
@@ -213,7 +214,11 @@ export async function createSurvivalView(canvas: HTMLCanvasElement, signal: Abor
       const moving = Boolean(delta.x || delta.z);
       const action = practice.action;
       if (practice.roll) {
-        motion.seek('field', (practice.tick - practice.roll.tick) / rollingShot.travelTicks, dt);
+        motion.seek(
+          'field',
+          (practice.tick - practice.roll.tick) / longshotSkills.e.travelTicks,
+          dt,
+        );
       } else if (action && practice.tick - action.tick < 10) {
         motion.once(
           castingClips[action.kind],
@@ -270,7 +275,15 @@ export async function createSurvivalView(canvas: HTMLCanvasElement, signal: Abor
       if (practice.rain) {
         const { point, tick } = practice.rain;
         rain.position.set(point.x, 0.08, point.z);
-        arrowRain.draw(point, PRACTICE_RAIN_RADIUS, practice.tick - tick, 15, 30, arrow);
+        const { intervalTicks, count } = longshotSkills.w.attack.pulse;
+        arrowRain.draw(
+          point,
+          PRACTICE_RAIN_RADIUS,
+          practice.tick - tick,
+          intervalTicks,
+          (count - 1) * intervalTicks,
+          arrow,
+        );
       } else arrowRain.hide();
       for (const shot of practice.descending) {
         const land = new Vector3(shot.target.x, 0.06, shot.target.z);

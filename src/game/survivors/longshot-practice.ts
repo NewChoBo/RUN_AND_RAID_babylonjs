@@ -1,4 +1,5 @@
-import { arrowRain, piercing, rollingShot, scatter } from '../raid/characters/longshot/tuning.ts';
+import { longshotSkills } from '../raid/characters/longshot/skills.ts';
+import { rollingShot } from '../raid/characters/longshot/tuning.ts';
 import {
   moveSurvivor,
   SURVIVAL_MOVE_SPEED,
@@ -7,12 +8,14 @@ import {
 } from './field-movement.ts';
 
 export const survivalSkills = ['q', 'w', 'e', 'r'] as const;
-export const PRACTICE_RAIN_RADIUS = arrowRain.radius * 0.55;
+export const PRACTICE_RAIN_RADIUS = longshotSkills.w.attack.area.radius * 0.55;
 export type SurvivalSkill = (typeof survivalSkills)[number];
 type Attack = SurvivalSkill | 'basic';
 export const practiceCooldownSeconds = { basic: 0.65, q: 4, w: 7, e: 6, r: 12 };
 const dt = 1 / SURVIVAL_TICK_RATE;
-const rollSpeedScale = rollingShot.range / (rollingShot.travelTicks * dt * SURVIVAL_MOVE_SPEED);
+const roll = longshotSkills.e;
+const rain = longshotSkills.w.attack.pulse;
+const rollSpeedScale = roll.range / (roll.travelTicks * dt * SURVIVAL_MOVE_SPEED);
 const volleyFrames: readonly number[] = rollingShot.volleyFrames;
 
 export interface PracticeInput {
@@ -95,19 +98,19 @@ export class LongshotPractice {
     else if ((!this.action || this.tick - this.action.tick >= 9) && (input.move.x || input.move.z))
       this.facing = input.move;
 
-    const roll = this.roll;
-    if (roll) {
-      this.facing = roll.direction;
-      this.position = moveSurvivor(this.position, roll.direction, rollSpeedScale);
-      const age = this.tick - roll.tick;
-      const progress = Math.min(1, (age + 1) / rollingShot.travelTicks);
+    const aerial = this.roll;
+    if (aerial) {
+      this.facing = aerial.direction;
+      this.position = moveSurvivor(this.position, aerial.direction, rollSpeedScale);
+      const age = this.tick - aerial.tick;
+      const progress = Math.min(1, (age + 1) / roll.travelTicks);
       const previousHeight = this.height;
-      this.height = (1 - progress) * (roll.startHeight + 4 * rollingShot.apexMetres * progress);
+      this.height = (1 - progress) * (aerial.startHeight + 4 * roll.aerialApexMetres * progress);
       this.verticalSpeed = (this.height - previousHeight) / dt;
       if (volleyFrames.includes(age)) {
         const target = moveSurvivor(
           this.position,
-          roll.direction,
+          aerial.direction,
           rollSpeedScale * rollingShot.arrowFlightTicks,
         );
         this.descending.push({
@@ -134,7 +137,7 @@ export class LongshotPractice {
     }
     for (const shot of this.descending) {
       if (this.tick - shot.tick === rollingShot.arrowFlightTicks)
-        this.burst(shot.target, rollingShot.radius, 13);
+        this.burst(shot.target, roll.attack.area.radius, 13);
     }
     while (
       this.descending.length &&
@@ -145,8 +148,9 @@ export class LongshotPractice {
 
     if (this.rain) {
       const age = this.tick - this.rain.tick;
-      if (age >= 45) this.rain = undefined;
-      else if (age % 15 === 0) this.burst(this.rain.point, PRACTICE_RAIN_RADIUS, 16);
+      if (age >= rain.intervalTicks * rain.count) this.rain = undefined;
+      else if (age % rain.intervalTicks === 0)
+        this.burst(this.rain.point, PRACTICE_RAIN_RADIUS, 16);
     }
     for (let i = this.shots.length - 1; i >= 0; i--) {
       const shot = this.shots[i]!;
@@ -186,16 +190,19 @@ export class LongshotPractice {
         this.launch(yaw, 14, 25, 8);
         break;
       case 'q':
-        for (const angle of scatter.angles)
-          this.launch(yaw + angle, scatter.reach, scatter.speed, 10);
+      case 'r': {
+        const { angles, reach, speed, pierces } = longshotSkills[kind].attack.flight;
+        for (const angle of angles)
+          this.launch(yaw + angle, reach, speed, kind === 'q' ? 10 : 56, pierces);
         break;
+      }
       case 'w':
         this.rain = {
           point: offset(
             this.position,
             direction,
             target
-              ? Math.min(arrowRain.range, Math.sqrt(squaredDistance(this.position, target)))
+              ? Math.min(longshotSkills.w.range, Math.sqrt(squaredDistance(this.position, target)))
               : 7,
           ),
           tick: this.tick,
@@ -204,8 +211,6 @@ export class LongshotPractice {
       case 'e':
         this.roll = { direction, tick: this.tick, startHeight: this.height };
         break;
-      case 'r':
-        this.launch(yaw, piercing.reach, piercing.speed, 56, true);
     }
   }
 

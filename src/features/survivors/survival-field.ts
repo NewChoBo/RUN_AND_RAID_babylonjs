@@ -18,12 +18,7 @@ import {
 import { FixedTickStepper } from '#game/session/fixed-tick-stepper.ts';
 import { characterSkillIcon } from '#content/raid/catalogs/character-assets.ts';
 import { RAID_TOUCH } from '#content/raid/battle/controls.ts';
-import {
-  arrowRain,
-  piercing,
-  rollingShot,
-  scatter,
-} from '#game/raid/characters/longshot/tuning.ts';
+import { longshotSkills } from '#game/raid/characters/longshot/skills.ts';
 import type { Skill } from '#game/raid/raid-view.ts';
 import { RaidAimPad, type RaidAimFeedback, type RaidAimInput } from '../raid/aim/raid-aim-pad.ts';
 import { devicePreferences } from '../../platform/browser/device/preferences.ts';
@@ -58,9 +53,6 @@ const skillKeys = new Map<string, SurvivalSkill>([
 ]);
 const skillLabels = ['Q', 'Shift', 'E', 'R'];
 const skillSlots = ['pulse', 'bolt', 'field', 'fury'];
-const ranges = { q: scatter.reach, w: arrowRain.range, e: rollingShot.range, r: piercing.reach };
-const radii = { q: 0, w: PRACTICE_RAIN_RADIUS, e: rollingShot.radius, r: 0 };
-const flight = { q: scatter, w: undefined, e: undefined, r: piercing };
 const arrowDelta = new Map<string, readonly [number, number]>([
   ['ArrowLeft', [-1, 0]],
   ['ArrowRight', [1, 0]],
@@ -129,10 +121,18 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
 
   function inspectAim(slot: Skill, input: RaidAimInput): RaidAimFeedback {
     const skill = survivalSkills[slot];
+    const rule = longshotSkills[skill];
+    const attack = rule.attack;
     const origin = practice.position;
-    const range = ranges[skill];
-    const radius = radii[skill];
-    const kind = skill === 'w' ? 'field' : 'direction';
+    const flight = attack.kind === 'projectile' ? attack.flight : undefined;
+    const range = rule.range ?? rule.attack.flight.reach;
+    const radius =
+      attack.kind === 'field'
+        ? PRACTICE_RAIN_RADIUS
+        : attack.kind === 'none'
+          ? attack.area.radius
+          : 0;
+    const dash = 'aerialVolley' in rule && rule.aerialVolley ? rule : undefined;
     const placement = 'clientX' in input ? view?.placement(input, origin, range) : undefined;
     const direction =
       'dx' in input && (input.dx || input.dz)
@@ -142,20 +142,20 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
       ? { x: origin.x + direction.x * range, z: origin.z + direction.z * range }
       : (placement?.point ?? null);
     const end =
-      skill === 'e' && direction
+      dash && direction
         ? moveSurvivor(origin, direction, (range * SURVIVAL_TICK_RATE) / SURVIVAL_MOVE_SPEED)
         : null;
     return {
-      kind,
+      kind: rule.kind,
       origin,
       point,
       range,
       radius,
       status: !canCast(skill) ? 'unavailable' : point ? 'ready' : 'needDirection',
       distance: point ? Math.hypot(point.x - origin.x, point.z - origin.z) : null,
-      flight: flight[skill],
+      flight,
       limitedCursor: placement?.limitedCursor,
-      dash: skill === 'e' ? { ticks: rollingShot.travelTicks, aerialVolley: true, end } : undefined,
+      dash: dash ? { ticks: dash.travelTicks, aerialVolley: dash.aerialVolley, end } : undefined,
     };
   }
 
@@ -193,7 +193,7 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
     const slot = survivalSkills.indexOf(skill) as Skill;
     if (skillAim.skill === slot) return;
     skillAim.close();
-    skillAim.open(slot, t(skill), skill === 'w' ? 'field' : 'direction');
+    skillAim.open(slot, t(skill), longshotSkills[skill].kind);
   }
   const automatic = uiButton(t('auto'), {
     action: () => {
