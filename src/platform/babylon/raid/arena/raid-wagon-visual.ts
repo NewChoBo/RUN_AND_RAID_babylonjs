@@ -12,7 +12,7 @@ import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
 import { WAGON_BODY, wagonHeading } from '#game/raid/arena/wagon.ts';
 import type { RaidPoint } from '#game/raid/raid-view.ts';
-import type { RaidTargetBody } from '../../../../features/raid/aim/raid-target-pick.ts';
+import type { AimTargetBody } from '../../aim/target-pick.ts';
 import type { SunShadows } from '../../rendering/sun-shadows.ts';
 import { createRaidWagonCommander } from './raid-wagon-commander.ts';
 import { createRaidWagonMaterials } from './raid-wagon-materials.ts';
@@ -306,7 +306,7 @@ export function createRaidWagonVisual(scene: Scene, sunShadows?: SunShadows) {
     iron,
   );
   hit.visibility = 0;
-  const body: RaidTargetBody = { target: 'wagon', meshes: [hull, hit] };
+  const body: AimTargetBody = { target: 'wagon', meshes: [hull, hit] };
   let flash = 0;
   let wrecked = false;
 

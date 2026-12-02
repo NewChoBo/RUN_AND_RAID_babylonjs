@@ -3,7 +3,7 @@ import test from 'node:test';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { raidRespawnTicks } from '../../src/game/raid/raid-rules.ts';
-import { createRaidAimGuide } from '../../src/features/raid/aim/raid-aim-guide.ts';
+import { createAimGuide } from '../../src/platform/babylon/aim/aim-guide.ts';
 import { createRunnerBearings } from '../../src/features/raid/battle/raid-runner-bearings.ts';
 
 function field(t) {
@@ -46,7 +46,7 @@ function checkDirection(arrow, from, to) {
 test('the rear bearing draws over the aimed Crescent strip with depth testing against the runner', (t) => {
   const { scene, draw, match, arrow } = field(t);
   draw();
-  createRaidAimGuide(scene)(match.previewSkill(0, 0, { x: 0, z: -12 }));
+  createAimGuide(scene)(match.previewSkill(0, 0, { x: 0, z: -12 }));
   const mark = arrow(2);
   const guide = scene.getMeshByName('skill flight arrow');
   assert.ok(guide.isEnabled());

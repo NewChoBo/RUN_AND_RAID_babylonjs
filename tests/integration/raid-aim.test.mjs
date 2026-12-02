@@ -10,9 +10,9 @@ import {
   Vector3,
   Viewport,
 } from '@babylonjs/core';
-import { hitRaidTarget, nearestRaidTarget } from '../../src/features/raid/aim/raid-target-pick.ts';
-import { createRaidAimGuide } from '../../src/features/raid/aim/raid-aim-guide.ts';
-import { pickRaidGroundAim } from '../../src/features/raid/aim/raid-ground-aim.ts';
+import { hitTarget, nearestTarget } from '../../src/platform/babylon/aim/target-pick.ts';
+import { createAimGuide } from '../../src/platform/babylon/aim/aim-guide.ts';
+import { pickGroundAim } from '../../src/platform/babylon/aim/ground-aim.ts';
 import { RaidMatch, raidRunnerHeight, WAGON } from '../../src/game/raid/raid-match.ts';
 import { RAID_LEAP_TICKS, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { RAID_FRONT_Z } from '../../src/game/raid/movement/runner-motion.ts';
@@ -55,7 +55,7 @@ test('ground aim can pick tiles beyond the movement boundary and clips distant o
       const cursor = offset
         ? project({ x: caster.x + offset[0], z: caster.z + offset[1] })
         : { clientX: 610, clientY: 32 };
-      const pick = (cursor) => pickRaidGroundAim(camera, bounds, cursor, caster, range);
+      const pick = (cursor) => pickGroundAim(camera, bounds, cursor, caster, range);
       const { point, limitedCursor } = pick(cursor);
       if (offset) {
         const scale = Math.min(1, range / Math.hypot(...offset));
@@ -105,7 +105,7 @@ test('a projectile aimed at the road beyond the wagon follows that bearing past 
     new Viewport(bounds.left, bounds.top, bounds.width, bounds.height),
   );
   const { range } = match.skillRange(0, 0);
-  const { point } = pickRaidGroundAim(
+  const { point } = pickGroundAim(
     camera,
     bounds,
     { clientX: projected.x, clientY: projected.y },
@@ -115,7 +115,7 @@ test('a projectile aimed at the road beyond the wagon follows that bearing past 
   assert.ok(Math.hypot(point.x - desired.x, point.z - desired.z) < 1e-4);
   const aim = match.previewSkill(0, 0, point);
   assert.equal(aim.status, 'ready');
-  createRaidAimGuide(scene)(aim);
+  createAimGuide(scene)(aim);
   const lane = scene.getTransformNodeByName('skill flight lane');
   const guideTip = Vector3.TransformCoordinates(
     new Vector3(0, 0, 1),
@@ -140,7 +140,7 @@ test('the ground guide starts at the caster, stops at reach and shows a field at
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidAimGuide(scene);
+  const draw = createAimGuide(scene);
   const match = new RaidMatch();
   const player = match.runners[0];
   const arrow = scene.getTransformNodeByName('skill flight direction');
@@ -244,7 +244,7 @@ test('cast range extends beyond the movement boundary while the dash path and le
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidAimGuide(scene);
+  const draw = createAimGuide(scene);
   const boundary = scene.getMeshByName('skill cast range');
   const frontOfGuide = () => {
     const positions = boundary.getVerticesData('position');
@@ -302,7 +302,7 @@ test('targeted dashes and blinks preview the bounded arrival separately from the
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidAimGuide(scene);
+  const draw = createAimGuide(scene);
   const marker = scene.getMeshByName('skill arrival point');
   for (const [hero, skill] of [
     ['swift', 1],
@@ -350,9 +350,9 @@ test('exact picking hits the nearest active runner or the road through decorativ
   for (const mesh of [ground, runner, decoration]) mesh.computeWorldMatrix(true);
   const ray = new Ray(new Vector3(0, 4, 0), Vector3.Down());
   const bodies = [{ target: 2, meshes: [runner] }];
-  assert.equal(hitRaidTarget(ray, ground, bodies).target, 2);
+  assert.equal(hitTarget(ray, ground, bodies).target, 2);
   runner.setEnabled(false);
-  assert.deepEqual(hitRaidTarget(ray, ground, bodies), {
+  assert.deepEqual(hitTarget(ray, ground, bodies), {
     target: undefined,
     point: { x: 0, z: 0 },
   });
@@ -391,7 +391,7 @@ test('a reticle grazing a target selects the closest eligible body in display pi
       ),
   );
   const pick = (gap, eligible, candidates = bodies, direct) =>
-    nearestRaidTarget(
+    nearestTarget(
       scene,
       candidates,
       bounds,

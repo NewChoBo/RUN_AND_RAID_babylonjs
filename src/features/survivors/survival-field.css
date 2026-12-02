@@ -77,10 +77,10 @@
   pointer-events: none;
 }
 @media not (any-pointer: coarse) {
-  .survival-field .raid-aim-pad {
+  .survival-field .combat-aim-pad {
     pointer-events: none;
   }
-  .survival-field .raid-aim-readout > span:first-child {
+  .survival-field .combat-aim-readout > span:first-child {
     display: none;
   }
 }

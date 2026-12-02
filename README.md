@@ -68,7 +68,7 @@ npm run build
 
 | 기능        | 경로                                 | 수정하는 내용                              |
 | ----------- | ------------------------------------ | ------------------------------------------ |
-| 조준        | `src/features/raid/aim/`             | 터치 패드, 조준선, 지면과 대상 선택        |
+| 조준        | `src/features/combat/aim/`, `src/platform/babylon/aim/` | 공용 터치 패드, 조준선, 지면과 대상 선택 |
 | 훈련장      | `src/features/raid/training/`        | 연습 HUD, 허수아비, 상태이상 갤러리        |
 | 팀 핑       | `src/features/raid/ping/`            | 드래그 입력, 화면 안내, 경기장 화살표      |
 | 전투 피드백 | `src/features/raid/combat-feedback/` | 체력바, 피해 숫자, 피격·회복·상태이상 표시 |

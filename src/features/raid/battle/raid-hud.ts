@@ -22,19 +22,19 @@ import type { RaidPing, RaidRunner } from '#game/raid/raid-view.ts';
 import { createMovementStick } from '../../../ui/touch-pad.ts';
 import { createCombatNumbers } from '../../../ui/combat-numbers.ts';
 import {
-  RaidAimPad,
+  AimPad,
   aimFeedback,
-  type RaidAimActions,
-  type RaidAimFeedback,
-} from '../aim/raid-aim-pad.ts';
+  type AimActions,
+  type AimFeedback,
+} from '../../combat/aim/aim-pad.ts';
 import './raid.css';
 import '../../../ui/styles/combat-numbers.css';
-import '../aim/raid-aim-pad.css';
+import '../../combat/aim/aim-pad.css';
 import './raid-touch.css';
 import '../../../ui/styles/kill-feed.css';
 import './raid-scoreboard.css';
 
-interface RaidActions extends RaidAimActions {
+interface RaidActions extends AimActions {
   changeTrainingHero(hero: RaidHero): void;
   repeatCast(slot: Skill): void;
   ping(intent: RaidPing): void;
@@ -123,7 +123,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
   } = jumpControl;
   jump.classList.add('raid-jump');
   let tutorialInput = raidTutorialControls();
-  const aimPad = new RaidAimPad(root, actions, setAiming);
+  const aimPad = new AimPad(root, actions, setAiming);
   const skills = createSkillRack(deck, aimPad, actions);
   const menu = createRaidMenu(root, actions);
   const result = createRaidResult(actions);
@@ -310,7 +310,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     showEnding,
     hideEndingBanner: result.hideEndingBanner,
     updateEnding,
-    showSkillAim(aim: RaidAimFeedback) {
+    showSkillAim(aim: AimFeedback) {
       hint.hidden = false;
       const { state, metrics } = aimFeedback(aim);
       const text = state + ' · ' + metrics;

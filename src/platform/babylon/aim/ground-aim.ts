@@ -1,12 +1,12 @@
 import { Matrix, Ray, Vector3, Viewport, type Camera } from '@babylonjs/core';
-import type { RaidPoint } from '#game/raid/raid-match.ts';
+import type { CombatPoint } from '#game/combat/combat-state.ts';
 
-/** Map a CSS cursor to the cast disc on the road, regardless of render resolution. */
-export function pickRaidGroundAim(
+/** Map a CSS cursor to the cast disc on the ground, regardless of render resolution. */
+export function pickGroundAim(
   camera: Camera,
   bounds: DOMRectReadOnly,
   cursor: Pick<PointerEvent, 'clientX' | 'clientY'>,
-  caster: RaidPoint,
+  caster: CombatPoint,
   range: number,
 ) {
   const ray = Ray.CreateNew(

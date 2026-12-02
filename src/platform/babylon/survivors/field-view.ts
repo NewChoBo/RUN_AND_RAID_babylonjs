@@ -21,12 +21,9 @@ import { SURVIVAL_FIELD_SIZE, type SurvivalPosition } from '#game/survivors/fiel
 import type { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { combatAimFacing } from '#game/combat/combat-facing.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
-import { createRaidAimGuide } from '../../../features/raid/aim/raid-aim-guide.ts';
-import { pickRaidGroundAim } from '../../../features/raid/aim/raid-ground-aim.ts';
-import {
-  nearestRaidTarget,
-  type RaidTargetBody,
-} from '../../../features/raid/aim/raid-target-pick.ts';
+import { createAimGuide } from '../aim/aim-guide.ts';
+import { pickGroundAim } from '../aim/ground-aim.ts';
+import { nearestTarget, type AimTargetBody } from '../aim/target-pick.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
 import {
   CombatHeading,
@@ -197,7 +194,7 @@ export async function createSurvivalView(
     const hit = material('target hit', '#ff7554');
     const targets: Mesh[] = [];
     const stands: Mesh[] = [];
-    const targetBodies: RaidTargetBody[] = [{ target: 0, meshes: model.meshes }];
+    const targetBodies: AimTargetBody[] = [{ target: 0, meshes: model.meshes }];
     const enemy =
       practice.encounter === 'slime'
         ? await createSlimeView(scene, practice.match, signal)
@@ -215,7 +212,7 @@ export async function createSurvivalView(
     });
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const identity = Matrix.Identity();
-    const showAim = createRaidAimGuide(scene);
+    const showAim = createAimGuide(scene);
     let skillAimYaw: number | undefined;
 
     function aimAt(clientX: number, clientY: number): SurvivalPosition | undefined {
@@ -337,7 +334,7 @@ export async function createSurvivalView(
         radius: number,
         eligible: (index: number) => boolean,
       ) =>
-        nearestRaidTarget(
+        nearestTarget(
           scene,
           targetBodies,
           canvas.getBoundingClientRect(),
@@ -350,7 +347,7 @@ export async function createSurvivalView(
         cursor: { clientX: number; clientY: number },
         caster: SurvivalPosition,
         range: number,
-      ) => pickRaidGroundAim(camera, canvas.getBoundingClientRect(), cursor, caster, range),
+      ) => pickGroundAim(camera, canvas.getBoundingClientRect(), cursor, caster, range),
       start: (render: () => void) => engine.runRenderLoop(render),
     };
   } catch (error) {

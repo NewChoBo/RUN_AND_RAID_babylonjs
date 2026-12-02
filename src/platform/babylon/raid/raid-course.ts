@@ -29,14 +29,10 @@ import { createRaidCounterVisual } from './arena/raid-counter-visual.ts';
 import { raidImpactCameraLift } from '../../../features/raid/combat-feedback/raid-camera-impact.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
 import { raidEffectSpace } from './raid-effect-space.ts';
-import {
-  hitRaidTarget,
-  nearestRaidTarget,
-  type RaidTargetBody,
-} from '../../../features/raid/aim/raid-target-pick.ts';
-import { createRaidAimGuide } from '../../../features/raid/aim/raid-aim-guide.ts';
+import { hitTarget, nearestTarget, type AimTargetBody } from '../aim/target-pick.ts';
+import { createAimGuide } from '../aim/aim-guide.ts';
 import { raidAimFacing } from '#game/raid/movement/raid-facing.ts';
-import { pickRaidGroundAim } from '../../../features/raid/aim/raid-ground-aim.ts';
+import { pickGroundAim } from '../aim/ground-aim.ts';
 import { createRaidCauseway } from './arena/raid-causeway.ts';
 import { createRaidHorizon } from './arena/raid-horizon.ts';
 import { wagonCenter, wagonContact } from '#game/raid/arena/wagon.ts';
@@ -122,8 +118,8 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   void wagon.loadCommander().catch(() => {
     // Keep the temporary rig if the optional asset cannot be loaded.
   });
-  const alliedBodies: RaidTargetBody[] = [];
-  const rivalBodies: RaidTargetBody[] = [];
+  const alliedBodies: AimTargetBody[] = [];
+  const rivalBodies: AimTargetBody[] = [];
   const shadowMat = raidMaterial(scene, 'runner contact shade', '#1a1b23');
   shadowMat.alpha = 0.55;
   const actors = new Map<RaidHero, ReturnType<typeof createRaidActor>>();
@@ -152,7 +148,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   basicRange.color = Color3.FromHexString('#98dccd');
   basicRange.alpha = 0.62;
   basicRange.isPickable = false;
-  const drawAim = createRaidAimGuide(scene);
+  const drawAim = createAimGuide(scene);
   let aimKind: RaidAim['kind'] | undefined;
   let aimFacing: number | undefined;
   function showAim(aim: RaidAim | null) {
@@ -391,9 +387,9 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
         : side === 'allies'
           ? alliedBodies
           : rivalBodies;
-    const hit = hitRaidTarget(ray, ground, bodies);
+    const hit = hitTarget(ray, ground, bodies);
     if (hit.target !== undefined && eligible(hit.target)) return hit;
-    const target = nearestRaidTarget(scene, bodies, bounds, event, radius, eligible, hit.target);
+    const target = nearestTarget(scene, bodies, bounds, event, radius, eligible, hit.target);
     return { target, point: hit.point };
   }
   return {
@@ -448,7 +444,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     prepareRunner: (hero: RaidHero, outfit?: string) => actorFor(hero).prepareModel(outfit),
     projectHealthChange,
     placement: (event: ScreenPoint, caster: RaidPoint, range: number) =>
-      pickRaidGroundAim(camera, canvas.getBoundingClientRect(), event, caster, range),
+      pickGroundAim(camera, canvas.getBoundingClientRect(), event, caster, range),
     directionPoint,
     pickTarget,
     showAim,

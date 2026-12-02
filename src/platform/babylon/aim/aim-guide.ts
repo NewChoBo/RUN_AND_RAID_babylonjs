@@ -1,8 +1,9 @@
 import { Color3, MeshBuilder, StandardMaterial, Vector3, type Scene } from '@babylonjs/core';
-import { raidLeapHeight, type RaidAim } from '#game/raid/raid-match.ts';
-import { createRaidFlightGuide } from './raid-flight-guide.ts';
+import { combatLeapHeight } from '#game/combat/combatant-height.ts';
+import type { CombatAim } from '#game/combat/combat-state.ts';
+import { createFlightGuide } from './flight-guide.ts';
 
-export function createRaidAimGuide(scene: Scene) {
+export function createAimGuide(scene: Scene) {
   const ink = new StandardMaterial('aim indicator ink', scene);
   ink.disableLighting = true;
   ink.backFaceCulling = false;
@@ -20,7 +21,7 @@ export function createRaidAimGuide(scene: Scene) {
   const arrival = footprint.clone('skill arrival point');
   arrival.material = ink;
   arrival.scaling.setAll(0.42);
-  const drawFlight = createRaidFlightGuide(scene, ink);
+  const drawFlight = createFlightGuide(scene, ink);
   const fill = ink.clone('skill area wash')!;
   fill.alpha = 0.18;
   fill.disableDepthWrite = true;
@@ -37,7 +38,10 @@ export function createRaidAimGuide(scene: Scene) {
   const arc = MeshBuilder.CreateLines(
     'leap trajectory',
     {
-      points: Array.from({ length: 25 }, (_, i) => new Vector3(0, raidLeapHeight(i / 24), i / 24)),
+      points: Array.from(
+        { length: 25 },
+        (_, i) => new Vector3(0, combatLeapHeight(i / 24), i / 24),
+      ),
     },
     scene,
   );
@@ -45,7 +49,7 @@ export function createRaidAimGuide(scene: Scene) {
   const parts = [boundary, footprint, disc, arc, arrival];
   for (const part of [boundary, footprint, arrival]) part.isPickable = false;
   for (const part of parts) part.setEnabled(false);
-  return (aim: RaidAim | null) => {
+  return (aim: CombatAim | null) => {
     if (!aim) {
       drawFlight(null);
       for (const part of parts) part.setEnabled(false);

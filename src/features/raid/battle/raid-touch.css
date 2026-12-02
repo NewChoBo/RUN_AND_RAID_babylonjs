@@ -328,3 +328,9 @@ button[data-rage] > .raid-rage-meter {
     color: var(--mist);
   }
 }
+.raid-hud:has(.combat-aim:not([hidden])) :is(.raid-skills, .raid-ping) {
+  visibility: hidden;
+}
+.raid-hud:has(.combat-aim:not([hidden])) .raid-pause {
+  z-index: 2;
+}

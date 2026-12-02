@@ -1,10 +1,6 @@
-// Screen distances use CSS pixels. Stick fractions are relative to its displayed diameter.
+// The raid ping gesture measures its dead zone in CSS pixels.
 export const RAID_TOUCH = {
-  targetRadiusPx: 22,
-  skillDragThresholdPx: 12,
   pingDeadZonePx: 12,
-  directionDeadZone: 0.07,
-  directionThumbTravel: 0.33,
 } as const;
 
 export const RAID_CONTROL_RANGES = {

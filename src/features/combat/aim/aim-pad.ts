@@ -1,87 +1,87 @@
 import { t } from '#content/locales/locale.ts';
-import { RAID_TOUCH } from '#content/raid/battle/controls.ts';
-import type { RaidAim, RaidHero, Skill } from '#game/raid/raid-match.ts';
-import type { RaidDirection } from '#game/raid/combat/projectiles/raid-projectiles.ts';
+import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
+import type { CombatAim, Skill } from '#game/combat/combat-state.ts';
+import type { ShotDirection } from '#game/combat/projectile-contact.ts';
+import { uiButton } from '../../../ui/elements.ts';
 
 export type AimPoint = Pick<PointerEvent, 'clientX' | 'clientY'>;
-export type RaidAimInput = AimPoint | RaidDirection;
-export type RaidAimFeedback = RaidAim & {
-  targetName?: RaidHero | 'wagon' | 'trainingDummy' | 'survivalSlime';
+export type AimInput = AimPoint | ShotDirection;
+export type AimFeedback = CombatAim & {
+  targetLabel?: string;
   limitedCursor?: AimPoint;
 };
-export function missedAimTarget({ kind, status }: Pick<RaidAim, 'kind' | 'status'>) {
+export function missedAimTarget({ kind, status }: Pick<CombatAim, 'kind' | 'status'>) {
   return (
     (kind === 'target' || kind === 'ward') && (status === 'needTarget' || status === 'outOfRange')
   );
 }
-export function aimFeedback(aim: RaidAimFeedback) {
+export function aimFeedback(aim: AimFeedback) {
   const { status, distance, range, radius, kind } = aim;
   const state =
     aim.dash && status === 'needDirection'
-      ? t('raid', 'needDashDirection')
+      ? t('aim', 'needDashDirection')
       : kind === 'leap' && status === 'ready'
-        ? t('raid', aim.landingImpact ? 'aimLeapLanding' : 'aimLeap')
+        ? t('aim', aim.landingImpact ? 'aimLeapLanding' : 'aimLeap')
         : kind === 'direction' && status === 'ready'
-          ? t('raid', aim.dash ? 'aimDash' : 'aimDirection')
+          ? t('aim', aim.dash ? 'aimDash' : 'aimDirection')
           : aim.allies !== undefined
-            ? t('raid', 'aimGrove', { count: aim.count ?? 0, allies: aim.allies })
+            ? t('aim', 'aimGrove', { count: aim.count ?? 0, allies: aim.allies })
             : status === 'ready' && aim.count !== undefined
-              ? t('raid', aim.count ? 'aimHits' : 'aimEmpty', { count: aim.count })
-              : status === 'ready' && aim.targetName
-                ? t('raid', 'aimTarget', { target: t('raid', aim.targetName) })
-                : t('raid', status);
+              ? t('aim', aim.count ? 'aimHits' : 'aimEmpty', { count: aim.count })
+              : status === 'ready' && aim.targetLabel
+                ? t('aim', 'aimTarget', { target: aim.targetLabel })
+                : t('aim', status);
   const reach =
     distance === null || kind === 'pulse' || kind === 'direction'
-      ? t('raid', 'aimRange', { range })
-      : t('raid', 'aimDistance', {
+      ? t('aim', 'aimRange', { range })
+      : t('aim', 'aimDistance', {
           distance: (status === 'outOfRange' ? Math.ceil(distance * 10) / 10 : distance).toFixed(1),
           range,
         });
   const metrics =
     radius && kind !== 'pulse'
-      ? reach + ' · ' + t('raid', 'aimRadius', { radius: radius.toFixed(1) })
+      ? reach + ' · ' + t('aim', 'aimRadius', { radius: radius.toFixed(1) })
       : reach;
   return { state, metrics };
 }
-export interface RaidAimActions {
+export interface AimActions {
   aimSensitivity(): number;
-  preview(skill: Skill, input: RaidAimInput): RaidAimFeedback;
+  preview(skill: Skill, input: AimInput): AimFeedback;
   clearPreview(): void;
-  drop(skill: Skill, input: RaidAimInput): boolean;
+  drop(skill: Skill, input: AimInput): boolean;
 }
 
 /** Start on the pad and follow its captured contact through release anywhere on screen. */
-export class RaidAimPad {
+export class AimPad {
   readonly #layer = document.createElement('div');
-  readonly #surface = document.createElement('button');
+  readonly #surface = uiButton('');
   readonly #stick = document.createElement('span');
   readonly #instruction = document.createElement('span');
   readonly #feedback = document.createElement('strong');
   readonly #metrics = document.createElement('span');
   readonly #cursor = document.createElement('i');
-  readonly #actions: RaidAimActions;
+  readonly #actions: AimActions;
   readonly #onToggle: (open: boolean) => void;
   #slot: Skill | null = null;
   #name = '';
-  #input: RaidAimInput = { clientX: 0, clientY: 0 };
+  #input: AimInput = { clientX: 0, clientY: 0 };
   #contact: { id: number; x: number; y: number; gain: number } | null = null;
 
-  constructor(root: HTMLElement, actions: RaidAimActions, onToggle: (open: boolean) => void) {
+  constructor(root: HTMLElement, actions: AimActions, onToggle: (open: boolean) => void) {
     this.#actions = actions;
     this.#onToggle = onToggle;
-    this.#layer.className = 'raid-aim';
+    this.#layer.className = 'combat-aim';
     this.#layer.hidden = true;
-    this.#surface.className = 'raid-aim-pad';
+    this.#surface.className += ' combat-aim-pad';
     const readout = document.createElement('span');
-    readout.className = 'raid-aim-readout';
+    readout.className = 'combat-aim-readout';
     readout.append(this.#instruction, this.#feedback, this.#metrics);
-    this.#stick.className = 'raid-aim-stick';
+    this.#stick.className = 'combat-aim-stick';
     this.#stick.hidden = true;
     this.#stick.setAttribute('aria-hidden', 'true');
     this.#surface.append(readout, this.#stick);
-    this.#surface.type = 'button';
-    this.#cursor.className = 'raid-aim-cursor';
-    this.#cursor.style.setProperty('--aim-diameter', 2 * RAID_TOUCH.targetRadiusPx + 'px');
+    this.#cursor.className = 'combat-aim-cursor';
+    this.#cursor.style.setProperty('--aim-diameter', 2 * AIM_CONTROLS.targetRadiusPx + 'px');
     this.#cursor.setAttribute('aria-hidden', 'true');
     this.#layer.append(this.#surface, this.#cursor);
     root.append(this.#layer);
@@ -124,7 +124,7 @@ export class RaidAimPad {
     this.refresh();
   }
 
-  open(slot: Skill, name: string, kind: Exclude<RaidAim['kind'], 'pulse'>) {
+  open(slot: Skill, name: string, kind: Exclude<CombatAim['kind'], 'pulse'>) {
     if (this.#slot !== null) return;
     this.#slot = slot;
     this.#name = name;
@@ -175,9 +175,9 @@ export class RaidAimPad {
       const y = e.clientY - c.y;
       const distance = Math.hypot(x, y);
       const scale =
-        distance <= width * RAID_TOUCH.directionDeadZone
+        distance <= width * AIM_CONTROLS.directionDeadZone
           ? 0
-          : Math.min(1, (width * RAID_TOUCH.directionThumbTravel) / distance);
+          : Math.min(1, (width * AIM_CONTROLS.directionThumbTravel) / distance);
       this.#stick.style.setProperty('--thumb-x', x * scale + 'px');
       this.#stick.style.setProperty('--thumb-y', y * scale + 'px');
       this.#input = scale ? { dx: x / distance, dz: -y / distance } : { dx: 0, dz: 0 };
@@ -208,7 +208,7 @@ export class RaidAimPad {
     // Resume a relative stroke from the visible rim, without accumulating overshoot.
     if (aim.limitedCursor) this.#input = aim.limitedCursor;
     const instruction = t(
-      'raid',
+      'aim',
       aim.dash ? 'touchDash' : aim.kind === 'direction' ? 'touchStick' : 'touchAim',
       {
         skill: this.#name,

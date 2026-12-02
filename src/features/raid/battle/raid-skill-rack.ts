@@ -1,10 +1,11 @@
 import { t } from '#content/locales/locale.ts';
-import { RAID_SHORTCUTS, RAID_TOUCH } from '#content/raid/battle/controls.ts';
+import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
+import { RAID_SHORTCUTS } from '#content/raid/battle/controls.ts';
 import { keyLabel } from '../../../platform/browser/device/preferences.ts';
 import { heroKit } from '#game/raid/heroes/hero-id.ts';
 import { raidRunnerAimKind } from '#game/raid/heroes/hero-catalog.ts';
 import type { RaidView, Skill } from '#game/raid/raid-match.ts';
-import type { RaidAimPad } from '../aim/raid-aim-pad.ts';
+import type { AimPad } from '../../combat/aim/aim-pad.ts';
 import { battleIconIndex, setSkillIcon } from '../../combat/skill-icon.ts';
 import { raidSkillIndicator } from './raid-skill-indicator.ts';
 import { element } from '../../../ui/elements.ts';
@@ -21,7 +22,7 @@ interface SkillActions {
   skill(slot: Skill): void;
   beginPadAim(slot: Skill): boolean;
 }
-export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: SkillActions) {
+export function createSkillRack(deck: HTMLElement, aimPad: AimPad, actions: SkillActions) {
   const rack = element('div', deck);
   rack.className = 'raid-skills combat-skill-rack';
   const rageMeter = document.createElement('span');
@@ -29,7 +30,7 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
   rageMeter.setAttribute('aria-hidden', 'true');
 
   const gestures = createCombatSkillGestures<Skill>(
-    RAID_TOUCH.skillDragThresholdPx,
+    AIM_CONTROLS.skillDragThresholdPx,
     () => aimPad.skill === null,
   );
   let displayedRunner: RaidView['runners'][number] | undefined;
@@ -103,7 +104,7 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
         title,
         detail,
         status.usesRage && t('raid', 'rage') + ' ' + Math.floor(runner.rage) + '%',
-        status.usesRage && status.ready && t('raid', 'ready'),
+        status.usesRage && status.ready && t('aim', 'ready'),
       ]
         .filter(Boolean)
         .join(' · ');

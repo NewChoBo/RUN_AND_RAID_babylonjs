@@ -7,11 +7,11 @@ import {
   type Scene,
   type StandardMaterial,
 } from '@babylonjs/core';
-import type { RaidAim } from '#game/raid/raid-view.ts';
+import type { CombatAim } from '#game/combat/combat-state.ts';
 
 const straight = [0];
 
-export function createRaidFlightGuide(scene: Scene, ink: StandardMaterial) {
+export function createFlightGuide(scene: Scene, ink: StandardMaterial) {
   const root = new TransformNode('skill flight direction', scene);
   const lanes: TransformNode[] = [];
   const widths: Mesh[] = [];
@@ -78,7 +78,7 @@ export function createRaidFlightGuide(scene: Scene, ink: StandardMaterial) {
   }
 
   root.setEnabled(false);
-  return (aim: RaidAim | null) => {
+  return (aim: CombatAim | null) => {
     const point = aim?.dash?.end ?? aim?.point;
     const targetDash = aim?.kind === 'target' && aim.status === 'ready' && !!aim.dash?.end;
     const targetShot = aim?.kind === 'target' && aim.status === 'ready' && !!aim.flight;

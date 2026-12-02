@@ -1,4 +1,4 @@
-import { RAID_TOUCH } from '#content/raid/battle/controls.ts';
+import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import { t } from '#content/locales/locale.ts';
 import { canUseRaidSkill, raidRunnerAimKind, raidSkill } from '#game/raid/heroes/hero-catalog.ts';
 import type { RaidMatch, RaidTarget, Skill } from '#game/raid/raid-match.ts';
@@ -6,9 +6,9 @@ import type { openRaidCourse } from '../../../platform/babylon/raid/raid-course.
 import {
   missedAimTarget,
   type AimPoint,
-  type RaidAimFeedback,
-  type RaidAimInput,
-} from '../aim/raid-aim-pad.ts';
+  type AimFeedback,
+  type AimInput,
+} from '../../combat/aim/aim-pad.ts';
 import type { createRaidHud } from './raid-hud.ts';
 
 type AimToken = { id: number; interruptions: number };
@@ -74,7 +74,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
     return true;
   }
 
-  function pick(skill: Skill, input: RaidAimInput): RaidAimFeedback {
+  function pick(skill: Skill, input: AimInput): AimFeedback {
     const { match, slot, course } = context;
     const runner = match.runners[slot]!;
     const kind = raidRunnerAimKind(runner, skill);
@@ -98,25 +98,25 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
     const hit = course.pickTarget(
       input,
       side,
-      RAID_TOUCH.targetRadiusPx,
+      AIM_CONTROLS.targetRadiusPx,
       (id) => match.previewSkill(slot, skill, null, id).status === 'ready',
     );
     return match.previewSkill(slot, skill, hit.point, hit.target);
   }
 
-  function preview(skill: Skill, input: RaidAimInput): RaidAimFeedback {
+  function preview(skill: Skill, input: AimInput): AimFeedback {
     const aim = pick(skill, input);
     context.course.showAim(aim);
     const { match } = context;
     return {
       ...aim,
-      targetName:
+      targetLabel:
         typeof aim.target === 'number'
           ? aim.target === match.training?.dummySlot
-            ? 'trainingDummy'
-            : match.runners[aim.target]!.hero
+            ? t('raid', 'trainingDummy')
+            : t('raid', match.runners[aim.target]!.hero)
           : aim.target === 'wagon'
-            ? 'wagon'
+            ? t('raid', 'wagon')
             : undefined,
     };
   }
@@ -128,7 +128,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
     );
   }
 
-  function drop(skill: Skill, input: RaidAimInput) {
+  function drop(skill: Skill, input: AimInput) {
     if (!context.playing || activeSkill() !== skill || context.blocked) return false;
     const { hud, match, slot } = context;
     if (clearInterrupted()) {
@@ -246,7 +246,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
         const { target } = context.course.pickTarget(
           cursor,
           'enemies',
-          RAID_TOUCH.targetRadiusPx,
+          AIM_CONTROLS.targetRadiusPx,
           (id) => match.canSeeTarget(slot, id),
         );
         if (target !== undefined) {

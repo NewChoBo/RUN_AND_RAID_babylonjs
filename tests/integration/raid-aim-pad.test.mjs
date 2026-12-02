@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RaidAimPad, missedAimTarget } from '../../src/features/raid/aim/raid-aim-pad.ts';
+import { AimPad, aimFeedback, missedAimTarget } from '../../src/features/combat/aim/aim-pad.ts';
 
 // Supply pointer capture and separate viewport/pad bounds without a game renderer.
 function mountPad(t, actions) {
@@ -14,7 +14,7 @@ function mountPad(t, actions) {
         append() {},
         setAttribute() {},
         getBoundingClientRect() {
-          return this.className === 'raid-aim-pad'
+          return this.className?.includes('combat-aim-pad')
             ? { left: 120, top: 55, width: 70, height: 40, right: 190, bottom: 95 }
             : { left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100 };
         },
@@ -40,8 +40,8 @@ function mountPad(t, actions) {
     if (previous) Object.defineProperty(globalThis, 'document', previous);
     else delete globalThis.document;
   });
-  const pad = new RaidAimPad({ append() {} }, actions, () => {});
-  const surface = nodes.find((node) => node.className === 'raid-aim-pad');
+  const pad = new AimPad({ append() {} }, actions, () => {});
+  const surface = nodes.find((node) => node.className?.includes('combat-aim-pad'));
   const touch = (type, id, x = 150, y = 70) => {
     surface['on' + type]({
       button: 0,
@@ -160,4 +160,16 @@ test('only target and ward skills cancel when their target is missed or out of r
   }
   assert.equal(missedAimTarget({ kind: 'field', status: 'outOfRange' }), false);
   assert.equal(missedAimTarget({ kind: 'direction', status: 'needDirection' }), false);
+});
+
+test('the shared readout uses the target label supplied by its mode', () => {
+  const feedback = aimFeedback({
+    kind: 'target',
+    status: 'ready',
+    range: 10,
+    radius: 0,
+    distance: 5,
+    targetLabel: 'Test NPC',
+  });
+  assert.match(feedback.state, /Test NPC/);
 });

@@ -1,4 +1,4 @@
-.raid-aim {
+.combat-aim {
   /* The reference capture's aiming circle spans about 36% of the screen height. */
   --aim-pad-height: clamp(
     96px,
@@ -10,13 +10,7 @@
   inset: 0;
   pointer-events: none;
 }
-.raid-hud:has(.raid-aim:not([hidden])) :is(.raid-skills, .raid-ping) {
-  visibility: hidden;
-}
-.raid-hud:has(.raid-aim:not([hidden])) .raid-pause {
-  z-index: 2;
-}
-.raid-aim .raid-aim-pad {
+.combat-aim .combat-aim-pad {
   pointer-events: auto;
   touch-action: none;
   color: #f8f3e8;
@@ -45,16 +39,16 @@
   text-align: left;
   text-shadow: 0 1px 3px black;
 }
-.raid-aim-pad strong {
+.combat-aim-pad strong {
   color: #ffb8a7;
   font-variant-numeric: tabular-nums;
 }
-.raid-aim-readout {
+.combat-aim-readout {
   display: grid;
   gap: 4px;
   pointer-events: none;
 }
-.raid-aim[data-kind='direction'] .raid-aim-pad {
+.combat-aim[data-kind='direction'] .combat-aim-pad {
   inset: 0 0 0 50%;
   width: auto;
   height: auto;
@@ -65,7 +59,7 @@
   box-shadow: none;
   overflow: hidden;
 }
-.raid-aim-stick {
+.combat-aim-stick {
   pointer-events: none;
   position: absolute;
   transform: translate(-50%, -50%);
@@ -76,7 +70,7 @@
   border-radius: 50%;
   background: radial-gradient(circle, #182b40c9 36%, #34506ca6 37%, #16283cd4 70%);
 }
-.raid-aim-stick::after {
+.combat-aim-stick::after {
   content: '';
   position: absolute;
   top: 50%;
@@ -89,7 +83,7 @@
   background: radial-gradient(circle at 40% 30%, #7393b3, #263e55);
   pointer-events: none;
 }
-.raid-aim[data-kind='direction'] .raid-aim-readout {
+.combat-aim[data-kind='direction'] .combat-aim-readout {
   position: absolute;
   right: var(--gutter);
   bottom: var(--base);
@@ -98,13 +92,13 @@
   border-radius: 4px;
   background: #111c29de;
 }
-.raid-aim[data-state='ready'] .raid-aim-pad strong {
+.combat-aim[data-state='ready'] .combat-aim-pad strong {
   color: #a4ffe5;
 }
-.raid-aim.empty .raid-aim-pad strong {
+.combat-aim.empty .combat-aim-pad strong {
   color: #ffe099;
 }
-.raid-aim-cursor {
+.combat-aim-cursor {
   position: fixed;
   transform: translate(-50%, -50%);
   width: var(--aim-diameter);
@@ -114,19 +108,19 @@
   box-shadow: 0 0 0 1px #17232d;
   pointer-events: none;
 }
-.raid-aim-cursor.valid {
+.combat-aim-cursor.valid {
   border-style: solid;
   border-color: #86ffea;
 }
-.raid-aim.empty .raid-aim-cursor {
+.combat-aim.empty .combat-aim-cursor {
   border-color: #ffe099;
 }
-.raid-aim-cursor::after {
+.combat-aim-cursor::after {
   content: '';
   position: absolute;
   inset: calc(50% - 1px);
   background: white;
 }
-.raid-aim[data-kind='direction'][data-state='ready'] .raid-aim-pad strong {
+.combat-aim[data-kind='direction'][data-state='ready'] .combat-aim-pad strong {
   color: #d9e6ff;
 }

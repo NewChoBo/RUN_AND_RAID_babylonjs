@@ -6,17 +6,17 @@ import {
   type Ray,
   type Scene,
 } from '@babylonjs/core';
-import type { RaidTarget } from '#game/raid/raid-match.ts';
+import type { CombatTarget } from '#game/combat/combat-state.ts';
 
-export interface RaidTargetBody {
-  target: RaidTarget;
+export interface AimTargetBody {
+  target: CombatTarget;
   meshes: readonly AbstractMesh[];
 }
 
 /** Only the ground and the current side's target bodies participate in an exact ray hit. */
-export function hitRaidTarget(ray: Ray, ground: AbstractMesh, bodies: readonly RaidTargetBody[]) {
+export function hitTarget(ray: Ray, ground: AbstractMesh, bodies: readonly AimTargetBody[]) {
   let hit = ray.intersectsMesh(ground);
-  let target: RaidTarget | undefined;
+  let target: CombatTarget | undefined;
   for (const body of bodies) {
     for (const mesh of body.meshes) {
       if (!mesh.isEnabled() || !mesh.isVisible) continue;
@@ -32,18 +32,18 @@ export function hitRaidTarget(ray: Ray, ground: AbstractMesh, bodies: readonly R
 }
 
 /** Compare the cursor disc to the projected hit volumes in CSS pixels, independent of render scale. */
-export function nearestRaidTarget(
+export function nearestTarget(
   scene: Scene,
-  bodies: readonly RaidTargetBody[],
+  bodies: readonly AimTargetBody[],
   bounds: DOMRectReadOnly,
   cursor: { clientX: number; clientY: number },
   radius: number,
-  eligible: (target: RaidTarget) => boolean,
-  direct: RaidTarget | undefined,
+  eligible: (target: CombatTarget) => boolean,
+  direct: CombatTarget | undefined,
 ) {
   const viewport = new Viewport(bounds.x, bounds.y, bounds.width, bounds.height);
   const projected = new Vector3();
-  let nearest: RaidTarget | undefined;
+  let nearest: CombatTarget | undefined;
   let best = radius * radius;
   let nearestDepth = Infinity;
   let foundEligible = false;

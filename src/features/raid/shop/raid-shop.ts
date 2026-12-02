@@ -90,7 +90,7 @@ function skills(group: string): readonly GallerySkill[] {
       const details = [];
       if (seconds > 0)
         details.push(t('ui', 'shopSkillCooldown', { seconds: number.format(seconds) }));
-      if (range > 0) details.push(t('raid', 'aimRange', { range: number.format(range) }));
+      if (range > 0) details.push(t('aim', 'aimRange', { range: number.format(range) }));
       return {
         key,
         name: t('raid', `${hero}${suffix}`),

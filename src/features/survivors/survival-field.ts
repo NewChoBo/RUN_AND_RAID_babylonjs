@@ -1,6 +1,6 @@
 import './survival-field.css';
 import '../../ui/styles/combat-numbers.css';
-import '../raid/aim/raid-aim-pad.css';
+import '../combat/aim/aim-pad.css';
 import { t } from '#content/locales/locale.ts';
 import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
 import { combatSoundDirectory, combatSoundIds } from '#content/combat/sound-assets.ts';
@@ -17,14 +17,9 @@ import {
 import { FixedTickStepper } from '#game/session/fixed-tick-stepper.ts';
 import { characterFace } from '#content/characters/catalogs/character-assets.ts';
 import { canUseCombatSkill } from '#game/combat/skill-availability.ts';
-import { RAID_TOUCH } from '#content/raid/battle/controls.ts';
+import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
-import {
-  RaidAimPad,
-  missedAimTarget,
-  type RaidAimFeedback,
-  type RaidAimInput,
-} from '../raid/aim/raid-aim-pad.ts';
+import { AimPad, missedAimTarget, type AimFeedback, type AimInput } from '../combat/aim/aim-pad.ts';
 import { devicePreferences } from '../../platform/browser/device/preferences.ts';
 import { battleIconIndex, setSkillIcon } from '../combat/skill-icon.ts';
 import type { createSurvivalView } from '../../platform/babylon/survivors/field-view.ts';
@@ -220,7 +215,7 @@ function mountField(
   const aimHelp = element('p', screen, t('survivors', 'skillAim'));
   aimHelp.className = 'survival-aim-help survival-field-keys ui-surface';
   aimHelp.hidden = true;
-  function inspectAim(slot: Skill, input: RaidAimInput): RaidAimFeedback {
+  function inspectAim(slot: Skill, input: AimInput): AimFeedback {
     const rule = skills[slot];
     const origin = practice.position;
     const { range } = practice.match.skillRange(0, slot);
@@ -238,7 +233,7 @@ function mountField(
       cursor && targeted
         ? view?.pickTarget(
             cursor,
-            RAID_TOUCH.targetRadiusPx,
+            AIM_CONTROLS.targetRadiusPx,
             (index) => practice.match.previewSkill(0, slot, null, index).status === 'ready',
           )
         : undefined;
@@ -251,12 +246,17 @@ function mountField(
     const preview = practice.match.previewSkill(0, slot, ground ?? null, target);
     return {
       ...preview,
-      targetName: target === 0 ? practice.hero : target === undefined ? undefined : 'survivalSlime',
+      targetLabel:
+        target === 0
+          ? t('raid', practice.hero)
+          : target === undefined
+            ? undefined
+            : t('raid', 'survivalSlime'),
       limitedCursor: placement?.limitedCursor,
     };
   }
 
-  const skillAim = new RaidAimPad(
+  const skillAim = new AimPad(
     screen,
     {
       aimSensitivity: () => devicePreferences.get().sensitivity,
@@ -315,7 +315,7 @@ function mountField(
   feedback.hidden = true;
   let feedbackUntil = 0;
   const gestures = createCombatSkillGestures<SurvivalSkill>(
-    RAID_TOUCH.skillDragThresholdPx,
+    AIM_CONTROLS.skillDragThresholdPx,
     () => !actions.hidden && skillAim.skill === null,
   );
   const abilityButtons = survivalSkills.map((skill, index) => {
