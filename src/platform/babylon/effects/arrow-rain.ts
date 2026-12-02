@@ -1,10 +1,9 @@
 import type { Scene, Material } from '@babylonjs/core';
-import { createRaidArrow } from '../../../../platform/babylon/raid/effects/raid-arrow.ts';
-import type { RaidPoint } from '#game/raid/raid-view.ts';
+import { createArrow } from './arrow.ts';
 
-/** Reuse one arrow mesh across the whole road-fixed footprint for every volley. */
-export function createRaidArrowRain(scene: Scene) {
-  const arrow = createRaidArrow(scene);
+/** Reuse one arrow mesh across the whole ground footprint for every volley. */
+export function createArrowRain(scene: Scene) {
+  const arrow = createArrow(scene);
   const drops = Array.from({ length: 24 }, (_, i) => {
     const a = i * Math.PI * (3 - Math.sqrt(5));
     const distance = Math.sqrt((i + 0.5) / 24) * 0.97;
@@ -21,7 +20,7 @@ export function createRaidArrowRain(scene: Scene) {
   return {
     hide,
     draw(
-      center: Readonly<RaidPoint>,
+      center: Readonly<{ x: number; z: number }>,
       radius: number,
       age: number,
       interval: number,

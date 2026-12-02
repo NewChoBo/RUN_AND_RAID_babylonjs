@@ -1,7 +1,7 @@
 import './styles/touch-pad.css';
 
 type PadLayout =
-  | { shape: 'disc' }
+  | { shape: 'disc'; analog?: boolean }
   | { shape: 'semicircle'; surface: HTMLElement; moveLabel: string; walkLabel: string };
 
 // Capture one thumb independently of any look or skill gesture on the other side.
@@ -60,7 +60,9 @@ export function createTouchPad(
     } else {
       // The disc drives the same directional actions as the chapter and arena keys.
       const axis = (v: number) => (v < -0.3 ? -1 : v > 0.3 ? 1 : 0);
-      axes(axis(x), axis(y), y < -0.9);
+      if (layout.analog && distance >= 0.2) axes(x / length, y / length);
+      else if (layout.analog) axes(0, 0);
+      else axes(axis(x), axis(y), y < -0.9);
     }
   }
   function reset() {

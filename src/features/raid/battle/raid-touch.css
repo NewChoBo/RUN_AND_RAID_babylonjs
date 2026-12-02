@@ -180,81 +180,12 @@ body.raid-mode .title-copy h1 {
   right: var(--gutter);
   bottom: var(--base);
 }
-.raid-hud button.raid-jump {
-  display: grid;
-  justify-items: center;
-  align-content: end;
-  gap: 1px;
-  height: var(--jump-size);
-  width: var(--jump-size);
-  padding: 0 2px calc(var(--jump-size) * 0.22);
-  border-radius: 50%;
-  border: 1px solid #aaa69b;
-  background: radial-gradient(
-    circle closest-side,
-    #484644e6 34%,
-    #66635ff2 51%,
-    #bcb9b5 58%,
-    #fffefa 63%,
-    #e3e1de 67%,
-    #696663 73%,
-    #272523 82%,
-    #10100ff2 100%
-  );
-  box-shadow: 0 2px 5px #0006;
-  color: #fff;
-  text-shadow: 0 1px 2px #161514;
-  font: 800 clamp(11px, calc(var(--jump-size) * 0.16), 17px)/1 var(--font-ui);
-  text-transform: uppercase;
-}
-.raid-jump:enabled:active {
-  filter: brightness(1.2);
-}
-.raid-jump:disabled {
-  filter: brightness(0.64);
-}
-.raid-skills {
-  width: 0;
-  height: 0;
-}
-.raid-hud .raid-skills button {
-  --well: #75412e;
-  -webkit-tap-highlight-color: transparent;
-  position: absolute;
-  bottom: 0;
-  right: calc(var(--disc) * 2.23);
-  width: var(--disc);
-  min-width: 0;
-  height: var(--disc);
-  min-height: 0;
-  padding: 4px;
-  gap: 1px;
-  isolation: isolate;
-  border-radius: 50%;
-  border: 2px ridge #c9c3ad;
-  background: radial-gradient(ellipse at 37% 24%, var(--well), #14202cf5 78%);
-  box-shadow:
-    inset 0 0 0 3px #0d1624,
-    inset 0 0 0 4px #cbb18550,
-    0 2px 6px #0009;
-  font-size: clamp(9px, calc(var(--disc) * 0.19), 13px);
-  line-height: 1;
-}
 .raid-skill-name {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.raid-skill-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -2;
-  border-radius: inherit;
-  pointer-events: none;
-}
 .raid-skills
-  button:not([data-cancel-active]):has(> .raid-skill-art:not([hidden]))
+  button:not([data-cancel-active]):has(> .combat-skill-art:not([hidden]))
   .raid-skill-name {
   display: none;
 }
@@ -291,47 +222,11 @@ body.raid-mode .title-copy h1 {
 .raid-skills button[data-rage]::after {
   right: 2%;
 }
-.raid-skills button[data-cooling]::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    conic-gradient(#05091288 var(--cooldown), transparent 0), linear-gradient(#080c1659, #080c1659);
-}
-.raid-hud .raid-skills [data-skill='bolt'] {
-  --well: #786126;
-  right: calc(var(--disc) * 1.98);
-  bottom: calc(var(--disc) * 1.1);
-}
-.raid-hud .raid-skills [data-skill='field'] {
-  --well: #386369;
-  right: calc(var(--disc) * 1.11);
-  bottom: calc(var(--disc) * 1.91);
-}
-.raid-hud .raid-skills [data-skill='fury'] {
-  --well: #3b3644;
-  right: 0;
-  bottom: calc(var(--disc) * 2.22);
-}
-.raid-skills button:disabled {
-  opacity: 1;
-  border-color: #938e83;
-  color: #ccc7ba;
-}
-.raid-skills button:disabled .raid-skill-art {
-  filter: brightness(0.61) saturate(0.72);
-}
-.raid-skills button[data-cooling] .raid-skill-art {
-  filter: brightness(0.8) saturate(0.8);
-}
 .raid-skills small:not(:empty) {
   font-size: 1em;
   color: #fff0cf;
 }
-.raid-skills button:not([data-cooling]):has(> .raid-skill-art:not([hidden])) > small:not(:empty) {
+.raid-skills button:not([data-cooling]):has(> .combat-skill-art:not([hidden])) > small:not(:empty) {
   font: 800 clamp(11px, calc(var(--disc) * 0.28), 23px)/1 var(--font-ui);
   text-shadow:
     0 1px 2px #000,
@@ -366,7 +261,7 @@ body.raid-mode .title-copy h1 {
 .raid-hud .raid-skills button[data-rage]:disabled {
   border-color: #686661;
 }
-.raid-skills button[data-rage]:disabled .raid-skill-art {
+.raid-skills button[data-rage]:disabled .combat-skill-art {
   filter: brightness(0.5);
 }
 .raid-rage-meter {
@@ -424,18 +319,6 @@ button[data-rage] > .raid-rage-meter {
   .raid-ping {
     right: calc(var(--gutter) + (var(--wheel-column) - 44px) / 2);
     bottom: calc(var(--base) + var(--jump-size) + 1.5 * var(--ping-step) - 18px);
-  }
-  .raid-hud .raid-skills [data-skill] {
-    right: calc(var(--wheel-column) + var(--disc) + 10px);
-    bottom: 0;
-  }
-  .raid-hud .raid-skills [data-skill='bolt'],
-  .raid-hud .raid-skills [data-skill='fury'] {
-    bottom: calc(var(--disc) + 5px);
-  }
-  .raid-hud .raid-skills [data-skill='field'],
-  .raid-hud .raid-skills [data-skill='fury'] {
-    right: calc(var(--wheel-column) + 5px);
   }
 }
 

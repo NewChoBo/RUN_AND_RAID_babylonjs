@@ -1,4 +1,5 @@
 import { button, element } from '../../../ui/elements.ts';
+import { bindCombatTap } from '../../../ui/combat-skill-button.ts';
 import { setButtonIcon } from '../../../ui/icons.ts';
 import { createRaidScoreboard } from './raid-scoreboard.ts';
 import { raidRespawnSeconds } from './raid-battle-activity.ts';
@@ -53,20 +54,7 @@ interface RaidActions extends RaidAimActions {
 // A second thumb or a preceding aim drag can suppress the browser's compatibility click.
 function hudButton(parent: HTMLElement, label: string, action: () => void) {
   const control = button(parent, label);
-  control.onpointerdown = (event) => {
-    if (event.button === 0) control.setPointerCapture(event.pointerId);
-  };
-  control.onpointerup = (event) => {
-    if (
-      event.button === 0 &&
-      control.hasPointerCapture(event.pointerId) &&
-      control.contains(document.elementFromPoint(event.clientX, event.clientY))
-    )
-      action();
-  };
-  control.onclick = (event) => {
-    if (event.detail === 0) action();
-  };
+  bindCombatTap(control, action);
   return control;
 }
 export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
@@ -163,7 +151,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
   jump.onclick = (e) => {
     if (e.detail === 0 && !jump.hidden && !jump.disabled) actions.jump();
   };
-  jump.className = 'raid-jump';
+  jump.className = 'raid-jump combat-jump-button';
   const aimPad = new RaidAimPad(root, actions, setAiming);
   const skills = createSkillRack(deck, aimPad, actions);
   const menu = createRaidMenu(root, actions);

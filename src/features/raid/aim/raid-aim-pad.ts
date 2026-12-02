@@ -91,8 +91,7 @@ export class RaidAimPad {
       const contact = this.#contact;
       if (contact?.id !== e.pointerId) return;
       this.#move(e);
-      if (this.#slot !== null && this.#actions.drop(this.#slot, this.#input)) this.close();
-      else this.releaseContact();
+      if (!this.confirm()) this.releaseContact();
     };
     this.#surface.onpointercancel = this.#surface.onlostpointercapture = (e) => {
       if (this.#contact?.id === e.pointerId) this.releaseContact();
@@ -101,6 +100,28 @@ export class RaidAimPad {
 
   get skill() {
     return this.#slot;
+  }
+
+  confirm() {
+    if (this.#slot === null || !this.#actions.drop(this.#slot, this.#input)) return false;
+    this.close();
+    return true;
+  }
+
+  adjust(x: number, y: number) {
+    if (this.#slot === null || this.#contact) return;
+    if ('dx' in this.#input) {
+      const length = Math.hypot(x, y);
+      if (!length) return;
+      this.#input = { dx: x / length, dz: -y / length };
+    } else {
+      const bounds = this.#layer.getBoundingClientRect();
+      this.#input = {
+        clientX: Math.max(bounds.left, Math.min(bounds.right - 1, this.#input.clientX + x * 14)),
+        clientY: Math.max(bounds.top, Math.min(bounds.bottom - 1, this.#input.clientY + y * 14)),
+      };
+    }
+    this.refresh();
   }
 
   open(slot: Skill, name: string, kind: Exclude<RaidAim['kind'], 'pulse'>) {

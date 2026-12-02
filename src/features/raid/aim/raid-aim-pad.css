@@ -16,7 +16,11 @@
 .raid-hud:has(.raid-aim:not([hidden])) .raid-pause {
   z-index: 2;
 }
-.raid-hud .raid-aim-pad {
+.raid-aim .raid-aim-pad {
+  pointer-events: auto;
+  touch-action: none;
+  color: #f8f3e8;
+  cursor: pointer;
   position: absolute;
   right: var(--gutter);
   bottom: var(--base);

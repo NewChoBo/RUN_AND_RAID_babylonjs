@@ -10,7 +10,7 @@ import { createBladeWave } from './raid-blade-wave.ts';
 import { createHofTurrets } from '../../../../features/raid/characters/hof/raid-hof-turrets.ts';
 import { raidVisualRunnerPosition } from '../arena/raid-ending-view.ts';
 import { createAirArrows } from '../../../../features/raid/characters/longshot/raid-air-arrows.ts';
-import { createRaidArrowRain } from '../../../../features/raid/characters/longshot/raid-arrow-rain.ts';
+import { createArrowRain } from '../../effects/arrow-rain.ts';
 import { createSwiftDaggerFx } from '../../../../features/raid/characters/swift/raid-swift-dagger.ts';
 import { createIgnitionFx, createFlameMaterial } from './raid-ignition.ts';
 import { createRaidFirePillar } from './raid-fire-pillar.ts';
@@ -173,7 +173,7 @@ export function createRaidEffects(
     let sector: LinesMesh | undefined;
     let firePillar: ReturnType<typeof createRaidFirePillar> | undefined;
     let sectorAngle: number | undefined;
-    let rain: ReturnType<typeof createRaidArrowRain> | undefined;
+    let rain: ReturnType<typeof createArrowRain> | undefined;
     let blades: ReturnType<typeof createShadowBlades> | undefined;
     let lightning: LinesMesh | undefined;
     let swordCut: Mesh | undefined;
@@ -399,7 +399,7 @@ export function createRaidEffects(
       flare.position.set(x, area ? 0.4 : y, z);
       flare.scaling.setAll((0.5 + Math.sin(Math.PI * t) * 1.8) * strength * fade);
       if (volley) {
-        rain ??= createRaidArrowRain(scene);
+        rain ??= createArrowRain(scene);
         rain.draw(
           to,
           radius,

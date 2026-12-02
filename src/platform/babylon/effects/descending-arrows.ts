@@ -1,0 +1,50 @@
+import { Quaternion, Vector3, type Mesh, type Scene, type StandardMaterial } from '@babylonjs/core';
+import { createFlightLights } from '../raid/effects/raid-flight-lights.ts';
+import { createArrow } from './arrow.ts';
+
+export function createDescendingArrows(
+  scene: Scene,
+  flight: number,
+  plantedTicks: number,
+  ink: StandardMaterial,
+  glow: StandardMaterial,
+) {
+  const down = Vector3.Down();
+  const wake = createFlightLights(scene, 'descending arrow wake');
+  const arrows: Mesh[] = [];
+  let source: Mesh | undefined;
+  let count = 0;
+  return {
+    draw(age: number, from: Vector3, end: Vector3, impact: Vector3, reducedMotion = false) {
+      const planted = age - flight;
+      if (age < 0 || planted >= plantedTicks) return;
+      source ??= createArrow(scene);
+      const arrow = (arrows[count++] ??= source.clone('descending arrow'));
+      arrow.setEnabled(true);
+      arrow.material = ink;
+      const progress = Math.min(1, age / flight);
+      Vector3.LerpToRef(from, end, progress, arrow.position);
+      arrow.visibility = planted < 0 ? 1 : 1 - planted / plantedTicks;
+      Quaternion.FromUnitVectorsToRef(
+        down,
+        impact.subtract(from).normalize(),
+        (arrow.rotationQuaternion ??= Quaternion.Identity()),
+      );
+      if (reducedMotion) return;
+      if (planted < 0) {
+        for (let i = 1; i <= 3; i++) {
+          if (progress < i * 0.16) break;
+          const point = Vector3.Lerp(from, end, progress - i * 0.16);
+          wake.draw(point.x, point.y, point.z, 0.55 - i * 0.08, 0.65 / i, glow);
+        }
+      } else if (planted < 5) {
+        wake.draw(end.x, 0.22, end.z, 0.85 + planted * 0.13, 0.8 * (1 - planted / 5), glow);
+      }
+    },
+    end() {
+      for (let i = count; i < arrows.length; i++) arrows[i]!.setEnabled(false);
+      count = 0;
+      wake.end();
+    },
+  };
+}

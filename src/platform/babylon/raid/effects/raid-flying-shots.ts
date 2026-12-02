@@ -11,7 +11,7 @@ import type { RaidView, Skill } from '#game/raid/raid-view.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import { raidHomingShotPosition } from '#game/raid/combat/projectiles/raid-homing-shots.ts';
 import { appearance } from '../actors/hero-appearance.ts';
-import { createRaidArrow } from './raid-arrow.ts';
+import { createArrow } from '../../effects/arrow.ts';
 import { createFlyingBlade } from './raid-blade-wave.ts';
 import { createDrizzHand } from '../../../../features/raid/characters/drizz/raid-drizz-hand.ts';
 import { createDrizzMist } from '../../../../features/raid/characters/drizz/raid-drizz-mist.ts';
@@ -108,7 +108,7 @@ export function createFlyingShots(
         continue;
       }
       if (form === 'arrow') {
-        arrowSource ??= createRaidArrow(scene);
+        arrowSource ??= createArrow(scene);
         const arrow = (arrows[arrowCount++] ??= arrowSource.clone('raid flying arrow'));
         arrow.setEnabled(true);
         arrow.material = light(kit, p.skill);

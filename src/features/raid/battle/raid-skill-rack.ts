@@ -7,7 +7,12 @@ import type { RaidView, Skill } from '#game/raid/raid-match.ts';
 import type { RaidAimPad } from '../aim/raid-aim-pad.ts';
 import { battleIconIndex, setSkillIcon } from '../characters/presentation/raid-skill-icon.ts';
 import { raidSkillIndicator } from './raid-skill-indicator.ts';
-import { button, element } from '../../../ui/elements.ts';
+import { element } from '../../../ui/elements.ts';
+import {
+  createCombatSkillButton,
+  createCombatSkillGestures,
+  paintSkillCooldown,
+} from '../../../ui/combat-skill-button.ts';
 const skills = ['pulse', 'bolt', 'field', 'fury'] as const;
 const skillNames = ['Pulse', 'Bolt', 'Field', 'Fury'] as const;
 interface SkillActions {
@@ -17,77 +22,32 @@ interface SkillActions {
 }
 export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: SkillActions) {
   const rack = element('div', deck);
-  rack.className = 'raid-skills';
+  rack.className = 'raid-skills combat-skill-rack';
   const rageMeter = document.createElement('span');
   rageMeter.className = 'raid-rage-meter';
   rageMeter.setAttribute('aria-hidden', 'true');
 
-  let gesture: {
-    id: number;
-    slot: Skill;
-    x: number;
-    y: number;
-    dragged: boolean;
-    button: HTMLButtonElement;
-  } | null = null;
-  function endGesture() {
-    const current = gesture;
-    gesture = null;
-    if (!current) return;
-    if (current.button.hasPointerCapture(current.id))
-      current.button.releasePointerCapture(current.id);
-  }
+  const gestures = createCombatSkillGestures<Skill>(
+    RAID_TOUCH.skillDragThresholdPx,
+    () => aimPad.skill === null,
+  );
   let displayedRunner: RaidView['runners'][number] | undefined;
   const buttons = skills.map((key, i) => {
     const slot = i as Skill;
-    const b = button(rack, '');
+    const { button: b, art, charge, name } = createCombatSkillButton(rack, t(key));
     b.dataset.skill = key;
-    const art = element('img', b);
-    art.className = 'raid-skill-art';
-    art.hidden = true;
-    const charge = element('small', b);
-    const name = element('span', b, t(key));
     name.className = 'raid-skill-name';
     if (slot === 3) b.append(rageMeter);
-    b.onpointerdown = (e) => {
-      if (gesture || aimPad.skill !== null || e.button !== 0 || b.disabled) return;
-      e.preventDefault();
-      gesture = { id: e.pointerId, slot, x: e.clientX, y: e.clientY, dragged: false, button: b };
-      b.setPointerCapture(e.pointerId);
-    };
-    function track(e: PointerEvent) {
-      if (!gesture || gesture.id !== e.pointerId || gesture.slot !== slot) return;
-      if (
-        Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) > RAID_TOUCH.skillDragThresholdPx
-      )
-        gesture.dragged = true;
-    }
-    b.onpointermove = track;
-    b.onpointerup = (e) => {
-      if (gesture?.id !== e.pointerId || gesture.slot !== slot) return;
-      track(e);
-      const dragged = gesture.dragged;
-      endGesture();
-      if (b.disabled) return;
-      if (!b.contains(document.elementFromPoint(e.clientX, e.clientY))) {
-        actions.repeatCast(slot);
-        return;
-      }
-      if (dragged || !displayedRunner) return;
-      const kind = raidRunnerAimKind(displayedRunner, slot);
-      if (kind === 'pulse') {
-        actions.skill(slot);
-        return;
-      }
-      if (actions.beginPadAim(slot)) aimPad.open(slot, name.textContent ?? '', kind);
-    };
-    b.onpointercancel = b.onlostpointercapture = (e) => {
-      if (gesture?.id === e.pointerId) endGesture();
-    };
-    // Keyboard and assistive activations have no preceding pointer sequence.
-    b.onclick = (e) => {
-      if (e.detail === 0 && !gesture && aimPad.skill === null) actions.skill(slot);
-    };
+    gestures.bind(b, slot, {
+      tap() {
+        if (!displayedRunner) return;
+        const kind = raidRunnerAimKind(displayedRunner, slot);
+        if (kind === 'pulse') actions.skill(slot);
+        else if (actions.beginPadAim(slot)) aimPad.open(slot, name.textContent ?? '', kind);
+      },
+      dragOut: () => actions.repeatCast(slot),
+      activate: () => actions.skill(slot),
+    });
     return { slot, b, art, charge, name };
   });
   function update(
@@ -129,12 +89,9 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
       if (name.textContent !== label) name.textContent = label;
       const disabled = (allowed !== 'all' && allowed !== slot) || !status.ready;
       if (b.disabled !== disabled) b.disabled = disabled;
-      if (b.disabled && gesture?.slot === slot) endGesture();
+      if (b.disabled && gestures.isActive(slot)) gestures.end();
       b.toggleAttribute('data-cancel-active', status.cancelActive);
-      b.toggleAttribute('data-cooling', status.ticks > 0);
-      const angle = status.degrees + 'deg';
-      if (b.style.getPropertyValue('--cooldown') !== angle)
-        b.style.setProperty('--cooldown', angle);
+      paintSkillCooldown(b, status.ticks > 0, status.degrees);
       if (slot === 3) b.toggleAttribute('data-rage', status.usesRage);
       if (status.usesRage) {
         const fill = runner.rage + '%';
@@ -162,5 +119,5 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
       if (b.ariaPressed !== pressed) b.ariaPressed = pressed;
     });
   }
-  return { update, endGesture };
+  return { update, endGesture: gestures.end };
 }
