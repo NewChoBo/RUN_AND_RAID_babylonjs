@@ -2,12 +2,8 @@ import './survival-field.css';
 import '../raid/aim/raid-aim-pad.css';
 import { survivalText as t } from '#content/locales/survivors.ts';
 import { uiText } from '#content/locales/ui.ts';
-import {
-  SURVIVAL_MOVE_SPEED,
-  SURVIVAL_TICK_RATE,
-  moveSurvivor,
-  type SurvivalPosition,
-} from '#game/survivors/field-movement.ts';
+import { SURVIVAL_TICK_RATE, type SurvivalPosition } from '#game/survivors/field-movement.ts';
+import { skillAimKind } from '#game/combat/skill-input.ts';
 import {
   LongshotPractice,
   PRACTICE_RAIN_RADIUS,
@@ -33,6 +29,7 @@ import {
   bindCombatTap,
   createCombatSkillButton,
   createCombatSkillGestures,
+  paintSkillAimKind,
   paintSkillCooldown,
 } from '../../ui/combat-skill-button.ts';
 import { createTouchPad } from '../../ui/touch-pad.ts';
@@ -91,7 +88,7 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
   let manual = false;
   let auto = true;
   let queuedJump = false;
-  let queuedCast: { skill: SurvivalSkill; target: SurvivalPosition; index?: number } | undefined;
+  let queuedCast: { skill: SurvivalSkill; target?: SurvivalPosition; index?: number } | undefined;
   let view: View | undefined;
   let pointer: PointerEvent | undefined;
   const practice = new LongshotPractice();
@@ -137,7 +134,6 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
         : attack.kind === 'none'
           ? attack.area.radius
           : 0;
-    const dash = 'aerialVolley' in rule && rule.aerialVolley ? rule : undefined;
     const placement =
       rule.kind === 'field' && 'clientX' in input
         ? view?.placement(input, origin, range)
@@ -158,10 +154,6 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
       : target !== undefined
         ? (practice.targets[target]?.point ?? null)
         : (placement?.point ?? null);
-    const end =
-      dash && direction
-        ? moveSurvivor(origin, direction, (range * SURVIVAL_TICK_RATE) / SURVIVAL_MOVE_SPEED)
-        : null;
     return {
       kind: rule.kind,
       origin,
@@ -184,7 +176,6 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
       target,
       targetName: target !== undefined ? 'trainingDummy' : undefined,
       limitedCursor: placement?.limitedCursor,
-      dash: dash ? { ticks: dash.travelTicks, aerialVolley: dash.aerialVolley, end } : undefined,
     };
   }
 
@@ -229,7 +220,9 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
     const slot = survivalSkills.indexOf(skill) as Skill;
     if (skillAim.skill === slot) return;
     skillAim.close();
-    skillAim.open(slot, t(skill), longshotSkills[skill].kind);
+    const kind = skillAimKind(longshotSkills[skill]);
+    if (kind === 'pulse') queuedCast = { skill };
+    else skillAim.open(slot, t(skill), kind);
   }
   const automatic = uiButton(t('auto'), {
     action: () => {
@@ -248,15 +241,19 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
   const abilityButtons = survivalSkills.map((skill, index) => {
     const { button, art, charge: countdown, name } = createCombatSkillButton(rack, t(skill));
     name.hidden = true;
+    const kind = skillAimKind(longshotSkills[skill]);
+    const aimLabel = paintSkillAimKind(button, kind);
     const select = () => selectSkill(skill);
     gestures.bind(button, skill, {
       tap: select,
       activate: select,
-      dragOut: select,
+      dragOut() {
+        if (kind !== 'pulse') select();
+      },
     });
     button.dataset.skill = skillSlots[index];
-    button.setAttribute('aria-label', skill.toUpperCase() + ' · ' + t(skill));
-    button.title = t(skill);
+    button.title = t(skill) + ' · ' + aimLabel;
+    button.setAttribute('aria-label', skill.toUpperCase() + ' · ' + button.title);
     art.hidden = false;
     art.src = characterSkillIcon('longshot', index + 1);
     const key = element('kbd', button, skillLabels[index]);

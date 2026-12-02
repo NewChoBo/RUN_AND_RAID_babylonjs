@@ -7,7 +7,7 @@ import { actionLocked } from '../combat/raid-control.ts';
 import type { RaidHeroDefinition, HeroStats } from './hero-definition.ts';
 import { heroKit, type HeroKit, type RaidHero } from './hero-id.ts';
 import type { Skill, RaidRunner } from '../raid-view.ts';
-import { usesSteering } from '../skills/skill-rule.ts';
+import { skillAimKind } from '../../combat/skill-input.ts';
 import { RAID_RULES_VERSION } from '../raid-version.ts';
 const kitLoaders: { [K in HeroKit]: () => Promise<Record<K, RaidHeroDefinition>> } = {
   hammer: () => import('../characters/hammer/hammer.ts'),
@@ -80,8 +80,7 @@ export { raidReducedCooldown } from '#content/raid/balance/skill-cooldowns.ts';
 export const raidBasicReach = (runner: RaidRunner, tick: number) =>
   raidHeroDefinition(runner.hero).basicReach(runner, tick);
 export function raidAimKind(hero: RaidHero, skill: Skill, version = RAID_RULES_VERSION) {
-  const rule = raidSkill(hero, skill, version);
-  return usesSteering(rule) ? 'pulse' : rule.kind;
+  return skillAimKind(raidSkill(hero, skill, version));
 }
 export function raidProjectileProfile(hero: RaidHero, skill: Skill) {
   const { attack } = raidSkill(hero, skill);

@@ -11,6 +11,7 @@ import { element } from '../../../ui/elements.ts';
 import {
   createCombatSkillButton,
   createCombatSkillGestures,
+  paintSkillAimKind,
   paintSkillCooldown,
 } from '../../../ui/combat-skill-button.ts';
 const skills = ['pulse', 'bolt', 'field', 'fury'] as const;
@@ -63,23 +64,14 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
         battleIconIndex(runner.hero, slot, runner.heroView.shieldMode),
       );
       const status = raidSkillIndicator(runner, slot);
-      const typeLabel = t(
-        status.kind === 'pulse'
-          ? 'typeInstant'
-          : status.kind === 'direction'
-            ? 'typeDirection'
-            : status.kind === 'field' || status.kind === 'leap'
-              ? 'typeGround'
-              : 'typeTarget',
-      );
       if (b.dataset.kind !== status.kind) {
-        b.dataset.kind = status.kind;
         const key = keyLabel(RAID_SHORTCUTS.skills[slot]);
         b.setAttribute(
           'aria-keyshortcuts',
           status.kind === 'pulse' ? key : key + ' ' + RAID_SHORTCUTS.repeatModifier + '+' + key,
         );
       }
+      const typeLabel = paintSkillAimKind(b, status.kind);
       const skillName = t(`${heroKit(runner.hero)}${skillNames[slot]}`);
       let label = skillName;
       if (status.land) label = t('valletLand');

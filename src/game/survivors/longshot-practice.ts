@@ -1,5 +1,7 @@
 import { longshotSkills } from '../raid/characters/longshot/skills.ts';
 import { rollingShot } from '../raid/characters/longshot/tuning.ts';
+import { usesSteering } from '../combat/skill-input.ts';
+import { aerialTravelFraction } from '../pawn/aerial-dash.ts';
 import {
   moveSurvivor,
   SURVIVAL_MOVE_SPEED,
@@ -15,7 +17,7 @@ export const practiceCooldownSeconds = { basic: 0.65, q: 4, w: 7, e: 6, r: 12 };
 const dt = 1 / SURVIVAL_TICK_RATE;
 const roll = longshotSkills.e;
 const rain = longshotSkills.w.attack.pulse;
-const rollSpeedScale = roll.range / (roll.travelTicks * dt * SURVIVAL_MOVE_SPEED);
+const rollDistanceScale = roll.range / (dt * SURVIVAL_MOVE_SPEED);
 const volleyFrames: readonly number[] = rollingShot.volleyFrames;
 
 export interface PracticeInput {
@@ -75,6 +77,7 @@ export class LongshotPractice {
   rain?: { point: SurvivalPosition; tick: number };
   roll?: { direction: SurvivalPosition; tick: number; startHeight: number };
   #nextShot = 0;
+  #steering: SurvivalPosition = { x: 0, z: 1 };
 
   canTarget(index: number, range: number) {
     const point = this.targets[index]?.point;
@@ -84,6 +87,8 @@ export class LongshotPractice {
 
   step(input: PracticeInput) {
     this.tick++;
+    const moveSize = Math.hypot(input.move.x, input.move.z);
+    if (moveSize > 0) this.#steering = { x: input.move.x / moveSize, z: input.move.z / moveSize };
     const nearest = this.targets.reduce((closest, target) =>
       squaredDistance(this.position, target.point) < squaredDistance(this.position, closest.point)
         ? target
@@ -106,7 +111,7 @@ export class LongshotPractice {
       !targeting ||
       (input.skillTarget !== undefined && this.canTarget(input.skillTarget, rule.range));
     if (input.skill && validCast && this.tick >= this.cooldown[input.skill]) {
-      this.cast(input.skill, direction, input.target);
+      this.cast(input.skill, rule && usesSteering(rule) ? this.#steering : direction, input.target);
     } else if (
       this.tick >= this.cooldown.basic &&
       (!this.action || this.tick - this.action.tick >= 9) &&
@@ -119,9 +124,16 @@ export class LongshotPractice {
 
     const aerial = this.roll;
     if (aerial) {
-      this.facing = aerial.direction;
-      this.position = moveSurvivor(this.position, aerial.direction, rollSpeedScale);
       const age = this.tick - aerial.tick;
+      const travelled = aerialTravelFraction(age);
+      const nextTravel = aerialTravelFraction(age + 1);
+      if (roll.airSteering && travelled < 1) aerial.direction = this.#steering;
+      this.facing = aerial.direction;
+      this.position = moveSurvivor(
+        this.position,
+        aerial.direction,
+        rollDistanceScale * (nextTravel - travelled),
+      );
       const progress = Math.min(1, (age + 1) / roll.travelTicks);
       const previousHeight = this.height;
       this.height = (1 - progress) * (aerial.startHeight + 4 * roll.aerialApexMetres * progress);
@@ -130,7 +142,8 @@ export class LongshotPractice {
         const target = moveSurvivor(
           this.position,
           aerial.direction,
-          rollSpeedScale * rollingShot.arrowFlightTicks,
+          rollDistanceScale *
+            (aerialTravelFraction(age + 1 + rollingShot.arrowFlightTicks) - nextTravel),
         );
         this.descending.push({
           from: this.position,

@@ -1,4 +1,5 @@
 import type { CombatRead, HeroCombat } from '../heroes/hero-definition.ts';
+import type { SkillAimKind } from '../../combat/skill-input.ts';
 import type { RaidPoint, RaidRunner, RaidTarget, Skill } from '../raid-view.ts';
 import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
 import type { RaidDamageTarget } from '../combat/raid-deployables.ts';
@@ -15,7 +16,7 @@ import type {
 } from './attack-rule.ts';
 
 /** Input describes the player's gesture; attack describes what can hit after it succeeds. */
-interface SkillDefinition<K extends string, A extends SkillAttack> {
+interface SkillDefinition<K extends SkillAimKind, A extends SkillAttack> {
   readonly kind: K;
   readonly attack: A;
   readonly cooldownTicks?: number;
@@ -24,7 +25,7 @@ interface SkillDefinition<K extends string, A extends SkillAttack> {
   readonly available?: (runner: RaidRunner) => boolean;
   readonly origin?: (read: CombatRead) => RaidPoint;
 }
-interface RangedSkill<K extends string, A extends SkillAttack> extends SkillDefinition<K, A> {
+interface RangedSkill<K extends SkillAimKind, A extends SkillAttack> extends SkillDefinition<K, A> {
   readonly range: number;
 }
 interface SteeringCast {
@@ -122,10 +123,6 @@ export type SkillInfo =
 
 export function isDirectionalDash(rule: SkillInfo): rule is GroundDashSkill | AerialVolleySkill {
   return rule.kind === 'direction' && rule.travelTicks !== undefined;
-}
-
-export function usesSteering(rule: SkillInfo) {
-  return 'steeringCast' in rule && rule.steeringCast === true;
 }
 
 export interface ResolvedCast {

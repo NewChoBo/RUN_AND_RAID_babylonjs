@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { LongshotPractice } from '#game/survivors/longshot-practice.ts';
+import { skillAimKind } from '#game/combat/skill-input.ts';
+import { longshotSkills } from '#game/raid/characters/longshot/skills.ts';
 
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
 const advance = (practice, count, input = idle) => {
@@ -57,4 +59,32 @@ test('jump keeps horizontal movement and resets on landing', () => {
   assert.equal(practice.height, 0);
   practice.step({ ...idle, jump: true });
   assert.ok(practice.height > 0);
+});
+
+test('Rolling Shot casts immediately toward movement and turns during airborne travel', () => {
+  assert.deepEqual(Object.values(longshotSkills).map(skillAimKind), [
+    'direction',
+    'field',
+    'pulse',
+    'target',
+  ]);
+  const practice = new LongshotPractice();
+  const right = { x: 1, z: 0 };
+  const forward = { x: 0, z: 1 };
+  practice.step({ ...idle, skill: 'e', aim: { x: -1, z: 0 }, move: right });
+  assert.equal(practice.action.kind, 'e');
+  assert.deepEqual(practice.roll.direction, right);
+  advance(practice, 10);
+  const turn = practice.position;
+  assert.ok(turn.x > 0 && practice.height > 0);
+  advance(practice, 1, { ...idle, move: forward });
+  assert.equal(practice.position.x, turn.x);
+  assert.ok(practice.position.z > turn.z);
+  assert.deepEqual(practice.roll.direction, forward);
+  advance(practice, 24);
+  assert.ok(Math.abs(practice.position.x + practice.position.z - 5) < 1e-9);
+  const landing = practice.position;
+  advance(practice, 9, { ...idle, move: right });
+  assert.deepEqual(practice.position, landing);
+  assert.equal(practice.roll, undefined);
 });

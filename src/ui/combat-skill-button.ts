@@ -1,4 +1,6 @@
 import './styles/combat-skill-button.css';
+import { uiText } from '#content/locales/ui.ts';
+import type { SkillAimKind } from '#game/combat/skill-input.ts';
 import { element, uiButton } from './elements.ts';
 
 export function createCombatSkillButton(parent: HTMLElement, label: string, action?: () => void) {
@@ -19,6 +21,20 @@ export function paintSkillCooldown(button: HTMLButtonElement, active: boolean, d
   const angle = degrees + 'deg';
   if (button.style.getPropertyValue('--cooldown') !== angle)
     button.style.setProperty('--cooldown', angle);
+}
+
+const aimLabels = {
+  pulse: 'typeInstant',
+  direction: 'typeDirection',
+  field: 'typeGround',
+  leap: 'typeGround',
+  target: 'typeTarget',
+  ward: 'typeTarget',
+} as const satisfies Record<SkillAimKind, string>;
+
+export function paintSkillAimKind(button: HTMLButtonElement, kind: SkillAimKind) {
+  if (button.dataset.kind !== kind) button.dataset.kind = kind;
+  return uiText(aimLabels[kind]);
 }
 
 export function createCombatSkillGestures<Slot>(dragThreshold: number, canStart: () => boolean) {

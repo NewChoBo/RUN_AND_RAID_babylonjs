@@ -200,25 +200,6 @@ body.raid-mode .title-copy h1 {
   font: 800 clamp(11px, calc(var(--disc) * 0.27), 22px)/1 var(--font-ui);
   text-shadow: 0 1px 3px black;
 }
-.raid-skills button[data-kind]:not([data-kind='pulse'])::after {
-  content: '';
-  position: absolute;
-  right: -6%;
-  bottom: -10%;
-  width: 37%;
-  aspect-ratio: 1;
-  box-sizing: border-box;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  color: #f1ece2;
-  background:
-    linear-gradient(90deg, currentColor 36%, transparent 36% 64%, currentColor 64%) center / 100%
-      1px no-repeat,
-    linear-gradient(currentColor 36%, transparent 36% 64%, currentColor 64%) center / 1px 100%
-      no-repeat,
-    #171a1d77;
-  box-shadow: 0 0 2px 1px #111a;
-}
 .raid-skills button[data-rage]::after {
   right: 2%;
 }

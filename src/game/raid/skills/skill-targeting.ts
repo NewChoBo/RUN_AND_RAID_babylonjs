@@ -12,7 +12,8 @@ import {
 import type { RaidAim, RaidPoint, RaidTarget, Skill } from '../raid-view.ts';
 import type { CombatRead } from '../heroes/hero-definition.ts';
 import type { ResolvedCast, SkillInfo } from './skill-rule.ts';
-import { isDirectionalDash, usesSteering } from './skill-rule.ts';
+import { isDirectionalDash } from './skill-rule.ts';
+import { skillAimKind, usesSteering } from '../../combat/skill-input.ts';
 import { raidDirectionFromYaw, raidPointAlongDirection } from '../movement/raid-movement-input.ts';
 
 export interface TargetRead extends CombatRead {
@@ -122,7 +123,7 @@ export function resolveSkill(
       ? limitRaidPlacement(point, RAID_LEAP_TICKS, combat.self.runLimitX)
       : undefined;
   const preview: RaidAim = {
-    kind: steering ? 'pulse' : kind,
+    kind: skillAimKind(rule),
     status,
     origin,
     point,
