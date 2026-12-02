@@ -393,7 +393,7 @@ def build():
         "envelopes/authoring-audit.csv",
     ):
         paths["native/" + filename] = base / "native" / filename
-    paths["README.md"] = ROOT / "docs/MAX-PRESERVATION.md"
+    paths["README.md"] = ROOT / "docs/assets/MAX-PRESERVATION.md"
     for proof in (
         "verify/final_audit.json",
         "verify/ella-original-polygons.json",

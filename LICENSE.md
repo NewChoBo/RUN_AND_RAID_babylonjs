@@ -12,6 +12,6 @@ This notice applies to project code and documentation to the extent that each co
 
 ## 관련 문서 · Related notices
 
-- [원작 자료의 권리와 출처 · Original game rights and sources](docs/ASSETS.md)
+- [원작 자료의 권리와 출처 · Original game rights and sources](docs/assets/ASSETS.md)
 - [외부 소프트웨어와 에셋 라이선스 · Third-party licenses](public/assets/licenses/THIRD-PARTY.md)
 - [음악 크레딧 · Music credits](public/assets/licenses/MUSIC-CREDITS.md)

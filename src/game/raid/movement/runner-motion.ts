@@ -72,7 +72,7 @@ function forwardTravel(r: RaidRunner, ticks: number) {
   const meanSpeed = forwardSpeed((r.appliedBrake + raidBrakeAfter(r, rampTicks)) / 2);
   return (meanSpeed * rampTicks + forwardSpeed(r.brake) * (ticks - rampTicks)) / r.tickRate;
 }
-// Wagon-relative rear boundary estimated from the distant chase frames in docs/CAMERA.md.
+// Wagon-relative rear boundary estimated from the distant chase frames in docs/restoration/CAMERA.md.
 export const RAID_REAR_Z = WAGON.z - 56;
 export const RAID_FRONT_Z = WAGON.z - 1.6;
 

@@ -6,7 +6,7 @@ import type { RaidEquipmentModifiers } from '../draft/equipment.ts';
 
 export const magnusUltimateCooldown = 5.5 * RAID_HZ;
 
-// Official skill sheets, with later published cooldown changes applied (see ORIGINAL-ROSTER.md).
+// Official skill sheets, with later published changes applied (docs/original/ORIGINAL-ROSTER.md).
 const originalCooldowns = {
   hammer: [
     [8, 7, 6, 5],

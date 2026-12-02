@@ -28,11 +28,11 @@ uv run --no-project --python 3.13 --with pillow==11.1.0 python tools/assets/veri
 
 ## 경기용 반사 마스크
 
-해머·프로즈·롱샷·릴딘·매그너스·카이켄·호프·어비스의 기본 외형은 한 색상 아틀라스에 여러 표면이 함께 들어 있다. 원본 UV를 기준으로 거칠기(G)와 금속도(B)를 칠한 별도 PNG를 주자의 `materials/`에 보관한다. 그래픽 품질이 중·상이고 효과 강도가 약 이상일 때 외형과 재질 이름이 모두 일치할 때 연결한다. 색상 아틀라스의 픽셀은 그대로 사용한다. [외형별 재질 매핑](../src/content/raid/catalogs/character-finishes.ts)
+해머·프로즈·롱샷·릴딘·매그너스·카이켄·호프·어비스의 기본 외형은 한 색상 아틀라스에 여러 표면이 함께 들어 있다. 원본 UV를 기준으로 거칠기(G)와 금속도(B)를 칠한 별도 PNG를 주자의 `materials/`에 보관한다. 그래픽 품질이 중·상이고 효과 강도가 약 이상일 때 외형과 재질 이름이 모두 일치할 때 연결한다. 색상 아틀라스의 픽셀은 그대로 사용한다. [외형별 재질 매핑](../../src/content/raid/catalogs/character-finishes.ts)
 
 `python tools/assets/author_character_finishes.py`로 마스크를 재생성한다. Unreal에서 가져올 때는 sRGB를 끄고 G/B 채널을 각각 Roughness/Metallic에 연결한다. 다른 외형에 적용하려면 해당 외형의 UV에 맞춘 마스크를 추가한다.
 
-Babylon의 실행 중 텍스처 로더에는 `arenaTexture('파일.webp')`, `arenaEnvironment('파일.webp')`, `characterMaterialTexture(주자, '파일.png')`로 URL을 전달한다. 배포 위치가 바뀌어도 문서 기준 상대 경로를 쓰며, `public/`의 파일명과 검증 해시는 유지한다. [경로 함수](../src/content/raid/catalogs/texture-url.ts) · [Vite 공개 에셋 경로](https://vite.dev/guide/assets.html#the-public-directory)
+Babylon의 실행 중 텍스처 로더에는 `arenaTexture('파일.webp')`, `arenaEnvironment('파일.webp')`, `characterMaterialTexture(주자, '파일.png')`로 URL을 전달한다. 배포 위치가 바뀌어도 문서 기준 상대 경로를 쓰며, `public/`의 파일명과 검증 해시는 유지한다. [경로 함수](../../src/content/raid/catalogs/texture-url.ts) · [Vite 공개 에셋 경로](https://vite.dev/guide/assets.html#the-public-directory)
 
 ## 전체 라이브러리 만들기
 
@@ -69,7 +69,7 @@ Blender에서 `.asset-work/blender/hammer.blend`를 연다. 처음 열리는 `Mo
 
 직접 가져올 때는 Blender의 **Preferences → Get Extensions**에서 **Import Autodesk MAX (.max)**를 설치한 뒤 **File → Import → Autodesk MAX (.max)**를 사용한다. Blender 5.3과 확장 1.9.2로 해머 본체·달리기·평타 1·스킬 1 시작을 각각 열었다. 각 장면에서 메시 1개와 Empty 42개가 나왔고, Armature·가중치가 있는 정점·Action은 모두 0개였다. 본체의 512×512 디퓨즈 텍스처는 패킹된 상태로 다시 열었다. [Blender 확장](https://extensions.blender.org/add-ons/io-scene-max/) · [Biped 처리 변경 기록](https://extensions.blender.org/add-ons/io-scene-max/versions/?page=5)
 
-Blender에서 새 모션을 제작할 때는 `Model` 장면에서 리그를 만들고 메시 가중치를 연결한다. 현재 게임의 대체 리그와 9개 클립은 [해머 게임 모델](../public/assets/raid/characters/hammer/models/fallback/hammer.glb)을 Blender에서 별도로 가져와 비교할 수 있다. 원작 키프레임을 옮기려면 아래 절차로 같은 소스의 FBX를 만든다. `prepare_blend.py`는 해당 FBX가 있으면 장면별로 우선 사용한다.
+Blender에서 새 모션을 제작할 때는 `Model` 장면에서 리그를 만들고 메시 가중치를 연결한다. 현재 게임의 대체 리그와 9개 클립은 [해머 게임 모델](../../public/assets/raid/characters/hammer/models/fallback/hammer.glb)을 Blender에서 별도로 가져와 비교할 수 있다. 원작 키프레임을 옮기려면 아래 절차로 같은 소스의 FBX를 만든다. `prepare_blend.py`는 해당 FBX가 있으면 장면별로 우선 사용한다.
 
 ## 원작 모션 내보내기
 
@@ -147,7 +147,7 @@ uv run --no-project --python 3.13 --with bpy==5.3.0 python tools/assets/verify_p
 
 ### 호프 포탑 9종
 
-변환된 원본 GLB가 `public/player-assets/models/hof/`에 있으면 저장소 루트에서 아래 명령으로 배포용 포탑을 다시 만든다. 각 파일에는 해당 스킨의 몸체·포신·텍스처와 설치·사격·주행 클립이 들어 있다. 호프 본체와 포탑은 각자의 리그로 재생한다. [이동·사격 판정과 원본 대조](COMBAT-AUDIT.md) · [Google Drive 경기용 GLB 묶음](https://drive.google.com/file/d/1yGBKI1J0qzTk3JqTssk3Kaylpfj0eeRD/view)
+변환된 원본 GLB가 `public/player-assets/models/hof/`에 있으면 저장소 루트에서 아래 명령으로 배포용 포탑을 다시 만든다. 각 파일에는 해당 스킨의 몸체·포신·텍스처와 설치·사격·주행 클립이 들어 있다. 호프 본체와 포탑은 각자의 리그로 재생한다. [이동·사격 판정과 원본 대조](../restoration/COMBAT-AUDIT.md) · [Google Drive 경기용 GLB 묶음](https://drive.google.com/file/d/1yGBKI1J0qzTk3JqTssk3Kaylpfj0eeRD/view)
 
 ```powershell
 uv run --no-project --python 3.13 --with bpy==5.3.0 python tools/assets/assemble_turrets.py
