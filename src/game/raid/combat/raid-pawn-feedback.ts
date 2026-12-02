@@ -1,20 +1,20 @@
 import { activeSlow, type ActiveSlow } from './raid-control.ts';
-import type { RaidEffectKind } from './raid-effect-kind.ts';
+import type { CombatEffectKind } from '../../combat/effect-kind.ts';
 import type { RaidHealthChange, RaidRunner, RaidView } from '../raid-view.ts';
 
 /** Active conditions on a pawn. Numeric durations are remaining simulation ticks. */
 export interface RaidPawnConditions {
-  readonly [RaidEffectKind.Stun]: number;
-  readonly [RaidEffectKind.Stagger]: number;
-  readonly [RaidEffectKind.KnockUp]: number;
-  readonly [RaidEffectKind.Slow]: Readonly<ActiveSlow> | undefined;
-  readonly [RaidEffectKind.Haste]: number;
-  readonly [RaidEffectKind.Silence]: number;
-  readonly [RaidEffectKind.Taunt]: number;
-  readonly [RaidEffectKind.Blind]: number;
-  readonly [RaidEffectKind.Frostbite]: number;
-  readonly [RaidEffectKind.Burn]: boolean;
-  readonly [RaidEffectKind.Poison]: boolean;
+  readonly [CombatEffectKind.Stun]: number;
+  readonly [CombatEffectKind.Stagger]: number;
+  readonly [CombatEffectKind.KnockUp]: number;
+  readonly [CombatEffectKind.Slow]: Readonly<ActiveSlow> | undefined;
+  readonly [CombatEffectKind.Haste]: number;
+  readonly [CombatEffectKind.Silence]: number;
+  readonly [CombatEffectKind.Taunt]: number;
+  readonly [CombatEffectKind.Blind]: number;
+  readonly [CombatEffectKind.Frostbite]: number;
+  readonly [CombatEffectKind.Burn]: boolean;
+  readonly [CombatEffectKind.Poison]: boolean;
 }
 
 export function raidPawnConditions(

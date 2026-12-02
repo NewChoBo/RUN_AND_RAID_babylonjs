@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { RaidFields } from '../../src/game/raid/combat/active-fields.ts';
+import { CombatFields } from '../../src/game/combat/combat-fields.ts';
 import {
   raidRespawnTicks,
   RAID_RESPAWN_INVULNERABILITY_TICKS,
@@ -129,11 +129,11 @@ test('a poisoned basic on the revival tick cannot damage the runner or consume t
 
 test('both damage and control-only field pulses respect the revival window', (t) => {
   // The shared field runner also supports pulses with no damage event to intercept.
-  const place = RaidFields.prototype.place;
+  const place = CombatFields.prototype.place;
   for (const controlOnly of [false, true]) {
     if (controlOnly)
       t.mock.method(
-        RaidFields.prototype,
+        CombatFields.prototype,
         'place',
         function (caster, skill, tick, point, radius, pulse) {
           return place.call(this, caster, skill, tick, point, radius, {

@@ -1,7 +1,7 @@
 import { RAID_JUMP_TICKS } from '../../raid/movement/runner-motion.ts';
 import { grasp, stats } from './tuning.ts';
 import { actionLocked, slow } from '../../raid/combat/raid-control.ts';
-import { RaidEffectKind } from '../../raid/combat/raid-effect-kind.ts';
+import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { distance } from '../../raid/raid-rules.ts';
 import { shot } from '../archive-skills.ts';
 import { projectile, sweep } from '../../combat/skill-effects.ts';
@@ -34,10 +34,10 @@ export const drizz = defineHero({
   stats,
   create: () => darkHand,
   skills: [
-    projectile(grasp, { powerScale: 2, forcedMotion: { kind: RaidEffectKind.Pull } }),
+    projectile(grasp, { powerScale: 2, forcedMotion: { kind: CombatEffectKind.Pull } }),
     sweep({
       powerScale: 3,
-      forcedMotion: { kind: RaidEffectKind.KnockUp, ticks: RAID_JUMP_TICKS },
+      forcedMotion: { kind: CombatEffectKind.KnockUp, ticks: RAID_JUMP_TICKS },
     }),
     {
       kind: 'pulse',

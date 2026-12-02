@@ -4,7 +4,6 @@ import type { RaidRunner, Runner } from '../raid-view.ts';
 import {
   createPawnAirMovement,
   PAWN_JUMP_BEHAVIOR as RAID_JUMP_BEHAVIOR,
-  type PawnJumpBehavior,
 } from '../../pawn/movement/air-movement.ts';
 import { createPawnJumpResolver } from '../../pawn/movement/jump-profile.ts';
 import { secondsToTicks } from '../../session/tick-time.ts';
@@ -12,7 +11,6 @@ import { secondsToTicks } from '../../session/tick-time.ts';
 export const RAID_JUMP_TICKS = 22;
 export const RAID_DOUBLE_JUMP_APEX_METRES = 2 * RAID_LOCOMOTION.jumpApexMetres;
 export { RAID_JUMP_BEHAVIOR };
-export type RaidJumpBehavior = PawnJumpBehavior<Runner, RaidRunner>;
 export const raidJumpTicks = (tickRate: number) =>
   secondsToTicks(RAID_JUMP_TICKS / RAID_HZ, tickRate);
 export const raidAirMovement = createPawnAirMovement(

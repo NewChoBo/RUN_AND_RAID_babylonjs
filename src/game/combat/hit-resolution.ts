@@ -14,7 +14,7 @@ import {
   type HealthChange,
 } from './combat-state.ts';
 import { applyCrowdControl, clearCrowdControl } from '../raid/combat/raid-control.ts';
-import { RaidEffectKind } from '../raid/combat/raid-effect-kind.ts';
+import { CombatEffectKind } from './effect-kind.ts';
 import {
   deployableActive,
   isDeploymentTarget,
@@ -220,7 +220,7 @@ export class CombatHitResolution {
       const effect = attacker
         ? raidAttackEffect(attacker.hero, hit.skill ?? 'basic', {
             shieldMode:
-              control?.some((status) => status.kind === RaidEffectKind.Taunt) ||
+              control?.some((status) => status.kind === CombatEffectKind.Taunt) ||
               attacker.heroView.shieldMode,
             stage: hit.rule?.effectStage,
           })

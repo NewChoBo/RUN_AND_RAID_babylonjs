@@ -7,7 +7,7 @@ import {
 import { chartStats } from '#content/raid/balance/base-stats.ts';
 import { distance, RAID_HZ } from '../../raid/raid-rules.ts';
 import { stun } from '../../raid/combat/raid-control.ts';
-import { RaidEffectKind } from '../../raid/combat/raid-effect-kind.ts';
+import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { sweep } from '../../combat/skill-effects.ts';
 import type { RaidRunner, Skill } from '../../raid/raid-view.ts';
 import type { HeroSkill } from '../../combat/skill-rule.ts';
@@ -75,7 +75,7 @@ export const theresa = defineHero({
       },
     },
     w: shieldCharge,
-    e: sweep({ powerScale: 3, forcedMotion: { kind: RaidEffectKind.KnockUp, ticks: RAID_HZ } }),
+    e: sweep({ powerScale: 3, forcedMotion: { kind: CombatEffectKind.KnockUp, ticks: RAID_HZ } }),
     r: {
       kind: 'pulse',
       attack: { kind: 'none', area: { kind: 'circle', radius: 6 } },

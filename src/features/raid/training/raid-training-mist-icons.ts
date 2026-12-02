@@ -4,21 +4,21 @@ import {
   trainingMistIconArt as art,
   type TrainingEffect,
 } from './training-effects.ts';
-import { RaidEffectKind } from '#game/raid/combat/raid-effect-kind.ts';
+import { CombatEffectKind } from '#game/combat/effect-kind.ts';
 import type { RaidPoint } from '#game/raid/raid-view.ts';
 import { createFlightLights } from '../../../platform/babylon/raid/effects/raid-flight-lights.ts';
 import { raidStatusGlyphs, type RaidGlyphStroke } from '../combat-feedback/raid-status-effects.ts';
 
 const glyphs = {
   ...raidStatusGlyphs,
-  [RaidEffectKind.Stun]: [
+  [CombatEffectKind.Stun]: [
     Array.from({ length: 11 }, (_, i) => {
       const angle = (i * Math.PI) / 5;
       const radius = i % 2 ? 0.11 : 0.24;
       return [radius * Math.sin(angle), radius * Math.cos(angle)] as const;
     }),
   ],
-  [RaidEffectKind.Slow]: [
+  [CombatEffectKind.Slow]: [
     [
       [-0.17, 0.12],
       [0, 0],
@@ -30,7 +30,7 @@ const glyphs = {
       [0.17, -0.04],
     ],
   ],
-  [RaidEffectKind.Burn]: [
+  [CombatEffectKind.Burn]: [
     [
       [-0.1, -0.19],
       [-0.18, -0.08],
@@ -43,7 +43,7 @@ const glyphs = {
       [-0.1, -0.19],
     ],
   ],
-  [RaidEffectKind.Poison]: [
+  [CombatEffectKind.Poison]: [
     [
       [0, 0.22],
       [0.15, 0.01],
@@ -54,7 +54,7 @@ const glyphs = {
       [0, 0.22],
     ],
   ],
-  [RaidEffectKind.KnockUp]: [
+  [CombatEffectKind.KnockUp]: [
     [
       [-0.17, -0.12],
       [0, 0],
@@ -66,7 +66,7 @@ const glyphs = {
       [0.17, 0.04],
     ],
   ],
-  [RaidEffectKind.Push]: [
+  [CombatEffectKind.Push]: [
     [
       [-0.23, 0],
       [0.21, 0],
@@ -77,7 +77,7 @@ const glyphs = {
       [0.08, -0.12],
     ],
   ],
-  [RaidEffectKind.Pull]: [
+  [CombatEffectKind.Pull]: [
     [
       [-0.22, 0],
       [0.22, 0],
@@ -88,7 +88,7 @@ const glyphs = {
       [-0.08, -0.12],
     ],
   ],
-  [RaidEffectKind.Barrier]: [
+  [CombatEffectKind.Barrier]: [
     [
       [0, 0.22],
       [0.18, 0.13],
@@ -99,7 +99,7 @@ const glyphs = {
       [0, 0.22],
     ],
   ],
-  [RaidEffectKind.Counter]: [
+  [CombatEffectKind.Counter]: [
     [
       [-0.19, 0.02],
       [-0.07, -0.12],
@@ -110,7 +110,7 @@ const glyphs = {
       [0.21, 0.11],
     ],
   ],
-  [RaidEffectKind.Lifesteal]: [
+  [CombatEffectKind.Lifesteal]: [
     [
       [-0.2, 0],
       [0.2, 0],

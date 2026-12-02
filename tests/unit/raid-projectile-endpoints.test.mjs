@@ -3,7 +3,7 @@ import test from 'node:test';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidProjectiles } from '../../src/game/raid/combat/projectiles/raid-projectiles.ts';
-import { raidProjectileTargets } from '../../src/game/raid/combat/projectiles/raid-projectile-targets.ts';
+import { projectileTargets } from '../../src/game/combat/projectile-targets.ts';
 import { Deployables } from '../../src/game/combat/deployables.ts';
 
 test('deployment target IDs distinguish owners and replacements in the same tick', () => {
@@ -57,7 +57,7 @@ test('equal-time sweeps prefer the objective while splash keeps slots and deploy
     const projectiles = new RaidProjectiles();
     projectiles.launch(caster, 0, { dx: 0, dz: 1 }, { attack }, 0, 30);
     const order = [];
-    const targets = raidProjectileTargets(
+    const targets = projectileTargets(
       match.runners,
       previous,
       () => 0,

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { areaTargets } from '../../src/game/combat/attack-area.ts';
-import { RaidFields } from '../../src/game/raid/combat/active-fields.ts';
+import { CombatFields } from '../../src/game/combat/combat-fields.ts';
+import { raidGroundPointAfter } from '../../src/game/raid/movement/runner-motion.ts';
 import { RaidHitResolution } from '../../src/game/raid/combat/hit-resolution.ts';
 import { slow, silence, stagger } from '../../src/game/raid/combat/raid-control.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
@@ -105,7 +106,7 @@ test('two impacts of one skill carry independent shield and crowd control rules'
 });
 
 test('overlapping fields use their own pulse intervals, final ticks and cast order', () => {
-  const fields = new RaidFields();
+  const fields = new CombatFields(raidGroundPointAfter);
   const contacts = [];
   let tick = 0;
   const caster = {

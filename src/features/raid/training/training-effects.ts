@@ -1,25 +1,25 @@
 import { raidText as t } from '#content/locales/run-and-raid.ts';
-import { RaidEffectKind } from '#game/raid/combat/raid-effect-kind.ts';
+import { CombatEffectKind } from '#game/combat/effect-kind.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
 
 const effects = [
-  [RaidEffectKind.Stun, 'magic', '#f6c46f'],
-  [RaidEffectKind.Silence, 'magic', '#b497df'],
-  [RaidEffectKind.Slow, 'ice', '#73bddb'],
-  [RaidEffectKind.Taunt, 'physical', '#db795b'],
-  [RaidEffectKind.Blind, 'magic', '#aa9fc3'],
-  [RaidEffectKind.Frostbite, 'ice', '#c9edf7'],
-  [RaidEffectKind.Burn, 'fire', '#cf7040'],
-  [RaidEffectKind.KnockUp, 'physical', '#ddd4ab'],
-  [RaidEffectKind.Push, 'physical', '#dabc87'],
-  [RaidEffectKind.Pull, 'magic', '#9e77b8'],
-  [RaidEffectKind.Barrier, 'physical', '#73aaff'],
-  [RaidEffectKind.Counter, 'ice', '#8ed6ea'],
-  [RaidEffectKind.Lifesteal, 'heal', '#86cf9d'],
-  [RaidEffectKind.Poison, 'poison', '#aada55'],
+  [CombatEffectKind.Stun, 'magic', '#f6c46f'],
+  [CombatEffectKind.Silence, 'magic', '#b497df'],
+  [CombatEffectKind.Slow, 'ice', '#73bddb'],
+  [CombatEffectKind.Taunt, 'physical', '#db795b'],
+  [CombatEffectKind.Blind, 'magic', '#aa9fc3'],
+  [CombatEffectKind.Frostbite, 'ice', '#c9edf7'],
+  [CombatEffectKind.Burn, 'fire', '#cf7040'],
+  [CombatEffectKind.KnockUp, 'physical', '#ddd4ab'],
+  [CombatEffectKind.Push, 'physical', '#dabc87'],
+  [CombatEffectKind.Pull, 'magic', '#9e77b8'],
+  [CombatEffectKind.Barrier, 'physical', '#73aaff'],
+  [CombatEffectKind.Counter, 'ice', '#8ed6ea'],
+  [CombatEffectKind.Lifesteal, 'heal', '#86cf9d'],
+  [CombatEffectKind.Poison, 'poison', '#aada55'],
 ] as const satisfies readonly (readonly [
-  effect: RaidEffectKind,
+  effect: CombatEffectKind,
   hit: RaidAttackVisual,
   mist: string,
 ])[];
@@ -75,33 +75,33 @@ export const trainingExhibits = effects.map(([effect, visual, mist], index) => (
 
 export function trainingEffectLabel(effect: TrainingEffect) {
   switch (effect) {
-    case RaidEffectKind.Stun:
+    case CombatEffectKind.Stun:
       return t('stun');
-    case RaidEffectKind.Silence:
+    case CombatEffectKind.Silence:
       return t('silence');
-    case RaidEffectKind.Slow:
+    case CombatEffectKind.Slow:
       return t('slow', { percent: trainingEffectTiming.slowPercent });
-    case RaidEffectKind.Taunt:
+    case CombatEffectKind.Taunt:
       return t('taunted');
-    case RaidEffectKind.Blind:
+    case CombatEffectKind.Blind:
       return t('blind');
-    case RaidEffectKind.Frostbite:
+    case CombatEffectKind.Frostbite:
       return t('frostbite');
-    case RaidEffectKind.Burn:
+    case CombatEffectKind.Burn:
       return t('trainingFxBurn');
-    case RaidEffectKind.Poison:
+    case CombatEffectKind.Poison:
       return t('poisoned');
-    case RaidEffectKind.KnockUp:
+    case CombatEffectKind.KnockUp:
       return t('knockedUp');
-    case RaidEffectKind.Push:
+    case CombatEffectKind.Push:
       return t('trainingFxPush');
-    case RaidEffectKind.Pull:
+    case CombatEffectKind.Pull:
       return t('trainingFxPull');
-    case RaidEffectKind.Barrier:
+    case CombatEffectKind.Barrier:
       return t('trainingFxBarrier');
-    case RaidEffectKind.Counter:
+    case CombatEffectKind.Counter:
       return t('trainingFxCounter');
-    case RaidEffectKind.Lifesteal:
+    case CombatEffectKind.Lifesteal:
       return t('trainingFxLifesteal');
   }
 }

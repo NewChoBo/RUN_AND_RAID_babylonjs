@@ -2,7 +2,7 @@ import { activeSlow } from '../combat/raid-control.ts';
 import { clamp, smoothstep } from '../../../shared/math.ts';
 import { AERIAL_LANDING_TICK, aerialTravelFraction } from '../../pawn/aerial-dash.ts';
 import type { CombatTerrain } from '../../combat/combat-terrain.ts';
-import { RaidEffectKind } from '../combat/raid-effect-kind.ts';
+import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { displaceRaidRunner, raidDisplacedPosition } from '../combat/displacement.ts';
 import type { ForcedMotion } from '../../combat/attack-rule.ts';
 import { airHeightAfter, raidAirMovementAt, raidJumpTicks } from './air-movement.ts';
@@ -284,7 +284,7 @@ export function applyRaidForcedMotion(
   terrain?: CombatTerrain,
 ) {
   if (r.trainingDummy) return;
-  if (motion.kind === RaidEffectKind.KnockUp) {
+  if (motion.kind === CombatEffectKind.KnockUp) {
     r.launchFromHeight = raidRunnerHeight(r);
     r.dash = r.leap = null;
     r.air = null;
@@ -297,7 +297,7 @@ export function applyRaidForcedMotion(
   const dz = r.z - origin.z;
   const separation = Math.hypot(dx, dz);
   const reach =
-    motion.kind === RaidEffectKind.Push
+    motion.kind === CombatEffectKind.Push
       ? separation + (motion.distance ?? 2.5)
       : Math.min(motion.stopDistance ?? 1, separation);
   const desired = {

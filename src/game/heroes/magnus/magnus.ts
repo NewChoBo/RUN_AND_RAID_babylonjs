@@ -4,7 +4,7 @@ import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-
 import { noAttack } from '../../combat/attack-rule.ts';
 import { RAID_HZ } from '../../raid/raid-rules.ts';
 import { taunt } from '../../raid/combat/raid-control.ts';
-import { RaidEffectKind } from '../../raid/combat/raid-effect-kind.ts';
+import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { raidPointAlongDirection } from '../../raid/movement/raid-movement-input.ts';
 import type { RaidPoint } from '../../raid/raid-view.ts';
 
@@ -58,7 +58,7 @@ class Magnus implements HeroEvents {
   }
   onDashEnd(c: HeroCombat, center: RaidPoint) {
     for (const id of c.damageTargets(center, 4))
-      c.strike(id, { powerScale: 3, forcedMotion: { kind: RaidEffectKind.Push } }, 0);
+      c.strike(id, { powerScale: 3, forcedMotion: { kind: CombatEffectKind.Push } }, 0);
   }
 }
 export const magnus = defineHero({
@@ -80,7 +80,7 @@ export const magnus = defineHero({
           return;
         }
         for (const id of c.damageTargets(c.self, 3))
-          c.strike(id, { powerScale: 3, forcedMotion: { kind: RaidEffectKind.Push } }, cast.skill);
+          c.strike(id, { powerScale: 3, forcedMotion: { kind: CombatEffectKind.Push } }, cast.skill);
         c.record(cast.skill, c.self, 'ground');
       },
     },

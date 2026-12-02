@@ -15,7 +15,7 @@ import {
   trainingMistArt,
 } from './training-effects.ts';
 import { raidDisplacedPosition } from '#game/raid/combat/displacement.ts';
-import { RaidEffectKind } from '#game/raid/combat/raid-effect-kind.ts';
+import { CombatEffectKind } from '#game/combat/effect-kind.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { RaidHealthChange, RaidPoint, RaidRunner, RaidView } from '#game/raid/raid-view.ts';
 import { raidRoadTravel, raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
@@ -79,8 +79,8 @@ function makeExhibit(scene: Scene, exhibit: Exhibit) {
   label.material = ink;
   const dummy = createRaidTrainingDummy(scene);
   const barrier =
-    exhibit.effect === RaidEffectKind.Barrier ? createRaidBarrier(scene, 'training exhibit') : null;
-  const orbit = exhibit.effect === RaidEffectKind.Counter ? createFrostBladeOrbit(scene) : null;
+    exhibit.effect === CombatEffectKind.Barrier ? createRaidBarrier(scene, 'training exhibit') : null;
+  const orbit = exhibit.effect === CombatEffectKind.Counter ? createFrostBladeOrbit(scene) : null;
   return { label, dummy, barrier, orbit, hasStatusLabel: hasRaidStatusLabel(exhibit.effect) };
 }
 
@@ -94,7 +94,7 @@ function sampleRunner(
 ): RaidRunner {
   const activeTicks = Math.max(0, effectTicks - age);
   const { effect, x, z } = exhibit;
-  const jumping = effect === RaidEffectKind.KnockUp ? Math.max(0, RAID_HZ - age) : 0;
+  const jumping = effect === CombatEffectKind.KnockUp ? Math.max(0, RAID_HZ - age) : 0;
   return {
     ...template,
     slot,
@@ -110,33 +110,33 @@ function sampleRunner(
     launchDuration: jumping ? RAID_HZ : 0,
     launchFromHeight: 0,
     displacement: undefined,
-    stunned: effect === RaidEffectKind.Stun ? activeTicks : 0,
+    stunned: effect === CombatEffectKind.Stun ? activeTicks : 0,
     staggered: 0,
-    silenced: effect === RaidEffectKind.Silence ? activeTicks : 0,
+    silenced: effect === CombatEffectKind.Silence ? activeTicks : 0,
     slows:
-      effect === RaidEffectKind.Slow && activeTicks
+      effect === CombatEffectKind.Slow && activeTicks
         ? [{ percent: slowPercent, ticks: activeTicks, delay: 0 }]
         : [],
     hasteTicks: 0,
     taunt:
-      effect === RaidEffectKind.Taunt && activeTicks
+      effect === CombatEffectKind.Taunt && activeTicks
         ? { from: slot, until: tick + activeTicks }
         : null,
-    blindUntil: effect === RaidEffectKind.Blind ? tick + activeTicks : 0,
+    blindUntil: effect === CombatEffectKind.Blind ? tick + activeTicks : 0,
     heroView: {
-      ...(effect === RaidEffectKind.Frostbite &&
+      ...(effect === CombatEffectKind.Frostbite &&
         activeTicks && { frostbiteUntil: new Map([[slot, tick + activeTicks]]) }),
-      ...(effect === RaidEffectKind.Burn &&
+      ...(effect === CombatEffectKind.Burn &&
         activeTicks && { burns: [{ target: slot, next: tick + RAID_HZ - (age % RAID_HZ) }] }),
-      ...(effect === RaidEffectKind.Poison && activeTicks && { poison: { target: slot } }),
+      ...(effect === CombatEffectKind.Poison && activeTicks && { poison: { target: slot } }),
     },
   };
 }
 
 function samplePosition(exhibit: Exhibit, runner: RaidRunner, age: number, subtick: number) {
   const { effect, x, z } = exhibit;
-  if (effect !== RaidEffectKind.Push && effect !== RaidEffectKind.Pull) return runner;
-  const distance = Math.sign(x) * (effect === RaidEffectKind.Push ? 2.25 : -2.25);
+  if (effect !== CombatEffectKind.Push && effect !== CombatEffectKind.Pull) return runner;
+  const distance = Math.sign(x) * (effect === CombatEffectKind.Push ? 2.25 : -2.25);
   if (age >= effectTicks) {
     const t = (age + subtick - effectTicks) / (loopTicks - effectTicks);
     const remaining = 1 - t * t * (3 - 2 * t);
@@ -248,8 +248,8 @@ export function createRaidTrainingGallery(scene: Scene) {
           display.orbit.setEnabled(age < effectTicks);
         }
         if (age < effectTicks) {
-          const recovery = exhibit.effect === RaidEffectKind.Lifesteal;
-          const blocked = exhibit.effect === RaidEffectKind.Barrier;
+          const recovery = exhibit.effect === CombatEffectKind.Lifesteal;
+          const blocked = exhibit.effect === CombatEffectKind.Barrier;
           healthChanges.push({
             from: slot,
             target: slot,

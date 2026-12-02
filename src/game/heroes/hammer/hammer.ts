@@ -1,5 +1,5 @@
 import { hammerTuning } from './tuning.ts';
-import { RaidEffectKind } from '../../raid/combat/raid-effect-kind.ts';
+import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { defineHero } from '../hero-definition.ts';
 import { spin, sweep } from '../../combat/skill-effects.ts';
 import { attackFramesPerSecond, attackTiming } from '#content/raid/balance/attack-timing.ts';
@@ -16,7 +16,7 @@ const landing = {
   area: { kind: 'circle', radius: w.radiusMetres },
   hit: {
     powerScale: w.powerScale,
-    forcedMotion: { kind: RaidEffectKind.KnockUp, ticks: w.knockUpTicks },
+    forcedMotion: { kind: CombatEffectKind.KnockUp, ticks: w.knockUpTicks },
   },
 } as const satisfies AreaAttack;
 const whirlwind = {
