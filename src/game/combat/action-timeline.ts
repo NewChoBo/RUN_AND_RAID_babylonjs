@@ -20,6 +20,7 @@ type RaidActionCue = Omit<
   | 'cancelledAt'
   | 'releaseTick'
   | 'recoveryUntil'
+  | 'flightTrace'
   | 'impactOrigin'
   | 'motionImpact'
   | 'footprint'
@@ -29,6 +30,7 @@ type RaidActionCue = Omit<
   cancelledAt?: number;
   releaseTick?: number;
   recoveryUntil?: number;
+  flightTrace?: RaidAction['flightTrace'];
   impactOrigin?: RaidPoint;
   motionImpact?: RaidAction['motionImpact'];
   footprint?: RaidAction['footprint'];
@@ -93,8 +95,15 @@ export class CombatActionTimeline {
     while (this.#actions.length) {
       const first = this.#actions[0]!;
       const fieldDelay = (first.fieldImpactTick ?? first.tick) - first.tick;
+      const trace = first.flightTrace;
+      const traceEnd = trace
+        ? trace.tick - first.tick + Math.ceil(trace.range / trace.metresPerTick) + trace.fadeTicks
+        : 0;
       const recovery = (first.recoveryUntil ?? first.tick) - first.tick;
-      if (tick - first.tick < Math.max(40, (first.fieldTicks ?? 0) + 4, fieldDelay + 28, recovery))
+      if (
+        tick - first.tick <
+        Math.max(40, (first.fieldTicks ?? 0) + 4, fieldDelay + 28, traceEnd, recovery)
+      )
         break;
       this.#actions.shift();
     }

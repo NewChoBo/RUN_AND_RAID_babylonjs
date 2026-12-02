@@ -39,6 +39,24 @@ function orbMaterial(scene: Scene, name: string, rim: string, center: string) {
   return material;
 }
 
+const arrowHeight = 0.95;
+
+function createLongshotLaser(scene: Scene) {
+  const palette = longshotArrowPalette(scene);
+  const line = (name: string, material: StandardMaterial) => {
+    const mesh = MeshBuilder.CreateBox(name, { size: 1 }, scene);
+    mesh.isPickable = false;
+    material.disableLighting = true;
+    material.disableDepthWrite = true;
+    mesh.material = material;
+    return mesh;
+  };
+  return {
+    core: line('Longshot laser trail', palette.laser),
+    glow: line('Longshot laser halo', palette.laserGlow),
+  };
+}
+
 export function createFlyingShots(
   scene: Scene,
   light: (kit: HeroKit, skill: Skill) => StandardMaterial,
@@ -55,6 +73,7 @@ export function createFlyingShots(
   const handMist = createDrizzMist(scene, 'Drizz flying hand mist');
   const waves: ReturnType<typeof createFlyingBlade>[] = [];
   const hands: ReturnType<typeof createDrizzHand>[] = [];
+  const lasers: ReturnType<typeof createLongshotLaser>[] = [];
   let arrowSource: Mesh | undefined;
   let darkOrb: StandardMaterial | undefined,
     fireball: StandardMaterial | undefined,
@@ -66,7 +85,8 @@ export function createFlyingShots(
       basicCount = 0,
       basicRoundCount = 0,
       waveCount = 0,
-      handCount = 0;
+      handCount = 0,
+      laserCount = 0;
     const active = view.projectiles,
       ended = view.endedProjectiles;
     const now = view.tick + subtick;
@@ -139,6 +159,31 @@ export function createFlyingShots(
       );
     }
     for (const cue of view.actions) {
+      const trace = cue.flightTrace;
+      if (trace && cue.skill === 3 && heroKit(cue.hero) === 'longshot') {
+        const age = now - trace.tick;
+        const length = Math.min(trace.range, age * trace.metresPerTick);
+        const sinceEnd = Math.max(0, age - Math.ceil(trace.range / trace.metresPerTick));
+        const opacity = 1 - sinceEnd / Math.max(1, trace.fadeTicks);
+        if (length > 0 && opacity > 0) {
+          const laser = (lasers[laserCount++] ??= createLongshotLaser(scene));
+          const { core, glow } = laser;
+          core.position.set(
+            trace.from.x + trace.dx * length * 0.5,
+            arrowHeight,
+            trace.from.z + trace.dz * length * 0.5,
+          );
+          core.rotation.y = Math.atan2(trace.dx, trace.dz);
+          core.scaling.set(0.045, 0.045, length);
+          core.visibility = opacity;
+          core.setEnabled(true);
+          glow.position.copyFrom(core.position);
+          glow.rotation.y = core.rotation.y;
+          glow.scaling.set(0.15, 0.15, length);
+          glow.visibility = opacity * 0.32;
+          glow.setEnabled(true);
+        }
+      }
       if (cue.hero !== 'vallet' || cue.skill !== 3 || cue.releaseTick === undefined) continue;
       if (cue.cancelledAt !== undefined && cue.cancelledAt <= now) continue;
       const runner = view.runners[cue.slot];
@@ -175,21 +220,30 @@ export function createFlyingShots(
         arrowSource ??= createArrow(scene);
         const arrow = (arrows[arrowCount++] ??= arrowSource.clone('raid flying arrow'));
         arrow.setEnabled(true);
-        const palette =
-          kit === 'longshot' && p.skill === 0 ? longshotArrowPalette(scene) : undefined;
-        arrow.material = palette?.skill ?? light(kit, p.skill);
-        arrow.position.set(x, 0.95, z);
+        const palette = kit === 'longshot' ? longshotArrowPalette(scene) : undefined;
+        const ultimate = kit === 'longshot' && p.skill === 3;
+        arrow.material = ultimate ? palette!.ultimate : (palette?.skill ?? light(kit, p.skill));
+        arrow.position.set(x, arrowHeight, z);
         arrow.rotation.set(-Math.PI / 2, yaw, 0);
         // Keep the shaft and arrowhead readable when the point is facing the chase camera.
-        const size = p.skill === 3 ? 1.6 : 1;
         if (palette) {
-          arrow.scaling.setAll(size);
+          arrow.scaling.setAll(1);
           if (!reducedMotion && p.remaining > 0) {
             const trail = Math.min(0.7, p.attack.flight.reach - p.remaining + advance);
-            if (trail > 0)
-              arrowWake.draw(x - p.dx * trail, 0.95, z - p.dz * trail, 0.48, 0.65, palette.wake);
+            if (trail > 0 || ultimate)
+              arrowWake.draw(
+                x - p.dx * trail,
+                arrowHeight,
+                z - p.dz * trail,
+                ultimate ? 1.28 : 0.48,
+                ultimate ? 0.9 : 0.65,
+                ultimate ? palette.ultimateWake : palette.wake,
+              );
           }
-        } else arrow.scaling.set(2.2 * size, size, 2.2 * size);
+        } else {
+          const size = p.skill === 3 ? 1.6 : 1;
+          arrow.scaling.set(2.2 * size, size, 2.2 * size);
+        }
         continue;
       }
       if (form === 'hand') {
@@ -266,5 +320,9 @@ export function createFlyingShots(
     for (let i = basicRoundCount; i < basicRounds.length; i++) basicRounds[i]!.setEnabled(false);
     for (let i = waveCount; i < waves.length; i++) waves[i]!.hide();
     for (let i = handCount; i < hands.length; i++) hands[i]!.hide();
+    for (let i = laserCount; i < lasers.length; i++) {
+      lasers[i]!.core.setEnabled(false);
+      lasers[i]!.glow.setEnabled(false);
+    }
   };
 }

@@ -9,6 +9,10 @@ function createPalette(scene: Scene) {
     skill: raidMaterial(scene, 'Longshot skill arrow', '#c9ff91', 0.8),
     basic: raidMaterial(scene, 'Longshot basic arrow', '#c3b396'),
     wake: raidLightMaterial(scene, '#76eb42'),
+    ultimate: raidMaterial(scene, 'Longshot ultimate arrow', '#a1fd54', 1.25),
+    ultimateWake: raidLightMaterial(scene, '#68ff1c'),
+    laser: raidMaterial(scene, 'Longshot laser core', '#c1ff88', 1.2),
+    laserGlow: raidMaterial(scene, 'Longshot laser glow', '#41c71a', 0.9),
   };
 }
 

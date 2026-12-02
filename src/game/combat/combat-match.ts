@@ -579,11 +579,22 @@ export class CombatMatch {
             cue.cancelledAt = this.tick;
             return;
           }
-          this.#projectiles.launch(r, skill, aim, attack, this.tickRate);
+          const shot = this.#projectiles.launch(r, skill, aim, attack, this.tickRate);
           if (attack.basicRecoveryAfterReleaseSeconds) {
             const recovery = secondsToTicks(attack.basicRecoveryAfterReleaseSeconds, this.tickRate);
             r.basic = Math.max(r.basic, recovery);
             cue.recoveryUntil = this.tick + recovery;
+          }
+          if (shot && attack.trailSeconds && profile.pierces && profile.angles.length === 1) {
+            cue.flightTrace = {
+              tick: this.tick,
+              from: { x: shot.x, z: shot.z },
+              dx: shot.dx,
+              dz: shot.dz,
+              range: shot.remaining,
+              metresPerTick: shot.metersPerTick,
+              fadeTicks: secondsToTicks(attack.trailSeconds, this.tickRate),
+            };
           }
         };
         this.#timeline.scheduleRelease(

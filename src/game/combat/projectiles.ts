@@ -46,6 +46,7 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
   ) {
     const profile = attack.flight;
     const heading = Math.atan2(direction.dx, direction.dz);
+    const first = this.#active.length;
     const hit = new Set<Target>();
     const volleyTargets = profile.repeatHitScale === undefined ? undefined : new Set<Target>();
     for (const angle of profile.angles) {
@@ -64,6 +65,7 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
         hit: profile.hitPerArrow ? new Set<Target>() : hit,
       });
     }
+    return this.#active[first];
   }
   step(
     teamOf: (slot: number) => number,

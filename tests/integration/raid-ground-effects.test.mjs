@@ -253,6 +253,65 @@ test('Longshot basic attacks use a nonemissive arrow and Rolling Shot keeps the 
   assert.equal(skill.getTotalVertices(), basic.getTotalVertices());
 });
 
+test('Longshot R uses the normal arrow geometry, trails its actual path and holds back basic fire', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const practice = new HeroPractice('longshot');
+  const input = { move: { x: 0, z: 0 }, jump: false, auto: true, shoot: false };
+  practice.step(input);
+  draw(practice.match, 0);
+  const basic = scene.getMeshByName('Longshot basic arrow');
+  const basicSpeed = practice.match.homingShots[0].metersPerTick;
+  practice.runner.basic = 0;
+  practice.step({ ...input, skill: 'r', skillTarget: 2 });
+  const cue = practice.action;
+  while (practice.tick < cue.releaseTick) practice.step(input);
+  const [shot] = practice.match.projectiles;
+  assert.ok(shot.metersPerTick > 2 * basicSpeed);
+  assert.ok(!practice.match.homingShots.length);
+  assert.equal(cue.flightTrace.tick, cue.releaseTick);
+  draw(practice.match, 0);
+  const arrow = scene.getMeshByName('raid flying arrow');
+  assert.ok(arrow?.isEnabled());
+  assert.equal(arrow.getTotalVertices(), basic.getTotalVertices());
+  assert.deepEqual(arrow.scaling.asArray(), basic.scaling.asArray());
+  assert.equal(arrow.material.name, 'Longshot ultimate arrow');
+  assert.ok(arrow.material.emissiveColor.g > 1);
+  assert.ok(!basic.isEnabled());
+  assert.equal(scene.getMeshByName('Longshot laser trail'), null);
+
+  practice.step(input);
+  draw(practice.match, 0);
+  const laser = scene.getMeshByName('Longshot laser trail');
+  assert.ok(laser?.isEnabled());
+  assert.equal(laser.scaling.z, shot.metersPerTick);
+  assert.deepEqual(
+    [laser.position.x, laser.position.z],
+    [(cue.flightTrace.from.x + shot.x) / 2, (cue.flightTrace.from.z + shot.z) / 2],
+  );
+  while (practice.match.projectiles.length) {
+    practice.step(input);
+    assert.ok(!practice.match.homingShots.length);
+  }
+  practice.step(input);
+  draw(practice.match, 0);
+  assert.ok(!arrow.isEnabled());
+  assert.ok(laser.isEnabled());
+  assert.equal(laser.scaling.z, shot.attack.flight.reach);
+  assert.ok(laser.visibility < 1);
+
+  while (practice.tick < cue.recoveryUntil - 1) {
+    practice.step(input);
+    assert.ok(!practice.match.homingShots.length);
+  }
+  practice.step(input);
+  draw(practice.match, 0);
+  assert.ok(!laser.isEnabled());
+  assert.equal(practice.match.homingShots[0]?.launchTick, practice.tick);
+});
+
 test('Ignite flames travel with the marked runner and clear on expiry', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());

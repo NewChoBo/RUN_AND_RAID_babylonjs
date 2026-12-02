@@ -50,6 +50,7 @@ export const longshotSkills = {
       hit: piercingHit,
       windupSeconds: 1,
       basicRecoveryAfterReleaseSeconds: 2 / 3,
+      trailSeconds: 0.3,
     },
   },
 } as const satisfies {

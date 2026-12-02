@@ -116,6 +116,15 @@ export interface CombatAction {
   readonly releaseTick?: number;
   readonly recoveryUntil?: number;
   readonly trackedTarget?: CombatTarget;
+  readonly flightTrace?: {
+    readonly tick: number;
+    readonly from: Readonly<CombatPoint>;
+    readonly dx: number;
+    readonly dz: number;
+    readonly range: number;
+    readonly metresPerTick: number;
+    readonly fadeTicks: number;
+  };
   /** Caster's position when a delayed area hit lands. */
   readonly impactOrigin?: Readonly<CombatPoint>;
   /** A motion impact is sampled once from the caster when it actually activates. */

@@ -61,6 +61,8 @@ export interface ProjectileAttack extends AttackWindup {
   readonly kind: 'projectile';
   readonly trackTargetUntilRelease?: true;
   readonly basicRecoveryAfterReleaseSeconds?: number;
+  /** Length of time the presentation can retain a piercing shot's path after flight. */
+  readonly trailSeconds?: number;
   readonly splashRadius?: number;
   readonly flight: ProjectileProfile;
   readonly hit: HitRule;

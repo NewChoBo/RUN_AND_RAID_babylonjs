@@ -24,6 +24,7 @@ export function raidReplaySkill(
   const {
     trackTargetUntilRelease,
     basicRecoveryAfterReleaseSeconds: _recovery,
+    trailSeconds: _trail,
     ...base
   } = current.attack;
   const attack = {
