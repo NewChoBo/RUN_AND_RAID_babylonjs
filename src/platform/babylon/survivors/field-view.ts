@@ -19,7 +19,7 @@ import { arenaTexture } from '#content/raid/catalogs/texture-url.ts';
 import type { HealthChange } from '#game/combat/combat-state.ts';
 import { SURVIVAL_FIELD_SIZE, type SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { HeroPractice } from '#game/survivors/hero-practice.ts';
-import { combatActionFacing } from '#game/combat/combat-facing.ts';
+import { combatAimFacing } from '#game/combat/combat-facing.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createRaidAimGuide } from '../../../features/raid/aim/raid-aim-guide.ts';
 import { pickRaidGroundAim } from '../../../features/raid/aim/raid-ground-aim.ts';
@@ -28,7 +28,12 @@ import {
   type RaidTargetBody,
 } from '../../../features/raid/aim/raid-target-pick.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
-import { CombatMotion, sampleCombatPose } from '../actors/combat-motion.ts';
+import {
+  CombatHeading,
+  CombatMotion,
+  combatPoseFacing,
+  sampleCombatPose,
+} from '../actors/combat-motion.ts';
 import { createHeroAttachments } from '../actors/hero-attachments.ts';
 import { createSwordAfterimage } from '../effects/sword-afterimage.ts';
 import { createCombatProtection } from '../effects/barrier.ts';
@@ -165,6 +170,7 @@ export async function createSurvivalView(
       source.loop,
     );
     const combatMotion = new CombatMotion(hero);
+    const heading = new CombatHeading();
     const bladeTrail = createSwordAfterimage(hero, model.meshes);
     const attachments = createHeroAttachments(scene, hero, actor);
     const protection = createCombatProtection(scene, hero);
@@ -197,6 +203,7 @@ export async function createSurvivalView(
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const identity = Matrix.Identity();
     const showAim = createRaidAimGuide(scene);
+    let skillAimYaw: number | undefined;
 
     function aimAt(clientX: number, clientY: number): SurvivalPosition | undefined {
       const rect = canvas.getBoundingClientRect();
@@ -221,6 +228,7 @@ export async function createSurvivalView(
       seconds: number,
       dt: number,
       subtick: number,
+      basicAimYaw?: number,
     ) {
       actor.position.set(position.x, height, position.z);
       shadow.draw(position.x, 0.015, position.z);
@@ -232,8 +240,17 @@ export async function createSurvivalView(
         tick: practice.tick,
         subtick,
       });
-      rig.rotation.y = combatActionFacing(runner, frame.cue ?? practice.action) ?? runner.yaw;
       const moving = Boolean(delta.x || delta.z) && !frame.groundedStun;
+      const actionFacing = combatPoseFacing(
+        runner,
+        frame,
+        position,
+        (target) => practice.match.actionTargetPoint(runner.slot, target),
+        practice.action,
+      );
+      const front = heading.update(runner, practice.tick, runner.yaw, actionFacing);
+      const aimFacing = frame.groundedStun ? undefined : (skillAimYaw ?? basicAimYaw);
+      rig.rotation.y = actionFacing ?? aimFacing ?? front;
       const run = combatMotion.stanceClip(motion, runner, 'run', 'run');
       const gait = moving && height === 0 ? { clip: run, seconds } : undefined;
       if (!sampleCombatPose(motion, frame, dt, gait)) {
@@ -295,7 +312,10 @@ export async function createSurvivalView(
       },
       fieldDirection,
       aimAt,
-      showAim,
+      showAim(aim: Parameters<typeof showAim>[0]) {
+        skillAimYaw = aim ? combatAimFacing(aim) : undefined;
+        showAim(aim);
+      },
       pickTarget: (
         cursor: { clientX: number; clientY: number },
         radius: number,

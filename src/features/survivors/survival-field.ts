@@ -529,19 +529,18 @@ function mountField(
           touchX + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'),
           -touchY + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown'),
         );
+        const stickAim = aimX || aimY ? fieldDirection(aimX, -aimY) : undefined;
+        const pointerAim =
+          manual && pointer ? field.aimAt(pointer.clientX, pointer.clientY) : undefined;
         const blend = clock.advance(dt * practice.match.tickRate, active, () => {
           previous = practice.position;
           previousHeight = practice.height;
-          const aiming = Boolean(aimX || aimY);
-          const target =
-            queuedCast?.target ??
-            (manual && pointer ? field.aimAt(pointer.clientX, pointer.clientY) : undefined);
           practice.step({
             move: direction,
-            aim: aiming && !queuedCast ? fieldDirection(aimX, -aimY) : undefined,
-            target,
+            aim: queuedCast ? undefined : stickAim,
+            target: queuedCast?.target ?? pointerAim,
             auto,
-            shoot: aiming || manual,
+            shoot: !!stickAim || manual,
             jump: queuedJump,
             skill: queuedCast?.skill,
             skillTarget: queuedCast?.index,
@@ -551,6 +550,9 @@ function mountField(
         });
         const position = practice.position;
         const delta = { x: position.x - previous.x, z: position.z - previous.z };
+        const aim =
+          stickAim ??
+          (pointerAim && { x: pointerAim.x - position.x, z: pointerAim.z - position.z });
         if (hudTick !== practice.tick) {
           hudTick = practice.tick;
           paintHud();
@@ -564,6 +566,7 @@ function mountField(
           motionTime,
           dt,
           blend,
+          aim && (aim.x || aim.z) ? Math.atan2(aim.x, aim.z) : undefined,
         );
         drawCombatNumbers(
           practice.match.healthChanges,

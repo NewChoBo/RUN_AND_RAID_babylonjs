@@ -130,6 +130,7 @@ export interface CombatAction {
   readonly cancelledAt?: number;
   readonly releaseTick?: number;
   readonly recoveryUntil?: number;
+  /** Accepted target for the cast or basic attack. It stays bound to this action. */
   readonly trackedTarget?: CombatTarget;
   readonly flightTrace?: Readonly<ProjectileTrace>;
   /** Caster's position when a delayed area hit lands. */

@@ -32,12 +32,13 @@ import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { raidMaterial } from '../effects/raid-material.ts';
 import { createCombatProtection, raidBarrierDiameter } from '../../effects/barrier.ts';
 import { ModelMotion } from '../../actors/model-motion.ts';
-import { CombatMotion, sampleCombatPose } from '../../actors/combat-motion.ts';
 import {
-  raidActiveAction,
-  raidActionFacing,
-  raidMovementFacing,
-} from '#game/raid/movement/raid-facing.ts';
+  CombatHeading,
+  CombatMotion,
+  combatPoseFacing,
+  sampleCombatPose,
+} from '../../actors/combat-motion.ts';
+import { raidActiveAction, raidMovementFacing } from '#game/raid/movement/raid-facing.ts';
 import { raidBrakeAfter, raidCorpsePose } from '#game/raid/movement/runner-motion.ts';
 import { createRaidJetFuel } from './raid-jet-fuel.ts';
 import { raidGaitCycle } from './raid-gait.ts';
@@ -47,6 +48,7 @@ import {
   type RaidHero,
   type RaidPoint,
   type RaidRunner,
+  type RaidTarget,
 } from '#game/raid/raid-match.ts';
 
 const clips = ['pulse', 'bolt', 'field', 'fury'] as const;
@@ -128,6 +130,7 @@ export function createRaidActor(
   let settledDeath: ModelMotion | undefined;
   let endingLeap: { clip: string; start: number } | undefined;
   let combatMotion = new CombatMotion(hero);
+  let heading = new CombatHeading();
   let bladeTrail: ReturnType<typeof createSwordAfterimage>;
   let current: Awaited<ReturnType<typeof loadModel>> | undefined;
   let requested: string | undefined;
@@ -236,6 +239,7 @@ export function createRaidActor(
     settledDeath = undefined;
     endingLeap = undefined;
     combatMotion = new CombatMotion(hero);
+    heading = new CombatHeading();
     root.setEnabled(false);
     shadow.hide();
     ring.setEnabled(false);
@@ -248,7 +252,8 @@ export function createRaidActor(
     tick: number,
     subtick: number,
     dt: number,
-    localTeam = 0,
+    localTeam: number,
+    targetPoint: (target: RaidTarget) => RaidPoint | undefined,
     waitingSeconds?: number,
     aimFacing?: number,
     endingSeconds?: number,
@@ -328,8 +333,20 @@ export function createRaidActor(
       settlingLeap: endingSeconds === undefined ? undefined : endingLeap,
     });
     const { groundedStun } = frame;
-    const cue = frame.cue ?? raidActiveAction(actions, r.slot, now);
-    const facing = groundedStun ? undefined : (aimFacing ?? raidActionFacing(r, cue));
+    const actionFacing = combatPoseFacing(
+      r,
+      frame,
+      position,
+      targetPoint,
+      raidActiveAction(actions, r.slot, now),
+    );
+    const front = heading.update(r, tick, raidMovementFacing(r), actionFacing);
+    const facing = actionFacing ?? (groundedStun ? undefined : aimFacing);
+    if (facing !== undefined) rig.rotation.y = facing;
+    else {
+      const turn = front - rig.rotation.y;
+      rig.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 20));
+    }
     function runningPose(model: ModelMotion) {
       const brake = raidBrakeAfter(r, subtick);
       const run = combatMotion.stanceClip(model, r, 'run', 'run');
@@ -353,16 +370,6 @@ export function createRaidActor(
           motion.loop('idle', endingSeconds, dt);
         else motion.idle(endingSeconds ?? 0);
       }
-    }
-    // Align the release frame immediately. Basic attacks and the running gait keep their turn.
-    if (
-      facing !== undefined &&
-      (aimFacing !== undefined || r.dash || r.leap || cue?.skill !== 'basic')
-    )
-      rig.rotation.y = facing;
-    else {
-      const turn = (groundedStun ? 0 : (facing ?? raidMovementFacing(r))) - rig.rotation.y;
-      rig.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 20));
     }
     bladeTrail?.draw(frame.swing, now, root.position, (r.heroView.empoweredUntil ?? 0) > tick);
   }

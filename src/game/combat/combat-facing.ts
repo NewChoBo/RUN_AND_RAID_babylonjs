@@ -3,7 +3,11 @@ import type { CombatAction, CombatAim, CombatPoint, CombatantView } from './comb
 
 function actionFacingTicks(a: CombatAction) {
   if (a.recoveryUntil !== undefined) return a.recoveryUntil - a.tick;
-  if (a.trackedTarget !== undefined && a.releaseTick !== undefined)
+  if (
+    a.attackKind === 'lockedProjectile' &&
+    a.trackedTarget !== undefined &&
+    a.releaseTick !== undefined
+  )
     return Math.max(24, a.releaseTick - a.tick + 1);
   if (a.hero === 'kaiken' && (a.skill === 0 || a.skill === 1))
     return attackTiming.kaiken.swordEnd[a.skill];

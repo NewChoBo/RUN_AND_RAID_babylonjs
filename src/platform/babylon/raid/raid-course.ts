@@ -39,7 +39,7 @@ import { raidAimFacing } from '#game/raid/movement/raid-facing.ts';
 import { pickRaidGroundAim } from '../../../features/raid/aim/raid-ground-aim.ts';
 import { createRaidCauseway } from './arena/raid-causeway.ts';
 import { createRaidHorizon } from './arena/raid-horizon.ts';
-import { wagonCenter } from '#game/raid/arena/wagon.ts';
+import { wagonCenter, wagonContact } from '#game/raid/arena/wagon.ts';
 import {
   RAID_BASIC_HALF_ANGLE,
   RAID_CAMERA,
@@ -305,6 +305,18 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
         subtick,
         dt,
         localTeam,
+        (target) => {
+          if (typeof target === 'number') {
+            const other = view.runners[target];
+            if (!other || other.respawn || target === r.slot) return;
+            if (other.team !== localTeam && (other.heroView.concealedUntil ?? 0) > view.tick)
+              return;
+            return positions[target];
+          }
+          return target === 'wagon' && wagonActive
+            ? wagonContact(positions[r.slot]!, roadTick)
+            : match.actionTargetPoint?.(r.slot, target);
+        },
         waitingSeconds,
         r.slot === slot && !match.result ? aimFacing : undefined,
         endingTicks === undefined ? undefined : endingTicks / RAID_HZ,

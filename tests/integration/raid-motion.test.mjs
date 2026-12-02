@@ -17,7 +17,12 @@ import {
   CombatActionPlayback,
   combatTakeSeconds,
 } from '../../src/platform/babylon/actors/combat-action-playback.ts';
-import { CombatMotion, sampleCombatPose } from '../../src/platform/babylon/actors/combat-motion.ts';
+import {
+  CombatHeading,
+  CombatMotion,
+  combatPoseFacing,
+  sampleCombatPose,
+} from '../../src/platform/babylon/actors/combat-motion.ts';
 import { raidGaitCycle } from '../../src/platform/babylon/raid/actors/raid-gait.ts';
 import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../src/game/raid/raid-match.ts';
 import {
@@ -415,6 +420,54 @@ test('an early follow-up starts on the actual strike and is never replayed after
 });
 
 const stationary = { move: { x: 0, z: 0 }, auto: false, shoot: false };
+
+test('basics and targeted skills face their moving target through the authored take', () => {
+  for (const input of [{ auto: true }, { skill: 'r', skillTarget: 2 }]) {
+    const practice = new HeroPractice('longshot');
+    const { match, runner } = practice;
+    practice.step({ ...stationary, ...input });
+    const cue = practice.action;
+    assert.equal(cue.trackedTarget, input.skillTarget ?? 1);
+    const motion = new CombatMotion(practice.hero);
+    const clips = { has: () => true, duration: () => 2 };
+    const aim = (tick) => {
+      const frame = motion.resolve(clips, runner, match.actions, { tick, subtick: 0 });
+      return combatPoseFacing(
+        runner,
+        frame,
+        runner,
+        (target) => match.actionTargetPoint(runner.slot, target),
+        cue,
+      );
+    };
+    const target = match.runners[cue.trackedTarget];
+    target.x = runner.x + 1;
+    target.z = runner.z;
+    assert.equal(aim(cue.tick), Math.PI / 2);
+    target.x = runner.x;
+    target.z = runner.z - 1;
+    assert.equal(aim(cue.releaseTick + 1), Math.PI);
+    assert.equal(aim(cue.tick + 3 * RAID_HZ), undefined);
+  }
+});
+
+test('the last combat heading persists until a new direction is pressed', () => {
+  const practice = new HeroPractice('longshot');
+  const heading = new CombatHeading();
+  const runner = { ...practice.runner, yaw: -Math.PI / 2, steeringStrength: 1 };
+  const face = (tick, actionFacing) => heading.update(runner, tick, runner.yaw, actionFacing);
+  assert.equal(face(0), -Math.PI / 2);
+  assert.equal(face(1, 0), 0);
+  assert.equal(face(2, Math.PI / 2), Math.PI / 2);
+  assert.equal(face(3), Math.PI / 2);
+  runner.steeringStrength = 0;
+  assert.equal(face(4), Math.PI / 2);
+  runner.steeringStrength = 1;
+  assert.equal(face(5), -Math.PI / 2);
+  assert.equal(face(6, Math.PI), Math.PI);
+  runner.yaw = 0;
+  assert.equal(face(7), 0);
+});
 
 test('ordinary grounded attacks can layer strides while jumps, dashes and spins use full poses', () => {
   const practice = new HeroPractice('hammer');

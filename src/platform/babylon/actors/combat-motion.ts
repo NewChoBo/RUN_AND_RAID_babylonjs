@@ -5,7 +5,14 @@ import {
   leapTravelTicks,
   standardJumpTicks,
 } from '#game/combat/air-timing.ts';
-import type { CombatAction, CombatantView, Skill } from '#game/combat/combat-state.ts';
+import { combatActionFacing, pointFacing } from '#game/combat/combat-facing.ts';
+import type {
+  CombatAction,
+  CombatantView,
+  CombatPoint,
+  CombatTarget,
+  Skill,
+} from '#game/combat/combat-state.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import { CombatActionPlayback, combatTakeSeconds } from './combat-action-playback.ts';
 import { airJumpTime, type ModelMotion } from './model-motion.ts';
@@ -19,6 +26,7 @@ type LeapTake = { clip: string; start: number };
 interface MotionFrame {
   pose?: MotionPose;
   cue?: CombatAction;
+  lookTarget?: CombatTarget;
   swing?: CombatAction | NonNullable<CombatantView['spin']>;
   stride?: true;
   groundedStun: boolean;
@@ -90,6 +98,7 @@ export class CombatMotion {
     const frame: MotionFrame = { groundedStun, cue: take?.cue };
     if (groundedStun) return frame;
     if (leap) {
+      if (take?.cue.skill === leap.skill) frame.lookTarget = take.cue.trackedTarget;
       frame.pose = {
         clip: this.skillClip(motion, leap.skill),
         seconds: (leap.elapsed + subtick) / tickRate,
@@ -100,6 +109,8 @@ export class CombatMotion {
     ) {
       frame.pose = { clip: settlingLeap.clip, seconds: (now - settlingLeap.start) / tickRate };
     } else if (dash && !(take?.cue.skill === dash.skill && take.cue.comboStep)) {
+      frame.lookTarget =
+        dash.target ?? (take?.cue.skill === dash.skill ? take.cue.trackedTarget : undefined);
       const clip = this.stanceClip(motion, runner, 'dash', skills[dash.skill]);
       frame.pose = {
         clip: this.usable(motion, clip),
@@ -134,6 +145,7 @@ export class CombatMotion {
           loop: true,
         };
       } else if (take && take.cue.skill !== this.profile.dashOnlySkill) {
+        frame.lookTarget = take.cue.trackedTarget;
         frame.pose = {
           clip: take.clip,
           seconds: combatTakeSeconds(take, now, tickRate),
@@ -171,6 +183,54 @@ export class CombatMotion {
 }
 
 type GaitPose = { clip: string; seconds: number; cycleSeconds?: number };
+
+/** A held movement direction does not turn the actor back when an action ends. */
+export class CombatHeading {
+  private tick = -1;
+  private deaths = 0;
+  private movementYaw?: number;
+  private yaw = 0;
+
+  update(
+    runner: CombatantView,
+    tick: number,
+    movementFacing: number,
+    actionFacing: number | undefined,
+  ) {
+    if (tick < this.tick || runner.deaths !== this.deaths) {
+      this.yaw = 0;
+      this.movementYaw = undefined;
+    }
+    this.tick = tick;
+    this.deaths = runner.deaths;
+    const movementYaw = runner.steeringStrength > 0 ? runner.yaw : undefined;
+    if (actionFacing !== undefined) this.yaw = actionFacing;
+    else if (movementYaw !== undefined && movementYaw !== this.movementYaw)
+      this.yaw = movementFacing;
+    this.movementYaw = movementYaw;
+    return this.yaw;
+  }
+}
+
+export function combatPoseFacing(
+  runner: CombatantView,
+  frame: MotionFrame,
+  from: CombatPoint,
+  targetPoint: (target: CombatTarget) => CombatPoint | undefined,
+  fallback?: CombatAction,
+) {
+  if (frame.groundedStun) return;
+  const target = frame.lookTarget;
+  const point = target === undefined ? undefined : targetPoint(target);
+  const cue = frame.cue ?? fallback;
+  return (
+    (point && pointFacing(from, point)) ??
+    combatActionFacing(
+      runner,
+      cue?.trackedTarget === undefined || target !== undefined ? cue : undefined,
+    )
+  );
+}
 
 export function sampleCombatPose(
   motion: ModelMotion,

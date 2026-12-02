@@ -63,6 +63,20 @@ test('automatic attacks continue while moving and manual aim restricts the targe
   assert.equal(shot.impactTick, manual.tick);
 });
 
+test('manual aim hits the same front target while stepping sideways or backwards', () => {
+  for (const move of [{ x: 1, z: 0 }, { x: 0, z: -1 }]) {
+    const practice = new HeroPractice('longshot');
+    const input = { ...idle, move, shoot: true, aim: { x: 0, z: 1 } };
+    practice.step(input);
+    assert.equal(practice.action.skill, 'basic');
+    assert.ok(Math.abs(practice.facing) < Math.PI / 4);
+    assert.equal(practice.runner.yaw, Math.atan2(move.x, move.z));
+    advance(practice, 12, input);
+    assert.ok(practice.position.x * move.x + practice.position.z * move.z > 0);
+    assert.ok(practice.match.healthChanges.some(({ target }) => target === 1));
+  }
+});
+
 test('automatic and manual basic attacks wait for landing', () => {
   for (const attack of [{ auto: true }, { shoot: true, aim: { x: 0, z: 1 } }]) {
     const practice = new HeroPractice('longshot');

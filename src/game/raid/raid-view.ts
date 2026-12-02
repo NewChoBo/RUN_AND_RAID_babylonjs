@@ -3,6 +3,8 @@ import type {
   Team,
   CombatAction,
   CombatantView,
+  CombatPoint,
+  CombatTarget,
   HealingFlight,
   HealthChange,
 } from '../combat/combat-state.ts';
@@ -39,6 +41,7 @@ export interface RaidTraining {
 }
 
 export interface RaidView {
+  actionTargetPoint?(slot: number, target: CombatTarget): CombatPoint | undefined;
   readonly training?: Readonly<RaidTraining>;
   readonly homingShots: CombatView['homingShots'];
   readonly healingFlights: readonly HealingFlight[];

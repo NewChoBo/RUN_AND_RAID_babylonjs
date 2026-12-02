@@ -304,6 +304,14 @@ export class CombatMatch {
       this.#timeline.cancelRelease(slot, this.tick);
     return true;
   }
+  actionTargetPoint(slot: number, target: CombatTarget) {
+    const r = this.#runners[slot];
+    if (!r || target === slot) return;
+    if (typeof target !== 'number') return this.position(r, target);
+    const other = this.#runners[target];
+    if (!other || other.respawn) return;
+    if (other.team === r.team || (other.heroView.concealedUntil ?? 0) <= this.tick) return other;
+  }
   protected position(
     r: Combatant,
     target: DamageTarget,
@@ -851,7 +859,7 @@ export class CombatMatch {
       // Some follow-ups read the current facing before replacing the previous motion.
       this.#timeline.cancelSuperseded(slot, interrupted, this.tick);
     }
-    this.#timeline.faceFrom(firstCue, facing);
+    this.#timeline.faceFrom(firstCue, facing, resolved.target);
     if (facing !== undefined && r.dash && r.dash !== previousDash) r.dash.facing = facing;
     if (spendRage && !this.#training) r.rage = 0;
     hero.events.onCast?.(c, skill);
@@ -950,6 +958,7 @@ export class CombatMatch {
       ...(basicSpeed !== 1 && { basicSpeed }),
       ...(delivery && { projectile: true }),
       basicContactSeconds: contactSeconds,
+      trackedTarget: target,
     });
     this.#timeline.scheduleRelease(cue, this.tick, contact, () => {
       const at = this.#basicTarget(r, target, aimYaw);

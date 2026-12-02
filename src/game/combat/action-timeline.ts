@@ -24,6 +24,7 @@ type RaidActionCue = Omit<
   | 'cancelledAt'
   | 'releaseTick'
   | 'recoveryUntil'
+  | 'trackedTarget'
   | 'flightTrace'
   | 'impactOrigin'
   | 'motionImpact'
@@ -34,6 +35,7 @@ type RaidActionCue = Omit<
   cancelledAt?: number;
   releaseTick?: number;
   recoveryUntil?: number;
+  trackedTarget?: RaidAction['trackedTarget'];
   flightTrace?: RaidAction['flightTrace'];
   impactOrigin?: RaidPoint;
   motionImpact?: RaidAction['motionImpact'];
@@ -211,9 +213,13 @@ export class CombatActionTimeline {
     this.#actions.push(action);
     return action;
   }
-  faceFrom(first: number, facing: number | undefined) {
-    if (facing === undefined) return;
-    for (let i = first; i < this.#actions.length; i++) this.#actions[i]!.facing = facing;
+  faceFrom(first: number, facing: number | undefined, target?: RaidAction['trackedTarget']) {
+    if (facing === undefined && target === undefined) return;
+    for (let i = first; i < this.#actions.length; i++) {
+      const cue = this.#actions[i]!;
+      if (facing !== undefined) cue.facing = facing;
+      if (target !== undefined) cue.trackedTarget = target;
+    }
   }
   cancelRelease(slot: number, tick: number) {
     const shot = this.#charging.get(slot);
