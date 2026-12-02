@@ -53,7 +53,7 @@ export function resolveSkill(
   let status: CombatAim['status'] = 'ready';
   const direction = steering
     ? { dx: Math.sin(combat.self.yaw), dz: Math.cos(combat.self.yaw) }
-    : point && (kind === 'direction' || (kind === 'target' && attack.kind === 'projectile'))
+    : point && (kind === 'direction' || attack.kind === 'lockedProjectile')
       ? unitDirection(
           (kind === 'direction' ? rawDirection?.dx : undefined) ?? point.x - combat.self.x,
           (kind === 'direction' ? rawDirection?.dz : undefined) ?? point.z - combat.self.z,
@@ -75,7 +75,7 @@ export function resolveSkill(
   else if (
     kind === 'target' &&
     (target === undefined ||
-      (attack.kind === 'projectile' && !direction) ||
+      (attack.kind === 'lockedProjectile' && !direction) ||
       (!combat.canTarget(target) &&
         !(
           rule.allowAlly &&

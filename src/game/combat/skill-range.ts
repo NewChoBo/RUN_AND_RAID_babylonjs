@@ -19,7 +19,7 @@ export function measureSkill(rule: SkillInfo, combat: CombatRead, slot: Skill): 
   const radius = area && !hidden ? areaRadius(area, combat) : 0;
   if (attack.kind === 'projectile')
     return {
-      range: rule.kind === 'target' ? rule.range : attack.flight.reach,
+      range: attack.flight.reach,
       radius: attack.splashRadius ?? radius,
     };
   return { range: !recast && 'range' in rule ? (rule.range ?? radius) : radius, radius };

@@ -181,7 +181,7 @@ test('shared replay files reject invalid metadata, unsupported versions and malf
   );
   const decode = (changes) => decodeRaidReplayFile(JSON.stringify({ ...file, ...changes }));
   assert.deepEqual(decode({ fileVersion: 2 }), { error: 'version' });
-  for (const version of [60, 61, 66, 69])
+  for (const version of [60, 61, 66, 69, 70])
     assert.deepEqual(decode({ tape: { ...tape, version } }), { error: 'version' });
   assert.deepEqual(decode({ tape: { ...tape, tickRate: undefined } }), { error: 'format' });
   assert.deepEqual(decode({ tape: { ...tape, version: RAID_REPLAY_VERSION + 1 } }), {

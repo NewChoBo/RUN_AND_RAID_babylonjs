@@ -6,8 +6,8 @@ import type {
   GroundSkill,
   ProjectileSkill,
 } from '../../combat/skill-rule.ts';
-import type { FieldAttack, ProjectileAttack } from '../../combat/attack-rule.ts';
-import { arrowRain, piercing, piercingHit, rollingShot, scatter, scatterHit } from './tuning.ts';
+import type { FieldAttack, LockedProjectileAttack } from '../../combat/attack-rule.ts';
+import { arrowRain, ultimate, ultimateHit, rollingShot, scatter, scatterHit } from './tuning.ts';
 
 const arrowRainHit = {
   powerScale: arrowRain.powerScale,
@@ -42,12 +42,11 @@ export const longshotSkills = {
   },
   r: {
     kind: 'target',
-    range: piercing.reach,
+    range: ultimate.reach,
     attack: {
-      kind: 'projectile',
-      trackTargetUntilRelease: true,
-      flight: piercing,
-      hit: piercingHit,
+      kind: 'lockedProjectile',
+      flight: ultimate,
+      hit: ultimateHit,
       windupSeconds: 1,
       basicRecoveryAfterReleaseSeconds: 2 / 3,
       trailSeconds: 0.3,
@@ -57,5 +56,5 @@ export const longshotSkills = {
   q: ProjectileSkill;
   w: GroundSkill<FieldAttack>;
   e: AerialVolleySkill;
-  r: EnemyTargetSkill & { readonly attack: ProjectileAttack };
+  r: EnemyTargetSkill & { readonly attack: LockedProjectileAttack };
 };

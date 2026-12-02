@@ -5,7 +5,7 @@ import type { SkillInfo } from './skill-rule.ts';
 import type { HeroCombat, HeroRuntime } from '../heroes/hero-definition.ts';
 import { raidRunnerHeight } from '../raid/movement/runner-motion.ts';
 import { areaRadius } from './attack-area.ts';
-import { attackArea, attackWindupTicks } from './attack-rule.ts';
+import { attackArea, attackWindupTicks, isProjectileAttack } from './attack-rule.ts';
 import type {
   CombatAction as RaidAction,
   CombatPoint as RaidPoint,
@@ -153,7 +153,7 @@ export class CombatActionTimeline {
         clip: this.#heroes[r.slot]!.events.releaseSounds?.[releaseSoundKeys[skill]] ?? 'blade',
         tick:
           tick +
-          (attack?.kind === 'projectile'
+          (attack && isProjectileAttack(attack)
             ? (attackWindupTicks(attack, combat.tickRate) ?? 0)
             : fieldDelay),
       },

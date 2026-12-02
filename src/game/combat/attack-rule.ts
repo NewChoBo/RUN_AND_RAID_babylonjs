@@ -59,13 +59,24 @@ export function attackWindupTicks(attack: AttackWindup, tickRate: number): numbe
 
 export interface ProjectileAttack extends AttackWindup {
   readonly kind: 'projectile';
-  readonly trackTargetUntilRelease?: true;
-  readonly basicRecoveryAfterReleaseSeconds?: number;
-  /** Length of time the presentation can retain a piercing shot's path after flight. */
-  readonly trailSeconds?: number;
   readonly splashRadius?: number;
   readonly flight: ProjectileProfile;
   readonly hit: HitRule;
+}
+
+/** Aim at the selected body until release, then sweep a straight path against that body only. */
+export interface LockedProjectileAttack extends AttackWindup {
+  readonly kind: 'lockedProjectile';
+  readonly flight: Pick<ProjectileProfile, 'reach' | 'speed' | 'contact'>;
+  readonly hit: HitRule;
+  readonly basicRecoveryAfterReleaseSeconds?: number;
+  readonly trailSeconds?: number;
+}
+
+export type ProjectileDelivery = ProjectileAttack | LockedProjectileAttack;
+
+export function isProjectileAttack(attack: SkillAttack): attack is ProjectileDelivery {
+  return attack.kind === 'projectile' || attack.kind === 'lockedProjectile';
 }
 
 export type FieldEffect =
@@ -128,7 +139,7 @@ export type SkillAttack =
   | DashStrike
   | DashPathAttack
   | AreaAttack
-  | ProjectileAttack
+  | ProjectileDelivery
   | HomingAttack
   | FieldAttack;
 export const noAttack: NonAttacking = { kind: 'none' };

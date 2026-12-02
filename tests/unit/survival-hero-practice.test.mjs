@@ -60,7 +60,7 @@ test('automatic attacks continue while moving and manual aim restricts the targe
   assert.equal(shot.impactTick, manual.tick);
 });
 
-test('projectile target selection, charge, piercing and airborne steering use the real kit', () => {
+test('projectile target selection, charge, single-target contact and airborne steering use the real kit', () => {
   const practice = new HeroPractice('longshot');
   practice.step({ ...idle, skill: 'r', target: { x: 0, z: 6 } });
   assert.equal(practice.runner.cooldowns[3], 0);
@@ -68,7 +68,7 @@ test('projectile target selection, charge, piercing and airborne steering use th
   assert.ok(practice.runner.cooldowns[3] > 0);
   assert.equal(practice.match.projectiles.length, 0);
   advance(practice, 45);
-  assert.ok(practice.match.healthChanges.some(({ target, skill }) => target === 1 && skill === 3));
+  assert.ok(!practice.match.healthChanges.some(({ target, skill }) => target === 1 && skill === 3));
   assert.ok(practice.match.healthChanges.some(({ target, skill }) => target === 2 && skill === 3));
 
   practice.step({ ...idle, skill: 'e', move: { x: 1, z: 0 } });

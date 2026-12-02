@@ -79,7 +79,7 @@ test('Fireball explodes on collision and Flame Burst protects against control fo
   assert.equal(caster.silenced, 15);
 });
 
-test('Piercing Shot deals half the previous damage after each target', () => {
+test('Longshot R only hits the selected target', () => {
   const m = arena('longshot');
   const [caster, , first, second] = m.runners;
   caster.x = first.x = second.x = 2.8;
@@ -87,15 +87,10 @@ test('Piercing Shot deals half the previous damage after each target', () => {
   second.z = 7;
   const hp = [first.hp, second.hp];
   caster.rage = 100;
-  assert.ok(m.cast(0, 3, first.slot));
+  assert.ok(m.cast(0, 3, second.slot));
   advance(m, 45);
-  assert.deepEqual(
-    [hp[0] - first.hp, hp[1] - second.hp],
-    [
-      raidChampionDamage(first.hero, 'physical', 56),
-      raidChampionDamage(second.hero, 'physical', 28),
-    ],
-  );
+  assert.equal(hp[0], first.hp);
+  assert.equal(hp[1] - second.hp, raidChampionDamage(second.hero, 'physical', 56));
 });
 
 test('chart grades control starting health, unmodified basic damage and ticks between hits', () => {

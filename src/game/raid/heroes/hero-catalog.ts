@@ -41,10 +41,6 @@ export const raidBasicReach = (runner: RaidRunner, tick: number) =>
 export function raidAimKind(hero: RaidHero, skill: Skill) {
   return skillAimKind(raidSkill(hero, skill));
 }
-export function raidProjectileProfile(hero: RaidHero, skill: Skill) {
-  const { attack } = raidSkill(hero, skill);
-  return attack.kind === 'projectile' ? attack.flight : undefined;
-}
 export const raidRunnerAimKind = (runner: RaidRunner, skill: Skill) =>
   raidAimKind(runner.hero, skill);
 export const isRaidLeap = (hero: RaidHero, skill: Skill) => raidAimKind(hero, skill) === 'leap';

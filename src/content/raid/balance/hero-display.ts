@@ -14,7 +14,7 @@ import { hammerTuning } from '#game/heroes/hammer/tuning.ts';
 import { hofTuning } from '#game/heroes/hof/tuning.ts';
 import { shadow } from '#game/heroes/kali/tuning.ts';
 import { crescent, fullMoon, risingMoon } from '#game/heroes/kaiken/tuning.ts';
-import { scatter, arrowRain, rollingShot, piercing } from '#game/heroes/longshot/tuning.ts';
+import { scatter, arrowRain, rollingShot, ultimate } from '#game/heroes/longshot/tuning.ts';
 import { advance } from '#game/heroes/rildin/tuning.ts';
 import { chartStats, freesiaStats, magnusStats, raidAdjustedBasicStats } from './base-stats.ts';
 import { magnusUltimateCooldown, matchedCooldownTicks } from './skill-cooldowns.ts';
@@ -32,7 +32,7 @@ const baseStats = {
 const placement = hofTuning.placement.rangeMetres;
 const skillRange = {
   hammer: [0, hammerTuning.w.rangeMetres, 0, hammerTuning.r.rangeMetres],
-  longshot: [scatter.reach, arrowRain.range, rollingShot.range, piercing.reach],
+  longshot: [scatter.reach, arrowRain.range, rollingShot.range, ultimate.reach],
   flare: [20, 0, 10, 15],
   alice: [0, 15, 15, 0],
   hof: [placement, placement, placement, 0],

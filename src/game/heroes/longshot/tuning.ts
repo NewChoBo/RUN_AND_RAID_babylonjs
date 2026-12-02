@@ -13,17 +13,14 @@ export const scatter = {
   pierces: false,
   contact: standardContact,
 } as const;
-export const piercing = {
-  pierceScale: 0.5,
+export const ultimate = {
   reach: 20,
   speed: 105,
-  angles: [0],
-  pierces: true,
   contact: standardContact,
 } as const;
 
 export const scatterHit = { powerScale: 2.5 } as const;
-export const piercingHit = { powerScale: 7, piercesShield: true } as const;
+export const ultimateHit = { powerScale: 7, piercesShield: true } as const;
 export const arrowRain = {
   range: 13,
   radius: 6,

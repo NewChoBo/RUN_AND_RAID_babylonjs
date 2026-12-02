@@ -30,7 +30,7 @@ import { areaRadius, areaTargets, inAttackLane } from './attack-area.ts';
 import { attackArea, attackWindupTicks, type HitRule, type AreaAttack } from './attack-rule.ts';
 import { unitDirection, type ShotDirection } from './projectile-contact.ts';
 import { projectileTargets } from './projectile-targets.ts';
-import { Projectiles } from './projectiles.ts';
+import { Projectiles, type ProjectileLaunch } from './projectiles.ts';
 import {
   TargetedAttacks,
   type TargetedDelivery,
@@ -528,62 +528,14 @@ export class CombatMatch {
       finishDash: () => this.#finishDash(r),
       fallFromSkill: () => fallFromRaidSkill(r),
       counter: (skill) => this.#impact(r, skill, 'counter'),
-      fire: (skill, direction, attack, target) => {
-        const profile = attack.flight;
-        const trackedTarget = attack.trackTargetUntilRelease ? target : undefined;
-        const point = trackedTarget === undefined ? undefined : this.position(r, trackedTarget);
-        const cue = this.#timeline.record(
-          this.#contexts[r.slot]!,
-          skill,
-          point ?? { x: r.x + direction.dx * profile.reach, z: r.z + direction.dz * profile.reach },
-          undefined,
-          trackedTarget === undefined ? undefined : { trackedTarget },
-        );
-        const track =
-          trackedTarget === undefined
-            ? undefined
-            : () => {
-                const current = this.position(r, trackedTarget);
-                if (!current) return null;
-                const aim = unitDirection(current.x - r.x, current.z - r.z) ?? direction;
-                cue.facing = Math.atan2(aim.dx, aim.dz);
-                return aim;
-              };
-        const release = () => {
-          const aim = track ? track() : direction;
-          if (!aim) {
-            cue.cancelledAt = this.tick;
-            return;
-          }
-          const shot = this.#projectiles.launch(r, skill, aim, attack, this.tickRate);
-          if (attack.basicRecoveryAfterReleaseSeconds) {
-            const recovery = secondsToTicks(attack.basicRecoveryAfterReleaseSeconds, this.tickRate);
-            r.basic = Math.max(r.basic, recovery);
-            cue.recoveryUntil = this.tick + recovery;
-          }
-          if (shot && attack.trailSeconds && profile.pierces && profile.angles.length === 1) {
-            cue.flightTrace = {
-              tick: this.tick,
-              from: { x: shot.x, z: shot.z },
-              dx: shot.dx,
-              dz: shot.dz,
-              range: shot.remaining,
-              metresPerTick: shot.metersPerTick,
-              fadeTicks: secondsToTicks(attack.trailSeconds, this.tickRate),
-            };
-          }
-        };
-        this.#timeline.scheduleRelease(
-          cue,
-          this.tick,
-          attackWindupTicks(attack, this.tickRate) ??
-            projectileReleaseTicks(r.hero, skill, this.tickRate),
-          release,
-          true,
-          track,
-        );
-      },
+      fire: (skill, direction, attack) => this.#fireProjectile(r, skill, direction, { attack }),
       fireAt: (skill, target, point, attack) => {
+        if (attack.kind === 'lockedProjectile') {
+          const direction = unitDirection(point.x - r.x, point.z - r.z);
+          if (direction)
+            this.#fireProjectile(r, skill, direction, { attack, lockedTarget: target });
+          return;
+        }
         const cue = this.#timeline.record(this.#contexts[r.slot]!, skill, point);
         this.#timeline.scheduleRelease(
           cue,
@@ -699,6 +651,56 @@ export class CombatMatch {
   repeatCast(slot: number, skill: Skill) {
     const aim = this.#repeatInput(slot, skill);
     return aim !== undefined && this.cast(slot, skill, aim);
+  }
+  #fireProjectile(
+    runner: Combatant,
+    skill: Skill,
+    direction: ShotDirection,
+    launch: ProjectileLaunch<CombatTarget>,
+  ) {
+    const { attack, lockedTarget } = launch;
+    const { reach } = attack.flight;
+    const point = lockedTarget === undefined ? undefined : this.position(runner, lockedTarget);
+    const cue = this.#timeline.record(
+      this.#contexts[runner.slot]!,
+      skill,
+      point ?? { x: runner.x + direction.dx * reach, z: runner.z + direction.dz * reach },
+      undefined,
+      lockedTarget === undefined ? undefined : { trackedTarget: lockedTarget },
+    );
+    const track =
+      lockedTarget === undefined
+        ? undefined
+        : () => {
+            const current = this.position(runner, lockedTarget);
+            if (!current) return null;
+            const aim = unitDirection(current.x - runner.x, current.z - runner.z) ?? direction;
+            cue.facing = Math.atan2(aim.dx, aim.dz);
+            return aim;
+          };
+    const release = () => {
+      const aim = track ? track() : direction;
+      if (!aim) {
+        cue.cancelledAt = this.tick;
+        return;
+      }
+      const trace = this.#projectiles.launch(runner, skill, aim, launch, this.tick, this.tickRate);
+      if (trace) cue.flightTrace = trace;
+      if (attack.kind === 'lockedProjectile' && attack.basicRecoveryAfterReleaseSeconds) {
+        const recovery = secondsToTicks(attack.basicRecoveryAfterReleaseSeconds, this.tickRate);
+        runner.basic = Math.max(runner.basic, recovery);
+        cue.recoveryUntil = this.tick + recovery;
+      }
+    };
+    this.#timeline.scheduleRelease(
+      cue,
+      this.tick,
+      attackWindupTicks(attack, this.tickRate) ??
+        projectileReleaseTicks(runner.hero, skill, this.tickRate),
+      release,
+      true,
+      track,
+    );
   }
   #strike(
     r: Combatant,

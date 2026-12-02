@@ -1,5 +1,5 @@
 import { actionLocked } from '../combat/raid-control.ts';
-import { attackWindupTicks } from '../../combat/attack-rule.ts';
+import { attackWindupTicks, isProjectileAttack } from '../../combat/attack-rule.ts';
 import { raidMovementInput } from '../movement/raid-movement-input.ts';
 import { wagonCenter, wagonContact } from '../arena/wagon.ts';
 import {
@@ -246,7 +246,7 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
     return;
   }
   const ultimate = raidSkill(r.hero, 3).attack;
-  const windup = ultimate.kind === 'projectile' && attackWindupTicks(ultimate, view.tickRate);
+  const windup = isProjectileAttack(ultimate) && attackWindupTicks(ultimate, view.tickRate);
   const unsafeCharge = windup && (needsEvasion || arrival <= windup);
   const plan = policy?.({
     runner: r,

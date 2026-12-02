@@ -162,8 +162,9 @@ export function createFlyingShots(
       const trace = cue.flightTrace;
       if (trace && cue.skill === 3 && heroKit(cue.hero) === 'longshot') {
         const age = now - trace.tick;
-        const length = Math.min(trace.range, age * trace.metresPerTick);
-        const sinceEnd = Math.max(0, age - Math.ceil(trace.range / trace.metresPerTick));
+        const length = Math.min(trace.stop?.distance ?? trace.range, age * trace.metresPerTick);
+        const end = trace.stop?.tick ?? trace.tick + Math.ceil(trace.range / trace.metresPerTick);
+        const sinceEnd = Math.max(0, now - end);
         const opacity = 1 - sinceEnd / Math.max(1, trace.fadeTicks);
         if (length > 0 && opacity > 0) {
           const laser = (lasers[laserCount++] ??= createLongshotLaser(scene));

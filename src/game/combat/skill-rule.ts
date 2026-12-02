@@ -15,6 +15,7 @@ import type {
   DirectAttack,
   FieldAttack,
   HomingAttack,
+  LockedProjectileAttack,
   NonAttacking,
   ProjectileAttack,
   SkillAttack,
@@ -63,7 +64,7 @@ export interface TargetBlink {
 
 interface TargetSkill extends RangedSkill<
   'target',
-  DirectAttack | DashStrike | HomingAttack | ProjectileAttack | NonAttacking
+  DirectAttack | DashStrike | HomingAttack | LockedProjectileAttack | NonAttacking
 > {
   readonly movement?: TargetDash | TargetBlink;
 }

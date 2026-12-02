@@ -177,6 +177,15 @@ test('the ground guide starts at the caster, stops at reach and shows a field at
     );
     assert.ok(scene.getMeshByName('skill volley rim').isEnabled());
   }
+  archer.runners[0].rage = 100;
+  const ultimate = archer.previewSkill(0, 3, null, 'wagon');
+  assert.equal(ultimate.status, 'ready');
+  draw(ultimate);
+  assert.ok(!arrow.isEnabled() && footprint.isEnabled() && range.isEnabled());
+  assert.deepEqual(
+    [footprint.position.x, footprint.position.z],
+    [ultimate.point.x, ultimate.point.z],
+  );
   const swordsman = new RaidMatch('kaiken');
   swordsman.move(0, 0, 0.4);
   swordsman.runners[0].appliedBrake = 0.4;

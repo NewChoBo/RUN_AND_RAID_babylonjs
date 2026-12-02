@@ -271,6 +271,7 @@ test('Longshot R uses the normal arrow geometry, trails its actual path and hold
   const [shot] = practice.match.projectiles;
   assert.ok(shot.metersPerTick > 2 * basicSpeed);
   assert.ok(!practice.match.homingShots.length);
+  assert.equal(cue.flightTrace, shot.trace);
   assert.equal(cue.flightTrace.tick, cue.releaseTick);
   draw(practice.match, 0);
   const arrow = scene.getMeshByName('raid flying arrow');
@@ -299,7 +300,8 @@ test('Longshot R uses the normal arrow geometry, trails its actual path and hold
   draw(practice.match, 0);
   assert.ok(!arrow.isEnabled());
   assert.ok(laser.isEnabled());
-  assert.equal(laser.scaling.z, shot.attack.flight.reach);
+  assert.equal(laser.scaling.z, cue.flightTrace.stop.distance);
+  assert.ok(laser.scaling.z < shot.attack.flight.reach);
   assert.ok(laser.visibility < 1);
 
   while (practice.tick < cue.recoveryUntil - 1) {

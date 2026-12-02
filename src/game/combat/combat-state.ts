@@ -16,6 +16,7 @@ import type { ProjectileProfile } from './attack-rule.ts';
 import type { SkillKind } from './skill-rule.ts';
 import type { SkillCooldowns } from './skill-cooldowns.ts';
 import type { CombatTargetId } from './combat-target.ts';
+import type { ProjectileTrace } from './projectiles.ts';
 
 interface CombatMovementInput {
   side: number;
@@ -114,15 +115,7 @@ export interface CombatAction {
   readonly releaseTick?: number;
   readonly recoveryUntil?: number;
   readonly trackedTarget?: CombatTarget;
-  readonly flightTrace?: {
-    readonly tick: number;
-    readonly from: Readonly<CombatPoint>;
-    readonly dx: number;
-    readonly dz: number;
-    readonly range: number;
-    readonly metresPerTick: number;
-    readonly fadeTicks: number;
-  };
+  readonly flightTrace?: Readonly<ProjectileTrace>;
   /** Caster's position when a delayed area hit lands. */
   readonly impactOrigin?: Readonly<CombatPoint>;
   /** A motion impact is sampled once from the caster when it actually activates. */

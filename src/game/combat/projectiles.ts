@@ -1,12 +1,31 @@
-import type { ProjectileAttack, HitRule } from './attack-rule.ts';
+import type {
+  HitRule,
+  LockedProjectileAttack,
+  ProjectileAttack,
+  ProjectileDelivery,
+} from './attack-rule.ts';
 import type { PawnPosition } from '../pawn/pawn.ts';
 import type { CombatTargetId, Hittable, ProjectileSweep } from './combat-target.ts';
 import type { ShotDirection } from './projectile-contact.ts';
 import { planarDistance } from '../../shared/math.ts';
+import { secondsToTicks } from '../session/tick-time.ts';
 
 interface ProjectileSource<Hero> extends PawnPosition {
   readonly slot: number;
   readonly hero: Hero;
+}
+
+export type ProjectileLaunch<Target> =
+  | { readonly attack: ProjectileAttack; readonly lockedTarget?: never }
+  | { readonly attack: LockedProjectileAttack; readonly lockedTarget: Target };
+
+export interface ProjectileTrace extends ShotDirection {
+  readonly tick: number;
+  readonly from: Readonly<PawnPosition>;
+  readonly range: number;
+  readonly metresPerTick: number;
+  readonly fadeTicks: number;
+  stop?: { readonly tick: number; readonly distance: number };
 }
 
 interface Projectile<Hero, Skill, Target> extends PawnPosition, ShotDirection {
@@ -14,15 +33,19 @@ interface Projectile<Hero, Skill, Target> extends PawnPosition, ShotDirection {
   readonly hero: Hero;
   readonly skill: Skill;
   readonly metersPerTick: number;
-  readonly attack: ProjectileAttack;
+  readonly attack: ProjectileDelivery;
+  readonly lockedTarget?: Target;
+  readonly trace?: ProjectileTrace;
   remaining: number;
   // Piercing shots remember targets already passed. Most volleys share their hit set.
   readonly hit: Set<Target>;
   readonly volleyTargets?: Set<Target>;
 }
 export type ProjectileView<Hero, Skill, Target> = Readonly<
-  Omit<Projectile<Hero, Skill, Target>, 'hit' | 'volleyTargets'>
->;
+  Omit<Projectile<Hero, Skill, Target>, 'hit' | 'volleyTargets' | 'trace'>
+> & { readonly trace?: Readonly<ProjectileTrace> };
+
+const straightAhead = [0];
 
 /** Fixed directions and reach in the match frame. Only contact during flight deals damage. */
 export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
@@ -41,31 +64,53 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
     r: ProjectileSource<Hero>,
     skill: Skill,
     direction: ShotDirection,
-    attack: ProjectileAttack,
-    hz: number,
+    { attack, lockedTarget }: ProjectileLaunch<Target>,
+    tick: number,
+    tickRate: number,
   ) {
     const profile = attack.flight;
     const heading = Math.atan2(direction.dx, direction.dz);
-    const first = this.#active.length;
+    const flightSpeed = profile.speed / tickRate;
     const hit = new Set<Target>();
-    const volleyTargets = profile.repeatHitScale === undefined ? undefined : new Set<Target>();
-    for (const angle of profile.angles) {
+    const volley = attack.kind === 'projectile' ? attack.flight : undefined;
+    const volleyTargets = volley?.repeatHitScale === undefined ? undefined : new Set<Target>();
+    let trace: ProjectileTrace | undefined;
+    for (const angle of volley?.angles ?? straightAhead) {
+      const dx = Math.sin(heading + angle);
+      const dz = Math.cos(heading + angle);
+      if (attack.kind === 'lockedProjectile' && attack.trailSeconds)
+        trace = {
+          tick,
+          from: { x: r.x, z: r.z },
+          dx,
+          dz,
+          range: profile.reach,
+          metresPerTick: flightSpeed,
+          fadeTicks: secondsToTicks(attack.trailSeconds, tickRate),
+        };
       this.#active.push({
         volleyTargets,
         x: r.x,
         z: r.z,
-        dx: Math.sin(heading + angle),
-        dz: Math.cos(heading + angle),
+        dx,
+        dz,
         caster: r.slot,
         hero: r.hero,
         skill,
         remaining: profile.reach,
-        metersPerTick: profile.speed / hz,
+        metersPerTick: flightSpeed,
         attack,
-        hit: profile.hitPerArrow ? new Set<Target>() : hit,
+        ...(lockedTarget !== undefined && { lockedTarget }),
+        ...(trace && { trace }),
+        hit: volley?.hitPerArrow ? new Set<Target>() : hit,
       });
     }
-    return this.#active[first];
+    return trace;
+  }
+  #finish(shot: Projectile<Hero, Skill, Target>, tick: number) {
+    const { trace } = shot;
+    if (trace) trace.stop = { tick, distance: planarDistance(trace.from, shot) };
+    this.#ended.push(shot);
   }
   step(
     teamOf: (slot: number) => number,
@@ -92,16 +137,18 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
         profile: p.attack.flight.contact,
       };
       for (const body of targets.contact) {
-        if (body.team === team) continue;
+        if (body.team === team || (p.lockedTarget !== undefined && p.lockedTarget !== body.id))
+          continue;
         const t = body.projectileContact(sweep);
         if (t !== null) contacts.push({ t, target: body.id });
       }
       for (const { target, t } of contacts.sort((a, b) => a.t - b.t)) {
         if (!p.hit.has(target)) {
-          const flight = p.attack.flight;
+          const flight = p.attack.kind === 'projectile' ? p.attack.flight : undefined;
+          const splash = p.attack.kind === 'projectile' ? p.attack.splashRadius : undefined;
           const scale = p.volleyTargets?.has(target)
-            ? flight.repeatHitScale!
-            : flight.pierceScale === undefined
+            ? flight!.repeatHitScale!
+            : flight?.pierceScale === undefined
               ? 1
               : flight.pierceScale ** p.hit.size;
           p.hit.add(target);
@@ -111,29 +158,29 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
               ? p.attack.hit
               : { ...p.attack.hit, powerScale: p.attack.hit.powerScale * scale };
           strike(p.caster, target, p.skill, hit);
-          if (p.attack.splashRadius) {
+          if (splash) {
             const impact = { x: p.x + dx * t, z: p.z + dz * t };
             for (const body of targets.splash)
               if (
                 body.id !== target &&
                 body.team !== team &&
-                planarDistance(impact, body.splashPoint(impact, tick, t)) <= p.attack.splashRadius
+                planarDistance(impact, body.splashPoint(impact, tick, t)) <= splash
               )
                 strike(p.caster, body.id, p.skill, p.attack.hit);
           }
         }
-        if (!p.attack.flight.pierces) {
+        if (p.attack.kind === 'lockedProjectile' || !p.attack.flight.pierces) {
           p.x += dx * t;
           p.z += dz * t;
           p.remaining = 0;
-          this.#ended.push(p);
+          this.#finish(p, tick);
           return false;
         }
       }
       p.x += dx;
       p.z += dz;
       p.remaining -= step;
-      if (p.remaining === 0) this.#ended.push(p);
+      if (p.remaining === 0) this.#finish(p, tick);
       return p.remaining > 0;
     });
   }

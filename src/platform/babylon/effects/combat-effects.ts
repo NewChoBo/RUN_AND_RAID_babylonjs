@@ -6,7 +6,8 @@ import { heroKit, type HeroKit } from '#game/raid/heroes/hero-id.ts';
 import { raidAttackEffect, type RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
 import type { Team } from '#game/raid/raid-view.ts';
 import { appearance } from '../raid/actors/hero-appearance.ts';
-import { raidProjectileProfile, raidSkill } from '#game/raid/heroes/hero-catalog.ts';
+import { raidSkill } from '#game/raid/heroes/hero-catalog.ts';
+import { isProjectileAttack } from '#game/combat/attack-rule.ts';
 import { createBladeWave } from '../raid/effects/raid-blade-wave.ts';
 import { createHofTurrets } from '../../../features/raid/characters/hof/raid-hof-turrets.ts';
 import { raidVisualRunnerPosition } from '../raid/arena/raid-ending-view.ts';
@@ -516,7 +517,7 @@ export function createCombatEffects(
           appearance[heroKit(cue.hero)].dashClip &&
           !appearance[heroKit(cue.hero)].dashTrail
         ) &&
-        (cue.skill === 'basic' || !raidProjectileProfile(cue.hero, cue.skill))
+        (cue.skill === 'basic' || !isProjectileAttack(raidSkill(cue.hero, cue.skill).attack))
       );
     });
     for (const [id, fx] of active) {

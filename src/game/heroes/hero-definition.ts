@@ -15,6 +15,7 @@ import type {
   FieldPulse,
   HitRule,
   HomingAttack,
+  LockedProjectileAttack,
   ProjectileAttack,
 } from '../combat/attack-rule.ts';
 import type { ShotDirection } from '../combat/projectile-contact.ts';
@@ -137,13 +138,13 @@ export interface HeroCombat extends CombatRead {
   fallFromSkill(): void;
   groundAreaActive(point: CombatPoint, radius: number): boolean;
   counter(skill: Skill): void;
-  fire(
+  fire(skill: Skill, direction: ShotDirection, attack: ProjectileAttack): void;
+  fireAt(
     skill: Skill,
-    direction: ShotDirection,
-    attack: ProjectileAttack,
-    target?: CombatTarget,
+    target: CombatTarget,
+    point: CombatPoint,
+    attack: HomingAttack | LockedProjectileAttack,
   ): void;
-  fireAt(skill: Skill, target: CombatTarget, point: CombatPoint, attack: HomingAttack): void;
   deliverAt(attack: TargetedSkillHit): void;
   strikeArea(cast: ResolvedCast, attack: AreaAttack): void;
   heal(ally: number, amount: number): void;

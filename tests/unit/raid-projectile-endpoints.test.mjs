@@ -55,7 +55,7 @@ test('equal-time sweeps prefer the objective while splash keeps slots and deploy
       splashPoint: () => caster,
     };
     const projectiles = new RaidProjectiles();
-    projectiles.launch(caster, 0, { dx: 0, dz: 1 }, attack, 30);
+    projectiles.launch(caster, 0, { dx: 0, dz: 1 }, { attack }, 0, 30);
     const order = [];
     const targets = raidProjectileTargets(
       match.runners,

@@ -4,6 +4,7 @@ import type {
   AreaAttack,
   NonAttacking,
   ProjectileAttack,
+  LockedProjectileAttack,
   ForcedMotion,
 } from '../../src/game/combat/attack-rule.ts';
 import type { SectorArea } from '../../src/game/combat/attack-area.ts';
@@ -14,6 +15,7 @@ declare function sector(shape: SectorArea): void;
 declare function control(effect: CrowdControlEffect): void;
 declare function force(effect: ForcedMotion): void;
 declare const shot: ProjectileAttack;
+declare const lockedShot: LockedProjectileAttack;
 declare const immediate: AreaAttack<'cast'>;
 declare const landing: AreaAttack<'land'>;
 declare const none: NonAttacking;
@@ -22,6 +24,11 @@ declare const blink: TargetBlink;
 
 register({ kind: 'leap', range: 10, attack: landing });
 register({ kind: 'direction', attack: shot });
+register({ kind: 'target', range: 10, attack: lockedShot });
+// @ts-expect-error A locked projectile requires a selected target.
+register({ kind: 'direction', attack: lockedShot });
+// @ts-expect-error Directional projectiles belong to direction skills.
+register({ kind: 'target', range: 10, attack: shot });
 register({ kind: 'direction', attack: none, range: 5, travelTicks: 30 });
 register({
   kind: 'direction',
