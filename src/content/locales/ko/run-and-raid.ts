@@ -50,6 +50,7 @@ export const korean = {
   tutorialComplete: '축하합니다.',
   tutorialCompleteHint: '튜토리얼 매칭을 완료하셨습니다.',
   trainingDummy: '허수아비',
+  survivalSlime: '슬라임',
   trainingChangeHero: '주자 교체',
   trainingLastDamage: '최근 피해',
   trainingTotalDamage: '누적 피해',

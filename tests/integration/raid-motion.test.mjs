@@ -23,9 +23,13 @@ import {
   combatPoseFacing,
   sampleCombatPose,
 } from '../../src/platform/babylon/actors/combat-motion.ts';
-import { raidGaitCycle } from '../../src/platform/babylon/raid/actors/raid-gait.ts';
+import {
+  raidGaitCycle,
+  raidGaitMovement,
+} from '../../src/platform/babylon/raid/actors/raid-gait.ts';
 import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../src/game/raid/raid-match.ts';
 import {
+  RAID_FRONT_Z,
   raidCorpsePose,
   raidGroundPointAfter,
   raidRunnerHeight,
@@ -37,6 +41,75 @@ import { hofTuning } from '../../src/game/heroes/hof/tuning.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
 
 const JET_CAPACITY = hofTuning.jet.capacity;
+
+test('Hammer and Longshot plant their feet at rest and maintain stride while attacking on the move', async (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  for (const hero of ['hammer', 'longshot']) {
+    const base = new URL(`../../public/assets/raid/characters/${hero}/`, import.meta.url);
+    const asset = await LoadAssetContainerAsync(
+      new Uint8Array(readFileSync(new URL(`models/${hero}-default.glb`, base))),
+      scene,
+      {
+        pluginExtension: '.glb',
+        pluginOptions: { gltf: { animationStartMode: 0, skipMaterials: true } },
+      },
+    );
+    const makeMotion = () => new ModelMotion(asset.animationGroups, ['run', 'idle', 'basic']);
+    const leg = asset.transformNodes.find((node) => node.name === 'Bip001 L Thigh');
+    const arm = asset.transformNodes.find((node) => node.name === 'Bip001 R UpperArm');
+    const pelvis = asset.transformNodes.find((node) => node.name === 'Bip001 Pelvis');
+    const feet = ['L', 'R'].map((side) =>
+      asset.transformNodes.find((node) => node.name === `Bip001 ${side} Foot`),
+    );
+    const footPositions = () =>
+      feet.map((foot) => {
+        foot.computeWorldMatrix(true);
+        return foot.getAbsolutePosition().clone();
+      });
+    const close = (a, b) => Math.abs(a.dot(b)) > 1 - 1e-6;
+    const raid = new RaidMatch(hero);
+    const runner = raid.runners[0];
+    runner.z = RAID_FRONT_Z;
+    runner.appliedBrake = 0;
+    assert.ok(raid.move(0, 0, 0));
+    assert.equal(raidGaitMovement(runner, true), false);
+    assert.ok(raidGaitMovement(runner));
+
+    const standing = makeMotion();
+    standing.idle(0);
+    const planted = footPositions();
+    const pose = (seconds) => ({
+      pose: { clip: 'basic', seconds },
+      stride: true,
+      groundedStun: false,
+    });
+    const standingArms = [];
+    for (const seconds of [0.06, 0.24, 0.45, 0.62]) {
+      sampleCombatPose(standing, pose(seconds), 0.1);
+      for (const [i, foot] of footPositions().entries())
+        assert.ok(Vector3.Distance(foot, planted[i]) < 1e-5, `${hero} ${seconds} foot ${i}`);
+      standingArms.push(arm.rotationQuaternion.clone());
+    }
+    assert.ok(!close(standingArms[0], standingArms[2]), hero);
+
+    const running = makeMotion();
+    const move = { clip: 'run' };
+    for (const seconds of [0, 0.05, 0.1, 0.15])
+      sampleCombatPose(running, { groundedStun: false }, 0.016, { ...move, seconds });
+    const continuousLeg = leg.rotationQuaternion.clone();
+    const continuousPelvis = pelvis.position.clone();
+    const combatRun = makeMotion();
+    sampleCombatPose(combatRun, { groundedStun: false }, 0.016, { ...move, seconds: 0 });
+    sampleCombatPose(combatRun, pose(0.35), 0.016, { ...move, seconds: 0.05 });
+    for (const seconds of [0.1, 0.15])
+      sampleCombatPose(combatRun, { groundedStun: false }, 0.016, { ...move, seconds });
+    assert.ok(close(leg.rotationQuaternion, continuousLeg), `${hero} stride phase after an attack`);
+    assert.ok(Vector3.Distance(pelvis.position, continuousPelvis) < 1e-6);
+    asset.dispose();
+  }
+});
 
 test('Longshot uses the authored jump pose on takeoff and a distinct pose on the airborne jump', async (t) => {
   const engine = new NullEngine();
@@ -144,7 +217,10 @@ test('Wanderer boot tips stay bound to the foot and a slash can overlay continui
   const groundedAttackLeg = shin.rotationQuaternion.clone();
   sampleCombatPose(motion, frame, 1 / 30);
   assert.ok(!shin.rotationQuaternion.equals(groundedAttackLeg));
+  const plantedLeg = shin.rotationQuaternion.clone();
+  motion.seek('pulse', 0.25, 0, false);
   const fullBodyLeg = shin.rotationQuaternion.clone();
+  assert.ok(!shin.rotationQuaternion.equals(plantedLeg));
   sampleCombatPose(motion, { pose: frame.pose }, 1 / 30, { ...gait, seconds: 0.38 });
   assert.ok(Math.abs(shin.rotationQuaternion.dot(fullBodyLeg)) > 1 - 1e-6);
 });
@@ -550,11 +626,11 @@ test('Hammer E and Kaiken R animate through their last active spin tick', () => 
     const pose = practiceMotion(practice, { [clip]: seconds });
     practice.step({ ...stationary, skill });
     for (let tick = 1; tick < duration; tick++) {
-      assert.deepEqual(pose(), { clip, seconds: tick / RAID_HZ, loop: true }, hero);
+      const elapsed = hero === 'hammer' ? (tick / duration) * seconds : tick / RAID_HZ;
+      assert.deepEqual(pose(), { clip, seconds: elapsed, loop: true }, hero);
       practice.step(stationary);
     }
-    assert.ok(!pose()?.loop, hero);
-    assert.equal(pose()?.clip, hero === 'hammer' ? clip : undefined);
+    assert.equal(pose(), undefined, hero);
   }
 });
 

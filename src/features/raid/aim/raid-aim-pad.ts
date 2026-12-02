@@ -6,7 +6,7 @@ import type { RaidDirection } from '#game/raid/combat/projectiles/raid-projectil
 export type AimPoint = Pick<PointerEvent, 'clientX' | 'clientY'>;
 export type RaidAimInput = AimPoint | RaidDirection;
 export type RaidAimFeedback = RaidAim & {
-  targetName?: RaidHero | 'wagon' | 'trainingDummy';
+  targetName?: RaidHero | 'wagon' | 'trainingDummy' | 'survivalSlime';
   limitedCursor?: AimPoint;
 };
 export function missedAimTarget({ kind, status }: Pick<RaidAim, 'kind' | 'status'>) {

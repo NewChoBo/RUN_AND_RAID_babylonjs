@@ -52,6 +52,7 @@ export const raidText = defineMessages(
     tutorialComplete: 'Congratulations!',
     tutorialCompleteHint: 'You’ve completed the tutorial match.',
     trainingDummy: 'Training dummy',
+    survivalSlime: 'Slime',
     trainingChangeHero: 'Switch runner',
     trainingLastDamage: 'Last hit',
     trainingTotalDamage: 'Total damage',

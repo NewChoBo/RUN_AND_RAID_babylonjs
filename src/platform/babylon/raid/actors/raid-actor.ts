@@ -41,7 +41,7 @@ import {
 import { raidActiveAction, raidMovementFacing } from '#game/raid/movement/raid-facing.ts';
 import { raidBrakeAfter, raidCorpsePose } from '#game/raid/movement/runner-motion.ts';
 import { createRaidJetFuel } from './raid-jet-fuel.ts';
-import { raidGaitCycle } from './raid-gait.ts';
+import { raidGaitCycle, raidGaitMovement } from './raid-gait.ts';
 import {
   raidRunnerHeight,
   type RaidAction,
@@ -348,6 +348,7 @@ export function createRaidActor(
       rig.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 20));
     }
     function runningPose(model: ModelMotion) {
+      if (!raidGaitMovement(r, !!frame.pose)) return;
       const brake = raidBrakeAfter(r, subtick);
       const run = combatMotion.stanceClip(model, r, 'run', 'run');
       const walk = r.slowed > 0 || brake >= 0.5;

@@ -1,4 +1,5 @@
 import { button, element } from '../../../ui/elements.ts';
+import { createCombatJumpButton } from '../../../ui/combat-jump-button.ts';
 import { bindCombatTap } from '../../../ui/combat-skill-button.ts';
 import { setButtonIcon } from '../../../ui/icons.ts';
 import { createRaidScoreboard } from './raid-scoreboard.ts';
@@ -114,52 +115,15 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
   const deck = element('div', root);
   deck.className = 'raid-deck';
   const ping = createRaidPing(deck, actions.ping);
-  const jump = button(deck, '');
-  const jumpLabel = element('span', jump, t('jump'));
-  let jetControl = false;
-  let jumpPointer: number | null = null;
-  let jetHeld = false;
+  const jumpControl = createCombatJumpButton(deck, t('jump'), actions.jump);
+  const {
+    button: jump,
+    label: jumpLabel,
+    release: releaseJump,
+    setHidden: setAiming,
+  } = jumpControl;
+  jump.classList.add('raid-jump');
   let tutorialInput = raidTutorialControls();
-  // A second thumb does not always produce a compatibility click while steering.
-  jump.onpointerdown = (e) => {
-    if (e.button !== 0 || jump.hidden || jump.disabled || jumpPointer !== null) return;
-    jumpPointer = e.pointerId;
-    jump.setPointerCapture(e.pointerId);
-    if (jetControl) {
-      jetHeld = true;
-      actions.jump(true);
-    }
-  };
-  function releaseJump() {
-    const id = jumpPointer;
-    jumpPointer = null;
-    if (id !== null && jump.hasPointerCapture(id)) jump.releasePointerCapture(id);
-    if (jetHeld) {
-      jetHeld = false;
-      actions.jump(false);
-    }
-  }
-  function setAiming(active: boolean) {
-    jump.hidden = active;
-    if (active && jumpPointer !== null) releaseJump();
-  }
-  jump.onpointercancel = jump.onlostpointercapture = (e) => {
-    if (jumpPointer === e.pointerId) releaseJump();
-  };
-  jump.onpointerup = (e) => {
-    if (jumpPointer !== e.pointerId) return;
-    const tapped =
-      !jetHeld &&
-      !jump.disabled &&
-      e.button === 0 &&
-      jump.contains(document.elementFromPoint(e.clientX, e.clientY));
-    releaseJump();
-    if (tapped) actions.jump();
-  };
-  jump.onclick = (e) => {
-    if (e.detail === 0 && !jump.hidden && !jump.disabled) actions.jump();
-  };
-  jump.className = 'raid-jump combat-jump-button';
   const aimPad = new RaidAimPad(root, actions, setAiming);
   const skills = createSkillRack(deck, aimPad, actions);
   const menu = createRaidMenu(root, actions);
@@ -174,7 +138,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     if (countdown.textContent !== remaining) countdown.textContent = remaining;
   }
   function updateCombatControls(runner: RaidRunner, aiming: Skill | null) {
-    jump.disabled = !tutorialInput.jump || (!jetHeld && !canPressJump(runner));
+    jump.disabled = !tutorialInput.jump || (!jumpControl.held && !canPressJump(runner));
     skills.update(runner, aiming, tutorialInput.skill);
   }
   function update(view: RaidView, aiming: Skill | null, slot = 0) {
@@ -188,7 +152,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
       trainingPanel(view.training, runner.hero);
     } else updateScore(view, runner);
     setAiming(aiming !== null || aimPad.skill !== null);
-    jetControl = runner.jetFuel !== undefined;
+    jumpControl.setHoldControl(runner.jetFuel !== undefined);
     const nextLabel = t(
       runner.jetFuel !== undefined ? 'jet' : hasAirJump(runner) ? 'airJump' : 'jump',
     );
@@ -310,7 +274,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     },
     reset() {
       releaseControls();
-      jetControl = false;
+      jumpControl.setHoldControl(false);
       setTutorialInput();
       tutorialPanel?.();
       root.removeAttribute('data-training');

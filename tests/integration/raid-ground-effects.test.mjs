@@ -87,6 +87,38 @@ test('Hof R draws a separate world-anchored blast using its deployment radius', 
   assert.ok(ring.visibility < 0.72);
 });
 
+test('Hammer E shows its damage boundary in both raid and practice', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const raid = new RaidMatch(['hammer', 'vallet', 'alice', 'longshot']);
+  const { match: practice } = new HeroPractice('hammer');
+  for (const [match, inside, outside] of [
+    [raid, 2, 3],
+    [practice, 1, 2],
+  ]) {
+    const scene = new Scene(engine);
+    const draw = createCombatEffects(scene);
+    const [caster] = match.runners;
+    const { radius } = match.previewSkill(0, 2, null);
+    for (const runner of match.runners) runner.basic = 999;
+    Object.assign(match.runners[inside], { x: caster.x + radius - 0.05, z: caster.z });
+    Object.assign(match.runners[outside], { x: caster.x - radius - 0.05, z: caster.z });
+    assert.ok(match.cast(0, 2));
+    assert.equal(caster.spin.radius, radius);
+    for (let tick = 0; tick < caster.spin.interval; tick++) match.step();
+    assert.ok(match.healthChanges.some(({ target, skill }) => target === inside && skill === 2));
+    assert.ok(!match.healthChanges.some(({ target, skill }) => target === outside && skill === 2));
+    draw(match, 0);
+    const rim = scene.getMeshByName('combat area rim');
+    assert.ok(rim.isEnabled());
+    assert.deepEqual([rim.position.x, rim.position.z, rim.scaling.x], [caster.x, caster.z, radius]);
+    assert.ok(match.cast(0, 2));
+    draw(match, 0);
+    assert.equal(rim.isEnabled(), false);
+    scene.dispose();
+  }
+});
+
 test('Flare Q draws the splash at the actual projectile contact and keeps its radius while fading', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());

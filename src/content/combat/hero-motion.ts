@@ -1,6 +1,7 @@
 import type { Skill } from '#game/combat/combat-state.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import { orbDurationSeconds } from '#game/heroes/alice/tuning.ts';
+import { hammerTuning } from '#game/heroes/hammer/tuning.ts';
 
 interface HeroMotionProfile {
   readonly castClips?: readonly [string, string, string, string];
@@ -9,6 +10,7 @@ interface HeroMotionProfile {
   readonly dashCastClip?: string;
   readonly dashOnlySkill?: Skill;
   readonly finisher?: { skill: Skill; clip: string };
+  readonly fittedSpin?: { skill: Skill; seconds: number };
   readonly shield?: { basic: string; run: string; jump: string; dash: string };
   readonly jet?: { rise: string; fall: string };
   readonly sustained?: { clip: string; intro: string; seconds: number };
@@ -16,7 +18,10 @@ interface HeroMotionProfile {
 
 const profiles: Partial<Record<HeroId, HeroMotionProfile>> = {
   alice: { sustained: { clip: 'orbLoop', intro: 'fury', seconds: orbDurationSeconds } },
-  hammer: { continueLeapSkill: 1 },
+  hammer: {
+    continueLeapSkill: 1,
+    fittedSpin: { skill: 2, seconds: hammerTuning.e.durationSeconds },
+  },
   hof: {
     castClips: ['pulse', 'pulse', 'pulse', 'pulse'],
     jet: { rise: 'jetRise', fall: 'jetFall' },

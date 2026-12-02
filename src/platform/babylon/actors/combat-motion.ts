@@ -89,7 +89,12 @@ export class CombatMotion {
           ? cue.tick - leapTravelTicks(tickRate)
           : cue.tick;
       clip = this.usable(motion, clip);
-      return { clip, duration: motion.duration(clip), start };
+      const fitted = this.profile.fittedSpin;
+      return {
+        clip,
+        duration: fitted?.skill === skill ? fitted.seconds : motion.duration(clip),
+        start,
+      };
     });
     if (take?.cue.skill === 'basic' && isAirborne(runner)) {
       this.playback.endBasicPose();
@@ -126,9 +131,14 @@ export class CombatMotion {
         (cue) => cue.slot === runner.slot && cue.phase === 'spin' && cue.skill === skill,
       );
     } else if (spin) {
+      const clip = this.skillClip(motion, spin.skill);
+      const elapsed = spin.duration - spin.remaining + subtick;
       frame.pose = {
-        clip: this.skillClip(motion, spin.skill),
-        seconds: (spin.duration - spin.remaining + subtick) / tickRate,
+        clip,
+        seconds:
+          this.profile.fittedSpin?.skill === spin.skill
+            ? (elapsed / spin.duration) * motion.duration(clip)
+            : elapsed / tickRate,
         loop: true,
       };
       frame.swing = spin;
@@ -243,6 +253,6 @@ export function sampleCombatPose(
   else if (pose) motion.once(pose.clip, pose.seconds, dt);
   if (gait && (!pose || frame.stride)) {
     motion.gait(gait.clip, gait.seconds, dt, gait.cycleSeconds, !!pose);
-  }
+  } else if (pose && frame.stride) motion.plantFeet();
   return !!(pose || gait);
 }

@@ -47,6 +47,7 @@ import { createRenderer } from '../rendering/renderer.ts';
 import { createBattleGraphics } from '../rendering/battle-graphics.ts';
 import { createContactShadow } from '../rendering/contact-shadow.ts';
 import { createViewportProjection } from '../rendering/viewport-projection.ts';
+import { createSlimeView, slimeHeadHeight } from './slime-view.ts';
 
 const cameraOffset = new Vector3(-7, 13, -11);
 const forward = new Vector3(-cameraOffset.x, 0, -cameraOffset.z).normalize();
@@ -193,12 +194,20 @@ export async function createSurvivalView(
     const targets: Mesh[] = [];
     const stands: Mesh[] = [];
     const targetBodies: RaidTargetBody[] = [{ target: 0, meshes: model.meshes }];
+    const enemy =
+      practice.encounter === 'slime'
+        ? await createSlimeView(scene, practice.match, signal)
+        : undefined;
+    if (enemy) {
+      shadows.setShadowMeshes(enemy.root, enemy.meshes);
+      targetBodies.push({ target: 1, meshes: enemy.meshes });
+    }
+    const enemyHeadHeight = enemy ? slimeHeadHeight : targetCenter + targetDiameter / 2;
     const effects = createCombatEffects(scene, {
       actorPosition: (runner, ticks) => practice.match.positionAfter(runner, ticks),
       hasBladeTrail: (id) => id === hero && !!bladeTrail,
       rigFor: (slot) => (slot === 0 ? rig : undefined),
-      barHeight: (slot) =>
-        slot === 0 ? size.y * rig.scaling.y : targetCenter + targetDiameter / 2,
+      barHeight: (slot) => (slot === 0 ? size.y * rig.scaling.y : enemyHeadHeight),
     });
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const identity = Matrix.Identity();
@@ -228,11 +237,12 @@ export async function createSurvivalView(
       seconds: number,
       dt: number,
       subtick: number,
-      basicAimYaw?: number,
     ) {
       actor.position.set(position.x, height, position.z);
-      shadow.draw(position.x, 0.015, position.z);
       const runner = practice.runner;
+      actor.setEnabled(!runner.respawn);
+      if (runner.respawn) shadow.hide();
+      else shadow.draw(position.x, 0.015, position.z);
       attachments?.draw(runner, practice.tick + subtick, position, !runner.respawn);
       protection.mesh.position.set(position.x, height + wardHeight, position.z);
       protection.draw(healthMeter(runner, practice.tick));
@@ -240,7 +250,6 @@ export async function createSurvivalView(
         tick: practice.tick,
         subtick,
       });
-      const moving = Boolean(delta.x || delta.z) && !frame.groundedStun;
       const actionFacing = combatPoseFacing(
         runner,
         frame,
@@ -249,10 +258,12 @@ export async function createSurvivalView(
         practice.action,
       );
       const front = heading.update(runner, practice.tick, runner.yaw, actionFacing);
-      const aimFacing = frame.groundedStun ? undefined : (skillAimYaw ?? basicAimYaw);
+      const aimFacing = frame.groundedStun ? undefined : skillAimYaw;
       rig.rotation.y = actionFacing ?? aimFacing ?? front;
       const run = combatMotion.stanceClip(motion, runner, 'run', 'run');
-      const gait = moving && height === 0 ? { clip: run, seconds } : undefined;
+      const moving = Math.hypot(delta.x, delta.z) * runner.tickRate >= 0.05;
+      const gait =
+        moving && !frame.groundedStun && height === 0 ? { clip: run, seconds } : undefined;
       if (!sampleCombatPose(motion, frame, dt, gait)) {
         if (motion.has('idle')) motion.loop('idle', seconds, dt);
         else motion.idle(seconds);
@@ -263,7 +274,8 @@ export async function createSurvivalView(
         actor.position,
         (runner.heroView.empoweredUntil ?? 0) > practice.tick,
       );
-      for (const runner of practice.match.runners.slice(1)) {
+      enemy?.draw(subtick, dt, reducedMotion.matches);
+      for (const runner of enemy ? [] : practice.match.runners.slice(1)) {
         const slot = runner.slot;
         let face = targets[slot];
         if (!face) {
@@ -305,9 +317,7 @@ export async function createSurvivalView(
       draw,
       projectHealthChange: (change: HealthChange) => {
         const headHeight =
-          change.target === practice.runner.slot
-            ? size.y * rig.scaling.y
-            : targetCenter + targetDiameter / 2;
+          change.target === practice.runner.slot ? size.y * rig.scaling.y : enemyHeadHeight;
         return project(change.x, change.elevation + headHeight, change.z);
       },
       fieldDirection,

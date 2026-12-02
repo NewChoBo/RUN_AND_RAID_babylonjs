@@ -33,10 +33,6 @@ export function createMovementStick(
   });
 }
 
-export function createAimStick(label: string, move: Move, signal: AbortSignal) {
-  return createStick(label, { shape: 'disc', response: 'linear', legend: label, signal }, move);
-}
-
 function createStick(
   label: string,
   options: StickOptions,
