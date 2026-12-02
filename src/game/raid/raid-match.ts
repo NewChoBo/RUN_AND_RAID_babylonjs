@@ -804,7 +804,7 @@ export class RaidMatch implements RaidView {
     const facing = raidAimFacing(preview);
     const firstCue = this.#timeline.actions.length;
     const previousDash = r.dash;
-    const override = hero.cast(c, resolved);
+    const override = hero.cast(c, resolved, rule);
     const cooldown =
       override === undefined ? c.skillCooldown(skill) : raidReducedCooldown(override, r.modifiers);
     if (interrupted) {

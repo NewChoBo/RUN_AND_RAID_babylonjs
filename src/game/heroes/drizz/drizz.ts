@@ -30,22 +30,29 @@ const darkHand: HeroEvents = {
   },
 };
 
-export const drizz = defineHero(stats, () => darkHand).skills([
-  projectile(grasp, { powerScale: 2, forcedMotion: { kind: RaidEffectKind.Pull } }),
-  sweep({ powerScale: 3, forcedMotion: { kind: RaidEffectKind.KnockUp, ticks: RAID_JUMP_TICKS } }),
-  {
-    kind: 'pulse',
-    requiresJump: true,
-    attack: {
-      kind: 'area',
-      on: 'cast',
-      area: { kind: 'circle', radius: 6 },
-      hit: { powerScale: 3, control: [slow(30, 8)] },
+export const drizz = defineHero({
+  stats,
+  create: () => darkHand,
+  skills: [
+    projectile(grasp, { powerScale: 2, forcedMotion: { kind: RaidEffectKind.Pull } }),
+    sweep({
+      powerScale: 3,
+      forcedMotion: { kind: RaidEffectKind.KnockUp, ticks: RAID_JUMP_TICKS },
+    }),
+    {
+      kind: 'pulse',
+      requiresJump: true,
+      attack: {
+        kind: 'area',
+        on: 'cast',
+        area: { kind: 'circle', radius: 6 },
+        hit: { powerScale: 3, control: [slow(30, 8)] },
+      },
+      apply(combat, cast) {
+        combat.self.jumping = 0;
+        combat.record(cast.skill, combat.self, 'ground');
+      },
     },
-    apply(combat, cast) {
-      combat.self.jumping = 0;
-      combat.record(cast.skill, combat.self, 'ground');
-    },
-  },
-  shot({ powerScale: 6 }, [0], false, 15),
-]);
+    shot({ powerScale: 6 }, [0], false, 15),
+  ],
+});

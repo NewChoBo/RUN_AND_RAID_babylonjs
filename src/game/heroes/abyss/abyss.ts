@@ -54,19 +54,23 @@ function vortex(
 }
 
 function defineAbyss(power: { orb: number; depths: number; voidOrb: number }) {
-  return defineHero(stats, () => new Abyss(power.depths)).skills([
-    shot({ powerScale: power.orb, control: [silence(RAID_HZ)] }, [0], false, 11),
-    vortex(15, 6, 1, { powerScale: 3, control: [slow(2 * RAID_HZ, 20)] }),
-    {
-      kind: 'pulse',
-      attack: { kind: 'none', area: { kind: 'circle', radius: 4 } },
-      apply(c, cast, state) {
-        state.view.phasedUntil = c.tick() + 2 * RAID_HZ;
-        c.record(cast.skill, c.self, 'ground');
+  return defineHero({
+    stats,
+    create: () => new Abyss(power.depths),
+    skills: [
+      shot({ powerScale: power.orb, control: [silence(RAID_HZ)] }, [0], false, 11),
+      vortex(15, 6, 1, { powerScale: 3, control: [slow(2 * RAID_HZ, 20)] }),
+      {
+        kind: 'pulse',
+        attack: { kind: 'none', area: { kind: 'circle', radius: 4 } },
+        apply(c, cast, state) {
+          state.view.phasedUntil = c.tick() + 2 * RAID_HZ;
+          c.record(cast.skill, c.self, 'ground');
+        },
       },
-    },
-    vortex(12, 10, 4, { powerScale: power.voidOrb }),
-  ]);
+      vortex(12, 10, 4, { powerScale: power.voidOrb }),
+    ],
+  });
 }
 
 export const abyss = defineAbyss({ orb: 2.4, depths: 1.2, voidOrb: 2.4 });

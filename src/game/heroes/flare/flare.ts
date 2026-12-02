@@ -51,35 +51,36 @@ const pillar = field({ powerScale: 6, control: [stun(45)] }, undefined, {
   kind: 'circle',
   radius: 10,
 });
-export const flare = defineHero(
-  { ...chartStats.flare, power: 10, radius: 4 },
-  () => new Ignition(),
-).skills([
-  { ...fireball, attack: { ...fireball.attack, splashRadius: 3 } },
-  {
-    ...burst,
-    apply(c: HeroCombat, cast: SkillCast<'pulse'>, state: Ignition) {
-      state.view.controlImmunityTicks = RAID_HZ / 2;
-      c.record(cast.skill, c.self, 'ground');
+export const flare = defineHero({
+  stats: { ...chartStats.flare, power: 10, radius: 4 },
+  create: () => new Ignition(),
+  skills: [
+    { ...fireball, attack: { ...fireball.attack, splashRadius: 3 } },
+    {
+      ...burst,
+      apply(c: HeroCombat, cast: SkillCast<'pulse'>, state: Ignition) {
+        state.view.controlImmunityTicks = RAID_HZ / 2;
+        c.record(cast.skill, c.self, 'ground');
+      },
     },
-  },
-  {
-    kind: 'target',
-    range: 10,
-    attack: noAttack,
-    apply(c, cast, state) {
-      if (!c.isRespawnProtected(cast.target)) {
-        state.ignite(cast.target, c.tick());
-        c.self.lastStrike = cast.target;
-      }
-      c.record(cast.skill, cast.point);
+    {
+      kind: 'target',
+      range: 10,
+      attack: noAttack,
+      apply(c, cast, state) {
+        if (!c.isRespawnProtected(cast.target)) {
+          state.ignite(cast.target, c.tick());
+          c.self.lastStrike = cast.target;
+        }
+        c.record(cast.skill, cast.point);
+      },
     },
-  },
-  {
-    ...pillar,
-    attack: {
-      ...pillar.attack,
-      hitDelay: { sinceRulesVersion: 65, ticks: Math.round(0.6 * RAID_HZ) },
+    {
+      ...pillar,
+      attack: {
+        ...pillar.attack,
+        hitDelay: { sinceRulesVersion: 65, ticks: Math.round(0.6 * RAID_HZ) },
+      },
     },
-  },
-]);
+  ],
+});

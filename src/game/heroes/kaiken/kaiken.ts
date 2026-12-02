@@ -68,28 +68,32 @@ class Kaiken implements HeroEvents {
     this.lastMoonHit = combat.tick();
   }
 }
-export const kaiken = defineHero(stats, () => new Kaiken()).skills([
-  projectile(crescent, swordWaveHit),
-  projectile(risingMoon, swordWaveHit),
-  {
-    kind: 'pulse',
-    range: fullMoon.range,
-    steeringCast: true,
-    travelFrame: 'formation',
-    recastDuringDash: true,
-    attack: fullMoonHit,
-    apply(combat, cast) {
-      if (combat.self.dash) {
-        combat.finishDash();
-        return;
-      }
-      const direction = cast.direction ?? raidDirectionFromYaw(combat.facing());
-      combat.dash(
-        cast.skill,
-        raidPointAlongDirection(combat.self, direction, fullMoon.range),
-        fullMoon.dashTicks,
-      );
+export const kaiken = defineHero({
+  stats,
+  create: () => new Kaiken(),
+  skills: [
+    projectile(crescent, swordWaveHit),
+    projectile(risingMoon, swordWaveHit),
+    {
+      kind: 'pulse',
+      range: fullMoon.range,
+      steeringCast: true,
+      travelFrame: 'formation',
+      recastDuringDash: true,
+      attack: fullMoonHit,
+      apply(combat, cast) {
+        if (combat.self.dash) {
+          combat.finishDash();
+          return;
+        }
+        const direction = cast.direction ?? raidDirectionFromYaw(combat.facing());
+        combat.dash(
+          cast.skill,
+          raidPointAlongDirection(combat.self, direction, fullMoon.range),
+          fullMoon.dashTicks,
+        );
+      },
     },
-  },
-  spin(moonDance.ticks, moonDanceHit, { locksJump: true }),
-]);
+    spin(moonDance.ticks, moonDanceHit, { locksJump: true }),
+  ],
+});

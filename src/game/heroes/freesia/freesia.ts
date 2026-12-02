@@ -34,50 +34,54 @@ class Freesia implements HeroEvents {
     });
   }
 }
-export const freesia = defineHero(freesiaStats, () => new Freesia()).skills({
-  q: {
-    ...field(
-      { powerScale: 2 },
-      { count: 3, intervalTicks: RAID_HZ, effect: { kind: 'healAllies', powerScale: 1 } },
-      { kind: 'circle', radius: 6 },
-    ),
-    apply(c: HeroCombat, cast: SkillCast<'field'>) {
-      c.placeField(cast.skill, cast.point, 6, {
-        count: 3,
-        intervalTicks: RAID_HZ,
-        effect: { kind: 'damageEnemies', hit: { powerScale: 1 } },
-      });
-      c.record(cast.skill, cast.point, 'ground');
+export const freesia = defineHero({
+  stats: freesiaStats,
+  create: () => new Freesia(),
+  skills: {
+    q: {
+      ...field(
+        { powerScale: 2 },
+        { count: 3, intervalTicks: RAID_HZ, effect: { kind: 'healAllies', powerScale: 1 } },
+        { kind: 'circle', radius: 6 },
+      ),
+      apply(c: HeroCombat, cast: SkillCast<'field'>) {
+        c.placeField(cast.skill, cast.point, 6, {
+          count: 3,
+          intervalTicks: RAID_HZ,
+          effect: { kind: 'damageEnemies', hit: { powerScale: 1 } },
+        });
+        c.record(cast.skill, cast.point, 'ground');
+      },
     },
-  },
-  w: {
-    ...bolt({ powerScale: 2, control: [blind(75)] }, { range: 15 }),
-    allowAlly: 'includingSelf',
-    allyEffect: 'barrier',
-    apply(c: HeroCombat, cast: SkillCast<'target'>) {
-      if (typeof cast.target === 'number' && c.ally(cast.target)) {
-        c.barrier(cast.target, 12, 75);
-        c.guardControl(cast.target, 75);
-      }
-      c.record(cast.skill, cast.point);
+    w: {
+      ...bolt({ powerScale: 2, control: [blind(75)] }, { range: 15 }),
+      allowAlly: 'includingSelf',
+      allyEffect: 'barrier',
+      apply(c: HeroCombat, cast: SkillCast<'target'>) {
+        if (typeof cast.target === 'number' && c.ally(cast.target)) {
+          c.barrier(cast.target, 12, 75);
+          c.guardControl(cast.target, 75);
+        }
+        c.record(cast.skill, cast.point);
+      },
     },
-  },
-  e: {
-    kind: 'pulse',
-    attack: { kind: 'none', area: { kind: 'circle', radius: 3 } },
-    apply(c, cast, state) {
-      state.decoy = { x: c.self.x, z: c.self.z, skill: cast.skill, tick: c.tick() };
-      state.view.concealedUntil = c.tick() + 2 * RAID_HZ;
-      c.record(cast.skill, c.self, 'ground');
+    e: {
+      kind: 'pulse',
+      attack: { kind: 'none', area: { kind: 'circle', radius: 3 } },
+      apply(c, cast, state) {
+        state.decoy = { x: c.self.x, z: c.self.z, skill: cast.skill, tick: c.tick() };
+        state.view.concealedUntil = c.tick() + 2 * RAID_HZ;
+        c.record(cast.skill, c.self, 'ground');
+      },
     },
-  },
-  r: {
-    kind: 'field',
-    range: 15,
-    attack: { kind: 'none', area: { kind: 'circle', radius: 5 } },
-    apply(c, cast, state) {
-      state.traps.push({ ...cast.point, skill: cast.skill, tick: c.tick() });
-      c.record(cast.skill, cast.point, 'ground');
+    r: {
+      kind: 'field',
+      range: 15,
+      attack: { kind: 'none', area: { kind: 'circle', radius: 5 } },
+      apply(c, cast, state) {
+        state.traps.push({ ...cast.point, skill: cast.skill, tick: c.tick() });
+        c.record(cast.skill, cast.point, 'ground');
+      },
     },
   },
 });

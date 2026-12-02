@@ -63,42 +63,46 @@ class Kali implements HeroEvents {
     }
   }
 }
-export const kali = defineHero(stats, () => new Kali()).skills([
-  sweep({ powerScale: 4 }),
-  {
-    kind: 'pulse',
-    attack: { kind: 'none' },
-    apply(combat, cast, state) {
-      state.view.poisonArmed = true;
-      combat.record(cast.skill, combat.self);
-    },
-  },
-  {
-    kind: 'target',
-    range: shadow.stepRange,
-    allowAlly: true,
-    attack: { kind: 'direct', on: 'cast', hit: { powerScale: 2 } },
-    movement: {
-      kind: 'blink',
-      plan(combat, cast) {
-        const facing = combat.facing(cast.target);
-        return {
-          x: cast.point.x - Math.sin(facing) * 0.85,
-          z: cast.point.z - Math.cos(facing) * 0.85,
-        };
+export const kali = defineHero({
+  stats,
+  create: () => new Kali(),
+  skills: [
+    sweep({ powerScale: 4 }),
+    {
+      kind: 'pulse',
+      attack: { kind: 'none' },
+      apply(combat, cast, state) {
+        state.view.poisonArmed = true;
+        combat.record(cast.skill, combat.self);
       },
     },
-  },
-  {
-    kind: 'direction',
-    range: shadow.bladeRange,
-    travelTicks: shadow.bladeTravelTicks,
-    cooldownTicks: shadow.bladeInterval,
-    attack: { kind: 'dashPath', halfWidth: shadow.bladeHalfWidth, hit: { powerScale: 4 } },
-    apply(_combat, _cast, state) {
-      state.view.ultimateRecasts = state.view.ultimateRecasts
-        ? state.view.ultimateRecasts - 1
-        : shadow.bladeCasts - 1;
+    {
+      kind: 'target',
+      range: shadow.stepRange,
+      allowAlly: true,
+      attack: { kind: 'direct', on: 'cast', hit: { powerScale: 2 } },
+      movement: {
+        kind: 'blink',
+        plan(combat, cast) {
+          const facing = combat.facing(cast.target);
+          return {
+            x: cast.point.x - Math.sin(facing) * 0.85,
+            z: cast.point.z - Math.cos(facing) * 0.85,
+          };
+        },
+      },
     },
-  },
-]);
+    {
+      kind: 'direction',
+      range: shadow.bladeRange,
+      travelTicks: shadow.bladeTravelTicks,
+      cooldownTicks: shadow.bladeInterval,
+      attack: { kind: 'dashPath', halfWidth: shadow.bladeHalfWidth, hit: { powerScale: 4 } },
+      apply(_combat, _cast, state) {
+        state.view.ultimateRecasts = state.view.ultimateRecasts
+          ? state.view.ultimateRecasts - 1
+          : shadow.bladeCasts - 1;
+      },
+    },
+  ],
+});

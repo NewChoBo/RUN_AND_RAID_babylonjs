@@ -84,6 +84,35 @@ test('a replay carries the draft and visible chat before the battle, with team c
   assert.equal(tape.timeline.chat.length, 2);
 });
 
+test('Longshot R uses the replay version to validate and execute its cast', () => {
+  function matchAt(version) {
+    const match = new RaidMatch(
+      ['longshot', 'hammer', 'alice', 'jade'],
+      undefined,
+      [],
+      undefined,
+      version,
+    );
+    Object.assign(match.runners[0], { x: 0, z: -5, rage: 100 });
+    const target = match.runners[2];
+    Object.assign(target, { x: 1, z: -3 });
+    return { match, target: target.slot };
+  }
+
+  const legacy = matchAt(65);
+  assert.equal(legacy.match.cast(0, 3, legacy.target), false);
+  assert.equal(legacy.match.cast(0, 3, { dx: 0, dz: 1 }), true);
+
+  const current = matchAt(RAID_REPLAY_VERSION);
+  assert.equal(current.match.cast(0, 3, { dx: 0, dz: 1 }), false);
+  assert.equal(current.match.cast(0, 3, current.target), true);
+
+  for (const { match } of [legacy, current]) {
+    assert.equal(match.runners[0].rage, 0);
+    assert.ok(match.actions.some((action) => action.slot === 0 && action.skill === 3));
+  }
+});
+
 test('a solo replay regenerates bots, viewport changes and ordered inputs, including after a rewind', async () => {
   let aspect = 1.3;
   const recorder = new RaidReplayRecorder();

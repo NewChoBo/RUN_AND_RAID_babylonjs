@@ -216,9 +216,11 @@ function turret(slot: TurretSlot) {
       state.place(c, slot, cast.point),
   };
 }
-export const hof = defineHero(stats, () => new Workshop())
-  .withJump({ jet: hofTuning.jet })
-  .skills([
+export const hof = defineHero({
+  stats,
+  create: () => new Workshop(),
+  jump: { jet: hofTuning.jet },
+  skills: [
     turret(0),
     turret(1),
     turret(2),
@@ -228,4 +230,5 @@ export const hof = defineHero(stats, () => new Workshop())
       available: (r) => !!hofTurretView(r.heroView)?.turrets.length,
       apply: (c, _cast, state) => state.detonate(c),
     },
-  ]);
+  ],
+});

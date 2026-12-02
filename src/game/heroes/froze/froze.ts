@@ -3,4 +3,8 @@ import { Frostbite } from './frostbite.ts';
 import { frozeSkills } from './skills.ts';
 import { frozeTuning } from './tuning.ts';
 
-export const froze = defineHero(frozeTuning.stats, () => new Frostbite()).skills(frozeSkills);
+export const froze = defineHero({
+  stats: frozeTuning.stats,
+  create: () => new Frostbite(),
+  skills: frozeSkills,
+});

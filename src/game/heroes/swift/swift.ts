@@ -125,41 +125,45 @@ class Swift implements HeroEvents {
       this.view.quarry = null;
   }
 }
-export const swift = defineHero(stats, () => new Swift()).skills([
-  projectile(crossSlash, { powerScale: 2, control: [slow(30, 20)] }),
-  {
-    kind: 'target',
-    range: 12,
-    attack: lunge,
-    movement: {
-      kind: 'dash',
-      plan(combat, { point }) {
-        const d = unitDirection(point.x - combat.self.x, point.z - combat.self.z);
-        const gap = Math.min(distance(combat.self, point), 0.85);
-        return {
-          point: { x: point.x - (d?.dx ?? 0) * gap, z: point.z - (d?.dz ?? 1) * gap },
-          ticks: lungeTicks,
-        };
+export const swift = defineHero({
+  stats,
+  create: () => new Swift(),
+  skills: [
+    projectile(crossSlash, { powerScale: 2, control: [slow(30, 20)] }),
+    {
+      kind: 'target',
+      range: 12,
+      attack: lunge,
+      movement: {
+        kind: 'dash',
+        plan(combat, { point }) {
+          const d = unitDirection(point.x - combat.self.x, point.z - combat.self.z);
+          const gap = Math.min(distance(combat.self, point), 0.85);
+          return {
+            point: { x: point.x - (d?.dx ?? 0) * gap, z: point.z - (d?.dz ?? 1) * gap },
+            ticks: lungeTicks,
+          };
+        },
       },
     },
-  },
-  {
-    kind: 'target',
-    range: 12,
-    attack: noAttack,
-    apply(c, cast, state) {
-      if (c.self.hero === 'swift') state.aimDagger(c, cast.target);
-      else c.strike(cast.target, { powerScale: 1 }, cast.skill, true);
-      c.record(cast.skill, cast.point);
+    {
+      kind: 'target',
+      range: 12,
+      attack: noAttack,
+      apply(c, cast, state) {
+        if (c.self.hero === 'swift') state.aimDagger(c, cast.target);
+        else c.strike(cast.target, { powerScale: 1 }, cast.skill, true);
+        c.record(cast.skill, cast.point);
+      },
     },
-  },
-  {
-    kind: 'target',
-    range: 8,
-    attack: execution,
-    movement: { kind: 'blink', plan: (_combat, { point }) => ({ x: point.x, z: point.z - 1.1 }) },
-    apply(combat, _cast, state) {
-      state.view.guardUntil = combat.tick() + 8;
+    {
+      kind: 'target',
+      range: 8,
+      attack: execution,
+      movement: { kind: 'blink', plan: (_combat, { point }) => ({ x: point.x, z: point.z - 1.1 }) },
+      apply(combat, _cast, state) {
+        state.view.guardUntil = combat.tick() + 8;
+      },
     },
-  },
-]);
+  ],
+});

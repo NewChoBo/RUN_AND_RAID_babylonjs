@@ -17,87 +17,92 @@ const jadeEvents: HeroEvents = {
     return carrier(combat).slot === combat.self.slot ? lightningAffinity : undefined;
   },
 };
-export const jade = defineHero(stats, () => jadeEvents).skills([
-  {
-    kind: 'ward',
-    attack: noAttack,
-    range: 15,
-    apply(c, cast) {
-      c.barrier(cast.target, Math.round(130 / 3), 75);
-      c.self.lastWard = cast.target;
-      c.record(cast.skill, cast.point);
-    },
-  },
-  {
-    kind: 'pulse',
-    origin: carrier,
-    attack: {
-      kind: 'area',
-      on: 'cast',
-      area: discharge,
-      hit: {
-        powerScale: 4,
-        control: [slow(RAID_HZ, 20)],
+export const jade = defineHero({
+  stats,
+  create: () => jadeEvents,
+  skills: [
+    {
+      kind: 'ward',
+      attack: noAttack,
+      range: 15,
+      apply(c, cast) {
+        c.barrier(cast.target, Math.round(130 / 3), 75);
+        c.self.lastWard = cast.target;
+        c.record(cast.skill, cast.point);
       },
     },
-    apply(c, cast) {
-      c.haste(carrier(c).slot, RAID_HZ);
-      c.record(cast.skill, cast.point, 'ground');
+    {
+      kind: 'pulse',
+      origin: carrier,
+      attack: {
+        kind: 'area',
+        on: 'cast',
+        area: discharge,
+        hit: {
+          powerScale: 4,
+          control: [slow(RAID_HZ, 20)],
+        },
+      },
+      apply(c, cast) {
+        c.haste(carrier(c).slot, RAID_HZ);
+        c.record(cast.skill, cast.point, 'ground');
+      },
     },
-  },
-  {
-    kind: 'pulse',
-    origin: carrier,
-    attack: noAttack,
-    apply(c, cast) {
-      let current: RaidTarget = carrier(c).slot;
-      let from = cast.point;
-      const visited = new Set<RaidTarget>([current]);
-      const lines = [];
-      for (let hop = 0; hop < 4; hop++) {
-        const candidates = [
-          ...c.enemies(from, 7).map((id) => ({ id, enemy: true, pos: c.position(id, from)! })),
-          ...c.allies(from, 7).map((id) => ({ id, enemy: false, pos: c.ally(id)! })),
-        ].filter((candidate) => candidate.id !== current);
-        candidates.sort(
-          (a, b) =>
-            Number(visited.has(a.id)) - Number(visited.has(b.id)) ||
-            Number(b.enemy) - Number(a.enemy) ||
-            distance(from, a.pos) - distance(from, b.pos),
-        );
-        const next = candidates[0];
-        if (!next) break;
-        lines.push({ from: point(from), to: point(next.pos) });
-        if (next.enemy) c.strike(next.id, { powerScale: visited.has(next.id) ? 2 : 4 }, cast.skill);
-        visited.add(next.id);
-        current = next.id;
-        from = next.pos;
-      }
-      c.record(cast.skill, cast.point, 'ground', { lines });
-    },
-  },
-  {
-    kind: 'pulse',
-    origin: carrier,
-    attack: { kind: 'area', on: 'cast', area: nova, hit: { powerScale: 5 } },
-    apply(c, cast) {
-      const origin = cast.point,
-        heading = c.facing(carrier(c).slot);
-      const length = ultimateReach,
-        hitTargets = new Set<RaidDamageTarget>(),
-        lines = [];
-      for (let i = 0; i < 5; i++) {
-        const angle = heading + (i * 2 * Math.PI) / 5;
-        const dx = Math.sin(angle),
-          dz = Math.cos(angle);
-        const to = { x: origin.x + dx * length, z: origin.z + dz * length };
-        lines.push({ from: point(origin), to });
-        for (const id of c.damageTargetsAlong(origin, { dx, dz }, length, 0.6)) {
-          c.strike(id, { powerScale: hitTargets.has(id) ? 2.1 : 6 }, cast.skill);
-          hitTargets.add(id);
+    {
+      kind: 'pulse',
+      origin: carrier,
+      attack: noAttack,
+      apply(c, cast) {
+        let current: RaidTarget = carrier(c).slot;
+        let from = cast.point;
+        const visited = new Set<RaidTarget>([current]);
+        const lines = [];
+        for (let hop = 0; hop < 4; hop++) {
+          const candidates = [
+            ...c.enemies(from, 7).map((id) => ({ id, enemy: true, pos: c.position(id, from)! })),
+            ...c.allies(from, 7).map((id) => ({ id, enemy: false, pos: c.ally(id)! })),
+          ].filter((candidate) => candidate.id !== current);
+          candidates.sort(
+            (a, b) =>
+              Number(visited.has(a.id)) - Number(visited.has(b.id)) ||
+              Number(b.enemy) - Number(a.enemy) ||
+              distance(from, a.pos) - distance(from, b.pos),
+          );
+          const next = candidates[0];
+          if (!next) break;
+          lines.push({ from: point(from), to: point(next.pos) });
+          if (next.enemy)
+            c.strike(next.id, { powerScale: visited.has(next.id) ? 2 : 4 }, cast.skill);
+          visited.add(next.id);
+          current = next.id;
+          from = next.pos;
         }
-      }
-      c.record(cast.skill, origin, 'ground', { lines });
+        c.record(cast.skill, cast.point, 'ground', { lines });
+      },
     },
-  },
-]);
+    {
+      kind: 'pulse',
+      origin: carrier,
+      attack: { kind: 'area', on: 'cast', area: nova, hit: { powerScale: 5 } },
+      apply(c, cast) {
+        const origin = cast.point,
+          heading = c.facing(carrier(c).slot);
+        const length = ultimateReach,
+          hitTargets = new Set<RaidDamageTarget>(),
+          lines = [];
+        for (let i = 0; i < 5; i++) {
+          const angle = heading + (i * 2 * Math.PI) / 5;
+          const dx = Math.sin(angle),
+            dz = Math.cos(angle);
+          const to = { x: origin.x + dx * length, z: origin.z + dz * length };
+          lines.push({ from: point(origin), to });
+          for (const id of c.damageTargetsAlong(origin, { dx, dz }, length, 0.6)) {
+            c.strike(id, { powerScale: hitTargets.has(id) ? 2.1 : 6 }, cast.skill);
+            hitTargets.add(id);
+          }
+        }
+        c.record(cast.skill, origin, 'ground', { lines });
+      },
+    },
+  ],
+});

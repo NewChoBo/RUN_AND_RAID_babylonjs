@@ -10,6 +10,7 @@ import { loadHeroDefinition } from '../../heroes/hero-kit-loader.ts';
 import type { Skill, RaidRunner } from '../raid-view.ts';
 import { skillAimKind } from '../../combat/skill-input.ts';
 import { RAID_RULES_VERSION } from '../raid-version.ts';
+import { raidReplaySkill } from '../replay/raid-replay-skill.ts';
 export const heroCatalog: Partial<Record<RaidHero, HeroDefinition>> = {};
 export const HEROES: Partial<Record<RaidHero, HeroStats>> = {};
 
@@ -32,8 +33,7 @@ export function raidHeroDefinition(hero: RaidHero): HeroDefinition {
 }
 
 export function raidSkill(hero: RaidHero, skill: Skill, version = RAID_RULES_VERSION) {
-  const definition = raidHeroDefinition(hero);
-  return definition.skillForVersion?.(skill, version) ?? definition.skills[skill];
+  return raidReplaySkill(hero, skill, version, raidHeroDefinition(hero).skills[skill]);
 }
 export function raidBattleStats(hero: RaidHero, modifiers: RaidEquipmentModifiers): HeroStats {
   const base = raidHeroDefinition(hero).stats;
