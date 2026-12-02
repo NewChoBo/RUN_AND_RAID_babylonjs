@@ -236,16 +236,18 @@ test('Rildin Q steps back on the road and hits in the held direction for the ent
   }
 });
 
-test('Rildin Q stays an instant slash without retreat intent or when already jumping', () => {
-  for (const airborne of [false, true]) {
-    const { match, send } = battle('rildin');
-    const runner = match.runners[0];
-    assert.ok(send(0, 'move', { side: 0, brake: 1, retreat: airborne }));
-    if (airborne) assert.ok(send(0, 'jump'));
-    assert.ok(send(0, 'cast', { skill: 0 }));
-    assert.equal(runner.dash, null);
-    assert.equal(match.actions.at(-1).facing, airborne ? Math.PI : undefined);
-  }
+test('Rildin Q is a grounded slash and jumping does not spend its cooldown', () => {
+  const { match, send } = battle('rildin');
+  const runner = match.runners[0];
+  assert.ok(send(0, 'move', { side: 0, brake: 1, retreat: false }));
+  assert.ok(send(0, 'jump'));
+  assert.equal(match.previewSkill(0, 0, null).status, 'unavailable');
+  assert.equal(send(0, 'cast', { skill: 0 }), false);
+  assert.equal(runner.cooldowns[0], 0);
+  while (runner.jumping) match.step();
+  assert.ok(send(0, 'cast', { skill: 0 }));
+  assert.equal(runner.dash, null);
+  assert.equal(match.actions.at(-1).facing, undefined);
 });
 
 test('two matches and a new life each own a separate Chain Slash combo', () => {
@@ -705,7 +707,7 @@ test('self pulses and ally wards preview the recipient and range used by the cas
   const pulse = match.previewSkill(hammer.slot, 0, WAGON);
   assert.deepEqual(
     [pulse.kind, pulse.origin, pulse.point, pulse.radius],
-    ['pulse', hammer, hammer, HEROES.hammer.radius],
+    ['pulse', hammer, hammer, 3],
   );
   assert.ok(match.cast(hammer.slot, 0));
   assert.deepEqual(match.actions.at(-1).to, { x: hammer.x, z: hammer.z });
@@ -1769,6 +1771,7 @@ test('Hammer slams at his feet and each whirlwind pulse can reach a new opponent
   );
   assert.ok(first.slowed && !first.staggered);
   assert.equal(second.hp, HEROES[second.hero].hp);
+  second.x = 5.25;
   assert.ok(send(0, 'cast', { skill: 2 }));
   assert.ok(send(0, 'move', { side: 1, brake: 0.4 }));
   advance(match, 14);

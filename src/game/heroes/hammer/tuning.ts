@@ -4,9 +4,9 @@ import type { HeroStats } from '../hero-definition.ts';
 export const hammerTuning = {
   stats: { ...chartStats.hammer, power: 12, radius: 6 } satisfies HeroStats,
   passive: { radiusMetres: 6, armorPerEnemy: 6 },
-  q: { powerScale: 3, slowTicks: 30, slowPercent: 10 },
+  q: { radiusMetres: 3, powerScale: 3, slowTicks: 30, slowPercent: 10 },
   w: { rangeMetres: 13, radiusMetres: 5, powerScale: 2, knockUpTicks: 30 },
-  e: { durationTicks: 60, powerScale: 1 },
+  e: { durationSeconds: 2, radiusMetres: 2.9, powerScale: 1 },
   r: {
     rangeMetres: 10,
     powerScale: 7,

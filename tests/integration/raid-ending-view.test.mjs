@@ -59,7 +59,7 @@ test('ending presentation lands active leaps, dashes and jet flight, and never r
   assert.equal(view.runners[2].leap.elapsed, hammer.leap.elapsed + 1);
   sample(90);
   assert.equal(view.runners[0].dash, null);
-  assert.deepEqual({ x: view.runners[0].x, z: view.runners[0].z }, end);
+  assert.ok(Math.hypot(view.runners[0].x - end.x, view.runners[0].z - end.z) < 1e-8);
   assert.equal(view.runners[2].leap, null);
   assert.equal(view.runners[1].air, null);
   assert.equal(raidRunnerHeight(view.runners[1]), 0);

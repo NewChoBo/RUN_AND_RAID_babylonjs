@@ -8,7 +8,14 @@ import type { Skill, Team } from '../combat/combat-state.ts';
 import { applyRaidForcedMotion, raidRunnerHeight } from '../raid/movement/runner-motion.ts';
 import { RAID_RULES_VERSION } from '../raid/raid-version.ts';
 import { usesSteering } from '../combat/skill-input.ts';
-import { boundSurvivalPoint, moveSurvivor, type SurvivalPosition } from './field-movement.ts';
+import {
+  boundSurvivalPoint,
+  moveSurvivor,
+  SURVIVAL_TICK_RATE,
+  type SurvivalPosition,
+} from './field-movement.ts';
+import { secondsToTicks } from '../session/tick-time.ts';
+import { slime, slimeSpawn, steerSlime } from './slime.ts';
 
 export const survivalSkills = ['q', 'w', 'e', 'r'] as const;
 export type SurvivalSkill = (typeof survivalSkills)[number];
@@ -22,6 +29,7 @@ interface PracticeInput {
   shoot: boolean;
   skill?: SurvivalSkill;
   skillTarget?: number;
+  repeat?: true;
 }
 
 const terrain = {
@@ -39,29 +47,43 @@ const targets = [
   { x: 12, z: 2 },
 ];
 
-export async function createHeroPractice(hero: HeroId) {
+export async function createHeroPractice(
+  hero: HeroId,
+  encounter: 'practice' | 'slime' = 'practice',
+) {
   await loadHeroes([hero, 'rend']);
-  return new HeroPractice(hero);
+  return new HeroPractice(hero, encounter);
 }
 
 export class HeroPractice {
   readonly match: CombatMatch;
   readonly definition;
+  readonly encounter: 'practice' | 'slime';
   damage = 0;
 
-  constructor(hero: HeroId) {
+  constructor(hero: HeroId, encounter: 'practice' | 'slime' = 'practice') {
+    this.encounter = encounter;
     this.definition = heroDefinition(hero);
-    const tickRate = 30;
+    const tickRate = SURVIVAL_TICK_RATE;
+    const enemies = encounter === 'slime' ? [slimeSpawn({ x: 0, z: 0 })] : targets;
     const roster = createCombatRoster(
-      [hero, ...targets.map(() => 'rend' as const)].map((id, slot) => {
+      [hero, ...enemies.map(() => 'rend' as const)].map((id, slot) => {
         const definition = heroDefinition(id);
         const team: Team = slot ? 1 : 0;
         return {
           hero: id,
           definition,
           team,
-          position: targets[slot - 1] ?? { x: 0, z: 0 },
-          stats: definition.stats,
+          position: enemies[slot - 1] ?? { x: 0, z: 0 },
+          stats:
+            slot && encounter === 'slime'
+              ? {
+                  ...definition.stats,
+                  hp: slime.hp,
+                  basicAttack: slime.damage,
+                  cooldown: secondsToTicks(slime.cycleSeconds, tickRate),
+                }
+              : definition.stats,
           runLimitX: Infinity,
           modifiers: {},
           rageLoadout: {},
@@ -70,7 +92,8 @@ export class HeroPractice {
       tickRate,
     );
     roster.runners[0]!.rage = 100;
-    for (const runner of roster.runners.slice(1)) runner.trainingDummy = true;
+    if (encounter === 'practice')
+      for (const runner of roster.runners.slice(1)) runner.trainingDummy = true;
     const skillGeometry = terrainSkillGeometry(terrain, tickRate);
     this.match = new CombatMatch({
       roster,
@@ -78,17 +101,25 @@ export class HeroPractice {
       skillGeometry: () => skillGeometry,
       tickRate,
       rulesVersion: RAID_RULES_VERSION,
-      training: { dummySlot: 1, lastDamage: 0, totalDamage: 0 },
+      training:
+        encounter === 'practice' ? { dummySlot: 1, lastDamage: 0, totalDamage: 0 } : undefined,
+      npcMelee: encounter === 'slime' ? (runner) => (runner.slot ? slime : undefined) : undefined,
       hitRules: {
         knockoutVisibleTicks: 4 * tickRate,
         assistWindowTicks: 5 * tickRate,
-        respawnTicks: (deaths) => Math.min(35, 10 + 5 * Math.max(0, deaths - 1)) * tickRate,
+        respawnTicks: (deaths, victim) =>
+          encounter === 'slime'
+            ? secondsToTicks(victim.slot ? slime.respawnSeconds : 2, tickRate)
+            : Math.min(35, 10 + 5 * Math.max(0, deaths - 1)) * tickRate,
         height: raidRunnerHeight,
         forceMotion: (runner, attacker, motion) =>
           applyRaidForcedMotion(runner, attacker, motion, terrain),
       },
       respawn: {
-        position: (slot) => targets[slot - 1] ?? { x: 0, z: 0 },
+        position: (slot) =>
+          encounter === 'slime' && slot
+            ? slimeSpawn(roster.runners[0]!)
+            : (enemies[slot - 1] ?? { x: 0, z: 0 }),
         protectionTicks: Math.round(1.5 * tickRate),
       },
     });
@@ -132,7 +163,8 @@ export class HeroPractice {
       const slot = survivalSkills.indexOf(input.skill) as Skill;
       const rule = this.definition.skills[slot];
       const point = input.target;
-      if (rule.kind === 'pulse' || usesSteering(rule)) this.match.cast(0, slot);
+      if (input.repeat) this.match.repeatCast(0, slot);
+      else if (rule.kind === 'pulse' || usesSteering(rule)) this.match.cast(0, slot);
       else if (rule.kind === 'target' || rule.kind === 'ward') {
         if (input.skillTarget !== undefined) this.match.cast(0, slot, input.skillTarget);
       } else if (point) {
@@ -152,6 +184,7 @@ export class HeroPractice {
         z: input.target.z - this.runner.z,
       });
     const yaw = input.shoot && aim ? Math.atan2(aim.x, aim.z) : undefined;
+    if (this.encounter === 'slime') steerSlime(this.match);
     this.match.step(input.auto || input.shoot ? 0 : -1, yaw);
     for (const change of this.match.healthChanges)
       if (change.tick === this.tick && change.target !== 0 && change.amount < 0)

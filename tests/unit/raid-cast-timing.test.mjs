@@ -152,15 +152,15 @@ test('an interrupted throw never spawns a projectile', () => {
 
 test('Hammer slam checks its circle at the downswing, and a basic misses a target that leaves reach', () => {
   const { match, hammer, target, splash } = lineup();
-  target.z = hammer.z + 4;
+  target.z = hammer.z + 3.1;
   assert.ok(match.cast(0, 0));
   advanceTo(match, attackTiming.hammer.slamContact - 1);
   assert.deepEqual(match.healthChanges, []);
-  target.x = 8;
   splash.x = 0;
-  splash.z = hammer.z + 2;
+  splash.z = hammer.z + 2.9;
   match.step();
   assert.deepEqual(match.actions[0].impactOrigin, { x: hammer.x, z: hammer.z });
+  assert.equal(match.actions[0].footprint.radius, 3);
   assert.deepEqual(
     match.healthChanges.map((hit) => hit.target),
     [splash.slot],

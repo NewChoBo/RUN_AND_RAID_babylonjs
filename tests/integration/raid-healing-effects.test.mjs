@@ -23,7 +23,7 @@ test('knockout light arcs from the fallen runner and gives way to a single pulse
   const [killer, , victim, other] = match.runners;
   killer.hp -= 4;
   Object.assign(killer, { x: -2, z: 0 });
-  Object.assign(victim, { x: 2, z: 0, hp: 1 });
+  Object.assign(victim, { x: 0.5, z: 0, hp: 1 });
   other.x = 6;
   assert.ok(match.cast(killer.slot, 0));
   const release = match.actions.at(-1).releaseTick;

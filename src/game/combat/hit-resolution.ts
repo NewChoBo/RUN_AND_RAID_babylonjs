@@ -48,7 +48,7 @@ function impactWeight(hit: Contact, damage: number): NonNullable<HealthChange['i
 export interface CombatHitRules {
   readonly knockoutVisibleTicks: number;
   readonly assistWindowTicks: number;
-  respawnTicks(deaths: number): number;
+  respawnTicks(deaths: number, victim: Runner): number;
   height(runner: Runner): number;
   forceMotion(runner: Runner, attacker: Runner, motion: ForcedMotion): void;
   readonly recovery?: {
@@ -329,7 +329,7 @@ export class CombatHitResolution {
         clearCrowdControl(victim);
         victim.hasteTicks = 0;
         victim.controlGuardUntil = 0;
-        victim.respawn = this.#rules.respawnTicks(victim.deaths);
+        victim.respawn = this.#rules.respawnTicks(victim.deaths, victim);
         victim.jumping = 0;
         delete victim.jumpLock;
         victim.air = null;

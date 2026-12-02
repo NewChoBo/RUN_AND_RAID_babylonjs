@@ -31,7 +31,6 @@ export const arrowRain = {
   slowPercent: 18,
 } as const;
 export const rollingShot = {
-  range: 5,
   travelTicks: 45,
   apexMetres: 2 * combatJumpApexMetres,
   radius: 3,

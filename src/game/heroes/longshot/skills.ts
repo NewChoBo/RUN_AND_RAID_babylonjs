@@ -33,7 +33,7 @@ export const longshotSkills = {
   },
   e: {
     kind: 'direction',
-    range: rollingShot.range,
+    range: 0,
     travelTicks: rollingShot.travelTicks,
     aerialApexMetres: rollingShot.apexMetres,
     aerialVolley: true,

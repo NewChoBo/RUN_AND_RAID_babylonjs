@@ -4,11 +4,58 @@ import { HERO_IDS, heroKit } from '#game/heroes/hero-id.ts';
 import { CombatMatch } from '#game/combat/combat-match.ts';
 import { skillAimKind } from '#game/combat/skill-input.ts';
 import { HeroPractice, survivalSkills } from '#game/survivors/hero-practice.ts';
+import { slime, slimeAttack } from '#game/survivors/slime.ts';
+import { secondsToTicks } from '#game/session/tick-time.ts';
 
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
 function advance(practice, ticks, input = idle) {
   for (let i = 0; i < ticks; i++) practice.step(input);
 }
+
+test('a slime approaches and only deals damage at the end of its melee windup', () => {
+  const practice = new HeroPractice('hammer', 'slime');
+  const { match, runner } = practice;
+  const enemy = match.runners[1];
+  const start = enemy.z;
+  advance(practice, 30);
+  assert.ok(enemy.z < start);
+  assert.equal(slimeAttack(match, 1), undefined);
+  assert.equal(runner.hp, runner.stats.hp);
+  for (let i = 0; i < 75 && !slimeAttack(match, 1); i++) practice.step(idle);
+  const attack = slimeAttack(match, 1);
+  assert.ok(attack);
+  assert.equal(attack.releaseTick - attack.tick, secondsToTicks(slime.windupSeconds, match.tickRate));
+  advance(practice, attack.releaseTick - match.tick - 1);
+  assert.equal(runner.hp, runner.stats.hp);
+  practice.step(idle);
+  assert.ok(match.healthChanges.some(({ target, from, amount }) => target === 0 && from === 1 && amount < 0));
+});
+
+test('a slime misses a retreat and its defeat counts once before a new slime spawns', () => {
+  const practice = new HeroPractice('hammer', 'slime');
+  const { match, runner } = practice;
+  const enemy = match.runners[1];
+  enemy.z = 1.5;
+  practice.step(idle);
+  const attack = slimeAttack(match, 1);
+  assert.ok(attack);
+  const origin = enemy.z;
+  advance(practice, attack.releaseTick - match.tick, { ...idle, move: { x: 0, z: -1 } });
+  assert.equal(runner.hp, runner.stats.hp);
+  assert.equal(enemy.z, origin);
+
+  Object.assign(enemy, { x: runner.x, z: runner.z + 2, hp: 1 });
+  practice.step({ ...idle, skill: 'q' });
+  advance(practice, 12);
+  assert.equal(runner.kills, 1);
+  assert.equal(enemy.hp, 0);
+  assert.ok(enemy.respawn > 0);
+  assert.equal(match.canTarget(0, 1), false);
+  advance(practice, enemy.respawn);
+  assert.equal(enemy.hp, slime.hp);
+  assert.equal(runner.kills, 1);
+  assert.ok(Math.hypot(enemy.x - runner.x, enemy.z - runner.z) > slime.reach);
+});
 
 test('survival practice runs shared combat without raid objectives or match results', () => {
   const { match } = new HeroPractice('longshot');
@@ -17,6 +64,22 @@ test('survival practice runs shared combat without raid objectives or match resu
   assert.equal(match.canTarget(0, 'wagon'), false);
   assert.equal(match.cast(0, 3, 'wagon'), false);
   assert.equal(match.result, null);
+});
+
+test('quick cast reuses the last accepted aim on the simulation tick', () => {
+  const practice = new HeroPractice('longshot');
+  const { match, runner } = practice;
+  practice.step({ ...idle, skill: 'q', repeat: true });
+  assert.equal(match.actions.length, 0);
+  practice.step({ ...idle, skill: 'q', target: { x: 0, z: 4 } });
+  const first = match.actions.at(-1);
+  assert.equal(first?.skill, 0);
+  runner.cooldowns[0] = 0;
+  practice.step({ ...idle, move: { x: 1, z: 0 }, skill: 'q', repeat: true });
+  const repeated = match.actions.at(-1);
+  assert.notEqual(repeated?.id, first.id);
+  assert.equal(repeated?.facing, first.facing);
+  assert.ok(runner.cooldowns[0] > 0);
 });
 
 test('every selectable hero executes its four slots against the practice terrain', () => {
@@ -92,6 +155,28 @@ test('automatic and manual basic attacks wait for landing', () => {
   }
 });
 
+test('a jump locks normal skills and keeps explicit airborne skills available', () => {
+  for (const [hero, airSkill] of [['hammer', undefined], ['longshot', undefined], ['drizz', 2], ['vallet', undefined]]) {
+    const { match } = new HeroPractice(hero);
+    if (hero === 'drizz') assert.equal(match.cast(0, 2), false);
+    assert.ok(match.jump(0));
+    for (const slot of [0, 1, 2, 3])
+      assert.equal(match.previewSkill(0, slot, null, 1).status === 'unavailable', slot !== airSkill);
+    if (airSkill !== undefined) assert.ok(match.cast(0, airSkill));
+    else {
+      assert.equal(match.cast(0, 0), false);
+      assert.equal(match.runners[0].cooldowns[0], 0);
+    }
+  }
+
+  const { match } = new HeroPractice('vallet');
+  assert.ok(match.cast(0, 2));
+  assert.ok(match.runners[0].jumping);
+  assert.equal(match.previewSkill(0, 0, null, 1).status, 'unavailable');
+  assert.ok(match.cast(0, 2));
+  assert.equal(match.runners[0].jumping, 0);
+});
+
 test('takeoff cancels a charging basic attack and leaves a released shot in flight', () => {
   const charging = new HeroPractice('longshot');
   charging.step({ ...idle, auto: true });
@@ -150,17 +235,24 @@ test('a ground field stays on its selected tile as the caster moves back', () =>
   assert.ok(practice.damage > 0);
 });
 
-test('an aerial volley moves on its first tick and returns control at touchdown', () => {
+test('an aerial volley uses the same ground speed through touchdown', () => {
   const practice = new HeroPractice('longshot');
+  const ground = new HeroPractice('longshot');
   const right = { ...idle, move: { x: 1, z: 0 } };
   const forward = { ...idle, move: { x: 0, z: 1 } };
   practice.step({ ...right, skill: 'e' });
+  ground.step(right);
+  assert.deepEqual(practice.position, ground.position);
   assert.ok(practice.position.x > 0 && practice.height > 0);
   const duration = practice.runner.dash.ticks;
   advance(practice, duration - 2, right);
+  advance(ground, duration - 2, right);
+  assert.deepEqual(practice.position, ground.position);
   assert.ok(practice.height > 0);
   const beforeLanding = practice.position;
   practice.step(forward);
+  ground.step(forward);
+  assert.deepEqual(practice.position, ground.position);
   assert.ok(practice.position.z > beforeLanding.z);
   const landed = practice.position;
   assert.equal(practice.runner.dash, null);

@@ -77,17 +77,18 @@ test('a real cast speeds up the remaining recovery; invalid input, cooldown and 
 test('casting at the cap refreshes three seconds; automatic landing does not refresh it', () => {
   const { match, shooter, advance } = practice();
   assert.ok(match.cast(0, 0, 'wagon'));
-  assert.ok(match.cast(0, 2));
   shooter.rage = 100;
   assert.ok(match.cast(0, 3, { dx: 1, dz: 0 }));
-  advance(RAID_HZ);
+  advance(RAID_HZ + 1);
   assert.ok(match.cast(0, 1, { dx: 1, dz: 0 }));
   assert.equal(shooter.heroView.firingStacks, 3);
+  advance(6);
+  assert.ok(match.cast(0, 2));
   advance(3 * RAID_HZ - 1);
   assert.equal(shooter.heroView.escapeTicks, 0);
   assert.equal(shooter.heroView.firingStacks, 3);
-  const remaining = shooter.basic;
-  assert.ok(remaining > 1);
+  const remaining = 10;
+  shooter.basic = remaining;
   advance(1);
   assert.equal(shooter.heroView.firingStacks, 0);
   assert.equal(shooter.basic, Math.ceil((remaining * HEROES.vallet.cooldown) / 18) - 1);

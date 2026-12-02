@@ -30,6 +30,8 @@ interface SkillDefinition<K extends SkillAimKind, A extends SkillAttack> {
   readonly fx?: SkillFx;
   readonly cooldownTicks?: number;
   readonly requiresJump?: true;
+  /** Ordinary skills can only start on the ground. This opt-in permits a use or recast in the air. */
+  readonly allowsAirCast?: true | ((runner: CombatantView) => boolean);
   readonly noRageCost?: true;
   readonly available?: (runner: CombatantView) => boolean;
   readonly origin?: (read: CombatRead) => CombatPoint;

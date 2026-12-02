@@ -10,7 +10,6 @@ import type {
   PawnAirState,
   PawnJumpBehavior,
 } from '../pawn/movement/air-movement.ts';
-import type { ShotDirection } from './projectile-contact.ts';
 import type { ProjectileProfile, SkillAttack } from './attack-rule.ts';
 import type { CombatSkillDefinition, SkillKind, SkillId } from './skill-rule.ts';
 import type { SkillAimKind } from './skill-input.ts';
@@ -42,11 +41,7 @@ export interface CombatDash {
   readonly aerialFlightOnly?: true;
   readonly aerialApexMetres?: number;
   readonly aerialRoadAnchored?: true;
-  readonly airSteering?: {
-    readonly range: number;
-    strength: number;
-    turn?: { from: CombatPoint; age: number; direction: ShotDirection };
-  };
+  readonly airSteering?: true;
   readonly takeoffHeight?: number;
   readonly struck?: CombatTarget[];
   /** The cast cue receives its impact position only if this dash reaches its finish. */

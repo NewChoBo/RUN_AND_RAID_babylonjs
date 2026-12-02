@@ -26,7 +26,7 @@ function practice(hero) {
   };
 }
 
-test('Longshot jumps again from the current height once per landing and can roll from that height', () => {
+test('Longshot jumps again from the current height once per landing and rolls after landing', () => {
   const { match, r, step } = practice('longshot');
   assert.ok(match.jump(0));
   step(11);
@@ -43,11 +43,13 @@ test('Longshot jumps again from the current height once per landing and can roll
   step(7);
   assert.ok(match.jump(0));
   step(2);
-  const takeoff = raidRunnerHeight(r);
+  assert.ok(raidRunnerHeight(r) > 0);
+  assert.equal(match.cast(0, 2), false);
+  while (r.air) step(1);
   assert.ok(match.move(0, 1, 0));
   assert.ok(match.cast(0, 2));
   assert.equal(r.air, null);
-  assert.equal(raidRunnerHeight(r), takeoff);
+  assert.equal(raidRunnerHeight(r), 0);
   assert.equal(match.jump(0), false);
   const normal = practice('hammer');
   assert.ok(normal.match.jump(0));

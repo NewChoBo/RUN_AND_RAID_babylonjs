@@ -4,7 +4,6 @@ import { defineHero } from '../hero-definition.ts';
 import { spin, sweep } from '../../combat/skill-effects.ts';
 import { attackFramesPerSecond, attackTiming } from '#content/combat/attack-timing.ts';
 import type { HeroEvents } from '../hero-definition.ts';
-import { casterCircle } from '../../combat/attack-area.ts';
 import type { AreaAttack } from '../../combat/attack-rule.ts';
 import { slow, stun } from '../../combat/crowd-control.ts';
 
@@ -22,7 +21,7 @@ const landing = {
 const whirlwind = {
   kind: 'area',
   on: 'spinPulse',
-  area: casterCircle,
+  area: { kind: 'circle', radius: e.radiusMetres },
   hit: { powerScale: e.powerScale },
 } as const satisfies AreaAttack;
 const hammerEvents: HeroEvents = {
@@ -40,7 +39,10 @@ export const hammer = defineHero('hammer', {
   create: () => hammerEvents,
   skills: [
     {
-      ...sweep({ powerScale: q.powerScale, control: [slow(q.slowTicks, q.slowPercent)] }),
+      ...sweep(
+        { powerScale: q.powerScale, control: [slow(q.slowTicks, q.slowPercent)] },
+        { kind: 'circle', radius: q.radiusMetres },
+      ),
       fx: 'hammerSlam',
     },
     {
@@ -57,7 +59,7 @@ export const hammer = defineHero('hammer', {
         };
       },
     },
-    spin(e.durationTicks, whirlwind, { cancelOnRetap: true }),
+    spin(e.durationSeconds * attackFramesPerSecond, whirlwind, { cancelOnRetap: true }),
     {
       kind: 'target',
       fx: 'hammerThrow',

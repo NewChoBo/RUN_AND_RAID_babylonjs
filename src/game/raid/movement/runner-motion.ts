@@ -1,13 +1,16 @@
-import { activeSlow } from '../combat/raid-control.ts';
 import { clamp } from '../../../shared/math.ts';
 import { AERIAL_LANDING_TICK, aerialTravelFraction } from '../../pawn/aerial-dash.ts';
-import type { CombatTerrain } from '../../combat/combat-terrain.ts';
+import {
+  locomotionSpeedScale,
+  terrainRunnerPositionAfter,
+  type CombatTerrain,
+} from '../../combat/combat-terrain.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { displaceRaidRunner, raidDisplacedPosition } from '../combat/displacement.ts';
 import type { ForcedMotion } from '../../combat/attack-rule.ts';
 import { leapTravelTicks } from '../../combat/air-timing.ts';
 import { raidAirMovementAt } from './air-movement.ts';
-import { raidDirectionFromYaw, raidPointAlongDirection } from './raid-movement-input.ts';
+import { raidDirectionFromYaw } from './raid-movement-input.ts';
 import type { RaidDash, RaidRunner, RaidPoint, Runner } from '../raid-view.ts';
 import {
   RAID_HZ,
@@ -138,10 +141,21 @@ export function planRaidDash(
   from: RaidRunner,
   point: RaidPoint,
   ticks: number,
-  travel: { readonly aerialVolley?: true },
+  travel: { readonly aerialVolley?: true; readonly airSteering?: true },
   terrain?: CombatTerrain,
 ): RaidDashPlan {
   const { aerialVolley } = travel;
+  if (travel.airSteering) {
+    const duration = terrain ? raidTicksAtRate(AERIAL_LANDING_TICK, from.tickRate) : ticks;
+    const end = raidSteeringPositionAfter(from, duration, terrain);
+    return {
+      to: end,
+      end,
+      aerialVolley,
+      aerialFlightOnly: terrain ? true : undefined,
+      ticks: duration,
+    };
+  }
   if (terrain) {
     const end = terrain.bound(point);
     return {
@@ -167,23 +181,6 @@ export function planRaidDash(
   return { to, end, aerialVolley, aerialRoadAnchored };
 }
 
-/** Keep the current position and turn only the remaining airborne travel. */
-export function steerRaidAerialDash(runner: Runner) {
-  const dash = runner.dash;
-  const steering = dash?.airSteering;
-  if (!steering) return;
-  const facing = runner.yaw;
-  const strength = runner.steeringStrength;
-  if (strength === steering.strength && (!strength || facing === dash.facing)) return;
-  if (strength) dash.facing = facing;
-  steering.strength = strength;
-  steering.turn = {
-    from: { x: runner.x, z: runner.z },
-    age: dash.elapsed,
-    direction: raidDirectionFromYaw(facing),
-  };
-}
-
 function dashTravelProgress(
   dash: Pick<RaidDash, 'ticks' | 'aerialVolley' | 'aerialFlightOnly'>,
   age: number,
@@ -196,36 +193,15 @@ function dashTravelProgress(
 function raidDashPositionAt(
   dash: Pick<
     RaidDash,
-    | 'from'
-    | 'to'
-    | 'ticks'
-    | 'aerialVolley'
-    | 'aerialFlightOnly'
-    | 'aerialRoadAnchored'
-    | 'airSteering'
+    'from' | 'to' | 'ticks' | 'aerialVolley' | 'aerialFlightOnly' | 'aerialRoadAnchored'
   >,
   age: number,
   runLimitX: number,
   tickRate: number,
   terrain?: CombatTerrain,
 ): RaidPoint {
-  const { from, to, aerialVolley, aerialRoadAnchored, airSteering } = dash;
+  const { from, to, aerialVolley, aerialRoadAnchored } = dash;
   const t = dashTravelProgress(dash, age, tickRate);
-  const turn = airSteering?.turn;
-  if (airSteering && turn && age >= turn.age) {
-    if (!airSteering.strength) return turn.from;
-    const travelled =
-      airSteering.range * airSteering.strength * (t - dashTravelProgress(dash, turn.age, tickRate));
-    const point = raidPointAlongDirection(turn.from, turn.direction, travelled);
-    if (terrain) return terrain.bound(point);
-    const roadTicks = turn.direction.dz < 0 ? age - turn.age : 0;
-    return limitRaidPlacement(
-      raidGroundPointAfter(point, roadTicks, tickRate),
-      0,
-      runLimitX,
-      tickRate,
-    );
-  }
   const point = { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
   if (terrain) return terrain.bound(point);
   if (aerialVolley)
@@ -239,6 +215,28 @@ function runAxis(position: number, delta: number, low: number, high: number, rec
     position + delta,
     Math.min(low, position + recovery),
     Math.max(high, position - recovery),
+  );
+}
+function raidSteeringPositionAfter(
+  runner: RaidRunner,
+  ticks: number,
+  terrain?: CombatTerrain,
+): RaidPoint {
+  const { x, z, tickRate, steeringStrength } = runner;
+  if (!steeringStrength || !ticks) return { x, z };
+  if (terrain) return terrainRunnerPositionAfter(terrain, runner, ticks, steeringStrength);
+  const { dx, dz } = raidDirectionFromYaw(runner.yaw);
+  const movementBonus = (runner.modifiers.moveSpeedPercent ?? 0) / 100;
+  const seconds = (ticks / tickRate) * steeringStrength * locomotionSpeedScale(runner);
+  const stride = RAID_STRAFE_SPEED * (1 + movementBonus);
+  const pace = dz < 0 ? BRAKE_SPEED : RUN_SPEED;
+  const foreAft =
+    Math.abs(dz) < 1e-9 ? 0 : (pace + (pace + ROAD_SPEED) * movementBonus) * Math.abs(dz);
+  return limitRaidPlacement(
+    { x: x + dx * stride * seconds, z: z + foreAft * seconds },
+    0,
+    runner.runLimitX,
+    tickRate,
   );
 }
 /** Keep the height and downward momentum of an interrupted airborne skill. */
@@ -305,6 +303,8 @@ export function raidRunnerPositionAfter(
   )
     return { x: r.x, z: r.z };
   const { runLimitX, tickRate } = r;
+  if (r.dash?.airSteering)
+    return raidSteeringPositionAfter(r, Math.min(ticks, r.dash.ticks - r.dash.elapsed), terrain);
   if (r.dash)
     return raidDashPositionAt(
       r.dash,
@@ -325,8 +325,8 @@ export function raidRunnerPositionAfter(
     return terrain ? point : raidGroundPointAfter(point, age, tickRate);
   }
   // Keep steering intent through a stagger so held controls resume on recovery.
-  const speed = (1 - (activeSlow(r)?.percent ?? 0) / 100) * (r.hasteTicks ? 1.2 : 1);
-  if (terrain) return terrain.move(r, r.yaw, r.side * ticks * speed, tickRate);
+  if (terrain) return terrainRunnerPositionAfter(terrain, r, ticks, r.side);
+  const speed = locomotionSpeedScale(r);
   const movementBonus = (r.modifiers.moveSpeedPercent ?? 0) / 100;
   const seconds = r.respawn ? 0 : (ticks / tickRate) * speed * (1 + movementBonus);
   const stride = RAID_STRAFE_SPEED * seconds;

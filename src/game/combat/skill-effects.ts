@@ -8,6 +8,7 @@ import type {
   SkillCast,
 } from './skill-rule.ts';
 import { casterCircle, fieldCircle, type CircleArea } from './attack-area.ts';
+import { authoredTicksAtRate, secondsToTicks } from '../session/tick-time.ts';
 import type {
   AreaHit,
   AreaAttack,
@@ -78,11 +79,12 @@ export function spin(
     attack,
     apply(combat, cast) {
       const cue = combat.record(cast.skill, combat.self);
+      const duration = authoredTicksAtRate(ticks, combat.tickRate);
       combat.self.spin = {
         skill: cast.skill,
-        remaining: ticks,
-        duration: ticks,
-        interval: 15,
+        remaining: duration,
+        duration,
+        interval: secondsToTicks(0.5, combat.tickRate),
         radius: cast.radius,
         ...(options?.locksJump && { locksJump: true }),
         cancelCue: options?.cancelOnRetap ? cue : undefined,

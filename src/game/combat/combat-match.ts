@@ -76,7 +76,6 @@ import {
   planRaidDash,
   raidRunnerHeight,
   raidRunnerPositionAfter,
-  steerRaidAerialDash,
 } from '../raid/movement/runner-motion.ts';
 import {
   respawnProtected,
@@ -114,6 +113,12 @@ interface CombatObjective extends Hittable<CombatTarget>, Targetable<CombatTarge
   ): CombatPoint | undefined | null;
 }
 
+interface NpcMelee {
+  readonly reach: number;
+  readonly windupSeconds: number;
+  readonly targetHeight: number;
+}
+
 export interface CombatMatchOptions {
   readonly roster: { runners: Combatant[]; runtimes: HeroRuntime[] };
   readonly tickRate: number;
@@ -127,6 +132,7 @@ export interface CombatMatchOptions {
   readonly training?: CombatTraining;
   readonly playerAspect?: () => number;
   readonly skill?: (hero: HeroId, slot: Skill) => CombatSkillDefinition;
+  readonly npcMelee?: (runner: CombatantView) => NpcMelee | undefined;
 }
 
 export const standardAspect = 16 / 9;
@@ -149,6 +155,7 @@ export class CombatMatch {
 
   readonly #playerAspect: () => number;
   readonly #skill: NonNullable<CombatMatchOptions['skill']>;
+  readonly #npcMelee?: CombatMatchOptions['npcMelee'];
 
   readonly #combatTick: CombatTick<CombatSample, CombatInput>;
   readonly #hits: CombatHitResolution;
@@ -187,6 +194,7 @@ export class CombatMatch {
     objective,
     targets,
     training,
+    npcMelee,
     skill = (hero, slot) => heroDefinition(hero).skills[slot],
   }: CombatMatchOptions) {
     this.#terrain = terrain;
@@ -194,6 +202,7 @@ export class CombatMatch {
     this.#objective = objective;
     this.#respawn = respawn;
     this.#training = training;
+    this.#npcMelee = npcMelee;
     this.#targetSlots = targets ?? roster.runners.map((runner) => runner.slot);
     this.#combatTick = new CombatTick<CombatSample, CombatInput>(tickRate, {
       prepare: () => this.#prepareCombatTick(),
@@ -294,7 +303,7 @@ export class CombatMatch {
     r.brake = input.brake;
     r.yaw = input.yaw;
     r.steeringStrength = raidSteeringStrength(input);
-    if (r.dash?.airSteering) steerRaidAerialDash(r);
+    if (r.dash?.airSteering && r.steeringStrength) r.dash.facing = r.yaw;
     return true;
   }
   jump(slot: number, held?: boolean) {
@@ -811,9 +820,7 @@ export class CombatMatch {
       aerialFlightOnly,
       aerialRoadAnchored,
       aerialApexMetres: directionalDash?.aerialApexMetres,
-      airSteering: directionalDash?.airSteering
-        ? { range: directionalDash.range, strength: r.steeringStrength }
-        : undefined,
+      airSteering: directionalDash?.airSteering,
       takeoffHeight,
       landingCueId: cue.motionImpact === 'pending' ? cue.id : undefined,
     };
@@ -919,10 +926,16 @@ export class CombatMatch {
     }
     return point && inBasicAttackArc(r, point) ? point : undefined;
   }
-  #autoAttack(r: Combatant, aimYaw?: number) {
+  #autoAttack(r: Combatant, aimYaw?: number, npc?: NpcMelee) {
     const stats = r.stats;
     const definition = heroDefinition(r.hero);
-    let nearest = definition.basicReach(r, this.tick);
+    const reach = () => npc?.reach ?? definition.basicReach(r, this.tick);
+    let nearest = reach();
+    const targetAt = (id: DamageTarget) => {
+      const runner = npc && typeof id === 'number' ? this.#runners[id] : undefined;
+      if (npc && runner && raidRunnerHeight(runner) > npc.targetHeight) return;
+      return this.#basicTarget(r, id, aimYaw);
+    };
     let target: DamageTarget | undefined;
     let point: CombatPoint | undefined;
     const constructs = r.taunt
@@ -934,7 +947,7 @@ export class CombatMatch {
         ? [...this.#targetSlots, ...constructs]
         : this.#targetSlots;
     for (const candidate of candidates) {
-      const position = this.#basicTarget(r, candidate, aimYaw);
+      const position = targetAt(candidate);
       if (!position) continue;
       const metres = distance(r, position);
       if (metres <= nearest) {
@@ -948,22 +961,23 @@ export class CombatMatch {
     r.basic = attack?.cooldown ?? stats.cooldown;
     const basicSpeed =
       authoredTicksAtRate(heroDefinition(r.hero).stats.cooldown, this.tickRate) / r.basic;
-    const delivery = definition.basicDelivery;
-    const contactSeconds = basicContactSeconds(heroKit(r.hero), !!delivery);
+    const delivery = npc ? undefined : definition.basicDelivery;
+    const contactSeconds = npc?.windupSeconds ?? basicContactSeconds(heroKit(r.hero), !!delivery);
     const contact = Math.max(
       1,
-      Math.ceil((contactSeconds * this.tickRate * (attack?.windupScale ?? 1)) / basicSpeed),
+      Math.ceil(
+        (contactSeconds * this.tickRate * (attack?.windupScale ?? 1)) / (npc ? 1 : basicSpeed),
+      ),
     );
     const cue = this.#timeline.record(this.#contexts[r.slot]!, 'basic', point, undefined, {
-      ...(basicSpeed !== 1 && { basicSpeed }),
+      ...(!npc && basicSpeed !== 1 && { basicSpeed }),
       ...(delivery && { projectile: true }),
       basicContactSeconds: contactSeconds,
       trackedTarget: target,
     });
     this.#timeline.scheduleRelease(cue, this.tick, contact, () => {
-      const at = this.#basicTarget(r, target, aimYaw);
-      if (!at || distance(r, at) > definition.basicReach(r, this.tick) || r.blindUntil > this.tick)
-        return;
+      const at = targetAt(target);
+      if (!at || distance(r, at) > reach() || r.blindUntil > this.tick) return;
       const damage = attack?.amount ?? stats.basicAttack;
       this.#deliverAt(
         r,
@@ -1018,6 +1032,7 @@ export class CombatMatch {
   #advanceRunnerActions(previous: CombatSample, guidedSlot?: number, aimYaw?: number) {
     // Everyone moves before checking range so runner ordering cannot change who gets a hit.
     for (const r of this.#runners) {
+      const npc = this.#npcMelee?.(r);
       if (r.dash) {
         const dash = r.dash;
         if (dash.struck && previous) {
@@ -1041,7 +1056,7 @@ export class CombatMatch {
         this.#impact(r, skill, 'land', center);
       } else if (
         !r.trainingDummy &&
-        (guidedSlot === undefined || r.slot === guidedSlot) &&
+        (guidedSlot === undefined || r.slot === guidedSlot || npc) &&
         !r.respawn &&
         !isAirborne(r) &&
         !r.basic &&
@@ -1050,7 +1065,7 @@ export class CombatMatch {
         !r.spinTicks &&
         !this.#timeline.pending(r.slot)
       )
-        this.#autoAttack(r, aimYaw);
+        this.#autoAttack(r, npc ? undefined : aimYaw, npc);
       if (r.launchDuration && --r.jumping === 0) r.launchDuration = 0;
       advanceStunAndStagger(r);
       if (r.staggerGuard) r.staggerGuard--;

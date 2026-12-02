@@ -1,6 +1,7 @@
 import { actionLocked } from './crowd-control.ts';
 import type { CombatantView, Skill } from './combat-state.ts';
 import type { SkillInfo } from './skill-rule.ts';
+import { isAirborne } from './air-timing.ts';
 
 export const isSpinCancel = (runner: CombatantView, skill: Skill) =>
   runner.spin?.skill === skill && !!runner.spin.cancelCue;
@@ -10,11 +11,15 @@ export function canUseCombatSkill(runner: CombatantView, skill: Skill, rule: Ski
   if (runner.spin) return isSpinCancel(runner, skill);
   if (runner.dash)
     return runner.dash.skill === skill && rule.kind === 'pulse' && !!rule.recastDuringDash;
+  const airborne = isAirborne(runner);
+  if (rule.requiresJump) {
+    if (!airborne) return false;
+  } else if (airborne && rule.allowsAirCast !== true && !rule.allowsAirCast?.(runner)) {
+    return false;
+  }
   return (
     (!runner.cooldowns[skill] || (skill === 2 && !!runner.heroView.escapeTicks)) &&
     (!rule.available || rule.available(runner)) &&
-    (!rule.requiresJump || runner.jumping > 0) &&
-    !(rule.kind === 'leap' && runner.jumping) &&
     (skill !== 3 || rule.noRageCost || runner.rage >= 100 || !!runner.heroView.ultimateRecasts)
   );
 }

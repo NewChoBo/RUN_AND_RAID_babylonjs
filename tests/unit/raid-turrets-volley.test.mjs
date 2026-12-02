@@ -6,7 +6,7 @@ import { Deployables } from '../../src/game/combat/deployables.ts';
 import { heroCatalog } from '../../src/game/raid/heroes/hero-catalog.ts';
 import { RaidMatch, raidRunnerHeight, WAGON } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
-import { RAID_HZ, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
+import { RAID_HZ, RAID_LOCOMOTION, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { wagonContact } from '../../src/game/raid/arena/wagon.ts';
 import {
   RAID_FRONT_Z,
@@ -36,7 +36,7 @@ test('Rolling Shot moves on the selected course heading during the original flip
     start = { x: archer.x, z: archer.z };
   assert.ok(m.move(0, 1, 0));
   const aim = m.previewSkill(0, 2, null);
-  assert.equal(aim.dash.end.x, 5);
+  assert.equal(aim.dash.end.x, (aim.dash.ticks / RAID_HZ) * RAID_LOCOMOTION.strafeMetresPerSecond);
   assert.ok(Math.abs(aim.dash.end.z) < 1e-9);
   assert.ok(m.cast(0, 2));
   const releases = [],
@@ -46,7 +46,7 @@ test('Rolling Shot moves on the selected course heading during the original flip
     if (archer.heroView.airArrows.some((a) => a.tick === i)) releases.push(i);
     if (m.healthChanges.some((h) => h.tick === i && h.from === 0 && h.target === 2))
       impacts.push(i);
-    if (i <= 3) assert.deepEqual({ x: archer.x, z: archer.z }, start);
+    assert.ok(Math.abs(archer.x - start.x - (i / RAID_HZ) * RAID_LOCOMOTION.strafeMetresPerSecond) < 1e-8);
     if (i === 18) assert.ok(raidRunnerHeight(archer) > 1);
     if (i >= 36) assert.ok(raidRunnerHeight(archer) < 0.02);
   }
@@ -55,22 +55,29 @@ test('Rolling Shot moves on the selected course heading during the original flip
     impacts,
     releases.map((t) => t + 3),
   );
-  assert.deepEqual({ x: archer.x, z: archer.z }, aim.dash.end);
+  assert.ok(Math.abs(archer.x - aim.dash.end.x) < 1e-8);
+  assert.equal(archer.z, aim.dash.end.z);
   assert.equal(archer.dash, null);
   assert.equal(health - enemy.hp, 5 * raidChampionDamage(enemy.hero, 'magic', 13));
   assert.equal(far.hp, farHealth); // Jade stayed outside the flight path.
 });
-test('airborne casts inherit jump height, retreat on backward input and stop firing if interrupted', () => {
+test('Rolling Shot starts on the ground, retreats on backward input and stops firing if interrupted', () => {
   const m = arena(['longshot', 'hof', 'hammer', 'jade']),
     r = m.runners[0];
   assert.ok(m.jump(0));
   advance(m, 6);
-  const height = raidRunnerHeight(r);
+  assert.ok(raidRunnerHeight(r) > 0);
+  assert.equal(m.previewSkill(0, 2, null).status, 'unavailable');
+  assert.equal(m.cast(0, 2), false);
+  assert.equal(r.cooldowns[2], 0);
+  while (r.jumping) advance(m, 1);
+  const startZ = r.z;
   assert.ok(m.move(0, 0, 1, true));
   assert.ok(m.cast(0, 2));
-  assert.equal(raidRunnerHeight(r), height);
+  assert.equal(raidRunnerHeight(r), 0);
   advance(m, 7);
-  assert.ok(r.z < 0 && r.heroView.airArrows.length === 1);
+  assert.ok(raidRunnerHeight(r) > 0);
+  assert.ok(r.z < startZ && r.heroView.airArrows.length === 1);
   const [lastArrow] = r.heroView.airArrows;
   r.stunned = 5;
   advance(m, 12);

@@ -3,7 +3,7 @@ import { attackArea } from './attack-rule.ts';
 import { measureSkill } from './skill-range.ts';
 import { areaTargets } from './attack-area.ts';
 import { planarDistance as distance } from '../../shared/math.ts';
-import type { CombatAim, CombatPoint, CombatTarget, Skill } from './combat-state.ts';
+import type { CombatAim, CombatantView, CombatPoint, CombatTarget, Skill } from './combat-state.ts';
 import type { CombatRead } from '../heroes/hero-definition.ts';
 import type { ResolvedCast, SkillInfo } from './skill-rule.ts';
 import { isDirectionalDash } from './skill-rule.ts';
@@ -21,7 +21,12 @@ export interface SkillGeometry {
   canStandAt(point: CombatPoint): boolean;
   groundAreaActive(point: CombatPoint, radius: number): boolean;
   groundPointAfter(point: CombatPoint, ticks: number): CombatPoint;
-  dashEnd(point: CombatPoint, ticks: number, travel: { readonly aerialVolley?: true }): CombatPoint;
+  dashEnd(
+    point: CombatPoint,
+    ticks: number,
+    travel: { readonly aerialVolley?: true; readonly airSteering?: true },
+    runner: CombatantView,
+  ): CombatPoint;
 }
 
 // Prediction and execution use the same terrain geometry.
@@ -96,13 +101,11 @@ export function resolveSkill(
     immediate && area && point && radius > 0 && status === 'ready'
       ? areaTargets(combat, area, point, radius)
       : undefined;
-  const travelRange =
-    'airSteering' in rule && rule.airSteering ? range * combat.self.steeringStrength : range;
   const end =
     kind === 'direction' && direction
       ? {
-          x: combat.self.x + direction.dx * travelRange,
-          z: combat.self.z + direction.dz * travelRange,
+          x: combat.self.x + direction.dx * range,
+          z: combat.self.z + direction.dz * range,
         }
       : null;
   const resolved: ResolvedCast | null =
@@ -145,12 +148,12 @@ export function resolveSkill(
       ? {
           ticks: rule.travelTicks,
           aerialVolley: rule.aerialVolley,
-          end: end && geometry.dashEnd(end, rule.travelTicks, rule),
+          end: end && geometry.dashEnd(end, rule.travelTicks, rule, combat.self),
         }
       : movement?.kind === 'dash'
         ? {
             ticks: movement.ticks,
-            end: geometry.dashEnd(movement.point, movement.ticks, {}),
+            end: geometry.dashEnd(movement.point, movement.ticks, {}, combat.self),
           }
         : undefined,
     blinkEnd: movement?.kind === 'blink' ? movement.point : undefined,
