@@ -4,6 +4,8 @@ import {
   type CrowdControlEffect,
   type CrowdControlState,
 } from '../../combat/crowd-control.ts';
+import { CombatEffectKind } from '../../combat/effect-kind.ts';
+import { RAID_HZ, raidTicksAtRate } from '../raid-rules.ts';
 
 export {
   actionLocked,
@@ -32,6 +34,17 @@ export function applyCrowdControl(
   effects: readonly CrowdControlEffect[],
   tick: number,
   source: number | null,
+  tickRate = RAID_HZ,
 ) {
-  applyControl(target, effects, tick, source, staggerProtectionTicks);
+  const timed =
+    tickRate === RAID_HZ
+      ? effects
+      : effects.map((effect) => ({
+          ...effect,
+          ticks: raidTicksAtRate(effect.ticks, tickRate),
+          ...(effect.kind === CombatEffectKind.Slow && {
+            delay: raidTicksAtRate(effect.delay, tickRate),
+          }),
+        }));
+  applyControl(target, timed, tick, source, raidTicksAtRate(staggerProtectionTicks, tickRate));
 }

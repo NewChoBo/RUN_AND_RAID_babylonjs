@@ -8,7 +8,14 @@ import type { ForcedMotion } from '../../combat/attack-rule.ts';
 import { airHeightAfter, raidAirMovementAt, raidJumpTicks } from './air-movement.ts';
 import { raidDirectionFromYaw, raidPointAlongDirection } from './raid-movement-input.ts';
 import type { RaidDash, RaidRunner, RaidPoint, Runner } from '../raid-view.ts';
-import { RAID_HZ, raidLeapTicks, RAID_LOCOMOTION, raidRespawnTicks, WAGON } from '../raid-rules.ts';
+import {
+  RAID_HZ,
+  raidLeapTicks,
+  RAID_LOCOMOTION,
+  raidRespawnTicks,
+  raidTicksAtRate,
+  WAGON,
+} from '../raid-rules.ts';
 
 export { RAID_JUMP_TICKS } from './air-movement.ts';
 
@@ -267,7 +274,7 @@ export function applyRaidForcedMotion(r: Runner, attacker: RaidRunner, motion: F
     r.launchFromHeight = raidRunnerHeight(r);
     r.dash = r.leap = null;
     r.air = null;
-    r.jumping = r.launchDuration = motion.ticks;
+    r.jumping = r.launchDuration = raidTicksAtRate(motion.ticks, r.tickRate);
     return;
   }
   interruptRaidTravel(r, true);

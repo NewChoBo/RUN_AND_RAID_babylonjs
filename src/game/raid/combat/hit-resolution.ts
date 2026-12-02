@@ -263,7 +263,8 @@ export class RaidHitResolution {
       chargeRageFromDamage(victim, damage);
       const contributors = this.#contributors[victim.slot]!;
       if (hit.rule && !this.contexts[victim.slot]!.controlImmune()) {
-        if (control) applyCrowdControl(victim, control, tick, attacker?.slot ?? null);
+        if (control)
+          applyCrowdControl(victim, control, tick, attacker?.slot ?? null, this.#tickRate);
         if (attacker && hit.rule.forcedMotion)
           applyRaidForcedMotion(victim, attacker, hit.rule.forcedMotion);
       }

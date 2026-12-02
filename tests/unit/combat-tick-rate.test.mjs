@@ -18,6 +18,7 @@ import { raidRespawnTicks, raidRespawnProtectionTicks } from '#game/raid/raid-ru
 import { moveSurvivor } from '#game/survivors/field-movement.ts';
 import { raidSkillCooldown } from '#game/raid/heroes/hero-catalog.ts';
 import { projectileReleaseTicks, skillRecoveryTicks } from '#content/raid/balance/attack-timing.ts';
+import { applyCrowdControl, slow, stagger } from '#game/raid/combat/raid-control.ts';
 
 const rates = [30, 60, 120, 240];
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9);
@@ -30,6 +31,17 @@ test('cooldowns and measured attack frames keep their duration at higher rates',
     close(skillRecoveryTicks('kaiken', 1, rate) / rate, 38 / 30);
     assert.equal(projectileReleaseTicks('vallet', 3, 62, rate), 0);
     assert.equal(projectileReleaseTicks('vallet', 3, 63, rate), rate);
+  }
+});
+
+test('raid crowd control keeps delayed slows and stagger protection on the match clock', () => {
+  for (const rate of rates) {
+    const [runner] = new RaidMatch('hammer').runners;
+    applyCrowdControl(runner, [slow(60, 40, 15), stagger(12)], 8, 1, rate);
+    close(runner.slows[0].ticks / rate, 2);
+    close(runner.slows[0].delay / rate, 0.5);
+    close(runner.staggered / rate, 12 / 30);
+    close(runner.staggerGuard / rate, (12 + 24) / 30);
   }
 });
 

@@ -7,6 +7,7 @@ import { raidRunnerHeight } from '../movement/runner-motion.ts';
 import { areaRadius } from '../../combat/attack-area.ts';
 import { attackArea, attackWindupTicks, fieldHitDelay } from '../../combat/attack-rule.ts';
 import type { RaidAction, RaidPoint, Runner, Skill } from '../raid-view.ts';
+import { raidTicksAtRate } from '../raid-rules.ts';
 
 type RaidActionCue = Omit<
   RaidAction,
@@ -87,7 +88,10 @@ export class RaidActionTimeline {
     const target = this.#runners.find((other) => other === point);
     const rule = skill === 'basic' ? undefined : raidSkill(r.hero, skill, combat.rulesVersion);
     const attack = rule?.attack;
-    const fieldDelay = attack?.kind === 'field' ? fieldHitDelay(attack, combat.rulesVersion) : 0;
+    const fieldDelay =
+      attack?.kind === 'field'
+        ? raidTicksAtRate(fieldHitDelay(attack, combat.rulesVersion), combat.tickRate)
+        : 0;
     const castArea = attack?.kind === 'area' && attack.on === 'cast';
     const area =
       attack &&
@@ -118,7 +122,7 @@ export class RaidActionTimeline {
       ...(fieldDelay && { fieldImpactTick: tick + fieldDelay }),
       fieldTicks:
         attack?.kind === 'field' && attack.pulse
-          ? attack.pulse.intervalTicks * attack.pulse.count
+          ? raidTicksAtRate(attack.pulse.intervalTicks, combat.tickRate) * attack.pulse.count
           : undefined,
       ...detail,
       from: { x: r.x, z: r.z },

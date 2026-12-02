@@ -542,13 +542,25 @@ export class RaidMatch implements RaidView {
       record: (skill, p, phase, detail) =>
         this.#timeline.record(this.#contexts[r.slot]!, skill, p, phase, detail),
       haste: (id, ticks) => {
-        this.#runners[id]!.hasteTicks = ticks;
+        this.#runners[id]!.hasteTicks = raidTicksAtRate(ticks, this.tickRate);
       },
       strike: (id, hit, skill, designated, contact) => {
         this.#strike(r, id, r.stats.power * hit.powerScale, skill, designated, hit, contact);
       },
       placeField: (skill, point, radius, pulse) =>
-        this.#fields.place(r.slot, skill, this.tick, point, radius, pulse),
+        this.#fields.place(
+          r.slot,
+          skill,
+          this.tick,
+          point,
+          radius,
+          this.tickRate === RAID_HZ
+            ? pulse
+            : {
+                ...pulse,
+                intervalTicks: raidTicksAtRate(pulse.intervalTicks, this.tickRate),
+              },
+        ),
       dash: (skill, to, ticks, options) => this.#startDash(r, skill, to, ticks, options),
       blink: (skill, point, aim) => {
         const cue = this.#timeline.record(this.#contexts[r.slot]!, skill, aim);
@@ -624,11 +636,18 @@ export class RaidMatch implements RaidView {
       },
       heal: (id, amount) => this.#hits.heal(this.tick, r, id, amount),
       barrier: (id, amount, ticks) => {
-        this.#runners[id]!.barrier = { amount, capacity: amount, until: this.tick + ticks };
+        this.#runners[id]!.barrier = {
+          amount,
+          capacity: amount,
+          until: this.tick + raidTicksAtRate(ticks, this.tickRate),
+        };
       },
       guardControl: (id, ticks) => {
         const ally = this.#runners[id]!;
-        ally.controlGuardUntil = Math.max(ally.controlGuardUntil, this.tick + ticks);
+        ally.controlGuardUntil = Math.max(
+          ally.controlGuardUntil,
+          this.tick + raidTicksAtRate(ticks, this.tickRate),
+        );
       },
     };
   }

@@ -10,7 +10,8 @@ export class RaidFields extends ActiveFields<Skill, RaidDamageTarget, HeroCombat
     super(groundPointAfter, (participants, target, effects, tick, caster) => {
       if (typeof target !== 'number') return;
       const recipient = participants[target]!;
-      if (!recipient.controlImmune()) applyCrowdControl(recipient.self, effects, tick, caster);
+      if (!recipient.controlImmune())
+        applyCrowdControl(recipient.self, effects, tick, caster, recipient.tickRate);
     });
   }
 }
