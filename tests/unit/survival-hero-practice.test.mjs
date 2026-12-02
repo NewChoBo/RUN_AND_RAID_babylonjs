@@ -73,3 +73,15 @@ test('a ground field stays on its selected tile as the caster moves back', () =>
   assert.ok(practice.position.z < -10);
   assert.ok(practice.damage > 0);
 });
+
+test('a held jump uses the selected hero’s flight and release resumes the fall', () => {
+  const practice = new HeroPractice('hof');
+  const fuel = practice.runner.jetFuel;
+  practice.step({ ...idle, jump: 'hold' });
+  advance(practice, 30);
+  assert.ok(practice.runner.jetFuel < fuel);
+  assert.ok(practice.height > 0);
+  practice.step({ ...idle, jump: 'release' });
+  advance(practice, 60);
+  assert.equal(practice.height, 0);
+});

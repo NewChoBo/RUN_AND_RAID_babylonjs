@@ -33,6 +33,42 @@
   transform: translate(-50%, -50%);
   padding: 0.75rem 1rem;
 }
+.survival-hero-picker {
+  position: absolute;
+  inset: max(8px, var(--safe-top)) max(8px, var(--safe-right)) max(8px, var(--safe-bottom))
+    max(8px, var(--safe-left));
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  gap: 8px;
+}
+.survival-hero-picker header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.survival-hero-picker h1 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+.survival-hero-roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  align-content: start;
+  overflow: auto;
+  gap: 6px;
+}
+.survival-hero-roster button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.survival-hero-roster img {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+}
 .survival-field .touch-pad {
   height: auto;
   aspect-ratio: 1;

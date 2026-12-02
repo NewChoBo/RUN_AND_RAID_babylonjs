@@ -21,20 +21,17 @@ import {
   SURVIVAL_TICK_RATE,
   type SurvivalPosition,
 } from '#game/survivors/field-movement.ts';
-import { rollingShot } from '#game/heroes/longshot/tuning.ts';
-import { longshotSkills } from '#game/heroes/longshot/skills.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
+import type { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { raidActionTicks } from '#game/raid/movement/raid-facing.ts';
+import { createRaidEffects } from '../raid/effects/raid-effects.ts';
+import { createRaidFrozeEffects } from '../../../features/raid/characters/froze/raid-froze-effects.ts';
 import { createRaidAimGuide } from '../../../features/raid/aim/raid-aim-guide.ts';
 import { pickRaidGroundAim } from '../../../features/raid/aim/raid-ground-aim.ts';
 import {
   nearestRaidTarget,
   type RaidTargetBody,
 } from '../../../features/raid/aim/raid-target-pick.ts';
-import { PRACTICE_RAIN_RADIUS, type LongshotPractice } from '#game/survivors/longshot-practice.ts';
-import { createArrow } from '../effects/arrow.ts';
-import { createArrowRain } from '../effects/arrow-rain.ts';
-import { createDescendingArrows } from '../effects/descending-arrows.ts';
-import { raidMaterial } from '../raid/effects/raid-material.ts';
-import { raidLightMaterial } from '../raid/effects/raid-light-sprite.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
 import { RAID_RIG_SCALE, RAID_RUNNER_SCALE } from '../raid/actors/hero-appearance.ts';
 import { heroModelSource } from '../raid/actors/hero-model-source.ts';
@@ -102,7 +99,11 @@ function createTerrain(scene: Scene) {
   }
   bush.position.y = stone.position.y = -3;
 }
-export async function createSurvivalView(canvas: HTMLCanvasElement, signal: AbortSignal) {
+export async function createSurvivalView(
+  canvas: HTMLCanvasElement,
+  signal: AbortSignal,
+  hero: HeroId,
+) {
   const engine = await createRenderer(canvas, new URLSearchParams(location.search), {
     antialias: true,
   });
@@ -120,9 +121,9 @@ export async function createSurvivalView(canvas: HTMLCanvasElement, signal: Abor
     new HemisphericLight('daylight', new Vector3(-0.3, 1, -0.2), scene).intensity = 1.35;
     createTerrain(scene);
 
-    const rig = new TransformNode('longshot', scene);
+    const rig = new TransformNode(hero, scene);
     rig.scaling.setAll(RAID_RIG_SCALE * RAID_RUNNER_SCALE);
-    const source = heroModelSource('longshot');
+    const source = heroModelSource(hero);
     const model = await LoadAssetContainerAsync(source.url, scene, {
       pluginOptions: { gltf: { animationStartMode: 0 } },
     });
@@ -162,30 +163,13 @@ export async function createSurvivalView(canvas: HTMLCanvasElement, signal: Abor
     const oak = material('target frame', '#745233');
     const bullseye = material('target face', '#d5a667');
     const hit = material('target hit', '#ff7554');
-    const arrow = material('arrow trail', '#f2ecba');
-    arrow.emissiveColor = Color3.FromHexString('#b09241');
-    const rainMaterial = material('arrow rain', '#edcb74');
-    rainMaterial.alpha = 0.44;
-    const rain = MeshBuilder.CreateTorus(
-      'arrow rain',
-      { diameter: PRACTICE_RAIN_RADIUS * 2, thickness: 0.12 },
-      scene,
-    );
-    rain.material = rainMaterial;
-    rain.setEnabled(false);
     const targets: Mesh[] = [];
-    const targetBodies: RaidTargetBody[] = [];
-    const shots = new Map<number, Mesh>();
-    const arrowSource = createArrow(scene);
-    const arrowRain = createArrowRain(scene);
-    const descending = createDescendingArrows(
-      scene,
-      rollingShot.arrowFlightTicks,
-      rollingShot.plantedArrowTicks,
-      raidMaterial(scene, 'Longshot falling arrow', '#c9ff91', 0.8),
-      raidLightMaterial(scene, '#76eb42'),
-    );
-    const castingClips = { basic: 'basic', q: 'pulse', w: 'bolt', e: 'field', r: 'fury' } as const;
+    const stands: Mesh[] = [];
+    const targetBodies: RaidTargetBody[] = [{ target: 0, meshes: model.meshes }];
+    const effects = createRaidEffects(scene, undefined, undefined, (point) => point);
+    const ice = createRaidFrozeEffects(scene);
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const castingClips = ['pulse', 'bolt', 'field', 'fury'] as const;
     const identity = Matrix.Identity();
     const showAim = createRaidAimGuide(scene);
 
@@ -211,22 +195,19 @@ export async function createSurvivalView(canvas: HTMLCanvasElement, signal: Abor
       height: number,
       seconds: number,
       dt: number,
-      practice: LongshotPractice,
+      practice: HeroPractice,
     ) {
       rig.position.set(position.x, height, position.z);
       shadow.position.set(position.x, 0.015, position.z);
-      rig.rotation.y = Math.atan2(practice.facing.x, practice.facing.z);
+      rig.rotation.y = practice.facing;
       const moving = Boolean(delta.x || delta.z);
       const action = practice.action;
-      if (practice.roll) {
-        motion.seek(
-          'field',
-          (practice.tick - practice.roll.tick) / longshotSkills.e.travelTicks,
-          dt,
-        );
-      } else if (action && practice.tick - action.tick < 10) {
+      const dash = practice.runner.dash;
+      if (dash) {
+        motion.seek(castingClips[dash.skill], dash.elapsed / dash.ticks, dt);
+      } else if (action && practice.tick - action.tick < raidActionTicks(action)) {
         motion.once(
-          castingClips[action.kind],
+          action.skill === 'basic' ? 'basic' : castingClips[action.skill],
           (practice.tick - action.tick) / SURVIVAL_TICK_RATE,
           dt,
         );
@@ -234,73 +215,38 @@ export async function createSurvivalView(canvas: HTMLCanvasElement, signal: Abor
       } else if (height > 0) {
         motion.once('jump', (practice.tick - practice.jumpTick) / SURVIVAL_TICK_RATE, dt);
       } else if (moving) {
-        motion.loop('run', seconds, dt);
+        motion.loop(source.loop ?? 'run', seconds, dt);
       } else motion.loop('idle', seconds, dt);
-      practice.targets.forEach(({ point, hitTick }, index) => {
-        let face = targets[index];
+      for (const runner of practice.match.runners.slice(1)) {
+        const slot = runner.slot;
+        let face = targets[slot];
         if (!face) {
           const stand = MeshBuilder.CreateCylinder(
             'target stand',
             { height: 1.4, diameter: 0.18 },
             scene,
           );
-          stand.position.set(point.x, 0.7, point.z);
           stand.material = oak;
+          stands[slot] = stand;
           face = MeshBuilder.CreateSphere(
-            'archery target',
+            'practice target',
             { diameter: 1.25, segments: 12 },
             scene,
           );
-          face.position.set(point.x, 1.3, point.z);
           face.scaling.z = 0.42;
-          targets[index] = face;
-          targetBodies.push({ target: index, meshes: [face] });
+          targets[slot] = face;
+          targetBodies.push({ target: slot, meshes: [face] });
         }
-        face.material = practice.tick - hitTick < 6 ? hit : bullseye;
-      });
-      const vanished = new Set(shots.keys());
-      for (const shot of practice.shots) {
-        vanished.delete(shot.id);
-        let mesh = shots.get(shot.id);
-        if (!mesh) {
-          mesh = arrowSource.clone('Longshot arrow');
-          mesh.setEnabled(true);
-          const size = shot.pierce ? 1.6 : 1;
-          mesh.scaling.set(2.2 * size, size, 2.2 * size);
-          mesh.rotation.set(-Math.PI / 2, Math.atan2(shot.direction.x, shot.direction.z), 0);
-          mesh.material = arrow;
-          shots.set(shot.id, mesh);
-        }
-        mesh.position.set(shot.point.x, 1.08, shot.point.z);
+        stands[slot]!.position.set(runner.x, 0.7, runner.z);
+        face.position.set(runner.x, 1.3, runner.z);
+        face.material = practice.match.healthChanges.some(
+          ({ tick, target, amount }) => target === slot && amount < 0 && practice.tick - tick < 6,
+        )
+          ? hit
+          : bullseye;
       }
-      for (const id of vanished) {
-        shots.get(id)?.dispose();
-        shots.delete(id);
-      }
-      rain.setEnabled(Boolean(practice.rain));
-      if (practice.rain) {
-        const { point, tick } = practice.rain;
-        rain.position.set(point.x, 0.08, point.z);
-        const { intervalTicks, count } = longshotSkills.w.attack.pulse;
-        arrowRain.draw(
-          point,
-          PRACTICE_RAIN_RADIUS,
-          practice.tick - tick,
-          intervalTicks,
-          (count - 1) * intervalTicks,
-          arrow,
-        );
-      } else arrowRain.hide();
-      for (const shot of practice.descending) {
-        const land = new Vector3(shot.target.x, 0.06, shot.target.z);
-        descending.draw(
-          practice.tick - shot.tick,
-          new Vector3(shot.from.x, shot.height, shot.from.z),
-          land,
-          land,
-        );
-      }
-      descending.end();
+      effects(practice.match, 0, [source.outfitId], 0, reducedMotion.matches);
+      ice(practice.match, practice.match.runners, 0, 0, reducedMotion.matches);
       target.set(position.x, size.y * rig.scaling.y * 0.42, position.z);
       target.addToRef(cameraOffset, camera.position);
       camera.setTarget(target);

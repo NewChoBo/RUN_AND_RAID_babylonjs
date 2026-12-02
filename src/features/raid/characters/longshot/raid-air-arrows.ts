@@ -7,7 +7,7 @@ import { createDescendingArrows } from '../../../../platform/babylon/effects/des
 import { raidMaterial } from '../../../../platform/babylon/raid/effects/raid-material.ts';
 import { raidLightMaterial } from '../../../../platform/babylon/raid/effects/raid-light-sprite.ts';
 
-export function createAirArrows(scene: Scene) {
+export function createAirArrows(scene: Scene, groundPointAfter = raidGroundPointAfter) {
   const ink = raidMaterial(scene, 'Longshot falling arrow', '#c9ff91', 0.8);
   const flight = rollingShot.arrowFlightTicks;
   const planted = rollingShot.plantedArrowTicks;
@@ -43,12 +43,12 @@ export function createAirArrows(scene: Scene) {
               : new Vector3(shot.x, shot.height, shot.z);
           launch.set(shot, from);
         }
-        const ground = raidGroundPointAfter(
+        const ground = groundPointAfter(
           shot,
           Math.max(0, roadTick - shot.tick) + Math.max(0, flight - age),
         );
         const end = new Vector3(ground.x, 0.06, ground.z);
-        const impact = raidGroundPointAfter(shot, flight);
+        const impact = groundPointAfter(shot, flight);
         arrows.draw(age, from, end, new Vector3(impact.x, 0.06, impact.z), reducedMotion);
       }
     }

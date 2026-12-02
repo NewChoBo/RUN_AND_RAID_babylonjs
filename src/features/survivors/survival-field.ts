@@ -1,20 +1,21 @@
 import './survival-field.css';
 import '../raid/aim/raid-aim-pad.css';
 import { survivalText as t } from '#content/locales/survivors.ts';
+import { raidText } from '#content/locales/run-and-raid.ts';
+import { HERO_IDS, PRACTICE_HERO_IDS, heroKit } from '#game/heroes/hero-id.ts';
 import { uiText } from '#content/locales/ui.ts';
 import { SURVIVAL_TICK_RATE, type SurvivalPosition } from '#game/survivors/field-movement.ts';
 import { skillAimKind } from '#game/combat/skill-input.ts';
 import {
-  LongshotPractice,
-  PRACTICE_RAIN_RADIUS,
-  practiceCooldownSeconds,
+  createHeroPractice,
+  type HeroPractice,
   survivalSkills,
   type SurvivalSkill,
-} from '#game/survivors/longshot-practice.ts';
+} from '#game/survivors/hero-practice.ts';
 import { FixedTickStepper } from '#game/session/fixed-tick-stepper.ts';
-import { characterSkillIcon } from '#content/raid/catalogs/character-assets.ts';
+import { characterFace } from '#content/raid/catalogs/character-assets.ts';
+import { canUseRaidSkill } from '#game/raid/heroes/hero-catalog.ts';
 import { RAID_TOUCH } from '#content/raid/battle/controls.ts';
-import { longshotSkills } from '#game/heroes/longshot/skills.ts';
 import type { Skill } from '#game/raid/raid-view.ts';
 import {
   RaidAimPad,
@@ -23,6 +24,7 @@ import {
   type RaidAimInput,
 } from '../raid/aim/raid-aim-pad.ts';
 import { devicePreferences } from '../../platform/browser/device/preferences.ts';
+import { battleIconIndex, setSkillIcon } from '../raid/characters/presentation/raid-skill-icon.ts';
 import type { createSurvivalView } from '../../platform/babylon/survivors/field-view.ts';
 import { element, uiButton } from '../../ui/elements.ts';
 import {
@@ -55,6 +57,7 @@ const skillKeys = new Map<string, SurvivalSkill>([
 ]);
 const skillLabels = ['Q', 'Shift', 'E', 'R'];
 const skillSlots = ['pulse', 'bolt', 'field', 'fury'];
+const skillNameKeys = ['Pulse', 'Bolt', 'Field', 'Fury'] as const;
 const arrowDelta = new Map<string, readonly [number, number]>([
   ['ArrowLeft', [-1, 0]],
   ['ArrowRight', [1, 0]],
@@ -64,6 +67,71 @@ const arrowDelta = new Map<string, readonly [number, number]>([
 type View = Awaited<ReturnType<typeof createSurvivalView>>;
 
 export function openSurvivalField(signal: AbortSignal, exit: () => void) {
+  const picker = element('main', document.body);
+  picker.className = 'survival-field';
+  const menu = element('section', picker);
+  menu.className = 'survival-hero-picker ui-surface';
+  const heading = element('header', menu);
+  heading.append(uiButton(t('exit'), { action: exit, variant: 'compact' }));
+  element('h1', heading, t('selectHero'));
+  const roster = element('div', menu);
+  roster.className = 'survival-hero-roster';
+  const status = element('output', menu);
+  status.setAttribute('aria-live', 'polite');
+  let session: AbortController | undefined;
+  for (const hero of HERO_IDS) {
+    const button = uiButton(raidText(hero), {
+      action: async () => {
+        if (session || signal.aborted) return;
+        const controller = new AbortController();
+        session = controller;
+        roster.inert = true;
+        status.textContent = t('loading');
+        try {
+          const practice = await createHeroPractice(hero);
+          if (controller.signal.aborted) return;
+          picker.hidden = true;
+          mountField(controller.signal, exit, practice, () => {
+            controller.abort();
+            session = undefined;
+            picker.hidden = roster.inert = false;
+            status.textContent = '';
+            button.focus({ preventScroll: true });
+          });
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          console.error(error);
+          session = undefined;
+          picker.hidden = roster.inert = false;
+          status.textContent = t('error');
+        }
+      },
+    });
+    if (!PRACTICE_HERO_IDS.some((id) => id === hero)) {
+      const face = document.createElement('img');
+      face.alt = '';
+      face.loading = 'lazy';
+      face.src = characterFace(hero);
+      button.prepend(face);
+    }
+    roster.append(button);
+  }
+  signal.addEventListener(
+    'abort',
+    () => {
+      session?.abort();
+      picker.remove();
+    },
+    { once: true },
+  );
+}
+
+function mountField(
+  signal: AbortSignal,
+  exit: () => void,
+  practice: HeroPractice,
+  changeHero: () => void,
+) {
   const screen = element('main', document.body);
   screen.className = 'survival-field';
   const title = uiText('experimentOpenField');
@@ -74,7 +142,7 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
   toolbar.className = 'survival-field-toolbar ui-surface';
   const back = uiButton(t('exit'), { action: exit, variant: 'compact' });
   toolbar.append(back);
-  element('strong', toolbar, title);
+  toolbar.append(uiButton(raidText(practice.hero), { action: changeHero, variant: 'compact' }));
   element('span', toolbar, t('keyboard')).className = 'survival-field-keys';
   element('span', toolbar, t('mouse')).className = 'survival-field-keys';
   const status = element('output', screen, t('loading'));
@@ -87,11 +155,12 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
   let aimY = 0;
   let manual = false;
   let auto = true;
-  let queuedJump = false;
+  let queuedJump: boolean | 'hold' | 'release' = false;
   let queuedCast: { skill: SurvivalSkill; target?: SurvivalPosition; index?: number } | undefined;
   let view: View | undefined;
   let pointer: PointerEvent | undefined;
-  const practice = new LongshotPractice();
+  const skills = practice.definition.skills;
+  const skillName = (slot: Skill) => raidText(`${heroKit(practice.hero)}${skillNameKeys[slot]}`);
   const touch = createTouchPad(t('movement'), { shape: 'disc', analog: true }, (x, y) => {
     touchX = x;
     touchY = y;
@@ -119,62 +188,38 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
   const aimHelp = element('p', screen, t('skillAim'));
   aimHelp.className = 'survival-aim-help survival-field-keys ui-surface';
   aimHelp.hidden = true;
-  const canCast = (skill: SurvivalSkill) => practice.tick + 1 >= practice.cooldown[skill];
-
   function inspectAim(slot: Skill, input: RaidAimInput): RaidAimFeedback {
-    const skill = survivalSkills[slot];
-    const rule = longshotSkills[skill];
-    const attack = rule.attack;
+    const rule = skills[slot];
     const origin = practice.position;
-    const flight = attack.kind === 'projectile' ? attack.flight : undefined;
-    const range = rule.range ?? rule.attack.flight.reach;
-    const radius =
-      attack.kind === 'field'
-        ? PRACTICE_RAIN_RADIUS
-        : attack.kind === 'none'
-          ? attack.area.radius
-          : 0;
+    const { range } = practice.match.skillRange(0, slot);
+    const cursor = 'clientX' in input ? input : undefined;
     const placement =
-      rule.kind === 'field' && 'clientX' in input
-        ? view?.placement(input, origin, range)
+      cursor && (rule.kind === 'field' || rule.kind === 'leap')
+        ? view?.placement(cursor, origin, range)
         : undefined;
-    const picked =
-      rule.kind === 'target' && 'clientX' in input
-        ? view?.pickTarget(input, RAID_TOUCH.targetRadiusPx, (index) =>
-            practice.canTarget(index, range),
-          )
-        : undefined;
-    const target = typeof picked === 'number' ? picked : undefined;
     const direction =
       'dx' in input && (input.dx || input.dz)
         ? view?.fieldDirection(input.dx, input.dz)
         : undefined;
-    const point = direction
+    const targeted = rule.kind === 'target' || rule.kind === 'ward';
+    const picked =
+      cursor && targeted
+        ? view?.pickTarget(
+            cursor,
+            RAID_TOUCH.targetRadiusPx,
+            (index) => practice.match.previewSkill(0, slot, null, index).status === 'ready',
+          )
+        : undefined;
+    const target = typeof picked === 'number' ? picked : undefined;
+    const ground = direction
       ? { x: origin.x + direction.x * range, z: origin.z + direction.z * range }
-      : target !== undefined
-        ? (practice.targets[target]?.point ?? null)
-        : (placement?.point ?? null);
+      : rule.kind === 'direction' && cursor
+        ? view?.aimAt(cursor.clientX, cursor.clientY)
+        : placement?.point;
+    const preview = practice.match.previewSkill(0, slot, ground ?? null, target);
     return {
-      kind: rule.kind,
-      origin,
-      point,
-      range,
-      radius,
-      status: !canCast(skill)
-        ? 'unavailable'
-        : rule.kind === 'target'
-          ? target === undefined
-            ? 'needTarget'
-            : practice.canTarget(target, range)
-              ? 'ready'
-              : 'outOfRange'
-          : point
-            ? 'ready'
-            : 'needDirection',
-      distance: point ? Math.hypot(point.x - origin.x, point.z - origin.z) : null,
-      flight,
-      target,
-      targetName: target !== undefined ? 'trainingDummy' : undefined,
+      ...preview,
+      targetName: target === 0 ? practice.hero : target === undefined ? undefined : 'trainingDummy',
       limitedCursor: placement?.limitedCursor,
     };
   }
@@ -216,13 +261,14 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
   );
 
   function selectSkill(skill: SurvivalSkill) {
-    if (!view || !canCast(skill)) return;
+    if (!view) return;
     const slot = survivalSkills.indexOf(skill) as Skill;
+    if (!canUseRaidSkill(practice.runner, slot)) return;
     if (skillAim.skill === slot) return;
     skillAim.close();
-    const kind = skillAimKind(longshotSkills[skill]);
+    const kind = skillAimKind(skills[slot]);
     if (kind === 'pulse') queuedCast = { skill };
-    else skillAim.open(slot, t(skill), kind);
+    else skillAim.open(slot, skillName(slot), kind);
   }
   const automatic = uiButton(t('auto'), {
     action: () => {
@@ -239,9 +285,11 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
     () => !actions.hidden && skillAim.skill === null,
   );
   const abilityButtons = survivalSkills.map((skill, index) => {
-    const { button, art, charge: countdown, name } = createCombatSkillButton(rack, t(skill));
+    const slot = index as Skill;
+    const label = skillName(slot);
+    const { button, art, charge: countdown, name } = createCombatSkillButton(rack, label);
     name.hidden = true;
-    const kind = skillAimKind(longshotSkills[skill]);
+    const kind = skillAimKind(skills[slot]);
     const aimLabel = paintSkillAimKind(button, kind);
     const select = () => selectSkill(skill);
     gestures.bind(button, skill, {
@@ -252,16 +300,36 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
       },
     });
     button.dataset.skill = skillSlots[index];
-    button.title = t(skill) + ' · ' + aimLabel;
+    button.title = label + ' · ' + aimLabel;
     button.setAttribute('aria-label', skill.toUpperCase() + ' · ' + button.title);
-    art.hidden = false;
-    art.src = characterSkillIcon('longshot', index + 1);
+    setSkillIcon(art, practice.hero, battleIconIndex(practice.hero, slot));
     const key = element('kbd', button, skillLabels[index]);
     key.dataset.touchLabel = skill.toUpperCase();
-    return { skill, button, countdown };
+    return { slot, button, art, countdown };
   });
   const jump = uiButton(t('jump'));
   bindCombatTap(jump, () => (queuedJump = true));
+  const jet = practice.runner.jetFuel !== undefined;
+  let jumpPointer: number | undefined;
+  function releaseJump() {
+    if (jet) queuedJump = queuedJump === 'hold' ? true : 'release';
+  }
+  if (jet) {
+    jump.onpointerdown = (event) => {
+      if (event.button !== 0 || jump.disabled || jumpPointer !== undefined) return;
+      jumpPointer = event.pointerId;
+      jump.setPointerCapture(event.pointerId);
+      queuedJump = 'hold';
+    };
+    jump.onpointerup =
+      jump.onpointercancel =
+      jump.onlostpointercapture =
+        (event) => {
+          if (event.pointerId !== jumpPointer) return;
+          jumpPointer = undefined;
+          releaseJump();
+        };
+  }
   jump.classList.add('survival-field-jump', 'combat-jump-button');
   element('kbd', jump, 'Space');
   actions.append(jump);
@@ -274,6 +342,8 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
     manual = false;
     pointer = undefined;
     queuedJump = false;
+    jumpPointer = undefined;
+    if (jet) practice.match.jump(0, false);
     queuedCast = undefined;
     skillAim.close();
     gestures.end();
@@ -319,7 +389,7 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
       const skill = skillKeys.get(event.code);
       if (event.code === 'Space') {
         event.preventDefault();
-        if (!event.repeat) queuedJump = true;
+        if (!event.repeat) queuedJump = jet ? 'hold' : true;
       }
       if (skill && !event.repeat) {
         event.preventDefault();
@@ -333,6 +403,7 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
     (event) => {
       keys.delete(event.code);
       aimKeys.delete(event.code);
+      if (event.code === 'Space') releaseJump();
     },
     { signal },
   );
@@ -371,7 +442,7 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
   void import('../../platform/babylon/survivors/field-view.ts')
     .then(async ({ createSurvivalView, fieldDirection }) => {
       if (signal.aborted) return;
-      const field = await createSurvivalView(canvas, signal);
+      const field = await createSurvivalView(canvas, signal, practice.hero);
       if (signal.aborted) return;
       view = field;
       status.hidden = true;
@@ -413,22 +484,26 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
           queuedJump = false;
         });
         const delta = { x: practice.position.x - previous.x, z: practice.position.z - previous.z };
-        for (const { skill, button, countdown } of abilityButtons) {
-          const remaining = Math.max(
-            0,
-            (practice.cooldown[skill] - practice.tick) / SURVIVAL_TICK_RATE,
+        for (const { slot, button, art, countdown } of abilityButtons) {
+          const remaining = practice.runner.cooldowns[slot]! / SURVIVAL_TICK_RATE;
+          const unavailable = !canUseRaidSkill(practice.runner, slot);
+          setSkillIcon(
+            art,
+            practice.hero,
+            battleIconIndex(practice.hero, slot, practice.runner.heroView.shieldMode),
           );
-          if (button.disabled !== remaining > 0) button.disabled = remaining > 0;
+          if (button.disabled !== unavailable) button.disabled = unavailable;
           paintSkillCooldown(
             button,
             remaining > 0,
-            (360 * remaining) / practiceCooldownSeconds[skill],
+            (360 * practice.runner.cooldowns[slot]!) /
+              Math.max(1, practice.runner.cooldownDurations[slot]!),
           );
           const label = remaining ? String(Math.ceil(remaining)) : '';
           if (countdown.textContent !== label) countdown.textContent = label;
         }
         const damage = t('damage', {
-          value: practice.targets.reduce((total, target) => total + target.damage, 0),
+          value: practice.damage,
         });
         if (score.textContent !== damage) score.textContent = damage;
         skillAim.refresh();

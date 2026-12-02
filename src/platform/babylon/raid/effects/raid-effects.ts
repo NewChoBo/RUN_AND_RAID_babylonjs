@@ -106,11 +106,12 @@ export function createRaidEffects(
   scene: Scene,
   hasBladeTrail: (hero: RaidHero) => boolean = () => false,
   shoulders?: (hero: RaidHero) => DashShoulders | undefined,
+  groundPointAfter = raidGroundPointAfter,
 ) {
   const drawDashWind = createRaidDashWind(scene, shoulders);
   const drawDrizzGrasp = createDrizzGrasp(scene);
   const drawTurrets = createHofTurrets(scene);
-  const drawAirArrows = createAirArrows(scene);
+  const drawAirArrows = createAirArrows(scene, groundPointAfter);
   const drawSwiftDagger = createSwiftDaggerFx(scene);
   const fire = createFlameMaterial(scene);
   const drawIgnition = createIgnitionFx(scene, fire);
@@ -235,7 +236,7 @@ export function createRaidEffects(
       const lunge = hero === 'swift' && skill === 1 && cue.phase === 'dash';
       const arrival = cue.motionImpact === 'pending' ? undefined : cue.motionImpact;
       const impact = arrival
-        ? raidGroundPointAfter(arrival.point, Math.max(0, roadTick - arrival.tick))
+        ? groundPointAfter(arrival.point, Math.max(0, roadTick - arrival.tick))
         : undefined;
       if (
         ((hero === 'rildin' && skill === 0) || (hero === 'kali' && skill === 0) || lunge) &&
@@ -264,10 +265,10 @@ export function createRaidEffects(
       const roadMotion = cue.phase === 'dash';
       const roadAge = Math.max(0, roadTick - cue.tick);
       const afterContact = Math.max(0, roadAge - delay);
-      let from = roadMotion ? raidGroundPointAfter(cue.from, afterContact) : cue.from;
+      let from = roadMotion ? groundPointAfter(cue.from, afterContact) : cue.from;
       let to =
         roadMotion || kind === 'field' || kind === 'leap'
-          ? raidGroundPointAfter(cue.to, roadAge)
+          ? groundPointAfter(cue.to, roadAge)
           : cue.to;
       if (impact) {
         from = to = impact;
@@ -289,7 +290,7 @@ export function createRaidEffects(
             z: from.z + (runner.z - from.z) * fraction,
           };
         }
-        to = raidGroundPointAfter(cue.impactOrigin ?? slamOrigin, afterContact);
+        to = groundPointAfter(cue.impactOrigin ?? slamOrigin, afterContact);
       }
       const t = age / lifetime(cue);
       const { sigil, light } = paint(heroKit(hero), cue.visual);
