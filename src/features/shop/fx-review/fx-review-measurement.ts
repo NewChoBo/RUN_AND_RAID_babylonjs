@@ -81,7 +81,15 @@ export async function measureFxArea(
         match.step(observerSlot);
       }
     }
-    return { offset, impactDistance, range, radius, accepted, primaryDamage, probeDamage };
+    return {
+      offset,
+      impactDistance,
+      range: rule.kind === 'pulse' && !('range' in rule) ? 0 : range,
+      radius,
+      accepted,
+      primaryDamage,
+      probeDamage,
+    };
   });
 }
 
@@ -136,6 +144,7 @@ export async function measureFxSkills(hero: RaidHero, shield: boolean, distance:
       skill === 'basic'
         ? { range: raidBasicReach(player, match.tick), radius: 0 }
         : match.skillRange(0, skill);
+    const rule = skill === 'basic' ? undefined : raidSkill(hero, skill);
     const initialTick = match.tick + Number(skill === 'basic');
     const hits = new Set<RaidHealthChange>();
     const cues = new Map<number, { cue: number; release?: number; arrival?: number }>();
@@ -222,7 +231,7 @@ export async function measureFxSkills(hero: RaidHero, shield: boolean, distance:
     const contacts = [...hits];
     return {
       skill,
-      range,
+      range: rule?.kind === 'pulse' && !('range' in rule) ? 0 : range,
       radius,
       setup,
       accepted,

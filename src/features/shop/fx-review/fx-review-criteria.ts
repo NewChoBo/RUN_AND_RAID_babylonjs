@@ -50,6 +50,18 @@ export const fxAreaCases = [
     original:
       'GIF 17~21번에서 착탄 지점의 폭발이 보입니다. 같은 폭발에 맞은 두 번째 적을 식별하기 어려워 광역 피해 유무와 반경은 증적 부족입니다.',
   },
+  {
+    hero: 'hammer',
+    skill: 0,
+    label: '해머 Q · 시전자 중심 분쇄',
+    center: 'caster',
+    offsets: [2.5, 2.9, 3, 3.1, 3.5],
+    official:
+      '운영진 스킬표에는 범위 6m로 표기되어 있고, 반경인지 지름인지 명시되어 있지 않습니다.',
+    original:
+      '원작 2:05에서 Q가 쿨타임으로 바뀐 뒤 마차가 번쩍이고 해머 발밑에서 청백색 충격파가 퍼집니다. 4:42에는 근접한 주자 피격이 보입니다. 두 장면으로 실제 피해 경계를 판독하기 어려워 복각판에는 반경 3m를 잠정 적용했습니다.',
+    additionalScene: { video: '-Fh_uNWDOps', start: 125 },
+  },
 ] as const;
 
 export type FxAreaCase = (typeof fxAreaCases)[number];

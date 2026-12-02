@@ -246,6 +246,7 @@ export function mountFxReview(panel: HTMLElement) {
     [
       '스플래시·폭발 범위 사례',
       [
+        ['해머 Q · 시전자 중심 분쇄', 'hammer'],
         ['플레어 Q·W · 화염구와 화염 폭발', 'flare'],
         ['발렛 Q · 폭발탄환', 'vallet'],
       ],
@@ -726,7 +727,7 @@ export function mountFxReview(panel: HTMLElement) {
         for (const title of [
           '스킬',
           '조준·도달 거리',
-          '설정 반경',
+          '효과 반경',
           '적중',
           '방어 전 피해',
           '체력 피해',
@@ -752,6 +753,7 @@ export function mountFxReview(panel: HTMLElement) {
           element('p', areaTables, test.original);
           const source = scenes[sceneId(hero, slots[test.skill][0], shield)];
           if (source?.video) originalLink(areaTables, { video: source.video, start: source.start });
+          if ('additionalScene' in test) originalLink(areaTables, test.additionalScene);
           const published = element('p', areaTables, test.official + ' ');
           const guideLink = element('a', published, '운영진 스킬표');
           guideLink.href = originalGuide.href;

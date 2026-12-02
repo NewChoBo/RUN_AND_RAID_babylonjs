@@ -39,7 +39,7 @@ test('every original skill GIF has a comparison record', () => {
 });
 
 test('FX area samples distinguish projectile splash, caster burst and direct-only hits', async () => {
-  const [fireball, burst, explosiveRound] = await Promise.all(
+  const [fireball, burst, explosiveRound, slam] = await Promise.all(
     fxAreaCases.map((sample) => measureFxArea(sample, 3)),
   );
   assert.deepEqual(
@@ -57,6 +57,11 @@ test('FX area samples distinguish projectile splash, caster burst and direct-onl
   const outOfRange = await measureFxArea(fxAreaCases[2], 11);
   assert.ok(
     outOfRange.every(({ accepted, impactDistance }) => !accepted && impactDistance === undefined),
+  );
+  assert.ok(slam.every(({ range, radius, accepted }) => range === 0 && radius === 3 && accepted));
+  assert.deepEqual(
+    slam.map(({ probeDamage }) => probeDamage > 0),
+    [true, true, true, false, false],
   );
 });
 
