@@ -4,20 +4,13 @@ import { rollingShot } from '#game/heroes/longshot/tuning.ts';
 import type { AirArrow } from '#game/heroes/hero-definition.ts';
 import { raidGroundPointAfter } from '#game/raid/movement/runner-motion.ts';
 import { createDescendingArrows } from '../../../../platform/babylon/effects/descending-arrows.ts';
-import { raidMaterial } from '../../../../platform/babylon/raid/effects/raid-material.ts';
-import { raidLightMaterial } from '../../../../platform/babylon/raid/effects/raid-light-sprite.ts';
+import { longshotArrowPalette } from './arrow-palette.ts';
 
 export function createAirArrows(scene: Scene, groundPointAfter = raidGroundPointAfter) {
-  const ink = raidMaterial(scene, 'Longshot falling arrow', '#c9ff91', 0.8);
+  const { skill, wake } = longshotArrowPalette(scene);
   const flight = rollingShot.arrowFlightTicks;
   const planted = rollingShot.plantedArrowTicks;
-  const arrows = createDescendingArrows(
-    scene,
-    flight,
-    planted,
-    ink,
-    raidLightMaterial(scene, '#76eb42'),
-  );
+  const arrows = createDescendingArrows(scene, flight, planted, skill, wake);
   const launch = new WeakMap<AirArrow, Vector3>();
   return (
     view: CombatView,

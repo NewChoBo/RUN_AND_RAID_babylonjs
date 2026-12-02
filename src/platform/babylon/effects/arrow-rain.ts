@@ -1,50 +1,80 @@
-import type { Scene, Material } from '@babylonjs/core';
+import type { InstancedMesh, Material, Mesh, Scene } from '@babylonjs/core';
 import { createArrow } from './arrow.ts';
 
-/** Reuse one arrow mesh across the whole ground footprint for every volley. */
-export function createArrowRain(scene: Scene) {
-  const arrow = createArrow(scene);
-  const drops = Array.from({ length: 24 }, (_, i) => {
-    const a = i * Math.PI * (3 - Math.sqrt(5));
-    const distance = Math.sqrt((i + 0.5) / 24) * 0.97;
-    const mesh = arrow.createInstance('falling arrow');
-    mesh.rotation.x = -0.22;
-    mesh.scaling.set(1.35, 1.2, 1.35);
-    mesh.isPickable = false;
-    return { mesh, x: Math.cos(a) * distance, z: Math.sin(a) * distance };
-  });
-  function hide() {
-    for (const { mesh } of drops) mesh.setEnabled(false);
+const dropCount = 72;
+const lean = 0.22;
+const slope = Math.tan(lean);
+
+function rainPattern(seed: number) {
+  let state = seed >>> 0;
+  function sample() {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 0x1_0000_0000;
   }
-  hide();
+  return Array.from({ length: dropCount }, (_, index) => {
+    const bearing = sample() * Math.PI * 2;
+    const radius = Math.sqrt(sample()) * 0.97;
+    return {
+      x: Math.cos(bearing) * radius,
+      z: Math.sin(bearing) * radius,
+      landing: (index + 1.4 * sample()) / (dropCount + 1),
+      fall: 6 + 4 * sample(),
+      height: 4.6 + 2.4 * sample(),
+      linger: 2 + 3 * sample(),
+    };
+  });
+}
+
+const patterns = Array.from({ length: 12 }, (_, index) => rainPattern(index + 1));
+
+/** The rain is sampled from match time independently of damage pulses. */
+export function createArrowRain(scene: Scene, material: Material) {
+  let source: Mesh | undefined;
+  const meshes: InstancedMesh[] = [];
+
+  function hideFrom(index: number) {
+    for (let i = index; i < meshes.length; i++) meshes[i]!.setEnabled(false);
+  }
+
   return {
-    hide,
+    hide: () => hideFrom(0),
     draw(
       center: Readonly<{ x: number; z: number }>,
       radius: number,
       age: number,
-      interval: number,
-      lastHit: number,
-      material: Material,
+      duration: number,
+      castId: number,
+      reducedMotion = false,
     ) {
-      arrow.material = material;
-      for (const [i, drop] of drops.entries()) {
-        // Stagger landings by two ticks around each authority pulse. Every tip lands inside the circle.
-        const delay = (i % 5) / 2;
-        const local = age - delay;
-        const nextLanding = Math.max(0, Math.ceil((local - 2) / interval)) * interval;
-        const remaining = nextLanding - local;
-        const falling = remaining > 0;
-        const visible = nextLanding <= lastHit && remaining <= 7;
-        drop.mesh.setEnabled(visible);
-        if (!visible) continue;
-        const height = falling ? (remaining / 7) ** 2 * 4 : 0;
-        drop.mesh.position.set(
+      const pattern = patterns[castId % patterns.length]!;
+      let active = 0;
+      for (let i = 0; i < pattern.length; i++) {
+        if (reducedMotion && i % 2 === 1) continue;
+        const drop = pattern[i]!;
+        const sinceLanding = age - (1 + drop.landing * Math.max(0, duration - 2));
+        if (sinceLanding < -drop.fall || sinceLanding >= drop.linger) continue;
+        if (!source) {
+          source = createArrow(scene);
+          source.material = material;
+        }
+        let mesh = meshes[active];
+        if (!mesh) {
+          mesh = source.createInstance('falling arrow');
+          mesh.rotation.x = -lean;
+          mesh.isPickable = false;
+          meshes.push(mesh);
+        }
+        active++;
+        const progress = 1 + Math.min(0, sinceLanding) / drop.fall;
+        const height = drop.height * (1 - progress ** 2);
+        mesh.position.set(
           center.x + drop.x * radius,
-          0.09 + height,
-          center.z + drop.z * radius - height * 0.22,
+          0.06 + height,
+          center.z + drop.z * radius - height * slope,
         );
+        mesh.setEnabled(true);
       }
+      hideFrom(active);
     },
   };
 }

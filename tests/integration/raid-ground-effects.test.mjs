@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { NullEngine, Scene, Vector3 } from '@babylonjs/core';
+import { NullEngine, Scene, StandardMaterial, Vector3 } from '@babylonjs/core';
 import { RaidMatch, raidRespawnTicks, raidRoadTravel } from '../../src/game/raid/raid-match.ts';
 import { createRaidCounterVisual } from '../../src/platform/babylon/raid/arena/raid-counter-visual.ts';
 import {
@@ -11,6 +11,8 @@ import {
 import { RAID_LIGHTNING } from '../../src/content/raid/arena/boss-lightning.ts';
 import { RAID_LEAP_TICKS } from '../../src/game/raid/raid-rules.ts';
 import { createRaidEffects } from '../../src/platform/babylon/raid/effects/raid-effects.ts';
+import { HeroPractice } from '../../src/game/survivors/hero-practice.ts';
+import { createArrowRain } from '../../src/platform/babylon/effects/arrow-rain.ts';
 
 test('an incoming orb keeps its shape at first contact, then its pooled mesh switches to the next skill', (t) => {
   const engine = new NullEngine();
@@ -103,46 +105,56 @@ test('blade waves reuse meshes, keep their contact width and switch between hori
   assert.equal(scene.meshes.filter((m) => m.name === 'sword wave').length, 3);
 });
 
-test('Longshot renders seven arrowheads along their shots and rains arrows across the damaging road circle', (t) => {
+test('Longshot uses the same skill arrow ink and scatters rain landings across the road circle', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine),
     draw = createRaidEffects(scene),
     match = new RaidMatch('longshot');
   const point = { x: 2, z: 3 };
+  for (const runner of match.runners) runner.basic = 1000;
   assert.ok(match.cast(0, 0, { dx: 1, dz: 0 }));
   assert.ok(match.cast(0, 1, point));
   const radius = match.skillRange(0, 1).radius;
   draw(match, 0);
   const shots = scene.meshes.filter((m) => m.name === 'raid flying arrow' && m.isEnabled());
   assert.equal(shots.length, 7);
+  const skillInk = shots[0].material;
   for (const [i, shot] of shots.entries()) {
+    assert.equal(shot.material, skillInk);
     const d = Vector3.TransformNormal(Vector3.Down(), shot.computeWorldMatrix(true));
     assert.ok(Math.hypot(d.x - match.projectiles[i].dx, d.z - match.projectiles[i].dz) < 1e-6);
   }
+  const landed = new Set();
+  const landingTicks = new Set();
+  const distances = [];
   for (let i = 0; i <= 45; i++) {
     draw(match, 0);
-    if (i % 15 === 0) {
-      const ring = scene.meshes.find(
-        (m) =>
-          m.name === 'raid impact rim' &&
-          m.material?.name === 'longshot impact light' &&
-          m.isEnabled(),
-      );
-      const drops = scene.meshes.filter((m) => m.name === 'falling arrow' && m.isEnabled());
-      assert.equal(drops.length, 24);
-      assert.equal(ring.scaling.x, radius);
-      const distances = drops.map(({ position: p }) =>
-        Math.hypot(p.x - point.x, p.z + raidRoadTravel(i) + (p.y - 0.09) * 0.22 - point.z),
-      );
-      assert.ok(
-        Math.max(...distances) <= radius &&
-          Math.max(...distances) > radius * 0.9 &&
-          Math.min(...distances) < radius * 0.2,
-      );
+    const ring = scene.meshes.find(
+      (m) =>
+        m.name === 'raid impact rim' &&
+        m.material?.name === 'longshot impact light' &&
+        m.isEnabled(),
+    );
+    const drops = scene.meshes.filter((m) => m.name === 'falling arrow' && m.isEnabled());
+    assert.ok(drops.length > 0);
+    assert.equal(ring.scaling.x, radius);
+    for (const drop of drops) {
+      assert.equal(drop.material, skillInk);
+      const p = drop.position;
+      const height = p.y - 0.06;
+      const z = p.z + raidRoadTravel(i) + height * Math.tan(0.22);
+      distances.push(Math.hypot(p.x - point.x, z - point.z));
+      if (height > 1e-8) continue;
+      const location = [p.x, z].map((axis) => axis.toFixed(5)).join(',');
+      if (!landed.has(location)) landingTicks.add(i);
+      landed.add(location);
     }
     match.step();
   }
+  assert.ok(landingTicks.size >= 30);
+  assert.ok(Math.max(...distances) <= radius && Math.max(...distances) > radius * 0.9);
+  assert.ok(Math.min(...distances) < radius * 0.2);
   while (match.tick < 49) match.step();
   draw(match, 0);
   assert.ok(
@@ -150,6 +162,48 @@ test('Longshot renders seven arrowheads along their shots and rains arrows acros
       .filter((m) => m.name === 'falling arrow' || m.name === 'raid flying arrow')
       .every((m) => !m.isEnabled()),
   );
+});
+
+test('arrow rain picks a precomputed layout per cast and reproduces it after seeking', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const rain = createArrowRain(scene, new StandardMaterial('arrow rain', scene));
+  const center = { x: 2, z: 3 };
+  function snapshot(castId) {
+    rain.draw(center, 6, 12, 45, castId);
+    return scene.meshes
+      .filter((mesh) => mesh.name === 'falling arrow' && mesh.isEnabled())
+      .map((mesh) => mesh.position.asArray());
+  }
+  const first = snapshot(3);
+  assert.ok(first.length > 0);
+  assert.notDeepEqual(snapshot(4), first);
+  assert.deepEqual(snapshot(3), first);
+});
+
+test('Longshot basic attacks use a nonemissive arrow and Rolling Shot keeps the skill palette', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const practice = new HeroPractice('longshot');
+  const input = { move: { x: 0, z: 0 }, jump: false, auto: true, shoot: false };
+  practice.step(input);
+  draw(practice.match, 0);
+  const basic = scene.getMeshByName('Longshot basic arrow');
+  assert.ok(basic?.isEnabled());
+  assert.equal(basic.material.emissiveColor.toHexString(), '#000000');
+  assert.ok(scene.meshes.every((mesh) => mesh.name !== 'Longshot arrow wake' || !mesh.isEnabled()));
+
+  const dash = new RaidMatch('longshot');
+  assert.ok(dash.cast(0, 2));
+  for (let i = 0; i < 9; i++) dash.step();
+  draw(dash, 0);
+  const skill = scene.getMeshByName('descending arrow');
+  assert.ok(skill?.isEnabled());
+  assert.equal(skill.material.name, 'Longshot skill arrow');
+  assert.equal(skill.getTotalVertices(), basic.getTotalVertices());
 });
 
 test('Ignite flames travel with the marked runner and clear on expiry', (t) => {

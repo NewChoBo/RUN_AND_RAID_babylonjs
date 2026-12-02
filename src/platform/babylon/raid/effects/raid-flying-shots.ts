@@ -3,7 +3,9 @@ import {
   Color3,
   FresnelParameters,
   MeshBuilder,
+  Quaternion,
   StandardMaterial,
+  Vector3,
   type Mesh,
   type Scene,
 } from '@babylonjs/core';
@@ -16,6 +18,7 @@ import { createArrow } from '../../effects/arrow.ts';
 import { createFlyingBlade } from './raid-blade-wave.ts';
 import { createDrizzHand } from '../../../../features/raid/characters/drizz/raid-drizz-hand.ts';
 import { createDrizzMist } from '../../../../features/raid/characters/drizz/raid-drizz-mist.ts';
+import { longshotArrowPalette } from '../../../../features/raid/characters/longshot/arrow-palette.ts';
 import { createFlightLights } from './raid-flight-lights.ts';
 import { raidLightMaterial } from './raid-light-sprite.ts';
 import { raidMaterial } from './raid-material.ts';
@@ -38,8 +41,12 @@ export function createFlyingShots(
   light: (kit: HeroKit, skill: Skill) => StandardMaterial,
 ) {
   const bodies: Mesh[] = [],
-    arrows: Mesh[] = [];
+    arrows: Mesh[] = [],
+    basics: Mesh[] = [];
   const lights = createFlightLights(scene, 'orb flight light');
+  const arrowWake = createFlightLights(scene, 'Longshot arrow wake');
+  const down = Vector3.Down();
+  const direction = new Vector3();
   const handMist = createDrizzMist(scene, 'Drizz flying hand mist');
   const waves: ReturnType<typeof createFlyingBlade>[] = [];
   const hands: ReturnType<typeof createDrizzHand>[] = [];
@@ -51,11 +58,38 @@ export function createFlyingShots(
   return (view: CombatView, subtick: number, reducedMotion = false) => {
     let bodyCount = 0,
       arrowCount = 0,
+      basicCount = 0,
       waveCount = 0,
       handCount = 0;
     const active = view.projectiles,
       ended = view.endedProjectiles;
     const now = view.tick + subtick;
+    for (const cue of view.actions) {
+      if (cue.hero !== 'longshot' || cue.skill !== 'basic') continue;
+      if (cue.cancelledAt !== undefined && cue.cancelledAt <= now) continue;
+      const age = now - (cue.releaseTick ?? cue.tick);
+      const dx = cue.to.x - cue.from.x;
+      const dy = cue.toY - cue.fromY;
+      const dz = cue.to.z - cue.from.z;
+      const range = Math.hypot(dx, dy, dz);
+      const flight = Math.min(8, Math.max(3, range / 1.5));
+      if (age < 0 || age >= flight || !range) continue;
+      arrowSource ??= createArrow(scene);
+      const arrow = (basics[basicCount++] ??= arrowSource.clone('Longshot basic arrow'));
+      const travel = age / flight;
+      arrow.material = longshotArrowPalette(scene).basic;
+      arrow.position.set(
+        cue.from.x + dx * travel,
+        cue.fromY + dy * travel,
+        cue.from.z + dz * travel,
+      );
+      Quaternion.FromUnitVectorsToRef(
+        down,
+        direction.set(dx, dy, dz).scaleInPlace(1 / range),
+        (arrow.rotationQuaternion ??= Quaternion.Identity()),
+      );
+      arrow.setEnabled(true);
+    }
     for (const shot of view.homingShots) {
       if (shot.hero !== 'vallet' || shot.skill !== 0 || shot.impactTick !== null) continue;
       const { x, z, height } = raidHomingShotPosition(shot, view.runners, view.tick, subtick);
@@ -112,12 +146,21 @@ export function createFlyingShots(
         arrowSource ??= createArrow(scene);
         const arrow = (arrows[arrowCount++] ??= arrowSource.clone('raid flying arrow'));
         arrow.setEnabled(true);
-        arrow.material = light(kit, p.skill);
+        const palette =
+          kit === 'longshot' && p.skill === 0 ? longshotArrowPalette(scene) : undefined;
+        arrow.material = palette?.skill ?? light(kit, p.skill);
         arrow.position.set(x, 0.95, z);
         arrow.rotation.set(-Math.PI / 2, yaw, 0);
         // Keep the shaft and arrowhead readable when the point is facing the chase camera.
         const size = p.skill === 3 ? 1.6 : 1;
-        arrow.scaling.set(2.2 * size, size, 2.2 * size);
+        if (palette) {
+          arrow.scaling.setAll(size);
+          if (!reducedMotion && p.remaining > 0) {
+            const trail = Math.min(0.7, p.attack.flight.reach - p.remaining + advance);
+            if (trail > 0)
+              arrowWake.draw(x - p.dx * trail, 0.95, z - p.dz * trail, 0.48, 0.65, palette.wake);
+          }
+        } else arrow.scaling.set(2.2 * size, size, 2.2 * size);
         continue;
       }
       if (form === 'hand') {
@@ -186,9 +229,11 @@ export function createFlyingShots(
       }
     }
     lights.end();
+    arrowWake.end();
     handMist.end();
     for (let i = bodyCount; i < bodies.length; i++) bodies[i]!.setEnabled(false);
     for (let i = arrowCount; i < arrows.length; i++) arrows[i]!.setEnabled(false);
+    for (let i = basicCount; i < basics.length; i++) basics[i]!.setEnabled(false);
     for (let i = waveCount; i < waves.length; i++) waves[i]!.hide();
     for (let i = handCount; i < hands.length; i++) hands[i]!.hide();
   };
