@@ -53,7 +53,7 @@ interface ModeSession<Command, View, Event, Result> {
 
 ## 스킬 습득, 장착, 발동
 
-스킬 정의는 고유 ID·조준 유형·효과를 가진다. 프로필은 배운 스킬과 등급을, 장착 구성은 슬롯별 스킬 ID를 보관한다. 현재 Q·W·E·R 기반의 파일·콘텐츠·명령은 마차전 어댑터에서 기존 슬롯 순서로 연결한다. 공용 스킬의 데이터와 실행 방식은 탑재할 스킬부터 옮긴다. [영웅 정의](../../src/game/raid/heroes/hero-definition.ts) · [조준과 공격 유형](../../src/game/raid/skills/skill-rule.ts) · [기존 명령](../../src/game/raid/session/raid-command.ts)
+스킬 정의는 조준 유형과 공격 효과를 선언한다. 공용 실행기는 해석된 시전을 받아 해당 모드가 제공한 투사체 발사·설치·이동·피격 함수를 호출한다. 마차전은 조준 좌표, 유효 표적, 부활 보호, 마차 차체와의 충돌을 계산한다. RPG의 습득 스킬과 등급은 프로필에, 슬롯별 스킬 ID는 장착 구성에 둔다. [영웅 정의](../../src/game/heroes/hero-definition.ts) · [공용 스킬 실행기](../../src/game/combat/skill-execution.ts) · [마차전 조준](../../src/game/raid/skills/skill-targeting.ts)
 
 조준 유형과 발동 동작을 각각 정의한다. 투사체, 지상 돌진, 공중 연사는 각자의 필수 값을 갖는다. 돌진 중 재시전, 아군 지원, 대상까지의 돌진과 순간이동도 별도 계약으로 표현한다. 롱샷 Q는 방향 지정 투사체, W는 지점 장판, E는 공중 연사, R은 대상 지정 관통 투사체다. 캐릭터 고유 동작은 발동 시점에 맞춰 시전·틱·적중 훅에 연결한다.
 

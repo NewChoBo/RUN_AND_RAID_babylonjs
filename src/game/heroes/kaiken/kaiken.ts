@@ -7,16 +7,16 @@ import {
   moonPassive,
   swordWaveHit,
 } from './tuning.ts';
-import { defineHero } from '../../raid/heroes/hero-definition.ts';
+import { defineHero } from '../hero-definition.ts';
 import {
   raidDirectionFromYaw,
   raidPointAlongDirection,
 } from '../../raid/movement/raid-movement-input.ts';
 
-import { projectile, spin } from '../../raid/skills/skill-effects.ts';
-import type { HeroCombat, HeroEvents, Hit } from '../../raid/heroes/hero-definition.ts';
+import { projectile, spin } from '../../combat/skill-effects.ts';
+import type { HeroCombat, HeroEvents, Hit } from '../hero-definition.ts';
 import type { RaidPoint } from '../../raid/raid-view.ts';
-import type { AreaAttack } from '../../raid/skills/attack-rule.ts';
+import type { AreaAttack } from '../../combat/attack-rule.ts';
 const fullMoonHit = {
   kind: 'area',
   on: 'dashEnd',
@@ -75,7 +75,7 @@ export const kaiken = defineHero(stats, () => new Kaiken(), [
     kind: 'pulse',
     range: fullMoon.range,
     steeringCast: true,
-    travelFrame: 'wagon',
+    travelFrame: 'formation',
     recastDuringDash: true,
     attack: fullMoonHit,
     apply(combat, cast) {

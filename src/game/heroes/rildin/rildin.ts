@@ -5,7 +5,7 @@ import {
   type CombatRead,
   type HeroCombat,
   type HeroEvents,
-} from '../../raid/heroes/hero-definition.ts';
+} from '../hero-definition.ts';
 import type { RaidRunner, Skill } from '../../raid/raid-view.ts';
 import { RAID_HZ } from '../../raid/raid-rules.ts';
 import {
@@ -14,7 +14,7 @@ import {
 } from '../../raid/movement/raid-movement-input.ts';
 import { RAID_BASIC_HALF_ANGLE } from '../../raid/movement/raid-sight.ts';
 
-import { noAttack, type AreaAttack } from '../../raid/skills/attack-rule.ts';
+import { noAttack, type AreaAttack } from '../../combat/attack-rule.ts';
 import { stun } from '../../raid/combat/raid-control.ts';
 
 function swordReachBonus(runner: RaidRunner, tick: number) {

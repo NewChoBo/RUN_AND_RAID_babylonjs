@@ -1,9 +1,9 @@
-import { defineHero, type HeroCombat, type HeroEvents } from '../../raid/heroes/hero-definition.ts';
+import { defineHero, type HeroCombat, type HeroEvents } from '../hero-definition.ts';
 import { chartStats } from '#content/raid/balance/base-stats.ts';
 import { RAID_HZ } from '../../raid/raid-rules.ts';
-import type { SkillCast } from '../../raid/skills/skill-rule.ts';
-import { shot } from '../../raid/heroes/archive-skills.ts';
-import type { HomingAttack } from '../../raid/skills/attack-rule.ts';
+import type { SkillCast } from '../../combat/skill-rule.ts';
+import { shot } from '../archive-skills.ts';
+import type { HomingAttack } from '../../combat/attack-rule.ts';
 
 function basicInterval(base: number, stacks: number) {
   return Math.ceil(base / (1 + 0.3 * stacks));

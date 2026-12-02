@@ -1,6 +1,6 @@
 import type { HeroCombat } from '../heroes/hero-definition.ts';
-import type { RaidPoint, RaidTarget, Skill } from '../raid-view.ts';
-import { distance } from '../raid-rules.ts';
+import type { RaidPoint, RaidTarget, Skill } from '../raid/raid-view.ts';
+import { planarDistance } from '../../shared/math.ts';
 import type { AreaAttack, SkillAttack } from './attack-rule.ts';
 import { fieldHitDelay } from './attack-rule.ts';
 import { areaTargets, areaRadius } from './attack-area.ts';
@@ -28,7 +28,7 @@ export function triggerAttack(
     target !== undefined
   ) {
     const point = combat.position(target, center);
-    if (point && distance(center, point) <= attack.contactRange)
+    if (point && planarDistance(center, point) <= attack.contactRange)
       combat.strike(target, attack.hit, skill, true);
   }
 }

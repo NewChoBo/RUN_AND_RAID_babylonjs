@@ -1,7 +1,7 @@
-import type { RaidHeroDefinition } from '../raid/heroes/hero-definition.ts';
+import type { HeroDefinition } from './hero-definition.ts';
 import { heroKit, type HeroId, type HeroKit } from './hero-id.ts';
 
-const kitLoaders: { [K in HeroKit]: () => Promise<Record<K, RaidHeroDefinition>> } = {
+const kitLoaders: { [K in HeroKit]: () => Promise<Record<K, HeroDefinition>> } = {
   hammer: () => import('./hammer/hammer.ts'),
   abyss: () => import('./abyss/abyss.ts'),
   longshot: () => import('./longshot/longshot.ts'),
@@ -28,7 +28,7 @@ async function loadKit<K extends HeroKit>(kit: K) {
   return (await kitLoaders[kit]())[kit];
 }
 
-export async function loadHeroDefinition(hero: HeroId): Promise<RaidHeroDefinition> {
+export async function loadHeroDefinition(hero: HeroId): Promise<HeroDefinition> {
   return hero === 'dwight'
     ? (await import('./abyss/abyss.ts')).archiveAbyss
     : loadKit(heroKit(hero));

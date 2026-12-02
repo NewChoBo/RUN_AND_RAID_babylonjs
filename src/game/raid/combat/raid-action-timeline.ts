@@ -2,10 +2,10 @@ import { raidAttackEffect } from '#content/raid/balance/attack-effects.ts';
 import type { RaidSoundId } from '#content/raid/battle/sound-assets.ts';
 import { actionLocked } from './raid-control.ts';
 import { raidSkill } from '../heroes/hero-catalog.ts';
-import type { HeroCombat, RaidHeroRuntime } from '../heroes/hero-definition.ts';
+import type { HeroCombat, HeroRuntime } from '../../heroes/hero-definition.ts';
 import { raidRunnerHeight } from '../movement/runner-motion.ts';
-import { areaRadius } from '../skills/attack-area.ts';
-import { attackArea, fieldHitDelay } from '../skills/attack-rule.ts';
+import { areaRadius } from '../../combat/attack-area.ts';
+import { attackArea, fieldHitDelay } from '../../combat/attack-rule.ts';
 import type { RaidAction, RaidPoint, Runner, Skill } from '../raid-view.ts';
 
 type RaidActionCue = Omit<
@@ -33,9 +33,9 @@ export class RaidActionTimeline {
   readonly #actions: RaidActionCue[] = [];
   readonly #charging = new Map<number, ScheduledRelease>();
   readonly #runners: readonly Runner[];
-  readonly #heroes: readonly RaidHeroRuntime[];
+  readonly #heroes: readonly HeroRuntime[];
 
-  constructor(runners: readonly Runner[], heroes: readonly RaidHeroRuntime[]) {
+  constructor(runners: readonly Runner[], heroes: readonly HeroRuntime[]) {
     this.#runners = runners;
     this.#heroes = heroes;
   }

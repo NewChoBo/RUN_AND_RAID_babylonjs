@@ -1,10 +1,10 @@
 import { freesiaStats } from '#content/raid/balance/base-stats.ts';
-import { defineHero, type HeroCombat, type HeroEvents } from '../../raid/heroes/hero-definition.ts';
+import { defineHero, type HeroCombat, type HeroEvents } from '../hero-definition.ts';
 import { RAID_HZ } from '../../raid/raid-rules.ts';
-import type { SkillCast } from '../../raid/skills/skill-rule.ts';
+import type { SkillCast } from '../../combat/skill-rule.ts';
 import { blind, slow } from '../../raid/combat/raid-control.ts';
 import type { RaidPoint, Skill } from '../../raid/raid-view.ts';
-import { field, bolt } from '../../raid/skills/skill-effects.ts';
+import { field, bolt } from '../../combat/skill-effects.ts';
 
 const flowerGrace = { magicResistancePerPower: 0.25 } as const;
 type PlantedEffect = RaidPoint & { skill: Skill; tick: number };

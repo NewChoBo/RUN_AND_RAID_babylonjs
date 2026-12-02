@@ -1,12 +1,7 @@
 import { stats, rollingShot } from './tuning.ts';
 import { longshotSkills } from './skills.ts';
 import { LONGSHOT_TARGETED_SHOT_VERSION } from '../../raid/raid-version.ts';
-import {
-  defineHero,
-  type AirArrow,
-  type Hit,
-  type HeroCombat,
-} from '../../raid/heroes/hero-definition.ts';
+import { defineHero, type AirArrow, type Hit, type HeroCombat } from '../hero-definition.ts';
 const volleyFrames: readonly number[] = rollingShot.volleyFrames;
 
 class RollingShot {

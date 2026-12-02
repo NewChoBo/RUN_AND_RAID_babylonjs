@@ -4,13 +4,13 @@ import { raidAdjustedBasicStats } from '#content/raid/balance/base-stats.ts';
 import type { RaidEquipmentModifiers } from '#content/raid/draft/equipment.ts';
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import { actionLocked } from '../combat/raid-control.ts';
-import type { RaidHeroDefinition, HeroStats } from './hero-definition.ts';
+import type { HeroDefinition, HeroStats } from '../../heroes/hero-definition.ts';
 import type { RaidHero } from './hero-id.ts';
 import { loadHeroDefinition } from '../../heroes/hero-kit-loader.ts';
 import type { Skill, RaidRunner } from '../raid-view.ts';
 import { skillAimKind } from '../../combat/skill-input.ts';
 import { RAID_RULES_VERSION } from '../raid-version.ts';
-export const heroCatalog: Partial<Record<RaidHero, RaidHeroDefinition>> = {};
+export const heroCatalog: Partial<Record<RaidHero, HeroDefinition>> = {};
 export const HEROES: Partial<Record<RaidHero, HeroStats>> = {};
 
 /** Resolve definitions before constructing a match. Each match still creates its own hero state. */
@@ -25,7 +25,7 @@ export async function loadRaidHeroes(heroes: readonly RaidHero[]) {
   );
 }
 
-export function raidHeroDefinition(hero: RaidHero): RaidHeroDefinition {
+export function raidHeroDefinition(hero: RaidHero): HeroDefinition {
   const definition = heroCatalog[hero];
   if (!definition) throw new Error('Raid hero is not loaded: ' + hero);
   return definition;

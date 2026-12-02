@@ -1,6 +1,7 @@
 import type { PawnPosition } from '../pawn/pawn.ts';
 import type { CrowdControlEffect } from './crowd-control.ts';
 import type { CombatEffectKind } from './effect-kind.ts';
+import type { AttackArea, CircleArea } from './attack-area.ts';
 
 export type ForcedMotion =
   | { readonly kind: typeof CombatEffectKind.KnockUp; readonly ticks: number }
@@ -60,4 +61,79 @@ export interface FieldPulse {
   readonly intervalTicks: number;
   readonly count: number;
   readonly effect: FieldEffect;
+}
+
+export interface AreaHit {
+  readonly area: AttackArea;
+  readonly hit: HitRule;
+}
+export interface DirectAttack {
+  readonly kind: 'direct';
+  readonly on: 'cast';
+  readonly hit: HitRule;
+  readonly splash?: AreaHit;
+}
+export interface DashStrike {
+  readonly kind: 'direct';
+  readonly on: 'dashEnd';
+  readonly contactRange: number;
+  readonly hit: HitRule;
+}
+export interface DashPathAttack {
+  readonly kind: 'dashPath';
+  readonly halfWidth: number;
+  readonly hit: HitRule;
+}
+export type AreaTrigger = 'cast' | 'land' | 'spinPulse' | 'counter' | 'dashEnd';
+export interface AreaAttack<T extends AreaTrigger = AreaTrigger> extends AreaHit {
+  readonly kind: 'area';
+  readonly on: T;
+}
+/** A designated target is locked at cast time. Other bodies cannot intercept this shot. */
+export interface HomingAttack {
+  readonly kind: 'homing';
+  readonly speed: number;
+  readonly hit: HitRule;
+  readonly splash?: AreaHit;
+  readonly windupTicks?: number;
+}
+export interface FieldAttack {
+  readonly kind: 'field';
+  readonly area: CircleArea;
+  readonly hit?: HitRule;
+  readonly hitDelay?: { readonly sinceRulesVersion: number; readonly ticks: number };
+  readonly pulse?: FieldPulse;
+}
+export function fieldHitDelay(attack: FieldAttack, rulesVersion: number) {
+  const delay = attack.hitDelay;
+  return delay && rulesVersion >= delay.sinceRulesVersion ? delay.ticks : 0;
+}
+export interface NonAttacking {
+  readonly kind: 'none';
+  readonly area?: CircleArea;
+}
+export type SkillAttack =
+  | NonAttacking
+  | DirectAttack
+  | DashStrike
+  | DashPathAttack
+  | AreaAttack
+  | ProjectileAttack
+  | HomingAttack
+  | FieldAttack;
+export const noAttack: NonAttacking = { kind: 'none' };
+
+export function attackArea(attack: SkillAttack) {
+  switch (attack.kind) {
+    case 'area':
+    case 'field':
+    case 'none':
+      return attack.area;
+    case 'homing':
+      return attack.splash?.area;
+    case 'direct':
+      return attack.on === 'cast' ? attack.splash?.area : undefined;
+    default:
+      return undefined;
+  }
 }

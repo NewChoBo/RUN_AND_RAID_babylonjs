@@ -1,5 +1,5 @@
 import { chartStats } from '#content/raid/balance/base-stats.ts';
-import type { HeroStats } from '../../raid/heroes/hero-definition.ts';
+import type { HeroStats } from '../hero-definition.ts';
 
 export const hammerTuning = {
   stats: { ...chartStats.hammer, power: 12, radius: 6 } satisfies HeroStats,

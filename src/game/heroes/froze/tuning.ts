@@ -1,5 +1,5 @@
 import { chartStats } from '#content/raid/balance/base-stats.ts';
-import type { HeroStats } from '../../raid/heroes/hero-definition.ts';
+import type { HeroStats } from '../hero-definition.ts';
 import { RAID_HZ } from '../../raid/raid-rules.ts';
 
 type SkillRanks = readonly [number, number, number, number];

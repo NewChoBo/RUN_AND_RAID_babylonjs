@@ -3,9 +3,9 @@ import { grasp, stats } from './tuning.ts';
 import { actionLocked, slow } from '../../raid/combat/raid-control.ts';
 import { RaidEffectKind } from '../../raid/combat/raid-effect-kind.ts';
 import { distance } from '../../raid/raid-rules.ts';
-import { shot } from '../../raid/heroes/archive-skills.ts';
-import { projectile, sweep } from '../../raid/skills/skill-effects.ts';
-import { defineHero, type HeroEvents } from '../../raid/heroes/hero-definition.ts';
+import { shot } from '../archive-skills.ts';
+import { projectile, sweep } from '../../combat/skill-effects.ts';
+import { defineHero, type HeroEvents } from '../hero-definition.ts';
 
 const darkHand: HeroEvents = {
   releaseSounds: { basic: 'void', q: 'void', w: 'hammer', e: 'hammer', r: 'hammer' },

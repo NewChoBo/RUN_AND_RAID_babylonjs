@@ -1,4 +1,3 @@
-import { RAID_SKILL_RANGE } from '../raid-rules.ts';
 import type { HeroCombat } from '../heroes/hero-definition.ts';
 import type {
   EnemyTargetSkill,
@@ -37,7 +36,7 @@ export function field(
 ): GroundSkill<FieldAttack> & SkillBehavior<unknown, 'field'> {
   return {
     kind: 'field',
-    range: RAID_SKILL_RANGE.field,
+    range: 15,
     attack: { kind: 'field', area, hit, pulse },
     apply(combat, cast) {
       combat.record(cast.skill, cast.point, 'ground');
@@ -54,7 +53,7 @@ export function bolt(
 ): EnemyTargetSkill & SkillBehavior<unknown, 'target'> {
   return {
     kind: 'target',
-    range: options.range ?? RAID_SKILL_RANGE.shot,
+    range: options.range ?? 16,
     attack: { kind: 'direct', on: 'cast', hit, splash: options.splash },
     apply(combat, cast) {
       combat.record(cast.skill, cast.point);

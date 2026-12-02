@@ -1,4 +1,4 @@
-import { defineHero } from '../../raid/heroes/hero-definition.ts';
+import { defineHero } from '../hero-definition.ts';
 import { Frostbite } from './frostbite.ts';
 import { frozeSkills } from './skills.ts';
 import { frozeTuning } from './tuning.ts';

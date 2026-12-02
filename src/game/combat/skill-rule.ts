@@ -1,8 +1,8 @@
 import type { CombatRead, HeroCombat } from '../heroes/hero-definition.ts';
-import type { SkillAimKind } from '../../combat/skill-input.ts';
-import type { RaidPoint, RaidRunner, RaidTarget, Skill } from '../raid-view.ts';
-import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
-import type { RaidDamageTarget } from '../combat/raid-deployables.ts';
+import type { SkillAimKind } from './skill-input.ts';
+import type { RaidPoint, RaidRunner, RaidTarget, Skill } from '../raid/raid-view.ts';
+import type { ShotDirection } from './projectile-contact.ts';
+import type { RaidDamageTarget } from '../raid/combat/raid-deployables.ts';
 import type {
   AreaAttack,
   DashStrike,
@@ -42,7 +42,7 @@ export interface InstantSkill
 
 export interface DashRecastSkill extends RangedSkill<'pulse', AreaAttack<'dashEnd'>>, SteeringCast {
   readonly recastDuringDash: true;
-  readonly travelFrame?: 'wagon';
+  readonly travelFrame?: 'formation';
 }
 
 export interface WardSkill extends RangedSkill<'ward', NonAttacking> {}
@@ -129,7 +129,7 @@ export interface ResolvedCast {
   skill: Skill;
   point: RaidPoint;
   target?: RaidTarget;
-  direction?: RaidDirection;
+  direction?: ShotDirection;
   radius: number;
   enemies: readonly RaidDamageTarget[];
   movement?:
@@ -142,7 +142,7 @@ export type SkillCast<K extends SkillKind> = ResolvedCast &
     : K extends 'target'
       ? { target: RaidTarget }
       : K extends 'direction'
-        ? { direction: RaidDirection }
+        ? { direction: ShotDirection }
         : {});
 export interface SkillBehavior<S, K extends SkillKind> {
   apply?(combat: HeroCombat, cast: SkillCast<K>, state: S): number | void;

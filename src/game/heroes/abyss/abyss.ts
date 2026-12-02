@@ -1,13 +1,8 @@
 import { sacrificeRadius, stats } from './tuning.ts';
-import {
-  defineHero,
-  type HeroCombat,
-  type HeroEvents,
-  type Hit,
-} from '../../raid/heroes/hero-definition.ts';
-import { shot } from '../../raid/heroes/archive-skills.ts';
-import { type HitRule } from '../../raid/skills/attack-rule.ts';
-import type { HeroSkill } from '../../raid/skills/skill-rule.ts';
+import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
+import { shot } from '../archive-skills.ts';
+import { type HitRule } from '../../combat/attack-rule.ts';
+import type { HeroSkill } from '../../combat/skill-rule.ts';
 import { slow, silence } from '../../raid/combat/raid-control.ts';
 import { distance, RAID_HZ } from '../../raid/raid-rules.ts';
 

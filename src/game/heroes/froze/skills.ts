@@ -1,9 +1,9 @@
 import { slow, stun } from '../../raid/combat/raid-control.ts';
 import { RAID_HZ } from '../../raid/raid-rules.ts';
 import type { RaidRunner, Skill } from '../../raid/raid-view.ts';
-import { noAttack } from '../../raid/skills/attack-rule.ts';
-import { sweep } from '../../raid/skills/skill-effects.ts';
-import type { HeroSkill } from '../../raid/skills/skill-rule.ts';
+import { noAttack } from '../../combat/attack-rule.ts';
+import { sweep } from '../../combat/skill-effects.ts';
+import type { HeroSkill } from '../../combat/skill-rule.ts';
 import type { Frostbite } from './frostbite.ts';
 import { frozeTuning } from './tuning.ts';
 

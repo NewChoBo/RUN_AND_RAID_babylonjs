@@ -1,12 +1,7 @@
 import { shadow, stats } from './tuning.ts';
-import {
-  defineHero,
-  type HeroCombat,
-  type HeroEvents,
-  type Hit,
-} from '../../raid/heroes/hero-definition.ts';
+import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
 import type { RaidTarget, Skill } from '../../raid/raid-view.ts';
-import { sweep } from '../../raid/skills/skill-effects.ts';
+import { sweep } from '../../combat/skill-effects.ts';
 
 class Kali implements HeroEvents {
   readonly releaseSounds = {

@@ -4,15 +4,15 @@ import type {
   AreaAttack,
   NonAttacking,
   ProjectileAttack,
-  RaidForcedMotion,
-} from '../../src/game/raid/skills/attack-rule.ts';
-import type { SectorArea } from '../../src/game/raid/skills/attack-area.ts';
-import type { SkillInfo, TargetBlink, TargetDash } from '../../src/game/raid/skills/skill-rule.ts';
+  ForcedMotion,
+} from '../../src/game/combat/attack-rule.ts';
+import type { SectorArea } from '../../src/game/combat/attack-area.ts';
+import type { SkillInfo, TargetBlink, TargetDash } from '../../src/game/combat/skill-rule.ts';
 
 declare function register(skill: SkillInfo): void;
 declare function sector(shape: SectorArea): void;
 declare function control(effect: CrowdControlEffect): void;
-declare function force(effect: RaidForcedMotion): void;
+declare function force(effect: ForcedMotion): void;
 declare const shot: ProjectileAttack;
 declare const immediate: AreaAttack<'cast'>;
 declare const landing: AreaAttack<'land'>;

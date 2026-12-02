@@ -2,7 +2,7 @@ import { stats } from './tuning.ts';
 import { silence, slow } from '../../raid/combat/raid-control.ts';
 import { RaidEffectKind } from '../../raid/combat/raid-effect-kind.ts';
 import { RAID_HZ } from '../../raid/raid-rules.ts';
-import { defineHero, type HeroCombat, type HeroEvents } from '../../raid/heroes/hero-definition.ts';
+import { defineHero, type HeroCombat, type HeroEvents } from '../hero-definition.ts';
 
 class Alice implements HeroEvents {
   readonly releaseSounds = { basic: 'ward', q: 'spark', w: 'ward', e: 'spark', r: 'ward' } as const;

@@ -1,4 +1,11 @@
-import type { RaidAction, RaidPoint, RaidRunner, Runner, RaidTarget, Skill } from '../raid-view.ts';
+import type {
+  RaidAction,
+  RaidPoint,
+  RaidRunner,
+  Runner,
+  RaidTarget,
+  Skill,
+} from '../raid/raid-view.ts';
 import type { RaidAttackEffect } from '#content/raid/balance/attack-effects.ts';
 import type { RaidDefenseModifiers } from '#content/raid/balance/defenses.ts';
 import type { RaidSoundCue, RaidSoundId } from '#content/raid/battle/sound-assets.ts';
@@ -8,12 +15,12 @@ import type {
   HitRule,
   HomingAttack,
   ProjectileAttack,
-} from '../skills/attack-rule.ts';
-import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
-import type { RaidDamageTarget, RaidDeployment } from '../combat/raid-deployables.ts';
-import type { TrackingDagger } from '../../heroes/swift/swift.ts';
-import { applySkill } from '../skills/skill-execution.ts';
-import type { HeroSkill, SkillInfo, ResolvedCast } from '../skills/skill-rule.ts';
+} from '../combat/attack-rule.ts';
+import type { ShotDirection } from '../combat/projectile-contact.ts';
+import type { RaidDamageTarget, RaidDeployment } from '../raid/combat/raid-deployables.ts';
+import type { TrackingDagger } from './swift/swift.ts';
+import { applySkill } from '../combat/skill-execution.ts';
+import type { HeroSkill, SkillInfo, ResolvedCast } from '../combat/skill-rule.ts';
 
 export interface HeroStats {
   readonly hp: number;
@@ -67,6 +74,14 @@ export interface CombatRead {
   ally(slot: number): RaidRunner | undefined;
   enemies(center: RaidPoint, radius: number): RaidTarget[];
   damageTargets(center: RaidPoint, radius: number): RaidDamageTarget[];
+  /** A custom collider may resolve contact. Undefined uses the regular point target. */
+  sectorTargetContact?(
+    target: RaidDamageTarget,
+    center: RaidPoint,
+    halfAngle: number,
+    radius: number,
+    yaw?: number,
+  ): boolean | undefined;
   height(runner: RaidRunner): number;
   facing(target?: RaidTarget): number;
   /** Express fixed ground in the match frame after a signed number of ticks. */
@@ -97,7 +112,7 @@ export interface HeroCombat extends CombatRead {
   placeField(skill: Skill, center: RaidPoint, radius: number, pulse: FieldPulse): void;
   damageTargetsAlong(
     origin: RaidPoint,
-    direction: RaidDirection,
+    direction: ShotDirection,
     length: number,
     halfWidth: number,
   ): RaidDamageTarget[];
@@ -109,7 +124,7 @@ export interface HeroCombat extends CombatRead {
   fallFromSkill(): void;
   groundAreaActive(point: RaidPoint, radius: number): boolean;
   counter(skill: Skill): void;
-  fire(skill: Skill, direction: RaidDirection, attack: ProjectileAttack): void;
+  fire(skill: Skill, direction: ShotDirection, attack: ProjectileAttack): void;
   fireAt(skill: Skill, target: RaidTarget, point: RaidPoint, attack: HomingAttack): void;
   strikeArea(cast: ResolvedCast, attack: AreaAttack): void;
   heal(ally: number, amount: number): void;
@@ -167,25 +182,25 @@ export interface HeroEvents {
 }
 type Slots<T> = readonly [T, T, T, T];
 type NamedSlots<T> = Readonly<{ q: T; w: T; e: T; r: T }>;
-export interface RaidHeroRuntime {
+export interface HeroRuntime {
   readonly events: HeroEvents;
   cast(combat: HeroCombat, cast: ResolvedCast): number | void;
 }
-export interface RaidHeroDefinition {
+export interface HeroDefinition {
   readonly stats: HeroStats;
   readonly skills: Slots<SkillInfo>;
   skillForVersion?(skill: Skill, version: number): SkillInfo;
   basicReach(runner: RaidRunner, tick: number): number;
-  create(): RaidHeroRuntime;
+  create(): HeroRuntime;
 }
 // Rules are shared. Only the participant's bound callbacks can reach its private counters.
 export function defineHero<S extends HeroEvents>(
   stats: HeroStats,
   create: () => S,
   skills: Slots<HeroSkill<NoInfer<S>>> | NamedSlots<HeroSkill<NoInfer<S>>>,
-  basicReach: RaidHeroDefinition['basicReach'] = () => stats.reach,
+  basicReach: HeroDefinition['basicReach'] = () => stats.reach,
   legacy?: { before: number; skills: Partial<Record<Skill, HeroSkill<NoInfer<S>>>> },
-): RaidHeroDefinition {
+): HeroDefinition {
   const slots = 'q' in skills ? ([skills.q, skills.w, skills.e, skills.r] as const) : skills;
   const skillForVersion = (skill: Skill, version: number) =>
     (legacy && version < legacy.before ? legacy.skills[skill] : undefined) ?? slots[skill];

@@ -1,6 +1,6 @@
 ﻿import { TransformNode, Vector3, type Scene } from '@babylonjs/core';
 import { rollingShot } from '#game/heroes/longshot/tuning.ts';
-import type { AirArrow } from '#game/raid/heroes/hero-definition.ts';
+import type { AirArrow } from '#game/heroes/hero-definition.ts';
 import type { RaidView } from '#game/raid/raid-view.ts';
 import { raidGroundPointAfter } from '#game/raid/movement/runner-motion.ts';
 import { createDescendingArrows } from '../../../../platform/babylon/effects/descending-arrows.ts';

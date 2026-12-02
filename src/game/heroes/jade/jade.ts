@@ -1,8 +1,8 @@
 import { slow } from '../../raid/combat/raid-control.ts';
 import { dischargeRadius, lightningAffinity, stats, ultimateReach } from './tuning.ts';
-import { defineHero, type CombatRead, type HeroEvents } from '../../raid/heroes/hero-definition.ts';
+import { defineHero, type CombatRead, type HeroEvents } from '../hero-definition.ts';
 import { distance, RAID_HZ } from '../../raid/raid-rules.ts';
-import { noAttack } from '../../raid/skills/attack-rule.ts';
+import { noAttack } from '../../combat/attack-rule.ts';
 import type { RaidPoint, RaidTarget } from '../../raid/raid-view.ts';
 import type { RaidDamageTarget } from '../../raid/combat/raid-deployables.ts';
 

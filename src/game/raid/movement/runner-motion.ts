@@ -3,7 +3,7 @@ import { clamp, smoothstep } from '../../../shared/math.ts';
 import { aerialTravelFraction } from '../../pawn/aerial-dash.ts';
 import { RaidEffectKind } from '../combat/raid-effect-kind.ts';
 import { displaceRaidRunner, raidDisplacedPosition } from '../combat/displacement.ts';
-import type { RaidForcedMotion } from '../skills/attack-rule.ts';
+import type { ForcedMotion } from '../../combat/attack-rule.ts';
 import { airHeightAfter, jumpHeight, RAID_JUMP_TICKS, startRaidFall } from './air-movement.ts';
 import { raidDirectionFromYaw, raidPointAlongDirection } from './raid-movement-input.ts';
 import type { RaidDash, RaidRunner, RaidPoint, Runner } from '../raid-view.ts';
@@ -118,12 +118,12 @@ export function planRaidDash(
   from: RaidRunner,
   point: RaidPoint,
   ticks: number,
-  travel: { readonly aerialVolley?: true; readonly travelFrame?: 'wagon' },
+  travel: { readonly aerialVolley?: true; readonly travelFrame?: 'formation' },
 ) {
   const { aerialVolley } = travel;
   const roadAnchored = point.z < from.z;
   const aerialRoadAnchored = aerialVolley && roadAnchored ? (true as const) : undefined;
-  const formationTarget = travel.travelFrame === 'wagon' && !roadAnchored ? point : undefined;
+  const formationTarget = travel.travelFrame === 'formation' && !roadAnchored ? point : undefined;
   const roadTicks = (aerialVolley && !aerialRoadAnchored) || formationTarget ? 0 : ticks;
   const to = limitRaidDash(from, point, roadTicks, from.runLimitX);
   const end = raidDashPositionAt(
@@ -226,7 +226,7 @@ export function interruptRaidTravel(r: Runner, cancelLeap: boolean) {
   if (cancelLeap) r.leap = null;
 }
 
-export function applyRaidForcedMotion(r: Runner, attacker: RaidRunner, motion: RaidForcedMotion) {
+export function applyRaidForcedMotion(r: Runner, attacker: RaidRunner, motion: ForcedMotion) {
   if (r.trainingDummy) return;
   if (motion.kind === RaidEffectKind.KnockUp) {
     r.launchFromHeight = raidRunnerHeight(r);

@@ -7,8 +7,8 @@ import {
 } from '../../raid/combat/raid-deployables.ts';
 import { distance, RAID_HZ } from '../../raid/raid-rules.ts';
 import type { RaidPoint, RaidRunner, RaidTarget } from '../../raid/raid-view.ts';
-import { noAttack } from '../../raid/skills/attack-rule.ts';
-import { defineHero, type Hit, type HeroCombat } from '../../raid/heroes/hero-definition.ts';
+import { noAttack } from '../../combat/attack-rule.ts';
+import { defineHero, type Hit, type HeroCombat } from '../hero-definition.ts';
 import {
   hofTurretView,
   type HofTurretDetails,

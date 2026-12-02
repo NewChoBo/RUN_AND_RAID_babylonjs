@@ -2,8 +2,8 @@ import { distance } from '../raid-rules.ts';
 import { RaidEffectKind } from './raid-effect-kind.ts';
 import { raidGroundPointAfter } from '../movement/runner-motion.ts';
 import type { RaidPoint, Skill } from '../raid-view.ts';
-import type { HeroCombat } from '../heroes/hero-definition.ts';
-import type { FieldPulse, HitRule } from '../skills/attack-rule.ts';
+import type { HeroCombat } from '../../heroes/hero-definition.ts';
+import type { FieldPulse, HitRule } from '../../combat/attack-rule.ts';
 import { applyCrowdControl } from './raid-control.ts';
 
 interface PlacedField {

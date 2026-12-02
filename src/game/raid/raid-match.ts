@@ -15,12 +15,12 @@ import {
 import { RAID_RULES_VERSION } from './raid-version.ts';
 import { advanceRaidAir, RAID_JUMP_BEHAVIOR, startRaidJump } from './movement/air-movement.ts';
 import { readRaidMovementInput, type RaidMovementInput } from './movement/raid-movement-input.ts';
-import { triggerAttack } from './skills/skill-execution.ts';
-import { isDirectionalDash } from './skills/skill-rule.ts';
+import { triggerAttack } from '../combat/skill-execution.ts';
+import { isDirectionalDash } from '../combat/skill-rule.ts';
 import { measureSkill } from './skills/skill-range.ts';
 import { strikeAlongDash } from './skills/dash-path.ts';
-import { areaRadius, areaTargets } from './skills/attack-area.ts';
-import { attackArea, type HitRule, type AreaAttack } from './skills/attack-rule.ts';
+import { areaRadius, areaTargets, inAttackLane } from '../combat/attack-area.ts';
+import { attackArea, type HitRule, type AreaAttack } from '../combat/attack-rule.ts';
 import { RaidProjectiles, type RaidDirection } from './combat/projectiles/raid-projectiles.ts';
 import { RaidHomingShots } from './combat/projectiles/raid-homing-shots.ts';
 import { RaidFields } from './combat/active-fields.ts';
@@ -64,12 +64,7 @@ import {
   raidSkillCooldown,
 } from './heroes/hero-catalog.ts';
 import type { RaidHero } from './heroes/hero-id.ts';
-import type {
-  DashOptions,
-  HeroCombat,
-  HeroStats,
-  RaidHeroRuntime,
-} from './heroes/hero-definition.ts';
+import type { DashOptions, HeroCombat, HeroStats, HeroRuntime } from '../heroes/hero-definition.ts';
 import { castInput, resolveSkill, type TargetRead } from './skills/skill-targeting.ts';
 import { LastAim } from './skills/last-aim.ts';
 import { createRaidRunnerRoster } from './session/raid-runner-roster.ts';
@@ -170,7 +165,7 @@ export class RaidMatch implements RaidView {
   readonly rulesVersion: number;
   readonly tickRate = RAID_HZ;
   readonly #runners: Runner[];
-  readonly #heroes: RaidHeroRuntime[];
+  readonly #heroes: HeroRuntime[];
   readonly #contexts: (HeroCombat & TargetRead)[];
   readonly #lastAim: LastAim[];
 
@@ -415,19 +410,22 @@ export class RaidMatch implements RaidView {
           if (distance(p, deployable) <= radius) targets.push(deployable);
         return targets;
       },
-      damageTargetsAlong: (origin, { dx, dz }, length, halfWidth) => {
+      damageTargetsAlong: (origin, direction, length, halfWidth) => {
+        const { dx, dz } = direction;
         const end = { x: origin.x + dx * length, z: origin.z + dz * length };
         const candidates = this.#contexts[r.slot]!.damageTargets(origin, length + halfWidth);
         return candidates.filter((target) => {
           if (target === 'wagon') return wagonSegmentContact(origin, end, this.tick) !== null;
-          const point = this.#position(r, target)!;
-          const x = point.x - origin.x;
-          const z = point.z - origin.z;
-          const along = dx * x + dz * z;
-          return along >= 0 && along <= length && Math.abs(x * dz - z * dx) <= halfWidth;
+          return inAttackLane(origin, this.#position(r, target)!, direction, length, halfWidth);
         });
       },
       isRespawnProtected: (target) => raidRespawnProtected(this.#position(r, target), this.tick),
+      sectorTargetContact: (target, center, halfAngle, radius, yaw) => {
+        if (target !== 'wagon') return undefined;
+        if (yaw !== undefined) return false;
+        const contact = wagonSectorContact(center, this.tick, halfAngle);
+        return contact !== null && distance(center, contact) <= radius;
+      },
       allies: (p, radius) =>
         this.#runners
           .filter((ally) => this.#inHealingArea(r, ally, p, radius))

@@ -1,7 +1,7 @@
 import { daggerSpeed } from '#game/heroes/swift/tuning.ts';
 import { advanceRaidAir } from '#game/raid/movement/air-movement.ts';
 import { advanceRaidDisplacement, raidDisplacedPosition } from '#game/raid/combat/displacement.ts';
-import type { HeroView } from '#game/raid/heroes/hero-definition.ts';
+import type { HeroView } from '#game/heroes/hero-definition.ts';
 import {
   activeSlow,
   advanceSilenceAndSlows,

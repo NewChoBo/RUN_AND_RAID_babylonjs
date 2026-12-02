@@ -1,7 +1,7 @@
-import type { HeroCombat } from '../../heroes/hero-definition.ts';
+import type { HeroCombat } from '../../../heroes/hero-definition.ts';
 import type { RaidHero } from '../../heroes/hero-id.ts';
-import type { HomingAttack } from '../../skills/attack-rule.ts';
-import { areaRadius, areaTargets } from '../../skills/attack-area.ts';
+import type { HomingAttack } from '../../../combat/attack-rule.ts';
+import { areaRadius, areaTargets } from '../../../combat/attack-area.ts';
 import { RAID_HZ } from '../../raid-rules.ts';
 import type { RaidPoint, RaidRunner, RaidTarget, Skill } from '../../raid-view.ts';
 import { raidRunnerHeight, raidRunnerPositionAfter } from '../../movement/runner-motion.ts';

@@ -22,7 +22,7 @@
 
 ## 4. 경기 수명주기와 공용 전투 상태
 
-경기 진입, 방 동기화, 프레임, 조준, 오디오와 리플레이가 `prepareRaid`의 상태를 공유한다. 공용 `HeroView`도 포탑·얼음 결정·추적 단검 등 주자 전용 데이터를 선택 필드로 함께 노출한다. 경기 수명주기와 시간 진행을 먼저 분리하고, 전투 화면이 필요한 상태만 읽도록 좁힌다. 훈련장 → 로비 → 사설방 → 리플레이 전환을 회귀 기준으로 삼는다. [경기 상태](../src/features/raid/battle/run-and-raid.ts#L51) · [네트워크 시계](../src/features/raid/battle/run-and-raid.ts#L686) · [주자 상태 계약](../src/game/raid/heroes/hero-definition.ts#L53)
+경기 진입, 방 동기화, 프레임, 조준, 오디오와 리플레이가 `prepareRaid`의 상태를 공유한다. 공용 `HeroView`도 포탑·얼음 결정·추적 단검 등 주자 전용 데이터를 선택 필드로 함께 노출한다. 경기 수명주기와 시간 진행을 먼저 분리하고, 전투 화면이 필요한 상태만 읽도록 좁힌다. 훈련장 → 로비 → 사설방 → 리플레이 전환을 회귀 기준으로 삼는다. [경기 상태](../src/features/raid/battle/run-and-raid.ts#L51) · [네트워크 시계](../src/features/raid/battle/run-and-raid.ts#L686) · [주자 상태 계약](../src/game/heroes/hero-definition.ts#L53)
 
 ## 5. 모델 캐시와 첫 경기 로딩
 

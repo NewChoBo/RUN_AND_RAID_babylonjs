@@ -3,14 +3,14 @@ import {
   type CombatRead,
   type HeroCombat,
   type HeroEvents,
-} from '../../raid/heroes/hero-definition.ts';
+} from '../hero-definition.ts';
 import { chartStats } from '#content/raid/balance/base-stats.ts';
 import { distance, RAID_HZ } from '../../raid/raid-rules.ts';
 import { stun } from '../../raid/combat/raid-control.ts';
 import { RaidEffectKind } from '../../raid/combat/raid-effect-kind.ts';
-import { sweep } from '../../raid/skills/skill-effects.ts';
+import { sweep } from '../../combat/skill-effects.ts';
 import type { RaidRunner, Skill } from '../../raid/raid-view.ts';
-import type { HeroSkill } from '../../raid/skills/skill-rule.ts';
+import type { HeroSkill } from '../../combat/skill-rule.ts';
 
 const holyArmor = { radius: 12, magicResistance: 8 } as const;
 

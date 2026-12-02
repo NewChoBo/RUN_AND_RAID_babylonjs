@@ -11,7 +11,7 @@ import { raidSpawn, raidTeamOfSlot } from '#content/raid/session/match-format.ts
 import { createSkillCooldowns } from '../../combat/skill-cooldowns.ts';
 import { activeSlow } from '../combat/raid-control.ts';
 import { raidHeroDefinition, raidBattleStats } from '../heroes/hero-catalog.ts';
-import type { HeroStats, HeroView } from '../heroes/hero-definition.ts';
+import type { HeroStats, HeroView } from '../../heroes/hero-definition.ts';
 import type { RaidHero } from '../heroes/hero-id.ts';
 import { raidHeroJump } from '../heroes/hero-jump.ts';
 import { RAID_JUMP_BEHAVIOR } from '../movement/air-movement.ts';

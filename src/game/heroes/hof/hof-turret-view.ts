@@ -1,6 +1,6 @@
 import type { RaidSoundCue } from '#content/raid/battle/sound-assets.ts';
 import type { RaidDeployable } from '../../raid/combat/raid-deployables.ts';
-import type { HeroView } from '../../raid/heroes/hero-definition.ts';
+import type { HeroView } from '../hero-definition.ts';
 import type { RaidPoint, RaidTarget } from '../../raid/raid-view.ts';
 
 export type TurretSlot = 0 | 1 | 2;

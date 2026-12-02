@@ -1,7 +1,7 @@
 import { RAID_TARGETS } from '../raid-rules.ts';
 import type { RaidPoint, RaidTarget, Skill } from '../raid-view.ts';
-import type { HeroCombat } from '../heroes/hero-definition.ts';
-import type { DashPathAttack } from './attack-rule.ts';
+import type { HeroCombat } from '../../heroes/hero-definition.ts';
+import type { DashPathAttack } from '../../combat/attack-rule.ts';
 import { wagonSegmentContact } from '../arena/wagon.ts';
 
 // Closest approach in the moving target's frame, including both endpoints of this tick.

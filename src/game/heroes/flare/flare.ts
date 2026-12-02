@@ -2,16 +2,11 @@ import { chartStats } from '#content/raid/balance/base-stats.ts';
 import { slow, stun } from '../../raid/combat/raid-control.ts';
 import { RAID_HZ } from '../../raid/raid-rules.ts';
 import type { RaidTarget } from '../../raid/raid-view.ts';
-import { noAttack } from '../../raid/skills/attack-rule.ts';
-import type { SkillCast } from '../../raid/skills/skill-rule.ts';
-import { field, sweep } from '../../raid/skills/skill-effects.ts';
-import { shot } from '../../raid/heroes/archive-skills.ts';
-import {
-  defineHero,
-  type HeroCombat,
-  type HeroEvents,
-  type Hit,
-} from '../../raid/heroes/hero-definition.ts';
+import { noAttack } from '../../combat/attack-rule.ts';
+import type { SkillCast } from '../../combat/skill-rule.ts';
+import { field, sweep } from '../../combat/skill-effects.ts';
+import { shot } from '../archive-skills.ts';
+import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
 
 class Ignition implements HeroEvents {
   readonly releaseSounds = { basic: 'fire', q: 'fire', w: 'fire', e: 'spark', r: 'fire' } as const;

@@ -1,6 +1,6 @@
 import { stats } from './tuning.ts';
-import { defineHero } from '../../raid/heroes/hero-definition.ts';
-import { bolt, field, sweep } from '../../raid/skills/skill-effects.ts';
+import { defineHero } from '../hero-definition.ts';
+import { bolt, field, sweep } from '../../combat/skill-effects.ts';
 import { slow } from '../../raid/combat/raid-control.ts';
 export const rime = defineHero(stats, () => ({}), [
   sweep({ powerScale: 2, control: [slow(45)] }),

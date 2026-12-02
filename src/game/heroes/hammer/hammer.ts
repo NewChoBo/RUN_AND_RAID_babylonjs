@@ -1,11 +1,11 @@
 import { hammerTuning } from './tuning.ts';
 import { RaidEffectKind } from '../../raid/combat/raid-effect-kind.ts';
-import { defineHero } from '../../raid/heroes/hero-definition.ts';
-import { spin, sweep } from '../../raid/skills/skill-effects.ts';
+import { defineHero } from '../hero-definition.ts';
+import { spin, sweep } from '../../combat/skill-effects.ts';
 import { attackTiming } from '#content/raid/balance/attack-timing.ts';
-import type { HeroEvents } from '../../raid/heroes/hero-definition.ts';
-import { casterCircle } from '../../raid/skills/attack-area.ts';
-import type { AreaAttack } from '../../raid/skills/attack-rule.ts';
+import type { HeroEvents } from '../hero-definition.ts';
+import { casterCircle } from '../../combat/attack-area.ts';
+import type { AreaAttack } from '../../combat/attack-rule.ts';
 import { slow, stun } from '../../raid/combat/raid-control.ts';
 
 const { stats, passive, q, w, e, r } = hammerTuning;

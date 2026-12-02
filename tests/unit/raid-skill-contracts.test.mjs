@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
-import { areaTargets } from '../../src/game/raid/skills/attack-area.ts';
+import { areaTargets } from '../../src/game/combat/attack-area.ts';
 import { RaidFields } from '../../src/game/raid/combat/active-fields.ts';
 import { RaidHitResolution } from '../../src/game/raid/combat/hit-resolution.ts';
 import { slow, silence, stagger } from '../../src/game/raid/combat/raid-control.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { field } from '../../src/game/raid/skills/skill-effects.ts';
+import { field } from '../../src/game/combat/skill-effects.ts';
 import { resolveSkill } from '../../src/game/raid/skills/skill-targeting.ts';
-import { applySkill } from '../../src/game/raid/skills/skill-execution.ts';
+import { applySkill } from '../../src/game/combat/skill-execution.ts';
 
 test('a customized field previews and delivers the registered area, first hit and follow-up', () => {
   const hit = { powerScale: 4, control: [silence(15)] };

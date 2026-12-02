@@ -1,12 +1,7 @@
 import { magnusStats } from '#content/raid/balance/base-stats.ts';
 import { magnusUltimateCooldown } from '#content/raid/balance/skill-cooldowns.ts';
-import {
-  defineHero,
-  type HeroCombat,
-  type HeroEvents,
-  type Hit,
-} from '../../raid/heroes/hero-definition.ts';
-import { noAttack } from '../../raid/skills/attack-rule.ts';
+import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
+import { noAttack } from '../../combat/attack-rule.ts';
 import { RAID_HZ } from '../../raid/raid-rules.ts';
 import { taunt } from '../../raid/combat/raid-control.ts';
 import { RaidEffectKind } from '../../raid/combat/raid-effect-kind.ts';

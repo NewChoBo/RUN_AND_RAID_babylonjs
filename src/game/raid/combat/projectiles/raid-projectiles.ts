@@ -1,4 +1,4 @@
-import type { ProjectileAttack, HitRule } from '../../skills/attack-rule.ts';
+import type { ProjectileAttack, HitRule } from '../../../combat/attack-rule.ts';
 import type { RaidHero } from '../../heroes/hero-id.ts';
 import type { RaidPoint, RaidRunner, Skill } from '../../raid-view.ts';
 import type { RaidDeployable, RaidDamageTarget } from '../raid-deployables.ts';

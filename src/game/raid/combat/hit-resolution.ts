@@ -4,7 +4,7 @@ import { raidChampionDamage, raidDamageSchool } from '#content/raid/balance/defe
 import { applyDamage } from '../../combat/damage.ts';
 import { EliminationLog } from '../../combat/elimination-log.ts';
 import { raidAttackEffect, type RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
-import type { HeroCombat, HeroEvents, Hit } from '../heroes/hero-definition.ts';
+import type { HeroCombat, HeroEvents, Hit } from '../../heroes/hero-definition.ts';
 import {
   RAID_HZ,
   RAID_KNOCKOUT_RECOVERY,

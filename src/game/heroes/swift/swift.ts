@@ -1,14 +1,14 @@
 import { stats, crossSlash, lungeTicks, daggerReleaseTicks, daggerSpeed } from './tuning.ts';
-import { defineHero } from '../../raid/heroes/hero-definition.ts';
+import { defineHero } from '../hero-definition.ts';
 
-import { projectile } from '../../raid/skills/skill-effects.ts';
-import type { HeroCombat, HeroEvents, Hit } from '../../raid/heroes/hero-definition.ts';
+import { projectile } from '../../combat/skill-effects.ts';
+import type { HeroCombat, HeroEvents, Hit } from '../hero-definition.ts';
 import type { RaidPoint, RaidTarget, Skill } from '../../raid/raid-view.ts';
 import { distance, RAID_HZ } from '../../raid/raid-rules.ts';
 import { unitDirection } from '../../raid/combat/projectiles/raid-projectiles.ts';
 import { actionLocked, slow } from '../../raid/combat/raid-control.ts';
-import { noAttack } from '../../raid/skills/attack-rule.ts';
-import type { DirectAttack, DashStrike } from '../../raid/skills/attack-rule.ts';
+import { noAttack } from '../../combat/attack-rule.ts';
+import type { DirectAttack, DashStrike } from '../../combat/attack-rule.ts';
 const lunge = {
   kind: 'direct',
   on: 'dashEnd',

@@ -2,11 +2,11 @@ import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import type { RaidEquipmentModifiers } from '#content/raid/draft/equipment.ts';
 import type { SkillCooldowns } from '../combat/skill-cooldowns.ts';
 import type { EliminationEvent } from '../combat/elimination-log.ts';
-import type { HeroStats, HeroView } from './heroes/hero-definition.ts';
+import type { HeroStats, HeroView } from '../heroes/hero-definition.ts';
 import type { RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
 import type { RaidSoundCue } from '#content/raid/battle/sound-assets.ts';
 import type { RaidDamageSchool } from '#content/raid/balance/defenses.ts';
-import type { SkillKind } from './skills/skill-rule.ts';
+import type { SkillKind } from '../combat/skill-rule.ts';
 import type { RaidJumpBehavior, RAID_JUMP_BEHAVIOR } from './movement/air-movement.ts';
 import type { PawnAirState } from '../pawn/movement/air-movement.ts';
 import type { PawnPosition, PawnState } from '../pawn/pawn.ts';
@@ -15,7 +15,7 @@ import type { RaidHero } from './heroes/hero-id.ts';
 import type { RaidCounter } from './arena/raid-boss.ts';
 import type { RaidDirection, RaidProjectile } from './combat/projectiles/raid-projectiles.ts';
 import type { RaidHomingShot } from './combat/projectiles/raid-homing-shots.ts';
-import type { ProjectileProfile } from './skills/attack-rule.ts';
+import type { ProjectileProfile } from '../combat/attack-rule.ts';
 export interface RaidDash {
   skill: Skill;
   /** Aim at release can differ from travel, for instance for recoil or a wall-clipped dash. */

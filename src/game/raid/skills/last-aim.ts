@@ -1,6 +1,6 @@
 import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
 import type { RaidTarget } from '../raid-view.ts';
-import type { SkillInfo, ResolvedCast } from './skill-rule.ts';
+import type { SkillInfo, ResolvedCast } from '../../combat/skill-rule.ts';
 import type { SkillInput, TargetRead } from './skill-targeting.ts';
 
 /** Per-life history of successful aimed skill inputs. */

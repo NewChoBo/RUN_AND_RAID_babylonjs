@@ -1,13 +1,13 @@
 import { slow } from '../../raid/combat/raid-control.ts';
 import { RAID_HZ } from '../../raid/raid-rules.ts';
-import { field, projectile } from '../../raid/skills/skill-effects.ts';
+import { field, projectile } from '../../combat/skill-effects.ts';
 import type {
   AerialVolleySkill,
   EnemyTargetSkill,
   GroundSkill,
   ProjectileSkill,
-} from '../../raid/skills/skill-rule.ts';
-import type { FieldAttack, ProjectileAttack } from '../../raid/skills/attack-rule.ts';
+} from '../../combat/skill-rule.ts';
+import type { FieldAttack, ProjectileAttack } from '../../combat/attack-rule.ts';
 import { arrowRain, piercing, piercingHit, rollingShot, scatter, scatterHit } from './tuning.ts';
 
 const arrowRainHit = {
