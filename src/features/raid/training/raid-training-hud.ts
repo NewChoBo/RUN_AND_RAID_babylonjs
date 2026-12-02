@@ -1,4 +1,4 @@
-import { translate } from '#content/locales/locale.ts';
+import { t } from '#content/locales/locale.ts';
 import { ORIGINAL_HERO_IDS, isOriginalRaidHero, type RaidHero } from '#game/raid/heroes/hero-id.ts';
 import type { RaidView } from '#game/raid/raid-view.ts';
 import { button, element } from '../../../ui/elements.ts';
@@ -12,12 +12,11 @@ export function createRaidTrainingHud(
 ) {
   const panel = element('section', root);
   panel.className = 'raid-training-tools';
-  panel.setAttribute('aria-label', translate('ui', 'trainingGround'));
+  panel.setAttribute('aria-label', t('ui', 'trainingGround'));
   const label = element('label', panel);
-  element('span', label, translate('raid', 'trainingChangeHero'));
+  element('span', label, t('raid', 'trainingChangeHero'));
   const select = element('select', label);
-  for (const hero of ORIGINAL_HERO_IDS)
-    element('option', select, translate('raid', hero)).value = hero;
+  for (const hero of ORIGINAL_HERO_IDS) element('option', select, t('raid', hero)).value = hero;
   select.onchange = () => {
     if (isOriginalRaidHero(select.value)) changeHero(select.value);
     select.blur();
@@ -25,20 +24,20 @@ export function createRaidTrainingHud(
   // Keep directional keys and Space available to the native select and the exit button.
   panel.onkeydown = (event) => event.stopPropagation();
   const stats = element('dl', panel);
-  stats.setAttribute('aria-label', translate('raid', 'trainingDummy'));
+  stats.setAttribute('aria-label', t('raid', 'trainingDummy'));
   const meter = (name: 'trainingLastDamage' | 'trainingTotalDamage') => {
     const row = element('div', stats);
-    element('dt', row, translate('raid', name));
+    element('dt', row, t('raid', name));
     return element('dd', row);
   };
   const last = meter('trainingLastDamage');
   const total = meter('trainingTotalDamage');
   const exit = button(panel, '', leave);
-  exit.append(uiIcon('back'), translate('raid', 'trainingLeave'));
+  exit.append(uiIcon('back'), t('raid', 'trainingLeave'));
   const gallery = element('p', panel);
   gallery.className = 'raid-training-gallery-hint';
-  element('strong', gallery, translate('raid', 'trainingFxGallery'));
-  element('span', gallery, translate('raid', 'trainingFxDirections'));
+  element('strong', gallery, t('raid', 'trainingFxGallery'));
+  element('span', gallery, t('raid', 'trainingFxDirections'));
   const number = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 1 });
   return (state: NonNullable<RaidView['training']>, hero: RaidHero) => {
     if (select.value !== hero) select.value = hero;

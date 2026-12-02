@@ -1,4 +1,4 @@
-﻿import { translate } from '#content/locales/locale.ts';
+import { t } from '#content/locales/locale.ts';
 import '../features/lobby/home/home.ts';
 import { openSurvivalField } from '../features/survivors/survival-field.ts';
 import { installLobbyChat } from '../features/lobby/chat/lobby-chat.ts';
@@ -14,11 +14,16 @@ import {
 } from '../platform/browser/navigation/game-navigation.ts';
 import { launchScreen, showTitleScreen } from '../features/launch/title-screen.ts';
 import { installSettings } from '../features/settings/settings.ts';
+import { mountMatchMenu } from '../features/raid/lobby/match-menu.ts';
 import { installViewportLimit } from '../features/launch/viewport-limit.ts';
 
 const lobby = document.querySelector<HTMLElement>('.lobby')!;
 const overlay = document.querySelector<HTMLElement>('#overlay')!;
-const matchMenu = document.querySelector<HTMLDialogElement>('#match-menu')!;
+const matchMenu = mountMatchMenu(document.querySelector<HTMLDialogElement>('#match-menu')!, () => {
+  matchMenu.close();
+  if (location.hash === '#/ready') location.hash = '/home';
+  else if (location.hash === '#/home') play.focus({ preventScroll: true });
+});
 const library = document.querySelector<HTMLElement>('#library')!;
 const home = document.querySelector<HTMLButtonElement>('[data-home]')!;
 const shop = document.querySelector<HTMLButtonElement>('[data-shop]')!;
@@ -26,17 +31,6 @@ const historyButton = document.querySelector<HTMLButtonElement>('[data-history]'
 const historyPanel = document.querySelector<HTMLElement>('#match-history')!;
 const gallery = document.querySelector<HTMLElement>('#shop-gallery')!;
 const play = document.querySelector<HTMLAnchorElement>('a.play')!;
-const startupError = document.querySelector<HTMLElement>('#startup-error')!;
-startupError.querySelector('button')!.onclick = () => location.reload();
-function dismissMatchMenu() {
-  matchMenu.close();
-  if (location.hash === '#/ready') location.hash = '/home';
-}
-matchMenu.querySelector<HTMLButtonElement>('header button')!.onclick = dismissMatchMenu;
-matchMenu.addEventListener('cancel', (event) => {
-  event.preventDefault();
-  dismissMatchMenu();
-});
 
 let raid: ReturnType<typeof prepareRaid> | undefined;
 let survival: AbortController | undefined;
@@ -60,8 +54,7 @@ function openReplayFile(source: RaidReplaySource) {
 
 function reportRaidStartupError(error: unknown) {
   console.error(error);
-  startupError.hidden = false;
-  if (!matchMenu.open) matchMenu.showModal();
+  matchMenu.showStartupError();
 }
 
 function showRaidRoom() {
@@ -75,7 +68,7 @@ async function enterRaid(replayId: string | null, generation: number, hash: stri
     if (!raid) {
       const { prepareRaid } = await import('../features/raid/battle/run-and-raid.ts');
       if (!isCurrent()) return;
-      raid ??= prepareRaid(reportRaidStartupError, showRaidRoom);
+      raid ??= prepareRaid(reportRaidStartupError, showRaidRoom, matchMenu);
     }
     if (replayId === null && pendingResume) {
       const ticket = pendingResume;
@@ -118,7 +111,7 @@ function route(openReadyMenu = true) {
     replay: 'historyReplay',
     survival: 'experimentOpenField',
   } as const;
-  document.title = translate('ui', 'gameName') + ' · ' + translate('ui', titleKey[screen]);
+  document.title = t('ui', 'gameName') + ' · ' + t('ui', titleKey[screen]);
   syncGameUrl();
   for (const [button, name] of [
     [home, 'home'],

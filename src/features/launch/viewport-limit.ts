@@ -1,4 +1,4 @@
-import { translate } from '#content/locales/locale.ts';
+import { t } from '#content/locales/locale.ts';
 import { canRequestLandscape, requestLandscape } from '../../platform/browser/device/landscape.ts';
 import {
   isRaidScreenHash,
@@ -42,16 +42,16 @@ export function installViewportLimit(dialog: HTMLDialogElement) {
     }
     const mobilePortrait = mobile && portrait.matches;
     const target = mobile ? compact : regular;
-    minimum.textContent = translate('startup', 'viewportMinimum', {
+    minimum.textContent = t('startup', 'viewportMinimum', {
       width: innerWidth,
       height: innerHeight,
       minWidth: target.width,
       minHeight: target.height,
     });
-    heading.textContent = mobilePortrait ? translate('startup', 'turnToPlay') : regularHeading;
+    heading.textContent = mobilePortrait ? t('startup', 'turnToPlay') : regularHeading;
     instructions.textContent = mobilePortrait
       ? portraitHelp
-      : translate('startup', mobile ? 'landscapeRoom' : 'windowRoom');
+      : t('startup', mobile ? 'landscapeRoom' : 'windowRoom');
     rotate.hidden = !mobilePortrait || !canRequestLandscape();
     expand.hidden = !display.fullscreenEnabled || !!display.fullscreenElement;
     if (!dialog.open) dialog.showModal();
@@ -63,7 +63,7 @@ export function installViewportLimit(dialog: HTMLDialogElement) {
     const accepted = await requestLandscape();
     rotate.disabled = false;
     if (!accepted && dialog.open && portrait.matches)
-      message.textContent = translate('startup', 'rotateManually');
+      message.textContent = t('startup', 'rotateManually');
   };
   expand.onclick = async () => {
     expand.disabled = true;
@@ -71,7 +71,7 @@ export function installViewportLimit(dialog: HTMLDialogElement) {
     try {
       await display.documentElement.requestFullscreen();
     } catch {
-      message.textContent = translate('startup', 'fullscreenUnavailable');
+      message.textContent = t('startup', 'fullscreenUnavailable');
     } finally {
       expand.disabled = false;
       update();

@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { lobbyHtml } from './tools/build/lobby-html.js';
@@ -17,7 +18,7 @@ for (const line of readFileSync(
 export default defineConfig({
   define: { __MODEL_VERSIONS__: JSON.stringify(modelVersions) },
   base: './',
-  plugins: [lobbyHtml],
+  plugins: [lobbyHtml, svelte()],
   server: {
     host: '127.0.0.1',
     port: 5198,

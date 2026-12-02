@@ -1,4 +1,4 @@
-import { translate } from '#content/locales/locale.ts';
+import { t } from '#content/locales/locale.ts';
 import { RAID_SHORTCUTS, RAID_TOUCH } from '#content/raid/battle/controls.ts';
 import { keyLabel } from '../../../platform/browser/device/preferences.ts';
 import { heroKit } from '#game/raid/heroes/hero-id.ts';
@@ -35,7 +35,7 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
   let displayedRunner: RaidView['runners'][number] | undefined;
   const buttons = skills.map((key, i) => {
     const slot = i as Skill;
-    const { button: b, art, charge, name } = createCombatSkillButton(rack, translate('raid', key));
+    const { button: b, art, charge, name } = createCombatSkillButton(rack, t('raid', key));
     b.dataset.skill = key;
     name.className = 'raid-skill-name';
     if (slot === 3) b.append(rageMeter);
@@ -72,12 +72,12 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
         );
       }
       const typeLabel = paintSkillAimKind(b, status.kind);
-      const skillName = translate('raid', `${heroKit(runner.hero)}${skillNames[slot]}`);
+      const skillName = t('raid', `${heroKit(runner.hero)}${skillNames[slot]}`);
       let label = skillName;
-      if (status.land) label = translate('raid', 'valletLand');
-      else if (status.cancelActive) label = translate('raid', 'cancelSkill');
+      if (status.land) label = t('raid', 'valletLand');
+      else if (status.cancelActive) label = t('raid', 'cancelSkill');
       else if (runner.heroView.shieldMode)
-        label = translate(
+        label = t(
           'raid',
           (['magnusCharge', 'magnusTaunt', 'magnusCry', 'magnusBattle'] as const)[slot],
         );
@@ -97,13 +97,13 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
       const title = status.cancelActive ? skillName + ' · ' + label : label + ' · ' + typeLabel;
       if (b.title !== title) b.title = title;
       const detail = status.ticks
-        ? translate('raid', 'cooldownRemaining', { seconds: status.value })
+        ? t('raid', 'cooldownRemaining', { seconds: status.value })
         : status.value;
       const accessible = [
         title,
         detail,
-        status.usesRage && translate('raid', 'rage') + ' ' + Math.floor(runner.rage) + '%',
-        status.usesRage && status.ready && translate('raid', 'ready'),
+        status.usesRage && t('raid', 'rage') + ' ' + Math.floor(runner.rage) + '%',
+        status.usesRage && status.ready && t('raid', 'ready'),
       ]
         .filter(Boolean)
         .join(' · ');

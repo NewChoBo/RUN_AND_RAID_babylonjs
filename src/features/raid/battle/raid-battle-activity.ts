@@ -1,4 +1,4 @@
-import { translate } from '#content/locales/locale.ts';
+import { t } from '#content/locales/locale.ts';
 import type { EliminationEvent } from '#game/combat/elimination-log.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import { RAID_HZ, RAID_KNOCKOUT_VISIBLE_TICKS } from '#game/raid/raid-rules.ts';
@@ -31,13 +31,13 @@ function raidKillEntry(
   const killer = attacker === null ? undefined : view.runners[attacker];
   const helper = assists[0];
   const victimHero = view.runners[victim]!.hero;
-  const event = translate('raid', 'knockoutFeedEntry', {
-    attacker: killer ? translate('raid', killer.hero) : translate('raid', 'knockoutBoss'),
-    victim: translate('raid', victimHero),
+  const event = t('raid', 'knockoutFeedEntry', {
+    attacker: killer ? t('raid', killer.hero) : t('raid', 'knockoutBoss'),
+    victim: t('raid', victimHero),
   });
   const support = assists.length
-    ? translate('raid', 'knockoutFeedAssists', {
-        names: assists.map((slot) => translate('raid', view.runners[slot]!.hero)).join(', '),
+    ? t('raid', 'knockoutFeedAssists', {
+        names: assists.map((slot) => t('raid', view.runners[slot]!.hero)).join(', '),
       })
     : '';
   return {
@@ -57,10 +57,10 @@ export function createRaidBattleActivity(root: HTMLElement) {
   respawns.className = 'raid-respawn-rosters';
   respawns.setAttribute(
     'aria-label',
-    translate('raid', 'allyRespawns') + ' / ' + translate('raid', 'enemyRespawns'),
+    t('raid', 'allyRespawns') + ' / ' + t('raid', 'enemyRespawns'),
   );
   const showKills = createKillFeed<RaidHero>(activity, {
-    label: translate('raid', 'killFeed'),
+    label: t('raid', 'killFeed'),
     renderPortrait: portrait,
     announcementRoot: root,
   });
@@ -109,9 +109,9 @@ export function createRaidBattleActivity(root: HTMLElement) {
       card.timer.textContent = text;
       card.item.setAttribute(
         'aria-label',
-        translate('raid', side === 'ally' ? 'allyRespawns' : 'enemyRespawns') +
+        t('raid', side === 'ally' ? 'allyRespawns' : 'enemyRespawns') +
           ' · ' +
-          translate('raid', 'runnerRespawn', { name: translate('raid', runner.hero), seconds }),
+          t('raid', 'runnerRespawn', { name: t('raid', runner.hero), seconds }),
       );
     }
     for (const [slot, card] of cards) {

@@ -1,5 +1,5 @@
 import { RAID_TOUCH } from '#content/raid/battle/controls.ts';
-import { translate } from '#content/locales/locale.ts';
+import { t } from '#content/locales/locale.ts';
 import { canUseRaidSkill, raidRunnerAimKind, raidSkill } from '#game/raid/heroes/hero-catalog.ts';
 import type { RaidMatch, RaidTarget, Skill } from '#game/raid/raid-match.ts';
 import type { openRaidCourse } from '../../../platform/babylon/raid/raid-course.ts';
@@ -234,7 +234,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
       if (raidRunnerAimKind(match.runners[slot]!, skill) === 'pulse') return;
       const aim = match.previewRepeat(slot, skill);
       if (aim?.status === 'ready') context.submit({ skill, repeat: true });
-      else hud.showFeedback(translate('raid', aim ? 'repeatUnavailable' : 'repeatMissing'));
+      else hud.showFeedback(t('raid', aim ? 'repeatUnavailable' : 'repeatMissing'));
       hud.update(match, null, slot);
     },
     ping() {

@@ -1,4 +1,4 @@
-import { translate } from '#content/locales/locale.ts';
+import { t } from '#content/locales/locale.ts';
 import { RAID_SHORTCUTS } from '#content/raid/battle/controls.ts';
 import { devicePreferences, keyLabel } from '../../../platform/browser/device/preferences.ts';
 import { button, element } from '../../../ui/elements.ts';
@@ -22,15 +22,15 @@ const skillSlot = { aim: 1, skill: 0 } as const;
 export function createRaidTutorialHud(root: HTMLElement, leave: () => void, retry: () => void) {
   const panel = element('section', root);
   panel.className = 'raid-tutorial';
-  panel.setAttribute('aria-label', translate('ui', 'tutorial'));
+  panel.setAttribute('aria-label', t('ui', 'tutorial'));
   const status = element('div', panel);
   status.className = 'raid-tutorial-status';
   status.setAttribute('aria-live', 'polite');
   const progress = element('span', status);
   const title = element('h2', status);
   const hint = element('p', status);
-  const retryButton = button(panel, translate('raid', 'tutorialRetry'), retry);
-  const exit = button(panel, translate('raid', 'backToLobby'), leave);
+  const retryButton = button(panel, t('raid', 'tutorialRetry'), retry);
+  const exit = button(panel, t('raid', 'backToLobby'), leave);
   let current: RaidTutorialStep | undefined;
   panel.hidden = true;
 
@@ -53,8 +53,8 @@ export function createRaidTutorialHud(root: HTMLElement, leave: () => void, retr
       const goal = step === 'dodgeJump' || step === 'dodgeAir' ? 'dodge' : step;
       progress.textContent = `${raidTutorialSteps.indexOf(goal) + 1} / ${raidTutorialSteps.length}`;
     }
-    title.textContent = translate('raid', heading);
-    hint.textContent = translate('raid', instruction, {
+    title.textContent = t('raid', heading);
+    hint.textContent = t('raid', instruction, {
       left: keyLabel(keys.left),
       right: keyLabel(keys.right),
       back: keyLabel(keys.back),

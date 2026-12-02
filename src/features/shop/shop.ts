@@ -1,4 +1,4 @@
-import { translate } from '#content/locales/locale.ts';
+import { t } from '#content/locales/locale.ts';
 import type { AnimationGroup } from '@babylonjs/core';
 import { createModelPreview } from '../../platform/babylon/model-preview-loader.ts';
 import { clearImagePreview, loadImagePreview } from '../../ui/image-preview.ts';
@@ -85,13 +85,13 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   );
   const picker = touchPicker(
     outfit,
-    translate('ui', 'shopOutfits'),
+    t('ui', 'shopOutfits'),
     (value) => preview(rows[Number(value)]),
     {
       showSelection: false,
     },
   );
-  const animationPicker = touchPicker(animation, translate('ui', 'shopAnimation'), (value) => {
+  const animationPicker = touchPicker(animation, t('ui', 'shopAnimation'), (value) => {
     playAnimation(Number(value));
   });
 
@@ -122,14 +122,14 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     if (image.hidden) clearImagePreview(image);
     if (!item) {
       modelPreview.clear();
-      status.textContent = translate('ui', 'noResults');
+      status.textContent = t('ui', 'noResults');
       return;
     }
     if (mode === 'art') {
       modelPreview.clear();
       image.lang = caption.lang;
       image.alt = item.title;
-      status.textContent = translate('ui', 'artLoading');
+      status.textContent = t('ui', 'artLoading');
       void loadImagePreview(image, {
         src: item.url,
         srcset: item.srcset,
@@ -140,12 +140,12 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
         },
         failed() {
           previewFailed = true;
-          status.textContent = translate('ui', 'artError');
+          status.textContent = t('ui', 'artError');
         },
       });
       return;
     }
-    status.textContent = translate('ui', 'modelLoading');
+    status.textContent = t('ui', 'modelLoading');
     void modelPreview.load(catalog.modelUrl(item.url), {
       options: { pluginOptions: { gltf: { animationStartMode: 0 } } },
       ready(groups) {
@@ -163,13 +163,13 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
           );
           animation.hidden = false;
         }
-        status.textContent = translate('ui', 'modelControls');
+        status.textContent = t('ui', 'modelControls');
       },
       failed() {
         animations = [];
         playing = undefined;
         previewFailed = true;
-        status.textContent = translate('ui', 'modelError');
+        status.textContent = t('ui', 'modelError');
       },
     });
   }

@@ -14,7 +14,7 @@ import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint, Team } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { effectMaterial } from './effect-material.ts';
-import { translate } from '#content/locales/locale.ts';
+import { t } from '#content/locales/locale.ts';
 import type { TranslationKey } from '#content/locales/resources.ts';
 import { createRaidStatusLabels } from './status-labels.ts';
 import { createRaidStatusGround } from './status-ground.ts';
@@ -344,7 +344,7 @@ export function createRaidStatusEffects(scene: Scene) {
         labels.draw(
           point,
           aboveBar + clearance,
-          harmful.map(([, color, label]) => ({ text: translate('raid', label), color })),
+          harmful.map(([, color, label]) => ({ text: t('raid', label), color })),
         );
       } else pool.labels?.hide();
     }

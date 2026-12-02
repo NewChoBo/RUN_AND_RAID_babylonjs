@@ -1,3 +1,4 @@
+import type { mountMatchMenu } from '../lobby/match-menu.ts';
 import { canPressJump } from '#game/raid/movement/air-movement.ts';
 import {
   raidMovementInput,
@@ -14,7 +15,7 @@ import type {
   RoomError,
 } from '../../../platform/photon/raid-room.ts';
 import { createRaidLobby } from '../lobby/raid-lobby.ts';
-import { translate } from '#content/locales/locale.ts';
+import { t } from '#content/locales/locale.ts';
 import { RaidMatch, raidRunnerHeight, type RaidHero } from '#game/raid/raid-match.ts';
 import { practiceRoster } from '#game/raid/session/raid-draft.ts';
 import { RaidTutorial } from '#game/raid/tutorial/raid-tutorial.ts';
@@ -49,7 +50,11 @@ import { matchLoadingRoster, type MatchLoadingRoster } from '../loading/match-lo
 import { createRaidBattleChat } from '../chat/raid-battle-chat.ts';
 import { RaidReplayTimelineRecorder } from '#game/raid/replay/raid-replay-timeline.ts';
 
-export function prepareRaid(showStartupError: (error: unknown) => void, showRoom: () => void) {
+export function prepareRaid(
+  showStartupError: (error: unknown) => void,
+  showRoom: () => void,
+  matchMenu: ReturnType<typeof mountMatchMenu>,
+) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
   type RaidCourse = Awaited<ReturnType<typeof openRaidCourse>>;
   let course: RaidCourse | undefined;
@@ -71,7 +76,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
   let soloRageLoadout: RaidBattleLoadout | undefined;
   let soloBots: readonly (RaidHero | undefined)[] = [];
   let matchOutfits: (string | undefined)[] = [];
-  canvas.setAttribute('aria-label', translate('raid', 'canvas'));
+  canvas.setAttribute('aria-label', t('raid', 'canvas'));
   let match: RaidMatch, solo: RaidSimulation | RaidTutorial;
   let tutorial: RaidTutorial | undefined;
   let recorder: RaidReplayRecorder | undefined;
@@ -655,7 +660,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
       if (state === 'playing' || state === 'countdown') syncCanvasInput(!battleChat.open);
     },
   );
-  const lobby = createRaidLobby(document.querySelector<HTMLElement>('#menu-actions')!, {
+  const lobby = createRaidLobby(document.querySelector<HTMLElement>('#menu-actions')!, matchMenu, {
     connect: (code, entry) => void connect(code, entry),
     training() {
       showRoom();
@@ -798,7 +803,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
           hud.setChatAvailable(false);
           battleChat.hide();
           syncCanvasInput();
-          hud.showFeedback(translate('raid', 'reconnecting'));
+          hud.showFeedback(t('raid', 'reconnecting'));
         },
         resumeState(actor) {
           if (!round) return;
@@ -870,8 +875,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
           if (!hostChanged) return;
           updatePauseControls();
           if (state === 'playing' || state === 'countdown') move();
-          if (room.host && state === 'playing')
-            hud.showFeedback(translate('raid', 'hostTransferred'));
+          if (room.host && state === 'playing') hud.showFeedback(t('raid', 'hostTransferred'));
         },
         closed(reason) {
           if (round?.match.result) finishMatch();

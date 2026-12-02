@@ -1,4 +1,4 @@
-import { getLocale, resolveLocale, setLocale, translate } from '#content/locales/locale.ts';
+import { getLocale, resolveLocale, setLocale, t } from '#content/locales/locale.ts';
 import type { TranslationKey } from '#content/locales/resources.ts';
 import { replaceGameUrl } from '../navigation/game-navigation.ts';
 
@@ -25,7 +25,7 @@ export function initializeUiLanguage() {
     );
     if (label?.textContent) {
       label.textContent = label.textContent.replace(label.textContent.trim(), () =>
-        translate('ui', element.dataset.i18n as TranslationKey<'ui'>),
+        t('ui', element.dataset.i18n as TranslationKey<'ui'>),
       );
     }
   }
@@ -37,7 +37,7 @@ export function initializeUiLanguage() {
     for (const element of document.querySelectorAll(`[${marker}]`)) {
       element.setAttribute(
         attribute,
-        translate('ui', element.getAttribute(marker) as TranslationKey<'ui'>),
+        t('ui', element.getAttribute(marker) as TranslationKey<'ui'>),
       );
     }
   }
@@ -61,4 +61,8 @@ export function installLanguagePicker(picker: HTMLSelectElement, sessionActive: 
     applyWhenOutOfRoom();
   };
   window.addEventListener('hashchange', applyWhenOutOfRoom);
+  return () => {
+    picker.onchange = null;
+    window.removeEventListener('hashchange', applyWhenOutOfRoom);
+  };
 }

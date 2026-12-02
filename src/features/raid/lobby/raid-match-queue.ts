@@ -1,10 +1,10 @@
-import { translate } from '#content/locales/locale.ts';
+import { t } from '#content/locales/locale.ts';
 
 export function createRaidMatchQueue(queue: HTMLElement, cancel: () => void) {
   const clock = queue.querySelector('time')!;
   const button = queue.querySelector('button')!;
-  queue.querySelector('span')!.textContent = translate('raid', 'quickSearching');
-  button.title = translate('raid', 'cancelMatch');
+  queue.querySelector('span')!.textContent = t('raid', 'quickSearching');
+  button.title = t('raid', 'cancelMatch');
   button.setAttribute('aria-label', button.title);
   button.onclick = cancel;
   let timer: number | undefined;
@@ -19,7 +19,7 @@ export function createRaidMatchQueue(queue: HTMLElement, cancel: () => void) {
       const paint = () => {
         const seconds = Math.floor((performance.now() - startedAt) / 1000);
         clock.dateTime = `PT${seconds}S`;
-        clock.textContent = translate('raid', 'quickElapsed', { seconds });
+        clock.textContent = t('raid', 'quickElapsed', { seconds });
       };
       paint();
       queue.hidden = false;

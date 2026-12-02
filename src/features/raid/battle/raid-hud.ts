@@ -11,7 +11,7 @@ import { createRaidRunnerStatus } from './raid-runner-status.ts';
 import { canPressJump, hasAirJump } from '#game/raid/movement/air-movement.ts';
 import { hofTuning } from '#game/heroes/hof/tuning.ts';
 import type { RaidMovementInput } from '#game/raid/movement/raid-movement-input.ts';
-import { translate } from '#content/locales/locale.ts';
+import { t } from '#content/locales/locale.ts';
 import type { RaidView, Skill } from '#game/raid/raid-match.ts';
 import { createRaidPing } from '../ping/raid-ping.ts';
 import { createRaidTrainingHud } from '../training/raid-training-hud.ts';
@@ -72,13 +72,13 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
   const updateRunnerStatus = createRaidRunnerStatus(root);
   const settingsButton = hudButton(root, '', actions.openSettings);
   settingsButton.className = 'raid-pause';
-  setButtonIcon(settingsButton, 'settings', translate('ui', 'settings'));
+  setButtonIcon(settingsButton, 'settings', t('ui', 'settings'));
   settingsButton.setAttribute('aria-haspopup', 'dialog');
   settingsButton.setAttribute('aria-controls', 'raid-match-settings');
   settingsButton.setAttribute('aria-keyshortcuts', 'Escape');
   const chatButton = hudButton(root, '', actions.openChat);
   chatButton.className = 'raid-chat-toggle';
-  setButtonIcon(chatButton, 'chat', translate('ui', 'matchChat'));
+  setButtonIcon(chatButton, 'chat', t('ui', 'matchChat'));
   chatButton.setAttribute('aria-haspopup', 'dialog');
   chatButton.setAttribute('aria-keyshortcuts', 'Enter');
   chatButton.hidden = true;
@@ -87,24 +87,24 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
   respawn.className = 'raid-respawn';
   respawn.hidden = true;
   respawn.setAttribute('role', 'status');
-  element('strong', respawn, translate('raid', 'defeated'));
+  element('strong', respawn, t('raid', 'defeated'));
   const countdown = element('span', respawn);
   const startCountdown = element('output', root);
   startCountdown.className = 'raid-start-countdown';
-  startCountdown.setAttribute('aria-label', translate('raid', 'startCountdown'));
+  startCountdown.setAttribute('aria-label', t('raid', 'startCountdown'));
   startCountdown.hidden = true;
-  const pausedNotice = element('p', root, translate('raid', 'customMatchPaused'));
+  const pausedNotice = element('p', root, t('raid', 'customMatchPaused'));
   pausedNotice.className = 'raid-match-paused';
   pausedNotice.setAttribute('role', 'status');
   pausedNotice.hidden = true;
   const stick = createMovementStick(
-    translate('raid', 'steer'),
+    t('raid', 'steer'),
     course,
     {
       shape: 'semicircle',
       response: 'steering',
-      puckLabel: translate('raid', 'movePad'),
-      legend: translate('raid', 'walkPad'),
+      puckLabel: t('raid', 'movePad'),
+      legend: t('raid', 'walkPad'),
       allowMouse: true,
       enabled: () => !root.hidden && !root.inert,
     },
@@ -114,7 +114,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
   const deck = element('div', root);
   deck.className = 'raid-deck';
   const ping = createRaidPing(deck, actions.ping);
-  const jumpControl = createCombatJumpButton(deck, translate('raid', 'jump'), actions.jump);
+  const jumpControl = createCombatJumpButton(deck, t('raid', 'jump'), actions.jump);
   const {
     button: jump,
     label: jumpLabel,
@@ -133,7 +133,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     const seconds = raidRespawnSeconds(ticks, elapsedTicks);
     respawn.hidden = seconds === 0;
     if (!seconds) return;
-    const remaining = translate('raid', 'respawn', { seconds });
+    const remaining = t('raid', 'respawn', { seconds });
     if (countdown.textContent !== remaining) countdown.textContent = remaining;
   }
   function updateCombatControls(runner: RaidRunner, aiming: Skill | null) {
@@ -152,7 +152,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     } else updateScore(view, runner);
     setAiming(aiming !== null || aimPad.skill !== null);
     jumpControl.setHoldControl(runner.jetFuel !== undefined);
-    const nextLabel = translate(
+    const nextLabel = t(
       'raid',
       runner.jetFuel !== undefined ? 'jet' : hasAirJump(runner) ? 'airJump' : 'jump',
     );
@@ -160,9 +160,9 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     if (runner.jetFuel !== undefined) {
       jump.setAttribute(
         'aria-label',
-        translate('raid', 'jetHold') +
+        t('raid', 'jetHold') +
           ' · ' +
-          translate('raid', 'jetFuel') +
+          t('raid', 'jetFuel') +
           ' ' +
           Math.round((100 * runner.jetFuel) / hofTuning.jet.capacity) +
           '%',
@@ -177,7 +177,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     updateCombatControls(runner, aiming);
     updateRespawn(runner.respawn);
     if (aiming !== null || performance.now() >= feedbackUntil)
-      hint.textContent = aiming !== null ? translate('raid', 'aim') : '';
+      hint.textContent = aiming !== null ? t('raid', 'aim') : '';
     hint.hidden = !!runner.respawn || !hint.textContent;
   }
   function releaseControls(keepAim = false) {

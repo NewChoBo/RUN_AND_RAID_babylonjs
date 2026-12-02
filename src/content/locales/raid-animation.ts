@@ -1,6 +1,6 @@
 import { characterAnimationId } from '#content/characters/catalogs/character-assets.ts';
-import { translate } from './locale.ts';
+import { t } from './locale.ts';
 
 export function raidAnimationLabel(clipId: string) {
-  return translate('animation', characterAnimationId(clipId), {}, clipId);
+  return t('animation', characterAnimationId(clipId), {}, clipId);
 }

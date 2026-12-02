@@ -1,4 +1,4 @@
-import { translate } from '#content/locales/locale.ts';
+import { t } from '#content/locales/locale.ts';
 
 export const launchScreen = document.querySelector<HTMLDialogElement>('#launch-splash')!;
 const start = launchScreen.querySelector<HTMLButtonElement>('#title-start')!;
@@ -21,7 +21,7 @@ export async function showTitleScreen(enter: () => void) {
   // download speed or cache hits. A missing decorative asset must not lock the lobby.
   launchScreen.dataset.stage = 'art';
   progress.value = 1;
-  status.textContent = translate('startup', 'loadingTitleArt');
+  status.textContent = t('startup', 'loadingTitleArt');
   if (!(await decodeArtwork(illustration))) {
     illustration.hidden = true;
     launchScreen.querySelector<HTMLElement>('#title-art-fallback')!.hidden = false;
@@ -29,7 +29,7 @@ export async function showTitleScreen(enter: () => void) {
   if (!launchScreen.open || document.documentElement.classList.contains('launch-error')) return;
   launchScreen.dataset.stage = 'lobby';
   progress.value = 2;
-  status.textContent = translate('startup', 'loadingLobbyArt');
+  status.textContent = t('startup', 'loadingLobbyArt');
   await decodeArtwork(document.querySelector<HTMLImageElement>('.banner-art')!);
   if (!launchScreen.open || document.documentElement.classList.contains('launch-error')) return;
   progress.value = 3;

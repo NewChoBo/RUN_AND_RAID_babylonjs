@@ -23,17 +23,23 @@ export function button(parent: HTMLElement, text: string, action?: () => void) {
   return node;
 }
 
+type ButtonVariant = 'plain' | 'raised' | 'compact' | 'menu' | 'menu-practice';
+
+export function uiButtonClass(variant?: ButtonVariant) {
+  if (variant === 'menu-practice') return 'ui-button ui-button--menu ui-button--menu-practice';
+  return variant ? `ui-button ui-button--${variant}` : 'ui-button';
+}
+
 export function uiButton(
   text: string,
   options: {
     action?: () => void;
-    variant?: 'plain' | 'raised' | 'compact';
+    variant?: ButtonVariant;
     disabled?: boolean;
   } = {},
 ) {
   const node = createButton(text, options.action);
-  node.className = 'ui-button';
-  if (options.variant) node.classList.add(`ui-button--${options.variant}`);
+  node.className = uiButtonClass(options.variant);
   node.disabled = options.disabled ?? false;
   return node;
 }
@@ -43,9 +49,11 @@ export function menuButton(
   text: string,
   { action, variant = 'standard' }: { action?: () => void; variant?: 'standard' | 'practice' } = {},
 ) {
-  const node = uiButton(text, { action, disabled: !action });
-  node.classList.add('ui-button--menu');
-  if (variant === 'practice') node.classList.add('ui-button--menu-practice');
+  const node = uiButton(text, {
+    action,
+    disabled: !action,
+    variant: variant === 'practice' ? 'menu-practice' : 'menu',
+  });
   parent.append(node);
   return node;
 }

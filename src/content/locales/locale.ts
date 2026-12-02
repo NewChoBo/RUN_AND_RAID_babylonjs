@@ -40,18 +40,18 @@ export function setLocale(value: Locale): void {
 
 export type MessageArguments = Readonly<Record<string, string | number>>;
 
-export function translate<N extends TranslationNamespace>(
+export function t<N extends TranslationNamespace>(
   namespace: N,
   key: TranslationKey<NoInfer<N>>,
   args?: MessageArguments,
 ): string;
-export function translate(
+export function t(
   namespace: TranslationNamespace,
   key: string,
   args: MessageArguments,
   defaultValue: string,
 ): string;
-export function translate(
+export function t(
   namespace: TranslationNamespace,
   key: string,
   args: MessageArguments = {},

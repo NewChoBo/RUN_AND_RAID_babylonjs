@@ -1,5 +1,5 @@
 import './styles/combat-skill-button.css';
-import { translate } from '#content/locales/locale.ts';
+import { t } from '#content/locales/locale.ts';
 import type { SkillAimKind } from '#game/combat/skill-input.ts';
 import { element, uiButton } from './elements.ts';
 
@@ -34,7 +34,7 @@ const aimLabels = {
 
 export function paintSkillAimKind(button: HTMLButtonElement, kind: SkillAimKind) {
   if (button.dataset.kind !== kind) button.dataset.kind = kind;
-  return translate('ui', aimLabels[kind]);
+  return t('ui', aimLabels[kind]);
 }
 
 export function createCombatSkillGestures<Slot>(dragThreshold: number, canStart: () => boolean) {

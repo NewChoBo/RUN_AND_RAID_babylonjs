@@ -1,4 +1,4 @@
-import { getLocale, translate } from '#content/locales/locale.ts';
+import { getLocale, t } from '#content/locales/locale.ts';
 import type { TranslationKey } from '#content/locales/resources.ts';
 import { raidTeamOfSlot } from '#content/raid/session/match-format.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
@@ -38,17 +38,17 @@ window.addEventListener('hashchange', () => {
   if (details.open) details.close();
 });
 
-panel.querySelector('[data-history-retention]')!.textContent = translate('ui', 'historyRetention', {
+panel.querySelector('[data-history-retention]')!.textContent = t('ui', 'historyRetention', {
   count: RAID_HISTORY_LIMIT,
 });
 const columns: readonly [heading: string, className?: string, compactHeading?: string][] = [
-  [translate('ui', 'historyOutcome')],
-  [translate('raid', 'runner')],
-  [translate('ui', 'historyDate')],
-  [translate('raid', 'resultTime'), undefined, translate('ui', 'historyDurationShort')],
-  [translate('raid', 'kda'), 'history-kda', 'K / D / A'],
-  [translate('ui', 'historyMatchVersion'), 'history-version'],
-  [translate('ui', 'historyReplay'), 'history-replay'],
+  [t('ui', 'historyOutcome')],
+  [t('raid', 'runner')],
+  [t('ui', 'historyDate')],
+  [t('raid', 'resultTime'), undefined, t('ui', 'historyDurationShort')],
+  [t('raid', 'kda'), 'history-kda', 'K / D / A'],
+  [t('ui', 'historyMatchVersion'), 'history-version'],
+  [t('ui', 'historyReplay'), 'history-replay'],
 ];
 for (const [heading, className, compactHeading] of columns) {
   const column = element('th', table.tHead!.rows[0]!, heading);
@@ -65,7 +65,7 @@ for (const [heading, className, compactHeading] of columns) {
 
 function showFileStatus(message?: TranslationKey<'ui'>) {
   fileStatus.hidden = message === undefined;
-  fileStatus.textContent = message ? translate('ui', message) : '';
+  fileStatus.textContent = message ? t('ui', message) : '';
 }
 
 async function downloadReplay(record: RaidRecordSummary, control: HTMLButtonElement) {
@@ -105,18 +105,18 @@ function addRecord(
   clock: Intl.DateTimeFormat,
 ) {
   const runner = record.runners[record.slot]!;
-  const name = translate('raid', runner.hero);
+  const name = t('raid', runner.hero);
   const winner = record.result.winner;
   const outcome =
     winner === 'draw' ? 'draw' : winner === (record.slot < 2 ? 0 : 1) ? 'win' : 'lose';
-  const mode = translate('raid', record.mode === 'practice' ? 'solo' : 'online');
+  const mode = t('raid', record.mode === 'practice' ? 'solo' : 'online');
   const playedAt = date.format(record.endedAt) + ' ' + clock.format(record.endedAt);
   const duration = matchClock(Math.floor(record.ticks / RAID_HZ));
   const version = record.replayVersion;
   const versionLabel =
     version === null
       ? ''
-      : translate(
+      : t(
           'ui',
           version === RAID_REPLAY_VERSION
             ? 'historyReplayCurrent'
@@ -126,12 +126,12 @@ function addRecord(
           { version },
         );
   function showDetails() {
-    detailHeading.textContent = name + ' · ' + translate('raid', outcome);
+    detailHeading.textContent = name + ' · ' + t('raid', outcome);
     details.querySelector('header p')!.textContent = [
       playedAt,
       mode,
       duration,
-      translate('raid', record.result.reason === 'time' ? 'timeUp' : 'destruction'),
+      t('raid', record.result.reason === 'time' ? 'timeUp' : 'destruction'),
       versionLabel,
     ]
       .filter(Boolean)
@@ -149,15 +149,12 @@ function addRecord(
   row.onclick = (event) => {
     if (event.target instanceof Element && !event.target.closest('a, button')) showDetails();
   };
-  element('strong', row.insertCell(), translate('raid', outcome));
+  element('strong', row.insertCell(), t('raid', outcome));
   const participant = element('th', row);
   participant.scope = 'row';
   const profile = button(participant, '', showDetails);
   profile.className = 'history-runner';
-  profile.setAttribute(
-    'aria-label',
-    translate('ui', 'historyDetail', { hero: name, date: playedAt }),
-  );
+  profile.setAttribute('aria-label', t('ui', 'historyDetail', { hero: name, date: playedAt }));
   profile.setAttribute('aria-haspopup', 'dialog');
   const face = element('span', profile);
   face.className = 'history-face';
@@ -193,24 +190,24 @@ function addRecord(
     link.href = '#/replay/' + encodeURIComponent(record.id);
     link.setAttribute(
       'aria-label',
-      translate('ui', 'historyWatchMatch', {
+      t('ui', 'historyWatchMatch', {
         hero: name,
         date: playedAt,
       }),
     );
-    link.title = translate('ui', 'historyWatch');
+    link.title = t('ui', 'historyWatch');
     link.append(uiIcon('next'));
     const download = uiButton('', { variant: 'compact' });
     setButtonIcon(
       download,
       'download',
-      translate('ui', 'historyDownloadMatch', { hero: name, date: playedAt }),
+      t('ui', 'historyDownloadMatch', { hero: name, date: playedAt }),
     );
-    download.title = translate('ui', 'historyDownload');
+    download.title = t('ui', 'historyDownload');
     download.onclick = () => void downloadReplay(record, download);
     actions.append(download);
   } else {
-    element('small', playback, translate('ui', 'historyUnavailable'));
+    element('small', playback, t('ui', 'historyUnavailable'));
   }
 }
 
@@ -247,12 +244,12 @@ export async function showMatchHistory(playFile: (source: RaidReplaySource) => v
   table.hidden = true;
   table.tBodies[0]!.replaceChildren();
   status.hidden = false;
-  status.textContent = translate('ui', 'historyLoading');
+  status.textContent = t('ui', 'historyLoading');
   try {
     const records = await listRaidRecords();
     if (request !== latest || panel.hidden) return;
     if (!records.length) {
-      status.textContent = translate('ui', 'historyEmpty');
+      status.textContent = t('ui', 'historyEmpty');
       return;
     }
     const date = new Intl.DateTimeFormat(getLocale(), {
@@ -271,9 +268,9 @@ export async function showMatchHistory(playFile: (source: RaidReplaySource) => v
     panel.querySelector('.history-scroll')!.scrollTop = 0;
   } catch {
     if (request !== latest || panel.hidden) return;
-    status.textContent = translate('ui', 'historyLoadError');
+    status.textContent = t('ui', 'historyLoadError');
     status.append(
-      uiButton(translate('ui', 'historyRetry'), {
+      uiButton(t('ui', 'historyRetry'), {
         variant: 'raised',
         action: () => void showMatchHistory(playFile),
       }),

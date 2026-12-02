@@ -1,4 +1,4 @@
-﻿import { translate } from '#content/locales/locale.ts';
+import { t } from '#content/locales/locale.ts';
 import type { MatchLoadingRoster } from './match-loading-roster.ts';
 import { matchPortraitPosition } from '../characters/presentation/match-portrait.ts';
 import { setRunnerArt } from '../characters/presentation/raid-runner-art.ts';
@@ -16,7 +16,7 @@ let timer: number | undefined;
 
 function nextTip() {
   const key = tips[index];
-  tip.textContent = key ? translate('ui', key) : translate('loading', 'tipAdvance');
+  tip.textContent = key ? t('ui', key) : t('loading', 'tipAdvance');
   index = (index + 1) % (tips.length + 1);
 }
 
@@ -29,18 +29,18 @@ export function closeLoadingScreen() {
 }
 
 export function showArenaLoading(cancelEntry: () => void, roster?: MatchLoadingRoster) {
-  title.textContent = translate('ui', 'wagonChase');
+  title.textContent = t('ui', 'wagonChase');
   arenaLoading.toggleAttribute('data-matchup', !!roster);
   lineup.hidden = !roster;
   for (const [i, team] of teams.entries()) {
     team.replaceChildren();
-    team.setAttribute('aria-label', translate('ui', i === 0 ? 'blueTeam' : 'redTeam'));
+    team.setAttribute('aria-label', t('ui', i === 0 ? 'blueTeam' : 'redTeam'));
   }
   let count = 0;
   function updateStatus() {
     status.textContent = roster
-      ? translate('loading', 'lineupProgress', { count, total: roster.length })
-      : translate('ui', 'arenaLoading');
+      ? t('loading', 'lineupProgress', { count, total: roster.length })
+      : t('ui', 'arenaLoading');
   }
   const cards = roster?.map((seat) => {
     const card = document.createElement('article');
@@ -59,17 +59,14 @@ export function showArenaLoading(cancelEntry: () => void, roster?: MatchLoadingR
     player.textContent = seat.player;
     const progress = document.createElement('span');
     progress.className = 'match-status';
-    progress.textContent = translate('loading', 'modelLoading');
+    progress.textContent = t('loading', 'modelLoading');
     card.append(image, champion, player, progress);
     teams[seat.slot < 2 ? 0 : 1]!.append(card);
     return { card, progress };
   });
   updateStatus();
-  arenaLoading.querySelector<HTMLElement>('.loading-tip strong')!.textContent = translate(
-    'loading',
-    'tip',
-  );
-  cancel.textContent = translate('ui', 'cancelEntry');
+  arenaLoading.querySelector<HTMLElement>('.loading-tip strong')!.textContent = t('loading', 'tip');
+  cancel.textContent = t('ui', 'cancelEntry');
   cancel.onclick = cancelEntry;
   arenaLoading.oncancel = (event) => {
     event.preventDefault();
@@ -84,7 +81,7 @@ export function showArenaLoading(cancelEntry: () => void, roster?: MatchLoadingR
     const entry = cards?.[slot];
     if (!entry || !entry.card.isConnected || entry.card.dataset.state !== 'loading') return;
     entry.card.dataset.state = available ? 'ready' : 'fallback';
-    entry.progress.textContent = translate('loading', available ? 'modelReady' : 'modelFallback');
+    entry.progress.textContent = t('loading', available ? 'modelReady' : 'modelFallback');
     count++;
     updateStatus();
   };

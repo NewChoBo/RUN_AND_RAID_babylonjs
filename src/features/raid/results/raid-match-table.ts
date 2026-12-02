@@ -1,4 +1,4 @@
-import { getLocale, translate } from '#content/locales/locale.ts';
+import { getLocale, t } from '#content/locales/locale.ts';
 import type { RaidRunner } from '#game/raid/raid-view.ts';
 import { element } from '../../../ui/elements.ts';
 import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
@@ -12,10 +12,10 @@ type MatchMember = Pick<
 export function createRaidMatchTable(parent: HTMLElement) {
   const table = element('table', parent);
   table.className = 'raid-match-table';
-  table.setAttribute('aria-label', translate('raid', 'resultRecords'));
+  table.setAttribute('aria-label', t('raid', 'resultRecords'));
   const columns = element('tr', table.createTHead());
   for (const label of ['resultTeamDamage', 'runner', 'kda', 'boss'] as const)
-    element('th', columns, translate('raid', label)).scope = 'col';
+    element('th', columns, t('raid', label)).scope = 'col';
 
   return (runners: readonly MatchMember[], damage: readonly number[], slot: number) => {
     const format = new Intl.NumberFormat(getLocale());
@@ -31,13 +31,13 @@ export function createRaidMatchTable(parent: HTMLElement) {
           const side = element('th', row);
           side.scope = 'rowgroup';
           side.rowSpan = members.length;
-          element('span', side, translate('raid', team === ownTeam ? 'blue' : 'red'));
+          element('span', side, t('raid', team === ownTeam ? 'blue' : 'red'));
           element('strong', side, format.format(damage[team]!));
           const totals = (['kills', 'deaths', 'assists'] as const).map((stat) =>
             members.reduce((sum, member) => sum + member[stat], 0),
           );
           const teamKda = element('small', side, 'KDA ' + totals.join('/'));
-          teamKda.title = translate('raid', 'kda');
+          teamKda.title = t('raid', 'kda');
         }
         const identity = element('th', row);
         identity.scope = 'row';
@@ -45,8 +45,8 @@ export function createRaidMatchTable(parent: HTMLElement) {
         const face = element('span', label);
         face.className = 'raid-result-face';
         addPickFace(face, runner.hero);
-        element('span', label, translate('raid', runner.hero));
-        if (runner.slot === slot) element('small', label, translate('raid', 'you'));
+        element('span', label, t('raid', runner.hero));
+        if (runner.slot === slot) element('small', label, t('raid', 'you'));
         element('td', row, [runner.kills, runner.deaths, runner.assists].join(' / '));
         element('td', row, format.format(runner.wagonDamage));
       }

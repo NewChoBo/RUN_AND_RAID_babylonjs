@@ -1,4 +1,4 @@
-import { translate } from '#content/locales/locale.ts';
+import { t } from '#content/locales/locale.ts';
 import { CombatEffectKind } from '#game/combat/effect-kind.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
@@ -76,32 +76,32 @@ export const trainingExhibits = effects.map(([effect, visual, mist], index) => (
 export function trainingEffectLabel(effect: TrainingEffect) {
   switch (effect) {
     case CombatEffectKind.Stun:
-      return translate('raid', 'stun');
+      return t('raid', 'stun');
     case CombatEffectKind.Silence:
-      return translate('raid', 'silence');
+      return t('raid', 'silence');
     case CombatEffectKind.Slow:
-      return translate('raid', 'slow', { percent: trainingEffectTiming.slowPercent });
+      return t('raid', 'slow', { percent: trainingEffectTiming.slowPercent });
     case CombatEffectKind.Taunt:
-      return translate('raid', 'taunted');
+      return t('raid', 'taunted');
     case CombatEffectKind.Blind:
-      return translate('raid', 'blind');
+      return t('raid', 'blind');
     case CombatEffectKind.Frostbite:
-      return translate('raid', 'frostbite');
+      return t('raid', 'frostbite');
     case CombatEffectKind.Burn:
-      return translate('raid', 'trainingFxBurn');
+      return t('raid', 'trainingFxBurn');
     case CombatEffectKind.Poison:
-      return translate('raid', 'poisoned');
+      return t('raid', 'poisoned');
     case CombatEffectKind.KnockUp:
-      return translate('raid', 'knockedUp');
+      return t('raid', 'knockedUp');
     case CombatEffectKind.Push:
-      return translate('raid', 'trainingFxPush');
+      return t('raid', 'trainingFxPush');
     case CombatEffectKind.Pull:
-      return translate('raid', 'trainingFxPull');
+      return t('raid', 'trainingFxPull');
     case CombatEffectKind.Barrier:
-      return translate('raid', 'trainingFxBarrier');
+      return t('raid', 'trainingFxBarrier');
     case CombatEffectKind.Counter:
-      return translate('raid', 'trainingFxCounter');
+      return t('raid', 'trainingFxCounter');
     case CombatEffectKind.Lifesteal:
-      return translate('raid', 'trainingFxLifesteal');
+      return t('raid', 'trainingFxLifesteal');
   }
 }

@@ -1,4 +1,4 @@
-import { korean } from '#content/locales/ko/run-and-raid.ts';
+import { ko } from '#content/locales/ko.ts';
 import { officialGuides } from '#content/characters/catalogs/official-guides.ts';
 import { ORIGINAL_HERO_IDS } from '#game/raid/heroes/hero-id.ts';
 import { element, uiButton } from '../../../ui/elements.ts';
@@ -97,7 +97,7 @@ function perspectiveLabel(source: OriginalScene) {
   const { hero, relation } = source.perspective;
   const viewer = ORIGINAL_HERO_IDS.find((id) => id === hero);
   if (!viewer || (relation !== 'ally' && relation !== 'enemy')) return;
-  return `${relation === 'ally' ? '아군' : '상대'} ${korean[viewer]} 시점`;
+  return `${relation === 'ally' ? '아군' : '상대'} ${ko.raid[viewer]} 시점`;
 }
 
 function originalLink(parent: HTMLElement, source: { video: string; start: number }) {
@@ -300,7 +300,7 @@ export function mountFxReview(panel: HTMLElement) {
   const subjects = ['wagon', ...ORIGINAL_HERO_IDS] as const;
   const wagonTitle = '적 보스 · 마차';
   const controls = subjects.map((id) => {
-    const label = id === 'wagon' ? wagonTitle : korean[id];
+    const label = id === 'wagon' ? wagonTitle : ko.raid[id];
     const control = choiceCard({ value: id, label }, id === subject, () => selectSubject(id));
     control.classList.add('ui-button--compact');
     if (id !== 'wagon') element('small', control, originalCount(id) + '/4');
@@ -367,7 +367,7 @@ export function mountFxReview(panel: HTMLElement) {
     const shield = hero === 'magnus' && stance.value === 'shield';
     const guide = officialGuides[hero]!;
     const originalNames = shield ? guide.shieldMode! : guide.skills;
-    name.textContent = korean[hero];
+    name.textContent = ko.raid[hero];
     status.textContent = '원작 GIF ' + originalCount(hero, shield) + '/4';
     originalGuide.href = 'https://cafe.naver.com/runandraid/' + guide.article;
     stance.hidden = hero !== 'magnus';
@@ -378,7 +378,7 @@ export function mountFxReview(panel: HTMLElement) {
     for (const [index, [key, suffix, shieldLabel]] of slots.entries()) {
       const id = sceneId(hero, key, shield);
       const originalTitle = originalNames[index]!;
-      const revivalTitle = shield ? korean[shieldLabel] : korean[`${hero}${suffix}`];
+      const revivalTitle = shield ? ko.raid[shieldLabel] : ko.raid[`${hero}${suffix}`];
       const row = element('section', rows);
       row.className = 'fx-review-row';
       const label = element('div', row);
@@ -395,7 +395,7 @@ export function mountFxReview(panel: HTMLElement) {
 
       const open = () => {
         stopAudio();
-        dialogTitle.textContent = `${korean[hero]} · ${key} ${originalTitle}`;
+        dialogTitle.textContent = `${ko.raid[hero]} · ${key} ${originalTitle}`;
         pair.replaceChildren();
         showClip(pair, 'original', originalTitle, undefined, original);
         showClip(pair, 'revival', revivalTitle);
@@ -424,7 +424,7 @@ export function mountFxReview(panel: HTMLElement) {
         const url = assetRoot + side + '/' + id + '.gif';
         evidenceFrame(figure, {
           url: revision ? url + '?replay=' + revision : url,
-          alt: `${korean[hero]} ${edition} ${key} ${title} 시전`,
+          alt: `${ko.raid[hero]} ${edition} ${key} ${title} 시전`,
           error: 'GIF 파일을 열 수 없음',
           enlarge,
         });
@@ -448,14 +448,14 @@ export function mountFxReview(panel: HTMLElement) {
             caption,
             '효과음 재생',
             'revival/' + id + '.mp3',
-            `${korean[hero]} ${key} ${title} 리바이벌 효과음`,
+            `${ko.raid[hero]} ${key} ${title} 리바이벌 효과음`,
           );
         } else if (originalAudioSkills.has(id)) {
           audioButton(
             caption,
             '원작 영상 소리 재생',
             'original-audio/' + id + '.mp3',
-            `${korean[hero]} ${key} ${title} 원작 영상 소리`,
+            `${ko.raid[hero]} ${key} ${title} 원작 영상 소리`,
           );
           element('span', caption, mutedOriginalAudio.has(id) ? '음성 구간 묵음' : '영상 혼합음');
           if (source) renderAudioPhases(caption, id, source.start);
@@ -467,7 +467,7 @@ export function mountFxReview(panel: HTMLElement) {
           );
         }
         if (side === 'original')
-          renderAdditionalAudio(caption, id, `${korean[hero]} ${key} ${title}`);
+          renderAdditionalAudio(caption, id, `${ko.raid[hero]} ${key} ${title}`);
       }
     }
   }
@@ -487,7 +487,7 @@ export function mountFxReview(panel: HTMLElement) {
     element(
       'caption',
       table,
-      `${korean[hero]} 원작과 리바이벌 입력 · 전체 ${Object.keys(aimAudit).length}칸 조사`,
+      `${ko.raid[hero]} 원작과 리바이벌 입력 · 전체 ${Object.keys(aimAudit).length}칸 조사`,
     );
     const headings = element('tr', element('thead', table));
     for (const label of ['스킬', '원작', '리바이벌', '원작 근거'])
@@ -510,7 +510,7 @@ export function mountFxReview(panel: HTMLElement) {
           clip.className = 'fx-review-aim-clip';
           evidenceFrame(clip, {
             url: assetRoot + 'original-aim/' + id + '.gif',
-            alt: `${korean[hero]} ${key} 원작 조준에서 시전까지`,
+            alt: `${ko.raid[hero]} ${key} 원작 조준에서 시전까지`,
             error: '조준 증적을 가져오지 못했습니다.',
           });
           element('figcaption', clip, '원작 조준 구간 · 0.4배속');
@@ -722,7 +722,7 @@ export function mountFxReview(panel: HTMLElement) {
           ),
         ]);
         const table = document.createElement('table');
-        element('caption', table, `시작 거리 ${distance} m · ${korean[hero]}`);
+        element('caption', table, `시작 거리 ${distance} m · ${ko.raid[hero]}`);
         const headings = element('tr', element('thead', table));
         for (const title of [
           '스킬',

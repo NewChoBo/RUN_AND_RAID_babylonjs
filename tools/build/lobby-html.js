@@ -10,9 +10,7 @@ export const lobbyTemplates = {
   shop: resolve('src/features/shop/shop.html'),
   'match-history': resolve('src/features/raid/replay/match-history.html'),
   ready: resolve('src/features/raid/lobby/ready.html'),
-  'match-menu': resolve('src/features/raid/lobby/match-menu.html'),
   'asset-library': resolve('src/features/lobby/asset-library/asset-library.html'),
-  settings: resolve('src/features/settings/settings.html'),
 };
 const templatePaths = new Set(Object.values(lobbyTemplates));
 

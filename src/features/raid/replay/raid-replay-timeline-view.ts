@@ -1,4 +1,4 @@
-import { getLocale, translate } from '#content/locales/locale.ts';
+import { getLocale, t } from '#content/locales/locale.ts';
 import { RAID_ROOM_CAPACITY } from '#content/raid/session/match-format.ts';
 import { battleOutfit, outfitName } from '#content/characters/catalogs/battle-outfits.ts';
 import type { RaidReplayTimeline } from '#game/raid/replay/raid-replay-timeline.ts';
@@ -13,7 +13,7 @@ export function createRaidReplayTimelineView(timeline: RaidReplayTimeline) {
   const seats = element('ol', panel);
   const log = element('section', document.body);
   log.className = 'raid-replay-chat raid-chat-log';
-  log.setAttribute('aria-label', translate('ui', 'replayChat'));
+  log.setAttribute('aria-label', t('ui', 'replayChat'));
   log.hidden = true;
   let shown = true;
   let chatCount = 0;
@@ -29,7 +29,7 @@ export function createRaidReplayTimelineView(timeline: RaidReplayTimeline) {
       if (frame !== lastFrame || loading !== preparing) {
         lastFrame = frame;
         loading = preparing;
-        heading.textContent = translate('ui', preparing ? 'replayPreparation' : 'replayDraft');
+        heading.textContent = t('ui', preparing ? 'replayPreparation' : 'replayDraft');
         seats.replaceChildren();
         for (let pick = 1; pick <= RAID_ROOM_CAPACITY; pick++) {
           const seat = frame?.seats.find((member) => member.pick === pick);
@@ -45,10 +45,10 @@ export function createRaidReplayTimelineView(timeline: RaidReplayTimeline) {
               item,
               outfit && outfit.skin !== 'default'
                 ? outfitName(outfit, getLocale())
-                : translate('raid', seat.hero),
+                : t('raid', seat.hero),
             );
           }
-          element('span', item, translate('ui', 'pickSeat', { n: pick }));
+          element('span', item, t('ui', 'pickSeat', { n: pick }));
           if (!preparing && frame?.turn === pick) item.setAttribute('aria-current', 'step');
         }
       }
@@ -61,7 +61,7 @@ export function createRaidReplayTimelineView(timeline: RaidReplayTimeline) {
     }
     while (chatCount < count) {
       const { pick, text, channel } = timeline.chat[chatCount++]!;
-      appendRaidChat(log, translate('ui', 'pickSeat', { n: pick }), text, channel);
+      appendRaidChat(log, t('ui', 'pickSeat', { n: pick }), text, channel);
     }
     log.hidden = !shown || !count;
   }
