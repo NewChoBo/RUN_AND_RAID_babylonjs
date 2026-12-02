@@ -24,7 +24,8 @@ import { areaRadius, areaTargets, inAttackLane } from '../combat/attack-area.ts'
 import { attackArea, type HitRule, type AreaAttack } from '../combat/attack-rule.ts';
 import { RaidProjectiles, type RaidDirection } from './combat/projectiles/raid-projectiles.ts';
 import { raidProjectileTargets } from './combat/projectiles/raid-projectile-targets.ts';
-import { RaidHomingShots } from './combat/projectiles/raid-homing-shots.ts';
+import { HomingShots } from '../combat/homing-shots.ts';
+import { raidHomingAimPoint } from './combat/projectiles/raid-homing-shots.ts';
 import { RaidFields } from './combat/active-fields.ts';
 import {
   deployableActive,
@@ -202,7 +203,7 @@ export class RaidMatch implements RaidView {
   };
   readonly #hits: RaidHitResolution;
   readonly #projectiles = new RaidProjectiles();
-  readonly #homingShots = new RaidHomingShots();
+  readonly #homingShots = new HomingShots<RaidHero, Skill, RaidTarget>();
   readonly #timeline: RaidActionTimeline;
   get projectiles() {
     return this.#projectiles.active;
@@ -526,7 +527,7 @@ export class RaidMatch implements RaidView {
           x: r.x + direction.dx * profile.reach,
           z: r.z + direction.dz * profile.reach,
         });
-        const release = () => this.#projectiles.launch(r, skill, direction, attack, RAID_HZ);
+        const release = () => this.#projectiles.launch(r, skill, direction, attack, this.tickRate);
         this.#timeline.scheduleRelease(
           cue,
           this.tick,
@@ -546,7 +547,11 @@ export class RaidMatch implements RaidView {
           () => {
             if (this.#position(r, target))
               this.#homingShots.launch(
-                this.#contexts[r.slot]!,
+                r.slot,
+                r.hero,
+                { x: r.x, z: r.z, height: raidRunnerHeight(r) + 1 },
+                this.tick,
+                this.tickRate,
                 target,
                 skill,
                 attack,
@@ -971,7 +976,18 @@ export class RaidMatch implements RaidView {
           raidHasWagon(this) ? wagonTarget : undefined,
         ),
       );
-    this.#homingShots.step(this.#contexts, this.runners, this.tick);
+    this.#homingShots.step(
+      this.tick,
+      (shot, tick) => raidHomingAimPoint(shot, this.runners, tick, 0),
+      (shot, point, attack) => {
+        const combat = this.#contexts[shot.caster]!;
+        combat.strike(shot.target, attack.hit, shot.skill, true, point);
+        const splash = attack.splash;
+        if (splash)
+          for (const id of areaTargets(combat, splash.area, point, areaRadius(splash.area, combat)))
+            if (id !== shot.target) combat.strike(id, splash.hit, shot.skill);
+      },
+    );
     this.#fields.step(this.tick, this.#contexts);
     this.#timeline.releaseDue(this.tick, false);
     this.#hits.resolve(this.tick);
