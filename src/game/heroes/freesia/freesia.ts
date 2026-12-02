@@ -2,7 +2,6 @@ import { freesiaStats } from '#content/raid/balance/base-stats.ts';
 import { defineHero, type HeroCombat, type HeroEvents } from '../../raid/heroes/hero-definition.ts';
 import { RAID_HZ } from '../../raid/raid-rules.ts';
 import type { SkillCast } from '../../raid/skills/skill-rule.ts';
-import { RAID_REAR_Z, raidGroundPointAfter } from '../../raid/movement/runner-motion.ts';
 import { blind, slow } from '../../raid/combat/raid-control.ts';
 import type { RaidPoint, Skill } from '../../raid/raid-view.ts';
 import { field, bolt } from '../../raid/skills/skill-effects.ts';
@@ -21,14 +20,14 @@ class Freesia implements HeroEvents {
   }
   onBeforeHits(c: HeroCombat) {
     if (this.decoy && c.tick() - this.decoy.tick >= 2 * RAID_HZ) {
-      const point = raidGroundPointAfter(this.decoy, 2 * RAID_HZ);
+      const point = c.groundPointAfter(this.decoy, 2 * RAID_HZ);
       for (const id of c.damageTargets(point, 3)) c.strike(id, { powerScale: 3 }, this.decoy.skill);
       this.decoy = undefined;
     }
     this.traps = this.traps.filter((trap) => {
-      const point = raidGroundPointAfter(trap, c.tick() - trap.tick);
+      const point = c.groundPointAfter(trap, c.tick() - trap.tick);
       const targets = c.damageTargets(point, 5);
-      if (!targets.length) return point.z + 5 >= RAID_REAR_Z;
+      if (!targets.length) return c.groundAreaActive(point, 5);
       for (const id of targets)
         c.strike(id, { powerScale: 5, control: [slow(3 * RAID_HZ, 30)] }, trap.skill);
       return false;

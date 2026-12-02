@@ -77,7 +77,10 @@ import {
 } from './raid-rules.ts';
 import {
   RAID_FRONT_Z,
+  RAID_REAR_Z,
+  fallFromRaidSkill,
   raidBrakeAfter,
+  raidGroundPointAfter,
   interruptRaidTravel,
   limitRaidPlacement,
   planRaidDash,
@@ -415,6 +418,8 @@ export class RaidMatch implements RaidView {
         r.controlGuardUntil > this.tick ||
         !!this.#heroes[r.slot]!.events.resistsControl?.(r),
       height: raidRunnerHeight,
+      groundPointAfter: raidGroundPointAfter,
+      groundAreaActive: (point, radius) => point.z + radius >= RAID_REAR_Z,
       targetPoint: (id, from = r) => {
         if (id !== 'wagon') return this.#runners[id] ?? null;
         if (!raidHasWagon(this)) return null;
@@ -454,6 +459,7 @@ export class RaidMatch implements RaidView {
       },
       recordLanding: (skill) => this.#recordLanding(r, skill, r),
       finishDash: () => this.#finishDash(r),
+      fallFromSkill: () => fallFromRaidSkill(r),
       counter: (skill) => this.#impact(r, skill, 'counter'),
       fire: (skill, direction, attack) => {
         const profile = attack.flight;

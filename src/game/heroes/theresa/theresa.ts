@@ -9,7 +9,6 @@ import { distance, RAID_HZ } from '../../raid/raid-rules.ts';
 import { stun } from '../../raid/combat/raid-control.ts';
 import { RaidEffectKind } from '../../raid/combat/raid-effect-kind.ts';
 import { sweep } from '../../raid/skills/skill-effects.ts';
-import { raidRoadTravel } from '../../raid/movement/runner-motion.ts';
 import type { RaidRunner, Skill } from '../../raid/raid-view.ts';
 import type { HeroSkill } from '../../raid/skills/skill-rule.ts';
 
@@ -56,9 +55,9 @@ const shieldCharge = {
       const travel = Math.max(0, gap - 0.65) / Math.max(gap, 0.001);
       const point = {
         x: c.self.x + (cast.point.x - c.self.x) * travel,
-        z: c.self.z + (cast.point.z - c.self.z) * travel + raidRoadTravel(ticks),
+        z: c.self.z + (cast.point.z - c.self.z) * travel,
       };
-      return { point, ticks };
+      return { point: c.groundPointAfter(point, -ticks), ticks };
     },
   },
 } satisfies HeroSkill<unknown, 'target'>;

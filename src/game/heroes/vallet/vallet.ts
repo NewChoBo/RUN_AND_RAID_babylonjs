@@ -2,7 +2,6 @@ import { defineHero, type HeroCombat, type HeroEvents } from '../../raid/heroes/
 import { chartStats } from '#content/raid/balance/base-stats.ts';
 import { RAID_HZ } from '../../raid/raid-rules.ts';
 import type { SkillCast } from '../../raid/skills/skill-rule.ts';
-import { fallFromRaidSkill, raidRoadTravel } from '../../raid/movement/runner-motion.ts';
 import { shot } from '../../raid/heroes/archive-skills.ts';
 import type { HomingAttack } from '../../raid/skills/attack-rule.ts';
 
@@ -41,7 +40,7 @@ class Vallet implements HeroEvents {
   }
   interruptCast(c: HeroCombat) {
     if (!this.view.escapeTicks) return;
-    if (!c.self.launchDuration) fallFromRaidSkill(c.self);
+    if (!c.self.launchDuration) c.fallFromSkill();
     this.view.escapeTicks = 0;
     return 2 as const;
   }
@@ -83,10 +82,13 @@ export const vallet = defineHero(
       apply(c: HeroCombat, cast: SkillCast<'direction'>) {
         c.dash(
           1,
-          {
-            x: c.self.x - 2 * cast.direction.dx,
-            z: c.self.z - 2 * cast.direction.dz + raidRoadTravel(6),
-          },
+          c.groundPointAfter(
+            {
+              x: c.self.x - 2 * cast.direction.dx,
+              z: c.self.z - 2 * cast.direction.dz,
+            },
+            -6,
+          ),
           6,
         );
       },

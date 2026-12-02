@@ -1,7 +1,6 @@
 import { stats, rollingShot } from './tuning.ts';
 import { longshotSkills } from './skills.ts';
 import { LONGSHOT_TARGETED_SHOT_VERSION } from '../../raid/raid-version.ts';
-import { raidGroundPointAfter } from '../../raid/movement/runner-motion.ts';
 import {
   defineHero,
   type AirArrow,
@@ -26,7 +25,7 @@ class RollingShot {
     for (const arrow of arrows) {
       const age = c.tick() - arrow.tick;
       if (age === rollingShot.arrowFlightTicks)
-        for (const enemy of c.damageTargets(raidGroundPointAfter(arrow, age), rollingShot.radius))
+        for (const enemy of c.damageTargets(c.groundPointAfter(arrow, age), rollingShot.radius))
           c.strike(enemy, rollingShot.hit, 2);
     }
     while (

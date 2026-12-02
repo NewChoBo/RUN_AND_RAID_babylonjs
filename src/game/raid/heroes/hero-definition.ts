@@ -69,6 +69,8 @@ export interface CombatRead {
   damageTargets(center: RaidPoint, radius: number): RaidDamageTarget[];
   height(runner: RaidRunner): number;
   facing(target?: RaidTarget): number;
+  /** Express fixed ground in the match frame after a signed number of ticks. */
+  groundPointAfter(point: RaidPoint, ticks: number): RaidPoint;
 }
 export interface DashOptions {
   readonly target?: RaidTarget;
@@ -97,6 +99,8 @@ export interface HeroCombat extends CombatRead {
   blink(skill: Skill, to: RaidPoint, aim: RaidPoint): void;
   recordLanding(skill: Skill): RaidPoint;
   finishDash(): void;
+  fallFromSkill(): void;
+  groundAreaActive(point: RaidPoint, radius: number): boolean;
   counter(skill: Skill): void;
   fire(skill: Skill, direction: RaidDirection, attack: ProjectileAttack): void;
   fireAt(skill: Skill, target: RaidTarget, point: RaidPoint, attack: HomingAttack): void;
