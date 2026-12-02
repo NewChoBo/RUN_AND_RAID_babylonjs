@@ -4,6 +4,9 @@ import { RAID_HZ } from '../../raid/raid-rules.ts';
 import type { SkillCast } from '../../combat/skill-rule.ts';
 import { shot } from '../archive-skills.ts';
 import type { HomingAttack } from '../../combat/attack-rule.ts';
+import { secondsToTicks } from '../../session/tick-time.ts';
+
+const escapeDurationSeconds = 2;
 
 function basicInterval(base: number, stacks: number) {
   return Math.ceil(base / (1 + 0.3 * stacks));
@@ -11,7 +14,7 @@ function basicInterval(base: number, stacks: number) {
 
 class Vallet implements HeroEvents {
   readonly releaseSounds = { basic: 'shot', q: 'shot', w: 'blade', e: 'shot', r: 'shot' } as const;
-  readonly view = { escapeTicks: 0, firingStacks: 0 };
+  readonly view = { escapeTicks: 0, escapeDurationTicks: 0, firingStacks: 0 };
   private firingUntil = 0;
   private setStacks(c: HeroCombat, stacks: number) {
     if (stacks === this.view.firingStacks) return;
@@ -97,7 +100,8 @@ export const vallet = defineHero({
           state.land(c);
           return;
         }
-        state.view.escapeTicks = c.self.jumping = 2 * RAID_HZ;
+        const duration = secondsToTicks(escapeDurationSeconds, c.tickRate);
+        state.view.escapeDurationTicks = state.view.escapeTicks = c.self.jumping = duration;
         c.record(cast.skill, c.self, undefined, { motionImpact: 'pending' });
       },
     },

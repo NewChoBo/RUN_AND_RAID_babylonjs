@@ -44,6 +44,7 @@ export interface HeroView {
   readonly firingStacks?: number;
   readonly trackingDagger?: TrackingDagger | null;
   readonly escapeTicks?: number;
+  readonly escapeDurationTicks?: number;
   readonly concealedUntil?: number;
   readonly phasedUntil?: number;
   readonly controlImmunityTicks?: number;

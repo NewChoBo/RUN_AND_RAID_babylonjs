@@ -19,7 +19,7 @@ import { arenaTexture } from '#content/raid/catalogs/texture-url.ts';
 import type { HealthChange } from '#game/combat/combat-state.ts';
 import { SURVIVAL_FIELD_SIZE, type SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { HeroPractice } from '#game/survivors/hero-practice.ts';
-import { raidActionTicks } from '#game/raid/movement/raid-facing.ts';
+import { raidActionFacing } from '#game/raid/movement/raid-facing.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createRaidFrozeEffects } from '../../../features/raid/characters/froze/raid-froze-effects.ts';
 import { createRaidAimGuide } from '../../../features/raid/aim/raid-aim-guide.ts';
@@ -28,7 +28,8 @@ import {
   nearestRaidTarget,
   type RaidTargetBody,
 } from '../../../features/raid/aim/raid-target-pick.ts';
-import { airJumpTime, ModelMotion } from '../actors/model-motion.ts';
+import { ModelMotion } from '../actors/model-motion.ts';
+import { CombatMotion, sampleCombatPose } from '../actors/combat-motion.ts';
 import { RAID_RIG_SCALE, RAID_RUNNER_SCALE } from '../raid/actors/hero-appearance.ts';
 import { heroModelSource } from '../raid/actors/hero-model-source.ts';
 import { applyRaidCharacterFinishes } from '../raid/actors/raid-character-finishes.ts';
@@ -142,17 +143,12 @@ export async function createSurvivalView(
     const root = model.meshes[0]!;
     const size = placeSourceModel(root, source.outfitId);
     root.parent = rig;
-    const motion = new ModelMotion(model.animationGroups, [
-      'idle',
-      'run',
-      'jump',
-      'basic',
-      'pulse',
-      'bolt',
-      'field',
-      'fury',
-      ...(model.animationGroups.some((group) => group.name === 'airJump') ? ['airJump'] : []),
-    ]);
+    const motion = new ModelMotion(
+      model.animationGroups,
+      source.clips ?? model.animationGroups.map((group) => group.name),
+      source.loop,
+    );
+    const combatMotion = new CombatMotion(hero);
     const shadow = MeshBuilder.CreateDisc('runner shadow', { radius: 0.56 }, scene);
     shadow.rotation.x = Math.PI / 2;
     const ink = new StandardMaterial('shadow', scene);
@@ -176,7 +172,6 @@ export async function createSurvivalView(
     const effects = createCombatEffects(scene);
     const ice = createRaidFrozeEffects(scene);
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    const castingClips = ['pulse', 'bolt', 'field', 'fury'] as const;
     const identity = Matrix.Identity();
     const showAim = createRaidAimGuide(scene);
 
@@ -206,27 +201,21 @@ export async function createSurvivalView(
     ) {
       rig.position.set(position.x, height, position.z);
       shadow.position.set(position.x, 0.015, position.z);
-      rig.rotation.y = practice.facing;
-      const moving = Boolean(delta.x || delta.z);
-      const action = practice.action;
-      const { air, dash, tickRate } = practice.runner;
-      const airJump = airJumpTime(motion, air, tickRate, subtick);
-      if (dash) {
-        motion.seek(castingClips[dash.skill], (dash.elapsed + subtick) / dash.ticks, dt);
-      } else if (airJump !== undefined && (!action || action.skill === 'basic')) {
-        motion.once('airJump', airJump, dt);
-      } else if (action && practice.tick - action.tick < raidActionTicks(action)) {
-        motion.once(
-          action.skill === 'basic' ? 'basic' : castingClips[action.skill],
-          (practice.tick + subtick - action.tick) / tickRate,
-          dt,
-        );
-        if (moving && height === 0) motion.gait('run', seconds, dt, undefined, true);
-      } else if (height > 0) {
-        motion.once('jump', (practice.tick + subtick - practice.jumpTick) / tickRate, dt);
-      } else if (moving) {
-        motion.loop(source.loop ?? 'run', seconds, dt);
-      } else motion.loop('idle', seconds, dt);
+      const runner = practice.runner;
+      const frame = combatMotion.resolve(motion, runner, practice.match.actions, {
+        tick: practice.tick,
+        subtick,
+      });
+      rig.rotation.y = raidActionFacing(runner, frame.cue ?? practice.action) ?? runner.yaw;
+      const moving = Boolean(delta.x || delta.z) && !frame.groundedStun;
+      const run = combatMotion.stanceClip(motion, runner, 'run', 'run');
+      if (frame.pose) {
+        sampleCombatPose(motion, frame.pose, dt);
+        if (moving && height === 0 && frame.cast !== undefined)
+          motion.gait(run, seconds, dt, undefined, true);
+      } else if (moving) motion.loop(run, seconds, dt);
+      else if (motion.has('idle')) motion.loop('idle', seconds, dt);
+      else motion.idle(seconds);
       for (const runner of practice.match.runners.slice(1)) {
         const slot = runner.slot;
         let face = targets[slot];

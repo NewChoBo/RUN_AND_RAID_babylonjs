@@ -1,3 +1,5 @@
+import { leapTravelTicks } from '../combat/air-timing.ts';
+
 export const RAID_HZ = 30;
 export function isSupportedRaidTickRate(tickRate: unknown): tickRate is number {
   return tickRate === RAID_HZ;
@@ -67,8 +69,7 @@ export const raidRespawnProtectionTicks = (tickRate: number) =>
   Math.round(RAID_RESPAWN.protectionSeconds * tickRate);
 export const RAID_RESPAWN_INVULNERABILITY_TICKS = raidRespawnProtectionTicks(RAID_HZ);
 export const SKILL_COOLDOWNS = [150, 105, 210, 30] as const;
-export const raidLeapTicks = (tickRate: number) => Math.round(0.5 * tickRate);
-export const RAID_LEAP_TICKS = raidLeapTicks(RAID_HZ);
+export const RAID_LEAP_TICKS = leapTravelTicks(RAID_HZ);
 // Fixed chase-frame reference for road rows and runner limits. The body moves around it.
 export const WAGON = { x: 0, z: 10 } as const;
 export const RAID_TARGETS = ['wagon', 0, 1, 2, 3] as const;

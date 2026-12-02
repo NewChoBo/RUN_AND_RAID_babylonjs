@@ -6,13 +6,11 @@ import {
   PAWN_JUMP_BEHAVIOR as RAID_JUMP_BEHAVIOR,
 } from '../../pawn/movement/air-movement.ts';
 import { createPawnJumpResolver } from '../../pawn/movement/jump-profile.ts';
-import { secondsToTicks } from '../../session/tick-time.ts';
+import { standardJumpTicks } from '../../combat/air-timing.ts';
 
-export const RAID_JUMP_TICKS = 22;
+export const RAID_JUMP_TICKS = standardJumpTicks(RAID_HZ);
 export const RAID_DOUBLE_JUMP_APEX_METRES = 2 * RAID_LOCOMOTION.jumpApexMetres;
 export { RAID_JUMP_BEHAVIOR };
-export const raidJumpTicks = (tickRate: number) =>
-  secondsToTicks(RAID_JUMP_TICKS / RAID_HZ, tickRate);
 export const raidAirMovement = createPawnAirMovement(
   RAID_JUMP_TICKS,
   RAID_LOCOMOTION.jumpApexMetres,
@@ -27,7 +25,10 @@ const movementByRate = new Map([[RAID_HZ, raidAirMovement]]);
 export function raidAirMovementAt(tickRate: number) {
   const cached = movementByRate.get(tickRate);
   if (cached) return cached;
-  const movement = createPawnAirMovement(raidJumpTicks(tickRate), RAID_LOCOMOTION.jumpApexMetres);
+  const movement = createPawnAirMovement(
+    standardJumpTicks(tickRate),
+    RAID_LOCOMOTION.jumpApexMetres,
+  );
   movementByRate.set(tickRate, movement);
   return movement;
 }

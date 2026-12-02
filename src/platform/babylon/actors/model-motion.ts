@@ -139,7 +139,7 @@ export class ModelMotion {
 
 /** The airborne jump starts its own clip on the tick of the accepted jump. */
 export function airJumpTime(
-  motion: ModelMotion | undefined,
+  motion: Pick<ModelMotion, 'has'> | undefined,
   air: Readonly<AirMovement> | null,
   tickRate: number,
   subtick: number,

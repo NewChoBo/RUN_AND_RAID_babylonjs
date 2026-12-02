@@ -7,7 +7,8 @@ import {
   raidRunnerHeight,
   raidRunnerPositionAfter,
 } from '#game/raid/raid-match.ts';
-import { advanceRaidAir, raidJumpTicks, startRaidJump } from '#game/raid/movement/air-movement.ts';
+import { advanceRaidAir, startRaidJump } from '#game/raid/movement/air-movement.ts';
+import { activeJumpTicks, leapTravelTicks, standardJumpTicks } from '#game/combat/air-timing.ts';
 import { createRaidRunnerRoster } from '#game/raid/session/raid-runner-roster.ts';
 import { raidRespawnTicks, raidRespawnProtectionTicks } from '#game/raid/raid-rules.ts';
 import { moveSurvivor } from '#game/survivors/field-movement.ts';
@@ -69,8 +70,10 @@ test('jump duration, peak height, jet fuel and respawn windows preserve their re
       runners: [runner, jetRunner],
     } = createRaidRunnerRoster(['hammer', 'hof'], [], undefined, tickRate);
     assert.equal(startRaidJump(runner), true);
-    const jumpTicks = raidJumpTicks(tickRate);
+    const jumpTicks = standardJumpTicks(tickRate);
     close(jumpTicks / tickRate, 22 / 30);
+    assert.equal(activeJumpTicks(runner), jumpTicks);
+    assert.equal(leapTravelTicks(tickRate), Math.round(tickRate / 2));
     const half = Math.floor(jumpTicks / 2);
     for (let i = 0; i < half; i++) advanceRaidAir(runner);
     close(raidRunnerHeight(runner, jumpTicks / 2 - half), 3.2);
@@ -88,6 +91,19 @@ test('jump duration, peak height, jet fuel and respawn windows preserve their re
     close(raidRespawnTicks(1, tickRate) / tickRate, 10);
     assert.equal(raidRespawnProtectionTicks(tickRate), Math.round(1.5 * tickRate));
   }
+});
+
+test('Vallet E reports its actual jump duration and an active launch takes precedence', () => {
+  const match = new RaidMatch(['vallet', 'hammer', 'alice', 'longshot']);
+  const [runner] = match.runners;
+  assert.ok(match.cast(0, 2));
+  const duration = runner.tickRate * 2;
+  assert.equal(runner.jumping, duration);
+  assert.equal(activeJumpTicks(runner), duration);
+  close(raidRunnerHeight(runner, duration / 2), 3.2);
+  assert.equal(activeJumpTicks({ ...runner, launchDuration: 12 }), 12);
+  assert.ok(match.cast(0, 2));
+  assert.equal(activeJumpTicks(runner), standardJumpTicks(runner.tickRate));
 });
 
 test('ground movement and brake transitions use elapsed time at every tested rate', () => {

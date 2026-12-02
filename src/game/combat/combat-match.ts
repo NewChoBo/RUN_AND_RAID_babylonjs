@@ -69,7 +69,8 @@ import { raidSkillCooldown, raidReducedCooldown } from '../raid/heroes/hero-cata
 import type { DashOptions, HeroCombat, HeroRuntime } from '../heroes/hero-definition.ts';
 import { resolveSkill, type SkillGeometry, type TargetRead } from './skill-targeting.ts';
 import { LastAim } from './last-aim.ts';
-import { RAID_HZ, raidLeapTicks, raidTicksAtRate, distance } from '../raid/raid-rules.ts';
+import { RAID_HZ, raidTicksAtRate, distance } from '../raid/raid-rules.ts';
+import { leapTravelTicks } from './air-timing.ts';
 import {
   fallFromRaidSkill,
   raidBrakeAfter,
@@ -1006,7 +1007,7 @@ export class CombatMatch {
             );
         }
         if (++dash.elapsed === dash.ticks) this.#finishDash(r);
-      } else if (r.leap?.elapsed === raidLeapTicks(this.tickRate)) {
+      } else if (r.leap?.elapsed === leapTravelTicks(this.tickRate)) {
         const { skill, from, to } = r.leap;
         r.leap = null;
         const center = this.#recordLanding(r, skill, r, raidPointFacing(from, to));

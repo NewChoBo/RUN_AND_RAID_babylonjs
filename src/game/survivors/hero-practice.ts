@@ -48,7 +48,6 @@ export class HeroPractice {
   readonly match: CombatMatch;
   readonly definition;
   damage = 0;
-  jumpTick = 0;
 
   constructor(hero: HeroId) {
     this.definition = heroDefinition(hero);
@@ -123,8 +122,7 @@ export class HeroPractice {
     const magnitude = Math.min(1, Math.hypot(x, z));
     this.match.move(0, magnitude, 0, magnitude ? Math.atan2(x, z) : this.runner.yaw);
     if (input.jump === 'release') this.match.jump(0, false);
-    else if (input.jump && this.match.jump(0, input.jump === 'hold' ? true : undefined))
-      this.jumpTick = this.tick;
+    else if (input.jump) this.match.jump(0, input.jump === 'hold' ? true : undefined);
     if (input.skill) {
       const slot = survivalSkills.indexOf(input.skill) as Skill;
       const rule = this.definition.skills[slot];

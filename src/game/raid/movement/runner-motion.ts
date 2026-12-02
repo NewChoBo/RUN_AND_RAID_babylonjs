@@ -5,12 +5,12 @@ import type { CombatTerrain } from '../../combat/combat-terrain.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { displaceRaidRunner, raidDisplacedPosition } from '../combat/displacement.ts';
 import type { ForcedMotion } from '../../combat/attack-rule.ts';
-import { airHeightAfter, raidAirMovementAt, raidJumpTicks } from './air-movement.ts';
+import { activeJumpTicks, leapTravelTicks } from '../../combat/air-timing.ts';
+import { airHeightAfter, raidAirMovementAt } from './air-movement.ts';
 import { raidDirectionFromYaw, raidPointAlongDirection } from './raid-movement-input.ts';
 import type { RaidDash, RaidRunner, RaidPoint, Runner } from '../raid-view.ts';
 import {
   RAID_HZ,
-  raidLeapTicks,
   RAID_LOCOMOTION,
   raidRespawnTicks,
   raidTicksAtRate,
@@ -100,7 +100,7 @@ export function raidLeapLanding(
   runLimitX: number,
   tickRate = RAID_HZ,
 ): RaidPoint {
-  const leapTicks = raidLeapTicks(tickRate);
+  const leapTicks = leapTravelTicks(tickRate);
   return raidGroundPointAfter(
     limitRaidPlacement(point, leapTicks, runLimitX, tickRate),
     leapTicks,
@@ -253,10 +253,10 @@ export function raidRunnerHeight(r: RaidRunner, subtick = 0) {
   }
   if (r.air && !r.launchDuration) return airHeightAfter(r, subtick);
   return r.leap
-    ? raidLeapHeight(Math.min(1, (r.leap.elapsed + subtick) / raidLeapTicks(r.tickRate)))
+    ? raidLeapHeight(Math.min(1, (r.leap.elapsed + subtick) / leapTravelTicks(r.tickRate)))
     : raidAirMovementAt(r.tickRate).fixedHeight(
         Math.max(0, r.jumping - subtick),
-        r.launchDuration || (r.heroView.escapeTicks ? 2 * r.tickRate : raidJumpTicks(r.tickRate)),
+        activeJumpTicks(r),
         r.launchDuration ? r.launchFromHeight : 0,
       );
 }
@@ -334,7 +334,7 @@ export function raidRunnerPositionAfter(
     );
   if (r.leap) {
     const { from, to, elapsed } = r.leap;
-    const leapTicks = raidLeapTicks(tickRate);
+    const leapTicks = leapTravelTicks(tickRate);
     const age = Math.min(leapTicks, elapsed + ticks);
     const t = age / leapTicks;
     const end = terrain

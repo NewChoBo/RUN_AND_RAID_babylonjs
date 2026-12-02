@@ -19,7 +19,6 @@ export interface HeroAppearance {
   spinClip?: 'field' | 'fury';
   dashClip?: 'field' | 'fury';
   dashTrail?: 'shadowBlades';
-  landingChop?: boolean;
   particles?: 'spiral' | 'vortex' | 'arrows' | 'heavy';
   projectile?: Partial<
     Record<
@@ -71,7 +70,6 @@ export const appearance: Record<HeroKit, HeroAppearance> = {
     sprite: 'scorch_01',
     equipment: 'warhammer',
     spinClip: 'field',
-    landingChop: true,
     particles: 'heavy',
   },
   abyss: {

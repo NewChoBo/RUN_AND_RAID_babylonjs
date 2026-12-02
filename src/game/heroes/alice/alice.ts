@@ -1,4 +1,4 @@
-import { stats } from './tuning.ts';
+import { orbDurationSeconds, stats } from './tuning.ts';
 import { silence, slow } from '../../raid/combat/raid-control.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type HeroView } from '../hero-definition.ts';
@@ -80,7 +80,7 @@ export const alice = defineHero({
       kind: 'pulse',
       attack: { kind: 'none', area: { kind: 'circle', radius: 14 } },
       apply(combat, cast, state) {
-        state.orb.remaining = 5 * combat.tickRate;
+        state.orb.remaining = orbDurationSeconds * combat.tickRate;
         combat.self.jumpLock = state.orb;
         combat.record(cast.skill, combat.self, 'ground');
       },

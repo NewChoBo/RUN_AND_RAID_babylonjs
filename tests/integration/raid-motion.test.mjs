@@ -13,7 +13,8 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { airJumpTime, ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
-import { RaidActionPlayback } from '../../src/platform/babylon/raid/actors/raid-action-playback.ts';
+import { CombatActionPlayback } from '../../src/platform/babylon/actors/combat-action-playback.ts';
+import { CombatMotion } from '../../src/platform/babylon/actors/combat-motion.ts';
 import { raidGaitCycle } from '../../src/platform/babylon/raid/actors/raid-gait.ts';
 import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../src/game/raid/raid-match.ts';
 import {
@@ -335,51 +336,98 @@ test('holding WALK slows repeated locomotion keys and releasing it keeps the cur
 });
 
 test('attack speed modifies only the affected take and a cancelled charge stops between frames', () => {
-  const player = new RaidActionPlayback();
+  const player = new CombatActionPlayback();
   const resolve = (cue) => ({ clip: String(cue.skill), duration: 1, start: cue.tick });
   const buffed = { id: 1, slot: 0, tick: 0, skill: 'basic', basicSpeed: 2 };
-  assert.equal(player.update([buffed], 0, 0, resolve).end, 15);
+  assert.equal(player.update([buffed], 0, 0, RAID_HZ, resolve).end, 15);
   const normal = { id: 2, slot: 0, tick: 15, skill: 'basic' };
-  assert.equal(player.update([normal], 0, 15, resolve).end, 45);
+  assert.equal(player.update([normal], 0, 15, RAID_HZ, resolve).end, 45);
   const charge = { id: 3, slot: 0, tick: 22, skill: 3 };
-  assert.equal(player.update([charge], 0, 23, resolve).cue, charge);
+  assert.equal(player.update([charge], 0, 23, RAID_HZ, resolve).cue, charge);
   charge.cancelledAt = 26;
-  assert.equal(player.update([], 0, 28, resolve), undefined);
+  assert.equal(player.update([], 0, 28, RAID_HZ, resolve), undefined);
 });
 
 test('a take survives action-history expiry and a new cast can interrupt recovery', () => {
-  const player = new RaidActionPlayback();
+  const player = new CombatActionPlayback();
   const resolve = (cue) => ({ clip: String(cue.skill), duration: 2, start: cue.tick });
   const cast = { id: 1, slot: 0, tick: 0, skill: 2 };
   const basic = { id: 2, slot: 0, tick: 5, skill: 'basic' };
-  assert.equal(player.update([cast, basic], 0, 5, resolve).cue.id, 1);
-  assert.equal(player.update([{ ...basic, id: 3, tick: 40 }], 0, 40, resolve).cue.id, 1);
-  assert.equal(player.update([], 0, 45, resolve).cue.id, 1);
-  assert.equal(player.update([], 0, 60, resolve), undefined);
+  assert.equal(player.update([cast, basic], 0, 5, RAID_HZ, resolve).cue.id, 1);
+  assert.equal(player.update([{ ...basic, id: 3, tick: 40 }], 0, 40, RAID_HZ, resolve).cue.id, 1);
+  assert.equal(player.update([], 0, 45, RAID_HZ, resolve).cue.id, 1);
+  assert.equal(player.update([], 0, 60, RAID_HZ, resolve), undefined);
   const next = { id: 4, tick: 61, skill: 0, slot: 0 },
     cancel = { id: 5, tick: 64, skill: 1, slot: 0 };
-  assert.equal(player.update([next, cancel], 0, 61, resolve).cue.id, 4);
-  assert.equal(player.update([next, cancel], 0, 64, resolve).cue.id, 5);
-  assert.equal(player.update([next, cancel], 0, 125, resolve), undefined);
-  assert.equal(player.update([cast], 0, 0, resolve).cue.id, 1);
+  assert.equal(player.update([next, cancel], 0, 61, RAID_HZ, resolve).cue.id, 4);
+  assert.equal(player.update([next, cancel], 0, 64, RAID_HZ, resolve).cue.id, 5);
+  assert.equal(player.update([next, cancel], 0, 125, RAID_HZ, resolve), undefined);
+  assert.equal(player.update([cast], 0, 0, RAID_HZ, resolve).cue.id, 1);
 });
 
 test('basic attacks leave the end of their take free for locomotion during attack recovery', () => {
-  const player = new RaidActionPlayback();
+  const player = new CombatActionPlayback();
   const resolve = (cue) => ({ clip: 'basic', duration: 1, start: cue.tick });
   const first = { id: 1, slot: 0, tick: 0, skill: 'basic' };
   const next = { ...first, id: 2, tick: 34 };
-  assert.equal(player.update([first, next], 0, 29, resolve).cue, first);
-  assert.equal(player.update([first, next], 0, 30, resolve), undefined);
-  assert.equal(player.update([first, next], 0, 33.9, resolve), undefined);
-  assert.equal(player.update([first, next], 0, 34, resolve).start, 34);
+  assert.equal(player.update([first, next], 0, 29, RAID_HZ, resolve).cue, first);
+  assert.equal(player.update([first, next], 0, 30, RAID_HZ, resolve), undefined);
+  assert.equal(player.update([first, next], 0, 33.9, RAID_HZ, resolve), undefined);
+  assert.equal(player.update([first, next], 0, 34, RAID_HZ, resolve).start, 34);
 });
 
 test('an early follow-up starts on the actual strike and is never replayed after the last take', () => {
-  const player = new RaidActionPlayback();
+  const player = new CombatActionPlayback();
   const resolve = (cue) => ({ clip: 'basic', duration: 1, start: cue.tick });
   const basics = [0, 8, 16].map((tick, id) => ({ id: id + 1, slot: 0, tick, skill: 'basic' }));
-  assert.equal(player.update(basics, 0, 20, resolve).start, 16);
-  assert.equal(player.update([], 0, 30, resolve).start, 16);
-  assert.equal(player.update([], 0, 46, resolve), undefined);
+  assert.equal(player.update(basics, 0, 20, RAID_HZ, resolve).start, 16);
+  assert.equal(player.update([], 0, 30, RAID_HZ, resolve).start, 16);
+  assert.equal(player.update([], 0, 46, RAID_HZ, resolve), undefined);
+});
+
+const stationary = { move: { x: 0, z: 0 }, auto: false, shoot: false };
+function practiceMotion(practice, durations) {
+  const motion = new CombatMotion(practice.hero);
+  const clips = { has: (name) => name in durations, duration: (name) => durations[name] ?? 0 };
+  return () =>
+    motion.resolve(clips, practice.runner, practice.match.actions, {
+      tick: practice.tick,
+      subtick: 0,
+    }).pose;
+}
+
+test('Hammer E and Kaiken R animate through their last active spin tick', () => {
+  for (const [hero, skill, clip, seconds, duration] of [
+    ['hammer', 'e', 'field', 70 / RAID_HZ, 60],
+    ['kaiken', 'r', 'fury', 0.8, 75],
+  ]) {
+    const practice = new HeroPractice(hero);
+    const pose = practiceMotion(practice, { [clip]: seconds });
+    practice.step({ ...stationary, skill });
+    for (let tick = 1; tick < duration; tick++) {
+      assert.deepEqual(pose(), { clip, seconds: tick / RAID_HZ, loop: true }, hero);
+      practice.step(stationary);
+    }
+    assert.ok(!pose()?.loop, hero);
+    assert.equal(pose()?.clip, hero === 'hammer' ? clip : undefined);
+  }
+});
+
+test('cancelled spins stop immediately and ordinary casts use their equipped clip length', () => {
+  const hammer = new HeroPractice('hammer');
+  const spin = practiceMotion(hammer, { field: 70 / RAID_HZ });
+  hammer.step({ ...stationary, skill: 'e' });
+  assert.equal(spin().loop, true);
+  for (let i = 0; i < 19; i++) hammer.step(stationary);
+  hammer.step({ ...stationary, skill: 'e' });
+  assert.equal(spin(), undefined);
+
+  const flare = new HeroPractice('flare');
+  const fire = practiceMotion(flare, { pulse: 34 / RAID_HZ });
+  flare.step({ ...stationary, skill: 'q', target: { x: 1, z: 2 } });
+  for (let tick = 1; tick < 34; tick++) {
+    assert.deepEqual(fire(), { clip: 'pulse', seconds: tick / RAID_HZ });
+    flare.step(stationary);
+  }
+  assert.equal(fire(), undefined);
 });

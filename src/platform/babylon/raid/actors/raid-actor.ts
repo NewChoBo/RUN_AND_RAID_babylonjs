@@ -4,7 +4,7 @@ import {
 } from '../../../../features/raid/combat-feedback/raid-health-meter.ts';
 import { isJetFiring } from '#game/raid/movement/air-movement.ts';
 import { sacrificeRadius } from '#game/heroes/abyss/tuning.ts';
-import { createSwordAfterimage, type WeaponSwing } from '../effects/raid-sword-afterimage.ts';
+import { createSwordAfterimage } from '../effects/raid-sword-afterimage.ts';
 import { heroKit } from '#game/raid/heroes/hero-id.ts';
 import {
   appearance,
@@ -37,23 +37,17 @@ import {
   createRaidBarrier,
   raidBarrierDiameter,
 } from '../../../../features/raid/combat-feedback/raid-barrier.ts';
-import { airJumpTime, ModelMotion } from '../../actors/model-motion.ts';
+import { ModelMotion } from '../../actors/model-motion.ts';
+import { CombatMotion, sampleCombatPose } from '../../actors/combat-motion.ts';
 import {
   raidActiveAction,
   raidActionFacing,
   raidMovementFacing,
 } from '#game/raid/movement/raid-facing.ts';
-import {
-  RAID_JUMP_TICKS,
-  raidBrakeAfter,
-  raidCorpsePose,
-} from '#game/raid/movement/runner-motion.ts';
-import { RaidActionPlayback } from './raid-action-playback.ts';
+import { raidBrakeAfter, raidCorpsePose } from '#game/raid/movement/runner-motion.ts';
 import { createRaidJetFuel } from './raid-jet-fuel.ts';
 import { raidGaitCycle } from './raid-gait.ts';
 import {
-  RAID_HZ,
-  RAID_LEAP_TICKS,
   raidRunnerHeight,
   type RaidAction,
   type RaidHero,
@@ -148,7 +142,7 @@ export function createRaidActor(
   let motion: ModelMotion | undefined;
   let settledDeath: ModelMotion | undefined;
   let endingLeap: { clip: string; start: number } | undefined;
-  let playback = new RaidActionPlayback();
+  let combatMotion = new CombatMotion(hero);
   let bladeTrail: ReturnType<typeof createSwordAfterimage>;
   let current: Awaited<ReturnType<typeof loadModel>> | undefined;
   let requested: string | undefined;
@@ -165,7 +159,7 @@ export function createRaidActor(
     current = undefined;
     motion = undefined;
     endingLeap = undefined;
-    playback = new RaidActionPlayback();
+    combatMotion = new CombatMotion(hero);
     placeholder.setEnabled(true);
     hit.scaling.setAll(1);
     hit.position.y = capsuleHeight / 2;
@@ -303,7 +297,7 @@ export function createRaidActor(
     bladeTrail?.hide();
     settledDeath = undefined;
     endingLeap = undefined;
-    playback = new RaidActionPlayback();
+    combatMotion = new CombatMotion(hero);
     root.setEnabled(false);
     shadow.setEnabled(false);
     ring.setEnabled(false);
@@ -399,121 +393,42 @@ export function createRaidActor(
       motion?.idle(0);
       return;
     }
-    const active = raidActiveAction(actions, r.slot, now);
-    // Partial rigs reuse their own attack or locomotion take at its authored speed.
-    const actionClip = (name: string) =>
-      motion?.has(name) ? name : motion?.has('basic') ? 'basic' : 'run';
-    if (r.leap)
-      endingLeap = { clip: actionClip(clips[r.leap.skill]), start: tick - r.leap.elapsed };
+    if (r.leap && motion)
+      endingLeap = {
+        clip: combatMotion.skillClip(motion, r.leap.skill),
+        start: tick - r.leap.elapsed,
+      };
     else if (endingSeconds === undefined) endingLeap = undefined;
-    const modeClip = (alternate: string, normal: string) =>
-      r.heroView.shieldMode && motion?.has(alternate) ? alternate : normal;
-    const pose = playback.update(actions, r.slot, now, (cue) => {
-      let clip: string =
-        cue.skill === 'basic' ? modeClip('shieldBasic', 'basic') : clips[cue.skill];
-      if (hero === 'hof' && cue.skill !== 'basic') clip = 'pulse';
-      if (cue.comboStep && cue.comboStep > 1 && motion?.has('slash' + cue.comboStep))
-        clip = 'slash' + cue.comboStep;
-      if (cue.phase === 'spin' && hero === 'kaiken' && motion?.has('fullMoonEnd'))
-        clip = 'fullMoonEnd';
-      if (cue.phase === 'dash' && hero === 'magnus') clip = modeClip('shieldCharge', 'pulse');
-      const start =
-        art.landingChop && cue.skill === 1 && cue.phase === 'ground'
-          ? cue.tick - RAID_LEAP_TICKS
-          : cue.tick;
-      clip = actionClip(clip);
-      return { clip, duration: motion?.duration(clip) ?? 0, start };
+    const frame = combatMotion.resolve(motion, r, actions, {
+      tick,
+      subtick,
+      settlingLeap: endingSeconds === undefined ? undefined : endingLeap,
     });
-    const groundedStun = r.stunned > 0 && !r.jumping && !r.leap;
-    const cue = pose?.cue ?? active;
+    const { groundedStun } = frame;
+    const cue = frame.cue ?? raidActiveAction(actions, r.slot, now);
     const facing = groundedStun ? undefined : (aimFacing ?? raidActionFacing(r, cue));
     function drawGait(legsOnly = false) {
       if (!motion) return;
       const brake = groundedStun ? 0 : raidBrakeAfter(r, subtick);
-      const run = modeClip('shieldRun', 'run');
+      const run = combatMotion.stanceClip(motion, r, 'run', 'run');
       const walk = !groundedStun && (r.slowed > 0 || brake >= 0.5);
       const gait = walk && run === 'run' && motion.has('walk') ? 'walk' : run;
       const runSeconds = (run === 'run' ? current?.runCycle : undefined) ?? motion.duration(run);
       const takeSeconds = gait === run ? runSeconds : motion.duration(gait);
       motion.gait(
         gait,
-        now / RAID_HZ + r.slot * 0.13,
+        now / r.tickRate + r.slot * 0.13,
         dt,
         raidGaitCycle(runSeconds, takeSeconds, brake, r.side),
         legsOnly,
       );
     }
-    const airJump = airJumpTime(motion, r.air, r.tickRate, subtick);
-    let swing: WeaponSwing | undefined;
     if (groundedStun) {
       if (endingSeconds === undefined) drawGait();
       else motion?.idle(endingSeconds);
-    } else if (r.leap) {
-      motion?.once(actionClip(clips[r.leap.skill]), (r.leap.elapsed + subtick) / RAID_HZ, dt);
-    } else if (
-      endingLeap &&
-      endingSeconds !== undefined &&
-      now - endingLeap.start < (motion?.duration(endingLeap.clip) ?? 0) * RAID_HZ
-    ) {
-      motion?.once(endingLeap.clip, (now - endingLeap.start) / RAID_HZ, dt);
-    } else if (r.dash && !(pose?.cue.skill === r.dash.skill && pose.cue.comboStep)) {
-      const clip = r.heroView.shieldMode
-        ? modeClip('shieldCharge', clips[r.dash.skill])
-        : clips[r.dash.skill];
-      motion?.once(actionClip(clip), (r.dash.elapsed + subtick) / RAID_HZ, dt);
-    } else if (r.heroView.rootedTicks && r.heroView.rootDuration) {
-      motion?.once(
-        motion.has('fullMoonEnd') ? 'fullMoonEnd' : 'field',
-        (r.heroView.rootDuration - r.heroView.rootedTicks + subtick) / RAID_HZ,
-        dt,
-      );
-      // The displayed pose stays on the finisher even if a new skill cue arrives during it.
-      swing = actions.find((cue) => cue.slot === r.slot && cue.phase === 'spin' && cue.skill === 2);
-    } else if (r.spin) {
-      motion?.loop(
-        clips[r.spin.skill],
-        (r.spin.duration - r.spin.remaining + subtick) / RAID_HZ,
-        dt,
-      );
-      swing = r.spin;
-    } else if (airJump !== undefined && (!pose || pose.cue.skill === 'basic')) {
-      motion?.once('airJump', airJump, dt);
-    } else if (
-      r.air &&
-      (!pose || pose.cue.skill === 'basic') &&
-      r.jetFuel !== undefined &&
-      motion?.has('jetRise')
-    ) {
-      motion.loop(
-        r.air.speed >= 0 ? 'jetRise' : 'jetFall',
-        (r.air.elapsed + subtick) / RAID_HZ,
-        dt,
-      );
-    } else if (pose && !(hero === 'longshot' && pose.cue.skill === 2)) {
-      motion?.once(pose.clip, ((now - pose.start) / RAID_HZ) * (pose.cue.basicSpeed ?? 1), dt);
-      if (
-        hero === 'rildin' &&
-        pose.cue.skill === 0 &&
-        !r.dash &&
-        !r.jumping &&
-        endingSeconds === undefined
-      )
-        drawGait(true);
-      if (pose.clip !== 'run' && pose.cue.phase !== 'spin') swing = pose.cue;
-    } else if (r.jumping)
-      motion?.once(
-        modeClip('shieldJump', 'jump'),
-        r.air
-          ? Math.min(r.air.elapsed + subtick, RAID_JUMP_TICKS - 1) / RAID_HZ
-          : ((r.launchDuration || (r.heroView.escapeTicks ? 2 * RAID_HZ : RAID_JUMP_TICKS)) -
-              r.jumping +
-              subtick) /
-              RAID_HZ,
-        dt,
-      );
-    else if (r.heroView.orbTicks && motion?.has('orbLoop')) {
-      const elapsed = (5 * RAID_HZ - r.heroView.orbTicks + subtick) / RAID_HZ;
-      motion.loop('orbLoop', Math.max(0, elapsed - motion.duration('fury')), dt);
+    } else if (frame.pose && motion) {
+      sampleCombatPose(motion, frame.pose, dt);
+      if (frame.stride && endingSeconds === undefined) drawGait(true);
     } else if (endingSeconds !== undefined) {
       if (motion?.has('idle')) motion.loop('idle', endingSeconds, dt);
       else motion?.seek('run', 0, dt);
@@ -528,7 +443,7 @@ export function createRaidActor(
       const turn = (groundedStun ? 0 : (facing ?? raidMovementFacing(r))) - rig.rotation.y;
       rig.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 20));
     }
-    bladeTrail?.draw(swing, now, root.position, (r.heroView.empoweredUntil ?? 0) > tick);
+    bladeTrail?.draw(frame.swing, now, root.position, (r.heroView.empoweredUntil ?? 0) > tick);
   }
   return {
     draw,

@@ -13,12 +13,13 @@ import {
   raidCanStandAt,
   raidGroundPointAfter,
 } from '../movement/runner-motion.ts';
-import { RAID_HZ, raidLeapTicks } from '../raid-rules.ts';
+import { RAID_HZ } from '../raid-rules.ts';
+import { leapTravelTicks } from '../../combat/air-timing.ts';
 
 export function raidSkillGeometry(runner: RaidRunner): SkillGeometry {
   const { runLimitX, tickRate = RAID_HZ } = runner;
   return {
-    leapTicks: raidLeapTicks(tickRate),
+    leapTicks: leapTravelTicks(tickRate),
     bound: (point, ticks) => limitRaidPlacement(point, ticks, runLimitX, tickRate),
     canStandAt: (point) => raidCanStandAt(point, runLimitX),
     groundAreaActive: (point, radius) => point.z + radius >= RAID_REAR_Z,

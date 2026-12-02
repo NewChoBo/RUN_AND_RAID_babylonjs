@@ -5,7 +5,7 @@ export function raidMovementFacing(runner: RaidRunner) {
   return runner.side * 0.25;
 }
 
-export function raidActionTicks(a: RaidAction) {
+function raidActionTicks(a: RaidAction) {
   if (a.recoveryUntil !== undefined) return a.recoveryUntil - a.tick;
   if (a.trackedTarget !== undefined && a.releaseTick !== undefined)
     return Math.max(24, a.releaseTick - a.tick + 1);
