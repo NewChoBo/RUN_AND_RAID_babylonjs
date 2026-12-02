@@ -492,7 +492,14 @@ export function createRaidLobby(
     'experimentOperations',
     'experimentIsometricRpg',
   ] as const) {
-    menuButton(element('li', lab), uiText(name));
+    menuButton(element('li', lab), uiText(name), {
+      action:
+        name === 'experimentOpenField'
+          ? () => {
+              location.hash = '/survival';
+            }
+          : undefined,
+    });
   }
   back.classList.add('match-back');
   options.append(modes, lab, story, host, enterCode, code, join, back);

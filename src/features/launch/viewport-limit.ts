@@ -5,6 +5,9 @@ import {
   landscapeFrame,
 } from '../../platform/browser/navigation/game-navigation.ts';
 
+const needsPlayableViewport = () =>
+  isRaidScreenHash(location.hash) || location.hash === '#/survival';
+
 const regular = { width: 568, height: 320 };
 const compact = { width: 480, height: 216 };
 const mobile = document.documentElement.hasAttribute('data-mobile');
@@ -32,7 +35,7 @@ export function installViewportLimit(dialog: HTMLDialogElement) {
   const portraitHelp = instructions.textContent;
 
   const update = () => {
-    if (!isRaidScreenHash(location.hash) || playableViewport.matches) {
+    if (!needsPlayableViewport() || playableViewport.matches) {
       if (dialog.open) dialog.close();
       message.textContent = '';
       return;
@@ -95,5 +98,5 @@ export function installViewportLimit(dialog: HTMLDialogElement) {
   window.addEventListener('hashchange', update);
   update();
   // Installed apps and some tabs can rotate on launch without a fullscreen gesture.
-  if (isRaidScreenHash(location.hash) && portrait.matches && mobile) void requestLandscape();
+  if (needsPlayableViewport() && portrait.matches && mobile) void requestLandscape();
 }

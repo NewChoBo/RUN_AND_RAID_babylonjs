@@ -7,7 +7,7 @@
 | [런앤레이드 마차전](modes/wagon-chase.md)           | 현재 플레이 가능. 공통화의 호환 기준                                              |
 | [쿼터뷰 액션 RPG](modes/quarter-view-rpg/README.md) | 첫 신규 구현 후보. [RPG 후속 설계 목록](modes/quarter-view-rpg/DESIGN-BACKLOG.md) |
 | [웨이브 디펜스](modes/wave-defense.md)              | 설계 초안. 전방 웨이브와 처치 성장                                                |
-| [뱀서류 생존전](modes/survivors.md)                 | 설계 초안. 사방 스폰과 무기별 자동 발동                                           |
+| [뱀서류 생존전](modes/survivors.md)                 | 롱샷 쿼터뷰 필드 이동 구현. 사방 스폰, 자동 평타, 수동 스킬은 후속 단계           |
 | [거점 점령전](modes/point-control.md)               | 설계 초안. TPS 전투와 점령 상태                                                   |
 | [3인칭 AOS](modes/third-person-moba.md)             | 설계 초안. TPS 수비선 돌파                                                        |
 | [좀비 협동전](modes/zombie-coop.md)                 | 설계 초안. 웨이브와 팀 소생                                                       |

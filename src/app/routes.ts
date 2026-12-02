@@ -1,5 +1,6 @@
 ﻿import { uiText } from '#content/locales/ui.ts';
 import '../features/lobby/home/home.ts';
+import { openSurvivalField } from '../features/survivors/survival-field.ts';
 import { installLobbyChat } from '../features/lobby/chat/lobby-chat.ts';
 import type { prepareRaid } from '../features/raid/battle/run-and-raid.ts';
 import type { RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
@@ -38,15 +39,17 @@ matchMenu.addEventListener('cancel', (event) => {
 });
 
 let raid: ReturnType<typeof prepareRaid> | undefined;
+let survival: AbortController | undefined;
 let routeGeneration = 0;
 let activeReplay: string | null = null;
 let pendingResume: RaidResumeTicket | undefined;
 let fileReplay: { id: string; source: RaidReplaySource } | undefined;
-const lobbyRoutes: Record<string, 'ready' | 'assets' | 'shop' | 'history'> = {
+const lobbyRoutes: Record<string, 'ready' | 'assets' | 'shop' | 'history' | 'survival'> = {
   '#/ready': 'ready',
   '#/assets': 'assets',
   '#/shop': 'shop',
   '#/history': 'history',
+  '#/survival': 'survival',
 };
 
 function openReplayFile(source: RaidReplaySource) {
@@ -92,10 +95,15 @@ function route(openReadyMenu = true) {
   if (lobby.dataset.screen === screen && replayId === activeReplay) return;
   const generation = ++routeGeneration;
   const leavingRaid = lobby.dataset.screen === 'ready' || lobby.dataset.screen === 'replay';
-  if (screen === 'replay' || (leavingRaid && !raid?.matchmaking)) raid?.exit();
+  const leavingSurvival = lobby.dataset.screen === 'survival';
+  survival?.abort();
+  survival = undefined;
+  if (screen === 'replay' || screen === 'survival' || (leavingRaid && !raid?.matchmaking))
+    raid?.exit();
   matchMenu.close();
   activeReplay = replayId;
   lobby.dataset.screen = screen;
+  lobby.hidden = screen === 'survival';
   document.body.classList.toggle('raid-mode', screen === 'ready' || screen === 'replay');
   overlay.hidden = screen !== 'ready';
   library.hidden = screen !== 'assets';
@@ -108,6 +116,7 @@ function route(openReadyMenu = true) {
     shop: 'shop',
     history: 'matchHistory',
     replay: 'historyReplay',
+    survival: 'experimentOpenField',
   } as const;
   document.title = uiText('gameName') + ' · ' + uiText(titleKey[screen]);
   syncGameUrl();
@@ -122,6 +131,11 @@ function route(openReadyMenu = true) {
   }
   if (screen === 'ready' || screen === 'replay') {
     if (screen === 'replay' || openReadyMenu) void enterRaid(replayId, generation, hash);
+  } else if (screen === 'survival') {
+    survival = new AbortController();
+    openSurvivalField(survival.signal, () => {
+      location.hash = '/home';
+    });
   } else if (screen === 'history') {
     historyPanel.querySelector('h1')?.focus({ preventScroll: true });
     void import('../features/raid/replay/match-history.ts').then(({ showMatchHistory }) => {
@@ -131,7 +145,7 @@ function route(openReadyMenu = true) {
     void import('../features/raid/shop/raid-shop.ts');
   } else if (screen === 'assets') {
     void import('../features/lobby/asset-library/asset-library.ts');
-  } else if (leavingRaid) {
+  } else if (leavingRaid || leavingSurvival) {
     play.focus({ preventScroll: true });
   }
   if (launchScreen.open) {
