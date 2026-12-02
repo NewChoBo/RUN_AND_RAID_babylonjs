@@ -5,7 +5,7 @@ import { areaRadius, areaTargets } from '../../../combat/attack-area.ts';
 import { RAID_HZ } from '../../raid-rules.ts';
 import type { RaidPoint, RaidRunner, RaidTarget, Skill } from '../../raid-view.ts';
 import { raidRunnerHeight, raidRunnerPositionAfter } from '../../movement/runner-motion.ts';
-import { wagonContact } from '../../arena/wagon.ts';
+import { wagonTarget } from '../../arena/wagon.ts';
 
 interface FlightPoint extends RaidPoint {
   height: number;
@@ -33,7 +33,10 @@ function aimPoint(
   tick: number,
   subtick: number,
 ) {
-  if (shot.target === 'wagon') return { ...wagonContact(shot, tick + subtick), height: 1.8 };
+  if (shot.target === wagonTarget.id) {
+    const at = tick + subtick;
+    return { ...wagonTarget.aimPoint(shot, at), height: wagonTarget.aimHeight(at) };
+  }
   const runner = runners[shot.target];
   if (!runner || runner.respawn) return null;
   return {

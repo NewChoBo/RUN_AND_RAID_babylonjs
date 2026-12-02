@@ -1,6 +1,8 @@
 import { RAID_HZ, RAID_LOCOMOTION, WAGON } from '../raid-rules.ts';
 import type { RaidPoint } from '../raid-view.ts';
 import { clamp, smoothstep } from '../../../shared/math.ts';
+import type { Hittable, Targetable } from '../../combat/combat-target.ts';
+import { standardContact } from '#content/raid/balance/projectile-contact.ts';
 
 // The rear and front wheels extend beyond the bed. Coordinates are horizontal road metres.
 export const WAGON_BODY = { halfWidth: 1.8, halfDepth: 1.92 } as const;
@@ -130,3 +132,26 @@ export function wagonProjectileContact(
     return null;
   return times.enter;
 }
+
+export const wagonTarget = {
+  id: 'wagon',
+  aimPoint: wagonContact,
+  aimHeight: (_tick) => 1.8,
+  projectileContact({ from, to, tick, direction, profile }) {
+    return wagonProjectileContact(
+      from,
+      to,
+      tick,
+      direction.dx,
+      direction.dz,
+      Math.max(0, profile.halfWidth - standardContact.halfWidth),
+    );
+  },
+  splashPoint: (from, tick, fraction) => wagonContact(from, tick - 1 + fraction),
+  sectorContact: wagonSectorContact,
+  segmentContact: wagonSegmentContact,
+} satisfies Targetable<'wagon'> &
+  Hittable<'wagon'> & {
+    sectorContact: typeof wagonSectorContact;
+    segmentContact: typeof wagonSegmentContact;
+  };

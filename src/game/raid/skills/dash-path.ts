@@ -1,8 +1,17 @@
-import { RAID_TARGETS } from '../raid-rules.ts';
 import type { RaidPoint, RaidTarget, Skill } from '../raid-view.ts';
 import type { HeroCombat } from '../../heroes/hero-definition.ts';
 import type { DashPathAttack } from '../../combat/attack-rule.ts';
-import { wagonSegmentContact } from '../arena/wagon.ts';
+
+interface SweptBody {
+  readonly id: RaidTarget;
+  segmentContact(
+    from: RaidPoint,
+    to: RaidPoint,
+    tick: number,
+    padding: number,
+    previousTick: number,
+  ): number | null;
+}
 
 // Closest approach in the moving target's frame, including both endpoints of this tick.
 export function strikeAlongDash(
@@ -11,19 +20,21 @@ export function strikeAlongDash(
   attack: DashPathAttack,
   struck: RaidTarget[],
   previous: readonly RaidPoint[],
-  targets: readonly RaidTarget[] = RAID_TARGETS,
+  targets: readonly RaidTarget[],
+  body?: SweptBody,
 ) {
   const caster = combat.self;
   const start = previous[caster.slot]!;
   for (const id of targets) {
     if (struck.includes(id)) continue;
-    if (id === 'wagon') {
+    if (body && id === body.id) {
       if (
-        wagonSegmentContact(start, caster, combat.tick(), attack.halfWidth, combat.tick() - 1) ===
+        body.segmentContact(start, caster, combat.tick(), attack.halfWidth, combat.tick() - 1) ===
         null
       )
         continue;
     } else {
+      if (typeof id !== 'number') continue;
       const target = combat.position(id);
       if (!target) continue;
       const old = previous[id]!;

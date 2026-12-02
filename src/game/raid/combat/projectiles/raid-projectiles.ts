@@ -1,11 +1,10 @@
 import type { ProjectileAttack, HitRule } from '../../../combat/attack-rule.ts';
 import type { RaidHero } from '../../heroes/hero-id.ts';
 import type { RaidPoint, RaidRunner, Skill } from '../../raid-view.ts';
-import type { RaidDeployable, RaidDamageTarget } from '../raid-deployables.ts';
-import { standardContact } from '#content/raid/balance/projectile-contact.ts';
-import { wagonContact, wagonProjectileContact } from '../../arena/wagon.ts';
-import { distance } from '../../raid-rules.ts';
-import { sweptEllipseContact, type ShotDirection } from '../../../combat/projectile-contact.ts';
+import type { RaidDamageTarget } from '../raid-deployables.ts';
+import type { Hittable, ProjectileSweep } from '../../../combat/combat-target.ts';
+import type { ShotDirection } from '../../../combat/projectile-contact.ts';
+import { planarDistance } from '../../../../shared/math.ts';
 
 export { unitDirection } from '../../../combat/projectile-contact.ts';
 export type RaidDirection = ShotDirection;
@@ -67,12 +66,12 @@ export class RaidProjectiles {
   }
   step(
     runners: readonly RaidRunner[],
-    previous: readonly (RaidPoint & { height: number })[],
     tick: number,
-    height: (runner: RaidRunner) => number,
     strike: (caster: number, target: RaidDamageTarget, skill: Skill, hit: HitRule) => void,
-    wagonPresent = true,
-    deployables: readonly RaidDeployable[] = [],
+    targets: {
+      readonly contact: readonly Hittable<RaidDamageTarget>[];
+      readonly splash: readonly Hittable<RaidDamageTarget>[];
+    },
   ) {
     this.#active = this.#active.filter((p) => {
       const step = Math.min(p.remaining, p.metersPerTick);
@@ -80,56 +79,19 @@ export class RaidProjectiles {
         dz = p.dz * step;
       const contacts: { t: number; target: RaidDamageTarget }[] = [];
       const team = runners[p.caster]!.team;
-      const profile = p.attack.flight.contact;
-      // Runner profiles already include the runner body. Only the extra blade width sweeps the hull.
-      const wagonTime = wagonPresent
-        ? wagonProjectileContact(
-            p,
-            { x: p.x + dx, z: p.z + dz },
-            tick,
-            p.dx,
-            p.dz,
-            Math.max(0, profile.halfWidth - standardContact.halfWidth),
-          )
-        : null;
-      if (wagonTime !== null) contacts.push({ t: wagonTime, target: 'wagon' });
-      for (const r of runners) {
-        if (r.respawn || r.team === team) continue;
-        const old = previous[r.slot]!;
-        // Rotate into shot space so a broad horizontal blade has the same sweep in every direction.
-        const x = p.x - old.x,
-          z = p.z - old.z;
-        const vx = dx - (r.x - old.x),
-          vz = dz - (r.z - old.z);
-        const t = sweptEllipseContact(
-          x * p.dz - z * p.dx,
-          x * p.dx + z * p.dz,
-          vx * p.dz - vz * p.dx,
-          vx * p.dx + vz * p.dz,
-          profile.halfWidth,
-          profile.halfDepth,
-        );
-        if (
-          Number.isFinite(t) &&
-          (profile.maxHeight === undefined ||
-            old.height + (height(r) - old.height) * t <= profile.maxHeight)
-        )
-          contacts.push({ t, target: r.slot });
-      }
-      for (const deployable of deployables) {
-        if (deployable.vitals.team === team) continue;
-        const x = p.x - deployable.x,
-          z = p.z - deployable.z;
-        const { contactRadius } = deployable.vitals;
-        const t = sweptEllipseContact(
-          x * p.dz - z * p.dx,
-          x * p.dx + z * p.dz,
-          0,
-          step,
-          Math.max(contactRadius, profile.halfWidth),
-          Math.max(contactRadius, profile.halfDepth),
-        );
-        if (Number.isFinite(t)) contacts.push({ t, target: deployable });
+      const sweep: ProjectileSweep = {
+        from: p,
+        to: { x: p.x + dx, z: p.z + dz },
+        delta: { x: dx, z: dz },
+        direction: p,
+        travel: step,
+        tick,
+        profile: p.attack.flight.contact,
+      };
+      for (const body of targets.contact) {
+        if (body.team === team) continue;
+        const t = body.projectileContact(sweep);
+        if (t !== null) contacts.push({ t, target: body.id });
       }
       for (const { target, t } of contacts.sort((a, b) => a.t - b.t)) {
         if (!p.hit.has(target)) {
@@ -147,30 +109,14 @@ export class RaidProjectiles {
               : { ...p.attack.hit, powerScale: p.attack.hit.powerScale * scale };
           strike(p.caster, target, p.skill, hit);
           if (p.attack.splashRadius) {
-            const x = p.x + dx * t,
-              z = p.z + dz * t;
-            for (const other of runners) {
-              if (other.slot === target || other.team === team || other.respawn) continue;
-              const old = previous[other.slot]!;
-              const ox = old.x + (other.x - old.x) * t,
-                oz = old.z + (other.z - old.z) * t;
-              if (Math.hypot(ox - x, oz - z) <= p.attack.splashRadius)
-                strike(p.caster, other.slot, p.skill, p.attack.hit);
-            }
-            const impact = { x, z };
-            for (const deployable of deployables)
+            const impact = { x: p.x + dx * t, z: p.z + dz * t };
+            for (const body of targets.splash)
               if (
-                deployable !== target &&
-                deployable.vitals.team !== team &&
-                distance(impact, deployable) <= p.attack.splashRadius
+                body.id !== target &&
+                body.team !== team &&
+                planarDistance(impact, body.splashPoint(impact, tick, t)) <= p.attack.splashRadius
               )
-                strike(p.caster, deployable, p.skill, p.attack.hit);
-            if (
-              wagonPresent &&
-              target !== 'wagon' &&
-              distance(impact, wagonContact(impact, tick - 1 + t)) <= p.attack.splashRadius
-            )
-              strike(p.caster, 'wagon', p.skill, p.attack.hit);
+                strike(p.caster, body.id, p.skill, p.attack.hit);
           }
         }
         if (!p.attack.flight.pierces) {

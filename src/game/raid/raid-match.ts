@@ -23,6 +23,7 @@ import { strikeAlongDash } from './skills/dash-path.ts';
 import { areaRadius, areaTargets, inAttackLane } from '../combat/attack-area.ts';
 import { attackArea, type HitRule, type AreaAttack } from '../combat/attack-rule.ts';
 import { RaidProjectiles, type RaidDirection } from './combat/projectiles/raid-projectiles.ts';
+import { raidProjectileTargets } from './combat/projectiles/raid-projectile-targets.ts';
 import { RaidHomingShots } from './combat/projectiles/raid-homing-shots.ts';
 import { RaidFields } from './combat/active-fields.ts';
 import {
@@ -42,13 +43,7 @@ import {
   RAID_BASIC_HALF_ANGLE,
   visibleWagonSide,
 } from './movement/raid-sight.ts';
-import {
-  WAGON_BODY,
-  wagonCenter,
-  wagonContact,
-  wagonSectorContact,
-  wagonSegmentContact,
-} from './arena/wagon.ts';
+import { WAGON_BODY, wagonCenter, wagonTarget } from './arena/wagon.ts';
 import {
   raidActiveAction,
   raidActionFacing,
@@ -314,7 +309,8 @@ export class RaidMatch implements RaidView {
     target: RaidDamageTarget,
     from: RaidPoint = r,
   ): RaidPoint | Runner | undefined {
-    if (target === 'wagon') return raidHasWagon(this) ? wagonContact(from, this.tick) : undefined;
+    if (target === wagonTarget.id)
+      return raidHasWagon(this) ? wagonTarget.aimPoint(from, this.tick) : undefined;
     if (typeof target === 'object')
       return target.vitals.team !== r.team && deployableActive(target, this.tick)
         ? target
@@ -443,7 +439,8 @@ export class RaidMatch implements RaidView {
         const end = { x: origin.x + dx * length, z: origin.z + dz * length };
         const candidates = this.#contexts[r.slot]!.damageTargets(origin, length + halfWidth);
         return candidates.filter((target) => {
-          if (target === 'wagon') return wagonSegmentContact(origin, end, this.tick) !== null;
+          if (target === wagonTarget.id)
+            return wagonTarget.segmentContact(origin, end, this.tick) !== null;
           return inAttackLane(origin, this.#position(r, target)!, direction, length, halfWidth);
         });
       },
@@ -451,7 +448,7 @@ export class RaidMatch implements RaidView {
       sectorTargetContact: (target, center, halfAngle, radius, yaw) => {
         if (target !== 'wagon') return undefined;
         if (yaw !== undefined) return false;
-        const contact = wagonSectorContact(center, this.tick, halfAngle);
+        const contact = wagonTarget.sectorContact(center, this.tick, halfAngle);
         return contact !== null && distance(center, contact) <= radius;
       },
       allies: (p, radius) =>
@@ -472,7 +469,7 @@ export class RaidMatch implements RaidView {
       targetPoint: (id, from = r) => {
         if (id !== 'wagon') return this.#runners[id] ?? null;
         if (!raidHasWagon(this)) return null;
-        const nearest = wagonContact(from, this.tick);
+        const nearest = wagonTarget.aimPoint(from, this.tick);
         return this.#visibleWagonSide(r, nearest, raidAimPullback('target')) ?? nearest;
       },
       canTarget: (id) =>
@@ -784,7 +781,7 @@ export class RaidMatch implements RaidView {
   #basicTarget(r: Runner, target: RaidDamageTarget, aimYaw?: number) {
     if (target === 'wagon') {
       if (!raidHasWagon(this)) return;
-      const point = wagonSectorContact(r, this.tick, RAID_BASIC_HALF_ANGLE);
+      const point = wagonTarget.sectorContact(r, this.tick, RAID_BASIC_HALF_ANGLE);
       return point ? this.#visibleWagonSide(r, point) : undefined;
     }
     const point = this.#visibleTarget(r, target);
@@ -899,6 +896,7 @@ export class RaidMatch implements RaidView {
               dash.struck,
               previous,
               this.#targetSlots,
+              raidHasWagon(this) ? wagonTarget : undefined,
             );
         }
         if (++dash.elapsed === dash.ticks) this.#finishDash(r);
@@ -938,12 +936,10 @@ export class RaidMatch implements RaidView {
     }
     if (raidHasWagon(this) && !guided)
       this.#boss.step(this.tick, this.runners, raidRunnerHeight, this.#bossHit);
-    if (previous)
+    if (previous && this.projectiles.length)
       this.#projectiles.step(
         this.runners,
-        previous,
         this.tick,
-        raidRunnerHeight,
         (slot, target, skill, hit) => {
           const c = this.#contexts[slot]!;
           if (
@@ -952,8 +948,13 @@ export class RaidMatch implements RaidView {
           )
             c.strike(target, hit, skill);
         },
-        raidHasWagon(this),
-        this.#damageableDeployables(),
+        raidProjectileTargets(
+          this.runners,
+          previous,
+          raidRunnerHeight,
+          this.#damageableDeployables(),
+          raidHasWagon(this) ? wagonTarget : undefined,
+        ),
       );
     this.#homingShots.step(this.#contexts, this.runners, this.tick);
     this.#fields.step(this.tick, this.#contexts);
