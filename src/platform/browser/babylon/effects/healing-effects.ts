@@ -1,4 +1,4 @@
-import { fixedGroundPoint } from './effect-space.ts';
+import { fixedGroundPoint } from '../../../../presentation/combat/effect-space.ts';
 import {
   Color3,
   Mesh,

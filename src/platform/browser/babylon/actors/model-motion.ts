@@ -6,6 +6,7 @@ import {
   type AnimationGroup,
 } from '@babylonjs/core';
 import { characterAnimationId } from '#content/characters/catalogs/character-assets.ts';
+import { heroLegNode } from '../../../../presentation/actors/hero-rig.ts';
 import type { MotionFrame } from '../../../../presentation/actors/combat-motion.ts';
 
 type Track = { key: string } & (
@@ -30,8 +31,6 @@ interface Clip {
 function frameAt(clip: Clip, fraction: number) {
   return clip.group.from + (clip.group.to - clip.group.from) * fraction;
 }
-
-const lowerBodyNode = /^(Bip001(?: Pelvis)?|Bip001 [LR] (Thigh|Calf|Foot|Toe0(Nub)?))$/;
 
 /** Sample imported glTF tracks on the gameplay clock, including while seeking an attack. */
 export class ModelMotion {
@@ -88,7 +87,7 @@ export class ModelMotion {
       }
       const lowerBody = tracks.filter((_, index) => {
         const target = group.targetedAnimations[index]!.target;
-        return lowerBodyNode.test(target.name) || hips.has(target);
+        return heroLegNode.test(target.name) || hips.has(target);
       });
       this.clips.set(name, {
         group,

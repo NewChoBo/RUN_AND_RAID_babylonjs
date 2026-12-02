@@ -6,7 +6,7 @@ import {
   TransformNode,
   type Scene,
 } from '@babylonjs/core';
-import { survivalSlimeModel } from '#content/survivors/field-assets.ts';
+import { slimeHeadHeight, survivalSlimeModel } from '#content/survivors/field-assets.ts';
 import type { SurvivalViewSource } from '../../rendering/survival-view.ts';
 import { slime } from '#game/survivors/slime.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
@@ -14,8 +14,6 @@ import { ModelMotion } from '../actors/model-motion.ts';
 import { healthMeter } from '../../../../ui/combat-health-meter.ts';
 import { createCombatHealthBar } from '../actors/combat-health-bar.ts';
 import { slimeMotion } from '../../../../presentation/actors/slime-motion.ts';
-
-export const slimeHeadHeight = 1.5;
 
 export async function createSlimeView(
   scene: Scene,

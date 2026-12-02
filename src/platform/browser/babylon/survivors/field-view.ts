@@ -15,7 +15,12 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { SURVIVAL_FIELD_LIGHTING } from '#content/survivors/field-lighting.ts';
-import { survivalGroundTexture } from '#content/survivors/field-assets.ts';
+import {
+  survivalTerrain,
+  terrainTint,
+  survivalTerrainProps,
+} from '#content/survivors/field-terrain.ts';
+import { survivalGroundTexture, slimeHeadHeight } from '#content/survivors/field-assets.ts';
 import type { HealthChange } from '#game/combat/combat-state.ts';
 import { SURVIVAL_FIELD_SIZE, type SurvivalPosition } from '#game/survivors/field-movement.ts';
 import { combatAimFacing } from '#game/combat/combat-facing.ts';
@@ -43,7 +48,7 @@ import { createRenderer } from '../rendering/renderer.ts';
 import { createBattleGraphics } from '../rendering/battle-graphics.ts';
 import { createContactShadow } from '../rendering/contact-shadow.ts';
 import { createViewportProjection } from '../rendering/viewport-projection.ts';
-import { createSlimeView, slimeHeadHeight } from './slime-view.ts';
+import { createSlimeView } from './slime-view.ts';
 import { survivalCameraFov, survivalCameraOffset } from '../../rendering/survival-camera.ts';
 import type {
   ScreenPoint,
@@ -61,55 +66,51 @@ const targetDiameter = 1.25;
 
 function createTerrain(scene: Scene) {
   const moss = new Texture(survivalGroundTexture, scene);
-  moss.uScale = moss.vScale = SURVIVAL_FIELD_SIZE / 5;
+  moss.uScale = moss.vScale = SURVIVAL_FIELD_SIZE / survivalTerrain.repeatMetres;
   const soil = new StandardMaterial('meadow soil', scene);
   soil.diffuseTexture = moss;
   soil.specularColor.setAll(0);
   const field = MeshBuilder.CreateGround(
     'meadow',
-    { width: SURVIVAL_FIELD_SIZE, height: SURVIVAL_FIELD_SIZE, subdivisions: 120 },
+    {
+      width: SURVIVAL_FIELD_SIZE,
+      height: SURVIVAL_FIELD_SIZE,
+      subdivisions: survivalTerrain.subdivisions,
+    },
     scene,
   );
   field.material = soil;
   field.receiveShadows = true;
-  const grass = Color3.FromHexString('#8ca66e');
-  const path = Color3.FromHexString('#b0a07a');
+  const grass = Color3.FromHexString(survivalTerrain.grass);
+  const path = Color3.FromHexString(survivalTerrain.path);
   const vertices = field.getVerticesData(VertexBuffer.PositionKind)!;
   const colors = [];
-  const pathDistance = (x: number, z: number) =>
-    Math.min(Math.abs(x - 4 * Math.sin(z / 13)), Math.abs(z - 3 * Math.sin(x / 10)));
   for (let i = 0; i < vertices.length; i += 3) {
     const x = vertices[i]!;
     const z = vertices[i + 2]!;
-    const boundary = pathDistance(x, z) + 0.25 * Math.sin(x * 1.7 + z * 0.9);
-    const pathBlend = Math.max(0, Math.min(1, (2.9 - boundary) / 1.6));
-    const shade = 0.88 + 0.07 * Math.sin(x * 0.42 + z * 0.18) + 0.05 * Math.cos(z * 0.7);
-    const color = Color3.Lerp(grass, path, pathBlend).scale(shade);
+    const { blend, shade } = terrainTint(x, z);
+    const color = Color3.Lerp(grass, path, blend).scale(shade);
     colors.push(color.r, color.g, color.b, 1);
   }
   field.setVerticesData(VertexBuffer.ColorKind, colors);
   const outside = MeshBuilder.CreateGround('beyond field', { width: 200, height: 200 }, scene);
   outside.position.y = -0.12;
   const mossEdge = new StandardMaterial('meadow edge', scene);
-  mossEdge.diffuseColor = Color3.FromHexString('#64794e');
+  mossEdge.diffuseColor = Color3.FromHexString(survivalTerrain.edge);
   mossEdge.specularColor.setAll(0);
   outside.material = mossEdge;
   const bush = MeshBuilder.CreateIcoSphere('scrub', { radius: 1, subdivisions: 1 }, scene);
   bush.material = mossEdge;
   const stone = MeshBuilder.CreateIcoSphere('field stone', { radius: 1, subdivisions: 1 }, scene);
   const rock = new StandardMaterial('stone', scene);
-  rock.diffuseColor = Color3.FromHexString('#7d796a');
+  rock.diffuseColor = Color3.FromHexString(survivalTerrain.stone);
   rock.specularColor.setAll(0);
   stone.material = rock;
-  for (let index = 0; index < 132; index++) {
-    const spread = index < 24 ? 30 : 114;
-    const x = ((index * 37 + 19) % spread) - spread / 2;
-    const z = ((index * 73 + 11) % spread) - spread / 2;
-    if (pathDistance(x, z) < 3 || Math.hypot(x, z) < 4) continue;
-    const prop = (index % 3 ? bush : stone).createInstance('field detail');
+  for (const { x, z, yaw, kind, width, height } of survivalTerrainProps()) {
+    const prop = (kind === 'scrub' ? bush : stone).createInstance('field detail');
     prop.position.set(x, 0.06, z);
-    prop.scaling.set(0.37 + (index % 4) * 0.18, 0.16 + (index % 5) * 0.08, 0.43);
-    prop.rotation.y = index;
+    prop.scaling.set(width, height, 0.43);
+    prop.rotation.y = yaw;
   }
   bush.position.y = stone.position.y = -3;
 }

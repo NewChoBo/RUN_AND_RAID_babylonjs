@@ -1,6 +1,16 @@
-import { AnimationMixer, Box3, Group, Mesh, Texture, type AnimationAction } from 'three';
+import {
+  AnimationClip,
+  AnimationMixer,
+  Box3,
+  Group,
+  Mesh,
+  PropertyBinding,
+  Texture,
+  type AnimationAction,
+} from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { characterAnimationId } from '#content/characters/catalogs/character-assets.ts';
+import { heroLegNode } from '../../../../presentation/actors/hero-rig.ts';
 import type { MotionClips } from '../../../../presentation/actors/combat-motion.ts';
 
 export async function loadActorModel(path: string, scale: number, signal: AbortSignal) {
@@ -23,7 +33,44 @@ export async function loadActorModel(path: string, scale: number, signal: AbortS
   rig.position.y -= bounds.min.y;
   const mixer = new AnimationMixer(model.scene);
   const clips = new Map(model.animations.map((clip) => [characterAnimationId(clip.name), clip]));
+  const legs = new Set<string>();
+  model.scene.traverse((node) => {
+    const name = node.name.replaceAll('_', ' ');
+    if (heroLegNode.test(name)) legs.add(node.name);
+    if (!/^Bip001 [LR] Thigh$/.test(name)) return;
+    for (
+      let parent = node.parent;
+      parent && /^Bip001(?:[ _.]|$)/.test(parent.name);
+      parent = parent.parent
+    ) {
+      legs.add(parent.name);
+    }
+  });
+  const isLowerTrack = (name: string) => legs.has(PropertyBinding.parseTrackName(name).nodeName);
+  const layers = new Map(
+    [...clips].map(([name, clip]) => [
+      name,
+      {
+        upper: new AnimationClip(
+          name,
+          clip.duration,
+          clip.tracks.filter((track) => !isLowerTrack(track.name)),
+        ),
+        lower: new AnimationClip(
+          name,
+          clip.duration,
+          clip.tracks.filter((track) => isLowerTrack(track.name)),
+        ),
+      },
+    ]),
+  );
   let playing: AnimationAction | undefined;
+  let stepping: AnimationAction | undefined;
+
+  function seek(action: AnimationAction, seconds: number, loop: boolean) {
+    const duration = action.getClip().duration;
+    action.time = loop ? Math.max(0, seconds) % duration : Math.max(0, Math.min(seconds, duration));
+  }
 
   function dispose() {
     mixer.stopAllAction();
@@ -59,20 +106,36 @@ export async function loadActorModel(path: string, scale: number, signal: AbortS
   return {
     root,
     height: bounds.max.y - bounds.min.y,
+    halfWidth: (bounds.max.x - bounds.min.x) / 2,
+    halfDepth: (bounds.max.z - bounds.min.z) / 2,
     motion,
-    sample(name: string, seconds: number, loop = false) {
+    sample(
+      name: string,
+      seconds: number,
+      loop = false,
+      gait?: { clip: string; seconds: number; loop: boolean },
+    ) {
       const clip = clips.get(name);
       if (!clip || !clip.duration) return;
-      const action = mixer.clipAction(clip);
+      const legsClip = gait ? layers.get(gait.clip)?.lower : undefined;
+      const stride = legsClip?.tracks.length ? mixer.clipAction(legsClip) : undefined;
+      if (stepping !== stride) {
+        stepping?.stop();
+        stepping = stride;
+        if (stride) {
+          stride.reset().play();
+          stride.paused = true;
+        }
+      }
+      const action = mixer.clipAction(stride ? layers.get(name)!.upper : clip);
       if (playing !== action) {
         playing?.stop();
         action.reset().play();
         action.paused = true;
         playing = action;
       }
-      action.time = loop
-        ? Math.max(0, seconds) % clip.duration
-        : Math.max(0, Math.min(seconds, clip.duration));
+      seek(action, seconds, loop);
+      if (stride && gait) seek(stride, gait.seconds, gait.loop);
       mixer.update(0);
     },
   };

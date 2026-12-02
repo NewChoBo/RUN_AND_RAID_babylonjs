@@ -18,7 +18,7 @@ import {
   createFxHomingSampler,
   currentActorPosition,
   type FxActorPosition,
-} from '../../effect-space.ts';
+} from '../../../../../../presentation/combat/effect-space.ts';
 
 function detachWeapon(body: Mesh, prop: TransformNode) {
   const bone = body.skeleton?.bones.find((part) => part.getTransformNode() === prop);

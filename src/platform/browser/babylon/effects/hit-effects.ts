@@ -1,4 +1,4 @@
-import { fixedGroundPoint } from './effect-space.ts';
+import { fixedGroundPoint } from '../../../../presentation/combat/effect-space.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { Color3, Mesh, MeshBuilder, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
 import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
@@ -9,16 +9,11 @@ import { impactOutcome, type ImpactOutcome } from '#game/combat/pawn-feedback.ts
 import { createFlame } from './ignition.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 
-export const attackColors: Record<CombatAttackVisual, string> = {
-  physical: '#ffdeb0',
-  magic: '#cd9aff',
-  fire: '#ff7334',
-  poison: '#aad942',
-  ice: '#8ce6ff',
-  lightning: '#a1baff',
-  heal: '#8cf4ad',
-  support: '#ffe09d',
-};
+import {
+  impactFragments,
+  impactBurstDuration,
+} from '../../../../presentation/combat/impact-shape.ts';
+import { attackColors } from '#content/combat/effect-colors.ts';
 
 type HitVisual = Exclude<CombatAttackVisual, 'heal' | 'support'>;
 type HitBurst = { body: Mesh; light?: Mesh };
@@ -105,16 +100,14 @@ function drawContactLight(burst: HitBurst, kind: keyof typeof contactLights, t: 
 
 // One mesh per burst. Its pieces separate as the silhouette expands from the contact point.
 function fragments(scene: Scene, kind: 'physical' | 'ice' | 'poison') {
-  const pieces = Array.from({ length: kind === 'poison' ? 4 : 5 }, (_, i) => {
-    const angle = (2 * Math.PI * i) / (kind === 'poison' ? 4 : 5) + 0.27;
+  const pieces = impactFragments(kind).map(({ angle, width, height }, i) => {
     const piece =
       kind === 'poison'
         ? MeshBuilder.CreateSphere('drop', { diameter: 0.27 - 0.04 * i, segments: 5 }, scene)
         : MeshBuilder.CreatePolyhedron('chip', { type: 1, size: 1 }, scene);
     if (kind === 'poison') piece.scaling.set(0.88, 1.3, 0.85);
     else {
-      const thin = kind === 'physical' ? 0.047 + 0.009 * (i % 3) : 0.095;
-      piece.scaling.set(thin, kind === 'physical' ? 0.23 + 0.085 * (i % 3) : 0.22, thin);
+      piece.scaling.set(width, height, width);
       piece.rotation.z = -angle;
     }
     piece.position.set(0.34 * Math.sin(angle), 0.34 * Math.cos(angle), 0);
@@ -184,7 +177,7 @@ export function createRaidHitEffects(
       if (view.result || !outcome || hit.from === null || kind === 'heal' || kind === 'support')
         continue;
       const age = view.tick + subtick - hit.tick;
-      const duration = kind === 'physical' || kind === 'lightning' ? 7 : 12;
+      const duration = impactBurstDuration(kind);
       if (age < 0 || age >= duration) continue;
       const target = typeof hit.target === 'number' ? view.runners[hit.target] : undefined;
       if (target && target.team !== team && (target.heroView.concealedUntil ?? 0) > view.tick)

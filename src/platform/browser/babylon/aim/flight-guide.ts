@@ -9,7 +9,7 @@ import {
 } from '@babylonjs/core';
 import type { CombatAim } from '#game/combat/combat-state.ts';
 
-const straight = [0];
+import { aimFlight } from '../../../../presentation/combat/aim-guide.ts';
 
 export function createFlightGuide(scene: Scene, ink: StandardMaterial) {
   const root = new TransformNode('skill flight direction', scene);
@@ -79,23 +79,15 @@ export function createFlightGuide(scene: Scene, ink: StandardMaterial) {
 
   root.setEnabled(false);
   return (aim: CombatAim | null) => {
-    const point = aim?.dash?.end ?? aim?.point;
-    const targetDash = aim?.kind === 'target' && aim.status === 'ready' && !!aim.dash?.end;
-    const targetShot = aim?.kind === 'target' && aim.status === 'ready' && !!aim.flight;
-    if (!point || (aim?.kind !== 'direction' && !targetDash && !targetShot)) {
-      root.setEnabled(false);
-      return;
-    }
-    const distance = Math.hypot(point.x - aim.origin.x, point.z - aim.origin.z);
-    if (distance < 0.000001) {
+    const flight = aim && aimFlight(aim);
+    if (!flight) {
       root.setEnabled(false);
       return;
     }
     root.setEnabled(true);
     root.position.set(aim.origin.x, 0.15, aim.origin.z);
-    root.rotation.y = Math.atan2(point.x - aim.origin.x, point.z - aim.origin.z);
-    const angles = aim.flight?.angles ?? straight;
-    const filled = aim.flight?.guide === 'sector';
+    root.rotation.y = flight.yaw;
+    const { angles, sector: filled } = flight;
     const count = filled ? 0 : angles.length;
     wash.emissiveColor = ink.emissiveColor;
     for (let i = 0; i < Math.max(count, lanes.length); i++) {
@@ -103,13 +95,13 @@ export function createFlightGuide(scene: Scene, ink: StandardMaterial) {
       lane.setEnabled(i < count);
       if (i < count) {
         lane.rotation.y = angles[i]!;
-        lane.scaling.z = aim.dash ? distance : aim.range;
+        lane.scaling.z = flight.distance;
         widths[i]!.setEnabled(!!aim.flight);
         if (aim.flight) widths[i]!.scaling.x = aim.flight.contact.halfWidth;
       }
     }
     if (filled) {
-      showSector(angles).scaling.set(aim.range, 1, aim.range);
+      showSector(angles).scaling.set(flight.distance, 1, flight.distance);
     } else sector?.setEnabled(false);
   };
 }

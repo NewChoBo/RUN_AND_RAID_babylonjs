@@ -1,3 +1,4 @@
+import { createTargetPicker } from '../../../../presentation/combat/target-pick.ts';
 import {
   Matrix,
   Vector3,
@@ -43,13 +44,10 @@ export function nearestTarget(
 ) {
   const viewport = new Viewport(bounds.x, bounds.y, bounds.width, bounds.height);
   const projected = new Vector3();
-  let nearest: CombatTarget | undefined;
-  let best = radius * radius;
-  let nearestDepth = Infinity;
-  let foundEligible = false;
+  const pick = createTargetPicker(bounds, cursor, radius, direct);
   for (const { target, meshes } of bodies) {
     const valid = eligible(target);
-    if (!valid && (foundEligible || direct !== undefined)) continue;
+    if (!pick.accepts(valid)) continue;
     for (const mesh of meshes) {
       if (!mesh.isEnabled() || !mesh.isVisible) continue;
       let left = Infinity,
@@ -72,23 +70,8 @@ export function nearestTarget(
         bottom = Math.max(bottom, projected.y);
         depth = Math.min(depth, projected.z);
       }
-      if (right < bounds.left || left > bounds.right || bottom < bounds.top || top > bounds.bottom)
-        continue;
-      const dx = Math.max(0, left - cursor.clientX, cursor.clientX - right);
-      const dy = Math.max(0, top - cursor.clientY, cursor.clientY - bottom);
-      const distance = dx * dx + dy * dy;
-      if (distance > radius * radius) continue;
-      if (
-        (valid && !foundEligible) ||
-        distance < best ||
-        (distance === best && depth < nearestDepth)
-      ) {
-        foundEligible = valid;
-        nearest = target;
-        best = distance;
-        nearestDepth = depth;
-      }
+      pick.offer(target, valid, { left, right, top, bottom }, depth);
     }
   }
-  return foundEligible ? nearest : (direct ?? nearest);
+  return pick.result();
 }

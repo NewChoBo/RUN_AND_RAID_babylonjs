@@ -1,8 +1,11 @@
+import {
+  contactDelay,
+  interruptedBeforeContact,
+  isFullMoonSpin,
+  lifetime,
+} from '../../../../presentation/combat/action-effects.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
-import { leapTravelTicks } from '#game/combat/air-timing.ts';
 import { actionLocked } from '#game/combat/crowd-control.ts';
-import { attackTiming } from '#content/combat/attack-timing.ts';
-import { fullMoon } from '#game/heroes/kaiken/tuning.ts';
 import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { CombatAction, CombatPoint, CombatTarget, Team } from '#game/combat/combat-state.ts';
@@ -47,54 +50,12 @@ import {
   type FxActorPosition,
   type FxObjectiveContact,
   type FxHomingSampler,
-} from './effect-space.ts';
+} from '../../../../presentation/combat/effect-space.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
-import { attackColors, createRaidHitEffects } from './hit-effects.ts';
+import { attackColors } from '#content/combat/effect-colors.ts';
+import { createRaidHitEffects } from './hit-effects.ts';
 
-const isFullMoonSpin = (cue: CombatAction) => cue.fx === 'fullMoon' && cue.phase === 'spin';
-
-const lifetime = (cue: CombatAction) =>
-  cue.fx === 'firePillar'
-    ? (cue.fieldImpactTick ?? cue.tick) - cue.tick + 28
-    : cue.aimKind === 'field'
-      ? Math.max(36, (cue.fieldTicks ?? 0) + 4)
-      : isFullMoonSpin(cue)
-        ? fullMoon.spinTicks
-        : cue.skill === 3
-          ? 28
-          : cue.skill === 'basic'
-            ? 10
-            : 18;
 const tau = Math.PI * 2;
-
-// First forward strike / downswing in the four authored 30 FPS battle skins of each hero.
-function contactDelay(cue: CombatAction) {
-  if (cue.motionImpact === 'pending') return Infinity;
-  if (cue.motionImpact) return cue.motionImpact.tick - cue.tick;
-  if (cue.releaseTick !== undefined) return cue.releaseTick - cue.tick;
-  if (cue.fx === 'hammerSlam') return attackTiming.hammer.slamContact;
-  if (cue.fx === 'hammerLeap' && cue.phase === 'ground')
-    return attackTiming.hammer.leapContact - leapTravelTicks(30);
-  return 0;
-}
-
-function interruptedBeforeContact(view: CombatView, cue: CombatAction, contact: number) {
-  const runner = view.runners[cue.slot]!;
-  if (
-    runner.respawn &&
-    view.knockouts?.some(
-      ({ victim, tick }) => victim === cue.slot && tick >= cue.tick && tick <= contact,
-    )
-  )
-    return true;
-  // Hammer's leap records its action on landing. Takeoff already replaced the previous swing.
-  if (runner.leap && view.tick - runner.leap.elapsed <= contact) return true;
-  return view.actions.some((next) => {
-    if (next.slot !== cue.slot || next.id <= cue.id || next.skill === 'basic') return false;
-    const takeoff = next.fx === 'hammerLeap' && next.phase === 'ground';
-    return next.tick - (takeoff ? leapTravelTicks(runner.tickRate) : 0) <= contact;
-  });
-}
 
 /** Effects sample match ticks, so pausing, catching up and starting a rematch have no independent timers. */
 interface CombatEffectsOptions {

@@ -1,0 +1,49 @@
+import type { CombatView } from '#game/combat/combat-match.ts';
+import type { CombatAction } from '#game/combat/combat-state.ts';
+import { leapTravelTicks } from '#game/combat/air-timing.ts';
+import { attackTiming } from '#content/combat/attack-timing.ts';
+import { fullMoon } from '#game/heroes/kaiken/tuning.ts';
+
+export const isFullMoonSpin = (cue: CombatAction) => cue.fx === 'fullMoon' && cue.phase === 'spin';
+
+export const lifetime = (cue: CombatAction) =>
+  cue.fx === 'firePillar'
+    ? (cue.fieldImpactTick ?? cue.tick) - cue.tick + 28
+    : cue.aimKind === 'field'
+      ? Math.max(36, (cue.fieldTicks ?? 0) + 4)
+      : isFullMoonSpin(cue)
+        ? fullMoon.spinTicks
+        : cue.skill === 3
+          ? 28
+          : cue.skill === 'basic'
+            ? 10
+            : 18;
+
+// First forward strike / downswing in the four authored 30 FPS battle skins of each hero.
+export function contactDelay(cue: CombatAction) {
+  if (cue.motionImpact === 'pending') return Infinity;
+  if (cue.motionImpact) return cue.motionImpact.tick - cue.tick;
+  if (cue.releaseTick !== undefined) return cue.releaseTick - cue.tick;
+  if (cue.fx === 'hammerSlam') return attackTiming.hammer.slamContact;
+  if (cue.fx === 'hammerLeap' && cue.phase === 'ground')
+    return attackTiming.hammer.leapContact - leapTravelTicks(30);
+  return 0;
+}
+
+export function interruptedBeforeContact(view: CombatView, cue: CombatAction, contact: number) {
+  const runner = view.runners[cue.slot]!;
+  if (
+    runner.respawn &&
+    view.knockouts?.some(
+      ({ victim, tick }) => victim === cue.slot && tick >= cue.tick && tick <= contact,
+    )
+  )
+    return true;
+  // Hammer's leap records its action on landing. Takeoff already replaced the previous swing.
+  if (runner.leap && view.tick - runner.leap.elapsed <= contact) return true;
+  return view.actions.some((next) => {
+    if (next.slot !== cue.slot || next.id <= cue.id || next.skill === 'basic') return false;
+    const takeoff = next.fx === 'hammerLeap' && next.phase === 'ground';
+    return next.tick - (takeoff ? leapTravelTicks(runner.tickRate) : 0) <= contact;
+  });
+}

@@ -17,7 +17,7 @@ import {
   fixedGroundPoint,
   type FxActorPosition,
   type FxObjectiveContact,
-} from '../../effect-space.ts';
+} from '../../../../../../presentation/combat/effect-space.ts';
 import {
   hofTurretView,
   type HofTurretShot,

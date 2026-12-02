@@ -1,32 +1,40 @@
+import { createTargetPicker } from '../../../../presentation/combat/target-pick.ts';
+import { graphicsQuality } from '../../device/battle-settings.ts';
+import { battlePixelRatio } from '../../rendering/battle-pixel-ratio.ts';
 import {
-  BufferAttribute,
-  BufferGeometry,
+  CanvasTexture,
   Color,
-  DirectionalLight,
-  HemisphereLight,
-  Line,
-  LineBasicMaterial,
+  CylinderGeometry,
+  DoubleSide,
+  Group,
   Mesh,
   MeshBasicMaterial,
-  MeshStandardMaterial,
+  MeshLambertMaterial,
   PerspectiveCamera,
   PlaneGeometry,
   Raycaster,
-  RepeatWrapping,
   RingGeometry,
   Scene,
   SphereGeometry,
-  SRGBColorSpace,
   TextureLoader,
   Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
+import { slime } from '#game/survivors/slime.ts';
+import { healthMeter } from '../../../../ui/combat-health-meter.ts';
+import { createCombatHealthBar } from '../actors/health-bar.ts';
+import { addSurvivalTerrain } from './terrain.ts';
+import { createAimGuide } from './aim-guide.ts';
+import { createSurvivalEffects } from './effects.ts';
 import type { CombatAim } from '#game/combat/combat-state.ts';
 import { combatAimFacing } from '#game/combat/combat-facing.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
-import { survivalGroundTexture, survivalSlimeModel } from '#content/survivors/field-assets.ts';
-import { SURVIVAL_FIELD_SIZE } from '#game/survivors/field-movement.ts';
+import {
+  slimeHeadHeight,
+  survivalGroundTexture,
+  survivalSlimeModel,
+} from '#content/survivors/field-assets.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
 import { groundAimInRange } from '../../rendering/ground-aim.ts';
 import { survivalCameraFov, survivalCameraOffset } from '../../rendering/survival-camera.ts';
@@ -72,46 +80,88 @@ export async function createSurvivalView(
   const scene = new Scene();
   scene.background = new Color('#222e26');
   const camera = new PerspectiveCamera((survivalCameraFov * 180) / Math.PI, 1, 0.2, 100);
-  groundTexture.wrapS = groundTexture.wrapT = RepeatWrapping;
-  groundTexture.repeat.setScalar(SURVIVAL_FIELD_SIZE / 5);
-  groundTexture.colorSpace = SRGBColorSpace;
-  const floor = new Mesh(
-    new PlaneGeometry(SURVIVAL_FIELD_SIZE, SURVIVAL_FIELD_SIZE),
-    new MeshStandardMaterial({ map: groundTexture, color: '#a0b28a', roughness: 1 }),
+  addSurvivalTerrain(scene, groundTexture, signal);
+  const targetGeometries = [
+    new CylinderGeometry(0.09, 0.09, 1.4),
+    new SphereGeometry(0.625, 24, 12),
+  ] as const;
+  const targetMaterials = ['#745233', '#d5a667', '#ff7554'].map(
+    (color) => new MeshLambertMaterial({ color }),
   );
-  floor.rotation.x = -Math.PI / 2;
-  const sun = new DirectionalLight('#fff0cb', 1.9);
-  sun.position.set(-6, 11, -8);
-  scene.add(floor, new HemisphereLight('#f0f6ff', '#777760', 2), sun);
-
-  const targets: Mesh[] = [];
+  const shadowGeometry = new PlaneGeometry(1.12, 1.12).rotateX(-Math.PI / 2);
+  const shadowMaterial = new MeshBasicMaterial({
+    color: '#152016',
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false,
+  });
+  const shadowTexture = canvas.ownerDocument.createElement('canvas');
+  shadowTexture.width = shadowTexture.height = 32;
+  const shadowPaint = shadowTexture.getContext('2d')!;
+  const gradient = shadowPaint.createRadialGradient(16, 16, 3, 16, 16, 16);
+  gradient.addColorStop(0, '#fff');
+  gradient.addColorStop(1, '#fff0');
+  shadowPaint.fillStyle = gradient;
+  shadowPaint.fillRect(0, 0, 32, 32);
+  const shadowMap = new CanvasTexture(shadowTexture);
+  shadowMaterial.map = shadowMap;
   const actors = practice.combatView.runners.map(({ slot }) => {
-    const model = slot === practice.playerSlot ? heroModel : slot === 1 ? enemyModel : undefined;
-    const root =
-      model?.root ??
-      new Mesh(new SphereGeometry(0.6, 18, 12), new MeshBasicMaterial({ color: '#d5a667' }));
-    if (root instanceof Mesh) targets.push(root);
-    scene.add(root);
-    return { root, height: model?.height ?? 1.25 };
+    const player = slot === practice.playerSlot;
+    const model = player ? heroModel : slot === 1 ? enemyModel : undefined;
+    const root = model?.root ?? new Group();
+    let targetFace: Mesh | undefined;
+    if (!model) {
+      const stand = new Mesh(targetGeometries[0], targetMaterials[0]);
+      stand.position.y = 0.7;
+      targetFace = new Mesh(targetGeometries[1], targetMaterials[1]);
+      targetFace.position.y = 1.3;
+      targetFace.scale.z = 0.42;
+      root.add(stand, targetFace);
+    }
+    // Health bars follow the pawn in world space and always face the camera.
+    const barHeight = player ? heroModel.height + 0.31 : model ? slimeHeadHeight : 1.925;
+    const bar = model
+      ? createCombatHealthBar(
+          canvas.ownerDocument,
+          player ? 1.48 : 1.1,
+          player ? 0.22 : 0.16,
+          signal,
+        )
+      : undefined;
+    if (bar) {
+      bar.sprite.position.y = barHeight;
+      root.add(bar.sprite);
+    }
+    const shadow = new Mesh(shadowGeometry, shadowMaterial);
+    scene.add(root, shadow);
+    return {
+      root,
+      barHeight,
+      bar,
+      targetFace,
+      shadow,
+      halfWidth: model?.halfWidth ?? 0.625,
+      halfDepth: model?.halfDepth ?? 0.263,
+      foot: model ? 0 : 0.675,
+      head: model?.height ?? 1.925,
+    };
   });
   const heroMotion = new CombatMotion(practice.hero);
   const heading = new CombatHeading();
+  const drawAim = createAimGuide(scene, signal);
+  const drawEffects = createSurvivalEffects(scene, practice, signal);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const tell = new Mesh(
+    new RingGeometry(slime.reach - 0.022, slime.reach + 0.022, 48).rotateX(-Math.PI / 2),
+    new MeshBasicMaterial({
+      color: '#ffac4d',
+      transparent: true,
+      depthWrite: false,
+      side: DoubleSide,
+    }),
+  );
+  scene.add(tell);
   let aimYaw: number | undefined;
-
-  const guide = new Mesh(
-    new RingGeometry(0.965, 1, 64),
-    new MeshBasicMaterial({ color: '#79e2cf' }),
-  );
-  guide.rotation.x = -Math.PI / 2;
-  guide.visible = false;
-  const linePoints = new BufferAttribute(new Float32Array(6), 3);
-  const line = new Line(
-    new BufferGeometry().setAttribute('position', linePoints),
-    new LineBasicMaterial({ color: '#79e2cf' }),
-  );
-  line.visible = false;
-  line.frustumCulled = false;
-  scene.add(guide, line);
 
   let width = 0;
   let height = 0;
@@ -120,6 +170,7 @@ export async function createSurvivalView(
   const cursorNdc = new Vector2();
   const projected = new Vector3();
   const positionBuffer = new Vector3();
+  const corner = new Vector3();
 
   function ray(cursor: ScreenPoint) {
     const bounds = canvas.getBoundingClientRect();
@@ -137,32 +188,15 @@ export async function createSurvivalView(
     return { x: (1 + value.x) / 2, y: (1 - value.y) / 2, depth: value.z };
   }
 
-  function showAim(aim: CombatAim | null) {
-    aimYaw = aim ? combatAimFacing(aim) : undefined;
-    const point = aim?.landingImpact ?? aim?.point;
-    guide.visible = !!point && aim?.kind !== 'direction';
-    line.visible = !!point && aim?.kind === 'direction';
-    if (!aim || !point) return;
-    if (line.visible) {
-      linePoints.setXYZ(0, -aim.origin.x, 0.04, aim.origin.z);
-      linePoints.setXYZ(1, -point.x, 0.04, point.z);
-      linePoints.needsUpdate = true;
-      return;
-    }
-    guide.material.color.set(aim.status === 'ready' ? '#79e2cf' : '#ff727b');
-    guide.position.set(-point.x, 0.04, point.z);
-    guide.scale.setScalar(aim.radius || 0.65);
-  }
-
   signal.addEventListener(
     'abort',
     () => {
       renderer.setAnimationLoop(null);
-      for (const object of [floor, ...targets, guide, line]) {
-        object.geometry.dispose();
-        for (const material of Array.isArray(object.material) ? object.material : [object.material])
-          material.dispose();
-      }
+      for (const geometry of [...targetGeometries, shadowGeometry, tell.geometry])
+        geometry.dispose();
+      for (const material of [...targetMaterials, shadowMaterial, tell.material])
+        material.dispose();
+      shadowMap.dispose();
       renderer.dispose();
     },
     { once: true },
@@ -171,7 +205,12 @@ export async function createSurvivalView(
   return {
     start: (render) => renderer.setAnimationLoop(render),
     draw(position, delta, playerHeight, seconds, _dt, subtick) {
-      const nextRatio = Math.min(window.devicePixelRatio || 1, 2);
+      const nextRatio = battlePixelRatio(
+        canvas.clientWidth,
+        canvas.clientHeight,
+        window.devicePixelRatio || 1,
+        graphicsQuality(),
+      );
       if (
         width !== canvas.clientWidth ||
         height !== canvas.clientHeight ||
@@ -189,16 +228,33 @@ export async function createSurvivalView(
       if (!width || !height) return;
       const view = practice.combatView;
       const { tick, runners, actions } = view;
-      for (const [slot, { root }] of actors.entries()) {
+      tell.visible = false;
+      const positions = runners.map((runner) =>
+        runner.slot === practice.playerSlot
+          ? position
+          : runner.respawn
+            ? runner
+            : practice.positionAfter(runner, subtick),
+      );
+      for (const [slot, { root, bar, targetFace, shadow }] of actors.entries()) {
         const runner = runners[slot]!;
         const player = slot === practice.playerSlot;
-        const point = player ? position : practice.positionAfter(runner, subtick);
+        const point = positions[slot]!;
         root.visible = !runner.respawn;
         root.position.set(
           -point.x,
           player ? playerHeight : combatantHeight(runner, subtick),
           point.z,
         );
+        shadow.visible = root.visible;
+        shadow.position.set(-point.x, 0.022, point.z);
+        bar?.draw(healthMeter(runner, tick), player);
+        if (targetFace)
+          targetFace.material = view.healthChanges.some(
+            (hit) => hit.target === slot && hit.amount < 0 && tick - hit.tick < 6,
+          )
+            ? targetMaterials[2]!
+            : targetMaterials[1]!;
         if (player) {
           const { motion } = heroModel;
           const frame = heroMotion.resolve(motion, runner, actions, { tick, subtick });
@@ -212,22 +268,42 @@ export async function createSurvivalView(
           const front = heading.update(runner, tick, runner.yaw, actionFacing);
           root.rotation.y = -(actionFacing ?? (frame.groundedStun ? undefined : aimYaw) ?? front);
           const moving = Math.hypot(delta.x, delta.z) * runner.tickRate >= 0.05;
+          const running = moving && !frame.groundedStun && playerHeight === 0;
+          const run = heroMotion.stanceClip(motion, runner, 'run', 'run');
+          const idle = motion.has('idle') ? 'idle' : run;
           const pose = frame.pose ?? {
-            clip: moving && !frame.groundedStun && playerHeight === 0 ? 'run' : 'idle',
-            seconds,
+            clip: running ? run : idle,
+            seconds: running || motion.has('idle') ? seconds : 0,
             loop: true,
           };
-          heroModel.sample(pose.clip, pose.seconds, pose.loop);
+          const stride =
+            frame.pose && frame.stride
+              ? {
+                  clip: running ? run : idle,
+                  seconds: running ? seconds : 0,
+                  loop: running,
+                }
+              : undefined;
+          heroModel.sample(pose.clip, pose.seconds, pose.loop, stride);
         } else if (slot === 1 && enemyModel) {
           const pose = slimeMotion(enemyModel.motion, view, runner, subtick);
           root.visible = !!pose;
           if (!runner.respawn) root.rotation.y = -runner.yaw;
-          if (pose) enemyModel.sample(pose.clip, pose.seconds, pose.loop);
+          if (pose)
+            enemyModel.sample(
+              pose.clip,
+              pose.loop && reducedMotion.matches ? 0 : pose.seconds,
+              pose.loop,
+            );
+          tell.visible = pose?.charge !== undefined;
+          tell.position.set(-point.x, 0.045, point.z);
+          tell.material.opacity = 0.42 + (pose?.charge ?? 0) * 0.58;
         }
       }
       const target = positionBuffer.set(-position.x, heroModel.height * 0.42, position.z);
       camera.position.copy(target).add(cameraOffset);
       camera.lookAt(target);
+      drawEffects(subtick, positions, playerHeight, camera, reducedMotion.matches);
       renderer.render(scene, camera);
     },
     aimAt(clientX, clientY) {
@@ -260,32 +336,48 @@ export async function createSurvivalView(
     },
     pickTarget(cursor, radius, eligible) {
       const bounds = canvas.getBoundingClientRect();
-      let nearest: number | undefined;
-      let distance = radius;
-      let valid = false;
-      for (const [slot, { root, height: actorHeight }] of actors.entries()) {
+      const pick = createTargetPicker<number>(bounds, cursor, radius);
+      for (const [slot, { root, foot, head, halfWidth, halfDepth }] of actors.entries()) {
         if (!root.visible || practice.combatView.runners[slot]?.respawn) continue;
         const allowed = eligible(slot);
-        if (valid && !allowed) continue;
-        const { x, y, z } = root.position;
-        const screen = project(-x, y + actorHeight / 2, z);
-        if (Math.abs(screen.depth) > 1) continue;
-        const next = Math.hypot(
-          cursor.clientX - (bounds.left + screen.x * bounds.width),
-          cursor.clientY - (bounds.top + screen.y * bounds.height),
-        );
-        if (next > radius || (allowed === valid && next >= distance && nearest !== undefined))
-          continue;
-        nearest = slot;
-        distance = next;
-        valid = allowed;
+        if (!pick.accepts(allowed)) continue;
+        let left = Infinity,
+          right = -Infinity,
+          top = Infinity,
+          bottom = -Infinity,
+          nearestDepth = Infinity;
+        for (const y of [foot, head]) {
+          for (const x of [-halfWidth, halfWidth]) {
+            for (const z of [-halfDepth, halfDepth]) {
+              corner.set(x, y, z).applyQuaternion(root.quaternion).add(root.position);
+              const screen = project(-corner.x, corner.y, corner.z);
+              if (Math.abs(screen.depth) > 1) continue;
+              const px = bounds.left + screen.x * bounds.width;
+              const py = bounds.top + screen.y * bounds.height;
+              left = Math.min(left, px);
+              right = Math.max(right, px);
+              top = Math.min(top, py);
+              bottom = Math.max(bottom, py);
+              nearestDepth = Math.min(nearestDepth, screen.depth);
+            }
+          }
+        }
+        pick.offer(slot, allowed, { left, right, top, bottom }, nearestDepth);
       }
-      return nearest;
+      return pick.result();
     },
-    showAim,
+    showAim(aim: CombatAim | null) {
+      aimYaw = aim ? combatAimFacing(aim) : undefined;
+      drawAim(aim);
+    },
     projectHealthChange(change) {
-      const height = typeof change.target === 'number' ? actors[change.target]?.height : undefined;
-      const point = project(change.x, change.elevation + (height ?? 1.25) + 0.25, change.z);
+      const height =
+        typeof change.target === 'number' ? actors[change.target]?.barHeight : undefined;
+      const point = project(
+        change.x,
+        change.elevation + (height ?? slimeHeadHeight) + 0.25,
+        change.z,
+      );
       return Math.abs(point.depth) <= 1 &&
         point.x >= 0 &&
         point.x <= 1 &&

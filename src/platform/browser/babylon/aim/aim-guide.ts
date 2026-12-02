@@ -1,6 +1,7 @@
 import { Color3, MeshBuilder, StandardMaterial, Vector3, type Scene } from '@babylonjs/core';
 import { combatLeapHeight } from '#game/combat/combatant-height.ts';
 import type { CombatAim } from '#game/combat/combat-state.ts';
+import { aimGuideStyle } from '../../../../presentation/combat/aim-guide.ts';
 import { createFlightGuide } from './flight-guide.ts';
 
 export function createAimGuide(scene: Scene) {
@@ -8,10 +9,6 @@ export function createAimGuide(scene: Scene) {
   ink.disableLighting = true;
   ink.backFaceCulling = false;
   ink.alpha = 0.86;
-  const ready = Color3.FromHexString('#62f5cf');
-  const neutral = Color3.FromHexString('#82e6ed');
-  const empty = Color3.FromHexString('#ffe099');
-  const invalid = Color3.FromHexString('#ff727b');
   const footprint = MeshBuilder.CreateTorus(
     'skill footprint',
     { diameter: 2, thickness: 0.065, tessellation: 64 },
@@ -55,52 +52,37 @@ export function createAimGuide(scene: Scene) {
       for (const part of parts) part.setEnabled(false);
       return;
     }
-    const { origin, point, range, radius, kind, status } = aim;
-    ink.emissiveColor =
-      kind === 'direction'
-        ? neutral
-        : status !== 'ready'
-          ? invalid
-          : aim.count === 0 && !aim.allies
-            ? empty
-            : ready;
+    const style = aimGuideStyle(aim);
+    ink.emissiveColor = Color3.FromHexString(style.color);
     drawFlight(aim);
-    const end = aim.dash?.end ?? aim.blinkEnd;
-    arrival.setEnabled(!!end && kind === 'target' && status === 'ready');
-    if (end && arrival.isEnabled()) arrival.position.set(end.x, 0.12, end.z);
-    boundary.setEnabled(kind !== 'pulse' && aim.flight?.guide !== 'sector');
-    if (boundary.isEnabled()) {
-      boundary.position.set(origin.x, 0.09, origin.z);
-      boundary.scaling.set(range, 1, range);
+    const { arrival: end, extent, footprint: impact, field, landing } = style;
+    arrival.setEnabled(!!end);
+    if (end) arrival.position.set(end.x, 0.12, end.z);
+    boundary.setEnabled(!!extent);
+    if (extent) {
+      boundary.position.set(extent.point.x, 0.09, extent.point.z);
+      boundary.scaling.set(extent.radius, 1, extent.radius);
     }
-    footprint.setEnabled(
-      !!point &&
-        (kind === 'leap' ||
-          kind === 'field' ||
-          kind === 'pulse' ||
-          (status === 'ready' && (kind === 'ward' || kind === 'target'))),
-    );
-    const impact = aim.landingImpact ?? point;
-    if (impact && footprint.isEnabled()) {
-      const extent = radius || 0.8;
-      footprint.scaling.set(extent, 1, extent);
-      footprint.position.set(impact.x, 0.12, impact.z);
+    footprint.setEnabled(!!impact);
+    if (impact) {
+      footprint.scaling.set(impact.radius, 1, impact.radius);
+      footprint.position.set(impact.point.x, 0.12, impact.point.z);
     }
-    disc.setEnabled(kind === 'field' && !!point && radius > 0);
-    if (point && disc.isEnabled()) {
+    disc.setEnabled(!!field);
+    if (field) {
       fill.emissiveColor = ink.emissiveColor;
-      disc.position.set(point.x, 0.085, point.z);
-      disc.scaling.set(radius, radius, 1);
+      disc.position.set(field.point.x, 0.085, field.point.z);
+      disc.scaling.set(field.radius, field.radius, 1);
     }
-    const landing = aim.landingImpact ?? aim.landing;
-    arc.setEnabled(kind === 'leap' && !!landing && status === 'ready');
-    if (landing && arc.isEnabled()) {
+    arc.setEnabled(!!landing);
+    if (landing) {
+      const { origin } = aim;
       arc.position.set(origin.x, 0.12, origin.z);
       const dx = landing.x - origin.x;
       const dz = landing.z - origin.z;
       arc.scaling.z = Math.hypot(dx, dz);
       arc.rotation.y = Math.atan2(dx, dz);
-      arc.color = ready;
+      arc.color = Color3.FromHexString('#62f5cf');
     }
   };
 }

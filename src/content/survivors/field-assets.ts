@@ -5,3 +5,5 @@ export const survivalSlimeModel = {
   url: './assets/survivors/enemies/green-blob.glb',
   scale: 0.7,
 } as const;
+
+export const slimeHeadHeight = 1.5;

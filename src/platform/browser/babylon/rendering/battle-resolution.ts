@@ -1,3 +1,4 @@
+import { battlePixelRatio } from '../../rendering/battle-pixel-ratio.ts';
 import type { AbstractEngine } from '@babylonjs/core';
 import { graphicsQuality } from '../../device/battle-settings.ts';
 
@@ -5,16 +6,9 @@ import { graphicsQuality } from '../../device/battle-settings.ts';
 export function observeBattleResolution(canvas: HTMLCanvasElement, engine: AbstractEngine) {
   let quality = graphicsQuality();
   function resize() {
-    const area = canvas.clientWidth * canvas.clientHeight;
-    if (!area) return;
-    // Cap high-density rendering at 2x and a total of 1080p pixels.
-    // Larger desktop viewports retain one render pixel per CSS pixel.
-    const density = Math.max(
-      1,
-      Math.min(window.devicePixelRatio, 2, Math.sqrt((1920 * 1080) / area)),
-    );
-    const factor = quality === 'high' ? 1 : quality === 'medium' ? 0.8 : 0.6;
-    const scale = 1 / (density * factor);
+    const { clientWidth: width, clientHeight: height } = canvas;
+    if (!width || !height) return;
+    const scale = 1 / battlePixelRatio(width, height, window.devicePixelRatio, quality);
     if (engine.getHardwareScalingLevel() === scale) engine.resize();
     else engine.setHardwareScalingLevel(scale); // Also resizes the drawing buffer.
   }

@@ -1,0 +1,296 @@
+﻿import {
+  BoxGeometry,
+  ConeGeometry,
+  CylinderGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  OctahedronGeometry,
+  RingGeometry,
+  SphereGeometry,
+  Vector3,
+  type BufferGeometry,
+  type Camera,
+  type Scene,
+} from 'three';
+import { combatAttackEffect } from '#content/combat/attack-effects.ts';
+import { attackColors, longshotEffectColors as longshot } from '#content/combat/effect-colors.ts';
+import { rollingShot } from '#game/heroes/longshot/tuning.ts';
+import { impactOutcome } from '#game/combat/pawn-feedback.ts';
+import {
+  impactFragments,
+  impactBurstDuration,
+} from '../../../../presentation/combat/impact-shape.ts';
+import type { CombatPoint } from '#game/combat/combat-state.ts';
+import {
+  contactDelay,
+  interruptedBeforeContact,
+  lifetime,
+} from '../../../../presentation/combat/action-effects.ts';
+import { createFxHomingSampler } from '../../../../presentation/combat/effect-space.ts';
+import type { SurvivalViewSource } from '../../rendering/survival-view.ts';
+
+function effectPool(scene: Scene, geometry: BufferGeometry, signal: AbortSignal) {
+  const meshes: Mesh<BufferGeometry, MeshBasicMaterial>[] = [];
+  let count = 0;
+  signal.addEventListener(
+    'abort',
+    () => {
+      geometry.dispose();
+      for (const mesh of meshes) mesh.material.dispose();
+    },
+    { once: true },
+  );
+  return {
+    draw(color: string, opacity: number) {
+      let mesh = meshes[count];
+      if (!mesh) {
+        mesh = new Mesh(geometry, new MeshBasicMaterial({ transparent: true, depthWrite: false }));
+        meshes.push(mesh);
+        scene.add(mesh);
+      }
+      count++;
+      mesh.visible = true;
+      mesh.material.color.set(color);
+      mesh.material.opacity = opacity;
+      return mesh;
+    },
+    finish() {
+      for (let i = count; i < meshes.length; i++) meshes[i]!.visible = false;
+      count = 0;
+    },
+  };
+}
+
+export function createSurvivalEffects(
+  scene: Scene,
+  source: SurvivalViewSource,
+  signal: AbortSignal,
+) {
+  const rims = effectPool(scene, new RingGeometry(0.96, 1, 48).rotateX(-Math.PI / 2), signal);
+  const flashes = effectPool(scene, new SphereGeometry(1, 12, 8), signal);
+  const shards = effectPool(scene, new OctahedronGeometry(1), signal);
+  const trails = effectPool(scene, new CylinderGeometry(1, 1, 1, 6), signal);
+  const arrows = effectPool(scene, new ConeGeometry(0.12, 0.66, 5), signal);
+  const hammers = effectPool(scene, new BoxGeometry(0.45, 0.22, 0.29), signal);
+  const homing = createFxHomingSampler((runner, subtick) => source.positionAfter(runner, subtick));
+  const up = new Vector3(0, 1, 0);
+  const direction = new Vector3();
+  const facing = new Vector3();
+  const right = new Vector3();
+  const rise = new Vector3();
+  const location = (point: CombatPoint, y: number) => new Vector3(-point.x, y, point.z);
+
+  function streak(from: Vector3, to: Vector3, color: string, opacity: number, width: number) {
+    direction.subVectors(to, from);
+    const length = direction.length();
+    if (length < 0.001) return;
+    const mesh = trails.draw(color, opacity);
+    mesh.position.copy(from).lerp(to, 0.5);
+    mesh.scale.set(width, length, width);
+    mesh.quaternion.setFromUnitVectors(up, direction.multiplyScalar(1 / length));
+  }
+  function arrow(point: Vector3, dx: number, dy: number, dz: number, color: string, opacity = 1) {
+    direction.set(dx, dy, dz);
+    if (!direction.lengthSq()) direction.z = 1;
+    const mesh = arrows.draw(color, opacity);
+    mesh.position.copy(point);
+    mesh.scale.setScalar(1);
+    mesh.quaternion.setFromUnitVectors(up, direction.normalize());
+  }
+  function rim(point: CombatPoint, radius: number, color: string, opacity: number, height = 0.055) {
+    if (radius <= 0 || opacity <= 0) return;
+    const mesh = rims.draw(color, opacity);
+    mesh.position.set(-point.x, height, point.z);
+    mesh.scale.setScalar(radius);
+  }
+
+  return (
+    subtick: number,
+    positions: readonly CombatPoint[],
+    playerHeight: number,
+    camera: Camera,
+    reducedMotion: boolean,
+  ) => {
+    const view = source.combatView;
+    const now = view.tick + subtick;
+    for (const action of view.actions) {
+      if (action.flightTrace && action.hero === 'longshot' && action.skill === 3) {
+        const trace = action.flightTrace;
+        const length = Math.min(
+          trace.stop?.distance ?? trace.range,
+          (now - trace.tick) * trace.metresPerTick,
+        );
+        const end = trace.stop?.tick ?? trace.tick + Math.ceil(trace.range / trace.metresPerTick);
+        const opacity = 1 - Math.max(0, now - end) / Math.max(1, trace.fadeTicks);
+        if (length > 0 && opacity > 0) {
+          const from = location(trace.from, action.fromY);
+          const to = from.clone().add(new Vector3(-trace.dx * length, 0, trace.dz * length));
+          streak(from, to, longshot.trail, 0.45 * opacity, 0.16);
+          streak(from, to, longshot.beam, opacity, 0.052);
+        }
+      }
+      const delay = contactDelay(action);
+      const contact = action.tick + delay;
+      const age = now - contact;
+      const duration = lifetime(action);
+      if (
+        age < 0 ||
+        age >= duration ||
+        now >= (action.cancelledAt ?? Infinity) ||
+        (delay &&
+          action.releaseTick === undefined &&
+          !action.motionImpact &&
+          interruptedBeforeContact(view, action, contact))
+      )
+        continue;
+      const radius = action.footprint?.radius ?? 0;
+      const fade = 1 - age / duration;
+      if (action.fx === 'hammerSlam' && action.impactOrigin) {
+        rim(action.impactOrigin, radius, '#ffd17a', 0.9 * fade);
+        rim(action.impactOrigin, radius * Math.min(1, 0.3 + age / 8), '#ffd17a', fade);
+      } else if (action.fx === 'hammerLeap' && action.phase === 'ground') {
+        rim(action.to, radius, '#ffd17a', fade);
+      } else if (action.fx === 'arrowRain') {
+        const center = action.to;
+        rim(center, radius, longshot.arrow, fade);
+        for (let i = 0; i < 9; i++) {
+          const progress = ((age + i * 7) % 15) / 15;
+          const angle = i * 2.4;
+          const distance = radius * Math.sqrt((i + 0.5) / 9);
+          const point = {
+            x: center.x + Math.cos(angle) * distance,
+            z: center.z + Math.sin(angle) * distance,
+          };
+          const ground = location(point, 0.08);
+          const tip = ground.clone().add(new Vector3(0, 4 * (1 - progress), 0));
+          arrow(tip, 0, -1, 0, longshot.arrow, fade);
+          streak(tip, tip.clone().add(new Vector3(0, 0.8, 0)), longshot.trail, 0.4 * fade, 0.045);
+        }
+      }
+    }
+    for (const runner of view.runners) {
+      if (!runner.respawn && runner.spin) {
+        const point = positions[runner.slot] ?? runner;
+        const color = attackColors[combatAttackEffect(runner.hero, runner.spin.skill).visual];
+        rim(point, runner.spin.radius, color, 0.7);
+        const rotation = now * 0.26;
+        const altitude = runner.slot === source.playerSlot ? playerHeight : 0;
+        for (let i = 0; i < 3; i++) {
+          const angle = rotation + (i * Math.PI * 2) / 3;
+          const x = point.x + runner.spin.radius * Math.sin(angle);
+          const z = point.z + runner.spin.radius * Math.cos(angle);
+          const previous = {
+            x: point.x + runner.spin.radius * Math.sin(angle - 0.7),
+            z: point.z + runner.spin.radius * Math.cos(angle - 0.7),
+          };
+          streak(
+            location(previous, altitude + 0.8),
+            location({ x, z }, altitude + 0.8),
+            color,
+            0.68,
+            0.085,
+          );
+        }
+      }
+      for (const shot of runner.heroView.airArrows ?? []) {
+        const age = now - shot.tick;
+        const { arrowFlightTicks: flight, plantedArrowTicks: linger } = rollingShot;
+        if (age < 0 || age >= flight + linger) continue;
+        const ground = location(shot, 0.2);
+        const tip = ground.clone().lerp(location(shot, shot.height), Math.max(0, 1 - age / flight));
+        arrow(tip, 0, -1, 0, longshot.arrow, Math.min(1, 1 - (age - flight) / linger));
+        if (age < flight + 2)
+          streak(
+            ground,
+            location(shot, shot.height),
+            longshot.trail,
+            0.65 * (1 - age / (flight + 2)),
+            0.1,
+          );
+      }
+    }
+    for (const impact of view.areaImpacts) {
+      const runner = view.runners[impact.slot];
+      if (!runner) continue;
+      const fade = 1 - (now - impact.tick) / (runner.tickRate * 0.3);
+      if (fade <= 1) {
+        const color =
+          runner.hero === 'longshot'
+            ? longshot.trail
+            : attackColors[combatAttackEffect(runner.hero, impact.skill).visual];
+        rim(impact, impact.radius, color, 0.7 * fade);
+      }
+    }
+    for (const shot of view.projectiles) {
+      if (shot.hero !== 'longshot' || shot.skill !== 0) continue;
+      const point = {
+        x: shot.x + shot.dx * shot.metersPerTick * subtick,
+        z: shot.z + shot.dz * shot.metersPerTick * subtick,
+      };
+      const tip = location(point, 0.95);
+      arrow(tip, -shot.dx, 0, shot.dz, longshot.arrow);
+      streak(
+        location({ x: point.x - shot.dx * 1.05, z: point.z - shot.dz * 1.05 }, 0.95),
+        tip,
+        longshot.trail,
+        0.5,
+        0.055,
+      );
+    }
+    for (const shot of view.homingShots) {
+      if (shot.impactTick !== null) continue;
+      const point = homing.sample(shot, view.runners, view.tick, subtick);
+      const tip = location(point, point.height);
+      if (shot.hero === 'longshot') {
+        arrow(
+          tip,
+          shot.previous.x - point.x,
+          point.height - shot.previous.height,
+          point.z - shot.previous.z,
+          longshot.basic,
+        );
+      } else if (shot.hero === 'hammer' && shot.skill === 3) {
+        const mesh = hammers.draw('#ffd17a', 1);
+        mesh.position.copy(tip);
+        mesh.rotation.set(now * 0.48, now * 0.22, 0.3);
+        streak(location(shot.previous, shot.previous.height), tip, '#ffd17a', 0.55, 0.11);
+      }
+    }
+    camera.getWorldDirection(facing);
+    right.crossVectors(facing, up).normalize();
+    rise.crossVectors(right, facing);
+    for (const hit of view.healthChanges) {
+      const outcome = impactOutcome(hit);
+      if (!outcome || hit.visual === 'heal' || hit.visual === 'support') continue;
+      const age = now - hit.tick;
+      const duration = impactBurstDuration(hit.visual);
+      if (age < 0 || age >= duration) continue;
+      const life = age / duration;
+      const opacity = Math.min(1, (1 - life) * 2);
+      const size = reducedMotion ? 0.95 : 0.55 + 1.05 * Math.sin((life * Math.PI) / 2);
+      const color = outcome === 'damage' ? attackColors[hit.visual] : '#74cef5';
+      const contact = location(hit, hit.elevation + 0.85);
+      if (hit.visual === 'physical') {
+        for (const { angle, width, height } of impactFragments(hit.visual)) {
+          const mesh = shards.draw(color, opacity);
+          const angleAtFrame = angle + (reducedMotion ? 0 : life * 0.17);
+          mesh.position
+            .copy(contact)
+            .addScaledVector(right, 0.34 * size * Math.sin(angleAtFrame))
+            .addScaledVector(rise, 0.34 * size * Math.cos(angleAtFrame));
+          mesh.scale.set(size * width, size * height, size * width);
+          direction
+            .copy(right)
+            .multiplyScalar(Math.sin(angleAtFrame))
+            .addScaledVector(rise, Math.cos(angleAtFrame));
+          mesh.quaternion.setFromUnitVectors(up, direction);
+        }
+      } else {
+        const mesh = flashes.draw(color, opacity * 0.65);
+        mesh.position.copy(contact);
+        mesh.scale.setScalar(size * 0.44);
+      }
+    }
+    for (const pool of [rims, flashes, shards, trails, arrows, hammers]) pool.finish();
+  };
+}
