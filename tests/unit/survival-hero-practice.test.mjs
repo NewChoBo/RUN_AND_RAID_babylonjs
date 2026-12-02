@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { HERO_IDS, heroKit } from '#game/heroes/hero-id.ts';
+import { CombatMatch } from '#game/combat/combat-match.ts';
 import { skillAimKind } from '#game/combat/skill-input.ts';
 import { HeroPractice, survivalSkills } from '#game/survivors/hero-practice.ts';
 
@@ -8,6 +9,15 @@ const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
 function advance(practice, ticks, input = idle) {
   for (let i = 0; i < ticks; i++) practice.step(input);
 }
+
+test('survival practice runs shared combat without raid objectives or match results', () => {
+  const { match } = new HeroPractice('longshot');
+  assert.ok(match instanceof CombatMatch);
+  assert.equal('damage' in match || 'hazard' in match, false);
+  assert.equal(match.canTarget(0, 'wagon'), false);
+  assert.equal(match.cast(0, 3, 'wagon'), false);
+  assert.equal(match.result, null);
+});
 
 test('every selectable hero executes its four slots against the practice terrain', () => {
   for (const hero of HERO_IDS) {

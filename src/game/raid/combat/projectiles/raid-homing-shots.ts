@@ -16,7 +16,7 @@ export function raidHomingAimPoint(
     const at = tick + subtick;
     return { ...wagonTarget.aimPoint(shot, at), height: wagonTarget.aimHeight(at) };
   }
-  const runner = runners[shot.target];
+  const runner = typeof shot.target === 'number' ? runners[shot.target] : undefined;
   if (!runner || runner.respawn) return null;
   return {
     ...raidRunnerPositionAfter(runner, subtick),

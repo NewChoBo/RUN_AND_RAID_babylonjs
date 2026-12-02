@@ -1,8 +1,13 @@
 import type { CombatRead, HeroCombat } from '../heroes/hero-definition.ts';
 import type { SkillAimKind } from './skill-input.ts';
-import type { RaidPoint, RaidRunner, RaidTarget, Skill } from '../raid/raid-view.ts';
+import type {
+  CombatPoint,
+  CombatantView,
+  CombatTarget,
+  Skill,
+  DamageTarget,
+} from './combat-state.ts';
 import type { ShotDirection } from './projectile-contact.ts';
-import type { RaidDamageTarget } from '../raid/combat/raid-deployables.ts';
 import type {
   AreaAttack,
   DashStrike,
@@ -22,8 +27,8 @@ interface SkillDefinition<K extends SkillAimKind, A extends SkillAttack> {
   readonly cooldownTicks?: number;
   readonly requiresJump?: true;
   readonly noRageCost?: true;
-  readonly available?: (runner: RaidRunner) => boolean;
-  readonly origin?: (read: CombatRead) => RaidPoint;
+  readonly available?: (runner: CombatantView) => boolean;
+  readonly origin?: (read: CombatRead) => CombatPoint;
 }
 interface RangedSkill<K extends SkillAimKind, A extends SkillAttack> extends SkillDefinition<K, A> {
   readonly range: number;
@@ -42,19 +47,18 @@ export interface InstantSkill
 
 export interface DashRecastSkill extends RangedSkill<'pulse', AreaAttack<'dashEnd'>>, SteeringCast {
   readonly recastDuringDash: true;
-  readonly travelFrame?: 'formation';
 }
 
 export interface WardSkill extends RangedSkill<'ward', NonAttacking> {}
 
 export interface TargetDash {
   readonly kind: 'dash';
-  plan(combat: CombatRead, cast: ResolvedCast): { point: RaidPoint; ticks: number };
+  plan(combat: CombatRead, cast: ResolvedCast): { point: CombatPoint; ticks: number };
 }
 
 export interface TargetBlink {
   readonly kind: 'blink';
-  plan(combat: CombatRead, cast: ResolvedCast): RaidPoint;
+  plan(combat: CombatRead, cast: ResolvedCast): CombatPoint;
 }
 
 interface TargetSkill extends RangedSkill<
@@ -127,20 +131,20 @@ export function isDirectionalDash(rule: SkillInfo): rule is GroundDashSkill | Ae
 
 export interface ResolvedCast {
   skill: Skill;
-  point: RaidPoint;
-  target?: RaidTarget;
+  point: CombatPoint;
+  target?: CombatTarget;
   direction?: ShotDirection;
   radius: number;
-  enemies: readonly RaidDamageTarget[];
+  enemies: readonly DamageTarget[];
   movement?:
-    { kind: 'dash'; point: RaidPoint; ticks: number } | { kind: 'blink'; point: RaidPoint };
+    { kind: 'dash'; point: CombatPoint; ticks: number } | { kind: 'blink'; point: CombatPoint };
 }
 export type SkillKind = SkillInfo['kind'];
 export type SkillCast<K extends SkillKind> = ResolvedCast &
   (K extends 'ward'
     ? { target: number }
     : K extends 'target'
-      ? { target: RaidTarget }
+      ? { target: CombatTarget }
       : K extends 'direction'
         ? { direction: ShotDirection }
         : {});

@@ -1,3 +1,4 @@
+import type { CombatView } from '#game/combat/combat-match.ts';
 import {
   Color3,
   Geometry,
@@ -10,7 +11,7 @@ import {
 } from '@babylonjs/core';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import { actionLocked } from '#game/raid/combat/raid-control.ts';
-import type { RaidView, Skill } from '#game/raid/raid-view.ts';
+import type { Skill } from '#game/raid/raid-view.ts';
 import { raidRunnerHeight, raidRunnerPositionAfter } from '#game/raid/movement/runner-motion.ts';
 
 const rushSkill: Partial<Record<RaidHero, Skill>> = {
@@ -114,7 +115,7 @@ export function createRaidDashWind(
   const left = Vector3.Zero(),
     right = Vector3.Zero();
   const anchors = [left, right];
-  return (view: RaidView, subtick: number) => {
+  return (view: CombatView, subtick: number) => {
     let count = 0;
     for (const r of view.runners) {
       const dash = r.dash;

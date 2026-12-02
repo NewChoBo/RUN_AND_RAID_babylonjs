@@ -16,6 +16,10 @@ export interface DeployableVitals {
 
 export type DeploymentTargetId = `deployment:${number}:${number}:${number}`;
 
+export function isDeploymentTarget(target: number | string): target is DeploymentTargetId {
+  return typeof target === 'string' && target.startsWith('deployment:');
+}
+
 export interface Deployable extends Readonly<PawnPosition> {
   readonly id: number;
   readonly targetId: DeploymentTargetId;

@@ -1,3 +1,4 @@
+import type { CombatView } from '#game/combat/combat-match.ts';
 import { actionLocked } from '#game/raid/combat/raid-control.ts';
 import { attackTiming } from '#content/raid/balance/attack-timing.ts';
 import { fullMoon } from '#game/heroes/kaiken/tuning.ts';
@@ -39,7 +40,6 @@ import {
   type RaidAction,
   type RaidHero,
   type RaidPoint,
-  type RaidView,
 } from '#game/raid/raid-match.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import {
@@ -81,7 +81,7 @@ function contactDelay(cue: RaidAction) {
 }
 
 function interruptedBeforeContact(
-  view: RaidView,
+  view: CombatView,
   cue: RaidAction,
   contact: number,
   roadTick: number,
@@ -198,7 +198,7 @@ export function createRaidEffects(
     function draw(
       cue: RaidAction,
       age: number,
-      view: RaidView,
+      view: CombatView,
       subtick: number,
       delay: number,
       roadTick: number,
@@ -447,9 +447,9 @@ export function createRaidEffects(
     scene,
     (kit, skill) => paint(kit, raidAttackEffect(kit, skill).visual).light,
   );
-  let match: RaidView | undefined;
+  let match: CombatView | undefined;
   return (
-    view: RaidView,
+    view: CombatView,
     subtick: number,
     outfits: readonly (string | undefined)[] = [],
     localTeam: Team = 0,

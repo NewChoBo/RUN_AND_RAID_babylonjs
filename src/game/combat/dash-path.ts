@@ -1,12 +1,12 @@
-import type { RaidPoint, RaidTarget, Skill } from '../raid-view.ts';
-import type { HeroCombat } from '../../heroes/hero-definition.ts';
-import type { DashPathAttack } from '../../combat/attack-rule.ts';
+import type { CombatPoint, CombatTarget, Skill } from './combat-state.ts';
+import type { HeroCombat } from '../heroes/hero-definition.ts';
+import type { DashPathAttack } from './attack-rule.ts';
 
 interface SweptBody {
-  readonly id: RaidTarget;
+  readonly id: CombatTarget;
   segmentContact(
-    from: RaidPoint,
-    to: RaidPoint,
+    from: CombatPoint,
+    to: CombatPoint,
     tick: number,
     padding: number,
     previousTick: number,
@@ -18,9 +18,9 @@ export function strikeAlongDash(
   combat: HeroCombat,
   skill: Skill,
   attack: DashPathAttack,
-  struck: RaidTarget[],
-  previous: readonly RaidPoint[],
-  targets: readonly RaidTarget[],
+  struck: CombatTarget[],
+  previous: readonly CombatPoint[],
+  targets: readonly CombatTarget[],
   body?: SweptBody,
 ) {
   const caster = combat.self;

@@ -14,7 +14,7 @@ import {
 } from '#game/survivors/hero-practice.ts';
 import { FixedTickStepper } from '#game/session/fixed-tick-stepper.ts';
 import { characterFace } from '#content/raid/catalogs/character-assets.ts';
-import { canUseRaidSkill } from '#game/raid/heroes/hero-catalog.ts';
+import { canUseCombatSkill } from '#game/combat/skill-availability.ts';
 import { RAID_TOUCH } from '#content/raid/battle/controls.ts';
 import type { Skill } from '#game/raid/raid-view.ts';
 import {
@@ -267,7 +267,7 @@ function mountField(
   function selectSkill(skill: SurvivalSkill) {
     if (!view) return;
     const slot = survivalSkills.indexOf(skill) as Skill;
-    if (!canUseRaidSkill(practice.runner, slot)) return;
+    if (!canUseCombatSkill(practice.runner, slot, practice.definition.skills[slot])) return;
     if (skillAim.skill === slot) return;
     skillAim.close();
     const kind = skillAimKind(skills[slot]);
@@ -487,7 +487,11 @@ function mountField(
         const delta = { x: practice.position.x - previous.x, z: practice.position.z - previous.z };
         for (const { slot, button, art, countdown } of abilityButtons) {
           const remaining = practice.runner.cooldowns[slot]! / practice.match.tickRate;
-          const unavailable = !canUseRaidSkill(practice.runner, slot);
+          const unavailable = !canUseCombatSkill(
+            practice.runner,
+            slot,
+            practice.definition.skills[slot],
+          );
           setSkillIcon(
             art,
             practice.hero,

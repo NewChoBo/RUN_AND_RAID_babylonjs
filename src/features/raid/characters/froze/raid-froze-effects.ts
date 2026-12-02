@@ -1,3 +1,4 @@
+import type { CombatView } from '#game/combat/combat-match.ts';
 import {
   Color3,
   Color4,
@@ -12,7 +13,7 @@ import {
 import { heroKit } from '#game/raid/heroes/hero-id.ts';
 import { raidHomingShotPosition } from '#game/raid/combat/projectiles/raid-homing-shots.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
-import type { RaidPoint, RaidRunner, RaidView, Team } from '#game/raid/raid-view.ts';
+import type { RaidPoint, RaidRunner, Team } from '#game/raid/raid-view.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import { createFlightLights } from '../../../../platform/babylon/raid/effects/raid-flight-lights.ts';
 import { raidLightMaterial } from '../../../../platform/babylon/raid/effects/raid-light-sprite.ts';
@@ -96,7 +97,7 @@ export function createRaidFrozeEffects(scene: Scene) {
     return mesh;
   }
   return (
-    view: RaidView,
+    view: CombatView,
     positions: readonly RaidPoint[],
     subtick: number,
     team: Team,

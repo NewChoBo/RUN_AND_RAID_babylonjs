@@ -1,13 +1,18 @@
 import { raidAttackEffect } from '#content/raid/balance/attack-effects.ts';
 import type { RaidSoundId } from '#content/raid/battle/sound-assets.ts';
-import { actionLocked } from './raid-control.ts';
-import { raidSkill } from '../heroes/hero-catalog.ts';
-import type { HeroCombat, HeroRuntime } from '../../heroes/hero-definition.ts';
-import { raidRunnerHeight } from '../movement/runner-motion.ts';
-import { areaRadius } from '../../combat/attack-area.ts';
-import { attackArea, attackWindupTicks, fieldHitDelay } from '../../combat/attack-rule.ts';
-import type { RaidAction, RaidPoint, Runner, Skill } from '../raid-view.ts';
-import { raidTicksAtRate } from '../raid-rules.ts';
+import { actionLocked } from './crowd-control.ts';
+import type { SkillInfo } from './skill-rule.ts';
+import type { HeroCombat, HeroRuntime } from '../heroes/hero-definition.ts';
+import { raidRunnerHeight } from '../raid/movement/runner-motion.ts';
+import { areaRadius } from './attack-area.ts';
+import { attackArea, attackWindupTicks, fieldHitDelay } from './attack-rule.ts';
+import type {
+  CombatAction as RaidAction,
+  CombatPoint as RaidPoint,
+  Combatant as Runner,
+  Skill,
+} from './combat-state.ts';
+import { raidTicksAtRate } from '../raid/raid-rules.ts';
 
 type RaidActionCue = Omit<
   RaidAction,
@@ -29,14 +34,21 @@ interface ScheduledRelease {
 const releaseSoundKeys = { basic: 'basic', 0: 'q', 1: 'w', 2: 'e', 3: 'r' } as const;
 
 /** Combat cues and windups share a lifetime on the authoritative match clock. */
-export class RaidActionTimeline {
+export class CombatActionTimeline {
   #sequence = 0;
   readonly #actions: RaidActionCue[] = [];
   readonly #charging = new Map<number, ScheduledRelease>();
   readonly #runners: readonly Runner[];
   readonly #heroes: readonly HeroRuntime[];
 
-  constructor(runners: readonly Runner[], heroes: readonly HeroRuntime[]) {
+  readonly #skill: (runner: Runner, slot: Skill) => SkillInfo;
+
+  constructor(
+    runners: readonly Runner[],
+    heroes: readonly HeroRuntime[],
+    skill: (runner: Runner, slot: Skill) => SkillInfo,
+  ) {
+    this.#skill = skill;
     this.#runners = runners;
     this.#heroes = heroes;
   }
@@ -86,7 +98,7 @@ export class RaidActionTimeline {
     const r = combat.self;
     const tick = combat.tick();
     const target = this.#runners.find((other) => other === point);
-    const rule = skill === 'basic' ? undefined : raidSkill(r.hero, skill, combat.rulesVersion);
+    const rule = skill === 'basic' ? undefined : this.#skill(r, skill);
     const attack = rule?.attack;
     const fieldDelay =
       attack?.kind === 'field'

@@ -1,0 +1,207 @@
+import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
+import type { RaidEquipmentModifiers } from '#content/raid/draft/equipment.ts';
+import type { RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
+import type { RaidSoundCue } from '#content/raid/battle/sound-assets.ts';
+import type { RaidDamageSchool } from '#content/raid/balance/defenses.ts';
+import type { HeroStats, HeroView } from '../heroes/hero-definition.ts';
+import type { HeroId } from '../heroes/hero-id.ts';
+import type { PawnPosition, PawnState } from '../pawn/pawn.ts';
+import type {
+  PAWN_JUMP_BEHAVIOR,
+  PawnAirState,
+  PawnJumpBehavior,
+} from '../pawn/movement/air-movement.ts';
+import type { ShotDirection } from './projectile-contact.ts';
+import type { ProjectileProfile } from './attack-rule.ts';
+import type { SkillKind } from './skill-rule.ts';
+import type { SkillCooldowns } from './skill-cooldowns.ts';
+import type { CombatTargetId } from './combat-target.ts';
+
+interface CombatMovementInput {
+  side: number;
+  brake: number;
+  yaw: number;
+}
+
+export type DamageTarget = CombatTargetId;
+export type CombatJumpBehavior = PawnJumpBehavior<Combatant, CombatantView>;
+
+export interface CombatDash {
+  skill: Skill;
+  /** Aim at release can differ from travel, for instance for recoil or a wall-clipped dash. */
+  facing?: number;
+  // Endpoints at cast time.
+  from: CombatPoint;
+  to: CombatPoint;
+  elapsed: number;
+  ticks: number;
+  readonly positionAt?: (age: number) => CombatPoint;
+  target?: CombatTarget;
+  readonly aerialVolley?: boolean;
+  readonly aerialApexMetres?: number;
+  readonly smoothAerialLift?: true;
+  readonly aerialRoadAnchored?: true;
+  readonly airSteering?: {
+    readonly range: number;
+    turn?: { from: CombatPoint; age: number; direction: ShotDirection };
+  };
+  readonly takeoffHeight?: number;
+  readonly struck?: CombatTarget[];
+  /** The cast cue receives its impact position only if this dash reaches its finish. */
+  readonly landingCueId?: number;
+}
+export type CombatPoint = PawnPosition;
+export type CombatTarget = CombatTargetId;
+export interface HealingFlight extends Readonly<CombatPoint> {
+  readonly started: number;
+  readonly arrives: number;
+  readonly elevation: number;
+  readonly victim: number;
+  readonly killer: number;
+  readonly target: number;
+}
+export type RaidMovementPing = 'advance' | 'retreat';
+export type RaidPing = RaidMovementPing | 'enemy1' | 'enemy2';
+/** Effective HP delta and barrier absorption at contact. A null source is the boss. */
+export interface HealthChange extends Readonly<CombatPoint> {
+  readonly visual: RaidAttackVisual;
+  readonly skill?: Skill | 'basic';
+  /** Which defense applies to the contact. Wagon and boss hits bypass runner defenses. */
+  readonly school?: RaidDamageSchool;
+  readonly beforeDefense?: number;
+  readonly afterDefense?: number;
+  readonly absorbed?: number;
+  /** Presentation weight of damage that reached HP after defense and absorption. */
+  readonly impact?: 'light' | 'heavy' | 'repeated';
+  readonly tick: number;
+  /** KO recovery is applied with the kill, but the number and crosses arrive with the energy. */
+  readonly displayTick?: number;
+  readonly from: number | null;
+  readonly target: CombatTarget;
+  readonly amount: number;
+  readonly elevation: number;
+}
+export type Skill = 0 | 1 | 2 | 3;
+export interface CombatAim {
+  kind: SkillKind;
+  flight?: Pick<ProjectileProfile, 'angles' | 'guide' | 'contact'>;
+  /** End of the dash in the host's coordinate frame at arrival. */
+  dash?: { ticks: number; aerialVolley?: boolean; end: CombatPoint | null };
+  blinkEnd?: CombatPoint;
+  /** Combatant's bounded landing position in cast-time road coordinates. */
+  landing?: CombatPoint;
+  /** Leap impact in the host's coordinate frame on arrival. */
+  landingImpact?: CombatPoint;
+  status: 'needDirection' | 'ready' | 'needTarget' | 'outOfRange' | 'invalidGround' | 'unavailable';
+  origin: Readonly<CombatPoint>;
+  point: Readonly<CombatPoint> | null;
+  range: number;
+  radius: number;
+  distance: number | null;
+  target?: CombatTarget;
+  count?: number;
+  allies?: number;
+}
+export type Team = 0 | 1;
+export interface CombatAction {
+  readonly visual: RaidAttackVisual;
+  readonly sound: RaidSoundCue;
+  readonly facing?: number;
+  readonly fieldTicks?: number;
+  readonly fieldImpactTick?: number;
+  readonly basicSpeed?: number;
+  readonly cancelledAt?: number;
+  readonly releaseTick?: number;
+  /** Caster's position when a delayed area hit lands. */
+  readonly impactOrigin?: Readonly<CombatPoint>;
+  /** A motion impact is sampled once from the caster when it actually activates. */
+  readonly motionImpact?:
+    'pending' | { tick: number; point: Readonly<CombatPoint>; height: number };
+  readonly comboStep?: number;
+  readonly lines?: readonly { from: CombatPoint; to: CombatPoint }[];
+  readonly id: number;
+  readonly tick: number;
+  readonly slot: number;
+  readonly hero: HeroId;
+  readonly skill: Skill | 'basic';
+  readonly phase?: 'ground' | 'dash' | 'spin';
+  readonly from: Readonly<CombatPoint>;
+  readonly to: Readonly<CombatPoint>;
+  // Capture the footprint at emission so later buffs or movement cannot resize an old impact.
+  readonly footprint?: { readonly radius: number; readonly halfAngle?: number };
+  readonly fromY: number;
+  readonly toY: number;
+}
+
+export interface CombatPawn extends PawnState {
+  slot: number;
+  team: Team;
+}
+
+export interface Combatant extends CombatPawn, CombatMovementInput, PawnAirState, SkillCooldowns {
+  readonly tickRate: number;
+  readonly runLimitX: number;
+  readonly [PAWN_JUMP_BEHAVIOR]?: CombatJumpBehavior;
+  trainingDummy?: true;
+  jetFuel?: number;
+  readonly spinTicks: number;
+  spin: {
+    skill: Skill;
+    remaining: number;
+    duration: number;
+    interval: number;
+    radius: number;
+    locksJump?: true;
+    cancelCue?: CombatAction & { cancelledAt?: number };
+  } | null;
+  dash: CombatDash | null;
+  readonly heroView: HeroView;
+  hero: HeroId;
+  /** Visual offset from the resolved combat position during a push or pull. */
+  displacement?: {
+    /** Source slot for effects attached to the moving body. */
+    readonly from: number;
+    readonly x: number;
+    readonly z: number;
+    readonly remaining: number;
+  };
+  rage: number;
+  /** Historical wire field name retained for saved matches. */
+  readonly rageLoadout: RaidBattleLoadout;
+  readonly modifiers: RaidEquipmentModifiers;
+  readonly stats: HeroStats;
+  lastStrike: CombatTarget | null;
+  lastWard: number | null;
+  appliedBrake: number;
+  // Endpoints in the host's coordinate frame at takeoff.
+  leap: Readonly<{
+    skill: Skill;
+    from: Readonly<CombatPoint>;
+    to: Readonly<CombatPoint>;
+    elapsed: number;
+  }> | null;
+  basic: number;
+  readonly slowed: number;
+  /** Height at impact, sampled before a knock-up replaces the current airborne motion. */
+  launchFromHeight?: number;
+  kills: number;
+  wagonDamage: number;
+  deaths: number;
+  assists: number;
+}
+/** Aiming at a protected runner is allowed. Status and damage are checked on contact. */
+export function respawnProtected(
+  target: (CombatPoint & { readonly respawnInvulnerableUntil?: number }) | undefined,
+  tick: number,
+) {
+  return tick < (target?.respawnInvulnerableUntil ?? 0);
+}
+export type CombatantView = Readonly<Omit<Combatant, 'cooldowns'>> & {
+  readonly cooldowns: readonly number[];
+};
+
+export interface CombatTraining {
+  dummySlot: number;
+  lastDamage: number;
+  totalDamage: number;
+}

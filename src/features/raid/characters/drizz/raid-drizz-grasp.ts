@@ -1,6 +1,7 @@
-﻿import type { Scene } from '@babylonjs/core';
+﻿import type { CombatView } from '#game/combat/combat-match.ts';
+import type { Scene } from '@babylonjs/core';
 import { heroKit } from '#game/raid/heroes/hero-id.ts';
-import type { RaidRunner, RaidView, Team } from '#game/raid/raid-view.ts';
+import type { RaidRunner, Team } from '#game/raid/raid-view.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import { createDrizzHand } from './raid-drizz-hand.ts';
 import { createDrizzMist } from './raid-drizz-mist.ts';
@@ -10,7 +11,7 @@ export function createDrizzGrasp(scene: Scene) {
   const hands: ReturnType<typeof createDrizzHand>[] = [];
   const mist = createDrizzMist(scene, 'Drizz grasp mist');
   return (
-    view: RaidView,
+    view: CombatView,
     subtick: number,
     team: Team,
     reducedMotion: boolean,

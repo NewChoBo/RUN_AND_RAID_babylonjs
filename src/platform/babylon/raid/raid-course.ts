@@ -188,14 +188,16 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   }
   function projectHealthChange(change: RaidHealthChange) {
     const recipient =
-      change.displayTick !== undefined && change.target !== 'wagon'
+      change.displayTick !== undefined && typeof change.target === 'number'
         ? displayedView?.runners[change.target]
         : undefined;
     if (recipient?.respawn) return null;
     impact.set(
       recipient?.x ?? change.x,
       (recipient ? raidRunnerHeight(recipient) : change.elevation) +
-        (change.target === 'wagon' ? 3.75 : barHeight(change.target) + 0.15 * RAID_RUNNER_SCALE),
+        (typeof change.target === 'number'
+          ? barHeight(change.target) + 0.15 * RAID_RUNNER_SCALE
+          : 3.75),
       recipient?.z ?? change.z,
     );
     // Project into the normalized canvas viewport, independently of the drawing-buffer density.

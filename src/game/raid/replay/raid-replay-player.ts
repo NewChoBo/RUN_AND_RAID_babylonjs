@@ -2,6 +2,7 @@ import { RaidMatch, standardAspect } from '../raid-match.ts';
 import { loadRaidHeroes } from '../heroes/hero-catalog.ts';
 import { RaidSimulation } from '../session/raid-simulation.ts';
 import { isRaidReplayTape, RAID_LEGACY_REPLAY_HZ, type RaidReplayTape } from './raid-replay.ts';
+import { planLegacyRaidDash } from './raid-replay-dash.ts';
 
 export async function createRaidReplayPlayer(tape: RaidReplayTape): Promise<RaidReplayPlayer> {
   if (!isRaidReplayTape(tape)) throw new Error('Invalid or incompatible raid replay');
@@ -27,6 +28,7 @@ export class RaidReplayPlayer {
     return new RaidSimulation(
       new RaidMatch(heroes, () => this.#aspect, loadouts, undefined, version, {
         tickRate: this.#recordedTickRate,
+        planDash: version <= 66 ? planLegacyRaidDash : undefined,
       }),
       new Set(humanSlots),
     );

@@ -158,9 +158,9 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
   const call = view.calls[r.team];
   const target =
     call && 'target' in call && view.canTarget(r.slot, call.target)
-      ? call.target === 'wagon'
-        ? undefined
-        : view.runners[call.target]
+      ? typeof call.target === 'number'
+        ? view.runners[call.target]
+        : undefined
       : duel && !behind && !raidBossBonusPercent(view.runners, r.team)
         ? nearest
         : undefined;

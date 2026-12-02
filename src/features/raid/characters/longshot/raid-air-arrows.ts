@@ -1,7 +1,7 @@
-﻿import { TransformNode, Vector3, type Scene } from '@babylonjs/core';
+﻿import type { CombatView } from '#game/combat/combat-match.ts';
+import { TransformNode, Vector3, type Scene } from '@babylonjs/core';
 import { rollingShot } from '#game/heroes/longshot/tuning.ts';
 import type { AirArrow } from '#game/heroes/hero-definition.ts';
-import type { RaidView } from '#game/raid/raid-view.ts';
 import { raidGroundPointAfter } from '#game/raid/movement/runner-motion.ts';
 import { createDescendingArrows } from '../../../../platform/babylon/effects/descending-arrows.ts';
 import { raidMaterial } from '../../../../platform/babylon/raid/effects/raid-material.ts';
@@ -20,7 +20,7 @@ export function createAirArrows(scene: Scene, groundPointAfter = raidGroundPoint
   );
   const launch = new WeakMap<AirArrow, Vector3>();
   return (
-    view: RaidView,
+    view: CombatView,
     subtick: number,
     roadTick = view.tick + subtick,
     reducedMotion = false,

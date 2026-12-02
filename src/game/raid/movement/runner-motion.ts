@@ -127,14 +127,19 @@ export function limitRaidDash(
   return { x: from.x + dx * fraction, z: from.z + dz * fraction + travel };
 }
 
+export type RaidDashPlan = Pick<
+  RaidDash,
+  'to' | 'aerialVolley' | 'aerialRoadAnchored' | 'positionAt'
+> & { readonly end: RaidPoint };
+
 /** One dash plan supplies both its road-relative motion and wagon-relative preview. */
 export function planRaidDash(
   from: RaidRunner,
   point: RaidPoint,
   ticks: number,
-  travel: { readonly aerialVolley?: true; readonly travelFrame?: 'formation' },
+  travel: { readonly aerialVolley?: true },
   terrain?: CombatTerrain,
-) {
+): RaidDashPlan {
   const { aerialVolley } = travel;
   if (terrain) {
     const end = terrain.bound(point);
@@ -143,21 +148,19 @@ export function planRaidDash(
       end,
       aerialVolley,
       aerialRoadAnchored: undefined,
-      formationTarget: undefined,
     };
   }
   const roadAnchored = point.z < from.z;
   const aerialRoadAnchored = aerialVolley && roadAnchored ? (true as const) : undefined;
-  const formationTarget = travel.travelFrame === 'formation' && !roadAnchored ? point : undefined;
-  const roadTicks = (aerialVolley && !aerialRoadAnchored) || formationTarget ? 0 : ticks;
+  const roadTicks = aerialVolley && !aerialRoadAnchored ? 0 : ticks;
   const to = limitRaidDash(from, point, roadTicks, from.runLimitX, from.tickRate);
   const end = raidDashPositionAt(
-    { from, to, ticks, aerialVolley, aerialRoadAnchored, formationTarget },
+    { from, to, ticks, aerialVolley, aerialRoadAnchored },
     ticks,
     from.runLimitX,
     from.tickRate,
   );
-  return { to, end, aerialVolley, aerialRoadAnchored, formationTarget };
+  return { to, end, aerialVolley, aerialRoadAnchored };
 }
 
 /** Keep the current position and turn only the remaining airborne travel. */
@@ -178,21 +181,15 @@ export function steerRaidAerialDash(runner: Runner) {
 function raidDashPositionAt(
   dash: Pick<
     RaidDash,
-    | 'from'
-    | 'to'
-    | 'ticks'
-    | 'aerialVolley'
-    | 'aerialRoadAnchored'
-    | 'formationTarget'
-    | 'airSteering'
+    'from' | 'to' | 'ticks' | 'aerialVolley' | 'aerialRoadAnchored' | 'positionAt' | 'airSteering'
   >,
   age: number,
   runLimitX: number,
   tickRate: number,
   terrain?: CombatTerrain,
 ): RaidPoint {
-  const { from, to, ticks, formationTarget, aerialVolley, aerialRoadAnchored, airSteering } = dash;
-  const end = formationTarget ?? to;
+  const { from, to, ticks, positionAt, aerialVolley, aerialRoadAnchored, airSteering } = dash;
+  if (positionAt) return positionAt(age);
   const referenceTickScale = RAID_HZ / tickRate;
   const t = aerialVolley ? aerialTravelFraction(age * referenceTickScale) : age / ticks;
   const turn = airSteering?.turn;
@@ -208,16 +205,13 @@ function raidDashPositionAt(
       tickRate,
     );
   }
-  const point = { x: from.x + (end.x - from.x) * t, z: from.z + (end.z - from.z) * t };
+  const point = { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
   if (terrain) return terrain.bound(point);
   if (aerialVolley)
     return aerialRoadAnchored
       ? limitRaidPlacement(raidGroundPointAfter(point, age, tickRate), 0, runLimitX, tickRate)
       : point;
-  // Full Moon keeps its speed up to the wall and can still be tapped there to spin.
-  return formationTarget
-    ? limitRaidDash(from, point, 0, runLimitX, tickRate)
-    : raidGroundPointAfter(point, age, tickRate);
+  return raidGroundPointAfter(point, age, tickRate);
 }
 function runAxis(position: number, delta: number, low: number, high: number, recovery: number) {
   return clamp(
@@ -268,7 +262,12 @@ export function interruptRaidTravel(r: Runner, cancelLeap: boolean) {
   if (cancelLeap) r.leap = null;
 }
 
-export function applyRaidForcedMotion(r: Runner, attacker: RaidRunner, motion: ForcedMotion) {
+export function applyRaidForcedMotion(
+  r: Runner,
+  attacker: RaidRunner,
+  motion: ForcedMotion,
+  terrain?: CombatTerrain,
+) {
   if (r.trainingDummy) return;
   if (motion.kind === RaidEffectKind.KnockUp) {
     r.launchFromHeight = raidRunnerHeight(r);
@@ -286,14 +285,11 @@ export function applyRaidForcedMotion(r: Runner, attacker: RaidRunner, motion: F
     motion.kind === RaidEffectKind.Push
       ? separation + (motion.distance ?? 2.5)
       : Math.min(motion.stopDistance ?? 1, separation);
-  const to = limitRaidPlacement(
-    {
-      x: origin.x + (separation ? dx / separation : 0) * reach,
-      z: origin.z + (separation ? dz / separation : 1) * reach,
-    },
-    0,
-    r.runLimitX,
-  );
+  const desired = {
+    x: origin.x + (separation ? dx / separation : 0) * reach,
+    z: origin.z + (separation ? dz / separation : 1) * reach,
+  };
+  const to = terrain?.bound(desired) ?? limitRaidPlacement(desired, 0, r.runLimitX);
   displaceRaidRunner(r, to, attacker.slot);
 }
 

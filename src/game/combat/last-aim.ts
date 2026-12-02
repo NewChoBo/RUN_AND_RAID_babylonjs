@@ -1,15 +1,16 @@
-import type { RaidDirection } from '../combat/projectiles/raid-projectiles.ts';
-import type { RaidTarget } from '../raid-view.ts';
-import type { SkillInfo, ResolvedCast } from '../../combat/skill-rule.ts';
-import type { SkillInput, TargetRead } from './skill-targeting.ts';
+import type { ShotDirection } from './projectile-contact.ts';
+import type { CombatTarget } from './combat-state.ts';
+import type { SkillInfo, ResolvedCast } from './skill-rule.ts';
+import type { SkillInput } from './skill-input.ts';
+import type { TargetRead } from './skill-targeting.ts';
 
 /** Per-life history of successful aimed skill inputs. */
 export class LastAim {
-  private enemy?: RaidTarget;
+  private enemy?: CombatTarget;
   private ally?: number;
-  private selected?: RaidTarget;
-  private track?: RaidTarget;
-  private bearing?: RaidDirection;
+  private selected?: CombatTarget;
+  private track?: CombatTarget;
+  private bearing?: ShotDirection;
   private offsetLength?: number;
 
   remember(c: TargetRead, kind: SkillInfo['kind'], cast: ResolvedCast) {

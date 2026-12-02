@@ -1,3 +1,4 @@
+import type { CombatView } from '#game/combat/combat-match.ts';
 import {
   Color3,
   FresnelParameters,
@@ -7,7 +8,7 @@ import {
   type Scene,
 } from '@babylonjs/core';
 import { heroKit, type HeroKit } from '#game/raid/heroes/hero-id.ts';
-import type { RaidView, Skill } from '#game/raid/raid-view.ts';
+import type { Skill } from '#game/raid/raid-view.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import { raidHomingShotPosition } from '#game/raid/combat/projectiles/raid-homing-shots.ts';
 import { appearance } from '../actors/hero-appearance.ts';
@@ -47,7 +48,7 @@ export function createFlyingShots(
     fireball: StandardMaterial | undefined,
     brass: StandardMaterial | undefined;
 
-  return (view: RaidView, subtick: number, reducedMotion = false) => {
+  return (view: CombatView, subtick: number, reducedMotion = false) => {
     let bodyCount = 0,
       arrowCount = 0,
       waveCount = 0,

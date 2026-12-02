@@ -160,7 +160,7 @@ export function createRaidAudio() {
         seen.add(change);
         if (
           (change.displayTick !== undefined &&
-            change.target !== 'wagon' &&
+            typeof change.target === 'number' &&
             view.runners[change.target]!.respawn) ||
           view.tick - displayTick > 9 ||
           (change.target !== slot && change.from !== slot)

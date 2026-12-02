@@ -1,3 +1,4 @@
+import type { CombatView } from '#game/combat/combat-match.ts';
 import { MeshBuilder, Quaternion, TransformNode, Vector3, type Scene } from '@babylonjs/core';
 import { daggerSpeed } from '#game/heroes/swift/tuning.ts';
 import type { TrackingDagger } from '#game/heroes/swift/swift.ts';
@@ -5,7 +6,6 @@ import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { wagonContact } from '#game/raid/arena/wagon.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import { raidVisualRunnerPosition } from '../../../../platform/babylon/raid/arena/raid-ending-view.ts';
-import type { RaidView } from '#game/raid/raid-view.ts';
 import { raidMaterial } from '../../../../platform/babylon/raid/effects/raid-material.ts';
 
 export function createSwiftDaggerFx(scene: Scene) {
@@ -44,12 +44,12 @@ export function createSwiftDaggerFx(scene: Scene) {
     root.rotationQuaternion = Quaternion.Identity();
     return root;
   }
-  return (view: RaidView, subtick: number, roadTick = view.tick + subtick) => {
+  return (view: CombatView, subtick: number, roadTick = view.tick + subtick) => {
     let count = 0;
     for (const runner of view.runners) {
       const shot = runner.heroView.trackingDagger;
       if (!shot || view.tick < shot.releaseTick || runner.respawn) continue;
-      const target = shot.target === 'wagon' ? undefined : view.runners[shot.target];
+      const target = typeof shot.target === 'number' ? view.runners[shot.target] : undefined;
       if (target?.respawn) continue;
       const end = target
         ? raidVisualRunnerPosition(target, subtick, roadTick < view.tick + subtick)

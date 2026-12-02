@@ -316,9 +316,11 @@ test('Kaiken can cut Full Moon short and hold formation at the interruption', ()
   victim.z = r.z;
   assert.equal(raidAimKind('kaiken', 2), 'pulse');
   assert.equal(send(0, 'cast', { skill: 2, dx: 1, dz: 0 }), false);
+  const startZ = r.z;
   assert.ok(send(0, 'cast', { skill: 2 }));
   assert.deepEqual(r.dash.to, { x: r.x, z: r.z + 7.5 });
   advance(match, 4);
+  assert.ok(Math.abs(r.z - startZ - (3.9 * 4) / 18) < 1e-8);
   const stop = { x: r.x, z: r.z };
   const cooldown = r.cooldowns[2];
   assert.ok(send(0, 'cast', { skill: 2 }));
@@ -359,22 +361,20 @@ test('Kaiken channels five ultimate pulses with other attacks locked and no rage
   assert.equal(r.rage, 0);
 });
 
-test('Full Moon reaches a nearby wagon boundary at its open-road speed and can still finish there', () => {
+test('Full Moon uses the common road dash to reach a nearby wagon boundary', () => {
   const { match } = battle('kaiken');
   const r = match.runners[0];
   const start = RAID_FRONT_Z - 0.8;
   Object.assign(r, { x: 0, z: start });
-  const reach = match.skillRange(0, 2).range;
   assert.ok(match.cast(0, 2));
   const { ticks } = r.dash;
-  const perTick = reach / ticks;
-  const expected = (age) => Math.min(RAID_FRONT_Z, start + age * perTick);
+  const expected = (age) => start + (0.8 * age) / ticks;
   for (let i = 0; i < ticks - 1; i++) {
     assert.ok(Math.abs(raidRunnerPositionAfter(r, 0.5).z - expected(i + 0.5)) < 1e-8);
     match.step();
     assert.ok(Math.abs(r.z - expected(i + 1)) < 1e-8);
   }
-  assert.ok(match.cast(0, 2));
+  match.step();
   assert.equal(r.dash, null);
   assert.equal(match.actions.at(-1).phase, 'spin');
   assert.ok(Math.abs(match.actions.at(-1).from.z - RAID_FRONT_Z) < 1e-8);

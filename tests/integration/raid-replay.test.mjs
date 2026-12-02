@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
+import { RAID_FRONT_Z } from '../../src/game/raid/movement/runner-motion.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
 import { RaidReplayTimelineRecorder } from '../../src/game/raid/replay/raid-replay-timeline.ts';
@@ -111,6 +112,33 @@ test('Longshot R uses the replay version to validate and execute its cast', () =
     assert.equal(match.runners[0].rage, 0);
     assert.ok(match.actions.some((action) => action.slot === 0 && action.skill === 3));
   }
+});
+
+test('a version 66 replay preserves Full Moon’s old dash and recast at the wagon boundary', async () => {
+  const player = await createRaidReplayPlayer({
+    version: 66,
+    heroes: ['kaiken', 'hammer', 'alice', 'jade'],
+    humanSlots: [0, 1, 2, 3],
+    loadouts: [{}, {}, {}, {}],
+    events: [0, 4].map((tick) => ({ tick, slot: 0, action: 'cast', payload: { skill: 2 } })),
+    durationTicks: 150,
+    result: { winner: 0, reason: 'destruction' },
+    damage: [6300, 1000],
+  });
+  const runner = player.match.runners[0];
+  const start = RAID_FRONT_Z - 0.8;
+  Object.assign(runner, { x: 0, z: start });
+
+  player.step(1);
+  assert.ok(Math.abs(runner.z - (start + 7.5 / 18)) < 1e-8);
+  player.step(3);
+  assert.equal(runner.z, RAID_FRONT_Z);
+  assert.ok(runner.dash);
+  player.step(1);
+  assert.equal(runner.dash, null);
+  const sweep = player.match.actions.findLast((action) => action.slot === 0 && action.skill === 2);
+  assert.equal(sweep.phase, 'spin');
+  assert.equal(sweep.from.z, RAID_FRONT_Z);
 });
 
 test('a solo replay regenerates bots, viewport changes and ordered inputs, including after a rewind', async () => {

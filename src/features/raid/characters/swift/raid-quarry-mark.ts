@@ -37,7 +37,7 @@ export function createQuarryMarks(scene: Scene) {
     for (const caster of view.runners) {
       const target = caster.heroView.quarry;
       if (
-        target == null ||
+        (typeof target !== 'number' && target !== 'wagon') ||
         caster.respawn ||
         (target !== 'wagon' && view.runners[target]!.respawn)
       ) {

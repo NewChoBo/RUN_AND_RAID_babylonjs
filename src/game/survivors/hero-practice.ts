@@ -1,7 +1,12 @@
+import { terrainSkillGeometry } from '../combat/combat-terrain.ts';
 import { raidActionFacing, raidActiveAction } from '../raid/movement/raid-facing.ts';
-import { loadRaidHeroes, raidHeroDefinition } from '../raid/heroes/hero-catalog.ts';
-import { RaidMatch, raidRunnerHeight, type RaidHero } from '../raid/raid-match.ts';
-import type { Skill } from '../raid/raid-view.ts';
+import { heroDefinition, loadHeroes } from '../heroes/hero-catalog.ts';
+import type { HeroId } from '../heroes/hero-id.ts';
+import { CombatMatch } from '../combat/combat-match.ts';
+import { createCombatRoster } from '../combat/combat-roster.ts';
+import type { Skill, Team } from '../combat/combat-state.ts';
+import { applyRaidForcedMotion, raidRunnerHeight } from '../raid/movement/runner-motion.ts';
+import { RAID_RULES_VERSION } from '../raid/raid-version.ts';
 import { usesSteering } from '../combat/skill-input.ts';
 import { boundSurvivalPoint, moveSurvivor, type SurvivalPosition } from './field-movement.ts';
 
@@ -34,20 +39,60 @@ const targets = [
   { x: 12, z: 2 },
 ];
 
-export async function createHeroPractice(hero: RaidHero) {
-  await loadRaidHeroes([hero, 'rend']);
+export async function createHeroPractice(hero: HeroId) {
+  await loadHeroes([hero, 'rend']);
   return new HeroPractice(hero);
 }
 
 export class HeroPractice {
-  readonly match: RaidMatch;
+  readonly match: CombatMatch;
   readonly definition;
   damage = 0;
   jumpTick = 0;
 
-  constructor(hero: RaidHero) {
-    this.definition = raidHeroDefinition(hero);
-    this.match = RaidMatch.combatPractice(hero, terrain, targets);
+  constructor(hero: HeroId) {
+    this.definition = heroDefinition(hero);
+    const tickRate = 30;
+    const roster = createCombatRoster(
+      [hero, ...targets.map(() => 'rend' as const)].map((id, slot) => {
+        const definition = heroDefinition(id);
+        const team: Team = slot ? 1 : 0;
+        return {
+          hero: id,
+          definition,
+          team,
+          position: targets[slot - 1] ?? { x: 0, z: 0 },
+          stats: definition.stats,
+          runLimitX: Infinity,
+          modifiers: {},
+          rageLoadout: {},
+        };
+      }),
+      tickRate,
+    );
+    roster.runners[0]!.rage = 100;
+    for (const runner of roster.runners.slice(1)) runner.trainingDummy = true;
+    const skillGeometry = terrainSkillGeometry(terrain, tickRate);
+    this.match = new CombatMatch({
+      roster,
+      terrain,
+      skillGeometry: () => skillGeometry,
+      tickRate,
+      rulesVersion: RAID_RULES_VERSION,
+      training: { dummySlot: 1, lastDamage: 0, totalDamage: 0 },
+      hitRules: {
+        knockoutVisibleTicks: 4 * tickRate,
+        assistWindowTicks: 5 * tickRate,
+        respawnTicks: (deaths) => Math.min(35, 10 + 5 * Math.max(0, deaths - 1)) * tickRate,
+        height: raidRunnerHeight,
+        forceMotion: (runner, attacker, motion) =>
+          applyRaidForcedMotion(runner, attacker, motion, terrain),
+      },
+      respawn: {
+        position: (slot) => targets[slot - 1] ?? { x: 0, z: 0 },
+        protectionTicks: Math.round(1.5 * tickRate),
+      },
+    });
   }
 
   get runner() {

@@ -167,7 +167,7 @@ export function createRaidHealingEffects(scene: Scene) {
     if (!view.result)
       for (const change of view.healthChanges) {
         const displayTick = change.displayTick ?? change.tick;
-        if (change.amount > 0 && change.target !== 'wagon' && displayTick <= now)
+        if (change.amount > 0 && typeof change.target === 'number' && displayTick <= now)
           lastHeal[change.target] = Math.max(lastHeal[change.target] ?? -Infinity, displayTick);
       }
     for (const r of view.runners) {

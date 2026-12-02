@@ -1,3 +1,4 @@
+import type { CombatView } from '#game/combat/combat-match.ts';
 import { ModelMotion } from '../../../../platform/babylon/actors/model-motion.ts';
 import {
   LoadAssetContainerAsync,
@@ -19,7 +20,7 @@ import {
   type HofTurretShot,
   type TurretSlot,
 } from '#game/heroes/hof/hof-turret-view.ts';
-import type { RaidView, Team } from '#game/raid/raid-view.ts';
+import type { Team } from '#game/raid/raid-view.ts';
 import { raidMaterial } from '../../../../platform/babylon/raid/effects/raid-material.ts';
 import { bindHofBarrel } from './raid-hof-barrel.ts';
 import { createHofShotEffects } from './raid-hof-shots.ts';
@@ -71,7 +72,7 @@ export function createHofTurrets(scene: Scene) {
     raidMaterial(scene, 'Hof ' + kinds[i] + ' shot', color, 0.9),
   );
   const blasts: Mesh[] = [];
-  let match: RaidView | undefined;
+  let match: CombatView | undefined;
   function remove(key: string) {
     const item = live.get(key)!;
     item.instances?.dispose();
@@ -138,7 +139,7 @@ export function createHofTurrets(scene: Scene) {
     assets.clear();
   });
   return (
-    view: RaidView,
+    view: CombatView,
     subtick: number,
     outfits: readonly (string | undefined)[],
     roadTick = view.tick + subtick,
@@ -190,6 +191,7 @@ export function createHofTurrets(scene: Scene) {
           const point = wagonContact(turret, roadTick);
           target.set(point.x, 1.9, point.z);
         } else {
+          if (typeof turret.target !== 'number') continue;
           const runner = view.runners[turret.target]!;
           if (runner.respawn) continue;
           const point = raidVisualRunnerPosition(runner, subtick, roadTick < now);

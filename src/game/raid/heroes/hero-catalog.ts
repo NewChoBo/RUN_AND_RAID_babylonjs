@@ -3,34 +3,20 @@ import { matchedCooldownTicks } from '#content/raid/balance/skill-cooldowns.ts';
 import { raidAdjustedBasicStats } from '#content/raid/balance/base-stats.ts';
 import type { RaidEquipmentModifiers } from '#content/raid/draft/equipment.ts';
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
-import { actionLocked } from '../combat/raid-control.ts';
-import type { HeroDefinition, HeroStats } from '../../heroes/hero-definition.ts';
+import { canUseCombatSkill } from '../../combat/skill-availability.ts';
+import type { HeroStats } from '../../heroes/hero-definition.ts';
 import type { RaidHero } from './hero-id.ts';
-import { loadHeroDefinition } from '../../heroes/hero-kit-loader.ts';
+import {
+  HEROES,
+  heroCatalog,
+  loadHeroes,
+  heroDefinition as raidHeroDefinition,
+} from '../../heroes/hero-catalog.ts';
 import type { Skill, RaidRunner } from '../raid-view.ts';
 import { skillAimKind } from '../../combat/skill-input.ts';
 import { RAID_RULES_VERSION } from '../raid-version.ts';
 import { raidReplaySkill } from '../replay/raid-replay-skill.ts';
-export const heroCatalog: Partial<Record<RaidHero, HeroDefinition>> = {};
-export const HEROES: Partial<Record<RaidHero, HeroStats>> = {};
-
-/** Resolve definitions before constructing a match. Each match still creates its own hero state. */
-export async function loadRaidHeroes(heroes: readonly RaidHero[]) {
-  await Promise.all(
-    [...new Set(heroes)].map(async (hero) => {
-      if (heroCatalog[hero]) return;
-      const definition = await loadHeroDefinition(hero);
-      heroCatalog[hero] = definition;
-      HEROES[hero] = definition.stats;
-    }),
-  );
-}
-
-export function raidHeroDefinition(hero: RaidHero): HeroDefinition {
-  const definition = heroCatalog[hero];
-  if (!definition) throw new Error('Raid hero is not loaded: ' + hero);
-  return definition;
-}
+export { HEROES, heroCatalog, loadHeroes as loadRaidHeroes, raidHeroDefinition };
 
 export function raidSkill(hero: RaidHero, skill: Skill, version = RAID_RULES_VERSION) {
   return raidReplaySkill(hero, skill, version, raidHeroDefinition(hero).skills[skill]);
@@ -64,20 +50,7 @@ export function raidProjectileProfile(hero: RaidHero, skill: Skill) {
 export const raidRunnerAimKind = (runner: RaidRunner, skill: Skill) =>
   raidAimKind(runner.hero, skill);
 export const isRaidLeap = (hero: RaidHero, skill: Skill) => raidAimKind(hero, skill) === 'leap';
-export const isRaidSpinCancel = (runner: RaidRunner, skill: Skill) =>
-  runner.spin?.skill === skill && !!runner.spin.cancelCue;
+export { isSpinCancel as isRaidSpinCancel } from '../../combat/skill-availability.ts';
 export function canUseRaidSkill(runner: RaidRunner, skill: Skill, version = RAID_RULES_VERSION) {
-  if (runner.respawn || runner.silenced || runner.taunt || actionLocked(runner) || runner.leap)
-    return false;
-  if (runner.spin) return isRaidSpinCancel(runner, skill);
-  const rule = raidSkill(runner.hero, skill, version);
-  if (runner.dash)
-    return runner.dash.skill === skill && rule.kind === 'pulse' && !!rule.recastDuringDash;
-  return (
-    (!runner.cooldowns[skill] || (skill === 2 && !!runner.heroView.escapeTicks)) &&
-    (!rule.available || rule.available(runner)) &&
-    (!rule.requiresJump || runner.jumping > 0) &&
-    !(rule.kind === 'leap' && runner.jumping) &&
-    (skill !== 3 || rule.noRageCost || runner.rage >= 100 || !!runner.heroView.ultimateRecasts)
-  );
+  return canUseCombatSkill(runner, skill, raidSkill(runner.hero, skill, version));
 }

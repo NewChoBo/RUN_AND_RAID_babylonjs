@@ -115,7 +115,9 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
           ? aim.target === match.training?.dummySlot
             ? 'trainingDummy'
             : match.runners[aim.target]!.hero
-          : aim.target,
+          : aim.target === 'wagon'
+            ? 'wagon'
+            : undefined,
     };
   }
 

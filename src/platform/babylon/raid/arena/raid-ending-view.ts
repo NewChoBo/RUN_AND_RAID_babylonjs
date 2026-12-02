@@ -84,7 +84,12 @@ function finishFlight(
   wagonTick: number,
   speed: number,
 ) {
-  const target = shot.target === 'wagon' ? wagonContact(shot, wagonTick) : runners[shot.target];
+  const target =
+    typeof shot.target === 'number'
+      ? runners[shot.target]
+      : shot.target === 'wagon'
+        ? wagonContact(shot, wagonTick)
+        : undefined;
   if (!target || ('respawn' in target && target.respawn)) return true;
   const y = 'jumping' in target ? 1 + raidRunnerHeight(target) : 1.8;
   const dx = target.x - shot.x,

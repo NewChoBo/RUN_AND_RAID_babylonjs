@@ -73,7 +73,7 @@ export function createIgnitionFx(scene: Scene, material: StandardMaterial) {
     let used = 0;
     for (const caster of view.runners) {
       for (const burn of caster.heroView.burns ?? []) {
-        const target = burn.target === 'wagon' ? undefined : view.runners[burn.target];
+        const target = typeof burn.target === 'number' ? view.runners[burn.target] : undefined;
         if (target?.respawn) continue;
         const center = target
           ? raidVisualRunnerPosition(target, subtick, roadTick < view.tick + subtick)

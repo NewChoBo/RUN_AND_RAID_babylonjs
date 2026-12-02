@@ -1,10 +1,6 @@
-import { raidRageGain } from '#content/raid/balance/rage.ts';
-import { RAID_IMPACT_FEEDBACK } from '#content/raid/battle/impact-feedback.ts';
-import { raidChampionDamage, raidDamageSchool } from '#content/raid/balance/defenses.ts';
-import { applyDamage } from '../../combat/damage.ts';
-import { EliminationLog } from '../../combat/elimination-log.ts';
-import { raidAttackEffect, type RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
-import type { HeroCombat, HeroEvents, Hit } from '../../heroes/hero-definition.ts';
+import { CombatHitResolution, type CombatHitRules } from '../../combat/hit-resolution.ts';
+import type { DeploymentTargetId, Deployable } from '../../combat/deployables.ts';
+import type { HeroCombat, HeroEvents } from '../../heroes/hero-definition.ts';
 import {
   RAID_HZ,
   RAID_KNOCKOUT_RECOVERY,
@@ -16,61 +12,33 @@ import {
 import { wagonContact } from '../arena/wagon.ts';
 import { raidBossBonusPercent, RaidWagonContest } from '../arena/wagon-contest.ts';
 import { applyRaidForcedMotion, raidRunnerHeight } from '../movement/runner-motion.ts';
-import type { RaidHealingFlight, RaidHealthChange, Runner } from '../raid-view.ts';
-import { raidRespawnProtected } from '../raid-view.ts';
-import { applyCrowdControl, clearCrowdControl } from './raid-control.ts';
-import { RaidEffectKind } from './raid-effect-kind.ts';
-import {
-  deployableActive,
-  type DeploymentTargetId,
-  type Deployable,
-} from '../../combat/deployables.ts';
-import { isDeploymentTarget } from './raid-deployables.ts';
-function chargeRageFromDamage(runner: Runner, damage: number) {
-  const rage = runner.rage + raidRageGain(runner.hero, damage, runner.rageLoadout);
-  // Many small hits must fill the meter at the same HP threshold as a single hit.
-  runner.rage = rage >= 100 - 1e-9 ? 100 : rage;
+
+export function raidHitRules(wagon: RaidWagonContest, tickRate: number): CombatHitRules {
+  const bonuses = [0, 0];
+  return {
+    knockoutVisibleTicks: raidKnockoutVisibleTicks(tickRate),
+    assistWindowTicks: RAID_KNOCKOUT_RECOVERY.assistWindowSeconds * tickRate,
+    respawnTicks: (deaths) => raidRespawnTicks(deaths, tickRate),
+    height: raidRunnerHeight,
+    forceMotion: applyRaidForcedMotion,
+    recovery: { flightTicks: raidRecoveryFlightTicks(tickRate), heal: raidKnockoutHeal },
+    objective: {
+      beginHits(runners) {
+        bonuses[0] = raidBossBonusPercent(runners, 0);
+        bonuses[1] = raidBossBonusPercent(runners, 1);
+      },
+      strike(attacker, amount) {
+        const damage = wagon.strike(attacker.team, amount, bonuses[attacker.team]!);
+        attacker.wagonDamage += damage;
+        return damage;
+      },
+      contact: wagonContact,
+    },
+  };
 }
 
-type Contact = Omit<Hit, 'amount'>;
-type DeployableHit = { from: number; target: DeploymentTargetId; amount: number };
-
-function isDeployableHit(hit: Hit | DeployableHit): hit is DeployableHit {
-  return isDeploymentTarget(hit.target);
-}
-
-function impactWeight(hit: Contact, damage: number): NonNullable<RaidHealthChange['impact']> {
-  if (hit.rule?.recurring || hit.rule?.effectStage === 'periodic') return 'repeated';
-  if ((hit.skill !== undefined || hit.from === null) && damage >= RAID_IMPACT_FEEDBACK.heavyDamage)
-    return 'heavy';
-  return 'light';
-}
-
-/** Resolves queued hits in insertion order, including parries. */
-export class RaidHitResolution {
-  get damage() {
-    return this.#wagon.damage;
-  }
-  readonly #changes: RaidHealthChange[] = [];
-  readonly #flights: RaidHealingFlight[] = [];
-  readonly #knockouts: EliminationLog;
-  readonly #tickRate: number;
-  get knockouts() {
-    return this.#knockouts.events;
-  }
-  get healingFlights(): readonly RaidHealingFlight[] {
-    return this.#flights;
-  }
-  get healthChanges(): readonly RaidHealthChange[] {
-    return this.#changes;
-  }
-  readonly #hits: Array<Hit | DeployableHit> = [];
-  readonly #contributors: Array<Map<number, number>>;
+export class RaidHitResolution extends CombatHitResolution {
   readonly #wagon: RaidWagonContest;
-  private readonly contexts: readonly HeroCombat[];
-  private readonly events: (slot: number) => HeroEvents;
-  private readonly resetHero: (slot: number) => void;
-  private readonly deploymentOf: (id: DeploymentTargetId) => Deployable | undefined;
   constructor(
     contexts: readonly HeroCombat[],
     events: (slot: number) => HeroEvents,
@@ -78,270 +46,17 @@ export class RaidHitResolution {
     wagon = new RaidWagonContest(),
     deploymentOf: (id: DeploymentTargetId) => Deployable | undefined = () => undefined,
   ) {
-    this.contexts = contexts;
-    this.events = events;
-    this.resetHero = resetHero;
-    this.#wagon = wagon;
-    this.deploymentOf = deploymentOf;
-    this.#tickRate = contexts[0]?.tickRate ?? RAID_HZ;
-    this.#knockouts = new EliminationLog(raidKnockoutVisibleTicks(this.#tickRate));
-    this.#contributors = contexts.map(() => new Map());
-  }
-  enqueue(hit: Hit | DeployableHit) {
-    this.#hits.push(hit);
-  }
-  #record(
-    tick: number,
-    hit: Contact,
-    amount: number,
-    visual: RaidAttackVisual,
-    details: Pick<
-      RaidHealthChange,
-      'displayTick' | 'absorbed' | 'school' | 'beforeDefense' | 'afterDefense'
-    > = {},
-  ) {
-    if (!amount && !details.absorbed) return;
-    const { from, target } = hit;
-    const damage = amount < 0 || !!details.absorbed;
-    const runner = target === 'wagon' ? undefined : this.contexts[target]!.self;
-    // Only a runner can damage the wagon. Keep the point on the hull nearest the attack.
-    const { x, z } = hit.contact ?? runner ?? wagonContact(this.contexts[from!]!.self, tick);
-    this.#changes.push({
-      tick,
-      ...details,
-      from,
-      target,
-      amount,
-      visual,
-      ...(damage && { impact: impactWeight(hit, -amount) }),
-      ...(damage && from !== null && { skill: hit.skill ?? 'basic' }),
-      x,
-      z,
-      elevation: runner ? raidRunnerHeight(runner) : 0,
-    });
-  }
-  heal(tick: number, from: Runner, target: number, amount: number, displayTick?: number) {
-    const { self, stats } = this.contexts[target]!;
-    const healed = Math.min(amount, stats.hp - self.hp);
-    self.hp += healed;
-    this.#record(
-      tick,
-      { from: from.slot, target },
-      healed,
-      'heal',
-      displayTick === undefined ? undefined : { displayTick },
+    super(
+      contexts,
+      events,
+      resetHero,
+      raidHitRules(wagon, contexts[0]?.tickRate ?? RAID_HZ),
+      deploymentOf,
     );
+    this.#wagon = wagon;
   }
-  #sendRecovery(tick: number, killer: Runner, victim: Runner, ally: Runner) {
-    if (victim.team === killer.team || ally.team !== killer.team || ally.respawn || ally.hp <= 0)
-      return;
-    this.#flights.push({
-      started: tick,
-      arrives: tick + raidRecoveryFlightTicks(this.#tickRate),
-      x: victim.x,
-      z: victim.z,
-      elevation: raidRunnerHeight(victim),
-      victim: victim.slot,
-      killer: killer.slot,
-      target: ally.slot,
-    });
-  }
-  resolve(tick: number) {
-    this.#knockouts.prune(tick);
-    for (let i = this.#changes.length - 1; i >= 0; i--) {
-      const change = this.#changes[i]!;
-      if (tick - (change.displayTick ?? change.tick) >= this.#tickRate) this.#changes.splice(i, 1);
-    }
-    for (let i = this.#flights.length - 1; i >= 0; i--)
-      if (tick >= this.#flights[i]!.arrives) this.#flights.splice(i, 1);
-    if (!this.#hits.length) return;
-    const firstNewFlight = this.#flights.length;
-    // Hits land simultaneously. A knockout in this batch affects hits from the next tick.
-    const runners = this.contexts.map((c) => c.self);
-    const bonuses = [raidBossBonusPercent(runners, 0), raidBossBonusPercent(runners, 1)] as const;
-    const modifiers = this.contexts.map((c) => {
-      const passive = this.events(c.self.slot).defenseModifiers?.(c);
-      const { armor, magicResistance, armorPenetrationPercent, magicPenetrationPercent } =
-        c.self.modifiers;
-      let auraResistance = 0;
-      for (const source of this.contexts) {
-        if (source.self.team !== c.self.team || source.self.respawn || source.self.hp <= 0)
-          continue;
-        const bonus = this.events(source.self.slot).magicResistanceAura?.(source, c.self) ?? 0;
-        auraResistance = Math.max(auraResistance, bonus);
-      }
-      return {
-        armor: (passive?.armor ?? 0) + (armor ?? 0),
-        magicResistance: (passive?.magicResistance ?? 0) + (magicResistance ?? 0) + auraResistance,
-        armorPenetrationPercent:
-          (passive?.armorPenetrationPercent ?? 0) + (armorPenetrationPercent ?? 0),
-        magicPenetrationPercent:
-          (passive?.magicPenetrationPercent ?? 0) + (magicPenetrationPercent ?? 0),
-      };
-    });
-    const drained = new Map<Runner, number>();
-    for (const hit of this.#hits) {
-      if (isDeployableHit(hit)) {
-        const deployable = this.deploymentOf(hit.target);
-        if (
-          deployable &&
-          deployableActive(deployable, tick) &&
-          deployable.vitals.team !== this.contexts[hit.from]!.self.team
-        )
-          deployable.vitals.hp = Math.max(
-            0,
-            deployable.vitals.hp - Math.max(0, Math.round(hit.amount)),
-          );
-        continue;
-      }
-      const attacker = hit.from === null ? undefined : this.contexts[hit.from]?.self;
-      const victim = hit.target === 'wagon' ? undefined : this.contexts[hit.target]?.self;
-      const source = attacker && this.contexts[attacker.slot];
-      const outgoing = attacker && this.events(attacker.slot);
-      const control = hit.rule?.control;
-      const effect = attacker
-        ? raidAttackEffect(attacker.hero, hit.skill ?? 'basic', {
-            shieldMode:
-              control?.some((status) => status.kind === RaidEffectKind.Taunt) ||
-              attacker.heroView.shieldMode,
-            stage: hit.rule?.effectStage,
-          })
-        : undefined;
-      if (victim) {
-        if (victim.respawn || raidRespawnProtected(victim, tick)) continue;
-        const blocked = this.events(victim.slot).onIncomingHit?.(
-          this.contexts[victim.slot]!,
-          hit,
-          effect?.damage,
-        );
-        if (blocked) {
-          if (blocked !== true) chargeRageFromDamage(victim, hit.amount * blocked.rageMultiplier);
-          continue;
-        }
-      }
-      const base =
-        source && outgoing?.onOutgoingHit
-          ? outgoing.onOutgoingHit(source, hit, victim)
-          : hit.amount;
-      const visual = effect?.visual ?? 'lightning';
-      if (hit.target === 'wagon') {
-        if (attacker) {
-          const damage = this.#wagon.strike(attacker.team, base, bonuses[attacker.team]);
-          attacker.wagonDamage += damage;
-          this.#record(tick, hit, -damage, visual);
-          if (hit.designated && damage > 0) attacker.lastStrike = 'wagon';
-        }
-        continue;
-      }
-      if (!victim) continue;
-      const school =
-        attacker && attacker.team !== victim.team && effect
-          ? raidDamageSchool(effect.damage)
-          : undefined;
-      const resisted =
-        school && attacker
-          ? raidChampionDamage(
-              victim.hero,
-              school,
-              base,
-              modifiers[victim.slot],
-              modifiers[attacker.slot],
-            )
-          : base;
-      const incoming = this.events(victim.slot).onIncomingDamage?.(resisted) ?? resisted;
-      const piercesShield = hit.rule?.piercesShield;
-      const guarded = !piercesShield && victim.shield ? Math.ceil(incoming / 2) : incoming;
-      const { hpLost, absorbed, remaining } = applyDamage(victim, guarded, piercesShield);
-      // A training target reports the full post-defense hit and resets for the next strike.
-      const damage = victim.trainingDummy ? remaining : hpLost;
-      if (victim.trainingDummy && victim.hp <= 0) victim.hp = this.contexts[victim.slot]!.stats.hp;
-      this.#record(tick, hit, damage ? -damage : 0, visual, {
-        ...(absorbed > 0 && { absorbed }),
-        ...(school && { school, beforeDefense: base, afterDefense: resisted }),
-      });
-      if (attacker && hit.designated && damage > 0) attacker.lastStrike = victim.slot;
-      chargeRageFromDamage(victim, damage);
-      const contributors = this.#contributors[victim.slot]!;
-      if (hit.rule && !this.contexts[victim.slot]!.controlImmune()) {
-        if (control)
-          applyCrowdControl(victim, control, tick, attacker?.slot ?? null, this.#tickRate);
-        if (attacker && hit.rule.forcedMotion)
-          applyRaidForcedMotion(victim, attacker, hit.rule.forcedMotion);
-      }
-      if (attacker) {
-        const drain =
-          hit.skill === undefined
-            ? attacker.modifiers.basicDrainPercent
-            : attacker.modifiers.skillDrainPercent;
-        if (drain && damage > 0 && attacker.team !== victim.team)
-          drained.set(attacker, (drained.get(attacker) ?? 0) + (damage * drain) / 100);
-        contributors.set(attacker.slot, tick);
-        outgoing?.onDamageDealt?.(this.contexts[attacker.slot]!, hit, victim, damage);
-      }
-      if (victim.hp === 0) {
-        const assists: number[] = [];
-        if (attacker) {
-          attacker.kills++;
-          this.#sendRecovery(tick, attacker, victim, attacker);
-          for (const [slot, lastHitTick] of contributors)
-            if (
-              slot !== attacker.slot &&
-              tick - lastHitTick <= RAID_KNOCKOUT_RECOVERY.assistWindowSeconds * this.#tickRate
-            ) {
-              this.contexts[slot]!.self.assists++;
-              assists.push(slot);
-              this.#sendRecovery(tick, attacker, victim, runners[slot]!);
-            }
-        }
-        this.#knockouts.record({
-          tick,
-          attacker: attacker?.slot ?? null,
-          victim: victim.slot,
-          assists,
-        });
-        contributors.clear();
-        victim.deaths++;
-        victim.castInterruptions++;
-        clearCrowdControl(victim);
-        victim.hasteTicks = 0;
-        victim.controlGuardUntil = 0;
-        victim.respawn = raidRespawnTicks(victim.deaths, this.#tickRate);
-        victim.jumping = 0;
-        delete victim.jumpLock;
-        victim.air = null;
-        victim.barrier = null;
-        victim.leap = null;
-        victim.dash = null;
-        this.resetHero(victim.slot);
-        victim.spin = null;
-        victim.side = 0;
-        victim.brake = 0;
-        victim.yaw = 0;
-        victim.appliedBrake = 0;
-      }
-    }
-    this.#hits.length = 0;
-    for (const [attacker, healed] of drained)
-      if (!attacker.respawn && attacker.hp > 0)
-        this.heal(tick, attacker, attacker.slot, Math.round(healed));
-    // Apply once, after simultaneous damage. Original footage shows the HP bar filling before contact.
-    let kept = 0;
-    for (let i = 0; i < this.#flights.length; i++) {
-      const flight = this.#flights[i]!;
-      const target = this.contexts[flight.target]!;
-      if (target.self.respawn) continue;
-      if (i >= firstNewFlight) {
-        if (target.self.hp >= target.stats.hp) continue;
-        this.heal(
-          tick,
-          runners[flight.killer]!,
-          flight.target,
-          raidKnockoutHeal(target.stats.hp, flight.target !== flight.killer),
-          flight.arrives,
-        );
-      }
-      this.#flights[kept++] = flight;
-    }
-    this.#flights.length = kept;
+
+  get damage() {
+    return this.#wagon.damage;
   }
 }

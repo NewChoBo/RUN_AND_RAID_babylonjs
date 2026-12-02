@@ -1,5 +1,5 @@
 // Bump when combat, bot decisions, or the live room protocol change.
-export const RAID_RULES_VERSION = 66;
+export const RAID_RULES_VERSION = 67;
 export const LONGSHOT_TARGETED_SHOT_VERSION = 66;
 export const RAID_REPLAY_VERSION = RAID_RULES_VERSION;
 
@@ -10,6 +10,7 @@ const supportedRaidReplayVersions: ReadonlySet<number> = new Set([
   63,
   64,
   65,
+  66,
   RAID_REPLAY_VERSION,
 ]);
 

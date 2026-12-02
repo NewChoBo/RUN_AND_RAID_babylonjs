@@ -1,8 +1,8 @@
-import type { Skill } from '../raid-view.ts';
-import type { CombatRead } from '../../heroes/hero-definition.ts';
-import { areaRadius } from '../../combat/attack-area.ts';
-import { attackArea } from '../../combat/attack-rule.ts';
-import type { SkillInfo } from '../../combat/skill-rule.ts';
+import type { Skill } from './combat-state.ts';
+import type { CombatRead } from '../heroes/hero-definition.ts';
+import { areaRadius } from './attack-area.ts';
+import { attackArea } from './attack-rule.ts';
+import type { SkillInfo } from './skill-rule.ts';
 
 export interface SkillRange {
   /** Maximum input or travel distance, and horizontal impact radius, in metres. */

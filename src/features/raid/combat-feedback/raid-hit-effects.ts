@@ -1,7 +1,8 @@
+import type { CombatView } from '#game/combat/combat-match.ts';
 import { Color3, Mesh, MeshBuilder, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
 import type { RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
 import { RAID_IMPACT_FEEDBACK } from '#content/raid/battle/impact-feedback.ts';
-import type { RaidHealthChange, RaidTarget, RaidView, Team } from '#game/raid/raid-view.ts';
+import type { RaidHealthChange, RaidTarget, Team } from '#game/raid/raid-view.ts';
 import { raidImpactOutcome, type RaidImpactOutcome } from '#game/raid/combat/raid-pawn-feedback.ts';
 import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
 import { createFlame } from '../../../platform/babylon/raid/effects/raid-ignition.ts';
@@ -163,7 +164,7 @@ export function createRaidHitEffects(scene: Scene, fire: StandardMaterial) {
   const used = new Map<HitVisual, number>();
   const accents = new Map<RaidTarget, ImpactGlint>();
   return (
-    view: Pick<RaidView, 'runners' | 'tick' | 'result' | 'healthChanges'>,
+    view: Pick<CombatView, 'runners' | 'tick' | 'result' | 'healthChanges'>,
     subtick: number,
     team: Team,
     reducedMotion: boolean,
@@ -180,7 +181,7 @@ export function createRaidHitEffects(scene: Scene, fire: StandardMaterial) {
       const age = view.tick + subtick - hit.tick;
       const duration = kind === 'physical' || kind === 'lightning' ? 7 : 12;
       if (age < 0 || age >= duration) continue;
-      const target = hit.target === 'wagon' ? undefined : view.runners[hit.target];
+      const target = typeof hit.target === 'number' ? view.runners[hit.target] : undefined;
       if (target && target.team !== team && (target.heroView.concealedUntil ?? 0) > view.tick)
         continue;
       let meshes = pool.get(kind);

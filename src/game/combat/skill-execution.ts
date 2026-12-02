@@ -1,5 +1,5 @@
 import type { HeroCombat } from '../heroes/hero-definition.ts';
-import type { RaidPoint, RaidTarget, Skill } from '../raid/raid-view.ts';
+import type { CombatPoint, CombatTarget, Skill } from './combat-state.ts';
 import { planarDistance } from '../../shared/math.ts';
 import type { AreaAttack, SkillAttack } from './attack-rule.ts';
 import { fieldHitDelay } from './attack-rule.ts';
@@ -13,8 +13,8 @@ export function triggerAttack(
   skill: Skill,
   attack: SkillAttack,
   event: Exclude<AreaAttack['on'], 'cast'>,
-  center: RaidPoint,
-  target?: RaidTarget,
+  center: CombatPoint,
+  target?: CombatTarget,
 ) {
   if (attack.kind === 'area' && attack.on === event) {
     const hit = event === 'spinPulse' ? { ...attack.hit, recurring: true as const } : attack.hit;

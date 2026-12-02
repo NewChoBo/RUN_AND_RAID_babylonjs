@@ -78,7 +78,6 @@ export const kaiken = defineHero({
       kind: 'pulse',
       range: fullMoon.range,
       steeringCast: true,
-      travelFrame: 'formation',
       recastDuringDash: true,
       attack: fullMoonHit,
       apply(combat, cast) {

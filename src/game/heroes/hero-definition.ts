@@ -1,11 +1,12 @@
 import type {
-  RaidAction,
-  RaidPoint,
-  RaidRunner,
-  Runner,
-  RaidTarget,
+  CombatAction,
+  CombatPoint,
+  CombatantView,
+  Combatant,
+  CombatTarget,
   Skill,
-} from '../raid/raid-view.ts';
+  DamageTarget,
+} from '../combat/combat-state.ts';
 import type { RaidAttackEffect } from '#content/raid/balance/attack-effects.ts';
 import type { RaidDefenseModifiers } from '#content/raid/balance/defenses.ts';
 import type { RaidSoundCue, RaidSoundId } from '#content/raid/battle/sound-assets.ts';
@@ -17,7 +18,6 @@ import type {
   ProjectileAttack,
 } from '../combat/attack-rule.ts';
 import type { ShotDirection } from '../combat/projectile-contact.ts';
-import type { RaidDamageTarget } from '../raid/combat/raid-deployables.ts';
 import type { Deployment } from '../combat/deployables.ts';
 import type { TrackingDagger } from './swift/swift.ts';
 import { applySkill } from '../combat/skill-execution.ts';
@@ -33,7 +33,7 @@ export interface HeroStats {
   readonly cooldown: number;
   readonly radius: number;
 }
-export interface AirArrow extends RaidPoint, RaidSoundCue {
+export interface AirArrow extends CombatPoint, RaidSoundCue {
   height: number;
 }
 export interface HeroView {
@@ -48,105 +48,105 @@ export interface HeroView {
   readonly magneticFieldUntil?: number;
   readonly attackBoostUntil?: number;
   readonly airArrows?: readonly AirArrow[];
-  readonly burns?: readonly { readonly target: RaidTarget; readonly next: number }[];
+  readonly burns?: readonly { readonly target: CombatTarget; readonly next: number }[];
   readonly shieldMode?: boolean;
   readonly iceCrystals?: number;
   readonly iceBladesUntil?: number;
   /** Expiry per target, owned by the runner who applied the mark. */
-  readonly frostbiteUntil?: ReadonlyMap<RaidTarget, number>;
+  readonly frostbiteUntil?: ReadonlyMap<CombatTarget, number>;
   readonly orbTicks?: number;
   readonly poisonArmed?: boolean;
-  readonly poison?: { readonly target: RaidTarget } | null;
+  readonly poison?: { readonly target: CombatTarget } | null;
   readonly comboPoints?: number;
   readonly ultimateRecasts?: number;
   readonly slashes?: number;
   readonly empoweredUntil?: number;
   /** First tick on which the guard no longer blocks hits. */
   readonly guardUntil?: number;
-  readonly quarry?: RaidTarget | null;
+  readonly quarry?: CombatTarget | null;
   readonly rootedTicks?: number;
   readonly rootDuration?: number;
 }
 export interface CombatRead {
-  readonly self: RaidRunner;
+  readonly self: CombatantView;
   tick(): number;
   readonly stats: HeroStats;
   /** Enemy runner, deployable, or the closest point of the wagon body to the given origin. */
-  position(target: RaidDamageTarget, from?: RaidPoint): RaidRunner | RaidPoint | undefined;
-  ally(slot: number): RaidRunner | undefined;
-  enemies(center: RaidPoint, radius: number): RaidTarget[];
-  opponentCount(center: RaidPoint, radius: number): number;
-  isObjective(target: RaidTarget): boolean;
-  damageTargets(center: RaidPoint, radius: number): RaidDamageTarget[];
+  position(target: DamageTarget, from?: CombatPoint): CombatantView | CombatPoint | undefined;
+  ally(slot: number): CombatantView | undefined;
+  enemies(center: CombatPoint, radius: number): CombatTarget[];
+  opponentCount(center: CombatPoint, radius: number): number;
+  isObjective(target: CombatTarget): boolean;
+  damageTargets(center: CombatPoint, radius: number): DamageTarget[];
   /** A custom collider may resolve contact. Undefined uses the regular point target. */
   sectorTargetContact?(
-    target: RaidDamageTarget,
-    center: RaidPoint,
+    target: DamageTarget,
+    center: CombatPoint,
     halfAngle: number,
     radius: number,
     yaw?: number,
   ): boolean | undefined;
-  height(runner: RaidRunner): number;
-  facing(target?: RaidTarget): number;
+  height(runner: CombatantView): number;
+  facing(target?: CombatTarget): number;
   /** Express fixed ground in the match frame after a signed number of ticks. */
-  groundPointAfter(point: RaidPoint, ticks: number): RaidPoint;
+  groundPointAfter(point: CombatPoint, ticks: number): CombatPoint;
 }
 export interface DashOptions {
-  readonly target?: RaidTarget;
+  readonly target?: CombatTarget;
   readonly comboStep?: number;
 }
 export interface HeroCombat extends CombatRead {
-  readonly self: Runner;
+  readonly self: Combatant;
   readonly rulesVersion: number;
   readonly tickRate: number;
   skillCooldown(skill: Skill): number;
   record(
     skill: Skill,
-    point: RaidPoint,
-    phase?: RaidAction['phase'],
-    detail?: Pick<RaidAction, 'lines' | 'comboStep' | 'facing' | 'motionImpact'>,
-  ): RaidAction;
+    point: CombatPoint,
+    phase?: CombatAction['phase'],
+    detail?: Pick<CombatAction, 'lines' | 'comboStep' | 'facing' | 'motionImpact'>,
+  ): CombatAction;
   haste(slot: number, ticks: number): void;
   strike(
-    target: RaidDamageTarget,
+    target: DamageTarget,
     hit: HitRule,
     skill: Skill,
     designated?: boolean,
-    contact?: RaidPoint,
+    contact?: CombatPoint,
   ): void;
-  placeField(skill: Skill, center: RaidPoint, radius: number, pulse: FieldPulse): void;
+  placeField(skill: Skill, center: CombatPoint, radius: number, pulse: FieldPulse): void;
   damageTargetsAlong(
-    origin: RaidPoint,
+    origin: CombatPoint,
     direction: ShotDirection,
     length: number,
     halfWidth: number,
-  ): RaidDamageTarget[];
-  isRespawnProtected(target: RaidTarget): boolean;
-  dash(skill: Skill, to: RaidPoint, ticks: number, options?: DashOptions): void;
-  blink(skill: Skill, to: RaidPoint, aim: RaidPoint): void;
-  recordLanding(skill: Skill): RaidPoint;
+  ): DamageTarget[];
+  isRespawnProtected(target: CombatTarget): boolean;
+  dash(skill: Skill, to: CombatPoint, ticks: number, options?: DashOptions): void;
+  blink(skill: Skill, to: CombatPoint, aim: CombatPoint): void;
+  recordLanding(skill: Skill): CombatPoint;
   finishDash(): void;
   fallFromSkill(): void;
-  groundAreaActive(point: RaidPoint, radius: number): boolean;
+  groundAreaActive(point: CombatPoint, radius: number): boolean;
   counter(skill: Skill): void;
   fire(skill: Skill, direction: ShotDirection, attack: ProjectileAttack): void;
-  fireAt(skill: Skill, target: RaidTarget, point: RaidPoint, attack: HomingAttack): void;
+  fireAt(skill: Skill, target: CombatTarget, point: CombatPoint, attack: HomingAttack): void;
   strikeArea(cast: ResolvedCast, attack: AreaAttack): void;
   heal(ally: number, amount: number): void;
-  allies(center: RaidPoint, radius: number): number[];
+  allies(center: CombatPoint, radius: number): number[];
   controlImmune(): boolean;
   barrier(ally: number, amount: number, ticks: number): void;
   guardControl(ally: number, ticks: number): void;
-  canTarget(id: RaidDamageTarget): boolean;
+  canTarget(id: DamageTarget): boolean;
 }
 export interface Hit {
   from: number | null;
   readonly bossLightning?: true;
-  target: RaidTarget;
+  target: CombatTarget;
   amount: number;
   skill?: Skill;
   designated?: boolean;
-  contact?: RaidPoint;
+  contact?: CombatPoint;
   rule?: Omit<HitRule, 'powerScale'>;
 }
 /** Synchronous participant hooks. The defender can consume a hit before attacker modifiers
@@ -157,9 +157,9 @@ export interface HeroEvents {
   readonly deployment?: Deployment;
   onCast?(combat: HeroCombat, skill: Skill): void;
   onTimersAdvanced?(combat: HeroCombat): void;
-  onDashEnd?(combat: HeroCombat, center: RaidPoint, target?: RaidTarget): void;
+  onDashEnd?(combat: HeroCombat, center: CombatPoint, target?: CombatTarget): void;
   /** Return true when contact starts a secondary action that delivers the hit. */
-  onProjectileContact?(combat: HeroCombat, target: RaidTarget, skill: Skill): boolean;
+  onProjectileContact?(combat: HeroCombat, target: CombatTarget, skill: Skill): boolean;
   onBasicAttack?(combat: HeroCombat): { amount: number; cooldown: number };
   /** A parry can convert the blocked hit to rage at its skill-specific multiplier. */
   onIncomingHit?(
@@ -169,11 +169,11 @@ export interface HeroEvents {
   ): boolean | { rageMultiplier: number };
   defenseModifiers?(combat: HeroCombat): RaidDefenseModifiers | undefined;
   /** Bonus shared with the source and living teammates. Only the strongest aura applies. */
-  magicResistanceAura?(source: CombatRead, recipient: RaidRunner): number;
+  magicResistanceAura?(source: CombatRead, recipient: CombatantView): number;
   onIncomingDamage?(amount: number): number;
-  onOutgoingHit?(combat: HeroCombat, hit: Hit, victim?: Runner): number;
-  onDamageDealt?(combat: HeroCombat, hit: Hit, victim: Runner, damage: number): void;
-  resistsControl?(runner: RaidRunner): boolean;
+  onOutgoingHit?(combat: HeroCombat, hit: Hit, victim?: Combatant): number;
+  onDamageDealt?(combat: HeroCombat, hit: Hit, victim: Combatant, damage: number): void;
+  resistsControl?(runner: CombatantView): boolean;
   /** End an unfinished cast on stun. Return its slot so its animation ends on the same tick. */
   interruptCast?(combat: HeroCombat): Skill | undefined;
   /** Handle life-state reset in place when private cooldowns must survive a knockout. */
@@ -195,7 +195,7 @@ export interface HeroDefinition {
   readonly stats: HeroStats;
   readonly skills: Slots<SkillInfo>;
   readonly jump?: PawnJumpProfile;
-  basicReach(runner: RaidRunner, tick: number): number;
+  basicReach(runner: CombatantView, tick: number): number;
   create(): HeroRuntime;
 }
 interface HeroOptions<S> {
