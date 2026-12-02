@@ -29,8 +29,10 @@ class RollingShot {
     )
       arrows.shift();
   }
-  onOutgoingHit(_combat: HeroCombat, hit: Hit) {
-    return hit.skill === 1 && hit.target === 'wagon' ? Math.round(hit.amount / 2) : hit.amount;
+  onOutgoingHit(combat: HeroCombat, hit: Hit) {
+    return hit.skill === 1 && combat.isObjective(hit.target)
+      ? Math.round(hit.amount / 2)
+      : hit.amount;
   }
 }
 export const longshot = defineHero(stats, () => new RollingShot(), longshotSkills, undefined, {

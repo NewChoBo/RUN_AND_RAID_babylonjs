@@ -33,7 +33,9 @@ class Kali implements HeroEvents {
     if (combat.self.respawn) return hit.amount;
     if (hit.skill !== undefined) {
       if (hit.skill !== 1) this.gainCombo(combat, hit.skill);
-      return hit.skill === 0 && hit.target === 'wagon' ? Math.ceil(hit.amount / 2) : hit.amount;
+      return hit.skill === 0 && combat.isObjective(hit.target)
+        ? Math.ceil(hit.amount / 2)
+        : hit.amount;
     }
     const empowered = this.view.comboPoints === shadow.comboLimit;
     if (empowered) this.view.comboPoints = 0;

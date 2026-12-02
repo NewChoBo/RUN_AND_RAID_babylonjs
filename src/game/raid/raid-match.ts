@@ -404,6 +404,14 @@ export class RaidMatch implements RaidView {
         return ally?.team === r.team && !ally.respawn ? ally : undefined;
       },
       enemies: (p, radius) => this.#areaTargets(r, p, radius),
+      opponentCount: (center, radius) => {
+        let count = 0;
+        for (const opponent of this.#runners)
+          if (opponent.team !== r.team && !opponent.respawn && distance(center, opponent) <= radius)
+            count++;
+        return count;
+      },
+      isObjective: (target) => target === 'wagon',
       damageTargets: (p, radius) => {
         const targets: RaidDamageTarget[] = this.#areaTargets(r, p, radius);
         for (const deployable of this.#damageableDeployables(r.team))

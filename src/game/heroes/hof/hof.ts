@@ -203,9 +203,9 @@ class Workshop {
       );
     c.record(3, c.self);
   }
-  onOutgoingHit(_c: HeroCombat, hit: Hit) {
-    return hit.skill !== undefined && hit.target === 'wagon'
-      ? Math.round(hit.amount * hofTuning.wagonSkillDamageScale)
+  onOutgoingHit(c: HeroCombat, hit: Hit) {
+    return hit.skill !== undefined && c.isObjective(hit.target)
+      ? Math.round(hit.amount * hofTuning.objectiveSkillDamageScale)
       : hit.amount;
   }
 }

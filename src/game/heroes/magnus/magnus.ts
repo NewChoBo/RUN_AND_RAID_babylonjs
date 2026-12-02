@@ -105,8 +105,7 @@ export const magnus = defineHero(magnusStats, () => new Magnus(), [
       area: { kind: 'circle', radius: (c) => (c.self.heroView.shieldMode ? 8 : 0) },
     },
     apply(c, cast, state) {
-      if (state.view.shieldMode)
-        c.heal(c.self.slot, 12 + 8 * c.enemies(c.self, 8).filter((id) => id !== 'wagon').length);
+      if (state.view.shieldMode) c.heal(c.self.slot, 12 + 8 * c.opponentCount(c.self, 8));
       else state.view.attackBoostUntil = c.tick() + 5 * RAID_HZ;
       c.record(cast.skill, c.self);
     },

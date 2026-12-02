@@ -28,8 +28,8 @@ const whirlwind = {
 const hammerEvents: HeroEvents = {
   releaseSounds: { basic: 'hammer', q: 'hammer', w: 'hammer', e: 'blade', r: 'blade' },
   defenseModifiers(combat) {
-    const rivals = combat.enemies(combat.self, passive.radiusMetres).filter((id) => id !== 'wagon');
-    return { armor: rivals.length * passive.armorPerEnemy };
+    const opponents = combat.opponentCount(combat.self, passive.radiusMetres);
+    return { armor: opponents * passive.armorPerEnemy };
   },
   resistsControl(runner) {
     return runner.spinTicks > 0;

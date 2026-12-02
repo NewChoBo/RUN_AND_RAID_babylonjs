@@ -73,6 +73,8 @@ export interface CombatRead {
   position(target: RaidDamageTarget, from?: RaidPoint): RaidRunner | RaidPoint | undefined;
   ally(slot: number): RaidRunner | undefined;
   enemies(center: RaidPoint, radius: number): RaidTarget[];
+  opponentCount(center: RaidPoint, radius: number): number;
+  isObjective(target: RaidTarget): boolean;
   damageTargets(center: RaidPoint, radius: number): RaidDamageTarget[];
   /** A custom collider may resolve contact. Undefined uses the regular point target. */
   sectorTargetContact?(
