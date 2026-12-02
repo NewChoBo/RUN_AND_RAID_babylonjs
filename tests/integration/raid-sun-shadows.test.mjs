@@ -9,10 +9,10 @@ import {
   TransformNode,
   Vector3,
 } from '@babylonjs/core';
-import { raidSunShadowProfile } from '../../src/platform/babylon/raid/arena/raid-shadow-profile.ts';
-import { createContactShadow } from '../../src/platform/babylon/rendering/contact-shadow.ts';
-import { createSunShadows } from '../../src/platform/babylon/rendering/sun-shadows.ts';
-import { createRaidWagonVisual } from '../../src/platform/babylon/raid/arena/raid-wagon-visual.ts';
+import { raidSunShadowProfile } from '../../src/platform/browser/babylon/raid/arena/raid-shadow-profile.ts';
+import { createContactShadow } from '../../src/platform/browser/babylon/rendering/contact-shadow.ts';
+import { createSunShadows } from '../../src/platform/browser/babylon/rendering/sun-shadows.ts';
+import { createRaidWagonVisual } from '../../src/platform/browser/babylon/raid/arena/raid-wagon-visual.ts';
 
 test('the high-quality sun follows visible models and releases its render target at lower quality', (t) => {
   const engine = new NullEngine();

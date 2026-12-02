@@ -40,6 +40,8 @@ node tools/native-poc/compare-match.mjs --compare C:\path\to\engine-trace.json
 
 웹 생존전과 검증 코드는 같은 `step(input)`을 사용한다. `previewSkill`과 `previewRepeat`는 월드 지점이나 대상 슬롯에서 조준 결과를 계산하고, 실제 시전은 틱에 적용할 때 다시 판정한다. `releaseControls`는 틱을 진행하지 않고 제트를 해제한다. 검증 기록은 `readSnapshot()`으로 복사하며, 현재 Babylon의 애니메이션과 FX는 별도로 전투 상태를 읽는다.
 
+[PracticeSession](../../src/game/survivors/practice-session.ts)은 브라우저와 네이티브 호스트가 공유하는 입력·조준·스냅샷 계약이다. 번들의 `RaidPracticeProbe.openPracticeSession('hammer', 'slime')`를 호출하면 이 계약의 객체를 반환한다. 호스트는 `tickRate`에 맞춰 입력을 전달하고 사본인 스냅샷을 읽는다.
+
 ```powershell
 node tools/native-poc/check-practice.mjs
 
@@ -58,6 +60,18 @@ node tools/native-poc/check-practice.mjs --compare C:\path\to\engine-trace.json
 
 ### Unity 에디터에서 실행
 
-빈 Unity 프로젝트에 [PuerTS 3.0.2](https://github.com/Tencent/puerts/releases/tag/Unity_v3.0.2)의 Core와 Quickjs 패키지를 추가한다. [에디터 스크립트](unity/RaidPracticeProbe.cs)를 프로젝트의 `Assets/Editor`에 복사한다. PowerShell에서 `RAID_PROBE_BUNDLE`을 생성된 `practice.js`의 절대 경로로, `RAID_PROBE_TRACE`를 기록할 JSON의 절대 경로로 지정한다.
+`engines/unity/`에 빈 Unity 프로젝트를 만들고 [PuerTS 3.0.2](https://github.com/Tencent/puerts/releases/tag/Unity_v3.0.2)의 Core와 Quickjs 패키지를 추가한다. [에디터 스크립트](unity/RaidPracticeProbe.cs)를 프로젝트의 `Assets/Editor`에 복사한다. PowerShell에서 `RAID_PROBE_BUNDLE`을 생성된 `practice.js`의 절대 경로로, `RAID_PROBE_TRACE`를 기록할 JSON의 절대 경로로 지정한다.
 
 Unity 에디터를 `-batchmode -nographics -quit -projectPath <Unity 프로젝트> -executeMethod RaidPracticeProbe.Run -logFile <로그 파일>`로 실행하고, 생성된 JSON을 `--compare`로 검사한다. Windows Unity 6000.6.0f1 에디터에서 300틱 일치를 확인했다. 이 경로는 전투 시뮬레이션을 실행한다. 패키징과 실제 입력·카메라·애니메이션 연동은 이후 빌드에서 검증한다.
+
+### Unreal 5.9 프로젝트 준비
+
+UE 5.9에서 빈 C++ 게임 프로젝트를 만들고 저장소의 `engines/unreal/`에 프로젝트 파일이 오도록 한다. [PuerTS](https://puerts.github.io/en/docs/puerts/unreal/install/)를 프로젝트의 `Plugins/Puerts/`에 설치한 뒤 에디터 타깃을 빌드한다. Windows 빌드에서 `NetFxSDK` 오류가 나면 Visual Studio Installer의 개별 구성 요소에서 **.NET Framework 4.8 SDK**를 추가한다. [Microsoft 설치 안내](https://learn.microsoft.com/en-us/dotnet/framework/install/guide-for-developers)
+
+에디터 타깃이 빌드되면 PuerTS 호스트에서 같은 `practice.js`를 로드하고 JSON을 출력해 `--compare`로 검사한다. UE 5.9 Windows 검증에서 SDK 설치 후 PuerTS Unreal 1.0.9 QuickJS 패키지의 C++ 컴파일 오류가 확인됐다. Unreal 호스트 실행과 패키징은 검증 대기 상태다.
+
+## 웹 렌더러 비교
+
+`npm run dev`로 서버를 실행하고, 로비에서 **설정 → 그래픽 → 렌더러**를 연다. Babylon.js와 Three.js 중 저장한 선택은 다음 생존전 입장에 적용된다. 기본값은 Babylon.js다. 두 렌더러는 [SurvivalView](../../src/platform/browser/rendering/survival-view.ts)를 구현하며, 영웅·슬라임 GLB와 전투 모션 선택을 공유한다. 모델 로딩, 애니메이션 트랙 샘플링과 효과 표시는 각 렌더러가 맡는다.
+
+Unity와 Unreal은 설정에 비활성 항목으로 표시한다. 두 항목을 연결하려면 각 엔진의 웹 빌드에서 TS 번들과 엔진 연결부를 검증해야 한다. UE 5.9의 Wasm 툴체인은 Emscripten 6.0.10을 요구한다. 활성화 뒤 `RunUAT.bat Turnkey -command=VerifySdk -platform=Wasm`로 확인할 수 있다. [Unity 웹 배포 문서](https://docs.unity3d.com/es/current/Manual/webgl-deploying.html) · [UE 5.9 WebAssembly 패키징](https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project-for-webassembly)

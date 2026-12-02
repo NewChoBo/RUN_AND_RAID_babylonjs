@@ -68,14 +68,14 @@ npm run build
 
 | 기능        | 경로                                 | 수정하는 내용                              |
 | ----------- | ------------------------------------ | ------------------------------------------ |
-| 조준        | `src/features/combat/aim/`, `src/platform/babylon/aim/` | 공용 터치 패드, 조준선, 지면과 대상 선택 |
+| 조준        | `src/features/combat/aim/`, `src/platform/browser/babylon/aim/` | 공용 터치 패드, 조준선, 지면과 대상 선택 |
 | 훈련장      | `src/features/raid/training/`        | 연습 HUD, 허수아비, 상태이상 갤러리        |
 | 팀 핑       | `src/features/raid/ping/`            | 드래그 입력, 화면 안내, 경기장 화살표      |
 | 전투 피드백 | `src/features/raid/combat-feedback/` | 체력바, 피해 숫자, 피격·회복·상태이상 표시 |
 | 해머 전투   | `src/game/heroes/hammer/`            | 스킬 슬롯, 패시브, 전투 수치               |
 | 프로즈 전투 | `src/game/heroes/froze/`             | Q/W/E/R, 동상 패시브, 전투 수치            |
 
-영웅별 스킬과 패시브는 `src/game/heroes/<id>/`에 두며, 레이드는 참가 영웅의 구현을 지연 로드합니다. 외형과 스킨 대응 데이터는 `src/content/characters/`에 있습니다. 공용 모델·모션, FX, 전장 그래픽 처리는 각각 `src/platform/babylon/actors/`, `effects/`, `rendering/`에서 관리합니다. 공개 캐릭터 에셋은 `public/assets/raid/characters/<id>/`, 레이드 전장 리소스는 `public/assets/raid/arena/`에 있습니다. 에셋 제작은 `tools/assets/`, 공개 빌드와 이전 주소 호환 처리는 `tools/build/`가 담당합니다. [에셋 출처](docs/assets/ASSETS.md)
+영웅별 스킬과 패시브는 `src/game/heroes/<id>/`에 두며, 레이드는 참가 영웅의 구현을 지연 로드합니다. 외형과 스킨 대응 데이터는 `src/content/characters/`에 있습니다. 모션 선택은 `src/presentation/actors/`에서 관리합니다. 브라우저 렌더러 계약은 `src/platform/browser/rendering/`에 있고, Babylon과 Three.js 구현은 `src/platform/browser/` 아래에 있습니다. 공개 캐릭터 에셋은 `public/assets/raid/characters/<id>/`, 레이드 전장 리소스는 `public/assets/raid/arena/`에 있습니다. 에셋 제작은 `tools/assets/`, 공개 빌드와 이전 주소 호환 처리는 `tools/build/`가 담당합니다. [에셋 출처](docs/assets/ASSETS.md)
 
 `src/game/pawn/`은 위치·체력·상태 이상을 포함한 개체 상태와 점프·제트 물리를 제공합니다. 레이드에서는 주자별 점프 구현을 등록하고, 마차를 기준으로 한 이동 경계와 팀·슬롯을 적용합니다.
 

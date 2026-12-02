@@ -2,7 +2,7 @@ import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import { t } from '#content/locales/locale.ts';
 import { canUseRaidSkill, raidRunnerAimKind, raidSkill } from '#game/raid/heroes/hero-catalog.ts';
 import type { RaidMatch, RaidTarget, Skill } from '#game/raid/raid-match.ts';
-import type { openRaidCourse } from '../../../platform/babylon/raid/raid-course.ts';
+import type { openRaidCourse } from '../../../platform/browser/babylon/raid/raid-course.ts';
 import {
   missedAimTarget,
   type AimPoint,

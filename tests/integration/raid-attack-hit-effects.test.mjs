@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidEffectSpace } from '../../src/platform/babylon/raid/raid-effect-space.ts';
+import { raidEffectSpace } from '../../src/platform/browser/babylon/raid/raid-effect-space.ts';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch, RAID_HZ } from '../../src/game/raid/raid-match.ts';
-import { createRaidHitEffects } from '../../src/platform/babylon/effects/hit-effects.ts';
-import { createFlameMaterial } from '../../src/platform/babylon/effects/ignition.ts';
+import { createRaidHitEffects } from '../../src/platform/browser/babylon/effects/hit-effects.ts';
+import { createFlameMaterial } from '../../src/platform/browser/babylon/effects/ignition.ts';
 
 test('six damage families draw distinct contacts and expire without reallocating on the next hit', (t) => {
   const engine = new NullEngine();

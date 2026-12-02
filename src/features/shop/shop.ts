@@ -1,6 +1,6 @@
 import { t } from '#content/locales/locale.ts';
 import type { AnimationGroup } from '@babylonjs/core';
-import { createModelPreview } from '../../platform/babylon/model-preview-loader.ts';
+import { createModelPreview } from '../../platform/browser/babylon/model-preview-loader.ts';
 import { clearImagePreview, loadImagePreview } from '../../ui/image-preview.ts';
 import { choiceCard, touchPicker } from '../../ui/touch-picker.ts';
 import { mountTabs } from '../../ui/tabs.ts';

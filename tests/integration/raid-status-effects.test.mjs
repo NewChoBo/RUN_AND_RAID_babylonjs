@@ -3,8 +3,8 @@ import test from 'node:test';
 import { Color3, Mesh, NullEngine, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
 import { RaidMatch, raidRunnerHeight } from '../../src/game/raid/raid-match.ts';
 import { pawnConditions } from '../../src/game/combat/pawn-feedback.ts';
-import { createRaidStatusEffects } from '../../src/platform/babylon/effects/status-effects.ts';
-import { createFrostBladeOrbit } from '../../src/platform/babylon/effects/heroes/froze/frost-blades.ts';
+import { createRaidStatusEffects } from '../../src/platform/browser/babylon/effects/status-effects.ts';
+import { createFrostBladeOrbit } from '../../src/platform/browser/babylon/effects/heroes/froze/frost-blades.ts';
 
 function field(t) {
   const engine = new NullEngine();

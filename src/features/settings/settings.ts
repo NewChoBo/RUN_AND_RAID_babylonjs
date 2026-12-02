@@ -1,6 +1,7 @@
 import { flushSync, mount } from 'svelte';
 import { t } from '#content/locales/locale.ts';
 import type { RaidHudSettings } from '../../platform/browser/device/preferences.ts';
+import type { SurvivalRenderer } from '../../platform/browser/device/battle-settings.ts';
 import {
   isRaidScreenHash,
   landscapeFrame,
@@ -23,6 +24,7 @@ export interface SettingsSession {
   primaryAction?: SettingsAction;
   actions: readonly SettingsAction[];
   previewControls?: (key: keyof RaidHudSettings, value: number) => void;
+  changeSurvivalRenderer?: (renderer: SurvivalRenderer) => Promise<void>;
 }
 
 export function openSettings(session?: SettingsSession) {
@@ -56,7 +58,8 @@ export function installSettings(isMatchmaking: () => boolean) {
         dialog,
         closeButton: header.querySelector('button')!,
         display,
-        sessionActive: () => isRaidScreenHash(location.hash) || isMatchmaking(),
+        sessionActive: () =>
+          isRaidScreenHash(location.hash) || location.hash === '#/survival' || isMatchmaking(),
       },
     }),
   );

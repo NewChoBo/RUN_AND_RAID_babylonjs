@@ -50,11 +50,11 @@ interface ModeSession<Command, View, Event, Result> {
 
 ## 전장 그래픽
 
-레이드와 생존전은 같은 그래픽 설정으로 렌더 해상도, 조명 효과, 그림자 맵을 전환한다. 높음은 광원 그림자를 적용하고 중간·낮음은 캐릭터 발밑 그림자를 쓴다. 모드는 조명 프로필, 그림자 범위, 그림자를 드리우거나 받는 메시를 지정한다. [공용 전장 그래픽](../../src/platform/babylon/rendering/battle-graphics.ts)
+레이드와 생존전은 같은 그래픽 설정으로 렌더 해상도, 조명 효과, 그림자 맵을 전환한다. 높음은 광원 그림자를 적용하고 중간·낮음은 캐릭터 발밑 그림자를 쓴다. 모드는 조명 프로필, 그림자 범위, 그림자를 드리우거나 받는 메시를 지정한다. [공용 전장 그래픽](../../src/platform/browser/babylon/rendering/battle-graphics.ts)
 
 ## 캐릭터 애니메이션
 
-레이드와 생존전은 지상에서 이동하며 공격할 때 공격 클립과 하체 보행을 한 포즈로 합성한다. 도약·돌진·회전기처럼 전신을 사용하는 동작은 전신 클립을 재생한다. 현재 보행 마스크는 Babylon 모델의 `Bip001` 뼈대 이름으로 정하고, 두 모드가 각자 보행 포즈를 전달한다. [모션 선택과 합성](../../src/platform/babylon/actors/combat-motion.ts) · [GLB 트랙 재생](../../src/platform/babylon/actors/model-motion.ts)
+Babylon의 레이드와 생존전은 지상에서 이동하며 공격할 때 공격 클립과 하체 보행을 한 포즈로 합성한다. 도약·돌진·회전기처럼 전신을 사용하는 동작은 전신 클립을 재생한다. 보행 마스크는 `Bip001` 뼈대 이름으로 정하고, 두 모드가 각자 보행 포즈를 전달한다. Three.js 생존전도 같은 전투 모션을 선택하며 전신 클립으로 재생한다. [공용 모션 선택](../../src/presentation/actors/combat-motion.ts) · [Babylon 트랙 재생과 합성](../../src/platform/browser/babylon/actors/model-motion.ts)
 
 다음 단계는 기본 이동 레이어 위에 상체 행동을 겹치고, 필요한 행동에 전신 우선권을 주는 구조로 정리하는 것이다. Unity는 Animator의 Animation Layer와 Avatar Mask로, Unreal은 Upper Body·Full Body Slot과 Layered Blend per Bone으로 이 구성을 표현한다. [Unity Animation Layers](https://docs.unity3d.com/6000.0/Documentation/Manual/AnimationLayers.html) · [Unreal Animation Slots](https://dev.epicgames.com/documentation/unreal-engine/animation-slots-in-unreal-engine)
 
@@ -78,17 +78,17 @@ interface ModeSession<Command, View, Event, Result> {
 
 영웅 ID가 스킬 정의와 표시 에셋을 연결한다. 영웅의 전투 정의는 시전 규칙을, 에셋 카탈로그는 영웅과 스킨에 해당하는 모델과 아이콘을 제공한다. 연습 세션은 선택한 영웅의 위치·쿨다운·피해 기록 등 경기 중 상태를 가진다.
 
-레이드와 생존전은 공용 모션 재생기로 시전을 표시한다. 일반 시전은 장착 모델에서 클립 길이를 읽고, 회전·돌진·도약은 실제 전투 상태에 맞춰 표시한다. 캐릭터별 설정은 연계기, 자세 전환과 스킬 상태에 사용할 클립을 정한다. [캐릭터별 모션 설정](../../src/content/combat/hero-motion.ts) · [공용 모션 선택](../../src/platform/babylon/actors/combat-motion.ts)
+레이드와 생존전은 공용 모션 재생기로 시전을 표시한다. 일반 시전은 장착 모델에서 클립 길이를 읽고, 회전·돌진·도약은 실제 전투 상태에 맞춰 표시한다. 캐릭터별 설정은 연계기, 자세 전환과 스킬 상태에 사용할 클립을 정한다. [캐릭터별 모션 설정](../../src/content/combat/hero-motion.ts) · [공용 모션 선택](../../src/presentation/actors/combat-motion.ts)
 
 기본 점프와 도약의 초 단위 기준은 공용 전투에 둔다. 강제 이륙과 발렛의 긴급 회피처럼 지속시간을 바꾸는 동작은 실제 상태에 지속 틱을 기록해 높이 계산과 모션 재생에 함께 사용한다. [공중 동작 지속시간](../../src/game/combat/air-timing.ts)
 
 스킬은 `vallet:e`처럼 고유 ID를 가진 정의 객체다. 조준 유형, 사거리, 공격 형태와 피해 규칙, 시전 동작, 시각 효과 선택을 같은 객체에서 읽는다. 같은 전투 키트를 빌리는 영웅은 스킬 객체를 공유하고, 규칙이 다른 변형은 독자 ID를 쓴다. 공용 실행기는 해석된 시전을 받아 해당 모드가 제공한 투사체 발사·설치·이동·피격 함수를 호출한다. 마차전은 조준 좌표, 유효 표적, 부활 보호, 마차 차체와의 충돌을 계산한다. RPG의 습득 스킬과 등급은 프로필에, 슬롯별 스킬 ID는 장착 구성에 둔다. [영웅 정의](../../src/game/heroes/hero-definition.ts) · [공용 스킬 실행기](../../src/game/combat/skill-execution.ts) · [마차전 조준](../../src/game/raid/skills/skill-targeting.ts)
 
-레이드와 생존전은 한 FX 처리기에서 시전·피격·투사체·상태이상을 그린다. 발동 이벤트에 조준 종류, 발동 영역과 장판 간격을 기록해 시전 뒤 상태가 바뀌어도 같은 크기와 시점을 사용한다. 발렛 E의 반경은 착지점 기준이고, 호프 R은 폭발하는 각 포탑을 중심으로 반경을 계산해 발동 이벤트에 기록한다. 모드는 월드 좌표 투영과 장착 모델을 제공한다. [공격 형태](../../src/game/combat/attack-rule.ts) · [스킬별 FX](../../src/game/combat/skill-rule.ts) · [공용 FX 처리기](../../src/platform/babylon/effects/combat-effects.ts)
+Babylon의 레이드와 생존전은 한 FX 처리기에서 시전·피격·투사체·상태이상을 그린다. 발동 이벤트에 조준 종류, 발동 영역과 장판 간격을 기록해 시전 뒤 상태가 바뀌어도 같은 크기와 시점을 사용한다. 발렛 E의 반경은 착지점 기준이고, 호프 R은 폭발하는 각 포탑을 중심으로 반경을 계산해 발동 이벤트에 기록한다. 모드는 월드 좌표 투영과 장착 모델을 제공한다. [공격 형태](../../src/game/combat/attack-rule.ts) · [스킬별 FX](../../src/game/combat/skill-rule.ts) · [Babylon FX 처리기](../../src/platform/browser/babylon/effects/combat-effects.ts)
 
-공용 FX는 정지 지형을 기본으로 사용하며, 모드가 캐릭터의 이동 경로와 목표물의 접점·조준점을 제공할 수 있다. 레이드는 어댑터에서 움직이는 도로 좌표와 마차의 접점·조준점·표식을 계산한다. 시전의 중단 여부는 경기의 처치 이벤트를 읽는다. [공용 FX 좌표 계약](../../src/platform/babylon/effects/effect-space.ts) · [레이드 FX 어댑터](../../src/platform/babylon/raid/raid-effect-space.ts)
+공용 FX는 정지 지형을 기본으로 사용하며, 모드가 캐릭터의 이동 경로와 목표물의 접점·조준점을 제공할 수 있다. 레이드는 어댑터에서 움직이는 도로 좌표와 마차의 접점·조준점·표식을 계산한다. 시전의 중단 여부는 경기의 처치 이벤트를 읽는다. [공용 FX 좌표 계약](../../src/platform/browser/babylon/effects/effect-space.ts) · [레이드 FX 어댑터](../../src/platform/browser/babylon/raid/raid-effect-space.ts)
 
-공격 경계선은 판정에 사용한 반경과 부채꼴 각도를 유지하면서 서서히 옅어진다. 투사체 폭발, 공중 화살 낙하와 같은 후속 원형 타격은 실제 접점과 반경을 전투 이벤트에 기록한다. 내부 입자와 무기 잔상은 독립적으로 움직일 수 있다. [공용 공격 판정](../../src/game/combat/skill-execution.ts) · [공용 FX](../../src/platform/babylon/effects/combat-effects.ts)
+공격 경계선은 판정에 사용한 반경과 부채꼴 각도를 유지하면서 서서히 옅어진다. 투사체 폭발, 공중 화살 낙하와 같은 후속 원형 타격은 실제 접점과 반경을 전투 이벤트에 기록한다. 내부 입자와 무기 잔상은 독립적으로 움직일 수 있다. [공용 공격 판정](../../src/game/combat/skill-execution.ts) · [공용 FX](../../src/platform/browser/babylon/effects/combat-effects.ts)
 
 조준 유형과 발동 동작을 각각 정의한다. 투사체, 지상 돌진, 공중 연사는 각자의 필수 값을 갖는다. 돌진 중 재시전, 아군 지원, 대상까지의 돌진과 순간이동도 별도 계약으로 표현한다. 롱샷 Q는 방향 지정 투사체, W는 지점 장판, E는 공중 연사, R은 대상 지정 관통 투사체다. 캐릭터 고유 동작은 발동 시점에 맞춰 시전·틱·적중 훅에 연결한다.
 

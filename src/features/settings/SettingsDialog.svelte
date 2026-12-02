@@ -2,6 +2,11 @@
   import { flushSync, onMount } from 'svelte';
   import { t } from '#content/locales/locale.ts';
   import { installLanguagePicker } from '../../platform/browser/device/ui-language.ts';
+  import {
+    setSurvivalRenderer,
+    survivalRenderer,
+    type SurvivalRenderer,
+  } from '../../platform/browser/device/battle-settings.ts';
   import UiButton from '../../ui/UiButton.svelte';
   import BattleSettings from './BattleSettings.svelte';
   import type { SettingsSession } from './settings.ts';
@@ -24,6 +29,9 @@
   let switching = $state(false);
   let languageDeferred = $state(false);
   let status = $state('');
+  let renderer = $state(survivalRenderer());
+  let rendererPending = $state(false);
+  let rendererError = $state(false);
   let session = $state.raw<SettingsSession>();
 
   function updateDisplay() {
@@ -43,6 +51,24 @@
     } finally {
       switching = false;
       updateDisplay();
+    }
+  }
+
+  async function changeRenderer(next: string) {
+    if ((next !== 'babylon' && next !== 'three') || rendererPending) return;
+    const selected: SurvivalRenderer = next;
+    const owner = session;
+    renderer = selected;
+    rendererError = false;
+    rendererPending = true;
+    try {
+      await owner?.changeSurvivalRenderer?.(selected);
+      setSurvivalRenderer(selected);
+    } catch {
+      renderer = survivalRenderer();
+      rendererError = session === owner;
+    } finally {
+      rendererPending = false;
     }
   }
 
@@ -97,6 +123,8 @@
     battleSettings.resetPreview();
     flushSync(() => {
       session = next;
+      if (!rendererPending) renderer = survivalRenderer();
+      rendererError = false;
       status = '';
       languageDeferred = sessionActive();
       updateDisplay();
@@ -137,6 +165,34 @@
       </UiButton>
     </div>
     <p id="settings-status" role="status">{status}</p>
+    <div class="settings-row">
+      <label for="settings-renderer">{t('ui', 'graphicsRenderer')}</label>
+      <select
+        class="ui-field"
+        id="settings-renderer"
+        value={renderer}
+        disabled={rendererPending}
+        aria-describedby="settings-renderer-note"
+        onchange={(event) => void changeRenderer(event.currentTarget.value)}
+      >
+        <option value="babylon">Babylon.js</option>
+        <option value="three">Three.js</option>
+        <option value="unity" disabled>Unity</option>
+        <option value="unreal" disabled>Unreal Engine</option>
+      </select>
+    </div>
+    <p id="settings-renderer-note" role="status">
+      {t(
+        'ui',
+        rendererPending
+          ? 'graphicsRendererSwitching'
+          : rendererError
+            ? 'graphicsRendererFailed'
+            : session?.changeSurvivalRenderer
+              ? 'graphicsRendererLiveNote'
+              : 'graphicsRendererNote',
+      )}
+    </p>
   {/snippet}
   {#snippet afterPanels()}
     <p id="settings-language-note" hidden={!languageDeferred}>{t('ui', 'languageAfterRoom')}</p>

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { raidEffectSpace } from '../../src/platform/babylon/raid/raid-effect-space.ts';
+import { raidEffectSpace } from '../../src/platform/browser/babylon/raid/raid-effect-space.ts';
 import { LoadAssetContainerAsync, NullEngine, Scene, TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { createDrizzGrasp } from '../../src/platform/babylon/effects/heroes/drizz/drizz-grasp.ts';
-import { raidVisualRunnerPosition } from '../../src/platform/babylon/raid/arena/raid-ending-view.ts';
-import { createFlyingShots } from '../../src/platform/babylon/effects/flying-shots.ts';
+import { createDrizzGrasp } from '../../src/platform/browser/babylon/effects/heroes/drizz/drizz-grasp.ts';
+import { raidVisualRunnerPosition } from '../../src/platform/browser/babylon/raid/arena/raid-ending-view.ts';
+import { createFlyingShots } from '../../src/platform/browser/babylon/effects/flying-shots.ts';
 
 function lineup() {
   const match = new RaidMatch(['drizz', 'alice', 'froze', 'jade']);

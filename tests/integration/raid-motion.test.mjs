@@ -12,21 +12,24 @@ import {
   Vector3,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
-import { airJumpTime, ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
+import {
+  ModelMotion,
+  sampleCombatPose,
+} from '../../src/platform/browser/babylon/actors/model-motion.ts';
 import {
   CombatActionPlayback,
   combatTakeSeconds,
-} from '../../src/platform/babylon/actors/combat-action-playback.ts';
+} from '../../src/presentation/actors/combat-action-playback.ts';
 import {
   CombatHeading,
   CombatMotion,
   combatPoseFacing,
-  sampleCombatPose,
-} from '../../src/platform/babylon/actors/combat-motion.ts';
+  airJumpTime,
+} from '../../src/presentation/actors/combat-motion.ts';
 import {
   raidGaitCycle,
   raidGaitMovement,
-} from '../../src/platform/babylon/raid/actors/raid-gait.ts';
+} from '../../src/platform/browser/babylon/raid/actors/raid-gait.ts';
 import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../src/game/raid/raid-match.ts';
 import {
   RAID_FRONT_Z,
@@ -36,7 +39,7 @@ import {
   raidRunnerPositionAfter,
 } from '../../src/game/raid/movement/runner-motion.ts';
 import { raidCameraPose } from '../../src/game/raid/movement/raid-sight.ts';
-import { createRaidJetFuel } from '../../src/platform/babylon/raid/actors/raid-jet-fuel.ts';
+import { createRaidJetFuel } from '../../src/platform/browser/babylon/raid/actors/raid-jet-fuel.ts';
 import { hofTuning } from '../../src/game/heroes/hof/tuning.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
 

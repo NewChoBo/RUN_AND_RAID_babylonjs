@@ -11,6 +11,11 @@
   z-index: 1;
   background: #222e26;
 }
+.survival-field-surface,
+.survival-field-surface canvas {
+  position: absolute;
+  inset: 0;
+}
 .survival-field canvas {
   display: block;
   width: 100%;

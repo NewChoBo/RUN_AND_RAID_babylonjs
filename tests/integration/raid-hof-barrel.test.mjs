@@ -10,9 +10,9 @@ import {
   VertexBuffer,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
-import { ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
-import { bindHofBarrel } from '../../src/platform/babylon/effects/heroes/hof/hof-barrel.ts';
-import { createHofShotEffects } from '../../src/platform/babylon/effects/heroes/hof/hof-shots.ts';
+import { ModelMotion } from '../../src/platform/browser/babylon/actors/model-motion.ts';
+import { bindHofBarrel } from '../../src/platform/browser/babylon/effects/heroes/hof/hof-barrel.ts';
+import { createHofShotEffects } from '../../src/platform/browser/babylon/effects/heroes/hof/hof-shots.ts';
 
 test('three Hof firing forms use independent clocks, latch one muzzle per shot and leave no stale contact', (t) => {
   const engine = new NullEngine();

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidEffectSpace } from '../../src/platform/babylon/raid/raid-effect-space.ts';
+import { raidEffectSpace } from '../../src/platform/browser/babylon/raid/raid-effect-space.ts';
 import { NullEngine, Scene, StandardMaterial, Vector3 } from '@babylonjs/core';
 import {
   RaidMatch,
@@ -8,7 +8,7 @@ import {
   raidRespawnTicks,
   raidRoadTravel,
 } from '../../src/game/raid/raid-match.ts';
-import { createRaidCounterVisual } from '../../src/platform/babylon/raid/arena/raid-counter-visual.ts';
+import { createRaidCounterVisual } from '../../src/platform/browser/babylon/raid/arena/raid-counter-visual.ts';
 import {
   RaidBoss,
   RAID_COUNTERS,
@@ -16,10 +16,10 @@ import {
 } from '../../src/game/raid/arena/raid-boss.ts';
 import { RAID_LIGHTNING } from '../../src/content/raid/arena/boss-lightning.ts';
 import { RAID_LEAP_TICKS } from '../../src/game/raid/raid-rules.ts';
-import { createCombatEffects } from '../../src/platform/babylon/effects/combat-effects.ts';
+import { createCombatEffects } from '../../src/platform/browser/babylon/effects/combat-effects.ts';
 import { HeroPractice } from '../../src/game/survivors/hero-practice.ts';
 import { hofTurretView } from '#game/heroes/hof/hof-turret-view.ts';
-import { createArrowRain } from '../../src/platform/babylon/effects/arrow-rain.ts';
+import { createArrowRain } from '../../src/platform/browser/babylon/effects/arrow-rain.ts';
 
 const createRaidEffects = (scene, hasBladeTrail) =>
   createCombatEffects(scene, { ...raidEffectSpace, hasBladeTrail });

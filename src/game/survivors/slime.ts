@@ -16,7 +16,7 @@ export function slimeSpawn(player: { x: number; z: number }) {
   return boundSurvivalPoint({ x: player.x, z: player.z + (player.z > 48 ? -9 : 9) });
 }
 
-export function slimeAttack(match: CombatMatch, slot: number) {
+export function slimeAttack(match: Pick<CombatMatch, 'actions'>, slot: number) {
   const actions = match.actions;
   for (let index = actions.length - 1; index >= 0; index--) {
     const cue = actions[index]!;

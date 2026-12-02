@@ -1,5 +1,5 @@
 import { raidRunnerHeight, type RaidMatch } from '#game/raid/raid-match.ts';
-import type { openRaidCourse } from '../../../platform/babylon/raid/raid-course.ts';
+import type { openRaidCourse } from '../../../platform/browser/babylon/raid/raid-course.ts';
 
 interface RaidDiagnosticsView {
   started: boolean;

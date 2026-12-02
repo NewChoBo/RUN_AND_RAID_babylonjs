@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidEffectSpace } from '../../src/platform/babylon/raid/raid-effect-space.ts';
+import { raidEffectSpace } from '../../src/platform/browser/babylon/raid/raid-effect-space.ts';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RAID_KO_HEAL_TRAVEL } from '../../src/game/raid/raid-rules.ts';
-import { createRaidHealingEffects } from '../../src/platform/babylon/effects/healing-effects.ts';
+import { createRaidHealingEffects } from '../../src/platform/browser/babylon/effects/healing-effects.ts';
 
 function setup(t) {
   const engine = new NullEngine();

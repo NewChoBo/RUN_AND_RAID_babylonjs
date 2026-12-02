@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { LoadAssetContainerAsync, NullEngine, Scene, Vector3 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
-import { ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
-import { createSwordAfterimage } from '../../src/platform/babylon/effects/sword-afterimage.ts';
+import { ModelMotion } from '../../src/platform/browser/babylon/actors/model-motion.ts';
+import { createSwordAfterimage } from '../../src/platform/browser/babylon/effects/sword-afterimage.ts';
 
 async function blades(t, hero, clip) {
   const engine = new NullEngine();

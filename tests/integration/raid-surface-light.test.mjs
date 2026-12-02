@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AssetContainer, NullEngine, PBRMaterial, Scene, Texture } from '@babylonjs/core';
-import { raidMaterial } from '../../src/platform/babylon/raid/effects/raid-material.ts';
-import { setRaidSurfaceQuality } from '../../src/platform/babylon/raid/arena/raid-surface-light.ts';
-import { applyCharacterFinishes } from '../../src/platform/babylon/actors/character-finishes.ts';
+import { raidMaterial } from '../../src/platform/browser/babylon/raid/effects/raid-material.ts';
+import { setRaidSurfaceQuality } from '../../src/platform/browser/babylon/raid/arena/raid-surface-light.ts';
+import { applyCharacterFinishes } from '../../src/platform/browser/babylon/actors/character-finishes.ts';
 import {
   graphicsQuality,
   graphicsStrength,

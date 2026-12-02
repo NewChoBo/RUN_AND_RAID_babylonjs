@@ -9,8 +9,8 @@ import {
   Vector3,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
-import { createRaidHammerThrow } from '../../src/platform/babylon/effects/heroes/hammer/hammer-throw.ts';
-import { ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
+import { createRaidHammerThrow } from '../../src/platform/browser/babylon/effects/heroes/hammer/hammer-throw.ts';
+import { ModelMotion } from '../../src/platform/browser/babylon/actors/model-motion.ts';
 
 test('each Hammer skin launches its equipped weapon and restores it after contact', async (t) => {
   const engine = new NullEngine();

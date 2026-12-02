@@ -16,9 +16,8 @@ import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { HERO_IDS, PRACTICE_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
 import { outfitCatalog } from '../../src/content/characters/catalogs/battle-outfits.ts';
 import { characterFallbackModel } from '../../src/content/characters/catalogs/character-assets.ts';
-import { equipRaidGear } from '../../src/platform/babylon/raid/actors/raid-equipment.ts';
-import { appearance } from '../../src/platform/babylon/raid/actors/hero-appearance.ts';
-import { raidMaterial } from '../../src/platform/babylon/raid/effects/raid-material.ts';
+import { equipFallbackHero } from '../../src/platform/browser/babylon/actors/hero-equipment.ts';
+import { raidMaterial } from '../../src/platform/browser/babylon/raid/effects/raid-material.ts';
 
 const canvas = globalThis.document.getElementById('view');
 const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, alpha: true }, false);
@@ -88,9 +87,7 @@ function practicePortrait(scene, model, hero) {
   const rig = new TransformNode('portrait rig', scene);
   rig.scaling.setAll(0.8);
   model.meshes[0].parent = rig;
-  const cape = model.meshes.find((m) => m.name.endsWith('_Cape') || m.name.endsWith('_Cloak'));
-  if (cape) cape.material = raidMaterial(scene, hero + ' mantle', appearance[hero].cape, 0.12);
-  equipRaidGear(scene, hero, model.transformNodes, cape ?? rig);
+  equipFallbackHero(model, hero, rig, raidMaterial);
   freezePose(model, 'run', 0);
 }
 

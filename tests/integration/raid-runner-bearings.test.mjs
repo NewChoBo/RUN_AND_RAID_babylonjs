@@ -3,7 +3,7 @@ import test from 'node:test';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { raidRespawnTicks } from '../../src/game/raid/raid-rules.ts';
-import { createAimGuide } from '../../src/platform/babylon/aim/aim-guide.ts';
+import { createAimGuide } from '../../src/platform/browser/babylon/aim/aim-guide.ts';
 import { createRunnerBearings } from '../../src/features/raid/battle/raid-runner-bearings.ts';
 
 function field(t) {

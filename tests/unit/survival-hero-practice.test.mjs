@@ -3,7 +3,8 @@ import test from 'node:test';
 import { HERO_IDS, heroKit } from '#game/heroes/hero-id.ts';
 import { CombatMatch } from '#game/combat/combat-match.ts';
 import { skillAimKind } from '#game/combat/skill-input.ts';
-import { HeroPractice, survivalSkills } from '#game/survivors/hero-practice.ts';
+import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { survivalSkills } from '#game/survivors/practice-session.ts';
 import { slime, slimeAttack } from '#game/survivors/slime.ts';
 import { secondsToTicks } from '#game/session/tick-time.ts';
 

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidEffectSpace } from '../../src/platform/babylon/raid/raid-effect-space.ts';
+import { raidEffectSpace } from '../../src/platform/browser/babylon/raid/raid-effect-space.ts';
 import { NullEngine, Scene, Vector3 } from '@babylonjs/core';
 import {
   RaidMatch,
   raidRunnerHeight,
   raidRunnerPositionAfter,
 } from '../../src/game/raid/raid-match.ts';
-import { createRaidFrozeEffects } from '../../src/platform/babylon/effects/heroes/froze/froze-effects.ts';
+import { createRaidFrozeEffects } from '../../src/platform/browser/babylon/effects/heroes/froze/froze-effects.ts';
 
 function field(t) {
   const engine = new NullEngine();

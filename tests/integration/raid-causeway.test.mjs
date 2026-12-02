@@ -8,9 +8,9 @@ import {
   RAID_REAR_Z,
   raidRoadTravel,
 } from '../../src/game/raid/movement/runner-motion.ts';
-import { createRaidCauseway } from '../../src/platform/babylon/raid/arena/raid-causeway.ts';
-import { raidSunShadowProfile } from '../../src/platform/babylon/raid/arena/raid-shadow-profile.ts';
-import { createSunShadows } from '../../src/platform/babylon/rendering/sun-shadows.ts';
+import { createRaidCauseway } from '../../src/platform/browser/babylon/raid/arena/raid-causeway.ts';
+import { raidSunShadowProfile } from '../../src/platform/browser/babylon/raid/arena/raid-shadow-profile.ts';
+import { createSunShadows } from '../../src/platform/browser/babylon/rendering/sun-shadows.ts';
 import {
   graphicsQuality,
   graphicsStrength,

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AssetContainer, Mesh, MeshBuilder, NullEngine, Scene, TransformNode } from '@babylonjs/core';
-import { equipFallbackHero } from '../../src/platform/babylon/actors/hero-equipment.ts';
-import { placeSourceModel } from '../../src/platform/babylon/actors/source-model-size.ts';
+import { equipFallbackHero } from '../../src/platform/browser/babylon/actors/hero-equipment.ts';
+import { placeSourceModel } from '../../src/platform/browser/babylon/actors/source-model-size.ts';
 import {
   HERO_RIG_SCALE,
   HERO_BODY_SCALE,
-} from '../../src/platform/babylon/actors/hero-appearance.ts';
+} from '../../src/platform/browser/babylon/actors/hero-appearance.ts';
 
 test('the course preserves Player body and equipment dimensions across runners and outfits', (t) => {
   const engine = new NullEngine();

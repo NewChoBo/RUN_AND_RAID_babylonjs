@@ -1,6 +1,6 @@
 import { loadRaidHeroes } from '#game/raid/heroes/hero-catalog.ts';
 import { RaidMatch, type RaidHero } from '#game/raid/raid-match.ts';
-import type { openRaidCourse } from '../../../platform/babylon/raid/raid-course.ts';
+import type { openRaidCourse } from '../../../platform/browser/babylon/raid/raid-course.ts';
 import type { MatchLoadingRoster } from './match-loading-roster.ts';
 
 type RaidCourse = Awaited<ReturnType<typeof openRaidCourse>>;
@@ -29,7 +29,7 @@ export function createRaidCourseLoader(
     const ready = (async () => {
       // A cancelled attempt must release the canvas before creating its replacement.
       await previous?.catch(() => undefined);
-      const { openRaidCourse } = await import('../../../platform/babylon/raid/raid-course.ts');
+      const { openRaidCourse } = await import('../../../platform/browser/babylon/raid/raid-course.ts');
       signal.throwIfAborted();
       const arena = await openRaidCourse(canvas, fpsLimit(), onResize, signal);
       if (signal.aborted) {

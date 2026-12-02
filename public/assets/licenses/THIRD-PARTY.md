@@ -8,6 +8,7 @@
 | Photon Realtime       | Exit Games · [Photon terms](https://www.photonengine.com/terms)    |
 | i18next               | [MIT](i18next-LICENSE.txt)                                         |
 | Svelte                | [MIT](Svelte-LICENSE.md)                                          |
+| Three.js              | [MIT](Three-LICENSE.txt)                                         |
 
 ## 에셋 · Assets
 

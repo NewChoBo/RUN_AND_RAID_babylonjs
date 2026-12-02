@@ -3,7 +3,7 @@ import { resultBannerMs, wreckAfterBannerMs } from '#content/raid/session/match-
 import { millisecondsToTicks } from '#game/session/tick-time.ts';
 import type { RaidReplayPlayer } from '#game/raid/replay/raid-replay-player.ts';
 import type { RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
-import type { openRaidCourse } from '../../../platform/babylon/raid/raid-course.ts';
+import type { openRaidCourse } from '../../../platform/browser/babylon/raid/raid-course.ts';
 import type { createRaidAudio } from '../../../platform/browser/audio/raid-audio.ts';
 import type { createRaidHud } from '../battle/raid-hud.ts';
 import { createReplayControls } from './raid-replay-controls.ts';

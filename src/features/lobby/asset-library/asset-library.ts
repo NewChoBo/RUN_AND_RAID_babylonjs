@@ -1,6 +1,6 @@
 import { t } from '#content/locales/locale.ts';
 import './library.css';
-import { createModelPreview } from '../../../platform/babylon/model-preview-loader.ts';
+import { createModelPreview } from '../../../platform/browser/babylon/model-preview-loader.ts';
 type Entry = {
   id: string;
   path: string;

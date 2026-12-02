@@ -23,22 +23,22 @@ import {
   raidRoadTravel,
   raidRunnerHeight,
 } from '#game/raid/movement/runner-motion.ts';
-import { createRaidBarrier } from '../../../platform/babylon/effects/barrier.ts';
-import { createFlightLights } from '../../../platform/babylon/effects/flight-lights.ts';
-import { counterFx } from '../../../platform/babylon/effects/heroes/froze/fx-tuning.ts';
-import { createFrostBladeOrbit } from '../../../platform/babylon/effects/heroes/froze/frost-blades.ts';
-import { createRaidHealingEffects } from '../../../platform/babylon/effects/healing-effects.ts';
-import { createRaidHitEffects } from '../../../platform/babylon/effects/hit-effects.ts';
-import { raidEffectSpace } from '../../../platform/babylon/raid/raid-effect-space.ts';
+import { createRaidBarrier } from '../../../platform/browser/babylon/effects/barrier.ts';
+import { createFlightLights } from '../../../platform/browser/babylon/effects/flight-lights.ts';
+import { counterFx } from '../../../platform/browser/babylon/effects/heroes/froze/fx-tuning.ts';
+import { createFrostBladeOrbit } from '../../../platform/browser/babylon/effects/heroes/froze/frost-blades.ts';
+import { createRaidHealingEffects } from '../../../platform/browser/babylon/effects/healing-effects.ts';
+import { createRaidHitEffects } from '../../../platform/browser/babylon/effects/hit-effects.ts';
+import { raidEffectSpace } from '../../../platform/browser/babylon/raid/raid-effect-space.ts';
 import {
   createFlameMaterial,
   createIgnitionFx,
-} from '../../../platform/babylon/effects/ignition.ts';
-import { raidLightMaterial } from '../../../platform/babylon/effects/light-sprite.ts';
+} from '../../../platform/browser/babylon/effects/ignition.ts';
+import { raidLightMaterial } from '../../../platform/browser/babylon/effects/light-sprite.ts';
 import {
   createRaidStatusEffects,
   hasRaidStatusLabel,
-} from '../../../platform/babylon/effects/status-effects.ts';
+} from '../../../platform/browser/babylon/effects/status-effects.ts';
 import { createRaidTrainingDummy } from './raid-training-dummy.ts';
 import { createTrainingMistIcons } from './raid-training-mist-icons.ts';
 

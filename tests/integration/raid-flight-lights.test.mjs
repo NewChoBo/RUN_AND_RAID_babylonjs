@@ -1,10 +1,10 @@
 ﻿import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidEffectSpace } from '../../src/platform/babylon/raid/raid-effect-space.ts';
+import { raidEffectSpace } from '../../src/platform/browser/babylon/raid/raid-effect-space.ts';
 import { Mesh, NullEngine, Scene, StandardMaterial, Vector3 } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { createFlyingShots } from '../../src/platform/babylon/effects/flying-shots.ts';
-import { createHofShotEffects } from '../../src/platform/babylon/effects/heroes/hof/hof-shots.ts';
+import { createFlyingShots } from '../../src/platform/browser/babylon/effects/flying-shots.ts';
+import { createHofShotEffects } from '../../src/platform/browser/babylon/effects/heroes/hof/hof-shots.ts';
 
 test('orb and wake track a rearward flight, reuse geometry, and keep just the steady core in reduced motion', (t) => {
   const engine = new NullEngine();

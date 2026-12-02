@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidEffectSpace } from '../../src/platform/babylon/raid/raid-effect-space.ts';
+import { raidEffectSpace } from '../../src/platform/browser/babylon/raid/raid-effect-space.ts';
 import { readFileSync } from 'node:fs';
 import {
   LoadAssetContainerAsync,
@@ -11,8 +11,8 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
 import { RaidMatch, raidRunnerPositionAfter } from '../../src/game/raid/raid-match.ts';
-import { createRaidDashWind } from '../../src/platform/babylon/effects/dash-wind.ts';
-import { ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
+import { createRaidDashWind } from '../../src/platform/browser/babylon/effects/dash-wind.ts';
+import { ModelMotion } from '../../src/platform/browser/babylon/actors/model-motion.ts';
 
 test('wind follows the actual ground dash, disappears on early recast, and reuses its mesh', (t) => {
   const engine = new NullEngine();

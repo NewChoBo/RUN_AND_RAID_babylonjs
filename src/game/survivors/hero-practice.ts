@@ -4,7 +4,7 @@ import { heroDefinition, loadHeroes } from '../heroes/hero-catalog.ts';
 import type { HeroId } from '../heroes/hero-id.ts';
 import { CombatMatch, type CombatView } from '../combat/combat-match.ts';
 import { createCombatRoster } from '../combat/combat-roster.ts';
-import type { Skill, Team } from '../combat/combat-state.ts';
+import type { CombatantView, CombatTarget, Skill, Team } from '../combat/combat-state.ts';
 import { combatantHeight } from '../combat/combatant-height.ts';
 import { canUseCombatSkill } from '../combat/skill-availability.ts';
 import { canPressJump, hasAirJump } from '../raid/movement/air-movement.ts';
@@ -19,21 +19,13 @@ import {
 } from './field-movement.ts';
 import { secondsToTicks } from '../session/tick-time.ts';
 import { slime, slimeSpawn, steerSlime } from './slime.ts';
-
-export const survivalSkills = ['q', 'w', 'e', 'r'] as const;
-export type SurvivalSkill = (typeof survivalSkills)[number];
-
-export interface PracticeInput {
-  move: SurvivalPosition;
-  aim?: SurvivalPosition;
-  target?: SurvivalPosition;
-  jump: boolean | 'hold' | 'release';
-  auto: boolean;
-  shoot: boolean;
-  skill?: SurvivalSkill;
-  skillTarget?: number;
-  repeat?: true;
-}
+import {
+  survivalSkills,
+  type PracticeEncounter,
+  type PracticeInput,
+  type PracticeSession,
+  type PracticeSnapshot,
+} from './practice-session.ts';
 
 const terrain = {
   bound: boundSurvivalPoint,
@@ -50,21 +42,18 @@ const targets = [
   { x: 12, z: 2 },
 ];
 
-export async function createHeroPractice(
-  hero: HeroId,
-  encounter: 'practice' | 'slime' = 'practice',
-) {
+export async function createHeroPractice(hero: HeroId, encounter: PracticeEncounter = 'practice') {
   await loadHeroes([hero, 'rend']);
   return new HeroPractice(hero, encounter);
 }
 
-export class HeroPractice {
+export class HeroPractice implements PracticeSession {
   readonly match: CombatMatch;
   readonly definition;
-  readonly encounter: 'practice' | 'slime';
+  readonly encounter: PracticeEncounter;
   damage = 0;
 
-  constructor(hero: HeroId, encounter: 'practice' | 'slime' = 'practice') {
+  constructor(hero: HeroId, encounter: PracticeEncounter = 'practice') {
     this.encounter = encounter;
     this.definition = heroDefinition(hero);
     const tickRate = SURVIVAL_TICK_RATE;
@@ -156,6 +145,12 @@ export class HeroPractice {
   get combatView(): CombatView {
     return this.match;
   }
+  positionAfter(runner: CombatantView, ticks: number) {
+    return this.match.positionAfter(runner, ticks);
+  }
+  actionTargetPoint(slot: number, target: CombatTarget) {
+    return this.match.actionTargetPoint(slot, target);
+  }
   get action() {
     return activeCombatAction(this.match.actions, 0, this.tick);
   }
@@ -210,7 +205,7 @@ export class HeroPractice {
   }
 
   /** Copy tick data for engine hosts. The Babylon effects view consumes a richer in-process view. */
-  readSnapshot() {
+  readSnapshot(): PracticeSnapshot {
     const { healthChanges, runners, tick } = this.combatView;
     const { action } = this;
     return {

@@ -10,9 +10,9 @@ import {
   Vector3,
   Viewport,
 } from '@babylonjs/core';
-import { hitTarget, nearestTarget } from '../../src/platform/babylon/aim/target-pick.ts';
-import { createAimGuide } from '../../src/platform/babylon/aim/aim-guide.ts';
-import { pickGroundAim } from '../../src/platform/babylon/aim/ground-aim.ts';
+import { hitTarget, nearestTarget } from '../../src/platform/browser/babylon/aim/target-pick.ts';
+import { createAimGuide } from '../../src/platform/browser/babylon/aim/aim-guide.ts';
+import { pickGroundAim } from '../../src/platform/browser/babylon/aim/ground-aim.ts';
 import { RaidMatch, raidRunnerHeight, WAGON } from '../../src/game/raid/raid-match.ts';
 import { RAID_LEAP_TICKS, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { RAID_FRONT_Z } from '../../src/game/raid/movement/runner-motion.ts';
