@@ -18,6 +18,7 @@ const jadeEvents: HeroEvents = {
   },
 };
 export const jade = defineHero({
+  basicDelivery: { kind: 'homing', speed: 60 },
   stats,
   create: () => jadeEvents,
   skills: [

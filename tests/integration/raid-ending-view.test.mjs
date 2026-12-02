@@ -4,6 +4,7 @@ import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RAID_COUNTERS } from '../../src/game/raid/arena/raid-boss.ts';
 import {
+  raidGroundPointAfter,
   raidRunnerHeight,
   raidRunnerPositionAfter,
 } from '../../src/game/raid/movement/runner-motion.ts';
@@ -12,7 +13,7 @@ import {
   raidVisualRunnerPosition,
 } from '../../src/platform/babylon/raid/arena/raid-ending-view.ts';
 import { createRaidHitEffects } from '../../src/features/raid/combat-feedback/raid-hit-effects.ts';
-import { createRaidEffects } from '../../src/platform/babylon/raid/effects/raid-effects.ts';
+import { createCombatEffects } from '../../src/platform/babylon/effects/combat-effects.ts';
 import { raidRespawnTicks } from '../../src/game/raid/raid-rules.ts';
 import { createFlameMaterial } from '../../src/platform/babylon/raid/effects/raid-ignition.ts';
 
@@ -174,7 +175,7 @@ test('a Hammer knocked out before the downswing cannot produce a new slam during
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidEffects(scene);
+  const draw = createCombatEffects(scene, { groundPointAfter: raidGroundPointAfter });
   const match = new RaidMatch('hammer');
   assert.ok(match.cast(0, 0));
   match.step();

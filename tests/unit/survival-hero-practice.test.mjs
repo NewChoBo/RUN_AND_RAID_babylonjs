@@ -51,7 +51,13 @@ test('automatic attacks continue while moving and manual aim restricts the targe
   manual.step({ ...idle, shoot: true, aim: { x: 0, z: -1 } });
   assert.equal(manual.damage, 0);
   manual.step({ ...idle, shoot: true, aim: { x: 0, z: 1 } });
+  assert.equal(manual.damage, 0);
+  const shot = manual.match.homingShots[0];
+  assert.equal(shot.skill, 'basic');
+  assert.equal(shot.impactTick, null);
+  advance(manual, 2);
   assert.ok(manual.damage > 0);
+  assert.equal(shot.impactTick, manual.tick);
 });
 
 test('projectile target selection, charge, piercing and airborne steering use the real kit', () => {
@@ -82,6 +88,50 @@ test('a ground field stays on its selected tile as the caster moves back', () =>
   advance(practice, 61, { ...idle, move: { x: 0, z: -1 } });
   assert.ok(practice.position.z < -10);
   assert.ok(practice.damage > 0);
+});
+
+test('an aerial volley moves on its first tick and returns control at touchdown', () => {
+  const practice = new HeroPractice('longshot');
+  const right = { ...idle, move: { x: 1, z: 0 } };
+  const forward = { ...idle, move: { x: 0, z: 1 } };
+  practice.step({ ...right, skill: 'e' });
+  assert.ok(practice.position.x > 0 && practice.height > 0);
+  const duration = practice.runner.dash.ticks;
+  advance(practice, duration - 2, right);
+  assert.ok(practice.height > 0);
+  const beforeLanding = practice.position;
+  practice.step(forward);
+  assert.ok(practice.position.z > beforeLanding.z);
+  const landed = practice.position;
+  assert.equal(practice.runner.dash, null);
+  assert.equal(practice.height, 0);
+  practice.step(right);
+  assert.ok(practice.position.x > landed.x);
+  assert.ok(Math.abs(practice.position.z - landed.z) < 1e-9);
+});
+
+test('Longshot keeps his selected target during a moving charge, then releases a straight arrow', () => {
+  const practice = new HeroPractice('longshot');
+  const target = practice.match.runners[2];
+  practice.step({ ...idle, skill: 'r', skillTarget: target.slot });
+  const cue = practice.action;
+  assert.equal(cue.trackedTarget, target.slot);
+  advance(practice, 20, { ...idle, move: { x: 1, z: 0 } });
+  target.x = -1;
+  advance(practice, cue.releaseTick - practice.tick);
+  const [arrow] = practice.match.projectiles;
+  const gap = Math.hypot(target.x - arrow.x, target.z - arrow.z);
+  assert.ok(arrow.x > 4);
+  assert.ok(Math.abs(arrow.dx - (target.x - arrow.x) / gap) < 1e-9);
+  assert.ok(Math.abs(arrow.dz - (target.z - arrow.z) / gap) < 1e-9);
+  assert.equal(practice.action, cue);
+  assert.ok(Math.abs(practice.facing - Math.atan2(arrow.dx, arrow.dz)) < 1e-9);
+  advance(practice, 20, { ...idle, move: { x: 1, z: 0 } });
+  assert.ok(
+    practice.match.healthChanges.some(
+      ({ target: slot, skill }) => slot === target.slot && skill === 3,
+    ),
+  );
 });
 
 test('a held jump uses the selected hero’s flight and release resumes the fall', () => {

@@ -55,6 +55,7 @@ function vortex(
 
 function defineAbyss(power: { orb: number; depths: number; voidOrb: number }) {
   return defineHero({
+    basicDelivery: { kind: 'homing', speed: 36 },
     stats,
     create: () => new Abyss(power.depths),
     skills: [

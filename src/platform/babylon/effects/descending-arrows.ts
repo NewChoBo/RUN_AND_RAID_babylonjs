@@ -4,38 +4,46 @@ import { createArrow } from './arrow.ts';
 
 export function createDescendingArrows(
   scene: Scene,
-  flight: number,
-  plantedTicks: number,
   ink: StandardMaterial,
   glow: StandardMaterial,
+  { name = 'descending arrow', wakeSamples = 3 } = {},
 ) {
   const down = Vector3.Down();
-  const wake = createFlightLights(scene, 'descending arrow wake');
+  const vector = new Vector3();
+  const wake = createFlightLights(scene, name + ' wake');
   const arrows: Mesh[] = [];
   let source: Mesh | undefined;
   let count = 0;
   return {
-    draw(age: number, from: Vector3, end: Vector3, impact: Vector3, reducedMotion = false) {
+    draw(
+      age: number,
+      from: Vector3,
+      end: Vector3,
+      { flight, linger }: { flight: number; linger: number },
+      reducedMotion = false,
+      impact = end,
+    ) {
       const planted = age - flight;
-      if (age < 0 || planted >= plantedTicks) return;
+      if (age < 0 || planted >= linger) return;
       source ??= createArrow(scene);
-      const arrow = (arrows[count++] ??= source.clone('descending arrow'));
+      const arrow = (arrows[count++] ??= source.clone(name));
       arrow.setEnabled(true);
       arrow.material = ink;
       const progress = Math.min(1, age / flight);
       Vector3.LerpToRef(from, end, progress, arrow.position);
-      arrow.visibility = planted < 0 ? 1 : 1 - planted / plantedTicks;
+      arrow.visibility = planted < 0 ? 1 : 1 - planted / linger;
+      impact.subtractToRef(from, vector);
       Quaternion.FromUnitVectorsToRef(
         down,
-        impact.subtract(from).normalize(),
+        vector.normalize(),
         (arrow.rotationQuaternion ??= Quaternion.Identity()),
       );
       if (reducedMotion) return;
       if (planted < 0) {
-        for (let i = 1; i <= 3; i++) {
+        for (let i = 1; i <= wakeSamples; i++) {
           if (progress < i * 0.16) break;
-          const point = Vector3.Lerp(from, end, progress - i * 0.16);
-          wake.draw(point.x, point.y, point.z, 0.55 - i * 0.08, 0.65 / i, glow);
+          Vector3.LerpToRef(from, end, progress - i * 0.16, vector);
+          wake.draw(vector.x, vector.y, vector.z, 0.55 - i * 0.08, 0.65 / i, glow);
         }
       } else if (planted < 5) {
         wake.draw(end.x, 0.22, end.z, 0.85 + planted * 0.13, 0.8 * (1 - planted / 5), glow);

@@ -43,7 +43,13 @@ export const longshotSkills = {
   r: {
     kind: 'target',
     range: piercing.reach,
-    attack: { kind: 'projectile', flight: piercing, hit: piercingHit, windupSeconds: 1 },
+    attack: {
+      kind: 'projectile',
+      trackTargetUntilRelease: true,
+      flight: piercing,
+      hit: piercingHit,
+      windupSeconds: 1,
+    },
   },
 } as const satisfies {
   q: ProjectileSkill;

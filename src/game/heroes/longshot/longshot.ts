@@ -35,6 +35,7 @@ class RollingShot {
   }
 }
 export const longshot = defineHero({
+  basicDelivery: { kind: 'homing', speed: 45 },
   stats,
   create: () => new RollingShot(),
   skills: longshotSkills,

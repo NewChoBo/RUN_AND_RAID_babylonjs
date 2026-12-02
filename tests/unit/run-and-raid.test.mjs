@@ -1025,8 +1025,9 @@ test('each runner opens fire as the wagon crosses the radius of their basic atta
       match.step();
     }
     assert.ok(player.basic > 0 && gap() <= metres, hero);
-    const release = match.actions.findLast((a) => a.slot === 0 && a.skill === 'basic').releaseTick;
-    while (match.tick < release) match.step();
+    const cue = match.actions.findLast((a) => a.slot === 0 && a.skill === 'basic');
+    if (cue.projectile) assert.equal(match.damage[0], before, hero);
+    while (match.damage[0] === before && match.tick < cue.tick + 20) match.step();
     assert.equal(match.damage[0] - before, HEROES[hero].basicAttack, hero);
   }
 });
@@ -1598,6 +1599,7 @@ test('free-aim shots ignore a supplied target, accept empty space, and spend coo
     ['longshot', 0],
   ]) {
     const { match, send } = battle(hero);
+    for (const runner of match.runners) runner.basic = 1000;
     for (const payload of [
       {},
       { target: 'wagon' },
@@ -1617,6 +1619,7 @@ test('free-aim shots ignore a supplied target, accept empty space, and spend coo
     advance(match, release);
     assert.equal(match.projectiles.length, hero === 'flare' ? 1 : 7);
     const control = battle(hero).match;
+    for (const runner of control.runners) runner.basic = 1000;
     advance(control, 40);
     advance(match, 40);
     assert.equal(match.projectiles.length, 0);

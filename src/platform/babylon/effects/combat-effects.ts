@@ -5,26 +5,23 @@ import { fullMoon } from '#game/heroes/kaiken/tuning.ts';
 import { heroKit, type HeroKit } from '#game/raid/heroes/hero-id.ts';
 import { raidAttackEffect, type RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
 import type { Team } from '#game/raid/raid-view.ts';
-import { appearance } from '../actors/hero-appearance.ts';
+import { appearance } from '../raid/actors/hero-appearance.ts';
 import { raidProjectileProfile, raidSkill } from '#game/raid/heroes/hero-catalog.ts';
-import { createBladeWave } from './raid-blade-wave.ts';
-import { createHofTurrets } from '../../../../features/raid/characters/hof/raid-hof-turrets.ts';
-import { raidVisualRunnerPosition } from '../arena/raid-ending-view.ts';
-import { createAirArrows } from '../../../../features/raid/characters/longshot/raid-air-arrows.ts';
-import {
-  longshotArrowGlow,
-  longshotArrowPalette,
-} from '../../../../features/raid/characters/longshot/arrow-palette.ts';
-import { createArrowRain } from '../../effects/arrow-rain.ts';
-import { createSwiftDaggerFx } from '../../../../features/raid/characters/swift/raid-swift-dagger.ts';
-import { createIgnitionFx, createFlameMaterial } from './raid-ignition.ts';
-import { createRaidFirePillar } from './raid-fire-pillar.ts';
-import { createFlyingShots } from './raid-flying-shots.ts';
-import { createDrizzGrasp } from '../../../../features/raid/characters/drizz/raid-drizz-grasp.ts';
-import { raidLightMaterial } from './raid-light-sprite.ts';
-import { createRaidDashWind, type DashShoulders } from './raid-dash-wind.ts';
-import { createShadowBlades } from '../../../../features/raid/characters/kali/raid-shadow-blades.ts';
-import { frozeCastColors } from '../../../../features/raid/characters/froze/fx-tuning.ts';
+import { createBladeWave } from '../raid/effects/raid-blade-wave.ts';
+import { createHofTurrets } from '../../../features/raid/characters/hof/raid-hof-turrets.ts';
+import { raidVisualRunnerPosition } from '../raid/arena/raid-ending-view.ts';
+import { createAirArrows } from '../../../features/raid/characters/longshot/raid-air-arrows.ts';
+import { longshotArrowPalette } from '../../../features/raid/characters/longshot/arrow-palette.ts';
+import { createArrowRain } from './arrow-rain.ts';
+import { createSwiftDaggerFx } from '../../../features/raid/characters/swift/raid-swift-dagger.ts';
+import { createIgnitionFx, createFlameMaterial } from '../raid/effects/raid-ignition.ts';
+import { createRaidFirePillar } from '../raid/effects/raid-fire-pillar.ts';
+import { createFlyingShots } from '../raid/effects/raid-flying-shots.ts';
+import { createDrizzGrasp } from '../../../features/raid/characters/drizz/raid-drizz-grasp.ts';
+import { raidLightMaterial } from '../raid/effects/raid-light-sprite.ts';
+import { createRaidDashWind, type DashShoulders } from '../raid/effects/raid-dash-wind.ts';
+import { createShadowBlades } from '../../../features/raid/characters/kali/raid-shadow-blades.ts';
+import { frozeCastColors } from '../../../features/raid/characters/froze/fx-tuning.ts';
 import {
   Color3,
   Constants,
@@ -38,7 +35,6 @@ import {
 } from '@babylonjs/core';
 import {
   raidAimKind,
-  raidGroundPointAfter,
   raidRespawnTicks,
   RAID_LEAP_TICKS,
   type RaidAction,
@@ -49,7 +45,7 @@ import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import {
   attackColors,
   createRaidHitEffects,
-} from '../../../../features/raid/combat-feedback/raid-hit-effects.ts';
+} from '../../../features/raid/combat-feedback/raid-hit-effects.ts';
 
 const isFullMoonSpin = (cue: RaidAction) =>
   cue.hero === 'kaiken' && cue.skill === 2 && cue.phase === 'spin';
@@ -106,11 +102,19 @@ function interruptedBeforeContact(
 }
 
 /** Effects sample match ticks, so pausing, catching up and starting a rematch have no independent timers. */
-export function createRaidEffects(
+interface CombatEffectsOptions {
+  hasBladeTrail?: (hero: RaidHero) => boolean;
+  shoulders?: (hero: RaidHero) => DashShoulders | undefined;
+  groundPointAfter?: (point: RaidPoint, ticks: number) => RaidPoint;
+}
+
+export function createCombatEffects(
   scene: Scene,
-  hasBladeTrail: (hero: RaidHero) => boolean = () => false,
-  shoulders?: (hero: RaidHero) => DashShoulders | undefined,
-  groundPointAfter = raidGroundPointAfter,
+  {
+    hasBladeTrail = () => false,
+    shoulders,
+    groundPointAfter = (point) => point,
+  }: CombatEffectsOptions = {},
 ) {
   const drawDashWind = createRaidDashWind(scene, shoulders);
   const drawDrizzGrasp = createDrizzGrasp(scene);
@@ -125,8 +129,8 @@ export function createRaidEffects(
   hammerGold.emissiveColor = Color3.FromHexString('#ffd17a');
   const materials = new Map<string, { sigil: StandardMaterial; light: StandardMaterial }>();
   const masks = new Map<string, Texture>();
-  function paint(hero: HeroKit, visual: RaidAttackVisual, tint?: string) {
-    const key = hero + '/' + visual + (tint ?? '');
+  function paint(hero: HeroKit, visual: RaidAttackVisual) {
+    const key = hero + '/' + visual;
     const existing = materials.get(key);
     if (existing) return existing;
     const light = new StandardMaterial(hero + ' impact light', scene);
@@ -135,7 +139,7 @@ export function createRaidEffects(
       hero === 'froze' && (visual === 'ice' || visual === 'support')
         ? frozeCastColors[visual]
         : undefined;
-    light.emissiveColor = Color3.FromHexString(tint ?? frostLight ?? attackColors[visual]);
+    light.emissiveColor = Color3.FromHexString(frostLight ?? attackColors[visual]);
     const sigil = light.clone(hero + ' particle ink')!;
     if (frostLight) sigil.alphaMode = Constants.ALPHA_ADD;
     const sprite = appearance[hero].sprite;
@@ -297,18 +301,26 @@ export function createRaidEffects(
         to = groundPointAfter(cue.impactOrigin ?? slamOrigin, afterContact);
       }
       const t = age / lifetime(cue);
-      const arrowRain = hero === 'longshot' && skill === 1;
-      const { sigil, light } = paint(
-        heroKit(hero),
-        cue.visual,
-        arrowRain ? longshotArrowGlow : undefined,
-      );
-      const area = kind === 'field' || kind === 'leap' || kind === 'pulse';
-      const healing = kind === 'ward';
-      const impactTime = impact || delay || area || healing || art.particles === 'heavy' ? 0 : 0.48;
-      const burst = Math.max(0, (t - impactTime) / (1 - impactTime));
       const strength = skill === 3 ? 1.75 : skill === 'basic' ? 0.65 : 1;
       const radius = cue.footprint?.radius ?? strength;
+      if (hero === 'longshot' && skill === 1) {
+        const palette = longshotArrowPalette(scene);
+        ring.material = palette.skill;
+        ring.position.set(to.x, 0.07, to.z);
+        ring.scaling.set(radius, 0.35, radius);
+        ring.visibility = 0.3 * Math.min(1, (1 - t) * 4);
+        ring.setEnabled(true);
+        rain ??= createArrowRain(scene, palette.skill, palette.wake);
+        rain.draw(to, radius, age, cue.fieldTicks ?? lifetime(cue), cue.id, reducedMotion);
+        return;
+      }
+      const { sigil, light } = paint(heroKit(hero), cue.visual);
+      const area = kind === 'field' || kind === 'leap' || kind === 'pulse';
+      const healing = kind === 'ward';
+      const direct = skill === 'basic' || raidSkill(hero, skill).attack.kind === 'direct';
+      const impactTime =
+        impact || delay || area || healing || direct || art.particles === 'heavy' ? 0 : 0.48;
+      const burst = Math.max(0, (t - impactTime) / (1 - impactTime));
       const halfAngle = cue.footprint?.halfAngle;
       if (hero === 'flare' && skill === 3) {
         firePillar ??= createRaidFirePillar(scene, fire);
@@ -334,7 +346,6 @@ export function createRaidEffects(
         return;
       }
       const field = kind === 'field' && skill !== 'basic' ? raidSkill(hero, skill).attack : null;
-      const volley = arrowRain && field?.kind === 'field' ? field.pulse : undefined;
       const ringSize = radius * Math.min(1, 0.18 + burst * 4);
       const fade = Math.min(1, (1 - t) * 4);
       const angle = tau * t;
@@ -398,8 +409,7 @@ export function createRaidEffects(
         sector.setEnabled(true);
       } else sector?.setEnabled(false);
       ring.position.set(to.x, healing ? 0.25 + t * 1.6 : 0.1 + 0.04 * Math.sin(angle), to.z);
-      const rimRadius = volley ? radius : ringSize * fade;
-      ring.scaling.set(rimRadius, 1, rimRadius);
+      ring.scaling.set(ringSize * fade, 1, ringSize * fade);
       flare.setEnabled(true);
       const travel = impactTime ? Math.min(1, t / impactTime) : 1;
       const x = from.x + (to.x - from.x) * travel;
@@ -407,19 +417,6 @@ export function createRaidEffects(
       const y = arrival ? 0.9 + arrival.height : cue.fromY + (cue.toY - cue.fromY) * travel;
       flare.position.set(x, area ? 0.4 : y, z);
       flare.scaling.setAll((0.5 + Math.sin(Math.PI * t) * 1.8) * strength * fade);
-      if (volley) {
-        rain ??= createArrowRain(scene, longshotArrowPalette(scene).skill);
-        rain.draw(
-          to,
-          radius,
-          age,
-          cue.fieldTicks ?? volley.intervalTicks * volley.count,
-          cue.id,
-          reducedMotion,
-        );
-        for (const shard of shards) shard.setEnabled(false);
-        return;
-      }
       for (const [i, shard] of shards.entries()) {
         const a = (tau * i) / shards.length + cue.slot;
         const phase = (age / 15 + i * 0.19) % 1;
@@ -505,7 +502,8 @@ export function createRaidEffects(
           cue.releaseTick !== undefined &&
           !cue.impactOrigin
         ) &&
-        !(cue.hero === 'longshot' && (cue.skill === 2 || cue.skill === 'basic')) &&
+        !cue.projectile &&
+        !(cue.hero === 'longshot' && cue.skill === 2) &&
         !(cue.hero === 'swift' && cue.skill === 2) &&
         !(cue.hero === 'rildin' && cue.skill === 2 && cue.phase === 'dash') &&
         !(

@@ -11,13 +11,14 @@ export interface HofTurretEvent extends Readonly<RaidPoint> {
   readonly tick: number;
 }
 
-/** Frost rounds update their destination until arrival. Other shots capture it at release. */
+/** Traveling rounds update their destination until arrival or cancellation. */
 export interface HofTurretShot extends HofTurretEvent, RaidSoundCue {
   readonly from: Readonly<RaidPoint>;
   readonly target: RaidTarget;
   readonly toY: number;
   readonly overload: boolean;
   readonly impactTick: number;
+  readonly cancelledAt?: number;
 }
 
 export interface HofTurretDetails {

@@ -28,14 +28,14 @@ import { createRaidTeamPings } from '../../../features/raid/ping/raid-team-pings
 import { createRunnerBearings } from '../../../features/raid/battle/raid-runner-bearings.ts';
 import { RAID_RUNNER_SCALE } from './actors/hero-appearance.ts';
 import { createRenderer } from '../rendering/renderer.ts';
-import { observeRaidResolution } from './arena/raid-resolution.ts';
+import { observeBattleResolution } from '../rendering/battle-resolution.ts';
 import { observeGraphicsSettings } from '../../browser/device/battle-settings.ts';
 import { createRaidSunShadows } from './arena/raid-sun-shadows.ts';
 import { createRaidCourseLook } from './arena/raid-course-look.ts';
 import { setRaidSurfaceQuality } from './arena/raid-surface-light.ts';
 import { createRaidCounterVisual } from './arena/raid-counter-visual.ts';
 import { raidImpactCameraLift } from '../../../features/raid/combat-feedback/raid-camera-impact.ts';
-import { createRaidEffects } from './effects/raid-effects.ts';
+import { createCombatEffects } from '../effects/combat-effects.ts';
 import {
   hitRaidTarget,
   nearestRaidTarget,
@@ -61,7 +61,7 @@ import {
   type RaidView,
   type RaidTarget,
 } from '#game/raid/raid-match.ts';
-import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
+import { raidGroundPointAfter, raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 
 /** The lobby can be used before a renderer or animation loop exists. */
 export async function openRaidCourse(
@@ -77,7 +77,7 @@ export async function openRaidCourse(
   try {
     signal.throwIfAborted();
     engine.maxFPS = fpsLimit ?? undefined;
-    observeRaidResolution(canvas, engine);
+    observeBattleResolution(canvas, engine);
     const cancelled = new Promise<never>((_, reject) => {
       abort = () => reject(signal.reason);
       signal.addEventListener('abort', abort, { once: true });
@@ -138,11 +138,11 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   const actors = new Map<RaidHero, ReturnType<typeof createRaidActor>>();
   const activeActors: ReturnType<typeof createRaidActor>[] = [];
   const drawJadeOrb = createRaidJadeOrb(scene);
-  const effects = createRaidEffects(
-    scene,
-    (hero) => actors.get(hero)?.hasBladeTrail ?? false,
-    (hero) => actors.get(hero)?.dashShoulders,
-  );
+  const effects = createCombatEffects(scene, {
+    hasBladeTrail: (hero) => actors.get(hero)?.hasBladeTrail ?? false,
+    shoulders: (hero) => actors.get(hero)?.dashShoulders,
+    groundPointAfter: raidGroundPointAfter,
+  });
   const drawCounter = createRaidCounterVisual(scene);
   const drawTeamPings = createRaidTeamPings(scene);
   const drawQuarryMarks = createQuarryMarks(scene);

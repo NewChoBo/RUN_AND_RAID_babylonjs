@@ -1,9 +1,8 @@
-import type { InstancedMesh, Material, Mesh, Scene } from '@babylonjs/core';
-import { createArrow } from './arrow.ts';
+import { Vector3, type Scene, type StandardMaterial } from '@babylonjs/core';
+import { createDescendingArrows } from './descending-arrows.ts';
 
 const dropCount = 72;
-const lean = 0.22;
-const slope = Math.tan(lean);
+const slope = Math.tan(0.22);
 
 function rainPattern(seed: number) {
   let state = seed >>> 0;
@@ -18,7 +17,7 @@ function rainPattern(seed: number) {
       x: Math.cos(bearing) * radius,
       z: Math.sin(bearing) * radius,
       landing: (index + 1.4 * sample()) / (dropCount + 1),
-      fall: 6 + 4 * sample(),
+      flight: 6 + 4 * sample(),
       height: 4.6 + 2.4 * sample(),
       linger: 2 + 3 * sample(),
     };
@@ -28,16 +27,16 @@ function rainPattern(seed: number) {
 const patterns = Array.from({ length: 12 }, (_, index) => rainPattern(index + 1));
 
 /** The rain is sampled from match time independently of damage pulses. */
-export function createArrowRain(scene: Scene, material: Material) {
-  let source: Mesh | undefined;
-  const meshes: InstancedMesh[] = [];
-
-  function hideFrom(index: number) {
-    for (let i = index; i < meshes.length; i++) meshes[i]!.setEnabled(false);
-  }
+export function createArrowRain(scene: Scene, ink: StandardMaterial, glow: StandardMaterial) {
+  const arrows = createDescendingArrows(scene, ink, glow, {
+    name: 'falling arrow',
+    wakeSamples: 1,
+  });
+  const from = new Vector3();
+  const end = new Vector3();
 
   return {
-    hide: () => hideFrom(0),
+    hide: arrows.end,
     draw(
       center: Readonly<{ x: number; z: number }>,
       radius: number,
@@ -47,34 +46,18 @@ export function createArrowRain(scene: Scene, material: Material) {
       reducedMotion = false,
     ) {
       const pattern = patterns[castId % patterns.length]!;
-      let active = 0;
       for (let i = 0; i < pattern.length; i++) {
         if (reducedMotion && i % 2 === 1) continue;
         const drop = pattern[i]!;
         const sinceLanding = age - (1 + drop.landing * Math.max(0, duration - 2));
-        if (sinceLanding < -drop.fall || sinceLanding >= drop.linger) continue;
-        if (!source) {
-          source = createArrow(scene);
-          source.material = material;
-        }
-        let mesh = meshes[active];
-        if (!mesh) {
-          mesh = source.createInstance('falling arrow');
-          mesh.rotation.x = -lean;
-          mesh.isPickable = false;
-          meshes.push(mesh);
-        }
-        active++;
-        const progress = 1 + Math.min(0, sinceLanding) / drop.fall;
-        const height = drop.height * (1 - progress ** 2);
-        mesh.position.set(
-          center.x + drop.x * radius,
-          0.06 + height,
-          center.z + drop.z * radius - height * slope,
-        );
-        mesh.setEnabled(true);
+        if (sinceLanding < -drop.flight || sinceLanding >= drop.linger) continue;
+        const x = center.x + drop.x * radius;
+        const z = center.z + drop.z * radius;
+        from.set(x, 0.06 + drop.height, z - drop.height * slope);
+        end.set(x, 0.06, z);
+        arrows.draw(sinceLanding + drop.flight, from, end, drop, reducedMotion);
       }
-      hideFrom(active);
+      arrows.end();
     },
   };
 }

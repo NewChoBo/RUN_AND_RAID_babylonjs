@@ -27,10 +27,15 @@ import { measureSkill } from './skill-range.ts';
 import { strikeAlongDash } from './dash-path.ts';
 import { areaRadius, areaTargets, inAttackLane } from './attack-area.ts';
 import { attackArea, attackWindupTicks, type HitRule, type AreaAttack } from './attack-rule.ts';
-import type { ShotDirection } from './projectile-contact.ts';
+import { unitDirection, type ShotDirection } from './projectile-contact.ts';
 import { projectileTargets } from './projectile-targets.ts';
 import { Projectiles } from './projectiles.ts';
-import { HomingShots } from './homing-shots.ts';
+import {
+  TargetedAttacks,
+  type TargetedDelivery,
+  type TargetImpact,
+  type TrackTarget,
+} from './targeted-attacks.ts';
 import { CombatFields } from './combat-fields.ts';
 import {
   deployableActive,
@@ -119,6 +124,8 @@ export interface CombatMatchOptions {
   readonly skillGeometry: (runner: CombatantView) => SkillGeometry;
   readonly terrain?: CombatTerrain;
   readonly smoothAerialLift?: boolean;
+  readonly projectileBasics?: boolean;
+  readonly projectileFlightTicks?: (hero: HeroId, skill: Skill, ticks: number) => number;
   readonly objective?: CombatObjective;
   readonly targets?: readonly CombatTarget[];
   readonly training?: CombatTraining;
@@ -142,6 +149,8 @@ export class CombatMatch {
   readonly #terrain?: CombatTerrain;
   readonly #skillGeometry: readonly SkillGeometry[];
   readonly #smoothAerialLift: boolean;
+  readonly #projectileBasics: boolean;
+  readonly #projectileFlightTicks: NonNullable<CombatMatchOptions['projectileFlightTicks']>;
   readonly #objective?: CombatObjective;
   readonly #respawn: CombatMatchOptions['respawn'];
   readonly #targetSlots: readonly CombatTarget[];
@@ -158,13 +167,15 @@ export class CombatMatch {
   readonly #combatTick: CombatTick<CombatSample, CombatInput>;
   readonly #hits: CombatHitResolution;
   readonly #projectiles = new Projectiles<HeroId, Skill, DamageTarget>();
-  readonly #homingShots = new HomingShots<HeroId, Skill, CombatTarget>();
+  readonly #targeted = new TargetedAttacks<HeroId, Skill | 'basic'>(
+    (caster, target, from) => this.position(this.#runners[caster]!, target, from) ?? null,
+  );
   readonly #timeline: CombatActionTimeline;
   get projectiles() {
     return this.#projectiles.active;
   }
   get homingShots() {
-    return this.#homingShots.shots;
+    return this.#targeted.homingShots;
   }
   get endedProjectiles() {
     return this.#projectiles.ended;
@@ -185,6 +196,8 @@ export class CombatMatch {
     terrain,
     skillGeometry,
     smoothAerialLift = true,
+    projectileBasics = true,
+    projectileFlightTicks = (_hero, _skill, ticks) => ticks,
     objective,
     targets,
     training,
@@ -194,6 +207,8 @@ export class CombatMatch {
     this.#terrain = terrain;
     this.#skillGeometry = roster.runners.map(skillGeometry);
     this.#smoothAerialLift = smoothAerialLift;
+    this.#projectileBasics = projectileBasics;
+    this.#projectileFlightTicks = projectileFlightTicks;
     this.#objective = objective;
     this.#respawn = respawn;
     this.#training = training;
@@ -229,7 +244,7 @@ export class CombatMatch {
       this.#contexts,
       (slot) => this.#heroes[slot]!.events,
       (slot) => {
-        this.#homingShots.loseTarget(slot);
+        this.#targeted.loseTarget(slot);
         this.#timeline.cancelPendingFields(slot, this.tick);
         this.#lastAim[slot] = new LastAim();
         for (const aim of this.#lastAim) aim.forgetTarget(slot);
@@ -417,6 +432,7 @@ export class CombatMatch {
     return {
       self: r,
       rulesVersion: this.rulesVersion,
+      projectileFlightTicks: (skill, ticks) => this.#projectileFlightTicks(r.hero, skill, ticks),
       tickRate: this.tickRate,
       stats: r.stats,
       skillCooldown: (skill) =>
@@ -499,6 +515,15 @@ export class CombatMatch {
       strike: (id, hit, skill, designated, contact) => {
         this.#strike(r, id, r.stats.power * hit.powerScale, skill, designated, hit, contact);
       },
+      deliverAt: ({ target, skill, hit, delivery, designated, track }) =>
+        this.#deliverAt(
+          r,
+          target,
+          skill,
+          delivery,
+          (point) => this.#contexts[r.slot]!.strike(target, hit, skill, designated, point),
+          track,
+        ),
       placeField: (skill, point, radius, pulse) =>
         this.#fields.place(
           r.slot,
@@ -526,13 +551,32 @@ export class CombatMatch {
       finishDash: () => this.#finishDash(r),
       fallFromSkill: () => fallFromRaidSkill(r),
       counter: (skill) => this.#impact(r, skill, 'counter'),
-      fire: (skill, direction, attack) => {
+      fire: (skill, direction, attack, target) => {
         const profile = attack.flight;
-        const cue = this.#timeline.record(this.#contexts[r.slot]!, skill, {
-          x: r.x + direction.dx * profile.reach,
-          z: r.z + direction.dz * profile.reach,
-        });
-        const release = () => this.#projectiles.launch(r, skill, direction, attack, this.tickRate);
+        const trackedTarget = attack.trackTargetUntilRelease ? target : undefined;
+        const point = trackedTarget === undefined ? undefined : this.position(r, trackedTarget);
+        const cue = this.#timeline.record(
+          this.#contexts[r.slot]!,
+          skill,
+          point ?? { x: r.x + direction.dx * profile.reach, z: r.z + direction.dz * profile.reach },
+          undefined,
+          trackedTarget === undefined ? undefined : { trackedTarget },
+        );
+        const track =
+          trackedTarget === undefined
+            ? undefined
+            : () => {
+                const current = this.position(r, trackedTarget);
+                if (!current) return null;
+                const aim = unitDirection(current.x - r.x, current.z - r.z) ?? direction;
+                cue.facing = Math.atan2(aim.dx, aim.dz);
+                return aim;
+              };
+        const release = () => {
+          const aim = track ? track() : direction;
+          if (aim) this.#projectiles.launch(r, skill, aim, attack, this.tickRate);
+          else cue.cancelledAt = this.tick;
+        };
         this.#timeline.scheduleRelease(
           cue,
           this.tick,
@@ -540,6 +584,7 @@ export class CombatMatch {
             projectileReleaseTicks(r.hero, skill, this.rulesVersion, this.tickRate),
           release,
           true,
+          track,
         );
       },
       fireAt: (skill, target, point, attack) => {
@@ -551,20 +596,34 @@ export class CombatMatch {
             projectileReleaseTicks(r.hero, skill, this.rulesVersion, this.tickRate),
           () => {
             if (this.position(r, target))
-              this.#homingShots.launch(
-                r.slot,
-                r.hero,
-                { x: r.x, z: r.z, height: raidRunnerHeight(r) + 1 },
-                this.tick,
-                this.tickRate,
+              this.#deliverAt(
+                r,
                 target,
                 skill,
-                attack,
-                r.hero === 'hammer'
-                  ? ({ x, z, height }) => {
-                      cue.motionImpact = { tick: this.tick, point: { x, z }, height };
-                    }
-                  : undefined,
+                {
+                  kind: 'homing',
+                  speed: attack.speed,
+                  origin: { x: r.x, z: r.z, height: raidRunnerHeight(r) + 1 },
+                  advanceOnLaunch: true,
+                },
+                (contact) => {
+                  if (!contact) return;
+                  if (r.hero === 'hammer' && contact.height !== undefined) {
+                    const { x, z, height } = contact;
+                    cue.motionImpact = { tick: this.tick, point: { x, z }, height };
+                  }
+                  const combat = this.#contexts[r.slot]!;
+                  combat.strike(target, attack.hit, skill, true, contact);
+                  const splash = attack.splash;
+                  if (splash)
+                    for (const id of areaTargets(
+                      combat,
+                      splash.area,
+                      contact,
+                      areaRadius(splash.area, combat),
+                    ))
+                      if (id !== target) combat.strike(id, splash.hit, skill);
+                },
               );
             else cue.cancelledAt = this.tick;
           },
@@ -659,6 +718,24 @@ export class CombatMatch {
     if (isDeploymentTarget(target)) this.#hits.enqueue({ from: r.slot, target, amount });
     else this.#hits.enqueue({ from: r.slot, target, amount, skill, designated, rule, contact });
   }
+  #deliverAt(
+    r: Combatant,
+    target: CombatTarget,
+    skill: Skill | 'basic',
+    delivery: TargetedDelivery,
+    impact: TargetImpact,
+    track?: TrackTarget,
+  ) {
+    this.#targeted.deliver(
+      { caster: r.slot, hero: r.hero, skill },
+      target,
+      this.tick,
+      this.tickRate,
+      delivery,
+      impact,
+      track,
+    );
+  }
   #interruptStunnedCast(r: Combatant) {
     const cast = this.#heroes[r.slot]!.events.interruptCast?.(this.#contexts[r.slot]!);
     const travel = (r.dash ?? r.leap)?.skill;
@@ -670,9 +747,15 @@ export class CombatMatch {
     const desired = { x: point.x, z: point.z };
     const rule = this.#skill(r.hero, skill);
     const directionalDash = isDirectionalDash(rule) ? rule : undefined;
-    const { to, aerialVolley, aerialRoadAnchored, positionAt } =
-      this.#planDash?.(r, skill, desired, ticks) ??
-      planRaidDash(r, desired, ticks, directionalDash ?? {}, this.#terrain);
+    const {
+      to,
+      aerialVolley,
+      aerialFlightOnly,
+      aerialRoadAnchored,
+      positionAt,
+      ticks: duration,
+    } = this.#planDash?.(r, skill, desired, ticks) ??
+    planRaidDash(r, desired, ticks, directionalDash ?? {}, this.#terrain);
     const takeoffHeight = aerialVolley ? raidRunnerHeight(r) : undefined;
     if (aerialVolley) {
       r.jumping = 0;
@@ -696,11 +779,12 @@ export class CombatMatch {
       from: { x: r.x, z: r.z },
       to,
       elapsed: 0,
-      ticks,
+      ticks: duration ?? ticks,
       ...(positionAt && { positionAt }),
       target: options?.target,
       struck,
       aerialVolley,
+      aerialFlightOnly,
       aerialRoadAnchored,
       aerialApexMetres: directionalDash?.aerialApexMetres,
       smoothAerialLift: aerialVolley && this.#smoothAerialLift ? true : undefined,
@@ -812,6 +896,7 @@ export class CombatMatch {
   }
   #autoAttack(r: Combatant, aimYaw?: number) {
     const stats = r.stats;
+    const definition = heroDefinition(r.hero);
     let nearest = heroDefinition(r.hero).basicReach(r, this.tick);
     let target: DamageTarget | undefined;
     let point: CombatPoint | undefined;
@@ -838,13 +923,11 @@ export class CombatMatch {
     r.basic = attack?.cooldown ?? stats.cooldown;
     const basicSpeed =
       raidTicksAtRate(heroDefinition(r.hero).stats.cooldown, this.tickRate) / r.basic;
-    const cue = this.#timeline.record(
-      this.#contexts[r.slot]!,
-      'basic',
-      point,
-      undefined,
-      basicSpeed === 1 ? undefined : { basicSpeed },
-    );
+    const delivery = this.#projectileBasics ? definition.basicDelivery : undefined;
+    const cue = this.#timeline.record(this.#contexts[r.slot]!, 'basic', point, undefined, {
+      ...(basicSpeed !== 1 && { basicSpeed }),
+      ...(delivery && { projectile: true }),
+    });
     const contact =
       r.hero === 'hammer' || r.hero === 'kaiken'
         ? Math.ceil(attackFrameTicks(attackTiming[r.hero].basic, this.tickRate) / basicSpeed)
@@ -859,7 +942,16 @@ export class CombatMatch {
         )
           return;
       }
-      this.#strike(r, target, attack?.amount ?? stats.basicAttack);
+      const damage = attack?.amount ?? stats.basicAttack;
+      this.#deliverAt(
+        r,
+        target,
+        'basic',
+        delivery
+          ? { ...delivery, origin: { x: r.x, z: r.z, height: 1 + raidRunnerHeight(r) } }
+          : { kind: 'instant' },
+        (point) => this.#strike(r, target, damage, undefined, false, undefined, point),
+      );
     });
   }
   #advanceRunnerMovement(previous: CombatSample) {
@@ -952,7 +1044,7 @@ export class CombatMatch {
       const events = this.#heroes[r.slot]!.events;
       const combat = this.#contexts[r.slot]!;
       if (!r.respawn) events.onBeforeHits?.(combat);
-      events.advanceProjectiles?.(combat);
+      this.#targeted.advanceTimed(r.slot, this.tick);
     }
     if (!guided) this.beforeContacts();
   }
@@ -979,29 +1071,22 @@ export class CombatMatch {
       );
   }
   #advanceHomingShots() {
-    this.#homingShots.step(
-      this.tick,
-      (shot, tick) => {
-        const { target } = shot;
-        if (target === this.#objective?.id)
-          return {
-            ...this.#objective.aimPoint(shot, tick),
-            height: this.#objective.aimHeight(tick),
-          };
-        const runner = typeof target === 'number' ? this.#runners[target] : undefined;
-        return runner && !runner.respawn
-          ? { ...raidRunnerPositionAfter(runner, 0), height: raidRunnerHeight(runner) + 1 }
-          : null;
-      },
-      (shot, point, attack) => {
-        const combat = this.#contexts[shot.caster]!;
-        combat.strike(shot.target, attack.hit, shot.skill, true, point);
-        const splash = attack.splash;
-        if (splash)
-          for (const id of areaTargets(combat, splash.area, point, areaRadius(splash.area, combat)))
-            if (id !== shot.target) combat.strike(id, splash.hit, shot.skill);
-      },
-    );
+    this.#targeted.advanceHoming(this.tick, (shot, tick) => {
+      const { target } = shot;
+      if (target === this.#objective?.id)
+        return {
+          ...this.#objective.aimPoint(shot, tick),
+          height: this.#objective.aimHeight(tick),
+        };
+      if (isDeploymentTarget(target)) {
+        const item = this.#deployable(target);
+        return item && deployableActive(item, tick) ? { x: item.x, z: item.z, height: 1 } : null;
+      }
+      const runner = typeof target === 'number' ? this.#runners[target] : undefined;
+      return runner && !runner.respawn
+        ? { ...raidRunnerPositionAfter(runner, 0), height: raidRunnerHeight(runner) + 1 }
+        : null;
+    });
   }
   #recordTrainingDamage() {
     if (this.#training) {

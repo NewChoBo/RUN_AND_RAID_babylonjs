@@ -215,13 +215,21 @@ test('three independent Hof installations fire from range, apply frost on arriva
   assert.ok(shots.every((s) => s.toY === 1 + raidRunnerHeight(enemy) && s.toY > 1));
   assert.deepEqual(
     m.healthChanges.filter((h) => h.tick === 36 && h.from === r.slot).map((h) => h.visual),
-    ['physical', 'lightning'],
+    ['lightning'],
   );
   assert.equal(enemy.slows.length, 0);
   assert.ok(shots[1].impactTick > 36);
-  advance(m, shots[1].impactTick - m.tick);
+  assert.ok(shots[0].impactTick > 36);
+  advance(m, Math.max(shots[0].impactTick, shots[1].impactTick) - m.tick);
   assert.ok(
-    m.healthChanges.some((h) => h.tick === m.tick && h.from === r.slot && h.visual === 'ice'),
+    m.healthChanges.some(
+      (h) => h.tick === shots[0].impactTick && h.from === r.slot && h.visual === 'physical',
+    ),
+  );
+  assert.ok(
+    m.healthChanges.some(
+      (h) => h.tick === shots[1].impactTick && h.from === r.slot && h.visual === 'ice',
+    ),
   );
   assert.equal(enemy.slows[0].percent, 15);
   advance(m, 125 - m.tick);
@@ -394,6 +402,9 @@ test('enemy projectiles, area attacks and basics damage a turret without crediti
   turret.vitals.hp = enemy.stats.basicAttack;
   enemy.basic = 0;
   m.step();
+  assert.equal(turret.vitals.hp, enemy.stats.basicAttack);
+  while (m.homingShots.some((shot) => shot.target === turret.targetId && shot.impactTick === null))
+    m.step();
   assert.equal(turret.vitals.hp, 0);
   assert.equal(hofTurretView(owner.heroView).turrets.length, 0);
   assert.equal(enemy.kills, 0);
@@ -415,8 +426,8 @@ test('each turret hits its own wagon contact and a completed shot survives repla
   advance(m, 36);
   const shots = [...hofTurretView(owner.heroView).turretShots];
   assert.equal(shots.length, 3);
-  assert.equal(m.healthChanges.filter((h) => h.from === owner.slot && h.tick === 36).length, 2);
-  advance(m, shots[1].impactTick - m.tick);
+  assert.equal(m.healthChanges.filter((h) => h.from === owner.slot && h.tick === 36).length, 1);
+  advance(m, Math.max(...shots.map((shot) => shot.impactTick)) - m.tick);
   for (const [i, s] of shots.entries()) {
     assert.equal(s.slot, i);
     assert.equal(s.turretId, hofTurretView(owner.heroView).turrets[i].id);

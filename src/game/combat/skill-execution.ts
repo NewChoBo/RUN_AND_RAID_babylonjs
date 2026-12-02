@@ -29,7 +29,13 @@ export function triggerAttack(
   ) {
     const point = combat.position(target, center);
     if (point && planarDistance(center, point) <= attack.contactRange)
-      combat.strike(target, attack.hit, skill, true);
+      combat.deliverAt({
+        target,
+        hit: attack.hit,
+        skill,
+        delivery: { kind: 'instant' },
+        designated: true,
+      });
   }
 }
 // The registered attack drives both prediction and execution, including for a customized factory skill.
@@ -65,10 +71,16 @@ export function applySkill<S>(
       }
       const attack = rule.attack;
       if (attack.kind === 'projectile' && cast.direction)
-        combat.fire(cast.skill, cast.direction, attack);
+        combat.fire(cast.skill, cast.direction, attack, cast.target);
       else if (attack.kind === 'homing') combat.fireAt(cast.skill, cast.target, cast.point, attack);
       else if (attack.kind === 'direct' && attack.on === 'cast') {
-        combat.strike(cast.target, attack.hit, cast.skill, true);
+        combat.deliverAt({
+          target: cast.target,
+          hit: attack.hit,
+          skill: cast.skill,
+          delivery: { kind: 'instant' },
+          designated: true,
+        });
         if (attack.splash) {
           for (const id of areaTargets(combat, attack.splash.area, cast.point, cast.radius))
             if (id !== cast.target && combat.canTarget(id))

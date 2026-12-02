@@ -1,9 +1,14 @@
 import type { PawnPosition } from '../pawn/pawn.ts';
-import type { HomingAttack } from './attack-rule.ts';
 import type { CombatTargetId } from './combat-target.ts';
 
 export interface FlightPoint extends PawnPosition {
   height: number;
+}
+
+export interface HomingFlight {
+  readonly origin: FlightPoint;
+  readonly speed: number;
+  readonly advanceOnLaunch?: true;
 }
 
 interface HomingShot<Hero, Skill, Target> extends FlightPoint {
@@ -13,13 +18,12 @@ interface HomingShot<Hero, Skill, Target> extends FlightPoint {
   readonly launchTick: number;
   readonly previous: FlightPoint;
   readonly metersPerTick: number;
-  readonly attack: HomingAttack;
   readonly skill: Skill;
   impactTick: number | null;
 }
 
 export type HomingShotView<Hero, Skill, Target> = Readonly<
-  Omit<HomingShot<Hero, Skill, Target>, 'attack' | 'previous'>
+  Omit<HomingShot<Hero, Skill, Target>, 'previous'>
 > & {
   readonly previous: Readonly<FlightPoint>;
 };
@@ -60,37 +64,34 @@ export function projectHomingShot<Hero, Skill, Target>(
 
 export class HomingShots<Hero, Skill, Target extends CombatTargetId> {
   #shots: HomingShot<Hero, Skill, Target>[] = [];
-  readonly #contacts = new WeakMap<HomingShot<Hero, Skill, Target>, (point: FlightPoint) => void>();
+  readonly #delivery = new WeakMap<
+    HomingShot<Hero, Skill, Target>,
+    { readonly advanceOnLaunch?: true; readonly impact: (point: FlightPoint) => void }
+  >();
 
   get shots(): readonly HomingShotView<Hero, Skill, Target>[] {
     return this.#shots;
   }
 
   launch(
-    caster: number,
-    hero: Hero,
-    origin: FlightPoint,
+    source: { readonly caster: number; readonly hero: Hero; readonly skill: Skill },
+    target: Target,
     tick: number,
     tickRate: number,
-    target: Target,
-    skill: Skill,
-    attack: HomingAttack,
-    onImpact?: (point: FlightPoint) => void,
+    { origin, speed, advanceOnLaunch }: HomingFlight,
+    impact: (point: FlightPoint) => void,
   ) {
     const shot: HomingShot<Hero, Skill, Target> = {
       ...origin,
       previous: { ...origin },
-      caster,
-      hero,
+      ...source,
       target,
-      skill,
-      attack,
-      metersPerTick: attack.speed / tickRate,
+      metersPerTick: speed / tickRate,
       launchTick: tick,
       impactTick: null,
     };
     this.#shots.push(shot);
-    if (onImpact) this.#contacts.set(shot, onImpact);
+    this.#delivery.set(shot, { advanceOnLaunch, impact });
   }
 
   loseTarget(slot: Target) {
@@ -100,15 +101,12 @@ export class HomingShots<Hero, Skill, Target extends CombatTargetId> {
   step(
     tick: number,
     aimPoint: (shot: HomingShotView<Hero, Skill, Target>, tick: number) => FlightPoint | null,
-    impact: (
-      shot: HomingShotView<Hero, Skill, Target>,
-      point: FlightPoint,
-      attack: HomingAttack,
-    ) => void,
   ) {
     if (!this.#shots.length) return;
     this.#shots = this.#shots.filter((shot) => {
       if (shot.impactTick !== null) return false;
+      const delivery = this.#delivery.get(shot)!;
+      if (!delivery.advanceOnLaunch && shot.launchTick === tick) return true;
       const aim = aimPoint(shot, tick);
       if (!aim) return false;
       const { position, arrived } = flightStep(shot, aim, 1);
@@ -120,8 +118,7 @@ export class HomingShots<Hero, Skill, Target extends CombatTargetId> {
       shot.height = position.height;
       if (arrived) {
         shot.impactTick = tick;
-        this.#contacts.get(shot)?.(position);
-        impact(shot, position, shot.attack);
+        delivery.impact(position);
       }
       return true;
     });

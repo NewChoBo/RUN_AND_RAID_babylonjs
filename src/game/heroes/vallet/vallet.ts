@@ -61,6 +61,7 @@ const explosiveRound: HomingAttack = {
   hit: { powerScale: 2 },
 };
 export const vallet = defineHero({
+  basicDelivery: { kind: 'homing', speed: 90 },
   stats: { ...chartStats.vallet, power: 10, radius: 3.8 },
   create: () => new Vallet(),
   skills: [

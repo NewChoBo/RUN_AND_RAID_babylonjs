@@ -30,6 +30,7 @@ interface ScheduledRelease {
   cue: RaidActionCue;
   afterHits: boolean;
   release: () => void;
+  track?: () => void;
 }
 const releaseSoundKeys = { basic: 'basic', 0: 'q', 1: 'w', 2: 'e', 3: 'r' } as const;
 
@@ -93,7 +94,16 @@ export class CombatActionTimeline {
     skill: RaidAction['skill'],
     point: RaidPoint,
     phase?: RaidAction['phase'],
-    detail?: Pick<RaidAction, 'lines' | 'comboStep' | 'basicSpeed' | 'facing' | 'motionImpact'>,
+    detail?: Pick<
+      RaidAction,
+      | 'lines'
+      | 'comboStep'
+      | 'basicSpeed'
+      | 'facing'
+      | 'motionImpact'
+      | 'projectile'
+      | 'trackedTarget'
+    >,
   ) {
     const r = combat.self;
     const tick = combat.tick();
@@ -169,6 +179,7 @@ export class CombatActionTimeline {
     ticks: number,
     release: () => void,
     afterHits = false,
+    track?: () => void,
   ) {
     if (!ticks) {
       release();
@@ -176,7 +187,7 @@ export class CombatActionTimeline {
     }
     cue.releaseTick = tick + ticks;
     cue.sound.tick = cue.releaseTick;
-    this.#charging.set(cue.slot, { cue, release, afterHits });
+    this.#charging.set(cue.slot, { cue, release, afterHits, track });
   }
   releaseDue(tick: number, afterHits: boolean) {
     for (const [slot, pending] of this.#charging) {
@@ -186,7 +197,7 @@ export class CombatActionTimeline {
       else if (pending.cue.releaseTick! <= tick) {
         this.#charging.delete(slot);
         pending.release();
-      }
+      } else pending.track?.();
     }
   }
 }

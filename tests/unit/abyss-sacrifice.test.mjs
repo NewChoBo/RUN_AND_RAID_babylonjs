@@ -36,6 +36,8 @@ test('Sacrifice checks a 5m inclusive radius at spell impact before barriers and
     Object.assign(target, { x: 0, z: 3 });
     caster.basic = 0;
     match.step();
+    assert.equal(target.hp, afterSpell);
+    advance(match, 4);
     assert.equal(
       afterSpell - target.hp,
       raidChampionDamage(target.hero, 'unconfirmed', HEROES.abyss.basicAttack),

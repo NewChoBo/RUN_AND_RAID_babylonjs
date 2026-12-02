@@ -12,7 +12,7 @@ import {
   Vector3,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
-import { ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
+import { airJumpTime, ModelMotion } from '../../src/platform/babylon/actors/model-motion.ts';
 import { RaidActionPlayback } from '../../src/platform/babylon/raid/actors/raid-action-playback.ts';
 import { raidGaitCycle } from '../../src/platform/babylon/raid/actors/raid-gait.ts';
 import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../src/game/raid/raid-match.ts';
@@ -25,8 +25,46 @@ import {
 import { raidCameraPose } from '../../src/game/raid/movement/raid-sight.ts';
 import { createRaidJetFuel } from '../../src/platform/babylon/raid/actors/raid-jet-fuel.ts';
 import { hofTuning } from '../../src/game/heroes/hof/tuning.ts';
+import { HeroPractice } from '#game/survivors/hero-practice.ts';
 
 const JET_CAPACITY = hofTuning.jet.capacity;
+
+test('Longshot uses the authored jump pose on takeoff and a distinct pose on the airborne jump', async (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const url = new URL(
+    '../../public/assets/raid/characters/longshot/models/longshot-default.glb',
+    import.meta.url,
+  );
+  const model = await LoadAssetContainerAsync(new Uint8Array(readFileSync(url)), scene, {
+    pluginExtension: '.glb',
+    pluginOptions: { gltf: { animationStartMode: 0, skipMaterials: true } },
+  });
+  const motion = new ModelMotion(model.animationGroups, ['jump', 'airJump']);
+  const practice = new HeroPractice('longshot');
+  const { tickRate } = practice.match;
+  const input = { move: { x: 0, z: 0 }, auto: false, shoot: false };
+  const legs = model.transformNodes.filter((node) => /^Bip001 [LR] (Thigh|Calf)$/.test(node.name));
+  assert.equal(legs.length, 4);
+
+  const jumpTime = () => airJumpTime(motion, practice.runner.air, tickRate, 0.5);
+  practice.step({ ...input, jump: true });
+  assert.equal(jumpTime(), undefined);
+  for (let i = 0; i < 7; i++) practice.step({ ...input, jump: false });
+  motion.once('jump', 8.5 / tickRate, 0.1);
+  const takeoff = legs.map((leg) => leg.rotationQuaternion.clone());
+
+  practice.step({ ...input, jump: true });
+  assert.equal(jumpTime(), 1.5 / tickRate);
+  for (let i = 0; i < 7; i++) practice.step({ ...input, jump: false });
+  assert.equal(jumpTime(), 8.5 / tickRate);
+  motion.once('airJump', jumpTime(), 0.1);
+  assert.ok(legs.some((leg, i) => Math.abs(leg.rotationQuaternion.dot(takeoff[i])) < 0.999));
+
+  for (let i = 0; i < 40; i++) practice.step({ ...input, jump: false });
+  assert.equal(jumpTime(), undefined);
+});
 
 test('Hof jet fuel tracks the health bar and drains toward its left edge', (t) => {
   const engine = new NullEngine();

@@ -19,7 +19,7 @@ import { arenaTexture } from '#content/raid/catalogs/texture-url.ts';
 import { SURVIVAL_FIELD_SIZE, type SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { raidActionTicks } from '#game/raid/movement/raid-facing.ts';
-import { createRaidEffects } from '../raid/effects/raid-effects.ts';
+import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createRaidFrozeEffects } from '../../../features/raid/characters/froze/raid-froze-effects.ts';
 import { createRaidAimGuide } from '../../../features/raid/aim/raid-aim-guide.ts';
 import { pickRaidGroundAim } from '../../../features/raid/aim/raid-ground-aim.ts';
@@ -27,12 +27,13 @@ import {
   nearestRaidTarget,
   type RaidTargetBody,
 } from '../../../features/raid/aim/raid-target-pick.ts';
-import { ModelMotion } from '../actors/model-motion.ts';
+import { airJumpTime, ModelMotion } from '../actors/model-motion.ts';
 import { RAID_RIG_SCALE, RAID_RUNNER_SCALE } from '../raid/actors/hero-appearance.ts';
 import { heroModelSource } from '../raid/actors/hero-model-source.ts';
 import { applyRaidCharacterFinishes } from '../raid/actors/raid-character-finishes.ts';
 import { placeSourceModel } from '../raid/actors/source-model-size.ts';
 import { createRenderer } from '../rendering/renderer.ts';
+import { observeBattleResolution } from '../rendering/battle-resolution.ts';
 
 const cameraOffset = new Vector3(-7, 13, -11);
 const forward = new Vector3(-cameraOffset.x, 0, -cameraOffset.z).normalize();
@@ -108,6 +109,10 @@ export async function createSurvivalView(
   signal.addEventListener('abort', dispose, { once: true });
   try {
     signal.throwIfAborted();
+    observeBattleResolution(canvas, engine);
+    // The field uses its own aim rays and target picker.
+    scene.preventDefaultOnPointerDown = false;
+    scene.skipPointerMovePicking = scene.skipPointerDownPicking = scene.skipPointerUpPicking = true;
     scene.clearColor = new Color4(0.13, 0.18, 0.15, 1);
     const camera = new FreeCamera('field camera', cameraOffset.clone(), scene);
     camera.fov = 0.68;
@@ -141,6 +146,7 @@ export async function createSurvivalView(
       'bolt',
       'field',
       'fury',
+      ...(model.animationGroups.some((group) => group.name === 'airJump') ? ['airJump'] : []),
     ]);
     const shadow = MeshBuilder.CreateDisc('runner shadow', { radius: 0.56 }, scene);
     shadow.rotation.x = Math.PI / 2;
@@ -162,7 +168,7 @@ export async function createSurvivalView(
     const targets: Mesh[] = [];
     const stands: Mesh[] = [];
     const targetBodies: RaidTargetBody[] = [{ target: 0, meshes: model.meshes }];
-    const effects = createRaidEffects(scene, undefined, undefined, (point) => point);
+    const effects = createCombatEffects(scene);
     const ice = createRaidFrozeEffects(scene);
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const castingClips = ['pulse', 'bolt', 'field', 'fury'] as const;
@@ -191,24 +197,28 @@ export async function createSurvivalView(
       height: number,
       seconds: number,
       dt: number,
+      subtick: number,
     ) {
       rig.position.set(position.x, height, position.z);
       shadow.position.set(position.x, 0.015, position.z);
       rig.rotation.y = practice.facing;
       const moving = Boolean(delta.x || delta.z);
       const action = practice.action;
-      const dash = practice.runner.dash;
+      const { air, dash, tickRate } = practice.runner;
+      const airJump = airJumpTime(motion, air, tickRate, subtick);
       if (dash) {
-        motion.seek(castingClips[dash.skill], dash.elapsed / dash.ticks, dt);
+        motion.seek(castingClips[dash.skill], (dash.elapsed + subtick) / dash.ticks, dt);
+      } else if (airJump !== undefined && (!action || action.skill === 'basic')) {
+        motion.once('airJump', airJump, dt);
       } else if (action && practice.tick - action.tick < raidActionTicks(action)) {
         motion.once(
           action.skill === 'basic' ? 'basic' : castingClips[action.skill],
-          (practice.tick - action.tick) / practice.match.tickRate,
+          (practice.tick + subtick - action.tick) / tickRate,
           dt,
         );
         if (moving && height === 0) motion.gait('run', seconds, dt, undefined, true);
       } else if (height > 0) {
-        motion.once('jump', (practice.tick - practice.jumpTick) / practice.match.tickRate, dt);
+        motion.once('jump', (practice.tick + subtick - practice.jumpTick) / tickRate, dt);
       } else if (moving) {
         motion.loop(source.loop ?? 'run', seconds, dt);
       } else motion.loop('idle', seconds, dt);
@@ -240,8 +250,8 @@ export async function createSurvivalView(
           ? hit
           : bullseye;
       }
-      effects(practice.match, 0, [source.outfitId], 0, reducedMotion.matches);
-      ice(practice.match, practice.match.runners, 0, 0, reducedMotion.matches);
+      effects(practice.match, subtick, [source.outfitId], 0, reducedMotion.matches);
+      ice(practice.match, practice.match.runners, subtick, 0, reducedMotion.matches);
       target.set(position.x, size.y * rig.scaling.y * 0.42, position.z);
       target.addToRef(cameraOffset, camera.position);
       camera.setTarget(target);
@@ -271,7 +281,6 @@ export async function createSurvivalView(
         caster: SurvivalPosition,
         range: number,
       ) => pickRaidGroundAim(camera, canvas.getBoundingClientRect(), cursor, caster, range),
-      resize: () => engine.resize(),
       start: (render: () => void) => engine.runRenderLoop(render),
     };
   } catch (error) {

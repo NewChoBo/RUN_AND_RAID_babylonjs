@@ -35,6 +35,7 @@ class Freesia implements HeroEvents {
   }
 }
 export const freesia = defineHero({
+  basicDelivery: { kind: 'homing', speed: 45 },
   stats: freesiaStats,
   create: () => new Freesia(),
   skills: {

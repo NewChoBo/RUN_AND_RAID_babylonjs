@@ -101,7 +101,7 @@ export function createHofShotEffects(scene: Scene) {
     },
     shot(shot: HofTurretShot, age: number, origin: () => Vector3) {
       const flight = shot.impactTick - shot.tick;
-      if (age < 0 || age >= Math.max(5, flight)) return;
+      if (age < 0 || age >= Math.max(5, flight) || clock >= (shot.cancelledAt ?? Infinity)) return;
       let from = origins.get(shot);
       if (!from) {
         from = origin();
@@ -123,7 +123,7 @@ export function createHofShotEffects(scene: Scene) {
       if (shot.slot === 2) return;
       const distance = Vector3.Distance(from, to);
       if (distance < 0.01) return;
-      const duration = shot.slot === 0 ? Math.max(2, Math.min(5, distance / 2.8)) : flight;
+      const duration = flight || Math.max(2, Math.min(5, distance / 2.8));
       if (age >= duration) return;
       const travel = age / duration;
       Vector3.LerpToRef(from, to, travel, leading);

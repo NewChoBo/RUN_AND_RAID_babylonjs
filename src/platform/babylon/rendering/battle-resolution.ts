@@ -1,9 +1,8 @@
 import type { AbstractEngine } from '@babylonjs/core';
-import { graphicsQuality } from '../../../browser/device/battle-settings.ts';
+import { graphicsQuality } from '../../browser/device/battle-settings.ts';
 
-/** The chase scene renders directly to the canvas. Keep its aspect and CSS-space picking
- * in sync when the viewport resizes or moves to a display with a different density. */
-export function observeRaidResolution(canvas: HTMLCanvasElement, engine: AbstractEngine) {
+/** Keep the render buffer and CSS-space picking in sync as the viewport or quality changes. */
+export function observeBattleResolution(canvas: HTMLCanvasElement, engine: AbstractEngine) {
   let quality = graphicsQuality();
   function resize() {
     const area = canvas.clientWidth * canvas.clientHeight;

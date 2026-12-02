@@ -1,4 +1,9 @@
 import { clamp } from '../../shared/math.ts';
 
-/** Horizontal travel starts after takeoff and finishes before the recovery pose. */
-export const aerialTravelFraction = (ticks: number) => clamp((ticks - 3) / 33, 0, 1);
+export const AERIAL_LANDING_TICK = 36;
+const takeoffTicks = 3;
+
+/** Road travel includes a short takeoff pose. */
+export function aerialTravelFraction(ticks: number) {
+  return clamp((ticks - takeoffTicks) / (AERIAL_LANDING_TICK - takeoffTicks), 0, 1);
+}

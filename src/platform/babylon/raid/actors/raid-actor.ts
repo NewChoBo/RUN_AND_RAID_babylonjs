@@ -37,7 +37,7 @@ import {
   createRaidBarrier,
   raidBarrierDiameter,
 } from '../../../../features/raid/combat-feedback/raid-barrier.ts';
-import { ModelMotion } from '../../actors/model-motion.ts';
+import { airJumpTime, ModelMotion } from '../../actors/model-motion.ts';
 import {
   raidActiveAction,
   raidActionFacing,
@@ -443,6 +443,7 @@ export function createRaidActor(
         legsOnly,
       );
     }
+    const airJump = airJumpTime(motion, r.air, r.tickRate, subtick);
     let swing: WeaponSwing | undefined;
     if (groundedStun) {
       if (endingSeconds === undefined) drawGait();
@@ -475,13 +476,8 @@ export function createRaidActor(
         dt,
       );
       swing = r.spin;
-    } else if (
-      r.air &&
-      (!pose || pose.cue.skill === 'basic') &&
-      r.air.second &&
-      motion?.has('airJump')
-    ) {
-      motion.once('airJump', (r.air.elapsed + subtick) / RAID_HZ, dt);
+    } else if (airJump !== undefined && (!pose || pose.cue.skill === 'basic')) {
+      motion?.once('airJump', airJump, dt);
     } else if (
       r.air &&
       (!pose || pose.cue.skill === 'basic') &&

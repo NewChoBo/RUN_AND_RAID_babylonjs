@@ -1,5 +1,6 @@
 import { RaidMatch, standardAspect } from '../raid-match.ts';
 import { loadRaidHeroes } from '../heroes/hero-catalog.ts';
+import { heroKit } from '../../heroes/hero-id.ts';
 import { RaidSimulation } from '../session/raid-simulation.ts';
 import { isRaidReplayTape, RAID_LEGACY_REPLAY_HZ, type RaidReplayTape } from './raid-replay.ts';
 import { planLegacyRaidDash } from './raid-replay-dash.ts';
@@ -29,6 +30,11 @@ export class RaidReplayPlayer {
       new RaidMatch(heroes, () => this.#aspect, loadouts, undefined, version, {
         tickRate: this.#recordedTickRate,
         planDash: version <= 66 ? planLegacyRaidDash : undefined,
+        ...(version <= 67 && {
+          projectileBasics: false,
+          projectileFlightTicks: (hero, slot, ticks) =>
+            heroKit(hero) === 'hof' && slot === 0 ? 0 : ticks,
+        }),
       }),
       new Set(humanSlots),
     );

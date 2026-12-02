@@ -6,6 +6,7 @@ import {
   type AnimationGroup,
 } from '@babylonjs/core';
 import { characterAnimationId } from '#content/raid/catalogs/character-assets.ts';
+import type { AirMovement } from '#game/pawn/movement/air-movement.ts';
 
 type Track =
   | { rotation: true; animation: Animation; value: Quaternion; previous: Quaternion }
@@ -134,4 +135,14 @@ export class ModelMotion {
       }
     }
   }
+}
+
+/** The airborne jump starts its own clip on the tick of the accepted jump. */
+export function airJumpTime(
+  motion: ModelMotion | undefined,
+  air: Readonly<AirMovement> | null,
+  tickRate: number,
+  subtick: number,
+) {
+  if (air?.second && motion?.has('airJump')) return (air.elapsed + subtick) / tickRate;
 }

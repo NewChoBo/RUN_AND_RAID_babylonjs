@@ -12,7 +12,10 @@ import {
 import { heroKit, type HeroKit } from '#game/raid/heroes/hero-id.ts';
 import type { Skill } from '#game/raid/raid-view.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
-import { raidHomingShotPosition } from '#game/raid/combat/projectiles/raid-homing-shots.ts';
+import {
+  raidHomingAimPoint,
+  raidHomingShotPosition,
+} from '#game/raid/combat/projectiles/raid-homing-shots.ts';
 import { appearance } from '../actors/hero-appearance.ts';
 import { createArrow } from '../../effects/arrow.ts';
 import { createFlyingBlade } from './raid-blade-wave.ts';
@@ -21,7 +24,7 @@ import { createDrizzMist } from '../../../../features/raid/characters/drizz/raid
 import { longshotArrowPalette } from '../../../../features/raid/characters/longshot/arrow-palette.ts';
 import { createFlightLights } from './raid-flight-lights.ts';
 import { raidLightMaterial } from './raid-light-sprite.ts';
-import { raidMaterial } from './raid-material.ts';
+import { raidColors, raidMaterial } from './raid-material.ts';
 
 // The original skill icons show a dark sphere with a violet rim and a hot orange fireball.
 function orbMaterial(scene: Scene, name: string, rim: string, center: string) {
@@ -42,11 +45,13 @@ export function createFlyingShots(
 ) {
   const bodies: Mesh[] = [],
     arrows: Mesh[] = [],
-    basics: Mesh[] = [];
+    basics: Mesh[] = [],
+    basicRounds: Mesh[] = [];
   const lights = createFlightLights(scene, 'orb flight light');
   const arrowWake = createFlightLights(scene, 'Longshot arrow wake');
   const down = Vector3.Down();
   const direction = new Vector3();
+  const basicInks = new Map<HeroKit, StandardMaterial>();
   const handMist = createDrizzMist(scene, 'Drizz flying hand mist');
   const waves: ReturnType<typeof createFlyingBlade>[] = [];
   const hands: ReturnType<typeof createDrizzHand>[] = [];
@@ -59,41 +64,65 @@ export function createFlyingShots(
     let bodyCount = 0,
       arrowCount = 0,
       basicCount = 0,
+      basicRoundCount = 0,
       waveCount = 0,
       handCount = 0;
     const active = view.projectiles,
       ended = view.endedProjectiles;
     const now = view.tick + subtick;
-    for (const cue of view.actions) {
-      if (cue.hero !== 'longshot' || cue.skill !== 'basic') continue;
-      if (cue.cancelledAt !== undefined && cue.cancelledAt <= now) continue;
-      const age = now - (cue.releaseTick ?? cue.tick);
-      const dx = cue.to.x - cue.from.x;
-      const dy = cue.toY - cue.fromY;
-      const dz = cue.to.z - cue.from.z;
-      const range = Math.hypot(dx, dy, dz);
-      const flight = Math.min(8, Math.max(3, range / 1.5));
-      if (age < 0 || age >= flight || !range) continue;
-      arrowSource ??= createArrow(scene);
-      const arrow = (basics[basicCount++] ??= arrowSource.clone('Longshot basic arrow'));
-      const travel = age / flight;
-      arrow.material = longshotArrowPalette(scene).basic;
-      arrow.position.set(
-        cue.from.x + dx * travel,
-        cue.fromY + dy * travel,
-        cue.from.z + dz * travel,
-      );
-      Quaternion.FromUnitVectorsToRef(
-        down,
-        direction.set(dx, dy, dz).scaleInPlace(1 / range),
-        (arrow.rotationQuaternion ??= Quaternion.Identity()),
-      );
-      arrow.setEnabled(true);
-    }
     for (const shot of view.homingShots) {
-      if (shot.hero !== 'vallet' || shot.skill !== 0 || shot.impactTick !== null) continue;
-      const { x, z, height } = raidHomingShotPosition(shot, view.runners, view.tick, subtick);
-      lights.draw(x, height, z, 0.64, 0.95, raidLightMaterial(scene, '#ffcf7a'));
+      if (shot.skill === 'basic') {
+        const kit = heroKit(shot.hero);
+        const position = raidHomingShotPosition(shot, view.runners, view.tick, subtick);
+        const target =
+          shot.launchTick === view.tick
+            ? (raidHomingAimPoint(shot, view.runners, view.tick, subtick) ?? position)
+            : position;
+        direction.set(
+          target.x - shot.previous.x,
+          target.height - shot.previous.height,
+          target.z - shot.previous.z,
+        );
+        if (!direction.lengthSquared()) direction.set(0, 0, 1);
+        if (kit === 'longshot') {
+          arrowSource ??= createArrow(scene);
+          const arrow = (basics[basicCount++] ??= arrowSource.clone('Longshot basic arrow'));
+          arrow.material = longshotArrowPalette(scene).basic;
+          arrow.position.set(position.x, position.height, position.z);
+          Quaternion.FromUnitVectorsToRef(
+            down,
+            direction.normalize(),
+            (arrow.rotationQuaternion ??= Quaternion.Identity()),
+          );
+          arrow.setEnabled(true);
+        } else {
+          const body = (basicRounds[basicRoundCount++] ??= MeshBuilder.CreateSphere(
+            'basic projectile',
+            { diameter: 1, segments: 12 },
+            scene,
+          ));
+          const bullet = kit === 'vallet' || kit === 'hof';
+          let ink = basicInks.get(kit);
+          if (!ink) {
+            ink = raidMaterial(
+              scene,
+              kit + ' basic projectile',
+              bullet ? '#ffce78' : raidColors[kit],
+              0.7,
+            );
+            basicInks.set(kit, ink);
+          }
+          body.material = ink;
+          body.isPickable = false;
+          body.position.set(position.x, position.height, position.z);
+          body.scaling.set(0.24, 0.24, bullet ? 0.5 : 0.28);
+          body.rotation.y = Math.atan2(direction.x, direction.z);
+          body.setEnabled(true);
+        }
+      } else if (shot.hero === 'vallet' && shot.skill === 0 && shot.impactTick === null) {
+        const { x, z, height } = raidHomingShotPosition(shot, view.runners, view.tick, subtick);
+        lights.draw(x, height, z, 0.64, 0.95, raidLightMaterial(scene, '#ffcf7a'));
+      }
     }
     for (const hit of view.healthChanges) {
       if (hit.from === null || hit.skill !== 0 || (hit.amount >= 0 && !hit.absorbed)) continue;
@@ -234,6 +263,7 @@ export function createFlyingShots(
     for (let i = bodyCount; i < bodies.length; i++) bodies[i]!.setEnabled(false);
     for (let i = arrowCount; i < arrows.length; i++) arrows[i]!.setEnabled(false);
     for (let i = basicCount; i < basics.length; i++) basics[i]!.setEnabled(false);
+    for (let i = basicRoundCount; i < basicRounds.length; i++) basicRounds[i]!.setEnabled(false);
     for (let i = waveCount; i < waves.length; i++) waves[i]!.hide();
     for (let i = handCount; i < hands.length; i++) hands[i]!.hide();
   };

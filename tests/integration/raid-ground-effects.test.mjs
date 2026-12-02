@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NullEngine, Scene, StandardMaterial, Vector3 } from '@babylonjs/core';
-import { RaidMatch, raidRespawnTicks, raidRoadTravel } from '../../src/game/raid/raid-match.ts';
+import {
+  RaidMatch,
+  raidGroundPointAfter,
+  raidRespawnTicks,
+  raidRoadTravel,
+} from '../../src/game/raid/raid-match.ts';
 import { createRaidCounterVisual } from '../../src/platform/babylon/raid/arena/raid-counter-visual.ts';
 import {
   RaidBoss,
@@ -10,9 +15,12 @@ import {
 } from '../../src/game/raid/arena/raid-boss.ts';
 import { RAID_LIGHTNING } from '../../src/content/raid/arena/boss-lightning.ts';
 import { RAID_LEAP_TICKS } from '../../src/game/raid/raid-rules.ts';
-import { createRaidEffects } from '../../src/platform/babylon/raid/effects/raid-effects.ts';
+import { createCombatEffects } from '../../src/platform/babylon/effects/combat-effects.ts';
 import { HeroPractice } from '../../src/game/survivors/hero-practice.ts';
 import { createArrowRain } from '../../src/platform/babylon/effects/arrow-rain.ts';
+
+const createRaidEffects = (scene, hasBladeTrail) =>
+  createCombatEffects(scene, { hasBladeTrail, groundPointAfter: raidGroundPointAfter });
 
 test('an incoming orb keeps its shape at first contact, then its pooled mesh switches to the next skill', (t) => {
   const engine = new NullEngine();
@@ -130,15 +138,16 @@ test('Longshot uses the same skill arrow ink and scatters rain landings across t
   const distances = [];
   for (let i = 0; i <= 45; i++) {
     draw(match, 0);
-    const ring = scene.meshes.find(
-      (m) =>
-        m.name === 'raid impact rim' &&
-        m.material?.name === 'longshot impact light' &&
-        m.isEnabled(),
-    );
+    const ring = scene.meshes.find((m) => m.name === 'raid impact rim' && m.isEnabled());
     const drops = scene.meshes.filter((m) => m.name === 'falling arrow' && m.isEnabled());
     assert.ok(drops.length > 0);
     assert.equal(ring.scaling.x, radius);
+    assert.equal(ring.material, skillInk);
+    assert.ok(
+      scene.meshes.every(
+        (m) => !['raid impact flash', 'raid ground sigil'].includes(m.name) || !m.isEnabled(),
+      ),
+    );
     for (const drop of drops) {
       assert.equal(drop.material, skillInk);
       const p = drop.position;
@@ -159,7 +168,7 @@ test('Longshot uses the same skill arrow ink and scatters rain landings across t
   draw(match, 0);
   assert.ok(
     scene.meshes
-      .filter((m) => m.name === 'falling arrow' || m.name === 'raid flying arrow')
+      .filter((m) => ['falling arrow', 'falling arrow wake', 'raid flying arrow'].includes(m.name))
       .every((m) => !m.isEnabled()),
   );
 });
@@ -168,7 +177,9 @@ test('arrow rain picks a precomputed layout per cast and reproduces it after see
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const rain = createArrowRain(scene, new StandardMaterial('arrow rain', scene));
+  const ink = new StandardMaterial('arrow rain', scene);
+  const glow = new StandardMaterial('arrow glow', scene);
+  const rain = createArrowRain(scene, ink, glow);
   const center = { x: 2, z: 3 };
   function snapshot(castId) {
     rain.draw(center, 6, 12, 45, castId);
@@ -178,8 +189,31 @@ test('arrow rain picks a precomputed layout per cast and reproduces it after see
   }
   const first = snapshot(3);
   assert.ok(first.length > 0);
+  assert.ok(
+    scene.meshes.some(
+      (mesh) => mesh.name === 'falling arrow wake' && mesh.isEnabled() && mesh.material === glow,
+    ),
+  );
   assert.notDeepEqual(snapshot(4), first);
   assert.deepEqual(snapshot(3), first);
+});
+
+test('survival uses the shared rain effect at its fixed ground position', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createCombatEffects(scene);
+  const { match } = new HeroPractice('longshot');
+  const aim = { x: 3, z: 5 };
+  assert.ok(match.cast(0, 1, aim));
+  for (let i = 0; i < 12; i++) match.step(-1);
+  draw(match, 0);
+  const ring = scene.getMeshByName('raid impact rim');
+  assert.ok(ring?.isEnabled());
+  assert.deepEqual([ring.position.x, ring.position.z], [aim.x, aim.z]);
+  assert.equal(ring.material.name, 'Longshot skill arrow');
+  assert.ok(scene.meshes.some((mesh) => mesh.name === 'falling arrow wake' && mesh.isEnabled()));
+  assert.ok(!scene.getMeshByName('raid ground sigil')?.isEnabled());
 });
 
 test('Longshot basic attacks use a nonemissive arrow and Rolling Shot keeps the skill palette', (t) => {
@@ -195,6 +229,19 @@ test('Longshot basic attacks use a nonemissive arrow and Rolling Shot keeps the 
   assert.ok(basic?.isEnabled());
   assert.equal(basic.material.emissiveColor.toHexString(), '#000000');
   assert.ok(scene.meshes.every((mesh) => mesh.name !== 'Longshot arrow wake' || !mesh.isEnabled()));
+  const shot = practice.match.homingShots[0];
+  assert.equal(shot.impactTick, null);
+  assert.equal(practice.damage, 0);
+  for (let i = 0; i < 4 && shot.impactTick === null; i++) practice.step({ ...input, auto: false });
+  assert.equal(shot.impactTick, practice.tick);
+  assert.ok(practice.damage > 0);
+  draw(practice.match, 0);
+  assert.deepEqual(basic.position.asArray(), [shot.x, shot.height, shot.z]);
+  assert.ok(
+    practice.match.healthChanges.some(
+      (hit) => hit.skill === 'basic' && hit.tick === shot.impactTick,
+    ),
+  );
 
   const dash = new RaidMatch('longshot');
   assert.ok(dash.cast(0, 2));
@@ -809,15 +856,16 @@ test('persistent ground rings and sigils stay on the same road tile between tick
     while (match.tick < Math.floor(now)) match.step();
     renderEffects(match, now - match.tick);
     for (const caster of casters) {
-      for (const [name, surface] of [
-        ['raid ground sigil', 'particle ink'],
-        ['raid impact rim', 'impact light'],
-      ]) {
+      const parts =
+        caster.hero === 'longshot'
+          ? [['raid impact rim', 'Longshot skill arrow']]
+          : [
+              ['raid ground sigil', caster.hero + ' particle ink'],
+              ['raid impact rim', caster.hero + ' impact light'],
+            ];
+      for (const [name, material] of parts) {
         const part = scene.meshes.find(
-          (mesh) =>
-            mesh.name === name &&
-            mesh.isEnabled() &&
-            mesh.material?.name === caster.hero + ' ' + surface,
+          (mesh) => mesh.name === name && mesh.isEnabled() && mesh.material?.name === material,
         );
         assert.ok(part, caster.hero + ' ' + name);
         assert.equal(part.position.x, aim.x);

@@ -114,6 +114,39 @@ test('Longshot R uses the replay version to validate and execute its cast', () =
   }
 });
 
+test('Longshot R uses the release position in current rules and the recorded cast heading in version 68', () => {
+  for (const version of [68, RAID_REPLAY_VERSION]) {
+    const match = new RaidMatch(
+      ['longshot', 'hammer', 'alice', 'jade'],
+      undefined,
+      [],
+      undefined,
+      version,
+    );
+    for (const runner of match.runners)
+      Object.assign(runner, { x: 0, z: 0, basic: 10000, brake: 0.4, appliedBrake: 0.4 });
+    const [caster, , target, other] = match.runners;
+    target.z = 4;
+    other.x = -6;
+    caster.rage = 100;
+    assert.ok(match.cast(0, 3, target.slot));
+    assert.ok(match.move(0, 0.8, 0.4));
+    const cast = match.actions.find((action) => action.skill === 3);
+    while (match.tick < cast.releaseTick) match.step();
+    const [arrow] = match.projectiles;
+    assert.ok(arrow.x > 2);
+    if (version === 68) assert.ok(Math.abs(arrow.dx) < 1e-9);
+    else assert.ok(arrow.dx < -0.2);
+    for (let i = 0; i < 16; i++) match.step();
+    assert.equal(
+      match.healthChanges.some(
+        (hit) => hit.from === 0 && hit.target === target.slot && hit.skill === 3,
+      ),
+      version !== 68,
+    );
+  }
+});
+
 test('a version 66 replay preserves Full Moon’s old dash and recast at the wagon boundary', async () => {
   const player = await createRaidReplayPlayer({
     version: 66,

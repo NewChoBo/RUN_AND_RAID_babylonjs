@@ -39,7 +39,7 @@ function turretTargetHeight(combat: HeroCombat, target: RaidPoint | RaidRunner) 
 interface Installation extends HofTurretDetails {
   next: number;
 }
-type FrostRound = HofTurretShot & { x: number; z: number; toY: number };
+type TurretRound = HofTurretShot & { x: number; z: number; toY: number; cancelledAt?: number };
 class Workshop {
   readonly releaseSounds = { basic: 'shot', q: 'shot', w: 'ice', e: 'spark', r: 'shot' } as const;
   readonly deployment = new Deployables<Installation>();
@@ -55,7 +55,6 @@ class Workshop {
       return this.characterState.turrets.flatMap((turret) => (turret.shot ? [turret.shot] : []));
     },
   };
-  private frost: FrostRound[] = [];
 
   place(c: HeroCombat, slot: TurretSlot, point: RaidPoint) {
     const tick = c.tick();
@@ -106,8 +105,13 @@ class Workshop {
               1,
               Math.ceil(Math.hypot(nearest, toY - frost.muzzleHeightMetres) / frostMetresPerTick),
             )
-          : 0;
-      const shot = {
+          : t.slot === 0
+            ? c.projectileFlightTicks(
+                t.slot,
+                Math.ceil(Math.max(2, Math.min(5, nearest / 2.8)) * (c.tickRate / RAID_HZ)),
+              )
+            : 0;
+      const shot: TurretRound = {
         tick,
         clip: shotSounds[t.slot],
         slot: t.slot,
@@ -124,35 +128,38 @@ class Workshop {
       this.turretState.turretShots.push(shot);
       if (pulse) {
         t.next = tick + turret.intervalTicks;
-        if (t.slot === 1) this.frost.push(shot);
-        else c.strike(target, hits[t.slot], t.slot, false, shot);
+        c.deliverAt({
+          target,
+          skill: t.slot,
+          hit: hits[t.slot],
+          delivery: flightTicks
+            ? { kind: 'timed', ticks: flightTicks, origin: shot.from }
+            : { kind: 'instant', contact: shot },
+          ...(flightTicks && {
+            track(point, tick) {
+              if (!point) {
+                shot.cancelledAt = tick;
+                return;
+              }
+              shot.x = point.x;
+              shot.z = point.z;
+              shot.toY = turretTargetHeight(c, point);
+            },
+          }),
+        });
       }
       if (overload)
-        c.strike(
+        c.deliverAt({
           target,
-          {
+          skill: 2,
+          hit: {
             powerScale: overloadTuning.powerScale,
             recurring: true,
             control: [silence(overloadTuning.silenceTicks)],
           },
-          2,
-          false,
-          shot,
-        );
+          delivery: { kind: 'instant', contact: shot },
+        });
     }
-  }
-  advanceProjectiles(c: HeroCombat) {
-    if (!this.frost.length) return;
-    this.frost = this.frost.filter((shot) => {
-      const target = c.position(shot.target, shot.from);
-      if (!target) return false;
-      shot.x = target.x;
-      shot.z = target.z;
-      shot.toY = turretTargetHeight(c, target);
-      if (c.tick() < shot.impactTick) return true;
-      c.strike(shot.target, hits[1], 1, false, shot);
-      return false;
-    });
   }
   onKnockout() {
     this.deployment.clear();
@@ -217,6 +224,7 @@ function turret(slot: TurretSlot) {
   };
 }
 export const hof = defineHero({
+  basicDelivery: { kind: 'homing', speed: 84 },
   stats,
   create: () => new Workshop(),
   jump: { jet: hofTuning.jet },

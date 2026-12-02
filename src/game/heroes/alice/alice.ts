@@ -32,6 +32,7 @@ class Alice implements HeroEvents {
   }
 }
 export const alice = defineHero({
+  basicDelivery: { kind: 'homing', speed: 36 },
   stats,
   create: () => new Alice(),
   skills: [

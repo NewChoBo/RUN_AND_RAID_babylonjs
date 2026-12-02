@@ -58,7 +58,10 @@ export type {
 } from './raid-view.ts';
 
 export type RaidMatchOptions = Partial<
-  Pick<CombatMatchOptions, 'tickRate' | 'planDash' | 'training'>
+  Pick<
+    CombatMatchOptions,
+    'tickRate' | 'planDash' | 'training' | 'projectileBasics' | 'projectileFlightTicks'
+  >
 >;
 
 const objective: NonNullable<CombatMatchOptions['objective']> = {
@@ -121,7 +124,13 @@ export class RaidMatch extends CombatMatch implements RaidView {
     loadouts: readonly RaidBattleLoadout[] = [],
     statOverrides?: Readonly<Partial<Record<number, Partial<HeroStats>>>>,
     rulesVersion = RAID_RULES_VERSION,
-    { tickRate = RAID_HZ, planDash, training }: RaidMatchOptions = {},
+    {
+      tickRate = RAID_HZ,
+      planDash,
+      training,
+      projectileBasics,
+      projectileFlightTicks,
+    }: RaidMatchOptions = {},
   ) {
     if (!isSupportedRaidTickRate(tickRate)) throw new RangeError('Unsupported raid tick rate');
     const contest = new RaidWagonContest(raidRoundTicks(tickRate));
@@ -134,6 +143,8 @@ export class RaidMatch extends CombatMatch implements RaidView {
       smoothAerialLift: rulesVersion >= 64,
       skill: (hero, slot) => raidSkill(hero, slot, rulesVersion),
       planDash,
+      projectileBasics,
+      projectileFlightTicks,
       hitRules: raidHitRules(contest, tickRate),
       respawn: {
         position: (slot) => raidSpawn(slot, true),

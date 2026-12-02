@@ -60,7 +60,7 @@ test('FX area samples distinguish projectile splash, caster burst and direct-onl
   );
 });
 
-test('FX measurements distinguish a delayed basic contact from a ranged instant hit', async () => {
+test('FX measurements distinguish a melee windup from ranged flight after release', async () => {
   const hammer = (await measureFxSkills('hammer', false, 3)).at(-1);
   const longshot = (await measureFxSkills('longshot', false, 3)).at(-1);
   assert.equal(hammer.skill, 'basic');
@@ -69,7 +69,7 @@ test('FX measurements distinguish a delayed basic contact from a ranged instant 
     hammer.timing.contacts.map(({ tick, numberTick }) => [tick, numberTick]),
     [[7, 7]],
   );
-  assert.equal(longshot.timing.contacts[0].tick, 0);
+  assert.equal(longshot.timing.contacts[0].tick, 3);
   assert.equal((await measureFxSkills('hammer', false, 4)).at(-1).accepted, false);
 });
 

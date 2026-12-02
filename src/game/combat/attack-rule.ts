@@ -59,6 +59,7 @@ export function attackWindupTicks(attack: AttackWindup, tickRate: number): numbe
 
 export interface ProjectileAttack extends AttackWindup {
   readonly kind: 'projectile';
+  readonly trackTargetUntilRelease?: true;
   readonly splashRadius?: number;
   readonly flight: ProjectileProfile;
   readonly hit: HitRule;

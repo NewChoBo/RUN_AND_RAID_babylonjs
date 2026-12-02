@@ -431,6 +431,7 @@ function mountField(
   const clock = new FixedTickStepper();
   let previousTime: number | undefined;
   let motionTime = 0;
+  let hudTick = -1;
   let previous = practice.position;
   let previousHeight = 0;
   const active = () => playableViewport.matches && !document.hidden;
@@ -442,6 +443,28 @@ function mountField(
     },
     { once: true },
   );
+  function paintHud() {
+    const runner = practice.runner;
+    for (const { slot, button, art, countdown } of abilityButtons) {
+      const ticks = runner.cooldowns[slot]!;
+      const unavailable = !canUseCombatSkill(runner, slot, skills[slot]);
+      setSkillIcon(
+        art,
+        practice.hero,
+        battleIconIndex(practice.hero, slot, runner.heroView.shieldMode),
+      );
+      if (button.disabled !== unavailable) button.disabled = unavailable;
+      paintSkillCooldown(
+        button,
+        ticks > 0,
+        (360 * ticks) / Math.max(1, runner.cooldownDurations[slot]!),
+      );
+      const label = ticks ? String(Math.ceil(ticks / practice.match.tickRate)) : '';
+      if (countdown.textContent !== label) countdown.textContent = label;
+    }
+    const damage = t('damage', { value: practice.damage });
+    if (score.textContent !== damage) score.textContent = damage;
+  }
   return import('../../platform/babylon/survivors/field-view.ts').then(
     async ({ createSurvivalView, fieldDirection }) => {
       signal.throwIfAborted();
@@ -451,9 +474,6 @@ function mountField(
       touch.pad.hidden = false;
       aim.pad.hidden = false;
       actions.hidden = false;
-      const resize = new ResizeObserver(field.resize);
-      resize.observe(canvas);
-      signal.addEventListener('abort', () => resize.disconnect(), { once: true });
       field.start(() => {
         const now = performance.now();
         const dt = active() ? Math.min(0.1, (now - (previousTime ?? now)) / 1000) : 0;
@@ -484,33 +504,12 @@ function mountField(
           queuedCast = undefined;
           queuedJump = false;
         });
-        const delta = { x: practice.position.x - previous.x, z: practice.position.z - previous.z };
-        for (const { slot, button, art, countdown } of abilityButtons) {
-          const remaining = practice.runner.cooldowns[slot]! / practice.match.tickRate;
-          const unavailable = !canUseCombatSkill(
-            practice.runner,
-            slot,
-            practice.definition.skills[slot],
-          );
-          setSkillIcon(
-            art,
-            practice.hero,
-            battleIconIndex(practice.hero, slot, practice.runner.heroView.shieldMode),
-          );
-          if (button.disabled !== unavailable) button.disabled = unavailable;
-          paintSkillCooldown(
-            button,
-            remaining > 0,
-            (360 * practice.runner.cooldowns[slot]!) /
-              Math.max(1, practice.runner.cooldownDurations[slot]!),
-          );
-          const label = remaining ? String(Math.ceil(remaining)) : '';
-          if (countdown.textContent !== label) countdown.textContent = label;
+        const position = practice.position;
+        const delta = { x: position.x - previous.x, z: position.z - previous.z };
+        if (hudTick !== practice.tick) {
+          hudTick = practice.tick;
+          paintHud();
         }
-        const damage = t('damage', {
-          value: practice.damage,
-        });
-        if (score.textContent !== damage) score.textContent = damage;
         skillAim.refresh();
         field.draw(
           { x: previous.x + delta.x * blend, z: previous.z + delta.z * blend },
@@ -518,9 +517,10 @@ function mountField(
           previousHeight + (practice.height - previousHeight) * blend,
           motionTime,
           dt,
+          blend,
         );
       });
-      field.draw(previous, { x: 0, z: 0 }, previousHeight, 0, 0);
+      field.draw(previous, { x: 0, z: 0 }, previousHeight, 0, 0, 0);
       return () => {
         screen.inert = false;
         screen.style.removeProperty('visibility');

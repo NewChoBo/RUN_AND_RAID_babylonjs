@@ -6,6 +6,8 @@ export function raidMovementFacing(runner: RaidRunner) {
 }
 
 export function raidActionTicks(a: RaidAction) {
+  if (a.trackedTarget !== undefined && a.releaseTick !== undefined)
+    return Math.max(24, a.releaseTick - a.tick + 1);
   if (a.hero === 'kaiken' && (a.skill === 0 || a.skill === 1))
     return attackTiming.kaiken.swordEnd[a.skill];
   return a.skill === 'basic' ? 10 : a.skill === 3 ? 24 : 16;

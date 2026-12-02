@@ -4,7 +4,7 @@ import type { RaidRunner, RaidTarget, Skill } from '../../raid-view.ts';
 import { raidRunnerHeight, raidRunnerPositionAfter } from '../../movement/runner-motion.ts';
 import { wagonTarget } from '../../arena/wagon.ts';
 
-export type RaidHomingShot = HomingShotView<RaidHero, Skill, RaidTarget>;
+export type RaidHomingShot = HomingShotView<RaidHero, Skill | 'basic', RaidTarget>;
 
 export function raidHomingAimPoint(
   shot: RaidHomingShot,

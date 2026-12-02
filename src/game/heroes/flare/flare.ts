@@ -52,6 +52,7 @@ const pillar = field({ powerScale: 6, control: [stun(45)] }, undefined, {
   radius: 10,
 });
 export const flare = defineHero({
+  basicDelivery: { kind: 'homing', speed: 36 },
   stats: { ...chartStats.flare, power: 10, radius: 4 },
   create: () => new Ignition(),
   skills: [

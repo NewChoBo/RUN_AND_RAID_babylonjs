@@ -1,6 +1,6 @@
 import { activeSlow } from '../combat/raid-control.ts';
 import { clamp, smoothstep } from '../../../shared/math.ts';
-import { aerialTravelFraction } from '../../pawn/aerial-dash.ts';
+import { AERIAL_LANDING_TICK, aerialTravelFraction } from '../../pawn/aerial-dash.ts';
 import type { CombatTerrain } from '../../combat/combat-terrain.ts';
 import { RaidEffectKind } from '../combat/raid-effect-kind.ts';
 import { displaceRaidRunner, raidDisplacedPosition } from '../combat/displacement.ts';
@@ -129,8 +129,8 @@ export function limitRaidDash(
 
 export type RaidDashPlan = Pick<
   RaidDash,
-  'to' | 'aerialVolley' | 'aerialRoadAnchored' | 'positionAt'
-> & { readonly end: RaidPoint };
+  'to' | 'aerialVolley' | 'aerialFlightOnly' | 'aerialRoadAnchored' | 'positionAt'
+> & { readonly end: RaidPoint; readonly ticks?: number };
 
 /** One dash plan supplies both its road-relative motion and wagon-relative preview. */
 export function planRaidDash(
@@ -147,7 +147,10 @@ export function planRaidDash(
       to: end,
       end,
       aerialVolley,
-      aerialRoadAnchored: undefined,
+      ...(aerialVolley && {
+        aerialFlightOnly: true,
+        ticks: raidTicksAtRate(AERIAL_LANDING_TICK, from.tickRate),
+      }),
     };
   }
   const roadAnchored = point.z < from.z;
@@ -166,8 +169,7 @@ export function planRaidDash(
 /** Keep the current position and turn only the remaining airborne travel. */
 export function steerRaidAerialDash(runner: Runner) {
   const dash = runner.dash;
-  if (!dash?.airSteering || aerialTravelFraction(dash.elapsed * (RAID_HZ / runner.tickRate)) >= 1)
-    return;
+  if (!dash?.airSteering || dashTravelProgress(dash, dash.elapsed, runner.tickRate) >= 1) return;
   const facing = runner.yaw;
   if (Math.abs(facing - (dash.facing ?? 0)) < 1e-9) return;
   dash.facing = facing;
@@ -178,23 +180,38 @@ export function steerRaidAerialDash(runner: Runner) {
   };
 }
 
+function dashTravelProgress(
+  dash: Pick<RaidDash, 'ticks' | 'aerialVolley' | 'aerialFlightOnly'>,
+  age: number,
+  tickRate: number,
+) {
+  if (!dash.aerialVolley || dash.aerialFlightOnly) return age / dash.ticks;
+  return aerialTravelFraction(age * (RAID_HZ / tickRate));
+}
+
 function raidDashPositionAt(
   dash: Pick<
     RaidDash,
-    'from' | 'to' | 'ticks' | 'aerialVolley' | 'aerialRoadAnchored' | 'positionAt' | 'airSteering'
+    | 'from'
+    | 'to'
+    | 'ticks'
+    | 'aerialVolley'
+    | 'aerialFlightOnly'
+    | 'aerialRoadAnchored'
+    | 'positionAt'
+    | 'airSteering'
   >,
   age: number,
   runLimitX: number,
   tickRate: number,
   terrain?: CombatTerrain,
 ): RaidPoint {
-  const { from, to, ticks, positionAt, aerialVolley, aerialRoadAnchored, airSteering } = dash;
+  const { from, to, positionAt, aerialVolley, aerialRoadAnchored, airSteering } = dash;
   if (positionAt) return positionAt(age);
-  const referenceTickScale = RAID_HZ / tickRate;
-  const t = aerialVolley ? aerialTravelFraction(age * referenceTickScale) : age / ticks;
+  const t = dashTravelProgress(dash, age, tickRate);
   const turn = airSteering?.turn;
   if (airSteering && turn && age >= turn.age) {
-    const travelled = airSteering.range * (t - aerialTravelFraction(turn.age * referenceTickScale));
+    const travelled = airSteering.range * (t - dashTravelProgress(dash, turn.age, tickRate));
     const point = raidPointAlongDirection(turn.from, turn.direction, travelled);
     if (terrain) return terrain.bound(point);
     const roadTicks = turn.direction.dz < 0 ? age - turn.age : 0;
@@ -226,13 +243,19 @@ export function raidRunnerHeight(r: RaidRunner, subtick = 0) {
     const age = (r.dash.elapsed + subtick) * (RAID_HZ / r.tickRate);
     const apex = r.dash.aerialApexMetres ?? RAID_LOCOMOTION.jumpApexMetres;
     const takeoff = r.dash.takeoffHeight ?? 0;
+    if (r.dash.aerialFlightOnly) {
+      const progress = Math.min(1, (r.dash.elapsed + subtick) / r.dash.ticks);
+      const peak = Math.max(apex, takeoff);
+      if (progress <= 0.5) return takeoff + (peak - takeoff) * smoothstep(progress * 2);
+      return peak * smoothstep((1 - progress) * 2);
+    }
     if (r.dash.smoothAerialLift) {
       const peak = Math.max(apex, takeoff);
       if (age <= 18) return takeoff + (peak - takeoff) * smoothstep(clamp((age - 3) / 15, 0, 1));
-      return peak * smoothstep(clamp((36 - age) / 18, 0, 1));
+      return peak * smoothstep(clamp((AERIAL_LANDING_TICK - age) / 18, 0, 1));
     }
     const rise = clamp((age - 3) / 5, 0, 1);
-    const fall = clamp((36 - age) / 8, 0, 1);
+    const fall = clamp((AERIAL_LANDING_TICK - age) / 8, 0, 1);
     const lift = smoothstep(rise);
     return apex * lift * smoothstep(fall) + takeoff * (1 - lift);
   }

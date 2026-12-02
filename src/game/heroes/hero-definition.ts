@@ -23,6 +23,7 @@ import type { TrackingDagger } from './swift/swift.ts';
 import { applySkill } from '../combat/skill-execution.ts';
 import type { HeroSkill, SkillInfo, ResolvedCast } from '../combat/skill-rule.ts';
 import type { PawnJumpProfile } from '../pawn/movement/jump-profile.ts';
+import type { TargetedDelivery, TrackTarget } from '../combat/targeted-attacks.ts';
 
 export interface HeroStats {
   readonly hp: number;
@@ -95,9 +96,18 @@ export interface DashOptions {
   readonly target?: CombatTarget;
   readonly comboStep?: number;
 }
+export interface TargetedSkillHit {
+  readonly target: CombatTarget;
+  readonly skill: Skill;
+  readonly hit: HitRule;
+  readonly delivery: TargetedDelivery;
+  readonly designated?: true;
+  readonly track?: TrackTarget;
+}
 export interface HeroCombat extends CombatRead {
   readonly self: Combatant;
   readonly rulesVersion: number;
+  projectileFlightTicks(skill: Skill, ticks: number): number;
   readonly tickRate: number;
   skillCooldown(skill: Skill): number;
   record(
@@ -129,8 +139,14 @@ export interface HeroCombat extends CombatRead {
   fallFromSkill(): void;
   groundAreaActive(point: CombatPoint, radius: number): boolean;
   counter(skill: Skill): void;
-  fire(skill: Skill, direction: ShotDirection, attack: ProjectileAttack): void;
+  fire(
+    skill: Skill,
+    direction: ShotDirection,
+    attack: ProjectileAttack,
+    target?: CombatTarget,
+  ): void;
   fireAt(skill: Skill, target: CombatTarget, point: CombatPoint, attack: HomingAttack): void;
+  deliverAt(attack: TargetedSkillHit): void;
   strikeArea(cast: ResolvedCast, attack: AreaAttack): void;
   heal(ally: number, amount: number): void;
   allies(center: CombatPoint, radius: number): number[];
@@ -181,8 +197,6 @@ export interface HeroEvents {
   onRespawn?(combat: HeroCombat): void;
   /** All runners have moved. Hits queued here resolve in this same simulation tick. */
   onBeforeHits?(combat: HeroCombat): void;
-  /** Already fired rounds keep flying after their owner is knocked out. */
-  advanceProjectiles?(combat: HeroCombat): void;
   onTickEnd?(combat: HeroCombat): void;
 }
 type Slots<T> = readonly [T, T, T, T];
@@ -195,6 +209,7 @@ export interface HeroDefinition {
   readonly stats: HeroStats;
   readonly skills: Slots<SkillInfo>;
   readonly jump?: PawnJumpProfile;
+  readonly basicDelivery?: { readonly kind: 'homing'; readonly speed: number };
   basicReach(runner: CombatantView, tick: number): number;
   create(): HeroRuntime;
 }
@@ -203,6 +218,7 @@ interface HeroOptions<S> {
   readonly create: () => S;
   readonly skills: Slots<HeroSkill<NoInfer<S>>> | NamedSlots<HeroSkill<NoInfer<S>>>;
   readonly jump?: PawnJumpProfile;
+  readonly basicDelivery?: HeroDefinition['basicDelivery'];
   readonly basicReach?: HeroDefinition['basicReach'];
 }
 // Rules are shared. Only the participant's bound callbacks can reach its private counters.
@@ -211,6 +227,7 @@ export function defineHero<S extends HeroEvents>({
   create,
   skills,
   jump,
+  basicDelivery,
   basicReach = () => stats.reach,
 }: HeroOptions<S>): HeroDefinition {
   const slots = 'q' in skills ? ([skills.q, skills.w, skills.e, skills.r] as const) : skills;
@@ -219,6 +236,7 @@ export function defineHero<S extends HeroEvents>({
     skills: slots,
     basicReach,
     ...(jump && { jump }),
+    ...(basicDelivery && { basicDelivery }),
     create() {
       const events = create();
       return {

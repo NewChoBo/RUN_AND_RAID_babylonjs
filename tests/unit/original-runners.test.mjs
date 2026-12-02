@@ -116,12 +116,15 @@ test('chart grades control starting health, unmodified basic damage and ticks be
     assert.equal(runner.hp, hp, hero);
     match.step();
     assert.equal(runner.basic, interval, hero);
-    const windup = (match.actions.at(-1).releaseTick ?? match.tick) - match.tick;
-    advance(match, windup);
+    const first = match.actions.at(-1);
+    if (first.projectile) assert.equal(match.damage[0], 0, hero);
+    while (match.damage[0] === 0 && match.tick < interval) match.step();
     assert.equal(match.damage[0], basic, hero);
-    advance(match, interval - 1);
+    advance(match, first.tick + interval - 1 - match.tick);
     assert.equal(match.damage[0], basic, hero);
     match.step();
+    assert.equal(match.actions.at(-1).tick, first.tick + interval, hero);
+    while (match.damage[0] === basic && match.tick < first.tick + 2 * interval) match.step();
     assert.equal(match.damage[0], basic * 2, hero);
   }
 });

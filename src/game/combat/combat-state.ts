@@ -38,6 +38,7 @@ export interface CombatDash {
   readonly positionAt?: (age: number) => CombatPoint;
   target?: CombatTarget;
   readonly aerialVolley?: boolean;
+  readonly aerialFlightOnly?: true;
   readonly aerialApexMetres?: number;
   readonly smoothAerialLift?: true;
   readonly aerialRoadAnchored?: true;
@@ -110,8 +111,10 @@ export interface CombatAction {
   readonly fieldTicks?: number;
   readonly fieldImpactTick?: number;
   readonly basicSpeed?: number;
+  readonly projectile?: true;
   readonly cancelledAt?: number;
   readonly releaseTick?: number;
+  readonly trackedTarget?: CombatTarget;
   /** Caster's position when a delayed area hit lands. */
   readonly impactOrigin?: Readonly<CombatPoint>;
   /** A motion impact is sampled once from the caster when it actually activates. */
