@@ -120,7 +120,7 @@ export class HeroPractice {
           encounter === 'slime' && slot
             ? slimeSpawn(roster.runners[0]!)
             : (enemies[slot - 1] ?? { x: 0, z: 0 }),
-        protectionTicks: Math.round(1.5 * tickRate),
+        protectionTicks: (slot) => (slot === 0 ? secondsToTicks(1.5, tickRate) : 0),
       },
     });
   }

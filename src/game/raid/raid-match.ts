@@ -125,7 +125,7 @@ export class RaidMatch extends CombatMatch implements RaidView {
       hitRules: raidHitRules(contest, tickRate),
       respawn: {
         position: (slot) => raidSpawn(slot, true),
-        protectionTicks: raidRespawnProtectionTicks(tickRate),
+        protectionTicks: () => raidRespawnProtectionTicks(tickRate),
       },
       objective: training ? undefined : objective,
       targets: RAID_TARGETS,

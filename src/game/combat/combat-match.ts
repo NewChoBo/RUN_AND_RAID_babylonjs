@@ -124,7 +124,10 @@ export interface CombatMatchOptions {
   readonly tickRate: number;
   readonly rulesVersion: number;
   readonly hitRules: CombatHitRules;
-  readonly respawn: { position(slot: number): CombatPoint; readonly protectionTicks: number };
+  readonly respawn: {
+    position(slot: number): CombatPoint;
+    protectionTicks(slot: number): number;
+  };
   readonly skillGeometry: (runner: CombatantView) => SkillGeometry;
   readonly terrain?: CombatTerrain;
   readonly objective?: CombatObjective;
@@ -1004,7 +1007,7 @@ export class CombatMatch {
           if (previous) previous[r.slot] = { x: r.x, z: r.z, height: 0 };
           this.#heroes[r.slot]!.events.onRespawn?.(this.#contexts[r.slot]!);
           r.shield = 0;
-          r.respawnInvulnerableUntil = this.tick + this.#respawn.protectionTicks;
+          r.respawnInvulnerableUntil = this.tick + this.#respawn.protectionTicks(r.slot);
         }
         continue;
       }

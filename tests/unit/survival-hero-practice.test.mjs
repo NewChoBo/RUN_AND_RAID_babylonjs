@@ -55,6 +55,12 @@ test('a slime misses a retreat and its defeat counts once before a new slime spa
   assert.equal(enemy.hp, slime.hp);
   assert.equal(runner.kills, 1);
   assert.ok(Math.hypot(enemy.x - runner.x, enemy.z - runner.z) > slime.reach);
+
+  Object.assign(enemy, { x: runner.x, z: runner.z + 2 });
+  runner.cooldowns[0] = 0;
+  practice.step({ ...idle, skill: 'q' });
+  advance(practice, 12);
+  assert.ok(enemy.hp < slime.hp, 'a freshly spawned slime takes skill damage immediately');
 });
 
 test('survival practice runs shared combat without raid objectives or match results', () => {
