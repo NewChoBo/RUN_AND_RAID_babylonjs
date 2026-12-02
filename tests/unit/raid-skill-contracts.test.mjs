@@ -9,6 +9,17 @@ import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { field } from '../../src/game/combat/skill-effects.ts';
 import { resolveSkill } from '../../src/game/raid/skills/skill-targeting.ts';
 import { applySkill } from '../../src/game/combat/skill-execution.ts';
+import { attackWindupTicks } from '../../src/game/combat/attack-rule.ts';
+import { longshotSkills } from '../../src/game/heroes/longshot/skills.ts';
+
+test('a one-second charge converts to the host tick rate while authored tick counts keep their value', () => {
+  for (const tickRate of [30, 60, 120, 240]) {
+    assert.equal(attackWindupTicks(longshotSkills.r.attack, tickRate), tickRate);
+    assert.equal(attackWindupTicks({ windupTicks: 12 }, tickRate), 12);
+  }
+  assert.equal(attackWindupTicks({}, 30), undefined);
+  assert.equal(attackWindupTicks({ windupSeconds: 0 }, 30), 0);
+});
 
 test('a customized field previews and delivers the registered area, first hit and follow-up', () => {
   const hit = { powerScale: 4, control: [silence(15)] };

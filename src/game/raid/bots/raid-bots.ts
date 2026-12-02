@@ -1,4 +1,5 @@
 import { actionLocked } from '../combat/raid-control.ts';
+import { attackWindupTicks } from '../../combat/attack-rule.ts';
 import { raidMovementInput } from '../movement/raid-movement-input.ts';
 import { wagonCenter, wagonContact } from '../arena/wagon.ts';
 import {
@@ -108,6 +109,7 @@ function pillarEscapeX(
 type RaidBotWorld = Pick<
   RaidMatch,
   | 'rulesVersion'
+  | 'tickRate'
   | 'runners'
   | 'damage'
   | 'tick'
@@ -245,7 +247,7 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
     return;
   }
   const ultimate = raidSkill(r.hero, 3, view.rulesVersion).attack;
-  const windup = ultimate.kind === 'projectile' && ultimate.windupTicks;
+  const windup = ultimate.kind === 'projectile' && attackWindupTicks(ultimate, view.tickRate);
   const unsafeCharge = windup && (needsEvasion || arrival <= windup);
   const plan = policy?.({
     runner: r,
@@ -318,11 +320,12 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
     const attack = raidSkill(r.hero, skill, view.rulesVersion).attack;
     let origin: RaidPoint = r,
       aim: RaidPoint = target ?? carriage;
-    if (attack.kind === 'projectile' && attack.windupTicks) {
-      origin = raidRunnerPositionAfter(r, attack.windupTicks);
+    const charge = attack.kind === 'projectile' && attackWindupTicks(attack, view.tickRate);
+    if (attack.kind === 'projectile' && charge) {
+      origin = raidRunnerPositionAfter(r, charge);
       // The bot stops steering once it reaches its chosen lane during the draw.
       origin.x = Math.max(Math.min(goalX, r.x), Math.min(origin.x, Math.max(goalX, r.x)));
-      const lead = attack.windupTicks + (distance / attack.flight.speed) * RAID_HZ;
+      const lead = charge + (distance / attack.flight.speed) * view.tickRate;
       aim = target ? raidRunnerPositionAfter(target, lead) : wagonCenter(view.tick + lead);
     }
     send(r.slot, 'cast', { skill, dx: aim.x - origin.x, dz: aim.z - origin.z });

@@ -2,6 +2,7 @@ import type { PawnPosition } from '../pawn/pawn.ts';
 import type { CrowdControlEffect } from './crowd-control.ts';
 import type { CombatEffectKind } from './effect-kind.ts';
 import type { AttackArea, CircleArea } from './attack-area.ts';
+import { secondsToTicks } from '../session/tick-time.ts';
 
 export type ForcedMotion =
   | { readonly kind: typeof CombatEffectKind.KnockUp; readonly ticks: number }
@@ -45,10 +46,20 @@ export interface ProjectileProfile {
   readonly pierces: boolean;
   readonly contact: ProjectileContact;
 }
-export interface ProjectileAttack {
+interface AttackWindup {
+  /** Ticks retained for content authored against the original match clock. */
+  readonly windupTicks?: number;
+  readonly windupSeconds?: number;
+}
+
+export function attackWindupTicks(attack: AttackWindup, tickRate: number): number | undefined {
+  if (attack.windupSeconds !== undefined) return secondsToTicks(attack.windupSeconds, tickRate);
+  return attack.windupTicks;
+}
+
+export interface ProjectileAttack extends AttackWindup {
   readonly kind: 'projectile';
   readonly splashRadius?: number;
-  readonly windupTicks?: number;
   readonly flight: ProjectileProfile;
   readonly hit: HitRule;
 }
@@ -90,12 +101,11 @@ export interface AreaAttack<T extends AreaTrigger = AreaTrigger> extends AreaHit
   readonly on: T;
 }
 /** A designated target is locked at cast time. Other bodies cannot intercept this shot. */
-export interface HomingAttack {
+export interface HomingAttack extends AttackWindup {
   readonly kind: 'homing';
   readonly speed: number;
   readonly hit: HitRule;
   readonly splash?: AreaHit;
-  readonly windupTicks?: number;
 }
 export interface FieldAttack {
   readonly kind: 'field';

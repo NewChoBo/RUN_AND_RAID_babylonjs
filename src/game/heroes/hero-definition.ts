@@ -96,6 +96,7 @@ export interface DashOptions {
 export interface HeroCombat extends CombatRead {
   readonly self: Runner;
   readonly rulesVersion: number;
+  readonly tickRate: number;
   skillCooldown(skill: Skill): number;
   record(
     skill: Skill,

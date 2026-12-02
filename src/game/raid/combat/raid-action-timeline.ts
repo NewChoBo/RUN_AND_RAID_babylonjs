@@ -5,7 +5,7 @@ import { raidSkill } from '../heroes/hero-catalog.ts';
 import type { HeroCombat, HeroRuntime } from '../../heroes/hero-definition.ts';
 import { raidRunnerHeight } from '../movement/runner-motion.ts';
 import { areaRadius } from '../../combat/attack-area.ts';
-import { attackArea, fieldHitDelay } from '../../combat/attack-rule.ts';
+import { attackArea, attackWindupTicks, fieldHitDelay } from '../../combat/attack-rule.ts';
 import type { RaidAction, RaidPoint, Runner, Skill } from '../raid-view.ts';
 
 type RaidActionCue = Omit<
@@ -108,7 +108,11 @@ export class RaidActionTimeline {
       }).visual,
       sound: {
         clip: this.#heroes[r.slot]!.events.releaseSounds?.[releaseSoundKeys[skill]] ?? 'blade',
-        tick: tick + (attack?.kind === 'projectile' ? (attack.windupTicks ?? 0) : fieldDelay),
+        tick:
+          tick +
+          (attack?.kind === 'projectile'
+            ? (attackWindupTicks(attack, combat.tickRate) ?? 0)
+            : fieldDelay),
       },
       phase,
       ...(fieldDelay && { fieldImpactTick: tick + fieldDelay }),

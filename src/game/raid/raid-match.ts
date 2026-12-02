@@ -22,7 +22,12 @@ import { isDirectionalDash } from '../combat/skill-rule.ts';
 import { measureSkill } from './skills/skill-range.ts';
 import { strikeAlongDash } from './skills/dash-path.ts';
 import { areaRadius, areaTargets, inAttackLane } from '../combat/attack-area.ts';
-import { attackArea, type HitRule, type AreaAttack } from '../combat/attack-rule.ts';
+import {
+  attackArea,
+  attackWindupTicks,
+  type HitRule,
+  type AreaAttack,
+} from '../combat/attack-rule.ts';
 import { RaidProjectiles, type RaidDirection } from './combat/projectiles/raid-projectiles.ts';
 import { raidProjectileTargets } from './combat/projectiles/raid-projectile-targets.ts';
 import { HomingShots } from '../combat/homing-shots.ts';
@@ -442,6 +447,7 @@ export class RaidMatch implements RaidView {
       self: r,
       terrain: () => this.#terrain,
       rulesVersion: this.rulesVersion,
+      tickRate: this.tickRate,
       stats: r.stats,
       skillCooldown: (skill) =>
         raidReducedCooldown(raidSkillCooldown(r.hero, skill, r.rageLoadout), r.modifiers),
@@ -549,7 +555,7 @@ export class RaidMatch implements RaidView {
         this.#timeline.scheduleRelease(
           cue,
           this.tick,
-          attack.windupTicks ??
+          attackWindupTicks(attack, this.tickRate) ??
             projectileReleaseTicks(r.hero, skill, this.rulesVersion, this.tickRate),
           release,
           true,
@@ -560,7 +566,7 @@ export class RaidMatch implements RaidView {
         this.#timeline.scheduleRelease(
           cue,
           this.tick,
-          attack.windupTicks ??
+          attackWindupTicks(attack, this.tickRate) ??
             projectileReleaseTicks(r.hero, skill, this.rulesVersion, this.tickRate),
           () => {
             if (this.#position(r, target))

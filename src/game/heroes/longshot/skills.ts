@@ -1,5 +1,4 @@
 import { slow } from '../../raid/combat/raid-control.ts';
-import { RAID_HZ } from '../../raid/raid-rules.ts';
 import { field, projectile } from '../../combat/skill-effects.ts';
 import type {
   AerialVolleySkill,
@@ -44,7 +43,7 @@ export const longshotSkills = {
   r: {
     kind: 'target',
     range: piercing.reach,
-    attack: { kind: 'projectile', flight: piercing, hit: piercingHit, windupTicks: RAID_HZ },
+    attack: { kind: 'projectile', flight: piercing, hit: piercingHit, windupSeconds: 1 },
   },
 } as const satisfies {
   q: ProjectileSkill;
