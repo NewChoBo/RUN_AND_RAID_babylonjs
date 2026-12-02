@@ -330,32 +330,30 @@ export function createRaidActor(
     const { groundedStun } = frame;
     const cue = frame.cue ?? raidActiveAction(actions, r.slot, now);
     const facing = groundedStun ? undefined : (aimFacing ?? raidActionFacing(r, cue));
-    function drawGait(legsOnly = false) {
-      if (!motion) return;
-      const brake = groundedStun ? 0 : raidBrakeAfter(r, subtick);
-      const run = combatMotion.stanceClip(motion, r, 'run', 'run');
-      const walk = !groundedStun && (r.slowed > 0 || brake >= 0.5);
-      const gait = walk && run === 'run' && motion.has('walk') ? 'walk' : run;
-      const runSeconds = (run === 'run' ? current?.runCycle : undefined) ?? motion.duration(run);
-      const takeSeconds = gait === run ? runSeconds : motion.duration(gait);
-      motion.gait(
-        gait,
-        now / r.tickRate + r.slot * 0.13,
-        dt,
-        raidGaitCycle(runSeconds, takeSeconds, brake, r.side),
-        legsOnly,
-      );
+    function runningPose(model: ModelMotion) {
+      const brake = raidBrakeAfter(r, subtick);
+      const run = combatMotion.stanceClip(model, r, 'run', 'run');
+      const walk = r.slowed > 0 || brake >= 0.5;
+      const clip = walk && run === 'run' && model.has('walk') ? 'walk' : run;
+      const runSeconds = (run === 'run' ? current?.runCycle : undefined) ?? model.duration(run);
+      const takeSeconds = clip === run ? runSeconds : model.duration(clip);
+      return {
+        clip,
+        seconds: now / r.tickRate + r.slot * 0.13,
+        cycleSeconds: raidGaitCycle(runSeconds, takeSeconds, brake, r.side),
+      };
     }
-    if (groundedStun) {
-      if (endingSeconds === undefined) drawGait();
-      else motion?.idle(endingSeconds);
-    } else if (frame.pose && motion) {
-      sampleCombatPose(motion, frame.pose, dt);
-      if (frame.stride && endingSeconds === undefined) drawGait(true);
-    } else if (endingSeconds !== undefined) {
-      if (motion?.has('idle')) motion.loop('idle', endingSeconds, dt);
-      else motion?.seek('run', 0, dt);
-    } else drawGait();
+    if (motion) {
+      const gait =
+        endingSeconds === undefined && !groundedStun && (!frame.pose || frame.stride)
+          ? runningPose(motion)
+          : undefined;
+      if (!sampleCombatPose(motion, frame, dt, gait)) {
+        if (!groundedStun && endingSeconds !== undefined && motion.has('idle'))
+          motion.loop('idle', endingSeconds, dt);
+        else motion.idle(endingSeconds ?? 0);
+      }
+    }
     // Align the release frame immediately. Basic attacks and the running gait keep their turn.
     if (
       facing !== undefined &&

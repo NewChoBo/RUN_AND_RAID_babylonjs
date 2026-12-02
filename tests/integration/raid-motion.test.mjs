@@ -17,7 +17,7 @@ import {
   CombatActionPlayback,
   combatTakeSeconds,
 } from '../../src/platform/babylon/actors/combat-action-playback.ts';
-import { CombatMotion } from '../../src/platform/babylon/actors/combat-motion.ts';
+import { CombatMotion, sampleCombatPose } from '../../src/platform/babylon/actors/combat-motion.ts';
 import { raidGaitCycle } from '../../src/platform/babylon/raid/actors/raid-gait.ts';
 import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../src/game/raid/raid-match.ts';
 import {
@@ -129,11 +129,19 @@ test('Wanderer boot tips stay bound to the foot and a slash can overlay continui
   const shin = node('L Calf');
   motion.seek('pulse', 0.25, 0, false);
   const swing = weapon.rotationQuaternion.clone();
-  motion.gait('run', 0.18, 1 / 30, 0.8, true);
+  const frame = { pose: { clip: 'pulse', seconds: motion.duration('pulse') * 0.25 }, stride: true };
+  const gait = { clip: 'run', cycleSeconds: 0.8 };
+  sampleCombatPose(motion, frame, 1 / 30, { ...gait, seconds: 0.18 });
   const stride = shin.rotationQuaternion.clone();
-  motion.gait('run', 0.28, 1 / 30, 0.8, true);
-  assert.ok(weapon.rotationQuaternion.equals(swing));
+  sampleCombatPose(motion, frame, 1 / 30, { ...gait, seconds: 0.28 });
+  assert.ok(Math.abs(weapon.rotationQuaternion.dot(swing)) > 1 - 1e-6);
   assert.ok(!shin.rotationQuaternion.equals(stride));
+  const groundedAttackLeg = shin.rotationQuaternion.clone();
+  sampleCombatPose(motion, frame, 1 / 30);
+  assert.ok(!shin.rotationQuaternion.equals(groundedAttackLeg));
+  const fullBodyLeg = shin.rotationQuaternion.clone();
+  sampleCombatPose(motion, { pose: frame.pose }, 1 / 30, { ...gait, seconds: 0.38 });
+  assert.ok(Math.abs(shin.rotationQuaternion.dot(fullBodyLeg)) > 1 - 1e-6);
 });
 
 test('a knock-up starts at the current jump or knock-up height and lands on its last tick', () => {
@@ -407,6 +415,40 @@ test('an early follow-up starts on the actual strike and is never replayed after
 });
 
 const stationary = { move: { x: 0, z: 0 }, auto: false, shoot: false };
+
+test('ordinary grounded attacks can layer strides while jumps, dashes and spins use full poses', () => {
+  const practice = new HeroPractice('hammer');
+  const motion = new CombatMotion(practice.hero);
+  const clips = { has: () => true, duration: () => 1 };
+  const basic = {
+    id: 1,
+    slot: 0,
+    tick: 0,
+    skill: 'basic',
+    releaseTick: 7,
+    basicContactSeconds: 0.2,
+  };
+  const resolve = (runner, cue = basic) =>
+    motion.resolve(clips, runner, [cue], { tick: 3, subtick: 0 });
+  const runner = practice.runner;
+  const grounded = resolve(runner);
+  assert.equal(grounded.stride, true);
+  assert.equal(grounded.pose.clip, 'basic');
+  const airborne = resolve({ ...runner, jumping: 10 });
+  assert.equal(airborne.pose.clip, 'basic');
+  assert.equal(airborne.stride, undefined);
+  assert.equal(
+    resolve(runner, { id: 2, slot: 0, tick: 2, skill: 0, phase: 'ground' }).stride,
+    true,
+  );
+  for (const phase of ['dash', 'spin']) {
+    assert.equal(
+      resolve(runner, { id: phase === 'dash' ? 3 : 4, slot: 0, tick: 2, skill: 0, phase }).stride,
+      undefined,
+    );
+  }
+});
+
 function practiceMotion(practice, durations) {
   const motion = new CombatMotion(practice.hero);
   const clips = { has: (name) => name in durations, duration: (name) => durations[name] ?? 0 };

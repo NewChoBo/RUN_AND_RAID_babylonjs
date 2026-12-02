@@ -15,7 +15,6 @@ interface MotionFrame {
   pose?: MotionPose;
   cue?: CombatAction;
   swing?: CombatAction | NonNullable<CombatantView['spin']>;
-  cast?: Skill | 'basic';
   stride?: true;
   groundedStun: boolean;
 }
@@ -130,8 +129,15 @@ export class CombatMotion {
           clip: take.clip,
           seconds: combatTakeSeconds(take, now, tickRate),
         };
-        frame.cast = take.cue.skill;
-        if (!dash && !runner.jumping && take.cue.skill === this.profile.strideSkill)
+        if (
+          !dash &&
+          !air &&
+          !runner.jumping &&
+          take.clip !== 'run' &&
+          take.cue.phase !== 'dash' &&
+          take.cue.phase !== 'spin' &&
+          !(take.cue.phase === 'ground' && take.cue.skill === this.profile.continueLeapSkill)
+        )
           frame.stride = true;
         if (take.clip !== 'run' && take.cue.phase !== 'spin') frame.swing = take.cue;
       } else if (runner.jumping) {
@@ -155,7 +161,19 @@ export class CombatMotion {
   }
 }
 
-export function sampleCombatPose(motion: ModelMotion, pose: MotionPose, dt: number) {
-  if (pose.loop) motion.loop(pose.clip, pose.seconds, dt);
-  else motion.once(pose.clip, pose.seconds, dt);
+type GaitPose = { clip: string; seconds: number; cycleSeconds?: number };
+
+export function sampleCombatPose(
+  motion: ModelMotion,
+  frame: MotionFrame,
+  dt: number,
+  gait?: GaitPose,
+) {
+  const { pose } = frame;
+  if (pose?.loop) motion.loop(pose.clip, pose.seconds, dt);
+  else if (pose) motion.once(pose.clip, pose.seconds, dt);
+  if (gait && (!pose || frame.stride)) {
+    motion.gait(gait.clip, gait.seconds, dt, gait.cycleSeconds, !!pose);
+  }
+  return !!(pose || gait);
 }

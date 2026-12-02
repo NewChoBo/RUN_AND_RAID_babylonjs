@@ -235,13 +235,11 @@ export async function createSurvivalView(
       rig.rotation.y = combatActionFacing(runner, frame.cue ?? practice.action) ?? runner.yaw;
       const moving = Boolean(delta.x || delta.z) && !frame.groundedStun;
       const run = combatMotion.stanceClip(motion, runner, 'run', 'run');
-      if (frame.pose) {
-        sampleCombatPose(motion, frame.pose, dt);
-        if (moving && height === 0 && frame.cast !== undefined)
-          motion.gait(run, seconds, dt, undefined, true);
-      } else if (moving) motion.loop(run, seconds, dt);
-      else if (motion.has('idle')) motion.loop('idle', seconds, dt);
-      else motion.idle(seconds);
+      const gait = moving && height === 0 ? { clip: run, seconds } : undefined;
+      if (!sampleCombatPose(motion, frame, dt, gait)) {
+        if (motion.has('idle')) motion.loop('idle', seconds, dt);
+        else motion.idle(seconds);
+      }
       bladeTrail?.draw(
         frame.swing,
         practice.tick + subtick,

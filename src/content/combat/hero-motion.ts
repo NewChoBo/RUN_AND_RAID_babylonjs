@@ -5,7 +5,6 @@ import { orbDurationSeconds } from '#game/heroes/alice/tuning.ts';
 interface HeroMotionProfile {
   readonly castClips?: readonly [string, string, string, string];
   readonly continueLeapSkill?: Skill;
-  readonly strideSkill?: Skill;
   readonly comboClipPrefix?: string;
   readonly dashCastClip?: string;
   readonly dashOnlySkill?: Skill;
@@ -28,7 +27,7 @@ const profiles: Partial<Record<HeroId, HeroMotionProfile>> = {
     dashCastClip: 'pulse',
     shield: { basic: 'shieldBasic', run: 'shieldRun', jump: 'shieldJump', dash: 'shieldCharge' },
   },
-  rildin: { comboClipPrefix: 'slash', strideSkill: 0 },
+  rildin: { comboClipPrefix: 'slash' },
 };
 
 export function heroMotionProfile(hero: HeroId): HeroMotionProfile {
