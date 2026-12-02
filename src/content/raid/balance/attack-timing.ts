@@ -1,6 +1,11 @@
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import type { Skill } from '#game/raid/raid-view.ts';
 import { frozeTuning } from '#game/heroes/froze/tuning.ts';
+import { secondsToTicks } from '#game/session/tick-time.ts';
+
+export const attackFramesPerSecond = 30;
+export const attackFrameTicks = (frames: number, tickRate: number) =>
+  secondsToTicks(frames / attackFramesPerSecond, tickRate);
 
 /** Contact and release frames measured in the battle GLBs, authored at 30 fps. */
 export const attackTiming = {
@@ -45,7 +50,11 @@ export function projectileReleaseTicks(
   // Recorded matches through version 62 fire immediately.
   if (hero === 'vallet' && skill === 3 && rulesVersion >= 63) return tickRate;
   const release = skill === 0 ? qReleases[hero] : undefined;
-  return release ?? releases[hero]?.[skill] ?? 0;
+  return attackFrameTicks(release ?? releases[hero]?.[skill] ?? 0, tickRate);
 }
 
-export const skillRecoveryTicks = (hero: RaidHero, skill: Skill) => recovery[hero]?.[skill] ?? 0;
+export const skillRecoveryTicks = (
+  hero: RaidHero,
+  skill: Skill,
+  tickRate = attackFramesPerSecond,
+) => attackFrameTicks(recovery[hero]?.[skill] ?? 0, tickRate);

@@ -59,12 +59,12 @@ export function originalCooldownSeconds(hero: OriginalHero, slot: BasicSlot, ran
   return times.length === 1 ? times[0] : times[rank - 1];
 }
 
-export function matchedCooldownTicks(hero: RaidHero, skill: Skill, rank = 1) {
+export function matchedCooldownTicks(hero: RaidHero, skill: Skill, rank = 1, tickRate = RAID_HZ) {
   const kit = heroKit(hero);
   if (skill === 3 || !Object.hasOwn(originalCooldowns, kit)) return;
   const original = kit as OriginalHero;
   const seconds = originalCooldownSeconds(original, skill, rank);
-  if (seconds !== undefined) return Math.round(seconds * RAID_HZ);
+  if (seconds !== undefined) return Math.round(seconds * tickRate);
 }
 
 export function raidReducedCooldown(ticks: number, modifiers: RaidEquipmentModifiers) {

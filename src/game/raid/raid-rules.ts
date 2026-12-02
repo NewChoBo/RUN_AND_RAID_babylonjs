@@ -2,6 +2,8 @@ export const RAID_HZ = 30;
 export function isSupportedRaidTickRate(tickRate: unknown): tickRate is number {
   return tickRate === RAID_HZ;
 }
+export const raidTicksAtRate = (authoredTicks: number, tickRate: number) =>
+  tickRate === RAID_HZ ? authoredTicks : Math.round(authoredTicks * (tickRate / RAID_HZ));
 export const RAID_PING_VISIBLE_TICKS = 4 * RAID_HZ;
 export const raidKnockoutVisibleTicks = (tickRate: number) => 4 * tickRate;
 export const RAID_KNOCKOUT_VISIBLE_TICKS = raidKnockoutVisibleTicks(RAID_HZ);

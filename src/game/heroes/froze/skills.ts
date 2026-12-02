@@ -1,5 +1,4 @@
 import { slow, stun } from '../../raid/combat/raid-control.ts';
-import { RAID_HZ } from '../../raid/raid-rules.ts';
 import type { RaidRunner, Skill } from '../../raid/raid-view.ts';
 import { noAttack } from '../../combat/attack-rule.ts';
 import { sweep } from '../../combat/skill-effects.ts';
@@ -58,7 +57,9 @@ export const frozeSkills = {
     apply(combat, cast, state) {
       state.view.guardUntil = combat.tick() + e.guardTicks;
       combat.record(cast.skill, combat.self);
-      return e.cooldownSeconds[(combat.self.rageLoadout.iceShieldRank ?? 1) - 1]! * RAID_HZ;
+      return Math.round(
+        e.cooldownSeconds[(combat.self.rageLoadout.iceShieldRank ?? 1) - 1]! * combat.tickRate,
+      );
     },
   },
   r: sweep(

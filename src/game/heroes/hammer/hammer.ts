@@ -2,7 +2,7 @@ import { hammerTuning } from './tuning.ts';
 import { RaidEffectKind } from '../../raid/combat/raid-effect-kind.ts';
 import { defineHero } from '../hero-definition.ts';
 import { spin, sweep } from '../../combat/skill-effects.ts';
-import { attackTiming } from '#content/raid/balance/attack-timing.ts';
+import { attackFramesPerSecond, attackTiming } from '#content/raid/balance/attack-timing.ts';
 import type { HeroEvents } from '../hero-definition.ts';
 import { casterCircle } from '../../combat/attack-area.ts';
 import type { AreaAttack } from '../../combat/attack-rule.ts';
@@ -57,7 +57,7 @@ export const hammer = defineHero(stats, () => hammerEvents, [
     attack: {
       kind: 'homing',
       speed: attackTiming.hammer.throwSpeed,
-      windupTicks: attackTiming.hammer.throwRelease,
+      windupSeconds: attackTiming.hammer.throwRelease / attackFramesPerSecond,
       hit: { powerScale: r.powerScale, control: [stun(r.stunTicks)] },
       splash: {
         area: { kind: 'circle', radius: r.splashRadiusMetres },

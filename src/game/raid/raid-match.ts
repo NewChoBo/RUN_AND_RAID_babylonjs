@@ -5,6 +5,7 @@ import type { CombatTerrain } from '../combat/combat-terrain.ts';
 import { CombatTick } from '../combat/combat-tick.ts';
 import {
   attackTiming,
+  attackFrameTicks,
   projectileReleaseTicks,
   skillRecoveryTicks,
 } from '#content/raid/balance/attack-timing.ts';
@@ -80,6 +81,7 @@ import {
   raidRespawnProtectionTicks,
   RAID_TARGETS,
   isSupportedRaidTickRate,
+  raidTicksAtRate,
   raidRoundTicks,
   distance,
 } from './raid-rules.ts';
@@ -462,7 +464,10 @@ export class RaidMatch implements RaidView {
       tickRate: this.tickRate,
       stats: r.stats,
       skillCooldown: (skill) =>
-        raidReducedCooldown(raidSkillCooldown(r.hero, skill, r.rageLoadout), r.modifiers),
+        raidReducedCooldown(
+          raidSkillCooldown(r.hero, skill, r.rageLoadout, this.tickRate),
+          r.modifiers,
+        ),
       tick: () => this.tick,
       position: (id, from) => this.#position(r, id, from),
       ally: (id) => {
@@ -606,7 +611,8 @@ export class RaidMatch implements RaidView {
         const c = this.#contexts[r.slot]!;
         if (r.hero === 'hammer' && cast.skill === 0) {
           const cue = this.#timeline.actions.at(-1)!;
-          this.#timeline.scheduleRelease(cue, this.tick, attackTiming.hammer.slamContact, () => {
+          const contact = attackFrameTicks(attackTiming.hammer.slamContact, this.tickRate);
+          this.#timeline.scheduleRelease(cue, this.tick, contact, () => {
             const center = { x: r.x, z: r.z };
             cue.impactOrigin = center;
             for (const id of areaTargets(c, attack.area, center, cast.radius))
@@ -644,7 +650,7 @@ export class RaidMatch implements RaidView {
   callTarget(slot: number, intent: RaidTarget | RaidPing) {
     const r = this.#runners[slot];
     if (!r || this.result || this.#training) return false;
-    const until = this.tick + RAID_PING_VISIBLE_TICKS;
+    const until = this.tick + raidTicksAtRate(RAID_PING_VISIBLE_TICKS, this.tickRate);
     if (intent === 'advance' || intent === 'retreat') {
       this.#calls[r.team] = { from: slot, movement: intent, until };
     } else {
@@ -790,7 +796,7 @@ export class RaidMatch implements RaidView {
     if (facing !== undefined && r.dash && r.dash !== previousDash) r.dash.facing = facing;
     if (spendRage && !this.#training) r.rage = 0;
     hero.events.onCast?.(c, skill);
-    r.basic = Math.max(r.basic, skillRecoveryTicks(r.hero, skill));
+    r.basic = Math.max(r.basic, skillRecoveryTicks(r.hero, skill, this.tickRate));
     if (!finishingDash && !landing) startSkillCooldown(r, skill, cooldown);
     return true;
   }
@@ -873,7 +879,8 @@ export class RaidMatch implements RaidView {
     if (target === undefined || !point) return;
     const attack = this.#heroes[r.slot]!.events.onBasicAttack?.(this.#contexts[r.slot]!);
     r.basic = attack?.cooldown ?? stats.cooldown;
-    const basicSpeed = raidHeroDefinition(r.hero).stats.cooldown / r.basic;
+    const basicSpeed =
+      raidTicksAtRate(raidHeroDefinition(r.hero).stats.cooldown, this.tickRate) / r.basic;
     const cue = this.#timeline.record(
       this.#contexts[r.slot]!,
       'basic',
@@ -883,7 +890,7 @@ export class RaidMatch implements RaidView {
     );
     const contact =
       r.hero === 'hammer' || r.hero === 'kaiken'
-        ? Math.ceil(attackTiming[r.hero].basic / basicSpeed)
+        ? Math.ceil(attackFrameTicks(attackTiming[r.hero].basic, this.tickRate) / basicSpeed)
         : 0;
     this.#timeline.scheduleRelease(cue, this.tick, contact, () => {
       if (contact) {

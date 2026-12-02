@@ -15,7 +15,7 @@ import type { HeroStats, HeroView } from '../../heroes/hero-definition.ts';
 import type { RaidHero } from '../heroes/hero-id.ts';
 import { raidHeroJump } from '../heroes/hero-jump.ts';
 import { RAID_JUMP_BEHAVIOR } from '../movement/air-movement.ts';
-import { RAID_HZ, RAID_RUN_LIMIT_X } from '../raid-rules.ts';
+import { RAID_HZ, raidTicksAtRate, RAID_RUN_LIMIT_X } from '../raid-rules.ts';
 import type { Runner } from '../raid-view.ts';
 
 const emptyView: HeroView = Object.freeze({});
@@ -48,6 +48,7 @@ const makeRunner = (
 ): Runner => {
   const modifiers = draftModifiers(hero, rageLoadout);
   const stats = { ...raidBattleStats(hero, modifiers), ...statOverrides };
+  stats.cooldown = raidTicksAtRate(stats.cooldown, tickRate);
   const jumpBehavior = raidHeroJump(hero, tickRate);
   const runner: Runner = {
     spin: null,
