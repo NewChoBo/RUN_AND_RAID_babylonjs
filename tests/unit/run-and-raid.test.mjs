@@ -37,8 +37,8 @@ import { GameSession } from '../../src/game/session/game-session.ts';
 function advance(match, ticks) {
   for (let i = 0; i < ticks; i++) match.step();
 }
-function battle(hero, playerAspect, rulesVersion) {
-  const match = new RaidMatch(hero, playerAspect, [], undefined, rulesVersion);
+function battle(hero, playerAspect) {
+  const match = new RaidMatch(hero, playerAspect);
   const session = new GameSession([createRaidFeature(match)]);
   for (const r of match.runners) session.addPlayer(String(r.slot), { slot: r.slot });
   const send = (slot, action, payload) =>
@@ -851,15 +851,6 @@ test('Piercing Shot draws for one second, then launches once from the moving arc
   assert.notEqual(shot.z, cue.from.z);
   match.step();
   assert.ok(shot.x > caster.x);
-});
-
-test('the previous rules still replay directional Piercing Shot orders', () => {
-  const { match, send } = battle('longshot', undefined, 65);
-  match.runners[0].rage = 100;
-  assert.equal(match.previewSkill(0, 3, { x: 5, z: 0 }).kind, 'direction');
-  assert.ok(send(0, 'cast', { skill: 3, dx: 1, dz: 0 }));
-  advance(match, RAID_HZ);
-  assert.equal(match.projectiles.at(-1).dx, 1);
 });
 
 test('an interrupted Piercing Shot ends its pose without firing later', () => {

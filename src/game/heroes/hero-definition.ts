@@ -106,8 +106,6 @@ export interface TargetedSkillHit {
 }
 export interface HeroCombat extends CombatRead {
   readonly self: Combatant;
-  readonly rulesVersion: number;
-  projectileFlightTicks(skill: Skill, ticks: number): number;
   readonly tickRate: number;
   skillCooldown(skill: Skill): number;
   record(

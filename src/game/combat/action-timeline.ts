@@ -5,7 +5,7 @@ import type { SkillInfo } from './skill-rule.ts';
 import type { HeroCombat, HeroRuntime } from '../heroes/hero-definition.ts';
 import { raidRunnerHeight } from '../raid/movement/runner-motion.ts';
 import { areaRadius } from './attack-area.ts';
-import { attackArea, attackWindupTicks, fieldHitDelay } from './attack-rule.ts';
+import { attackArea, attackWindupTicks } from './attack-rule.ts';
 import type {
   CombatAction as RaidAction,
   CombatPoint as RaidPoint,
@@ -130,9 +130,7 @@ export class CombatActionTimeline {
     const rule = skill === 'basic' ? undefined : this.#skill(r, skill);
     const attack = rule?.attack;
     const fieldDelay =
-      attack?.kind === 'field'
-        ? raidTicksAtRate(fieldHitDelay(attack, combat.rulesVersion), combat.tickRate)
-        : 0;
+      attack?.kind === 'field' ? raidTicksAtRate(attack.hitDelayTicks ?? 0, combat.tickRate) : 0;
     const castArea = attack?.kind === 'area' && attack.on === 'cast';
     const area =
       attack &&

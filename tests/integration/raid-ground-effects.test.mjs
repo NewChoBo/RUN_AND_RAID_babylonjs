@@ -381,16 +381,6 @@ test('Fire Pillar warns at its full radius, then hits the current occupants once
   draw(match, 0);
   assert.ok(!ring.isEnabled());
   assert.ok(flames.every((mesh) => !mesh.isEnabled()));
-
-  const legacy = new RaidMatch('flare', undefined, [], undefined, 64);
-  const rival = legacy.runners[2];
-  legacy.runners[0].rage = 100;
-  assert.ok(legacy.cast(0, 3, rival));
-  assert.equal(legacy.actions.at(-1).fieldImpactTick, undefined);
-  legacy.step();
-  assert.ok(
-    legacy.healthChanges.some((change) => change.target === rival.slot && change.skill === 3),
-  );
 });
 
 test('Dark Blades follows the moving caster, layers two cuts and finishes with the pale sweep', (t) => {

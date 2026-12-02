@@ -129,7 +129,7 @@ export function limitRaidDash(
 
 export type RaidDashPlan = Pick<
   RaidDash,
-  'to' | 'aerialVolley' | 'aerialFlightOnly' | 'aerialRoadAnchored' | 'positionAt'
+  'to' | 'aerialVolley' | 'aerialFlightOnly' | 'aerialRoadAnchored'
 > & { readonly end: RaidPoint; readonly ticks?: number };
 
 /** One dash plan supplies both its road-relative motion and wagon-relative preview. */
@@ -198,7 +198,6 @@ function raidDashPositionAt(
     | 'aerialVolley'
     | 'aerialFlightOnly'
     | 'aerialRoadAnchored'
-    | 'positionAt'
     | 'airSteering'
   >,
   age: number,
@@ -206,8 +205,7 @@ function raidDashPositionAt(
   tickRate: number,
   terrain?: CombatTerrain,
 ): RaidPoint {
-  const { from, to, positionAt, aerialVolley, aerialRoadAnchored, airSteering } = dash;
-  if (positionAt) return positionAt(age);
+  const { from, to, aerialVolley, aerialRoadAnchored, airSteering } = dash;
   const t = dashTravelProgress(dash, age, tickRate);
   const turn = airSteering?.turn;
   if (airSteering && turn && age >= turn.age) {
@@ -249,15 +247,9 @@ export function raidRunnerHeight(r: RaidRunner, subtick = 0) {
       if (progress <= 0.5) return takeoff + (peak - takeoff) * smoothstep(progress * 2);
       return peak * smoothstep((1 - progress) * 2);
     }
-    if (r.dash.smoothAerialLift) {
-      const peak = Math.max(apex, takeoff);
-      if (age <= 18) return takeoff + (peak - takeoff) * smoothstep(clamp((age - 3) / 15, 0, 1));
-      return peak * smoothstep(clamp((AERIAL_LANDING_TICK - age) / 18, 0, 1));
-    }
-    const rise = clamp((age - 3) / 5, 0, 1);
-    const fall = clamp((AERIAL_LANDING_TICK - age) / 8, 0, 1);
-    const lift = smoothstep(rise);
-    return apex * lift * smoothstep(fall) + takeoff * (1 - lift);
+    const peak = Math.max(apex, takeoff);
+    if (age <= 18) return takeoff + (peak - takeoff) * smoothstep(clamp((age - 3) / 15, 0, 1));
+    return peak * smoothstep(clamp((AERIAL_LANDING_TICK - age) / 18, 0, 1));
   }
   if (r.air && !r.launchDuration) return airHeightAfter(r, subtick);
   return r.leap

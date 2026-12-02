@@ -80,7 +80,7 @@ export const flare = defineHero({
       ...pillar,
       attack: {
         ...pillar.attack,
-        hitDelay: { sinceRulesVersion: 65, ticks: Math.round(0.6 * RAID_HZ) },
+        hitDelayTicks: Math.round(0.6 * RAID_HZ),
       },
     },
   ],

@@ -14,12 +14,10 @@ import {
 } from '../../heroes/hero-catalog.ts';
 import type { Skill, RaidRunner } from '../raid-view.ts';
 import { skillAimKind } from '../../combat/skill-input.ts';
-import { RAID_RULES_VERSION } from '../raid-version.ts';
-import { raidReplaySkill } from '../replay/raid-replay-skill.ts';
 export { HEROES, heroCatalog, loadHeroes as loadRaidHeroes, raidHeroDefinition };
 
-export function raidSkill(hero: RaidHero, skill: Skill, version = RAID_RULES_VERSION) {
-  return raidReplaySkill(hero, skill, version, raidHeroDefinition(hero).skills[skill]);
+export function raidSkill(hero: RaidHero, skill: Skill) {
+  return raidHeroDefinition(hero).skills[skill];
 }
 export function raidBattleStats(hero: RaidHero, modifiers: RaidEquipmentModifiers): HeroStats {
   const base = raidHeroDefinition(hero).stats;
@@ -40,8 +38,8 @@ export const raidSkillCooldown = (
 export { raidReducedCooldown } from '#content/raid/balance/skill-cooldowns.ts';
 export const raidBasicReach = (runner: RaidRunner, tick: number) =>
   raidHeroDefinition(runner.hero).basicReach(runner, tick);
-export function raidAimKind(hero: RaidHero, skill: Skill, version = RAID_RULES_VERSION) {
-  return skillAimKind(raidSkill(hero, skill, version));
+export function raidAimKind(hero: RaidHero, skill: Skill) {
+  return skillAimKind(raidSkill(hero, skill));
 }
 export function raidProjectileProfile(hero: RaidHero, skill: Skill) {
   const { attack } = raidSkill(hero, skill);
@@ -51,6 +49,6 @@ export const raidRunnerAimKind = (runner: RaidRunner, skill: Skill) =>
   raidAimKind(runner.hero, skill);
 export const isRaidLeap = (hero: RaidHero, skill: Skill) => raidAimKind(hero, skill) === 'leap';
 export { isSpinCancel as isRaidSpinCancel } from '../../combat/skill-availability.ts';
-export function canUseRaidSkill(runner: RaidRunner, skill: Skill, version = RAID_RULES_VERSION) {
-  return canUseCombatSkill(runner, skill, raidSkill(runner.hero, skill, version));
+export function canUseRaidSkill(runner: RaidRunner, skill: Skill) {
+  return canUseCombatSkill(runner, skill, raidSkill(runner.hero, skill));
 }

@@ -71,7 +71,7 @@ export class RaidRound {
     });
     const heroes = seats.map(({ hero }) => hero);
     const loadouts = seats.map(({ seat }) => seat?.rageLoadout ?? {});
-    this.match = new RaidMatch(heroes, undefined, loadouts, undefined, undefined, matchOptions);
+    this.match = new RaidMatch(heroes, undefined, loadouts, undefined, matchOptions);
     this.#human = new Set(this.#slots.values());
     this.#simulation = new RaidSimulation(this.match, this.#human, recorder);
     this.#onCast = onCast;

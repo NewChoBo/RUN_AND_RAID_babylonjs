@@ -41,14 +41,8 @@ const recovery: Partial<Record<RaidHero, readonly number[]>> = {
   drizz: [attackTiming.drizz.graspEnd, 0, 0, attackTiming.drizz.furyEnd],
 };
 
-export function projectileReleaseTicks(
-  hero: RaidHero,
-  skill: Skill,
-  rulesVersion: number,
-  tickRate: number,
-) {
-  // Recorded matches through version 62 fire immediately.
-  if (hero === 'vallet' && skill === 3 && rulesVersion >= 63) return tickRate;
+export function projectileReleaseTicks(hero: RaidHero, skill: Skill, tickRate: number) {
+  if (hero === 'vallet' && skill === 3) return tickRate;
   const release = skill === 0 ? qReleases[hero] : undefined;
   return attackFrameTicks(release ?? releases[hero]?.[skill] ?? 0, tickRate);
 }

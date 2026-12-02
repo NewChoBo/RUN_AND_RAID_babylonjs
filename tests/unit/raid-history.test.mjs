@@ -53,6 +53,7 @@ test('the archive keeps the score of an older rules version and ignores malforme
     record('first-release', 39),
     { ...record('invalid', null), runners: [] },
     { ...record('missing runner', null), runners: new Array(4) },
+    record('previous', RAID_REPLAY_VERSION - 1),
     record('current', RAID_REPLAY_VERSION),
     record('future', RAID_REPLAY_VERSION + 1),
     record('score-only', null),
@@ -93,6 +94,7 @@ test('the archive keeps the score of an older rules version and ignores malforme
       ['score-only', null, false],
       ['future', RAID_REPLAY_VERSION + 1, false],
       ['current', RAID_REPLAY_VERSION, true],
+      ['previous', RAID_REPLAY_VERSION - 1, false],
       ['first-release', 39, false],
       ['old', 38, false],
     ],
@@ -157,6 +159,7 @@ test('a failed replay write retries the score sheet and evicts the same game fro
   const view = { ...record('sample', null), tick: 9000 };
   const tape = {
     version: RAID_REPLAY_VERSION,
+    tickRate: 30,
     durationTicks: view.tick,
     result: view.result,
     damage: view.damage,

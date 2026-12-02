@@ -2,18 +2,23 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { daggerReleaseTicks } from '../../src/game/heroes/swift/tuning.ts';
 import { RaidMatch, raidRunnerHeight } from '../../src/game/raid/raid-match.ts';
+import { stun as stunEffect } from '../../src/game/raid/combat/raid-control.ts';
 
 function battle(hero, opponent = 'flare') {
-  // The interruption fixtures apply Flare's stun on an exact, preselected tick.
-  const match = new RaidMatch([hero, 'alice', opponent, 'jade'], undefined, [], undefined, 64);
+  const match = new RaidMatch([hero, 'alice', opponent, 'jade']);
   for (const r of match.runners)
     Object.assign(r, { x: 0, z: 0, brake: 0.4, appliedBrake: 0.4, basic: 1000 });
   const step = (ticks) => {
     for (let i = 0; i < ticks; i++) match.step();
   };
   const stun = () => {
-    match.runners[2].rage = 100;
-    assert.ok(match.cast(2, 3, caster));
+    match.enqueueHit({
+      from: 2,
+      target: caster.slot,
+      skill: 3,
+      amount: 28,
+      rule: { control: [stunEffect(45)] },
+    });
     step(1);
   };
   const caster = match.runners[0];
@@ -72,7 +77,6 @@ test('a real stun ends Full Moon recovery while Moon Dance resists the hit', () 
   step(caster.stunned);
   caster.rage = 100;
   assert.ok(match.cast(0, 3));
-  match.runners[2].cooldowns[3] = 0;
   stun();
   assert.equal(caster.stunned, 0);
   assert.ok(caster.spinTicks);

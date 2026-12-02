@@ -2,7 +2,6 @@ import type { HeroCombat } from '../heroes/hero-definition.ts';
 import type { CombatPoint, CombatTarget, Skill } from './combat-state.ts';
 import { planarDistance } from '../../shared/math.ts';
 import type { AreaAttack, SkillAttack } from './attack-rule.ts';
-import { fieldHitDelay } from './attack-rule.ts';
 import { areaTargets, areaRadius } from './attack-area.ts';
 import type { HeroSkill, ResolvedCast } from './skill-rule.ts';
 import { isDirectionalDash } from './skill-rule.ts';
@@ -98,7 +97,7 @@ export function applySkill<S>(
         combat.placeField(cast.skill, cast.point, cast.radius, attack.pulse);
       if (attack.kind === 'area' && attack.on === 'cast') combat.strikeArea(cast, attack);
       else if (attack.kind === 'field' && attack.hit) {
-        const delay = fieldHitDelay(attack, combat.rulesVersion);
+        const delay = attack.hitDelayTicks;
         if (delay)
           combat.placeField(cast.skill, cast.point, cast.radius, {
             intervalTicks: delay,

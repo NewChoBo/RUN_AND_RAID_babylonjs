@@ -35,12 +35,10 @@ export interface CombatDash {
   to: CombatPoint;
   elapsed: number;
   ticks: number;
-  readonly positionAt?: (age: number) => CombatPoint;
   target?: CombatTarget;
   readonly aerialVolley?: boolean;
   readonly aerialFlightOnly?: true;
   readonly aerialApexMetres?: number;
-  readonly smoothAerialLift?: true;
   readonly aerialRoadAnchored?: true;
   readonly airSteering?: {
     readonly range: number;

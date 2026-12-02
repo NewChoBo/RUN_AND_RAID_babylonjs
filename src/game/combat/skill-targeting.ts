@@ -1,5 +1,5 @@
 import { unitDirection, type ShotDirection } from './projectile-contact.ts';
-import { attackArea, fieldHitDelay } from './attack-rule.ts';
+import { attackArea } from './attack-rule.ts';
 import { measureSkill } from './skill-range.ts';
 import { areaTargets } from './attack-area.ts';
 import { planarDistance as distance } from '../../shared/math.ts';
@@ -10,7 +10,6 @@ import { isDirectionalDash } from './skill-rule.ts';
 import { skillAimKind, usesSteering } from './skill-input.ts';
 
 export interface TargetRead extends CombatRead {
-  readonly rulesVersion: number;
   targetPoint(id: CombatTarget, from?: CombatPoint): CombatPoint | null;
   canTarget(id: CombatTarget): boolean;
   canShield(id: number, range: number): boolean;
@@ -90,7 +89,7 @@ export function resolveSkill(
     status = 'needTarget';
   // Counts describe immediate hits only. Travel, landings and future pulses resolve on their own ticks.
   const immediate =
-    (attack.kind === 'field' && !!attack.hit && !fieldHitDelay(attack, combat.rulesVersion)) ||
+    (attack.kind === 'field' && !!attack.hit && !attack.hitDelayTicks) ||
     (attack.kind === 'area' &&
       (attack.on === 'cast' || (attack.on === 'dashEnd' && !!combat.self.dash)));
   const enemies =

@@ -106,10 +106,7 @@ class Workshop {
               Math.ceil(Math.hypot(nearest, toY - frost.muzzleHeightMetres) / frostMetresPerTick),
             )
           : t.slot === 0
-            ? c.projectileFlightTicks(
-                t.slot,
-                Math.ceil(Math.max(2, Math.min(5, nearest / 2.8)) * (c.tickRate / RAID_HZ)),
-              )
+            ? Math.ceil(Math.max(2, Math.min(5, nearest / 2.8)) * (c.tickRate / RAID_HZ))
             : 0;
       const shot: TurretRound = {
         tick,

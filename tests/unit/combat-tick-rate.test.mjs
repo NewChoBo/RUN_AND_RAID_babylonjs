@@ -22,10 +22,9 @@ test('cooldowns and measured attack frames keep their duration at higher rates',
   for (const rate of rates) {
     close(raidSkillCooldown('hammer', 0, undefined, rate) / rate, 8);
     close(raidSkillCooldown('magnus', 3, undefined, rate) / rate, 5.5);
-    close(projectileReleaseTicks('flare', 0, 66, rate) / rate, 12 / 30);
+    close(projectileReleaseTicks('flare', 0, rate) / rate, 12 / 30);
     close(skillRecoveryTicks('kaiken', 1, rate) / rate, 38 / 30);
-    assert.equal(projectileReleaseTicks('vallet', 3, 62, rate), 0);
-    assert.equal(projectileReleaseTicks('vallet', 3, 63, rate), rate);
+    assert.equal(projectileReleaseTicks('vallet', 3, rate), rate);
   }
 });
 

@@ -7,15 +7,13 @@ import { isSupportedRaidTickRate, raidRoundTicks, WAGON_HP } from '../raid-rules
 import { isSupportedRaidReplayVersion } from '../raid-version.ts';
 import { isRaidReplayTimeline, type RaidReplayTimeline } from './raid-replay-timeline.ts';
 
-export const RAID_LEGACY_REPLAY_HZ = 30;
-
 export type RaidReplayEvent =
   | { tick: number; aspect: number }
   | { tick: number; slot: number; action: RaidCommandName; payload: unknown };
 
 export interface RaidReplayTape {
   version: number;
-  tickRate?: number;
+  tickRate: number;
   heroes: RaidHero[];
   humanSlots: number[];
   loadouts: RaidBattleLoadout[];
@@ -41,7 +39,7 @@ const slotNumber = (v: unknown): v is number => integer(v, 0, RAID_ROOM_CAPACITY
 
 export function isRaidReplayTape(value: unknown): value is RaidReplayTape {
   if (!record(value) || !isSupportedRaidReplayVersion(value.version)) return false;
-  const { tickRate = RAID_LEGACY_REPLAY_HZ } = value;
+  const { tickRate } = value;
   if (!isSupportedRaidTickRate(tickRate)) return false;
   const roundTicks = raidRoundTicks(tickRate);
   const { heroes, humanSlots, loadouts, durationTicks, result, damage, events } = value;

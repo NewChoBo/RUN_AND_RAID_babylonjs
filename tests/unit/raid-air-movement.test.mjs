@@ -128,7 +128,7 @@ test('Rolling Shot reaches the double-jump apex', () => {
   assert.ok(Math.abs(rollingShotApex(current) - doubleJumpApex) < 1e-6);
 });
 
-test('Rolling Shot rises and falls continuously while old replays keep their lift', () => {
+test('Rolling Shot rises and falls continuously', () => {
   const current = practice('longshot');
   assert.ok(current.match.cast(0, 2));
   const samples = [];
@@ -142,11 +142,6 @@ test('Rolling Shot rises and falls continuously while old replays keep their lif
   assert.equal(samples[36], 0);
   assert.ok(samples[18] - samples[17] < samples[12] - samples[11]);
   assert.ok(samples[35] - samples[36] < samples[29] - samples[30]);
-
-  const legacy = new RaidMatch('longshot', undefined, [], undefined, 63);
-  assert.ok(legacy.cast(0, 2));
-  for (let tick = 0; tick < 8; tick++) legacy.step();
-  assert.equal(raidRunnerHeight(legacy.runners[0]), samples[18]);
 });
 
 test('Hof spends fuel only under thrust, can release and resume, and refills on the ground', () => {

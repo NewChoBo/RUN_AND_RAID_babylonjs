@@ -1,5 +1,4 @@
 import { raidSkillGeometry } from './skills/skill-targeting.ts';
-import { raidSkill } from './heroes/hero-catalog.ts';
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import { enemySlots, raidSpawn } from '#content/raid/session/match-format.ts';
 import { CombatMatch, type CombatMatchOptions } from '../combat/combat-match.ts';
@@ -57,12 +56,7 @@ export type {
   Skill,
 } from './raid-view.ts';
 
-export type RaidMatchOptions = Partial<
-  Pick<
-    CombatMatchOptions,
-    'tickRate' | 'planDash' | 'training' | 'projectileBasics' | 'projectileFlightTicks'
-  >
->;
+export type RaidMatchOptions = Partial<Pick<CombatMatchOptions, 'tickRate' | 'training'>>;
 
 const objective: NonNullable<CombatMatchOptions['objective']> = {
   ...wagonTarget,
@@ -97,14 +91,9 @@ export class RaidMatch extends CombatMatch implements RaidView {
   }
   static trainingGround(hero: RaidHero, playerAspect?: () => number) {
     const training = { dummySlot: 1, lastDamage: 0, totalDamage: 0 };
-    const match = new RaidMatch(
-      RaidMatch.trainingRoster(hero),
-      playerAspect,
-      [],
-      undefined,
-      RAID_RULES_VERSION,
-      { training },
-    );
+    const match = new RaidMatch(RaidMatch.trainingRoster(hero), playerAspect, [], undefined, {
+      training,
+    });
     const player = match.runnerAt(0)!;
     const dummy = match.runnerAt(1)!;
     player.x = 0;
@@ -123,14 +112,7 @@ export class RaidMatch extends CombatMatch implements RaidView {
     playerAspect?: () => number,
     loadouts: readonly RaidBattleLoadout[] = [],
     statOverrides?: Readonly<Partial<Record<number, Partial<HeroStats>>>>,
-    rulesVersion = RAID_RULES_VERSION,
-    {
-      tickRate = RAID_HZ,
-      planDash,
-      training,
-      projectileBasics,
-      projectileFlightTicks,
-    }: RaidMatchOptions = {},
+    { tickRate = RAID_HZ, training }: RaidMatchOptions = {},
   ) {
     if (!isSupportedRaidTickRate(tickRate)) throw new RangeError('Unsupported raid tick rate');
     const contest = new RaidWagonContest(raidRoundTicks(tickRate));
@@ -138,13 +120,8 @@ export class RaidMatch extends CombatMatch implements RaidView {
       roster: createRaidRunnerRoster(hero, loadouts, statOverrides, tickRate),
       playerAspect,
       tickRate,
-      rulesVersion,
+      rulesVersion: RAID_RULES_VERSION,
       skillGeometry: raidSkillGeometry,
-      smoothAerialLift: rulesVersion >= 64,
-      skill: (hero, slot) => raidSkill(hero, slot, rulesVersion),
-      planDash,
-      projectileBasics,
-      projectileFlightTicks,
       hitRules: raidHitRules(contest, tickRate),
       respawn: {
         position: (slot) => raidSpawn(slot, true),

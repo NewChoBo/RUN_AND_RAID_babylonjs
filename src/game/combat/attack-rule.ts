@@ -115,12 +115,8 @@ export interface FieldAttack {
   readonly kind: 'field';
   readonly area: CircleArea;
   readonly hit?: HitRule;
-  readonly hitDelay?: { readonly sinceRulesVersion: number; readonly ticks: number };
+  readonly hitDelayTicks?: number;
   readonly pulse?: FieldPulse;
-}
-export function fieldHitDelay(attack: FieldAttack, rulesVersion: number) {
-  const delay = attack.hitDelay;
-  return delay && rulesVersion >= delay.sinceRulesVersion ? delay.ticks : 0;
 }
 export interface NonAttacking {
   readonly kind: 'none';

@@ -75,7 +75,6 @@ import {
   raidBrakeAfter,
   interruptRaidTravel,
   planRaidDash,
-  type RaidDashPlan,
   raidRunnerHeight,
   raidRunnerPositionAfter,
   steerRaidAerialDash,
@@ -124,20 +123,11 @@ export interface CombatMatchOptions {
   readonly respawn: { position(slot: number): CombatPoint; readonly protectionTicks: number };
   readonly skillGeometry: (runner: CombatantView) => SkillGeometry;
   readonly terrain?: CombatTerrain;
-  readonly smoothAerialLift?: boolean;
-  readonly projectileBasics?: boolean;
-  readonly projectileFlightTicks?: (hero: HeroId, skill: Skill, ticks: number) => number;
   readonly objective?: CombatObjective;
   readonly targets?: readonly CombatTarget[];
   readonly training?: CombatTraining;
   readonly playerAspect?: () => number;
   readonly skill?: (hero: HeroId, slot: Skill) => SkillInfo;
-  readonly planDash?: (
-    runner: CombatantView,
-    skill: Skill,
-    point: CombatPoint,
-    ticks: number,
-  ) => RaidDashPlan | undefined;
 }
 
 export const standardAspect = 16 / 9;
@@ -149,9 +139,6 @@ export class CombatMatch {
   }
   readonly #terrain?: CombatTerrain;
   readonly #skillGeometry: readonly SkillGeometry[];
-  readonly #smoothAerialLift: boolean;
-  readonly #projectileBasics: boolean;
-  readonly #projectileFlightTicks: NonNullable<CombatMatchOptions['projectileFlightTicks']>;
   readonly #objective?: CombatObjective;
   readonly #respawn: CombatMatchOptions['respawn'];
   readonly #targetSlots: readonly CombatTarget[];
@@ -163,7 +150,6 @@ export class CombatMatch {
 
   readonly #playerAspect: () => number;
   readonly #skill: NonNullable<CombatMatchOptions['skill']>;
-  readonly #planDash: CombatMatchOptions['planDash'];
 
   readonly #combatTick: CombatTick<CombatSample, CombatInput>;
   readonly #hits: CombatHitResolution;
@@ -196,20 +182,13 @@ export class CombatMatch {
     respawn,
     terrain,
     skillGeometry,
-    smoothAerialLift = true,
-    projectileBasics = true,
-    projectileFlightTicks = (_hero, _skill, ticks) => ticks,
     objective,
     targets,
     training,
-    planDash,
     skill = (hero, slot) => heroDefinition(hero).skills[slot],
   }: CombatMatchOptions) {
     this.#terrain = terrain;
     this.#skillGeometry = roster.runners.map(skillGeometry);
-    this.#smoothAerialLift = smoothAerialLift;
-    this.#projectileBasics = projectileBasics;
-    this.#projectileFlightTicks = projectileFlightTicks;
     this.#objective = objective;
     this.#respawn = respawn;
     this.#training = training;
@@ -231,7 +210,6 @@ export class CombatMatch {
       finish: () => this.#finishCombatTick(),
     });
     this.rulesVersion = rulesVersion;
-    this.#planDash = planDash;
     this.#skill = skill;
     const { runners, runtimes } = roster;
     this.#runners = runners;
@@ -432,8 +410,6 @@ export class CombatMatch {
     const geometry = this.#skillGeometry[r.slot]!;
     return {
       self: r,
-      rulesVersion: this.rulesVersion,
-      projectileFlightTicks: (skill, ticks) => this.#projectileFlightTicks(r.hero, skill, ticks),
       tickRate: this.tickRate,
       stats: r.stats,
       skillCooldown: (skill) =>
@@ -601,7 +577,7 @@ export class CombatMatch {
           cue,
           this.tick,
           attackWindupTicks(attack, this.tickRate) ??
-            projectileReleaseTicks(r.hero, skill, this.rulesVersion, this.tickRate),
+            projectileReleaseTicks(r.hero, skill, this.tickRate),
           release,
           true,
           track,
@@ -613,7 +589,7 @@ export class CombatMatch {
           cue,
           this.tick,
           attackWindupTicks(attack, this.tickRate) ??
-            projectileReleaseTicks(r.hero, skill, this.rulesVersion, this.tickRate),
+            projectileReleaseTicks(r.hero, skill, this.tickRate),
           () => {
             if (this.position(r, target))
               this.#deliverAt(
@@ -772,10 +748,8 @@ export class CombatMatch {
       aerialVolley,
       aerialFlightOnly,
       aerialRoadAnchored,
-      positionAt,
       ticks: duration,
-    } = this.#planDash?.(r, skill, desired, ticks) ??
-    planRaidDash(r, desired, ticks, directionalDash ?? {}, this.#terrain);
+    } = planRaidDash(r, desired, ticks, directionalDash ?? {}, this.#terrain);
     const takeoffHeight = aerialVolley ? raidRunnerHeight(r) : undefined;
     if (aerialVolley) {
       r.jumping = 0;
@@ -800,14 +774,12 @@ export class CombatMatch {
       to,
       elapsed: 0,
       ticks: duration ?? ticks,
-      ...(positionAt && { positionAt }),
       target: options?.target,
       struck,
       aerialVolley,
       aerialFlightOnly,
       aerialRoadAnchored,
       aerialApexMetres: directionalDash?.aerialApexMetres,
-      smoothAerialLift: aerialVolley && this.#smoothAerialLift ? true : undefined,
       airSteering: directionalDash?.airSteering ? { range: distance(r, desired) } : undefined,
       takeoffHeight,
       landingCueId: cue.motionImpact === 'pending' ? cue.id : undefined,
@@ -943,7 +915,7 @@ export class CombatMatch {
     r.basic = attack?.cooldown ?? stats.cooldown;
     const basicSpeed =
       raidTicksAtRate(heroDefinition(r.hero).stats.cooldown, this.tickRate) / r.basic;
-    const delivery = this.#projectileBasics ? definition.basicDelivery : undefined;
+    const delivery = definition.basicDelivery;
     const cue = this.#timeline.record(this.#contexts[r.slot]!, 'basic', point, undefined, {
       ...(basicSpeed !== 1 && { basicSpeed }),
       ...(delivery && { projectile: true }),

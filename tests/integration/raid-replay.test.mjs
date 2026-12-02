@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { RAID_FRONT_Z } from '../../src/game/raid/movement/runner-motion.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { RaidSimulation } from '../../src/game/raid/session/raid-simulation.ts';
 import { RaidReplayTimelineRecorder } from '../../src/game/raid/replay/raid-replay-timeline.ts';
@@ -63,6 +62,7 @@ test('a replay carries the draft and visible chat before the battle, with team c
   );
   const tape = {
     version: RAID_REPLAY_VERSION,
+    tickRate: 30,
     heroes: ['hammer', 'flare', 'longshot', 'alice'],
     humanSlots: [0, 2],
     loadouts: [{}, {}, {}, {}],
@@ -83,97 +83,6 @@ test('a replay carries the draft and visible chat before the battle, with team c
   assert.deepEqual(imported.replay.tape.timeline.draft, timeline.draft);
   assert.deepEqual(imported.replay.tape.timeline.chat, [timeline.chat[0]]);
   assert.equal(tape.timeline.chat.length, 2);
-});
-
-test('Longshot R uses the replay version to validate and execute its cast', () => {
-  function matchAt(version) {
-    const match = new RaidMatch(
-      ['longshot', 'hammer', 'alice', 'jade'],
-      undefined,
-      [],
-      undefined,
-      version,
-    );
-    Object.assign(match.runners[0], { x: 0, z: -5, rage: 100 });
-    const target = match.runners[2];
-    Object.assign(target, { x: 1, z: -3 });
-    return { match, target: target.slot };
-  }
-
-  const legacy = matchAt(65);
-  assert.equal(legacy.match.cast(0, 3, legacy.target), false);
-  assert.equal(legacy.match.cast(0, 3, { dx: 0, dz: 1 }), true);
-
-  const current = matchAt(RAID_REPLAY_VERSION);
-  assert.equal(current.match.cast(0, 3, { dx: 0, dz: 1 }), false);
-  assert.equal(current.match.cast(0, 3, current.target), true);
-
-  for (const { match } of [legacy, current]) {
-    assert.equal(match.runners[0].rage, 0);
-    assert.ok(match.actions.some((action) => action.slot === 0 && action.skill === 3));
-  }
-});
-
-test('Longshot R uses the release position in current rules and the recorded cast heading in version 68', () => {
-  for (const version of [68, 69, RAID_REPLAY_VERSION]) {
-    const match = new RaidMatch(
-      ['longshot', 'hammer', 'alice', 'jade'],
-      undefined,
-      [],
-      undefined,
-      version,
-    );
-    for (const runner of match.runners)
-      Object.assign(runner, { x: 0, z: 0, basic: 10000, brake: 0.4, appliedBrake: 0.4 });
-    const [caster, , target, other] = match.runners;
-    target.z = 4;
-    other.x = -6;
-    caster.rage = 100;
-    assert.ok(match.cast(0, 3, target.slot));
-    assert.ok(match.move(0, 0.8, 0.4));
-    const cast = match.actions.find((action) => action.skill === 3);
-    while (match.tick < cast.releaseTick) match.step();
-    const [arrow] = match.projectiles;
-    assert.ok(arrow.x > 2);
-    assert.equal(arrow.metersPerTick * match.tickRate, version <= 69 ? 21 : 105);
-    assert.equal(cast.recoveryUntil !== undefined, version > 69);
-    if (version === 68) assert.ok(Math.abs(arrow.dx) < 1e-9);
-    else assert.ok(arrow.dx < -0.2);
-    for (let i = 0; i < 16; i++) match.step();
-    assert.equal(
-      match.healthChanges.some(
-        (hit) => hit.from === 0 && hit.target === target.slot && hit.skill === 3,
-      ),
-      version !== 68,
-    );
-  }
-});
-
-test('a version 66 replay preserves Full Moon’s old dash and recast at the wagon boundary', async () => {
-  const player = await createRaidReplayPlayer({
-    version: 66,
-    heroes: ['kaiken', 'hammer', 'alice', 'jade'],
-    humanSlots: [0, 1, 2, 3],
-    loadouts: [{}, {}, {}, {}],
-    events: [0, 4].map((tick) => ({ tick, slot: 0, action: 'cast', payload: { skill: 2 } })),
-    durationTicks: 150,
-    result: { winner: 0, reason: 'destruction' },
-    damage: [6300, 1000],
-  });
-  const runner = player.match.runners[0];
-  const start = RAID_FRONT_Z - 0.8;
-  Object.assign(runner, { x: 0, z: start });
-
-  player.step(1);
-  assert.ok(Math.abs(runner.z - (start + 7.5 / 18)) < 1e-8);
-  player.step(3);
-  assert.equal(runner.z, RAID_FRONT_Z);
-  assert.ok(runner.dash);
-  player.step(1);
-  assert.equal(runner.dash, null);
-  const sweep = player.match.actions.findLast((action) => action.slot === 0 && action.skill === 2);
-  assert.equal(sweep.phase, 'spin');
-  assert.equal(sweep.from.z, RAID_FRONT_Z);
 });
 
 test('a solo replay regenerates bots, viewport changes and ordered inputs, including after a rewind', async () => {
@@ -258,6 +167,7 @@ test('a solo replay regenerates bots, viewport changes and ordered inputs, inclu
 test('shared replay files reject invalid metadata, unsupported versions and malformed input orders', () => {
   const tape = {
     version: RAID_REPLAY_VERSION,
+    tickRate: 30,
     durationTicks: 9000,
     heroes: ['froze', 'jade', 'hammer', 'flare'],
     humanSlots: [0],
@@ -271,7 +181,9 @@ test('shared replay files reject invalid metadata, unsupported versions and malf
   );
   const decode = (changes) => decodeRaidReplayFile(JSON.stringify({ ...file, ...changes }));
   assert.deepEqual(decode({ fileVersion: 2 }), { error: 'version' });
-  assert.deepEqual(decode({ tape: { ...tape, version: 60 } }), { error: 'version' });
+  for (const version of [60, 61, 66, 69])
+    assert.deepEqual(decode({ tape: { ...tape, version } }), { error: 'version' });
+  assert.deepEqual(decode({ tape: { ...tape, tickRate: undefined } }), { error: 'format' });
   assert.deepEqual(decode({ tape: { ...tape, version: RAID_REPLAY_VERSION + 1 } }), {
     error: 'version',
   });

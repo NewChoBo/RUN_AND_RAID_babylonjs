@@ -70,12 +70,7 @@ export const vallet = defineHero({
       range: 10,
       attack: { kind: 'none' },
       apply(c, cast) {
-        if (c.rulesVersion >= 64) {
-          c.fireAt(cast.skill, cast.target, cast.point, explosiveRound);
-        } else {
-          c.record(cast.skill, cast.point);
-          c.strike(cast.target, explosiveRound.hit, cast.skill, true);
-        }
+        c.fireAt(cast.skill, cast.target, cast.point, explosiveRound);
       },
     },
     {
