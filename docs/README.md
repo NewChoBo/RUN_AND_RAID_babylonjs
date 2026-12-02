@@ -3,7 +3,7 @@
 ## 설계와 구현
 
 - [공용 아키텍처와 모드별 설계](architecture/README.md)에서 세션·입력·전투 구조와 각 모드의 구현 범위를 확인한다.
-- [기술 점검](TECHNICAL-AUDIT.md), [공통 UI 점검](UI-AUDIT.md), [전용 경기 서버](DEDICATED-SERVER.md), [프로젝트 인계](HANDOFF.md)는 기존 구현과 운영을 다룬다.
+- [공통 UI 점검](UI-AUDIT.md), [전용 경기 서버](DEDICATED-SERVER.md), [프로젝트 인계](HANDOFF.md)는 기존 구현과 운영을 다룬다.
 - [작업 목록](../TODOS.md)은 구현 순서와 미완료 작업을 관리한다.
 
 ## 원작 조사와 재현 근거
