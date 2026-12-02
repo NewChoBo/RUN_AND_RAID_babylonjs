@@ -4,13 +4,34 @@ import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidProjectiles } from '../../src/game/raid/combat/projectiles/raid-projectiles.ts';
 import { raidProjectileTargets } from '../../src/game/raid/combat/projectiles/raid-projectile-targets.ts';
+import { RaidDeployables } from '../../src/game/raid/combat/raid-deployables.ts';
+
+test('deployment target IDs distinguish owners and replacements in the same tick', () => {
+  const first = new RaidDeployables();
+  const second = new RaidDeployables();
+  const point = { x: 0, z: 0 };
+  const spec = { maxHp: 1, lifetimeTicks: 10, contactRadius: 1 };
+  first.place(point, 3, { slot: 0, team: 0 }, spec, {});
+  second.place(point, 3, { slot: 1, team: 0 }, spec, {});
+  const [previous] = first.items;
+  first.remove(previous);
+  first.place(point, 3, { slot: 0, team: 0 }, spec, {});
+  const ids = [previous, first.items[0], second.items[0]].map((item) => item.targetId);
+  assert.equal(new Set(ids).size, 3);
+});
 
 test('equal-time sweeps prefer the objective while splash keeps slots and deployables first', () => {
   const match = new RaidMatch(['flare', 'hammer', 'hammer', 'hammer']);
   const [caster, , rival, extra] = match.runners;
   Object.assign(rival, { x: caster.x, z: caster.z });
   extra.respawn = 1;
-  const deployment = { x: caster.x, z: caster.z, vitals: { contactRadius: 0.5, team: 1 } };
+  const targetId = 'deployment:2:0:1';
+  const deployment = {
+    x: caster.x,
+    z: caster.z,
+    targetId,
+    vitals: { contactRadius: 0.5, team: 1 },
+  };
   const previous = match.runners.map(({ x, z }) => ({ x, z, height: 0 }));
   const attack = {
     kind: 'projectile',
@@ -25,8 +46,8 @@ test('equal-time sweeps prefer the objective while splash keeps slots and deploy
     splashRadius: 3,
   };
   for (const [fraction, expected] of [
-    [0, ['wagon', rival.slot, deployment]],
-    [1, [rival.slot, deployment, 'wagon']],
+    [0, ['wagon', rival.slot, targetId]],
+    [1, [rival.slot, targetId, 'wagon']],
   ]) {
     const objective = {
       id: 'wagon',

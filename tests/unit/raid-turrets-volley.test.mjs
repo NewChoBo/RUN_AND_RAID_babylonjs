@@ -363,7 +363,7 @@ test('a non-Hof deployment participates in combat and expires without a hero-spe
   deployment.place(
     { x: 0, z: 3 },
     m.tick,
-    m.runners[0].team,
+    m.runners[0],
     { maxHp: 100, lifetimeTicks: 10, contactRadius: 0.4 },
     { purpose: 'healing' },
   );

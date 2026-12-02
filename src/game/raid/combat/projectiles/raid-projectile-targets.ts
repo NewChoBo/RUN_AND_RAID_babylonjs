@@ -44,7 +44,7 @@ export function raidProjectileTargets(
   }
   for (const deployable of deployables) {
     targets.push({
-      id: deployable,
+      id: deployable.targetId,
       team: deployable.vitals.team,
       projectileContact({ from, direction: { dx, dz }, travel, profile }) {
         const x = from.x - deployable.x;

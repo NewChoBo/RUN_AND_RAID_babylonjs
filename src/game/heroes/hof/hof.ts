@@ -69,7 +69,7 @@ class Workshop {
     this.deployment.place(
       point,
       tick,
-      c.self.team,
+      c.self,
       { maxHp: hp, lifetimeTicks, contactRadius },
       { slot, next: tick + placement.setupTicks },
     );

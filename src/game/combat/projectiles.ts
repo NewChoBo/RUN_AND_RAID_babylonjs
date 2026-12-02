@@ -1,6 +1,6 @@
 import type { ProjectileAttack, HitRule } from './attack-rule.ts';
 import type { PawnPosition } from '../pawn/pawn.ts';
-import type { Hittable, ProjectileSweep } from './combat-target.ts';
+import type { CombatTargetId, Hittable, ProjectileSweep } from './combat-target.ts';
 import type { ShotDirection } from './projectile-contact.ts';
 import { planarDistance } from '../../shared/math.ts';
 
@@ -25,7 +25,7 @@ export type ProjectileView<Hero, Skill, Target> = Readonly<
 >;
 
 /** Fixed directions and reach in the match frame. Only contact during flight deals damage. */
-export class Projectiles<Hero, Skill, Target> {
+export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
   #active: Projectile<Hero, Skill, Target>[] = [];
   readonly #ended: ProjectileView<Hero, Skill, Target>[] = [];
   get active(): readonly ProjectileView<Hero, Skill, Target>[] {

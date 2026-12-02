@@ -20,7 +20,12 @@ import type { RaidHealingFlight, RaidHealthChange, Runner } from '../raid-view.t
 import { raidRespawnProtected } from '../raid-view.ts';
 import { applyCrowdControl, clearCrowdControl } from './raid-control.ts';
 import { RaidEffectKind } from './raid-effect-kind.ts';
-import { deployableActive, type RaidDeployable } from './raid-deployables.ts';
+import {
+  deployableActive,
+  isDeploymentTarget,
+  type DeploymentTargetId,
+  type RaidDeployable,
+} from './raid-deployables.ts';
 function chargeRageFromDamage(runner: Runner, damage: number) {
   const rage = runner.rage + raidRageGain(runner.hero, damage, runner.rageLoadout);
   // Many small hits must fill the meter at the same HP threshold as a single hit.
@@ -28,10 +33,10 @@ function chargeRageFromDamage(runner: Runner, damage: number) {
 }
 
 type Contact = Omit<Hit, 'amount'>;
-type DeployableHit = { from: number; target: RaidDeployable; amount: number };
+type DeployableHit = { from: number; target: DeploymentTargetId; amount: number };
 
 function isDeployableHit(hit: Hit | DeployableHit): hit is DeployableHit {
-  return typeof hit.target === 'object';
+  return isDeploymentTarget(hit.target);
 }
 
 function impactWeight(hit: Contact, damage: number): NonNullable<RaidHealthChange['impact']> {
@@ -64,16 +69,19 @@ export class RaidHitResolution {
   private readonly contexts: readonly HeroCombat[];
   private readonly events: (slot: number) => HeroEvents;
   private readonly resetHero: (slot: number) => void;
+  private readonly deploymentOf: (id: DeploymentTargetId) => RaidDeployable | undefined;
   constructor(
     contexts: readonly HeroCombat[],
     events: (slot: number) => HeroEvents,
     resetHero: (slot: number) => void,
     wagon = new RaidWagonContest(),
+    deploymentOf: (id: DeploymentTargetId) => RaidDeployable | undefined = () => undefined,
   ) {
     this.contexts = contexts;
     this.events = events;
     this.resetHero = resetHero;
     this.#wagon = wagon;
+    this.deploymentOf = deploymentOf;
     this.#contributors = contexts.map(() => new Map());
   }
   enqueue(hit: Hit | DeployableHit) {
@@ -171,8 +179,9 @@ export class RaidHitResolution {
     const drained = new Map<Runner, number>();
     for (const hit of this.#hits) {
       if (isDeployableHit(hit)) {
-        const deployable = hit.target;
+        const deployable = this.deploymentOf(hit.target);
         if (
+          deployable &&
           deployableActive(deployable, tick) &&
           deployable.vitals.team !== this.contexts[hit.from]!.self.team
         )

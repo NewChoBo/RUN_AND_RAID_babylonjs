@@ -28,6 +28,8 @@ import { RaidHomingShots } from './combat/projectiles/raid-homing-shots.ts';
 import { RaidFields } from './combat/active-fields.ts';
 import {
   deployableActive,
+  isDeploymentTarget,
+  type DeploymentTargetId,
   type RaidDamageTarget,
   type RaidDeployable,
 } from './combat/raid-deployables.ts';
@@ -245,6 +247,7 @@ export class RaidMatch implements RaidView {
         this.#heroes[slot] = raidHeroDefinition(this.#runners[slot]!.hero).create();
       },
       this.#contest,
+      (id) => this.#deployable(id),
     );
     this.#playerAspect = playerAspect;
   }
@@ -311,10 +314,14 @@ export class RaidMatch implements RaidView {
   ): RaidPoint | Runner | undefined {
     if (target === wagonTarget.id)
       return raidHasWagon(this) ? wagonTarget.aimPoint(from, this.tick) : undefined;
-    if (typeof target === 'object')
-      return target.vitals.team !== r.team && deployableActive(target, this.tick)
-        ? target
+    if (isDeploymentTarget(target)) {
+      const deployable = this.#deployable(target);
+      return deployable &&
+        deployable.vitals.team !== r.team &&
+        deployableActive(deployable, this.tick)
+        ? deployable
         : undefined;
+    }
     const other = this.#runners[target];
     return other && other.team !== r.team && !other.respawn ? other : undefined;
   }
@@ -402,6 +409,12 @@ export class RaidMatch implements RaidView {
     }
     return targets;
   }
+  #deployable(id: DeploymentTargetId) {
+    for (const { events } of this.#heroes) {
+      const deployable = events.deployment?.items.find((item) => item.targetId === id);
+      if (deployable) return deployable;
+    }
+  }
   #inHealingArea(caster: Runner, ally: Runner, center: RaidPoint, radius: number) {
     return !ally.respawn && ally.team === caster.team && distance(ally, center) <= radius;
   }
@@ -431,7 +444,7 @@ export class RaidMatch implements RaidView {
       damageTargets: (p, radius) => {
         const targets: RaidDamageTarget[] = this.#areaTargets(r, p, radius);
         for (const deployable of this.#damageableDeployables(r.team))
-          if (distance(p, deployable) <= radius) targets.push(deployable);
+          if (distance(p, deployable) <= radius) targets.push(deployable.targetId);
         return targets;
       },
       damageTargetsAlong: (origin, direction, length, halfWidth) => {
@@ -632,7 +645,7 @@ export class RaidMatch implements RaidView {
   ) {
     const point = this.#position(r, target);
     if (!point) return;
-    if (typeof target === 'object') this.#hits.enqueue({ from: r.slot, target, amount });
+    if (isDeploymentTarget(target)) this.#hits.enqueue({ from: r.slot, target, amount });
     else this.#hits.enqueue({ from: r.slot, target, amount, skill, designated, rule, contact });
   }
   #interruptStunnedCast(r: Runner) {
@@ -798,7 +811,9 @@ export class RaidMatch implements RaidView {
     let nearest = raidBasicReach(r, this.tick);
     let target: RaidDamageTarget | undefined;
     let point: RaidPoint | undefined;
-    const constructs = r.taunt ? [] : this.#damageableDeployables(r.team);
+    const constructs = r.taunt
+      ? []
+      : this.#damageableDeployables(r.team).map((item) => item.targetId);
     const candidates = r.taunt
       ? [r.taunt.from]
       : constructs.length
@@ -943,7 +958,7 @@ export class RaidMatch implements RaidView {
         (slot, target, skill, hit) => {
           const c = this.#contexts[slot]!;
           if (
-            typeof target === 'object' ||
+            isDeploymentTarget(target) ||
             !this.#heroes[slot]!.events.onProjectileContact?.(c, target, skill)
           )
             c.strike(target, hit, skill);

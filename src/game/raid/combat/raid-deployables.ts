@@ -14,14 +14,21 @@ export interface RaidDeployableVitals {
   hp: number;
 }
 
+export type DeploymentTargetId = `deployment:${number}:${number}:${number}`;
+
 export interface RaidDeployable extends Readonly<RaidPoint> {
   readonly id: number;
+  readonly targetId: DeploymentTargetId;
   readonly placed: number;
   readonly vitals: RaidDeployableVitals;
   removed?: true;
 }
 
-export type RaidDamageTarget = RaidTarget | RaidDeployable;
+export type RaidDamageTarget = RaidTarget | DeploymentTargetId;
+
+export function isDeploymentTarget(target: RaidDamageTarget): target is DeploymentTargetId {
+  return typeof target === 'string' && target !== 'wagon';
+}
 
 /** The simulation reads targets and expires them after hits. The owner decides what they do. */
 export interface RaidDeployment {
@@ -43,15 +50,23 @@ export class RaidDeployables<Details extends object> implements RaidDeployment {
     return this.#items;
   }
 
-  place(point: RaidPoint, tick: number, team: Team, spec: RaidDeployableSpec, details: Details) {
+  place(
+    point: RaidPoint,
+    tick: number,
+    owner: { readonly slot: number; readonly team: Team },
+    spec: RaidDeployableSpec,
+    details: Details,
+  ) {
+    const id = ++this.#sequence;
     this.#items.push({
       ...details,
       x: point.x,
       z: point.z,
-      id: ++this.#sequence,
+      id,
+      targetId: `deployment:${owner.slot}:${tick}:${id}`,
       placed: tick,
       vitals: {
-        team,
+        team: owner.team,
         maxHp: spec.maxHp,
         hp: spec.maxHp,
         expiresAt: tick + spec.lifetimeTicks,
