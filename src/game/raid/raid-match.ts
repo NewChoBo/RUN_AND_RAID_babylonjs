@@ -2,6 +2,7 @@ import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import { enemySlots, raidSpawn } from '#content/raid/session/match-format.ts';
 import { advanceSkillCooldowns, startSkillCooldown } from '../combat/skill-cooldowns.ts';
 import type { CombatTerrain } from '../combat/combat-terrain.ts';
+import { CombatTick } from '../combat/combat-tick.ts';
 import {
   attackTiming,
   projectileReleaseTicks,
@@ -133,6 +134,9 @@ export type {
   RaidView,
   Skill,
 } from './raid-view.ts';
+type CombatSample = Array<RaidPoint & { height: number }> | null;
+type CombatInput = { guidedSlot?: number; aimYaw?: number };
+
 export const standardAspect = 16 / 9;
 /** The authority advances exactly one tick per step. All damage in a tick resolves together. */
 export class RaidMatch implements RaidView {
@@ -186,7 +190,21 @@ export class RaidMatch implements RaidView {
   readonly #playerAspect: () => number;
 
   readonly #contest = new RaidWagonContest();
-  #tick = 0;
+  readonly #combatTick = new CombatTick<CombatSample, CombatInput>({
+    prepare: () => this.#prepareCombatTick(),
+    move: (sample) => this.#advanceRunnerMovement(sample),
+    act: (sample, { guidedSlot, aimYaw }) => this.#advanceRunnerActions(sample, guidedSlot, aimYaw),
+    beforeContacts: ({ guidedSlot }) => this.#advanceBeforeContacts(guidedSlot !== undefined),
+    projectiles: (sample) => this.#advanceProjectiles(sample),
+    homingShots: () => this.#advanceHomingShots(),
+    fields: () => this.#fields.step(this.tick, this.#contexts),
+    releaseWindups: (afterHits) => this.#timeline.releaseDue(this.tick, afterHits),
+    resolveHits: () => {
+      this.#hits.resolve(this.tick);
+      this.#recordTrainingDamage();
+    },
+    finish: () => this.#finishCombatTick(),
+  });
   readonly #calls: Array<RaidView['calls'][number]> = [null, null];
   get calls(): RaidView['calls'] {
     return this.#calls;
@@ -275,7 +293,7 @@ export class RaidMatch implements RaidView {
     return this.#contest.leadChanges;
   }
   get tick() {
-    return this.#tick;
+    return this.#combatTick.tick;
   }
   get result() {
     return this.#contest.result;
@@ -858,7 +876,7 @@ export class RaidMatch implements RaidView {
       this.#strike(r, target, attack?.amount ?? stats.basicAttack);
     });
   }
-  #advanceRunnerMovement(previous: Array<RaidPoint & { height: number }> | null) {
+  #advanceRunnerMovement(previous: CombatSample) {
     for (const r of this.#runners) {
       advanceSkillCooldowns(r);
       advanceRaidDisplacement(r);
@@ -897,11 +915,7 @@ export class RaidMatch implements RaidView {
       if (r.basic) r.basic--;
     }
   }
-  #advanceRunnerActions(
-    previous: Array<RaidPoint & { height: number }> | null,
-    guidedSlot?: number,
-    aimYaw?: number,
-  ) {
+  #advanceRunnerActions(previous: CombatSample, guidedSlot?: number, aimYaw?: number) {
     // Everyone moves before checking range so runner ordering cannot change who gets a hit.
     for (const r of this.#runners) {
       if (r.dash) {
@@ -947,7 +961,7 @@ export class RaidMatch implements RaidView {
       }
     }
   }
-  #resolveCombatTick(previous: Array<RaidPoint & { height: number }> | null, guided: boolean) {
+  #advanceBeforeContacts(guided: boolean) {
     for (const r of this.#runners) {
       const events = this.#heroes[r.slot]!.events;
       const combat = this.#contexts[r.slot]!;
@@ -956,6 +970,8 @@ export class RaidMatch implements RaidView {
     }
     if (raidHasWagon(this) && !guided)
       this.#boss.step(this.tick, this.runners, raidRunnerHeight, this.#bossHit);
+  }
+  #advanceProjectiles(previous: CombatSample) {
     if (previous && this.projectiles.length)
       this.#projectiles.step(
         (slot) => this.#runners[slot]!.team,
@@ -976,6 +992,8 @@ export class RaidMatch implements RaidView {
           raidHasWagon(this) ? wagonTarget : undefined,
         ),
       );
+  }
+  #advanceHomingShots() {
     this.#homingShots.step(
       this.tick,
       (shot, tick) => raidHomingAimPoint(shot, this.runners, tick, 0),
@@ -988,9 +1006,8 @@ export class RaidMatch implements RaidView {
             if (id !== shot.target) combat.strike(id, splash.hit, shot.skill);
       },
     );
-    this.#fields.step(this.tick, this.#contexts);
-    this.#timeline.releaseDue(this.tick, false);
-    this.#hits.resolve(this.tick);
+  }
+  #recordTrainingDamage() {
     if (this.#training) {
       for (const change of this.healthChanges) {
         if (
@@ -1003,22 +1020,17 @@ export class RaidMatch implements RaidView {
         this.#training.totalDamage -= change.amount;
       }
     }
-    // Release at the end of the charge tick, from the caster's current position.
-    // The first flight step always belongs to the next tick, even when other bolts are in flight.
-    this.#timeline.releaseDue(this.tick, true);
   }
-  step(guidedSlot?: number, aimYaw?: number) {
-    if (this.result) return;
-    this.#tick++;
+  #prepareCombatTick(): CombatSample {
     this.#projectiles.beginTick();
     const previous =
       this.projectiles.length || this.runners.some((r) => r.dash?.struck)
         ? this.runners.map((r) => ({ x: r.x, z: r.z, height: raidRunnerHeight(r) }))
         : null;
     this.#timeline.prune(this.tick);
-    this.#advanceRunnerMovement(previous);
-    this.#advanceRunnerActions(previous, guidedSlot, aimYaw);
-    this.#resolveCombatTick(previous, guidedSlot !== undefined);
+    return previous;
+  }
+  #finishCombatTick() {
     for (const r of this.#runners) {
       if (r.respawn || actionLocked(r)) this.#timeline.cancelRelease(r.slot, this.tick);
       // The first rendered pose after a hit already belongs to the interrupted motion.
@@ -1033,6 +1045,10 @@ export class RaidMatch implements RaidView {
       events.deployment?.expire(this.tick);
       events.onTickEnd?.(this.#contexts[r.slot]!);
     }
+  }
+  step(guidedSlot?: number, aimYaw?: number) {
+    if (this.result) return;
+    this.#combatTick.step({ guidedSlot, aimYaw });
     for (const team of [0, 1] as const) {
       const call = this.#calls[team];
       if (
