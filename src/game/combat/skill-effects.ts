@@ -71,7 +71,7 @@ export function projectile(
 export function spin(
   ticks: number,
   attack: AreaAttack<'spinPulse'>,
-  options?: { cancelOnRetap: true },
+  options?: { cancelOnRetap?: true; locksJump?: true },
 ): InstantSkill & SkillBehavior<unknown, 'pulse'> {
   return {
     kind: 'pulse',
@@ -84,6 +84,7 @@ export function spin(
         duration: ticks,
         interval: 15,
         radius: cast.radius,
+        ...(options?.locksJump && { locksJump: true }),
         cancelCue: options?.cancelOnRetap ? cue : undefined,
       };
       if (combat.controlImmune()) combat.self.slows.length = 0;

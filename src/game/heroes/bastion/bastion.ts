@@ -12,7 +12,7 @@ const armor: HeroEvents = {
     if (hit.skill === 3) combat.self.shield = Math.max(combat.self.shield, 3 * RAID_HZ);
   },
 };
-export const bastion = defineHero(stats, () => armor, [
+export const bastion = defineHero(stats, () => armor).skills([
   sweep({ powerScale: 2, control: [stagger(12)] }),
   bolt({ powerScale: 3 }),
   field(),

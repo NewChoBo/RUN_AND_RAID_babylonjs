@@ -61,7 +61,7 @@ class Magnus implements HeroEvents {
       c.strike(id, { powerScale: 3, forcedMotion: { kind: RaidEffectKind.Push } }, 0);
   }
 }
-export const magnus = defineHero(magnusStats, () => new Magnus(), [
+export const magnus = defineHero(magnusStats, () => new Magnus()).skills([
   {
     kind: 'pulse',
     steeringCast: true,

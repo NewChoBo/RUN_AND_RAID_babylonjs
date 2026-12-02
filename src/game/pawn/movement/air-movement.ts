@@ -14,6 +14,8 @@ export interface AirMovement {
 
 export interface PawnAirState {
   jumping: number;
+  /** The active skill owns the timer so the input lock expires with the effect. */
+  jumpLock?: { readonly remaining: number };
   launchDuration: number;
   air: AirMovement | null;
 }
@@ -22,9 +24,9 @@ export interface PawnJumpBehavior<
   State extends PawnAirState,
   View extends Readonly<PawnAirState> = Readonly<State>,
 > {
-  blocked?(pawn: View): boolean;
   canAirJump?(pawn: View): boolean;
   canResume?(pawn: View): boolean;
+  isFiring?(pawn: View): boolean;
   press(pawn: State, held: boolean): boolean;
   release?(pawn: State): void;
   reset?(pawn: State): void;

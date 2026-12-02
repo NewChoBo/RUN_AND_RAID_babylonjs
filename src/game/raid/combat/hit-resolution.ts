@@ -307,6 +307,7 @@ export class RaidHitResolution {
         victim.controlGuardUntil = 0;
         victim.respawn = raidRespawnTicks(victim.deaths, this.#tickRate);
         victim.jumping = 0;
+        delete victim.jumpLock;
         victim.air = null;
         victim.barrier = null;
         victim.leap = null;

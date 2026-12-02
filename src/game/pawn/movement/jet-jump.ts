@@ -1,7 +1,8 @@
 import { actionLocked, type CrowdControlState } from '../../combat/crowd-control.ts';
 import type { createPawnAirMovement, PawnAirState, PawnJumpBehavior } from './air-movement.ts';
 
-interface PawnJetState extends PawnAirState, Pick<CrowdControlState, 'stunned' | 'staggered'> {
+export interface PawnJetState
+  extends PawnAirState, Pick<CrowdControlState, 'stunned' | 'staggered'> {
   jetFuel?: number;
 }
 
@@ -29,6 +30,7 @@ export function createPawnJetJump(
 
   const behavior: PawnJumpBehavior<PawnJetState> = {
     canResume: (pawn) => !!pawn.air && (pawn.jetFuel ?? 0) > 0,
+    isFiring,
     reset(pawn) {
       pawn.jetFuel = capacity;
     },

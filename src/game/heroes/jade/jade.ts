@@ -17,7 +17,7 @@ const jadeEvents: HeroEvents = {
     return carrier(combat).slot === combat.self.slot ? lightningAffinity : undefined;
   },
 };
-export const jade = defineHero(stats, () => jadeEvents, [
+export const jade = defineHero(stats, () => jadeEvents).skills([
   {
     kind: 'ward',
     attack: noAttack,

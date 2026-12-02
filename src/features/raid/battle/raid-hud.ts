@@ -8,7 +8,7 @@ import { createRaidResult } from '../results/raid-result.ts';
 import { createSkillRack } from './raid-skill-rack.ts';
 import { createRaidRunnerStatus } from './raid-runner-status.ts';
 import { canPressJump, hasAirJump } from '#game/raid/movement/air-movement.ts';
-import { JET_CAPACITY } from '#game/raid/movement/jet-jump.ts';
+import { hofTuning } from '#game/heroes/hof/tuning.ts';
 import type { RaidMovementInput } from '#game/raid/movement/raid-movement-input.ts';
 import { raidText as t } from '#content/locales/run-and-raid.ts';
 import { uiText } from '#content/locales/ui.ts';
@@ -192,7 +192,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
           ' · ' +
           t('jetFuel') +
           ' ' +
-          Math.round((100 * runner.jetFuel) / JET_CAPACITY) +
+          Math.round((100 * runner.jetFuel) / hofTuning.jet.capacity) +
           '%',
       );
     } else jump.setAttribute('aria-label', nextLabel);

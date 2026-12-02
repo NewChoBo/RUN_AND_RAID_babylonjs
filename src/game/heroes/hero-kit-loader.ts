@@ -29,7 +29,11 @@ async function loadKit<K extends HeroKit>(kit: K) {
 }
 
 export async function loadHeroDefinition(hero: HeroId): Promise<HeroDefinition> {
-  return hero === 'dwight'
-    ? (await import('./abyss/abyss.ts')).archiveAbyss
-    : loadKit(heroKit(hero));
+  if (hero === 'dwight') return (await import('./abyss/abyss.ts')).archiveAbyss;
+  const kit = heroKit(hero);
+  const definition = await loadKit(kit);
+  // Archive heroes keep their own locomotion when they borrow a combat kit.
+  if (hero === kit || !definition.jump) return definition;
+  const { jump: _, ...borrowed } = definition;
+  return borrowed;
 }

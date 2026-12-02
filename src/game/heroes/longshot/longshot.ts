@@ -35,7 +35,9 @@ class RollingShot {
       : hit.amount;
   }
 }
-export const longshot = defineHero(stats, () => new RollingShot(), longshotSkills, undefined, {
-  before: LONGSHOT_TARGETED_SHOT_VERSION,
-  skills: { 3: { kind: 'direction', attack: longshotSkills.r.attack } },
-});
+export const longshot = defineHero(stats, () => new RollingShot())
+  .withJump({ maxJumps: 2 })
+  .withLegacySkills(LONGSHOT_TARGETED_SHOT_VERSION, {
+    3: { kind: 'direction', attack: longshotSkills.r.attack },
+  })
+  .skills(longshotSkills);

@@ -35,7 +35,7 @@ const hammerEvents: HeroEvents = {
     return runner.spinTicks > 0;
   },
 };
-export const hammer = defineHero(stats, () => hammerEvents, [
+export const hammer = defineHero(stats, () => hammerEvents).skills([
   sweep({ powerScale: q.powerScale, control: [slow(q.slowTicks, q.slowPercent)] }),
   {
     kind: 'leap',

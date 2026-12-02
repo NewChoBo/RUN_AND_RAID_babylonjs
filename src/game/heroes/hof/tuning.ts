@@ -4,6 +4,14 @@ import { RAID_HZ } from '../../raid/raid-rules.ts';
 
 export const hofTuning = {
   stats: { ...chartStats.hof, power: 10, radius: 4.2 } satisfies HeroStats,
+  jet: {
+    capacity: 60,
+    ceilingMetres: 5,
+    // Preserve the original 0.12 m per step in 30 Hz replays.
+    liftMetresPerSecond: 0.12 * 30,
+    rechargePerSecond: 15,
+    fuelPerSecond: 30,
+  },
   placement: {
     rangeMetres: 6,
     setupTicks: 36,

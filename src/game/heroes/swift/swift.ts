@@ -125,7 +125,7 @@ class Swift implements HeroEvents {
       this.view.quarry = null;
   }
 }
-export const swift = defineHero(stats, () => new Swift(), [
+export const swift = defineHero(stats, () => new Swift()).skills([
   projectile(crossSlash, { powerScale: 2, control: [slow(30, 20)] }),
   {
     kind: 'target',

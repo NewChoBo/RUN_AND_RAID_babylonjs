@@ -65,24 +65,23 @@ const shieldCharge = {
 export const theresa = defineHero(
   { ...chartStats.theresa, power: 10, radius: 3 },
   () => new Theresa(),
-  {
-    q: {
-      kind: 'pulse',
-      attack: { kind: 'none', area: { kind: 'circle', radius: 6 } },
-      apply(c, cast) {
-        for (const ally of c.allies(c.self, 6)) c.heal(ally, ally === c.self.slot ? 28 : 14);
-        c.record(cast.skill, c.self, 'ground');
-      },
-    },
-    w: shieldCharge,
-    e: sweep({ powerScale: 3, forcedMotion: { kind: RaidEffectKind.KnockUp, ticks: RAID_HZ } }),
-    r: {
-      kind: 'pulse',
-      attack: { kind: 'none', area: { kind: 'circle', radius: 6 } },
-      apply(c, cast, state) {
-        state.healingAura = { skill: cast.skill, ticks: 5 * RAID_HZ };
-        c.record(cast.skill, c.self, 'ground');
-      },
+).skills({
+  q: {
+    kind: 'pulse',
+    attack: { kind: 'none', area: { kind: 'circle', radius: 6 } },
+    apply(c, cast) {
+      for (const ally of c.allies(c.self, 6)) c.heal(ally, ally === c.self.slot ? 28 : 14);
+      c.record(cast.skill, c.self, 'ground');
     },
   },
-);
+  w: shieldCharge,
+  e: sweep({ powerScale: 3, forcedMotion: { kind: RaidEffectKind.KnockUp, ticks: RAID_HZ } }),
+  r: {
+    kind: 'pulse',
+    attack: { kind: 'none', area: { kind: 'circle', radius: 6 } },
+    apply(c, cast, state) {
+      state.healingAura = { skill: cast.skill, ticks: 5 * RAID_HZ };
+      c.record(cast.skill, c.self, 'ground');
+    },
+  },
+});

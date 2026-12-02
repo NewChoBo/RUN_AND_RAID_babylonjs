@@ -145,6 +145,7 @@ export interface Runner extends RaidPawn, RaidMovementInput, PawnAirState, Skill
     duration: number;
     interval: number;
     radius: number;
+    locksJump?: true;
     cancelCue?: RaidAction & { cancelledAt?: number };
   } | null;
   dash: RaidDash | null;

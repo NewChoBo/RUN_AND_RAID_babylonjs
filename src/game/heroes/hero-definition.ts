@@ -22,6 +22,7 @@ import type { Deployment } from '../combat/deployables.ts';
 import type { TrackingDagger } from './swift/swift.ts';
 import { applySkill } from '../combat/skill-execution.ts';
 import type { HeroSkill, SkillInfo, ResolvedCast } from '../combat/skill-rule.ts';
+import type { PawnJumpProfile } from '../pawn/movement/jump-profile.ts';
 
 export interface HeroStats {
   readonly hp: number;
@@ -193,33 +194,60 @@ export interface HeroRuntime {
 export interface HeroDefinition {
   readonly stats: HeroStats;
   readonly skills: Slots<SkillInfo>;
+  readonly jump?: PawnJumpProfile;
   skillForVersion?(skill: Skill, version: number): SkillInfo;
   basicReach(runner: RaidRunner, tick: number): number;
   create(): HeroRuntime;
+}
+interface HeroBuilder<S> {
+  withBasicReach(reach: HeroDefinition['basicReach']): HeroBuilder<S>;
+  withJump(profile: PawnJumpProfile): HeroBuilder<S>;
+  withLegacySkills(before: number, skills: Partial<Record<Skill, HeroSkill<S>>>): HeroBuilder<S>;
+  skills(skills: Slots<HeroSkill<S>> | NamedSlots<HeroSkill<S>>): HeroDefinition;
 }
 // Rules are shared. Only the participant's bound callbacks can reach its private counters.
 export function defineHero<S extends HeroEvents>(
   stats: HeroStats,
   create: () => S,
-  skills: Slots<HeroSkill<NoInfer<S>>> | NamedSlots<HeroSkill<NoInfer<S>>>,
-  basicReach: HeroDefinition['basicReach'] = () => stats.reach,
-  legacy?: { before: number; skills: Partial<Record<Skill, HeroSkill<NoInfer<S>>>> },
-): HeroDefinition {
-  const slots = 'q' in skills ? ([skills.q, skills.w, skills.e, skills.r] as const) : skills;
-  const skillForVersion = (skill: Skill, version: number) =>
-    (legacy && version < legacy.before ? legacy.skills[skill] : undefined) ?? slots[skill];
-  return {
-    stats,
-    skills: slots,
-    skillForVersion,
-    basicReach,
-    create() {
-      const events = create();
+): HeroBuilder<S> {
+  let basicReach: HeroDefinition['basicReach'] = () => stats.reach;
+  let jump: PawnJumpProfile | undefined;
+  let legacy: { before: number; skills: Partial<Record<Skill, HeroSkill<S>>> } | undefined;
+  const builder: HeroBuilder<S> = {
+    withBasicReach(reach) {
+      basicReach = reach;
+      return builder;
+    },
+    withJump(profile) {
+      jump = profile;
+      return builder;
+    },
+    withLegacySkills(before, skills) {
+      legacy = { before, skills };
+      return builder;
+    },
+    skills(skills) {
+      const slots = 'q' in skills ? ([skills.q, skills.w, skills.e, skills.r] as const) : skills;
+      const legacySkills = legacy;
+      const skillForVersion = (skill: Skill, version: number) =>
+        (legacySkills && version < legacySkills.before ? legacySkills.skills[skill] : undefined) ??
+        slots[skill];
       return {
-        events,
-        cast: (combat, cast) =>
-          applySkill(skillForVersion(cast.skill, combat.rulesVersion), combat, cast, events),
+        stats,
+        skills: slots,
+        skillForVersion,
+        basicReach,
+        ...(jump && { jump }),
+        create() {
+          const events = create();
+          return {
+            events,
+            cast: (combat, cast) =>
+              applySkill(skillForVersion(cast.skill, combat.rulesVersion), combat, cast, events),
+          };
+        },
       };
     },
   };
+  return builder;
 }

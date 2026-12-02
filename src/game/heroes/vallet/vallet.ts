@@ -63,48 +63,47 @@ const explosiveRound: HomingAttack = {
 export const vallet = defineHero(
   { ...chartStats.vallet, power: 10, radius: 3.8 },
   () => new Vallet(),
-  [
-    {
-      kind: 'target',
-      range: 10,
-      attack: { kind: 'none' },
-      apply(c, cast) {
-        if (c.rulesVersion >= 64) {
-          c.fireAt(cast.skill, cast.target, cast.point, explosiveRound);
-        } else {
-          c.record(cast.skill, cast.point);
-          c.strike(cast.target, explosiveRound.hit, cast.skill, true);
-        }
-      },
+).skills([
+  {
+    kind: 'target',
+    range: 10,
+    attack: { kind: 'none' },
+    apply(c, cast) {
+      if (c.rulesVersion >= 64) {
+        c.fireAt(cast.skill, cast.target, cast.point, explosiveRound);
+      } else {
+        c.record(cast.skill, cast.point);
+        c.strike(cast.target, explosiveRound.hit, cast.skill, true);
+      }
     },
-    {
-      ...scatter,
-      apply(c: HeroCombat, cast: SkillCast<'direction'>) {
-        c.dash(
-          1,
-          c.groundPointAfter(
-            {
-              x: c.self.x - 2 * cast.direction.dx,
-              z: c.self.z - 2 * cast.direction.dz,
-            },
-            -6,
-          ),
-          6,
-        );
-      },
+  },
+  {
+    ...scatter,
+    apply(c: HeroCombat, cast: SkillCast<'direction'>) {
+      c.dash(
+        1,
+        c.groundPointAfter(
+          {
+            x: c.self.x - 2 * cast.direction.dx,
+            z: c.self.z - 2 * cast.direction.dz,
+          },
+          -6,
+        ),
+        6,
+      );
     },
-    {
-      kind: 'pulse',
-      attack: { kind: 'none', area: { kind: 'circle', radius: 4 } },
-      apply(c, cast, state) {
-        if (state.view.escapeTicks) {
-          state.land(c);
-          return;
-        }
-        state.view.escapeTicks = c.self.jumping = 2 * RAID_HZ;
-        c.record(cast.skill, c.self, undefined, { motionImpact: 'pending' });
-      },
+  },
+  {
+    kind: 'pulse',
+    attack: { kind: 'none', area: { kind: 'circle', radius: 4 } },
+    apply(c, cast, state) {
+      if (state.view.escapeTicks) {
+        state.land(c);
+        return;
+      }
+      state.view.escapeTicks = c.self.jumping = 2 * RAID_HZ;
+      c.record(cast.skill, c.self, undefined, { motionImpact: 'pending' });
     },
-    shot({ powerScale: 6, piercesShield: true }, [0], true, 20),
-  ],
-);
+  },
+  shot({ powerScale: 6, piercesShield: true }, [0], true, 20),
+]);

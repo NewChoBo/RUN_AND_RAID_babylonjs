@@ -68,7 +68,7 @@ class Kaiken implements HeroEvents {
     this.lastMoonHit = combat.tick();
   }
 }
-export const kaiken = defineHero(stats, () => new Kaiken(), [
+export const kaiken = defineHero(stats, () => new Kaiken()).skills([
   projectile(crescent, swordWaveHit),
   projectile(risingMoon, swordWaveHit),
   {
@@ -91,5 +91,5 @@ export const kaiken = defineHero(stats, () => new Kaiken(), [
       );
     },
   },
-  spin(moonDance.ticks, moonDanceHit),
+  spin(moonDance.ticks, moonDanceHit, { locksJump: true }),
 ]);

@@ -30,7 +30,7 @@ const darkHand: HeroEvents = {
   },
 };
 
-export const drizz = defineHero(stats, () => darkHand, [
+export const drizz = defineHero(stats, () => darkHand).skills([
   projectile(grasp, { powerScale: 2, forcedMotion: { kind: RaidEffectKind.Pull } }),
   sweep({ powerScale: 3, forcedMotion: { kind: RaidEffectKind.KnockUp, ticks: RAID_JUMP_TICKS } }),
   {

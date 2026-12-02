@@ -34,7 +34,7 @@ class Freesia implements HeroEvents {
     });
   }
 }
-export const freesia = defineHero(freesiaStats, () => new Freesia(), {
+export const freesia = defineHero(freesiaStats, () => new Freesia()).skills({
   q: {
     ...field(
       { powerScale: 2 },

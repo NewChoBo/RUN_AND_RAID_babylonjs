@@ -54,7 +54,7 @@ function vortex(
 }
 
 function defineAbyss(power: { orb: number; depths: number; voidOrb: number }) {
-  return defineHero(stats, () => new Abyss(power.depths), [
+  return defineHero(stats, () => new Abyss(power.depths)).skills([
     shot({ powerScale: power.orb, control: [silence(RAID_HZ)] }, [0], false, 11),
     vortex(15, 6, 1, { powerScale: 3, control: [slow(2 * RAID_HZ, 20)] }),
     {

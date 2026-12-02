@@ -2,13 +2,17 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch, raidRunnerHeight, HEROES } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
+import { raidHeroDefinition } from '../../src/game/raid/heroes/hero-catalog.ts';
 import {
-  createRaidJump,
   hasAirJump,
+  isJetFiring,
   RAID_JUMP_BEHAVIOR,
   RAID_JUMP_TICKS,
+  resolveRaidJump,
 } from '../../src/game/raid/movement/air-movement.ts';
-import { JET_CAPACITY } from '../../src/game/raid/movement/jet-jump.ts';
+import { hofTuning } from '../../src/game/heroes/hof/tuning.ts';
+
+const JET_CAPACITY = hofTuning.jet.capacity;
 
 function practice(hero) {
   const match = new RaidMatch(hero);
@@ -50,9 +54,9 @@ test('Longshot jumps again from the current height once per landing and can roll
   assert.equal(normal.match.jump(0), false);
 });
 
-test('a jump override can grant three jumps and resets the count after landing', () => {
+test('a jump profile can grant three jumps and resets the count after landing', () => {
   const { match, r, step } = practice('hammer');
-  Object.assign(r, { [RAID_JUMP_BEHAVIOR]: createRaidJump(3) });
+  Object.assign(r, { [RAID_JUMP_BEHAVIOR]: resolveRaidJump({ maxJumps: 3 }, r.tickRate) });
   assert.equal(hasAirJump(r), false);
   for (let used = 1; used <= 3; used++) {
     assert.ok(match.jump(0));
@@ -64,6 +68,37 @@ test('a jump override can grant three jumps and resets the count after landing',
   while (r.air) step(1);
   assert.ok(match.jump(0));
   assert.equal(hasAirJump(r), true);
+});
+
+test('Alice and Kaiken use one jump, with input disabled while their ultimate is active', () => {
+  for (const hero of ['alice', 'kaiken']) {
+    assert.equal(raidHeroDefinition(hero).jump, undefined);
+    const { match, r, step } = practice(hero);
+    assert.ok(match.jump(0));
+    assert.equal(match.jump(0), false);
+    step(RAID_JUMP_TICKS);
+    r.rage = 100;
+    assert.ok(match.cast(0, 3));
+    assert.ok(hero === 'alice' ? r.heroView.orbTicks : r.spinTicks);
+    assert.equal(match.jump(0), false);
+    while (r.heroView.orbTicks || r.spinTicks) step(1);
+    assert.ok(match.jump(0));
+  }
+});
+
+test('a spin only blocks jumping when the skill requests it', () => {
+  const { match, r } = practice('hammer');
+  assert.ok(match.cast(0, 2));
+  assert.ok(r.spinTicks);
+  assert.ok(match.jump(0));
+});
+
+test('Goblin borrows Hof’s skills and keeps a single regular jump', () => {
+  const { match, r } = practice('goblin');
+  assert.equal(r.jetFuel, undefined);
+  assert.ok(match.jump(0, true));
+  assert.equal(r.air, null);
+  assert.equal(match.jump(0), false);
 });
 
 test('Rolling Shot reaches the double-jump apex', () => {
@@ -119,7 +154,9 @@ test('Hof spends fuel only under thrust, can release and resume, and refills on 
   assert.ok(match.jump(0, true));
   step(16);
   assert.ok(r.jetFuel < JET_CAPACITY && r.jetFuel > 0);
+  assert.equal(isJetFiring(r), true);
   assert.ok(match.jump(0, false));
+  assert.equal(isJetFiring(r), false);
   const released = r.jetFuel;
   step(6);
   assert.equal(r.jetFuel, released);

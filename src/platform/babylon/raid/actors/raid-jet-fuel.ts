@@ -1,5 +1,5 @@
 import { MeshBuilder, type Mesh } from '@babylonjs/core';
-import { JET_CAPACITY } from '#game/raid/movement/jet-jump.ts';
+import { hofTuning } from '#game/heroes/hof/tuning.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
 
 export function createRaidJetFuel(
@@ -41,7 +41,7 @@ export function createRaidJetFuel(
     draw(fuel?: number) {
       track.setEnabled(fuel !== undefined);
       if (fuel === undefined) return;
-      const fraction = Math.min(1, Math.max(0, fuel / JET_CAPACITY));
+      const fraction = Math.min(1, Math.max(0, fuel / hofTuning.jet.capacity));
       fill.setEnabled(fraction > 0);
       fill.scaling.x = fraction;
       fill.position.x = ((fraction - 1) * innerWidth) / 2;

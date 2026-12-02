@@ -7,13 +7,8 @@ import {
   raidRunnerHeight,
   raidRunnerPositionAfter,
 } from '#game/raid/raid-match.ts';
-import {
-  advanceRaidAir,
-  raidJumpTicks,
-  RAID_JUMP_BEHAVIOR,
-  startRaidJump,
-} from '#game/raid/movement/air-movement.ts';
-import { raidHeroJump } from '#game/raid/heroes/hero-jump.ts';
+import { advanceRaidAir, raidJumpTicks, startRaidJump } from '#game/raid/movement/air-movement.ts';
+import { createRaidRunnerRoster } from '#game/raid/session/raid-runner-roster.ts';
 import { raidRespawnTicks, raidRespawnProtectionTicks } from '#game/raid/raid-rules.ts';
 import { moveSurvivor } from '#game/survivors/field-movement.ts';
 import { raidSkillCooldown } from '#game/raid/heroes/hero-catalog.ts';
@@ -70,30 +65,29 @@ test('the common combat clock has one immutable rate per instance', () => {
 });
 
 test('jump duration, peak height, jet fuel and respawn windows preserve their real-time units', () => {
-  for (const tickRate of rates) {
-    const [base] = new RaidMatch('hammer').runners;
-    const runner = { ...base, tickRate };
+  for (const tickRate of [...rates, 45]) {
+    const {
+      runners: [runner, jetRunner],
+    } = createRaidRunnerRoster(['hammer', 'hof'], [], undefined, tickRate);
     assert.equal(startRaidJump(runner), true);
     const jumpTicks = raidJumpTicks(tickRate);
     close(jumpTicks / tickRate, 22 / 30);
-    for (let i = 0; i < jumpTicks / 2; i++) advanceRaidAir(runner);
-    close(raidRunnerHeight(runner), 3.2);
-    for (let i = jumpTicks / 2; i < jumpTicks; i++) advanceRaidAir(runner);
+    const half = Math.floor(jumpTicks / 2);
+    for (let i = 0; i < half; i++) advanceRaidAir(runner);
+    close(raidRunnerHeight(runner, jumpTicks / 2 - half), 3.2);
+    for (let i = half; i < jumpTicks; i++) advanceRaidAir(runner);
     assert.equal(runner.jumping, 0);
 
-    const jet = raidHeroJump('hof', tickRate);
-    runner[RAID_JUMP_BEHAVIOR] = jet;
-    jet.reset(runner);
-    assert.equal(startRaidJump(runner, true), true);
+    assert.equal(startRaidJump(jetRunner, true), true);
     let age = 0;
-    while (runner.jetFuel === 60 && age++ < tickRate) advanceRaidAir(runner);
-    assert.ok(runner.jetFuel < 60);
-    const fuel = runner.jetFuel;
-    for (let i = 0; i < tickRate; i++) advanceRaidAir(runner);
-    close(fuel - runner.jetFuel, 30);
+    while (jetRunner.jetFuel === 60 && age++ < tickRate) advanceRaidAir(jetRunner);
+    assert.ok(jetRunner.jetFuel < 60);
+    const fuel = jetRunner.jetFuel;
+    for (let i = 0; i < tickRate; i++) advanceRaidAir(jetRunner);
+    close(fuel - jetRunner.jetFuel, 30);
 
     close(raidRespawnTicks(1, tickRate) / tickRate, 10);
-    close(raidRespawnProtectionTicks(tickRate) / tickRate, 1.5);
+    assert.equal(raidRespawnProtectionTicks(tickRate), Math.round(1.5 * tickRate));
   }
 });
 

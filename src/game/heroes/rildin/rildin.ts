@@ -80,10 +80,9 @@ class Rildin implements HeroEvents {
     return { rageMultiplier: 2 + (rank - 1) * 0.5 };
   }
 }
-export const rildin = defineHero(
-  stats,
-  () => new Rildin(),
-  [
+export const rildin = defineHero(stats, () => new Rildin())
+  .withBasicReach((runner, tick) => stats.reach + swordReachBonus(runner, tick))
+  .skills([
     {
       kind: 'pulse',
       attack: chainAttack,
@@ -137,6 +136,4 @@ export const rildin = defineHero(
         state.view.slashes = combat.self.cooldowns[0] = combat.self.basic = 0;
       },
     },
-  ],
-  (runner, tick) => stats.reach + swordReachBonus(runner, tick),
-);
+  ]);

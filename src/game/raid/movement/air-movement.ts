@@ -2,6 +2,7 @@ import { actionLocked } from '../combat/raid-control.ts';
 import { RAID_HZ, RAID_LOCOMOTION } from '../raid-rules.ts';
 import type { RaidRunner, Runner } from '../raid-view.ts';
 import { createPawnAirMovement, type PawnJumpBehavior } from '../../pawn/movement/air-movement.ts';
+import { createPawnJumpResolver } from '../../pawn/movement/jump-profile.ts';
 import { secondsToTicks } from '../../session/tick-time.ts';
 
 export const RAID_JUMP_TICKS = 22;
@@ -29,13 +30,26 @@ export function raidAirMovementAt(tickRate: number) {
   return movement;
 }
 
+export const resolveRaidJump = createPawnJumpResolver<Runner, RaidRunner>(raidAirMovementAt);
+
+export const isJetFiring = (runner: RaidRunner) =>
+  runner[RAID_JUMP_BEHAVIOR]?.isFiring?.(runner) ?? false;
+
 export function hasAirJump(r: RaidRunner) {
   return !!r[RAID_JUMP_BEHAVIOR]?.canAirJump?.(r);
 }
 
 export function canPressJump(r: RaidRunner) {
   const jump = r[RAID_JUMP_BEHAVIOR];
-  if (r.respawn || r.leap || r.dash || actionLocked(r) || jump?.blocked?.(r)) return false;
+  if (
+    r.respawn ||
+    r.leap ||
+    r.dash ||
+    actionLocked(r) ||
+    r.jumpLock?.remaining ||
+    r.spin?.locksJump
+  )
+    return false;
   return !r.jumping || hasAirJump(r) || !!jump?.canResume?.(r);
 }
 
