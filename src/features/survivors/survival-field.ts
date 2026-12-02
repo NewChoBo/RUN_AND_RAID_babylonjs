@@ -40,7 +40,7 @@ import {
 } from '../../ui/combat-skill-button.ts';
 import { createMovementStick } from '../../ui/touch-pad.ts';
 import { createCombatJumpButton } from '../../ui/combat-jump-button.ts';
-import { formatSkillCooldown } from '../../ui/skill-cooldown.ts';
+import { formatSkillCooldown, skillCooldownDegrees } from '../../ui/skill-cooldown.ts';
 import { createCombatAudio } from '../../platform/browser/audio/combat-audio.ts';
 import { createEffectPlayer } from '../../platform/browser/audio/effect-player.ts';
 import { setButtonIcon } from '../../ui/icons.ts';
@@ -468,7 +468,7 @@ function mountField(
       paintSkillCooldown(
         button,
         ticks > 0,
-        (360 * ticks) / Math.max(1, runner.cooldownDurations[slot]!),
+        skillCooldownDegrees(ticks, runner.cooldownDurations[slot]!),
       );
       const label = formatSkillCooldown(ticks, practice.match.tickRate);
       if (countdown.textContent !== label) countdown.textContent = label;

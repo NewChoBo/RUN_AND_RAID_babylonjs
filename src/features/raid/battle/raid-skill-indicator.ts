@@ -7,7 +7,7 @@ import {
 } from '#game/raid/heroes/hero-catalog.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { RaidRunner, Skill } from '#game/raid/raid-view.ts';
-import { formatSkillCooldown } from '../../../ui/skill-cooldown.ts';
+import { formatSkillCooldown, skillCooldownDegrees } from '../../../ui/skill-cooldown.ts';
 
 export function raidSkillIndicator(runner: RaidRunner, slot: Skill) {
   const rule = raidSkill(runner.hero, slot);
@@ -16,9 +16,7 @@ export function raidSkillIndicator(runner: RaidRunner, slot: Skill) {
     isRaidSpinCancel(runner, slot);
   const land = slot === 2 && !!runner.heroView.escapeTicks;
   const ticks = cancelActive || land ? 0 : runner.cooldowns[slot]!;
-  const degrees = Math.round(
-    360 * Math.min(1, ticks / Math.max(1, runner.cooldownDurations[slot]!)),
-  );
+  const degrees = skillCooldownDegrees(ticks, runner.cooldownDurations[slot]!);
   const usesRage = slot === 3 && !rule.noRageCost;
   let value = formatSkillCooldown(ticks, RAID_HZ);
   if (!ticks) {
