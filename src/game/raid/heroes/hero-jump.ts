@@ -2,14 +2,20 @@ import { raidAirMovementAt, type RaidJumpBehavior } from '../movement/air-moveme
 import { raidJetAt } from '../movement/jet-jump.ts';
 import type { RaidHero } from './hero-id.ts';
 
+const overridesByRate = new Map<number, Partial<Record<RaidHero, RaidJumpBehavior>>>();
+
 export function raidHeroJump(hero: RaidHero, tickRate: number): RaidJumpBehavior | undefined {
-  if (hero === 'longshot') return raidAirMovementAt(tickRate).createJump(2);
-  if (hero === 'hof') return raidJetAt(tickRate).behavior;
-  if (hero === 'alice')
-    return {
-      ...raidAirMovementAt(tickRate).createJump(),
-      blocked: (runner) => !!runner.heroView.orbTicks,
+  let overrides = overridesByRate.get(tickRate);
+  if (!overrides) {
+    const air = raidAirMovementAt(tickRate);
+    const standard = air.createJump();
+    overrides = {
+      longshot: air.createJump(2),
+      hof: raidJetAt(tickRate).behavior,
+      alice: { ...standard, blocked: (runner) => !!runner.heroView.orbTicks },
+      kaiken: { ...standard, blocked: (runner) => !!runner.spin },
     };
-  if (hero === 'kaiken')
-    return { ...raidAirMovementAt(tickRate).createJump(), blocked: (runner) => !!runner.spin };
+    overridesByRate.set(tickRate, overrides);
+  }
+  return overrides[hero];
 }
