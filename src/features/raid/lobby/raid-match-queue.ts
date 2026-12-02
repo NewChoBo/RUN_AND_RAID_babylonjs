@@ -1,10 +1,10 @@
-import { raidText as t } from '#content/locales/run-and-raid.ts';
+import { translate } from '#content/locales/locale.ts';
 
 export function createRaidMatchQueue(queue: HTMLElement, cancel: () => void) {
   const clock = queue.querySelector('time')!;
   const button = queue.querySelector('button')!;
-  queue.querySelector('span')!.textContent = t('quickSearching');
-  button.title = t('cancelMatch');
+  queue.querySelector('span')!.textContent = translate('raid', 'quickSearching');
+  button.title = translate('raid', 'cancelMatch');
   button.setAttribute('aria-label', button.title);
   button.onclick = cancel;
   let timer: number | undefined;
@@ -19,7 +19,7 @@ export function createRaidMatchQueue(queue: HTMLElement, cancel: () => void) {
       const paint = () => {
         const seconds = Math.floor((performance.now() - startedAt) / 1000);
         clock.dateTime = `PT${seconds}S`;
-        clock.textContent = t('quickElapsed', { seconds });
+        clock.textContent = translate('raid', 'quickElapsed', { seconds });
       };
       paint();
       queue.hidden = false;

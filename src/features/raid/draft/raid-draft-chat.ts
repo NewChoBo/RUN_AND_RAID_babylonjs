@@ -1,4 +1,4 @@
-import { uiText } from '#content/locales/ui.ts';
+import { translate } from '#content/locales/locale.ts';
 import type { RaidChatChannel } from '#game/raid/session/raid-chat.ts';
 import { appendRaidChat, createRaidChatComposer } from '../chat/raid-chat.ts';
 import { dialogHeader } from '../../../ui/dialog.ts';
@@ -14,19 +14,19 @@ export function createDraftChat(send: (text: string, channel: RaidChatChannel) =
   const log = document.createElement('div');
   log.className = 'draft-chat-log';
   log.setAttribute('role', 'log');
-  log.setAttribute('aria-label', uiText('matchChat'));
+  log.setAttribute('aria-label', translate('ui', 'matchChat'));
   messages.append(heading, log);
   const composer = createRaidChatComposer(messages, send);
   const expand = document.createElement('button');
   expand.type = 'button';
   expand.className = 'draft-chat-expand';
-  expand.textContent = uiText('viewChat');
+  expand.textContent = translate('ui', 'viewChat');
   expand.setAttribute('aria-haspopup', 'dialog');
   messages.append(expand);
   const quick = document.createElement('div');
   quick.className = 'draft-quick-chat';
   quick.setAttribute('role', 'group');
-  quick.setAttribute('aria-label', uiText('quickChat'));
+  quick.setAttribute('aria-label', translate('ui', 'quickChat'));
   const quickMessages = [
     'chatFront',
     'chatSupport',
@@ -36,8 +36,8 @@ export function createDraftChat(send: (text: string, channel: RaidChatChannel) =
     'chatOtherPick',
   ] as const;
   const phrases = [
-    ...quickMessages.map((key) => uiText(key)),
-    ...[1, 2, 3, 4].map((n) => uiText('chatFocusPick', { n })),
+    ...quickMessages.map((key) => translate('ui', key)),
+    ...[1, 2, 3, 4].map((n) => translate('ui', 'chatFocusPick', { n })),
   ];
   for (const text of phrases) {
     const button = document.createElement('button');
@@ -51,7 +51,7 @@ export function createDraftChat(send: (text: string, channel: RaidChatChannel) =
 
   const dialog = document.createElement('dialog');
   dialog.className = 'ui-dialog draft-chat-dialog';
-  const { heading: title } = dialogHeader(dialog, uiText('matchChat'));
+  const { heading: title } = dialogHeader(dialog, translate('ui', 'matchChat'));
   const body = document.createElement('div');
   body.className = 'ui-dialog-body draft-chat-dialog-body';
   dialog.append(body);
@@ -75,7 +75,10 @@ export function createDraftChat(send: (text: string, channel: RaidChatChannel) =
     open,
     reset,
     mode(offline: boolean) {
-      heading.textContent = title.textContent = uiText(offline ? 'practiceChat' : 'matchChat');
+      heading.textContent = title.textContent = translate(
+        'ui',
+        offline ? 'practiceChat' : 'matchChat',
+      );
       composer.teamOnly(offline);
     },
     append(sender: string, text: string, channel: RaidChatChannel, own: boolean) {

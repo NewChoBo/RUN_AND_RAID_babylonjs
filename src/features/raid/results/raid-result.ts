@@ -1,4 +1,4 @@
-import { raidText as t } from '#content/locales/run-and-raid.ts';
+import { translate } from '#content/locales/locale.ts';
 import { battleOutfit } from '#content/characters/catalogs/battle-outfits.ts';
 import { RAID_HZ, type RaidView } from '#game/raid/raid-match.ts';
 import { button, element } from '../../../ui/elements.ts';
@@ -46,7 +46,7 @@ export function createRaidResult(actions: { retry(): void; leave(): void }) {
   const title = element('h2', header);
   title.tabIndex = -1;
   const clock = element('div', header);
-  element('small', clock, t('resultTime'));
+  element('small', clock, translate('raid', 'resultTime'));
   const elapsed = element('time', clock);
 
   const scroll = element('div', sheet);
@@ -58,10 +58,10 @@ export function createRaidResult(actions: { retry(): void; leave(): void }) {
   const saved = element('small', leads);
   saved.setAttribute('role', 'status');
   const leadCount = element('span', leads);
-  const watch = element('a', footer, t('watchReplay'));
+  const watch = element('a', footer, translate('raid', 'watchReplay'));
   watch.hidden = true;
-  const retry = button(footer, t('retry'), actions.retry);
-  button(footer, t('backToLobby'), actions.leave).className = 'raid-result-lobby';
+  const retry = button(footer, translate('raid', 'retry'), actions.retry);
+  button(footer, translate('raid', 'backToLobby'), actions.leave).className = 'raid-result-lobby';
 
   dialog.oncancel = (event) => event.preventDefault();
   dialog.addEventListener('keydown', (event) => event.stopPropagation());
@@ -77,14 +77,14 @@ export function createRaidResult(actions: { retry(): void; leave(): void }) {
     const player = view.runners[slot]!;
     const outcome =
       result.winner === 'draw' ? 'draw' : result.winner === player.team ? 'win' : 'lose';
-    const verdict = t(outcome);
-    const recordsLabel = verdict + ' · ' + t('resultRecords');
+    const verdict = translate('raid', outcome);
+    const recordsLabel = verdict + ' · ' + translate('raid', 'resultRecords');
     if (onSkip) {
       if (dialog.open) dialog.close();
       skipEnding = onSkip;
       ending.dataset.outcome = outcome;
       ending.setAttribute('aria-label', verdict);
-      skipButton.setAttribute('aria-label', t('showResultRecords'));
+      skipButton.setAttribute('aria-label', translate('raid', 'showResultRecords'));
       delete skipButton.dataset.keyboardFocus;
       banner.textContent = { win: 'VICTORY', lose: 'DEFEAT', draw: 'DRAW' }[outcome];
       banner.hidden = false;
@@ -96,10 +96,10 @@ export function createRaidResult(actions: { retry(): void; leave(): void }) {
     dialog.dataset.outcome = outcome;
     dialog.setAttribute('aria-label', recordsLabel);
     title.textContent = verdict;
-    reason.textContent = t(result.reason === 'time' ? 'timeUp' : 'destruction');
+    reason.textContent = translate('raid', result.reason === 'time' ? 'timeUp' : 'destruction');
     elapsed.textContent = matchClock(Math.floor(view.tick / RAID_HZ));
     setRunnerArt(art, player.hero, false, battleOutfit(player.hero, outfits[slot]));
-    leadCount.textContent = t('resultLeadChanges', { count: view.leadChanges });
+    leadCount.textContent = translate('raid', 'resultLeadChanges', { count: view.leadChanges });
     retry.hidden = online;
 
     renderTable(view.runners, view.damage, slot);
@@ -119,13 +119,16 @@ export function createRaidResult(actions: { retry(): void; leave(): void }) {
     show,
     hide,
     setRecord(record?: { id: string; replayAvailable: boolean } | null) {
-      saved.textContent = record === null ? t('recordNotSaved') : '';
+      saved.textContent = record === null ? translate('raid', 'recordNotSaved') : '';
       watch.hidden = !record;
       if (record) {
         watch.href = record.replayAvailable
           ? '#/replay/' + encodeURIComponent(record.id)
           : '#/history';
-        watch.textContent = t(record.replayAvailable ? 'watchReplay' : 'replayHistory');
+        watch.textContent = translate(
+          'raid',
+          record.replayAvailable ? 'watchReplay' : 'replayHistory',
+        );
       }
     },
     hideEndingBanner() {

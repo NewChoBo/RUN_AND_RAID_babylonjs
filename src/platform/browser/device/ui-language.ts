@@ -1,5 +1,5 @@
-import { getLocale, resolveLocale, setLocale } from '#content/locales/locale.ts';
-import { uiText, type UiMessage } from '#content/locales/ui.ts';
+import { getLocale, resolveLocale, setLocale, translate } from '#content/locales/locale.ts';
+import type { TranslationKey } from '#content/locales/resources.ts';
 import { replaceGameUrl } from '../navigation/game-navigation.ts';
 
 const storageKey = 'run-and-raid.ui-language';
@@ -25,7 +25,7 @@ export function initializeUiLanguage() {
     );
     if (label?.textContent) {
       label.textContent = label.textContent.replace(label.textContent.trim(), () =>
-        uiText(element.dataset.i18n as UiMessage),
+        translate('ui', element.dataset.i18n as TranslationKey<'ui'>),
       );
     }
   }
@@ -35,7 +35,10 @@ export function initializeUiLanguage() {
     ['data-i18n-placeholder', 'placeholder'],
   ] as const) {
     for (const element of document.querySelectorAll(`[${marker}]`)) {
-      element.setAttribute(attribute, uiText(element.getAttribute(marker) as UiMessage));
+      element.setAttribute(
+        attribute,
+        translate('ui', element.getAttribute(marker) as TranslationKey<'ui'>),
+      );
     }
   }
 }

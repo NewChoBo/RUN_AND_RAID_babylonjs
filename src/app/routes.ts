@@ -1,4 +1,4 @@
-﻿import { uiText } from '#content/locales/ui.ts';
+﻿import { translate } from '#content/locales/locale.ts';
 import '../features/lobby/home/home.ts';
 import { openSurvivalField } from '../features/survivors/survival-field.ts';
 import { installLobbyChat } from '../features/lobby/chat/lobby-chat.ts';
@@ -118,7 +118,7 @@ function route(openReadyMenu = true) {
     replay: 'historyReplay',
     survival: 'experimentOpenField',
   } as const;
-  document.title = uiText('gameName') + ' · ' + uiText(titleKey[screen]);
+  document.title = translate('ui', 'gameName') + ' · ' + translate('ui', titleKey[screen]);
   syncGameUrl();
   for (const [button, name] of [
     [home, 'home'],

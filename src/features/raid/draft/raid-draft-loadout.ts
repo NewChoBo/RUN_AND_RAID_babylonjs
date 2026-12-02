@@ -1,10 +1,9 @@
 import { originalCooldownSeconds, reducedSkillCooldown } from '#content/combat/hero-cooldowns.ts';
 import { raidDisplaySkillCooldown } from '#content/raid/balance/hero-display.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
-import { raidText } from '#content/locales/run-and-raid.ts';
-import { uiText as t, type UiMessage } from '#content/locales/ui.ts';
+import type { TranslationKey } from '#content/locales/resources.ts';
 import { battleOutfit, outfitName } from '#content/characters/catalogs/battle-outfits.ts';
-import { getLocale } from '#content/locales/locale.ts';
+import { getLocale, translate } from '#content/locales/locale.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import { bonusText } from '#content/raid/draft/equipment.ts';
 import {
@@ -34,11 +33,11 @@ import { uiIcon } from '../../../ui/icons.ts';
 const battleSkills = ['Pulse', 'Bolt', 'Field', 'Fury'] as const;
 const rankInfoDurationMs = 4500;
 
-function selectField(label: UiMessage, className: string) {
+function selectField(label: TranslationKey<'ui'>, className: string) {
   const row = document.createElement('label');
   row.className = className;
   const name = document.createElement('span');
-  name.textContent = t(label);
+  name.textContent = translate('ui', label);
   const select = document.createElement('select');
   row.append(name, select);
   return { row, select };
@@ -49,13 +48,13 @@ export function createDraftLoadout(changePreference: () => void) {
   skills.className = 'draft-ranks';
   const header = document.createElement('header');
   const title = document.createElement('strong');
-  title.textContent = t('skillAllocation');
-  title.title = t('pointsRule');
+  title.textContent = translate('ui', 'skillAllocation');
+  title.title = translate('ui', 'pointsRule');
   const remaining = document.createElement('span');
   remaining.setAttribute('aria-live', 'polite');
   const reset = document.createElement('button');
   reset.type = 'button';
-  reset.textContent = t('resetRanks');
+  reset.textContent = translate('ui', 'resetRanks');
   header.append(title, remaining);
   const row = document.createElement('div');
   row.className = 'rank-slots';
@@ -74,13 +73,14 @@ export function createDraftLoadout(changePreference: () => void) {
   const { row: optionRow, select: option } = selectField('draftOption', 'draft-option');
   const { row: equipment, select: gear } = selectField('equippedGear', 'draft-equipment');
   const examples = document.createElement('optgroup');
-  examples.label = t('gearExamples');
-  for (const key of ['darkKnight', 'kaikenSet'] as const) examples.append(new Option(t(key), key));
-  gear.append(new Option(t('empty'), 'empty'), examples);
+  examples.label = translate('ui', 'gearExamples');
+  for (const key of ['darkKnight', 'kaikenSet'] as const)
+    examples.append(new Option(translate('ui', key), key));
+  gear.append(new Option(translate('ui', 'empty'), 'empty'), examples);
   const equipped = document.createElement('div');
   equipped.className = 'draft-gear';
   const bonuses = document.createElement('ul');
-  bonuses.setAttribute('aria-label', t('gearSummary'));
+  bonuses.setAttribute('aria-label', translate('ui', 'gearSummary'));
   const items = document.createElement('div');
   items.className = 'draft-gear-items';
   const gearSlots = Array.from({ length: 4 }, () => {
@@ -94,7 +94,7 @@ export function createDraftLoadout(changePreference: () => void) {
   note.className = 'draft-loadout-notes';
   const previewNote = document.createTextNode('');
   const reference = document.createElement('a');
-  reference.append(t('optionReference'), ' ', uiIcon('external'));
+  reference.append(translate('ui', 'optionReference'), ' ', uiIcon('external'));
   reference.target = '_blank';
   reference.rel = 'noopener noreferrer';
   note.append(previewNote, ' · ', reference);
@@ -183,7 +183,7 @@ export function createDraftLoadout(changePreference: () => void) {
     if (!selected) return;
     const rank = preset.ranks[i]!;
     const slot = i as 0 | 1 | 2;
-    const name = raidText(`${selected}${battleSkills[slot]}`);
+    const name = translate('raid', `${selected}${battleSkills[slot]}`);
     const seconds = originalCooldownSeconds(selected, slot, rank);
     const choices = draftBattleLoadout(selected, preset);
     const battle =
@@ -194,17 +194,17 @@ export function createDraftLoadout(changePreference: () => void) {
     window.clearTimeout(rankInfoTimer);
     info.hidden = false;
     info.textContent =
-      t('rankValue', { skill: name, n: rank }) +
-      (seconds === undefined ? '' : ' · ' + t('originalCooldown', { seconds })) +
+      translate('ui', 'rankValue', { skill: name, n: rank }) +
+      (seconds === undefined ? '' : ' · ' + translate('ui', 'originalCooldown', { seconds })) +
       ' · ' +
-      t('battleCooldown', {
+      translate('ui', 'battleCooldown', {
         seconds: Number(battle.toFixed(2)),
       });
     rankInfoTimer = window.setTimeout(hideRankInfo, rankInfoDurationMs);
   }
   function updateRanks() {
     const left = remainingPoints(preset);
-    remaining.textContent = t('pointsLeft', { n: left });
+    remaining.textContent = translate('ui', 'pointsLeft', { n: left });
     reset.disabled = isLocked || left === 3;
     for (let i = 0; i < 3; i++) {
       const slot = slots[i + 1]!;
@@ -213,7 +213,7 @@ export function createDraftLoadout(changePreference: () => void) {
       slot.down.disabled = isLocked || preset.ranks[i] === 1;
       slot.icon.setAttribute(
         'aria-label',
-        t('rankValue', { skill: slot.icon.title, n: preset.ranks[i]! }),
+        translate('ui', 'rankValue', { skill: slot.icon.title, n: preset.ranks[i]! }),
       );
     }
   }
@@ -231,7 +231,7 @@ export function createDraftLoadout(changePreference: () => void) {
       slot.replaceChildren();
       const piece = page[index];
       if (!piece) {
-        slot.title = t('emptyGearSlot');
+        slot.title = translate('ui', 'emptyGearSlot');
         slot.setAttribute('aria-label', slot.title);
         continue;
       }
@@ -242,10 +242,13 @@ export function createDraftLoadout(changePreference: () => void) {
       const lines = piece.stats.map((bonus) => {
         const [stat, value] = bonusText(bonus);
         return (
-          t(stat) + ' ' + value + (bonus[0] === 'regenPercent' ? ' ? ' + t('draftSourceOnly') : '')
+          translate('ui', stat) +
+          ' ' +
+          value +
+          (bonus[0] === 'regenPercent' ? ' ? ' + translate('ui', 'draftSourceOnly') : '')
         );
       });
-      slot.title = t(piece.item) + ' · ' + lines.join(', ');
+      slot.title = translate('ui', piece.item) + ' · ' + lines.join(', ');
       slot.setAttribute('aria-label', slot.title);
       for (const line of lines) {
         const li = document.createElement('li');
@@ -308,36 +311,44 @@ export function createDraftLoadout(changePreference: () => void) {
           option: draftSkinOption(hero, seatLoadout?.skinOption)?.art,
         });
       }
-      previewNote.data = t('draftPreview');
+      previewNote.data = translate('ui', 'draftPreview');
       hideRankInfo();
       reference.href = 'https://cafe.naver.com/runandraid/' + draftCatalog[hero].article;
       slots.forEach(({ up, down, icon, image }, i) => {
         const suffix = battleSkills[i - 1];
-        const name = suffix ? raidText(`${hero}${suffix}`) : t('passiveSlot');
+        const name = suffix
+          ? translate('raid', `${hero}${suffix}`)
+          : translate('ui', 'passiveSlot');
         icon.title =
           i === 0 && getLocale() === 'ko'
             ? name + ' · ' + officialGuides[hero]!.passive
             : i === 4
-              ? t('ultimateSlot') + ' · ' + name
+              ? translate('ui', 'ultimateSlot') + ' · ' + name
               : name;
         icon.setAttribute('aria-label', icon.title);
-        up.setAttribute('aria-label', t('rankUp', { skill: name }));
-        down.setAttribute('aria-label', t('rankDown', { skill: name }));
-        up.title = t('rankUp', { skill: name });
-        down.title = t('rankDown', { skill: name });
+        up.setAttribute('aria-label', translate('ui', 'rankUp', { skill: name }));
+        down.setAttribute('aria-label', translate('ui', 'rankDown', { skill: name }));
+        up.title = translate('ui', 'rankUp', { skill: name });
+        down.title = translate('ui', 'rankDown', { skill: name });
         setSkillIcon(image, hero, i);
       });
       updateRanks();
       art.replaceChildren();
-      option.replaceChildren(new Option(t('noDraftOption'), ''));
+      option.replaceChildren(new Option(translate('ui', 'noDraftOption'), ''));
       for (const skin of selectableSkins(hero)) {
         const effect = effectFor(skin.effect);
         const outfit = battleOutfit(hero, hero + '/' + skin.modelSkin)!;
         const name = outfitName(outfit, getLocale());
         art.add(
-          new Option(outfit.clips.length ? name : name + ' · ' + t('missingMotion'), outfit.id),
+          new Option(
+            outfit.clips.length ? name : name + ' · ' + translate('ui', 'missingMotion'),
+            outfit.id,
+          ),
         );
-        if (effect) option.add(new Option(`${t(effect[0])} ${effect[1]}\u2003(${name})`, skin.art));
+        if (effect)
+          option.add(
+            new Option(`${translate('ui', effect[0])} ${effect[1]}\u2003(${name})`, skin.art),
+          );
       }
       option.disabled = locked || option.length < 2;
       gear.disabled = locked;

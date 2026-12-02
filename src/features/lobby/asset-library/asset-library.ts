@@ -1,4 +1,4 @@
-import { uiText } from '#content/locales/ui.ts';
+import { translate } from '#content/locales/locale.ts';
 import './library.css';
 import { createModelPreview } from '../../../platform/babylon/model-preview-loader.ts';
 type Entry = {
@@ -35,7 +35,7 @@ function choose() {
   const item = source.find((r) => r.id === entries.value);
   canvas.hidden = picture.hidden = download.hidden = true;
   status.textContent = info.textContent = '';
-  el('name').textContent = item?.path ?? uiText('noResults');
+  el('name').textContent = item?.path ?? translate('ui', 'noResults');
   if (!item) {
     preview.clear();
     return;
@@ -52,10 +52,10 @@ function choose() {
     download.href = base + file;
     download.hidden = false;
     download.textContent = item.model
-      ? uiText('downloadGlb')
+      ? translate('ui', 'downloadGlb')
       : item.hierarchy
-        ? uiText('downloadBones')
-        : uiText('downloadPng');
+        ? translate('ui', 'downloadBones')
+        : translate('ui', 'downloadPng');
     download.download = file.split('/').at(-1)!;
   }
   if (!item.model || item.state === 'rig') {
@@ -64,26 +64,26 @@ function choose() {
     status.textContent = item.texture
       ? item.width + ' × ' + item.height + ' PNG'
       : item.hierarchy
-        ? uiText('hierarchy', { count: item.nodes ?? 0 })
-        : uiText('noMesh');
+        ? translate('ui', 'hierarchy', { count: item.nodes ?? 0 })
+        : translate('ui', 'noMesh');
     return;
   }
-  status.textContent = uiText('loading3d');
+  status.textContent = translate('ui', 'loading3d');
   canvas.hidden = false;
   void preview.load(base + item.model, {
     ready(clips) {
       status.textContent = item.clips?.length
-        ? uiText('clipCount', { count: item.clips.length })
-        : uiText('staticModel');
+        ? translate('ui', 'clipCount', { count: item.clips.length })
+        : translate('ui', 'staticModel');
       clips[0]?.start(true);
       const details = [
-        item.kind === 'motion' && !item.clips?.length ? uiText('singlePose') : '',
+        item.kind === 'motion' && !item.clips?.length ? translate('ui', 'singlePose') : '',
         Object.values(item.materialMatches ?? {}).some((reason) => reason.startsWith('skin-name'))
-          ? uiText('matchedTextures')
+          ? translate('ui', 'matchedTextures')
           : '',
-        item.embeddedImages === 0 ? uiText('noTextures') : '',
+        item.embeddedImages === 0 ? translate('ui', 'noTextures') : '',
         item.missingBitmaps?.length
-          ? uiText('missingFiles', { count: item.missingBitmaps.length })
+          ? translate('ui', 'missingFiles', { count: item.missingBitmaps.length })
           : '',
       ];
       info.textContent = details.filter(Boolean).join(' · ');
@@ -91,7 +91,7 @@ function choose() {
     failed() {
       canvas.hidden = true;
       showImage();
-      status.textContent = uiText('previewError');
+      status.textContent = translate('ui', 'previewError');
     },
   });
 }
@@ -112,7 +112,7 @@ async function start() {
   const payload = await data.json();
   if (payload.version !== 1 || !Array.isArray(payload.files)) throw Error('catalog version');
   source = payload.files;
-  group.add(new Option(uiText('all'), ''));
+  group.add(new Option(translate('ui', 'all'), ''));
   for (const key of [...new Set(source.map((r) => r.group))].sort())
     group.add(new Option(key, key));
   group.addEventListener('change', list);
@@ -122,7 +122,7 @@ async function start() {
   group.disabled = filter.disabled = entries.disabled = false;
 }
 void start().catch(() => {
-  el('name').textContent = uiText('prepareAssets');
-  status.textContent = uiText('assetInstructions');
+  el('name').textContent = translate('ui', 'prepareAssets');
+  status.textContent = translate('ui', 'assetInstructions');
   canvas.hidden = true;
 });

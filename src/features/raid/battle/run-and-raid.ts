@@ -14,7 +14,7 @@ import type {
   RoomError,
 } from '../../../platform/photon/raid-room.ts';
 import { createRaidLobby } from '../lobby/raid-lobby.ts';
-import { raidText } from '#content/locales/run-and-raid.ts';
+import { translate } from '#content/locales/locale.ts';
 import { RaidMatch, raidRunnerHeight, type RaidHero } from '#game/raid/raid-match.ts';
 import { practiceRoster } from '#game/raid/session/raid-draft.ts';
 import { RaidTutorial } from '#game/raid/tutorial/raid-tutorial.ts';
@@ -71,7 +71,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
   let soloRageLoadout: RaidBattleLoadout | undefined;
   let soloBots: readonly (RaidHero | undefined)[] = [];
   let matchOutfits: (string | undefined)[] = [];
-  canvas.setAttribute('aria-label', raidText('canvas'));
+  canvas.setAttribute('aria-label', translate('raid', 'canvas'));
   let match: RaidMatch, solo: RaidSimulation | RaidTutorial;
   let tutorial: RaidTutorial | undefined;
   let recorder: RaidReplayRecorder | undefined;
@@ -798,7 +798,7 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
           hud.setChatAvailable(false);
           battleChat.hide();
           syncCanvasInput();
-          hud.showFeedback(raidText('reconnecting'));
+          hud.showFeedback(translate('raid', 'reconnecting'));
         },
         resumeState(actor) {
           if (!round) return;
@@ -870,7 +870,8 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
           if (!hostChanged) return;
           updatePauseControls();
           if (state === 'playing' || state === 'countdown') move();
-          if (room.host && state === 'playing') hud.showFeedback(raidText('hostTransferred'));
+          if (room.host && state === 'playing')
+            hud.showFeedback(translate('raid', 'hostTransferred'));
         },
         closed(reason) {
           if (round?.match.result) finishMatch();

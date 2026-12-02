@@ -1,4 +1,4 @@
-import { uiText } from '#content/locales/ui.ts';
+import { translate } from '#content/locales/locale.ts';
 import {
   raidChatText,
   raidChatTextLimit,
@@ -12,19 +12,19 @@ export function createRaidChatComposer(
 ) {
   const form = element('form', parent);
   const channel = element('select', form);
-  channel.setAttribute('aria-label', uiText('chatChannel'));
-  channel.add(new Option(uiText('teamChat'), 'team'));
-  channel.add(new Option(uiText('allChat'), 'all'));
+  channel.setAttribute('aria-label', translate('ui', 'chatChannel'));
+  channel.add(new Option(translate('ui', 'teamChat'), 'team'));
+  channel.add(new Option(translate('ui', 'allChat'), 'all'));
   const input = element('input', form);
   input.maxLength = raidChatTextLimit;
   input.autocomplete = 'off';
   const label = () => {
-    input.placeholder = uiText(channel.value === 'all' ? 'chatAllInput' : 'chatInput');
+    input.placeholder = translate('ui', channel.value === 'all' ? 'chatAllInput' : 'chatInput');
     input.setAttribute('aria-label', input.placeholder);
   };
   channel.onchange = label;
   label();
-  button(form, uiText('chatSend')).type = 'submit';
+  button(form, translate('ui', 'chatSend')).type = 'submit';
   form.onsubmit = (event) => {
     event.preventDefault();
     const text = raidChatText(input.value);
@@ -58,7 +58,7 @@ export function appendRaidChat(
   const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 4;
   const line = element('p', log);
   line.dataset.channel = channel;
-  element('small', line, uiText(channel === 'all' ? 'allChat' : 'teamChat'));
+  element('small', line, translate('ui', channel === 'all' ? 'allChat' : 'teamChat'));
   element('b', line, sender);
   line.append(' · ', text);
   if (log.childElementCount > 50) log.firstElementChild?.remove();

@@ -1,4 +1,4 @@
-import { raidText as t } from '#content/locales/run-and-raid.ts';
+import { translate } from '#content/locales/locale.ts';
 import {
   raidBossBonusPercent,
   RAID_HZ,
@@ -26,20 +26,21 @@ const counterLabels = {
 function counterMessage(hazard: RaidView['hazard']) {
   if (!hazard) return '';
   if (hazard.advancing && !hazard.zigzag)
-    return t(hazard.kind === 'pillar' ? 'counterPillarRush' : 'counterLowRush');
+    return translate('raid', hazard.kind === 'pillar' ? 'counterPillarRush' : 'counterLowRush');
   switch (hazard.pattern) {
     case 'longitudinal':
-      return t('counterPillarLane');
+      return translate('raid', 'counterPillarLane');
     case 'crossing':
-      return t('counterPillarCrossing');
+      return translate('raid', 'counterPillarCrossing');
     case 'gate':
-      return t('counterPillarGap');
+      return translate('raid', 'counterPillarGap');
     case 'split':
-      return t(
+      return translate(
+        'raid',
         hazard.kind === 'pillar' ? 'counterPillarGap' : counterLabels.low[hazard.zigzag ? 1 : 0],
       );
     default:
-      return t(counterLabels[hazard.kind][hazard.zigzag ? 1 : 0]);
+      return translate('raid', counterLabels[hazard.kind][hazard.zigzag ? 1 : 0]);
   }
 }
 export function teamCallMessage(view: RaidView, team: Team) {
@@ -47,19 +48,26 @@ export function teamCallMessage(view: RaidView, team: Team) {
   if (!call) return null;
   const text =
     'movement' in call
-      ? t(call.movement === 'advance' ? 'advanceRequest' : 'retreatRequest')
+      ? translate('raid', call.movement === 'advance' ? 'advanceRequest' : 'retreatRequest')
       : call.target === 'wagon'
-        ? t('wagonRequest')
-        : t('attackRequest', { target: t(view.runners[call.target]!.hero) });
-  return { text, label: t('teamMessageFrom', { name: t(view.runners[call.from]!.hero) }) };
+        ? translate('raid', 'wagonRequest')
+        : translate('raid', 'attackRequest', {
+            target: translate('raid', view.runners[call.target]!.hero),
+          });
+  return {
+    text,
+    label: translate('raid', 'teamMessageFrom', {
+      name: translate('raid', view.runners[call.from]!.hero),
+    }),
+  };
 }
 export function createRaidScoreboard(root: HTMLElement) {
   const performance = element('div', root);
   performance.className = 'raid-performance';
   performance.hidden = true;
   performance.setAttribute('role', 'group');
-  performance.setAttribute('aria-label', t('matchPerformance'));
-  const ping = element('span', performance, t('networkPing') + ' ');
+  performance.setAttribute('aria-label', translate('raid', 'matchPerformance'));
+  const ping = element('span', performance, translate('raid', 'networkPing') + ' ');
   ping.dataset.stat = 'ping';
   const pingValue = element('b', ping);
   const fps = element('span', performance, 'FPS ');
@@ -79,15 +87,15 @@ export function createRaidScoreboard(root: HTMLElement) {
   function team(name: 'blue' | 'red') {
     const group = element('div', score);
     group.className = 'raid-team ' + name;
-    const teamLabel = t(name === 'blue' ? 'allies' : 'enemies');
+    const teamLabel = translate('raid', name === 'blue' ? 'allies' : 'enemies');
     const caption = element('small', group);
-    caption.dataset.peerLabel = t(name === 'blue' ? 'enemies' : 'allies');
+    caption.dataset.peerLabel = translate('raid', name === 'blue' ? 'enemies' : 'allies');
     element('span', caption, teamLabel);
     const value = element('strong', group);
     value.setAttribute('aria-hidden', 'true');
     const bar = element('progress', group);
     bar.max = WAGON_HP;
-    bar.setAttribute('aria-label', teamLabel + ' · ' + t('wagonHealth'));
+    bar.setAttribute('aria-label', teamLabel + ' · ' + translate('raid', 'wagonHealth'));
     const details = element('div', group);
     details.className = 'raid-team-details';
     const kills = element('strong', details);
@@ -104,7 +112,7 @@ export function createRaidScoreboard(root: HTMLElement) {
   }
   const blue = team('blue');
   const clock = element('time', score);
-  clock.setAttribute('aria-label', t('time'));
+  clock.setAttribute('aria-label', translate('raid', 'time'));
   const red = team('red');
   const personal = element('div', blue.details);
   personal.className = 'raid-personal-score';
@@ -145,7 +153,7 @@ export function createRaidScoreboard(root: HTMLElement) {
       const count = String(stats[i]);
       if (value.textContent !== count) value.textContent = count;
     });
-    personal.setAttribute('aria-label', t('kda') + ' ' + stats.join(' / '));
+    personal.setAttribute('aria-label', translate('raid', 'kda') + ' ' + stats.join(' / '));
     [blue, red].forEach((side, i) => {
       const teamId = i ^ runner.team;
       const dmg = Math.min(WAGON_HP, view.damage[teamId]!);
@@ -155,14 +163,14 @@ export function createRaidScoreboard(root: HTMLElement) {
       side.bar.setAttribute('aria-valuetext', remaining);
       const kills = view.runners.reduce((sum, r) => sum + (r.team === teamId ? r.kills : 0), 0);
       side.kills.textContent = String(kills);
-      side.kills.setAttribute('aria-label', t('teamKills', { count: kills }));
+      side.kills.setAttribute('aria-label', translate('raid', 'teamKills', { count: kills }));
       const percent = raidBossBonusPercent(view.runners, teamId);
       side.bonus.toggleAttribute('data-active', percent > 0);
       // Reserve the same width when the bonus is hidden so KDA stays in place.
       const bonus = String(percent).padStart(2, '0') + '%';
       if (side.bonusValue.textContent !== bonus) {
         side.bonusValue.textContent = bonus;
-        side.bonus.setAttribute('aria-label', t('bossBonus', { percent }));
+        side.bonus.setAttribute('aria-label', translate('raid', 'bossBonus', { percent }));
       }
     });
   }

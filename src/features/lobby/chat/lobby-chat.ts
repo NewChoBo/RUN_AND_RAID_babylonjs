@@ -1,4 +1,4 @@
-import { uiText } from '#content/locales/ui.ts';
+import { translate } from '#content/locales/locale.ts';
 import { raidChatTextLimit } from '#game/raid/session/raid-chat.ts';
 import type { connectLobbyChat } from '../../../platform/photon/lobby-chat.ts';
 import { button, element, uiButton } from '../../../ui/elements.ts';
@@ -12,7 +12,7 @@ export function installLobbyChat(lobby: HTMLElement, overlay: HTMLElement) {
   const dialog = element('dialog', lobby);
   dialog.id = 'lobby-chat';
   dialog.className = 'ui-dialog lobby-chat-sheet';
-  const { header, heading } = dialogHeader(dialog, uiText('lobbyChat'), {
+  const { header, heading } = dialogHeader(dialog, translate('ui', 'lobbyChat'), {
     titleId: 'lobby-chat-title',
   });
   const resize = button(header, '', () => updateSize(dialog.toggleAttribute('data-expanded')));
@@ -22,7 +22,7 @@ export function installLobbyChat(lobby: HTMLElement, overlay: HTMLElement) {
     setButtonIcon(
       resize,
       expanded ? 'down' : 'up',
-      uiText(expanded ? 'chatCollapse' : 'chatExpand'),
+      translate('ui', expanded ? 'chatCollapse' : 'chatExpand'),
     );
     resize.setAttribute('aria-expanded', String(expanded));
   }
@@ -33,7 +33,10 @@ export function installLobbyChat(lobby: HTMLElement, overlay: HTMLElement) {
   connectionBar.className = 'ui-actions lobby-chat-connection';
   const status = element('output', connectionBar);
   status.setAttribute('role', 'status');
-  const retry = uiButton(uiText('historyRetry'), { action: () => void join(), variant: 'compact' });
+  const retry = uiButton(translate('ui', 'historyRetry'), {
+    action: () => void join(),
+    variant: 'compact',
+  });
   connectionBar.append(retry);
   retry.hidden = true;
   const transcript = element('div', body);
@@ -41,10 +44,10 @@ export function installLobbyChat(lobby: HTMLElement, overlay: HTMLElement) {
   const log = element('div', transcript);
   log.className = 'lobby-chat-log';
   log.setAttribute('role', 'log');
-  log.setAttribute('aria-label', uiText('lobbyChat'));
+  log.setAttribute('aria-label', translate('ui', 'lobbyChat'));
   log.tabIndex = 0;
   const messages = element('div', log);
-  const empty = element('p', log, uiText('chatEmpty'));
+  const empty = element('p', log, translate('ui', 'chatEmpty'));
   empty.className = 'lobby-chat-empty';
   const latest = uiButton('', {
     variant: 'compact',
@@ -55,7 +58,7 @@ export function installLobbyChat(lobby: HTMLElement, overlay: HTMLElement) {
   });
   transcript.append(latest);
   latest.classList.add('lobby-chat-latest');
-  setButtonIcon(latest, 'down', uiText('chatLatest'));
+  setButtonIcon(latest, 'down', translate('ui', 'chatLatest'));
   latest.hidden = true;
   const form = element('form', body);
   form.className = 'ui-actions lobby-chat-compose';
@@ -63,9 +66,9 @@ export function installLobbyChat(lobby: HTMLElement, overlay: HTMLElement) {
   input.className = 'ui-field';
   input.maxLength = raidChatTextLimit;
   input.autocomplete = 'off';
-  input.placeholder = uiText('lobbyChatInput');
+  input.placeholder = translate('ui', 'lobbyChatInput');
   input.setAttribute('aria-label', input.placeholder);
-  const send = uiButton(uiText('chatSend'), { variant: 'raised' });
+  const send = uiButton(translate('ui', 'chatSend'), { variant: 'raised' });
   send.type = 'submit';
   form.append(send);
 
@@ -95,7 +98,11 @@ export function installLobbyChat(lobby: HTMLElement, overlay: HTMLElement) {
     const follow = own || atBottom();
     const line = element('p', messages);
     if (own) line.dataset.own = '';
-    element('b', line, own ? uiText('lobbyChatYou') : uiText('chatPlayer', { actor }));
+    element(
+      'b',
+      line,
+      own ? translate('ui', 'lobbyChatYou') : translate('ui', 'chatPlayer', { actor }),
+    );
     line.append(' ', text);
     empty.hidden = true;
     if (messages.childElementCount > 50) messages.firstElementChild?.remove();
@@ -116,16 +123,16 @@ export function installLobbyChat(lobby: HTMLElement, overlay: HTMLElement) {
     const appId = import.meta.env.VITE_PHOTON_APP_ID;
     retry.hidden = true;
     if (!appId) {
-      status.textContent = uiText('lobbyChatUnavailable');
+      status.textContent = translate('ui', 'lobbyChatUnavailable');
       return;
     }
     const failed = () => {
       if (request !== generation) return;
       input.disabled = send.disabled = true;
-      status.textContent = uiText('lobbyChatError');
+      status.textContent = translate('ui', 'lobbyChatError');
       retry.hidden = false;
     };
-    status.textContent = uiText('lobbyChatConnecting');
+    status.textContent = translate('ui', 'lobbyChatConnecting');
     try {
       const { connectLobbyChat } = await import('../../../platform/photon/lobby-chat.ts');
       if (request !== generation || !dialog.open) return;
@@ -133,7 +140,7 @@ export function installLobbyChat(lobby: HTMLElement, overlay: HTMLElement) {
         online(count) {
           if (request !== generation) return;
           input.disabled = send.disabled = false;
-          status.textContent = uiText('lobbyChatOnline', { count });
+          status.textContent = translate('ui', 'lobbyChatOnline', { count });
         },
         message(actor, text, own) {
           if (request === generation) append(actor, text, own);

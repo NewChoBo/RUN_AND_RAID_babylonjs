@@ -4,10 +4,8 @@ import {
   illustrations,
   illustrationSrcset,
 } from '#content/characters/catalogs/gallery.ts';
-import { getLocale } from '#content/locales/locale.ts';
+import { getLocale, translate } from '#content/locales/locale.ts';
 import { raidAnimationLabel } from '#content/locales/raid-animation.ts';
-import { uiText } from '#content/locales/ui.ts';
-import { raidText } from '#content/locales/run-and-raid.ts';
 import { characterFace } from '#content/characters/catalogs/character-assets.ts';
 import { officialGuides } from '#content/characters/catalogs/official-guides.ts';
 import { outfitCatalog, outfitName } from '#content/characters/catalogs/battle-outfits.ts';
@@ -81,9 +79,9 @@ function skills(group: string): readonly GallerySkill[] {
   return [
     {
       key: 'P',
-      name: getLocale() === 'ko' && passive ? passive : uiText('passiveSlot'),
+      name: getLocale() === 'ko' && passive ? passive : translate('ui', 'passiveSlot'),
       icon: skillIconPath(hero, 0),
-      description: raidText(`${hero}Info`),
+      description: translate('raid', `${hero}Info`),
     },
     ...skillSlots.map(([key, suffix], index) => {
       const slot = index as Skill;
@@ -91,11 +89,11 @@ function skills(group: string): readonly GallerySkill[] {
       const range = raidDisplaySkillRange(hero, slot);
       const details = [];
       if (seconds > 0)
-        details.push(uiText('shopSkillCooldown', { seconds: number.format(seconds) }));
-      if (range > 0) details.push(raidText('aimRange', { range: number.format(range) }));
+        details.push(translate('ui', 'shopSkillCooldown', { seconds: number.format(seconds) }));
+      if (range > 0) details.push(translate('raid', 'aimRange', { range: number.format(range) }));
       return {
         key,
-        name: raidText(`${hero}${suffix}`),
+        name: translate('raid', `${hero}${suffix}`),
         icon: skillIconPath(hero, battleIconIndex(hero, slot)),
         description: details.join(' · '),
       };

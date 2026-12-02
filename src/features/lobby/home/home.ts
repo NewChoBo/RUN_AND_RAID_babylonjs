@@ -1,5 +1,5 @@
 import { devLog } from './dev-log.ts';
-import { uiText } from '#content/locales/ui.ts';
+import { translate } from '#content/locales/locale.ts';
 
 const items = document.querySelector<HTMLElement>('#items')!;
 const subject = document.querySelector<HTMLElement>('#subject')!;
@@ -20,7 +20,7 @@ for (const entry of devLog) {
   const timestamp = entry.updatedAt.replace('T', ' ').replace('+09:00', ' KST');
   button.lang = 'ko';
   tag.lang = document.documentElement.lang;
-  tag.textContent = uiText(entry.tag);
+  tag.textContent = translate('ui', entry.tag);
   tag.dataset.kind = entry.tag;
   time.dateTime = entry.updatedAt;
   time.textContent = timestamp;
@@ -45,7 +45,7 @@ document.querySelector('[data-home]')!.addEventListener('click', () => {
   items.scrollTop = 0;
 });
 for (const button of document.querySelectorAll('[data-wip]')) {
-  button.addEventListener('click', () => notify(uiText('notAvailable')));
+  button.addEventListener('click', () => notify(translate('ui', 'notAvailable')));
 }
 document
   .querySelector('#details')!

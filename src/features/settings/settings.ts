@@ -1,5 +1,4 @@
-import { startupText } from '#content/locales/startup.ts';
-import { uiText } from '#content/locales/ui.ts';
+import { translate } from '#content/locales/locale.ts';
 import {
   isRaidScreenHash,
   landscapeFrame,
@@ -19,10 +18,10 @@ let sessionActive = () => isRaidScreenHash(location.hash);
 
 function updateDisplay() {
   const active = Boolean(display.fullscreenElement);
-  toggle.textContent = uiText(active ? 'exitFullscreen' : 'enterFullscreen');
+  toggle.textContent = translate('ui', active ? 'exitFullscreen' : 'enterFullscreen');
   toggle.disabled = switching || (!active && !display.fullscreenEnabled);
   if (!active && !display.fullscreenEnabled)
-    status.textContent = startupText('fullscreenUnavailable');
+    status.textContent = translate('startup', 'fullscreenUnavailable');
 }
 
 export function openSettings() {
@@ -53,7 +52,7 @@ export function installSettings(isMatchmaking: () => boolean) {
       if (display.fullscreenElement) await display.exitFullscreen();
       else await display.documentElement.requestFullscreen();
     } catch {
-      status.textContent = uiText('fullscreenFailed');
+      status.textContent = translate('ui', 'fullscreenFailed');
     } finally {
       switching = false;
       updateDisplay();

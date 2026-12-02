@@ -1,4 +1,9 @@
 import { createInstance } from 'i18next';
+import {
+  translationResources,
+  type TranslationKey,
+  type TranslationNamespace,
+} from './resources.ts';
 
 export type Locale = 'en' | 'ko';
 export const DEFAULT_LOCALE: Locale = 'ko';
@@ -9,8 +14,8 @@ void messages.init({
   lng: DEFAULT_LOCALE,
   fallbackLng: 'en',
   supportedLngs: ['ko', 'en'],
-  ns: [],
-  resources: {},
+  ns: Object.keys(translationResources.en),
+  resources: translationResources,
   initAsync: false,
   keySeparator: false,
   nsSeparator: false,
@@ -34,28 +39,29 @@ export function setLocale(value: Locale): void {
 }
 
 export type MessageArguments = Readonly<Record<string, string | number>>;
-type Translation<K extends string> = Readonly<Partial<Record<K, string>>>;
 
-/** English defines the keys. Korean may omit a key or leave its translation empty. */
-export function defineMessages<
-  K extends string,
-  T extends Translation<NoInfer<K>> = Translation<K>,
->(
-  namespace: string,
-  english: Readonly<Record<K, string>>,
-  // Check extra keys even when a translation is imported from its own module.
-  korean?: T & Record<Exclude<keyof T, K>, never>,
-) {
-  messages.addResourceBundle('en', namespace, english);
-  if (korean) messages.addResourceBundle('ko', namespace, korean);
-  return (key: K, args: MessageArguments = {}): string => {
-    if (!Object.hasOwn(english, key)) throw new Error('Unknown message key: ' + key);
-    return messages.t(key, {
-      lng: locale,
-      ns: namespace,
-      defaultValue: english[key],
-      replace: args,
-      nest: false,
-    });
-  };
+export function translate<N extends TranslationNamespace>(
+  namespace: N,
+  key: TranslationKey<NoInfer<N>>,
+  args?: MessageArguments,
+): string;
+export function translate(
+  namespace: TranslationNamespace,
+  key: string,
+  args: MessageArguments,
+  defaultValue: string,
+): string;
+export function translate(
+  namespace: TranslationNamespace,
+  key: string,
+  args: MessageArguments = {},
+  defaultValue?: string,
+): string {
+  return messages.t(key, {
+    lng: locale,
+    ns: namespace,
+    defaultValue,
+    replace: args,
+    nest: false,
+  });
 }

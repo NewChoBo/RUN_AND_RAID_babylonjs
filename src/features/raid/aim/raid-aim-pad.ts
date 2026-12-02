@@ -1,4 +1,4 @@
-import { raidText as t } from '#content/locales/run-and-raid.ts';
+import { translate } from '#content/locales/locale.ts';
 import { RAID_TOUCH } from '#content/raid/battle/controls.ts';
 import type { RaidAim, RaidHero, Skill } from '#game/raid/raid-match.ts';
 import type { RaidDirection } from '#game/raid/combat/projectiles/raid-projectiles.ts';
@@ -18,28 +18,28 @@ export function aimFeedback(aim: RaidAimFeedback) {
   const { status, distance, range, radius, kind } = aim;
   const state =
     aim.dash && status === 'needDirection'
-      ? t('needDashDirection')
+      ? translate('raid', 'needDashDirection')
       : kind === 'leap' && status === 'ready'
-        ? t(aim.landingImpact ? 'aimLeapLanding' : 'aimLeap')
+        ? translate('raid', aim.landingImpact ? 'aimLeapLanding' : 'aimLeap')
         : kind === 'direction' && status === 'ready'
-          ? t(aim.dash ? 'aimDash' : 'aimDirection')
+          ? translate('raid', aim.dash ? 'aimDash' : 'aimDirection')
           : aim.allies !== undefined
-            ? t('aimGrove', { count: aim.count ?? 0, allies: aim.allies })
+            ? translate('raid', 'aimGrove', { count: aim.count ?? 0, allies: aim.allies })
             : status === 'ready' && aim.count !== undefined
-              ? t(aim.count ? 'aimHits' : 'aimEmpty', { count: aim.count })
+              ? translate('raid', aim.count ? 'aimHits' : 'aimEmpty', { count: aim.count })
               : status === 'ready' && aim.targetName
-                ? t('aimTarget', { target: t(aim.targetName) })
-                : t(status);
+                ? translate('raid', 'aimTarget', { target: translate('raid', aim.targetName) })
+                : translate('raid', status);
   const reach =
     distance === null || kind === 'pulse' || kind === 'direction'
-      ? t('aimRange', { range })
-      : t('aimDistance', {
+      ? translate('raid', 'aimRange', { range })
+      : translate('raid', 'aimDistance', {
           distance: (status === 'outOfRange' ? Math.ceil(distance * 10) / 10 : distance).toFixed(1),
           range,
         });
   const metrics =
     radius && kind !== 'pulse'
-      ? reach + ' · ' + t('aimRadius', { radius: radius.toFixed(1) })
+      ? reach + ' · ' + translate('raid', 'aimRadius', { radius: radius.toFixed(1) })
       : reach;
   return { state, metrics };
 }
@@ -207,7 +207,8 @@ export class RaidAimPad {
     const aim = this.#actions.preview(this.#slot, this.#input);
     // Resume a relative stroke from the visible rim, without accumulating overshoot.
     if (aim.limitedCursor) this.#input = aim.limitedCursor;
-    const instruction = t(
+    const instruction = translate(
+      'raid',
       aim.dash ? 'touchDash' : aim.kind === 'direction' ? 'touchStick' : 'touchAim',
       {
         skill: this.#name,

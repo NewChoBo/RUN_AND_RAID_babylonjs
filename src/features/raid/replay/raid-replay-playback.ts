@@ -1,4 +1,4 @@
-import { raidText } from '#content/locales/run-and-raid.ts';
+import { translate } from '#content/locales/locale.ts';
 import { resultBannerMs, wreckAfterBannerMs } from '#content/raid/session/match-format.ts';
 import { millisecondsToTicks } from '#game/session/tick-time.ts';
 import type { RaidReplayPlayer } from '#game/raid/replay/raid-replay-player.ts';
@@ -68,7 +68,7 @@ export function createRaidPlayback(
         : result.winner === runners[viewSlot]!.team
           ? 'win'
           : 'lose');
-    controls.update(preparation + tick, playing, verdict ? raidText(verdict) : undefined);
+    controls.update(preparation + tick, playing, verdict ? translate('raid', verdict) : undefined);
   }
   function draw(dt: number) {
     const match = player.match;

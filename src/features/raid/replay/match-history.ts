@@ -1,6 +1,5 @@
-import { getLocale } from '#content/locales/locale.ts';
-import { raidText } from '#content/locales/run-and-raid.ts';
-import { uiText } from '#content/locales/ui.ts';
+import { getLocale, translate } from '#content/locales/locale.ts';
+import type { TranslationKey } from '#content/locales/resources.ts';
 import { raidTeamOfSlot } from '#content/raid/session/match-format.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { RAID_REPLAY_VERSION } from '#game/raid/raid-version.ts';
@@ -39,17 +38,17 @@ window.addEventListener('hashchange', () => {
   if (details.open) details.close();
 });
 
-panel.querySelector('[data-history-retention]')!.textContent = uiText('historyRetention', {
+panel.querySelector('[data-history-retention]')!.textContent = translate('ui', 'historyRetention', {
   count: RAID_HISTORY_LIMIT,
 });
 const columns: readonly [heading: string, className?: string, compactHeading?: string][] = [
-  [uiText('historyOutcome')],
-  [raidText('runner')],
-  [uiText('historyDate')],
-  [raidText('resultTime'), undefined, uiText('historyDurationShort')],
-  [raidText('kda'), 'history-kda', 'K / D / A'],
-  [uiText('historyMatchVersion'), 'history-version'],
-  [uiText('historyReplay'), 'history-replay'],
+  [translate('ui', 'historyOutcome')],
+  [translate('raid', 'runner')],
+  [translate('ui', 'historyDate')],
+  [translate('raid', 'resultTime'), undefined, translate('ui', 'historyDurationShort')],
+  [translate('raid', 'kda'), 'history-kda', 'K / D / A'],
+  [translate('ui', 'historyMatchVersion'), 'history-version'],
+  [translate('ui', 'historyReplay'), 'history-replay'],
 ];
 for (const [heading, className, compactHeading] of columns) {
   const column = element('th', table.tHead!.rows[0]!, heading);
@@ -64,9 +63,9 @@ for (const [heading, className, compactHeading] of columns) {
   }
 }
 
-function showFileStatus(message?: Parameters<typeof uiText>[0]) {
+function showFileStatus(message?: TranslationKey<'ui'>) {
   fileStatus.hidden = message === undefined;
-  fileStatus.textContent = message ? uiText(message) : '';
+  fileStatus.textContent = message ? translate('ui', message) : '';
 }
 
 async function downloadReplay(record: RaidRecordSummary, control: HTMLButtonElement) {
@@ -106,18 +105,19 @@ function addRecord(
   clock: Intl.DateTimeFormat,
 ) {
   const runner = record.runners[record.slot]!;
-  const name = raidText(runner.hero);
+  const name = translate('raid', runner.hero);
   const winner = record.result.winner;
   const outcome =
     winner === 'draw' ? 'draw' : winner === (record.slot < 2 ? 0 : 1) ? 'win' : 'lose';
-  const mode = raidText(record.mode === 'practice' ? 'solo' : 'online');
+  const mode = translate('raid', record.mode === 'practice' ? 'solo' : 'online');
   const playedAt = date.format(record.endedAt) + ' ' + clock.format(record.endedAt);
   const duration = matchClock(Math.floor(record.ticks / RAID_HZ));
   const version = record.replayVersion;
   const versionLabel =
     version === null
       ? ''
-      : uiText(
+      : translate(
+          'ui',
           version === RAID_REPLAY_VERSION
             ? 'historyReplayCurrent'
             : version < RAID_REPLAY_VERSION
@@ -126,12 +126,12 @@ function addRecord(
           { version },
         );
   function showDetails() {
-    detailHeading.textContent = name + ' · ' + raidText(outcome);
+    detailHeading.textContent = name + ' · ' + translate('raid', outcome);
     details.querySelector('header p')!.textContent = [
       playedAt,
       mode,
       duration,
-      raidText(record.result.reason === 'time' ? 'timeUp' : 'destruction'),
+      translate('raid', record.result.reason === 'time' ? 'timeUp' : 'destruction'),
       versionLabel,
     ]
       .filter(Boolean)
@@ -149,12 +149,15 @@ function addRecord(
   row.onclick = (event) => {
     if (event.target instanceof Element && !event.target.closest('a, button')) showDetails();
   };
-  element('strong', row.insertCell(), raidText(outcome));
+  element('strong', row.insertCell(), translate('raid', outcome));
   const participant = element('th', row);
   participant.scope = 'row';
   const profile = button(participant, '', showDetails);
   profile.className = 'history-runner';
-  profile.setAttribute('aria-label', uiText('historyDetail', { hero: name, date: playedAt }));
+  profile.setAttribute(
+    'aria-label',
+    translate('ui', 'historyDetail', { hero: name, date: playedAt }),
+  );
   profile.setAttribute('aria-haspopup', 'dialog');
   const face = element('span', profile);
   face.className = 'history-face';
@@ -190,24 +193,24 @@ function addRecord(
     link.href = '#/replay/' + encodeURIComponent(record.id);
     link.setAttribute(
       'aria-label',
-      uiText('historyWatchMatch', {
+      translate('ui', 'historyWatchMatch', {
         hero: name,
         date: playedAt,
       }),
     );
-    link.title = uiText('historyWatch');
+    link.title = translate('ui', 'historyWatch');
     link.append(uiIcon('next'));
     const download = uiButton('', { variant: 'compact' });
     setButtonIcon(
       download,
       'download',
-      uiText('historyDownloadMatch', { hero: name, date: playedAt }),
+      translate('ui', 'historyDownloadMatch', { hero: name, date: playedAt }),
     );
-    download.title = uiText('historyDownload');
+    download.title = translate('ui', 'historyDownload');
     download.onclick = () => void downloadReplay(record, download);
     actions.append(download);
   } else {
-    element('small', playback, uiText('historyUnavailable'));
+    element('small', playback, translate('ui', 'historyUnavailable'));
   }
 }
 
@@ -244,12 +247,12 @@ export async function showMatchHistory(playFile: (source: RaidReplaySource) => v
   table.hidden = true;
   table.tBodies[0]!.replaceChildren();
   status.hidden = false;
-  status.textContent = uiText('historyLoading');
+  status.textContent = translate('ui', 'historyLoading');
   try {
     const records = await listRaidRecords();
     if (request !== latest || panel.hidden) return;
     if (!records.length) {
-      status.textContent = uiText('historyEmpty');
+      status.textContent = translate('ui', 'historyEmpty');
       return;
     }
     const date = new Intl.DateTimeFormat(getLocale(), {
@@ -268,9 +271,9 @@ export async function showMatchHistory(playFile: (source: RaidReplaySource) => v
     panel.querySelector('.history-scroll')!.scrollTop = 0;
   } catch {
     if (request !== latest || panel.hidden) return;
-    status.textContent = uiText('historyLoadError');
+    status.textContent = translate('ui', 'historyLoadError');
     status.append(
-      uiButton(uiText('historyRetry'), {
+      uiButton(translate('ui', 'historyRetry'), {
         variant: 'raised',
         action: () => void showMatchHistory(playFile),
       }),

@@ -1,4 +1,4 @@
-import { raidText as t } from '#content/locales/run-and-raid.ts';
+import { translate } from '#content/locales/locale.ts';
 import { RAID_SHORTCUTS, RAID_TOUCH } from '#content/raid/battle/controls.ts';
 import { keyLabel } from '../../../platform/browser/device/preferences.ts';
 import { heroKit } from '#game/raid/heroes/hero-id.ts';
@@ -35,7 +35,7 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
   let displayedRunner: RaidView['runners'][number] | undefined;
   const buttons = skills.map((key, i) => {
     const slot = i as Skill;
-    const { button: b, art, charge, name } = createCombatSkillButton(rack, t(key));
+    const { button: b, art, charge, name } = createCombatSkillButton(rack, translate('raid', key));
     b.dataset.skill = key;
     name.className = 'raid-skill-name';
     if (slot === 3) b.append(rageMeter);
@@ -72,12 +72,15 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
         );
       }
       const typeLabel = paintSkillAimKind(b, status.kind);
-      const skillName = t(`${heroKit(runner.hero)}${skillNames[slot]}`);
+      const skillName = translate('raid', `${heroKit(runner.hero)}${skillNames[slot]}`);
       let label = skillName;
-      if (status.land) label = t('valletLand');
-      else if (status.cancelActive) label = t('cancelSkill');
+      if (status.land) label = translate('raid', 'valletLand');
+      else if (status.cancelActive) label = translate('raid', 'cancelSkill');
       else if (runner.heroView.shieldMode)
-        label = t((['magnusCharge', 'magnusTaunt', 'magnusCry', 'magnusBattle'] as const)[slot]);
+        label = translate(
+          'raid',
+          (['magnusCharge', 'magnusTaunt', 'magnusCry', 'magnusBattle'] as const)[slot],
+        );
       if (name.textContent !== label) name.textContent = label;
       const disabled = (allowed !== 'all' && allowed !== slot) || !status.ready;
       if (b.disabled !== disabled) b.disabled = disabled;
@@ -94,13 +97,13 @@ export function createSkillRack(deck: HTMLElement, aimPad: RaidAimPad, actions: 
       const title = status.cancelActive ? skillName + ' · ' + label : label + ' · ' + typeLabel;
       if (b.title !== title) b.title = title;
       const detail = status.ticks
-        ? t('cooldownRemaining', { seconds: status.value })
+        ? translate('raid', 'cooldownRemaining', { seconds: status.value })
         : status.value;
       const accessible = [
         title,
         detail,
-        status.usesRage && t('rage') + ' ' + Math.floor(runner.rage) + '%',
-        status.usesRage && status.ready && t('ready'),
+        status.usesRage && translate('raid', 'rage') + ' ' + Math.floor(runner.rage) + '%',
+        status.usesRage && status.ready && translate('raid', 'ready'),
       ]
         .filter(Boolean)
         .join(' · ');

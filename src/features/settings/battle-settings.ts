@@ -1,4 +1,4 @@
-import { uiText as t } from '#content/locales/ui.ts';
+import { translate } from '#content/locales/locale.ts';
 import { devicePreferences } from '../../platform/browser/device/preferences.ts';
 import {
   audioVolume,
@@ -89,7 +89,7 @@ export function createBattleSettings(
   const refreshMusic = volumeControl(
     audio,
     prefix + '-music',
-    t('backgroundMusic'),
+    translate('ui', 'backgroundMusic'),
     musicVolume,
     setMusicEnabled,
     setMusicVolume,
@@ -97,14 +97,14 @@ export function createBattleSettings(
   const refreshEffects = volumeControl(
     audio,
     prefix + '-effects',
-    t('battleSounds'),
+    translate('ui', 'battleSounds'),
     audioVolume,
     setAudioEnabled,
     setAudioVolume,
   );
   const strengthField = element('fieldset', graphics);
   strengthField.className = 'graphics-strength';
-  element('legend', strengthField, t('graphicsEffectStrength'));
+  element('legend', strengthField, translate('ui', 'graphicsEffectStrength'));
   const choices = element('div', strengthField);
   const strengthInputs = graphicsStrengths.map((strength) => {
     const label = element('label', choices);
@@ -113,7 +113,7 @@ export function createBattleSettings(
     input.type = 'radio';
     input.name = `${prefix}-graphics-strength`;
     input.value = strength;
-    element('span', label, t(strengthLabels[strength]));
+    element('span', label, translate('ui', strengthLabels[strength]));
     input.onchange = () => {
       setGraphicsStrength(strength);
       refresh();
@@ -122,7 +122,7 @@ export function createBattleSettings(
   });
   const quality = element('div', graphics);
   quality.className = 'battle-quality';
-  const label = element('strong', quality, t('graphicsQuality'));
+  const label = element('strong', quality, translate('ui', 'graphicsQuality'));
   label.id = prefix + '-graphics-label';
   quality.setAttribute('role', 'group');
   quality.setAttribute('aria-labelledby', label.id);
@@ -133,11 +133,11 @@ export function createBattleSettings(
   }
   const less = uiButton('', { action: () => change(-1), variant: 'plain' });
   quality.append(less);
-  setButtonIcon(less, 'previous', t('lowerGraphics'));
+  setButtonIcon(less, 'previous', translate('ui', 'lowerGraphics'));
   const level = element('output', quality);
   const more = uiButton('', { action: () => change(1), variant: 'plain' });
   quality.append(more);
-  setButtonIcon(more, 'next', t('raiseGraphics'));
+  setButtonIcon(more, 'next', translate('ui', 'raiseGraphics'));
   const description = element('small', quality);
   description.id = prefix + '-graphics-effects';
   level.setAttribute('aria-describedby', description.id);
@@ -154,10 +154,14 @@ export function createBattleSettings(
   }
   const performanceToggle = preferenceToggle(
     'showPerformance',
-    t('showMatchPerformance'),
+    translate('ui', 'showMatchPerformance'),
     'performance',
   );
-  const shakeToggle = preferenceToggle('hitCameraShake', t('hitCameraShake'), 'hit-shake');
+  const shakeToggle = preferenceToggle(
+    'hitCameraShake',
+    translate('ui', 'hitCameraShake'),
+    'hit-shake',
+  );
   function refresh() {
     performanceToggle.checked = devicePreferences.get().showPerformance;
     shakeToggle.checked = devicePreferences.get().hitCameraShake;
@@ -168,8 +172,8 @@ export function createBattleSettings(
     const strength = graphicsStrength();
     const [name, effects, enhanced] = qualityLabels[current];
     for (const input of strengthInputs) input.checked = input.value === strength;
-    level.textContent = t(name);
-    description.textContent = t(strength === 'off' ? effects : enhanced);
+    level.textContent = translate('ui', name);
+    description.textContent = translate('ui', strength === 'off' ? effects : enhanced);
     less.disabled = current === 'low';
     more.disabled = current === 'high';
   }

@@ -1,6 +1,4 @@
-﻿import { getLocale } from '#content/locales/locale.ts';
-import { raidText } from '#content/locales/run-and-raid.ts';
-import { uiText } from '#content/locales/ui.ts';
+﻿import { getLocale, translate } from '#content/locales/locale.ts';
 import { battleOutfit, outfitName } from '#content/characters/catalogs/battle-outfits.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 
@@ -22,15 +20,15 @@ export function matchLoadingRoster(
     const own = slot === self;
     const name =
       player?.name?.trim() ||
-      (player ? uiText('chatPlayer', { actor: player.actor }) : raidText('bot'));
-    const champion = raidText(hero);
+      (player ? translate('ui', 'chatPlayer', { actor: player.actor }) : translate('raid', 'bot'));
+    const champion = translate('raid', hero);
     const skin = outfit && outfit.skin !== 'default' ? outfitName(outfit, getLocale()) : '';
     return {
       slot,
       hero,
       outfit,
       champion: skin && !skin.includes(champion) ? skin + ' · ' + champion : skin || champion,
-      player: own ? name + ' · ' + raidText('you') : name,
+      player: own ? name + ' · ' + translate('raid', 'you') : name,
     };
   });
 }

@@ -1,4 +1,4 @@
-import { raidText } from '#content/locales/run-and-raid.ts';
+import { translate } from '#content/locales/locale.ts';
 import { RAID_CONTROL_RANGES } from '#content/raid/battle/controls.ts';
 import {
   devicePreferences,
@@ -19,7 +19,7 @@ export function createControlSettings(
   const refresh = sliders.map(([key, label, format]) => {
     const row = element('label', parent);
     row.className = 'raid-hud-range';
-    element('span', row, raidText(label));
+    element('span', row, translate('raid', label));
     const slider = element('input', row);
     const limits = RAID_CONTROL_RANGES[key];
     slider.type = 'range';

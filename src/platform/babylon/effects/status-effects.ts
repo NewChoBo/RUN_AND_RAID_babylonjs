@@ -14,7 +14,8 @@ import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint, Team } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { effectMaterial } from './effect-material.ts';
-import { raidText } from '#content/locales/run-and-raid.ts';
+import { translate } from '#content/locales/locale.ts';
+import type { TranslationKey } from '#content/locales/resources.ts';
 import { createRaidStatusLabels } from './status-labels.ts';
 import { createRaidStatusGround } from './status-ground.ts';
 
@@ -125,11 +126,7 @@ const statusStyles = [
   [CombatEffectKind.Poison, '#aada55', 'poisoned'],
   [CombatEffectKind.Burn, '#ff955c', 'burning'],
   [CombatEffectKind.Slow, '#86baff', 'slowed'],
-] as const satisfies readonly (readonly [
-  keyof PawnConditions,
-  string,
-  Parameters<typeof raidText>[0],
-])[];
+] as const satisfies readonly (readonly [keyof PawnConditions, string, TranslationKey<'raid'>])[];
 export const hasRaidStatusLabel = (effect: CombatEffectKind) =>
   statusStyles.some(([kind]) => kind === effect);
 
@@ -347,7 +344,7 @@ export function createRaidStatusEffects(scene: Scene) {
         labels.draw(
           point,
           aboveBar + clearance,
-          harmful.map(([, color, label]) => ({ text: raidText(label), color })),
+          harmful.map(([, color, label]) => ({ text: translate('raid', label), color })),
         );
       } else pool.labels?.hide();
     }

@@ -1,10 +1,8 @@
 import './survival-field.css';
 import '../../ui/styles/combat-numbers.css';
 import '../raid/aim/raid-aim-pad.css';
-import { survivalText as t } from '#content/locales/survivors.ts';
-import { raidText } from '#content/locales/run-and-raid.ts';
+import { translate } from '#content/locales/locale.ts';
 import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
-import { uiText } from '#content/locales/ui.ts';
 import { combatSoundDirectory, combatSoundIds } from '#content/combat/sound-assets.ts';
 import { combatSoundRecordings } from '#content/combat/sound-recordings.ts';
 import { type SurvivalPosition } from '#game/survivors/field-movement.ts';
@@ -82,8 +80,8 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
   const menu = element('section', picker);
   menu.className = 'survival-hero-picker ui-surface';
   const heading = element('header', menu);
-  heading.append(uiButton(t('exit'), { action: exit, variant: 'compact' }));
-  element('h1', heading, t('selectHero'));
+  heading.append(uiButton(translate('survivors', 'exit'), { action: exit, variant: 'compact' }));
+  element('h1', heading, translate('survivors', 'selectHero'));
   const roster = element('div', menu);
   roster.className = 'survival-hero-roster';
   const status = element('output', menu);
@@ -103,7 +101,7 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
     { signal },
   );
   for (const hero of survivalHeroIds) {
-    const button = uiButton(raidText(hero), {
+    const button = uiButton(translate('raid', hero), {
       action: async () => {
         if (session || signal.aborted) return;
         const controller = new AbortController();
@@ -111,7 +109,7 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
         controller.signal.addEventListener('abort', effects.stop, { once: true });
         unlockEffects();
         roster.inert = true;
-        status.textContent = t('loading');
+        status.textContent = translate('survivors', 'loading');
         try {
           const practice = await createHeroPractice(hero, 'slime');
           controller.signal.throwIfAborted();
@@ -137,7 +135,7 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
           console.error(error);
           session = undefined;
           picker.hidden = roster.inert = false;
-          status.textContent = t('error');
+          status.textContent = translate('survivors', 'error');
         }
       },
     });
@@ -171,17 +169,19 @@ function mountField(
   screen.inert = true;
   screen.style.visibility = 'hidden';
   signal.addEventListener('abort', () => screen.remove(), { once: true });
-  const title = uiText('experimentOpenField');
+  const title = translate('ui', 'experimentOpenField');
   screen.setAttribute('aria-label', title);
   const canvas = element('canvas', screen);
   const drawCombatNumbers = createCombatNumbers(screen);
-  canvas.setAttribute('aria-label', t('field'));
+  canvas.setAttribute('aria-label', translate('survivors', 'field'));
   const toolbar = element('header', screen);
   toolbar.className = 'survival-field-toolbar ui-surface';
-  const back = uiButton(t('exit'), { action: exit, variant: 'compact' });
+  const back = uiButton(translate('survivors', 'exit'), { action: exit, variant: 'compact' });
   toolbar.append(back);
-  toolbar.append(uiButton(raidText(practice.hero), { action: changeHero, variant: 'compact' }));
-  element('span', toolbar, t('keyboard')).className = 'survival-field-keys';
+  toolbar.append(
+    uiButton(translate('raid', practice.hero), { action: changeHero, variant: 'compact' }),
+  );
+  element('span', toolbar, translate('survivors', 'keyboard')).className = 'survival-field-keys';
   const keys = new Set<string>();
   const aimKeys = new Set<string>();
   let touchX = 0;
@@ -192,9 +192,10 @@ function mountField(
     { skill: SurvivalSkill; target?: SurvivalPosition; index?: number; repeat?: true } | undefined;
   let view: View | undefined;
   const skills = practice.definition.skills;
-  const skillName = (slot: Skill) => raidText(`${heroKit(practice.hero)}${skillNameKeys[slot]}`);
+  const skillName = (slot: Skill) =>
+    translate('raid', `${heroKit(practice.hero)}${skillNameKeys[slot]}`);
   const touch = createMovementStick(
-    t('movement'),
+    translate('survivors', 'movement'),
     canvas,
     {
       shape: 'disc',
@@ -215,11 +216,11 @@ function mountField(
   const rack = element('div', actions);
   rack.className = 'combat-skill-rack';
   const cancelAim = uiButton('', { action: () => skillAim.close() });
-  setButtonIcon(cancelAim, 'close', uiText('close'));
+  setButtonIcon(cancelAim, 'close', translate('ui', 'close'));
   cancelAim.classList.add('survival-cancel-aim');
   cancelAim.hidden = true;
   screen.append(cancelAim);
-  const aimHelp = element('p', screen, t('skillAim'));
+  const aimHelp = element('p', screen, translate('survivors', 'skillAim'));
   aimHelp.className = 'survival-aim-help survival-field-keys ui-surface';
   aimHelp.hidden = true;
   function inspectAim(slot: Skill, input: RaidAimInput): RaidAimFeedback {
@@ -303,7 +304,7 @@ function mountField(
     if (kind === 'pulse') queuedCast = { skill };
     else skillAim.open(slot, skillName(slot), kind);
   }
-  const automatic = uiButton(t('auto'), {
+  const automatic = uiButton(translate('survivors', 'auto'), {
     action: () => {
       auto = !auto;
       automatic.setAttribute('aria-pressed', String(auto));
@@ -338,7 +339,7 @@ function mountField(
           feedback.hidden = true;
           queuedCast = { skill, repeat: true };
         } else {
-          feedback.textContent = raidText(aim ? 'repeatUnavailable' : 'repeatMissing');
+          feedback.textContent = translate('raid', aim ? 'repeatUnavailable' : 'repeatMissing');
           feedback.hidden = false;
           feedbackUntil = performance.now() + 2000;
         }
@@ -356,7 +357,7 @@ function mountField(
   function releaseJump() {
     if (jet) queuedJump = queuedJump === 'hold' ? true : 'release';
   }
-  const jumpControl = createCombatJumpButton(actions, t('jump'), (held) => {
+  const jumpControl = createCombatJumpButton(actions, translate('survivors', 'jump'), (held) => {
     if (held === false) releaseJump();
     else queuedJump = held ? 'hold' : true;
   });
@@ -453,7 +454,7 @@ function mountField(
     const runner = practice.runner;
     const jump = jumpControl.button;
     jump.disabled = !jumpControl.held && !canPressJump(runner);
-    const jumpLabel = raidText(jet ? 'jet' : hasAirJump(runner) ? 'airJump' : 'jump');
+    const jumpLabel = translate('raid', jet ? 'jet' : hasAirJump(runner) ? 'airJump' : 'jump');
     if (jumpControl.label.textContent !== jumpLabel) jumpControl.label.textContent = jumpLabel;
     if (!feedback.hidden && performance.now() >= feedbackUntil) feedback.hidden = true;
     for (const { slot, button, art, countdown } of abilityButtons) {
@@ -474,9 +475,11 @@ function mountField(
       if (countdown.textContent !== label) countdown.textContent = label;
     }
     const health = runner.respawn
-      ? t('reviving', { seconds: Math.ceil(runner.respawn / practice.match.tickRate) })
-      : t('health', { current: runner.hp, max: runner.stats.hp });
-    const status = `${health} · ${t('kills', { value: runner.kills })}`;
+      ? translate('survivors', 'reviving', {
+          seconds: Math.ceil(runner.respawn / practice.match.tickRate),
+        })
+      : translate('survivors', 'health', { current: runner.hp, max: runner.stats.hp });
+    const status = `${health} · ${translate('survivors', 'kills', { value: runner.kills })}`;
     if (score.textContent !== status) score.textContent = status;
   }
   return import('../../platform/babylon/survivors/field-view.ts').then(

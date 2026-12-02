@@ -4,7 +4,7 @@ import { enemySlots } from '#content/raid/session/match-format.ts';
 import { keyLabel } from '../../../platform/browser/device/preferences.ts';
 import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
 import { createPingSwipe } from './raid-ping-swipe.ts';
-import { raidText as t } from '#content/locales/run-and-raid.ts';
+import { translate } from '#content/locales/locale.ts';
 import { type RaidPing, type RaidView, type Team } from '#game/raid/raid-view.ts';
 
 const directions = ['advance', 'retreat', 'enemy1', 'enemy2'] as const;
@@ -23,30 +23,30 @@ export function createRaidPing(parent: HTMLElement, send: (intent: RaidPing) => 
   trigger.className = 'raid-ping-trigger';
   trigger.textContent = '!';
   const shortcut = keyLabel(RAID_SHORTCUTS.ping);
-  trigger.title = t('pingHelp', { key: shortcut });
+  trigger.title = translate('raid', 'pingHelp', { key: shortcut });
   trigger.setAttribute('aria-keyshortcuts', shortcut);
-  trigger.setAttribute('aria-label', t('pingTeam'));
+  trigger.setAttribute('aria-label', translate('raid', 'pingTeam'));
   trigger.setAttribute('aria-description', trigger.title);
   const choices = document.createElement('div');
   choices.className = 'raid-ping-choices';
   choices.id = 'raid-ping-choices';
   choices.hidden = true;
   choices.setAttribute('role', 'group');
-  choices.setAttribute('aria-label', t('pingTeam'));
+  choices.setAttribute('aria-label', translate('raid', 'pingTeam'));
   trigger.setAttribute('aria-controls', choices.id);
   trigger.setAttribute('aria-expanded', 'false');
   const entries = directions.map((intent) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.ping = intent;
-    button.setAttribute('aria-label', t(intent));
-    button.title = t(intent);
+    button.setAttribute('aria-label', translate('raid', intent));
+    button.title = translate('raid', intent);
     const portrait = document.createElement('span');
     if (intent === 'enemy1' || intent === 'enemy2') {
       portrait.className = 'raid-ping-face';
       portrait.setAttribute('aria-hidden', 'true');
       button.append(portrait);
-    } else setButtonIcon(button, intent === 'advance' ? 'up' : 'down', t(intent));
+    } else setButtonIcon(button, intent === 'advance' ? 'up' : 'down', translate('raid', intent));
     button.onclick = (e) => {
       if (e.detail !== 0 || pointer || choices.hidden || button.disabled) return;
       send(intent);
@@ -176,7 +176,7 @@ export function createRaidPing(parent: HTMLElement, send: (intent: RaidPing) => 
         portrait.dataset.hero = enemy.hero;
         portrait.replaceChildren();
         addPickFace(portrait, enemy.hero);
-        button.title = t(intent) + ' · ' + t(enemy.hero);
+        button.title = translate('raid', intent) + ' · ' + translate('raid', enemy.hero);
         button.setAttribute('aria-label', button.title);
       }
     },
