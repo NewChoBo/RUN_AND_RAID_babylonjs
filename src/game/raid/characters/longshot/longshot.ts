@@ -15,6 +15,7 @@ import {
   type HeroCombat,
 } from '../../heroes/hero-definition.ts';
 import { field, projectile } from '../../skills/skill-effects.ts';
+import type { AerialVolleySkill } from '../../skills/skill-rule.ts';
 import { slow } from '../../combat/raid-control.ts';
 import { RAID_HZ } from '../../raid-rules.ts';
 
@@ -76,6 +77,6 @@ export const longshot = defineHero(stats, () => new RollingShot(), [
     steeringCast: true,
     airSteering: true,
     attack: { kind: 'none', area: { kind: 'circle', radius: rollingShot.radius } },
-  },
+  } satisfies AerialVolleySkill,
   projectile(piercing, piercingHit, RAID_HZ),
 ]);

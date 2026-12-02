@@ -1,6 +1,13 @@
 import { RAID_SKILL_RANGE } from '../raid-rules.ts';
 import type { HeroCombat } from '../heroes/hero-definition.ts';
-import type { HeroSkill, SkillCast } from './skill-rule.ts';
+import type {
+  EnemyTargetSkill,
+  GroundSkill,
+  InstantSkill,
+  ProjectileSkill,
+  SkillBehavior,
+  SkillCast,
+} from './skill-rule.ts';
 import { casterCircle, fieldCircle, type CircleArea } from './attack-area.ts';
 import type {
   AreaHit,
@@ -8,11 +15,13 @@ import type {
   FieldPulse,
   FieldAttack,
   HitRule,
-  ProjectileAttack,
   ProjectileProfile,
 } from './attack-rule.ts';
 
-export function sweep(hit: HitRule, area: CircleArea = casterCircle): HeroSkill<unknown, 'pulse'> {
+export function sweep(
+  hit: HitRule,
+  area: CircleArea = casterCircle,
+): InstantSkill & SkillBehavior<unknown, 'pulse'> {
   return {
     kind: 'pulse',
     attack: { kind: 'area', on: 'cast', area, hit },
@@ -25,7 +34,7 @@ export function field(
   hit: HitRule = { powerScale: 3 },
   pulse?: FieldPulse,
   area: CircleArea = fieldCircle,
-): HeroSkill<unknown, 'field'> & { readonly attack: FieldAttack } {
+): GroundSkill<FieldAttack> & SkillBehavior<unknown, 'field'> {
   return {
     kind: 'field',
     range: RAID_SKILL_RANGE.field,
@@ -42,7 +51,7 @@ export function bolt(
     splash?: AreaHit;
     onCast?: (combat: HeroCombat, cast: SkillCast<'target'>) => void;
   } = {},
-): HeroSkill<unknown, 'target'> {
+): EnemyTargetSkill & SkillBehavior<unknown, 'target'> {
   return {
     kind: 'target',
     range: options.range ?? RAID_SKILL_RANGE.shot,
@@ -57,14 +66,14 @@ export function projectile(
   flight: ProjectileProfile,
   hit: HitRule,
   windupTicks?: number,
-): Extract<HeroSkill<unknown, 'direction'>, { attack: ProjectileAttack }> {
+): ProjectileSkill {
   return { kind: 'direction', attack: { kind: 'projectile', flight, hit, windupTicks } };
 }
 export function spin(
   ticks: number,
   attack: AreaAttack<'spinPulse'>,
   options?: { cancelOnRetap: true },
-): HeroSkill<unknown, 'pulse'> {
+): InstantSkill & SkillBehavior<unknown, 'pulse'> {
   return {
     kind: 'pulse',
     attack,

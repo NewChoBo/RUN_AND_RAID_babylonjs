@@ -2,11 +2,12 @@ import type { CrowdControlEffect } from '../../src/game/raid/combat/raid-control
 import { RaidEffectKind } from '../../src/game/raid/combat/raid-effect-kind.ts';
 import type {
   AreaAttack,
+  NonAttacking,
   ProjectileAttack,
   RaidForcedMotion,
 } from '../../src/game/raid/skills/attack-rule.ts';
 import type { SectorArea } from '../../src/game/raid/skills/attack-area.ts';
-import type { SkillInfo } from '../../src/game/raid/skills/skill-rule.ts';
+import type { SkillInfo, TargetBlink, TargetDash } from '../../src/game/raid/skills/skill-rule.ts';
 
 declare function register(skill: SkillInfo): void;
 declare function sector(shape: SectorArea): void;
@@ -15,9 +16,38 @@ declare function force(effect: RaidForcedMotion): void;
 declare const shot: ProjectileAttack;
 declare const immediate: AreaAttack<'cast'>;
 declare const landing: AreaAttack<'land'>;
+declare const none: NonAttacking;
+declare const dash: TargetDash;
+declare const blink: TargetBlink;
 
 register({ kind: 'leap', range: 10, attack: landing });
 register({ kind: 'direction', attack: shot });
+register({ kind: 'direction', attack: none, range: 5, travelTicks: 30 });
+register({
+  kind: 'direction',
+  attack: none,
+  range: 5,
+  travelTicks: 30,
+  aerialVolley: true,
+  airSteering: true,
+});
+register({ kind: 'target', attack: none, range: 5, movement: dash });
+register({ kind: 'target', attack: none, range: 5, movement: blink });
+register({
+  kind: 'target',
+  attack: none,
+  range: 5,
+  allowAlly: 'includingSelf',
+  allyEffect: 'barrier',
+});
+// @ts-expect-error Air steering requires an aerial volley.
+register({ kind: 'direction', attack: none, range: 5, travelTicks: 30, airSteering: true });
+// @ts-expect-error A direction projectile cannot carry dash parameters.
+register({ kind: 'direction', attack: shot, range: 5, travelTicks: 30 });
+// @ts-expect-error An enemy-only skill cannot carry an ally effect.
+register({ kind: 'target', attack: none, range: 5, allyEffect: 'heal' });
+// @ts-expect-error Recasting a dash resolves its attack on dashEnd.
+register({ kind: 'pulse', range: 5, attack: immediate, recastDuringDash: true });
 // @ts-expect-error The impact of a leap runs at touchdown.
 register({ kind: 'leap', range: 10, attack: immediate });
 // @ts-expect-error Ground placement needs an explicit cast range.

@@ -5,6 +5,7 @@ import type { AreaAttack, SkillAttack } from './attack-rule.ts';
 import { fieldHitDelay } from './attack-rule.ts';
 import { areaTargets, areaRadius } from './attack-area.ts';
 import type { HeroSkill, ResolvedCast } from './skill-rule.ts';
+import { isDirectionalDash } from './skill-rule.ts';
 
 // Motion and defense publish impact events for the slot that started them.
 export function triggerAttack(
@@ -43,7 +44,7 @@ export function applySkill<S>(
     case 'direction': {
       if (!cast.direction) break;
       const cooldown = rule.apply?.(combat, { ...cast, direction: cast.direction }, state);
-      if ('travelTicks' in rule) combat.dash(cast.skill, cast.point, rule.travelTicks);
+      if (isDirectionalDash(rule)) combat.dash(cast.skill, cast.point, rule.travelTicks);
       else combat.fire(cast.skill, cast.direction, rule.attack);
       return cooldown;
     }

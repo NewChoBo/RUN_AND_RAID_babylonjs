@@ -16,6 +16,7 @@ import { RAID_RULES_VERSION } from './raid-version.ts';
 import { advanceRaidAir, RAID_JUMP_BEHAVIOR, startRaidJump } from './movement/air-movement.ts';
 import { readRaidMovementInput, type RaidMovementInput } from './movement/raid-movement-input.ts';
 import { triggerAttack } from './skills/skill-execution.ts';
+import { isDirectionalDash } from './skills/skill-rule.ts';
 import { measureSkill } from './skills/skill-range.ts';
 import { strikeAlongDash } from './skills/dash-path.ts';
 import { areaRadius, areaTargets } from './skills/attack-area.ts';
@@ -592,12 +593,13 @@ export class RaidMatch implements RaidView {
     // A contact can be a live runner. Keep the endpoint in the road frame at release.
     const desired = { x: point.x, z: point.z };
     const rule = raidSkill(r.hero, skill);
+    const directionalDash = isDirectionalDash(rule) ? rule : undefined;
     const { to, aerialVolley, aerialRoadAnchored, formationTarget } = planRaidDash(
       r,
       desired,
       ticks,
       {
-        aerialVolley: 'travelTicks' in rule ? rule.aerialVolley : undefined,
+        aerialVolley: directionalDash?.aerialVolley,
         travelFrame: 'travelFrame' in rule ? rule.travelFrame : undefined,
       },
     );
@@ -630,12 +632,9 @@ export class RaidMatch implements RaidView {
       struck,
       aerialVolley,
       aerialRoadAnchored,
-      aerialApexMetres: 'travelTicks' in rule ? rule.aerialApexMetres : undefined,
+      aerialApexMetres: directionalDash?.aerialApexMetres,
       smoothAerialLift: aerialVolley && this.rulesVersion >= 64 ? true : undefined,
-      airSteering:
-        rule.kind === 'direction' && 'travelTicks' in rule && rule.airSteering
-          ? { range: distance(r, desired) }
-          : undefined,
+      airSteering: directionalDash?.airSteering ? { range: distance(r, desired) } : undefined,
       takeoffHeight,
       landingCueId: cue.motionImpact === 'pending' ? cue.id : undefined,
     };

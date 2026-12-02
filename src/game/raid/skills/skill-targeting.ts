@@ -12,7 +12,7 @@ import {
 import type { RaidAim, RaidPoint, RaidTarget, Skill } from '../raid-view.ts';
 import type { CombatRead } from '../heroes/hero-definition.ts';
 import type { ResolvedCast, SkillInfo } from './skill-rule.ts';
-import { usesSteering } from './skill-rule.ts';
+import { isDirectionalDash, usesSteering } from './skill-rule.ts';
 import { raidDirectionFromYaw, raidPointAlongDirection } from '../movement/raid-movement-input.ts';
 
 export interface TargetRead extends CombatRead {
@@ -132,19 +132,18 @@ export function resolveSkill(
     landing,
     landingImpact: landing && raidGroundPointAfter(landing, RAID_LEAP_TICKS),
     flight: attack.kind === 'projectile' ? attack.flight : undefined,
-    dash:
-      'travelTicks' in rule
+    dash: isDirectionalDash(rule)
+      ? {
+          ticks: rule.travelTicks,
+          aerialVolley: rule.aerialVolley,
+          end: end && planRaidDash(combat.self, end, rule.travelTicks, rule).end,
+        }
+      : movement?.kind === 'dash'
         ? {
-            ticks: rule.travelTicks,
-            aerialVolley: rule.aerialVolley,
-            end: end && planRaidDash(combat.self, end, rule.travelTicks, rule).end,
+            ticks: movement.ticks,
+            end: planRaidDash(combat.self, movement.point, movement.ticks, {}).end,
           }
-        : movement?.kind === 'dash'
-          ? {
-              ticks: movement.ticks,
-              end: planRaidDash(combat.self, movement.point, movement.ticks, {}).end,
-            }
-          : undefined,
+        : undefined,
     blinkEnd: movement?.kind === 'blink' ? movement.point : undefined,
     count: enemies?.length,
     allies:
