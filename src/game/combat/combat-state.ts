@@ -22,6 +22,7 @@ interface CombatMovementInput {
   side: number;
   brake: number;
   yaw: number;
+  steeringStrength: number;
 }
 
 export type DamageTarget = CombatTargetId;
@@ -43,6 +44,7 @@ export interface CombatDash {
   readonly aerialRoadAnchored?: true;
   readonly airSteering?: {
     readonly range: number;
+    strength: number;
     turn?: { from: CombatPoint; age: number; direction: ShotDirection };
   };
   readonly takeoffHeight?: number;

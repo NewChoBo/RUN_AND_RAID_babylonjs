@@ -10,6 +10,12 @@ export interface RaidMovementInput {
   side: number;
   brake: number;
   yaw: number;
+  steeringStrength?: number;
+}
+
+export function raidSteeringStrength({ side, brake, steeringStrength }: RaidMovementInput) {
+  const strength = steeringStrength ?? Math.min(1, Math.hypot(side, brake));
+  return strength < RAID_LOCOMOTION.steeringDeadZone ? 0 : strength;
 }
 
 /** Digital controls and version 61 inputs express their heading with the same axes. */
@@ -26,16 +32,23 @@ export function raidMovementInput(
 
 export function readRaidMovementInput(value: unknown): RaidMovementInput | null {
   if (!value || typeof value !== 'object') return null;
-  const { side, brake, yaw, retreat } = value as Record<string, unknown>;
+  const { side, brake, yaw, retreat, steeringStrength } = value as Record<string, unknown>;
   if (
     typeof side !== 'number' ||
     !(side >= -1 && side <= 1) ||
     typeof brake !== 'number' ||
-    !(brake >= 0 && brake <= 1)
+    !(brake >= 0 && brake <= 1) ||
+    (steeringStrength !== undefined &&
+      (typeof steeringStrength !== 'number' || !(steeringStrength >= 0 && steeringStrength <= 1)))
   )
     return null;
   if ('yaw' in value)
-    return typeof yaw === 'number' && Math.abs(yaw) <= Math.PI ? { side, brake, yaw } : null;
+    return typeof yaw === 'number' && Math.abs(yaw) <= Math.PI
+      ? { side, brake, yaw, ...(steeringStrength !== undefined && { steeringStrength }) }
+      : null;
   if ('retreat' in value && typeof retreat !== 'boolean') return null;
-  return raidMovementInput(side, brake, retreat === true);
+  return {
+    ...raidMovementInput(side, brake, retreat === true),
+    ...(steeringStrength !== undefined && { steeringStrength }),
+  };
 }

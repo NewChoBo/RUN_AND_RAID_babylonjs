@@ -92,9 +92,12 @@ test('Rolling Shot changes direction in flight and each arrow launches from the 
   const [r, , lead, far] = m.runners;
   lead.x = far.x = -7;
   assert.ok(m.move(0, 0, 0));
+  const idlePosition = { x: r.x, z: r.z };
+  assert.deepEqual(m.previewSkill(0, 2, null).dash.end, idlePosition);
   assert.ok(m.cast(0, 2));
   advance(m, 8);
   const start = { x: r.x, z: r.z };
+  assert.deepEqual(start, idlePosition);
 
   assert.ok(m.move(0, 1, 0));
   assert.deepEqual(raidRunnerPositionAfter(r, 0), start);
@@ -120,11 +123,17 @@ test('Rolling Shot changes direction in flight and each arrow launches from the 
 
   assert.ok(m.move(0, 0, 0));
   advance(m, 6);
-  assert.equal(r.dash.facing, 0);
-  assert.ok(r.z > behind);
+  assert.equal(r.dash.facing, Math.PI);
+  assert.equal(r.z, behind);
   assert.equal(r.heroView.airArrows.at(-1).tick, 31);
   assert.equal(r.heroView.airArrows.at(-1).z, r.z);
-  advance(m, 14);
+  assert.ok(m.applyMovement(0, { side: 0, brake: 0, yaw: 0, steeringStrength: 1 }));
+  advance(m, 3);
+  assert.ok(r.z > behind);
+  assert.ok(m.move(0, 0, 0));
+  const stopped = { x: r.x, z: r.z };
+  advance(m, 11);
+  assert.deepEqual({ x: r.x, z: r.z }, stopped);
   assert.equal(r.dash, null);
 });
 

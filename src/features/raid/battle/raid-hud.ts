@@ -108,7 +108,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
       allowMouse: true,
       enabled: () => !root.hidden && !root.inert,
     },
-    (side, brake, yaw) => actions.steer({ side, brake, yaw }),
+    (side, brake, yaw, steeringStrength) => actions.steer({ side, brake, yaw, steeringStrength }),
   );
   root.append(stick.pad);
   const deck = element('div', root);

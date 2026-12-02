@@ -53,6 +53,7 @@ function makeCombatant(
     side: 0,
     brake: 0,
     yaw: 0,
+    steeringStrength: 0,
     appliedBrake: 0,
     jumping: 0,
     air: null,

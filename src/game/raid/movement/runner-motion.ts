@@ -170,11 +170,14 @@ export function planRaidDash(
 /** Keep the current position and turn only the remaining airborne travel. */
 export function steerRaidAerialDash(runner: Runner) {
   const dash = runner.dash;
-  if (!dash?.airSteering || dashTravelProgress(dash, dash.elapsed, runner.tickRate) >= 1) return;
+  const steering = dash?.airSteering;
+  if (!steering) return;
   const facing = runner.yaw;
-  if (Math.abs(facing - (dash.facing ?? 0)) < 1e-9) return;
-  dash.facing = facing;
-  dash.airSteering.turn = {
+  const strength = runner.steeringStrength;
+  if (strength === steering.strength && (!strength || facing === dash.facing)) return;
+  if (strength) dash.facing = facing;
+  steering.strength = strength;
+  steering.turn = {
     from: { x: runner.x, z: runner.z },
     age: dash.elapsed,
     direction: raidDirectionFromYaw(facing),
@@ -210,7 +213,9 @@ function raidDashPositionAt(
   const t = dashTravelProgress(dash, age, tickRate);
   const turn = airSteering?.turn;
   if (airSteering && turn && age >= turn.age) {
-    const travelled = airSteering.range * (t - dashTravelProgress(dash, turn.age, tickRate));
+    if (!airSteering.strength) return turn.from;
+    const travelled =
+      airSteering.range * airSteering.strength * (t - dashTravelProgress(dash, turn.age, tickRate));
     const point = raidPointAlongDirection(turn.from, turn.direction, travelled);
     if (terrain) return terrain.bound(point);
     const roadTicks = turn.direction.dz < 0 ? age - turn.age : 0;

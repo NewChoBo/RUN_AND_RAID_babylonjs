@@ -2,7 +2,7 @@ import { RAID_SHORTCUTS } from '#content/raid/battle/controls.ts';
 import type { Skill } from '#game/raid/raid-view.ts';
 import type { InputSettings } from '../../../platform/browser/device/preferences.ts';
 
-export type BattleMoveKey = 'left' | 'right' | 'walk';
+export type BattleMoveKey = 'left' | 'right' | 'walk' | 'forward';
 
 interface BattleKeyActions {
   readonly phase: 'playing' | 'countdown' | 'paused' | undefined;
@@ -21,14 +21,20 @@ interface BattleKeyActions {
 
 export function bindRaidBattleKeys(
   canvas: HTMLCanvasElement,
-  { left, right, back, jump }: InputSettings['bindings'],
+  { forward, left, right, back, jump }: InputSettings['bindings'],
   actions: BattleKeyActions,
 ) {
   const moves = new Map<string, BattleMoveKey>([
+    ['ArrowUp', 'forward'],
+    ['ArrowDown', 'walk'],
+    ['ArrowLeft', 'left'],
+    ['ArrowRight', 'right'],
+    [forward, 'forward'],
     [left, 'left'],
     [right, 'right'],
     [back, 'walk'],
   ]);
+  moves.delete(jump);
   window.addEventListener('keydown', (event) => {
     const { phase } = actions;
     const code = event.code;

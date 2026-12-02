@@ -1,5 +1,8 @@
 import { canPressJump } from '#game/raid/movement/air-movement.ts';
-import { raidMovementInput } from '#game/raid/movement/raid-movement-input.ts';
+import {
+  raidMovementInput,
+  raidSteeringStrength,
+} from '#game/raid/movement/raid-movement-input.ts';
 import { RaidRound, raidRoundHeroes } from '#game/raid/session/raid-round.ts';
 import { RAID_RESUME_WINDOW_MS, type RaidResumeTicket } from '#game/raid/session/raid-resume.ts';
 import { loadRaidHeroes } from '#game/raid/heroes/hero-catalog.ts';
@@ -112,9 +115,18 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
     const actions = [...pressed.values()];
     const lateral = Number(actions.includes('right')) - Number(actions.includes('left'));
     const walk = actions.includes('walk');
-    if (!lateral && !walk) return padInput;
+    const forward = actions.includes('forward');
+    if (!lateral && !walk && !forward) return padInput;
     const side = Math.max(-1, Math.min(1, padInput.side + lateral));
-    return raidMovementInput(side, walk ? 1 : padInput.brake, true);
+    const padStrength = raidSteeringStrength(padInput);
+    const x = Math.sin(padInput.yaw) * padStrength + lateral;
+    const z = Math.cos(padInput.yaw) * padStrength + Number(forward) - Number(walk);
+    return {
+      side,
+      brake: walk ? 1 : padInput.brake,
+      yaw: Math.atan2(x, z),
+      steeringStrength: Math.min(1, Math.hypot(x, z)),
+    };
   }
   function move() {
     if (
@@ -581,15 +593,24 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
   });
   const hud = createRaidHud(
     {
-      steer({ side, brake, yaw }) {
+      steer({ side, brake, yaw, steeringStrength }) {
         if (
           (state !== 'playing' && state !== 'countdown') ||
           tutorial?.controls.move === false ||
           onlineInputBlocked()
         )
           return;
-        if (padInput.side === side && padInput.brake === brake && padInput.yaw === yaw) return;
-        padInput = side || brake || yaw ? { side, brake, yaw } : neutralMovement;
+        if (
+          padInput.side === side &&
+          padInput.brake === brake &&
+          padInput.yaw === yaw &&
+          padInput.steeringStrength === steeringStrength
+        )
+          return;
+        padInput =
+          side || brake || yaw || steeringStrength
+            ? { side, brake, yaw, steeringStrength }
+            : neutralMovement;
         move();
       },
       clearPreview: () => course?.showAim(null),
@@ -921,7 +942,12 @@ export function prepareRaid(showStartupError: (error: unknown) => void, showRoom
                 z: runner.z,
                 height: raidRunnerHeight(runner),
               },
-              movement: { side: runner.side, brake: runner.brake, yaw: runner.yaw },
+              movement: {
+                side: runner.side,
+                brake: runner.brake,
+                yaw: runner.yaw,
+                steeringStrength: runner.steeringStrength,
+              },
             },
         };
       },

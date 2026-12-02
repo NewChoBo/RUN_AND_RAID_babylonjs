@@ -36,13 +36,14 @@ export class RaidSimulation {
     if (!recorder || !this.#humans.has(slot)) return applyRaidCommand(match, slot, command);
 
     const runner = match.runners[slot]!;
-    const { side, brake, yaw } = runner;
+    const { side, brake, yaw, steeringStrength } = runner;
     if (!applyRaidCommand(match, slot, command)) return false;
     if (
       command.action !== 'move' ||
       side !== runner.side ||
       brake !== runner.brake ||
-      yaw !== runner.yaw
+      yaw !== runner.yaw ||
+      steeringStrength !== runner.steeringStrength
     )
       recorder.order(match, slot, command);
     return true;

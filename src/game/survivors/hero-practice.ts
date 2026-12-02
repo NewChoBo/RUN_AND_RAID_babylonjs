@@ -120,7 +120,12 @@ export class HeroPractice {
   step(input: PracticeInput) {
     const { x, z } = input.move;
     const magnitude = Math.min(1, Math.hypot(x, z));
-    this.match.move(0, magnitude, 0, magnitude ? Math.atan2(x, z) : this.runner.yaw);
+    this.match.applyMovement(0, {
+      side: magnitude,
+      brake: 0,
+      yaw: magnitude ? Math.atan2(x, z) : this.runner.yaw,
+      steeringStrength: magnitude,
+    });
     if (input.jump === 'release') this.match.jump(0, false);
     else if (input.jump) this.match.jump(0, input.jump === 'hold' ? true : undefined);
     if (input.skill) {

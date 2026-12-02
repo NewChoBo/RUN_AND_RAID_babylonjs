@@ -96,9 +96,14 @@ export function resolveSkill(
     immediate && area && point && radius > 0 && status === 'ready'
       ? areaTargets(combat, area, point, radius)
       : undefined;
+  const travelRange =
+    'airSteering' in rule && rule.airSteering ? range * combat.self.steeringStrength : range;
   const end =
     kind === 'direction' && direction
-      ? { x: combat.self.x + direction.dx * range, z: combat.self.z + direction.dz * range }
+      ? {
+          x: combat.self.x + direction.dx * travelRange,
+          z: combat.self.z + direction.dz * travelRange,
+        }
       : null;
   const resolved: ResolvedCast | null =
     status === 'ready' && point

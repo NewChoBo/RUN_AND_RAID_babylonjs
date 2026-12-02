@@ -13,7 +13,7 @@ interface MovementStickOptions extends StickOptions {
   enabled?: () => boolean;
 }
 
-type Move = (x: number, y: number, yaw: number) => void;
+type Move = (x: number, y: number, yaw: number, strength: number) => void;
 
 // Movement starts at the first contact on the left half of the play surface.
 export function createMovementStick(
@@ -63,12 +63,14 @@ function createStick(
   let lastX = 0;
   let lastY = 0;
   let lastYaw = 0;
-  function axes(x: number, y: number, yaw = 0) {
-    if (x === lastX && y === lastY && yaw === lastYaw) return;
+  let lastStrength = 0;
+  function axes(x: number, y: number, yaw = 0, strength = 0) {
+    if (x === lastX && y === lastY && yaw === lastYaw && strength === lastStrength) return;
     lastX = x;
     lastY = y;
     lastYaw = yaw;
-    move(x, y, yaw);
+    lastStrength = strength;
+    move(x, y, yaw, strength);
   }
   function track(e: PointerEvent) {
     if (!active || e.pointerId !== active.id) return;
@@ -83,7 +85,7 @@ function createStick(
     if (options.response === 'steering') {
       const yaw = distance < 0.08 ? 0 : Math.atan2(x, -y);
       const brake = Math.min(1, (Math.max(0, y) * travelX) / (length * travelY));
-      axes(x / length, brake, yaw);
+      axes(x / length, brake, yaw, distance < 0.08 ? 0 : Math.min(1, distance));
     } else if (distance >= 0.2) axes(x / length, y / length);
     else axes(0, 0);
   }

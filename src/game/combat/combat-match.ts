@@ -17,6 +17,7 @@ import {
 } from '../raid/movement/air-movement.ts';
 import {
   readRaidMovementInput,
+  raidSteeringStrength,
   type RaidMovementInput,
 } from '../raid/movement/raid-movement-input.ts';
 import { triggerAttack } from './skill-execution.ts';
@@ -292,6 +293,7 @@ export class CombatMatch {
     r.side = input.side;
     r.brake = input.brake;
     r.yaw = input.yaw;
+    r.steeringStrength = raidSteeringStrength(input);
     if (r.dash?.airSteering) steerRaidAerialDash(r);
     return true;
   }
@@ -776,7 +778,7 @@ export class CombatMatch {
       r.jumping = 0;
       r.air = null;
     }
-    const facing = raidPointFacing(r, desired);
+    const facing = directionalDash?.airSteering ? r.yaw : raidPointFacing(r, desired);
     const cue = this.#timeline.record(this.#contexts[r.slot]!, skill, to, 'dash', {
       facing,
       comboStep: options?.comboStep,
@@ -801,7 +803,9 @@ export class CombatMatch {
       aerialFlightOnly,
       aerialRoadAnchored,
       aerialApexMetres: directionalDash?.aerialApexMetres,
-      airSteering: directionalDash?.airSteering ? { range: distance(r, desired) } : undefined,
+      airSteering: directionalDash?.airSteering
+        ? { range: directionalDash.range, strength: r.steeringStrength }
+        : undefined,
       takeoffHeight,
       landingCueId: cue.motionImpact === 'pending' ? cue.id : undefined,
     };

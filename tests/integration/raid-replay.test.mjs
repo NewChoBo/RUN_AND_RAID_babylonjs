@@ -111,6 +111,8 @@ test('a solo replay regenerates bots, viewport changes and ordered inputs, inclu
     if (match.tick === 36) assert.ok(solo.dispatch(0, 'move', { ...intent, retreat: true }));
     if (match.tick === 60) assert.ok(solo.dispatch(0, 'move', { ...intent, yaw: Math.PI / 3 }));
     if (match.tick === 61) assert.ok(solo.dispatch(0, 'move', { ...intent, yaw: Math.PI / 6 }));
+    if (match.tick === 62)
+      assert.ok(solo.dispatch(0, 'move', { ...intent, yaw: Math.PI / 6, steeringStrength: 0.5 }));
     if (match.tick === 60) aspect = 16 / 9;
     solo.step();
     if ([35, 36, 60, 500, 1300].includes(match.tick)) saved.set(match.tick, state(match));
@@ -126,6 +128,7 @@ test('a solo replay regenerates bots, viewport changes and ordered inputs, inclu
       { ...intent, yaw: Math.atan2(1, -0.25) },
       { ...intent, yaw: Math.PI / 3 },
       { ...intent, yaw: Math.PI / 6 },
+      { ...intent, yaw: Math.PI / 6, steeringStrength: 0.5 },
     ],
   );
   assert.ok(tape.events.every((e) => !('slot' in e) || e.slot === 0));

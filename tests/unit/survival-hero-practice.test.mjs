@@ -119,6 +119,10 @@ test('projectile target selection, charge, single-target contact and airborne st
   assert.ok(turn.x > 0 && practice.height > 0);
   practice.step({ ...idle, move: { x: 0, z: 1 } });
   assert.ok(practice.position.z > turn.z);
+  const stopped = practice.position;
+  advance(practice, 4);
+  assert.deepEqual(practice.position, stopped);
+  assert.ok(practice.height > 0);
   advance(practice, 50);
   assert.equal(practice.runner.dash, null);
   assert.equal(practice.height, 0);
