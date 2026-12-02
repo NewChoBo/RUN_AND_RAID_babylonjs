@@ -5,6 +5,8 @@ import { survivalText as t } from '#content/locales/survivors.ts';
 import { raidText } from '#content/locales/run-and-raid.ts';
 import { HERO_IDS, PRACTICE_HERO_IDS, heroKit } from '#game/heroes/hero-id.ts';
 import { uiText } from '#content/locales/ui.ts';
+import { combatSoundDirectory, combatSoundIds } from '#content/combat/sound-assets.ts';
+import { combatSoundRecordings } from '#content/combat/sound-recordings.ts';
 import { type SurvivalPosition } from '#game/survivors/field-movement.ts';
 import { skillAimKind } from '#game/combat/skill-input.ts';
 import {
@@ -38,6 +40,8 @@ import {
 } from '../../ui/combat-skill-button.ts';
 import { createAimStick, createMovementStick } from '../../ui/touch-pad.ts';
 import { formatSkillCooldown } from '../../ui/skill-cooldown.ts';
+import { createCombatAudio } from '../../platform/browser/audio/combat-audio.ts';
+import { createEffectPlayer } from '../../platform/browser/audio/effect-player.ts';
 import { setButtonIcon } from '../../ui/icons.ts';
 import { playableViewport } from '../launch/viewport-limit.ts';
 
@@ -70,6 +74,7 @@ const arrowDelta = new Map<string, readonly [number, number]>([
 type View = Awaited<ReturnType<typeof createSurvivalView>>;
 
 export function openSurvivalField(signal: AbortSignal, exit: () => void) {
+  const effects = createEffectPlayer(combatSoundIds, combatSoundDirectory, combatSoundRecordings);
   const picker = element('main', document.body);
   picker.className = 'survival-field';
   const menu = element('section', picker);
@@ -82,24 +87,45 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
   const status = element('output', menu);
   status.setAttribute('aria-live', 'polite');
   let session: AbortController | undefined;
+  function unlockEffects() {
+    if (session && !document.hidden) effects.unlock();
+  }
+  document.addEventListener('pointerup', unlockEffects, { signal, capture: true });
+  document.addEventListener('keydown', unlockEffects, { signal, capture: true });
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) effects.suspend();
+      else unlockEffects();
+    },
+    { signal },
+  );
   for (const hero of HERO_IDS) {
     const button = uiButton(raidText(hero), {
       action: async () => {
         if (session || signal.aborted) return;
         const controller = new AbortController();
         session = controller;
+        controller.signal.addEventListener('abort', effects.stop, { once: true });
+        unlockEffects();
         roster.inert = true;
         status.textContent = t('loading');
         try {
           const practice = await createHeroPractice(hero);
           controller.signal.throwIfAborted();
-          const showField = await mountField(controller.signal, exit, practice, () => {
-            controller.abort();
-            session = undefined;
-            picker.hidden = roster.inert = false;
-            status.textContent = '';
-            button.focus({ preventScroll: true });
-          });
+          const showField = await mountField(
+            controller.signal,
+            exit,
+            practice,
+            createCombatAudio(effects.play, practice.match.tickRate),
+            () => {
+              controller.abort();
+              session = undefined;
+              picker.hidden = roster.inert = false;
+              status.textContent = '';
+              button.focus({ preventScroll: true });
+            },
+          );
           controller.signal.throwIfAborted();
           picker.hidden = true;
           showField();
@@ -126,6 +152,7 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
     'abort',
     () => {
       session?.abort();
+      effects.dispose();
       picker.remove();
     },
     { once: true },
@@ -136,6 +163,7 @@ function mountField(
   signal: AbortSignal,
   exit: () => void,
   practice: HeroPractice,
+  audio: ReturnType<typeof createCombatAudio>,
   changeHero: () => void,
 ) {
   const screen = element('main', document.body);
@@ -526,6 +554,7 @@ function mountField(
         if (hudTick !== practice.tick) {
           hudTick = practice.tick;
           paintHud();
+          audio.update(practice.match, practice.runner.slot);
         }
         skillAim.refresh();
         field.draw(

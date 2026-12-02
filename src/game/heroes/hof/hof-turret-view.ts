@@ -1,4 +1,4 @@
-import type { RaidSoundCue } from '#content/raid/battle/sound-assets.ts';
+import type { CombatSoundCue } from '#content/combat/sound-assets.ts';
 import type { Deployable } from '../../combat/deployables.ts';
 import type { HeroView } from '../hero-definition.ts';
 import type { RaidPoint, RaidTarget } from '../../raid/raid-view.ts';
@@ -12,7 +12,7 @@ export interface HofTurretEvent extends Readonly<RaidPoint> {
 }
 
 /** Traveling rounds update their destination until arrival or cancellation. */
-export interface HofTurretShot extends HofTurretEvent, RaidSoundCue {
+export interface HofTurretShot extends HofTurretEvent, CombatSoundCue {
   readonly from: Readonly<RaidPoint>;
   readonly target: RaidTarget;
   readonly toY: number;

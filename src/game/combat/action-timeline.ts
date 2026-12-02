@@ -1,5 +1,5 @@
 import { raidAttackEffect } from '#content/raid/balance/attack-effects.ts';
-import type { RaidSoundId } from '#content/raid/battle/sound-assets.ts';
+import type { CombatSoundId } from '#content/combat/sound-assets.ts';
 import { actionLocked } from './crowd-control.ts';
 import type { SkillInfo } from './skill-rule.ts';
 import type { HeroCombat, HeroRuntime } from '../heroes/hero-definition.ts';
@@ -34,7 +34,7 @@ type RaidActionCue = Omit<
   impactOrigin?: RaidPoint;
   motionImpact?: RaidAction['motionImpact'];
   footprint?: RaidAction['footprint'];
-  sound: { readonly clip: RaidSoundId; tick: number };
+  sound: { readonly clip: CombatSoundId; tick: number };
 };
 interface ScheduledRelease {
   cue: RaidActionCue;

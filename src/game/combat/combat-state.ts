@@ -1,7 +1,7 @@
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import type { RaidEquipmentModifiers } from '#content/raid/draft/equipment.ts';
 import type { RaidAttackVisual } from '#content/raid/balance/attack-effects.ts';
-import type { RaidSoundCue } from '#content/raid/battle/sound-assets.ts';
+import type { CombatSoundCue } from '#content/combat/sound-assets.ts';
 import type { RaidDamageSchool } from '#content/raid/balance/defenses.ts';
 import type { HeroStats, HeroView } from '../heroes/hero-definition.ts';
 import type { HeroId } from '../heroes/hero-id.ts';
@@ -105,7 +105,7 @@ export interface CombatAim {
 export type Team = 0 | 1;
 export interface CombatAction {
   readonly visual: RaidAttackVisual;
-  readonly sound: RaidSoundCue;
+  readonly sound: CombatSoundCue;
   readonly facing?: number;
   readonly fieldTicks?: number;
   readonly fieldImpactTick?: number;

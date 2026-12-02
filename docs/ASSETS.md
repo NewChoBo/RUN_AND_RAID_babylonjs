@@ -42,7 +42,7 @@ This is an unofficial fan project. Rights in the original game's name, logo, cha
 1. 같은 효과와 피치의 짧은 구간 여러 개를 동일한 샘플레이트의 모노 16비트 PCM WAV로 가져온다. 각 구간에서 효과 시작은 비슷한 위치에 두고 앞뒤 여유를 남긴다.
 2. `tools/audio/stack-recordings.py`는 상관도로 같은 파형을 샘플 단위로 정렬하고, 잘 맞은 테이크의 샘플 중앙값을 합성한다. 출력에 사용 여부, 정렬 오프셋, 상관 점수가 남는다. 유효 테이크 3개 이상이 있어야 WAV를 저장한다. [SciPy 상호상관 문서](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.correlate.html)
 3. 가장 깨끗한 단일 테이크와 합성 결과를 같은 음량으로 비교한다. 모든 테이크에 같은 위상으로 들어간 배경음, 클리핑, 잘린 고주파는 재녹음을 우선한다. 일정한 잡음은 무음 구간을 기준으로 추가로 줄일 수 있다. [Audacity 잡음 제거 설명서](https://manual.audacityteam.org/man/noise_reduction.html)
-4. 검수한 WAV를 `public/assets/raid/audio/recordings/`에 넣고 [큐별 녹음 설정](../src/content/raid/battle/sound-recordings.ts)에 파일명을 지정한다. 예를 들어 `impact: 'approved-impact-v1.wav'`는 공용 피격 큐를 교체한다. 로딩이나 디코딩에 실패하면 기본음을 재생한다. 같은 큐를 쓰는 여러 영웅에 적용되므로 공용 큐 교체 후 대표 스킬을 함께 들어본다. 배포용 정적 파일 해시도 갱신한다.
+4. 검수한 WAV를 `public/assets/raid/audio/recordings/`에 넣고 [큐별 녹음 설정](../src/content/combat/sound-recordings.ts)에 파일명을 지정한다. 예를 들어 `impact: 'approved-impact-v1.wav'`는 공용 피격 큐를 교체한다. 로딩이나 디코딩에 실패하면 기본음을 재생한다. 같은 큐를 쓰는 여러 영웅에 적용되므로 공용 큐 교체 후 대표 스킬을 함께 들어본다. 배포용 정적 파일 해시도 갱신한다.
 
 ```powershell
 py -m pip install numpy scipy

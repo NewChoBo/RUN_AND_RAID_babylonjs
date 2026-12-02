@@ -9,7 +9,7 @@ import type {
 } from '../combat/combat-state.ts';
 import type { RaidAttackEffect } from '#content/raid/balance/attack-effects.ts';
 import type { RaidDefenseModifiers } from '#content/raid/balance/defenses.ts';
-import type { RaidSoundCue, RaidSoundId } from '#content/raid/battle/sound-assets.ts';
+import type { CombatSoundCue, CombatSoundId } from '#content/combat/sound-assets.ts';
 import type {
   AreaAttack,
   FieldPulse,
@@ -35,11 +35,11 @@ export interface HeroStats {
   readonly cooldown: number;
   readonly radius: number;
 }
-export interface AirArrow extends CombatPoint, RaidSoundCue {
+export interface AirArrow extends CombatPoint, CombatSoundCue {
   height: number;
 }
 export interface HeroView {
-  readonly soundCues?: readonly RaidSoundCue[];
+  readonly soundCues?: readonly CombatSoundCue[];
   readonly characterState?: { readonly kind: string };
   readonly firingStacks?: number;
   readonly trackingDagger?: TrackingDagger | null;
@@ -167,7 +167,7 @@ export interface Hit {
 /** Synchronous participant hooks. The defender can consume a hit before attacker modifiers
  * run. Damage-dealt receives the final amount on an opposing runner, after shields. */
 export interface HeroEvents {
-  readonly releaseSounds?: NamedSlots<RaidSoundId> & { readonly basic: RaidSoundId };
+  readonly releaseSounds?: NamedSlots<CombatSoundId> & { readonly basic: CombatSoundId };
   readonly view?: HeroView;
   readonly deployment?: Deployment;
   onCast?(combat: HeroCombat, skill: Skill): void;
