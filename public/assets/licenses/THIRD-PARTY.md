@@ -15,3 +15,4 @@
 | KayKit Skeletons     | [CC0](KayKit-Skeletons.txt)                   |
 | Kenney Particle Pack | [CC0](Kenney-Particle-Pack.txt)               |
 | Poly Haven           | [CC0 및 사용 에셋 목록](PolyHaven-SOURCES.md) |
+| Quaternius Ultimate Monsters | [CC0 및 사용 에셋 목록](Quaternius-Ultimate-Monsters.md) |
