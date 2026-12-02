@@ -11,10 +11,11 @@ export function strikeAlongDash(
   attack: DashPathAttack,
   struck: RaidTarget[],
   previous: readonly RaidPoint[],
+  targets: readonly RaidTarget[] = RAID_TARGETS,
 ) {
   const caster = combat.self;
   const start = previous[caster.slot]!;
-  for (const id of RAID_TARGETS) {
+  for (const id of targets) {
     if (struck.includes(id)) continue;
     if (id === 'wagon') {
       if (

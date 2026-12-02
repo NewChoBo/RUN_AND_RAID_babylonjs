@@ -8,13 +8,14 @@ export interface SurvivalPosition {
   z: number;
 }
 
+export function boundSurvivalPoint({ x, z }: SurvivalPosition): SurvivalPosition {
+  return { x: Math.max(-edge, Math.min(edge, x)), z: Math.max(-edge, Math.min(edge, z)) };
+}
+
 /** Move one tick along the field, preserving speed on diagonals and sliding at the edge. */
 export function moveSurvivor(position: SurvivalPosition, input: SurvivalPosition, speedScale = 1) {
   const step =
     (SURVIVAL_MOVE_SPEED * speedScale) /
     (SURVIVAL_TICK_RATE * Math.max(1, Math.hypot(input.x, input.z)));
-  return {
-    x: Math.max(-edge, Math.min(edge, position.x + input.x * step)),
-    z: Math.max(-edge, Math.min(edge, position.z + input.z * step)),
-  };
+  return boundSurvivalPoint({ x: position.x + input.x * step, z: position.z + input.z * step });
 }

@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { HERO_IDS, heroKit } from '#game/heroes/hero-id.ts';
+import { skillAimKind } from '#game/combat/skill-input.ts';
+import { HeroPractice, survivalSkills } from '#game/survivors/hero-practice.ts';
+
+const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
+function advance(practice, ticks, input = idle) {
+  for (let i = 0; i < ticks; i++) practice.step(input);
+}
+
+test('every selectable hero executes its four slots against the practice terrain', () => {
+  for (const hero of HERO_IDS) {
+    for (const [slot, skill] of survivalSkills.entries()) {
+      const practice = new HeroPractice(hero);
+      assert.equal(practice.runner.hero, hero);
+      assert.equal(practice.match.result, null);
+      const rule = practice.definition.skills[slot];
+      if (rule.requiresJump) practice.step({ ...idle, jump: true });
+      const kind = skillAimKind(rule);
+      const target = { x: 0, z: 2.25 };
+      if (heroKit(hero) === 'hof' && skill === 'r') practice.step({ ...idle, skill: 'q', target });
+      const skillTarget = practice.match.runners.find(
+        ({ slot: id }) => practice.match.previewSkill(0, slot, null, id).status === 'ready',
+      )?.slot;
+      if (kind === 'target' || kind === 'ward')
+        assert.notEqual(skillTarget, undefined, hero + ' ' + skill);
+      practice.step({ ...idle, skill, target, skillTarget });
+      assert.ok(practice.runner.cooldownDurations[slot] > 0, hero + ' ' + skill);
+      advance(practice, 120);
+    }
+  }
+});
+
+test('automatic attacks continue while moving and manual aim restricts the target direction', () => {
+  const practice = new HeroPractice('hammer');
+  advance(practice, 20, { ...idle, auto: true, move: { x: 0, z: 1 } });
+  assert.ok(practice.position.z > 0);
+  assert.ok(practice.damage > 0);
+  const manual = new HeroPractice('longshot');
+  manual.step({ ...idle, shoot: true, aim: { x: 0, z: -1 } });
+  assert.equal(manual.damage, 0);
+  manual.step({ ...idle, shoot: true, aim: { x: 0, z: 1 } });
+  assert.ok(manual.damage > 0);
+});
+
+test('projectile target selection, charge, piercing and airborne steering use the real kit', () => {
+  const practice = new HeroPractice('longshot');
+  practice.step({ ...idle, skill: 'r', target: { x: 0, z: 6 } });
+  assert.equal(practice.runner.cooldowns[3], 0);
+  practice.step({ ...idle, skill: 'r', skillTarget: 2 });
+  assert.ok(practice.runner.cooldowns[3] > 0);
+  assert.equal(practice.match.projectiles.length, 0);
+  advance(practice, 45);
+  assert.ok(practice.match.healthChanges.some(({ target, skill }) => target === 1 && skill === 3));
+  assert.ok(practice.match.healthChanges.some(({ target, skill }) => target === 2 && skill === 3));
+
+  practice.step({ ...idle, skill: 'e', move: { x: 1, z: 0 } });
+  advance(practice, 10);
+  const turn = practice.position;
+  assert.ok(turn.x > 0 && practice.height > 0);
+  practice.step({ ...idle, move: { x: 0, z: 1 } });
+  assert.ok(practice.position.z > turn.z);
+  advance(practice, 50);
+  assert.equal(practice.runner.dash, null);
+  assert.equal(practice.height, 0);
+});
+
+test('a ground field stays on its selected tile as the caster moves back', () => {
+  const practice = new HeroPractice('longshot');
+  practice.step({ ...idle, skill: 'w', target: { x: 0, z: 6 } });
+  advance(practice, 61, { ...idle, move: { x: 0, z: -1 } });
+  assert.ok(practice.position.z < -10);
+  assert.ok(practice.damage > 0);
+});

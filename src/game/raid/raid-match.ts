@@ -1,6 +1,7 @@
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import { enemySlots, raidSpawn } from '#content/raid/session/match-format.ts';
 import { advanceSkillCooldowns, startSkillCooldown } from '../combat/skill-cooldowns.ts';
+import type { CombatTerrain } from '../combat/combat-terrain.ts';
 import {
   attackTiming,
   projectileReleaseTicks,
@@ -50,6 +51,7 @@ import {
 } from './arena/wagon.ts';
 import {
   raidActiveAction,
+  raidActionFacing,
   raidAimFacing,
   raidFacing,
   raidPointFacing,
@@ -162,6 +164,20 @@ export class RaidMatch implements RaidView {
     };
     return match;
   }
+  static combatPractice(hero: RaidHero, terrain: CombatTerrain, targets: readonly RaidPoint[]) {
+    const match = new RaidMatch([hero, ...targets.map(() => 'rend' as const)]);
+    match.#terrain = terrain;
+    match.#targetSlots = match.#runners.map((runner) => runner.slot);
+    Object.assign(match.#runners[0]!, { x: 0, z: 0, rage: 100 });
+    targets.forEach((point, index) => {
+      Object.assign(match.#runners[index + 1]!, point, { trainingDummy: true, team: 1 });
+    });
+    match.#training = { dummySlot: 1, lastDamage: 0, totalDamage: 0 };
+    return match;
+  }
+
+  #terrain?: CombatTerrain;
+  #targetSlots: readonly RaidTarget[] = RAID_TARGETS;
   readonly rulesVersion: number;
   readonly tickRate = RAID_HZ;
   readonly #runners: Runner[];
@@ -200,7 +216,9 @@ export class RaidMatch implements RaidView {
   get endedProjectiles() {
     return this.#projectiles.ended;
   }
-  readonly #fields = new RaidFields();
+  readonly #fields = new RaidFields((point, ticks) =>
+    this.#terrain ? point : raidGroundPointAfter(point, ticks),
+  );
   get actions(): readonly RaidAction[] {
     return this.#timeline.actions;
   }
@@ -323,6 +341,7 @@ export class RaidMatch implements RaidView {
     );
   }
   #inSight(r: Runner, point: RaidPoint, height: number, pullback: number) {
+    if (this.#terrain) return true;
     // Bots see their own chase view, independently of the local player's device.
     return inRaidSight(
       r,
@@ -372,7 +391,7 @@ export class RaidMatch implements RaidView {
     return !!r && !this.result && !!this.#visibleTarget(r, target);
   }
   #areaTargets(r: Runner, center: RaidPoint, radius: number) {
-    return RAID_TARGETS.filter((id) => {
+    return this.#targetSlots.filter((id) => {
       const point = this.#position(r, id, center);
       return point && distance(center, point) <= radius;
     });
@@ -393,6 +412,7 @@ export class RaidMatch implements RaidView {
   #combat(r: Runner): HeroCombat & TargetRead {
     return {
       self: r,
+      terrain: () => this.#terrain,
       rulesVersion: this.rulesVersion,
       stats: r.stats,
       skillCooldown: (skill) =>
@@ -443,8 +463,12 @@ export class RaidMatch implements RaidView {
         r.controlGuardUntil > this.tick ||
         !!this.#heroes[r.slot]!.events.resistsControl?.(r),
       height: raidRunnerHeight,
-      groundPointAfter: raidGroundPointAfter,
-      groundAreaActive: (point, radius) => point.z + radius >= RAID_REAR_Z,
+      groundPointAfter: (point, ticks) =>
+        this.#terrain ? point : raidGroundPointAfter(point, ticks),
+      groundAreaActive: (point, radius) =>
+        this.#terrain
+          ? distance(point, this.#terrain.bound(point)) <= radius
+          : point.z + radius >= RAID_REAR_Z,
       targetPoint: (id, from = r) => {
         if (id !== 'wagon') return this.#runners[id] ?? null;
         if (!raidHasWagon(this)) return null;
@@ -459,10 +483,10 @@ export class RaidMatch implements RaidView {
       facing: (target = r.slot) =>
         target === 'wagon'
           ? 0
-          : raidFacing(
+          : ((this.#terrain ? raidActionFacing : raidFacing)(
               this.#runners[target]!,
               raidActiveAction(this.#timeline.actions, target, this.tick),
-            ),
+            ) ?? this.#runners[target]!.yaw),
       record: (skill, p, phase, detail) =>
         this.#timeline.record(this.#contexts[r.slot]!, skill, p, phase, detail),
       haste: (id, ticks) => {
@@ -476,7 +500,7 @@ export class RaidMatch implements RaidView {
       dash: (skill, to, ticks, options) => this.#startDash(r, skill, to, ticks, options),
       blink: (skill, point, aim) => {
         const cue = this.#timeline.record(this.#contexts[r.slot]!, skill, aim);
-        const to = limitRaidPlacement(point, 0, r.runLimitX);
+        const to = this.#terrain?.bound(point) ?? limitRaidPlacement(point, 0, r.runLimitX);
         r.displacement = undefined;
         r.x = to.x;
         r.z = to.z;
@@ -633,6 +657,7 @@ export class RaidMatch implements RaidView {
         aerialVolley: directionalDash?.aerialVolley,
         travelFrame: 'travelFrame' in rule ? rule.travelFrame : undefined,
       },
+      this.#terrain,
     );
     const takeoffHeight = aerialVolley ? raidRunnerHeight(r) : undefined;
     if (aerialVolley) {
@@ -756,16 +781,22 @@ export class RaidMatch implements RaidView {
     cue.motionImpact = { point: cue.to, tick: this.tick, height: 0 };
     return cue.to;
   }
-  #basicTarget(r: Runner, target: RaidDamageTarget) {
+  #basicTarget(r: Runner, target: RaidDamageTarget, aimYaw?: number) {
     if (target === 'wagon') {
       if (!raidHasWagon(this)) return;
       const point = wagonSectorContact(r, this.tick, RAID_BASIC_HALF_ANGLE);
       return point ? this.#visibleWagonSide(r, point) : undefined;
     }
     const point = this.#visibleTarget(r, target);
+    if (this.#terrain && point) {
+      const yaw = raidPointFacing(r, point);
+      return aimYaw === undefined || yaw === undefined || Math.cos(yaw - aimYaw) >= Math.SQRT1_2
+        ? point
+        : undefined;
+    }
     return point && inBasicAttackArc(r, point) ? point : undefined;
   }
-  #autoAttack(r: Runner) {
+  #autoAttack(r: Runner, aimYaw?: number) {
     const stats = r.stats;
     let nearest = raidBasicReach(r, this.tick);
     let target: RaidDamageTarget | undefined;
@@ -774,10 +805,10 @@ export class RaidMatch implements RaidView {
     const candidates = r.taunt
       ? [r.taunt.from]
       : constructs.length
-        ? [...RAID_TARGETS, ...constructs]
-        : RAID_TARGETS;
+        ? [...this.#targetSlots, ...constructs]
+        : this.#targetSlots;
     for (const candidate of candidates) {
-      const position = this.#basicTarget(r, candidate);
+      const position = this.#basicTarget(r, candidate, aimYaw);
       if (!position) continue;
       const metres = distance(r, position);
       if (metres <= nearest) {
@@ -803,7 +834,7 @@ export class RaidMatch implements RaidView {
         : 0;
     this.#timeline.scheduleRelease(cue, this.tick, contact, () => {
       if (contact) {
-        const at = this.#basicTarget(r, target);
+        const at = this.#basicTarget(r, target, aimYaw);
         if (!at || distance(r, at) > raidBasicReach(r, this.tick) || r.blindUntil > this.tick)
           return;
       }
@@ -833,7 +864,7 @@ export class RaidMatch implements RaidView {
         this.#timeline.cancelRelease(r.slot, this.tick);
       }
       if (r.spinTicks && this.#contexts[r.slot]!.controlImmune()) r.slows.length = 0;
-      const next = raidRunnerPositionAfter(r, 1);
+      const next = raidRunnerPositionAfter(r, 1, this.#terrain);
       r.appliedBrake = raidBrakeAfter(r, 1);
       r.x = next.x;
       r.z = next.z;
@@ -852,6 +883,7 @@ export class RaidMatch implements RaidView {
   #advanceRunnerActions(
     previous: Array<RaidPoint & { height: number }> | null,
     guidedSlot?: number,
+    aimYaw?: number,
   ) {
     // Everyone moves before checking range so runner ordering cannot change who gets a hit.
     for (const r of this.#runners) {
@@ -860,7 +892,14 @@ export class RaidMatch implements RaidView {
         if (dash.struck && previous) {
           const attack = raidSkill(r.hero, dash.skill, this.rulesVersion).attack;
           if (attack.kind === 'dashPath')
-            strikeAlongDash(this.#contexts[r.slot]!, dash.skill, attack, dash.struck, previous);
+            strikeAlongDash(
+              this.#contexts[r.slot]!,
+              dash.skill,
+              attack,
+              dash.struck,
+              previous,
+              this.#targetSlots,
+            );
         }
         if (++dash.elapsed === dash.ticks) this.#finishDash(r);
       } else if (r.leap?.elapsed === RAID_LEAP_TICKS) {
@@ -879,7 +918,7 @@ export class RaidMatch implements RaidView {
         !r.spinTicks &&
         !this.#timeline.pending(r.slot)
       )
-        this.#autoAttack(r);
+        this.#autoAttack(r, aimYaw);
       if (r.launchDuration && --r.jumping === 0) r.launchDuration = 0;
       advanceStunAndStagger(r);
       if (r.staggerGuard) r.staggerGuard--;
@@ -936,7 +975,7 @@ export class RaidMatch implements RaidView {
     // The first flight step always belongs to the next tick, even when other bolts are in flight.
     this.#timeline.releaseDue(this.tick, true);
   }
-  step(guidedSlot?: number) {
+  step(guidedSlot?: number, aimYaw?: number) {
     if (this.result) return;
     this.#tick++;
     this.#projectiles.beginTick();
@@ -946,7 +985,7 @@ export class RaidMatch implements RaidView {
         : null;
     this.#timeline.prune(this.tick);
     this.#advanceRunnerMovement(previous);
-    this.#advanceRunnerActions(previous, guidedSlot);
+    this.#advanceRunnerActions(previous, guidedSlot, aimYaw);
     this.#resolveCombatTick(previous, guidedSlot !== undefined);
     for (const r of this.#runners) {
       if (r.respawn || actionLocked(r)) this.#timeline.cancelRelease(r.slot, this.tick);

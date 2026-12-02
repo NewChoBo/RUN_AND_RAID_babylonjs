@@ -1,6 +1,7 @@
 import { activeSlow } from '../combat/raid-control.ts';
 import { clamp, smoothstep } from '../../../shared/math.ts';
 import { aerialTravelFraction } from '../../pawn/aerial-dash.ts';
+import type { CombatTerrain } from '../../combat/combat-terrain.ts';
 import { RaidEffectKind } from '../combat/raid-effect-kind.ts';
 import { displaceRaidRunner, raidDisplacedPosition } from '../combat/displacement.ts';
 import type { ForcedMotion } from '../../combat/attack-rule.ts';
@@ -119,8 +120,19 @@ export function planRaidDash(
   point: RaidPoint,
   ticks: number,
   travel: { readonly aerialVolley?: true; readonly travelFrame?: 'formation' },
+  terrain?: CombatTerrain,
 ) {
   const { aerialVolley } = travel;
+  if (terrain) {
+    const end = terrain.bound(point);
+    return {
+      to: end,
+      end,
+      aerialVolley,
+      aerialRoadAnchored: undefined,
+      formationTarget: undefined,
+    };
+  }
   const roadAnchored = point.z < from.z;
   const aerialRoadAnchored = aerialVolley && roadAnchored ? (true as const) : undefined;
   const formationTarget = travel.travelFrame === 'formation' && !roadAnchored ? point : undefined;
@@ -161,6 +173,7 @@ function raidDashPositionAt(
   >,
   age: number,
   runLimitX: number,
+  terrain?: CombatTerrain,
 ): RaidPoint {
   const { from, to, ticks, formationTarget, aerialVolley, aerialRoadAnchored, airSteering } = dash;
   const end = formationTarget ?? to;
@@ -169,10 +182,12 @@ function raidDashPositionAt(
   if (airSteering && turn && age >= turn.age) {
     const travelled = airSteering.range * (t - aerialTravelFraction(turn.age));
     const point = raidPointAlongDirection(turn.from, turn.direction, travelled);
+    if (terrain) return terrain.bound(point);
     const roadTicks = turn.direction.dz < 0 ? age - turn.age : 0;
     return limitRaidPlacement(raidGroundPointAfter(point, roadTicks), 0, runLimitX);
   }
   const point = { x: from.x + (end.x - from.x) * t, z: from.z + (end.z - from.z) * t };
+  if (terrain) return terrain.bound(point);
   if (aerialVolley)
     return aerialRoadAnchored
       ? limitRaidPlacement(raidGroundPointAfter(point, age), 0, runLimitX)
@@ -256,7 +271,11 @@ export function applyRaidForcedMotion(r: Runner, attacker: RaidRunner, motion: F
 }
 
 /** Predict the next ground position, or sample an earlier pose within the active dash for its trail. */
-export function raidRunnerPositionAfter(r: RaidRunner, ticks: number): RaidPoint {
+export function raidRunnerPositionAfter(
+  r: RaidRunner,
+  ticks: number,
+  terrain?: CombatTerrain,
+): RaidPoint {
   // A runner locked in place keeps pace with the wagon, including during Full Moon's sweep.
   if (
     r.trainingDummy ||
@@ -268,17 +287,23 @@ export function raidRunnerPositionAfter(r: RaidRunner, ticks: number): RaidPoint
     return { x: r.x, z: r.z };
   const { runLimitX } = r;
   if (r.dash)
-    return raidDashPositionAt(r.dash, Math.min(r.dash.ticks, r.dash.elapsed + ticks), runLimitX);
+    return raidDashPositionAt(
+      r.dash,
+      Math.min(r.dash.ticks, r.dash.elapsed + ticks),
+      runLimitX,
+      terrain,
+    );
   if (r.leap) {
     const { from, to, elapsed } = r.leap;
     const age = Math.min(RAID_LEAP_TICKS, elapsed + ticks);
     const t = age / RAID_LEAP_TICKS;
-    const end = limitRaidPlacement(to, RAID_LEAP_TICKS, runLimitX);
+    const end = terrain ? terrain.bound(to) : limitRaidPlacement(to, RAID_LEAP_TICKS, runLimitX);
     const point = { x: from.x + (end.x - from.x) * t, z: from.z + (end.z - from.z) * t };
-    return raidGroundPointAfter(point, age);
+    return terrain ? point : raidGroundPointAfter(point, age);
   }
   // Keep steering intent through a stagger so held controls resume on recovery.
   const speed = (1 - (activeSlow(r)?.percent ?? 0) / 100) * (r.hasteTicks ? 1.2 : 1);
+  if (terrain) return terrain.move(r, r.yaw, r.side * ticks * speed);
   const movementBonus = (r.modifiers.moveSpeedPercent ?? 0) / 100;
   const seconds = r.respawn ? 0 : (ticks / RAID_HZ) * speed * (1 + movementBonus);
   const stride = RAID_STRAFE_SPEED * seconds;

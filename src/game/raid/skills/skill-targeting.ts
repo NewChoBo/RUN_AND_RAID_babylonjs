@@ -11,12 +11,14 @@ import {
 } from '../movement/runner-motion.ts';
 import type { RaidAim, RaidPoint, RaidTarget, Skill } from '../raid-view.ts';
 import type { CombatRead } from '../../heroes/hero-definition.ts';
+import type { CombatTerrain } from '../../combat/combat-terrain.ts';
 import type { ResolvedCast, SkillInfo } from '../../combat/skill-rule.ts';
 import { isDirectionalDash } from '../../combat/skill-rule.ts';
 import { skillAimKind, usesSteering } from '../../combat/skill-input.ts';
 import { raidDirectionFromYaw, raidPointAlongDirection } from '../movement/raid-movement-input.ts';
 
 export interface TargetRead extends CombatRead {
+  terrain?(): CombatTerrain | undefined;
   readonly rulesVersion: number;
   targetPoint(id: RaidTarget, from?: RaidPoint): RaidPoint | null;
   canTarget(id: RaidTarget): boolean;
@@ -34,6 +36,9 @@ export function resolveSkill(
   rawDirection?: RaidDirection,
 ) {
   const { kind, attack } = rule;
+  const terrain = combat.terrain?.();
+  const bound = (point: RaidPoint, ticks: number) =>
+    terrain ? terrain.bound(point) : limitRaidPlacement(point, ticks, combat.self.runLimitX);
   const steering = usesSteering(rule);
   const area = attackArea(attack);
   const { range, radius } = measureSkill(rule, combat, skill);
@@ -65,7 +70,9 @@ export function resolveSkill(
     kind === 'field' &&
     rule.placement === 'walkable' &&
     point &&
-    !raidCanStandAt(point, combat.self.runLimitX)
+    !(terrain
+      ? distance(point, terrain.bound(point)) <= 1e-9
+      : raidCanStandAt(point, combat.self.runLimitX))
   )
     status = 'invalidGround';
   else if (
@@ -114,14 +121,12 @@ export function resolveSkill(
         ? { kind: 'dash', ...move.plan(combat, resolved) }
         : {
             kind: 'blink',
-            point: limitRaidPlacement(move.plan(combat, resolved), 0, combat.self.runLimitX),
+            point: bound(move.plan(combat, resolved), 0),
           };
   }
   const movement = resolved?.movement;
   const landing =
-    kind === 'leap' && point && status === 'ready'
-      ? limitRaidPlacement(point, RAID_LEAP_TICKS, combat.self.runLimitX)
-      : undefined;
+    kind === 'leap' && point && status === 'ready' ? bound(point, RAID_LEAP_TICKS) : undefined;
   const preview: RaidAim = {
     kind: skillAimKind(rule),
     status,
@@ -132,18 +137,18 @@ export function resolveSkill(
     distance: metres,
     target,
     landing,
-    landingImpact: landing && raidGroundPointAfter(landing, RAID_LEAP_TICKS),
+    landingImpact: landing && (terrain ? landing : raidGroundPointAfter(landing, RAID_LEAP_TICKS)),
     flight: attack.kind === 'projectile' ? attack.flight : undefined,
     dash: isDirectionalDash(rule)
       ? {
           ticks: rule.travelTicks,
           aerialVolley: rule.aerialVolley,
-          end: end && planRaidDash(combat.self, end, rule.travelTicks, rule).end,
+          end: end && planRaidDash(combat.self, end, rule.travelTicks, rule, terrain).end,
         }
       : movement?.kind === 'dash'
         ? {
             ticks: movement.ticks,
-            end: planRaidDash(combat.self, movement.point, movement.ticks, {}).end,
+            end: planRaidDash(combat.self, movement.point, movement.ticks, {}, terrain).end,
           }
         : undefined,
     blinkEnd: movement?.kind === 'blink' ? movement.point : undefined,

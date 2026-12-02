@@ -17,6 +17,10 @@ interface PlacedField {
 /** The road moves under the runners. Each pulse samples its original tile and the current occupants. */
 export class RaidFields {
   #active: PlacedField[] = [];
+  readonly #groundPointAfter: typeof raidGroundPointAfter;
+  constructor(groundPointAfter = raidGroundPointAfter) {
+    this.#groundPointAfter = groundPointAfter;
+  }
   place(
     caster: number,
     skill: Skill,
@@ -43,7 +47,7 @@ export class RaidFields {
       const finalAge = intervalTicks * count;
       const combat = participants[field.caster]!;
       if (age > 0 && age <= finalAge && age % intervalTicks === 0 && !combat.self.respawn) {
-        const center = raidGroundPointAfter(field.origin, age);
+        const center = this.#groundPointAfter(field.origin, age);
         if (effect.kind === 'healAllies') {
           for (const { self: ally } of participants) {
             if (
