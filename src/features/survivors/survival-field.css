@@ -1,4 +1,12 @@
 .survival-field {
+  --gutter: max(10px, var(--safe-right));
+  --base: max(8px, var(--safe-bottom));
+  --disc: clamp(46px, 11.8dvh, 60px);
+  --jump-size: clamp(54px, calc(var(--disc) * 1.55), 108px);
+  --wheel-column: 90px;
+  --jump-inset: calc(var(--disc) * 3.23 + 8px);
+  --hud-top: max(8px, var(--safe-top));
+  --pad-height: clamp(72px, 34dvh, 152px);
   position: fixed;
   inset: 0;
   z-index: 1;
@@ -9,6 +17,7 @@
   width: 100%;
   height: 100%;
   touch-action: none;
+  cursor: crosshair;
 }
 .survival-field-toolbar {
   position: absolute;
@@ -28,8 +37,85 @@
   height: auto;
   aspect-ratio: 1;
 }
-@media (any-pointer: coarse) {
-  .survival-field-keys {
+.survival-field .survival-field-aim {
+  width: var(--jump-size);
+  left: auto;
+  right: var(--gutter);
+  bottom: var(--base);
+}
+.survival-cancel-aim {
+  position: absolute;
+  z-index: 2;
+  top: var(--hud-top);
+  right: var(--gutter);
+}
+.survival-aim-help {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  bottom: var(--base);
+  left: max(8px, var(--safe-left));
+  padding: 0.45em 0.7em;
+  pointer-events: none;
+}
+@media not (any-pointer: coarse) {
+  .survival-field .raid-aim-pad {
+    pointer-events: none;
+  }
+  .survival-field .raid-aim-readout > span:first-child {
     display: none;
+  }
+}
+.survival-field-actions .combat-skill-rack,
+.survival-field-jump {
+  position: absolute;
+  right: var(--gutter);
+  bottom: var(--base);
+}
+.survival-field-actions :is(kbd, small) {
+  font-size: 11px;
+}
+.survival-field-actions .combat-skill-button :is(kbd, small) {
+  position: absolute;
+  color: white;
+  text-shadow:
+    0 1px 2px #000,
+    0 1px 4px #000,
+    0 1px 6px #000;
+}
+.survival-field-actions .combat-skill-button kbd {
+  bottom: 2px;
+}
+.survival-field-actions .combat-skill-button small {
+  font-size: 17px;
+}
+@media (any-pointer: coarse) {
+  .survival-field-keys,
+  .survival-field-jump kbd {
+    display: none;
+  }
+  .survival-field-actions .combat-skill-button kbd {
+    font-size: 0;
+  }
+  .survival-field-actions .combat-skill-button kbd::after {
+    content: attr(data-touch-label);
+    font-size: 11px;
+  }
+  .survival-field-actions .survival-field-jump {
+    right: calc(var(--gutter) + var(--jump-inset));
+  }
+}
+@media (max-height: 350px) {
+  .survival-field {
+    --jump-size: clamp(54px, 12vw, 66px);
+    --jump-inset: calc(var(--wheel-column) + var(--disc) * 2 + 14px);
+  }
+}
+@media (max-width: 850px) {
+  .survival-field-toolbar {
+    flex-wrap: wrap;
+    max-width: calc(100% - 16px);
+    gap: 4px 8px;
+    font-size: 13px;
   }
 }
