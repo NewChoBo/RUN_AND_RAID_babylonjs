@@ -938,7 +938,7 @@ export class RaidMatch implements RaidView {
       this.#boss.step(this.tick, this.runners, raidRunnerHeight, this.#bossHit);
     if (previous && this.projectiles.length)
       this.#projectiles.step(
-        this.runners,
+        (slot) => this.#runners[slot]!.team,
         this.tick,
         (slot, target, skill, hit) => {
           const c = this.#contexts[slot]!;

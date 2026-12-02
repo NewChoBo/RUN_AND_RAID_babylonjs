@@ -43,7 +43,12 @@ test('equal-time sweeps prefer the objective while splash keeps slots and deploy
       [deployment],
       objective,
     );
-    projectiles.step(match.runners, 1, (_caster, target) => order.push(target), targets);
+    projectiles.step(
+      (slot) => match.runners[slot].team,
+      1,
+      (_caster, target) => order.push(target),
+      targets,
+    );
     assert.deepEqual(order, expected);
   }
 });
