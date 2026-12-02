@@ -16,7 +16,7 @@ export const scatter = {
 export const piercing = {
   pierceScale: 0.5,
   reach: 20,
-  speed: 21,
+  speed: 105,
   angles: [0],
   pierces: true,
   contact: standardContact,

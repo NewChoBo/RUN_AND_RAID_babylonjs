@@ -6,6 +6,7 @@ export function raidMovementFacing(runner: RaidRunner) {
 }
 
 export function raidActionTicks(a: RaidAction) {
+  if (a.recoveryUntil !== undefined) return a.recoveryUntil - a.tick;
   if (a.trackedTarget !== undefined && a.releaseTick !== undefined)
     return Math.max(24, a.releaseTick - a.tick + 1);
   if (a.hero === 'kaiken' && (a.skill === 0 || a.skill === 1))

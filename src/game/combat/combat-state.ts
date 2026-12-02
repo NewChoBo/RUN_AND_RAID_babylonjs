@@ -114,6 +114,7 @@ export interface CombatAction {
   readonly projectile?: true;
   readonly cancelledAt?: number;
   readonly releaseTick?: number;
+  readonly recoveryUntil?: number;
   readonly trackedTarget?: CombatTarget;
   /** Caster's position when a delayed area hit lands. */
   readonly impactOrigin?: Readonly<CombatPoint>;

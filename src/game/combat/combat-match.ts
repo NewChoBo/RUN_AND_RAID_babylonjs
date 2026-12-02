@@ -1,6 +1,7 @@
 import { advanceSkillCooldowns, startSkillCooldown } from './skill-cooldowns.ts';
 import type { CombatTerrain } from './combat-terrain.ts';
 import { CombatTick } from './combat-tick.ts';
+import { secondsToTicks } from '../session/tick-time.ts';
 import {
   attackTiming,
   attackFrameTicks,
@@ -574,8 +575,16 @@ export class CombatMatch {
               };
         const release = () => {
           const aim = track ? track() : direction;
-          if (aim) this.#projectiles.launch(r, skill, aim, attack, this.tickRate);
-          else cue.cancelledAt = this.tick;
+          if (!aim) {
+            cue.cancelledAt = this.tick;
+            return;
+          }
+          this.#projectiles.launch(r, skill, aim, attack, this.tickRate);
+          if (attack.basicRecoveryAfterReleaseSeconds) {
+            const recovery = secondsToTicks(attack.basicRecoveryAfterReleaseSeconds, this.tickRate);
+            r.basic = Math.max(r.basic, recovery);
+            cue.recoveryUntil = this.tick + recovery;
+          }
         };
         this.#timeline.scheduleRelease(
           cue,

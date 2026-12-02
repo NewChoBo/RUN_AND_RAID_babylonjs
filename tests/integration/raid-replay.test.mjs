@@ -115,7 +115,7 @@ test('Longshot R uses the replay version to validate and execute its cast', () =
 });
 
 test('Longshot R uses the release position in current rules and the recorded cast heading in version 68', () => {
-  for (const version of [68, RAID_REPLAY_VERSION]) {
+  for (const version of [68, 69, RAID_REPLAY_VERSION]) {
     const match = new RaidMatch(
       ['longshot', 'hammer', 'alice', 'jade'],
       undefined,
@@ -135,6 +135,8 @@ test('Longshot R uses the release position in current rules and the recorded cas
     while (match.tick < cast.releaseTick) match.step();
     const [arrow] = match.projectiles;
     assert.ok(arrow.x > 2);
+    assert.equal(arrow.metersPerTick * match.tickRate, version <= 69 ? 21 : 105);
+    assert.equal(cast.recoveryUntil !== undefined, version > 69);
     if (version === 68) assert.ok(Math.abs(arrow.dx) < 1e-9);
     else assert.ok(arrow.dx < -0.2);
     for (let i = 0; i < 16; i++) match.step();
