@@ -64,7 +64,7 @@ npm run build
 
 조작 기본값·허용 범위와 스킬·핑 드래그 판정은 [조작 설정](src/content/raid/battle/controls.ts)에서 조정합니다. 2대2 좌석 배치·픽 순서·제한 시간은 [매칭 설정](src/content/raid/session/match-format.ts)에 있습니다. 마차 번개의 격자·공격 주기·피해·기절은 [번개 판정 설정](src/content/raid/arena/boss-lightning.ts)에서, 번개 색·기둥 크기·잔광은 [번개 연출 설정](src/content/raid/arena/boss-lightning-art.ts)에서 조정합니다.
 
-경기 구현은 [기존 웹판의 3fcadc2](https://github.com/NewChoBo/oblivion-archive/tree/3fcadc2)에서 이식했습니다. 공용 경기 규칙은 `src/game/raid`, 콘텐츠 데이터는 `src/content/raid`, 공용 Babylon.js 전장과 모델 렌더링은 `src/platform/babylon/raid`에 있습니다.
+경기 구현은 [기존 웹판의 3fcadc2](https://github.com/NewChoBo/oblivion-archive/tree/3fcadc2)에서 이식했습니다. 공용 전투는 `src/game/combat/`에 둡니다. 레이드의 마차·보스·승패 규칙은 `src/game/raid/`에서 적용합니다.
 
 | 기능        | 경로                                 | 수정하는 내용                              |
 | ----------- | ------------------------------------ | ------------------------------------------ |
@@ -75,13 +75,13 @@ npm run build
 | 해머 전투   | `src/game/heroes/hammer/`            | 스킬 슬롯, 패시브, 전투 수치               |
 | 프로즈 전투 | `src/game/heroes/froze/`             | Q/W/E/R, 동상 패시브, 전투 수치            |
 
-영웅별 전투 규칙과 수치는 `src/game/heroes/<id>/`에 두며, 레이드는 참가 영웅의 구현을 지연 로드합니다. 공용 전투 판정은 `src/game/combat/`에 두고, 마차·보스와 경기 규칙은 `src/game/raid/`에서 적용합니다. 픽과 스킨 대응 데이터는 `src/content/raid/characters/<id>/`, 레이드 브라우저 연출은 `src/features/raid/characters/<id>/`에 있습니다. 공개 캐릭터 에셋은 `public/assets/raid/characters/<id>/`, 레이드 전장 리소스는 `public/assets/raid/arena/`에 있습니다. 에셋 제작은 `tools/assets/`, 공개 빌드와 이전 주소 호환 처리는 `tools/build/`가 담당합니다. [에셋 출처](docs/assets/ASSETS.md)
+영웅별 스킬과 패시브는 `src/game/heroes/<id>/`에 두며, 레이드는 참가 영웅의 구현을 지연 로드합니다. 외형과 스킨 대응 데이터는 `src/content/characters/`에 있습니다. 공용 모델·모션, FX, 전장 그래픽 처리는 각각 `src/platform/babylon/actors/`, `effects/`, `rendering/`에서 관리합니다. 공개 캐릭터 에셋은 `public/assets/raid/characters/<id>/`, 레이드 전장 리소스는 `public/assets/raid/arena/`에 있습니다. 에셋 제작은 `tools/assets/`, 공개 빌드와 이전 주소 호환 처리는 `tools/build/`가 담당합니다. [에셋 출처](docs/assets/ASSETS.md)
 
 `src/game/pawn/`은 위치·체력·상태 이상을 포함한 개체 상태와 점프·제트 물리를 제공합니다. 레이드에서는 주자별 점프 구현을 등록하고, 마차를 기준으로 한 이동 경계와 팀·슬롯을 적용합니다.
 
 상점 감상 화면은 `src/features/shop/`에 있습니다. 레이드 캐릭터·외형 데이터는 `src/features/raid/shop/raid-shop.ts`에서 주입하고, 픽 대기실 스타일은 `src/features/raid/lobby/draft-room.css`에서 관리합니다.
 
-새로 정리하는 주자는 프로즈처럼 `skills.ts`에서 Q/W/E/R에 스킬을 연결하고, 패시브 상태는 주자별 실행 객체에서 관리합니다. 피해·상태이상·시전은 `src/game/raid/`의 공용 계약을 사용합니다. 전투 설정인 `tuning.ts`와 연출 설정인 `fx-tuning.ts`를 독립적으로 조정할 수 있습니다. 프로즈 E의 피해 반경과 타격 주기는 전투 설정에, 칼 개수·높이·회전 반경·잔상 길이는 연출 설정에 있습니다.
+새로 정리하는 주자는 프로즈처럼 `skills.ts`에서 Q/W/E/R에 스킬을 연결하고, 패시브 상태는 주자별 실행 객체에서 관리합니다. 피해·상태이상·시전에는 공용 전투 계약을 사용합니다. 연출이 피해 영역을 표시할 때는 전투 이벤트의 범위와 발동 시점을 읽습니다. [공용 아키텍처](docs/architecture/SHARED.md)
 
 현재 전투 설정은 빌드에 포함됩니다. 기존 리플레이를 재생할 때는 기록된 경기 규칙 버전을 따릅니다. 나중에 전투 설정을 별도로 배포한다면 경기 시작 전에 버전을 고정하고, 그 버전이나 설정 스냅샷을 리플레이에 남겨야 합니다.
 
@@ -89,4 +89,6 @@ npm run build
 
 원본을 준비하면 [에셋 열람 화면](http://127.0.0.1:5198/#/assets)에서 캐릭터나 파일명으로 찾아 모델을 회전하고 변환 파일을 내려받을 수 있습니다.
 
-공개 플레이판 배포, Photon 연결 검증, 이어서 지킬 전투 규칙은 [전용 프로젝트 인계 가이드](docs/operations/HANDOFF.md)에 정리했습니다.
+## 공개판 배포
+
+GitHub Actions의 Pages 워크플로는 `main` 푸시와 수동 실행을 지원합니다. 공개판의 Photon Realtime App ID는 저장소 Actions 변수 `VITE_PHOTON_APP_ID`에서 읽습니다. 값을 바꾸면 워크플로를 다시 실행하고, 독립 브라우저 두 개로 코드 방 참가·경기 시작·이동과 스킬 동기화를 확인합니다. [Pages 워크플로](.github/workflows/pages.yml)

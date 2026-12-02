@@ -19,6 +19,6 @@
 
 ## 운영 · `operations/`
 
-- [전용 경기 서버](operations/DEDICATED-SERVER.md), [프로젝트 인계](operations/HANDOFF.md)
+- [공개판 배포](../README.md#공개판-배포), [전용 경기 서버](operations/DEDICATED-SERVER.md)
 
 문서에 삽입하는 이미지는 `images/`에 둔다. 구현 순서와 미완료 작업은 [작업 목록](../TODOS.md)에서 관리한다.
