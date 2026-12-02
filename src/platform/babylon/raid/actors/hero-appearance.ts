@@ -9,7 +9,7 @@ export const RAID_TEAM_RING_DIAMETER = 1.18;
 export const RAID_MODEL_SCALE = 1.6;
 export const RAID_RIG_SCALE = 0.8 * RAID_MODEL_SCALE;
 // Used only for bodies without an authored death clip.
-export const RAID_FALLBACK_FALL_SECONDS = 0.6;
+export const RAID_FALLBACK_DEATH_SECONDS = 0.6;
 
 export interface HeroAppearance {
   cape: string;

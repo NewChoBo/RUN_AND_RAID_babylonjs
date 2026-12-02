@@ -5,6 +5,7 @@ import {
   type Animation,
   type AnimationGroup,
 } from '@babylonjs/core';
+import { characterAnimationId } from '#content/raid/catalogs/character-assets.ts';
 
 type Track =
   | { rotation: true; animation: Animation; value: Quaternion; previous: Quaternion }
@@ -28,8 +29,10 @@ export class ModelMotion {
   private gaitLayered = false;
 
   constructor(groups: readonly AnimationGroup[], names: readonly string[], locomotion = 'run') {
-    for (const name of names) {
-      const group = groups.find((candidate) => candidate.name === name);
+    for (const name of new Set(names.map(characterAnimationId))) {
+      const group =
+        groups.find((candidate) => candidate.name === name) ??
+        groups.find((candidate) => characterAnimationId(candidate.name) === name);
       if (!group?.targetedAnimations.length || group.to <= group.from)
         throw Error('Missing model animation: ' + name);
       const tracks = group.targetedAnimations.map(({ target, animation }): Track => {

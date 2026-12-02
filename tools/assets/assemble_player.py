@@ -21,7 +21,7 @@ STANDARD = {
     "run": "run",
     "walk": "walk",
     "jump": "jump_loop",
-    "fall": "die",
+    "death": "die",
     "basic": "attack1",
     "pulse": "skill1start",
     "bolt": "skill2start",

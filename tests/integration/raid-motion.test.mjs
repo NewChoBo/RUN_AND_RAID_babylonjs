@@ -237,6 +237,15 @@ test('a take samples its authored time and clamps at its last key', (t) => {
   assert.equal(node.position.x, 3);
   motion.once('basic', 3, 1);
   assert.equal(node.position.x, 12);
+  group.name = 'fall';
+  for (const clipName of ['fall', 'death']) {
+    const death = new ModelMotion([group], [clipName]);
+    assert.equal(death.duration('death'), 2);
+    death.once('death', 0.5, 1);
+    assert.equal(node.position.x, 3);
+  }
+  group.name = 'death';
+  assert.equal(new ModelMotion([group], ['death']).duration('death'), 2);
   // Some archive models retain a single source take without designated gait names.
   group.name = 'Animation';
   const archive = new ModelMotion([group], ['Animation'], 'Animation');

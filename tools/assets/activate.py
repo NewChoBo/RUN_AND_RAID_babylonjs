@@ -6,7 +6,7 @@ import struct
 from pathlib import Path
 from library import PUBLIC, ROOT, digest, save_json, write_changed
 
-CLIPS = {"run", "walk", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"}
+CLIPS = {"run", "walk", "jump", "death", "basic", "pulse", "bolt", "field", "fury"}
 
 def fighter_materials(data):
     """Player body diffuse alpha stores a mask. All approved game outfits render opaque."""
@@ -45,6 +45,8 @@ def activate(hero, path):
     if any("uri" in entry for entry in model["buffers"]+model.get("images",[])):
         raise ValueError("Embed buffers and textures in the GLB")
     clips = {a.get("name"): a for a in model.get("animations", [])}
+    if "fall" in clips:
+        clips.setdefault("death", clips["fall"])
     if missing := CLIPS-clips.keys():
         raise ValueError("Missing clips: "+", ".join(sorted(missing)))
     for name in CLIPS:

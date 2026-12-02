@@ -8,7 +8,7 @@ import { createSwordAfterimage, type WeaponSwing } from '../effects/raid-sword-a
 import { heroKit } from '#game/raid/heroes/hero-id.ts';
 import {
   appearance,
-  RAID_FALLBACK_FALL_SECONDS,
+  RAID_FALLBACK_DEATH_SECONDS,
   RAID_MODEL_SCALE,
   RAID_RIG_SCALE,
   RAID_RUNNER_SCALE,
@@ -78,7 +78,7 @@ async function loadModel(scene: Scene, hero: RaidHero, rig: TransformNode, outfi
               'run',
               'walk',
               'jump',
-              'fall',
+              'death',
               'basic',
               ...clips,
               ...model.animationGroups.map((g) => g.name),
@@ -146,7 +146,7 @@ export function createRaidActor(
   placeholder.isPickable = false;
   hit.visibility = 0;
   let motion: ModelMotion | undefined;
-  let settledFall: ModelMotion | undefined;
+  let settledDeath: ModelMotion | undefined;
   let endingLeap: { clip: string; start: number } | undefined;
   let playback = new RaidActionPlayback();
   let bladeTrail: ReturnType<typeof createSwordAfterimage>;
@@ -301,7 +301,7 @@ export function createRaidActor(
   function hide() {
     sunShadows.setShadowMeshes(root);
     bladeTrail?.hide();
-    settledFall = undefined;
+    settledDeath = undefined;
     endingLeap = undefined;
     playback = new RaidActionPlayback();
     root.setEnabled(false);
@@ -332,9 +332,9 @@ export function createRaidActor(
       );
     }
     const corpse = raidCorpsePose(r, endingSeconds === undefined ? subtick : 0);
-    // On the stopped road the final tile stays fixed while the existing fall take settles.
+    // On the stopped road the final tile stays fixed while the death take settles.
     if (corpse && endingSeconds !== undefined) corpse.seconds += endingSeconds;
-    if (!corpse) settledFall = undefined;
+    if (!corpse) settledDeath = undefined;
     const concealed = r.team !== localTeam && (r.heroView.concealedUntil ?? 0) > tick;
     root.setEnabled(!concealed);
     hit.setEnabled(!r.respawn && !concealed);
@@ -370,8 +370,8 @@ export function createRaidActor(
     if (paintHp(vitals, r.team === localTeam)) texture.update();
     // Archive models without a death take and the loading capsule tip onto the road.
     body.rotation.x =
-      corpse && !motion?.has('fall')
-        ? (-Math.PI / 2) * Math.min(1, corpse.seconds / RAID_FALLBACK_FALL_SECONDS)
+      corpse && !motion?.has('death')
+        ? (-Math.PI / 2) * Math.min(1, corpse.seconds / RAID_FALLBACK_DEATH_SECONDS)
         : 0;
     rig.rotation.z = r.stunned ? 0 : 0.26 * Math.min(1, r.staggered / 4);
     if (!current) return;
@@ -384,19 +384,19 @@ export function createRaidActor(
     }
     if (corpse) {
       bladeTrail?.hide();
-      if (motion && corpse.seconds < motion.duration('fall')) {
-        settledFall = undefined;
-        motion.once('fall', corpse.seconds, dt);
-      } else if (motion && motion !== settledFall) {
+      if (motion && corpse.seconds < motion.duration('death')) {
+        settledDeath = undefined;
+        motion.once('death', corpse.seconds, dt);
+      } else if (motion && motion !== settledDeath) {
         // Keep the last pose on its road tile without sampling every bone until respawn.
-        motion.seek('fall', 1, 0, false);
-        settledFall = motion;
+        motion.seek('death', 1, 0, false);
+        settledDeath = motion;
       }
       return;
     }
     if (r.staggered && !r.stunned && !r.leap && !r.jumping) {
       bladeTrail?.hide();
-      motion?.seek('fall', 0.13, dt);
+      motion?.idle(0);
       return;
     }
     const active = raidActiveAction(actions, r.slot, now);

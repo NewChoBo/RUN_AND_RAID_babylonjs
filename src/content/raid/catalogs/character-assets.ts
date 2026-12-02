@@ -10,3 +10,6 @@ export const characterSkillIcon = (hero: string, index: number) =>
   characterAssetRoot(hero) + 'skill-icons/' + hero + index + '.png';
 export const characterFallbackModel = (hero: string) =>
   characterAssetRoot(hero) + 'models/fallback/' + hero + '.glb';
+
+/** Earlier GLBs exported the death take as `fall`. */
+export const characterAnimationId = (name: string) => (name === 'fall' ? 'death' : name);

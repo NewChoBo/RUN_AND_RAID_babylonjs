@@ -72,13 +72,15 @@ test('room occupancy and elapsed matchmaking time have localized labels', (t) =>
 test('animation IDs have localized labels and unknown clips retain their source names', (t) => {
   const previous = getLocale();
   t.after(() => setLocale(previous));
-  for (const [locale, run, shieldCharge] of [
-    ['ko', '달리기', '방패 돌진'],
-    ['en', 'Run', 'Shield charge'],
+  for (const [locale, run, shieldCharge, death] of [
+    ['ko', '달리기', '방패 돌진', '사망'],
+    ['en', 'Run', 'Shield charge', 'Death'],
   ]) {
     setLocale(locale);
     assert.equal(raidAnimationLabel('run'), run);
     assert.equal(raidAnimationLabel('shieldCharge'), shieldCharge);
+    assert.equal(raidAnimationLabel('death'), death);
+    assert.equal(raidAnimationLabel('fall'), death);
     assert.equal(raidAnimationLabel('custom_take'), 'custom_take');
   }
 });

@@ -1,12 +1,13 @@
 import { defineMessages } from './locale.ts';
 import { koRaidAnimationMessages } from './ko/raid-animation.ts';
+import { characterAnimationId } from '#content/raid/catalogs/character-assets.ts';
 
 const messages = {
   idle: 'Idle',
   run: 'Run',
   walk: 'Walk',
   jump: 'Jump',
-  fall: 'Fall',
+  death: 'Death',
   basic: 'Basic attack',
   pulse: 'Q skill',
   bolt: 'W skill',
@@ -29,5 +30,6 @@ const messages = {
 const animationText = defineMessages(messages, koRaidAnimationMessages);
 
 export function raidAnimationLabel(clipId: string) {
-  return Object.hasOwn(messages, clipId) ? animationText(clipId as keyof typeof messages) : clipId;
+  const name = characterAnimationId(clipId);
+  return Object.hasOwn(messages, name) ? animationText(name as keyof typeof messages) : clipId;
 }

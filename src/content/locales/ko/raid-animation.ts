@@ -3,7 +3,7 @@ export const koRaidAnimationMessages = {
   run: '달리기',
   walk: '걷기',
   jump: '점프',
-  fall: '낙하',
+  death: '사망',
   basic: '기본 공격',
   pulse: 'Q 스킬',
   bolt: 'W 스킬',
