@@ -1,6 +1,7 @@
 import { longshotSkills } from '../raid/characters/longshot/skills.ts';
 import { rollingShot } from '../raid/characters/longshot/tuning.ts';
 import { usesSteering } from '../combat/skill-input.ts';
+import { sweptEllipseContact } from '../combat/projectile-contact.ts';
 import { aerialTravelFraction } from '../pawn/aerial-dash.ts';
 import {
   moveSurvivor,
@@ -187,20 +188,22 @@ export class LongshotPractice {
     for (let i = this.shots.length - 1; i >= 0; i--) {
       const shot = this.shots[i]!;
       const travel = Math.min(shot.remaining, shot.speed * dt);
+      const dx = shot.direction.x * travel;
+      const dz = shot.direction.z * travel;
       const hits = this.targets
-        .map(({ point }, index) => {
-          const along =
-            (point.x - shot.point.x) * shot.direction.x +
-            (point.z - shot.point.z) * shot.direction.z;
-          const step = Math.max(0, Math.min(travel, along));
-          return {
-            index,
-            step,
-            miss: squaredDistance(offset(shot.point, shot.direction, step), point),
-          };
-        })
-        .filter(({ index, miss }) => miss <= 0.65 ** 2 && !shot.hit.has(index))
-        .sort((a, b) => a.step - b.step);
+        .map(({ point }, index) => ({
+          index,
+          time: sweptEllipseContact(
+            shot.point.x - point.x,
+            shot.point.z - point.z,
+            dx,
+            dz,
+            0.65,
+            0.65,
+          ),
+        }))
+        .filter(({ index, time }) => Number.isFinite(time) && !shot.hit.has(index))
+        .sort((a, b) => a.time - b.time);
       for (const { index } of hits) {
         this.hit(index, shot.damage);
         shot.hit.add(index);

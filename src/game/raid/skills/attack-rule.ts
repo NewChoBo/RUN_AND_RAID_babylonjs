@@ -1,31 +1,16 @@
-import type { CrowdControlEffect } from '../combat/raid-control.ts';
-import type { RaidEffectKind } from '../combat/raid-effect-kind.ts';
+import type { FieldPulse, HitRule, ProjectileAttack } from '../../combat/attack-rule.ts';
 import type { AttackArea, CircleArea } from './attack-area.ts';
-import type { RaidPoint } from '../raid-view.ts';
 
-export type RaidForcedMotion =
-  | { readonly kind: typeof RaidEffectKind.KnockUp; readonly ticks: number }
-  | {
-      readonly kind: typeof RaidEffectKind.Push;
-      readonly origin?: RaidPoint;
-      readonly distance?: number;
-    }
-  | {
-      readonly kind: typeof RaidEffectKind.Pull;
-      readonly origin?: RaidPoint;
-      readonly stopDistance?: number;
-    };
+export type {
+  FieldEffect,
+  FieldPulse,
+  ForcedMotion as RaidForcedMotion,
+  HitRule,
+  ProjectileAttack,
+  ProjectileContact,
+  ProjectileProfile,
+} from '../../combat/attack-rule.ts';
 
-/** Resolve base damage against the attacker's power at impact, then apply the defender's rules. */
-export interface HitRule {
-  readonly powerScale: number;
-  readonly effectStage?: 'periodic';
-  /** Ongoing pulses or automatic rounds use a quieter contact cue. */
-  readonly recurring?: true;
-  readonly control?: readonly CrowdControlEffect[];
-  readonly forcedMotion?: RaidForcedMotion;
-  readonly piercesShield?: true;
-}
 export interface AreaHit {
   readonly area: AttackArea;
   readonly hit: HitRule;
@@ -52,31 +37,6 @@ export interface AreaAttack<T extends AreaTrigger = AreaTrigger> extends AreaHit
   readonly kind: 'area';
   readonly on: T;
 }
-// Ellipse axes are in metres, in the frame of the moving projectile. A height limit is inclusive.
-export interface ProjectileContact {
-  readonly halfWidth: number;
-  readonly halfDepth: number;
-  readonly maxHeight?: number;
-}
-export interface ProjectileProfile {
-  readonly reach: number;
-  readonly speed: number;
-  readonly angles: readonly number[];
-  /** Dense volleys display the envelope between the outermost flight angles. */
-  readonly guide?: 'sector';
-  readonly hitPerArrow?: boolean;
-  readonly repeatHitScale?: number;
-  readonly pierceScale?: number;
-  readonly pierces: boolean;
-  readonly contact: ProjectileContact;
-}
-export interface ProjectileAttack {
-  readonly kind: 'projectile';
-  readonly splashRadius?: number;
-  readonly windupTicks?: number;
-  readonly flight: ProjectileProfile;
-  readonly hit: HitRule;
-}
 /** A designated target is locked at cast time. Other bodies cannot intercept this shot. */
 export interface HomingAttack {
   readonly kind: 'homing';
@@ -84,15 +44,6 @@ export interface HomingAttack {
   readonly hit: HitRule;
   readonly splash?: AreaHit;
   readonly windupTicks?: number;
-}
-export type FieldEffect =
-  | { readonly kind: 'damageEnemies'; readonly hit: HitRule; readonly pullToCenter?: true }
-  | { readonly kind: 'controlEnemies'; readonly control: readonly CrowdControlEffect[] }
-  | { readonly kind: 'healAllies'; readonly powerScale: number };
-export interface FieldPulse {
-  readonly intervalTicks: number;
-  readonly count: number;
-  readonly effect: FieldEffect;
 }
 export interface FieldAttack {
   readonly kind: 'field';

@@ -5,15 +5,10 @@ import type { RaidDeployable, RaidDamageTarget } from '../raid-deployables.ts';
 import { standardContact } from '#content/raid/balance/projectile-contact.ts';
 import { wagonContact, wagonProjectileContact } from '../../arena/wagon.ts';
 import { distance } from '../../raid-rules.ts';
+import { sweptEllipseContact, type ShotDirection } from '../../../combat/projectile-contact.ts';
 
-export interface RaidDirection {
-  dx: number;
-  dz: number;
-}
-export function unitDirection(dx: number, dz: number): RaidDirection | null {
-  const length = Math.hypot(dx, dz);
-  return Number.isFinite(length) && length > 0.000001 ? { dx: dx / length, dz: dz / length } : null;
-}
+export { unitDirection } from '../../../combat/projectile-contact.ts';
+export type RaidDirection = ShotDirection;
 
 interface Projectile extends RaidPoint, RaidDirection {
   readonly caster: number;
@@ -27,22 +22,6 @@ interface Projectile extends RaidPoint, RaidDirection {
   readonly volleyTargets?: Set<RaidDamageTarget>;
 }
 export type RaidProjectile = Readonly<Omit<Projectile, 'hit' | 'volleyTargets'>>;
-
-// Entry time in [0, 1] into a moving ellipse, measured along this tick's shot segment.
-function contact(x: number, z: number, dx: number, dz: number, rx: number, rz: number) {
-  x /= rx;
-  z /= rz;
-  dx /= rx;
-  dz /= rz;
-  const c = x * x + z * z - 1;
-  if (c <= 0) return 0;
-  const a = dx * dx + dz * dz,
-    b = x * dx + z * dz;
-  const discriminant = b * b - a * c;
-  if (a === 0 || b >= 0 || discriminant < 0) return Infinity;
-  const t = c / (-b + Math.sqrt(discriminant));
-  return t <= 1 ? t : Infinity;
-}
 
 /** Fixed directions and reach in wagon-relative metres. Only contact during flight deals damage. */
 export class RaidProjectiles {
@@ -122,7 +101,7 @@ export class RaidProjectiles {
           z = p.z - old.z;
         const vx = dx - (r.x - old.x),
           vz = dz - (r.z - old.z);
-        const t = contact(
+        const t = sweptEllipseContact(
           x * p.dz - z * p.dx,
           x * p.dx + z * p.dz,
           vx * p.dz - vz * p.dx,
@@ -142,7 +121,7 @@ export class RaidProjectiles {
         const x = p.x - deployable.x,
           z = p.z - deployable.z;
         const { contactRadius } = deployable.vitals;
-        const t = contact(
+        const t = sweptEllipseContact(
           x * p.dz - z * p.dx,
           x * p.dx + z * p.dz,
           0,
