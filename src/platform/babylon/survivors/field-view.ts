@@ -25,6 +25,10 @@ import { rollingShot } from '#game/raid/characters/longshot/tuning.ts';
 import { longshotSkills } from '#game/raid/characters/longshot/skills.ts';
 import { createRaidAimGuide } from '../../../features/raid/aim/raid-aim-guide.ts';
 import { pickRaidGroundAim } from '../../../features/raid/aim/raid-ground-aim.ts';
+import {
+  nearestRaidTarget,
+  type RaidTargetBody,
+} from '../../../features/raid/aim/raid-target-pick.ts';
 import { PRACTICE_RAIN_RADIUS, type LongshotPractice } from '#game/survivors/longshot-practice.ts';
 import { createArrow } from '../effects/arrow.ts';
 import { createArrowRain } from '../effects/arrow-rain.ts';
@@ -170,6 +174,7 @@ export async function createSurvivalView(canvas: HTMLCanvasElement, signal: Abor
     rain.material = rainMaterial;
     rain.setEnabled(false);
     const targets: Mesh[] = [];
+    const targetBodies: RaidTargetBody[] = [];
     const shots = new Map<number, Mesh>();
     const arrowSource = createArrow(scene);
     const arrowRain = createArrowRain(scene);
@@ -249,6 +254,7 @@ export async function createSurvivalView(canvas: HTMLCanvasElement, signal: Abor
           face.position.set(point.x, 1.3, point.z);
           face.scaling.z = 0.42;
           targets[index] = face;
+          targetBodies.push({ target: index, meshes: [face] });
         }
         face.material = practice.tick - hitTick < 6 ? hit : bullseye;
       });
@@ -305,6 +311,20 @@ export async function createSurvivalView(canvas: HTMLCanvasElement, signal: Abor
       fieldDirection,
       aimAt,
       showAim,
+      pickTarget: (
+        cursor: { clientX: number; clientY: number },
+        radius: number,
+        eligible: (index: number) => boolean,
+      ) =>
+        nearestRaidTarget(
+          scene,
+          targetBodies,
+          canvas.getBoundingClientRect(),
+          cursor,
+          radius,
+          (index) => typeof index === 'number' && eligible(index),
+          undefined,
+        ),
       placement: (
         cursor: { clientX: number; clientY: number },
         caster: SurvivalPosition,

@@ -1,5 +1,6 @@
 import { stats, rollingShot } from './tuning.ts';
 import { longshotSkills } from './skills.ts';
+import { LONGSHOT_TARGETED_SHOT_VERSION } from '../../raid-version.ts';
 import { raidGroundPointAfter } from '../../movement/runner-motion.ts';
 import {
   defineHero,
@@ -38,4 +39,7 @@ class RollingShot {
     return hit.skill === 1 && hit.target === 'wagon' ? Math.round(hit.amount / 2) : hit.amount;
   }
 }
-export const longshot = defineHero(stats, () => new RollingShot(), longshotSkills);
+export const longshot = defineHero(stats, () => new RollingShot(), longshotSkills, undefined, {
+  before: LONGSHOT_TARGETED_SHOT_VERSION,
+  skills: { 3: { kind: 'direction', attack: longshotSkills.r.attack } },
+});

@@ -85,7 +85,7 @@ export class RaidActionTimeline {
     const r = combat.self;
     const tick = combat.tick();
     const target = this.#runners.find((other) => other === point);
-    const rule = skill === 'basic' ? undefined : raidSkill(r.hero, skill);
+    const rule = skill === 'basic' ? undefined : raidSkill(r.hero, skill, combat.rulesVersion);
     const attack = rule?.attack;
     const fieldDelay = attack?.kind === 'field' ? fieldHitDelay(attack, combat.rulesVersion) : 0;
     const castArea = attack?.kind === 'area' && attack.on === 'cast';

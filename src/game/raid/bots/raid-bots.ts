@@ -107,7 +107,15 @@ function pillarEscapeX(
 
 type RaidBotWorld = Pick<
   RaidMatch,
-  'runners' | 'damage' | 'tick' | 'hazard' | 'calls' | 'canTarget' | 'canShield' | 'skillRange'
+  | 'rulesVersion'
+  | 'runners'
+  | 'damage'
+  | 'tick'
+  | 'hazard'
+  | 'calls'
+  | 'canTarget'
+  | 'canShield'
+  | 'skillRange'
 >;
 export type RaidBotController = (view: RaidBotWorld) => void;
 
@@ -190,7 +198,7 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
   )
     return;
   const point = target ?? wagonContact(r, view.tick);
-  const openingSkill = raidSkill(r.hero, 0);
+  const openingSkill = raidSkill(r.hero, 0, view.rulesVersion);
   const opener = openingSkill.kind;
   const needsHealing =
     opener === 'ward' &&
@@ -199,7 +207,7 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
   const distance = Math.hypot(point.x - r.x, point.z - r.z);
   // The marker is a road tile. Lead the moving formation by the road travel during the jump.
   const leapTarget = target ?? wagonContact(r, view.tick + RAID_LEAP_TICKS);
-  const leap = raidSkill(r.hero, 1);
+  const leap = raidSkill(r.hero, 1, view.rulesVersion);
   const leapRange = view.skillRange(r.slot, 1);
   const leapAim = aimWithinRange(
     r,
@@ -221,9 +229,9 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
   const supportSkill =
     wounded &&
     ([1, 2] as const).find((slot) => {
-      const rule = raidSkill(r.hero, slot);
+      const rule = raidSkill(r.hero, slot, view.rulesVersion);
       return (
-        canUseRaidSkill(r, slot) &&
+        canUseRaidSkill(r, slot, view.rulesVersion) &&
         rule.kind === 'target' &&
         (rule.allyEffect === 'heal' ||
           (rule.allyEffect === 'barrier' &&
@@ -236,7 +244,7 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
     send(r.slot, 'cast', { skill: supportSkill, target: wounded.slot });
     return;
   }
-  const ultimate = raidSkill(r.hero, 3).attack;
+  const ultimate = raidSkill(r.hero, 3, view.rulesVersion).attack;
   const windup = ultimate.kind === 'projectile' && ultimate.windupTicks;
   const unsafeCharge = windup && (needsEvasion || arrival <= windup);
   const plan = policy?.({
@@ -253,27 +261,28 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
     canShield: (ally) => view.canShield(r.slot, ally),
   });
   const eligible = (skill: Skill, fallback = true) => plan?.skills?.[skill]?.eligible ?? fallback;
-  const ready = (skill: Skill) => eligible(skill) && canUseRaidSkill(r, skill);
+  const ready = (skill: Skill) => eligible(skill) && canUseRaidSkill(r, skill, view.rulesVersion);
   const preferred = plan?.prefer?.find(ready);
   if (!unsafeCharge && ready(3)) skill = 3;
   else if (canLeap && distance > r.stats.radius && ready(1)) skill = 1;
   else if (preferred !== undefined) skill = preferred;
   else if (
     eligible(0, opener === 'ward' ? needsHealing : distance <= pulse.range) &&
-    canUseRaidSkill(r, 0)
+    canUseRaidSkill(r, 0, view.rulesVersion)
   )
     skill = 0;
   else if ((leap.kind !== 'leap' || canLeap) && ready(1)) skill = 1;
   else if (
     eligible(2) &&
     inSlamRange &&
-    (canUseRaidSkill(r, 2) || (raidSkill(r.hero, 2).requiresJump && !r.cooldowns[2]))
+    (canUseRaidSkill(r, 2, view.rulesVersion) ||
+      (raidSkill(r.hero, 2, view.rulesVersion).requiresJump && !r.cooldowns[2]))
   )
     skill = 2;
   else return;
-  const rule = raidSkill(r.hero, skill);
+  const rule = raidSkill(r.hero, skill, view.rulesVersion);
   if (rule.requiresJump && !r.jumping) send(r.slot, 'jump');
-  const kind = raidAimKind(r.hero, skill);
+  const kind = raidAimKind(r.hero, skill, view.rulesVersion);
   const intent = plan?.skills?.[skill]?.aim;
   if (kind === 'leap') send(r.slot, 'cast', { skill, ...leapAim });
   else if (kind === 'field') {
@@ -306,7 +315,7 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
       send(r.slot, 'cast', { skill });
     }
   } else if (kind === 'direction') {
-    const attack = raidSkill(r.hero, skill).attack;
+    const attack = raidSkill(r.hero, skill, view.rulesVersion).attack;
     let origin: RaidPoint = r,
       aim: RaidPoint = target ?? carriage;
     if (attack.kind === 'projectile' && attack.windupTicks) {

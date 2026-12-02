@@ -51,7 +51,7 @@ import {
 import {
   raidHeroDefinition,
   raidBasicReach,
-  raidRunnerAimKind,
+  raidAimKind,
   raidReducedCooldown,
   canUseRaidSkill,
   raidSkill,
@@ -331,7 +331,7 @@ export class RaidMatch implements RaidView {
   canAimGround(slot: number, point: RaidPoint, skill: Skill = 2) {
     const r = this.#active(slot);
     if (!r) return false;
-    const kind = raidSkill(r.hero, skill).kind;
+    const kind = raidSkill(r.hero, skill, this.rulesVersion).kind;
     return (
       (kind === 'field' || kind === 'leap') &&
       distance(r, point) <= this.skillRange(slot, skill).range
@@ -522,15 +522,15 @@ export class RaidMatch implements RaidView {
   }
   skillRange(slot: number, skill: Skill) {
     const combat = this.#contexts[slot]!;
-    return measureSkill(raidSkill(combat.self.hero, skill), combat, skill);
+    return measureSkill(raidSkill(combat.self.hero, skill, this.rulesVersion), combat, skill);
   }
   previewSkill(slot: number, skill: Skill, ground: RaidPoint | null, target?: RaidTarget): RaidAim {
     const c = this.#contexts[slot]!;
     return resolveSkill(
       c,
-      raidSkill(c.self.hero, skill),
+      raidSkill(c.self.hero, skill, this.rulesVersion),
       skill,
-      !!this.#active(slot) && canUseRaidSkill(c.self, skill),
+      !!this.#active(slot) && canUseRaidSkill(c.self, skill, this.rulesVersion),
       ground,
       target,
     ).preview;
@@ -551,10 +551,10 @@ export class RaidMatch implements RaidView {
   }
   #repeatInput(slot: number, skill: Skill) {
     const c = this.#contexts[slot];
-    if (!c || raidRunnerAimKind(c.self, skill) === 'pulse') return undefined;
+    if (!c || raidAimKind(c.self.hero, skill, this.rulesVersion) === 'pulse') return undefined;
     return this.#lastAim[slot]!.input(
       c,
-      raidSkill(c.self.hero, skill),
+      raidSkill(c.self.hero, skill, this.rulesVersion),
       this.skillRange(slot, skill).range,
     );
   }
@@ -562,7 +562,7 @@ export class RaidMatch implements RaidView {
     const aim = this.#repeatInput(slot, skill);
     if (aim === undefined) return null;
     const r = this.#runners[slot]!;
-    const input = castInput(raidSkill(r.hero, skill), r, aim)!;
+    const input = castInput(raidSkill(r.hero, skill, this.rulesVersion), r, aim)!;
     return this.previewSkill(slot, skill, input.point, input.target);
   }
   repeatCast(slot: number, skill: Skill) {
@@ -592,7 +592,7 @@ export class RaidMatch implements RaidView {
   #startDash(r: Runner, skill: Skill, point: RaidPoint, ticks: number, options?: DashOptions) {
     // A contact can be a live runner. Keep the endpoint in the road frame at release.
     const desired = { x: point.x, z: point.z };
-    const rule = raidSkill(r.hero, skill);
+    const rule = raidSkill(r.hero, skill, this.rulesVersion);
     const directionalDash = isDirectionalDash(rule) ? rule : undefined;
     const { to, aerialVolley, aerialRoadAnchored, formationTarget } = planRaidDash(
       r,
@@ -641,8 +641,9 @@ export class RaidMatch implements RaidView {
   }
   cast(slot: number, skill: Skill, aim?: RaidPoint | RaidTarget | RaidDirection) {
     const r = this.#active(slot);
-    if (!r || ![0, 1, 2, 3].includes(skill) || !canUseRaidSkill(r, skill)) return false;
-    const rule = raidSkill(r.hero, skill);
+    if (!r || ![0, 1, 2, 3].includes(skill) || !canUseRaidSkill(r, skill, this.rulesVersion))
+      return false;
+    const rule = raidSkill(r.hero, skill, this.rulesVersion);
     const input = castInput(rule, r, aim);
     if (!input) return false;
     if (r.spin?.cancelCue) {
@@ -696,7 +697,7 @@ export class RaidMatch implements RaidView {
     triggerAttack(
       this.#contexts[r.slot]!,
       skill,
-      raidSkill(r.hero, skill).attack,
+      raidSkill(r.hero, skill, this.rulesVersion).attack,
       event,
       center,
       target,
@@ -710,7 +711,7 @@ export class RaidMatch implements RaidView {
       const cue = this.#timeline.actions.find((action) => action.id === dash.landingCueId);
       if (cue) {
         cue.motionImpact = { point: center, tick: this.tick, height: raidRunnerHeight(r) };
-        const area = attackArea(raidSkill(r.hero, dash.skill).attack);
+        const area = attackArea(raidSkill(r.hero, dash.skill, this.rulesVersion).attack);
         if (area) cue.footprint = { radius: areaRadius(area, this.#contexts[r.slot]!) };
       }
     }
@@ -826,7 +827,7 @@ export class RaidMatch implements RaidView {
       if (r.dash) {
         const dash = r.dash;
         if (dash.struck && previous) {
-          const attack = raidSkill(r.hero, dash.skill).attack;
+          const attack = raidSkill(r.hero, dash.skill, this.rulesVersion).attack;
           if (attack.kind === 'dashPath')
             strikeAlongDash(this.#contexts[r.slot]!, dash.skill, attack, dash.struck, previous);
         }

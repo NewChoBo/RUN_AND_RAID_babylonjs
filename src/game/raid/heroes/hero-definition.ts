@@ -163,6 +163,7 @@ export interface RaidHeroRuntime {
 export interface RaidHeroDefinition {
   readonly stats: HeroStats;
   readonly skills: Slots<SkillInfo>;
+  skillForVersion?(skill: Skill, version: number): SkillInfo;
   basicReach(runner: RaidRunner, tick: number): number;
   create(): RaidHeroRuntime;
 }
@@ -172,17 +173,22 @@ export function defineHero<S extends HeroEvents>(
   create: () => S,
   skills: Slots<HeroSkill<NoInfer<S>>> | NamedSlots<HeroSkill<NoInfer<S>>>,
   basicReach: RaidHeroDefinition['basicReach'] = () => stats.reach,
+  legacy?: { before: number; skills: Partial<Record<Skill, HeroSkill<NoInfer<S>>>> },
 ): RaidHeroDefinition {
   const slots = 'q' in skills ? ([skills.q, skills.w, skills.e, skills.r] as const) : skills;
+  const skillForVersion = (skill: Skill, version: number) =>
+    (legacy && version < legacy.before ? legacy.skills[skill] : undefined) ?? slots[skill];
   return {
     stats,
     skills: slots,
+    skillForVersion,
     basicReach,
     create() {
       const events = create();
       return {
         events,
-        cast: (combat, cast) => applySkill(slots[cast.skill], combat, cast, events),
+        cast: (combat, cast) =>
+          applySkill(skillForVersion(cast.skill, combat.rulesVersion), combat, cast, events),
       };
     },
   };

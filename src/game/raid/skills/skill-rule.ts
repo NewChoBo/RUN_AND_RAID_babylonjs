@@ -58,7 +58,7 @@ export interface TargetBlink {
 
 interface TargetSkill extends RangedSkill<
   'target',
-  DirectAttack | DashStrike | HomingAttack | NonAttacking
+  DirectAttack | DashStrike | HomingAttack | ProjectileAttack | NonAttacking
 > {
   readonly movement?: TargetDash | TargetBlink;
 }

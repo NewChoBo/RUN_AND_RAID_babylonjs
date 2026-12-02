@@ -48,10 +48,10 @@ export function resolveSkill(
   let status: RaidAim['status'] = 'ready';
   const direction = steering
     ? raidDirectionFromYaw(combat.self.yaw)
-    : kind === 'direction' && point
+    : point && (kind === 'direction' || (kind === 'target' && attack.kind === 'projectile'))
       ? unitDirection(
-          rawDirection?.dx ?? point.x - combat.self.x,
-          rawDirection?.dz ?? point.z - combat.self.z,
+          (kind === 'direction' ? rawDirection?.dx : undefined) ?? point.x - combat.self.x,
+          (kind === 'direction' ? rawDirection?.dz : undefined) ?? point.z - combat.self.z,
         )
       : null;
   if (!available) status = 'unavailable';
@@ -70,6 +70,7 @@ export function resolveSkill(
   else if (
     kind === 'target' &&
     (target === undefined ||
+      (attack.kind === 'projectile' && !direction) ||
       (!combat.canTarget(target) &&
         !(
           rule.allowAlly &&

@@ -26,6 +26,7 @@ export interface PracticeInput {
   auto: boolean;
   shoot: boolean;
   skill?: SurvivalSkill;
+  skillTarget?: number;
 }
 
 interface Shot {
@@ -75,6 +76,12 @@ export class LongshotPractice {
   roll?: { direction: SurvivalPosition; tick: number; startHeight: number };
   #nextShot = 0;
 
+  canTarget(index: number, range: number) {
+    const point = this.targets[index]?.point;
+    const distance = point && squaredDistance(this.position, point);
+    return distance !== undefined && distance > 0 && distance <= range ** 2;
+  }
+
   step(input: PracticeInput) {
     this.tick++;
     const nearest = this.targets.reduce((closest, target) =>
@@ -82,11 +89,23 @@ export class LongshotPractice {
         ? target
         : closest,
     );
-    const target = input.target ?? nearest.point;
-    const aim = input.aim ?? { x: target.x - this.position.x, z: target.z - this.position.z };
+    const rule = input.skill && longshotSkills[input.skill];
+    const targeting = rule && rule.kind === 'target';
+    const designated =
+      targeting && input.skillTarget !== undefined
+        ? this.targets[input.skillTarget]?.point
+        : undefined;
+    const target = designated ?? input.target ?? nearest.point;
+    const aim = (!targeting ? input.aim : undefined) ?? {
+      x: target.x - this.position.x,
+      z: target.z - this.position.z,
+    };
     const aimSize = Math.hypot(aim.x, aim.z);
     const direction = aimSize > 0 ? { x: aim.x / aimSize, z: aim.z / aimSize } : this.facing;
-    if (input.skill && this.tick >= this.cooldown[input.skill]) {
+    const validCast =
+      !targeting ||
+      (input.skillTarget !== undefined && this.canTarget(input.skillTarget, rule.range));
+    if (input.skill && validCast && this.tick >= this.cooldown[input.skill]) {
       this.cast(input.skill, direction, input.target);
     } else if (
       this.tick >= this.cooldown.basic &&

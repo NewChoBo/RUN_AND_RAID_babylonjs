@@ -8,6 +8,7 @@ import type { RaidHeroDefinition, HeroStats } from './hero-definition.ts';
 import { heroKit, type HeroKit, type RaidHero } from './hero-id.ts';
 import type { Skill, RaidRunner } from '../raid-view.ts';
 import { usesSteering } from '../skills/skill-rule.ts';
+import { RAID_RULES_VERSION } from '../raid-version.ts';
 const kitLoaders: { [K in HeroKit]: () => Promise<Record<K, RaidHeroDefinition>> } = {
   hammer: () => import('../characters/hammer/hammer.ts'),
   abyss: () => import('../characters/abyss/abyss.ts'),
@@ -59,7 +60,10 @@ export function raidHeroDefinition(hero: RaidHero): RaidHeroDefinition {
   return definition;
 }
 
-export const raidSkill = (hero: RaidHero, skill: Skill) => raidHeroDefinition(hero).skills[skill];
+export function raidSkill(hero: RaidHero, skill: Skill, version = RAID_RULES_VERSION) {
+  const definition = raidHeroDefinition(hero);
+  return definition.skillForVersion?.(skill, version) ?? definition.skills[skill];
+}
 export function raidBattleStats(hero: RaidHero, modifiers: RaidEquipmentModifiers): HeroStats {
   const base = raidHeroDefinition(hero).stats;
   return {
@@ -75,8 +79,8 @@ export const raidSkillCooldown = (hero: RaidHero, skill: Skill, loadout?: RaidBa
 export { raidReducedCooldown } from '#content/raid/balance/skill-cooldowns.ts';
 export const raidBasicReach = (runner: RaidRunner, tick: number) =>
   raidHeroDefinition(runner.hero).basicReach(runner, tick);
-export function raidAimKind(hero: RaidHero, skill: Skill) {
-  const rule = raidSkill(hero, skill);
+export function raidAimKind(hero: RaidHero, skill: Skill, version = RAID_RULES_VERSION) {
+  const rule = raidSkill(hero, skill, version);
   return usesSteering(rule) ? 'pulse' : rule.kind;
 }
 export function raidProjectileProfile(hero: RaidHero, skill: Skill) {
@@ -88,11 +92,11 @@ export const raidRunnerAimKind = (runner: RaidRunner, skill: Skill) =>
 export const isRaidLeap = (hero: RaidHero, skill: Skill) => raidAimKind(hero, skill) === 'leap';
 export const isRaidSpinCancel = (runner: RaidRunner, skill: Skill) =>
   runner.spin?.skill === skill && !!runner.spin.cancelCue;
-export function canUseRaidSkill(runner: RaidRunner, skill: Skill) {
+export function canUseRaidSkill(runner: RaidRunner, skill: Skill, version = RAID_RULES_VERSION) {
   if (runner.respawn || runner.silenced || runner.taunt || actionLocked(runner) || runner.leap)
     return false;
   if (runner.spin) return isRaidSpinCancel(runner, skill);
-  const rule = raidSkill(runner.hero, skill);
+  const rule = raidSkill(runner.hero, skill, version);
   if (runner.dash)
     return runner.dash.skill === skill && rule.kind === 'pulse' && !!rule.recastDuringDash;
   return (

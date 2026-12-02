@@ -64,7 +64,9 @@ export function applySkill<S>(
         return cooldown;
       }
       const attack = rule.attack;
-      if (attack.kind === 'homing') combat.fireAt(cast.skill, cast.target, cast.point, attack);
+      if (attack.kind === 'projectile' && cast.direction)
+        combat.fire(cast.skill, cast.direction, attack);
+      else if (attack.kind === 'homing') combat.fireAt(cast.skill, cast.target, cast.point, attack);
       else if (attack.kind === 'direct' && attack.on === 'cast') {
         combat.strike(cast.target, attack.hit, cast.skill, true);
         if (attack.splash) {

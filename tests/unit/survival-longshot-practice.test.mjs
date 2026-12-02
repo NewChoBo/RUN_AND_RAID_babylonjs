@@ -28,6 +28,8 @@ test('skills cast manually with individual cooldowns and piercing hits both targ
   practice.step({ ...idle, skill: 'q', aim: forward });
   assert.equal(practice.shots.length, 7);
   practice.step({ ...idle, skill: 'r', aim: forward });
+  assert.equal(practice.cooldown.r, 0);
+  practice.step({ ...idle, skill: 'r', skillTarget: 1 });
   advance(practice, 28);
   assert.ok(practice.targets[0].damage >= 56);
   assert.equal(practice.targets[1].damage, 56);

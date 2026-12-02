@@ -1,8 +1,13 @@
 import { slow } from '../../combat/raid-control.ts';
 import { RAID_HZ } from '../../raid-rules.ts';
 import { field, projectile } from '../../skills/skill-effects.ts';
-import type { AerialVolleySkill, GroundSkill, ProjectileSkill } from '../../skills/skill-rule.ts';
-import type { FieldAttack } from '../../skills/attack-rule.ts';
+import type {
+  AerialVolleySkill,
+  EnemyTargetSkill,
+  GroundSkill,
+  ProjectileSkill,
+} from '../../skills/skill-rule.ts';
+import type { FieldAttack, ProjectileAttack } from '../../skills/attack-rule.ts';
 import { arrowRain, piercing, piercingHit, rollingShot, scatter, scatterHit } from './tuning.ts';
 
 const arrowRainHit = {
@@ -36,10 +41,14 @@ export const longshotSkills = {
     airSteering: true,
     attack: { kind: 'none', area: { kind: 'circle', radius: rollingShot.radius } },
   },
-  r: projectile(piercing, piercingHit, RAID_HZ),
+  r: {
+    kind: 'target',
+    range: piercing.reach,
+    attack: { kind: 'projectile', flight: piercing, hit: piercingHit, windupTicks: RAID_HZ },
+  },
 } as const satisfies {
   q: ProjectileSkill;
   w: GroundSkill<FieldAttack>;
   e: AerialVolleySkill;
-  r: ProjectileSkill;
+  r: EnemyTargetSkill & { readonly attack: ProjectileAttack };
 };

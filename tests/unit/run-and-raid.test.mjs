@@ -37,8 +37,8 @@ import { GameSession } from '../../src/game/session/game-session.ts';
 function advance(match, ticks) {
   for (let i = 0; i < ticks; i++) match.step();
 }
-function battle(hero, playerAspect) {
-  const match = new RaidMatch(hero, playerAspect);
+function battle(hero, playerAspect, rulesVersion) {
+  const match = new RaidMatch(hero, playerAspect, [], undefined, rulesVersion);
   const session = new GameSession([createRaidFeature(match)]);
   for (const r of match.runners) session.addPlayer(String(r.slot), { slot: r.slot });
   const send = (slot, action, payload) =>
@@ -794,15 +794,7 @@ test('each charged ultimate applies its hero effect to the selected formation', 
     const beforeCaster = caster.hp;
     const beforeRear = rear.hp,
       beforeFlank = flank.hp;
-    assert.ok(
-      send(
-        0,
-        'cast',
-        hero === 'longshot'
-          ? { skill: 3, dx: rear.x - caster.x, dz: rear.z - caster.z }
-          : { skill: 3, target: 3 },
-      ),
-    );
+    assert.ok(send(0, 'cast', { skill: 3, target: 3 }));
     if (hero === 'hammer') {
       for (let i = 0; i < 50 && rear.hp === beforeRear; i++) match.step();
     } else advance(match, hero === 'longshot' ? RAID_HZ + 10 : 1);
@@ -832,11 +824,18 @@ test('each charged ultimate applies its hero effect to the selected formation', 
 });
 
 test('Piercing Shot draws for one second, then launches once from the moving archer', () => {
-  const { match } = battle('longshot');
-  const caster = match.runners[0];
+  const { match, send } = battle('longshot');
+  const [caster, , target] = match.runners;
   for (const r of match.runners) r.basic = 90;
   caster.rage = 100;
-  assert.ok(match.cast(0, 3, { dx: 1, dz: 0 }));
+  Object.assign(target, { x: caster.x + 5, z: caster.z });
+  assert.equal(match.previewSkill(0, 3, target).status, 'needTarget');
+  assert.equal(send(0, 'cast', { skill: 3, dx: 1, dz: 0 }), false);
+  assert.equal(send(0, 'cast', { skill: 3, target: 1 }), false);
+  assert.equal(caster.rage, 100);
+  assert.equal(caster.cooldowns[3], 0);
+  assert.equal(match.previewSkill(0, 3, null, target.slot).status, 'ready');
+  assert.ok(send(0, 'cast', { skill: 3, target: target.slot }));
   const cue = match.actions.at(-1);
   assert.equal(cue.skill, 3);
   assert.equal(match.projectiles.length, 0);
@@ -854,12 +853,21 @@ test('Piercing Shot draws for one second, then launches once from the moving arc
   assert.ok(shot.x > caster.x);
 });
 
+test('the previous rules still replay directional Piercing Shot orders', () => {
+  const { match, send } = battle('longshot', undefined, 65);
+  match.runners[0].rage = 100;
+  assert.equal(match.previewSkill(0, 3, { x: 5, z: 0 }).kind, 'direction');
+  assert.ok(send(0, 'cast', { skill: 3, dx: 1, dz: 0 }));
+  advance(match, RAID_HZ);
+  assert.equal(match.projectiles.at(-1).dx, 1);
+});
+
 test('an interrupted Piercing Shot ends its pose without firing later', () => {
   for (const interrupt of ['cast', 'stagger', 'death']) {
     const { match } = battle('longshot');
     const caster = match.runners[0];
     caster.rage = 100;
-    assert.ok(match.cast(0, 3, { dx: 1, dz: 0 }));
+    assert.ok(match.cast(0, 3, 2));
     const cue = match.actions.at(-1);
     advance(match, 4);
     if (interrupt === 'cast') assert.ok(match.cast(0, 2));

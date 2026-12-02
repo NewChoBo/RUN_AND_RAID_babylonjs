@@ -20,7 +20,12 @@ import { characterSkillIcon } from '#content/raid/catalogs/character-assets.ts';
 import { RAID_TOUCH } from '#content/raid/battle/controls.ts';
 import { longshotSkills } from '#game/raid/characters/longshot/skills.ts';
 import type { Skill } from '#game/raid/raid-view.ts';
-import { RaidAimPad, type RaidAimFeedback, type RaidAimInput } from '../raid/aim/raid-aim-pad.ts';
+import {
+  RaidAimPad,
+  missedAimTarget,
+  type RaidAimFeedback,
+  type RaidAimInput,
+} from '../raid/aim/raid-aim-pad.ts';
 import { devicePreferences } from '../../platform/browser/device/preferences.ts';
 import type { createSurvivalView } from '../../platform/babylon/survivors/field-view.ts';
 import { element, uiButton } from '../../ui/elements.ts';
@@ -86,7 +91,7 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
   let manual = false;
   let auto = true;
   let queuedJump = false;
-  let queuedCast: { skill: SurvivalSkill; target: SurvivalPosition } | undefined;
+  let queuedCast: { skill: SurvivalSkill; target: SurvivalPosition; index?: number } | undefined;
   let view: View | undefined;
   let pointer: PointerEvent | undefined;
   const practice = new LongshotPractice();
@@ -133,14 +138,26 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
           ? attack.area.radius
           : 0;
     const dash = 'aerialVolley' in rule && rule.aerialVolley ? rule : undefined;
-    const placement = 'clientX' in input ? view?.placement(input, origin, range) : undefined;
+    const placement =
+      rule.kind === 'field' && 'clientX' in input
+        ? view?.placement(input, origin, range)
+        : undefined;
+    const picked =
+      rule.kind === 'target' && 'clientX' in input
+        ? view?.pickTarget(input, RAID_TOUCH.targetRadiusPx, (index) =>
+            practice.canTarget(index, range),
+          )
+        : undefined;
+    const target = typeof picked === 'number' ? picked : undefined;
     const direction =
       'dx' in input && (input.dx || input.dz)
         ? view?.fieldDirection(input.dx, input.dz)
         : undefined;
     const point = direction
       ? { x: origin.x + direction.x * range, z: origin.z + direction.z * range }
-      : (placement?.point ?? null);
+      : target !== undefined
+        ? (practice.targets[target]?.point ?? null)
+        : (placement?.point ?? null);
     const end =
       dash && direction
         ? moveSurvivor(origin, direction, (range * SURVIVAL_TICK_RATE) / SURVIVAL_MOVE_SPEED)
@@ -151,9 +168,21 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
       point,
       range,
       radius,
-      status: !canCast(skill) ? 'unavailable' : point ? 'ready' : 'needDirection',
+      status: !canCast(skill)
+        ? 'unavailable'
+        : rule.kind === 'target'
+          ? target === undefined
+            ? 'needTarget'
+            : practice.canTarget(target, range)
+              ? 'ready'
+              : 'outOfRange'
+          : point
+            ? 'ready'
+            : 'needDirection',
       distance: point ? Math.hypot(point.x - origin.x, point.z - origin.z) : null,
       flight,
+      target,
+      targetName: target !== undefined ? 'trainingDummy' : undefined,
       limitedCursor: placement?.limitedCursor,
       dash: dash ? { ticks: dash.travelTicks, aerialVolley: dash.aerialVolley, end } : undefined,
     };
@@ -171,8 +200,15 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
       clearPreview: () => view?.showAim(null),
       drop(slot, input) {
         const preview = inspectAim(slot, input);
-        if (preview.status !== 'ready' || !preview.point) return false;
-        queuedCast = { skill: survivalSkills[slot], target: preview.point };
+        if (preview.status !== 'ready' || !preview.point) {
+          if (missedAimTarget(preview)) skillAim.close();
+          return false;
+        }
+        queuedCast = {
+          skill: survivalSkills[slot],
+          target: preview.point,
+          index: typeof preview.target === 'number' ? preview.target : undefined,
+        };
         return true;
       },
     },
@@ -374,6 +410,7 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
             shoot: aiming || manual,
             jump: queuedJump,
             skill: queuedCast?.skill,
+            skillTarget: queuedCast?.index,
           });
           queuedCast = undefined;
           queuedJump = false;
