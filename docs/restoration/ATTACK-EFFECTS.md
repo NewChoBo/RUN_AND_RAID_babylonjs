@@ -50,6 +50,16 @@
 - **어비스 Q**. 원작 표본에서는 구체의 어두운 중심과 적중 시 퍼지는 섬광을 구분할 수 있다. Babylon의 비행 중 중심을 어둡게 하고 외곽광을 줄였다. 플레어 Q와 같은 구형 투사체 구현에 별도 색·너비·잔광 프리셋을 쓰며, 어비스의 적중 섬광은 후속 대조 대상으로 둔다.
 - 기존 조사는 스킬 영상 46건과 평타 GIF 6건을 확보했다. 평타 GIF는 네 주자의 사례이며, 반복 표본 두 건을 포함한다. 다른 주자의 평타 색이나 발사 프레임은 동일하게 추정할 근거가 부족하다. 수치 차이는 운영진 자료의 사거리·피해 반경과 현재 판정 로그를 기준으로 각각 기록한다.
 
+규칙 79에서 17명과 매그너스 방패 태세의 평타·QWER 90개 조합을 거리마다 실행했다. 시전 성공과 피해는 정면 표적 기준이며, 보호·이동·제어 스킬의 경우 시전에 성공해도 피해가 없을 수 있다. 영상에서 관찰한 효과 너비는 이 표의 판정 거리와 별도로 기록한다.
+
+| 시작 거리 | 시전·평타 시작 | 표적 HP 감소 또는 보호막 흡수 | 평타 피해 피격 |
+| --------- | -------------- | ----------------------------- | -------------- |
+| 3m        | 90             | 78                            | 18             |
+| 6m        | 79             | 55                            | 8              |
+| 12m       | 63             | 27                            | 0              |
+
+3m 사례에서 플레어 W는 시전 기준 다음 틱에 1회 피해가 들어갔다. 어비스 Q는 8틱에 발사하고 12틱에 닿았다. 다음 비교에서도 이처럼 시전, 발사, 접촉과 피해 틱을 따로 기록한다.
+
 Babylon의 Node Particle Editor는 색·크기·수명·이미터를 조합하는 데 쓸 수 있다. GPU 파티클은 많은 배경 입자를 그릴 때 후보이며, 발사·적중이나 리플레이 탐색에 맞춰야 하는 효과는 경기 틱에서 샘플링할 수 있는지 별도로 검증한다. [Babylon Node Particle Editor](https://doc.babylonjs.com/toolsAndResources/npe/) · [GPU 파티클 제약](https://doc.babylonjs.com/features/featuresDeepDive/particles/particle_system/gpu_particles)
 
 외부 도구 후보는 Three용 배치 렌더러와 코어가 있는 three.quarks, 웹 런타임과 Unity·Unreal 통합이 있는 Effekseer다. Three 단계에서 three.quarks의 재생 제어를, 여러 엔진에서 효과 파일이 필요해지면 Effekseer의 번들 크기·리플레이 탐색·지원 엔진 버전을 검증한다. [three.quarks](https://github.com/Alchemist0823/three.quarks) · [Effekseer 웹](https://github.com/effekseer/EffekseerForWeb/tree/main/PackageData) · [Unity](https://github.com/effekseer/EffekseerForUnity) · [Unreal](https://github.com/effekseer/EffekseerForUE)
