@@ -1,3 +1,6 @@
+import { unityDesktop } from '../rendering/native-shell.ts';
+
+export const defaultBattleRenderer = unityDesktop ? 'unity' : 'babylon';
 export const graphicsLevels = ['low', 'medium', 'high'] as const;
 export type GraphicsLevel = (typeof graphicsLevels)[number];
 export const graphicsStrengths = ['off', 'weak', 'medium', 'strong'] as const;
@@ -71,7 +74,7 @@ const graphicsKey = 'run-and-raid.graphics';
 const strengthKey = 'run-and-raid.graphics.strength';
 const rendererKey = 'run-and-raid.graphics.survival-renderer';
 let renderer: BattleRenderer =
-  battleRenderers.find((value) => value === read(rendererKey)) ?? 'babylon';
+  battleRenderers.find((value) => value === read(rendererKey)) ?? defaultBattleRenderer;
 export const battleRenderer = () => renderer;
 export function setBattleRenderer(next: unknown): BattleRenderer {
   const value = battleRenderers.find((candidate) => candidate === next);

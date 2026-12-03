@@ -27,7 +27,8 @@ import {
 import { battlePixelRatio } from '../rendering/battle-pixel-ratio.ts';
 import { bindRenderRuntime } from '../rendering/render-runtime.ts';
 import type { SurvivalView, SurvivalViewSource } from '../rendering/survival-view.ts';
-import { startUnityWeb, type UnityInstance } from './unity-web.ts';
+import { unityDesktop } from '../rendering/native-shell.ts';
+import { supportsUnitySurvival, type UnityStageEvents } from './stage-transport.ts';
 
 interface Box {
   halfWidth: number;
@@ -39,8 +40,6 @@ interface UnityModels extends SurvivalMotionMetadata {
   slimeBox: Box;
 }
 
-const STAGE = 'Practice host';
-
 /**
  * Unity Web renderer for the survival field. The page keeps the session, input, HUD and audio;
  * Unity draws the shared engine frame. Aim rays and overlays use the shared camera pose, so no
@@ -51,7 +50,7 @@ export async function createSurvivalView(
   signal: AbortSignal,
   source: SurvivalViewSource,
 ): Promise<SurvivalView> {
-  if (source.hero !== 'hammer' || source.encounter !== 'slime')
+  if (!supportsUnitySurvival(source.hero, source.encounter))
     throw new Error('The Unity stage only has the hammer and slime models');
   let started!: () => void;
   let modelsReady!: (models: UnityModels) => void;
@@ -69,30 +68,45 @@ export async function createSurvivalView(
     };
   });
   void loaded.catch(() => undefined);
-  const bounds = canvas.getBoundingClientRect();
-  const instance: UnityInstance = await startUnityWeb(
-    canvas,
-    {
-      started: () => started(),
-      models: (json) => modelsReady(JSON.parse(json) as UnityModels),
-      failed: (message) => failed(new Error(message)),
+  void ready.catch(() => undefined);
+  const events: UnityStageEvents = {
+    started: () => started(),
+    models(json) {
+      try {
+        modelsReady(JSON.parse(json) as UnityModels);
+      } catch {
+        failed(new Error('Unity returned invalid model metadata'));
+      }
     },
-    battlePixelRatio(
-      bounds.width || innerWidth,
-      bounds.height || innerHeight,
-      devicePixelRatio || 1,
-      graphicsQuality(),
-    ),
-    signal,
-  );
+    failed: (message) => failed(new Error(message)),
+  };
+  const bounds = canvas.getBoundingClientRect();
+  const stageTransport = unityDesktop
+    ? (await import('./unity-desktop.ts')).startUnityDesktop(canvas, events, signal)
+    : await (
+        await import('./unity-web.ts')
+      ).startUnityWeb(
+        canvas,
+        events,
+        battlePixelRatio(
+          bounds.width || innerWidth,
+          bounds.height || innerHeight,
+          devicePixelRatio || 1,
+          graphicsQuality(),
+        ),
+        signal,
+      );
+  const abortOpen = () => failed(new Error('Unity stage cancelled'));
+  signal.addEventListener('abort', abortOpen, { once: true });
   let running = true;
   const quit = () => {
     if (!running) return;
     running = false;
-    void instance.Quit().catch(() => undefined);
+    void stageTransport.close().catch(() => undefined);
   };
   signal.addEventListener('abort', quit, { once: true });
   try {
+    signal.throwIfAborted();
     await ready;
     signal.throwIfAborted();
     const strength = graphicsStrength();
@@ -102,7 +116,7 @@ export async function createSurvivalView(
     );
     // ?raidLookOff=materials,ground on the page switches look features off for comparison.
     const look = new URLSearchParams(location.search).get('raidLookOff') ?? '';
-    instance.SendMessage(STAGE, 'Configure', JSON.stringify({ ...stage, look }));
+    stageTransport.configure(JSON.stringify({ ...stage, look }));
     const models = await loaded;
     signal.throwIfAborted();
 
@@ -154,7 +168,7 @@ export async function createSurvivalView(
           reducedMotion: reducedMotion.matches,
         });
         pose = latest.camera;
-        instance.SendMessage(STAGE, 'ApplyFrame', JSON.stringify(latest));
+        stageTransport.draw(JSON.stringify(latest));
       },
       aimAt: (clientX, clientY) => groundPointAt(viewport, { clientX, clientY }),
       placement: (cursor, caster, range) => pickGroundAim(viewport, cursor, caster, range),
@@ -193,5 +207,7 @@ export async function createSurvivalView(
   } catch (error) {
     quit();
     throw error;
+  } finally {
+    signal.removeEventListener('abort', abortOpen);
   }
 }

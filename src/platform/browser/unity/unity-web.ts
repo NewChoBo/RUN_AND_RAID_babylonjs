@@ -1,17 +1,12 @@
+import type { UnityStageEvents, UnityStageTransport } from './stage-transport.ts';
+
 /** Unity WebGL output of engines/unity, served next to the app by Vite (see tools/build/unity-web.js). */
 export const UNITY_WEB_BUILD = './unity/survival/';
 const loaderUrl = () => new URL(UNITY_WEB_BUILD + 'Build/Web.loader.js', document.baseURI).href;
 
-export interface UnityInstance {
+interface UnityInstance {
   SendMessage(object: string, method: string, value?: string | number): void;
   Quit(): Promise<void>;
-}
-
-/** Callbacks the stage's RaidHost.jslib reaches through Module.raidHost. */
-export interface UnityPageHost {
-  started(): void;
-  models(json: string): void;
-  failed(message: string): void;
 }
 
 type CreateUnityInstance = (
@@ -53,11 +48,11 @@ function loadUnityLoader() {
 
 export async function startUnityWeb(
   canvas: HTMLCanvasElement,
-  host: UnityPageHost,
+  host: UnityStageEvents,
   devicePixelRatio: number,
   signal: AbortSignal,
   onProgress?: (progress: number) => void,
-) {
+): Promise<UnityStageTransport> {
   const create = await loadUnityLoader();
   signal.throwIfAborted();
   const base = new URL(UNITY_WEB_BUILD, document.baseURI).href;
@@ -83,5 +78,9 @@ export async function startUnityWeb(
     await instance.Quit().catch(() => undefined);
     signal.throwIfAborted();
   }
-  return instance;
+  return {
+    configure: (json) => instance.SendMessage('Practice host', 'Configure', json),
+    draw: (json) => instance.SendMessage('Practice host', 'ApplyFrame', json),
+    close: () => instance.Quit(),
+  };
 }

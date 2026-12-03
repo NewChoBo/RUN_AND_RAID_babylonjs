@@ -1,6 +1,6 @@
-# Unity 생존전 연습장
+# Unity 빌드와 연습 씬
 
-Unity 6000.6.0f1 연습장이다. 한 장면이 두 호스트를 지원한다. 단독 실행(Windows·독립 Web)에서는 [공용 TypeScript 생존전 세션](../../src/game/survivors/practice-session.ts)을 PuerTS QuickJS로 실행하고, 입력을 30Hz 틱으로 전달한 뒤 렌더 프레임마다 [공용 엔진 프레임](../../src/presentation/survivors/survival-engine-frame.ts)을 읽어 그린다. 웹 앱에 포함되면 페이지가 세션·입력·HUD를 맡고 같은 프레임을 `SendMessage`로 보낸다. 해머와 슬라임은 저장소의 GLB를 glTFast로 가져오고 glTF 재질을 그대로 쓴다. 지형의 색·텍스처·소품과 조명은 웹과 같은 생존전 데이터를 사용한다. 경계와 검증은 [엔진 공통 코드와 어댑터 책임](../../docs/architecture/ENGINE-BOUNDARY.md), 화면 품질은 [Unity 비주얼 분석](../../docs/architecture/UNITY-VISUALS.md)을 참고한다. [PuerTS 3.0.2](https://github.com/Tencent/puerts/releases/tag/Unity_v3.0.2)
+Unity 6000.6.0f1에서 기존 Svelte 앱의 로비와 HUD를 사용한다. Windows는 WebView2로 로컬 UI 번들을 열고, 웹은 브라우저 페이지에서 Unity WebGL을 로드한다. 두 경로 모두 페이지가 [공용 TypeScript 세션](../../src/game/survivors/practice-session.ts), 입력과 HUD를 맡고 Unity는 [공용 엔진 프레임](../../src/presentation/survivors/survival-engine-frame.ts)을 그린다. Unity 에디터, 독립 WebGL 연습 씬, 화면 캡처 모드는 PuerTS QuickJS로 같은 세션을 실행한다. [엔진 경계](../../docs/architecture/ENGINE-BOUNDARY.md) · [Unity 비주얼 분석](../../docs/architecture/UNITY-VISUALS.md)
 
 저장소 루트에서 웹 개발 의존성을 설치한 뒤 PowerShell로 준비한다.
 
@@ -20,6 +20,8 @@ Unity Hub에서 `engines/unity`를 열고 `Assets/Scenes/Practice.unity`의 Play
 ./engines/unity/Builds/Windows/RaidPractice.exe
 ```
 
+Windows 빌드에는 Visual Studio의 C++ 데스크톱 워크로드와 Windows SDK가 필요하며, 실행에는 Microsoft Edge WebView2 Runtime이 필요하다. **게임 시작 → AI Slop → 뱀서류 생존전 → 해머**에서 Unity로 플레이한다. 설정과 로비 복귀는 웹과 같은 UI를 쓴다. UI만 바꾼 경우 실행 파일을 닫고 저장소 루트에서 `npm run build:unity-ui`를 실행하면 패키지의 `StreamingAssets/Ui`만 갱신된다.
+
 웹은 Unity Hub에서 같은 버전의 Web Build Support를 설치하고 아래 명령을 저장소 루트에서 실행한다.
 
 ```powershell
@@ -31,4 +33,4 @@ python -m http.server 8096 --bind 127.0.0.1 --directory engines/unity/Builds/Web
 
 비교용 고정 화면은 `RaidPractice.exe -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -raidCapture shot.png -raidCaptureTicks 90`으로 저장한다. `-raidLookOff materials,ground,lights,shadows,grade,blend,msaa`(또는 `all`)는 개선 항목을 하나씩 끈다. 웹에서는 페이지 URL의 `?raidLookOff=`가 같은 역할을 한다.
 
-Windows와 웹 빌드에 생존전 연습장이 포함된다. 마차전, 멀티플레이, 스킬 FX, Windows의 WebView2 공용 UI는 별도 작업이다.
+Unity 생존전의 현재 지원 조합은 해머와 슬라임이다. Windows 패키지에도 Babylon과 Three가 포함된다. 첫 실행에서 해머·슬라임 생존전은 Unity를, 롱샷 생존전과 마차전은 Babylon을 사용한다. 설정 → 그래픽에서 선택한 렌더러는 다음 실행에도 유지된다. 전투 3D FX의 화면 일치와 Windows 터치 입력은 별도 검증 대상이다.

@@ -76,6 +76,7 @@ try {
 
 $logs = Join-Path $projectPath 'Logs'
 New-Item -Path $logs -ItemType Directory -Force | Out-Null
+if ($BuildWindows) { & (Join-Path $projectPath 'windows-ui/build.ps1') }
 function Invoke-PracticeEditor([string] $method, [string] $logName, [string] $buildTarget) {
     $log = Join-Path $logs $logName
     $unityArgs = @('-batchmode', '-nographics', '-quit', '-projectPath', ('"' + $projectPath + '"'),
@@ -89,5 +90,20 @@ function Invoke-PracticeEditor([string] $method, [string] $logName, [string] $bu
     Get-Content -LiteralPath $log | Select-String 'Raid Unity practice PASS|Build Finished|Build Result'
 }
 Invoke-PracticeEditor 'Prepare' 'practice-setup.log'
-if ($BuildWindows) { Invoke-PracticeEditor 'BuildWindows' 'practice-build.log' 'Win64' }
+if ($BuildWindows) {
+    Invoke-PracticeEditor 'BuildWindows' 'practice-build.log' 'Win64'
+    $uiOutput = Join-Path $projectPath 'Builds/Windows/RaidPractice_Data/StreamingAssets/Ui'
+    Push-Location $repoPath
+    try {
+        # npm writes bundler warnings to stderr even on success. Keep them visible in
+        # redirected Windows PowerShell logs and use npm's exit status for this step.
+        & {
+            $ErrorActionPreference = 'Continue'
+            npm.cmd run build:unity-ui
+        }
+        if ($LASTEXITCODE -or !(Test-Path -LiteralPath (Join-Path $uiOutput 'index.html'))) {
+            throw 'Could not package the shared UI into the Unity Windows build.'
+        }
+    } finally { Pop-Location }
+}
 if ($BuildWeb) { Invoke-PracticeEditor 'BuildWeb' 'practice-web.log' 'WebGL' }

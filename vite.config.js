@@ -16,10 +16,10 @@ for (const line of readFileSync(
   if (path?.endsWith('.glb')) modelVersions['./' + path] = sha.slice(0, 12);
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   define: { __MODEL_VERSIONS__: JSON.stringify(modelVersions) },
   base: './',
-  plugins: [lobbyHtml, unityWeb, svelte()],
+  plugins: [lobbyHtml, mode !== 'unity-desktop' && unityWeb, svelte()],
   server: {
     host: '127.0.0.1',
     port: 5198,
@@ -45,4 +45,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

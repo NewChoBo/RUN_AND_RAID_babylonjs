@@ -3,6 +3,7 @@
   import { t } from '#content/locales/locale.ts';
   import { installLanguagePicker } from '../../platform/browser/device/ui-language.ts';
   import {
+    defaultBattleRenderer,
     setBattleRenderer,
     battleRenderer,
     battleRenderers,
@@ -56,7 +57,10 @@
   }
 
   function rendererAllowed(value: BattleRenderer) {
-    return session?.battleRenderers?.includes(value) ?? value !== 'unity';
+    return (
+      session?.battleRenderers?.includes(value) ??
+      (value !== 'unity' || defaultBattleRenderer === 'unity')
+    );
   }
 
   function currentRenderer() {

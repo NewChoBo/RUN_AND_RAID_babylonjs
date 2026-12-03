@@ -16,6 +16,11 @@
   position: absolute;
   inset: 0;
 }
+html:has(canvas[data-native-renderer]),
+body:has(canvas[data-native-renderer]),
+.survival-field:has(canvas[data-native-renderer]) {
+  background: transparent;
+}
 .survival-field canvas {
   display: block;
   width: 100%;

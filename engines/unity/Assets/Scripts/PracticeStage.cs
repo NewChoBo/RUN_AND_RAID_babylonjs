@@ -5,22 +5,19 @@ using UnityEngine;
 namespace RunAndRaid.UnityHost
 {
     /// <summary>
-    /// Two hosts share one scene. Native and standalone web builds run the TS session through
-    /// PuerTS and read their own input. Inside the web app, the page owns the session, input and
-    /// HUD, and sends a shared engine frame per rendered frame.
+    /// Unity draws stage frames requested by the shared app. Standalone diagnostics use
+    /// the fixture instead of starting a browser UI.
     /// </summary>
     public sealed class PracticeStage : MonoBehaviour
     {
-        private static readonly string[] SkillNames = { "Slam", "Leap", "Spin", "Throw" };
-        private readonly PracticeSessionHost.InputFrame input = new() { auto = true };
-        private PracticeSessionHost session;
-        private PracticeContract.Frame frame;
+        private PracticeFixture fixture;
         private PracticeScene scene;
-        private bool external, paused;
-        private string failure;
-        private float remaining;
-        private string capturePath;
-        private int captureTicks, captureFrames = -1;
+        private bool external, focused = true;
+        private string failure, capturePath;
+        private int captureTicks;
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        private PracticeDesktopHost desktop;
+#endif
 
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] private static extern int RaidHostAttached();
@@ -45,6 +42,15 @@ namespace RunAndRaid.UnityHost
         {
             try
             {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+                if (capturePath == null && !Application.isBatchMode)
+                {
+                    external = true;
+                    Application.runInBackground = true;
+                    desktop = PracticeDesktopHost.Open();
+                    return;
+                }
+#endif
                 external = RaidHostAttached() != 0;
                 if (external)
                 {
@@ -56,31 +62,47 @@ namespace RunAndRaid.UnityHost
                     return;
                 }
                 scene = new PracticeScene(gameObject, PracticeLook.Read());
-                session = new PracticeSessionHost(Resources.Load<TextAsset>("RaidPractice"), scene.Models);
+                fixture = new PracticeFixture(scene, capturePath, captureTicks);
+                fixture.FocusChanged(focused);
             }
             catch (Exception error) { Fail(error); }
         }
 
-        /// <summary>Web host: build the stage from the shared configuration, then report the models.</summary>
+        /// <summary>Build the stage from the shared configuration and report the models.</summary>
         public void Configure(string json)
         {
             try
             {
                 var rules = JsonUtility.FromJson<PracticeContract.Configuration>(json);
-                scene?.Dispose();
+                CloseScene();
                 scene = new PracticeScene(gameObject, PracticeLook.Read(rules.look));
                 scene.Configure(rules);
-                RaidHostModels(JsonUtility.ToJson(scene.Models));
+                var models = JsonUtility.ToJson(scene.Models);
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+                if (desktop != null)
+                {
+                    desktop.Post("models", models);
+                    return;
+                }
+#endif
+                RaidHostModels(models);
             }
             catch (Exception error) { Fail(error); }
         }
 
-        /// <summary>Web host: draw one frame computed by the page.</summary>
+        /// <summary>Draw one frame computed by the page.</summary>
         public void ApplyFrame(string json)
         {
             if (failure != null || scene == null) return;
             try { scene.Draw(JsonUtility.FromJson<PracticeContract.Frame>(json)); }
             catch (Exception error) { Fail(error); }
+        }
+
+        internal void CloseScene()
+        {
+            scene?.Dispose();
+            scene = null;
+            failure = null;
         }
 
         private void ReadCaptureArguments()
@@ -95,130 +117,56 @@ namespace RunAndRaid.UnityHost
 
         private void Update()
         {
-            if (external || paused || session == null || failure != null) return;
-            try
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (desktop != null)
             {
-                if (!session.PollReady()) return;
-                if (scene.Rules == null)
+                try { desktop.Poll(this); }
+                catch (Exception error)
                 {
-                    scene.Configure(session.Rules);
-                    Debug.Log($"Raid Unity stage ready. rules={session.Rules.rulesVersion} tickRate={session.Rules.tickRate}");
+                    desktop.Dispose();
+                    desktop = null;
+                    Fail(error);
                 }
-                if (capturePath != null)
-                {
-                    Capture();
-                    return;
-                }
-
-                ReadControls();
-                var tickSeconds = 1f / session.Rules.tickRate;
-                remaining = Mathf.Min(remaining + Time.unscaledDeltaTime, 5 * tickSeconds);
-                while (remaining >= tickSeconds)
-                {
-                    remaining -= tickSeconds;
-                    var step = session.Step(input);
-                    if (step.tick == 1) Debug.Log("Raid Unity stage advanced its first tick.");
-                    input.jump = input.shoot = false;
-                    input.skill = "";
-                }
-                // Draw between ticks like the web field: subtick interpolation, real-time clips.
-                frame = session.Frame(remaining / tickSeconds, Time.unscaledDeltaTime);
-                scene.Draw(frame);
+                return;
             }
+#endif
+            if (fixture == null || failure != null) return;
+            try { fixture.Update(); }
             catch (Exception error) { Fail(error); }
         }
 
-        /// <summary>Deterministic still for visual comparison: N idle ticks, then one frame.</summary>
-        private void Capture()
+        private void OnApplicationFocus(bool active)
         {
-            if (captureFrames < 0)
-            {
-                for (var n = 0; n < captureTicks; n++) session.Step(input);
-                frame = session.Frame(0, (float)captureTicks / session.Rules.tickRate);
-                scene.Draw(frame);
-                captureFrames = 0;
-                return;
-            }
-            scene.Draw(frame);
-            captureFrames++;
-            if (captureFrames == 3)
-            {
-                ScreenCapture.CaptureScreenshot(capturePath);
-                Debug.Log($"Raid Unity capture: {capturePath} ticks={captureTicks} size={Screen.width}x{Screen.height}");
-            }
-            if (captureFrames == 10) Application.Quit();
-        }
-
-        private void ReadControls()
-        {
-            input.right = Axis(KeyCode.D, KeyCode.RightArrow, KeyCode.A, KeyCode.LeftArrow);
-            input.forward = Axis(KeyCode.W, KeyCode.UpArrow, KeyCode.S, KeyCode.DownArrow);
-            input.jump |= Input.GetKeyDown(KeyCode.Space);
-            input.shoot |= Input.GetMouseButtonDown(0);
-            if (Input.GetKeyDown(KeyCode.Tab)) input.auto = !input.auto;
-            if (Input.GetKeyDown(KeyCode.Alpha1)) input.skill = "q";
-            if (Input.GetKeyDown(KeyCode.Alpha2)) input.skill = "w";
-            if (Input.GetKeyDown(KeyCode.Alpha3)) input.skill = "e";
-            if (Input.GetKeyDown(KeyCode.Alpha4)) input.skill = "r";
-            var ray = scene.View.ScreenPointToRay(Input.mousePosition);
-            input.aimWorld = new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float distance);
-            if (input.aimWorld)
-            {
-                var point = ray.GetPoint(distance);
-                input.aimX = point.x;
-                input.aimZ = point.z;
-            }
-        }
-
-        private static float Axis(KeyCode positive, KeyCode alternatePositive, KeyCode negative, KeyCode alternateNegative)
-        {
-            return (Input.GetKey(positive) || Input.GetKey(alternatePositive) ? 1 : 0)
-                 - (Input.GetKey(negative) || Input.GetKey(alternateNegative) ? 1 : 0);
-        }
-
-        private void OnApplicationFocus(bool focused)
-        {
-            if (external) return;
-            paused = !focused && !Application.isBatchMode && capturePath == null;
-            remaining = 0;
-            input.jump = input.shoot = false;
-            input.skill = "";
-            if (paused) session?.ReleaseControls();
+            focused = active;
+            fixture?.FocusChanged(active);
         }
 
         private void OnGUI()
         {
-            if (failure != null)
-            {
-                GUI.Box(new Rect(12, 12, Screen.width - 24, 60), failure);
-                return;
-            }
-            // Native fallback HUD until the shared UI bundle is hosted in WebView2.
-            if (external || capturePath != null || frame?.hud?.runners == null || frame.hud.runners.Length < 2) return;
-            var hero = frame.hud.runners[0];
-            GUI.Box(new Rect(12, 12, 220, 27), $"Hammer  {hero.hp:0}/{hero.maxHp:0}       Kills  {hero.kills}");
-            float skillWidth = Mathf.Min(108, (Screen.width - 20) / 4f);
-            for (int i = 0; i < SkillNames.Length; i++)
-            {
-                float seconds = (float)hero.cooldowns[i] / session.Rules.tickRate;
-                string cooldown = seconds > 0 ? $"  {seconds:0.0}s" : "";
-                GUI.Box(new Rect((Screen.width - 4 * skillWidth) / 2 + i * skillWidth,
-                    Screen.height - 57, skillWidth - 3, 28), $"{i + 1}  {SkillNames[i]}{cooldown}");
-            }
-            GUI.Box(new Rect(0, Screen.height - 25, Screen.width, 25),
-                $"WASD Move  ·  Space Jump  ·  Click Attack  ·  Tab Auto {(input.auto ? "On" : "Off")}");
+            if (failure != null) GUI.Box(new Rect(12, 12, Screen.width - 24, 60), failure);
+            else fixture?.DrawHud();
         }
 
         private void Fail(Exception error)
         {
             failure = error.Message;
             Debug.LogException(error);
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            if (desktop != null)
+            {
+                desktop.Post("failed", error.Message);
+                return;
+            }
+#endif
             if (external) RaidHostFailed(error.ToString());
         }
 
         private void OnDestroy()
         {
-            session?.Dispose();
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            desktop?.Dispose();
+#endif
+            fixture?.Dispose();
             scene?.Dispose();
         }
     }

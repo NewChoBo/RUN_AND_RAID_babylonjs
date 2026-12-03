@@ -109,6 +109,12 @@ namespace RunAndRaid.UnityEditorHost
 
         public static void BuildWindows()
         {
+            if (AssetImporter.GetAtPath("Assets/Plugins/x86_64/RaidWebView.dll") is not PluginImporter host)
+                throw new InvalidOperationException("Build RaidWebView with windows-ui/build.ps1 first.");
+            host.SetCompatibleWithAnyPlatform(false);
+            host.SetCompatibleWithEditor(false);
+            host.SetCompatibleWithPlatform(BuildTarget.StandaloneWindows64, true);
+            host.SaveAndReimport();
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             Build(BuildTarget.StandaloneWindows64, "Builds/Windows/RaidPractice.exe");
         }
