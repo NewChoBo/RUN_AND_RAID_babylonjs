@@ -942,21 +942,20 @@ test('Longshot lands separate arrows up close, slows with W and can still be hit
   match.step();
   assert.ok(caster.hp < before);
 });
-test('a wounded ally heals inside the grove and receives no further healing after running past it', () => {
+test('a wounded ally carries the pollen healing after running past the cast area', () => {
   const { match, send } = battle(['freesia', 'hammer', 'bastion', 'jade']);
   for (const runner of match.runners) runner.basic = 120;
   const ally = match.runners[1];
   assert.ok(send(0, 'move', { side: 0, brake: 1 }));
-  assert.ok(send(2, 'cast', { skill: 1, target: 1 }));
-  match.step();
+  ally.hp -= 40;
   for (const rival of match.runners.slice(2)) rival.z = -35;
   const before = ally.hp;
   assert.ok(send(0, 'cast', { skill: 0, x: ally.x, z: ally.z + 5 }));
   advance(match, RAID_HZ);
   assert.equal(ally.hp - before, 10);
   assert.equal(match.runners[0].rage, 0);
-  advance(match, RAID_HZ);
-  assert.equal(ally.hp - before, 10);
+  advance(match, 2 * RAID_HZ);
+  assert.equal(ally.hp - before, 30);
 });
 test('only connected runners can spend a ready, in-range skill', () => {
   const { match, send } = battle('rend');

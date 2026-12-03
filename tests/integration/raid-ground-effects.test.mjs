@@ -24,9 +24,62 @@ import { HeroPractice } from '../../src/game/survivors/hero-practice.ts';
 import { hofTurretView } from '#game/heroes/hof/hof-turret-view.ts';
 import { createArrowRain } from '../../src/platform/browser/babylon/effects/arrow-rain.ts';
 import { activeSlow, slowDefenseReduction } from '#game/combat/crowd-control.ts';
+import { pawnConditions } from '#game/combat/pawn-feedback.ts';
 
 const createRaidEffects = (scene, hasBladeTrail) =>
   createCombatEffects(scene, { ...raidEffectSpace, hasBladeTrail });
+
+test('Freesia Q applies three target-bound pulses to the allies and opponents it first reaches', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const match = new RaidMatch(['freesia', 'hammer', 'flare', 'longshot']);
+  const [freesia, ally, victim, late] = match.runners;
+  for (const r of match.runners) Object.assign(r, { z: -18, basic: 9999 });
+  freesia.x = 0;
+  ally.x = -5.9;
+  ally.hp -= 40;
+  victim.x = 5.9;
+  late.x = -6.1;
+  assert.equal(match.skillRange(0, 0).range, 15);
+  assert.equal(match.skillRange(0, 0).radius, 6);
+  assert.ok(match.cast(0, 0, { x: freesia.x, z: freesia.z }));
+  assert.equal(match.healthChanges.length, 0);
+  assert.ok(pawnConditions(match, victim).poison);
+  assert.ok(!pawnConditions(match, late).poison);
+  draw(match, 0);
+  const ground = scene.getMeshByName('raid field light');
+  assert.equal(ground.material.emissiveColor.toHexString(), '#B4C377');
+  assert.ok(ground.isEnabled());
+  ally.x = -8;
+  victim.x = 8;
+  late.x = 0;
+  const pulses = [];
+  for (let i = 0; i < 4 * match.tickRate; i++) {
+    match.step();
+    for (const change of match.healthChanges) if (change.tick === match.tick) pulses.push(change);
+    if (match.tick === match.tickRate) {
+      draw(match, 0);
+      assert.equal(ground.isEnabled(), false);
+      const glint = scene.getMeshByName('skill contact burst');
+      assert.ok(glint.isEnabled());
+      assert.equal(glint.material.emissiveColor.toHexString(), '#D1E882');
+      assert.equal(glint.position.x, victim.x);
+    }
+  }
+  const schedule = [1, 2, 3].map((seconds) => seconds * match.tickRate);
+  assert.deepEqual(
+    pulses.filter(({ skill, target }) => skill === 0 && target === 2).map(({ tick }) => tick),
+    schedule,
+  );
+  assert.deepEqual(
+    pulses.filter(({ target, amount }) => target === 1 && amount > 0).map(({ tick }) => tick),
+    schedule,
+  );
+  assert.ok(!pulses.some(({ from, skill, target }) => from === 0 && skill === 0 && target === 3));
+  assert.ok(!pawnConditions(match, victim).poison);
+});
 
 test('Freesia R arms twice per rage bar and stacks independently timed contact debuffs', (t) => {
   const engine = new NullEngine();
@@ -1687,6 +1740,7 @@ test('persistent ground rings and sigils stay on the same road tile between tick
   for (const now of [38, 38.5, 38.5, 40, 53, 68]) {
     while (match.tick < Math.floor(now)) match.step();
     renderEffects(match, now - match.tick);
+    const pollenVisible = now < 53;
     for (const caster of casters) {
       const parts =
         caster.hero === 'longshot'
@@ -1699,6 +1753,10 @@ test('persistent ground rings and sigils stay on the same road tile between tick
         const part = scene.meshes.find(
           (mesh) => mesh.name === name && mesh.isEnabled() && mesh.material?.name === material,
         );
+        if (caster.hero === 'freesia' && !pollenVisible) {
+          assert.equal(part, undefined, caster.hero + ' ' + name);
+          continue;
+        }
         assert.ok(part, caster.hero + ' ' + name);
         assert.equal(part.position.x, aim.x);
         assert.ok(Math.abs(part.position.z + raidRoadTravel(now) - roadZ) < 1e-6);
@@ -1707,8 +1765,8 @@ test('persistent ground rings and sigils stay on the same road tile between tick
     const lights = scene.meshes.filter((m) => m.name === 'raid field light' && m.isEnabled());
     assert.equal(
       lights.length,
-      2,
-      'the vortex and pollen emit light while the arrows keep their silhouettes',
+      pollenVisible ? 2 : 1,
+      'the vortex remains after the pollen flash ends',
     );
     for (const light of lights) {
       assert.equal(light.position.x, aim.x);

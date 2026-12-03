@@ -6,12 +6,26 @@ import {
   type PlantedArea,
 } from '../hero-definition.ts';
 import { authoredCombatHz, secondsToTicks } from '../../session/tick-time.ts';
+import type { DamageTarget } from '../../combat/combat-state.ts';
 import type { SkillCast } from '../../combat/skill-rule.ts';
 import { blind, stackingSlow } from '../../combat/crowd-control.ts';
-import { field, bolt } from '../../combat/skill-effects.ts';
+import { bolt } from '../../combat/skill-effects.ts';
 import { startSkillCooldown } from '../../combat/skill-cooldowns.ts';
 
 const flowerGrace = { magicResistancePerPower: 0.25 } as const;
+const pollen = {
+  radius: 6,
+  range: 15,
+  intervalSeconds: 1,
+  pulses: 3,
+  hit: { powerScale: 1, effectStage: 'periodic' },
+  healPowerScale: 1,
+} as const;
+interface PollenPulse {
+  next: number;
+  remaining: number;
+  healing: boolean;
+}
 const snare = {
   range: 15,
   radius: 5,
@@ -24,7 +38,13 @@ const snare = {
 
 class Freesia implements HeroEvents {
   readonly releaseSounds = { basic: 'spark', q: 'spark', w: 'ward', e: 'ward', r: 'void' } as const;
-  readonly view = { concealedUntil: 0, ultimateRecasts: 0, plantedTraps: [] as PlantedArea[] };
+  readonly view = {
+    concealedUntil: 0,
+    ultimateRecasts: 0,
+    plantedTraps: [] as PlantedArea[],
+    poisonedTargets: new Set<DamageTarget>(),
+  };
+  private readonly pollenPulses = new Map<DamageTarget, PollenPulse>();
   private recastUntil = 0;
   decoy?: PlantedArea;
   private expireRecast(c: HeroCombat) {
@@ -36,6 +56,37 @@ class Freesia implements HeroEvents {
   }
   onKnockout(c: HeroCombat) {
     if (this.view.ultimateRecasts) this.expireRecast(c);
+    this.pollenPulses.clear();
+    this.view.poisonedTargets.clear();
+  }
+  spreadPollen(c: HeroCombat, cast: SkillCast<'field'>) {
+    const next = c.tick() + secondsToTicks(pollen.intervalSeconds, c.tickRate);
+    for (const target of cast.enemies) {
+      this.pollenPulses.set(target, { next, remaining: pollen.pulses, healing: false });
+      this.view.poisonedTargets.add(target);
+    }
+    for (const target of c.allies(cast.point, cast.radius))
+      this.pollenPulses.set(target, { next, remaining: pollen.pulses, healing: true });
+  }
+  private advancePollen(c: HeroCombat) {
+    const tick = c.tick();
+    const interval = secondsToTicks(pollen.intervalSeconds, c.tickRate);
+    for (const [target, pulse] of this.pollenPulses) {
+      if (pulse.healing ? typeof target !== 'number' || !c.ally(target) : !c.position(target)) {
+        this.pollenPulses.delete(target);
+        this.view.poisonedTargets.delete(target);
+        continue;
+      }
+      if (tick < pulse.next) continue;
+      if (pulse.healing && typeof target === 'number')
+        c.heal(target, c.stats.power * pollen.healPowerScale);
+      else c.strike(target, pollen.hit, 0);
+      pulse.next += interval;
+      if (!--pulse.remaining) {
+        this.pollenPulses.delete(target);
+        this.view.poisonedTargets.delete(target);
+      }
+    }
   }
   plantTrap(c: HeroCombat, cast: SkillCast<'field'>) {
     this.view.plantedTraps.push({
@@ -58,6 +109,7 @@ class Freesia implements HeroEvents {
       return { magicResistance: c.stats.power * flowerGrace.magicResistancePerPower };
   }
   onBeforeHits(c: HeroCombat) {
+    this.advancePollen(c);
     if (this.decoy && c.tick() - this.decoy.tick >= 2 * authoredCombatHz) {
       const point = c.groundPointAfter(this.decoy, 2 * authoredCombatHz);
       c.recordAreaImpact(this.decoy.skill, point, this.decoy.radius);
@@ -81,21 +133,15 @@ export const freesia = defineHero('freesia', {
   create: () => new Freesia(),
   skills: {
     q: {
-      ...field(
-        { powerScale: 2 },
-        {
-          count: 3,
-          intervalTicks: authoredCombatHz,
-          effect: { kind: 'healAllies', powerScale: 1 },
-        },
-        { kind: 'circle', radius: 6 },
-      ),
-      apply(c: HeroCombat, cast: SkillCast<'field'>) {
-        c.placeField(cast.skill, cast.point, cast.radius, {
-          count: 3,
-          intervalTicks: authoredCombatHz,
-          effect: { kind: 'damageEnemies', hit: { powerScale: 1 } },
-        });
+      kind: 'field',
+      range: pollen.range,
+      attack: {
+        kind: 'field',
+        area: { kind: 'circle', radius: pollen.radius },
+        locksRecipients: true,
+      },
+      apply(c, cast, state) {
+        state.spreadPollen(c, cast);
         c.record(cast.skill, cast.point, 'ground');
       },
     },

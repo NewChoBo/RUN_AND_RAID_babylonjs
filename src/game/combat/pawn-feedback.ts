@@ -29,7 +29,9 @@ export function pawnConditions(
   for (const source of view.runners) {
     const expires = source.heroView.frostbiteUntil?.get(runner.slot);
     if (expires !== undefined) frostbite = Math.max(frostbite, expires - tick);
-    poison ||= source.heroView.poison?.target === runner.slot;
+    poison ||=
+      source.heroView.poison?.target === runner.slot ||
+      (source.heroView.poisonedTargets?.has(runner.slot) ?? false);
     burn ||= source.heroView.burns?.some((mark) => mark.target === runner.slot) ?? false;
   }
   return {

@@ -92,14 +92,19 @@ export function resolveSkill(
     status = 'needTarget';
   else if (kind === 'ward' && (typeof target !== 'number' || !combat.canShield(target, range)))
     status = 'needTarget';
-  // Only immediate attacks reuse the preview's targets on cast.
+  // Immediate attacks and target-bound fields reuse the preview's targets on cast.
   const immediate =
     (attack.kind === 'field' && !!attack.hit && !attack.hitDelayTicks) ||
     (attack.kind === 'area' &&
       (attack.on === 'cast' || (attack.on === 'dashEnd' && !!combat.self.dash)));
   const fieldOccupants = attack.kind === 'field' && attack.pulse?.effect.kind === 'damageEnemies';
+  const locksRecipients = attack.kind === 'field' && !!attack.locksRecipients;
   const enemies =
-    (immediate || fieldOccupants) && area && point && radius > 0 && status === 'ready'
+    (immediate || fieldOccupants || locksRecipients) &&
+    area &&
+    point &&
+    radius > 0 &&
+    status === 'ready'
       ? areaTargets(combat, area, point, radius)
       : undefined;
   const end =
@@ -117,7 +122,7 @@ export function resolveSkill(
           direction: direction ?? undefined,
           point: end ?? point,
           radius,
-          enemies: immediate ? (enemies ?? []) : [],
+          enemies: immediate || locksRecipients ? (enemies ?? []) : [],
         }
       : null;
   if (resolved && kind === 'target' && rule.movement) {
@@ -163,7 +168,7 @@ export function resolveSkill(
       point &&
       status === 'ready' &&
       attack.kind === 'field' &&
-      attack.pulse?.effect.kind === 'healAllies'
+      (attack.pulse?.effect.kind === 'healAllies' || locksRecipients)
         ? combat.alliesInArea(point, radius)
         : undefined,
   };

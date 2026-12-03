@@ -72,6 +72,7 @@ export interface HeroView {
   readonly orbTicks?: number;
   readonly poisonArmed?: boolean;
   readonly poison?: { readonly target: CombatTarget } | null;
+  readonly poisonedTargets?: ReadonlySet<DamageTarget>;
   readonly comboPoints?: number;
   readonly ultimateRecasts?: number;
   readonly plantedTraps?: readonly PlantedArea[];

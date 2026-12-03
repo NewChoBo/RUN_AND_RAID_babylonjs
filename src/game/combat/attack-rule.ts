@@ -129,6 +129,8 @@ export interface HomingAttack extends AttackWindup {
 export interface FieldAttack {
   readonly kind: 'field';
   readonly area: CircleArea;
+  /** The skill applies its effects to the recipients present at cast time. */
+  readonly locksRecipients?: true;
   readonly hit?: HitRule;
   readonly hitDelayTicks?: number;
   readonly pulse?: FieldPulse;

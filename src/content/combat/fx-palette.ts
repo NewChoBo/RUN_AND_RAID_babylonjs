@@ -249,6 +249,14 @@ export const releaseLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
 };
 
 export const periodicContactLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
+  'freesia:q': {
+    color: '#d1e882',
+    pattern: 'status-spread',
+    roughness: 0.25,
+    opacity: 0.64,
+    ticks: 9,
+    width: [0.76, 1.32],
+  },
   'magnus:q': {
     color: '#ffdda0',
     pattern: 'glint',
@@ -318,8 +326,16 @@ export const basicFlightLightStyles: Partial<Record<HeroKit, LightStyle & { widt
 };
 
 export const fieldLightStyles: Partial<
-  Record<SkillId, LightStyle & { widthInRadii: number; rimOpacity: number }>
+  Record<SkillId, LightStyle & { widthInRadii: number; rimOpacity: number; castSeconds?: number }>
 > = {
+  'freesia:q': {
+    color: '#b4c377',
+    opacity: 0.42,
+    pattern: 'haze',
+    widthInRadii: 1.78,
+    rimOpacity: 0.34,
+    castSeconds: 0.48,
+  },
   'abyss:w': {
     color: '#58417a',
     opacity: 0.53,
