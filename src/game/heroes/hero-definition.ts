@@ -45,6 +45,11 @@ export interface HeroStats {
 export interface AirArrow extends CombatPoint, CombatSoundCue {
   height: number;
 }
+export interface PlantedArea extends Readonly<CombatPoint> {
+  readonly skill: Skill;
+  readonly tick: number;
+  readonly radius: number;
+}
 export interface HeroView {
   readonly soundCues?: readonly CombatSoundCue[];
   readonly characterState?: { readonly kind: string };
@@ -69,6 +74,7 @@ export interface HeroView {
   readonly poison?: { readonly target: CombatTarget } | null;
   readonly comboPoints?: number;
   readonly ultimateRecasts?: number;
+  readonly plantedTraps?: readonly PlantedArea[];
   readonly slashes?: number;
   readonly empoweredUntil?: number;
   /** First tick on which the guard no longer blocks hits. */

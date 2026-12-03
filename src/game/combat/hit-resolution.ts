@@ -17,7 +17,11 @@ import {
   type HealthChange,
   type Skill,
 } from './combat-state.ts';
-import { applyAuthoredCrowdControl, clearCrowdControl } from './crowd-control.ts';
+import {
+  applyAuthoredCrowdControl,
+  clearCrowdControl,
+  slowDefenseReduction,
+} from './crowd-control.ts';
 import { CombatEffectKind } from './effect-kind.ts';
 import {
   deployableActive,
@@ -196,9 +200,11 @@ export class CombatHitResolution {
         const bonus = this.events(source.self.slot).magicResistanceAura?.(source, c.self) ?? 0;
         auraResistance = Math.max(auraResistance, bonus);
       }
+      const reduction = slowDefenseReduction(c.self);
       return {
-        armor: (passive?.armor ?? 0) + (armor ?? 0),
-        magicResistance: (passive?.magicResistance ?? 0) + (magicResistance ?? 0) + auraResistance,
+        armor: (passive?.armor ?? 0) + (armor ?? 0) - reduction,
+        magicResistance:
+          (passive?.magicResistance ?? 0) + (magicResistance ?? 0) + auraResistance - reduction,
         armorPenetrationPercent:
           (passive?.armorPenetrationPercent ?? 0) + (armorPenetrationPercent ?? 0),
         magicPenetrationPercent:

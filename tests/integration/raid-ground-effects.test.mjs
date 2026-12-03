@@ -23,9 +23,93 @@ import { createCombatEffects } from '../../src/platform/browser/babylon/effects/
 import { HeroPractice } from '../../src/game/survivors/hero-practice.ts';
 import { hofTurretView } from '#game/heroes/hof/hof-turret-view.ts';
 import { createArrowRain } from '../../src/platform/browser/babylon/effects/arrow-rain.ts';
+import { activeSlow, slowDefenseReduction } from '#game/combat/crowd-control.ts';
 
 const createRaidEffects = (scene, hasBladeTrail) =>
   createCombatEffects(scene, { ...raidEffectSpace, hasBladeTrail });
+
+test('Freesia R arms twice per rage bar and stacks independently timed contact debuffs', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createCombatEffects(scene);
+  const { match, runner } = new HeroPractice('freesia');
+  const victim = match.runners[1];
+  const first = { x: -7, z: 2 };
+  const second = { x: 7, z: 2 };
+  for (const enemy of match.runners.slice(1)) Object.assign(enemy, { x: 20, z: 20 });
+  const activeMeshes = (name) => scene.meshes.filter((m) => m.name === name && m.isEnabled());
+  const step = () => match.step(-1);
+  assert.ok(match.cast(0, 3, first));
+  assert.equal(runner.heroView.ultimateRecasts, 1);
+  assert.ok(match.cast(0, 3, second));
+  assert.equal(runner.heroView.ultimateRecasts, 0);
+  assert.equal(match.cast(0, 3, second), false);
+  Object.assign(victim, { x: first.x - 5.01, z: first.z });
+  step();
+  assert.equal(match.healthChanges.length, 0);
+  draw(match, 0);
+  assert.deepEqual(
+    activeMeshes('armed trap').map((m) => [m.position.x, m.position.z, m.scaling.x]),
+    [
+      [-7, 2, 10],
+      [7, 2, 10],
+    ],
+  );
+  assert.equal(activeMeshes('combat area rim').length, 0);
+  draw(match, 0, [], 1);
+  assert.equal(activeMeshes('armed trap').length, 0);
+
+  Object.assign(victim, { x: first.x - 4.99, z: first.z });
+  step();
+  const firstTick = match.tick;
+  const firstHit = match.healthChanges.find((hit) => hit.skill === 3 && hit.target === 1);
+  assert.equal(firstHit.tick, firstTick);
+  assert.equal(activeSlow(victim).percent, 30);
+  assert.equal(slowDefenseReduction(victim), 10);
+  draw(match, 0);
+  assert.equal(activeMeshes('armed trap')[0].position.x, second.x);
+  const [rim] = activeMeshes('combat area rim');
+  assert.equal(rim.position.x, first.x);
+  assert.equal(rim.scaling.x, 5);
+  assert.equal(rim.material.emissiveColor.toHexString(), '#BCEBD8');
+
+  for (let i = 0; i < 5; i++) step();
+  Object.assign(victim, second);
+  step();
+  const secondTick = match.tick;
+  const secondHit = match.healthChanges.find(
+    (hit) => hit.skill === 3 && hit.target === 1 && hit.tick === secondTick,
+  );
+  assert.equal(firstHit.beforeDefense, secondHit.beforeDefense);
+  assert.ok(firstHit.afterDefense < secondHit.afterDefense);
+  assert.equal(activeSlow(victim).percent, 60);
+  assert.equal(slowDefenseReduction(victim), 20);
+  draw(match, 0);
+  assert.equal(activeMeshes('armed trap').length, 0);
+
+  while (match.tick < firstTick + 3 * match.tickRate) step();
+  assert.equal(activeSlow(victim).percent, 30);
+  assert.equal(slowDefenseReduction(victim), 10);
+  while (match.tick < secondTick + 3 * match.tickRate) step();
+  assert.equal(activeSlow(victim), undefined);
+  assert.equal(slowDefenseReduction(victim), 0);
+});
+
+test('Freesia R spends one rage bar and closes the unused recast after three seconds', () => {
+  const match = new RaidMatch(['freesia', 'hammer', 'flare', 'longshot']);
+  for (const runner of match.runners) runner.basic = 999;
+  const [freesia] = match.runners;
+  freesia.rage = 100;
+  assert.ok(match.cast(0, 3, { x: freesia.x, z: freesia.z - 7 }));
+  assert.equal(freesia.rage, 0);
+  const expires = 3 * match.tickRate;
+  while (match.tick < expires - 1) match.step();
+  assert.equal(freesia.heroView.ultimateRecasts, 1);
+  match.step();
+  assert.equal(freesia.heroView.ultimateRecasts, 0);
+  assert.ok(freesia.cooldowns[3] > 0);
+});
 
 test('Abyss E follows the phased runner and ends with the active phase', (t) => {
   const engine = new NullEngine();

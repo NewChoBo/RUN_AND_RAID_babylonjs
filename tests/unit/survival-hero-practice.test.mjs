@@ -113,7 +113,14 @@ test('every selectable hero executes its four slots against the practice terrain
       if (kind === 'target' || kind === 'ward')
         assert.notEqual(skillTarget, undefined, hero + ' ' + skill);
       practice.step({ ...idle, skill, target, skillTarget });
-      assert.ok(practice.runner.cooldownDurations[slot] > 0, hero + ' ' + skill);
+      const readyToRecast =
+        slot === 3 && practice.runner.heroView.ultimateRecasts && practice.canUseSkill(slot);
+      assert.ok(
+        practice.runner.cooldownDurations[slot] > 0 ||
+          (readyToRecast &&
+            practice.match.actions.some((action) => action.slot === 0 && action.skill === slot)),
+        hero + ' ' + skill,
+      );
       advance(practice, 120);
     }
   }

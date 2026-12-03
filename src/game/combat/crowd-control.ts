@@ -3,6 +3,7 @@ import { CombatEffectKind as Effect } from './effect-kind.ts';
 
 export interface ActiveSlow {
   readonly percent: number;
+  readonly stackingDefenseReduction?: number;
   ticks: number;
   delay: number;
 }
@@ -27,6 +28,7 @@ export type CrowdControlEffect =
   | (TimedControl<typeof Effect.Slow> & {
       readonly percent: number;
       readonly delay: number;
+      readonly stackingDefenseReduction?: number;
     })
   | TimedControl<typeof Effect.Blind>
   | TimedControl<typeof Effect.Silence>
@@ -39,6 +41,21 @@ export const slow = (ticks: number, percent = 45, delay = 0): CrowdControlEffect
   ticks,
   percent,
   delay,
+});
+export const stackingSlow = ({
+  ticks,
+  percent,
+  defenseReduction,
+}: {
+  ticks: number;
+  percent: number;
+  defenseReduction: number;
+}): CrowdControlEffect => ({
+  kind: Effect.Slow,
+  ticks,
+  percent,
+  delay: 0,
+  stackingDefenseReduction: defenseReduction,
 });
 export const silence = (ticks: number): CrowdControlEffect => ({
   kind: Effect.Silence,
@@ -57,8 +74,29 @@ export function actionLocked(
 ) {
   return !!(runner.staggered || runner.stunned || runner.launchDuration);
 }
-export const activeSlow = (runner: Pick<CrowdControlState, 'slows'>) =>
-  runner.slows.find((s) => s.delay === 0);
+export function activeSlow(runner: Pick<CrowdControlState, 'slows'>): ActiveSlow | undefined {
+  let strongest: ActiveSlow | undefined;
+  let stackedPercent = 0;
+  let stackedTicks = 0;
+  for (const effect of runner.slows) {
+    if (effect.delay) continue;
+    if (effect.stackingDefenseReduction === undefined) strongest ??= effect;
+    else {
+      stackedPercent += effect.percent;
+      stackedTicks = Math.max(stackedTicks, effect.ticks);
+    }
+  }
+  return stackedPercent > (strongest?.percent ?? 0)
+    ? { percent: Math.min(100, stackedPercent), ticks: stackedTicks, delay: 0 }
+    : strongest;
+}
+
+export function slowDefenseReduction(runner: Pick<CrowdControlState, 'slows'>) {
+  let reduction = 0;
+  for (const effect of runner.slows)
+    if (!effect.delay) reduction += effect.stackingDefenseReduction ?? 0;
+  return reduction;
+}
 export function advanceSilenceAndSlows(victim: Pick<CrowdControlState, 'silenced' | 'slows'>) {
   if (victim.silenced) victim.silenced--;
   for (let i = victim.slows.length - 1; i >= 0; i--) {
@@ -91,8 +129,14 @@ export function applyCrowdControl(
   for (const effect of effects) {
     switch (effect.kind) {
       case Effect.Slow: {
+        const { percent, delay, ticks, stackingDefenseReduction } = effect;
+        if (stackingDefenseReduction !== undefined) {
+          victim.slows.push({ percent, delay, ticks, stackingDefenseReduction });
+          break;
+        }
         const existing = victim.slows.find(
-          (s) => s.percent === effect.percent && s.delay === effect.delay,
+          (s) =>
+            s.stackingDefenseReduction === undefined && s.percent === percent && s.delay === delay,
         );
         if (existing) existing.ticks = Math.max(existing.ticks, effect.ticks);
         else {

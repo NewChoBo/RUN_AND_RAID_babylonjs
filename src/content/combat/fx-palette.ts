@@ -303,6 +303,25 @@ export const fieldLightStyles: Partial<
   },
 };
 
+export const placedTrapLightStyles: Partial<
+  Record<
+    SkillId,
+    LightStyle & {
+      widthInRadii: number;
+      impact: { color: string; opacity: number; seconds: number };
+    }
+  >
+> = {
+  'freesia:r': {
+    color: '#83b9aa',
+    opacity: 0.48,
+    pattern: 'status-spread',
+    roughness: 0.42,
+    widthInRadii: 2,
+    impact: { color: '#bcebd8', opacity: 0.65, seconds: 0.3 },
+  },
+};
+
 export const phaseAuraStyle = {
   color: '#38244f',
   pattern: 'mist',

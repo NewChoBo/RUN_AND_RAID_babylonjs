@@ -1,19 +1,58 @@
 import { freesiaStats } from '#content/combat/hero-stats.ts';
-import { defineHero, type HeroCombat, type HeroEvents } from '../hero-definition.ts';
-import { authoredCombatHz } from '../../session/tick-time.ts';
+import {
+  defineHero,
+  type HeroCombat,
+  type HeroEvents,
+  type PlantedArea,
+} from '../hero-definition.ts';
+import { authoredCombatHz, secondsToTicks } from '../../session/tick-time.ts';
 import type { SkillCast } from '../../combat/skill-rule.ts';
-import { blind, slow } from '../../combat/crowd-control.ts';
-import type { CombatPoint, Skill } from '../../combat/combat-state.ts';
+import { blind, stackingSlow } from '../../combat/crowd-control.ts';
 import { field, bolt } from '../../combat/skill-effects.ts';
+import { startSkillCooldown } from '../../combat/skill-cooldowns.ts';
 
 const flowerGrace = { magicResistancePerPower: 0.25 } as const;
-type PlantedEffect = CombatPoint & { skill: Skill; tick: number; radius: number };
+const snare = {
+  range: 15,
+  radius: 5,
+  recastSeconds: 3,
+  hit: {
+    powerScale: 5,
+    control: [stackingSlow({ ticks: 3 * authoredCombatHz, percent: 30, defenseReduction: 10 })],
+  },
+} as const;
 
 class Freesia implements HeroEvents {
   readonly releaseSounds = { basic: 'spark', q: 'spark', w: 'ward', e: 'ward', r: 'void' } as const;
-  readonly view = { concealedUntil: 0 };
-  decoy?: PlantedEffect;
-  traps: PlantedEffect[] = [];
+  readonly view = { concealedUntil: 0, ultimateRecasts: 0, plantedTraps: [] as PlantedArea[] };
+  private recastUntil = 0;
+  decoy?: PlantedArea;
+  private expireRecast(c: HeroCombat) {
+    this.view.ultimateRecasts = 0;
+    startSkillCooldown(c.self, 3, c.skillCooldown(3));
+  }
+  onTimersAdvanced(c: HeroCombat) {
+    if (this.view.ultimateRecasts && c.tick() >= this.recastUntil) this.expireRecast(c);
+  }
+  onKnockout(c: HeroCombat) {
+    if (this.view.ultimateRecasts) this.expireRecast(c);
+  }
+  plantTrap(c: HeroCombat, cast: SkillCast<'field'>) {
+    this.view.plantedTraps.push({
+      ...cast.point,
+      skill: cast.skill,
+      tick: c.tick(),
+      radius: cast.radius,
+    });
+    c.record(cast.skill, cast.point, 'ground');
+    if (this.view.ultimateRecasts) {
+      this.view.ultimateRecasts = 0;
+      return;
+    }
+    this.view.ultimateRecasts = 1;
+    this.recastUntil = c.tick() + secondsToTicks(snare.recastSeconds, c.tickRate);
+    return 0;
+  }
   defenseModifiers(c: HeroCombat) {
     if (c.self.hero === 'freesia')
       return { magicResistance: c.stats.power * flowerGrace.magicResistancePerPower };
@@ -26,13 +65,12 @@ class Freesia implements HeroEvents {
         c.strike(id, { powerScale: 3 }, this.decoy.skill);
       this.decoy = undefined;
     }
-    this.traps = this.traps.filter((trap) => {
+    this.view.plantedTraps = this.view.plantedTraps.filter((trap) => {
       const point = c.groundPointAfter(trap, c.tick() - trap.tick);
       const targets = c.damageTargets(point, trap.radius);
       if (!targets.length) return c.groundAreaActive(point, trap.radius);
       c.recordAreaImpact(trap.skill, point, trap.radius);
-      for (const id of targets)
-        c.strike(id, { powerScale: 5, control: [slow(3 * authoredCombatHz, 30)] }, trap.skill);
+      for (const id of targets) c.strike(id, snare.hit, trap.skill);
       return false;
     });
   }
@@ -84,11 +122,11 @@ export const freesia = defineHero('freesia', {
     },
     r: {
       kind: 'field',
-      range: 15,
-      attack: { kind: 'none', area: { kind: 'circle', radius: 5 } },
+      range: snare.range,
+      fx: 'custom',
+      attack: { kind: 'none', area: { kind: 'circle', radius: snare.radius } },
       apply(c, cast, state) {
-        state.traps.push({ ...cast.point, skill: cast.skill, tick: c.tick(), radius: cast.radius });
-        c.record(cast.skill, cast.point, 'ground');
+        return state.plantTrap(c, cast);
       },
     },
   },

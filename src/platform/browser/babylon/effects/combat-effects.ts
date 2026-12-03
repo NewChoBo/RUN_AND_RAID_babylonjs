@@ -61,6 +61,10 @@ import {
   groundPulseStyles,
   phaseAuraSkillIds,
 } from '#content/combat/fx-palette.ts';
+import {
+  placedTrapLightStyle,
+  visiblePlacedTrapLights,
+} from '#presentation/combat/placed-trap-light.ts';
 import { createRaidHitEffects } from './hit-effects.ts';
 
 const tau = Math.PI * 2;
@@ -512,6 +516,7 @@ export function createCombatEffects(
   const active = new Map<number, ReturnType<typeof allocate>>();
   const pool: ReturnType<typeof allocate>[] = [];
   const areaRims: Mesh[] = [];
+  const trapLights: Mesh[] = [];
   const drawFlyingShots = createFlyingShots(
     scene,
     (kit, skill) => paint(kit, combatAttackEffect(kit, skill).visual).light,
@@ -536,6 +541,26 @@ export function createCombatEffects(
     drawSwiftDagger(view, subtick, roadTick);
     drawIgnition(view, subtick, roadTick);
     drawHits(view, subtick, localTeam, reducedMotion, roadTick);
+    let trapCount = 0;
+    for (const { point, diameter, style } of visiblePlacedTrapLights(
+      view.runners,
+      localTeam,
+      roadTick,
+      groundPointAfter,
+    )) {
+      const light = (trapLights[trapCount++] ??= MeshBuilder.CreateGround(
+        'armed trap',
+        { width: 1, height: 1 },
+        scene,
+      ));
+      light.material = raidLightMaterial(scene, style.color, style.pattern, style.roughness);
+      light.position.set(point.x, 0.065, point.z);
+      light.scaling.set(diameter, 1, diameter);
+      light.visibility = style.opacity;
+      light.isPickable = false;
+      light.setEnabled(true);
+    }
+    for (let i = trapCount; i < trapLights.length; i++) trapLights[i]!.setEnabled(false);
     const now = view.tick + subtick;
     let rimCount = 0;
     function drawAreaRim(
@@ -561,16 +586,18 @@ export function createCombatEffects(
     for (const impact of view.areaImpacts ?? []) {
       const runner = view.runners[impact.slot]!;
       const age = (now - impact.tick) / runner.tickRate;
-      if (age < 0 || age >= 0.3) continue;
+      const skillId = `${runner.hero}:${skillKeys[impact.skill]}` as const;
+      const trapImpact = placedTrapLightStyle(runner.hero, impact.skill)?.impact;
+      const seconds = trapImpact?.seconds ?? 0.3;
+      if (age < 0 || age >= seconds) continue;
       const visual = combatAttackEffect(runner.hero, impact.skill).visual;
-      const style = groundPulseStyles[`${runner.hero}:${skillKeys[impact.skill]}`];
       drawAreaRim(
         groundPointAfter(impact, Math.max(0, roadTick - impact.tick)),
         impact.radius,
         runner.hero,
         visual,
-        0.65 * (1 - age / 0.3),
-        style?.impactColor,
+        (trapImpact?.opacity ?? 0.65) * (1 - age / seconds),
+        trapImpact?.color ?? groundPulseStyles[skillId]?.impactColor,
       );
     }
     for (const runner of view.runners) {
