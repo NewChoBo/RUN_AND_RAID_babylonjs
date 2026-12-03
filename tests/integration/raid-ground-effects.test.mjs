@@ -24,6 +24,48 @@ import { createArrowRain } from '../../src/platform/browser/babylon/effects/arro
 const createRaidEffects = (scene, hasBladeTrail) =>
   createCombatEffects(scene, { ...raidEffectSpace, hasBladeTrail });
 
+test('Flare W leaves a fading road light within the single damage footprint', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const match = new RaidMatch(['flare', 'hammer', 'alice', 'longshot']);
+  for (const runner of match.runners) Object.assign(runner, { basic: 999, z: -20 });
+  const [caster, ally, inner, outer] = match.runners;
+  caster.x = 0;
+  ally.x = -2;
+  const { radius } = match.skillRange(0, 1);
+  assert.equal(radius, 6);
+  inner.x = radius - 0.1;
+  outer.x = -(radius + 0.1);
+  assert.ok(match.cast(0, 1));
+  const cue = match.actions.at(-1);
+  const draw = createRaidEffects(scene);
+  draw(match, 0);
+  const ground = scene.getMeshByName('raid field light');
+  assert.ok(ground.isEnabled());
+  const firstOpacity = ground.visibility;
+  assert.ok(ground.scaling.x < 2 * radius);
+  for (let i = 0; i < 12; i++) match.step();
+  draw(match, 0);
+  assert.ok(ground.isEnabled());
+  assert.equal(ground.scaling.x, 2 * radius);
+  assert.equal(ground.position.z, raidGroundPointAfter(cue.to, match.tick - cue.tick).z);
+  assert.ok(ground.visibility < firstOpacity);
+  const hits = match.healthChanges.filter(
+    ({ from, skill, amount }) => from === 0 && skill === 1 && amount < 0,
+  );
+  assert.deepEqual(
+    hits.map(({ target }) => target),
+    [inner.slot],
+  );
+  draw(match, 0, [], 0, true);
+  assert.ok(ground.isEnabled());
+  assert.equal(ground.scaling.x, 2 * radius);
+  for (let i = 0; i < 12; i++) match.step();
+  draw(match, 0);
+  assert.ok(!ground.isEnabled());
+});
+
 test('Vallet E reads the same skill footprint for damage and FX on moving and stationary terrain', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());

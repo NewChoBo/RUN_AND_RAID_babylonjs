@@ -13,7 +13,12 @@ import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { createFxHomingSampler } from '#presentation/combat/effect-space.ts';
-import { projectileAdvance, visibleProjectileTrace } from '#presentation/combat/projectile-view.ts';
+import { orbFlightStyles, type OrbFlightForm } from '#content/combat/fx-palette.ts';
+import {
+  orbFlightLights,
+  projectileAdvance,
+  visibleProjectileTrace,
+} from '#presentation/combat/projectile-view.ts';
 import { appearance } from '../actors/hero-appearance.ts';
 import { createArrow } from './arrow.ts';
 import { createFlyingBlade } from './blade-wave.ts';
@@ -74,9 +79,8 @@ export function createFlyingShots(
   const hands: ReturnType<typeof createDrizzHand>[] = [];
   const lasers: ReturnType<typeof createLongshotLaser>[] = [];
   let arrowSource: Mesh | undefined;
-  let darkOrb: StandardMaterial | undefined,
-    fireball: StandardMaterial | undefined,
-    brass: StandardMaterial | undefined;
+  const orbInks = new Map<OrbFlightForm, StandardMaterial>();
+  let brass: StandardMaterial | undefined;
 
   return (view: CombatView, subtick: number, reducedMotion = false) => {
     let bodyCount = 0,
@@ -267,12 +271,27 @@ export function createFlyingShots(
       body.setEnabled(true);
       body.position.set(x, 1, z);
       body.rotation.y = yaw;
-      if (form === 'orb') {
-        body.scaling.setAll(0.72);
-        body.material = darkOrb ??= orbMaterial(scene, 'Abyss dark orb', '#ECB6FF', '#301445');
-      } else if (form === 'fireball') {
-        body.scaling.set(0.65, 0.65, 0.85);
-        body.material = fireball ??= orbMaterial(scene, 'Flare fireball', '#FF6622', '#FFE99E');
+      if (form === 'orb' || form === 'fireball') {
+        const { name, size, rim, center } = orbFlightStyles[form];
+        body.scaling.set(size.x, size.y, size.z);
+        let material = orbInks.get(form);
+        if (!material) {
+          material = orbMaterial(scene, name, rim, center);
+          orbInks.set(form, material);
+        }
+        body.material = material;
+        const { halo, wake } = orbFlightLights(form, p, { x, z }, advance, now, reducedMotion);
+        for (const sample of [halo, wake]) {
+          if (sample)
+            lights.draw(
+              sample.x,
+              sample.y,
+              sample.z,
+              sample.width,
+              sample.opacity,
+              raidLightMaterial(scene, sample.color, sample.pattern),
+            );
+        }
       } else if (form === 'pellet' || form === 'slug') {
         const width = form === 'slug' ? 0.38 : 0.24;
         body.scaling.set(width, width, form === 'slug' ? 1.25 : 0.65);
@@ -280,32 +299,6 @@ export function createFlyingShots(
       } else {
         body.scaling.set(0.32, 0.32, 0.7);
         body.material = light(kit, p.skill);
-      }
-      if (form === 'fireball' || form === 'orb') {
-        const fire = form === 'fireball';
-        const phase = (view.tick + subtick) * 0.28 + p.caster;
-        const ripple = reducedMotion ? 0 : Math.sin(phase);
-        lights.draw(
-          x,
-          1,
-          z,
-          (fire ? 1.7 : 1.6) + 0.09 * ripple,
-          fire ? 0.82 : 0.68,
-          raidLightMaterial(scene, fire ? '#ff751f' : '#ad5aff'),
-        );
-        // Wake follows the shot's bearing even when fired back at the camera. The dark core stays clear.
-        if (fire && !reducedMotion && p.remaining > 0) {
-          const trail = Math.min(0.78, p.attack.flight.reach - p.remaining + advance);
-          const bend = 0.07 * ripple * trail;
-          lights.draw(
-            x - p.dx * trail + p.dz * bend,
-            1 + 0.16 * trail,
-            z - p.dz * trail - p.dx * bend,
-            1.04 + 0.1 * ripple,
-            0.58 * Math.min(1, trail / 0.45),
-            raidLightMaterial(scene, '#ff902f', 'haze'),
-          );
-        }
       }
     }
     lights.end();

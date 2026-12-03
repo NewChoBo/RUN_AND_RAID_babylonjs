@@ -1,4 +1,5 @@
 import {
+  groundPulseLight,
   isFullMoonSpin,
   visibleActionEffect,
   type ActionEffectFrame,
@@ -182,12 +183,13 @@ export function createCombatEffects(
     for (const part of parts) part.isPickable = false;
     hide();
     function draw(
-      { cue, age, duration, delay }: ActionEffectFrame,
+      frame: ActionEffectFrame,
       view: CombatView,
       subtick: number,
       roadTick: number,
       reducedMotion: boolean,
     ) {
+      const { cue, age, duration, delay } = frame;
       const { hero, skill, fx } = cue;
       const art = appearance[heroKit(hero)];
       if (cue.lines?.length && !lightning) {
@@ -320,11 +322,13 @@ export function createCombatEffects(
       const ringSize = radius * Math.min(1, 0.18 + burst * 4);
       const fade = Math.min(1, (1 - t) * 4);
       const angle = tau * t;
+      const groundPulse = groundPulseLight(frame, reducedMotion);
       // Keep the feathered light inside the footprint and anchored to the same patch of road.
       if (
-        !reducedMotion &&
-        cue.attackKind === 'field' &&
-        (cue.visual === 'fire' || cue.visual === 'poison' || cue.visual === 'magic')
+        groundPulse ||
+        (!reducedMotion &&
+          cue.attackKind === 'field' &&
+          (cue.visual === 'fire' || cue.visual === 'poison' || cue.visual === 'magic'))
       ) {
         if (!groundLight) {
           groundLight = MeshBuilder.CreateGround(
@@ -338,14 +342,14 @@ export function createCombatEffects(
         const swell = cue.fieldPulse ? (1 + Math.cos((tau * age) / cue.fieldPulse)) / 2 : 1 - t;
         groundLight.material = raidLightMaterial(
           scene,
-          attackColors[cue.visual],
-          haze ? 'haze' : 'halo',
+          groundPulse?.color ?? attackColors[cue.visual],
+          groundPulse?.pattern ?? (haze ? 'haze' : 'halo'),
         );
         groundLight.position.set(to.x, 0.065, to.z);
-        groundLight.rotation.y = haze ? 0.28 * Math.sin(age * 0.12 + cue.slot) : 0;
-        const diameter = radius * (1.4 + 0.35 * swell);
+        groundLight.rotation.y = haze && !groundPulse ? 0.28 * Math.sin(age * 0.12 + cue.slot) : 0;
+        const diameter = groundPulse?.diameter ?? radius * (1.4 + 0.35 * swell);
         groundLight.scaling.set(diameter, 1, diameter);
-        groundLight.visibility = (0.18 + 0.18 * swell) * fade;
+        groundLight.visibility = groundPulse?.opacity ?? (0.18 + 0.18 * swell) * fade;
         groundLight.setEnabled(true);
       } else groundLight?.setEnabled(false);
       stamp.setEnabled(halfAngle === undefined && (area || skill === 3));

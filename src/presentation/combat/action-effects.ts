@@ -3,6 +3,7 @@ import type { CombatAction } from '#game/combat/combat-state.ts';
 import { leapTravelTicks } from '#game/combat/air-timing.ts';
 import { attackTiming } from '#content/combat/attack-timing.ts';
 import { fullMoon } from '#game/heroes/kaiken/tuning.ts';
+import { groundPulseStyles } from '#content/combat/fx-palette.ts';
 
 export const isFullMoonSpin = (cue: CombatAction) => cue.fx === 'fullMoon' && cue.phase === 'spin';
 
@@ -53,6 +54,32 @@ export interface ActionEffectFrame {
   age: number;
   duration: number;
   delay: number;
+}
+
+export function groundPulseLight(
+  { cue, age, duration }: ActionEffectFrame,
+  reducedMotion: boolean,
+) {
+  const radius = cue.footprint?.radius;
+  const style = groundPulseStyles[cue.visual];
+  if (
+    !style ||
+    cue.attackKind !== 'area' ||
+    cue.aimKind !== 'pulse' ||
+    !radius ||
+    cue.footprint?.halfAngle !== undefined
+  )
+    return;
+  const fade = Math.max(0, 1 - age / duration);
+  const spread = reducedMotion
+    ? 1
+    : style.startWidth + (1 - style.startWidth) * Math.min(1, age / style.expandTicks);
+  return {
+    color: style.color,
+    pattern: style.pattern,
+    diameter: 2 * radius * spread,
+    opacity: style.opacity * (reducedMotion ? 0.5 : 1) * fade,
+  };
 }
 
 export function visibleActionEffect(

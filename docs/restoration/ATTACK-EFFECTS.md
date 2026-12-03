@@ -42,6 +42,18 @@
 
 같은 경기의 다른 주자 시점도 활용한다. 경기 명단으로 시점 주자와 시전자의 팀 관계를 확인하고, 효과의 형태와 발동 순서로 스킬을 식별한다. 해당 GIF에는 시점과 확인할 수 있는 장면을 표시한다.
 
+### Babylon 효과 유형과 2차 대조
+
+공격 하나에 시전 예고, 투사체와 궤적, 범위 표시, 적중 반응, 잔광을 필요한 만큼 조합한다. 판정의 중심·범위·발사·적중 틱은 실제 경기 이벤트를 읽는다. 색, 너비, 패턴, 감쇠는 효과 유형별 프리셋에서 고른다. [공용 효과 설정](../../src/content/combat/fx-palette.ts)
+
+- **플레어 W**. 방향 입력 없이 시전자 주위 반경 6m에 한 번 피해가 발생한다. 원작 표본에서는 충격 뒤에도 바닥에 따뜻한 잔광이 남는다. Babylon에서 판정 위치에 최대 18틱의 잔광을 표시한다. 빛의 직경과 경계 안팎의 피해를 자동 검사했다.
+- **어비스 Q**. 원작 표본에서는 구체의 어두운 중심과 적중 시 퍼지는 섬광을 구분할 수 있다. Babylon의 비행 중 중심을 어둡게 하고 외곽광을 줄였다. 플레어 Q와 같은 구형 투사체 구현에 별도 색·너비·잔광 프리셋을 쓰며, 어비스의 적중 섬광은 후속 대조 대상으로 둔다.
+- 기존 조사는 스킬 영상 46건과 평타 GIF 6건을 확보했다. 평타 GIF는 네 주자의 사례이며, 반복 표본 두 건을 포함한다. 다른 주자의 평타 색이나 발사 프레임은 동일하게 추정할 근거가 부족하다. 수치 차이는 운영진 자료의 사거리·피해 반경과 현재 판정 로그를 기준으로 각각 기록한다.
+
+Babylon의 Node Particle Editor는 색·크기·수명·이미터를 조합하는 데 쓸 수 있다. GPU 파티클은 많은 배경 입자를 그릴 때 후보이며, 발사·적중이나 리플레이 탐색에 맞춰야 하는 효과는 경기 틱에서 샘플링할 수 있는지 별도로 검증한다. [Babylon Node Particle Editor](https://doc.babylonjs.com/toolsAndResources/npe/) · [GPU 파티클 제약](https://doc.babylonjs.com/features/featuresDeepDive/particles/particle_system/gpu_particles)
+
+외부 도구 후보는 Three용 배치 렌더러와 코어가 있는 three.quarks, 웹 런타임과 Unity·Unreal 통합이 있는 Effekseer다. Three 단계에서 three.quarks의 재생 제어를, 여러 엔진에서 효과 파일이 필요해지면 Effekseer의 번들 크기·리플레이 탐색·지원 엔진 버전을 검증한다. [three.quarks](https://github.com/Alchemist0823/three.quarks) · [Effekseer 웹](https://github.com/effekseer/EffekseerForWeb/tree/main/PackageData) · [Unity](https://github.com/effekseer/EffekseerForUnity) · [Unreal](https://github.com/effekseer/EffekseerForUE)
+
 규칙 64에서 롱샷 E는 시전 약 0.10초부터 0.60초까지 상승하고 약 1.20초에 착지한다. 조향 중에도 같은 높이 곡선을 사용하며, 녹색 화살 궤적과 착탄 뒤 남는 화살을 표시한다. 발렛 Q는 적을 지정한 뒤 발사·비행·착탄을 차례로 표시하고 지정 대상에 닿을 때 피해를 준다. 두 사례의 리바이벌 GIF를 다시 촬영했다.
 
 규칙 65에서 플레어 R은 반경 10m의 황금색 경고 원을 먼저 표시하고 0.6초 뒤 원 안에 있는 적에게 피해와 1.5초 기절을 준다. 불기둥과 화염음은 피해 틱에 시작한다. 해머 R은 금빛 예고와 회전 투척에 이어 실제 착탄 위치에 반경 6m의 원을 표시한다. 지정 대상은 1.5초 기절하고 주변 적은 방어 적용 전 피해의 절반을 받는다. 운영진 스킬표의 사거리는 플레어 15m, 해머 10m다. 원작 영상의 플레어 구간은 무음이고 해머 구간은 개별 스킬 소리를 판별하기 어려워, 새 비교 음원은 리바이벌의 효과음으로 촬영했다. [플레어 스킬표](https://cafe.naver.com/runandraid/5736) · [해머 스킬표](https://cafe.naver.com/runandraid/5734)

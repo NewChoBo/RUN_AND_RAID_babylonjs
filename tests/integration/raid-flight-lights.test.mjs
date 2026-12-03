@@ -47,6 +47,8 @@ test('orb and wake track a rearward flight, reuse geometry, and keep just the st
   assert.equal(glow()[0], core);
   assert.equal(glow().length, 1);
   assert.ok(core.material.emissiveColor.b > core.material.emissiveColor.r);
+  assert.ok(body.material.emissiveFresnelParameters.rightColor.r < 0.1);
+  assert.ok(core.visibility < 0.5);
 });
 
 test('Hof highlights stay on the ice shard and live beam segment; the moving light clears on reduced motion or lost target', (t) => {

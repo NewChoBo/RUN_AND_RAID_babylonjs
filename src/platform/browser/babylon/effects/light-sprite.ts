@@ -6,14 +6,14 @@ import {
   Texture,
   type Scene,
 } from '@babylonjs/core';
+import type { LightPattern } from '#engine-interface/fx.ts';
 
-type LightShape = 'halo' | 'glint' | 'haze' | 'mist' | 'status-spread';
 const sceneLights = new WeakMap<
   Scene,
-  Map<LightShape, { mask: RawTexture; materials: Map<string, StandardMaterial> }>
+  Map<LightPattern, { mask: RawTexture; materials: Map<string, StandardMaterial> }>
 >();
 
-function createMask(scene: Scene, shape: LightShape) {
+function createMask(scene: Scene, shape: LightPattern) {
   const size = shape === 'status-spread' ? 128 : 64;
   const pixels = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) {
@@ -62,7 +62,7 @@ function createMask(scene: Scene, shape: LightShape) {
 }
 
 /** Local soft light shared by casts, flying shots and impacts. Each mesh controls its own fade. */
-export function raidLightMaterial(scene: Scene, color: string, shape: LightShape = 'halo') {
+export function raidLightMaterial(scene: Scene, color: string, shape: LightPattern = 'halo') {
   let lights = sceneLights.get(scene);
   if (!lights) {
     lights = new Map();
