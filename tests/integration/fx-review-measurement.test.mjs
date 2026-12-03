@@ -31,8 +31,10 @@ test('every original skill scene has a comparison record', () => {
     JSON.parse(readFileSync(new URL('../../src/features/shop/fx-review/' + file, import.meta.url)));
   const scenes = read('original-scenes.json');
   const audit = read('original-skill-audit.json');
-  assert.deepEqual(Object.keys(audit).sort(), Object.keys(scenes).sort());
-  for (const { status, note } of Object.values(audit)) {
+  const aim = read('original-aim-audit.json');
+  for (const id of Object.keys(scenes)) assert.ok(audit[id], id);
+  for (const [id, { status, note }] of Object.entries(audit)) {
+    assert.ok(aim[id], id);
     assert.ok(['matched', 'difference', 'evidence', 'updated'].includes(status));
     assert.ok(note.trim());
   }

@@ -92,11 +92,12 @@ export function renderAimAudit(
       }
     }
     const source = scenes[id];
-    if (source?.video) {
+    if (source?.video || source?.sourceUrl) {
       const perspective = perspectiveLabel(source);
       if (perspective) element('p', evidence, perspective + ' · 시전 입력 미확인');
       originalLink(evidence, {
         video: source.video,
+        sourceUrl: source.sourceUrl,
         start: assessment?.aimClipStart ?? source.start,
       });
     }

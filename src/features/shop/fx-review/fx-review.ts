@@ -151,8 +151,13 @@ export function mountFxReview(panel: HTMLElement) {
     element('dt', checklist, title);
     element('dd', checklist, description);
   }
-  const reviewed = Object.keys(scenes).filter((id) => skillAudit[id]).length;
-  element('p', audit, `원작 등록 스킬 ${Object.keys(scenes).length}개 중 ${reviewed}개 검토 기록`);
+  const sceneCount = Object.keys(scenes).length;
+  const skillCount = (ORIGINAL_HERO_IDS.length + 1) * slots.length;
+  element(
+    'p',
+    audit,
+    `원작 액티브 ${skillCount}칸 중 영상 등록 ${sceneCount}칸 · 시전 장면 미확인 ${skillCount - sceneCount}칸`,
+  );
   element(
     'p',
     audit,
@@ -314,6 +319,23 @@ export function mountFxReview(panel: HTMLElement) {
     renderAimAudit(rows, hero, shield, originalNames);
     renderBasicEvidence(rows, hero);
     renderOtherAudio(hero);
+    if (hero === 'freesia') {
+      const evidence = element('details', rows);
+      evidence.className = 'fx-review-measurement fx-impact-evidence';
+      element('summary', evidence, 'Babylon · 프리지아 Q 현행 피격');
+      const figure = element('figure', evidence);
+      const image = element('img', figure);
+      image.src = assetRoot + 'evidence/babylon-freesia-q-v86.webp';
+      image.alt = '프리지아 Q 시전 직후와 30·60·90틱의 대상별 중독 섬광';
+      image.loading = 'lazy';
+      image.width = 1084;
+      image.height = 484;
+      element(
+        'figcaption',
+        figure,
+        '왼쪽 위부터 시전 2틱, 첫 피해 30틱, 두 번째 60틱, 세 번째 90틱.',
+      );
+    }
     for (const [index, [key, suffix, shieldLabel]] of slots.entries()) {
       const id = sceneId(hero, key, shield);
       const originalTitle = originalNames[index]!;
@@ -325,12 +347,15 @@ export function mountFxReview(panel: HTMLElement) {
       element('h3', label, originalTitle);
       const original = scenes[id];
       const assessment = skillAudit[id];
-      if (original)
-        element(
-          'small',
-          label,
-          assessment ? auditLabels[assessment.status] : '검토 대기',
-        ).className = 'fx-review-audit-status';
+      element(
+        'small',
+        label,
+        original
+          ? assessment
+            ? auditLabels[assessment.status]
+            : '검토 대기'
+          : '원작 시전 장면 미확인',
+      ).className = 'fx-review-audit-status';
 
       const open = () => {
         stopAudio();
@@ -357,6 +382,7 @@ export function mountFxReview(panel: HTMLElement) {
         if (side === 'original' && !source) {
           element('div', figure, '시전 장면 미확인').className =
             'fx-review-frame fx-review-empty ui-surface ui-surface--recessed';
+          if (assessment) element('figcaption', figure, assessment.note);
           return;
         }
 
@@ -384,8 +410,9 @@ export function mountFxReview(panel: HTMLElement) {
             if (source.video) originalLink(caption, source);
             else element('span', caption, '보관 영상 ' + timestamp(source.start));
           }
-        } else if (title !== originalTitle) {
-          element('span', caption, title);
+        } else {
+          if (title !== originalTitle) element('span', caption, title);
+          element('span', caption, '보관 영상 · 현행 판정은 실측 패널에서 확인');
         }
         if (!source?.sourceUrl) {
           const download = element('a', caption, 'GIF 저장');
