@@ -3,12 +3,15 @@ import type { CombatAction } from '#game/combat/combat-state.ts';
 import { leapTravelTicks } from '#game/combat/air-timing.ts';
 import { attackTiming } from '#content/combat/attack-timing.ts';
 import { fullMoon } from '#game/heroes/kaiken/tuning.ts';
-import { groundPulseStyles } from '#content/combat/fx-palette.ts';
+import { arrowRainStyle, groundPulseStyles } from '#content/combat/fx-palette.ts';
 
 export const isFullMoonSpin = (cue: CombatAction) => cue.fx === 'fullMoon' && cue.phase === 'spin';
 
-export const lifetime = (cue: CombatAction) =>
-  cue.fx === 'firePillar'
+function lifetime(cue: CombatAction, tickRate: number) {
+  if (cue.fx === 'arrowRain' && cue.fieldTicks !== undefined) {
+    return cue.fieldTicks + Math.ceil(arrowRainStyle.lingerSeconds[1] * tickRate);
+  }
+  return cue.fx === 'firePillar'
     ? (cue.fieldImpactTick ?? cue.tick) - cue.tick + 28
     : cue.aimKind === 'field'
       ? Math.max(36, (cue.fieldTicks ?? 0) + 4)
@@ -19,6 +22,7 @@ export const lifetime = (cue: CombatAction) =>
           : cue.skill === 'basic'
             ? 10
             : 18;
+}
 
 // First forward strike / downswing in the four authored 30 FPS battle skins of each hero.
 export function contactDelay(cue: CombatAction) {
@@ -119,7 +123,7 @@ export function visibleActionEffect(
   const delay = contactDelay(cue);
   const contact = cue.tick + delay;
   const age = now - contact;
-  const duration = lifetime(cue);
+  const duration = lifetime(cue, view.runners[cue.slot]!.tickRate);
   if (
     age >= 0 &&
     age < duration &&

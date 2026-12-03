@@ -245,6 +245,19 @@ export const arrowVolleyStyle = {
   wake: { length: 0.34, width: 0.29, opacity: 0.55 },
 } as const;
 
+export const arrowRainStyle = {
+  drops: 72,
+  layouts: 12,
+  maxRadiusFraction: 0.97,
+  angle: 0.22,
+  firstLandingSeconds: 0.28,
+  lastLandingLeadSeconds: 0.035,
+  flightSeconds: [0.2, 1 / 3],
+  lingerSeconds: [0.065, 0.165],
+  altitudeMetres: [4.6, 7],
+  groundHeightMetres: 0.06,
+} as const;
+
 export const basicProjectileColors: Partial<Record<HeroKit, string>> = {
   longshot: '#e7e0ca',
   jade: '#b9e9ff',

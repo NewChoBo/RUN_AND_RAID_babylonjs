@@ -24,7 +24,7 @@ export const ultimateHit = { powerScale: 7, piercesShield: true } as const;
 export const arrowRain = {
   range: 13,
   radius: 6,
-  pulses: 3,
+  pulses: 4,
   intervalTicks: 15,
   powerScale: 2,
   slowTicks: 30,

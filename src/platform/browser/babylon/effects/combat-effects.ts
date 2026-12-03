@@ -310,7 +310,15 @@ export function createCombatEffects(
         ring.visibility = 0.3 * Math.min(1, (1 - t) * 4);
         ring.setEnabled(true);
         rain ??= createArrowRain(scene, palette.skill, palette.wake);
-        rain.draw(to, radius, age, cue.fieldTicks ?? duration, cue.id, reducedMotion);
+        rain.draw(
+          to,
+          radius,
+          age,
+          cue.fieldTicks ?? duration,
+          cue.id,
+          reducedMotion,
+          view.runners[cue.slot]!.tickRate,
+        );
         return;
       }
       const groundPulse = groundPulseLight(frame, reducedMotion);

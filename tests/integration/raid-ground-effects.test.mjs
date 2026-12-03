@@ -581,6 +581,8 @@ test('Longshot uses the same skill arrow ink and scatters rain landings across t
   assert.ok(match.cast(0, 0, { dx: 1, dz: 0 }));
   assert.ok(match.cast(0, 1, point));
   const radius = match.skillRange(0, 1).radius;
+  const { fieldTicks } = match.actions.at(-1);
+  assert.equal(fieldTicks, 60);
   draw(match, 0);
   const shots = scene.meshes.filter((m) => m.name === 'raid flying arrow' && m.isEnabled());
   assert.equal(shots.length, 7);
@@ -594,11 +596,11 @@ test('Longshot uses the same skill arrow ink and scatters rain landings across t
   const landed = new Set();
   const landingTicks = new Set();
   const distances = [];
-  for (let i = 0; i <= 45; i++) {
+  for (let i = 0; i <= fieldTicks; i++) {
     draw(match, 0);
     const ring = scene.meshes.find((m) => m.name === 'raid impact rim' && m.isEnabled());
     const drops = scene.meshes.filter((m) => m.name === 'falling arrow' && m.isEnabled());
-    assert.ok(drops.length > 0);
+    if (i >= 8) assert.ok(drops.length > 0);
     assert.equal(ring.scaling.x, radius);
     assert.equal(ring.material, skillInk);
     assert.ok(
@@ -622,7 +624,7 @@ test('Longshot uses the same skill arrow ink and scatters rain landings across t
   assert.ok(landingTicks.size >= 30);
   assert.ok(Math.max(...distances) <= radius && Math.max(...distances) > radius * 0.9);
   assert.ok(Math.min(...distances) < radius * 0.2);
-  while (match.tick < 49) match.step();
+  while (match.tick < fieldTicks + 5) match.step();
   draw(match, 0);
   assert.ok(
     scene.meshes
@@ -639,8 +641,8 @@ test('arrow rain picks a precomputed layout per cast and reproduces it after see
   const glow = new StandardMaterial('arrow glow', scene);
   const rain = createArrowRain(scene, ink, glow);
   const center = { x: 2, z: 3 };
-  function snapshot(castId) {
-    rain.draw(center, 6, 12, 45, castId);
+  function snapshot(castId, tickRate = 30) {
+    rain.draw(center, 6, 0.4 * tickRate, 2 * tickRate, castId, false, tickRate);
     return scene.meshes
       .filter((mesh) => mesh.name === 'falling arrow' && mesh.isEnabled())
       .map((mesh) => mesh.position.asArray());
@@ -654,6 +656,7 @@ test('arrow rain picks a precomputed layout per cast and reproduces it after see
   );
   assert.notDeepEqual(snapshot(4), first);
   assert.deepEqual(snapshot(3), first);
+  assert.deepEqual(snapshot(3, 60), first);
 });
 
 test('survival uses the shared rain effect at its fixed ground position', (t) => {
@@ -672,6 +675,28 @@ test('survival uses the shared rain effect at its fixed ground position', (t) =>
   assert.equal(ring.material.name, 'Longshot skill arrow');
   assert.ok(scene.meshes.some((mesh) => mesh.name === 'falling arrow wake' && mesh.isEnabled()));
   assert.ok(!scene.getMeshByName('raid ground sigil')?.isEnabled());
+});
+
+test('Arrow Rain first damages on landing and pulses four times in the same footprint', () => {
+  const { match } = new HeroPractice('longshot');
+  const center = { x: 0, z: 4 };
+  const [, inside, outside] = match.runners;
+  Object.assign(inside, { x: 5.9, z: center.z });
+  Object.assign(outside, { x: 6.1, z: center.z });
+  assert.ok(match.cast(0, 1, center));
+  const ticks = [];
+  for (let i = 0; i <= 2 * inside.tickRate + 1; i++) {
+    for (const hit of match.healthChanges) {
+      if (hit.from !== 0 || hit.skill !== 1 || hit.tick !== match.tick) continue;
+      assert.notEqual(hit.target, outside.slot);
+      if (hit.target === inside.slot) ticks.push(hit.tick);
+    }
+    match.step(-1);
+  }
+  assert.deepEqual(
+    ticks,
+    [0.5, 1, 1.5, 2].map((seconds) => seconds * inside.tickRate),
+  );
 });
 
 test('Longshot basic attacks use a nonemissive arrow and Rolling Shot keeps the skill palette', (t) => {

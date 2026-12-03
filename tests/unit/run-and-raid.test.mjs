@@ -738,7 +738,7 @@ test('each accepted cast records one cue, including an empty field or a full-hea
   advance(match, 100);
   assert.ok(match.actions.every((cue) => cue.id > 2));
 });
-test('the moving wagon takes arrow rain on impact and two pulses before leaving its six-metre radius', () => {
+test('the moving wagon takes two half-damage arrow rain pulses before leaving the field', () => {
   const { match, send } = battle('longshot');
   // Suppress basics so the field alone determines wagon damage.
   for (const r of match.runners) r.basic = 120;
@@ -747,13 +747,13 @@ test('the moving wagon takes arrow rain on impact and two pulses before leaving 
   const before = match.damage[0];
   assert.ok(send(0, 'cast', { skill: 1, ...WAGON }));
   advance(match, 14);
-  assert.equal(match.damage[0] - before, 8);
+  assert.equal(match.damage[0] - before, 0);
   match.step();
+  assert.equal(match.damage[0] - before, 8);
+  advance(match, 15);
   assert.equal(match.damage[0] - before, 16);
-  advance(match, 15);
-  assert.equal(match.damage[0] - before, 24);
-  advance(match, 15);
-  assert.equal(match.damage[0] - before, 24);
+  advance(match, 30);
+  assert.equal(match.damage[0] - before, 16);
 });
 test('running into arrow rain or a dark vortex triggers a later pulse at the placed road point', () => {
   for (const hero of ['longshot', 'abyss']) {

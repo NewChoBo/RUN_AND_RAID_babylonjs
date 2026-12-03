@@ -22,7 +22,7 @@ export const longshotSkills = {
     fx: 'arrowRain',
     range: arrowRain.range,
     attack: {
-      ...rain.attack,
+      kind: 'field',
       area: { kind: 'circle', radius: arrowRain.radius },
       pulse: {
         intervalTicks: arrowRain.intervalTicks,
