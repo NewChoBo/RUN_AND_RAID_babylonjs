@@ -105,7 +105,7 @@ test('Freesia Q applies three target-bound pulses to the allies and opponents it
   assert.ok(!pawnConditions(match, late).poison);
   draw(match, 0);
   const ground = scene.getMeshByName('raid field light');
-  assert.equal(ground.material.emissiveColor.toHexString(), '#B4C377');
+  assert.equal(ground.material.emissiveColor.toHexString(), '#F28EAC');
   assert.ok(ground.isEnabled());
   ally.x = -8;
   victim.x = 8;
@@ -1872,11 +1872,18 @@ test('persistent ground rings and sigils stay on the same road tile between tick
   const casters = match.runners.filter((runner) => runner.hero !== 'hammer');
   for (const caster of casters)
     assert.ok(match.cast(caster.slot, caster.hero === 'freesia' ? 0 : 1, aim));
-  for (const now of [38, 38.5, 38.5, 40, 53, 68]) {
+  for (const now of [38, 38.5, 38.5, 40, 53, 66, 67, 68]) {
     while (match.tick < Math.floor(now)) match.step();
     renderEffects(match, now - match.tick);
-    const pollenVisible = now < 53;
-    for (const caster of casters) {
+    const pollenVisible = now < 67;
+    const pollenRings = scene.meshes.filter((m) => m.name === 'ground pulse ring' && m.isEnabled());
+    assert.equal(pollenRings.length, pollenVisible ? 3 : 0);
+    for (const ring of pollenRings) {
+      assert.equal(ring.position.x, aim.x);
+      assert.ok(Math.abs(ring.position.z + raidRoadTravel(now) - roadZ) < 1e-6);
+      assert.ok(ring.scaling.x <= 6);
+    }
+    for (const caster of casters.filter(({ hero }) => hero !== 'freesia')) {
       const parts =
         caster.hero === 'longshot'
           ? [['raid impact rim', 'Longshot skill arrow']]
@@ -1888,10 +1895,6 @@ test('persistent ground rings and sigils stay on the same road tile between tick
         const part = scene.meshes.find(
           (mesh) => mesh.name === name && mesh.isEnabled() && mesh.material?.name === material,
         );
-        if (caster.hero === 'freesia' && !pollenVisible) {
-          assert.equal(part, undefined, caster.hero + ' ' + name);
-          continue;
-        }
         assert.ok(part, caster.hero + ' ' + name);
         assert.equal(part.position.x, aim.x);
         assert.ok(Math.abs(part.position.z + raidRoadTravel(now) - roadZ) < 1e-6);
@@ -1906,7 +1909,7 @@ test('persistent ground rings and sigils stay on the same road tile between tick
     for (const light of lights) {
       assert.equal(light.position.x, aim.x);
       assert.ok(Math.abs(light.position.z + raidRoadTravel(now) - roadZ) < 1e-6);
-      assert.ok(light.scaling.x < 12, 'soft light stays inside the six metre radius');
+      assert.ok(light.scaling.x <= 12, 'soft light stays inside the six metre radius');
     }
   }
   const meshCount = scene.meshes.length;

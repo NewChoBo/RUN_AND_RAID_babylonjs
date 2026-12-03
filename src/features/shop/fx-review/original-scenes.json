@@ -84,6 +84,27 @@
     "note": "시전자 중심의 화염 폭발과 바닥 잔광",
     "archivedFile": null
   },
+  "freesia-q": {
+    "video": null,
+    "sourceUrl": "https://m.blog.naver.com/skyj0814123/220134702070",
+    "start": 43.0,
+    "duration": 1.65,
+    "note": "프리지아 본인 시점. 청록색 지점 원을 놓고 Q를 시전하면 따뜻한 분홍빛 고리와 밝은 빛점이 겹친다. 0:54 전후에 같은 입력과 연출을 다시 볼 수 있다."
+  },
+  "freesia-w": {
+    "video": null,
+    "sourceUrl": "https://m.blog.naver.com/skyj0814123/220134702070",
+    "start": 51.8,
+    "duration": 0.85,
+    "note": "프리지아 본인 시점. W가 재사용 대기에 들어가며 지정한 적의 몸에 작고 밝은 분홍빛 섬광이 보인다. 아군 보호막은 별도 확인이 필요하다."
+  },
+  "freesia-e": {
+    "video": null,
+    "sourceUrl": "https://m.blog.naver.com/skyj0814123/220134702070",
+    "start": 44.7,
+    "duration": 2.65,
+    "note": "프리지아 본인 시점. E가 재사용 대기에 들어가고 같은 외형과 체력 막대를 가진 둘이 잠시 보인다. 하나는 반투명하며, 뒤쪽 개체는 섬광으로 사라진다."
+  },
   "froze-e": {
     "video": "7hIH4F02Ags",
     "start": 137.48,

@@ -5,9 +5,16 @@ import type { HeroKit } from '#game/heroes/hero-id.ts';
 
 export interface GroundPulseStyle extends LightStyle {
   readonly impactColor?: string;
+  readonly castSeconds?: number;
   readonly startWidth: number;
   readonly expandTicks: number;
   readonly reducedMotionOpacity: number;
+  readonly rings?: readonly {
+    readonly radiusScale: number;
+    readonly height: number;
+    readonly rise: number;
+    readonly opacity: number;
+  }[];
   readonly column?: LightStyle & {
     readonly ticks: number;
     readonly width: number;
@@ -28,6 +35,35 @@ export interface GroundPulseStyle extends LightStyle {
 }
 
 export const groundPulseStyles: Partial<Record<SkillId, GroundPulseStyle>> = {
+  'freesia:q': {
+    color: '#f28eac',
+    impactColor: '#ffdbc9',
+    pattern: 'halo',
+    castSeconds: 0.94,
+    startWidth: 0.54,
+    expandTicks: 8,
+    opacity: 0.57,
+    reducedMotionOpacity: 0.72,
+    rings: [
+      { radiusScale: 1, height: 0.09, rise: 0, opacity: 0.83 },
+      { radiusScale: 0.81, height: 0.13, rise: 0.32, opacity: 0.63 },
+      { radiusScale: 0.58, height: 0.2, rise: 0.8, opacity: 0.58 },
+    ],
+    particles: {
+      color: '#ffc8cc',
+      pattern: 'glint',
+      opacity: 0.88,
+      count: 10,
+      lifeTicks: 25,
+      width: 0.48,
+      endWidth: 0.65,
+      baseHeight: 0.14,
+      lift: 1.35,
+      rising: true,
+      distance: [0.18, 0.84],
+      variation: 0.35,
+    },
+  },
   'alice:q': {
     color: '#fff0c4',
     impactColor: '#fff4d5',
@@ -429,16 +465,8 @@ export const basicFlightLightStyles: Partial<Record<HeroKit, LightStyle & { widt
 };
 
 export const fieldLightStyles: Partial<
-  Record<SkillId, LightStyle & { widthInRadii: number; rimOpacity: number; castSeconds?: number }>
+  Record<SkillId, LightStyle & { widthInRadii: number; rimOpacity: number }>
 > = {
-  'freesia:q': {
-    color: '#b4c377',
-    opacity: 0.42,
-    pattern: 'haze',
-    widthInRadii: 1.78,
-    rimOpacity: 0.34,
-    castSeconds: 0.48,
-  },
   'abyss:w': {
     color: '#58417a',
     opacity: 0.53,

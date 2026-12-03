@@ -162,6 +162,7 @@ export function createCombatEffects(
       { diameter: 2, thickness: 0.037, tessellation: 40 },
       scene,
     );
+    const pulseRings: Mesh[] = [];
     const shards = Array.from({ length: 6 }, () =>
       MeshBuilder.CreateCylinder(
         'raid tracer',
@@ -190,6 +191,7 @@ export function createCombatEffects(
     function hide() {
       slamOrigin = undefined;
       for (const part of parts) part.setEnabled(false);
+      for (const layer of pulseRings) layer.setEnabled(false);
       sector?.setEnabled(false);
       firePillar?.hide();
       swordCut?.setEnabled(false);
@@ -343,7 +345,7 @@ export function createCombatEffects(
         );
         return;
       }
-      const groundPulse = groundPulseLight(frame, reducedMotion);
+      const groundPulse = groundPulseLight(frame, reducedMotion, view.runners[cue.slot]!.tickRate);
       const fieldStyle =
         cue.attackKind === 'field' && cue.skillId ? fieldLightStyles[cue.skillId] : undefined;
       const { sigil, light } = paint(
@@ -472,6 +474,24 @@ export function createCombatEffects(
       flare.scaling.setAll((0.5 + Math.sin(Math.PI * t) * 1.8) * strength * fade);
       if (groundPulse) {
         for (const shard of shards) shard.setEnabled(false);
+        if (groundPulse.rings) {
+          stamp.setEnabled(false);
+          flare.setEnabled(false);
+          ring.setEnabled(false);
+          for (const [index, sample] of groundPulse.rings.entries()) {
+            const layer = (pulseRings[index] ??= MeshBuilder.CreateTorus(
+              'ground pulse ring',
+              { diameter: 2, thickness: 0.014, tessellation: 64 },
+              scene,
+            ));
+            layer.isPickable = false;
+            layer.material = light;
+            layer.position.set(to.x, sample.height, to.z);
+            layer.scaling.set(sample.radius, 1, sample.radius);
+            layer.visibility = sample.opacity;
+            layer.setEnabled(true);
+          }
+        }
         const column = groundPulse.column;
         if (column)
           pulseColumns.draw(

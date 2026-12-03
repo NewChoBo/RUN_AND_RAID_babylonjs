@@ -78,11 +78,11 @@ const currentEvidence: readonly {
   },
   {
     hero: 'freesia',
-    title: '프리지아 Q 현행 피격',
-    file: 'babylon-freesia-q-v86.webp',
-    alt: '프리지아 Q 시전 직후와 30·60·90틱의 대상별 중독 섬광',
-    height: 484,
-    caption: '왼쪽 위부터 시전 2틱, 첫 피해 30틱, 두 번째 60틱, 세 번째 90틱.',
+    title: '프리지아 Q 꽃가루 폭탄',
+    file: 'babylon-freesia-q-v87.webp',
+    alt: '프리지아 Q의 분홍 지면 고리, 위로 퍼지는 빛점과 첫 중독 피해',
+    height: 644,
+    caption: '왼쪽 위부터 시전 4·12·24틱과 첫 중독 피해가 발생한 30틱.',
   },
   {
     hero: 'longshot',

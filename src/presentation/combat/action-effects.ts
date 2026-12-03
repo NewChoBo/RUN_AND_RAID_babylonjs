@@ -6,7 +6,6 @@ import { fullMoon } from '#game/heroes/kaiken/tuning.ts';
 import {
   alliedHealPulseStyles,
   arrowRainStyle,
-  fieldLightStyles,
   groundPulseStyles,
   hammerImpactStyle,
   vortexFieldStyles,
@@ -22,7 +21,7 @@ function lifetime(cue: CombatAction, tickRate: number) {
   if (cue.fx === 'arrowRain' && cue.fieldTicks !== undefined) {
     return cue.fieldTicks + Math.ceil(arrowRainStyle.lingerSeconds[1] * tickRate);
   }
-  const castSeconds = cue.skillId && fieldLightStyles[cue.skillId]?.castSeconds;
+  const castSeconds = cue.skillId && groundPulseStyles[cue.skillId]?.castSeconds;
   if (castSeconds) return Math.ceil(castSeconds * tickRate);
   return cue.fx === 'firePillar'
     ? (cue.fieldImpactTick ?? cue.tick) - cue.tick + 28
@@ -81,12 +80,26 @@ const radialDirections = Array.from({ length: 12 }, (_, index) => {
 export function groundPulseLight(
   { cue, age, duration }: ActionEffectFrame,
   reducedMotion: boolean,
+  tickRate: number,
 ) {
   const radius = cue.footprint?.radius;
   const style = cue.skillId && groundPulseStyles[cue.skillId];
-  if (!style || cue.aimKind !== 'pulse' || !radius || cue.footprint?.halfAngle !== undefined)
+  if (
+    !style ||
+    (cue.aimKind !== 'pulse' && cue.aimKind !== 'field') ||
+    !radius ||
+    cue.footprint?.halfAngle !== undefined
+  )
     return;
-  return sampleGroundPulse(style, cue.id, radius, age, duration, reducedMotion);
+  const timeScale = style.castSeconds ? authoredCombatHz / tickRate : 1;
+  return sampleGroundPulse(
+    style,
+    cue.id,
+    radius,
+    age * timeScale,
+    duration * timeScale,
+    reducedMotion,
+  );
 }
 
 function sampleGroundPulse(
@@ -132,6 +145,11 @@ function sampleGroundPulse(
     roughness: style.roughness,
     diameter: 2 * radius * spread,
     opacity: style.opacity * (reducedMotion ? style.reducedMotionOpacity : 1) * fade,
+    rings: style.rings?.map((ring) => ({
+      radius: radius * spread * ring.radiusScale,
+      height: ring.height + (reducedMotion ? 0 : ring.rise * (1 - fade)),
+      opacity: fade * ring.opacity,
+    })),
     column,
     particles,
     particleColor: particle.color,

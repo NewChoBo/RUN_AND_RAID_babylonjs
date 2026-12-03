@@ -341,9 +341,9 @@
     "note": "시전 바 뒤 직선 탄도가 보인다. 빈 방향에서의 확정 또는 표적 선택 여부는 미확인이다."
   },
   "freesia-q": {
-    "kind": "unknown",
-    "confidence": "unknown",
-    "note": "표의 사거리와 범위만으로 지점·대상 지정을 구분할 수 없다. 기존 영상의 롱샷 시점을 증적에서 제외했다."
+    "kind": "ground",
+    "confidence": "video",
+    "note": "본인 시점 0:43과 0:54에 청록색 조준 원을 도로 위로 옮긴 뒤 Q가 재사용 대기에 들어간다."
   },
   "freesia-w": {
     "kind": "either",
