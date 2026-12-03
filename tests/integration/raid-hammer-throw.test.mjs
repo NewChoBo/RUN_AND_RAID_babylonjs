@@ -11,6 +11,8 @@ import {
 import '@babylonjs/loaders/glTF/index.js';
 import { createRaidHammerThrow } from '../../src/platform/browser/babylon/effects/heroes/hammer/hammer-throw.ts';
 import { ModelMotion } from '../../src/platform/browser/babylon/actors/model-motion.ts';
+import { RaidMatch } from '../../src/game/raid/raid-match.ts';
+import { createCombatEffects } from '../../src/platform/browser/babylon/effects/combat-effects.ts';
 
 test('each Hammer skin launches its equipped weapon and restores it after contact', async (t) => {
   const engine = new NullEngine();
@@ -76,3 +78,52 @@ test('each Hammer skin launches its equipped weapon and restores it after contac
     scene.dispose();
   }
 });
+
+for (const targetMovesAway of [false, true]) {
+  test(`Hammer R keeps its burst on the contact tile ${targetMovesAway ? 'after a longer chase' : 'after a direct hit'}`, (t) => {
+    const engine = new NullEngine();
+    t.after(() => engine.dispose());
+    const scene = new Scene(engine);
+    const draw = createCombatEffects(scene, {
+      groundPointAfter: ({ x, z }, ticks) => ({ x, z: z - ticks / 4 }),
+    });
+    const match = new RaidMatch(['hammer', 'jade', 'flare', 'swift']);
+    const [caster, ally, target, other] = match.runners;
+    for (const runner of match.runners) runner.basic = 300;
+    Object.assign(caster, { x: 0, z: -13, rage: 100 });
+    Object.assign(ally, { x: -5, z: -13 });
+    Object.assign(target, { x: 0, z: -6 });
+    Object.assign(other, { x: 5, z: -6 });
+    assert.ok(match.cast(0, 3, target.slot));
+    const cue = match.actions.at(-1);
+
+    while (match.tick <= cue.releaseTick) match.step(3);
+    draw(match, 0);
+    assert.equal(scene.getMeshByName('Hammer impact shell'), null);
+    if (targetMovesAway) target.z = 5;
+    for (let i = 0; i < 2 * match.tickRate && !cue.motionImpact; i++) match.step(3);
+    const { tick, point, height } = cue.motionImpact;
+    if (targetMovesAway) assert.ok(tick >= 40);
+    assert.equal(match.tick, tick);
+    draw(match, 0);
+    const shell = scene.getMeshByName('Hammer impact shell');
+    const ring = scene.getMeshByName('Hammer impact outer ring');
+    const flash = scene.getMeshByName('Hammer impact flash');
+    assert.ok(shell.isEnabled() && ring.isEnabled() && flash.isEnabled());
+    assert.deepEqual(shell.position.asArray(), [point.x, height, point.z]);
+    const firstRadius = ring.scaling.x;
+    draw(match, 0, [], 0, true);
+    assert.ok(!shell.isEnabled() && ring.isEnabled());
+    assert.equal(ring.scaling.x, 6);
+
+    const ringOnlyTick = Math.ceil(match.tickRate / 3);
+    for (let i = 0; i < ringOnlyTick; i++) match.step(3);
+    draw(match, 0);
+    assert.ok(ring.isEnabled() && !shell.isEnabled() && !flash.isEnabled());
+    assert.ok(ring.scaling.x > firstRadius && ring.scaling.x <= 6);
+    assert.deepEqual(ring.position.asArray(), [point.x, 0.1, point.z - ringOnlyTick / 4]);
+    while (match.tick < tick + Math.ceil(match.tickRate * 0.6)) match.step(3);
+    draw(match, 0);
+    assert.ok(!ring.isEnabled());
+  });
+}

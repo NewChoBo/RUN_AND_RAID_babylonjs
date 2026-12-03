@@ -3,11 +3,17 @@ import type { CombatAction } from '#game/combat/combat-state.ts';
 import { leapTravelTicks } from '#game/combat/air-timing.ts';
 import { attackTiming } from '#content/combat/attack-timing.ts';
 import { fullMoon } from '#game/heroes/kaiken/tuning.ts';
-import { arrowRainStyle, fieldLightStyles, groundPulseStyles } from '#content/combat/fx-palette.ts';
+import {
+  arrowRainStyle,
+  fieldLightStyles,
+  groundPulseStyles,
+  hammerImpactStyle,
+} from '#content/combat/fx-palette.ts';
 
 export const isFullMoonSpin = (cue: CombatAction) => cue.fx === 'fullMoon' && cue.phase === 'spin';
 
 function lifetime(cue: CombatAction, tickRate: number) {
+  if (cue.fx === 'hammerThrow') return Math.ceil(hammerImpactStyle.groundSeconds * tickRate);
   if (cue.fx === 'arrowRain' && cue.fieldTicks !== undefined) {
     return cue.fieldTicks + Math.ceil(arrowRainStyle.lingerSeconds[1] * tickRate);
   }

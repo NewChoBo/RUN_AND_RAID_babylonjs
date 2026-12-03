@@ -1163,7 +1163,7 @@ export class CombatMatch {
       this.projectiles.length || this.runners.some((r) => r.dash?.struck)
         ? this.runners.map((r) => ({ x: r.x, z: r.z, height: raidRunnerHeight(r) }))
         : null;
-    this.#timeline.prune(this.tick);
+    this.#timeline.prune(this.tick, this.homingShots);
     return previous;
   }
   #finishCombatTick() {

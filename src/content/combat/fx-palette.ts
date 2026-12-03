@@ -280,6 +280,22 @@ export const chargeWindStyles: Partial<Record<SkillId, ChargeWindStyle>> = {
   },
 };
 
+export const hammerImpactStyle = {
+  shellColor: '#ffdc8b',
+  flashColor: '#fff5c3',
+  ringColor: '#ffe3a3',
+  shellSeconds: 0.32,
+  flashSeconds: 0.13,
+  groundSeconds: 0.58,
+  shellRadiusScale: [0.24, 0.53],
+  groundRadiusScale: [0.33, 1],
+  shellBands: [
+    { scale: 0.94, lift: -0.17, pitch: 0.18, roll: -0.13 },
+    { scale: 0.81, lift: -0.34, pitch: -0.24, roll: 0.16 },
+    { scale: 0.86, lift: 0.25, pitch: 0.25, roll: 0.12 },
+  ],
+} as const;
+
 export const periodicContactLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
   'freesia:q': {
     color: '#d1e882',

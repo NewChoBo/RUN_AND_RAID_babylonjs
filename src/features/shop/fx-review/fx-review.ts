@@ -39,6 +39,13 @@ const skillAudit: Partial<Record<string, { status: keyof typeof auditLabels; not
 const currentEvidence: Partial<
   Record<Hero, { title: string; file: string; alt: string; height: number; caption: string }>
 > = {
+  hammer: {
+    title: '해머 R 착탄과 지면 충격',
+    file: 'babylon-hammer-r-v86.webp',
+    alt: '해머 R 비행과 착탄, 금빛 구형 섬광과 도로에 퍼지는 원호',
+    height: 644,
+    caption: '왼쪽 위부터 비행 중, 첫 접촉, 접촉 4틱 뒤의 구체, 접촉 10틱 뒤의 지면 원호.',
+  },
   freesia: {
     title: '프리지아 Q 현행 피격',
     file: 'babylon-freesia-q-v86.webp',

@@ -17,6 +17,7 @@ import type {
   Combatant as Runner,
   Skill,
 } from './combat-state.ts';
+import type { HomingShotView } from './homing-shots.ts';
 
 type RaidActionCue = Omit<
   RaidAction,
@@ -104,7 +105,7 @@ export class CombatActionTimeline {
       if (cue.slot === slot && (cue.fieldImpactTick ?? 0) > tick) cue.cancelledAt = tick;
   }
 
-  prune(tick: number) {
+  prune(tick: number, homing: readonly HomingShotView<unknown, Skill | 'basic', unknown>[]) {
     if (this.#areaImpacts.length) {
       const impactRetention = secondsToTicks(0.5, this.#runners[0]!.tickRate);
       while (this.#areaImpacts.length && tick - this.#areaImpacts[0]!.tick >= impactRetention)
@@ -118,9 +119,30 @@ export class CombatActionTimeline {
         ? trace.tick - first.tick + Math.ceil(trace.range / trace.metresPerTick) + trace.fadeTicks
         : 0;
       const recovery = (first.recoveryUntil ?? first.tick) - first.tick;
+      const contact = first.motionImpact;
+      // Readers can be catching up after the action's movement or flight has ended.
+      const contactEnd =
+        contact && contact !== 'pending'
+          ? contact.tick - first.tick + secondsToTicks(1, this.#runners[first.slot]!.tickRate)
+          : 0;
       if (
         tick - first.tick <
-        Math.max(40, (first.fieldTicks ?? 0) + 4, fieldDelay + 28, traceEnd, recovery)
+          Math.max(
+            40,
+            (first.fieldTicks ?? 0) + 4,
+            fieldDelay + 28,
+            traceEnd,
+            recovery,
+            contactEnd,
+          ) ||
+        this.#charging.get(first.slot)?.cue === first ||
+        (first.attackKind === 'homing' &&
+          homing.some(
+            (shot) =>
+              shot.caster === first.slot &&
+              shot.skill === first.skill &&
+              shot.launchTick === first.releaseTick,
+          ))
       )
         break;
       this.#actions.shift();

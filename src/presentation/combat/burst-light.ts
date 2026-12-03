@@ -1,6 +1,7 @@
 import {
   basicReleaseLightStyles,
   contactLightStyles,
+  hammerImpactStyle,
   linkEndpointStyles,
   periodicContactLightStyles,
   releaseLightStyles,
@@ -58,4 +59,33 @@ export function projectileReleaseLight(cue: CombatAction, now: number, reducedMo
 export function basicReleaseLight(kit: HeroKit, age: number, reducedMotion: boolean) {
   const style = basicReleaseLightStyles[kit];
   return style && sampleBurstLight(style, age, reducedMotion);
+}
+
+export function sampleHammerImpact(
+  age: number,
+  tickRate: number,
+  radius: number,
+  reducedMotion: boolean,
+) {
+  const style = hammerImpactStyle;
+  const elapsed = age / tickRate;
+  if (elapsed < 0 || elapsed >= style.groundSeconds) return;
+  const shellPhase = Math.min(1, elapsed / style.shellSeconds);
+  const groundPhase = elapsed / style.groundSeconds;
+  const shellRadius =
+    radius *
+    (style.shellRadiusScale[0] +
+      (style.shellRadiusScale[1] - style.shellRadiusScale[0]) * (1 - (1 - shellPhase) ** 3));
+  const radiusScale = reducedMotion
+    ? 1
+    : style.groundRadiusScale[0] + (1 - style.groundRadiusScale[0]) * (1 - (1 - groundPhase) ** 2);
+  return {
+    shellRadius,
+    shellOpacity: reducedMotion ? 0 : 0.58 * (1 - shellPhase) ** 1.45,
+    flashOpacity: (reducedMotion ? 0.35 : 1) * Math.max(0, 1 - elapsed / style.flashSeconds),
+    radius: radius * radiusScale,
+    innerRadius: radius * radiusScale * 0.68,
+    groundOpacity: (reducedMotion ? 0.45 : 0.94) * (1 - groundPhase) ** 1.6,
+    turn: 3.8 * elapsed,
+  };
 }

@@ -21,7 +21,7 @@ import { createIgnitionFx, createFlameMaterial } from './ignition.ts';
 import { createRaidFirePillar } from './fire-pillar.ts';
 import { createFlyingShots } from './flying-shots.ts';
 import { createFlightLights } from './flight-lights.ts';
-import { linkEndpointLight } from '#presentation/combat/burst-light.ts';
+import { linkEndpointLight, sampleHammerImpact } from '#presentation/combat/burst-light.ts';
 import { createDrizzGrasp } from './heroes/drizz/drizz-grasp.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 import { createRaidDashWind, type DashShoulders } from './dash-wind.ts';
@@ -31,6 +31,7 @@ import { createQuarryMarks } from './heroes/swift/quarry-mark.ts';
 import { createRaidHealingEffects } from './healing-effects.ts';
 import { createRaidFrozeEffects } from './heroes/froze/froze-effects.ts';
 import { createRaidHammerThrow } from './heroes/hammer/hammer-throw.ts';
+import { createHammerImpact } from './heroes/hammer/hammer-impact.ts';
 import { createRaidJadeOrb } from './heroes/jade/jade-orb.ts';
 import { createRaidStatusEffects } from './status-effects.ts';
 import {
@@ -118,9 +119,6 @@ export function createCombatEffects(
   const burstParticles = createFlightLights(scene, 'ground pulse particle');
   const pulseColumns = createFlightLights(scene, 'ground pulse column');
   const linkLights = createFlightLights(scene, 'lightning link endpoint');
-  const hammerGold = new StandardMaterial('Hammer impact gold', scene);
-  hammerGold.disableLighting = true;
-  hammerGold.emissiveColor = Color3.FromHexString('#ffd17a');
   const materials = new Map<string, { sigil: StandardMaterial; light: StandardMaterial }>();
   const masks = new Map<string, Texture>();
   function paint(hero: HeroKit, visual: CombatAttackVisual, override?: string) {
@@ -182,6 +180,7 @@ export function createCombatEffects(
     const lightningEnds: CombatPoint[] = [];
     let swordCut: Mesh | undefined;
     let groundLight: Mesh | undefined;
+    let hammerImpact: ReturnType<typeof createHammerImpact> | undefined;
     let slamOrigin: CombatPoint | undefined;
     const parts = [stamp, flare, ring, ...shards];
     function hide() {
@@ -191,6 +190,7 @@ export function createCombatEffects(
       firePillar?.hide();
       swordCut?.setEnabled(false);
       groundLight?.setEnabled(false);
+      hammerImpact?.hide();
       rain?.hide();
       blades?.hide();
       lightning?.dispose();
@@ -351,16 +351,14 @@ export function createCombatEffects(
         return;
       }
       if (fx === 'hammerThrow' && arrival && impact) {
-        ring.material = hammerGold;
-        ring.position.set(to.x, 0.1, to.z);
-        ring.scaling.set(radius, 1, radius);
-        ring.visibility = 0.8 * (1 - t) ** 3;
-        ring.setEnabled(true);
-        flare.material = raidLightMaterial(scene, '#ffde8b', 'glint');
-        flare.position.set(to.x, arrival.height, to.z);
-        flare.scaling.setAll(3.6 - 1.5 * t);
-        flare.visibility = (reducedMotion ? 0.5 : 0.95) * (1 - t) ** 5;
-        flare.setEnabled(true);
+        const samples = sampleHammerImpact(
+          age,
+          view.runners[cue.slot]!.tickRate,
+          radius,
+          reducedMotion,
+        );
+        hammerImpact ??= createHammerImpact(scene);
+        hammerImpact.draw({ x: impact.x, y: arrival.height, z: impact.z }, samples);
         return;
       }
       const ringSize = radius * Math.min(1, 0.18 + burst * 4);
