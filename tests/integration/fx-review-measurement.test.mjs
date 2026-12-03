@@ -26,7 +26,7 @@ test('the input audit includes every original skill slot and reads current aim r
   assert.equal((await readFxAimKinds('magnus', true))[0], '즉발 · 이동 방향 연동');
 });
 
-test('every original skill GIF has a comparison record', () => {
+test('every original skill scene has a comparison record', () => {
   const read = (file) =>
     JSON.parse(readFileSync(new URL('../../src/features/shop/fx-review/' + file, import.meta.url)));
   const scenes = read('original-scenes.json');

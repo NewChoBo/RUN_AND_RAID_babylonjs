@@ -20,6 +20,27 @@
     "note": "지점 지정 뒤 펼쳐지는 검보라 고리",
     "archivedFile": null
   },
+  "alice-q": {
+    "video": null,
+    "sourceUrl": "https://m.blog.naver.com/skyj0814123/220183222452",
+    "start": 52.0,
+    "duration": 0.85,
+    "note": "앨리스 본인 시점. Q가 재사용 대기에 들어갈 때 몸과 발밑에 금백색 원이 퍼진다."
+  },
+  "alice-w": {
+    "video": null,
+    "sourceUrl": "https://m.blog.naver.com/skyj0814123/220183222452",
+    "start": 49.5,
+    "duration": 1.5,
+    "note": "앨리스 본인 시점. 조준 표시가 자신에게 옮겨진 뒤 W가 재사용 대기에 들어가며 청백색 원이 보인다."
+  },
+  "alice-e": {
+    "video": null,
+    "sourceUrl": "https://m.blog.naver.com/skyj0814123/220183222452",
+    "start": 128.5,
+    "duration": 2.7,
+    "note": "앨리스 본인 시점. E가 재사용 대기에 들어가며 몸을 감싼 옅은 금백색 구형 보호막이 나타난다."
+  },
   "drizz-e": {
     "video": "-Fh_uNWDOps",
     "start": 563.44,

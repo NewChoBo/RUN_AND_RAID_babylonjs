@@ -282,6 +282,59 @@ test('Jade basic uses pale blue flight on the existing basic shot timetable', (t
   assert.ok(practice.damage > 0);
 });
 
+test('Alice basic carries its warm glint in flight and hides it on contact', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const practice = new HeroPractice('alice');
+  const input = { move: { x: 0, z: 0 }, jump: false, auto: true, shoot: false };
+  practice.step(input);
+  while (practice.tick < practice.action.releaseTick) practice.step({ ...input, auto: false });
+  draw(practice.match, 0);
+  const body = scene.getMeshByName('basic projectile');
+  const glint = scene.getMeshByName('basic flight light');
+  assert.equal(glint.material.emissiveColor.toHexString(), '#FFF4DC');
+  assert.ok(glint.isEnabled() && glint.position.equals(body.position));
+  const shot = practice.match.homingShots[0];
+  assert.equal(practice.damage, 0);
+  while (shot.impactTick === null && practice.tick < shot.launchTick + 8)
+    practice.step({ ...input, auto: false });
+  draw(practice.match, 0);
+  assert.equal(shot.impactTick, practice.tick);
+  assert.ok(practice.damage > 0);
+  assert.equal(glint.isEnabled(), false);
+});
+
+test('Alice Q places a gold-white burst on its existing 6-metre knockback footprint', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const match = new RaidMatch(['alice', 'hammer', 'flare', 'longshot']);
+  const [caster, ally, inner, outer] = match.runners;
+  for (const r of match.runners) Object.assign(r, { basic: 999, z: -20 });
+  caster.x = 0;
+  ally.x = -2;
+  inner.x = 5.9;
+  outer.x = -6.1;
+  assert.ok(match.cast(0, 0));
+  const draw = createRaidEffects(scene);
+  draw(match, 0);
+  const ground = scene.getMeshByName('raid field light');
+  assert.ok(ground.isEnabled());
+  assert.equal(ground.material.emissiveColor.toHexString(), '#FFF0C4');
+  assert.equal(scene.getMeshByName('raid impact rim').scaling.x, 6);
+  match.step();
+  assert.ok(
+    match.healthChanges.some(
+      ({ skill, target, amount }) => skill === 0 && target === 2 && amount < 0,
+    ),
+  );
+  assert.ok(
+    !match.healthChanges.some(({ skill, target }) => skill === 0 && (target === 1 || target === 3)),
+  );
+});
+
 test('Vallet basic flashes at the shot origin and then hits on arrival', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());

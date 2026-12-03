@@ -16,6 +16,7 @@ import { createFxHomingSampler } from '#presentation/combat/effect-space.ts';
 import { basicReleaseLight, projectileReleaseLight } from '#presentation/combat/burst-light.ts';
 import {
   arrowVolleyStyle,
+  basicFlightLightStyles,
   basicProjectileColors,
   orbFlightStyles,
   type OrbFlightStyle,
@@ -76,6 +77,7 @@ export function createFlyingShots(
     basics: Mesh[] = [],
     basicRounds: Mesh[] = [];
   const lights = createFlightLights(scene, 'orb flight light');
+  const basicLights = createFlightLights(scene, 'basic flight light');
   const arrowWake = createFlightLights(scene, 'Longshot arrow wake');
   const releaseLights = createFlightLights(scene, 'projectile release light');
   const down = Vector3.Down();
@@ -118,6 +120,16 @@ export function createFlyingShots(
           );
         }
         const position = homing.sample(shot, view.runners, view.tick, subtick);
+        const flight = basicFlightLightStyles[kit];
+        if (flight && shot.impactTick === null)
+          basicLights.draw(
+            position.x,
+            position.height,
+            position.z,
+            flight.width,
+            flight.opacity,
+            raidLightMaterial(scene, flight.color, flight.pattern, flight.roughness),
+          );
         const target =
           shot.launchTick === view.tick
             ? (homing.aim(shot, view.runners, view.tick, subtick) ?? position)
@@ -339,6 +351,7 @@ export function createFlyingShots(
       }
     }
     lights.end();
+    basicLights.end();
     arrowWake.end();
     releaseLights.end();
     handMist.end();

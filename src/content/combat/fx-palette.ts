@@ -27,6 +27,28 @@ export interface GroundPulseStyle extends LightStyle {
 }
 
 export const groundPulseStyles: Partial<Record<SkillId, GroundPulseStyle>> = {
+  'alice:q': {
+    color: '#fff0c4',
+    impactColor: '#fff4d5',
+    pattern: 'halo',
+    startWidth: 0.42,
+    expandTicks: 5,
+    opacity: 0.66,
+    reducedMotionOpacity: 0.7,
+    particles: {
+      color: '#fff4d5',
+      pattern: 'glint',
+      opacity: 0.76,
+      count: 6,
+      lifeTicks: 10,
+      width: 0.38,
+      endWidth: 0.5,
+      baseHeight: 0.16,
+      lift: 0.5,
+      distance: [0.24, 0.83],
+      variation: 0.25,
+    },
+  },
   'flare:w': {
     color: '#ffb45e',
     pattern: 'status-spread',
@@ -288,6 +310,11 @@ export const arrowRainStyle = {
 export const basicProjectileColors: Partial<Record<HeroKit, string>> = {
   longshot: '#e7e0ca',
   jade: '#b9e9ff',
+  alice: '#fff4dc',
+};
+
+export const basicFlightLightStyles: Partial<Record<HeroKit, LightStyle & { width: number }>> = {
+  alice: { color: '#fff4dc', pattern: 'glint', opacity: 0.88, width: 0.64 },
 };
 
 export const fieldLightStyles: Partial<

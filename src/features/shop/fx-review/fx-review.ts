@@ -53,7 +53,7 @@ export function mountFxReview(panel: HTMLElement) {
   layout.className = 'fx-review-layout';
   const heroes = element('nav', layout);
   heroes.setAttribute('aria-label', '재현율 평가 대상');
-  element('p', heroes, '영웅 · 원작 GIF');
+  element('p', heroes, '영웅 · 원작 장면');
   const section = element('section', layout);
   const mobile = element('select', section);
   mobile.className = 'ui-field fx-review-mobile';
@@ -286,7 +286,7 @@ export function mountFxReview(panel: HTMLElement) {
     const guide = officialGuides[hero]!;
     const originalNames = shield ? guide.shieldMode! : guide.skills;
     name.textContent = ko.raid[hero];
-    status.textContent = '원작 GIF ' + originalCount(hero, shield) + '/4';
+    status.textContent = '원작 장면 ' + originalCount(hero, shield) + '/4';
     originalGuide.href = 'https://cafe.naver.com/runandraid/' + guide.article;
     stance.hidden = hero !== 'magnus';
     renderFxMeasurements(rows, {
@@ -346,12 +346,18 @@ export function mountFxReview(panel: HTMLElement) {
         }
 
         const url = assetRoot + side + '/' + id + '.gif';
-        evidenceFrame(figure, {
-          url: revision ? url + '?replay=' + revision : url,
-          alt: `${ko.raid[hero]} ${edition} ${key} ${title} 시전`,
-          error: 'GIF 파일을 열 수 없음',
-          enlarge,
-        });
+        if (source?.sourceUrl) {
+          const external = element('div', figure);
+          external.className = 'fx-review-frame fx-review-empty ui-surface ui-surface--recessed';
+          originalLink(external, source);
+        } else {
+          evidenceFrame(figure, {
+            url: revision ? url + '?replay=' + revision : url,
+            alt: `${ko.raid[hero]} ${edition} ${key} ${title} 시전`,
+            error: 'GIF 파일을 열 수 없음',
+            enlarge,
+          });
+        }
 
         const caption = element('figcaption', figure);
         if (source) {
@@ -359,14 +365,18 @@ export function mountFxReview(panel: HTMLElement) {
           if (perspective) element('strong', caption, perspective);
           element('span', caption, source.note);
           if (assessment) element('span', caption, assessment.note);
-          if (source.video) originalLink(caption, { video: source.video, start: source.start });
-          else element('span', caption, '보관 영상 ' + timestamp(source.start));
+          if (!source.sourceUrl) {
+            if (source.video) originalLink(caption, source);
+            else element('span', caption, '보관 영상 ' + timestamp(source.start));
+          }
         } else if (title !== originalTitle) {
           element('span', caption, title);
         }
-        const download = element('a', caption, 'GIF 저장');
-        download.href = url;
-        download.download = side + '-' + id + '.gif';
+        if (!source?.sourceUrl) {
+          const download = element('a', caption, 'GIF 저장');
+          download.href = url;
+          download.download = side + '-' + id + '.gif';
+        }
         if (side === 'revival') {
           audioButton(
             caption,

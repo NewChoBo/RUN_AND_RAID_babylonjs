@@ -6,6 +6,7 @@ import originals from './original-scenes.json' with { type: 'json' };
 export type Hero = (typeof ORIGINAL_HERO_IDS)[number];
 export type OriginalScene = {
   video: string | null;
+  sourceUrl?: string;
   start: number;
   duration: number;
   note: string;
@@ -33,9 +34,14 @@ export function perspectiveLabel(source: OriginalScene) {
   return `${relation === 'ally' ? '아군' : '상대'} ${ko.raid[viewer]} 시점`;
 }
 
-export function originalLink(parent: HTMLElement, source: { video: string; start: number }) {
+export function originalLink(
+  parent: HTMLElement,
+  source: { video: string | null; sourceUrl?: string; start: number },
+) {
   const link = element('a', parent, '원본 ' + timestamp(source.start));
-  link.href = `https://www.youtube.com/watch?v=${source.video}&t=${Math.floor(source.start)}s`;
+  link.href =
+    source.sourceUrl ??
+    `https://www.youtube.com/watch?v=${source.video}&t=${Math.floor(source.start)}s`;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
 }
