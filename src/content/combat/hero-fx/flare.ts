@@ -50,6 +50,40 @@ export const flareFx = {
   },
 
   skills: {
+    r: {
+      firePillar: {
+        seconds: 0.93,
+        riseSeconds: 0.13,
+        warning: { color: '#ffda80', opacity: 0.82 },
+        glow: { color: '#ff9d30', pattern: 'fire-rim', opacity: 0.85, warningOpacity: 0.32 },
+        core: { color: '#ffe08c', pattern: 'haze', opacity: 0.75, width: 1.65 },
+        flames: [
+          { offset: [0, 0], height: 8.6, width: 3.8 },
+          { offset: [-0.3, -0.22], height: 7.25, width: 3.2 },
+          { offset: [0.34, -0.18], height: 6.4, width: 2.8 },
+          { offset: [0.2, 0.36], height: 7.7, width: 3.1 },
+          { offset: [-0.35, 0.31], height: 6.65, width: 2.9 },
+          { offset: [0.09, -0.38], height: 6, width: 2.8 },
+        ],
+        ribbon: {
+          colors: ['#ffdb70', '#ff8b34', '#ffe4a1'],
+          turns: 0.86,
+          spin: 4.8,
+          radiusScale: 0.72,
+          height: 8.1,
+          width: 0.54,
+          opacity: 0.83,
+        },
+        debris: {
+          color: '#36221d',
+          count: 8,
+          delaySeconds: 0.27,
+          height: 6.2,
+          radiusScale: 0.62,
+          size: 0.4,
+        },
+      },
+    },
     e: {
       periodicContactLight: {
         color: '#ffad50',

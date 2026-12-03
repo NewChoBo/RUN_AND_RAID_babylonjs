@@ -14,23 +14,26 @@ export const isFullMoonSpin = (cue: CombatAction) => cue.fx === 'fullMoon' && cu
 function lifetime(cue: CombatAction, tickRate: number) {
   if (cue.fx === 'hammerThrow')
     return Math.ceil(hammerFx.skills.r.hammerImpact.groundSeconds * tickRate);
+  const style = skillFx(cue.skillId);
+  if (style?.firePillar)
+    return (
+      (cue.fieldImpactTick ?? cue.tick) - cue.tick + Math.ceil(style.firePillar.seconds * tickRate)
+    );
   if (cue.fieldHitRadius !== undefined && cue.fieldTicks !== undefined) return cue.fieldTicks;
   if (cue.fx === 'arrowRain' && cue.fieldTicks !== undefined) {
     return cue.fieldTicks + Math.ceil(longshotFx.skills.w.arrowRain.lingerSeconds[1] * tickRate);
   }
-  const castSeconds = skillFx(cue.skillId)?.groundPulse?.castSeconds;
+  const castSeconds = style?.groundPulse?.castSeconds;
   if (castSeconds) return Math.ceil(castSeconds * tickRate);
-  return cue.fx === 'firePillar'
-    ? (cue.fieldImpactTick ?? cue.tick) - cue.tick + 28
-    : cue.aimKind === 'field'
-      ? Math.max(36, (cue.fieldTicks ?? 0) + 4)
-      : isFullMoonSpin(cue)
-        ? fullMoon.spinTicks
-        : cue.skill === 3
-          ? 28
-          : cue.skill === 'basic'
-            ? 10
-            : 18;
+  return cue.aimKind === 'field'
+    ? Math.max(36, (cue.fieldTicks ?? 0) + 4)
+    : isFullMoonSpin(cue)
+      ? fullMoon.spinTicks
+      : cue.skill === 3
+        ? 28
+        : cue.skill === 'basic'
+          ? 10
+          : 18;
 }
 
 // First forward strike / downswing in the four authored 30 FPS battle skins of each hero.

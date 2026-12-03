@@ -1544,9 +1544,13 @@ test('Fire Pillar warns at its full radius, then hits the current occupants once
   draw(match, 0);
   const ring = scene.getMeshByName('fire pillar footprint');
   const flames = scene.meshes.filter((mesh) => mesh.name === 'fire pillar tongue');
+  const ribbons = scene.meshes.filter((mesh) => mesh.name === 'fire pillar ribbon');
+  const debris = scene.meshes.filter((mesh) => mesh.name === 'fire pillar debris');
   assert.ok(ring.isEnabled());
   assert.equal(ring.scaling.x, 10);
   assert.ok(flames.every((mesh) => !mesh.isEnabled()));
+  assert.ok(ribbons.length > 0 && ribbons.every((mesh) => !mesh.isEnabled()));
+  assert.ok(debris.length > 0 && debris.every((mesh) => !mesh.isEnabled()));
   const hits = () =>
     match.healthChanges.filter((change) => change.from === 0 && change.skill === 3);
   while (match.tick < action.fieldImpactTick - 1) match.step();
@@ -1566,10 +1570,22 @@ test('Fire Pillar warns at its full radius, then hits the current occupants once
   assert.equal(enters.stunned, 45);
   assert.equal(ring.position.z, impactZ);
   assert.ok(flames.every((mesh) => mesh.isEnabled()));
+  assert.ok(ribbons.every((mesh) => mesh.isEnabled() && mesh.rotation.y >= 0));
+  const yaw = ribbons[0].rotation.y;
+  while (match.tick < action.fieldImpactTick + 10) match.step();
+  draw(match, 0);
+  assert.ok(ribbons[0].rotation.y > yaw);
+  assert.ok(debris.every((mesh) => mesh.isEnabled() && mesh.position.y > 0));
+  draw(match, 0, [], 0, true);
+  assert.ok(ring.isEnabled());
+  assert.ok(debris.every((mesh) => !mesh.isEnabled()));
+  assert.ok(ribbons.every((mesh) => !mesh.isEnabled()));
   while (match.tick < action.fieldImpactTick + 28) match.step();
   draw(match, 0);
   assert.ok(!ring.isEnabled());
   assert.ok(flames.every((mesh) => !mesh.isEnabled()));
+  assert.ok(ribbons.every((mesh) => !mesh.isEnabled()));
+  assert.ok(debris.every((mesh) => !mesh.isEnabled()));
 });
 
 test('Dark Blades follows the moving caster, layers two cuts and finishes with the pale sweep', (t) => {

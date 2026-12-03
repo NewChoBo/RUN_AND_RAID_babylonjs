@@ -21,6 +21,7 @@ import { createArrowRain } from './arrow-rain.ts';
 import { createSwiftDaggerFx } from './heroes/swift/swift-dagger.ts';
 import { createIgnitionFx, createFlameMaterial } from './ignition.ts';
 import { createRaidFirePillar } from './fire-pillar.ts';
+import { sampleFirePillar } from '#presentation/combat/fire-pillar.ts';
 import { createFlyingShots } from './flying-shots.ts';
 import { createFlightLights } from './flight-lights.ts';
 import { createPulseDome } from './pulse-dome.ts';
@@ -368,13 +369,18 @@ export function createCombatEffects(
         impact || delay || area || healing || direct || art.particles === 'heavy' ? 0 : 0.48;
       const burst = Math.max(0, (t - impactTime) / (1 - impactTime));
       const halfAngle = cue.footprint?.halfAngle;
-      if (fx === 'firePillar') {
-        firePillar ??= createRaidFirePillar(scene, fire);
+      const pillar = skillFx(cue.skillId)?.firePillar;
+      if (pillar) {
+        const tickRate = view.runners[cue.slot]!.tickRate;
+        firePillar ??= createRaidFirePillar(scene, fire, pillar);
         firePillar.draw(
-          to,
-          radius,
-          age - ((cue.fieldImpactTick ?? cue.tick) - cue.tick),
-          reducedMotion,
+          groundPointAfter(cue.to, roadAge, tickRate),
+          sampleFirePillar(
+            pillar,
+            radius,
+            (view.tick + subtick - (cue.fieldImpactTick ?? cue.tick)) / tickRate,
+            reducedMotion,
+          ),
         );
         return;
       }

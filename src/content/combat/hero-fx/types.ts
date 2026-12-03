@@ -71,6 +71,32 @@ export interface AreaFlameStyle {
   }[];
 }
 
+export interface FirePillarStyle {
+  readonly seconds: number;
+  readonly riseSeconds: number;
+  readonly warning: { readonly color: string; readonly opacity: number };
+  readonly glow: LightStyle & { readonly warningOpacity: number };
+  readonly core: LightStyle & { readonly width: number };
+  readonly flames: AreaFlameStyle['flames'];
+  readonly ribbon: {
+    readonly colors: readonly string[];
+    readonly turns: number;
+    readonly spin: number;
+    readonly radiusScale: number;
+    readonly height: number;
+    readonly width: number;
+    readonly opacity: number;
+  };
+  readonly debris: {
+    readonly color: string;
+    readonly count: number;
+    readonly delaySeconds: number;
+    readonly height: number;
+    readonly radiusScale: number;
+    readonly size: number;
+  };
+}
+
 export interface BurstLightStyle extends LightStyle {
   readonly ticks: number;
   readonly width: readonly [number, number];
@@ -177,6 +203,7 @@ export interface SkillFxProfile {
   readonly barrier?: BarrierLightStyle;
   readonly orbFlight?: OrbFlightStyle;
   readonly areaFlames?: AreaFlameStyle;
+  readonly firePillar?: FirePillarStyle;
   readonly fieldLight?: LightStyle & { readonly widthInRadii: number; readonly rimOpacity: number };
   readonly trap?: LightStyle & {
     readonly widthInRadii: number;

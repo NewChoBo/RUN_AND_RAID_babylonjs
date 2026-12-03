@@ -1,64 +1,161 @@
-import { Color3, MeshBuilder, type Scene, StandardMaterial } from '@babylonjs/core';
+import {
+  Color3,
+  Constants,
+  Mesh,
+  MeshBuilder,
+  StandardMaterial,
+  VertexData,
+  type Scene,
+} from '@babylonjs/core';
+import type { FirePillarStyle } from '#content/combat/hero-fx/types.ts';
+import { firePillarRibbonPath, type sampleFirePillar } from '#presentation/combat/fire-pillar.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
 import { createFlame } from './ignition.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 
-const flameSpots = [
-  [0, 0, 8],
-  [-0.43, -0.32, 6.8],
-  [0.5, -0.23, 5.6],
-  [0.24, 0.46, 7.4],
-  [-0.5, 0.43, 6.2],
-  [0.09, -0.62, 5.4],
-] as const;
+function lightMaterial(scene: Scene, name: string, color: string) {
+  const material = new StandardMaterial(name, scene);
+  material.disableLighting = true;
+  material.emissiveColor = Color3.FromHexString(color);
+  return material;
+}
 
-export function createRaidFirePillar(scene: Scene, material: StandardMaterial) {
+function createRibbon(scene: Scene, { turns, width, height }: FirePillarStyle['ribbon']) {
+  const mesh = new Mesh('fire pillar ribbon', scene);
+  const geometry = new VertexData();
+  geometry.positions = [];
+  geometry.colors = [];
+  geometry.indices = [];
+  const path = firePillarRibbonPath(turns, width / height);
+  for (const [i, point] of path.entries()) {
+    geometry.positions.push(
+      point.x,
+      point.y - point.width / 2,
+      point.z,
+      point.x,
+      point.y,
+      point.z,
+      point.x,
+      point.y + point.width / 2,
+      point.z,
+    );
+    geometry.colors.push(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0);
+    if (i > 0) {
+      const v = i * 3;
+      geometry.indices.push(
+        v - 3,
+        v,
+        v - 2,
+        v,
+        v + 1,
+        v - 2,
+        v - 2,
+        v + 1,
+        v - 1,
+        v + 1,
+        v + 2,
+        v - 1,
+      );
+    }
+  }
+  geometry.applyToMesh(mesh);
+  mesh.hasVertexAlpha = true;
+  return mesh;
+}
+
+export function createRaidFirePillar(scene: Scene, fire: StandardMaterial, style: FirePillarStyle) {
   const rim = MeshBuilder.CreateTorus(
     'fire pillar footprint',
     { diameter: 2, thickness: 0.038, tessellation: 56 },
     scene,
   );
   const glow = MeshBuilder.CreateGround('fire pillar ground light', { width: 2, height: 2 }, scene);
-  const gold = new StandardMaterial('fire pillar gold rim', scene);
-  gold.disableLighting = true;
-  gold.emissiveColor = Color3.FromHexString('#ffcb63');
-  rim.material = gold;
-  glow.material = raidLightMaterial(scene, '#ff832a');
-  const flames = flameSpots.map(() => createFlame(scene, 'fire pillar tongue', material));
-  const cores = flameSpots.map(() =>
-    createFlame(scene, 'fire pillar core', raidLightMaterial(scene, '#ffc366', 'haze')),
+  rim.material = lightMaterial(scene, 'fire pillar gold rim', style.warning.color);
+  glow.material = raidLightMaterial(
+    scene,
+    style.glow.color,
+    style.glow.pattern,
+    style.glow.roughness,
   );
-  const parts = [rim, glow, ...flames, ...cores];
+  const flames = style.flames.map(() => createFlame(scene, 'fire pillar tongue', fire));
+  const coreInk = raidLightMaterial(
+    scene,
+    style.core.color,
+    style.core.pattern,
+    style.core.roughness,
+  );
+  const cores = style.flames.map(() => createFlame(scene, 'fire pillar core', coreInk));
+  const ribbonSource = createRibbon(scene, style.ribbon);
+  const ribbons = style.ribbon.colors.map((color, i) => {
+    const mesh = i === 0 ? ribbonSource : ribbonSource.clone('fire pillar ribbon');
+    const material = lightMaterial(scene, 'fire pillar ribbon light', color);
+    material.disableDepthWrite = true;
+    material.backFaceCulling = false;
+    material.alphaMode = Constants.ALPHA_ADD;
+    material.transparencyMode = StandardMaterial.MATERIAL_ALPHABLEND;
+    mesh.material = material;
+    return mesh;
+  });
+  const stone = new StandardMaterial('fire pillar dark stone', scene);
+  stone.diffuseColor = Color3.FromHexString(style.debris.color);
+  stone.specularColor = Color3.Black();
+  const debrisSource = MeshBuilder.CreatePolyhedron(
+    'fire pillar debris',
+    { type: 1, size: 1 },
+    scene,
+  );
+  debrisSource.material = stone;
+  const debris = Array.from({ length: style.debris.count }, (_, i) =>
+    i === 0 ? debrisSource : debrisSource.clone('fire pillar debris'),
+  );
+  const parts = [rim, glow, ...flames, ...cores, ...ribbons, ...debris];
   for (const mesh of parts) mesh.isPickable = false;
+
+  function hide() {
+    for (const mesh of parts) mesh.setEnabled(false);
+  }
   return {
-    hide() {
-      for (const mesh of parts) mesh.setEnabled(false);
-    },
-    draw(center: CombatPoint, radius: number, sinceImpact: number, reducedMotion: boolean) {
-      const erupting = sinceImpact >= 0;
-      const rise = erupting ? Math.min(1, (sinceImpact + 1) / 5) : 0;
-      const fade = erupting ? Math.max(0, 1 - sinceImpact / 28) : 1;
+    hide,
+    draw(center: CombatPoint, frame: ReturnType<typeof sampleFirePillar>) {
+      if (!frame) return hide();
       rim.position.set(center.x, 0.09, center.z);
-      rim.scaling.set(radius, 1, radius);
-      rim.visibility = 0.68 * fade;
+      rim.scaling.set(frame.radius, 1, frame.radius);
+      rim.visibility = frame.rimOpacity;
       rim.setEnabled(true);
       glow.position.set(center.x, 0.07, center.z);
-      glow.scaling.set(radius, 1, radius);
-      glow.visibility = (erupting ? 0.75 : 0.24) * fade;
+      glow.scaling.set(frame.radius, 1, frame.radius);
+      glow.visibility = frame.glowOpacity;
       glow.setEnabled(true);
-      for (const [index, [x, z, height]] of flameSpots.entries()) {
-        const flame = flames[index]!;
-        const core = cores[index]!;
-        flame.setEnabled(erupting);
-        core.setEnabled(erupting && !reducedMotion);
-        if (!erupting) continue;
-        const column = height * (reducedMotion ? 0.72 : rise);
-        flame.position.set(center.x + x * radius, column * 0.5, center.z + z * radius);
-        flame.scaling.set(2.6 + column * 0.23, column, 1);
-        flame.visibility = fade;
+      for (const [i, flame] of flames.entries()) {
+        const sample = frame.flames[i];
+        const core = cores[i]!;
+        flame.setEnabled(!!sample);
+        core.setEnabled(!!sample?.coreOpacity);
+        if (!sample) continue;
+        flame.position.set(center.x + sample.x, sample.height / 2, center.z + sample.z);
+        flame.scaling.set(sample.width, sample.height, 1);
+        flame.visibility = sample.opacity;
         core.position.copyFrom(flame.position);
-        core.scaling.set(1.05, column, 1);
-        core.visibility = 0.63 * fade;
+        core.scaling.set(style.core.width, sample.height, 1);
+        core.visibility = sample.coreOpacity;
+      }
+      for (const [i, mesh] of ribbons.entries()) {
+        const sample = frame.ribbons[i];
+        mesh.setEnabled(!!sample);
+        if (!sample) continue;
+        mesh.position.set(center.x, sample.y, center.z);
+        mesh.scaling.set(sample.radius, sample.height, sample.radius);
+        mesh.rotation.y = sample.yaw;
+        mesh.visibility = sample.opacity;
+      }
+      for (const [i, mesh] of debris.entries()) {
+        const sample = frame.debris[i];
+        mesh.setEnabled(!!sample?.opacity);
+        if (!sample) continue;
+        mesh.position.set(center.x + sample.x, sample.y, center.z + sample.z);
+        mesh.scaling.setAll(sample.size);
+        mesh.rotation.set(sample.roll, sample.yaw, 0);
+        mesh.visibility = sample.opacity;
       }
     },
   };
