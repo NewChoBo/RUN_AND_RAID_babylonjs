@@ -20,6 +20,7 @@ import { createIgnitionFx, createFlameMaterial } from './ignition.ts';
 import { createRaidFirePillar } from './fire-pillar.ts';
 import { createFlyingShots } from './flying-shots.ts';
 import { createFlightLights } from './flight-lights.ts';
+import { linkEndpointLight } from '#presentation/combat/burst-light.ts';
 import { createDrizzGrasp } from './heroes/drizz/drizz-grasp.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 import { createRaidDashWind, type DashShoulders } from './dash-wind.ts';
@@ -105,6 +106,7 @@ export function createCombatEffects(
   const drawHammer = createRaidHammerThrow(scene, rigFor, actorPosition, homing);
   const drawStatus = createRaidStatusEffects(scene);
   const burstParticles = createFlightLights(scene, 'ground pulse particle');
+  const linkLights = createFlightLights(scene, 'lightning link endpoint');
   const hammerGold = new StandardMaterial('Hammer impact gold', scene);
   hammerGold.disableLighting = true;
   hammerGold.emissiveColor = Color3.FromHexString('#ffd17a');
@@ -166,6 +168,7 @@ export function createCombatEffects(
     let rain: ReturnType<typeof createArrowRain> | undefined;
     let blades: ReturnType<typeof createShadowBlades> | undefined;
     let lightning: LinesMesh | undefined;
+    const lightningEnds: CombatPoint[] = [];
     let swordCut: Mesh | undefined;
     let groundLight: Mesh | undefined;
     let slamOrigin: CombatPoint | undefined;
@@ -181,6 +184,7 @@ export function createCombatEffects(
       blades?.hide();
       lightning?.dispose();
       lightning = undefined;
+      lightningEnds.length = 0;
     }
     for (const part of parts) part.isPickable = false;
     hide();
@@ -195,7 +199,13 @@ export function createCombatEffects(
       const { hero, skill, fx } = cue;
       const art = appearance[heroKit(hero)];
       if (cue.lines?.length && !lightning) {
+        const seen = new Set<string>();
         const lines = cue.lines.map(({ from, to }) => {
+          const key = `${to.x}/${to.z}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            lightningEnds.push(to);
+          }
           const dx = to.x - from.x,
             dz = to.z - from.z;
           return [
@@ -208,6 +218,12 @@ export function createCombatEffects(
         lightning = MeshBuilder.CreateLineSystem('Jade lightning', { lines }, scene);
         lightning.color = new Color3(0.55, 0.9, 1);
         lightning.isPickable = false;
+      }
+      const endpoint = lightningEnds.length && linkEndpointLight(cue, age, reducedMotion);
+      if (endpoint) {
+        const ink = raidLightMaterial(scene, endpoint.color, endpoint.pattern, endpoint.roughness);
+        for (const { x, z } of lightningEnds)
+          linkLights.draw(x, 1.45, z, endpoint.width, endpoint.opacity, ink);
       }
       if (cue.phase === 'dash' && art.dashTrail === 'shadowBlades') {
         const runner = view.runners[cue.slot]!;
@@ -576,6 +592,7 @@ export function createCombatEffects(
       fx.draw(effect, view, subtick, roadTick, reducedMotion);
     }
     burstParticles.end();
+    linkLights.end();
     drawJadeOrb(view, positions, subtick);
     drawQuarryMarks(view, positions, subtick, barHeight);
     drawHealing(view, positions, subtick, localTeam, barHeight, reducedMotion, roadTick);

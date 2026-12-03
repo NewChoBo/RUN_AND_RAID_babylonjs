@@ -1,0 +1,37 @@
+import {
+  contactLightStyles,
+  linkEndpointStyles,
+  type BurstLightStyle,
+} from '#content/combat/fx-palette.ts';
+import type { CombatAction, HealthChange } from '#game/combat/combat-state.ts';
+import { skillKeys } from '#game/combat/skill-rule.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
+
+function sample(style: BurstLightStyle, age: number, reducedMotion: boolean) {
+  if (age < 0 || age >= style.ticks) return;
+  const t = age / style.ticks;
+  const [start, end] = style.width;
+  return {
+    color: style.color,
+    pattern: style.pattern,
+    roughness: style.roughness,
+    width: reducedMotion ? start : start + (end - start) * t,
+    opacity: style.opacity * (1 - t),
+  };
+}
+
+export function contactLight(
+  hit: HealthChange,
+  source: HeroId | undefined,
+  age: number,
+  reducedMotion: boolean,
+) {
+  if (!source || typeof hit.skill !== 'number' || hit.amount >= 0) return;
+  const style = contactLightStyles[`${source}:${skillKeys[hit.skill]}`];
+  return style && sample(style, age, reducedMotion);
+}
+
+export function linkEndpointLight(cue: CombatAction, age: number, reducedMotion: boolean) {
+  const style = cue.skillId && linkEndpointStyles[cue.skillId];
+  return style && sample(style, age, reducedMotion);
+}

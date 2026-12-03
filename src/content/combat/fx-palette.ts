@@ -1,6 +1,7 @@
 import type { Vec3 } from '#engine-interface/vec3.ts';
 import type { LightStyle } from '#engine-interface/fx.ts';
 import type { SkillId } from '#game/combat/skill-rule.ts';
+import type { HeroKit } from '#game/heroes/hero-id.ts';
 
 export interface GroundPulseStyle extends LightStyle {
   readonly impactColor?: string;
@@ -118,4 +119,40 @@ export const orbFlightStyles: Record<OrbFlightForm, OrbFlightStyle> = {
       fadeInDistance: 0.45,
     },
   },
+};
+
+export interface BurstLightStyle extends LightStyle {
+  readonly ticks: number;
+  readonly width: readonly [number, number];
+}
+
+export const contactLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
+  'abyss:q': {
+    color: '#e854bd',
+    pattern: 'status-spread',
+    roughness: 0.5,
+    opacity: 0.9,
+    ticks: 8,
+    width: [1.1, 2.2],
+  },
+};
+
+export const linkEndpointStyles: Partial<Record<SkillId, BurstLightStyle>> = {
+  'jade:e': {
+    color: '#abcfff',
+    pattern: 'glint',
+    opacity: 0.76,
+    ticks: 8,
+    width: [0.86, 0.52],
+  },
+};
+
+export const arrowVolleyStyle = {
+  width: 1.18,
+  length: 1.28,
+  wake: { length: 0.34, width: 0.29, opacity: 0.55 },
+} as const;
+
+export const basicProjectileColors: Partial<Record<HeroKit, string>> = {
+  jade: '#b9e9ff',
 };

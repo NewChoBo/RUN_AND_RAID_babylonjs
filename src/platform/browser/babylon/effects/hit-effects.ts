@@ -7,6 +7,8 @@ import { impactOutcome, type ImpactOutcome } from '#game/combat/pawn-feedback.ts
 
 import { createFlame } from './ignition.ts';
 import { raidLightMaterial } from './light-sprite.ts';
+import { createFlightLights } from './flight-lights.ts';
+import { contactLight } from '#presentation/combat/burst-light.ts';
 
 import {
   impactFragments,
@@ -154,6 +156,7 @@ export function createRaidHitEffects(
   const pool = new Map<HitVisual, HitBurst[]>();
   const used = new Map<HitVisual, number>();
   const accents = new Map<CombatTarget, ImpactGlint>();
+  const bursts = createFlightLights(scene, 'skill contact burst');
   return (
     view: Pick<CombatView, 'runners' | 'tick' | 'result' | 'healthChanges'>,
     subtick: number,
@@ -219,11 +222,22 @@ export function createRaidHitEffects(
       );
       mesh.visibility = opacity;
       mesh.setEnabled(true);
+      const burstLight = contactLight(hit, view.runners[hit.from]?.hero, age, reducedMotion);
+      if (burstLight)
+        bursts.draw(
+          mesh.position.x,
+          mesh.position.y,
+          mesh.position.z - 0.08,
+          burstLight.width,
+          burstLight.opacity,
+          raidLightMaterial(scene, burstLight.color, burstLight.pattern, burstLight.roughness),
+        );
       if (!reducedMotion) drawImpactGlint(accents, hit, mesh, age, outcome);
       if (!reducedMotion && (kind === 'fire' || kind === 'ice' || kind === 'lightning'))
         drawContactLight(burst, kind, t);
       else burst.light?.setEnabled(false);
     }
+    bursts.end();
     for (const accent of accents.values()) accent.mesh.setEnabled(accent.intensity > 0);
     for (const [kind, meshes] of pool)
       for (let i = used.get(kind) ?? 0; i < meshes.length; i++) {

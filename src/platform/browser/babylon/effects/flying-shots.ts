@@ -13,7 +13,12 @@ import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { createFxHomingSampler } from '#presentation/combat/effect-space.ts';
-import { orbFlightStyles, type OrbFlightStyle } from '#content/combat/fx-palette.ts';
+import {
+  arrowVolleyStyle,
+  basicProjectileColors,
+  orbFlightStyles,
+  type OrbFlightStyle,
+} from '#content/combat/fx-palette.ts';
 import {
   orbFlightLights,
   projectileAdvance,
@@ -130,7 +135,7 @@ export function createFlyingShots(
             ink = effectMaterial(
               scene,
               kit + ' basic projectile',
-              bullet ? '#ffce78' : heroColors[kit],
+              basicProjectileColors[kit] ?? (bullet ? '#ffce78' : heroColors[kit]),
               0.7,
             );
             basicInks.set(kit, ink);
@@ -228,16 +233,20 @@ export function createFlyingShots(
         arrow.rotation.set(-Math.PI / 2, yaw, 0);
         // Keep the shaft and arrowhead readable when the point is facing the chase camera.
         if (palette) {
-          arrow.scaling.setAll(1);
+          const volley = p.skill === 0 ? arrowVolleyStyle : undefined;
+          arrow.scaling.set(volley?.width ?? 1, volley?.length ?? 1, volley?.width ?? 1);
           if (!reducedMotion && p.remaining > 0) {
-            const trail = Math.min(0.7, p.attack.flight.reach - p.remaining + advance);
+            const trail = Math.min(
+              volley?.wake.length ?? 0.7,
+              p.attack.flight.reach - p.remaining + advance,
+            );
             if (trail > 0 || ultimate)
               arrowWake.draw(
                 x - p.dx * trail,
                 arrowHeight,
                 z - p.dz * trail,
-                ultimate ? 1.28 : 0.48,
-                ultimate ? 0.9 : 0.65,
+                volley?.wake.width ?? (ultimate ? 1.28 : 0.48),
+                volley?.wake.opacity ?? (ultimate ? 0.9 : 0.65),
                 ultimate ? palette.ultimateWake : palette.wake,
               );
           }
