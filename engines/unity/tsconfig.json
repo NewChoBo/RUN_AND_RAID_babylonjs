@@ -1,0 +1,4 @@
+{
+  "extends": "../../tsconfig.game.json",
+  "include": ["./practice-bridge.ts"]
+}

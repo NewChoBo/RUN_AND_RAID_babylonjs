@@ -4,3 +4,13 @@ dist
 asset-sources
 public
 __pycache__
+engines/unity/.dependencies
+engines/unity/Assets/Gen
+engines/unity/Builds
+engines/unity/Library
+engines/unity/Logs
+engines/unity/Obj
+engines/unity/Packages/packages-lock.json
+engines/unity/ProjectSettings
+engines/unity/Temp
+engines/unity/UserSettings

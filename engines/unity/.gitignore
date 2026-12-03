@@ -1,0 +1,17 @@
+/.dependencies/
+/Assets/Resources/RaidPractice.bytes*
+/Assets/Resources/PracticeModels/
+/Assets/Resources/PracticeModels.meta
+/Assets/Gen/
+/Assets/Gen.meta
+/Library/
+/Logs/
+/Obj/
+/Temp/
+/UserSettings/
+/Builds/
+/ProjectSettings/*
+!/ProjectSettings/ProjectVersion.txt
+/Packages/packages-lock.json
+*.csproj
+*.sln
