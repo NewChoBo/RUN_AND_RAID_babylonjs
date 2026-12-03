@@ -1,5 +1,5 @@
 import { raidRunnerHeight, type RaidMatch } from '#game/raid/raid-match.ts';
-import type { openRaidCourse } from '../../../platform/browser/babylon/raid/raid-course.ts';
+import type { RaidCourse } from '../../../platform/browser/rendering/raid-course.ts';
 
 interface RaidDiagnosticsView {
   started: boolean;
@@ -11,7 +11,7 @@ interface RaidDiagnosticsView {
   online: boolean;
   host: boolean;
   replay: boolean;
-  course?: Awaited<ReturnType<typeof openRaidCourse>>;
+  course?: RaidCourse;
 }
 
 export function installRaidDiagnostics(read: () => RaidDiagnosticsView) {

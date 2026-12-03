@@ -186,11 +186,12 @@
 body.raid-mode :is(.hud, #crosshair) {
   display: none;
 }
-body.raid-mode:has(.raid-hud:not([hidden]) .raid-respawn:not([hidden])) #game {
+body.raid-mode:has(.raid-hud:not([hidden]) .raid-respawn:not([hidden]))
+  :is(#game, .raid-render-surface) {
   filter: grayscale(0.7) brightness(0.92);
 }
 @media (prefers-reduced-motion: no-preference) {
-  body.raid-mode #game {
+  body.raid-mode :is(#game, .raid-render-surface) {
     transition: filter 160ms ease-out;
   }
 }

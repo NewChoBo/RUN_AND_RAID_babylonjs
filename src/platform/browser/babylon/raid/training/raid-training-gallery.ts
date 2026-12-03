@@ -13,7 +13,7 @@ import {
   trainingExhibitLabelRange,
   trainingExhibits,
   trainingMistArt,
-} from './training-effects.ts';
+} from '../../../../../features/raid/training/training-effects.ts';
 import { raidDisplacedPosition } from '#game/raid/combat/displacement.ts';
 import { CombatEffectKind } from '#game/combat/effect-kind.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
@@ -23,22 +23,16 @@ import {
   raidRoadTravel,
   raidRunnerHeight,
 } from '#game/raid/movement/runner-motion.ts';
-import { createRaidBarrier } from '../../../platform/browser/babylon/effects/barrier.ts';
-import { createFlightLights } from '../../../platform/browser/babylon/effects/flight-lights.ts';
-import { counterFx } from '../../../platform/browser/babylon/effects/heroes/froze/fx-tuning.ts';
-import { createFrostBladeOrbit } from '../../../platform/browser/babylon/effects/heroes/froze/frost-blades.ts';
-import { createRaidHealingEffects } from '../../../platform/browser/babylon/effects/healing-effects.ts';
-import { createRaidHitEffects } from '../../../platform/browser/babylon/effects/hit-effects.ts';
-import { raidEffectSpace } from '../../../platform/browser/babylon/raid/raid-effect-space.ts';
-import {
-  createFlameMaterial,
-  createIgnitionFx,
-} from '../../../platform/browser/babylon/effects/ignition.ts';
-import { raidLightMaterial } from '../../../platform/browser/babylon/effects/light-sprite.ts';
-import {
-  createRaidStatusEffects,
-  hasRaidStatusLabel,
-} from '../../../platform/browser/babylon/effects/status-effects.ts';
+import { createRaidBarrier } from '../../effects/barrier.ts';
+import { createFlightLights } from '../../effects/flight-lights.ts';
+import { counterFx } from '../../effects/heroes/froze/fx-tuning.ts';
+import { createFrostBladeOrbit } from '../../effects/heroes/froze/frost-blades.ts';
+import { createRaidHealingEffects } from '../../effects/healing-effects.ts';
+import { createRaidHitEffects } from '../../effects/hit-effects.ts';
+import { raidEffectSpace } from '../../../../../presentation/raid/raid-effect-space.ts';
+import { createFlameMaterial, createIgnitionFx } from '../../effects/ignition.ts';
+import { raidLightMaterial } from '../../effects/light-sprite.ts';
+import { createRaidStatusEffects, hasRaidStatusLabel } from '../../effects/status-effects.ts';
 import { createRaidTrainingDummy } from './raid-training-dummy.ts';
 import { createTrainingMistIcons } from './raid-training-mist-icons.ts';
 

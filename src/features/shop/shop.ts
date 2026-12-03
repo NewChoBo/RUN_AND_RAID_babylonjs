@@ -1,6 +1,8 @@
 import { t } from '#content/locales/locale.ts';
-import type { AnimationGroup } from '@babylonjs/core';
-import { createModelPreview } from '../../platform/browser/babylon/model-preview-loader.ts';
+import {
+  createModelPreview,
+  type PreviewClip,
+} from '../../platform/browser/rendering/model-preview.ts';
 import { clearImagePreview, loadImagePreview } from '../../ui/image-preview.ts';
 import { choiceCard, touchPicker } from '../../ui/touch-picker.ts';
 import { mountTabs } from '../../ui/tabs.ts';
@@ -75,8 +77,7 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   let mode: 'art' | 'model' = 'art';
   let rows: readonly GalleryItem[] = [];
   let selected: GalleryItem | undefined;
-  let animations: readonly AnimationGroup[] = [];
-  let playing: AnimationGroup | undefined;
+  let animations: readonly PreviewClip[] = [];
   let previewFailed = false;
   const modelPreview = createModelPreview(
     canvas,
@@ -96,13 +97,7 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   });
 
   function playAnimation(index: number) {
-    const next = animations[index];
-    if (!next) return;
-    // Restore tracks that the next clip does not animate before starting it.
-    playing?.reset();
-    playing?.stop(true);
-    playing = next;
-    playing.start(true);
+    animations[index]?.playLoop();
   }
 
   function preview(item: GalleryItem | undefined) {
@@ -110,7 +105,6 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     selected = item;
     previewFailed = false;
     animations = [];
-    playing = undefined;
     animationPicker.close();
     animation.hidden = true;
     caption.textContent = item?.title ?? '';
@@ -147,9 +141,9 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     }
     status.textContent = t('ui', 'modelLoading');
     void modelPreview.load(catalog.modelUrl(item.url), {
-      options: { pluginOptions: { gltf: { animationStartMode: 0 } } },
+      manualAnimation: true,
       ready(groups) {
-        animations = groups.filter((group) => group.targetedAnimations.length);
+        animations = groups;
         if (animations.length) {
           const idle = animations.findIndex((group) => group.name === 'idle');
           const initial = Math.max(0, idle);
@@ -167,7 +161,6 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
       },
       failed() {
         animations = [];
-        playing = undefined;
         previewFailed = true;
         status.textContent = t('ui', 'modelError');
       },

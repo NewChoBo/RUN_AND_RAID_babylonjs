@@ -1,6 +1,6 @@
 ﻿import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidEffectSpace } from '../../src/platform/browser/babylon/raid/raid-effect-space.ts';
+import { raidEffectSpace } from '../../src/presentation/raid/raid-effect-space.ts';
 import { Mesh, NullEngine, Scene, StandardMaterial, Vector3 } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { createFlyingShots } from '../../src/platform/browser/babylon/effects/flying-shots.ts';

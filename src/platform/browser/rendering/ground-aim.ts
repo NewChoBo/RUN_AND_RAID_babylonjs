@@ -1,5 +1,7 @@
 import type { CombatPoint } from '#game/combat/combat-state.ts';
 
+export type ScreenPoint = Readonly<{ clientX: number; clientY: number }>;
+
 type WorldVector = Readonly<{ x: number; y: number; z: number }>;
 
 export function groundAimInRange(

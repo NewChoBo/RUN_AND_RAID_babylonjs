@@ -50,11 +50,8 @@ import { createContactShadow } from '../rendering/contact-shadow.ts';
 import { createViewportProjection } from '../rendering/viewport-projection.ts';
 import { createSlimeView } from './slime-view.ts';
 import { survivalCameraFov, survivalCameraOffset } from '../../rendering/survival-camera.ts';
-import type {
-  ScreenPoint,
-  SurvivalView,
-  SurvivalViewSource,
-} from '../../rendering/survival-view.ts';
+import type { ScreenPoint } from '../../rendering/ground-aim.ts';
+import type { SurvivalView, SurvivalViewSource } from '../../rendering/survival-view.ts';
 
 const cameraOffset = new Vector3(
   survivalCameraOffset.x,

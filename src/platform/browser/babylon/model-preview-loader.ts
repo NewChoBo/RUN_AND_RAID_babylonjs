@@ -1,28 +1,25 @@
-import type { AnimationGroup, AssetContainer, LoadAssetContainerOptions } from '@babylonjs/core';
+import type { AnimationGroup, AssetContainer } from '@babylonjs/core';
+import type { ModelPreview } from '../rendering/model-preview.ts';
 import type { createView } from './model-preview.ts';
 
-interface PreviewRequest {
-  options?: LoadAssetContainerOptions;
-  ready(clips: readonly AnimationGroup[]): void;
-  failed(): void;
-}
-
-export function createModelPreview(
+export function createBabylonModelPreview(
   canvas: HTMLCanvasElement,
   visible: () => boolean,
   background?: readonly [number, number, number],
-) {
+): ModelPreview {
   let generation = 0;
   let current: AssetContainer | undefined;
+  let playing: AnimationGroup | undefined;
   let view: ReturnType<typeof createView> | undefined;
 
   function clear() {
     generation++;
     current?.dispose();
     current = undefined;
+    playing = undefined;
   }
 
-  async function load(url: string, { options, ready, failed }: PreviewRequest) {
+  const load: ModelPreview['load'] = async (url, { manualAnimation, ready, failed }) => {
     clear();
     const id = generation;
     try {
@@ -31,7 +28,11 @@ export function createModelPreview(
       if (id !== generation) return;
       const preview = (view ??= createView(canvas, visible, background));
       preview.engine.resize();
-      const model = await LoadAssetContainerAsync(url, preview.scene, options);
+      const model = await LoadAssetContainerAsync(
+        url,
+        preview.scene,
+        manualAnimation ? { pluginOptions: { gltf: { animationStartMode: 0 } } } : undefined,
+      );
       if (id !== generation) {
         model.dispose();
         return;
@@ -39,13 +40,27 @@ export function createModelPreview(
       current = model;
       model.addAllToScene();
       frameModel(preview, model);
-      ready(model.animationGroups);
+      ready(
+        model.animationGroups
+          .filter((group) => group.targetedAnimations.length)
+          .map((group) => ({
+            name: group.name,
+            playLoop() {
+              if (current !== model) return;
+              // Restore tracks that the next clip does not animate.
+              playing?.reset();
+              playing?.stop(true);
+              playing = group;
+              group.start(true);
+            },
+          })),
+      );
     } catch {
       if (id !== generation) return;
       clear();
       failed();
     }
-  }
+  };
 
   return { clear, load };
 }

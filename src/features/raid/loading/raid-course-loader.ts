@@ -1,9 +1,11 @@
 import { loadRaidHeroes } from '#game/raid/heroes/hero-catalog.ts';
 import { RaidMatch, type RaidHero } from '#game/raid/raid-match.ts';
-import type { openRaidCourse } from '../../../platform/browser/babylon/raid/raid-course.ts';
+import {
+  loadRaidRenderer,
+  type RaidCourse,
+} from '../../../platform/browser/rendering/raid-course.ts';
+import { battleRenderer } from '../../../platform/browser/device/battle-settings.ts';
 import type { MatchLoadingRoster } from './match-loading-roster.ts';
-
-type RaidCourse = Awaited<ReturnType<typeof openRaidCourse>>;
 
 interface CoursePreparation {
   roster?: MatchLoadingRoster;
@@ -29,16 +31,44 @@ export function createRaidCourseLoader(
     const ready = (async () => {
       // A cancelled attempt must release the canvas before creating its replacement.
       await previous?.catch(() => undefined);
-      const { openRaidCourse } =
-        await import('../../../platform/browser/babylon/raid/raid-course.ts');
       signal.throwIfAborted();
-      const arena = await openRaidCourse(canvas, fpsLimit(), onResize, signal);
+      const renderer = battleRenderer();
+      // The input canvas keeps focus and pointer capture. Each renderer owns its graphics context.
+      const surface = canvas.ownerDocument.createElement('canvas');
+      surface.className = 'raid-render-surface';
+      surface.dataset.renderer = renderer;
+      surface.setAttribute('aria-hidden', 'true');
+      canvas.before(surface);
+      let arena: RaidCourse;
+      try {
+        const { openRaidCourse } = await loadRaidRenderer(renderer);
+        signal.throwIfAborted();
+        arena = await openRaidCourse(surface, fpsLimit(), onResize, signal);
+      } catch (error) {
+        surface.remove();
+        throw error;
+      }
       if (signal.aborted) {
         arena.dispose();
+        surface.remove();
         signal.throwIfAborted();
       }
-      course = arena;
-      return arena;
+      course = {
+        ...arena,
+        showAim(aim) {
+          canvas.classList.toggle(
+            'raid-placement-aim',
+            aim?.kind === 'field' || aim?.kind === 'leap',
+          );
+          arena.showAim(aim);
+        },
+        dispose() {
+          canvas.classList.remove('raid-placement-aim');
+          arena.dispose();
+          surface.remove();
+        },
+      };
+      return course;
     })().finally(() => {
       if (loading?.controller === controller) loading = undefined;
     });
@@ -66,7 +96,7 @@ export function createRaidCourseLoader(
       if (roster) {
         const models = Promise.all(
           roster.map(async (seat) => {
-            const available = await arena.prepareRunner(seat.hero, seat.outfit?.id);
+            const available = await arena.prepareRunner(seat.hero, seat.outfit?.id, seat.slot);
             modelPrepared?.(seat.slot, available);
           }),
         );

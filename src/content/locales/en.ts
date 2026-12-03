@@ -635,7 +635,8 @@ export const en = {
     audio: 'Audio',
     graphicsQuality: 'Graphics quality',
     graphicsRenderer: 'Renderer',
-    graphicsRendererNote: 'Applies when you next enter Survivors. Unity and Unreal are pending.',
+    graphicsRendererNote:
+      'Applies when you next enter Raid or Survivors. Unity and Unreal are pending.',
     graphicsRendererLiveNote:
       'Applies to the current Survivors session. Unity and Unreal are pending.',
     graphicsRendererSwitching: 'Switching renderer…',

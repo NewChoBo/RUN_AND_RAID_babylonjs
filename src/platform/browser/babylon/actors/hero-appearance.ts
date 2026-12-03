@@ -3,9 +3,11 @@ import type { Skill } from '#game/combat/combat-state.ts';
 import { frozeAssets } from '#content/characters/froze/assets.ts';
 
 /** Scale of the shared hero rig, in world metres. */
-export const HERO_BODY_SCALE = 0.75;
-export const HERO_MODEL_SCALE = 1.6;
-export const HERO_RIG_SCALE = 0.8 * HERO_MODEL_SCALE;
+export {
+  heroBodyScale as HERO_BODY_SCALE,
+  heroModelScale as HERO_MODEL_SCALE,
+  heroRigScale as HERO_RIG_SCALE,
+} from '#content/characters/catalogs/hero-scale.ts';
 
 export interface HeroAppearance {
   cape: string;

@@ -4,7 +4,7 @@ import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { lightningAffinity } from '../../src/game/heroes/jade/tuning.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
-import { raidEffectSpace } from '../../src/platform/browser/babylon/raid/raid-effect-space.ts';
+import { raidEffectSpace } from '../../src/presentation/raid/raid-effect-space.ts';
 import { wagonContact } from '../../src/game/raid/arena/wagon.ts';
 
 function stage(match = new RaidMatch(['froze', 'rime', 'elfprince', 'rime'])) {

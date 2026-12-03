@@ -4,7 +4,7 @@ import { PerspectiveCamera, Scene } from 'three';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { hammerTuning } from '#game/heroes/hammer/tuning.ts';
 import { scatter } from '#game/heroes/longshot/tuning.ts';
-import { createSurvivalEffects } from '../../src/platform/browser/three/survivors/effects.ts';
+import { createCombatEffects } from '../../src/platform/browser/three/combat/effects.ts';
 import { aimFlight, aimGuideStyle } from '../../src/presentation/combat/aim-guide.ts';
 
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
@@ -16,8 +16,9 @@ test('Three draws the hammer slam footprint on the combat contact tick', () => {
   camera.position.set(0, 11, -8);
   camera.lookAt(0, 0, 0);
   const controller = new AbortController();
-  const draw = createSurvivalEffects(scene, practice, controller.signal);
-  const frame = () => draw(0, [practice.position], practice.height, camera, false);
+  const draw = createCombatEffects(scene, controller.signal);
+  const frame = () =>
+    draw(practice.combatView, 0, [practice.position], () => practice.height, camera, false);
   const circles = () =>
     scene.children.filter((mesh) => mesh.visible && mesh.geometry.type === 'RingGeometry');
   practice.step({ ...idle, skill: 'q' });

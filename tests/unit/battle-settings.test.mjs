@@ -85,9 +85,9 @@ test('a legacy mute, last audible volume and graphics quality survive a reload',
   const settings = await import('../../src/platform/browser/device/battle-settings.ts');
   assert.equal(settings.audioVolume(), 0);
   assert.equal(settings.graphicsStrength(), 'weak');
-  assert.equal(settings.survivalRenderer(), 'babylon');
-  assert.equal(settings.setSurvivalRenderer('three'), 'three');
-  assert.equal(settings.setSurvivalRenderer('unity'), 'three');
+  assert.equal(settings.battleRenderer(), 'babylon');
+  assert.equal(settings.setBattleRenderer('three'), 'three');
+  assert.equal(settings.setBattleRenderer('unity'), 'three');
   const musicChanges = [];
   const stop = settings.observeMusicVolume((value) => musicChanges.push(value));
   const effectsChanges = [];
@@ -118,7 +118,7 @@ test('a legacy mute, last audible volume and graphics quality survive a reload',
   assert.equal(reloaded.musicVolume(), 0);
   assert.equal(reloaded.graphicsQuality(), 'medium');
   assert.equal(reloaded.graphicsStrength(), 'off');
-  assert.equal(reloaded.survivalRenderer(), 'three');
+  assert.equal(reloaded.battleRenderer(), 'three');
   reloaded.setAudioEnabled(true);
   assert.equal(reloaded.audioVolume(), 37);
   assert.equal(reloaded.musicVolume(), 0);
@@ -131,7 +131,7 @@ test('a legacy mute, last audible volume and graphics quality survive a reload',
   values.set('run-and-raid.graphics.survival-renderer', 'unreal');
   const unavailable =
     await import('../../src/platform/browser/device/battle-settings.ts?unavailable');
-  assert.equal(unavailable.survivalRenderer(), 'babylon');
+  assert.equal(unavailable.battleRenderer(), 'babylon');
 });
 
 test('the first graphics preset follows the primary pointer and a saved choice overrides it', async (t) => {

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { RAID_IMPACT_FEEDBACK } from '../../src/content/raid/battle/impact-feedback.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { raidCorpsePose } from '../../src/game/raid/movement/runner-motion.ts';
-import { raidVisualRunnerPosition } from '../../src/platform/browser/babylon/raid/arena/raid-ending-view.ts';
+import { raidVisualRunnerPosition } from '../../src/presentation/raid/raid-ending-view.ts';
 
 function prepare() {
   const match = new RaidMatch(['magnus', 'magnus', 'froze', 'alice']);

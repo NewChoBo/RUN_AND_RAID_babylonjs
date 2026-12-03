@@ -1,10 +1,10 @@
-import type { SurvivalRenderer } from '../device/battle-settings.ts';
+import type { BattleRenderer } from '../device/battle-settings.ts';
 import type { CreateSurvivalView, SurvivalView, SurvivalViewSource } from './survival-view.ts';
 
 const renderers = {
   babylon: () => import('../babylon/survivors/field-view.ts'),
   three: () => import('../three/survivors/field-view.ts'),
-} satisfies Record<SurvivalRenderer, () => Promise<{ createSurvivalView: CreateSurvivalView }>>;
+} satisfies Record<BattleRenderer, () => Promise<{ createSurvivalView: CreateSurvivalView }>>;
 
 export function createSurvivalRenderHost(
   surface: HTMLElement,
@@ -14,7 +14,7 @@ export function createSurvivalRenderHost(
 ) {
   let current:
     | {
-        renderer: SurvivalRenderer;
+        renderer: BattleRenderer;
         view: SurvivalView;
         canvas: HTMLCanvasElement;
         controller: AbortController;
@@ -39,7 +39,7 @@ export function createSurvivalRenderHost(
       current?.canvas.focus({ preventScroll: true });
     },
     async switchTo(
-      renderer: SurvivalRenderer,
+      renderer: BattleRenderer,
       prepare: (view: SurvivalView) => void,
       frame: (view: SurvivalView) => void,
     ) {

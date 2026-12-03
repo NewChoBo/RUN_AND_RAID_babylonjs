@@ -637,7 +637,8 @@ export const ko = {
     audio: '오디오',
     graphicsQuality: '그래픽 품질',
     graphicsRenderer: '렌더러',
-    graphicsRendererNote: '다음 생존전 입장에 적용됩니다. Unity와 Unreal은 준비 중입니다.',
+    graphicsRendererNote:
+      '다음 레이드 또는 생존전 입장에 적용됩니다. Unity와 Unreal은 준비 중입니다.',
     graphicsRendererLiveNote: '현재 생존전에 적용됩니다. Unity와 Unreal은 준비 중입니다.',
     graphicsRendererSwitching: '렌더러를 바꾸는 중입니다.',
     graphicsRendererFailed: '렌더러를 바꾸지 못했습니다. 이전 렌더러로 계속 진행합니다.',

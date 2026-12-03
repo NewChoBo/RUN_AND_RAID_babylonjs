@@ -35,7 +35,7 @@ import {
 import { raidActiveAction, raidMovementFacing } from '#game/raid/movement/raid-facing.ts';
 import { raidBrakeAfter, raidCorpsePose } from '#game/raid/movement/runner-motion.ts';
 import { createRaidJetFuel } from './raid-jet-fuel.ts';
-import { raidGaitCycle, raidGaitMovement } from './raid-gait.ts';
+import { raidGaitCycle, raidGaitMovement } from '../../../../../presentation/raid/raid-gait.ts';
 import {
   raidRunnerHeight,
   type RaidAction,

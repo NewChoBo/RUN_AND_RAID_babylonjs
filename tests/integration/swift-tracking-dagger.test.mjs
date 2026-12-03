@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidEffectSpace } from '../../src/platform/browser/babylon/raid/raid-effect-space.ts';
+import { raidEffectSpace } from '../../src/presentation/raid/raid-effect-space.ts';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { NullEngine, Scene, TransformNode } from '@babylonjs/core';
 import { daggerReleaseTicks } from '../../src/game/heroes/swift/tuning.ts';

@@ -99,6 +99,28 @@
       }
     },
     {
+      "files": ["src/app/**", "src/features/**", "src/presentation/**", "src/ui/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@babylonjs/*",
+                  "three",
+                  "three/*",
+                  "**/platform/browser/babylon/**",
+                  "**/platform/browser/three/**"
+                ],
+                "message": "Access the game renderer through its interface in platform/browser/rendering."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["src/content/**/*.ts"],
       "rules": {
         "import/no-nodejs-modules": "error",

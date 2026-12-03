@@ -27,7 +27,7 @@ import {
   lifetime,
 } from '../../../../presentation/combat/action-effects.ts';
 import { createFxHomingSampler } from '../../../../presentation/combat/effect-space.ts';
-import type { SurvivalViewSource } from '../../rendering/survival-view.ts';
+import type { CombatView } from '#game/combat/combat-match.ts';
 
 function effectPool(scene: Scene, geometry: BufferGeometry, signal: AbortSignal) {
   const meshes: Mesh<BufferGeometry, MeshBasicMaterial>[] = [];
@@ -61,10 +61,10 @@ function effectPool(scene: Scene, geometry: BufferGeometry, signal: AbortSignal)
   };
 }
 
-export function createSurvivalEffects(
+export function createCombatEffects(
   scene: Scene,
-  source: SurvivalViewSource,
   signal: AbortSignal,
+  homing = createFxHomingSampler(),
 ) {
   const rims = effectPool(scene, new RingGeometry(0.96, 1, 48).rotateX(-Math.PI / 2), signal);
   const flashes = effectPool(scene, new SphereGeometry(1, 12, 8), signal);
@@ -72,7 +72,6 @@ export function createSurvivalEffects(
   const trails = effectPool(scene, new CylinderGeometry(1, 1, 1, 6), signal);
   const arrows = effectPool(scene, new ConeGeometry(0.12, 0.66, 5), signal);
   const hammers = effectPool(scene, new BoxGeometry(0.45, 0.22, 0.29), signal);
-  const homing = createFxHomingSampler((runner, subtick) => source.positionAfter(runner, subtick));
   const up = new Vector3(0, 1, 0);
   const direction = new Vector3();
   const facing = new Vector3();
@@ -105,13 +104,13 @@ export function createSurvivalEffects(
   }
 
   return (
+    view: CombatView,
     subtick: number,
     positions: readonly CombatPoint[],
-    playerHeight: number,
+    height: (slot: number) => number,
     camera: Camera,
     reducedMotion: boolean,
   ) => {
-    const view = source.combatView;
     const now = view.tick + subtick;
     for (const action of view.actions) {
       if (action.flightTrace && action.hero === 'longshot' && action.skill === 3) {
@@ -174,7 +173,7 @@ export function createSurvivalEffects(
         const color = attackColors[combatAttackEffect(runner.hero, runner.spin.skill).visual];
         rim(point, runner.spin.radius, color, 0.7);
         const rotation = now * 0.26;
-        const altitude = runner.slot === source.playerSlot ? playerHeight : 0;
+        const altitude = height(runner.slot);
         for (let i = 0; i < 3; i++) {
           const angle = rotation + (i * Math.PI * 2) / 3;
           const x = point.x + runner.spin.radius * Math.sin(angle);
@@ -222,17 +221,30 @@ export function createSurvivalEffects(
       }
     }
     for (const shot of view.projectiles) {
-      if (shot.hero !== 'longshot' || shot.skill !== 0) continue;
+      const travel = Math.min(shot.remaining, shot.metersPerTick * subtick);
       const point = {
-        x: shot.x + shot.dx * shot.metersPerTick * subtick,
-        z: shot.z + shot.dz * shot.metersPerTick * subtick,
+        x: shot.x + shot.dx * travel,
+        z: shot.z + shot.dz * travel,
       };
-      const tip = location(point, 0.95);
-      arrow(tip, -shot.dx, 0, shot.dz, longshot.arrow);
+      const trace = shot.trace && view.actions.find((action) => action.flightTrace === shot.trace);
+      const altitude = trace?.fromY ?? 0.95;
+      const tip = location(point, altitude);
+      const color =
+        shot.hero === 'longshot'
+          ? shot.skill === 3
+            ? longshot.ultimate
+            : longshot.arrow
+          : attackColors[combatAttackEffect(shot.hero, shot.skill).visual];
+      if (shot.hero === 'longshot') arrow(tip, -shot.dx, 0, shot.dz, color);
+      else {
+        const mesh = flashes.draw(color, 0.95);
+        mesh.position.copy(tip);
+        mesh.scale.setScalar(0.19);
+      }
       streak(
-        location({ x: point.x - shot.dx * 1.05, z: point.z - shot.dz * 1.05 }, 0.95),
+        location({ x: point.x - shot.dx * 1.05, z: point.z - shot.dz * 1.05 }, altitude),
         tip,
-        longshot.trail,
+        shot.hero === 'longshot' ? longshot.trail : color,
         0.5,
         0.055,
       );
@@ -254,6 +266,11 @@ export function createSurvivalEffects(
         mesh.position.copy(tip);
         mesh.rotation.set(now * 0.48, now * 0.22, 0.3);
         streak(location(shot.previous, shot.previous.height), tip, '#ffd17a', 0.55, 0.11);
+      } else {
+        const color = attackColors[combatAttackEffect(shot.hero, shot.skill).visual];
+        const mesh = flashes.draw(color, 0.9);
+        mesh.position.copy(tip);
+        mesh.scale.setScalar(0.17);
       }
     }
     camera.getWorldDirection(facing);

@@ -1,6 +1,6 @@
 import { t } from '#content/locales/locale.ts';
 import './library.css';
-import { createModelPreview } from '../../../platform/browser/babylon/model-preview-loader.ts';
+import { createModelPreview } from '../../../platform/browser/rendering/model-preview.ts';
 type Entry = {
   id: string;
   path: string;
@@ -75,7 +75,7 @@ function choose() {
       status.textContent = item.clips?.length
         ? t('ui', 'clipCount', { count: item.clips.length })
         : t('ui', 'staticModel');
-      clips[0]?.start(true);
+      clips[0]?.playLoop();
       const details = [
         item.kind === 'motion' && !item.clips?.length ? t('ui', 'singlePose') : '',
         Object.values(item.materialMatches ?? {}).some((reason) => reason.startsWith('skin-name'))

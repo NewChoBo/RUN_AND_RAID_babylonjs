@@ -37,6 +37,6 @@ export function createTargetPicker<T>(
         nearestDepth = depth;
       }
     },
-    result: () => (foundEligible ? nearest : (direct ?? nearest)),
+    result: (directHit = direct) => (foundEligible ? nearest : (directHit ?? nearest)),
   };
 }

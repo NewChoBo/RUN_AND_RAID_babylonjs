@@ -25,8 +25,9 @@ import { slime } from '#game/survivors/slime.ts';
 import { healthMeter } from '../../../../ui/combat-health-meter.ts';
 import { createCombatHealthBar } from '../actors/health-bar.ts';
 import { addSurvivalTerrain } from './terrain.ts';
-import { createAimGuide } from './aim-guide.ts';
-import { createSurvivalEffects } from './effects.ts';
+import { createAimGuide } from '../combat/aim-guide.ts';
+import { createFxHomingSampler } from '../../../../presentation/combat/effect-space.ts';
+import { createCombatEffects } from '../combat/effects.ts';
 import type { CombatAim } from '#game/combat/combat-state.ts';
 import { combatAimFacing } from '#game/combat/combat-facing.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
@@ -36,7 +37,7 @@ import {
   survivalSlimeModel,
 } from '#content/survivors/field-assets.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
-import { groundAimInRange } from '../../rendering/ground-aim.ts';
+import { groundAimInRange, type ScreenPoint } from '../../rendering/ground-aim.ts';
 import { survivalCameraFov, survivalCameraOffset } from '../../rendering/survival-camera.ts';
 import {
   CombatHeading,
@@ -45,11 +46,7 @@ import {
 } from '../../../../presentation/actors/combat-motion.ts';
 import { loadActorModel } from '../actors/actor-model.ts';
 import { slimeMotion } from '../../../../presentation/actors/slime-motion.ts';
-import type {
-  ScreenPoint,
-  SurvivalView,
-  SurvivalViewSource,
-} from '../../rendering/survival-view.ts';
+import type { SurvivalView, SurvivalViewSource } from '../../rendering/survival-view.ts';
 
 // Mirror the simulation's X axis into Three.js so both web views use the same camera bearing.
 const cameraOffset = new Vector3(
@@ -149,7 +146,11 @@ export async function createSurvivalView(
   const heroMotion = new CombatMotion(practice.hero);
   const heading = new CombatHeading();
   const drawAim = createAimGuide(scene, signal);
-  const drawEffects = createSurvivalEffects(scene, practice, signal);
+  const drawEffects = createCombatEffects(
+    scene,
+    signal,
+    createFxHomingSampler((runner, fraction) => practice.positionAfter(runner, fraction)),
+  );
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const tell = new Mesh(
     new RingGeometry(slime.reach - 0.022, slime.reach + 0.022, 48).rotateX(-Math.PI / 2),
@@ -303,7 +304,14 @@ export async function createSurvivalView(
       const target = positionBuffer.set(-position.x, heroModel.height * 0.42, position.z);
       camera.position.copy(target).add(cameraOffset);
       camera.lookAt(target);
-      drawEffects(subtick, positions, playerHeight, camera, reducedMotion.matches);
+      drawEffects(
+        view,
+        subtick,
+        positions,
+        (slot) => (slot === practice.playerSlot ? playerHeight : 0),
+        camera,
+        reducedMotion.matches,
+      );
       renderer.render(scene, camera);
     },
     aimAt(clientX, clientY) {

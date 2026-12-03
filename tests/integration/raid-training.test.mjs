@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NullEngine, Scene } from '@babylonjs/core';
-import { createRaidTrainingGallery } from '../../src/features/raid/training/raid-training-gallery.ts';
+import { createRaidTrainingGallery } from '../../src/platform/browser/babylon/raid/training/raid-training-gallery.ts';
 import {
   trainingEffectTiming,
   trainingExhibits,

@@ -26,10 +26,7 @@ import {
   combatPoseFacing,
   airJumpTime,
 } from '../../src/presentation/actors/combat-motion.ts';
-import {
-  raidGaitCycle,
-  raidGaitMovement,
-} from '../../src/platform/browser/babylon/raid/actors/raid-gait.ts';
+import { raidGaitCycle, raidGaitMovement } from '../../src/presentation/raid/raid-gait.ts';
 import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../src/game/raid/raid-match.ts';
 import {
   RAID_FRONT_Z,

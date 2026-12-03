@@ -9,16 +9,19 @@ import {
 } from '@babylonjs/core';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { RAID_COURSE_LIGHTING } from '#content/raid/arena/course-lighting.ts';
-import { createRaidEndingView, raidVisualRunnerPosition } from './arena/raid-ending-view.ts';
-import { presentRaidTakeoffs } from '../../../../features/raid/battle/raid-jump-view.ts';
+import {
+  createRaidEndingView,
+  raidVisualRunnerPosition,
+} from '../../../../presentation/raid/raid-ending-view.ts';
+import { presentRaidTakeoffs } from '../../../../presentation/raid/raid-jump-view.ts';
 import { createRaidWagonVisual } from './arena/raid-wagon-visual.ts';
 import { raidMaterial } from './effects/raid-material.ts';
 import { raidHasWagon, type RaidHealthChange } from '#game/raid/raid-view.ts';
 import { createRaidActor } from './actors/raid-actor.ts';
-import { createRaidTrainingDummy } from '../../../../features/raid/training/raid-training-dummy.ts';
-import { createRaidTrainingGallery } from '../../../../features/raid/training/raid-training-gallery.ts';
-import { createRaidTeamPings } from '../../../../features/raid/ping/raid-team-pings.ts';
-import { createRunnerBearings } from '../../../../features/raid/battle/raid-runner-bearings.ts';
+import { createRaidTrainingDummy } from './training/raid-training-dummy.ts';
+import { createRaidTrainingGallery } from './training/raid-training-gallery.ts';
+import { createRaidTeamPings } from './arena/raid-team-pings.ts';
+import { createRunnerBearings } from './actors/raid-runner-bearings.ts';
 import { HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
 import { createRenderer } from '../rendering/renderer.ts';
 import { createViewportProjection } from '../rendering/viewport-projection.ts';
@@ -26,9 +29,9 @@ import { createBattleGraphics } from '../rendering/battle-graphics.ts';
 import { raidSunShadowProfile } from './arena/raid-shadow-profile.ts';
 import { setRaidSurfaceQuality } from './arena/raid-surface-light.ts';
 import { createRaidCounterVisual } from './arena/raid-counter-visual.ts';
-import { raidImpactCameraLift } from '../../../../features/raid/combat-feedback/raid-camera-impact.ts';
+import { raidImpactCameraLift } from '../../../../presentation/raid/raid-camera-impact.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
-import { raidEffectSpace } from './raid-effect-space.ts';
+import { raidEffectSpace } from '../../../../presentation/raid/raid-effect-space.ts';
 import { hitTarget, nearestTarget, type AimTargetBody } from '../aim/target-pick.ts';
 import { createAimGuide } from '../aim/aim-guide.ts';
 import { raidAimFacing } from '#game/raid/movement/raid-facing.ts';
@@ -51,6 +54,7 @@ import {
   type RaidTarget,
 } from '#game/raid/raid-match.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
+import type { RaidCourse } from '../../rendering/raid-course.ts';
 
 /** The lobby can be used before a renderer or animation loop exists. */
 export async function openRaidCourse(
@@ -58,7 +62,7 @@ export async function openRaidCourse(
   fpsLimit: number | null,
   onResize: () => void,
   signal: AbortSignal,
-) {
+): Promise<RaidCourse> {
   const engine = await createRenderer(canvas, new URLSearchParams(location.search), {
     antialias: true,
   });
@@ -154,7 +158,6 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   function showAim(aim: RaidAim | null) {
     aimKind = aim?.kind;
     aimFacing = aim ? raidAimFacing(aim) : undefined;
-    canvas.classList.toggle('raid-placement-aim', aimKind === 'field' || aimKind === 'leap');
     drawAim(aim);
   }
   await scene.whenReadyAsync();
@@ -441,7 +444,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
         immediateJumpSlot,
       );
     },
-    prepareRunner: (hero: RaidHero, outfit?: string) => actorFor(hero).prepareModel(outfit),
+    prepareRunner: async (hero: RaidHero, outfit?: string) => actorFor(hero).prepareModel(outfit),
     projectHealthChange,
     placement: (event: ScreenPoint, caster: RaidPoint, range: number) =>
       pickGroundAim(camera, canvas.getBoundingClientRect(), event, caster, range),

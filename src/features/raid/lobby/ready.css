@@ -37,15 +37,18 @@
 .lobby[data-screen='replay'] {
   display: none;
 }
-#game {
+:is(#game, .raid-render-surface) {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
   visibility: hidden;
 }
-body.raid-mode #game {
+body.raid-mode :is(#game, .raid-render-surface) {
   visibility: visible;
+}
+.raid-render-surface {
+  pointer-events: none;
 }
 #overlay {
   background: linear-gradient(125deg, #352e28, #1d1c1d 76%);

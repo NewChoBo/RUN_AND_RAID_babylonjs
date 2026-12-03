@@ -3,14 +3,11 @@ import {
   trainingEffectTiming,
   trainingMistIconArt as art,
   type TrainingEffect,
-} from './training-effects.ts';
+} from '../../../../../features/raid/training/training-effects.ts';
 import { CombatEffectKind } from '#game/combat/effect-kind.ts';
 import type { RaidPoint } from '#game/raid/raid-view.ts';
-import { createFlightLights } from '../../../platform/browser/babylon/effects/flight-lights.ts';
-import {
-  raidStatusGlyphs,
-  type RaidGlyphStroke,
-} from '../../../platform/browser/babylon/effects/status-effects.ts';
+import { createFlightLights } from '../../effects/flight-lights.ts';
+import { raidStatusGlyphs, type RaidGlyphStroke } from '../../effects/status-effects.ts';
 
 const glyphs = {
   ...raidStatusGlyphs,

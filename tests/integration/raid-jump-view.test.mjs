@@ -3,7 +3,7 @@ import test from 'node:test';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { raidRunnerHeight } from '../../src/game/raid/movement/runner-motion.ts';
-import { presentRaidTakeoffs } from '../../src/features/raid/battle/raid-jump-view.ts';
+import { presentRaidTakeoffs } from '../../src/presentation/raid/raid-jump-view.ts';
 
 test('a published jump rises from the ground, rejoins the apex and lands on its authoritative tick', () => {
   const seats = [

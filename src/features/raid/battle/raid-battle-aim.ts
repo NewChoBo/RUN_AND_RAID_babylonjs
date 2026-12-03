@@ -2,7 +2,7 @@ import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import { t } from '#content/locales/locale.ts';
 import { canUseRaidSkill, raidRunnerAimKind, raidSkill } from '#game/raid/heroes/hero-catalog.ts';
 import type { RaidMatch, RaidTarget, Skill } from '#game/raid/raid-match.ts';
-import type { openRaidCourse } from '../../../platform/browser/babylon/raid/raid-course.ts';
+import type { RaidCourse } from '../../../platform/browser/rendering/raid-course.ts';
 import {
   missedAimTarget,
   type AimPoint,
@@ -15,10 +15,7 @@ type AimToken = { id: number; interruptions: number };
 interface AimContext {
   readonly match: RaidMatch;
   readonly slot: number;
-  readonly course: Pick<
-    Awaited<ReturnType<typeof openRaidCourse>>,
-    'placement' | 'directionPoint' | 'pickTarget' | 'showAim'
-  >;
+  readonly course: Pick<RaidCourse, 'placement' | 'directionPoint' | 'pickTarget' | 'showAim'>;
   readonly hud: Pick<
     ReturnType<typeof createRaidHud>,
     'aimPad' | 'update' | 'showSkillAim' | 'showFeedback' | 'togglePingMenu'

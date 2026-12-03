@@ -86,7 +86,11 @@ Babylon의 레이드와 생존전은 지상에서 이동하며 공격할 때 공
 
 Babylon의 레이드와 생존전은 한 FX 처리기에서 시전·피격·투사체·상태이상을 그린다. 발동 이벤트에 조준 종류, 발동 영역과 장판 간격을 기록해 시전 뒤 상태가 바뀌어도 같은 크기와 시점을 사용한다. 발렛 E의 반경은 착지점 기준이고, 호프 R은 폭발하는 각 포탑을 중심으로 반경을 계산해 발동 이벤트에 기록한다. 모드는 월드 좌표 투영과 장착 모델을 제공한다. [공격 형태](../../src/game/combat/attack-rule.ts) · [스킬별 FX](../../src/game/combat/skill-rule.ts) · [Babylon FX 처리기](../../src/platform/browser/babylon/effects/combat-effects.ts)
 
-공용 FX는 정지 지형을 기본으로 사용하며, 모드가 캐릭터의 이동 경로와 목표물의 접점·조준점을 제공할 수 있다. 레이드는 어댑터에서 움직이는 도로 좌표와 마차의 접점·조준점·표식을 계산한다. 시전의 중단 여부는 경기의 처치 이벤트를 읽는다. [공용 FX 좌표 계약](../../src/platform/browser/babylon/effects/effect-space.ts) · [레이드 FX 어댑터](../../src/platform/browser/babylon/raid/raid-effect-space.ts)
+공용 FX는 정지 지형을 기본으로 사용하며, 모드가 캐릭터의 이동 경로와 목표물의 접점·조준점을 제공할 수 있다. 레이드는 움직이는 도로 좌표와 마차의 접점·조준점·표식을 계산한다. 시전의 중단 여부는 경기의 처치 이벤트를 읽는다. [공용 FX 좌표 계약](../../src/presentation/combat/effect-space.ts) · [레이드 FX 어댑터](../../src/presentation/raid/raid-effect-space.ts)
+
+### 웹 렌더러 계약
+
+모든 게임 모드의 화면은 렌더러 계약을 통해 읽기 전용 경기 상태를 전달하고 조준·화면 투영 결과를 받는다. 브라우저 엔진 구현은 렌더러 로더에서 선택한다. 게임 코어와 화면의 엔진 직접 참조는 린트와 경계 테스트로 검사한다. 레이드의 렌더러 설정 변경은 다음 입장부터 적용되며 생존전은 경기 중에도 전환할 수 있다. [레이드 계약](../../src/platform/browser/rendering/raid-course.ts) · [생존전 계약](../../src/platform/browser/rendering/survival-view.ts)
 
 공격 경계선은 판정에 사용한 반경과 부채꼴 각도를 유지하면서 서서히 옅어진다. 투사체 폭발, 공중 화살 낙하와 같은 후속 원형 타격은 실제 접점과 반경을 전투 이벤트에 기록한다. 내부 입자와 무기 잔상은 독립적으로 움직일 수 있다. [공용 공격 판정](../../src/game/combat/skill-execution.ts) · [공용 FX](../../src/platform/browser/babylon/effects/combat-effects.ts)
 

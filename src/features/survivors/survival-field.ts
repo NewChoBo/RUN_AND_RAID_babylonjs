@@ -20,8 +20,8 @@ import type { SurvivalView } from '../../platform/browser/rendering/survival-vie
 import { createSurvivalRenderHost } from '../../platform/browser/rendering/survival-renderer.ts';
 import { survivalFieldDirection } from '../../platform/browser/rendering/survival-camera.ts';
 import {
-  survivalRenderer,
-  type SurvivalRenderer,
+  battleRenderer,
+  type BattleRenderer,
 } from '../../platform/browser/device/battle-settings.ts';
 import { createCombatNumbers } from '../../ui/combat-numbers.ts';
 import { element, uiButton } from '../../ui/elements.ts';
@@ -530,7 +530,7 @@ function mountField(
     );
   }
 
-  async function switchRenderer(renderer: SurvivalRenderer) {
+  async function switchRenderer(renderer: BattleRenderer) {
     switching = true;
     previousTime = undefined;
     try {
@@ -561,11 +561,11 @@ function mountField(
       dismiss: dismissSettings,
       closeLabel: t('ui', 'close'),
       actions: [],
-      changeSurvivalRenderer: switchRenderer,
+      changeBattleRenderer: switchRenderer,
     });
   }
 
-  return switchRenderer(survivalRenderer()).then(() => {
+  return switchRenderer(battleRenderer()).then(() => {
     signal.throwIfAborted();
     touch.pad.hidden = false;
     actions.hidden = false;

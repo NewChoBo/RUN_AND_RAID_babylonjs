@@ -3,9 +3,9 @@
   import { t } from '#content/locales/locale.ts';
   import { installLanguagePicker } from '../../platform/browser/device/ui-language.ts';
   import {
-    setSurvivalRenderer,
-    survivalRenderer,
-    type SurvivalRenderer,
+    setBattleRenderer,
+    battleRenderer,
+    type BattleRenderer,
   } from '../../platform/browser/device/battle-settings.ts';
   import UiButton from '../../ui/UiButton.svelte';
   import BattleSettings from './BattleSettings.svelte';
@@ -29,7 +29,7 @@
   let switching = $state(false);
   let languageDeferred = $state(false);
   let status = $state('');
-  let renderer = $state(survivalRenderer());
+  let renderer = $state(battleRenderer());
   let rendererPending = $state(false);
   let rendererError = $state(false);
   let session = $state.raw<SettingsSession>();
@@ -56,16 +56,16 @@
 
   async function changeRenderer(next: string) {
     if ((next !== 'babylon' && next !== 'three') || rendererPending) return;
-    const selected: SurvivalRenderer = next;
+    const selected: BattleRenderer = next;
     const owner = session;
     renderer = selected;
     rendererError = false;
     rendererPending = true;
     try {
-      await owner?.changeSurvivalRenderer?.(selected);
-      setSurvivalRenderer(selected);
+      await owner?.changeBattleRenderer?.(selected);
+      setBattleRenderer(selected);
     } catch {
-      renderer = survivalRenderer();
+      renderer = battleRenderer();
       rendererError = session === owner;
     } finally {
       rendererPending = false;
@@ -123,7 +123,7 @@
     battleSettings.resetPreview();
     flushSync(() => {
       session = next;
-      if (!rendererPending) renderer = survivalRenderer();
+      if (!rendererPending) renderer = battleRenderer();
       rendererError = false;
       status = '';
       languageDeferred = sessionActive();
@@ -188,7 +188,7 @@
           ? 'graphicsRendererSwitching'
           : rendererError
             ? 'graphicsRendererFailed'
-            : session?.changeSurvivalRenderer
+            : session?.changeBattleRenderer
               ? 'graphicsRendererLiveNote'
               : 'graphicsRendererNote',
       )}
