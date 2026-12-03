@@ -21,7 +21,8 @@ export function createPulseDome(scene: Scene) {
   const fresnel = new FresnelParameters({
     leftColor: Color3.Black(),
     rightColor: Color3.Black(),
-    power: 0.5,
+    // Keep the top of the dome see-through so its outline reads as the edge of the blast.
+    power: 2,
   });
   ink.opacityFresnelParameters = fresnel;
   mesh.material = ink;

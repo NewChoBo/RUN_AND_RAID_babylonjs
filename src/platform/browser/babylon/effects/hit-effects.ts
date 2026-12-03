@@ -7,7 +7,7 @@ import { impactOutcome, type ImpactOutcome } from '#game/combat/pawn-feedback.ts
 import { createFlame } from './ignition.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 import { createFlightLights } from './flight-lights.ts';
-import { contactLight, offsetContactPoint } from '#presentation/combat/burst-light.ts';
+import { contactBurstLights, contactLight } from '#presentation/combat/burst-light.ts';
 
 import {
   impactFragments,
@@ -193,25 +193,22 @@ export function createRaidHitEffects(
         continue;
       const point = groundPointAfter(hit, Math.max(0, roadTick - hit.tick));
       if (contact?.only) {
-        const focus = sourceRunner
-          ? offsetContactPoint(point, sourceRunner, contact.offsetTowardSource)
-          : point;
-        for (const sample of [contact.afterglow, light])
-          if (sample)
-            bursts.draw(
-              focus.x,
-              hit.elevation + (target ? 1.05 : 1.8),
-              focus.z,
-              sample.width,
-              sample.opacity,
-              raidLightMaterial(
-                scene,
-                sample.color,
-                sample.pattern,
-                sample.roughness,
-                sample.texture,
-              ),
-            );
+        for (const sample of contactBurstLights(hit, point, sourceRunner, !!target, contact))
+          bursts.draw(
+            sample.x,
+            sample.y,
+            sample.z,
+            sample.width,
+            sample.opacity,
+            raidLightMaterial(
+              scene,
+              sample.color,
+              sample.pattern,
+              sample.roughness,
+              sample.texture,
+            ),
+            { rotation: sample.rotation },
+          );
         continue;
       }
       let meshes = pool.get(kind);
@@ -273,23 +270,18 @@ export function createRaidHitEffects(
       );
       mesh.visibility = opacity;
       mesh.setEnabled(true);
-      for (const sample of [contact?.afterglow, light])
-        if (sample)
-          bursts.draw(
-            mesh.position.x,
-            mesh.position.y,
-            mesh.position.z - 0.08,
-            sample.width,
-            sample.opacity,
-            raidLightMaterial(
-              scene,
-              sample.color,
-              sample.pattern,
-              sample.roughness,
-              sample.texture,
-            ),
-            { rotation: sample.rotation },
-          );
+      for (const sample of contact
+        ? contactBurstLights(hit, point, sourceRunner, !!target, contact, drift)
+        : [])
+        bursts.draw(
+          sample.x,
+          sample.y,
+          sample.z,
+          sample.width,
+          sample.opacity,
+          raidLightMaterial(scene, sample.color, sample.pattern, sample.roughness, sample.texture),
+          { rotation: sample.rotation },
+        );
       if (!reducedMotion) drawImpactGlint(accents, hit, mesh, age, outcome, kind);
       if (!reducedMotion && (kind === 'fire' || kind === 'ice' || kind === 'lightning'))
         drawContactLight(burst, kind, t);

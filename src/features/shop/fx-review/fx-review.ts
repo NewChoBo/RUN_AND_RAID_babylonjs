@@ -85,10 +85,11 @@ const currentEvidence: readonly {
   {
     hero: 'flare',
     title: '플레어 W 화염 폭발',
-    file: 'babylon-flare-w-v89.webp',
+    file: 'babylon-flare-w-v92.webp',
     alt: '플레어 주변에 금빛 반구와 주황색 불꽃이 퍼진 뒤 바닥 잔광이 사라지는 장면',
     height: 644,
-    caption: '왼쪽 위부터 시전 3·8·16·23틱. 두 적은 1틱에 한 번씩 피해를 입었다.',
+    caption:
+      '왼쪽 위부터 시전 2·6·12·18틱. 반구는 15틱, 바닥 불꽃은 20틱에 사라진다. 적은 시전 다음 틱에 한 번 피해를 입었다.',
   },
   {
     hero: 'flare',

@@ -54,7 +54,12 @@ export async function openRaidCourse(
     const { camera, setPose } = createSceneCamera(RAID_CAMERA);
     const paintArena = createRaidArena(scene, signal);
     const paintAim = createAimGuide(scene, signal);
-    const paintEffects = createCombatEffects(scene, signal, raidEffectSpace.homing);
+    const paintEffects = createCombatEffects(
+      scene,
+      signal,
+      raidEffectSpace.homing,
+      raidEffectSpace.groundPointAfter,
+    );
     const actors: { view: ReturnType<typeof createRaidRunnerView>; lifetime: AbortController }[] =
       [];
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -132,6 +137,7 @@ export async function openRaidCourse(
         (index) => raidRunnerHeight(view.runners[index]!, subtick),
         camera,
         frame.reducedMotion,
+        frame.roadTick,
       );
       render(scene, camera);
     }

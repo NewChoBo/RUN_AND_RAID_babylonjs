@@ -20,7 +20,27 @@ export const longshotFx = {
     projectileColor: '#e7e0ca',
   },
   skills: {
-    e: { weaponImpact: 'arrow' },
+    // Rolling Shot: each arrow leaves a green beam down to the road, splashes upward on landing
+    // and stays planted. The faint rim shows the 3 m hit area of that one arrow.
+    e: {
+      weaponImpact: 'arrow',
+
+      airVolley: {
+        beam: { color: '#7cf04a', pattern: 'halo', opacity: 0.8, width: 0.34, lingerTicks: 10 },
+        splay: {
+          color: '#8dff5c',
+          pattern: 'halo',
+          opacity: 0.78,
+          blades: 5,
+          spread: 0.6,
+          width: 0.24,
+          height: [0.75, 1.45],
+          ticks: 8,
+        },
+        glow: { color: '#5fe03a', pattern: 'halo', opacity: 0.62, width: [1.1, 2], ticks: 8 },
+        rim: { color: '#76eb42', opacity: 0.3, seconds: 0.2 },
+      },
+    },
 
     r: {
       projectile: 'arrow',

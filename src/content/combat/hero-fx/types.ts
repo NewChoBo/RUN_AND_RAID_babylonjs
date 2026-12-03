@@ -16,6 +16,8 @@ export interface GroundPulseStyle extends LightStyle {
   };
   readonly startWidth: number;
   readonly expandTicks: number;
+  /** Decelerate the outward spread instead of growing at a constant rate. */
+  readonly easeOut?: true;
   readonly reducedMotionOpacity: number;
   readonly rings?: readonly {
     readonly radiusScale: number;
@@ -24,7 +26,21 @@ export interface GroundPulseStyle extends LightStyle {
     readonly height: number;
     readonly rise: number;
     readonly opacity: number;
+    /** Defaults to the ground pulse's impact color. */
+    readonly color?: string;
+    /** Fade this ring on its own clock. A white core can go out before its coloured edge. */
+    readonly fadeTicks?: number;
   }[];
+  /** A short light at the contact point, drawn before the ring has spread. */
+  readonly flash?: BurstLightStyle & { readonly height: number };
+  /** Short upright lights standing on the spreading rim. Each shortens and dims on its own. */
+  readonly rimStreaks?: LightStyle & {
+    readonly count: number;
+    readonly lifeTicks: number;
+    readonly width: number;
+    readonly height: number;
+    readonly radiusScale: number;
+  };
   readonly column?: LightStyle & {
     readonly ticks: number;
     readonly width: number;
@@ -240,6 +256,22 @@ export interface SkillFxProfile {
   readonly phaseAura?: LightStyle & { readonly diameter: number; readonly rotationPerTick: number };
   readonly dashRibbon?: DashRibbonStyle;
   readonly swordStroke?: SwordStroke;
+  /** Rolling Shot arrows: the beam from the bow, the splash on the road and the rim of the hit area. */
+  readonly airVolley?: {
+    readonly beam: LightStyle & { readonly width: number; readonly lingerTicks: number };
+    readonly splay: LightStyle & {
+      readonly blades: number;
+      readonly spread: number;
+      readonly width: number;
+      readonly height: readonly [number, number];
+      readonly ticks: number;
+    };
+    readonly glow: LightStyle & {
+      readonly width: readonly [number, number];
+      readonly ticks: number;
+    };
+    readonly rim: { readonly color: string; readonly opacity: number; readonly seconds: number };
+  };
   readonly arrowVolley?: {
     readonly width: number;
     readonly length: number;

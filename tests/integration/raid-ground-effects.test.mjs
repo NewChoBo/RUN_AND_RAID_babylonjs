@@ -906,7 +906,8 @@ test('Flare W expands a fire rim and dome within the single damage footprint', (
   draw(match, 0, [], 0, true);
   assert.ok(ground.isEnabled());
   assert.equal(ground.scaling.x, 2 * radius);
-  for (let i = 0; i < 9; i++) match.step();
+  // The dome goes out first; the fire on the ground is gone by the original's +0.67 s frame.
+  for (let i = 0; i < 6; i++) match.step();
   draw(match, 0);
   assert.ok(ground.isEnabled());
   assert.ok(!dome.isEnabled());
@@ -1705,7 +1706,14 @@ test('Hammer slam follows the authored downswing; a completed impact stays on it
   enemy.z = hammer.z;
   const hp = enemy.hp;
   assert.ok(match.cast(0, 0));
-  const ring = () => scene.meshes.find((m) => m.name === 'raid impact rim' && m.isEnabled());
+  // The blue edge of the shared ground pulse; the white core fades first.
+  const ring = () =>
+    scene.meshes.find(
+      (m) =>
+        m.name === 'ground pulse ring' &&
+        m.isEnabled() &&
+        m.material.emissiveColor.toHexString() === '#5E9FF2',
+    );
   while (match.tick < 10) {
     draw(match, 0.9);
     assert.equal(ring(), undefined);
@@ -1716,23 +1724,27 @@ test('Hammer slam follows the authored downswing; a completed impact stays on it
   draw(match, 0.5);
   assert.equal(ring().position.x, hit.x);
   assert.equal(ring().position.z, hit.z - raidRoadTravel(0.5));
-  assert.equal(ring().scaling.x, 3);
-  assert.equal(ring().material.emissiveColor.toHexString(), '#D7EDFF');
+  assert.ok(ring().scaling.x > 0 && ring().scaling.x < 3);
+  const flash = scene.meshes.find((m) => m.name === 'ground pulse flash' && m.isEnabled());
+  assert.equal(flash.material.emissiveColor.toHexString(), '#EEF7FF');
+  assert.ok(!scene.meshes.some((m) => m.name === 'raid impact rim' && m.isEnabled()));
   const air = () =>
     scene.meshes.filter((mesh) => mesh.name === 'ground pulse particle' && mesh.isEnabled());
   assert.equal(air().length, 5);
   assert.ok(air().every((mesh) => mesh.material.emissiveColor.toHexString() === '#CFE9F8'));
   const stamp = scene.getMeshByName('raid field light');
-  assert.equal(stamp.material.emissiveColor.toHexString(), '#A6D4ED');
-  assert.ok(stamp.scaling.x < 2 * ring().scaling.x);
+  assert.equal(stamp.material.emissiveColor.toHexString(), '#78AEF0');
+  assert.ok(Math.abs(stamp.scaling.x - 2 * ring().scaling.x) < 1e-9);
   match.step();
   // Later skills can supersede the animating caster without lifting this wave off the ground.
   assert.ok(match.cast(0, 2));
   while (match.tick < 27) match.step();
   draw(match, 0.5);
   assert.equal(ring().position.z, hit.z - raidRoadTravel(17.5));
+  assert.equal(ring().scaling.x, 3);
   assert.equal(air().length, 0);
-  match.step();
+  // The blue edge lingers for 0.8 s after contact, then nothing is left.
+  while (match.tick < 34) match.step();
   draw(match, 0);
   assert.equal(ring(), undefined);
 });
@@ -1756,7 +1768,12 @@ test('superseding or losing a Hammer swing during wind-up suppresses its cosmeti
     }
     while (match.tick < 12) match.step();
     draw(match, 0.5);
-    assert.ok(!scene.meshes.some((m) => m.name === 'raid impact rim' && m.isEnabled()), interrupt);
+    assert.ok(
+      !scene.meshes.some(
+        (m) => (m.name === 'raid impact rim' || m.name.startsWith('ground pulse')) && m.isEnabled(),
+      ),
+      interrupt,
+    );
   }
 });
 
@@ -1771,15 +1788,16 @@ test('Hammer landing and melee effects appear on the authoritative impact tick',
   while (match.runners[0].leap.elapsed < RAID_LEAP_TICKS - 1) match.step();
   const part = (name) => scene.meshes.find((m) => m.name === name && m.isEnabled());
   draw(match, 0.99);
-  assert.ok(!part('raid impact rim'));
+  assert.ok(!part('ground pulse ring'));
   match.step();
   const landingTick = match.tick,
     landing = match.actions.at(-1);
   draw(match, 0);
-  assert.equal(part('raid impact rim').position.z, landing.to.z);
+  assert.equal(part('ground pulse ring').position.z, landing.to.z);
+  assert.equal(part('ground pulse flash').position.z, landing.to.z);
   match.step();
   draw(match, 0.5);
-  assert.equal(part('raid impact rim').position.z, landing.to.z - raidRoadTravel(1.5));
+  assert.equal(part('ground pulse ring').position.z, landing.to.z - raidRoadTravel(1.5));
   assert.equal(match.tick, landingTick + 1);
 
   for (const [hero, frame] of [

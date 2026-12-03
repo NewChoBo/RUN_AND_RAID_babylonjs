@@ -1,0 +1,260 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { NullEngine, Scene } from '@babylonjs/core';
+import { PerspectiveCamera, Scene as ThreeScene } from 'three';
+import { RaidMatch } from '../../src/game/raid/raid-match.ts';
+import { raidGroundPointAfter } from '#game/raid/movement/runner-motion.ts';
+import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
+import { groundPulseLight, visibleActionEffect } from '#presentation/combat/action-effects.ts';
+import { airArrowPath, sampleAirVolleyArrow } from '#presentation/combat/air-volley.ts';
+import { sampleAreaImpactRim } from '#presentation/combat/area-impact-rim.ts';
+import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
+import { flareFx } from '#content/combat/hero-fx/flare.ts';
+import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
+import { rollingShot } from '#game/heroes/longshot/tuning.ts';
+import { attackTiming } from '#content/combat/attack-timing.ts';
+import { createCombatEffects } from '../../src/platform/browser/babylon/effects/combat-effects.ts';
+import { createCombatEffects as createThreeEffects } from '../../src/platform/browser/three/combat/effects.ts';
+import { threeX } from '../../src/platform/browser/three/game-coordinates.ts';
+
+function lineup(hero) {
+  const match = new RaidMatch([hero, 'theresa', 'flare', 'jade']);
+  const [caster, ally, enemy, spare] = match.runners;
+  for (const runner of match.runners) runner.basic = 999;
+  Object.assign(caster, { x: 0, z: -3 });
+  Object.assign(ally, { x: -7, z: -7 });
+  Object.assign(enemy, { x: 9, z: 9 });
+  Object.assign(spare, { x: -9, z: 9 });
+  return { match, caster, enemy, spare };
+}
+
+const frameAt = (match, cue, now = match.tick) => visibleActionEffect(match, cue, now);
+
+test('Hammer Q lights its ring on the damage tick and stops at the 3 m hit radius', () => {
+  for (const [distance, hit] of [
+    [2.9, true],
+    [3, true],
+    [3.1, false],
+  ]) {
+    const { match, caster, enemy } = lineup('hammer');
+    assert.ok(match.cast(0, 0));
+    const cue = match.actions.at(-1);
+    let previous = caster.z;
+    while (match.tick < cue.tick + attackTiming.hammer.slamContact - 1) {
+      previous = caster.z;
+      match.step();
+    }
+    assert.equal(frameAt(match, cue), undefined);
+    // The slam circle is centred where the runner stands on the contact tick. Runners keep
+    // moving with the formation, so place the target beside that predicted point.
+    const predicted = { x: caster.x, z: 2 * caster.z - previous };
+    Object.assign(enemy, { x: predicted.x + distance, z: predicted.z, stunned: 60 });
+    match.step();
+    const origin = cue.impactOrigin;
+    const measured = Math.hypot(enemy.x - origin.x, enemy.z - origin.z);
+    assert.ok(Math.abs(measured - distance) < 0.01, `${distance} m measured ${measured}`);
+    const damage = match.healthChanges.filter((h) => h.target === enemy.slot && h.skill === 0);
+    assert.equal(damage.length, hit ? 1 : 0, `${distance} m`);
+    if (hit) assert.equal(damage[0].tick, match.tick);
+    const first = frameAt(match, cue);
+    assert.equal(first.age, 0);
+    const start = groundPulseLight(first, false, 30);
+    assert.ok(start.flash.opacity > 0.9);
+    assert.ok(start.rings.every((ring) => ring.radius < 3));
+    assert.equal(start.cracks, undefined);
+    const style = hammerFx.skills.q.groundPulse;
+    for (let age = 1; age < 24; age++) {
+      const sample = groundPulseLight({ ...first, age }, false, 30);
+      for (const ring of sample.rings) assert.ok(ring.radius <= 3 + 1e-9);
+      if (age >= style.expandTicks) assert.equal(sample.rings[0].radius, 3);
+      // The white core goes out before the blue edge.
+      if (age >= style.rings[1].fadeTicks) {
+        assert.equal(sample.rings[1].opacity, 0);
+        assert.ok(sample.rings[0].opacity > 0);
+      }
+      if (age >= style.cracks.delayTicks) assert.ok(sample.cracks.opacity > 0);
+    }
+    // The ring, haze and cracks never add another hit while they are on screen.
+    const seen = new Set(damage.map((h) => h.tick));
+    while (match.tick < cue.tick + 40) {
+      match.step();
+      for (const h of match.healthChanges)
+        if (h.target === enemy.slot && h.skill === 0) seen.add(h.tick);
+    }
+    assert.equal(seen.size, hit ? 1 : 0);
+  }
+});
+
+test('Hammer W lands its white-gold rim on the actual landing point and damage tick', () => {
+  const { match, caster, enemy } = lineup('hammer');
+  assert.ok(match.cast(0, 1, { x: 0, z: 2 }));
+  let cue;
+  while (!cue && match.tick < 40) {
+    // Keep the target inside the landing circle as the road carries the aimed patch back.
+    Object.assign(enemy, { x: 1.5, z: caster.z + 1 });
+    match.step();
+    cue = match.actions.find((action) => action.fx === 'hammerLeap' && action.phase === 'ground');
+  }
+  assert.ok(cue);
+  assert.equal(cue.motionImpact.tick, match.tick);
+  assert.deepEqual(cue.motionImpact.point, { x: caster.x, z: caster.z });
+  assert.deepEqual(cue.to, cue.motionImpact.point);
+  const hits = match.healthChanges.filter((h) => h.target === enemy.slot && h.skill === 1);
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].tick, cue.motionImpact.tick);
+  const frame = frameAt(match, cue);
+  assert.equal(frame.age, 0);
+  const start = groundPulseLight(frame, false, 30);
+  assert.ok(start.flash);
+  assert.equal(start.streaks.length, hammerFx.skills.w.groundPulse.rimStreaks.count);
+  const later = groundPulseLight({ ...frame, age: 6 }, false, 30);
+  assert.equal(later.rings[0].radius, 5);
+  // Upright lights shorten before the thin rim goes out.
+  assert.ok(Math.max(...later.streaks.map((s) => s.height)) < 1.6 * 0.5);
+  assert.ok(later.rings[1].opacity > 0.6);
+  assert.ok(groundPulseLight({ ...frame, age: 12 }, false, 30).streaks.length === 0);
+  assert.ok(groundPulseLight({ ...frame, age: 12 }, false, 30).rings[1].opacity > 0);
+});
+
+test('Rolling Shot splashes each arrow on its damage tick and leaves the beam behind', () => {
+  const { match } = lineup('longshot');
+  assert.ok(match.cast(0, 2));
+  const shots = new Map();
+  const impacts = [];
+  while (match.tick < 60) {
+    match.step();
+    for (const shot of match.runners[0].heroView.airArrows ?? []) shots.set(shot.tick, shot);
+    for (const impact of match.areaImpacts)
+      if (!impacts.some((seen) => seen.tick === impact.tick)) impacts.push(impact);
+  }
+  assert.equal(shots.size, rollingShot.volleyFrames.length);
+  assert.deepEqual(
+    impacts.map((impact) => impact.tick),
+    [...shots.keys()].map((tick) => tick + rollingShot.arrowFlightTicks),
+  );
+  const style = longshotFx.skills.e.airVolley;
+  const flight = rollingShot.arrowFlightTicks;
+  const shot = [...shots.values()][0];
+  const at = (age, reduced = false) =>
+    sampleAirVolleyArrow(
+      style,
+      age,
+      airArrowPath(shot, age, shot.tick + age, raidGroundPointAfter, 30),
+      reduced,
+    );
+  assert.equal(at(flight - 1).blades.length, 0);
+  const landing = at(flight);
+  assert.equal(landing.blades.length, style.splay.blades);
+  assert.ok(landing.glow.opacity > 0);
+  // The splash stands on the road patch the arrow hit, which is the recorded damage centre.
+  const impact = impacts[0];
+  assert.ok(
+    Math.abs(landing.glow.z - impact.z) < 1e-9 && Math.abs(landing.glow.x - impact.x) < 1e-9,
+  );
+  assert.ok(Math.abs(landing.arrow.y - 0.06) < 1e-9);
+  assert.ok(at(flight + style.beam.lingerTicks - 1).beam.length > 0);
+  // The beam goes out with the planted arrow; nothing of this shot is left after that.
+  assert.equal(at(flight + style.beam.lingerTicks), undefined);
+  assert.equal(at(flight, true).blades.length, 0);
+});
+
+test('Flare W blast hits once on the cast tick while its dome and fire fade on their own clocks', () => {
+  const { match, caster, enemy } = lineup('flare');
+  Object.assign(enemy, { x: caster.x + 5.9, z: caster.z });
+  assert.ok(match.cast(0, 1));
+  const cue = match.actions.at(-1);
+  const hits = () => match.healthChanges.filter((h) => h.target === enemy.slot && h.skill === 1);
+  match.step();
+  assert.equal(hits().length, 1);
+  assert.equal(hits()[0].tick, cue.tick + 1);
+  const frame = frameAt(match, cue);
+  const style = flareFx.skills.w.groundPulse;
+  const full = groundPulseLight({ ...frame, age: style.expandTicks }, false, 30);
+  assert.equal(full.diameter, 12);
+  assert.ok(Math.abs(full.dome.radius - 6 * style.dome.radiusScale) < 1e-9);
+  assert.equal(
+    groundPulseLight({ ...frame, age: style.dome.lifeTicks }, false, 30).dome,
+    undefined,
+  );
+  assert.ok(groundPulseLight({ ...frame, age: style.dome.lifeTicks }, false, 30).opacity > 0);
+  assert.equal(groundPulseLight({ ...frame, age: style.lightTicks }, false, 30).opacity, 0);
+  while (match.tick < cue.tick + 30) match.step();
+  assert.equal(hits().length, 1);
+});
+
+test('Babylon and Three draw the same hammer ground pulse layers', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const babylon = createCombatEffects(scene, raidEffectSpace);
+  const threeScene = new ThreeScene();
+  const controller = new AbortController();
+  t.after(() => controller.abort());
+  const three = createThreeEffects(
+    threeScene,
+    controller.signal,
+    raidEffectSpace.homing,
+    raidGroundPointAfter,
+  );
+  const camera = new PerspectiveCamera();
+  const { match, caster } = lineup('hammer');
+  assert.ok(match.cast(0, 0));
+  const cue = match.actions.at(-1);
+  while (match.tick < cue.tick + attackTiming.hammer.slamContact) match.step();
+  const origin = cue.impactOrigin;
+  const drawBoth = () => {
+    babylon(match, 0);
+    three(
+      match,
+      0,
+      match.runners.map((r) => ({ x: r.x, z: r.z })),
+      () => 0,
+      camera,
+      false,
+    );
+  };
+  drawBoth();
+  const flash = scene.meshes.find((m) => m.name === 'ground pulse flash' && m.isEnabled());
+  assert.ok(flash);
+  assert.ok(Math.abs(flash.position.x - origin.x) < 1e-6);
+  const rings = scene.meshes.filter((m) => m.name === 'ground pulse ring' && m.isEnabled());
+  assert.deepEqual(rings.map((m) => m.material.emissiveColor.toHexString()).sort(), [
+    '#5E9FF2',
+    '#F3F9FF',
+  ]);
+  const threeRings = threeScene.children.filter(
+    (m) => m.visible && m.geometry?.type === 'RingGeometry' && m.material.color,
+  );
+  assert.deepEqual(threeRings.map((m) => '#' + m.material.color.getHexString()).sort(), [
+    '#5e9ff2',
+    '#f3f9ff',
+  ]);
+  assert.ok(threeRings.every((m) => Math.abs(m.position.x - threeX(origin.x)) < 1e-6));
+  // After the delay both renderers show cracks on the road patch the hammer hit.
+  while (match.tick < cue.tick + attackTiming.hammer.slamContact + 6) match.step();
+  drawBoth();
+  const cracks = scene.getMeshByName('ground pulse cracks');
+  assert.ok(cracks.isEnabled());
+  const road = raidGroundPointAfter(origin, 6);
+  assert.ok(Math.abs(cracks.position.z - road.z) < 1e-6);
+  const threeCracks = threeScene.children.find(
+    (m) =>
+      m.visible &&
+      m.geometry?.getAttribute?.('position')?.count > 100 &&
+      !m.geometry.type?.includes('Ring'),
+  );
+  assert.ok(threeCracks);
+  assert.ok(Math.abs(threeCracks.position.z - road.z) < 1e-6);
+  void caster;
+});
+
+test('Both renderers take the area-hit rim from one shared sample', () => {
+  const volley = longshotFx.skills.e.airVolley.rim;
+  const rim = sampleAreaImpactRim('longshot', 2, 0.1);
+  assert.equal(rim.color, volley.color);
+  assert.ok(Math.abs(rim.opacity - volley.opacity * (1 - 0.1 / volley.seconds)) < 1e-9);
+  assert.equal(sampleAreaImpactRim('longshot', 2, volley.seconds), undefined);
+  // A skill without its own rim keeps the previous default strength and duration.
+  assert.equal(sampleAreaImpactRim('flare', 0, 0).opacity, 0.65);
+  assert.equal(sampleAreaImpactRim('flare', 0, 0.3), undefined);
+});

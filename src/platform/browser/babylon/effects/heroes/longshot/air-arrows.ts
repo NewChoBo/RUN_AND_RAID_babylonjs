@@ -1,22 +1,39 @@
-﻿import type { CombatView } from '#game/combat/combat-match.ts';
+import type { CombatView } from '#game/combat/combat-match.ts';
 import { TransformNode, Vector3, type Scene } from '@babylonjs/core';
 import { rollingShot } from '#game/heroes/longshot/tuning.ts';
 import type { AirArrow } from '#game/heroes/hero-definition.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
+import type { Vec3 } from '#engine-interface/vec3.ts';
 import { fixedGroundPoint } from '#presentation/combat/effect-space.ts';
+import { airArrowPath, sampleAirVolleyArrow } from '#presentation/combat/air-volley.ts';
+import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { createDescendingArrows } from '../../descending-arrows.ts';
+import { createFlightLights } from '../../flight-lights.ts';
+import { raidLightMaterial } from '../../light-sprite.ts';
 import { longshotArrowPalette } from './arrow-palette.ts';
+
+const volley = longshotFx.skills.e.airVolley;
+const vector = ({ x, y, z }: Vec3) => new Vector3(x, y, z);
 
 export function createAirArrows(
   scene: Scene,
-  groundPointAfter: (point: CombatPoint, ticks: number) => CombatPoint = fixedGroundPoint,
+  groundPointAfter: (
+    point: CombatPoint,
+    ticks: number,
+    tickRate?: number,
+  ) => CombatPoint = fixedGroundPoint,
 ) {
   const { skill, wake } = longshotArrowPalette(scene);
   const flight = rollingShot.arrowFlightTicks;
   const linger = rollingShot.plantedArrowTicks;
   const timing = { flight, linger };
   const arrows = createDescendingArrows(scene, skill, wake);
-  const launch = new WeakMap<AirArrow, Vector3>();
+  const beams = createFlightLights(scene, 'rolling shot beam');
+  const splashes = createFlightLights(scene, 'rolling shot splash');
+  const beamInk = raidLightMaterial(scene, volley.beam.color, volley.beam.pattern);
+  const splayInk = raidLightMaterial(scene, volley.splay.color, volley.splay.pattern);
+  const glowInk = raidLightMaterial(scene, volley.glow.color, volley.glow.pattern);
+  const launch = new WeakMap<AirArrow, Vec3>();
   return (
     view: CombatView,
     subtick: number,
@@ -35,21 +52,51 @@ export function createAirArrows(
             scene
               .getTransformNodeByName(r.hero + ' facing')
               ?.getDescendants(false, (n) => n.name === 'Bowbone')[0];
-          from =
+          const point =
             bow instanceof TransformNode
               ? bow.computeWorldMatrix(true).getTranslation()
-              : new Vector3(shot.x, shot.height, shot.z);
+              : undefined;
+          from = point
+            ? { x: point.x, y: point.y, z: point.z }
+            : { x: shot.x, y: shot.height, z: shot.z };
           launch.set(shot, from);
         }
-        const ground = groundPointAfter(
-          shot,
-          Math.max(0, roadTick - shot.tick) + Math.max(0, flight - age),
+        const path = airArrowPath(shot, age, roadTick, groundPointAfter, r.tickRate, from);
+        arrows.draw(
+          age,
+          vector(path.from),
+          vector(path.end),
+          timing,
+          reducedMotion,
+          vector(path.impact),
         );
-        const end = new Vector3(ground.x, 0.06, ground.z);
-        const impact = groundPointAfter(shot, flight);
-        arrows.draw(age, from, end, timing, reducedMotion, new Vector3(impact.x, 0.06, impact.z));
+        const sample = sampleAirVolleyArrow(volley, age, path, reducedMotion);
+        if (!sample) continue;
+        for (const light of sample.beam)
+          beams.draw(light.x, light.y, light.z, light.width, light.opacity, beamInk, {
+            height: light.height,
+          });
+        if (sample.glow)
+          splashes.draw(
+            sample.glow.x,
+            sample.glow.y,
+            sample.glow.z,
+            sample.glow.width,
+            sample.glow.opacity,
+            glowInk,
+            {
+              height: sample.glow.width * 0.45,
+            },
+          );
+        for (const blade of sample.blades)
+          splashes.draw(blade.x, blade.y, blade.z, blade.width, blade.opacity, splayInk, {
+            height: blade.height,
+            rotation: blade.rotation,
+          });
       }
     }
     arrows.end();
+    beams.end();
+    splashes.end();
   };
 }

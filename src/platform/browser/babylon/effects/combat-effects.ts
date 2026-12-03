@@ -1,5 +1,6 @@
 import {
   alliedHealPulse,
+  groundPulseCenter,
   groundPulseLight,
   isFullMoonSpin,
   sampleVortexField,
@@ -8,6 +9,7 @@ import {
 } from '#presentation/combat/action-effects.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { sampleAreaFlames } from '#presentation/combat/area-flames.ts';
+import { sampleAreaImpactRim } from '#presentation/combat/area-impact-rim.ts';
 import { actionLocked } from '#game/combat/crowd-control.ts';
 import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
@@ -67,10 +69,7 @@ import {
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { attackColors } from '#content/combat/effect-colors.ts';
 import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
-import {
-  placedTrapLightStyle,
-  visiblePlacedTrapLights,
-} from '#presentation/combat/placed-trap-light.ts';
+import { visiblePlacedTrapLights } from '#presentation/combat/placed-trap-light.ts';
 import { createRaidHitEffects } from './hit-effects.ts';
 import { createVortexField } from './vortex-field.ts';
 import { combatDecoyStyle, sampleDecoyImpact } from '#presentation/combat/decoy.ts';
@@ -126,6 +125,7 @@ export function createCombatEffects(
   const burstParticles = createFlightLights(scene, 'ground pulse particle');
   const areaFlameSprites = createFlightLights(scene, 'area impact flame');
   const pulseColumns = createFlightLights(scene, 'ground pulse column');
+  const pulseFlashes = createFlightLights(scene, 'ground pulse flash');
   const linkLights = createFlightLights(scene, 'lightning link endpoint');
   const materials = new Map<string, { sigil: StandardMaterial; light: StandardMaterial }>();
   const masks = new Map<string, Texture>();
@@ -362,6 +362,8 @@ export function createCombatEffects(
         return;
       }
       const groundPulse = groundPulseLight(frame, reducedMotion, tickRate);
+      // Every pulse layer stands on the same shared road anchor as in the Three renderer.
+      if (groundPulse) to = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate);
       if (groundPulse?.cracks) {
         groundCracks ??= createGroundCracks(scene);
         groundCracks.draw(to.x, to.z, groundPulse.cracks);
@@ -522,12 +524,43 @@ export function createCombatEffects(
               layer.isPickable = false;
               pulseRings.set(key, layer);
             }
-            layer.material = light;
+            layer.material = sample.color
+              ? paint(heroKit(hero), cue.visual, sample.color).light
+              : light;
             layer.position.set(to.x, sample.height, to.z);
             layer.scaling.set(sample.radius, 1, sample.radius);
             layer.visibility = sample.opacity;
             layer.setEnabled(sample.opacity > 0);
           }
+        }
+        const pulseFlash = groundPulse.flash;
+        if (pulseFlash)
+          pulseFlashes.draw(
+            to.x,
+            pulseFlash.height,
+            to.z,
+            pulseFlash.width,
+            pulseFlash.opacity,
+            raidLightMaterial(scene, pulseFlash.color, pulseFlash.pattern, pulseFlash.roughness),
+            { rotation: pulseFlash.rotation },
+          );
+        if (groundPulse.streaks.length) {
+          const streakInk = raidLightMaterial(
+            scene,
+            groundPulse.streakColor!,
+            groundPulse.streakPattern!,
+            groundPulse.streakRoughness,
+          );
+          for (const streak of groundPulse.streaks)
+            pulseColumns.draw(
+              to.x + streak.x,
+              streak.y,
+              to.z + streak.z,
+              streak.width,
+              streak.opacity,
+              streakInk,
+              { height: streak.height },
+            );
         }
         const column = groundPulse.column;
         if (column)
@@ -681,13 +714,10 @@ export function createCombatEffects(
           );
         continue;
       }
-      const trapImpact = placedTrapLightStyle(runner.hero, impact.skill)?.impact;
-      const style = skillFx(skillId);
-      const areaFlames = style?.areaFlames;
-      const seconds = areaFlames?.seconds ?? trapImpact?.seconds ?? 0.3;
-      if (age < 0 || age >= seconds) continue;
+      const areaFlames = skillFx(skillId)?.areaFlames;
       const visual = combatAttackEffect(runner.hero, impact.skill).visual;
       if (areaFlames) {
+        if (age < 0 || age >= areaFlames.seconds) continue;
         const point = groundPointAfter(
           impact,
           Math.max(0, roadTick - impact.tick),
@@ -707,13 +737,15 @@ export function createCombatEffects(
           );
         continue;
       }
+      const rim = sampleAreaImpactRim(runner.hero, impact.skill, age);
+      if (!rim) continue;
       drawAreaRim(
         groundPointAfter(impact, Math.max(0, roadTick - impact.tick)),
         impact.radius,
         runner.hero,
         visual,
-        (trapImpact?.opacity ?? 0.65) * (1 - age / seconds),
-        trapImpact?.color ?? style?.groundPulse?.impactColor,
+        rim.opacity,
+        rim.color,
       );
     }
     for (const runner of view.runners) {
@@ -774,6 +806,7 @@ export function createCombatEffects(
     burstParticles.end();
     areaFlameSprites.end();
     pulseColumns.end();
+    pulseFlashes.end();
     linkLights.end();
     drawJadeOrb(view, positions, subtick);
     drawQuarryMarks(view, positions, subtick, barHeight);

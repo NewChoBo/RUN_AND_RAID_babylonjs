@@ -48,6 +48,30 @@ export function contactLight(
   };
 }
 
+/**
+ * Where a hit's skill contact lights stand, in game space. Contact-only lights sit on the hit,
+ * pulled toward the attacker; other lights sit just in front of the weapon burst.
+ * Both renderers draw exactly these lights.
+ */
+export function contactBurstLights(
+  hit: Pick<HealthChange, 'elevation'>,
+  point: CombatPoint,
+  source: CombatPoint | undefined,
+  onRunner: boolean,
+  contact: NonNullable<ReturnType<typeof contactLight>>,
+  drift = 0,
+) {
+  const y = hit.elevation + (onRunner ? 1.05 : 1.8);
+  const focus = contact.only
+    ? source
+      ? offsetContactPoint(point, source, contact.offsetTowardSource)
+      : point
+    : { x: point.x, z: point.z - (onRunner ? 0.55 : 0.15) - 0.08 };
+  return [contact.afterglow, contact.light].flatMap((sample) =>
+    sample ? [{ ...sample, x: focus.x, y: contact.only ? y : y + drift, z: focus.z }] : [],
+  );
+}
+
 export function offsetContactPoint(point: CombatPoint, source: CombatPoint, offset: number) {
   if (!offset) return point;
   const x = source.x - point.x;

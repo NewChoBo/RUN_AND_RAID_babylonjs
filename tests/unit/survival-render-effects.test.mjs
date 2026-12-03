@@ -1,4 +1,5 @@
 ﻿import assert from 'node:assert/strict';
+import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import test from 'node:test';
 import { PerspectiveCamera, Scene } from 'three';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
@@ -29,10 +30,16 @@ test('Three draws the hammer slam footprint on the combat contact tick', () => {
     practice.step(idle);
   }
   frame();
-  assert.ok(circles().some((mesh) => mesh.scale.x === hammerTuning.q.radiusMetres));
+  // The shared ground pulse starts on the contact tick and spreads out to the hit radius.
+  assert.ok(circles().length > 0);
+  assert.ok(circles().every((mesh) => mesh.scale.x < hammerTuning.q.radiusMetres));
   assert.ok(
     practice.match.healthChanges.some(({ target, tick }) => target === 1 && tick === release),
   );
+  while (practice.tick < release + hammerFx.skills.q.groundPulse.expandTicks) practice.step(idle);
+  frame();
+  assert.ok(circles().some((mesh) => mesh.scale.x === hammerTuning.q.radiusMetres));
+  assert.ok(circles().every((mesh) => mesh.scale.x <= hammerTuning.q.radiusMetres));
   controller.abort();
 });
 

@@ -23,7 +23,7 @@ export const slots = [
 ] as const;
 
 export const assetRoot = import.meta.env.BASE_URL + 'assets/raid/skill-fx/';
-export const revivalGifRevision = 'babylon-v89-20261203';
+export const revivalGifRevision = 'babylon-v92-20261203';
 export const sceneId = (hero: Hero, key: string, shield: boolean) =>
   hero + (shield ? '-shield-' : '-') + key.toLowerCase();
 export const timestamp = (time: number) =>

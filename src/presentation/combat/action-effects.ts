@@ -1,5 +1,5 @@
 import type { CombatView } from '#game/combat/combat-match.ts';
-import type { CombatAction } from '#game/combat/combat-state.ts';
+import type { CombatAction, CombatPoint } from '#game/combat/combat-state.ts';
 import { leapTravelTicks } from '#game/combat/air-timing.ts';
 import { attackTiming } from '#content/combat/attack-timing.ts';
 import { fullMoon } from '#game/heroes/kaiken/tuning.ts';
@@ -8,6 +8,7 @@ import type { GroundPulseStyle } from '#content/combat/hero-fx/types.ts';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
+import { sampleBurstLight } from './burst-light.ts';
 
 export const isFullMoonSpin = (cue: CombatAction) => cue.fx === 'fullMoon' && cue.phase === 'spin';
 
@@ -77,6 +78,29 @@ const radialDirections = Array.from({ length: 12 }, (_, index) => {
   return { x: Math.cos(angle), z: Math.sin(angle) };
 });
 
+type GroundPointAfter = (point: CombatPoint, ticks: number, tickRate?: number) => CombatPoint;
+
+/**
+ * The road patch a ground pulse is drawn on: the landing point, the hammer's slam origin or the
+ * aimed ground. Every layer of the pulse is placed relative to this point in both renderers.
+ */
+export function groundPulseCenter(
+  { cue, delay }: ActionEffectFrame,
+  roadTick: number,
+  groundPointAfter: GroundPointAfter,
+  tickRate: number,
+) {
+  const roadAge = Math.max(0, roadTick - cue.tick);
+  const arrival = cue.motionImpact === 'pending' ? undefined : cue.motionImpact;
+  if (arrival)
+    return groundPointAfter(arrival.point, Math.max(0, roadTick - arrival.tick), tickRate);
+  const afterContact = Math.max(0, roadAge - delay);
+  if (cue.fx === 'hammerSlam' && cue.impactOrigin)
+    return groundPointAfter(cue.impactOrigin, afterContact, tickRate);
+  const roadAnchored = cue.aimKind === 'field' || cue.aimKind === 'leap' || cue.phase === 'dash';
+  return groundPointAfter(cue.to, roadAnchored ? roadAge : afterContact, tickRate);
+}
+
 export function groundPulseLight(
   { cue, age, duration }: ActionEffectFrame,
   reducedMotion: boolean,
@@ -86,7 +110,7 @@ export function groundPulseLight(
   const style = skillFx(cue.skillId)?.groundPulse;
   if (
     !style ||
-    (cue.aimKind !== 'pulse' && cue.aimKind !== 'field') ||
+    (cue.aimKind !== 'pulse' && cue.aimKind !== 'field' && cue.aimKind !== 'leap') ||
     !radius ||
     cue.footprint?.halfAngle !== undefined
   )
@@ -112,10 +136,12 @@ function sampleGroundPulse(
 ) {
   const fade = Math.max(0, 1 - age / (style.lightTicks ?? duration));
   const cracks = style.cracks;
+  const growth = style.expandTicks > 0 ? Math.min(1, age / style.expandTicks) : 1;
   const spread =
     reducedMotion || style.expandTicks <= 0
       ? 1
-      : style.startWidth + (1 - style.startWidth) * Math.min(1, age / style.expandTicks);
+      : style.startWidth +
+        (1 - style.startWidth) * (style.easeOut ? 1 - (1 - growth) ** 2 : growth);
   const particle = style.particles;
   const progress = age / Math.max(1, particle.lifeTicks);
   const lift = particle.rising ? progress : Math.sin(Math.PI * progress);
@@ -148,6 +174,27 @@ function sampleGroundPulse(
             opacity: particle.opacity * (1 - progress) * weight,
           };
         });
+  const flash = style.flash && sampleBurstLight(style.flash, age, reducedMotion);
+  const streak = style.rimStreaks;
+  const streaks =
+    reducedMotion || !streak || age >= streak.lifeTicks
+      ? []
+      : Array.from({ length: streak.count }, (_, index) => {
+          // Uneven spacing and lengths so the rim does not read as a fence.
+          const angle = ((index + 0.37 * ((seed + index * 7) % 3)) * Math.PI * 2) / streak.count;
+          const own = 0.55 + 0.45 * (((seed + index * 5) % 4) / 3);
+          const life = Math.min(1, age / (streak.lifeTicks * (0.7 + 0.3 * own)));
+          const distance = radius * spread * streak.radiusScale;
+          const height = streak.height * own * (1 - life) ** 0.8;
+          return {
+            x: Math.cos(angle) * distance,
+            z: Math.sin(angle) * distance,
+            y: height / 2,
+            width: streak.width,
+            height,
+            opacity: streak.opacity * (1 - life) ** 1.4,
+          };
+        }).filter(({ height, opacity }) => height > 0.02 && opacity > 0.01);
   return {
     color: style.color,
     impactColor: style.impactColor,
@@ -163,12 +210,21 @@ function sampleGroundPulse(
         : undefined,
     diameter: 2 * radius * spread,
     opacity: style.opacity * (reducedMotion ? style.reducedMotionOpacity : 1) * fade,
-    rings: style.rings?.map((ring) => ({
-      radius: radius * spread * ring.radiusScale,
-      thickness: ring.thickness,
-      height: ring.height + (reducedMotion ? 0 : ring.rise * (1 - fade)),
-      opacity: fade * ring.opacity,
-    })),
+    rings: style.rings?.map((ring) => {
+      const own = ring.fadeTicks ? Math.max(0, 1 - age / ring.fadeTicks) : fade;
+      return {
+        radius: radius * spread * ring.radiusScale,
+        thickness: ring.thickness,
+        color: ring.color,
+        height: ring.height + (reducedMotion ? 0 : ring.rise * (1 - own)),
+        opacity: own * ring.opacity,
+      };
+    }),
+    flash: flash && { ...flash, height: style.flash!.height },
+    streaks,
+    streakColor: streak?.color,
+    streakPattern: streak?.pattern,
+    streakRoughness: streak?.roughness,
     column,
     dome,
     particles,
