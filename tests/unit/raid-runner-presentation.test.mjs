@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch } from '#game/raid/raid-match.ts';
+import { ORIGINAL_HERO_IDS } from '#game/heroes/hero-id.ts';
 import {
   CombatMotion,
   GaitPlayback,
   selectMotionPlayback,
 } from '#presentation/actors/combat-motion.ts';
+import { selectFreeMovementPlayback } from '#presentation/actors/free-movement-playback.ts';
 import {
   createRaidRunnerMotion,
   raidRunnerBody,
@@ -62,6 +64,36 @@ test('the shared raid body gives both renderers the same visible position and te
   assert.equal(visible.vitals.hp, runner.hp);
 });
 
+test('every original chaser keeps playing a gait at neutral input and full brake', () => {
+  const clips = { has: () => true, duration: () => 1 };
+  for (const hero of ORIGINAL_HERO_IDS) {
+    const [runner] = new RaidMatch(hero).runners;
+    const requests = [];
+    const motion = createRaidRunnerMotion(hero, {
+      yaw: () => 0,
+      face() {},
+      idle: () => assert.fail(hero + ' stopped during the chase'),
+      death: () => assert.fail(hero + ' died during the chase'),
+      combat: (playback) => requests.push(playback),
+    });
+    const input = { runner, point: runner, actions: [], subtick: 0, dt: 1 / 30, clips };
+    motion.draw({ ...input, tick: 0 });
+    runner.brake = runner.appliedBrake = 1;
+    motion.draw({ ...input, tick: 1 });
+    runner.stunned = 3;
+    motion.draw({ ...input, tick: 2 });
+    assert.deepEqual(
+      requests.map(({ pose, gait, plantFeet }) => [pose?.clip, gait?.clip, plantFeet]),
+      [
+        [undefined, 'run', undefined],
+        [undefined, 'walk', undefined],
+        ['idle', 'walk', undefined],
+      ],
+      hero,
+    );
+  }
+});
+
 test('Magnus plays the shield charge entry and then loops shield running until the rush ends', () => {
   const match = new RaidMatch('magnus');
   const [runner] = match.runners;
@@ -79,21 +111,17 @@ test('Magnus plays the shield charge entry and then loops shield running until t
   assert.notEqual(pose()?.clip, 'shieldRun');
 });
 
-test('the shared motion request selects walking legs, standing legs or a full-body clip', () => {
+test('free movement must explicitly opt in to standing legs', () => {
   const pose = { clip: 'basic', seconds: 0.1 };
   const gait = { clip: 'run', seconds: 2 };
   const frame = { pose, groundedStun: false };
-  assert.deepEqual(selectMotionPlayback(frame, gait), { pose, gait: undefined, plantFeet: false });
-  assert.deepEqual(selectMotionPlayback({ ...frame, stride: true }, gait), {
-    pose,
-    gait,
-    plantFeet: false,
-  });
-  assert.deepEqual(selectMotionPlayback({ ...frame, stride: true }), {
-    pose,
-    gait: undefined,
-    plantFeet: true,
-  });
+  assert.deepEqual(selectMotionPlayback(frame, gait), { pose, gait: undefined });
+  const layered = { ...frame, stride: true };
+  assert.deepEqual(selectMotionPlayback(layered, gait), { pose, gait });
+  assert.deepEqual(selectMotionPlayback(layered), { pose, gait: undefined });
+  assert.deepEqual(selectFreeMovementPlayback(layered, gait), { pose, gait });
+  assert.deepEqual(selectFreeMovementPlayback(layered), { pose, plantFeet: true });
+  assert.deepEqual(selectFreeMovementPlayback(frame), { pose, gait: undefined });
 });
 
 test('the shared gait clock preserves the foot phase through braking and layered attacks', () => {

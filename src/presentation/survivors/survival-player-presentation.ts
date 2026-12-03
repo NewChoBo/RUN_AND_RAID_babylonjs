@@ -6,9 +6,9 @@ import {
   CombatHeading,
   CombatMotion,
   combatPoseFacing,
-  selectMotionPlayback,
   type MotionClips,
 } from '../actors/combat-motion.ts';
+import { selectFreeMovementPlayback } from '../actors/free-movement-playback.ts';
 
 interface PlayerFrame {
   view: CombatView;
@@ -45,6 +45,6 @@ export function createSurvivalPlayerPresentation(
     const run = combat.stanceClip(motion, runner, 'run', 'run');
     const moving = Math.hypot(delta.x, delta.z) * runner.tickRate >= 0.05;
     const gait = moving && !frame.groundedStun && height === 0 ? { clip: run, seconds } : undefined;
-    return { yaw, run, playback: selectMotionPlayback(frame, gait), swing: frame.swing };
+    return { yaw, run, playback: selectFreeMovementPlayback(frame, gait), swing: frame.swing };
   };
 }

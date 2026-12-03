@@ -31,6 +31,13 @@ test('the survival player frame resolves aim and grounded movement without a ren
   assert.deepEqual(grounded.playback?.gait, { clip: 'run', seconds: 2 });
   assert.equal(present({ ...frame, height: 0.2 }).playback, undefined);
   assert.equal(present({ ...frame, delta: { x: 0, z: 0 } }).playback, undefined);
+
+  const still = { x: 0, z: 0 };
+  practice.step({ move: still, auto: true, shoot: false, jump: false });
+  const standingAttack = present({ ...frame, delta: still }).playback;
+  assert.equal(standingAttack?.pose?.clip, 'basic');
+  assert.equal(standingAttack.plantFeet, true);
+  assert.deepEqual(present(frame).playback?.gait, { clip: 'run', seconds: 2 });
 });
 
 test('the slime frame supplies the attack tell, clips and visual position outside the renderer', () => {

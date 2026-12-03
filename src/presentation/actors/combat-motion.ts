@@ -40,11 +40,14 @@ export interface MotionGait {
   cycleSeconds?: number;
 }
 
-export interface MotionPlayback {
+export interface CombatMotionPlayback {
   pose?: MotionPose;
   gait?: MotionGait;
-  plantFeet: boolean;
+  plantFeet?: never;
 }
+
+export type MotionPlayback =
+  CombatMotionPlayback | { pose: MotionPose; gait?: never; plantFeet: true };
 
 export class GaitPlayback<Clip> {
   private clip?: Clip;
@@ -75,11 +78,11 @@ export class GaitPlayback<Clip> {
 export function selectMotionPlayback(
   frame: MotionFrame,
   gait?: MotionGait,
-): MotionPlayback | undefined {
+): CombatMotionPlayback | undefined {
   const { pose, stride } = frame;
   const movement = !pose || stride ? gait : undefined;
   if (!pose && !movement) return;
-  return { pose, gait: movement, plantFeet: Boolean(pose && stride && !movement) };
+  return { pose, gait: movement };
 }
 
 interface MotionClock {

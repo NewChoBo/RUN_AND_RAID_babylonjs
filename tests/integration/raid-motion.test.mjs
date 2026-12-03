@@ -24,6 +24,7 @@ import {
   airJumpTime,
   selectMotionPlayback,
 } from '#presentation/actors/combat-motion.ts';
+import { selectFreeMovementPlayback } from '#presentation/actors/free-movement-playback.ts';
 import { raidGaitCycle } from '#presentation/raid/raid-gait.ts';
 import { createRaidRunnerMotion } from '#presentation/raid/raid-runner-presentation.ts';
 import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../src/game/raid/raid-match.ts';
@@ -114,7 +115,7 @@ test('Hammer and Longshot keep chasing the wagon during their basics and can pla
     raid.step();
     const { playback } = draw();
     assert.equal(playback.gait.clip, 'run');
-    assert.equal(playback.plantFeet, false);
+    assert.equal(playback.plantFeet, undefined);
     assert.ok(!close(leg.rotationQuaternion, stride), hero + ' wagon stride');
 
     const standing = makeMotion();
@@ -127,7 +128,7 @@ test('Hammer and Longshot keep chasing the wagon during their basics and can pla
     });
     const standingArms = [];
     for (const seconds of [0.06, 0.24, 0.45, 0.62]) {
-      standing.play(selectMotionPlayback(pose(seconds)), 0.1);
+      standing.play(selectFreeMovementPlayback(pose(seconds)), 0.1);
       for (const [i, foot] of footPositions().entries())
         assert.ok(Vector3.Distance(foot, planted[i]) < 1e-5, `${hero} ${seconds} foot ${i}`);
       standingArms.push(arm.rotationQuaternion.clone());
@@ -220,7 +221,7 @@ test('Kali preserves the authored pelvis rotation through basic, Q and R while k
       const { playback, yaw } = draw();
       assert.equal(playback.pose.clip, clip);
       assert.equal(playback.gait, undefined);
-      assert.equal(playback.plantFeet, false);
+      assert.equal(playback.plantFeet, undefined);
       if (skill === 3) assert.ok(Math.abs(yaw - Math.PI / 2) < 1e-6);
       poses.push({ seconds: playback.pose.seconds, rotation: pelvis.rotationQuaternion.clone() });
       match.step();
@@ -337,7 +338,7 @@ test('Wanderer boot tips stay bound to the foot and a slash can overlay continui
   assert.ok(Math.abs(weapon.rotationQuaternion.dot(swing)) > 1 - 1e-6);
   assert.ok(!shin.rotationQuaternion.equals(stride));
   const groundedAttackLeg = shin.rotationQuaternion.clone();
-  motion.play(selectMotionPlayback(frame), 1 / 30);
+  motion.play(selectFreeMovementPlayback(frame), 1 / 30);
   assert.ok(!shin.rotationQuaternion.equals(groundedAttackLeg));
   const plantedLeg = shin.rotationQuaternion.clone();
   motion.seek('pulse', 0.25, 0, false);

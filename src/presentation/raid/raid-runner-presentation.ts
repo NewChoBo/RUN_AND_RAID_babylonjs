@@ -14,7 +14,7 @@ import {
   type MotionClips,
   type MotionFrame,
   type MotionGait,
-  type MotionPlayback,
+  type CombatMotionPlayback,
 } from '../actors/combat-motion.ts';
 import { healthMeter } from '../combat/health-display.ts';
 import { raidGaitCycle } from './raid-gait.ts';
@@ -51,7 +51,7 @@ export interface RaidRunnerAnimation {
   face(yaw: number): void;
   idle(seconds: number, blendSeconds?: number): void;
   death(seconds: number, dt: number, settled: boolean): void;
-  combat(playback: MotionPlayback, dt: number): void;
+  combat(playback: CombatMotionPlayback, dt: number): void;
 }
 
 interface MotionInput {
@@ -182,11 +182,8 @@ export function createRaidRunnerMotion(hero: RaidHero, animate: RaidRunnerAnimat
         gait,
       );
       if (playback) animate.combat(playback, dt);
-      else
-        animate.idle(
-          controlled ? 0 : (endingSeconds ?? 0),
-          !controlled && endingSeconds !== undefined ? dt : undefined,
-        );
+      else if (endingSeconds !== undefined)
+        animate.idle(controlled ? 0 : endingSeconds, controlled ? undefined : dt);
       return groundedStagger ? undefined : { swing: frame.swing };
     },
   };
