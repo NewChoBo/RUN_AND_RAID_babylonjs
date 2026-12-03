@@ -8,6 +8,10 @@ import { createSceneCamera as babylonCamera } from '../../src/platform/browser/b
 import { createSceneCamera as threeCamera } from '../../src/platform/browser/three/rendering/scene-camera.ts';
 import { createSceneViewport } from '../../src/platform/browser/babylon/rendering/scene-viewport.ts';
 import { createGameViewport } from '../../src/platform/browser/three/game-coordinates.ts';
+import {
+  perspectiveViewport,
+  visibleProjectedPoint,
+} from '#presentation/camera/perspective-viewport.ts';
 import { groundPointAt, pickGroundAim } from '#presentation/combat/ground-aim.ts';
 
 function close(actual, expected, tolerance = 1e-6) {
@@ -83,4 +87,57 @@ test('viewport adapters agree on ground aim and the displayed cursor at cast ran
   bounds.width = 0;
   for (const viewport of [left, right])
     assert.equal(pickGroundAim(viewport, cursor, caster, 6), undefined);
+});
+
+test('normalized game-space projection agrees across browser cameras and the native-host math', (t) => {
+  const lens = { fov: Math.PI / 3, near: 1, far: 20 };
+  const pose = { eye: { x: 1, y: 2, z: 3 }, look: { x: 1, y: 2, z: 4 } };
+  const bounds = { left: 37, top: 53, width: 300, height: 600 };
+  const rect = () => bounds;
+  const surface = { getBoundingClientRect: rect };
+  const three = threeCamera(lens);
+  three.camera.aspect = bounds.width / bounds.height;
+  three.camera.updateProjectionMatrix();
+  three.setPose(pose);
+  const pure = perspectiveViewport(() => pose, lens, rect);
+  const viewports = [pure, createGameViewport(three.camera, surface).viewport];
+  for (const halfZ of [false, true]) {
+    for (const reverse of [false, true]) {
+      const engine = new NullEngine({ renderWidth: 600, renderHeight: 1200 });
+      t.after(() => engine.dispose());
+      // Exercise Babylon's actual full-/half-range projection matrix generation without a GPU.
+      engine.isNDCHalfZRange = halfZ;
+      engine.useReverseDepthBuffer = reverse;
+      const scene = new Scene(engine);
+      const camera = babylonCamera(scene, 'projection', lens, pose.eye);
+      camera.setPose(pose);
+      viewports.push(createSceneViewport(camera.camera, surface));
+    }
+  }
+  for (const [x, y, z, visible] of [
+    [0, 0, 5, true],
+    [0.25, 0.5, 3, true],
+    [4, 0, 3, false],
+    [0, -8, 2, false],
+    [0, 0, 0.5, false],
+    [0, 0, 22, false],
+    [0, 0, -2, false],
+  ]) {
+    const point = { x: pose.eye.x + x, y: pose.eye.y + y, z: pose.eye.z + z };
+    const expected = pure.project(point);
+    for (const viewport of viewports) {
+      const result = viewport.project(point);
+      close(result.x, expected.x);
+      close(result.y, expected.y);
+      close(result.depth, expected.depth);
+      assert.equal(!!visibleProjectedPoint(result), visible);
+      const screen = viewport.projectToScreen(point);
+      close(screen.clientX, bounds.left + expected.x * bounds.width, 0.001);
+      close(screen.clientY, bounds.top + expected.y * bounds.height, 0.001);
+    }
+  }
+  for (const viewport of viewports) {
+    close(viewport.project(pose.look).depth, -1);
+    close(viewport.project({ ...pose.eye, z: pose.eye.z + lens.far }).depth, 1);
+  }
 });

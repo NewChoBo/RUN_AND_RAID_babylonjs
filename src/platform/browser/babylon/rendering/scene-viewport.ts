@@ -1,14 +1,26 @@
-import { Matrix, Ray, Vector3, Viewport, type Camera } from '@babylonjs/core';
-import type { SceneViewport } from '#engine-interface/viewport.ts';
+import { Matrix, Ray, Vector3, type Camera } from '@babylonjs/core';
+import type { Vec3 } from '#engine-interface/vec3.ts';
+import type { ProjectedViewport } from '#engine-interface/viewport.ts';
 
 export function createSceneViewport(
   camera: Camera,
   surface: Pick<HTMLCanvasElement, 'getBoundingClientRect'>,
-): SceneViewport {
-  const position = new Vector3();
+): ProjectedViewport {
   const screen = new Vector3();
-  const viewport = new Viewport(0, 0, 0, 0);
+  function project({ x, y, z }: Vec3) {
+    camera.getViewMatrix();
+    camera.getProjectionMatrix();
+    Vector3.TransformCoordinatesFromFloatsToRef(x, y, z, camera.getTransformationMatrix(), screen);
+    const engine = camera.getEngine();
+    const depth = engine.isNDCHalfZRange ? 2 * screen.z - 1 : screen.z;
+    return {
+      x: (1 + screen.x) / 2,
+      y: (1 - screen.y) / 2,
+      depth: engine.useReverseDepthBuffer ? -depth : depth,
+    };
+  }
   return {
+    project,
     rayAt(cursor) {
       const { left, top, width, height } = surface.getBoundingClientRect();
       if (!width || !height) return;
@@ -24,18 +36,8 @@ export function createSceneViewport(
     },
     projectToScreen(point) {
       const { left, top, width, height } = surface.getBoundingClientRect();
-      viewport.x = left;
-      viewport.y = top;
-      viewport.width = width;
-      viewport.height = height;
-      Vector3.ProjectToRef(
-        position.set(point.x, point.y, point.z),
-        Matrix.IdentityReadOnly,
-        camera.getTransformationMatrix(),
-        viewport,
-        screen,
-      );
-      return { clientX: screen.x, clientY: screen.y };
+      const { x, y } = project(point);
+      return { clientX: left + x * width, clientY: top + y * height };
     },
   };
 }

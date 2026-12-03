@@ -1,6 +1,6 @@
 import type { CameraPose, PerspectiveLens } from '#engine-interface/camera.ts';
 import type { Vec3 } from '#engine-interface/vec3.ts';
-import type { SceneViewport, ScreenPoint } from '#engine-interface/viewport.ts';
+import type { ProjectedPoint, ProjectedViewport, ScreenPoint } from '#engine-interface/viewport.ts';
 
 /** The rendered rectangle in the host's input space. */
 export interface ViewRect {
@@ -9,9 +9,6 @@ export interface ViewRect {
   readonly width: number;
   readonly height: number;
 }
-
-/** Normalized screen position, top-left origin, with clip-space depth in [-1, 1] when visible. */
-export type ProjectedPoint = Readonly<{ x: number; y: number; depth: number }>;
 
 export function visibleProjectedPoint(point: ProjectedPoint): ProjectedPoint | null {
   const { x, y, depth } = point;
@@ -39,7 +36,7 @@ export function perspectiveViewport(
   currentPose: () => CameraPose,
   lens: PerspectiveLens,
   rect: () => ViewRect,
-): SceneViewport & { project(point: Vec3): ProjectedPoint } {
+): ProjectedViewport {
   const basis = () => {
     const pose = currentPose();
     const forward = normalize(sub(pose.look, pose.eye));

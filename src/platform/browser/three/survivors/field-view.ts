@@ -21,7 +21,6 @@ import { createAimGuide } from '../combat/aim-guide.ts';
 import { createFxHomingSampler } from '#presentation/combat/effect-space.ts';
 import { createCombatEffects } from '../combat/effects.ts';
 import type { CombatAim } from '#game/combat/combat-state.ts';
-import type { Vec3 } from '#engine-interface/vec3.ts';
 import { combatAimFacing } from '#game/combat/combat-facing.ts';
 import {
   slimeHeadHeight,
@@ -155,8 +154,7 @@ export async function createSurvivalView(
   scene.add(tell);
   let aimYaw: number | undefined;
 
-  const { viewport, project } = createGameViewport(camera, canvas);
-  const projectPoint = ({ x, y, z }: Vec3) => project(x, y, z);
+  const { viewport } = createGameViewport(camera, canvas);
 
   signal.addEventListener(
     'abort',
@@ -226,7 +224,7 @@ export async function createSurvivalView(
         const allowed = eligible(slot);
         if (!pick.accepts(allowed)) continue;
         const position = { x: threeX(root.position.x), y: root.position.y, z: root.position.z };
-        const box = projectActorBox(projectPoint, bounds, position, threeYaw(root.rotation.y), {
+        const box = projectActorBox(viewport.project, bounds, position, threeYaw(root.rotation.y), {
           foot,
           head,
           halfWidth,
@@ -243,11 +241,11 @@ export async function createSurvivalView(
     projectHealthChange(change) {
       const height =
         typeof change.target === 'number' ? actors[change.target]?.barHeight : undefined;
-      const point = project(
-        change.x,
-        change.elevation + (height ?? slimeHeadHeight) + 0.25,
-        change.z,
-      );
+      const point = viewport.project({
+        x: change.x,
+        y: change.elevation + (height ?? slimeHeadHeight) + 0.25,
+        z: change.z,
+      });
       return visibleProjectedPoint(point);
     },
   };

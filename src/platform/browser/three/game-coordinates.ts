@@ -1,5 +1,5 @@
 import { Raycaster, Vector2, Vector3, type Camera } from 'three';
-import type { SceneViewport, ScreenPoint } from '#engine-interface/viewport.ts';
+import type { ProjectedViewport, ScreenPoint } from '#engine-interface/viewport.ts';
 import type { Vec3 } from '#engine-interface/vec3.ts';
 
 // Keep up and forward unchanged when reflecting the game's left-handed space into Three.
@@ -37,14 +37,16 @@ export function createGameViewport(
     raycaster.setFromCamera(pointer, camera);
     return raycaster.ray;
   }
-  const viewport: SceneViewport = {
+  const project = (x: number, y: number, z: number) => projectScenePoint(threeX(x), y, z);
+  const viewport: ProjectedViewport = {
+    project: ({ x, y, z }) => project(x, y, z),
     rayAt(cursor) {
       const value = ray(cursor);
       if (value)
         return { origin: gameVector(value.origin), direction: gameVector(value.direction) };
     },
     projectToScreen({ x, y, z }) {
-      const point = projectScenePoint(threeX(x), y, z);
+      const point = project(x, y, z);
       const { left, top, width, height } = canvas.getBoundingClientRect();
       return { clientX: left + point.x * width, clientY: top + point.y * height };
     },
@@ -52,7 +54,7 @@ export function createGameViewport(
   return {
     viewport,
     ray,
-    project: (x: number, y: number, z: number) => projectScenePoint(threeX(x), y, z),
+    project,
     projectScenePoint,
   };
 }

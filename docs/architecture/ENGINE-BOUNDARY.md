@@ -35,6 +35,8 @@
 
 Babylon, Three, Unity는 각자의 `battle-engine.ts`에서 지원하는 모드의 팩토리만 노출한다. [브라우저 계약](../../src/platform/browser/rendering/battle-engine.ts)은 캔버스와 생명주기를 다루고, [렌더러 선택](../../src/platform/browser/rendering/battle-renderer.ts)은 모드별 지원 여부와 기본 엔진을 결정한다. 실제 SDK와 씬 코드는 해당 모드에 들어갈 때 로드한다. Unity Web의 해머·슬라임과 빌드 확인은 Unity 등록 모듈에 둔다.
 
+[ProjectedViewport](../../src/engine-interface/viewport.ts)는 게임 좌표를 왼쪽 위 원점의 정규화된 화면 좌표와 깊이로 투영한다. Babylon과 Three는 SDK 좌표를 이 계약으로 변환하고, Unity Web은 페이지의 공용 카메라로 같은 계약을 구현한다. 생존전의 피해 숫자 표시는 세 경로에서 같은 클리핑 규칙을 쓴다.
+
 남은 중복과 이유는 아래와 같다.
 
 - Babylon `ModelMotion`은 트랙 값을 직접 평가하며 전환 직전 자세를 고정해 섞는다. 레이드 모션 검사와 리플레이 비교가 이 구현에 맞춰져 있어 이번에는 교체하지 않았다. `LayeredPoseResolver`의 전환 규칙을 같은 0.1초로 맞췄으므로, 다음 단계에서 Babylon이 같은 결과를 소비하도록 옮길 수 있다.
