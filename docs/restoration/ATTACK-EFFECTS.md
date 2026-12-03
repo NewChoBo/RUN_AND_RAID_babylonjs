@@ -216,6 +216,8 @@ W는 0:52 전후 칼리 쪽의 작은 분홍빛 섬광과 2:23 전후 자가 지
 
 ### 원작 경기 오디오
 
+복각판용 음원 제작 항목은 [런앤레이드 사운드 제작 목록](SOUND-PRODUCTION.md)에 정리했다.
+
 시전 장면에 맞춘 원작 오디오를 스킬 10개와 기타 액션 2개에서 재생할 수 있다. 추가 녹음 3개를 포함해 15개 표본이며, 이 중 6개는 말소리로 검출된 구간을 앞뒤 여유를 두고 묵음 처리했다. 묵음 처리본은 영상과 타이밍을 대조할 수 있도록 길이를 유지한다. 드리즈 Q·W·E처럼 해설이 많거나 주요 효과음과 겹치는 표본은 오디오 목록에서 제외했다. 남은 원작 오디오는 배경음이나 다른 공격이 포함될 수 있는 영상 혼합음이다. [스킬 장면 출처](../../src/features/shop/fx-review/original-scenes.json) · [오디오 목록](../../src/features/shop/fx-review/original-audio.json)
 
 **기타 원작 소리**에는 롱샷 활 평타의 마차 적중, 부활 화면 전환, 처치 알림을 추가했다. 모두 해당 장면 전체에서 들리는 소리다. [평타 0:35](https://www.youtube.com/watch?v=RcAu-_BsHQM&t=35s) · [부활 15:49](https://www.youtube.com/watch?v=amkpAtZ4i2s&t=949s) · [처치 알림 15:51](https://www.youtube.com/watch?v=amkpAtZ4i2s&t=951s)
