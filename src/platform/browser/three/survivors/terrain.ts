@@ -1,4 +1,5 @@
-﻿import {
+import { threeX } from '../game-coordinates.ts';
+import {
   BufferAttribute,
   Color,
   HemisphereLight,
@@ -41,7 +42,7 @@ export function addSurvivalTerrain(scene: Scene, groundTexture: Texture, signal:
   const trail = new Color(path);
   const color = new Color();
   for (let i = 0; i < positions.count; i++) {
-    const { blend, shade } = terrainTint(-positions.getX(i), positions.getZ(i));
+    const { blend, shade } = terrainTint(threeX(positions.getX(i)), positions.getZ(i));
     color
       .copy(turf)
       .lerp(trail, blend)
@@ -69,7 +70,7 @@ export function addSurvivalTerrain(scene: Scene, groundTexture: Texture, signal:
       group.length,
     );
     group.forEach(({ x, z, yaw, width, height }, index) => {
-      dummy.position.set(-x, 0.06, z);
+      dummy.position.set(threeX(x), 0.06, z);
       dummy.rotation.y = -yaw;
       dummy.scale.set(width, height, 0.43);
       dummy.updateMatrix();

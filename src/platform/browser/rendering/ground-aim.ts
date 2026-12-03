@@ -1,12 +1,11 @@
 import type { CombatPoint } from '#game/combat/combat-state.ts';
+import type { Vec3 } from '../../../shared/vec3.ts';
 
 export type ScreenPoint = Readonly<{ clientX: number; clientY: number }>;
 
-type WorldVector = Readonly<{ x: number; y: number; z: number }>;
-
 export function groundAimInRange(
-  origin: WorldVector,
-  direction: WorldVector,
+  origin: Vec3,
+  direction: Vec3,
   caster: CombatPoint,
   range: number,
 ) {

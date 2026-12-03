@@ -47,6 +47,61 @@
       }
     },
     {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "@babylonjs/*",
+                  "@babylonjs/**",
+                  "three",
+                  "three/**",
+                  "@types/three",
+                  "@types/three/**"
+                ],
+                "message": "Import the SDK only inside its renderer adapter. Use shared values and renderer contracts from other modules."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/platform/browser/babylon/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["three", "three/**", "@types/three", "@types/three/**"],
+                "message": "Import Three.js only inside its renderer adapter."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/platform/browser/three/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@babylonjs/*", "@babylonjs/**"],
+                "message": "Import Babylon.js only inside its renderer adapter."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["src/game/**/*.ts", "src/shared/**/*.ts"],
       "rules": {
         "import/no-nodejs-modules": "error",

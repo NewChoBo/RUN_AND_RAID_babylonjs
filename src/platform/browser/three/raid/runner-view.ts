@@ -1,3 +1,4 @@
+import { threeX, threeYaw } from '../game-coordinates.ts';
 import {
   CapsuleGeometry,
   Group,
@@ -112,8 +113,12 @@ export function createRaidRunnerView(
       if (!visible) return;
       const corpse = raidCorpsePose(runner, endingSeconds === undefined ? subtick : 0);
       const position = corpse ?? point;
-      root.position.set(-position.x, corpse ? 0 : raidRunnerHeight(runner, subtick), position.z);
-      ring.position.set(-position.x, 0.035, position.z);
+      root.position.set(
+        threeX(position.x),
+        corpse ? 0 : raidRunnerHeight(runner, subtick),
+        position.z,
+      );
+      ring.position.set(threeX(position.x), 0.035, position.z);
       const tint = ally ? '#77ded1' : '#ff7386';
       color.color.set(tint);
       ring.material.color.set(slot === runner.slot ? '#a6cf4f' : tint);
@@ -146,11 +151,11 @@ export function createRaidRunnerView(
       );
       const front = heading.update(runner, tick, raidMovementFacing(runner), actionFacing);
       const facing = actionFacing ?? (frame.groundedStun ? undefined : aimFacing);
-      const turn = -front - body.rotation.y;
+      const turn = threeYaw(front) - body.rotation.y;
       body.rotation.y =
         facing === undefined
           ? body.rotation.y + Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 20))
-          : -facing;
+          : threeYaw(facing);
       const gait =
         endingSeconds === undefined &&
         !frame.groundedStun &&

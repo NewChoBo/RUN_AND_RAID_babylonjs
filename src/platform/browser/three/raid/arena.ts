@@ -1,3 +1,4 @@
+import { threeX, threeYaw } from '../game-coordinates.ts';
 import {
   BoxGeometry,
   Box3,
@@ -26,6 +27,7 @@ import { activeTeamCall, raidHasWagon, type RaidView } from '#game/raid/raid-vie
 import { arenaTexture } from '#content/raid/catalogs/texture-url.ts';
 import { versionedModelUrl } from '#content/characters/catalogs/model-url.ts';
 import { RAID_COURSE_LIGHTING } from '#content/raid/arena/course-lighting.ts';
+import { raidRoadGridZ } from '../../../../presentation/raid/raid-road-grid.ts';
 import { loadActorModel } from '../actors/actor-model.ts';
 
 export function createRaidArena(scene: Scene, signal: AbortSignal) {
@@ -192,17 +194,20 @@ export function createRaidArena(scene: Scene, signal: AbortSignal) {
   ) {
     const center = wagonCenter(roadTick);
     const travel = raidRoadTravel(roadTick);
-    road.position.z = focusZ;
-    // On the rotated plane, increasing texture V points toward negative world Z.
-    paving.offset.y = ((-(focusZ + travel) * paving.repeat.y) / roadLength) % 1;
-    rail.position.z = Math.floor(focusZ / step) * step - (travel % step);
-    cliffs.position.z = Math.floor(focusZ / 16) * 16 - (travel % 16);
+    const origin = -travel;
+    road.position.z = raidRoadGridZ(focusZ, origin, roadLength / paving.repeat.y);
+    rail.position.z = raidRoadGridZ(focusZ, origin, step);
+    cliffs.position.z = raidRoadGridZ(focusZ, origin, 16);
     const distance = Math.max(0, center.z - focusZ - 36);
     fog.near = lighting.fog.startMetres + distance;
     fog.far = lighting.fog.endMetres + distance;
     wagon.visible = raidHasWagon(view);
-    wagon.position.set(-center.x, 0, center.z);
-    wagon.rotation.set(0, -wagonHeading(roadTick), Math.min(1, (wreckTicks ?? 0) / 34) * 0.42);
+    wagon.position.set(threeX(center.x), 0, center.z);
+    wagon.rotation.set(
+      0,
+      threeYaw(wagonHeading(roadTick)),
+      Math.min(1, (wreckTicks ?? 0) / 34) * 0.42,
+    );
     if (!reduce) for (const wheel of wheels) wheel.rotation.x = travel / 0.74;
     const flash = view.healthChanges.some(
       (change) =>
@@ -229,7 +234,7 @@ export function createRaidArena(scene: Scene, signal: AbortSignal) {
         scene.add(mesh);
       }
       mesh.visible = true;
-      mesh.position.set(-cell.x, 0.042, cell.z);
+      mesh.position.set(threeX(cell.x), 0.042, cell.z);
       mesh.material.color.set(
         cell.phase === 'impact' ? '#d9faff' : cell.green ? '#98ef48' : '#f5a12b',
       );
@@ -242,7 +247,7 @@ export function createRaidArena(scene: Scene, signal: AbortSignal) {
           scene.add(bolt);
         }
         bolt.visible = true;
-        bolt.position.set(-cell.x, 2.9, cell.z);
+        bolt.position.set(threeX(cell.x), 2.9, cell.z);
         bolt.rotation.z = Math.sin(cell.column + view.tick * 1.7) * 0.11;
         boltCount++;
       }
@@ -258,6 +263,6 @@ export function createRaidArena(scene: Scene, signal: AbortSignal) {
           : view.runners[call.target]
         : undefined;
     ping.visible = !!target;
-    if (target) ping.position.set(-target.x, 'hero' in target ? 3 : 4.3, target.z);
+    if (target) ping.position.set(threeX(target.x), 'hero' in target ? 3 : 4.3, target.z);
   };
 }

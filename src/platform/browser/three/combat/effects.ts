@@ -1,4 +1,5 @@
-﻿import {
+import { threeX } from '../game-coordinates.ts';
+import {
   BoxGeometry,
   ConeGeometry,
   CylinderGeometry,
@@ -77,7 +78,7 @@ export function createCombatEffects(
   const facing = new Vector3();
   const right = new Vector3();
   const rise = new Vector3();
-  const location = (point: CombatPoint, y: number) => new Vector3(-point.x, y, point.z);
+  const location = (point: CombatPoint, y: number) => new Vector3(threeX(point.x), y, point.z);
 
   function streak(from: Vector3, to: Vector3, color: string, opacity: number, width: number) {
     direction.subVectors(to, from);
@@ -99,7 +100,7 @@ export function createCombatEffects(
   function rim(point: CombatPoint, radius: number, color: string, opacity: number, height = 0.055) {
     if (radius <= 0 || opacity <= 0) return;
     const mesh = rims.draw(color, opacity);
-    mesh.position.set(-point.x, height, point.z);
+    mesh.position.set(threeX(point.x), height, point.z);
     mesh.scale.setScalar(radius);
   }
 
@@ -123,7 +124,7 @@ export function createCombatEffects(
         const opacity = 1 - Math.max(0, now - end) / Math.max(1, trace.fadeTicks);
         if (length > 0 && opacity > 0) {
           const from = location(trace.from, action.fromY);
-          const to = from.clone().add(new Vector3(-trace.dx * length, 0, trace.dz * length));
+          const to = from.clone().add(new Vector3(threeX(trace.dx * length), 0, trace.dz * length));
           streak(from, to, longshot.trail, 0.45 * opacity, 0.16);
           streak(from, to, longshot.beam, opacity, 0.052);
         }
@@ -235,7 +236,7 @@ export function createCombatEffects(
             ? longshot.ultimate
             : longshot.arrow
           : attackColors[combatAttackEffect(shot.hero, shot.skill).visual];
-      if (shot.hero === 'longshot') arrow(tip, -shot.dx, 0, shot.dz, color);
+      if (shot.hero === 'longshot') arrow(tip, threeX(shot.dx), 0, shot.dz, color);
       else {
         const mesh = flashes.draw(color, 0.95);
         mesh.position.copy(tip);
@@ -256,7 +257,7 @@ export function createCombatEffects(
       if (shot.hero === 'longshot') {
         arrow(
           tip,
-          shot.previous.x - point.x,
+          threeX(point.x - shot.previous.x),
           point.height - shot.previous.height,
           point.z - shot.previous.z,
           longshot.basic,

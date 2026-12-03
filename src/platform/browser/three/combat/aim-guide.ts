@@ -1,4 +1,5 @@
-﻿import {
+import { threeX } from '../game-coordinates.ts';
+import {
   BufferAttribute,
   BufferGeometry,
   CircleGeometry,
@@ -83,7 +84,7 @@ export function createAimGuide(scene: Scene, signal: AbortSignal) {
     color: string,
   ) {
     mesh.visible = radius > 0;
-    mesh.position.set(-point.x, height, point.z);
+    mesh.position.set(threeX(point.x), height, point.z);
     mesh.scale.setScalar(radius);
     mesh.material.color.set(color);
   }
@@ -103,7 +104,7 @@ export function createAimGuide(scene: Scene, signal: AbortSignal) {
       arc.draw(style.color, 25, (i) => {
         const t = i / 24;
         return [
-          -origin.x - (landing.x - origin.x) * t,
+          threeX(origin.x + (landing.x - origin.x) * t),
           0.12 + combatLeapHeight(t),
           origin.z + (landing.z - origin.z) * t,
         ];
@@ -111,7 +112,7 @@ export function createAimGuide(scene: Scene, signal: AbortSignal) {
     const flight = aimFlight(aim);
     if (!flight || flight.distance <= 0) return;
     const point = (angle: number, at = flight.distance): [number, number, number] => [
-      -origin.x - Math.sin(flight.yaw + angle) * at,
+      threeX(origin.x + Math.sin(flight.yaw + angle) * at),
       0.15,
       origin.z + Math.cos(flight.yaw + angle) * at,
     ];

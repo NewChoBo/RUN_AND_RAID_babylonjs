@@ -12,12 +12,10 @@ import {
   MeshLambertMaterial,
   PerspectiveCamera,
   PlaneGeometry,
-  Raycaster,
   RingGeometry,
   Scene,
   SphereGeometry,
   TextureLoader,
-  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
@@ -37,7 +35,7 @@ import {
   survivalSlimeModel,
 } from '#content/survivors/field-assets.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
-import { groundAimInRange, type ScreenPoint } from '../../rendering/ground-aim.ts';
+import { groundAimInRange } from '../../rendering/ground-aim.ts';
 import { survivalCameraFov, survivalCameraOffset } from '../../rendering/survival-camera.ts';
 import {
   CombatHeading,
@@ -45,12 +43,19 @@ import {
   combatPoseFacing,
 } from '../../../../presentation/actors/combat-motion.ts';
 import { loadActorModel } from '../actors/actor-model.ts';
+import {
+  createGameViewport,
+  gameGroundPoint,
+  gameVector,
+  threeX,
+  threeYaw,
+} from '../game-coordinates.ts';
 import { slimeMotion } from '../../../../presentation/actors/slime-motion.ts';
 import type { SurvivalView, SurvivalViewSource } from '../../rendering/survival-view.ts';
 
 // Mirror the simulation's X axis into Three.js so both web views use the same camera bearing.
 const cameraOffset = new Vector3(
-  -survivalCameraOffset.x,
+  threeX(survivalCameraOffset.x),
   survivalCameraOffset.y,
   survivalCameraOffset.z,
 );
@@ -167,27 +172,9 @@ export async function createSurvivalView(
   let width = 0;
   let height = 0;
   let pixelRatio = 0;
-  const raycaster = new Raycaster();
-  const cursorNdc = new Vector2();
-  const projected = new Vector3();
+  const { ray, project, projectScenePoint } = createGameViewport(camera, canvas);
   const positionBuffer = new Vector3();
   const corner = new Vector3();
-
-  function ray(cursor: ScreenPoint) {
-    const bounds = canvas.getBoundingClientRect();
-    if (!bounds.width || !bounds.height) return null;
-    cursorNdc.set(
-      ((cursor.clientX - bounds.left) / bounds.width) * 2 - 1,
-      1 - ((cursor.clientY - bounds.top) / bounds.height) * 2,
-    );
-    raycaster.setFromCamera(cursorNdc, camera);
-    return raycaster.ray;
-  }
-
-  function project(x: number, y: number, z: number) {
-    const value = projected.set(-x, y, z).project(camera);
-    return { x: (1 + value.x) / 2, y: (1 - value.y) / 2, depth: value.z };
-  }
 
   signal.addEventListener(
     'abort',
@@ -243,12 +230,12 @@ export async function createSurvivalView(
         const point = positions[slot]!;
         root.visible = !runner.respawn;
         root.position.set(
-          -point.x,
+          threeX(point.x),
           player ? playerHeight : combatantHeight(runner, subtick),
           point.z,
         );
         shadow.visible = root.visible;
-        shadow.position.set(-point.x, 0.022, point.z);
+        shadow.position.set(threeX(point.x), 0.022, point.z);
         bar?.draw(healthMeter(runner, tick), player);
         if (targetFace)
           targetFace.material = view.healthChanges.some(
@@ -267,7 +254,9 @@ export async function createSurvivalView(
             practice.action,
           );
           const front = heading.update(runner, tick, runner.yaw, actionFacing);
-          root.rotation.y = -(actionFacing ?? (frame.groundedStun ? undefined : aimYaw) ?? front);
+          root.rotation.y = threeYaw(
+            actionFacing ?? (frame.groundedStun ? undefined : aimYaw) ?? front,
+          );
           const moving = Math.hypot(delta.x, delta.z) * runner.tickRate >= 0.05;
           const running = moving && !frame.groundedStun && playerHeight === 0;
           const run = heroMotion.stanceClip(motion, runner, 'run', 'run');
@@ -289,7 +278,7 @@ export async function createSurvivalView(
         } else if (slot === 1 && enemyModel) {
           const pose = slimeMotion(enemyModel.motion, view, runner, subtick);
           root.visible = !!pose;
-          if (!runner.respawn) root.rotation.y = -runner.yaw;
+          if (!runner.respawn) root.rotation.y = threeYaw(runner.yaw);
           if (pose)
             enemyModel.sample(
               pose.clip,
@@ -297,11 +286,11 @@ export async function createSurvivalView(
               pose.loop,
             );
           tell.visible = pose?.charge !== undefined;
-          tell.position.set(-point.x, 0.045, point.z);
+          tell.position.set(threeX(point.x), 0.045, point.z);
           tell.material.opacity = 0.42 + (pose?.charge ?? 0) * 0.58;
         }
       }
-      const target = positionBuffer.set(-position.x, heroModel.height * 0.42, position.z);
+      const target = positionBuffer.set(threeX(position.x), heroModel.height * 0.42, position.z);
       camera.position.copy(target).add(cameraOffset);
       camera.lookAt(target);
       drawEffects(
@@ -319,15 +308,15 @@ export async function createSurvivalView(
       if (!groundRay || groundRay.direction.y >= -0.001) return;
       const distance = -groundRay.origin.y / groundRay.direction.y;
       const point = groundRay.at(distance, positionBuffer);
-      return { x: -point.x, z: point.z };
+      return gameGroundPoint(point);
     },
     placement(cursor, caster, range) {
       const groundRay = ray(cursor);
       if (!groundRay) return;
       const { origin, direction } = groundRay;
       const { point, limited } = groundAimInRange(
-        { x: -origin.x, y: origin.y, z: origin.z },
-        { x: -direction.x, y: direction.y, z: direction.z },
+        gameVector(origin),
+        gameVector(direction),
         caster,
         range,
       );
@@ -358,7 +347,7 @@ export async function createSurvivalView(
           for (const x of [-halfWidth, halfWidth]) {
             for (const z of [-halfDepth, halfDepth]) {
               corner.set(x, y, z).applyQuaternion(root.quaternion).add(root.position);
-              const screen = project(-corner.x, corner.y, corner.z);
+              const screen = projectScenePoint(corner.x, corner.y, corner.z);
               if (Math.abs(screen.depth) > 1) continue;
               const px = bounds.left + screen.x * bounds.width;
               const py = bounds.top + screen.y * bounds.height;

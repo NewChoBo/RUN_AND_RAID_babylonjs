@@ -33,31 +33,29 @@ test('hero rules, character catalogs and shared actor presentation do not import
   }
 });
 
-test('game logic and screens use renderer contracts for static and dynamic imports', () => {
+test('only renderer adapters import their engine SDK', () => {
   const source = new URL('../../src/', import.meta.url);
-  for (const root of [
-    'game/',
-    'shared/',
-    'content/',
-    'app/',
-    'features/',
-    'presentation/',
-    'ui/',
-  ]) {
-    const folder = new URL(root, source);
-    for (const file of readdirSync(folder, { recursive: true })) {
-      if (!/\.(?:[cm]?[jt]sx?|svelte)$/.test(file)) continue;
-      const url = new URL(file.replaceAll('\\', '/'), folder);
-      for (const [, specifier] of readFileSync(url, 'utf8').matchAll(
-        /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g,
-      )) {
-        const path = specifier.startsWith('.') ? new URL(specifier, url).pathname : specifier;
+  for (const file of readdirSync(source, { recursive: true })) {
+    if (!/\.(?:[cm]?[jt]sx?|svelte)$/.test(file)) continue;
+    const relative = file.replaceAll('\\', '/');
+    const url = new URL(relative, source);
+    const adapter = relative.match(/^platform\/browser\/(babylon|three)\//)?.[1];
+    for (const [, specifier] of readFileSync(url, 'utf8').matchAll(
+      /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"]+)['"]/g,
+    )) {
+      const path = specifier.startsWith('.') ? new URL(specifier, url).pathname : specifier;
+      const sdk = path.startsWith('@babylonjs/')
+        ? 'babylon'
+        : /^(?:@types\/)?three(?:\/|$)/.test(path)
+          ? 'three'
+          : undefined;
+      if (sdk) assert.equal(adapter, sdk, `${relative} imports ${specifier}`);
+      if (!adapter && !relative.startsWith('platform/browser/rendering/'))
         assert.doesNotMatch(
           path,
-          /(?:^@babylonjs\/|^three(?:\/|$)|\/platform\/browser\/(?:babylon|three)\/)/,
-          `${root}${file} imports ${specifier}`,
+          /(?:^|\/)platform\/browser\/(?:babylon|three)\//,
+          `${relative} imports ${specifier}`,
         );
-      }
     }
   }
 });

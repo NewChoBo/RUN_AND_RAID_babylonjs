@@ -8,6 +8,7 @@ import type {
 } from '#game/raid/raid-view.ts';
 import type { BattleRenderer } from '../device/battle-settings.ts';
 import type { ScreenPoint } from './ground-aim.ts';
+import type { Vec3 } from '../../../shared/vec3.ts';
 export interface RaidCourse {
   render(
     view: RaidView,
@@ -45,7 +46,7 @@ export interface RaidCourse {
   ): { point: RaidPoint | null; target?: RaidTarget };
   showAim(aim: RaidAim | null): void;
   projectHealthChange(change: RaidHealthChange): { x: number; y: number } | null;
-  cameraPosition(): { x: number; y: number; z: number };
+  cameraPosition(): Vec3;
   viewAspect(): number;
   startRendering(frame: () => void): void;
   stopRendering(frame: () => void): void;

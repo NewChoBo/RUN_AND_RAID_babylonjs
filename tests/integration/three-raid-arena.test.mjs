@@ -1,7 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Raycaster, Scene, Texture, TextureLoader, Vector3 } from 'three';
+import { PerspectiveCamera, Raycaster, Scene, Texture, TextureLoader, Vector3 } from 'three';
+import {
+  FreeCamera,
+  NullEngine,
+  Scene as BabylonScene,
+  Vector3 as BabylonVector,
+} from '@babylonjs/core';
+import { RAID_CAMERA, raidCameraPose } from '#game/raid/movement/raid-sight.ts';
 import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
+import { createViewportProjection } from '../../src/platform/browser/babylon/rendering/viewport-projection.ts';
+import {
+  createGameViewport,
+  gameGroundPoint,
+  threeX,
+} from '../../src/platform/browser/three/game-coordinates.ts';
 import { createRaidArena } from '../../src/platform/browser/three/raid/arena.ts';
 
 test('Three raid paving scrolls with the road and keeps its phase when the plane follows the camera', (t) => {
@@ -42,4 +55,52 @@ test('Three raid paving scrolls with the road and keeps its phase when the plane
     Math.abs(after - recentered) < 1e-8,
     'camera recentering must preserve the paving phase',
   );
+});
+
+test('Three and Babylon project the same game points and Three picks them in game coordinates', (t) => {
+  const width = 960;
+  const height = 540;
+  const engine = new NullEngine({ renderWidth: width, renderHeight: height });
+  t.after(() => engine.dispose());
+  const scene = new BabylonScene(engine);
+  const { eye, look } = raidCameraPose({ x: 2, z: -3 }, 3.85);
+  const babylon = new FreeCamera('raid', new BabylonVector(eye.x, eye.y, eye.z), scene);
+  babylon.fov = RAID_CAMERA.fov;
+  babylon.minZ = RAID_CAMERA.near;
+  babylon.maxZ = RAID_CAMERA.far;
+  babylon.setTarget(new BabylonVector(look.x, look.y, look.z));
+  scene.render();
+  const projectBabylon = createViewportProjection(scene, babylon);
+
+  const three = new PerspectiveCamera(
+    (RAID_CAMERA.fov * 180) / Math.PI,
+    width / height,
+    RAID_CAMERA.near,
+    RAID_CAMERA.far,
+  );
+  three.position.set(threeX(eye.x), eye.y, eye.z);
+  three.lookAt(threeX(look.x), look.y, look.z);
+  three.updateMatrixWorld();
+  const left = 17;
+  const top = 35;
+  const viewport = createGameViewport(three, {
+    getBoundingClientRect: () => ({ left, top, width, height }),
+  });
+  for (const { x, z } of [
+    { x: -2, z: 7 },
+    { x: 4, z: 9 },
+  ]) {
+    const expected = projectBabylon(x, 0, z);
+    assert.ok(expected);
+    const screen = viewport.project(x, 0, z);
+    assert.ok(Math.abs(expected.x - screen.x) < 1e-6);
+    assert.ok(Math.abs(expected.y - screen.y) < 1e-6);
+    const ray = viewport.ray({
+      clientX: left + screen.x * width,
+      clientY: top + screen.y * height,
+    });
+    const picked = gameGroundPoint(ray.at(-ray.origin.y / ray.direction.y, new Vector3()));
+    assert.ok(Math.abs(picked.x - x) < 1e-8);
+    assert.ok(Math.abs(picked.z - z) < 1e-8);
+  }
 });

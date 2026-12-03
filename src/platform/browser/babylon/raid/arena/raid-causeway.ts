@@ -13,6 +13,7 @@ import {
 } from '@babylonjs/core';
 import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss.ts';
 import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
+import { raidRoadGridZ } from '../../../../../presentation/raid/raid-road-grid.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
 import type { SunShadows } from '../../rendering/sun-shadows.ts';
 import { graphicsStrengthScale, observeGraphicsSettings } from '../../../device/battle-settings.ts';
@@ -484,8 +485,7 @@ export function createRaidCauseway(scene: Scene, shadows?: SunShadows) {
       const origin = raidElectricRowZ(0, tick);
       const relative = runnerZ - origin;
       // Two grid rows are one texture repeat. Recentring preserves both pavement and damage cells.
-      const row = 2 * Math.floor(relative / (2 * grid.depth)) + 8;
-      ground.position.z = raidElectricRowZ(row, tick);
+      ground.position.z = raidRoadGridZ(runnerZ, origin, textureRepeat) + 4 * textureRepeat;
       // Keep the visible sections on their road coordinates. Only recycle beyond the camera.
       const first = Math.floor(relative / spanLength + 0.5) - 1;
       for (let i = 0; i < sections.length; i++) {

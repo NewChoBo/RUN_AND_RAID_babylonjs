@@ -1,4 +1,4 @@
-import { Box3, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three';
+import { Box3, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import {
   raidHasWagon,
@@ -25,6 +25,7 @@ import { groundAimInRange, type ScreenPoint } from '../../rendering/ground-aim.t
 import type { RaidCourse } from '../../rendering/raid-course.ts';
 import { createAimGuide } from '../combat/aim-guide.ts';
 import { createCombatEffects } from '../combat/effects.ts';
+import { createGameViewport, gameGroundPoint, gameVector, threeX } from '../game-coordinates.ts';
 import { createRaidArena } from './arena.ts';
 import { createRaidRunnerView } from './runner-view.ts';
 
@@ -71,10 +72,8 @@ export async function openRaidCourse(
     const actors: { view: ReturnType<typeof createRaidRunnerView>; lifetime: AbortController }[] =
       [];
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    const pointer = new Vector2();
-    const raycaster = new Raycaster();
+    const { ray, project, projectScenePoint } = createGameViewport(camera, canvas);
     const world = new Vector3();
-    const screen = new Vector3();
     const bounds = new Box3();
     let view: RaidView | undefined;
     let localSlot = 0;
@@ -125,20 +124,6 @@ export async function openRaidCourse(
     observer.observe(canvas);
     signal.addEventListener('abort', () => observer.disconnect(), { once: true });
 
-    function ray(cursor: ScreenPoint) {
-      const rect = canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      pointer.set(
-        ((cursor.clientX - rect.left) / rect.width) * 2 - 1,
-        1 - ((cursor.clientY - rect.top) / rect.height) * 2,
-      );
-      raycaster.setFromCamera(pointer, camera);
-      return raycaster.ray;
-    }
-    function project(x: number, y: number, z: number) {
-      screen.set(-x, y, z).project(camera);
-      return { x: (screen.x + 1) / 2, y: (1 - screen.y) / 2, depth: screen.z };
-    }
     function ground(cursor: ScreenPoint, y: number, horizon = false) {
       const aimRay = ray(cursor);
       if (!aimRay) return null;
@@ -150,7 +135,7 @@ export async function openRaidCourse(
             : -1;
       if (distance < 0) return null;
       const hit = aimRay.at(distance, world);
-      return { x: -hit.x, z: hit.z };
+      return gameGroundPoint(hit);
     }
     function setAim(next: RaidAim | null) {
       aim = next;
@@ -222,8 +207,8 @@ export async function openRaidCourse(
         shake && !reducedMotion.matches && !aim && waiting === undefined && !final.result
           ? raidImpactCameraLift(presented.healthChanges, now, slot)
           : 0;
-      camera.position.set(-pose.eye.x, pose.eye.y + lift, pose.eye.z);
-      camera.lookAt(-pose.look.x, pose.look.y + lift, pose.look.z);
+      camera.position.set(threeX(pose.eye.x), pose.eye.y + lift, pose.eye.z);
+      camera.lookAt(threeX(pose.look.x), pose.look.y + lift, pose.look.z);
       camera.updateMatrixWorld();
       paintArena(
         presented,
@@ -275,8 +260,8 @@ export async function openRaidCourse(
         if (!aimRay) return { point: { ...caster } };
         const { origin, direction } = aimRay;
         const { point, limited } = groundAimInRange(
-          { x: -origin.x, y: origin.y, z: origin.z },
-          { x: -direction.x, y: direction.y, z: direction.z },
+          gameVector(origin),
+          gameVector(direction),
           caster,
           range,
         );
@@ -301,7 +286,7 @@ export async function openRaidCourse(
         let exact: RaidTarget | undefined;
         let directPoint = point;
         let exactDepth = point
-          ? world.set(-point.x, 0, point.z).distanceToSquared(aimRay.origin)
+          ? world.set(threeX(point.x), 0, point.z).distanceToSquared(aimRay.origin)
           : Infinity;
         function offer(
           target: RaidTarget,
@@ -321,7 +306,7 @@ export async function openRaidCourse(
             if (depth < exactDepth) {
               exactDepth = depth;
               exact = target;
-              directPoint = { x: -hit.x, z: hit.z };
+              directPoint = gameGroundPoint(hit);
             }
           }
           if (!pick.accepts(allowed)) return;
@@ -333,7 +318,7 @@ export async function openRaidCourse(
           for (const px of [bounds.min.x, bounds.max.x])
             for (const py of [bounds.min.y, bounds.max.y])
               for (const pz of [bounds.min.z, bounds.max.z]) {
-                const coords = project(-px, py, pz);
+                const coords = projectScenePoint(px, py, pz);
                 if (Math.abs(coords.depth) > 1) continue;
                 left = Math.min(left, rect.left + rect.width * coords.x);
                 right = Math.max(right, rect.left + rect.width * coords.x);
@@ -366,7 +351,7 @@ export async function openRaidCourse(
           offer(
             'wagon',
             eligible('wagon'),
-            -wagon.x,
+            threeX(wagon.x),
             0,
             wagon.z,
             WAGON_BODY.halfWidth,
@@ -402,7 +387,7 @@ export async function openRaidCourse(
           ? anchor
           : null;
       },
-      cameraPosition: () => ({ x: -camera.position.x, y: camera.position.y, z: camera.position.z }),
+      cameraPosition: () => gameVector(camera.position),
       viewAspect: () => canvas.clientWidth / Math.max(1, canvas.clientHeight) || 1,
       startRendering(render) {
         if (frame === render) return;

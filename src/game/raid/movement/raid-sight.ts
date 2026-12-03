@@ -1,4 +1,5 @@
 import type { RaidAim, RaidPoint } from '../raid-view.ts';
+import type { Vec3 } from '../../../shared/vec3.ts';
 
 export const RAID_CAMERA = { fov: 0.94, near: 0.3, far: 125 } as const;
 const halfSlope = Math.tan(RAID_CAMERA.fov / 2);
@@ -20,7 +21,7 @@ export function raidAimPullback(kind?: RaidAim['kind']) {
 }
 
 // Translate eye and look together so the horizon stays level as the runner moves or aims.
-export function raidCameraPose(runner: RaidPoint, pullback = 0) {
+export function raidCameraPose(runner: RaidPoint, pullback = 0): { eye: Vec3; look: Vec3 } {
   const lift = pullback * 0.055;
   return {
     eye: { x: runner.x, y: 3.63 + lift, z: runner.z - 8.34 - pullback },
