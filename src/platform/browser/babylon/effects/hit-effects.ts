@@ -184,27 +184,28 @@ export function createRaidHitEffects(
       if (!kind) continue;
       const age = view.tick + subtick - hit.tick;
       const duration = impactBurstDuration(kind);
-      if (age < 0 || age >= duration) continue;
+      if (age < 0) continue;
+      const contact = contactLight(hit, attacker, age, reducedMotion);
+      const light = contact?.light;
+      if (contact?.only ? !light && !contact.afterglow : age >= duration) continue;
       const target = typeof hit.target === 'number' ? view.runners[hit.target] : undefined;
       if (target && target.team !== team && (target.heroView.concealedUntil ?? 0) > view.tick)
         continue;
       const point = groundPointAfter(hit, Math.max(0, roadTick - hit.tick));
-      const contact = contactLight(hit, attacker, age, reducedMotion);
-      const light = contact?.light;
       if (contact?.only) {
-        if (light) {
-          const focus = sourceRunner
-            ? offsetContactPoint(point, sourceRunner, contact.offsetTowardSource)
-            : point;
-          bursts.draw(
-            focus.x,
-            hit.elevation + (target ? 1.05 : 1.8),
-            focus.z,
-            light.width,
-            light.opacity,
-            raidLightMaterial(scene, light.color, light.pattern, light.roughness),
-          );
-        }
+        const focus = sourceRunner
+          ? offsetContactPoint(point, sourceRunner, contact.offsetTowardSource)
+          : point;
+        for (const sample of [contact.afterglow, light])
+          if (sample)
+            bursts.draw(
+              focus.x,
+              hit.elevation + (target ? 1.05 : 1.8),
+              focus.z,
+              sample.width,
+              sample.opacity,
+              raidLightMaterial(scene, sample.color, sample.pattern, sample.roughness),
+            );
         continue;
       }
       let meshes = pool.get(kind);
@@ -266,16 +267,17 @@ export function createRaidHitEffects(
       );
       mesh.visibility = opacity;
       mesh.setEnabled(true);
-      if (light)
-        bursts.draw(
-          mesh.position.x,
-          mesh.position.y,
-          mesh.position.z - 0.08,
-          light.width,
-          light.opacity,
-          raidLightMaterial(scene, light.color, light.pattern, light.roughness),
-          { rotation: light.rotation },
-        );
+      for (const sample of [contact?.afterglow, light])
+        if (sample)
+          bursts.draw(
+            mesh.position.x,
+            mesh.position.y,
+            mesh.position.z - 0.08,
+            sample.width,
+            sample.opacity,
+            raidLightMaterial(scene, sample.color, sample.pattern, sample.roughness),
+            { rotation: sample.rotation },
+          );
       if (!reducedMotion) drawImpactGlint(accents, hit, mesh, age, outcome, kind);
       if (!reducedMotion && (kind === 'fire' || kind === 'ice' || kind === 'lightning'))
         drawContactLight(burst, kind, t);

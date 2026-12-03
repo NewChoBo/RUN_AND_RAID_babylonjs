@@ -34,6 +34,8 @@
 
 플레어 R은 원작의 황금색 경고 원, 불기둥을 감는 금빛 띠와 위로 튀는 검은 파편을 Babylon에 반영했다. 현재 사거리 15m와 피해 반경 10m에서 시전 후 18틱에 한 번 피해와 1.5초 기절을 적용한다. 촬영 표본은 경기 4틱에 시전했고, 22틱에 원 안의 적 둘이 한 번씩 피해를 입었다. [원작 GIF](../../public/assets/raid/skill-fx/original/flare-r.gif) · [Babylon GIF](../../public/assets/raid/skill-fx/revival/flare-r.gif)
 
+발렛 Q는 원작 GIF 14~16프레임의 흰 총구 섬광과 검은 포탄, 17~21프레임의 백황색 착탄광과 주황색 잔광을 Babylon에 반영했다. 시험 경기에서는 4틱에 발사해 12틱에 지정 대상 한 명이 피해를 받았다. 현재 사거리는 10m다. 원작에는 발사 전에 시전 막대가 보이며, 실제 입력 시점과 주변 피해 여부는 이 영상에서 확인하지 못했다. [원작 GIF](../../public/assets/raid/skill-fx/original/vallet-q.gif) · [Babylon GIF](../../public/assets/raid/skill-fx/revival/vallet-q.gif)
+
 ## 원작과 차이가 큰 항목
 
 | 주자                   | 기술                               | 확인한 차이                                                                                                                                                                                                                                                                                          |

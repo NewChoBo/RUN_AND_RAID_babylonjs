@@ -112,6 +112,7 @@ export interface FlightWakeStyle extends LightStyle {
 interface ContactLightStyle extends BurstLightStyle {
   readonly contactOnly?: true;
   readonly offsetTowardSource?: number;
+  readonly afterglow?: BurstLightStyle & { readonly delayTicks: number };
 }
 
 export interface BurnFlameStyle {
@@ -202,6 +203,11 @@ export interface SkillFxProfile {
   readonly chargeWind?: ChargeWindStyle;
   readonly barrier?: BarrierLightStyle;
   readonly orbFlight?: OrbFlightStyle;
+  readonly homingFlight?: {
+    readonly color: string;
+    readonly size: Vec3;
+    readonly halo?: LightStyle & { readonly width: number };
+  };
   readonly areaFlames?: AreaFlameStyle;
   readonly firePillar?: FirePillarStyle;
   readonly fieldLight?: LightStyle & { readonly widthInRadii: number; readonly rimOpacity: number };

@@ -38,9 +38,11 @@ export function contactLight(
   if (hit.amount >= 0 && !(hit.absorbed && only)) return;
   const style = hit.impact === 'repeated' ? fx?.periodicContactLight : contact;
   if (!style && !only) return;
+  const afterglow = hit.impact === 'repeated' ? undefined : contact?.afterglow;
   return {
     only,
     light: style && sampleBurstLight(style, age, reducedMotion),
+    afterglow: afterglow && sampleBurstLight(afterglow, age - afterglow.delayTicks, reducedMotion),
     offsetTowardSource: contact?.offsetTowardSource ?? 0,
   };
 }

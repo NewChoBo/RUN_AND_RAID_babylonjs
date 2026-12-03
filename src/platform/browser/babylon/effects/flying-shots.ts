@@ -17,9 +17,13 @@ import {
   currentActorPosition,
   type FxActorPosition,
 } from '#presentation/combat/effect-space.ts';
-import { basicReleaseLight, projectileReleaseLight } from '#presentation/combat/burst-light.ts';
+import {
+  basicReleaseLight,
+  projectileReleaseLight,
+  sampleBurstLight,
+} from '#presentation/combat/burst-light.ts';
 import { sampleChargeWind } from '#presentation/combat/charge-wind.ts';
-import { heroFx } from '#content/combat/hero-fx/catalog.ts';
+import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { OrbFlightStyle } from '#content/combat/hero-fx/types.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import {
@@ -88,6 +92,8 @@ export function createFlyingShots(
   const down = Vector3.Down();
   const direction = new Vector3();
   const basicInks = new Map<HeroKit, StandardMaterial>();
+  const homingInks = new Map<string, StandardMaterial>();
+  const homingRounds: Mesh[] = [];
   const handMist = createDrizzMist(scene, 'Drizz flying hand mist');
   const waves: ReturnType<typeof createFlyingBlade>[] = [];
   const hands: ReturnType<typeof createDrizzHand>[] = [];
@@ -101,6 +107,7 @@ export function createFlyingShots(
       arrowCount = 0,
       basicCount = 0,
       basicRoundCount = 0,
+      homingCount = 0,
       waveCount = 0,
       handCount = 0,
       laserCount = 0;
@@ -113,8 +120,7 @@ export function createFlyingShots(
         const basic = heroFx(kit).basic;
         const release = basicReleaseLight(kit, now - shot.launchTick, reducedMotion);
         if (release) {
-          // The first flight step copies the launch point to previous.
-          const { x, z, height } = shot.previous;
+          const { x, z, height } = shot.origin;
           releaseLights.draw(
             x,
             height,
@@ -195,24 +201,53 @@ export function createFlyingShots(
           );
           body.setEnabled(true);
         }
-      } else if (shot.hero === 'vallet' && shot.skill === 0 && shot.impactTick === null) {
+      } else {
+        const fx = skillFx(`${shot.hero}:${skillKeys[shot.skill]}`);
+        const flight = fx?.homingFlight;
+        if (!flight) continue;
+        const release =
+          fx.releaseLight &&
+          sampleBurstLight(fx.releaseLight, now - shot.launchTick, reducedMotion);
+        if (release) {
+          const { x, z, height } = shot.origin;
+          releaseLights.draw(
+            x,
+            height,
+            z,
+            release.width,
+            release.opacity,
+            raidLightMaterial(scene, release.color, release.pattern, release.roughness),
+            { rotation: release.rotation },
+          );
+        }
+        if (shot.impactTick !== null) continue;
         const { x, z, height } = homing.sample(shot, view.runners, view.tick, subtick);
-        lights.draw(x, height, z, 0.64, 0.95, raidLightMaterial(scene, '#ffcf7a'));
+        const round = (homingRounds[homingCount++] ??= MeshBuilder.CreateSphere(
+          'skill homing projectile',
+          { diameter: 1, segments: 12 },
+          scene,
+        ));
+        let ink = homingInks.get(flight.color);
+        if (!ink) {
+          ink = effectMaterial(scene, 'skill homing projectile', flight.color, 0.14);
+          homingInks.set(flight.color, ink);
+        }
+        round.material = ink;
+        round.isPickable = false;
+        round.position.set(x, height, z);
+        round.scaling.set(flight.size.x, flight.size.y, flight.size.z);
+        round.setEnabled(true);
+        const halo = flight.halo;
+        if (halo)
+          lights.draw(
+            x,
+            height,
+            z,
+            halo.width,
+            halo.opacity,
+            raidLightMaterial(scene, halo.color, halo.pattern, halo.roughness),
+          );
       }
-    }
-    for (const hit of view.healthChanges) {
-      if (hit.from === null || hit.skill !== 0 || (hit.amount >= 0 && !hit.absorbed)) continue;
-      if (view.runners[hit.from]?.hero !== 'vallet') continue;
-      const age = now - hit.tick;
-      if (age >= 7 || age < 0) continue;
-      lights.draw(
-        hit.x,
-        hit.elevation + 0.9,
-        hit.z,
-        0.75 + age * 0.14,
-        1 - age / 7,
-        raidLightMaterial(scene, '#ffb267'),
-      );
     }
     for (const cue of view.actions) {
       const trace = cue.flightTrace;
@@ -374,6 +409,7 @@ export function createFlyingShots(
     basicWakes.end();
     arrowWake.end();
     releaseLights.end();
+    for (let i = homingCount; i < homingRounds.length; i++) homingRounds[i]!.setEnabled(false);
     chargeWind.end();
     handMist.end();
     for (let i = bodyCount; i < bodies.length; i++) bodies[i]!.setEnabled(false);

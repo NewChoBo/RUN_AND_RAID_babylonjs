@@ -19,7 +19,40 @@ export const valletFx = {
     },
   },
   skills: {
-    q: { weaponImpact: 'bullet' },
+    q: {
+      weaponImpact: 'bullet',
+      homingFlight: {
+        color: '#262126',
+        size: { x: 0.45, y: 0.45, z: 0.49 },
+        halo: { color: '#ffb85e', pattern: 'halo', width: 0.64, opacity: 0.38 },
+      },
+      releaseLight: {
+        color: '#fff2cf',
+        pattern: 'glint',
+        roughness: 0.25,
+        opacity: 0.98,
+        ticks: 4,
+        width: [2.25, 1.05],
+      },
+      contactLight: {
+        contactOnly: true,
+        offsetTowardSource: 0.38,
+        color: '#fff1c1',
+        pattern: 'halo',
+        opacity: 1,
+        ticks: 4,
+        width: [1.6, 2.75],
+        afterglow: {
+          color: '#ff8127',
+          pattern: 'halo',
+          roughness: 0.5,
+          opacity: 0.98,
+          delayTicks: 1,
+          ticks: 9,
+          width: [2.5, 3.15],
+        },
+      },
+    },
 
     w: {
       projectile: 'pellet',

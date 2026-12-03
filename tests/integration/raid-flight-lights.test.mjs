@@ -7,6 +7,54 @@ import { createFlyingShots } from '../../src/platform/browser/babylon/effects/fl
 import { createCombatEffects } from '../../src/platform/browser/babylon/effects/combat-effects.ts';
 import { createHofShotEffects } from '../../src/platform/browser/babylon/effects/heroes/hof/hof-shots.ts';
 
+test('Vallet Q shows a dark round from a fixed muzzle flash and detonates only on contact', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createCombatEffects(scene, raidEffectSpace);
+  const match = new RaidMatch(['vallet', 'jade', 'flare', 'hammer']);
+  const [caster, , target, nearby] = match.runners;
+  for (const runner of match.runners) runner.basic = 999;
+  Object.assign(caster, { x: 0, z: -15 });
+  Object.assign(target, { x: -1.3, z: -8 });
+  Object.assign(nearby, { x: -0.4, z: -8 });
+  const enabled = (name) => scene.meshes.filter((mesh) => mesh.isEnabled() && mesh.name === name);
+  assert.deepEqual(match.skillRange(0, 0), { range: 10, radius: 0 });
+  assert.ok(match.cast(0, 0, 2));
+  const [shot] = match.homingShots;
+  draw(match, 0);
+  const [flash] = enabled('projectile release light');
+  const [round] = enabled('skill homing projectile');
+  assert.equal(round.material.diffuseColor.toHexString(), '#262126');
+  assert.equal(flash.material.emissiveColor.toHexString(), '#FFF2CF');
+  const muzzle = flash.position.asArray();
+  match.step();
+  match.step();
+  draw(match, 0);
+  assert.deepEqual(flash.position.asArray(), muzzle);
+  assert.notDeepEqual(round.position.asArray(), muzzle);
+  assert.equal(enabled('skill contact burst').length, 0);
+  assert.equal(match.healthChanges.length, 0);
+
+  while (shot.impactTick === null && match.tick < 35) match.step();
+  assert.equal(shot.impactTick, match.tick);
+  draw(match, 0);
+  const colors = () =>
+    enabled('skill contact burst').map((m) => m.material.emissiveColor.toHexString());
+  assert.equal(enabled('skill homing projectile').length, 0);
+  assert.deepEqual(colors(), ['#FFF1C1']);
+  assert.deepEqual(
+    match.healthChanges.map((hit) => hit.target),
+    [2],
+  );
+  while (match.tick < shot.impactTick + 7) match.step();
+  draw(match, 0);
+  assert.deepEqual(colors(), ['#FF8127']);
+  while (match.tick < shot.impactTick + 10) match.step();
+  draw(match, 0);
+  assert.deepEqual(colors(), []);
+});
+
 test('Flare basic follows a single homing shot with a tapered wake and a brief contact flash', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());

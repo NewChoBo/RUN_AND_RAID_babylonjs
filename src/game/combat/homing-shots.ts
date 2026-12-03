@@ -16,6 +16,7 @@ interface HomingShot<Hero, Skill, Target> extends FlightPoint {
   readonly hero: Hero;
   readonly target: Target;
   readonly launchTick: number;
+  readonly origin: Readonly<FlightPoint>;
   readonly previous: FlightPoint;
   readonly metersPerTick: number;
   readonly skill: Skill;
@@ -83,6 +84,7 @@ export class HomingShots<Hero, Skill, Target extends CombatTargetId> {
   ) {
     const shot: HomingShot<Hero, Skill, Target> = {
       ...origin,
+      origin: { ...origin },
       previous: { ...origin },
       ...source,
       target,
