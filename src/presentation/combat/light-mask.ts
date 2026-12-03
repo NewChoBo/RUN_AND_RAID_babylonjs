@@ -46,6 +46,14 @@ function lightAlpha(shape: LightPattern, u: number, v: number, roughness: number
       const falloff = Math.max(0, 1 - radius / length);
       return texture * Math.min(1, 0.27 * edge ** 5 + ray ** (3 + 8 * radius) * falloff ** 1.25);
     }
+    case 'fire-rim': {
+      const radius = Math.sqrt(r2);
+      const angle = Math.atan2(v, u);
+      const flame = 0.5 + 0.5 * Math.sin(21 * angle + 0.9 * Math.sin(9 * angle) - 19 * radius);
+      const bed = Math.exp(-70 * (radius - 0.76) ** 2);
+      const tongues = flame ** 2.3 * Math.exp(-37 * (radius - 0.8 - flame * 0.08) ** 2);
+      return texture * Math.min(1, (0.54 * bed + 0.65 * tongues + 0.28 * edge ** 2) * edge * 3);
+    }
     case 'halo':
       return texture * edge ** 3;
   }
@@ -53,7 +61,7 @@ function lightAlpha(shape: LightPattern, u: number, v: number, roughness: number
 
 /** Baked when a light style is first used. Draws and replay seeks share the same mask. */
 export function createLightMaskPixels(shape: LightPattern, roughness: number) {
-  const size = shape === 'status-spread' ? 128 : 64;
+  const size = shape === 'status-spread' || shape === 'fire-rim' ? 128 : 64;
   const pixels = new Uint8Array(size * size * 4);
   const level = lightRoughnessLevel(roughness);
   for (let y = 0; y < size; y++) {

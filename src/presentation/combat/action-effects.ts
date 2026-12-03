@@ -120,6 +120,15 @@ function sampleGroundPulse(
     !reducedMotion && style.column && age < style.column.ticks
       ? { ...style.column, opacity: style.column.opacity * (1 - age / style.column.ticks) }
       : undefined;
+  const dome =
+    !reducedMotion && style.dome && age < style.dome.lifeTicks
+      ? {
+          color: style.dome.color,
+          radius: radius * spread * style.dome.radiusScale,
+          height: radius * spread * style.dome.heightScale,
+          opacity: style.dome.opacity * (1 - age / style.dome.lifeTicks),
+        }
+      : undefined;
   const particles =
     reducedMotion || age >= particle.lifeTicks
       ? []
@@ -148,6 +157,7 @@ function sampleGroundPulse(
       opacity: fade * ring.opacity,
     })),
     column,
+    dome,
     particles,
     particleColor: particle.color,
     particlePattern: particle.pattern,

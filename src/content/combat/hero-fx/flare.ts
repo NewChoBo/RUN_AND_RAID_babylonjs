@@ -8,12 +8,23 @@ export const flareFx = {
   skills: {
     w: {
       groundPulse: {
-        color: '#ffb45e',
-        pattern: 'status-spread',
-        startWidth: 0.76,
-        expandTicks: 6,
-        opacity: 0.56,
-        reducedMotionOpacity: 0.5,
+        color: '#ff9b30',
+        impactColor: '#ffc15f',
+        pattern: 'fire-rim',
+        roughness: 0.45,
+        castSeconds: 0.8,
+        startWidth: 0.28,
+        expandTicks: 8,
+        opacity: 0.96,
+        reducedMotionOpacity: 0.68,
+        rings: [{ radiusScale: 0.88, height: 0.11, rise: 0, opacity: 0.36 }],
+        dome: {
+          color: '#ffd26d',
+          lifeTicks: 20,
+          radiusScale: 0.58,
+          heightScale: 0.49,
+          opacity: 0.62,
+        },
         particles: {
           count: 6,
           lifeTicks: 13,

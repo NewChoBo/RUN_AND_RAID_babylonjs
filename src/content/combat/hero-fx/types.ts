@@ -20,6 +20,13 @@ export interface GroundPulseStyle extends LightStyle {
     readonly width: number;
     readonly height: number;
   };
+  readonly dome?: {
+    readonly color: string;
+    readonly lifeTicks: number;
+    readonly radiusScale: number;
+    readonly heightScale: number;
+    readonly opacity: number;
+  };
   readonly particles: LightStyle & {
     readonly count: number;
     readonly lifeTicks: number;

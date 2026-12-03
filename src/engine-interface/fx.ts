@@ -1,4 +1,4 @@
-export type LightPattern = 'halo' | 'glint' | 'haze' | 'mist' | 'status-spread';
+export type LightPattern = 'halo' | 'glint' | 'haze' | 'mist' | 'status-spread' | 'fire-rim';
 
 export interface LightStyle {
   readonly color: string;

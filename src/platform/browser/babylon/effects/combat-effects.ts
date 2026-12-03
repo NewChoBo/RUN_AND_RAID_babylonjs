@@ -23,6 +23,7 @@ import { createIgnitionFx, createFlameMaterial } from './ignition.ts';
 import { createRaidFirePillar } from './fire-pillar.ts';
 import { createFlyingShots } from './flying-shots.ts';
 import { createFlightLights } from './flight-lights.ts';
+import { createPulseDome } from './pulse-dome.ts';
 import {
   linkEndpointLight,
   sampleHammerImpact,
@@ -186,6 +187,7 @@ export function createCombatEffects(
     const lightningEnds: CombatPoint[] = [];
     let swordCut: Mesh | undefined;
     let groundLight: Mesh | undefined;
+    let pulseDome: ReturnType<typeof createPulseDome> | undefined;
     let hammerImpact: ReturnType<typeof createHammerImpact> | undefined;
     const vortexFields = new Map<string, ReturnType<typeof createVortexField>>();
     let slamOrigin: CombatPoint | undefined;
@@ -198,6 +200,7 @@ export function createCombatEffects(
       firePillar?.hide();
       swordCut?.setEnabled(false);
       groundLight?.setEnabled(false);
+      pulseDome?.hide();
       hammerImpact?.hide();
       for (const vortex of vortexFields.values()) vortex.hide();
       rain?.hide();
@@ -348,6 +351,10 @@ export function createCombatEffects(
         return;
       }
       const groundPulse = groundPulseLight(frame, reducedMotion, view.runners[cue.slot]!.tickRate);
+      if (groundPulse?.dome) {
+        pulseDome ??= createPulseDome(scene);
+        pulseDome.draw(to.x, to.z, groundPulse.dome);
+      } else pulseDome?.hide();
       const fieldStyle = cue.attackKind === 'field' ? skillFx(cue.skillId)?.fieldLight : undefined;
       const { sigil, light } = paint(
         heroKit(hero),

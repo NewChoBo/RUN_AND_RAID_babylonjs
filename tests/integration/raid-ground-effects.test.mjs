@@ -838,7 +838,7 @@ test('Vallet R attenuates piercing rounds and flashes only on the two magical bl
   }
 });
 
-test('Flare W leaves a fading road light within the single damage footprint', (t) => {
+test('Flare W expands a fire rim and dome within the single damage footprint', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
@@ -857,7 +857,12 @@ test('Flare W leaves a fading road light within the single damage footprint', (t
   draw(match, 0);
   const ground = scene.getMeshByName('raid field light');
   assert.ok(ground.isEnabled());
-  assert.equal(ground.material.emissiveColor.toHexString(), '#FFB45E');
+  assert.equal(ground.material.emissiveColor.toHexString(), '#FF9B30');
+  const dome = scene.getMeshByName('ground pulse dome');
+  assert.ok(dome.isEnabled());
+  assert.equal(dome.material.emissiveColor.toHexString(), '#FFD26D');
+  const domeToGround = (dome.scaling.x * 2) / ground.scaling.x;
+  assert.ok(domeToGround > 0 && domeToGround < 1);
   const motes = () =>
     scene.meshes.filter((mesh) => mesh.name === 'ground pulse particle' && mesh.isEnabled());
   const firstMotes = motes();
@@ -865,6 +870,7 @@ test('Flare W leaves a fading road light within the single damage footprint', (t
   const positions = firstMotes.map((mesh) => mesh.position.asArray());
   draw(match, 0, [], 0, true);
   assert.equal(motes().length, 0);
+  assert.ok(!dome.isEnabled());
   draw(match, 0);
   assert.deepEqual(
     motes().map((mesh) => mesh.position.asArray()),
@@ -877,6 +883,8 @@ test('Flare W leaves a fading road light within the single damage footprint', (t
   draw(match, 0);
   assert.ok(ground.isEnabled());
   assert.equal(ground.scaling.x, 2 * radius);
+  assert.ok(Math.abs(dome.scaling.x - radius * domeToGround) < 1e-9);
+  assert.equal(dome.position.z, ground.position.z);
   assert.equal(ground.position.z, raidGroundPointAfter(cue.to, match.tick - cue.tick).z);
   assert.ok(ground.visibility < firstOpacity);
   assert.ok(
@@ -895,7 +903,11 @@ test('Flare W leaves a fading road light within the single damage footprint', (t
   draw(match, 0, [], 0, true);
   assert.ok(ground.isEnabled());
   assert.equal(ground.scaling.x, 2 * radius);
-  for (let i = 0; i < 12; i++) match.step();
+  for (let i = 0; i < 9; i++) match.step();
+  draw(match, 0);
+  assert.ok(ground.isEnabled());
+  assert.ok(!dome.isEnabled());
+  for (let i = 0; i < 3; i++) match.step();
   draw(match, 0);
   assert.ok(!ground.isEnabled());
   assert.equal(motes().length, 0);

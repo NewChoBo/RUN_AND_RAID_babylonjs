@@ -78,6 +78,14 @@ const currentEvidence: readonly {
       '왼쪽 위부터 11틱 충전, 14틱 발사 직후, 17틱 비행, 29틱 착탄 직후. 두 적은 26틱에 피해를 입었다.',
   },
   {
+    hero: 'flare',
+    title: '플레어 W 화염 폭발',
+    file: 'babylon-flare-w-v89.webp',
+    alt: '플레어 주변에 금빛 반구와 주황색 불꽃이 퍼진 뒤 바닥 잔광이 사라지는 장면',
+    height: 644,
+    caption: '왼쪽 위부터 시전 3·8·16·23틱. 두 적은 1틱에 한 번씩 피해를 입었다.',
+  },
+  {
     hero: 'hammer',
     title: '해머 R 착탄과 지면 충격',
     file: 'babylon-hammer-r-v86.webp',

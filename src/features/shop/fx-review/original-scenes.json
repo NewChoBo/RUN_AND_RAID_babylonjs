@@ -78,11 +78,11 @@
     "perspective": { "hero": "froze", "relation": "enemy" }
   },
   "flare-w": {
-    "video": "nPybwaB1OBk",
-    "start": 107.27,
-    "duration": 1.18,
-    "note": "시전자 중심의 화염 폭발과 바닥 잔광",
-    "archivedFile": null
+    "video": null,
+    "sourceUrl": "https://m.blog.naver.com/skyj0814123/220151973852",
+    "start": 57.35,
+    "duration": 1.0,
+    "note": "플레어 본인 시점. 0:57.43 전후 시전자 발밑에서 불꽃이 퍼지고 금빛 반구 테두리가 드러난다. 0:58.1 전후에는 지면 불빛만 약하게 남는다."
   },
   "freesia-q": {
     "video": null,
