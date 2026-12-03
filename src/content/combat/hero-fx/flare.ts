@@ -4,8 +4,39 @@ export const flareFx = {
   tint: '#ff7544',
   sprite: 'scorch_01',
   particles: 'vortex',
+  burn: {
+    ignition: {
+      color: '#fff1af',
+      pattern: 'glint',
+      ticks: 7,
+      width: [1.3, 2.9],
+      opacity: 0.93,
+    },
+    ember: { color: '#ff601c', pattern: 'halo', diameter: 2.2, height: 0.94, opacity: 0.56 },
+    tongues: {
+      count: 5,
+      cycleSeconds: 0.54,
+      turnsPerSecond: 0.56,
+      radius: 0.38,
+      baseHeight: 0.53,
+      lift: 0.75,
+      width: [0.44, 0.9],
+      height: [0.73, 1.46],
+      tilt: 0.38,
+      opacity: 0.9,
+    },
+  },
 
   skills: {
+    e: {
+      periodicContactLight: {
+        color: '#ffad50',
+        pattern: 'glint',
+        ticks: 5,
+        width: [0.96, 1.86],
+        opacity: 0.65,
+      },
+    },
     w: {
       groundPulse: {
         color: '#ff9b30',

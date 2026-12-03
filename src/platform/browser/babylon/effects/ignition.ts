@@ -9,11 +9,14 @@ import {
 } from '@babylonjs/core';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
+import { sampleBurnFlames } from '#presentation/combat/burn-flames.ts';
 import {
   currentActorPosition,
   type FxActorPosition,
   type FxObjectiveContact,
 } from '#presentation/combat/effect-space.ts';
+import { createFlightLights } from './flight-lights.ts';
+import { raidLightMaterial } from './light-sprite.ts';
 
 export function createFlameMaterial(scene: Scene) {
   const size = 64;
@@ -61,23 +64,22 @@ export function createFlame(scene: Scene, name: string, material: StandardMateri
   return mesh;
 }
 
-/** The flames belong to the marked target and brighten on the scheduled damage tick. */
+/** Draw the burn at its current target, including the opening flash on a new mark. */
 export function createIgnitionFx(
   scene: Scene,
   material: StandardMaterial,
   actorPosition: FxActorPosition = currentActorPosition,
   objectiveContact: FxObjectiveContact = () => undefined,
 ) {
-  const pool: Mesh[][] = [];
-  function cluster() {
-    return Array.from({ length: 5 }, () => createFlame(scene, 'ignite flame', material));
-  }
+  const flames = createFlightLights(scene, 'ignite flame');
+  const embers = createFlightLights(scene, 'ignite ember');
+  const flashes = createFlightLights(scene, 'ignite mark flash');
   return (
     view: Pick<CombatView, 'runners' | 'tick'>,
     subtick: number,
     roadTick = view.tick + subtick,
+    reducedMotion = false,
   ) => {
-    let used = 0;
     for (const caster of view.runners) {
       for (const burn of caster.heroView.burns ?? []) {
         const target = typeof burn.target === 'number' ? view.runners[burn.target] : undefined;
@@ -87,25 +89,41 @@ export function createIgnitionFx(
           : objectiveContact(burn.target, caster, roadTick);
         if (!center) continue;
         const floor = target ? combatantHeight(target, subtick) : 1.4;
-        const age = view.tick + subtick - (burn.next - caster.tickRate);
-        const pulse = Math.exp(-Math.max(0, age) / 5);
-        const flames = (pool[used] ??= cluster());
-        used++;
-        for (const [i, mesh] of flames.entries()) {
-          const phase = (age / 20 + i / flames.length) % 1;
-          const a = i * 2.4 + age * 0.06;
-          const size = 0.55 + 0.5 * Math.sin(Math.PI * phase) + pulse * 0.6;
-          mesh.position.set(
-            center.x + 0.38 * Math.cos(a),
-            floor + 0.5 + phase * 0.6,
-            center.z + 0.38 * Math.sin(a),
+        const age = (view.tick + subtick - burn.started) / caster.tickRate;
+        const sample = sampleBurnFlames(caster.hero, age, reducedMotion);
+        if (!sample) continue;
+        const { ignition, ember } = sample;
+        embers.draw(
+          center.x,
+          floor + ember.height,
+          center.z,
+          ember.diameter,
+          ember.opacity,
+          raidLightMaterial(scene, ember.color, ember.pattern, ember.roughness),
+        );
+        if (ignition)
+          flashes.draw(
+            center.x,
+            floor + ember.height,
+            center.z,
+            ignition.width,
+            ignition.opacity,
+            raidLightMaterial(scene, ignition.color, ignition.pattern, ignition.roughness),
           );
-          mesh.scaling.set(size * 0.77, size * 1.1, 1);
-          mesh.rotation.z = 0.22 * Math.sin(a);
-          mesh.setEnabled(true);
-        }
+        for (const flame of sample.flames)
+          flames.draw(
+            center.x + flame.x,
+            floor + flame.y,
+            center.z + flame.z,
+            flame.width,
+            flame.opacity,
+            material,
+            { height: flame.height, rotation: flame.rotation },
+          );
       }
     }
-    for (let i = used; i < pool.length; i++) for (const mesh of pool[i]!) mesh.setEnabled(false);
+    flames.end();
+    embers.end();
+    flashes.end();
   };
 }

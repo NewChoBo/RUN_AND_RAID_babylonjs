@@ -77,6 +77,23 @@ export interface BurstLightStyle extends LightStyle {
   readonly rotation?: number;
 }
 
+export interface BurnFlameStyle {
+  readonly ignition: BurstLightStyle;
+  readonly ember: LightStyle & { readonly diameter: number; readonly height: number };
+  readonly tongues: {
+    readonly count: number;
+    readonly cycleSeconds: number;
+    readonly turnsPerSecond: number;
+    readonly radius: number;
+    readonly baseHeight: number;
+    readonly lift: number;
+    readonly width: readonly [number, number];
+    readonly height: readonly [number, number];
+    readonly tilt: number;
+    readonly opacity: number;
+  };
+}
+
 export type ChargeWindStyle = {
   coreColor: string;
   coreHeight: number;
@@ -203,6 +220,7 @@ export interface SkillFxProfile {
 }
 
 export interface HeroFxProfile {
+  readonly burn?: BurnFlameStyle;
   readonly tint?: string;
   readonly sprite?: string;
   readonly particles?: 'spiral' | 'vortex' | 'arrows' | 'heavy';

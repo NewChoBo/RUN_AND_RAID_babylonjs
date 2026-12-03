@@ -100,6 +100,7 @@ function sampleRunner(
     ...template,
     slot,
     team: 0,
+    hero: effect === CombatEffectKind.Burn ? 'flare' : template.hero,
     x,
     z,
     hp: 100,
@@ -128,7 +129,9 @@ function sampleRunner(
       ...(effect === CombatEffectKind.Frostbite &&
         activeTicks && { frostbiteUntil: new Map([[slot, tick + activeTicks]]) }),
       ...(effect === CombatEffectKind.Burn &&
-        activeTicks && { burns: [{ target: slot, next: tick + RAID_HZ - (age % RAID_HZ) }] }),
+        activeTicks && {
+          burns: [{ target: slot, started: tick - age, next: tick + RAID_HZ - (age % RAID_HZ) }],
+        }),
       ...(effect === CombatEffectKind.Poison && activeTicks && { poison: { target: slot } }),
     },
   };
@@ -201,7 +204,7 @@ export function createRaidTrainingGallery(scene: Scene) {
     still: boolean,
   ) {
     status(view, positions, subtick, 0, height, still);
-    ignite(view, subtick);
+    ignite(view, subtick, undefined, still);
     hit(view, subtick, 0, still);
     heal(view, positions, subtick, 0, height, still);
   }

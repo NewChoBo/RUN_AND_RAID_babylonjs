@@ -86,6 +86,15 @@ const currentEvidence: readonly {
     caption: '왼쪽 위부터 시전 3·8·16·23틱. 두 적은 1틱에 한 번씩 피해를 입었다.',
   },
   {
+    hero: 'flare',
+    title: '플레어 E 점화와 지속 피해',
+    file: 'babylon-flare-e-v89.webp',
+    alt: '플레어가 지정한 적에 붙는 섬광과 불꽃, 첫 피해와 발화 종료',
+    height: 644,
+    caption:
+      '왼쪽 위부터 시전 2틱, 지속 불꽃 18틱, 첫 피해 직후 31틱, 발화와 마지막 피격광이 끝난 138틱.',
+  },
+  {
     hero: 'hammer',
     title: '해머 R 착탄과 지면 충격',
     file: 'babylon-hammer-r-v86.webp',

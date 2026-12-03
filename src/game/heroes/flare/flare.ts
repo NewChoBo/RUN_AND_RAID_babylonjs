@@ -11,12 +11,15 @@ import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-
 class Ignition implements HeroEvents {
   readonly releaseSounds = { basic: 'fire', q: 'fire', w: 'fire', e: 'spark', r: 'fire' } as const;
   readonly view = {
-    burns: [] as { target: CombatTarget; next: number; remaining: number }[],
+    burns: [] as { target: CombatTarget; started: number; next: number; remaining: number }[],
     controlImmunityTicks: 0,
   };
   ignite(target: CombatTarget, tick: number) {
     const burns = this.view.burns.filter((b) => b.target !== target);
-    this.view.burns = [...burns, { target, next: tick + authoredCombatHz, remaining: 4 }];
+    this.view.burns = [
+      ...burns,
+      { target, started: tick, next: tick + authoredCombatHz, remaining: 4 },
+    ];
   }
   onOutgoingHit(_combat: HeroCombat, hit: Hit) {
     if (hit.skill !== undefined && hit.skill !== 2) {

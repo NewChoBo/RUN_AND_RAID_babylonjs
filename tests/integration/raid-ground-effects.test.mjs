@@ -1473,7 +1473,7 @@ test('an interrupted Longshot charge clears its wind without a release burst', (
   assert.equal(scene.getMeshByName('projectile release light'), null);
 });
 
-test('Ignite flames travel with the marked runner and clear on expiry', (t) => {
+test('Ignite marks one target, flashes separately from periodic damage, and clears on expiry', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine),
@@ -1483,17 +1483,45 @@ test('Ignite flames travel with the marked runner and clear on expiry', (t) => {
   const target = match.runners[2];
   target.x = match.runners[0].x;
   target.z = match.runners[0].z + 2;
+  assert.equal(match.skillRange(0, 2).range, 10);
   assert.ok(match.cast(0, 2, 2));
   draw(match, 0);
   const flames = scene.meshes.filter((m) => m.name === 'ignite flame');
+  const flash = scene.getMeshByName('ignite mark flash');
+  const ember = scene.getMeshByName('ignite ember');
   assert.equal(flames.length, 5);
+  assert.ok(flash.isEnabled());
+  assert.ok(ember.isEnabled());
+  assert.equal(flash.position.x, target.x);
+  assert.equal(flash.material.emissiveColor.toHexString(), '#FFF1AF');
+  assert.equal(scene.getMeshByName('skill contact burst'), null);
   target.x += 4;
   match.step();
   draw(match, 0);
   assert.ok(flames.every((m) => m.isEnabled() && Math.abs(m.position.x - target.x) < 0.4));
+  assert.equal(ember.position.x, flash.position.x);
+  while (match.tick < 29) match.step();
+  draw(match, 0);
+  assert.ok(!flash.isEnabled());
+  assert.equal(scene.getMeshByName('skill contact burst'), null);
+  match.step();
+  draw(match, 0);
+  const pulse = scene.getMeshByName('skill contact burst');
+  assert.ok(pulse.isEnabled());
+  assert.equal(pulse.material.emissiveColor.toHexString(), '#FFAD50');
+  draw(match, 0, [], 0, true);
+  assert.equal(flames.filter((m) => m.isEnabled()).length, 1);
+  assert.ok(pulse.isEnabled());
+  const hits = match.healthChanges.filter((hit) => hit.skill === 2);
+  assert.deepEqual(
+    hits.map(({ tick, target: slot }) => [tick, slot]),
+    [[30, 2]],
+  );
   while (match.tick < 120) match.step();
   draw(match, 0);
   assert.ok(flames.every((m) => !m.isEnabled()));
+  assert.ok(!ember.isEnabled());
+  assert.ok(pulse.isEnabled());
 });
 
 test('Fire Pillar warns at its full radius, then hits the current occupants once', (t) => {

@@ -69,7 +69,11 @@ export interface HeroView {
   readonly magneticFieldUntil?: number;
   readonly attackBoostUntil?: number;
   readonly airArrows?: readonly AirArrow[];
-  readonly burns?: readonly { readonly target: CombatTarget; readonly next: number }[];
+  readonly burns?: readonly {
+    readonly target: CombatTarget;
+    readonly started: number;
+    readonly next: number;
+  }[];
   readonly shieldMode?: boolean;
   readonly iceCrystals?: number;
   readonly iceBladesUntil?: number;

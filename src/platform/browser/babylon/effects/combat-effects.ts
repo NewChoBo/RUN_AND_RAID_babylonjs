@@ -584,7 +584,7 @@ export function createCombatEffects(
     drawTurrets(view, subtick, outfits, roadTick, reducedMotion, localTeam);
     drawAirArrows(view, subtick, roadTick, reducedMotion);
     drawSwiftDagger(view, subtick, roadTick);
-    drawIgnition(view, subtick, roadTick);
+    drawIgnition(view, subtick, roadTick, reducedMotion);
     drawHits(view, subtick, localTeam, reducedMotion, roadTick);
     let trapCount = 0;
     for (const { point, diameter, style } of visiblePlacedTrapLights(
