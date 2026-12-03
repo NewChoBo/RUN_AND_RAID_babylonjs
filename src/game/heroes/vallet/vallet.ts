@@ -3,11 +3,17 @@ import { chartStats } from '#content/combat/hero-stats.ts';
 import type { SkillCast } from '../../combat/skill-rule.ts';
 import type { Combatant, Skill } from '../../combat/combat-state.ts';
 import { shot } from '../archive-skills.ts';
-import type { HomingAttack } from '../../combat/attack-rule.ts';
+import type { DashPathAttack, HomingAttack } from '../../combat/attack-rule.ts';
 import { authoredCombatHz, secondsToTicks } from '../../session/tick-time.ts';
 import { startSkillCooldown } from '../../combat/skill-cooldowns.ts';
 
 const escapeDurationSeconds = 2;
+const scattershot = {
+  reach: 6,
+  recoilMetres: 2,
+  recoilSeconds: 0.2,
+  hit: { powerScale: 2 },
+} as const;
 const sniper = {
   reach: 20,
   pierceScale: 0.5,
@@ -106,7 +112,13 @@ class Vallet implements HeroEvents {
     if (this.view.escapeTicks && --this.view.escapeTicks === 0) this.land(c);
   }
 }
-const scatter = shot({ powerScale: 2 }, [-0.28, 0, 0.28], false, 6);
+const scatter = shot(scattershot.hit, [-0.28, 0, 0.28], false, scattershot.reach);
+const scatterRecoil: DashPathAttack = {
+  kind: 'dashPath',
+  halfWidth: 0.8,
+  maxHeightDifference: 0.8,
+  hit: scattershot.hit,
+};
 const snipe = shot(sniper.damage, [0], true, sniper.reach);
 const explosiveRound: HomingAttack = {
   kind: 'homing',
@@ -126,17 +138,19 @@ export const vallet = defineHero('vallet', {
     },
     {
       ...scatter,
+      attack: { ...scatter.attack, dashContact: scatterRecoil },
       apply(c: HeroCombat, cast: SkillCast<'direction'>) {
+        const ticks = secondsToTicks(scattershot.recoilSeconds, c.tickRate);
         c.dash(
           1,
           c.groundPointAfter(
             {
-              x: c.self.x - 2 * cast.direction.dx,
-              z: c.self.z - 2 * cast.direction.dz,
+              x: c.self.x - scattershot.recoilMetres * cast.direction.dx,
+              z: c.self.z - scattershot.recoilMetres * cast.direction.dz,
             },
-            -6,
+            -ticks,
           ),
-          6,
+          ticks,
         );
       },
     },

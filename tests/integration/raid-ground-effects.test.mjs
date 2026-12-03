@@ -8,6 +8,7 @@ import {
   raidGroundPointAfter,
   raidRespawnTicks,
   raidRoadTravel,
+  raidRunnerHeight,
 } from '../../src/game/raid/raid-match.ts';
 import { createRaidCounterVisual } from '../../src/platform/browser/babylon/raid/arena/raid-counter-visual.ts';
 import {
@@ -230,6 +231,64 @@ test('Vallet basic flashes at the shot origin and then hits on arrival', (t) => 
   for (let i = 0; i < 4 && shot.impactTick === null; i++) match.step(0);
   assert.equal(shot.impactTick, match.tick);
   assert.ok(match.healthChanges.some((hit) => hit.target === target.slot && hit.amount < 0));
+});
+
+test('Vallet W fires forward and deals the same damage once along the actual recoil path', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createCombatEffects(scene);
+  const { match } = new HeroPractice('vallet');
+  const [vallet, forward, rear, outside, airborne, ...other] = match.runners;
+  Object.assign(forward, { x: 0, z: vallet.z + 4.5 });
+  Object.assign(rear, { x: 0, z: vallet.z - 1.75 });
+  Object.assign(outside, { x: 1, z: rear.z });
+  Object.assign(airborne, { x: 0, z: rear.z, trainingDummy: false });
+  for (const runner of other) Object.assign(runner, { x: 12, z: 10 });
+  assert.ok(match.jump(airborne.slot));
+  for (let i = 0; i < 8; i++) match.step(-1);
+  assert.ok(raidRunnerHeight(airborne) > 0.8);
+  assert.ok(match.cast(0, 1, { dx: 0, dz: 1 }));
+  assert.equal(match.projectiles.length, 3);
+  assert.ok(match.projectiles.every((shot) => shot.dz > 0));
+  assert.ok(vallet.dash.to.z < vallet.z);
+  draw(match, 0);
+  const lights = () =>
+    scene.meshes.filter((m) => m.name === 'projectile release light' && m.isEnabled());
+  assert.equal(lights().length, 1);
+  assert.equal(lights()[0].material.emissiveColor.toHexString(), '#FFDB79');
+  assert.deepEqual(lights()[0].position.asArray(), [vallet.x, 1, vallet.z]);
+  assert.equal(match.healthChanges.length, 0);
+
+  for (let i = 0; i < 10; i++) match.step(-1);
+  draw(match, 0);
+  assert.equal(lights().length, 0);
+  const hits = match.healthChanges.filter((hit) => hit.from === 0 && hit.skill === 1);
+  assert.deepEqual(
+    hits.map(({ target, beforeDefense }) => [target, beforeDefense]),
+    [
+      [rear.slot, 20],
+      [forward.slot, 20],
+    ],
+  );
+  assert.ok(hits[0].tick >= 2 && hits[0].tick < hits[1].tick);
+});
+
+test('interrupting Vallet W stops the recoil collision but leaves its released pellets in flight', () => {
+  const { match } = new HeroPractice('vallet');
+  const [vallet, forward, rear, ...other] = match.runners;
+  Object.assign(forward, { x: 0, z: vallet.z + 4.5 });
+  Object.assign(rear, { x: 0, z: vallet.z - 1.75 });
+  for (const runner of other) Object.assign(runner, { x: 12, z: 10 });
+  assert.ok(match.cast(0, 1, { dx: 0, dz: 1 }));
+  match.step(-1);
+  vallet.stunned = 2;
+  for (let i = 0; i < 9; i++) match.step(-1);
+  assert.equal(vallet.dash, null);
+  assert.deepEqual(
+    match.healthChanges.filter((hit) => hit.from === 0).map((hit) => hit.target),
+    [forward.slot],
+  );
 });
 
 test('Vallet R attenuates piercing rounds and flashes only on the two magical bleed pulses', (t) => {

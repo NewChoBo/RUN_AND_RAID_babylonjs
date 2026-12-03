@@ -215,6 +215,15 @@ export const releaseLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
     width: [2.4, 3.15],
     rotation: Math.PI / 2,
   },
+  'vallet:w': {
+    color: '#ffdb79',
+    pattern: 'glint',
+    roughness: 0.5,
+    opacity: 0.92,
+    ticks: 4,
+    width: [1.4, 0.8],
+    rotation: -0.25,
+  },
 };
 
 export const periodicContactLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {

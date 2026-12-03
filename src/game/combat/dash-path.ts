@@ -19,7 +19,7 @@ export function strikeAlongDash(
   skill: Skill,
   attack: DashPathAttack,
   struck: CombatTarget[],
-  previous: readonly CombatPoint[],
+  previous: readonly (CombatPoint & { height: number })[],
   targets: readonly CombatTarget[],
   body?: SweptBody,
 ) {
@@ -45,6 +45,11 @@ export function strikeAlongDash(
       const length2 = dx * dx + dz * dz;
       const fraction = length2 ? Math.max(0, Math.min(1, -(x * dx + z * dz) / length2)) : 0;
       if (Math.hypot(x + dx * fraction, z + dz * fraction) > attack.halfWidth) continue;
+      if (attack.maxHeightDifference !== undefined && 'jumping' in target) {
+        const before = start.height - old.height;
+        const after = combat.height(caster) - combat.height(target);
+        if (Math.abs(before + (after - before) * fraction) > attack.maxHeightDifference) continue;
+      }
     }
     struck.push(id);
     combat.strike(id, attack.hit, skill);

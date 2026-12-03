@@ -61,6 +61,7 @@ export function attackWindupTicks(attack: AttackWindup, tickRate: number): numbe
 export interface ProjectileAttack extends AttackWindup {
   readonly kind: 'projectile';
   readonly splashRadius?: number;
+  readonly dashContact?: DashPathAttack;
   readonly flight: ProjectileProfile;
   readonly hit: HitRule;
 }
@@ -109,6 +110,7 @@ export interface DashStrike {
 export interface DashPathAttack {
   readonly kind: 'dashPath';
   readonly halfWidth: number;
+  readonly maxHeightDifference?: number;
   readonly hit: HitRule;
 }
 export type AreaTrigger = 'cast' | 'land' | 'spinPulse' | 'counter' | 'dashEnd';
@@ -146,6 +148,11 @@ export type SkillAttack =
   | HomingAttack
   | FieldAttack;
 export const noAttack: NonAttacking = { kind: 'none' };
+
+export function dashContactAttack(attack: SkillAttack) {
+  if (attack.kind === 'dashPath') return attack;
+  if (attack.kind === 'projectile') return attack.dashContact;
+}
 
 export function attackArea(attack: SkillAttack) {
   switch (attack.kind) {

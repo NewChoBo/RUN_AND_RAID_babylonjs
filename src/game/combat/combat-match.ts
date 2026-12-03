@@ -25,7 +25,13 @@ import { isDirectionalDash } from './skill-rule.ts';
 import { measureSkill } from './skill-range.ts';
 import { strikeAlongDash } from './dash-path.ts';
 import { areaRadius, areaTargets, inAttackLane } from './attack-area.ts';
-import { attackArea, attackWindupTicks, type HitRule, type AreaAttack } from './attack-rule.ts';
+import {
+  attackArea,
+  attackWindupTicks,
+  dashContactAttack,
+  type HitRule,
+  type AreaAttack,
+} from './attack-rule.ts';
 import { unitDirection, type ShotDirection } from './projectile-contact.ts';
 import { projectileTargets } from './projectile-targets.ts';
 import { Projectiles, type ProjectileLaunch } from './projectiles.ts';
@@ -810,7 +816,7 @@ export class CombatMatch {
       ('dashImpact' in rule && rule.dashImpact)
     )
       cue.motionImpact = 'pending';
-    const struck = attack.kind === 'dashPath' ? [] : undefined;
+    const struck = dashContactAttack(attack) ? [] : undefined;
     r.dash = {
       skill,
       facing,
@@ -1040,8 +1046,8 @@ export class CombatMatch {
       if (r.dash) {
         const dash = r.dash;
         if (dash.struck && previous) {
-          const attack = this.#skill(r.hero, dash.skill).attack;
-          if (attack.kind === 'dashPath')
+          const attack = dashContactAttack(this.#skill(r.hero, dash.skill).attack);
+          if (attack)
             strikeAlongDash(
               this.#contexts[r.slot]!,
               dash.skill,

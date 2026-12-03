@@ -184,12 +184,12 @@ export function createFlyingShots(
     }
     for (const cue of view.actions) {
       const trace = cue.flightTrace;
-      const release = trace && projectileReleaseLight(cue, now, reducedMotion);
+      const release = projectileReleaseLight(cue, now, reducedMotion);
       if (release)
         releaseLights.draw(
-          trace.from.x,
-          arrowHeight,
-          trace.from.z,
+          release.origin.x,
+          release.height,
+          release.origin.z,
           release.width,
           release.opacity,
           raidLightMaterial(scene, release.color, release.pattern, release.roughness),

@@ -42,9 +42,13 @@ export function linkEndpointLight(cue: CombatAction, age: number, reducedMotion:
 }
 
 export function projectileReleaseLight(cue: CombatAction, now: number, reducedMotion: boolean) {
-  if (!cue.flightTrace || !cue.skillId) return;
+  if (!cue.skillId) return;
   const style = releaseLightStyles[cue.skillId];
-  return style && sample(style, now - cue.flightTrace.tick, reducedMotion);
+  if (!style || (cue.cancelledAt !== undefined && cue.cancelledAt <= now)) return;
+  const trace = cue.flightTrace;
+  if (!trace && (cue.attackKind !== 'projectile' || cue.phase !== undefined)) return;
+  const light = sample(style, now - (trace?.tick ?? cue.releaseTick ?? cue.tick), reducedMotion);
+  return light && { ...light, origin: trace?.from ?? cue.from, height: cue.fromY };
 }
 
 export function basicReleaseLight(kit: HeroKit, age: number, reducedMotion: boolean) {
