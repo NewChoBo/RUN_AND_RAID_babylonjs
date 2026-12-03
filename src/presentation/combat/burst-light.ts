@@ -10,7 +10,7 @@ import type { CombatAction, HealthChange } from '#game/combat/combat-state.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import type { HeroId, HeroKit } from '#game/heroes/hero-id.ts';
 
-function sample(style: BurstLightStyle, age: number, reducedMotion: boolean) {
+export function sampleBurstLight(style: BurstLightStyle, age: number, reducedMotion: boolean) {
   if (age < 0 || age >= style.ticks) return;
   const t = age / style.ticks;
   const [start, end] = style.width;
@@ -33,12 +33,12 @@ export function contactLight(
   if (!source || typeof hit.skill !== 'number' || hit.amount >= 0) return;
   const styles = hit.impact === 'repeated' ? periodicContactLightStyles : contactLightStyles;
   const style = styles[`${source}:${skillKeys[hit.skill]}`];
-  return style && sample(style, age, reducedMotion);
+  return style && sampleBurstLight(style, age, reducedMotion);
 }
 
 export function linkEndpointLight(cue: CombatAction, age: number, reducedMotion: boolean) {
   const style = cue.skillId && linkEndpointStyles[cue.skillId];
-  return style && sample(style, age, reducedMotion);
+  return style && sampleBurstLight(style, age, reducedMotion);
 }
 
 export function projectileReleaseLight(cue: CombatAction, now: number, reducedMotion: boolean) {
@@ -47,11 +47,15 @@ export function projectileReleaseLight(cue: CombatAction, now: number, reducedMo
   if (!style || (cue.cancelledAt !== undefined && cue.cancelledAt <= now)) return;
   const trace = cue.flightTrace;
   if (!trace && (cue.attackKind !== 'projectile' || cue.phase !== undefined)) return;
-  const light = sample(style, now - (trace?.tick ?? cue.releaseTick ?? cue.tick), reducedMotion);
+  const light = sampleBurstLight(
+    style,
+    now - (trace?.tick ?? cue.releaseTick ?? cue.tick),
+    reducedMotion,
+  );
   return light && { ...light, origin: trace?.from ?? cue.from, height: cue.fromY };
 }
 
 export function basicReleaseLight(kit: HeroKit, age: number, reducedMotion: boolean) {
   const style = basicReleaseLightStyles[kit];
-  return style && sample(style, age, reducedMotion);
+  return style && sampleBurstLight(style, age, reducedMotion);
 }

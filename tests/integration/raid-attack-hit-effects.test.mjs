@@ -6,7 +6,40 @@ import { RaidMatch, RAID_HZ } from '../../src/game/raid/raid-match.ts';
 import { createRaidHitEffects } from '../../src/platform/browser/babylon/effects/hit-effects.ts';
 import { createFlameMaterial } from '../../src/platform/browser/babylon/effects/ignition.ts';
 import { createLightMaskPixels } from '#presentation/combat/light-mask.ts';
-import { raidLightMaterial } from '../../src/platform/browser/babylon/effects/light-sprite.ts';
+import { sampleBurstLight } from '#presentation/combat/burst-light.ts';
+import {
+  createEditableRaidLight,
+  raidLightMaterial,
+} from '../../src/platform/browser/babylon/effects/light-sprite.ts';
+
+test('the FX lab samples the game burst envelope and can recolor it without caching every edit', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const style = {
+    color: '#ffaa88',
+    pattern: 'glint',
+    opacity: 0.8,
+    roughness: 0.5,
+    ticks: 8,
+    width: [1, 3],
+  };
+  const sample = sampleBurstLight(style, 4, false);
+  assert.equal(sample.width, 2);
+  assert.equal(sample.opacity, 0.4);
+  assert.equal(sampleBurstLight(style, 8, false), undefined);
+
+  const cached = raidLightMaterial(scene, style.color, style.pattern, style.roughness);
+  const editable = createEditableRaidLight(scene);
+  editable.update(style);
+  const materials = scene.materials.length;
+  assert.equal(editable.material.diffuseTexture, cached.diffuseTexture);
+  assert.equal(editable.material.alphaMode, cached.alphaMode);
+  editable.update({ ...style, color: '#44aaff' });
+  assert.equal(editable.material.emissiveColor.toHexString(), '#44AAFF');
+  assert.equal(cached.emissiveColor.toHexString(), '#FFAA88');
+  assert.equal(scene.materials.length, materials);
+});
 
 test('roughness bakes a shared irregular mask for heavy physical hits', (t) => {
   const smooth = createLightMaskPixels('glint', 0);

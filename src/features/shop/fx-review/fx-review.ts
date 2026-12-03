@@ -21,6 +21,7 @@ import {
 } from './fx-evidence.ts';
 import { renderAimAudit, renderBasicEvidence } from './fx-audit-panel.ts';
 import { renderFxMeasurements } from './fx-measurements-panel.ts';
+import { mountFxLab } from './fx-lab.ts';
 import './fx-review.css';
 
 type Subject = Hero | 'wagon';
@@ -131,7 +132,9 @@ export function mountFxReview(panel: HTMLElement) {
   let subject: Subject = ORIGINAL_HERO_IDS[0];
   let revision = 0;
   let testDistance = 3;
+  const lab = mountFxLab(shell);
   actions.append(
+    uiButton('FX 실험장', { variant: 'compact', action: () => void lab.open() }),
     uiButton('다시 재생', {
       variant: 'compact',
       action: () => {
@@ -461,6 +464,7 @@ export function mountFxReview(panel: HTMLElement) {
   render();
   return () => {
     stopAudio();
+    lab.close();
     dialog.close();
   };
 }
