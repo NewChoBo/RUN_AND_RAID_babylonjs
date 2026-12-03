@@ -12,8 +12,13 @@ import {
   type Scene,
 } from 'three';
 import type { CombatAim, CombatPoint } from '#game/combat/combat-state.ts';
-import { combatLeapHeight } from '#game/combat/combatant-height.ts';
-import { aimFlight, aimGuideStyle } from '#presentation/combat/aim-guide.ts';
+import {
+  aimFlight,
+  aimGuideStyle,
+  aimLeapProfile,
+  aimSectorSegments,
+  sampleAimSector,
+} from '#presentation/combat/aim-guide.ts';
 
 function guideLine(scene: Scene, vertices: number) {
   const buffer = new BufferAttribute(new Float32Array(3 * vertices), 3);
@@ -51,8 +56,8 @@ export function createAimGuide(scene: Scene, signal: AbortSignal) {
   const impact = makeDisc(ring, 0.9);
   const arrival = makeDisc(ring, 0.9);
   const field = makeDisc(new CircleGeometry(1, 48).rotateX(-Math.PI / 2), 0.18);
-  const arc = guideLine(scene, 25);
-  const outline = guideLine(scene, 35);
+  const arc = guideLine(scene, aimLeapProfile.length);
+  const outline = guideLine(scene, aimSectorSegments + 3);
   const lanes = new Mesh(
     new BufferGeometry(),
     new MeshBasicMaterial({
@@ -62,7 +67,10 @@ export function createAimGuide(scene: Scene, signal: AbortSignal) {
       side: DoubleSide,
     }),
   );
-  lanes.geometry.setAttribute('position', new BufferAttribute(new Float32Array(32 * 9), 3));
+  lanes.geometry.setAttribute(
+    'position',
+    new BufferAttribute(new Float32Array(aimSectorSegments * 9), 3),
+  );
   lanes.frustumCulled = false;
   lanes.visible = false;
   scene.add(lanes);
@@ -101,12 +109,12 @@ export function createAimGuide(scene: Scene, signal: AbortSignal) {
     const { origin } = aim;
     const landing = style.landing;
     if (landing)
-      arc.draw(style.color, 25, (i) => {
-        const t = i / 24;
+      arc.draw(style.color, aimLeapProfile.length, (i) => {
+        const { fraction, height } = aimLeapProfile[i]!;
         return [
-          threeX(origin.x + (landing.x - origin.x) * t),
-          0.12 + combatLeapHeight(t),
-          origin.z + (landing.z - origin.z) * t,
+          threeX(origin.x + (landing.x - origin.x) * fraction),
+          0.12 + height,
+          origin.z + (landing.z - origin.z) * fraction,
         ];
       });
     const flight = aimFlight(aim);
@@ -118,12 +126,10 @@ export function createAimGuide(scene: Scene, signal: AbortSignal) {
     ];
     const start = point(0, 0);
     if (flight.sector) {
-      const left = Math.min(...flight.angles);
-      const right = Math.max(...flight.angles);
-      const rim = Array.from({ length: 33 }, (_, i) => point(left + ((right - left) * i) / 32));
-      outline.draw(style.color, 35, (i) => rim[i - 1] ?? start);
+      const rim = sampleAimSector(flight.angles, point);
+      outline.draw(style.color, rim.length + 2, (i) => rim[i - 1] ?? start);
       const buffer = lanes.geometry.getAttribute('position');
-      for (let i = 0; i < 32; i++) {
+      for (let i = 0; i < rim.length - 1; i++) {
         buffer.setXYZ(i * 3, ...start);
         buffer.setXYZ(i * 3 + 1, ...rim[i]!);
         buffer.setXYZ(i * 3 + 2, ...rim[i + 1]!);

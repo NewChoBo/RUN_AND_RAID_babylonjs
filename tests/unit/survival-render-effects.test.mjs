@@ -3,8 +3,10 @@ import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import test from 'node:test';
 import { PerspectiveCamera, Scene } from 'three';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { combatLeapHeight } from '#game/combat/combatant-height.ts';
 import { hammerTuning } from '#game/heroes/hammer/tuning.ts';
 import { scatter } from '#game/heroes/longshot/tuning.ts';
+import { createAimGuide } from '../../src/platform/browser/three/combat/aim-guide.ts';
 import { createCombatEffects } from '../../src/platform/browser/three/combat/effects.ts';
 import { aimFlight, aimGuideStyle } from '#presentation/combat/aim-guide.ts';
 
@@ -58,4 +60,52 @@ test('the shared aim guide keeps Longshot projectile spread and Hammer landing r
   const leap = hammer.previewSkill(1, { x: 0, z: 4 });
   assert.equal(aimGuideStyle(leap).footprint.radius, hammerTuning.w.radiusMetres);
   assert.deepEqual(aimGuideStyle(leap).landing, leap.landingImpact);
+});
+
+test('Three draws the Hammer leap from the origin to the simulated landing point', (t) => {
+  const scene = new Scene();
+  const controller = new AbortController();
+  t.after(() => controller.abort());
+  const draw = createAimGuide(scene, controller.signal);
+  const aim = new HeroPractice('hammer').previewSkill(1, { x: 3, z: 4 });
+  draw(aim);
+  const arc = scene.children.find((node) => node.isLine && node.visible);
+  assert.ok(arc);
+  assert.equal(arc.geometry.drawRange.count, 25);
+  const vertices = arc.geometry.getAttribute('position');
+  const { origin, landingImpact: end } = aim;
+  for (const index of [0, 12, 24]) {
+    const fraction = index / 24;
+    assert.ok(Math.abs(vertices.getX(index) + origin.x + (end.x - origin.x) * fraction) < 1e-6);
+    assert.ok(Math.abs(vertices.getY(index) - 0.12 - combatLeapHeight(fraction)) < 1e-6);
+    assert.ok(Math.abs(vertices.getZ(index) - origin.z - (end.z - origin.z) * fraction) < 1e-6);
+  }
+  draw(null);
+  assert.equal(arc.visible, false);
+});
+
+test('Three fills the Longshot sector out to the first and last projectile angles', (t) => {
+  const scene = new Scene();
+  const controller = new AbortController();
+  t.after(() => controller.abort());
+  const draw = createAimGuide(scene, controller.signal);
+  const aim = new HeroPractice('longshot').previewSkill(0, { x: 3, z: 4 });
+  draw(aim);
+  const sector = scene.children.find((node) => node.isMesh && node.visible);
+  assert.ok(sector);
+  const outline = scene.children.find((node) => node.isLine && node.visible);
+  assert.ok(outline);
+  assert.equal(outline.geometry.drawRange.count, 35);
+  const vertices = sector.geometry.getAttribute('position');
+  assert.equal(vertices.count, 32 * 3);
+  const yaw = Math.atan2(aim.point.x - aim.origin.x, aim.point.z - aim.origin.z);
+  for (const [index, angle] of [
+    [1, scatter.angles[0]],
+    [vertices.count - 1, scatter.angles.at(-1)],
+  ]) {
+    const x = aim.origin.x + Math.sin(yaw + angle) * aim.range;
+    const z = aim.origin.z + Math.cos(yaw + angle) * aim.range;
+    assert.ok(Math.abs(vertices.getX(index) + x) < 1e-6);
+    assert.ok(Math.abs(vertices.getZ(index) - z) < 1e-6);
+  }
 });

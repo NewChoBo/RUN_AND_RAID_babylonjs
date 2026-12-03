@@ -1,4 +1,23 @@
-﻿import type { CombatAim } from '#game/combat/combat-state.ts';
+﻿import { combatLeapHeight } from '#game/combat/combatant-height.ts';
+import type { CombatAim } from '#game/combat/combat-state.ts';
+
+const leapSegments = 24;
+export const aimLeapProfile: readonly Readonly<{ fraction: number; height: number }>[] = Array.from(
+  { length: leapSegments + 1 },
+  (_, index) => {
+    const fraction = index / leapSegments;
+    return { fraction, height: combatLeapHeight(fraction) };
+  },
+);
+
+export const aimSectorSegments = 32;
+export function sampleAimSector<T>(angles: readonly number[], pointAt: (angle: number) => T): T[] {
+  const start = Math.min(...angles);
+  const end = Math.max(...angles);
+  return Array.from({ length: aimSectorSegments + 1 }, (_, index) =>
+    pointAt(start + ((end - start) * index) / aimSectorSegments),
+  );
+}
 
 export function aimGuideStyle(aim: CombatAim) {
   const { kind, status, point, range, radius, origin } = aim;

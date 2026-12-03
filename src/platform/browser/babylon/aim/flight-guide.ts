@@ -9,7 +9,7 @@ import {
 } from '@babylonjs/core';
 import type { CombatAim } from '#game/combat/combat-state.ts';
 
-import { aimFlight } from '#presentation/combat/aim-guide.ts';
+import { aimFlight, sampleAimSector } from '#presentation/combat/aim-guide.ts';
 
 export function createFlightGuide(scene: Scene, ink: StandardMaterial) {
   const root = new TransformNode('skill flight direction', scene);
@@ -49,12 +49,10 @@ export function createFlightGuide(scene: Scene, ink: StandardMaterial) {
   function showSector(angles: readonly number[]) {
     if (angles !== lastAngles) {
       sector?.dispose(false);
-      const start = Math.min(...angles),
-        end = Math.max(...angles);
-      const rim = Array.from({ length: 33 }, (_, i) => {
-        const a = start + ((end - start) * i) / 32;
-        return new Vector3(Math.sin(a), 0, Math.cos(a));
-      });
+      const rim = sampleAimSector(
+        angles,
+        (angle) => new Vector3(Math.sin(angle), 0, Math.cos(angle)),
+      );
       sector = new Mesh('skill volley sector', scene);
       const shape = new VertexData();
       shape.positions = [0, 0, 0, ...rim.flatMap((p) => p.asArray())];
