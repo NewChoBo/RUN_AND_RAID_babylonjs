@@ -910,6 +910,8 @@ test('Longshot lands separate arrows up close, slows with W and can still be hit
       6 * raidChampionDamage(rival.hero, 'physical', 4),
   );
   assert.ok(match.cast(0, 1, { x: rival.x, z: rival.z }));
+  advance(match, 14);
+  assert.equal(rival.slowed, 0);
   match.step();
   assert.ok(rival.slowed > 0);
   assert.ok(match.move(0, -1, 0));

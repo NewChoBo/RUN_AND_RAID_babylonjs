@@ -92,13 +92,14 @@ export function resolveSkill(
     status = 'needTarget';
   else if (kind === 'ward' && (typeof target !== 'number' || !combat.canShield(target, range)))
     status = 'needTarget';
-  // Counts describe immediate hits only. Travel, landings and future pulses resolve on their own ticks.
+  // Only immediate attacks reuse the preview's targets on cast.
   const immediate =
     (attack.kind === 'field' && !!attack.hit && !attack.hitDelayTicks) ||
     (attack.kind === 'area' &&
       (attack.on === 'cast' || (attack.on === 'dashEnd' && !!combat.self.dash)));
+  const fieldOccupants = attack.kind === 'field' && attack.pulse?.effect.kind === 'damageEnemies';
   const enemies =
-    immediate && area && point && radius > 0 && status === 'ready'
+    (immediate || fieldOccupants) && area && point && radius > 0 && status === 'ready'
       ? areaTargets(combat, area, point, radius)
       : undefined;
   const end =
@@ -116,7 +117,7 @@ export function resolveSkill(
           direction: direction ?? undefined,
           point: end ?? point,
           radius,
-          enemies: enemies ?? [],
+          enemies: immediate ? (enemies ?? []) : [],
         }
       : null;
   if (resolved && kind === 'target' && rule.movement) {

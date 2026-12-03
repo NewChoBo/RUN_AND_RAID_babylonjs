@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
-import { HEROES, RaidMatch } from '../../src/game/raid/raid-match.ts';
+import { HEROES, RaidMatch, raidRoadTravel } from '../../src/game/raid/raid-match.ts';
 import { distance } from '../../src/game/raid/raid-rules.ts';
 import { inRaidSight } from '../../src/game/raid/movement/raid-sight.ts';
 import { WAGON_BODY, wagonCenter, wagonContact } from '../../src/game/raid/arena/wagon.ts';
@@ -27,7 +27,7 @@ test('a frontal slash and a basic reach the wagon flank when its nearest corner 
   match.step();
   const basic = match.actions.find((action) => action.skill === 'basic');
   while (match.tick < basic.releaseTick) match.step();
-  assert.equal(match.damage[0], HEROES.rildin.power + HEROES.rildin.basicAttack);
+  assert.equal(match.damage[0], Math.round(HEROES.rildin.power / 2) + HEROES.rildin.basicAttack);
   assert.equal(basic.to.x, closest.x);
   assert.ok(basic.to.z > closest.z);
 });
@@ -42,9 +42,14 @@ test('a ground cast can clip the body, while a just-clear circle misses it', () 
   assert.ok(distance(center, near) > radius);
   assert.equal(match.previewSkill(0, 1, { ...near, x: near.x - 0.02 }).count, 0);
   assert.equal(match.previewSkill(0, 1, near).count, 1);
-  assert.ok(match.cast(0, 1, near));
+  // The selected road patch advances during the first half-second of rain.
+  const windup = match.tickRate / 2;
+  const lead = raidRoadTravel(windup);
+  assert.ok(match.cast(0, 1, { ...near, z: near.z + lead }));
+  for (let tick = 1; tick < windup; tick++) match.step();
+  assert.equal(runner.wagonDamage, 0);
   match.step();
-  assert.ok(runner.wagonDamage > 0);
+  assert.equal(runner.wagonDamage, HEROES.longshot.power);
 });
 
 test('a sliver of wagon side on screen permits a basic only inside the visible arc and reach', () => {
