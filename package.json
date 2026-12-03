@@ -6,7 +6,8 @@
   "imports": {
     "#game/*": "./src/game/*",
     "#content/*": "./src/content/*",
-    "#presentation/*": "./src/presentation/*"
+    "#presentation/*": "./src/presentation/*",
+    "#engine-interface/*": "./src/engine-interface/*"
   },
   "engines": {
     "node": ">=22.12"

@@ -8,7 +8,6 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
-  PerspectiveCamera,
   PlaneGeometry,
   RingGeometry,
   Scene,
@@ -33,10 +32,7 @@ import {
 } from '#content/survivors/field-assets.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
 import { groundAimInRange } from '#presentation/combat/ground-aim.ts';
-import {
-  survivalCameraFov,
-  survivalCameraOffset,
-} from '#presentation/survivors/survival-camera.ts';
+import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 import { createSurvivalPlayerPresentation } from '#presentation/survivors/survival-player-presentation.ts';
 import { loadActorModel } from '../actors/actor-model.ts';
 import {
@@ -48,14 +44,8 @@ import {
 } from '../game-coordinates.ts';
 import { slimeMotion } from '#presentation/actors/slime-motion.ts';
 import { createRenderRuntime } from '../rendering/renderer.ts';
+import { createSceneCamera } from '../rendering/scene-camera.ts';
 import type { SurvivalView, SurvivalViewSource } from '../../rendering/survival-view.ts';
-
-// Mirror the simulation's X axis into Three.js so both web views use the same camera bearing.
-const cameraOffset = new Vector3(
-  threeX(survivalCameraOffset.x),
-  survivalCameraOffset.y,
-  survivalCameraOffset.z,
-);
 
 export async function createSurvivalView(
   canvas: HTMLCanvasElement,
@@ -77,7 +67,7 @@ export async function createSurvivalView(
   signal.throwIfAborted();
   const scene = new Scene();
   scene.background = new Color('#222e26');
-  const camera = new PerspectiveCamera((survivalCameraFov * 180) / Math.PI, 1, 0.2, 100);
+  const { camera, setPose } = createSceneCamera(survivalCameraLens);
   addSurvivalTerrain(scene, groundTexture, signal);
   const targetGeometries = [
     new CylinderGeometry(0.09, 0.09, 1.4),
@@ -251,9 +241,7 @@ export async function createSurvivalView(
           tell.material.opacity = 0.42 + (pose?.charge ?? 0) * 0.58;
         }
       }
-      const target = positionBuffer.set(threeX(position.x), heroModel.height * 0.42, position.z);
-      camera.position.copy(target).add(cameraOffset);
-      camera.lookAt(target);
+      setPose(survivalCameraPose(position, heroModel.height));
       drawEffects(
         view,
         subtick,

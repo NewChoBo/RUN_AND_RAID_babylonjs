@@ -1,4 +1,4 @@
-import { Box3, PerspectiveCamera, Scene, Vector3 } from 'three';
+import { Box3, Scene, Vector3 } from 'three';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import type { RaidTarget } from '#game/raid/raid-view.ts';
 import { WAGON_BODY } from '#game/raid/arena/wagon.ts';
@@ -18,6 +18,7 @@ import { createAimGuide } from '../combat/aim-guide.ts';
 import { createCombatEffects } from '../combat/effects.ts';
 import { createGameViewport, gameGroundPoint, gameVector, threeX } from '../game-coordinates.ts';
 import { createRenderRuntime } from '../rendering/renderer.ts';
+import { createSceneCamera } from '../rendering/scene-camera.ts';
 import { createRaidArena } from './arena.ts';
 import { createRaidRunnerView } from './runner-view.ts';
 
@@ -50,12 +51,7 @@ export async function openRaidCourse(
   }
 
   function createCourse(): RaidCourse {
-    const camera = new PerspectiveCamera(
-      (RAID_CAMERA.fov * 180) / Math.PI,
-      1,
-      RAID_CAMERA.near,
-      RAID_CAMERA.far,
-    );
+    const { camera, setPose } = createSceneCamera(RAID_CAMERA);
     const paintArena = createRaidArena(scene, signal);
     const paintAim = createAimGuide(scene, signal);
     const paintEffects = createCombatEffects(scene, signal, raidEffectSpace.homing);
@@ -127,9 +123,7 @@ export async function openRaidCourse(
         );
       }
       for (let i = view.runners.length; i < actors.length; i++) actors[i]?.view.hide();
-      camera.position.set(threeX(pose.eye.x), pose.eye.y, pose.eye.z);
-      camera.lookAt(threeX(pose.look.x), pose.look.y, pose.look.z);
-      camera.updateMatrixWorld();
+      setPose(pose);
       paintArena(frame);
       paintEffects(
         view,

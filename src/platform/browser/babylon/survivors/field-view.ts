@@ -1,7 +1,6 @@
 import {
   Color3,
   Color4,
-  FreeCamera,
   LoadAssetContainerAsync,
   Matrix,
   MeshBuilder,
@@ -41,22 +40,15 @@ import { heroModelSource } from '../../assets/hero-model-source.ts';
 import { applyCharacterFinishes } from '../actors/character-finishes.ts';
 import { placeSourceModel } from '../actors/source-model-size.ts';
 import { createRenderRuntime } from '../rendering/renderer.ts';
+import { createSceneCamera } from '../rendering/scene-camera.ts';
 import { createBattleGraphics } from '../rendering/battle-graphics.ts';
 import { createContactShadow } from '../rendering/contact-shadow.ts';
 import { createViewportProjection } from '../rendering/viewport-projection.ts';
 import { createSlimeView } from './slime-view.ts';
-import {
-  survivalCameraFov,
-  survivalCameraOffset,
-} from '#presentation/survivors/survival-camera.ts';
+import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 import type { ScreenPoint } from '../../rendering/screen-point.ts';
 import type { SurvivalView, SurvivalViewSource } from '../../rendering/survival-view.ts';
 
-const cameraOffset = new Vector3(
-  survivalCameraOffset.x,
-  survivalCameraOffset.y,
-  survivalCameraOffset.z,
-);
 const targetCenter = 1.3;
 const targetDiameter = 1.25;
 
@@ -126,12 +118,13 @@ export async function createSurvivalView(
     scene.preventDefaultOnPointerDown = false;
     scene.skipPointerMovePicking = scene.skipPointerDownPicking = scene.skipPointerUpPicking = true;
     scene.clearColor = new Color4(0.13, 0.18, 0.15, 1);
-    const camera = new FreeCamera('field camera', cameraOffset.clone(), scene);
+    const { camera, setPose } = createSceneCamera(
+      scene,
+      'field camera',
+      survivalCameraLens,
+      survivalCameraPose({ x: 0, z: 0 }, 0).eye,
+    );
     const project = createViewportProjection(scene, camera);
-    camera.fov = survivalCameraFov;
-    camera.minZ = 0.2;
-    camera.maxZ = 100;
-    const target = Vector3.Zero();
     const halfField = SURVIVAL_FIELD_SIZE / 2;
     const shadows = createBattleGraphics(scene, camera, canvas, SURVIVAL_FIELD_LIGHTING, {
       ...SURVIVAL_FIELD_LIGHTING.shadow,
@@ -306,9 +299,7 @@ export async function createSurvivalView(
         position,
         ...combatView.runners.slice(1),
       ]);
-      target.set(position.x, size.y * rig.scaling.y * 0.42, position.z);
-      target.addToRef(cameraOffset, camera.position);
-      camera.setTarget(target);
+      setPose(survivalCameraPose(position, playerHeadHeight));
       scene.render();
     }
     return {

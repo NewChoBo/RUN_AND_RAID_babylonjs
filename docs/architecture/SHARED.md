@@ -38,7 +38,7 @@
 | [Bevy](https://github.com/bevyengine/bevy/blob/main/examples/ecs/extraction.rs)         | 게임 월드에서 필요한 컴포넌트만 추출해 렌더 월드에 넘기고 별도 스케줄에서 그린다.         | 어댑터에는 월드 상태에서 계산한 위치·방향·모션과 이벤트를 넘긴다.                                |
 | [MonoGame](https://docs.monogame.net/articles/getting_to_know/whatis/game_loop/)        | 게임 호스트가 고정 간격 `Update`와 화면 `Draw` 시점을 관리한다.                           | 시뮬레이션 틱과 화면 프레임을 개별적으로 진행한다. 리플레이는 시뮬레이션 틱을 기준으로 검증한다. |
 
-`ts-gameengine-standard` 후보는 값 타입, 틱·입력 계약, 프레임 데이터, 렌더 호출처럼 서로 다른 호스트에서 재사용이 검증된 경계부터 추린다. 브라우저 캔버스와 SDK 객체는 어댑터에 둔다. 새 모드를 붙일 때 기존 런타임을 재사용하는지, 두 렌더러와 헤드리스에서 같은 입력의 위치·공격·결과가 일치하는지 확인한다. [브라우저 런타임 계약](../../src/platform/browser/rendering/render-runtime.ts) · [생존전 플레이어 프레임](../../src/presentation/survivors/survival-player-presentation.ts)
+`ts-gameengine-interface` 후보 계약은 `src/engine-interface/`에 둔다. 공용 코드는 게임 좌표의 카메라 자세를 계산하고, 어댑터는 받은 값을 SDK에 적용한다. 브라우저 캔버스와 SDK 객체는 어댑터 범위에서 사용한다. 새 모드가 기존 런타임을 재사용하는지, 어댑터를 교체해도 같은 입력에서 위치·공격·결과가 일치하는지 확인한다. [카메라 계약](../../src/engine-interface/camera.ts) · [렌더 루프 계약](../../src/engine-interface/render-runtime.ts)
 
 첫 구현에서 필요한 세션 호출은 아래 다섯 가지다. 이름과 타입은 구현 전 검토 대상으로 둔다.
 

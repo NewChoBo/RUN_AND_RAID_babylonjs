@@ -102,7 +102,12 @@
       }
     },
     {
-      "files": ["src/game/**/*.ts", "src/presentation/**/*.ts", "src/shared/**/*.ts"],
+      "files": [
+        "src/engine-interface/**/*.ts",
+        "src/game/**/*.ts",
+        "src/presentation/**/*.ts",
+        "src/shared/**/*.ts"
+      ],
       "rules": {
         "import/no-nodejs-modules": "error",
         "no-restricted-globals": [

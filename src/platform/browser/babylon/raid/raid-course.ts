@@ -1,12 +1,4 @@
-import {
-  Color3,
-  Color4,
-  FreeCamera,
-  MeshBuilder,
-  Scene,
-  Vector3,
-  type AbstractEngine,
-} from '@babylonjs/core';
+import { Color3, Color4, MeshBuilder, Scene, Vector3, type AbstractEngine } from '@babylonjs/core';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { RAID_COURSE_LIGHTING } from '#content/raid/arena/course-lighting.ts';
 import {
@@ -24,6 +16,7 @@ import { createRaidTeamPings } from './arena/raid-team-pings.ts';
 import { createRunnerBearings } from './actors/raid-runner-bearings.ts';
 import { HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
 import { createRenderRuntime } from '../rendering/renderer.ts';
+import { createSceneCamera } from '../rendering/scene-camera.ts';
 import { createViewportProjection } from '../rendering/viewport-projection.ts';
 import { createBattleGraphics } from '../rendering/battle-graphics.ts';
 import { raidSunShadowProfile } from './arena/raid-shadow-profile.ts';
@@ -90,10 +83,11 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   const lighting = RAID_COURSE_LIGHTING;
   scene.fogMode = Scene.FOGMODE_LINEAR;
   scene.fogColor = new Color3(...lighting.fog.color);
-  const camera = new FreeCamera('chase camera', new Vector3(0, 6.7, -12), scene);
-  camera.fov = RAID_CAMERA.fov;
-  camera.minZ = RAID_CAMERA.near;
-  camera.maxZ = RAID_CAMERA.far;
+  const { camera, setPose } = createSceneCamera(scene, 'chase camera', RAID_CAMERA, {
+    x: 0,
+    y: 6.7,
+    z: -12,
+  });
   const shadows = createBattleGraphics(
     scene,
     camera,
@@ -142,7 +136,6 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   basicRange.isPickable = false;
   const drawAim = createAimGuide(scene);
   await scene.whenReadyAsync();
-  const look = new Vector3();
   const project = createViewportProjection(scene, camera);
   let displayedView: RaidView | undefined;
   let practiceDummy: ReturnType<typeof createRaidTrainingDummy> | undefined;
@@ -281,9 +274,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     drawCounter(hazard, subtick, endingTicks === undefined ? subtick : 0, reducedMotion);
     scene.fogStart = lighting.fog.startMetres + fogOffset;
     scene.fogEnd = lighting.fog.endMetres + fogOffset;
-    camera.position.copyFromFloats(pose.eye.x, pose.eye.y, pose.eye.z);
-    look.set(pose.look.x, pose.look.y, pose.look.z);
-    camera.setTarget(look);
+    setPose(pose);
     scene.render();
   }
   type ScreenPoint = Pick<PointerEvent, 'clientX' | 'clientY'>;

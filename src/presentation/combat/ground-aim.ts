@@ -1,5 +1,5 @@
 import type { CombatPoint } from '#game/combat/combat-state.ts';
-import type { Vec3 } from '../../shared/vec3.ts';
+import type { Vec3 } from '#engine-interface/vec3.ts';
 
 export function pointOnAimPlane(
   origin: Vec3,

@@ -1,6 +1,6 @@
 import { Raycaster, Vector2, Vector3, type Camera } from 'three';
 import type { ScreenPoint } from '../rendering/screen-point.ts';
-import type { Vec3 } from '../../../shared/vec3.ts';
+import type { Vec3 } from '#engine-interface/vec3.ts';
 
 // Keep up and forward unchanged when reflecting the game's left-handed space into Three.
 export const threeX = (x: number) => -x;
