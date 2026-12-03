@@ -4,6 +4,28 @@ export const flareFx = {
   tint: '#ff7544',
   sprite: 'scorch_01',
   particles: 'vortex',
+  basic: {
+    projectileColor: '#fff0be',
+    projectileSize: { x: 0.14, y: 0.14, z: 0.48 },
+    flightLight: { color: '#ffda89', pattern: 'halo', width: 0.72, opacity: 0.74 },
+    flightWake: {
+      color: '#ffc468',
+      pattern: 'halo',
+      length: 1.3,
+      width: 0.47,
+      opacity: 0.74,
+      segments: 5,
+    },
+    contactLight: {
+      contactOnly: true,
+      offsetTowardSource: 0.54,
+      color: '#ffbb57',
+      pattern: 'glint',
+      ticks: 6,
+      width: [0.62, 1.03],
+      opacity: 0.86,
+    },
+  },
   burn: {
     ignition: {
       color: '#fff1af',

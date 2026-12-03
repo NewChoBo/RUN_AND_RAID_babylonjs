@@ -68,6 +68,16 @@ export type FxAreaCase = (typeof fxAreaCases)[number];
 
 export const fxBasicEvidence = [
   {
+    hero: 'flare',
+    id: 'flare-basic',
+    video: null,
+    sourceUrl: 'https://m.blog.naver.com/skyj0814123/220151973852',
+    start: 69.3,
+    label: '황백색 단발 · 표적 보류',
+    note: 'Q가 재사용 대기 중일 때 황백색 탄과 잔상이 보입니다. 전방 접촉광의 대상과 최대 사거리는 확인하지 못했습니다.',
+    revivalFile: 'babylon-flare-basic-v89.webp',
+  },
+  {
     hero: 'longshot',
     id: 'longshot-basic',
     video: 'RcAu-_BsHQM',

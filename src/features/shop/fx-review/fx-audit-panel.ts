@@ -132,19 +132,29 @@ export function renderBasicEvidence(rows: HTMLElement, hero: Hero) {
     const grid = element('div', details);
     grid.className = 'fx-review-pair fx-review-basic-pair';
     const figure = element('figure', grid);
-    evidenceFrame(figure, {
-      url: assetRoot + 'original-basic/' + sample.id + '.gif',
-      alt: sample.label,
-      error: '평타 증적을 가져오지 못했습니다.',
-    });
+    if (sample.video)
+      evidenceFrame(figure, {
+        url: assetRoot + 'original-basic/' + sample.id + '.gif',
+        alt: sample.label,
+        error: '평타 증적을 가져오지 못했습니다.',
+      });
     const caption = element('figcaption', figure);
     element('strong', caption, `원작 · ${sample.label}`);
     element('span', caption, sample.note);
     originalLink(caption, sample);
     const revival = element('figure', grid);
-    const target = hero === 'longshot' || hero === 'jade' ? '마차' : '플레어';
+    const target =
+      hero === 'longshot' || hero === 'jade'
+        ? '마차'
+        : 'revivalFile' in sample
+          ? '적 주자'
+          : '플레어';
+    const file =
+      'revivalFile' in sample
+        ? 'evidence/' + sample.revivalFile
+        : 'revival-basic/' + hero + '-basic.gif';
     evidenceFrame(revival, {
-      url: assetRoot + 'revival-basic/' + hero + '-basic.gif',
+      url: assetRoot + file,
       alt: `리바이벌 평타 · ${target} 피격`,
       error: '평타 실측 영상을 가져오지 못했습니다.',
     });

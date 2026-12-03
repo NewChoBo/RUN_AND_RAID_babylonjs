@@ -1,9 +1,34 @@
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { ProjectileTrace } from '#game/combat/projectiles.ts';
-import type { OrbFlightStyle } from '#content/combat/hero-fx/types.ts';
+import type { FlightWakeStyle, OrbFlightStyle } from '#content/combat/hero-fx/types.ts';
+import type { FlightPoint } from '#game/combat/homing-shots.ts';
 
 export function projectileAdvance(shot: CombatView['projectiles'][number], subtick: number) {
   return Math.min(shot.remaining, shot.metersPerTick * subtick);
+}
+
+export function homingWakeLights(
+  style: FlightWakeStyle,
+  previous: Readonly<FlightPoint>,
+  tip: Readonly<FlightPoint>,
+) {
+  const x = previous.x - tip.x;
+  const y = previous.height - tip.height;
+  const z = previous.z - tip.z;
+  const distance = Math.hypot(x, y, z);
+  if (distance === 0) return [];
+  const fraction = Math.min(1, style.length / distance);
+  return Array.from({ length: style.segments }, (_, index) => {
+    const progress = (index + 1) / style.segments;
+    const step = progress * fraction;
+    return {
+      x: tip.x + x * step,
+      y: tip.height + y * step,
+      z: tip.z + z * step,
+      width: style.width * (1 - 0.48 * progress),
+      opacity: style.opacity * (1 - 0.82 * progress),
+    };
+  });
 }
 
 export function orbFlightLights(

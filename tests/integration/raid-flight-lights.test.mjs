@@ -4,7 +4,58 @@ import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { Mesh, NullEngine, Scene, StandardMaterial, Vector3 } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { createFlyingShots } from '../../src/platform/browser/babylon/effects/flying-shots.ts';
+import { createCombatEffects } from '../../src/platform/browser/babylon/effects/combat-effects.ts';
 import { createHofShotEffects } from '../../src/platform/browser/babylon/effects/heroes/hof/hof-shots.ts';
+
+test('Flare basic follows a single homing shot with a tapered wake and a brief contact flash', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createCombatEffects(scene, raidEffectSpace);
+  const match = new RaidMatch(['flare', 'jade', 'abyss', 'hammer']);
+  const [caster, ally, target, other] = match.runners;
+  for (const runner of match.runners) runner.basic = 999;
+  Object.assign(caster, { x: 4, z: -10, basic: 0 });
+  Object.assign(ally, { x: -6, z: -15 });
+  Object.assign(target, { x: 5.1, z: -3 });
+  Object.assign(other, { x: 8, z: -2 });
+  const hp = target.hp;
+  const enabled = (name) => scene.meshes.filter((mesh) => mesh.isEnabled() && mesh.name === name);
+  for (let tick = 0; tick < 7; tick++) match.step(0);
+  const [shot] = match.homingShots;
+  assert.ok(shot && shot.impactTick === null);
+  draw(match, 0);
+  const [body] = enabled('basic projectile');
+  const [halo] = enabled('basic flight light');
+  const wake = enabled('basic flight wake');
+  assert.ok(body.scaling.z > 3 * body.scaling.x);
+  assert.deepEqual(halo.position.asArray(), body.position.asArray());
+  assert.equal(wake.length, 5);
+  assert.ok(wake[0].position.z > wake.at(-1).position.z);
+  assert.ok(wake.at(-1).position.z >= shot.previous.z - 1e-9);
+  assert.ok(wake[0].visibility > wake.at(-1).visibility);
+  assert.equal(enabled('skill contact burst').length, 0);
+  assert.equal(target.hp, hp);
+  draw(match, 0, [], 0, true);
+  assert.equal(enabled('basic flight wake').length, 0);
+  assert.equal(enabled('basic flight light').length, 1);
+
+  while (shot.impactTick === null && match.tick < 25) match.step(0);
+  draw(match, 0);
+  const [impact] = enabled('skill contact burst');
+  assert.equal(shot.impactTick, match.tick);
+  assert.ok(target.hp < hp);
+  assert.equal(enabled('basic flight wake').length, 0);
+  assert.equal(enabled('fire hit').length, 0);
+  assert.equal(impact.material.emissiveColor.toHexString(), '#FFBB57');
+  const hit = match.healthChanges.find((change) => change.skill === 'basic');
+  assert.ok(impact.position.z < hit.z);
+  assert.ok(Math.hypot(impact.position.x - hit.x, impact.position.z - hit.z) < 0.55);
+  while (match.tick < shot.impactTick + 6) match.step(0);
+  draw(match, 0);
+  assert.equal(enabled('skill contact burst').length, 0);
+  assert.equal(enabled('fire hit').length, 0);
+});
 
 test('orb and wake track a rearward flight, reuse geometry, and keep just the steady core in reduced motion', (t) => {
   const engine = new NullEngine();

@@ -7,8 +7,7 @@ import { impactOutcome, type ImpactOutcome } from '#game/combat/pawn-feedback.ts
 import { createFlame } from './ignition.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 import { createFlightLights } from './flight-lights.ts';
-import { contactLight, usesOnlyContactLight } from '#presentation/combat/burst-light.ts';
-import { skillKeys } from '#game/combat/skill-rule.ts';
+import { contactLight, offsetContactPoint } from '#presentation/combat/burst-light.ts';
 
 import {
   impactFragments,
@@ -21,7 +20,10 @@ import {
 } from '#presentation/combat/impact-shape.ts';
 
 type ImpactView = Pick<CombatView, 'tick' | 'result' | 'healthChanges'> & {
-  readonly runners: readonly Pick<CombatView['runners'][number], 'hero' | 'team' | 'heroView'>[];
+  readonly runners: readonly Pick<
+    CombatView['runners'][number],
+    'hero' | 'team' | 'heroView' | 'x' | 'z'
+  >[];
 };
 type HitBurst = { body: Mesh; light?: Mesh };
 type ImpactGlint = { mesh: Mesh; intensity: number };
@@ -176,7 +178,8 @@ export function createRaidHitEffects(
       const outcome = impactOutcome(hit);
       // Boss discharges and positive health changes already have their own contact effects.
       if (view.result || !outcome || hit.from === null) continue;
-      const attacker = view.runners[hit.from]?.hero;
+      const sourceRunner = view.runners[hit.from];
+      const attacker = sourceRunner?.hero;
       const kind = impactShape(hit, attacker);
       if (!kind) continue;
       const age = view.tick + subtick - hit.tick;
@@ -186,21 +189,22 @@ export function createRaidHitEffects(
       if (target && target.team !== team && (target.heroView.concealedUntil ?? 0) > view.tick)
         continue;
       const point = groundPointAfter(hit, Math.max(0, roadTick - hit.tick));
-      const light = contactLight(hit, attacker, age, reducedMotion);
-      if (
-        attacker &&
-        typeof hit.skill === 'number' &&
-        usesOnlyContactLight(`${attacker}:${skillKeys[hit.skill]}`)
-      ) {
-        if (light)
+      const contact = contactLight(hit, attacker, age, reducedMotion);
+      const light = contact?.light;
+      if (contact?.only) {
+        if (light) {
+          const focus = sourceRunner
+            ? offsetContactPoint(point, sourceRunner, contact.offsetTowardSource)
+            : point;
           bursts.draw(
-            point.x,
+            focus.x,
             hit.elevation + (target ? 1.05 : 1.8),
-            point.z,
+            focus.z,
             light.width,
             light.opacity,
             raidLightMaterial(scene, light.color, light.pattern, light.roughness),
           );
+        }
         continue;
       }
       let meshes = pool.get(kind);

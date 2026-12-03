@@ -1,9 +1,9 @@
 import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { BurstLightStyle } from '#content/combat/hero-fx/types.ts';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
-import type { CombatAction, HealthChange } from '#game/combat/combat-state.ts';
+import type { CombatAction, CombatPoint, HealthChange } from '#game/combat/combat-state.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
-import type { HeroId, HeroKit } from '#game/heroes/hero-id.ts';
+import { heroKit, type HeroId, type HeroKit } from '#game/heroes/hero-id.ts';
 
 export function usesOnlyContactLight(skillId: CombatAction['skillId']) {
   return skillFx(skillId)?.contactLight?.contactOnly === true;
@@ -29,12 +29,30 @@ export function contactLight(
   age: number,
   reducedMotion: boolean,
 ) {
-  if (!source || typeof hit.skill !== 'number') return;
-  const id = `${source}:${skillKeys[hit.skill]}` as const;
-  if (hit.amount >= 0 && !(hit.absorbed && usesOnlyContactLight(id))) return;
-  const fx = skillFx(id);
-  const style = hit.impact === 'repeated' ? fx?.periodicContactLight : fx?.contactLight;
-  return style && sampleBurstLight(style, age, reducedMotion);
+  if (!source || hit.skill === undefined) return;
+  const basic = hit.skill === 'basic' ? heroFx(heroKit(source)).basic?.contactLight : undefined;
+  const fx =
+    typeof hit.skill === 'number' ? skillFx(`${source}:${skillKeys[hit.skill]}`) : undefined;
+  const contact = basic ?? fx?.contactLight;
+  const only = contact?.contactOnly === true;
+  if (hit.amount >= 0 && !(hit.absorbed && only)) return;
+  const style = hit.impact === 'repeated' ? fx?.periodicContactLight : contact;
+  if (!style && !only) return;
+  return {
+    only,
+    light: style && sampleBurstLight(style, age, reducedMotion),
+    offsetTowardSource: contact?.offsetTowardSource ?? 0,
+  };
+}
+
+export function offsetContactPoint(point: CombatPoint, source: CombatPoint, offset: number) {
+  if (!offset) return point;
+  const x = source.x - point.x;
+  const z = source.z - point.z;
+  const distance = Math.hypot(x, z);
+  if (!distance) return point;
+  const fraction = Math.min(1, offset / distance);
+  return { x: point.x + x * fraction, z: point.z + z * fraction };
 }
 
 export function linkEndpointLight(cue: CombatAction, age: number, reducedMotion: boolean) {

@@ -77,6 +77,17 @@ export interface BurstLightStyle extends LightStyle {
   readonly rotation?: number;
 }
 
+export interface FlightWakeStyle extends LightStyle {
+  readonly length: number;
+  readonly width: number;
+  readonly segments: number;
+}
+
+interface ContactLightStyle extends BurstLightStyle {
+  readonly contactOnly?: true;
+  readonly offsetTowardSource?: number;
+}
+
 export interface BurnFlameStyle {
   readonly ignition: BurstLightStyle;
   readonly ember: LightStyle & { readonly diameter: number; readonly height: number };
@@ -158,7 +169,7 @@ export interface SkillFxProfile {
     readonly radius: number;
     readonly durationTicks: number;
   };
-  readonly contactLight?: BurstLightStyle & { readonly contactOnly?: true };
+  readonly contactLight?: ContactLightStyle;
   readonly periodicContactLight?: BurstLightStyle;
   readonly releaseLight?: BurstLightStyle;
   readonly linkEndpoint?: BurstLightStyle;
@@ -229,8 +240,11 @@ export interface HeroFxProfile {
   readonly basic?: {
     readonly weaponImpact?: WeaponImpact;
     readonly projectileColor?: string;
+    readonly projectileSize?: Vec3;
     readonly flightLight?: LightStyle & { readonly width: number };
+    readonly flightWake?: FlightWakeStyle;
     readonly releaseLight?: BurstLightStyle;
+    readonly contactLight?: ContactLightStyle;
   };
   readonly decoy?: DecoyStyle;
   readonly empoweredStroke?: SwordStroke;

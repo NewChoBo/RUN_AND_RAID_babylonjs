@@ -23,6 +23,7 @@ import { heroFx } from '#content/combat/hero-fx/catalog.ts';
 import type { OrbFlightStyle } from '#content/combat/hero-fx/types.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import {
+  homingWakeLights,
   orbFlightLights,
   projectileAdvance,
   visibleProjectileTrace,
@@ -80,6 +81,7 @@ export function createFlyingShots(
     basicRounds: Mesh[] = [];
   const lights = createFlightLights(scene, 'orb flight light');
   const basicLights = createFlightLights(scene, 'basic flight light');
+  const basicWakes = createFlightLights(scene, 'basic flight wake');
   const arrowWake = createFlightLights(scene, 'Longshot arrow wake');
   const releaseLights = createFlightLights(scene, 'projectile release light');
   const chargeWind = createChargeWind(scene);
@@ -108,6 +110,7 @@ export function createFlyingShots(
     for (const shot of view.homingShots) {
       if (shot.skill === 'basic') {
         const kit = heroKit(shot.hero);
+        const basic = heroFx(kit).basic;
         const release = basicReleaseLight(kit, now - shot.launchTick, reducedMotion);
         if (release) {
           // The first flight step copies the launch point to previous.
@@ -123,16 +126,24 @@ export function createFlyingShots(
           );
         }
         const position = homing.sample(shot, view.runners, view.tick, subtick);
-        const flight = heroFx(kit).basic?.flightLight;
-        if (flight && shot.impactTick === null)
-          basicLights.draw(
-            position.x,
-            position.height,
-            position.z,
-            flight.width,
-            flight.opacity,
-            raidLightMaterial(scene, flight.color, flight.pattern, flight.roughness),
-          );
+        if (shot.impactTick === null) {
+          const flight = basic?.flightLight;
+          if (flight)
+            basicLights.draw(
+              position.x,
+              position.height,
+              position.z,
+              flight.width,
+              flight.opacity,
+              raidLightMaterial(scene, flight.color, flight.pattern, flight.roughness),
+            );
+          const wake = basic?.flightWake;
+          if (wake && !reducedMotion) {
+            const ink = raidLightMaterial(scene, wake.color, wake.pattern, wake.roughness);
+            for (const light of homingWakeLights(wake, shot.previous, position))
+              basicWakes.draw(light.x, light.y, light.z, light.width, light.opacity, ink);
+          }
+        }
         const target =
           shot.launchTick === view.tick
             ? (homing.aim(shot, view.runners, view.tick, subtick) ?? position)
@@ -166,7 +177,7 @@ export function createFlyingShots(
             ink = effectMaterial(
               scene,
               kit + ' basic projectile',
-              heroFx(kit).basic?.projectileColor ?? (bullet ? '#ffce78' : heroFx(kit).tint),
+              basic?.projectileColor ?? (bullet ? '#ffce78' : heroFx(kit).tint),
               0.7,
             );
             basicInks.set(kit, ink);
@@ -174,8 +185,14 @@ export function createFlyingShots(
           body.material = ink;
           body.isPickable = false;
           body.position.set(position.x, position.height, position.z);
-          body.scaling.set(0.24, 0.24, bullet ? 0.5 : 0.28);
-          body.rotation.y = Math.atan2(direction.x, direction.z);
+          const size = basic?.projectileSize;
+          if (size) body.scaling.set(size.x, size.y, size.z);
+          else body.scaling.set(0.24, 0.24, bullet ? 0.5 : 0.28);
+          body.rotation.set(
+            size ? -Math.atan2(direction.y, Math.hypot(direction.x, direction.z)) : 0,
+            Math.atan2(direction.x, direction.z),
+            0,
+          );
           body.setEnabled(true);
         }
       } else if (shot.hero === 'vallet' && shot.skill === 0 && shot.impactTick === null) {
@@ -354,6 +371,7 @@ export function createFlyingShots(
     }
     lights.end();
     basicLights.end();
+    basicWakes.end();
     arrowWake.end();
     releaseLights.end();
     chargeWind.end();
