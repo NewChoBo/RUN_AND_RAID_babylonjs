@@ -92,3 +92,11 @@ npm run build
 ## 공개판 배포
 
 GitHub Actions의 Pages 워크플로는 `main` 푸시와 수동 실행을 지원합니다. 공개판의 Photon Realtime App ID는 저장소 Actions 변수 `VITE_PHOTON_APP_ID`에서 읽습니다. 값을 바꾸면 워크플로를 다시 실행하고, 독립 브라우저 두 개로 코드 방 참가·경기 시작·이동과 스킬 동기화를 확인합니다. [Pages 워크플로](.github/workflows/pages.yml)
+
+### Cloudflare Workers Static Assets
+
+공개판은 [run-and-raid.newchobo.workers.dev](https://run-and-raid.newchobo.workers.dev/)에서 접속할 수 있습니다.
+
+Cloudflare 대시보드의 **Workers & Pages → Create application → GitHub**에서 이 저장소를 연결합니다. Worker 이름은 `run-and-raid`, 운영 브랜치는 `main`, 루트 디렉터리는 저장소 루트로 설정합니다. 빌드 명령은 `npm run build`, 배포 명령은 `npx wrangler@4.170.0 deploy`입니다. [Wrangler 설정](wrangler.jsonc) · [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/)
+
+온라인 경기와 로비 채팅을 열려면 Cloudflare의 **Builds → Variables and secrets**에 해당 배포용 `VITE_PHOTON_APP_ID`를 설정합니다. Vite가 이 값을 브라우저 빌드에 포함합니다. Unity Web을 포함하려면 Vite 빌드 전에 `engines/unity/Builds/Web/Build`에 WebGL 산출물을 준비합니다. [Unity 빌드](engines/unity/README.md)
