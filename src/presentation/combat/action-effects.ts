@@ -56,6 +56,11 @@ export interface ActionEffectFrame {
   delay: number;
 }
 
+const radialDirections = Array.from({ length: 12 }, (_, index) => {
+  const angle = (index * Math.PI) / 6;
+  return { x: Math.cos(angle), z: Math.sin(angle) };
+});
+
 export function groundPulseLight(
   { cue, age, duration }: ActionEffectFrame,
   reducedMotion: boolean,
@@ -74,11 +79,31 @@ export function groundPulseLight(
   const spread = reducedMotion
     ? 1
     : style.startWidth + (1 - style.startWidth) * Math.min(1, age / style.expandTicks);
+  const particle = style.particles;
+  const progress = age / particle.lifeTicks;
+  const particles =
+    reducedMotion || progress >= 1
+      ? []
+      : Array.from({ length: particle.count }, (_, index) => {
+          const direction = radialDirections[(cue.id + index * 5) % radialDirections.length]!;
+          const weight = 0.72 + 0.14 * (index % 3);
+          const distance = radius * (0.22 + 0.6 * progress) * weight;
+          return {
+            x: direction.x * distance,
+            y: 0.14 + particle.lift * Math.sin(Math.PI * progress) * weight,
+            z: direction.z * distance,
+            width: particle.width * (1 - 0.55 * progress),
+            opacity: particle.opacity * (1 - progress) * weight,
+          };
+        });
   return {
     color: style.color,
     pattern: style.pattern,
     diameter: 2 * radius * spread,
     opacity: style.opacity * (reducedMotion ? 0.5 : 1) * fade,
+    particles,
+    particleColor: particle.color,
+    particlePattern: particle.pattern,
   };
 }
 

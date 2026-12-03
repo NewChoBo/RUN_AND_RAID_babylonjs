@@ -5,6 +5,7 @@ import type { CombatAttackVisual } from './attack-effects.ts';
 interface GroundPulseStyle extends LightStyle {
   startWidth: number;
   expandTicks: number;
+  particles: LightStyle & { count: number; lifeTicks: number; width: number; lift: number };
 }
 
 export const groundPulseStyles: Partial<Record<CombatAttackVisual, GroundPulseStyle>> = {
@@ -14,6 +15,15 @@ export const groundPulseStyles: Partial<Record<CombatAttackVisual, GroundPulseSt
     startWidth: 0.76,
     expandTicks: 6,
     opacity: 0.56,
+    particles: {
+      count: 6,
+      lifeTicks: 13,
+      color: '#ffc876',
+      pattern: 'glint',
+      opacity: 0.72,
+      width: 0.4,
+      lift: 0.74,
+    },
   },
 };
 

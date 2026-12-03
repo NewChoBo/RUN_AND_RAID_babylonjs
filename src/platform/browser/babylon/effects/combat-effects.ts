@@ -19,6 +19,7 @@ import { createSwiftDaggerFx } from './heroes/swift/swift-dagger.ts';
 import { createIgnitionFx, createFlameMaterial } from './ignition.ts';
 import { createRaidFirePillar } from './fire-pillar.ts';
 import { createFlyingShots } from './flying-shots.ts';
+import { createFlightLights } from './flight-lights.ts';
 import { createDrizzGrasp } from './heroes/drizz/drizz-grasp.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 import { createRaidDashWind, type DashShoulders } from './dash-wind.ts';
@@ -103,6 +104,7 @@ export function createCombatEffects(
   const drawFroze = createRaidFrozeEffects(scene, homing);
   const drawHammer = createRaidHammerThrow(scene, rigFor, actorPosition, homing);
   const drawStatus = createRaidStatusEffects(scene);
+  const burstParticles = createFlightLights(scene, 'ground pulse particle');
   const hammerGold = new StandardMaterial('Hammer impact gold', scene);
   hammerGold.disableLighting = true;
   hammerGold.emissiveColor = Color3.FromHexString('#ffd17a');
@@ -405,6 +407,24 @@ export function createCombatEffects(
       const y = arrival ? 0.9 + arrival.height : cue.fromY + (cue.toY - cue.fromY) * travel;
       flare.position.set(x, area ? 0.4 : y, z);
       flare.scaling.setAll((0.5 + Math.sin(Math.PI * t) * 1.8) * strength * fade);
+      if (groundPulse) {
+        for (const shard of shards) shard.setEnabled(false);
+        const ink = raidLightMaterial(
+          scene,
+          groundPulse.particleColor,
+          groundPulse.particlePattern,
+        );
+        for (const particle of groundPulse.particles)
+          burstParticles.draw(
+            to.x + particle.x,
+            particle.y,
+            to.z + particle.z,
+            particle.width,
+            particle.opacity,
+            ink,
+          );
+        return;
+      }
       for (const [i, shard] of shards.entries()) {
         const a = (tau * i) / shards.length + cue.slot;
         const phase = (age / 15 + i * 0.19) % 1;
@@ -553,6 +573,7 @@ export function createCombatEffects(
       active.set(id, fx);
       fx.draw(effect, view, subtick, roadTick, reducedMotion);
     }
+    burstParticles.end();
     drawJadeOrb(view, positions, subtick);
     drawQuarryMarks(view, positions, subtick, barHeight);
     drawHealing(view, positions, subtick, localTeam, barHeight, reducedMotion, roadTick);

@@ -43,6 +43,19 @@ test('Flare W leaves a fading road light within the single damage footprint', (t
   draw(match, 0);
   const ground = scene.getMeshByName('raid field light');
   assert.ok(ground.isEnabled());
+  const motes = () =>
+    scene.meshes.filter((mesh) => mesh.name === 'ground pulse particle' && mesh.isEnabled());
+  const firstMotes = motes();
+  assert.equal(firstMotes.length, 6);
+  const positions = firstMotes.map((mesh) => mesh.position.asArray());
+  draw(match, 0, [], 0, true);
+  assert.equal(motes().length, 0);
+  draw(match, 0);
+  assert.deepEqual(
+    motes().map((mesh) => mesh.position.asArray()),
+    positions,
+  );
+  assert.strictEqual(motes()[0], firstMotes[0]);
   const firstOpacity = ground.visibility;
   assert.ok(ground.scaling.x < 2 * radius);
   for (let i = 0; i < 12; i++) match.step();
@@ -51,6 +64,12 @@ test('Flare W leaves a fading road light within the single damage footprint', (t
   assert.equal(ground.scaling.x, 2 * radius);
   assert.equal(ground.position.z, raidGroundPointAfter(cue.to, match.tick - cue.tick).z);
   assert.ok(ground.visibility < firstOpacity);
+  assert.ok(
+    motes().every(
+      ({ position }) =>
+        Math.hypot(position.x - ground.position.x, position.z - ground.position.z) <= radius,
+    ),
+  );
   const hits = match.healthChanges.filter(
     ({ from, skill, amount }) => from === 0 && skill === 1 && amount < 0,
   );
@@ -64,6 +83,7 @@ test('Flare W leaves a fading road light within the single damage footprint', (t
   for (let i = 0; i < 12; i++) match.step();
   draw(match, 0);
   assert.ok(!ground.isEnabled());
+  assert.equal(motes().length, 0);
 });
 
 test('Vallet E reads the same skill footprint for damage and FX on moving and stationary terrain', (t) => {
