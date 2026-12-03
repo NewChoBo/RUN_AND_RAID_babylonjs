@@ -1,11 +1,20 @@
-import { defineHero, type HeroCombat, type HeroEvents } from '../hero-definition.ts';
+import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
 import { chartStats } from '#content/combat/hero-stats.ts';
 import type { SkillCast } from '../../combat/skill-rule.ts';
+import type { Combatant, Skill } from '../../combat/combat-state.ts';
 import { shot } from '../archive-skills.ts';
 import type { HomingAttack } from '../../combat/attack-rule.ts';
 import { authoredCombatHz, secondsToTicks } from '../../session/tick-time.ts';
+import { startSkillCooldown } from '../../combat/skill-cooldowns.ts';
 
 const escapeDurationSeconds = 2;
+const sniper = {
+  reach: 20,
+  pierceScale: 0.5,
+  damage: { powerScale: 6, piercesShield: true },
+  recastSeconds: 3,
+  bleed: { secondsBetweenHits: 1, pulses: 2, powerScale: 1 },
+} as const;
 
 function basicInterval(base: number, stacks: number) {
   return Math.ceil(base / (1 + 0.3 * stacks));
@@ -13,8 +22,11 @@ function basicInterval(base: number, stacks: number) {
 
 class Vallet implements HeroEvents {
   readonly releaseSounds = { basic: 'shot', q: 'shot', w: 'blade', e: 'shot', r: 'shot' } as const;
-  readonly view = { escapeTicks: 0, escapeDurationTicks: 0, firingStacks: 0 };
+  readonly view = { escapeTicks: 0, escapeDurationTicks: 0, firingStacks: 0, ultimateRecasts: 0 };
+  private readonly bleeding = new Map<number, { tick: number; remaining: number }>();
   private firingUntil = 0;
+  private recastUntil = 0;
+  private isFollowup = false;
   private setStacks(c: HeroCombat, stacks: number) {
     if (stacks === this.view.firingStacks) return;
     const previous = basicInterval(c.stats.cooldown, this.view.firingStacks);
@@ -23,9 +35,33 @@ class Vallet implements HeroEvents {
     c.self.basic = Math.ceil((c.self.basic * next) / previous);
     this.view.firingStacks = stacks;
   }
-  onCast(c: HeroCombat) {
+  onCast(c: HeroCombat, skill: Skill) {
+    if (skill === 3) {
+      this.isFollowup = this.view.ultimateRecasts > 0;
+      this.view.ultimateRecasts = 0;
+    }
     this.setStacks(c, Math.min(3, this.view.firingStacks + 1));
     this.firingUntil = c.tick() + 3 * authoredCombatHz;
+  }
+  onProjectileRelease(c: HeroCombat, skill: Skill) {
+    if (skill !== 3 || this.isFollowup) return;
+    this.view.ultimateRecasts = 1;
+    this.recastUntil = c.tick() + secondsToTicks(sniper.recastSeconds, c.tickRate);
+    startSkillCooldown(c.self, 3, 0);
+  }
+  onDamageDealt(c: HeroCombat, hit: Hit, victim: Combatant, damage: number) {
+    if (
+      hit.skill !== 3 ||
+      hit.rule?.effectStage === 'periodic' ||
+      damage <= 0 ||
+      c.self.respawn ||
+      victim.team === c.self.team
+    )
+      return;
+    this.bleeding.set(victim.slot, {
+      tick: c.tick() + secondsToTicks(sniper.bleed.secondsBetweenHits, c.tickRate),
+      remaining: sniper.bleed.pulses,
+    });
   }
   onBasicAttack(c: HeroCombat) {
     return {
@@ -35,10 +71,25 @@ class Vallet implements HeroEvents {
   }
   onTimersAdvanced(c: HeroCombat) {
     if (this.view.firingStacks && c.tick() >= this.firingUntil) this.setStacks(c, 0);
+    if (this.view.ultimateRecasts && c.tick() >= this.recastUntil) this.expireRecast(c);
+    for (const [target, bleed] of this.bleeding) {
+      if (!c.position(target)) this.bleeding.delete(target);
+      else if (c.tick() >= bleed.tick) {
+        c.strike(target, { powerScale: sniper.bleed.powerScale, effectStage: 'periodic' }, 3);
+        bleed.tick += secondsToTicks(sniper.bleed.secondsBetweenHits, c.tickRate);
+        if (!--bleed.remaining) this.bleeding.delete(target);
+      }
+    }
+  }
+  private expireRecast(c: HeroCombat) {
+    this.view.ultimateRecasts = 0;
+    startSkillCooldown(c.self, 3, c.skillCooldown(3));
   }
   onKnockout(c: HeroCombat) {
     this.setStacks(c, 0);
     this.firingUntil = this.view.escapeTicks = 0;
+    if (this.view.ultimateRecasts) this.expireRecast(c);
+    this.bleeding.clear();
   }
   interruptCast(c: HeroCombat) {
     if (!this.view.escapeTicks) return;
@@ -56,6 +107,7 @@ class Vallet implements HeroEvents {
   }
 }
 const scatter = shot({ powerScale: 2 }, [-0.28, 0, 0.28], false, 6);
+const snipe = shot(sniper.damage, [0], true, sniper.reach);
 const explosiveRound: HomingAttack = {
   kind: 'homing',
   speed: 24,
@@ -107,6 +159,12 @@ export const vallet = defineHero('vallet', {
         c.record(cast.skill, c.self, undefined, { motionImpact: 'pending' });
       },
     },
-    shot({ powerScale: 6, piercesShield: true }, [0], true, 20),
+    {
+      ...snipe,
+      attack: {
+        ...snipe.attack,
+        flight: { ...snipe.attack.flight, pierceScale: sniper.pierceScale },
+      },
+    },
   ],
 });

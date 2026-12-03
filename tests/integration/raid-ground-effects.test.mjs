@@ -232,6 +232,58 @@ test('Vallet basic flashes at the shot origin and then hits on arrival', (t) => 
   assert.ok(match.healthChanges.some((hit) => hit.target === target.slot && hit.amount < 0));
 });
 
+test('Vallet R attenuates piercing rounds and flashes only on the two magical bleed pulses', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const match = new RaidMatch(['vallet', 'hammer', 'flare', 'longshot'], undefined, [], {
+    2: { hp: 1000 },
+    3: { hp: 1000 },
+  });
+  const [vallet, ally, near, far] = match.runners;
+  for (const runner of match.runners) runner.basic = 9999;
+  Object.assign(vallet, { x: 0, z: -28, rage: 100 });
+  Object.assign(ally, { x: -6, z: -28 });
+  Object.assign(near, { x: 0, z: -25 });
+  Object.assign(far, { x: 0, z: -21 });
+  assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
+  const byVictim = new Map([
+    [near.slot, []],
+    [far.slot, []],
+  ]);
+  while (match.tick < 106) {
+    match.step(0);
+    for (const hit of match.healthChanges) {
+      const contacts = byVictim.get(hit.target);
+      if (!contacts || hit.from !== 0 || hit.skill !== 3 || hit.tick !== match.tick) continue;
+      contacts.push(hit);
+      draw(match, 0);
+      const bursts = scene.meshes.filter((m) => m.name === 'skill contact burst' && m.isEnabled());
+      if (hit.school === 'magic') {
+        assert.ok(bursts.some((m) => m.material.emissiveColor.toHexString() === '#CF5242'));
+      } else assert.equal(bursts.length, 0);
+    }
+  }
+  for (const [slot, expected] of [
+    [near.slot, 60],
+    [far.slot, 30],
+  ]) {
+    const contacts = byVictim.get(slot);
+    assert.deepEqual(
+      contacts.map(({ school, beforeDefense }) => [school, beforeDefense]),
+      [
+        ['physical', expected],
+        ['magic', 10],
+        ['magic', 10],
+      ],
+    );
+    const [direct, firstBleed, secondBleed] = contacts;
+    assert.equal(firstBleed.tick - direct.tick, match.tickRate);
+    assert.equal(secondBleed.tick - firstBleed.tick, match.tickRate);
+  }
+});
+
 test('Flare W leaves a fading road light within the single damage footprint', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());

@@ -2,6 +2,7 @@ import {
   basicReleaseLightStyles,
   contactLightStyles,
   linkEndpointStyles,
+  periodicContactLightStyles,
   releaseLightStyles,
   type BurstLightStyle,
 } from '#content/combat/fx-palette.ts';
@@ -30,7 +31,8 @@ export function contactLight(
   reducedMotion: boolean,
 ) {
   if (!source || typeof hit.skill !== 'number' || hit.amount >= 0) return;
-  const style = contactLightStyles[`${source}:${skillKeys[hit.skill]}`];
+  const styles = hit.impact === 'repeated' ? periodicContactLightStyles : contactLightStyles;
+  const style = styles[`${source}:${skillKeys[hit.skill]}`];
   return style && sample(style, age, reducedMotion);
 }
 

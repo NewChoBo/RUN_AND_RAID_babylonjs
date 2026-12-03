@@ -727,6 +727,7 @@ export class CombatMatch {
       }
       const trace = this.#projectiles.launch(runner, skill, aim, launch, this.tick, this.tickRate);
       if (trace) cue.flightTrace = trace;
+      this.#heroes[runner.slot]!.events.onProjectileRelease?.(this.#contexts[runner.slot]!, skill);
       if (attack.kind === 'lockedProjectile' && attack.basicRecoveryAfterReleaseSeconds) {
         const recovery = secondsToTicks(attack.basicRecoveryAfterReleaseSeconds, this.tickRate);
         runner.basic = Math.max(runner.basic, recovery);

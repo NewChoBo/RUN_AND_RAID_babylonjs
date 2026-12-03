@@ -217,6 +217,17 @@ export const releaseLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
   },
 };
 
+export const periodicContactLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
+  'vallet:r': {
+    color: '#cf5242',
+    pattern: 'status-spread',
+    roughness: 0.5,
+    opacity: 0.6,
+    ticks: 6,
+    width: [0.86, 1.45],
+  },
+};
+
 export const basicReleaseLightStyles: Partial<Record<HeroKit, BurstLightStyle>> = {
   vallet: {
     color: '#fff0bf',

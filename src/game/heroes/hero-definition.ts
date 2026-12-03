@@ -180,6 +180,7 @@ export interface HeroEvents {
   readonly view?: HeroView;
   readonly deployment?: Deployment;
   onCast?(combat: HeroCombat, skill: Skill): void;
+  onProjectileRelease?(combat: HeroCombat, skill: Skill): void;
   onTimersAdvanced?(combat: HeroCombat): void;
   onDashEnd?(combat: HeroCombat, center: CombatPoint, target?: CombatTarget): void;
   /** Return true when contact starts a secondary action that delivers the hit. */

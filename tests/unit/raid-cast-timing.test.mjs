@@ -22,9 +22,12 @@ test('Vallet begins a visible windup and launches, sounds and hits in order', ()
   advanceTo(match, RAID_HZ - 1);
   assert.equal(match.projectiles.length, 0);
   assert.equal(match.healthChanges.length, 0);
+  assert.equal(caster.heroView.ultimateRecasts, 0);
+  assert.equal(match.cast(0, 3, { dx: 0, dz: 1 }), false);
   advanceTo(match, RAID_HZ);
   assert.equal(match.projectiles.length, 1);
   assert.equal(match.healthChanges.length, 0);
+  assert.equal(caster.heroView.ultimateRecasts, 1);
   advanceTo(match, RAID_HZ + 6);
   assert.ok(match.healthChanges.some((hit) => hit.target === target.slot && hit.skill === 3));
 });
@@ -39,6 +42,44 @@ test('Vallet windup can be interrupted', () => {
   advanceTo(match, RAID_HZ);
   assert.equal(match.actions[0].cancelledAt, RAID_HZ);
   assert.equal(match.projectiles.length, 0);
+  assert.equal(match.runners[0].heroView.ultimateRecasts, 0);
+});
+
+test('Vallet can aim a second charged shot with no extra rage and cannot fire a third', () => {
+  const match = new RaidMatch(['vallet', 'jade', 'flare', 'bastion']);
+  const [caster] = match.runners;
+  for (const runner of match.runners) runner.basic = 9999;
+  caster.rage = 100;
+  assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
+  advanceTo(match, RAID_HZ);
+  assert.equal(caster.rage, 0);
+  assert.ok(match.cast(0, 3, { dx: 1, dz: 0 }));
+  const second = match.actions.at(-1);
+  assert.equal(second.releaseTick, 2 * RAID_HZ);
+  assert.equal(caster.heroView.ultimateRecasts, 0);
+  advanceTo(match, second.releaseTick);
+  assert.ok(match.projectiles.some(({ skill, dx }) => skill === 3 && dx === 1));
+  assert.equal(caster.heroView.ultimateRecasts, 0);
+  assert.equal(match.cast(0, 3, { dx: 1, dz: 0 }), false);
+});
+
+test('Vallet loses the unfired follow-up when its window expires or he is knocked out', () => {
+  for (const knockedOut of [false, true]) {
+    const match = new RaidMatch(['vallet', 'jade', 'flare', 'bastion']);
+    const [caster] = match.runners;
+    for (const runner of match.runners) runner.basic = 9999;
+    caster.rage = 100;
+    assert.ok(match.cast(0, 3, { dx: 0, dz: 1 }));
+    advanceTo(match, RAID_HZ);
+    assert.equal(caster.heroView.ultimateRecasts, 1);
+    if (knockedOut) {
+      match.enqueueHit({ from: 2, target: 0, amount: 10000 });
+      match.step();
+      assert.ok(caster.respawn);
+    } else advanceTo(match, 4 * RAID_HZ);
+    assert.equal(caster.heroView.ultimateRecasts, 0);
+    assert.equal(match.cast(0, 3, { dx: 0, dz: 1 }), false);
+  }
 });
 
 test('Vallet’s explosive round deals damage on arrival to the selected target only', () => {
