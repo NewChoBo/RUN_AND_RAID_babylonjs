@@ -155,8 +155,11 @@ test('each afterimage reaches the equipped, animated blade and resets between sw
     if (hero === 'rildin') {
       effect.draw(undefined, 0, actor.position, true);
       const blade = scene.getMeshByName('Rildin empowered blade edge');
+      const halo = scene.getMeshByName('Rildin empowered blade halo');
       assert.equal(blade.parent.name, 'Bip001 Prop1');
       assert.ok(blade.isEnabled());
+      assert.equal(blade.material.emissiveColor.toHexString(), '#FFF2BD');
+      assert.ok(halo.material.alpha < blade.material.alpha);
       effect.draw(undefined, 1, actor.position, false);
       assert.ok(!blade.isEnabled());
     }

@@ -50,8 +50,6 @@
 
 `roughness`는 빛 가장자리와 감쇠의 불규칙함을 0~1 범위에서 고른다. 묵직한 물리 적중은 0.75, 플레어 W 불티는 0.5를 사용한다. 마스크는 5단계로 만들어 색을 바꿔도 공유한다. 이 거칠기는 현재 연출값이며 원작에서 측정한 수치는 없다.
 
-Babylon 기본 파티클은 CPU·GPU 방식과 노드 편집기를 제공한다. Three용 three.quarks는 파티클 배치 렌더링, 궤적, JSON 직렬화를 제공한다. tsParticles는 브라우저 캔버스와 애니메이션 루프를 제공해 로비나 HUD처럼 화면 기준의 연출에 맞는다. 현재의 전투 FX는 경기 틱에서 직접 샘플링하므로 일시 정지와 리플레이 탐색에서도 같은 위치를 계산할 수 있다. 라이브러리는 대량 입자가 필요할 때 렌더러 내부에서 비교할 후보다. [Babylon 파티클](https://doc.babylonjs.com/features/featuresDeepDive/particles) · [three.quarks](https://docs.quarks.art/docs) · [tsParticles](https://particles.js.org/guide/getting-started)
-
 - **플레어 W**. 방향 입력 없이 시전자 주위 반경 6m에 한 번 피해가 발생한다. 원작 표본에서는 충격 뒤에도 바닥에 따뜻한 잔광이 남는다. Babylon에서 판정 위치에 최대 18틱의 잔광과 프리셋 불티를 표시한다. 빛의 직경, 경계 안팎의 피해, 같은 틱으로 돌아왔을 때 불티의 위치와 메시 재사용을 자동 검사했다.
 - **해머 Q**. 원작 GIF 13~17번의 청백색 외곽과 구버전 리바이벌 GIF 11~16번의 황색 테두리를 비교했다. 현재 Babylon 훈련장에서 망치가 닿은 뒤 차가운 색의 지면 충격과 낮게 퍼지는 파편을 확인했다. 판정 반경 3m와 원작 표기의 불확실성은 아래 실측 기록에 있다.
 - **어비스 Q**. 원작 프레임 8~12에서 어두운 구체와 접촉 후 확산을 구분했다. Babylon은 비행 중 어두운 중심을 쓰고, 실제 체력 피해가 발생한 틱에 자홍색 충격광을 표시한다. 11m의 방향 투사체가 처음 도달한 대상에게만 피해와 침묵을 주는 규칙을 따른다.
@@ -62,6 +60,7 @@ Babylon 기본 파티클은 CPU·GPU 방식과 노드 편집기를 제공한다.
 - **스위프트 W·R**. 원작 W 프레임 12~19의 청백색 잔상이 구버전 리바이벌보다 선명하다. Babylon의 어깨 잔상은 최대 2.8m까지 실제 이동을 따라가고, W 자체는 사거리 12m의 타게팅 돌진으로 도착하는 6틱에 피해를 준다. 원작 R 프레임 31의 교차 섬광은 Babylon에서 피해를 받은 대상 위치에 5틱 동안 표시한다. R의 사거리는 8m이고 정면 6m 실측에서 이동은 즉시, 피해는 다음 틱에 기록됐다. 두 스킬의 잔상과 섬광은 현재 피해 반경을 바꾸지 않는다.
 - **프로즈 R**. 원작 프레임 35~47에서 얼음 파편 아래로 바닥을 덮는 냉기가 보인다. Babylon의 청백색 지면광은 5틱 동안 실제 지름 24m까지 퍼지며 파편 수와 너비는 따로 조정할 수 있다. 경계 안팎 11.9m와 12.1m에 놓은 적으로 기절 판정을 확인했다.
 - **테레사 R**. 원작 프레임 5에서 시전자 주변에 밝은 원, 프레임 11과 22에서 세로 기둥이 보인다. Babylon의 시전 위치에 금백색 지면광과 짧은 기둥을 추가했다. 시전할 때는 시각 효과만 발생하며 반경 6m의 아군 치유와 적 피해는 이후 경기 틱에 각각 기록된다.
+- **릴딘 R**. 원작 클립에서 강화 검의 밝은 칼끝과 바닥이 비치는 금빛 잔상을 확인했다. 영상의 타격 슬롯은 구분하기 어렵다. Babylon은 칼끝을 밝히고 황금빛 잔상의 면과 꼬리를 줄였다. 현재 규칙에서 R은 강화 자체에 영향을 주며, 발동 후 300틱 동안 평타 사거리는 3.5m에서 5m, 전방 Q의 반경은 5m에서 6.5m가 된다. 실제 타격 범위는 검 외형의 확대값과 별도로 경기 규칙에서 계산한다. [릴딘 강화 구간 비교](COMBAT-AUDIT.md)
 - 기존 조사는 스킬 영상 46건과 평타 GIF 6건을 확보했다. 평타 GIF는 네 주자의 사례이며, 반복 표본 두 건을 포함한다. 다른 주자의 평타 색이나 발사 프레임은 동일하게 추정할 근거가 부족하다. 수치 차이는 운영진 자료의 사거리·피해 반경과 현재 판정 로그를 기준으로 각각 기록한다.
 
 규칙 79에서 17명과 매그너스 방패 태세의 평타·QWER 90개 조합을 거리마다 실행했다. 시전 성공과 피해는 정면 표적 기준이며, 보호·이동·제어 스킬의 경우 시전에 성공해도 피해가 없을 수 있다. 영상에서 관찰한 효과 너비는 이 표의 판정 거리와 별도로 기록한다.
@@ -76,7 +75,7 @@ Babylon 기본 파티클은 CPU·GPU 방식과 노드 편집기를 제공한다.
 
 Babylon의 Node Particle Editor는 색·크기·수명·이미터를 조합하는 데 쓸 수 있다. GPU 파티클은 많은 배경 입자를 그릴 때 후보이며, 발사·적중이나 리플레이 탐색에 맞춰야 하는 효과는 경기 틱에서 샘플링할 수 있는지 별도로 검증한다. [Babylon Node Particle Editor](https://doc.babylonjs.com/toolsAndResources/npe/) · [GPU 파티클 제약](https://doc.babylonjs.com/features/featuresDeepDive/particles/particle_system/gpu_particles)
 
-외부 도구 후보는 Three용 배치 렌더러와 코어가 있는 three.quarks, 웹 런타임과 Unity·Unreal 통합이 있는 Effekseer다. Three 단계에서 three.quarks의 재생 제어를, 여러 엔진에서 효과 파일이 필요해지면 Effekseer의 번들 크기·리플레이 탐색·지원 엔진 버전을 검증한다. [three.quarks](https://github.com/Alchemist0823/three.quarks) · [Effekseer 웹](https://github.com/effekseer/EffekseerForWeb/tree/main/PackageData) · [Unity](https://github.com/effekseer/EffekseerForUnity) · [Unreal](https://github.com/effekseer/EffekseerForUE)
+외부 도구 후보는 Three용 배치 렌더러·궤적·JSON 직렬화를 제공하는 three.quarks와 웹 런타임·Unity·Unreal 통합이 있는 Effekseer다. Three 단계에서 three.quarks의 재생 제어를, 여러 엔진에서 효과 파일이 필요해지면 Effekseer의 번들 크기·리플레이 탐색·지원 엔진 버전을 검증한다. 자체 캔버스와 애니메이션 루프를 사용하는 tsParticles는 로비나 HUD의 화면 연출에 쓸 수 있다. [three.quarks](https://docs.quarks.art/docs) · [Effekseer 웹](https://github.com/effekseer/EffekseerForWeb/tree/main/PackageData) · [Unity](https://github.com/effekseer/EffekseerForUnity) · [Unreal](https://github.com/effekseer/EffekseerForUE) · [tsParticles](https://particles.js.org/guide/getting-started)
 
 규칙 64에서 롱샷 E는 시전 약 0.10초부터 0.60초까지 상승하고 약 1.20초에 착지한다. 조향 중에도 같은 높이 곡선을 사용하며, 녹색 화살 궤적과 착탄 뒤 남는 화살을 표시한다. 발렛 Q는 적을 지정한 뒤 발사·비행·착탄을 차례로 표시하고 지정 대상에 닿을 때 피해를 준다. 두 사례의 리바이벌 GIF를 다시 촬영했다.
 
