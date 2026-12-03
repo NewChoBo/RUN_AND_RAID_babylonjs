@@ -6,7 +6,7 @@ import {
   raidRespawnTicks,
   RAID_RESPAWN_INVULNERABILITY_TICKS,
 } from '../../src/game/raid/raid-rules.ts';
-import { healthMeter } from '../../src/presentation/combat/health-display.ts';
+import { healthMeter } from '#presentation/combat/health-display.ts';
 import { healthMeterPainter } from '../../src/ui/combat-health-meter.ts';
 
 function arena(heroes) {

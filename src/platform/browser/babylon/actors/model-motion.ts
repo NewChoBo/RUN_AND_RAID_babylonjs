@@ -6,8 +6,8 @@ import {
   type AnimationGroup,
 } from '@babylonjs/core';
 import { characterAnimationId } from '#content/characters/catalogs/character-assets.ts';
-import { heroLegNode } from '../../../../presentation/actors/hero-rig.ts';
-import type { MotionFrame } from '../../../../presentation/actors/combat-motion.ts';
+import { heroLegNode } from '#presentation/actors/hero-rig.ts';
+import type { MotionFrame } from '#presentation/actors/combat-motion.ts';
 
 type Track = { key: string } & (
   | {

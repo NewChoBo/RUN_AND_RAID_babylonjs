@@ -1,5 +1,5 @@
 import type { HealthChange } from '#game/combat/combat-state.ts';
-import { combatNumberAge, combatNumberStyle } from '../presentation/combat/health-display.ts';
+import { combatNumberAge, combatNumberStyle } from '#presentation/combat/health-display.ts';
 import { uiIcon } from './icons.ts';
 
 /** Each label lives for one simulation second, including when several ticks are replayed per frame. */

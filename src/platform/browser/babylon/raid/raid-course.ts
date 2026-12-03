@@ -13,7 +13,7 @@ import {
   createRaidPresentation,
   raidHealthAnchor,
   type RaidPresentationFrame,
-} from '../../../../presentation/raid/raid-presentation.ts';
+} from '#presentation/raid/raid-presentation.ts';
 import { createRaidWagonVisual } from './arena/raid-wagon-visual.ts';
 import { raidMaterial } from './effects/raid-material.ts';
 import type { RaidHealthChange } from '#game/raid/raid-view.ts';
@@ -30,7 +30,7 @@ import { raidSunShadowProfile } from './arena/raid-shadow-profile.ts';
 import { setRaidSurfaceQuality } from './arena/raid-surface-light.ts';
 import { createRaidCounterVisual } from './arena/raid-counter-visual.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
-import { raidEffectSpace } from '../../../../presentation/raid/raid-effect-space.ts';
+import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { hitTarget, nearestTarget, type AimTargetBody } from '../aim/target-pick.ts';
 import { createAimGuide } from '../aim/aim-guide.ts';
 import { pickGroundAim } from '../aim/ground-aim.ts';
@@ -46,7 +46,7 @@ import {
 } from '#game/raid/raid-match.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import type { RaidCourse } from '../../rendering/raid-course.ts';
-import { pointOnAimPlane } from '../../../../presentation/combat/ground-aim.ts';
+import { pointOnAimPlane } from '#presentation/combat/ground-aim.ts';
 
 /** The lobby can be used before a renderer or animation loop exists. */
 export async function openRaidCourse(

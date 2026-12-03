@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { healthMeter } from '../../src/presentation/combat/health-display.ts';
+import { healthMeter } from '#presentation/combat/health-display.ts';
 import { healthMeterPainter } from '../../src/ui/combat-health-meter.ts';
 
 test('HUD and overhead bars track remaining absorption, expiry, guard and respawn independently of HP', () => {

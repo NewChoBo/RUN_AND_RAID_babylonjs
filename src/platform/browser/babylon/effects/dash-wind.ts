@@ -13,10 +13,7 @@ import type { HeroId } from '#game/heroes/hero-id.ts';
 import { actionLocked } from '#game/combat/crowd-control.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
-import {
-  currentActorPosition,
-  type FxActorPosition,
-} from '../../../../presentation/combat/effect-space.ts';
+import { currentActorPosition, type FxActorPosition } from '#presentation/combat/effect-space.ts';
 
 const rushSkill: Partial<Record<HeroId, Skill>> = {
   swift: 1,

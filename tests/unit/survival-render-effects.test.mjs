@@ -5,7 +5,7 @@ import { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { hammerTuning } from '#game/heroes/hammer/tuning.ts';
 import { scatter } from '#game/heroes/longshot/tuning.ts';
 import { createCombatEffects } from '../../src/platform/browser/three/combat/effects.ts';
-import { aimFlight, aimGuideStyle } from '../../src/presentation/combat/aim-guide.ts';
+import { aimFlight, aimGuideStyle } from '#presentation/combat/aim-guide.ts';
 
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
 

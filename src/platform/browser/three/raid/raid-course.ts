@@ -9,12 +9,12 @@ import {
   createRaidPresentation,
   raidHealthAnchor,
   type RaidPresentationFrame,
-} from '../../../../presentation/raid/raid-presentation.ts';
-import { raidEffectSpace } from '../../../../presentation/raid/raid-effect-space.ts';
-import { createTargetPicker } from '../../../../presentation/combat/target-pick.ts';
+} from '#presentation/raid/raid-presentation.ts';
+import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
+import { createTargetPicker } from '#presentation/combat/target-pick.ts';
 import { graphicsQuality } from '../../device/battle-settings.ts';
 import { battlePixelRatio } from '../../rendering/battle-pixel-ratio.ts';
-import { groundAimInRange, pointOnAimPlane } from '../../../../presentation/combat/ground-aim.ts';
+import { groundAimInRange, pointOnAimPlane } from '#presentation/combat/ground-aim.ts';
 import type { RaidCourse } from '../../rendering/raid-course.ts';
 import { createAimGuide } from '../combat/aim-guide.ts';
 import { createCombatEffects } from '../combat/effects.ts';

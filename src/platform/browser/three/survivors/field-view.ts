@@ -1,4 +1,4 @@
-import { createTargetPicker } from '../../../../presentation/combat/target-pick.ts';
+import { createTargetPicker } from '#presentation/combat/target-pick.ts';
 import { graphicsQuality } from '../../device/battle-settings.ts';
 import { battlePixelRatio } from '../../rendering/battle-pixel-ratio.ts';
 import {
@@ -20,11 +20,11 @@ import {
   WebGLRenderer,
 } from 'three';
 import { slime } from '#game/survivors/slime.ts';
-import { healthMeter } from '../../../../presentation/combat/health-display.ts';
+import { healthMeter } from '#presentation/combat/health-display.ts';
 import { createCombatHealthBar } from '../actors/health-bar.ts';
 import { addSurvivalTerrain } from './terrain.ts';
 import { createAimGuide } from '../combat/aim-guide.ts';
-import { createFxHomingSampler } from '../../../../presentation/combat/effect-space.ts';
+import { createFxHomingSampler } from '#presentation/combat/effect-space.ts';
 import { createCombatEffects } from '../combat/effects.ts';
 import type { CombatAim } from '#game/combat/combat-state.ts';
 import { combatAimFacing } from '#game/combat/combat-facing.ts';
@@ -35,16 +35,16 @@ import {
   survivalSlimeModel,
 } from '#content/survivors/field-assets.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
-import { groundAimInRange } from '../../../../presentation/combat/ground-aim.ts';
+import { groundAimInRange } from '#presentation/combat/ground-aim.ts';
 import {
   survivalCameraFov,
   survivalCameraOffset,
-} from '../../../../presentation/survivors/survival-camera.ts';
+} from '#presentation/survivors/survival-camera.ts';
 import {
   CombatHeading,
   CombatMotion,
   combatPoseFacing,
-} from '../../../../presentation/actors/combat-motion.ts';
+} from '#presentation/actors/combat-motion.ts';
 import { loadActorModel } from '../actors/actor-model.ts';
 import {
   createGameViewport,
@@ -53,7 +53,7 @@ import {
   threeX,
   threeYaw,
 } from '../game-coordinates.ts';
-import { slimeMotion } from '../../../../presentation/actors/slime-motion.ts';
+import { slimeMotion } from '#presentation/actors/slime-motion.ts';
 import type { SurvivalView, SurvivalViewSource } from '../../rendering/survival-view.ts';
 
 // Mirror the simulation's X axis into Three.js so both web views use the same camera bearing.

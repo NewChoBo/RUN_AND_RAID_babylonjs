@@ -33,11 +33,11 @@ import {
   CombatHeading,
   CombatMotion,
   combatPoseFacing,
-} from '../../../../presentation/actors/combat-motion.ts';
+} from '#presentation/actors/combat-motion.ts';
 import { createHeroAttachments } from '../actors/hero-attachments.ts';
 import { createSwordAfterimage } from '../effects/sword-afterimage.ts';
 import { createCombatProtection } from '../effects/barrier.ts';
-import { healthMeter } from '../../../../presentation/combat/health-display.ts';
+import { healthMeter } from '#presentation/combat/health-display.ts';
 import { createCombatHealthBar } from '../actors/combat-health-bar.ts';
 import { HERO_RIG_SCALE, HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
 import { equipFallbackHero } from '../actors/hero-equipment.ts';
@@ -52,7 +52,7 @@ import { createSlimeView } from './slime-view.ts';
 import {
   survivalCameraFov,
   survivalCameraOffset,
-} from '../../../../presentation/survivors/survival-camera.ts';
+} from '#presentation/survivors/survival-camera.ts';
 import type { ScreenPoint } from '../../rendering/screen-point.ts';
 import type { SurvivalView, SurvivalViewSource } from '../../rendering/survival-view.ts';
 

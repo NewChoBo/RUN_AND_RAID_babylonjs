@@ -1,4 +1,4 @@
-import { HP_PER_SEGMENT, type CombatVitals } from '../presentation/combat/health-display.ts';
+import { HP_PER_SEGMENT, type CombatVitals } from '#presentation/combat/health-display.ts';
 
 interface MeterContext {
   fillStyle: unknown;

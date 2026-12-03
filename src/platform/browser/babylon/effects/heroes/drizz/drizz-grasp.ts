@@ -5,10 +5,7 @@ import type { CombatantView, Team } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { createDrizzHand } from './drizz-hand.ts';
 import { createDrizzMist } from './drizz-mist.ts';
-import {
-  currentActorPosition,
-  type FxActorPosition,
-} from '../../../../../../presentation/combat/effect-space.ts';
+import { currentActorPosition, type FxActorPosition } from '#presentation/combat/effect-space.ts';
 
 export function createDrizzGrasp(
   scene: Scene,

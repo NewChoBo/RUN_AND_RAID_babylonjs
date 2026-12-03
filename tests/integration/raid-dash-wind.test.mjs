@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidEffectSpace } from '../../src/presentation/raid/raid-effect-space.ts';
+import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { readFileSync } from 'node:fs';
 import {
   LoadAssetContainerAsync,

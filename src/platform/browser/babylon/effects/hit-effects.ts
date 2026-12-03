@@ -1,4 +1,4 @@
-import { fixedGroundPoint } from '../../../../presentation/combat/effect-space.ts';
+import { fixedGroundPoint } from '#presentation/combat/effect-space.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { Color3, Mesh, MeshBuilder, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
 import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
@@ -9,10 +9,7 @@ import { impactOutcome, type ImpactOutcome } from '#game/combat/pawn-feedback.ts
 import { createFlame } from './ignition.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 
-import {
-  impactFragments,
-  impactBurstDuration,
-} from '../../../../presentation/combat/impact-shape.ts';
+import { impactFragments, impactBurstDuration } from '#presentation/combat/impact-shape.ts';
 import { attackColors } from '#content/combat/effect-colors.ts';
 
 type HitVisual = Exclude<CombatAttackVisual, 'heal' | 'support'>;

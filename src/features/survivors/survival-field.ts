@@ -18,7 +18,7 @@ import { devicePreferences } from '../../platform/browser/device/preferences.ts'
 import { battleIconIndex, setSkillIcon } from '../combat/skill-icon.ts';
 import type { SurvivalView } from '../../platform/browser/rendering/survival-view.ts';
 import { createSurvivalRenderHost } from '../../platform/browser/rendering/survival-renderer.ts';
-import { survivalFieldDirection } from '../../presentation/survivors/survival-camera.ts';
+import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
 import {
   battleRenderer,
   type BattleRenderer,

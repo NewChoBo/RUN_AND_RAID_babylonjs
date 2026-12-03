@@ -19,14 +19,14 @@ import {
 import {
   CombatActionPlayback,
   combatTakeSeconds,
-} from '../../src/presentation/actors/combat-action-playback.ts';
+} from '#presentation/actors/combat-action-playback.ts';
 import {
   CombatHeading,
   CombatMotion,
   combatPoseFacing,
   airJumpTime,
-} from '../../src/presentation/actors/combat-motion.ts';
-import { raidGaitCycle, raidGaitMovement } from '../../src/presentation/raid/raid-gait.ts';
+} from '#presentation/actors/combat-motion.ts';
+import { raidGaitCycle, raidGaitMovement } from '#presentation/raid/raid-gait.ts';
 import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../src/game/raid/raid-match.ts';
 import {
   RAID_FRONT_Z,

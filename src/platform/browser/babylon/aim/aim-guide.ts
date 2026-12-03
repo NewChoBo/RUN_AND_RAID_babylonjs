@@ -1,7 +1,7 @@
 import { Color3, MeshBuilder, StandardMaterial, Vector3, type Scene } from '@babylonjs/core';
 import { combatLeapHeight } from '#game/combat/combatant-height.ts';
 import type { CombatAim } from '#game/combat/combat-state.ts';
-import { aimGuideStyle } from '../../../../presentation/combat/aim-guide.ts';
+import { aimGuideStyle } from '#presentation/combat/aim-guide.ts';
 import { createFlightGuide } from './flight-guide.ts';
 
 export function createAimGuide(scene: Scene) {

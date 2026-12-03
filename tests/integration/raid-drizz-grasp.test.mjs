@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { raidEffectSpace } from '../../src/presentation/raid/raid-effect-space.ts';
+import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { LoadAssetContainerAsync, NullEngine, Scene, TransformNode } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { createDrizzGrasp } from '../../src/platform/browser/babylon/effects/heroes/drizz/drizz-grasp.ts';
-import { raidVisualRunnerPosition } from '../../src/presentation/raid/raid-ending-view.ts';
+import { raidVisualRunnerPosition } from '#presentation/raid/raid-ending-view.ts';
 import { createFlyingShots } from '../../src/platform/browser/babylon/effects/flying-shots.ts';
 
 function lineup() {

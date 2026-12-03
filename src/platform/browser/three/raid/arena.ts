@@ -27,8 +27,8 @@ import { activeTeamCall } from '#game/raid/raid-view.ts';
 import { arenaTexture } from '#content/raid/catalogs/texture-url.ts';
 import { versionedModelUrl } from '#content/characters/catalogs/model-url.ts';
 import { RAID_COURSE_LIGHTING } from '#content/raid/arena/course-lighting.ts';
-import { raidRoadGridZ } from '../../../../presentation/raid/raid-road-grid.ts';
-import type { RaidPresentationFrame } from '../../../../presentation/raid/raid-presentation.ts';
+import { raidRoadGridZ } from '#presentation/raid/raid-road-grid.ts';
+import type { RaidPresentationFrame } from '#presentation/raid/raid-presentation.ts';
 import { loadActorModel } from '../actors/actor-model.ts';
 
 export function createRaidArena(scene: Scene, signal: AbortSignal) {

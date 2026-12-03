@@ -17,17 +17,11 @@ import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { attackColors, longshotEffectColors as longshot } from '#content/combat/effect-colors.ts';
 import { rollingShot } from '#game/heroes/longshot/tuning.ts';
 import { impactOutcome } from '#game/combat/pawn-feedback.ts';
-import {
-  impactFragments,
-  impactBurstDuration,
-} from '../../../../presentation/combat/impact-shape.ts';
+import { impactFragments, impactBurstDuration } from '#presentation/combat/impact-shape.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
-import { visibleActionEffect } from '../../../../presentation/combat/action-effects.ts';
-import {
-  projectileAdvance,
-  visibleProjectileTrace,
-} from '../../../../presentation/combat/projectile-view.ts';
-import { createFxHomingSampler } from '../../../../presentation/combat/effect-space.ts';
+import { visibleActionEffect } from '#presentation/combat/action-effects.ts';
+import { projectileAdvance, visibleProjectileTrace } from '#presentation/combat/projectile-view.ts';
+import { createFxHomingSampler } from '#presentation/combat/effect-space.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 
 function effectPool(scene: Scene, geometry: BufferGeometry, signal: AbortSignal) {

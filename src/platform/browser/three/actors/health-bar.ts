@@ -1,5 +1,5 @@
 ﻿import { CanvasTexture, Sprite, SpriteMaterial, SRGBColorSpace } from 'three';
-import type { CombatVitals } from '../../../../presentation/combat/health-display.ts';
+import type { CombatVitals } from '#presentation/combat/health-display.ts';
 import { healthMeterPainter } from '../../../../ui/combat-health-meter.ts';
 
 export function createCombatHealthBar(

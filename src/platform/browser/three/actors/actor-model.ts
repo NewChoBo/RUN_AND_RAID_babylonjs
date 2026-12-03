@@ -10,8 +10,8 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { characterAnimationId } from '#content/characters/catalogs/character-assets.ts';
-import { heroLegNode } from '../../../../presentation/actors/hero-rig.ts';
-import type { MotionClips } from '../../../../presentation/actors/combat-motion.ts';
+import { heroLegNode } from '#presentation/actors/hero-rig.ts';
+import type { MotionClips } from '#presentation/actors/combat-motion.ts';
 
 export async function loadActorModel(path: string, scale: number, signal: AbortSignal) {
   const url = new URL(path, document.baseURI);

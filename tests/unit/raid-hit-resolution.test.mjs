@@ -4,7 +4,7 @@ import { RaidHitResolution } from '../../src/game/raid/combat/hit-resolution.ts'
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { HEROES, RaidMatch, RAID_HZ, WAGON_HP } from '../../src/game/raid/raid-match.ts';
 import { RaidBoss } from '../../src/game/raid/arena/raid-boss.ts';
-import { raidImpactCameraLift } from '../../src/presentation/raid/raid-camera-impact.ts';
+import { raidImpactCameraLift } from '#presentation/raid/raid-camera-impact.ts';
 import { pawnConditions } from '../../src/game/combat/pawn-feedback.ts';
 
 function fight() {

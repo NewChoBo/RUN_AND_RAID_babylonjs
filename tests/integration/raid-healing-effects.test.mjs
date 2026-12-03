@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidEffectSpace } from '../../src/presentation/raid/raid-effect-space.ts';
+import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RAID_KO_HEAL_TRAVEL } from '../../src/game/raid/raid-rules.ts';

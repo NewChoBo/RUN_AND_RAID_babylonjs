@@ -13,7 +13,7 @@ import {
 } from '@babylonjs/core';
 import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss.ts';
 import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
-import { raidRoadGridZ } from '../../../../../presentation/raid/raid-road-grid.ts';
+import { raidRoadGridZ } from '#presentation/raid/raid-road-grid.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
 import type { SunShadows } from '../../rendering/sun-shadows.ts';
 import { graphicsStrengthScale, observeGraphicsSettings } from '../../../device/battle-settings.ts';

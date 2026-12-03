@@ -9,7 +9,7 @@ import {
 } from '@babylonjs/core';
 import type { CombatAim } from '#game/combat/combat-state.ts';
 
-import { aimFlight } from '../../../../presentation/combat/aim-guide.ts';
+import { aimFlight } from '#presentation/combat/aim-guide.ts';
 
 export function createFlightGuide(scene: Scene, ink: StandardMaterial) {
   const root = new TransformNode('skill flight direction', scene);

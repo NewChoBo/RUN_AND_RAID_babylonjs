@@ -2,7 +2,7 @@ import {
   isFullMoonSpin,
   visibleActionEffect,
   type ActionEffectFrame,
-} from '../../../../presentation/combat/action-effects.ts';
+} from '#presentation/combat/action-effects.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { actionLocked } from '#game/combat/crowd-control.ts';
 import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
@@ -49,7 +49,7 @@ import {
   type FxActorPosition,
   type FxObjectiveContact,
   type FxHomingSampler,
-} from '../../../../presentation/combat/effect-space.ts';
+} from '#presentation/combat/effect-space.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { attackColors } from '#content/combat/effect-colors.ts';
 import { createRaidHitEffects } from './hit-effects.ts';

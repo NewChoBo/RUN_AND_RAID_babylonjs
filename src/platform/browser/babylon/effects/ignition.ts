@@ -13,7 +13,7 @@ import {
   currentActorPosition,
   type FxActorPosition,
   type FxObjectiveContact,
-} from '../../../../presentation/combat/effect-space.ts';
+} from '#presentation/combat/effect-space.ts';
 
 export function createFlameMaterial(scene: Scene) {
   const size = 64;

@@ -12,11 +12,8 @@ import {
 import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
-import { createFxHomingSampler } from '../../../../presentation/combat/effect-space.ts';
-import {
-  projectileAdvance,
-  visibleProjectileTrace,
-} from '../../../../presentation/combat/projectile-view.ts';
+import { createFxHomingSampler } from '#presentation/combat/effect-space.ts';
+import { projectileAdvance, visibleProjectileTrace } from '#presentation/combat/projectile-view.ts';
 import { appearance } from '../actors/hero-appearance.ts';
 import { createArrow } from './arrow.ts';
 import { createFlyingBlade } from './blade-wave.ts';

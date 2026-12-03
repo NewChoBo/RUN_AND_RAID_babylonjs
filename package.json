@@ -5,7 +5,8 @@
   "type": "module",
   "imports": {
     "#game/*": "./src/game/*",
-    "#content/*": "./src/content/*"
+    "#content/*": "./src/content/*",
+    "#presentation/*": "./src/presentation/*"
   },
   "engines": {
     "node": ">=22.12"

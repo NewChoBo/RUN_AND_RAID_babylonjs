@@ -29,7 +29,7 @@ import { counterFx } from '../../effects/heroes/froze/fx-tuning.ts';
 import { createFrostBladeOrbit } from '../../effects/heroes/froze/frost-blades.ts';
 import { createRaidHealingEffects } from '../../effects/healing-effects.ts';
 import { createRaidHitEffects } from '../../effects/hit-effects.ts';
-import { raidEffectSpace } from '../../../../../presentation/raid/raid-effect-space.ts';
+import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { createFlameMaterial, createIgnitionFx } from '../../effects/ignition.ts';
 import { raidLightMaterial } from '../../effects/light-sprite.ts';
 import { createRaidStatusEffects, hasRaidStatusLabel } from '../../effects/status-effects.ts';

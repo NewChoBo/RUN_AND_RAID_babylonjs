@@ -13,7 +13,7 @@ import {
 } from 'three';
 import type { CombatAim, CombatPoint } from '#game/combat/combat-state.ts';
 import { combatLeapHeight } from '#game/combat/combatant-height.ts';
-import { aimFlight, aimGuideStyle } from '../../../../presentation/combat/aim-guide.ts';
+import { aimFlight, aimGuideStyle } from '#presentation/combat/aim-guide.ts';
 
 function guideLine(scene: Scene, vertices: number) {
   const buffer = new BufferAttribute(new Float32Array(3 * vertices), 3);

@@ -1,4 +1,4 @@
-import { healthMeter } from '../../../../../presentation/combat/health-display.ts';
+import { healthMeter } from '#presentation/combat/health-display.ts';
 import { combatHealthBarSize, createCombatHealthBar } from '../../actors/combat-health-bar.ts';
 import { createHeroAttachments } from '../../actors/hero-attachments.ts';
 import { createSwordAfterimage } from '../../effects/sword-afterimage.ts';
@@ -31,11 +31,11 @@ import {
   CombatHeading,
   CombatMotion,
   combatPoseFacing,
-} from '../../../../../presentation/actors/combat-motion.ts';
+} from '#presentation/actors/combat-motion.ts';
 import { raidActiveAction, raidMovementFacing } from '#game/raid/movement/raid-facing.ts';
 import { raidBrakeAfter, raidCorpsePose } from '#game/raid/movement/runner-motion.ts';
 import { createRaidJetFuel } from './raid-jet-fuel.ts';
-import { raidGaitCycle, raidGaitMovement } from '../../../../../presentation/raid/raid-gait.ts';
+import { raidGaitCycle, raidGaitMovement } from '#presentation/raid/raid-gait.ts';
 import {
   raidRunnerHeight,
   type RaidAction,

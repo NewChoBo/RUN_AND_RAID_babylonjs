@@ -6,7 +6,7 @@ import {
   type Scene,
   type TransformNode,
 } from '@babylonjs/core';
-import type { CombatVitals } from '../../../../presentation/combat/health-display.ts';
+import type { CombatVitals } from '#presentation/combat/health-display.ts';
 import { healthMeterPainter } from '../../../../ui/combat-health-meter.ts';
 import { effectMaterial } from '../effects/effect-material.ts';
 
