@@ -7,6 +7,7 @@ export type Hero = (typeof ORIGINAL_HERO_IDS)[number];
 export type OriginalScene = {
   video: string | null;
   sourceUrl?: string;
+  archivedFile?: string | null;
   start: number;
   duration: number;
   note: string;

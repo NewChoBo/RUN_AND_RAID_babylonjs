@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { ORIGINAL_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
-import { fxAreaCases } from '../../src/features/shop/fx-review/fx-review-criteria.ts';
+import {
+  fxAreaCases,
+  fxBasicEvidence,
+} from '../../src/features/shop/fx-review/fx-review-criteria.ts';
 import {
   measureFxArea,
   measureFxSkills,
@@ -37,6 +40,27 @@ test('every original skill scene has a comparison record', () => {
     assert.ok(aim[id], id);
     assert.ok(['matched', 'difference', 'evidence', 'updated'].includes(status));
     assert.ok(note.trim());
+  }
+});
+
+test('archived original footage is available as a bundled GIF', () => {
+  const scenes = JSON.parse(
+    readFileSync(
+      new URL('../../src/features/shop/fx-review/original-scenes.json', import.meta.url),
+    ),
+  );
+  const assertGif = (file) => {
+    const url = new URL('../../public/assets/raid/skill-fx/' + file, import.meta.url);
+    assert.match(readFileSync(url).subarray(0, 6).toString(), /^GIF8[79]a$/, file);
+  };
+
+  for (const [id, scene] of Object.entries(scenes)) {
+    if (scene.sourceUrl) assert.ok(scene.archivedFile, id);
+    assertGif('original/' + (scene.archivedFile ?? id + '.gif'));
+  }
+  for (const sample of fxBasicEvidence) {
+    if (sample.sourceUrl) assert.ok(sample.clip, sample.id);
+    assertGif('original-basic/' + (sample.clip ?? sample.id + '.gif'));
   }
 });
 

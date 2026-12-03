@@ -495,16 +495,19 @@ export function mountFxReview(panel: HTMLElement) {
         return;
       }
 
-      const url = assetRoot + side + '/' + id + '.gif';
-      const versionedUrl = side === 'revival' ? url + '?v=' + revivalGifRevision : url;
-      if (source?.sourceUrl) {
+      const archived = source?.archivedFile;
+      const url = assetRoot + side + '/' + (archived || id + '.gif');
+      const clipRevision = side === 'revival' ? revivalGifRevision : archived ? 'blog-capture' : '';
+      const versionedUrl = clipRevision ? url + '?v=' + clipRevision : url;
+      const linkOnly = source?.sourceUrl && !archived;
+      if (source && linkOnly) {
         const external = element('div', figure);
         external.className = 'fx-review-frame fx-review-empty ui-surface ui-surface--recessed';
         originalLink(external, source);
       } else {
         evidenceFrame(figure, {
           url: revision
-            ? versionedUrl + (side === 'revival' ? '&' : '?') + 'replay=' + revision
+            ? versionedUrl + (clipRevision ? '&' : '?') + 'replay=' + revision
             : versionedUrl,
           alt: `${ko.raid[hero]} ${edition} ${key} ${title} 시전`,
           error: 'GIF 파일을 열 수 없음',
@@ -518,15 +521,15 @@ export function mountFxReview(panel: HTMLElement) {
         if (perspective) element('strong', caption, perspective);
         element('span', caption, source.note);
         if (assessment) element('span', caption, assessment.note);
-        if (!source.sourceUrl) {
-          if (source.video) originalLink(caption, source);
+        if (!linkOnly) {
+          if (source.video || source.sourceUrl) originalLink(caption, source);
           else element('span', caption, '보관 영상 ' + timestamp(source.start));
         }
       } else {
         if (title !== originalTitle) element('span', caption, title);
         element('span', caption, 'Babylon 경기 · 규칙 89');
       }
-      if (!source?.sourceUrl) {
+      if (!linkOnly) {
         const download = element('a', caption, 'GIF 저장');
         download.href = versionedUrl;
         download.download = side + '-' + id + '.gif';

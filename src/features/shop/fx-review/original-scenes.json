@@ -23,6 +23,7 @@
   "alice-q": {
     "video": null,
     "sourceUrl": "https://m.blog.naver.com/skyj0814123/220183222452",
+    "archivedFile": "alice-q.gif",
     "start": 52.0,
     "duration": 0.85,
     "note": "앨리스 본인 시점. Q가 재사용 대기에 들어갈 때 몸과 발밑에 금백색 원이 퍼진다."
@@ -30,6 +31,7 @@
   "alice-w": {
     "video": null,
     "sourceUrl": "https://m.blog.naver.com/skyj0814123/220183222452",
+    "archivedFile": "alice-w.gif",
     "start": 49.5,
     "duration": 1.5,
     "note": "앨리스 본인 시점. 조준 표시가 자신에게 옮겨진 뒤 W가 재사용 대기에 들어가며 청백색 원이 보인다."
@@ -37,6 +39,7 @@
   "alice-e": {
     "video": null,
     "sourceUrl": "https://m.blog.naver.com/skyj0814123/220183222452",
+    "archivedFile": "alice-e.gif",
     "start": 128.5,
     "duration": 2.7,
     "note": "앨리스 본인 시점. E가 재사용 대기에 들어가며 몸을 감싼 옅은 금백색 구형 보호막이 나타난다."
@@ -65,6 +68,7 @@
   "flare-e": {
     "video": null,
     "sourceUrl": "https://m.blog.naver.com/skyj0814123/220151973852",
+    "archivedFile": "flare-e.gif",
     "start": 78.35,
     "duration": 2.0,
     "note": "플레어 본인 시점. E를 조준하면 청록색 사거리 안의 적에게 선택 표시가 뜬다. 오른쪽 프리지아를 지정하면 1:19.7 전후 조준이 끝나고 주황빛 불꽃이 그 적을 감싼다. 1:20.6 이후에는 별도의 Q가 이어진다."
@@ -72,6 +76,7 @@
   "flare-q": {
     "video": null,
     "sourceUrl": "https://m.blog.naver.com/skyj0814123/220151973852",
+    "archivedFile": "flare-q.gif",
     "start": 54.62,
     "duration": 1.32,
     "note": "플레어 본인 시점. 방향 조준 뒤 약 0.4초간 충전 막대가 차고 황금빛 화염구가 주황색 꼬리를 남긴다. 0:55.3 전후 착탄 지점에서 불꽃이 솟는다. 1:02.6~1:03.4에서는 빗나간 화염구의 꼬리를 확인할 수 있다."
@@ -87,6 +92,7 @@
   "flare-w": {
     "video": null,
     "sourceUrl": "https://m.blog.naver.com/skyj0814123/220151973852",
+    "archivedFile": "flare-w.gif",
     "start": 57.35,
     "duration": 1.0,
     "note": "플레어 본인 시점. 0:57.43 전후 시전자 발밑에서 불꽃이 퍼지고 금빛 반구 테두리가 드러난다. 0:58.1 전후에는 지면 불빛만 약하게 남는다."
@@ -94,6 +100,7 @@
   "freesia-q": {
     "video": null,
     "sourceUrl": "https://m.blog.naver.com/skyj0814123/220134702070",
+    "archivedFile": "freesia-q.gif",
     "start": 43.0,
     "duration": 1.65,
     "note": "프리지아 본인 시점. 청록색 지점 원을 놓고 Q를 시전하면 따뜻한 분홍빛 고리와 밝은 빛점이 겹친다. 0:54 전후에 같은 입력과 연출을 다시 볼 수 있다."
@@ -101,6 +108,7 @@
   "freesia-w": {
     "video": null,
     "sourceUrl": "https://m.blog.naver.com/skyj0814123/220134702070",
+    "archivedFile": "freesia-w.gif",
     "start": 51.8,
     "duration": 0.85,
     "note": "프리지아 본인 시점. 0:52에 적 대상의 분홍 섬광이 보이며, 2:22.9~2:24에는 자신을 지정해 청백색 구형 보호막을 얻는다."
@@ -108,6 +116,7 @@
   "freesia-e": {
     "video": null,
     "sourceUrl": "https://m.blog.naver.com/skyj0814123/220134702070",
+    "archivedFile": "freesia-e.gif",
     "start": 44.7,
     "duration": 2.65,
     "note": "프리지아 본인 시점. E가 재사용 대기에 들어가고 같은 외형과 체력 막대를 가진 둘이 잠시 보인다. 하나는 반투명하며, 뒤쪽 개체는 섬광으로 사라진다."

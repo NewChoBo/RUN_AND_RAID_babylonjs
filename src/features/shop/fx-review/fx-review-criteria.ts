@@ -70,6 +70,7 @@ export const fxBasicEvidence = [
   {
     hero: 'flare',
     id: 'flare-basic',
+    clip: 'flare-basic.gif',
     video: null,
     sourceUrl: 'https://m.blog.naver.com/skyj0814123/220151973852',
     start: 69.3,

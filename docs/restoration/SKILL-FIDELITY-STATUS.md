@@ -58,7 +58,7 @@
 
 ## 원작 시전·입력 증적이 비어 있는 항목
 
-액티브 72칸 중 53칸에 원작 시전 장면이 등록돼 있다. 앨리스·프리지아·플레어의 Q·W·E는 블로그 영상에서 확인했다. 조작, 피해, 효과음까지 모두 식별된 수는 영상 등록 수와 다르다. [원작 영상과 시각](../../src/features/shop/fx-review/original-scenes.json) · [장면별 확인 범위](../../src/features/shop/fx-review/original-skill-audit.json)
+액티브 72칸 중 53칸에 원작 시전 GIF가 표시된다. 앨리스·프리지아·플레어의 Q·W·E는 블로그 원본에서 잘라 등록했으며, 원본 링크와 시각도 함께 표시한다. 플레어 평타는 평타·피격 증적에서 볼 수 있다. 조작·피해·효과음 확인 범위는 장면별로 기록한다. [원작 영상과 시각](../../src/features/shop/fx-review/original-scenes.json) · [장면별 확인 범위](../../src/features/shop/fx-review/original-skill-audit.json)
 
 | 원작 시전 장면 미등록                               | 슬롯                       |
 | --------------------------------------------------- | -------------------------- |

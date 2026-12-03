@@ -133,9 +133,10 @@ export function renderBasicEvidence(rows: HTMLElement, hero: Hero) {
     const grid = element('div', details);
     grid.className = 'fx-review-pair fx-review-basic-pair';
     const figure = element('figure', grid);
-    if (sample.video)
+    const clip = 'clip' in sample ? sample.clip : sample.video ? sample.id + '.gif' : undefined;
+    if (clip)
       evidenceFrame(figure, {
-        url: assetRoot + 'original-basic/' + sample.id + '.gif',
+        url: assetRoot + 'original-basic/' + clip,
         alt: sample.label,
         error: '평타 증적을 가져오지 못했습니다.',
       });
