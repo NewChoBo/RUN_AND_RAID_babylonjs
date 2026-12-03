@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RaidMatch } from '#game/raid/raid-match.ts';
-import { GaitPlayback, selectMotionPlayback } from '#presentation/actors/combat-motion.ts';
+import {
+  CombatMotion,
+  GaitPlayback,
+  selectMotionPlayback,
+} from '#presentation/actors/combat-motion.ts';
 import {
   createRaidRunnerMotion,
   raidRunnerBody,
@@ -55,6 +59,23 @@ test('the shared raid body gives both renderers the same visible position and te
   assert.deepEqual(visible.position, { x: 2, y: 0, z: 5 });
   assert.equal(visible.ally, true);
   assert.equal(visible.vitals.hp, runner.hp);
+});
+
+test('Magnus plays the shield charge entry and then loops shield running until the rush ends', () => {
+  const match = new RaidMatch('magnus');
+  const [runner] = match.runners;
+  const motion = new CombatMotion('magnus');
+  const clips = { has: () => true, duration: (clip) => (clip === 'shieldCharge' ? 0.6 : 0.933) };
+  assert.ok(match.cast(0, 3));
+  assert.ok(match.cast(0, 0));
+  const pose = () =>
+    motion.resolve(clips, runner, match.actions, { tick: match.tick, subtick: 0 }).pose;
+  assert.deepEqual(pose(), { clip: 'shieldCharge', seconds: 0 });
+  while (match.tick < 30) match.step();
+  assert.deepEqual(pose(), { clip: 'shieldRun', seconds: 0.4, loop: true });
+  while (match.tick < 60) match.step();
+  assert.notEqual(pose()?.clip, 'shieldCharge');
+  assert.notEqual(pose()?.clip, 'shieldRun');
 });
 
 test('the shared motion request selects walking legs, standing legs or a full-body clip', () => {

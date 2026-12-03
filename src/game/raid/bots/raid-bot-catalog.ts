@@ -10,6 +10,10 @@ const policies: Readonly<Partial<Record<HeroKit, RaidBotPolicy>>> = {
   hof: hofBot,
   jade: jadeBot,
   longshot: longshotBot,
+  magnus: ({ runner, distance }) =>
+    runner.heroView.shieldMode
+      ? { skills: { 0: { eligible: distance <= 4, aim: { kind: 'toward' } } } }
+      : {},
 };
 
 export function raidBotPolicy(hero: RaidHero) {

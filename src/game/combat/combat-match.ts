@@ -799,7 +799,15 @@ export class CombatMatch {
       aerialFlightOnly,
       aerialRoadAnchored,
       ticks: duration,
-    } = planRaidDash(r, desired, ticks, directionalDash ?? {}, this.#terrain);
+    } = planRaidDash(
+      r,
+      desired,
+      ticks,
+      options?.runSpeedScale !== undefined
+        ? { runSpeedScale: options.runSpeedScale }
+        : (directionalDash ?? {}),
+      this.#terrain,
+    );
     const takeoffHeight = aerialVolley ? raidRunnerHeight(r) : undefined;
     if (aerialVolley) {
       r.jumping = 0;
@@ -810,12 +818,9 @@ export class CombatMatch {
       facing,
       comboStep: options?.comboStep,
     });
+    if (options?.runSpeedScale !== undefined) cue.recoveryUntil = this.tick + (duration ?? ticks);
     const attack = rule.attack;
-    if (
-      (attack.kind === 'direct' && attack.on === 'dashEnd') ||
-      ('dashImpact' in rule && rule.dashImpact)
-    )
-      cue.motionImpact = 'pending';
+    if (attack.kind === 'direct' && attack.on === 'dashEnd') cue.motionImpact = 'pending';
     const struck = dashContactAttack(attack) ? [] : undefined;
     r.dash = {
       skill,
@@ -832,6 +837,7 @@ export class CombatMatch {
       aerialApexMetres: directionalDash?.aerialApexMetres,
       airSteering: directionalDash?.airSteering,
       takeoffHeight,
+      sustainRun: options?.runSpeedScale === undefined ? undefined : true,
       landingCueId: cue.motionImpact === 'pending' ? cue.id : undefined,
     };
   }

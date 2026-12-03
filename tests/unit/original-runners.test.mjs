@@ -300,9 +300,11 @@ test('Magnus changes modes without rage and forces nearby rivals to focus him', 
   assert.ok(r.hp > hp);
   assert.ok(m.cast(0, 0));
   assert.ok(r.dash);
-  advance(m, 8);
+  advance(m, 2 * m.tickRate - 1);
+  assert.ok(r.dash);
+  m.step();
   assert.equal(r.dash, null);
-  advance(m, 157);
+  advance(m, r.cooldowns[3]);
   assert.ok(m.cast(0, 3));
   assert.equal(r.heroView.shieldMode, false);
 });

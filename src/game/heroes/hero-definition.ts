@@ -104,6 +104,7 @@ export interface CombatRead {
 export interface DashOptions {
   readonly target?: CombatTarget;
   readonly comboStep?: number;
+  readonly runSpeedScale?: number;
 }
 export interface TargetedSkillHit {
   readonly target: CombatTarget;

@@ -111,6 +111,7 @@ export interface DashPathAttack {
   readonly kind: 'dashPath';
   readonly halfWidth: number;
   readonly maxHeightDifference?: number;
+  readonly repeatSeconds?: number;
   readonly hit: HitRule;
 }
 export type AreaTrigger = 'cast' | 'land' | 'spinPulse' | 'counter' | 'dashEnd';
@@ -135,6 +136,7 @@ export interface FieldAttack {
 export interface NonAttacking {
   readonly kind: 'none';
   readonly area?: CircleArea;
+  readonly dashContact?: DashPathAttack;
   /** A custom effect can apply around a later contact or an existing installation. */
   readonly areaCenter?: 'volleyImpact' | 'deployment';
 }
@@ -151,7 +153,7 @@ export const noAttack: NonAttacking = { kind: 'none' };
 
 export function dashContactAttack(attack: SkillAttack) {
   if (attack.kind === 'dashPath') return attack;
-  if (attack.kind === 'projectile') return attack.dashContact;
+  if ('dashContact' in attack) return attack.dashContact;
 }
 
 export function attackArea(attack: SkillAttack) {

@@ -144,11 +144,27 @@ test('steering-driven dashes keep each forward angle from ten to two o’clock',
       assert.ok(runner.dash, hero);
       assert.ok(Math.abs(raidFacing(runner) - angle) < 1e-8, hero);
       const { x, z } = runner;
+      const tick = match.tick;
       while (runner.dash) match.step();
-      assert.ok(runner.z > z, hero);
+      const roadRelativeZ = runner.z + (hero === 'magnus' ? raidRoadTravel(match.tick - tick) : 0);
+      assert.ok(roadRelativeZ > z, hero);
       assert.equal(Math.sign(runner.x - x), Math.sign(hour), hero);
     }
   }
+});
+
+test('Magnus shield Q runs for two seconds at 125 percent of open ground speed', () => {
+  const match = arena('magnus');
+  const runner = match.runners[0];
+  runner.z = -25;
+  assert.ok(match.cast(0, 3));
+  assert.ok(match.cast(0, 0));
+  const start = runner.z;
+  while (runner.dash) match.step();
+  assert.equal(match.tick, 2 * RAID_HZ);
+  const travel = runner.z - start + raidRoadTravel(match.tick);
+  const freeRun = RAID_LOCOMOTION.roadMetresPerSecond + RAID_LOCOMOTION.runMetresPerSecond;
+  assert.ok(Math.abs(travel - 2 * freeRun * 1.25) < 1e-8);
 });
 
 test('the automatic basic attack still picks the target ahead while WALK is held', () => {

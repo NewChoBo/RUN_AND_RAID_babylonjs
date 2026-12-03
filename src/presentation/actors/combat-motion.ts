@@ -181,11 +181,17 @@ export class CombatMotion {
     } else if (dash && !(take?.cue.skill === dash.skill && take.cue.comboStep)) {
       frame.lookTarget =
         dash.target ?? (take?.cue.skill === dash.skill ? take.cue.trackedTarget : undefined);
-      const clip = this.stanceClip(motion, runner, 'dash', skills[dash.skill]);
-      frame.pose = {
-        clip: this.usable(motion, clip),
-        seconds: (dash.elapsed + subtick) / tickRate,
-      };
+      const clip = this.usable(motion, this.stanceClip(motion, runner, 'dash', skills[dash.skill]));
+      const seconds = (dash.elapsed + subtick) / tickRate;
+      const entry = dash.sustainRun ? motion.duration(clip) : Infinity;
+      frame.pose =
+        seconds >= entry
+          ? {
+              clip: this.usable(motion, this.stanceClip(motion, runner, 'run', 'run')),
+              seconds: seconds - entry,
+              loop: true,
+            }
+          : { clip, seconds };
     } else if (heroView.rootedTicks && heroView.rootDuration && this.profile.finisher) {
       const { clip, skill } = this.profile.finisher;
       frame.pose = {

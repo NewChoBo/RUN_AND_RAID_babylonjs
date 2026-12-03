@@ -1,15 +1,22 @@
 import { magnusStats } from '#content/combat/hero-stats.ts';
 import { magnusUltimateCooldown } from '#content/combat/hero-cooldowns.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
-import { noAttack } from '../../combat/attack-rule.ts';
-import { authoredCombatHz } from '../../session/tick-time.ts';
-import { taunt } from '../../combat/crowd-control.ts';
+import { noAttack, type DashPathAttack } from '../../combat/attack-rule.ts';
+import { authoredCombatHz, secondsToTicks } from '../../session/tick-time.ts';
+import { slow, taunt } from '../../combat/crowd-control.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { pointAlongDirection } from '../../combat/projectile-contact.ts';
-import type { CombatPoint } from '../../combat/combat-state.ts';
 
 const modeBarrier = { hpRatio: 0.05, seconds: 2 } as const;
-const shieldChargeRadius = 4;
+const shieldCharge = {
+  seconds: 2,
+  speedScale: 1.25,
+  halfWidth: 0.95,
+  maxHeightDifference: 0.95,
+  repeatSeconds: 0.5,
+  hit: { powerScale: 2, recurring: true, control: [slow(authoredCombatHz, 10)] },
+  kind: 'dashPath',
+} as const satisfies DashPathAttack & { seconds: number; speedScale: number };
 const magneticFieldRadius = 5;
 const pushHit = { powerScale: 3, forcedMotion: { kind: CombatEffectKind.Push } } as const;
 
@@ -60,9 +67,6 @@ class Magnus implements HeroEvents {
   onIncomingDamage(amount: number) {
     return this.view.shieldMode ? Math.round(amount * 0.8) : amount;
   }
-  onDashEnd(c: HeroCombat, center: CombatPoint) {
-    for (const id of c.damageTargets(center, shieldChargeRadius)) c.strike(id, pushHit, 0);
-  }
 }
 export const magnus = defineHero('magnus', {
   stats: magnusStats,
@@ -71,18 +75,24 @@ export const magnus = defineHero('magnus', {
     {
       kind: 'pulse',
       steeringCast: true,
-      dashImpact: true,
+      fx: 'dashOnly',
       attack: {
         kind: 'none',
+        dashContact: shieldCharge,
         area: {
           kind: 'circle',
-          radius: (c) => (c.self.heroView.shieldMode ? shieldChargeRadius : 3),
+          radius: (c) => (c.self.heroView.shieldMode ? 0 : 3),
         },
       },
       apply(c, cast, state) {
         if (state.view.shieldMode) {
           const direction = cast.direction ?? { dx: 0, dz: 1 };
-          c.dash(cast.skill, pointAlongDirection(c.self, direction, 5), 8);
+          c.dash(
+            cast.skill,
+            pointAlongDirection(c.self, direction, 1),
+            secondsToTicks(shieldCharge.seconds, c.tickRate),
+            { runSpeedScale: shieldCharge.speedScale },
+          );
           return;
         }
         for (const id of c.damageTargets(cast.point, cast.radius))

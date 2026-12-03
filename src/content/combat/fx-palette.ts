@@ -227,6 +227,13 @@ export const releaseLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
 };
 
 export const periodicContactLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
+  'magnus:q': {
+    color: '#ffdda0',
+    pattern: 'glint',
+    opacity: 0.82,
+    ticks: 5,
+    width: [1.25, 0.72],
+  },
   'vallet:r': {
     color: '#cf5242',
     pattern: 'status-spread',

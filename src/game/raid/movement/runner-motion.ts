@@ -141,7 +141,11 @@ export function planRaidDash(
   from: RaidRunner,
   point: RaidPoint,
   ticks: number,
-  travel: { readonly aerialVolley?: true; readonly airSteering?: true },
+  travel: {
+    readonly aerialVolley?: true;
+    readonly airSteering?: true;
+    readonly runSpeedScale?: number;
+  },
   terrain?: CombatTerrain,
 ): RaidDashPlan {
   const { aerialVolley } = travel;
@@ -155,6 +159,16 @@ export function planRaidDash(
       aerialFlightOnly: terrain ? true : undefined,
       ticks: duration,
     };
+  }
+  if (travel.runSpeedScale !== undefined) {
+    const yaw = Math.atan2(point.x - from.x, point.z - from.z);
+    const runningTicks = ticks * travel.runSpeedScale;
+    if (terrain) point = terrain.move(from, yaw, runningTicks, from.tickRate);
+    else {
+      const { dx, dz } = raidDirectionFromYaw(yaw);
+      const distance = (raidGroundRunSpeed(0, 0) * runningTicks) / from.tickRate;
+      point = { x: from.x + dx * distance, z: from.z + dz * distance };
+    }
   }
   if (terrain) {
     const end = terrain.bound(point);

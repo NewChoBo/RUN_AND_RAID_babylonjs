@@ -314,6 +314,10 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
       send(r.slot, 'move', raidMovementInput(dx / gap, brake, true));
       send(r.slot, 'cast', { skill });
     }
+  } else if (intent?.kind === 'toward' && kind === 'pulse') {
+    const yaw = Math.atan2(point.x - r.x, point.z - r.z);
+    send(r.slot, 'move', { side, brake, yaw, steeringStrength: 1 });
+    send(r.slot, 'cast', { skill });
   } else if (kind === 'direction') {
     const attack = raidSkill(r.hero, skill).attack;
     let origin: RaidPoint = r,

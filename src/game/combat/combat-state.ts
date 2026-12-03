@@ -43,7 +43,8 @@ export interface CombatDash {
   readonly aerialRoadAnchored?: true;
   readonly airSteering?: true;
   readonly takeoffHeight?: number;
-  readonly struck?: CombatTarget[];
+  readonly sustainRun?: true;
+  readonly struck?: { target: CombatTarget; tick: number }[];
   /** The cast cue receives its impact position only if this dash reaches its finish. */
   readonly landingCueId?: number;
 }

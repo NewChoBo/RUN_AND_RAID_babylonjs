@@ -16,6 +16,7 @@ export interface RaidBotContext {
 
 type RaidBotAim =
   | { readonly kind: 'ally'; readonly slot: number }
+  | { readonly kind: 'toward' }
   | { readonly kind: 'away'; readonly from: RaidPoint };
 
 interface RaidBotSkillIntent {

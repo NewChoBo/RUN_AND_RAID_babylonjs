@@ -48,7 +48,6 @@ export interface InstantSkill
     SkillDefinition<'pulse', NonAttacking | AreaAttack<'cast' | 'counter' | 'spinPulse' | 'land'>>,
     SteeringCast {
   readonly recastDuringDash?: never;
-  readonly dashImpact?: true;
 }
 
 export interface DashRecastSkill extends RangedSkill<'pulse', AreaAttack<'dashEnd'>>, SteeringCast {

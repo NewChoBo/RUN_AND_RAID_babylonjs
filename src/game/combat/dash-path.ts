@@ -1,6 +1,7 @@
-import type { CombatPoint, CombatTarget, Skill } from './combat-state.ts';
+import type { CombatDash, CombatPoint, CombatTarget, Skill } from './combat-state.ts';
 import type { HeroCombat } from '../heroes/hero-definition.ts';
 import type { DashPathAttack } from './attack-rule.ts';
+import { secondsToTicks } from '../session/tick-time.ts';
 
 interface SweptBody {
   readonly id: CombatTarget;
@@ -18,21 +19,22 @@ export function strikeAlongDash(
   combat: HeroCombat,
   skill: Skill,
   attack: DashPathAttack,
-  struck: CombatTarget[],
+  struck: NonNullable<CombatDash['struck']>,
   previous: readonly (CombatPoint & { height: number })[],
   targets: readonly CombatTarget[],
   body?: SweptBody,
 ) {
   const caster = combat.self;
   const start = previous[caster.slot]!;
+  const tick = combat.tick();
+  const interval = attack.repeatSeconds
+    ? secondsToTicks(attack.repeatSeconds, combat.tickRate)
+    : Infinity;
   for (const id of targets) {
-    if (struck.includes(id)) continue;
+    const contact = struck.find(({ target }) => id === target);
+    if (contact && tick - contact.tick < interval) continue;
     if (body && id === body.id) {
-      if (
-        body.segmentContact(start, caster, combat.tick(), attack.halfWidth, combat.tick() - 1) ===
-        null
-      )
-        continue;
+      if (body.segmentContact(start, caster, tick, attack.halfWidth, tick - 1) === null) continue;
     } else {
       if (typeof id !== 'number') continue;
       const target = combat.position(id);
@@ -51,7 +53,8 @@ export function strikeAlongDash(
         if (Math.abs(before + (after - before) * fraction) > attack.maxHeightDifference) continue;
       }
     }
-    struck.push(id);
+    if (contact) contact.tick = tick;
+    else struck.push({ target: id, tick });
     combat.strike(id, attack.hit, skill);
   }
 }

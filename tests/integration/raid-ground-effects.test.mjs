@@ -4,6 +4,7 @@ import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { contactLight } from '#presentation/combat/burst-light.ts';
 import { NullEngine, Scene, StandardMaterial, Vector3 } from '@babylonjs/core';
 import {
+  HEROES,
   RaidMatch,
   raidGroundPointAfter,
   raidRespawnTicks,
@@ -1175,48 +1176,70 @@ test('Hammer landing and melee effects appear on the authoritative impact tick',
   }
 });
 
-test('Magnus and Vallet emit a ground burst only at actual arrival, then leave it on that patch of road', (t) => {
+test('Vallet E emits a ground burst only at actual arrival and leaves it on that patch of road', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const draw = createRaidEffects(scene);
   const rim = () =>
     scene.meshes.find((mesh) => mesh.name === 'raid impact rim' && mesh.isEnabled());
-  for (const [hero, skill] of [
-    ['magnus', 0],
-    ['vallet', 2],
-  ]) {
-    const match = new RaidMatch(hero);
-    const [runner, , target] = match.runners;
-    for (const pawn of match.runners) pawn.basic = 99;
-    if (hero === 'magnus') {
-      assert.ok(match.cast(0, 3));
-      while (match.tick < 28) match.step();
-    }
-    Object.assign(runner, { x: 0, z: 5 });
-    Object.assign(target, { x: 0, z: 8.4, stunned: 29 });
-    assert.ok(match.cast(0, skill));
-    draw(match, 0.5);
-    assert.ok(!rim(), hero);
-    if (hero === 'magnus') while (runner.dash) match.step();
-    else {
-      match.move(0, 1, 0);
-      for (let i = 0; i < 8; i++) match.step();
-      assert.ok(match.cast(0, skill));
-      match.step();
-    }
-    const cue = match.actions.findLast((action) => action.slot === 0 && action.skill === skill);
-    const { point, tick } = cue.motionImpact;
-    const expectedZ = point.z - raidRoadTravel(match.tick - tick);
+  const match = new RaidMatch('vallet');
+  const [runner, , target] = match.runners;
+  for (const pawn of match.runners) pawn.basic = 99;
+  Object.assign(runner, { x: 0, z: 5 });
+  Object.assign(target, { x: 0, z: 8.4, stunned: 29 });
+  assert.ok(match.cast(0, 2));
+  draw(match, 0.5);
+  assert.ok(!rim());
+  match.move(0, 1, 0);
+  for (let i = 0; i < 8; i++) match.step();
+  assert.ok(match.cast(0, 2));
+  match.step();
+  const cue = match.actions.findLast((action) => action.slot === 0 && action.skill === 2);
+  const { point, tick } = cue.motionImpact;
+  const expectedZ = point.z - raidRoadTravel(match.tick - tick);
+  draw(match, 0);
+  assert.deepEqual([rim().position.x, rim().position.z], [point.x, expectedZ]);
+  const contact = match.healthChanges.find((hit) => hit.skill === 2 && hit.target === target.slot);
+  assert.ok(contact && contact.amount < 0);
+  draw(match, 0.5);
+  assert.ok(Math.abs(rim().position.z - (expectedZ - raidRoadTravel(0.5))) < 1e-8);
+});
+
+test('Magnus shield Q hits along the charge at half-second intervals with contact light', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createCombatEffects(scene);
+  const { match } = new HeroPractice('magnus');
+  const [magnus, near, outside, ...other] = match.runners;
+  for (const runner of other) Object.assign(runner, { x: -12, z: -12 });
+  assert.ok(match.cast(0, 3));
+  for (let i = 0; i < match.tickRate; i++) match.step(-1);
+  const started = match.tick;
+  assert.ok(match.cast(0, 0));
+  assert.equal(magnus.dash.ticks, match.tickRate * 2);
+  assert.ok(!match.healthChanges.length);
+  const hits = [];
+  for (let i = 0; i < magnus.tickRate * 2 + 1; i++) {
+    Object.assign(near, { x: 0, z: magnus.z + 0.25 });
+    Object.assign(outside, { x: 1.05, z: magnus.z + 0.25 });
+    match.step(-1);
+    const current = match.healthChanges.filter((hit) => hit.skill === 0 && hit.tick === match.tick);
+    if (!current.length) continue;
+    assert.equal(current.length, 1);
+    assert.equal(current[0].target, near.slot);
+    assert.equal(current[0].beforeDefense, HEROES.magnus.power * 2);
+    assert.equal(near.slowed, magnus.tickRate);
     draw(match, 0);
-    assert.deepEqual([rim().position.x, rim().position.z], [point.x, expectedZ]);
-    const contact = match.healthChanges.find(
-      (hit) => hit.skill === skill && hit.target === target.slot,
-    );
-    assert.ok(contact && contact.amount < 0, hero);
-    draw(match, 0.5);
-    assert.ok(Math.abs(rim().position.z - (expectedZ - raidRoadTravel(0.5))) < 1e-8);
+    const glow = scene.getMeshByName('skill contact burst');
+    assert.ok(glow?.isEnabled());
+    assert.equal(glow.material.emissiveColor.toHexString(), '#FFDDA0');
+    assert.ok(!scene.getMeshByName('raid impact rim')?.isEnabled());
+    hits.push(match.tick - started);
   }
+  assert.deepEqual(hits, [1, 16, 31, 46]);
+  assert.equal(magnus.dash, null);
 });
 
 test('an interrupted targeted dash produces no arrival flash or contact damage', (t) => {

@@ -28,7 +28,12 @@ import {
 } from '../../src/game/raid/arena/raid-boss.ts';
 import { RAID_FRONT_Z, RAID_REAR_Z } from '../../src/game/raid/movement/runner-motion.ts';
 import { distance, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
-import { wagonContact, wagonCenter, wagonSectorContact } from '../../src/game/raid/arena/wagon.ts';
+import {
+  WAGON_BODY,
+  wagonContact,
+  wagonCenter,
+  wagonSectorContact,
+} from '../../src/game/raid/arena/wagon.ts';
 import { RAID_BASIC_HALF_ANGLE } from '../../src/game/raid/movement/raid-sight.ts';
 import { chainSlash } from '../../src/game/heroes/rildin/tuning.ts';
 import { createRaidFeature } from '../../src/game/raid/session/raid-feature.ts';
@@ -45,6 +50,22 @@ function battle(hero, playerAspect) {
     session.dispatch(String(slot), { kind: 'raid.' + action, payload }).ok;
   return { match, send };
 }
+
+test('a shield-mode Magnus bot aims its charge at the wagon instead of requiring a splash radius', () => {
+  const { match, send } = battle('magnus');
+  for (const runner of match.runners) runner.basic = 999;
+  assert.ok(match.cast(0, 3));
+  advance(match, 32);
+  const [magnus] = match.runners;
+  const center = wagonCenter(match.tick);
+  Object.assign(magnus, { x: center.x + WAGON_BODY.halfWidth + 1, z: RAID_FRONT_Z - 1 });
+  const contact = wagonContact(magnus, match.tick);
+  const expected = Math.atan2(contact.x - magnus.x, contact.z - magnus.z);
+  assert.equal(match.skillRange(0, 0).radius, 0);
+  driveRaidBots(match, send, new Set([1, 2, 3]));
+  assert.equal(magnus.dash?.skill, 0);
+  assert.ok(Math.abs(magnus.dash.facing - expected) < 1e-8);
+});
 
 test('bots on either side of a split pillar row steer into the open middle', () => {
   const match = new RaidMatch('hammer');
