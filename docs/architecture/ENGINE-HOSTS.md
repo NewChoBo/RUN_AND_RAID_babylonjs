@@ -35,4 +35,4 @@
 2. Unity Windows에 같은 UI 번들을 붙인다. 입장, 이동·조준·스킬·설정, 결과와 로비 복귀를 기존 웹과 같은 동선으로 확인한다.
 3. Unreal Windows에서 공용 UI 계약을 검증하고, Unreal Web은 해당 웹 빌드 조건과 공용 렌더러 계약을 검증한 뒤 웹 옵션에 연결한다.
 
-현재 웹의 렌더러 선택은 Babylon과 Three를 지원한다. Unity는 독립 실행형 웹·Windows 연습장에 자체 HUD를 사용한다. Unity·Unreal의 공용 UI 연결과 위 UX 기준은 구현 및 실기 검증이 남아 있다. [웹 렌더러 교체 경로](../../src/platform/browser/rendering/survival-renderer.ts) · [Unity 연습장](../../engines/unity/README.md) · [기존 UI 검증 기준](UI-AUDIT.md)
+현재 웹의 렌더러 선택은 Babylon과 Three를 지원하고, 해머 생존전에서는 Unity Web 빌드가 배포된 경우 Unity를 고를 수 있다(첫 적용 1단계). 렌더러를 바꿔도 같은 세션·HUD·입력이 이어진다. Unity Windows는 같은 공용 엔진 프레임을 PuerTS 세션에서 그리지만, 공용 UI 번들 대신 임시 HUD를 쓴다. Unity Windows의 WebView2 UI(2단계)와 Unreal(3단계), 위 UX 기준의 실기 검증이 남아 있다. 공용 코드와 엔진별 책임은 [엔진 공통 코드와 어댑터 책임](ENGINE-BOUNDARY.md), Unity 화면 품질은 [Unity 비주얼 분석](UNITY-VISUALS.md)에 정리했다. [웹 렌더러 교체 경로](../../src/platform/browser/rendering/survival-renderer.ts) · [Unity 연습장](../../engines/unity/README.md) · [기존 UI 검증 기준](UI-AUDIT.md)
