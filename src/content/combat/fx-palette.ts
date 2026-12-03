@@ -1,20 +1,33 @@
 import type { Vec3 } from '#engine-interface/vec3.ts';
 import type { LightStyle } from '#engine-interface/fx.ts';
-import type { CombatAttackVisual } from './attack-effects.ts';
+import type { SkillId } from '#game/combat/skill-rule.ts';
 
-interface GroundPulseStyle extends LightStyle {
-  startWidth: number;
-  expandTicks: number;
-  particles: LightStyle & { count: number; lifeTicks: number; width: number; lift: number };
+export interface GroundPulseStyle extends LightStyle {
+  readonly impactColor?: string;
+  readonly startWidth: number;
+  readonly expandTicks: number;
+  readonly reducedMotionOpacity: number;
+  readonly particles: LightStyle & {
+    readonly count: number;
+    readonly lifeTicks: number;
+    readonly width: number;
+    readonly endWidth: number;
+    readonly baseHeight: number;
+    readonly lift: number;
+    /** Starting and ending distance as fractions of the effect radius. */
+    readonly distance: readonly [number, number];
+    readonly variation: number;
+  };
 }
 
-export const groundPulseStyles: Partial<Record<CombatAttackVisual, GroundPulseStyle>> = {
-  fire: {
+export const groundPulseStyles: Partial<Record<SkillId, GroundPulseStyle>> = {
+  'flare:w': {
     color: '#ffb45e',
     pattern: 'status-spread',
     startWidth: 0.76,
     expandTicks: 6,
     opacity: 0.56,
+    reducedMotionOpacity: 0.5,
     particles: {
       count: 6,
       lifeTicks: 13,
@@ -23,18 +36,55 @@ export const groundPulseStyles: Partial<Record<CombatAttackVisual, GroundPulseSt
       opacity: 0.72,
       roughness: 0.5,
       width: 0.4,
+      endWidth: 0.45,
+      baseHeight: 0.14,
       lift: 0.74,
+      distance: [0.22, 0.82],
+      variation: 0.28,
+    },
+  },
+  'hammer:q': {
+    color: '#a6d4ed',
+    impactColor: '#d7edff',
+    pattern: 'status-spread',
+    roughness: 0.75,
+    startWidth: 0.48,
+    expandTicks: 5,
+    opacity: 0.49,
+    reducedMotionOpacity: 0.5,
+    particles: {
+      count: 5,
+      lifeTicks: 8,
+      color: '#cfe9f8',
+      pattern: 'glint',
+      opacity: 0.65,
+      roughness: 0.75,
+      width: 0.3,
+      endWidth: 0.5,
+      baseHeight: 0.09,
+      lift: 0.28,
+      distance: [0.24, 0.93],
+      variation: 0.34,
     },
   },
 };
 
-interface OrbFlightStyle {
+export interface OrbFlightStyle {
   name: string;
   size: Vec3;
   rim: string;
   center: string;
-  halo: LightStyle & { width: number };
-  wake?: LightStyle & { width: number; length: number };
+  height: number;
+  ripplePerTick: number;
+  halo: LightStyle & { width: number; widthRipple: number };
+  wake?: LightStyle & {
+    width: number;
+    widthRipple: number;
+    length: number;
+    bend: number;
+    rise: number;
+    fadeInDistance: number;
+  };
 }
 
 export type OrbFlightForm = 'orb' | 'fireball';
@@ -44,14 +94,28 @@ export const orbFlightStyles: Record<OrbFlightForm, OrbFlightStyle> = {
     size: { x: 0.72, y: 0.72, z: 0.72 },
     rim: '#9e57cc',
     center: '#160c22',
-    halo: { color: '#9a43bb', pattern: 'halo', width: 1.48, opacity: 0.48 },
+    height: 1,
+    ripplePerTick: 0.28,
+    halo: { color: '#9a43bb', pattern: 'halo', width: 1.48, widthRipple: 0.09, opacity: 0.48 },
   },
   fireball: {
     name: 'Flare fireball',
     size: { x: 0.65, y: 0.65, z: 0.85 },
     rim: '#ff6622',
     center: '#ffe99e',
-    halo: { color: '#ff751f', pattern: 'halo', width: 1.7, opacity: 0.82 },
-    wake: { color: '#ff902f', pattern: 'haze', width: 1.04, length: 0.78, opacity: 0.58 },
+    height: 1,
+    ripplePerTick: 0.28,
+    halo: { color: '#ff751f', pattern: 'halo', width: 1.7, widthRipple: 0.09, opacity: 0.82 },
+    wake: {
+      color: '#ff902f',
+      pattern: 'haze',
+      width: 1.04,
+      widthRipple: 0.1,
+      length: 0.78,
+      opacity: 0.58,
+      bend: 0.07,
+      rise: 0.16,
+      fadeInDistance: 0.45,
+    },
   },
 };

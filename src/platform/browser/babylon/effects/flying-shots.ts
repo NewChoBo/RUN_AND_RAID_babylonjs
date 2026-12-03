@@ -13,7 +13,7 @@ import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { createFxHomingSampler } from '#presentation/combat/effect-space.ts';
-import { orbFlightStyles, type OrbFlightForm } from '#content/combat/fx-palette.ts';
+import { orbFlightStyles, type OrbFlightStyle } from '#content/combat/fx-palette.ts';
 import {
   orbFlightLights,
   projectileAdvance,
@@ -79,7 +79,7 @@ export function createFlyingShots(
   const hands: ReturnType<typeof createDrizzHand>[] = [];
   const lasers: ReturnType<typeof createLongshotLaser>[] = [];
   let arrowSource: Mesh | undefined;
-  const orbInks = new Map<OrbFlightForm, StandardMaterial>();
+  const orbInks = new WeakMap<OrbFlightStyle, StandardMaterial>();
   let brass: StandardMaterial | undefined;
 
   return (view: CombatView, subtick: number, reducedMotion = false) => {
@@ -269,18 +269,19 @@ export function createFlyingShots(
       ));
       body.isPickable = false;
       body.setEnabled(true);
-      body.position.set(x, 1, z);
+      const style = form === 'orb' || form === 'fireball' ? orbFlightStyles[form] : undefined;
+      body.position.set(x, style?.height ?? 1, z);
       body.rotation.y = yaw;
-      if (form === 'orb' || form === 'fireball') {
-        const { name, size, rim, center } = orbFlightStyles[form];
+      if (style) {
+        const { name, size, rim, center } = style;
         body.scaling.set(size.x, size.y, size.z);
-        let material = orbInks.get(form);
+        let material = orbInks.get(style);
         if (!material) {
           material = orbMaterial(scene, name, rim, center);
-          orbInks.set(form, material);
+          orbInks.set(style, material);
         }
         body.material = material;
-        const { halo, wake } = orbFlightLights(form, p, { x, z }, advance, now, reducedMotion);
+        const { halo, wake } = orbFlightLights(style, p, { x, z }, advance, now, reducedMotion);
         for (const sample of [halo, wake]) {
           if (sample)
             lights.draw(

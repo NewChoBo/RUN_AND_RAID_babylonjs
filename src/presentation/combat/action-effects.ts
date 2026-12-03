@@ -66,7 +66,7 @@ export function groundPulseLight(
   reducedMotion: boolean,
 ) {
   const radius = cue.footprint?.radius;
-  const style = groundPulseStyles[cue.visual];
+  const style = cue.skillId && groundPulseStyles[cue.skillId];
   if (
     !style ||
     cue.attackKind !== 'area' ||
@@ -76,32 +76,35 @@ export function groundPulseLight(
   )
     return;
   const fade = Math.max(0, 1 - age / duration);
-  const spread = reducedMotion
-    ? 1
-    : style.startWidth + (1 - style.startWidth) * Math.min(1, age / style.expandTicks);
+  const spread =
+    reducedMotion || style.expandTicks <= 0
+      ? 1
+      : style.startWidth + (1 - style.startWidth) * Math.min(1, age / style.expandTicks);
   const particle = style.particles;
-  const progress = age / particle.lifeTicks;
+  const progress = age / Math.max(1, particle.lifeTicks);
+  const [near, far] = particle.distance;
   const particles =
-    reducedMotion || progress >= 1
+    reducedMotion || age >= particle.lifeTicks
       ? []
       : Array.from({ length: particle.count }, (_, index) => {
           const direction = radialDirections[(cue.id + index * 5) % radialDirections.length]!;
-          const weight = 0.72 + 0.14 * (index % 3);
-          const distance = radius * (0.22 + 0.6 * progress) * weight;
+          const weight = 1 - particle.variation * (1 - (index % 3) / 2);
+          const distance = radius * (near + (far - near) * progress) * weight;
           return {
             x: direction.x * distance,
-            y: 0.14 + particle.lift * Math.sin(Math.PI * progress) * weight,
+            y: particle.baseHeight + particle.lift * Math.sin(Math.PI * progress) * weight,
             z: direction.z * distance,
-            width: particle.width * (1 - 0.55 * progress),
+            width: particle.width * (1 - (1 - particle.endWidth) * progress),
             opacity: particle.opacity * (1 - progress) * weight,
           };
         });
   return {
     color: style.color,
+    impactColor: style.impactColor,
     pattern: style.pattern,
     roughness: style.roughness,
     diameter: 2 * radius * spread,
-    opacity: style.opacity * (reducedMotion ? 0.5 : 1) * fade,
+    opacity: style.opacity * (reducedMotion ? style.reducedMotionOpacity : 1) * fade,
     particles,
     particleColor: particle.color,
     particlePattern: particle.pattern,

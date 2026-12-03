@@ -110,8 +110,8 @@ export function createCombatEffects(
   hammerGold.emissiveColor = Color3.FromHexString('#ffd17a');
   const materials = new Map<string, { sigil: StandardMaterial; light: StandardMaterial }>();
   const masks = new Map<string, Texture>();
-  function paint(hero: HeroKit, visual: CombatAttackVisual) {
-    const key = hero + '/' + visual;
+  function paint(hero: HeroKit, visual: CombatAttackVisual, override?: string) {
+    const key = hero + '/' + visual + (override ? '/' + override : '');
     const existing = materials.get(key);
     if (existing) return existing;
     const light = new StandardMaterial(hero + ' impact light', scene);
@@ -120,7 +120,7 @@ export function createCombatEffects(
       hero === 'froze' && (visual === 'ice' || visual === 'support')
         ? frozeCastColors[visual]
         : undefined;
-    light.emissiveColor = Color3.FromHexString(frostLight ?? attackColors[visual]);
+    light.emissiveColor = Color3.FromHexString(override ?? frostLight ?? attackColors[visual]);
     const sigil = light.clone(hero + ' particle ink')!;
     if (frostLight) sigil.alphaMode = Constants.ALPHA_ADD;
     const sprite = appearance[hero].sprite;
@@ -290,7 +290,8 @@ export function createCombatEffects(
         rain.draw(to, radius, age, cue.fieldTicks ?? duration, cue.id, reducedMotion);
         return;
       }
-      const { sigil, light } = paint(heroKit(hero), cue.visual);
+      const groundPulse = groundPulseLight(frame, reducedMotion);
+      const { sigil, light } = paint(heroKit(hero), cue.visual, groundPulse?.impactColor);
       const area = kind === 'field' || kind === 'leap' || kind === 'pulse';
       const healing = kind === 'ward';
       const direct = skill === 'basic' || cue.attackKind === 'direct';
@@ -324,7 +325,6 @@ export function createCombatEffects(
       const ringSize = radius * Math.min(1, 0.18 + burst * 4);
       const fade = Math.min(1, (1 - t) * 4);
       const angle = tau * t;
-      const groundPulse = groundPulseLight(frame, reducedMotion);
       // Keep the feathered light inside the footprint and anchored to the same patch of road.
       if (
         groundPulse ||

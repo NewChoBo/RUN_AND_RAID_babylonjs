@@ -43,6 +43,7 @@ test('Flare W leaves a fading road light within the single damage footprint', (t
   draw(match, 0);
   const ground = scene.getMeshByName('raid field light');
   assert.ok(ground.isEnabled());
+  assert.equal(ground.material.emissiveColor.toHexString(), '#FFB45E');
   const motes = () =>
     scene.meshes.filter((mesh) => mesh.name === 'ground pulse particle' && mesh.isEnabled());
   const firstMotes = motes();
@@ -670,12 +671,22 @@ test('Hammer slam follows the authored downswing; a completed impact stays on it
   draw(match, 0.5);
   assert.equal(ring().position.x, hit.x);
   assert.equal(ring().position.z, hit.z - raidRoadTravel(0.5));
+  assert.equal(ring().scaling.x, 3);
+  assert.equal(ring().material.emissiveColor.toHexString(), '#D7EDFF');
+  const air = () =>
+    scene.meshes.filter((mesh) => mesh.name === 'ground pulse particle' && mesh.isEnabled());
+  assert.equal(air().length, 5);
+  assert.ok(air().every((mesh) => mesh.material.emissiveColor.toHexString() === '#CFE9F8'));
+  const stamp = scene.getMeshByName('raid field light');
+  assert.equal(stamp.material.emissiveColor.toHexString(), '#A6D4ED');
+  assert.ok(stamp.scaling.x < 2 * ring().scaling.x);
   match.step();
   // Later skills can supersede the animating caster without lifting this wave off the ground.
   assert.ok(match.cast(0, 2));
   while (match.tick < 27) match.step();
   draw(match, 0.5);
   assert.equal(ring().position.z, hit.z - raidRoadTravel(17.5));
+  assert.equal(air().length, 0);
   match.step();
   draw(match, 0);
   assert.equal(ring(), undefined);
