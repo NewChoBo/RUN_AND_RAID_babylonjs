@@ -16,7 +16,7 @@ import type { Skill } from '#game/combat/combat-state.ts';
 import { AimPad, missedAimTarget, type AimFeedback, type AimInput } from '../combat/aim/aim-pad.ts';
 import { devicePreferences } from '../../platform/browser/device/preferences.ts';
 import { battleIconIndex, setSkillIcon } from '../combat/skill-icon.ts';
-import type { SurvivalView } from '../../platform/browser/rendering/survival-view.ts';
+import type { SurvivalStage } from '../../platform/browser/rendering/survival-view.ts';
 import { createSurvivalRenderHost } from '../../platform/browser/rendering/survival-renderer.ts';
 import { survivalRenderers } from '../../platform/browser/rendering/battle-renderer.ts';
 import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
@@ -225,14 +225,14 @@ function mountField(
   aimHelp.className = 'survival-aim-help survival-field-keys ui-surface';
   aimHelp.hidden = true;
   function inspectAim(slot: Skill, input: AimInput): AimFeedback {
-    const { view } = renderHost;
+    const { stage } = renderHost;
     const rule = skills[slot];
     const origin = practice.position;
     const range = practice.skillRange(slot);
     const cursor = 'clientX' in input ? input : undefined;
     const placement =
       cursor && (rule.kind === 'field' || rule.kind === 'leap')
-        ? view?.placement(cursor, origin, range)
+        ? stage?.placement(cursor, origin, range)
         : undefined;
     const direction =
       'dx' in input && (input.dx || input.dz)
@@ -241,7 +241,7 @@ function mountField(
     const targeted = rule.kind === 'target' || rule.kind === 'ward';
     const picked =
       cursor && targeted
-        ? view?.pickTarget(
+        ? stage?.pickTarget(
             cursor,
             AIM_CONTROLS.targetRadiusPx,
             (index) => practice.previewSkill(slot, null, index).status === 'ready',
@@ -251,7 +251,7 @@ function mountField(
     const ground = direction
       ? { x: origin.x + direction.x * range, z: origin.z + direction.z * range }
       : rule.kind === 'direction' && cursor
-        ? view?.aimAt(cursor.clientX, cursor.clientY)
+        ? stage?.aimAt(cursor)
         : placement?.point;
     const preview = practice.previewSkill(slot, ground ?? null, target);
     return {
@@ -272,10 +272,10 @@ function mountField(
       aimSensitivity: () => devicePreferences.get().sensitivity,
       preview(slot, input) {
         const preview = inspectAim(slot, input);
-        renderHost.view?.showAim(preview);
+        renderHost.stage?.showAim(preview);
         return preview;
       },
-      clearPreview: () => renderHost.view?.showAim(null),
+      clearPreview: () => renderHost.stage?.showAim(null),
       drop(slot, input) {
         const preview = inspectAim(slot, input);
         if (preview.status !== 'ready' || !preview.point) {
@@ -302,7 +302,7 @@ function mountField(
   );
 
   function selectSkill(skill: SurvivalSkill) {
-    if (!renderHost.view || !active()) return;
+    if (!renderHost.stage || !active()) return;
     const slot = survivalSkills.indexOf(skill) as Skill;
     if (!practice.canUseSkill(slot)) return;
     if (skillAim.skill === slot) return;
@@ -480,7 +480,7 @@ function mountField(
     const status = `${health} · ${t('survivors', 'kills', { value: hud.kills })}`;
     if (score.textContent !== status) score.textContent = status;
   }
-  function render(field: SurvivalView) {
+  function render(field: SurvivalStage) {
     const now = performance.now();
     const dt = active() ? Math.min(0.1, (now - (previousTime ?? now)) / 1000) : 0;
     previousTime = now;
@@ -514,14 +514,14 @@ function mountField(
       audio.update(practice.combatView, practice.playerSlot);
     }
     skillAim.refresh();
-    field.draw(
-      { x: previous.x + delta.x * blend, z: previous.z + delta.z * blend },
+    field.present({
+      position: { x: previous.x + delta.x * blend, z: previous.z + delta.z * blend },
       delta,
-      previousHeight + (practice.height - previousHeight) * blend,
-      motionTime,
+      height: previousHeight + (practice.height - previousHeight) * blend,
+      seconds: motionTime,
       dt,
-      blend,
-    );
+      subtick: blend,
+    });
     drawCombatNumbers(
       practice.combatView.healthChanges,
       practice.tick + blend,
@@ -537,7 +537,15 @@ function mountField(
     try {
       await renderHost.switchTo(
         renderer,
-        (field) => field.draw(practice.position, { x: 0, z: 0 }, practice.height, motionTime, 0, 0),
+        (field) =>
+          field.present({
+            position: practice.position,
+            delta: { x: 0, z: 0 },
+            height: practice.height,
+            seconds: motionTime,
+            dt: 0,
+            subtick: 0,
+          }),
         render,
       );
     } finally {
@@ -554,7 +562,7 @@ function mountField(
   }
 
   function showSettings() {
-    if (settingsOpen || switching || !renderHost.view) return;
+    if (settingsOpen || switching || !renderHost.stage) return;
     settingsOpen = true;
     previousTime = undefined;
     clearInput();

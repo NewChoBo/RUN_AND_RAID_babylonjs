@@ -87,13 +87,21 @@ export function perspectiveViewport(
   };
 }
 
+/** An upright box around an actor's origin, in metres. `foot` and `head` are heights. */
+export interface ActorBox {
+  readonly foot: number;
+  readonly head: number;
+  readonly halfWidth: number;
+  readonly halfDepth: number;
+}
+
 /** Screen-space box of an upright actor, for the shared target picker. */
 export function projectActorBox(
   project: (point: Vec3) => ProjectedPoint,
   rect: ViewRect,
   position: Vec3,
   yaw: number,
-  box: { foot: number; head: number; halfWidth: number; halfDepth: number },
+  box: ActorBox,
 ) {
   const sin = Math.sin(yaw);
   const cos = Math.cos(yaw);

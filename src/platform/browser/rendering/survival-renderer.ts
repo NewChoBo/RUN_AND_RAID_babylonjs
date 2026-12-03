@@ -1,6 +1,56 @@
-import type { BattleRenderer } from '../device/battle-settings.ts';
+import type { CombatAim } from '#game/combat/combat-state.ts';
+import { createSurvivalAim } from '#presentation/survivors/survival-aim.ts';
+import { createSurvivalFrames } from '#presentation/survivors/survival-frame.ts';
+import {
+  graphicsQuality,
+  graphicsStrength,
+  type BattleRenderer,
+} from '../device/battle-settings.ts';
 import { survivalEngine } from './battle-renderer.ts';
-import type { SurvivalView, SurvivalViewSource } from './survival-view.ts';
+import type {
+  SurvivalStage,
+  SurvivalView,
+  SurvivalViewOptions,
+  SurvivalViewSource,
+} from './survival-view.ts';
+
+/** Device and debug choices for a survival renderer, read from settings and the page address. */
+export function survivalViewOptions(): SurvivalViewOptions {
+  const params = new URLSearchParams(location.search);
+  return {
+    quality: graphicsQuality,
+    strength: graphicsStrength,
+    capture: params.get('capture') === '1',
+    // ?raidLookOff=materials,ground switches look features off for comparison.
+    lookOff: params.get('raidLookOff') ?? '',
+  };
+}
+
+/** Build the shared frame for a renderer and answer aim questions from the same frame. */
+export function createSurvivalStage(
+  view: SurvivalView,
+  canvas: HTMLCanvasElement,
+  source: SurvivalViewSource,
+  reducedMotion: () => boolean,
+): SurvivalStage {
+  const frames = createSurvivalFrames(source, view.models);
+  const aim = createSurvivalAim(() => canvas.getBoundingClientRect(), view.models.boxes);
+  let shown: CombatAim | null = null;
+  return {
+    present(input) {
+      const frame = frames({ ...input, aim: shown, reducedMotion: reducedMotion() });
+      aim.show(frame);
+      view.present(frame);
+    },
+    showAim(next) {
+      shown = next;
+    },
+    aimAt: aim.aimAt,
+    placement: aim.placement,
+    pickTarget: aim.pickTarget,
+    projectHealthChange: aim.projectHealthChange,
+  };
+}
 
 export function createSurvivalRenderHost(
   surface: HTMLElement,
@@ -11,7 +61,7 @@ export function createSurvivalRenderHost(
   let current:
     | {
         renderer: BattleRenderer;
-        view: SurvivalView;
+        stage: SurvivalStage;
         canvas: HTMLCanvasElement;
         controller: AbortController;
       }
@@ -26,21 +76,23 @@ export function createSurvivalRenderHost(
     },
     { once: true },
   );
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const options = survivalViewOptions();
 
   return {
     get renderer() {
       return current?.renderer;
     },
-    get view() {
-      return current?.view;
+    get stage() {
+      return current?.stage;
     },
     focus() {
       current?.canvas.focus({ preventScroll: true });
     },
     async switchTo(
       renderer: BattleRenderer,
-      prepare: (view: SurvivalView) => void,
-      frame: (view: SurvivalView) => void,
+      prepare: (stage: SurvivalStage) => void,
+      frame: (stage: SurvivalStage) => void,
     ) {
       signal.throwIfAborted();
       if (renderer === current?.renderer) return;
@@ -54,14 +106,20 @@ export function createSurvivalRenderHost(
       surface.append(canvas);
       controller.signal.addEventListener('abort', () => canvas.remove(), { once: true });
       try {
-        const view = await survivalEngine(renderer).createView(canvas, controller.signal, source);
+        const view = await survivalEngine(renderer).createView(
+          canvas,
+          controller.signal,
+          source,
+          options,
+        );
         controller.signal.throwIfAborted();
-        prepare(view);
+        const stage = createSurvivalStage(view, canvas, source, () => reducedMotion.matches);
+        prepare(stage);
         view.startRendering(() => {
-          if (current?.view === view) frame(view);
+          if (current?.stage === stage) frame(stage);
         });
         const previous = current;
-        current = { renderer, view, canvas, controller };
+        current = { renderer, stage, canvas, controller };
         canvas.style.removeProperty('visibility');
         previous?.controller.abort();
       } catch (error) {

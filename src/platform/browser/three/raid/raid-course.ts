@@ -14,6 +14,7 @@ import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { createTargetPicker } from '#presentation/combat/target-pick.ts';
 import { pickGroundAim, pointOnAimPlane } from '#presentation/combat/ground-aim.ts';
 import { visibleProjectedPoint } from '#presentation/camera/perspective-viewport.ts';
+import { graphicsQuality } from '../../device/battle-settings.ts';
 import type { RaidCourse } from '../../rendering/raid-course.ts';
 import { createAimGuide } from '../combat/aim-guide.ts';
 import { createCombatEffects } from '../combat/effects.ts';
@@ -33,6 +34,7 @@ export async function openRaidCourse(
   const controller = new AbortController();
   const { signal } = controller;
   const { runtime, resize, render } = createRenderRuntime(canvas, {
+    quality: graphicsQuality,
     fpsLimit,
     onResize,
     powerPreference: 'high-performance',

@@ -18,6 +18,7 @@ import {
 import { heroModelSource } from '../../assets/hero-model-source.ts';
 import { createCombatHealthBar } from '../actors/health-bar.ts';
 import { loadActorModel } from '../actors/actor-model.ts';
+import { LayeredPoseResolver } from '#presentation/actors/layered-pose.ts';
 import { heroBodyScale, heroRigScale } from '#content/characters/catalogs/hero-scale.ts';
 
 export function createRaidRunnerView(
@@ -45,10 +46,12 @@ export function createRaidRunnerView(
   scene.add(root, ring);
   root.visible = ring.visible = false;
   let model: Awaited<ReturnType<typeof loadActorModel>> | undefined;
+  let poses: LayeredPoseResolver | undefined;
   const source = heroModelSource(hero, outfit);
   const ready = loadActorModel(source.url, heroBodyScale * heroRigScale, signal, source.loop).then(
     (asset) => {
       model = asset;
+      poses = new LayeredPoseResolver(asset.motion);
       body.add(asset.root);
       fallback.visible = false;
       return true;
@@ -73,14 +76,18 @@ export function createRaidRunnerView(
       body.rotation.y = threeYaw(yaw);
     },
     idle(seconds) {
+      // A clip sampled outside the resolver ends the stride it was carrying.
+      poses!.interrupt();
       if (model!.motion.has('idle')) model!.sample('idle', seconds, true);
       else model!.sample('run', 0);
     },
     death(seconds) {
+      poses!.interrupt();
       model!.sample('death', seconds);
     },
     combat(take) {
-      model!.play(take);
+      const pose = poses!.resolve(take);
+      if (pose) model!.apply(pose);
     },
   });
   return {

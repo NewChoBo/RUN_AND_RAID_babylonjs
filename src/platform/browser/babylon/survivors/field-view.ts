@@ -18,16 +18,15 @@ import {
   terrainTint,
   survivalTerrainProps,
 } from '#content/survivors/field-terrain.ts';
-import { survivalGroundTexture, slimeHeadHeight } from '#content/survivors/field-assets.ts';
-import type { HealthChange } from '#game/combat/combat-state.ts';
-import { SURVIVAL_FIELD_SIZE, type SurvivalPosition } from '#game/survivors/field-movement.ts';
-import { combatAimFacing } from '#game/combat/combat-facing.ts';
+import {
+  slimeHeadHeight,
+  survivalGroundTexture,
+  survivalPracticeTarget,
+} from '#content/survivors/field-assets.ts';
+import { SURVIVAL_FIELD_SIZE } from '#game/survivors/field-movement.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createAimGuide } from '../aim/aim-guide.ts';
-import { groundPointAt, pickGroundAim } from '#presentation/combat/ground-aim.ts';
-import { nearestTarget, type AimTargetBody } from '../aim/target-pick.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
-import { createSurvivalSceneFrames } from '#presentation/survivors/survival-scene-frame.ts';
 import { createHeroAttachments } from '../actors/hero-attachments.ts';
 import { createSwordAfterimage } from '../effects/sword-afterimage.ts';
 import { createCombatProtection } from '../effects/barrier.ts';
@@ -44,15 +43,14 @@ import { createRenderRuntime } from '../rendering/renderer.ts';
 import { createSceneCamera } from '../rendering/scene-camera.ts';
 import { createBattleGraphics } from '../rendering/battle-graphics.ts';
 import { createContactShadow } from '../rendering/contact-shadow.ts';
-import { visibleProjectedPoint } from '#presentation/camera/perspective-viewport.ts';
-import { createSceneViewport } from '../rendering/scene-viewport.ts';
 import { createSlimeView } from './slime-view.ts';
 import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
-import type { ScreenPoint } from '#engine-interface/viewport.ts';
-import type { SurvivalView, SurvivalViewSource } from '../../rendering/survival-view.ts';
-
-const targetCenter = 1.3;
-const targetDiameter = 1.25;
+import type { SurvivalFrame } from '#presentation/survivors/survival-frame.ts';
+import type {
+  SurvivalView,
+  SurvivalViewOptions,
+  SurvivalViewSource,
+} from '../../rendering/survival-view.ts';
 
 function createTerrain(scene: Scene) {
   const moss = new Texture(survivalGroundTexture, scene);
@@ -112,9 +110,10 @@ export async function createSurvivalView(
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
   practice: SurvivalViewSource,
+  options: SurvivalViewOptions,
 ): Promise<SurvivalView> {
   const hero = practice.hero;
-  const { engine, runtime } = await createRenderRuntime(canvas);
+  const { engine, runtime } = await createRenderRuntime(canvas, null, options.capture);
   const scene = new Scene(engine);
   const { dispose, startRendering } = runtime;
   signal.addEventListener('abort', dispose, { once: true });
@@ -130,7 +129,6 @@ export async function createSurvivalView(
       survivalCameraLens,
       survivalCameraPose({ x: 0, z: 0 }, 0).eye,
     );
-    const viewport = createSceneViewport(camera, canvas);
     const halfField = SURVIVAL_FIELD_SIZE / 2;
     const shadows = createBattleGraphics(scene, camera, canvas, SURVIVAL_FIELD_LIGHTING, {
       ...SURVIVAL_FIELD_LIGHTING.shadow,
@@ -170,8 +168,7 @@ export async function createSurvivalView(
     const protection = createCombatProtection(scene, hero);
     const wardHeight = protection.mesh.position.y;
     const playerHeadHeight = size.y * rig.scaling.y;
-    const playerBarHeight = playerHeadHeight + 0.31;
-    const healthBar = createCombatHealthBar(scene, actor, hero, playerBarHeight);
+    let healthBar: ReturnType<typeof createCombatHealthBar> | undefined;
     const decoy = combatDecoyStyle(hero) && createCombatDecoy(scene, hero);
     const setBodyOpacity = decoy && combatBodyOpacity(model.meshes);
     await decoy?.prepare(undefined, () => !signal.aborted);
@@ -188,52 +185,31 @@ export async function createSurvivalView(
       finish.specularColor.setAll(0);
       return finish;
     };
-    const oak = material('target frame', '#745233');
-    const bullseye = material('target face', '#d5a667');
-    const hit = material('target hit', '#ff7554');
+    const { stand: targetStand, face: targetFace } = survivalPracticeTarget;
+    const oak = material('target frame', targetStand.color);
+    const bullseye = material('target face', targetFace.color);
+    const hit = material('target hit', targetFace.hitColor);
     const targets: Mesh[] = [];
     const stands: Mesh[] = [];
-    const targetBodies: AimTargetBody[] = [{ target: 0, meshes: model.meshes }];
     const enemy = practice.encounter === 'slime' ? await createSlimeView(scene, signal) : undefined;
-    const sceneFrame = createSurvivalSceneFrames(practice, {
-      hero: motion,
-      heroHeight: playerHeadHeight,
-      slime: enemy?.motion,
-    });
-    if (enemy) {
-      shadows.setShadowMeshes(enemy.root, enemy.meshes);
-      targetBodies.push({ target: 1, meshes: enemy.meshes });
-    }
-    const enemyHeadHeight = enemy ? slimeHeadHeight : targetCenter + targetDiameter / 2;
+    if (enemy) shadows.setShadowMeshes(enemy.root, enemy.meshes);
+    const enemyHeadHeight = enemy ? slimeHeadHeight : survivalPracticeTarget.box.head;
     const effects = createCombatEffects(scene, {
       actorPosition: (runner, ticks) => practice.positionAfter(runner, ticks),
       hasBladeTrail: (id) => id === hero && !!bladeTrail,
       rigFor: (slot) => (slot === 0 ? rig : undefined),
       barHeight: (slot) => (slot === 0 ? playerHeadHeight : enemyHeadHeight),
     });
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const showAim = createAimGuide(scene);
-    let skillAimYaw: number | undefined;
+    let shownAim: Parameters<typeof showAim>[0] = null;
 
-    function draw(
-      position: SurvivalPosition,
-      delta: SurvivalPosition,
-      height: number,
-      seconds: number,
-      dt: number,
-      subtick: number,
-    ) {
-      const frame = sceneFrame({
-        position,
-        delta,
-        height,
-        seconds,
-        subtick,
-        aimYaw: skillAimYaw,
-        reducedMotion: reducedMotion.matches,
-      });
+    function present(frame: SurvivalFrame) {
+      const { seconds, dt, subtick } = frame;
       const player = frame.actors[practice.playerSlot]!;
-      actor.position.set(player.position.x, player.position.y, player.position.z);
+      const position = player.position;
+      const height = position.y;
+      const playerBarHeight = player.barHeight;
+      actor.position.set(position.x, height, position.z);
       const { combatView } = practice;
       const { tick } = combatView;
       const runner = combatView.runners[practice.playerSlot]!;
@@ -249,7 +225,14 @@ export async function createSurvivalView(
       attachments?.draw(runner, tick + subtick, position, player.visible);
       protection.mesh.position.set(position.x, height + wardHeight, position.z);
       protection.draw(player.vitals);
-      healthBar.draw(player.vitals, true);
+      if (player.bar) {
+        const { width, thickness, ally } = player.bar;
+        healthBar ??= createCombatHealthBar(scene, actor, hero, playerBarHeight, {
+          width,
+          height: thickness,
+        });
+        healthBar.draw(player.vitals, ally);
+      }
       rig.rotation.y = player.yaw!;
       if (player.holdRunStart) motion.idle(seconds);
       else if (player.playback) motion.play(player.playback, dt);
@@ -263,69 +246,58 @@ export async function createSurvivalView(
       for (const target of frame.actors) {
         if (target.kind !== 'target' || enemy) continue;
         const slot = target.slot;
-        // Target stands stay at the last simulation tick for mesh picking.
-        const runner = combatView.runners[slot]!;
         let face = targets[slot];
-        if (!face) {
-          const stand = MeshBuilder.CreateCylinder(
+        let stand = stands[slot];
+        if (!face || !stand) {
+          stand = MeshBuilder.CreateCylinder(
             'target stand',
-            { height: 1.4, diameter: 0.18 },
+            { height: targetStand.height, diameter: targetStand.radius * 2 },
             scene,
           );
           stand.material = oak;
           stands[slot] = stand;
           face = MeshBuilder.CreateSphere(
             'practice target',
-            { diameter: targetDiameter, segments: 12 },
+            { diameter: targetFace.diameter, segments: 12 },
             scene,
           );
-          face.scaling.z = 0.42;
+          face.scaling.z = targetFace.depthScale;
           targets[slot] = face;
           shadows.setShadowMeshes(stand, [stand, face]);
-          targetBodies.push({ target: slot, meshes: [face] });
         }
-        stands[slot]!.position.set(runner.x, 0.7, runner.z);
-        face.position.set(runner.x, targetCenter, runner.z);
+        const { x, y, z } = target.position;
+        stand.setEnabled(target.visible);
+        face.setEnabled(target.visible);
+        stand.position.set(x, y + targetStand.height / 2, z);
+        face.position.set(x, y + targetFace.centre, z);
         face.material = target.hit ? hit : bullseye;
       }
-      effects(combatView, subtick, [source.outfitId], 0, reducedMotion.matches, undefined, [
+      effects(combatView, subtick, [source.outfitId], 0, frame.reducedMotion, undefined, [
         position,
         ...combatView.runners.slice(1),
       ]);
+      const aim = frame.aim ?? null;
+      if (shownAim !== aim) showAim((shownAim = aim));
       setPose(frame.camera);
       scene.render();
     }
     return {
-      draw,
-      projectHealthChange: (change: HealthChange) => {
-        const barHeight = change.target === practice.playerSlot ? playerBarHeight : enemyHeadHeight;
-        return visibleProjectedPoint(
-          viewport.project({ x: change.x, y: change.elevation + barHeight + 0.25, z: change.z }),
-        );
-      },
-      aimAt: (clientX: number, clientY: number) => groundPointAt(viewport, { clientX, clientY }),
-      showAim(aim: Parameters<typeof showAim>[0]) {
-        skillAimYaw = aim ? combatAimFacing(aim) : undefined;
-        showAim(aim);
-      },
-      pickTarget: (cursor: ScreenPoint, radius: number, eligible: (index: number) => boolean) => {
-        const picked = nearestTarget(
-          scene,
-          targetBodies,
-          canvas.getBoundingClientRect(),
-          cursor,
-          radius,
-          (index) => typeof index === 'number' && eligible(index),
-          undefined,
-        );
-        return typeof picked === 'number' ? picked : undefined;
-      },
-      placement: (
-        cursor: { clientX: number; clientY: number },
-        caster: SurvivalPosition,
-        range: number,
-      ) => pickGroundAim(viewport, cursor, caster, range),
       startRendering,
+      models: {
+        hero: motion,
+        heroHeight: playerHeadHeight,
+        slime: enemy?.motion,
+        boxes: {
+          hero: {
+            foot: 0,
+            head: playerHeadHeight,
+            halfWidth: (size.x * rig.scaling.x) / 2,
+            halfDepth: (size.z * rig.scaling.z) / 2,
+          },
+          slime: enemy?.box,
+        },
+      },
+      present,
     };
   } catch (error) {
     signal.removeEventListener('abort', dispose);

@@ -64,19 +64,28 @@ async function launch() {
 
 /** Runs in the page. Opens a survival view on a hammer-and-slime session. */
 async function openSurvival(renderer) {
-  const [{ createHeroPractice }, { survivalEngine, survivalRenderers }, { survivalSkills }] =
-    await Promise.all([
-      import('/src/game/survivors/hero-practice.ts'),
-      import('/src/platform/browser/rendering/battle-renderer.ts'),
-      import('/src/game/survivors/practice-session.ts'),
-    ]);
+  const [
+    { createHeroPractice },
+    { survivalEngine, survivalRenderers },
+    { survivalSkills },
+    { createSurvivalStage, survivalViewOptions },
+  ] = await Promise.all([
+    import('/src/game/survivors/hero-practice.ts'),
+    import('/src/platform/browser/rendering/battle-renderer.ts'),
+    import('/src/game/survivors/practice-session.ts'),
+    import('/src/platform/browser/rendering/survival-renderer.ts'),
+  ]);
   if (!(await survivalRenderers('hammer', 'slime')).includes(renderer)) return false;
   const practice = await createHeroPractice('hammer', 'slime');
+  const canvas = globalThis.document.querySelector('canvas');
   const view = await survivalEngine(renderer).createView(
-    globalThis.document.querySelector('canvas'),
+    canvas,
     new globalThis.AbortController().signal,
     practice,
+    survivalViewOptions(),
   );
+  // The page's own stage, without its render loop: frames are presented tick by tick below.
+  const stage = createSurvivalStage(view, canvas, practice, () => false);
   const preview = (skill) => {
     const runners = practice.combatView.runners;
     const team = runners[practice.playerSlot].team;
@@ -87,7 +96,14 @@ async function openSurvival(renderer) {
   function draw(previous, height) {
     const { x, z } = practice.position;
     const delta = { x: x - previous.x, z: z - previous.z };
-    view.draw(previous, delta, height, seconds, 1 / practice.tickRate, 0);
+    stage.present({
+      position: previous,
+      delta,
+      height,
+      seconds,
+      dt: 1 / practice.tickRate,
+      subtick: 0,
+    });
   }
   draw(practice.position, practice.height);
   globalThis.baseline = ({ move, aim, cast }) => {
@@ -98,7 +114,7 @@ async function openSurvival(renderer) {
     if (cast !== undefined) {
       const { point, target, status: ready } = preview(cast);
       status = ready;
-      view.showAim(null);
+      stage.showAim(null);
       queued = {
         skill: survivalSkills[cast],
         target: point ?? undefined,
@@ -115,7 +131,7 @@ async function openSurvival(renderer) {
     if (aim !== undefined) {
       const next = preview(aim);
       status = next.status;
-      view.showAim(next);
+      stage.showAim(next);
     }
     seconds += 1 / practice.tickRate;
     draw(previous, height);

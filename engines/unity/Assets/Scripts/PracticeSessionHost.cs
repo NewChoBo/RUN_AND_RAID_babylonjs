@@ -5,7 +5,7 @@ using UnityEngine;
 namespace RunAndRaid.UnityHost
 {
     /// <summary>
-    /// JSON contract shared with src/presentation/survivors/survival-engine-frame.ts.
+    /// JSON contract shared with src/presentation/survivors/survival-transport.ts.
     /// The web host sends the same frame through SendMessage; the native host reads it from PuerTS.
     /// </summary>
     public static class PracticeContract

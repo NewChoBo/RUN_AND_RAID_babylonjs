@@ -1,9 +1,11 @@
 import { WebGLRenderer, type PerspectiveCamera, type Scene } from 'three';
-import { graphicsQuality } from '../../device/battle-settings.ts';
+import type { GraphicsLevel } from '../../device/battle-settings.ts';
 import { battlePixelRatio } from '../../rendering/battle-pixel-ratio.ts';
 import { bindRenderRuntime } from '../../rendering/render-runtime.ts';
 
 interface RenderOptions {
+  /** Read on every resize check: the settings menu can change it while rendering. */
+  quality: () => GraphicsLevel;
   fpsLimit?: number | null;
   onResize?: () => void;
   preserveDrawingBuffer?: boolean;
@@ -12,7 +14,7 @@ interface RenderOptions {
 
 export function createRenderRuntime(
   canvas: HTMLCanvasElement,
-  { fpsLimit, onResize, preserveDrawingBuffer, powerPreference }: RenderOptions = {},
+  { quality, fpsLimit, onResize, preserveDrawingBuffer, powerPreference }: RenderOptions,
 ) {
   const renderer = new WebGLRenderer({
     canvas,
@@ -49,7 +51,7 @@ export function createRenderRuntime(
         nextWidth,
         nextHeight,
         window.devicePixelRatio || 1,
-        graphicsQuality(),
+        quality(),
       );
       if (width !== nextWidth || height !== nextHeight || ratio !== nextRatio) {
         width = nextWidth;

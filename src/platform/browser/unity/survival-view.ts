@@ -1,35 +1,23 @@
-import type { CameraPose } from '#engine-interface/camera.ts';
-import type { Vec3 } from '#engine-interface/vec3.ts';
-import type { CombatAim } from '#game/combat/combat-state.ts';
-import { combatAimFacing } from '#game/combat/combat-facing.ts';
-import { groundPointAt, pickGroundAim } from '#presentation/combat/ground-aim.ts';
-import { createTargetPicker } from '#presentation/combat/target-pick.ts';
-import {
-  perspectiveViewport,
-  projectActorBox,
-  visibleProjectedPoint,
-} from '#presentation/camera/perspective-viewport.ts';
-import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 import {
   createSurvivalModelMotion,
   type SurvivalMotionMetadata,
 } from '#presentation/survivors/survival-model-motion.ts';
 import {
-  createSurvivalEngineFrames,
+  encodeSurvivalFrame,
   survivalEngineStage,
-  type SurvivalEngineFrame,
-} from '#presentation/survivors/survival-engine-frame.ts';
-import {
-  graphicsQuality,
-  graphicsStrength,
-  graphicsStrengthScale,
-} from '../device/battle-settings.ts';
+} from '#presentation/survivors/survival-transport.ts';
+import { graphicsStrengthScale } from '../device/battle-settings.ts';
 import { battlePixelRatio } from '../rendering/battle-pixel-ratio.ts';
 import { bindRenderRuntime } from '../rendering/render-runtime.ts';
-import type { SurvivalView, SurvivalViewSource } from '../rendering/survival-view.ts';
+import type {
+  SurvivalView,
+  SurvivalViewOptions,
+  SurvivalViewSource,
+} from '../rendering/survival-view.ts';
 import { unityDesktop } from '../rendering/native-shell.ts';
 import { supportsUnitySurvival, type UnityStageEvents } from './stage-transport.ts';
 
+/** Model bounds as Unity measures them, before the stage's scale. */
 interface Box {
   halfWidth: number;
   halfDepth: number;
@@ -41,14 +29,14 @@ interface UnityModels extends SurvivalMotionMetadata {
 }
 
 /**
- * Unity Web renderer for the survival field. The page keeps the session, input, HUD and audio;
- * Unity draws the shared engine frame. Aim rays and overlays use the shared camera pose, so no
- * query waits on the engine.
+ * Unity renderer for the survival field. The page keeps the session, input, HUD and audio and
+ * answers aim questions from the shared frame; Unity draws that frame from its flattened JSON.
  */
 export async function createSurvivalView(
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
   source: SurvivalViewSource,
+  options: SurvivalViewOptions,
 ): Promise<SurvivalView> {
   if (!supportsUnitySurvival(source.hero, source.encounter))
     throw new Error('The Unity stage only has the hammer and slime models');
@@ -92,7 +80,7 @@ export async function createSurvivalView(
           bounds.width || innerWidth,
           bounds.height || innerHeight,
           devicePixelRatio || 1,
-          graphicsQuality(),
+          options.quality(),
         ),
         signal,
       );
@@ -109,34 +97,21 @@ export async function createSurvivalView(
     signal.throwIfAborted();
     await ready;
     signal.throwIfAborted();
-    const strength = graphicsStrength();
+    const strength = options.strength();
     const stage = survivalEngineStage(
       graphicsStrengthScale[strength],
       strength === 'medium' || strength === 'strong',
     );
-    // ?raidLookOff=materials,ground on the page switches look features off for comparison.
-    const look = new URLSearchParams(location.search).get('raidLookOff') ?? '';
-    stageTransport.configure(JSON.stringify({ ...stage, look }));
+    stageTransport.configure(JSON.stringify({ ...stage, look: options.lookOff }));
     const models = await loaded;
     signal.throwIfAborted();
 
-    const motion = createSurvivalModelMotion(stage.heroScale, models);
-    const { heroHeight } = motion;
-    const frames = createSurvivalEngineFrames(source, motion);
-    const boxes = {
-      hero: { ...models.heroBox, scale: stage.heroScale },
-      slime: { ...models.slimeBox, scale: stage.slimeScale },
-    };
-    let pose: CameraPose = survivalCameraPose(
-      source.combatView.runners[source.playerSlot]!,
-      heroHeight,
-    );
-    let latest: SurvivalEngineFrame | undefined;
-    let aim: CombatAim | null = null;
-    let aimYaw: number | undefined;
-    const rect = () => canvas.getBoundingClientRect();
-    const viewport = perspectiveViewport(() => pose, survivalCameraLens, rect);
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const box = ({ halfWidth, halfDepth, height }: Box, scale: number) => ({
+      foot: 0,
+      head: height * scale,
+      halfWidth: halfWidth * scale,
+      halfDepth: halfDepth * scale,
+    });
 
     let request = 0;
     const runtime = bindRenderRuntime(
@@ -154,54 +129,15 @@ export async function createSurvivalView(
 
     return {
       startRendering: runtime.startRendering,
-      draw(position, delta, height, seconds, dt, subtick) {
-        if (!running) return;
-        latest = frames({
-          position,
-          delta,
-          height,
-          seconds,
-          subtick,
-          dt,
-          aimYaw,
-          aim,
-          reducedMotion: reducedMotion.matches,
-        });
-        pose = latest.camera;
-        stageTransport.draw(JSON.stringify(latest));
+      models: {
+        ...createSurvivalModelMotion(stage.heroScale, models),
+        boxes: {
+          hero: box(models.heroBox, stage.heroScale),
+          slime: box(models.slimeBox, stage.slimeScale),
+        },
       },
-      aimAt: (clientX, clientY) => groundPointAt(viewport, { clientX, clientY }),
-      placement: (cursor, caster, range) => pickGroundAim(viewport, cursor, caster, range),
-      pickTarget(cursor, radius, eligible) {
-        const area = rect();
-        const pick = createTargetPicker<number>(area, cursor, radius);
-        for (const actor of latest?.actors ?? []) {
-          if (!actor.visible || actor.kind === 'target') continue;
-          const allowed = eligible(actor.slot);
-          if (!pick.accepts(allowed)) continue;
-          const { halfWidth, halfDepth, height, scale } = boxes[actor.kind];
-          const box = projectActorBox(viewport.project, area, actor.position, actor.yaw, {
-            foot: 0,
-            head: height * scale,
-            halfWidth: halfWidth * scale,
-            halfDepth: halfDepth * scale,
-          });
-          pick.offer(actor.slot, allowed, box.bounds, box.depth);
-        }
-        return pick.result();
-      },
-      showAim(next) {
-        aim = next;
-        aimYaw = next ? combatAimFacing(next) : undefined;
-      },
-      projectHealthChange(change) {
-        const actor = typeof change.target === 'number' ? latest?.actors[change.target] : undefined;
-        const anchor: Vec3 = {
-          x: change.x,
-          y: change.elevation + (actor?.barHeight ?? 1.5) + 0.25,
-          z: change.z,
-        };
-        return visibleProjectedPoint(viewport.project(anchor));
+      present(frame) {
+        if (running) stageTransport.draw(JSON.stringify(encodeSurvivalFrame(frame)));
       },
     };
   } catch (error) {

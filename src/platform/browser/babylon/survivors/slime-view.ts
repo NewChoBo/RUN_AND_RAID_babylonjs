@@ -6,14 +6,11 @@ import {
   TransformNode,
   type Scene,
 } from '@babylonjs/core';
-import { slimeHeadHeight, survivalSlimeModel } from '#content/survivors/field-assets.ts';
+import { survivalSlimeModel } from '#content/survivors/field-assets.ts';
 import { slime } from '#game/survivors/slime.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
 import { createCombatHealthBar } from '../actors/combat-health-bar.ts';
-import type {
-  SurvivalActorFrame,
-  SurvivalSceneFrame,
-} from '#presentation/survivors/survival-scene-frame.ts';
+import type { SurvivalActorFrame, SurvivalFrame } from '#presentation/survivors/survival-frame.ts';
 
 export async function createSlimeView(scene: Scene, signal: AbortSignal) {
   const model = await LoadAssetContainerAsync(survivalSlimeModel.url, scene, {
@@ -27,7 +24,8 @@ export async function createSlimeView(scene: Scene, signal: AbortSignal) {
   const root = new TransformNode('slime root', scene);
   const body = model.meshes[0]!;
   body.scaling.scaleInPlace(survivalSlimeModel.scale);
-  body.position.y -= body.getHierarchyBoundingVectors(true).min.y;
+  const bounds = body.getHierarchyBoundingVectors(true);
+  body.position.y -= bounds.min.y;
   body.parent = root;
   const meshes = body.getChildMeshes().filter((mesh) => mesh.getTotalVertices() > 0);
   const motion = new ModelMotion(model.animationGroups, [
@@ -52,20 +50,30 @@ export async function createSlimeView(scene: Scene, signal: AbortSignal) {
   );
   tell.material = warning;
   tell.isPickable = false;
-  const healthBar = createCombatHealthBar(scene, root, 'slime', slimeHeadHeight, {
-    width: 1.1,
-    height: 0.16,
-  });
+  let healthBar: ReturnType<typeof createCombatHealthBar> | undefined;
 
   return {
     root,
     meshes,
     motion,
-    draw(actor: SurvivalActorFrame, warning: SurvivalSceneFrame['tell'], dt: number) {
-      const { position, yaw, vitals } = actor;
+    /** The model at rest, around the root. */
+    box: {
+      foot: 0,
+      head: bounds.max.y - bounds.min.y,
+      halfWidth: (bounds.max.x - bounds.min.x) / 2,
+      halfDepth: (bounds.max.z - bounds.min.z) / 2,
+    },
+    draw(actor: SurvivalActorFrame, warning: SurvivalFrame['tell'], dt: number) {
+      const { position, yaw, vitals, bar } = actor;
       const playback = actor.playback?.pose;
       root.setEnabled(actor.visible);
-      healthBar.draw(vitals, false);
+      if (bar) {
+        healthBar ??= createCombatHealthBar(scene, root, 'slime', actor.barHeight, {
+          width: bar.width,
+          height: bar.thickness,
+        });
+        healthBar.draw(vitals, bar.ally);
+      }
       tell.setEnabled(!!warning);
       if (warning) {
         tell.position.set(warning.position.x, 0.045, warning.position.z);

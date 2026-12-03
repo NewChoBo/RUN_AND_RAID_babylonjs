@@ -8,9 +8,9 @@ import test from 'node:test';
  * docs/architecture/ENGINE-ROADMAP.md
  */
 const budgets = {
-  babylon: { game: 126, content: 49, presentation: 63 },
-  three: { game: 21, content: 14, presentation: 32 },
-  unity: { game: 2, content: 0, presentation: 6 },
+  babylon: { game: 124, content: 49, presentation: 61 },
+  three: { game: 19, content: 14, presentation: 29 },
+  unity: { game: 0, content: 0, presentation: 2 },
 };
 
 const source = new URL('../../src/', import.meta.url);

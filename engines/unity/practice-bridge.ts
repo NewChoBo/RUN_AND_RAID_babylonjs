@@ -1,9 +1,10 @@
 import { createHeroPractice } from '#game/survivors/hero-practice.ts';
 import type { PracticeInput } from '#game/survivors/practice-session.ts';
+import { createSurvivalFrames } from '#presentation/survivors/survival-frame.ts';
 import {
-  createSurvivalEngineFrames,
+  encodeSurvivalFrame,
   survivalEngineStage,
-} from '#presentation/survivors/survival-engine-frame.ts';
+} from '#presentation/survivors/survival-transport.ts';
 import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
 import {
   createSurvivalModelMotion,
@@ -29,10 +30,7 @@ interface UnityInput {
 export async function open(models?: SurvivalMotionMetadata) {
   const session = await createHeroPractice('hammer', 'slime');
   const stage = survivalEngineStage();
-  const frames = createSurvivalEngineFrames(
-    session,
-    createSurvivalModelMotion(stage.heroScale, models),
-  );
+  const frames = createSurvivalFrames(session, createSurvivalModelMotion(stage.heroScale, models));
   let previous = session.position;
   let previousHeight = session.height;
   let seconds = 0;
@@ -49,15 +47,17 @@ export async function open(models?: SurvivalMotionMetadata) {
     const delta = { x: position.x - previous.x, z: position.z - previous.z };
     const snapshot = session.readSnapshot();
     return JSON.stringify({
-      ...frames({
-        position: { x: previous.x + delta.x * subtick, z: previous.z + delta.z * subtick },
-        delta,
-        height: previousHeight + (session.height - previousHeight) * subtick,
-        seconds,
-        subtick,
-        dt,
-        reducedMotion: false,
-      }),
+      ...encodeSurvivalFrame(
+        frames({
+          position: { x: previous.x + delta.x * subtick, z: previous.z + delta.z * subtick },
+          delta,
+          height: previousHeight + (session.height - previousHeight) * subtick,
+          seconds,
+          subtick,
+          dt,
+          reducedMotion: false,
+        }),
+      ),
       hud: {
         tick: snapshot.tick,
         runners: snapshot.runners.map((runner, slot) => ({

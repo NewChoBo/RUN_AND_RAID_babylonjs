@@ -11,8 +11,8 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { characterAnimationId } from '#content/characters/catalogs/character-assets.ts';
 import { heroLegNode } from '#presentation/actors/hero-rig.ts';
-import type { MotionClips, MotionPlayback } from '#presentation/actors/combat-motion.ts';
-import { LayeredPoseResolver, type ClipSample } from '#presentation/actors/layered-pose.ts';
+import type { MotionClips } from '#presentation/actors/combat-motion.ts';
+import type { ClipSample, LayeredPose } from '#presentation/actors/layered-pose.ts';
 
 export async function loadActorModel(
   path: string,
@@ -111,7 +111,6 @@ export async function loadActorModel(
     has: (name) => clips.has(name),
     duration: (name) => clips.get(name)?.duration ?? 0,
   } satisfies MotionClips;
-  const poses = new LayeredPoseResolver(motion);
   function sample(name: string, seconds: number, loop = false, legs?: ClipSample) {
     const clip = clips.get(name);
     if (!clip || !clip.duration) return;
@@ -142,13 +141,9 @@ export async function loadActorModel(
     halfWidth: (bounds.max.x - bounds.min.x) / 2,
     halfDepth: (bounds.max.z - bounds.min.z) / 2,
     motion,
-    sample(name: string, seconds: number, loop = false) {
-      poses.interrupt();
-      sample(name, seconds, loop);
-    },
-    play(playback: MotionPlayback) {
-      const pose = poses.resolve(playback);
-      if (pose) sample(pose.body.clip, pose.body.seconds, pose.body.loop, pose.legs);
-    },
+    /** Sample one clip over the whole body. */
+    sample: (name: string, seconds: number, loop = false) => sample(name, seconds, loop),
+    /** Apply resolved layers: the body take, with the stride on the leg bones when present. */
+    apply: ({ body, legs }: LayeredPose) => sample(body.clip, body.seconds, body.loop, legs),
   };
 }

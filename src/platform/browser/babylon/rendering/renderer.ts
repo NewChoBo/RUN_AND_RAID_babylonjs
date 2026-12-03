@@ -4,8 +4,11 @@ import { bindRenderRuntime } from '../../rendering/render-runtime.ts';
 export async function createRenderRuntime(
   canvas: HTMLCanvasElement,
   fpsLimit: number | null = null,
+  /** Keep the drawing buffer readable for screenshots. Read from the page address when omitted. */
+  capture?: boolean,
 ) {
-  const engine = await createRenderer(canvas, new URLSearchParams(location.search));
+  const params = new URLSearchParams(location.search);
+  const engine = await createRenderer(canvas, params, capture ?? params.get('capture') === '1');
   if (fpsLimit !== null) engine.maxFPS = fpsLimit;
   const runtime = bindRenderRuntime(
     (frame) => engine.runRenderLoop(frame),
@@ -15,7 +18,11 @@ export async function createRenderRuntime(
   return { engine, runtime };
 }
 
-async function createRenderer(canvas: HTMLCanvasElement, params: URLSearchParams) {
+async function createRenderer(
+  canvas: HTMLCanvasElement,
+  params: URLSearchParams,
+  preserveDrawingBuffer: boolean,
+) {
   if (params.get('renderer') === 'webgpu') {
     try {
       const { createWebGpuRenderer } = await import('./webgpu-renderer.ts');
@@ -31,6 +38,6 @@ async function createRenderer(canvas: HTMLCanvasElement, params: URLSearchParams
     alpha: false,
     stencil: true,
     powerPreference: 'high-performance',
-    preserveDrawingBuffer: params.get('capture') === '1',
+    preserveDrawingBuffer,
   });
 }
