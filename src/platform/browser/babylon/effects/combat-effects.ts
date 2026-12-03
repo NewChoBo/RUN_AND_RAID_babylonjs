@@ -521,6 +521,7 @@ export function createCombatEffects(
     scene,
     (kit, skill) => paint(kit, combatAttackEffect(kit, skill).visual).light,
     homing,
+    actorPosition,
   );
   let match: CombatView | undefined;
   return (

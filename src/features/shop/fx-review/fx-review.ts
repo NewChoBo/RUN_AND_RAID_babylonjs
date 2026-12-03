@@ -36,6 +36,24 @@ const auditLabels = {
 } as const;
 const skillAudit: Partial<Record<string, { status: keyof typeof auditLabels; note: string }>> =
   originalAudit as Record<string, { status: keyof typeof auditLabels; note: string }>;
+const currentEvidence: Partial<
+  Record<Hero, { title: string; file: string; alt: string; height: number; caption: string }>
+> = {
+  freesia: {
+    title: '프리지아 Q 현행 피격',
+    file: 'babylon-freesia-q-v86.webp',
+    alt: '프리지아 Q 시전 직후와 30·60·90틱의 대상별 중독 섬광',
+    height: 484,
+    caption: '왼쪽 위부터 시전 2틱, 첫 피해 30틱, 두 번째 60틱, 세 번째 90틱.',
+  },
+  longshot: {
+    title: '롱샷 R 충전과 발사',
+    file: 'babylon-longshot-r-v86.webp',
+    alt: '롱샷 R의 바람이 모이는 두 장면과 발사 섬광, 바깥으로 퍼지는 원호',
+    height: 644,
+    caption: '왼쪽 위부터 충전 9틱·28틱, 발사 30틱, 발사 뒤 35틱.',
+  },
+};
 const originalAudioSkills = new Set<string>(originalAudio.skills);
 const mutedOriginalAudio = new Set<string>(originalAudio.muted);
 const withheldOriginalAudio = new Set<string>(originalAudio.withheldSkills);
@@ -319,22 +337,19 @@ export function mountFxReview(panel: HTMLElement) {
     renderAimAudit(rows, hero, shield, originalNames);
     renderBasicEvidence(rows, hero);
     renderOtherAudio(hero);
-    if (hero === 'freesia') {
+    const capture = currentEvidence[hero];
+    if (capture) {
       const evidence = element('details', rows);
       evidence.className = 'fx-review-measurement fx-impact-evidence';
-      element('summary', evidence, 'Babylon · 프리지아 Q 현행 피격');
+      element('summary', evidence, 'Babylon · ' + capture.title);
       const figure = element('figure', evidence);
       const image = element('img', figure);
-      image.src = assetRoot + 'evidence/babylon-freesia-q-v86.webp';
-      image.alt = '프리지아 Q 시전 직후와 30·60·90틱의 대상별 중독 섬광';
+      image.src = assetRoot + 'evidence/' + capture.file;
+      image.alt = capture.alt;
       image.loading = 'lazy';
       image.width = 1084;
-      image.height = 484;
-      element(
-        'figcaption',
-        figure,
-        '왼쪽 위부터 시전 2틱, 첫 피해 30틱, 두 번째 60틱, 세 번째 90틱.',
-      );
+      image.height = capture.height;
+      element('figcaption', figure, capture.caption);
     }
     for (const [index, [key, suffix, shieldLabel]] of slots.entries()) {
       const id = sceneId(hero, key, shield);

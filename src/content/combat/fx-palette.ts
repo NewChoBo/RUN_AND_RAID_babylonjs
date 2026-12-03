@@ -233,8 +233,8 @@ export const releaseLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
     pattern: 'haze',
     roughness: 0.25,
     opacity: 0.94,
-    ticks: 4,
-    width: [2.4, 3.15],
+    ticks: 5,
+    width: [3.1, 4.2],
     rotation: Math.PI / 2,
   },
   'vallet:w': {
@@ -245,6 +245,38 @@ export const releaseLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
     ticks: 4,
     width: [1.4, 0.8],
     rotation: -0.25,
+  },
+};
+
+type ChargeWindStyle = {
+  color: string;
+  coreColor: string;
+  coreHeight: number;
+  coreOffset: number;
+  coreWidth: readonly [number, number];
+  gatherRadius: readonly [number, number];
+  releaseRadius: readonly [number, number];
+  releaseSeconds: number;
+  turns: number;
+  arcs: readonly { radius: number; height: number; phase: number }[];
+};
+
+export const chargeWindStyles: Partial<Record<SkillId, ChargeWindStyle>> = {
+  'longshot:r': {
+    color: '#e2f8ff',
+    coreColor: '#f1ffc1',
+    coreHeight: 1.05,
+    coreOffset: 0.48,
+    coreWidth: [0.32, 1.35],
+    gatherRadius: [2.4, 0.66],
+    releaseRadius: [0.9, 4.2],
+    releaseSeconds: 0.42,
+    turns: 0.8,
+    arcs: [
+      { radius: 1, height: 0.12, phase: 0 },
+      { radius: 0.84, height: 0.28, phase: 2.1 },
+      { radius: 1.08, height: 0.08, phase: 4.2 },
+    ],
   },
 };
 

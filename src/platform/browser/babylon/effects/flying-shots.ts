@@ -12,8 +12,13 @@ import {
 import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
-import { createFxHomingSampler } from '#presentation/combat/effect-space.ts';
+import {
+  createFxHomingSampler,
+  currentActorPosition,
+  type FxActorPosition,
+} from '#presentation/combat/effect-space.ts';
 import { basicReleaseLight, projectileReleaseLight } from '#presentation/combat/burst-light.ts';
+import { sampleChargeWind } from '#presentation/combat/charge-wind.ts';
 import {
   arrowVolleyStyle,
   basicFlightLightStyles,
@@ -33,6 +38,7 @@ import { createDrizzHand } from './heroes/drizz/drizz-hand.ts';
 import { createDrizzMist } from './heroes/drizz/drizz-mist.ts';
 import { longshotArrowPalette } from './heroes/longshot/arrow-palette.ts';
 import { createFlightLights } from './flight-lights.ts';
+import { createChargeWind } from './charge-wind.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 import { heroColors, effectMaterial } from './effect-material.ts';
 
@@ -71,6 +77,7 @@ export function createFlyingShots(
   scene: Scene,
   light: (kit: HeroKit, skill: Skill) => StandardMaterial,
   homing = createFxHomingSampler(),
+  actorPosition: FxActorPosition = currentActorPosition,
 ) {
   const bodies: Mesh[] = [],
     arrows: Mesh[] = [],
@@ -80,6 +87,7 @@ export function createFlyingShots(
   const basicLights = createFlightLights(scene, 'basic flight light');
   const arrowWake = createFlightLights(scene, 'Longshot arrow wake');
   const releaseLights = createFlightLights(scene, 'projectile release light');
+  const chargeWind = createChargeWind(scene);
   const down = Vector3.Down();
   const direction = new Vector3();
   const basicInks = new Map<HeroKit, StandardMaterial>();
@@ -196,6 +204,7 @@ export function createFlyingShots(
     }
     for (const cue of view.actions) {
       const trace = cue.flightTrace;
+      chargeWind.draw(sampleChargeWind(view, cue, subtick, reducedMotion, actorPosition));
       const release = projectileReleaseLight(cue, now, reducedMotion);
       if (release)
         releaseLights.draw(
@@ -354,6 +363,7 @@ export function createFlyingShots(
     basicLights.end();
     arrowWake.end();
     releaseLights.end();
+    chargeWind.end();
     handMist.end();
     for (let i = bodyCount; i < bodies.length; i++) bodies[i]!.setEnabled(false);
     for (let i = arrowCount; i < arrows.length; i++) arrows[i]!.setEnabled(false);

@@ -1059,6 +1059,19 @@ test('Longshot R uses the normal arrow geometry, trails its actual path and hold
   const cue = practice.action;
   draw(practice.match, 0);
   assert.equal(scene.getMeshByName('projectile release light'), null);
+  const wind = scene.getMeshByName('charge wind arc');
+  const core = scene.getMeshByName('charge wind core');
+  assert.ok(wind?.isEnabled() && core?.isEnabled());
+  draw(practice.match, 0, [], 0, true);
+  assert.ok(!wind.isEnabled() && core.isEnabled());
+  draw(practice.match, 0);
+  const startingRadius = wind.scaling.x;
+  const startingWidth = core.scaling.x;
+  while (practice.tick < cue.releaseTick - 2) practice.step(input);
+  draw(practice.match, 0);
+  assert.ok(wind.scaling.x < startingRadius / 2);
+  assert.ok(core.scaling.x > 2 * startingWidth);
+  assert.equal(scene.getMeshByName('projectile release light'), null);
   while (practice.tick < cue.releaseTick) practice.step(input);
   const [shot] = practice.match.projectiles;
   assert.ok(shot.metersPerTick > 2 * basicSpeed);
@@ -1078,9 +1091,14 @@ test('Longshot R uses the normal arrow geometry, trails its actual path and hold
   assert.ok(launch?.isEnabled());
   assert.equal(launch.material.emissiveColor.toHexString(), '#D9F3FF');
   assert.deepEqual([launch.position.x, launch.position.z], [shot.x, shot.z]);
+  assert.ok(wind.isEnabled());
+  assert.ok(!core.isEnabled());
+  const burstRadius = wind.scaling.x;
+  assert.deepEqual([wind.position.x, wind.position.z], [shot.x, shot.z]);
 
   practice.step(input);
   draw(practice.match, 0);
+  assert.ok(wind.scaling.x > burstRadius);
   const laser = scene.getMeshByName('Longshot laser trail');
   assert.ok(laser?.isEnabled());
   assert.equal(laser.scaling.z, shot.metersPerTick);
@@ -1108,11 +1126,35 @@ test('Longshot R uses the normal arrow geometry, trails its actual path and hold
   draw(practice.match, 0);
   assert.ok(!laser.isEnabled());
   assert.ok(!launch.isEnabled());
+  assert.ok(!wind.isEnabled());
   const basicCue = practice.action;
   assert.equal(basicCue.tick, cue.recoveryUntil);
   assert.equal(practice.match.homingShots.length, 0);
   while (practice.tick < basicCue.releaseTick) practice.step(input);
   assert.equal(practice.match.homingShots[0]?.launchTick, practice.tick);
+});
+
+test('an interrupted Longshot charge clears its wind without a release burst', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const match = new RaidMatch(['longshot', 'theresa', 'flare', 'jade']);
+  const [caster, , target] = match.runners;
+  Object.assign(caster, { x: 0, z: -10, rage: 100 });
+  Object.assign(target, { x: 0, z: -4 });
+  assert.ok(match.cast(0, 3, target.slot));
+  const cue = match.actions[0];
+  draw(match, 0);
+  const wind = scene.getMeshByName('charge wind arc');
+  assert.ok(wind?.isEnabled());
+  while (match.tick < cue.releaseTick - 1) match.step(3);
+  caster.stunned = 3;
+  match.step(3);
+  draw(match, 0);
+  assert.equal(cue.cancelledAt, cue.releaseTick);
+  assert.ok(!wind.isEnabled());
+  assert.equal(scene.getMeshByName('projectile release light'), null);
 });
 
 test('Ignite flames travel with the marked runner and clear on expiry', (t) => {
