@@ -11,6 +11,10 @@ import {
 } from '#presentation/camera/perspective-viewport.ts';
 import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 import {
+  createSurvivalModelMotion,
+  type SurvivalMotionMetadata,
+} from '#presentation/survivors/survival-model-motion.ts';
+import {
   createSurvivalEngineFrames,
   survivalEngineStage,
   type SurvivalEngineFrame,
@@ -25,32 +29,17 @@ import { bindRenderRuntime } from '../rendering/render-runtime.ts';
 import type { SurvivalView, SurvivalViewSource } from '../rendering/survival-view.ts';
 import { startUnityWeb, type UnityInstance } from './unity-web.ts';
 
-interface Clip {
-  name: string;
-  length: number;
-}
 interface Box {
   halfWidth: number;
   halfDepth: number;
   height: number;
 }
-interface UnityModels {
-  hero: Clip[];
-  slime: Clip[];
-  heroHeight: number;
+interface UnityModels extends SurvivalMotionMetadata {
   heroBox: Box;
   slimeBox: Box;
 }
 
 const STAGE = 'Practice host';
-
-function motionClips(clips: readonly Clip[]) {
-  const lengths = new Map(clips.map(({ name, length }) => [name, length]));
-  return {
-    has: (name: string) => lengths.has(name),
-    duration: (name: string) => lengths.get(name) ?? 0,
-  };
-}
 
 /**
  * Unity Web renderer for the survival field. The page keeps the session, input, HUD and audio;
@@ -117,12 +106,9 @@ export async function createSurvivalView(
     const models = await loaded;
     signal.throwIfAborted();
 
-    const heroHeight = models.heroHeight * stage.heroScale;
-    const frames = createSurvivalEngineFrames(source, {
-      hero: motionClips(models.hero),
-      heroHeight,
-      slime: motionClips(models.slime),
-    });
+    const motion = createSurvivalModelMotion(stage.heroScale, models);
+    const { heroHeight } = motion;
+    const frames = createSurvivalEngineFrames(source, motion);
     const boxes = {
       hero: { ...models.heroBox, scale: stage.heroScale },
       slime: { ...models.slimeBox, scale: stage.slimeScale },

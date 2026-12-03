@@ -5,6 +5,10 @@ import {
   survivalEngineStage,
 } from '#presentation/survivors/survival-engine-frame.ts';
 import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
+import {
+  createSurvivalModelMotion,
+  type SurvivalMotionMetadata,
+} from '#presentation/survivors/survival-model-motion.ts';
 
 interface UnityInput {
   right: number;
@@ -18,38 +22,17 @@ interface UnityInput {
   skill: PracticeInput['skill'] | '';
 }
 
-interface Clip {
-  name: string;
-  length: number;
-}
-
-export interface UnityModels {
-  hero: Clip[];
-  slime: Clip[];
-  /** Model-space height before the shared hero scale. */
-  heroHeight: number;
-}
-
-export function motionClips(clips: readonly Clip[]) {
-  const lengths = new Map(clips.map(({ name, length }) => [name, length]));
-  return {
-    has: (name: string) => lengths.has(name),
-    duration: (name: string) => lengths.get(name) ?? 0,
-  };
-}
-
 /**
  * Native Unity host: the TS session runs inside PuerTS. Unity steps it at the session tick
  * rate and reads one shared engine frame per rendered frame, as the web host does.
  */
-export async function open(models?: UnityModels) {
+export async function open(models?: SurvivalMotionMetadata) {
   const session = await createHeroPractice('hammer', 'slime');
   const stage = survivalEngineStage();
-  const frames = createSurvivalEngineFrames(session, {
-    hero: motionClips(models?.hero ?? []),
-    heroHeight: models?.heroHeight ? models.heroHeight * stage.heroScale : 2.28,
-    slime: motionClips(models?.slime ?? []),
-  });
+  const frames = createSurvivalEngineFrames(
+    session,
+    createSurvivalModelMotion(stage.heroScale, models),
+  );
   let previous = session.position;
   let previousHeight = session.height;
   let seconds = 0;
