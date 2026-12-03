@@ -25,6 +25,8 @@ import { hofTurretView } from '#game/heroes/hof/hof-turret-view.ts';
 import { createArrowRain } from '../../src/platform/browser/babylon/effects/arrow-rain.ts';
 import { activeSlow, slowDefenseReduction } from '#game/combat/crowd-control.ts';
 import { pawnConditions } from '#game/combat/pawn-feedback.ts';
+import { healthMeter } from '#presentation/combat/health-display.ts';
+import { createCombatProtection } from '../../src/platform/browser/babylon/effects/barrier.ts';
 
 const createRaidEffects = (scene, hasBladeTrail) =>
   createCombatEffects(scene, { ...raidEffectSpace, hasBladeTrail });
@@ -333,6 +335,44 @@ test('Jade basic uses pale blue flight on the existing basic shot timetable', (t
   for (let i = 0; i < 5 && shot.impactTick === null; i++) practice.step({ ...input, auto: false });
   assert.equal(shot.impactTick, practice.tick);
   assert.ok(practice.damage > 0);
+});
+
+test('Alice E gold ward follows the active barrier on herself or an ally', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const match = new RaidMatch(['alice', 'jade', 'flare', 'swift']);
+  const [alice, ally, enemy] = match.runners;
+  Object.assign(alice, { x: 0, z: -8 });
+  Object.assign(ally, { x: 2, z: -7 });
+  Object.assign(enemy, { x: 0, z: -4 });
+  const protection = createCombatProtection(scene, 'recipient');
+  const draw = (recipient, tick = match.tick) => protection.draw(healthMeter(recipient, tick));
+  assert.ok(match.cast(0, 2, 0));
+  draw(alice);
+  assert.equal(protection.mesh.material.emissiveColor.toHexString(), '#FFF1CB');
+  assert.ok(scene.getMeshByName('recipient ward glint').isEnabled());
+
+  alice.cooldowns[2] = 0;
+  assert.ok(match.cast(0, 2, 1));
+  draw(ally);
+  assert.equal(ally.barrier.source, 'alice:e');
+  assert.equal(protection.mesh.material.emissiveColor.toHexString(), '#FFF1CB');
+  const until = ally.barrier.until;
+  draw(ally, until);
+  assert.ok(!protection.mesh.isEnabled());
+  assert.ok(!scene.getMeshByName('recipient ward glint').isEnabled());
+
+  assert.ok(match.cast(1, 0, 1));
+  draw(ally);
+  assert.equal(ally.barrier.source, 'jade:q');
+  assert.equal(protection.mesh.material.diffuseColor.toHexString(), '#78A7FF');
+  assert.ok(!scene.getMeshByName('recipient ward glint').isEnabled());
+
+  alice.cooldowns[2] = 0;
+  assert.ok(match.cast(0, 2, 2));
+  draw(enemy);
+  assert.ok(!protection.mesh.isEnabled());
 });
 
 test('Alice basic carries its warm glint in flight and hides it on contact', (t) => {

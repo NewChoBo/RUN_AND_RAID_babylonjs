@@ -641,10 +641,11 @@ export class CombatMatch {
         }
       },
       heal: (id, amount) => this.#hits.heal(this.tick, r, id, amount),
-      barrier: (id, amount, ticks) => {
+      barrier: (id, amount, ticks, skill) => {
         this.#runners[id]!.barrier = {
           amount,
           capacity: amount,
+          source: this.#skill(r.hero, skill).id,
           until: this.tick + authoredTicksAtRate(ticks, this.tickRate),
         };
       },

@@ -296,6 +296,31 @@ export const hammerImpactStyle = {
   ],
 } as const;
 
+type BarrierLightStyle = {
+  color: string;
+  opacity: number;
+  rimOpacity: number;
+  glintColor: string;
+  glintWidth: number;
+  glints: readonly Vec3[];
+};
+
+export const barrierLightStyles: Partial<Record<SkillId, BarrierLightStyle>> = {
+  'alice:e': {
+    color: '#fff1cb',
+    opacity: 0.12,
+    rimOpacity: 0.68,
+    glintColor: '#fff5d9',
+    glintWidth: 0.24,
+    glints: [
+      { x: -0.53, y: -0.27, z: -0.41 },
+      { x: 0.36, y: -0.45, z: -0.44 },
+      { x: 0.48, y: 0.31, z: 0.42 },
+      { x: -0.31, y: 0.44, z: 0.4 },
+    ],
+  },
+};
+
 export const periodicContactLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
   'freesia:q': {
     color: '#d1e882',

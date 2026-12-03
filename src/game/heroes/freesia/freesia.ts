@@ -151,7 +151,7 @@ export const freesia = defineHero('freesia', {
       allyEffect: 'barrier',
       apply(c: HeroCombat, cast: SkillCast<'target'>) {
         if (typeof cast.target === 'number' && c.ally(cast.target)) {
-          c.barrier(cast.target, 12, 75);
+          c.barrier(cast.target, 12, 75, cast.skill);
           c.guardControl(cast.target, 75);
         }
         c.record(cast.skill, cast.point);

@@ -167,7 +167,7 @@ export interface HeroCombat extends CombatRead {
   heal(ally: number, amount: number): void;
   allies(center: CombatPoint, radius: number): number[];
   controlImmune(): boolean;
-  barrier(ally: number, amount: number, ticks: number): void;
+  barrier(ally: number, amount: number, ticks: number, skill: Skill): void;
   guardControl(ally: number, ticks: number): void;
   canTarget(id: DamageTarget): boolean;
 }

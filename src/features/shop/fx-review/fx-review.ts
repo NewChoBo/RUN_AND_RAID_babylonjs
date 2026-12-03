@@ -39,6 +39,13 @@ const skillAudit: Partial<Record<string, { status: keyof typeof auditLabels; not
 const currentEvidence: Partial<
   Record<Hero, { title: string; file: string; alt: string; height: number; caption: string }>
 > = {
+  alice: {
+    title: '앨리스 E 보호막',
+    file: 'babylon-alice-e-v86.webp',
+    alt: '앨리스의 금백색 보호막을 자신과 아군에게 적용하고 제이드의 청색 보호막으로 교체한 장면',
+    height: 644,
+    caption: '왼쪽 위부터 자신에게 시전, 아군에게 시전, 제이드 보호막으로 교체, 보호막 만료.',
+  },
   hammer: {
     title: '해머 R 착탄과 지면 충격',
     file: 'babylon-hammer-r-v86.webp',

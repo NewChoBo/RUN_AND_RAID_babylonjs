@@ -114,7 +114,7 @@ export const magnus = defineHero('magnus', {
           for (const id of c.damageTargets(cast.point, cast.radius))
             c.strike(id, { powerScale: 2, control: [taunt(authoredCombatHz)] }, cast.skill);
         } else {
-          c.barrier(c.self.slot, 24, 5 * authoredCombatHz);
+          c.barrier(c.self.slot, 24, 5 * authoredCombatHz, cast.skill);
           state.view.magneticFieldUntil = c.tick() + 5 * authoredCombatHz;
         }
         c.record(cast.skill, c.self);
@@ -142,7 +142,7 @@ export const magnus = defineHero('magnus', {
         state.changeMode(c);
         state.openingStrike = !state.view.shieldMode;
         const barrier = Math.round(c.stats.hp * modeBarrier.hpRatio);
-        c.barrier(c.self.slot, barrier, modeBarrier.seconds * authoredCombatHz);
+        c.barrier(c.self.slot, barrier, modeBarrier.seconds * authoredCombatHz, cast.skill);
         c.record(cast.skill, c.self);
       },
     },

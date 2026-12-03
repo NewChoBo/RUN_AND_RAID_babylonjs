@@ -27,7 +27,7 @@ export const jade = defineHero('jade', {
       attack: noAttack,
       range: 15,
       apply(c, cast) {
-        c.barrier(cast.target, Math.round(130 / 3), 75);
+        c.barrier(cast.target, Math.round(130 / 3), 75, cast.skill);
         c.self.lastWard = cast.target;
         c.record(cast.skill, cast.point);
       },

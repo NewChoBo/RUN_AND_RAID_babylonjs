@@ -17,6 +17,7 @@ export function healthMeter(runner: CombatantView, tick: number) {
   return {
     hp,
     barrier,
+    ...(shield?.source && { barrierSource: shield.source }),
     total: hp + barrier,
     max: runner.stats.hp + (shield?.capacity ?? barrier),
     invulnerable: alive && respawnProtected(runner, tick),
