@@ -72,7 +72,7 @@ function matchMotion(match, rig) {
   };
 }
 
-test('Hammer and Longshot keep chasing the wagon during their basics and can plant their feet on static terrain', async (t) => {
+test('Hammer and Longshot play their authored full-body basic in Raid and plant feet on static terrain', async (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
@@ -89,7 +89,6 @@ test('Hammer and Longshot keep chasing the wagon during their basics and can pla
     const makeMotion = () => new ModelMotion(asset.animationGroups, ['run', 'idle', 'basic']);
     const leg = asset.transformNodes.find((node) => node.name === 'Bip001 L Thigh');
     const arm = asset.transformNodes.find((node) => node.name === 'Bip001 R UpperArm');
-    const pelvis = asset.transformNodes.find((node) => node.name === 'Bip001 Pelvis');
     const feet = ['L', 'R'].map((side) =>
       asset.transformNodes.find((node) => node.name === `Bip001 ${side} Foot`),
     );
@@ -109,14 +108,22 @@ test('Hammer and Longshot keep chasing the wagon during their basics and can pla
     raid.step();
     const action = raid.actions.find((cue) => cue.slot === 0 && cue.skill === 'basic');
     assert.equal(action?.trackedTarget, 'wagon');
-    const draw = matchMotion(raid, makeMotion());
-    assert.equal(draw().playback.pose.clip, 'basic');
-    const stride = leg.rotationQuaternion.clone();
-    raid.step();
-    const { playback } = draw();
-    assert.equal(playback.gait.clip, 'run');
-    assert.equal(playback.plantFeet, undefined);
-    assert.ok(!close(leg.rotationQuaternion, stride), hero + ' wagon stride');
+    const raidModel = makeMotion();
+    const draw = matchMotion(raid, raidModel);
+    const frames = [];
+    while (raid.tick <= action.releaseTick) {
+      const { playback } = draw();
+      assert.equal(playback.pose.clip, 'basic');
+      assert.equal(playback.gait, undefined);
+      assert.equal(playback.plantFeet, undefined);
+      frames.push({ seconds: playback.pose.seconds, rotation: leg.rotationQuaternion.clone() });
+      raid.step();
+    }
+    const authored = makeMotion();
+    for (const { seconds, rotation } of frames) {
+      authored.seek('basic', seconds / authored.duration('basic'), 0, false);
+      assert.ok(close(leg.rotationQuaternion, rotation), hero + ' raid lower-body track');
+    }
 
     const standing = makeMotion();
     standing.idle(0);
@@ -135,19 +142,6 @@ test('Hammer and Longshot keep chasing the wagon during their basics and can pla
     }
     assert.ok(!close(standingArms[0], standingArms[2]), hero);
 
-    const running = makeMotion();
-    const move = { clip: 'run' };
-    for (const seconds of [0, 0.05, 0.1, 0.15])
-      running.play(selectMotionPlayback({ groundedStun: false }, { ...move, seconds }), 0.016);
-    const continuousLeg = leg.rotationQuaternion.clone();
-    const continuousPelvis = pelvis.position.clone();
-    const combatRun = makeMotion();
-    combatRun.play(selectMotionPlayback({ groundedStun: false }, { ...move, seconds: 0 }), 0.016);
-    combatRun.play(selectMotionPlayback(pose(0.35), { ...move, seconds: 0.05 }), 0.016);
-    for (const seconds of [0.1, 0.15])
-      combatRun.play(selectMotionPlayback({ groundedStun: false }, { ...move, seconds }), 0.016);
-    assert.ok(close(leg.rotationQuaternion, continuousLeg), `${hero} stride phase after an attack`);
-    assert.ok(Vector3.Distance(pelvis.position, continuousPelvis) < 1e-6);
     asset.dispose();
   }
 });

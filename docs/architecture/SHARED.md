@@ -66,7 +66,7 @@ interface ModeSession<Command, View, Event, Result> {
 
 ## 캐릭터 애니메이션
 
-Babylon의 레이드와 생존전은 지상에서 이동하며 공격할 때 공격 클립과 하체 보행을 한 포즈로 합성한다. 도약·돌진·회전기처럼 전신을 사용하는 동작은 전신 클립을 재생한다. 보행 마스크는 `Bip001` 뼈대 이름으로 정하고, 두 모드가 각자 보행 포즈를 전달한다. Three.js 생존전도 같은 전투 모션을 선택하며 전신 클립으로 재생한다. [공용 모션 선택](../../src/presentation/actors/combat-motion.ts) · [Babylon 트랙 재생과 합성](../../src/platform/browser/babylon/actors/model-motion.ts)
+Babylon과 Three.js는 전투 상태에 맞는 애니메이션 클립을 공용 코드에서 고른다. 레이드는 평타와 스킬을 원본 전신 클립으로 재생하고, 동작이 끝나면 추격 보행으로 복귀한다. 생존전은 합성이 가능한 지상 공격에서 `Bip001` 하체 트랙으로 이동 중 보행과 제자리 발 고정을 처리한다. 도약·돌진·회전기처럼 전신을 사용하는 동작은 원본 클립을 재생한다. [공용 모션 선택](../../src/presentation/actors/combat-motion.ts) · [레이드 모션](../../src/presentation/raid/raid-runner-presentation.ts)
 
 다음 단계는 기본 이동 레이어 위에 상체 행동을 겹치고, 필요한 행동에 전신 우선권을 주는 구조로 정리하는 것이다. Unity는 Animator의 Animation Layer와 Avatar Mask로, Unreal은 Upper Body·Full Body Slot과 Layered Blend per Bone으로 이 구성을 표현한다. [Unity Animation Layers](https://docs.unity3d.com/6000.0/Documentation/Manual/AnimationLayers.html) · [Unreal Animation Slots](https://dev.epicgames.com/documentation/unreal-engine/animation-slots-in-unreal-engine)
 

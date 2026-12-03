@@ -10,10 +10,8 @@ import {
   CombatHeading,
   CombatMotion,
   combatPoseFacing,
-  selectMotionPlayback,
   type MotionClips,
   type MotionFrame,
-  type MotionGait,
   type CombatMotionPlayback,
 } from '../actors/combat-motion.ts';
 import { healthMeter } from '../combat/health-display.ts';
@@ -155,10 +153,14 @@ export function createRaidRunnerMotion(hero: RaidHero, animate: RaidRunnerAnimat
       }
 
       if (!clips) return groundedStagger ? undefined : { swing: frame.swing };
-      // The road still advances when a grounded runner holds position beside the wagon.
+      // Raid actions own the whole skeleton, including the attack's original footwork.
+      if (frame.pose) {
+        animate.combat({ pose: frame.pose }, dt);
+        return { swing: frame.swing };
+      }
       const controlled = frame.groundedStun || groundedStagger;
-      let gait: MotionGait | undefined;
-      if (endingSeconds === undefined && (!frame.pose || frame.stride)) {
+      // Between actions the road advances even at a fixed position relative to the wagon.
+      if (endingSeconds === undefined) {
         const brake = raidBrakeAfter(runner, subtick);
         const run = combat.stanceClip(clips, runner, 'run', 'run');
         const walk = runner.slowed > 0 || brake >= 0.5;
@@ -169,21 +171,18 @@ export function createRaidRunnerMotion(hero: RaidHero, animate: RaidRunnerAnimat
             ? 0.7
             : clips.duration(run);
         const takeSeconds = clip === run ? runSeconds : clips.duration(clip);
-        gait = {
+        const gait = {
           clip,
           seconds: now / runner.tickRate + runner.slot * 0.13,
           cycleSeconds: raidGaitCycle(runSeconds, takeSeconds, brake, runner.side),
         };
-      }
-      const playback = selectMotionPlayback(
-        controlled && gait && clips.has('idle')
-          ? { ...frame, pose: { clip: 'idle', seconds: 0 }, stride: true }
-          : frame,
-        gait,
-      );
-      if (playback) animate.combat(playback, dt);
-      else if (endingSeconds !== undefined)
+        animate.combat(
+          controlled && clips.has('idle') ? { pose: { clip: 'idle', seconds: 0 }, gait } : { gait },
+          dt,
+        );
+      } else {
         animate.idle(controlled ? 0 : endingSeconds, controlled ? undefined : dt);
+      }
       return groundedStagger ? undefined : { swing: frame.swing };
     },
   };

@@ -94,6 +94,62 @@ test('every original chaser keeps playing a gait at neutral input and full brake
   }
 });
 
+test('all original Raid attacks send whole-body poses at neutral input, steering and braking', () => {
+  const clips = { has: () => true, duration: () => 1 };
+  for (const hero of ORIGINAL_HERO_IDS) {
+    const forms = hero === 'magnus' ? [false, true] : [false];
+    for (const shieldMode of forms) {
+      for (const [skill, clip] of [
+        ['basic', shieldMode ? 'shieldBasic' : 'basic'],
+        [0, 'pulse'],
+        [1, 'bolt'],
+        [2, 'field'],
+        [3, 'fury'],
+      ]) {
+        const match = new RaidMatch(hero);
+        const [runner] = match.runners;
+        if (shieldMode) assert.ok(match.cast(0, 3));
+        const from = { x: runner.x, z: runner.z };
+        const to = { x: runner.x, z: runner.z + 1 };
+        const cue = { id: 1, slot: 0, tick: 1, skill, from, to };
+        if (hero === 'longshot' && skill === 2) runner.dash = { skill, elapsed: 4, from, to };
+        const expectedClip = hero === 'hof' && skill !== 'basic' ? 'pulse' : clip;
+        for (const [strength, brake] of [
+          [0, 0],
+          [1, 0],
+          [0, 1],
+        ]) {
+          runner.steeringStrength = strength;
+          runner.appliedBrake = runner.brake = brake;
+          let playback;
+          const motion = createRaidRunnerMotion(hero, {
+            yaw: () => 0,
+            face() {},
+            idle() {},
+            death() {},
+            combat: (request) => (playback = request),
+          });
+          motion.draw({
+            runner,
+            point: runner,
+            actions: [cue],
+            tick: 5,
+            subtick: 0,
+            dt: 1 / 30,
+            clips,
+            targetPoint: () => undefined,
+          });
+          const label = `${hero} ${skill} shield=${shieldMode} steering=${strength} brake=${brake}`;
+          assert.equal(playback?.pose?.clip, expectedClip, label);
+          assert.equal(playback?.gait, undefined, label);
+          assert.equal(playback?.plantFeet, undefined, label);
+          assert.ok(playback.pose.seconds > 0, label);
+        }
+      }
+    }
+  }
+});
+
 test('Magnus plays the shield charge entry and then loops shield running until the rush ends', () => {
   const match = new RaidMatch('magnus');
   const [runner] = match.runners;
