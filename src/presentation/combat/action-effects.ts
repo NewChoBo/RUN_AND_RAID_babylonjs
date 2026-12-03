@@ -110,7 +110,8 @@ function sampleGroundPulse(
   duration: number,
   reducedMotion: boolean,
 ) {
-  const fade = Math.max(0, 1 - age / duration);
+  const fade = Math.max(0, 1 - age / (style.lightTicks ?? duration));
+  const cracks = style.cracks;
   const spread =
     reducedMotion || style.expandTicks <= 0
       ? 1
@@ -152,6 +153,14 @@ function sampleGroundPulse(
     impactColor: style.impactColor,
     pattern: style.pattern,
     roughness: style.roughness,
+    cracks:
+      cracks && age >= cracks.delayTicks
+        ? {
+            color: cracks.color,
+            radius: radius * cracks.radiusScale,
+            opacity: cracks.opacity * Math.min(1, (duration - age) / cracks.fadeTicks),
+          }
+        : undefined,
     diameter: 2 * radius * spread,
     opacity: style.opacity * (reducedMotion ? style.reducedMotionOpacity : 1) * fade,
     rings: style.rings?.map((ring) => ({

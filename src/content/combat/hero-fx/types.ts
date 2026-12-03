@@ -6,6 +6,14 @@ import type { Skill } from '#game/combat/combat-state.ts';
 export interface GroundPulseStyle extends LightStyle {
   readonly impactColor?: string;
   readonly castSeconds?: number;
+  readonly lightTicks?: number;
+  readonly cracks?: {
+    readonly color: string;
+    readonly opacity: number;
+    readonly radiusScale: number;
+    readonly delayTicks: number;
+    readonly fadeTicks: number;
+  };
   readonly startWidth: number;
   readonly expandTicks: number;
   readonly reducedMotionOpacity: number;

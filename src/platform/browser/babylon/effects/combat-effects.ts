@@ -25,6 +25,7 @@ import { sampleFirePillar } from '#presentation/combat/fire-pillar.ts';
 import { createFlyingShots } from './flying-shots.ts';
 import { createFlightLights } from './flight-lights.ts';
 import { createPulseDome } from './pulse-dome.ts';
+import { createGroundCracks } from './ground-cracks.ts';
 import {
   linkEndpointLight,
   sampleHammerImpact,
@@ -189,6 +190,7 @@ export function createCombatEffects(
     let swordCut: Mesh | undefined;
     let groundLight: Mesh | undefined;
     let pulseDome: ReturnType<typeof createPulseDome> | undefined;
+    let groundCracks: ReturnType<typeof createGroundCracks> | undefined;
     let hammerImpact: ReturnType<typeof createHammerImpact> | undefined;
     const vortexFields = new Map<string, ReturnType<typeof createVortexField>>();
     let slamOrigin: CombatPoint | undefined;
@@ -202,6 +204,7 @@ export function createCombatEffects(
       swordCut?.setEnabled(false);
       groundLight?.setEnabled(false);
       pulseDome?.hide();
+      groundCracks?.hide();
       hammerImpact?.hide();
       for (const vortex of vortexFields.values()) vortex.hide();
       rain?.hide();
@@ -263,8 +266,9 @@ export function createCombatEffects(
       }
       const lunge = fx === 'swiftLunge' && cue.phase === 'dash';
       const arrival = cue.motionImpact === 'pending' ? undefined : cue.motionImpact;
+      const tickRate = view.runners[cue.slot]!.tickRate;
       const impact = arrival
-        ? groundPointAfter(arrival.point, Math.max(0, roadTick - arrival.tick))
+        ? groundPointAfter(arrival.point, Math.max(0, roadTick - arrival.tick), tickRate)
         : undefined;
       if ((fx === 'weaponSweep' || lunge) && !hasBladeTrail(hero)) {
         swordCut ??= createBladeWave(scene, 'melee sword trail', new Color3(1, 0.81, 0.48));
@@ -351,7 +355,11 @@ export function createCombatEffects(
         );
         return;
       }
-      const groundPulse = groundPulseLight(frame, reducedMotion, view.runners[cue.slot]!.tickRate);
+      const groundPulse = groundPulseLight(frame, reducedMotion, tickRate);
+      if (groundPulse?.cracks) {
+        groundCracks ??= createGroundCracks(scene);
+        groundCracks.draw(to.x, to.z, groundPulse.cracks);
+      } else groundCracks?.hide();
       if (groundPulse?.dome) {
         pulseDome ??= createPulseDome(scene);
         pulseDome.draw(to.x, to.z, groundPulse.dome);
@@ -431,7 +439,7 @@ export function createCombatEffects(
         groundLight.scaling.set(diameter, 1, diameter);
         groundLight.visibility =
           groundPulse?.opacity ?? (fieldStyle?.opacity ?? 0.18 + 0.18 * swell) * fade;
-        groundLight.setEnabled(true);
+        groundLight.setEnabled(groundLight.visibility > 0);
       } else groundLight?.setEnabled(false);
       stamp.setEnabled(halfAngle === undefined && (area || skill === 3));
       stamp.material = flare.material = sigil;
@@ -503,7 +511,7 @@ export function createCombatEffects(
             layer.position.set(to.x, sample.height, to.z);
             layer.scaling.set(sample.radius, 1, sample.radius);
             layer.visibility = sample.opacity;
-            layer.setEnabled(true);
+            layer.setEnabled(sample.opacity > 0);
           }
         }
         const column = groundPulse.column;

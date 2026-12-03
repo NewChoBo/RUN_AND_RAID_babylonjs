@@ -36,6 +36,8 @@
 
 발렛 Q는 원작 GIF 14~16프레임의 흰 총구 섬광과 검은 포탄, 17~21프레임의 백황색 착탄광과 주황색 잔광을 Babylon에 반영했다. 시험 경기에서는 4틱에 발사해 12틱에 지정 대상 한 명이 피해를 받았다. 현재 사거리는 10m다. 원작에는 발사 전에 시전 막대가 보이며, 실제 입력 시점과 주변 피해 여부는 이 영상에서 확인하지 못했다. [원작 GIF](../../public/assets/raid/skill-fx/original/vallet-q.gif) · [Babylon GIF](../../public/assets/raid/skill-fx/revival/vallet-q.gif)
 
+발렛 E는 원작 GIF 1.50초 부근의 금빛 고리와 1.72초 이후 남는 검은 균열을 Babylon 착지 FX에 반영했다. 피해는 착지한 지점 반경 4m에 적용된다. 30Hz 수동 착지 표본에서 24틱에 재입력해 25틱에 적 한 명에게 마법 피해 22를 한 번 줬다. 운영진 표에는 착지 혼란 1초가 있지만 조작이 어떻게 바뀌는지는 영상에서 확인하지 못했다. [원작 GIF](../../public/assets/raid/skill-fx/original/vallet-e.gif) · [Babylon GIF](../../public/assets/raid/skill-fx/revival/vallet-e.gif)
+
 ## 원작과 차이가 큰 항목
 
 | 주자                   | 기술                               | 확인한 차이                                                                                                                                                                                                                                                                                          |

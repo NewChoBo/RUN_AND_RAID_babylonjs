@@ -999,7 +999,7 @@ test('Vallet E reads the same skill footprint for damage and FX on moving and st
     const scene = new Scene(engine);
     const draw = createCombatEffects(scene, { groundPointAfter });
     draw(match, 0);
-    const rim = scene.getMeshByName('raid impact rim');
+    const rim = scene.getMeshByName('ground pulse ring');
     assert.ok(rim.isEnabled());
     assert.equal(rim.scaling.x, radius);
     for (let i = 0; i < 4; i++) match.step();
@@ -1774,7 +1774,8 @@ test('Vallet E emits a ground burst only at actual arrival and leaves it on that
   const scene = new Scene(engine);
   const draw = createRaidEffects(scene);
   const rim = () =>
-    scene.meshes.find((mesh) => mesh.name === 'raid impact rim' && mesh.isEnabled());
+    scene.meshes.find((mesh) => mesh.name === 'ground pulse ring' && mesh.isEnabled());
+  const cracks = () => scene.getMeshByName('ground pulse cracks');
   const match = new RaidMatch('vallet');
   const [runner, , target] = match.runners;
   for (const pawn of match.runners) pawn.basic = 99;
@@ -1783,6 +1784,7 @@ test('Vallet E emits a ground burst only at actual arrival and leaves it on that
   assert.ok(match.cast(0, 2));
   draw(match, 0.5);
   assert.ok(!rim());
+  assert.equal(cracks(), null);
   match.move(0, 1, 0);
   for (let i = 0; i < 8; i++) match.step();
   assert.ok(match.cast(0, 2));
@@ -1792,10 +1794,21 @@ test('Vallet E emits a ground burst only at actual arrival and leaves it on that
   const expectedZ = point.z - raidRoadTravel(match.tick - tick);
   draw(match, 0);
   assert.deepEqual([rim().position.x, rim().position.z], [point.x, expectedZ]);
+  assert.equal(rim().material.emissiveColor.toHexString(), '#FFE198');
+  assert.equal(cracks(), null);
   const contact = match.healthChanges.find((hit) => hit.skill === 2 && hit.target === target.slot);
   assert.ok(contact && contact.amount < 0);
   draw(match, 0.5);
   assert.ok(Math.abs(rim().position.z - (expectedZ - raidRoadTravel(0.5))) < 1e-8);
+  for (let i = 0; i < 9; i++) match.step();
+  draw(match, 0);
+  assert.ok(!rim());
+  assert.ok(cracks().isEnabled());
+  assert.equal(cracks().position.x, point.x);
+  assert.equal(cracks().position.z, point.z - raidRoadTravel(match.tick - tick));
+  for (let i = 0; i < 21; i++) match.step();
+  draw(match, 0);
+  assert.ok(!cracks().isEnabled());
 });
 
 test('Magnus shield Q hits along the charge at half-second intervals with contact light', (t) => {
