@@ -28,6 +28,9 @@ export function createSurvivalRenderHost(
   );
 
   return {
+    get renderer() {
+      return current?.renderer;
+    },
     get view() {
       return current?.view;
     },

@@ -59,6 +59,10 @@
     return session?.battleRenderers?.includes(value) ?? value !== 'unity';
   }
 
+  function currentRenderer() {
+    return session?.currentBattleRenderer?.() ?? battleRenderer();
+  }
+
   async function changeRenderer(next: string) {
     const selected = battleRenderers.find((value) => value === next);
     if (!selected || !rendererAllowed(selected) || rendererPending) return;
@@ -70,7 +74,7 @@
       await owner?.changeBattleRenderer?.(selected);
       setBattleRenderer(selected);
     } catch {
-      renderer = battleRenderer();
+      renderer = currentRenderer();
       rendererError = session === owner;
     } finally {
       rendererPending = false;
@@ -128,7 +132,7 @@
     battleSettings.resetPreview();
     flushSync(() => {
       session = next;
-      if (!rendererPending) renderer = battleRenderer();
+      if (!rendererPending) renderer = currentRenderer();
       rendererError = false;
       status = '';
       languageDeferred = sessionActive();

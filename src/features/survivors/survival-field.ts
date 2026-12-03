@@ -563,6 +563,7 @@ function mountField(
       closeLabel: t('ui', 'close'),
       actions: [],
       changeBattleRenderer: switchRenderer,
+      currentBattleRenderer: () => renderHost.renderer,
       battleRenderers: offered,
     });
   }
