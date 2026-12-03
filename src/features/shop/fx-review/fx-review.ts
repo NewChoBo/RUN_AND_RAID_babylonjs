@@ -1,10 +1,14 @@
 import { ko } from '#content/locales/ko.ts';
 import { officialGuides } from '#content/characters/catalogs/official-guides.ts';
+import { characterFace } from '#content/characters/catalogs/character-assets.ts';
+import type { Skill } from '#game/combat/combat-state.ts';
 import { ORIGINAL_HERO_IDS } from '#game/raid/heroes/hero-id.ts';
+import { battleIconIndex, skillIconPath } from '../../combat/skill-icon.ts';
 import { element, uiButton } from '../../../ui/elements.ts';
 import { dialogHeader } from '../../../ui/dialog.ts';
 import { choiceCard } from '../../../ui/touch-picker.ts';
-import { fxCriteria, fxStatusCases, fxWeaponCases } from './fx-review-criteria.ts';
+import { shopSkillButton } from '../shop-skill-button.ts';
+import { mountFxReviewDocuments } from './fx-review-documents.ts';
 import originalAudio from './original-audio.json' with { type: 'json' };
 import originalAudit from './original-skill-audit.json' with { type: 'json' };
 import {
@@ -25,7 +29,7 @@ import { renderFxMeasurements } from './fx-measurements-panel.ts';
 import { mountFxLab } from './fx-lab.ts';
 import './fx-review.css';
 
-type Subject = Hero | 'wagon';
+type Subject = Hero | 'wagon' | 'documents';
 type OriginalAudioTake = { id: string; video: string; start: number; duration: number };
 type OriginalAudioSample = OriginalAudioTake & { title: string };
 type AudioPhase = { at: number; label: string };
@@ -157,21 +161,20 @@ const originalCount = (hero: Hero, shield = false) =>
   slots.filter(([key]) => scenes[sceneId(hero, key, shield)]).length;
 export function mountFxReview(panel: HTMLElement) {
   const shell = element('div', panel);
-  shell.className = 'fx-review';
-  const layout = element('div', shell);
-  layout.className = 'fx-review-layout';
-  const heroes = element('nav', layout);
+  shell.className = 'shop-content fx-review';
+  const heroes = element('div', shell);
+  heroes.className = 'shop-character-list ui-surface ui-surface--recessed';
+  heroes.setAttribute('role', 'group');
   heroes.setAttribute('aria-label', '재현율 평가 대상');
-  element('p', heroes, '영웅 · 원작 장면');
-  const section = element('section', layout);
-  const mobile = element('select', section);
-  mobile.className = 'ui-field fx-review-mobile';
-  mobile.setAttribute('aria-label', '재현율 평가 대상');
+  const section = element('section', shell);
+  section.className = 'fx-review-main';
   const heading = element('div', section);
   heading.className = 'fx-review-heading';
   const details = element('div', heading);
   const name = element('h2', details);
-  const status = element('p', details);
+  name.className = 'shop-selection-name';
+  const status = element('span', details);
+  status.className = 'shop-selection-caption';
   const originalGuide = element('a', details, '운영진 스킬표');
   originalGuide.target = '_blank';
   originalGuide.rel = 'noopener noreferrer';
@@ -182,11 +185,20 @@ export function mountFxReview(panel: HTMLElement) {
   stance.setAttribute('aria-label', '매그너스 모드');
   element('option', stance, '전투 모드').value = 'combat';
   element('option', stance, '방패 모드').value = 'shield';
+  const skills = element('div', section);
+  skills.className = 'shop-skill-list ui-actions fx-review-skills';
+  skills.setAttribute('role', 'group');
+  skills.setAttribute('aria-label', '비교할 스킬');
+  const viewport = element('div', section);
+  viewport.className = 'fx-review-scroll';
+  const comparison = element('section', viewport);
+  comparison.id = 'fx-skill-comparison';
+  comparison.tabIndex = -1;
   const player = element('audio', shell);
   player.hidden = true;
   player.preload = 'none';
   let playing: { control: HTMLButtonElement; label: string } | undefined;
-  const audioStatus = element('p', section);
+  const audioStatus = element('p', viewport);
   audioStatus.setAttribute('role', 'status');
   audioStatus.hidden = true;
 
@@ -239,96 +251,34 @@ export function mountFxReview(panel: HTMLElement) {
   }
 
   let subject: Subject = ORIGINAL_HERO_IDS[0];
+  let skill = 0;
   let revision = 0;
   let testDistance = 3;
   const lab = mountFxLab(shell);
+  const replay = uiButton('다시 재생', {
+    variant: 'compact',
+    action: () => {
+      revision++;
+      renderComparison();
+    },
+  });
   actions.append(
     uiButton('FX 실험장', { variant: 'compact', action: () => void lab.open() }),
-    uiButton('다시 재생', {
-      variant: 'compact',
-      action: () => {
-        revision++;
-        render();
-      },
-    }),
+    replay,
   );
-  const audit = element('details', section);
-  audit.className = 'fx-review-measurement';
-  element('summary', audit, '반복 비교 기준과 검증 케이스');
-  const checklist = element('dl', audit);
-  for (const [title, description] of fxCriteria) {
-    element('dt', checklist, title);
-    element('dd', checklist, description);
-  }
-  const sceneCount = Object.keys(scenes).length;
-  const skillCount = (ORIGINAL_HERO_IDS.length + 1) * slots.length;
-  element(
-    'p',
-    audit,
-    `원작 액티브 ${skillCount}칸 중 영상 등록 ${sceneCount}칸 · 시전 장면 미확인 ${skillCount - sceneCount}칸`,
-  );
-  element(
-    'p',
-    audit,
-    '동일한 대상·시작 거리에서 반복하고, 영상 프레임과 실측 틱을 함께 기록합니다.',
-  );
-  const impactEvidence = element('details', section);
-  impactEvidence.className = 'fx-review-measurement fx-impact-evidence';
-  element('summary', impactEvidence, 'Babylon 허수아비 피격 증적');
-  const impactFigure = element('figure', impactEvidence);
-  const impactImage = element('img', impactFigure);
-  impactImage.src = assetRoot + 'evidence/babylon-impact-lab.webp';
-  impactImage.alt = '둔기, 검기, 화살, 총탄, 화염, 냉기, 번개, 중독, 마법의 허수아비 피격 비교';
-  impactImage.loading = 'lazy';
-  impactImage.width = 1080;
-  impactImage.height = 684;
-  element(
-    'figcaption',
-    impactFigure,
-    'Babylon 실험장에서 접촉 2틱 뒤를 같은 조건으로 캡처했습니다.',
-  );
-  const auditCases = [
-    ['무기별 평타', fxWeaponCases],
-    ['상태이상·보호 사례', fxStatusCases],
-    [
-      '스플래시·폭발 범위 사례',
-      [
-        ['해머 Q · 시전자 중심 분쇄', 'hammer'],
-        ['플레어 Q·W · 화염구와 화염 폭발', 'flare'],
-        ['발렛 Q · 폭발탄환', 'vallet'],
-      ],
-    ],
-    [
-      '선딜·애니메이션 사례',
-      [
-        ['롱샷 R · 관통사격', 'longshot'],
-        ['발렛 R · 저격', 'vallet'],
-      ],
-    ],
-  ] as const;
-  for (const [title, cases] of auditCases) {
-    element('h3', audit, title);
-    const group = element('div', audit);
-    group.className = 'ui-actions fx-review-case-buttons';
-    for (const [label, hero, shield] of cases)
-      group.append(
-        uiButton(label, {
-          variant: 'compact',
-          action: () => {
-            testDistance = 3;
-            stance.value = shield ? 'shield' : 'combat';
-            selectSubject(hero);
-            const measurement = rows.querySelector('details');
-            if (measurement) measurement.open = true;
-          },
-        }),
-      );
-  }
-  const columns = element('div', section);
-  columns.className = 'fx-review-columns';
-  for (const label of ['스킬', '원작', '리바이벌']) element('span', columns, label);
-  const rows = element('div', section);
-
+  const rows = element('div', viewport);
+  const documents = mountFxReviewDocuments(viewport, (hero, slot, shield) => {
+    testDistance = 3;
+    stance.value = shield ? 'shield' : 'combat';
+    selectSubject(hero, slot);
+    if (slot === undefined) {
+      const measurement = rows.querySelector('details');
+      if (measurement) {
+        measurement.open = true;
+        measurement.querySelector('summary')?.focus();
+      }
+    } else comparison.focus();
+  });
   const dialog = element('dialog', shell);
   dialog.className = 'ui-dialog fx-review-dialog';
   const { heading: dialogTitle } = dialogHeader(dialog, '', {
@@ -344,27 +294,33 @@ export function mountFxReview(panel: HTMLElement) {
     pair.replaceChildren();
   });
 
-  const subjects = ['wagon', ...ORIGINAL_HERO_IDS] as const;
+  const subjects = ['documents', 'wagon', ...ORIGINAL_HERO_IDS] as const;
+  const documentsTitle = '기준/문서';
   const wagonTitle = '적 보스 · 마차';
   const controls = subjects.map((id) => {
-    const label = id === 'wagon' ? wagonTitle : ko.raid[id];
-    const control = choiceCard({ value: id, label }, id === subject, () => selectSubject(id));
-    control.classList.add('ui-button--compact');
-    if (id !== 'wagon') element('small', control, originalCount(id) + '/4');
+    const auxiliary = id === 'documents' || id === 'wagon';
+    const label = id === 'documents' ? documentsTitle : id === 'wagon' ? wagonTitle : ko.raid[id];
+    const control = choiceCard(
+      { value: id, label, image: auxiliary ? undefined : characterFace(id) },
+      id === subject,
+      () => selectSubject(id),
+    );
+    control.classList.add('shop-character');
     heroes.append(control);
-    element('option', mobile, label).value = id;
     return { id, control };
   });
-  mobile.onchange = () => {
-    const selected = subjects.find((id) => id === mobile.value);
-    if (selected) selectSubject(selected);
+  stance.onchange = () => {
+    render();
+    viewport.scrollTop = 0;
+    section.scrollTop = 0;
   };
-  stance.onchange = render;
 
-  function selectSubject(selected: Subject) {
+  function selectSubject(selected: Subject, slot?: Skill) {
+    skill = slot ?? (selected === subject ? skill : 0);
     subject = selected;
     render();
-    panel.scrollTop = 0;
+    viewport.scrollTop = 0;
+    section.scrollTop = 0;
   }
 
   function renderWagon(target: HTMLElement, enlarge?: () => void) {
@@ -385,29 +341,24 @@ export function mountFxReview(panel: HTMLElement) {
   }
 
   function render() {
-    stopAudio();
-    audioStatus.hidden = true;
     const current = subject;
-    mobile.value = current;
     for (const { id, control } of controls)
       control.setAttribute('aria-pressed', String(id === current));
-    const showingWagon = current === 'wagon';
-    actions.hidden = showingWagon;
-    audit.hidden = showingWagon;
-    columns.hidden = showingWagon;
-    originalGuide.hidden = showingWagon;
+    const showingDocuments = current === 'documents';
+    const showingHero = !showingDocuments && current !== 'wagon';
+    actions.hidden = current === 'wagon';
+    stance.hidden = current !== 'magnus';
+    replay.hidden = !showingHero;
+    skills.hidden = !showingHero;
+    originalGuide.hidden = !showingHero;
+    comparison.hidden = showingDocuments;
+    documents.hidden = !showingDocuments;
     rows.replaceChildren();
-    if (showingWagon) {
-      name.textContent = wagonTitle;
-      status.textContent = '마차와 탑승 보스 외형';
-      const comparison = element('div', rows);
-      comparison.className = 'fx-review-pair';
-      renderWagon(comparison, () => {
-        dialogTitle.textContent = wagonTitle;
-        pair.replaceChildren();
-        renderWagon(pair);
-        dialog.showModal();
-      });
+    renderComparison();
+    if (!showingHero) {
+      name.textContent = showingDocuments ? documentsTitle : wagonTitle;
+      status.textContent = showingDocuments ? '' : '마차와 탑승 보스 외형';
+      skills.replaceChildren();
       return;
     }
     const hero = current;
@@ -416,8 +367,33 @@ export function mountFxReview(panel: HTMLElement) {
     const originalNames = shield ? guide.shieldMode! : guide.skills;
     name.textContent = ko.raid[hero];
     status.textContent = '원작 장면 ' + originalCount(hero, shield) + '/4';
+    skills.replaceChildren(
+      ...slots.map(([key], index) => {
+        const button = shopSkillButton(
+          {
+            key,
+            name: `${key} · ${originalNames[index]}`,
+            icon: skillIconPath(hero, battleIconIndex(hero, index as Skill, shield)),
+          },
+          () => {
+            if (skill === index) return;
+            skill = index;
+            renderComparison();
+            viewport.scrollTop = 0;
+            if (section.scrollHeight > section.clientHeight) {
+              section.scrollBy({
+                top: comparison.getBoundingClientRect().top - section.getBoundingClientRect().top,
+              });
+              if (button.matches(':focus-visible')) comparison.focus({ preventScroll: true });
+            }
+          },
+        );
+        button.setAttribute('aria-controls', comparison.id);
+        button.setAttribute('aria-pressed', String(index === skill));
+        return button;
+      }),
+    );
     originalGuide.href = 'https://cafe.naver.com/runandraid/' + guide.article;
-    stance.hidden = hero !== 'magnus';
     renderFxMeasurements(rows, {
       hero,
       shield,
@@ -442,118 +418,144 @@ export function mountFxReview(panel: HTMLElement) {
       image.height = capture.height;
       element('figcaption', figure, capture.caption);
     }
-    for (const [index, [key, suffix, shieldLabel]] of slots.entries()) {
-      const id = sceneId(hero, key, shield);
-      const originalTitle = originalNames[index]!;
-      const revivalTitle = shield ? ko.raid[shieldLabel] : ko.raid[`${hero}${suffix}`];
-      const row = element('section', rows);
-      row.className = 'fx-review-row';
-      const label = element('div', row);
-      element('kbd', label, key);
-      element('h3', label, originalTitle);
-      const original = scenes[id];
-      const assessment = skillAudit[id];
-      element(
-        'small',
-        label,
-        original
-          ? assessment
-            ? auditLabels[assessment.status]
-            : '검토 대기'
-          : '원작 시전 장면 미확인',
-      ).className = 'fx-review-audit-status';
+  }
 
-      const open = () => {
-        stopAudio();
-        dialogTitle.textContent = `${ko.raid[hero]} · ${key} ${originalTitle}`;
+  function renderComparison() {
+    stopAudio();
+    audioStatus.hidden = true;
+    comparison.replaceChildren();
+    comparison.removeAttribute('aria-labelledby');
+    if (subject === 'documents') return;
+    for (const [index, button] of Array.from(skills.children).entries())
+      button.setAttribute('aria-pressed', String(index === skill));
+    if (subject === 'wagon') {
+      const wagonPair = element('div', comparison);
+      wagonPair.className = 'fx-review-pair';
+      renderWagon(wagonPair, () => {
+        dialogTitle.textContent = wagonTitle;
         pair.replaceChildren();
-        showClip(pair, 'original', originalTitle, undefined, original);
-        showClip(pair, 'revival', revivalTitle);
+        renderWagon(pair);
         dialog.showModal();
-      };
+      });
+      return;
+    }
+    const hero = subject;
+    const shield = hero === 'magnus' && stance.value === 'shield';
+    const guide = officialGuides[hero]!;
+    const originalNames = shield ? guide.shieldMode! : guide.skills;
+    const [key, suffix, shieldLabel] = slots[skill]!;
+    const id = sceneId(hero, key, shield);
+    const originalTitle = originalNames[skill]!;
+    const revivalTitle = shield ? ko.raid[shieldLabel] : ko.raid[`${hero}${suffix}`];
+    const label = element('div', comparison);
+    label.className = 'fx-review-clip-heading';
+    const title = element('h3', label, `${key} · ${originalTitle}`);
+    title.id = 'fx-skill-comparison-title';
+    comparison.setAttribute('aria-labelledby', title.id);
+    const original = scenes[id];
+    const assessment = skillAudit[id];
+    element(
+      'small',
+      label,
+      original
+        ? assessment
+          ? auditLabels[assessment.status]
+          : '검토 대기'
+        : '원작 시전 장면 미확인',
+    ).className = 'fx-review-audit-status';
+    const row = element('div', comparison);
+    row.className = 'fx-review-pair';
 
-      showClip(row, 'original', originalTitle, open, original);
-      showClip(row, 'revival', revivalTitle, open);
+    const open = () => {
+      stopAudio();
+      dialogTitle.textContent = `${ko.raid[hero]} · ${key} ${originalTitle}`;
+      pair.replaceChildren();
+      showClip(pair, 'original', originalTitle, undefined, original);
+      showClip(pair, 'revival', revivalTitle);
+      dialog.showModal();
+    };
 
-      function showClip(
-        container: HTMLElement,
-        side: 'original' | 'revival',
-        title: string,
-        enlarge?: () => void,
-        source?: OriginalScene,
-      ) {
-        const figure = element('figure', container);
-        const edition = side === 'original' ? '원작' : '리바이벌';
-        if (!enlarge) element('p', figure, edition);
-        if (side === 'original' && !source) {
-          element('div', figure, '시전 장면 미확인').className =
-            'fx-review-frame fx-review-empty ui-surface ui-surface--recessed';
-          if (assessment) element('figcaption', figure, assessment.note);
-          return;
-        }
+    showClip(row, 'original', originalTitle, open, original);
+    showClip(row, 'revival', revivalTitle, open);
 
-        const url = assetRoot + side + '/' + id + '.gif';
-        const versionedUrl = side === 'revival' ? url + '?v=' + revivalGifRevision : url;
-        if (source?.sourceUrl) {
-          const external = element('div', figure);
-          external.className = 'fx-review-frame fx-review-empty ui-surface ui-surface--recessed';
-          originalLink(external, source);
-        } else {
-          evidenceFrame(figure, {
-            url: revision
-              ? versionedUrl + (side === 'revival' ? '&' : '?') + 'replay=' + revision
-              : versionedUrl,
-            alt: `${ko.raid[hero]} ${edition} ${key} ${title} 시전`,
-            error: 'GIF 파일을 열 수 없음',
-            enlarge,
-          });
-        }
-
-        const caption = element('figcaption', figure);
-        if (source) {
-          const perspective = perspectiveLabel(source);
-          if (perspective) element('strong', caption, perspective);
-          element('span', caption, source.note);
-          if (assessment) element('span', caption, assessment.note);
-          if (!source.sourceUrl) {
-            if (source.video) originalLink(caption, source);
-            else element('span', caption, '보관 영상 ' + timestamp(source.start));
-          }
-        } else {
-          if (title !== originalTitle) element('span', caption, title);
-          element('span', caption, 'Babylon 경기 · 규칙 89');
-        }
-        if (!source?.sourceUrl) {
-          const download = element('a', caption, 'GIF 저장');
-          download.href = versionedUrl;
-          download.download = side + '-' + id + '.gif';
-        }
-        if (side === 'revival') {
-          audioButton(
-            caption,
-            '효과음 재생',
-            'revival/' + id + '.mp3',
-            `${ko.raid[hero]} ${key} ${title} 리바이벌 효과음`,
-          );
-        } else if (originalAudioSkills.has(id)) {
-          audioButton(
-            caption,
-            '원작 영상 소리 재생',
-            'original-audio/' + id + '.mp3',
-            `${ko.raid[hero]} ${key} ${title} 원작 영상 소리`,
-          );
-          element('span', caption, mutedOriginalAudio.has(id) ? '음성 구간 묵음' : '영상 혼합음');
-          if (source) renderAudioPhases(caption, id, source.start);
-        } else {
-          element(
-            'span',
-            caption,
-            withheldOriginalAudio.has(id) ? '음성 혼입으로 오디오 제외' : '원작 오디오 미확인',
-          );
-        }
-        if (side === 'original')
-          renderAdditionalAudio(caption, id, `${ko.raid[hero]} ${key} ${title}`);
+    function showClip(
+      container: HTMLElement,
+      side: 'original' | 'revival',
+      title: string,
+      enlarge?: () => void,
+      source?: OriginalScene,
+    ) {
+      const figure = element('figure', container);
+      const edition = side === 'original' ? '원작' : '리바이벌';
+      element('h4', figure, edition);
+      if (side === 'original' && !source) {
+        element('div', figure, '시전 장면 미확인').className =
+          'fx-review-frame fx-review-empty ui-surface ui-surface--recessed';
+        if (assessment) element('figcaption', figure, assessment.note);
+        return;
       }
+
+      const url = assetRoot + side + '/' + id + '.gif';
+      const versionedUrl = side === 'revival' ? url + '?v=' + revivalGifRevision : url;
+      if (source?.sourceUrl) {
+        const external = element('div', figure);
+        external.className = 'fx-review-frame fx-review-empty ui-surface ui-surface--recessed';
+        originalLink(external, source);
+      } else {
+        evidenceFrame(figure, {
+          url: revision
+            ? versionedUrl + (side === 'revival' ? '&' : '?') + 'replay=' + revision
+            : versionedUrl,
+          alt: `${ko.raid[hero]} ${edition} ${key} ${title} 시전`,
+          error: 'GIF 파일을 열 수 없음',
+          enlarge,
+        });
+      }
+
+      const caption = element('figcaption', figure);
+      if (source) {
+        const perspective = perspectiveLabel(source);
+        if (perspective) element('strong', caption, perspective);
+        element('span', caption, source.note);
+        if (assessment) element('span', caption, assessment.note);
+        if (!source.sourceUrl) {
+          if (source.video) originalLink(caption, source);
+          else element('span', caption, '보관 영상 ' + timestamp(source.start));
+        }
+      } else {
+        if (title !== originalTitle) element('span', caption, title);
+        element('span', caption, 'Babylon 경기 · 규칙 89');
+      }
+      if (!source?.sourceUrl) {
+        const download = element('a', caption, 'GIF 저장');
+        download.href = versionedUrl;
+        download.download = side + '-' + id + '.gif';
+      }
+      if (side === 'revival') {
+        audioButton(
+          caption,
+          '효과음 재생',
+          'revival/' + id + '.mp3',
+          `${ko.raid[hero]} ${key} ${title} 리바이벌 효과음`,
+        );
+      } else if (originalAudioSkills.has(id)) {
+        audioButton(
+          caption,
+          '원작 영상 소리 재생',
+          'original-audio/' + id + '.mp3',
+          `${ko.raid[hero]} ${key} ${title} 원작 영상 소리`,
+        );
+        element('span', caption, mutedOriginalAudio.has(id) ? '음성 구간 묵음' : '영상 혼합음');
+        if (source) renderAudioPhases(caption, id, source.start);
+      } else {
+        element(
+          'span',
+          caption,
+          withheldOriginalAudio.has(id) ? '음성 혼입으로 오디오 제외' : '원작 오디오 미확인',
+        );
+      }
+      if (side === 'original')
+        renderAdditionalAudio(caption, id, `${ko.raid[hero]} ${key} ${title}`);
     }
   }
 

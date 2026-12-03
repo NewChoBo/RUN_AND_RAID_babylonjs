@@ -177,17 +177,17 @@ export const fxWeaponCases = [
 ] as const;
 
 export const fxStatusCases = [
-  ['침묵 · 어비스 Q', 'abyss'],
-  ['감속 · 해머 Q', 'hammer'],
-  ['띄우기 · 테레사 E', 'theresa'],
-  ['기절 후 감속 · 프로즈 R', 'froze'],
-  ['동상 · 프로즈 Q', 'froze'],
-  ['도발 · 매그너스 방패 W', 'magnus', true],
-  ['실명 · 프리지아 W', 'freesia'],
-  ['발화 · 플레어 E', 'flare'],
-  ['중독 · 칼리 W', 'kali'],
-  ['보호막 · 제이드 Q', 'jade'],
-  ['반격 · 릴딘 W', 'rildin'],
+  ['침묵 · 어비스 Q', 'abyss', 0],
+  ['감속 · 해머 Q', 'hammer', 0],
+  ['띄우기 · 테레사 E', 'theresa', 2],
+  ['기절 후 감속 · 프로즈 R', 'froze', 3],
+  ['동상 · 프로즈 Q', 'froze', 0],
+  ['도발 · 매그너스 방패 W', 'magnus', 1, true],
+  ['실명 · 프리지아 W', 'freesia', 1],
+  ['발화 · 플레어 E', 'flare', 2],
+  ['중독 · 칼리 W', 'kali', 1],
+  ['보호막 · 제이드 Q', 'jade', 0],
+  ['반격 · 릴딘 W', 'rildin', 1],
 ] as const;
 
 export const conditionLabels: Readonly<Record<string, string>> = {

@@ -60,7 +60,7 @@
   color: var(--ui-panel-muted);
   text-align: center;
 }
-#gallery-characters {
+.shop-character-list {
   display: grid;
   grid-auto-rows: max-content;
   align-content: start;
@@ -121,14 +121,14 @@
   border-bottom: 1px solid var(--ui-panel-line);
   line-height: 1.3;
 }
-#gallery-name {
+.shop-selection-name {
   flex: 0 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: clamp(0.95rem, 2.3vw, 1.5rem);
 }
-#gallery-caption {
+.shop-selection-caption {
   overflow: hidden;
   color: var(--ui-panel-muted);
   font-size: clamp(0.7rem, 1.42vw, 0.98rem);
@@ -217,11 +217,11 @@
   padding: 4px;
   border-top: 1px solid var(--ui-panel-line);
 }
-#gallery-skills {
+.shop-skill-list {
   min-width: 0;
   overflow: auto;
 }
-#gallery-skills button {
+.shop-skill-list button {
   position: relative;
   display: grid;
   flex: none;
@@ -230,13 +230,13 @@
   place-items: center;
   padding: 3px;
 }
-#gallery-skills img {
+.shop-skill-list img {
   width: 100%;
   height: 100%;
   min-height: 0;
   object-fit: contain;
 }
-#gallery-skills span {
+.shop-skill-list span {
   position: absolute;
   inset: auto 1px 1px auto;
   padding: 0 3px;

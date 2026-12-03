@@ -6,7 +6,7 @@ import {
 import { clearImagePreview, loadImagePreview } from '../../ui/image-preview.ts';
 import { choiceCard, touchPicker } from '../../ui/touch-picker.ts';
 import { mountTabs } from '../../ui/tabs.ts';
-import { uiButton } from '../../ui/elements.ts';
+import { shopSkillButton } from './shop-skill-button.ts';
 
 interface GalleryItem {
   group: string;
@@ -199,26 +199,15 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
 
   function showSkills(entries: readonly GallerySkill[]) {
     profile.hidden = !entries.length;
-    const buttons = entries.map((entry) => {
-      const button = uiButton('');
-      button.setAttribute('aria-label', entry.name);
-      if (entry.icon) {
-        const icon = document.createElement('img');
-        icon.alt = '';
-        icon.src = entry.icon;
-        button.append(icon);
-      }
-      const key = document.createElement('span');
-      key.textContent = entry.key;
-      button.append(key);
-      button.onclick = () => {
+    const buttons = entries.map((entry, index) =>
+      shopSkillButton(entry, () => {
+        const button = buttons[index]!;
         for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
         skillName.textContent = entry.name;
         skillDetail.textContent = entry.description;
         skillDetail.parentElement!.scrollTop = 0;
-      };
-      return button;
-    });
+      }),
+    );
     skills.replaceChildren(...buttons);
     buttons[0]?.click();
   }

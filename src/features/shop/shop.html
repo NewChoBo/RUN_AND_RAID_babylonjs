@@ -30,7 +30,7 @@
   <div id="shop-content" class="shop-content" hidden>
     <div
       id="gallery-characters"
-      class="ui-surface ui-surface--recessed"
+      class="shop-character-list ui-surface ui-surface--recessed"
       data-i18n-aria="character"
       role="group"
       aria-label="캐릭터"
@@ -38,8 +38,8 @@
     <div class="shop-main">
       <figure class="shop-preview">
         <figcaption>
-          <strong id="gallery-name"></strong>
-          <span id="gallery-caption"></span>
+          <strong id="gallery-name" class="shop-selection-name"></strong>
+          <span id="gallery-caption" class="shop-selection-caption"></span>
         </figcaption>
         <div class="shop-preview-bar">
           <div class="ui-actions" data-i18n-aria="galleryMode" role="group" aria-label="감상 종류">
@@ -97,7 +97,7 @@
       <section id="gallery-profile" data-i18n-aria="shopSkills" aria-label="스킬 정보" hidden>
         <div
           id="gallery-skills"
-          class="ui-actions"
+          class="shop-skill-list ui-actions"
           role="group"
           data-i18n-aria="shopSkills"
           aria-label="스킬 정보"
