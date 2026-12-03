@@ -46,6 +46,24 @@ function lightResources(scene: Scene, shape: LightPattern, roughness: number) {
   return style;
 }
 
+const sceneSprites = new WeakMap<
+  Scene,
+  Map<
+    string,
+    {
+      texture: Texture;
+      materials: Map<string, StandardMaterial>;
+    }
+  >
+>();
+
+function createSpriteTexture(scene: Scene, source: string, onLoad?: () => void) {
+  const texture = new Texture(source, scene, false, true, Texture.TRILINEAR_SAMPLINGMODE, onLoad);
+  texture.hasAlpha = true;
+  texture.wrapU = texture.wrapV = Texture.CLAMP_ADDRESSMODE;
+  return texture;
+}
+
 function makeLightMaterial(scene: Scene, name: string) {
   const material = new StandardMaterial(name, scene);
   material.useAlphaFromDiffuseTexture = true;
@@ -59,10 +77,13 @@ function makeLightMaterial(scene: Scene, name: string) {
 
 function applyLight(
   material: StandardMaterial,
-  mask: RawTexture,
+  mask: Texture,
   pattern: LightPattern,
   color: string,
+  textured = false,
 ) {
+  material.linkEmissiveWithDiffuse = textured;
+  material.diffuseColor.setAll(textured ? 1 : 0);
   material.diffuseTexture = mask;
   material.alphaMode = pattern === 'mist' ? Constants.ALPHA_COMBINE : Constants.ALPHA_ADD;
   material.emissiveColor.copyFrom(Color3.FromHexString(color));
@@ -74,7 +95,25 @@ export function raidLightMaterial(
   color: string,
   shape: LightPattern = 'halo',
   roughness = 0,
+  texture?: string,
 ) {
+  if (texture) {
+    let sprites = sceneSprites.get(scene);
+    if (!sprites) sceneSprites.set(scene, (sprites = new Map()));
+    let sprite = sprites.get(texture);
+    if (!sprite) {
+      sprite = { texture: createSpriteTexture(scene, texture), materials: new Map() };
+      sprites.set(texture, sprite);
+    }
+    const key = shape + '/' + color;
+    let material = sprite.materials.get(key);
+    if (!material) {
+      material = makeLightMaterial(scene, 'textured raid light');
+      applyLight(material, sprite.texture, shape, color, true);
+      sprite.materials.set(key, material);
+    }
+    return material;
+  }
   const style = lightResources(scene, shape, roughness);
   let material = style.materials.get(color);
   if (material) return material;
@@ -84,12 +123,25 @@ export function raidLightMaterial(
   return material;
 }
 
-export function createEditableRaidLight(scene: Scene) {
+export function createEditableRaidLight(scene: Scene, onTextureLoad?: () => void) {
   const material = makeLightMaterial(scene, 'editable raid light');
+  let source: string | undefined;
+  let sprite: Texture | undefined;
   return {
     material,
-    update({ pattern, roughness = 0, color }: LightStyle) {
-      applyLight(material, lightResources(scene, pattern, roughness).mask, pattern, color);
+    update({ pattern, roughness = 0, color, texture }: LightStyle & { texture?: string }) {
+      if (texture !== source) {
+        sprite?.dispose();
+        source = texture;
+        sprite = texture ? createSpriteTexture(scene, texture, onTextureLoad) : undefined;
+      }
+      applyLight(
+        material,
+        sprite ?? lightResources(scene, pattern, roughness).mask,
+        pattern,
+        color,
+        !!sprite,
+      );
     },
   };
 }

@@ -85,7 +85,8 @@ export async function openFxLabView(canvas: HTMLCanvasElement, signal: AbortSign
   head.material = straw;
   const drawImpact = createRaidHitEffects(scene, createFlameMaterial(scene));
   const lights = createFlightLights(scene, 'editable burst');
-  const ink = createEditableRaidLight(scene);
+  const ink = createEditableRaidLight(scene, () => redraw?.());
+  let redraw: (() => void) | undefined;
   let lastStyle: BurstLightStyle | undefined;
   let actor: { hero: FxLabMotion['hero']; asset: AssetContainer; motion: ModelMotion } | undefined;
   let clip = '';
@@ -146,6 +147,7 @@ export async function openFxLabView(canvas: HTMLCanvasElement, signal: AbortSign
       atCaster: boolean,
       showImpact: boolean,
     ) {
+      redraw = () => this.draw(style, age, motionSeconds, atCaster, showImpact);
       const motion = actor?.motion;
       const duration = motion?.duration(clip) ?? 0;
       if (duration > 0) motion?.seek(clip, motionSeconds / duration, 0, false);
@@ -204,6 +206,7 @@ export async function openFxLabView(canvas: HTMLCanvasElement, signal: AbortSign
       render();
     },
     dispose() {
+      redraw = undefined;
       resize.disconnect();
       actor?.asset.dispose();
       runtime.dispose();

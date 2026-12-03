@@ -82,6 +82,31 @@ const motionChoices = ORIGINAL_HERO_IDS.flatMap((hero) =>
     motion: { hero, clip },
   })),
 );
+const textureTypes = ['image/png', 'image/webp', 'image/jpeg'];
+const maxTextureSize = 2 * 1024 * 1024;
+const maxTextureSide = 2048;
+
+async function readTexture(file: File) {
+  if (!textureTypes.includes(file.type) || file.size > maxTextureSize)
+    throw new Error('PNG, WebP, JPEG 이미지를 2MB 이하로 선택해 주세요.');
+  const source = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+  const image = new Image();
+  image.src = source;
+  try {
+    await image.decode();
+  } catch {
+    throw new Error('이 이미지를 열 수 없습니다.');
+  }
+  if (Math.max(image.naturalWidth, image.naturalHeight) > maxTextureSide)
+    throw new Error('가로와 세로가 각각 2048픽셀 이하인 이미지를 선택해 주세요.');
+  return source;
+}
+
 const motionKey = ({ hero, clip }: FxLabMotion) => `${hero}:${clip}`;
 
 export function mountFxLab(parent: HTMLElement) {
@@ -193,16 +218,70 @@ export function mountFxLab(parent: HTMLElement) {
     change({ rotation: (degrees * Math.PI) / 180 }),
   );
 
+  const textureSlot = element('div', editor);
+  textureSlot.className = 'fx-lab-texture';
+  textureSlot.setAttribute('role', 'group');
+  textureSlot.setAttribute('aria-label', '텍스처');
+  const textureFile = element('input', textureSlot);
+  textureFile.type = 'file';
+  textureFile.hidden = true;
+  textureFile.accept = textureTypes.join(',');
+  const textureActions = element('div', textureSlot);
+  textureActions.className = 'ui-actions';
+  const chooseTexture = uiButton('텍스처 이미지 선택', {
+    variant: 'compact',
+    action: () => textureFile.click(),
+  });
+  const removeTexture = uiButton('텍스처 제거', {
+    variant: 'compact',
+    action: () => {
+      clearTextureSelection();
+      change({ texture: undefined });
+      chooseTexture.focus({ preventScroll: true });
+    },
+  });
+  textureActions.append(chooseTexture, removeTexture);
+  const textureStatus = element('span', textureSlot);
+  textureStatus.setAttribute('role', 'status');
+  let textureName = '';
+  let textureRequest = 0;
+  textureFile.onchange = async () => {
+    const file = textureFile.files?.[0];
+    if (!file) return;
+    const request = ++textureRequest;
+    textureFile.value = '';
+    textureStatus.textContent = '이미지를 읽는 중입니다.';
+    try {
+      const texture = await readTexture(file);
+      if (request !== textureRequest) return;
+      textureStatus.textContent = textureName = file.name;
+      change({ texture });
+    } catch (error) {
+      if (request === textureRequest)
+        textureStatus.textContent =
+          error instanceof Error ? error.message : '이미지를 읽을 수 없습니다.';
+    }
+  };
+  function clearTextureSelection() {
+    textureRequest++;
+    textureFile.value = '';
+    textureStatus.textContent = textureName = '';
+  }
+
   const exportPane = element('details', editor);
   element('summary', exportPane, '설정 JSON');
   const json = element('textarea', element('label', exportPane, '빛 효과 설정값'));
   json.className = 'ui-field';
   json.readOnly = true;
   json.rows = 9;
+  exportPane.ontoggle = () => {
+    if (exportPane.open) updateJson();
+  };
   exportPane.append(
     uiButton('JSON 복사', {
       variant: 'compact',
       action: () => {
+        updateJson();
         json.select();
         if (!navigator.clipboard) {
           status.textContent = '선택한 JSON을 직접 복사할 수 있습니다.';
@@ -273,11 +352,15 @@ export function mountFxLab(parent: HTMLElement) {
       button.setAttribute('aria-pressed', String(style.pattern === pattern));
     color.value = style.color;
     setOpacity(style.opacity);
-    setRoughness(style.roughness ?? 0);
+    setRoughness(style.roughness ?? 0, !!style.texture);
     setTicks(style.ticks);
     setStart(style.width[0]);
     setEnd(style.width[1]);
     setRotation(((style.rotation ?? 0) * 180) / Math.PI);
+    removeTexture.disabled = !style.texture;
+    if (exportPane.open) updateJson();
+  }
+  function updateJson() {
     json.value = JSON.stringify(style, null, 2);
   }
   function updateAnchor() {
@@ -290,6 +373,7 @@ export function mountFxLab(parent: HTMLElement) {
     setReference(false, age >= effectTick && age < effectTick + style.ticks ? age : effectTick);
   }
   function reset() {
+    clearTextureSelection();
     const baseline = presets[preset];
     style = baseline.style;
     effectTick = baseline.effectTick;
@@ -323,6 +407,8 @@ export function mountFxLab(parent: HTMLElement) {
     draw(effectTick);
   }
   function releaseView() {
+    textureRequest++;
+    textureStatus.textContent = textureName;
     opening?.abort();
     opening = undefined;
     loadingMotion?.abort();
@@ -383,9 +469,10 @@ function range(
   input.max = String(max);
   input.step = String(step);
   input.oninput = () => onInput(input.valueAsNumber);
-  return (next: number) => {
+  return (next: number, disabled = false) => {
     const text = String(Number(next.toFixed(2)));
     input.value = text;
+    input.disabled = disabled;
     value.textContent = text;
   };
 }

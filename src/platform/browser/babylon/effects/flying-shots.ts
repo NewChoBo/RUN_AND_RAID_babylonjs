@@ -127,7 +127,13 @@ export function createFlyingShots(
             z,
             release.width,
             release.opacity,
-            raidLightMaterial(scene, release.color, release.pattern, release.roughness),
+            raidLightMaterial(
+              scene,
+              release.color,
+              release.pattern,
+              release.roughness,
+              release.texture,
+            ),
             { rotation: release.rotation },
           );
         }
@@ -216,7 +222,13 @@ export function createFlyingShots(
             z,
             release.width,
             release.opacity,
-            raidLightMaterial(scene, release.color, release.pattern, release.roughness),
+            raidLightMaterial(
+              scene,
+              release.color,
+              release.pattern,
+              release.roughness,
+              release.texture,
+            ),
             { rotation: release.rotation },
           );
         }
@@ -260,7 +272,13 @@ export function createFlyingShots(
           release.origin.z,
           release.width,
           release.opacity,
-          raidLightMaterial(scene, release.color, release.pattern, release.roughness),
+          raidLightMaterial(
+            scene,
+            release.color,
+            release.pattern,
+            release.roughness,
+            release.texture,
+          ),
           { rotation: release.rotation },
         );
       if (trace && cue.skill === 3 && heroKit(cue.hero) === 'longshot') {

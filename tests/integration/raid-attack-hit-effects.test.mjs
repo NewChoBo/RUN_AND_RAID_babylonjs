@@ -43,6 +43,36 @@ test('the FX lab samples the game burst envelope and can recolor it without cach
   assert.equal(scene.materials.length, materials);
 });
 
+test('a burst texture keeps its alpha and can be cleared from the editable material', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const editable = createEditableRaidLight(scene);
+  const style = {
+    color: '#ffffff',
+    pattern: 'glint',
+    opacity: 1,
+    ticks: 8,
+    width: [1, 2],
+    texture: './assets/raid/combat-feedback/particles/spark_05.png',
+  };
+  editable.update(sampleBurstLight(style, 0, false));
+  const sprite = editable.material.diffuseTexture;
+  assert.equal(sprite.url, style.texture);
+  assert.equal(sprite.hasAlpha, true);
+  assert.equal(editable.material.linkEmissiveWithDiffuse, true);
+  const cached = raidLightMaterial(scene, style.color, style.pattern, 0, style.texture);
+  assert.equal(raidLightMaterial(scene, style.color, style.pattern, 0, style.texture), cached);
+
+  editable.update({ ...style, texture: undefined });
+  assert.equal(editable.material.linkEmissiveWithDiffuse, false);
+  assert.equal(scene.textures.includes(sprite), false);
+  assert.equal(
+    editable.material.diffuseTexture,
+    raidLightMaterial(scene, style.color, style.pattern).diffuseTexture,
+  );
+});
+
 test('roughness bakes a shared irregular mask for heavy physical hits', (t) => {
   const smooth = createLightMaskPixels('glint', 0);
   const rough = createLightMaskPixels('glint', 0.75);

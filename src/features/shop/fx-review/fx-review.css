@@ -37,10 +37,21 @@
 .fx-lab-fields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.fx-lab-texture {
+  display: grid;
+  gap: 0.4rem;
+}
+.fx-lab-texture [role='status'] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fx-lab-texture [role='status']:empty {
+  display: none;
+}
 .fx-lab label {
   display: block;
 }
-.fx-lab :is(input, textarea) {
+.fx-lab :is(input, textarea):not([hidden]) {
   display: block;
   width: 100%;
 }

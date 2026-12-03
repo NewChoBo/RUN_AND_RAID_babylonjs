@@ -17,6 +17,7 @@ export function sampleBurstLight(style: BurstLightStyle, age: number, reducedMot
     color: style.color,
     pattern: style.pattern,
     roughness: style.roughness,
+    texture: style.texture,
     rotation: style.rotation,
     width: reducedMotion ? start : start + (end - start) * t,
     opacity: style.opacity * (1 - t),

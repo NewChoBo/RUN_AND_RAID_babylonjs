@@ -248,7 +248,13 @@ export function createCombatEffects(
       }
       const endpoint = lightningEnds.length && linkEndpointLight(cue, age, reducedMotion);
       if (endpoint) {
-        const ink = raidLightMaterial(scene, endpoint.color, endpoint.pattern, endpoint.roughness);
+        const ink = raidLightMaterial(
+          scene,
+          endpoint.color,
+          endpoint.pattern,
+          endpoint.roughness,
+          endpoint.texture,
+        );
         for (const { x, z } of lightningEnds)
           linkLights.draw(x, 1.45, z, endpoint.width, endpoint.opacity, ink);
       }

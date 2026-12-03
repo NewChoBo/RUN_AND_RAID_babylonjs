@@ -108,6 +108,8 @@ export interface FirePillarStyle {
 }
 
 export interface BurstLightStyle extends LightStyle {
+  /** RGBA sprite URL. Its alpha replaces the procedural light mask. */
+  readonly texture?: string;
   readonly ticks: number;
   readonly width: readonly [number, number];
   readonly rotation?: number;

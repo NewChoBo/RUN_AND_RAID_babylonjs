@@ -204,7 +204,13 @@ export function createRaidHitEffects(
               focus.z,
               sample.width,
               sample.opacity,
-              raidLightMaterial(scene, sample.color, sample.pattern, sample.roughness),
+              raidLightMaterial(
+                scene,
+                sample.color,
+                sample.pattern,
+                sample.roughness,
+                sample.texture,
+              ),
             );
         continue;
       }
@@ -275,7 +281,13 @@ export function createRaidHitEffects(
             mesh.position.z - 0.08,
             sample.width,
             sample.opacity,
-            raidLightMaterial(scene, sample.color, sample.pattern, sample.roughness),
+            raidLightMaterial(
+              scene,
+              sample.color,
+              sample.pattern,
+              sample.roughness,
+              sample.texture,
+            ),
             { rotation: sample.rotation },
           );
       if (!reducedMotion) drawImpactGlint(accents, hit, mesh, age, outcome, kind);
