@@ -29,3 +29,47 @@ function layout(seed: number) {
 export const arrowRainLayouts = Array.from({ length: style.layouts }, (_, index) =>
   layout(index + 1),
 );
+
+const slope = Math.tan(style.angle);
+
+/**
+ * The arrows in the air or planted at `age` ticks after the rain starts, relative to its centre.
+ * `age` and `duration` are match ticks at `tickRate`; each drop's own clock is in authored ticks.
+ * Both renderers draw these drops on the same road-anchored centre.
+ */
+export function sampleArrowRain(
+  radius: number,
+  age: number,
+  duration: number,
+  castId: number,
+  reducedMotion: boolean,
+  tickRate = authoredCombatHz,
+) {
+  const pattern = arrowRainLayouts[castId % arrowRainLayouts.length]!;
+  const span = Math.max(
+    0,
+    duration / tickRate - style.firstLandingSeconds - style.lastLandingLeadSeconds,
+  );
+  const drops = [];
+  for (let i = 0; i < pattern.length; i++) {
+    if (reducedMotion && i % 2 === 1) continue;
+    const drop = pattern[i]!;
+    const landingSeconds = style.firstLandingSeconds + drop.landing * span;
+    const sinceLanding = (age / tickRate - landingSeconds) * authoredCombatHz;
+    if (sinceLanding < -drop.flight || sinceLanding >= drop.linger) continue;
+    const x = drop.x * radius;
+    const z = drop.z * radius;
+    const progress = Math.min(1, (sinceLanding + drop.flight) / drop.flight);
+    drops.push({
+      /** Ticks since release, as the descending-arrow drawer expects. */
+      age: sinceLanding + drop.flight,
+      flight: drop.flight,
+      linger: drop.linger,
+      from: { x, y: style.groundHeightMetres + drop.height, z: z - drop.height * slope },
+      end: { x, y: style.groundHeightMetres, z },
+      progress,
+      opacity: sinceLanding < 0 ? 1 : 1 - sinceLanding / drop.linger,
+    });
+  }
+  return drops;
+}

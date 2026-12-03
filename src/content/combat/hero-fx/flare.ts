@@ -54,7 +54,12 @@ export const flareFx = {
       firePillar: {
         seconds: 0.93,
         riseSeconds: 0.13,
-        warning: { color: '#ffda80', opacity: 0.82 },
+        // Original 3:28.6-3:30.4: a gold ring waits, then a fire wall rises on that ring with a
+        // see-through middle. The rim flares on the damage tick and the central flames stay thin.
+        warning: { color: '#ffda80', opacity: 0.82, pulse: 0.3 },
+        strikeRim: { opacity: 1, seconds: 0.2 },
+        flameOpacity: 0.62,
+        curtain: { count: 16, radiusScale: 0.98, width: 2.1, height: [3.6, 6.2], opacity: 0.78 },
         glow: { color: '#ff9d30', pattern: 'fire-rim', opacity: 0.85, warningOpacity: 0.32 },
         core: { color: '#ffe08c', pattern: 'haze', opacity: 0.75, width: 1.65 },
         flames: [
@@ -106,7 +111,10 @@ export const flareFx = {
         easeOut: true,
         opacity: 0.96,
         reducedMotionOpacity: 0.68,
-        rings: [{ radiusScale: 0.88, height: 0.11, rise: 0, opacity: 0.36 }],
+        rings: [
+          { radiusScale: 1, thickness: 0.026, height: 0.08, rise: 0, opacity: 0.78 },
+          { radiusScale: 0.88, height: 0.11, rise: 0, opacity: 0.36 },
+        ],
         dome: {
           color: '#ffd26d',
           // The outline stands on the burning band of the fire-rim light (0.76-0.84 of the radius).

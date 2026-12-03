@@ -26,7 +26,18 @@ import {
 import { projectileAdvance, visibleProjectileTrace } from '#presentation/combat/projectile-view.ts';
 import { createFxHomingSampler, fixedGroundPoint } from '#presentation/combat/effect-space.ts';
 import { airArrowPath, sampleAirVolleyArrow } from '#presentation/combat/air-volley.ts';
-import { contactBurstLights, contactLight } from '#presentation/combat/burst-light.ts';
+import {
+  contactBurstLights,
+  contactLight,
+  sampleHammerImpact,
+} from '#presentation/combat/burst-light.ts';
+import { firePillarFrame } from '#presentation/combat/fire-pillar.ts';
+import { sampleFieldPulseWaves } from '#presentation/combat/field-pulse.ts';
+import { sampleArrowRain } from '#presentation/combat/arrow-rain-pattern.ts';
+import { sampleAreaFlames } from '#presentation/combat/area-flames.ts';
+import { skillFx } from '#content/combat/hero-fx/catalog.ts';
+import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
+import { skillKeys } from '#game/combat/skill-rule.ts';
 import { sampleAreaImpactRim } from '#presentation/combat/area-impact-rim.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
@@ -34,6 +45,10 @@ import { createLightPools } from './light-pools.ts';
 
 type GroundPointAfter = (point: CombatPoint, ticks: number, tickRate?: number) => CombatPoint;
 const volley = longshotFx.skills.e.airVolley;
+const hammerStyle = hammerFx.skills.r.hammerImpact;
+const hammerFlash = { color: hammerStyle.flashColor, pattern: 'haze' } as const;
+/** Three has no flame sprite sheet; the same flame samples use a warm haze light. */
+const fireInk = { color: '#ff8a2c', pattern: 'haze' } as const;
 
 function effectPool(scene: Scene, geometry: BufferGeometry, signal: AbortSignal) {
   const meshes: Mesh<BufferGeometry, MeshBasicMaterial>[] = [];
@@ -221,26 +236,114 @@ export function createCombatEffects(
           );
         continue;
       }
+      const pillar = firePillarFrame(action, now, tickRate, reducedMotion);
+      if (pillar) {
+        // Flare R: the same warning rim, hit flare, curtain and fade as Babylon.
+        const { x, z } = groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
+        const { style } = pillar;
+        rim({ x, z }, pillar.radius, style.warning.color, pillar.rimOpacity, 0.09);
+        lights.flat(x, z, 0.07, 2 * pillar.radius, pillar.glowOpacity, style.glow);
+        for (const flame of [...pillar.flames, ...pillar.curtain])
+          lights.sprite(
+            x + flame.x,
+            flame.height / 2,
+            z + flame.z,
+            flame.width,
+            flame.height,
+            flame.opacity,
+            fireInk,
+          );
+        for (const flame of pillar.flames)
+          lights.sprite(
+            x + flame.x,
+            flame.height / 2,
+            z + flame.z,
+            style.core.width,
+            flame.height,
+            flame.coreOpacity,
+            style.core,
+          );
+        for (const piece of pillar.debris) {
+          const mesh = shards.draw(style.debris.color, piece.opacity);
+          mesh.position.set(threeX(x + piece.x), piece.y, z + piece.z);
+          mesh.scale.setScalar(piece.size / 2);
+          mesh.rotation.set(piece.roll, -piece.yaw, 0);
+        }
+        continue;
+      }
+      if (action.fx === 'hammerThrow' && action.motionImpact && action.motionImpact !== 'pending') {
+        // Hammer R: shell, flash and ground rings from the shared sample on the 6 m splash.
+        const impact = sampleHammerImpact(age, tickRate, radius, reducedMotion);
+        if (impact) {
+          const { x, z } = groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
+          const y = action.motionImpact.height;
+          const shell = flashes.draw(hammerStyle.shellColor, impact.shellOpacity);
+          shell.position.set(threeX(x), y, z);
+          shell.scale.setScalar(impact.shellRadius);
+          lights.sprite(
+            x,
+            y,
+            z,
+            impact.shellRadius * 2.45,
+            impact.shellRadius * 2.45,
+            impact.flashOpacity,
+            hammerFlash,
+          );
+          rim({ x, z }, impact.radius, hammerStyle.ringColor, impact.groundOpacity, 0.1);
+          rim(
+            { x, z },
+            impact.innerRadius,
+            hammerStyle.ringColor,
+            impact.groundOpacity * 0.54,
+            0.13,
+          );
+        }
+        continue;
+      }
       if (action.fx === 'hammerSlam' && action.impactOrigin) {
         rim(action.impactOrigin, radius, '#ffd17a', 0.9 * fade);
         rim(action.impactOrigin, radius * Math.min(1, 0.3 + age / 8), '#ffd17a', fade);
       } else if (action.fx === 'hammerLeap' && action.phase === 'ground') {
         rim(action.to, radius, '#ffd17a', fade);
       } else if (action.fx === 'arrowRain') {
-        const center = action.to;
-        rim(center, radius, longshot.arrow, fade);
-        for (let i = 0; i < 9; i++) {
-          const progress = ((age + i * 7) % 15) / 15;
-          const angle = i * 2.4;
-          const distance = radius * Math.sqrt((i + 0.5) / 9);
-          const point = {
-            x: center.x + Math.cos(angle) * distance,
-            z: center.z + Math.sin(angle) * distance,
-          };
-          const ground = location(point, 0.08);
-          const tip = ground.clone().add(new Vector3(0, 4 * (1 - progress), 0));
-          arrow(tip, 0, -1, 0, longshot.arrow, fade);
-          streak(tip, tip.clone().add(new Vector3(0, 0.8, 0)), longshot.trail, 0.4 * fade, 0.045);
+        // Longshot W: the field's road-anchored centre, the shared drop layout and pulse rings.
+        const center = groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
+        rim(center, radius, longshot.arrow, 0.3 * Math.min(1, fade * 4), 0.07);
+        for (const wave of sampleFieldPulseWaves(action, now, tickRate, reducedMotion))
+          lights.ring(
+            center.x,
+            center.z,
+            0.09,
+            wave.radius,
+            wave.thickness,
+            wave.color,
+            wave.opacity,
+          );
+        const drops = sampleArrowRain(
+          radius,
+          age,
+          action.fieldTicks ?? duration,
+          action.id,
+          reducedMotion,
+          tickRate,
+        );
+        for (const drop of drops) {
+          const from = location(
+            { x: center.x + drop.from.x, z: center.z + drop.from.z },
+            drop.from.y,
+          );
+          const end = location({ x: center.x + drop.end.x, z: center.z + drop.end.z }, drop.end.y);
+          const tip = from.clone().lerp(end, drop.progress);
+          direction.subVectors(end, from);
+          arrow(tip, direction.x, direction.y, direction.z, longshot.arrow, drop.opacity);
+          if (drop.progress < 1)
+            streak(
+              from.clone().lerp(end, Math.max(0, drop.progress - 0.16)),
+              tip,
+              longshot.trail,
+              0.5,
+              0.045,
+            );
         }
       }
     }
@@ -317,16 +420,37 @@ export function createCombatEffects(
     for (const impact of view.areaImpacts) {
       const runner = view.runners[impact.slot];
       if (!runner) continue;
+      const areaFlames = skillFx(`${runner.hero}:${skillKeys[impact.skill]}`)?.areaFlames;
+      const flameAge = (now - impact.tick) / runner.tickRate;
+      if (areaFlames && flameAge >= 0 && flameAge < areaFlames.seconds) {
+        // Flare Q: the same flames as Babylon inside the recorded splash circle.
+        const point = groundPointAfter(
+          impact,
+          Math.max(0, roadTick - impact.tick),
+          runner.tickRate,
+        );
+        for (const flame of sampleAreaFlames(areaFlames, impact.radius, flameAge, reducedMotion)
+          .flames)
+          lights.sprite(
+            point.x + flame.x,
+            flame.height / 2,
+            point.z + flame.z,
+            flame.width,
+            flame.height,
+            flame.opacity,
+            fireInk,
+          );
+      }
       // Same rim style, strength and road anchor as the Babylon area rim.
       const sample = sampleAreaImpactRim(
         runner.hero,
-        impact.skill,
+        impact,
         (now - impact.tick) / runner.tickRate,
       );
       if (!sample) continue;
       rim(
         groundPointAfter(impact, Math.max(0, roadTick - impact.tick), runner.tickRate),
-        impact.radius,
+        sample.radius,
         sample.color ?? attackColors[combatAttackEffect(runner.hero, impact.skill).visual],
         sample.opacity,
       );

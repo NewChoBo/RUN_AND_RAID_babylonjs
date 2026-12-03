@@ -1,4 +1,24 @@
 import type { FirePillarStyle } from '#content/combat/hero-fx/types.ts';
+import { skillFx } from '#content/combat/hero-fx/catalog.ts';
+import type { CombatAction } from '#game/combat/combat-state.ts';
+
+/**
+ * The fire pillar of a cue at match time `now`. The radius is the cue's hit circle and the
+ * clock starts on its damage tick, so both renderers draw the same warning, hit and fade.
+ */
+export function firePillarFrame(
+  cue: CombatAction,
+  now: number,
+  tickRate: number,
+  reducedMotion: boolean,
+) {
+  const style = skillFx(cue.skillId)?.firePillar;
+  const radius = cue.footprint?.radius;
+  if (!style || !radius) return;
+  const age = (now - (cue.fieldImpactTick ?? cue.tick)) / tickRate;
+  const sample = sampleFirePillar(style, radius, age, reducedMotion);
+  return sample && { style, ...sample };
+}
 
 export function sampleFirePillar(
   style: FirePillarStyle,
@@ -13,9 +33,20 @@ export function sampleFirePillar(
   const ribbon = style.ribbon;
   const debris = style.debris;
   const debrisAge = (age - debris.delaySeconds) / (style.seconds - debris.delaySeconds);
+  const { warning, strikeRim, curtain } = style;
+  // Before the hit the rim breathes at 1.5 Hz; on the hit it flares and then fades with the fire.
+  const breath = reducedMotion
+    ? 1
+    : 1 - (warning.pulse ?? 0) * (0.5 + 0.5 * Math.cos(age * 3 * Math.PI));
+  const strike =
+    erupting && strikeRim && age < strikeRim.seconds
+      ? strikeRim.opacity * (1 - age / strikeRim.seconds)
+      : 0;
+  const flameOpacity = style.flameOpacity ?? 1;
   return {
     radius,
-    rimOpacity: style.warning.opacity * fade,
+    erupting,
+    rimOpacity: erupting ? Math.max(warning.opacity * fade, strike) : warning.opacity * breath,
     glowOpacity: erupting ? style.glow.opacity * fade : style.glow.warningOpacity,
     flames: erupting
       ? style.flames.map(({ offset: [x, z], width, height }) => ({
@@ -23,10 +54,27 @@ export function sampleFirePillar(
           z: z * radius,
           width: width * (0.7 + 0.3 * rise),
           height: height * rise,
-          opacity: fade,
-          coreOpacity: reducedMotion ? 0 : style.core.opacity * fade,
+          opacity: fade * flameOpacity,
+          coreOpacity: reducedMotion ? 0 : style.core.opacity * fade * flameOpacity,
         }))
       : [],
+    // The wall of fire stands on the hit circle, so its edge reads as the damage range.
+    curtain:
+      erupting && curtain
+        ? Array.from({ length: curtain.count }, (_, i) => {
+            const angle = (2 * Math.PI * (i + 0.5 * (i % 2))) / curtain.count;
+            const [low, high] = curtain.height;
+            const height =
+              (low + ((high - low) * ((i * 7) % curtain.count)) / curtain.count) * rise;
+            return {
+              x: Math.cos(angle) * radius * curtain.radiusScale,
+              z: Math.sin(angle) * radius * curtain.radiusScale,
+              width: curtain.width * (0.75 + 0.25 * rise),
+              height,
+              opacity: curtain.opacity * fade,
+            };
+          })
+        : [],
     ribbons:
       erupting && !reducedMotion
         ? ribbon.colors.map((_, index) => ({

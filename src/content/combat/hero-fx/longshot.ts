@@ -87,6 +87,15 @@ export const longshotFx = {
     w: {
       weaponImpact: 'arrow',
 
+      // Original 0:37.4-0:39.5: a green ring runs out across the area every 0.5 s while the
+      // arrows fall. Each ring starts on a damage pulse and stops at the 6 m hit radius.
+      pulseWave: {
+        color: '#7dff4f',
+        opacity: 0.85,
+        seconds: 0.35,
+        startScale: 0.8,
+        thickness: 0.04,
+      },
       arrowRain: {
         drops: 72,
         layouts: 12,

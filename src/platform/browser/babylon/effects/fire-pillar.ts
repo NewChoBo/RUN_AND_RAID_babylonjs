@@ -85,6 +85,9 @@ export function createRaidFirePillar(scene: Scene, fire: StandardMaterial, style
     style.core.roughness,
   );
   const cores = style.flames.map(() => createFlame(scene, 'fire pillar core', coreInk));
+  const curtain = Array.from({ length: style.curtain?.count ?? 0 }, () =>
+    createFlame(scene, 'fire pillar curtain', fire),
+  );
   const ribbonSource = createRibbon(scene, style.ribbon);
   const ribbons = style.ribbon.colors.map((color, i) => {
     const mesh = i === 0 ? ribbonSource : ribbonSource.clone('fire pillar ribbon');
@@ -108,7 +111,7 @@ export function createRaidFirePillar(scene: Scene, fire: StandardMaterial, style
   const debris = Array.from({ length: style.debris.count }, (_, i) =>
     i === 0 ? debrisSource : debrisSource.clone('fire pillar debris'),
   );
-  const parts = [rim, glow, ...flames, ...cores, ...ribbons, ...debris];
+  const parts = [rim, glow, ...flames, ...cores, ...curtain, ...ribbons, ...debris];
   for (const mesh of parts) mesh.isPickable = false;
 
   function hide() {
@@ -138,6 +141,14 @@ export function createRaidFirePillar(scene: Scene, fire: StandardMaterial, style
         core.position.copyFrom(flame.position);
         core.scaling.set(style.core.width, sample.height, 1);
         core.visibility = sample.coreOpacity;
+      }
+      for (const [i, mesh] of curtain.entries()) {
+        const sample = frame.curtain[i];
+        mesh.setEnabled(!!sample);
+        if (!sample) continue;
+        mesh.position.set(center.x + sample.x, sample.height / 2, center.z + sample.z);
+        mesh.scaling.set(sample.width, sample.height, 1);
+        mesh.visibility = sample.opacity;
       }
       for (const [i, mesh] of ribbons.entries()) {
         const sample = frame.ribbons[i];

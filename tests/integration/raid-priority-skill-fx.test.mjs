@@ -116,6 +116,38 @@ test('Hammer W lands its white-gold rim on the actual landing point and damage t
   assert.ok(groundPulseLight({ ...frame, age: 12 }, false, 30).rings[1].opacity > 0);
 });
 
+test('Hammer E draws the actual pulse boundary as he moves and stops recording it on cancel', () => {
+  const { match, caster, enemy, spare } = lineup('hammer');
+  assert.ok(match.cast(0, 2));
+  const { radius, interval } = caster.spin;
+  const stepToPulse = (x) => {
+    caster.x = x;
+    for (let remaining = interval; remaining > 0; remaining--) {
+      Object.assign(enemy, { x: x + radius - 0.05, z: caster.z, stunned: 60 });
+      Object.assign(spare, { x: x - radius - 0.05, z: caster.z, stunned: 60 });
+      match.step();
+    }
+    const pulse = match.areaImpacts.at(-1);
+    assert.equal(pulse.tick, match.tick);
+    assert.deepEqual({ x: pulse.x, z: pulse.z }, { x: caster.x, z: caster.z });
+    assert.equal(sampleAreaImpactRim('hammer', pulse, 0).radius, radius);
+    assert.deepEqual(
+      match.healthChanges
+        .filter((hit) => hit.tick === pulse.tick && hit.skill === 2)
+        .map((hit) => hit.target),
+      [enemy.slot],
+    );
+  };
+  assert.equal(match.areaImpacts.length, 0);
+  stepToPulse(0);
+  stepToPulse(1);
+  assert.ok(match.cast(0, 2));
+  assert.equal(match.areaImpacts.length, 0);
+  for (let i = 0; i < interval; i++) match.step();
+  assert.ok(match.areaImpacts.every((pulse) => pulse.tick <= interval * 2));
+  assert.ok(match.healthChanges.every((hit) => hit.skill !== 2 || hit.tick <= interval * 2));
+});
+
 test('Rolling Shot splashes each arrow on its damage tick and leaves the beam behind', () => {
   const { match } = lineup('longshot');
   assert.ok(match.cast(0, 2));
@@ -148,6 +180,7 @@ test('Rolling Shot splashes each arrow on its damage tick and leaves the beam be
   assert.ok(landing.glow.opacity > 0);
   // The splash stands on the road patch the arrow hit, which is the recorded damage centre.
   const impact = impacts[0];
+  assert.equal(sampleAreaImpactRim('longshot', impact, 0).radius, rollingShot.radius);
   assert.ok(
     Math.abs(landing.glow.z - impact.z) < 1e-9 && Math.abs(landing.glow.x - impact.x) < 1e-9,
   );
@@ -158,7 +191,31 @@ test('Rolling Shot splashes each arrow on its damage tick and leaves the beam be
   assert.equal(at(flight, true).blades.length, 0);
 });
 
-test('Flare W blast hits once on the cast tick while its dome and fire fade on their own clocks', () => {
+test('Rolling Shot checks both sides of the first arrow’s 3 m splash from its landing point', () => {
+  const { match, enemy, spare } = lineup('longshot');
+  assert.ok(match.cast(0, 2));
+  while (!match.runners[0].heroView.airArrows?.length && match.tick < 30) match.step();
+  const shot = match.runners[0].heroView.airArrows?.[0];
+  assert.ok(shot);
+  const center = raidGroundPointAfter(shot, rollingShot.arrowFlightTicks, 30);
+  const damageTick = shot.tick + rollingShot.arrowFlightTicks;
+  while (match.tick < damageTick - 1) match.step();
+  Object.assign(enemy, { x: center.x + 2.95, z: center.z, stunned: 60 });
+  Object.assign(spare, { x: center.x - 3.05, z: center.z, stunned: 60 });
+  match.step();
+  const impact = match.areaImpacts.at(-1);
+  assert.deepEqual({ x: impact.x, z: impact.z }, center);
+  assert.equal(impact.tick, damageTick);
+  assert.equal(sampleAreaImpactRim('longshot', impact, 0).radius, 3);
+  assert.deepEqual(
+    match.healthChanges
+      .filter((hit) => hit.tick === damageTick && hit.skill === 2)
+      .map((hit) => hit.target),
+    [enemy.slot],
+  );
+});
+
+test('Flare W blast hits once and its outer fire rim reaches the damage boundary', () => {
   const { match, caster, enemy } = lineup('flare');
   Object.assign(enemy, { x: caster.x + 5.9, z: caster.z });
   assert.ok(match.cast(0, 1));
@@ -171,6 +228,7 @@ test('Flare W blast hits once on the cast tick while its dome and fire fade on t
   const style = flareFx.skills.w.groundPulse;
   const full = groundPulseLight({ ...frame, age: style.expandTicks }, false, 30);
   assert.equal(full.diameter, 12);
+  assert.equal(Math.max(...full.rings.map((ring) => ring.radius)), 6);
   assert.ok(Math.abs(full.dome.radius - 6 * style.dome.radiusScale) < 1e-9);
   assert.equal(
     groundPulseLight({ ...frame, age: style.dome.lifeTicks }, false, 30).dome,
@@ -180,6 +238,18 @@ test('Flare W blast hits once on the cast tick while its dome and fire fade on t
   assert.equal(groundPulseLight({ ...frame, age: style.lightTicks }, false, 30).opacity, 0);
   while (match.tick < cue.tick + 30) match.step();
   assert.equal(hits().length, 1);
+});
+
+test('Flare W damages the inner target but misses an opponent outside the 6 m fire rim', () => {
+  const { match, caster, enemy, spare } = lineup('flare');
+  Object.assign(enemy, { x: caster.x + 5.95, z: caster.z, stunned: 60 });
+  Object.assign(spare, { x: caster.x - 6.05, z: caster.z, stunned: 60 });
+  assert.ok(match.cast(0, 1));
+  match.step();
+  assert.deepEqual(
+    match.healthChanges.filter((event) => event.skill === 1).map((event) => event.target),
+    [enemy.slot],
+  );
 });
 
 test('Babylon and Three draw the same hammer ground pulse layers', (t) => {
@@ -250,11 +320,18 @@ test('Babylon and Three draw the same hammer ground pulse layers', (t) => {
 
 test('Both renderers take the area-hit rim from one shared sample', () => {
   const volley = longshotFx.skills.e.airVolley.rim;
-  const rim = sampleAreaImpactRim('longshot', 2, 0.1);
+  const arrowImpact = { skill: 2, radius: rollingShot.radius };
+  const flareImpact = { skill: 0, radius: 3 };
+  const rim = sampleAreaImpactRim('longshot', arrowImpact, 0.1);
   assert.equal(rim.color, volley.color);
   assert.ok(Math.abs(rim.opacity - volley.opacity * (1 - 0.1 / volley.seconds)) < 1e-9);
-  assert.equal(sampleAreaImpactRim('longshot', 2, volley.seconds), undefined);
+  assert.equal(sampleAreaImpactRim('longshot', arrowImpact, volley.seconds), undefined);
   // A skill without its own rim keeps the previous default strength and duration.
-  assert.equal(sampleAreaImpactRim('flare', 0, 0).opacity, 0.65);
-  assert.equal(sampleAreaImpactRim('flare', 0, 0.3), undefined);
+  const plainImpact = { skill: 2, radius: 4 };
+  assert.equal(sampleAreaImpactRim('abyss', plainImpact, 0).opacity, 0.65);
+  assert.equal(sampleAreaImpactRim('abyss', plainImpact, 0).radius, 4);
+  assert.equal(sampleAreaImpactRim('abyss', plainImpact, 0.3), undefined);
+  // Flare Q's splash rim lasts as long as its flames, as Babylon already drew it.
+  assert.equal(sampleAreaImpactRim('flare', flareImpact, 0).opacity, 0.4);
+  assert.equal(sampleAreaImpactRim('flare', flareImpact, 0).radius, 3);
 });

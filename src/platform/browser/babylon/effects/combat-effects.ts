@@ -23,7 +23,8 @@ import { createArrowRain } from './arrow-rain.ts';
 import { createSwiftDaggerFx } from './heroes/swift/swift-dagger.ts';
 import { createIgnitionFx, createFlameMaterial } from './ignition.ts';
 import { createRaidFirePillar } from './fire-pillar.ts';
-import { sampleFirePillar } from '#presentation/combat/fire-pillar.ts';
+import { firePillarFrame } from '#presentation/combat/fire-pillar.ts';
+import { sampleFieldPulseWaves } from '#presentation/combat/field-pulse.ts';
 import { createFlyingShots } from './flying-shots.ts';
 import { createFlightLights } from './flight-lights.ts';
 import { createPulseDome } from './pulse-dome.ts';
@@ -343,22 +344,35 @@ export function createCombatEffects(
       const radius = cue.footprint?.radius ?? strength;
       const footprintRadius = cue.footprint?.radius ?? 0;
       if (fx === 'arrowRain') {
+        const tickRate = view.runners[cue.slot]!.tickRate;
+        to = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate);
         const palette = longshotArrowPalette(scene);
+        // One ring per damage pulse, on the field's own pulse clock and hit radius.
+        const [wave] = sampleFieldPulseWaves(cue, view.tick + subtick, tickRate, reducedMotion);
+        let waveRing = pulseRings.get('wave');
+        if (wave && !waveRing) {
+          waveRing = MeshBuilder.CreateTorus(
+            'field pulse wave',
+            { diameter: 2 - wave.thickness, thickness: wave.thickness, tessellation: 64 },
+            scene,
+          );
+          waveRing.isPickable = false;
+          pulseRings.set('wave', waveRing);
+        }
+        if (wave && waveRing) {
+          waveRing.material = paint(heroKit(hero), cue.visual, wave.color).light;
+          waveRing.position.set(to.x, 0.09, to.z);
+          waveRing.scaling.set(wave.radius, 1, wave.radius);
+          waveRing.visibility = wave.opacity;
+        }
+        waveRing?.setEnabled(!!wave);
         ring.material = palette.skill;
         ring.position.set(to.x, 0.07, to.z);
         ring.scaling.set(radius, 0.35, radius);
         ring.visibility = 0.3 * Math.min(1, (1 - t) * 4);
         ring.setEnabled(true);
         rain ??= createArrowRain(scene, palette.skill, palette.wake);
-        rain.draw(
-          to,
-          radius,
-          age,
-          cue.fieldTicks ?? duration,
-          cue.id,
-          reducedMotion,
-          view.runners[cue.slot]!.tickRate,
-        );
+        rain.draw(to, radius, age, cue.fieldTicks ?? duration, cue.id, reducedMotion, tickRate);
         return;
       }
       const groundPulse = groundPulseLight(frame, reducedMotion, tickRate);
@@ -385,19 +399,10 @@ export function createCombatEffects(
         impact || delay || area || healing || direct || art.particles === 'heavy' ? 0 : 0.48;
       const burst = Math.max(0, (t - impactTime) / (1 - impactTime));
       const halfAngle = cue.footprint?.halfAngle;
-      const pillar = skillFx(cue.skillId)?.firePillar;
+      const pillar = firePillarFrame(cue, view.tick + subtick, tickRate, reducedMotion);
       if (pillar) {
-        const tickRate = view.runners[cue.slot]!.tickRate;
-        firePillar ??= createRaidFirePillar(scene, fire, pillar);
-        firePillar.draw(
-          groundPointAfter(cue.to, roadAge, tickRate),
-          sampleFirePillar(
-            pillar,
-            radius,
-            (view.tick + subtick - (cue.fieldImpactTick ?? cue.tick)) / tickRate,
-            reducedMotion,
-          ),
-        );
+        firePillar ??= createRaidFirePillar(scene, fire, pillar.style);
+        firePillar.draw(groundPulseCenter(frame, roadTick, groundPointAfter, tickRate), pillar);
         return;
       }
       if (fx === 'hammerThrow' && arrival && impact) {
@@ -680,7 +685,7 @@ export function createCombatEffects(
     ) {
       const rim = (areaRims[rimCount++] ??= MeshBuilder.CreateTorus(
         'combat area rim',
-        { diameter: 2, thickness: 0.035, tessellation: 40 },
+        { diameter: 2 - 0.035, thickness: 0.035, tessellation: 40 },
         scene,
       ));
       rim.position.set(center.x, 0.09, center.z);
@@ -723,8 +728,9 @@ export function createCombatEffects(
           Math.max(0, roadTick - impact.tick),
           runner.tickRate,
         );
-        const { rim, flames } = sampleAreaFlames(areaFlames, impact.radius, age, reducedMotion);
-        drawAreaRim(point, impact.radius, runner.hero, visual, rim.opacity, rim.color);
+        const { flames } = sampleAreaFlames(areaFlames, impact.radius, age, reducedMotion);
+        const rim = sampleAreaImpactRim(runner.hero, impact, age);
+        if (rim) drawAreaRim(point, rim.radius, runner.hero, visual, rim.opacity, rim.color);
         for (const flame of flames)
           areaFlameSprites.draw(
             point.x + flame.x,
@@ -737,11 +743,11 @@ export function createCombatEffects(
           );
         continue;
       }
-      const rim = sampleAreaImpactRim(runner.hero, impact.skill, age);
+      const rim = sampleAreaImpactRim(runner.hero, impact, age);
       if (!rim) continue;
       drawAreaRim(
-        groundPointAfter(impact, Math.max(0, roadTick - impact.tick)),
-        impact.radius,
+        groundPointAfter(impact, Math.max(0, roadTick - impact.tick), runner.tickRate),
+        rim.radius,
         runner.hero,
         visual,
         rim.opacity,

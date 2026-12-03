@@ -19,7 +19,7 @@ export function triggerAttack(
     const hit = event === 'spinPulse' ? { ...attack.hit, recurring: true as const } : attack.hit;
     const spin = event === 'spinPulse' ? combat.self.spin : null;
     const radius = spin?.radius ?? areaRadius(attack.area, combat);
-    if (spin?.remaining === 0) combat.recordAreaImpact(skill, center, radius);
+    if (spin) combat.recordAreaImpact(skill, center, radius);
     for (const id of areaTargets(combat, attack.area, center, radius))
       combat.strike(id, hit, skill);
   }

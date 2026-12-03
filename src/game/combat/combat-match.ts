@@ -850,6 +850,7 @@ export class CombatMatch {
     if (!input) return false;
     if (r.spin?.cancelCue) {
       r.spin.cancelCue.cancelledAt = this.tick;
+      this.#timeline.clearAreaImpacts(slot, r.spin.skill, r.spin.cancelCue.tick);
       r.spin = null;
       return true;
     }

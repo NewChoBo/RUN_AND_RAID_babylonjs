@@ -7,7 +7,11 @@ export const hammerFx = {
   basic: { weaponImpact: 'blunt' },
 
   skills: {
-    e: { suppressDefaultSpin: true, weaponImpact: 'blunt' },
+    e: {
+      suppressDefaultSpin: true,
+      weaponImpact: 'blunt',
+      areaImpactRim: { color: '#ffe5a3', opacity: 0.88, seconds: 0.18 },
+    },
 
     // Landing: white-gold rim on the landing point, pale inner light and short upright lights
     // on the rim. The thick rim goes out first, so the edge reads as thinning while it spreads.

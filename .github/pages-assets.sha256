@@ -497,6 +497,7 @@ f307cf33472ffac143c7f21480ec3e1364e615869de9a26fde5c246ff5731781  assets/raid/dr
 dbbd0a4260079bb1f5db911cf99463ca33254c7280325e602a74ac3f9fa5d99e  assets/raid/skill-fx/evidence/babylon-flare-e-v89.webp
 a7ef8f13674f026479567b6c27cc95f274a3fe09da946661559d0ff73f070acf  assets/raid/skill-fx/evidence/babylon-flare-q-v89.webp
 49bff9944c46be0da067f16d8d2c8efeaca9a518f5535885fdb62dac90e30093  assets/raid/skill-fx/evidence/babylon-flare-w-v89.webp
+71eaac3dba232d58afaf8dabfb0c4e6537b1b2e51d608a43d8a740522fb92a3c  assets/raid/skill-fx/evidence/babylon-flare-w-v92-range.webp
 d0fcc739bb8b1a15e127c8f5e0fd2dae8fe3ef2e0926477ca7af3e3561e01997  assets/raid/skill-fx/evidence/babylon-flare-w-v92.webp
 300fe03900c7840bf21c2f71a24986a04b83fa8e7ac85bbff02d1f895a72f4b1  assets/raid/skill-fx/evidence/babylon-freesia-e-v88.webp
 b775b60434bc5ede0b8d0047192e927da288c4cd037875ca7fd62b5ed63da9f6  assets/raid/skill-fx/evidence/babylon-freesia-q-v86.webp
@@ -556,7 +557,9 @@ d089658d88cfe66a7df782eda37229dc14a743b09326a63f32c457b28219490c  assets/raid/sk
 bbf0bfaf78a4400d0891c4be20e4af175db5cc85e3e33e774ac3c6b579ca69c9  assets/raid/skill-fx/original/hof-q.gif
 3a8071f3d1d5f7bea596a7e2cfabb790e712dd560ecd9958d440502c49b11a11  assets/raid/skill-fx/original/hof-w.gif
 3047c540473ff43c8f280759f2f8469ddb1dc2c769bce9ae80bf5fcbd53516de  assets/raid/skill-fx/original/jade-e.gif
-1ecfe6788a600d0911eb5acb7294d5e9702dfbf861f02bf0caac9be7d942e615  assets/raid/skill-fx/original/jade-q.gif
+9a3c55949a18aa58cb85cf49239c974000276b1b8af4a43764553b33a90983c8  assets/raid/skill-fx/original/jade-q.gif
+b7046dbd0377680b1b8a8abdca6ee713d6a6976b8c8bbab1914098d08f15144b  assets/raid/skill-fx/original/jade-r.gif
+8fabcf3ff7763969cf6e3735f8f48575c027d4f4db3c30552405873bae50d088  assets/raid/skill-fx/original/jade-w.gif
 2b9d449161bb4c7187f9fee9432cea147e4fc0268714d5ea4a37c7f9996ededc  assets/raid/skill-fx/original/kaiken-e.gif
 f2ad058f71676c02d1e355ef5a81d2eb4cf384dfbbc0834f31a60993e45e177d  assets/raid/skill-fx/original/kaiken-q.gif
 1373c55e9ac8f0e81b2fb05c57d6d98a17067a4f0786b62455412d2fb7770ee7  assets/raid/skill-fx/original/kaiken-w.gif
@@ -615,9 +618,9 @@ f58856a39bb686fd94cf058f32e990d41c987c4988dddcd3fc2ee06a6648ff94  assets/raid/sk
 05c3ef1e1261dfbceff3e35ae163a47ba60bc8ba59013d15ccb081004bf6c08d  assets/raid/skill-fx/revival/flare-e.mp3
 5b949ad9c42bf8246c1fc2c83942405f385044d3d076b8af688de67030915c33  assets/raid/skill-fx/revival/flare-q.gif
 c5d83c2bd1e6df3278f82ada9f1492f6cda3339d14316b55b2478bfe013762b9  assets/raid/skill-fx/revival/flare-q.mp3
-bf19b3321e6f4a5c0d42169eb6ddfc125115ad85638d1de165dff3c826409ae4  assets/raid/skill-fx/revival/flare-r.gif
+0a47af40b0eeed437dab8e4c55470b06e3f553ff84a09c4074dd1223f365c6e3  assets/raid/skill-fx/revival/flare-r.gif
 5cac8f605e26c4cf710ffc3de64e5867144c5267ce180fb48d1861bc4644f51a  assets/raid/skill-fx/revival/flare-r.mp3
-3ab035b1157b4860f19d6e70f2155c68d881660a13d16362f9d19403b4a9c4ed  assets/raid/skill-fx/revival/flare-w.gif
+2b2e1b4d0555d10a8b3bc8c68fa3b6f834bdb3e223bd439258137ffdabaadf77  assets/raid/skill-fx/revival/flare-w.gif
 13e26fb77400d8cdb99d91e297d1342b2a6fc6a7c9b1fa2b064d1ef6cc75d525  assets/raid/skill-fx/revival/flare-w.mp3
 6de16c27e731b60f6b134eafd9d27428a136c977728518c1f51135ef08299ea8  assets/raid/skill-fx/revival/freesia-e.gif
 4263eab4bbb766cf8ecb7087083507a3f829dd3de51ab8f90760d1c565769312  assets/raid/skill-fx/revival/freesia-e.mp3
@@ -635,7 +638,7 @@ b00c0ffb96ae1ab004ec7f38c302ef64fc4af3cf3e823fbb9d6557f3bf707cd1  assets/raid/sk
 eb15ca57639e3c8a139fc1c0444e45f9fab6da994626e8bdb018837deef6dfaa  assets/raid/skill-fx/revival/froze-r.mp3
 cd1293d1f2434b60677278ec975012ad73cb57fa89a2ce82622964c2a664d33e  assets/raid/skill-fx/revival/froze-w.gif
 0a8204b6ecc716472fe09a3b064d4c9a75b51adf729ce7dd822d48b371fc7534  assets/raid/skill-fx/revival/froze-w.mp3
-745b6b31629b2a9c07d7681208faf628c055259fd1f21b00e03d0ef452f5cfe5  assets/raid/skill-fx/revival/hammer-e.gif
+2bd61f6d1c27af78c4eb20a656edfa519e8c96fb10a01cb103650af6bc353304  assets/raid/skill-fx/revival/hammer-e.gif
 94428076f8caf392411ce166eb79e6ff4b6cb506d829ccc23a0cc505e6436a15  assets/raid/skill-fx/revival/hammer-e.mp3
 51b9efc8e0520f8e0ac4df2d0ba50729c734b5db2c14f07f92ce8b34a495edc8  assets/raid/skill-fx/revival/hammer-q.gif
 cf9188f60cdf8ead4a00432d4c99cad92a9b5f38af38dd867a0b79c947809f37  assets/raid/skill-fx/revival/hammer-q.mp3
@@ -681,7 +684,7 @@ f41759fdd81db33c970a1568fcdf0709cde1ef8a3ebef087e3c16c552a544c2e  assets/raid/sk
 9090c57020b883ff0a8f3bd2af84ecd3450a2082e7d7b88b48954a6df3c4e105  assets/raid/skill-fx/revival/longshot-q.mp3
 5507eba5db52fb4040e6fb2d3955590936f12a2305c9f7a592c1467da529c880  assets/raid/skill-fx/revival/longshot-r.gif
 d3d9b3e3e69c7909fc85b3209143fb69e923b97a03a7d00743b373c321afe817  assets/raid/skill-fx/revival/longshot-r.mp3
-44608ccc50c6707fdb2966c0653d03b671970e1f9098aba9f63d77db59ccca3f  assets/raid/skill-fx/revival/longshot-w.gif
+fedfa79509969d48d6461a0bdaa74c7953fa8bce66aeb9cc4b9b70fd79f57c58  assets/raid/skill-fx/revival/longshot-w.gif
 0b6d1df72115c6c3cc31a3de6e4360f6787ac275c9fa651c06300e25b8cd4230  assets/raid/skill-fx/revival/longshot-w.mp3
 21433fcbf8fc2225a69914c177a011e9b07406dda3043a930dc8ff0c1655eab4  assets/raid/skill-fx/revival/magnus-e.gif
 5e80c82322c818f3d1bfeaa75078fc8aba2c42c2902012c35bf564393212b044  assets/raid/skill-fx/revival/magnus-e.mp3

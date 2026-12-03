@@ -81,6 +81,13 @@ export class CombatActionTimeline {
   recordAreaImpact(impact: CombatAreaImpact) {
     this.#areaImpacts.push(impact);
   }
+  clearAreaImpacts(slot: number, skill: Skill, fromTick: number) {
+    for (let index = this.#areaImpacts.length - 1; index >= 0; index--) {
+      const impact = this.#areaImpacts[index]!;
+      if (impact.tick < fromTick) break;
+      if (impact.slot === slot && impact.skill === skill) this.#areaImpacts.splice(index, 1);
+    }
+  }
 
   pending(slot: number) {
     return this.#charging.get(slot);

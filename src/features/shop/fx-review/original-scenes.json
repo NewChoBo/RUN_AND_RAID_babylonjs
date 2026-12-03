@@ -200,9 +200,23 @@
   },
   "jade-q": {
     "video": "p8T0apEb8d0",
-    "start": 22.12,
-    "duration": 2.6,
-    "note": "지정 직후 머리 위 번개 구와 몸의 푸른 보호막",
+    "start": 21.8,
+    "duration": 2.16,
+    "note": "제이드 시점에서 녹색 지정 표시가 사라지고 Q 대기가 시작된다. 지정 직후 머리 위 번개 구와 몸 주위의 푸른 보호막이 보인다.",
+    "archivedFile": null
+  },
+  "jade-r": {
+    "video": "p8T0apEb8d0",
+    "start": 153.66,
+    "duration": 1.28,
+    "note": "제이드 시점. 앞선 E 시전이 끝난 뒤 오른쪽 궁극기 아이콘이 다시 밝아졌다가 약 2:33.8에 분노가 소모된다. 이어 청백색 섬광과 방사형 번개가 보인다.",
+    "archivedFile": null
+  },
+  "jade-w": {
+    "video": "p8T0apEb8d0",
+    "start": 151.5,
+    "duration": 1.17,
+    "note": "제이드 시점에서 약 2:31.7에 W 대기 8이 시작된다. 기존 번개 구 아래로 밝은 청백색 원이 넓어지고 푸른 잔광으로 사라진다.",
     "archivedFile": null
   },
   "kaiken-e": {

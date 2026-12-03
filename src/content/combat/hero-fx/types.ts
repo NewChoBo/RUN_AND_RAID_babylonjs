@@ -100,7 +100,20 @@ export interface AreaFlameStyle {
 export interface FirePillarStyle {
   readonly seconds: number;
   readonly riseSeconds: number;
-  readonly warning: { readonly color: string; readonly opacity: number };
+  /** The warning rim breathes between `opacity * (1 - pulse)` and `opacity` before the hit. */
+  readonly warning: { readonly color: string; readonly opacity: number; readonly pulse?: number };
+  /** The rim flares on the damage tick, then settles to the fading warning strength. */
+  readonly strikeRim?: { readonly opacity: number; readonly seconds: number };
+  /** Scales the central flames so the caster and targets stay readable inside the column. */
+  readonly flameOpacity?: number;
+  /** Upright flames standing on the hit circle from the damage tick. */
+  readonly curtain?: {
+    readonly count: number;
+    readonly radiusScale: number;
+    readonly width: number;
+    readonly height: readonly [number, number];
+    readonly opacity: number;
+  };
   readonly glow: LightStyle & { readonly warningOpacity: number };
   readonly core: LightStyle & { readonly width: number };
   readonly flames: AreaFlameStyle['flames'];
@@ -219,7 +232,21 @@ export interface SkillFxProfile {
   readonly weaponImpact?: WeaponImpact;
   readonly usesDefaultPeriodicImpact?: true;
   readonly suppressDefaultSpin?: true;
+  readonly areaImpactRim?: {
+    readonly color: string;
+    readonly opacity: number;
+    readonly seconds: number;
+  };
   readonly groundPulse?: GroundPulseStyle;
+  /** A ring that runs out to the hit radius on every damage pulse of a field. */
+  readonly pulseWave?: {
+    readonly color: string;
+    readonly opacity: number;
+    readonly seconds: number;
+    readonly startScale: number;
+    /** Ring width as a fraction of its radius. */
+    readonly thickness: number;
+  };
   readonly alliedHealPulse?: GroundPulseStyle & {
     readonly radius: number;
     readonly durationTicks: number;
