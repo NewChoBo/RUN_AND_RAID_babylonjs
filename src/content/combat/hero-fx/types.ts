@@ -19,6 +19,8 @@ export interface GroundPulseStyle extends LightStyle {
   readonly reducedMotionOpacity: number;
   readonly rings?: readonly {
     readonly radiusScale: number;
+    /** Ring width as a fraction of its radius. */
+    readonly thickness?: number;
     readonly height: number;
     readonly rise: number;
     readonly opacity: number;

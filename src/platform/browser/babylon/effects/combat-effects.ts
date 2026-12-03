@@ -167,7 +167,7 @@ export function createCombatEffects(
       { diameter: 2, thickness: 0.037, tessellation: 40 },
       scene,
     );
-    const pulseRings: Mesh[] = [];
+    const pulseRings = new Map<string, Mesh>();
     const shards = Array.from({ length: 6 }, () =>
       MeshBuilder.CreateCylinder(
         'raid tracer',
@@ -198,7 +198,7 @@ export function createCombatEffects(
     function hide() {
       slamOrigin = undefined;
       for (const part of parts) part.setEnabled(false);
-      for (const layer of pulseRings) layer.setEnabled(false);
+      for (const layer of pulseRings.values()) layer.setEnabled(false);
       sector?.setEnabled(false);
       firePillar?.hide();
       swordCut?.setEnabled(false);
@@ -501,12 +501,21 @@ export function createCombatEffects(
           flare.setEnabled(false);
           ring.setEnabled(false);
           for (const [index, sample] of groundPulse.rings.entries()) {
-            const layer = (pulseRings[index] ??= MeshBuilder.CreateTorus(
-              'ground pulse ring',
-              { diameter: 2, thickness: 0.014, tessellation: 64 },
-              scene,
-            ));
-            layer.isPickable = false;
+            const key = `${index}/${sample.thickness ?? 'default'}`;
+            let layer = pulseRings.get(key);
+            if (!layer) {
+              layer = MeshBuilder.CreateTorus(
+                'ground pulse ring',
+                {
+                  diameter: 2 - (sample.thickness ?? 0),
+                  thickness: sample.thickness ?? 0.014,
+                  tessellation: 64,
+                },
+                scene,
+              );
+              layer.isPickable = false;
+              pulseRings.set(key, layer);
+            }
             layer.material = light;
             layer.position.set(to.x, sample.height, to.z);
             layer.scaling.set(sample.radius, 1, sample.radius);

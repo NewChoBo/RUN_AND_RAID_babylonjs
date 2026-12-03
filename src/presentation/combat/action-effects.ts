@@ -165,6 +165,7 @@ function sampleGroundPulse(
     opacity: style.opacity * (reducedMotion ? style.reducedMotionOpacity : 1) * fade,
     rings: style.rings?.map((ring) => ({
       radius: radius * spread * ring.radiusScale,
+      thickness: ring.thickness,
       height: ring.height + (reducedMotion ? 0 : ring.rise * (1 - fade)),
       opacity: fade * ring.opacity,
     })),

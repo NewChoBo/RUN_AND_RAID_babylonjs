@@ -1013,6 +1013,42 @@ test('Vallet E reads the same skill footprint for damage and FX on moving and st
   }
 });
 
+test('Drizz E expands a violet landing shockwave within its damage and slow boundary', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createCombatEffects(scene);
+  const { match } = new HeroPractice('drizz');
+  const [caster, near, outside] = match.runners;
+  for (const actor of match.runners) actor.basic = 999;
+  const { radius } = match.skillRange(0, 2);
+  assert.equal(radius, 6);
+  Object.assign(near, { x: caster.x + radius - 0.1, z: caster.z });
+  Object.assign(outside, { x: caster.x - radius - 0.1, z: caster.z });
+  assert.equal(match.cast(0, 2), false);
+  assert.ok(match.jump(0));
+  match.step();
+  draw(match, 0);
+  assert.equal(scene.getMeshByName('ground pulse ring'), null);
+  assert.ok(match.cast(0, 2));
+  assert.equal(caster.jumping, 0);
+  draw(match, 0);
+  const ring = scene.getMeshByName('ground pulse ring');
+  assert.ok(ring.isEnabled());
+  assert.equal(ring.material.emissiveColor.toHexString(), '#DA61F4');
+  assert.ok(ring.scaling.x < radius);
+  for (let i = 0; i < 8; i++) match.step();
+  draw(match, 0);
+  assert.equal(ring.scaling.x, radius);
+  assert.ok(scene.getMeshByName('ground pulse cracks').isEnabled());
+  assert.ok(near.slowed > 0);
+  assert.equal(outside.slowed, 0);
+  assert.deepEqual(
+    match.healthChanges.filter(({ skill }) => skill === 2).map(({ target }) => target),
+    [near.slot],
+  );
+});
+
 test('Hof R draws a separate world-anchored blast using its deployment radius', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
