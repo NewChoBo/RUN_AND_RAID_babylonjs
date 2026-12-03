@@ -1,5 +1,5 @@
 import { Color3, FresnelParameters, Mesh, MeshBuilder, type Scene } from '@babylonjs/core';
-import { barrierLightStyles } from '#content/combat/fx-palette.ts';
+import { skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { SkillId } from '#game/combat/skill-rule.ts';
 import type { CombatVitals } from '#presentation/combat/health-display.ts';
 import { effectMaterial } from './effect-material.ts';
@@ -55,7 +55,7 @@ export function createCombatProtection(scene: Scene, name: string) {
     ) {
       const { invulnerable, reducedDamage, barrier, guarding, barrierSource } = vitals;
       const source = visible && !invulnerable && barrier > 0 ? barrierSource : undefined;
-      const style = source && barrierLightStyles[source];
+      const style = skillFx(source)?.barrier;
       mesh.setEnabled(visible && (invulnerable || reducedDamage || barrier > 0 || guarding));
       let activeMaterial = invulnerable ? respawn : shield;
       if (source && style) {

@@ -1,5 +1,4 @@
-import { longshotEffectColors as colors } from '#content/combat/effect-colors.ts';
-import { basicProjectileColors } from '#content/combat/fx-palette.ts';
+import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import type { Scene } from '@babylonjs/core';
 import { effectMaterial } from '../../effect-material.ts';
 import { raidLightMaterial } from '../../light-sprite.ts';
@@ -7,13 +6,10 @@ import { raidLightMaterial } from '../../light-sprite.ts';
 const palettes = new WeakMap<Scene, ReturnType<typeof createPalette>>();
 
 function createPalette(scene: Scene) {
+  const colors = longshotFx.arrowColors;
   return {
     skill: effectMaterial(scene, 'Longshot skill arrow', colors.arrow, 0.8),
-    basic: effectMaterial(
-      scene,
-      'Longshot basic arrow',
-      basicProjectileColors.longshot ?? colors.basic,
-    ),
+    basic: effectMaterial(scene, 'Longshot basic arrow', longshotFx.basic.projectileColor),
     wake: raidLightMaterial(scene, colors.trail),
     ultimate: effectMaterial(scene, 'Longshot ultimate arrow', colors.ultimate, 1.25),
     ultimateWake: raidLightMaterial(scene, colors.ultimateWake),

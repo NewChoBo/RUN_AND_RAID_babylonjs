@@ -7,11 +7,11 @@ import {
   Vector3,
   type TransformNode,
 } from '@babylonjs/core';
-import { unboundBladeStyle } from '#content/combat/sword-fx.ts';
+import { rildinFx } from '#content/combat/hero-fx/rildin.ts';
 
 export function createUnboundBlade(node: TransformNode, inner: Vector3, tip: Vector3) {
   const scene = node.getScene();
-  const { extension, layers, tipWidth, pulsePerTick } = unboundBladeStyle;
+  const { extension, layers, tipWidth, pulsePerTick } = rildinFx.unboundBlade;
   const edge = tip.subtract(inner).scaleInPlace(extension);
   const length = edge.length();
   const rotation = Quaternion.Identity();

@@ -19,19 +19,14 @@ import {
 } from '#presentation/combat/effect-space.ts';
 import { basicReleaseLight, projectileReleaseLight } from '#presentation/combat/burst-light.ts';
 import { sampleChargeWind } from '#presentation/combat/charge-wind.ts';
-import {
-  arrowVolleyStyle,
-  basicFlightLightStyles,
-  basicProjectileColors,
-  orbFlightStyles,
-  type OrbFlightStyle,
-} from '#content/combat/fx-palette.ts';
+import { heroFx } from '#content/combat/hero-fx/catalog.ts';
+import type { OrbFlightStyle } from '#content/combat/hero-fx/types.ts';
+import { skillKeys } from '#game/combat/skill-rule.ts';
 import {
   orbFlightLights,
   projectileAdvance,
   visibleProjectileTrace,
 } from '#presentation/combat/projectile-view.ts';
-import { appearance } from '../actors/hero-appearance.ts';
 import { createArrow } from './arrow.ts';
 import { createFlyingBlade } from './blade-wave.ts';
 import { createDrizzHand } from './heroes/drizz/drizz-hand.ts';
@@ -40,7 +35,7 @@ import { longshotArrowPalette } from './heroes/longshot/arrow-palette.ts';
 import { createFlightLights } from './flight-lights.ts';
 import { createChargeWind } from './charge-wind.ts';
 import { raidLightMaterial } from './light-sprite.ts';
-import { heroColors, effectMaterial } from './effect-material.ts';
+import { effectMaterial } from './effect-material.ts';
 
 // The original skill icons show a dark sphere with a violet rim and a hot orange fireball.
 function orbMaterial(scene: Scene, name: string, rim: string, center: string) {
@@ -128,7 +123,7 @@ export function createFlyingShots(
           );
         }
         const position = homing.sample(shot, view.runners, view.tick, subtick);
-        const flight = basicFlightLightStyles[kit];
+        const flight = heroFx(kit).basic?.flightLight;
         if (flight && shot.impactTick === null)
           basicLights.draw(
             position.x,
@@ -171,7 +166,7 @@ export function createFlyingShots(
             ink = effectMaterial(
               scene,
               kit + ' basic projectile',
-              basicProjectileColors[kit] ?? (bullet ? '#ffce78' : heroColors[kit]),
+              heroFx(kit).basic?.projectileColor ?? (bullet ? '#ffce78' : heroFx(kit).tint),
               0.7,
             );
             basicInks.set(kit, ink);
@@ -259,8 +254,9 @@ export function createFlyingShots(
     }
     for (let i = 0; i < active.length + ended.length; i++) {
       const p = active[i] ?? ended[i - active.length]!;
-      const kit = heroKit(p.hero),
-        form = appearance[kit].projectile?.[p.skill];
+      const kit = heroKit(p.hero);
+      const fx = heroFx(kit).skills?.[skillKeys[p.skill]];
+      const form = fx?.projectile;
       const advance = projectileAdvance(p, subtick);
       const x = p.x + p.dx * advance,
         z = p.z + p.dz * advance,
@@ -281,7 +277,7 @@ export function createFlyingShots(
         arrow.rotation.set(-Math.PI / 2, yaw, 0);
         // Keep the shaft and arrowhead readable when the point is facing the chase camera.
         if (palette) {
-          const volley = p.skill === 0 ? arrowVolleyStyle : undefined;
+          const volley = fx?.arrowVolley;
           arrow.scaling.set(volley?.width ?? 1, volley?.length ?? 1, volley?.width ?? 1);
           if (!reducedMotion && p.remaining > 0) {
             const trail = Math.min(
@@ -326,7 +322,7 @@ export function createFlyingShots(
       ));
       body.isPickable = false;
       body.setEnabled(true);
-      const style = form === 'orb' || form === 'fireball' ? orbFlightStyles[form] : undefined;
+      const style = fx?.orbFlight;
       body.position.set(x, style?.height ?? 1, z);
       body.rotation.y = yaw;
       if (style) {

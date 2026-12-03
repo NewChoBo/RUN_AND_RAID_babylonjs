@@ -1,4 +1,4 @@
-import { combatDecoyStyles } from '#content/combat/fx-palette.ts';
+import { heroFx } from '#content/combat/hero-fx/catalog.ts';
 import { heroKit } from '#game/heroes/hero-id.ts';
 import type {
   CombatantView,
@@ -9,7 +9,7 @@ import type {
 import { fixedGroundPoint } from './effect-space.ts';
 
 export function combatDecoyStyle(hero: CombatantView['hero']) {
-  return combatDecoyStyles[heroKit(hero)];
+  return heroFx(heroKit(hero)).decoy;
 }
 
 export function sampleCombatDecoy(

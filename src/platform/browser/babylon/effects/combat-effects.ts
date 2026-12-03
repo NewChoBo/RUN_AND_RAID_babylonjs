@@ -12,7 +12,6 @@ import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { CombatPoint, CombatTarget, Team } from '#game/combat/combat-state.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
-import { appearance } from '../actors/hero-appearance.ts';
 import { createBladeWave } from './blade-wave.ts';
 import { createHofTurrets } from './heroes/hof/hof-turrets.ts';
 import { createAirArrows } from './heroes/longshot/air-arrows.ts';
@@ -32,7 +31,7 @@ import { createDrizzGrasp } from './heroes/drizz/drizz-grasp.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 import { createRaidDashWind, type DashShoulders } from './dash-wind.ts';
 import { createShadowBlades } from './heroes/kali/shadow-blades.ts';
-import { frozeCastColors } from './heroes/froze/fx-tuning.ts';
+import { frozeCastColors } from '#content/combat/hero-fx/froze.ts';
 import { createQuarryMarks } from './heroes/swift/quarry-mark.ts';
 import { createRaidHealingEffects } from './healing-effects.ts';
 import { createRaidFrozeEffects } from './heroes/froze/froze-effects.ts';
@@ -63,11 +62,7 @@ import {
 } from '#presentation/combat/effect-space.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { attackColors } from '#content/combat/effect-colors.ts';
-import {
-  fieldLightStyles,
-  groundPulseStyles,
-  phaseAuraSkillIds,
-} from '#content/combat/fx-palette.ts';
+import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import {
   placedTrapLightStyle,
   visiblePlacedTrapLights,
@@ -142,7 +137,7 @@ export function createCombatEffects(
     light.emissiveColor = Color3.FromHexString(override ?? frostLight ?? attackColors[visual]);
     const sigil = light.clone(hero + ' particle ink')!;
     if (frostLight) sigil.alphaMode = Constants.ALPHA_ADD;
-    const sprite = appearance[hero].sprite;
+    const sprite = heroFx(hero).sprite;
     let mask = masks.get(sprite);
     if (!mask) {
       mask = new Texture('./assets/raid/combat-feedback/particles/' + sprite + '.png', scene);
@@ -220,7 +215,7 @@ export function createCombatEffects(
     ) {
       const { cue, age, duration, delay } = frame;
       const { hero, skill, fx } = cue;
-      const art = appearance[heroKit(hero)];
+      const art = heroFx(heroKit(hero));
       if (cue.lines?.length && !lightning) {
         const seen = new Set<string>();
         const lines = cue.lines.map(({ from, to }) => {
@@ -351,8 +346,7 @@ export function createCombatEffects(
         return;
       }
       const groundPulse = groundPulseLight(frame, reducedMotion, view.runners[cue.slot]!.tickRate);
-      const fieldStyle =
-        cue.attackKind === 'field' && cue.skillId ? fieldLightStyles[cue.skillId] : undefined;
+      const fieldStyle = cue.attackKind === 'field' ? skillFx(cue.skillId)?.fieldLight : undefined;
       const { sigil, light } = paint(
         heroKit(hero),
         cue.visual,
@@ -659,7 +653,7 @@ export function createCombatEffects(
         runner.hero,
         visual,
         (trapImpact?.opacity ?? 0.65) * (1 - age / seconds),
-        trapImpact?.color ?? groundPulseStyles[skillId]?.impactColor,
+        trapImpact?.color ?? skillFx(skillId)?.groundPulse?.impactColor,
       );
     }
     for (const runner of view.runners) {
@@ -679,12 +673,13 @@ export function createCombatEffects(
     for (const cue of view.actions) {
       const finisher = isFullMoonSpin(cue);
       const runner = view.runners[cue.slot]!;
+      const art = heroFx(heroKit(cue.hero));
       if (
         !(
           finisher &&
           (!runner.heroView.rootedTicks || (runner.stunned && !runner.jumping && !runner.leap))
         ) &&
-        !(cue.skillId && phaseAuraSkillIds.has(cue.skillId)) &&
+        !skillFx(cue.skillId)?.phaseAura &&
         !alliedHealPulse(view, cue) &&
         !usesOnlyContactLight(cue.skillId) &&
         combatDecoyStyle(cue.hero)?.skill !== cue.skill &&
@@ -694,16 +689,8 @@ export function createCombatEffects(
         !(cue.fx === 'hammerSlam' && cue.releaseTick !== undefined && !cue.impactOrigin) &&
         !cue.projectile &&
         !(cue.fx === 'dashOnly' && cue.phase === 'dash') &&
-        !(
-          cue.skill !== 'basic' &&
-          appearance[heroKit(cue.hero)].spinClip ===
-            (['pulse', 'bolt', 'field', 'fury'] as const)[cue.skill]
-        ) &&
-        !(
-          cue.phase === 'dash' &&
-          appearance[heroKit(cue.hero)].dashClip &&
-          !appearance[heroKit(cue.hero)].dashTrail
-        ) &&
+        !(cue.skill !== 'basic' && art.skills?.[skillKeys[cue.skill]]?.suppressDefaultSpin) &&
+        !(cue.phase === 'dash' && art.suppressDefaultDash && !art.dashTrail) &&
         cue.attackKind !== 'projectile' &&
         cue.attackKind !== 'lockedProjectile'
       ) {

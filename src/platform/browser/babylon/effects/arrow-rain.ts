@@ -1,8 +1,10 @@
 import { Vector3, type Scene, type StandardMaterial } from '@babylonjs/core';
-import { arrowRainStyle as style } from '#content/combat/fx-palette.ts';
+import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
 import { arrowRainLayouts } from '#presentation/combat/arrow-rain-pattern.ts';
 import { createDescendingArrows } from './descending-arrows.ts';
+
+const style = longshotFx.skills.w.arrowRain;
 
 const slope = Math.tan(style.angle);
 

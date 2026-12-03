@@ -16,7 +16,7 @@ import type { CombatPoint, CombatantView, Team } from '#game/combat/combat-state
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { createFlightLights } from '../../flight-lights.ts';
 import { raidLightMaterial } from '../../light-sprite.ts';
-import { counterFx, crystalFx, lanceFx } from './fx-tuning.ts';
+import { counterFx, crystalFx, lanceFx } from '#content/combat/hero-fx/froze.ts';
 import { createFrostBladeOrbit } from './frost-blades.ts';
 import { frozeTuning } from '#game/heroes/froze/tuning.ts';
 

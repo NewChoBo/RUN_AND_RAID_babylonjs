@@ -2,7 +2,6 @@ import { type Scene } from '@babylonjs/core';
 import { registerRaidSurface, type RaidSurface } from '../arena/raid-surface-light.ts';
 
 import { effectMaterial } from '../../effects/effect-material.ts';
-export { heroColors as raidColors } from '../../effects/effect-material.ts';
 
 export function raidMaterial(
   scene: Scene,

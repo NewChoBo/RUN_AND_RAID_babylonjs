@@ -1,3 +1,4 @@
+import { heroFx } from '#content/combat/hero-fx/catalog.ts';
 import {
   MeshBuilder,
   type Scene,
@@ -5,7 +6,7 @@ import {
   type TransformNode,
 } from '@babylonjs/core';
 import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
-import { effectMaterial, heroColors } from '../effects/effect-material.ts';
+import { effectMaterial } from '../effects/effect-material.ts';
 
 export type HeroMaterial = (
   scene: Scene,
@@ -26,7 +27,7 @@ export function equipHeroHand(
   const trim = paint(
     scene,
     hero + ' weapon inlay',
-    heroColors[heroKit(hero)],
+    heroFx(heroKit(hero)).tint,
     0.5,
     gear === 'staff' ? 'gem' : 'bronze',
   );

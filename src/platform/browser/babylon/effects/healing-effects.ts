@@ -13,7 +13,7 @@ import {
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint, Team } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
-import { alliedHealPulseStyles } from '#content/combat/fx-palette.ts';
+import { skillFx } from '#content/combat/hero-fx/catalog.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import { sampleAlliedHealPulse } from '#presentation/combat/action-effects.ts';
 import { createFlightLights } from './flight-lights.ts';
@@ -233,7 +233,7 @@ export function createRaidHealingEffects(
         const source = change.from === null ? undefined : view.runners[change.from];
         const customCast =
           source && typeof change.skill === 'number'
-            ? alliedHealPulseStyles[`${source.hero}:${skillKeys[change.skill]}`]
+            ? skillFx(`${source.hero}:${skillKeys[change.skill]}`)?.alliedHealPulse
             : undefined;
         if (!customCast)
           lastHeal[change.target] = Math.max(lastHeal[change.target] ?? -Infinity, displayTick);

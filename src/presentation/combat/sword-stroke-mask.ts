@@ -1,4 +1,4 @@
-import type { SwordStroke } from '#content/combat/sword-fx.ts';
+import type { SwordStroke } from '#content/combat/hero-fx/types.ts';
 
 export function swordStrokePixels(stroke: SwordStroke) {
   const width = 64;

@@ -1,5 +1,5 @@
 export const frozeAssets = {
-  appearance: { cape: '#69d8fb', sprite: 'twirl_01', particles: 'spiral' },
+  appearance: { cape: '#69d8fb' },
   skillIcons: [
     './assets/raid/characters/froze/skill-icons/froze0.png',
     './assets/raid/characters/froze/skill-icons/froze1.png',

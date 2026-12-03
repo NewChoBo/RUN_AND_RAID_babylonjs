@@ -1,18 +1,12 @@
-import {
-  basicReleaseLightStyles,
-  contactLightStyles,
-  hammerImpactStyle,
-  linkEndpointStyles,
-  periodicContactLightStyles,
-  releaseLightStyles,
-  type BurstLightStyle,
-} from '#content/combat/fx-palette.ts';
+import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
+import type { BurstLightStyle } from '#content/combat/hero-fx/types.ts';
+import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import type { CombatAction, HealthChange } from '#game/combat/combat-state.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import type { HeroId, HeroKit } from '#game/heroes/hero-id.ts';
 
 export function usesOnlyContactLight(skillId: CombatAction['skillId']) {
-  return skillId !== undefined && contactLightStyles[skillId]?.contactOnly === true;
+  return skillFx(skillId)?.contactLight?.contactOnly === true;
 }
 
 export function sampleBurstLight(style: BurstLightStyle, age: number, reducedMotion: boolean) {
@@ -38,19 +32,19 @@ export function contactLight(
   if (!source || typeof hit.skill !== 'number') return;
   const id = `${source}:${skillKeys[hit.skill]}` as const;
   if (hit.amount >= 0 && !(hit.absorbed && usesOnlyContactLight(id))) return;
-  const styles = hit.impact === 'repeated' ? periodicContactLightStyles : contactLightStyles;
-  const style = styles[id];
+  const fx = skillFx(id);
+  const style = hit.impact === 'repeated' ? fx?.periodicContactLight : fx?.contactLight;
   return style && sampleBurstLight(style, age, reducedMotion);
 }
 
 export function linkEndpointLight(cue: CombatAction, age: number, reducedMotion: boolean) {
-  const style = cue.skillId && linkEndpointStyles[cue.skillId];
+  const style = skillFx(cue.skillId)?.linkEndpoint;
   return style && sampleBurstLight(style, age, reducedMotion);
 }
 
 export function projectileReleaseLight(cue: CombatAction, now: number, reducedMotion: boolean) {
   if (!cue.skillId) return;
-  const style = releaseLightStyles[cue.skillId];
+  const style = skillFx(cue.skillId)?.releaseLight;
   if (!style || (cue.cancelledAt !== undefined && cue.cancelledAt <= now)) return;
   const trace = cue.flightTrace;
   if (!trace && (cue.attackKind !== 'projectile' || cue.phase !== undefined)) return;
@@ -63,7 +57,7 @@ export function projectileReleaseLight(cue: CombatAction, now: number, reducedMo
 }
 
 export function basicReleaseLight(kit: HeroKit, age: number, reducedMotion: boolean) {
-  const style = basicReleaseLightStyles[kit];
+  const style = heroFx(kit).basic?.releaseLight;
   return style && sampleBurstLight(style, age, reducedMotion);
 }
 
@@ -73,7 +67,7 @@ export function sampleHammerImpact(
   radius: number,
   reducedMotion: boolean,
 ) {
-  const style = hammerImpactStyle;
+  const style = hammerFx.skills.r.hammerImpact;
   const elapsed = age / tickRate;
   if (elapsed < 0 || elapsed >= style.groundSeconds) return;
   const shellPhase = Math.min(1, elapsed / style.shellSeconds);

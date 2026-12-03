@@ -12,7 +12,7 @@
 import type { CombatAction, CombatantView } from '#game/combat/combat-state.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import { clamp, smoothstep } from '../../../../shared/math.ts';
-import { swordStroke } from '#content/combat/sword-fx.ts';
+import { swordStroke } from '#presentation/combat/sword-stroke.ts';
 import { createSwordStrokeTexture } from './sword-strokes.ts';
 import { createHammerSpinTrail } from './heroes/hammer/hammer-spin.ts';
 import { createUnboundBlade } from './heroes/rildin/unbound-blade.ts';

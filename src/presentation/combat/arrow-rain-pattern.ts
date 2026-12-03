@@ -1,5 +1,7 @@
-import { arrowRainStyle as style } from '#content/combat/fx-palette.ts';
+import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
+
+const style = longshotFx.skills.w.arrowRain;
 
 function layout(seed: number) {
   let state = seed >>> 0;

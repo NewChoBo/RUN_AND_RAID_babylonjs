@@ -12,7 +12,7 @@ import {
   type AssetContainer,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
-import type { BurstLightStyle } from '#content/combat/fx-palette.ts';
+import type { BurstLightStyle } from '#content/combat/hero-fx/types.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import type { HealthChange } from '#game/combat/combat-state.ts';
 import { sampleBurstLight } from '#presentation/combat/burst-light.ts';

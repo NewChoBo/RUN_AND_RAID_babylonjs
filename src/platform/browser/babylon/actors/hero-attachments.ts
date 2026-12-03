@@ -1,9 +1,10 @@
+import { heroFx } from '#content/combat/hero-fx/catalog.ts';
 import { Color3, MeshBuilder, Vector3, type Scene, type TransformNode } from '@babylonjs/core';
 import { sacrificeRadius } from '#game/heroes/abyss/tuning.ts';
 import { PAWN_JUMP_BEHAVIOR } from '#game/pawn/movement/air-movement.ts';
 import type { CombatantView, CombatPoint } from '#game/combat/combat-state.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
-import { effectMaterial, heroColors } from '../effects/effect-material.ts';
+import { effectMaterial } from '../effects/effect-material.ts';
 import { HERO_BODY_SCALE } from './hero-appearance.ts';
 
 export function createHeroAttachments(scene: Scene, hero: HeroId, root: TransformNode) {
@@ -11,7 +12,7 @@ export function createHeroAttachments(scene: Scene, hero: HeroId, root: Transfor
     const orb = MeshBuilder.CreateSphere('Holy Orb', { diameter: 0.36, segments: 12 }, scene);
     orb.parent = root;
     orb.isPickable = false;
-    orb.material = effectMaterial(scene, 'Holy Orb light', heroColors.alice, 0.95);
+    orb.material = effectMaterial(scene, 'Holy Orb light', heroFx('alice').tint, 0.95);
     orb.setEnabled(false);
     return {
       draw(runner: CombatantView, now: number) {

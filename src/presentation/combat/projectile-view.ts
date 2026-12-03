@@ -1,6 +1,6 @@
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { ProjectileTrace } from '#game/combat/projectiles.ts';
-import type { OrbFlightStyle } from '#content/combat/fx-palette.ts';
+import type { OrbFlightStyle } from '#content/combat/hero-fx/types.ts';
 
 export function projectileAdvance(shot: CombatView['projectiles'][number], subtick: number) {
   return Math.min(shot.remaining, shot.metersPerTick * subtick);

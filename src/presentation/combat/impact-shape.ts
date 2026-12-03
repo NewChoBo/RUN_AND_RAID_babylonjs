@@ -5,9 +5,11 @@ import { combatImpactFeedback } from '#content/combat/impact-feedback.ts';
 import { attackColors } from '#content/combat/effect-colors.ts';
 import type { HealthChange } from '#game/combat/combat-state.ts';
 import type { ImpactOutcome } from '#game/combat/pawn-feedback.ts';
-import { heroKit, type HeroId, type HeroKit } from '#game/heroes/hero-id.ts';
+import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
+import { skillKeys } from '#game/combat/skill-rule.ts';
+import { heroFx } from '#content/combat/hero-fx/catalog.ts';
+import type { WeaponImpact } from '#content/combat/hero-fx/types.ts';
 
-type WeaponImpact = 'blunt' | 'slash' | 'arrow' | 'bullet';
 export type ImpactShape = Exclude<CombatAttackVisual, 'heal' | 'support'> | WeaponImpact;
 
 const weaponColors: Record<WeaponImpact, string> = {
@@ -17,19 +19,6 @@ const weaponColors: Record<WeaponImpact, string> = {
   bullet: '#ffc990',
 };
 const impactColors = { ...attackColors, ...weaponColors };
-const weaponContacts: Partial<
-  Record<HeroKit, Partial<Record<NonNullable<HealthChange['skill']>, WeaponImpact>>>
-> = {
-  hammer: { basic: 'blunt', 0: 'blunt', 1: 'blunt', 2: 'blunt', 3: 'blunt' },
-  longshot: { basic: 'arrow', 0: 'arrow', 1: 'arrow', 2: 'arrow', 3: 'arrow' },
-  hof: { basic: 'bullet', 0: 'bullet' },
-  kali: { basic: 'slash', 0: 'slash', 3: 'slash' },
-  kaiken: { basic: 'slash', 0: 'slash', 1: 'slash', 2: 'slash', 3: 'slash' },
-  swift: { basic: 'slash', 0: 'slash', 1: 'slash', 2: 'slash', 3: 'slash' },
-  rildin: { basic: 'slash', 0: 'slash', 1: 'slash' },
-  vallet: { basic: 'bullet', 0: 'bullet', 1: 'bullet', 3: 'bullet' },
-};
-
 export function impactShape(
   hit: Pick<HealthChange, 'visual' | 'impact' | 'skill'>,
   source?: HeroId,
@@ -37,9 +26,11 @@ export function impactShape(
   const { visual, skill } = hit;
   if (visual === 'heal' || visual === 'support') return;
   if (source && skill !== undefined && (visual === 'physical' || visual === 'magic')) {
-    const kit = heroKit(source);
-    if (kit === 'vallet' && skill === 3 && hit.impact === 'repeated') return visual;
-    return weaponContacts[kit]?.[skill] ?? visual;
+    const profile = heroFx(heroKit(source));
+    if (skill === 'basic') return profile.basic?.weaponImpact ?? visual;
+    const fx = profile.skills?.[skillKeys[skill]];
+    if (hit.impact === 'repeated' && fx?.usesDefaultPeriodicImpact) return visual;
+    return fx?.weaponImpact ?? visual;
   }
   return visual;
 }

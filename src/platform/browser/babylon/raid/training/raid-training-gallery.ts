@@ -25,7 +25,7 @@ import {
 } from '#game/raid/movement/runner-motion.ts';
 import { createRaidBarrier } from '../../effects/barrier.ts';
 import { createFlightLights } from '../../effects/flight-lights.ts';
-import { counterFx } from '../../effects/heroes/froze/fx-tuning.ts';
+import { counterFx } from '#content/combat/hero-fx/froze.ts';
 import { createFrostBladeOrbit } from '../../effects/heroes/froze/frost-blades.ts';
 import { createRaidHealingEffects } from '../../effects/healing-effects.ts';
 import { createRaidHitEffects } from '../../effects/hit-effects.ts';

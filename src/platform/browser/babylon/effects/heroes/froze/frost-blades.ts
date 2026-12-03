@@ -8,7 +8,7 @@ import {
   Vector3,
   type Scene,
 } from '@babylonjs/core';
-import { counterFx } from './fx-tuning.ts';
+import { counterFx } from '#content/combat/hero-fx/froze.ts';
 
 // A low, faceted sword with a swept point, a crossguard and a short grip.
 function swordShape() {

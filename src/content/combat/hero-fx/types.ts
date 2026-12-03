@@ -1,0 +1,223 @@
+import type { Vec3 } from '#engine-interface/vec3.ts';
+import type { LightStyle } from '#engine-interface/fx.ts';
+import type { skillKeys } from '#game/combat/skill-rule.ts';
+import type { Skill } from '#game/combat/combat-state.ts';
+
+export interface GroundPulseStyle extends LightStyle {
+  readonly impactColor?: string;
+  readonly castSeconds?: number;
+  readonly startWidth: number;
+  readonly expandTicks: number;
+  readonly reducedMotionOpacity: number;
+  readonly rings?: readonly {
+    readonly radiusScale: number;
+    readonly height: number;
+    readonly rise: number;
+    readonly opacity: number;
+  }[];
+  readonly column?: LightStyle & {
+    readonly ticks: number;
+    readonly width: number;
+    readonly height: number;
+  };
+  readonly particles: LightStyle & {
+    readonly count: number;
+    readonly lifeTicks: number;
+    readonly width: number;
+    readonly endWidth: number;
+    readonly baseHeight: number;
+    readonly lift: number;
+    readonly rising?: true;
+    /** Starting and ending distance as fractions of the effect radius. */
+    readonly distance: readonly [number, number];
+    readonly variation: number;
+  };
+}
+
+export interface OrbFlightStyle {
+  name: string;
+  size: Vec3;
+  rim: string;
+  center: string;
+  height: number;
+  ripplePerTick: number;
+  halo: LightStyle & { width: number; widthRipple: number };
+  wake?: LightStyle & {
+    width: number;
+    widthRipple: number;
+    length: number;
+    bend: number;
+    rise: number;
+    fadeInDistance: number;
+  };
+}
+
+export interface BurstLightStyle extends LightStyle {
+  readonly ticks: number;
+  readonly width: readonly [number, number];
+  readonly rotation?: number;
+}
+
+export type ChargeWindStyle = {
+  color: string;
+  coreColor: string;
+  coreHeight: number;
+  coreOffset: number;
+  coreWidth: readonly [number, number];
+  gatherRadius: readonly [number, number];
+  releaseRadius: readonly [number, number];
+  releaseSeconds: number;
+  turns: number;
+  arcs: readonly { radius: number; height: number; phase: number }[];
+};
+
+export type BarrierLightStyle = {
+  color: string;
+  opacity: number;
+  rimOpacity: number;
+  glintColor: string;
+  glintWidth: number;
+  glints: readonly Vec3[];
+};
+
+export interface DecoyStyle {
+  skill: Skill;
+  allyOpacity: number;
+  flash: { color: string; opacity: number; seconds: number; width: readonly [number, number] };
+  rim: { color: string; opacity: number; seconds: number };
+}
+
+type Interval = readonly [number, number];
+
+export interface SwordStroke {
+  readonly name: string;
+  /** Stops from the hilt side of the swept blade to its tip. */
+  readonly ink: readonly (readonly [position: number, rgb: number, opacity: number])[];
+  readonly tail: number;
+  readonly extension?: number;
+  readonly window?: Interval;
+}
+
+export interface DashRibbonStyle {
+  readonly curve: number;
+  readonly flare: number;
+  readonly trailTicks: number;
+  readonly maxLength: number;
+  readonly edges: readonly (readonly [number, number, number, number, number])[];
+}
+
+export type WeaponImpact = 'blunt' | 'slash' | 'arrow' | 'bullet';
+
+export interface SkillFxProfile {
+  readonly projectile?:
+    'horizontal' | 'upright' | 'cross' | 'arrow' | 'orb' | 'fireball' | 'pellet' | 'slug' | 'hand';
+  readonly weaponImpact?: WeaponImpact;
+  readonly usesDefaultPeriodicImpact?: true;
+  readonly suppressDefaultSpin?: true;
+  readonly groundPulse?: GroundPulseStyle;
+  readonly alliedHealPulse?: GroundPulseStyle & {
+    readonly radius: number;
+    readonly durationTicks: number;
+  };
+  readonly contactLight?: BurstLightStyle & { readonly contactOnly?: true };
+  readonly periodicContactLight?: BurstLightStyle;
+  readonly releaseLight?: BurstLightStyle;
+  readonly linkEndpoint?: BurstLightStyle;
+  readonly chargeWind?: ChargeWindStyle;
+  readonly barrier?: BarrierLightStyle;
+  readonly orbFlight?: OrbFlightStyle;
+  readonly fieldLight?: LightStyle & { readonly widthInRadii: number; readonly rimOpacity: number };
+  readonly trap?: LightStyle & {
+    readonly widthInRadii: number;
+    readonly impact: { readonly color: string; readonly opacity: number; readonly seconds: number };
+  };
+  readonly vortex?: {
+    readonly core: string;
+    readonly rim: string;
+    readonly field: string;
+    readonly innerBoundary: string;
+    readonly outerBoundary: string;
+    readonly wisp: string;
+    readonly wispCount: number;
+    readonly cycleSeconds: number;
+  };
+  readonly phaseAura?: LightStyle & { readonly diameter: number; readonly rotationPerTick: number };
+  readonly dashRibbon?: DashRibbonStyle;
+  readonly swordStroke?: SwordStroke;
+  readonly arrowVolley?: {
+    readonly width: number;
+    readonly length: number;
+    readonly wake: { readonly length: number; readonly width: number; readonly opacity: number };
+  };
+  readonly arrowRain?: {
+    readonly drops: number;
+    readonly layouts: number;
+    readonly maxRadiusFraction: number;
+    readonly angle: number;
+    readonly firstLandingSeconds: number;
+    readonly lastLandingLeadSeconds: number;
+    readonly flightSeconds: Interval;
+    readonly lingerSeconds: Interval;
+    readonly altitudeMetres: Interval;
+    readonly groundHeightMetres: number;
+  };
+  readonly hammerImpact?: {
+    readonly shellColor: string;
+    readonly flashColor: string;
+    readonly ringColor: string;
+    readonly shellSeconds: number;
+    readonly flashSeconds: number;
+    readonly groundSeconds: number;
+    readonly shellRadiusScale: Interval;
+    readonly groundRadiusScale: Interval;
+    readonly shellBands: readonly {
+      readonly scale: number;
+      readonly lift: number;
+      readonly pitch: number;
+      readonly roll: number;
+    }[];
+  };
+}
+
+export interface HeroFxProfile {
+  readonly tint?: string;
+  readonly sprite?: string;
+  readonly particles?: 'spiral' | 'vortex' | 'arrows' | 'heavy';
+  readonly dashTrail?: 'shadowBlades';
+  readonly suppressDefaultDash?: true;
+  readonly basic?: {
+    readonly weaponImpact?: WeaponImpact;
+    readonly projectileColor?: string;
+    readonly flightLight?: LightStyle & { readonly width: number };
+    readonly releaseLight?: BurstLightStyle;
+  };
+  readonly decoy?: DecoyStyle;
+  readonly empoweredStroke?: SwordStroke;
+  readonly unboundBlade?: {
+    readonly extension: number;
+    readonly tipWidth: number;
+    readonly pulsePerTick: number;
+    readonly layers: readonly {
+      readonly name: string;
+      readonly width: number;
+      readonly color: string;
+      readonly opacity: number;
+      readonly pulse: number;
+    }[];
+  };
+  readonly arrowColors?: {
+    readonly arrow: string;
+    readonly trail: string;
+    readonly basic: string;
+    readonly ultimate: string;
+    readonly ultimateWake: string;
+    readonly beam: string;
+    readonly beamGlow: string;
+  };
+  readonly skills?: Partial<Record<(typeof skillKeys)[number], SkillFxProfile>>;
+}
+
+export interface HeroKitFxProfile extends HeroFxProfile {
+  readonly tint: string;
+  readonly sprite: string;
+}

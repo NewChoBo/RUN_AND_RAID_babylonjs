@@ -1,11 +1,9 @@
-import {
-  basicReleaseLightStyles,
-  contactLightStyles,
-  linkEndpointStyles,
-  periodicContactLightStyles,
-  releaseLightStyles,
-  type BurstLightStyle,
-} from '#content/combat/fx-palette.ts';
+import type { BurstLightStyle } from '#content/combat/hero-fx/types.ts';
+import { abyssFx } from '#content/combat/hero-fx/abyss.ts';
+import { swiftFx } from '#content/combat/hero-fx/swift.ts';
+import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
+import { valletFx } from '#content/combat/hero-fx/vallet.ts';
+import { jadeFx } from '#content/combat/hero-fx/jade.ts';
 import type { LightPattern } from '#engine-interface/fx.ts';
 import { ko } from '#content/locales/ko.ts';
 import { ORIGINAL_HERO_IDS } from '#game/heroes/hero-id.ts';
@@ -46,11 +44,11 @@ const presets = {
     10,
     true,
   ),
-  abyss: presetWithMotion('어비스 Q · 적중', contactLightStyles['abyss:q']!, 'abyss', 'pulse', 12),
-  swift: presetWithMotion('스위프트 R · 적중', contactLightStyles['swift:r']!, 'swift', 'fury', 1),
+  abyss: presetWithMotion('어비스 Q · 적중', abyssFx.skills.q.contactLight, 'abyss', 'pulse', 12),
+  swift: presetWithMotion('스위프트 R · 적중', swiftFx.skills.r.contactLight, 'swift', 'fury', 1),
   longshot: presetWithMotion(
     '롱샷 R · 발사',
-    releaseLightStyles['longshot:r']!,
+    longshotFx.skills.r.releaseLight,
     'longshot',
     'fury',
     30,
@@ -58,7 +56,7 @@ const presets = {
   ),
   vallet: presetWithMotion(
     '발렛 · 평타 발사',
-    basicReleaseLightStyles.vallet!,
+    valletFx.basic.releaseLight,
     'vallet',
     'basic',
     6,
@@ -66,12 +64,12 @@ const presets = {
   ),
   bleed: presetWithMotion(
     '발렛 R · 출혈',
-    periodicContactLightStyles['vallet:r']!,
+    valletFx.skills.r.periodicContactLight,
     'vallet',
     'fury',
     30,
   ),
-  jade: presetWithMotion('제이드 E · 연결 끝점', linkEndpointStyles['jade:e']!, 'jade', 'field', 0),
+  jade: presetWithMotion('제이드 E · 연결 끝점', jadeFx.skills.e.linkEndpoint, 'jade', 'field', 0),
 };
 type Preset = keyof typeof presets;
 const attackClips = { basic: '평타', pulse: 'Q', bolt: 'W', field: 'E', fury: 'R' };

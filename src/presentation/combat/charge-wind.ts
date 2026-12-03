@@ -1,4 +1,4 @@
-import { chargeWindStyles } from '#content/combat/fx-palette.ts';
+import { skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatAction } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
@@ -14,7 +14,7 @@ export function sampleChargeWind(
   reducedMotion: boolean,
   actorPosition: FxActorPosition,
 ) {
-  const style = cue.skillId && chargeWindStyles[cue.skillId];
+  const style = skillFx(cue.skillId)?.chargeWind;
   const runner = view.runners[cue.slot];
   const now = view.tick + subtick;
   const releaseTick = cue.releaseTick;

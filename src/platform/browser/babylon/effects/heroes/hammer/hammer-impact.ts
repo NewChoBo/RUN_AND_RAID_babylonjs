@@ -7,10 +7,12 @@ import {
   StandardMaterial,
   type Scene,
 } from '@babylonjs/core';
-import { hammerImpactStyle as style } from '#content/combat/fx-palette.ts';
+import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import type { Vec3 } from '#engine-interface/vec3.ts';
 import type { sampleHammerImpact } from '#presentation/combat/burst-light.ts';
 import { raidLightMaterial } from '../../light-sprite.ts';
+
+const style = hammerFx.skills.r.hammerImpact;
 
 export function createHammerImpact(scene: Scene) {
   const gold = Color3.FromHexString(style.shellColor);

@@ -1,4 +1,6 @@
-import { dashRibbonStyles } from '#content/combat/fx-palette.ts';
+import { skillFx } from '#content/combat/hero-fx/catalog.ts';
+import { defaultDashRibbon } from '#content/combat/hero-fx/dash-ribbon.ts';
+import type { DashRibbonStyle } from '#content/combat/hero-fx/types.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import {
   Color3,
@@ -12,22 +14,12 @@ import {
 } from '@babylonjs/core';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import { actionLocked } from '#game/combat/crowd-control.ts';
-import type { Skill } from '#game/combat/combat-state.ts';
+import { skillKeys } from '#game/combat/skill-rule.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { currentActorPosition, type FxActorPosition } from '#presentation/combat/effect-space.ts';
 
-const rushSkill: Partial<Record<HeroId, Skill>> = {
-  swift: 1,
-  kaiken: 2,
-  rildin: 2,
-  magnus: 0,
-  theresa: 1,
-};
-
-type WindStyle = keyof typeof dashRibbonStyles;
-
-function windGeometry(scene: Scene, style: WindStyle) {
-  const { curve, flare, edges } = dashRibbonStyles[style];
+function windGeometry(scene: Scene, profile: DashRibbonStyle, name: string) {
+  const { curve, flare, edges } = profile;
   const strip = new VertexData();
   const positions: number[] = [],
     colors: number[] = [],
@@ -52,7 +44,7 @@ function windGeometry(scene: Scene, style: WindStyle) {
   strip.positions = positions;
   strip.colors = colors;
   strip.indices = indices;
-  return new Geometry(`rush wind ${style}`, scene, strip);
+  return new Geometry(`rush wind ${name}`, scene, strip);
 }
 
 function createWind(scene: Scene) {
@@ -76,7 +68,7 @@ export function createRaidDashWind(
   position: FxActorPosition = currentActorPosition,
 ) {
   const pool: Mesh[] = [];
-  const geometries: Partial<Record<WindStyle, Geometry>> = {};
+  const geometries = new Map<DashRibbonStyle, Geometry>();
   const left = Vector3.Zero(),
     right = Vector3.Zero();
   const anchors = [left, right];
@@ -84,9 +76,10 @@ export function createRaidDashWind(
     let count = 0;
     for (const r of view.runners) {
       const dash = r.dash;
+      const profile = dash && skillFx(`${r.hero}:${skillKeys[dash.skill]}`)?.dashRibbon;
       if (
         !dash ||
-        rushSkill[r.hero] !== dash.skill ||
+        !profile ||
         view.result ||
         r.respawn ||
         actionLocked(r) ||
@@ -95,8 +88,6 @@ export function createRaidDashWind(
       )
         continue;
       const age = dash.elapsed + subtick;
-      const style = r.hero === 'swift' || r.hero === 'kaiken' ? r.hero : 'standard';
-      const profile = dashRibbonStyles[style];
       const center = position(r, subtick, false);
       const tail = position(r, subtick - Math.min(age, profile.trailTicks), false);
       const dx = center.x - tail.x,
@@ -116,7 +107,15 @@ export function createRaidDashWind(
       }
       const width = pose ? Vector3.Distance(left, right) / 0.58 : 1;
       const leftSign = (left.x - right.x) * acrossX + (left.z - right.z) * acrossZ > 0 ? 1 : -1;
-      const geometry = (geometries[style] ??= windGeometry(scene, style));
+      let geometry = geometries.get(profile);
+      if (!geometry) {
+        geometry = windGeometry(
+          scene,
+          profile,
+          profile === defaultDashRibbon ? 'standard' : r.hero,
+        );
+        geometries.set(profile, geometry);
+      }
       for (const anchor of anchors) {
         const mesh = (pool[count++] ??= pool[0]?.clone('rush wind') ?? createWind(scene));
         if (mesh.geometry !== geometry) {

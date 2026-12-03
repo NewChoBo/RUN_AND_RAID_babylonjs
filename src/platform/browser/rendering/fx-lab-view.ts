@@ -1,4 +1,4 @@
-import type { BurstLightStyle } from '#content/combat/fx-palette.ts';
+import type { BurstLightStyle } from '#content/combat/hero-fx/types.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 

@@ -1,4 +1,4 @@
-import { placedTrapLightStyles } from '#content/combat/fx-palette.ts';
+import { skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint, Skill, Team } from '#game/combat/combat-state.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
@@ -6,9 +6,7 @@ import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
 
 export function placedTrapLightStyle(hero: HeroId, skill: Skill) {
   const key = skillKeys[skill];
-  return (
-    placedTrapLightStyles[`${hero}:${key}`] ?? placedTrapLightStyles[`${heroKit(hero)}:${key}`]
-  );
+  return skillFx(`${hero}:${key}`)?.trap ?? skillFx(`${heroKit(hero)}:${key}`)?.trap;
 }
 
 export function* visiblePlacedTrapLights(

@@ -3,25 +3,22 @@ import type { CombatAction } from '#game/combat/combat-state.ts';
 import { leapTravelTicks } from '#game/combat/air-timing.ts';
 import { attackTiming } from '#content/combat/attack-timing.ts';
 import { fullMoon } from '#game/heroes/kaiken/tuning.ts';
-import {
-  alliedHealPulseStyles,
-  arrowRainStyle,
-  groundPulseStyles,
-  hammerImpactStyle,
-  vortexFieldStyles,
-  type GroundPulseStyle,
-} from '#content/combat/fx-palette.ts';
+import { skillFx } from '#content/combat/hero-fx/catalog.ts';
+import type { GroundPulseStyle } from '#content/combat/hero-fx/types.ts';
+import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
+import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
 
 export const isFullMoonSpin = (cue: CombatAction) => cue.fx === 'fullMoon' && cue.phase === 'spin';
 
 function lifetime(cue: CombatAction, tickRate: number) {
-  if (cue.fx === 'hammerThrow') return Math.ceil(hammerImpactStyle.groundSeconds * tickRate);
+  if (cue.fx === 'hammerThrow')
+    return Math.ceil(hammerFx.skills.r.hammerImpact.groundSeconds * tickRate);
   if (cue.fieldHitRadius !== undefined && cue.fieldTicks !== undefined) return cue.fieldTicks;
   if (cue.fx === 'arrowRain' && cue.fieldTicks !== undefined) {
-    return cue.fieldTicks + Math.ceil(arrowRainStyle.lingerSeconds[1] * tickRate);
+    return cue.fieldTicks + Math.ceil(longshotFx.skills.w.arrowRain.lingerSeconds[1] * tickRate);
   }
-  const castSeconds = cue.skillId && groundPulseStyles[cue.skillId]?.castSeconds;
+  const castSeconds = skillFx(cue.skillId)?.groundPulse?.castSeconds;
   if (castSeconds) return Math.ceil(castSeconds * tickRate);
   return cue.fx === 'firePillar'
     ? (cue.fieldImpactTick ?? cue.tick) - cue.tick + 28
@@ -83,7 +80,7 @@ export function groundPulseLight(
   tickRate: number,
 ) {
   const radius = cue.footprint?.radius;
-  const style = cue.skillId && groundPulseStyles[cue.skillId];
+  const style = skillFx(cue.skillId)?.groundPulse;
   if (
     !style ||
     (cue.aimKind !== 'pulse' && cue.aimKind !== 'field') ||
@@ -159,7 +156,7 @@ function sampleGroundPulse(
 }
 
 export function alliedHealPulse(view: Pick<CombatView, 'runners'>, cue: CombatAction) {
-  const style = cue.skillId && alliedHealPulseStyles[cue.skillId];
+  const style = skillFx(cue.skillId)?.alliedHealPulse;
   const target =
     typeof cue.trackedTarget === 'number' ? view.runners[cue.trackedTarget] : undefined;
   if (style && target && target.team === view.runners[cue.slot]?.team) return { style, target };
@@ -187,7 +184,7 @@ export function sampleVortexField(
   tickRate: number,
   reducedMotion: boolean,
 ) {
-  const style = cue.skillId && vortexFieldStyles[cue.skillId];
+  const style = skillFx(cue.skillId)?.vortex;
   const outer = cue.footprint?.radius;
   const inner = cue.fieldHitRadius;
   if (!style || !outer || !inner) return;
