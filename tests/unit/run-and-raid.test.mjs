@@ -1136,7 +1136,10 @@ test('automatic basics reconsider the wagon and runners every attack, including 
   function attack() {
     attacker.basic = 0;
     match.step();
-    const cue = match.actions.findLast((action) => action.slot === attacker.slot && action.tick === match.tick && action.skill === 'basic');
+    const cue = match.actions.findLast(
+      (action) =>
+        action.slot === attacker.slot && action.tick === match.tick && action.skill === 'basic',
+    );
     if (cue) advance(match, cue.releaseTick - match.tick);
     return match.healthChanges
       .filter((hit) => hit.tick === match.tick && hit.from === attacker.slot)

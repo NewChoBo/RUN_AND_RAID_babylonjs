@@ -38,7 +38,11 @@ test('an absorbed Drizz Q passes its skin hand to the moving victim and releases
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const draw = createDrizzGrasp(scene, raidEffectSpace.actorPosition);
-  const shots = createFlyingShots(scene, () => assert.fail('expected the equipped hand'), raidEffectSpace.homing);
+  const shots = createFlyingShots(
+    scene,
+    () => assert.fail('expected the equipped hand'),
+    raidEffectSpace.homing,
+  );
   await equipDrizz(scene);
   const match = lineup(),
     victim = match.runners[2];

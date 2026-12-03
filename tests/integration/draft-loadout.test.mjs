@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { battleOutfit } from '../../src/content/characters/catalogs/battle-outfits.ts';
-import { illustrations, illustrationSrcset } from '../../src/content/characters/catalogs/gallery.ts';
-import { ORIGINAL_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
 import {
-  battleIconIndex,
-  skillIconPath,
-} from '../../src/features/combat/skill-icon.ts';
+  illustrations,
+  illustrationSrcset,
+} from '../../src/content/characters/catalogs/gallery.ts';
+import { ORIGINAL_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
+import { battleIconIndex, skillIconPath } from '../../src/features/combat/skill-icon.ts';
 import skillIconSources from '../../src/content/characters/catalogs/skill-icons.json' with { type: 'json' };
 import gearIconSources from '../../src/content/raid/draft/gear-icons.json' with { type: 'json' };
 import {

@@ -1,8 +1,5 @@
 import type { Camera, Scene } from '@babylonjs/core';
-import {
-  observeGraphicsSettings,
-  type GraphicsSettings,
-} from '../../device/battle-settings.ts';
+import { observeGraphicsSettings, type GraphicsSettings } from '../../device/battle-settings.ts';
 import { createBattleLighting, type BattleLightingProfile } from './battle-lighting.ts';
 import { observeBattleResolution } from './battle-resolution.ts';
 import { createSunShadows, type SunShadowProfile } from './sun-shadows.ts';

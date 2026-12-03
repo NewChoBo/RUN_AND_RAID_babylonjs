@@ -29,7 +29,8 @@ export function createRaidCourseLoader(
     const ready = (async () => {
       // A cancelled attempt must release the canvas before creating its replacement.
       await previous?.catch(() => undefined);
-      const { openRaidCourse } = await import('../../../platform/browser/babylon/raid/raid-course.ts');
+      const { openRaidCourse } =
+        await import('../../../platform/browser/babylon/raid/raid-course.ts');
       signal.throwIfAborted();
       const arena = await openRaidCourse(canvas, fpsLimit(), onResize, signal);
       if (signal.aborted) {

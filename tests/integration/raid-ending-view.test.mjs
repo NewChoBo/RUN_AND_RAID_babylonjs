@@ -150,7 +150,11 @@ test('a final hit flash expands and fades at the same road coordinate after the 
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidHitEffects(scene, createFlameMaterial(scene), raidEffectSpace.groundPointAfter);
+  const draw = createRaidHitEffects(
+    scene,
+    createFlameMaterial(scene),
+    raidEffectSpace.groundPointAfter,
+  );
   const match = new RaidMatch('kaiken');
   match.step();
   const final = terminal(match, {

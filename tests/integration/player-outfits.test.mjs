@@ -3,7 +3,10 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import outfits from '../../src/content/characters/catalogs/published-outfits.json' with { type: 'json' };
-import { battleOutfit, battleOutfits } from '../../src/content/characters/catalogs/battle-outfits.ts';
+import {
+  battleOutfit,
+  battleOutfits,
+} from '../../src/content/characters/catalogs/battle-outfits.ts';
 import { ORIGINAL_HERO_IDS, PRACTICE_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
 import { HEROES, RAID_HZ } from '../../src/game/raid/raid-match.ts';
 

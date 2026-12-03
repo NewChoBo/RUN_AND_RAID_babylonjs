@@ -15,10 +15,7 @@ import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss
 import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
 import type { SunShadows } from '../../rendering/sun-shadows.ts';
-import {
-  graphicsStrengthScale,
-  observeGraphicsSettings,
-} from '../../../device/battle-settings.ts';
+import { graphicsStrengthScale, observeGraphicsSettings } from '../../../device/battle-settings.ts';
 
 // One repeat covers both banks. The rock profile meets its neighbour at either end.
 const spanLength = 72;

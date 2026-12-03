@@ -7,10 +7,7 @@ import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js';
 import type { Camera } from '@babylonjs/core/Cameras/camera.js';
 import type { Scene } from '@babylonjs/core/scene.js';
-import {
-  graphicsStrengthScale,
-  type GraphicsSettings,
-} from '../../device/battle-settings.ts';
+import { graphicsStrengthScale, type GraphicsSettings } from '../../device/battle-settings.ts';
 
 type RGB = readonly [number, number, number];
 

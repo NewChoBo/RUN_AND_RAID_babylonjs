@@ -6,10 +6,7 @@ import {
   CHARACTER_HIGHLIGHT,
 } from '#content/characters/catalogs/character-finishes.ts';
 import { characterMaterialTexture } from '#content/characters/catalogs/material-texture.ts';
-import {
-  graphicsStrengthScale,
-  observeGraphicsSettings,
-} from '../../device/battle-settings.ts';
+import { graphicsStrengthScale, observeGraphicsSettings } from '../../device/battle-settings.ts';
 
 export function applyCharacterFinishes(model: AssetContainer, outfit?: string) {
   const materials = model.materials.filter((material): material is PBRMaterial => {

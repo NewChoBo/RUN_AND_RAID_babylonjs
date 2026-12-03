@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AssetContainer, Mesh, MeshBuilder, NullEngine, Scene, TransformNode } from '@babylonjs/core';
+import {
+  AssetContainer,
+  Mesh,
+  MeshBuilder,
+  NullEngine,
+  Scene,
+  TransformNode,
+} from '@babylonjs/core';
 import { equipFallbackHero } from '../../src/platform/browser/babylon/actors/hero-equipment.ts';
 import { placeSourceModel } from '../../src/platform/browser/babylon/actors/source-model-size.ts';
 import {

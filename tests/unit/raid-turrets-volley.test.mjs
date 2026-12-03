@@ -46,7 +46,9 @@ test('Rolling Shot moves on the selected course heading during the original flip
     if (archer.heroView.airArrows.some((a) => a.tick === i)) releases.push(i);
     if (m.healthChanges.some((h) => h.tick === i && h.from === 0 && h.target === 2))
       impacts.push(i);
-    assert.ok(Math.abs(archer.x - start.x - (i / RAID_HZ) * RAID_LOCOMOTION.strafeMetresPerSecond) < 1e-8);
+    assert.ok(
+      Math.abs(archer.x - start.x - (i / RAID_HZ) * RAID_LOCOMOTION.strafeMetresPerSecond) < 1e-8,
+    );
     if (i === 18) assert.ok(raidRunnerHeight(archer) > 1);
     if (i >= 36) assert.ok(raidRunnerHeight(archer) < 0.02);
   }

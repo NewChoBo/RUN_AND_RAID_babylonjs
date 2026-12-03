@@ -42,7 +42,10 @@ test('Poison arms the next landed basic and ticks three times after contact', ()
   assert.equal(m.damage[0], 0);
   r.basic = 0;
   m.step();
-  advance(m, m.actions.findLast((cue) => cue.slot === 0 && cue.skill === 'basic').releaseTick - m.tick);
+  advance(
+    m,
+    m.actions.findLast((cue) => cue.slot === 0 && cue.skill === 'basic').releaseTick - m.tick,
+  );
   r.basic = 1000;
   assert.equal(r.heroView.poisonArmed, false);
   assert.equal(r.heroView.comboPoints, 1);
@@ -95,7 +98,10 @@ test('three different skill hits empower one basic, then start a fresh combo', (
   const landedBasic = () => {
     r.basic = 0;
     m.step();
-    advance(m, m.actions.findLast((cue) => cue.slot === 0 && cue.skill === 'basic').releaseTick - m.tick);
+    advance(
+      m,
+      m.actions.findLast((cue) => cue.slot === 0 && cue.skill === 'basic').releaseTick - m.tick,
+    );
   };
   landedBasic();
   assert.equal(r.heroView.comboPoints, 3);

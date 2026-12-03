@@ -92,7 +92,11 @@ test('released dagger flies from the throwing hand and disappears at wagon impac
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine),
-    draw = createSwiftDaggerFx(scene, raidEffectSpace.actorPosition, raidEffectSpace.objectiveContact);
+    draw = createSwiftDaggerFx(
+      scene,
+      raidEffectSpace.actorPosition,
+      raidEffectSpace.objectiveContact,
+    );
   const match = practice(),
     [caster] = match.runners;
   const rig = new TransformNode('swift facing', scene);

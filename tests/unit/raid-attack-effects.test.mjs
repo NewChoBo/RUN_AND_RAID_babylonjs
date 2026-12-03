@@ -112,7 +112,10 @@ test('Magnus shield taunt and a surviving magnetic field can resolve on the same
     );
   }
   assert.deepEqual(combatAttackEffect('magnus', 2, { shieldMode: true }), effect('heal', 'none'));
-  assert.deepEqual(combatAttackEffect('magnus', 2, { shieldMode: false }), effect('support', 'none'));
+  assert.deepEqual(
+    combatAttackEffect('magnus', 2, { shieldMode: false }),
+    effect('support', 'none'),
+  );
 });
 
 test('borrowed bodies follow their playable kit in each phase; practice damage is not attributed to the original', () => {
