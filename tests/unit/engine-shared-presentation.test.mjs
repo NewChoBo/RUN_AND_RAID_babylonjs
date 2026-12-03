@@ -3,7 +3,11 @@ import test from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { groundPointAt } from '#presentation/combat/ground-aim.ts';
-import { perspectiveViewport, projectActorBox } from '#presentation/camera/perspective-viewport.ts';
+import {
+  perspectiveViewport,
+  projectActorBox,
+  visibleProjectedPoint,
+} from '#presentation/camera/perspective-viewport.ts';
 import { LayeredPoseResolver } from '#presentation/actors/layered-pose.ts';
 import { battleLightingLevels } from '#presentation/rendering/battle-lighting-levels.ts';
 import { SURVIVAL_FIELD_LIGHTING } from '#content/survivors/field-lighting.ts';
@@ -17,6 +21,15 @@ import {
 const rect = { left: 10, top: 20, width: 1280, height: 720 };
 const close = (actual, expected, message) =>
   assert.ok(Math.abs(actual - expected) < 1e-9, `${message}: ${actual} != ${expected}`);
+
+test('overlay projection includes the viewport edges and rejects clipped points', () => {
+  const corner = { x: 0, y: 1, depth: -1 };
+  assert.equal(visibleProjectedPoint(corner), corner);
+  assert.equal(visibleProjectedPoint({ ...corner, x: -0.01 }), null);
+  assert.equal(visibleProjectedPoint({ ...corner, y: 1.01 }), null);
+  assert.equal(visibleProjectedPoint({ ...corner, depth: 1.01 }), null);
+  assert.equal(visibleProjectedPoint({ ...corner, depth: NaN }), null);
+});
 
 test('the shared perspective viewport projects like a Three camera with the same pose', () => {
   const pose = survivalCameraPose({ x: 3, z: -2 }, 2.28);
@@ -114,7 +127,7 @@ test('battle lighting levels are one set of numbers for every renderer', () => {
   close(weak.vignetteWeight, 0.46 * 0.3, 'vignette');
 });
 
-test('survival frames give Three, Unity and Unreal the same actors, clips and camera', () => {
+test('survival scene and engine frames agree on actor poses and camera', () => {
   const practice = new HeroPractice('hammer', 'slime');
   const clips = { has: () => true, duration: () => 1 };
   const scene = createSurvivalSceneFrames(practice, {
@@ -138,6 +151,18 @@ test('survival frames give Three, Unity and Unreal the same actors, clips and ca
   );
   // A standing hero without a take samples its idle loop on the presentation clock.
   assert.deepEqual(frame.actors[0].playback, { pose: { clip: 'idle', seconds: 1.5, loop: true } });
+  assert.equal(frame.actors[0].holdRunStart, undefined);
+  const withoutIdle = createSurvivalSceneFrames(practice, {
+    hero: { has: (clip) => clip !== 'idle', duration: () => 1 },
+    heroHeight: 2.28,
+    slime: clips,
+  });
+  const standing = withoutIdle(input).actors[0];
+  assert.equal(standing.holdRunStart, true);
+  assert.equal(standing.playback.pose.seconds, 0);
+  const moving = withoutIdle({ ...input, delta: { x: 0.2, z: 0 } }).actors[0];
+  assert.equal(moving.holdRunStart, undefined);
+  assert.ok(moving.playback.gait);
   const slime = frame.actors[1];
   assert.deepEqual(
     { x: slime.position.x, z: slime.position.z },

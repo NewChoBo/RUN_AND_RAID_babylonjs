@@ -13,6 +13,7 @@ import {
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { createTargetPicker } from '#presentation/combat/target-pick.ts';
 import { pickGroundAim, pointOnAimPlane } from '#presentation/combat/ground-aim.ts';
+import { visibleProjectedPoint } from '#presentation/camera/perspective-viewport.ts';
 import type { RaidCourse } from '../../rendering/raid-course.ts';
 import { createAimGuide } from '../combat/aim-guide.ts';
 import { createCombatEffects } from '../combat/effects.ts';
@@ -251,14 +252,7 @@ export async function openRaidCourse(
       projectHealthChange(change) {
         const point = raidHealthAnchor(change, displayed?.view, healthBarAnchor);
         if (!point) return null;
-        const anchor = project(point.x, point.y, point.z);
-        return Math.abs(anchor.depth) <= 1 &&
-          anchor.x >= 0 &&
-          anchor.x <= 1 &&
-          anchor.y >= 0 &&
-          anchor.y <= 1
-          ? anchor
-          : null;
+        return visibleProjectedPoint(project(point.x, point.y, point.z));
       },
       cameraPosition: () => gameVector(camera.position),
       viewAspect: () => canvas.clientWidth / Math.max(1, canvas.clientHeight) || 1,

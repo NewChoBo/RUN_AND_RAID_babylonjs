@@ -7,17 +7,15 @@ import {
   type Scene,
 } from '@babylonjs/core';
 import { slimeHeadHeight, survivalSlimeModel } from '#content/survivors/field-assets.ts';
-import type { SurvivalViewSource } from '../../rendering/survival-view.ts';
 import { slime } from '#game/survivors/slime.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
 import { createCombatHealthBar } from '../actors/combat-health-bar.ts';
-import { survivalSlimeFrame } from '#presentation/survivors/survival-actor-frame.ts';
+import type {
+  SurvivalActorFrame,
+  SurvivalSceneFrame,
+} from '#presentation/survivors/survival-scene-frame.ts';
 
-export async function createSlimeView(
-  scene: Scene,
-  source: Pick<SurvivalViewSource, 'combatView' | 'positionAfter'>,
-  signal: AbortSignal,
-) {
+export async function createSlimeView(scene: Scene, signal: AbortSignal) {
   const model = await LoadAssetContainerAsync(survivalSlimeModel.url, scene, {
     pluginOptions: { gltf: { animationStartMode: 0 } },
   });
@@ -62,24 +60,16 @@ export async function createSlimeView(
   return {
     root,
     meshes,
-    draw(subtick: number, dt: number, reducedMotion: boolean) {
-      const { combatView } = source;
-      const enemy = combatView.runners[1]!;
-      const point = enemy.respawn ? enemy : source.positionAfter(enemy, subtick);
-      const { position, yaw, vitals, playback, tellOpacity } = survivalSlimeFrame(
-        combatView,
-        enemy,
-        motion,
-        point,
-        subtick,
-        reducedMotion,
-      );
-      root.setEnabled(!!playback);
+    motion,
+    draw(actor: SurvivalActorFrame, warning: SurvivalSceneFrame['tell'], dt: number) {
+      const { position, yaw, vitals } = actor;
+      const playback = actor.playback?.pose;
+      root.setEnabled(actor.visible);
       healthBar.draw(vitals, false);
-      tell.setEnabled(tellOpacity !== undefined);
-      if (tellOpacity !== undefined) {
-        tell.position.set(position.x, 0.045, position.z);
-        tell.visibility = tellOpacity;
+      tell.setEnabled(!!warning);
+      if (warning) {
+        tell.position.set(warning.position.x, 0.045, warning.position.z);
+        tell.visibility = warning.opacity;
       }
       if (!playback) return;
       root.position.set(position.x, position.y, position.z);

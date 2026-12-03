@@ -32,7 +32,10 @@ import { heroModelSource } from '../../assets/hero-model-source.ts';
 import { groundPointAt, pickGroundAim } from '#presentation/combat/ground-aim.ts';
 import { survivalCameraLens } from '#presentation/survivors/survival-camera.ts';
 import { createSurvivalSceneFrames } from '#presentation/survivors/survival-scene-frame.ts';
-import { projectActorBox } from '#presentation/camera/perspective-viewport.ts';
+import {
+  projectActorBox,
+  visibleProjectedPoint,
+} from '#presentation/camera/perspective-viewport.ts';
 import { loadActorModel } from '../actors/actor-model.ts';
 import { createGameViewport, threeX, threeYaw } from '../game-coordinates.ts';
 import { createRenderRuntime } from '../rendering/renderer.ts';
@@ -245,13 +248,7 @@ export async function createSurvivalView(
         change.elevation + (height ?? slimeHeadHeight) + 0.25,
         change.z,
       );
-      return Math.abs(point.depth) <= 1 &&
-        point.x >= 0 &&
-        point.x <= 1 &&
-        point.y >= 0 &&
-        point.y <= 1
-        ? point
-        : null;
+      return visibleProjectedPoint(point);
     },
   };
 }

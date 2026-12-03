@@ -4,7 +4,11 @@ import type { CombatAim } from '#game/combat/combat-state.ts';
 import { combatAimFacing } from '#game/combat/combat-facing.ts';
 import { groundPointAt, pickGroundAim } from '#presentation/combat/ground-aim.ts';
 import { createTargetPicker } from '#presentation/combat/target-pick.ts';
-import { perspectiveViewport, projectActorBox } from '#presentation/camera/perspective-viewport.ts';
+import {
+  perspectiveViewport,
+  projectActorBox,
+  visibleProjectedPoint,
+} from '#presentation/camera/perspective-viewport.ts';
 import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 import {
   createSurvivalEngineFrames,
@@ -197,14 +201,7 @@ export async function createSurvivalView(
           y: change.elevation + (actor?.barHeight ?? 1.5) + 0.25,
           z: change.z,
         };
-        const point = viewport.project(anchor);
-        return Math.abs(point.depth) <= 1 &&
-          point.x >= 0 &&
-          point.x <= 1 &&
-          point.y >= 0 &&
-          point.y <= 1
-          ? point
-          : null;
+        return visibleProjectedPoint(viewport.project(anchor));
       },
     };
   } catch (error) {

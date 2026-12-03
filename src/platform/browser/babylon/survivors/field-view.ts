@@ -27,12 +27,10 @@ import { createAimGuide } from '../aim/aim-guide.ts';
 import { groundPointAt, pickGroundAim } from '#presentation/combat/ground-aim.ts';
 import { nearestTarget, type AimTargetBody } from '../aim/target-pick.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
-import { createSurvivalPlayerPresentation } from '#presentation/survivors/survival-player-presentation.ts';
-import { survivalTargetHit } from '#presentation/survivors/survival-actor-frame.ts';
+import { createSurvivalSceneFrames } from '#presentation/survivors/survival-scene-frame.ts';
 import { createHeroAttachments } from '../actors/hero-attachments.ts';
 import { createSwordAfterimage } from '../effects/sword-afterimage.ts';
 import { createCombatProtection } from '../effects/barrier.ts';
-import { healthMeter } from '#presentation/combat/health-display.ts';
 import { createCombatHealthBar } from '../actors/combat-health-bar.ts';
 import { createCombatDecoy } from '../actors/combat-decoy.ts';
 import { combatBodyOpacity } from '../actors/body-opacity.ts';
@@ -164,12 +162,6 @@ export async function createSurvivalView(
       source.clips ?? model.animationGroups.map((group) => group.name),
       source.loop,
     );
-    const playerPresentation = createSurvivalPlayerPresentation(
-      hero,
-      practice.playerSlot,
-      motion,
-      (slot, target) => practice.actionTargetPoint(slot, target),
-    );
     const bladeTrail = createSwordAfterimage(hero, model.meshes);
     const attachments = createHeroAttachments(scene, hero, actor);
     const protection = createCombatProtection(scene, hero);
@@ -199,8 +191,12 @@ export async function createSurvivalView(
     const targets: Mesh[] = [];
     const stands: Mesh[] = [];
     const targetBodies: AimTargetBody[] = [{ target: 0, meshes: model.meshes }];
-    const enemy =
-      practice.encounter === 'slime' ? await createSlimeView(scene, practice, signal) : undefined;
+    const enemy = practice.encounter === 'slime' ? await createSlimeView(scene, signal) : undefined;
+    const sceneFrame = createSurvivalSceneFrames(practice, {
+      hero: motion,
+      heroHeight: playerHeadHeight,
+      slime: enemy?.motion,
+    });
     if (enemy) {
       shadows.setShadowMeshes(enemy.root, enemy.meshes);
       targetBodies.push({ target: 1, meshes: enemy.meshes });
@@ -224,7 +220,17 @@ export async function createSurvivalView(
       dt: number,
       subtick: number,
     ) {
-      actor.position.set(position.x, height, position.z);
+      const frame = sceneFrame({
+        position,
+        delta,
+        height,
+        seconds,
+        subtick,
+        aimYaw: skillAimYaw,
+        reducedMotion: reducedMotion.matches,
+      });
+      const player = frame.actors[practice.playerSlot]!;
+      actor.position.set(player.position.x, player.position.y, player.position.z);
       const { combatView } = practice;
       const { tick } = combatView;
       const runner = combatView.runners[practice.playerSlot]!;
@@ -234,37 +240,28 @@ export async function createSurvivalView(
         decoy.draw(sample, playerBarHeight);
         setBodyOpacity?.(sample?.casterOpacity ?? 1);
       }
-      actor.setEnabled(!runner.respawn);
-      if (runner.respawn) shadow.hide();
+      actor.setEnabled(player.visible);
+      if (!player.visible) shadow.hide();
       else shadow.draw(position.x, 0.015, position.z);
-      attachments?.draw(runner, tick + subtick, position, !runner.respawn);
+      attachments?.draw(runner, tick + subtick, position, player.visible);
       protection.mesh.position.set(position.x, height + wardHeight, position.z);
-      const vitals = healthMeter(runner, tick);
-      protection.draw(vitals);
-      healthBar.draw(vitals, true);
-      const { yaw, playback, swing } = playerPresentation({
-        view: combatView,
-        position,
-        delta,
-        height,
-        seconds,
-        subtick,
-        aimYaw: skillAimYaw,
-        action: practice.action,
-      });
-      rig.rotation.y = yaw;
-      if (playback) motion.play(playback, dt);
-      else if (motion.has('idle')) motion.loop('idle', seconds, dt);
-      else motion.idle(seconds);
+      protection.draw(player.vitals);
+      healthBar.draw(player.vitals, true);
+      rig.rotation.y = player.yaw!;
+      if (player.holdRunStart) motion.idle(seconds);
+      else if (player.playback) motion.play(player.playback, dt);
       bladeTrail?.draw(
-        swing,
+        frame.swing,
         tick + subtick,
         actor.position,
         (runner.heroView.empoweredUntil ?? 0) > tick,
       );
-      enemy?.draw(subtick, dt, reducedMotion.matches);
-      for (const runner of enemy ? [] : combatView.runners.slice(1)) {
-        const slot = runner.slot;
+      if (enemy) enemy.draw(frame.actors[1]!, frame.tell, dt);
+      for (const target of frame.actors) {
+        if (target.kind !== 'target' || enemy) continue;
+        const slot = target.slot;
+        // Target stands stay at the last simulation tick for mesh picking.
+        const runner = combatView.runners[slot]!;
         let face = targets[slot];
         if (!face) {
           const stand = MeshBuilder.CreateCylinder(
@@ -286,13 +283,13 @@ export async function createSurvivalView(
         }
         stands[slot]!.position.set(runner.x, 0.7, runner.z);
         face.position.set(runner.x, targetCenter, runner.z);
-        face.material = survivalTargetHit(combatView, slot) ? hit : bullseye;
+        face.material = target.hit ? hit : bullseye;
       }
       effects(combatView, subtick, [source.outfitId], 0, reducedMotion.matches, undefined, [
         position,
         ...combatView.runners.slice(1),
       ]);
-      setPose(survivalCameraPose(position, playerHeadHeight));
+      setPose(frame.camera);
       scene.render();
     }
     return {

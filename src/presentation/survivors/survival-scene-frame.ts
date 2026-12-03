@@ -44,6 +44,8 @@ export interface SurvivalActorFrame {
   readonly yaw?: number;
   /** Hero and slime clips. A hero without a take stands in its idle loop. */
   readonly playback?: MotionPlayback;
+  /** A stationary rig without an idle clip holds the first frame of its run. */
+  readonly holdRunStart?: boolean;
   readonly vitals: CombatVitals;
   readonly hit: boolean;
 }
@@ -88,6 +90,7 @@ export function createSurvivalSceneFrames(
           visible: !runner.respawn,
           position: { x: position.x, y: input.height, z: position.z },
           yaw: frame.yaw,
+          ...(!frame.playback && !idle && { holdRunStart: true }),
           playback: frame.playback ?? {
             pose: {
               clip: idle ? 'idle' : frame.run,

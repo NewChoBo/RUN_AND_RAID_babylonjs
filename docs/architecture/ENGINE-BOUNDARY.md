@@ -33,10 +33,12 @@
 | Unity 브리지가 지형 색·소품·렌즈를 직접 직렬화                                                     | `survivalEngineStage`가 Unity Web·네이티브에 같은 무대 설명을 준다.                                                                                    |
 | 렌더러 설정이 레이드와 생존전에 같은 목록을 강제                                                   | [`battle-renderer`](../../src/platform/browser/rendering/battle-renderer.ts)가 모드별 지원 목록을 나눈다. 레이드는 Unity 선택 시 Babylon으로 진행한다. |
 
+Babylon, Three, Unity는 각자의 `battle-engine.ts`에서 지원하는 모드의 팩토리만 노출한다. [브라우저 계약](../../src/platform/browser/rendering/battle-engine.ts)은 캔버스와 생명주기를 다루고, [렌더러 선택](../../src/platform/browser/rendering/battle-renderer.ts)은 모드별 지원 여부와 기본 엔진을 결정한다. 실제 SDK와 씬 코드는 해당 모드에 들어갈 때 로드한다. Unity Web의 해머·슬라임과 빌드 확인은 Unity 등록 모듈에 둔다.
+
 남은 중복과 이유는 아래와 같다.
 
 - Babylon `ModelMotion`은 트랙 값을 직접 평가하며 전환 직전 자세를 고정해 섞는다. 레이드 모션 검사와 리플레이 비교가 이 구현에 맞춰져 있어 이번에는 교체하지 않았다. `LayeredPoseResolver`의 전환 규칙을 같은 0.1초로 맞췄으므로, 다음 단계에서 Babylon이 같은 결과를 소비하도록 옮길 수 있다.
-- Babylon 생존전은 장비·잔상·보호막·분신처럼 영웅별 부착물을 함께 그리므로 장면 프레임 중 플레이어 자세와 카메라만 쓰지 않고 기존 경로를 유지했다. Three·Unity가 읽는 값과 같은 공용 함수(`createSurvivalPlayerPresentation`, `survivalCameraPose`)를 이미 쓰고 있다.
+- Babylon 생존전도 [공용 장면 프레임](../../src/presentation/survivors/survival-scene-frame.ts)에서 플레이어 자세, 체력, 슬라임 공격 예고, 타깃 피격과 카메라를 받는다. 장비·잔상·보호막·분신과 메시 기반 조준은 Babylon 어댑터에서 그린다.
 - 체력 막대 구간선은 `healthMeterPainter`가 캔버스로 그린다. Unity는 체력·보호막 비율만 그리며 구간선은 아직 없다.
 
 ## 웹 렌더러 교체 경로

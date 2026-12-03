@@ -13,6 +13,11 @@ export interface ViewRect {
 /** Normalized screen position, top-left origin, with clip-space depth in [-1, 1] when visible. */
 export type ProjectedPoint = Readonly<{ x: number; y: number; depth: number }>;
 
+export function visibleProjectedPoint(point: ProjectedPoint): ProjectedPoint | null {
+  const { x, y, depth } = point;
+  return Math.abs(depth) <= 1 && x >= 0 && x <= 1 && y >= 0 && y <= 1 ? point : null;
+}
+
 const sub = (a: Vec3, b: Vec3) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
 const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
 const cross = (a: Vec3, b: Vec3) => ({

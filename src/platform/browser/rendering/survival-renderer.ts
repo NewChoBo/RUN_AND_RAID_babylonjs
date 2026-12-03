@@ -1,5 +1,5 @@
 import type { BattleRenderer } from '../device/battle-settings.ts';
-import { battleRendererAdapter } from './battle-renderer.ts';
+import { survivalEngine } from './battle-renderer.ts';
 import type { SurvivalView, SurvivalViewSource } from './survival-view.ts';
 
 export function createSurvivalRenderHost(
@@ -51,8 +51,7 @@ export function createSurvivalRenderHost(
       surface.append(canvas);
       controller.signal.addEventListener('abort', () => canvas.remove(), { once: true });
       try {
-        const { createSurvivalView } = battleRendererAdapter(renderer);
-        const view = await createSurvivalView(canvas, controller.signal, source);
+        const view = await survivalEngine(renderer).createView(canvas, controller.signal, source);
         controller.signal.throwIfAborted();
         prepare(view);
         view.startRendering(() => {

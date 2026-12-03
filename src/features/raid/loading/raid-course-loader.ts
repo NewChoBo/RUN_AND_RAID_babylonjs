@@ -1,9 +1,6 @@
 import { loadRaidHeroes } from '#game/raid/heroes/hero-catalog.ts';
 import { RaidMatch, type RaidHero } from '#game/raid/raid-match.ts';
-import {
-  battleRendererAdapter,
-  raidRenderer,
-} from '../../../platform/browser/rendering/battle-renderer.ts';
+import { raidEngine } from '../../../platform/browser/rendering/battle-renderer.ts';
 import type { RaidCourse } from '../../../platform/browser/rendering/raid-course.ts';
 import { battleRenderer } from '../../../platform/browser/device/battle-settings.ts';
 import type { MatchLoadingRoster } from './match-loading-roster.ts';
@@ -33,7 +30,7 @@ export function createRaidCourseLoader(
       // A cancelled attempt must release the canvas before creating its replacement.
       await previous?.catch(() => undefined);
       signal.throwIfAborted();
-      const renderer = raidRenderer(battleRenderer());
+      const { renderer, openRaidCourse } = raidEngine(battleRenderer());
       // The input canvas keeps focus and pointer capture. Each renderer owns its graphics context.
       const surface = canvas.ownerDocument.createElement('canvas');
       surface.className = 'raid-render-surface';
@@ -42,7 +39,6 @@ export function createRaidCourseLoader(
       canvas.before(surface);
       let arena: RaidCourse;
       try {
-        const { openRaidCourse } = battleRendererAdapter(renderer);
         arena = await openRaidCourse(surface, fpsLimit(), onResize, signal);
       } catch (error) {
         surface.remove();

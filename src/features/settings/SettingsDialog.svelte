@@ -55,9 +55,8 @@
     }
   }
 
-  // Unity needs a mode adapter and its engine build, so only a live session that offers it enables it.
   function rendererAllowed(value: BattleRenderer) {
-    return value !== 'unity' || !!session?.battleRenderers?.includes(value);
+    return session?.battleRenderers?.includes(value) ?? value !== 'unity';
   }
 
   async function changeRenderer(next: string) {
@@ -181,8 +180,8 @@
         aria-describedby="settings-renderer-note"
         onchange={(event) => void changeRenderer(event.currentTarget.value)}
       >
-        <option value="babylon">Babylon.js</option>
-        <option value="three">Three.js</option>
+        <option value="babylon" disabled={!rendererAllowed('babylon')}>Babylon.js</option>
+        <option value="three" disabled={!rendererAllowed('three')}>Three.js</option>
         <option value="unity" disabled={!rendererAllowed('unity')}>Unity</option>
         <option value="unreal" disabled>Unreal Engine</option>
       </select>
