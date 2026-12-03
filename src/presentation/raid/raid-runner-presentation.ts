@@ -12,11 +12,12 @@ import {
   combatPoseFacing,
   selectMotionPlayback,
   type MotionClips,
+  type MotionFrame,
   type MotionGait,
   type MotionPlayback,
 } from '../actors/combat-motion.ts';
 import { healthMeter } from '../combat/health-display.ts';
-import { raidGaitCycle, raidGaitMovement } from './raid-gait.ts';
+import { raidGaitCycle } from './raid-gait.ts';
 
 export function raidRunnerBody(
   runner: RaidRunner,
@@ -119,45 +120,45 @@ export function createRaidRunnerMotion(hero: RaidHero, animate: RaidRunnerAnimat
         }
         return;
       }
-      if (runner.staggered && !runner.stunned && !runner.leap && !runner.jumping) {
-        if (clips) animate.idle(0);
-        return;
-      }
+      const groundedStagger =
+        !!runner.staggered && !runner.stunned && !runner.leap && !runner.jumping;
       if (runner.leap && clips)
         endingLeap = {
           clip: combat.skillClip(clips, runner.leap.skill),
           start: tick - runner.leap.elapsed,
         };
       else if (endingSeconds === undefined) endingLeap = undefined;
-      const frame = combat.resolve(clips, runner, actions, {
-        tick,
-        subtick,
-        settlingLeap: endingSeconds === undefined ? undefined : endingLeap,
-      });
+      const frame: MotionFrame = groundedStagger
+        ? { groundedStun: false }
+        : combat.resolve(clips, runner, actions, {
+            tick,
+            subtick,
+            settlingLeap: endingSeconds === undefined ? undefined : endingLeap,
+          });
       const now = tick + subtick;
-      const actionFacing = combatPoseFacing(
-        runner,
-        frame,
-        point,
-        targetPoint,
-        raidActiveAction(actions, runner.slot, now),
-      );
-      const front = heading.update(runner, tick, raidMovementFacing(runner), actionFacing);
-      const facing = actionFacing ?? (frame.groundedStun ? undefined : aimFacing);
-      const previous = animate.yaw();
-      const turn = front - previous;
-      animate.face(
-        facing ?? previous + Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 20)),
-      );
+      if (!groundedStagger) {
+        const actionFacing = combatPoseFacing(
+          runner,
+          frame,
+          point,
+          targetPoint,
+          raidActiveAction(actions, runner.slot, now),
+        );
+        const front = heading.update(runner, tick, raidMovementFacing(runner), actionFacing);
+        const facing = actionFacing ?? (frame.groundedStun ? undefined : aimFacing);
+        const previous = animate.yaw();
+        const turn = front - previous;
+        animate.face(
+          facing ??
+            previous + Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 20)),
+        );
+      }
 
-      if (!clips) return { swing: frame.swing };
+      if (!clips) return groundedStagger ? undefined : { swing: frame.swing };
+      // The road still advances when a grounded runner holds position beside the wagon.
+      const controlled = frame.groundedStun || groundedStagger;
       let gait: MotionGait | undefined;
-      if (
-        endingSeconds === undefined &&
-        !frame.groundedStun &&
-        (!frame.pose || frame.stride) &&
-        raidGaitMovement(runner, !!frame.pose)
-      ) {
+      if (endingSeconds === undefined && (!frame.pose || frame.stride)) {
         const brake = raidBrakeAfter(runner, subtick);
         const run = combat.stanceClip(clips, runner, 'run', 'run');
         const walk = runner.slowed > 0 || brake >= 0.5;
@@ -174,14 +175,19 @@ export function createRaidRunnerMotion(hero: RaidHero, animate: RaidRunnerAnimat
           cycleSeconds: raidGaitCycle(runSeconds, takeSeconds, brake, runner.side),
         };
       }
-      const playback = selectMotionPlayback(frame, gait);
+      const playback = selectMotionPlayback(
+        controlled && gait && clips.has('idle')
+          ? { ...frame, pose: { clip: 'idle', seconds: 0 }, stride: true }
+          : frame,
+        gait,
+      );
       if (playback) animate.combat(playback, dt);
       else
         animate.idle(
-          endingSeconds ?? 0,
-          !frame.groundedStun && endingSeconds !== undefined ? dt : undefined,
+          controlled ? 0 : (endingSeconds ?? 0),
+          !controlled && endingSeconds !== undefined ? dt : undefined,
         );
-      return { swing: frame.swing };
+      return groundedStagger ? undefined : { swing: frame.swing };
     },
   };
 }

@@ -24,7 +24,8 @@ import {
   airJumpTime,
   selectMotionPlayback,
 } from '#presentation/actors/combat-motion.ts';
-import { raidGaitCycle, raidGaitMovement } from '#presentation/raid/raid-gait.ts';
+import { raidGaitCycle } from '#presentation/raid/raid-gait.ts';
+import { createRaidRunnerMotion } from '#presentation/raid/raid-runner-presentation.ts';
 import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../src/game/raid/raid-match.ts';
 import {
   RAID_FRONT_Z,
@@ -40,7 +41,37 @@ import { HeroPractice } from '#game/survivors/hero-practice.ts';
 
 const JET_CAPACITY = hofTuning.jet.capacity;
 
-test('Hammer and Longshot plant their feet at rest and maintain stride while attacking on the move', async (t) => {
+function matchMotion(match, rig) {
+  const runner = match.runners[0];
+  let yaw = 0;
+  let playback;
+  const presenter = createRaidRunnerMotion(runner.hero, {
+    yaw: () => yaw,
+    face: (next) => (yaw = next),
+    idle: (seconds) => rig.idle(seconds),
+    death: () => assert.fail('expected a live runner'),
+    combat(take, dt) {
+      playback = take;
+      rig.play(take, dt);
+    },
+  });
+  return () => {
+    playback = undefined;
+    presenter.draw({
+      runner,
+      point: runner,
+      actions: match.actions,
+      tick: match.tick,
+      subtick: 0,
+      dt: 0.1,
+      targetPoint: (target) => match.actionTargetPoint(0, target),
+      clips: rig,
+    });
+    return { playback, yaw };
+  };
+}
+
+test('Hammer and Longshot keep chasing the wagon during their basics and can plant their feet on static terrain', async (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
@@ -69,11 +100,22 @@ test('Hammer and Longshot plant their feet at rest and maintain stride while att
     const close = (a, b) => Math.abs(a.dot(b)) > 1 - 1e-6;
     const raid = new RaidMatch(hero);
     const runner = raid.runners[0];
+    for (const teammate of raid.runners.slice(1)) teammate.basic = 999;
     runner.z = RAID_FRONT_Z;
     runner.appliedBrake = 0;
     assert.ok(raid.move(0, 0, 0));
-    assert.equal(raidGaitMovement(runner, true), false);
-    assert.ok(raidGaitMovement(runner));
+    assert.equal(raidRunnerPositionAfter(runner, 1).z, runner.z);
+    raid.step();
+    const action = raid.actions.find((cue) => cue.slot === 0 && cue.skill === 'basic');
+    assert.equal(action?.trackedTarget, 'wagon');
+    const draw = matchMotion(raid, makeMotion());
+    assert.equal(draw().playback.pose.clip, 'basic');
+    const stride = leg.rotationQuaternion.clone();
+    raid.step();
+    const { playback } = draw();
+    assert.equal(playback.gait.clip, 'run');
+    assert.equal(playback.plantFeet, false);
+    assert.ok(!close(leg.rotationQuaternion, stride), hero + ' wagon stride');
 
     const standing = makeMotion();
     standing.idle(0);
@@ -106,6 +148,88 @@ test('Hammer and Longshot plant their feet at rest and maintain stride while att
     assert.ok(close(leg.rotationQuaternion, continuousLeg), `${hero} stride phase after an attack`);
     assert.ok(Vector3.Distance(pelvis.position, continuousPelvis) < 1e-6);
     asset.dispose();
+  }
+});
+
+test('a stunned or staggered chaser retains leg motion at the same wagon-relative position', async (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const url = new URL(
+    '../../public/assets/raid/characters/hammer/models/hammer-default.glb',
+    import.meta.url,
+  );
+  const asset = await LoadAssetContainerAsync(new Uint8Array(readFileSync(url)), scene, {
+    pluginExtension: '.glb',
+    pluginOptions: { gltf: { animationStartMode: 0, skipMaterials: true } },
+  });
+  const thigh = asset.transformNodes.find((node) => node.name === 'Bip001 L Thigh');
+  for (const control of ['stunned', 'staggered']) {
+    const match = new RaidMatch('hammer');
+    const runner = match.runners[0];
+    for (const r of match.runners) r.basic = 999;
+    runner[control] = 15;
+    const draw = matchMotion(match, new ModelMotion(asset.animationGroups, ['idle', 'run']));
+    const position = { x: runner.x, z: runner.z };
+    const { playback } = draw();
+    assert.equal(playback.pose.clip, 'idle');
+    assert.equal(playback.gait.clip, 'run');
+    const first = thigh.rotationQuaternion.clone();
+    match.step();
+    assert.deepEqual({ x: runner.x, z: runner.z }, position);
+    draw();
+    assert.ok(Math.abs(first.dot(thigh.rotationQuaternion)) < 1 - 1e-6, control);
+  }
+});
+
+test('Kali preserves the authored pelvis rotation through basic, Q and R while keeping world heading', async (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const url = new URL(
+    '../../public/assets/raid/characters/kali/models/kali-default.glb',
+    import.meta.url,
+  );
+  const asset = await LoadAssetContainerAsync(new Uint8Array(readFileSync(url)), scene, {
+    pluginExtension: '.glb',
+    pluginOptions: { gltf: { animationStartMode: 0, skipMaterials: true } },
+  });
+  const pelvis = asset.transformNodes.find((node) => node.name === 'Bip001 Pelvis');
+  const names = ['run', 'idle', 'basic', 'pulse', 'fury'];
+  for (const [skill, clip] of [
+    ['basic', 'basic'],
+    [0, 'pulse'],
+    [3, 'fury'],
+  ]) {
+    const match = new RaidMatch('kali');
+    const runner = match.runners[0];
+    for (const r of match.runners) r.basic = 999;
+    runner.z = RAID_FRONT_Z;
+    if (skill === 'basic') {
+      runner.basic = 0;
+      match.step();
+      assert.equal(match.actions.find((cue) => cue.slot === 0)?.skill, 'basic');
+    } else {
+      runner.rage = 100;
+      assert.ok(match.cast(0, skill, skill === 3 ? { dx: 1, dz: 0 } : undefined));
+    }
+    const model = new ModelMotion(asset.animationGroups, names);
+    const draw = matchMotion(match, model);
+    const poses = [];
+    for (let i = 0; i < 18; i++) {
+      const { playback, yaw } = draw();
+      assert.equal(playback.pose.clip, clip);
+      assert.equal(playback.gait, undefined);
+      assert.equal(playback.plantFeet, false);
+      if (skill === 3) assert.ok(Math.abs(yaw - Math.PI / 2) < 1e-6);
+      poses.push({ seconds: playback.pose.seconds, rotation: pelvis.rotationQuaternion.clone() });
+      match.step();
+    }
+    assert.ok(poses.some(({ rotation }) => Math.abs(rotation.dot(poses[0].rotation)) < 0.95));
+    for (const { seconds, rotation } of poses) {
+      model.seek(clip, seconds / model.duration(clip), 0, false);
+      assert.ok(Math.abs(rotation.dot(pelvis.rotationQuaternion)) > 1 - 1e-6, clip);
+    }
   }
 });
 

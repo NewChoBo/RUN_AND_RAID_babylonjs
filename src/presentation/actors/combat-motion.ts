@@ -236,6 +236,7 @@ export class CombatMotion {
           !air &&
           !runner.jumping &&
           take.clip !== 'run' &&
+          !this.profile.fullBodyAttacks?.includes(take.cue.skill) &&
           take.cue.phase !== 'dash' &&
           take.cue.phase !== 'spin' &&
           !(take.cue.phase === 'ground' && take.cue.skill === this.profile.continueLeapSkill)

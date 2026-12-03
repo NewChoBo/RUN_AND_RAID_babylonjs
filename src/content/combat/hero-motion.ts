@@ -11,6 +11,7 @@ interface HeroMotionProfile {
   readonly dashOnlySkill?: Skill;
   readonly finisher?: { skill: Skill; clip: string };
   readonly fittedSpin?: { skill: Skill; seconds: number };
+  readonly fullBodyAttacks?: readonly (Skill | 'basic')[];
   readonly shield?: { basic: string; run: string; jump: string; dash: string };
   readonly jet?: { rise: string; fall: string };
   readonly sustained?: { clip: string; intro: string; seconds: number };
@@ -26,6 +27,7 @@ const profiles: Partial<Record<HeroId, HeroMotionProfile>> = {
     castClips: ['pulse', 'pulse', 'pulse', 'pulse'],
     jet: { rise: 'jetRise', fall: 'jetFall' },
   },
+  kali: { fullBodyAttacks: ['basic', 0] },
   kaiken: { finisher: { skill: 2, clip: 'fullMoonEnd' } },
   longshot: { dashOnlySkill: 2 },
   magnus: {

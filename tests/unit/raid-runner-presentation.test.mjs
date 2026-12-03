@@ -39,14 +39,15 @@ test('the shared raid motion issues playback requests for waiting, movement, sta
   assert.deepEqual(animation.draw({ ...input, aimFacing: 1 }), { swing: undefined });
   assert.equal(yaw, 1);
   runner.staggered = 3;
-  assert.equal(animation.draw(input), undefined);
+  assert.equal(animation.draw({ ...input, aimFacing: 2 }), undefined);
+  assert.equal(yaw, 1);
   animation.draw({ ...input, corpseSeconds: 0.5 });
   animation.draw({ ...input, corpseSeconds: 2 });
   animation.draw({ ...input, corpseSeconds: 3 });
   assert.deepEqual(requests, [
     ['idle', 0.5],
     ['combat', undefined, 'run'],
-    ['idle', 0],
+    ['combat', 'idle', 'run'],
     ['death', 0.5, false],
     ['death', 2, true],
   ]);
