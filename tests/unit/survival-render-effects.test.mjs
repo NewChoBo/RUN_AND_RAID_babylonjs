@@ -1,7 +1,7 @@
 ﻿import assert from 'node:assert/strict';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import test from 'node:test';
-import { PerspectiveCamera, Scene } from 'three';
+import { PerspectiveCamera, Scene, Vector3 } from 'three';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { combatLeapHeight } from '#game/combat/combatant-height.ts';
 import { hammerTuning } from '#game/heroes/hammer/tuning.ts';
@@ -59,7 +59,10 @@ test('the shared aim guide keeps Longshot projectile spread and Hammer landing r
   const hammer = new HeroPractice('hammer');
   const leap = hammer.previewSkill(1, { x: 0, z: 4 });
   assert.equal(aimGuideStyle(leap).footprint.radius, hammerTuning.w.radiusMetres);
-  assert.deepEqual(aimGuideStyle(leap).landing, leap.landingImpact);
+  assert.equal(
+    aimGuideStyle(leap).lines[0].length,
+    Math.hypot(leap.landingImpact.x - leap.origin.x, leap.landingImpact.z - leap.origin.z),
+  );
 });
 
 test('Three draws the Hammer leap from the origin to the simulated landing point', (t) => {
@@ -75,10 +78,11 @@ test('Three draws the Hammer leap from the origin to the simulated landing point
   const vertices = arc.geometry.getAttribute('position');
   const { origin, landingImpact: end } = aim;
   for (const index of [0, 12, 24]) {
+    const point = arc.localToWorld(new Vector3().fromBufferAttribute(vertices, index));
     const fraction = index / 24;
-    assert.ok(Math.abs(vertices.getX(index) + origin.x + (end.x - origin.x) * fraction) < 1e-6);
-    assert.ok(Math.abs(vertices.getY(index) - 0.12 - combatLeapHeight(fraction)) < 1e-6);
-    assert.ok(Math.abs(vertices.getZ(index) - origin.z - (end.z - origin.z) * fraction) < 1e-6);
+    assert.ok(Math.abs(point.x + origin.x + (end.x - origin.x) * fraction) < 1e-6);
+    assert.ok(Math.abs(point.y - 0.12 - combatLeapHeight(fraction)) < 1e-6);
+    assert.ok(Math.abs(point.z - origin.z - (end.z - origin.z) * fraction) < 1e-6);
   }
   draw(null);
   assert.equal(arc.visible, false);

@@ -1,4 +1,4 @@
-import { threeX } from '../game-coordinates.ts';
+import { threeX, threeYaw } from '../game-coordinates.ts';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -15,7 +15,7 @@ import type { CombatAim, CombatPoint } from '#game/combat/combat-state.ts';
 import {
   aimFlight,
   aimGuideStyle,
-  aimLeapProfile,
+  bindAimPolylines,
   aimSectorSegments,
   sampleAimSector,
 } from '#presentation/combat/aim-guide.ts';
@@ -56,7 +56,24 @@ export function createAimGuide(scene: Scene, signal: AbortSignal) {
   const impact = makeDisc(ring, 0.9);
   const arrival = makeDisc(ring, 0.9);
   const field = makeDisc(new CircleGeometry(1, 48).rotateX(-Math.PI / 2), 0.18);
-  const arc = guideLine(scene, aimLeapProfile.length);
+  const lineNodes: ReturnType<typeof guideLine>['line'][] = [];
+  const drawLines = bindAimPolylines((shape) => {
+    const { line, draw } = guideLine(scene, shape.points.length);
+    draw(shape.color, shape.points.length, (i) => {
+      const { x, y, z } = shape.points[i]!;
+      return [threeX(x), y, z];
+    });
+    line.name = shape.name;
+    line.visible = false;
+    lineNodes.push(line);
+    return (pose) => {
+      line.visible = !!pose;
+      if (!pose) return;
+      line.position.set(threeX(pose.position.x), pose.position.y, pose.position.z);
+      line.rotation.y = threeYaw(pose.yaw);
+      line.scale.z = pose.length;
+    };
+  });
   const outline = guideLine(scene, aimSectorSegments + 3);
   const lanes = new Mesh(
     new BufferGeometry(),
@@ -74,7 +91,7 @@ export function createAimGuide(scene: Scene, signal: AbortSignal) {
   lanes.frustumCulled = false;
   lanes.visible = false;
   scene.add(lanes);
-  const nodes = [extent, impact, arrival, field, arc.line, outline.line, lanes];
+  const nodes = [extent, impact, arrival, field, ...lineNodes, outline.line, lanes];
   signal.addEventListener(
     'abort',
     () => {
@@ -107,16 +124,7 @@ export function createAimGuide(scene: Scene, signal: AbortSignal) {
     if (style.field) disc(field, style.field.point, style.field.radius, 0.085, style.color);
     if (style.arrival) disc(arrival, style.arrival, 0.42, 0.12, style.color);
     const { origin } = aim;
-    const landing = style.landing;
-    if (landing)
-      arc.draw(style.color, aimLeapProfile.length, (i) => {
-        const { fraction, height } = aimLeapProfile[i]!;
-        return [
-          threeX(origin.x + (landing.x - origin.x) * fraction),
-          0.12 + height,
-          origin.z + (landing.z - origin.z) * fraction,
-        ];
-      });
+    drawLines(style.lines);
     const flight = aimFlight(aim);
     if (!flight || flight.distance <= 0) return;
     const point = (angle: number, at = flight.distance): [number, number, number] => [

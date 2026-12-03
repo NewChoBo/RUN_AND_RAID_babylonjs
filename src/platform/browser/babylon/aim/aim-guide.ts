@@ -1,6 +1,6 @@
 import { Color3, MeshBuilder, StandardMaterial, Vector3, type Scene } from '@babylonjs/core';
 import type { CombatAim } from '#game/combat/combat-state.ts';
-import { aimGuideStyle, aimLeapProfile } from '#presentation/combat/aim-guide.ts';
+import { aimGuideStyle, bindAimPolylines } from '#presentation/combat/aim-guide.ts';
 import { createFlightGuide } from './flight-guide.ts';
 
 export function createAimGuide(scene: Scene) {
@@ -31,27 +31,39 @@ export function createAimGuide(scene: Scene) {
   });
   const boundary = MeshBuilder.CreateLines('skill cast range', { points }, scene);
   boundary.color = Color3.FromHexString('#b9dafa');
-  const arc = MeshBuilder.CreateLines(
-    'leap trajectory',
-    {
-      points: aimLeapProfile.map(({ fraction, height }) => new Vector3(0, height, fraction)),
-    },
-    scene,
-  );
-  arc.isPickable = false;
-  const parts = [boundary, footprint, disc, arc, arrival];
+  const drawLines = bindAimPolylines((shape) => {
+    const line = MeshBuilder.CreateLines(
+      shape.name,
+      {
+        points: shape.points.map(({ x, y, z }) => new Vector3(x, y, z)),
+      },
+      scene,
+    );
+    line.color = Color3.FromHexString(shape.color);
+    line.isPickable = false;
+    line.setEnabled(false);
+    return (pose) => {
+      line.setEnabled(!!pose);
+      if (!pose) return;
+      line.position.copyFromFloats(pose.position.x, pose.position.y, pose.position.z);
+      line.scaling.z = pose.length;
+      line.rotation.y = pose.yaw;
+    };
+  });
+  const parts = [boundary, footprint, disc, arrival];
   for (const part of [boundary, footprint, arrival]) part.isPickable = false;
   for (const part of parts) part.setEnabled(false);
   return (aim: CombatAim | null) => {
     if (!aim) {
       drawFlight(null);
+      drawLines([]);
       for (const part of parts) part.setEnabled(false);
       return;
     }
     const style = aimGuideStyle(aim);
     ink.emissiveColor = Color3.FromHexString(style.color);
     drawFlight(aim);
-    const { arrival: end, extent, footprint: impact, field, landing } = style;
+    const { arrival: end, extent, footprint: impact, field } = style;
     arrival.setEnabled(!!end);
     if (end) arrival.position.set(end.x, 0.12, end.z);
     boundary.setEnabled(!!extent);
@@ -70,15 +82,6 @@ export function createAimGuide(scene: Scene) {
       disc.position.set(field.point.x, 0.085, field.point.z);
       disc.scaling.set(field.radius, field.radius, 1);
     }
-    arc.setEnabled(!!landing);
-    if (landing) {
-      const { origin } = aim;
-      arc.position.set(origin.x, 0.12, origin.z);
-      const dx = landing.x - origin.x;
-      const dz = landing.z - origin.z;
-      arc.scaling.z = Math.hypot(dx, dz);
-      arc.rotation.y = Math.atan2(dx, dz);
-      arc.color = Color3.FromHexString('#62f5cf');
-    }
+    drawLines(style.lines);
   };
 }

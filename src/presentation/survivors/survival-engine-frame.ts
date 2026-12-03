@@ -13,7 +13,7 @@ import { survivalCameraLens } from './survival-camera.ts';
 import { battleLightingLevels } from '../rendering/battle-lighting-levels.ts';
 import type { MotionClips } from '../actors/combat-motion.ts';
 import { LayeredPoseResolver, type ClipSample } from '../actors/layered-pose.ts';
-import { aimFlight, aimGuideStyle } from '../combat/aim-guide.ts';
+import { aimFlight, aimGuideStyle, aimPolylines } from '../combat/aim-guide.ts';
 import {
   createSurvivalSceneFrames,
   type SurvivalSceneFrame,
@@ -36,6 +36,7 @@ export function survivalEngineStage(strength = 0.3, toneMapping = false) {
     outsideSize: survivalTerrain.outsideSize,
     outsideY: survivalTerrain.outsideY,
     lens: survivalCameraLens,
+    aimPolylines,
     heroScale: ENGINE_HERO_SCALE,
     slimeScale: survivalSlimeModel.scale,
     subdivisions,
@@ -135,6 +136,7 @@ export function createSurvivalEngineFrames(
         : { x: 0, z: 0, opacity: 0, radius: slime.reach },
       aim: {
         color: aim?.color ?? '',
+        lines: aim?.lines ?? [],
         rings: aim
           ? [aim.extent, aim.footprint, aim.field].flatMap((ring) =>
               ring ? [{ x: ring.point.x, z: ring.point.z, radius: ring.radius }] : [],

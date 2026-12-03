@@ -1,14 +1,36 @@
 ﻿import { combatLeapHeight } from '#game/combat/combatant-height.ts';
 import type { CombatAim } from '#game/combat/combat-state.ts';
+import type { Vec3 } from '#engine-interface/vec3.ts';
 
 const leapSegments = 24;
-export const aimLeapProfile: readonly Readonly<{ fraction: number; height: number }>[] = Array.from(
-  { length: leapSegments + 1 },
-  (_, index) => {
-    const fraction = index / leapSegments;
-    return { fraction, height: combatLeapHeight(fraction) };
+// Local +Z spans the cast distance. Height stays in metres at every range.
+export const aimPolylines = [
+  {
+    id: 'leap',
+    name: 'leap trajectory',
+    color: '#62f5cf',
+    points: Array.from({ length: leapSegments + 1 }, (_, index) => {
+      const z = index / leapSegments;
+      return { x: 0, y: combatLeapHeight(z), z };
+    }),
   },
-);
+] as const;
+
+export interface AimPolylinePose {
+  id: (typeof aimPolylines)[number]['id'];
+  position: Vec3;
+  yaw: number;
+  length: number;
+}
+
+export function bindAimPolylines(
+  create: (shape: (typeof aimPolylines)[number]) => (pose?: AimPolylinePose) => void,
+) {
+  const lines = aimPolylines.map((shape) => ({ id: shape.id, apply: create(shape) }));
+  return (poses: readonly AimPolylinePose[]) => {
+    for (const line of lines) line.apply(poses.find((pose) => pose.id === line.id));
+  };
+}
 
 export const aimSectorSegments = 32;
 export function sampleAimSector<T>(angles: readonly number[], pointAt: (angle: number) => T): T[] {
@@ -22,6 +44,7 @@ export function sampleAimSector<T>(angles: readonly number[], pointAt: (angle: n
 export function aimGuideStyle(aim: CombatAim) {
   const { kind, status, point, range, radius, origin } = aim;
   const end = aim.dash?.end ?? aim.blinkEnd;
+  const landing = kind === 'leap' && status === 'ready' ? (aim.landingImpact ?? aim.landing) : null;
   const footprint =
     point &&
     (kind === 'leap' ||
@@ -43,7 +66,16 @@ export function aimGuideStyle(aim: CombatAim) {
       kind !== 'pulse' && aim.flight?.guide !== 'sector' ? { point: origin, radius: range } : null,
     footprint,
     field: kind === 'field' && point && radius > 0 ? { point, radius } : null,
-    landing: kind === 'leap' && status === 'ready' ? (aim.landingImpact ?? aim.landing) : null,
+    lines: landing
+      ? [
+          {
+            id: 'leap' as const,
+            position: { x: origin.x, y: 0.12, z: origin.z },
+            yaw: Math.atan2(landing.x - origin.x, landing.z - origin.z),
+            length: Math.hypot(landing.x - origin.x, landing.z - origin.z),
+          },
+        ]
+      : [],
     arrival: kind === 'target' && status === 'ready' ? end : null,
   };
 }

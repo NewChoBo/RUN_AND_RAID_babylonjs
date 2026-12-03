@@ -184,6 +184,14 @@ test('survival scene and engine frames agree on actor poses and camera', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(flat)), flat);
 
   const stage = survivalEngineStage();
+  assert.deepEqual(flat.aim.lines, []);
+  const leap = practice.previewSkill(1, { x: 3, z: 4 });
+  const aimed = engine({ ...input, dt: 0, aim: leap });
+  assert.equal(aimed.aim.lines[0].id, stage.aimPolylines[0].id);
+  assert.equal(stage.aimPolylines[0].points.length, 25);
+  const { position, yaw, length } = aimed.aim.lines[0];
+  close(position.x + Math.sin(yaw) * length, leap.landingImpact.x, 'leap end x');
+  close(position.z + Math.cos(yaw) * length, leap.landingImpact.z, 'leap end z');
   assert.equal(stage.terrain.length, (stage.subdivisions + 1) ** 2);
   assert.ok(stage.props.length > 0);
   close(stage.lighting.levels.sunIntensity, weakSun(), 'stage uses the weak web default');

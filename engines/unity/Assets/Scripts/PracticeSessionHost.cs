@@ -36,7 +36,9 @@ namespace RunAndRaid.UnityHost
         [Serializable] public sealed class Tell { public float x, z, opacity, radius; }
         [Serializable] public sealed class Ring { public float x, z, radius; }
         [Serializable] public sealed class AimLine { public float x, z, yaw, distance; }
-        [Serializable] public sealed class Aim { public string color; public Ring[] rings; public AimLine line; }
+        [Serializable] public sealed class Polyline { public string id, name, color; public Vector3[] points; }
+        [Serializable] public sealed class LinePose { public string id; public Vector3 position; public float yaw, length; }
+        [Serializable] public sealed class Aim { public LinePose[] lines; public string color; public Ring[] rings; public AimLine line; }
         [Serializable] public sealed class Hud { public int tick; public Runner[] runners; public bool playerTookHit, enemyTookHit; }
 
         [Serializable]
@@ -81,6 +83,7 @@ namespace RunAndRaid.UnityHost
             public Prop[] props;
             public string grassColor, pathColor, stoneColor, scrubColor;
             public Lens lens;
+            public Polyline[] aimPolylines;
             public Lighting lighting;
             /// <summary>Optional comma-separated look features to disable, for cause comparison.</summary>
             public string look;

@@ -19,6 +19,7 @@ namespace RunAndRaid.UnityHost
         private readonly Material overlayMaterial;
         private PracticeTerrain terrain;
         private LineRenderer aimLine;
+        private readonly Dictionary<string, LineRenderer> guideLines = new();
         private MeshRenderer tell;
         private Transform[] blobs = Array.Empty<Transform>();
         private Light sun, rim;
@@ -83,6 +84,17 @@ namespace RunAndRaid.UnityHost
 
             tell = Annulus("slime tell", 1 - 0.022f / 1.65f, 48);
             aimLine = Line("aim direction", false);
+            foreach (var shape in rules.aimPolylines ?? Array.Empty<PracticeContract.Polyline>())
+            {
+                var line = Line(shape.name, false);
+                line.useWorldSpace = false;
+                line.alignment = LineAlignment.View;
+                line.positionCount = shape.points.Length;
+                line.SetPositions(shape.points);
+                ColorUtility.TryParseHtmlString(shape.color, out var color);
+                line.startColor = line.endColor = color;
+                guideLines.Add(shape.id, line);
+            }
             if (!look.Shadows)
             {
                 var shadow = Own(BlobTexture());
@@ -191,6 +203,18 @@ namespace RunAndRaid.UnityHost
                     line.SetPosition(s, new Vector3(ring.x + Mathf.Sin(angle) * ring.radius, 0.05f, ring.z + Mathf.Cos(angle) * ring.radius));
                 }
                 line.startColor = line.endColor = color;
+            }
+            foreach (var entry in guideLines)
+            {
+                PracticeContract.LinePose pose = null;
+                if (aim?.lines != null)
+                    foreach (var candidate in aim.lines)
+                        if (candidate.id == entry.Key) { pose = candidate; break; }
+                var line = entry.Value;
+                line.gameObject.SetActive(pose != null);
+                if (pose == null) continue;
+                line.transform.SetPositionAndRotation(pose.position, Quaternion.Euler(0, pose.yaw * Mathf.Rad2Deg, 0));
+                line.transform.localScale = new Vector3(1, 1, pose.length);
             }
             var path = visible ? aim.line : null;
             aimLine.gameObject.SetActive(path != null && path.distance > 0);
