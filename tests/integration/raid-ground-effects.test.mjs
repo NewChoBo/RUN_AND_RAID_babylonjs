@@ -101,6 +101,38 @@ test('Abyss Q bursts at first damage and leaves other magic contacts using their
   assert.equal(contactLight(hit(), 'hammer', 0, false), undefined);
 });
 
+test('Swift R places its crossed glint on the single recorded contact', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const match = new RaidMatch(['swift', 'hammer', 'flare', 'longshot']);
+  const [swift, , target, neighbor] = match.runners;
+  for (const runner of match.runners) runner.basic = 999;
+  Object.assign(swift, { x: 0, z: -18, rage: 100 });
+  Object.assign(target, { x: 0, z: -13 });
+  Object.assign(neighbor, { x: 0.5, z: -13 });
+  const flashName = 'skill contact burst';
+  draw(match, 0);
+  assert.equal(scene.getMeshByName(flashName), null);
+  assert.ok(match.cast(0, 3, target.slot));
+  draw(match, 0);
+  assert.equal(scene.getMeshByName(flashName), null);
+  match.step();
+  const hits = match.healthChanges.filter((hit) => hit.from === swift.slot && hit.skill === 3);
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].target, target.slot);
+  draw(match, 0);
+  const flash = scene.getMeshByName(flashName);
+  assert.ok(flash?.isEnabled());
+  assert.equal(flash.rotation.z, Math.PI / 4);
+  assert.equal(flash.material.emissiveColor.toHexString(), '#EDFAFF');
+  assert.equal(flash.position.x, hits[0].x);
+  for (let i = 0; i < 5; i++) match.step();
+  draw(match, 0);
+  assert.ok(!flash.isEnabled());
+});
+
 test('Jade E highlights recorded link endpoints without adding damage to its ally relay', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
@@ -602,6 +634,8 @@ test('Longshot R uses the normal arrow geometry, trails its actual path and hold
   practice.runner.basic = 0;
   practice.step({ ...input, skill: 'r', skillTarget: 2 });
   const cue = practice.action;
+  draw(practice.match, 0);
+  assert.equal(scene.getMeshByName('projectile release light'), null);
   while (practice.tick < cue.releaseTick) practice.step(input);
   const [shot] = practice.match.projectiles;
   assert.ok(shot.metersPerTick > 2 * basicSpeed);
@@ -617,6 +651,10 @@ test('Longshot R uses the normal arrow geometry, trails its actual path and hold
   assert.ok(arrow.material.emissiveColor.g > 1);
   assert.ok(!basic.isEnabled());
   assert.equal(scene.getMeshByName('Longshot laser trail'), null);
+  const launch = scene.getMeshByName('projectile release light');
+  assert.ok(launch?.isEnabled());
+  assert.equal(launch.material.emissiveColor.toHexString(), '#D9F3FF');
+  assert.deepEqual([launch.position.x, launch.position.z], [shot.x, shot.z]);
 
   practice.step(input);
   draw(practice.match, 0);
@@ -646,6 +684,7 @@ test('Longshot R uses the normal arrow geometry, trails its actual path and hold
   practice.step(input);
   draw(practice.match, 0);
   assert.ok(!laser.isEnabled());
+  assert.ok(!launch.isEnabled());
   const basicCue = practice.action;
   assert.equal(basicCue.tick, cue.recoveryUntil);
   assert.equal(practice.match.homingShots.length, 0);

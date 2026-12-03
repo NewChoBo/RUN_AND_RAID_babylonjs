@@ -124,6 +124,7 @@ export const orbFlightStyles: Record<OrbFlightForm, OrbFlightStyle> = {
 export interface BurstLightStyle extends LightStyle {
   readonly ticks: number;
   readonly width: readonly [number, number];
+  readonly rotation?: number;
 }
 
 export const contactLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
@@ -134,6 +135,26 @@ export const contactLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
     opacity: 0.9,
     ticks: 8,
     width: [1.1, 2.2],
+  },
+  'swift:r': {
+    color: '#edfaff',
+    pattern: 'glint',
+    opacity: 0.98,
+    ticks: 5,
+    width: [2.6, 1.5],
+    rotation: Math.PI / 4,
+  },
+};
+
+export const releaseLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
+  'longshot:r': {
+    color: '#d9f3ff',
+    pattern: 'haze',
+    roughness: 0.25,
+    opacity: 0.94,
+    ticks: 4,
+    width: [2.4, 3.15],
+    rotation: Math.PI / 2,
   },
 };
 
@@ -181,3 +202,44 @@ export const phaseAuraStyle = {
 } as const;
 
 export const phaseAuraSkillIds = new Set<SkillId>(['abyss:e', 'dwight:e']);
+
+// Cross-sections run from the inner face to the outer edge of a shoulder ribbon.
+// Swift W shows a translucent blue sheet with a fine bright rim. Kaiken E has a
+// short white taper before the sword starts its separate spinning trail.
+export const dashRibbonStyles = {
+  standard: {
+    curve: 0.33,
+    flare: 0.42,
+    trailTicks: 3,
+    maxLength: 2,
+    edges: [
+      [0, 0.78, 0.92, 1, 0.8],
+      [0.085, 0.92, 0.97, 1, 0.2],
+    ],
+  },
+  swift: {
+    curve: 0.39,
+    flare: 0.42,
+    trailTicks: 4.5,
+    maxLength: 2.8,
+    edges: [
+      [0, 0.18, 0.48, 0.86, 0],
+      [0.17, 0.13, 0.51, 0.96, 0.28],
+      [0.4, 0.37, 0.74, 1, 0.64],
+      [0.45, 0.9, 0.98, 1, 0.96],
+      [0.5, 0.59, 0.84, 1, 0],
+    ],
+  },
+  kaiken: {
+    curve: 0.08,
+    flare: -0.22,
+    trailTicks: 8,
+    maxLength: 3.2,
+    edges: [
+      [0, 0.96, 0.94, 0.91, 0],
+      [0.08, 1, 0.97, 0.94, 0.44],
+      [0.19, 1, 0.99, 0.97, 0.95],
+      [0.225, 1, 0.97, 0.95, 0],
+    ],
+  },
+} as const;

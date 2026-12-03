@@ -114,6 +114,29 @@ test('Swift and Kaiken retain distinct shoulder ribbons when pooled meshes chang
   assert.equal(scene.geometries.length, 3);
 });
 
+test('Swift W keeps a longer ribbon behind the actual dash and hides it on arrival', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidDashWind(scene, undefined, raidEffectSpace.dashPosition);
+  const match = new RaidMatch(['swift', 'hammer', 'flare', 'longshot']);
+  for (const runner of match.runners) runner.basic = 999;
+  const [swift, , target] = match.runners;
+  Object.assign(swift, { x: 0, z: -24 });
+  Object.assign(target, { x: 0, z: -15 });
+  assert.ok(match.cast(0, 1, target.slot));
+  for (let i = 0; i < 4; i++) match.step();
+  draw(match, 0.5);
+  const wind = scene.getMeshByName('rush wind');
+  assert.ok(wind?.isEnabled());
+  assert.ok(wind.scaling.z > 2 && wind.scaling.z <= 2.8);
+  assert.ok(!match.healthChanges.some((hit) => hit.from === swift.slot && hit.skill === 1));
+  for (let i = 0; i < 2; i++) match.step();
+  draw(match, 0);
+  assert.ok(!wind.isEnabled());
+  assert.ok(match.healthChanges.some((hit) => hit.from === swift.slot && hit.skill === 1));
+});
+
 test('dash streamlines start at both posed shoulders on a charging Magnus skin', async (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());

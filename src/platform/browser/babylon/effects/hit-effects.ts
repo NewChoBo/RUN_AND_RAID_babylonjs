@@ -231,6 +231,7 @@ export function createRaidHitEffects(
           burstLight.width,
           burstLight.opacity,
           raidLightMaterial(scene, burstLight.color, burstLight.pattern, burstLight.roughness),
+          burstLight.rotation,
         );
       if (!reducedMotion) drawImpactGlint(accents, hit, mesh, age, outcome);
       if (!reducedMotion && (kind === 'fire' || kind === 'ice' || kind === 'lightning'))

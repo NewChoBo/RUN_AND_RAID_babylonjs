@@ -1,6 +1,7 @@
 import {
   contactLightStyles,
   linkEndpointStyles,
+  releaseLightStyles,
   type BurstLightStyle,
 } from '#content/combat/fx-palette.ts';
 import type { CombatAction, HealthChange } from '#game/combat/combat-state.ts';
@@ -15,6 +16,7 @@ function sample(style: BurstLightStyle, age: number, reducedMotion: boolean) {
     color: style.color,
     pattern: style.pattern,
     roughness: style.roughness,
+    rotation: style.rotation,
     width: reducedMotion ? start : start + (end - start) * t,
     opacity: style.opacity * (1 - t),
   };
@@ -34,4 +36,10 @@ export function contactLight(
 export function linkEndpointLight(cue: CombatAction, age: number, reducedMotion: boolean) {
   const style = cue.skillId && linkEndpointStyles[cue.skillId];
   return style && sample(style, age, reducedMotion);
+}
+
+export function projectileReleaseLight(cue: CombatAction, now: number, reducedMotion: boolean) {
+  if (!cue.flightTrace || !cue.skillId) return;
+  const style = releaseLightStyles[cue.skillId];
+  return style && sample(style, now - cue.flightTrace.tick, reducedMotion);
 }

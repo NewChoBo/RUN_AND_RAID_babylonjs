@@ -13,6 +13,7 @@ import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { createFxHomingSampler } from '#presentation/combat/effect-space.ts';
+import { projectileReleaseLight } from '#presentation/combat/burst-light.ts';
 import {
   arrowVolleyStyle,
   basicProjectileColors,
@@ -76,6 +77,7 @@ export function createFlyingShots(
     basicRounds: Mesh[] = [];
   const lights = createFlightLights(scene, 'orb flight light');
   const arrowWake = createFlightLights(scene, 'Longshot arrow wake');
+  const releaseLights = createFlightLights(scene, 'projectile release light');
   const down = Vector3.Down();
   const direction = new Vector3();
   const basicInks = new Map<HeroKit, StandardMaterial>();
@@ -168,6 +170,17 @@ export function createFlyingShots(
     }
     for (const cue of view.actions) {
       const trace = cue.flightTrace;
+      const release = trace && projectileReleaseLight(cue, now, reducedMotion);
+      if (release)
+        releaseLights.draw(
+          trace.from.x,
+          arrowHeight,
+          trace.from.z,
+          release.width,
+          release.opacity,
+          raidLightMaterial(scene, release.color, release.pattern, release.roughness),
+          release.rotation,
+        );
       if (trace && cue.skill === 3 && heroKit(cue.hero) === 'longshot') {
         const sample = visibleProjectileTrace(trace, now);
         if (sample) {
@@ -313,6 +326,7 @@ export function createFlyingShots(
     }
     lights.end();
     arrowWake.end();
+    releaseLights.end();
     handMist.end();
     for (let i = bodyCount; i < bodies.length; i++) bodies[i]!.setEnabled(false);
     for (let i = arrowCount; i < arrows.length; i++) arrows[i]!.setEnabled(false);

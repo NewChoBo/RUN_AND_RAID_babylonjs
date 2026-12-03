@@ -1,3 +1,4 @@
+import { dashRibbonStyles } from '#content/combat/fx-palette.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import {
   Color3,
@@ -23,48 +24,10 @@ const rushSkill: Partial<Record<HeroId, Skill>> = {
   theresa: 1,
 };
 
-// Cross-sections run from the inner face to the outer edge of a shoulder ribbon.
-// Swift W shows a translucent blue sheet with a fine bright rim. Kaiken E has a
-// short white taper before the sword starts its separate spinning trail.
-const windProfiles = {
-  standard: {
-    curve: 0.33,
-    flare: 0.42,
-    trailTicks: 3,
-    edges: [
-      [0, 0.78, 0.92, 1, 0.8],
-      [0.085, 0.92, 0.97, 1, 0.2],
-    ],
-  },
-  swift: {
-    curve: 0.39,
-    flare: 0.42,
-    trailTicks: 3,
-    edges: [
-      [0, 0.18, 0.48, 0.86, 0],
-      [0.17, 0.13, 0.51, 0.96, 0.28],
-      [0.4, 0.29, 0.68, 1, 0.51],
-      [0.45, 0.84, 0.96, 1, 0.9],
-      [0.5, 0.59, 0.84, 1, 0],
-    ],
-  },
-  kaiken: {
-    curve: 0.08,
-    flare: -0.22,
-    trailTicks: 8,
-    edges: [
-      [0, 0.96, 0.94, 0.91, 0],
-      [0.08, 1, 0.97, 0.94, 0.44],
-      [0.19, 1, 0.99, 0.97, 0.95],
-      [0.225, 1, 0.97, 0.95, 0],
-    ],
-  },
-} as const;
-
-type WindStyle = keyof typeof windProfiles;
+type WindStyle = keyof typeof dashRibbonStyles;
 
 function windGeometry(scene: Scene, style: WindStyle) {
-  const { curve, flare, edges } = windProfiles[style];
+  const { curve, flare, edges } = dashRibbonStyles[style];
   const strip = new VertexData();
   const positions: number[] = [],
     colors: number[] = [],
@@ -133,11 +96,12 @@ export function createRaidDashWind(
         continue;
       const age = dash.elapsed + subtick;
       const style = r.hero === 'swift' || r.hero === 'kaiken' ? r.hero : 'standard';
+      const profile = dashRibbonStyles[style];
       const center = position(r, subtick, false);
-      const tail = position(r, subtick - Math.min(age, windProfiles[style].trailTicks), false);
+      const tail = position(r, subtick - Math.min(age, profile.trailTicks), false);
       const dx = center.x - tail.x,
         dz = center.z - tail.z;
-      const length = Math.min(style === 'kaiken' ? 3.2 : 2, Math.hypot(dx, dz));
+      const length = Math.min(profile.maxLength, Math.hypot(dx, dz));
       if (length < 0.1 || age >= dash.ticks) continue;
       const yaw = Math.atan2(dx, dz);
       const acrossX = Math.cos(yaw),

@@ -12,6 +12,7 @@ export function createFlightLights(scene: Scene, name: string) {
       diameter: number,
       opacity: number,
       material: StandardMaterial,
+      rotation = 0,
     ) {
       let sprite = lights[count];
       if (!sprite) {
@@ -24,6 +25,7 @@ export function createFlightLights(scene: Scene, name: string) {
       sprite.material = material;
       sprite.position.set(x, y, z);
       sprite.scaling.set(diameter, diameter, 1);
+      sprite.rotation.z = rotation;
       sprite.visibility = opacity;
       sprite.setEnabled(true);
     },
