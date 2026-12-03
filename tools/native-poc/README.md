@@ -58,6 +58,8 @@ node tools/native-poc/check-practice.mjs --compare C:\path\to\engine-trace.json
 
 기본 실행은 Node의 격리된 JavaScript 컨텍스트에서 번들을 실행한다. QuickJS 옵션은 별도의 JavaScript 엔진에서도 같은 번들을 검증한다.
 
+`RaidPracticeProbe.runPresentationProbe()`는 같은 번들에서 공용 카메라 기준 이동 방향, 지면 조준, 체력과 보호막 상태를 계산한다. 기본 검사와 QuickJS 옵션에서 브라우저 없이 이 값을 비교한다. 이 호출은 기존 `runPracticeTrace()`의 경기 비교 형식을 그대로 사용할 수 있도록 별도 진입점으로 둔다.
+
 ### Unity 에디터에서 실행
 
 `engines/unity/`에 빈 Unity 프로젝트를 만들고 [PuerTS 3.0.2](https://github.com/Tencent/puerts/releases/tag/Unity_v3.0.2)의 Core와 Quickjs 패키지를 추가한다. [에디터 스크립트](unity/RaidPracticeProbe.cs)를 프로젝트의 `Assets/Editor`에 복사한다. PowerShell에서 `RAID_PROBE_BUNDLE`을 생성된 `practice.js`의 절대 경로로, `RAID_PROBE_TRACE`를 기록할 JSON의 절대 경로로 지정한다.

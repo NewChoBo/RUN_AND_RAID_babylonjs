@@ -102,7 +102,7 @@
       }
     },
     {
-      "files": ["src/game/**/*.ts", "src/shared/**/*.ts"],
+      "files": ["src/game/**/*.ts", "src/presentation/**/*.ts", "src/shared/**/*.ts"],
       "rules": {
         "import/no-nodejs-modules": "error",
         "no-restricted-globals": [
@@ -154,7 +154,7 @@
       }
     },
     {
-      "files": ["src/app/**", "src/features/**", "src/presentation/**", "src/ui/**"],
+      "files": ["src/app/**", "src/features/**", "src/ui/**"],
       "rules": {
         "no-restricted-imports": [
           "error",

@@ -1,5 +1,6 @@
 ﻿import { CanvasTexture, Sprite, SpriteMaterial, SRGBColorSpace } from 'three';
-import { type healthMeter, healthMeterPainter } from '../../../../ui/combat-health-meter.ts';
+import type { CombatVitals } from '../../../../presentation/combat/health-display.ts';
+import { healthMeterPainter } from '../../../../ui/combat-health-meter.ts';
 
 export function createCombatHealthBar(
   document: Document,
@@ -25,7 +26,7 @@ export function createCombatHealthBar(
   );
   return {
     sprite,
-    draw(vitals: ReturnType<typeof healthMeter>, ally: boolean) {
+    draw(vitals: CombatVitals, ally: boolean) {
       sprite.visible = vitals.hp > 0;
       if (sprite.visible && paint(vitals, ally)) texture.needsUpdate = true;
     },

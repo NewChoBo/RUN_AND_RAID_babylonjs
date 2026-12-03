@@ -6,7 +6,8 @@ import {
   type Scene,
   type TransformNode,
 } from '@babylonjs/core';
-import { type healthMeter, healthMeterPainter } from '../../../../ui/combat-health-meter.ts';
+import type { CombatVitals } from '../../../../presentation/combat/health-display.ts';
+import { healthMeterPainter } from '../../../../ui/combat-health-meter.ts';
 import { effectMaterial } from '../effects/effect-material.ts';
 
 export const combatHealthBarSize = { width: 1.48, height: 0.22 };
@@ -39,7 +40,7 @@ export function createCombatHealthBar(
 
   return {
     mesh,
-    draw(vitals: ReturnType<typeof healthMeter>, ally: boolean) {
+    draw(vitals: CombatVitals, ally: boolean) {
       mesh.setEnabled(vitals.hp > 0);
       if (vitals.hp > 0 && paint(vitals, ally)) texture.update();
     },

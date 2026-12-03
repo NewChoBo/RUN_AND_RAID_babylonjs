@@ -20,7 +20,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { slime } from '#game/survivors/slime.ts';
-import { healthMeter } from '../../../../ui/combat-health-meter.ts';
+import { healthMeter } from '../../../../presentation/combat/health-display.ts';
 import { createCombatHealthBar } from '../actors/health-bar.ts';
 import { addSurvivalTerrain } from './terrain.ts';
 import { createAimGuide } from '../combat/aim-guide.ts';
@@ -35,8 +35,11 @@ import {
   survivalSlimeModel,
 } from '#content/survivors/field-assets.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
-import { groundAimInRange } from '../../rendering/ground-aim.ts';
-import { survivalCameraFov, survivalCameraOffset } from '../../rendering/survival-camera.ts';
+import { groundAimInRange } from '../../../../presentation/combat/ground-aim.ts';
+import {
+  survivalCameraFov,
+  survivalCameraOffset,
+} from '../../../../presentation/survivors/survival-camera.ts';
 import {
   CombatHeading,
   CombatMotion,

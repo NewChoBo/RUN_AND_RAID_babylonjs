@@ -1,7 +1,5 @@
 import type { CombatPoint } from '#game/combat/combat-state.ts';
-import type { Vec3 } from '../../../shared/vec3.ts';
-
-export type ScreenPoint = Readonly<{ clientX: number; clientY: number }>;
+import type { Vec3 } from '../../shared/vec3.ts';
 
 export function pointOnAimPlane(
   origin: Vec3,

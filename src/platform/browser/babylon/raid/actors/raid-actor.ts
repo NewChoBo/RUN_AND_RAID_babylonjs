@@ -1,4 +1,4 @@
-import { healthMeter } from '../../../../../ui/combat-health-meter.ts';
+import { healthMeter } from '../../../../../presentation/combat/health-display.ts';
 import { combatHealthBarSize, createCombatHealthBar } from '../../actors/combat-health-bar.ts';
 import { createHeroAttachments } from '../../actors/hero-attachments.ts';
 import { createSwordAfterimage } from '../../effects/sword-afterimage.ts';

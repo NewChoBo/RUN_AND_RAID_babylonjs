@@ -37,7 +37,7 @@ import {
 import { createHeroAttachments } from '../actors/hero-attachments.ts';
 import { createSwordAfterimage } from '../effects/sword-afterimage.ts';
 import { createCombatProtection } from '../effects/barrier.ts';
-import { healthMeter } from '../../../../ui/combat-health-meter.ts';
+import { healthMeter } from '../../../../presentation/combat/health-display.ts';
 import { createCombatHealthBar } from '../actors/combat-health-bar.ts';
 import { HERO_RIG_SCALE, HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
 import { equipFallbackHero } from '../actors/hero-equipment.ts';
@@ -49,8 +49,11 @@ import { createBattleGraphics } from '../rendering/battle-graphics.ts';
 import { createContactShadow } from '../rendering/contact-shadow.ts';
 import { createViewportProjection } from '../rendering/viewport-projection.ts';
 import { createSlimeView } from './slime-view.ts';
-import { survivalCameraFov, survivalCameraOffset } from '../../rendering/survival-camera.ts';
-import type { ScreenPoint } from '../../rendering/ground-aim.ts';
+import {
+  survivalCameraFov,
+  survivalCameraOffset,
+} from '../../../../presentation/survivors/survival-camera.ts';
+import type { ScreenPoint } from '../../rendering/screen-point.ts';
 import type { SurvivalView, SurvivalViewSource } from '../../rendering/survival-view.ts';
 
 const cameraOffset = new Vector3(

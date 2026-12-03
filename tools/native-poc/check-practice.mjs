@@ -8,7 +8,7 @@ import { fileURLToPath, URL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { runInNewContext } from 'node:vm';
 import { build } from 'vite';
-import { runPracticeTrace } from './practice-trace.ts';
+import { runPracticeTrace, runPresentationProbe } from './practice-trace.ts';
 
 const { values } = parseArgs({
   options: { quickjs: { type: 'string' }, compare: { type: 'string' } },
@@ -52,6 +52,18 @@ assert.ok(
 assert.ok(reference.longshot.some(({ height }) => height > 0));
 assert.ok(reference.longshot.at(-1).height === 0);
 writeFileSync(referenceFile, JSON.stringify(reference, null, 2));
+const expectedPresentation = await runPresentationProbe();
+assert.deepEqual(expectedPresentation.aim, { point: { x: 1, z: 4 }, limited: false });
+assert.ok(expectedPresentation.vitals.hp > 0);
+
+function comparePresentation(trace, runtime) {
+  const { direction, ...presentation } = JSON.parse(trace);
+  const { direction: expectedDirection, ...expected } = expectedPresentation;
+  assert.deepEqual(presentation, expected, runtime);
+  assert.ok(Math.abs(direction.x - expectedDirection.x) <= 1e-8, `${runtime} direction X`);
+  assert.ok(Math.abs(direction.z - expectedDirection.z) <= 1e-8, `${runtime} direction Z`);
+  console.log(`${runtime}: presentation input, aim and vitals matched`);
+}
 
 function compare(trace, runtime) {
   const actual = JSON.parse(trace.replace(/^\uFEFF/, ''));
@@ -85,6 +97,10 @@ compare(
   await runInNewContext(`${bundle}\nRaidPracticeProbe.runPracticeTrace().then(JSON.stringify)`),
   'Node VM',
 );
+comparePresentation(
+  await runInNewContext(`${bundle}\nRaidPracticeProbe.runPresentationProbe().then(JSON.stringify)`),
+  'Node VM',
+);
 
 if (quickJsPrefix) {
   const require = createRequire(resolve(quickJsPrefix, 'package.json'));
@@ -96,8 +112,11 @@ if (quickJsPrefix) {
     context
       .unwrapResult(
         context.evalCode(`
-      RaidPracticeProbe.runPracticeTrace().then(
-        value => { globalThis.trace = JSON.stringify(value); },
+      Promise.all([RaidPracticeProbe.runPracticeTrace(), RaidPracticeProbe.runPresentationProbe()]).then(
+        ([trace, presentation]) => {
+          globalThis.trace = JSON.stringify(trace);
+          globalThis.presentation = JSON.stringify(presentation);
+        },
         error => { globalThis.failure = String(error.stack || error); },
       );
       void 0;
@@ -109,6 +128,10 @@ if (quickJsPrefix) {
     assert.equal(failure, undefined);
     const trace = context.getProp(context.global, 'trace').consume(context.getString.bind(context));
     compare(trace, 'QuickJS');
+    const presentation = context
+      .getProp(context.global, 'presentation')
+      .consume(context.getString.bind(context));
+    comparePresentation(presentation, 'QuickJS');
   } finally {
     context.dispose();
   }

@@ -6,7 +6,7 @@ import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { RaidRunner, RaidView } from '#game/raid/raid-view.ts';
 import { element } from '../../../ui/elements.ts';
 import { setSkillIcon } from '../../combat/skill-icon.ts';
-import { healthMeter } from '../../../ui/combat-health-meter.ts';
+import { healthMeter } from '../../../presentation/combat/health-display.ts';
 import './raid-runner-status.css';
 
 const seconds = (ticks: number) =>

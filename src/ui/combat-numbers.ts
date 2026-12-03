@@ -1,17 +1,6 @@
 import type { HealthChange } from '#game/combat/combat-state.ts';
+import { combatNumberAge, combatNumberStyle } from '../presentation/combat/health-display.ts';
 import { uiIcon } from './icons.ts';
-
-function numberDamageType({ visual, school }: HealthChange) {
-  switch (visual) {
-    case 'fire':
-    case 'ice':
-    case 'poison':
-    case 'lightning':
-      return visual;
-    default:
-      return school ?? (visual === 'magic' ? 'magic' : 'physical');
-  }
-}
 
 /** Each label lives for one simulation second, including when several ticks are replayed per frame. */
 export function createCombatNumbers(parent: HTMLElement) {
@@ -34,8 +23,7 @@ export function createCombatNumbers(parent: HTMLElement) {
       labels.clear();
     }
     for (const [change, label] of labels) {
-      if (changes.includes(change) && tick < (change.displayTick ?? change.tick) + tickRate)
-        continue;
+      if (changes.includes(change) && combatNumberAge(change, tick, tickRate) < 1) continue;
       label.remove();
       labels.delete(change);
     }
@@ -44,8 +32,7 @@ export function createCombatNumbers(parent: HTMLElement) {
     for (let i = changes.length - 1; i >= 0; i--) {
       const change = changes[i]!;
       if (!change.amount) continue;
-      const displayTick = change.displayTick ?? change.tick;
-      const age = (tick - displayTick) / tickRate;
+      const age = combatNumberAge(change, tick, tickRate);
       if (age < 0 || age >= 1) continue;
       if (change.from !== slot && change.target !== slot) continue;
       const anchor = project(change);
@@ -56,12 +43,13 @@ export function createCombatNumbers(parent: HTMLElement) {
       }
       if (!label) {
         label = document.createElement('span');
-        const kind = change.amount > 0 ? 'heal' : change.target === slot ? 'taken' : 'dealt';
+        const style = combatNumberStyle(change, slot);
+        const { kind } = style;
         label.className = kind;
         if (kind === 'heal') {
           label.textContent = '+' + change.amount;
         } else {
-          const damage = numberDamageType(change);
+          const { damage } = style;
           label.dataset.damage = damage;
           label.append(uiIcon(damage === 'physical' ? 'kill' : `damage-${damage}`));
           if (kind === 'taken') {

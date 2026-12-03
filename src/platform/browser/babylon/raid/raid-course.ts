@@ -46,7 +46,7 @@ import {
 } from '#game/raid/raid-match.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import type { RaidCourse } from '../../rendering/raid-course.ts';
-import { pointOnAimPlane } from '../../rendering/ground-aim.ts';
+import { pointOnAimPlane } from '../../../../presentation/combat/ground-aim.ts';
 
 /** The lobby can be used before a renderer or animation loop exists. */
 export async function openRaidCourse(

@@ -1,5 +1,5 @@
 import { Raycaster, Vector2, Vector3, type Camera } from 'three';
-import type { ScreenPoint } from '../rendering/ground-aim.ts';
+import type { ScreenPoint } from '../rendering/screen-point.ts';
 import type { Vec3 } from '../../../shared/vec3.ts';
 
 // Keep up and forward unchanged when reflecting the game's left-handed space into Three.

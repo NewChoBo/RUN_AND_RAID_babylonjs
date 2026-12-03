@@ -5,5 +5,10 @@
     "types": [],
     "skipLibCheck": false
   },
-  "include": ["src/game/**/*.ts", "tests/unit/**/*.type-test.ts"]
+  "include": [
+    "src/game/**/*.ts",
+    "src/presentation/**/*.ts",
+    "src/shared/**/*.ts",
+    "tests/unit/**/*.type-test.ts"
+  ]
 }

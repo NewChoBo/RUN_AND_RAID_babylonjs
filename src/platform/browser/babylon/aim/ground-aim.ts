@@ -1,6 +1,6 @@
 import { Matrix, Ray, Vector3, Viewport, type Camera } from '@babylonjs/core';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
-import { groundAimInRange } from '../../rendering/ground-aim.ts';
+import { groundAimInRange } from '../../../../presentation/combat/ground-aim.ts';
 
 /** Map a CSS cursor to the cast disc on the ground, regardless of render resolution. */
 export function pickGroundAim(

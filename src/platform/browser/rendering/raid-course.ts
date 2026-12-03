@@ -7,7 +7,7 @@ import type {
   RaidView,
 } from '#game/raid/raid-view.ts';
 import type { BattleRenderer } from '../device/battle-settings.ts';
-import type { ScreenPoint } from './ground-aim.ts';
+import type { ScreenPoint } from './screen-point.ts';
 import type { Vec3 } from '../../../shared/vec3.ts';
 export interface RaidCourse {
   render(

@@ -22,7 +22,7 @@ import {
   combatPoseFacing,
 } from '../../../../presentation/actors/combat-motion.ts';
 import { raidGaitCycle, raidGaitMovement } from '../../../../presentation/raid/raid-gait.ts';
-import { healthMeter } from '../../../../ui/combat-health-meter.ts';
+import { healthMeter } from '../../../../presentation/combat/health-display.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
 import { createCombatHealthBar } from '../actors/health-bar.ts';
 import { loadActorModel } from '../actors/actor-model.ts';

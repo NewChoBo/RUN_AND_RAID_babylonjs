@@ -10,7 +10,7 @@ import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { PracticeEncounter, PracticeSession } from '#game/survivors/practice-session.ts';
 
-import type { ScreenPoint } from './ground-aim.ts';
+import type { ScreenPoint } from './screen-point.ts';
 
 export interface SurvivalViewSource extends Pick<PracticeSession, 'playerSlot'> {
   readonly hero: HeroId;

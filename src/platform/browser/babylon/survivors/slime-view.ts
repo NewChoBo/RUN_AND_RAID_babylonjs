@@ -11,7 +11,7 @@ import type { SurvivalViewSource } from '../../rendering/survival-view.ts';
 import { slime } from '#game/survivors/slime.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
-import { healthMeter } from '../../../../ui/combat-health-meter.ts';
+import { healthMeter } from '../../../../presentation/combat/health-display.ts';
 import { createCombatHealthBar } from '../actors/combat-health-bar.ts';
 import { slimeMotion } from '../../../../presentation/actors/slime-motion.ts';
 

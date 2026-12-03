@@ -4,8 +4,20 @@ import type {
   PracticeEncounter,
   PracticeSession,
 } from '../../src/game/survivors/practice-session.ts';
+import { groundAimInRange } from '../../src/presentation/combat/ground-aim.ts';
+import { healthMeter } from '../../src/presentation/combat/health-display.ts';
+import { survivalFieldDirection } from '../../src/presentation/survivors/survival-camera.ts';
 
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
+
+export async function runPresentationProbe() {
+  const practice = await createHeroPractice('hammer', 'slime');
+  return {
+    direction: survivalFieldDirection(0, 1),
+    aim: groundAimInRange({ x: 1, y: 4, z: 0 }, { x: 0, y: -1, z: 1 }, { x: 0, z: 0 }, 10),
+    vitals: healthMeter(practice.match.runners[practice.playerSlot]!, practice.tick),
+  };
+}
 
 export async function openPracticeSession(
   hero: HeroId,
