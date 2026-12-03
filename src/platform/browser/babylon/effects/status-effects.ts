@@ -18,6 +18,8 @@ import { t } from '#content/locales/locale.ts';
 import type { TranslationKey } from '#content/locales/resources.ts';
 import { createRaidStatusLabels } from './status-labels.ts';
 import { createRaidStatusGround } from './status-ground.ts';
+import { raidLightMaterial } from './light-sprite.ts';
+import { phaseAura } from '#presentation/combat/status-aura.ts';
 
 type Point = [number, number, number];
 export type RaidGlyphStroke = readonly (readonly [number, number])[];
@@ -134,6 +136,7 @@ type StatusPool = {
   cues: Partial<Record<Status, Mesh>>;
   ground?: ReturnType<typeof createRaidStatusGround>;
   labels?: ReturnType<typeof createRaidStatusLabels>;
+  phase?: Mesh;
 };
 
 function silenceStatusMaterial(scene: Scene) {
@@ -286,10 +289,28 @@ export function createRaidStatusEffects(scene: Scene) {
         for (const kind of statuses) pool.cues[kind]?.setEnabled(false);
         pool.ground?.hide();
         pool.labels?.hide();
+        pool.phase?.setEnabled(false);
         continue;
       }
       const active = pawnConditions(view, r);
       const point = positions[slot]!;
+      const aura = phaseAura(r, now, reducedMotion);
+      if (aura) {
+        if (!pool.phase) {
+          pool.phase = MeshBuilder.CreateGround(
+            'runner phase aura',
+            { width: 1, height: 1 },
+            scene,
+          );
+          pool.phase.isPickable = false;
+          pool.phase.material = raidLightMaterial(scene, aura.color, aura.pattern, aura.roughness);
+        }
+        pool.phase.position.set(point.x, 0.045, point.z);
+        pool.phase.scaling.set(aura.diameter, 1, aura.diameter);
+        pool.phase.rotation.y = aura.rotation;
+        pool.phase.visibility = aura.opacity;
+        pool.phase.setEnabled(true);
+      } else pool.phase?.setEnabled(false);
       const harmful = statusStyles.filter(([kind]) => active[kind]);
       if (harmful.length) {
         const ground = (pool.ground ??= createRaidStatusGround(scene));

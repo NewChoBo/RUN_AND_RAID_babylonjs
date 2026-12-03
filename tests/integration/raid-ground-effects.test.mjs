@@ -25,6 +25,51 @@ import { createArrowRain } from '../../src/platform/browser/babylon/effects/arro
 const createRaidEffects = (scene, hasBladeTrail) =>
   createCombatEffects(scene, { ...raidEffectSpace, hasBladeTrail });
 
+test('Abyss E follows the phased runner and ends with the active phase', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const match = new RaidMatch(['abyss', 'hammer', 'flare', 'longshot']);
+  for (const r of match.runners) r.basic = 999;
+  assert.ok(match.cast(0, 2));
+  const expires = match.runners[0].heroView.phasedUntil;
+  const positions = [{ x: 2, z: -5 }, ...match.runners.slice(1)];
+  draw(match, 0, [], 0, false, match.tick, positions);
+  const aura = scene.getMeshByName('runner phase aura');
+  assert.ok(aura?.isEnabled());
+  assert.deepEqual([aura.position.x, aura.position.z], [2, -5]);
+  assert.ok(!scene.meshes.some((m) => m.name === 'raid impact rim' && m.isEnabled()));
+  while (match.tick < expires - 1) match.step();
+  positions[0] = { x: -2, z: -8 };
+  draw(match, 0, [], 0, true, match.tick, positions);
+  assert.ok(aura.isEnabled());
+  assert.deepEqual([aura.position.x, aura.position.z], [-2, -8]);
+  assert.equal(aura.rotation.y, 0);
+  match.step();
+  draw(match, 0);
+  assert.ok(!aura.isEnabled());
+});
+
+test('Abyss W uses a subdued field rim without moving the damage boundary', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const match = new RaidMatch(['abyss', 'hammer', 'flare', 'longshot']);
+  Object.assign(match.runners[0], { x: 0, z: -20 });
+  assert.ok(match.cast(0, 1, { x: 0, z: -16 }));
+  draw(match, 0);
+  const rim = scene.getMeshByName('raid impact rim');
+  const ground = scene.getMeshByName('raid field light');
+  assert.ok(rim.isEnabled() && ground.isEnabled());
+  assert.equal(rim.scaling.x, 6);
+  assert.equal(rim.visibility, 0.29);
+  assert.equal(ground.material.emissiveColor.toHexString(), '#58417A');
+  assert.ok(ground.scaling.x <= 2 * rim.scaling.x);
+  assert.equal(rim.position.z, ground.position.z);
+});
+
 test('Abyss Q bursts at first damage and leaves other magic contacts using their own effects', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());

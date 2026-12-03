@@ -156,3 +156,27 @@ export const arrowVolleyStyle = {
 export const basicProjectileColors: Partial<Record<HeroKit, string>> = {
   jade: '#b9e9ff',
 };
+
+export const fieldLightStyles: Partial<
+  Record<SkillId, LightStyle & { widthInRadii: number; rimOpacity: number }>
+> = {
+  'abyss:w': {
+    color: '#58417a',
+    opacity: 0.53,
+    pattern: 'mist',
+    roughness: 0.25,
+    widthInRadii: 1.88,
+    rimOpacity: 0.29,
+  },
+};
+
+export const phaseAuraStyle = {
+  color: '#38244f',
+  pattern: 'mist',
+  roughness: 0.5,
+  opacity: 0.83,
+  diameter: 3.1,
+  rotationPerTick: 0.075,
+} as const;
+
+export const phaseAuraSkillIds = new Set<SkillId>(['abyss:e', 'dwight:e']);

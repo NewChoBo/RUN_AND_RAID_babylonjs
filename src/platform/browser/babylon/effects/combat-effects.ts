@@ -55,6 +55,7 @@ import {
 } from '#presentation/combat/effect-space.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { attackColors } from '#content/combat/effect-colors.ts';
+import { fieldLightStyles, phaseAuraSkillIds } from '#content/combat/fx-palette.ts';
 import { createRaidHitEffects } from './hit-effects.ts';
 
 const tau = Math.PI * 2;
@@ -307,7 +308,13 @@ export function createCombatEffects(
         return;
       }
       const groundPulse = groundPulseLight(frame, reducedMotion);
-      const { sigil, light } = paint(heroKit(hero), cue.visual, groundPulse?.impactColor);
+      const fieldStyle =
+        cue.attackKind === 'field' && cue.skillId ? fieldLightStyles[cue.skillId] : undefined;
+      const { sigil, light } = paint(
+        heroKit(hero),
+        cue.visual,
+        groundPulse?.impactColor ?? fieldStyle?.color,
+      );
       const area = kind === 'field' || kind === 'leap' || kind === 'pulse';
       const healing = kind === 'ward';
       const direct = skill === 'basic' || cue.attackKind === 'direct';
@@ -346,7 +353,10 @@ export function createCombatEffects(
         groundPulse ||
         (!reducedMotion &&
           cue.attackKind === 'field' &&
-          (cue.visual === 'fire' || cue.visual === 'poison' || cue.visual === 'magic'))
+          (fieldStyle ||
+            cue.visual === 'fire' ||
+            cue.visual === 'poison' ||
+            cue.visual === 'magic'))
       ) {
         if (!groundLight) {
           groundLight = MeshBuilder.CreateGround(
@@ -360,21 +370,23 @@ export function createCombatEffects(
         const swell = cue.fieldPulse ? (1 + Math.cos((tau * age) / cue.fieldPulse)) / 2 : 1 - t;
         groundLight.material = raidLightMaterial(
           scene,
-          groundPulse?.color ?? attackColors[cue.visual],
-          groundPulse?.pattern ?? (haze ? 'haze' : 'halo'),
-          groundPulse?.roughness,
+          groundPulse?.color ?? fieldStyle?.color ?? attackColors[cue.visual],
+          groundPulse?.pattern ?? fieldStyle?.pattern ?? (haze ? 'haze' : 'halo'),
+          groundPulse?.roughness ?? fieldStyle?.roughness,
         );
         groundLight.position.set(to.x, 0.065, to.z);
         groundLight.rotation.y = haze && !groundPulse ? 0.28 * Math.sin(age * 0.12 + cue.slot) : 0;
-        const diameter = groundPulse?.diameter ?? radius * (1.4 + 0.35 * swell);
+        const diameter =
+          groundPulse?.diameter ?? radius * (fieldStyle?.widthInRadii ?? 1.4 + 0.35 * swell);
         groundLight.scaling.set(diameter, 1, diameter);
-        groundLight.visibility = groundPulse?.opacity ?? (0.18 + 0.18 * swell) * fade;
+        groundLight.visibility =
+          groundPulse?.opacity ?? (fieldStyle?.opacity ?? 0.18 + 0.18 * swell) * fade;
         groundLight.setEnabled(true);
       } else groundLight?.setEnabled(false);
       stamp.setEnabled(halfAngle === undefined && (area || skill === 3));
       stamp.material = flare.material = sigil;
       flare.visibility = 1;
-      ring.visibility = footprintRadius ? 0.65 * fade : 1;
+      ring.visibility = footprintRadius ? (fieldStyle?.rimOpacity ?? 0.65) * fade : 1;
       stamp.position.set(to.x, 0.08, to.z);
       stamp.rotation.y = art.particles === 'vortex' ? angle : cue.slot * 0.7;
       stamp.scaling.setAll(2 * ringSize * fade);
@@ -555,6 +567,7 @@ export function createCombatEffects(
           finisher &&
           (!runner.heroView.rootedTicks || (runner.stunned && !runner.jumping && !runner.leap))
         ) &&
+        !(cue.skillId && phaseAuraSkillIds.has(cue.skillId)) &&
         cue.fx !== 'custom' &&
         !(cue.fx === 'trackingDagger' && cue.hero === 'swift') &&
         !(cue.fx === 'hammerThrow' && !cue.motionImpact) &&
