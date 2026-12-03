@@ -7,7 +7,13 @@ import {
 } from '@babylonjs/core';
 import { characterAnimationId } from '#content/characters/catalogs/character-assets.ts';
 import { heroLegNode } from '#presentation/actors/hero-rig.ts';
-import type { MotionFrame } from '#presentation/actors/combat-motion.ts';
+import {
+  GaitPlayback,
+  selectMotionPlayback,
+  type MotionFrame,
+  type MotionGait,
+  type MotionPlayback,
+} from '#presentation/actors/combat-motion.ts';
 
 type Track = { key: string } & (
   | {
@@ -38,10 +44,7 @@ export class ModelMotion {
   private playing?: Clip;
   private blendTime = 0;
   private blendLowerBody = true;
-  private lastGait?: Clip;
-  private gaitTime = 0;
-  private gaitPhase = 0;
-  private gaitLayered = false;
+  private readonly gaitPlayback = new GaitPlayback<Clip>();
 
   constructor(groups: readonly AnimationGroup[], names: readonly string[], locomotion = 'run') {
     for (const name of new Set(names.map(characterAnimationId))) {
@@ -123,8 +126,7 @@ export class ModelMotion {
   }
 
   plantFeet() {
-    this.lastGait = undefined;
-    this.gaitLayered = false;
+    this.gaitPlayback.reset();
     const idle = this.clips.get('idle');
     for (const track of this.playing?.lowerBody ?? []) {
       const standing = idle?.channels.get(track.key);
@@ -138,29 +140,27 @@ export class ModelMotion {
     const clip = this.clips.get(name) ?? this.clips.get('run');
     if (!clip) return;
     const cycle = cycleSeconds ?? clip.seconds;
-    // Keep the supporting foot in phase when braking changes the cycle or the take.
-    this.gaitPhase =
-      this.lastGait &&
-      (this.playing === this.lastGait || this.gaitLayered || legsOnly) &&
-      seconds >= this.gaitTime
-        ? (this.gaitPhase + (seconds - this.gaitTime) / cycle) % 1
-        : (seconds % cycle) / cycle;
-    const wasLayered = this.gaitLayered;
-    this.gaitTime = seconds;
-    this.lastGait = clip;
-    this.gaitLayered = legsOnly;
+    const wasLayered = this.gaitPlayback.layered;
+    const phase = this.gaitPlayback.advance(clip, seconds, cycle, this.playing, legsOnly);
     if (!legsOnly) {
-      this.sample(clip, this.gaitPhase, dt, true, wasLayered);
+      this.sample(clip, phase, dt, true, wasLayered);
       return;
     }
     // Keep the authored attack on the torso and weapon while the legs keep their stride.
-    const frame = frameAt(clip, this.gaitPhase);
+    const frame = frameAt(clip, phase);
     for (const track of clip.lowerBody) track.value.copyFrom(track.animation.evaluate(frame));
   }
 
   seek(name: string, fraction: number, dt: number, blend = true) {
     const clip = this.clips.get(name);
     if (clip) this.sample(clip, Math.min(1, Math.max(0, fraction)), dt, blend);
+  }
+
+  play({ pose, gait, plantFeet }: MotionPlayback, dt: number) {
+    if (pose?.loop) this.loop(pose.clip, pose.seconds, dt);
+    else if (pose) this.once(pose.clip, pose.seconds, dt);
+    if (gait) this.gait(gait.clip, gait.seconds, dt, gait.cycleSeconds, !!pose);
+    else if (plantFeet) this.plantFeet();
   }
 
   private sample(clip: Clip, fraction: number, dt: number, blend = true, keepStride = false) {
@@ -198,13 +198,9 @@ export function sampleCombatPose(
   motion: ModelMotion,
   frame: MotionFrame,
   dt: number,
-  gait?: { clip: string; seconds: number; cycleSeconds?: number },
+  gait?: MotionGait,
 ) {
-  const { pose } = frame;
-  if (pose?.loop) motion.loop(pose.clip, pose.seconds, dt);
-  else if (pose) motion.once(pose.clip, pose.seconds, dt);
-  if (gait && (!pose || frame.stride)) {
-    motion.gait(gait.clip, gait.seconds, dt, gait.cycleSeconds, !!pose);
-  } else if (pose && frame.stride) motion.plantFeet();
-  return !!(pose || gait);
+  const playback = selectMotionPlayback(frame, gait);
+  if (playback) motion.play(playback, dt);
+  return Boolean(playback);
 }

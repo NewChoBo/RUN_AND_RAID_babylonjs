@@ -1,9 +1,8 @@
-import { healthMeter } from '#presentation/combat/health-display.ts';
 import { combatHealthBarSize, createCombatHealthBar } from '../../actors/combat-health-bar.ts';
 import { createHeroAttachments } from '../../actors/hero-attachments.ts';
 import { createSwordAfterimage } from '../../effects/sword-afterimage.ts';
 import { heroKit } from '#game/raid/heroes/hero-id.ts';
-import { RAID_FALLBACK_DEATH_SECONDS, RAID_TEAM_RING_DIAMETER } from './hero-appearance.ts';
+import { RAID_TEAM_RING_DIAMETER } from './hero-appearance.ts';
 import {
   HERO_MODEL_SCALE,
   HERO_RIG_SCALE,
@@ -26,24 +25,20 @@ import {
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { raidMaterial } from '../effects/raid-material.ts';
 import { createCombatProtection, raidBarrierDiameter } from '../../effects/barrier.ts';
-import { ModelMotion, sampleCombatPose } from '../../actors/model-motion.ts';
+import { ModelMotion } from '../../actors/model-motion.ts';
 import {
-  CombatHeading,
-  CombatMotion,
-  combatPoseFacing,
-} from '#presentation/actors/combat-motion.ts';
-import { raidActiveAction, raidMovementFacing } from '#game/raid/movement/raid-facing.ts';
-import { raidBrakeAfter, raidCorpsePose } from '#game/raid/movement/runner-motion.ts';
+  createRaidRunnerMotion,
+  raidRunnerBody,
+} from '#presentation/raid/raid-runner-presentation.ts';
 import { createRaidJetFuel } from './raid-jet-fuel.ts';
-import { raidGaitCycle, raidGaitMovement } from '#presentation/raid/raid-gait.ts';
 import {
-  raidRunnerHeight,
   type RaidAction,
   type RaidHero,
   type RaidPoint,
   type RaidRunner,
   type RaidTarget,
 } from '#game/raid/raid-match.ts';
+import type { Team } from '#game/raid/raid-view.ts';
 
 const clips = ['pulse', 'bolt', 'field', 'fury'] as const;
 
@@ -78,13 +73,10 @@ async function loadModel(scene: Scene, hero: RaidHero, rig: TransformNode, outfi
     root.parent = rig;
     if (!source.authored) equipFallbackHero(model, hero, rig, raidMaterial);
     for (const mesh of rig.getChildMeshes()) mesh.isPickable = false;
-    // Rildin's default run repeats in about 0.70 s in match footage (see ORIGINAL-ROSTER).
-    const runCycle =
-      hero === 'rildin' && (!outfit || outfit === 'rildin/default') ? 0.7 : undefined;
     const left = model.transformNodes.find((node) => node.name === 'Bip001 L UpperArm');
     const right = model.transformNodes.find((node) => node.name === 'Bip001 R UpperArm');
     const dashShoulders = left && right ? { left, right } : undefined;
-    return { model, motion, modelSize, runCycle, dashShoulders };
+    return { model, motion, modelSize, dashShoulders };
   } catch (error) {
     model.dispose();
     throw error;
@@ -121,10 +113,24 @@ export function createRaidActor(
   placeholder.isPickable = false;
   hit.visibility = 0;
   let motion: ModelMotion | undefined;
-  let settledDeath: ModelMotion | undefined;
-  let endingLeap: { clip: string; start: number } | undefined;
-  let combatMotion = new CombatMotion(hero);
-  let heading = new CombatHeading();
+  const playback = createRaidRunnerMotion(hero, {
+    yaw: () => rig.rotation.y,
+    face: (yaw) => {
+      rig.rotation.y = yaw;
+    },
+    idle(seconds, blendSeconds) {
+      if (blendSeconds !== undefined && motion!.has('idle'))
+        motion!.loop('idle', seconds, blendSeconds);
+      else motion!.idle(seconds);
+    },
+    death(seconds, dt, settled) {
+      if (settled) motion!.seek('death', 1, 0, false);
+      else motion!.once('death', seconds, dt);
+    },
+    combat(take, dt) {
+      motion!.play(take, dt);
+    },
+  });
   let bladeTrail: ReturnType<typeof createSwordAfterimage>;
   let current: Awaited<ReturnType<typeof loadModel>> | undefined;
   let requested: string | undefined;
@@ -140,8 +146,7 @@ export function createRaidActor(
     current?.model.dispose();
     current = undefined;
     motion = undefined;
-    endingLeap = undefined;
-    combatMotion = new CombatMotion(hero);
+    playback.resetPlayback();
     placeholder.setEnabled(true);
     hit.scaling.setAll(1);
     hit.position.y = capsuleHeight / 2;
@@ -212,10 +217,7 @@ export function createRaidActor(
     sunShadows.setShadowMeshes(root);
     bladeTrail?.hide();
     attachments?.hide();
-    settledDeath = undefined;
-    endingLeap = undefined;
-    combatMotion = new CombatMotion(hero);
-    heading = new CombatHeading();
+    playback.reset();
     root.setEnabled(false);
     shadow.hide();
     ring.setEnabled(false);
@@ -228,126 +230,67 @@ export function createRaidActor(
     tick: number,
     subtick: number,
     dt: number,
-    localTeam: number,
+    localTeam: Team,
     targetPoint: (target: RaidTarget) => RaidPoint | undefined,
     waitingSeconds?: number,
     aimFacing?: number,
     endingSeconds?: number,
     localRing?: StandardMaterial,
   ) {
-    const now = tick + subtick;
-    const corpse = raidCorpsePose(r, endingSeconds === undefined ? subtick : 0);
-    // On the stopped road the final tile stays fixed while the death take settles.
-    if (corpse && endingSeconds !== undefined) corpse.seconds += endingSeconds;
-    if (!corpse) settledDeath = undefined;
-    const concealed = r.team !== localTeam && (r.heroView.concealedUntil ?? 0) > tick;
-    root.setEnabled(!concealed);
-    hit.setEnabled(!r.respawn && !concealed);
-    placeholder.material = r.team === localTeam ? blue : red;
-    ring.material = localRing ?? placeholder.material;
-    ring.setEnabled((!!localRing || !r.respawn) && !concealed);
-    sunShadows.setShadowMeshes(
-      root,
-      concealed ? undefined : (current?.model.meshes ?? loadingCasters),
-    );
-    if (!root.isEnabled()) {
+    const state = raidRunnerBody(r, position, tick, subtick, localTeam, endingSeconds, motion);
+    root.setEnabled(!!state);
+    hit.setEnabled(!!state && !r.respawn);
+    sunShadows.setShadowMeshes(root, state ? (current?.model.meshes ?? loadingCasters) : undefined);
+    if (!state) {
+      ring.setEnabled(false);
       attachments?.hide();
       bladeTrail?.hide();
       return;
     }
-    const vitals = healthMeter(r, tick);
+    const {
+      ally,
+      position: { x, y, z },
+      pitch,
+      corpseSeconds,
+      vitals,
+    } = state;
+    placeholder.material = ally ? blue : red;
+    ring.material = localRing ?? placeholder.material;
+    ring.setEnabled(!!localRing || !r.respawn);
     jetFuel?.draw(vitals.hp > 0 ? r.jetFuel : undefined);
-    protection.draw(vitals, !corpse);
-    const { x, z } = corpse ?? position;
-    const elevation = corpse ? 0 : raidRunnerHeight(r, subtick);
-    root.position.set(x, elevation, z);
+    protection.draw(vitals, corpseSeconds === undefined);
+    root.position.set(x, y, z);
     ring.position.set(x, 0.055, z);
+    const now = tick + subtick;
     attachments?.draw(r, now, { x, z }, ring.isEnabled());
-    shadow.draw(x, 0.032, z, !concealed);
-    healthBar.draw(vitals, r.team === localTeam);
-    // Archive models without a death take and the loading capsule tip onto the road.
-    body.rotation.x =
-      corpse && !motion?.has('death')
-        ? (-Math.PI / 2) * Math.min(1, corpse.seconds / RAID_FALLBACK_DEATH_SECONDS)
-        : 0;
+    shadow.draw(x, 0.032, z, true);
+    healthBar.draw(vitals, ally);
+    body.rotation.x = pitch;
     rig.rotation.z = r.stunned ? 0 : 0.26 * Math.min(1, r.staggered / 4);
     if (!current) return;
-    if (waitingSeconds !== undefined) {
-      bladeTrail?.hide();
-      endingLeap = undefined;
-      rig.rotation.y = 0;
-      motion?.idle(waitingSeconds);
-      return;
-    }
-    if (corpse) {
-      bladeTrail?.hide();
-      if (motion && corpse.seconds < motion.duration('death')) {
-        settledDeath = undefined;
-        motion.once('death', corpse.seconds, dt);
-      } else if (motion && motion !== settledDeath) {
-        // Keep the last pose on its road tile without sampling every bone until respawn.
-        motion.seek('death', 1, 0, false);
-        settledDeath = motion;
-      }
-      return;
-    }
-    if (r.staggered && !r.stunned && !r.leap && !r.jumping) {
-      bladeTrail?.hide();
-      motion?.idle(0);
-      return;
-    }
-    if (r.leap && motion)
-      endingLeap = {
-        clip: combatMotion.skillClip(motion, r.leap.skill),
-        start: tick - r.leap.elapsed,
-      };
-    else if (endingSeconds === undefined) endingLeap = undefined;
-    const frame = combatMotion.resolve(motion, r, actions, {
+    const animation = playback.draw({
+      runner: r,
+      point: position,
+      actions,
       tick,
       subtick,
-      settlingLeap: endingSeconds === undefined ? undefined : endingLeap,
-    });
-    const { groundedStun } = frame;
-    const actionFacing = combatPoseFacing(
-      r,
-      frame,
-      position,
+      dt,
       targetPoint,
-      raidActiveAction(actions, r.slot, now),
-    );
-    const front = heading.update(r, tick, raidMovementFacing(r), actionFacing);
-    const facing = actionFacing ?? (groundedStun ? undefined : aimFacing);
-    if (facing !== undefined) rig.rotation.y = facing;
-    else {
-      const turn = front - rig.rotation.y;
-      rig.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 20));
-    }
-    function runningPose(model: ModelMotion) {
-      if (!raidGaitMovement(r, !!frame.pose)) return;
-      const brake = raidBrakeAfter(r, subtick);
-      const run = combatMotion.stanceClip(model, r, 'run', 'run');
-      const walk = r.slowed > 0 || brake >= 0.5;
-      const clip = walk && run === 'run' && model.has('walk') ? 'walk' : run;
-      const runSeconds = (run === 'run' ? current?.runCycle : undefined) ?? model.duration(run);
-      const takeSeconds = clip === run ? runSeconds : model.duration(clip);
-      return {
-        clip,
-        seconds: now / r.tickRate + r.slot * 0.13,
-        cycleSeconds: raidGaitCycle(runSeconds, takeSeconds, brake, r.side),
-      };
-    }
-    if (motion) {
-      const gait =
-        endingSeconds === undefined && !groundedStun && (!frame.pose || frame.stride)
-          ? runningPose(motion)
-          : undefined;
-      if (!sampleCombatPose(motion, frame, dt, gait)) {
-        if (!groundedStun && endingSeconds !== undefined && motion.has('idle'))
-          motion.loop('idle', endingSeconds, dt);
-        else motion.idle(endingSeconds ?? 0);
-      }
-    }
-    bladeTrail?.draw(frame.swing, now, root.position, (r.heroView.empoweredUntil ?? 0) > tick);
+      clips: motion,
+      outfit: requested,
+      corpseSeconds,
+      aimFacing,
+      waitingSeconds,
+      endingSeconds,
+    });
+    if (animation)
+      bladeTrail?.draw(
+        animation.swing,
+        now,
+        root.position,
+        (r.heroView.empoweredUntil ?? 0) > tick,
+      );
+    else bladeTrail?.hide();
   }
   return {
     draw,

@@ -1,10 +1,6 @@
 import type { BattleRenderer } from '../device/battle-settings.ts';
-import type { CreateSurvivalView, SurvivalView, SurvivalViewSource } from './survival-view.ts';
-
-const renderers = {
-  babylon: () => import('../babylon/survivors/field-view.ts'),
-  three: () => import('../three/survivors/field-view.ts'),
-} satisfies Record<BattleRenderer, () => Promise<{ createSurvivalView: CreateSurvivalView }>>;
+import { battleRendererAdapter } from './battle-renderer.ts';
+import type { SurvivalView, SurvivalViewSource } from './survival-view.ts';
 
 export function createSurvivalRenderHost(
   surface: HTMLElement,
@@ -55,12 +51,11 @@ export function createSurvivalRenderHost(
       surface.append(canvas);
       controller.signal.addEventListener('abort', () => canvas.remove(), { once: true });
       try {
-        const { createSurvivalView } = await renderers[renderer]();
-        controller.signal.throwIfAborted();
+        const { createSurvivalView } = battleRendererAdapter(renderer);
         const view = await createSurvivalView(canvas, controller.signal, source);
         controller.signal.throwIfAborted();
         prepare(view);
-        view.start(() => {
+        view.startRendering(() => {
           if (current?.view === view) frame(view);
         });
         const previous = current;

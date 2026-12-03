@@ -34,6 +34,54 @@ export interface MotionFrame {
   stride?: true;
   groundedStun: boolean;
 }
+export interface MotionGait {
+  clip: string;
+  seconds: number;
+  cycleSeconds?: number;
+}
+
+export interface MotionPlayback {
+  pose?: MotionPose;
+  gait?: MotionGait;
+  plantFeet: boolean;
+}
+
+export class GaitPlayback<Clip> {
+  private clip?: Clip;
+  private seconds = 0;
+  private phase = 0;
+  layered = false;
+
+  reset() {
+    this.clip = undefined;
+    this.layered = false;
+  }
+
+  advance(clip: Clip, seconds: number, cycle: number, playing: Clip | undefined, layered: boolean) {
+    // Keep the supporting foot in phase when braking changes the cycle or the take.
+    this.phase =
+      this.clip !== undefined &&
+      (playing === this.clip || this.layered || layered) &&
+      seconds >= this.seconds
+        ? (this.phase + (seconds - this.seconds) / cycle) % 1
+        : (seconds % cycle) / cycle;
+    this.clip = clip;
+    this.seconds = seconds;
+    this.layered = layered;
+    return this.phase;
+  }
+}
+
+export function selectMotionPlayback(
+  frame: MotionFrame,
+  gait?: MotionGait,
+): MotionPlayback | undefined {
+  const { pose, stride } = frame;
+  const movement = !pose || stride ? gait : undefined;
+  if (!pose && !movement) return;
+  return { pose, gait: movement, plantFeet: Boolean(pose && stride && !movement) };
+}
+
 interface MotionClock {
   tick: number;
   subtick: number;

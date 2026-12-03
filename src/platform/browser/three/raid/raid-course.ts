@@ -1,4 +1,4 @@
-import { Box3, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import { Box3, PerspectiveCamera, Scene, Vector3 } from 'three';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import type { RaidTarget } from '#game/raid/raid-view.ts';
 import { WAGON_BODY } from '#game/raid/arena/wagon.ts';
@@ -12,13 +12,12 @@ import {
 } from '#presentation/raid/raid-presentation.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { createTargetPicker } from '#presentation/combat/target-pick.ts';
-import { graphicsQuality } from '../../device/battle-settings.ts';
-import { battlePixelRatio } from '../../rendering/battle-pixel-ratio.ts';
 import { groundAimInRange, pointOnAimPlane } from '#presentation/combat/ground-aim.ts';
 import type { RaidCourse } from '../../rendering/raid-course.ts';
 import { createAimGuide } from '../combat/aim-guide.ts';
 import { createCombatEffects } from '../combat/effects.ts';
 import { createGameViewport, gameGroundPoint, gameVector, threeX } from '../game-coordinates.ts';
+import { createRenderRuntime } from '../rendering/renderer.ts';
 import { createRaidArena } from './arena.ts';
 import { createRaidRunnerView } from './runner-view.ts';
 
@@ -31,18 +30,16 @@ export async function openRaidCourse(
   loadSignal.throwIfAborted();
   const controller = new AbortController();
   const { signal } = controller;
-  const renderer = new WebGLRenderer({
-    canvas,
-    antialias: true,
+  const { runtime, resize, render } = createRenderRuntime(canvas, {
+    fpsLimit,
+    onResize,
     powerPreference: 'high-performance',
     preserveDrawingBuffer: new URLSearchParams(location.search).get('capture') === '1',
   });
   const scene = new Scene();
   function dispose() {
     controller.abort();
-    renderer.setAnimationLoop(null);
-    renderer.dispose();
-    renderer.forceContextLoss();
+    runtime.dispose();
     scene.clear();
   }
   try {
@@ -69,8 +66,6 @@ export async function openRaidCourse(
     const world = new Vector3();
     const bounds = new Box3();
     let displayed: RaidPresentationFrame | undefined;
-    let frame: (() => void) | undefined;
-    let size = { width: 0, height: 0, ratio: 0 };
 
     signal.addEventListener(
       'abort',
@@ -96,25 +91,13 @@ export async function openRaidCourse(
       return actor;
     }
 
-    function resize() {
-      const { width, height } = canvas.getBoundingClientRect();
-      if (!width || !height) return;
-      const ratio = battlePixelRatio(width, height, devicePixelRatio || 1, graphicsQuality());
-      if (size.width === width && size.height === height && size.ratio === ratio) return;
-      size = { width, height, ratio };
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-      renderer.setPixelRatio(ratio);
-      renderer.setSize(width, height, false);
-      onResize();
-    }
-    const observer = new ResizeObserver(resize);
+    const observer = new ResizeObserver(() => resize(camera));
     observer.observe(canvas);
     signal.addEventListener('abort', () => observer.disconnect(), { once: true });
 
     const presentation = createRaidPresentation(draw, paintAim, () => reducedMotion.matches);
     function draw(frame: RaidPresentationFrame) {
-      resize();
+      resize(camera);
       displayed = frame;
       const {
         view,
@@ -156,7 +139,7 @@ export async function openRaidCourse(
         camera,
         frame.reducedMotion,
       );
-      renderer.render(scene, camera);
+      render(scene, camera);
     }
 
     const healthBarAnchor = (slot: number) =>
@@ -297,22 +280,7 @@ export async function openRaidCourse(
       },
       cameraPosition: () => gameVector(camera.position),
       viewAspect: () => canvas.clientWidth / Math.max(1, canvas.clientHeight) || 1,
-      startRendering(render) {
-        if (frame === render) return;
-        frame = render;
-        let previous = -Infinity;
-        const interval = fpsLimit ? 1000 / fpsLimit : 0;
-        renderer.setAnimationLoop((now) => {
-          if (now - previous + 1 < interval) return;
-          previous = now;
-          render();
-        });
-      },
-      stopRendering(render) {
-        if (frame !== render) return;
-        frame = undefined;
-        renderer.setAnimationLoop(null);
-      },
+      ...runtime,
       dispose,
     };
   }

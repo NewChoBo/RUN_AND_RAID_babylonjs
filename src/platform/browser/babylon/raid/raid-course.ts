@@ -23,7 +23,7 @@ import { createRaidTrainingGallery } from './training/raid-training-gallery.ts';
 import { createRaidTeamPings } from './arena/raid-team-pings.ts';
 import { createRunnerBearings } from './actors/raid-runner-bearings.ts';
 import { HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
-import { createRenderer } from '../rendering/renderer.ts';
+import { createRenderRuntime } from '../rendering/renderer.ts';
 import { createViewportProjection } from '../rendering/viewport-projection.ts';
 import { createBattleGraphics } from '../rendering/battle-graphics.ts';
 import { raidSunShadowProfile } from './arena/raid-shadow-profile.ts';
@@ -55,13 +55,11 @@ export async function openRaidCourse(
   onResize: () => void,
   signal: AbortSignal,
 ): Promise<RaidCourse> {
-  const engine = await createRenderer(canvas, new URLSearchParams(location.search), {
-    antialias: true,
-  });
+  signal.throwIfAborted();
+  const { engine, runtime } = await createRenderRuntime(canvas, fpsLimit);
   let abort: (() => void) | undefined;
   try {
     signal.throwIfAborted();
-    engine.maxFPS = fpsLimit ?? undefined;
     const cancelled = new Promise<never>((_, reject) => {
       abort = () => reject(signal.reason);
       signal.addEventListener('abort', abort, { once: true });
@@ -71,12 +69,10 @@ export async function openRaidCourse(
     engine.onResizeObservable.add(onResize);
     return {
       ...course,
-      startRendering: (frame: () => void) => engine.runRenderLoop(frame),
-      stopRendering: (frame: () => void) => engine.stopRenderLoop(frame),
-      dispose: () => engine.dispose(),
+      ...runtime,
     };
   } catch (error) {
-    engine.dispose();
+    runtime.dispose();
     throw error;
   } finally {
     if (abort) signal.removeEventListener('abort', abort);

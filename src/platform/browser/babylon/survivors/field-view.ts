@@ -44,7 +44,7 @@ import { equipFallbackHero } from '../actors/hero-equipment.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
 import { applyCharacterFinishes } from '../actors/character-finishes.ts';
 import { placeSourceModel } from '../actors/source-model-size.ts';
-import { createRenderer } from '../rendering/renderer.ts';
+import { createRenderRuntime } from '../rendering/renderer.ts';
 import { createBattleGraphics } from '../rendering/battle-graphics.ts';
 import { createContactShadow } from '../rendering/contact-shadow.ts';
 import { createViewportProjection } from '../rendering/viewport-projection.ts';
@@ -120,11 +120,9 @@ export async function createSurvivalView(
   practice: SurvivalViewSource,
 ): Promise<SurvivalView> {
   const hero = practice.hero;
-  const engine = await createRenderer(canvas, new URLSearchParams(location.search), {
-    antialias: true,
-  });
+  const { engine, runtime } = await createRenderRuntime(canvas);
   const scene = new Scene(engine);
-  const dispose = () => engine.dispose();
+  const { dispose, startRendering } = runtime;
   signal.addEventListener('abort', dispose, { once: true });
   try {
     signal.throwIfAborted();
@@ -349,7 +347,7 @@ export async function createSurvivalView(
         caster: SurvivalPosition,
         range: number,
       ) => pickGroundAim(camera, canvas.getBoundingClientRect(), cursor, caster, range),
-      start: (render: () => void) => engine.runRenderLoop(render),
+      startRendering,
     };
   } catch (error) {
     signal.removeEventListener('abort', dispose);

@@ -11,18 +11,9 @@ import {
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import type { RaidPoint, RaidRunner, RaidTarget, RaidView } from '#game/raid/raid-view.ts';
 import {
-  raidBrakeAfter,
-  raidCorpsePose,
-  raidRunnerHeight,
-} from '#game/raid/movement/runner-motion.ts';
-import { raidActiveAction, raidMovementFacing } from '#game/raid/movement/raid-facing.ts';
-import {
-  CombatHeading,
-  CombatMotion,
-  combatPoseFacing,
-} from '#presentation/actors/combat-motion.ts';
-import { raidGaitCycle, raidGaitMovement } from '#presentation/raid/raid-gait.ts';
-import { healthMeter } from '#presentation/combat/health-display.ts';
+  createRaidRunnerMotion,
+  raidRunnerBody,
+} from '#presentation/raid/raid-runner-presentation.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
 import { createCombatHealthBar } from '../actors/health-bar.ts';
 import { loadActorModel } from '../actors/actor-model.ts';
@@ -51,7 +42,7 @@ export function createRaidRunnerView(
   root.visible = ring.visible = false;
   let model: Awaited<ReturnType<typeof loadActorModel>> | undefined;
   const source = heroModelSource(hero, outfit);
-  const ready = loadActorModel(source.url, heroBodyScale * heroRigScale, signal).then(
+  const ready = loadActorModel(source.url, heroBodyScale * heroRigScale, signal, source.loop).then(
     (asset) => {
       model = asset;
       body.add(asset.root);
@@ -72,9 +63,22 @@ export function createRaidRunnerView(
     },
     { once: true },
   );
-  const combat = new CombatMotion(hero);
-  const heading = new CombatHeading();
-
+  const playback = createRaidRunnerMotion(hero, {
+    yaw: () => threeYaw(body.rotation.y),
+    face: (yaw) => {
+      body.rotation.y = threeYaw(yaw);
+    },
+    idle(seconds) {
+      if (model!.motion.has('idle')) model!.sample('idle', seconds, true);
+      else model!.sample('run', 0);
+    },
+    death(seconds) {
+      model!.sample('death', seconds);
+    },
+    combat(take) {
+      model!.play(take);
+    },
+  });
   return {
     hero,
     outfit,
@@ -91,6 +95,7 @@ export function createRaidRunnerView(
     },
     hide() {
       root.visible = ring.visible = false;
+      playback.reset();
     },
     draw(
       runner: RaidRunner,
@@ -104,82 +109,45 @@ export function createRaidRunnerView(
       aimFacing?: number,
       endingSeconds?: number,
     ) {
-      const { tick } = view;
-      const now = tick + subtick;
-      const ally = runner.team === view.runners[slot]!.team;
-      const visible = ally || (runner.heroView.concealedUntil ?? 0) <= tick;
-      root.visible = visible;
-      ring.visible = visible && !runner.respawn;
-      if (!visible) return;
-      const corpse = raidCorpsePose(runner, endingSeconds === undefined ? subtick : 0);
-      const position = corpse ?? point;
-      root.position.set(
-        threeX(position.x),
-        corpse ? 0 : raidRunnerHeight(runner, subtick),
-        position.z,
+      const clips = model?.motion;
+      const state = raidRunnerBody(
+        runner,
+        point,
+        view.tick,
+        subtick,
+        view.runners[slot]!.team,
+        endingSeconds,
+        clips,
       );
+      root.visible = !!state;
+      ring.visible = !!state && !runner.respawn;
+      if (!state) return;
+      const { ally, position, pitch, corpseSeconds, vitals } = state;
+      root.position.set(threeX(position.x), position.y, position.z);
       ring.position.set(threeX(position.x), 0.035, position.z);
       const tint = ally ? '#77ded1' : '#ff7386';
       color.color.set(tint);
       ring.material.color.set(slot === runner.slot ? '#a6cf4f' : tint);
       bar.sprite.position.y = this.head + 0.24;
-      bar.draw(healthMeter(runner, tick), ally);
-      if (corpse) bar.sprite.visible = false;
-      const clips = model?.motion;
-      const idle = clips?.has('idle') ? 'idle' : (source.loop ?? 'run');
-      body.rotation.x =
-        corpse && !clips?.has('death')
-          ? (-Math.PI / 2) * Math.min(1, (corpse.seconds + (endingSeconds ?? 0)) / 0.4)
-          : 0;
-      if (!model || !clips) return;
-      if (corpse) {
-        model.sample('death', corpse.seconds + (endingSeconds ?? 0));
-        return;
-      }
-      if (waitingSeconds !== undefined) {
-        body.rotation.y = 0;
-        model.sample(idle, idle === 'idle' ? waitingSeconds : 0, true);
-        return;
-      }
-      const frame = combat.resolve(clips, runner, view.actions, { tick, subtick });
-      const actionFacing = combatPoseFacing(
+      bar.draw(vitals, ally);
+      if (corpseSeconds !== undefined) bar.sprite.visible = false;
+      body.rotation.x = pitch;
+      if (!clips) return;
+      playback.draw({
         runner,
-        frame,
         point,
+        actions: view.actions,
+        tick: view.tick,
+        subtick,
+        dt,
         targetPoint,
-        raidActiveAction(view.actions, runner.slot, now),
-      );
-      const front = heading.update(runner, tick, raidMovementFacing(runner), actionFacing);
-      const facing = actionFacing ?? (frame.groundedStun ? undefined : aimFacing);
-      const turn = threeYaw(front) - body.rotation.y;
-      body.rotation.y =
-        facing === undefined
-          ? body.rotation.y + Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 20))
-          : threeYaw(facing);
-      const gait =
-        endingSeconds === undefined &&
-        !frame.groundedStun &&
-        (!frame.pose || frame.stride) &&
-        raidGaitMovement(runner, !!frame.pose);
-      const brake = raidBrakeAfter(runner, subtick);
-      const run = combat.stanceClip(clips, runner, 'run', source.loop ?? 'run');
-      const walk = (runner.slowed > 0 || brake >= 0.5) && clips.has('walk') ? 'walk' : run;
-      const elapsed = now / runner.tickRate + runner.slot * 0.13;
-      const cycle = raidGaitCycle(clips.duration(run), clips.duration(walk), brake, runner.side);
-      const stride = {
-        clip: walk,
-        seconds: cycle > 0 ? (elapsed / cycle) * clips.duration(walk) : 0,
-        loop: true,
-      };
-      if (frame.pose)
-        model.sample(
-          frame.pose.clip,
-          frame.pose.seconds,
-          frame.pose.loop,
-          gait ? stride : undefined,
-        );
-      else if (gait) model.sample(stride.clip, stride.seconds, true);
-      else model.sample(idle, idle === 'idle' ? (endingSeconds ?? 0) : 0, true);
+        clips,
+        outfit,
+        corpseSeconds,
+        aimFacing,
+        waitingSeconds,
+        endingSeconds,
+      });
     },
   };
 }

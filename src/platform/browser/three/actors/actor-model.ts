@@ -11,9 +11,18 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { characterAnimationId } from '#content/characters/catalogs/character-assets.ts';
 import { heroLegNode } from '#presentation/actors/hero-rig.ts';
-import type { MotionClips } from '#presentation/actors/combat-motion.ts';
+import {
+  GaitPlayback,
+  type MotionClips,
+  type MotionPlayback,
+} from '#presentation/actors/combat-motion.ts';
 
-export async function loadActorModel(path: string, scale: number, signal: AbortSignal) {
+export async function loadActorModel(
+  path: string,
+  scale: number,
+  signal: AbortSignal,
+  locomotion = 'run',
+) {
   const url = new URL(path, document.baseURI);
   const response = await fetch(url, { signal }).catch((error: unknown) => {
     if (signal.aborted || !(error instanceof TypeError)) throw error;
@@ -33,6 +42,8 @@ export async function loadActorModel(path: string, scale: number, signal: AbortS
   rig.position.y -= bounds.min.y;
   const mixer = new AnimationMixer(model.scene);
   const clips = new Map(model.animations.map((clip) => [characterAnimationId(clip.name), clip]));
+  const run = clips.get(characterAnimationId(locomotion));
+  if (!clips.has('run') && run) clips.set('run', run);
   const legs = new Set<string>();
   model.scene.traverse((node) => {
     const name = node.name.replaceAll('_', ' ');
@@ -66,6 +77,7 @@ export async function loadActorModel(path: string, scale: number, signal: AbortS
   );
   let playing: AnimationAction | undefined;
   let stepping: AnimationAction | undefined;
+  const gaitPlayback = new GaitPlayback<AnimationClip>();
 
   function seek(action: AnimationAction, seconds: number, loop: boolean) {
     const duration = action.getClip().duration;
@@ -103,40 +115,59 @@ export async function loadActorModel(path: string, scale: number, signal: AbortS
     has: (name) => clips.has(name),
     duration: (name) => clips.get(name)?.duration ?? 0,
   } satisfies MotionClips;
+  function sample(
+    name: string,
+    seconds: number,
+    loop = false,
+    gait?: { clip: string; seconds: number; loop: boolean },
+    plantFeet = false,
+  ) {
+    const clip = clips.get(name);
+    if (!clip || !clip.duration) return;
+    const legs = gait ?? (plantFeet ? { clip: 'idle', seconds: 0, loop: false } : undefined);
+    const lowerClip = legs ? layers.get(legs.clip)?.lower : undefined;
+    const stride = lowerClip?.tracks.length ? mixer.clipAction(lowerClip) : undefined;
+    if (stepping !== stride) {
+      stepping?.stop();
+      stepping = stride;
+      if (stride) {
+        stride.reset().play();
+        stride.paused = true;
+      }
+    }
+    const action = mixer.clipAction(stride ? layers.get(name)!.upper : clip);
+    if (playing !== action) {
+      playing?.stop();
+      action.reset().play();
+      action.paused = true;
+      playing = action;
+    }
+    seek(action, seconds, loop);
+    if (stride && legs) seek(stride, legs.seconds, legs.loop);
+    mixer.update(0);
+  }
   return {
     root,
     height: bounds.max.y - bounds.min.y,
     halfWidth: (bounds.max.x - bounds.min.x) / 2,
     halfDepth: (bounds.max.z - bounds.min.z) / 2,
     motion,
-    sample(
-      name: string,
-      seconds: number,
-      loop = false,
-      gait?: { clip: string; seconds: number; loop: boolean },
-    ) {
-      const clip = clips.get(name);
-      if (!clip || !clip.duration) return;
-      const legsClip = gait ? layers.get(gait.clip)?.lower : undefined;
-      const stride = legsClip?.tracks.length ? mixer.clipAction(legsClip) : undefined;
-      if (stepping !== stride) {
-        stepping?.stop();
-        stepping = stride;
-        if (stride) {
-          stride.reset().play();
-          stride.paused = true;
-        }
-      }
-      const action = mixer.clipAction(stride ? layers.get(name)!.upper : clip);
-      if (playing !== action) {
-        playing?.stop();
-        action.reset().play();
-        action.paused = true;
-        playing = action;
-      }
-      seek(action, seconds, loop);
-      if (stride && gait) seek(stride, gait.seconds, gait.loop);
-      mixer.update(0);
+    sample,
+    play({ pose, gait, plantFeet }: MotionPlayback) {
+      const clip = gait && clips.get(gait.clip);
+      let stride: { clip: string; seconds: number; loop: true } | undefined;
+      if (clip?.duration && gait) {
+        const phase = gaitPlayback.advance(
+          clip,
+          gait.seconds,
+          gait.cycleSeconds ?? clip.duration,
+          playing?.getClip(),
+          !!pose,
+        );
+        stride = { clip: gait.clip, seconds: phase * clip.duration, loop: true };
+      } else if (plantFeet) gaitPlayback.reset();
+      const take = pose ?? stride;
+      if (take) sample(take.clip, take.seconds, take.loop, pose && stride, plantFeet);
     },
   };
 }

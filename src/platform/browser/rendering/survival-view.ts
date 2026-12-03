@@ -11,6 +11,7 @@ import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { PracticeEncounter, PracticeSession } from '#game/survivors/practice-session.ts';
 
 import type { ScreenPoint } from './screen-point.ts';
+import type { RenderRuntime } from './render-runtime.ts';
 
 export interface SurvivalViewSource extends Pick<PracticeSession, 'playerSlot'> {
   readonly hero: HeroId;
@@ -27,8 +28,7 @@ export type CreateSurvivalView = (
   source: SurvivalViewSource,
 ) => SurvivalView | Promise<SurvivalView>;
 
-export interface SurvivalView {
-  start(render: () => void): void;
+export interface SurvivalView extends Pick<RenderRuntime, 'startRendering'> {
   draw(
     position: SurvivalPosition,
     delta: SurvivalPosition,

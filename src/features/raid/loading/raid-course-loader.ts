@@ -1,9 +1,7 @@
 import { loadRaidHeroes } from '#game/raid/heroes/hero-catalog.ts';
 import { RaidMatch, type RaidHero } from '#game/raid/raid-match.ts';
-import {
-  loadRaidRenderer,
-  type RaidCourse,
-} from '../../../platform/browser/rendering/raid-course.ts';
+import { battleRendererAdapter } from '../../../platform/browser/rendering/battle-renderer.ts';
+import type { RaidCourse } from '../../../platform/browser/rendering/raid-course.ts';
 import { battleRenderer } from '../../../platform/browser/device/battle-settings.ts';
 import type { MatchLoadingRoster } from './match-loading-roster.ts';
 
@@ -41,8 +39,7 @@ export function createRaidCourseLoader(
       canvas.before(surface);
       let arena: RaidCourse;
       try {
-        const { openRaidCourse } = await loadRaidRenderer(renderer);
-        signal.throwIfAborted();
+        const { openRaidCourse } = battleRendererAdapter(renderer);
         arena = await openRaidCourse(surface, fpsLimit(), onResize, signal);
       } catch (error) {
         surface.remove();

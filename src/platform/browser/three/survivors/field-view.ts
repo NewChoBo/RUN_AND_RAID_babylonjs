@@ -1,6 +1,4 @@
 import { createTargetPicker } from '#presentation/combat/target-pick.ts';
-import { graphicsQuality } from '../../device/battle-settings.ts';
-import { battlePixelRatio } from '../../rendering/battle-pixel-ratio.ts';
 import {
   CanvasTexture,
   Color,
@@ -17,7 +15,6 @@ import {
   SphereGeometry,
   TextureLoader,
   Vector3,
-  WebGLRenderer,
 } from 'three';
 import { slime } from '#game/survivors/slime.ts';
 import { healthMeter } from '#presentation/combat/health-display.ts';
@@ -44,6 +41,7 @@ import {
   CombatHeading,
   CombatMotion,
   combatPoseFacing,
+  selectMotionPlayback,
 } from '#presentation/actors/combat-motion.ts';
 import { loadActorModel } from '../actors/actor-model.ts';
 import {
@@ -54,6 +52,7 @@ import {
   threeYaw,
 } from '../game-coordinates.ts';
 import { slimeMotion } from '#presentation/actors/slime-motion.ts';
+import { createRenderRuntime } from '../rendering/renderer.ts';
 import type { SurvivalView, SurvivalViewSource } from '../../rendering/survival-view.ts';
 
 // Mirror the simulation's X axis into Three.js so both web views use the same camera bearing.
@@ -81,7 +80,6 @@ export async function createSurvivalView(
     }),
   ]);
   signal.throwIfAborted();
-  const renderer = new WebGLRenderer({ canvas, antialias: true });
   const scene = new Scene();
   scene.background = new Color('#222e26');
   const camera = new PerspectiveCamera((survivalCameraFov * 180) / Math.PI, 1, 0.2, 100);
@@ -172,9 +170,6 @@ export async function createSurvivalView(
   scene.add(tell);
   let aimYaw: number | undefined;
 
-  let width = 0;
-  let height = 0;
-  let pixelRatio = 0;
   const { ray, project, projectScenePoint } = createGameViewport(camera, canvas);
   const positionBuffer = new Vector3();
   const corner = new Vector3();
@@ -182,41 +177,21 @@ export async function createSurvivalView(
   signal.addEventListener(
     'abort',
     () => {
-      renderer.setAnimationLoop(null);
       for (const geometry of [...targetGeometries, shadowGeometry, tell.geometry])
         geometry.dispose();
       for (const material of [...targetMaterials, shadowMaterial, tell.material])
         material.dispose();
       shadowMap.dispose();
-      renderer.dispose();
     },
     { once: true },
   );
+  const { runtime, resize, render } = createRenderRuntime(canvas);
+  signal.addEventListener('abort', runtime.dispose, { once: true });
 
   return {
-    start: (render) => renderer.setAnimationLoop(render),
+    startRendering: runtime.startRendering,
     draw(position, delta, playerHeight, seconds, _dt, subtick) {
-      const nextRatio = battlePixelRatio(
-        canvas.clientWidth,
-        canvas.clientHeight,
-        window.devicePixelRatio || 1,
-        graphicsQuality(),
-      );
-      if (
-        width !== canvas.clientWidth ||
-        height !== canvas.clientHeight ||
-        pixelRatio !== nextRatio
-      ) {
-        width = canvas.clientWidth;
-        height = canvas.clientHeight;
-        pixelRatio = nextRatio;
-        if (!width || !height) return;
-        renderer.setPixelRatio(pixelRatio);
-        renderer.setSize(width, height, false);
-        camera.aspect = width / height;
-        camera.updateProjectionMatrix();
-      }
-      if (!width || !height) return;
+      if (!resize(camera)) return;
       const view = practice.combatView;
       const { tick, runners, actions } = view;
       tell.visible = false;
@@ -264,20 +239,9 @@ export async function createSurvivalView(
           const running = moving && !frame.groundedStun && playerHeight === 0;
           const run = heroMotion.stanceClip(motion, runner, 'run', 'run');
           const idle = motion.has('idle') ? 'idle' : run;
-          const pose = frame.pose ?? {
-            clip: running ? run : idle,
-            seconds: running || motion.has('idle') ? seconds : 0,
-            loop: true,
-          };
-          const stride =
-            frame.pose && frame.stride
-              ? {
-                  clip: running ? run : idle,
-                  seconds: running ? seconds : 0,
-                  loop: running,
-                }
-              : undefined;
-          heroModel.sample(pose.clip, pose.seconds, pose.loop, stride);
+          const take = selectMotionPlayback(frame, running ? { clip: run, seconds } : undefined);
+          if (take) heroModel.play(take);
+          else heroModel.sample(idle, motion.has('idle') ? seconds : 0, true);
         } else if (slot === 1 && enemyModel) {
           const pose = slimeMotion(enemyModel.motion, view, runner, subtick);
           root.visible = !!pose;
@@ -304,7 +268,7 @@ export async function createSurvivalView(
         camera,
         reducedMotion.matches,
       );
-      renderer.render(scene, camera);
+      render(scene, camera);
     },
     aimAt(clientX, clientY) {
       const groundRay = ray({ clientX, clientY });
