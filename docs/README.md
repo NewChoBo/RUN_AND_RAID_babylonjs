@@ -2,7 +2,8 @@
 
 ## 아키텍처와 UI · `architecture/`
 
-- [공용 아키텍처와 모드별 설계](architecture/README.md)에서 세션·입력·전투 구조와 각 모드의 구현 범위를 확인한다.
+- [아키텍처 지도와 모드별 설계](architecture/README.md)에서 계층과 각 모드의 구현 범위를 확인한다.
+- [공용 전투와 모드](architecture/SHARED.md)는 세션·입력·전투·스킬 장착 계약을, [엔진 구조](architecture/ENGINE.md)와 [엔진 로드맵](architecture/ENGINE-ROADMAP.md)은 여러 엔진이 같은 장면을 그리는 계약과 작업 단계를 다룬다.
 - [공통 UI 점검](architecture/UI-AUDIT.md)은 화면별 공용 컴포넌트와 사용 예시를 다룬다.
 
 ## 원작 자료 · `original/`

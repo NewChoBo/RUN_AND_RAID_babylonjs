@@ -1,0 +1,280 @@
+# 엔진 구조
+
+게임이 장면을 한 번 기술하면 Babylon·Three·Unity·Unreal 드라이버가 같은 장면을 그린다. 이 문서는 그 목표 구조와 계약, 그리고 2026년 12월 4일 기준 현재 구현과의 차이를 다룬다. 단계별 작업은 [엔진 로드맵](ENGINE-ROADMAP.md)에 있다. 계약의 이름과 필드는 로드맵 2단계에서 확정하고 레이드를 옮길 때까지 `0.x`로 둔다.
+
+## 원칙
+
+1. **장면은 데이터다.** 게임은 엔진 객체를 호출하지 않고 직렬화 가능한 `StageSpec`과 `Frame`을 만든다. Unity·Unreal은 다른 프로세스나 다른 언어에서 돌기 때문에 객체 단위 호출을 감싼 API는 브리지를 건널 수 없다.
+2. **드라이버에는 게임 지식과 시계가 없다.** 보간, 모션 레이어 합성, FX 시점 계산은 공용 코드가 끝낸다. 드라이버는 받은 값을 SDK 객체에 적용한다. 일시정지, 따라잡기, 리플레이 탐색이 모든 엔진에서 같은 화면을 낸다.
+3. **질의는 공용 수학으로 답한다.** 조준 광선, 화면 투영, 대상 선택은 공용 카메라 자세·렌즈·화면 사각형으로 계산한다. 엔진을 바꿔도 조준 판정이 같다.
+4. **프레임은 매번 전체 스냅샷이다.** 드라이버가 이전 프레임에 의존하지 않으므로 경기 중 렌더러 전환과 기준 프레임 비교가 단순하다. 전송 비용은 코덱에서 줄인다.
+5. **공통 프리미티브는 두 드라이버 이상이 필요로 할 때만 늘린다.** 한 엔진만 가능한 표현은 `custom`과 확장으로 연다.
+6. **라이브러리는 게임을 모른다.** 영웅, 레이드, 전투 타입을 import하지 않는다. 게임 → 장면 변환은 `src/presentation/`에 남는다.
+
+범위는 3D 표현이다. 시뮬레이션, 입력, 오디오, HUD는 공용 TypeScript와 페이지가 맡는다. 엔진별 룩(머티리얼·셰이더·후처리)과 에셋 임포트 설정은 드라이버에 남는다. 목표는 같은 장면 구성과 같은 조작 판정이며 픽셀 일치가 아니다.
+
+## 계층
+
+```text
+src/game, src/content        시뮬레이션과 데이터
+src/presentation             게임 상태 → Frame. 모드별 장면 빌더와 조준 도우미
+engine-core                  게임을 모르는 라이브러리
+  contract/                  StageSpec, Frame, Draw, AssetReport, Capabilities, EngineDriver
+  runtime/                   StageSession, 투영·피킹, 포즈 합성, 코덱, 기록용 드라이버
+  testing/                   드라이버 적합성 검사, 기준 프레임
+engine-driver-babylon        core + @babylonjs
+engine-driver-three          core + three
+engine-driver-unity          core. 전송 3종(Web SendMessage, WebView2, PuerTS)
+engines/unity                C# 드라이버. 계약 타입은 TS에서 생성
+src/platform/browser/        드라이버 등록·선택, 기기 설정 → RenderOptions
+  babylon-extras/ 등         게임 전용 엔진 코드(custom 구현)
+src/features                 모드 화면: 입력, HUD, 세션 루프
+```
+
+| 계층               | import할 수 있는 것                       | 현재 검사                                                                                    |
+| ------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `engine-core`      | 자기 자신                                 | [경계 테스트](../../tests/unit/hero-mode-boundary.test.mjs)가 `src/engine-interface/`에 적용 |
+| 드라이버           | core와 자기 SDK                           | SDK 교차 import만 lint로 금지. 게임 타입 import는 아직 허용된다                              |
+| `src/presentation` | `#game`, `#content`, core                 | lint와 `tsconfig.game.json`이 DOM·SDK·플랫폼 import를 막는다                                 |
+| `src/features`     | 표현 계층, core의 `StageSession`, 공용 UI | lint가 어댑터 직접 import를 막는다                                                           |
+
+패키지 분리 전에는 `src/engine-interface/`가 core, `src/platform/browser/{babylon,three,unity}/`가 드라이버 자리다.
+
+## 호스트와 배포
+
+로비, 상점, 설정, HUD, 결과 화면은 하나의 TypeScript/Svelte UI다. 엔진마다 복제하지 않는다.
+
+| 배포 대상              | 기본 렌더러 | 함께 제공           | UI와 세션이 도는 곳                 |
+| ---------------------- | ----------- | ------------------- | ----------------------------------- |
+| 웹                     | Babylon     | Three, Unity Web    | 브라우저 페이지                     |
+| Unity Windows          | Unity       | Babylon, Three      | 앱에 포함한 UI 번들을 여는 WebView2 |
+| Unreal 네이티브 (계획) | Unreal      | 호스트 검증 후 결정 | Web Browser 위젯                    |
+
+- 세션은 한 곳에서만 진행한다. 페이지가 30Hz 세션을 돌리고 프레임을 만들어 엔진에 보낸다. Unity 에디터 연습장과 캡처 모드는 같은 TypeScript를 PuerTS에서 실행한다.
+- 렌더러 선택은 설정 → 그래픽에 있다. 저장한 선택을 우선하고, 현재 모드나 기기가 지원하지 않으면 Babylon으로 실행한다. 로드에 실패하면 이전 렌더러를 유지한다.
+- 생존전은 경기 중 렌더러를 바꿔도 위치·체력·쿨타임이 이어진다. 레이드는 다음 입장부터 적용한다.
+- 입력은 페이지가 받아 의미가 정해진 명령으로 바꾼다. Unity Web은 키보드 캡처를 끈다. 버튼을 누른 입력이 같은 프레임에 월드 공격으로 전달되지 않게 호스트가 포커스와 포인터 캡처를 연결한다.
+- 엔진을 바꿔도 화면 순서, 문구, HUD 배치, 키보드·터치 조작, 노치 여백은 같다. 화면 배치가 같은 것과 조작감이 같은 것은 따로 검증한다. [UI 기준](UI-AUDIT.md)
+
+빌드와 실행 명령은 [Unity 프로젝트 안내](../../engines/unity/README.md)에 있다. Unity·Unreal 산출물은 Git에 넣지 않는다.
+
+## 계약
+
+### 드라이버
+
+```ts
+interface EngineDriver<Surface> {
+  readonly id: string;
+  readonly capabilities: Capabilities;
+  available?(requirements: StageRequirements): Promise<boolean>;
+  open(surface: Surface, options: RenderOptions, signal: AbortSignal): Promise<EngineStage>;
+}
+
+interface EngineStage extends RenderRuntime {
+  /** 모델·지형·조명을 준비하고 클립 길이와 경계 상자를 보고한다. 경기 중 추가 로드에도 쓴다. */
+  load(spec: StageSpec | StagePatch): Promise<AssetReport>;
+  present(frame: Frame): void;
+  setOptions(options: Partial<RenderOptions>): void;
+  extension<K extends keyof EngineExtensions>(key: K): EngineExtensions[K] | undefined;
+}
+```
+
+`RenderOptions`는 품질, 조명 강도, 픽셀 비율, FPS 제한, 모션 줄이기, 캡처용 버퍼 보존, 디버그 스위치다. 호스트가 기기 설정을 읽어 넘기고 바뀌면 `setOptions`를 호출한다. 드라이버는 `device/`, `matchMedia`, `location`을 읽지 않는다. 조명·노출·대비 값은 [`battleLightingLevels`](../../src/presentation/rendering/battle-lighting-levels.ts)가 강도별로 계산해 `StageSpec`에 담는다.
+
+### 무대와 프레임
+
+```ts
+interface StageSpec {
+  readonly lens: PerspectiveLens;
+  readonly environment: EnvironmentSpec; // 배경색, 안개, 조명 프로필, 그림자, 색 보정
+  readonly models: readonly ModelSpec[]; // id, url, scale, 뼈 마스크, 마감 프로필
+  readonly statics: readonly StaticSpec[]; // 정점색 지면 격자, 인스턴스 소품
+}
+
+interface Frame {
+  readonly camera: CameraPose;
+  readonly nodes: readonly NodeFrame[];
+  readonly draws: readonly Draw[];
+  readonly environment?: EnvironmentFrame; // 안개 거리처럼 프레임마다 바뀌는 값
+}
+
+interface NodeFrame {
+  readonly id: number;
+  readonly model: string;
+  readonly visible: boolean;
+  readonly position: Vec3;
+  readonly yaw: number;
+  readonly pitch?: number;
+  readonly roll?: number;
+  readonly pose?: readonly PoseLayer[];
+  readonly tint?: string;
+  readonly opacity?: number;
+}
+
+interface PoseLayer {
+  readonly clip: string;
+  readonly seconds: number;
+  readonly loop: boolean;
+  readonly weight: number;
+  /** ModelSpec에 선언한 뼈 마스크 이름. 없으면 전신. */
+  readonly mask?: string;
+}
+
+type Draw =
+  | { kind: 'ring' | 'disc'; center: Vec3; radius: number; thickness?: number; ink: Ink }
+  | { kind: 'sector'; center: Vec3; yaw: number; halfAngle: number; radius: number; ink: Ink }
+  | { kind: 'polyline'; points: readonly Vec3[]; closed: boolean; width: number; ink: Ink }
+  | {
+      kind: 'sprite' | 'flat';
+      center: Vec3;
+      width: number;
+      height: number;
+      rotation: number;
+      ink: Ink;
+    }
+  | { kind: 'beam'; from: Vec3; to: Vec3; width: number; ink: Ink }
+  | { kind: 'shape'; shape: Shape; center: Vec3; size: Vec3; yaw: number; ink: Ink }
+  | {
+      kind: 'bar';
+      anchor: Vec3;
+      width: number;
+      thickness: number;
+      hp: number;
+      barrier: number;
+      max: number;
+      ally: boolean;
+    }
+  | { kind: 'blob'; center: Vec3; radius: number; ink: Ink }
+  | { kind: 'custom'; key: string; params: JsonValue; fallback: readonly Draw[] };
+
+type Shape = 'box' | 'sphere' | 'cylinder' | 'cone' | 'dome';
+
+interface Ink {
+  readonly color: string; // sRGB 16진수. 선형 변환은 드라이버가 한다
+  readonly opacity: number;
+  readonly pattern?: LightPattern;
+  readonly roughness?: number;
+  readonly blend?: 'normal' | 'add';
+}
+```
+
+좌표는 +X 오른쪽, +Y 위, +Z 전방, 미터, 라디안, 초다. 화면 좌표는 왼쪽 위 원점의 정규화 값이다. SDK 좌표로의 변환은 드라이버가 한다(Three는 X 반전, Unreal은 cm·Z 위).
+
+### 공용 런타임
+
+모드 화면은 드라이버를 직접 다루지 않고 `StageSession`을 쓴다.
+
+```ts
+const session = await openStage(driver, surface, spec, options, signal);
+const scene = createSurvivalScene(practice, session.report); // src/presentation
+session.startRendering(() => session.present(scene(input)));
+session.viewport; // 마지막 Frame의 카메라 + 렌즈 + 화면 사각형
+session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFrame 변환
+```
+
+조준 지점, 대상 선택, 피해 숫자 위치, 카메라 위치, 화면 비율은 세션과 `src/presentation/`의 모드별 조준 도우미가 계산한다. 엔진 계약에는 질의 메서드가 없다. `testing/`의 기록용 드라이버는 `Frame`을 저장만 하므로 장면 빌더의 출력을 브라우저 없이 기준 프레임과 비교할 수 있다.
+
+### 전송
+
+같은 프로세스의 드라이버(Babylon, Three)는 `Frame` 객체를 그대로 받는다. 브리지를 건너는 드라이버는 코덱을 거친다.
+
+- Unity `JsonUtility`는 유니온, 선택 필드, 사전을 읽지 못한다. 전송 형식은 종류별 배열(`rings[]`, `sprites[]`, …)에 모든 필드를 채운 평면 JSON이다. 작성 형식과 전송 형식의 변환은 코덱이 맡는다.
+- C# 계약 클래스는 TS 전송 타입에서 생성한다. Unreal 구조체도 같은 생성기로 만든다. 시작 이벤트에 프로토콜 버전을 담고 다르면 실패로 보고한다.
+- 프레임을 만드는 위치가 페이지든 엔진 안의 PuerTS든 같은 전송 형식을 쓴다.
+- 프레임 비용이 예산을 넘으면 `Float32Array` 기반 이진 코덱을 추가한다.
+
+### 엔진 전용 기능
+
+| 방법      | 내용                                                                                   | 용도                                            |
+| --------- | -------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| 능력 선언 | `capabilities`에 그림자 방식, 후처리 목록, 지원하는 `custom` 키를 적는다               | 호스트가 옵션을 켜고 끈다                       |
+| `custom`  | 드라이버에 키별 구현을 등록한다. 없는 드라이버는 `fallback`을 그린다                   | 영웅 전용 FX, 마차, 도로 같은 엔진별 아트       |
+| 확장 핸들 | `stage.extension('babylon')`이 `scene`, `camera`를 준다. 타입은 모듈 보강으로 선언한다 | FX 실험실, 모델 미리보기 같은 Babylon 전용 도구 |
+
+`custom` 구현은 게임 전용 엔진 코드이므로 라이브러리 밖에 둔다. 직렬화할 수 없는 인자를 받는 `custom`은 같은 프로세스 전용으로 표시한다.
+
+## 화면 요소와 계약의 대응
+
+| 화면 요소                                        | 계약 표현                                                                                                |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| 영웅·슬라임 모델, 상체·하체 레이어, 0.1초 전환   | `NodeFrame` + `PoseLayer` 최대 3개(전신, `legs` 마스크, 사라지는 이전 클립)                              |
+| 분신                                             | 같은 `model`의 두 번째 `NodeFrame`과 `opacity`                                                           |
+| 체력바, 제트 연료 게이지                         | `bar`                                                                                                    |
+| 조준 가이드(사거리, 착탄, 장판, 부채꼴, 도약 호) | `ring`, `disc`, `sector`, `polyline`                                                                     |
+| 공격 예고, 팀 고리, 기본 공격 범위               | `ring`, `sector`                                                                                         |
+| 발밑 그림자                                      | `blob`. 그림자 맵을 켠 드라이버는 무시한다                                                               |
+| 연습 표적, 로딩 중 캡슐                          | `shape`                                                                                                  |
+| 지면 펄스, 균열, 돔, 섬광, 궤적, 화살            | `flat`, `ring`, `shape`, `sprite`, `beam`                                                                |
+| 생존전 지형과 소품                               | `StageSpec.statics`                                                                                      |
+| 마차, 도로 스크롤, 지평선, 훈련장                | `custom`. 대체 표현은 [Three 레이드 전장](../../src/platform/browser/three/raid/arena.ts) 수준의 `shape` |
+| 검 잔상, 호프 포탑, 드리즈 손 등 영웅 전용 FX    | `custom`. 대체 표현은 공용 프리미티브                                                                    |
+
+## 애니메이션
+
+- 클립 선택은 공용이다. [`combat-motion`](../../src/presentation/actors/combat-motion.ts)이 전투 상태에서 클립을 고르고 [캐릭터별 모션 설정](../../src/content/combat/hero-motion.ts)이 연계기·자세 전환·스킬 상태의 클립을 정한다.
+- 레이어 합성도 공용이다. [`LayeredPoseResolver`](../../src/presentation/actors/layered-pose.ts)가 상체·하체 레이어, 보폭 위상, 발 고정, 0.1초 전환을 정한다. 생존전은 합성 가능한 지상 공격에서 `Bip001` 하체 트랙으로 이동 중 보행을 유지한다. 도약·돌진·회전기와 레이드의 평타·스킬은 전신 클립을 쓴다.
+- 드라이버는 `PoseLayer`를 뼈에 적용한다. Three는 AnimationMixer, Unity는 Legacy Animation 레이어와 Mixing Transform, Unreal은 Slot과 Layered Blend per Bone을 쓴다.
+- 점프와 도약의 지속시간은 [공용 전투](../../src/game/combat/air-timing.ts)가 정하고 높이 계산과 모션 재생이 같은 값을 쓴다.
+
+## 전투 FX
+
+- 색·크기·패턴과 효과 선택은 [`src/content/combat/hero-fx/`](../../src/content/combat/hero-fx/types.ts), 시점과 모양 계산은 `src/presentation/combat/`에 둔다. 드라이버는 계산된 프리미티브를 그린다.
+- 발동 이벤트에 조준 종류, 발동 영역, 장판 간격, 후속 타격의 접점과 반경을 기록한다. 시전 뒤 상태가 바뀌어도 FX는 판정과 같은 크기와 시점을 쓴다.
+- FX는 경기 틱을 표본화한다. 독립 타이머를 두지 않는다.
+- 모드는 [FX 좌표 계약](../../src/presentation/combat/effect-space.ts)으로 움직이는 지면, 캐릭터 경로, 목표물의 접점을 제공한다. 레이드는 [도로 좌표와 마차 접점](../../src/presentation/raid/raid-effect-space.ts)을 준다.
+
+## 현재 구현
+
+| 항목             | Babylon            | Three                   | Unity                          |
+| ---------------- | ------------------ | ----------------------- | ------------------------------ |
+| 모드             | 레이드, 생존전     | 레이드, 생존전          | 해머·슬라임 생존전             |
+| 규모             | 92개 파일 11,527줄 | 14개 파일 2,438줄       | TS 5개 파일 393줄 + C# 1,333줄 |
+| 게임 계층 import | 238회              | 67회                    | 8회                            |
+| 프레임           | 공용 장면 프레임   | 공용 장면 프레임        | 평면 엔진 프레임(JSON)         |
+| 모션 합성        | 자체 `ModelMotion` | 어댑터 안의 공용 해석기 | 프레임에 담긴 레이어           |
+| 조준·선택 질의   | 메시 피킹          | 상자 투영               | 공용 카메라 수학               |
+| 전투 FX          | 전체               | 일부                    | 공격 예고와 피격 색            |
+
+엔진이 구현하는 계약은 모드 단위다. [`RaidCourse`](../../src/platform/browser/rendering/raid-course.ts)와 [`SurvivalView`](../../src/platform/browser/rendering/survival-view.ts)가 게임 타입을 받고 질의 메서드를 포함한다. `src/engine-interface/`는 5개 파일 51줄이다.
+
+이미 공용인 것은 다음과 같다.
+
+- 카메라 자세와 렌즈, [투영·광선](../../src/presentation/camera/perspective-viewport.ts), [지면 조준](../../src/presentation/combat/ground-aim.ts), [대상 선택 규칙](../../src/presentation/combat/target-pick.ts)
+- [생존전 장면 프레임](../../src/presentation/survivors/survival-scene-frame.ts)과 [무대 설명](../../src/presentation/survivors/survival-engine-frame.ts), 지형·소품 치수
+- [조준 가이드](../../src/presentation/combat/aim-guide.ts)의 형상과 배치. 도약 조준선은 공용 코드가 선을 정하고 세 엔진이 받은 선을 그린다. `polyline` 계약의 선례다.
+- 그래픽 강도별 조명 값, 체력·보호막 표시 값, 광원 마스크
+
+목표와 다른 점은 다음과 같다.
+
+- 조준·선택·투영 질의를 세 어댑터가 각각 구현한다. Babylon만 메시 피킹이라 렌더러에 따라 선택 판정이 다를 수 있다.
+- 생존전 프레임 형식이 둘이고 모션 합성 위치가 엔진마다 다르다.
+- 무대 설명은 Unity만 읽는다. Babylon·Three는 같은 콘텐츠로 지형을 따로 만든다.
+- 어댑터가 영웅 id를 보고 FX를 고르는 분기가 있다.
+- 어댑터가 기기 설정, `matchMedia`, URL 쿼리를 직접 읽는다.
+- C# 계약은 TS 타입을 손으로 옮긴 것이다.
+- 체력바 크기, 머리 높이, 연습 표적 치수가 엔진 프레임과 Three·Babylon 뷰에 따로 있다.
+
+## Unity와 Unreal
+
+Unity는 세 경로로 같은 프레임을 받는다. 자세한 비교는 [Unity 비주얼 분석](UNITY-VISUALS.md)에 있다.
+
+| 경로          | 연결                                                                                                                                                                                                     |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unity Web     | 페이지가 `SendMessage('Practice host', 'Configure' \| 'ApplyFrame', json)`로 보낸다. 시작·모델 보고·실패는 [`RaidHost.jslib`](../../engines/unity/Assets/Plugins/WebGL/RaidHost.jslib) 콜백으로 받는다   |
+| Unity Windows | [WebView2 호스트](../../engines/unity/windows-ui/WebViewHost.cpp)가 UI 번들을 앱 위에 투명하게 합성한다. 페이지는 [메시지 연결](../../src/platform/browser/unity/unity-desktop.ts)만 바꿔 같은 뷰를 쓴다 |
+| PuerTS        | 에디터 연습장과 캡처 모드가 [브리지 번들](../../engines/unity/practice-bridge.ts)을 QuickJS에서 실행한다                                                                                                 |
+
+Unity의 `SendMessage`는 같은 게임 오브젝트의 모든 컴포넌트를 호출하므로 다른 컴포넌트에 같은 이름의 메서드를 두지 않는다.
+
+Unreal 프로젝트는 아직 저장소에 없다. 로컬 Unreal Engine 5.9.0에서 확인한 사실은 다음과 같다.
+
+- Windows: Web Browser 위젯과 CEF3 바이너리가 있어 공용 UI 번들을 로드할 수 있다.
+- Web: Wasm 플랫폼이 Preview 1이다. emscripten 6.0.10, WebGPU, 교차 출처 격리, 64비트 WebAssembly 메모리가 필요하다. 이 PC에는 emsdk가 없어 빌드를 검증하지 못했다.
+- Unreal Web을 같은 페이지에 넣으려면 앱 전체를 교차 출처 격리로 제공해야 한다. Photon과 외부 리소스가 COEP 아래에서 로드되는지 먼저 확인한다.
+- 좌표는 게임 +Z 전방 → Unreal +X, +X 오른쪽 → +Y, +Y 위 → +Z, ×100으로 바꾼다.
+
+## 남은 확인
+
+- Unity Web의 양손 터치, Windows의 포인터 입력과 창 크기·배율 변경, 장시간 메모리
+- Unity Web이 `SendMessage`로 받은 프레임을 한 프레임 늦게 그리는지 여부와 프레임 시간
+- Unity에서 레이어 적용 시 해머 머리 방향이 Three와 다른 틱의 원인

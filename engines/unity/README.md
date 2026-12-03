@@ -1,6 +1,6 @@
 # Unity 빌드와 연습 씬
 
-Unity 6000.6.0f1에서 기존 Svelte 앱의 로비와 HUD를 사용한다. Windows는 WebView2로 로컬 UI 번들을 열고, 웹은 브라우저 페이지에서 Unity WebGL을 로드한다. 두 경로 모두 페이지가 [공용 TypeScript 세션](../../src/game/survivors/practice-session.ts), 입력과 HUD를 맡고 Unity는 [공용 엔진 프레임](../../src/presentation/survivors/survival-engine-frame.ts)을 그린다. Unity 에디터, 독립 WebGL 연습 씬, 화면 캡처 모드는 PuerTS QuickJS로 같은 세션을 실행한다. [엔진 경계](../../docs/architecture/ENGINE-BOUNDARY.md) · [Unity 비주얼 분석](../../docs/architecture/UNITY-VISUALS.md)
+Unity 6000.6.0f1에서 기존 Svelte 앱의 로비와 HUD를 사용한다. Windows는 WebView2로 로컬 UI 번들을 열고, 웹은 브라우저 페이지에서 Unity WebGL을 로드한다. 두 경로 모두 페이지가 [공용 TypeScript 세션](../../src/game/survivors/practice-session.ts), 입력과 HUD를 맡고 Unity는 [공용 엔진 프레임](../../src/presentation/survivors/survival-engine-frame.ts)을 그린다. Unity 에디터, 독립 WebGL 연습 씬, 화면 캡처 모드는 PuerTS QuickJS로 같은 세션을 실행한다. [엔진 구조](../../docs/architecture/ENGINE.md) · [Unity 비주얼 분석](../../docs/architecture/UNITY-VISUALS.md)
 
 저장소 루트에서 웹 개발 의존성을 설치한 뒤 PowerShell로 준비한다.
 
