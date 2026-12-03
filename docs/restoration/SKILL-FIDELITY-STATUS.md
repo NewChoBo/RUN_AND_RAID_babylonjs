@@ -16,7 +16,9 @@
 | 어비스 R        | 지점 지정 12m. 바깥 반경 10m의 흡인과 안쪽 반경 3m의 피해를 분리했다. 외곽 표본은 6틱에 당겨졌고 60틱에 처음 피해를 받았다. | 원작 접촉 반경, 흡인 속도, 시각 효과 및 피해 계수  |
 | 원거리 평타     | 3m에서 롱샷·어비스·제이드·발렛 모두 4틱 발사. 롱샷·어비스는 7틱, 제이드·발렛은 6틱 접촉.                                    | 원작의 발사 → 피격 프레임과 최대 사거리            |
 
-위 표는 판정 로그다. 프리지아 Q는 Babylon 경기 카메라에서 분홍빛 지면 원과 30틱 첫 피격을 다시 촬영했다. 3m 표적 플레어의 HP는 105 → 98 → 91 → 84로 줄었다. 상점의 기존 리바이벌 GIF·음원에는 이전 버전 촬영본이 있으므로, 현행 판정은 같은 화면의 실측 패널에서 읽는다. [프리지아 Q 현재 프레임](../../public/assets/raid/skill-fx/evidence/babylon-freesia-q-v87.webp) · [Babylon 무기·속성별 허수아비 캡처](../../public/assets/raid/skill-fx/evidence/babylon-impact-lab.webp)
+위 표는 판정 로그다. 프리지아 Q는 Babylon 경기 카메라에서 분홍빛 지면 원과 30틱 첫 피격을 다시 촬영했다. 3m 표적 플레어의 HP는 105 → 98 → 91 → 84로 줄었다. [프리지아 Q 현재 프레임](../../public/assets/raid/skill-fx/evidence/babylon-freesia-q-v87.webp) · [Babylon 무기·속성별 허수아비 캡처](../../public/assets/raid/skill-fx/evidence/babylon-impact-lab.webp)
+
+상점의 리바이벌 GIF는 규칙 89의 Babylon 경기 카메라에서 384×216, 초당 15프레임으로 다시 촬영했다. 17명의 QWER와 매그너스 방패 태세 4개, 평타 5개를 담았다. 롱샷과 제이드 평타는 마차를 대상으로 찍었고, 나머지 평타는 적 주자를 대상으로 찍었다. 지속 효과와 재입력은 기술에 맞게 장면 길이를 조절했다. 피해 경계와 입력 기준 틱은 같은 화면의 실측 패널에서 읽는다. 별도 효과음 버튼은 기존 음원을 재생한다.
 
 어비스 R 경계 실측에서 중심 2.9m의 적은 피해를 받았고 3.1m의 적은 받지 않았다. 9.9m에서는 흡인이 발생했고 10.1m에서는 발생하지 않았다. [Babylon 4컷](../../public/assets/raid/skill-fx/evidence/babylon-abyss-r-v87.webp)
 

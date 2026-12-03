@@ -6,6 +6,7 @@ import {
   evidenceFrame,
   originalLink,
   perspectiveLabel,
+  revivalGifRevision,
   sceneId,
   scenes,
   slots,
@@ -143,16 +144,8 @@ export function renderBasicEvidence(rows: HTMLElement, hero: Hero) {
     element('span', caption, sample.note);
     originalLink(caption, sample);
     const revival = element('figure', grid);
-    const target =
-      hero === 'longshot' || hero === 'jade'
-        ? '마차'
-        : 'revivalFile' in sample
-          ? '적 주자'
-          : '플레어';
-    const file =
-      'revivalFile' in sample
-        ? 'evidence/' + sample.revivalFile
-        : 'revival-basic/' + hero + '-basic.gif';
+    const target = hero === 'longshot' || hero === 'jade' ? '마차' : '적 주자';
+    const file = 'revival-basic/' + hero + '-basic.gif?v=' + revivalGifRevision;
     evidenceFrame(revival, {
       url: assetRoot + file,
       alt: `리바이벌 평타 · ${target} 피격`,

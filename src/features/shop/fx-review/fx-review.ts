@@ -12,6 +12,7 @@ import {
   evidenceFrame,
   originalLink,
   perspectiveLabel,
+  revivalGifRevision,
   sceneId,
   scenes,
   slots,
@@ -492,13 +493,16 @@ export function mountFxReview(panel: HTMLElement) {
         }
 
         const url = assetRoot + side + '/' + id + '.gif';
+        const versionedUrl = side === 'revival' ? url + '?v=' + revivalGifRevision : url;
         if (source?.sourceUrl) {
           const external = element('div', figure);
           external.className = 'fx-review-frame fx-review-empty ui-surface ui-surface--recessed';
           originalLink(external, source);
         } else {
           evidenceFrame(figure, {
-            url: revision ? url + '?replay=' + revision : url,
+            url: revision
+              ? versionedUrl + (side === 'revival' ? '&' : '?') + 'replay=' + revision
+              : versionedUrl,
             alt: `${ko.raid[hero]} ${edition} ${key} ${title} 시전`,
             error: 'GIF 파일을 열 수 없음',
             enlarge,
@@ -517,11 +521,11 @@ export function mountFxReview(panel: HTMLElement) {
           }
         } else {
           if (title !== originalTitle) element('span', caption, title);
-          element('span', caption, '보관 영상 · 현행 판정은 실측 패널에서 확인');
+          element('span', caption, 'Babylon 경기 · 규칙 89');
         }
         if (!source?.sourceUrl) {
           const download = element('a', caption, 'GIF 저장');
-          download.href = url;
+          download.href = versionedUrl;
           download.download = side + '-' + id + '.gif';
         }
         if (side === 'revival') {
