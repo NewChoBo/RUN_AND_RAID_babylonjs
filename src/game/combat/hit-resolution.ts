@@ -254,7 +254,9 @@ export class CombatHitResolution {
       const visual = effect?.visual ?? 'lightning';
       if (typeof hit.target !== 'number') {
         if (attacker && this.#rules.objective) {
-          const damage = this.#rules.objective.strike(attacker, base);
+          const scale = hit.rule?.objectiveDamageScale;
+          const amount = scale === undefined ? base : Math.round(base * scale);
+          const damage = this.#rules.objective.strike(attacker, amount);
           this.#record(tick, hit, -damage, visual);
           if (hit.designated && damage > 0) attacker.lastStrike = hit.target;
         }

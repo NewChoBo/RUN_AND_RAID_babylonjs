@@ -11,6 +11,7 @@ import { arrowRain, ultimate, ultimateHit, rollingShot, scatter, scatterHit } fr
 
 const arrowRainHit = {
   powerScale: arrowRain.powerScale,
+  objectiveDamageScale: arrowRain.objectiveDamageScale,
   control: [slow(arrowRain.slowTicks, arrowRain.slowPercent)],
 };
 const rain = field(arrowRainHit);

@@ -3,6 +3,7 @@ export const stats = { ...chartStats.rildin, power: 9, radius: 3.5 } as const;
 export const swordplayWindupScale = 0.25;
 export const chainSlash = {
   reach: 5,
+  objectiveDamageScale: 0.5,
   maxHeight: 0.7,
   limit: 4,
   windowTicks: 120,

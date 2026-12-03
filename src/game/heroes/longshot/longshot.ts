@@ -1,6 +1,6 @@
 import { stats, rollingShot } from './tuning.ts';
 import { longshotSkills } from './skills.ts';
-import { defineHero, type AirArrow, type Hit, type HeroCombat } from '../hero-definition.ts';
+import { defineHero, type AirArrow, type HeroCombat } from '../hero-definition.ts';
 const volleyFrames: readonly number[] = rollingShot.volleyFrames;
 
 class RollingShot {
@@ -30,11 +30,6 @@ class RollingShot {
       c.tick() - arrows[0]!.tick >= rollingShot.arrowFlightTicks + rollingShot.plantedArrowTicks
     )
       arrows.shift();
-  }
-  onOutgoingHit(combat: HeroCombat, hit: Hit) {
-    return hit.skill === 1 && combat.isObjective(hit.target)
-      ? Math.round(hit.amount / 2)
-      : hit.amount;
   }
 }
 export const longshot = defineHero('longshot', {

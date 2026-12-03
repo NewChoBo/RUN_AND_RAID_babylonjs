@@ -40,7 +40,11 @@ export const hammer = defineHero('hammer', {
   skills: [
     {
       ...sweep(
-        { powerScale: q.powerScale, control: [slow(q.slowTicks, q.slowPercent)] },
+        {
+          powerScale: q.powerScale,
+          objectiveDamageScale: q.objectiveDamageScale,
+          control: [slow(q.slowTicks, q.slowPercent)],
+        },
         { kind: 'circle', radius: q.radiusMetres },
       ),
       fx: 'hammerSlam',

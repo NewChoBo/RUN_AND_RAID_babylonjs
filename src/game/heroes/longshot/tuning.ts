@@ -27,6 +27,7 @@ export const arrowRain = {
   pulses: 4,
   intervalTicks: 15,
   powerScale: 2,
+  objectiveDamageScale: 0.5,
   slowTicks: 30,
   slowPercent: 18,
 } as const;

@@ -755,6 +755,26 @@ test('the moving wagon takes two half-damage arrow rain pulses before leaving th
   advance(match, 30);
   assert.equal(match.damage[0] - before, 16);
 });
+test('Hammer Q and Rildin Q scale wagon damage without scaling nearby runner damage', () => {
+  for (const [hero, raw, wagonDamage] of [
+    ['hammer', HEROES.hammer.power * 3, 27],
+    ['rildin', HEROES.rildin.power, 5],
+  ]) {
+    const { match, send } = battle(hero);
+    const [caster, , rival] = match.runners;
+    for (const runner of match.runners) runner.basic = 90;
+    Object.assign(caster, { x: 0, z: RAID_FRONT_Z - 0.8 });
+    Object.assign(rival, { x: 0.2, z: RAID_FRONT_Z });
+    assert.ok(send(0, 'cast', { skill: 0 }));
+    caster.basic = 90;
+    advance(match, 16);
+    assert.equal(match.damage[0], wagonDamage, hero);
+    const contact = match.healthChanges.find(
+      (hit) => hit.from === caster.slot && hit.target === rival.slot && hit.skill === 0,
+    );
+    assert.equal(contact?.beforeDefense, raw, hero);
+  }
+});
 test('running into arrow rain or a dark vortex triggers a later pulse at the placed road point', () => {
   for (const hero of ['longshot', 'abyss']) {
     const { match, send } = battle(hero);
