@@ -219,6 +219,9 @@ export class CombatActionTimeline {
           fieldPulse,
           fieldTicks: fieldPulse * attack.pulse.count,
         }),
+      ...(attack?.kind === 'field' &&
+        attack.pulse?.effect.kind === 'damageEnemies' &&
+        attack.pulse.effect.radius !== undefined && { fieldHitRadius: attack.pulse.effect.radius }),
       ...detail,
       from: { x: r.x, z: r.z },
       footprint: area

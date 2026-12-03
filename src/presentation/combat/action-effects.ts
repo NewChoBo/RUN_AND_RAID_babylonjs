@@ -9,6 +9,7 @@ import {
   fieldLightStyles,
   groundPulseStyles,
   hammerImpactStyle,
+  vortexFieldStyles,
   type GroundPulseStyle,
 } from '#content/combat/fx-palette.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
@@ -17,6 +18,7 @@ export const isFullMoonSpin = (cue: CombatAction) => cue.fx === 'fullMoon' && cu
 
 function lifetime(cue: CombatAction, tickRate: number) {
   if (cue.fx === 'hammerThrow') return Math.ceil(hammerImpactStyle.groundSeconds * tickRate);
+  if (cue.fieldHitRadius !== undefined && cue.fieldTicks !== undefined) return cue.fieldTicks;
   if (cue.fx === 'arrowRain' && cue.fieldTicks !== undefined) {
     return cue.fieldTicks + Math.ceil(arrowRainStyle.lingerSeconds[1] * tickRate);
   }
@@ -160,6 +162,33 @@ export function sampleAlliedHealPulse(
     target,
     ...sampleGroundPulse(style, cue.id, style.radius, age, style.durationTicks, reducedMotion),
   };
+}
+
+export function sampleVortexField(
+  { cue, age, duration }: ActionEffectFrame,
+  tickRate: number,
+  reducedMotion: boolean,
+) {
+  const style = cue.skillId && vortexFieldStyles[cue.skillId];
+  const outer = cue.footprint?.radius;
+  const inner = cue.fieldHitRadius;
+  if (!style || !outer || !inner) return;
+  const fade = Math.min(1, (duration - age) / (tickRate * 0.24));
+  const wisps = reducedMotion
+    ? []
+    : Array.from({ length: style.wispCount }, (_, index) => {
+        const phase = (age / (tickRate * style.cycleSeconds) + index / style.wispCount) % 1;
+        const angle = (Math.PI * 2 * index) / style.wispCount + phase * 2.5;
+        const radius = outer - (outer - inner * 0.76) * phase;
+        return {
+          x: Math.cos(angle) * radius,
+          z: Math.sin(angle) * radius,
+          y: 0.22 + 0.8 * phase ** 2,
+          width: 0.9 + 0.35 * phase,
+          opacity: 0.51 * Math.sin(Math.PI * phase) * fade,
+        };
+      });
+  return { style, outer, inner, fade, wisps };
 }
 
 export function visibleActionEffect(

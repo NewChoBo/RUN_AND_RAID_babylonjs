@@ -1,13 +1,19 @@
 import { sacrificeRadius, stats } from './tuning.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
 import { shot } from '../archive-skills.ts';
-import { type HitRule } from '../../combat/attack-rule.ts';
+import type { FieldEffect, FieldPulse } from '../../combat/attack-rule.ts';
 import type { HeroSkill } from '../../combat/skill-rule.ts';
 import { slow, silence } from '../../combat/crowd-control.ts';
 import { planarDistance as distance } from '../../../shared/math.ts';
 import { authoredCombatHz } from '../../session/tick-time.ts';
 
 const depthsArea = { kind: 'circle', radius: 4 } as const;
+const voidContactRadius = 3;
+const voidAttraction = {
+  intervalSeconds: 0.2,
+  speedMetresPerSecond: 8.8,
+  stopDistance: 1,
+};
 
 class Abyss implements HeroEvents {
   readonly releaseSounds = { basic: 'void', q: 'void', w: 'spark', e: 'void', r: 'void' } as const;
@@ -38,7 +44,8 @@ function vortex(
   range: number,
   radius: number,
   count: number,
-  hit: HitRule,
+  effect: FieldEffect,
+  attraction?: FieldPulse['attraction'],
 ): HeroSkill<Abyss, 'field'> {
   return {
     kind: 'field',
@@ -49,7 +56,8 @@ function vortex(
       pulse: {
         count,
         intervalTicks: authoredCombatHz,
-        effect: { kind: 'damageEnemies', hit, pullToCenter: true },
+        effect,
+        attraction,
       },
     },
     apply(c, cast) {
@@ -68,7 +76,11 @@ function defineAbyss(
     create: () => new Abyss(power.depths),
     skills: [
       shot({ powerScale: power.orb, control: [silence(authoredCombatHz)] }, [0], false, 11),
-      vortex(15, 6, 1, { powerScale: 3, control: [slow(2 * authoredCombatHz, 20)] }),
+      vortex(15, 6, 1, {
+        kind: 'damageEnemies',
+        hit: { powerScale: 3, control: [slow(2 * authoredCombatHz, 20)] },
+        pullToCenter: true,
+      }),
       {
         kind: 'pulse',
         attack: { kind: 'none', area: depthsArea },
@@ -77,7 +89,17 @@ function defineAbyss(
           c.record(cast.skill, c.self, 'ground');
         },
       },
-      vortex(12, 10, 4, { powerScale: power.voidOrb }),
+      vortex(
+        12,
+        10,
+        4,
+        {
+          kind: 'damageEnemies',
+          hit: { powerScale: power.voidOrb },
+          ...(variant === 'abyss' ? { radius: voidContactRadius } : { pullToCenter: true }),
+        },
+        variant === 'abyss' ? voidAttraction : undefined,
+      ),
     ],
   });
 }

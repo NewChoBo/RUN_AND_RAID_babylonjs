@@ -97,15 +97,18 @@ export function resolveSkill(
     (attack.kind === 'field' && !!attack.hit && !attack.hitDelayTicks) ||
     (attack.kind === 'area' &&
       (attack.on === 'cast' || (attack.on === 'dashEnd' && !!combat.self.dash)));
-  const fieldOccupants = attack.kind === 'field' && attack.pulse?.effect.kind === 'damageEnemies';
+  const damageEffect =
+    attack.kind === 'field' && attack.pulse?.effect.kind === 'damageEnemies'
+      ? attack.pulse.effect
+      : undefined;
   const locksRecipients = attack.kind === 'field' && !!attack.locksRecipients;
   const enemies =
-    (immediate || fieldOccupants || locksRecipients) &&
+    (immediate || damageEffect || locksRecipients) &&
     area &&
     point &&
     radius > 0 &&
     status === 'ready'
-      ? areaTargets(combat, area, point, radius)
+      ? areaTargets(combat, area, point, damageEffect?.radius ?? radius)
       : undefined;
   const end =
     kind === 'direction' && direction

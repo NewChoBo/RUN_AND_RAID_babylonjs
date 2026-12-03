@@ -45,6 +45,14 @@ const currentEvidence: readonly {
   caption: string;
 }[] = [
   {
+    hero: 'abyss',
+    title: '어비스 R 흡인과 피해',
+    file: 'babylon-abyss-r-v87.webp',
+    alt: '어비스 R의 보라색 장판과 안쪽 피해 원, 구체에 다가가는 적',
+    height: 644,
+    caption: '왼쪽 위부터 6틱 흡인, 30틱 첫 피해, 60틱 뒤따라 들어온 적의 피해, 121틱 장판 종료.',
+  },
+  {
     hero: 'alice',
     title: '앨리스 W 회복',
     file: 'babylon-alice-w-v86.webp',

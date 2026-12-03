@@ -1,0 +1,62 @@
+import {
+  Color3,
+  FresnelParameters,
+  MeshBuilder,
+  StandardMaterial,
+  type Scene,
+} from '@babylonjs/core';
+import type { CombatPoint } from '#game/combat/combat-state.ts';
+import type { sampleVortexField } from '#presentation/combat/action-effects.ts';
+import { raidLightMaterial } from './light-sprite.ts';
+
+type VortexSample = NonNullable<ReturnType<typeof sampleVortexField>>;
+
+export function createVortexField(scene: Scene, style: VortexSample['style']) {
+  const orb = MeshBuilder.CreateSphere('vortex contact orb', { diameter: 2, segments: 18 }, scene);
+  const mist = MeshBuilder.CreateGround('vortex field mist', { width: 1, height: 1 }, scene);
+  const outer = MeshBuilder.CreateTorus(
+    'vortex attraction rim',
+    { diameter: 2, thickness: 0.022, tessellation: 56 },
+    scene,
+  );
+  const inner = outer.clone('vortex contact rim');
+  const pieces = [orb, mist, outer, inner];
+  const paint = (name: string, color: string) => {
+    const ink = new StandardMaterial(name, scene);
+    ink.disableLighting = true;
+    ink.emissiveColor = Color3.FromHexString(color);
+    return ink;
+  };
+  const orbInk = paint('vortex orb ink', '#ffffff');
+  orbInk.emissiveFresnelParameters = new FresnelParameters({
+    leftColor: Color3.FromHexString(style.rim),
+    rightColor: Color3.FromHexString(style.core),
+    power: 2.4,
+  });
+  orb.material = orbInk;
+  mist.material = raidLightMaterial(scene, style.field, 'mist', 0.35);
+  outer.material = paint('vortex attraction boundary', style.outerBoundary);
+  inner.material = paint('vortex contact boundary', style.innerBoundary);
+  for (const mesh of pieces) mesh.isPickable = false;
+  return {
+    draw(point: CombatPoint, { outer: radius, inner: contact, fade }: VortexSample) {
+      mist.position.set(point.x, 0.06, point.z);
+      mist.scaling.set(2 * radius, 1, 2 * radius);
+      mist.visibility = 0.55 * fade;
+      outer.position.set(point.x, 0.07, point.z);
+      outer.scaling.set(radius, 0.4, radius);
+      outer.visibility = 0.34 * fade;
+      inner.position.set(point.x, 0.1, point.z);
+      inner.scaling.set(contact, 0.65, contact);
+      inner.visibility = 0.82 * fade;
+      const orbRadius = contact * 0.48;
+      orb.position.set(point.x, orbRadius, point.z);
+      orb.scaling.setAll(orbRadius);
+      orb.visibility = fade;
+      for (const mesh of pieces) mesh.setEnabled(true);
+    },
+    hide() {
+      for (const mesh of pieces) mesh.setEnabled(false);
+    },
+  };
+}

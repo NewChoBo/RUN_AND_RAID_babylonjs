@@ -15,6 +15,7 @@ export type ForcedMotion =
       readonly kind: typeof CombatEffectKind.Pull;
       readonly origin?: PawnPosition;
       readonly stopDistance?: number;
+      readonly maxDistance?: number;
     };
 
 /** Resolve base damage against the attacker's power at impact, then apply the defender's rules. */
@@ -82,13 +83,24 @@ export function isProjectileAttack(attack: SkillAttack): attack is ProjectileDel
 }
 
 export type FieldEffect =
-  | { readonly kind: 'damageEnemies'; readonly hit: HitRule; readonly pullToCenter?: true }
+  | {
+      readonly kind: 'damageEnemies';
+      readonly hit: HitRule;
+      /** Metres from the field centre. Defaults to the placement footprint. */
+      readonly radius?: number;
+      readonly pullToCenter?: true;
+    }
   | { readonly kind: 'controlEnemies'; readonly control: readonly CrowdControlEffect[] }
   | { readonly kind: 'healAllies'; readonly powerScale: number };
 export interface FieldPulse {
   readonly intervalTicks: number;
   readonly count: number;
   readonly effect: FieldEffect;
+  readonly attraction?: {
+    readonly intervalSeconds: number;
+    readonly speedMetresPerSecond: number;
+    readonly stopDistance: number;
+  };
 }
 
 export interface AreaHit {

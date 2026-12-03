@@ -292,7 +292,10 @@ export function applyRaidForcedMotion(
   const reach =
     motion.kind === CombatEffectKind.Push
       ? separation + (motion.distance ?? 2.5)
-      : Math.min(motion.stopDistance ?? 1, separation);
+      : Math.min(
+          separation,
+          Math.max(motion.stopDistance ?? 1, separation - (motion.maxDistance ?? Infinity)),
+        );
   const desired = {
     x: origin.x + (separation ? dx / separation : 0) * reach,
     z: origin.z + (separation ? dz / separation : 1) * reach,

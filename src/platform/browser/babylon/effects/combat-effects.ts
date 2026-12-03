@@ -2,6 +2,7 @@ import {
   alliedHealPulse,
   groundPulseLight,
   isFullMoonSpin,
+  sampleVortexField,
   visibleActionEffect,
   type ActionEffectFrame,
 } from '#presentation/combat/action-effects.ts';
@@ -68,6 +69,7 @@ import {
   visiblePlacedTrapLights,
 } from '#presentation/combat/placed-trap-light.ts';
 import { createRaidHitEffects } from './hit-effects.ts';
+import { createVortexField } from './vortex-field.ts';
 
 const tau = Math.PI * 2;
 
@@ -182,6 +184,7 @@ export function createCombatEffects(
     let swordCut: Mesh | undefined;
     let groundLight: Mesh | undefined;
     let hammerImpact: ReturnType<typeof createHammerImpact> | undefined;
+    const vortexFields = new Map<string, ReturnType<typeof createVortexField>>();
     let slamOrigin: CombatPoint | undefined;
     const parts = [stamp, flare, ring, ...shards];
     function hide() {
@@ -192,6 +195,7 @@ export function createCombatEffects(
       swordCut?.setEnabled(false);
       groundLight?.setEnabled(false);
       hammerImpact?.hide();
+      for (const vortex of vortexFields.values()) vortex.hide();
       rain?.hide();
       blades?.hide();
       lightning?.dispose();
@@ -302,6 +306,19 @@ export function createCombatEffects(
       } else if (cue.footprint && kind === 'pulse' && !roadMotion) {
         from = groundPointAfter(from, afterContact);
         to = groundPointAfter(to, afterContact);
+      }
+      const vortex = sampleVortexField(frame, view.runners[cue.slot]!.tickRate, reducedMotion);
+      if (vortex && cue.skillId) {
+        let meshes = vortexFields.get(cue.skillId);
+        if (!meshes) {
+          meshes = createVortexField(scene, vortex.style);
+          vortexFields.set(cue.skillId, meshes);
+        }
+        meshes.draw(to, vortex);
+        const ink = raidLightMaterial(scene, vortex.style.wisp, 'mist', 0.35);
+        for (const wisp of vortex.wisps)
+          burstParticles.draw(to.x + wisp.x, wisp.y, to.z + wisp.z, wisp.width, wisp.opacity, ink);
+        return;
       }
       const t = age / duration;
       const strength = skill === 3 ? 1.75 : skill === 'basic' ? 0.65 : 1;

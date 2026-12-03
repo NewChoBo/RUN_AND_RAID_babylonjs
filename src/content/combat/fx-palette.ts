@@ -449,6 +449,33 @@ export const fieldLightStyles: Partial<
   },
 };
 
+export const vortexFieldStyles: Partial<
+  Record<
+    SkillId,
+    {
+      core: string;
+      rim: string;
+      field: string;
+      innerBoundary: string;
+      outerBoundary: string;
+      wisp: string;
+      wispCount: number;
+      cycleSeconds: number;
+    }
+  >
+> = {
+  'abyss:r': {
+    core: '#1b0d2a',
+    rim: '#a55cf0',
+    field: '#49226b',
+    innerBoundary: '#cf89fa',
+    outerBoundary: '#74469e',
+    wisp: '#9163bb',
+    wispCount: 7,
+    cycleSeconds: 1.35,
+  },
+};
+
 export const placedTrapLightStyles: Partial<
   Record<
     SkillId,

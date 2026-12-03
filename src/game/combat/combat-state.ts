@@ -119,6 +119,7 @@ export interface CombatAction {
   readonly facing?: number;
   readonly fieldTicks?: number;
   readonly fieldImpactTick?: number;
+  readonly fieldHitRadius?: number;
   readonly basicSpeed?: number;
   /** Clip time sampled at the scheduled strike or projectile release. */
   readonly basicContactSeconds?: number;

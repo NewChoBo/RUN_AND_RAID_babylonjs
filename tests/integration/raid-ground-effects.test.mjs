@@ -31,6 +31,59 @@ import { createCombatProtection } from '../../src/platform/browser/babylon/effec
 const createRaidEffects = (scene, hasBladeTrail) =>
   createCombatEffects(scene, { ...raidEffectSpace, hasBladeTrail });
 
+test('Abyss R pulls outer runners without damage until they enter the visible contact circle', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const match = new RaidMatch(['abyss', 'jade', 'flare', 'hammer']);
+  const [caster, ally, core, outer] = match.runners;
+  for (const runner of match.runners) runner.basic = 999;
+  const point = { x: 0, z: -2 };
+  Object.assign(caster, { x: 0, z: -8, rage: 100 });
+  Object.assign(ally, { x: -5, z: point.z });
+  Object.assign(core, { x: 0.5, z: point.z });
+  Object.assign(outer, { x: 8.9, z: point.z, brake: 0.35, appliedBrake: 0.35 });
+  const hits = [];
+  assert.equal(match.previewSkill(0, 3, point).count, 1);
+  assert.ok(match.cast(0, 3, point));
+  const cue = match.actions.at(-1);
+  draw(match, 0);
+  const rim = scene.getMeshByName('vortex attraction rim');
+  const contact = scene.getMeshByName('vortex contact rim');
+  const orb = scene.getMeshByName('vortex contact orb');
+  assert.ok(rim.isEnabled() && contact.isEnabled() && orb.isEnabled());
+  assert.equal(rim.scaling.x, 10);
+  assert.equal(contact.scaling.x, 3);
+
+  const advance = (tick) => {
+    while (match.tick < tick) {
+      const center = raidGroundPointAfter(cue.to, match.tick + 1);
+      core.z = ally.z = center.z;
+      match.step(3);
+      hits.push(...match.healthChanges.filter((hit) => hit.tick === match.tick && hit.skill === 3));
+    }
+  };
+  advance(5);
+  const beforePull = outer.x;
+  advance(6);
+  assert.ok(outer.x < beforePull && beforePull - outer.x <= 1.76);
+  assert.equal(ally.x, -5);
+  assert.equal(hits.length, 0);
+  caster.stunned = 60;
+  advance(30);
+  assert.ok(hits.some((hit) => hit.target === core.slot && hit.tick === 30));
+  assert.ok(!hits.some((hit) => hit.target === outer.slot));
+  advance(60);
+  assert.ok(hits.some((hit) => hit.target === outer.slot && hit.tick === 60));
+  draw(match, 0);
+  assert.equal(contact.position.z, raidGroundPointAfter(cue.to, 60).z);
+  advance(121);
+  draw(match, 0);
+  assert.ok(!rim.isEnabled() && !contact.isEnabled() && !orb.isEnabled());
+  assert.ok(hits.every((hit) => hit.tick <= 120));
+});
+
 test('Freesia Q applies three target-bound pulses to the allies and opponents it first reaches', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());

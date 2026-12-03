@@ -182,9 +182,7 @@ export class CombatMatch {
   get endedProjectiles() {
     return this.#projectiles.ended;
   }
-  readonly #fields = new CombatFields((point, ticks) =>
-    this.#skillGeometry[0]!.groundPointAfter(point, ticks),
-  );
+  readonly #fields: CombatFields;
   get actions(): readonly CombatAction[] {
     return this.#timeline.actions;
   }
@@ -208,6 +206,10 @@ export class CombatMatch {
   }: CombatMatchOptions) {
     this.#terrain = terrain;
     this.#skillGeometry = roster.runners.map(skillGeometry);
+    this.#fields = new CombatFields(
+      (point, ticks) => this.#skillGeometry[0]!.groundPointAfter(point, ticks),
+      hitRules.forceMotion,
+    );
     this.#objective = objective;
     this.#respawn = respawn;
     this.#training = training;
