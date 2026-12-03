@@ -289,7 +289,7 @@ export function createFlyingShots(
               sample.z,
               sample.width,
               sample.opacity,
-              raidLightMaterial(scene, sample.color, sample.pattern),
+              raidLightMaterial(scene, sample.color, sample.pattern, sample.roughness),
             );
         }
       } else if (form === 'pellet' || form === 'slug') {

@@ -5,6 +5,45 @@ import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch, RAID_HZ } from '../../src/game/raid/raid-match.ts';
 import { createRaidHitEffects } from '../../src/platform/browser/babylon/effects/hit-effects.ts';
 import { createFlameMaterial } from '../../src/platform/browser/babylon/effects/ignition.ts';
+import { createLightMaskPixels } from '#presentation/combat/light-mask.ts';
+import { raidLightMaterial } from '../../src/platform/browser/babylon/effects/light-sprite.ts';
+
+test('roughness bakes a shared irregular mask for heavy physical hits', (t) => {
+  const smooth = createLightMaskPixels('glint', 0);
+  const rough = createLightMaskPixels('glint', 0.75);
+  assert.deepEqual(createLightMaskPixels('glint', 0.8), rough);
+  assert.notDeepEqual(smooth.pixels, rough.pixels);
+  assert.equal(rough.pixels[3], 0);
+  const center = Math.floor(rough.size / 2) * (rough.size + 1) * 4;
+  assert.ok(rough.pixels[center + 3] > 230);
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidHitEffects(scene, createFlameMaterial(scene));
+  const { runners } = new RaidMatch();
+  const hit = {
+    visual: 'physical',
+    tick: 1,
+    from: 0,
+    target: 2,
+    amount: -28,
+    x: 0,
+    z: 2,
+    elevation: 0,
+  };
+  const glint = () => scene.getMeshByName('impact glint').material;
+  draw({ runners, tick: 1, healthChanges: [{ ...hit, impact: 'heavy' }] }, 0, 0, false);
+  const coarse = glint();
+  assert.match(coarse.name, /glint\/0\.75\//);
+  assert.equal(
+    coarse.diffuseTexture,
+    raidLightMaterial(scene, '#ffeeaa', 'glint', 0.8).diffuseTexture,
+  );
+  draw({ runners, tick: 1, healthChanges: [{ ...hit, impact: 'light' }] }, 0, 0, false);
+  assert.notEqual(glint().diffuseTexture, coarse.diffuseTexture);
+  draw({ runners, tick: 1, healthChanges: [{ ...hit, impact: 'heavy' }] }, 0, 0, false);
+  assert.equal(glint(), coarse);
+});
 
 test('six damage families draw distinct contacts and expire without reallocating on the next hit', (t) => {
   const engine = new NullEngine();

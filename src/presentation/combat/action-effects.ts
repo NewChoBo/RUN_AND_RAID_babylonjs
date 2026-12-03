@@ -99,11 +99,13 @@ export function groundPulseLight(
   return {
     color: style.color,
     pattern: style.pattern,
+    roughness: style.roughness,
     diameter: 2 * radius * spread,
     opacity: style.opacity * (reducedMotion ? 0.5 : 1) * fade,
     particles,
     particleColor: particle.color,
     particlePattern: particle.pattern,
+    particleRoughness: particle.roughness,
   };
 }
 

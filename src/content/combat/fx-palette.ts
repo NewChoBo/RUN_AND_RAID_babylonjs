@@ -21,6 +21,7 @@ export const groundPulseStyles: Partial<Record<CombatAttackVisual, GroundPulseSt
       color: '#ffc876',
       pattern: 'glint',
       opacity: 0.72,
+      roughness: 0.5,
       width: 0.4,
       lift: 0.74,
     },

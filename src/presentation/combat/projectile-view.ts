@@ -30,6 +30,7 @@ export function orbFlightLights(
   const wake = {
     color: style.wake.color,
     pattern: style.wake.pattern,
+    roughness: style.wake.roughness,
     x: x - shot.dx * trail + shot.dz * bend,
     y: 1 + 0.16 * trail,
     z: z - shot.dz * trail - shot.dx * bend,

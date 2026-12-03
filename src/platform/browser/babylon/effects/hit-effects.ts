@@ -2,20 +2,22 @@ import { fixedGroundPoint } from '#presentation/combat/effect-space.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { Color3, Mesh, MeshBuilder, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
 import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
-import { combatImpactFeedback } from '#content/combat/impact-feedback.ts';
 import type { CombatPoint, HealthChange, CombatTarget, Team } from '#game/combat/combat-state.ts';
 import { impactOutcome, type ImpactOutcome } from '#game/combat/pawn-feedback.ts';
 
 import { createFlame } from './ignition.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 
-import { impactFragments, impactBurstDuration } from '#presentation/combat/impact-shape.ts';
+import {
+  impactFragments,
+  impactBurstDuration,
+  impactGlintStyle,
+} from '#presentation/combat/impact-shape.ts';
 import { attackColors } from '#content/combat/effect-colors.ts';
 
 type HitVisual = Exclude<CombatAttackVisual, 'heal' | 'support'>;
 type HitBurst = { body: Mesh; light?: Mesh };
 type ImpactGlint = { mesh: Mesh; intensity: number };
-const { durationTicks: glintTicks, heavyWidth, lightWidth } = combatImpactFeedback.glint;
 
 // One sharp contact at each recipient, before the wider elemental debris opens.
 function drawImpactGlint(
@@ -25,12 +27,10 @@ function drawImpactGlint(
   age: number,
   outcome: ImpactOutcome,
 ) {
-  if (age >= glintTicks || hit.impact === 'repeated') return;
-  const life = 1 - age / glintTicks;
-  const heavy = hit.impact === 'heavy';
-  const intensity = (heavy ? 1 : 0.72) * life;
+  const style = impactGlintStyle(hit, age, outcome);
+  if (!style) return;
   let accent = accents.get(hit.target);
-  if (accent && intensity <= accent.intensity) return;
+  if (accent && style.opacity <= accent.intensity) return;
   const scene = body.getScene();
   if (!accent) {
     const mesh = MeshBuilder.CreatePlane('impact glint', { size: 1 }, scene);
@@ -40,17 +40,13 @@ function drawImpactGlint(
     accent = { mesh, intensity: 0 };
     accents.set(hit.target, accent);
   }
-  accent.intensity = intensity;
+  accent.intensity = style.opacity;
   const glint = accent.mesh;
-  glint.material =
-    outcome === 'damage'
-      ? raidLightMaterial(scene, attackColors[hit.visual], 'glint')
-      : raidLightMaterial(scene, '#74cef5', 'halo');
+  glint.material = raidLightMaterial(scene, style.color, style.pattern, style.roughness);
   glint.position.copyFrom(body.position);
   glint.position.z -= 0.08;
-  const size = (heavy ? heavyWidth : lightWidth) * (0.7 + 0.3 * life);
-  glint.scaling.set(size, size * 0.7, 1);
-  glint.visibility = intensity;
+  glint.scaling.set(style.width, style.width * 0.7, 1);
+  glint.visibility = style.opacity;
 }
 
 // One small additional billboard for the heat shimmer, ice glint or electric afterglow.

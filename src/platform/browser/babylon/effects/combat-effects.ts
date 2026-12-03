@@ -346,6 +346,7 @@ export function createCombatEffects(
           scene,
           groundPulse?.color ?? attackColors[cue.visual],
           groundPulse?.pattern ?? (haze ? 'haze' : 'halo'),
+          groundPulse?.roughness,
         );
         groundLight.position.set(to.x, 0.065, to.z);
         groundLight.rotation.y = haze && !groundPulse ? 0.28 * Math.sin(age * 0.12 + cue.slot) : 0;
@@ -413,6 +414,7 @@ export function createCombatEffects(
           scene,
           groundPulse.particleColor,
           groundPulse.particlePattern,
+          groundPulse.particleRoughness,
         );
         for (const particle of groundPulse.particles)
           burstParticles.draw(
