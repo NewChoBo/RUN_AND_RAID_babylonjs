@@ -10,13 +10,13 @@ import {
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { RAID_COURSE_LIGHTING } from '#content/raid/arena/course-lighting.ts';
 import {
-  createRaidEndingView,
-  raidVisualRunnerPosition,
-} from '../../../../presentation/raid/raid-ending-view.ts';
-import { presentRaidTakeoffs } from '../../../../presentation/raid/raid-jump-view.ts';
+  createRaidPresentation,
+  raidHealthAnchor,
+  type RaidPresentationFrame,
+} from '../../../../presentation/raid/raid-presentation.ts';
 import { createRaidWagonVisual } from './arena/raid-wagon-visual.ts';
 import { raidMaterial } from './effects/raid-material.ts';
-import { raidHasWagon, type RaidHealthChange } from '#game/raid/raid-view.ts';
+import type { RaidHealthChange } from '#game/raid/raid-view.ts';
 import { createRaidActor } from './actors/raid-actor.ts';
 import { createRaidTrainingDummy } from './training/raid-training-dummy.ts';
 import { createRaidTrainingGallery } from './training/raid-training-gallery.ts';
@@ -29,32 +29,24 @@ import { createBattleGraphics } from '../rendering/battle-graphics.ts';
 import { raidSunShadowProfile } from './arena/raid-shadow-profile.ts';
 import { setRaidSurfaceQuality } from './arena/raid-surface-light.ts';
 import { createRaidCounterVisual } from './arena/raid-counter-visual.ts';
-import { raidImpactCameraLift } from '../../../../presentation/raid/raid-camera-impact.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
 import { raidEffectSpace } from '../../../../presentation/raid/raid-effect-space.ts';
 import { hitTarget, nearestTarget, type AimTargetBody } from '../aim/target-pick.ts';
 import { createAimGuide } from '../aim/aim-guide.ts';
-import { raidAimFacing } from '#game/raid/movement/raid-facing.ts';
 import { pickGroundAim } from '../aim/ground-aim.ts';
 import { createRaidCauseway } from './arena/raid-causeway.ts';
 import { createRaidHorizon } from './arena/raid-horizon.ts';
-import { wagonCenter, wagonContact } from '#game/raid/arena/wagon.ts';
-import {
-  RAID_BASIC_HALF_ANGLE,
-  RAID_CAMERA,
-  raidAimPullback,
-  raidCameraPose,
-} from '#game/raid/movement/raid-sight.ts';
+import { RAID_BASIC_HALF_ANGLE, RAID_CAMERA } from '#game/raid/movement/raid-sight.ts';
 import {
   type RaidHero,
   raidBasicReach,
-  type RaidAim,
   type RaidPoint,
   type RaidView,
   type RaidTarget,
 } from '#game/raid/raid-match.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import type { RaidCourse } from '../../rendering/raid-course.ts';
+import { pointOnAimPlane } from '../../rendering/ground-aim.ts';
 
 /** The lobby can be used before a renderer or animation loop exists. */
 export async function openRaidCourse(
@@ -153,13 +145,6 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   basicRange.alpha = 0.62;
   basicRange.isPickable = false;
   const drawAim = createAimGuide(scene);
-  let aimKind: RaidAim['kind'] | undefined;
-  let aimFacing: number | undefined;
-  function showAim(aim: RaidAim | null) {
-    aimKind = aim?.kind;
-    aimFacing = aim ? raidAimFacing(aim) : undefined;
-    drawAim(aim);
-  }
   await scene.whenReadyAsync();
   const look = new Vector3();
   const project = createViewportProjection(scene, camera);
@@ -172,20 +157,10 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     return (runner && actors.get(runner.hero)?.barHeight) ?? 2.2 * HERO_BODY_SCALE;
   }
   function projectHealthChange(change: RaidHealthChange) {
-    const recipient =
-      change.displayTick !== undefined && typeof change.target === 'number'
-        ? displayedView?.runners[change.target]
-        : undefined;
-    if (recipient?.respawn) return null;
-    return project(
-      recipient?.x ?? change.x,
-      (recipient ? raidRunnerHeight(recipient) : change.elevation) +
-        (typeof change.target === 'number'
-          ? barHeight(change.target) + 0.15 * HERO_BODY_SCALE
-          : 3.75),
-      recipient?.z ?? change.z,
-    );
+    const anchor = raidHealthAnchor(change, displayedView, healthBarAnchor);
+    return anchor ? project(anchor.x, anchor.y, anchor.z) : null;
   }
+  const healthBarAnchor = (slot: number) => barHeight(slot) + 0.15 * HERO_BODY_SCALE;
   let displayedMatch: RaidView | undefined;
   function actorFor(hero: RaidHero) {
     let actor = actors.get(hero);
@@ -195,60 +170,54 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     }
     return actor;
   }
-  let pullback = 0;
-  let ending: { final: RaidView; sample: ReturnType<typeof createRaidEndingView> } | undefined;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  function draw(
-    source: RaidView,
-    dt: number,
-    subtick: number,
-    slot = 0,
-    outfits: readonly (string | undefined)[] = [],
-    waitingSeconds?: number,
-    endingTicks?: number,
-    cameraShake = false,
-    immediateJumpSlot: number | null = slot,
-  ) {
-    const view = presentRaidTakeoffs(source, subtick, immediateJumpSlot);
+  const presentation = createRaidPresentation(draw, drawAim, () => reducedMotion.matches);
+  function draw(frame: RaidPresentationFrame) {
+    const {
+      view,
+      match,
+      player,
+      slot,
+      dt,
+      subtick,
+      outfits,
+      positions,
+      focus: runnerPosition,
+      frameTick,
+      roadTick,
+      wagon: carriage,
+      wagonActive,
+      wagonHitAge,
+      wreckTicks,
+      aimKind,
+      aimFacing,
+      endingTicks,
+      waitingSeconds,
+      reducedMotion,
+      fogOffset,
+      camera: pose,
+    } = frame;
     displayedView = view;
-    const player = view.runners[slot]!;
     const localTeam = player.team;
-    const frameTick = view.tick + subtick;
-    // Linger and debris have their own clock while the chase camera and track stay at the verdict.
-    const match = ending?.final ?? source;
-    const roadTick = ending ? match.tick : frameTick;
-    const carriage = wagonCenter(roadTick);
-    const lastHit = view.healthChanges.reduce(
-      (tick, change) =>
-        change.target === 'wagon' && change.amount < 0 ? Math.max(tick, change.tick) : tick,
-      -Infinity,
-    );
-    const flash =
-      Math.max(0, 1 - (frameTick - lastHit) / 3) * (reducedMotion.matches ? 0.22 : 0.65);
-    const wreckTicks = match.result?.reason === 'destruction' ? endingTicks : undefined;
-    const wagonActive = raidHasWagon(match);
+    const flash = Math.max(0, 1 - wagonHitAge / 3) * (reducedMotion ? 0.22 : 0.65);
     if (wagonActive) {
-      wagon.draw(carriage, roadTick, flash, wreckTicks, reducedMotion.matches);
+      wagon.draw(carriage, roadTick, flash, wreckTicks, reducedMotion);
       wagon.drawCommander(wreckTicks === undefined ? frameTick : roadTick, view.hazard, {
-        reducedMotion: reducedMotion.matches,
+        reducedMotion,
         idleTick:
           wreckTicks !== undefined
             ? roadTick
             : waitingSeconds === undefined
               ? frameTick
               : waitingSeconds * RAID_HZ,
-        hitAge: (wreckTicks === undefined ? frameTick : roadTick) - lastHit,
+        hitAge: wagonHitAge - (wreckTicks === undefined ? 0 : frameTick - roadTick),
       });
     }
-    const positions = view.runners.map((r) => raidVisualRunnerPosition(r, subtick, !!ending));
-    const runnerPosition = ending
-      ? raidVisualRunnerPosition(match.runners[slot]!, 0, true)
-      : positions[player.slot]!;
     drawCauseway(runnerPosition.z, roadTick, frameTick);
     horizon.position.z = runnerPosition.z;
     if (view.training) {
       trainingGallery ??= createRaidTrainingGallery(scene);
-      trainingGallery.draw(view, runnerPosition, subtick, reducedMotion.matches);
+      trainingGallery.draw(view, runnerPosition, subtick, reducedMotion);
     } else trainingGallery?.hide();
     drawRunnerBearings(
       view,
@@ -261,7 +230,6 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     basicRange.position.set(runnerPosition.x, 0.065, runnerPosition.z);
     basicRange.scaling.setAll(raidBasicReach(player, view.tick));
     if (displayedMatch !== match) {
-      pullback = 0;
       alliedBodies.length = rivalBodies.length = 0;
       wagon.setVisible(wagonActive);
       practiceDummy?.hide();
@@ -292,7 +260,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
           positions[r.slot]!,
           raidRunnerHeight(r, subtick),
           frameTick - lastHit,
-          reducedMotion.matches,
+          reducedMotion,
         );
         continue;
       }
@@ -304,51 +272,21 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
         subtick,
         dt,
         localTeam,
-        (target) => {
-          if (typeof target === 'number') {
-            const other = view.runners[target];
-            if (!other || other.respawn || target === r.slot) return;
-            if (other.team !== localTeam && (other.heroView.concealedUntil ?? 0) > view.tick)
-              return;
-            return positions[target];
-          }
-          return target === 'wagon' && wagonActive
-            ? wagonContact(positions[r.slot]!, roadTick)
-            : match.actionTargetPoint?.(r.slot, target);
-        },
+        (target) => frame.targetPoint(r.slot, target),
         waitingSeconds,
         r.slot === slot && !match.result ? aimFacing : undefined,
         endingTicks === undefined ? undefined : endingTicks / RAID_HZ,
         r.slot === slot && !match.result ? localRing : undefined,
       );
     }
-    effects(view, subtick, outfits, localTeam, reducedMotion.matches, roadTick, positions);
+    effects(view, subtick, outfits, localTeam, reducedMotion, roadTick, positions);
     drawTeamPings(view, positions, subtick, slot, barHeight, carriage, wagon.markerHeight);
     const hazard = view.hazard;
-    drawCounter(hazard, subtick, ending ? 0 : subtick, reducedMotion.matches);
-    if (!match.result) {
-      const goal = player.respawn ? 0 : raidAimPullback(aimKind);
-      // Only the live chase changes zoom. Closing the aim guide at the verdict preserves framing.
-      pullback =
-        reducedMotion.matches || Math.abs(goal - pullback) < 0.01
-          ? goal
-          : goal + (pullback - goal) * Math.exp(-dt / 0.1);
-    }
-    const pose = raidCameraPose(runnerPosition, pullback);
-    const lift =
-      cameraShake &&
-      !reducedMotion.matches &&
-      !aimKind &&
-      waitingSeconds === undefined &&
-      !match.result
-        ? raidImpactCameraLift(view.healthChanges, frameTick, slot)
-        : 0;
-    // Keep the wagon readable when the runner brakes far behind it.
-    const fogOffset = pullback + Math.max(0, carriage.z - runnerPosition.z - 36);
+    drawCounter(hazard, subtick, endingTicks === undefined ? subtick : 0, reducedMotion);
     scene.fogStart = lighting.fog.startMetres + fogOffset;
     scene.fogEnd = lighting.fog.endMetres + fogOffset;
-    camera.position.copyFromFloats(pose.eye.x, pose.eye.y + lift, pose.eye.z);
-    look.set(pose.look.x, pose.look.y + lift, pose.look.z);
+    camera.position.copyFromFloats(pose.eye.x, pose.eye.y, pose.eye.z);
+    look.set(pose.look.x, pose.look.y, pose.look.z);
     camera.setTarget(look);
     scene.render();
   }
@@ -361,15 +299,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
       null,
       camera,
     );
-    if (ray.direction.y >= -0.00001)
-      return {
-        x: ray.origin.x + ray.direction.x * camera.maxZ,
-        z: ray.origin.z + ray.direction.z * camera.maxZ,
-      };
-    const t = (1 - ray.origin.y) / ray.direction.y;
-    return t < 0
-      ? null
-      : { x: ray.origin.x + t * ray.direction.x, z: ray.origin.z + t * ray.direction.z };
+    return pointOnAimPlane(ray.origin, ray.direction, 1, camera.maxZ);
   }
   function pickTarget(
     event: ScreenPoint,
@@ -396,61 +326,13 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     return { target, point: hit.point };
   }
   return {
-    render(
-      view: RaidView,
-      dt: number,
-      subtick: number,
-      slot = 0,
-      outfits: readonly (string | undefined)[] = [],
-      waitingSeconds?: number,
-      cameraShake = false,
-      immediateJumpSlot: number | null = slot,
-    ) {
-      ending = undefined;
-      draw(
-        view,
-        dt,
-        subtick,
-        slot,
-        outfits,
-        waitingSeconds,
-        undefined,
-        cameraShake,
-        immediateJumpSlot,
-      );
-    },
-    renderEnding(
-      final: RaidView,
-      elapsedTicks: number,
-      dt: number,
-      slot: number,
-      outfits: readonly (string | undefined)[],
-      immediateJumpSlot: number | null = slot,
-    ) {
-      if (ending?.final !== final) {
-        ending = { final, sample: createRaidEndingView(final) };
-        showAim(null);
-      }
-      const age = Math.max(0, elapsedTicks);
-      draw(
-        ending.sample(age),
-        dt,
-        age % 1,
-        slot,
-        outfits,
-        undefined,
-        age,
-        false,
-        immediateJumpSlot,
-      );
-    },
+    ...presentation,
     prepareRunner: async (hero: RaidHero, outfit?: string) => actorFor(hero).prepareModel(outfit),
     projectHealthChange,
     placement: (event: ScreenPoint, caster: RaidPoint, range: number) =>
       pickGroundAim(camera, canvas.getBoundingClientRect(), event, caster, range),
     directionPoint,
     pickTarget,
-    showAim,
     cameraPosition: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),
     viewAspect: () => engine.getAspectRatio(camera),
   };

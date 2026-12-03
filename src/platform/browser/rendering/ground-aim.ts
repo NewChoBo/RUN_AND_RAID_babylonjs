@@ -3,6 +3,18 @@ import type { Vec3 } from '../../../shared/vec3.ts';
 
 export type ScreenPoint = Readonly<{ clientX: number; clientY: number }>;
 
+export function pointOnAimPlane(
+  origin: Vec3,
+  direction: Vec3,
+  elevation: number,
+  horizonDistance = -1,
+): CombatPoint | null {
+  const distance = direction.y < -0.00001 ? (elevation - origin.y) / direction.y : horizonDistance;
+  return distance < 0
+    ? null
+    : { x: origin.x + direction.x * distance, z: origin.z + direction.z * distance };
+}
+
 export function groundAimInRange(
   origin: Vec3,
   direction: Vec3,

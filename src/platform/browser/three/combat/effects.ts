@@ -22,11 +22,11 @@ import {
   impactBurstDuration,
 } from '../../../../presentation/combat/impact-shape.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
+import { visibleActionEffect } from '../../../../presentation/combat/action-effects.ts';
 import {
-  contactDelay,
-  interruptedBeforeContact,
-  lifetime,
-} from '../../../../presentation/combat/action-effects.ts';
+  projectileAdvance,
+  visibleProjectileTrace,
+} from '../../../../presentation/combat/projectile-view.ts';
 import { createFxHomingSampler } from '../../../../presentation/combat/effect-space.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 
@@ -116,33 +116,18 @@ export function createCombatEffects(
     for (const action of view.actions) {
       if (action.flightTrace && action.hero === 'longshot' && action.skill === 3) {
         const trace = action.flightTrace;
-        const length = Math.min(
-          trace.stop?.distance ?? trace.range,
-          (now - trace.tick) * trace.metresPerTick,
-        );
-        const end = trace.stop?.tick ?? trace.tick + Math.ceil(trace.range / trace.metresPerTick);
-        const opacity = 1 - Math.max(0, now - end) / Math.max(1, trace.fadeTicks);
-        if (length > 0 && opacity > 0) {
+        const sample = visibleProjectileTrace(trace, now);
+        if (sample) {
+          const { length, opacity } = sample;
           const from = location(trace.from, action.fromY);
           const to = from.clone().add(new Vector3(threeX(trace.dx * length), 0, trace.dz * length));
           streak(from, to, longshot.trail, 0.45 * opacity, 0.16);
           streak(from, to, longshot.beam, opacity, 0.052);
         }
       }
-      const delay = contactDelay(action);
-      const contact = action.tick + delay;
-      const age = now - contact;
-      const duration = lifetime(action);
-      if (
-        age < 0 ||
-        age >= duration ||
-        now >= (action.cancelledAt ?? Infinity) ||
-        (delay &&
-          action.releaseTick === undefined &&
-          !action.motionImpact &&
-          interruptedBeforeContact(view, action, contact))
-      )
-        continue;
+      const effect = visibleActionEffect(view, action, now);
+      if (!effect) continue;
+      const { age, duration } = effect;
       const radius = action.footprint?.radius ?? 0;
       const fade = 1 - age / duration;
       if (action.fx === 'hammerSlam' && action.impactOrigin) {
@@ -222,7 +207,7 @@ export function createCombatEffects(
       }
     }
     for (const shot of view.projectiles) {
-      const travel = Math.min(shot.remaining, shot.metersPerTick * subtick);
+      const travel = projectileAdvance(shot, subtick);
       const point = {
         x: shot.x + shot.dx * travel,
         z: shot.z + shot.dz * travel,

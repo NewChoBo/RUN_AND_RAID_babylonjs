@@ -47,3 +47,33 @@ export function interruptedBeforeContact(view: CombatView, cue: CombatAction, co
     return next.tick - (takeoff ? leapTravelTicks(runner.tickRate) : 0) <= contact;
   });
 }
+
+export interface ActionEffectFrame {
+  cue: CombatAction;
+  age: number;
+  duration: number;
+  delay: number;
+}
+
+export function visibleActionEffect(
+  view: CombatView,
+  cue: CombatAction,
+  now: number,
+): ActionEffectFrame | undefined {
+  const delay = contactDelay(cue);
+  const contact = cue.tick + delay;
+  const age = now - contact;
+  const duration = lifetime(cue);
+  if (
+    age >= 0 &&
+    age < duration &&
+    now < (cue.cancelledAt ?? Infinity) &&
+    !(
+      delay &&
+      cue.releaseTick === undefined &&
+      !cue.motionImpact &&
+      interruptedBeforeContact(view, cue, contact)
+    )
+  )
+    return { cue, age, duration, delay };
+}

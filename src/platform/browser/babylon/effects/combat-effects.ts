@@ -1,14 +1,13 @@
 import {
-  contactDelay,
-  interruptedBeforeContact,
   isFullMoonSpin,
-  lifetime,
+  visibleActionEffect,
+  type ActionEffectFrame,
 } from '../../../../presentation/combat/action-effects.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { actionLocked } from '#game/combat/crowd-control.ts';
 import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
-import type { CombatAction, CombatPoint, CombatTarget, Team } from '#game/combat/combat-state.ts';
+import type { CombatPoint, CombatTarget, Team } from '#game/combat/combat-state.ts';
 import { appearance } from '../actors/hero-appearance.ts';
 import { createBladeWave } from './blade-wave.ts';
 import { createHofTurrets } from './heroes/hof/hof-turrets.ts';
@@ -183,11 +182,9 @@ export function createCombatEffects(
     for (const part of parts) part.isPickable = false;
     hide();
     function draw(
-      cue: CombatAction,
-      age: number,
+      { cue, age, duration, delay }: ActionEffectFrame,
       view: CombatView,
       subtick: number,
-      delay: number,
       roadTick: number,
       reducedMotion: boolean,
     ) {
@@ -274,7 +271,7 @@ export function createCombatEffects(
         from = groundPointAfter(from, afterContact);
         to = groundPointAfter(to, afterContact);
       }
-      const t = age / lifetime(cue);
+      const t = age / duration;
       const strength = skill === 3 ? 1.75 : skill === 'basic' ? 0.65 : 1;
       const radius = cue.footprint?.radius ?? strength;
       const footprintRadius = cue.footprint?.radius ?? 0;
@@ -286,7 +283,7 @@ export function createCombatEffects(
         ring.visibility = 0.3 * Math.min(1, (1 - t) * 4);
         ring.setEnabled(true);
         rain ??= createArrowRain(scene, palette.skill, palette.wake);
-        rain.draw(to, radius, age, cue.fieldTicks ?? lifetime(cue), cue.id, reducedMotion);
+        rain.draw(to, radius, age, cue.fieldTicks ?? duration, cue.id, reducedMotion);
         return;
       }
       const { sigil, light } = paint(heroKit(hero), cue.visual);
@@ -507,24 +504,14 @@ export function createCombatEffects(
     }
     for (let i = rimCount; i < areaRims.length; i++) areaRims[i]!.setEnabled(false);
     drawFlyingShots(view, subtick, reducedMotion);
-    const visible = view.actions.filter((cue) => {
-      const delay = contactDelay(cue);
-      const contact = cue.tick + delay;
+    const visible: ActionEffectFrame[] = [];
+    for (const cue of view.actions) {
       const finisher = isFullMoonSpin(cue);
       const runner = view.runners[cue.slot]!;
-      return (
-        now >= contact &&
-        now - contact < lifetime(cue) &&
-        now < (cue.cancelledAt ?? Infinity) &&
+      if (
         !(
           finisher &&
           (!runner.heroView.rootedTicks || (runner.stunned && !runner.jumping && !runner.leap))
-        ) &&
-        !(
-          delay &&
-          cue.releaseTick === undefined &&
-          !cue.motionImpact &&
-          interruptedBeforeContact(view, cue, contact)
         ) &&
         cue.fx !== 'custom' &&
         !(cue.fx === 'trackingDagger' && cue.hero === 'swift') &&
@@ -544,21 +531,23 @@ export function createCombatEffects(
         ) &&
         cue.attackKind !== 'projectile' &&
         cue.attackKind !== 'lockedProjectile'
-      );
-    });
+      ) {
+        const effect = visibleActionEffect(view, cue, now);
+        if (effect) visible.push(effect);
+      }
+    }
     for (const [id, fx] of active) {
-      if (match?.actions === view.actions && visible.some((cue) => cue.id === id)) continue;
+      if (match?.actions === view.actions && visible.some(({ cue }) => cue.id === id)) continue;
       fx.hide();
       pool.push(fx);
       active.delete(id);
     }
     match = view;
-    for (const cue of visible) {
-      const delay = contactDelay(cue);
-      const contact = cue.tick + delay;
-      const fx = active.get(cue.id) ?? pool.pop() ?? allocate();
-      active.set(cue.id, fx);
-      fx.draw(cue, now - contact, view, subtick, delay, roadTick, reducedMotion);
+    for (const effect of visible) {
+      const id = effect.cue.id;
+      const fx = active.get(id) ?? pool.pop() ?? allocate();
+      active.set(id, fx);
+      fx.draw(effect, view, subtick, roadTick, reducedMotion);
     }
     drawJadeOrb(view, positions, subtick);
     drawQuarryMarks(view, positions, subtick, barHeight);

@@ -13,6 +13,10 @@ import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { createFxHomingSampler } from '../../../../presentation/combat/effect-space.ts';
+import {
+  projectileAdvance,
+  visibleProjectileTrace,
+} from '../../../../presentation/combat/projectile-view.ts';
 import { appearance } from '../actors/hero-appearance.ts';
 import { createArrow } from './arrow.ts';
 import { createFlyingBlade } from './blade-wave.ts';
@@ -159,12 +163,9 @@ export function createFlyingShots(
     for (const cue of view.actions) {
       const trace = cue.flightTrace;
       if (trace && cue.skill === 3 && heroKit(cue.hero) === 'longshot') {
-        const age = now - trace.tick;
-        const length = Math.min(trace.stop?.distance ?? trace.range, age * trace.metresPerTick);
-        const end = trace.stop?.tick ?? trace.tick + Math.ceil(trace.range / trace.metresPerTick);
-        const sinceEnd = Math.max(0, now - end);
-        const opacity = 1 - sinceEnd / Math.max(1, trace.fadeTicks);
-        if (length > 0 && opacity > 0) {
+        const sample = visibleProjectileTrace(trace, now);
+        if (sample) {
+          const { length, opacity } = sample;
           const laser = (lasers[laserCount++] ??= createLongshotLaser(scene));
           const { core, glow } = laser;
           core.position.set(
@@ -206,7 +207,7 @@ export function createFlyingShots(
       const p = active[i] ?? ended[i - active.length]!;
       const kit = heroKit(p.hero),
         form = appearance[kit].projectile?.[p.skill];
-      const advance = Math.min(p.remaining, p.metersPerTick * subtick);
+      const advance = projectileAdvance(p, subtick);
       const x = p.x + p.dx * advance,
         z = p.z + p.dz * advance,
         yaw = Math.atan2(p.dx, p.dz);

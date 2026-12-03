@@ -16,6 +16,7 @@ import { createRaidHitEffects } from '../../src/platform/browser/babylon/effects
 import { createCombatEffects } from '../../src/platform/browser/babylon/effects/combat-effects.ts';
 import { raidRespawnTicks } from '../../src/game/raid/raid-rules.ts';
 import { createFlameMaterial } from '../../src/platform/browser/babylon/effects/ignition.ts';
+import { createRaidPresentation } from '../../src/presentation/raid/raid-presentation.ts';
 
 function terminal(match, extra = {}) {
   return {
@@ -35,6 +36,36 @@ function terminal(match, extra = {}) {
     ...extra,
   };
 }
+
+test('the shared raid frame holds the camera and road at the verdict while effects finish', () => {
+  const match = new RaidMatch('hammer');
+  for (let i = 0; i < 5; i++) match.step();
+  let frame;
+  const aimFrames = [];
+  const presentation = createRaidPresentation(
+    (next) => {
+      frame = next;
+    },
+    (aim) => aimFrames.push(aim),
+    () => true,
+  );
+  presentation.render(match, 0, 0.25, 0, []);
+  const chase = frame.camera;
+  assert.equal(frame.roadTick, match.tick + 0.25);
+  presentation.showAim({ kind: 'target', origin: match.runners[0], target: 'wagon' });
+  presentation.render(match, 0, 0.25, 0, []);
+  assert.equal(frame.camera.eye.z, chase.eye.z - 9);
+
+  const final = terminal(match, { result: { reason: 'destruction', winner: 0 } });
+  presentation.renderEnding(final, 0, 0, 0, []);
+  const ending = frame.camera;
+  assert.equal(aimFrames.at(-1), null);
+  presentation.renderEnding(final, 12.5, 0.1, 0, []);
+  assert.equal(frame.roadTick, final.tick);
+  assert.equal(frame.frameTick, final.tick + 12.5);
+  assert.equal(frame.wreckTicks, 12.5);
+  assert.deepEqual(frame.camera, ending);
+});
 
 test('ending presentation lands active leaps, dashes and jet flight, and never resurrects a defeated runner', () => {
   const match = new RaidMatch(['longshot', 'hof', 'hammer', 'jade']);

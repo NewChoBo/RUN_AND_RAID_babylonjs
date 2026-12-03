@@ -9,6 +9,7 @@ import {
 } from '@babylonjs/core';
 import { RAID_CAMERA, raidCameraPose } from '#game/raid/movement/raid-sight.ts';
 import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
+import { wagonCenter } from '#game/raid/arena/wagon.ts';
 import { createViewportProjection } from '../../src/platform/browser/babylon/rendering/viewport-projection.ts';
 import {
   createGameViewport,
@@ -36,7 +37,18 @@ test('Three raid paving scrolls with the road and keeps its phase when the plane
   const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0));
 
   function sample(tick, focusZ, worldZ) {
-    draw(view, tick, 0, 0, focusZ);
+    draw({
+      view,
+      roadTick: tick,
+      subtick: 0,
+      player: view.runners[0],
+      focus: { x: 0, z: focusZ },
+      wagon: wagonCenter(tick),
+      wagonActive: true,
+      reducedMotion: false,
+      wagonHitAge: Infinity,
+      fogOffset: 0,
+    });
     scene.updateMatrixWorld(true);
     paving.updateMatrix();
     ray.ray.origin.set(0, 5, worldZ);

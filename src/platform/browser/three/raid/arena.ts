@@ -21,13 +21,14 @@ import {
 } from 'three';
 import { RAID_HZ, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
 import { RAID_ELECTRIC_GRID } from '#game/raid/arena/raid-boss.ts';
-import { WAGON_BODY, wagonCenter, wagonHeading } from '#game/raid/arena/wagon.ts';
+import { WAGON_BODY, wagonHeading } from '#game/raid/arena/wagon.ts';
 import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
-import { activeTeamCall, raidHasWagon, type RaidView } from '#game/raid/raid-view.ts';
+import { activeTeamCall } from '#game/raid/raid-view.ts';
 import { arenaTexture } from '#content/raid/catalogs/texture-url.ts';
 import { versionedModelUrl } from '#content/characters/catalogs/model-url.ts';
 import { RAID_COURSE_LIGHTING } from '#content/raid/arena/course-lighting.ts';
 import { raidRoadGridZ } from '../../../../presentation/raid/raid-road-grid.ts';
+import type { RaidPresentationFrame } from '../../../../presentation/raid/raid-presentation.ts';
 import { loadActorModel } from '../actors/actor-model.ts';
 
 export function createRaidArena(scene: Scene, signal: AbortSignal) {
@@ -183,37 +184,49 @@ export function createRaidArena(scene: Scene, signal: AbortSignal) {
     { once: true },
   );
 
-  return function draw(
-    view: RaidView,
-    roadTick: number,
-    subtick: number,
-    slot: number,
-    focusZ: number,
-    wreckTicks?: number,
-    reduce = false,
-  ) {
-    const center = wagonCenter(roadTick);
+  return function draw({
+    view,
+    roadTick,
+    subtick,
+    player,
+    focus,
+    wagon: center,
+    wagonActive,
+    wreckTicks,
+    reducedMotion,
+    wagonHitAge,
+    fogOffset,
+  }: Pick<
+    RaidPresentationFrame,
+    | 'view'
+    | 'roadTick'
+    | 'subtick'
+    | 'player'
+    | 'focus'
+    | 'wagon'
+    | 'wagonActive'
+    | 'wreckTicks'
+    | 'reducedMotion'
+    | 'wagonHitAge'
+    | 'fogOffset'
+  >) {
     const travel = raidRoadTravel(roadTick);
     const origin = -travel;
+    const focusZ = focus.z;
     road.position.z = raidRoadGridZ(focusZ, origin, roadLength / paving.repeat.y);
     rail.position.z = raidRoadGridZ(focusZ, origin, step);
     cliffs.position.z = raidRoadGridZ(focusZ, origin, 16);
-    const distance = Math.max(0, center.z - focusZ - 36);
-    fog.near = lighting.fog.startMetres + distance;
-    fog.far = lighting.fog.endMetres + distance;
-    wagon.visible = raidHasWagon(view);
+    fog.near = lighting.fog.startMetres + fogOffset;
+    fog.far = lighting.fog.endMetres + fogOffset;
+    wagon.visible = wagonActive;
     wagon.position.set(threeX(center.x), 0, center.z);
     wagon.rotation.set(
       0,
       threeYaw(wagonHeading(roadTick)),
       Math.min(1, (wreckTicks ?? 0) / 34) * 0.42,
     );
-    if (!reduce) for (const wheel of wheels) wheel.rotation.x = travel / 0.74;
-    const flash = view.healthChanges.some(
-      (change) =>
-        change.target === 'wagon' && change.amount < 0 && view.tick + subtick - change.tick < 3,
-    );
-    wood.emissive.set(flash ? '#47231a' : '#000');
+    if (!reducedMotion) for (const wheel of wheels) wheel.rotation.x = travel / 0.74;
+    wood.emissive.set(wagonHitAge < 3 ? '#47231a' : '#000');
     if (commanderModel) {
       const clip = view.hazard && commanderModel.motion.has('pulse') ? 'pulse' : 'idle';
       commanderModel.sample(
@@ -239,7 +252,7 @@ export function createRaidArena(scene: Scene, signal: AbortSignal) {
         cell.phase === 'impact' ? '#d9faff' : cell.green ? '#98ef48' : '#f5a12b',
       );
       mesh.material.opacity = cell.phase === 'impact' ? 0.85 : 0.38;
-      if (cell.phase === 'impact' && !reduce) {
+      if (cell.phase === 'impact' && !reducedMotion) {
         let bolt = bolts[boltCount];
         if (!bolt) {
           bolt = new Mesh(boltGeometry, boltMaterial);
@@ -255,7 +268,7 @@ export function createRaidArena(scene: Scene, signal: AbortSignal) {
     for (let index = cells.length; index < cellMeshes.length; index++)
       cellMeshes[index]!.visible = false;
     for (let index = boltCount; index < bolts.length; index++) bolts[index]!.visible = false;
-    const call = activeTeamCall(view, view.runners[slot]!.team);
+    const call = activeTeamCall(view, player.team);
     const target =
       call && 'target' in call
         ? call.target === 'wagon'
