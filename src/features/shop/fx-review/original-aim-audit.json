@@ -52,8 +52,8 @@
   },
   "flare-e": {
     "kind": "enemy",
-    "confidence": "likely",
-    "note": "한 대상에게 점화가 붙는다. 대상 선택 화면은 미확인이다."
+    "confidence": "video",
+    "note": "1:18.5부터 청록 사거리와 후보 표시가 보인다. 1:19.5 전후 오른쪽 프리지아에 붉은 선택 원이 뜨고, 조준 종료 뒤 같은 적에 화염이 생긴다."
   },
   "flare-r": {
     "kind": "ground",
