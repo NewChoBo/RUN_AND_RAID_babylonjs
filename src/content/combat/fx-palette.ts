@@ -217,6 +217,18 @@ export const releaseLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
   },
 };
 
+export const basicReleaseLightStyles: Partial<Record<HeroKit, BurstLightStyle>> = {
+  vallet: {
+    color: '#fff0bf',
+    pattern: 'glint',
+    roughness: 0.25,
+    opacity: 0.82,
+    ticks: 2,
+    width: [1.05, 0.63],
+    rotation: -0.25,
+  },
+};
+
 export const linkEndpointStyles: Partial<Record<SkillId, BurstLightStyle>> = {
   'jade:e': {
     color: '#abcfff',

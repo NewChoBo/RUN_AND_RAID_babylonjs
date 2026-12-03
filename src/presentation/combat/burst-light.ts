@@ -1,4 +1,5 @@
 import {
+  basicReleaseLightStyles,
   contactLightStyles,
   linkEndpointStyles,
   releaseLightStyles,
@@ -6,7 +7,7 @@ import {
 } from '#content/combat/fx-palette.ts';
 import type { CombatAction, HealthChange } from '#game/combat/combat-state.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
-import type { HeroId } from '#game/heroes/hero-id.ts';
+import type { HeroId, HeroKit } from '#game/heroes/hero-id.ts';
 
 function sample(style: BurstLightStyle, age: number, reducedMotion: boolean) {
   if (age < 0 || age >= style.ticks) return;
@@ -42,4 +43,9 @@ export function projectileReleaseLight(cue: CombatAction, now: number, reducedMo
   if (!cue.flightTrace || !cue.skillId) return;
   const style = releaseLightStyles[cue.skillId];
   return style && sample(style, now - cue.flightTrace.tick, reducedMotion);
+}
+
+export function basicReleaseLight(kit: HeroKit, age: number, reducedMotion: boolean) {
+  const style = basicReleaseLightStyles[kit];
+  return style && sample(style, age, reducedMotion);
 }

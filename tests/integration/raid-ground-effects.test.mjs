@@ -196,6 +196,42 @@ test('Jade basic uses pale blue flight on the existing basic shot timetable', (t
   assert.ok(practice.damage > 0);
 });
 
+test('Vallet basic flashes at the shot origin and then hits on arrival', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const match = new RaidMatch(['vallet', 'hammer', 'flare', 'longshot']);
+  for (const runner of match.runners) Object.assign(runner, { basic: 999, x: 0, z: -20 });
+  const [vallet, , target, other] = match.runners;
+  vallet.basic = 0;
+  target.z = -12;
+  other.x = 12;
+  match.step(0);
+  const cue = match.actions.at(-1);
+  draw(match, 0);
+  assert.equal(cue.skill, 'basic');
+  assert.equal(scene.getMeshByName('projectile release light'), null);
+  while (match.tick < cue.releaseTick) match.step(0);
+  const [shot] = match.homingShots;
+  const origin = [shot.previous.x, shot.previous.height, shot.previous.z];
+  draw(match, 0);
+  const flash = scene.getMeshByName('projectile release light');
+  assert.ok(flash?.isEnabled());
+  assert.equal(flash.material.emissiveColor.toHexString(), '#FFF0BF');
+  assert.deepEqual(flash.position.asArray(), origin);
+  assert.equal(shot.impactTick, null);
+  match.step(0);
+  draw(match, 0);
+  assert.deepEqual(flash.position.asArray(), origin);
+  match.step(0);
+  draw(match, 0);
+  assert.ok(!flash.isEnabled());
+  for (let i = 0; i < 4 && shot.impactTick === null; i++) match.step(0);
+  assert.equal(shot.impactTick, match.tick);
+  assert.ok(match.healthChanges.some((hit) => hit.target === target.slot && hit.amount < 0));
+});
+
 test('Flare W leaves a fading road light within the single damage footprint', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());

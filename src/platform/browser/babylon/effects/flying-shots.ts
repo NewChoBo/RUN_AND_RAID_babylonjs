@@ -13,7 +13,7 @@ import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { createFxHomingSampler } from '#presentation/combat/effect-space.ts';
-import { projectileReleaseLight } from '#presentation/combat/burst-light.ts';
+import { basicReleaseLight, projectileReleaseLight } from '#presentation/combat/burst-light.ts';
 import {
   arrowVolleyStyle,
   basicProjectileColors,
@@ -103,6 +103,20 @@ export function createFlyingShots(
     for (const shot of view.homingShots) {
       if (shot.skill === 'basic') {
         const kit = heroKit(shot.hero);
+        const release = basicReleaseLight(kit, now - shot.launchTick, reducedMotion);
+        if (release) {
+          // The first flight step copies the launch point to previous.
+          const { x, z, height } = shot.previous;
+          releaseLights.draw(
+            x,
+            height,
+            z,
+            release.width,
+            release.opacity,
+            raidLightMaterial(scene, release.color, release.pattern, release.roughness),
+            { rotation: release.rotation },
+          );
+        }
         const position = homing.sample(shot, view.runners, view.tick, subtick);
         const target =
           shot.launchTick === view.tick
