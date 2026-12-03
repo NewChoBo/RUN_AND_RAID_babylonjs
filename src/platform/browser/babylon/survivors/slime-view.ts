@@ -9,11 +9,9 @@ import {
 import { slimeHeadHeight, survivalSlimeModel } from '#content/survivors/field-assets.ts';
 import type { SurvivalViewSource } from '../../rendering/survival-view.ts';
 import { slime } from '#game/survivors/slime.ts';
-import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
-import { healthMeter } from '#presentation/combat/health-display.ts';
 import { createCombatHealthBar } from '../actors/combat-health-bar.ts';
-import { slimeMotion } from '#presentation/actors/slime-motion.ts';
+import { survivalSlimeFrame } from '#presentation/survivors/survival-actor-frame.ts';
 
 export async function createSlimeView(
   scene: Scene,
@@ -67,19 +65,28 @@ export async function createSlimeView(
     draw(subtick: number, dt: number, reducedMotion: boolean) {
       const { combatView } = source;
       const enemy = combatView.runners[1]!;
-      const alive = !enemy.respawn;
-      const pose = slimeMotion(motion, combatView, enemy, subtick);
-      root.setEnabled(!!pose);
-      healthBar.draw(healthMeter(enemy, combatView.tick), false);
-      tell.setEnabled(pose?.charge !== undefined);
-      if (!pose) return;
-      const point = alive ? source.positionAfter(enemy, subtick) : enemy;
-      root.position.set(point.x, combatantHeight(enemy, subtick), point.z);
-      if (alive) root.rotation.y = enemy.yaw;
-      tell.position.set(point.x, 0.045, point.z);
-      tell.visibility = 0.42 + (pose.charge ?? 0) * 0.58;
-      if (pose.loop) motion.loop(pose.clip, reducedMotion ? 0 : pose.seconds, dt);
-      else motion.seek(pose.clip, pose.seconds / motion.duration(pose.clip), 0, false);
+      const point = enemy.respawn ? enemy : source.positionAfter(enemy, subtick);
+      const { position, yaw, vitals, playback, tellOpacity } = survivalSlimeFrame(
+        combatView,
+        enemy,
+        motion,
+        point,
+        subtick,
+        reducedMotion,
+      );
+      root.setEnabled(!!playback);
+      healthBar.draw(vitals, false);
+      tell.setEnabled(tellOpacity !== undefined);
+      if (tellOpacity !== undefined) {
+        tell.position.set(position.x, 0.045, position.z);
+        tell.visibility = tellOpacity;
+      }
+      if (!playback) return;
+      root.position.set(position.x, position.y, position.z);
+      if (yaw !== undefined) root.rotation.y = yaw;
+      const { clip, seconds, loop } = playback;
+      if (loop) motion.loop(clip, seconds, dt);
+      else motion.seek(clip, seconds / motion.duration(clip), 0, false);
     },
   };
 }

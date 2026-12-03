@@ -28,6 +28,7 @@ import { groundPointAt, pickGroundAim } from '#presentation/combat/ground-aim.ts
 import { nearestTarget, type AimTargetBody } from '../aim/target-pick.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
 import { createSurvivalPlayerPresentation } from '#presentation/survivors/survival-player-presentation.ts';
+import { survivalTargetHit } from '#presentation/survivors/survival-actor-frame.ts';
 import { createHeroAttachments } from '../actors/hero-attachments.ts';
 import { createSwordAfterimage } from '../effects/sword-afterimage.ts';
 import { createCombatProtection } from '../effects/barrier.ts';
@@ -272,12 +273,7 @@ export async function createSurvivalView(
         }
         stands[slot]!.position.set(runner.x, 0.7, runner.z);
         face.position.set(runner.x, targetCenter, runner.z);
-        face.material = combatView.healthChanges.some(
-          ({ tick: hitTick, target, amount }) =>
-            target === slot && amount < 0 && tick - hitTick < 6,
-        )
-          ? hit
-          : bullseye;
+        face.material = survivalTargetHit(combatView, slot) ? hit : bullseye;
       }
       effects(combatView, subtick, [source.outfitId], 0, reducedMotion.matches, undefined, [
         position,

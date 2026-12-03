@@ -36,7 +36,10 @@ import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/
 import { createSurvivalPlayerPresentation } from '#presentation/survivors/survival-player-presentation.ts';
 import { loadActorModel } from '../actors/actor-model.ts';
 import { createGameViewport, threeX, threeYaw } from '../game-coordinates.ts';
-import { slimeMotion } from '#presentation/actors/slime-motion.ts';
+import {
+  survivalSlimeFrame,
+  survivalTargetHit,
+} from '#presentation/survivors/survival-actor-frame.ts';
 import { createRenderRuntime } from '../rendering/renderer.ts';
 import { createSceneCamera } from '../rendering/scene-camera.ts';
 import type { SurvivalView, SurvivalViewSource } from '../../rendering/survival-view.ts';
@@ -67,9 +70,11 @@ export async function createSurvivalView(
     new CylinderGeometry(0.09, 0.09, 1.4),
     new SphereGeometry(0.625, 24, 12),
   ] as const;
-  const targetMaterials = ['#745233', '#d5a667', '#ff7554'].map(
-    (color) => new MeshLambertMaterial({ color }),
-  );
+  const targetMaterials = {
+    frame: new MeshLambertMaterial({ color: '#745233' }),
+    idle: new MeshLambertMaterial({ color: '#d5a667' }),
+    hit: new MeshLambertMaterial({ color: '#ff7554' }),
+  };
   const shadowGeometry = new PlaneGeometry(1.12, 1.12).rotateX(-Math.PI / 2);
   const shadowMaterial = new MeshBasicMaterial({
     color: '#152016',
@@ -93,9 +98,9 @@ export async function createSurvivalView(
     const root = model?.root ?? new Group();
     let targetFace: Mesh | undefined;
     if (!model) {
-      const stand = new Mesh(targetGeometries[0], targetMaterials[0]);
+      const stand = new Mesh(targetGeometries[0], targetMaterials.frame);
       stand.position.y = 0.7;
-      targetFace = new Mesh(targetGeometries[1], targetMaterials[1]);
+      targetFace = new Mesh(targetGeometries[1], targetMaterials.idle);
       targetFace.position.y = 1.3;
       targetFace.scale.z = 0.42;
       root.add(stand, targetFace);
@@ -161,7 +166,7 @@ export async function createSurvivalView(
     () => {
       for (const geometry of [...targetGeometries, shadowGeometry, tell.geometry])
         geometry.dispose();
-      for (const material of [...targetMaterials, shadowMaterial, tell.material])
+      for (const material of [...Object.values(targetMaterials), shadowMaterial, tell.material])
         material.dispose();
       shadowMap.dispose();
     },
@@ -188,21 +193,28 @@ export async function createSurvivalView(
         const runner = runners[slot]!;
         const player = slot === practice.playerSlot;
         const point = positions[slot]!;
-        root.visible = !runner.respawn;
+        const enemy =
+          !player && slot === 1 && enemyModel
+            ? survivalSlimeFrame(
+                view,
+                runner,
+                enemyModel.motion,
+                point,
+                subtick,
+                reducedMotion.matches,
+              )
+            : undefined;
+        root.visible = enemy ? !!enemy.playback : !runner.respawn;
         root.position.set(
           threeX(point.x),
-          player ? playerHeight : combatantHeight(runner, subtick),
+          player ? playerHeight : (enemy?.position.y ?? combatantHeight(runner, subtick)),
           point.z,
         );
-        shadow.visible = root.visible;
+        shadow.visible = !runner.respawn;
         shadow.position.set(threeX(point.x), 0.022, point.z);
-        bar?.draw(healthMeter(runner, tick), player);
+        bar?.draw(enemy?.vitals ?? healthMeter(runner, tick), player);
         if (targetFace)
-          targetFace.material = view.healthChanges.some(
-            (hit) => hit.target === slot && hit.amount < 0 && tick - hit.tick < 6,
-          )
-            ? targetMaterials[2]!
-            : targetMaterials[1]!;
+          targetFace.material = targetMaterials[survivalTargetHit(view, slot) ? 'hit' : 'idle'];
         if (player) {
           const { motion } = heroModel;
           const { yaw, playback, run } = playerPresentation({
@@ -219,19 +231,15 @@ export async function createSurvivalView(
           const idle = motion.has('idle') ? 'idle' : run;
           if (playback) heroModel.play(playback);
           else heroModel.sample(idle, motion.has('idle') ? seconds : 0, true);
-        } else if (slot === 1 && enemyModel) {
-          const pose = slimeMotion(enemyModel.motion, view, runner, subtick);
-          root.visible = !!pose;
-          if (!runner.respawn) root.rotation.y = threeYaw(runner.yaw);
-          if (pose)
-            enemyModel.sample(
-              pose.clip,
-              pose.loop && reducedMotion.matches ? 0 : pose.seconds,
-              pose.loop,
-            );
-          tell.visible = pose?.charge !== undefined;
-          tell.position.set(threeX(point.x), 0.045, point.z);
-          tell.material.opacity = 0.42 + (pose?.charge ?? 0) * 0.58;
+        } else if (enemy && enemyModel) {
+          const { yaw, playback, tellOpacity, position } = enemy;
+          if (yaw !== undefined) root.rotation.y = threeYaw(yaw);
+          if (playback) enemyModel.sample(playback.clip, playback.seconds, playback.loop);
+          tell.visible = tellOpacity !== undefined;
+          if (tellOpacity !== undefined) {
+            tell.position.set(threeX(position.x), 0.045, position.z);
+            tell.material.opacity = tellOpacity;
+          }
         }
       }
       setPose(survivalCameraPose(position, heroModel.height));
