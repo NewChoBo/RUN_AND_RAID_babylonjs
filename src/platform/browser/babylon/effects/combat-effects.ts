@@ -70,6 +70,7 @@ import {
 } from '#presentation/combat/placed-trap-light.ts';
 import { createRaidHitEffects } from './hit-effects.ts';
 import { createVortexField } from './vortex-field.ts';
+import { combatDecoyStyle, sampleDecoyImpact } from '#presentation/combat/decoy.ts';
 
 const tau = Math.PI * 2;
 
@@ -77,7 +78,7 @@ const tau = Math.PI * 2;
 interface CombatEffectsOptions {
   hasBladeTrail?: (hero: HeroId) => boolean;
   shoulders?: (hero: HeroId) => DashShoulders | undefined;
-  groundPointAfter?: (point: CombatPoint, ticks: number) => CombatPoint;
+  groundPointAfter?: (point: CombatPoint, ticks: number, tickRate?: number) => CombatPoint;
   actorPosition?: FxActorPosition;
   dashPosition?: FxActorPosition;
   objectiveContact?: FxObjectiveContact;
@@ -624,6 +625,26 @@ export function createCombatEffects(
       const runner = view.runners[impact.slot]!;
       const age = (now - impact.tick) / runner.tickRate;
       const skillId = `${runner.hero}:${skillKeys[impact.skill]}` as const;
+      const decoy = sampleDecoyImpact(runner, impact, age);
+      if (decoy) {
+        const point = groundPointAfter(
+          impact,
+          Math.max(0, roadTick - impact.tick),
+          runner.tickRate,
+        );
+        const visual = combatAttackEffect(runner.hero, impact.skill).visual;
+        drawAreaRim(point, impact.radius, runner.hero, visual, decoy.rim.opacity, decoy.rim.color);
+        if (decoy.flash.opacity > 0 && !reducedMotion)
+          burstParticles.draw(
+            point.x,
+            0.94,
+            point.z,
+            decoy.flash.width,
+            decoy.flash.opacity,
+            raidLightMaterial(scene, decoy.flash.color, 'glint'),
+          );
+        continue;
+      }
       const trapImpact = placedTrapLightStyle(runner.hero, impact.skill)?.impact;
       const seconds = trapImpact?.seconds ?? 0.3;
       if (age < 0 || age >= seconds) continue;
@@ -661,6 +682,7 @@ export function createCombatEffects(
         ) &&
         !(cue.skillId && phaseAuraSkillIds.has(cue.skillId)) &&
         !alliedHealPulse(view, cue) &&
+        combatDecoyStyle(cue.hero)?.skill !== cue.skill &&
         cue.fx !== 'custom' &&
         !(cue.fx === 'trackingDagger' && cue.hero === 'swift') &&
         !(cue.fx === 'hammerThrow' && !cue.motionImpact) &&

@@ -85,6 +85,14 @@ const currentEvidence: readonly {
     caption: '왼쪽 위부터 시전 4·12·24틱과 첫 중독 피해가 발생한 30틱.',
   },
   {
+    hero: 'freesia',
+    title: '프리지아 E 분신과 소멸',
+    file: 'babylon-freesia-e-v88.webp',
+    alt: '프리지아의 반투명 본체와 분신, 적 시점의 분신, 소멸 섬광과 종료',
+    height: 644,
+    caption: '왼쪽 위부터 프리지아 시점 20틱, 상대 시점 20틱, 폭발 60틱, 연출 종료 71틱.',
+  },
+  {
     hero: 'longshot',
     title: '롱샷 R 충전과 발사',
     file: 'babylon-longshot-r-v86.webp',

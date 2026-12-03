@@ -2,7 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { contactLight } from '#presentation/combat/burst-light.ts';
-import { NullEngine, Scene, StandardMaterial, Vector3 } from '@babylonjs/core';
+import {
+  Material,
+  MeshBuilder,
+  NullEngine,
+  Scene,
+  StandardMaterial,
+  Vector3,
+} from '@babylonjs/core';
 import {
   HEROES,
   RaidMatch,
@@ -27,9 +34,105 @@ import { activeSlow, slowDefenseReduction } from '#game/combat/crowd-control.ts'
 import { pawnConditions } from '#game/combat/pawn-feedback.ts';
 import { healthMeter } from '#presentation/combat/health-display.ts';
 import { createCombatProtection } from '../../src/platform/browser/babylon/effects/barrier.ts';
+import { sampleCombatDecoy } from '#presentation/combat/decoy.ts';
+import { raidRunnerBody } from '#presentation/raid/raid-runner-presentation.ts';
+import { combatBodyOpacity } from '../../src/platform/browser/babylon/actors/body-opacity.ts';
 
 const createRaidEffects = (scene, hasBladeTrail) =>
   createCombatEffects(scene, { ...raidEffectSpace, hasBladeTrail });
+
+test('Freesia E leaves a road-anchored double and hits only on its two-second expiry', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const match = new RaidMatch(['freesia', 'jade', 'flare', 'hammer']);
+  const rate = match.tickRate;
+  const [caster, , inside, outside] = match.runners;
+  for (const runner of match.runners) runner.basic = 999;
+  const origin = { x: 0.2, z: -2 };
+  Object.assign(caster, { ...origin, hp: caster.hp - 15 });
+  assert.ok(match.cast(0, 2));
+  assert.equal(match.healthChanges.length, 0);
+  const hpAtCast = caster.hp;
+  caster.x = -5;
+  caster.hp--;
+  const expire = rate * 2;
+  while (match.tick < expire) {
+    const arrival = raidGroundPointAfter(origin, match.tick + 1, rate);
+    Object.assign(inside, { x: origin.x + 2.9, z: arrival.z });
+    Object.assign(outside, { x: origin.x + 3.1, z: arrival.z });
+    if (match.tick === expire - 1) {
+      const team = sampleCombatDecoy(caster, 0, match.tick, match.tick + 0.5, raidGroundPointAfter);
+      const rival = sampleCombatDecoy(
+        caster,
+        1,
+        match.tick,
+        match.tick + 0.5,
+        raidGroundPointAfter,
+      );
+      assert.ok(team.casterOpacity < 1);
+      assert.ok(!rival.ally);
+      assert.equal(team.hp, hpAtCast);
+      assert.deepEqual(team.point, raidGroundPointAfter(origin, match.tick + 0.5, rate));
+      assert.deepEqual(rival.point, team.point);
+      assert.ok(!raidRunnerBody(caster, caster, match.tick, 0, 1));
+      assert.equal(match.healthChanges.length, 0);
+    }
+    match.step(3);
+  }
+  assert.ok(raidRunnerBody(caster, caster, match.tick, 0, 1));
+  assert.ok(!sampleCombatDecoy(caster, 0, expire, expire, raidGroundPointAfter));
+  const impact = match.areaImpacts.find(({ skill }) => skill === 2);
+  assert.equal(impact.tick, expire);
+  assert.deepEqual({ x: impact.x, z: impact.z }, raidGroundPointAfter(origin, expire, rate));
+  assert.deepEqual(
+    match.healthChanges.filter(({ skill }) => skill === 2).map(({ target }) => target),
+    [inside.slot],
+  );
+  draw(match, 0);
+  const rim = scene.getMeshByName('combat area rim');
+  assert.ok(rim.isEnabled());
+  assert.equal(rim.scaling.x, 3);
+  assert.equal(rim.material.emissiveColor.toHexString(), '#FFC5BD');
+});
+
+test('Freesia E removes a knocked-out caster’s double without leaving a delayed attack', () => {
+  const match = new RaidMatch(['freesia', 'jade', 'flare', 'hammer']);
+  const [caster, , attacker] = match.runners;
+  for (const runner of match.runners) runner.basic = 999;
+  Object.assign(caster, { x: 0, z: -2, hp: 1 });
+  Object.assign(attacker, { x: 0, z: -2 });
+  assert.ok(match.cast(0, 2));
+  assert.ok(match.cast(attacker.slot, 1));
+  while (match.tick < 5) match.step(3);
+  assert.ok(caster.respawn);
+  assert.equal(caster.heroView.decoy, undefined);
+  assert.equal(caster.heroView.concealedUntil, 0);
+  while (match.tick < 90) match.step(3);
+  assert.ok(!match.areaImpacts.some(({ slot, skill }) => slot === 0 && skill === 2));
+});
+
+test('a concealed Babylon body blends opaque and cutout materials, then restores their original modes', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const meshes = [Material.MATERIAL_OPAQUE, Material.MATERIAL_ALPHATEST].map((mode) => {
+    const mesh = MeshBuilder.CreateBox('decoy caster', {}, scene);
+    mesh.material = new StandardMaterial('skin', scene);
+    mesh.material.transparencyMode = mode;
+    return mesh;
+  });
+  const fade = combatBodyOpacity(meshes);
+  fade(0.28);
+  assert.ok(meshes.every((mesh) => mesh.material.needAlphaBlendingForMesh(mesh)));
+  assert.equal(meshes[1].material.transparencyMode, Material.MATERIAL_ALPHATESTANDBLEND);
+  fade(1);
+  assert.deepEqual(
+    meshes.map(({ material }) => material.transparencyMode),
+    [Material.MATERIAL_OPAQUE, Material.MATERIAL_ALPHATEST],
+  );
+});
 
 test('Abyss R pulls outer runners without damage until they enter the visible contact circle', (t) => {
   const engine = new NullEngine();

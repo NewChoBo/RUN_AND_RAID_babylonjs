@@ -34,6 +34,9 @@ import { createSwordAfterimage } from '../effects/sword-afterimage.ts';
 import { createCombatProtection } from '../effects/barrier.ts';
 import { healthMeter } from '#presentation/combat/health-display.ts';
 import { createCombatHealthBar } from '../actors/combat-health-bar.ts';
+import { createCombatDecoy } from '../actors/combat-decoy.ts';
+import { combatBodyOpacity } from '../actors/body-opacity.ts';
+import { combatDecoyStyle, sampleCombatDecoy } from '#presentation/combat/decoy.ts';
 import { HERO_RIG_SCALE, HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
 import { equipFallbackHero } from '../actors/hero-equipment.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
@@ -174,6 +177,10 @@ export async function createSurvivalView(
     const playerHeadHeight = size.y * rig.scaling.y;
     const playerBarHeight = playerHeadHeight + 0.31;
     const healthBar = createCombatHealthBar(scene, actor, hero, playerBarHeight);
+    const decoy = combatDecoyStyle(hero) && createCombatDecoy(scene, hero);
+    const setBodyOpacity = decoy && combatBodyOpacity(model.meshes);
+    await decoy?.prepare(undefined, () => !signal.aborted);
+    signal.throwIfAborted();
     const ink = new StandardMaterial('shadow', scene);
     ink.diffuseColor = Color3.FromHexString('#152016');
     ink.disableLighting = true;
@@ -221,6 +228,12 @@ export async function createSurvivalView(
       const { combatView } = practice;
       const { tick } = combatView;
       const runner = combatView.runners[practice.playerSlot]!;
+      if (decoy) {
+        const now = tick + subtick;
+        const sample = sampleCombatDecoy(runner, runner.team, now, now);
+        decoy.draw(sample, playerBarHeight);
+        setBodyOpacity?.(sample?.casterOpacity ?? 1);
+      }
       actor.setEnabled(!runner.respawn);
       if (runner.respawn) shadow.hide();
       else shadow.draw(position.x, 0.015, position.z);

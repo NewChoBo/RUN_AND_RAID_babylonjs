@@ -1,6 +1,7 @@
 import type { Vec3 } from '#engine-interface/vec3.ts';
 import type { LightStyle } from '#engine-interface/fx.ts';
 import type { SkillId } from '#game/combat/skill-rule.ts';
+import type { Skill } from '#game/combat/combat-state.ts';
 import type { HeroKit } from '#game/heroes/hero-id.ts';
 
 export interface GroundPulseStyle extends LightStyle {
@@ -474,6 +475,22 @@ export const fieldLightStyles: Partial<
     roughness: 0.25,
     widthInRadii: 1.88,
     rimOpacity: 0.29,
+  },
+};
+
+interface DecoyStyle {
+  skill: Skill;
+  allyOpacity: number;
+  flash: { color: string; opacity: number; seconds: number; width: readonly [number, number] };
+  rim: { color: string; opacity: number; seconds: number };
+}
+
+export const combatDecoyStyles: Partial<Record<HeroKit, DecoyStyle>> = {
+  freesia: {
+    skill: 2,
+    allyOpacity: 0.28,
+    flash: { color: '#ffddd5', opacity: 0.95, seconds: 0.26, width: [1.05, 2.65] },
+    rim: { color: '#ffc5bd', opacity: 0.5, seconds: 0.36 },
   },
 };
 

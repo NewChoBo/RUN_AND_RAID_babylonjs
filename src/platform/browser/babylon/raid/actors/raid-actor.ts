@@ -9,28 +9,21 @@ import {
   HERO_BODY_SCALE,
   appearance,
 } from '../../actors/hero-appearance.ts';
-import { heroModelSource } from '../../../assets/hero-model-source.ts';
-import { applyCharacterFinishes } from '../../actors/character-finishes.ts';
-import { placeSourceModel } from '../../actors/source-model-size.ts';
-import { equipFallbackHero } from '../../actors/hero-equipment.ts';
 import { createContactShadow } from '../../rendering/contact-shadow.ts';
 import type { SunShadows } from '../../rendering/sun-shadows.ts';
-import {
-  LoadAssetContainerAsync,
-  MeshBuilder,
-  type StandardMaterial,
-  TransformNode,
-  type Scene,
-} from '@babylonjs/core';
-import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
+import { MeshBuilder, type StandardMaterial, TransformNode, type Scene } from '@babylonjs/core';
 import { raidMaterial } from '../effects/raid-material.ts';
 import { createCombatProtection, raidBarrierDiameter } from '../../effects/barrier.ts';
-import { ModelMotion } from '../../actors/model-motion.ts';
+import type { ModelMotion } from '../../actors/model-motion.ts';
 import {
   createRaidRunnerMotion,
   raidRunnerBody,
 } from '#presentation/raid/raid-runner-presentation.ts';
 import { createRaidJetFuel } from './raid-jet-fuel.ts';
+import { combatDecoyStyle } from '#presentation/combat/decoy.ts';
+import { createCombatDecoy, type DecoyFrame } from '../../actors/combat-decoy.ts';
+import { combatBodyOpacity } from '../../actors/body-opacity.ts';
+import { loadHeroModel } from '../../actors/hero-model.ts';
 import {
   type RaidAction,
   type RaidHero,
@@ -39,49 +32,6 @@ import {
   type RaidTarget,
 } from '#game/raid/raid-match.ts';
 import type { Team } from '#game/raid/raid-view.ts';
-
-const clips = ['pulse', 'bolt', 'field', 'fury'] as const;
-
-async function loadModel(scene: Scene, hero: RaidHero, rig: TransformNode, outfit?: string) {
-  const source = heroModelSource(hero, outfit);
-  const model = await LoadAssetContainerAsync(source.url, scene, {
-    pluginOptions: { gltf: { animationStartMode: 0 } },
-  });
-  try {
-    if (scene.isDisposed) throw new Error('Raid scene disposed');
-    const motion = source.loop
-      ? new ModelMotion(
-          model.animationGroups,
-          source.clips ?? [
-            ...new Set([
-              'run',
-              'walk',
-              'jump',
-              'death',
-              'basic',
-              ...clips,
-              ...model.animationGroups.map((g) => g.name),
-            ]),
-          ],
-          source.loop,
-        )
-      : undefined;
-    model.addAllToScene();
-    applyCharacterFinishes(model, source.outfitId);
-    const root = model.meshes[0]!;
-    const modelSize = source.authored ? placeSourceModel(root, source.outfitId) : undefined;
-    root.parent = rig;
-    if (!source.authored) equipFallbackHero(model, hero, rig, raidMaterial);
-    for (const mesh of rig.getChildMeshes()) mesh.isPickable = false;
-    const left = model.transformNodes.find((node) => node.name === 'Bip001 L UpperArm');
-    const right = model.transformNodes.find((node) => node.name === 'Bip001 R UpperArm');
-    const dashShoulders = left && right ? { left, right } : undefined;
-    return { model, motion, modelSize, dashShoulders };
-  } catch (error) {
-    model.dispose();
-    throw error;
-  }
-}
 
 export function createRaidActor(
   scene: Scene,
@@ -109,6 +59,7 @@ export function createRaidActor(
   hit.parent = body;
   hit.position.y = capsuleHeight / 2;
   const placeholder = hit.clone(hero + ' loading body', body);
+  const decoy = combatDecoyStyle(hero) && createCombatDecoy(scene, hero, raidMaterial);
   const loadingCasters = [placeholder];
   placeholder.isPickable = false;
   hit.visibility = 0;
@@ -132,9 +83,17 @@ export function createRaidActor(
     },
   });
   let bladeTrail: ReturnType<typeof createSwordAfterimage>;
-  let current: Awaited<ReturnType<typeof loadModel>> | undefined;
+  let current: Awaited<ReturnType<typeof loadHeroModel>> | undefined;
   let requested: string | undefined;
   let generation = 0;
+  let displayedOpacity = 1;
+  let setModelOpacity: ReturnType<typeof combatBodyOpacity> | undefined;
+  function setBodyOpacity(opacity: number) {
+    if (displayedOpacity === opacity) return;
+    displayedOpacity = opacity;
+    placeholder.visibility = opacity;
+    setModelOpacity?.(opacity);
+  }
   let loading: Promise<boolean> | undefined;
   // The team-colored body remains visible and pickable until its model is ready.
   function prepareModel(outfit?: string) {
@@ -145,6 +104,7 @@ export function createRaidActor(
     bladeTrail = undefined;
     current?.model.dispose();
     current = undefined;
+    setModelOpacity = undefined;
     motion = undefined;
     playback.resetPlayback();
     placeholder.setEnabled(true);
@@ -155,13 +115,18 @@ export function createRaidActor(
     ward.scaling.set(1, 1.39, 1);
     bar.position.y = defaultBarHeight;
     requested = outfit;
-    loading = loadModel(scene, hero, rig, outfit).then(
+    const decoyLoad = decoy?.prepare(outfit, () => version === generation);
+    loading = loadHeroModel(scene, hero, rig, outfit, raidMaterial).then(
       (loaded) => {
         if (version !== generation) {
           loaded.model.dispose();
           return false;
         }
         current = loaded;
+        if (decoy) {
+          setModelOpacity = combatBodyOpacity(rig.getChildMeshes());
+          setModelOpacity(displayedOpacity);
+        }
         if (root.isEnabled()) sunShadows.setShadowMeshes(root, loaded.model.meshes);
         motion = loaded.motion;
         if (motion) bladeTrail = createSwordAfterimage(hero, loaded.model.meshes);
@@ -189,6 +154,7 @@ export function createRaidActor(
         return false;
       },
     );
+    if (decoyLoad) loading = Promise.all([loading, decoyLoad]).then(([ready]) => ready);
     return loading;
   }
   const ring = MeshBuilder.CreateTorus(
@@ -221,6 +187,8 @@ export function createRaidActor(
     root.setEnabled(false);
     shadow.hide();
     ring.setEnabled(false);
+    decoy?.draw(undefined, bar.position.y);
+    setBodyOpacity(1);
   }
   hide();
   function draw(
@@ -236,7 +204,10 @@ export function createRaidActor(
     aimFacing?: number,
     endingSeconds?: number,
     localRing?: StandardMaterial,
+    decoyFrame?: DecoyFrame,
   ) {
+    decoy?.draw(decoyFrame, bar.position.y);
+    setBodyOpacity(decoyFrame?.casterOpacity ?? 1);
     const state = raidRunnerBody(r, position, tick, subtick, localTeam, endingSeconds, motion);
     root.setEnabled(!!state);
     hit.setEnabled(!!state && !r.respawn);

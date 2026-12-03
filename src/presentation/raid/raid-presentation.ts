@@ -1,7 +1,7 @@
 import { wagonCenter, wagonContact } from '#game/raid/arena/wagon.ts';
 import { raidAimFacing } from '#game/raid/movement/raid-facing.ts';
 import { raidAimPullback, raidCameraPose } from '#game/raid/movement/raid-sight.ts';
-import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
+import { raidGroundPointAfter, raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import {
   raidHasWagon,
   type RaidAim,
@@ -13,6 +13,7 @@ import {
 import { createRaidEndingView, raidVisualRunnerPosition } from './raid-ending-view.ts';
 import { raidImpactCameraLift } from './raid-camera-impact.ts';
 import { presentRaidTakeoffs } from './raid-jump-view.ts';
+import { sampleCombatDecoy } from '../combat/decoy.ts';
 
 function raidRenderFrame(
   source: RaidView,
@@ -43,6 +44,9 @@ function raidRenderFrame(
     slot,
     player,
     positions,
+    decoys: view.runners.map((r) =>
+      sampleCombatDecoy(r, player.team, frameTick, roadTick, raidGroundPointAfter),
+    ),
     focus,
     frameTick,
     roadTick,

@@ -50,6 +50,11 @@ export interface PlantedArea extends Readonly<CombatPoint> {
   readonly tick: number;
   readonly radius: number;
 }
+export interface CombatDecoy extends PlantedArea {
+  readonly until: number;
+  readonly facing: number;
+  readonly hp: number;
+}
 export interface HeroView {
   readonly soundCues?: readonly CombatSoundCue[];
   readonly characterState?: { readonly kind: string };
@@ -58,6 +63,7 @@ export interface HeroView {
   readonly escapeTicks?: number;
   readonly escapeDurationTicks?: number;
   readonly concealedUntil?: number;
+  readonly decoy?: CombatDecoy;
   readonly phasedUntil?: number;
   readonly controlImmunityTicks?: number;
   readonly magneticFieldUntil?: number;

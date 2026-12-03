@@ -1,6 +1,7 @@
 import { freesiaStats } from '#content/combat/hero-stats.ts';
 import {
   defineHero,
+  type CombatDecoy,
   type HeroCombat,
   type HeroEvents,
   type PlantedArea,
@@ -13,6 +14,7 @@ import { bolt } from '../../combat/skill-effects.ts';
 import { startSkillCooldown } from '../../combat/skill-cooldowns.ts';
 
 const flowerGrace = { magicResistancePerPower: 0.25 } as const;
+const hideAndSeekSeconds = 2;
 const pollen = {
   radius: 6,
   range: 15,
@@ -40,13 +42,13 @@ class Freesia implements HeroEvents {
   readonly releaseSounds = { basic: 'spark', q: 'spark', w: 'ward', e: 'ward', r: 'void' } as const;
   readonly view = {
     concealedUntil: 0,
+    decoy: undefined as CombatDecoy | undefined,
     ultimateRecasts: 0,
     plantedTraps: [] as PlantedArea[],
     poisonedTargets: new Set<DamageTarget>(),
   };
   private readonly pollenPulses = new Map<DamageTarget, PollenPulse>();
   private recastUntil = 0;
-  decoy?: PlantedArea;
   private expireRecast(c: HeroCombat) {
     this.view.ultimateRecasts = 0;
     startSkillCooldown(c.self, 3, c.skillCooldown(3));
@@ -56,6 +58,8 @@ class Freesia implements HeroEvents {
   }
   onKnockout(c: HeroCombat) {
     if (this.view.ultimateRecasts) this.expireRecast(c);
+    this.view.decoy = undefined;
+    this.view.concealedUntil = 0;
     this.pollenPulses.clear();
     this.view.poisonedTargets.clear();
   }
@@ -110,12 +114,13 @@ class Freesia implements HeroEvents {
   }
   onBeforeHits(c: HeroCombat) {
     this.advancePollen(c);
-    if (this.decoy && c.tick() - this.decoy.tick >= 2 * authoredCombatHz) {
-      const point = c.groundPointAfter(this.decoy, 2 * authoredCombatHz);
-      c.recordAreaImpact(this.decoy.skill, point, this.decoy.radius);
-      for (const id of c.damageTargets(point, this.decoy.radius))
-        c.strike(id, { powerScale: 3 }, this.decoy.skill);
-      this.decoy = undefined;
+    const decoy = this.view.decoy;
+    if (decoy && c.tick() >= decoy.until) {
+      const point = c.groundPointAfter(decoy, decoy.until - decoy.tick);
+      c.recordAreaImpact(decoy.skill, point, decoy.radius);
+      for (const id of c.damageTargets(point, decoy.radius))
+        c.strike(id, { powerScale: 3 }, decoy.skill);
+      this.view.decoy = undefined;
     }
     this.view.plantedTraps = this.view.plantedTraps.filter((trap) => {
       const point = c.groundPointAfter(trap, c.tick() - trap.tick);
@@ -161,8 +166,19 @@ export const freesia = defineHero('freesia', {
       kind: 'pulse',
       attack: { kind: 'none', area: { kind: 'circle', radius: 3 } },
       apply(c, cast, state) {
-        state.decoy = { ...cast.point, skill: cast.skill, tick: c.tick(), radius: cast.radius };
-        state.view.concealedUntil = c.tick() + 2 * authoredCombatHz;
+        const tick = c.tick();
+        const until = tick + secondsToTicks(hideAndSeekSeconds, c.tickRate);
+        state.view.decoy = {
+          x: cast.point.x,
+          z: cast.point.z,
+          skill: cast.skill,
+          radius: cast.radius,
+          facing: c.facing(),
+          hp: c.self.hp,
+          tick,
+          until,
+        };
+        state.view.concealedUntil = until;
         c.record(cast.skill, c.self, 'ground');
       },
     },

@@ -173,6 +173,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
       subtick,
       outfits,
       positions,
+      decoys,
       focus: runnerPosition,
       frameTick,
       roadTick,
@@ -268,6 +269,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
         r.slot === slot && !match.result ? aimFacing : undefined,
         endingTicks === undefined ? undefined : endingTicks / RAID_HZ,
         r.slot === slot && !match.result ? localRing : undefined,
+        decoys[r.slot],
       );
     }
     effects(view, subtick, outfits, localTeam, reducedMotion, roadTick, positions);
