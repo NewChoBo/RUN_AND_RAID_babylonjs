@@ -305,7 +305,7 @@ export class CombatHitResolution {
       }
       if (attacker) {
         const drain =
-          hit.skill === undefined
+          hit.skill === undefined || hit.rule?.inheritsBasicHit
             ? attacker.modifiers.basicDrainPercent
             : attacker.modifiers.skillDrainPercent;
         if (drain && damage > 0 && attacker.team !== victim.team)

@@ -21,6 +21,8 @@ export type ForcedMotion =
 /** Resolve base damage against the attacker's power at impact, then apply the defender's rules. */
 export interface HitRule {
   readonly powerScale: number;
+  /** This skill contact follows basic-hit rules while retaining its skill damage and cue. */
+  readonly inheritsBasicHit?: true;
   readonly objectiveDamageScale?: number;
   readonly effectStage?: 'periodic';
   /** Ongoing pulses or automatic rounds use a quieter contact cue. */

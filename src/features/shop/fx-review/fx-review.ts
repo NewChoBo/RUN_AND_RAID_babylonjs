@@ -93,6 +93,23 @@ const currentEvidence: readonly {
     caption: '왼쪽 위부터 프리지아 시점 20틱, 상대 시점 20틱, 폭발 60틱, 연출 종료 71틱.',
   },
   {
+    hero: 'freesia',
+    title: '프리지아 W 적중과 실명',
+    file: 'babylon-freesia-w-v89.webp',
+    alt: '발렛의 첫 탄환, 프리지아 W의 분홍 섬광, 실명 중 빗나간 Q, 실명이 끝난 뒤의 적중',
+    height: 644,
+    caption:
+      '왼쪽 위부터 발렛 Q 발사 0틱, 프리지아 W 단독 적중 1틱, 실명 중 9틱, 실명 만료 후 84틱.',
+  },
+  {
+    hero: 'freesia',
+    title: '프리지아 W 청백색 보호막',
+    file: 'babylon-freesia-ward-v89.webp',
+    alt: '프리지아 W의 자신과 아군 대상 청백색 구형 보호막과 보호막 만료',
+    height: 644,
+    caption: '왼쪽 위부터 자신에게 시전, 보호막 만료, 아군에게 시전, 아군 보호막 만료.',
+  },
+  {
     hero: 'longshot',
     title: '롱샷 R 충전과 발사',
     file: 'babylon-longshot-r-v86.webp',

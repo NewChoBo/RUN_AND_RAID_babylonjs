@@ -23,7 +23,11 @@ import { createIgnitionFx, createFlameMaterial } from './ignition.ts';
 import { createRaidFirePillar } from './fire-pillar.ts';
 import { createFlyingShots } from './flying-shots.ts';
 import { createFlightLights } from './flight-lights.ts';
-import { linkEndpointLight, sampleHammerImpact } from '#presentation/combat/burst-light.ts';
+import {
+  linkEndpointLight,
+  sampleHammerImpact,
+  usesOnlyContactLight,
+} from '#presentation/combat/burst-light.ts';
 import { createDrizzGrasp } from './heroes/drizz/drizz-grasp.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 import { createRaidDashWind, type DashShoulders } from './dash-wind.ts';
@@ -682,6 +686,7 @@ export function createCombatEffects(
         ) &&
         !(cue.skillId && phaseAuraSkillIds.has(cue.skillId)) &&
         !alliedHealPulse(view, cue) &&
+        !usesOnlyContactLight(cue.skillId) &&
         combatDecoyStyle(cue.hero)?.skill !== cue.skill &&
         cue.fx !== 'custom' &&
         !(cue.fx === 'trackingDagger' && cue.hero === 'swift') &&

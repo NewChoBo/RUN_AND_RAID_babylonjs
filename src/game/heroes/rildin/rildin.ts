@@ -30,7 +30,11 @@ const chainAttack: AreaAttack<'cast'> = {
     belowHeight: chainSlash.maxHeight,
     radius: (combat) => chainSlash.reach + swordReachBonus(combat.self, combat.tick()),
   },
-  hit: { powerScale: 1, objectiveDamageScale: chainSlash.objectiveDamageScale },
+  hit: {
+    powerScale: 1,
+    objectiveDamageScale: chainSlash.objectiveDamageScale,
+    inheritsBasicHit: true,
+  },
 };
 const counter: AreaAttack<'counter'> = {
   kind: 'area',

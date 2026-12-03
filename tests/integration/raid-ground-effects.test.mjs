@@ -41,6 +41,52 @@ import { combatBodyOpacity } from '../../src/platform/browser/babylon/actors/bod
 const createRaidEffects = (scene, hasBladeTrail) =>
   createCombatEffects(scene, { ...raidEffectSpace, hasBladeTrail });
 
+test('Freesia W blinds basic-hit skills at contact, including an already released Vallet round', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  for (const hero of ['rildin', 'vallet', 'flare']) {
+    const match = new RaidMatch(['freesia', 'jade', hero, 'hammer']);
+    const [caster, ally, attacker, other] = match.runners;
+    for (const runner of match.runners) runner.basic = 999;
+    const attackerZ = hero === 'vallet' ? -12 : -8;
+    Object.assign(caster, { x: 0, z: -5 });
+    Object.assign(ally, { x: -7, z: -12 });
+    Object.assign(attacker, { x: 0, z: attackerZ });
+    Object.assign(other, { x: 8, z: -16 });
+    const skill = hero === 'flare' ? 1 : 0;
+    const attack = () => match.cast(2, skill, hero === 'vallet' ? 0 : undefined);
+    if (hero === 'vallet') {
+      assert.ok(attack());
+      assert.equal(match.homingShots.length, 1);
+    }
+    assert.ok(match.cast(0, 1, 2));
+    draw(match, 0);
+    assert.ok(!scene.getMeshByName('skill contact burst')?.isEnabled());
+    match.step(3);
+    assert.equal(attacker.blindUntil - match.tick, 75);
+    draw(match, 0);
+    const flash = scene.getMeshByName('skill contact burst');
+    assert.ok(flash.isEnabled());
+    assert.equal(flash.material.emissiveColor.toHexString(), '#FFC5E6');
+    assert.ok(!scene.getMeshByName('magic hit')?.isEnabled());
+    const before = caster.hp;
+    if (hero !== 'vallet') assert.ok(attack());
+    while (match.tick < 14) match.step(3);
+    assert.equal(caster.hp < before, hero === 'flare');
+    assert.equal(match.homingShots.length, 0);
+    if (hero === 'flare') continue;
+    while (match.tick < attacker.blindUntil) match.step(3);
+    Object.assign(caster, { x: 0, z: -5 });
+    Object.assign(attacker, { x: 0, z: attackerZ });
+    attacker.cooldowns[skill] = 0;
+    assert.ok(attack());
+    for (let i = 0; i < 14; i++) match.step(3);
+    assert.ok(caster.hp < before, hero);
+  }
+});
+
 test('Freesia E leaves a road-anchored double and hits only on its two-second expiry', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
@@ -529,6 +575,29 @@ test('Alice E gold ward follows the active barrier on herself or an ally', (t) =
   assert.ok(match.cast(0, 2, 2));
   draw(enemy);
   assert.ok(!protection.mesh.isEnabled());
+});
+
+test('Freesia W uses the cyan ward for both receivers and removes it at expiry', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const match = new RaidMatch(['freesia', 'jade', 'flare', 'swift']);
+  const [caster, ally] = match.runners;
+  Object.assign(caster, { x: 0, z: -8 });
+  Object.assign(ally, { x: 2, z: -7 });
+  const protection = createCombatProtection(scene, 'recipient');
+  for (const recipient of [caster, ally]) {
+    caster.cooldowns[1] = 0;
+    assert.ok(match.cast(0, 1, recipient.slot));
+    assert.equal(recipient.barrier.source, 'freesia:w');
+    assert.equal(recipient.barrier.until - match.tick, 75);
+    assert.equal(recipient.controlGuardUntil, recipient.barrier.until);
+    protection.draw(healthMeter(recipient, recipient.barrier.until - 1));
+    assert.ok(protection.mesh.isEnabled());
+    assert.equal(protection.mesh.material.emissiveColor.toHexString(), '#A6E9FF');
+    protection.draw(healthMeter(recipient, recipient.barrier.until));
+    assert.ok(!protection.mesh.isEnabled());
+  }
 });
 
 test('Alice basic carries its warm glint in flight and hides it on contact', (t) => {

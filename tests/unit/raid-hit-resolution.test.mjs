@@ -17,6 +17,32 @@ function fight() {
   return { hits, runners };
 }
 
+test('basic-hit skills use basic life steal and retain their skill damage record', () => {
+  const { runners } = new RaidMatch(['vallet', 'jade', 'hammer', 'flare']);
+  const [attacker] = runners;
+  Object.assign(attacker.modifiers, { basicDrainPercent: 50, skillDrainPercent: 10 });
+  attacker.hp -= 35;
+  const before = attacker.hp;
+  const hits = new RaidHitResolution(
+    runners.map((self) => ({ self, stats: self.stats, controlImmune: () => false })),
+    () => ({}),
+    () => {},
+  );
+  hits.enqueue({
+    from: 0,
+    target: 2,
+    skill: 0,
+    amount: 40,
+    rule: { powerScale: 2, inheritsBasicHit: true },
+  });
+  hits.resolve(1);
+  const damage = hits.healthChanges.find(({ target }) => target === 2);
+  assert.equal(damage.skill, 0);
+  assert.equal(damage.school, 'physical');
+  assert.ok(damage.amount < 0);
+  assert.equal(attacker.hp - before, Math.round(-damage.amount * 0.5));
+});
+
 test('armor and magic resistance use the damage school of each impact, including delayed hits', () => {
   const match = new RaidMatch(['magnus', 'flare', 'hammer', 'froze']);
   const { runners } = match;

@@ -123,7 +123,7 @@ const snipe = shot(sniper.damage, [0], true, sniper.reach);
 const explosiveRound: HomingAttack = {
   kind: 'homing',
   speed: 24,
-  hit: { powerScale: 2 },
+  hit: { powerScale: 2, inheritsBasicHit: true },
 };
 export const vallet = defineHero('vallet', {
   basicDelivery: { kind: 'homing', speed: 90 },

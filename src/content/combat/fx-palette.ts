@@ -275,7 +275,9 @@ export interface BurstLightStyle extends LightStyle {
   readonly rotation?: number;
 }
 
-export const contactLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
+export const contactLightStyles: Partial<
+  Record<SkillId, BurstLightStyle & { contactOnly?: true }>
+> = {
   'abyss:q': {
     color: '#e854bd',
     pattern: 'status-spread',
@@ -291,6 +293,14 @@ export const contactLightStyles: Partial<Record<SkillId, BurstLightStyle>> = {
     ticks: 5,
     width: [2.6, 1.5],
     rotation: Math.PI / 4,
+  },
+  'freesia:w': {
+    contactOnly: true,
+    color: '#ffc5e6',
+    pattern: 'glint',
+    opacity: 0.94,
+    ticks: 7,
+    width: [0.9, 0.52],
   },
 };
 
@@ -384,6 +394,17 @@ export const barrierLightStyles: Partial<Record<SkillId, BarrierLightStyle>> = {
       { x: 0.36, y: -0.45, z: -0.44 },
       { x: 0.48, y: 0.31, z: 0.42 },
       { x: -0.31, y: 0.44, z: 0.4 },
+    ],
+  },
+  'freesia:w': {
+    color: '#a6e9ff',
+    opacity: 0.27,
+    rimOpacity: 0.74,
+    glintColor: '#d6f6ff',
+    glintWidth: 0.16,
+    glints: [
+      { x: -0.36, y: 0.27, z: -0.5 },
+      { x: 0.43, y: -0.26, z: -0.36 },
     ],
   },
 };

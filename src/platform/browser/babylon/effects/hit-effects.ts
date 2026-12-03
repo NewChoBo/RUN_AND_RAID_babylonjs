@@ -7,7 +7,8 @@ import { impactOutcome, type ImpactOutcome } from '#game/combat/pawn-feedback.ts
 import { createFlame } from './ignition.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 import { createFlightLights } from './flight-lights.ts';
-import { contactLight } from '#presentation/combat/burst-light.ts';
+import { contactLight, usesOnlyContactLight } from '#presentation/combat/burst-light.ts';
+import { skillKeys } from '#game/combat/skill-rule.ts';
 
 import {
   impactFragments,
@@ -184,6 +185,24 @@ export function createRaidHitEffects(
       const target = typeof hit.target === 'number' ? view.runners[hit.target] : undefined;
       if (target && target.team !== team && (target.heroView.concealedUntil ?? 0) > view.tick)
         continue;
+      const point = groundPointAfter(hit, Math.max(0, roadTick - hit.tick));
+      const light = contactLight(hit, attacker, age, reducedMotion);
+      if (
+        attacker &&
+        typeof hit.skill === 'number' &&
+        usesOnlyContactLight(`${attacker}:${skillKeys[hit.skill]}`)
+      ) {
+        if (light)
+          bursts.draw(
+            point.x,
+            hit.elevation + (target ? 1.05 : 1.8),
+            point.z,
+            light.width,
+            light.opacity,
+            raidLightMaterial(scene, light.color, light.pattern, light.roughness),
+          );
+        continue;
+      }
       let meshes = pool.get(kind);
       if (!meshes) pool.set(kind, (meshes = []));
       const index = used.get(kind) ?? 0;
@@ -236,7 +255,6 @@ export function createRaidHitEffects(
             break;
         }
       }
-      const point = groundPointAfter(hit, Math.max(0, roadTick - hit.tick));
       mesh.position.set(
         point.x,
         hit.elevation + (target ? 1.05 : 1.8) + drift,
@@ -244,16 +262,15 @@ export function createRaidHitEffects(
       );
       mesh.visibility = opacity;
       mesh.setEnabled(true);
-      const burstLight = contactLight(hit, attacker, age, reducedMotion);
-      if (burstLight)
+      if (light)
         bursts.draw(
           mesh.position.x,
           mesh.position.y,
           mesh.position.z - 0.08,
-          burstLight.width,
-          burstLight.opacity,
-          raidLightMaterial(scene, burstLight.color, burstLight.pattern, burstLight.roughness),
-          { rotation: burstLight.rotation },
+          light.width,
+          light.opacity,
+          raidLightMaterial(scene, light.color, light.pattern, light.roughness),
+          { rotation: light.rotation },
         );
       if (!reducedMotion) drawImpactGlint(accents, hit, mesh, age, outcome, kind);
       if (!reducedMotion && (kind === 'fire' || kind === 'ice' || kind === 'lightning'))

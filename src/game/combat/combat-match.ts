@@ -763,6 +763,7 @@ export class CombatMatch {
     rule?: HitRule,
     contact?: CombatPoint,
   ) {
+    if (rule?.inheritsBasicHit && r.blindUntil > this.tick) return;
     const point = this.position(r, target);
     if (!point) return;
     if (isDeploymentTarget(target)) this.#hits.enqueue({ from: r.slot, target, amount });

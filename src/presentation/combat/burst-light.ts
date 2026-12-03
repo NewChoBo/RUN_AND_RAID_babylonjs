@@ -11,6 +11,10 @@ import type { CombatAction, HealthChange } from '#game/combat/combat-state.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import type { HeroId, HeroKit } from '#game/heroes/hero-id.ts';
 
+export function usesOnlyContactLight(skillId: CombatAction['skillId']) {
+  return skillId !== undefined && contactLightStyles[skillId]?.contactOnly === true;
+}
+
 export function sampleBurstLight(style: BurstLightStyle, age: number, reducedMotion: boolean) {
   if (age < 0 || age >= style.ticks) return;
   const t = age / style.ticks;
@@ -31,9 +35,11 @@ export function contactLight(
   age: number,
   reducedMotion: boolean,
 ) {
-  if (!source || typeof hit.skill !== 'number' || hit.amount >= 0) return;
+  if (!source || typeof hit.skill !== 'number') return;
+  const id = `${source}:${skillKeys[hit.skill]}` as const;
+  if (hit.amount >= 0 && !(hit.absorbed && usesOnlyContactLight(id))) return;
   const styles = hit.impact === 'repeated' ? periodicContactLightStyles : contactLightStyles;
-  const style = styles[`${source}:${skillKeys[hit.skill]}`];
+  const style = styles[id];
   return style && sampleBurstLight(style, age, reducedMotion);
 }
 
