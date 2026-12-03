@@ -13,7 +13,7 @@ export const attackColors: Record<CombatAttackVisual, string> = {
 export const longshotEffectColors = {
   arrow: '#c9ff91',
   trail: '#76eb42',
-  basic: '#e7e0ca',
+  basic: '#c3b396',
   ultimate: '#a1fd54',
   ultimateWake: '#68ff1c',
   beam: '#c1ff88',

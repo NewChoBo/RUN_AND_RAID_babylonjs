@@ -154,6 +154,7 @@ export const arrowVolleyStyle = {
 } as const;
 
 export const basicProjectileColors: Partial<Record<HeroKit, string>> = {
+  longshot: '#e7e0ca',
   jade: '#b9e9ff',
 };
 
