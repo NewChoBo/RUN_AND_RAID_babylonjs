@@ -1,7 +1,6 @@
 import { fixedGroundPoint } from '#presentation/combat/effect-space.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { Color3, Mesh, MeshBuilder, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
-import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { CombatPoint, HealthChange, CombatTarget, Team } from '#game/combat/combat-state.ts';
 import { impactOutcome, type ImpactOutcome } from '#game/combat/pawn-feedback.ts';
 
@@ -13,11 +12,16 @@ import { contactLight } from '#presentation/combat/burst-light.ts';
 import {
   impactFragments,
   impactBurstDuration,
+  impactColor,
   impactGlintStyle,
+  impactShape,
+  type ImpactFragmentShape,
+  type ImpactShape,
 } from '#presentation/combat/impact-shape.ts';
-import { attackColors } from '#content/combat/effect-colors.ts';
 
-type HitVisual = Exclude<CombatAttackVisual, 'heal' | 'support'>;
+type ImpactView = Pick<CombatView, 'tick' | 'result' | 'healthChanges'> & {
+  readonly runners: readonly Pick<CombatView['runners'][number], 'hero' | 'team' | 'heroView'>[];
+};
 type HitBurst = { body: Mesh; light?: Mesh };
 type ImpactGlint = { mesh: Mesh; intensity: number };
 
@@ -28,8 +32,9 @@ function drawImpactGlint(
   body: Mesh,
   age: number,
   outcome: ImpactOutcome,
+  shape: ImpactShape,
 ) {
-  const style = impactGlintStyle(hit, age, outcome);
+  const style = impactGlintStyle(hit, age, outcome, shape);
   if (!style) return;
   let accent = accents.get(hit.target);
   if (accent && style.opacity <= accent.intensity) return;
@@ -94,7 +99,7 @@ function drawContactLight(burst: HitBurst, kind: keyof typeof contactLights, t: 
 }
 
 // One mesh per burst. Its pieces separate as the silhouette expands from the contact point.
-function fragments(scene: Scene, kind: 'physical' | 'ice' | 'poison') {
+function fragments(scene: Scene, kind: ImpactFragmentShape) {
   const pieces = impactFragments(kind).map(({ angle, width, height }, i) => {
     const piece =
       kind === 'poison'
@@ -116,8 +121,8 @@ export function createRaidHitEffects(
   fire: StandardMaterial,
   groundPointAfter: (point: CombatPoint, ticks: number) => CombatPoint = fixedGroundPoint,
 ) {
-  const sources = new Map<HitVisual, Mesh>();
-  function source(kind: HitVisual) {
+  const sources = new Map<ImpactShape, Mesh>();
+  function source(kind: ImpactShape) {
     const existing = sources.get(kind);
     if (existing) return existing;
     let mesh: Mesh;
@@ -125,7 +130,7 @@ export function createRaidHitEffects(
       mesh = createFlame(scene, 'fire hit', fire);
     } else {
       const ink = new StandardMaterial(kind + ' hit material', scene);
-      const color = Color3.FromHexString(attackColors[kind]);
+      const color = Color3.FromHexString(impactColor(kind));
       if (kind === 'magic' || kind === 'lightning') {
         mesh = MeshBuilder.CreatePlane(kind + ' hit', { size: 1.6 }, scene);
         const mask = new Texture(
@@ -153,12 +158,12 @@ export function createRaidHitEffects(
     sources.set(kind, mesh);
     return mesh;
   }
-  const pool = new Map<HitVisual, HitBurst[]>();
-  const used = new Map<HitVisual, number>();
+  const pool = new Map<ImpactShape, HitBurst[]>();
+  const used = new Map<ImpactShape, number>();
   const accents = new Map<CombatTarget, ImpactGlint>();
   const bursts = createFlightLights(scene, 'skill contact burst');
   return (
-    view: Pick<CombatView, 'runners' | 'tick' | 'result' | 'healthChanges'>,
+    view: ImpactView,
     subtick: number,
     team: Team,
     reducedMotion: boolean,
@@ -167,11 +172,12 @@ export function createRaidHitEffects(
     used.clear();
     for (const accent of accents.values()) accent.intensity = 0;
     for (const hit of view.healthChanges) {
-      const kind = hit.visual;
       const outcome = impactOutcome(hit);
       // Boss discharges and positive health changes already have their own contact effects.
-      if (view.result || !outcome || hit.from === null || kind === 'heal' || kind === 'support')
-        continue;
+      if (view.result || !outcome || hit.from === null) continue;
+      const attacker = view.runners[hit.from]?.hero;
+      const kind = impactShape(hit, attacker);
+      if (!kind) continue;
       const age = view.tick + subtick - hit.tick;
       const duration = impactBurstDuration(kind);
       if (age < 0 || age >= duration) continue;
@@ -193,6 +199,22 @@ export function createRaidHitEffects(
       mesh.rotation.z = 0;
       if (!reducedMotion) {
         switch (kind) {
+          case 'blunt':
+            mesh.scaling.set(scale * 1.25, scale * 0.72, scale);
+            opacity = 1 - t * t;
+            break;
+          case 'slash':
+            mesh.scaling.set(scale * 1.18, scale * 0.65, scale);
+            mesh.rotation.z = -0.45 - t * 0.52;
+            break;
+          case 'arrow':
+            mesh.scaling.set(scale, scale * 0.58, scale);
+            opacity = 1 - t;
+            break;
+          case 'bullet':
+            mesh.scaling.setAll(scale * 0.68);
+            opacity = (1 - t) ** 2;
+            break;
           case 'fire':
             drift = 0.65 * t;
             mesh.rotation.z = 0.1 * Math.sin(2 * Math.PI * t);
@@ -222,7 +244,7 @@ export function createRaidHitEffects(
       );
       mesh.visibility = opacity;
       mesh.setEnabled(true);
-      const burstLight = contactLight(hit, view.runners[hit.from]?.hero, age, reducedMotion);
+      const burstLight = contactLight(hit, attacker, age, reducedMotion);
       if (burstLight)
         bursts.draw(
           mesh.position.x,
@@ -233,7 +255,7 @@ export function createRaidHitEffects(
           raidLightMaterial(scene, burstLight.color, burstLight.pattern, burstLight.roughness),
           { rotation: burstLight.rotation },
         );
-      if (!reducedMotion) drawImpactGlint(accents, hit, mesh, age, outcome);
+      if (!reducedMotion) drawImpactGlint(accents, hit, mesh, age, outcome, kind);
       if (!reducedMotion && (kind === 'fire' || kind === 'ice' || kind === 'lightning'))
         drawContactLight(burst, kind, t);
       else burst.light?.setEnabled(false);

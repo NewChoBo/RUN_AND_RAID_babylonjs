@@ -158,6 +158,21 @@ export function mountFxReview(panel: HTMLElement) {
     audit,
     '동일한 대상·시작 거리에서 반복하고, 영상 프레임과 실측 틱을 함께 기록합니다.',
   );
+  const impactEvidence = element('details', section);
+  impactEvidence.className = 'fx-review-measurement fx-impact-evidence';
+  element('summary', impactEvidence, 'Babylon 허수아비 피격 증적');
+  const impactFigure = element('figure', impactEvidence);
+  const impactImage = element('img', impactFigure);
+  impactImage.src = assetRoot + 'evidence/babylon-impact-lab.webp';
+  impactImage.alt = '둔기, 검기, 화살, 총탄, 화염, 냉기, 번개, 중독, 마법의 허수아비 피격 비교';
+  impactImage.loading = 'lazy';
+  impactImage.width = 1080;
+  impactImage.height = 684;
+  element(
+    'figcaption',
+    impactFigure,
+    'Babylon 실험장에서 접촉 2틱 뒤를 같은 조건으로 캡처했습니다.',
+  );
   const auditCases = [
     ['무기별 평타', fxWeaponCases],
     ['상태이상·보호 사례', fxStatusCases],

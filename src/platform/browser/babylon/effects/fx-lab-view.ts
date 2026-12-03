@@ -13,14 +13,19 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import type { BurstLightStyle } from '#content/combat/fx-palette.ts';
+import { combatAttackEffect } from '#content/combat/attack-effects.ts';
+import type { HealthChange } from '#game/combat/combat-state.ts';
 import { sampleBurstLight } from '#presentation/combat/burst-light.ts';
+import { impactShape } from '#presentation/combat/impact-shape.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
-import type { FxLabMotion } from '../../rendering/fx-lab-view.ts';
+import { fxLabSkill, type FxLabMotion } from '../../rendering/fx-lab-view.ts';
 import { HERO_BODY_SCALE, HERO_RIG_SCALE } from '../actors/hero-appearance.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
 import { placeSourceModel } from '../actors/source-model-size.ts';
 import { createFlightLights } from './flight-lights.ts';
 import { createEditableRaidLight } from './light-sprite.ts';
+import { createFlameMaterial } from './ignition.ts';
+import { createRaidHitEffects } from './hit-effects.ts';
 import { createRenderRuntime } from '../rendering/renderer.ts';
 
 export async function openFxLabView(canvas: HTMLCanvasElement, signal: AbortSignal) {
@@ -44,12 +49,41 @@ export async function openFxLabView(canvas: HTMLCanvasElement, signal: AbortSign
   stage.emissiveColor.set(0.09, 0.13, 0.16);
   stage.disableLighting = true;
   ground.material = stage;
-  const target = MeshBuilder.CreateCapsule('preview target', { height: 1.8, radius: 0.32 }, scene);
-  target.position.y = 0.9;
+  const target = new TransformNode('training dummy', scene);
   target.position.x = 1.2;
-  const dummy = stage.clone('preview target shade');
-  dummy.emissiveColor.set(0.25, 0.33, 0.38);
-  target.material = dummy;
+  const timber = stage.clone('training dummy timber');
+  timber.emissiveColor.set(0.37, 0.23, 0.13);
+  const straw = stage.clone('training dummy straw');
+  straw.emissiveColor.set(0.75, 0.55, 0.28);
+  const stand = MeshBuilder.CreateCylinder('dummy post', { diameter: 0.15, height: 1.8 }, scene);
+  stand.parent = target;
+  stand.position.y = 0.9;
+  stand.material = timber;
+  const bar = MeshBuilder.CreateBox(
+    'dummy shoulder bar',
+    { width: 1.32, height: 0.12, depth: 0.14 },
+    scene,
+  );
+  bar.parent = target;
+  bar.position.y = 1.22;
+  bar.material = timber;
+  const torso = MeshBuilder.CreateCapsule(
+    'dummy straw torso',
+    { height: 0.9, radius: 0.31 },
+    scene,
+  );
+  torso.parent = target;
+  torso.position.y = 1.02;
+  torso.material = straw;
+  const head = MeshBuilder.CreateSphere(
+    'dummy straw head',
+    { diameter: 0.45, segments: 10 },
+    scene,
+  );
+  head.parent = target;
+  head.position.y = 1.67;
+  head.material = straw;
+  const drawImpact = createRaidHitEffects(scene, createFlameMaterial(scene));
   const lights = createFlightLights(scene, 'editable burst');
   const ink = createEditableRaidLight(scene);
   let lastStyle: BurstLightStyle | undefined;
@@ -99,9 +133,19 @@ export async function openFxLabView(canvas: HTMLCanvasElement, signal: AbortSign
         }
       }
       clip = selection.clip;
-      return actor.motion.duration(clip);
+      const duration = actor.motion.duration(clip);
+      render();
+      await scene.whenReadyAsync();
+      motionSignal.throwIfAborted();
+      return duration;
     },
-    draw(style: BurstLightStyle, age: number, motionSeconds: number, atCaster: boolean) {
+    draw(
+      style: BurstLightStyle,
+      age: number,
+      motionSeconds: number,
+      atCaster: boolean,
+      showImpact: boolean,
+    ) {
       const motion = actor?.motion;
       const duration = motion?.duration(clip) ?? 0;
       if (duration > 0) motion?.seek(clip, motionSeconds / duration, 0, false);
@@ -124,6 +168,39 @@ export async function openFxLabView(canvas: HTMLCanvasElement, signal: AbortSign
         );
       }
       lights.end();
+      const skill = fxLabSkill(clip);
+      const hero = actor?.hero ?? 'hammer';
+      const hit: HealthChange | undefined =
+        showImpact && actor && skill !== undefined
+          ? {
+              visual: combatAttackEffect(hero, skill).visual,
+              skill,
+              impact: 'heavy',
+              tick: 0,
+              from: 0,
+              target: 1,
+              amount: -25,
+              elevation: 0,
+              x: target.position.x,
+              z: target.position.z,
+            }
+          : undefined;
+      target.rotation.z =
+        hit && impactShape(hit, hero) && age >= 0 ? -0.29 * Math.max(0, 1 - age / 7) : 0;
+      drawImpact(
+        {
+          tick: age,
+          result: null,
+          runners: [
+            { hero, team: 0, heroView: {} },
+            { hero: 'rend', team: 1, heroView: {} },
+          ],
+          healthChanges: hit ? [hit] : [],
+        },
+        0,
+        0,
+        false,
+      );
       render();
     },
     dispose() {

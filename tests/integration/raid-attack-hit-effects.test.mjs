@@ -7,6 +7,8 @@ import { createRaidHitEffects } from '../../src/platform/browser/babylon/effects
 import { createFlameMaterial } from '../../src/platform/browser/babylon/effects/ignition.ts';
 import { createLightMaskPixels } from '#presentation/combat/light-mask.ts';
 import { sampleBurstLight } from '#presentation/combat/burst-light.ts';
+import { combatAttackEffect } from '#content/combat/attack-effects.ts';
+import { HeroPractice } from '#game/survivors/hero-practice.ts';
 import {
   createEditableRaidLight,
   raidLightMaterial,
@@ -150,6 +152,86 @@ test('six damage families draw distinct contacts and expire without reallocating
   );
   assert.deepEqual(active(), []);
   assert.equal(scene.meshes.length, count);
+});
+
+test('weapon contacts keep separate silhouettes alongside the elemental hit effects', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidHitEffects(scene, createFlameMaterial(scene));
+  const cases = [
+    ['hammer', 0, 'blunt'],
+    ['kaiken', 0, 'slash'],
+    ['longshot', 'basic', 'arrow'],
+    ['vallet', 'basic', 'bullet'],
+    ['flare', 0, 'fire'],
+    ['froze', 0, 'ice'],
+    ['jade', 'basic', 'lightning'],
+    ['kali', 1, 'poison'],
+    ['alice', 'basic', 'magic'],
+  ];
+  const changes = cases.map(([hero, skill], from) => ({
+    visual: combatAttackEffect(hero, skill).visual,
+    from,
+    skill,
+    impact: 'heavy',
+    tick: 2,
+    target: 9,
+    amount: -28,
+    x: from,
+    z: 2,
+    elevation: 0,
+  }));
+  const runners = [
+    ...cases.map(([hero]) => ({ hero, team: 0, heroView: {} })),
+    { hero: 'rend', team: 1, heroView: {} },
+  ];
+  const at = (tick, healthChanges = changes) => draw({ runners, tick, healthChanges }, 0, 0, false);
+  const live = () => scene.meshes.filter((mesh) => mesh.isEnabled() && mesh.name.endsWith(' hit'));
+  at(1);
+  assert.deepEqual(live(), []);
+  at(2);
+  assert.deepEqual(
+    live().map(({ name }) => name),
+    cases.map(([, , kind]) => kind + ' hit'),
+  );
+  const weaponMeshes = live().slice(0, 4);
+  for (const [index, body] of weaponMeshes.entries()) {
+    const vertices = body.getVerticesData('position');
+    for (const other of weaponMeshes.slice(index + 1))
+      assert.notDeepEqual(vertices, other.getVerticesData('position'));
+  }
+  at(9);
+  assert.ok(weaponMeshes.every((mesh) => !mesh.isEnabled()));
+  at(14);
+  assert.deepEqual(live(), []);
+  at(2, [{ ...changes[1], amount: 0, absorbed: 8 }]);
+  assert.deepEqual(
+    live().map(({ name }) => name),
+    ['slash hit'],
+  );
+  assert.equal(scene.getMeshByName('impact glint').material.emissiveColor.toHexString(), '#74CEF5');
+});
+
+test('real Q contacts in practice reach the matching Babylon impact renderer', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidHitEffects(scene, createFlameMaterial(scene));
+  for (const [hero, aim, kind] of [
+    ['hammer', undefined, 'blunt'],
+    ['kaiken', { dx: 0, dz: 1 }, 'slash'],
+    ['flare', { dx: 0, dz: 1 }, 'fire'],
+  ]) {
+    const { match } = new HeroPractice(hero);
+    assert.ok(match.cast(0, 0, aim), hero);
+    const contact = () =>
+      match.healthChanges.find((hit) => hit.from === 0 && hit.target === 1 && hit.skill === 0);
+    while (!contact() && match.tick < 45) match.step(-1);
+    assert.ok(contact()?.amount < 0, hero);
+    draw(match, 0, 0, false);
+    assert.ok(scene.getMeshByName(kind + ' hit')?.isEnabled(), hero);
+  }
 });
 
 test('local contact lights and silhouettes follow the age of each hit and settle in reduced motion', (t) => {

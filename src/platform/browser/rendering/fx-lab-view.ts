@@ -1,5 +1,15 @@
 import type { BurstLightStyle } from '#content/combat/fx-palette.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
+import type { Skill } from '#game/combat/combat-state.ts';
+
+const strikeClips: Readonly<Partial<Record<string, Skill | 'basic'>>> = {
+  basic: 'basic',
+  pulse: 0,
+  bolt: 1,
+  field: 2,
+  fury: 3,
+};
+export const fxLabSkill = (clip: string) => strikeClips[clip];
 
 export interface FxLabMotion {
   readonly hero: HeroId;
@@ -8,7 +18,13 @@ export interface FxLabMotion {
 
 export interface FxLabView {
   loadMotion(selection: FxLabMotion, signal: AbortSignal): Promise<number>;
-  draw(style: BurstLightStyle, age: number, motionSeconds: number, atCaster: boolean): void;
+  draw(
+    style: BurstLightStyle,
+    age: number,
+    motionSeconds: number,
+    atCaster: boolean,
+    showImpact: boolean,
+  ): void;
   dispose(): void;
 }
 

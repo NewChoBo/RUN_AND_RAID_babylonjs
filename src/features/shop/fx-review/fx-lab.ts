@@ -10,6 +10,7 @@ import type { LightPattern } from '#engine-interface/fx.ts';
 import { ko } from '#content/locales/ko.ts';
 import { ORIGINAL_HERO_IDS } from '#game/heroes/hero-id.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
+import { longestImpactBurstTicks } from '#presentation/combat/impact-shape.ts';
 import { dialogHeader } from '../../../ui/dialog.ts';
 import { element, uiButton } from '../../../ui/elements.ts';
 import { touchPicker } from '../../../ui/touch-picker.ts';
@@ -111,6 +112,7 @@ export function mountFxLab(parent: HTMLElement) {
   let motionTicks = 0;
   let effectTick = presets.blank.effectTick;
   let atCaster = presets.blank.atCaster;
+  let showImpact = true;
   let animation = 0;
   let reference = false;
   const picked = uiButton('', { variant: 'compact' });
@@ -144,6 +146,16 @@ export function mountFxLab(parent: HTMLElement) {
     },
   });
   tools.append(anchor);
+  const impactButton = uiButton('허수아비 피격', {
+    variant: 'compact',
+    action: () => {
+      showImpact = !showImpact;
+      impactButton.setAttribute('aria-pressed', String(showImpact));
+      draw(timeline.valueAsNumber);
+    },
+  });
+  impactButton.setAttribute('aria-pressed', String(showImpact));
+  tools.append(impactButton);
 
   const labels = new Map<LightPattern, HTMLButtonElement>();
   const patternGroup = element('div', editor);
@@ -225,14 +237,18 @@ export function mountFxLab(parent: HTMLElement) {
     return reference ? presets[preset].style : style;
   }
   function endTick() {
-    return Math.max(motionTicks, effectTick + shownStyle().ticks);
+    return Math.max(
+      motionTicks,
+      effectTick + shownStyle().ticks,
+      effectTick + (showImpact ? longestImpactBurstTicks : 0),
+    );
   }
   function draw(age: number) {
     const current = shownStyle();
     timeline.max = String(endTick());
     const frame = Math.min(age, endTick());
     timeline.value = String(frame);
-    view?.draw(current, frame - effectTick, frame / authoredCombatHz, atCaster);
+    view?.draw(current, frame - effectTick, frame / authoredCombatHz, atCaster, showImpact);
   }
   function play() {
     if (!view) return;
