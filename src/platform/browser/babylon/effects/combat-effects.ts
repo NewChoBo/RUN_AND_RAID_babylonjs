@@ -1,4 +1,5 @@
 import {
+  alliedHealPulse,
   groundPulseLight,
   isFullMoonSpin,
   visibleActionEffect,
@@ -622,6 +623,7 @@ export function createCombatEffects(
           (!runner.heroView.rootedTicks || (runner.stunned && !runner.jumping && !runner.leap))
         ) &&
         !(cue.skillId && phaseAuraSkillIds.has(cue.skillId)) &&
+        !alliedHealPulse(view, cue) &&
         cue.fx !== 'custom' &&
         !(cue.fx === 'trackingDagger' && cue.hero === 'swift') &&
         !(cue.fx === 'hammerThrow' && !cue.motionImpact) &&

@@ -59,7 +59,7 @@ export const alice = defineHero('alice', {
       attack: { kind: 'direct', on: 'cast', hit: { powerScale: 2, control: [silence(15)] } },
       apply(combat, cast) {
         if (typeof cast.target === 'number' && !combat.position(cast.target)) {
-          combat.heal(cast.target, Math.round(combat.stats.power * 2.5));
+          combat.heal(cast.target, Math.round(combat.stats.power * 2.5), cast.skill);
           combat.self.lastWard = cast.target;
         }
         combat.record(cast.skill, cast.point);

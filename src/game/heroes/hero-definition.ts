@@ -164,7 +164,7 @@ export interface HeroCombat extends CombatRead {
   ): void;
   deliverAt(attack: TargetedSkillHit): void;
   strikeArea(cast: ResolvedCast, attack: AreaAttack): void;
-  heal(ally: number, amount: number): void;
+  heal(ally: number, amount: number, skill?: Skill): void;
   allies(center: CombatPoint, radius: number): number[];
   controlImmune(): boolean;
   barrier(ally: number, amount: number, ticks: number, skill: Skill): void;

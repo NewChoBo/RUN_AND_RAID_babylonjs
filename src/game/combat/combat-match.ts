@@ -640,7 +640,8 @@ export class CombatMatch {
           for (const id of cast.enemies) c.strike(id, attack.hit, cast.skill);
         }
       },
-      heal: (id, amount) => this.#hits.heal(this.tick, r, id, amount),
+      heal: (id, amount, skill) =>
+        this.#hits.heal(this.tick, r, id, amount, skill === undefined ? undefined : { skill }),
       barrier: (id, amount, ticks, skill) => {
         this.#runners[id]!.barrier = {
           amount,

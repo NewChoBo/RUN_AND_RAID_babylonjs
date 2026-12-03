@@ -4,11 +4,14 @@ import { leapTravelTicks } from '#game/combat/air-timing.ts';
 import { attackTiming } from '#content/combat/attack-timing.ts';
 import { fullMoon } from '#game/heroes/kaiken/tuning.ts';
 import {
+  alliedHealPulseStyles,
   arrowRainStyle,
   fieldLightStyles,
   groundPulseStyles,
   hammerImpactStyle,
+  type GroundPulseStyle,
 } from '#content/combat/fx-palette.ts';
+import { authoredCombatHz } from '#game/session/tick-time.ts';
 
 export const isFullMoonSpin = (cue: CombatAction) => cue.fx === 'fullMoon' && cue.phase === 'spin';
 
@@ -81,6 +84,17 @@ export function groundPulseLight(
   const style = cue.skillId && groundPulseStyles[cue.skillId];
   if (!style || cue.aimKind !== 'pulse' || !radius || cue.footprint?.halfAngle !== undefined)
     return;
+  return sampleGroundPulse(style, cue.id, radius, age, duration, reducedMotion);
+}
+
+function sampleGroundPulse(
+  style: GroundPulseStyle,
+  seed: number,
+  radius: number,
+  age: number,
+  duration: number,
+  reducedMotion: boolean,
+) {
   const fade = Math.max(0, 1 - age / duration);
   const spread =
     reducedMotion || style.expandTicks <= 0
@@ -88,6 +102,7 @@ export function groundPulseLight(
       : style.startWidth + (1 - style.startWidth) * Math.min(1, age / style.expandTicks);
   const particle = style.particles;
   const progress = age / Math.max(1, particle.lifeTicks);
+  const lift = particle.rising ? progress : Math.sin(Math.PI * progress);
   const [near, far] = particle.distance;
   const column =
     !reducedMotion && style.column && age < style.column.ticks
@@ -97,12 +112,12 @@ export function groundPulseLight(
     reducedMotion || age >= particle.lifeTicks
       ? []
       : Array.from({ length: particle.count }, (_, index) => {
-          const direction = radialDirections[(cue.id + index * 5) % radialDirections.length]!;
+          const direction = radialDirections[(seed + index * 5) % radialDirections.length]!;
           const weight = 1 - particle.variation * (1 - (index % 3) / 2);
           const distance = radius * (near + (far - near) * progress) * weight;
           return {
             x: direction.x * distance,
-            y: particle.baseHeight + particle.lift * Math.sin(Math.PI * progress) * weight,
+            y: particle.baseHeight + particle.lift * lift * weight,
             z: direction.z * distance,
             width: particle.width * (1 - (1 - particle.endWidth) * progress),
             opacity: particle.opacity * (1 - progress) * weight,
@@ -120,6 +135,30 @@ export function groundPulseLight(
     particleColor: particle.color,
     particlePattern: particle.pattern,
     particleRoughness: particle.roughness,
+  };
+}
+
+export function alliedHealPulse(view: Pick<CombatView, 'runners'>, cue: CombatAction) {
+  const style = cue.skillId && alliedHealPulseStyles[cue.skillId];
+  const target =
+    typeof cue.trackedTarget === 'number' ? view.runners[cue.trackedTarget] : undefined;
+  if (style && target && target.team === view.runners[cue.slot]?.team) return { style, target };
+}
+
+export function sampleAlliedHealPulse(
+  view: Pick<CombatView, 'runners'>,
+  cue: CombatAction,
+  now: number,
+  reducedMotion: boolean,
+) {
+  const recipient = alliedHealPulse(view, cue);
+  if (!recipient || now >= (cue.cancelledAt ?? Infinity)) return;
+  const { style, target } = recipient;
+  const age = ((now - cue.tick) / target.tickRate) * authoredCombatHz;
+  if (age < 0 || age >= style.durationTicks) return;
+  return {
+    target,
+    ...sampleGroundPulse(style, cue.id, style.radius, age, style.durationTicks, reducedMotion),
   };
 }
 

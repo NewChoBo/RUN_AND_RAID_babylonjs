@@ -20,6 +20,7 @@ export interface GroundPulseStyle extends LightStyle {
     readonly endWidth: number;
     readonly baseHeight: number;
     readonly lift: number;
+    readonly rising?: true;
     /** Starting and ending distance as fractions of the effect radius. */
     readonly distance: readonly [number, number];
     readonly variation: number;
@@ -145,8 +146,37 @@ export const groundPulseStyles: Partial<Record<SkillId, GroundPulseStyle>> = {
       endWidth: 0.66,
       baseHeight: 0.32,
       lift: 1.7,
+      rising: true,
       distance: [0.12, 0.4],
       variation: 0.3,
+    },
+  },
+};
+
+export const alliedHealPulseStyles: Partial<
+  Record<SkillId, GroundPulseStyle & { radius: number; durationTicks: number }>
+> = {
+  'alice:w': {
+    color: '#cbdfff',
+    pattern: 'halo',
+    startWidth: 0.66,
+    expandTicks: 12,
+    opacity: 0.92,
+    reducedMotionOpacity: 0.66,
+    radius: 1.65,
+    durationTicks: 27,
+    particles: {
+      count: 7,
+      lifeTicks: 26,
+      color: '#f2f7ff',
+      pattern: 'glint',
+      opacity: 0.92,
+      width: 0.3,
+      endWidth: 0.85,
+      baseHeight: 0.43,
+      lift: 1.7,
+      distance: [0.3, 0.85],
+      variation: 0.35,
     },
   },
 };

@@ -6,12 +6,12 @@ import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RAID_KO_HEAL_TRAVEL } from '../../src/game/raid/raid-rules.ts';
 import { createRaidHealingEffects } from '../../src/platform/browser/babylon/effects/healing-effects.ts';
 
-function setup(t) {
+function setup(t, heroes = ['hammer', 'theresa', 'swift', 'freesia']) {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const draw = createRaidHealingEffects(scene, raidEffectSpace.groundPointAfter);
-  const match = new RaidMatch(['hammer', 'theresa', 'swift', 'freesia']);
+  const match = new RaidMatch(heroes);
   for (const r of match.runners) r.basic = 999;
   const render = (reduced = false) => draw(match, match.runners, 0, 0, () => 2, reduced);
   const enabled = (name) => scene.meshes.filter((mesh) => mesh.name === name && mesh.isEnabled());
@@ -62,6 +62,53 @@ test('knockout light arcs from the fallen runner and gives way to a single pulse
   for (let i = 0; i < 16; i++) match.step();
   render();
   assert.equal(enabled('healing pulse').length, 0);
+});
+
+test('Alice W casts an allied healing seal at full HP and keeps it on a moving recipient', (t) => {
+  const { match, render, enabled } = setup(t, ['alice', 'jade', 'flare', 'swift']);
+  const [caster, ally, enemy] = match.runners;
+  Object.assign(caster, { x: 0, z: -9 });
+  Object.assign(ally, { x: 2, z: -8 });
+  Object.assign(enemy, { x: 0, z: -5 });
+  assert.ok(match.cast(caster.slot, 1, caster.slot));
+  render();
+  const [seal] = enabled('allied healing ring');
+  const [star] = enabled('allied healing star');
+  assert.ok(seal && star);
+  assert.equal(match.healthChanges.length, 0);
+  assert.equal(seal.position.x, caster.x);
+  assert.equal(seal.material.emissiveColor.toHexString(), '#CBDFFF');
+  const radius = seal.scaling.x;
+  const starHeight = star.position.y;
+  for (let i = 0; i < 10; i++) match.step(3);
+  caster.x = -1;
+  render();
+  assert.equal(seal.position.x, -1);
+  assert.ok(seal.scaling.x > radius && star.position.y > starHeight);
+  render(true);
+  assert.equal(enabled('allied healing star').length, 0);
+  assert.ok(seal.isEnabled());
+
+  while (match.tick < 27) match.step(3);
+  render();
+  assert.ok(!seal.isEnabled());
+  caster.cooldowns[1] = 0;
+  ally.hp -= 12;
+  assert.ok(match.cast(caster.slot, 1, ally.slot));
+  render();
+  assert.equal(seal.position.x, ally.x);
+  assert.equal(match.healthChanges.at(-1).skill, 1);
+  assert.equal(match.healthChanges.at(-1).amount, 12);
+  assert.equal(enabled('healing pulse').length, 0);
+
+  while (match.tick < 54) match.step(3);
+  caster.cooldowns[1] = 0;
+  assert.ok(match.cast(caster.slot, 1, enemy.slot));
+  match.step(3);
+  render();
+  assert.equal(enabled('allied healing ring').length, 0);
+  assert.ok(match.healthChanges.some((hit) => hit.target === enemy.slot && hit.amount < 0));
+  assert.ok(enemy.silenced > 0);
 });
 
 test('Theresa heals herself and her injured ally immediately, with no KO flight or effect for overheal', (t) => {

@@ -13,6 +13,11 @@ import {
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint, Team } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { alliedHealPulseStyles } from '#content/combat/fx-palette.ts';
+import { skillKeys } from '#game/combat/skill-rule.ts';
+import { sampleAlliedHealPulse } from '#presentation/combat/action-effects.ts';
+import { createFlightLights } from './flight-lights.ts';
+import { raidLightMaterial } from './light-sprite.ts';
 
 const segments = 10;
 const pulseTicks = 16;
@@ -102,8 +107,22 @@ export function createRaidHealingEffects(
       glow: billboard('healing arrival glow', 1.6, gold),
     };
   }
+  function makeCastSeal() {
+    const ground = MeshBuilder.CreateGround('allied healing glow', { width: 1, height: 1 }, scene);
+    const outer = MeshBuilder.CreateTorus(
+      'allied healing ring',
+      { diameter: 1, thickness: 0.018, tessellation: 40 },
+      scene,
+    );
+    const inner = outer.clone('allied healing inner ring');
+    for (const mesh of [ground, outer, inner]) mesh.isPickable = false;
+    return { ground, outer, inner };
+  }
   const flights: ReturnType<typeof makeFlight>[] = [];
   const pulses: ReturnType<typeof makePulse>[] = [];
+  const castSeals: ReturnType<typeof makeCastSeal>[] = [];
+  const sealInks = new Map<string, StandardMaterial>();
+  const castStars = createFlightLights(scene, 'allied healing star');
   const lastHeal: number[] = [];
   const point = Vector3.Zero();
   function flightPoint(
@@ -123,7 +142,8 @@ export function createRaidHealingEffects(
     );
   }
   return (
-    view: Pick<CombatView, 'runners' | 'tick' | 'result' | 'healthChanges' | 'healingFlights'>,
+    view: Pick<CombatView, 'runners' | 'tick' | 'result' | 'healthChanges' | 'healingFlights'> &
+      Partial<Pick<CombatView, 'actions'>>,
     positions: readonly CombatPoint[],
     subtick: number,
     localTeam: Team,
@@ -168,11 +188,54 @@ export function createRaidHealingEffects(
       flights[i]!.mote.setEnabled(false);
       flights[i]!.mesh.setEnabled(false);
     }
+    let ringCount = 0;
+    if (!view.result)
+      for (const cue of view.actions ?? []) {
+        const pulse = sampleAlliedHealPulse(view, cue, now, reducedMotion);
+        if (!pulse || !visible(pulse.target.slot)) continue;
+        const { x, z } = positions[pulse.target.slot]!;
+        const y = combatantHeight(pulse.target, subtick);
+        const { ground, outer, inner } = (castSeals[ringCount++] ??= makeCastSeal());
+        let ink = sealInks.get(pulse.color);
+        if (!ink) {
+          ink = new StandardMaterial('allied healing seal', scene);
+          ink.disableLighting = ink.disableDepthWrite = true;
+          ink.emissiveColor = Color3.FromHexString(pulse.color);
+          sealInks.set(pulse.color, ink);
+        }
+        ground.material = raidLightMaterial(scene, pulse.color, pulse.pattern, pulse.roughness);
+        ground.position.set(x, y + 0.045, z);
+        ground.scaling.set(pulse.diameter, 1, pulse.diameter);
+        ground.visibility = 0.5 * pulse.opacity;
+        ground.setEnabled(true);
+        for (const ring of [outer, inner]) {
+          const diameter = pulse.diameter * (ring === outer ? 1 : 0.71);
+          ring.material = ink;
+          ring.position.set(x, y + 0.07, z);
+          ring.scaling.set(diameter, 1, diameter);
+          ring.visibility = pulse.opacity * (ring === outer ? 1 : 0.65);
+          ring.setEnabled(true);
+        }
+        const starInk = raidLightMaterial(scene, pulse.particleColor, pulse.particlePattern);
+        for (const star of pulse.particles)
+          castStars.draw(x + star.x, y + star.y, z + star.z, star.width, star.opacity, starInk);
+      }
+    for (let i = ringCount; i < castSeals.length; i++) {
+      const { ground, outer, inner } = castSeals[i]!;
+      for (const mesh of [ground, outer, inner]) mesh.setEnabled(false);
+    }
+    castStars.end();
     lastHeal.fill(-Infinity);
     if (!view.result)
       for (const change of view.healthChanges) {
         const displayTick = change.displayTick ?? change.tick;
-        if (change.amount > 0 && typeof change.target === 'number' && displayTick <= now)
+        if (change.amount <= 0 || typeof change.target !== 'number' || displayTick > now) continue;
+        const source = change.from === null ? undefined : view.runners[change.from];
+        const customCast =
+          source && typeof change.skill === 'number'
+            ? alliedHealPulseStyles[`${source.hero}:${skillKeys[change.skill]}`]
+            : undefined;
+        if (!customCast)
           lastHeal[change.target] = Math.max(lastHeal[change.target] ?? -Infinity, displayTick);
       }
     for (const r of view.runners) {

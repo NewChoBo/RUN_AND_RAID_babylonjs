@@ -118,7 +118,7 @@ export class CombatHitResolution {
     visual: CombatAttackVisual,
     details: Pick<
       HealthChange,
-      'displayTick' | 'absorbed' | 'school' | 'beforeDefense' | 'afterDefense'
+      'displayTick' | 'absorbed' | 'school' | 'beforeDefense' | 'afterDefense' | 'skill'
     > = {},
   ) {
     if (!amount && !details.absorbed) return;
@@ -143,17 +143,17 @@ export class CombatHitResolution {
       elevation: runner ? this.#rules.height(runner) : 0,
     });
   }
-  heal(tick: number, from: Runner, target: number, amount: number, displayTick?: number) {
+  heal(
+    tick: number,
+    from: Runner,
+    target: number,
+    amount: number,
+    details?: Pick<HealthChange, 'displayTick' | 'skill'>,
+  ) {
     const { self, stats } = this.contexts[target]!;
     const healed = Math.min(amount, stats.hp - self.hp);
     self.hp += healed;
-    this.#record(
-      tick,
-      { from: from.slot, target },
-      healed,
-      'heal',
-      displayTick === undefined ? undefined : { displayTick },
-    );
+    this.#record(tick, { from: from.slot, target }, healed, 'heal', details);
   }
   #sendRecovery(tick: number, killer: Runner, victim: Runner, ally: Runner) {
     const recovery = this.#rules.recovery;
@@ -369,7 +369,7 @@ export class CombatHitResolution {
           runners[flight.killer]!,
           flight.target,
           this.#rules.recovery!.heal(target.stats.hp, flight.target !== flight.killer),
-          flight.arrives,
+          { displayTick: flight.arrives },
         );
       }
       this.#flights[kept++] = flight;
