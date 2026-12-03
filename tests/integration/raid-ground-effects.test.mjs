@@ -259,6 +259,66 @@ test('Flare W leaves a fading road light within the single damage footprint', (t
   assert.equal(motes().length, 0);
 });
 
+test('Froze R spreads a pale ground light up to its recorded radius', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const match = new RaidMatch(['froze', 'hammer', 'flare', 'longshot']);
+  for (const runner of match.runners) Object.assign(runner, { x: 0, basic: 999 });
+  const [froze, , inside, outside] = match.runners;
+  Object.assign(froze, { z: -24, rage: 100 });
+  inside.z = -12.1;
+  outside.z = -11.9;
+  assert.ok(match.cast(0, 3));
+  match.step();
+  draw(match, 0);
+  const light = scene.getMeshByName('raid field light');
+  assert.ok(light?.isEnabled());
+  assert.equal(light.material.emissiveColor.toHexString(), '#A9EBFF');
+  assert.ok(light.scaling.x > 18 && light.scaling.x < 24);
+  assert.equal(scene.getMeshByName('raid impact rim').scaling.x, 12);
+  assert.ok(inside.stunned && !outside.stunned);
+  for (let i = 0; i < 5; i++) match.step();
+  draw(match, 0);
+  assert.equal(light.scaling.x, 24);
+  assert.ok(scene.meshes.some((m) => m.name === 'ground pulse particle' && m.isEnabled()));
+});
+
+test('Theresa R distinguishes the cast column from its later healing and damage pulses', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createRaidEffects(scene);
+  const match = new RaidMatch(['theresa', 'hammer', 'flare', 'longshot']);
+  for (const runner of match.runners) Object.assign(runner, { x: 0, z: -25, basic: 999 });
+  const [theresa, ally, enemy, outside] = match.runners;
+  theresa.rage = 100;
+  ally.hp -= 40;
+  enemy.z += 2;
+  outside.x = 9;
+  assert.ok(match.cast(0, 3));
+  const cue = match.actions.at(-1);
+  draw(match, 0);
+  const column = scene.getMeshByName('ground pulse column');
+  assert.ok(column?.isEnabled() && column.scaling.y > 2 * column.scaling.x);
+  assert.equal(column.position.z, cue.from.z);
+  assert.equal(scene.getMeshByName('raid impact rim').scaling.x, 6);
+  assert.ok(!match.healthChanges.some((hit) => hit.from === theresa.slot));
+  draw(match, 0, [], 0, true);
+  assert.ok(!column.isEnabled());
+  for (let i = 0; i < 30; i++) match.step();
+  draw(match, 0);
+  assert.ok(!column.isEnabled());
+  assert.equal(
+    scene.getMeshByName('combat area rim').material.emissiveColor.toHexString(),
+    '#FFE6A0',
+  );
+  assert.ok(match.healthChanges.some((hit) => hit.target === ally.slot && hit.amount > 0));
+  assert.ok(match.healthChanges.some((hit) => hit.target === enemy.slot && hit.amount < 0));
+  assert.ok(!match.healthChanges.some((hit) => hit.target === outside.slot));
+});
+
 test('Vallet E reads the same skill footprint for damage and FX on moving and stationary terrain', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());

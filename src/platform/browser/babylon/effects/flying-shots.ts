@@ -179,7 +179,7 @@ export function createFlyingShots(
           release.width,
           release.opacity,
           raidLightMaterial(scene, release.color, release.pattern, release.roughness),
-          release.rotation,
+          { rotation: release.rotation },
         );
       if (trace && cue.skill === 3 && heroKit(cue.hero) === 'longshot') {
         const sample = visibleProjectileTrace(trace, now);

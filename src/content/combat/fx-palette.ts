@@ -8,6 +8,11 @@ export interface GroundPulseStyle extends LightStyle {
   readonly startWidth: number;
   readonly expandTicks: number;
   readonly reducedMotionOpacity: number;
+  readonly column?: LightStyle & {
+    readonly ticks: number;
+    readonly width: number;
+    readonly height: number;
+  };
   readonly particles: LightStyle & {
     readonly count: number;
     readonly lifeTicks: number;
@@ -66,6 +71,60 @@ export const groundPulseStyles: Partial<Record<SkillId, GroundPulseStyle>> = {
       lift: 0.28,
       distance: [0.24, 0.93],
       variation: 0.34,
+    },
+  },
+  'froze:r': {
+    color: '#a9ebff',
+    impactColor: '#d2f3ff',
+    pattern: 'status-spread',
+    roughness: 0.5,
+    startWidth: 0.78,
+    expandTicks: 5,
+    opacity: 0.78,
+    reducedMotionOpacity: 0.6,
+    particles: {
+      color: '#d8f8ff',
+      pattern: 'glint',
+      roughness: 0.25,
+      opacity: 0.8,
+      count: 10,
+      lifeTicks: 18,
+      width: 0.48,
+      endWidth: 0.64,
+      baseHeight: 0.28,
+      lift: 0.9,
+      distance: [0.38, 0.94],
+      variation: 0.35,
+    },
+  },
+  'theresa:r': {
+    color: '#fff1bb',
+    impactColor: '#ffe6a0',
+    pattern: 'halo',
+    startWidth: 0.45,
+    expandTicks: 7,
+    opacity: 0.62,
+    reducedMotionOpacity: 0.72,
+    column: {
+      color: '#ffefc2',
+      pattern: 'glint',
+      opacity: 0.93,
+      ticks: 10,
+      width: 2.4,
+      height: 6.2,
+    },
+    particles: {
+      color: '#ffefa8',
+      pattern: 'glint',
+      opacity: 0.67,
+      count: 5,
+      lifeTicks: 17,
+      width: 0.5,
+      endWidth: 0.66,
+      baseHeight: 0.32,
+      lift: 1.7,
+      distance: [0.12, 0.4],
+      variation: 0.3,
     },
   },
 };

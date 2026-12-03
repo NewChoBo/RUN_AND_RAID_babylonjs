@@ -9,6 +9,7 @@ import { actionLocked } from '#game/combat/crowd-control.ts';
 import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { CombatPoint, CombatTarget, Team } from '#game/combat/combat-state.ts';
+import { skillKeys } from '#game/combat/skill-rule.ts';
 import { appearance } from '../actors/hero-appearance.ts';
 import { createBladeWave } from './blade-wave.ts';
 import { createHofTurrets } from './heroes/hof/hof-turrets.ts';
@@ -55,7 +56,11 @@ import {
 } from '#presentation/combat/effect-space.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { attackColors } from '#content/combat/effect-colors.ts';
-import { fieldLightStyles, phaseAuraSkillIds } from '#content/combat/fx-palette.ts';
+import {
+  fieldLightStyles,
+  groundPulseStyles,
+  phaseAuraSkillIds,
+} from '#content/combat/fx-palette.ts';
 import { createRaidHitEffects } from './hit-effects.ts';
 
 const tau = Math.PI * 2;
@@ -107,6 +112,7 @@ export function createCombatEffects(
   const drawHammer = createRaidHammerThrow(scene, rigFor, actorPosition, homing);
   const drawStatus = createRaidStatusEffects(scene);
   const burstParticles = createFlightLights(scene, 'ground pulse particle');
+  const pulseColumns = createFlightLights(scene, 'ground pulse column');
   const linkLights = createFlightLights(scene, 'lightning link endpoint');
   const hammerGold = new StandardMaterial('Hammer impact gold', scene);
   hammerGold.disableLighting = true;
@@ -438,6 +444,17 @@ export function createCombatEffects(
       flare.scaling.setAll((0.5 + Math.sin(Math.PI * t) * 1.8) * strength * fade);
       if (groundPulse) {
         for (const shard of shards) shard.setEnabled(false);
+        const column = groundPulse.column;
+        if (column)
+          pulseColumns.draw(
+            to.x,
+            column.height / 2,
+            to.z,
+            column.width,
+            column.opacity,
+            raidLightMaterial(scene, column.color, column.pattern, column.roughness),
+            { height: column.height },
+          );
         const ink = raidLightMaterial(
           scene,
           groundPulse.particleColor,
@@ -519,6 +536,7 @@ export function createCombatEffects(
       hero: HeroId,
       visual: CombatAttackVisual,
       opacity: number,
+      color?: string,
     ) {
       const rim = (areaRims[rimCount++] ??= MeshBuilder.CreateTorus(
         'combat area rim',
@@ -527,7 +545,7 @@ export function createCombatEffects(
       ));
       rim.position.set(center.x, 0.09, center.z);
       rim.scaling.set(radius, 1, radius);
-      rim.material = paint(heroKit(hero), visual).light;
+      rim.material = paint(heroKit(hero), visual, color).light;
       rim.visibility = opacity;
       rim.isPickable = false;
       rim.setEnabled(true);
@@ -537,12 +555,14 @@ export function createCombatEffects(
       const age = (now - impact.tick) / runner.tickRate;
       if (age < 0 || age >= 0.3) continue;
       const visual = combatAttackEffect(runner.hero, impact.skill).visual;
+      const style = groundPulseStyles[`${runner.hero}:${skillKeys[impact.skill]}`];
       drawAreaRim(
         groundPointAfter(impact, Math.max(0, roadTick - impact.tick)),
         impact.radius,
         runner.hero,
         visual,
         0.65 * (1 - age / 0.3),
+        style?.impactColor,
       );
     }
     for (const runner of view.runners) {
@@ -605,6 +625,7 @@ export function createCombatEffects(
       fx.draw(effect, view, subtick, roadTick, reducedMotion);
     }
     burstParticles.end();
+    pulseColumns.end();
     linkLights.end();
     drawJadeOrb(view, positions, subtick);
     drawQuarryMarks(view, positions, subtick, barHeight);

@@ -67,13 +67,7 @@ export function groundPulseLight(
 ) {
   const radius = cue.footprint?.radius;
   const style = cue.skillId && groundPulseStyles[cue.skillId];
-  if (
-    !style ||
-    cue.attackKind !== 'area' ||
-    cue.aimKind !== 'pulse' ||
-    !radius ||
-    cue.footprint?.halfAngle !== undefined
-  )
+  if (!style || cue.aimKind !== 'pulse' || !radius || cue.footprint?.halfAngle !== undefined)
     return;
   const fade = Math.max(0, 1 - age / duration);
   const spread =
@@ -83,6 +77,10 @@ export function groundPulseLight(
   const particle = style.particles;
   const progress = age / Math.max(1, particle.lifeTicks);
   const [near, far] = particle.distance;
+  const column =
+    !reducedMotion && style.column && age < style.column.ticks
+      ? { ...style.column, opacity: style.column.opacity * (1 - age / style.column.ticks) }
+      : undefined;
   const particles =
     reducedMotion || age >= particle.lifeTicks
       ? []
@@ -105,6 +103,7 @@ export function groundPulseLight(
     roughness: style.roughness,
     diameter: 2 * radius * spread,
     opacity: style.opacity * (reducedMotion ? style.reducedMotionOpacity : 1) * fade,
+    column,
     particles,
     particleColor: particle.color,
     particlePattern: particle.pattern,
