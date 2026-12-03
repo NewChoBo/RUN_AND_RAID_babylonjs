@@ -24,11 +24,7 @@
 | Three   | 14   | 2,438  | 21   | 14      | 32           |
 | Unity   | 5    | 393    | 2    | 0       | 6            |
 
-**조준 일치.** [검사](../../tests/integration/engine-aim-parity.test.mjs)가 생존전·레이드 카메라와 두 화면 크기에서 커서 격자를 훑어 지면 조준점, 사거리 제한, 선택 대상을 공용 뷰포트(Unity가 쓰는 경로), Three, Babylon에서 비교한다. 같은 상자 치수를 주면 Babylon의 메시 피킹도 공용 상자 피킹과 같은 대상을 고른다. 계산은 이미 같고, 남은 차이는 렌더러가 넣는 값이다.
-
-- 선택 상자: Babylon은 모델 메시의 경계, Three는 불러온 모델에서 잰 값, Unity는 C#이 보고한 값을 쓴다.
-- 연습 표적: Unity는 표적을 선택 대상에서 뺀다. Babylon과 Three는 포함한다.
-- 피해 숫자 높이: 대상의 높이를 모를 때 쓰는 기본값이 렌더러마다 다르다.
+**조준 일치.** [검사](../../tests/integration/engine-aim-parity.test.mjs)가 생존전·레이드 카메라와 두 화면 크기에서 커서 격자를 훑어 지면 조준점, 사거리 제한, 선택 대상을 공용 뷰포트, Three 카메라, Babylon 카메라에서 비교한다. 같은 상자 치수를 주면 Babylon의 메시 피킹도 공용 상자 피킹과 같은 대상을 고른다. 0단계에서 계산은 이미 같았고, 차이는 렌더러가 넣는 선택 상자, 연습 표적 포함 여부, 피해 숫자 기본 높이였다. 1단계가 이 셋을 공용 구현 하나로 옮겼다.
 
 **기준 화면.** [`capture-baseline.mjs`](../../tools/engine/capture-baseline.mjs)가 빈 페이지에서 렌더러를 직접 열고, 같은 입력(정지 60틱, 이동 30틱, 스킬 네 개의 조준과 시전)을 고정 틱으로 진행하며 14개 시점을 저장한다. 생존전은 Babylon·Three·Unity Web, 레이드는 Babylon·Three다. 페이지 시계를 틱 사이에 멈추므로 같은 코드에서 다시 찍으면 70장이 픽셀 단위로 같다. 결과는 `output/playwright/engine-baseline/<이름>/`에 `index.html` 비교표와 함께 생기고 저장소에는 넣지 않는다.
 
@@ -48,18 +44,39 @@ npx -y -p playwright node tools/engine/capture-baseline.mjs --compare baseline p
 
 ## 1단계. 계약에서 빼기
 
-대상은 생존전이다. 동작 변화는 Babylon의 대상 선택 방식 하나다.
+완료. 대상은 생존전이고, 동작 변화는 Babylon의 대상 선택 방식 하나다.
 
-- 조준 지점, 배치, 대상 선택, 피해 숫자 위치 계산을 `src/presentation/`의 한 구현으로 옮긴다. Babylon 생존전의 메시 피킹을 공용 상자 피킹으로 바꾼다(D2).
-- `SurvivalSceneFrame`과 `SurvivalEngineFrame`을 하나로 합친다. 포즈는 항상 합성된 레이어로 낸다. Three [actor-model](../../src/platform/browser/three/actors/actor-model.ts)은 내부 해석기를 버리고 받은 레이어를 적용한다.
-- 체력바 크기, 머리 높이, 표적 치수와 색을 `#content`로 옮긴다.
-- 품질·모션 줄이기·캡처 옵션을 주입으로 바꾼다. `draw`의 위치 인자 6개를 객체 하나로 바꾼다.
-- 완료 기준: `SurvivalView`에 `startRendering`, `present(frame)`, 모델 보고만 남는다. 세 렌더러가 같은 선택 상자와 표적 규칙을 쓰고, 조준 일치 검사에서 Babylon 메시 피킹 경로가 사라진다. 기준 화면에서 캐릭터와 조준 표시의 위치가 달라지지 않는다.
+- **계약.** [`SurvivalView`](../../src/platform/browser/rendering/survival-view.ts)는 `startRendering`, `present(frame)`, 모델 보고(`models`)만 가진다. 모드 화면은 [렌더 호스트](../../src/platform/browser/rendering/survival-renderer.ts)가 주는 `SurvivalStage`에 입력 객체 하나를 넘기고 조준 답을 받는다.
+- **프레임.** [`createSurvivalFrames`](../../src/presentation/survivors/survival-frame.ts)가 세 렌더러가 받는 프레임 하나를 만든다. 카메라, 배우별 위치·방향·합성된 포즈 레이어·체력·체력바 치수, 공격 예고, 조준 미리보기가 들어 있다. Unity로 가는 평면 JSON은 [`encodeSurvivalFrame`](../../src/presentation/survivors/survival-transport.ts)이 같은 프레임에서 만든다. C#이 읽는 형식은 바뀌지 않았다.
+- **질의.** [`createSurvivalAim`](../../src/presentation/survivors/survival-aim.ts)이 마지막 프레임의 카메라, 공용 렌즈, 화면 사각형으로 지면 조준점, 배치, 대상 선택, 피해 숫자 위치를 답한다. 어댑터에는 질의 코드가 없다. 대상 선택은 [`pickActorBox`](../../src/presentation/combat/target-pick.ts)가 보이는 배우의 상자를 투영해 고른다. Babylon 생존전은 메시 단위 경계 대신 모델 전체 상자를 쓴다(D2).
+- **포즈.** Three [actor-model](../../src/platform/browser/three/actors/actor-model.ts)은 받은 레이어를 적용한다. 레이드 주자의 해석기는 [runner-view](../../src/platform/browser/three/raid/runner-view.ts)가 갖고 5단계에서 장면 빌더로 옮긴다.
+- **치수.** 체력바 크기, 머리 높이, 연습 표적의 치수와 색, 피해 숫자 높이는 [`field-assets.ts`](../../src/content/survivors/field-assets.ts)에 있다.
+- **옵션.** 호스트가 모션 줄이기를 프레임에, 품질·효과 강도·캡처·룩 스위치를 `SurvivalViewOptions`에 담아 넘긴다. 생존전 어댑터는 `matchMedia`와 URL 쿼리를 읽지 않는다.
+
+| 어댑터  | 파일 | 줄     | game | content | presentation |
+| ------- | ---- | ------ | ---- | ------- | ------------ |
+| Babylon | 92   | 11,514 | 124  | 49      | 61           |
+| Three   | 14   | 2,397  | 19   | 14      | 29           |
+| Unity   | 5    | 329    | 0    | 0       | 2            |
+
+검증 결과는 다음과 같다.
+
+- 기준 화면 70장이 0단계 캡처와 픽셀 단위로 같다.
+- 조준 일치 검사에 생존전 조준 도우미를 실제 연습 세션 프레임으로 돌려 Three·Babylon 카메라와 비교하는 경우가 추가됐다. Babylon 메시 피킹 비교는 레이드 카메라에만 남았고 5단계에서 없앤다.
+- 실제 페이지에서 Babylon → Three → Unity로 경기 중 전환하며 대상 지정 스킬의 조준 표시, 대상 선택, 피해 숫자를 확인했다.
+
+다음 단계로 넘긴 것은 다음과 같다.
+
+- Babylon의 해상도·조명·마감은 레이드와 공유하는 코드가 기기 설정을 직접 구독한다. 2단계의 `RenderOptions`와 `setOptions`로 옮긴다.
+- 프레임의 `playback`은 Babylon [`ModelMotion`](../../src/platform/browser/babylon/actors/model-motion.ts)만 읽는다. 4단계에서 포즈 레이어로 바꾸고 지운다.
+- Three·Babylon의 전투 FX와 Babylon의 영웅 전용 표현(분신, 부착물, 검 잔상, 보호막)은 아직 경기 상태를 직접 읽는다. 3단계 대상이다.
+- 선택 상자는 렌더러가 불러온 모델에서 잰다. 해머는 Babylon과 Three가 같은 값(높이 2.282 m, 반폭 1.029 m)을 내고, Unity는 C#이 잰 값(2.205 m, 1.078 m)이라 최대 8% 다르다. 2단계의 `AssetReport`에서 재는 방법을 하나로 맞춘다.
 
 ## 2단계. 코어 계약 v0과 생존전 드라이버
 
 - `contract/`, `runtime/`, `testing/`을 `src/engine-interface/` 아래에 만든다. `Draw`는 생존전에 필요한 `ring`, `disc`, `sector`, `polyline`, `bar`, `blob`, `shape`부터 넣는다.
 - `createSurvivalScene`이 `Frame`을, `survivalStageSpec`이 `StageSpec`을 낸다.
+- `RenderOptions`와 `setOptions`를 넣고 Babylon의 해상도·조명·마감이 기기 설정을 직접 구독하지 않게 한다. 모델 경계 상자를 재는 방법을 `AssetReport`에서 하나로 맞춘다.
 - 드라이버는 Three, Unity, Babylon 순서로 만든다. Three는 가장 작고 이미 프리미티브 구조다. Unity는 이미 프레임 기반이므로 C# `Practice*`를 범용 `Stage*`로 바꾸고 계약 생성기를 붙인다. Babylon은 노드와 프리미티브만 범용으로 구현하고 [전투 FX 처리기](../../src/platform/browser/babylon/effects/combat-effects.ts)는 `custom` 하나로 감싸 그대로 쓴다.
 - 레이드 규모(주자 10명, 프리미티브 수백 개)의 합성 프레임으로 Unity Web 전송 비용을 측정한다.
 - 완료 기준: 생존전이 세 드라이버에서 `EngineStage`로 돈다. Three·Unity의 생존전 코드에 게임 계층 import가 없다. `three/survivors/`, `unity/survival-view.ts`, 엔진별 지형 코드 세 벌이 사라진다. 기록용 드라이버로 생존전 기준 프레임 테스트가 생긴다.
