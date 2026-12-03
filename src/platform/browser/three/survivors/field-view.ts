@@ -31,17 +31,11 @@ import {
   survivalSlimeModel,
 } from '#content/survivors/field-assets.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
-import { groundAimInRange } from '#presentation/combat/ground-aim.ts';
+import { groundPointAt, pickGroundAim } from '#presentation/combat/ground-aim.ts';
 import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 import { createSurvivalPlayerPresentation } from '#presentation/survivors/survival-player-presentation.ts';
 import { loadActorModel } from '../actors/actor-model.ts';
-import {
-  createGameViewport,
-  gameGroundPoint,
-  gameVector,
-  threeX,
-  threeYaw,
-} from '../game-coordinates.ts';
+import { createGameViewport, threeX, threeYaw } from '../game-coordinates.ts';
 import { slimeMotion } from '#presentation/actors/slime-motion.ts';
 import { createRenderRuntime } from '../rendering/renderer.ts';
 import { createSceneCamera } from '../rendering/scene-camera.ts';
@@ -159,8 +153,7 @@ export async function createSurvivalView(
   scene.add(tell);
   let aimYaw: number | undefined;
 
-  const { ray, project, projectScenePoint } = createGameViewport(camera, canvas);
-  const positionBuffer = new Vector3();
+  const { viewport, project, projectScenePoint } = createGameViewport(camera, canvas);
   const corner = new Vector3();
 
   signal.addEventListener(
@@ -252,34 +245,8 @@ export async function createSurvivalView(
       );
       render(scene, camera);
     },
-    aimAt(clientX, clientY) {
-      const groundRay = ray({ clientX, clientY });
-      if (!groundRay || groundRay.direction.y >= -0.001) return;
-      const distance = -groundRay.origin.y / groundRay.direction.y;
-      const point = groundRay.at(distance, positionBuffer);
-      return gameGroundPoint(point);
-    },
-    placement(cursor, caster, range) {
-      const groundRay = ray(cursor);
-      if (!groundRay) return;
-      const { origin, direction } = groundRay;
-      const { point, limited } = groundAimInRange(
-        gameVector(origin),
-        gameVector(direction),
-        caster,
-        range,
-      );
-      if (!limited) return { point };
-      const { x, y } = project(point.x, 0, point.z);
-      const bounds = canvas.getBoundingClientRect();
-      return {
-        point,
-        limitedCursor: {
-          clientX: bounds.left + x * bounds.width,
-          clientY: bounds.top + y * bounds.height,
-        },
-      };
-    },
+    aimAt: (clientX, clientY) => groundPointAt(viewport, { clientX, clientY }),
+    placement: (cursor, caster, range) => pickGroundAim(viewport, cursor, caster, range),
     pickTarget(cursor, radius, eligible) {
       const bounds = canvas.getBoundingClientRect();
       const pick = createTargetPicker<number>(bounds, cursor, radius);

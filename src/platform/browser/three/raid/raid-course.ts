@@ -12,7 +12,7 @@ import {
 } from '#presentation/raid/raid-presentation.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { createTargetPicker } from '#presentation/combat/target-pick.ts';
-import { groundAimInRange, pointOnAimPlane } from '#presentation/combat/ground-aim.ts';
+import { pickGroundAim, pointOnAimPlane } from '#presentation/combat/ground-aim.ts';
 import type { RaidCourse } from '../../rendering/raid-course.ts';
 import { createAimGuide } from '../combat/aim-guide.ts';
 import { createCombatEffects } from '../combat/effects.ts';
@@ -58,7 +58,7 @@ export async function openRaidCourse(
     const actors: { view: ReturnType<typeof createRaidRunnerView>; lifetime: AbortController }[] =
       [];
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    const { ray, project, projectScenePoint } = createGameViewport(camera, canvas);
+    const { viewport, ray, project, projectScenePoint } = createGameViewport(camera, canvas);
     const world = new Vector3();
     const bounds = new Box3();
     let displayed: RaidPresentationFrame | undefined;
@@ -142,25 +142,7 @@ export async function openRaidCourse(
       prepareRunner: (hero, outfit, slot = 0) => actorFor(slot, hero, outfit).ready,
       ...presentation,
       placement(cursor, caster, range) {
-        const aimRay = ray(cursor);
-        if (!aimRay) return { point: { ...caster } };
-        const { origin, direction } = aimRay;
-        const { point, limited } = groundAimInRange(
-          gameVector(origin),
-          gameVector(direction),
-          caster,
-          range,
-        );
-        if (!limited) return { point };
-        const anchor = project(point.x, 0, point.z);
-        const rect = canvas.getBoundingClientRect();
-        return {
-          point,
-          limitedCursor: {
-            clientX: rect.left + anchor.x * rect.width,
-            clientY: rect.top + anchor.y * rect.height,
-          },
-        };
+        return pickGroundAim(viewport, cursor, caster, range) ?? { point: { ...caster } };
       },
       directionPoint(cursor) {
         const aimRay = ray(cursor);

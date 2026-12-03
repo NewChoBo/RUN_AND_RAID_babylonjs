@@ -2,7 +2,6 @@ import {
   Color3,
   Color4,
   LoadAssetContainerAsync,
-  Matrix,
   MeshBuilder,
   Scene,
   StandardMaterial,
@@ -25,7 +24,7 @@ import { SURVIVAL_FIELD_SIZE, type SurvivalPosition } from '#game/survivors/fiel
 import { combatAimFacing } from '#game/combat/combat-facing.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createAimGuide } from '../aim/aim-guide.ts';
-import { pickGroundAim } from '../aim/ground-aim.ts';
+import { groundPointAt, pickGroundAim } from '#presentation/combat/ground-aim.ts';
 import { nearestTarget, type AimTargetBody } from '../aim/target-pick.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
 import { createSurvivalPlayerPresentation } from '#presentation/survivors/survival-player-presentation.ts';
@@ -44,9 +43,10 @@ import { createSceneCamera } from '../rendering/scene-camera.ts';
 import { createBattleGraphics } from '../rendering/battle-graphics.ts';
 import { createContactShadow } from '../rendering/contact-shadow.ts';
 import { createViewportProjection } from '../rendering/viewport-projection.ts';
+import { createSceneViewport } from '../rendering/scene-viewport.ts';
 import { createSlimeView } from './slime-view.ts';
 import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
-import type { ScreenPoint } from '../../rendering/screen-point.ts';
+import type { ScreenPoint } from '#engine-interface/viewport.ts';
 import type { SurvivalView, SurvivalViewSource } from '../../rendering/survival-view.ts';
 
 const targetCenter = 1.3;
@@ -125,6 +125,7 @@ export async function createSurvivalView(
       survivalCameraPose({ x: 0, z: 0 }, 0).eye,
     );
     const project = createViewportProjection(scene, camera);
+    const viewport = createSceneViewport(camera, canvas);
     const halfField = SURVIVAL_FIELD_SIZE / 2;
     const shadows = createBattleGraphics(scene, camera, canvas, SURVIVAL_FIELD_LIGHTING, {
       ...SURVIVAL_FIELD_LIGHTING.shadow,
@@ -204,25 +205,8 @@ export async function createSurvivalView(
       barHeight: (slot) => (slot === 0 ? playerHeadHeight : enemyHeadHeight),
     });
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    const identity = Matrix.Identity();
     const showAim = createAimGuide(scene);
     let skillAimYaw: number | undefined;
-
-    function aimAt(clientX: number, clientY: number): SurvivalPosition | undefined {
-      const rect = canvas.getBoundingClientRect();
-      const ray = scene.createPickingRay(
-        (clientX - rect.left) * (canvas.clientWidth / rect.width),
-        (clientY - rect.top) * (canvas.clientHeight / rect.height),
-        identity,
-        camera,
-      );
-      if (ray.direction.y >= -0.001) return;
-      const distance = -ray.origin.y / ray.direction.y;
-      return {
-        x: ray.origin.x + ray.direction.x * distance,
-        z: ray.origin.z + ray.direction.z * distance,
-      };
-    }
 
     function draw(
       position: SurvivalPosition,
@@ -308,7 +292,7 @@ export async function createSurvivalView(
         const barHeight = change.target === practice.playerSlot ? playerBarHeight : enemyHeadHeight;
         return project(change.x, change.elevation + barHeight + 0.25, change.z);
       },
-      aimAt,
+      aimAt: (clientX: number, clientY: number) => groundPointAt(viewport, { clientX, clientY }),
       showAim(aim: Parameters<typeof showAim>[0]) {
         skillAimYaw = aim ? combatAimFacing(aim) : undefined;
         showAim(aim);
@@ -329,7 +313,7 @@ export async function createSurvivalView(
         cursor: { clientX: number; clientY: number },
         caster: SurvivalPosition,
         range: number,
-      ) => pickGroundAim(camera, canvas.getBoundingClientRect(), cursor, caster, range),
+      ) => pickGroundAim(viewport, cursor, caster, range),
       startRendering,
     };
   } catch (error) {

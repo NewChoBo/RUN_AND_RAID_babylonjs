@@ -6,9 +6,12 @@ import { RAID_CAMERA, raidCameraPose } from '#game/raid/movement/raid-sight.ts';
 import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 import { createSceneCamera as babylonCamera } from '../../src/platform/browser/babylon/rendering/scene-camera.ts';
 import { createSceneCamera as threeCamera } from '../../src/platform/browser/three/rendering/scene-camera.ts';
+import { createSceneViewport } from '../../src/platform/browser/babylon/rendering/scene-viewport.ts';
+import { createGameViewport } from '../../src/platform/browser/three/game-coordinates.ts';
+import { groundPointAt, pickGroundAim } from '#presentation/combat/ground-aim.ts';
 
-function close(actual, expected) {
-  assert.ok(Math.abs(actual - expected) < 1e-6, `${actual} differs from ${expected}`);
+function close(actual, expected, tolerance = 1e-6) {
+  assert.ok(Math.abs(actual - expected) < tolerance, `${actual} differs from ${expected}`);
 }
 
 test('raid and survival camera poses map to the same lens, eye and forward direction in both engines', (t) => {
@@ -41,4 +44,43 @@ test('raid and survival camera poses map to the same lens, eye and forward direc
     close(forward.y, reflected.y);
     close(forward.z, reflected.z);
   }
+});
+
+test('viewport adapters agree on ground aim and the displayed cursor at cast range', (t) => {
+  const engine = new NullEngine({ renderWidth: 1600, renderHeight: 800 });
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const caster = { x: 2, z: 20 };
+  const pose = raidCameraPose(caster);
+  const babylon = babylonCamera(scene, 'test', RAID_CAMERA, pose.eye);
+  const three = threeCamera(RAID_CAMERA);
+  const bounds = { left: 20, top: 30, width: 800, height: 400 };
+  const surface = { getBoundingClientRect: () => bounds };
+  babylon.setPose(pose);
+  scene.render();
+  three.camera.aspect = bounds.width / bounds.height;
+  three.camera.updateProjectionMatrix();
+  three.setPose(pose);
+  const left = createSceneViewport(babylon.camera, surface);
+  const right = createGameViewport(three.camera, surface).viewport;
+  const ground = { x: 7, y: 0, z: 32 };
+  const cursor = left.projectToScreen(ground);
+  // Babylon unprojects through a float matrix; compare in sub-pixel and sub-millimetre units.
+  const projectionTolerance = 0.001;
+  for (const viewport of [left, right]) {
+    const projected = viewport.projectToScreen(ground);
+    close(projected.clientX, cursor.clientX, projectionTolerance);
+    close(projected.clientY, cursor.clientY, projectionTolerance);
+    const picked = groundPointAt(viewport, cursor);
+    close(picked.x, ground.x, projectionTolerance);
+    close(picked.z, ground.z, projectionTolerance);
+    const limited = pickGroundAim(viewport, cursor, caster, 6);
+    const release = pickGroundAim(viewport, limited.limitedCursor, caster, 6);
+    close(Math.hypot(limited.point.x - caster.x, limited.point.z - caster.z), 6);
+    close(release.point.x, limited.point.x, projectionTolerance);
+    close(release.point.z, limited.point.z, projectionTolerance);
+  }
+  bounds.width = 0;
+  for (const viewport of [left, right])
+    assert.equal(pickGroundAim(viewport, cursor, caster, 6), undefined);
 });

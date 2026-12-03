@@ -18,6 +18,7 @@ import { HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
 import { createRenderRuntime } from '../rendering/renderer.ts';
 import { createSceneCamera } from '../rendering/scene-camera.ts';
 import { createViewportProjection } from '../rendering/viewport-projection.ts';
+import { createSceneViewport } from '../rendering/scene-viewport.ts';
 import { createBattleGraphics } from '../rendering/battle-graphics.ts';
 import { raidSunShadowProfile } from './arena/raid-shadow-profile.ts';
 import { setRaidSurfaceQuality } from './arena/raid-surface-light.ts';
@@ -26,7 +27,6 @@ import { createCombatEffects } from '../effects/combat-effects.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { hitTarget, nearestTarget, type AimTargetBody } from '../aim/target-pick.ts';
 import { createAimGuide } from '../aim/aim-guide.ts';
-import { pickGroundAim } from '../aim/ground-aim.ts';
 import { createRaidCauseway } from './arena/raid-causeway.ts';
 import { createRaidHorizon } from './arena/raid-horizon.ts';
 import { RAID_BASIC_HALF_ANGLE, RAID_CAMERA } from '#game/raid/movement/raid-sight.ts';
@@ -39,7 +39,8 @@ import {
 } from '#game/raid/raid-match.ts';
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import type { RaidCourse } from '../../rendering/raid-course.ts';
-import { pointOnAimPlane } from '#presentation/combat/ground-aim.ts';
+import { pickGroundAim, pointOnAimPlane } from '#presentation/combat/ground-aim.ts';
+import type { ScreenPoint } from '#engine-interface/viewport.ts';
 
 /** The lobby can be used before a renderer or animation loop exists. */
 export async function openRaidCourse(
@@ -137,6 +138,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
   const drawAim = createAimGuide(scene);
   await scene.whenReadyAsync();
   const project = createViewportProjection(scene, camera);
+  const viewport = createSceneViewport(camera, canvas);
   let displayedView: RaidView | undefined;
   let practiceDummy: ReturnType<typeof createRaidTrainingDummy> | undefined;
   let trainingGallery: ReturnType<typeof createRaidTrainingGallery> | undefined;
@@ -277,7 +279,6 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     setPose(pose);
     scene.render();
   }
-  type ScreenPoint = Pick<PointerEvent, 'clientX' | 'clientY'>;
   function directionPoint(event: ScreenPoint): RaidPoint | null {
     const rect = canvas.getBoundingClientRect();
     const ray = scene.createPickingRay(
@@ -317,7 +318,7 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     prepareRunner: async (hero: RaidHero, outfit?: string) => actorFor(hero).prepareModel(outfit),
     projectHealthChange,
     placement: (event: ScreenPoint, caster: RaidPoint, range: number) =>
-      pickGroundAim(camera, canvas.getBoundingClientRect(), event, caster, range),
+      pickGroundAim(viewport, event, caster, range) ?? { point: { ...caster } },
     directionPoint,
     pickTarget,
     cameraPosition: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),

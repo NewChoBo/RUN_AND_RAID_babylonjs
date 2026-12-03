@@ -12,7 +12,8 @@ import {
 } from '@babylonjs/core';
 import { hitTarget, nearestTarget } from '../../src/platform/browser/babylon/aim/target-pick.ts';
 import { createAimGuide } from '../../src/platform/browser/babylon/aim/aim-guide.ts';
-import { pickGroundAim } from '../../src/platform/browser/babylon/aim/ground-aim.ts';
+import { createSceneViewport } from '../../src/platform/browser/babylon/rendering/scene-viewport.ts';
+import { pickGroundAim } from '#presentation/combat/ground-aim.ts';
 import { RaidMatch, raidRunnerHeight, WAGON } from '../../src/game/raid/raid-match.ts';
 import { RAID_LEAP_TICKS, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { RAID_FRONT_Z } from '../../src/game/raid/movement/runner-motion.ts';
@@ -29,6 +30,7 @@ test('ground aim can pick tiles beyond the movement boundary and clips distant o
   camera.maxZ = RAID_CAMERA.far;
   const bounds = { left: 20, top: 30, width: 800, height: 400 };
   const viewport = new Viewport(bounds.left, bounds.top, bounds.width, bounds.height);
+  const aimViewport = createSceneViewport(camera, { getBoundingClientRect: () => bounds });
   for (const [skill, range] of [
     [1, 13],
     [2, 15],
@@ -55,7 +57,7 @@ test('ground aim can pick tiles beyond the movement boundary and clips distant o
       const cursor = offset
         ? project({ x: caster.x + offset[0], z: caster.z + offset[1] })
         : { clientX: 610, clientY: 32 };
-      const pick = (cursor) => pickGroundAim(camera, bounds, cursor, caster, range);
+      const pick = (cursor) => pickGroundAim(aimViewport, cursor, caster, range);
       const { point, limitedCursor } = pick(cursor);
       if (offset) {
         const scale = Math.min(1, range / Math.hypot(...offset));
@@ -106,8 +108,7 @@ test('a projectile aimed at the road beyond the wagon follows that bearing past 
   );
   const { range } = match.skillRange(0, 0);
   const { point } = pickGroundAim(
-    camera,
-    bounds,
+    createSceneViewport(camera, { getBoundingClientRect: () => bounds }),
     { clientX: projected.x, clientY: projected.y },
     runner,
     range,

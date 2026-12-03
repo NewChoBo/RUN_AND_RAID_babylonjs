@@ -7,7 +7,7 @@ import type {
   RaidView,
 } from '#game/raid/raid-view.ts';
 import type { RenderRuntime } from '#engine-interface/render-runtime.ts';
-import type { ScreenPoint } from './screen-point.ts';
+import type { ScreenPoint } from '#engine-interface/viewport.ts';
 import type { Vec3 } from '#engine-interface/vec3.ts';
 export interface RaidCourse extends RenderRuntime {
   render(
