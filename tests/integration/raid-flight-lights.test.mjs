@@ -18,11 +18,25 @@ test('orb and wake track a rearward flight, reuse geometry, and keep just the st
   caster.z = -10;
   assert.ok(match.cast(0, 0, { dx: 0, dz: -1 }));
   const release = match.actions.at(-1).releaseTick;
+  const enabled = (name) => scene.meshes.filter((m) => m.isEnabled() && m.name === name);
+  draw(match, 0);
+  assert.equal(enabled('charge wind core').length, 0);
+  while (match.tick < release - 1) match.step();
+  draw(match, 0);
+  assert.equal(enabled('charge wind core').length, 1);
+  assert.equal(enabled('charge wind arc').length, 0);
+  assert.equal(enabled('projectile release light').length, 0);
   while (match.tick <= release) match.step();
   const glow = () => scene.meshes.filter((m) => m.isEnabled() && m.name === 'orb flight light');
   draw(match, 0.5);
   const [core, wake] = glow(),
     body = scene.getMeshByName('raid projectile');
+  assert.equal(enabled('charge wind core').length, 0);
+  assert.equal(enabled('projectile release light').length, 1);
+  assert.equal(glow().length, 5);
+  assert.ok(
+    glow().every((mesh, i, meshes) => i === 0 || mesh.position.z > meshes[i - 1].position.z),
+  );
   assert.deepEqual(core.position.asArray(), body.position.asArray());
   assert.ok(wake.position.z > core.position.z && wake.position.y >= core.position.y);
   assert.ok(!core.isPickable && core.billboardMode === Mesh.BILLBOARDMODE_ALL);

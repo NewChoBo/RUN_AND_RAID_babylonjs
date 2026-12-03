@@ -69,6 +69,15 @@ const currentEvidence: readonly {
     caption: '왼쪽 위부터 자신에게 시전, 아군에게 시전, 제이드 보호막으로 교체, 보호막 만료.',
   },
   {
+    hero: 'flare',
+    title: '플레어 Q 충전과 착탄',
+    file: 'babylon-flare-q-v89.webp',
+    alt: '플레어 Q의 준비광, 화염구 발사, 불꽃 꼬리와 착탄 지점의 화염',
+    height: 644,
+    caption:
+      '왼쪽 위부터 11틱 충전, 14틱 발사 직후, 17틱 비행, 29틱 착탄 직후. 두 적은 26틱에 피해를 입었다.',
+  },
+  {
     hero: 'hammer',
     title: '해머 R 착탄과 지면 충격',
     file: 'babylon-hammer-r-v86.webp',

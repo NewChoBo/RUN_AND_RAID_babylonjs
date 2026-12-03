@@ -7,6 +7,7 @@ import {
   type ActionEffectFrame,
 } from '#presentation/combat/action-effects.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
+import { sampleAreaFlames } from '#presentation/combat/area-flames.ts';
 import { actionLocked } from '#game/combat/crowd-control.ts';
 import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
@@ -120,6 +121,7 @@ export function createCombatEffects(
   const drawHammer = createRaidHammerThrow(scene, rigFor, actorPosition, homing);
   const drawStatus = createRaidStatusEffects(scene);
   const burstParticles = createFlightLights(scene, 'ground pulse particle');
+  const areaFlameSprites = createFlightLights(scene, 'area impact flame');
   const pulseColumns = createFlightLights(scene, 'ground pulse column');
   const linkLights = createFlightLights(scene, 'lightning link endpoint');
   const materials = new Map<string, { sigil: StandardMaterial; light: StandardMaterial }>();
@@ -644,16 +646,38 @@ export function createCombatEffects(
         continue;
       }
       const trapImpact = placedTrapLightStyle(runner.hero, impact.skill)?.impact;
-      const seconds = trapImpact?.seconds ?? 0.3;
+      const style = skillFx(skillId);
+      const areaFlames = style?.areaFlames;
+      const seconds = areaFlames?.seconds ?? trapImpact?.seconds ?? 0.3;
       if (age < 0 || age >= seconds) continue;
       const visual = combatAttackEffect(runner.hero, impact.skill).visual;
+      if (areaFlames) {
+        const point = groundPointAfter(
+          impact,
+          Math.max(0, roadTick - impact.tick),
+          runner.tickRate,
+        );
+        const { rim, flames } = sampleAreaFlames(areaFlames, impact.radius, age, reducedMotion);
+        drawAreaRim(point, impact.radius, runner.hero, visual, rim.opacity, rim.color);
+        for (const flame of flames)
+          areaFlameSprites.draw(
+            point.x + flame.x,
+            flame.height / 2,
+            point.z + flame.z,
+            flame.width,
+            flame.opacity,
+            fire,
+            { height: flame.height },
+          );
+        continue;
+      }
       drawAreaRim(
         groundPointAfter(impact, Math.max(0, roadTick - impact.tick)),
         impact.radius,
         runner.hero,
         visual,
         (trapImpact?.opacity ?? 0.65) * (1 - age / seconds),
-        trapImpact?.color ?? skillFx(skillId)?.groundPulse?.impactColor,
+        trapImpact?.color ?? style?.groundPulse?.impactColor,
       );
     }
     for (const runner of view.runners) {
@@ -712,6 +736,7 @@ export function createCombatEffects(
       fx.draw(effect, view, subtick, roadTick, reducedMotion);
     }
     burstParticles.end();
+    areaFlameSprites.end();
     pulseColumns.end();
     linkLights.end();
     drawJadeOrb(view, positions, subtick);

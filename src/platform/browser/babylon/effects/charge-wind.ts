@@ -55,17 +55,18 @@ export function createChargeWind(scene: Scene) {
           glow.opacity,
           raidLightMaterial(scene, glow.color, 'glint'),
         );
-      if (!frame.arcs.length) return;
-      let material = inks.get(frame.color);
+      const wind = frame.wind;
+      if (!wind) return;
+      let material = inks.get(wind.color);
       if (!material) {
         material = new StandardMaterial('charge wind ribbon', scene);
-        material.emissiveColor = Color3.FromHexString(frame.color);
+        material.emissiveColor = Color3.FromHexString(wind.color);
         material.disableLighting = true;
         material.backFaceCulling = false;
         material.disableDepthWrite = true;
-        inks.set(frame.color, material);
+        inks.set(wind.color, material);
       }
-      for (const arc of frame.arcs) {
+      for (const arc of wind.arcs) {
         const mesh = (arcs[count++] ??= arcs[0]?.clone('charge wind arc') ?? createArc(scene));
         mesh.material = material;
         mesh.position.set(arc.x, arc.y, arc.z);

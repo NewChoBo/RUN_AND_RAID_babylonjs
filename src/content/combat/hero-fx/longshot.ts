@@ -36,20 +36,22 @@ export const longshotFx = {
         rotation: Math.PI / 2,
       },
       chargeWind: {
-        color: '#e2f8ff',
         coreColor: '#f1ffc1',
         coreHeight: 1.05,
         coreOffset: 0.48,
         coreWidth: [0.32, 1.35],
-        gatherRadius: [2.4, 0.66],
-        releaseRadius: [0.9, 4.2],
-        releaseSeconds: 0.42,
-        turns: 0.8,
-        arcs: [
-          { radius: 1, height: 0.12, phase: 0 },
-          { radius: 0.84, height: 0.28, phase: 2.1 },
-          { radius: 1.08, height: 0.08, phase: 4.2 },
-        ],
+        wind: {
+          color: '#e2f8ff',
+          gatherRadius: [2.4, 0.66],
+          releaseRadius: [0.9, 4.2],
+          releaseSeconds: 0.42,
+          turns: 0.8,
+          arcs: [
+            { radius: 1, height: 0.12, phase: 0 },
+            { radius: 0.84, height: 0.28, phase: 2.1 },
+            { radius: 1.08, height: 0.08, phase: 4.2 },
+          ],
+        },
       },
     },
     q: {

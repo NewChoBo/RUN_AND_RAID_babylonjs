@@ -334,18 +334,15 @@ export function createFlyingShots(
           orbInks.set(style, material);
         }
         body.material = material;
-        const { halo, wake } = orbFlightLights(style, p, { x, z }, advance, now, reducedMotion);
-        for (const sample of [halo, wake]) {
-          if (sample)
-            lights.draw(
-              sample.x,
-              sample.y,
-              sample.z,
-              sample.width,
-              sample.opacity,
-              raidLightMaterial(scene, sample.color, sample.pattern, sample.roughness),
-            );
-        }
+        for (const sample of orbFlightLights(style, p, { x, z }, advance, now, reducedMotion))
+          lights.draw(
+            sample.x,
+            sample.y,
+            sample.z,
+            sample.width,
+            sample.opacity,
+            raidLightMaterial(scene, sample.color, sample.pattern, sample.roughness),
+          );
       } else if (form === 'pellet' || form === 'slug') {
         const width = form === 'slug' ? 0.38 : 0.24;
         body.scaling.set(width, width, form === 'slug' ? 1.25 : 0.65);

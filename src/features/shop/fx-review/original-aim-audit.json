@@ -42,8 +42,8 @@
   },
   "flare-q": {
     "kind": "direction",
-    "confidence": "likely",
-    "note": "표는 차징 화염구, 영상은 전방 탄도를 보여 준다. 방향 또는 대상 선택을 확정하는 순간은 미확인이다."
+    "confidence": "video",
+    "note": "플레어 본인 영상 0:54.6과 1:02.6에서 파란 방향 표시가 사라진 뒤 충전 막대가 차고, 같은 방향으로 화염구가 날아간다."
   },
   "flare-w": {
     "kind": "instant",

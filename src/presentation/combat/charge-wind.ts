@@ -29,38 +29,47 @@ export function sampleChargeWind(
     return;
 
   const released = now >= releaseTick;
-  const releaseAge = (now - releaseTick) / runner.tickRate / style.releaseSeconds;
+  const wind = style.wind;
+  const releaseAge = wind ? (now - releaseTick) / runner.tickRate / wind.releaseSeconds : 1;
   const launch = cue.flightTrace;
   if (released ? !launch || releaseAge >= 1 : runner.respawn) return;
   const progress = (now - cue.tick) / (releaseTick - cue.tick);
+  const start = style.coreStartsAt ?? 0;
+  const coreProgress = Math.max(0, (progress - start) / (1 - start));
   const center = released && launch ? launch.from : actorPosition(runner, subtick, false);
   const direction = cue.facing ?? Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z);
   const eased = 1 - (1 - Math.max(0, releaseAge)) ** 3;
-  const radius = released
-    ? interpolate(style.releaseRadius, eased)
-    : interpolate(style.gatherRadius, progress);
+  const ring = !reducedMotion && wind;
+  const radius = ring
+    ? released
+      ? interpolate(ring.releaseRadius, eased)
+      : interpolate(ring.gatherRadius, progress)
+    : 0;
   const opacity = released ? (1 - releaseAge) ** 1.6 : 0.18 + 0.72 * progress;
   return {
-    core: released
-      ? undefined
-      : {
-          x: center.x + Math.sin(direction) * style.coreOffset,
-          y: combatantHeight(runner, subtick) + style.coreHeight,
-          z: center.z + Math.cos(direction) * style.coreOffset,
-          width: interpolate(style.coreWidth, progress ** 2),
-          opacity,
-          color: style.coreColor,
-        },
-    color: style.color,
-    arcs: reducedMotion
-      ? []
-      : style.arcs.map((arc) => ({
-          x: center.x,
-          y: arc.height + (released ? eased * 0.36 : (1 - progress) * 0.28),
-          z: center.z,
-          radius: radius * arc.radius,
-          angle: arc.phase + direction + Math.PI * 2 * style.turns * Math.min(progress, 1),
-          opacity,
-        })),
+    core:
+      released || progress < start
+        ? undefined
+        : {
+            x: center.x + Math.sin(direction) * style.coreOffset,
+            y: combatantHeight(runner, subtick) + style.coreHeight,
+            z: center.z + Math.cos(direction) * style.coreOffset,
+            width: interpolate(style.coreWidth, coreProgress ** 2),
+            opacity: 0.18 + 0.72 * coreProgress,
+            color: style.coreColor,
+          },
+    wind: ring
+      ? {
+          color: ring.color,
+          arcs: ring.arcs.map((arc) => ({
+            x: center.x,
+            y: arc.height + (released ? eased * 0.36 : (1 - progress) * 0.28),
+            z: center.z,
+            radius: radius * arc.radius,
+            angle: arc.phase + direction + Math.PI * 2 * ring.turns * Math.min(progress, 1),
+            opacity,
+          })),
+        }
+      : undefined,
   };
 }

@@ -23,21 +23,29 @@ export function orbFlightLights(
     z,
     width: style.halo.width + style.halo.widthRipple * ripple,
   };
-  if (!style.wake || reducedMotion || shot.remaining <= 0) return { halo };
-  const trail = Math.min(style.wake.length, shot.attack.flight.reach - shot.remaining + advance);
-  const bend = style.wake.bend * ripple * trail;
-  const fadeIn = style.wake.fadeInDistance > 0 ? Math.min(1, trail / style.wake.fadeInDistance) : 1;
-  const wake = {
-    color: style.wake.color,
-    pattern: style.wake.pattern,
-    roughness: style.wake.roughness,
-    x: x - shot.dx * trail + shot.dz * bend,
-    y: style.height + style.wake.rise * trail,
-    z: z - shot.dz * trail - shot.dx * bend,
-    width: style.wake.width + style.wake.widthRipple * ripple,
-    opacity: style.wake.opacity * fadeIn,
-  };
-  return { halo, wake };
+  const wake = style.wake;
+  if (!wake || reducedMotion || shot.remaining <= 0) return [halo];
+  const length = Math.min(wake.length, shot.attack.flight.reach - shot.remaining + advance);
+  if (length <= 0) return [halo];
+  const fadeIn = wake.fadeInDistance > 0 ? Math.min(1, length / wake.fadeInDistance) : 1;
+  return [
+    halo,
+    ...Array.from({ length: wake.segments }, (_, index) => {
+      const progress = (index + 1) / wake.segments;
+      const trail = length * progress;
+      const bend = wake.bend * ripple * trail;
+      return {
+        color: wake.color,
+        pattern: wake.pattern,
+        roughness: wake.roughness,
+        x: x - shot.dx * trail + shot.dz * bend,
+        y: style.height + wake.rise * trail,
+        z: z - shot.dz * trail - shot.dx * bend,
+        width: (wake.width + wake.widthRipple * ripple) * (1 - progress * 0.35),
+        opacity: wake.opacity * fadeIn * (1 - progress * 0.6),
+      };
+    }),
+  ];
 }
 
 export function visibleProjectileTrace(trace: Readonly<ProjectileTrace>, now: number) {

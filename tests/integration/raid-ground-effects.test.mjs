@@ -41,6 +41,45 @@ import { combatBodyOpacity } from '../../src/platform/browser/babylon/actors/bod
 const createRaidEffects = (scene, hasBladeTrail) =>
   createCombatEffects(scene, { ...raidEffectSpace, hasBladeTrail });
 
+test('Flare Q draws one fire burst on contact within the actual splash rim and none on a miss', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const draw = createCombatEffects(scene);
+  const flames = () => scene.meshes.filter((m) => m.isEnabled() && m.name === 'area impact flame');
+  for (const hit of [true, false]) {
+    const { match } = new HeroPractice('flare');
+    const [caster, ally, target, other] = match.runners;
+    for (const runner of match.runners) runner.basic = 999;
+    Object.assign(caster, { x: 0, z: -10 });
+    Object.assign(ally, { x: -7, z: -15 });
+    Object.assign(target, { x: hit ? 0 : 6, z: -1 });
+    Object.assign(other, { x: 6, z: -14 });
+    assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
+    const cue = match.actions.at(-1);
+    while (match.tick <= cue.releaseTick) match.step();
+    assert.equal(match.projectiles[0].attack.flight.reach, 20);
+    draw(match, 0);
+    assert.equal(flames().length, 0);
+    while (match.tick < 40 && !match.areaImpacts.length) match.step();
+    draw(match, 0);
+    assert.equal(flames().length, hit ? 5 : 0);
+    if (!hit) continue;
+    const [contact] = match.areaImpacts;
+    assert.equal(contact.radius, 3);
+    assert.equal(scene.getMeshByName('combat area rim').scaling.x, 3);
+    assert.ok(
+      flames().every(
+        (mesh) =>
+          Math.hypot(mesh.position.x - contact.x, mesh.position.z - contact.z) < contact.radius,
+      ),
+    );
+    while (match.tick < contact.tick + 13) match.step();
+    draw(match, 0);
+    assert.equal(flames().length, 0);
+  }
+});
+
 test('Freesia W blinds basic-hit skills at contact, including an already released Vallet round', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());

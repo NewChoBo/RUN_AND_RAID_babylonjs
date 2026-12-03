@@ -49,7 +49,19 @@ export interface OrbFlightStyle {
     bend: number;
     rise: number;
     fadeInDistance: number;
+    segments: number;
   };
+}
+
+export interface AreaFlameStyle {
+  readonly seconds: number;
+  readonly riseSeconds: number;
+  readonly rim: { readonly color: string; readonly opacity: number };
+  readonly flames: readonly {
+    readonly offset: readonly [number, number];
+    readonly width: number;
+    readonly height: number;
+  }[];
 }
 
 export interface BurstLightStyle extends LightStyle {
@@ -59,16 +71,19 @@ export interface BurstLightStyle extends LightStyle {
 }
 
 export type ChargeWindStyle = {
-  color: string;
   coreColor: string;
   coreHeight: number;
   coreOffset: number;
   coreWidth: readonly [number, number];
-  gatherRadius: readonly [number, number];
-  releaseRadius: readonly [number, number];
-  releaseSeconds: number;
-  turns: number;
-  arcs: readonly { radius: number; height: number; phase: number }[];
+  coreStartsAt?: number;
+  wind?: {
+    color: string;
+    gatherRadius: readonly [number, number];
+    releaseRadius: readonly [number, number];
+    releaseSeconds: number;
+    turns: number;
+    arcs: readonly { radius: number; height: number; phase: number }[];
+  };
 };
 
 export type BarrierLightStyle = {
@@ -126,6 +141,7 @@ export interface SkillFxProfile {
   readonly chargeWind?: ChargeWindStyle;
   readonly barrier?: BarrierLightStyle;
   readonly orbFlight?: OrbFlightStyle;
+  readonly areaFlames?: AreaFlameStyle;
   readonly fieldLight?: LightStyle & { readonly widthInRadii: number; readonly rimOpacity: number };
   readonly trap?: LightStyle & {
     readonly widthInRadii: number;
