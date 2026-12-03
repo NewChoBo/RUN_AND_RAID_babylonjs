@@ -80,17 +80,16 @@ namespace RunAndRaid.UnityHost
             owned.Add(field);
             Add("meadow", field, soil, Vector3.zero, Quaternion.identity, Vector3.one, look.Shadows);
 
-            var outside = Quad(200);
+            var outside = Quad(rules.outsideSize);
             owned.Add(outside);
-            Add("beyond field", outside, Finish(Parse(rules.scrubColor), 0), new Vector3(0, -0.12f, 0), Quaternion.identity, Vector3.one, false);
+            Add("beyond field", outside, Finish(Parse(rules.scrubColor), 0), new Vector3(0, rules.outsideY, 0), Quaternion.identity, Vector3.one, false);
 
-            // Babylon draws props as radius-1 icospheres scaled by width, height and 0.43.
             var rock = Icosahedron();
             owned.Add(rock);
             foreach (var prop in rules.props)
             {
-                Add(prop.kind, rock, prop.kind == "stone" ? stone : scrub, new Vector3(prop.x, 0.06f, prop.z),
-                    Quaternion.Euler(0, prop.yaw * Mathf.Rad2Deg, 0), new Vector3(prop.width, prop.height, 0.43f), look.Shadows);
+                Add(prop.kind, rock, prop.kind == "stone" ? stone : scrub, new Vector3(prop.x, prop.y, prop.z),
+                    Quaternion.Euler(0, prop.yaw * Mathf.Rad2Deg, 0), new Vector3(prop.width, prop.height, prop.depth), look.Shadows);
             }
         }
 

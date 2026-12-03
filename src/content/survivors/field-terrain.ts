@@ -1,4 +1,6 @@
 export const survivalTerrain = {
+  outsideSize: 200,
+  outsideY: -0.12,
   subdivisions: 120,
   repeatMetres: 5,
   grass: '#8ca66e',
@@ -26,7 +28,9 @@ export function* survivalTerrainProps() {
     if (pathDistance(x, z) < 3 || Math.hypot(x, z) < 4) continue;
     yield {
       x,
+      y: 0.06,
       z,
+      depth: 0.43,
       yaw: index,
       kind: index % 3 ? 'scrub' : 'stone',
       width: 0.37 + (index % 4) * 0.18,

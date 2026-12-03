@@ -55,10 +55,12 @@ export function addSurvivalTerrain(scene: Scene, groundTexture: Texture, signal:
     new MeshLambertMaterial({ map: groundTexture, vertexColors: true }),
   );
   const outside = new Mesh(
-    new PlaneGeometry(200, 200).rotateX(-Math.PI / 2),
+    new PlaneGeometry(survivalTerrain.outsideSize, survivalTerrain.outsideSize).rotateX(
+      -Math.PI / 2,
+    ),
     new MeshLambertMaterial({ color: edge }),
   );
-  outside.position.y = -0.12;
+  outside.position.y = survivalTerrain.outsideY;
   const geometry = new IcosahedronGeometry(1);
   const props = [...survivalTerrainProps()];
   const dummy = new Object3D();
@@ -69,10 +71,10 @@ export function addSurvivalTerrain(scene: Scene, groundTexture: Texture, signal:
       new MeshLambertMaterial({ color: kind === 'stone' ? stone : edge }),
       group.length,
     );
-    group.forEach(({ x, z, yaw, width, height }, index) => {
-      dummy.position.set(threeX(x), 0.06, z);
+    group.forEach(({ x, y, z, yaw, width, height, depth }, index) => {
+      dummy.position.set(threeX(x), y, z);
       dummy.rotation.y = -yaw;
-      dummy.scale.set(width, height, 0.43);
+      dummy.scale.set(width, height, depth);
       dummy.updateMatrix();
       mesh.setMatrixAt(index, dummy.matrix);
     });

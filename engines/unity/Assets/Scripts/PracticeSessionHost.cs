@@ -17,7 +17,7 @@ namespace RunAndRaid.UnityHost
         [Serializable] public sealed class Models { public Clip[] hero, slime; public float heroHeight; public Box heroBox, slimeBox; }
         [Serializable] public sealed class Box { public float halfWidth, halfDepth, height; }
         [Serializable] public sealed class TerrainTint { public float blend, shade; }
-        [Serializable] public sealed class Prop { public float x, z, yaw, width, height; public string kind; }
+        [Serializable] public sealed class Prop { public float x, y, z, yaw, width, height, depth; public string kind; }
         [Serializable] public sealed class ClipSample { public string clip; public float seconds; public bool loop; }
         [Serializable] public sealed class FadeSample { public string clip; public float seconds; public bool loop; public float weight; public bool legs; }
 
@@ -75,7 +75,7 @@ namespace RunAndRaid.UnityHost
         public sealed class Configuration
         {
             public int tickRate, rulesVersion;
-            public float fieldSize, heroScale, slimeScale, groundRepeat;
+            public float fieldSize, outsideSize, outsideY, heroScale, slimeScale, groundRepeat;
             public int subdivisions;
             public TerrainTint[] terrain;
             public Prop[] props;

@@ -83,8 +83,12 @@ function createTerrain(scene: Scene) {
     colors.push(color.r, color.g, color.b, 1);
   }
   field.setVerticesData(VertexBuffer.ColorKind, colors);
-  const outside = MeshBuilder.CreateGround('beyond field', { width: 200, height: 200 }, scene);
-  outside.position.y = -0.12;
+  const outside = MeshBuilder.CreateGround(
+    'beyond field',
+    { width: survivalTerrain.outsideSize, height: survivalTerrain.outsideSize },
+    scene,
+  );
+  outside.position.y = survivalTerrain.outsideY;
   const mossEdge = new StandardMaterial('meadow edge', scene);
   mossEdge.diffuseColor = Color3.FromHexString(survivalTerrain.edge);
   mossEdge.specularColor.setAll(0);
@@ -96,10 +100,10 @@ function createTerrain(scene: Scene) {
   rock.diffuseColor = Color3.FromHexString(survivalTerrain.stone);
   rock.specularColor.setAll(0);
   stone.material = rock;
-  for (const { x, z, yaw, kind, width, height } of survivalTerrainProps()) {
+  for (const { x, y, z, yaw, kind, width, height, depth } of survivalTerrainProps()) {
     const prop = (kind === 'scrub' ? bush : stone).createInstance('field detail');
-    prop.position.set(x, 0.06, z);
-    prop.scaling.set(width, height, 0.43);
+    prop.position.set(x, y, z);
+    prop.scaling.set(width, height, depth);
     prop.rotation.y = yaw;
   }
   bush.position.y = stone.position.y = -3;

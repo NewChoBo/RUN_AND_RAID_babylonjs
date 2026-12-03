@@ -33,6 +33,8 @@ export function survivalEngineStage(strength = 0.3, toneMapping = false) {
   const side = subdivisions + 1;
   return {
     fieldSize: SURVIVAL_FIELD_SIZE,
+    outsideSize: survivalTerrain.outsideSize,
+    outsideY: survivalTerrain.outsideY,
     lens: survivalCameraLens,
     heroScale: ENGINE_HERO_SCALE,
     slimeScale: survivalSlimeModel.scale,
