@@ -2,12 +2,11 @@ import { Material, Mesh, VertexData, type Scene } from '@babylonjs/core';
 import { RAID_ROOM_CAPACITY } from '#content/raid/session/match-format.ts';
 import type { RaidPoint, RaidView } from '#game/raid/raid-view.ts';
 import { raidCorpsePose } from '#game/raid/movement/runner-motion.ts';
-import { RAID_TEAM_RING_DIAMETER } from './hero-appearance.ts';
-import { HERO_BODY_SCALE } from '../../actors/hero-appearance.ts';
+import { raidRunnerGroundRing } from '#presentation/raid/raid-runner-presentation.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
 
 // The arrow starts at the outside of the foot ring and points along world +Z before rotation.
-const ringRadius = (RAID_TEAM_RING_DIAMETER * HERO_BODY_SCALE) / 2;
+const ringRadius = (raidRunnerGroundRing.outerDiameter - raidRunnerGroundRing.bandWidth) / 2;
 const headLength = 0.24;
 const allyScale = 1.28;
 

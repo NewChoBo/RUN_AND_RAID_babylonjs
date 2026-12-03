@@ -25,7 +25,7 @@ export const raidKnockoutHeal = (maxHp: number, assist: boolean) =>
     maxHp *
       (assist ? RAID_KNOCKOUT_RECOVERY.assistHpFraction : RAID_KNOCKOUT_RECOVERY.killerHpFraction),
   );
-export const RAID_ROAD_WIDTH = 18;
+export const RAID_ROAD_WIDTH = 16;
 export const RAID_PARAPET = {
   centreOffset: 0.42,
   postCapWidth: 1.6,

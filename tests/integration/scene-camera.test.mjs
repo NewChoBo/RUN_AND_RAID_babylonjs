@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Axis, NullEngine, Scene } from '@babylonjs/core';
 import { Vector3 } from 'three';
-import { RAID_CAMERA, raidCameraPose } from '#game/raid/movement/raid-sight.ts';
+import { RAID_CAMERA, raidCameraPose, raidCameraRig } from '#game/raid/movement/raid-sight.ts';
 import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 import { createSceneCamera as babylonCamera } from '../../src/platform/browser/babylon/rendering/scene-camera.ts';
 import { createSceneCamera as threeCamera } from '../../src/platform/browser/three/rendering/scene-camera.ts';
@@ -24,7 +24,7 @@ test('raid and survival camera poses map to the same lens, eye and forward direc
     look: { x: 3, y: 0.84, z: 12 },
   });
   for (const [lens, pose] of [
-    [RAID_CAMERA, raidCameraPose({ x: 2, z: 20 }, 9)],
+    [RAID_CAMERA, raidCameraPose({ x: 2, z: 20 }, raidCameraRig('target'))],
     [survivalCameraLens, survivalPose],
   ]) {
     const babylon = babylonCamera(scene, 'test', lens, { x: 0, y: 0, z: 0 });

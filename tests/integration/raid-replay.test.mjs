@@ -73,6 +73,9 @@ test('a replay carries the draft and visible chat before the battle, with team c
     timeline,
   };
   assert.ok(isRaidReplayTape(tape));
+  assert.equal(isRaidReplayTape({ ...tape, version: 89 }), false);
+  assert.equal(isRaidReplayTape({ ...tape, version: 90 }), false);
+  assert.equal(isRaidReplayTape({ ...tape, version: 91 }), false);
   assert.equal(isRaidReplayTape({ ...tape, timeline: { ...timeline, loadingAt: 181 } }), false);
   assert.equal(
     isRaidReplayTape({ ...tape, timeline: { ...timeline, chat: timeline.chat.toReversed() } }),

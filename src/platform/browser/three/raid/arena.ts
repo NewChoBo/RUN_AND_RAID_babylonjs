@@ -2,13 +2,17 @@ import { threeX, threeYaw } from '../game-coordinates.ts';
 import {
   BoxGeometry,
   Box3,
+  BufferGeometry,
   Color,
   CylinderGeometry,
   DodecahedronGeometry,
   DoubleSide,
+  Float32BufferAttribute,
   Fog,
   Group,
   HemisphereLight,
+  LineBasicMaterial,
+  LineSegments,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -19,15 +23,15 @@ import {
   DirectionalLight,
   type Scene,
 } from 'three';
-import { RAID_HZ, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
-import { RAID_ELECTRIC_GRID } from '#game/raid/arena/raid-boss.ts';
+import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
+import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss.ts';
 import { WAGON_BODY, wagonHeading } from '#game/raid/arena/wagon.ts';
 import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
 import { activeTeamCall } from '#game/raid/raid-view.ts';
 import { arenaTexture } from '#content/raid/catalogs/texture-url.ts';
 import { versionedModelUrl } from '#content/characters/catalogs/model-url.ts';
 import { RAID_COURSE_LIGHTING } from '#content/raid/arena/course-lighting.ts';
-import { raidRoadGridZ } from '#presentation/raid/raid-road-grid.ts';
+import { raidPavementJoints, raidRoadGridZ } from '#presentation/raid/raid-road-grid.ts';
 import type { RaidPresentationFrame } from '#presentation/raid/raid-presentation.ts';
 import { loadActorModel } from '../actors/actor-model.ts';
 
@@ -52,10 +56,12 @@ export function createRaidArena(scene: Scene, signal: AbortSignal) {
   scene.add(sun);
 
   const paving = new TextureLoader().load(arenaTexture('cobblestone_floor_001_diff_1k.webp'));
-  const roadLength = 200;
+  const roadRows = 55;
+  const roadLength = roadRows * RAID_ELECTRIC_GRID.depth;
+  const textureRepeat = RAID_ELECTRIC_GRID.depth;
   paving.colorSpace = SRGBColorSpace;
   paving.wrapS = paving.wrapT = RepeatWrapping;
-  paving.repeat.set(5, 54);
+  paving.repeat.set(RAID_ROAD_WIDTH / textureRepeat, roadLength / textureRepeat);
   const stone = new MeshStandardMaterial({ color: '#989386', roughness: 1 });
   const roadMaterial = new MeshStandardMaterial({ color: '#beb6a1', map: paving, roughness: 1 });
   const wood = new MeshStandardMaterial({ color: '#5b3423', roughness: 0.9 });
@@ -65,6 +71,28 @@ export function createRaidArena(scene: Scene, signal: AbortSignal) {
     new PlaneGeometry(RAID_ROAD_WIDTH, roadLength).rotateX(-Math.PI / 2),
     roadMaterial,
   );
+  const joints = new BufferGeometry();
+  joints.setAttribute(
+    'position',
+    new Float32BufferAttribute(
+      raidPavementJoints(roadRows).flatMap(([x1, z1, x2, z2]) => [
+        threeX(x1),
+        0.012,
+        z1,
+        threeX(x2),
+        0.012,
+        z2,
+      ]),
+      3,
+    ),
+  );
+  const jointsMaterial = new LineBasicMaterial({
+    color: '#594a36',
+    transparent: true,
+    opacity: 0.13,
+    depthWrite: false,
+  });
+  road.add(new LineSegments(joints, jointsMaterial));
   scene.add(road);
   const boxGeometry = new BoxGeometry();
   function box(
@@ -86,10 +114,11 @@ export function createRaidArena(scene: Scene, signal: AbortSignal) {
   const rail = new Group();
   scene.add(rail);
   const step = 7;
+  const railCentre = RAID_ROAD_WIDTH / 2 + RAID_PARAPET.centreOffset;
   for (let i = -11; i <= 14; i++) {
-    for (const x of [-RAID_ROAD_WIDTH / 2, RAID_ROAD_WIDTH / 2]) {
+    for (const x of [-railCentre, railCentre]) {
       box(rail, stone, x, 0.32, i * step + step / 2, 0.7, 0.66, step);
-      box(rail, stone, x, 0.63, i * step, 1.15, 1.27, 1.15);
+      box(rail, stone, x, 0.63, i * step, RAID_PARAPET.postCapWidth, 1.27, 1.15);
     }
   }
   const cliffs = new Group();
@@ -167,11 +196,20 @@ export function createRaidArena(scene: Scene, signal: AbortSignal) {
     () => {
       paving.dispose();
       for (const mesh of cellMeshes) mesh.material.dispose();
-      for (const geometry of [road.geometry, boxGeometry, wheelGeometry, tile, boltGeometry, rock])
+      for (const geometry of [
+        road.geometry,
+        joints,
+        boxGeometry,
+        wheelGeometry,
+        tile,
+        boltGeometry,
+        rock,
+      ])
         geometry.dispose();
       for (const material of [
         stone,
         roadMaterial,
+        jointsMaterial,
         wood,
         trim,
         cloth,
@@ -213,7 +251,7 @@ export function createRaidArena(scene: Scene, signal: AbortSignal) {
     const travel = raidRoadTravel(roadTick);
     const origin = -travel;
     const focusZ = focus.z;
-    road.position.z = raidRoadGridZ(focusZ, origin, roadLength / paving.repeat.y);
+    road.position.z = raidRoadGridZ(focusZ, raidElectricRowZ(0, roadTick), textureRepeat);
     rail.position.z = raidRoadGridZ(focusZ, origin, step);
     cliffs.position.z = raidRoadGridZ(focusZ, origin, 16);
     fog.near = lighting.fog.startMetres + fogOffset;

@@ -1,1 +1,0 @@
-export const RAID_TEAM_RING_DIAMETER = 1.18;

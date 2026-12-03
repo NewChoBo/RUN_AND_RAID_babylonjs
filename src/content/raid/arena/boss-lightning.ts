@@ -1,4 +1,4 @@
-import { RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
+import { RAID_HZ, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
 
 // Distances are metres. Adjacent pillars in the reference footage are about 1/8 road width apart.
 const columns = 8;
@@ -18,8 +18,8 @@ const narrowBank = 3;
 const wideBank = 5;
 export const RAID_LIGHTNING = {
   firstWarningTick: 60,
-  attackIntervalTicks: 144,
-  ticksPerRow: 6,
+  attackIntervalTicks: 6 * RAID_HZ,
+  travelMetresPerSecond: { low: 6.75, pillar: 10.8 },
   zigzagFromRoundFraction: 0.5,
   lowJumpClearance: 0.6,
   // The original footage shows these formations. Their rotation and timing are restoration values.

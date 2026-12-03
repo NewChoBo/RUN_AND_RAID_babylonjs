@@ -23,6 +23,7 @@ import {
   RaidBoss,
   RAID_COUNTERS,
   RAID_ELECTRIC_GRID,
+  raidElectricRowStepTicks,
 } from '../../src/game/raid/arena/raid-boss.ts';
 import { RAID_LIGHTNING } from '../../src/content/raid/arena/boss-lightning.ts';
 import { RAID_LEAP_TICKS } from '../../src/game/raid/raid-rules.ts';
@@ -227,11 +228,13 @@ test('Abyss R pulls outer runners without damage until they enter the visible co
   const match = new RaidMatch(['abyss', 'jade', 'flare', 'hammer']);
   const [caster, ally, core, outer] = match.runners;
   for (const runner of match.runners) runner.basic = 999;
-  const point = { x: 0, z: -2 };
-  Object.assign(caster, { x: 0, z: -8, rage: 100 });
-  Object.assign(ally, { x: -5, z: point.z });
-  Object.assign(core, { x: 0.5, z: point.z });
-  Object.assign(outer, { x: 8.9, z: point.z, brake: 0.35, appliedBrake: 0.35 });
+  const outerX = outer.runLimitX;
+  const point = { x: outerX - 8.9, z: -2 };
+  const allyX = point.x - 5;
+  Object.assign(caster, { x: point.x, z: -8, rage: 100 });
+  Object.assign(ally, { x: allyX, z: point.z });
+  Object.assign(core, { x: point.x + 0.5, z: point.z });
+  Object.assign(outer, { x: outerX, z: point.z, brake: 0.35, appliedBrake: 0.35 });
   const hits = [];
   assert.equal(match.previewSkill(0, 3, point).count, 1);
   assert.ok(match.cast(0, 3, point));
@@ -256,7 +259,7 @@ test('Abyss R pulls outer runners without damage until they enter the visible co
   const beforePull = outer.x;
   advance(6);
   assert.ok(outer.x < beforePull && beforePull - outer.x <= 1.76);
-  assert.equal(ally.x, -5);
+  assert.equal(ally.x, allyX);
   assert.equal(hits.length, 0);
   caster.stunned = 60;
   advance(30);
@@ -2130,7 +2133,7 @@ test('advancing lightning shows each launch and flashes on its current road tile
     }
   }
 
-  const { firstWarningTick, attackIntervalTicks, ticksPerRow } = RAID_LIGHTNING;
+  const { firstWarningTick, attackIntervalTicks } = RAID_LIGHTNING;
   for (const [turn, kind, delay] of [
     [8, 'low', 0],
     [11, 'pillar', 0],
@@ -2141,6 +2144,7 @@ test('advancing lightning shows each launch and flashes on its current road tile
     const runners = new RaidMatch().runners;
     const start = firstWarningTick + turn * attackIntervalTicks;
     const { windup } = RAID_COUNTERS[kind];
+    const ticksPerRow = raidElectricRowStepTicks(kind);
     const lastSample = windup + delay + 2 * ticksPerRow;
     const samples = new Set([0, 1 + ticksPerRow, delay, windup, windup + delay + 2, lastSample]);
     const launchRows = new Map();

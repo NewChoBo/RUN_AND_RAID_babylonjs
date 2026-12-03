@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DirectionalLight, NullEngine, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
 import { RAID_ELECTRIC_GRID, raidElectricColumnX } from '../../src/game/raid/arena/raid-boss.ts';
-import { RAID_HZ, ROUND_TICKS } from '../../src/game/raid/raid-rules.ts';
+import {
+  RAID_HZ,
+  RAID_PARAPET,
+  RAID_RUN_LIMIT_X,
+  ROUND_TICKS,
+} from '../../src/game/raid/raid-rules.ts';
 import {
   RAID_FRONT_Z,
   RAID_REAR_Z,
@@ -58,8 +63,12 @@ test('short parapet posts stay on the paving and terrain casts shadows by graphi
   const shadows = createSunShadows(sun, raidSunShadowProfile());
   const causeway = createRaidCauseway(scene, shadows);
   const { minimum, maximum } = causeway.ground.getBoundingInfo().boundingBox;
+  assert.equal(maximum.x - minimum.x, 16);
+  assert.equal(RAID_RUN_LIMIT_X.toFixed(2), '7.10');
   const texture = causeway.ground.material.diffuseTexture;
-  assert.equal((maximum.x - minimum.x) / texture.uScale, (maximum.z - minimum.z) / texture.vScale);
+  const repeatX = (maximum.x - minimum.x) / texture.uScale;
+  const repeatZ = (maximum.z - minimum.z) / texture.vScale;
+  assert.ok(Math.abs(repeatX - repeatZ) < 1e-9);
   const joints = scene.getMeshByName('pavement joints').getVerticesData(VertexBuffer.PositionKind);
   const boundaries = [];
   for (let i = 0; i < joints.length; i += 6) {
@@ -73,6 +82,9 @@ test('short parapet posts stay on the paving and terrain casts shadows by graphi
     ),
   );
   const rails = scene.getMeshByName('moulded stone parapets');
+  const vertices = rails.getVerticesData(VertexBuffer.PositionKind);
+  const innerEdge = Math.min(...vertices.filter((x, i) => i % 3 === 0 && x > 0));
+  assert.ok(Math.abs(innerEdge - RAID_RUN_LIMIT_X - RAID_PARAPET.runnerClearance) < 1e-5);
   assert.ok(rails.getBoundingInfo().boundingBox.maximum.y < 2.5);
   const local = postCentres(rails, 1);
   assert.equal(local.length, 6);

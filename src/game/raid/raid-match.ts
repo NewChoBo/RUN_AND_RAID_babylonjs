@@ -60,14 +60,8 @@ export type RaidMatchOptions = Partial<Pick<CombatMatchOptions, 'tickRate' | 'tr
 
 const objective: NonNullable<CombatMatchOptions['objective']> = {
   ...wagonTarget,
-  visiblePoint(runner, near, tick, aspect, pullback) {
-    return visibleWagonSide(
-      runner,
-      near,
-      wagonCenter(tick).z + WAGON_BODY.halfDepth,
-      aspect,
-      pullback,
-    );
+  visiblePoint(runner, near, tick, aspect, rig) {
+    return visibleWagonSide(runner, near, wagonCenter(tick).z + WAGON_BODY.halfDepth, aspect, rig);
   },
 };
 

@@ -4,28 +4,36 @@ import type { CameraPose } from '#engine-interface/camera.ts';
 export const RAID_CAMERA = { fov: 0.94, near: 0.3, far: 125 } as const;
 const halfSlope = Math.tan(RAID_CAMERA.fov / 2);
 
-// Metres of extra chase distance. The original footage shows the ground ring at about
-// 70% of its running width for direction/placement and 50% for target selection.
-export function raidAimPullback(kind?: RaidAim['kind']) {
+export type RaidCameraRig = Readonly<{ height: number; distance: number; pitch: number }>;
+
+const chaseRig: RaidCameraRig = { height: 4.05, distance: 8.6, pitch: (10.9 * Math.PI) / 180 };
+const groundAimRig: RaidCameraRig = { height: 4.53, distance: 12.6, pitch: (16 * Math.PI) / 180 };
+const selectionRig: RaidCameraRig = { ...chaseRig, height: 4.48, distance: 17.1 };
+
+export function raidCameraRig(kind?: RaidAim['kind']): RaidCameraRig {
   switch (kind) {
     case 'target':
     case 'ward':
-      return 9;
+      return selectionRig;
     case 'direction':
     case 'field':
     case 'leap':
-      return 3.85;
+      return groundAimRig;
     default:
-      return 0;
+      return chaseRig;
   }
 }
 
-// Translate eye and look together so the horizon stays level as the runner moves or aims.
-export function raidCameraPose(runner: RaidPoint, pullback = 0): CameraPose {
-  const lift = pullback * 0.055;
+export function raidCameraPose(runner: RaidPoint, rig: RaidCameraRig = chaseRig): CameraPose {
+  const eyeZ = runner.z - rig.distance;
+  const lookDistance = 12;
   return {
-    eye: { x: runner.x, y: 3.63 + lift, z: runner.z - 8.34 - pullback },
-    look: { x: runner.x, y: 1.43 + lift, z: runner.z + 3.07 - pullback },
+    eye: { x: runner.x, y: rig.height, z: eyeZ },
+    look: {
+      x: runner.x,
+      y: rig.height - lookDistance * Math.tan(rig.pitch),
+      z: runner.z + (lookDistance - rig.distance),
+    },
   };
 }
 
@@ -43,9 +51,9 @@ export function inRaidSight(
   target: RaidPoint,
   height: number,
   aspect: number,
-  pullback = 0,
+  rig?: RaidCameraRig,
 ) {
-  const { eye, look } = raidCameraPose(runner, pullback);
+  const { eye, look } = raidCameraPose(runner, rig);
   const dx = look.x - eye.x,
     dy = look.y - eye.y,
     dz = look.z - eye.z;
@@ -73,15 +81,15 @@ export function visibleWagonSide(
   near: RaidPoint,
   farZ: number,
   aspect: number,
-  pullback = 0,
+  rig?: RaidCameraRig,
 ) {
   const height = 2;
-  if (inRaidSight(runner, near, height, aspect, pullback)) return near;
+  if (inRaidSight(runner, near, height, aspect, rig)) return near;
   const far = { x: near.x, z: farZ };
-  if (!inRaidSight(runner, far, height, aspect, pullback)) return;
+  if (!inRaidSight(runner, far, height, aspect, rig)) return;
   // Both endpoints stand in front of the chase camera. At this height only the side plane
   // can cut the edge of the carriage. Solve |right| = depth * tan(fov/2) * aspect.
-  const { eye, look } = raidCameraPose(runner, pullback);
+  const { eye, look } = raidCameraPose(runner, rig);
   const dy = look.y - eye.y,
     dz = look.z - eye.z;
   const depth = Math.abs(near.x - eye.x) / (halfSlope * aspect);

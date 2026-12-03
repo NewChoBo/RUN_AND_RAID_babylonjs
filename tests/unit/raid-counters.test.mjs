@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RAID_LIGHTNING } from '../../src/content/raid/arena/boss-lightning.ts';
 import { activeSlow, applyCrowdControl, slow } from '../../src/game/raid/combat/raid-control.ts';
@@ -9,6 +9,7 @@ import {
   inElectricCell,
   raidElectricColumnX,
   raidElectricRowZ,
+  raidElectricRowStepTicks,
 } from '../../src/game/raid/arena/raid-boss.ts';
 import {
   RaidMatch,
@@ -23,10 +24,10 @@ import { RAID_ROAD_WIDTH, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rule
 import { RAID_FRONT_Z, RAID_REAR_Z } from '../../src/game/raid/movement/runner-motion.ts';
 import { WAGON_BODY, wagonCenter } from '../../src/game/raid/arena/wagon.ts';
 
-test('eight 2.25m columns cover the road with one owner per seam and keep the 3.6m row pitch', () => {
+test('eight 2m columns cover the road with one owner per seam and keep the 3.6m row pitch', () => {
   const { columns, width, depth } = RAID_ELECTRIC_GRID;
   assert.equal(columns, 8);
-  assert.equal(width, 2.25);
+  assert.equal(width, 2);
   assert.equal(width * columns, RAID_ROAD_WIDTH);
   assert.equal(depth, 3.6);
   const cells = Array.from({ length: columns }, (_, col) => ({
@@ -162,6 +163,14 @@ test('pillar banks and wide ground waves flash on successive tiles through the l
     }
     assert.ok(rows.length > 8);
     assert.ok(rows.slice(1).every((row, i) => row === rows[i] - 1));
+    const strikeTicks = frames.flatMap((frame, tick) =>
+      frame?.cells.some((cell) => cell.phase === 'impact' && cell.ticks === frame.activeTicks)
+        ? [tick]
+        : [],
+    );
+    const step = kind === 'low' ? 16 : 10;
+    assert.equal(raidElectricRowStepTicks(kind), step);
+    assert.equal(strikeTicks[1] - strikeTicks[0], step);
     assert.deepEqual(
       hits.map(({ slot }) => slot).sort((a, b) => a - b),
       kind === 'low' ? [0, 1, 2] : [0, 1, 2, 3],

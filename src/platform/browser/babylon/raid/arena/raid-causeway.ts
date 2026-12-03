@@ -13,7 +13,7 @@ import {
 } from '@babylonjs/core';
 import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss.ts';
 import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
-import { raidRoadGridZ } from '#presentation/raid/raid-road-grid.ts';
+import { raidPavementJoints, raidRoadGridZ } from '#presentation/raid/raid-road-grid.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
 import type { SunShadows } from '../../rendering/sun-shadows.ts';
 import { graphicsStrengthScale, observeGraphicsSettings } from '../../../device/battle-settings.ts';
@@ -436,15 +436,10 @@ export function createRaidCauseway(scene: Scene, shadows?: SunShadows) {
   ground.material = road;
   ground.receiveShadows = true;
 
-  const lines: Vector3[][] = [];
-  for (let col = 1; col < grid.columns; col++) {
-    const x = -halfRoad + col * grid.width;
-    lines.push([new Vector3(x, 0, -length / 2), new Vector3(x, 0, length / 2)]);
-  }
-  for (let i = 0; i <= rows; i++) {
-    const z = -length / 2 + i * grid.depth;
-    lines.push([new Vector3(-halfRoad, 0, z), new Vector3(halfRoad, 0, z)]);
-  }
+  const lines = raidPavementJoints(rows).map(([x1, z1, x2, z2]) => [
+    new Vector3(x1, 0, z1),
+    new Vector3(x2, 0, z2),
+  ]);
   const joints = MeshBuilder.CreateLineSystem('pavement joints', { lines }, scene);
   joints.parent = ground;
   joints.position.y = 0.012;

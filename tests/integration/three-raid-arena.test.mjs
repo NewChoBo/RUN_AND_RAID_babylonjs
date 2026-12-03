@@ -7,7 +7,7 @@ import {
   Scene as BabylonScene,
   Vector3 as BabylonVector,
 } from '@babylonjs/core';
-import { RAID_CAMERA, raidCameraPose } from '#game/raid/movement/raid-sight.ts';
+import { RAID_CAMERA, raidCameraPose, raidCameraRig } from '#game/raid/movement/raid-sight.ts';
 import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
 import { wagonCenter } from '#game/raid/arena/wagon.ts';
 import { createViewportProjection } from '../../src/platform/browser/babylon/rendering/viewport-projection.ts';
@@ -34,6 +34,14 @@ test('Three raid paving scrolls with the road and keeps its phase when the plane
   const view = { tick: 0, healthChanges: [], runners: [{ team: 0 }], calls: [null], result: null };
   const road = scene.children.find((mesh) => mesh.material?.map === paving);
   assert.ok(road);
+  assert.equal(road.geometry.parameters.width, 16);
+  const joints = road.children.find((child) => child.isLineSegments);
+  const positions = joints.geometry.getAttribute('position');
+  const boundaries = [];
+  for (let i = 0; i < positions.count; i += 2) {
+    if (positions.getX(i) === positions.getX(i + 1)) boundaries.push(positions.getX(i) + 0);
+  }
+  assert.deepEqual(boundaries, [6, 4, 2, 0, -2, -4, -6]);
   const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0));
 
   function sample(tick, focusZ, worldZ) {
@@ -52,7 +60,7 @@ test('Three raid paving scrolls with the road and keeps its phase when the plane
     scene.updateMatrixWorld(true);
     paving.updateMatrix();
     ray.ray.origin.set(0, 5, worldZ);
-    const [hit] = ray.intersectObject(road);
+    const [hit] = ray.intersectObject(road, false);
     assert.ok(hit?.uv);
     return paving.transformUv(hit.uv).y;
   }
@@ -75,7 +83,7 @@ test('Three and Babylon project the same game points and Three picks them in gam
   const engine = new NullEngine({ renderWidth: width, renderHeight: height });
   t.after(() => engine.dispose());
   const scene = new BabylonScene(engine);
-  const { eye, look } = raidCameraPose({ x: 2, z: -3 }, 3.85);
+  const { eye, look } = raidCameraPose({ x: 2, z: -3 }, raidCameraRig('direction'));
   const babylon = new FreeCamera('raid', new BabylonVector(eye.x, eye.y, eye.z), scene);
   babylon.fov = RAID_CAMERA.fov;
   babylon.minZ = RAID_CAMERA.near;

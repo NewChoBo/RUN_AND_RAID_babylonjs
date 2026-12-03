@@ -17,7 +17,11 @@ import { pickGroundAim } from '#presentation/combat/ground-aim.ts';
 import { RaidMatch, raidRunnerHeight, WAGON } from '../../src/game/raid/raid-match.ts';
 import { RAID_LEAP_TICKS, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { RAID_FRONT_Z } from '../../src/game/raid/movement/runner-motion.ts';
-import { RAID_CAMERA, raidCameraPose } from '../../src/game/raid/movement/raid-sight.ts';
+import {
+  RAID_CAMERA,
+  raidCameraPose,
+  raidCameraRig,
+} from '../../src/game/raid/movement/raid-sight.ts';
 import { WAGON_BODY, wagonCenter } from '../../src/game/raid/arena/wagon.ts';
 
 test('ground aim can pick tiles beyond the movement boundary and clips distant or sky input to skill range', (t) => {
@@ -92,7 +96,7 @@ test('a projectile aimed at the road beyond the wagon follows that bearing past 
   const runner = match.runners[0];
   for (const pawn of match.runners) Object.assign(pawn, { basic: 10000, z: -35 });
   Object.assign(runner, { x: -1.2, z: RAID_FRONT_Z });
-  const { eye, look } = raidCameraPose(runner, 3.85);
+  const { eye, look } = raidCameraPose(runner, raidCameraRig('field'));
   camera.position.set(eye.x, eye.y, eye.z);
   camera.setTarget(new Vector3(look.x, look.y, look.z));
   scene.render();

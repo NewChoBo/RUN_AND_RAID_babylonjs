@@ -54,7 +54,8 @@ import { CombatActionTimeline } from './action-timeline.ts';
 import {
   inBasicAttackArc,
   inRaidSight,
-  raidAimPullback,
+  raidCameraRig,
+  type RaidCameraRig,
   RAID_BASIC_HALF_ANGLE,
 } from '../raid/movement/raid-sight.ts';
 import {
@@ -115,7 +116,7 @@ interface CombatObjective extends Hittable<CombatTarget>, Targetable<CombatTarge
     near: CombatPoint,
     tick: number,
     aspect: number,
-    pullback: number,
+    rig?: RaidCameraRig,
   ): CombatPoint | undefined | null;
 }
 
@@ -350,35 +351,29 @@ export class CombatMatch {
     const other = typeof target === 'number' ? this.#runners[target] : undefined;
     return other && other.team !== r.team && !other.respawn ? other : undefined;
   }
-  protected visibleTarget(r: Combatant, target: DamageTarget, pullback = 0) {
+  protected visibleTarget(r: Combatant, target: DamageTarget, rig?: RaidCameraRig) {
     const point = this.position(r, target);
     if (!point) return;
-    if (target === this.#objective?.id) return this.#visibleObjective(r, point, pullback);
+    if (target === this.#objective?.id) return this.#visibleObjective(r, point, rig);
     if ('heroView' in point && (point.heroView.concealedUntil ?? 0) > this.tick) return;
     const height = 'jumping' in point ? 1 + raidRunnerHeight(point) : 1;
-    if (this.#inSight(r, point, height, pullback)) return point;
+    if (this.#inSight(r, point, height, rig)) return point;
   }
-  #visibleObjective(r: Combatant, near: CombatPoint, pullback = 0) {
+  #visibleObjective(r: Combatant, near: CombatPoint, rig?: RaidCameraRig) {
     return (
       this.#objective!.visiblePoint(
         r,
         near,
         this.tick,
         r.slot === 0 ? this.playerAspect : standardAspect,
-        pullback,
+        rig,
       ) ?? undefined
     );
   }
-  #inSight(r: Combatant, point: CombatPoint, height: number, pullback: number) {
+  #inSight(r: Combatant, point: CombatPoint, height: number, rig?: RaidCameraRig) {
     if (this.#terrain) return true;
     // Bots see their own chase view, independently of the local player's device.
-    return inRaidSight(
-      r,
-      point,
-      height,
-      r.slot === 0 ? this.playerAspect : standardAspect,
-      pullback,
-    );
+    return inRaidSight(r, point, height, r.slot === 0 ? this.playerAspect : standardAspect, rig);
   }
   canAimGround(slot: number, point: CombatPoint, skill: Skill = 2) {
     const r = this.#active(slot);
@@ -398,7 +393,7 @@ export class CombatMatch {
       recipient.team === caster.team &&
       distance(caster, recipient) <= range &&
       (slot === ally ||
-        this.#inSight(caster, recipient, 1 + raidRunnerHeight(recipient), raidAimPullback('ward')))
+        this.#inSight(caster, recipient, 1 + raidRunnerHeight(recipient), raidCameraRig('ward')))
     );
   }
   canShield(slot: number, ally: number) {
@@ -514,10 +509,10 @@ export class CombatMatch {
         if (typeof id === 'number') return this.#runners[id] ?? null;
         if (id !== this.#objective?.id) return null;
         const nearest = this.#objective.aimPoint(from, this.tick);
-        return this.#visibleObjective(r, nearest, raidAimPullback('target')) ?? nearest;
+        return this.#visibleObjective(r, nearest, raidCameraRig('target')) ?? nearest;
       },
       canTarget: (id) =>
-        !!this.#active(r.slot) && !!this.visibleTarget(r, id, raidAimPullback('target')),
+        !!this.#active(r.slot) && !!this.visibleTarget(r, id, raidCameraRig('target')),
       canShield: (id, range) => this.#wardInRange(r.slot, id, range),
       alliesInArea: (p, radius) =>
         this.#runners.filter((ally) => this.#inHealingArea(r, ally, p, radius)).length,

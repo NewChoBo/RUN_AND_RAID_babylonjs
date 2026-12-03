@@ -5,8 +5,9 @@ import {
   inRaidSight,
   RAID_CAMERA,
   raidCameraPose,
-  raidAimPullback,
+  raidCameraRig,
 } from '../../src/game/raid/movement/raid-sight.ts';
+import { raidRunnerGroundRing } from '#presentation/raid/raid-runner-presentation.ts';
 
 test('the chase eye and look point keep their offsets when the runner changes lane or pace', () => {
   const origin = raidCameraPose({ x: 0, z: 0 });
@@ -31,33 +32,37 @@ test('the runner ground ring projects at about 70% for direction and placement a
   const camera = new FreeCamera('runner view', Vector3.Zero(), scene);
   camera.fov = RAID_CAMERA.fov;
   const viewport = new Viewport(0, 0, 844, 390);
-  function ringWidth(kind) {
-    const { eye, look } = raidCameraPose({ x: 0, z: 0 }, raidAimPullback(kind));
+  function projectRing(kind) {
+    const { eye, look } = raidCameraPose({ x: 0, z: 0 }, raidCameraRig(kind));
     camera.position.set(eye.x, eye.y, eye.z);
     camera.setTarget(new Vector3(look.x, look.y, look.z));
     const transform = camera.getViewMatrix(true).multiply(camera.getProjectionMatrix(true));
-    const edge = (x) =>
-      Vector3.Project(new Vector3(x, 0, 0), Matrix.IdentityReadOnly, transform, viewport).x;
-    return edge(0.5) - edge(-0.5);
+    const project = (x, z) =>
+      Vector3.Project(new Vector3(x, 0, z), Matrix.IdentityReadOnly, transform, viewport);
+    const radius = raidRunnerGroundRing.outerDiameter / 2;
+    return {
+      width: (project(radius, 0).x - project(-radius, 0).x) / viewport.height,
+      foot: project(0, 0).y / viewport.height,
+      horizon: project(0, 1e5).y / viewport.height,
+    };
   }
-  const running = ringWidth();
-  // The neutral footage places the foot ring near 72% of the screen height.
-  const transform = camera.getTransformationMatrix();
-  const foot = Vector3.Project(Vector3.Zero(), Matrix.IdentityReadOnly, transform, viewport);
-  const horizon = Vector3.Project(
-    new Vector3(0, 0, 1e5),
-    Matrix.IdentityReadOnly,
-    transform,
-    viewport,
-  );
-  assert.ok(Math.abs(foot.y / viewport.height - 0.72) < 0.015);
-  assert.ok(Math.abs(horizon.y / viewport.height - 0.31) < 0.015);
-  assert.ok(Math.abs((running * 0.9375) / viewport.height - 0.104) < 0.005);
-  assert.equal(ringWidth('pulse'), running);
-  for (const kind of ['direction', 'leap', 'field'])
-    assert.ok(Math.abs(ringWidth(kind) / running - 0.7) < 0.04);
-  for (const kind of ['target', 'ward'])
-    assert.ok(Math.abs(ringWidth(kind) / running - 0.5) < 0.04);
+  const running = projectRing();
+  assert.ok(Math.abs(running.foot - 0.75) < 0.015);
+  assert.ok(Math.abs(running.horizon - 0.31) < 0.015);
+  assert.ok(Math.abs(running.width - 0.1) < 0.005);
+  assert.deepEqual(projectRing('pulse'), running);
+  for (const kind of ['direction', 'leap', 'field']) {
+    const frame = projectRing(kind);
+    assert.ok(Math.abs(frame.width / running.width - 0.7) < 0.04);
+    assert.ok(Math.abs(frame.foot - 0.565) < 0.015);
+    assert.ok(Math.abs(frame.horizon - 0.22) < 0.015);
+  }
+  for (const kind of ['target', 'ward']) {
+    const frame = projectRing(kind);
+    assert.ok(Math.abs(frame.width / running.width - 0.52) < 0.04);
+    assert.ok(Math.abs(frame.foot - 0.565) < 0.015);
+    assert.ok(Math.abs(frame.horizon - running.horizon) < 0.002);
+  }
 });
 
 test('skill visibility follows the rendered chase camera at different viewport sizes', (t) => {
@@ -73,8 +78,8 @@ test('skill visibility follows the rendered chase camera at different viewport s
       { x: -5, z: -6 },
       { x: 4, z: 8 },
     ]) {
-      for (const pullback of [0, raidAimPullback('direction'), raidAimPullback('target')]) {
-        const { eye, look } = raidCameraPose(runner, pullback);
+      for (const rig of [raidCameraRig(), raidCameraRig('direction'), raidCameraRig('target')]) {
+        const { eye, look } = raidCameraPose(runner, rig);
         camera.position.set(eye.x, eye.y, eye.z);
         camera.setTarget(new Vector3(look.x, look.y, look.z));
         const planes = Frustum.GetPlanes(
@@ -86,7 +91,7 @@ test('skill visibility follows the rendered chase camera at different viewport s
               const point = new Vector3(x, y, z);
               const onScreen = planes.every((plane) => plane.dotCoordinate(point) >= 0);
               assert.equal(
-                inRaidSight(runner, point, y, engine.getAspectRatio(camera), pullback),
+                inRaidSight(runner, point, y, engine.getAspectRatio(camera), rig),
                 onScreen,
               );
             }

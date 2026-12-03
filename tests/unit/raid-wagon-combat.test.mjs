@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { HEROES, RaidMatch, raidRoadTravel } from '../../src/game/raid/raid-match.ts';
-import { distance } from '../../src/game/raid/raid-rules.ts';
+import { distance, RAID_HZ } from '../../src/game/raid/raid-rules.ts';
 import { inRaidSight } from '../../src/game/raid/movement/raid-sight.ts';
 import { WAGON_BODY, wagonCenter, wagonContact } from '../../src/game/raid/arena/wagon.ts';
 
@@ -53,7 +53,7 @@ test('a ground cast can clip the body, while a just-clear circle misses it', () 
 });
 
 test('a sliver of wagon side on screen permits a basic only inside the visible arc and reach', () => {
-  let aspect = 4 / 3;
+  let aspect = 1.3;
   const match = practice('longshot', () => aspect);
   for (let i = 0; i < 180; i++) match.step();
   const caster = match.runners[0];
@@ -83,7 +83,8 @@ test('a projectile clips the right wheel of the shifted wagon and a parallel sho
   ]) {
     const match = practice('flare');
     const runner = match.runners[0];
-    while (match.tick < 1200 && (wagonCenter(match.tick).x < 1 || runner.stunned)) match.step();
+    // Sample the straight part of the wagon's right-hand leg for both shots.
+    while (match.tick < 6 * RAID_HZ) match.step();
     const center = wagonCenter(match.tick);
     assert.ok(center.x >= 1);
     Object.assign(runner, { x: center.x + WAGON_BODY.halfWidth + offset, z: 7 });

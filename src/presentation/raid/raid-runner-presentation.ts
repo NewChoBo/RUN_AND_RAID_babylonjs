@@ -17,6 +17,12 @@ import {
 import { healthMeter } from '../combat/health-display.ts';
 import { raidGaitCycle } from './raid-gait.ts';
 
+export const raidRunnerGroundRing = {
+  outerDiameter: 0.9375,
+  bandWidth: 0.0525,
+  height: 0.055,
+} as const;
+
 export function raidRunnerBody(
   runner: RaidRunner,
   point: RaidPoint,

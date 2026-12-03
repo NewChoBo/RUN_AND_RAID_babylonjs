@@ -99,11 +99,19 @@ test('an orb still in flight after knockout loses Sacrifice and the passive retu
   assert.equal(caster.respawn, 0);
   Object.assign(caster, { x: 0, z: 0, brake: 0.4, appliedBrake: 0.4 });
   target.x = 3;
-  const beforePulse = target.hp;
+  const pulseStart = match.tick;
   assert.ok(match.cast(0, 2));
   advance(match, RAID_HZ / 2);
   assert.equal(
-    beforePulse - target.hp,
+    -match.healthChanges
+      .filter(
+        (hit) =>
+          hit.tick > pulseStart &&
+          hit.from === caster.slot &&
+          hit.target === target.slot &&
+          hit.skill === 2,
+      )
+      .reduce((total, hit) => total + hit.amount, 0),
     raidChampionDamage(target.hero, 'magic', 1.2 * HEROES.abyss.power * 1.25),
   );
 });

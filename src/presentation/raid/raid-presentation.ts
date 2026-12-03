@@ -1,6 +1,6 @@
 import { wagonCenter, wagonContact } from '#game/raid/arena/wagon.ts';
 import { raidAimFacing } from '#game/raid/movement/raid-facing.ts';
-import { raidAimPullback, raidCameraPose } from '#game/raid/movement/raid-sight.ts';
+import { raidCameraRig, raidCameraPose } from '#game/raid/movement/raid-sight.ts';
 import { raidGroundPointAfter, raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import {
   raidHasWagon,
@@ -91,7 +91,8 @@ export function createRaidPresentation(
   let match: RaidView | undefined;
   let ending: { final: RaidView; sample: ReturnType<typeof createRaidEndingView> } | undefined;
   let aim: RaidAim | null = null;
-  let pullback = 0;
+  const chaseRig = raidCameraRig();
+  let rig = chaseRig;
   function showAim(next: RaidAim | null) {
     aim = next;
     drawAim(next);
@@ -110,18 +111,20 @@ export function createRaidPresentation(
     const final = ending?.final ?? source;
     if (match !== final) {
       match = final;
-      pullback = 0;
+      rig = chaseRig;
     }
     const frame = raidRenderFrame(source, final, slot, subtick, endingTicks, immediateJumpSlot);
     const reducedMotion = prefersReducedMotion();
     if (!final.result) {
-      const goal = frame.player.respawn ? 0 : raidAimPullback(aim?.kind);
-      pullback =
-        reducedMotion || Math.abs(goal - pullback) < 0.01
-          ? goal
-          : goal + (pullback - goal) * Math.exp(-dt / 0.1);
+      const goal = frame.player.respawn ? chaseRig : raidCameraRig(aim?.kind);
+      const remaining = reducedMotion ? 0 : Math.exp(-dt / 0.1);
+      rig = {
+        height: goal.height + (rig.height - goal.height) * remaining,
+        distance: goal.distance + (rig.distance - goal.distance) * remaining,
+        pitch: goal.pitch + (rig.pitch - goal.pitch) * remaining,
+      };
     }
-    const pose = raidCameraPose(frame.focus, pullback);
+    const pose = raidCameraPose(frame.focus, rig);
     const lift =
       cameraShake && !reducedMotion && !aim && waitingSeconds === undefined && !final.result
         ? raidImpactCameraLift(frame.view.healthChanges, frame.frameTick, slot)
@@ -140,7 +143,7 @@ export function createRaidPresentation(
         eye: { ...pose.eye, y: pose.eye.y + lift },
         look: { ...pose.look, y: pose.look.y + lift },
       },
-      fogOffset: pullback + Math.max(0, frame.wagon.z - frame.focus.z - 36),
+      fogOffset: rig.distance - chaseRig.distance + Math.max(0, frame.wagon.z - frame.focus.z - 36),
     });
   }
   return {

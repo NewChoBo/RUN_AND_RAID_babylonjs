@@ -2,7 +2,6 @@ import { combatHealthBarSize, createCombatHealthBar } from '../../actors/combat-
 import { createHeroAttachments } from '../../actors/hero-attachments.ts';
 import { createSwordAfterimage } from '../../effects/sword-afterimage.ts';
 import { heroKit } from '#game/raid/heroes/hero-id.ts';
-import { RAID_TEAM_RING_DIAMETER } from './hero-appearance.ts';
 import {
   HERO_MODEL_SCALE,
   HERO_RIG_SCALE,
@@ -18,6 +17,7 @@ import type { ModelMotion } from '../../actors/model-motion.ts';
 import {
   createRaidRunnerMotion,
   raidRunnerBody,
+  raidRunnerGroundRing,
 } from '#presentation/raid/raid-runner-presentation.ts';
 import { createRaidJetFuel } from './raid-jet-fuel.ts';
 import { combatDecoyStyle } from '#presentation/combat/decoy.ts';
@@ -159,10 +159,13 @@ export function createRaidActor(
   }
   const ring = MeshBuilder.CreateTorus(
     hero + ' team marking',
-    { diameter: RAID_TEAM_RING_DIAMETER, thickness: 0.07, tessellation: 28 },
+    {
+      diameter: raidRunnerGroundRing.outerDiameter - raidRunnerGroundRing.bandWidth,
+      thickness: raidRunnerGroundRing.bandWidth,
+      tessellation: 28,
+    },
     scene,
   );
-  ring.scaling.setAll(HERO_BODY_SCALE);
   const attachments = createHeroAttachments(scene, hero, root);
   const shadow = createContactShadow(
     scene,
@@ -231,7 +234,7 @@ export function createRaidActor(
     jetFuel?.draw(vitals.hp > 0 ? r.jetFuel : undefined);
     protection.draw(vitals, corpseSeconds === undefined);
     root.position.set(x, y, z);
-    ring.position.set(x, 0.055, z);
+    ring.position.set(x, raidRunnerGroundRing.height, z);
     const now = tick + subtick;
     attachments?.draw(r, now, { x, z }, ring.isEnabled());
     shadow.draw(x, 0.032, z, true);
