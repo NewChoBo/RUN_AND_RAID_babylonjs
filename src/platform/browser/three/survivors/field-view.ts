@@ -37,12 +37,7 @@ import {
   survivalCameraFov,
   survivalCameraOffset,
 } from '#presentation/survivors/survival-camera.ts';
-import {
-  CombatHeading,
-  CombatMotion,
-  combatPoseFacing,
-  selectMotionPlayback,
-} from '#presentation/actors/combat-motion.ts';
+import { createSurvivalPlayerPresentation } from '#presentation/survivors/survival-player-presentation.ts';
 import { loadActorModel } from '../actors/actor-model.ts';
 import {
   createGameViewport,
@@ -149,8 +144,12 @@ export async function createSurvivalView(
       head: model?.height ?? 1.925,
     };
   });
-  const heroMotion = new CombatMotion(practice.hero);
-  const heading = new CombatHeading();
+  const playerPresentation = createSurvivalPlayerPresentation(
+    practice.hero,
+    practice.playerSlot,
+    heroModel.motion,
+    (slot, target) => practice.actionTargetPoint(slot, target),
+  );
   const drawAim = createAimGuide(scene, signal);
   const drawEffects = createCombatEffects(
     scene,
@@ -193,7 +192,7 @@ export async function createSurvivalView(
     draw(position, delta, playerHeight, seconds, _dt, subtick) {
       if (!resize(camera)) return;
       const view = practice.combatView;
-      const { tick, runners, actions } = view;
+      const { tick, runners } = view;
       tell.visible = false;
       const positions = runners.map((runner) =>
         runner.slot === practice.playerSlot
@@ -223,24 +222,19 @@ export async function createSurvivalView(
             : targetMaterials[1]!;
         if (player) {
           const { motion } = heroModel;
-          const frame = heroMotion.resolve(motion, runner, actions, { tick, subtick });
-          const actionFacing = combatPoseFacing(
-            runner,
-            frame,
+          const { yaw, playback, run } = playerPresentation({
+            view,
             position,
-            (target) => practice.actionTargetPoint(slot, target),
-            practice.action,
-          );
-          const front = heading.update(runner, tick, runner.yaw, actionFacing);
-          root.rotation.y = threeYaw(
-            actionFacing ?? (frame.groundedStun ? undefined : aimYaw) ?? front,
-          );
-          const moving = Math.hypot(delta.x, delta.z) * runner.tickRate >= 0.05;
-          const running = moving && !frame.groundedStun && playerHeight === 0;
-          const run = heroMotion.stanceClip(motion, runner, 'run', 'run');
+            delta,
+            height: playerHeight,
+            seconds,
+            subtick,
+            aimYaw,
+            action: practice.action,
+          });
+          root.rotation.y = threeYaw(yaw);
           const idle = motion.has('idle') ? 'idle' : run;
-          const take = selectMotionPlayback(frame, running ? { clip: run, seconds } : undefined);
-          if (take) heroModel.play(take);
+          if (playback) heroModel.play(playback);
           else heroModel.sample(idle, motion.has('idle') ? seconds : 0, true);
         } else if (slot === 1 && enemyModel) {
           const pose = slimeMotion(enemyModel.motion, view, runner, subtick);

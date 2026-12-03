@@ -1,0 +1,50 @@
+import type { CombatView } from '#game/combat/combat-match.ts';
+import type { CombatAction, CombatTarget } from '#game/combat/combat-state.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
+import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
+import {
+  CombatHeading,
+  CombatMotion,
+  combatPoseFacing,
+  selectMotionPlayback,
+  type MotionClips,
+} from '../actors/combat-motion.ts';
+
+interface PlayerFrame {
+  view: CombatView;
+  position: SurvivalPosition;
+  delta: SurvivalPosition;
+  height: number;
+  seconds: number;
+  subtick: number;
+  aimYaw?: number;
+  action?: CombatAction;
+}
+
+export function createSurvivalPlayerPresentation(
+  hero: HeroId,
+  slot: number,
+  motion: MotionClips,
+  targetPoint: (slot: number, target: CombatTarget) => SurvivalPosition | undefined,
+) {
+  const combat = new CombatMotion(hero);
+  const heading = new CombatHeading();
+  return ({ view, position, delta, height, seconds, subtick, aimYaw, action }: PlayerFrame) => {
+    const { tick, actions, runners } = view;
+    const runner = runners[slot]!;
+    const frame = combat.resolve(motion, runner, actions, { tick, subtick });
+    const actionFacing = combatPoseFacing(
+      runner,
+      frame,
+      position,
+      (target) => targetPoint(slot, target),
+      action,
+    );
+    const front = heading.update(runner, tick, runner.yaw, actionFacing);
+    const yaw = actionFacing ?? (frame.groundedStun ? undefined : aimYaw) ?? front;
+    const run = combat.stanceClip(motion, runner, 'run', 'run');
+    const moving = Math.hypot(delta.x, delta.z) * runner.tickRate >= 0.05;
+    const gait = moving && !frame.groundedStun && height === 0 ? { clip: run, seconds } : undefined;
+    return { yaw, run, playback: selectMotionPlayback(frame, gait), swing: frame.swing };
+  };
+}

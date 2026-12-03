@@ -7,13 +7,7 @@ import {
 } from '@babylonjs/core';
 import { characterAnimationId } from '#content/characters/catalogs/character-assets.ts';
 import { heroLegNode } from '#presentation/actors/hero-rig.ts';
-import {
-  GaitPlayback,
-  selectMotionPlayback,
-  type MotionFrame,
-  type MotionGait,
-  type MotionPlayback,
-} from '#presentation/actors/combat-motion.ts';
+import { GaitPlayback, type MotionPlayback } from '#presentation/actors/combat-motion.ts';
 
 type Track = { key: string } & (
   | {
@@ -191,16 +185,4 @@ export class ModelMotion {
       }
     }
   }
-}
-
-/** The airborne jump starts its own clip on the tick of the accepted jump. */
-export function sampleCombatPose(
-  motion: ModelMotion,
-  frame: MotionFrame,
-  dt: number,
-  gait?: MotionGait,
-) {
-  const playback = selectMotionPlayback(frame, gait);
-  if (playback) motion.play(playback, dt);
-  return Boolean(playback);
 }

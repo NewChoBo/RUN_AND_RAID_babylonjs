@@ -28,12 +28,8 @@ import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createAimGuide } from '../aim/aim-guide.ts';
 import { pickGroundAim } from '../aim/ground-aim.ts';
 import { nearestTarget, type AimTargetBody } from '../aim/target-pick.ts';
-import { ModelMotion, sampleCombatPose } from '../actors/model-motion.ts';
-import {
-  CombatHeading,
-  CombatMotion,
-  combatPoseFacing,
-} from '#presentation/actors/combat-motion.ts';
+import { ModelMotion } from '../actors/model-motion.ts';
+import { createSurvivalPlayerPresentation } from '#presentation/survivors/survival-player-presentation.ts';
 import { createHeroAttachments } from '../actors/hero-attachments.ts';
 import { createSwordAfterimage } from '../effects/sword-afterimage.ts';
 import { createCombatProtection } from '../effects/barrier.ts';
@@ -170,8 +166,12 @@ export async function createSurvivalView(
       source.clips ?? model.animationGroups.map((group) => group.name),
       source.loop,
     );
-    const combatMotion = new CombatMotion(hero);
-    const heading = new CombatHeading();
+    const playerPresentation = createSurvivalPlayerPresentation(
+      hero,
+      practice.playerSlot,
+      motion,
+      (slot, target) => practice.actionTargetPoint(slot, target),
+    );
     const bladeTrail = createSwordAfterimage(hero, model.meshes);
     const attachments = createHeroAttachments(scene, hero, actor);
     const protection = createCombatProtection(scene, hero);
@@ -251,30 +251,22 @@ export async function createSurvivalView(
       const vitals = healthMeter(runner, tick);
       protection.draw(vitals);
       healthBar.draw(vitals, true);
-      const frame = combatMotion.resolve(motion, runner, combatView.actions, {
-        tick,
-        subtick,
-      });
-      const actionFacing = combatPoseFacing(
-        runner,
-        frame,
+      const { yaw, playback, swing } = playerPresentation({
+        view: combatView,
         position,
-        (target) => practice.actionTargetPoint(runner.slot, target),
-        practice.action,
-      );
-      const front = heading.update(runner, tick, runner.yaw, actionFacing);
-      const aimFacing = frame.groundedStun ? undefined : skillAimYaw;
-      rig.rotation.y = actionFacing ?? aimFacing ?? front;
-      const run = combatMotion.stanceClip(motion, runner, 'run', 'run');
-      const moving = Math.hypot(delta.x, delta.z) * runner.tickRate >= 0.05;
-      const gait =
-        moving && !frame.groundedStun && height === 0 ? { clip: run, seconds } : undefined;
-      if (!sampleCombatPose(motion, frame, dt, gait)) {
-        if (motion.has('idle')) motion.loop('idle', seconds, dt);
-        else motion.idle(seconds);
-      }
+        delta,
+        height,
+        seconds,
+        subtick,
+        aimYaw: skillAimYaw,
+        action: practice.action,
+      });
+      rig.rotation.y = yaw;
+      if (playback) motion.play(playback, dt);
+      else if (motion.has('idle')) motion.loop('idle', seconds, dt);
+      else motion.idle(seconds);
       bladeTrail?.draw(
-        frame.swing,
+        swing,
         tick + subtick,
         actor.position,
         (runner.heroView.empoweredUntil ?? 0) > tick,

@@ -12,10 +12,7 @@ import {
   Vector3,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
-import {
-  ModelMotion,
-  sampleCombatPose,
-} from '../../src/platform/browser/babylon/actors/model-motion.ts';
+import { ModelMotion } from '../../src/platform/browser/babylon/actors/model-motion.ts';
 import {
   CombatActionPlayback,
   combatTakeSeconds,
@@ -25,6 +22,7 @@ import {
   CombatMotion,
   combatPoseFacing,
   airJumpTime,
+  selectMotionPlayback,
 } from '#presentation/actors/combat-motion.ts';
 import { raidGaitCycle, raidGaitMovement } from '#presentation/raid/raid-gait.ts';
 import { RaidMatch, RAID_HZ, raidRespawnTicks } from '../../src/game/raid/raid-match.ts';
@@ -87,7 +85,7 @@ test('Hammer and Longshot plant their feet at rest and maintain stride while att
     });
     const standingArms = [];
     for (const seconds of [0.06, 0.24, 0.45, 0.62]) {
-      sampleCombatPose(standing, pose(seconds), 0.1);
+      standing.play(selectMotionPlayback(pose(seconds)), 0.1);
       for (const [i, foot] of footPositions().entries())
         assert.ok(Vector3.Distance(foot, planted[i]) < 1e-5, `${hero} ${seconds} foot ${i}`);
       standingArms.push(arm.rotationQuaternion.clone());
@@ -97,14 +95,14 @@ test('Hammer and Longshot plant their feet at rest and maintain stride while att
     const running = makeMotion();
     const move = { clip: 'run' };
     for (const seconds of [0, 0.05, 0.1, 0.15])
-      sampleCombatPose(running, { groundedStun: false }, 0.016, { ...move, seconds });
+      running.play(selectMotionPlayback({ groundedStun: false }, { ...move, seconds }), 0.016);
     const continuousLeg = leg.rotationQuaternion.clone();
     const continuousPelvis = pelvis.position.clone();
     const combatRun = makeMotion();
-    sampleCombatPose(combatRun, { groundedStun: false }, 0.016, { ...move, seconds: 0 });
-    sampleCombatPose(combatRun, pose(0.35), 0.016, { ...move, seconds: 0.05 });
+    combatRun.play(selectMotionPlayback({ groundedStun: false }, { ...move, seconds: 0 }), 0.016);
+    combatRun.play(selectMotionPlayback(pose(0.35), { ...move, seconds: 0.05 }), 0.016);
     for (const seconds of [0.1, 0.15])
-      sampleCombatPose(combatRun, { groundedStun: false }, 0.016, { ...move, seconds });
+      combatRun.play(selectMotionPlayback({ groundedStun: false }, { ...move, seconds }), 0.016);
     assert.ok(close(leg.rotationQuaternion, continuousLeg), `${hero} stride phase after an attack`);
     assert.ok(Vector3.Distance(pelvis.position, continuousPelvis) < 1e-6);
     asset.dispose();
@@ -209,19 +207,19 @@ test('Wanderer boot tips stay bound to the foot and a slash can overlay continui
   const swing = weapon.rotationQuaternion.clone();
   const frame = { pose: { clip: 'pulse', seconds: motion.duration('pulse') * 0.25 }, stride: true };
   const gait = { clip: 'run', cycleSeconds: 0.8 };
-  sampleCombatPose(motion, frame, 1 / 30, { ...gait, seconds: 0.18 });
+  motion.play(selectMotionPlayback(frame, { ...gait, seconds: 0.18 }), 1 / 30);
   const stride = shin.rotationQuaternion.clone();
-  sampleCombatPose(motion, frame, 1 / 30, { ...gait, seconds: 0.28 });
+  motion.play(selectMotionPlayback(frame, { ...gait, seconds: 0.28 }), 1 / 30);
   assert.ok(Math.abs(weapon.rotationQuaternion.dot(swing)) > 1 - 1e-6);
   assert.ok(!shin.rotationQuaternion.equals(stride));
   const groundedAttackLeg = shin.rotationQuaternion.clone();
-  sampleCombatPose(motion, frame, 1 / 30);
+  motion.play(selectMotionPlayback(frame), 1 / 30);
   assert.ok(!shin.rotationQuaternion.equals(groundedAttackLeg));
   const plantedLeg = shin.rotationQuaternion.clone();
   motion.seek('pulse', 0.25, 0, false);
   const fullBodyLeg = shin.rotationQuaternion.clone();
   assert.ok(!shin.rotationQuaternion.equals(plantedLeg));
-  sampleCombatPose(motion, { pose: frame.pose }, 1 / 30, { ...gait, seconds: 0.38 });
+  motion.play(selectMotionPlayback({ pose: frame.pose }, { ...gait, seconds: 0.38 }), 1 / 30);
   assert.ok(Math.abs(shin.rotationQuaternion.dot(fullBodyLeg)) > 1 - 1e-6);
 });
 
