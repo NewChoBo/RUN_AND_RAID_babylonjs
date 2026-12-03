@@ -171,7 +171,9 @@
                   "three",
                   "three/*",
                   "**/platform/browser/babylon/**",
-                  "**/platform/browser/three/**"
+                  "**/platform/browser/three/**",
+                  "**/platform/browser/unity/**",
+                  "**/platform/browser/unreal/**"
                 ],
                 "message": "Access the game renderer through its interface in platform/browser/rendering."
               }

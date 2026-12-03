@@ -76,4 +76,4 @@ UE 5.9에서 빈 C++ 게임 프로젝트를 만들고 저장소의 `engines/unre
 
 `npm run dev`로 서버를 실행하고, 로비에서 **설정 → 그래픽 → 렌더러**를 연다. Babylon.js와 Three.js 중 저장한 선택은 다음 생존전 입장에 적용된다. 기본값은 Babylon.js다. 두 렌더러는 [SurvivalView](../../src/platform/browser/rendering/survival-view.ts)를 구현하며, 영웅·슬라임 GLB와 전투 모션 선택을 공유한다. 모델 로딩, 애니메이션 트랙 샘플링과 효과 표시는 각 렌더러가 맡는다.
 
-Unity와 Unreal은 설정에 비활성 항목으로 표시한다. 두 항목을 연결하려면 각 엔진의 웹 빌드에서 TS 번들과 엔진 연결부를 검증해야 한다. UE 5.9의 Wasm 툴체인은 Emscripten 6.0.10을 요구한다. 활성화 뒤 `RunUAT.bat Turnkey -command=VerifySdk -platform=Wasm`로 확인할 수 있다. [Unity 웹 배포 문서](https://docs.unity3d.com/es/current/Manual/webgl-deploying.html) · [UE 5.9 WebAssembly 패키징](https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project-for-webassembly)
+Unity Web 빌드가 있으면 해머·슬라임 생존전의 **설정 → 그래픽 → 렌더러**에서 Unity를 선택할 수 있다. Unreal 웹 어댑터는 아직 구현되지 않았다. UE 5.9의 Wasm 툴체인은 Emscripten 6.0.10을 요구한다. 설치 뒤 `RunUAT.bat Turnkey -command=VerifySdk -platform=Wasm`로 확인할 수 있다. [Unity 웹 빌드](../../engines/unity/README.md) · [UE 5.9 WebAssembly 패키징](https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project-for-webassembly)

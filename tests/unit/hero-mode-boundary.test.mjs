@@ -33,13 +33,30 @@ test('hero rules, character catalogs and shared actor presentation do not import
   }
 });
 
-test('only renderer adapters import their engine SDK', () => {
+test('engine contracts depend only on other engine contracts', () => {
+  const folder = new URL('../../src/engine-interface/', import.meta.url);
+  for (const file of readdirSync(folder, { recursive: true })) {
+    if (!file.endsWith('.ts')) continue;
+    const url = new URL(file.replaceAll('\\', '/'), folder);
+    for (const [, specifier] of readFileSync(url, 'utf8').matchAll(
+      /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g,
+    )) {
+      assert.ok(
+        specifier.startsWith('.') && new URL(specifier, url).pathname.startsWith(folder.pathname),
+        `${file} imports ${specifier} outside engine-interface`,
+      );
+    }
+  }
+});
+
+test('renderer modules are imported only by their own adapter and the browser renderer boundary', () => {
   const source = new URL('../../src/', import.meta.url);
+  const adapterPath = /(?:^|\/)platform\/browser\/(babylon|three|unity|unreal)\//;
   for (const file of readdirSync(source, { recursive: true })) {
     if (!/\.(?:[cm]?[jt]sx?|svelte)$/.test(file)) continue;
     const relative = file.replaceAll('\\', '/');
     const url = new URL(relative, source);
-    const adapter = relative.match(/^platform\/browser\/(babylon|three)\//)?.[1];
+    const adapter = relative.match(adapterPath)?.[1];
     for (const [, specifier] of readFileSync(url, 'utf8').matchAll(
       /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"]+)['"]/g,
     )) {
@@ -50,12 +67,9 @@ test('only renderer adapters import their engine SDK', () => {
           ? 'three'
           : undefined;
       if (sdk) assert.equal(adapter, sdk, `${relative} imports ${specifier}`);
-      if (!adapter && !relative.startsWith('platform/browser/rendering/'))
-        assert.doesNotMatch(
-          path,
-          /(?:^|\/)platform\/browser\/(?:babylon|three)\//,
-          `${relative} imports ${specifier}`,
-        );
+      const target = path.match(adapterPath)?.[1];
+      if (target && !relative.startsWith('platform/browser/rendering/'))
+        assert.equal(adapter, target, `${relative} imports ${specifier}`);
     }
   }
 });
