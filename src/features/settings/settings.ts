@@ -25,6 +25,8 @@ export interface SettingsSession {
   actions: readonly SettingsAction[];
   previewControls?: (key: keyof RaidHudSettings, value: number) => void;
   changeBattleRenderer?: (renderer: BattleRenderer) => Promise<void>;
+  /** Renderers the live session can switch to. Others stay listed but disabled. */
+  battleRenderers?: readonly BattleRenderer[];
 }
 
 export function openSettings(session?: SettingsSession) {

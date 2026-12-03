@@ -636,9 +636,9 @@ export const en = {
     graphicsQuality: 'Graphics quality',
     graphicsRenderer: 'Renderer',
     graphicsRendererNote:
-      'Applies when you next enter Raid or Survivors. Unity and Unreal are pending.',
+      'Applies when you next enter Raid or Survivors. Unity is available inside a Hammer Survivors session; Raid uses Babylon.js. Unreal is pending.',
     graphicsRendererLiveNote:
-      'Applies to the current Survivors session. Unity and Unreal are pending.',
+      'Applies to the current Survivors session. Unity is available for Hammer when its build is deployed. Unreal is pending.',
     graphicsRendererSwitching: 'Switching renderer…',
     graphicsRendererFailed: 'Could not switch renderer. The previous renderer is still active.',
     graphicsEffectStrength: 'Graphics effect strength',

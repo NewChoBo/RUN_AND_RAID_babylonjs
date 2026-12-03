@@ -8,25 +8,12 @@ import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPi
 import type { Camera } from '@babylonjs/core/Cameras/camera.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 import { graphicsStrengthScale, type GraphicsSettings } from '../../device/battle-settings.ts';
+import {
+  battleLightingLevels,
+  type BattleLightingProfile,
+} from '#presentation/rendering/battle-lighting-levels.ts';
 
-type RGB = readonly [number, number, number];
-
-export interface BattleLightingProfile {
-  contrast: number;
-  saturation: number;
-  fill: { direction?: RGB; color: RGB; ground: RGB; intensity: number };
-  sun: { direction: RGB; color: RGB; intensity: number };
-  enhanced: {
-    exposure: number;
-    contrast: number;
-    saturation: number;
-    fillIntensity: number;
-    sunIntensity: number;
-    rim: { direction: RGB; color: RGB; intensity: number };
-    vignette: { stretch: number; weight: number; color: readonly [number, number, number, number] };
-    bloom: { threshold: number; weight: number; kernel: number; scale: number };
-  };
-}
+export type { BattleLightingProfile };
 
 export function createBattleLighting(scene: Scene, camera: Camera, tuning: BattleLightingProfile) {
   const processing = scene.imageProcessingConfiguration;
@@ -56,25 +43,25 @@ export function createBattleLighting(scene: Scene, camera: Camera, tuning: Battl
   let pipeline: DefaultRenderingPipeline | undefined;
   function setEffects({ quality, strength }: GraphicsSettings) {
     const amount = graphicsStrengthScale[strength];
-    const blend = (base: number, enhanced: number) => base + (enhanced - base) * amount;
+    const levels = battleLightingLevels(tuning, amount);
     const postProcessing = amount > 0 && quality === 'high' && supportsHdr;
     if (!postProcessing && pipeline) {
       pipeline.dispose();
       pipeline = undefined;
       processing.applyByPostProcess = false;
     }
-    curves.globalSaturation = blend(tuning.saturation, tuning.enhanced.saturation);
-    processing.contrast = blend(tuning.contrast, tuning.enhanced.contrast);
-    processing.exposure = blend(1, tuning.enhanced.exposure);
+    curves.globalSaturation = levels.saturation;
+    processing.contrast = levels.contrast;
+    processing.exposure = levels.exposure;
     processing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
     processing.toneMappingEnabled = strength === 'medium' || strength === 'strong';
     processing.vignetteStretch = tuning.enhanced.vignette.stretch;
-    processing.vignetteWeight = tuning.enhanced.vignette.weight * amount;
+    processing.vignetteWeight = levels.vignetteWeight;
     processing.vignetteColor = new Color4(...tuning.enhanced.vignette.color);
     processing.vignetteEnabled = postProcessing;
-    fill.intensity = blend(tuning.fill.intensity, tuning.enhanced.fillIntensity);
-    sun.intensity = blend(tuning.sun.intensity, tuning.enhanced.sunIntensity);
-    rim.intensity = tuning.enhanced.rim.intensity * amount;
+    fill.intensity = levels.fillIntensity;
+    sun.intensity = levels.sunIntensity;
+    rim.intensity = levels.rimIntensity;
     rim.setEnabled(amount > 0 && quality !== 'low');
     if (postProcessing && !pipeline) {
       pipeline = new DefaultRenderingPipeline(
@@ -90,7 +77,7 @@ export function createBattleLighting(scene: Scene, camera: Camera, tuning: Battl
       pipeline.bloomEnabled = true;
       pipeline.prepare();
     }
-    if (pipeline) pipeline.bloomWeight = tuning.enhanced.bloom.weight * amount;
+    if (pipeline) pipeline.bloomWeight = levels.bloomWeight;
   }
   return { sun, setEffects };
 }

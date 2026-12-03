@@ -18,6 +18,7 @@ import { devicePreferences } from '../../platform/browser/device/preferences.ts'
 import { battleIconIndex, setSkillIcon } from '../combat/skill-icon.ts';
 import type { SurvivalView } from '../../platform/browser/rendering/survival-view.ts';
 import { createSurvivalRenderHost } from '../../platform/browser/rendering/survival-renderer.ts';
+import { survivalRenderers } from '../../platform/browser/rendering/battle-renderer.ts';
 import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
 import {
   battleRenderer,
@@ -562,17 +563,31 @@ function mountField(
       closeLabel: t('ui', 'close'),
       actions: [],
       changeBattleRenderer: switchRenderer,
+      battleRenderers: offered,
     });
   }
 
-  return switchRenderer(battleRenderer()).then(() => {
-    signal.throwIfAborted();
-    touch.pad.hidden = false;
-    actions.hidden = false;
-    return () => {
-      screen.inert = false;
-      screen.style.removeProperty('visibility');
-      renderHost.focus();
-    };
-  });
+  let offered: readonly BattleRenderer[] = ['babylon', 'three'];
+  return survivalRenderers(practice.hero, practice.encounter)
+    .then(async (renderers) => {
+      offered = renderers;
+      const preferred = battleRenderer();
+      if (!renderers.includes(preferred)) return switchRenderer('babylon');
+      // A missing or failing engine build keeps the session on the web default.
+      return switchRenderer(preferred).catch((error: unknown) => {
+        if (signal.aborted || preferred === 'babylon') throw error;
+        console.warn('Falling back to Babylon.js', error);
+        return switchRenderer('babylon');
+      });
+    })
+    .then(() => {
+      signal.throwIfAborted();
+      touch.pad.hidden = false;
+      actions.hidden = false;
+      return () => {
+        screen.inert = false;
+        screen.style.removeProperty('visibility');
+        renderHost.focus();
+      };
+    });
 }

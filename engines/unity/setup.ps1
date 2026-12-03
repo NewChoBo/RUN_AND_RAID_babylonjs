@@ -58,6 +58,13 @@ $modelsPath = Join-Path $projectPath 'Assets/Resources/PracticeModels'
 New-Item -Path $modelsPath -ItemType Directory -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $repoPath 'public/assets/raid/characters/hammer/models/hammer-default.glb') -Destination (Join-Path $modelsPath 'Hammer.glb')
 Copy-Item -LiteralPath (Join-Path $repoPath 'public/assets/survivors/enemies/green-blob.glb') -Destination (Join-Path $modelsPath 'Slime.glb')
+# Unity cannot import WebP. Decode the web ground texture once into a lossless PNG.
+$groundSource = Join-Path $repoPath 'public/assets/raid/arena/textures/rock_pitted_mossy_diff_1k.webp'
+$groundTarget = Join-Path $projectPath 'Assets/Resources/PracticeGround.png'
+if (!(Test-Path -LiteralPath $groundTarget) -or (Get-Item -LiteralPath $groundSource).LastWriteTimeUtc -gt (Get-Item -LiteralPath $groundTarget).LastWriteTimeUtc) {
+    uv run --no-project --python 3.13 --with pillow==11.1.0 python -c "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], optimize=True)" $groundSource $groundTarget
+    if ($LASTEXITCODE) { throw 'Ground texture conversion failed. Install uv: https://docs.astral.sh/uv/' }
+}
 
 Push-Location $repoPath
 try {
@@ -74,7 +81,10 @@ function Invoke-PracticeEditor([string] $method, [string] $logName, [string] $bu
     $unityArgs = @('-batchmode', '-nographics', '-quit', '-projectPath', ('"' + $projectPath + '"'),
         '-executeMethod', "RunAndRaid.UnityEditorHost.PracticeProject.$method", '-logFile', ('"' + $log + '"'))
     if ($buildTarget) { $unityArgs += @('-buildTarget', $buildTarget) }
-    $process = Start-Process -FilePath $Editor -ArgumentList $unityArgs -WindowStyle Hidden -Wait -PassThru
+    # -Wait would also wait for helper services Unity leaves running, such as its data service.
+    $process = Start-Process -FilePath $Editor -ArgumentList $unityArgs -WindowStyle Hidden -PassThru
+    $null = $process.Handle  # Keeps the exit code readable after the process ends.
+    $process.WaitForExit()
     if ($process.ExitCode) { throw "Unity exited with $($process.ExitCode). See $log" }
     Get-Content -LiteralPath $log | Select-String 'Raid Unity practice PASS|Build Finished|Build Result'
 }

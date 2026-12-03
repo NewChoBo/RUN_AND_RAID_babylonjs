@@ -2,7 +2,8 @@ export const graphicsLevels = ['low', 'medium', 'high'] as const;
 export type GraphicsLevel = (typeof graphicsLevels)[number];
 export const graphicsStrengths = ['off', 'weak', 'medium', 'strong'] as const;
 export type GraphicsStrength = (typeof graphicsStrengths)[number];
-export type BattleRenderer = 'babylon' | 'three';
+export const battleRenderers = ['babylon', 'three', 'unity'] as const;
+export type BattleRenderer = (typeof battleRenderers)[number];
 export const graphicsStrengthScale = { off: 0, weak: 0.3, medium: 0.65, strong: 1 } as const;
 export interface GraphicsSettings {
   quality: GraphicsLevel;
@@ -69,12 +70,14 @@ export const {
 const graphicsKey = 'run-and-raid.graphics';
 const strengthKey = 'run-and-raid.graphics.strength';
 const rendererKey = 'run-and-raid.graphics.survival-renderer';
-let renderer: BattleRenderer = read(rendererKey) === 'three' ? 'three' : 'babylon';
+let renderer: BattleRenderer =
+  battleRenderers.find((value) => value === read(rendererKey)) ?? 'babylon';
 export const battleRenderer = () => renderer;
 export function setBattleRenderer(next: unknown): BattleRenderer {
-  if (next === 'babylon' || next === 'three') {
-    renderer = next;
-    write(rendererKey, next);
+  const value = battleRenderers.find((candidate) => candidate === next);
+  if (value) {
+    renderer = value;
+    write(rendererKey, value);
   }
   return renderer;
 }

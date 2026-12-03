@@ -1,26 +1,12 @@
-import type { CombatView } from '#game/combat/combat-match.ts';
-import type {
-  CombatAction,
-  CombatAim,
-  CombatantView,
-  CombatTarget,
-  HealthChange,
-} from '#game/combat/combat-state.ts';
-import type { HeroId } from '#game/heroes/hero-id.ts';
+import type { CombatAim, HealthChange } from '#game/combat/combat-state.ts';
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
-import type { PracticeEncounter, PracticeSession } from '#game/survivors/practice-session.ts';
+import type { SurvivalSceneSource } from '#presentation/survivors/survival-scene-frame.ts';
 
 import type { ScreenPoint } from '#engine-interface/viewport.ts';
 import type { RenderRuntime } from '#engine-interface/render-runtime.ts';
 
-export interface SurvivalViewSource extends Pick<PracticeSession, 'playerSlot'> {
-  readonly hero: HeroId;
-  readonly encounter: PracticeEncounter;
-  readonly combatView: CombatView;
-  readonly action: CombatAction | undefined;
-  positionAfter(runner: CombatantView, ticks: number): SurvivalPosition;
-  actionTargetPoint(slot: number, target: CombatTarget): Readonly<SurvivalPosition> | undefined;
-}
+/** The running practice session every survival renderer reads. */
+export type SurvivalViewSource = SurvivalSceneSource;
 
 export type CreateSurvivalView = (
   canvas: HTMLCanvasElement,

@@ -34,6 +34,17 @@ namespace RunAndRaid.UnityEditorHost
                 if (!asset || !asset.GetComponentInChildren<Animation>())
                     throw new InvalidOperationException($"Model did not import with animations: {path}");
             }
+            // Babylon's PBR characters and Three's renderer both light in linear space.
+            if (PlayerSettings.colorSpace != ColorSpace.Linear) PlayerSettings.colorSpace = ColorSpace.Linear;
+            const string groundPath = "Assets/Resources/PracticeGround.png";
+            if (AssetImporter.GetAtPath(groundPath) is TextureImporter ground &&
+                (ground.anisoLevel != 8 || ground.wrapMode != TextureWrapMode.Repeat || !ground.sRGBTexture))
+            {
+                ground.anisoLevel = 8;
+                ground.wrapMode = TextureWrapMode.Repeat;
+                ground.sRGBTexture = true;
+                ground.SaveAndReimport();
+            }
             if (!File.Exists(ScenePath))
             {
                 Directory.CreateDirectory("Assets/Scenes");
@@ -49,7 +60,16 @@ namespace RunAndRaid.UnityEditorHost
 
         public static void Verify()
         {
-            using var session = new PracticeSessionHost(Resources.Load<TextAsset>("RaidPractice"));
+            PracticeContract.Clip[] Clips(string model)
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Resources/PracticeModels/{model}.glb");
+                var clips = new System.Collections.Generic.List<PracticeContract.Clip>();
+                foreach (AnimationState state in asset.GetComponentInChildren<Animation>())
+                    clips.Add(new PracticeContract.Clip { name = state.name, length = state.length });
+                return clips.ToArray();
+            }
+            var models = new PracticeContract.Models { hero = Clips("Hammer"), slime = Clips("Slime"), heroHeight = 3.4f };
+            using var session = new PracticeSessionHost(Resources.Load<TextAsset>("RaidPractice"), models);
             var wait = Stopwatch.StartNew();
             while (!session.PollReady())
             {
@@ -57,27 +77,34 @@ namespace RunAndRaid.UnityEditorHost
                     throw new TimeoutException("TS practice session did not start.");
             }
 
-            var initial = session.Read();
-            var frame = initial;
-            bool jumped = false, playerHit = false, enemyHit = false;
+            var initial = session.Frame(0, 0);
+            var start = initial.hud.tick;
+            bool jumped = false, playerHit = false, enemyHit = false, layered = false;
+            PracticeContract.Frame frame = initial;
             for (int n = 0; n < 150; n++)
             {
-                frame = session.Step(new PracticeSessionHost.InputFrame
+                var step = session.Step(new PracticeSessionHost.InputFrame
                 {
                     forward = n < 4 ? 1 : 0,
                     jump = n == 4,
                     skill = n == 65 ? "q" : "",
                 });
-                if (frame.tick != initial.tick + n + 1)
+                if (step.tick != start + n + 1)
                     throw new InvalidOperationException("Host did not advance one TypeScript tick.");
-                jumped |= frame.height > 0;
-                playerHit |= frame.playerTookHit;
-                enemyHit |= frame.enemyTookHit;
+                jumped |= step.height > 0;
+                playerHit |= step.player;
+                enemyHit |= step.enemy;
+                frame = session.Frame(0.5f, 1f / 60);
+                var hero = frame.actors[0];
+                if (string.IsNullOrEmpty(hero.body.clip)) throw new InvalidOperationException($"Hero has no clip at tick {step.tick}.");
+                layered |= !string.IsNullOrEmpty(hero.legs.clip);
             }
 
-            if (frame.runners[0].z <= initial.runners[0].z || !jumped || !playerHit || !enemyHit)
+            if (frame.hud.runners[0].z <= initial.hud.runners[0].z || !jumped || !playerHit || !enemyHit)
                 throw new InvalidOperationException($"Practice QA failed. jump={jumped}, playerHit={playerHit}, enemyHit={enemyHit}");
-            UnityEngine.Debug.Log($"Raid Unity practice PASS. rules={session.Rules.rulesVersion} tickRate={session.Rules.tickRate} ticks={frame.tick} movement, jump and both combat directions verified.");
+            UnityEngine.Debug.Log($"Raid Unity practice PASS. rules={session.Rules.rulesVersion} tickRate={session.Rules.tickRate} ticks={frame.hud.tick} " +
+                $"heroClips={models.hero.Length} slimeClips={models.slime.Length} layeredLegs={layered} colorSpace={PlayerSettings.colorSpace} " +
+                "movement, jump, shared frames and both combat directions verified.");
         }
 
         public static void BuildWindows()

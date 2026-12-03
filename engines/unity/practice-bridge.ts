@@ -1,20 +1,10 @@
 import { createHeroPractice } from '#game/survivors/hero-practice.ts';
 import type { PracticeInput } from '#game/survivors/practice-session.ts';
-import { SURVIVAL_FIELD_SIZE } from '#game/survivors/field-movement.ts';
-import { heroBodyScale, heroRigScale } from '#content/characters/catalogs/hero-scale.ts';
-import { survivalSlimeModel } from '#content/survivors/field-assets.ts';
 import {
-  survivalTerrain,
-  survivalTerrainProps,
-  terrainTint,
-} from '#content/survivors/field-terrain.ts';
-import { createSurvivalPlayerPresentation } from '#presentation/survivors/survival-player-presentation.ts';
-import { survivalSlimeFrame } from '#presentation/survivors/survival-actor-frame.ts';
-import {
-  survivalCameraLens,
-  survivalCameraPose,
-  survivalFieldDirection,
-} from '#presentation/survivors/survival-camera.ts';
+  createSurvivalEngineFrames,
+  survivalEngineStage,
+} from '#presentation/survivors/survival-engine-frame.ts';
+import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
 
 interface UnityInput {
   right: number;
@@ -33,7 +23,14 @@ interface Clip {
   length: number;
 }
 
-function motionClips(clips: Clip[]) {
+export interface UnityModels {
+  hero: Clip[];
+  slime: Clip[];
+  /** Model-space height before the shared hero scale. */
+  heroHeight: number;
+}
+
+export function motionClips(clips: readonly Clip[]) {
   const lengths = new Map(clips.map(({ name, length }) => [name, length]));
   return {
     has: (name: string) => lengths.has(name),
@@ -41,100 +38,70 @@ function motionClips(clips: Clip[]) {
   };
 }
 
-export async function open(models?: { hero: Clip[]; slime: Clip[]; heroHeight: number }) {
+/**
+ * Native Unity host: the TS session runs inside PuerTS. Unity steps it at the session tick
+ * rate and reads one shared engine frame per rendered frame, as the web host does.
+ */
+export async function open(models?: UnityModels) {
   const session = await createHeroPractice('hammer', 'slime');
-  const heroMotion = motionClips(models?.hero ?? []);
-  const slimeMotion = motionClips(models?.slime ?? []);
-  const playerPresentation = createSurvivalPlayerPresentation(
-    'hammer',
-    session.playerSlot,
-    heroMotion,
-    (slot, target) => session.actionTargetPoint(slot, target),
-  );
-  const { subdivisions } = survivalTerrain;
-  const terrain = Array.from({ length: (subdivisions + 1) ** 2 }, (_, index) =>
-    terrainTint(
-      ((index % (subdivisions + 1)) / subdivisions - 0.5) * SURVIVAL_FIELD_SIZE,
-      (Math.floor(index / (subdivisions + 1)) / subdivisions - 0.5) * SURVIVAL_FIELD_SIZE,
-    ),
-  );
+  const stage = survivalEngineStage();
+  const frames = createSurvivalEngineFrames(session, {
+    hero: motionClips(models?.hero ?? []),
+    heroHeight: models?.heroHeight ? models.heroHeight * stage.heroScale : 2.28,
+    slime: motionClips(models?.slime ?? []),
+  });
   let previous = session.position;
-  let delta = { x: 0, z: 0 };
+  let previousHeight = session.height;
+  let seconds = 0;
+  let hits = { player: false, enemy: false };
   const configuration = JSON.stringify({
+    ...stage,
     tickRate: session.tickRate,
     rulesVersion: session.rulesVersion,
-    fieldSize: SURVIVAL_FIELD_SIZE,
-    lens: survivalCameraLens,
-    heroScale: heroBodyScale * heroRigScale,
-    slimeScale: survivalSlimeModel.scale,
-    subdivisions,
-    terrain,
-    grassColor: survivalTerrain.grass,
-    pathColor: survivalTerrain.path,
-    stoneColor: survivalTerrain.stone,
-    scrubColor: survivalTerrain.edge,
-    props: [...survivalTerrainProps()],
   });
-  function read() {
+
+  function frame(subtick: number, dt: number) {
+    seconds += dt;
+    const position = session.position;
+    const delta = { x: position.x - previous.x, z: position.z - previous.z };
     const snapshot = session.readSnapshot();
-    const player = snapshot.runners[session.playerSlot]!;
-    const view = session.combatView;
-    const seconds = snapshot.tick / session.tickRate;
-    const { yaw, playback } = playerPresentation({
-      view,
-      position: player,
-      delta,
-      height: snapshot.height,
-      seconds,
-      subtick: 0,
-      action: session.action,
-    });
-    const gait = playback?.gait;
-    const heroPose =
-      playback?.pose ??
-      (gait
-        ? { clip: gait.clip, seconds: gait.seconds, loop: true }
-        : { clip: 'idle', seconds, loop: true });
-    const enemy = survivalSlimeFrame(
-      view,
-      view.runners[1]!,
-      slimeMotion,
-      snapshot.runners[1]!,
-      0,
-      false,
-    );
     return JSON.stringify({
-      tick: snapshot.tick,
-      height: snapshot.height,
-      facing: yaw,
-      heroPose,
-      slimePose: enemy.playback,
-      slimeYaw: enemy.yaw,
-      slimeHeight: enemy.position.y,
-      camera: survivalCameraPose(
-        player,
-        models?.heroHeight ? models.heroHeight * heroBodyScale * heroRigScale : 2.28,
-      ),
-      runners: snapshot.runners.map((runner, slot) => ({
-        ...runner,
-        maxHp: session.combatView.runners[slot]!.stats.hp,
-      })),
-      playerTookHit: snapshot.hits.some(({ target, amount }) => target === 0 && amount < 0),
-      enemyTookHit: snapshot.hits.some(({ target, amount }) => target === 1 && amount < 0),
+      ...frames({
+        position: { x: previous.x + delta.x * subtick, z: previous.z + delta.z * subtick },
+        delta,
+        height: previousHeight + (session.height - previousHeight) * subtick,
+        seconds,
+        subtick,
+        dt,
+        reducedMotion: false,
+      }),
+      hud: {
+        tick: snapshot.tick,
+        runners: snapshot.runners.map((runner, slot) => ({
+          ...runner,
+          maxHp: session.combatView.runners[slot]!.stats.hp,
+        })),
+        playerTookHit: hits.player,
+        enemyTookHit: hits.enemy,
+      },
     });
   }
 
   return {
     configuration,
-    read,
+    frame,
+    read: () => frame(0, 0),
     step(input: UnityInput) {
       const { x, z } = session.position;
-      const target = input.aimWorld ? { x: input.aimX, z: input.aimZ } : { x, z: z + 3 };
+      // Without a cursor on the field, send no aim, as the web field does.
+      const target = input.aimWorld ? { x: input.aimX, z: input.aimZ } : undefined;
       const skill = input.skill || undefined;
       const enemy = session.combatView.runners[1];
+      previous = session.position;
+      previousHeight = session.height;
       session.step({
         move: survivalFieldDirection(input.right, input.forward),
-        aim: { x: target.x - x, z: target.z - z },
+        aim: target && { x: target.x - x, z: target.z - z },
         target,
         jump: input.jump,
         auto: input.auto,
@@ -142,10 +109,12 @@ export async function open(models?: { hero: Clip[]; slime: Clip[]; heroHeight: n
         skill,
         skillTarget: skill === 'r' && enemy && enemy.hp > 0 ? enemy.slot : undefined,
       });
-      const next = session.position;
-      delta = { x: next.x - previous.x, z: next.z - previous.z };
-      previous = next;
-      return read();
+      const { hits: taken, tick, height } = session.readSnapshot();
+      hits = {
+        player: taken.some(({ target, amount }) => target === 0 && amount < 0),
+        enemy: taken.some(({ target, amount }) => target === 1 && amount < 0),
+      };
+      return JSON.stringify({ tick, height, ...hits });
     },
     releaseControls: () => session.releaseControls(),
   };

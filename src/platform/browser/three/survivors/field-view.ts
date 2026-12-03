@@ -13,18 +13,16 @@ import {
   Scene,
   SphereGeometry,
   TextureLoader,
-  Vector3,
 } from 'three';
 import { slime } from '#game/survivors/slime.ts';
-import { healthMeter } from '#presentation/combat/health-display.ts';
 import { createCombatHealthBar } from '../actors/health-bar.ts';
 import { addSurvivalTerrain } from './terrain.ts';
 import { createAimGuide } from '../combat/aim-guide.ts';
 import { createFxHomingSampler } from '#presentation/combat/effect-space.ts';
 import { createCombatEffects } from '../combat/effects.ts';
 import type { CombatAim } from '#game/combat/combat-state.ts';
+import type { Vec3 } from '#engine-interface/vec3.ts';
 import { combatAimFacing } from '#game/combat/combat-facing.ts';
-import { combatantHeight } from '#game/combat/combatant-height.ts';
 import {
   slimeHeadHeight,
   survivalGroundTexture,
@@ -32,14 +30,11 @@ import {
 } from '#content/survivors/field-assets.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
 import { groundPointAt, pickGroundAim } from '#presentation/combat/ground-aim.ts';
-import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
-import { createSurvivalPlayerPresentation } from '#presentation/survivors/survival-player-presentation.ts';
+import { survivalCameraLens } from '#presentation/survivors/survival-camera.ts';
+import { createSurvivalSceneFrames } from '#presentation/survivors/survival-scene-frame.ts';
+import { projectActorBox } from '#presentation/camera/perspective-viewport.ts';
 import { loadActorModel } from '../actors/actor-model.ts';
 import { createGameViewport, threeX, threeYaw } from '../game-coordinates.ts';
-import {
-  survivalSlimeFrame,
-  survivalTargetHit,
-} from '#presentation/survivors/survival-actor-frame.ts';
 import { createRenderRuntime } from '../rendering/renderer.ts';
 import { createSceneCamera } from '../rendering/scene-camera.ts';
 import type { SurvivalView, SurvivalViewSource } from '../../rendering/survival-view.ts';
@@ -133,12 +128,11 @@ export async function createSurvivalView(
       head: model?.height ?? 1.925,
     };
   });
-  const playerPresentation = createSurvivalPlayerPresentation(
-    practice.hero,
-    practice.playerSlot,
-    heroModel.motion,
-    (slot, target) => practice.actionTargetPoint(slot, target),
-  );
+  const sceneFrame = createSurvivalSceneFrames(practice, {
+    hero: heroModel.motion,
+    heroHeight: heroModel.height,
+    slime: enemyModel?.motion,
+  });
   const drawAim = createAimGuide(scene, signal);
   const drawEffects = createCombatEffects(
     scene,
@@ -158,8 +152,8 @@ export async function createSurvivalView(
   scene.add(tell);
   let aimYaw: number | undefined;
 
-  const { viewport, project, projectScenePoint } = createGameViewport(camera, canvas);
-  const corner = new Vector3();
+  const { viewport, project } = createGameViewport(camera, canvas);
+  const projectPoint = ({ x, y, z }: Vec3) => project(x, y, z);
 
   signal.addEventListener(
     'abort',
@@ -180,69 +174,35 @@ export async function createSurvivalView(
     draw(position, delta, playerHeight, seconds, _dt, subtick) {
       if (!resize(camera)) return;
       const view = practice.combatView;
-      const { tick, runners } = view;
-      tell.visible = false;
-      const positions = runners.map((runner) =>
-        runner.slot === practice.playerSlot
-          ? position
-          : runner.respawn
-            ? runner
-            : practice.positionAfter(runner, subtick),
-      );
-      for (const [slot, { root, bar, targetFace, shadow }] of actors.entries()) {
-        const runner = runners[slot]!;
-        const player = slot === practice.playerSlot;
-        const point = positions[slot]!;
-        const enemy =
-          !player && slot === 1 && enemyModel
-            ? survivalSlimeFrame(
-                view,
-                runner,
-                enemyModel.motion,
-                point,
-                subtick,
-                reducedMotion.matches,
-              )
-            : undefined;
-        root.visible = enemy ? !!enemy.playback : !runner.respawn;
-        root.position.set(
-          threeX(point.x),
-          player ? playerHeight : (enemy?.position.y ?? combatantHeight(runner, subtick)),
-          point.z,
-        );
-        shadow.visible = !runner.respawn;
-        shadow.position.set(threeX(point.x), 0.022, point.z);
-        bar?.draw(enemy?.vitals ?? healthMeter(runner, tick), player);
-        if (targetFace)
-          targetFace.material = targetMaterials[survivalTargetHit(view, slot) ? 'hit' : 'idle'];
-        if (player) {
-          const { motion } = heroModel;
-          const { yaw, playback, run } = playerPresentation({
-            view,
-            position,
-            delta,
-            height: playerHeight,
-            seconds,
-            subtick,
-            aimYaw,
-            action: practice.action,
-          });
-          root.rotation.y = threeYaw(yaw);
-          const idle = motion.has('idle') ? 'idle' : run;
-          if (playback) heroModel.play(playback);
-          else heroModel.sample(idle, motion.has('idle') ? seconds : 0, true);
-        } else if (enemy && enemyModel) {
-          const { yaw, playback, tellOpacity, position } = enemy;
-          if (yaw !== undefined) root.rotation.y = threeYaw(yaw);
-          if (playback) enemyModel.sample(playback.clip, playback.seconds, playback.loop);
-          tell.visible = tellOpacity !== undefined;
-          if (tellOpacity !== undefined) {
-            tell.position.set(threeX(position.x), 0.045, position.z);
-            tell.material.opacity = tellOpacity;
-          }
-        }
+      const frame = sceneFrame({
+        position,
+        delta,
+        height: playerHeight,
+        seconds,
+        subtick,
+        aimYaw,
+        reducedMotion: reducedMotion.matches,
+      });
+      tell.visible = !!frame.tell;
+      if (frame.tell) {
+        tell.position.set(threeX(frame.tell.position.x), 0.045, frame.tell.position.z);
+        tell.material.opacity = frame.tell.opacity;
       }
-      setPose(survivalCameraPose(position, heroModel.height));
+      const positions = frame.actors.map(({ position }) => position);
+      for (const [slot, { root, bar, targetFace, shadow }] of actors.entries()) {
+        const actor = frame.actors[slot]!;
+        const player = actor.kind === 'hero';
+        const model = player ? heroModel : actor.kind === 'slime' ? enemyModel : undefined;
+        root.visible = actor.visible;
+        root.position.set(threeX(actor.position.x), actor.position.y, actor.position.z);
+        if (actor.yaw !== undefined) root.rotation.y = threeYaw(actor.yaw);
+        shadow.visible = !view.runners[slot]!.respawn;
+        shadow.position.set(threeX(actor.position.x), 0.022, actor.position.z);
+        bar?.draw(actor.vitals, player);
+        if (targetFace) targetFace.material = targetMaterials[actor.hit ? 'hit' : 'idle'];
+        if (model && actor.playback) model.play(actor.playback);
+      }
+      setPose(frame.camera);
       drawEffects(
         view,
         subtick,
@@ -262,28 +222,14 @@ export async function createSurvivalView(
         if (!root.visible || practice.combatView.runners[slot]?.respawn) continue;
         const allowed = eligible(slot);
         if (!pick.accepts(allowed)) continue;
-        let left = Infinity,
-          right = -Infinity,
-          top = Infinity,
-          bottom = -Infinity,
-          nearestDepth = Infinity;
-        for (const y of [foot, head]) {
-          for (const x of [-halfWidth, halfWidth]) {
-            for (const z of [-halfDepth, halfDepth]) {
-              corner.set(x, y, z).applyQuaternion(root.quaternion).add(root.position);
-              const screen = projectScenePoint(corner.x, corner.y, corner.z);
-              if (Math.abs(screen.depth) > 1) continue;
-              const px = bounds.left + screen.x * bounds.width;
-              const py = bounds.top + screen.y * bounds.height;
-              left = Math.min(left, px);
-              right = Math.max(right, px);
-              top = Math.min(top, py);
-              bottom = Math.max(bottom, py);
-              nearestDepth = Math.min(nearestDepth, screen.depth);
-            }
-          }
-        }
-        pick.offer(slot, allowed, { left, right, top, bottom }, nearestDepth);
+        const position = { x: threeX(root.position.x), y: root.position.y, z: root.position.z };
+        const box = projectActorBox(projectPoint, bounds, position, threeYaw(root.rotation.y), {
+          foot,
+          head,
+          halfWidth,
+          halfDepth,
+        });
+        pick.offer(slot, allowed, box.bounds, box.depth);
       }
       return pick.result();
     },

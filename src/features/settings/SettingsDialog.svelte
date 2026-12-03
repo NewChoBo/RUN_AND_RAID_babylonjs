@@ -5,6 +5,7 @@
   import {
     setBattleRenderer,
     battleRenderer,
+    battleRenderers,
     type BattleRenderer,
   } from '../../platform/browser/device/battle-settings.ts';
   import UiButton from '../../ui/UiButton.svelte';
@@ -54,9 +55,14 @@
     }
   }
 
+  // Unity needs a mode adapter and its engine build, so only a live session that offers it enables it.
+  function rendererAllowed(value: BattleRenderer) {
+    return value !== 'unity' || !!session?.battleRenderers?.includes(value);
+  }
+
   async function changeRenderer(next: string) {
-    if ((next !== 'babylon' && next !== 'three') || rendererPending) return;
-    const selected: BattleRenderer = next;
+    const selected = battleRenderers.find((value) => value === next);
+    if (!selected || !rendererAllowed(selected) || rendererPending) return;
     const owner = session;
     renderer = selected;
     rendererError = false;
@@ -177,7 +183,7 @@
       >
         <option value="babylon">Babylon.js</option>
         <option value="three">Three.js</option>
-        <option value="unity" disabled>Unity</option>
+        <option value="unity" disabled={!rendererAllowed('unity')}>Unity</option>
         <option value="unreal" disabled>Unreal Engine</option>
       </select>
     </div>

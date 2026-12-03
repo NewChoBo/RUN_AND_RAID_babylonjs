@@ -11,11 +11,8 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { characterAnimationId } from '#content/characters/catalogs/character-assets.ts';
 import { heroLegNode } from '#presentation/actors/hero-rig.ts';
-import {
-  GaitPlayback,
-  type MotionClips,
-  type MotionPlayback,
-} from '#presentation/actors/combat-motion.ts';
+import type { MotionClips, MotionPlayback } from '#presentation/actors/combat-motion.ts';
+import { LayeredPoseResolver, type ClipSample } from '#presentation/actors/layered-pose.ts';
 
 export async function loadActorModel(
   path: string,
@@ -77,7 +74,6 @@ export async function loadActorModel(
   );
   let playing: AnimationAction | undefined;
   let stepping: AnimationAction | undefined;
-  const gaitPlayback = new GaitPlayback<AnimationClip>();
 
   function seek(action: AnimationAction, seconds: number, loop: boolean) {
     const duration = action.getClip().duration;
@@ -115,16 +111,10 @@ export async function loadActorModel(
     has: (name) => clips.has(name),
     duration: (name) => clips.get(name)?.duration ?? 0,
   } satisfies MotionClips;
-  function sample(
-    name: string,
-    seconds: number,
-    loop = false,
-    gait?: { clip: string; seconds: number; loop: boolean },
-    plantFeet = false,
-  ) {
+  const poses = new LayeredPoseResolver(motion);
+  function sample(name: string, seconds: number, loop = false, legs?: ClipSample) {
     const clip = clips.get(name);
     if (!clip || !clip.duration) return;
-    const legs = gait ?? (plantFeet ? { clip: 'idle', seconds: 0, loop: false } : undefined);
     const lowerClip = legs ? layers.get(legs.clip)?.lower : undefined;
     const stride = lowerClip?.tracks.length ? mixer.clipAction(lowerClip) : undefined;
     if (stepping !== stride) {
@@ -152,22 +142,13 @@ export async function loadActorModel(
     halfWidth: (bounds.max.x - bounds.min.x) / 2,
     halfDepth: (bounds.max.z - bounds.min.z) / 2,
     motion,
-    sample,
-    play({ pose, gait, plantFeet }: MotionPlayback) {
-      const clip = gait && clips.get(gait.clip);
-      let stride: { clip: string; seconds: number; loop: true } | undefined;
-      if (clip?.duration && gait) {
-        const phase = gaitPlayback.advance(
-          clip,
-          gait.seconds,
-          gait.cycleSeconds ?? clip.duration,
-          playing?.getClip(),
-          !!pose,
-        );
-        stride = { clip: gait.clip, seconds: phase * clip.duration, loop: true };
-      } else if (plantFeet) gaitPlayback.reset();
-      const take = pose ?? stride;
-      if (take) sample(take.clip, take.seconds, take.loop, pose && stride, plantFeet);
+    sample(name: string, seconds: number, loop = false) {
+      poses.interrupt();
+      sample(name, seconds, loop);
+    },
+    play(playback: MotionPlayback) {
+      const pose = poses.resolve(playback);
+      if (pose) sample(pose.body.clip, pose.body.seconds, pose.body.loop, pose.legs);
     },
   };
 }

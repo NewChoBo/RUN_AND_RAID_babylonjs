@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { groundPointAt } from '#presentation/combat/ground-aim.ts';
+import { perspectiveViewport, projectActorBox } from '#presentation/camera/perspective-viewport.ts';
+import { LayeredPoseResolver } from '#presentation/actors/layered-pose.ts';
+import { battleLightingLevels } from '#presentation/rendering/battle-lighting-levels.ts';
+import { SURVIVAL_FIELD_LIGHTING } from '#content/survivors/field-lighting.ts';
+import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
+import { createSurvivalSceneFrames } from '#presentation/survivors/survival-scene-frame.ts';
+import {
+  createSurvivalEngineFrames,
+  survivalEngineStage,
+} from '#presentation/survivors/survival-engine-frame.ts';
+
+const rect = { left: 10, top: 20, width: 1280, height: 720 };
+const close = (actual, expected, message) =>
+  assert.ok(Math.abs(actual - expected) < 1e-9, `${message}: ${actual} != ${expected}`);
+
+test('the shared perspective viewport projects like a Three camera with the same pose', () => {
+  const pose = survivalCameraPose({ x: 3, z: -2 }, 2.28);
+  const viewport = perspectiveViewport(
+    () => pose,
+    survivalCameraLens,
+    () => rect,
+  );
+  // Three is right-handed, so the browser adapter mirrors X; game space stays left-handed.
+  const camera = new PerspectiveCamera(
+    (survivalCameraLens.fov * 180) / Math.PI,
+    rect.width / rect.height,
+    survivalCameraLens.near,
+    survivalCameraLens.far,
+  );
+  camera.position.set(-pose.eye.x, pose.eye.y, pose.eye.z);
+  camera.lookAt(-pose.look.x, pose.look.y, pose.look.z);
+  camera.updateMatrixWorld();
+  for (const point of [
+    { x: 3, y: 0, z: -2 },
+    { x: 7, y: 1.5, z: 4 },
+    { x: -2, y: 0, z: 1 },
+  ]) {
+    const three = new Vector3(-point.x, point.y, point.z).project(camera);
+    const shared = viewport.project(point);
+    close(shared.x, (1 + three.x) / 2, 'x');
+    close(shared.y, (1 - three.y) / 2, 'y');
+    close(shared.depth, three.z, 'depth');
+  }
+  // Aiming at a projected ground point returns the same world point.
+  const ground = { x: 5.5, y: 0, z: 1.25 };
+  const cursor = viewport.projectToScreen(ground);
+  const aimed = groundPointAt(viewport, cursor);
+  close(aimed.x, ground.x, 'aim x');
+  close(aimed.z, ground.z, 'aim z');
+
+  const box = projectActorBox(viewport.project, rect, { x: 3, y: 0, z: -2 }, 0.7, {
+    foot: 0,
+    head: 2,
+    halfWidth: 0.4,
+    halfDepth: 0.3,
+  });
+  const centre = viewport.projectToScreen({ x: 3, y: 1, z: -2 });
+  assert.ok(box.bounds.left < centre.clientX && centre.clientX < box.bounds.right);
+  assert.ok(box.bounds.top < centre.clientY && centre.clientY < box.bounds.bottom);
+});
+
+test('layered poses keep the stride phase, plant feet and fade like the browser mixers', () => {
+  const clips = {
+    has: (name) => ['idle', 'run', 'basic'].includes(name),
+    duration: (name) => ({ idle: 2, run: 1, basic: 0.8 })[name] ?? 0,
+  };
+  const poses = new LayeredPoseResolver(clips);
+  assert.deepEqual(poses.resolve({ gait: { clip: 'run', seconds: 0.25 } }), {
+    body: { clip: 'run', seconds: 0.25, loop: true },
+  });
+  // An attack over the stride keeps the legs' phase and layers them under the swing.
+  const layered = poses.resolve({
+    pose: { clip: 'basic', seconds: 0.1 },
+    gait: { clip: 'run', seconds: 0.5 },
+  });
+  assert.deepEqual(layered.body, { clip: 'basic', seconds: 0.1, loop: false });
+  assert.deepEqual(layered.legs, { clip: 'run', seconds: 0.5, loop: true });
+  // Braking mid-stride continues from the current phase instead of the clock.
+  const braking = poses.resolve({ gait: { clip: 'run', seconds: 0.6, cycleSeconds: 2 } });
+  close(braking.body.seconds, 0.55, 'continued phase');
+  const planted = poses.resolve({ pose: { clip: 'basic', seconds: 0.2 }, plantFeet: true });
+  assert.deepEqual(planted.legs, { clip: 'idle', seconds: 0, loop: false });
+
+  const fading = new LayeredPoseResolver(clips, 0.1);
+  fading.resolve({ gait: { clip: 'run', seconds: 0.2 } }, 0.016);
+  const start = fading.resolve(
+    { pose: { clip: 'basic', seconds: 0 }, gait: { clip: 'run', seconds: 0.25 } },
+    0.05,
+  );
+  assert.equal(start.fade.from.clip, 'run');
+  close(start.fade.weight, 0.5, 'fade weight');
+  assert.equal(start.fade.legs, false, 'the continuing stride does not fade');
+  assert.equal(
+    fading.resolve(
+      { pose: { clip: 'basic', seconds: 0.1 }, gait: { clip: 'run', seconds: 0.3 } },
+      0.06,
+    ).fade,
+    undefined,
+  );
+});
+
+test('battle lighting levels are one set of numbers for every renderer', () => {
+  const off = battleLightingLevels(SURVIVAL_FIELD_LIGHTING, 0);
+  assert.equal(off.fillIntensity, SURVIVAL_FIELD_LIGHTING.fill.intensity);
+  assert.equal(off.rimIntensity, 0);
+  const weak = battleLightingLevels(SURVIVAL_FIELD_LIGHTING, 0.3);
+  close(weak.sunIntensity, 0.65 + (0.83 - 0.65) * 0.3, 'sun');
+  close(weak.exposure, 1 + 0.07 * 0.3, 'exposure');
+  close(weak.vignetteWeight, 0.46 * 0.3, 'vignette');
+});
+
+test('survival frames give Three, Unity and Unreal the same actors, clips and camera', () => {
+  const practice = new HeroPractice('hammer', 'slime');
+  const clips = { has: () => true, duration: () => 1 };
+  const scene = createSurvivalSceneFrames(practice, {
+    hero: clips,
+    heroHeight: 2.28,
+    slime: clips,
+  });
+  const input = {
+    position: practice.position,
+    delta: { x: 0, z: 0 },
+    height: 0,
+    seconds: 1.5,
+    subtick: 0.5,
+    reducedMotion: false,
+  };
+  const frame = scene(input);
+  assert.deepEqual(frame.camera, survivalCameraPose(practice.position, 2.28));
+  assert.deepEqual(
+    frame.actors.map(({ kind }) => kind),
+    ['hero', 'slime'],
+  );
+  // A standing hero without a take samples its idle loop on the presentation clock.
+  assert.deepEqual(frame.actors[0].playback, { pose: { clip: 'idle', seconds: 1.5, loop: true } });
+  const slime = frame.actors[1];
+  assert.deepEqual(
+    { x: slime.position.x, z: slime.position.z },
+    practice.positionAfter(practice.combatView.runners[1], 0.5),
+  );
+
+  const engine = createSurvivalEngineFrames(practice, {
+    hero: clips,
+    heroHeight: 2.28,
+    slime: clips,
+  });
+  const flat = engine({ ...input, dt: 1 / 60, aim: null });
+  assert.equal(flat.actors[0].body.clip, 'idle');
+  assert.equal(flat.actors[0].legs.clip, '');
+  assert.equal(flat.actors[0].fade.weight, 0);
+  assert.equal(flat.aim.color, '');
+  assert.deepEqual(flat.camera, frame.camera);
+  // JSON-only hosts receive every field even when a layer is unused.
+  assert.deepEqual(JSON.parse(JSON.stringify(flat)), flat);
+
+  const stage = survivalEngineStage();
+  assert.equal(stage.terrain.length, (stage.subdivisions + 1) ** 2);
+  assert.ok(stage.props.length > 0);
+  close(stage.lighting.levels.sunIntensity, weakSun(), 'stage uses the weak web default');
+});
+
+function weakSun() {
+  return battleLightingLevels(SURVIVAL_FIELD_LIGHTING, 0.3).sunIntensity;
+}
