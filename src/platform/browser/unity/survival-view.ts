@@ -9,11 +9,8 @@ import {
 import { graphicsStrengthScale } from '../device/battle-settings.ts';
 import { battlePixelRatio } from '../rendering/battle-pixel-ratio.ts';
 import { bindRenderRuntime } from '@run-and-raid/engine-core/runtime/render-loop.ts';
-import type {
-  SurvivalView,
-  SurvivalViewOptions,
-  SurvivalViewSource,
-} from '../rendering/survival-view.ts';
+import type { SurvivalView, SurvivalViewSource } from '../rendering/survival-view.ts';
+import type { StageViewOptions } from '../rendering/stage-options.ts';
 import { unityDesktop } from '../rendering/native-shell.ts';
 import { supportsUnitySurvival, type UnityStageEvents } from './stage-transport.ts';
 
@@ -36,7 +33,7 @@ export async function createSurvivalView(
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
   source: SurvivalViewSource,
-  options: SurvivalViewOptions,
+  options: StageViewOptions,
 ): Promise<SurvivalView> {
   if (!supportsUnitySurvival(source.hero, source.encounter))
     throw new Error('The Unity stage only has the hammer and slime models');

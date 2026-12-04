@@ -5,7 +5,7 @@ import { createRaidAim } from '#presentation/raid/raid-aim.ts';
 import { createRaidPresentation } from '#presentation/raid/raid-presentation.ts';
 import { createRaidScene, raidStageSpec } from '#presentation/raid/raid-scene.ts';
 import { heroModelSource } from '../assets/hero-model-source.ts';
-import { changedOptions, stageRenderOptions, survivalViewOptions } from './survival-renderer.ts';
+import { createStageOptions, stageViewOptions } from './stage-options.ts';
 
 /**
  * Open the raid course on a stage driver. The course is built into shared frames, and aim
@@ -30,14 +30,13 @@ export async function openRaidStage(
   });
 
   const rect = () => canvas.getBoundingClientRect();
-  const view = survivalViewOptions();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  let options = stageRenderOptions(canvas, view, reducedMotion.matches, undefined, fpsLimit);
+  const options = createStageOptions(canvas, stageViewOptions(), reducedMotion.matches, fpsLimit);
   const session = await openStage(
     driver,
     canvas,
     raidStageSpec(driver.capabilities),
-    options,
+    options.current,
     signal,
     rect,
   );
@@ -50,10 +49,7 @@ export async function openRaidStage(
   let shownAim: RaidAim | null = null;
   const presentation = createRaidPresentation(
     (input) => {
-      const next = stageRenderOptions(canvas, view, input.reducedMotion, options, fpsLimit);
-      const changed = changedOptions(options, next);
-      if (changed) session.setOptions(changed);
-      options = next;
+      options.refresh(session, input.reducedMotion);
       const { frame, state } = scene.frame(input, shownAim);
       aim.show(state);
       session.present(frame);

@@ -14,7 +14,7 @@ import type { Skill } from '#game/combat/combat-state.ts';
 import { AimPad, missedAimTarget, type AimFeedback, type AimInput } from '../combat/aim/aim-pad.ts';
 import { devicePreferences } from '../../platform/browser/device/preferences.ts';
 import { battleIconIndex, setSkillIcon } from '../combat/skill-icon.ts';
-import { createSurvivalRenderHost } from '../../platform/browser/rendering/survival-renderer.ts';
+import { createSurvivalRenderHost } from '../../platform/browser/rendering/survival-render-host.ts';
 import { survivalRenderers } from '../../platform/browser/rendering/battle-renderer.ts';
 import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
 import {

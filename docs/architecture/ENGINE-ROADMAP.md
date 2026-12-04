@@ -61,7 +61,7 @@ node tools/engine/capture-baseline.mjs --live phase1
 - **질의.** [`createSurvivalAim`](../../src/presentation/survivors/survival-aim.ts)이 마지막 프레임의 카메라, 공용 렌즈, 화면 사각형으로 지면 조준점, 배치, 대상 선택, 피해 숫자 위치를 답한다. 어댑터에는 질의 코드가 없다. 대상 선택은 [`pickActorBox`](../../packages/engine-core/src/runtime/pick.ts)가 보이는 배우의 상자를 투영해 고른다. Babylon 생존전은 메시 단위 경계 대신 모델 전체 상자를 쓴다(D2).
 - **포즈.** 드라이버는 받은 레이어를 적용한다. 레이드 주자의 해석기는 5단계에서 [레이드 장면 빌더](../../src/presentation/raid/raid-scene.ts)로 옮겼다.
 - **치수.** 체력바 크기, 머리 높이, 연습 표적의 치수와 색, 피해 숫자 높이는 [`field-assets.ts`](../../src/content/survivors/field-assets.ts)에 있다.
-- **옵션.** 호스트가 모션 줄이기를 프레임에, 품질·효과 강도·캡처·룩 스위치를 `SurvivalViewOptions`에 담아 넘긴다. 생존전 어댑터는 `matchMedia`와 URL 쿼리를 읽지 않는다.
+- **옵션.** 호스트가 모션 줄이기를 프레임에, 품질·효과 강도·캡처·룩 스위치를 `StageViewOptions`(당시 이름 `SurvivalViewOptions`)에 담아 넘긴다. 생존전 어댑터는 `matchMedia`와 URL 쿼리를 읽지 않는다.
 
 | 어댑터  | 파일 | 줄     | game | content | presentation |
 | ------- | ---- | ------ | ---- | ------- | ------------ |

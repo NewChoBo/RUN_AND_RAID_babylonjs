@@ -36,12 +36,14 @@ async function openSurvival(renderer, canvas) {
     { createHeroPractice },
     { survivalRenderers },
     { survivalSkills },
-    { openSurvivalRenderer, survivalViewOptions },
+    { openSurvivalRenderer },
+    { stageViewOptions },
   ] = await Promise.all([
     import('/src/game/survivors/hero-practice.ts'),
     import('/src/platform/browser/rendering/battle-renderer.ts'),
     import('/src/game/survivors/practice-session.ts'),
     import('/src/platform/browser/rendering/survival-renderer.ts'),
+    import('/src/platform/browser/rendering/stage-options.ts'),
   ]);
   if (!(await survivalRenderers('hammer', 'slime')).includes(renderer)) return null;
   const practice = await createHeroPractice('hammer', 'slime');
@@ -51,7 +53,7 @@ async function openSurvival(renderer, canvas) {
     canvas,
     new globalThis.AbortController().signal,
     practice,
-    survivalViewOptions(),
+    stageViewOptions(),
     () => false,
   );
   const preview = (skill) => {
@@ -183,14 +185,14 @@ async function openRaid(renderer, canvas) {
 async function openConformance(renderer, canvas) {
   const [
     { survivalEngine },
-    { stageRenderOptions, survivalViewOptions },
+    { stageRenderOptions, stageViewOptions },
     { openStage },
     { conformanceColors, conformanceFrame, conformanceMarkers, conformanceStage },
     { survivalStageSpec },
     { heroModelSource },
   ] = await Promise.all([
     import('/src/platform/browser/rendering/battle-renderer.ts'),
-    import('/src/platform/browser/rendering/survival-renderer.ts'),
+    import('/src/platform/browser/rendering/stage-options.ts'),
     import('/packages/engine-core/src/runtime/stage-session.ts'),
     import('/packages/engine-core/src/testing/conformance.ts'),
     import('/src/presentation/survivors/survival-scene.ts'),
@@ -203,7 +205,7 @@ async function openConformance(renderer, canvas) {
     await load(),
     canvas,
     conformanceStage(model),
-    stageRenderOptions(canvas, survivalViewOptions(), false),
+    stageRenderOptions(canvas, stageViewOptions(), false),
     new globalThis.AbortController().signal,
     () => canvas.getBoundingClientRect(),
   );
