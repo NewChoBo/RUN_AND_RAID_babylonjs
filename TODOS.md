@@ -6,7 +6,7 @@
 
 [엔진 로드맵의 남은 일](docs/architecture/ENGINE-ROADMAP.md#남은-일)에 항목별 내용이 있다.
 
-- [ ] Unity 드라이버를 `EngineStage` 계약으로 전환하고 생존전의 이전 경로(`SurvivalView`, 이전 프레임과 JSON 전송 형식, C# `Practice*`)를 지운다. Unity 에디터가 있는 PC에서 한다.
+- [ ] Unity 드라이버를 `EngineStage` 계약으로 전환하고 생존전의 이전 경로(`SurvivalView`, 이전 프레임과 JSON 전송 형식, C# `Practice*`)를 지운다.
 - [ ] Unreal 드라이버로 생존전을 그려 계약을 검증한다. 드라이버 작성 안내와 적합성 검사를 문서화한다.
 - [ ] 레이드 화면 분리 뒤의 Photon 다중 클라이언트 실접속, 방패 자세와 점프·공중 시전 모션을 플레이로 확인한다.
 

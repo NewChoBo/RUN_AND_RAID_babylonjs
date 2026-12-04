@@ -4,7 +4,7 @@
 
 ## 진행 상황
 
-Babylon과 Three는 0~5단계와 패키지 분리를 마쳤다. Unity 드라이버 전환과 Unreal 드라이버는 차기 작업이다(2026-12-04 결정). 작업한 PC에 Unity 에디터가 없어 C# 변경을 컴파일하거나 실행할 수 없었다.
+Babylon과 Three는 0~5단계와 패키지 분리를 마쳤다. Unity 드라이버 전환과 Unreal 드라이버는 차기 작업이다(2026-12-04 결정). Unity 쪽은 [준비 스크립트](../../engines/unity/setup.ps1)가 Unity 6000.6.0f1 에디터에서 돌리는 검사로 확인하며, 2026-12-04의 코드에서 통과했다. 드라이버 전환은 아직 시작하지 않았다.
 
 | 단계 | 내용                          | Babylon·Three                         | Unity                                     |
 | ---- | ----------------------------- | ------------------------------------- | ----------------------------------------- |
@@ -24,7 +24,7 @@ Babylon과 Three는 0~5단계와 패키지 분리를 마쳤다. Unity 드라이�
 | `engine-core`                   | 23   | 2,060  | 0    | 0       | 0            |
 | `engine-driver-babylon`         | 14   | 1,685  | 0    | 0       | 0            |
 | `engine-driver-three`           | 7    | 1,215  | 0    | 0       | 0            |
-| `src/platform/browser/babylon/` | 76   | 10,087 | 109  | 48      | 55           |
+| `src/platform/browser/babylon/` | 76   | 10,083 | 109  | 47      | 55           |
 | `src/platform/browser/three/`   | 2    | 14     | 0    | 0       | 0            |
 | `src/platform/browser/unity/`   | 5    | 326    | 0    | 0       | 2            |
 
@@ -151,14 +151,14 @@ Babylon과 Three의 레이드가 생존전과 같은 `EngineStage`를 쓴다.
 
 ### Unity 드라이버 전환 (차기)
 
-Unity 에디터가 있는 PC에서 한다. 2~4단계의 Unity 항목을 한 번에 처리한다.
+2~4단계의 Unity 항목을 한 번에 처리한다. C# 변경은 [준비 스크립트](../../engines/unity/setup.ps1)가 에디터에서 돌리는 150틱 검사로 확인한다.
 
 - C# `Practice*`를 `StageContract`를 읽는 범용 `Stage*`로 바꾸고, 페이지 쪽 [`unity/survival-view.ts`](../../src/platform/browser/unity/survivors/survival-view.ts)를 `wire-codec`을 쓰는 드라이버로 바꾼다. 끝나면 [`survival-frame.ts`](../../src/presentation/survivors/survival-frame.ts), [`survival-transport.ts`](../../src/presentation/survivors/survival-transport.ts), `SurvivalView`, C# `PracticeTerrain`, [호스트](../../src/platform/browser/rendering/survivors/survival-renderer.ts)의 `createSurvivalStage` 경로를 지운다.
 - C# 프리미티브 렌더러를 만들어 공용 FX 목록을 그린다. 지금 Unity는 공격 예고와 피격 색만 그린다.
 - 호스트가 `LayeredPose`의 `body`·`legs`·`fade`로 자기 레이어를 만드는 대신 `layers`를 받게 하고 이 필드를 지운다.
 - 모델 상자를 `AssetReport` 형식으로 보고한다. 지금은 C#이 따로 재서 해머 기준 높이 2.205 m, 반폭 1.078 m로 Babylon·Three(2.282 m, 1.029 m)와 최대 8% 다르다.
 - 시작 이벤트(`Hello`)의 버전 대조를 C# 쪽에 넣고, Unity 쪽 전송 비용을 잰다. 예산을 넘으면 실수 자릿수 제한을 먼저 시도하고 그다음 이진 코덱을 본다.
-- 적합성 장면과 기준 화면을 찍고, 생성한 `StageContract.cs`를 Unity에서 컴파일해 `JsonUtility`로 읽어 본다. 지금까지는 Visual Studio의 `csc`로 단독 컴파일만 했다.
+- 적합성 장면과 기준 화면을 찍고, 생성한 `StageContract.cs`를 `JsonUtility`로 읽어 본다. 지금까지는 에디터 검사에서 Unity가 컴파일하는 것까지만 확인했다.
 - C# 드라이버를 Unity 패키지로 만들고 페이지 쪽 연결을 `engine-driver-unity` 패키지로 옮긴다.
 
 ### 새 엔진 (6단계, 차기)
@@ -183,7 +183,7 @@ Unity 에디터가 있는 PC에서 한다. 2~4단계의 Unity 항목을 한 번�
 - Photon 다중 클라이언트 실접속은 레이드 화면 분리 뒤에 확인하지 않았다.
 - 방패 자세와 점프·공중 시전·낙하 모션은 기준 각본의 샷과 뼈 비교로만 확인했고 사람이 플레이하며 보지 않았다.
 - 기준 화면에 나오지 않는 영웅의 FX는 검 잔상 테스트와 설정값 대조로만 확인했다.
-- Unity 경로는 2단계 이후 실행하지 못했다. TypeScript 쪽은 타입 검사만 거쳤다.
+- Unity는 에디터 검사(이동, 점프, 양방향 피격, 프레임별 클립과 하체 레이어 150틱)가 통과하는 것만 확인했다. Windows와 Web 빌드는 다시 만들거나 실행하지 않았다.
 
 ## 검증
 
