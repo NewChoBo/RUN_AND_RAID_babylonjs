@@ -31,17 +31,48 @@
 2. 모드 폴더는 다른 모드 폴더를 가져오지 않는다.
 3. 모드마다 달라지는 규칙은 공용 코드가 인터페이스로 받고 모드가 구현을 넘긴다.
 
-[모드 경계 검사](../../tests/unit/mode-boundary.test.mjs)가 1과 2를 import 수로 잰다. 상한은 줄일 수만 있고, 계층에 새 폴더가 생기면 공용인지 모드인지 등록해야 통과한다.
+[모드 경계 검사](../../tests/unit/mode-boundary.test.mjs)가 1과 2를 import 수로 잰다. 경로에 모드 이름 폴더가 있으면 모드 코드로 본다. 상한은 줄일 수만 있고, 계층에 새 폴더가 생기면 공용인지 모드인지 등록해야 통과한다. 폴더를 두는 자리는 [디렉토리 구조](STRUCTURE.md)에 있다.
+
+### 지면과 시야 계약
+
+모드마다 달라지는 이동과 시야는 [`CombatMatch`](../../src/game/combat/combat-match.ts)가 두 계약으로 받는다. 둘 다 필수 옵션이고 공용 전투에는 기본 구현이 없다.
+
+```ts
+interface CombatGround {
+  /** 자기 달리기·돌진·도약으로 ticks 뒤에 있을 자리. 0이면 지금 자리. */
+  positionAfter(runner: CombatantView, ticks: number): CombatPoint;
+  planDash(from: CombatantView, point: CombatPoint, ticks: number, travel: DashTravel): DashPlan;
+  /** 피격으로 밀리거나 끌린 몸이 멈추는 자리. */
+  restingPoint(runner: CombatantView, point: CombatPoint): CombatPoint;
+}
+
+interface CombatSight {
+  canSee(
+    viewer: CombatantView,
+    point: CombatPoint,
+    height: number,
+    aim?: 'target' | 'ward',
+  ): boolean;
+  /** 보이는 지점에 평타가 닿는지. aimYaw는 공격자가 겨누는 방향이다. */
+  basicReaches(runner: CombatantView, point: CombatPoint, aimYaw?: number): boolean;
+}
+```
+
+| 모드   | 지면                                                                                                                  | 시야                                                                                                                      |
+| ------ | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 마차전 | [`raidRoad`](../../src/game/raid/movement/runner-motion.ts). 마차 기준 좌표라 서 있는 땅이 뒤로 흐르고 차선 폭이 있다 | [`raidSight`](../../src/game/raid/movement/raid-sight.ts). 추격 카메라 화면 안만 보이고, 평타는 도로 전방 부채꼴에 닿는다 |
+| 생존전 | [`terrainGround`](../../src/game/combat/combat-terrain.ts). 정지 지형의 이동과 경계                                   | [`openSight`](../../src/game/combat/combat-terrain.ts). 가리는 것이 없고, 평타는 겨눈 방향의 부채꼴에 닿는다              |
+
+새 모드는 지형이 서 있으면 `terrainGround`에 자기 이동과 경계만 넘기고, 움직이는 발판이나 시야 제한이 있으면 두 계약을 직접 구현한다. 플레이어 화면 비율은 마차전의 시야 규칙이라 [`RaidMatch`](../../src/game/raid/raid-match.ts)가 갖는다. 가만히 있을 때의 방향(`idleFacing`), 스킬 조준의 경계와 착지 계산(`skillGeometry`), 피격·부활 규칙(`hitRules`), 목표물(`objective`)도 모드가 넘긴다.
+
+두 지면이 함께 쓰는 계산은 공용 전투에 있다. 몸이 제자리에 묶였는지와 돌진 진행률은 [`combat-ground.ts`](../../src/game/combat/combat-ground.ts), 밀기·당기기·띄우기와 이동 중단은 [`forced-motion.ts`](../../src/game/combat/forced-motion.ts), 감속 입력이 따라붙는 시간은 [`movement-input.ts`](../../src/game/combat/movement-input.ts)다.
 
 ### 남은 결합
 
-검사가 세는 import는 일곱 개다.
+검사는 `src/` 전체에서 스물다섯 개를 센다. 게임·콘텐츠 계층과 조작 설정에 걸린 것은 아래 네 개고, 화면과 플랫폼 쪽은 [디렉토리 구조](STRUCTURE.md#남은-교차-import)에 있다.
 
 | 위치                                                                         | 가져오는 것                                                               | 처리                                                                                    |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [`combat-match.ts`](../../src/game/combat/combat-match.ts)                   | 레이드의 [주자 이동](../../src/game/raid/movement/runner-motion.ts)       | 아래 지면 계약으로 뒤집는다                                                             |
-| [`combat-match.ts`](../../src/game/combat/combat-match.ts)                   | 레이드의 [추격 시야](../../src/game/raid/movement/raid-sight.ts)          | 아래 지면 계약으로 뒤집는다                                                             |
-| [`hero-practice.ts`](../../src/game/survivors/hero-practice.ts)              | 레이드 주자 이동의 강제 이동(`applyRaidForcedMotion`)                     | 밀기·당기기·띄우기 계산은 공용 전투로 옮기고, 멈출 자리는 지면 계약이 정한다            |
 | [`hero-practice.ts`](../../src/game/survivors/hero-practice.ts)              | 레이드 규칙 버전(`RAID_RULES_VERSION`)                                    | 공용 전투 규칙의 버전과 마차전 규칙의 버전을 나눈다                                     |
 | [`field-assets.ts`](../../src/content/survivors/field-assets.ts)             | 레이드 전장 텍스처 경로                                                   | 두 모드가 쓰는 텍스처와 경로 함수를 공용 에셋 위치로 옮긴다                             |
 | [`BattleSettings.svelte`](../../src/features/settings/BattleSettings.svelte) | 레이드 [조작 설정](../../src/content/raid/battle/controls.ts)의 허용 범위 | HUD 여백·버튼 크기·커서 감도처럼 모든 모드가 쓰는 값을 `src/content/combat/`으로 옮긴다 |
@@ -49,24 +80,26 @@
 
 import로 드러나지 않는 결합도 있다.
 
-- **레이드가 기본값인 공용 전투.** [`CombatMatch`](../../src/game/combat/combat-match.ts)는 `terrain` 옵션이 없으면 마차 기준 도로와 추격 카메라 시야로 동작한다. 레이드의 주자 이동 모듈도 함수마다 `terrain`이 있는지로 갈린다. 생존전은 정지 지형을 넘겨 이 분기의 다른 쪽을 탄다.
+- **공용 상태에 남은 마차전 개념.** [`combat-state.ts`](../../src/game/combat/combat-state.ts)의 전투원에 차선 폭(`runLimitX`), 마차 피해(`wagonDamage`), 감속 입력(`brake`·`appliedBrake`)이 있고, 돌진에 도로 고정 여부(`aerialRoadAnchored`)가, 같은 파일에 팀 핑 타입이 있다. 이동 입력의 형식(`side`·`brake`·`yaw`)도 마차전의 반원 패드에서 왔다. 생존전은 쓰지 않는 값을 채워 넘긴다.
+- **지면 계약이 둘로 나뉘어 있다.** 스킬 조준이 쓰는 [`SkillGeometry`](../../src/game/combat/skill-targeting.ts)(경계, 설 수 있는 자리, 지면 지점의 이동, 돌진 끝)와 `CombatGround`가 같은 지면을 따로 묻는다. `SkillGeometry`는 전투원마다 하나씩 만든다.
 - **공용 코드의 영웅 분기.** [`combat-facing.ts`](../../src/game/combat/combat-facing.ts)가 카이켄의 스킬을, `combat-match.ts`가 해머를 두 곳에서 id로 가른다. [`skill-icon.ts`](../../src/features/combat/skill-icon.ts)는 매그너스와 프로즈를 가른다. 영웅 정의나 `src/content/`의 설정으로 옮긴다.
 - **레이드 이름의 별칭.** `src/game/raid/`의 모듈 열 개가 공용 전투의 타입과 함수를 `Raid` 이름으로 다시 내보낸다(`RaidRunner`, `raidPointFacing`, `raidMovementInput` 등). 레이드 코드와 테스트가 공용 이름을 직접 쓰게 바꾸고 별칭을 지운다.
 - **장면 빌더의 중복.** [레이드](../../src/presentation/raid/raid-scene.ts)와 [생존전](../../src/presentation/survivors/survival-scene.ts) 장면 빌더가 배우의 노드, 체력바, 고리를 각자 조립한다. 배우 한 명을 노드와 그리기로 바꾸는 부분을 `src/presentation/actors/`로 모은다.
 - **모드 화면의 중복.** 조준 입력, 키보드, HUD 조립이 `src/features/raid/battle/`과 `src/features/survivors/`에 따로 있다. 버튼과 패드는 `src/ui/`와 `src/features/combat/`을 함께 쓰지만, 스킬을 누르고 조준하고 확정하는 흐름은 모드마다 다시 구현했다.
-- **렌더 호스트의 중복.** [레이드](../../src/platform/browser/rendering/raid-stage.ts)와 [생존전](../../src/platform/browser/rendering/survival-renderer.ts) 호스트는 옵션 처리만 공유하고, 세션을 열어 장면 빌더와 조준 도우미를 잇는 부분은 각자 가진다.
+- **렌더 호스트의 중복.** [레이드](../../src/platform/browser/rendering/raid/raid-stage.ts)와 [생존전](../../src/platform/browser/rendering/survivors/survival-renderer.ts) 호스트는 옵션 처리만 공유하고, 세션을 열어 장면 빌더와 조준 도우미를 잇는 부분은 각자 가진다.
 - **모드 실행기 없음.** [라우트](../../src/app/routes.ts)가 모드 화면을 직접 연다. 모드 ID와 시작 구성을 받아 세션·화면·오디오를 열고 정리하는 공용 실행기가 없다.
 
 ### 분리 순서
 
-1. **이름만 레이드인 공용 함수(완료).** 점프 입력과 공중 진행은 [`air-movement.ts`](../../src/game/combat/air-movement.ts), 피격 뒤 위치 보정은 [`displacement.ts`](../../src/game/combat/displacement.ts), 이동 입력의 형식과 판독은 [`movement-input.ts`](../../src/game/combat/movement-input.ts)로 옮겼다. 가만히 있을 때의 방향은 `CombatMatch`의 `idleFacing` 옵션으로 받는다. `combat-match.ts`의 레이드 import가 여섯 개에서 두 개로 줄었다.
-2. **지면 계약.** 공용 전투에 지면 인터페이스를 두고 `CombatMatch`가 필수로 받는다. 틱 뒤 위치, 돌진 계획, 밀려난 몸이 멈출 자리, 설 수 있는 자리, 시전자가 볼 수 있는 지점, 평타가 닿는 각도를 지면이 답한다. 레이드는 마차 기준 도로와 추격 시야를, 생존전은 정지 지형을 구현한다. 끝나면 `combat-match.ts`와 `hero-practice.ts`의 레이드 import가 없어지고 `terrain` 분기가 사라진다.
+1. **이름만 레이드인 공용 함수(완료).** 점프 입력과 공중 진행은 [`air-movement.ts`](../../src/game/combat/air-movement.ts), 피격 뒤 위치 보정은 [`displacement.ts`](../../src/game/combat/displacement.ts), 이동 입력의 형식과 판독은 [`movement-input.ts`](../../src/game/combat/movement-input.ts)로 옮겼다.
+2. **지면과 시야 계약(완료).** `CombatMatch`의 `terrain` 분기와 레이드 기본값을 없애고 위 두 계약을 필수로 받게 했다. 계산식은 `terrain`이 있던 쪽과 없던 쪽을 그대로 두 구현으로 갈랐다. 공용 전투와 생존전 연습은 레이드의 이동·시야 모듈을 가져오지 않는다. 달라진 동작은 하나다. 유도 공격이 쫓는 대상의 현재 위치를 생존전에서도 도로 식으로 구하던 것을 정지 지형 식으로 구한다. 지금 생존전에는 돌진하거나 도약하는 대상을 쫓는 공격이 없어 결과는 같다.
 3. **공용 전투의 영웅 분기와 레이드 별칭 정리.** 위 목록의 두 항목이다. 동작은 바꾸지 않는다.
-4. **조작 설정과 에셋 경로.** 모든 모드가 쓰는 조작 범위와 텍스처 경로를 공용 위치로 옮긴다.
-5. **표현과 화면의 공용화.** 배우 그리기, 조준 흐름, HUD 조립, 렌더 호스트에서 두 모드가 같은 일을 하는 부분을 모은다. 세 번째 모드를 만들기 전에 한다.
-6. **모드 실행기.** 모드가 진입점을 등록하고 실행기가 세션과 화면을 연다. 세 번째 모드와 함께 만든다.
+4. **지면 계약 통합과 공용 상태 정리.** `SkillGeometry`를 `CombatGround`에 합쳐 지면을 한 번만 묻게 한다. 전투원 상태에서 마차전 전용 값을 모드가 소유하는 상태로 옮기고, 이동 입력을 모드가 자기 형식에서 공용 형식(방향과 세기)으로 바꿔 넘기게 한다. 리플레이 형식에 닿으므로 마차전 기록의 판독 경로를 먼저 정한다.
+5. **조작 설정과 에셋 경로.** 모든 모드가 쓰는 조작 범위와 텍스처 경로를 공용 위치로 옮긴다.
+6. **표현과 화면의 공용화.** 배우 그리기, 조준 흐름, HUD 조립, 렌더 호스트에서 두 모드가 같은 일을 하는 부분을 모은다. 세 번째 모드를 만들기 전에 한다.
+7. **모드 실행기.** 모드가 진입점을 등록하고 실행기가 세션과 화면을 연다. 세 번째 모드와 함께 만든다.
 
-게임 코어를 바꾸는 1~3은 단계마다 [전투 기준 경기](../../tests/integration/raid-combat-baseline.test.mjs), [리플레이](../../tests/integration/raid-replay.test.mjs), [생존전 연습](../../tests/unit/survival-hero-practice.test.mjs) 검사로 결과가 같은지 확인한다.
+게임 코어를 바꾸는 1~4는 단계마다 [전투 기준 경기](../../tests/integration/raid-combat-baseline.test.mjs), [리플레이](../../tests/integration/raid-replay.test.mjs), [생존전 연습](../../tests/unit/survival-hero-practice.test.mjs) 검사로 결과가 같은지 확인한다.
 
 ## 세션
 

@@ -2,7 +2,7 @@
 
 ## 아키텍처와 UI · `architecture/`
 
-- [아키텍처 지도와 모드별 설계](architecture/README.md)에서 계층과 각 모드의 구현 범위를 확인한다.
+- [아키텍처 지도와 모드별 설계](architecture/README.md)에서 계층과 각 모드의 구현 범위를 확인한다. 코드를 둘 자리는 [디렉토리 구조](architecture/STRUCTURE.md)를 따른다.
 - [공용 전투와 모드](architecture/SHARED.md)는 세션·입력·전투·스킬 장착 계약을, [엔진 구조](architecture/ENGINE.md)와 [엔진 로드맵](architecture/ENGINE-ROADMAP.md)은 여러 엔진이 같은 장면을 그리는 계약과 작업 단계를 다룬다.
 - [공통 UI 점검](architecture/UI-AUDIT.md)은 화면별 공용 컴포넌트와 사용 예시를 다룬다.
 - [Unity 비주얼 분석](architecture/UNITY-VISUALS.md)은 Unity 생존전 화면을 Babylon·Three와 비교한 조사 기록이다. 빌드와 실행은 [Unity 프로젝트 안내](../engines/unity/README.md)에 있다.

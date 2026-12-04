@@ -2,7 +2,7 @@
 
 ## 공용 로직과 모드 경계
 
-- 모드 폴더는 `src/game/`, `src/content/`, `src/presentation/`, `src/features/` 아래의 `raid/`, `survivors/`처럼 모드 이름을 가진 폴더다. 그 밖의 폴더(`combat/`, `heroes/`, `pawn/`, `session/`, `actors/`, `rendering/`, `src/ui/` 등)는 모든 모드가 쓰는 공용 폴더다.
+- 모드 폴더는 `raid/`, `survivors/`처럼 모드 이름을 가진 폴더이고, 모든 계층(`src/game/`, `src/content/`, `src/presentation/`, `src/features/`, `src/platform/` 아래)에서 같은 이름을 쓴다. 그 밖의 폴더(`combat/`, `heroes/`, `pawn/`, `session/`, `actors/`, `rendering/`, `src/ui/` 등)는 모든 모드가 쓰는 공용 폴더다. 모드 전용 파일은 이름 접두사가 아니라 모드 폴더로 구분한다. 폴더를 두는 자리는 [디렉토리 구조](docs/architecture/STRUCTURE.md)를 따른다.
 - 공용 폴더는 모드 폴더를 가져오지 않고, 모드 폴더는 다른 모드 폴더를 가져오지 않는다. 모드마다 달라지는 규칙은 공용 코드가 인터페이스나 옵션으로 받고 모드가 구현을 넘긴다.
 - 코드를 쓸 때 모드의 규칙(마차, 도로, 추격 시야, 승패, 편성)인지 모든 모드가 쓸 수 있는 로직(이동·점프 물리, 판정, 조준, 모션, HUD 부품)인지 먼저 가른다. 지금 한 모드만 쓰더라도 뒤쪽은 공용 폴더에 두고 모드 이름을 붙이지 않는다.
 - 두 번째 모드가 모드 폴더의 코드를 필요로 하면 가져다 쓰거나 복사하지 않고 공용 폴더로 옮긴다. 옮긴 뒤 모드 폴더에 별칭 재수출을 남기지 않는다.

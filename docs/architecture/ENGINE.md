@@ -254,8 +254,8 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 
 모드별 연결은 다음과 같다.
 
-- **생존전.** [호스트](../../src/platform/browser/rendering/survival-renderer.ts)의 `openSurvivalStage`가 `openStage`로 세션을 열고 [`createSurvivalScene`](../../src/presentation/survivors/survival-scene.ts)의 프레임을 넘긴다. 렌더러 목록과 폴백, 전환할 때의 캔버스 교체는 [`survival-render-host.ts`](../../src/platform/browser/rendering/survival-render-host.ts)가 맡는다. Unity는 모드 단위 계약인 [`SurvivalView`](../../src/platform/browser/rendering/survival-view.ts)를 쓰므로 같은 호스트에 `createSurvivalStage` 경로가 따로 있다.
-- **레이드.** [레이드 호스트](../../src/platform/browser/rendering/raid-stage.ts)가 [`createRaidScene`](../../src/presentation/raid/raid-scene.ts)의 프레임을 넘기고 [`createRaidAim`](../../src/presentation/raid/raid-aim.ts)이 질의에 답한다. 모드 화면은 호스트가 돌려주는 `RaidStage`에 경기 상태를 넘기고 조준 답을 받는다.
+- **생존전.** [호스트](../../src/platform/browser/rendering/survivors/survival-renderer.ts)의 `openSurvivalStage`가 `openStage`로 세션을 열고 [`createSurvivalScene`](../../src/presentation/survivors/survival-scene.ts)의 프레임을 넘긴다. 렌더러 목록과 폴백, 전환할 때의 캔버스 교체는 [`survival-render-host.ts`](../../src/platform/browser/rendering/survivors/survival-render-host.ts)가 맡는다. Unity는 모드 단위 계약인 [`SurvivalView`](../../src/platform/browser/rendering/survivors/survival-view.ts)를 쓰므로 같은 호스트에 `createSurvivalStage` 경로가 따로 있다.
+- **레이드.** [레이드 호스트](../../src/platform/browser/rendering/raid/raid-stage.ts)가 [`createRaidScene`](../../src/presentation/raid/raid-scene.ts)의 프레임을 넘기고 [`createRaidAim`](../../src/presentation/raid/raid-aim.ts)이 질의에 답한다. 모드 화면은 호스트가 돌려주는 `RaidStage`에 경기 상태를 넘기고 조준 답을 받는다.
 - **옵션.** 두 호스트가 [`stage-options.ts`](../../src/platform/browser/rendering/stage-options.ts)로 기기 설정을 `RenderOptions`로 바꾸고 달라진 값만 `setOptions`로 넘긴다.
 
 공용인 것은 다음과 같다.

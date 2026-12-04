@@ -28,7 +28,7 @@ Babylon과 Three는 0~5단계와 패키지 분리를 마쳤다. Unity 드라이�
 | `src/platform/browser/three/`   | 2    | 14     | 0    | 0       | 0            |
 | `src/platform/browser/unity/`   | 5    | 326    | 0    | 0       | 2            |
 
-0단계 시점에는 Babylon 어댑터가 92개 파일 11,527줄에 import 238회, Three 어댑터가 14개 파일 2,438줄에 67회였다. `npm test`는 725개가 통과한다.
+0단계 시점에는 Babylon 어댑터가 92개 파일 11,527줄에 import 238회, Three 어댑터가 14개 파일 2,438줄에 67회였다. `npm test`는 711개가 통과한다.
 
 ## 끝난 단계
 
@@ -64,7 +64,7 @@ node tools/engine/capture-baseline.mjs --live phase1
 - 체력바 크기, 머리 높이, 연습 표적의 치수와 색, 피해 숫자 높이는 [`field-assets.ts`](../../src/content/survivors/field-assets.ts)에 있다.
 - 어댑터는 `matchMedia`와 URL 쿼리를 읽지 않는다. 호스트가 값을 넘긴다.
 
-Unity가 쓰는 [`SurvivalView`](../../src/platform/browser/rendering/survival-view.ts)와 [`createSurvivalFrames`](../../src/presentation/survivors/survival-frame.ts)는 이 단계의 계약이다. Unity 드라이버를 전환하면 지운다.
+Unity가 쓰는 [`SurvivalView`](../../src/platform/browser/rendering/survivors/survival-view.ts)와 [`createSurvivalFrames`](../../src/presentation/survivors/survival-frame.ts)는 이 단계의 계약이다. Unity 드라이버를 전환하면 지운다.
 
 ### 2단계. 코어 계약과 생존전 드라이버
 
@@ -111,8 +111,8 @@ Babylon과 Three의 레이드가 생존전과 같은 `EngineStage`를 쓴다.
 
 - **장면 빌더.** [`raid-scene.ts`](../../src/presentation/raid/raid-scene.ts)의 `raidStageSpec`이 렌즈·조명·그림자 범위·안개를, `createRaidScene`이 `RaidPresentationFrame`에서 `Frame`을 낸다. 주자는 영웅 모델의 노드와 포즈 레이어, 팀 고리(`ring`), 발밑 그림자(`blob`), 체력바(`bar`), 제트 연료 게이지(`sprite`), 분신(같은 모델의 두 번째 노드)으로 나간다. 모델은 출전 영웅이 정해질 때 `prepare`로 불러오고 그동안은 원기둥(`shape`)을 그린다. 불러오지 못한 모델은 다음 경기에 다시 요청한다.
 - **질의.** [`createRaidAim`](../../src/presentation/raid/raid-aim.ts)이 세션 뷰포트와 화면에 나간 장면으로 답한다. 대상은 주자와 마차의 곧은 상자다. 커서 광선이 상자에 닿으면 그 대상을 고르고, 닿지 않으면 조준 반경 안에서 화면상 가장 가까운 상자를 고른다.
-- **호스트.** [`raid-stage.ts`](../../src/platform/browser/rendering/raid-stage.ts)가 드라이버로 세션을 열고 장면 빌더와 조준 도우미를 잇는다. 모드 화면은 호스트가 돌려주는 `RaidStage`를 쓴다.
-- **Babylon 전용 표현.** [`customs/raid-course.ts`](../../src/platform/browser/babylon/customs/raid-course.ts)가 둑길과 지평선(`raid.arena`), 마차와 지휘관(`raid.wagon`), 번개 장판(`raid.hazard`), 팀 핑과 방위 화살표(`raid.marks`), 훈련장(`raid.training`), 전투 FX와 장비·보호막·검 잔상(`raid.combat`)을 등록한다.
+- **호스트.** [`raid-stage.ts`](../../src/platform/browser/rendering/raid/raid-stage.ts)가 드라이버로 세션을 열고 장면 빌더와 조준 도우미를 잇는다. 모드 화면은 호스트가 돌려주는 `RaidStage`를 쓴다.
+- **Babylon 전용 표현.** [`customs/raid-course.ts`](../../src/platform/browser/babylon/raid/raid-course.ts)가 둑길과 지평선(`raid.arena`), 마차와 지휘관(`raid.wagon`), 번개 장판(`raid.hazard`), 팀 핑과 방위 화살표(`raid.marks`), 훈련장(`raid.training`), 전투 FX와 장비·보호막·검 잔상(`raid.combat`)을 등록한다.
 - **대체 표현.** [`raid-arena-draws.ts`](../../src/presentation/raid/raid-arena-draws.ts)가 `custom`이 없는 드라이버의 전장을 낸다. 도로·난간·절벽은 `StageSpec.statics`와 프레임별 위치(`Frame.statics`), 마차는 상자와 원기둥, 번개는 넓은 `polyline`과 `beam`, 핑은 상자다. Three는 이것과 공용 FX 목록으로 레이드를 그린다.
 - **계약 추가.** 안개, 모델 추가 로드(`prepare`), 모델 인스턴스, 직사각형 지면, 상자 인스턴스, 프레임별 정적 요소 이동, 노드의 `pitch`·`roll`을 넣고 `1.0`으로 고정했다.
 
@@ -131,8 +131,8 @@ Babylon과 Three의 레이드가 생존전과 같은 `EngineStage`를 쓴다.
 - **프레임 시계.** [`FrameTickClock`](../../src/game/session/frame-tick-clock.ts)이 프레임 간격과 고정 틱 진행, 다음 틱까지의 비율을 맡고 생존전과 레이드의 로컬 경기가 함께 쓴다.
 - **레이드.** [레이드 화면](../../src/features/raid/battle/run-and-raid.ts)은 로비와 경기 전환을 맡는다. [입력](../../src/features/raid/battle/raid-battle-input.ts)과 [렌더 루프](../../src/features/raid/battle/raid-battle-frames.ts)를 분리했고, 경기 구동은 [로컬](../../src/features/raid/battle/raid-local-session.ts)·[Photon](../../src/features/raid/battle/raid-online-session.ts)·[리플레이](../../src/features/raid/battle/raid-replay-session.ts) 세션이 맡는다.
 - **생존전.** [프레임 루프](../../src/features/survivors/survival-field-frames.ts), [입력 → 명령 변환](../../src/features/survivors/survival-field-input.ts), [조준 판단](../../src/features/survivors/survival-field-aim.ts), [키보드](../../src/features/survivors/survival-field-keys.ts), [HUD](../../src/features/survivors/survival-field-hud.ts)를 분리했다. 화면 본체에는 세션 시작, 설정과 렌더러 전환, 모듈 연결이 남는다.
-- **호스트.** 고를 수 있는 렌더러 목록, 시작 렌더러와 Babylon 폴백은 [캔버스 호스트](../../src/platform/browser/rendering/survival-render-host.ts)가 정한다. 기기 설정을 `RenderOptions`로 바꾸는 일은 두 모드가 [`stage-options.ts`](../../src/platform/browser/rendering/stage-options.ts)를 함께 쓴다.
-- **오디오.** 생존전 효과음과 브라우저 오디오 잠금 해제는 레이드의 `raid-audio.ts`처럼 [`survival-audio.ts`](../../src/platform/browser/audio/survival-audio.ts)가 맡는다.
+- **호스트.** 고를 수 있는 렌더러 목록, 시작 렌더러와 Babylon 폴백은 [캔버스 호스트](../../src/platform/browser/rendering/survivors/survival-render-host.ts)가 정한다. 기기 설정을 `RenderOptions`로 바꾸는 일은 두 모드가 [`stage-options.ts`](../../src/platform/browser/rendering/stage-options.ts)를 함께 쓴다.
+- **오디오.** 생존전 효과음과 브라우저 오디오 잠금 해제는 레이드의 `raid-audio.ts`처럼 [`survival-audio.ts`](../../src/platform/browser/audio/survivors/survival-audio.ts)가 맡는다.
 
 명령 변환은 공유하지 않았다. 생존전은 틱마다 방향 벡터와 한 번짜리 점프·스킬을 넘기고, 레이드는 조향 값과 명령 이름을 세션에 보내서 형식이 다르다.
 
@@ -153,7 +153,7 @@ Babylon과 Three의 레이드가 생존전과 같은 `EngineStage`를 쓴다.
 
 Unity 에디터가 있는 PC에서 한다. 2~4단계의 Unity 항목을 한 번에 처리한다.
 
-- C# `Practice*`를 `StageContract`를 읽는 범용 `Stage*`로 바꾸고, 페이지 쪽 [`unity/survival-view.ts`](../../src/platform/browser/unity/survival-view.ts)를 `wire-codec`을 쓰는 드라이버로 바꾼다. 끝나면 [`survival-frame.ts`](../../src/presentation/survivors/survival-frame.ts), [`survival-transport.ts`](../../src/presentation/survivors/survival-transport.ts), `SurvivalView`, C# `PracticeTerrain`, [호스트](../../src/platform/browser/rendering/survival-renderer.ts)의 `createSurvivalStage` 경로를 지운다.
+- C# `Practice*`를 `StageContract`를 읽는 범용 `Stage*`로 바꾸고, 페이지 쪽 [`unity/survival-view.ts`](../../src/platform/browser/unity/survivors/survival-view.ts)를 `wire-codec`을 쓰는 드라이버로 바꾼다. 끝나면 [`survival-frame.ts`](../../src/presentation/survivors/survival-frame.ts), [`survival-transport.ts`](../../src/presentation/survivors/survival-transport.ts), `SurvivalView`, C# `PracticeTerrain`, [호스트](../../src/platform/browser/rendering/survivors/survival-renderer.ts)의 `createSurvivalStage` 경로를 지운다.
 - C# 프리미티브 렌더러를 만들어 공용 FX 목록을 그린다. 지금 Unity는 공격 예고와 피격 색만 그린다.
 - 호스트가 `LayeredPose`의 `body`·`legs`·`fade`로 자기 레이어를 만드는 대신 `layers`를 받게 하고 이 필드를 지운다.
 - 모델 상자를 `AssetReport` 형식으로 보고한다. 지금은 C#이 따로 재서 해머 기준 높이 2.205 m, 반폭 1.078 m로 Babylon·Three(2.282 m, 1.029 m)와 최대 8% 다르다.

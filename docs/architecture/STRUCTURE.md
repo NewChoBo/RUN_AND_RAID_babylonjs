@@ -1,0 +1,125 @@
+# 디렉토리 구조
+
+모드를 계속 추가할 것이므로 폴더만 보고 두 가지를 알 수 있어야 한다. 이 코드가 어느 계층인지, 그리고 모든 모드가 쓰는지 한 모드만 쓰는지다. 경계 규칙은 [작업 규칙](../../AGENTS.md#공용-로직과-모드-경계), 게임 코어의 계약은 [공용 전투와 모드](SHARED.md)에 있다.
+
+## 두 축
+
+**계층**은 첫 단계 폴더다. 누가 누구를 가져올 수 있는지를 정하고, lint와 타입 검사가 경로로 강제한다.
+
+| 계층                | 내용                                          | 가져올 수 있는 것                     |
+| ------------------- | --------------------------------------------- | ------------------------------------- |
+| `packages/`         | 엔진 계약과 드라이버. 게임을 모른다           | 자기 파일, 코어, 자기 SDK             |
+| `src/shared/`       | 수학 같은 기초 함수                           | 없음                                  |
+| `src/game/`         | 시뮬레이션. 브라우저 타입 없이 검사한다       | `shared`, `content`의 수치            |
+| `src/content/`      | 수치, 스킬·FX 설정, 문구, 에셋 경로           | `game`의 타입                         |
+| `src/presentation/` | 게임 상태 → 장면. 브라우저 타입 없이 검사한다 | `game`, `content`, 엔진 코어          |
+| `src/ui/`           | 게임 상태를 모르는 공용 UI 부품               | 없음                                  |
+| `src/platform/`     | 브라우저·엔진·네트워크·저장소 연결            | 아래 계층 전부                        |
+| `src/features/`     | 화면. 입력, HUD, 세션 구동                    | 아래 계층 전부. 엔진은 `rendering/`만 |
+| `src/app/`          | 시작과 라우트                                 | `features`                            |
+
+**범위**는 계층 안의 폴더 이름이다.
+
+- **모드**: 모드 이름을 가진 폴더(`raid/`, `survivors/`)와 그 아래 전부. 그 모드의 규칙과 화면이다.
+- **공용**: 그 밖의 폴더. 모든 모드가 쓰고, 이름은 하는 일을 적는다(`combat/`, `heroes/`, `actors/`, `rendering/`).
+- **앱**: 모드 밖의 화면과 시작 코드(`app/`, `features/launch/`, `features/lobby/`, `features/shop/`, `features/settings/`).
+
+경로에 모드 이름 폴더가 있으면 모드 코드다. 파일 이름의 접두사(`raid-*.ts`)로는 구분하지 않는다. 모드 전용 파일이 공용 폴더에 놓이면 검사가 공용 코드로 세기 때문이다.
+
+## 구조
+
+```text
+packages/
+  engine-core/  engine-driver-babylon/  engine-driver-three/
+src/
+  shared/
+  game/
+    session/  pawn/  combat/  heroes/<영웅>/        공용
+    raid/  survivors/                                모드
+  content/
+    combat/  characters/  locales/                   공용
+    raid/  survivors/                                모드
+  presentation/
+    actors/  combat/  rendering/                     공용
+    raid/  survivors/                                모드
+  ui/                                                공용 UI 부품, styles/, templates/
+  platform/
+    browser/
+      rendering/        렌더러 선택, 옵션.    rendering/<모드>/  모드별 호스트
+      audio/            효과음 재생기.        audio/<모드>/      모드별 음악과 연결
+      storage/                                storage/<모드>/    모드별 저장 기록
+      babylon/          actors/ effects/ customs/ 공용.  babylon/<모드>/  모드 전용 표현
+      three/  unity/                          unity/<모드>/
+      device/  assets/  navigation/  performance/
+    photon/                                   photon/<모드>/     모드별 방
+    server/                                   server/<모드>/
+  features/
+    combat/                                          경기 화면이 함께 쓰는 부품
+    raid/  survivors/                                모드 화면
+    launch/  lobby/  shop/  settings/                앱 화면
+  app/
+tests/        unit/  integration/  content/  fixtures/
+tools/        assets/  audio/  build/  engine/  native-poc/
+engines/unity/
+public/assets/
+docs/architecture/modes/<모드>.md
+```
+
+## 새 모드가 두는 자리
+
+모드 이름을 하나 정하고 모든 계층에서 같은 이름의 폴더를 쓴다. 필요한 계층에만 만든다.
+
+| 자리                                                           | 넣는 것                                                                                    |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `src/game/<모드>/`                                             | 승패와 목표, 적 생성, 지면(`CombatGround`)과 시야(`CombatSight`) 구현, 세션, 봇, 기록 형식 |
+| `src/content/<모드>/`                                          | 그 모드만의 수치, 전장 데이터, 편성                                                        |
+| `src/presentation/<모드>/`                                     | 장면 빌더, 조준 도우미, 카메라                                                             |
+| `src/platform/browser/rendering/<모드>/`                       | 드라이버로 세션을 열어 장면 빌더와 조준 도우미를 잇는 호스트                               |
+| `src/platform/browser/babylon/<모드>/`                         | Babylon 전용 표현(`custom`). 다른 엔진은 장면 빌더의 대체 표현을 그린다                    |
+| `src/platform/browser/audio/<모드>/`                           | 그 모드의 음악과 효과음 연결                                                               |
+| `src/platform/{photon,server}/<모드>/`                         | 온라인 방과 서버 경기                                                                      |
+| `src/features/<모드>/`                                         | 화면, 입력, HUD, 세션 구동                                                                 |
+| `public/assets/<모드>/`                                        | 그 모드만 쓰는 에셋                                                                        |
+| `docs/architecture/modes/<모드>.md`                            | 규칙과 완료 확인                                                                           |
+| [경계 검사](../../tests/unit/mode-boundary.test.mjs)의 `modes` | 모드 이름. 등록해야 검사가 그 폴더를 모드로 본다                                           |
+
+만들다가 다른 모드도 쓸 로직이 나오면 처음부터 공용 폴더에 둔다. 다른 모드 폴더에 있는 코드가 필요하면 가져오지 않고 공용 폴더로 옮긴 뒤 두 모드가 함께 쓴다.
+
+## 모드 우선 구조를 고르지 않은 이유
+
+`src/modes/<모드>/{game,content,presentation,screens,browser}`처럼 모드를 첫 단계에 두면 한 모드가 한 폴더에 모인다. 고르지 않은 이유는 세 가지다.
+
+- 이 저장소에서 가장 중요한 경계는 계층이다. `src/game/`과 `src/presentation/`은 브라우저 없이 검사하고, Unity의 PuerTS와 네이티브 검증이 그 폴더를 그대로 묶어 간다. lint, 타입 검사, import 별칭(`#game`, `#content`, `#presentation`), 어댑터 상한 검사가 모두 계층 경로를 기준으로 한다.
+- 모드가 늘수록 코드의 무게는 공용 쪽으로 옮겨 가야 한다. 모드 폴더는 규칙과 화면만 남아 얇아지므로 계층마다 흩어져도 찾기 어렵지 않다.
+- 모드 폴더가 계층마다 같은 이름이라 검색 한 번으로 모드 전체가 나오고, 경로만으로 검사할 수 있다.
+
+## 현재 구조와 다른 점
+
+### 남은 교차 import
+
+[경계 검사](../../tests/unit/mode-boundary.test.mjs)는 `src/` 전체에서 공용 코드가 모드 폴더를, 모드가 다른 모드를 가져오는 수를 센다. 지금 스물다섯 개다.
+
+| 가져오는 쪽                                      | 수  | 내용                                                                         | 없애는 방법                                                        |
+| ------------------------------------------------ | --- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `app`                                            | 9   | [라우트](../../src/app/routes.ts)가 두 모드의 화면·기록·이어하기를 직접 연다 | 모드가 진입점을 등록하는 실행기                                    |
+| `platform/browser/{rendering,babylon,unity}`     | 5   | 렌더러 선택과 드라이버 구성이 모드의 호스트와 `custom`을 이름으로 가져온다   | 모드가 자기 호스트와 `custom`을 등록한다                           |
+| `features/shop`                                  | 5   | FX 검토 화면이 마차전 경기로 스킬을 재생하고 `Raid` 별칭 타입을 쓴다         | 별칭을 공용 이름으로 바꾸고, 재생은 공용 전투와 정지 지형으로 한다 |
+| `content/locales`, `features/settings`, `device` | 4   | 조작 범위와 단축키, 경기 수치를 레이드 설정에서 읽는다                       | 모든 모드가 쓰는 조작 설정을 `src/content/combat/`으로 옮긴다      |
+| `features/lobby`, `platform/photon`              | 2   | 로비 채팅이 레이드의 채팅 타입을 쓴다                                        | 채팅 메시지 형식을 `src/game/session/`으로 옮긴다                  |
+| `survivors` → `raid`                             | 2   | 규칙 버전과 전장 텍스처 경로                                                 | [공용 전투와 모드](SHARED.md#남은-결합)                            |
+
+### 자리가 맞지 않는 것
+
+- **공개 에셋.** `public/assets/raid/` 아래에 모든 모드가 쓰는 영웅 모델(`characters/`), 스킬 FX(`skill-fx/`), 전투 효과음(`audio/effects/`), 피격 표시(`combat-feedback/`)가 있다. 목표는 영웅과 전투 에셋을 `public/assets/heroes/`와 `public/assets/combat/`에, 전장·픽창·음악처럼 마차전만 쓰는 것을 `public/assets/raid/`에 두는 것이다. 공개 주소가 바뀌므로 [이전 주소 처리](../../tools/build/legacy-assets.js)와 함께 옮긴다.
+- **영웅 화면 부품.** 얼굴 크롭, 주자 원화, 스킬 아이콘 연결이 `src/features/raid/characters/`에 있다. 영웅은 모든 모드가 쓰므로 `src/features/combat/`이나 `src/content/characters/`로 옮긴다.
+- **방과 기록.** 방·준비·채팅·경기 기록·리플레이 화면이 `src/features/raid/`에, 세션과 기록 형식이 `src/game/raid/`에 있다. 지금은 마차전만 쓴다. 두 번째 온라인 모드나 기록을 남기는 모드를 만들 때 공용 부분을 `src/features/match/`와 `src/game/session/`으로 옮긴다.
+- **테스트 이름.** `tests/unit/`과 `tests/integration/`의 109개 가운데 66개가 `raid-`로 시작하고, 그중에는 마차전 경기를 빌려 영웅 스킬과 공용 전투를 검사하는 것이 섞여 있다. 검사 대상을 이름 앞에 둔다. 영웅은 `hero-<영웅>-`, 공용 전투는 `combat-`, 마차·보스·세션·리플레이만 `raid-`다. 새 테스트부터 적용하고 기존 파일은 내용을 고칠 때 바꾼다.
+- **쓰지 않는 공개 에셋.** `public/assets/chapters/`는 [이전 주소 처리](../../tools/build/legacy-assets.js)만 가리키고, `public/assets/raid/arena/textures/old_wooden_floor_01_diff_1k.jpg`와 `public/assets/survivors/enemies/`의 `armabee.glb`·`mushnub.glb`는 코드가 읽지 않는다. 이전 주소를 유지할지, 적 모델을 쓸 계획인지에 따라 지운다.
+
+### 옮기는 순서
+
+1. **플랫폼의 모드 폴더(완료).** 파일 이름으로만 구분하던 모드 전용 파일 열네 개를 `rendering/`, `audio/`, `storage/`, `babylon/`, `unity/`, `photon/`, `server/` 아래의 모드 폴더로 옮기고, 경계 검사를 `src/` 전체로 넓혔다.
+2. **게임 코어.** [분리 순서](SHARED.md#분리-순서)의 3~4단계다. 별칭과 영웅 분기를 정리하면 `features/shop`의 다섯 개가 함께 줄어든다.
+3. **조작 설정, 채팅 형식, 텍스처 경로.** 공용 위치로 옮긴다. 일곱 개가 없어진다.
+4. **영웅 화면 부품과 공개 에셋.** 이전 주소 처리와 함께 옮긴다.
+5. **모드 등록.** 모드가 화면, 렌더 호스트, `custom`을 등록하고 라우트와 렌더러 선택이 등록된 것을 연다. 남은 열네 개가 없어지고, 모드를 추가할 때 공용 파일을 고치지 않게 된다. 세 번째 모드와 함께 만든다.
