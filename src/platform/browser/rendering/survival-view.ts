@@ -7,8 +7,8 @@ import type {
   SurvivalSceneSource,
 } from '#presentation/survivors/survival-frame.ts';
 
-import type { ProjectedPoint, ScreenPoint } from '#engine-interface/viewport.ts';
-import type { RenderRuntime } from '#engine-interface/render-runtime.ts';
+import type { ProjectedPoint, ScreenPoint } from '@run-and-raid/engine-core/viewport.ts';
+import type { RenderRuntime } from '@run-and-raid/engine-core/render-runtime.ts';
 import type { GraphicsLevel, GraphicsStrength } from '../device/battle-settings.ts';
 
 /** The running practice session every survival renderer reads. */

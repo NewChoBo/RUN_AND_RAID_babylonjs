@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { DirectionalLight, NullEngine, Ray, Scene, Vector3 } from '@babylonjs/core';
 import { createRaidWagonVisual } from '../../src/platform/browser/babylon/raid/arena/raid-wagon-visual.ts';
 import { raidSunShadowProfile } from '../../src/platform/browser/babylon/raid/arena/raid-shadow-profile.ts';
-import { createSunShadows } from '../../src/platform/browser/babylon/rendering/sun-shadows.ts';
+import { createSunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
 import { setRaidSurfaceQuality } from '../../src/platform/browser/babylon/raid/arena/raid-surface-light.ts';
 import { RaidBoss, RAID_COUNTERS } from '../../src/game/raid/arena/raid-boss.ts';
 import { RAID_LIGHTNING } from '../../src/content/raid/arena/boss-lightning.ts';

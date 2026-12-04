@@ -19,8 +19,8 @@ import type {
   GroundSpec,
   InstancesSpec,
   StaticSpec,
-} from '#engine-interface/contract/stage.ts';
-import { threeX, threeYaw } from '../game-coordinates.ts';
+} from '@run-and-raid/engine-core/contract/stage.ts';
+import { threeX, threeYaw } from './game-coordinates.ts';
 
 /**
  * Background and lights. Three draws no grading or shadow pass, so it lights with the levels of

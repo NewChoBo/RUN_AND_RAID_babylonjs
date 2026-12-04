@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ENGINE_CONTRACT_VERSION } from '#engine-interface/contract/driver.ts';
-import { barPainter } from '#engine-interface/runtime/bar-painter.ts';
-import { clipTable } from '#engine-interface/runtime/clips.ts';
-import { openStage } from '#engine-interface/runtime/stage-session.ts';
-import { visibleProjectedPoint } from '#engine-interface/runtime/viewport.ts';
+import { ENGINE_CONTRACT_VERSION } from '@run-and-raid/engine-core/contract/driver.ts';
+import { barPainter } from '@run-and-raid/engine-core/runtime/bar-painter.ts';
+import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
+import { openStage } from '@run-and-raid/engine-core/runtime/stage-session.ts';
+import { visibleProjectedPoint } from '@run-and-raid/engine-core/runtime/viewport.ts';
 import {
   conformanceFrame,
   conformanceMarkers,
   conformanceStage,
-} from '#engine-interface/testing/conformance.ts';
+} from '@run-and-raid/engine-core/testing/conformance.ts';
 import {
   createRecordingDriver,
   serializableFrame,
-} from '#engine-interface/testing/recording-driver.ts';
+} from '@run-and-raid/engine-core/testing/recording-driver.ts';
 
 const options = {
   quality: 'high',

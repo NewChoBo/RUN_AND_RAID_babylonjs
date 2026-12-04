@@ -1,6 +1,6 @@
 import { Mesh, MeshBuilder, type Scene, type TransformNode } from '@babylonjs/core';
 import type { DeployableVitals } from '#game/combat/deployables.ts';
-import { effectMaterial } from '../../effect-material.ts';
+import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 
 export function createHofTurretMeters(scene: Scene) {
   const width = 1.04;

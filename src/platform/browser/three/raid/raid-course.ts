@@ -12,17 +12,22 @@ import {
 } from '#presentation/raid/raid-presentation.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { combatEffectDraws } from '#presentation/combat/combat-effect-draws.ts';
-import { createTargetPicker } from '#engine-interface/runtime/pick.ts';
+import { createTargetPicker } from '@run-and-raid/engine-core/runtime/pick.ts';
 import { pickGroundAim, pointOnAimPlane } from '#presentation/combat/ground-aim.ts';
-import { visibleProjectedPoint } from '#engine-interface/runtime/viewport.ts';
+import { visibleProjectedPoint } from '@run-and-raid/engine-core/runtime/viewport.ts';
 import { graphicsQuality } from '../../device/battle-settings.ts';
 import type { RaidCourse } from '../../rendering/raid-course.ts';
 import { createAimGuide } from '../combat/aim-guide.ts';
-import { createGameViewport, gameGroundPoint, gameVector, threeX } from '../game-coordinates.ts';
+import {
+  createGameViewport,
+  gameGroundPoint,
+  gameVector,
+  threeX,
+} from '@run-and-raid/engine-driver-three/game-coordinates.ts';
 import { battlePixelRatio } from '../../rendering/battle-pixel-ratio.ts';
-import { createDrawPools } from '../driver/draws.ts';
-import { createRenderRuntime } from '../rendering/renderer.ts';
-import { createSceneCamera } from '../rendering/scene-camera.ts';
+import { createDrawPools } from '@run-and-raid/engine-driver-three/draws.ts';
+import { createRenderRuntime } from '@run-and-raid/engine-driver-three/renderer.ts';
+import { createSceneCamera } from '@run-and-raid/engine-driver-three/scene-camera.ts';
 import { createRaidArena } from './arena.ts';
 import { createRaidRunnerView } from './runner-view.ts';
 

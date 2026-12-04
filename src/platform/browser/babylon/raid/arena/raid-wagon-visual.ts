@@ -13,7 +13,7 @@ import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
 import { WAGON_BODY, wagonHeading } from '#game/raid/arena/wagon.ts';
 import type { RaidPoint } from '#game/raid/raid-view.ts';
 import type { AimTargetBody } from '../../aim/target-pick.ts';
-import type { SunShadows } from '../../rendering/sun-shadows.ts';
+import type { SunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
 import { createRaidWagonCommander } from './raid-wagon-commander.ts';
 import { createRaidWagonMaterials } from './raid-wagon-materials.ts';
 import { createRaidWagonStreamer } from './raid-wagon-streamer.ts';

@@ -12,7 +12,10 @@ import { combatBodyOpacity } from '../actors/body-opacity.ts';
 import { createCombatDecoy } from '../actors/combat-decoy.ts';
 import { createHeroAttachments } from '../actors/hero-attachments.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
-import type { BabylonCustom, BabylonCustomEntry } from '../driver/babylon-driver.ts';
+import type {
+  BabylonCustom,
+  BabylonCustomEntry,
+} from '@run-and-raid/engine-driver-babylon/babylon-driver.ts';
 import { createCombatProtection } from '../effects/barrier.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createSwordAfterimage } from '../effects/sword-afterimage.ts';

@@ -8,7 +8,7 @@ import {
   type Scene,
 } from '@babylonjs/core';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
-import type { Vec3 } from '#engine-interface/vec3.ts';
+import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { sampleHammerImpact } from '#presentation/combat/burst-light.ts';
 import { raidLightMaterial } from '../../light-sprite.ts';
 

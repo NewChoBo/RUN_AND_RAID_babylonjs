@@ -1,5 +1,5 @@
 import { Engine } from '@babylonjs/core/Engines/engine.js';
-import { bindRenderRuntime } from '#engine-interface/runtime/render-loop.ts';
+import { bindRenderRuntime } from '@run-and-raid/engine-core/runtime/render-loop.ts';
 
 export interface RendererChoice {
   fpsLimit?: number | null;

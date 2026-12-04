@@ -1,6 +1,6 @@
 import { PerspectiveCamera } from 'three';
-import type { PerspectiveLens, SceneCamera } from '#engine-interface/camera.ts';
-import { threeX } from '../game-coordinates.ts';
+import type { PerspectiveLens, SceneCamera } from '@run-and-raid/engine-core/camera.ts';
+import { threeX } from './game-coordinates.ts';
 
 export function createSceneCamera({
   fov,

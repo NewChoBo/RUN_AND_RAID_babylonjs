@@ -189,8 +189,8 @@ async function openConformance(renderer, canvas) {
   ] = await Promise.all([
     import('/src/platform/browser/rendering/battle-renderer.ts'),
     import('/src/platform/browser/rendering/survival-renderer.ts'),
-    import('/src/engine-interface/runtime/stage-session.ts'),
-    import('/src/engine-interface/testing/conformance.ts'),
+    import('/packages/engine-core/src/runtime/stage-session.ts'),
+    import('/packages/engine-core/src/testing/conformance.ts'),
     import('/src/presentation/survivors/survival-scene.ts'),
     import('/src/platform/browser/assets/hero-model-source.ts'),
   ]);

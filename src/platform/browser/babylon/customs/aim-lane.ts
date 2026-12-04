@@ -7,7 +7,10 @@ import {
   VertexData,
 } from '@babylonjs/core';
 import { AIM_LANE, type AimLaneParams } from '#presentation/combat/aim-guide.ts';
-import type { BabylonCustom, BabylonCustomEntry } from '../driver/babylon-driver.ts';
+import type {
+  BabylonCustom,
+  BabylonCustomEntry,
+} from '@run-and-raid/engine-driver-babylon/babylon-driver.ts';
 
 /**
  * A flight lane as a filled arrow, with the width the shot sweeps washed in under it. Drivers

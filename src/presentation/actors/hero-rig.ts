@@ -1,4 +1,4 @@
-import type { BoneMask } from '#engine-interface/contract/stage.ts';
+import type { BoneMask } from '@run-and-raid/engine-core/contract/stage.ts';
 
 export const heroLegNode = /^(Bip001(?: Pelvis)?|Bip001 [LR] (Thigh|Calf|Foot|Toe0(Nub)?))$/;
 

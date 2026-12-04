@@ -6,14 +6,8 @@ import {
   CHARACTER_HIGHLIGHT,
 } from '#content/characters/catalogs/character-finishes.ts';
 import { characterMaterialTexture } from '#content/characters/catalogs/material-texture.ts';
-import { graphicsStrengthScale } from '#engine-interface/contract/options.ts';
-import type { BattleLook } from '../rendering/battle-lighting.ts';
-
-/**
- * Subscribes to the quality and strength a scene is drawn with. It calls `apply` at once and on
- * every change, and returns how to stop.
- */
-export type WatchBattleLook = (apply: (look: BattleLook) => void) => () => void;
+import { graphicsStrengthScale } from '@run-and-raid/engine-core/contract/options.ts';
+import type { WatchBattleLook } from '@run-and-raid/engine-driver-babylon/battle-lighting.ts';
 
 export function applyCharacterFinishes(
   model: AssetContainer,

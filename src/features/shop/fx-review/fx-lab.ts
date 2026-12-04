@@ -4,7 +4,7 @@ import { swiftFx } from '#content/combat/hero-fx/swift.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { valletFx } from '#content/combat/hero-fx/vallet.ts';
 import { jadeFx } from '#content/combat/hero-fx/jade.ts';
-import type { LightPattern } from '#engine-interface/fx.ts';
+import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
 import { ko } from '#content/locales/ko.ts';
 import { ORIGINAL_HERO_IDS } from '#game/heroes/hero-id.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';

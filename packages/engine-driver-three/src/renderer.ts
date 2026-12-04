@@ -1,5 +1,5 @@
 import { WebGLRenderer, type PerspectiveCamera, type Scene } from 'three';
-import { bindRenderRuntime } from '#engine-interface/runtime/render-loop.ts';
+import { bindRenderRuntime } from '@run-and-raid/engine-core/runtime/render-loop.ts';
 
 interface RenderOptions {
   /**

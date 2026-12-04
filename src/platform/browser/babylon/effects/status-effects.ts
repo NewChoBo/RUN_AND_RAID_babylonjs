@@ -13,7 +13,7 @@ import { pawnConditions, type PawnConditions } from '#game/combat/pawn-feedback.
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint, Team } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
-import { effectMaterial } from './effect-material.ts';
+import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 import { t } from '#content/locales/locale.ts';
 import type { TranslationKey } from '#content/locales/resources.ts';
 import { createRaidStatusLabels } from './status-labels.ts';

@@ -8,17 +8,20 @@ import {
 } from '#content/survivors/field-assets.ts';
 import { RAID_CAMERA, raidCameraPose, raidCameraRig } from '#game/raid/movement/raid-sight.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
-import { perspectiveViewport, visibleProjectedPoint } from '#engine-interface/runtime/viewport.ts';
+import {
+  perspectiveViewport,
+  visibleProjectedPoint,
+} from '@run-and-raid/engine-core/runtime/viewport.ts';
 import { groundPointAt, pickGroundAim } from '#presentation/combat/ground-aim.ts';
-import { pickActorBox } from '#engine-interface/runtime/pick.ts';
+import { pickActorBox } from '@run-and-raid/engine-core/runtime/pick.ts';
 import { createSurvivalAim } from '#presentation/survivors/survival-aim.ts';
 import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 import { createSurvivalFrames } from '#presentation/survivors/survival-frame.ts';
 import { nearestTarget } from '../../src/platform/browser/babylon/aim/target-pick.ts';
-import { createSceneCamera as babylonCamera } from '../../src/platform/browser/babylon/rendering/scene-camera.ts';
+import { createSceneCamera as babylonCamera } from '@run-and-raid/engine-driver-babylon/scene-camera.ts';
 import { createSceneViewport } from '../../src/platform/browser/babylon/rendering/scene-viewport.ts';
-import { createGameViewport } from '../../src/platform/browser/three/game-coordinates.ts';
-import { createSceneCamera as threeCamera } from '../../src/platform/browser/three/rendering/scene-camera.ts';
+import { createGameViewport } from '@run-and-raid/engine-driver-three/game-coordinates.ts';
+import { createSceneCamera as threeCamera } from '@run-and-raid/engine-driver-three/scene-camera.ts';
 
 /**
  * The same camera, cursor and actors must give the same aim point and the same picked target in

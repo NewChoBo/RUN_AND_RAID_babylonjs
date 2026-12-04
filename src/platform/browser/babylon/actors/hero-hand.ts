@@ -6,7 +6,7 @@ import {
   type TransformNode,
 } from '@babylonjs/core';
 import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
-import { effectMaterial } from '../effects/effect-material.ts';
+import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 
 export type HeroMaterial = (
   scene: Scene,

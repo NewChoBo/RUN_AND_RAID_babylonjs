@@ -15,12 +15,15 @@ import { createRaidTrainingGallery } from './training/raid-training-gallery.ts';
 import { createRaidTeamPings } from './arena/raid-team-pings.ts';
 import { createRunnerBearings } from './actors/raid-runner-bearings.ts';
 import { HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
-import { addressRendererChoice, createRenderRuntime } from '../rendering/renderer.ts';
-import { createSceneCamera } from '../rendering/scene-camera.ts';
+import {
+  addressRendererChoice,
+  createRenderRuntime,
+} from '@run-and-raid/engine-driver-babylon/renderer.ts';
+import { createSceneCamera } from '@run-and-raid/engine-driver-babylon/scene-camera.ts';
 import { createViewportProjection } from '../rendering/viewport-projection.ts';
 import { createSceneViewport } from '../rendering/scene-viewport.ts';
 import { createBattleGraphics } from '../rendering/battle-graphics.ts';
-import { observeBattleResolution } from '../rendering/battle-resolution.ts';
+import { observeBattleResolution } from '@run-and-raid/engine-driver-babylon/battle-resolution.ts';
 import { battleLightingSpec } from '#presentation/rendering/battle-lighting-levels.ts';
 import { graphicsQuality, observeGraphicsSettings } from '../../device/battle-settings.ts';
 import { battlePixelRatio } from '../../rendering/battle-pixel-ratio.ts';
@@ -44,7 +47,7 @@ import {
 import { raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
 import type { RaidCourse } from '../../rendering/raid-course.ts';
 import { pickGroundAim, pointOnAimPlane } from '#presentation/combat/ground-aim.ts';
-import type { ScreenPoint } from '#engine-interface/viewport.ts';
+import type { ScreenPoint } from '@run-and-raid/engine-core/viewport.ts';
 
 /** The lobby can be used before a renderer or animation loop exists. */
 export async function openRaidCourse(

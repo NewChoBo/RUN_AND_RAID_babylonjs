@@ -8,10 +8,14 @@ import test from 'node:test';
  * docs/architecture/ENGINE-ROADMAP.md
  */
 /**
- * A stage driver draws `StageSpec` and `Frame` and nothing else: it takes no import from a game
- * layer. What still reads the match is registered with the driver as a custom draw from outside.
+ * A stage driver draws `StageSpec` and `Frame` and nothing else: its package imports its own
+ * files, the engine core and its SDK. What still reads the match is registered with the driver
+ * as a custom draw from outside.
  */
-const drivers = ['three/driver', 'babylon/driver'];
+const drivers = {
+  'engine-driver-three': /^three(?:\/|$)/,
+  'engine-driver-babylon': /^@babylonjs\/(?:core|loaders)(?:\/|$)/,
+};
 
 const budgets = {
   babylon: { game: 122, content: 46, presentation: 59 },
@@ -22,8 +26,7 @@ const budgets = {
 const source = new URL('../../src/', import.meta.url);
 const importSpecifier = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g;
 
-function measure(adapter) {
-  const folder = new URL(`platform/browser/${adapter}/`, source);
+function measure(folder) {
   const counts = { game: 0, content: 0, presentation: 0 };
   let files = 0;
   let lines = 0;
@@ -48,7 +51,7 @@ function measure(adapter) {
 
 for (const [adapter, budget] of Object.entries(budgets)) {
   test(`the ${adapter} adapter imports no more of the game than its budget`, (t) => {
-    const { counts, files, lines } = measure(adapter);
+    const { counts, files, lines } = measure(new URL(`platform/browser/${adapter}/`, source));
     t.diagnostic(`${adapter}: ${files} files, ${lines} lines, ${JSON.stringify(counts)}`);
     for (const [layer, allowed] of Object.entries(budget)) {
       assert.ok(
@@ -66,8 +69,25 @@ for (const [adapter, budget] of Object.entries(budgets)) {
   });
 }
 
-for (const driver of drivers) {
-  test(`the ${driver} stage driver imports nothing from a game layer`, () => {
-    assert.deepEqual(measure(driver).counts, { game: 0, content: 0, presentation: 0 });
+for (const [name, sdk] of Object.entries(drivers)) {
+  test(`the ${name} package imports only itself, the engine core and its SDK`, (t) => {
+    const folder = new URL(`../../packages/${name}/src/`, import.meta.url);
+    let files = 0;
+    let lines = 0;
+    for (const file of readdirSync(folder, { recursive: true })) {
+      if (!file.endsWith('.ts')) continue;
+      const url = new URL(file.replaceAll('\\', '/'), folder);
+      const text = readFileSync(url, 'utf8');
+      files++;
+      lines += text.split('\n').length - 1;
+      for (const [, specifier] of text.matchAll(importSpecifier))
+        assert.ok(
+          specifier.startsWith('.')
+            ? new URL(specifier, url).pathname.startsWith(folder.pathname)
+            : specifier.startsWith('@run-and-raid/engine-core/') || sdk.test(specifier),
+          `${name}/${file} imports ${specifier}`,
+        );
+    }
+    t.diagnostic(`${name}: ${files} files, ${lines} lines`);
   });
 }

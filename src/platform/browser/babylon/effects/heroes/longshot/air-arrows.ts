@@ -3,7 +3,7 @@ import { TransformNode, Vector3, type Scene } from '@babylonjs/core';
 import { rollingShot } from '#game/heroes/longshot/tuning.ts';
 import type { AirArrow } from '#game/heroes/hero-definition.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
-import type { Vec3 } from '#engine-interface/vec3.ts';
+import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { fixedGroundPoint } from '#presentation/combat/effect-space.ts';
 import { airArrowPath, sampleAirVolleyArrow } from '#presentation/combat/air-volley.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';

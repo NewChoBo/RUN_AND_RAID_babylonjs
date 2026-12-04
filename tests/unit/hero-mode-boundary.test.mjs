@@ -33,8 +33,8 @@ test('hero rules, character catalogs and shared actor presentation do not import
   }
 });
 
-test('engine contracts depend only on other engine contracts', () => {
-  const folder = new URL('../../src/engine-interface/', import.meta.url);
+test('the engine core imports only itself', () => {
+  const folder = new URL('../../packages/engine-core/src/', import.meta.url);
   for (const file of readdirSync(folder, { recursive: true })) {
     if (!file.endsWith('.ts')) continue;
     const url = new URL(file.replaceAll('\\', '/'), folder);
@@ -43,7 +43,7 @@ test('engine contracts depend only on other engine contracts', () => {
     )) {
       assert.ok(
         specifier.startsWith('.') && new URL(specifier, url).pathname.startsWith(folder.pathname),
-        `${file} imports ${specifier} outside engine-interface`,
+        `${file} imports ${specifier} outside engine-core`,
       );
     }
   }
@@ -51,12 +51,15 @@ test('engine contracts depend only on other engine contracts', () => {
 
 test('renderer modules are imported only by their own adapter and the browser renderer boundary', () => {
   const source = new URL('../../src/', import.meta.url);
-  const adapterPath = /(?:^|\/)platform\/browser\/(babylon|three|unity|unreal)\//;
+  // An adapter is its folder here and its stage driver package.
+  const adapterPath =
+    /(?:^|\/)platform\/browser\/(babylon|three|unity|unreal)\/|^@run-and-raid\/engine-driver-(babylon|three|unity|unreal)(?:\/|$)/;
+  const adapterOf = (path) => path.match(adapterPath)?.slice(1).find(Boolean);
   for (const file of readdirSync(source, { recursive: true })) {
     if (!/\.(?:[cm]?[jt]sx?|svelte)$/.test(file)) continue;
     const relative = file.replaceAll('\\', '/');
     const url = new URL(relative, source);
-    const adapter = relative.match(adapterPath)?.[1];
+    const adapter = adapterOf(relative);
     for (const [, specifier] of readFileSync(url, 'utf8').matchAll(
       /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)['"]([^'"]+)['"]/g,
     )) {
@@ -67,7 +70,7 @@ test('renderer modules are imported only by their own adapter and the browser re
           ? 'three'
           : undefined;
       if (sdk) assert.equal(adapter, sdk, `${relative} imports ${specifier}`);
-      const target = path.match(adapterPath)?.[1];
+      const target = adapterOf(path);
       if (target && !relative.startsWith('platform/browser/rendering/'))
         assert.equal(adapter, target, `${relative} imports ${specifier}`);
     }

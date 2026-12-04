@@ -1,8 +1,8 @@
-import { clipTable } from '#engine-interface/runtime/clips.ts';
+import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
 import { heroLegMask } from '#presentation/actors/hero-rig.ts';
 import type { MotionClips } from '#presentation/actors/combat-motion.ts';
 import type { ClipSample, LayeredPose } from '#presentation/actors/layered-pose.ts';
-import { loadModel } from '../driver/models.ts';
+import { loadModel } from '@run-and-raid/engine-driver-three/models.ts';
 
 /** A raid actor: one model with the hero clip names and leg mask, sampled without cross-fades. */
 export async function loadActorModel(

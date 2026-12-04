@@ -1,4 +1,4 @@
-import type { BarLook } from '#engine-interface/runtime/bar-painter.ts';
+import type { BarLook } from '@run-and-raid/engine-core/runtime/bar-painter.ts';
 import {
   respawnProtected,
   type CombatantView,

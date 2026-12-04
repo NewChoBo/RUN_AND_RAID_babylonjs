@@ -1,5 +1,5 @@
-import type { CameraPose } from '#engine-interface/camera.ts';
-import type { Vec3 } from '#engine-interface/vec3.ts';
+import type { CameraPose } from '@run-and-raid/engine-core/camera.ts';
+import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import {
   slimeHeadHeight,
   survivalHealthBars,
@@ -20,7 +20,7 @@ import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
 import { slime } from '#game/survivors/slime.ts';
 import type { MotionClips, MotionPlayback } from '../actors/combat-motion.ts';
 import { LayeredPoseResolver, type LayeredPose } from '../actors/layered-pose.ts';
-import type { ActorBox } from '#engine-interface/contract/report.ts';
+import type { ActorBox } from '@run-and-raid/engine-core/contract/report.ts';
 import { healthMeter, type CombatVitals } from '../combat/health-display.ts';
 import { survivalSlimeFrame, survivalTargetHit } from './survival-actor-frame.ts';
 import { survivalCameraPose } from './survival-camera.ts';

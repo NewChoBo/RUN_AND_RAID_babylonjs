@@ -13,9 +13,9 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import type { PoseLayer } from '#engine-interface/contract/frame.ts';
-import type { ModelReport } from '#engine-interface/contract/report.ts';
-import type { ModelSpec } from '#engine-interface/contract/stage.ts';
+import type { PoseLayer } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
+import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 
 /** One copy of a loaded model in the scene. */
 export interface ThreeModelInstance {

@@ -7,7 +7,7 @@ import {
   perspectiveViewport,
   projectActorBox,
   visibleProjectedPoint,
-} from '#engine-interface/runtime/viewport.ts';
+} from '@run-and-raid/engine-core/runtime/viewport.ts';
 import { LayeredPoseResolver } from '#presentation/actors/layered-pose.ts';
 import { battleLightingLevels } from '#presentation/rendering/battle-lighting-levels.ts';
 import { SURVIVAL_FIELD_LIGHTING } from '#content/survivors/field-lighting.ts';

@@ -40,7 +40,7 @@ import { longshotArrowPalette } from './heroes/longshot/arrow-palette.ts';
 import { createFlightLights } from './flight-lights.ts';
 import { createChargeWind } from './charge-wind.ts';
 import { raidLightMaterial } from './light-sprite.ts';
-import { effectMaterial } from './effect-material.ts';
+import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 
 // The original skill icons show a dark sphere with a violet rim and a hot orange fireball.
 function orbMaterial(scene: Scene, name: string, rim: string, center: string) {

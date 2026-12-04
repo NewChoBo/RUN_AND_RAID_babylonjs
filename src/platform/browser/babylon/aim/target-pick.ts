@@ -1,4 +1,4 @@
-import { createTargetPicker } from '#engine-interface/runtime/pick.ts';
+import { createTargetPicker } from '@run-and-raid/engine-core/runtime/pick.ts';
 import {
   Matrix,
   Vector3,

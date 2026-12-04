@@ -1,15 +1,18 @@
 import { Color4, Scene, Vector3, type FreeCamera } from '@babylonjs/core';
-import type { Capabilities, EngineDriver, EngineStage } from '#engine-interface/contract/driver.ts';
-import type { CustomDraw, Draw, Frame } from '#engine-interface/contract/frame.ts';
-import type { RenderOptions } from '#engine-interface/contract/options.ts';
-import type { AssetReport, ModelReport } from '#engine-interface/contract/report.ts';
-import { stageExtension } from '#engine-interface/runtime/extension.ts';
-import type { WatchBattleLook } from '../actors/character-finishes.ts';
-import { createBattleLighting, type BattleLook } from '../rendering/battle-lighting.ts';
-import { observeBattleResolution } from '../rendering/battle-resolution.ts';
-import { createRenderRuntime } from '../rendering/renderer.ts';
-import { createSceneCamera } from '../rendering/scene-camera.ts';
-import { createSunShadows, type SunShadows } from '../rendering/sun-shadows.ts';
+import type {
+  Capabilities,
+  EngineDriver,
+  EngineStage,
+} from '@run-and-raid/engine-core/contract/driver.ts';
+import type { CustomDraw, Draw, Frame } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { RenderOptions } from '@run-and-raid/engine-core/contract/options.ts';
+import type { AssetReport, ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
+import { stageExtension } from '@run-and-raid/engine-core/runtime/extension.ts';
+import { createBattleLighting, type BattleLook, type WatchBattleLook } from './battle-lighting.ts';
+import { observeBattleResolution } from './battle-resolution.ts';
+import { createRenderRuntime } from './renderer.ts';
+import { createSceneCamera } from './scene-camera.ts';
+import { createSunShadows, type SunShadows } from './sun-shadows.ts';
 import { createDrawPools } from './draws.ts';
 import { loadModel, type BabylonFinish, type LoadedBabylonModel } from './models.ts';
 import { addStatics } from './statics.ts';
@@ -24,7 +27,7 @@ export interface BabylonStageHandles {
   model(id: string): LoadedBabylonModel | undefined;
 }
 
-declare module '#engine-interface/contract/driver.ts' {
+declare module '@run-and-raid/engine-core/contract/driver.ts' {
   interface EngineExtensions {
     babylon: BabylonStageHandles;
   }

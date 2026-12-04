@@ -2,8 +2,8 @@ import {
   graphicsStrengthScale,
   graphicsStrengths,
   type GraphicsStrength,
-} from '#engine-interface/contract/options.ts';
-import type { LightingSpec, LightLevels } from '#engine-interface/contract/stage.ts';
+} from '@run-and-raid/engine-core/contract/options.ts';
+import type { LightingSpec, LightLevels } from '@run-and-raid/engine-core/contract/stage.ts';
 
 type RGB = readonly [number, number, number];
 

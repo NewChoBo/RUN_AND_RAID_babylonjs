@@ -4,11 +4,14 @@ import { Axis, NullEngine, Scene } from '@babylonjs/core';
 import { Vector3 } from 'three';
 import { RAID_CAMERA, raidCameraPose, raidCameraRig } from '#game/raid/movement/raid-sight.ts';
 import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
-import { createSceneCamera as babylonCamera } from '../../src/platform/browser/babylon/rendering/scene-camera.ts';
-import { createSceneCamera as threeCamera } from '../../src/platform/browser/three/rendering/scene-camera.ts';
+import { createSceneCamera as babylonCamera } from '@run-and-raid/engine-driver-babylon/scene-camera.ts';
+import { createSceneCamera as threeCamera } from '@run-and-raid/engine-driver-three/scene-camera.ts';
 import { createSceneViewport } from '../../src/platform/browser/babylon/rendering/scene-viewport.ts';
-import { createGameViewport } from '../../src/platform/browser/three/game-coordinates.ts';
-import { perspectiveViewport, visibleProjectedPoint } from '#engine-interface/runtime/viewport.ts';
+import { createGameViewport } from '@run-and-raid/engine-driver-three/game-coordinates.ts';
+import {
+  perspectiveViewport,
+  visibleProjectedPoint,
+} from '@run-and-raid/engine-core/runtime/viewport.ts';
 import { groundPointAt, pickGroundAim } from '#presentation/combat/ground-aim.ts';
 
 function close(actual, expected, tolerance = 1e-6) {

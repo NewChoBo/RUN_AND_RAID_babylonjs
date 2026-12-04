@@ -2,7 +2,7 @@ import { Color3, FresnelParameters, Mesh, MeshBuilder, type Scene } from '@babyl
 import { skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { SkillId } from '#game/combat/skill-rule.ts';
 import type { CombatVitals } from '#presentation/combat/health-display.ts';
-import { effectMaterial } from './effect-material.ts';
+import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 import { raidLightMaterial } from './light-sprite.ts';
 
 export const raidBarrierDiameter = 1.5;

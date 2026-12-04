@@ -1,7 +1,7 @@
 import { type Scene } from '@babylonjs/core';
 import { registerRaidSurface, type RaidSurface } from '../arena/raid-surface-light.ts';
 
-import { effectMaterial } from '../../effects/effect-material.ts';
+import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 
 export function raidMaterial(
   scene: Scene,

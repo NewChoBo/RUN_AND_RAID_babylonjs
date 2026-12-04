@@ -1,4 +1,8 @@
-import type { ProjectedPoint, ProjectedViewport, ScreenPoint } from '#engine-interface/viewport.ts';
+import type {
+  ProjectedPoint,
+  ProjectedViewport,
+  ScreenPoint,
+} from '@run-and-raid/engine-core/viewport.ts';
 import {
   slimeHeadHeight,
   survivalDamageNumberRise,
@@ -6,9 +10,12 @@ import {
 } from '#content/survivors/field-assets.ts';
 import type { HealthChange } from '#game/combat/combat-state.ts';
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
-import { visibleProjectedPoint, type ViewRect } from '#engine-interface/runtime/viewport.ts';
+import {
+  visibleProjectedPoint,
+  type ViewRect,
+} from '@run-and-raid/engine-core/runtime/viewport.ts';
 import { groundPointAt, pickGroundAim } from '../combat/ground-aim.ts';
-import { pickActorBox, type PickCandidate } from '#engine-interface/runtime/pick.ts';
+import { pickActorBox, type PickCandidate } from '@run-and-raid/engine-core/runtime/pick.ts';
 import type { SurvivalFrame, SurvivalModels } from './survival-frame.ts';
 
 /**

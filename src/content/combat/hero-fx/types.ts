@@ -1,5 +1,5 @@
-import type { Vec3 } from '#engine-interface/vec3.ts';
-import type { LightStyle } from '#engine-interface/fx.ts';
+import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
+import type { LightStyle } from '@run-and-raid/engine-core/fx.ts';
 import type { skillKeys } from '#game/combat/skill-rule.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 

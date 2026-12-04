@@ -6,9 +6,9 @@ import {
   type Scene,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
-import type { ClipReport, ModelReport } from '#engine-interface/contract/report.ts';
-import type { ModelSpec } from '#engine-interface/contract/stage.ts';
-import type { WatchBattleLook } from '../actors/character-finishes.ts';
+import type { ClipReport, ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
+import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import type { WatchBattleLook } from './battle-lighting.ts';
 
 /** A loaded model in the scene. Frames place `node`; everything else hangs under it. */
 export interface BabylonModel {

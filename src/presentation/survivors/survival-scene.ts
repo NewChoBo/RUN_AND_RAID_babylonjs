@@ -1,8 +1,13 @@
-import type { Capabilities } from '#engine-interface/contract/driver.ts';
-import type { Draw, Frame, NodeFrame, PoseLayer } from '#engine-interface/contract/frame.ts';
-import type { AssetReport } from '#engine-interface/contract/report.ts';
-import type { ModelSpec, StageSpec, StaticSpec } from '#engine-interface/contract/stage.ts';
-import { clipTable } from '#engine-interface/runtime/clips.ts';
+import type { Capabilities } from '@run-and-raid/engine-core/contract/driver.ts';
+import type {
+  Draw,
+  Frame,
+  NodeFrame,
+  PoseLayer,
+} from '@run-and-raid/engine-core/contract/frame.ts';
+import type { AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
+import type { ModelSpec, StageSpec, StaticSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
 import { SURVIVAL_FIELD_LIGHTING } from '#content/survivors/field-lighting.ts';
 import {
   survivalGroundTexture,

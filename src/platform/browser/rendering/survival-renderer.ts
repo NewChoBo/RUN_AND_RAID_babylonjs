@@ -1,9 +1,9 @@
 import type { CombatAim } from '#game/combat/combat-state.ts';
-import type { EngineDriver } from '#engine-interface/contract/driver.ts';
-import type { RenderOptions } from '#engine-interface/contract/options.ts';
-import type { RenderRuntime } from '#engine-interface/render-runtime.ts';
-import { openStage } from '#engine-interface/runtime/stage-session.ts';
-import { perspectiveViewport } from '#engine-interface/runtime/viewport.ts';
+import type { EngineDriver } from '@run-and-raid/engine-core/contract/driver.ts';
+import type { RenderOptions } from '@run-and-raid/engine-core/contract/options.ts';
+import type { RenderRuntime } from '@run-and-raid/engine-core/render-runtime.ts';
+import { openStage } from '@run-and-raid/engine-core/runtime/stage-session.ts';
+import { perspectiveViewport } from '@run-and-raid/engine-core/runtime/viewport.ts';
 import { createSurvivalAim } from '#presentation/survivors/survival-aim.ts';
 import { survivalCameraLens } from '#presentation/survivors/survival-camera.ts';
 import {

@@ -1,4 +1,4 @@
-import type { EngineDriver } from '#engine-interface/contract/driver.ts';
+import type { EngineDriver } from '@run-and-raid/engine-core/contract/driver.ts';
 import type { OpenRaidCourse } from './raid-course.ts';
 import type { CreateSurvivalView } from './survival-view.ts';
 

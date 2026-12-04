@@ -1,5 +1,5 @@
 import { MeshBuilder, type Scene, type StandardMaterial } from '@babylonjs/core';
-import type { SunShadows } from './sun-shadows.ts';
+import type { SunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
 
 /** A cheap ground mark for actors when the scene has no active shadow map. */
 export function createContactShadow(

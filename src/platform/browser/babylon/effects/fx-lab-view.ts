@@ -26,7 +26,10 @@ import { createFlightLights } from './flight-lights.ts';
 import { createEditableRaidLight } from './light-sprite.ts';
 import { createFlameMaterial } from './ignition.ts';
 import { createRaidHitEffects } from './hit-effects.ts';
-import { addressRendererChoice, createRenderRuntime } from '../rendering/renderer.ts';
+import {
+  addressRendererChoice,
+  createRenderRuntime,
+} from '@run-and-raid/engine-driver-babylon/renderer.ts';
 
 export async function openFxLabView(canvas: HTMLCanvasElement, signal: AbortSignal) {
   const { engine, runtime } = await createRenderRuntime(canvas, addressRendererChoice());

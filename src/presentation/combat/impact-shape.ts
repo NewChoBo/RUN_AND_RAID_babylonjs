@@ -1,6 +1,6 @@
 ﻿import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
 
-import type { LightStyle } from '#engine-interface/fx.ts';
+import type { LightStyle } from '@run-and-raid/engine-core/fx.ts';
 import { combatImpactFeedback } from '#content/combat/impact-feedback.ts';
 import { attackColors } from '#content/combat/effect-colors.ts';
 import type { HealthChange } from '#game/combat/combat-state.ts';

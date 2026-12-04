@@ -4,7 +4,7 @@ import { sacrificeRadius } from '#game/heroes/abyss/tuning.ts';
 import { PAWN_JUMP_BEHAVIOR } from '#game/pawn/movement/air-movement.ts';
 import type { CombatantView, CombatPoint } from '#game/combat/combat-state.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
-import { effectMaterial } from '../effects/effect-material.ts';
+import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 import { HERO_BODY_SCALE } from './hero-appearance.ts';
 
 export function createHeroAttachments(scene: Scene, hero: HeroId, root: TransformNode) {

@@ -2,7 +2,7 @@ import { MeshBuilder, type Scene } from '@babylonjs/core';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
-import { effectMaterial } from '../../effect-material.ts';
+import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 
 export function createRaidJadeOrb(scene: Scene) {
   const orb = MeshBuilder.CreateSphere(

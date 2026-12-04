@@ -1,7 +1,7 @@
 import type { SkillFxProfile } from '#content/combat/hero-fx/types.ts';
 import type { AirArrow } from '#game/heroes/hero-definition.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
-import type { Vec3 } from '#engine-interface/vec3.ts';
+import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { rollingShot } from '#game/heroes/longshot/tuning.ts';
 
 type AirVolleyStyle = NonNullable<SkillFxProfile['airVolley']>;

@@ -15,7 +15,7 @@ import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss
 import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
 import { raidPavementJoints, raidRoadGridZ } from '#presentation/raid/raid-road-grid.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
-import type { SunShadows } from '../../rendering/sun-shadows.ts';
+import type { SunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
 import { graphicsStrengthScale, observeGraphicsSettings } from '../../../device/battle-settings.ts';
 
 // One repeat covers both banks. The rock profile meets its neighbour at either end.

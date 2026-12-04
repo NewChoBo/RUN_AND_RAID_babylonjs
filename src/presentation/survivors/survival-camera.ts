@@ -1,4 +1,4 @@
-import type { CameraPose, PerspectiveLens } from '#engine-interface/camera.ts';
+import type { CameraPose, PerspectiveLens } from '@run-and-raid/engine-core/camera.ts';
 
 const offset = { x: -7, y: 13, z: -11 } as const;
 export const survivalCameraLens = { fov: 0.68, near: 0.2, far: 100 } satisfies PerspectiveLens;

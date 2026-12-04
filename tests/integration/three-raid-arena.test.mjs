@@ -15,7 +15,7 @@ import {
   createGameViewport,
   gameGroundPoint,
   threeX,
-} from '../../src/platform/browser/three/game-coordinates.ts';
+} from '@run-and-raid/engine-driver-three/game-coordinates.ts';
 import { createRaidArena } from '../../src/platform/browser/three/raid/arena.ts';
 
 test('Three raid paving scrolls with the road and keeps its phase when the plane follows the camera', (t) => {

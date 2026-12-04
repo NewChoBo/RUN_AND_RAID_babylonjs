@@ -43,14 +43,14 @@ import type {
   Shape,
   ShapeDraw,
   SpriteDraw,
-} from '#engine-interface/contract/frame.ts';
-import type { LightPattern } from '#engine-interface/fx.ts';
-import { barPainter } from '#engine-interface/runtime/bar-painter.ts';
+} from '@run-and-raid/engine-core/contract/frame.ts';
+import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
+import { barPainter } from '@run-and-raid/engine-core/runtime/bar-painter.ts';
 import {
   createLightMaskPixels,
   lightRoughnessLevel,
-} from '#engine-interface/runtime/light-mask.ts';
-import { threeX, threeYaw } from '../game-coordinates.ts';
+} from '@run-and-raid/engine-core/runtime/light-mask.ts';
+import { threeX, threeYaw } from './game-coordinates.ts';
 
 const ringSegments = 64;
 const hairlineSegments = 96;

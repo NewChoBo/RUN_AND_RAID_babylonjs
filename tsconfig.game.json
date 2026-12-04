@@ -6,7 +6,7 @@
     "skipLibCheck": false
   },
   "include": [
-    "src/engine-interface/**/*.ts",
+    "packages/engine-core/src/**/*.ts",
     "src/game/**/*.ts",
     "src/presentation/**/*.ts",
     "src/shared/**/*.ts",

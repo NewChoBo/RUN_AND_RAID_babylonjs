@@ -9,7 +9,7 @@ import {
   appearance,
 } from '../../actors/hero-appearance.ts';
 import { createContactShadow } from '../../rendering/contact-shadow.ts';
-import type { SunShadows } from '../../rendering/sun-shadows.ts';
+import type { SunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
 import { MeshBuilder, type StandardMaterial, TransformNode, type Scene } from '@babylonjs/core';
 import { raidMaterial } from '../effects/raid-material.ts';
 import { createCombatProtection, raidBarrierDiameter } from '../../effects/barrier.ts';

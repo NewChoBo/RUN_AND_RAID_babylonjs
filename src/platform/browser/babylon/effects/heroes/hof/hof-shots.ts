@@ -2,7 +2,7 @@ import { Mesh, MeshBuilder, Vector3, type Scene, type StandardMaterial } from '@
 import type { HofTurretShot } from '#game/heroes/hof/hof-turret-view.ts';
 import { createFlightLights } from '../../flight-lights.ts';
 import { raidLightMaterial } from '../../light-sprite.ts';
-import { effectMaterial } from '../../effect-material.ts';
+import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 
 function light(scene: Scene, name: string, color: string) {
   const ink = effectMaterial(scene, name, color, 1);

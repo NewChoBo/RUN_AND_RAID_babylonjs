@@ -7,11 +7,17 @@ import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js';
 import type { Camera } from '@babylonjs/core/Cameras/camera.js';
 import type { Scene } from '@babylonjs/core/scene.js';
-import type { RenderOptions } from '#engine-interface/contract/options.ts';
-import type { LightingSpec } from '#engine-interface/contract/stage.ts';
+import type { RenderOptions } from '@run-and-raid/engine-core/contract/options.ts';
+import type { LightingSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 
 /** The quality and strength a battle scene is lit and graded for. */
 export type BattleLook = Pick<RenderOptions, 'quality' | 'strength'>;
+
+/**
+ * Subscribes to the quality and strength a scene is drawn with. It calls `apply` at once and on
+ * every change, and returns how to stop.
+ */
+export type WatchBattleLook = (apply: (look: BattleLook) => void) => () => void;
 
 export function createBattleLighting(scene: Scene, camera: Camera, tuning: LightingSpec) {
   const processing = scene.imageProcessingConfiguration;

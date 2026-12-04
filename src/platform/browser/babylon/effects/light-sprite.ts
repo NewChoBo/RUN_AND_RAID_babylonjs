@@ -6,11 +6,11 @@ import {
   Texture,
   type Scene,
 } from '@babylonjs/core';
-import type { LightPattern, LightStyle } from '#engine-interface/fx.ts';
+import type { LightPattern, LightStyle } from '@run-and-raid/engine-core/fx.ts';
 import {
   createLightMaskPixels,
   lightRoughnessLevel,
-} from '#engine-interface/runtime/light-mask.ts';
+} from '@run-and-raid/engine-core/runtime/light-mask.ts';
 
 const sceneLights = new WeakMap<
   Scene,

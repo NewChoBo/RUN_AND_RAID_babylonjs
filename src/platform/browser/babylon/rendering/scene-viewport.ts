@@ -1,6 +1,6 @@
 import { Matrix, Ray, Vector3, type Camera } from '@babylonjs/core';
-import type { Vec3 } from '#engine-interface/vec3.ts';
-import type { ProjectedViewport } from '#engine-interface/viewport.ts';
+import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
+import type { ProjectedViewport } from '@run-and-raid/engine-core/viewport.ts';
 
 export function createSceneViewport(
   camera: Camera,

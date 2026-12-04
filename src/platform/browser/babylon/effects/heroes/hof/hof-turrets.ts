@@ -24,7 +24,7 @@ import {
   type TurretSlot,
 } from '#game/heroes/hof/hof-turret-view.ts';
 import type { CombatPoint, Team } from '#game/combat/combat-state.ts';
-import { effectMaterial } from '../../effect-material.ts';
+import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 import { bindHofBarrel } from './hof-barrel.ts';
 import { createHofShotEffects } from './hof-shots.ts';
 import { createHofTurretMeters } from './hof-turret-meters.ts';

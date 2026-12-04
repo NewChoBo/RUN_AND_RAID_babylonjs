@@ -1,4 +1,4 @@
-import { threeX, threeYaw } from '../game-coordinates.ts';
+import { threeX, threeYaw } from '@run-and-raid/engine-driver-three/game-coordinates.ts';
 import {
   BufferAttribute,
   BufferGeometry,

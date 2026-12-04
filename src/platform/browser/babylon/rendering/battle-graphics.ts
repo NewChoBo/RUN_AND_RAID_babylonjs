@@ -1,7 +1,13 @@
 import type { Camera, Scene } from '@babylonjs/core';
-import type { LightingSpec } from '#engine-interface/contract/stage.ts';
-import { createBattleLighting, type BattleLook } from './battle-lighting.ts';
-import { createSunShadows, type SunShadowProfile } from './sun-shadows.ts';
+import type { LightingSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import {
+  createBattleLighting,
+  type BattleLook,
+} from '@run-and-raid/engine-driver-babylon/battle-lighting.ts';
+import {
+  createSunShadows,
+  type SunShadowProfile,
+} from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
 
 /**
  * Lights, grading and sun shadows of a battle scene. The owner passes the quality and strength

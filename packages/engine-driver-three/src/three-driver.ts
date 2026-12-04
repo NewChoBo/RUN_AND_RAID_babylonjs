@@ -1,12 +1,16 @@
 import { Scene, type Object3D, type PerspectiveCamera } from 'three';
-import type { Capabilities, EngineDriver, EngineStage } from '#engine-interface/contract/driver.ts';
-import type { CustomDraw, Draw, Frame } from '#engine-interface/contract/frame.ts';
-import type { RenderOptions } from '#engine-interface/contract/options.ts';
-import type { AssetReport, ModelReport } from '#engine-interface/contract/report.ts';
-import { stageExtension } from '#engine-interface/runtime/extension.ts';
-import { threeX, threeYaw } from '../game-coordinates.ts';
-import { createRenderRuntime } from '../rendering/renderer.ts';
-import { createSceneCamera } from '../rendering/scene-camera.ts';
+import type {
+  Capabilities,
+  EngineDriver,
+  EngineStage,
+} from '@run-and-raid/engine-core/contract/driver.ts';
+import type { CustomDraw, Draw, Frame } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { RenderOptions } from '@run-and-raid/engine-core/contract/options.ts';
+import type { AssetReport, ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
+import { stageExtension } from '@run-and-raid/engine-core/runtime/extension.ts';
+import { threeX, threeYaw } from './game-coordinates.ts';
+import { createRenderRuntime } from './renderer.ts';
+import { createSceneCamera } from './scene-camera.ts';
 import { createDrawPools } from './draws.ts';
 import { loadModel, type ThreeModel, type ThreeModelInstance } from './models.ts';
 import { addEnvironment, addStatics } from './statics.ts';
@@ -19,7 +23,7 @@ export interface ThreeStageHandles {
   node(id: number): Object3D | undefined;
 }
 
-declare module '#engine-interface/contract/driver.ts' {
+declare module '@run-and-raid/engine-core/contract/driver.ts' {
   interface EngineExtensions {
     three: ThreeStageHandles;
   }

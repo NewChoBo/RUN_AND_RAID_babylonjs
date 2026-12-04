@@ -4,7 +4,7 @@ import {
   graphicsStrengths,
   type GraphicsLevel,
   type GraphicsStrength,
-} from '#engine-interface/contract/options.ts';
+} from '@run-and-raid/engine-core/contract/options.ts';
 import { unityDesktop } from '../rendering/native-shell.ts';
 
 export const defaultBattleRenderer = unityDesktop ? 'unity' : 'babylon';

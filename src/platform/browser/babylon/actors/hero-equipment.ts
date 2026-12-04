@@ -1,7 +1,7 @@
 import { heroFx } from '#content/combat/hero-fx/catalog.ts';
 import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
 import { MeshBuilder, type AssetContainer, type Scene, type TransformNode } from '@babylonjs/core';
-import { effectMaterial } from '../effects/effect-material.ts';
+import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 import { appearance } from './hero-appearance.ts';
 import { equipHeroHand, type HeroMaterial } from './hero-hand.ts';
 

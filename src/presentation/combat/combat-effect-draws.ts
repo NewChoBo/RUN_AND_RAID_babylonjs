@@ -1,7 +1,7 @@
-import type { CameraPose } from '#engine-interface/camera.ts';
-import type { Draw, Ink, Shape } from '#engine-interface/contract/frame.ts';
-import type { LightPattern } from '#engine-interface/fx.ts';
-import type { Vec3 } from '#engine-interface/vec3.ts';
+import type { CameraPose } from '@run-and-raid/engine-core/camera.ts';
+import type { Draw, Ink, Shape } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
+import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { attackColors, longshotEffectColors as longshot } from '#content/combat/effect-colors.ts';
 import { skillFx } from '#content/combat/hero-fx/catalog.ts';

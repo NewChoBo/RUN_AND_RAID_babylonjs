@@ -10,7 +10,7 @@ import { Buffer } from 'node:buffer';
 import console from 'node:console';
 import { performance } from 'node:perf_hooks';
 import process from 'node:process';
-import { encodeFrame } from '../../src/engine-interface/runtime/wire-codec.ts';
+import { encodeFrame } from '@run-and-raid/engine-core/runtime/wire-codec.ts';
 
 const argument = (name, fallback) => {
   const index = process.argv.indexOf(`--${name}`);

@@ -3,7 +3,7 @@ import { MeshBuilder, Quaternion, TransformNode, Vector3, type Scene } from '@ba
 import { daggerSpeed } from '#game/heroes/swift/tuning.ts';
 import type { TrackingDagger } from '#game/heroes/swift/swift.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
-import { effectMaterial } from '../../effect-material.ts';
+import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 import {
   currentActorPosition,
   type FxActorPosition,

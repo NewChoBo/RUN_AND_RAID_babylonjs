@@ -1,7 +1,7 @@
 import { combatLeapHeight } from '#game/combat/combatant-height.ts';
 import type { CombatAim } from '#game/combat/combat-state.ts';
-import type { Draw } from '#engine-interface/contract/frame.ts';
-import type { Vec3 } from '#engine-interface/vec3.ts';
+import type { Draw } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 
 const leapSegments = 24;
 // Local +Z spans the cast distance. Height stays in metres at every range.

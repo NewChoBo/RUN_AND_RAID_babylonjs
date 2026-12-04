@@ -1,6 +1,6 @@
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import type { Scene } from '@babylonjs/core';
-import { effectMaterial } from '../../effect-material.ts';
+import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 import { raidLightMaterial } from '../../light-sprite.ts';
 
 const palettes = new WeakMap<Scene, ReturnType<typeof createPalette>>();

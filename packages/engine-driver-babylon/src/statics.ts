@@ -6,7 +6,11 @@ import {
   VertexBuffer,
   type Scene,
 } from '@babylonjs/core';
-import type { GroundSpec, InstancesSpec, StaticSpec } from '#engine-interface/contract/stage.ts';
+import type {
+  GroundSpec,
+  InstancesSpec,
+  StaticSpec,
+} from '@run-and-raid/engine-core/contract/stage.ts';
 
 function matte(scene: Scene, name: string, color?: string) {
   const material = new StandardMaterial(name, scene);

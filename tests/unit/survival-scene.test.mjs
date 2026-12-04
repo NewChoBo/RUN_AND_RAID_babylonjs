@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import test from 'node:test';
-import { openStage } from '#engine-interface/runtime/stage-session.ts';
+import { openStage } from '@run-and-raid/engine-core/runtime/stage-session.ts';
 import {
   createRecordingDriver,
   serializableFrame,
-} from '#engine-interface/testing/recording-driver.ts';
+} from '@run-and-raid/engine-core/testing/recording-driver.ts';
 import { AIM_LANE, aimGuideDraws } from '#presentation/combat/aim-guide.ts';
 import { survivalPracticeTarget } from '#content/survivors/field-assets.ts';
 import { survivalTerrain, terrainTint } from '#content/survivors/field-terrain.ts';

@@ -1,18 +1,35 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "oxc", "import", "unicorn"],
-  "categories": { "correctness": "error" },
-  "options": { "reportUnusedDisableDirectives": "error" },
-  "env": { "builtin": true },
+  "categories": {
+    "correctness": "error"
+  },
+  "options": {
+    "reportUnusedDisableDirectives": "error"
+  },
+  "env": {
+    "builtin": true
+  },
   "ignorePatterns": ["dist/", "asset-sources/", ".asset-work/", "public/"],
   "rules": {
     "array-callback-return": "error",
     "default-case-last": "error",
-    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "eqeqeq": [
+      "error",
+      "always",
+      {
+        "null": "ignore"
+      }
+    ],
     "import/first": "error",
     "import/no-cycle": "error",
     "import/no-self-import": "error",
-    "no-duplicate-imports": ["error", { "allowSeparateTypeImports": true }],
+    "no-duplicate-imports": [
+      "error",
+      {
+        "allowSeparateTypeImports": true
+      }
+    ],
     "no-else-return": "error",
     "no-unneeded-ternary": "error",
     "no-useless-return": "error",
@@ -25,19 +42,27 @@
   "overrides": [
     {
       "files": ["**/*.{js,mjs}"],
-      "rules": { "no-undef": "error" }
+      "rules": {
+        "no-undef": "error"
+      }
     },
     {
       "files": ["src/**/*.{js,ts}", "tools/*.js", "gallery/*.js"],
-      "env": { "browser": true }
+      "env": {
+        "browser": true
+      }
     },
     {
       "files": ["tests/**/*.mjs", "tools/*.mjs", "*.config.{js,mjs,ts}"],
-      "env": { "node": true }
+      "env": {
+        "node": true
+      }
     },
     {
       "files": ["tests/**/*.{js,mjs,ts}"],
-      "rules": { "unicorn/no-new-array": "off" }
+      "rules": {
+        "unicorn/no-new-array": "off"
+      }
     },
     {
       "files": ["**/*.ts"],
@@ -47,7 +72,7 @@
       }
     },
     {
-      "files": ["src/**"],
+      "files": ["src/**", "packages/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -70,15 +95,22 @@
       }
     },
     {
-      "files": ["src/platform/browser/babylon/**"],
+      "files": ["src/platform/browser/babylon/**", "packages/engine-driver-babylon/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
             "patterns": [
               {
-                "group": ["three", "three/**", "@types/three", "@types/three/**"],
-                "message": "Import Three.js only inside its renderer adapter."
+                "group": [
+                  "three",
+                  "three/**",
+                  "@types/three",
+                  "@types/three/**",
+                  "@run-and-raid/engine-driver-three",
+                  "@run-and-raid/engine-driver-three/**"
+                ],
+                "message": "Import Three.js and its driver only inside the Three adapter."
               }
             ]
           }
@@ -86,15 +118,20 @@
       }
     },
     {
-      "files": ["src/platform/browser/three/**"],
+      "files": ["src/platform/browser/three/**", "packages/engine-driver-three/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
             "patterns": [
               {
-                "group": ["@babylonjs/*", "@babylonjs/**"],
-                "message": "Import Babylon.js only inside its renderer adapter."
+                "group": [
+                  "@babylonjs/*",
+                  "@babylonjs/**",
+                  "@run-and-raid/engine-driver-babylon",
+                  "@run-and-raid/engine-driver-babylon/**"
+                ],
+                "message": "Import Babylon.js and its driver only inside the Babylon adapter."
               }
             ]
           }
@@ -103,7 +140,7 @@
     },
     {
       "files": [
-        "src/engine-interface/**/*.ts",
+        "packages/engine-core/**/*.ts",
         "src/game/**/*.ts",
         "src/presentation/**/*.ts",
         "src/shared/**/*.ts"
@@ -115,10 +152,22 @@
           {
             "checkGlobalObject": true,
             "globals": [
-              { "name": "globalThis", "message": "Pass host services explicitly into the core." },
-              { "name": "Date", "message": "Supply time from the host or use the match tick." },
-              { "name": "performance", "message": "Keep the host clock outside the game core." },
-              { "name": "crypto", "message": "Supply match randomness from a reproducible seed." },
+              {
+                "name": "globalThis",
+                "message": "Pass host services explicitly into the core."
+              },
+              {
+                "name": "Date",
+                "message": "Supply time from the host or use the match tick."
+              },
+              {
+                "name": "performance",
+                "message": "Keep the host clock outside the game core."
+              },
+              {
+                "name": "crypto",
+                "message": "Supply match randomness from a reproducible seed."
+              },
               "setTimeout",
               "setInterval",
               "requestAnimationFrame"
@@ -142,6 +191,8 @@
                   "@babylonjs/*",
                   "three",
                   "three/*",
+                  "@run-and-raid/engine-driver-*",
+                  "@run-and-raid/engine-driver-*/**",
                   "photon-realtime",
                   "photon-realtime/*",
                   "**/app/**",
@@ -170,6 +221,8 @@
                   "@babylonjs/*",
                   "three",
                   "three/*",
+                  "@run-and-raid/engine-driver-*",
+                  "@run-and-raid/engine-driver-*/**",
                   "**/platform/browser/babylon/**",
                   "**/platform/browser/three/**",
                   "**/platform/browser/unity/**",
@@ -195,6 +248,8 @@
                   "@babylonjs/*",
                   "three",
                   "three/*",
+                  "@run-and-raid/engine-driver-*",
+                  "@run-and-raid/engine-driver-*/**",
                   "photon-realtime",
                   "photon-realtime/*",
                   "**/app/**",

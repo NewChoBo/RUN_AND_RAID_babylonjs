@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { wireMessages, wireSchema } from '../../src/engine-interface/contract/wire.ts';
+import { wireMessages, wireSchema } from '@run-and-raid/engine-core/contract/wire.ts';
 import {
   decodeFrame,
   decodeHello,
@@ -12,11 +12,11 @@ import {
   encodeOptions,
   encodeReport,
   encodeStage,
-} from '../../src/engine-interface/runtime/wire-codec.ts';
+} from '@run-and-raid/engine-core/runtime/wire-codec.ts';
 import {
   conformanceFrame,
   conformanceStage,
-} from '../../src/engine-interface/testing/conformance.ts';
+} from '@run-and-raid/engine-core/testing/conformance.ts';
 import { survivalStageSpec } from '../../src/presentation/survivors/survival-scene.ts';
 import { currentUnityContract, unityContractFile } from '../../tools/engine/unity-contract.mjs';
 

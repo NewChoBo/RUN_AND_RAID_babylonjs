@@ -4,8 +4,8 @@ import { applyCharacterFinishes } from '../actors/character-finishes.ts';
 import { HERO_BODY_SCALE, HERO_RIG_SCALE } from '../actors/hero-appearance.ts';
 import { equipFallbackHero } from '../actors/hero-equipment.ts';
 import { sourceModelScale } from '../actors/source-model-size.ts';
-import type { BabylonFinishEntry } from '../driver/babylon-driver.ts';
-import type { BabylonFinish, BabylonModel } from '../driver/models.ts';
+import type { BabylonFinishEntry } from '@run-and-raid/engine-driver-babylon/babylon-driver.ts';
+import type { BabylonFinish, BabylonModel } from '@run-and-raid/engine-driver-babylon/models.ts';
 
 const finishOf = (model: BabylonModel) => model.spec.finish!.params as unknown as HeroModelFinish;
 

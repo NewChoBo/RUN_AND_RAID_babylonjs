@@ -1,5 +1,5 @@
 import type { RaidAim, RaidPoint } from '../raid-view.ts';
-import type { CameraPose } from '#engine-interface/camera.ts';
+import type { CameraPose } from '@run-and-raid/engine-core/camera.ts';
 
 export const RAID_CAMERA = { fov: 0.94, near: 0.3, far: 125 } as const;
 const halfSlope = Math.tan(RAID_CAMERA.fov / 2);
