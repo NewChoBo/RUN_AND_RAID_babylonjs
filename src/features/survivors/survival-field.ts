@@ -14,11 +14,7 @@ import { AimPad, missedAimTarget } from '../combat/aim/aim-pad.ts';
 import { devicePreferences } from '../../platform/browser/device/preferences.ts';
 import { kitSkillName } from '../combat/skill-names.ts';
 import { createSurvivalRenderHost } from '../../platform/browser/rendering/survival-render-host.ts';
-import { survivalRenderers } from '../../platform/browser/rendering/battle-renderer.ts';
-import {
-  battleRenderer,
-  type BattleRenderer,
-} from '../../platform/browser/device/battle-settings.ts';
+import type { BattleRenderer } from '../../platform/browser/device/battle-settings.ts';
 import { createCombatNumbers } from '../../ui/combat-numbers.ts';
 import { element, uiButton } from '../../ui/elements.ts';
 import { createMovementStick } from '../../ui/touch-pad.ts';
@@ -273,16 +269,19 @@ function mountField(
     drawCombatNumbers,
   });
 
-  async function switchRenderer(renderer: BattleRenderer) {
+  /** Hold the session still while the render host changes renderers. */
+  async function whileSwitching(change: () => Promise<void>) {
     switching = true;
     frames.rest();
     try {
-      await renderHost.switchTo(renderer, frames.still, frames.render);
+      await change();
     } finally {
       frames.rest();
       switching = false;
     }
   }
+  const switchRenderer = (renderer: BattleRenderer) =>
+    whileSwitching(() => renderHost.switchTo(renderer, frames.still, frames.render));
 
   function dismissSettings() {
     closeSessionSettings(dismissSettings);
@@ -302,31 +301,18 @@ function mountField(
       actions: [],
       changeBattleRenderer: switchRenderer,
       currentBattleRenderer: () => renderHost.renderer,
-      battleRenderers: offered,
+      battleRenderers: renderHost.offered,
     });
   }
 
-  let offered: readonly BattleRenderer[] = ['babylon', 'three'];
-  return survivalRenderers(practice.hero, practice.encounter)
-    .then(async (renderers) => {
-      offered = renderers;
-      const preferred = battleRenderer();
-      if (!renderers.includes(preferred)) return switchRenderer('babylon');
-      // A missing or failing engine build keeps the session on the web default.
-      return switchRenderer(preferred).catch((error: unknown) => {
-        if (signal.aborted || preferred === 'babylon') throw error;
-        console.warn('Falling back to Babylon.js', error);
-        return switchRenderer('babylon');
-      });
-    })
-    .then(() => {
-      signal.throwIfAborted();
-      touch.pad.hidden = false;
-      actions.hidden = false;
-      return () => {
-        screen.inert = false;
-        screen.style.removeProperty('visibility');
-        renderHost.focus();
-      };
-    });
+  return whileSwitching(() => renderHost.open(frames.still, frames.render)).then(() => {
+    signal.throwIfAborted();
+    touch.pad.hidden = false;
+    actions.hidden = false;
+    return () => {
+      screen.inert = false;
+      screen.style.removeProperty('visibility');
+      renderHost.focus();
+    };
+  });
 }

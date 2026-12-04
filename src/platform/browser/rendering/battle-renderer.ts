@@ -18,6 +18,9 @@ type OpenRaidStage = (
   signal: AbortSignal,
 ) => Promise<RaidStage>;
 
+/** The renderer every mode and every browser can fall back on. */
+export const fallbackRenderer = 'babylon' satisfies BattleRenderer;
+
 const raidStages = new Map<BattleRenderer, OpenRaidStage>();
 
 /** Opens the raid on a renderer's stage driver. One opener for each renderer that has a driver. */
@@ -37,7 +40,7 @@ export function raidEngine(preferred: BattleRenderer) {
   const openRaidStage = raidStageOpener(preferred);
   return openRaidStage
     ? { renderer: preferred, openRaidStage }
-    : { renderer: 'babylon' as const, openRaidStage: raidStageOpener('babylon')! };
+    : { renderer: fallbackRenderer, openRaidStage: raidStageOpener(fallbackRenderer)! };
 }
 
 export function survivalEngine(renderer: BattleRenderer) {
