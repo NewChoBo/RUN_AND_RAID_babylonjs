@@ -19,10 +19,54 @@
 
 현재 구현이 이 표와 다른 점은 다음과 같다.
 
-- [`prepareRaid`](../../src/features/raid/battle/run-and-raid.ts)가 로딩, 입력, 렌더 루프, HUD, Photon, 리플레이 전환을 함께 관리한다. 모드 화면이 세션을 시작·종료하게 하고 로컬 틱 구동과 렌더링 갱신부터 분리한다.
+- 레이드 화면의 [`prepareRaid`](../../src/features/raid/battle/run-and-raid.ts)는 로비·로딩·경기 전환과 모듈 연결을 맡는다. 입력, 렌더 루프, 로컬·Photon·리플레이 세션 구동은 `src/features/raid/battle/`의 모듈로 나뉘어 있고, 생존전 화면도 같은 방식으로 나뉘어 있다. 두 모드는 [`FrameTickClock`](../../src/game/session/frame-tick-clock.ts)으로 고정 틱을 진행한다. 모드 ID와 시작 구성을 받아 세션과 화면을 여는 공용 실행기는 없고, [라우트](../../src/app/routes.ts)가 모드 화면을 직접 연다.
 - 추격 카메라 공식이 렌더링과 [타깃 판정](../../src/game/raid/movement/raid-sight.ts)에 함께 쓰이고 [리플레이](../../src/game/raid/replay/raid-replay-recorder.ts)가 화면 비율을 기록한다. 마차전은 이 공식을 보존한다. 새 모드는 화면에서 찾은 조준 후보를 월드 입력으로 바꾼 뒤 코어의 거리·가림·팀 규칙으로 검증한다.
-- 공용 전투 실행기에 레이드 이동·시야 의존성이 남아 있다. 모드가 제공하는 규칙으로 분리한다.
 - [`PawnState`](../../src/game/pawn/pawn.ts)와 [`GameSession`](../../src/game/session/game-session.ts)의 상태·명령 경계는 재사용한다. 틱 실행을 `GameSession`에 붙일지는 두 세션의 공통 책임을 확인한 뒤 정한다.
+
+## 공용 로직과 모드의 경계
+
+모드가 늘어날 것이므로 모든 모드가 쓰는 로직은 모드 폴더 밖에 둔다. 규칙은 [작업 규칙](../../AGENTS.md#공용-로직과-모드-경계)에 있고 요지는 세 가지다.
+
+1. 공용 폴더는 모드 폴더를 가져오지 않는다.
+2. 모드 폴더는 다른 모드 폴더를 가져오지 않는다.
+3. 모드마다 달라지는 규칙은 공용 코드가 인터페이스로 받고 모드가 구현을 넘긴다.
+
+[모드 경계 검사](../../tests/unit/mode-boundary.test.mjs)가 1과 2를 import 수로 잰다. 상한은 줄일 수만 있고, 계층에 새 폴더가 생기면 공용인지 모드인지 등록해야 통과한다.
+
+### 남은 결합
+
+검사가 세는 import는 일곱 개다.
+
+| 위치                                                                         | 가져오는 것                                                               | 처리                                                                                    |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [`combat-match.ts`](../../src/game/combat/combat-match.ts)                   | 레이드의 [주자 이동](../../src/game/raid/movement/runner-motion.ts)       | 아래 지면 계약으로 뒤집는다                                                             |
+| [`combat-match.ts`](../../src/game/combat/combat-match.ts)                   | 레이드의 [추격 시야](../../src/game/raid/movement/raid-sight.ts)          | 아래 지면 계약으로 뒤집는다                                                             |
+| [`hero-practice.ts`](../../src/game/survivors/hero-practice.ts)              | 레이드 주자 이동의 강제 이동(`applyRaidForcedMotion`)                     | 밀기·당기기·띄우기 계산은 공용 전투로 옮기고, 멈출 자리는 지면 계약이 정한다            |
+| [`hero-practice.ts`](../../src/game/survivors/hero-practice.ts)              | 레이드 규칙 버전(`RAID_RULES_VERSION`)                                    | 공용 전투 규칙의 버전과 마차전 규칙의 버전을 나눈다                                     |
+| [`field-assets.ts`](../../src/content/survivors/field-assets.ts)             | 레이드 전장 텍스처 경로                                                   | 두 모드가 쓰는 텍스처와 경로 함수를 공용 에셋 위치로 옮긴다                             |
+| [`BattleSettings.svelte`](../../src/features/settings/BattleSettings.svelte) | 레이드 [조작 설정](../../src/content/raid/battle/controls.ts)의 허용 범위 | HUD 여백·버튼 크기·커서 감도처럼 모든 모드가 쓰는 값을 `src/content/combat/`으로 옮긴다 |
+| [`preferences.ts`](../../src/platform/browser/device/preferences.ts)         | 같은 조작 설정                                                            | 위와 같다                                                                               |
+
+import로 드러나지 않는 결합도 있다.
+
+- **레이드가 기본값인 공용 전투.** [`CombatMatch`](../../src/game/combat/combat-match.ts)는 `terrain` 옵션이 없으면 마차 기준 도로와 추격 카메라 시야로 동작한다. 레이드의 주자 이동 모듈도 함수마다 `terrain`이 있는지로 갈린다. 생존전은 정지 지형을 넘겨 이 분기의 다른 쪽을 탄다.
+- **공용 코드의 영웅 분기.** [`combat-facing.ts`](../../src/game/combat/combat-facing.ts)가 카이켄의 스킬을, `combat-match.ts`가 해머를 두 곳에서 id로 가른다. [`skill-icon.ts`](../../src/features/combat/skill-icon.ts)는 매그너스와 프로즈를 가른다. 영웅 정의나 `src/content/`의 설정으로 옮긴다.
+- **레이드 이름의 별칭.** `src/game/raid/`의 모듈 열 개가 공용 전투의 타입과 함수를 `Raid` 이름으로 다시 내보낸다(`RaidRunner`, `raidPointFacing`, `raidMovementInput` 등). 레이드 코드와 테스트가 공용 이름을 직접 쓰게 바꾸고 별칭을 지운다.
+- **장면 빌더의 중복.** [레이드](../../src/presentation/raid/raid-scene.ts)와 [생존전](../../src/presentation/survivors/survival-scene.ts) 장면 빌더가 배우의 노드, 체력바, 고리를 각자 조립한다. 배우 한 명을 노드와 그리기로 바꾸는 부분을 `src/presentation/actors/`로 모은다.
+- **모드 화면의 중복.** 조준 입력, 키보드, HUD 조립이 `src/features/raid/battle/`과 `src/features/survivors/`에 따로 있다. 버튼과 패드는 `src/ui/`와 `src/features/combat/`을 함께 쓰지만, 스킬을 누르고 조준하고 확정하는 흐름은 모드마다 다시 구현했다.
+- **렌더 호스트의 중복.** [레이드](../../src/platform/browser/rendering/raid-stage.ts)와 [생존전](../../src/platform/browser/rendering/survival-renderer.ts) 호스트는 옵션 처리만 공유하고, 세션을 열어 장면 빌더와 조준 도우미를 잇는 부분은 각자 가진다.
+- **모드 실행기 없음.** [라우트](../../src/app/routes.ts)가 모드 화면을 직접 연다. 모드 ID와 시작 구성을 받아 세션·화면·오디오를 열고 정리하는 공용 실행기가 없다.
+
+### 분리 순서
+
+1. **이름만 레이드인 공용 함수(완료).** 점프 입력과 공중 진행은 [`air-movement.ts`](../../src/game/combat/air-movement.ts), 피격 뒤 위치 보정은 [`displacement.ts`](../../src/game/combat/displacement.ts), 이동 입력의 형식과 판독은 [`movement-input.ts`](../../src/game/combat/movement-input.ts)로 옮겼다. 가만히 있을 때의 방향은 `CombatMatch`의 `idleFacing` 옵션으로 받는다. `combat-match.ts`의 레이드 import가 여섯 개에서 두 개로 줄었다.
+2. **지면 계약.** 공용 전투에 지면 인터페이스를 두고 `CombatMatch`가 필수로 받는다. 틱 뒤 위치, 돌진 계획, 밀려난 몸이 멈출 자리, 설 수 있는 자리, 시전자가 볼 수 있는 지점, 평타가 닿는 각도를 지면이 답한다. 레이드는 마차 기준 도로와 추격 시야를, 생존전은 정지 지형을 구현한다. 끝나면 `combat-match.ts`와 `hero-practice.ts`의 레이드 import가 없어지고 `terrain` 분기가 사라진다.
+3. **공용 전투의 영웅 분기와 레이드 별칭 정리.** 위 목록의 두 항목이다. 동작은 바꾸지 않는다.
+4. **조작 설정과 에셋 경로.** 모든 모드가 쓰는 조작 범위와 텍스처 경로를 공용 위치로 옮긴다.
+5. **표현과 화면의 공용화.** 배우 그리기, 조준 흐름, HUD 조립, 렌더 호스트에서 두 모드가 같은 일을 하는 부분을 모은다. 세 번째 모드를 만들기 전에 한다.
+6. **모드 실행기.** 모드가 진입점을 등록하고 실행기가 세션과 화면을 연다. 세 번째 모드와 함께 만든다.
+
+게임 코어를 바꾸는 1~3은 단계마다 [전투 기준 경기](../../tests/integration/raid-combat-baseline.test.mjs), [리플레이](../../tests/integration/raid-replay.test.mjs), [생존전 연습](../../tests/unit/survival-hero-practice.test.mjs) 검사로 결과가 같은지 확인한다.
 
 ## 세션
 
