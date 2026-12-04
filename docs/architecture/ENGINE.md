@@ -31,12 +31,12 @@ src/platform/browser/        드라이버 등록·선택, 기기 설정 → Rend
 src/features                 모드 화면: 입력, HUD, 세션 루프
 ```
 
-| 계층               | import할 수 있는 것                       | 현재 검사                                                                                    |
-| ------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `engine-core`      | 자기 자신                                 | [경계 테스트](../../tests/unit/hero-mode-boundary.test.mjs)가 `src/engine-interface/`에 적용 |
-| 드라이버           | core와 자기 SDK                           | SDK 교차 import만 lint로 금지. 게임 타입 import는 아직 허용된다                              |
-| `src/presentation` | `#game`, `#content`, core                 | lint와 `tsconfig.game.json`이 DOM·SDK·플랫폼 import를 막는다                                 |
-| `src/features`     | 표현 계층, core의 `StageSession`, 공용 UI | lint가 어댑터 직접 import를 막는다                                                           |
+| 계층               | import할 수 있는 것                       | 현재 검사                                                                                                                                                             |
+| ------------------ | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `engine-core`      | 자기 자신                                 | [경계 테스트](../../tests/unit/hero-mode-boundary.test.mjs)가 `src/engine-interface/`에 적용                                                                          |
+| 드라이버           | core와 자기 SDK                           | SDK 교차 import는 lint로 금지. `three/driver/`와 `babylon/driver/`의 게임 계층 import는 [상한 검사](../../tests/unit/engine-adapter-budget.test.mjs)가 0으로 강제한다 |
+| `src/presentation` | `#game`, `#content`, core                 | lint와 `tsconfig.game.json`이 DOM·SDK·플랫폼 import를 막는다                                                                                                          |
+| `src/features`     | 표현 계층, core의 `StageSession`, 공용 UI | lint가 어댑터 직접 import를 막는다                                                                                                                                    |
 
 패키지 분리 전에는 `src/engine-interface/`가 core, `src/platform/browser/{babylon,three,unity}/`가 드라이버 자리다.
 
@@ -225,35 +225,35 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 
 ## 현재 구현
 
-| 항목             | Babylon            | Three                | Unity                          |
-| ---------------- | ------------------ | -------------------- | ------------------------------ |
-| 모드             | 레이드, 생존전     | 레이드, 생존전       | 해머·슬라임 생존전             |
-| 규모             | 92개 파일 11,514줄 | 14개 파일 2,397줄    | TS 5개 파일 329줄 + C# 1,333줄 |
-| 게임 계층 import | 234회              | 62회                 | 2회                            |
-| 생존전 프레임    | 공용 프레임        | 공용 프레임          | 같은 프레임의 평면 JSON        |
-| 생존전 모션 합성 | 자체 `ModelMotion` | 프레임에 담긴 레이어 | 프레임에 담긴 레이어           |
-| 생존전 조준·선택 | 공용 조준 도우미   | 공용 조준 도우미     | 공용 조준 도우미               |
-| 레이드 조준·선택 | 메시 피킹          | 상자 투영            | 없음                           |
-| 전투 FX          | 전체               | 일부                 | 공격 예고와 피격 색            |
+| 항목             | Babylon                     | Three                   | Unity                          |
+| ---------------- | --------------------------- | ----------------------- | ------------------------------ |
+| 모드             | 레이드, 생존전              | 레이드, 생존전          | 해머·슬라임 생존전             |
+| 규모             | 99개 파일 12,139줄          | 18개 파일 2,958줄       | TS 5개 파일 329줄 + C# 1,654줄 |
+| 게임 계층 import | 228회                       | 54회                    | 2회                            |
+| 생존전 계약      | `EngineStage`               | `EngineStage`           | `SurvivalView`와 평면 JSON     |
+| 생존전 모션 합성 | `custom` 안의 `ModelMotion` | 프레임의 포즈 레이어    | 프레임의 포즈 레이어           |
+| 생존전 조준·선택 | 세션과 공용 조준 도우미     | 세션과 공용 조준 도우미 | 공용 조준 도우미               |
+| 레이드 조준·선택 | 메시 피킹                   | 상자 투영               | 없음                           |
+| 전투 FX          | 전체(`custom`)              | 일부(`custom`)          | 공격 예고와 피격 색            |
 
-엔진이 구현하는 계약은 모드 단위다. [`SurvivalView`](../../src/platform/browser/rendering/survival-view.ts)는 `startRendering`, `present(frame)`, 모델 보고만 가지지만 프레임과 생성 인자가 게임 타입이다. [`RaidCourse`](../../src/platform/browser/rendering/raid-course.ts)는 게임 타입을 받고 질의 메서드를 포함한다. `src/engine-interface/`는 5개 파일 51줄이다.
+생존전은 Three와 Babylon에서 [계약](#계약)의 `EngineStage`로 돈다. [호스트](../../src/platform/browser/rendering/survival-renderer.ts)가 `openStage`로 세션을 열고 [`createSurvivalScene`](../../src/presentation/survivors/survival-scene.ts)의 프레임을 넘긴다. Unity는 아직 모드 단위 계약인 [`SurvivalView`](../../src/platform/browser/rendering/survival-view.ts)를 쓰고, 호스트가 두 경로를 모두 가진다. 레이드의 [`RaidCourse`](../../src/platform/browser/rendering/raid-course.ts)는 게임 타입을 받고 질의 메서드를 포함한다. `src/engine-interface/`는 22개 파일 1,724줄이다. C# 줄 수에는 생성한 `StageContract.cs` 321줄이 들어 있고, 호스트는 아직 이 클래스를 쓰지 않는다.
 
 이미 공용인 것은 다음과 같다.
 
-- 카메라 자세와 렌즈, [투영·광선](../../src/presentation/camera/perspective-viewport.ts), [지면 조준](../../src/presentation/combat/ground-aim.ts), [대상 선택 규칙](../../src/presentation/combat/target-pick.ts)
-- [생존전 프레임](../../src/presentation/survivors/survival-frame.ts), [조준 도우미](../../src/presentation/survivors/survival-aim.ts), [무대 설명과 JSON 전송 형식](../../src/presentation/survivors/survival-transport.ts), 지형·소품·배우 치수
+- 카메라 자세와 렌즈, [투영·광선](../../src/engine-interface/runtime/viewport.ts), [지면 조준](../../src/presentation/combat/ground-aim.ts), [대상 선택 규칙](../../src/engine-interface/runtime/pick.ts)
+- [생존전 무대와 장면 빌더](../../src/presentation/survivors/survival-scene.ts), [조준 도우미](../../src/presentation/survivors/survival-aim.ts), 지형·소품·배우 치수. Unity용 [이전 프레임](../../src/presentation/survivors/survival-frame.ts)과 [JSON 전송 형식](../../src/presentation/survivors/survival-transport.ts)은 Unity 드라이버를 옮길 때까지 남는다.
+- [브리지용 평탄 스키마](../../src/engine-interface/contract/wire.ts)와 [코덱](../../src/engine-interface/runtime/wire-codec.ts), 스키마에서 C# 계약을 만드는 [생성기](../../tools/engine/unity-contract.mjs)
 - [조준 가이드](../../src/presentation/combat/aim-guide.ts)의 형상과 배치. 도약 조준선은 공용 코드가 선을 정하고 세 엔진이 받은 선을 그린다. `polyline` 계약의 선례다.
 - 그래픽 강도별 조명 값, 체력·보호막 표시 값, 광원 마스크
 
 목표와 다른 점은 다음과 같다.
 
+- Unity 생존전은 `EngineStage`가 아니라 `SurvivalView`로 돈다. C# 호스트는 손으로 옮긴 `Practice*` 계약을 읽고 지형을 따로 만들며, 모델 경계 상자도 따로 재서 Babylon·Three와 값이 다르다.
+- Babylon 드라이버는 포즈 레이어, `tint`, 노드 `opacity`, 모델 복사본을 적용하지 않는다. 생존전 모션은 `custom` 안의 `ModelMotion`이 합성한다.
+- Three 드라이버는 `Ink`의 `pattern`·`roughness`, 효과 강도별 조명 값, 그림자를 적용하지 않는다.
+- Three·Babylon의 전투 FX `custom`은 같은 프로세스 전용 인자로 경기 상태를 직접 읽고, 영웅 id를 보고 FX를 고르는 분기가 있다.
 - 레이드는 조준·선택·투영 질의를 어댑터가 구현한다. Babylon만 메시 피킹이라 렌더러에 따라 선택 판정이 다를 수 있다.
-- 생존전 프레임이 게임 타입(전투 조준, 모션 재생)을 담는다. Babylon은 프레임의 포즈 레이어 대신 자체 `ModelMotion`으로 합성한다.
-- 무대 설명은 Unity만 읽는다. Babylon·Three는 같은 콘텐츠로 지형을 따로 만든다.
-- 어댑터가 영웅 id를 보고 FX를 고르는 분기가 있다.
-- 레이드 어댑터와 Babylon의 공용 그래픽 코드가 기기 설정, `matchMedia`, URL 쿼리를 직접 읽는다.
-- C# 계약은 TS 타입을 손으로 옮긴 것이다.
-- 모델 경계 상자를 렌더러마다 따로 잰다. Unity가 보고하는 값이 Babylon·Three와 다르다.
+- 레이드 어댑터가 기기 설정, `matchMedia`, URL 쿼리를 직접 읽는다. Babylon의 공용 그래픽 코드는 값을 인자로 받는다.
 
 ## Unity와 Unreal
 
