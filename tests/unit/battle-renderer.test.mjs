@@ -10,7 +10,7 @@ test('raid selects a supported engine and falls back to Babylon for Unity', () =
   const babylon = raidEngine('babylon');
   assert.equal(babylon.renderer, 'babylon');
   assert.equal(raidEngine('three').renderer, 'three');
-  assert.notEqual(raidEngine('three').openRaidCourse, babylon.openRaidCourse);
+  assert.notEqual(raidEngine('three').openRaidStage, babylon.openRaidStage);
   assert.deepEqual(raidEngine('unity'), babylon);
   assert.equal(typeof survivalEngine('unity').createView, 'function');
 });

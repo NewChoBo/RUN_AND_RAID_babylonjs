@@ -216,11 +216,11 @@ Babylon과 Three 부분은 완료다. Unity는 2단계의 드라이버 전환과
 
 ## 5단계. 레이드 이전
 
-무대 이전은 완료다. 레이드가 Babylon과 Three에서 `EngineStage`로 돈다. `RaidCourse` 타입 제거, [`run-and-raid.ts`](../../src/features/raid/battle/run-and-raid.ts) 분리, 계약 `1.0` 고정이 남았다.
+무대 이전은 완료다. 레이드가 Babylon과 Three에서 `EngineStage`로 돈다. [`run-and-raid.ts`](../../src/features/raid/battle/run-and-raid.ts) 분리와 계약 `1.0` 고정이 남았다.
 
 - **장면 빌더.** [`raid-scene.ts`](../../src/presentation/raid/raid-scene.ts)의 `raidStageSpec`이 렌즈·조명·그림자 범위·안개를, `createRaidScene`이 `RaidPresentationFrame`에서 `Frame`을 낸다. 주자는 영웅 모델의 노드와 포즈 레이어, 팀 고리(`ring`), 발밑 그림자(`blob`), 체력바(`bar`), 제트 연료 게이지(`sprite`), 분신(같은 모델의 두 번째 노드)으로 나간다. 모델은 출전 영웅이 정해질 때 `prepare`로 불러오고, 그동안은 원기둥(`shape`)을 그린다. 불러오지 못한 모델은 다음 경기에 다시 요청한다.
 - **질의.** [`createRaidAim`](../../src/presentation/raid/raid-aim.ts)이 세션 뷰포트와 화면에 나간 장면으로 지면 조준점, 방향, 대상 선택, 피해 숫자 위치를 답한다. 대상은 주자와 마차의 곧은 상자다. 커서 광선이 상자에 닿으면 그 대상을 고르고, 닿지 않으면 조준 반경 안에서 화면상 가장 가까운 상자를 고른다. Babylon의 메시 피킹을 지웠다(D2).
-- **호스트.** [`raid-stage.ts`](../../src/platform/browser/rendering/raid-stage.ts)가 드라이버로 세션을 열고 장면 빌더와 조준 도우미를 잇는다. 기기 설정은 `RenderOptions`로 넘긴다. [엔진 선택](../../src/platform/browser/rendering/battle-renderer.ts)은 렌더러마다 레이드용 드라이버 하나만 안다.
+- **호스트.** [`raid-stage.ts`](../../src/platform/browser/rendering/raid-stage.ts)가 드라이버로 세션을 열고 장면 빌더와 조준 도우미를 잇는다. 손으로 적던 `RaidCourse` 인터페이스를 지웠고, 모드 화면은 호스트가 돌려주는 `RaidStage`를 쓴다. 기기 설정은 `RenderOptions`로 넘긴다. [엔진 선택](../../src/platform/browser/rendering/battle-renderer.ts)은 렌더러마다 레이드용 드라이버 하나만 안다.
 - **Babylon 전용 표현.** [`customs/raid-course.ts`](../../src/platform/browser/babylon/customs/raid-course.ts)가 둑길과 지평선(`raid.arena`), 마차와 지휘관(`raid.wagon`), 번개 장판(`raid.hazard`), 팀 핑과 방위 화살표(`raid.marks`), 훈련장(`raid.training`), 전투 FX와 장비·보호막·검 잔상(`raid.combat`)을 등록한다. 여섯 개 모두 같은 프로세스 전용 인자(`RaidSceneLocal`)로 경기 상태를 읽는다.
 - **대체 표현.** [`raid-arena-draws.ts`](../../src/presentation/raid/raid-arena-draws.ts)가 `custom`이 없는 드라이버의 전장을 낸다. 도로·난간·절벽은 `StageSpec.statics`와 프레임별 위치(`Frame.statics`), 마차는 상자와 원기둥, 번개는 넓은 `polyline`과 `beam`, 핑은 상자다. Three는 이것과 공용 전투 FX 드로우 리스트로 레이드를 그린다.
 - **계약 0.3.** 이 단계에서 안개, 모델 추가 로드(`prepare`), 모델 인스턴스, 직사각형 지면, 상자 인스턴스, 프레임별 정적 요소 이동, 노드의 `pitch`·`roll`을 넣었다.
@@ -251,7 +251,7 @@ Babylon과 Three 부분은 완료다. Unity는 2단계의 드라이버 전환과
 
 남은 일은 다음과 같다.
 
-- `RaidCourse`를 지우고 `run-and-raid.ts`(1,074줄)를 입력, 세션 구동(로컬·Photon·리플레이), 렌더 루프, 화면 흐름으로 나눈다. 계약을 `1.0`으로 고정한다.
+- `run-and-raid.ts`(1,074줄)를 입력, 세션 구동(로컬·Photon·리플레이), 렌더 루프, 화면 흐름으로 나눈다. 계약을 `1.0`으로 고정한다.
 - Babylon의 둑길, 마차 재질, FX 실험실용 영웅 로더가 기기의 그래픽 설정을 직접 구독한다.
 - 두 주자가 같은 자리에 서면 겹친 팀 고리 가운데 어느 것이 위에 보이는지가 드라이버마다 다르다. 같은 틱에서 Babylon은 조작 중인 주자의 고리, Three는 상대의 고리가 보였다.
 - 사람이 직접 플레이하며 확인하지는 않았다. 기준 각본의 샷과 자동 검사로 확인했다.

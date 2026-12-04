@@ -3,7 +3,7 @@ import { resultBannerMs, wreckAfterBannerMs } from '#content/raid/session/match-
 import { millisecondsToTicks } from '#game/session/tick-time.ts';
 import type { RaidReplayPlayer } from '#game/raid/replay/raid-replay-player.ts';
 import type { RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
-import type { RaidCourse } from '../../../platform/browser/rendering/raid-course.ts';
+import type { RaidStage } from '../../../platform/browser/rendering/raid-stage.ts';
 import type { createRaidAudio } from '../../../platform/browser/audio/raid-audio.ts';
 import type { createRaidHud } from '../battle/raid-hud.ts';
 import { createReplayControls } from './raid-replay-controls.ts';
@@ -13,7 +13,7 @@ import { createRaidReplayTimelineView } from './raid-replay-timeline-view.ts';
 export function createRaidPlayback(
   player: RaidReplayPlayer,
   { tape, slot, outfits }: RaidReplaySource,
-  course: RaidCourse,
+  course: RaidStage,
   hud: ReturnType<typeof createRaidHud>,
   audio: ReturnType<typeof createRaidAudio>,
   failed: () => void,

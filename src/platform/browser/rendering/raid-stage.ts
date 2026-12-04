@@ -5,12 +5,12 @@ import { createRaidAim } from '#presentation/raid/raid-aim.ts';
 import { createRaidPresentation } from '#presentation/raid/raid-presentation.ts';
 import { createRaidScene, raidStageSpec } from '#presentation/raid/raid-scene.ts';
 import { heroModelSource } from '../assets/hero-model-source.ts';
-import type { RaidCourse } from './raid-course.ts';
 import { changedOptions, stageRenderOptions, survivalViewOptions } from './survival-renderer.ts';
 
 /**
  * Open the raid course on a stage driver. The course is built into shared frames, and aim
  * questions are answered from the frame on screen, so every renderer plays the same raid.
+ * `dispose` ends the stage and releases the canvas.
  */
 export async function openRaidStage(
   driver: EngineDriver<HTMLCanvasElement>,
@@ -18,7 +18,7 @@ export async function openRaidStage(
   fpsLimit: number | null,
   onResize: () => void,
   loadSignal: AbortSignal,
-): Promise<RaidCourse> {
+) {
   loadSignal.throwIfAborted();
   // The course ends when its loading is cancelled or when it is disposed, whichever is first.
   const controller = new AbortController();
@@ -69,7 +69,8 @@ export async function openRaidStage(
 
   return {
     ...presentation,
-    prepareRunner: (hero, outfit) => scene.prepare(hero, outfit),
+    /** Load a hero's model ahead of the match. Resolves to whether it loaded. */
+    prepareRunner: scene.prepare,
     placement: aim.placement,
     directionPoint: aim.directionPoint,
     pickTarget: aim.pickTarget,
@@ -79,8 +80,11 @@ export async function openRaidStage(
       const { width, height } = rect();
       return width / Math.max(1, height) || 1;
     },
-    startRendering: (frame) => session.startRendering(frame),
-    stopRendering: (frame) => session.stopRendering(frame),
+    startRendering: session.startRendering,
+    stopRendering: session.stopRendering,
     dispose: () => controller.abort(),
   };
 }
+
+/** The raid course a mode screen draws to and asks aim questions of. */
+export type RaidStage = Awaited<ReturnType<typeof openRaidStage>>;

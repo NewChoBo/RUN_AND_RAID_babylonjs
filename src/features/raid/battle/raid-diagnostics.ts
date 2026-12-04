@@ -1,5 +1,5 @@
 import { raidRunnerHeight, type RaidMatch } from '#game/raid/raid-match.ts';
-import type { RaidCourse } from '../../../platform/browser/rendering/raid-course.ts';
+import type { RaidStage } from '../../../platform/browser/rendering/raid-stage.ts';
 
 interface RaidDiagnosticsView {
   started: boolean;
@@ -11,7 +11,7 @@ interface RaidDiagnosticsView {
   online: boolean;
   host: boolean;
   replay: boolean;
-  course?: RaidCourse;
+  course?: RaidStage;
 }
 
 export function installRaidDiagnostics(read: () => RaidDiagnosticsView) {

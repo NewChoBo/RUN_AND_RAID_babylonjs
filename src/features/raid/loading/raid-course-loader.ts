@@ -1,7 +1,7 @@
 import { loadRaidHeroes } from '#game/raid/heroes/hero-catalog.ts';
 import { RaidMatch, type RaidHero } from '#game/raid/raid-match.ts';
 import { raidEngine } from '../../../platform/browser/rendering/battle-renderer.ts';
-import type { RaidCourse } from '../../../platform/browser/rendering/raid-course.ts';
+import type { RaidStage } from '../../../platform/browser/rendering/raid-stage.ts';
 import { battleRenderer } from '../../../platform/browser/device/battle-settings.ts';
 import type { MatchLoadingRoster } from './match-loading-roster.ts';
 
@@ -18,8 +18,8 @@ export function createRaidCourseLoader(
   fpsLimit: () => number | null,
   onResize: () => void,
 ) {
-  let course: RaidCourse | undefined;
-  let loading: { controller: AbortController; ready: Promise<RaidCourse> } | undefined;
+  let course: RaidStage | undefined;
+  let loading: { controller: AbortController; ready: Promise<RaidStage> } | undefined;
 
   function load() {
     if (loading && !loading.controller.signal.aborted) return loading.ready;
@@ -30,16 +30,16 @@ export function createRaidCourseLoader(
       // A cancelled attempt must release the canvas before creating its replacement.
       await previous?.catch(() => undefined);
       signal.throwIfAborted();
-      const { renderer, openRaidCourse } = raidEngine(battleRenderer());
+      const { renderer, openRaidStage } = raidEngine(battleRenderer());
       // The input canvas keeps focus and pointer capture. Each renderer owns its graphics context.
       const surface = canvas.ownerDocument.createElement('canvas');
       surface.className = 'raid-render-surface';
       surface.dataset.renderer = renderer;
       surface.setAttribute('aria-hidden', 'true');
       canvas.before(surface);
-      let arena: RaidCourse;
+      let arena: RaidStage;
       try {
-        arena = await openRaidCourse(surface, fpsLimit(), onResize, signal);
+        arena = await openRaidStage(surface, fpsLimit(), onResize, signal);
       } catch (error) {
         surface.remove();
         throw error;
@@ -92,7 +92,7 @@ export function createRaidCourseLoader(
       if (roster) {
         const models = Promise.all(
           roster.map(async (seat) => {
-            const available = await arena.prepareRunner(seat.hero, seat.outfit?.id, seat.slot);
+            const available = await arena.prepareRunner(seat.hero, seat.outfit?.id);
             modelPrepared?.(seat.slot, available);
           }),
         );

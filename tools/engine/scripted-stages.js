@@ -121,7 +121,7 @@ async function openRaid(renderer, canvas) {
   ]);
   const engine = raidEngine(renderer);
   if (engine.renderer !== renderer) return null;
-  const course = await engine.openRaidCourse(
+  const course = await engine.openRaidStage(
     canvas,
     null,
     () => {},
@@ -129,7 +129,7 @@ async function openRaid(renderer, canvas) {
   );
   const lineup = ['hammer', 'abyss', 'longshot', 'jade'];
   await loadRaidHeroes(lineup);
-  await Promise.all(lineup.map((hero, slot) => course.prepareRunner(hero, undefined, slot)));
+  await Promise.all(lineup.map((hero) => course.prepareRunner(hero)));
   const match = new RaidMatch(lineup, course.viewAspect);
   const player = match.runners[0];
   const enemy = () => match.runners.find((runner) => runner.team !== player.team && runner.hp > 0);
