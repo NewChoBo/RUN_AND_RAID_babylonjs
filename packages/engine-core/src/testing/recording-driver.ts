@@ -2,11 +2,13 @@ import type { Capabilities, EngineDriver, EngineStage } from '../contract/driver
 import type { Frame } from '../contract/frame.ts';
 import type { RenderOptions } from '../contract/options.ts';
 import type { AssetReport } from '../contract/report.ts';
-import type { StageSpec } from '../contract/stage.ts';
+import type { ModelSpec, StageSpec } from '../contract/stage.ts';
 import { bindRenderRuntime } from '../runtime/render-loop.ts';
 
 export interface StageRecording {
   readonly specs: StageSpec[];
+  /** The models of each `prepare` call. */
+  readonly prepared: (readonly ModelSpec[])[];
   readonly frames: Frame[];
   readonly options: RenderOptions[];
   /** Run the active render callback once, as an engine's loop would. */
@@ -25,6 +27,7 @@ export function createRecordingDriver(
   let active: (() => void) | undefined;
   const recording: StageRecording = {
     specs: [],
+    prepared: [],
     frames: [],
     options: [],
     tick: () => active?.(),
@@ -52,6 +55,14 @@ export function createRecordingDriver(
         async load(spec) {
           recording.specs.push(spec);
           return report;
+        },
+        async prepare(models) {
+          recording.prepared.push(models);
+          return {
+            models: Object.fromEntries(
+              models.flatMap(({ id }) => (report.models[id] ? [[id, report.models[id]]] : [])),
+            ),
+          };
         },
         present: (frame) => void recording.frames.push(frame),
         setOptions(next) {

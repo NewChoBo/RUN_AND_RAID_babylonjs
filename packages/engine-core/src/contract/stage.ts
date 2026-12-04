@@ -46,6 +46,15 @@ export interface ShadowSpec {
   readonly normalBias: number;
   /** How much light a shadow keeps, from 0 (black) to 1 (none). */
   readonly darkness: number;
+  /** A larger box of casters for the strongest graphics strength. */
+  readonly enhanced?: { readonly min: Vec3; readonly max: Vec3 };
+}
+
+/** Linear fog. The colour is light RGB from 0 to 1; distances are metres from the camera. */
+export interface FogSpec {
+  readonly color: Rgb;
+  readonly start: number;
+  readonly end: number;
 }
 
 export interface EnvironmentSpec {
@@ -53,6 +62,8 @@ export interface EnvironmentSpec {
   readonly background: string;
   readonly lighting: LightingSpec;
   readonly shadow?: ShadowSpec;
+  /** A frame moves the distances with `Frame.fog`. */
+  readonly fog?: FogSpec;
 }
 
 /** Bones a pose layer can be limited to. Patterns are regular expressions over bone names. */
@@ -74,6 +85,8 @@ export interface ModelSpec {
   /** Extra clip names by the source take they play, such as `{ run: 'Animation' }`. */
   readonly aliases?: Readonly<Record<string, string>>;
   readonly masks?: Readonly<Record<string, BoneMask>>;
+  /** The most nodes that show the model in one frame. One when absent. */
+  readonly instances?: number;
   /** A driver-registered step that adjusts the loaded model, such as its materials. */
   readonly finish?: { readonly key: string; readonly params: JsonValue };
 }

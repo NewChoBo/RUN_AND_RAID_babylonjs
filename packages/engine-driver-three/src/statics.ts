@@ -2,6 +2,7 @@ import {
   BufferAttribute,
   Color,
   DirectionalLight,
+  Fog,
   HemisphereLight,
   IcosahedronGeometry,
   InstancedMesh,
@@ -26,7 +27,7 @@ import { threeX, threeYaw } from './game-coordinates.ts';
  * Background and lights. Three draws no grading or shadow pass, so it lights with the levels of
  * the `off` strength at every setting.
  */
-export function addEnvironment(scene: Scene, { background, lighting }: EnvironmentSpec) {
+export function addEnvironment(scene: Scene, { background, lighting, fog }: EnvironmentSpec) {
   const { fill, sun, levels } = lighting;
   scene.background = new Color(background);
   const daylight = new DirectionalLight(new Color(...sun.color), 1.6 * levels.off.sunIntensity);
@@ -38,6 +39,14 @@ export function addEnvironment(scene: Scene, { background, lighting }: Environme
   );
   sky.position.set(threeX(fill.direction[0]), fill.direction[1], fill.direction[2]);
   scene.add(sky, daylight);
+  if (!fog) return;
+  const haze = new Fog(new Color(...fog.color), fog.start, fog.end);
+  scene.fog = haze;
+  /** Fog distances for a frame: its own, or the stage's. */
+  return (distances: { readonly start: number; readonly end: number } = fog) => {
+    haze.near = distances.start;
+    haze.far = distances.end;
+  };
 }
 
 async function addGround(scene: Scene, spec: GroundSpec, signal: AbortSignal) {

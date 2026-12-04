@@ -5,10 +5,12 @@ import { wireMessages, wireSchema } from '@run-and-raid/engine-core/contract/wir
 import {
   decodeFrame,
   decodeHello,
+  decodeModels,
   decodeOptions,
   decodeReport,
   decodeStage,
   encodeFrame,
+  encodeModels,
   encodeOptions,
   encodeReport,
   encodeStage,
@@ -202,6 +204,47 @@ test('a stage crosses the bridge with its statics grouped by kind', () => {
     { name: 'run', take: 'Animation' },
   ]);
   assert.equal(model.finishKey, 'hero');
+});
+
+test('fog, a larger shadow box and model instances cross the bridge', () => {
+  const plain = conformanceStage(hero);
+  const [model] = plain.models;
+  const spec = {
+    ...plain,
+    environment: {
+      ...plain.environment,
+      shadow: {
+        min: { x: -8, y: 0, z: -8 },
+        max: { x: 8, y: 6, z: 8 },
+        mapSize: 1024,
+        frustumPadding: 1,
+        depthBias: 0.001,
+        normalBias: 0.01,
+        darkness: 0.4,
+        enhanced: { min: { x: -8, y: 0, z: -8 }, max: { x: 8, y: 30, z: 8 } },
+      },
+      fog: { color: [0.5, 0.75, 0.25], start: 40, end: 120 },
+    },
+    models: [{ ...model, instances: 2 }],
+  };
+  const wire = encodeStage(spec);
+  conforms(wire, 'Stage', 'Stage');
+  assert.deepEqual(decodeStage(carried(wire)), carried(spec));
+  // A stage without them says so, and they come back absent.
+  const bare = encodeStage(plain);
+  assert.equal(bare.environment.fog.enabled, false);
+  assert.equal(bare.models[0].instances, 1);
+  assert.equal(decodeStage(bare).environment.fog, undefined);
+
+  const models = encodeModels(spec.models);
+  conforms(models, 'Models', 'Models');
+  assert.deepEqual(decodeModels(carried(models)), carried(spec.models));
+
+  const frame = { ...conformanceFrame(hero), fog: { start: 44, end: 124 } };
+  const sent = encodeFrame(frame);
+  conforms(sent, 'Frame', 'Frame');
+  assert.deepEqual(decodeFrame(carried(sent)).fog, frame.fog);
+  assert.equal(decodeFrame(encodeFrame(conformanceFrame(hero))).fog, undefined);
 });
 
 test('options, reports and greetings cross the bridge', () => {

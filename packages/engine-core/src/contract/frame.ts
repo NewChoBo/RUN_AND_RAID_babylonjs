@@ -195,4 +195,6 @@ export interface Frame {
   readonly camera: CameraPose;
   readonly nodes: readonly NodeFrame[];
   readonly draws: readonly Draw[];
+  /** Fog distances for this frame, in place of the stage's. */
+  readonly fog?: { readonly start: number; readonly end: number };
 }

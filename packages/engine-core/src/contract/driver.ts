@@ -2,10 +2,10 @@ import type { RenderRuntime } from '../render-runtime.ts';
 import type { Frame } from './frame.ts';
 import type { RenderOptions } from './options.ts';
 import type { AssetReport } from './report.ts';
-import type { StageSpec } from './stage.ts';
+import type { ModelSpec, StageSpec } from './stage.ts';
 
 /** The contract version. It stays below 1 until the raid has moved onto it. */
-export const ENGINE_CONTRACT_VERSION = '0.2';
+export const ENGINE_CONTRACT_VERSION = '0.3';
 
 export interface Capabilities {
   /** `CustomDraw.key` values this driver draws itself. */
@@ -41,6 +41,12 @@ export interface EngineExtensions {}
 export interface EngineStage extends RenderRuntime {
   /** Prepare models, ground and lights, and report clip lengths and model boxes. */
   load(spec: StageSpec): Promise<AssetReport>;
+  /**
+   * Load more models into a loaded stage. A model whose id is already loaded takes its place,
+   * unless it is the same file. The report covers the models that loaded: one that could not be
+   * loaded is left out, and nodes naming it are not drawn.
+   */
+  prepare(models: readonly ModelSpec[]): Promise<AssetReport>;
   present(frame: Frame): void;
   setOptions(options: Partial<RenderOptions>): void;
   extension<K extends keyof EngineExtensions>(key: K): EngineExtensions[K] | undefined;

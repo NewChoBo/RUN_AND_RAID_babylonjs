@@ -7,6 +7,7 @@ import type {
 import type { CustomDraw, Draw, Frame } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { RenderOptions } from '@run-and-raid/engine-core/contract/options.ts';
 import type { AssetReport, ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
+import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import { stageExtension } from '@run-and-raid/engine-core/runtime/extension.ts';
 import { threeX, threeYaw } from './game-coordinates.ts';
 import { createRenderRuntime } from './renderer.ts';
@@ -82,7 +83,10 @@ export function createThreeDriver(
       stageSignal.addEventListener('abort', dispose, { once: true });
 
       let view: ReturnType<typeof createSceneCamera> | undefined;
-      const models = new Map<string, ThreeModel>();
+      let setFog: ReturnType<typeof addEnvironment>;
+      const models = new Map<string, { model: ThreeModel; file: string; release(): void }>();
+      /** The latest file asked for under each model id. */
+      const wanted = new Map<string, string>();
       const nodes = new Map<number, { model: string; instance: ThreeModelInstance }>();
       const pools = createDrawPools(scene, canvas.ownerDocument, signal);
       const handles: ThreeStageHandles = {
@@ -113,7 +117,7 @@ export function createThreeDriver(
         const shown = nodes.get(id);
         if (shown?.model === model) return shown.instance;
         shown?.instance.root.removeFromParent();
-        const instance = models.get(model)?.instance();
+        const instance = models.get(model)?.model.instance();
         if (!instance) {
           nodes.delete(id);
           return;
@@ -123,24 +127,60 @@ export function createThreeDriver(
         return instance;
       }
 
+      /** Load one model under its id. A stage that is still loading passes its failure on. */
+      async function addModel(spec: ModelSpec, tolerant: boolean) {
+        const file = JSON.stringify(spec);
+        wanted.set(spec.id, file);
+        const held = models.get(spec.id);
+        if (held?.file === file) return held.model.report;
+        const lifetime = new AbortController();
+        const release = () => lifetime.abort();
+        signal.addEventListener('abort', release, { once: true });
+        let model: ThreeModel;
+        try {
+          model = await loadModel(spec, lifetime.signal);
+        } catch (error) {
+          signal.removeEventListener('abort', release);
+          if (tolerant && !signal.aborted) return;
+          throw error;
+        }
+        // A later request for the id replaced this one while it loaded.
+        if (wanted.get(spec.id) !== file) {
+          release();
+          return models.get(spec.id)?.model.report;
+        }
+        const previous = models.get(spec.id);
+        if (previous) {
+          for (const [id, node] of nodes) {
+            if (node.model !== spec.id) continue;
+            node.instance.root.removeFromParent();
+            nodes.delete(id);
+          }
+          previous.release();
+        }
+        models.set(spec.id, { model, file, release });
+        return model.report;
+      }
+      async function addModels(specs: readonly ModelSpec[], tolerant: boolean) {
+        const reports = await Promise.all(specs.map((spec) => addModel(spec, tolerant)));
+        signal.throwIfAborted();
+        const report: Record<string, ModelReport> = {};
+        for (const [index, model] of reports.entries()) if (model) report[specs[index]!.id] = model;
+        return report;
+      }
+
       const stage: EngineStage = {
         ...runtime,
         dispose,
         async load(spec): Promise<AssetReport> {
           if (view) throw new Error('The stage has already loaded');
           view = createSceneCamera(spec.lens);
-          addEnvironment(scene, spec.environment);
-          const [loaded] = await Promise.all([
-            Promise.all(spec.models.map((model) => loadModel(model, signal))),
+          setFog = addEnvironment(scene, spec.environment);
+          const [report] = await Promise.all([
+            addModels(spec.models, false),
             addStatics(scene, spec.statics, signal),
           ]);
           signal.throwIfAborted();
-          const report: Record<string, ModelReport> = {};
-          for (const [index, model] of loaded.entries()) {
-            const { id } = spec.models[index]!;
-            models.set(id, model);
-            report[id] = model.report;
-          }
           const context: ThreeCustomContext = {
             ...handles,
             camera: view.camera,
@@ -150,9 +190,14 @@ export function createThreeDriver(
           for (const [key, custom] of painters) custom.paint = customs[key]!(context);
           return { models: report };
         },
+        async prepare(specs): Promise<AssetReport> {
+          if (!view) throw new Error('The stage has not loaded');
+          return { models: await addModels(specs, true) };
+        },
         present(frame) {
           if (!view || disposed || !resize(view.camera)) return;
           view.setPose(frame.camera);
+          setFog?.(frame.fog);
           const live = new Set<number>();
           for (const node of frame.nodes) {
             const instance = nodeFor(node.id, node.model);

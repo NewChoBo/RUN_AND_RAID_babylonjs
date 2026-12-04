@@ -10,7 +10,7 @@ namespace RunAndRaid.UnityHost
     /// </summary>
     public static class StageContract
     {
-        public const string Version = "0.2";
+        public const string Version = "0.3";
 
         [Serializable]
         public struct Vec3
@@ -157,6 +157,8 @@ namespace RunAndRaid.UnityHost
             public Bar[] bars;
             public Blob[] blobs;
             public Custom[] customs;
+            public bool fogged;
+            public float fogStart, fogEnd;
         }
 
         [Serializable]
@@ -220,6 +222,16 @@ namespace RunAndRaid.UnityHost
             public Vec3 min, max;
             public int mapSize;
             public float frustumPadding, depthBias, normalBias, darkness;
+            public bool enhanced;
+            public Vec3 enhancedMin, enhancedMax;
+        }
+
+        [Serializable]
+        public struct Fog
+        {
+            public bool enabled;
+            public float[] color;
+            public float start, end;
         }
 
         [Serializable]
@@ -228,6 +240,7 @@ namespace RunAndRaid.UnityHost
             public string background;
             public Lighting lighting;
             public Shadow shadow;
+            public Fog fog;
         }
 
         [Serializable]
@@ -251,6 +264,7 @@ namespace RunAndRaid.UnityHost
             public string[] takes;
             public Alias[] aliases;
             public BoneMask[] masks;
+            public int instances;
             public string finishKey, finishParameters;
         }
 
@@ -321,6 +335,12 @@ namespace RunAndRaid.UnityHost
             public string id;
             public Clip[] clips;
             public Box box;
+        }
+
+        [Serializable]
+        public sealed class Models
+        {
+            public Model[] models;
         }
 
         [Serializable]

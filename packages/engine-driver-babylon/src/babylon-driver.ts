@@ -1,4 +1,4 @@
-import { Color4, Scene, Vector3, type FreeCamera } from '@babylonjs/core';
+import { Color3, Color4, Scene, Vector3, type FreeCamera } from '@babylonjs/core';
 import type {
   Capabilities,
   EngineDriver,
@@ -7,6 +7,8 @@ import type {
 import type { CustomDraw, Draw, Frame } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { RenderOptions } from '@run-and-raid/engine-core/contract/options.ts';
 import type { AssetReport, ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
+import type { FogSpec, ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { stageExtension } from '@run-and-raid/engine-core/runtime/extension.ts';
 import { createBattleLighting, type BattleLook, type WatchBattleLook } from './battle-lighting.ts';
 import { observeBattleResolution } from './battle-resolution.ts';
@@ -23,8 +25,10 @@ export interface BabylonStageHandles {
   readonly camera: FreeCamera;
   /** Present when the stage has sun shadows. */
   readonly shadows: SunShadows | undefined;
-  /** A loaded model by its `ModelSpec.id`. */
+  /** A loaded model by its `ModelSpec.id`: the first of its instances. */
   model(id: string): LoadedBabylonModel | undefined;
+  /** The model instance the last frame's node of this id shows. */
+  node(id: number): LoadedBabylonModel | undefined;
 }
 
 declare module '@run-and-raid/engine-core/contract/driver.ts' {
@@ -44,6 +48,7 @@ type BabylonCustomPainter = (draws: readonly CustomDraw[], frame: Frame) => void
 /**
  * Draws the custom draws of one key. It runs once per stage after the models have loaded, and
  * what it returns runs on every frame with that frame's draws of the key, which may be none.
+ * Models prepared later are not loaded yet when it runs: ask for them on each frame.
  */
 export type BabylonCustom = (
   context: BabylonCustomContext,
@@ -59,9 +64,11 @@ export interface BabylonDriverParts {
   readonly finishes?: readonly BabylonFinishEntry[];
 }
 
+const vector = ({ x, y, z }: Vec3) => new Vector3(x, y, z);
+
 /**
- * The Babylon stage driver. It places and poses models and draws primitives. A model is shown
- * by one node: the driver does not copy models yet.
+ * The Babylon stage driver. It places and poses models and draws primitives. A model is loaded
+ * once for each of its `ModelSpec.instances`, and each instance is shown by one node.
  */
 export function createBabylonDriver(
   parts: BabylonDriverParts = {},
@@ -112,9 +119,79 @@ export function createBabylonDriver(
             handles: BabylonStageHandles;
             setPose: ReturnType<typeof createSceneCamera>['setPose'];
             pools: ReturnType<typeof createDrawPools>;
+            shadows: SunShadows | undefined;
+            fog: FogSpec | undefined;
           }
         | undefined;
-      const models = new Map<string, LoadedBabylonModel>();
+      const models = new Map<string, { file: string; instances: LoadedBabylonModel[] }>();
+      /** The latest file asked for under each model id. */
+      const wanted = new Map<string, string>();
+      /** The instance each node of the last frame shows. */
+      const nodes = new Map<number, { model: string; instance: LoadedBabylonModel }>();
+      const handles = (camera: FreeCamera, shadows: SunShadows | undefined) => ({
+        scene,
+        camera,
+        shadows,
+        model: (id: string) => models.get(id)?.instances[0],
+        node: (id: number) => nodes.get(id)?.instance,
+      });
+
+      /** Load one model under its id. A stage that is still loading passes its failure on. */
+      async function addModel(
+        spec: ModelSpec,
+        shadows: SunShadows | undefined,
+        tolerant: boolean,
+      ): Promise<ModelReport | undefined> {
+        const file = JSON.stringify(spec);
+        wanted.set(spec.id, file);
+        const held = models.get(spec.id);
+        if (held?.file === file) return held.instances[0]!.report;
+        const finish = spec.finish && finishes[spec.finish.key];
+        const results = await Promise.allSettled(
+          Array.from({ length: Math.max(1, spec.instances ?? 1) }, () =>
+            loadModel(scene, spec, finish, watchLook, () => signal.aborted),
+          ),
+        );
+        const instances: LoadedBabylonModel[] = [];
+        let failure: PromiseRejectedResult | undefined;
+        for (const result of results) {
+          if (result.status === 'rejected') failure ??= result;
+          else if (result.value) instances.push(result.value);
+        }
+        const superseded = wanted.get(spec.id) !== file;
+        if (failure || superseded || !instances.length || scene.isDisposed) {
+          for (const instance of instances) instance.dispose();
+          if (failure && !tolerant) throw failure.reason;
+          // A later request for the id replaced this one while it loaded.
+          return superseded ? models.get(spec.id)?.instances[0]?.report : undefined;
+        }
+        const previous = models.get(spec.id);
+        if (previous) {
+          for (const [id, node] of nodes) if (node.model === spec.id) nodes.delete(id);
+          for (const instance of previous.instances) {
+            shadows?.setShadowMeshes(instance.parent);
+            instance.dispose();
+          }
+        }
+        models.set(spec.id, { file, instances });
+        for (const instance of instances) {
+          // Frames show a model by naming it; until then it stays out of sight.
+          instance.node.setEnabled(false);
+          shadows?.setShadowMeshes(instance.parent, instance.container.meshes);
+        }
+        return instances[0]!.report;
+      }
+      async function addModels(
+        specs: readonly ModelSpec[],
+        shadows: SunShadows | undefined,
+        tolerant: boolean,
+      ) {
+        const reports = await Promise.all(specs.map((spec) => addModel(spec, shadows, tolerant)));
+        signal.throwIfAborted();
+        const report: Record<string, ModelReport> = {};
+        for (const [index, model] of reports.entries()) if (model) report[specs[index]!.id] = model;
+        return report;
+      }
       const painters = new Map<
         string,
         { draws: CustomDraw[]; paint: BabylonCustomPainter | undefined }
@@ -148,78 +225,84 @@ export function createBabylonDriver(
             environment.shadow &&
             createSunShadows(look.sun, {
               ...environment.shadow,
-              bounds: {
-                min: new Vector3(
-                  environment.shadow.min.x,
-                  environment.shadow.min.y,
-                  environment.shadow.min.z,
-                ),
-                max: new Vector3(
-                  environment.shadow.max.x,
-                  environment.shadow.max.y,
-                  environment.shadow.max.z,
-                ),
-              },
+              bounds: { min: vector(environment.shadow.min), max: vector(environment.shadow.max) },
+              ...(environment.shadow.enhanced && {
+                enhancedBounds: {
+                  min: vector(environment.shadow.enhanced.min),
+                  max: vector(environment.shadow.enhanced.max),
+                },
+              }),
             });
+          if (environment.fog) {
+            scene.fogMode = Scene.FOGMODE_LINEAR;
+            scene.fogColor = new Color3(...environment.fog.color);
+          }
           watchLook((settings) => {
             look.setEffects(settings);
             shadows?.setEnabled(settings.quality === 'high', settings.strength === 'strong');
           });
           addStatics(scene, spec.statics);
-          const report: Record<string, ModelReport> = {};
-          const ready = await Promise.all(
-            spec.models.map((model) =>
-              loadModel(
-                scene,
-                model,
-                model.finish && finishes[model.finish.key],
-                watchLook,
-                () => signal.aborted,
-              ),
-            ),
-          );
-          signal.throwIfAborted();
-          for (const model of ready) {
-            if (!model) continue;
-            models.set(model.spec.id, model);
-            report[model.spec.id] = model.report;
-            // Frames show a model by naming it; until then it stays out of sight.
-            model.node.setEnabled(false);
-            shadows?.setShadowMeshes(model.parent, model.container.meshes);
-          }
-          const handles: BabylonStageHandles = {
-            scene,
-            camera,
-            shadows,
-            model: (id) => models.get(id),
+          const report = await addModels(spec.models, shadows, false);
+          const stageHandles: BabylonStageHandles = handles(camera, shadows);
+          const context: BabylonCustomContext = {
+            ...stageHandles,
+            options: () => options,
+            watchLook,
           };
-          const context: BabylonCustomContext = { ...handles, options: () => options, watchLook };
           await Promise.all(
             [...painters].map(async ([key, custom]) => {
               custom.paint = await customs[key]!(context);
             }),
           );
           signal.throwIfAborted();
-          loaded = { handles, setPose, pools: createDrawPools(scene, shadows) };
+          loaded = {
+            handles: stageHandles,
+            setPose,
+            pools: createDrawPools(scene, shadows),
+            shadows,
+            fog: environment.fog,
+          };
           return { models: report };
+        },
+        async prepare(specs): Promise<AssetReport> {
+          if (!loaded) throw new Error('The stage has not loaded');
+          return { models: await addModels(specs, loaded.shadows, true) };
         },
         present(frame) {
           if (!loaded || scene.isDisposed) return;
           loaded.setPose(frame.camera);
-          // A frame is a full snapshot: a model no node names is not shown. One node shows a
-          // model; this driver does not copy models yet.
-          const shown = new Set<string>();
-          for (const node of frame.nodes) {
-            const model = models.get(node.model);
-            if (!model || shown.has(node.model)) continue;
-            shown.add(node.model);
-            model.node.setEnabled(node.visible);
-            model.node.position.set(node.position.x, node.position.y, node.position.z);
-            model.node.rotation.set(node.pitch ?? 0, node.yaw, node.roll ?? 0);
-            if (node.pose) model.pose(node.pose);
-            model.look(node.tint, node.opacity ?? 1);
+          const fog = frame.fog ?? loaded.fog;
+          if (fog) {
+            scene.fogStart = fog.start;
+            scene.fogEnd = fog.end;
           }
-          for (const [id, model] of models) if (!shown.has(id)) model.node.setEnabled(false);
+          // A node keeps the instance it showed in the last frame; a new node takes a free one.
+          const shown = new Set<LoadedBabylonModel>();
+          for (const [id, held] of nodes) {
+            const node = frame.nodes.find((next) => next.id === id);
+            if (node?.model === held.model) shown.add(held.instance);
+            else nodes.delete(id);
+          }
+          for (const node of frame.nodes) {
+            let instance = nodes.get(node.id)?.instance;
+            if (!instance) {
+              instance = models.get(node.model)?.instances.find((free) => !shown.has(free));
+              // The model has not loaded, or every instance of it is taken.
+              if (!instance) continue;
+              shown.add(instance);
+              nodes.set(node.id, { model: node.model, instance });
+            }
+            const place = instance.node;
+            place.setEnabled(node.visible);
+            place.position.set(node.position.x, node.position.y, node.position.z);
+            place.rotation.set(node.pitch ?? 0, node.yaw, node.roll ?? 0);
+            if (node.pose) instance.pose(node.pose);
+            instance.look(node.tint, node.opacity ?? 1);
+          }
+          // A frame is a full snapshot: an instance no node shows is out of sight.
+          for (const { instances } of models.values())
+            for (const instance of instances)
+              if (!shown.has(instance)) instance.node.setEnabled(false);
           paint(frame.draws);
           for (const custom of painters.values()) {
             custom.paint?.(custom.draws, frame);

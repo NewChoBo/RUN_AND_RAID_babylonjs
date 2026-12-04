@@ -83,6 +83,9 @@ export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<
     bars: [] as Wire<'Bar'>[],
     blobs: [] as Wire<'Blob'>[],
     customs: [] as Wire<'Custom'>[],
+    fogged: !!frame.fog,
+    fogStart: frame.fog?.start ?? 0,
+    fogEnd: frame.fog?.end ?? 0,
   };
   function add(draws: readonly Draw[]) {
     for (const draw of draws) {
@@ -208,6 +211,7 @@ export function decodeFrame(wire: Wire<'Frame'>): Frame {
         fallback: [],
       })),
     ],
+    ...(wire.fogged && { fog: { start: wire.fogStart, end: wire.fogEnd } }),
   };
 }
 
@@ -225,6 +229,7 @@ const modelOut = (model: ModelSpec): Wire<'Model'> => ({
     ancestorsOf: ancestors?.of ?? '',
     ancestorsWhile: ancestors?.while ?? '',
   })),
+  instances: model.instances ?? 1,
   finishKey: model.finish?.key ?? '',
   finishParameters: JSON.stringify(model.finish?.params ?? null),
 });
@@ -249,16 +254,24 @@ const modelIn = (model: Wire<'Model'>): ModelSpec => ({
       ]),
     ),
   }),
+  ...(model.instances > 1 && { instances: model.instances }),
   ...(model.finishKey && {
     finish: { key: model.finishKey, params: JSON.parse(model.finishParameters) as JsonValue },
   }),
 });
 
+/** Models to load into a loaded stage, for a bridge. */
+export const encodeModels = (models: readonly ModelSpec[]): Wire<'Models'> => ({
+  models: models.map(modelOut),
+});
+
+export const decodeModels = (wire: Wire<'Models'>): ModelSpec[] => wire.models.map(modelIn);
+
 const origin = { x: 0, y: 0, z: 0 };
 
 /** Flatten a stage for a bridge. */
 export function encodeStage(spec: StageSpec): Wire<'Stage'> {
-  const { background, lighting, shadow } = spec.environment;
+  const { background, lighting, shadow, fog } = spec.environment;
   const grounds: Wire<'Ground'>[] = [];
   const instances: Wire<'Instances'>[] = [];
   for (const item of spec.statics) {
@@ -286,7 +299,19 @@ export function encodeStage(spec: StageSpec): Wire<'Stage'> {
       background,
       lighting,
       shadow: shadow
-        ? { enabled: true, ...shadow }
+        ? {
+            enabled: true,
+            min: shadow.min,
+            max: shadow.max,
+            mapSize: shadow.mapSize,
+            frustumPadding: shadow.frustumPadding,
+            depthBias: shadow.depthBias,
+            normalBias: shadow.normalBias,
+            darkness: shadow.darkness,
+            enhanced: !!shadow.enhanced,
+            enhancedMin: shadow.enhanced?.min ?? origin,
+            enhancedMax: shadow.enhanced?.max ?? origin,
+          }
         : {
             enabled: false,
             min: origin,
@@ -296,7 +321,13 @@ export function encodeStage(spec: StageSpec): Wire<'Stage'> {
             depthBias: 0,
             normalBias: 0,
             darkness: 1,
+            enhanced: false,
+            enhancedMin: origin,
+            enhancedMax: origin,
           },
+      fog: fog
+        ? { enabled: true, color: [...fog.color], start: fog.start, end: fog.end }
+        : { enabled: false, color: [0, 0, 0], start: 0, end: 0 },
     },
     models: spec.models.map(modelOut),
     grounds,
@@ -308,8 +339,8 @@ const rgb = ([red, green, blue]: readonly number[]): Rgb => [red ?? 0, green ?? 
 
 /** The stage a bridge carried, with its statics grouped by kind. */
 export function decodeStage(wire: Wire<'Stage'>): StageSpec {
-  const { lighting, shadow } = wire.environment;
-  const { enabled, ...sun } = shadow;
+  const { lighting, shadow, fog } = wire.environment;
+  const { enabled, enhanced, enhancedMin, enhancedMax, ...sun } = shadow;
   const [red = 0, green = 0, blue = 0, alpha = 0] = lighting.vignette.color;
   const statics: StaticSpec[] = [
     ...wire.grounds.map((ground): StaticSpec => ({
@@ -353,7 +384,10 @@ export function decodeStage(wire: Wire<'Stage'>): StageSpec {
         bloom: lighting.bloom,
         levels: lighting.levels,
       },
-      ...(enabled && { shadow: sun }),
+      ...(enabled && {
+        shadow: { ...sun, ...(enhanced && { enhanced: { min: enhancedMin, max: enhancedMax } }) },
+      }),
+      ...(fog.enabled && { fog: { color: rgb(fog.color), start: fog.start, end: fog.end } }),
     },
     models: wire.models.map(modelIn),
     statics,

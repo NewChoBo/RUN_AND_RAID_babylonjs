@@ -46,6 +46,8 @@ export interface BabylonFinish {
 
 export interface LoadedBabylonModel extends BabylonModel {
   readonly report: ModelReport;
+  /** Remove the model from the scene and release what it loaded. */
+  dispose(): void;
 }
 
 /** Tint and opacity for a model's meshes, as they are when it first asks for either. */
@@ -101,6 +103,13 @@ export async function loadModel(
     return;
   }
   container.addAllToScene();
+  // What the model subscribed to ends with it.
+  const stops: (() => void)[] = [];
+  const watch: WatchBattleLook = (apply) => {
+    const stop = watchLook(apply);
+    stops.push(stop);
+    return stop;
+  };
   // The takes blend from the pose the model was loaded in, before a finish dresses it.
   const sampler = createPoseSampler(container.animationGroups, spec);
   const node = new TransformNode(spec.id + ' node', scene);
@@ -113,7 +122,7 @@ export async function loadModel(
     body,
     container,
     parent: node,
-    watchLook,
+    watchLook: watch,
     pose: sampler.pose,
     look: modelLook(() => node.getChildMeshes()),
   };
@@ -128,6 +137,11 @@ export async function loadModel(
   for (const mesh of node.getChildMeshes()) mesh.isPickable = false;
   return {
     ...model,
+    dispose() {
+      for (const stop of stops) stop();
+      container.dispose();
+      node.dispose();
+    },
     report: {
       clips: [...sampler.clips],
       box: {

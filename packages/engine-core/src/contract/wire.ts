@@ -61,7 +61,10 @@ export const wireSchema = {
   Blob: { center: 'Vec3', radius: 'float', ink: 'Ink' },
   // parameters: JSON text of `CustomDraw.params`.
   Custom: { key: 'string', parameters: 'string' },
-  /** One frame. Draws keep their order within a kind; order across kinds carries no meaning. */
+  /**
+   * One frame. Draws keep their order within a kind; order across kinds carries no meaning.
+   * fogged: false keeps the stage's fog distances.
+   */
   Frame: {
     camera: 'Camera',
     nodes: 'Node[]',
@@ -75,6 +78,9 @@ export const wireSchema = {
     bars: 'Bar[]',
     blobs: 'Blob[]',
     customs: 'Custom[]',
+    fogged: 'bool',
+    fogStart: 'float',
+    fogEnd: 'float',
   },
 
   Lens: { fov: 'float', near: 'float', far: 'float' },
@@ -117,8 +123,13 @@ export const wireSchema = {
     depthBias: 'float',
     normalBias: 'float',
     darkness: 'float',
+    enhanced: 'bool',
+    enhancedMin: 'Vec3',
+    enhancedMax: 'Vec3',
   },
-  Environment: { background: 'string', lighting: 'Lighting', shadow: 'Shadow' },
+  // enabled: false is a stage without fog.
+  Fog: { enabled: 'bool', color: 'float[]', start: 'float', end: 'float' },
+  Environment: { background: 'string', lighting: 'Lighting', shadow: 'Shadow', fog: 'Fog' },
   Alias: { name: 'string', take: 'string' },
   // ancestorsOf: '' is a mask without ancestors.
   BoneMask: {
@@ -137,6 +148,7 @@ export const wireSchema = {
     takes: 'string[]',
     aliases: 'Alias[]',
     masks: 'BoneMask[]',
+    instances: 'int',
     finishKey: 'string',
     finishParameters: 'string',
   },
@@ -179,7 +191,9 @@ export const wireSchema = {
   Clip: { name: 'string', seconds: 'float' },
   Box: { foot: 'float', head: 'float', halfWidth: 'float', halfDepth: 'float' },
   ModelReport: { id: 'string', clips: 'Clip[]', box: 'Box' },
-  /** What the engine answers after loading a stage. */
+  /** Models to load into a loaded stage. The engine answers with a report of them. */
+  Models: { models: 'Model[]' },
+  /** What the engine answers after loading a stage or more models. */
   Report: { models: 'ModelReport[]' },
   /** What the engine says about itself before a stage is loaded. */
   Hello: {
@@ -195,7 +209,7 @@ export type WireSchema = typeof wireSchema;
 export type WireName = keyof WireSchema;
 
 /** The messages a bridge carries. Everything else in the schema is a part of one. */
-export const wireMessages = ['Stage', 'Frame', 'Options', 'Report', 'Hello'] as const;
+export const wireMessages = ['Stage', 'Models', 'Frame', 'Options', 'Report', 'Hello'] as const;
 
 type WireField<T extends string> = T extends `${infer Element}[]`
   ? readonly WireField<Element>[]

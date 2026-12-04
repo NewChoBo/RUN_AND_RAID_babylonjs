@@ -101,6 +101,31 @@ test('a stage session loads the stage, presents frames and answers from the last
   assert.equal(recording.disposed, true);
 });
 
+test('a stage session adds the models it prepares to its report', async () => {
+  const late = { clips: [], box: { foot: 0, head: 2, halfWidth: 0.5, halfDepth: 0.5 } };
+  const { driver, recording } = createRecordingDriver({
+    models: { ...report.models, late },
+  });
+  const controller = new AbortController();
+  const session = await openStage(
+    driver,
+    null,
+    conformanceStage(model),
+    options,
+    controller.signal,
+    () => rect,
+  );
+  const spec = { id: 'late', url: './late.glb', asset: 'late', scale: 1 };
+  const missing = { id: 'missing', url: './missing.glb', asset: 'missing', scale: 1 };
+  const added = await session.prepare([spec, missing]);
+  assert.deepEqual(recording.prepared, [[spec, missing]]);
+  // A model the driver could not load is left out.
+  assert.deepEqual(added, { models: { late } });
+  assert.equal(session.report.models.late, late);
+  assert.equal(session.report.models.missing, undefined);
+  controller.abort();
+});
+
 test('a stage that fails to load releases its driver', async () => {
   const { driver, recording } = createRecordingDriver(report);
   const failing = {

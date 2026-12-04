@@ -7,7 +7,7 @@ import type {
 import type { Frame } from '../contract/frame.ts';
 import type { RenderOptions } from '../contract/options.ts';
 import type { ActorBox, AssetReport } from '../contract/report.ts';
-import type { StageSpec } from '../contract/stage.ts';
+import type { ModelSpec, StageSpec } from '../contract/stage.ts';
 import type { RenderRuntime } from '../render-runtime.ts';
 import type { ProjectedViewport, ScreenPoint } from '../viewport.ts';
 import { pickActorBox, type PickCandidate } from './pick.ts';
@@ -18,6 +18,7 @@ export interface StageSession extends RenderRuntime {
   readonly driver: string;
   readonly capabilities: Capabilities;
   readonly spec: StageSpec;
+  /** What the driver measured of every model loaded so far. */
   readonly report: AssetReport;
   /** The last presented frame. */
   readonly frame: Frame | undefined;
@@ -27,6 +28,8 @@ export interface StageSession extends RenderRuntime {
    */
   readonly viewport: ProjectedViewport;
   present(frame: Frame): void;
+  /** Load more models and add what the driver measured of them to `report`. */
+  prepare(models: readonly ModelSpec[]): Promise<AssetReport>;
   /** Pick the nearest of `candidates` within `radius` pixels of the cursor. */
   pick<T>(
     cursor: ScreenPoint,
@@ -90,7 +93,9 @@ export async function openStage<Surface>(
     driver: driver.id,
     capabilities: driver.capabilities,
     spec,
-    report,
+    get report() {
+      return report;
+    },
     get frame() {
       return shown;
     },
@@ -98,6 +103,11 @@ export async function openStage<Surface>(
     present(frame) {
       shown = frame;
       stage.present(frame);
+    },
+    async prepare(models) {
+      const added = await stage.prepare(models);
+      report = { models: { ...report.models, ...added.models } };
+      return added;
     },
     pick: (cursor, radius, candidates, eligible) =>
       shown && pickActorBox(viewport.project, rect(), cursor, radius, candidates, eligible),

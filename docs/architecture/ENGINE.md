@@ -75,8 +75,10 @@ interface EngineDriver<Surface> {
 }
 
 interface EngineStage extends RenderRuntime {
-  /** 모델·지형·조명을 준비하고 클립 길이와 경계 상자를 보고한다. 경기 중 추가 로드에도 쓴다. */
-  load(spec: StageSpec | StagePatch): Promise<AssetReport>;
+  /** 모델·지형·조명을 준비하고 클립 길이와 경계 상자를 보고한다. */
+  load(spec: StageSpec): Promise<AssetReport>;
+  /** 로드한 무대에 모델을 더 올린다. 같은 id는 교체하고, 실패한 모델은 보고에서 빠진다. */
+  prepare(models: readonly ModelSpec[]): Promise<AssetReport>;
   present(frame: Frame): void;
   setOptions(options: Partial<RenderOptions>): void;
   extension<K extends keyof EngineExtensions>(key: K): EngineExtensions[K] | undefined;
@@ -91,7 +93,7 @@ interface EngineStage extends RenderRuntime {
 interface StageSpec {
   readonly lens: PerspectiveLens;
   readonly environment: EnvironmentSpec; // 배경색, 안개, 조명 프로필, 그림자, 색 보정
-  readonly models: readonly ModelSpec[]; // id, url, scale, 뼈 마스크, 마감 프로필
+  readonly models: readonly ModelSpec[]; // id, url, scale, 뼈 마스크, 마감 프로필, 인스턴스 수
   readonly statics: readonly StaticSpec[]; // 정점색 지면 격자, 인스턴스 소품
 }
 
@@ -99,7 +101,7 @@ interface Frame {
   readonly camera: CameraPose;
   readonly nodes: readonly NodeFrame[];
   readonly draws: readonly Draw[];
-  readonly environment?: EnvironmentFrame; // 안개 거리처럼 프레임마다 바뀌는 값
+  readonly fog?: { readonly start: number; readonly end: number }; // 이 프레임의 안개 거리
 }
 
 interface NodeFrame {
@@ -257,7 +259,6 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 목표와 다른 점은 다음과 같다.
 
 - Unity 생존전은 `EngineStage`가 아니라 `SurvivalView`로 돈다. C# 호스트는 손으로 옮긴 `Practice*` 계약을 읽고 지형을 따로 만들며, 모델 경계 상자도 따로 재서 Babylon·Three와 값이 다르다.
-- Babylon 드라이버는 같은 모델을 여러 노드로 그리는 복사본을 만들지 않는다.
 - Three 드라이버는 효과 강도별 조명 값과 그림자를 적용하지 않는다.
 - Babylon의 전투 FX `custom`은 같은 프로세스 전용 인자로 경기 상태를 직접 읽고, 영웅 id를 보고 FX를 고르는 분기가 있다. 공용 드로우 리스트에도 롱샷·해머 분기가 남아 있다.
 - 레이드는 조준·선택·투영 질의를 어댑터가 구현한다. Babylon만 메시 피킹이라 렌더러에 따라 선택 판정이 다를 수 있다.
