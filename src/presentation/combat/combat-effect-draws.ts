@@ -14,6 +14,7 @@ import { impactOutcome } from '#game/combat/pawn-feedback.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import {
   areaEffectColors,
+  attackColor,
   groundPulseCenter,
   groundPulseLight,
   isFullMoonSpin,
@@ -416,7 +417,11 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
           points: [at(center, 0.1), ...arc],
           closed: true,
           width: 0.04,
-          ink: { color: attackColors[action.visual], opacity: 0.7 * fade },
+          ink: {
+            color: areaEffectColors(view.runners[action.slot]!.hero, action.skillId, action.visual)
+              .boundary,
+            opacity: 0.7 * fade,
+          },
         });
       } else if (radius > 0) {
         const isField = action.attackKind === 'field';
@@ -436,7 +441,11 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
   for (const runner of view.runners) {
     if (!runner.respawn && runner.spin) {
       const point = positions[runner.slot] ?? runner;
-      const color = attackColors[combatAttackEffect(runner.hero, runner.spin.skill).visual];
+      const color = areaEffectColors(
+        runner.hero,
+        `${runner.hero}:${skillKeys[runner.spin.skill]}`,
+        combatAttackEffect(runner.hero, runner.spin.skill).visual,
+      ).boundary;
       rim(point, runner.spin.radius, color, 0.7);
       const rotation = now * 0.26;
       const y = height(runner.slot) + 0.8;
@@ -526,7 +535,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     const arrows = heroFx(shot.hero)?.arrowColors;
     const color = arrows
       ? (shotDraw(shot)?.color ?? arrows.arrow)
-      : attackColors[combatAttackEffect(shot.hero, shot.skill).visual];
+      : attackColor(shot.hero, combatAttackEffect(shot.hero, shot.skill).visual);
     if (arrows) arrow(tip, shot.dx, 0, shot.dz, color);
     else ball(tip, 0.19, color, 0.95);
     streak(
@@ -561,7 +570,12 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       });
       streak(at(shot.previous, shot.previous.height), tip, block.color, 0.55, 0.11);
     } else {
-      ball(tip, 0.17, attackColors[combatAttackEffect(shot.hero, shot.skill).visual], 0.9);
+      ball(
+        tip,
+        0.17,
+        attackColor(shot.hero, combatAttackEffect(shot.hero, shot.skill).visual),
+        0.9,
+      );
     }
   }
 

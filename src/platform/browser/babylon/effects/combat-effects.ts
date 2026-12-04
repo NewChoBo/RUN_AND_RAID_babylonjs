@@ -1,6 +1,7 @@
 import {
   alliedHealPulse,
   areaEffectColors,
+  attackColor,
   followsCaster,
   groundPulseCenter,
   groundPulseLight,
@@ -70,7 +71,6 @@ import {
   type FxHomingSampler,
 } from '#presentation/combat/effect-space.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
-import { attackColors } from '#content/combat/effect-colors.ts';
 import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import { visiblePlacedTrapLights } from '#presentation/combat/placed-trap-light.ts';
 import { createHitEffects } from './hit-effects.ts';
@@ -142,10 +142,10 @@ export function createCombatEffects(
     if (existing) return existing;
     const light = new StandardMaterial(hero + ' impact light', scene);
     light.disableLighting = true;
-    const frostLight = heroFx(hero).castColors?.[visual];
-    light.emissiveColor = Color3.FromHexString(override ?? frostLight ?? attackColors[visual]);
+    const ownCastColor = heroFx(hero).castColors?.[visual];
+    light.emissiveColor = Color3.FromHexString(override ?? attackColor(hero, visual));
     const sigil = light.clone(hero + ' particle ink')!;
-    if (frostLight) sigil.alphaMode = Constants.ALPHA_ADD;
+    if (ownCastColor) sigil.alphaMode = Constants.ALPHA_ADD;
     const sprite = heroFx(hero).sprite;
     let mask = masks.get(sprite);
     if (!mask) {

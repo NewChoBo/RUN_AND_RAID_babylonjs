@@ -87,6 +87,14 @@ export interface ActionEffectFrame {
 type GroundPointAfter = (point: CombatPoint, ticks: number, tickRate?: number) => CombatPoint;
 
 /**
+ * The colour a hero's attack of one kind is drawn in when the skill names none: the hero's own
+ * cast colour for that kind, otherwise the colour of the kind.
+ */
+export function attackColor(hero: HeroId, visual: CombatAttackVisual) {
+  return heroFx(hero)?.castColors?.[visual] ?? attackColors[visual];
+}
+
+/**
  * The colours of a skill's area effect, by the job each does. A skill's own style comes first;
  * without one it is the hero's cast colour for that kind of attack, then the colour of the kind.
  * Every renderer and every element takes its colour from here, so a ring, the light inside it
@@ -100,7 +108,7 @@ export function areaEffectColors(
 ) {
   const style = skillFx(skillId);
   const fieldColor = field ? style?.fieldLight?.color : undefined;
-  const base = heroFx(hero)?.castColors?.[visual] ?? attackColors[visual];
+  const base = attackColor(hero, visual);
   return {
     /** The light or matter that fills the area. */
     body: style?.groundPulse?.color ?? fieldColor ?? base,
