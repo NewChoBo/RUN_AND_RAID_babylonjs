@@ -3,8 +3,6 @@ import '../../ui/styles/combat-numbers.css';
 import '../combat/aim/aim-pad.css';
 import { t } from '#content/locales/locale.ts';
 import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
-import { combatSoundDirectory, combatSoundIds } from '#content/combat/sound-assets.ts';
-import { combatSoundRecordings } from '#content/combat/sound-recordings.ts';
 import { skillAimKind } from '#game/combat/skill-input.ts';
 import { createHeroPractice, type HeroPractice } from '#game/survivors/hero-practice.ts';
 import { survivalSkills, type SurvivalSkill } from '#game/survivors/practice-session.ts';
@@ -18,8 +16,10 @@ import type { BattleRenderer } from '../../platform/browser/device/battle-settin
 import { createCombatNumbers } from '../../ui/combat-numbers.ts';
 import { element, uiButton } from '../../ui/elements.ts';
 import { createMovementStick } from '../../ui/touch-pad.ts';
-import { createCombatAudio } from '../../platform/browser/audio/combat-audio.ts';
-import { createEffectPlayer } from '../../platform/browser/audio/effect-player.ts';
+import {
+  createSurvivalAudio,
+  type SurvivalCombatAudio,
+} from '../../platform/browser/audio/survival-audio.ts';
 import { setButtonIcon } from '../../ui/icons.ts';
 import { playableViewport } from '../launch/viewport-limit.ts';
 import { closeSessionSettings, openSettings } from '../settings/settings.ts';
@@ -32,7 +32,7 @@ import { bindSurvivalFieldKeys } from './survival-field-keys.ts';
 const survivalHeroIds = ['hammer', 'longshot'] as const satisfies readonly HeroId[];
 
 export function openSurvivalField(signal: AbortSignal, exit: () => void) {
-  const effects = createEffectPlayer(combatSoundIds, combatSoundDirectory, combatSoundRecordings);
+  const audio = createSurvivalAudio(signal);
   const picker = element('main', document.body);
   picker.className = 'survival-field';
   const menu = element('section', picker);
@@ -45,27 +45,13 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
   const status = element('output', menu);
   status.setAttribute('aria-live', 'polite');
   let session: AbortController | undefined;
-  function unlockEffects() {
-    if (session && !document.hidden) effects.unlock();
-  }
-  document.addEventListener('pointerup', unlockEffects, { signal, capture: true });
-  document.addEventListener('keydown', unlockEffects, { signal, capture: true });
-  document.addEventListener(
-    'visibilitychange',
-    () => {
-      if (document.hidden) effects.suspend();
-      else unlockEffects();
-    },
-    { signal },
-  );
   for (const hero of survivalHeroIds) {
     const button = uiButton(t('raid', hero), {
       action: async () => {
         if (session || signal.aborted) return;
         const controller = new AbortController();
         session = controller;
-        controller.signal.addEventListener('abort', effects.stop, { once: true });
-        unlockEffects();
+        audio.begin(controller.signal);
         roster.inert = true;
         status.textContent = t('survivors', 'loading');
         try {
@@ -75,7 +61,7 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
             controller.signal,
             exit,
             practice,
-            createCombatAudio(effects.play, practice.tickRate),
+            audio.combat(practice.tickRate),
             () => {
               controller.abort();
               session = undefined;
@@ -108,7 +94,6 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
     'abort',
     () => {
       session?.abort();
-      effects.dispose();
       picker.remove();
     },
     { once: true },
@@ -119,7 +104,7 @@ function mountField(
   signal: AbortSignal,
   exit: () => void,
   practice: HeroPractice,
-  audio: ReturnType<typeof createCombatAudio>,
+  audio: SurvivalCombatAudio,
   changeHero: () => void,
 ) {
   const screen = element('main', document.body);
