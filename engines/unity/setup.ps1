@@ -57,7 +57,7 @@ if ($BuildWeb) {
 $modelsPath = Join-Path $projectPath 'Assets/Resources/PracticeModels'
 New-Item -Path $modelsPath -ItemType Directory -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $repoPath 'public/assets/raid/characters/hammer/models/hammer-default.glb') -Destination (Join-Path $modelsPath 'Hammer.glb')
-Copy-Item -LiteralPath (Join-Path $repoPath 'public/assets/survivors/enemies/green-blob.glb') -Destination (Join-Path $modelsPath 'Slime.glb')
+Copy-Item -LiteralPath (Join-Path $repoPath 'public/assets/monsters/green-blob.glb') -Destination (Join-Path $modelsPath 'Slime.glb')
 # Unity cannot import WebP. Decode the web ground texture once into a lossless PNG.
 $groundSource = Join-Path $repoPath 'public/assets/raid/arena/textures/rock_pitted_mossy_diff_1k.webp'
 $groundTarget = Join-Path $projectPath 'Assets/Resources/PracticeGround.png'

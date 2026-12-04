@@ -3,7 +3,7 @@
 import { SURVIVAL_FIELD_SIZE } from '#game/survivors/field-movement.ts';
 import { heroBodyScale, heroRigScale } from '#content/characters/catalogs/hero-scale.ts';
 import { SURVIVAL_FIELD_LIGHTING } from '#content/survivors/field-lighting.ts';
-import { survivalSlimeModel } from '#content/survivors/field-assets.ts';
+import { slimeModel } from '#content/monsters/slime.ts';
 import {
   survivalTerrain,
   survivalTerrainProps,
@@ -32,7 +32,7 @@ export function survivalEngineStage(strength = 0.3, toneMapping = false) {
     lens: survivalCameraLens,
     aimPolylines,
     heroScale: ENGINE_HERO_SCALE,
-    slimeScale: survivalSlimeModel.scale,
+    slimeScale: slimeModel.scale,
     subdivisions,
     groundRepeat: SURVIVAL_FIELD_SIZE / survivalTerrain.repeatMetres,
     terrain: Array.from({ length: side * side }, (_, index) =>

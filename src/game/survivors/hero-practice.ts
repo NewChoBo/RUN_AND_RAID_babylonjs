@@ -14,11 +14,13 @@ import { usesSteering } from '../combat/skill-input.ts';
 import {
   boundSurvivalPoint,
   moveSurvivor,
+  SURVIVAL_MOVE_SPEED,
   SURVIVAL_TICK_RATE,
   type SurvivalPosition,
 } from './field-movement.ts';
 import { secondsToTicks } from '../session/tick-time.ts';
-import { slime, slimeSpawn, steerSlime } from './slime.ts';
+import { slime, steerSlime } from '../monsters/slime.ts';
+import { slimeEncounter, slimeSpawn } from './slime-encounter.ts';
 import {
   survivalSkills,
   type PracticeEncounter,
@@ -102,7 +104,7 @@ export class HeroPractice implements PracticeSession {
         assistWindowTicks: 5 * tickRate,
         respawnTicks: (deaths, victim) =>
           encounter === 'slime'
-            ? secondsToTicks(victim.slot ? slime.respawnSeconds : 2, tickRate)
+            ? secondsToTicks(victim.slot ? slimeEncounter.respawnSeconds : 2, tickRate)
             : Math.min(35, 10 + 5 * Math.max(0, deaths - 1)) * tickRate,
         height: combatantHeight,
         forceMotion: (runner, attacker, motion) =>
@@ -269,7 +271,7 @@ export class HeroPractice implements PracticeSession {
         z: input.target.z - this.runner.z,
       });
     const yaw = input.shoot && aim ? Math.atan2(aim.x, aim.z) : undefined;
-    if (this.encounter === 'slime') steerSlime(this.match);
+    if (this.encounter === 'slime') steerSlime(this.match, 1, 0, SURVIVAL_MOVE_SPEED);
     this.match.step(input.auto || input.shoot ? 0 : -1, yaw);
     for (const change of this.match.healthChanges)
       if (change.tick === this.tick && change.target !== 0 && change.amount < 0)

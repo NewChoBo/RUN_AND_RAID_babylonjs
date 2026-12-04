@@ -3,8 +3,8 @@ import type {
   ProjectedViewport,
   ScreenPoint,
 } from '@run-and-raid/engine-core/viewport.ts';
+import { slimeHeadHeight } from '#content/monsters/slime.ts';
 import {
-  slimeHeadHeight,
   survivalDamageNumberRise,
   survivalPracticeTarget,
 } from '#content/survivors/field-assets.ts';

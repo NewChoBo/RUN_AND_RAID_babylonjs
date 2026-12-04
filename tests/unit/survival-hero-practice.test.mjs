@@ -5,7 +5,7 @@ import { CombatMatch } from '#game/combat/combat-match.ts';
 import { skillAimKind } from '#game/combat/skill-input.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { survivalSkills } from '#game/survivors/practice-session.ts';
-import { slime, slimeAttack } from '#game/survivors/slime.ts';
+import { slime, slimeAttack } from '#game/monsters/slime.ts';
 import { secondsToTicks } from '#game/session/tick-time.ts';
 
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };

@@ -1,14 +1,8 @@
 import { arenaTexture } from '../raid/catalogs/texture-url.ts';
 
 export const survivalGroundTexture = arenaTexture('rock_pitted_mossy_diff_1k.webp');
-export const survivalSlimeModel = {
-  url: './assets/survivors/enemies/green-blob.glb',
-  scale: 0.7,
-} as const;
 
 // Sizes and colours of the field's actors, in metres. Every renderer draws from these.
-export const slimeHeadHeight = 1.5;
-
 export const survivalHealthBars = {
   /** `lift` raises the hero's bar above the top of its model. */
   hero: { width: 1.48, thickness: 0.22, lift: 0.31 },

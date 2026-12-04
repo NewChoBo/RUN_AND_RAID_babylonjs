@@ -4,11 +4,8 @@ import type { AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
 import type { ModelSpec, StageSpec, StaticSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
 import { SURVIVAL_FIELD_LIGHTING } from '#content/survivors/field-lighting.ts';
-import {
-  survivalGroundTexture,
-  survivalPracticeTarget,
-  survivalSlimeModel,
-} from '#content/survivors/field-assets.ts';
+import { survivalGroundTexture, survivalPracticeTarget } from '#content/survivors/field-assets.ts';
+import { slimeModel } from '#content/monsters/slime.ts';
 import {
   survivalTerrain,
   survivalTerrainProps,
@@ -131,9 +128,9 @@ export function survivalStageSpec(
   if (encounter === 'slime')
     models.push({
       id: SURVIVAL_SLIME_MODEL,
-      url: survivalSlimeModel.url,
+      url: slimeModel.url,
       asset: 'slime',
-      scale: survivalSlimeModel.scale,
+      scale: slimeModel.scale,
     });
   return {
     lens: survivalCameraLens,

@@ -1,10 +1,7 @@
 import type { CameraPose } from '@run-and-raid/engine-core/camera.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
-import {
-  slimeHeadHeight,
-  survivalHealthBars,
-  survivalPracticeTarget,
-} from '#content/survivors/field-assets.ts';
+import { slimeHeadHeight } from '#content/monsters/slime.ts';
+import { survivalHealthBars, survivalPracticeTarget } from '#content/survivors/field-assets.ts';
 import { combatAimFacing } from '#game/combat/combat-facing.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type {
@@ -17,7 +14,7 @@ import { combatantHeight } from '#game/combat/combatant-height.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
-import { slime } from '#game/survivors/slime.ts';
+import { slime } from '#game/monsters/slime.ts';
 import type { MotionClips, MotionPlayback } from '../actors/combat-motion.ts';
 import { LayeredPoseResolver, type LayeredPose } from '../actors/layered-pose.ts';
 import type { ActorBox } from '@run-and-raid/engine-core/contract/report.ts';

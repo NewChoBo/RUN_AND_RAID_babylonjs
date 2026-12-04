@@ -1,11 +1,9 @@
 import { TransformNode } from '@babylonjs/core';
-import { slimeHeadHeight, survivalPracticeTarget } from '#content/survivors/field-assets.ts';
 import { combatDecoyStyle, sampleCombatDecoy } from '#presentation/combat/decoy.ts';
 import type { HeroModelFinish } from '#presentation/actors/hero-model.ts';
 import {
   SURVIVAL_COMBAT_FX,
   SURVIVAL_HERO_MODEL,
-  SURVIVAL_SLIME_MODEL,
   type SurvivalCombatLocal,
 } from '#presentation/survivors/survival-scene.ts';
 import { createCombatDecoy } from '../actors/combat-decoy.ts';
@@ -40,15 +38,13 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
   const decoy = combatDecoyStyle(hero) && createCombatDecoy(scene, hero, watchLook);
   const setBodyOpacity = decoy && bodyOpacity(container.meshes);
   await decoy?.prepare(undefined, () => !scene.isDisposed);
-  const enemyHeadHeight = model(SURVIVAL_SLIME_MODEL)
-    ? slimeHeadHeight
-    : survivalPracticeTarget.box.head;
   let shown: SurvivalCombatLocal | undefined;
   const effects = createCombatEffects(scene, {
     actorPosition: (runner, ticks) => shown!.source.positionAfter(runner, ticks),
     hasBladeTrail: (id) => id === hero && !!bladeTrail,
     rigFor: (slot) => (slot === 0 ? rig : undefined),
-    barHeight: (slot) => (slot === 0 ? heroModel.report.box.head : enemyHeadHeight),
+    barHeight: (slot) =>
+      slot === 0 ? heroModel.report.box.head : (shown?.state.actors[slot]?.barHeight ?? 0),
   });
 
   return (draws) => {

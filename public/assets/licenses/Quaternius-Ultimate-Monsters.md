@@ -6,6 +6,6 @@
 
 | 파일 | 원본 | 용도 |
 | --- | --- | --- |
-| `green-blob.glb` | `Blob/glTF/GreenBlob.gltf` | 생존전 근접 슬라임 |
+| `green-blob.glb` | `Blob/glTF/GreenBlob.gltf` | 근접 슬라임 |
 | `mushnub.glb` | `Blob/glTF/Mushnub.gltf` | 지상 잡몹 후보 |
 | `armabee.glb` | `Flying/glTF/Armabee.gltf` | 비행 잡몹 후보 |

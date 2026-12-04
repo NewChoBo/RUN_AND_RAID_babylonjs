@@ -1,6 +1,6 @@
 import type { CombatMatch } from '../combat/combat-match.ts';
-import { boundSurvivalPoint, SURVIVAL_MOVE_SPEED } from './field-movement.ts';
 
+/** A slime's body and bite. Where it appears, what it chases and when it returns are the mode's. */
 export const slime = {
   hp: 48,
   damage: 9,
@@ -9,13 +9,9 @@ export const slime = {
   windupSeconds: 0.45,
   targetHeight: 0.75,
   cycleSeconds: 1.35,
-  respawnSeconds: 4,
 } as const;
 
-export function slimeSpawn(player: { x: number; z: number }) {
-  return boundSurvivalPoint({ x: player.x, z: player.z + (player.z > 48 ? -9 : 9) });
-}
-
+/** The bite the slime in `slot` is winding up or has just released. */
 export function slimeAttack(match: Pick<CombatMatch, 'actions'>, slot: number) {
   const actions = match.actions;
   for (let index = actions.length - 1; index >= 0; index--) {
@@ -26,8 +22,13 @@ export function slimeAttack(match: Pick<CombatMatch, 'actions'>, slot: number) {
   }
 }
 
-export function steerSlime(match: CombatMatch) {
-  const [player, enemy] = match.runners;
+/**
+ * Close on the combatant in `prey` and stand still while a bite winds up. `runSpeed` is how
+ * far full steering carries a body on this ground, in metres per second.
+ */
+export function steerSlime(match: CombatMatch, slot: number, prey: number, runSpeed: number) {
+  const player = match.runners[prey];
+  const enemy = match.runners[slot];
   if (!player || !enemy || enemy.respawn) return;
   const dx = player.x - enemy.x;
   const dz = player.z - enemy.z;
@@ -38,7 +39,7 @@ export function steerSlime(match: CombatMatch) {
     player.respawn || windingUp
       ? 0
       : Math.min(slime.speed, Math.max(0, gap - slime.reach * 0.8) * match.tickRate);
-  const strength = speed / SURVIVAL_MOVE_SPEED;
+  const strength = speed / runSpeed;
   match.applyMovement(enemy.slot, {
     side: strength,
     brake: 0,

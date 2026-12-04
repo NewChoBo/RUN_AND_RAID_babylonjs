@@ -12,11 +12,8 @@ import { LayeredPoseResolver } from '#presentation/actors/layered-pose.ts';
 import { battleLightingLevels } from '#presentation/rendering/battle-lighting-levels.ts';
 import { SURVIVAL_FIELD_LIGHTING } from '#content/survivors/field-lighting.ts';
 import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
-import {
-  slimeHeadHeight,
-  survivalHealthBars,
-  survivalPracticeTarget,
-} from '#content/survivors/field-assets.ts';
+import { slimeHeadHeight } from '#content/monsters/slime.ts';
+import { survivalHealthBars, survivalPracticeTarget } from '#content/survivors/field-assets.ts';
 import {
   createSurvivalFrames,
   SURVIVAL_POSE_TRANSITION,

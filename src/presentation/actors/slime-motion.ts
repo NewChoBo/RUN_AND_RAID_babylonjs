@@ -1,22 +1,23 @@
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatantView } from '#game/combat/combat-state.ts';
-import { secondsToTicks } from '#game/session/tick-time.ts';
-import { slime, slimeAttack } from '#game/survivors/slime.ts';
-import type { MotionClips } from '../actors/combat-motion.ts';
+import { slimeAttack } from '#game/monsters/slime.ts';
+import type { MotionClips } from './combat-motion.ts';
 
 // GreenBlob reaches maximum forward extension on frame seven of Bite_Front.
 const biteContactSeconds = 7 / 30;
 
+/** The slime's clip for this frame. `respawnTicks` is how long the mode keeps a fallen slime away. */
 export function slimeMotion(
   motion: MotionClips,
   view: Pick<CombatView, 'actions' | 'healthChanges' | 'tick'>,
   enemy: CombatantView,
   subtick: number,
+  respawnTicks: number,
 ) {
   const { slot, tickRate, respawn, steeringStrength } = enemy;
   const clock = view.tick + subtick;
   if (respawn) {
-    const seconds = (secondsToTicks(slime.respawnSeconds, tickRate) - respawn + subtick) / tickRate;
+    const seconds = (respawnTicks - respawn + subtick) / tickRate;
     return seconds < motion.duration('Death') ? { clip: 'Death', seconds } : undefined;
   }
   const attack = slimeAttack(view, slot);
