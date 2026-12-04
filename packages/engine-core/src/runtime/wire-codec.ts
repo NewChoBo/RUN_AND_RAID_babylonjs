@@ -340,8 +340,14 @@ export function encodeStage(spec: StageSpec): Wire<'Stage'> {
 
 const rgb = ([red, green, blue]: readonly number[]): Rgb => [red ?? 0, green ?? 0, blue ?? 0];
 
+function requireContractVersion(version: string) {
+  if (version !== ENGINE_CONTRACT_VERSION)
+    throw new Error(`Expected engine contract ${ENGINE_CONTRACT_VERSION}, received ${version}`);
+}
+
 /** The stage a bridge carried, with its statics grouped by kind. */
 export function decodeStage(wire: Wire<'Stage'>): StageSpec {
+  requireContractVersion(wire.version);
   const { lighting, shadow, fog } = wire.environment;
   const { enabled, enhanced, enhancedMin, enhancedMax, ...sun } = shadow;
   const [red = 0, green = 0, blue = 0, alpha = 0] = lighting.vignette.color;
@@ -421,9 +427,12 @@ export const decodeReport = (wire: Wire<'Report'>): AssetReport => ({
 });
 
 /** What a bridged engine says about itself, as the capabilities of its driver. */
-export const decodeHello = (wire: Wire<'Hello'>): Capabilities => ({
-  custom: wire.custom,
-  finishes: wire.finishes,
-  poseLayers: wire.poseLayers,
-  sameProcess: false,
-});
+export function decodeHello(wire: Wire<'Hello'>): Capabilities {
+  requireContractVersion(wire.version);
+  return {
+    custom: wire.custom,
+    finishes: wire.finishes,
+    poseLayers: wire.poseLayers,
+    sameProcess: false,
+  };
+}

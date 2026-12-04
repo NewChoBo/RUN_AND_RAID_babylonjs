@@ -10,7 +10,7 @@ namespace RunAndRaid.UnityHost
     /// </summary>
     public static class StageContract
     {
-        public const string Version = "0.3";
+        public const string Version = "1.0";
 
         [Serializable]
         public struct Vec3

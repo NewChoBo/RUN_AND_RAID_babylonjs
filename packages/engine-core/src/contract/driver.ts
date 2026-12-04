@@ -4,8 +4,8 @@ import type { RenderOptions } from './options.ts';
 import type { AssetReport } from './report.ts';
 import type { ModelSpec, StageSpec } from './stage.ts';
 
-/** The contract version. It stays below 1 until the raid has moved onto it. */
-export const ENGINE_CONTRACT_VERSION = '0.3';
+/** The stage contract used by the survival and raid drivers and their wire messages. */
+export const ENGINE_CONTRACT_VERSION = '1.0';
 
 export interface Capabilities {
   /** `CustomDraw.key` values this driver draws itself. */

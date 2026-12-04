@@ -38,8 +38,8 @@ const report = {
   },
 };
 
-test('the contract stays below 1.0 until the raid has moved onto it', () => {
-  assert.match(ENGINE_CONTRACT_VERSION, /^0\.\d+$/);
+test('survival and raid use stage contract 1.0', () => {
+  assert.equal(ENGINE_CONTRACT_VERSION, '1.0');
 });
 
 test('a stage session loads the stage, presents frames and answers from the last camera', async () => {

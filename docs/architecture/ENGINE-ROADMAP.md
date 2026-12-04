@@ -216,7 +216,7 @@ Babylon과 Three 부분은 완료다. Unity는 2단계의 드라이버 전환과
 
 ## 5단계. 레이드 이전
 
-무대 이전은 완료다. 레이드가 Babylon과 Three에서 `EngineStage`로 돈다. [`run-and-raid.ts`](../../src/features/raid/battle/run-and-raid.ts) 분리와 계약 `1.0` 고정이 남았다.
+Babylon과 Three의 레이드가 생존전과 같은 `EngineStage` 계약 `1.0`을 쓴다. [레이드 화면](../../src/features/raid/battle/run-and-raid.ts)은 로비와 경기 전환을 맡는다. [입력](../../src/features/raid/battle/raid-battle-input.ts)과 [렌더 루프](../../src/features/raid/battle/raid-battle-frames.ts)를 분리했고, 경기 구동은 [로컬](../../src/features/raid/battle/raid-local-session.ts)·[Photon](../../src/features/raid/battle/raid-online-session.ts)·[리플레이](../../src/features/raid/battle/raid-replay-session.ts) 세션이 맡는다.
 
 - **장면 빌더.** [`raid-scene.ts`](../../src/presentation/raid/raid-scene.ts)의 `raidStageSpec`이 렌즈·조명·그림자 범위·안개를, `createRaidScene`이 `RaidPresentationFrame`에서 `Frame`을 낸다. 주자는 영웅 모델의 노드와 포즈 레이어, 팀 고리(`ring`), 발밑 그림자(`blob`), 체력바(`bar`), 제트 연료 게이지(`sprite`), 분신(같은 모델의 두 번째 노드)으로 나간다. 모델은 출전 영웅이 정해질 때 `prepare`로 불러오고, 그동안은 원기둥(`shape`)을 그린다. 불러오지 못한 모델은 다음 경기에 다시 요청한다.
 - **질의.** [`createRaidAim`](../../src/presentation/raid/raid-aim.ts)이 세션 뷰포트와 화면에 나간 장면으로 지면 조준점, 방향, 대상 선택, 피해 숫자 위치를 답한다. 대상은 주자와 마차의 곧은 상자다. 커서 광선이 상자에 닿으면 그 대상을 고르고, 닿지 않으면 조준 반경 안에서 화면상 가장 가까운 상자를 고른다. Babylon의 메시 피킹을 지웠다(D2).
@@ -238,6 +238,7 @@ Babylon과 Three 부분은 완료다. Unity는 2단계의 드라이버 전환과
 검증한 내용은 다음과 같다.
 
 - `npm run check`, `npm test`(706개), `npm run build`가 통과한다. [리플레이](../../tests/integration/raid-replay.test.mjs)와 [전투 기준 경기](../../tests/integration/raid-combat-baseline.test.mjs)가 들어 있다.
+- 화면 분리 후 Three와 Babylon 각각에서 브라우저로 훈련장의 이동 키 누름·해제와 일시정지·재개, 봇전 시작을 확인했다. 저장된 리플레이는 재생 중 틱이 진행됐고, 기록 화면으로 돌아가면 렌더 캔버스와 재생 컨트롤이 해제됐다.
 - [레이드 장면 검사](../../tests/unit/raid-scene.test.mjs)가 모델 로딩 전후의 노드와 그리기, 팀 고리와 기본 공격 범위, `custom`별 대체 표현, 로드 실패 뒤 재요청, 분신, 안개, 도로 조각의 위상을 확인한다. 조준 가이드·대상 선택·제트 연료·그림자 검사는 삭제한 Babylon·Three 구현 대신 공용 그리기와 조준 도우미를 검사한다.
 - [실시간 비교](#0단계-기준선)에서 4단계 캡처와 맞춰 봤다. Babylon 레이드 14장은 평균 0.03~0.10/255, 달라진 화소 0.04~0.14%다. 차이는 팀 고리에서 난다. 생존전 8장과 적합성 장면 4장은 화소 단위로 같다. Three 레이드는 확인한 6장이 평균 12.0~13.5/255로 다르고, 아래에 적은 의도한 변화다.
 
@@ -251,10 +252,9 @@ Babylon과 Three 부분은 완료다. Unity는 2단계의 드라이버 전환과
 
 남은 일은 다음과 같다.
 
-- `run-and-raid.ts`(1,074줄)를 입력, 세션 구동(로컬·Photon·리플레이), 렌더 루프, 화면 흐름으로 나눈다. 계약을 `1.0`으로 고정한다.
 - Babylon의 둑길, 마차 재질, FX 실험실용 영웅 로더가 기기의 그래픽 설정을 직접 구독한다.
 - 두 주자가 같은 자리에 서면 겹친 팀 고리 가운데 어느 것이 위에 보이는지가 드라이버마다 다르다. 같은 틱에서 Babylon은 조작 중인 주자의 고리, Three는 상대의 고리가 보였다.
-- 사람이 직접 플레이하며 확인하지는 않았다. 기준 각본의 샷과 자동 검사로 확인했다.
+- Photon 다중 클라이언트 실접속은 이번 화면 분리 검증 범위에 포함하지 않았다.
 
 ## 패키지 분리
 

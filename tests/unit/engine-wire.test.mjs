@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { ENGINE_CONTRACT_VERSION } from '@run-and-raid/engine-core/contract/driver.ts';
 import { wireMessages, wireSchema } from '@run-and-raid/engine-core/contract/wire.ts';
 import {
   decodeFrame,
@@ -251,6 +252,7 @@ test('fog, a larger shadow box, model instances and moving statics cross the bri
   assert.deepEqual(decodeStage(carried(wire)), carried(spec));
   // A stage without them says so, and they come back absent.
   const bare = encodeStage(plain);
+  assert.throws(() => decodeStage({ ...bare, version: '0.3' }), /Expected engine contract/);
   assert.equal(bare.environment.fog.enabled, false);
   assert.equal(bare.models[0].instances, 1);
   assert.equal(decodeStage(bare).environment.fog, undefined);
@@ -298,13 +300,14 @@ test('options, reports and greetings cross the bridge', () => {
   conforms(encodeReport(report), 'Report', 'Report');
   assert.deepEqual(decodeReport(carried(encodeReport(report))), report);
   const hello = {
-    version: '0.1',
+    version: ENGINE_CONTRACT_VERSION,
     custom: [],
     finishes: [],
     assets: ['hammer', 'slime'],
     poseLayers: true,
   };
   conforms(hello, 'Hello', 'Hello');
+  assert.throws(() => decodeHello({ ...hello, version: '0.3' }), /Expected engine contract/);
   assert.deepEqual(decodeHello(hello), {
     custom: [],
     finishes: [],
