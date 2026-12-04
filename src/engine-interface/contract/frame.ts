@@ -36,12 +36,24 @@ export interface Ink {
   /** sRGB hex. Drivers convert to their working colour space. */
   readonly color: string;
   readonly opacity: number;
+  /**
+   * A light mask from `runtime/light-mask.ts` that shapes a disc or a sprite. A patterned disc
+   * fills the square around its radius. Other draws ignore it.
+   */
   readonly pattern?: LightPattern;
+  /** How broken up the pattern's edge is, from 0 to 1. */
   readonly roughness?: number;
   readonly blend?: 'normal' | 'add';
 }
 
-export type Shape = 'box' | 'sphere' | 'cylinder' | 'cone' | 'dome';
+export type Shape = 'box' | 'sphere' | 'cylinder' | 'cone' | 'dome' | 'octahedron';
+
+/**
+ * How a shape takes light. `lit` is shaded by the stage lights. `flat` shows its ink as it is and
+ * never hides what is behind it. `shell` is a flat surface that is brightest at its outline and
+ * nearly clear where it faces the viewer.
+ */
+export type ShapeSurface = 'lit' | 'flat' | 'shell';
 
 /** Coloured edges of a bar, such as a protection or a damage reduction. sRGB hex. */
 export interface BarAccents {
@@ -88,13 +100,39 @@ export interface PolylineDraw {
   readonly ink: Ink;
 }
 
-/** A solid primitive. `size` is its full extent along each axis before `yaw`. */
+/**
+ * A solid primitive. `size` is its full extent along each axis before it turns. It turns like a
+ * node: `roll` about its forward axis, then `pitch` tipping its top forward, then `yaw`.
+ */
 export interface ShapeDraw {
   readonly kind: 'shape';
   readonly shape: Shape;
   readonly center: Vec3;
   readonly size: Vec3;
   readonly yaw: number;
+  readonly pitch?: number;
+  readonly roll?: number;
+  /** `lit` when absent. */
+  readonly surface?: ShapeSurface;
+  readonly ink: Ink;
+}
+
+/** A quad that faces the camera, centred on `center`. `rotation` turns it in the screen plane. */
+export interface SpriteDraw {
+  readonly kind: 'sprite';
+  readonly center: Vec3;
+  readonly width: number;
+  readonly height: number;
+  readonly rotation: number;
+  readonly ink: Ink;
+}
+
+/** A straight streak of light between two points, `width` across. */
+export interface BeamDraw {
+  readonly kind: 'beam';
+  readonly from: Vec3;
+  readonly to: Vec3;
+  readonly width: number;
   readonly ink: Ink;
 }
 
@@ -138,7 +176,16 @@ export interface CustomDraw {
 }
 
 export type Draw =
-  RingDraw | DiscDraw | SectorDraw | PolylineDraw | ShapeDraw | BarDraw | BlobDraw | CustomDraw;
+  | RingDraw
+  | DiscDraw
+  | SectorDraw
+  | PolylineDraw
+  | ShapeDraw
+  | SpriteDraw
+  | BeamDraw
+  | BarDraw
+  | BlobDraw
+  | CustomDraw;
 
 /**
  * Everything a driver draws for one rendered frame. A frame is a full snapshot: a driver never

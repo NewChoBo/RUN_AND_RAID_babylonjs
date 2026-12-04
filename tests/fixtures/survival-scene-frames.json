@@ -56,8 +56,7 @@
       "loop": false,
       "weight": 1
      }
-    ],
-    "tint": "#ffa666"
+    ]
    }
   ],
   "draws": [
@@ -121,7 +120,113 @@
     "kind": "custom",
     "key": "survival.combat",
     "params": null,
-    "fallback": []
+    "fallback": [
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 0.30607,
+       "y": 1.15808,
+       "z": 2.82266
+      },
+      "size": {
+       "x": 0.12887,
+       "y": 0.63062,
+       "z": 0.12887
+      },
+      "yaw": 1.06548,
+      "pitch": 0.8487,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.85714
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 0.38333,
+       "y": 0.83252,
+       "z": 2.38874
+      },
+      "size": {
+       "x": 0.15354,
+       "y": 0.86368,
+       "z": 0.15354
+      },
+      "yaw": 2.17495,
+      "pitch": 1.60831,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.85714
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": -0.06916,
+       "y": 0.53112,
+       "z": 2.32048
+      },
+      "size": {
+       "x": 0.17822,
+       "y": 1.09674,
+       "z": 0.17822
+      },
+      "yaw": -2.93674,
+      "pitch": 2.32421,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.85714
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": -0.42607,
+       "y": 0.6704,
+       "z": 2.71222
+      },
+      "size": {
+       "x": 0.12887,
+       "y": 0.63062,
+       "z": 0.12887
+      },
+      "yaw": -1.43347,
+      "pitch": 1.96635,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.85714
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": -0.19417,
+       "y": 1.05788,
+       "z": 3.02258
+      },
+      "size": {
+       "x": 0.15354,
+       "y": 0.86368,
+       "z": 0.15354
+      },
+      "yaw": -0.48412,
+      "pitch": 1.10851,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.85714
+      }
+     }
+    ]
    }
   ]
  },
@@ -557,8 +662,7 @@
       "loop": false,
       "weight": 1
      }
-    ],
-    "tint": "#ffa666"
+    ]
    }
   ],
   "draws": [
@@ -622,7 +726,264 @@
     "kind": "custom",
     "key": "survival.combat",
     "params": null,
-    "fallback": []
+    "fallback": [
+     {
+      "kind": "disc",
+      "center": {
+       "x": 5.6,
+       "y": 0.065,
+       "z": 4.2
+      },
+      "radius": 2.664,
+      "ink": {
+       "color": "#78aef0",
+       "opacity": 0.3125,
+       "pattern": "halo",
+       "roughness": 0.35,
+       "blend": "add"
+      }
+     },
+     {
+      "kind": "ring",
+      "center": {
+       "x": 5.6,
+       "y": 0.07,
+       "z": 4.2
+      },
+      "radius": 2.50416,
+      "thickness": 0.31968,
+      "ink": {
+       "color": "#5e9ff2",
+       "opacity": 0.4375
+      }
+     },
+     {
+      "kind": "ring",
+      "center": {
+       "x": 5.6,
+       "y": 0.09,
+       "z": 4.2
+      },
+      "radius": 2.61072,
+      "thickness": 0.10656,
+      "ink": {
+       "color": "#f3f9ff",
+       "opacity": 0.7
+      }
+     },
+     {
+      "kind": "sprite",
+      "center": {
+       "x": 5.6,
+       "y": 0.45,
+       "z": 4.2
+      },
+      "width": 2.3,
+      "height": 2.3,
+      "rotation": 0,
+      "ink": {
+       "color": "#eef7ff",
+       "opacity": 0.2375,
+       "pattern": "glint",
+       "blend": "add"
+      }
+     },
+     {
+      "kind": "sprite",
+      "center": {
+       "x": 5.6,
+       "y": 0.26073,
+       "z": 5.18753
+      },
+      "width": 0.24375,
+      "height": 0.24375,
+      "rotation": 0,
+      "ink": {
+       "color": "#cfe9f8",
+       "opacity": 0.26812,
+       "pattern": "glint",
+       "roughness": 0.75,
+       "blend": "add"
+      }
+     },
+     {
+      "kind": "sprite",
+      "center": {
+       "x": 4.97906,
+       "y": 0.30471,
+       "z": 3.12449
+      },
+      "width": 0.24375,
+      "height": 0.24375,
+      "rotation": 0,
+      "ink": {
+       "color": "#cfe9f8",
+       "opacity": 0.33719,
+       "pattern": "glint",
+       "roughness": 0.75,
+       "blend": "add"
+      }
+     },
+     {
+      "kind": "sprite",
+      "center": {
+       "x": 6.89579,
+       "y": 0.34869,
+       "z": 4.94813
+      },
+      "width": 0.24375,
+      "height": 0.24375,
+      "rotation": 0,
+      "ink": {
+       "color": "#cfe9f8",
+       "opacity": 0.40625,
+       "pattern": "glint",
+       "roughness": 0.75,
+       "blend": "add"
+      }
+     },
+     {
+      "kind": "sprite",
+      "center": {
+       "x": 4.61247,
+       "y": 0.26073,
+       "z": 4.2
+      },
+      "width": 0.24375,
+      "height": 0.24375,
+      "rotation": 0,
+      "ink": {
+       "color": "#cfe9f8",
+       "opacity": 0.26812,
+       "pattern": "glint",
+       "roughness": 0.75,
+       "blend": "add"
+      }
+     },
+     {
+      "kind": "sprite",
+      "center": {
+       "x": 6.67551,
+       "y": 0.30471,
+       "z": 3.57906
+      },
+      "width": 0.24375,
+      "height": 0.24375,
+      "rotation": 0,
+      "ink": {
+       "color": "#cfe9f8",
+       "opacity": 0.33719,
+       "pattern": "glint",
+       "roughness": 0.75,
+       "blend": "add"
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 3.34757,
+       "y": 1.12317,
+       "z": 3.21472
+      },
+      "size": {
+       "x": 0.11324,
+       "y": 0.55415,
+       "z": 0.11324
+      },
+      "yaw": 1.03481,
+      "pitch": 0.84071,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 3.42613,
+       "y": 0.84168,
+       "z": 2.83205
+      },
+      "size": {
+       "x": 0.13492,
+       "y": 0.75894,
+       "z": 0.13492
+      },
+      "yaw": 2.15779,
+      "pitch": 1.59112,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 3.03351,
+       "y": 0.57169,
+       "z": 2.76283
+      },
+      "size": {
+       "x": 0.15661,
+       "y": 0.96373,
+       "z": 0.15661
+      },
+      "yaw": -2.96879,
+      "pitch": 2.31787,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 2.71229,
+       "y": 0.68632,
+       "z": 3.10271
+      },
+      "size": {
+       "x": 0.11324,
+       "y": 0.55415,
+       "z": 0.11324
+      },
+      "yaw": -1.45374,
+      "pitch": 1.98191,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 2.90639,
+       "y": 1.02715,
+       "z": 3.38199
+      },
+      "size": {
+       "x": 0.13492,
+       "y": 0.75894,
+       "z": 0.13492
+      },
+      "yaw": -0.50537,
+      "pitch": 1.12352,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     }
+    ]
    }
   ]
  },
@@ -664,8 +1025,7 @@
       "weight": 1,
       "mask": "legs"
      }
-    ],
-    "tint": "#ff8c80"
+    ]
    },
    {
     "id": 1,
@@ -684,8 +1044,7 @@
       "loop": false,
       "weight": 1
      }
-    ],
-    "tint": "#ffa666"
+    ]
    }
   ],
   "draws": [
@@ -912,7 +1271,218 @@
     "kind": "custom",
     "key": "survival.combat",
     "params": null,
-    "fallback": []
+    "fallback": [
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.3693,
+       "y": 1.12317,
+       "z": 3.67834
+      },
+      "size": {
+       "x": 0.11324,
+       "y": 0.55415,
+       "z": 0.11324
+      },
+      "yaw": 1.03481,
+      "pitch": 0.84071,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.44786,
+       "y": 0.84168,
+       "z": 3.29568
+      },
+      "size": {
+       "x": 0.13492,
+       "y": 0.75894,
+       "z": 0.13492
+      },
+      "yaw": 2.15779,
+      "pitch": 1.59112,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.05524,
+       "y": 0.57169,
+       "z": 3.22645
+      },
+      "size": {
+       "x": 0.15661,
+       "y": 0.96373,
+       "z": 0.15661
+      },
+      "yaw": -2.96879,
+      "pitch": 2.31787,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 3.73402,
+       "y": 0.68632,
+       "z": 3.56634
+      },
+      "size": {
+       "x": 0.11324,
+       "y": 0.55415,
+       "z": 0.11324
+      },
+      "yaw": -1.45374,
+      "pitch": 1.98191,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 3.92812,
+       "y": 1.02715,
+       "z": 3.84562
+      },
+      "size": {
+       "x": 0.13492,
+       "y": 0.75894,
+       "z": 0.13492
+      },
+      "yaw": -0.50537,
+      "pitch": 1.12352,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 5.76186,
+       "y": 1.03057,
+       "z": 4.3104
+      },
+      "size": {
+       "x": 0.07366,
+       "y": 0.36048,
+       "z": 0.07366
+      },
+      "yaw": 0.9722,
+      "pitch": 0.82616,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 5.82675,
+       "y": 0.85375,
+       "z": 4.06014
+      },
+      "size": {
+       "x": 0.08777,
+       "y": 0.4937,
+       "z": 0.08777
+      },
+      "yaw": 2.12349,
+      "pitch": 1.55672,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 5.57828,
+       "y": 0.67175,
+       "z": 4.00316
+      },
+      "size": {
+       "x": 0.10187,
+       "y": 0.62692,
+       "z": 0.10187
+      },
+      "yaw": -3.0317,
+      "pitch": 2.30367,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 5.35983,
+       "y": 0.73609,
+       "z": 4.21821
+      },
+      "size": {
+       "x": 0.07366,
+       "y": 0.36048,
+       "z": 0.07366
+      },
+      "yaw": -1.49512,
+      "pitch": 2.01257,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 5.47329,
+       "y": 0.95785,
+       "z": 4.40809
+      },
+      "size": {
+       "x": 0.08777,
+       "y": 0.4937,
+       "z": 0.08777
+      },
+      "yaw": -0.54696,
+      "pitch": 1.15407,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 1
+      }
+     }
+    ]
    }
   ]
  },
@@ -1036,7 +1606,113 @@
     "kind": "custom",
     "key": "survival.combat",
     "params": null,
-    "fallback": []
+    "fallback": [
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 5.96784,
+       "y": 1.19662,
+       "z": 4.37557
+      },
+      "size": {
+       "x": 0.14793,
+       "y": 0.72389,
+       "z": 0.14793
+      },
+      "yaw": 1.12548,
+      "pitch": 0.86606,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.28571
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 6.02851,
+       "y": 0.81159,
+       "z": 3.88191
+      },
+      "size": {
+       "x": 0.17625,
+       "y": 0.99141,
+       "z": 0.17625
+      },
+      "yaw": 2.20935,
+      "pitch": 1.64265,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.28571
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 5.49699,
+       "y": 0.47964,
+       "z": 3.82785
+      },
+      "size": {
+       "x": 0.20458,
+       "y": 1.25894,
+       "z": 0.20458
+      },
+      "yaw": -2.87157,
+      "pitch": 2.33534,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.28571
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 5.10783,
+       "y": 0.65952,
+       "z": 4.28808
+      },
+      "size": {
+       "x": 0.14793,
+       "y": 0.72389,
+       "z": 0.14793
+      },
+      "yaw": -1.3937,
+      "pitch": 1.93479,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.28571
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 5.39883,
+       "y": 1.10264,
+       "z": 4.62659
+      },
+      "size": {
+       "x": 0.17625,
+       "y": 0.99141,
+       "z": 0.17625
+      },
+      "yaw": -0.44066,
+      "pitch": 1.07904,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.28571
+      }
+     }
+    ]
    }
   ]
  },
@@ -1250,7 +1926,372 @@
     "kind": "custom",
     "key": "survival.combat",
     "params": null,
-    "fallback": []
+    "fallback": [
+     {
+      "kind": "polyline",
+      "points": [
+       {
+        "x": 4.26029,
+        "y": 0.08,
+        "z": 3.56463
+       },
+       {
+        "x": 4.89169,
+        "y": 0.08,
+        "z": 3.76263
+       },
+       {
+        "x": 5.52254,
+        "y": 0.08,
+        "z": 3.45188
+       },
+       {
+        "x": 6.23479,
+        "y": 0.08,
+        "z": 3.83963
+       }
+      ],
+      "closed": false,
+      "width": 0.055,
+      "ink": {
+       "color": "#1e1712",
+       "opacity": 0.234
+      }
+     },
+     {
+      "kind": "polyline",
+      "points": [
+       {
+        "x": 4.89169,
+        "y": 0.08,
+        "z": 3.76263
+       },
+       {
+        "x": 5.64464,
+        "y": 0.08,
+        "z": 4.19713
+       }
+      ],
+      "closed": false,
+      "width": 0.033,
+      "ink": {
+       "color": "#1e1712",
+       "opacity": 0.234
+      }
+     },
+     {
+      "kind": "polyline",
+      "points": [
+       {
+        "x": 4.22844,
+        "y": 0.08,
+        "z": 3.61792
+       },
+       {
+        "x": 4.77703,
+        "y": 0.08,
+        "z": 4.22034
+       },
+       {
+        "x": 4.8706,
+        "y": 0.08,
+        "z": 5.05078
+       },
+       {
+        "x": 5.62682,
+        "y": 0.08,
+        "z": 5.6387
+       }
+      ],
+      "closed": false,
+      "width": 0.055,
+      "ink": {
+       "color": "#1e1712",
+       "opacity": 0.234
+      }
+     },
+     {
+      "kind": "polyline",
+      "points": [
+       {
+        "x": 4.77703,
+        "y": 0.08,
+        "z": 4.22034
+       },
+       {
+        "x": 5.59812,
+        "y": 0.08,
+        "z": 4.8302
+       }
+      ],
+      "closed": false,
+      "width": 0.033,
+      "ink": {
+       "color": "#1e1712",
+       "opacity": 0.234
+      }
+     },
+     {
+      "kind": "polyline",
+      "points": [
+       {
+        "x": 4.18633,
+        "y": 0.08,
+        "z": 3.62362
+       },
+       {
+        "x": 3.87984,
+        "y": 0.08,
+        "z": 4.07662
+       },
+       {
+        "x": 4.06709,
+        "y": 0.08,
+        "z": 4.65276
+       },
+       {
+        "x": 3.55841,
+        "y": 0.08,
+        "z": 5.13888
+       }
+      ],
+      "closed": false,
+      "width": 0.055,
+      "ink": {
+       "color": "#1e1712",
+       "opacity": 0.234
+      }
+     },
+     {
+      "kind": "polyline",
+      "points": [
+       {
+        "x": 3.87984,
+        "y": 0.08,
+        "z": 4.07662
+       },
+       {
+        "x": 3.31812,
+        "y": 0.08,
+        "z": 4.58505
+       }
+      ],
+      "closed": false,
+      "width": 0.033,
+      "ink": {
+       "color": "#1e1712",
+       "opacity": 0.234
+      }
+     },
+     {
+      "kind": "polyline",
+      "points": [
+       {
+        "x": 4.14147,
+        "y": 0.08,
+        "z": 3.5807
+       },
+       {
+        "x": 3.40504,
+        "y": 0.08,
+        "z": 3.98894
+       },
+       {
+        "x": 2.54994,
+        "y": 0.08,
+        "z": 3.90216
+       },
+       {
+        "x": 1.78065,
+        "y": 0.08,
+        "z": 4.51627
+       }
+      ],
+      "closed": false,
+      "width": 0.055,
+      "ink": {
+       "color": "#1e1712",
+       "opacity": 0.234
+      }
+     },
+     {
+      "kind": "polyline",
+      "points": [
+       {
+        "x": 3.40504,
+        "y": 0.08,
+        "z": 3.98894
+       },
+       {
+        "x": 2.59833,
+        "y": 0.08,
+        "z": 4.66184
+       }
+      ],
+      "closed": false,
+      "width": 0.033,
+      "ink": {
+       "color": "#1e1712",
+       "opacity": 0.234
+      }
+     },
+     {
+      "kind": "polyline",
+      "points": [
+       {
+        "x": 4.14529,
+        "y": 0.08,
+        "z": 3.53838
+       },
+       {
+        "x": 3.62863,
+        "y": 0.08,
+        "z": 3.06981
+       },
+       {
+        "x": 2.8947,
+        "y": 0.08,
+        "z": 3.06128
+       },
+       {
+        "x": 2.38653,
+        "y": 0.08,
+        "z": 2.38619
+       }
+      ],
+      "closed": false,
+      "width": 0.055,
+      "ink": {
+       "color": "#1e1712",
+       "opacity": 0.234
+      }
+     },
+     {
+      "kind": "polyline",
+      "points": [
+       {
+        "x": 3.62863,
+        "y": 0.08,
+        "z": 3.06981
+       },
+       {
+        "x": 3.10209,
+        "y": 0.08,
+        "z": 2.33399
+       }
+      ],
+      "closed": false,
+      "width": 0.033,
+      "ink": {
+       "color": "#1e1712",
+       "opacity": 0.234
+      }
+     },
+     {
+      "kind": "polyline",
+      "points": [
+       {
+        "x": 4.19711,
+        "y": 0.08,
+        "z": 3.50419
+       },
+       {
+        "x": 3.96671,
+        "y": 0.08,
+        "z": 2.77946
+       },
+       {
+        "x": 4.245,
+        "y": 0.08,
+        "z": 2.04175
+       },
+       {
+        "x": 3.82132,
+        "y": 0.08,
+        "z": 1.24164
+       }
+      ],
+      "closed": false,
+      "width": 0.055,
+      "ink": {
+       "color": "#1e1712",
+       "opacity": 0.234
+      }
+     },
+     {
+      "kind": "polyline",
+      "points": [
+       {
+        "x": 3.96671,
+        "y": 0.08,
+        "z": 2.77946
+       },
+       {
+        "x": 3.49425,
+        "y": 0.08,
+        "z": 1.93472
+       }
+      ],
+      "closed": false,
+      "width": 0.033,
+      "ink": {
+       "color": "#1e1712",
+       "opacity": 0.234
+      }
+     },
+     {
+      "kind": "polyline",
+      "points": [
+       {
+        "x": 4.23752,
+        "y": 0.08,
+        "z": 3.51733
+       },
+       {
+        "x": 4.75101,
+        "y": 0.08,
+        "z": 3.191
+       },
+       {
+        "x": 4.86949,
+        "y": 0.08,
+        "z": 2.54402
+       },
+       {
+        "x": 5.58072,
+        "y": 0.08,
+        "z": 2.27407
+       }
+      ],
+      "closed": false,
+      "width": 0.055,
+      "ink": {
+       "color": "#1e1712",
+       "opacity": 0.234
+      }
+     },
+     {
+      "kind": "polyline",
+      "points": [
+       {
+        "x": 4.75101,
+        "y": 0.08,
+        "z": 3.191
+       },
+       {
+        "x": 5.52211,
+        "y": 0.08,
+        "z": 2.92095
+       }
+      ],
+      "closed": false,
+      "width": 0.033,
+      "ink": {
+       "color": "#1e1712",
+       "opacity": 0.234
+      }
+     }
+    ]
    }
   ]
  },
@@ -1332,7 +2373,76 @@
     "kind": "custom",
     "key": "survival.combat",
     "params": null,
-    "fallback": []
+    "fallback": [
+     {
+      "kind": "ring",
+      "center": {
+       "x": 4.19979,
+       "y": 0.055,
+       "z": 3.56463
+      },
+      "radius": 2.842,
+      "thickness": 0.116,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.7
+      }
+     },
+     {
+      "kind": "beam",
+      "from": {
+       "x": 5.05044,
+       "y": 0.8,
+       "z": 6.33707
+      },
+      "to": {
+       "x": 6.63645,
+       "y": 0.8,
+       "z": 5.13711
+      },
+      "width": 0.17,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.68
+      }
+     },
+     {
+      "kind": "beam",
+      "from": {
+       "x": 6.17547,
+       "y": 0.8,
+       "z": 1.44174
+      },
+      "to": {
+       "x": 4.34327,
+       "y": 0.8,
+       "z": 0.66819
+      },
+      "width": 0.17,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.68
+      }
+     },
+     {
+      "kind": "beam",
+      "from": {
+       "x": 1.37347,
+       "y": 0.8,
+       "z": 2.91509
+      },
+      "to": {
+       "x": 1.61966,
+       "y": 0.8,
+       "z": 4.8886
+      },
+      "width": 0.17,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.68
+      }
+     }
+    ]
    }
   ]
  },
@@ -1414,7 +2524,76 @@
     "kind": "custom",
     "key": "survival.combat",
     "params": null,
-    "fallback": []
+    "fallback": [
+     {
+      "kind": "ring",
+      "center": {
+       "x": 4.19979,
+       "y": 0.055,
+       "z": 3.56463
+      },
+      "radius": 2.842,
+      "thickness": 0.116,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.7
+      }
+     },
+     {
+      "kind": "beam",
+      "from": {
+       "x": 6.20583,
+       "y": 0.8,
+       "z": 1.4704
+      },
+      "to": {
+       "x": 4.38495,
+       "y": 0.8,
+       "z": 0.67055
+      },
+      "width": 0.17,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.68
+      }
+     },
+     {
+      "kind": "beam",
+      "from": {
+       "x": 1.38311,
+       "y": 0.8,
+       "z": 2.87448
+      },
+      "to": {
+       "x": 1.60087,
+       "y": 0.8,
+       "z": 4.85133
+      },
+      "width": 0.17,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.68
+      }
+     },
+     {
+      "kind": "beam",
+      "from": {
+       "x": 5.01044,
+       "y": 0.8,
+       "z": 6.34903
+      },
+      "to": {
+       "x": 6.61357,
+       "y": 0.8,
+       "z": 5.17202
+      },
+      "width": 0.17,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.68
+      }
+     }
+    ]
    }
   ]
  },
@@ -1509,7 +2688,76 @@
     "kind": "custom",
     "key": "survival.combat",
     "params": null,
-    "fallback": []
+    "fallback": [
+     {
+      "kind": "ring",
+      "center": {
+       "x": 4.19979,
+       "y": 0.055,
+       "z": 3.56463
+      },
+      "radius": 2.842,
+      "thickness": 0.116,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.7
+      }
+     },
+     {
+      "kind": "beam",
+      "from": {
+       "x": 6.73959,
+       "y": 0.8,
+       "z": 2.16484
+      },
+      "to": {
+       "x": 5.24057,
+       "y": 0.8,
+       "z": 0.85783
+      },
+      "width": 0.17,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.68
+      }
+     },
+     {
+      "kind": "beam",
+      "from": {
+       "x": 1.71764,
+       "y": 0.8,
+       "z": 2.065
+      },
+      "to": {
+       "x": 1.33525,
+       "y": 0.8,
+       "z": 4.0167
+      },
+      "width": 0.17,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.68
+      }
+     },
+     {
+      "kind": "beam",
+      "from": {
+       "x": 4.14215,
+       "y": 0.8,
+       "z": 6.46406
+      },
+      "to": {
+       "x": 6.02357,
+       "y": 0.8,
+       "z": 5.81937
+      },
+      "width": 0.17,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.68
+      }
+     }
+    ]
    }
   ]
  },
@@ -1591,7 +2839,76 @@
     "kind": "custom",
     "key": "survival.combat",
     "params": null,
-    "fallback": []
+    "fallback": [
+     {
+      "kind": "ring",
+      "center": {
+       "x": 4.19979,
+       "y": 0.055,
+       "z": 3.56463
+      },
+      "radius": 2.842,
+      "thickness": 0.116,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.7
+      }
+     },
+     {
+      "kind": "beam",
+      "from": {
+       "x": 3.5304,
+       "y": 0.8,
+       "z": 0.74295
+      },
+      "to": {
+       "x": 1.87004,
+       "y": 0.8,
+       "z": 1.83772
+      },
+      "width": 0.17,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.68
+      }
+     },
+     {
+      "kind": "beam",
+      "from": {
+       "x": 2.09084,
+       "y": 0.8,
+       "z": 5.55519
+      },
+      "to": {
+       "x": 3.86912,
+       "y": 0.8,
+       "z": 6.44572
+      },
+      "width": 0.17,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.68
+      }
+     },
+     {
+      "kind": "beam",
+      "from": {
+       "x": 6.97814,
+       "y": 0.8,
+       "z": 4.39577
+      },
+      "to": {
+       "x": 6.86022,
+       "y": 0.8,
+       "z": 2.41046
+      },
+      "width": 0.17,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.68
+      }
+     }
+    ]
    }
   ]
  },
@@ -1673,7 +2990,90 @@
     "kind": "custom",
     "key": "survival.combat",
     "params": null,
-    "fallback": []
+    "fallback": [
+     {
+      "kind": "ring",
+      "center": {
+       "x": 4.19979,
+       "y": 0.055,
+       "z": 3.56463
+      },
+      "radius": 2.842,
+      "thickness": 0.116,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.7
+      }
+     },
+     {
+      "kind": "beam",
+      "from": {
+       "x": 2.0624,
+       "y": 0.8,
+       "z": 5.52462
+      },
+      "to": {
+       "x": 3.82769,
+       "y": 0.8,
+       "z": 6.44066
+      },
+      "width": 0.17,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.68
+      }
+     },
+     {
+      "kind": "beam",
+      "from": {
+       "x": 6.96589,
+       "y": 0.8,
+       "z": 4.43567
+      },
+      "to": {
+       "x": 6.87656,
+       "y": 0.8,
+       "z": 2.44887
+      },
+      "width": 0.17,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.68
+      }
+     },
+     {
+      "kind": "beam",
+      "from": {
+       "x": 3.57109,
+       "y": 0.8,
+       "z": 0.7336
+      },
+      "to": {
+       "x": 1.89513,
+       "y": 0.8,
+       "z": 1.80436
+      },
+      "width": 0.17,
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.68
+      }
+     },
+     {
+      "kind": "ring",
+      "center": {
+       "x": 4.19979,
+       "y": 0.055,
+       "z": 3.56463
+      },
+      "radius": 2.842,
+      "thickness": 0.116,
+      "ink": {
+       "color": "#ffe5a3",
+       "opacity": 0.22815
+      }
+     }
+    ]
    }
   ]
  }

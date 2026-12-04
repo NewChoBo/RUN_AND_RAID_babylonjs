@@ -11,15 +11,16 @@ import {
   type RaidPresentationFrame,
 } from '#presentation/raid/raid-presentation.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
+import { combatEffectDraws } from '#presentation/combat/combat-effect-draws.ts';
 import { createTargetPicker } from '#engine-interface/runtime/pick.ts';
 import { pickGroundAim, pointOnAimPlane } from '#presentation/combat/ground-aim.ts';
 import { visibleProjectedPoint } from '#engine-interface/runtime/viewport.ts';
 import { graphicsQuality } from '../../device/battle-settings.ts';
 import type { RaidCourse } from '../../rendering/raid-course.ts';
 import { createAimGuide } from '../combat/aim-guide.ts';
-import { createCombatEffects } from '../combat/effects.ts';
 import { createGameViewport, gameGroundPoint, gameVector, threeX } from '../game-coordinates.ts';
 import { battlePixelRatio } from '../../rendering/battle-pixel-ratio.ts';
+import { createDrawPools } from '../driver/draws.ts';
 import { createRenderRuntime } from '../rendering/renderer.ts';
 import { createSceneCamera } from '../rendering/scene-camera.ts';
 import { createRaidArena } from './arena.ts';
@@ -59,12 +60,7 @@ export async function openRaidCourse(
     const { camera, setPose } = createSceneCamera(RAID_CAMERA);
     const paintArena = createRaidArena(scene, signal);
     const paintAim = createAimGuide(scene, signal);
-    const paintEffects = createCombatEffects(
-      scene,
-      signal,
-      raidEffectSpace.homing,
-      raidEffectSpace.groundPointAfter,
-    );
+    const effects = createDrawPools(scene, canvas.ownerDocument, signal);
     const actors: { view: ReturnType<typeof createRaidRunnerView>; lifetime: AbortController }[] =
       [];
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -135,15 +131,19 @@ export async function openRaidCourse(
       for (let i = view.runners.length; i < actors.length; i++) actors[i]?.view.hide();
       setPose(pose);
       paintArena(frame);
-      paintEffects(
+      const draws = combatEffectDraws({
         view,
         subtick,
         positions,
-        (index) => raidRunnerHeight(view.runners[index]!, subtick),
-        camera,
-        frame.reducedMotion,
-        frame.roadTick,
-      );
+        height: (index) => raidRunnerHeight(view.runners[index]!, subtick),
+        camera: pose,
+        reducedMotion: frame.reducedMotion,
+        roadTick: frame.roadTick,
+        homing: raidEffectSpace.homing,
+        groundPointAfter: raidEffectSpace.groundPointAfter,
+      });
+      for (const item of draws) if (item.kind !== 'custom') effects.draw(item);
+      effects.finish();
       render(scene, camera);
     }
 

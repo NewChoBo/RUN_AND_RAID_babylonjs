@@ -1,5 +1,4 @@
-import { survivalCombatFx } from './combat/combat-custom.ts';
 import { createThreeDriver } from './driver/three-driver.ts';
 
-/** The Three driver with the custom draws this game registers. */
-export const threeStageDriver = createThreeDriver([survivalCombatFx]);
+/** The Three driver. This game registers no custom draws: it shows every fallback. */
+export const threeStageDriver = createThreeDriver();

@@ -56,7 +56,18 @@ const hero = survivalStageSpec('hammer', 'slime', {
 
 /** Draws grouped as the wire groups them, without what never crosses a bridge. */
 function grouped(frame, custom = []) {
-  const kinds = ['ring', 'disc', 'sector', 'polyline', 'shape', 'bar', 'blob', 'custom'];
+  const kinds = [
+    'ring',
+    'disc',
+    'sector',
+    'polyline',
+    'shape',
+    'sprite',
+    'beam',
+    'bar',
+    'blob',
+    'custom',
+  ];
   const flat = (draws) =>
     draws.flatMap((draw) =>
       draw.kind !== 'custom'
@@ -94,6 +105,23 @@ test('an encoded frame has exactly the fields of the schema and survives the bri
     conforms(wire, 'Frame', 'Frame');
     assert.deepEqual(decodeFrame(carried(wire)), grouped(frame, custom));
   }
+});
+
+test('the survival reference frames cross with their combat effects as primitives', () => {
+  const frames = JSON.parse(
+    readFileSync(new URL('../fixtures/survival-scene-frames.json', import.meta.url), 'utf8'),
+  );
+  const kinds = new Set();
+  for (const [shot, frame] of Object.entries(frames)) {
+    const wire = encodeFrame(frame);
+    conforms(wire, 'Frame', shot);
+    assert.equal(wire.customs.length, 0);
+    assert.deepEqual(decodeFrame(carried(wire)), grouped(frame));
+    for (const [kind, list] of Object.entries(wire)) if (list.length) kinds.add(kind);
+  }
+  // The scripted session casts every hammer skill: its effects use each light primitive.
+  for (const kind of ['rings', 'discs', 'shapes', 'sprites', 'beams', 'polylines'])
+    assert.ok(kinds.has(kind), `no frame carries ${kind}`);
 });
 
 test('a custom draw the engine cannot draw crosses as its fallback', () => {

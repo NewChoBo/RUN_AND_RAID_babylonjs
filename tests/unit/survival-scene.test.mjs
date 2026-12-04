@@ -233,7 +233,7 @@ test('a direction aim is a lane each driver may fill, with an arrow as its fallb
   close(arrow.points[2].z, 2 + 6 * 0.86, 'barb depth');
 });
 
-test('drivers without combat effects tint a hit, and practice targets are shapes', () => {
+test('drivers without their own combat effects draw a hit as primitives, and practice targets are shapes', () => {
   const practice = new HeroPractice('hammer', 'practice');
   const plain = createSurvivalScene(practice, report);
   const { frame, state } = plain(still(practice));
@@ -243,6 +243,7 @@ test('drivers without combat effects tint a hit, and practice targets are shapes
   );
   const shapes = frame.draws.filter(({ kind }) => kind === 'shape');
   assert.equal(shapes.length, (state.actors.length - 1) * 2);
+  assert.deepEqual(frame.draws.at(-1).fallback, []);
   const [stand, face] = shapes;
   const target = state.actors[1];
   assert.equal(stand.shape, 'cylinder');
@@ -272,6 +273,19 @@ test('drivers without combat effects tint a hit, and practice targets are shapes
   const hitSlot = struck.state.actors.findIndex(({ hit }) => hit);
   const hitFace = struck.frame.draws.filter(({ kind }) => kind === 'shape')[(hitSlot - 1) * 2 + 1];
   assert.equal(hitFace.ink.color, survivalPracticeTarget.face.hitColor);
+  // The hit is no tint on a model: it arrives as fragments any driver can draw.
+  assert.ok(struck.frame.nodes.every(({ tint }) => tint === undefined));
+  const effects = struck.frame.draws.at(-1);
+  assert.equal(effects.key, SURVIVAL_COMBAT_FX);
+  const fragments = effects.fallback.filter(({ shape }) => shape === 'octahedron');
+  assert.ok(fragments.length > 0, 'the hit drew no fragments');
+  for (const { surface, center, size, pitch } of fragments) {
+    assert.equal(surface, 'flat');
+    assert.ok(center.y > 0 && size.y > 0 && Number.isFinite(pitch));
+  }
+  // An engine that draws the combat itself is sent no primitives for it.
+  const own = createSurvivalScene(practice, report, { custom: [SURVIVAL_COMBAT_FX] });
+  assert.deepEqual(own(still(practice)).frame.draws.at(-1).fallback, []);
 });
 
 /** The capture tool's session: stand, run, then aim and cast each skill. */
@@ -306,7 +320,7 @@ test('the survival scene matches its reference frames through a recording driver
     width: 1280,
     height: 720,
   }));
-  // The recording driver has no combat effects, so hits tint the models.
+  // The recording driver has no combat effects of its own, so they arrive as primitives.
   const scene = createSurvivalScene(practice, session.report, session.capabilities);
   let seconds = 0;
   let aim = null;

@@ -1,10 +1,13 @@
 import {
   Color3,
   Constants,
+  FresnelParameters,
   Matrix,
   Mesh,
   MeshBuilder,
+  RawTexture,
   StandardMaterial,
+  Texture,
   Vector3,
   VertexBuffer,
   VertexData,
@@ -13,6 +16,7 @@ import {
 } from '@babylonjs/core';
 import type {
   BarDraw,
+  BeamDraw,
   BlobDraw,
   CustomDraw,
   DiscDraw,
@@ -23,8 +27,14 @@ import type {
   SectorDraw,
   Shape,
   ShapeDraw,
+  SpriteDraw,
 } from '#engine-interface/contract/frame.ts';
+import type { LightPattern } from '#engine-interface/fx.ts';
 import { barPainter } from '#engine-interface/runtime/bar-painter.ts';
+import {
+  createLightMaskPixels,
+  lightRoughnessLevel,
+} from '#engine-interface/runtime/light-mask.ts';
 import type { SunShadows } from '../rendering/sun-shadows.ts';
 import { createBarQuad } from './bar-quad.ts';
 
@@ -58,9 +68,43 @@ function pool<T extends Pooled>(make: (index: number) => T) {
 
 type MeshPool<T extends Pooled = Pooled> = ReturnType<typeof pool<T>>;
 
+/** An octahedron with flat faces that fills a box one metre on each side. */
+function octahedron(scene: Scene) {
+  const corners = [
+    [0.5, 0, 0],
+    [-0.5, 0, 0],
+    [0, 0.5, 0],
+    [0, -0.5, 0],
+    [0, 0, 0.5],
+    [0, 0, -0.5],
+  ];
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  for (const x of [0, 1])
+    for (const y of [2, 3])
+      for (const z of [4, 5]) {
+        const face = [corners[x]!, corners[y]!, corners[z]!];
+        const out = face[0]![0]! * face[1]![1]! * face[2]![2]! > 0 ? [0, 1, 2] : [0, 2, 1];
+        const at = positions.length / 3;
+        for (const corner of face) {
+          positions.push(...corner);
+          normals.push(2 * face[0]![0]!, 2 * face[1]![1]!, 2 * face[2]![2]!);
+        }
+        indices.push(...out.map((corner) => at + corner));
+      }
+  const shape = new VertexData();
+  shape.positions = positions;
+  shape.normals = normals.map((value) => value / Math.sqrt(3));
+  shape.indices = indices;
+  const mesh = new Mesh('octahedron', scene);
+  shape.applyToMesh(mesh);
+  return mesh;
+}
+
 /**
- * Pools for every drawing primitive of the contract. Ground marks are unlit; shapes are lit and
- * cast shadows. `pattern` and `roughness` are not drawn.
+ * Pools for every drawing primitive of the contract. Ground marks, sprites and beams are unlit;
+ * shapes are lit and cast shadows unless their surface says otherwise.
  */
 export function createDrawPools(scene: Scene, shadows: SunShadows | undefined) {
   const pools: { finish(): void }[] = [];
@@ -133,6 +177,71 @@ export function createDrawPools(scene: Scene, shadows: SunShadows | undefined) {
   const blobSource = hidden(MeshBuilder.CreateDisc('blob', { radius: 1, tessellation: 18 }, scene));
   blobSource.rotation.x = Math.PI / 2;
   const blobs = glowing(blobSource, 'blob');
+  const masks = new Map<string, RawTexture>();
+  function mask(pattern: LightPattern, roughness = 0) {
+    const key = pattern + '/' + lightRoughnessLevel(roughness);
+    let made = masks.get(key);
+    if (!made) {
+      const { size, pixels } = createLightMaskPixels(pattern, roughness);
+      made = RawTexture.CreateRGBATexture(
+        pixels,
+        size,
+        size,
+        scene,
+        true,
+        false,
+        Texture.TRILINEAR_SAMPLINGMODE,
+      );
+      made.hasAlpha = true;
+      made.wrapU = made.wrapV = Texture.CLAMP_ADDRESSMODE;
+      masks.set(key, made);
+    }
+    return made;
+  }
+  /** Light the shape of a mask: the ink's colour where the mask is opaque. */
+  function shine(material: StandardMaterial, ink: Ink) {
+    paint(material, ink);
+    material.disableDepthWrite = true;
+    material.diffuseTexture = ink.pattern ? mask(ink.pattern, ink.roughness) : null;
+    material.useAlphaFromDiffuseTexture = !!ink.pattern;
+  }
+  const shining = (source: Mesh, name: string) =>
+    pooled((index) => {
+      const mesh = hidden(source.clone(`${name} ${index}`));
+      const material = glow(`${name} ink ${index}`);
+      material.diffuseColor = Color3.Black();
+      material.transparencyMode = StandardMaterial.MATERIAL_ALPHABLEND;
+      mesh.material = material;
+      return { mesh, material };
+    });
+  /** Made when a frame first draws it: most stages never use every primitive. */
+  const lazily = <T>(make: () => T) => {
+    let made: T | undefined;
+    return () => (made ??= make());
+  };
+  // A patterned disc is the square around its radius, shaped by the light mask.
+  const lights = lazily(() => {
+    const source = hidden(MeshBuilder.CreatePlane('light', { size: 2 }, scene));
+    source.rotation.x = Math.PI / 2;
+    return shining(source, 'light');
+  });
+  const sprites = lazily(() => {
+    const source = hidden(MeshBuilder.CreatePlane('sprite', { size: 1 }, scene));
+    source.billboardMode = Mesh.BILLBOARDMODE_ALL;
+    return shining(source, 'sprite');
+  });
+  const beams = lazily(() => {
+    const source = hidden(
+      MeshBuilder.CreateCylinder('beam', { height: 1, diameter: 1, tessellation: 6 }, scene),
+    );
+    return pooled((index) => {
+      const mesh = hidden(source.clone('beam ' + index));
+      const material = glow('beam ink ' + index);
+      material.backFaceCulling = true;
+      mesh.material = material;
+      return { mesh, material };
+    });
+  });
   const sectors = pooled((index) => {
     const mesh = hidden(new Mesh('sector ' + index, scene));
     const shape = new VertexData();
@@ -168,6 +277,7 @@ export function createDrawPools(scene: Scene, shadows: SunShadows | undefined) {
       scene,
     ),
     dome,
+    octahedron: octahedron(scene),
   };
   const shapePool = (shape: Shape) =>
     pooled((index) => {
@@ -178,10 +288,39 @@ export function createDrawPools(scene: Scene, shadows: SunShadows | undefined) {
       shadows?.setShadowMeshes(mesh, [mesh]);
       return { mesh, material };
     });
+  const flatPool = (shape: Shape) =>
+    pooled((index) => {
+      const mesh = hidden(shapeSources[shape].clone(`flat ${shape} ${index}`));
+      const material = glow(`flat ${shape} ink ${index}`);
+      material.backFaceCulling = true;
+      mesh.material = material;
+      return { mesh, material };
+    });
+  const shellPool = (shape: Shape) =>
+    pooled((index) => {
+      const mesh = hidden(shapeSources[shape].clone(`${shape} shell ${index}`));
+      const material = glow(`${shape} shell ink ${index}`);
+      material.backFaceCulling = true;
+      material.disableDepthWrite = true;
+      material.transparencyMode = StandardMaterial.MATERIAL_ALPHABLEND;
+      // Nearly clear where it faces the viewer, so its outline reads as an edge.
+      const fresnel = new FresnelParameters({
+        leftColor: Color3.Black(),
+        rightColor: Color3.Black(),
+        power: 2,
+      });
+      material.opacityFresnelParameters = fresnel;
+      mesh.material = material;
+      return { mesh, material, fresnel };
+    });
   const shapes = {} as Record<Shape, ReturnType<typeof shapePool>>;
+  const flatShapes = {} as Record<Shape, ReturnType<typeof flatPool>>;
+  const shells = {} as Record<Shape, ReturnType<typeof shellPool>>;
   for (const shape of Object.keys(shapeSources) as Shape[]) {
     hidden(shapeSources[shape]);
     shapes[shape] = shapePool(shape);
+    flatShapes[shape] = flatPool(shape);
+    shells[shape] = shellPool(shape);
   }
   const bars = pooled((index) => {
     const quad = createBarQuad(scene, 'bar ' + index, { width: 1, height: 1 });
@@ -205,10 +344,35 @@ export function createDrawPools(scene: Scene, shadows: SunShadows | undefined) {
   }
 
   function disc({ kind, center, radius, ink }: DiscDraw | BlobDraw) {
-    const { mesh, material } = (kind === 'disc' ? discs : blobs).take();
+    const patterned = kind === 'disc' && ink.pattern;
+    const { mesh, material } = (patterned ? lights() : kind === 'disc' ? discs : blobs).take();
     mesh.position.set(center.x, center.y, center.z);
     mesh.scaling.set(radius, radius, 1);
-    paint(material, ink, kind === 'disc');
+    if (patterned) shine(material, ink);
+    else paint(material, ink, kind === 'disc');
+  }
+
+  function sprite({ center, width, height, rotation, ink }: SpriteDraw) {
+    const { mesh, material } = sprites().take();
+    mesh.position.set(center.x, center.y, center.z);
+    mesh.scaling.set(width, height, 1);
+    mesh.rotation.z = rotation;
+    shine(material, ink);
+  }
+
+  function beam({ from, to, width, ink }: BeamDraw) {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const dz = to.z - from.z;
+    const length = Math.hypot(dx, dy, dz);
+    if (length < 0.001) return;
+    const { mesh, material } = beams().take();
+    mesh.position.set((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
+    mesh.scaling.set(width, length, width);
+    // Tip the cylinder's axis from straight up toward where the beam points.
+    mesh.rotation.set(Math.acos(dy / length), Math.atan2(dx, dz), 0);
+    paint(material, ink);
+    material.disableDepthWrite = true;
   }
 
   function sector({ center, yaw, halfAngle, radius, ink }: SectorDraw) {
@@ -303,13 +467,30 @@ export function createDrawPools(scene: Scene, shadows: SunShadows | undefined) {
     paint(item.material, ink);
   }
 
-  function shape({ shape: kind, center, size, yaw, ink }: ShapeDraw) {
-    const { mesh, material } = shapes[kind].take();
-    mesh.position.set(center.x, center.y, center.z);
-    mesh.rotation.y = yaw;
-    mesh.scaling.set(size.x, size.y, size.z);
-    material.diffuseColor = Color3.FromHexString(ink.color);
-    material.alpha = ink.opacity;
+  function shape({ shape: kind, center, size, yaw, pitch, roll, surface, ink }: ShapeDraw) {
+    const place = (mesh: Mesh) => {
+      mesh.position.set(center.x, center.y, center.z);
+      mesh.rotation.set(pitch ?? 0, yaw, roll ?? 0);
+      mesh.scaling.set(size.x, size.y, size.z);
+    };
+    if (surface === 'shell') {
+      const { mesh, material, fresnel } = shells[kind].take();
+      place(mesh);
+      paint(material, ink);
+      material.alpha = ink.opacity * 0.05;
+      material.disableDepthWrite = true;
+      fresnel.leftColor.set(ink.opacity, ink.opacity, ink.opacity);
+    } else if (surface === 'flat') {
+      const { mesh, material } = flatShapes[kind].take();
+      place(mesh);
+      paint(material, ink);
+      material.disableDepthWrite = true;
+    } else {
+      const { mesh, material } = shapes[kind].take();
+      place(mesh);
+      material.diffuseColor = Color3.FromHexString(ink.color);
+      material.alpha = ink.opacity;
+    }
   }
 
   function bar(draw: BarDraw) {
@@ -329,6 +510,8 @@ export function createDrawPools(scene: Scene, shadows: SunShadows | undefined) {
       } else if (item.kind === 'sector') sector(item);
       else if (item.kind === 'polyline') polyline(item);
       else if (item.kind === 'shape') shape(item);
+      else if (item.kind === 'sprite') sprite(item);
+      else if (item.kind === 'beam') beam(item);
       else bar(item);
     },
     /** Hide what this frame did not draw. */

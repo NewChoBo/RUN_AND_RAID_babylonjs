@@ -135,6 +135,7 @@ test('recorded frames compare without live objects and at a stable precision', (
   // One draw of every kind the contract has.
   assert.deepEqual([...new Set(frame.draws.map((draw) => draw.kind))].sort(), [
     'bar',
+    'beam',
     'blob',
     'custom',
     'disc',
@@ -142,6 +143,7 @@ test('recorded frames compare without live objects and at a stable precision', (
     'ring',
     'sector',
     'shape',
+    'sprite',
   ]);
 });
 

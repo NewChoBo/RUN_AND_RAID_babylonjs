@@ -1,5 +1,13 @@
 import { ENGINE_CONTRACT_VERSION, type Capabilities } from '../contract/driver.ts';
-import type { BarDraw, Draw, Frame, Ink, NodeFrame, Shape } from '../contract/frame.ts';
+import type {
+  BarDraw,
+  Draw,
+  Frame,
+  Ink,
+  NodeFrame,
+  Shape,
+  ShapeSurface,
+} from '../contract/frame.ts';
 import type { JsonValue } from '../contract/json.ts';
 import type { GraphicsLevel, GraphicsStrength, RenderOptions } from '../contract/options.ts';
 import type { AssetReport, ModelReport } from '../contract/report.ts';
@@ -70,6 +78,8 @@ export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<
     sectors: [] as Wire<'Sector'>[],
     polylines: [] as Wire<'Polyline'>[],
     shapes: [] as Wire<'Shape'>[],
+    sprites: [] as Wire<'Sprite'>[],
+    beams: [] as Wire<'Beam'>[],
     bars: [] as Wire<'Bar'>[],
     blobs: [] as Wire<'Blob'>[],
     customs: [] as Wire<'Custom'>[],
@@ -108,8 +118,21 @@ export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<
           center: draw.center,
           size: draw.size,
           yaw: draw.yaw,
+          pitch: draw.pitch ?? 0,
+          roll: draw.roll ?? 0,
+          surface: draw.surface ?? 'lit',
           ink: inkOut(draw.ink),
         });
+      else if (draw.kind === 'sprite')
+        wire.sprites.push({
+          center: draw.center,
+          width: draw.width,
+          height: draw.height,
+          rotation: draw.rotation,
+          ink: inkOut(draw.ink),
+        });
+      else if (draw.kind === 'beam')
+        wire.beams.push({ from: draw.from, to: draw.to, width: draw.width, ink: inkOut(draw.ink) });
       else if (draw.kind === 'bar')
         wire.bars.push({
           anchor: draw.anchor,
@@ -161,12 +184,21 @@ export function decodeFrame(wire: Wire<'Frame'>): Frame {
         ...line,
         ink: inkIn(ink),
       })),
-      ...wire.shapes.map(({ ink, shape, ...rest }): Draw => ({
+      ...wire.shapes.map(({ ink, shape, pitch, roll, surface, ...rest }): Draw => ({
         kind: 'shape',
         shape: shape as Shape,
         ...rest,
+        ...(pitch && { pitch }),
+        ...(roll && { roll }),
+        ...(surface !== 'lit' && { surface: surface as ShapeSurface }),
         ink: inkIn(ink),
       })),
+      ...wire.sprites.map(({ ink, ...sprite }): Draw => ({
+        kind: 'sprite',
+        ...sprite,
+        ink: inkIn(ink),
+      })),
+      ...wire.beams.map(({ ink, ...beam }): Draw => ({ kind: 'beam', ...beam, ink: inkIn(ink) })),
       ...wire.bars.map(barIn),
       ...wire.blobs.map(({ ink, ...blob }): Draw => ({ kind: 'blob', ...blob, ink: inkIn(ink) })),
       ...wire.customs.map(({ key, parameters }): Draw => ({

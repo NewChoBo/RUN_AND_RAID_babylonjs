@@ -7,7 +7,10 @@ import {
   type Scene,
 } from '@babylonjs/core';
 import type { LightPattern, LightStyle } from '#engine-interface/fx.ts';
-import { createLightMaskPixels, lightRoughnessLevel } from '#presentation/combat/light-mask.ts';
+import {
+  createLightMaskPixels,
+  lightRoughnessLevel,
+} from '#engine-interface/runtime/light-mask.ts';
 
 const sceneLights = new WeakMap<
   Scene,

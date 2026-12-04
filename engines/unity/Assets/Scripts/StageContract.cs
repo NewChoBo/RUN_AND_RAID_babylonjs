@@ -10,7 +10,7 @@ namespace RunAndRaid.UnityHost
     /// </summary>
     public static class StageContract
     {
-        public const string Version = "0.1";
+        public const string Version = "0.2";
 
         [Serializable]
         public struct Vec3
@@ -96,7 +96,24 @@ namespace RunAndRaid.UnityHost
         {
             public string shape;
             public Vec3 center, size;
-            public float yaw;
+            public float yaw, pitch, roll;
+            public string surface;
+            public Ink ink;
+        }
+
+        [Serializable]
+        public struct Sprite
+        {
+            public Vec3 center;
+            public float width, height, rotation;
+            public Ink ink;
+        }
+
+        [Serializable]
+        public struct Beam
+        {
+            public Vec3 from, to;
+            public float width;
             public Ink ink;
         }
 
@@ -135,6 +152,8 @@ namespace RunAndRaid.UnityHost
             public Sector[] sectors;
             public Polyline[] polylines;
             public Shape[] shapes;
+            public Sprite[] sprites;
+            public Beam[] beams;
             public Bar[] bars;
             public Blob[] blobs;
             public Custom[] customs;
@@ -166,7 +185,7 @@ namespace RunAndRaid.UnityHost
         }
 
         [Serializable]
-        public struct Beam
+        public struct DirectedLight
         {
             public float[] direction, color;
         }
@@ -188,7 +207,7 @@ namespace RunAndRaid.UnityHost
         public struct Lighting
         {
             public Fill fill;
-            public Beam sun, rim;
+            public DirectedLight sun, rim;
             public Vignette vignette;
             public Bloom bloom;
             public LightLevelSet levels;

@@ -5,7 +5,7 @@ import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch, RAID_HZ } from '../../src/game/raid/raid-match.ts';
 import { createRaidHitEffects } from '../../src/platform/browser/babylon/effects/hit-effects.ts';
 import { createFlameMaterial } from '../../src/platform/browser/babylon/effects/ignition.ts';
-import { createLightMaskPixels } from '#presentation/combat/light-mask.ts';
+import { createLightMaskPixels } from '#engine-interface/runtime/light-mask.ts';
 import { sampleBurstLight } from '#presentation/combat/burst-light.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';

@@ -1,48 +1,46 @@
-﻿import assert from 'node:assert/strict';
+import assert from 'node:assert/strict';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import test from 'node:test';
-import { PerspectiveCamera, Scene, Vector3 } from 'three';
+import { Scene, Vector3 } from 'three';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { combatLeapHeight } from '#game/combat/combatant-height.ts';
 import { hammerTuning } from '#game/heroes/hammer/tuning.ts';
 import { scatter } from '#game/heroes/longshot/tuning.ts';
 import { createAimGuide } from '../../src/platform/browser/three/combat/aim-guide.ts';
-import { createCombatEffects } from '../../src/platform/browser/three/combat/effects.ts';
+import { combatEffectDraws } from '#presentation/combat/combat-effect-draws.ts';
 import { aimFlight, aimGuideStyle } from '#presentation/combat/aim-guide.ts';
 
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
 
-test('Three draws the hammer slam footprint on the combat contact tick', () => {
+test('the hammer slam footprint is drawn on the combat contact tick', () => {
   const practice = new HeroPractice('hammer');
-  const scene = new Scene();
-  const camera = new PerspectiveCamera();
-  camera.position.set(0, 11, -8);
-  camera.lookAt(0, 0, 0);
-  const controller = new AbortController();
-  const draw = createCombatEffects(scene, controller.signal);
-  const frame = () =>
-    draw(practice.combatView, 0, [practice.position], () => practice.height, camera, false);
   const circles = () =>
-    scene.children.filter((mesh) => mesh.visible && mesh.geometry.type === 'RingGeometry');
+    combatEffectDraws({
+      view: practice.combatView,
+      subtick: 0,
+      positions: [practice.position],
+      height: () => practice.height,
+      camera: { eye: { x: 0, y: 11, z: -8 }, look: { x: 0, y: 0, z: 0 } },
+      reducedMotion: false,
+    })
+      .filter(({ kind }) => kind === 'ring')
+      .map(({ radius, thickness }) => radius + thickness / 2);
+  const reach = hammerTuning.q.radiusMetres;
   practice.step({ ...idle, skill: 'q' });
   const release = practice.action.releaseTick;
   while (practice.tick < release) {
-    frame();
     assert.equal(circles().length, 0);
     practice.step(idle);
   }
-  frame();
   // The shared ground pulse starts on the contact tick and spreads out to the hit radius.
   assert.ok(circles().length > 0);
-  assert.ok(circles().every((mesh) => mesh.scale.x < hammerTuning.q.radiusMetres));
+  assert.ok(circles().every((outer) => outer < reach));
   assert.ok(
     practice.match.healthChanges.some(({ target, tick }) => target === 1 && tick === release),
   );
   while (practice.tick < release + hammerFx.skills.q.groundPulse.expandTicks) practice.step(idle);
-  frame();
-  assert.ok(circles().some((mesh) => mesh.scale.x === hammerTuning.q.radiusMetres));
-  assert.ok(circles().every((mesh) => mesh.scale.x <= hammerTuning.q.radiusMetres));
-  controller.abort();
+  assert.ok(circles().some((outer) => Math.abs(outer - reach) < 1e-9));
+  assert.ok(circles().every((outer) => outer <= reach + 1e-9));
 });
 
 test('the shared aim guide keeps Longshot projectile spread and Hammer landing radius', () => {

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NullEngine, Scene } from '@babylonjs/core';
-import { PerspectiveCamera, Scene as ThreeScene } from 'three';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { raidGroundPointAfter } from '#game/raid/movement/runner-motion.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
@@ -14,8 +13,7 @@ import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { rollingShot } from '#game/heroes/longshot/tuning.ts';
 import { attackTiming } from '#content/combat/attack-timing.ts';
 import { createCombatEffects } from '../../src/platform/browser/babylon/effects/combat-effects.ts';
-import { createCombatEffects as createThreeEffects } from '../../src/platform/browser/three/combat/effects.ts';
-import { threeX } from '../../src/platform/browser/three/game-coordinates.ts';
+import { combatEffectDraws } from '#presentation/combat/combat-effect-draws.ts';
 
 function lineup(hero) {
   const match = new RaidMatch([hero, 'theresa', 'flare', 'jade']);
@@ -252,21 +250,12 @@ test('Flare W damages the inner target but misses an opponent outside the 6 m fi
   );
 });
 
-test('Babylon and Three draw the same hammer ground pulse layers', (t) => {
+test('Babylon and the shared draw list show the same hammer ground pulse layers', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const babylon = createCombatEffects(scene, raidEffectSpace);
-  const threeScene = new ThreeScene();
-  const controller = new AbortController();
-  t.after(() => controller.abort());
-  const three = createThreeEffects(
-    threeScene,
-    controller.signal,
-    raidEffectSpace.homing,
-    raidGroundPointAfter,
-  );
-  const camera = new PerspectiveCamera();
+  let draws = [];
   const { match, caster } = lineup('hammer');
   assert.ok(match.cast(0, 0));
   const cue = match.actions.at(-1);
@@ -274,14 +263,16 @@ test('Babylon and Three draw the same hammer ground pulse layers', (t) => {
   const origin = cue.impactOrigin;
   const drawBoth = () => {
     babylon(match, 0);
-    three(
-      match,
-      0,
-      match.runners.map((r) => ({ x: r.x, z: r.z })),
-      () => 0,
-      camera,
-      false,
-    );
+    draws = combatEffectDraws({
+      view: match,
+      subtick: 0,
+      positions: match.runners.map((r) => ({ x: r.x, z: r.z })),
+      height: () => 0,
+      camera: { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } },
+      reducedMotion: false,
+      homing: raidEffectSpace.homing,
+      groundPointAfter: raidGroundPointAfter,
+    });
   };
   drawBoth();
   const flash = scene.meshes.find((m) => m.name === 'ground pulse flash' && m.isEnabled());
@@ -292,29 +283,26 @@ test('Babylon and Three draw the same hammer ground pulse layers', (t) => {
     '#5E9FF2',
     '#F3F9FF',
   ]);
-  const threeRings = threeScene.children.filter(
-    (m) => m.visible && m.geometry?.type === 'RingGeometry' && m.material.color,
-  );
-  assert.deepEqual(threeRings.map((m) => '#' + m.material.color.getHexString()).sort(), [
+  const drawnRings = draws.filter(({ kind }) => kind === 'ring');
+  assert.deepEqual(drawnRings.map(({ ink }) => ink.color.toLowerCase()).sort(), [
     '#5e9ff2',
     '#f3f9ff',
   ]);
-  assert.ok(threeRings.every((m) => Math.abs(m.position.x - threeX(origin.x)) < 1e-6));
-  // After the delay both renderers show cracks on the road patch the hammer hit.
+  assert.ok(drawnRings.every(({ center }) => Math.abs(center.x - origin.x) < 1e-6));
+  // After the delay both show cracks on the road patch the hammer hit.
   while (match.tick < cue.tick + attackTiming.hammer.slamContact + 6) match.step();
   drawBoth();
   const cracks = scene.getMeshByName('ground pulse cracks');
   assert.ok(cracks.isEnabled());
   const road = raidGroundPointAfter(origin, 6);
   assert.ok(Math.abs(cracks.position.z - road.z) < 1e-6);
-  const threeCracks = threeScene.children.find(
-    (m) =>
-      m.visible &&
-      m.geometry?.getAttribute?.('position')?.count > 100 &&
-      !m.geometry.type?.includes('Ring'),
-  );
-  assert.ok(threeCracks);
-  assert.ok(Math.abs(threeCracks.position.z - road.z) < 1e-6);
+  // The cracks are lines that start beside that patch's centre and run out to the crack radius.
+  const fromCentre = draws
+    .filter(({ kind }) => kind === 'polyline')
+    .flatMap(({ points }) => points.map(({ x, z }) => Math.hypot(x - road.x, z - road.z)));
+  assert.ok(fromCentre.length > 0);
+  assert.ok(Math.min(...fromCentre) < 0.03 * Math.max(...fromCentre));
+  assert.ok(Math.max(...fromCentre) < cracks.scaling.x);
   void caster;
 });
 

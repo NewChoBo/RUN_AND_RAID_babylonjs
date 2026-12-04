@@ -5,7 +5,7 @@ import type { AssetReport } from './report.ts';
 import type { StageSpec } from './stage.ts';
 
 /** The contract version. It stays below 1 until the raid has moved onto it. */
-export const ENGINE_CONTRACT_VERSION = '0.1';
+export const ENGINE_CONTRACT_VERSION = '0.2';
 
 export interface Capabilities {
   /** `CustomDraw.key` values this driver draws itself. */

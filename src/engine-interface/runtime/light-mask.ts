@@ -1,4 +1,4 @@
-import type { LightPattern } from '#engine-interface/fx.ts';
+import type { LightPattern } from '../fx.ts';
 
 export function lightRoughnessLevel(roughness: number) {
   return Number.isFinite(roughness) ? Math.round(4 * Math.max(0, Math.min(1, roughness))) / 4 : 0;

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NullEngine, Scene } from '@babylonjs/core';
-import { PerspectiveCamera, Scene as ThreeScene } from 'three';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { raidGroundPointAfter } from '#game/raid/movement/runner-motion.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
@@ -14,8 +13,7 @@ import { sampleHammerImpact } from '#presentation/combat/burst-light.ts';
 import { flareFx } from '#content/combat/hero-fx/flare.ts';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import { createCombatEffects } from '../../src/platform/browser/babylon/effects/combat-effects.ts';
-import { createCombatEffects as createThreeEffects } from '../../src/platform/browser/three/combat/effects.ts';
-import { threeX } from '../../src/platform/browser/three/game-coordinates.ts';
+import { combatEffectDraws } from '#presentation/combat/combat-effect-draws.ts';
 
 function lineup(hero) {
   const match = new RaidMatch([hero, 'theresa', 'flare', 'jade']);
@@ -42,37 +40,32 @@ function runHits(match, until, pin) {
 
 function renderers(t) {
   const engine = new NullEngine();
-  const controller = new AbortController();
-  t.after(() => {
-    engine.dispose();
-    controller.abort();
-  });
+  t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const babylon = createCombatEffects(scene, raidEffectSpace);
-  const threeScene = new ThreeScene();
-  const three = createThreeEffects(
-    threeScene,
-    controller.signal,
-    raidEffectSpace.homing,
-    raidGroundPointAfter,
-  );
-  const camera = new PerspectiveCamera();
+  let draws = [];
   return {
     scene,
-    threeScene,
+    /** Draw the match in Babylon and as the draw list every other driver shows. */
     draw(match) {
       babylon(match, 0);
-      three(
-        match,
-        0,
-        match.runners.map((r) => ({ x: r.x, z: r.z })),
-        () => 0,
-        camera,
-        false,
-      );
+      draws = combatEffectDraws({
+        view: match,
+        subtick: 0,
+        positions: match.runners.map((r) => ({ x: r.x, z: r.z })),
+        height: () => 0,
+        camera: { eye: { x: 0, y: 10, z: -10 }, look: { x: 0, y: 0, z: 0 } },
+        reducedMotion: false,
+        homing: raidEffectSpace.homing,
+        groundPointAfter: raidGroundPointAfter,
+      });
     },
-    threeRings: () =>
-      threeScene.children.filter((m) => m.visible && m.geometry?.type === 'RingGeometry'),
+    draws: () => draws,
+    /** The drawn rings with the radius of their outer edge. */
+    rings: () =>
+      draws
+        .filter(({ kind }) => kind === 'ring')
+        .map((ring) => ({ ...ring, outer: ring.radius + ring.thickness / 2 })),
   };
 }
 
@@ -116,7 +109,7 @@ test('Flare R hits the 10 m circle on its damage tick and lights that edge only 
   assert.equal(new Set(still).size, 1);
 });
 
-test('Babylon and Three draw the same Flare R rim and curtain on the same road patch', (t) => {
+test('Babylon and the shared draw list show the same Flare R rim and curtain on the same road patch', (t) => {
   const view = renderers(t);
   const { match } = lineup('flare');
   assert.ok(match.cast(0, 3, { x: 0, z: 0 }));
@@ -129,21 +122,19 @@ test('Babylon and Three draw the same Flare R rim and curtain on the same road p
   assert.ok(rim.isEnabled());
   assert.equal(rim.scaling.x, 10);
   assert.ok(Math.abs(rim.position.z - centre.z) < 1e-9);
-  const threeRim = view
-    .threeRings()
-    .find(
-      (m) => '#' + m.material.color.getHexString() === flareFx.skills.r.firePillar.warning.color,
-    );
-  assert.equal(threeRim.scale.x, 10);
-  assert.ok(Math.abs(threeRim.position.z - centre.z) < 1e-9);
-  assert.equal(threeRim.material.opacity, rim.visibility);
+  const drawnRim = view
+    .rings()
+    .find(({ ink }) => ink.color === flareFx.skills.r.firePillar.warning.color);
+  assert.ok(Math.abs(drawnRim.outer - 10) < 1e-9);
+  assert.ok(Math.abs(drawnRim.center.z - centre.z) < 1e-9);
+  assert.equal(drawnRim.ink.opacity, rim.visibility);
   const curtain = view.scene.meshes.filter(
     (m) => m.name === 'fire pillar curtain' && m.isEnabled(),
   );
   assert.equal(curtain.length, flareFx.skills.r.firePillar.curtain.count);
 });
 
-test('Hammer R splashes 6 m around the struck target and both renderers ring that circle', (t) => {
+test('Hammer R splashes 6 m around the struck target and every renderer rings that circle', (t) => {
   for (const [distance, hit] of [
     [5.9, true],
     [6, true],
@@ -179,15 +170,17 @@ test('Hammer R splashes 6 m around the struck target and both renderers ring tha
   assert.ok(Math.abs(outer.scaling.x - sample.radius) < 1e-9);
   assert.ok(sample.radius <= 6);
   const ringColor = hammerFx.skills.r.hammerImpact.ringColor;
-  const threeRadii = view
-    .threeRings()
-    .filter((m) => '#' + m.material.color.getHexString() === ringColor)
-    .map((m) => m.scale.x)
+  const drawnRadii = view
+    .rings()
+    .filter(({ ink }) => ink.color === ringColor)
+    .map(({ outer }) => outer)
     .sort((a, b) => a - b);
-  assert.deepEqual(threeRadii, [sample.innerRadius, sample.radius]);
+  assert.equal(drawnRadii.length, 2);
+  assert.ok(Math.abs(drawnRadii[0] - sample.innerRadius) < 1e-9);
+  assert.ok(Math.abs(drawnRadii[1] - sample.radius) < 1e-9);
 });
 
-test('Longshot W rings each damage pulse at 6 m and both renderers share the rain layout', (t) => {
+test('Longshot W rings each damage pulse at 6 m and every renderer shares the rain layout', (t) => {
   for (const [distance, hit] of [
     [5.9, true],
     [6, true],
@@ -228,19 +221,17 @@ test('Longshot W rings each damage pulse at 6 m and both renderers share the rai
   assert.ok(babylonWave.isEnabled());
   assert.ok(Math.abs(babylonWave.scaling.x - wave.radius) < 1e-9);
   assert.ok(Math.abs(babylonWave.position.z - centre.z) < 1e-9);
-  const threeWave = view.threeRings().find((m) => Math.abs(m.scale.x - wave.radius) < 1e-9);
-  assert.ok(threeWave);
-  assert.ok(Math.abs(threeWave.position.x - threeX(centre.x)) < 1e-9);
-  assert.ok(Math.abs(threeWave.position.z - centre.z) < 1e-9);
+  const drawnWave = view.rings().find(({ outer }) => Math.abs(outer - wave.radius) < 1e-9);
+  assert.ok(drawnWave);
+  assert.ok(Math.abs(drawnWave.center.x - centre.x) < 1e-9);
+  assert.ok(Math.abs(drawnWave.center.z - centre.z) < 1e-9);
   const drops = sampleArrowRain(6, frame.age, cue.fieldTicks, cue.id, false, 30);
   const babylonArrows = view.scene.meshes.filter(
     (m) => m.name === 'falling arrow' && m.isEnabled(),
   );
-  const threeArrows = view.threeScene.children.filter(
-    (m) => m.visible && m.geometry?.type === 'ConeGeometry',
-  );
+  const drawnArrows = view.draws().filter(({ shape }) => shape === 'cone');
   assert.equal(babylonArrows.length, drops.length);
-  assert.equal(threeArrows.length, drops.length);
+  assert.equal(drawnArrows.length, drops.length);
   for (const drop of drops) assert.ok(Math.hypot(drop.end.x, drop.end.z) <= 6);
 });
 

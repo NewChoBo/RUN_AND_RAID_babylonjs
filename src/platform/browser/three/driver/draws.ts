@@ -5,8 +5,10 @@ import {
   BufferGeometry,
   CanvasTexture,
   CircleGeometry,
+  Color,
   ConeGeometry,
   CylinderGeometry,
+  DataTexture,
   DoubleSide,
   Line,
   LineBasicMaterial,
@@ -15,17 +17,21 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   NormalBlending,
+  OctahedronGeometry,
   PlaneGeometry,
+  ShaderMaterial,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
+  Vector3,
   type Material,
   type Object3D,
   type Scene,
 } from 'three';
 import type {
   BarDraw,
+  BeamDraw,
   BlobDraw,
   CustomDraw,
   DiscDraw,
@@ -36,8 +42,14 @@ import type {
   SectorDraw,
   Shape,
   ShapeDraw,
+  SpriteDraw,
 } from '#engine-interface/contract/frame.ts';
+import type { LightPattern } from '#engine-interface/fx.ts';
 import { barPainter } from '#engine-interface/runtime/bar-painter.ts';
+import {
+  createLightMaskPixels,
+  lightRoughnessLevel,
+} from '#engine-interface/runtime/light-mask.ts';
 import { threeX, threeYaw } from '../game-coordinates.ts';
 
 const ringSegments = 64;
@@ -87,9 +99,23 @@ function positions(holder: { geometry: BufferGeometry }, vertices: number) {
   return attribute;
 }
 
+const shellVertex = `varying vec3 vNormal; varying vec3 vView;
+void main() {
+  vec4 view = modelViewMatrix * vec4(position, 1.0);
+  vNormal = normalize(normalMatrix * normal);
+  vView = normalize(-view.xyz);
+  gl_Position = projectionMatrix * view;
+}`;
+const shellFragment = `uniform vec3 color; uniform float opacity; varying vec3 vNormal; varying vec3 vView;
+void main() {
+  float rim = pow(1.0 - abs(dot(normalize(vNormal), normalize(vView))), 2.0);
+  gl_FragColor = vec4(color, opacity * (0.05 + rim));
+}`;
+
 /**
- * Pools for every drawing primitive of the contract. Ground marks are unlit and never write
- * depth; shapes are lit like the rest of the scene. `pattern` and `roughness` are not drawn.
+ * Pools for every drawing primitive of the contract. Ground marks, sprites and beams are unlit
+ * and never write depth; shapes are lit like the rest of the scene unless their surface says
+ * otherwise.
  */
 export function createDrawPools(scene: Scene, document: Document, signal: AbortSignal) {
   const owned = new Set<{ dispose(): void }>();
@@ -126,6 +152,27 @@ export function createDrawPools(scene: Scene, document: Document, signal: AbortS
   const hairlines = pool(scene, () => ({ object: new LineLoop(circle, lineMaterial()) }));
   const discGeometry = own(new CircleGeometry(1, 48).rotateX(-Math.PI / 2));
   const discs = pool(scene, () => ({ object: new Mesh(discGeometry, flat()) }));
+  const masks = new Map<string, DataTexture>();
+  function mask(pattern: LightPattern, roughness = 0) {
+    const key = pattern + '/' + lightRoughnessLevel(roughness);
+    let made = masks.get(key);
+    if (!made) {
+      const { size, pixels } = createLightMaskPixels(pattern, roughness);
+      made = own(new DataTexture(pixels, size, size));
+      made.needsUpdate = true;
+      masks.set(key, made);
+    }
+    return made;
+  }
+  // A patterned disc is the square around its radius, shaped by the light mask.
+  const squareGeometry = own(new PlaneGeometry(2, 2).rotateX(-Math.PI / 2));
+  const lights = pool(scene, () => ({ object: new Mesh(squareGeometry, flat()) }));
+  const spriteMaterial = () => own(new SpriteMaterial({ transparent: true, depthWrite: false }));
+  const sprites = pool(scene, () => ({ object: new Sprite(spriteMaterial()) }));
+  const lightSprites = pool(scene, () => ({ object: new Sprite(spriteMaterial()) }));
+  const glow = () => own(new MeshBasicMaterial({ transparent: true, depthWrite: false }));
+  const beamGeometry = own(new CylinderGeometry(0.5, 0.5, 1, 6));
+  const beams = pool(scene, () => ({ object: new Mesh(beamGeometry, glow()) }));
   const sectors = pool(scene, () => {
     const geometry = own(new BufferGeometry());
     geometry.setAttribute(
@@ -163,18 +210,33 @@ export function createDrawPools(scene: Scene, document: Document, signal: AbortS
         .translate(0, -0.25, 0)
         .scale(1, 2, 1),
     ),
+    octahedron: own(new OctahedronGeometry(0.5)),
   };
-  const shapePool = (shape: Shape) =>
-    pool(scene, () => ({
-      object: new Mesh(shapeGeometries[shape], own(new MeshLambertMaterial({ side: DoubleSide }))),
-    }));
-  const shapes: Record<Shape, ReturnType<typeof shapePool>> = {
-    box: shapePool('box'),
-    sphere: shapePool('sphere'),
-    cylinder: shapePool('cylinder'),
-    cone: shapePool('cone'),
-    dome: shapePool('dome'),
-  };
+  const shapeNames = Object.keys(shapeGeometries) as Shape[];
+  const perShape = <T extends Pooled>(make: (shape: Shape) => T) =>
+    Object.fromEntries(
+      shapeNames.map((shape) => [shape, pool(scene, () => make(shape))]),
+    ) as Record<Shape, ReturnType<typeof pool<T>>>;
+  const shapes = perShape((shape) => ({
+    object: new Mesh(shapeGeometries[shape], own(new MeshLambertMaterial({ side: DoubleSide }))),
+  }));
+  const flatShapes = perShape((shape) => ({
+    object: new Mesh(shapeGeometries[shape], glow()),
+  }));
+  const shells = perShape((shape) => ({
+    object: new Mesh(
+      shapeGeometries[shape],
+      own(
+        new ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          uniforms: { color: { value: new Color() }, opacity: { value: 0 } },
+          vertexShader: shellVertex,
+          fragmentShader: shellFragment,
+        }),
+      ),
+    ),
+  }));
   const bars = pool(scene, () => {
     const canvas = document.createElement('canvas');
     canvas.width = 256;
@@ -241,9 +303,36 @@ export function createDrawPools(scene: Scene, document: Document, signal: AbortS
   }
 
   function disc({ center, radius, ink }: DiscDraw | BlobDraw, from: typeof discs | typeof blobs) {
-    const { object } = from.take();
+    const { object } = (from === discs && ink.pattern ? lights : from).take();
     object.position.set(threeX(center.x), center.y, center.z);
     object.scale.setScalar(radius);
+    if (from === discs && ink.pattern) object.material.map = mask(ink.pattern, ink.roughness);
+    paint(object.material, ink);
+  }
+
+  function sprite({ center, width, height, rotation, ink }: SpriteDraw) {
+    const { object } = (ink.pattern ? lightSprites : sprites).take();
+    if (ink.pattern) object.material.map = mask(ink.pattern, ink.roughness);
+    object.material.rotation = rotation;
+    object.position.set(threeX(center.x), center.y, center.z);
+    object.scale.set(width, height, 1);
+    paint(object.material, ink);
+  }
+
+  const up = new Vector3(0, 1, 0);
+  const along = new Vector3();
+  function beam({ from, to, width, ink }: BeamDraw) {
+    along.set(threeX(to.x) - threeX(from.x), to.y - from.y, to.z - from.z);
+    const length = along.length();
+    if (length < 0.001) return;
+    const { object } = beams.take();
+    object.position.set(
+      (threeX(from.x) + threeX(to.x)) / 2,
+      (from.y + to.y) / 2,
+      (from.z + to.z) / 2,
+    );
+    object.scale.set(width, length, width);
+    object.quaternion.setFromUnitVectors(up, along.multiplyScalar(1 / length));
     paint(object.material, ink);
   }
 
@@ -306,14 +395,25 @@ export function createDrawPools(scene: Scene, document: Document, signal: AbortS
     paint(object.material, ink);
   }
 
-  function shape({ shape: kind, center, size, yaw, ink }: ShapeDraw) {
-    const { object } = shapes[kind].take();
+  function shape({ shape: kind, center, size, yaw, pitch, roll, surface, ink }: ShapeDraw) {
+    const from = surface === 'shell' ? shells : surface === 'flat' ? flatShapes : shapes;
+    const { object } = from[kind].take();
     object.position.set(threeX(center.x), center.y, center.z);
-    object.rotation.y = threeYaw(yaw);
+    // Mirroring X turns yaw and roll the other way and leaves pitch as it is.
+    object.rotation.set(pitch ?? 0, threeYaw(yaw), -(roll ?? 0), 'YXZ');
     object.scale.set(size.x, size.y, size.z);
-    paint(object.material, ink);
-    object.material.transparent = ink.opacity < 1;
-    object.material.depthWrite = ink.opacity >= 1;
+    const { material } = object;
+    if (material instanceof ShaderMaterial) {
+      material.uniforms.color!.value.set(ink.color);
+      material.uniforms.opacity!.value = ink.opacity;
+      material.blending = ink.blend === 'add' ? AdditiveBlending : NormalBlending;
+      return;
+    }
+    paint(material, ink);
+    if (material instanceof MeshLambertMaterial) {
+      material.transparent = ink.opacity < 1;
+      material.depthWrite = ink.opacity >= 1;
+    }
   }
 
   function bar(draw: BarDraw) {
@@ -331,13 +431,29 @@ export function createDrawPools(scene: Scene, document: Document, signal: AbortS
       else if (item.kind === 'sector') sector(item);
       else if (item.kind === 'polyline') polyline(item);
       else if (item.kind === 'shape') shape(item);
+      else if (item.kind === 'sprite') sprite(item);
+      else if (item.kind === 'beam') beam(item);
       else bar(item);
     },
     /** Hide what this frame did not draw. */
     finish() {
-      for (const used of [rings, hairlines, discs, sectors, lines, ribbons, bars, blobs])
+      for (const used of [
+        rings,
+        hairlines,
+        discs,
+        lights,
+        sprites,
+        lightSprites,
+        beams,
+        sectors,
+        lines,
+        ribbons,
+        bars,
+        blobs,
+      ])
         used.finish();
-      for (const used of Object.values(shapes)) used.finish();
+      for (const group of [shapes, flatShapes, shells])
+        for (const used of Object.values(group)) used.finish();
     },
   };
 }

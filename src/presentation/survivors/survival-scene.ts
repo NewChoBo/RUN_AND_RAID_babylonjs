@@ -20,6 +20,8 @@ import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
 import { heroLegMask } from '../actors/hero-rig.ts';
 import type { LayeredPose } from '../actors/layered-pose.ts';
 import { aimGuideDraws } from '../combat/aim-guide.ts';
+import { combatEffectDraws } from '../combat/combat-effect-draws.ts';
+import { createFxHomingSampler } from '../combat/effect-space.ts';
 import { healthBarLook } from '../combat/health-display.ts';
 import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
 import { survivalCameraLens } from './survival-camera.ts';
@@ -59,9 +61,9 @@ export interface SurvivalHeroModel {
 }
 
 /**
- * The key of the custom draw for combat effects that still read the match: attack and hit
- * effects, and in Babylon the hero's own motion mixer and attachments. Drivers without it show
- * a hit as a tint on the model.
+ * The key of the custom draw for an engine's own combat effects, drawn from the match itself:
+ * in Babylon the attack and hit effects, the hero's motion mixer and its attachments. Its
+ * fallback is the same combat as primitives every driver draws.
  */
 export const SURVIVAL_COMBAT_FX = 'survival.combat';
 
@@ -71,7 +73,6 @@ export interface SurvivalCombatLocal {
   readonly state: SurvivalFrame;
 }
 
-const hitTints = { hero: '#ff8c80', slime: '#ffa666' } as const;
 const shadowInk = { color: '#152016', opacity: 0.55 };
 const shadowRadius = 0.56;
 const tellColor = '#ffac4d';
@@ -254,7 +255,10 @@ export function createSurvivalScene(
 ) {
   const models = survivalModels(report);
   const frames = createSurvivalFrames(source, models);
-  const hitTint = !capabilities?.custom.includes(SURVIVAL_COMBAT_FX);
+  const ownEffects = capabilities?.custom.includes(SURVIVAL_COMBAT_FX) ?? false;
+  const homing = createFxHomingSampler((runner, fraction) =>
+    source.positionAfter(runner, fraction),
+  );
   // A frame is a full snapshot, so an actor that keeps its facing still sends it.
   const yaws: number[] = [];
 
@@ -275,7 +279,6 @@ export function createSurvivalScene(
           position,
           yaw: yaws[slot] ?? 0,
           ...(actor.pose && { pose: poseLayers(actor.pose) }),
-          ...(hitTint && actor.hit && { tint: hitTints[kind] }),
         });
       if (actor.shadow)
         draws.push({
@@ -303,7 +306,18 @@ export function createSurvivalScene(
       });
     if (state.aim) draws.push(...aimGuideDraws(state.aim));
     const local: SurvivalCombatLocal = { source, state };
-    draws.push({ kind: 'custom', key: SURVIVAL_COMBAT_FX, params: null, fallback: [], local });
+    const fallback = ownEffects
+      ? []
+      : combatEffectDraws({
+          view: source.combatView,
+          subtick: state.subtick,
+          positions: state.actors.map(({ position }) => position),
+          height: (slot) => (slot === source.playerSlot ? state.actors[slot]!.position.y : 0),
+          camera: state.camera,
+          reducedMotion: state.reducedMotion,
+          homing,
+        });
+    draws.push({ kind: 'custom', key: SURVIVAL_COMBAT_FX, params: null, fallback, local });
     return { frame: { camera: state.camera, nodes, draws }, state };
   };
 }
