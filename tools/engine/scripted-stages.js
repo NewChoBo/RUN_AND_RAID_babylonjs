@@ -114,8 +114,8 @@ async function openSurvival(renderer, canvas) {
   };
 }
 
-/** A raid course on the default two-against-two match. */
-async function openRaid(renderer, canvas) {
+/** A raid course on a two-against-two match. `heroes` replaces the default line-up. */
+async function openRaid(renderer, canvas, heroes) {
   const [{ raidEngine }, { RaidMatch }, { loadRaidHeroes, raidSkill }] = await Promise.all([
     import('/src/platform/browser/rendering/battle-renderer.ts'),
     import('/src/game/raid/raid-match.ts'),
@@ -129,7 +129,7 @@ async function openRaid(renderer, canvas) {
     () => {},
     new globalThis.AbortController().signal,
   );
-  const lineup = ['hammer', 'abyss', 'longshot', 'jade'];
+  const lineup = heroes ?? ['hammer', 'abyss', 'longshot', 'jade'];
   await loadRaidHeroes(lineup);
   await Promise.all(lineup.map((hero) => course.prepareRunner(hero)));
   const match = new RaidMatch(lineup, course.viewAspect);
@@ -229,4 +229,5 @@ const openers = { survival: openSurvival, raid: openRaid, conformance: openConfo
  * Open `renderer` on the scripted session of `mode`. Null when the renderer cannot show it here.
  * Survival and raid sessions advance with `step`; the conformance scene is drawn with `pose`.
  */
-export const openScripted = (mode, renderer, canvas) => openers[mode](renderer, canvas);
+export const openScripted = (mode, renderer, canvas, heroes) =>
+  openers[mode](renderer, canvas, heroes);
