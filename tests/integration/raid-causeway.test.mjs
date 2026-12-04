@@ -19,6 +19,7 @@ import { createSunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadow
 import {
   graphicsQuality,
   graphicsStrength,
+  observeGraphicsSettings,
   setGraphicsQuality,
   setGraphicsStrength,
 } from '../../src/platform/browser/device/battle-settings.ts';
@@ -61,7 +62,7 @@ test('short parapet posts stay on the paving and terrain casts shadows by graphi
   const scene = new Scene(engine);
   const sun = new DirectionalLight('sun', new Vector3(0.55, -0.9, 0.32), scene);
   const shadows = createSunShadows(sun, raidSunShadowProfile());
-  const causeway = createRaidCauseway(scene, shadows);
+  const causeway = createRaidCauseway(scene, observeGraphicsSettings, shadows);
   const { minimum, maximum } = causeway.ground.getBoundingInfo().boundingBox;
   assert.equal(maximum.x - minimum.x, 16);
   assert.equal(RAID_RUN_LIMIT_X.toFixed(2), '7.10');

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { DirectionalLight, NullEngine, Ray, Scene, Vector3 } from '@babylonjs/core';
+import { observeGraphicsSettings } from '../../src/platform/browser/device/battle-settings.ts';
 import { createRaidWagonVisual } from '../../src/platform/browser/babylon/raid/arena/raid-wagon-visual.ts';
 import { raidSunShadowProfile } from '../fixtures/raid-sun-shadow-profile.ts';
 import { createSunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
@@ -16,7 +17,7 @@ test('wagon breakup carries its final wheel orientation into settled debris and 
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const wagon = createRaidWagonVisual(scene);
+  const wagon = createRaidWagonVisual(scene, observeGraphicsSettings);
   const meshCount = scene.meshes.length;
   const anchor = scene.getTransformNodeByName('siege wagon');
   const bed = scene.getMeshByName('wagon bed');
@@ -89,7 +90,7 @@ test('the wagon, rider and wheels follow the tangent of the road path and freeze
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const wagon = createRaidWagonVisual(scene);
+  const wagon = createRaidWagonVisual(scene, observeGraphicsSettings);
   const heading = scene.getTransformNodeByName('wagon heading');
   const chassis = scene.getTransformNodeByName('wagon chassis');
   const suspension = scene.getTransformNodeByName('wagon suspension');
@@ -143,7 +144,7 @@ test('the supplied witch doctor fragments form a two-sided rig that releases wit
   const scene = new Scene(engine);
   const sun = new DirectionalLight('sun', new Vector3(0.55, -0.9, 0.32), scene);
   const shadows = createSunShadows(sun, raidSunShadowProfile());
-  const wagon = createRaidWagonVisual(scene, shadows);
+  const wagon = createRaidWagonVisual(scene, observeGraphicsSettings, shadows);
   shadows.setEnabled(true);
   const source = await readFile(
     new URL(

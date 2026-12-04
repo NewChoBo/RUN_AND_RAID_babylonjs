@@ -16,18 +16,25 @@ import { RAID_HZ, RAID_PARAPET, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts
 import { raidPavementJoints, raidRoadGridZ } from '#presentation/raid/raid-road-grid.ts';
 import { raidMaterial } from '../effects/raid-material.ts';
 import type { SunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
-import { graphicsStrengthScale, observeGraphicsSettings } from '../../../device/battle-settings.ts';
+import { graphicsStrengthScale } from '@run-and-raid/engine-core/contract/options.ts';
+import type { WatchBattleLook } from '@run-and-raid/engine-driver-babylon/battle-lighting.ts';
 
 // One repeat covers both banks. The rock profile meets its neighbour at either end.
 const spanLength = 72;
 const halfRoad = RAID_ROAD_WIDTH / 2;
 
-function addStoneRelief(material: StandardMaterial, diffuse: Texture, path: string, level: number) {
+function addStoneRelief(
+  material: StandardMaterial,
+  diffuse: Texture,
+  path: string,
+  level: number,
+  watchLook: WatchBattleLook,
+) {
   const scene = material.getScene();
   let normal: Texture | undefined;
   material.invertNormalMapX = !scene.useRightHandedSystem;
   material.invertNormalMapY = scene.useRightHandedSystem;
-  const stop = observeGraphicsSettings(({ quality, strength }) => {
+  const stop = watchLook(({ quality, strength }) => {
     if (quality === 'low' || strength === 'off') {
       material.bumpTexture = null;
       normal?.dispose();
@@ -217,11 +224,17 @@ function canyonBank(scene: Scene) {
   return bank;
 }
 
-function bridgeStonework(scene: Scene) {
+function bridgeStonework(scene: Scene, watchLook: WatchBattleLook) {
   const material = raidMaterial(scene, 'rust sandstone', '#bba18c');
   const stoneTexture = new Texture(arenaTexture('rock_pitted_mossy_diff_1k.webp'), scene);
   material.diffuseTexture = stoneTexture;
-  addStoneRelief(material, stoneTexture, arenaTexture('rock_pitted_mossy_nor_gl_512.webp'), 0.48);
+  addStoneRelief(
+    material,
+    stoneTexture,
+    arenaTexture('rock_pitted_mossy_nor_gl_512.webp'),
+    0.48,
+    watchLook,
+  );
   const box = VertexData.CreateBox({ size: 1 });
   const throughIndices = Array.from(box.indices!).filter(
     (index) => Math.abs(box.normals![index * 3 + 2]!) < 0.5,
@@ -417,7 +430,8 @@ function canyonFalls(scene: Scene) {
   return { falls, streaks };
 }
 
-export function createRaidCauseway(scene: Scene, shadows?: SunShadows) {
+/** `watchLook` reports the quality and strength the stage draws with. */
+export function createRaidCauseway(scene: Scene, watchLook: WatchBattleLook, shadows?: SunShadows) {
   const grid = RAID_ELECTRIC_GRID;
   const rows = 65;
   const length = rows * grid.depth;
@@ -432,7 +446,13 @@ export function createRaidCauseway(scene: Scene, shadows?: SunShadows) {
   paving.uScale = RAID_ROAD_WIDTH / textureRepeat;
   paving.vScale = length / textureRepeat;
   road.diffuseTexture = paving;
-  addStoneRelief(road, paving, arenaTexture('cobblestone_floor_001_nor_gl_512.webp'), 0.48);
+  addStoneRelief(
+    road,
+    paving,
+    arenaTexture('cobblestone_floor_001_nor_gl_512.webp'),
+    0.48,
+    watchLook,
+  );
   ground.material = road;
   ground.receiveShadows = true;
 
@@ -446,7 +466,7 @@ export function createRaidCauseway(scene: Scene, shadows?: SunShadows) {
   joints.color = Color3.FromHexString('#594a36');
   joints.alpha = 0.13;
   joints.isPickable = false;
-  const { rails, gate } = bridgeStonework(scene);
+  const { rails, gate } = bridgeStonework(scene, watchLook);
   const { falls, streaks } = canyonFalls(scene);
   const bank = canyonBank(scene);
   const pieces = [rails, bank, falls];
@@ -464,7 +484,7 @@ export function createRaidCauseway(scene: Scene, shadows?: SunShadows) {
   shadows?.setShadowMeshes(rails, [rails, ...rails.instances]);
   shadows?.setShadowMeshes(gate, [gate]);
   const cliffs = [bank, ...bank.instances];
-  const stopTerrainLook = observeGraphicsSettings(({ quality, strength }) => {
+  const stopTerrainLook = watchLook(({ quality, strength }) => {
     const postProcessing = strength !== 'off' && quality === 'high';
     const enhanced = strength === 'strong' && quality === 'high';
     const tint = Color3.FromHexString('#594a36');

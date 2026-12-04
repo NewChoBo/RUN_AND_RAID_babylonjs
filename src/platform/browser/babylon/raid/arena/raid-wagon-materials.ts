@@ -1,6 +1,6 @@
 import { arenaTexture } from '#content/raid/catalogs/texture-url.ts';
 import { BaseTexture, Color3, PBRMaterial, Texture, type Scene } from '@babylonjs/core';
-import { observeGraphicsQuality } from '../../../device/battle-settings.ts';
+import type { WatchBattleLook } from '@run-and-raid/engine-driver-babylon/battle-lighting.ts';
 
 function loadAlbedo(scene: Scene, surface: 'wood' | 'iron') {
   const path = arenaTexture(`wagon-weathered-${surface}`);
@@ -19,7 +19,7 @@ function loadDetail(scene: Scene, surface: 'wood' | 'iron') {
   return { normal, arm };
 }
 
-export function createRaidWagonMaterials(scene: Scene) {
+export function createRaidWagonMaterials(scene: Scene, watchLook: WatchBattleLook) {
   const albedo = { wood: loadAlbedo(scene, 'wood'), iron: loadAlbedo(scene, 'iron') };
   const parts: {
     part: PBRMaterial;
@@ -59,7 +59,7 @@ export function createRaidWagonMaterials(scene: Scene) {
   };
   let detail:
     { wood: ReturnType<typeof loadDetail>; iron: ReturnType<typeof loadDetail> } | undefined;
-  const stop = observeGraphicsQuality((quality) => {
+  const stop = watchLook(({ quality }) => {
     if (quality === 'high') {
       if (detail) return;
       const added = { wood: loadDetail(scene, 'wood'), iron: loadDetail(scene, 'iron') };

@@ -43,7 +43,7 @@ const sceneOf = (draws: readonly CustomDraw[]) => draws[0]?.local as RaidSceneLo
 
 /** The causeway scrolling under the formation and the canyon at its far end. */
 const arena: BabylonCustom = async ({ scene, shadows, watchLook }) => {
-  const { gate, update } = createRaidCauseway(scene, shadows);
+  const { gate, update } = createRaidCauseway(scene, watchLook, shadows);
   const horizon = createRaidHorizon(scene, gate);
   watchLook(({ quality }) => setRaidSurfaceQuality(scene, quality));
   // Every custom draw of the stage has made its materials by now.
@@ -57,8 +57,8 @@ const arena: BabylonCustom = async ({ scene, shadows, watchLook }) => {
   };
 };
 
-const wagon: BabylonCustom = ({ scene, shadows }) => {
-  const visual = createRaidWagonVisual(scene, shadows);
+const wagon: BabylonCustom = ({ scene, shadows, watchLook }) => {
+  const visual = createRaidWagonVisual(scene, watchLook, shadows);
   void visual.loadCommander().catch(() => {
     // Keep the temporary rig if the optional asset cannot be loaded.
   });

@@ -4,11 +4,17 @@ import type { sampleCombatDecoy } from '#presentation/combat/decoy.ts';
 import { createCombatHealthBar } from './combat-health-bar.ts';
 import { HERO_BODY_SCALE, HERO_RIG_SCALE } from './hero-appearance.ts';
 import { loadHeroModel } from './hero-model.ts';
+import type { WatchBattleLook } from '@run-and-raid/engine-driver-babylon/battle-lighting.ts';
 import type { HeroMaterial } from './hero-hand.ts';
 
 export type DecoyFrame = ReturnType<typeof sampleCombatDecoy>;
 
-export function createCombatDecoy(scene: Scene, hero: HeroId, paint?: HeroMaterial) {
+export function createCombatDecoy(
+  scene: Scene,
+  hero: HeroId,
+  watchLook: WatchBattleLook,
+  paint?: HeroMaterial,
+) {
   const root = new TransformNode(hero + ' decoy', scene);
   const rig = new TransformNode(hero + ' decoy facing', scene);
   rig.parent = root;
@@ -21,7 +27,7 @@ export function createCombatDecoy(scene: Scene, hero: HeroId, paint?: HeroMateri
       current?.model.dispose();
       current = undefined;
       try {
-        const loaded = await loadHeroModel(scene, hero, rig, outfit, paint);
+        const loaded = await loadHeroModel(scene, hero, rig, watchLook, outfit, paint);
         if (requested()) current = loaded;
         else loaded.model.dispose();
       } catch (error) {

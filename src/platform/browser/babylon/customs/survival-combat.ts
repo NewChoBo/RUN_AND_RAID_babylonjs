@@ -25,7 +25,7 @@ import { createSwordAfterimage } from '../effects/sword-afterimage.ts';
  * It becomes ordinary draws as the FX step of the roadmap lands
  * (docs/architecture/ENGINE-ROADMAP.md).
  */
-const draw: BabylonCustom = async ({ scene, model }) => {
+const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
   const heroModel = model(SURVIVAL_HERO_MODEL);
   if (!heroModel) throw new Error('The survival stage has no hero model');
   const { hero, outfit } = heroModel.spec.finish!.params as unknown as HeroModelFinish;
@@ -37,7 +37,7 @@ const draw: BabylonCustom = async ({ scene, model }) => {
   const protection = createCombatProtection(scene, hero);
   const wardHeight = protection.mesh.position.y;
   protection.mesh.setEnabled(false);
-  const decoy = combatDecoyStyle(hero) && createCombatDecoy(scene, hero);
+  const decoy = combatDecoyStyle(hero) && createCombatDecoy(scene, hero, watchLook);
   const setBodyOpacity = decoy && bodyOpacity(container.meshes);
   await decoy?.prepare(undefined, () => !scene.isDisposed);
   const enemyHeadHeight = model(SURVIVAL_SLIME_MODEL)

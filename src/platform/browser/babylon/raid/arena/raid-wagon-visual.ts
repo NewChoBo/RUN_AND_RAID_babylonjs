@@ -15,6 +15,7 @@ import type { RaidPoint } from '#game/raid/raid-view.ts';
 import type { SunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
 import { createRaidWagonCommander, riderScale } from './raid-wagon-commander.ts';
 import { createRaidWagonMaterials } from './raid-wagon-materials.ts';
+import type { WatchBattleLook } from '@run-and-raid/engine-driver-babylon/battle-lighting.ts';
 import { createRaidWagonStreamer } from './raid-wagon-streamer.ts';
 
 const deckHeight = 1.3;
@@ -126,8 +127,16 @@ function roadJolt(distance: number) {
   return Math.max(0, (wave + 0.12) / 1.12) ** 2 * 0.058;
 }
 
-export function createRaidWagonVisual(scene: Scene, sunShadows?: SunShadows) {
-  const { iron, fittings, oak, heartwood, copper, lacquer } = createRaidWagonMaterials(scene);
+/** `watchLook` reports the quality and strength the stage draws with. */
+export function createRaidWagonVisual(
+  scene: Scene,
+  watchLook: WatchBattleLook,
+  sunShadows?: SunShadows,
+) {
+  const { iron, fittings, oak, heartwood, copper, lacquer } = createRaidWagonMaterials(
+    scene,
+    watchLook,
+  );
   const root = new TransformNode('siege wagon', scene);
   const heading = new TransformNode('wagon heading', scene);
   heading.parent = root;

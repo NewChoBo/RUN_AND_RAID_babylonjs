@@ -1,6 +1,6 @@
 import { arenaEnvironment } from '#content/raid/catalogs/texture-url.ts';
 import { Color3, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
-import type { GraphicsLevel } from '../../../device/battle-settings.ts';
+import type { GraphicsLevel } from '@run-and-raid/engine-core/contract/options.ts';
 
 const finishes = {
   steel: { specular: '#bfdbf0', power: 48 },
