@@ -2,6 +2,7 @@ import { LoadAssetContainerAsync, type Scene, type TransformNode } from '@babylo
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
+import { observeGraphicsSettings } from '../../device/battle-settings.ts';
 import { ModelMotion } from './model-motion.ts';
 import { applyCharacterFinishes } from './character-finishes.ts';
 import { placeSourceModel } from './source-model-size.ts';
@@ -41,7 +42,7 @@ export async function loadHeroModel(
         )
       : undefined;
     model.addAllToScene();
-    applyCharacterFinishes(model, source.outfitId);
+    applyCharacterFinishes(model, source.outfitId, observeGraphicsSettings);
     const root = model.meshes[0]!;
     const modelSize = source.authored ? placeSourceModel(root, source.outfitId) : undefined;
     root.parent = rig;

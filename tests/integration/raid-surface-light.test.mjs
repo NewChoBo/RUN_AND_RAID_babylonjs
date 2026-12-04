@@ -7,6 +7,7 @@ import { applyCharacterFinishes } from '../../src/platform/browser/babylon/actor
 import {
   graphicsQuality,
   graphicsStrength,
+  observeGraphicsSettings,
   setGraphicsQuality,
   setGraphicsStrength,
 } from '../../src/platform/browser/device/battle-settings.ts';
@@ -62,7 +63,8 @@ test('outfit finishes scale in place and restore the original materials when dis
   model.materials.push(atlas, authored);
   setGraphicsStrength('off');
   setGraphicsQuality('medium');
-  applyCharacterFinishes(model, 'hammer/default');
+  // The finish follows whatever look its owner passes on: here, the device settings.
+  applyCharacterFinishes(model, 'hammer/default', observeGraphicsSettings);
   setGraphicsQuality('high');
   assert.equal(atlas.metallicTexture, null);
   setGraphicsStrength('weak');

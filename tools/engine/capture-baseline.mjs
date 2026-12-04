@@ -267,8 +267,13 @@ async function captureConformance(page, renderer, folder, shots) {
     ['stride-a', 0.1],
     ['stride-b', 0.5],
   ]) {
-    const markers = await page.evaluate((at) => globalThis.conformance(at), seconds);
-    await page.clock.runFor(33);
+    // Engines compile materials in the background: draw the frame until they have had time.
+    let markers;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      markers = await page.evaluate((at) => globalThis.conformance(at), seconds);
+      await page.clock.runFor(33);
+      await page.waitForTimeout(250);
+    }
     const file = `conformance-${renderer}-${shot}.png`;
     const png = await page.screenshot({ path: join(folder, file) });
     shots.push({ mode: 'conformance', renderer, shot, tick: 0, file });

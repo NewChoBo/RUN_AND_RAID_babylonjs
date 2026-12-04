@@ -8,10 +8,12 @@ const workshopScale = new Map([
   ['shaman/default', 1 / 10],
 ]);
 
+/** How much a Player GLB is scaled so one authored metre occupies one course metre. */
+export const sourceModelScale = (outfitId?: string) => workshopScale.get(outfitId ?? '') ?? 1;
+
 /** Place a detached Player GLB so one authored metre occupies one course metre. */
 export function placeSourceModel(root: AbstractMesh, outfitId?: string) {
-  const scale = workshopScale.get(outfitId ?? '') ?? 1;
-  root.scaling.scaleInPlace(scale / (HERO_RIG_SCALE * HERO_BODY_SCALE));
+  root.scaling.scaleInPlace(sourceModelScale(outfitId) / (HERO_RIG_SCALE * HERO_BODY_SCALE));
   const { min, max } = root.getHierarchyBoundingVectors(true);
   root.position.y -= min.y;
   return max.subtract(min);

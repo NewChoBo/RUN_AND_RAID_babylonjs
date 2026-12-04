@@ -7,44 +7,38 @@ import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js';
 import type { Camera } from '@babylonjs/core/Cameras/camera.js';
 import type { Scene } from '@babylonjs/core/scene.js';
-import { graphicsStrengthScale, type GraphicsSettings } from '../../device/battle-settings.ts';
-import {
-  battleLightingLevels,
-  type BattleLightingProfile,
-} from '#presentation/rendering/battle-lighting-levels.ts';
+import type { RenderOptions } from '#engine-interface/contract/options.ts';
+import type { LightingSpec } from '#engine-interface/contract/stage.ts';
 
-export type { BattleLightingProfile };
+/** The quality and strength a battle scene is lit and graded for. */
+export type BattleLook = Pick<RenderOptions, 'quality' | 'strength'>;
 
-export function createBattleLighting(scene: Scene, camera: Camera, tuning: BattleLightingProfile) {
+export function createBattleLighting(scene: Scene, camera: Camera, tuning: LightingSpec) {
   const processing = scene.imageProcessingConfiguration;
   const curves = new ColorCurves();
   processing.colorCurves = curves;
   processing.colorCurvesEnabled = true;
   const fill = new HemisphericLight(
     'battle skylight',
-    new Vector3(...(tuning.fill.direction ?? [0, 1, 0])),
+    new Vector3(...tuning.fill.direction),
     scene,
   );
   fill.diffuse = new Color3(...tuning.fill.color);
   fill.groundColor = new Color3(...tuning.fill.ground);
   const sun = new DirectionalLight('battle sunlight', new Vector3(...tuning.sun.direction), scene);
   sun.diffuse = new Color3(...tuning.sun.color);
-  const rim = new DirectionalLight(
-    'battle rim light',
-    new Vector3(...tuning.enhanced.rim.direction),
-    scene,
-  );
-  rim.diffuse = new Color3(...tuning.enhanced.rim.color);
+  const rim = new DirectionalLight('battle rim light', new Vector3(...tuning.rim.direction), scene);
+  rim.diffuse = new Color3(...tuning.rim.color);
   rim.shadowEnabled = false;
   const caps = scene.getEngine().getCaps();
   const supportsHdr =
     (caps.textureHalfFloatRender && caps.textureHalfFloatLinearFiltering) ||
     (caps.textureFloatRender && caps.textureFloatLinearFiltering);
   let pipeline: DefaultRenderingPipeline | undefined;
-  function setEffects({ quality, strength }: GraphicsSettings) {
-    const amount = graphicsStrengthScale[strength];
-    const levels = battleLightingLevels(tuning, amount);
-    const postProcessing = amount > 0 && quality === 'high' && supportsHdr;
+  function setEffects({ quality, strength }: BattleLook) {
+    const enhanced = strength !== 'off';
+    const levels = tuning.levels[strength];
+    const postProcessing = enhanced && quality === 'high' && supportsHdr;
     if (!postProcessing && pipeline) {
       pipeline.dispose();
       pipeline = undefined;
@@ -54,15 +48,15 @@ export function createBattleLighting(scene: Scene, camera: Camera, tuning: Battl
     processing.contrast = levels.contrast;
     processing.exposure = levels.exposure;
     processing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-    processing.toneMappingEnabled = strength === 'medium' || strength === 'strong';
-    processing.vignetteStretch = tuning.enhanced.vignette.stretch;
+    processing.toneMappingEnabled = levels.toneMapping;
+    processing.vignetteStretch = tuning.vignette.stretch;
     processing.vignetteWeight = levels.vignetteWeight;
-    processing.vignetteColor = new Color4(...tuning.enhanced.vignette.color);
+    processing.vignetteColor = new Color4(...tuning.vignette.color);
     processing.vignetteEnabled = postProcessing;
     fill.intensity = levels.fillIntensity;
     sun.intensity = levels.sunIntensity;
     rim.intensity = levels.rimIntensity;
-    rim.setEnabled(amount > 0 && quality !== 'low');
+    rim.setEnabled(enhanced && quality !== 'low');
     if (postProcessing && !pipeline) {
       pipeline = new DefaultRenderingPipeline(
         'battle post-processing',
@@ -71,9 +65,9 @@ export function createBattleLighting(scene: Scene, camera: Camera, tuning: Battl
         [camera],
         false,
       );
-      pipeline.bloomScale = tuning.enhanced.bloom.scale;
-      pipeline.bloomKernel = tuning.enhanced.bloom.kernel;
-      pipeline.bloomThreshold = tuning.enhanced.bloom.threshold;
+      pipeline.bloomScale = tuning.bloom.scale;
+      pipeline.bloomKernel = tuning.bloom.kernel;
+      pipeline.bloomThreshold = tuning.bloom.threshold;
       pipeline.bloomEnabled = true;
       pipeline.prepare();
     }

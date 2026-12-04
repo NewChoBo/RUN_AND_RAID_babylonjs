@@ -1,13 +1,16 @@
 import { createFxHomingSampler } from '#presentation/combat/effect-space.ts';
-import type { SurvivalCombatLocal } from '#presentation/survivors/survival-scene.ts';
-import type { ThreeCustom } from '../driver/three-driver.ts';
+import {
+  SURVIVAL_COMBAT_FX,
+  type SurvivalCombatLocal,
+} from '#presentation/survivors/survival-scene.ts';
+import type { ThreeCustom, ThreeCustomEntry } from '../driver/three-driver.ts';
 import { createCombatEffects } from './effects.ts';
 
 /**
  * Attack and hit effects that still read the match, as one custom draw. The effects become
  * ordinary draws when the FX draw list replaces this (docs/architecture/ENGINE-ROADMAP.md).
  */
-export const survivalCombatFx: ThreeCustom = ({ scene, camera, signal }) => {
+const draw: ThreeCustom = ({ scene, camera, signal }) => {
   let effects: ReturnType<typeof createCombatEffects> | undefined;
   let drawn: SurvivalCombatLocal['source'] | undefined;
   return (draws) => {
@@ -33,3 +36,5 @@ export const survivalCombatFx: ThreeCustom = ({ scene, camera, signal }) => {
     );
   };
 };
+
+export const survivalCombatFx: ThreeCustomEntry = [SURVIVAL_COMBAT_FX, draw];

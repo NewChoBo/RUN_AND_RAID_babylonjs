@@ -1,15 +1,11 @@
-import { graphicsStrengths, type GraphicsStrength } from '#engine-interface/contract/options.ts';
+import {
+  graphicsStrengthScale,
+  graphicsStrengths,
+  type GraphicsStrength,
+} from '#engine-interface/contract/options.ts';
 import type { LightingSpec, LightLevels } from '#engine-interface/contract/stage.ts';
 
 type RGB = readonly [number, number, number];
-
-/** How far each graphics strength moves from the base profile to the enhanced one. */
-export const graphicsStrengthScale = {
-  off: 0,
-  weak: 0.3,
-  medium: 0.65,
-  strong: 1,
-} as const satisfies Record<GraphicsStrength, number>;
 
 /** Shared look of a battle scene: the base profile and the "enhanced" end of the strength slider. */
 export interface BattleLightingProfile {

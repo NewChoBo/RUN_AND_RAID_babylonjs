@@ -11,11 +11,11 @@ import test from 'node:test';
  * A stage driver draws `StageSpec` and `Frame` and nothing else: it takes no import from a game
  * layer. What still reads the match is registered with the driver as a custom draw from outside.
  */
-const drivers = ['three/driver'];
+const drivers = ['three/driver', 'babylon/driver'];
 
 const budgets = {
-  babylon: { game: 124, content: 49, presentation: 60 },
-  three: { game: 17, content: 10, presentation: 28 },
+  babylon: { game: 122, content: 46, presentation: 60 },
+  three: { game: 17, content: 10, presentation: 27 },
   unity: { game: 0, content: 0, presentation: 2 },
 };
 

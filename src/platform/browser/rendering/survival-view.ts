@@ -23,6 +23,8 @@ export interface SurvivalViewOptions {
   readonly capture: boolean;
   /** Comma-separated look features to switch off for comparison. */
   readonly lookOff: string;
+  /** Ask a renderer that can for WebGPU, and fail rather than fall back. */
+  readonly webgpu: boolean;
 }
 
 export type CreateSurvivalView = (

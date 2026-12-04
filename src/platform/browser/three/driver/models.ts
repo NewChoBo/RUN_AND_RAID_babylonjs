@@ -47,7 +47,7 @@ function meshMaterials(root: Object3D) {
 }
 
 export async function loadModel(
-  spec: Pick<ModelSpec, 'url' | 'scale' | 'aliases' | 'masks'>,
+  spec: Pick<ModelSpec, 'url' | 'scale' | 'takes' | 'aliases' | 'masks'>,
   signal: AbortSignal,
 ): Promise<ThreeModel> {
   const url = new URL(spec.url, document.baseURI);
@@ -74,7 +74,11 @@ export async function loadModel(
   const lift = -bounds.min.y;
   first.rig.position.y = lift;
 
-  const clips = new Map(model.animations.map((clip) => [clip.name, clip]));
+  const clips = new Map(
+    model.animations
+      .filter((clip) => !spec.takes || spec.takes.includes(clip.name))
+      .map((clip) => [clip.name, clip]),
+  );
   for (const [name, take] of Object.entries(spec.aliases ?? {})) {
     const clip = clips.get(take);
     if (clip && !clips.has(name)) clips.set(name, clip);

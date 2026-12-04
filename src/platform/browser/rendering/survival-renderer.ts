@@ -39,6 +39,8 @@ export function survivalViewOptions(): SurvivalViewOptions {
     capture: params.get('capture') === '1',
     // ?raidLookOff=materials,ground switches look features off for comparison.
     lookOff: params.get('raidLookOff') ?? '',
+    // ?renderer=webgpu asks for WebGPU where the engine has it.
+    webgpu: params.get('renderer') === 'webgpu',
   };
 }
 
@@ -48,7 +50,7 @@ export function survivalViewOptions(): SurvivalViewOptions {
  */
 export function stageRenderOptions(
   canvas: HTMLCanvasElement,
-  { quality, strength, capture, lookOff }: SurvivalViewOptions,
+  { quality, strength, capture, lookOff, webgpu }: SurvivalViewOptions,
   reducedMotion: boolean,
   previous?: RenderOptions,
 ): RenderOptions {
@@ -64,7 +66,7 @@ export function stageRenderOptions(
     fpsLimit: null,
     reducedMotion,
     capture,
-    debug: lookOff,
+    debug: webgpu ? [lookOff, 'webgpu'].filter(Boolean).join(',') : lookOff,
   };
 }
 

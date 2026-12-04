@@ -1,30 +1,37 @@
-import { battlePixelRatio } from '../../rendering/battle-pixel-ratio.ts';
 import type { AbstractEngine } from '@babylonjs/core';
-import { graphicsQuality } from '../../device/battle-settings.ts';
 
-/** Keep the render buffer and CSS-space picking in sync as the viewport or quality changes. */
-export function observeBattleResolution(canvas: HTMLCanvasElement, engine: AbstractEngine) {
-  let quality = graphicsQuality();
-  function resize() {
+/**
+ * Keep the render buffer and CSS-space picking in sync as the canvas or its pixel ratio changes.
+ * `pixelRatio` is the drawing-buffer pixels per CSS pixel for a canvas of the given size; it is
+ * read again on every frame. `refresh` applies a changed ratio at once.
+ */
+export function observeBattleResolution(
+  canvas: HTMLCanvasElement,
+  engine: AbstractEngine,
+  pixelRatio: (width: number, height: number) => number,
+) {
+  function scale() {
     const { clientWidth: width, clientHeight: height } = canvas;
-    if (!width || !height) return;
-    const scale = 1 / battlePixelRatio(width, height, window.devicePixelRatio, quality);
-    if (engine.getHardwareScalingLevel() === scale) engine.resize();
-    else engine.setHardwareScalingLevel(scale); // Also resizes the drawing buffer.
+    return width && height ? 1 / pixelRatio(width, height) : undefined;
+  }
+  function resize() {
+    const next = scale();
+    if (next === undefined) return;
+    if (engine.getHardwareScalingLevel() === next) engine.resize();
+    else engine.setHardwareScalingLevel(next); // Also resizes the drawing buffer.
+  }
+  function refresh() {
+    const next = scale();
+    if (next !== undefined && engine.getHardwareScalingLevel() !== next) resize();
   }
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
-  let previousDensity = window.devicePixelRatio;
   resize();
   // Resizing clears the back buffer. Apply a menu choice on the next rendered frame.
-  const frame = engine.onBeginFrameObservable.add(() => {
-    if (previousDensity === window.devicePixelRatio && quality === graphicsQuality()) return;
-    quality = graphicsQuality();
-    previousDensity = window.devicePixelRatio;
-    resize();
-  });
+  const frame = engine.onBeginFrameObservable.add(refresh);
   engine.onDisposeObservable.addOnce(() => {
     observer.disconnect();
     engine.onBeginFrameObservable.remove(frame);
   });
+  return { refresh };
 }

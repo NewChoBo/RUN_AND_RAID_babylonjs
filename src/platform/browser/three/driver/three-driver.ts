@@ -3,6 +3,7 @@ import type { Capabilities, EngineDriver, EngineStage } from '#engine-interface/
 import type { CustomDraw, Draw, Frame } from '#engine-interface/contract/frame.ts';
 import type { RenderOptions } from '#engine-interface/contract/options.ts';
 import type { AssetReport, ModelReport } from '#engine-interface/contract/report.ts';
+import { stageExtension } from '#engine-interface/runtime/extension.ts';
 import { threeX, threeYaw } from '../game-coordinates.ts';
 import { createRenderRuntime } from '../rendering/renderer.ts';
 import { createSceneCamera } from '../rendering/scene-camera.ts';
@@ -38,9 +39,13 @@ export type ThreeCustom = (
   context: ThreeCustomContext,
 ) => (draws: readonly CustomDraw[], frame: Frame) => void;
 
+/** A custom draw with the `CustomDraw.key` it draws. */
+export type ThreeCustomEntry = readonly [key: string, custom: ThreeCustom];
+
 export function createThreeDriver(
-  customs: Readonly<Record<string, ThreeCustom>> = {},
+  entries: readonly ThreeCustomEntry[] = [],
 ): EngineDriver<HTMLCanvasElement> {
+  const customs = Object.fromEntries(entries);
   const capabilities: Capabilities = {
     custom: Object.keys(customs),
     finishes: [],
@@ -171,7 +176,7 @@ export function createThreeDriver(
         setOptions(next) {
           options = { ...options, ...next };
         },
-        extension: (key) => (key === 'three' ? handles : undefined),
+        extension: stageExtension('three', () => handles),
       };
       return stage;
     },

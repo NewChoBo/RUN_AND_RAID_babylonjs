@@ -15,11 +15,15 @@ import { createRaidTrainingGallery } from './training/raid-training-gallery.ts';
 import { createRaidTeamPings } from './arena/raid-team-pings.ts';
 import { createRunnerBearings } from './actors/raid-runner-bearings.ts';
 import { HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
-import { createRenderRuntime } from '../rendering/renderer.ts';
+import { addressRendererChoice, createRenderRuntime } from '../rendering/renderer.ts';
 import { createSceneCamera } from '../rendering/scene-camera.ts';
 import { createViewportProjection } from '../rendering/viewport-projection.ts';
 import { createSceneViewport } from '../rendering/scene-viewport.ts';
 import { createBattleGraphics } from '../rendering/battle-graphics.ts';
+import { observeBattleResolution } from '../rendering/battle-resolution.ts';
+import { battleLightingSpec } from '#presentation/rendering/battle-lighting-levels.ts';
+import { graphicsQuality, observeGraphicsSettings } from '../../device/battle-settings.ts';
+import { battlePixelRatio } from '../../rendering/battle-pixel-ratio.ts';
 import { raidSunShadowProfile } from './arena/raid-shadow-profile.ts';
 import { setRaidSurfaceQuality } from './arena/raid-surface-light.ts';
 import { createRaidCounterVisual } from './arena/raid-counter-visual.ts';
@@ -50,7 +54,10 @@ export async function openRaidCourse(
   signal: AbortSignal,
 ): Promise<RaidCourse> {
   signal.throwIfAborted();
-  const { engine, runtime } = await createRenderRuntime(canvas, fpsLimit);
+  const { engine, runtime } = await createRenderRuntime(canvas, {
+    fpsLimit,
+    ...addressRendererChoice(),
+  });
   let abort: (() => void) | undefined;
   try {
     signal.throwIfAborted();
@@ -89,13 +96,22 @@ async function createRaidCourse(engine: AbstractEngine, canvas: HTMLCanvasElemen
     y: 6.7,
     z: -12,
   });
-  const shadows = createBattleGraphics(
+  // The raid reads the device settings itself until it moves onto a stage driver.
+  observeBattleResolution(canvas, engine, (width, height) =>
+    battlePixelRatio(width, height, window.devicePixelRatio, graphicsQuality()),
+  );
+  const graphics = createBattleGraphics(
     scene,
     camera,
-    canvas,
-    lighting,
+    battleLightingSpec(lighting),
     raidSunShadowProfile(),
-    ({ quality }) => setRaidSurfaceQuality(scene, quality),
+  );
+  const { shadows } = graphics;
+  scene.onDisposeObservable.addOnce(
+    observeGraphicsSettings((settings) => {
+      graphics.setLook(settings);
+      setRaidSurfaceQuality(scene, settings.quality);
+    }),
   );
   const blue = raidMaterial(scene, 'allied ward', '#61dad0', 0.65),
     red = raidMaterial(scene, 'rival ward', '#ff667a', 0.65);

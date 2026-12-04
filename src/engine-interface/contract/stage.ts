@@ -69,6 +69,8 @@ export interface ModelSpec {
   readonly asset: string;
   /** Source units to metres. */
   readonly scale: number;
+  /** The source takes to use. Every take of the model when absent. */
+  readonly takes?: readonly string[];
   /** Extra clip names by the source take they play, such as `{ run: 'Animation' }`. */
   readonly aliases?: Readonly<Record<string, string>>;
   readonly masks?: Readonly<Record<string, BoneMask>>;

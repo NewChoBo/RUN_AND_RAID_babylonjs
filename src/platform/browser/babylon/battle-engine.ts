@@ -4,7 +4,6 @@ export const babylonBattleEngine = {
   openRaidCourse: async (...args) =>
     (await import('./raid/raid-course.ts')).openRaidCourse(...args),
   survival: {
-    createView: async (...args) =>
-      (await import('./survivors/field-view.ts')).createSurvivalView(...args),
+    driver: async () => (await import('./stage-driver.ts')).babylonStageDriver,
   },
 } satisfies BattleEngine;

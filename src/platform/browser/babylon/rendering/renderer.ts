@@ -1,14 +1,25 @@
 import { Engine } from '@babylonjs/core/Engines/engine.js';
 import { bindRenderRuntime } from '#engine-interface/runtime/render-loop.ts';
 
+export interface RendererChoice {
+  fpsLimit?: number | null;
+  /** Keep the drawing buffer readable for screenshots. */
+  capture: boolean;
+  /** Draw with WebGPU, and fail rather than fall back when it cannot start. */
+  webgpu: boolean;
+}
+
+/** The renderer the page address asks for: `?capture=1` and `?renderer=webgpu`. */
+export function addressRendererChoice(): Pick<RendererChoice, 'capture' | 'webgpu'> {
+  const params = new URLSearchParams(location.search);
+  return { capture: params.get('capture') === '1', webgpu: params.get('renderer') === 'webgpu' };
+}
+
 export async function createRenderRuntime(
   canvas: HTMLCanvasElement,
-  fpsLimit: number | null = null,
-  /** Keep the drawing buffer readable for screenshots. Read from the page address when omitted. */
-  capture?: boolean,
+  { fpsLimit = null, capture, webgpu }: RendererChoice,
 ) {
-  const params = new URLSearchParams(location.search);
-  const engine = await createRenderer(canvas, params, capture ?? params.get('capture') === '1');
+  const engine = await createRenderer(canvas, webgpu, capture);
   if (fpsLimit !== null) engine.maxFPS = fpsLimit;
   const runtime = bindRenderRuntime(
     (frame) => engine.runRenderLoop(frame),
@@ -20,10 +31,10 @@ export async function createRenderRuntime(
 
 async function createRenderer(
   canvas: HTMLCanvasElement,
-  params: URLSearchParams,
+  webgpu: boolean,
   preserveDrawingBuffer: boolean,
 ) {
-  if (params.get('renderer') === 'webgpu') {
+  if (webgpu) {
     try {
       const { createWebGpuRenderer } = await import('./webgpu-renderer.ts');
       return await createWebGpuRenderer(canvas, true);

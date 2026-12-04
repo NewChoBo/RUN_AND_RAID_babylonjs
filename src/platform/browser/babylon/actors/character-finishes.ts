@@ -6,19 +6,34 @@ import {
   CHARACTER_HIGHLIGHT,
 } from '#content/characters/catalogs/character-finishes.ts';
 import { characterMaterialTexture } from '#content/characters/catalogs/material-texture.ts';
-import { graphicsStrengthScale, observeGraphicsSettings } from '../../device/battle-settings.ts';
+import { graphicsStrengthScale } from '#engine-interface/contract/options.ts';
+import type { BattleLook } from '../rendering/battle-lighting.ts';
 
-export function applyCharacterFinishes(model: AssetContainer, outfit?: string) {
+/**
+ * Subscribes to the quality and strength a scene is drawn with. It calls `apply` at once and on
+ * every change, and returns how to stop.
+ */
+export type WatchBattleLook = (apply: (look: BattleLook) => void) => () => void;
+
+export function applyCharacterFinishes(
+  model: AssetContainer,
+  outfit: string | undefined,
+  watch: WatchBattleLook,
+) {
   const materials = model.materials.filter((material): material is PBRMaterial => {
     return material instanceof PBRMaterial && !material.unlit && !material.disableLighting;
   });
   for (const material of materials) {
     const mask = outfit && material.name === CHARACTER_FINISH_MASKS[outfit] ? outfit : undefined;
-    observeCharacterFinish(material, mask);
+    observeCharacterFinish(material, mask, watch);
   }
 }
 
-function observeCharacterFinish(material: PBRMaterial, outfit?: string) {
+function observeCharacterFinish(
+  material: PBRMaterial,
+  outfit: string | undefined,
+  watch: WatchBattleLook,
+) {
   const scene = material.getScene();
   const base = material.albedoTexture;
   const { metallic, roughness, metallicTexture, specularIntensity } = material;
@@ -29,7 +44,7 @@ function observeCharacterFinish(material: PBRMaterial, outfit?: string) {
   };
   let mask: Texture | undefined;
   let amount = 0;
-  const stop = observeGraphicsSettings(({ quality, strength }) => {
+  const stop = watch(({ quality, strength }) => {
     amount = quality === 'low' ? 0 : graphicsStrengthScale[strength];
     if (!amount) {
       material.specularIntensity = specularIntensity;

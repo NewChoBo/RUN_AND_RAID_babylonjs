@@ -2,6 +2,13 @@ export const graphicsLevels = ['low', 'medium', 'high'] as const;
 export type GraphicsLevel = (typeof graphicsLevels)[number];
 export const graphicsStrengths = ['off', 'weak', 'medium', 'strong'] as const;
 export type GraphicsStrength = (typeof graphicsStrengths)[number];
+/** How far each strength moves a look from plain (0) to fully enhanced (1). */
+export const graphicsStrengthScale = {
+  off: 0,
+  weak: 0.3,
+  medium: 0.65,
+  strong: 1,
+} as const satisfies Record<GraphicsStrength, number>;
 
 /**
  * Device and debug choices. The host reads them from its settings and passes them in; a driver

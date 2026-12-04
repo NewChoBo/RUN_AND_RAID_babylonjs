@@ -54,6 +54,8 @@ export interface SurvivalHeroModel {
   readonly authored: boolean;
   /** The take a model without a `run` clip loops while moving. */
   readonly loop?: string;
+  /** The takes the model is authored to play. Every take when absent. */
+  readonly clips?: readonly string[];
 }
 
 /**
@@ -158,6 +160,7 @@ export function survivalStageSpec(
       url: model.url,
       asset: hero,
       scale: 1,
+      ...(model.clips && { takes: model.clips }),
       // Earlier models exported the death take as `fall`.
       aliases: { death: 'fall', ...(model.loop && model.loop !== 'run' && { run: model.loop }) },
       masks: { legs: heroLegMask },
