@@ -11,6 +11,7 @@ import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
 import { setRunnerArt } from '../characters/presentation/raid-runner-art.ts';
 import { officialGuides } from '#content/characters/catalogs/official-guides.ts';
 import { battleIconIndex } from '../../combat/skill-icon.ts';
+import { kitSkillName, skillSlots } from '../../combat/skill-names.ts';
 import { skillLabel } from '../characters/presentation/raid-skill-icon.ts';
 import { createDraftChat } from '../draft/raid-draft-chat.ts';
 import { RAID_ROOM_CAPACITY, seatOrder } from '#content/raid/session/match-format.ts';
@@ -335,11 +336,11 @@ export function createRaidLobby(
         kitPanel.append(skills);
       }
       skills.replaceChildren();
-      (['Pulse', 'Bolt', 'Field', 'Fury'] as const).forEach((suffix, i) => {
+      skillSlots.forEach((_, i) => {
+        const slot = i as Skill;
         const text =
-          t('raid', `${kit}${suffix}`) +
-          (kit === hero && adaptedSkills[hero]?.includes(i) ? '*' : '');
-        skills.append(skillLabel(kit, battleIconIndex(kit, i as Skill), text));
+          kitSkillName(kit, slot) + (kit === hero && adaptedSkills[hero]?.includes(i) ? '*' : '');
+        skills.append(skillLabel(kit, battleIconIndex(kit, slot), text));
       });
       if (kit === hero && adaptedSkills[hero]?.length) {
         const note = document.createElement('small');

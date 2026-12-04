@@ -14,6 +14,7 @@ import type { Skill } from '#game/combat/combat-state.ts';
 import { AimPad, missedAimTarget, type AimFeedback, type AimInput } from '../combat/aim/aim-pad.ts';
 import { devicePreferences } from '../../platform/browser/device/preferences.ts';
 import { battleIconIndex, setSkillIcon } from '../combat/skill-icon.ts';
+import { kitSkillName, skillSlots } from '../combat/skill-names.ts';
 import { createSurvivalRenderHost } from '../../platform/browser/rendering/survival-render-host.ts';
 import { survivalRenderers } from '../../platform/browser/rendering/battle-renderer.ts';
 import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
@@ -48,8 +49,6 @@ const skillKeys = new Map<string, SurvivalSkill>([
   ['KeyR', 'r'],
 ]);
 const skillLabels = ['Q', 'Shift', 'E', 'R'];
-const skillSlots = ['pulse', 'bolt', 'field', 'fury'];
-const skillNameKeys = ['Pulse', 'Bolt', 'Field', 'Fury'] as const;
 const arrowDelta = new Map<string, readonly [number, number]>([
   ['ArrowLeft', [-1, 0]],
   ['ArrowRight', [1, 0]],
@@ -177,7 +176,7 @@ function mountField(
   let settingsOpen = false;
   let switching = false;
   const skills = practice.definition.skills;
-  const skillName = (slot: Skill) => t('raid', `${heroKit(practice.hero)}${skillNameKeys[slot]}`);
+  const skillName = (slot: Skill) => kitSkillName(heroKit(practice.hero), slot);
   const touch = createMovementStick(
     t('survivors', 'movement'),
     surface,

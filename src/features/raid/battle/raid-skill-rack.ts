@@ -7,6 +7,7 @@ import { raidRunnerAimKind } from '#game/raid/heroes/hero-catalog.ts';
 import type { RaidView, Skill } from '#game/raid/raid-match.ts';
 import type { AimPad } from '../../combat/aim/aim-pad.ts';
 import { battleIconIndex, setSkillIcon } from '../../combat/skill-icon.ts';
+import { kitSkillName, skillSlots } from '../../combat/skill-names.ts';
 import { raidSkillIndicator } from './raid-skill-indicator.ts';
 import { element } from '../../../ui/elements.ts';
 import {
@@ -15,8 +16,6 @@ import {
   paintSkillAimKind,
   paintSkillCooldown,
 } from '../../../ui/combat-skill-button.ts';
-const skills = ['pulse', 'bolt', 'field', 'fury'] as const;
-const skillNames = ['Pulse', 'Bolt', 'Field', 'Fury'] as const;
 interface SkillActions {
   repeatCast(slot: Skill): void;
   skill(slot: Skill): void;
@@ -34,7 +33,7 @@ export function createSkillRack(deck: HTMLElement, aimPad: AimPad, actions: Skil
     () => aimPad.skill === null,
   );
   let displayedRunner: RaidView['runners'][number] | undefined;
-  const buttons = skills.map((key, i) => {
+  const buttons = skillSlots.map((key, i) => {
     const slot = i as Skill;
     const { button: b, art, charge, name } = createCombatSkillButton(rack, t('raid', key));
     b.dataset.skill = key;
@@ -73,7 +72,7 @@ export function createSkillRack(deck: HTMLElement, aimPad: AimPad, actions: Skil
         );
       }
       const typeLabel = paintSkillAimKind(b, status.kind);
-      const skillName = t('raid', `${heroKit(runner.hero)}${skillNames[slot]}`);
+      const skillName = kitSkillName(heroKit(runner.hero), slot);
       let label = skillName;
       if (status.land) label = t('raid', 'valletLand');
       else if (status.cancelActive) label = t('raid', 'cancelSkill');

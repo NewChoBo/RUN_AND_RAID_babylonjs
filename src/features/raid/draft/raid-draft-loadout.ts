@@ -28,9 +28,10 @@ import {
 import { officialGuides } from '#content/characters/catalogs/official-guides.ts';
 import './draft-loadout.css';
 import { setSkillIcon } from '../../combat/skill-icon.ts';
+import { kitSkillName } from '../../combat/skill-names.ts';
+import type { Skill } from '#game/combat/combat-state.ts';
 import { uiIcon } from '../../../ui/icons.ts';
 
-const battleSkills = ['Pulse', 'Bolt', 'Field', 'Fury'] as const;
 const rankInfoDurationMs = 4500;
 
 function selectField(label: TranslationKey<'ui'>, className: string) {
@@ -183,7 +184,7 @@ export function createDraftLoadout(changePreference: () => void) {
     if (!selected) return;
     const rank = preset.ranks[i]!;
     const slot = i as 0 | 1 | 2;
-    const name = t('raid', `${selected}${battleSkills[slot]}`);
+    const name = kitSkillName(selected, slot);
     const seconds = originalCooldownSeconds(selected, slot, rank);
     const choices = draftBattleLoadout(selected, preset);
     const battle =
@@ -315,8 +316,7 @@ export function createDraftLoadout(changePreference: () => void) {
       hideRankInfo();
       reference.href = 'https://cafe.naver.com/runandraid/' + draftCatalog[hero].article;
       slots.forEach(({ up, down, icon, image }, i) => {
-        const suffix = battleSkills[i - 1];
-        const name = suffix ? t('raid', `${hero}${suffix}`) : t('ui', 'passiveSlot');
+        const name = i > 0 ? kitSkillName(hero, (i - 1) as Skill) : t('ui', 'passiveSlot');
         icon.title =
           i === 0 && getLocale() === 'ko'
             ? name + ' · ' + officialGuides[hero]!.passive
