@@ -1,0 +1,359 @@
+import { ENGINE_CONTRACT_VERSION, type Capabilities } from '../contract/driver.ts';
+import type { BarDraw, Draw, Frame, Ink, NodeFrame, Shape } from '../contract/frame.ts';
+import type { JsonValue } from '../contract/json.ts';
+import type { GraphicsLevel, GraphicsStrength, RenderOptions } from '../contract/options.ts';
+import type { AssetReport, ModelReport } from '../contract/report.ts';
+import type { InstancesSpec, ModelSpec, Rgb, StageSpec, StaticSpec } from '../contract/stage.ts';
+import type { Wire } from '../contract/wire.ts';
+import type { LightPattern } from '../fx.ts';
+
+const inkOut = ({ color, opacity, pattern, roughness, blend }: Ink): Wire<'Ink'> => ({
+  color,
+  opacity,
+  pattern: pattern ?? '',
+  roughness: roughness ?? -1,
+  add: blend === 'add',
+});
+
+const inkIn = ({ color, opacity, pattern, roughness, add }: Wire<'Ink'>): Ink => ({
+  color,
+  opacity,
+  ...(pattern && { pattern: pattern as LightPattern }),
+  ...(roughness >= 0 && { roughness }),
+  ...(add && { blend: 'add' as const }),
+});
+
+function nodeOut(node: NodeFrame): Wire<'Node'> {
+  return {
+    id: node.id,
+    model: node.model,
+    visible: node.visible,
+    position: node.position,
+    yaw: node.yaw,
+    pitch: node.pitch ?? 0,
+    roll: node.roll ?? 0,
+    posed: !!node.pose,
+    pose: (node.pose ?? []).map((layer) => ({ ...layer, mask: layer.mask ?? '' })),
+    tint: node.tint ?? '',
+    opacity: node.opacity ?? 1,
+  };
+}
+
+function nodeIn(node: Wire<'Node'>): NodeFrame {
+  return {
+    id: node.id,
+    model: node.model,
+    visible: node.visible,
+    position: node.position,
+    yaw: node.yaw,
+    ...(node.pitch && { pitch: node.pitch }),
+    ...(node.roll && { roll: node.roll }),
+    ...(node.posed && {
+      pose: node.pose.map(({ mask, ...layer }) => ({ ...layer, ...(mask && { mask }) })),
+    }),
+    ...(node.tint && { tint: node.tint }),
+    ...(node.opacity !== 1 && { opacity: node.opacity }),
+  };
+}
+
+/**
+ * Flatten a frame for a bridge. `custom` lists the custom draw keys the receiving engine draws;
+ * any other custom draw is replaced by its fallback here, so the receiver needs no fallback
+ * logic. `CustomDraw.local` never crosses.
+ */
+export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<'Frame'> {
+  const wire = {
+    camera: frame.camera,
+    nodes: frame.nodes.map(nodeOut),
+    rings: [] as Wire<'Ring'>[],
+    discs: [] as Wire<'Disc'>[],
+    sectors: [] as Wire<'Sector'>[],
+    polylines: [] as Wire<'Polyline'>[],
+    shapes: [] as Wire<'Shape'>[],
+    bars: [] as Wire<'Bar'>[],
+    blobs: [] as Wire<'Blob'>[],
+    customs: [] as Wire<'Custom'>[],
+  };
+  function add(draws: readonly Draw[]) {
+    for (const draw of draws) {
+      if (draw.kind === 'ring')
+        wire.rings.push({
+          center: draw.center,
+          radius: draw.radius,
+          thickness: draw.thickness ?? 0,
+          ink: inkOut(draw.ink),
+        });
+      else if (draw.kind === 'disc')
+        wire.discs.push({ center: draw.center, radius: draw.radius, ink: inkOut(draw.ink) });
+      else if (draw.kind === 'blob')
+        wire.blobs.push({ center: draw.center, radius: draw.radius, ink: inkOut(draw.ink) });
+      else if (draw.kind === 'sector')
+        wire.sectors.push({
+          center: draw.center,
+          yaw: draw.yaw,
+          halfAngle: draw.halfAngle,
+          radius: draw.radius,
+          ink: inkOut(draw.ink),
+        });
+      else if (draw.kind === 'polyline')
+        wire.polylines.push({
+          points: draw.points,
+          closed: draw.closed,
+          width: draw.width,
+          ink: inkOut(draw.ink),
+        });
+      else if (draw.kind === 'shape')
+        wire.shapes.push({
+          shape: draw.shape,
+          center: draw.center,
+          size: draw.size,
+          yaw: draw.yaw,
+          ink: inkOut(draw.ink),
+        });
+      else if (draw.kind === 'bar')
+        wire.bars.push({
+          anchor: draw.anchor,
+          width: draw.width,
+          thickness: draw.thickness,
+          hp: draw.hp,
+          barrier: draw.barrier,
+          max: draw.max,
+          ally: draw.ally,
+          segment: draw.segment ?? 0,
+          top: draw.accents?.top ?? '',
+          bottom: draw.accents?.bottom ?? [],
+        });
+      else if (custom.includes(draw.key))
+        wire.customs.push({ key: draw.key, parameters: JSON.stringify(draw.params) });
+      else add(draw.fallback);
+    }
+  }
+  add(frame.draws);
+  return wire;
+}
+
+function barIn(bar: Wire<'Bar'>): BarDraw {
+  const { segment, top, bottom, ...rest } = bar;
+  const accents = top || bottom.length ? { ...(top && { top }), bottom } : undefined;
+  return { kind: 'bar', ...rest, ...(segment > 0 && { segment }), ...(accents && { accents }) };
+}
+
+/** The frame a bridge carried, with its draws grouped by kind. */
+export function decodeFrame(wire: Wire<'Frame'>): Frame {
+  return {
+    camera: wire.camera,
+    nodes: wire.nodes.map(nodeIn),
+    draws: [
+      ...wire.rings.map(({ thickness, ink, ...ring }): Draw => ({
+        kind: 'ring',
+        ...ring,
+        ...(thickness > 0 && { thickness }),
+        ink: inkIn(ink),
+      })),
+      ...wire.discs.map(({ ink, ...disc }): Draw => ({ kind: 'disc', ...disc, ink: inkIn(ink) })),
+      ...wire.sectors.map(({ ink, ...sector }): Draw => ({
+        kind: 'sector',
+        ...sector,
+        ink: inkIn(ink),
+      })),
+      ...wire.polylines.map(({ ink, ...line }): Draw => ({
+        kind: 'polyline',
+        ...line,
+        ink: inkIn(ink),
+      })),
+      ...wire.shapes.map(({ ink, shape, ...rest }): Draw => ({
+        kind: 'shape',
+        shape: shape as Shape,
+        ...rest,
+        ink: inkIn(ink),
+      })),
+      ...wire.bars.map(barIn),
+      ...wire.blobs.map(({ ink, ...blob }): Draw => ({ kind: 'blob', ...blob, ink: inkIn(ink) })),
+      ...wire.customs.map(({ key, parameters }): Draw => ({
+        kind: 'custom',
+        key,
+        params: JSON.parse(parameters) as JsonValue,
+        fallback: [],
+      })),
+    ],
+  };
+}
+
+const modelOut = (model: ModelSpec): Wire<'Model'> => ({
+  id: model.id,
+  url: model.url,
+  asset: model.asset,
+  scale: model.scale,
+  everyTake: !model.takes,
+  takes: model.takes ?? [],
+  aliases: Object.entries(model.aliases ?? {}).map(([name, take]) => ({ name, take })),
+  masks: Object.entries(model.masks ?? {}).map(([name, { pattern, ancestors }]) => ({
+    name,
+    pattern,
+    ancestorsOf: ancestors?.of ?? '',
+    ancestorsWhile: ancestors?.while ?? '',
+  })),
+  finishKey: model.finish?.key ?? '',
+  finishParameters: JSON.stringify(model.finish?.params ?? null),
+});
+
+const modelIn = (model: Wire<'Model'>): ModelSpec => ({
+  id: model.id,
+  url: model.url,
+  asset: model.asset,
+  scale: model.scale,
+  ...(!model.everyTake && { takes: model.takes }),
+  ...(model.aliases.length && {
+    aliases: Object.fromEntries(model.aliases.map(({ name, take }) => [name, take])),
+  }),
+  ...(model.masks.length && {
+    masks: Object.fromEntries(
+      model.masks.map(({ name, pattern, ancestorsOf, ancestorsWhile }) => [
+        name,
+        {
+          pattern,
+          ...(ancestorsOf && { ancestors: { of: ancestorsOf, while: ancestorsWhile } }),
+        },
+      ]),
+    ),
+  }),
+  ...(model.finishKey && {
+    finish: { key: model.finishKey, params: JSON.parse(model.finishParameters) as JsonValue },
+  }),
+});
+
+const origin = { x: 0, y: 0, z: 0 };
+
+/** Flatten a stage for a bridge. */
+export function encodeStage(spec: StageSpec): Wire<'Stage'> {
+  const { background, lighting, shadow } = spec.environment;
+  const grounds: Wire<'Ground'>[] = [];
+  const instances: Wire<'Instances'>[] = [];
+  for (const item of spec.statics) {
+    if (item.kind === 'instances') {
+      instances.push({ id: item.id, mesh: item.mesh, color: item.color, items: item.items });
+      continue;
+    }
+    grounds.push({
+      id: item.id,
+      size: item.size,
+      y: item.y,
+      subdivisions: item.subdivisions,
+      color: item.color ?? '',
+      vertexColors: item.vertexColors ?? [],
+      textureUrl: item.texture?.url ?? '',
+      textureAsset: item.texture?.asset ?? '',
+      textureRepeat: item.texture?.repeat ?? 1,
+      receiveShadows: item.receiveShadows,
+    });
+  }
+  return {
+    version: ENGINE_CONTRACT_VERSION,
+    lens: spec.lens,
+    environment: {
+      background,
+      lighting,
+      shadow: shadow
+        ? { enabled: true, ...shadow }
+        : {
+            enabled: false,
+            min: origin,
+            max: origin,
+            mapSize: 0,
+            frustumPadding: 0,
+            depthBias: 0,
+            normalBias: 0,
+            darkness: 1,
+          },
+    },
+    models: spec.models.map(modelOut),
+    grounds,
+    instances,
+  };
+}
+
+const rgb = ([red, green, blue]: readonly number[]): Rgb => [red ?? 0, green ?? 0, blue ?? 0];
+
+/** The stage a bridge carried, with its statics grouped by kind. */
+export function decodeStage(wire: Wire<'Stage'>): StageSpec {
+  const { lighting, shadow } = wire.environment;
+  const { enabled, ...sun } = shadow;
+  const [red = 0, green = 0, blue = 0, alpha = 0] = lighting.vignette.color;
+  const statics: StaticSpec[] = [
+    ...wire.grounds.map((ground): StaticSpec => ({
+      kind: 'ground',
+      id: ground.id,
+      size: ground.size,
+      y: ground.y,
+      subdivisions: ground.subdivisions,
+      ...(ground.color && { color: ground.color }),
+      ...(ground.vertexColors.length && { vertexColors: ground.vertexColors }),
+      ...(ground.textureUrl && {
+        texture: {
+          url: ground.textureUrl,
+          asset: ground.textureAsset,
+          repeat: ground.textureRepeat,
+        },
+      }),
+      receiveShadows: ground.receiveShadows,
+    })),
+    ...wire.instances.map(({ id, mesh, color, items }): StaticSpec => ({
+      kind: 'instances',
+      id,
+      mesh: mesh as InstancesSpec['mesh'],
+      color,
+      items,
+    })),
+  ];
+  return {
+    lens: wire.lens,
+    environment: {
+      background: wire.environment.background,
+      lighting: {
+        fill: {
+          direction: rgb(lighting.fill.direction),
+          color: rgb(lighting.fill.color),
+          ground: rgb(lighting.fill.ground),
+        },
+        sun: { direction: rgb(lighting.sun.direction), color: rgb(lighting.sun.color) },
+        rim: { direction: rgb(lighting.rim.direction), color: rgb(lighting.rim.color) },
+        vignette: { stretch: lighting.vignette.stretch, color: [red, green, blue, alpha] },
+        bloom: lighting.bloom,
+        levels: lighting.levels,
+      },
+      ...(enabled && { shadow: sun }),
+    },
+    models: wire.models.map(modelIn),
+    statics,
+  };
+}
+
+export const encodeOptions = (options: RenderOptions): Wire<'Options'> => ({
+  ...options,
+  fpsLimit: options.fpsLimit ?? 0,
+});
+
+export const decodeOptions = (wire: Wire<'Options'>): RenderOptions => ({
+  ...wire,
+  quality: wire.quality as GraphicsLevel,
+  strength: wire.strength as GraphicsStrength,
+  fpsLimit: wire.fpsLimit || null,
+});
+
+export const encodeReport = (report: AssetReport): Wire<'Report'> => ({
+  models: Object.entries(report.models).map(([id, model]) => ({ id, ...model })),
+});
+
+export const decodeReport = (wire: Wire<'Report'>): AssetReport => ({
+  models: Object.fromEntries(
+    wire.models.map(({ id, clips, box }): [string, ModelReport] => [id, { clips, box }]),
+  ),
+});
+
+/** What a bridged engine says about itself, as the capabilities of its driver. */
+export const decodeHello = (wire: Wire<'Hello'>): Capabilities => ({
+  custom: wire.custom,
+  finishes: wire.finishes,
+  poseLayers: wire.poseLayers,
+  sameProcess: false,
+});

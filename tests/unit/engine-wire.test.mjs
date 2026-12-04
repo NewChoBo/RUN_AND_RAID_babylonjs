@@ -1,0 +1,227 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { wireMessages, wireSchema } from '../../src/engine-interface/contract/wire.ts';
+import {
+  decodeFrame,
+  decodeHello,
+  decodeOptions,
+  decodeReport,
+  decodeStage,
+  encodeFrame,
+  encodeOptions,
+  encodeReport,
+  encodeStage,
+} from '../../src/engine-interface/runtime/wire-codec.ts';
+import {
+  conformanceFrame,
+  conformanceStage,
+} from '../../src/engine-interface/testing/conformance.ts';
+import { survivalStageSpec } from '../../src/presentation/survivors/survival-scene.ts';
+import { currentUnityContract, unityContractFile } from '../../tools/engine/unity-contract.mjs';
+
+const primitives = {
+  float: (value) => typeof value === 'number' && Number.isFinite(value),
+  int: Number.isInteger,
+  bool: (value) => typeof value === 'boolean',
+  string: (value) => typeof value === 'string',
+};
+
+/** Fail unless `value` has exactly the fields and types the schema gives `type`. */
+function conforms(value, type, path) {
+  if (type.endsWith('[]')) {
+    assert.ok(Array.isArray(value), `${path} is a list`);
+    for (const [index, item] of value.entries())
+      conforms(item, type.slice(0, -2), `${path}[${index}]`);
+    return;
+  }
+  if (type in primitives) return assert.ok(primitives[type](value), `${path} is a ${type}`);
+  const fields = wireSchema[type];
+  assert.ok(fields, `${path} has the known type ${type}`);
+  assert.deepEqual(Object.keys(value).sort(), Object.keys(fields).sort(), `${path} fields`);
+  for (const [field, fieldType] of Object.entries(fields))
+    conforms(value[field], fieldType, `${path}.${field}`);
+}
+
+/** What a bridge delivers: the value after it has been JSON text. */
+const carried = (value) => JSON.parse(JSON.stringify(value));
+
+const hero = survivalStageSpec('hammer', 'slime', {
+  url: './hammer.glb',
+  outfitId: 'hammer/default',
+  authored: true,
+  loop: 'Animation',
+  clips: ['idle', 'Animation', 'fall'],
+}).models[0];
+
+/** Draws grouped as the wire groups them, without what never crosses a bridge. */
+function grouped(frame, custom = []) {
+  const kinds = ['ring', 'disc', 'sector', 'polyline', 'shape', 'bar', 'blob', 'custom'];
+  const flat = (draws) =>
+    draws.flatMap((draw) =>
+      draw.kind !== 'custom'
+        ? [draw]
+        : custom.includes(draw.key)
+          ? [{ kind: 'custom', key: draw.key, params: draw.params, fallback: [] }]
+          : flat(draw.fallback),
+    );
+  const draws = flat(frame.draws).map((draw) =>
+    // A bar's accents always carry a list of bottom edges once they have crossed.
+    draw.kind === 'bar' && draw.accents
+      ? { ...draw, accents: { ...draw.accents, bottom: draw.accents.bottom ?? [] } }
+      : draw,
+  );
+  return {
+    ...frame,
+    draws: kinds.flatMap((kind) => draws.filter((draw) => draw.kind === kind)),
+  };
+}
+
+test('every wire type is built from primitives and other wire types', () => {
+  for (const [name, fields] of Object.entries(wireSchema))
+    for (const [field, type] of Object.entries(fields)) {
+      const element = type.replace(/\[\]$/, '');
+      assert.ok(element in primitives || element in wireSchema, `${name}.${field}: ${type}`);
+      assert.ok(!element.endsWith('[]'), `${name}.${field} is not a list of lists`);
+    }
+  for (const message of wireMessages) assert.ok(message in wireSchema, message);
+});
+
+test('an encoded frame has exactly the fields of the schema and survives the bridge', () => {
+  const frame = conformanceFrame(hero, 0.25);
+  for (const custom of [[], ['conformance.unknown']]) {
+    const wire = encodeFrame(frame, custom);
+    conforms(wire, 'Frame', 'Frame');
+    assert.deepEqual(decodeFrame(carried(wire)), grouped(frame, custom));
+  }
+});
+
+test('a custom draw the engine cannot draw crosses as its fallback', () => {
+  const frame = conformanceFrame();
+  const plain = encodeFrame(frame);
+  const known = encodeFrame(frame, ['conformance.unknown']);
+  assert.equal(plain.customs.length, 0);
+  assert.equal(plain.rings.length, known.rings.length + 1);
+  assert.deepEqual(known.customs, [{ key: 'conformance.unknown', parameters: 'null' }]);
+  const local = {
+    ...frame,
+    draws: [{ kind: 'custom', key: 'live', params: { a: 1 }, fallback: [], local: () => 1 }],
+  };
+  assert.deepEqual(encodeFrame(local, ['live']).customs, [{ key: 'live', parameters: '{"a":1}' }]);
+});
+
+test('absent node and draw fields cross as their stand-in values and come back absent', () => {
+  const frame = {
+    camera: { eye: { x: 0, y: 5, z: -5 }, look: { x: 0, y: 0, z: 0 } },
+    nodes: [
+      { id: 3, model: 'hero', visible: true, position: { x: 1, y: 0, z: 2 }, yaw: 0.5 },
+      {
+        id: 4,
+        model: 'hero',
+        visible: false,
+        position: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        pitch: 0.1,
+        roll: -0.2,
+        pose: [],
+        tint: '#ff0000',
+        opacity: 0.5,
+      },
+    ],
+    draws: [
+      {
+        kind: 'bar',
+        anchor: { x: 0, y: 2, z: 0 },
+        width: 1,
+        thickness: 0.2,
+        hp: 5,
+        barrier: 0,
+        max: 10,
+        ally: true,
+      },
+      {
+        kind: 'disc',
+        center: { x: 0, y: 0, z: 0 },
+        radius: 1,
+        ink: { color: '#fff', opacity: 1, pattern: 'haze', roughness: 0, blend: 'add' },
+      },
+    ],
+  };
+  const wire = encodeFrame(frame);
+  conforms(wire, 'Frame', 'Frame');
+  assert.deepEqual(
+    wire.nodes.map(({ posed, tint, opacity, pitch }) => ({ posed, tint, opacity, pitch })),
+    [
+      { posed: false, tint: '', opacity: 1, pitch: 0 },
+      { posed: true, tint: '#ff0000', opacity: 0.5, pitch: 0.1 },
+    ],
+  );
+  assert.deepEqual(decodeFrame(carried(wire)), grouped(frame));
+});
+
+test('a stage crosses the bridge with its statics grouped by kind', () => {
+  const survival = survivalStageSpec('hammer', 'slime', { url: './hammer.glb', authored: false });
+  for (const spec of [conformanceStage(hero), conformanceStage(), survival]) {
+    const wire = encodeStage(spec);
+    conforms(wire, 'Stage', 'Stage');
+    assert.deepEqual(decodeStage(carried(wire)), carried(spec));
+  }
+  const model = encodeStage(conformanceStage(hero)).models[0];
+  assert.equal(model.everyTake, false);
+  assert.deepEqual(model.takes, ['idle', 'Animation', 'fall']);
+  assert.deepEqual(model.aliases, [
+    { name: 'death', take: 'fall' },
+    { name: 'run', take: 'Animation' },
+  ]);
+  assert.equal(model.finishKey, 'hero');
+});
+
+test('options, reports and greetings cross the bridge', () => {
+  const options = {
+    quality: 'medium',
+    strength: 'weak',
+    pixelRatio: 1.5,
+    fpsLimit: null,
+    reducedMotion: false,
+    capture: true,
+    debug: 'ground',
+  };
+  conforms(encodeOptions(options), 'Options', 'Options');
+  assert.deepEqual(decodeOptions(carried(encodeOptions(options))), options);
+  assert.equal(decodeOptions(encodeOptions({ ...options, fpsLimit: 30 })).fpsLimit, 30);
+  const report = {
+    models: {
+      hero: {
+        clips: [{ name: 'idle', seconds: 1.5 }],
+        box: { foot: 0, head: 1.8, halfWidth: 0.4, halfDepth: 0.3 },
+      },
+    },
+  };
+  conforms(encodeReport(report), 'Report', 'Report');
+  assert.deepEqual(decodeReport(carried(encodeReport(report))), report);
+  const hello = {
+    version: '0.1',
+    custom: [],
+    finishes: [],
+    assets: ['hammer', 'slime'],
+    poseLayers: true,
+  };
+  conforms(hello, 'Hello', 'Hello');
+  assert.deepEqual(decodeHello(hello), {
+    custom: [],
+    finishes: [],
+    poseLayers: true,
+    sameProcess: false,
+  });
+});
+
+test('the C# contract in the Unity project is the one the schema generates', async () => {
+  const written = readFileSync(unityContractFile, 'utf8').replaceAll('\r\n', '\n');
+  assert.equal(
+    written,
+    await currentUnityContract(),
+    'Run: node --experimental-strip-types tools/engine/unity-contract.mjs',
+  );
+  for (const name of Object.keys(wireSchema))
+    assert.match(written, new RegExp(`public (sealed class|struct) ${name}\\b`));
+});
