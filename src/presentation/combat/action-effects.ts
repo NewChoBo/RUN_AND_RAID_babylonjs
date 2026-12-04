@@ -9,7 +9,13 @@ import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
 import { sampleBurstLight } from './burst-light.ts';
-import { fadeOut, flashOut, heldFade, swell } from './envelope.ts';
+import {
+  fadeOut,
+  flashOut,
+  heldFade,
+  spreadFrom,
+  swell,
+} from '@run-and-raid/engine-core/runtime/envelope.ts';
 import { scattered } from './scatter.ts';
 
 export const isFullMoonSpin = (cue: CombatAction) => cue.fx === 'fullMoon' && cue.phase === 'spin';
@@ -159,8 +165,7 @@ function sampleGroundPulse(
   const spread =
     reducedMotion || style.expandTicks <= 0
       ? 1
-      : style.startWidth +
-        (1 - style.startWidth) * (style.easeOut ? 1 - (1 - growth) ** 2 : growth);
+      : spreadFrom(style.startWidth, growth, style.easeOut ? 2 : 1);
   const particle = style.particles;
   const progress = age / Math.max(1, particle.lifeTicks);
   const lift = particle.rising ? progress : Math.sin(Math.PI * progress);

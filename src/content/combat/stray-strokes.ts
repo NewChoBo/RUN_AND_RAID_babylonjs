@@ -1,9 +1,9 @@
-import type { StrayStrokeStyle } from './hero-fx/types.ts';
+import { fxLifeTicks, type StrayStrokeStyle } from './hero-fx/types.ts';
 
 /** Short rays out of the edge of a burst: a ground pulse or an area hit. */
 export const burstStrays: StrayStrokeStyle = {
   count: 7,
-  lifeTicks: 8,
+  lifeTicks: fxLifeTicks.brief - 2,
   lengthInRadii: [0.2, 0.55],
   startInRadii: 0.88,
   driftInRadii: 0.3,
@@ -19,7 +19,7 @@ export const burstStrays: StrayStrokeStyle = {
 /** Strokes flung off a spinning weapon, along its turn. A spin throws a new set every life. */
 export const whirlStrays: StrayStrokeStyle = {
   count: 6,
-  lifeTicks: 7,
+  lifeTicks: fxLifeTicks.brief - 3,
   lengthInRadii: [0.25, 0.7],
   startInRadii: 0.72,
   driftInRadii: 0.22,

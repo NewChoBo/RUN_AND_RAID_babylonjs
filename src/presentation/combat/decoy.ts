@@ -7,7 +7,7 @@ import type {
   Team,
 } from '#game/combat/combat-state.ts';
 import { fixedGroundPoint } from './effect-space.ts';
-import { fadeOut } from './envelope.ts';
+import { fadeOut } from '@run-and-raid/engine-core/runtime/envelope.ts';
 
 export function combatDecoyStyle(hero: CombatantView['hero']) {
   return heroFx(heroKit(hero)).decoy;

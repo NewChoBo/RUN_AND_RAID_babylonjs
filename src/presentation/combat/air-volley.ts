@@ -3,7 +3,7 @@ import type { AirArrow } from '#game/heroes/hero-definition.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { rollingShot } from '#game/heroes/longshot/tuning.ts';
-import { fadeOut } from './envelope.ts';
+import { fadeOut } from '@run-and-raid/engine-core/runtime/envelope.ts';
 
 type AirVolleyStyle = NonNullable<SkillFxProfile['airVolley']>;
 type GroundPointAfter = (point: CombatPoint, ticks: number, tickRate?: number) => CombatPoint;

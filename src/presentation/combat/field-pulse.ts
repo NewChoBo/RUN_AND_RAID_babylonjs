@@ -1,6 +1,6 @@
 import { skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { CombatAction } from '#game/combat/combat-state.ts';
-import { fadeOut } from './envelope.ts';
+import { fadeOut, spreadFrom } from '@run-and-raid/engine-core/runtime/envelope.ts';
 
 /**
  * Rings that run out to a field's hit radius on each damage pulse.
@@ -24,7 +24,7 @@ export function sampleFieldPulseWaves(
     const seconds = (now - pulse) / tickRate;
     if (seconds < 0 || seconds >= style.seconds) continue;
     const t = seconds / style.seconds;
-    const grow = reducedMotion ? 1 : style.startScale + (1 - style.startScale) * (1 - (1 - t) ** 2);
+    const grow = reducedMotion ? 1 : spreadFrom(style.startScale, t);
     waves.push({
       pulseTick: pulse,
       radius: radius * grow,

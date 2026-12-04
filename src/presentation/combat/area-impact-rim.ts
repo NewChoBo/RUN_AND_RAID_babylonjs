@@ -3,7 +3,7 @@ import { ringRoughness } from '#content/combat/hero-fx/types.ts';
 import type { CombatAreaImpact } from '#game/combat/combat-state.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
-import { heldFade } from './envelope.ts';
+import { heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
 import { placedTrapLightStyle } from './placed-trap-light.ts';
 
 /** How broken the strokes of a ring on the ground are. A renderer bakes its brush mask at this level. */

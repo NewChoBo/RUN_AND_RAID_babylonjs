@@ -1,5 +1,5 @@
 import type { AreaFlameStyle } from '#content/combat/hero-fx/types.ts';
-import { fadeOut } from './envelope.ts';
+import { fadeOut } from '@run-and-raid/engine-core/runtime/envelope.ts';
 
 export function sampleAreaFlames(
   style: AreaFlameStyle,

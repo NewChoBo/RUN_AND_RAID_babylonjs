@@ -259,6 +259,14 @@ export interface DashRibbonStyle {
 
 export type WeaponImpact = 'blunt' | 'slash' | 'arrow' | 'bullet';
 
+/**
+ * The longest an element of each lifetime group may stay, in ticks at 30 Hz. A core is `brief` at
+ * most, a secondary element `linger` at most, and nothing outlives the action that made it:
+ * the match keeps an action for `action` ticks. tests/content/fx-standard.test.mjs checks every
+ * hero's styles against these.
+ */
+export const fxLifeTicks = { instant: 4, brief: 10, linger: 30, action: 40 } as const;
+
 /** A swung weapon in the original leaves a dry, streaked stroke, not an even band. */
 export const defaultTrailRoughness = 0.75;
 /** Rings on the ground are broken the same way, but less: they still mark where a hit reaches. */

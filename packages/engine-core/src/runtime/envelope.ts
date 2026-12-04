@@ -1,8 +1,18 @@
 /**
- * How strong an element is over its life, named by the job the element does. `t` runs from 0
- * when the element appears to 1 when it is gone. docs/architecture/FX.md says which class of
- * element uses which curve; a sampler picks one of these instead of writing its own formula.
+ * The curves of an effect, named by the job they do. `t` runs from 0 when an element appears to 1
+ * when it is gone or has arrived. docs/architecture/FX.md says which class of element uses which;
+ * a sampler or an engine adapter picks one of these instead of writing its own formula.
  */
+
+/**
+ * How far something thrown has come: fast at first, slowing to a stop. `drag` 2 is the usual
+ * shockwave or spark, 3 stops harder, and 1 moves at an even pace.
+ */
+export const easeOut = (t: number, drag = 2) => 1 - Math.max(0, 1 - Math.max(0, t)) ** drag;
+
+/** The size of something that starts at a share of its full size and spreads to all of it. */
+export const spreadFrom = (start: number, t: number, drag = 2) =>
+  start + (1 - start) * easeOut(t, drag);
 
 /**
  * Bodies and boundaries: full for `hold`, then a straight fade to nothing. The original effects

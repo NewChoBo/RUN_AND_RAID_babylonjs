@@ -4,7 +4,13 @@ import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import type { CombatAction, CombatPoint, HealthChange } from '#game/combat/combat-state.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import { heroKit, type HeroId, type HeroKit } from '#game/heroes/hero-id.ts';
-import { fadeOut, flashOut, heldFade } from './envelope.ts';
+import {
+  easeOut,
+  fadeOut,
+  flashOut,
+  heldFade,
+  spreadFrom,
+} from '@run-and-raid/engine-core/runtime/envelope.ts';
 
 export function usesOnlyContactLight(skillId: CombatAction['skillId']) {
   return skillFx(skillId)?.contactLight?.contactOnly === true;
@@ -121,10 +127,8 @@ export function sampleHammerImpact(
   const shellRadius =
     radius *
     (style.shellRadiusScale[0] +
-      (style.shellRadiusScale[1] - style.shellRadiusScale[0]) * (1 - (1 - shellPhase) ** 3));
-  const radiusScale = reducedMotion
-    ? 1
-    : style.groundRadiusScale[0] + (1 - style.groundRadiusScale[0]) * (1 - (1 - groundPhase) ** 2);
+      (style.shellRadiusScale[1] - style.shellRadiusScale[0]) * easeOut(shellPhase, 3));
+  const radiusScale = reducedMotion ? 1 : spreadFrom(style.groundRadiusScale[0], groundPhase);
   return {
     shellRadius,
     shellOpacity: reducedMotion ? 0 : 0.58 * flashOut(shellPhase, 1.45),

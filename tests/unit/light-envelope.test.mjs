@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createLightMaskPixels } from '@run-and-raid/engine-core/runtime/light-mask.ts';
-import { fadeOut, flashOut, heldFade, swell } from '#presentation/combat/envelope.ts';
+import { fadeOut, flashOut, heldFade, swell } from '@run-and-raid/engine-core/runtime/envelope.ts';
 
 /** Mean alpha (0-1) of a mask on the circle at `radius` of its half-width. */
 function ringAlpha(shape, radius) {

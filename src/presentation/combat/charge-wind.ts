@@ -3,7 +3,7 @@ import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatAction } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import type { FxActorPosition } from './effect-space.ts';
-import { flashOut } from './envelope.ts';
+import { flashOut } from '@run-and-raid/engine-core/runtime/envelope.ts';
 
 const interpolate = ([start, end]: readonly [number, number], progress: number) =>
   start + (end - start) * progress;

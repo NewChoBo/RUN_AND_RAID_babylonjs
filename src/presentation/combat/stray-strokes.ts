@@ -1,6 +1,6 @@
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { StrayStrokeStyle } from '#content/combat/hero-fx/types.ts';
-import { heldFade } from './envelope.ts';
+import { easeOut, heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
 import { scattered } from './scatter.ts';
 
 const segments = 3;
@@ -39,7 +39,7 @@ export function sampleStrayStrokes(
     if (t < 0 || t >= 1) continue;
     const length = radius * (shortest + (longest - shortest) * spare(0)) * size;
     // It leaves fast and slows, and its tail catches up with its head as it dies.
-    const out = radius * (style.startInRadii + style.driftInRadii * (1 - (1 - t) ** 2));
+    const out = radius * (style.startInRadii + style.driftInRadii * easeOut(t));
     const from = t * t;
     const bend = style.twist * (2 * spare(1) - 1);
     let heading = angle + turn * style.lean * (Math.PI / 2);
