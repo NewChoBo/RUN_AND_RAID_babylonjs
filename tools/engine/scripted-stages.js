@@ -1,0 +1,228 @@
+// Runs in a page served by the Vite dev server. Opens a renderer on one scripted session, so the
+// capture tool and the live comparison page drive the same scenes with the same input.
+// docs/architecture/ENGINE-ROADMAP.md
+
+export const stages = {
+  survival: ['babylon', 'three', 'unity'],
+  raid: ['babylon', 'three'],
+  // The contract's own scene, on engines with a stage driver.
+  conformance: ['babylon', 'three', 'unity'],
+};
+
+const skillKeys = ['q', 'w', 'e', 'r'];
+
+/** One scripted session for every mode: stand, run, then aim and cast each skill. */
+export const timeline = [
+  { ticks: 60, shot: 'idle' },
+  { ticks: 30, move: true, shot: 'run' },
+  ...skillKeys.flatMap((key, skill) => [
+    { ticks: 6, aim: skill, shot: `${key}-aim` },
+    { ticks: 5, cast: skill, shot: `${key}-early` },
+    { ticks: 8, shot: `${key}-late` },
+    { ticks: 17 },
+  ]),
+];
+
+/** The two poses the conformance scene is captured at, by shot name. */
+export const conformanceShots = [
+  ['stride-a', 0.1],
+  ['stride-b', 0.5],
+];
+
+/** A survival view on a hammer-and-slime session. */
+async function openSurvival(renderer, canvas) {
+  const [
+    { createHeroPractice },
+    { survivalRenderers },
+    { survivalSkills },
+    { openSurvivalRenderer, survivalViewOptions },
+  ] = await Promise.all([
+    import('/src/game/survivors/hero-practice.ts'),
+    import('/src/platform/browser/rendering/battle-renderer.ts'),
+    import('/src/game/survivors/practice-session.ts'),
+    import('/src/platform/browser/rendering/survival-renderer.ts'),
+  ]);
+  if (!(await survivalRenderers('hammer', 'slime')).includes(renderer)) return null;
+  const practice = await createHeroPractice('hammer', 'slime');
+  // The page's own stage, without its render loop: frames are presented tick by tick below.
+  const { stage } = await openSurvivalRenderer(
+    renderer,
+    canvas,
+    new globalThis.AbortController().signal,
+    practice,
+    survivalViewOptions(),
+    () => false,
+  );
+  const preview = (skill) => {
+    const runners = practice.combatView.runners;
+    const team = runners[practice.playerSlot].team;
+    const enemy = runners.find((runner) => runner.team !== team && !runner.respawn);
+    return practice.previewSkill(skill, enemy ? { x: enemy.x, z: enemy.z } : null, enemy?.slot);
+  };
+  let seconds = 0;
+  let shown;
+  function draw(previous, height) {
+    const { x, z } = practice.position;
+    shown = {
+      position: previous,
+      delta: { x: x - previous.x, z: z - previous.z },
+      height,
+      seconds,
+      dt: 1 / practice.tickRate,
+      subtick: 0,
+    };
+    stage.present(shown);
+  }
+  draw(practice.position, practice.height);
+  return {
+    step({ move, aim, cast }) {
+      const previous = practice.position;
+      const height = practice.height;
+      let status;
+      let queued;
+      if (cast !== undefined) {
+        const { point, target, status: ready } = preview(cast);
+        status = ready;
+        stage.showAim(null);
+        queued = {
+          skill: survivalSkills[cast],
+          target: point ?? undefined,
+          skillTarget: typeof target === 'number' ? target : undefined,
+        };
+      }
+      practice.step({
+        move: move ? { x: 0.8, z: 0.6 } : { x: 0, z: 0 },
+        auto: true,
+        shoot: false,
+        jump: false,
+        ...queued,
+      });
+      if (aim !== undefined) {
+        const next = preview(aim);
+        status = next.status;
+        stage.showAim(next);
+      }
+      seconds += 1 / practice.tickRate;
+      draw(previous, height);
+      return { tick: practice.tick, status };
+    },
+    // Drawing again without a step shows the same tick: no time passes for its motion.
+    redraw: () => stage.present({ ...shown, dt: 0 }),
+  };
+}
+
+/** A raid course on the default two-against-two match. */
+async function openRaid(renderer, canvas) {
+  const [{ raidEngine }, { RaidMatch }, { loadRaidHeroes, raidSkill }] = await Promise.all([
+    import('/src/platform/browser/rendering/battle-renderer.ts'),
+    import('/src/game/raid/raid-match.ts'),
+    import('/src/game/raid/heroes/hero-catalog.ts'),
+  ]);
+  const engine = raidEngine(renderer);
+  if (engine.renderer !== renderer) return null;
+  const course = await engine.openRaidCourse(
+    canvas,
+    null,
+    () => {},
+    new globalThis.AbortController().signal,
+  );
+  const lineup = ['hammer', 'abyss', 'longshot', 'jade'];
+  await loadRaidHeroes(lineup);
+  await Promise.all(lineup.map((hero, slot) => course.prepareRunner(hero, undefined, slot)));
+  const match = new RaidMatch(lineup, course.viewAspect);
+  const player = match.runners[0];
+  const enemy = () => match.runners.find((runner) => runner.team !== player.team && runner.hp > 0);
+  const preview = (skill) => {
+    const target = enemy();
+    return match.previewSkill(0, skill, target ? { x: target.x, z: target.z } : null, target?.slot);
+  };
+  const render = () => course.render(match, 1 / match.tickRate, 0, 0, []);
+  render();
+  return {
+    step({ move, aim, cast }) {
+      let status;
+      // Keep the ultimate castable; the session is too short to charge it.
+      player.rage = 100;
+      match.move(0, move ? 0.5 : 0, 0);
+      if (cast !== undefined) {
+        const { kind } = raidSkill(player.hero, cast);
+        const target = enemy();
+        const input =
+          kind === 'target'
+            ? target?.slot
+            : kind === 'ward'
+              ? 0
+              : kind === 'direction'
+                ? { dx: 0, dz: 1 }
+                : kind === 'pulse'
+                  ? undefined
+                  : target && { x: target.x, z: target.z };
+        status = match.cast(0, cast, input) ? 'cast' : 'refused';
+        course.showAim(null);
+      }
+      match.step();
+      if (aim !== undefined) {
+        const next = preview(aim);
+        status = next.status;
+        course.showAim(next);
+      }
+      render();
+      return { tick: match.tick, status };
+    },
+    // Drawing again without a step shows the same tick.
+    redraw: () => course.render(match, 0, 0, 0, []),
+  };
+}
+
+/**
+ * The conformance stage on a renderer's stage driver, with the hammer as its model. `pose` draws
+ * the scene and returns where the shared viewport expects each ground marker.
+ */
+async function openConformance(renderer, canvas) {
+  const [
+    { survivalEngine },
+    { stageRenderOptions, survivalViewOptions },
+    { openStage },
+    { conformanceColors, conformanceFrame, conformanceMarkers, conformanceStage },
+    { survivalStageSpec },
+    { heroModelSource },
+  ] = await Promise.all([
+    import('/src/platform/browser/rendering/battle-renderer.ts'),
+    import('/src/platform/browser/rendering/survival-renderer.ts'),
+    import('/src/engine-interface/runtime/stage-session.ts'),
+    import('/src/engine-interface/testing/conformance.ts'),
+    import('/src/presentation/survivors/survival-scene.ts'),
+    import('/src/platform/browser/assets/hero-model-source.ts'),
+  ]);
+  const load = survivalEngine(renderer).driver;
+  if (!load) return null;
+  const [model] = survivalStageSpec('hammer', 'practice', heroModelSource('hammer')).models;
+  const session = await openStage(
+    await load(),
+    canvas,
+    conformanceStage(model),
+    stageRenderOptions(canvas, survivalViewOptions(), false),
+    new globalThis.AbortController().signal,
+    () => canvas.getBoundingClientRect(),
+  );
+  const markers = conformanceMarkers();
+  let shown = 0;
+  const pose = (seconds) => {
+    shown = seconds;
+    session.present(conformanceFrame(model, seconds));
+    return markers.map((marker, index) => ({
+      index,
+      color: conformanceColors[index % conformanceColors.length],
+      ...session.viewport.project(marker),
+    }));
+  };
+  return { pose, redraw: () => void pose(shown) };
+}
+
+const openers = { survival: openSurvival, raid: openRaid, conformance: openConformance };
+
+/**
+ * Open `renderer` on the scripted session of `mode`. Null when the renderer cannot show it here.
+ * Survival and raid sessions advance with `step`; the conformance scene is drawn with `pose`.
+ */
+export const openScripted = (mode, renderer, canvas) => openers[mode](renderer, canvas);

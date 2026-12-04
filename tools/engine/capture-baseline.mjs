@@ -2,6 +2,10 @@
 //
 //   npx -y -p playwright node tools/engine/capture-baseline.mjs [label] [--only survival/three,...]
 //   npx -y -p playwright node tools/engine/capture-baseline.mjs --compare <label> <label>
+//   node tools/engine/capture-baseline.mjs --live [label]
+//
+// --live serves a page that shows a saved capture beside the current code, rendered live at the
+// same tick. It needs no Playwright and runs until it is interrupted.
 //
 // Captures go to output/playwright/engine-baseline/<label>/ with an index.html contact sheet.
 // docs/architecture/ENGINE-ROADMAP.md
@@ -11,30 +15,11 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { basename, delimiter, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
+import { conformanceShots, stages, timeline } from './scripted-stages.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const outputRoot = resolve(root, 'output/playwright/engine-baseline');
 const viewport = { width: 1280, height: 720 };
-const stages = {
-  survival: ['babylon', 'three', 'unity'],
-  raid: ['babylon', 'three'],
-  // The contract's own scene, on engines with a stage driver.
-  conformance: ['babylon', 'three', 'unity'],
-};
-const openers = { survival: openSurvival, raid: openRaid, conformance: openConformance };
-const skillKeys = ['q', 'w', 'e', 'r'];
-// One scripted session for every mode: stand, run, then aim and cast each skill.
-const timeline = [
-  { ticks: 60, shot: 'idle' },
-  { ticks: 30, move: true, shot: 'run' },
-  ...skillKeys.flatMap((key, skill) => [
-    { ticks: 6, aim: skill, shot: `${key}-aim` },
-    { ticks: 5, cast: skill, shot: `${key}-early` },
-    { ticks: 8, shot: `${key}-late` },
-    { ticks: 17 },
-  ]),
-];
-
 async function loadPlaywright() {
   for (const name of ['playwright', 'playwright-core']) {
     try {
@@ -65,186 +50,11 @@ async function launch() {
   });
 }
 
-/** Runs in the page. Opens a survival view on a hammer-and-slime session. */
-async function openSurvival(renderer) {
-  const [
-    { createHeroPractice },
-    { survivalRenderers },
-    { survivalSkills },
-    { openSurvivalRenderer, survivalViewOptions },
-  ] = await Promise.all([
-    import('/src/game/survivors/hero-practice.ts'),
-    import('/src/platform/browser/rendering/battle-renderer.ts'),
-    import('/src/game/survivors/practice-session.ts'),
-    import('/src/platform/browser/rendering/survival-renderer.ts'),
-  ]);
-  if (!(await survivalRenderers('hammer', 'slime')).includes(renderer)) return false;
-  const practice = await createHeroPractice('hammer', 'slime');
-  // The page's own stage, without its render loop: frames are presented tick by tick below.
-  const { stage } = await openSurvivalRenderer(
-    renderer,
-    globalThis.document.querySelector('canvas'),
-    new globalThis.AbortController().signal,
-    practice,
-    survivalViewOptions(),
-    () => false,
-  );
-  const preview = (skill) => {
-    const runners = practice.combatView.runners;
-    const team = runners[practice.playerSlot].team;
-    const enemy = runners.find((runner) => runner.team !== team && !runner.respawn);
-    return practice.previewSkill(skill, enemy ? { x: enemy.x, z: enemy.z } : null, enemy?.slot);
-  };
-  let seconds = 0;
-  function draw(previous, height) {
-    const { x, z } = practice.position;
-    const delta = { x: x - previous.x, z: z - previous.z };
-    stage.present({
-      position: previous,
-      delta,
-      height,
-      seconds,
-      dt: 1 / practice.tickRate,
-      subtick: 0,
-    });
-  }
-  draw(practice.position, practice.height);
-  globalThis.baseline = ({ move, aim, cast }) => {
-    const previous = practice.position;
-    const height = practice.height;
-    let status;
-    let queued;
-    if (cast !== undefined) {
-      const { point, target, status: ready } = preview(cast);
-      status = ready;
-      stage.showAim(null);
-      queued = {
-        skill: survivalSkills[cast],
-        target: point ?? undefined,
-        skillTarget: typeof target === 'number' ? target : undefined,
-      };
-    }
-    practice.step({
-      move: move ? { x: 0.8, z: 0.6 } : { x: 0, z: 0 },
-      auto: true,
-      shoot: false,
-      jump: false,
-      ...queued,
-    });
-    if (aim !== undefined) {
-      const next = preview(aim);
-      status = next.status;
-      stage.showAim(next);
-    }
-    seconds += 1 / practice.tickRate;
-    draw(previous, height);
-    return { tick: practice.tick, status };
-  };
-  return true;
-}
-
-/** Runs in the page. Opens a raid course on the default two-against-two match. */
-async function openRaid(renderer) {
-  const [{ raidEngine }, { RaidMatch }, { loadRaidHeroes, raidSkill }] = await Promise.all([
-    import('/src/platform/browser/rendering/battle-renderer.ts'),
-    import('/src/game/raid/raid-match.ts'),
-    import('/src/game/raid/heroes/hero-catalog.ts'),
-  ]);
-  const engine = raidEngine(renderer);
-  if (engine.renderer !== renderer) return false;
-  const course = await engine.openRaidCourse(
-    globalThis.document.querySelector('canvas'),
-    null,
-    () => {},
-    new globalThis.AbortController().signal,
-  );
-  const lineup = ['hammer', 'abyss', 'longshot', 'jade'];
-  await loadRaidHeroes(lineup);
-  await Promise.all(lineup.map((hero, slot) => course.prepareRunner(hero, undefined, slot)));
-  const match = new RaidMatch(lineup, course.viewAspect);
-  const player = match.runners[0];
-  const enemy = () => match.runners.find((runner) => runner.team !== player.team && runner.hp > 0);
-  const preview = (skill) => {
-    const target = enemy();
-    return match.previewSkill(0, skill, target ? { x: target.x, z: target.z } : null, target?.slot);
-  };
-  const render = () => course.render(match, 1 / match.tickRate, 0, 0, []);
-  render();
-  globalThis.baseline = ({ move, aim, cast }) => {
-    let status;
-    // Keep the ultimate castable; the session is too short to charge it.
-    player.rage = 100;
-    match.move(0, move ? 0.5 : 0, 0);
-    if (cast !== undefined) {
-      const { kind } = raidSkill(player.hero, cast);
-      const target = enemy();
-      const input =
-        kind === 'target'
-          ? target?.slot
-          : kind === 'ward'
-            ? 0
-            : kind === 'direction'
-              ? { dx: 0, dz: 1 }
-              : kind === 'pulse'
-                ? undefined
-                : target && { x: target.x, z: target.z };
-      status = match.cast(0, cast, input) ? 'cast' : 'refused';
-      course.showAim(null);
-    }
-    match.step();
-    if (aim !== undefined) {
-      const next = preview(aim);
-      status = next.status;
-      course.showAim(next);
-    }
-    render();
-    return { tick: match.tick, status };
-  };
-  return true;
-}
-
-/**
- * Runs in the page. Opens the conformance stage on a renderer's stage driver, with the hammer as
- * its model, and returns where the shared viewport expects each ground marker.
- */
-async function openConformance(renderer) {
-  const [
-    { survivalEngine },
-    { stageRenderOptions, survivalViewOptions },
-    { openStage },
-    { conformanceColors, conformanceFrame, conformanceMarkers, conformanceStage },
-    { survivalStageSpec },
-    { heroModelSource },
-  ] = await Promise.all([
-    import('/src/platform/browser/rendering/battle-renderer.ts'),
-    import('/src/platform/browser/rendering/survival-renderer.ts'),
-    import('/src/engine-interface/runtime/stage-session.ts'),
-    import('/src/engine-interface/testing/conformance.ts'),
-    import('/src/presentation/survivors/survival-scene.ts'),
-    import('/src/platform/browser/assets/hero-model-source.ts'),
-  ]);
-  const load = survivalEngine(renderer).driver;
-  if (!load) return false;
-  const canvas = globalThis.document.querySelector('canvas');
-  const [model] = survivalStageSpec('hammer', 'practice', heroModelSource('hammer')).models;
-  const session = await openStage(
-    await load(),
-    canvas,
-    conformanceStage(model),
-    stageRenderOptions(canvas, survivalViewOptions(), false),
-    new globalThis.AbortController().signal,
-    () => canvas.getBoundingClientRect(),
-  );
-  const markers = conformanceMarkers();
-  globalThis.conformance = (seconds) => {
-    session.present(conformanceFrame(model, seconds));
-    return markers.map((marker, index) => ({
-      index,
-      color: conformanceColors[index % conformanceColors.length],
-      ...session.viewport.project(marker),
-    }));
-  };
-  return true;
+/** Runs in the page. Opens the scripted session and keeps it for the calls that follow. */
+async function openScripted([mode, renderer]) {
+  const { openScripted: open } = await import('/tools/engine/scripted-stages.js');
+  globalThis.scripted = await open(mode, renderer, globalThis.document.querySelector('canvas'));
+  return !!globalThis.scripted;
 }
 
 /** Runs in the page. The colour of a screenshot at each expected marker position. */
@@ -263,14 +73,11 @@ const openMarkers = [0, 1, 2, 3, 4, 10, 11, 12, 13];
 
 async function captureConformance(page, renderer, folder, shots) {
   let passed = true;
-  for (const [shot, seconds] of [
-    ['stride-a', 0.1],
-    ['stride-b', 0.5],
-  ]) {
+  for (const [shot, seconds] of conformanceShots) {
     // Engines compile materials in the background: draw the frame until they have had time.
     let markers;
     for (let attempt = 0; attempt < 4; attempt++) {
-      markers = await page.evaluate((at) => globalThis.conformance(at), seconds);
+      markers = await page.evaluate((at) => globalThis.scripted.pose(at), seconds);
       await page.clock.runFor(33);
       await page.waitForTimeout(250);
     }
@@ -353,7 +160,7 @@ async function capture(label, only) {
         await page.goto(base + 'engine-baseline.html?capture=1');
         // Vite's dev client defines the build constants the modules read.
         await page.evaluate(async () => void (await import('/@vite/env')));
-        const opened = await page.evaluate(openers[mode], renderer);
+        const opened = await page.evaluate(openScripted, [mode, renderer]);
         if (!opened) {
           skipped.push(name);
           console.log(`${name}: not available, skipped`);
@@ -373,7 +180,7 @@ async function capture(label, only) {
           for (let step = 0; step < ticks; step++) {
             // A cast is one press; movement and aim hold for the whole segment.
             const cast = step === 0 ? action.cast : undefined;
-            result = (await page.evaluate((input) => globalThis.baseline(input), {
+            result = (await page.evaluate((input) => globalThis.scripted.step(input), {
               ...action,
               cast,
             })) ?? { tick };
@@ -501,8 +308,25 @@ async function compare(left, right) {
   }
 }
 
+/** Serve the live comparison page: a saved capture beside the current code as it renders. */
+async function serveLive(label) {
+  process.chdir(root);
+  const { createServer } = await import('vite');
+  const server = await createServer({
+    logLevel: 'warn',
+    server: { port: 5320, strictPort: false },
+  });
+  await server.listen();
+  const page = `${server.resolvedUrls.local[0]}tools/engine/compare.html?baseline=${label}`;
+  if (!existsSync(join(outputRoot, label)))
+    console.log(`No capture named "${label}" yet: the page shows the live side only.`);
+  console.log(`Live comparison: ${page}\nPress Ctrl+C to stop.`);
+}
+
 const args = process.argv.slice(2);
-if (args[0] === '--compare') {
+if (args[0] === '--live') {
+  await serveLive(args[1] ?? 'phase1');
+} else if (args[0] === '--compare') {
   if (args.length !== 3) throw new Error('Usage: --compare <label> <label>');
   await compare(args[1], args[2]);
 } else {

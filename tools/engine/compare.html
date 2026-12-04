@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>엔진 비교</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+      }
+      body {
+        margin: 0;
+        padding: 12px 16px 24px;
+        background: #111418;
+        color: #dfe3e8;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: center;
+      }
+      label {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        color: inherit;
+        background: #20262d;
+        border: 1px solid #3a434d;
+        border-radius: 6px;
+        padding: 4px 10px;
+        min-height: 32px;
+      }
+      input[type='checkbox'],
+      input[type='range'] {
+        min-height: 0;
+        padding: 0;
+      }
+      button {
+        cursor: pointer;
+      }
+      button[aria-pressed='true'] {
+        background: #2f5d8a;
+        border-color: #6aa9e0;
+      }
+      :focus-visible {
+        outline: 2px solid #8fc4ff;
+        outline-offset: 2px;
+      }
+      #shots {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      #status {
+        margin: 8px 0;
+        min-height: 1.4em;
+        color: #aab4bf;
+      }
+      #panes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      #panes.overlaid {
+        grid-template-columns: 1fr;
+        max-width: 1280px;
+      }
+      #panes.overlaid #before {
+        display: none;
+      }
+      figure {
+        margin: 0;
+        min-width: 0;
+      }
+      figcaption {
+        margin-bottom: 4px;
+        color: #aab4bf;
+      }
+      figcaption strong {
+        color: #dfe3e8;
+      }
+      .fit {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        background: #000;
+      }
+      /* The live render runs in a frame of the capture's size, which is scaled as a whole. */
+      .frame {
+        position: absolute;
+        width: 1280px;
+        height: 720px;
+        transform-origin: 0 0;
+      }
+      .frame > * {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 1280px;
+        height: 720px;
+        border: 0;
+      }
+      #ghost,
+      #marks {
+        pointer-events: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 760px) {
+        #panes {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <label>기준 캡처 <input id="baseline" size="10" autocomplete="off" /></label>
+      <label
+        >장면
+        <select id="stage"></select
+      ></label>
+      <div id="shots" role="group" aria-label="시점"></div>
+      <button id="play" type="button" aria-pressed="false">이어서 진행</button>
+      <label><input id="overlay" type="checkbox" /> 겹쳐 보기</label>
+      <input id="split" type="range" min="0" max="100" value="50" aria-label="기준과 현재의 경계" />
+      <button id="measure" type="button">차이 계산</button>
+      <label><input id="highlight" type="checkbox" /> 달라진 곳 표시</label>
+      <output id="difference" for="measure"></output>
+    </header>
+    <p id="status" role="status"></p>
+    <main id="panes">
+      <figure id="before">
+        <figcaption></figcaption>
+        <div class="fit">
+          <div class="frame"><img alt="기준 캡처" /></div>
+        </div>
+      </figure>
+      <figure id="after">
+        <figcaption></figcaption>
+        <div class="fit">
+          <div class="frame">
+            <iframe id="live" title="현재 코드의 실시간 렌더"></iframe>
+            <img id="ghost" alt="" hidden />
+            <canvas id="marks" width="1280" height="720" hidden></canvas>
+          </div>
+        </div>
+      </figure>
+    </main>
+    <script type="module" src="./compare.js"></script>
+  </body>
+</html>

@@ -36,7 +36,15 @@ npx -y -p playwright node tools/engine/capture-baseline.mjs phase1
 npx -y -p playwright node tools/engine/capture-baseline.mjs --compare baseline phase1
 ```
 
-비교는 프레임마다 평균 채널 차이와 눈에 띄게 달라진 화소 비율을 낸다. 설치된 Chrome을 쓰며, 그래픽 장치가 다르면 화소가 달라지므로 기준과 비교 대상은 같은 기기에서 찍는다. 기준 화면에서 다음 차이를 확인했다.
+비교는 프레임마다 평균 채널 차이와 눈에 띄게 달라진 화소 비율을 낸다. 설치된 Chrome을 쓰며, 그래픽 장치가 다르면 화소가 달라지므로 기준과 비교 대상은 같은 기기에서 찍는다.
+
+**실시간 비교.** 바뀐 뒤의 화면은 캡처로 남기지 않고 실제로 그려서 본다. 아래 명령이 띄우는 [비교 화면](../../tools/engine/compare.html)은 왼쪽에 저장된 기준 캡처를, 오른쪽에 현재 코드가 같은 입력으로 같은 틱까지 실행한 화면을 놓는다. 캡처 도구와 같은 [시나리오](../../tools/engine/scripted-stages.js)를 쓰고, 캡처와 같은 크기의 프레임에서 페이지 시계를 같은 값에 멈춰 그리므로 같은 코드는 기준과 화소 단위로 같다. 시점을 고르고, 겹쳐 보거나, 달라진 화소를 표시하거나, 그 틱부터 이어서 진행할 수 있다. 캡처는 기준으로 삼을 리비전에서만 찍는다.
+
+```sh
+node tools/engine/capture-baseline.mjs --live phase1
+```
+
+기준 화면에서 다음 차이를 확인했다.
 
 - 조준 고리의 굵기가 렌더러마다 다르다.
 - 같은 틱에서 타격 FX와 상태 문구는 Babylon에만 나온다.
