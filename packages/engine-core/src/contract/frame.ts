@@ -187,6 +187,13 @@ export type Draw =
   | BlobDraw
   | CustomDraw;
 
+/** How far a static of the stage has moved this frame from where the stage put it. */
+export interface StaticFrame {
+  /** A `StaticSpec.id`. */
+  readonly id: string;
+  readonly offset: Vec3;
+}
+
 /**
  * Everything a driver draws for one rendered frame. A frame is a full snapshot: a driver never
  * needs an earlier frame to draw this one.
@@ -195,6 +202,8 @@ export interface Frame {
   readonly camera: CameraPose;
   readonly nodes: readonly NodeFrame[];
   readonly draws: readonly Draw[];
+  /** Statics that moved. One a frame leaves out is where the stage put it. */
+  readonly statics?: readonly StaticFrame[];
   /** Fog distances for this frame, in place of the stage's. */
   readonly fog?: { readonly start: number; readonly end: number };
 }

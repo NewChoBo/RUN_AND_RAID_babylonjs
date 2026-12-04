@@ -91,11 +91,13 @@ export interface ModelSpec {
   readonly finish?: { readonly key: string; readonly params: JsonValue };
 }
 
-/** A flat square of ground centred on the origin. */
+/** Flat ground centred on the origin: `size` along X and along Z, or `length` along Z. */
 export interface GroundSpec {
   readonly kind: 'ground';
   readonly id: string;
   readonly size: number;
+  /** A square of `size` when absent. Vertex colours are for a square. */
+  readonly length?: number;
   readonly y: number;
   /** Tiles per side. Vertex colours need `(subdivisions + 1)²` entries. */
   readonly subdivisions: number;
@@ -106,15 +108,19 @@ export interface GroundSpec {
    * to +X.
    */
   readonly vertexColors?: readonly number[];
+  /** `repeat` is the number of square tiles across `size`. */
   readonly texture?: { readonly url: string; readonly asset: string; readonly repeat: number };
   readonly receiveShadows: boolean;
 }
 
-/** Copies of one simple mesh, such as rocks. `size` is the radius along each axis. */
+/**
+ * Copies of one simple mesh, such as rocks. `size` is the half extent along each axis, and
+ * `position` is the centre.
+ */
 export interface InstancesSpec {
   readonly kind: 'instances';
   readonly id: string;
-  readonly mesh: 'rock';
+  readonly mesh: 'rock' | 'box';
   /** sRGB hex. */
   readonly color: string;
   readonly items: readonly {

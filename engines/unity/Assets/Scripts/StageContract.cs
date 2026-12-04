@@ -143,6 +143,13 @@ namespace RunAndRaid.UnityHost
         }
 
         [Serializable]
+        public struct StaticPlace
+        {
+            public string id;
+            public Vec3 offset;
+        }
+
+        [Serializable]
         public sealed class Frame
         {
             public Camera camera;
@@ -157,6 +164,7 @@ namespace RunAndRaid.UnityHost
             public Bar[] bars;
             public Blob[] blobs;
             public Custom[] customs;
+            public StaticPlace[] statics;
             public bool fogged;
             public float fogStart, fogEnd;
         }
@@ -272,7 +280,7 @@ namespace RunAndRaid.UnityHost
         public struct Ground
         {
             public string id;
-            public float size, y;
+            public float size, length, y;
             public int subdivisions;
             public string color;
             public float[] vertexColors;

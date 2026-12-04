@@ -119,6 +119,7 @@ export function createBabylonDriver(
             handles: BabylonStageHandles;
             setPose: ReturnType<typeof createSceneCamera>['setPose'];
             pools: ReturnType<typeof createDrawPools>;
+            placeStatics: ReturnType<typeof addStatics>;
             shadows: SunShadows | undefined;
             fog: FogSpec | undefined;
           }
@@ -241,7 +242,7 @@ export function createBabylonDriver(
             look.setEffects(settings);
             shadows?.setEnabled(settings.quality === 'high', settings.strength === 'strong');
           });
-          addStatics(scene, spec.statics);
+          const placeStatics = addStatics(scene, spec.statics);
           const report = await addModels(spec.models, shadows, false);
           const stageHandles: BabylonStageHandles = handles(camera, shadows);
           const context: BabylonCustomContext = {
@@ -259,6 +260,7 @@ export function createBabylonDriver(
             handles: stageHandles,
             setPose,
             pools: createDrawPools(scene, shadows),
+            placeStatics,
             shadows,
             fog: environment.fog,
           };
@@ -271,6 +273,7 @@ export function createBabylonDriver(
         present(frame) {
           if (!loaded || scene.isDisposed) return;
           loaded.setPose(frame.camera);
+          loaded.placeStatics(frame.statics);
           const fog = frame.fog ?? loaded.fog;
           if (fog) {
             scene.fogStart = fog.start;

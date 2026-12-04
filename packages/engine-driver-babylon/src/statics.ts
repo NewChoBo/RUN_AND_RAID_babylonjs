@@ -3,9 +3,11 @@ import {
   MeshBuilder,
   StandardMaterial,
   Texture,
+  TransformNode,
   VertexBuffer,
   type Scene,
 } from '@babylonjs/core';
+import type { StaticFrame } from '@run-and-raid/engine-core/contract/frame.ts';
 import type {
   GroundSpec,
   InstancesSpec,
@@ -19,17 +21,20 @@ function matte(scene: Scene, name: string, color?: string) {
   return material;
 }
 
-function addGround(scene: Scene, spec: GroundSpec) {
+function addGround(scene: Scene, spec: GroundSpec, root: TransformNode) {
   const { size, subdivisions } = spec;
+  const length = spec.length ?? size;
   const ground = MeshBuilder.CreateGround(
     spec.id,
-    { width: size, height: size, subdivisions },
+    { width: size, height: length, subdivisions },
     scene,
   );
+  ground.parent = root;
   const material = matte(scene, spec.id + ' surface', spec.color);
   if (spec.texture) {
     const texture = new Texture(spec.texture.url, scene);
-    texture.uScale = texture.vScale = spec.texture.repeat;
+    texture.uScale = spec.texture.repeat;
+    texture.vScale = (spec.texture.repeat * length) / size;
     material.diffuseTexture = texture;
   }
   ground.material = material;
@@ -52,14 +57,18 @@ function addGround(scene: Scene, spec: GroundSpec) {
   ground.setVerticesData(VertexBuffer.ColorKind, colors);
 }
 
-function addInstances(scene: Scene, spec: InstancesSpec) {
-  const source = MeshBuilder.CreateIcoSphere(spec.id, { radius: 1, subdivisions: 1 }, scene);
+function addInstances(scene: Scene, spec: InstancesSpec, root: TransformNode) {
+  const source =
+    spec.mesh === 'box'
+      ? MeshBuilder.CreateBox(spec.id, { size: 2 }, scene)
+      : MeshBuilder.CreateIcoSphere(spec.id, { radius: 1, subdivisions: 1 }, scene);
   source.material = matte(scene, spec.id + ' surface', spec.color);
   // Only the copies are drawn.
   source.isVisible = false;
   source.isPickable = false;
   for (const { position, yaw, size } of spec.items) {
     const copy = source.createInstance(spec.id + ' copy');
+    copy.parent = root;
     copy.position.set(position.x, position.y, position.z);
     copy.scaling.set(size.x, size.y, size.z);
     copy.rotation.y = yaw;
@@ -67,8 +76,25 @@ function addInstances(scene: Scene, spec: InstancesSpec) {
   }
 }
 
+/** Build the statics. What it returns moves them for a frame. */
 export function addStatics(scene: Scene, statics: readonly StaticSpec[]) {
-  for (const spec of statics)
-    if (spec.kind === 'ground') addGround(scene, spec);
-    else addInstances(scene, spec);
+  const roots = new Map<string, TransformNode>();
+  for (const spec of statics) {
+    const root = new TransformNode(spec.id + ' place', scene);
+    roots.set(spec.id, root);
+    if (spec.kind === 'ground') addGround(scene, spec, root);
+    else addInstances(scene, spec, root);
+  }
+  const moved = new Set<TransformNode>();
+  return (places: readonly StaticFrame[] = []) => {
+    // A static a frame leaves out is back where the stage put it.
+    for (const root of moved) root.position.setAll(0);
+    moved.clear();
+    for (const { id, offset } of places) {
+      const root = roots.get(id);
+      if (!root) continue;
+      root.position.set(offset.x, offset.y, offset.z);
+      moved.add(root);
+    }
+  };
 }

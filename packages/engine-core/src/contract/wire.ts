@@ -61,6 +61,7 @@ export const wireSchema = {
   Blob: { center: 'Vec3', radius: 'float', ink: 'Ink' },
   // parameters: JSON text of `CustomDraw.params`.
   Custom: { key: 'string', parameters: 'string' },
+  StaticPlace: { id: 'string', offset: 'Vec3' },
   /**
    * One frame. Draws keep their order within a kind; order across kinds carries no meaning.
    * fogged: false keeps the stage's fog distances.
@@ -78,6 +79,7 @@ export const wireSchema = {
     bars: 'Bar[]',
     blobs: 'Blob[]',
     customs: 'Custom[]',
+    statics: 'StaticPlace[]',
     fogged: 'bool',
     fogStart: 'float',
     fogEnd: 'float',
@@ -152,10 +154,12 @@ export const wireSchema = {
     finishKey: 'string',
     finishParameters: 'string',
   },
-  // color: '' is uncoloured. vertexColors: empty is none. textureUrl: '' is untextured.
+  // length: 0 is a square. color: '' is uncoloured. vertexColors: empty is none.
+  // textureUrl: '' is untextured.
   Ground: {
     id: 'string',
     size: 'float',
+    length: 'float',
     y: 'float',
     subdivisions: 'int',
     color: 'string',

@@ -206,7 +206,7 @@ test('a stage crosses the bridge with its statics grouped by kind', () => {
   assert.equal(model.finishKey, 'hero');
 });
 
-test('fog, a larger shadow box and model instances cross the bridge', () => {
+test('fog, a larger shadow box, model instances and moving statics cross the bridge', () => {
   const plain = conformanceStage(hero);
   const [model] = plain.models;
   const spec = {
@@ -226,6 +226,25 @@ test('fog, a larger shadow box and model instances cross the bridge', () => {
       fog: { color: [0.5, 0.75, 0.25], start: 40, end: 120 },
     },
     models: [{ ...model, instances: 2 }],
+    statics: [
+      {
+        kind: 'ground',
+        id: 'road',
+        size: 14,
+        length: 220,
+        y: 0,
+        subdivisions: 1,
+        color: '#beb6a1',
+        receiveShadows: false,
+      },
+      {
+        kind: 'instances',
+        id: 'rails',
+        mesh: 'box',
+        color: '#989386',
+        items: [{ position: { x: 7, y: 0.3, z: 0 }, yaw: 0, size: { x: 0.35, y: 0.3, z: 3.5 } }],
+      },
+    ],
   };
   const wire = encodeStage(spec);
   conforms(wire, 'Stage', 'Stage');
@@ -240,11 +259,19 @@ test('fog, a larger shadow box and model instances cross the bridge', () => {
   conforms(models, 'Models', 'Models');
   assert.deepEqual(decodeModels(carried(models)), carried(spec.models));
 
-  const frame = { ...conformanceFrame(hero), fog: { start: 44, end: 124 } };
+  const frame = {
+    ...conformanceFrame(hero),
+    statics: [{ id: 'road', offset: { x: 0, y: 0, z: 3.5 } }],
+    fog: { start: 44, end: 124 },
+  };
   const sent = encodeFrame(frame);
   conforms(sent, 'Frame', 'Frame');
-  assert.deepEqual(decodeFrame(carried(sent)).fog, frame.fog);
-  assert.equal(decodeFrame(encodeFrame(conformanceFrame(hero))).fog, undefined);
+  const back = decodeFrame(carried(sent));
+  assert.deepEqual(back.fog, frame.fog);
+  assert.deepEqual(back.statics, frame.statics);
+  const still = decodeFrame(encodeFrame(conformanceFrame(hero)));
+  assert.equal(still.fog, undefined);
+  assert.equal(still.statics, undefined);
 });
 
 test('options, reports and greetings cross the bridge', () => {

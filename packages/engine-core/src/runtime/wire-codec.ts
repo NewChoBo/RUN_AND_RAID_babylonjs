@@ -83,6 +83,7 @@ export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<
     bars: [] as Wire<'Bar'>[],
     blobs: [] as Wire<'Blob'>[],
     customs: [] as Wire<'Custom'>[],
+    statics: [...(frame.statics ?? [])],
     fogged: !!frame.fog,
     fogStart: frame.fog?.start ?? 0,
     fogEnd: frame.fog?.end ?? 0,
@@ -211,6 +212,7 @@ export function decodeFrame(wire: Wire<'Frame'>): Frame {
         fallback: [],
       })),
     ],
+    ...(wire.statics.length && { statics: wire.statics }),
     ...(wire.fogged && { fog: { start: wire.fogStart, end: wire.fogEnd } }),
   };
 }
@@ -282,6 +284,7 @@ export function encodeStage(spec: StageSpec): Wire<'Stage'> {
     grounds.push({
       id: item.id,
       size: item.size,
+      length: item.length ?? 0,
       y: item.y,
       subdivisions: item.subdivisions,
       color: item.color ?? '',
@@ -347,6 +350,7 @@ export function decodeStage(wire: Wire<'Stage'>): StageSpec {
       kind: 'ground',
       id: ground.id,
       size: ground.size,
+      ...(ground.length > 0 && { length: ground.length }),
       y: ground.y,
       subdivisions: ground.subdivisions,
       ...(ground.color && { color: ground.color }),

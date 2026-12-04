@@ -1,4 +1,5 @@
 import {
+  BoxGeometry,
   BufferAttribute,
   Color,
   DirectionalLight,
@@ -15,6 +16,7 @@ import {
   TextureLoader,
   type Scene,
 } from 'three';
+import type { StaticFrame } from '@run-and-raid/engine-core/contract/frame.ts';
 import type {
   EnvironmentSpec,
   GroundSpec,
@@ -51,7 +53,10 @@ export function addEnvironment(scene: Scene, { background, lighting, fog }: Envi
 
 async function addGround(scene: Scene, spec: GroundSpec, signal: AbortSignal) {
   const { size, subdivisions } = spec;
-  const geometry = new PlaneGeometry(size, size, subdivisions, subdivisions).rotateX(-Math.PI / 2);
+  const length = spec.length ?? size;
+  const geometry = new PlaneGeometry(size, length, subdivisions, subdivisions).rotateX(
+    -Math.PI / 2,
+  );
   if (spec.vertexColors) {
     const positions = geometry.getAttribute('position');
     const colors = new Float32Array(3 * positions.count);
@@ -89,7 +94,7 @@ async function addGround(scene: Scene, spec: GroundSpec, signal: AbortSignal) {
     if (signal.aborted) texture.dispose();
     signal.throwIfAborted();
     texture.wrapS = texture.wrapT = RepeatWrapping;
-    texture.repeat.setScalar(spec.texture.repeat);
+    texture.repeat.set(spec.texture.repeat, (spec.texture.repeat * length) / size);
     texture.colorSpace = SRGBColorSpace;
     material.map = texture;
   }
@@ -97,10 +102,11 @@ async function addGround(scene: Scene, spec: GroundSpec, signal: AbortSignal) {
   mesh.name = spec.id;
   mesh.position.y = spec.y;
   scene.add(mesh);
+  return mesh;
 }
 
 function addInstances(scene: Scene, spec: InstancesSpec, signal: AbortSignal) {
-  const geometry = new IcosahedronGeometry(1);
+  const geometry = spec.mesh === 'box' ? new BoxGeometry(2, 2, 2) : new IcosahedronGeometry(1);
   const material = new MeshLambertMaterial({ color: spec.color });
   const mesh = new InstancedMesh(geometry, material, spec.items.length);
   mesh.name = spec.id;
@@ -113,6 +119,8 @@ function addInstances(scene: Scene, spec: InstancesSpec, signal: AbortSignal) {
     mesh.setMatrixAt(index, place.matrix);
   }
   mesh.instanceMatrix.needsUpdate = true;
+  // The copies are placed around the origin and may stand anywhere once the static moves.
+  mesh.frustumCulled = false;
   scene.add(mesh);
   signal.addEventListener(
     'abort',
@@ -123,16 +131,36 @@ function addInstances(scene: Scene, spec: InstancesSpec, signal: AbortSignal) {
     },
     { once: true },
   );
+  return mesh;
 }
 
+/** Build the statics. What it resolves to moves them for a frame. */
 export async function addStatics(
   scene: Scene,
   statics: readonly StaticSpec[],
   signal: AbortSignal,
 ) {
-  await Promise.all(
-    statics.map((spec) =>
-      spec.kind === 'ground' ? addGround(scene, spec, signal) : addInstances(scene, spec, signal),
-    ),
+  const built = await Promise.all(
+    statics.map(async (spec) => ({
+      id: spec.id,
+      // Where the stage put it.
+      y: spec.kind === 'ground' ? spec.y : 0,
+      object:
+        spec.kind === 'ground'
+          ? await addGround(scene, spec, signal)
+          : addInstances(scene, spec, signal),
+    })),
   );
+  const moved = new Set<(typeof built)[number]>();
+  return (places: readonly StaticFrame[] = []) => {
+    // A static a frame leaves out is back where the stage put it.
+    for (const item of moved) item.object.position.set(0, item.y, 0);
+    moved.clear();
+    for (const { id, offset } of places) {
+      const item = built.find((made) => made.id === id);
+      if (!item) continue;
+      item.object.position.set(threeX(offset.x), item.y + offset.y, offset.z);
+      moved.add(item);
+    }
+  };
 }

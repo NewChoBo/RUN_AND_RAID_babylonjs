@@ -84,6 +84,7 @@ export function createThreeDriver(
 
       let view: ReturnType<typeof createSceneCamera> | undefined;
       let setFog: ReturnType<typeof addEnvironment>;
+      let placeStatics: Awaited<ReturnType<typeof addStatics>> | undefined;
       const models = new Map<string, { model: ThreeModel; file: string; release(): void }>();
       /** The latest file asked for under each model id. */
       const wanted = new Map<string, string>();
@@ -176,10 +177,11 @@ export function createThreeDriver(
           if (view) throw new Error('The stage has already loaded');
           view = createSceneCamera(spec.lens);
           setFog = addEnvironment(scene, spec.environment);
-          const [report] = await Promise.all([
+          const [report, place] = await Promise.all([
             addModels(spec.models, false),
             addStatics(scene, spec.statics, signal),
           ]);
+          placeStatics = place;
           signal.throwIfAborted();
           const context: ThreeCustomContext = {
             ...handles,
@@ -198,6 +200,7 @@ export function createThreeDriver(
           if (!view || disposed || !resize(view.camera)) return;
           view.setPose(frame.camera);
           setFog?.(frame.fog);
+          placeStatics?.(frame.statics);
           const live = new Set<number>();
           for (const node of frame.nodes) {
             const instance = nodeFor(node.id, node.model);
