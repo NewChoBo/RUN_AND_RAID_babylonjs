@@ -5,18 +5,15 @@ import { t } from '#content/locales/locale.ts';
 import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
 import { combatSoundDirectory, combatSoundIds } from '#content/combat/sound-assets.ts';
 import { combatSoundRecordings } from '#content/combat/sound-recordings.ts';
-import { type SurvivalPosition } from '#game/survivors/field-movement.ts';
 import { skillAimKind } from '#game/combat/skill-input.ts';
 import { createHeroPractice, type HeroPractice } from '#game/survivors/hero-practice.ts';
 import { survivalSkills, type SurvivalSkill } from '#game/survivors/practice-session.ts';
-import { FixedTickStepper } from '#game/session/fixed-tick-stepper.ts';
 import { characterFace } from '#content/characters/catalogs/character-assets.ts';
 import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import { AimPad, missedAimTarget, type AimFeedback, type AimInput } from '../combat/aim/aim-pad.ts';
 import { devicePreferences } from '../../platform/browser/device/preferences.ts';
 import { battleIconIndex, setSkillIcon } from '../combat/skill-icon.ts';
-import type { SurvivalStage } from '../../platform/browser/rendering/survival-view.ts';
 import { createSurvivalRenderHost } from '../../platform/browser/rendering/survival-renderer.ts';
 import { survivalRenderers } from '../../platform/browser/rendering/battle-renderer.ts';
 import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
@@ -40,17 +37,9 @@ import { createEffectPlayer } from '../../platform/browser/audio/effect-player.t
 import { setButtonIcon } from '../../ui/icons.ts';
 import { playableViewport } from '../launch/viewport-limit.ts';
 import { closeSessionSettings, openSettings } from '../settings/settings.ts';
+import { createSurvivalFieldFrames } from './survival-field-frames.ts';
+import { createSurvivalFieldInput } from './survival-field-input.ts';
 
-const controls = new Set([
-  'KeyW',
-  'KeyA',
-  'KeyS',
-  'KeyD',
-  'ArrowUp',
-  'ArrowLeft',
-  'ArrowDown',
-  'ArrowRight',
-]);
 const skillKeys = new Map<string, SurvivalSkill>([
   ['KeyQ', 'q'],
   ['ShiftLeft', 'w'],
@@ -183,14 +172,8 @@ function mountField(
   settingsButton.setAttribute('aria-keyshortcuts', 'Escape');
   toolbar.append(settingsButton);
   element('span', toolbar, t('survivors', 'keyboard')).className = 'survival-field-keys';
-  const keys = new Set<string>();
+  const controls = createSurvivalFieldInput();
   const aimKeys = new Set<string>();
-  let touchX = 0;
-  let touchY = 0;
-  let auto = true;
-  let queuedJump: boolean | 'hold' | 'release' = false;
-  let queuedCast:
-    { skill: SurvivalSkill; target?: SurvivalPosition; index?: number; repeat?: true } | undefined;
   let settingsOpen = false;
   let switching = false;
   const skills = practice.definition.skills;
@@ -204,10 +187,7 @@ function mountField(
       signal,
       enabled: () => !screen.inert && active(),
     },
-    (x, y) => {
-      touchX = x;
-      touchY = y;
-    },
+    controls.steer,
   );
   touch.pad.hidden = true;
   screen.append(touch.pad);
@@ -282,11 +262,11 @@ function mountField(
           if (missedAimTarget(preview)) skillAim.close();
           return false;
         }
-        queuedCast = {
+        controls.cast({
           skill: survivalSkills[slot],
           target: preview.point,
           index: typeof preview.target === 'number' ? preview.target : undefined,
-        };
+        });
         return true;
       },
     },
@@ -296,7 +276,7 @@ function mountField(
       jumpControl.setHidden(open);
       aimKeys.clear();
       if (open) {
-        for (const key of arrowDelta.keys()) keys.delete(key);
+        for (const key of arrowDelta.keys()) controls.lift(key);
       }
     },
   );
@@ -308,13 +288,12 @@ function mountField(
     if (skillAim.skill === slot) return;
     skillAim.close();
     const kind = skillAimKind(skills[slot]);
-    if (kind === 'pulse') queuedCast = { skill };
+    if (kind === 'pulse') controls.cast({ skill });
     else skillAim.open(slot, skillName(slot), kind);
   }
   const automatic = uiButton(t('survivors', 'auto'), {
     action: () => {
-      auto = !auto;
-      automatic.setAttribute('aria-pressed', String(auto));
+      automatic.setAttribute('aria-pressed', String(controls.toggleAuto()));
     },
   });
   automatic.setAttribute('aria-pressed', 'true');
@@ -344,7 +323,7 @@ function mountField(
         const aim = practice.previewRepeat(slot);
         if (aim?.status === 'ready') {
           feedback.hidden = true;
-          queuedCast = { skill, repeat: true };
+          controls.cast({ skill, repeat: true });
         } else {
           feedback.textContent = t('raid', aim ? 'repeatUnavailable' : 'repeatMissing');
           feedback.hidden = false;
@@ -362,11 +341,11 @@ function mountField(
   });
   const jet = practice.usesJet;
   function releaseJump() {
-    if (jet) queuedJump = queuedJump === 'hold' ? true : 'release';
+    if (jet) controls.releaseJump();
   }
   const jumpControl = createCombatJumpButton(actions, t('survivors', 'jump'), (held) => {
     if (held === false) releaseJump();
-    else if (active()) queuedJump = held ? 'hold' : true;
+    else if (active()) controls.jump(!!held);
   });
   jumpControl.setHoldControl(jet);
   jumpControl.button.classList.add('survival-field-jump');
@@ -374,12 +353,10 @@ function mountField(
   back.focus({ preventScroll: true });
 
   function clearInput() {
-    keys.clear();
     touch.reset();
     jumpControl.release();
-    queuedJump = false;
+    controls.clear();
     practice.releaseControls();
-    queuedCast = undefined;
     skillAim.close();
     gestures.end();
   }
@@ -414,15 +391,14 @@ function mountField(
         showSettings();
         return;
       }
-      if (controls.has(event.code)) {
+      if (controls.press(event.code)) {
         event.preventDefault();
-        keys.add(event.code);
         return;
       }
       const skill = skillKeys.get(event.code);
       if (event.code === 'Space') {
         event.preventDefault();
-        if (!event.repeat) queuedJump = jet ? 'hold' : true;
+        if (!event.repeat) controls.jump(jet);
       }
       if (skill && !event.repeat) {
         event.preventDefault();
@@ -434,20 +410,13 @@ function mountField(
   window.addEventListener(
     'keyup',
     (event) => {
-      keys.delete(event.code);
+      controls.lift(event.code);
       aimKeys.delete(event.code);
       if (event.code === 'Space') releaseJump();
     },
     { signal },
   );
-  const clock = new FixedTickStepper();
-  let previousTime: number | undefined;
-  let motionTime = 0;
-  let hudTick = -1;
-  let previous = practice.position;
-  let previousHeight = 0;
   const active = () => !settingsOpen && !switching && playableViewport.matches && !document.hidden;
-  const pressed = (first: string, second: string) => Number(keys.has(first) || keys.has(second));
   signal.addEventListener(
     'abort',
     () => {
@@ -480,76 +449,23 @@ function mountField(
     const status = `${health} · ${t('survivors', 'kills', { value: hud.kills })}`;
     if (score.textContent !== status) score.textContent = status;
   }
-  function render(field: SurvivalStage) {
-    const now = performance.now();
-    const dt = active() ? Math.min(0.1, (now - (previousTime ?? now)) / 1000) : 0;
-    previousTime = now;
-    if (!active()) return;
-    motionTime += dt;
-    const direction = survivalFieldDirection(
-      touchX + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'),
-      -touchY + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown'),
-    );
-    const blend = clock.advance(dt * practice.tickRate, active, () => {
-      previous = practice.position;
-      previousHeight = practice.height;
-      practice.step({
-        move: direction,
-        target: queuedCast?.target,
-        auto,
-        shoot: false,
-        jump: queuedJump,
-        skill: queuedCast?.skill,
-        skillTarget: queuedCast?.index,
-        repeat: queuedCast?.repeat,
-      });
-      queuedCast = undefined;
-      queuedJump = false;
-    });
-    const position = practice.position;
-    const delta = { x: position.x - previous.x, z: position.z - previous.z };
-    if (hudTick !== practice.tick) {
-      hudTick = practice.tick;
+  const frames = createSurvivalFieldFrames(practice, controls, {
+    active,
+    ticked() {
       paintHud();
       audio.update(practice.combatView, practice.playerSlot);
-    }
-    skillAim.refresh();
-    field.present({
-      position: { x: previous.x + delta.x * blend, z: previous.z + delta.z * blend },
-      delta,
-      height: previousHeight + (practice.height - previousHeight) * blend,
-      seconds: motionTime,
-      dt,
-      subtick: blend,
-    });
-    drawCombatNumbers(
-      practice.combatView.healthChanges,
-      practice.tick + blend,
-      practice.playerSlot,
-      practice.tickRate,
-      field.projectHealthChange,
-    );
-  }
+    },
+    refreshAim: () => skillAim.refresh(),
+    drawCombatNumbers,
+  });
 
   async function switchRenderer(renderer: BattleRenderer) {
     switching = true;
-    previousTime = undefined;
+    frames.rest();
     try {
-      await renderHost.switchTo(
-        renderer,
-        (field) =>
-          field.present({
-            position: practice.position,
-            delta: { x: 0, z: 0 },
-            height: practice.height,
-            seconds: motionTime,
-            dt: 0,
-            subtick: 0,
-          }),
-        render,
-      );
+      await renderHost.switchTo(renderer, frames.still, frames.render);
     } finally {
-      previousTime = undefined;
+      frames.rest();
       switching = false;
     }
   }
@@ -557,14 +473,14 @@ function mountField(
   function dismissSettings() {
     closeSessionSettings(dismissSettings);
     settingsOpen = false;
-    previousTime = undefined;
+    frames.rest();
     settingsButton.focus({ preventScroll: true });
   }
 
   function showSettings() {
     if (settingsOpen || switching || !renderHost.stage) return;
     settingsOpen = true;
-    previousTime = undefined;
+    frames.rest();
     clearInput();
     openSettings({
       dismiss: dismissSettings,

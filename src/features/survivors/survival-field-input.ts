@@ -1,0 +1,95 @@
+import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
+import type { PracticeInput, SurvivalSkill } from '#game/survivors/practice-session.ts';
+import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
+
+const moveKeys = new Set([
+  'KeyW',
+  'KeyA',
+  'KeyS',
+  'KeyD',
+  'ArrowUp',
+  'ArrowLeft',
+  'ArrowDown',
+  'ArrowRight',
+]);
+
+interface SkillOrder {
+  skill: SurvivalSkill;
+  target?: SurvivalPosition;
+  /** The runner the skill is aimed at. */
+  index?: number;
+  /** Cast again with the previous aim. */
+  repeat?: true;
+}
+
+/**
+ * Held movement keys, the movement stick, and the jump and skill orders of the survival field,
+ * turned into the command of each tick.
+ */
+export function createSurvivalFieldInput() {
+  const keys = new Set<string>();
+  let stickX = 0;
+  let stickY = 0;
+  let auto = true;
+  let jump: PracticeInput['jump'] = false;
+  let order: SkillOrder | undefined;
+  const pressed = (first: string, second: string) => Number(keys.has(first) || keys.has(second));
+
+  return {
+    /** A key went down. Falsy when it does not move the hero. */
+    press(code: string) {
+      if (!moveKeys.has(code)) return false;
+      keys.add(code);
+      return true;
+    },
+    lift(code: string) {
+      keys.delete(code);
+    },
+    /** The movement stick moved. `y` grows down the screen. */
+    steer(x: number, y: number) {
+      stickX = x;
+      stickY = y;
+    },
+    /** Flip automatic attacks. Returns whether they are on now. */
+    toggleAuto: () => (auto = !auto),
+    /** Jump on the next tick. `hold` keeps a jet burning until `releaseJump`. */
+    jump(hold: boolean) {
+      jump = hold ? 'hold' : true;
+    },
+    /** Stop a held jet. A hold that no tick has seen yet becomes a single press. */
+    releaseJump() {
+      jump = jump === 'hold' ? true : 'release';
+    },
+    /** Cast a skill on the next tick. */
+    cast(next: SkillOrder) {
+      order = next;
+    },
+    /** Forget the held keys and the orders no tick has taken. */
+    clear() {
+      keys.clear();
+      jump = false;
+      order = undefined;
+    },
+    /** The command of the next tick. A jump or a skill order goes out once. */
+    take(): PracticeInput {
+      const command: PracticeInput = {
+        move: survivalFieldDirection(
+          stickX + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'),
+          -stickY + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown'),
+        ),
+        target: order?.target,
+        auto,
+        shoot: false,
+        jump,
+        skill: order?.skill,
+        skillTarget: order?.index,
+        repeat: order?.repeat,
+      };
+      order = undefined;
+      jump = false;
+      return command;
+    },
+  };
+}
+
+export type SurvivalFieldInput = ReturnType<typeof createSurvivalFieldInput>;

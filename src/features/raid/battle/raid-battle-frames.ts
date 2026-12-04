@@ -5,7 +5,7 @@ import {
 } from '#content/raid/session/match-format.ts';
 import { activeTeamCall, type RaidView } from '#game/raid/raid-view.ts';
 import type { RaidTutorial } from '#game/raid/tutorial/raid-tutorial.ts';
-import { FixedTickStepper } from '#game/session/fixed-tick-stepper.ts';
+import { FrameTickClock } from '#game/session/frame-tick-clock.ts';
 import { millisecondsToTicks } from '#game/session/tick-time.ts';
 import { devicePreferences as device } from '../../../platform/browser/device/preferences.ts';
 import { RenderFps } from '../../../platform/browser/performance/render-fps.ts';
@@ -35,8 +35,8 @@ export function createRaidBattleFrames(
   let endingStartedAt = 0;
   let countdownMs = 0;
   let lastHudCall: RaidView['calls'][number] = null;
-  const localTicks = new FixedTickStepper();
-  let previous = 0,
+  const clock = new FrameTickClock();
+  let endingPrevious = 0,
     lastHudTick = -1;
 
   function updatePauseControls() {
@@ -58,9 +58,10 @@ export function createRaidBattleFrames(
     if (!battle.round && !playableViewport.matches) return;
     if (battle.phase === 'paused') audio.skipPast(battle.match);
     aim.clearInterrupted();
-    previous = performance.now();
+    const now = performance.now();
+    clock.restart(now);
     if (battle.clock)
-      countdownMs = battle.match.tick > 0 ? 0 : Math.max(0, battle.clock.startsAt - previous);
+      countdownMs = battle.match.tick > 0 ? 0 : Math.max(0, battle.clock.startsAt - now);
     frameRate.reset();
     enterCourse();
     hud.update(battle.match, aim.keyboardSkill, battle.slot);
@@ -77,7 +78,7 @@ export function createRaidBattleFrames(
       return;
     }
     if (battle.phase === 'countdown')
-      countdownMs = Math.max(0, countdownMs - (performance.now() - previous));
+      countdownMs = Math.max(0, countdownMs - clock.sincePrevious(performance.now()));
     battle.phase = 'paused';
     audio.suspend();
     courseLoader.require().stopRendering(renderFrame);
@@ -92,7 +93,7 @@ export function createRaidBattleFrames(
       input.release();
       audio.suspend();
     } else {
-      previous = now;
+      clock.restart(now);
       frameRate.reset();
       if (battle.phase === 'playing' || battle.phase === 'countdown') {
         audio.unlock();
@@ -134,7 +135,7 @@ export function createRaidBattleFrames(
       showResultSheet();
       return;
     }
-    previous = endingStartedAt = performance.now();
+    endingPrevious = endingStartedAt = performance.now();
     hud.showEnding(battle.match, battle.slot, !!battle.round, battle.outfits, showResultSheet);
     renderEnding(endingStartedAt);
   }
@@ -175,14 +176,14 @@ export function createRaidBattleFrames(
       showResultSheet();
       return;
     }
-    if (elapsedMs >= resultBannerMs && previous - endingStartedAt < resultBannerMs)
+    if (elapsedMs >= resultBannerMs && endingPrevious - endingStartedAt < resultBannerMs)
       hud.hideEndingBanner();
     const elapsedTicks = millisecondsToTicks(elapsedMs, battle.match.tickRate);
     const course = courseLoader.require();
     course.renderEnding(
       battle.match,
       elapsedTicks,
-      Math.min((now - previous) / 1000, 0.1),
+      Math.min((now - endingPrevious) / 1000, 0.1),
       battle.slot,
       battle.outfits,
       battle.round ? null : battle.slot,
@@ -195,7 +196,7 @@ export function createRaidBattleFrames(
       course.projectHealthChange,
     );
     hud.updateEnding(battle.match, battle.slot, elapsedTicks);
-    previous = now;
+    endingPrevious = now;
   }
   function launch() {
     onlineRespawning = false;
@@ -204,7 +205,7 @@ export function createRaidBattleFrames(
     closePicker();
     input.clearMovement();
     aim.resetKeyboard();
-    localTicks.reset();
+    clock.resetTicks();
     courseLoader.require().showAim(null);
     lastHudTick = -1;
     countdownMs = battle.match.training ? 0 : startDelayMs;
@@ -249,7 +250,7 @@ export function createRaidBattleFrames(
     }
     if (battle.tutorial?.frozen) {
       aim.clear();
-      localTicks.reset();
+      clock.resetTicks();
       return;
     }
     if (wasOut && !battle.match.runners[battle.slot]!.respawn) input.move();
@@ -267,8 +268,7 @@ export function createRaidBattleFrames(
       const fps = frameRate.frame(now);
       if (fps !== null) hud.showPerformance(fps, battle.room?.pingMs() ?? null, !!battle.round);
     }
-    let elapsed = now - previous;
-    previous = now;
+    let elapsed = clock.frame(now);
     if (battle.phase === 'countdown') {
       // The host's first tick can reach a peer before its local countdown expires.
       if (battle.round && battle.match.tick > 0) countdownMs = 0;
@@ -292,7 +292,7 @@ export function createRaidBattleFrames(
     const wasRespawning = battle.match.runners[battle.slot]!.respawn > 0;
     const localSubtick = battle.round
       ? 0
-      : localTicks.advance(dt * battle.match.tickRate, canStepLocalBattle, stepLocalBattle);
+      : clock.advance(dt, battle.match.tickRate, canStepLocalBattle, stepLocalBattle);
     if (battle.match.result && !battle.tutorial) {
       finishMatch();
       return;
@@ -323,8 +323,8 @@ export function createRaidBattleFrames(
   }
 
   function resetTutorialTime() {
-    previous = performance.now();
-    localTicks.reset();
+    clock.restart(performance.now());
+    clock.resetTicks();
   }
 
   return {
