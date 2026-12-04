@@ -310,7 +310,7 @@ test('Wanderer boot tips stay bound to the foot and a slash can overlay continui
     offset: toe.position.clone(),
     rotation: toe.rotationQuaternion.clone(),
   }));
-  const motion = new ModelMotion(model.animationGroups, ['run', 'pulse', 'field']);
+  const motion = new ModelMotion(model.animationGroups, ['idle', 'run', 'pulse', 'field']);
   for (const clip of ['run', 'pulse', 'field']) {
     for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
       motion.seek(clip, fraction, 0, false);

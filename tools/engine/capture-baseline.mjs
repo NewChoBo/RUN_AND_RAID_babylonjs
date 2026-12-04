@@ -73,11 +73,11 @@ const openMarkers = [0, 1, 2, 3, 4, 10, 11, 12, 13];
 
 async function captureConformance(page, renderer, folder, shots) {
   let passed = true;
-  for (const [shot, seconds] of conformanceShots) {
+  for (const [shot, ...pose] of conformanceShots) {
     // Engines compile materials in the background: draw the frame until they have had time.
     let markers;
     for (let attempt = 0; attempt < 4; attempt++) {
-      markers = await page.evaluate((at) => globalThis.scripted.pose(at), seconds);
+      markers = await page.evaluate((at) => globalThis.scripted.pose(...at), pose);
       await page.clock.runFor(33);
       await page.waitForTimeout(250);
     }

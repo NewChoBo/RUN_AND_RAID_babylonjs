@@ -1,10 +1,5 @@
 import type { Capabilities } from '@run-and-raid/engine-core/contract/driver.ts';
-import type {
-  Draw,
-  Frame,
-  NodeFrame,
-  PoseLayer,
-} from '@run-and-raid/engine-core/contract/frame.ts';
+import type { Draw, Frame, NodeFrame } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
 import type { ModelSpec, StageSpec, StaticSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
@@ -22,8 +17,7 @@ import {
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import { SURVIVAL_FIELD_SIZE } from '#game/survivors/field-movement.ts';
 import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
-import { heroLegMask } from '../actors/hero-rig.ts';
-import type { LayeredPose } from '../actors/layered-pose.ts';
+import { heroLegMask, LEGS_MASK } from '../actors/hero-rig.ts';
 import { aimGuideDraws } from '../combat/aim-guide.ts';
 import { combatEffectDraws } from '../combat/combat-effect-draws.ts';
 import { createFxHomingSampler } from '../combat/effect-space.ts';
@@ -169,7 +163,7 @@ export function survivalStageSpec(
       ...(model.clips && { takes: model.clips }),
       // Earlier models exported the death take as `fall`.
       aliases: { death: 'fall', ...(model.loop && model.loop !== 'run' && { run: model.loop }) },
-      masks: { legs: heroLegMask },
+      masks: { [LEGS_MASK]: heroLegMask },
       finish: { key: HERO_MODEL_FINISH, params: { ...finish } },
     },
   ];
@@ -211,20 +205,6 @@ export function survivalModels(report: AssetReport): SurvivalModels {
     slime: slime && clipTable(slime.clips),
     boxes: { hero: hero.box, slime: slime?.box },
   };
-}
-
-/**
- * Pose layers for a resolved pose. The fading take goes underneath, the current take blends
- * over it, and the stride owns the legs. A stride that carried on under a new take keeps the
- * legs out of the fade.
- */
-export function poseLayers({ body, legs, fade }: LayeredPose): PoseLayer[] {
-  const layers: PoseLayer[] = [];
-  if (fade) layers.push({ ...fade.from, weight: 1 });
-  layers.push({ ...body, weight: fade ? fade.weight : 1 });
-  if (legs) layers.push({ ...legs, weight: 1, mask: 'legs' });
-  else if (fade && !fade.legs) layers.push({ ...body, weight: 1, mask: 'legs' });
-  return layers;
 }
 
 function targetDraws({ position, hit }: SurvivalActorFrame): Draw[] {
@@ -283,7 +263,7 @@ export function createSurvivalScene(
           visible,
           position,
           yaw: yaws[slot] ?? 0,
-          ...(actor.pose && { pose: poseLayers(actor.pose) }),
+          ...(actor.pose && { pose: actor.pose.layers }),
         });
       if (actor.shadow)
         draws.push({

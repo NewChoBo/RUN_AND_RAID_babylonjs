@@ -22,7 +22,7 @@ import {
 import { createRaidJetFuel } from './raid-jet-fuel.ts';
 import { combatDecoyStyle } from '#presentation/combat/decoy.ts';
 import { createCombatDecoy, type DecoyFrame } from '../../actors/combat-decoy.ts';
-import { combatBodyOpacity } from '../../actors/body-opacity.ts';
+import { bodyOpacity } from '@run-and-raid/engine-driver-babylon/body-opacity.ts';
 import { loadHeroModel } from '../../actors/hero-model.ts';
 import {
   type RaidAction,
@@ -69,25 +69,16 @@ export function createRaidActor(
     face: (yaw) => {
       rig.rotation.y = yaw;
     },
-    idle(seconds, blendSeconds) {
-      if (blendSeconds !== undefined && motion!.has('idle'))
-        motion!.loop('idle', seconds, blendSeconds);
-      else motion!.idle(seconds);
-    },
-    death(seconds, dt, settled) {
-      if (settled) motion!.seek('death', 1, 0, false);
-      else motion!.once('death', seconds, dt);
-    },
-    combat(take, dt) {
-      motion!.play(take, dt);
-    },
+    idle: (seconds, blendSeconds) => motion!.standby(seconds, blendSeconds),
+    death: (seconds, dt, settled) => motion!.death(seconds, dt, settled),
+    combat: (take, dt) => motion!.play(take, dt),
   });
   let bladeTrail: ReturnType<typeof createSwordAfterimage>;
   let current: Awaited<ReturnType<typeof loadHeroModel>> | undefined;
   let requested: string | undefined;
   let generation = 0;
   let displayedOpacity = 1;
-  let setModelOpacity: ReturnType<typeof combatBodyOpacity> | undefined;
+  let setModelOpacity: ReturnType<typeof bodyOpacity> | undefined;
   function setBodyOpacity(opacity: number) {
     if (displayedOpacity === opacity) return;
     displayedOpacity = opacity;
@@ -124,7 +115,7 @@ export function createRaidActor(
         }
         current = loaded;
         if (decoy) {
-          setModelOpacity = combatBodyOpacity(rig.getChildMeshes());
+          setModelOpacity = bodyOpacity(rig.getChildMeshes());
           setModelOpacity(displayedOpacity);
         }
         if (root.isEnabled()) sunShadows.setShadowMeshes(root, loaded.model.meshes);

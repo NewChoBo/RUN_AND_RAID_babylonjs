@@ -1,14 +1,20 @@
 import {
+  Color3,
   LoadAssetContainerAsync,
+  PBRMaterial,
+  StandardMaterial,
   TransformNode,
   type AbstractMesh,
   type AssetContainer,
   type Scene,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
-import type { ClipReport, ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
+import type { PoseLayer } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { ModelReport } from '@run-and-raid/engine-core/contract/report.ts';
 import type { ModelSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { WatchBattleLook } from './battle-lighting.ts';
+import { bodyOpacity } from './body-opacity.ts';
+import { createPoseSampler } from './pose.ts';
 
 /** A loaded model in the scene. Frames place `node`; everything else hangs under it. */
 export interface BabylonModel {
@@ -22,6 +28,10 @@ export interface BabylonModel {
   parent: TransformNode;
   /** Subscribes to the quality and strength the stage draws with. */
   readonly watchLook: WatchBattleLook;
+  /** Sample pose layers in order, each over the pose so far. */
+  pose(layers: readonly PoseLayer[]): void;
+  /** Multiply `tint` into the surface colours and scale the opacity. */
+  look(tint: string | undefined, opacity: number): void;
 }
 
 /**
@@ -38,19 +48,38 @@ export interface LoadedBabylonModel extends BabylonModel {
   readonly report: ModelReport;
 }
 
-function clipReport({ animationGroups }: AssetContainer, spec: ModelSpec) {
-  const clips = new Map<string, number>();
-  for (const group of animationGroups) {
-    const rate = group.targetedAnimations[0]?.animation.framePerSecond;
-    if (!rate || group.to <= group.from) continue;
-    if (spec.takes && !spec.takes.includes(group.name)) continue;
-    clips.set(group.name, (group.to - group.from) / rate);
-  }
-  for (const [name, take] of Object.entries(spec.aliases ?? {})) {
-    const seconds = clips.get(take);
-    if (seconds !== undefined && !clips.has(name)) clips.set(name, seconds);
-  }
-  return [...clips].map(([name, seconds]): ClipReport => ({ name, seconds }));
+/** Tint and opacity for a model's meshes, as they are when it first asks for either. */
+function modelLook(meshes: () => readonly AbstractMesh[]) {
+  let surfaces: { live: Color3; base: Color3 }[] | undefined;
+  let setOpacity: ReturnType<typeof bodyOpacity> | undefined;
+  let shownTint: string | undefined;
+  let shownOpacity = 1;
+  return (tint: string | undefined, opacity: number) => {
+    if (tint !== shownTint) {
+      shownTint = tint;
+      if (!surfaces) {
+        surfaces = [];
+        for (const material of new Set(meshes().map((mesh) => mesh.material))) {
+          const live =
+            material instanceof PBRMaterial
+              ? material.albedoColor
+              : material instanceof StandardMaterial
+                ? material.diffuseColor
+                : undefined;
+          if (live) surfaces.push({ live, base: live.clone() });
+        }
+      }
+      const colour = tint === undefined ? undefined : Color3.FromHexString(tint).toLinearSpace();
+      for (const { live, base } of surfaces) {
+        live.copyFrom(base);
+        if (colour) live.multiplyInPlace(colour);
+      }
+    }
+    if (opacity !== shownOpacity) {
+      shownOpacity = opacity;
+      (setOpacity ??= bodyOpacity(meshes()))(opacity);
+    }
+  };
 }
 
 /**
@@ -72,10 +101,22 @@ export async function loadModel(
     return;
   }
   container.addAllToScene();
+  // The takes blend from the pose the model was loaded in, before a finish dresses it.
+  const sampler = createPoseSampler(container.animationGroups, spec);
   const node = new TransformNode(spec.id + ' node', scene);
   const body = container.meshes[0]!;
   body.scaling.scaleInPlace(spec.scale);
-  const model: BabylonModel = { spec, scene, node, body, container, parent: node, watchLook };
+  const model: BabylonModel = {
+    spec,
+    scene,
+    node,
+    body,
+    container,
+    parent: node,
+    watchLook,
+    pose: sampler.pose,
+    look: modelLook(() => node.getChildMeshes()),
+  };
   finish?.prepare?.(model);
   const { min, max } = body.getHierarchyBoundingVectors(true);
   body.position.y -= min.y;
@@ -88,7 +129,7 @@ export async function loadModel(
   return {
     ...model,
     report: {
-      clips: clipReport(container, spec),
+      clips: [...sampler.clips],
       box: {
         foot: 0,
         head: size.y * scale.y,

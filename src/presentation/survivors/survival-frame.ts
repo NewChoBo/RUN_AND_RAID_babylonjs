@@ -71,10 +71,6 @@ export interface SurvivalActorFrame {
   readonly yaw?: number;
   /** Clip samples to apply to the model's bones this frame. */
   readonly pose?: LayeredPose;
-  /** The take behind `pose`, for Babylon's own mixer until it applies pose layers. */
-  readonly playback?: MotionPlayback;
-  /** A stationary rig without an idle clip holds the first frame of its run. */
-  readonly holdRunStart?: boolean;
   readonly vitals: CombatVitals;
   readonly hit: boolean;
   /** Whether the actor stands on the field and darkens the ground under it. */
@@ -141,6 +137,7 @@ export function createSurvivalFrames(
         const frame = present({ ...input, aimYaw, view, action: source.action });
         swing = frame.swing;
         const idle = models.hero.has('idle');
+        // A standing rig without an idle clip holds the first frame of its run.
         const playback: MotionPlayback = frame.playback ?? {
           pose: {
             clip: idle ? 'idle' : frame.run,
@@ -155,8 +152,6 @@ export function createSurvivalFrames(
           position: { x: position.x, y: input.height, z: position.z },
           yaw: frame.yaw,
           ...pose(slot, models.hero, playback, dt),
-          playback,
-          ...(!frame.playback && !idle && { holdRunStart: true }),
           vitals: healthMeter(runner, tick),
           hit: survivalTargetHit(view, slot),
           shadow: !runner.respawn,
@@ -191,7 +186,7 @@ export function createSurvivalFrames(
           visible: !!playback,
           position: enemy.position,
           ...(enemy.yaw !== undefined && { yaw: enemy.yaw }),
-          ...(playback && { ...pose(slot, models.slime, playback, dt), playback }),
+          ...(playback && pose(slot, models.slime, playback, dt)),
           vitals: enemy.vitals,
           hit: survivalTargetHit(view, slot),
           shadow: !runner.respawn,

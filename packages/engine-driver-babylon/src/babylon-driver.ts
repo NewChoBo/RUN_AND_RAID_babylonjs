@@ -60,8 +60,8 @@ export interface BabylonDriverParts {
 }
 
 /**
- * The Babylon stage driver. It places models and draws primitives; it does not sample pose
- * layers, tints or node opacity yet, so a custom draw animates the models.
+ * The Babylon stage driver. It places and poses models and draws primitives. A model is shown
+ * by one node: the driver does not copy models yet.
  */
 export function createBabylonDriver(
   parts: BabylonDriverParts = {},
@@ -71,7 +71,7 @@ export function createBabylonDriver(
   const capabilities: Capabilities = {
     custom: Object.keys(customs),
     finishes: Object.keys(finishes),
-    poseLayers: false,
+    poseLayers: true,
     sameProcess: true,
   };
   return {
@@ -216,6 +216,8 @@ export function createBabylonDriver(
             model.node.setEnabled(node.visible);
             model.node.position.set(node.position.x, node.position.y, node.position.z);
             model.node.rotation.set(node.pitch ?? 0, node.yaw, node.roll ?? 0);
+            if (node.pose) model.pose(node.pose);
+            model.look(node.tint, node.opacity ?? 1);
           }
           for (const [id, model] of models) if (!shown.has(id)) model.node.setEnabled(false);
           paint(frame.draws);

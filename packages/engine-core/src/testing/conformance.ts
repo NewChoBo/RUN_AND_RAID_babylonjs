@@ -73,7 +73,15 @@ export function conformanceMarkers(): Vec3[] {
   return markers;
 }
 
-export function conformanceFrame(model?: ModelSpec, seconds = 0): Frame {
+/**
+ * The conformance frame with the model `seconds` into its stride. `look` tints the model and
+ * makes it see-through.
+ */
+export function conformanceFrame(
+  model?: ModelSpec,
+  seconds = 0,
+  look: Pick<NodeFrame, 'tint' | 'opacity'> = {},
+): Frame {
   const markers = conformanceMarkers();
   const ink = (column: number, opacity = 1) => ({ color: conformanceColors[column]!, opacity });
   const draws: Draw[] = markers.map((center, index) => ({
@@ -231,6 +239,7 @@ export function conformanceFrame(model?: ModelSpec, seconds = 0): Frame {
             { clip: 'basic', seconds: 0.2, loop: false, weight: 1 },
             { clip: 'run', seconds, loop: true, weight: 1, mask: 'legs' },
           ],
+          ...look,
         },
       ]
     : [];

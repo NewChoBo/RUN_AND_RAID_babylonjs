@@ -10,7 +10,7 @@
 | 1    | 계약에서 빼기                  | 생존전의 조준 판정이 세 렌더러에서 같다              |
 | 2    | 코어 계약 v0과 생존전 드라이버 | 생존전이 `EngineStage` 하나로 돈다                   |
 | 3    | FX 드로우 리스트               | Three가 공용 전투 FX를 그린다. Unity는 차기          |
-| 4    | 애니메이션 통합                | 세 드라이버가 같은 `PoseLayer`를 받는다              |
+| 4    | 애니메이션 통합                | Babylon과 Three가 같은 `PoseLayer`를 받는다          |
 | 5    | 레이드 이전                    | 모드를 추가해도 드라이버를 고치지 않는다. 계약 `1.0` |
 | 6    | 새 엔진 (차기)                 | Unreal 드라이버로 구조를 검증한다                    |
 
@@ -78,7 +78,7 @@ node tools/engine/capture-baseline.mjs --live phase1
 다음 단계로 넘긴 것은 다음과 같다.
 
 - Babylon의 해상도·조명·마감은 레이드와 공유하는 코드가 기기 설정을 직접 구독한다. 2단계의 `RenderOptions`와 `setOptions`로 옮긴다.
-- 프레임의 `playback`은 Babylon [`ModelMotion`](../../src/platform/browser/babylon/actors/model-motion.ts)만 읽는다. 4단계에서 포즈 레이어로 바꾸고 지운다.
+- 프레임의 `playback`은 Babylon [`ModelMotion`](../../src/platform/browser/babylon/actors/model-motion.ts)만 읽는다. 4단계에서 포즈 레이어로 바꾸고 지웠다.
 - Three·Babylon의 전투 FX와 Babylon의 영웅 전용 표현(분신, 부착물, 검 잔상, 보호막)은 아직 경기 상태를 직접 읽는다. 3단계 대상이다.
 - 선택 상자는 렌더러가 불러온 모델에서 잰다. 해머는 Babylon과 Three가 같은 값(높이 2.282 m, 반폭 1.029 m)을 내고, Unity는 C#이 잰 값(2.205 m, 1.078 m)이라 최대 8% 다르다. 2단계의 `AssetReport`에서 재는 방법을 하나로 맞춘다.
 
@@ -119,7 +119,7 @@ Three와 Babylon은 완료, Unity는 미완이다. 작업한 PC에 Unity 에디�
 
 - `npm run check`와 `npm test`(667개)가 통과한다.
 - 기준 화면을 1단계 캡처와 비교했다. Babylon은 생존전 14장과 레이드 14장이 픽셀 단위로 같다. Three는 레이드 14장이 같고, 생존전은 평균 채널 차이가 약 4.7/255이며 눈에 띄게 달라진 화소는 0%다. 지면 색을 sRGB에서 보간하고, 조준 고리 굵기가 Babylon과 같아지고, 클립 전환이 섞이기 때문이다.
-- 적합성 장면을 Three와 Babylon에서 그려 표식 9개의 화면 위치와 색이 공용 뷰포트의 투영과 맞는지 확인했다. Babylon은 포즈 레이어를 받지 않아 이 장면의 모델이 기본 자세로 선다.
+- 적합성 장면을 Three와 Babylon에서 그려 표식 9개의 화면 위치와 색이 공용 뷰포트의 투영과 맞는지 확인했다. 이때 Babylon은 포즈 레이어를 받지 않아 이 장면의 모델이 기본 자세로 섰다. 4단계부터 Three와 같은 자세로 선다.
 
 ```powershell
 npx -y -p playwright node tools/engine/capture-baseline.mjs conformance --only conformance/three,conformance/babylon
@@ -147,7 +147,7 @@ node --experimental-strip-types tools/engine/measure-transport.mjs
 다음으로 넘긴 것은 다음과 같다.
 
 - **Unity 드라이버.** C# `Practice*`를 `StageContract`를 읽는 범용 `Stage*`로 바꾸고, 페이지 쪽 [`unity/survival-view.ts`](../../src/platform/browser/unity/survival-view.ts)를 `wire-codec`을 쓰는 드라이버로 바꾼다. 끝나면 [`survival-frame.ts`](../../src/presentation/survivors/survival-frame.ts), [`survival-transport.ts`](../../src/presentation/survivors/survival-transport.ts), `SurvivalView`, C# `PracticeTerrain`과 호스트의 이전 경로를 지운다. 시작 이벤트(`Hello`)의 버전 대조, Unity 쪽 전송 비용 측정, 적합성 장면과 기준 화면 캡처도 이때 한다. Unity 에디터가 있는 PC에서 해야 한다. 차기 작업이다.
-- **Babylon 노드.** 드라이버가 포즈 레이어, `tint`, 노드 `opacity`, 같은 모델의 복사본을 아직 적용하지 않는다. 생존전은 `survival.combat`이 `ModelMotion`으로 움직인다. 4단계에서 채운다.
+- **Babylon 노드.** 이 단계의 드라이버는 포즈 레이어, `tint`, 노드 `opacity`, 같은 모델의 복사본을 적용하지 않았고 생존전은 `survival.combat`이 `ModelMotion`으로 움직였다. 복사본을 뺀 나머지는 4단계에서 채웠다.
 - **Three 표현.** `Ink`의 `pattern`과 `roughness`, 효과 강도별 조명 값, 그림자를 적용하지 않는다. 조명은 `off` 단계 값을 쓴다.
 - **Babylon 전투 FX.** `survival.combat` 그리기가 프레임에서 빠져도 이미 재생 중인 효과는 끝까지 재생된다.
 - Three·Babylon의 전투 FX `custom`은 같은 프로세스 전용 인자(`local`)로 경기 상태를 받는다. 3단계에서 드로우 리스트로 바꾼다.
@@ -187,18 +187,32 @@ Three 부분은 완료, Unity와 Babylon 부분은 미완이다.
 
 ## 4단계. 애니메이션 통합
 
-- Babylon에 `PoseLayer`를 적용하는 샘플러를 만들고 [`ModelMotion`](../../src/platform/browser/babylon/actors/model-motion.ts)의 내부 전환 상태를 없앤다. 레이드 주자 표현도 합성된 레이어를 낸다.
-- `ModelMotion`은 전환 시작 시점의 실제 뼈 값에서 섞고 `LayeredPoseResolver`는 이전 클립의 마지막 표본에서 섞는다. 고정 틱에서 두 방식의 뼈 회전을 비교하는 테스트를 먼저 만들고 허용 오차를 정한다.
-- 기본 이동 레이어 위에 상체 행동을 겹치고, 필요한 행동에 전신 우선권을 주는 구조로 넓힌다.
+Babylon과 Three 부분은 완료다. Unity는 2단계의 드라이버 전환과 함께 차기에 한다.
 
-| 소유 범위          | 할 일                                                                                                 |
-| ------------------ | ----------------------------------------------------------------------------------------------------- |
-| 전투 코어          | 승인·발사·착지·중단 틱과 실제 이동을 제공한다                                                         |
-| 모드               | 시뮬레이션이 허용한 이동 상태와 속도를 전달한다. 레이드는 도로 기준 속도와 걷기·달리기 전환을 준다    |
-| 캐릭터·리그 데이터 | 모션 프로필에 행동별 상체·전신 적용 범위와 클립 키를 둔다. 필요한 트랙이 없는 모델은 전신 클립을 쓴다 |
-| 표현 계층          | 이동 위상과 행동 시간을 따로 표본화하고 착지·경직·사망과 이동 전환의 우선순위를 한곳에서 정한다       |
+- **포즈 샘플러.** Babylon 드라이버의 [`pose.ts`](../../packages/engine-driver-babylon/src/pose.ts)가 glTF 테이크의 키를 직접 읽어 `PoseLayer`를 뼈에 적용한다. 애니메이션 그룹은 재생하지 않고, 자세는 그 프레임의 레이어만으로 정해진다. 마스크는 `ModelSpec.masks`의 뼈 이름 패턴으로 나눈다. 어느 레이어도 움직이지 않는 뼈는 모델을 불러온 자세로 돌아간다. 드라이버는 `poseLayers: true`를 보고한다.
+- **전환.** [`LayeredPoseResolver`](../../src/presentation/actors/layered-pose.ts)가 드라이버에 넘길 레이어 목록을 직접 낸다. 전신 클립이 바뀌면 그때 화면에 나가던 레이어 묶음을 멈춘 채 아래에 깔고 새 클립을 0.1초 동안 위에 섞는다. 전환 도중에 클립이 또 바뀌어도 화면의 자세에서 이어진다. 이전 `ModelMotion`이 실제 뼈 값에서 섞던 것과 같은 결과다. 멈춘 레이어는 6개까지 유지한다.
+- **공용 합성.** [`createActorPoses`](../../src/presentation/actors/actor-poses.ts)가 대기·1회 재생·반복·구간 지정·전투 재생·사망을 레이어로 바꾼다. Babylon [`ModelMotion`](../../src/platform/browser/babylon/actors/model-motion.ts)은 전환 상태 없이 이 레이어를 샘플러에 넘긴다(197줄에서 76줄). Three 레이드 주자도 같은 함수를 쓴다. 생존전은 장면 빌더가 노드의 `pose`로 보내고 `survival.combat`은 모델을 움직이지 않는다.
+- **노드 표현.** Babylon 드라이버가 노드의 `tint`와 `opacity`를 적용한다. 적합성 장면에 색과 투명도를 준 샷(`tinted`)을 추가했다.
+- **프레임 정리.** Babylon만 읽던 `playback`과 `holdRunStart`를 `SurvivalActorFrame`에서 지웠다.
 
-- 완료 기준: [레이드 모션 검사](../../tests/integration/raid-motion.test.mjs)와 리플레이 비교가 통과한다. 팔을 휘두르는 동안 발걸음이 이어지고 걷기·달리기 전환에서 발 위상이 튀지 않는다. 도약·돌진·회전·경직·사망, 방패 자세, 공중 시전과 낙하를 확인한다.
+검증한 내용은 다음과 같다.
+
+- [비교 테스트](../../tests/integration/pose-layer-parity.test.mjs)가 이전 `ModelMotion`을 [기준 믹서](../../tests/fixtures/reference-track-mixer.ts)로 남겨 두고, 자기 모델이 있는 영웅 30종의 레이드 경기 각본(대기, 달리기, 정지, 스킬 네 개, 사망)을 두 방식으로 재생해 회전하는 모든 노드를 프레임마다 비교한다. 영웅별 평균 차이는 0.01° 이하, 최대는 0.23°(플레어의 머리카락 뼈)이고 허용 오차는 0.5°다. 이 각본에 점프와 공중 시전은 없다.
+- [레이드 모션 검사](../../tests/integration/raid-motion.test.mjs)와 리플레이 비교를 포함해 `npm run check`와 `npm test`(697개)가 통과한다.
+- [실시간 비교](#0단계-기준선)에서 3단계 캡처와 맞춰 봤다. 60장 가운데 54장이 화소 단위로 같다. Babylon은 생존전 14장과 레이드 14장이 모두 같고, 적합성 장면 2장은 영웅이 포즈를 받아 달라졌다(평균 0.24~0.27/255). Three는 생존전 14장이 같고 레이드 4장이 다르다(평균 0.13~0.41/255). 그 4장은 조작하는 영웅의 클립이 바뀌는 중이고, 이제 같은 틱의 Babylon과 같은 자세다.
+
+이전과 달라진 동작은 다음과 같다.
+
+- 전신 동작이 끝난 뒤 보폭이 시작될 때 하체가 0.1초 동안 섞인다. 이전 믹서는 지난 프레임의 플래그를 읽어 하체를 한 번에 바꿨고, 롱샷에서 5프레임 동안 최대 113° 차이가 났다. 기준 믹서에는 이 한 곳만 고쳐 넣었다.
+- `idle` 클립이 없는 모델이 발을 고정하면 하체가 재생 중인 클립을 따른다. 이전에는 불러온 자세로 섰다.
+- Babylon 생존전의 슬라임과 Three 레이드 주자의 클립 전환이 0.1초 동안 섞인다. 이전에는 바로 바뀌었다.
+
+남은 일은 다음과 같다.
+
+- **모델 복사본.** Babylon 드라이버는 모델 하나를 노드 하나로만 그린다. 분신처럼 같은 모델을 여러 노드가 쓰는 표현은 5단계에서 레이드를 옮길 때 만든다.
+- **상체·전신 적용 범위.** 이동 레이어 위에 지상 공격을 겹치고 도약·돌진·회전·경직·사망에 전신을 주는 판단은 [`combat-motion`](../../src/presentation/actors/combat-motion.ts) 한곳에 있다. 영웅별 예외는 [모션 프로필](../../src/content/combat/hero-motion.ts)의 `fullBodyAttacks` 목록이다. 행동별 적용 범위 표로 넓히지는 않았다.
+- **Unity.** 호스트가 `LayeredPose`의 `body`·`legs`·`fade`로 자기 레이어를 만든다. 드라이버 전환 때 `layers`를 받게 바꾸고 이 필드를 지운다.
+- 원래 완료 기준은 레이드 모션 검사와 리플레이 비교의 통과, 그리고 화면 확인(팔을 휘두르는 동안 이어지는 발걸음, 걷기·달리기 전환의 발 위상, 도약·돌진·회전·경직·사망, 방패 자세, 공중 시전과 낙하)이다. 두 검사는 통과한다. 화면은 기준 각본의 샷과 뼈 비교로 확인했고, 방패 자세와 공중 동작을 사람이 플레이하며 본 것은 아니다.
 
 ## 5단계. 레이드 이전
 
@@ -257,7 +271,7 @@ Unity 드라이버 전환과 함께 차기 작업이다.
 - **계약을 근거보다 앞서 만든다.** 모드는 둘이고 Unity는 영웅 하나만 그린다. 계약은 생존전에서 시작하고 레이드를 옮길 때까지 고정하지 않는다.
 - **최소공배수로 수렴한다.** Babylon의 표현을 줄이지 않는다. 공통 프리미티브로 옮기기 어려운 효과는 `custom`으로 남긴다.
 - **프레임 전송 비용.** 2단계에서 측정하고 이진 코덱을 대안으로 둔다.
-- **Babylon 모션 교체.** 레이드 모션 검사가 현재 구현에 맞춰져 있다. 4단계를 따로 두고 비교 테스트를 먼저 만든다.
+- **Babylon 모션 교체.** 레이드 모션 검사가 이전 구현에 맞춰져 있었다. 4단계에서 비교 테스트를 먼저 만들고 바꿨다.
 - **같은 영역의 동시 작업.** 조준 가이드와 지형 공통화가 이 계획과 같은 파일을 고친다. 단계를 시작할 때 대상 파일의 진행 중인 변경을 먼저 확인한다.
 
 ## 결정 사항

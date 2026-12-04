@@ -15,7 +15,6 @@ import { survivalSkills } from '#game/survivors/practice-session.ts';
 import { survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 import {
   createSurvivalScene,
-  poseLayers,
   SURVIVAL_COMBAT_FX,
   survivalStageSpec,
 } from '#presentation/survivors/survival-scene.ts';
@@ -119,26 +118,6 @@ test('the survival stage describes the field once for every driver', () => {
     [false, false, true, true],
   );
   assert.deepEqual(shadow.max, { x: SURVIVAL_FIELD_SIZE / 2, y: 8, z: SURVIVAL_FIELD_SIZE / 2 });
-});
-
-test('pose layers put the fading take underneath and the stride on the legs', () => {
-  const body = { clip: 'basic', seconds: 0.2, loop: false };
-  const run = { clip: 'run', seconds: 0.4, loop: true };
-  assert.deepEqual(poseLayers({ body }), [{ ...body, weight: 1 }]);
-  assert.deepEqual(poseLayers({ body, legs: run }), [
-    { ...body, weight: 1 },
-    { ...run, weight: 1, mask: 'legs' },
-  ]);
-  assert.deepEqual(poseLayers({ body, fade: { from: run, weight: 0.25, legs: true } }), [
-    { ...run, weight: 1 },
-    { ...body, weight: 0.25 },
-  ]);
-  // The stride carried on under the new take, so the legs skip the fade.
-  assert.deepEqual(poseLayers({ body: run, fade: { from: body, weight: 0.25, legs: false } }), [
-    { ...body, weight: 1 },
-    { ...run, weight: 0.25 },
-    { ...run, weight: 1, mask: 'legs' },
-  ]);
 });
 
 test('one survival frame becomes nodes and draws for every driver', () => {

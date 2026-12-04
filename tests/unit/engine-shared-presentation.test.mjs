@@ -91,8 +91,10 @@ test('layered poses keep the stride phase, plant feet and fade like the browser 
     duration: (name) => ({ idle: 2, run: 1, basic: 0.8 })[name] ?? 0,
   };
   const poses = new LayeredPoseResolver(clips);
+  const stride = { clip: 'run', seconds: 0.25, loop: true };
   assert.deepEqual(poses.resolve({ gait: { clip: 'run', seconds: 0.25 } }), {
-    body: { clip: 'run', seconds: 0.25, loop: true },
+    layers: [{ ...stride, weight: 1 }],
+    body: stride,
   });
   // An attack over the stride keeps the legs' phase and layers them under the swing.
   const layered = poses.resolve({
@@ -101,6 +103,10 @@ test('layered poses keep the stride phase, plant feet and fade like the browser 
   });
   assert.deepEqual(layered.body, { clip: 'basic', seconds: 0.1, loop: false });
   assert.deepEqual(layered.legs, { clip: 'run', seconds: 0.5, loop: true });
+  assert.deepEqual(layered.layers, [
+    { ...layered.body, weight: 1 },
+    { ...layered.legs, weight: 1, mask: 'legs' },
+  ]);
   // Braking mid-stride continues from the current phase instead of the clock.
   const braking = poses.resolve({ gait: { clip: 'run', seconds: 0.6, cycleSeconds: 2 } });
   close(braking.body.seconds, 0.55, 'continued phase');
@@ -116,13 +122,48 @@ test('layered poses keep the stride phase, plant feet and fade like the browser 
   assert.equal(start.fade.from.clip, 'run');
   close(start.fade.weight, 0.5, 'fade weight');
   assert.equal(start.fade.legs, false, 'the continuing stride does not fade');
-  assert.equal(
-    fading.resolve(
-      { pose: { clip: 'basic', seconds: 0.1 }, gait: { clip: 'run', seconds: 0.3 } },
-      0.06,
-    ).fade,
-    undefined,
+  // The take fades in over the stride that was on screen, and the legs keep striding.
+  assert.deepEqual(
+    start.layers.map(({ clip, weight, mask }) => [clip, weight, mask]),
+    [
+      ['run', 1, undefined],
+      ['basic', 0.5, undefined],
+      ['run', 1, 'legs'],
+    ],
   );
+  close(start.layers[0].seconds, 0.2, 'the stride underneath holds its last pose');
+  const ended = fading.resolve(
+    { pose: { clip: 'basic', seconds: 0.1 }, gait: { clip: 'run', seconds: 0.3 } },
+    0.06,
+  );
+  assert.equal(ended.fade, undefined);
+  assert.equal(ended.layers.length, 2);
+
+  // The stride resumes under the swing it carried on through: only the upper body fades.
+  const resumed = fading.resolve({ gait: { clip: 'run', seconds: 0.35 } }, 0.02);
+  assert.deepEqual(
+    resumed.layers.map(({ clip, weight, mask }) => [clip, mask, +weight.toFixed(3)]),
+    [
+      ['basic', undefined, 1],
+      ['run', undefined, 0.2],
+      ['run', 'legs', 1],
+    ],
+  );
+  // A take that starts during a fade blends from the pose on screen, not from one clip.
+  const interrupted = fading.resolve({ pose: { clip: 'idle', seconds: 0, loop: true } }, 0.02);
+  assert.deepEqual(
+    interrupted.layers.map(({ clip, mask, weight }) => [clip, mask, +weight.toFixed(3)]),
+    [
+      ['basic', undefined, 1],
+      ['run', undefined, 0.2],
+      ['run', 'legs', 1],
+      ['idle', undefined, 0.2],
+    ],
+  );
+  // Without a cross-fade the new take replaces the pose at once.
+  assert.deepEqual(fading.resolve({ pose: { clip: 'basic', seconds: 0.3 } }, 0.02, true).layers, [
+    { clip: 'basic', seconds: 0.3, loop: false, weight: 1 },
+  ]);
 });
 
 test('battle lighting levels are one set of numbers for every renderer', () => {
@@ -157,9 +198,10 @@ test('one survival frame carries poses, bars and the aim for every renderer', ()
   );
   const [hero, slime] = frame.actors;
   // A standing hero without a take samples its idle loop on the presentation clock.
-  assert.deepEqual(hero.playback, { pose: { clip: 'idle', seconds: 1.5, loop: true } });
-  assert.deepEqual(hero.pose, { body: { clip: 'idle', seconds: 1.5, loop: true } });
-  assert.equal(hero.holdRunStart, undefined);
+  assert.deepEqual(hero.pose, {
+    layers: [{ clip: 'idle', seconds: 1.5, loop: true, weight: 1 }],
+    body: { clip: 'idle', seconds: 1.5, loop: true },
+  });
   assert.equal(hero.barHeight, 2.28 + survivalHealthBars.hero.lift);
   assert.deepEqual(hero.bar, { width: 1.48, thickness: 0.22, ally: true });
   assert.equal(slime.barHeight, slimeHeadHeight);
@@ -180,11 +222,11 @@ test('one survival frame carries poses, bars and the aim for every renderer', ()
     hero: { has: (clip) => clip !== 'idle', duration: () => 1 },
   });
   const standing = withoutIdle(input).actors[0];
-  assert.equal(standing.holdRunStart, true);
-  assert.equal(standing.playback.pose.seconds, 0);
+  // A standing rig without an idle clip holds the first frame of its run.
+  assert.deepEqual(standing.pose.body, { clip: 'run', seconds: 0, loop: true });
   const moving = withoutIdle({ ...input, delta: { x: 0.2, z: 0 } }).actors[0];
-  assert.equal(moving.holdRunStart, undefined);
-  assert.ok(moving.playback.gait);
+  assert.equal(moving.pose.body.clip, 'run');
+  assert.equal(moving.pose.legs, undefined);
   // A take that replaces another fades in over the shared transition.
   const striding = scene({ ...input, delta: { x: 0.2, z: 0 } }).actors[0];
   assert.equal(striding.pose.fade.from.clip, 'idle');

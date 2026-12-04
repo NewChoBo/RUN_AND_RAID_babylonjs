@@ -37,7 +37,7 @@ import { healthMeter } from '#presentation/combat/health-display.ts';
 import { createCombatProtection } from '../../src/platform/browser/babylon/effects/barrier.ts';
 import { sampleCombatDecoy } from '#presentation/combat/decoy.ts';
 import { raidRunnerBody } from '#presentation/raid/raid-runner-presentation.ts';
-import { combatBodyOpacity } from '../../src/platform/browser/babylon/actors/body-opacity.ts';
+import { bodyOpacity } from '@run-and-raid/engine-driver-babylon/body-opacity.ts';
 
 const createRaidEffects = (scene, hasBladeTrail) =>
   createCombatEffects(scene, { ...raidEffectSpace, hasBladeTrail });
@@ -209,7 +209,7 @@ test('a concealed Babylon body blends opaque and cutout materials, then restores
     mesh.material.transparencyMode = mode;
     return mesh;
   });
-  const fade = combatBodyOpacity(meshes);
+  const fade = bodyOpacity(meshes);
   fade(0.28);
   assert.ok(meshes.every((mesh) => mesh.material.needAlphaBlendingForMesh(mesh)));
   assert.equal(meshes[1].material.transparencyMode, Material.MATERIAL_ALPHATESTANDBLEND);

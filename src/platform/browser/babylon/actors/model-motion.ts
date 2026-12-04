@@ -1,188 +1,76 @@
-import {
-  Quaternion,
-  TransformNode,
-  Vector3,
-  type Animation,
-  type AnimationGroup,
-} from '@babylonjs/core';
+import type { AnimationGroup } from '@babylonjs/core';
+import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
+import { createPoseSampler } from '@run-and-raid/engine-driver-babylon/pose.ts';
 import { characterAnimationId } from '#content/characters/catalogs/character-assets.ts';
-import { heroLegNode } from '#presentation/actors/hero-rig.ts';
-import { GaitPlayback, type MotionPlayback } from '#presentation/actors/combat-motion.ts';
+import { createActorPoses, type ActorPoses } from '#presentation/actors/actor-poses.ts';
+import { heroLegMask, LEGS_MASK } from '#presentation/actors/hero-rig.ts';
 
-type Track = { key: string } & (
-  | {
-      rotation: true;
-      animation: Animation;
-      value: Quaternion;
-      previous: Quaternion;
-      bind: Quaternion;
-    }
-  | { rotation: false; animation: Animation; value: Vector3; previous: Vector3; bind: Vector3 }
-);
-
-interface Clip {
-  group: AnimationGroup;
-  seconds: number;
-  tracks: Track[];
-  lowerBody: Track[];
-  channels: Map<string, Track>;
-}
-
-function frameAt(clip: Clip, fraction: number) {
-  return clip.group.from + (clip.group.to - clip.group.from) * fraction;
-}
-
-/** Sample imported glTF tracks on the gameplay clock, including while seeking an attack. */
+/**
+ * A model's takes on the gameplay clock. The shared pose layers decide what plays, how takes
+ * fade and how a stride carries on; this applies them to the model's nodes.
+ */
 export class ModelMotion {
-  private readonly clips = new Map<string, Clip>();
-  private playing?: Clip;
-  private blendTime = 0;
-  private blendLowerBody = true;
-  private readonly gaitPlayback = new GaitPlayback<Clip>();
+  private readonly clips: ReturnType<typeof clipTable>;
+  private readonly poses: ActorPoses;
+  private readonly apply: ReturnType<typeof createPoseSampler>['pose'];
 
   constructor(groups: readonly AnimationGroup[], names: readonly string[], locomotion = 'run') {
+    // Clip names by the model take that plays them.
+    const sources = new Map<string, string>();
     for (const name of new Set(names.map(characterAnimationId))) {
       const group =
         groups.find((candidate) => candidate.name === name) ??
         groups.find((candidate) => characterAnimationId(candidate.name) === name);
       if (!group?.targetedAnimations.length || group.to <= group.from)
         throw Error('Missing model animation: ' + name);
-      const tracks = group.targetedAnimations.map(({ target, animation }): Track => {
-        if (!(target instanceof TransformNode)) throw Error('Expected animated node: ' + name);
-        const key = target.name + ':' + animation.targetProperty;
-        if (animation.targetProperty === 'position' || animation.targetProperty === 'scaling')
-          return {
-            key,
-            rotation: false,
-            animation,
-            value: target[animation.targetProperty],
-            previous: Vector3.Zero(),
-            bind: target[animation.targetProperty].clone(),
-          };
-        if (animation.targetProperty !== 'rotationQuaternion')
-          throw Error('Unexpected model animation channel: ' + animation.targetProperty);
-        const value = (target.rotationQuaternion ??= Quaternion.FromEulerVector(target.rotation));
-        return {
-          key,
-          rotation: true,
-          animation,
-          value,
-          previous: Quaternion.Identity(),
-          bind: value.clone(),
-        };
-      });
-      const fps = tracks[0]!.animation.framePerSecond;
-      const hips = new Set<TransformNode>();
-      for (const { target } of group.targetedAnimations) {
-        if (!/^Bip001 [LR] Thigh$/.test(target.name)) continue;
-        for (
-          let parent = target.parent;
-          parent instanceof TransformNode && /^Bip001(?:[ .]|$)/.test(parent.name);
-          parent = parent.parent
-        )
-          hips.add(parent);
-      }
-      const lowerBody = tracks.filter((_, index) => {
-        const target = group.targetedAnimations[index]!.target;
-        return heroLegNode.test(target.name) || hips.has(target);
-      });
-      this.clips.set(name, {
-        group,
-        tracks,
-        lowerBody,
-        seconds: (group.to - group.from) / fps,
-        channels: new Map(tracks.map((track) => [track.key, track])),
-      });
+      sources.set(name, group.name);
     }
-    const loop = this.clips.get(locomotion);
-    if (locomotion !== 'run' && loop) this.clips.set('run', loop);
+    // A model without a run take strides on the loop it names.
+    const loop = locomotion !== 'run' && sources.get(locomotion);
+    if (loop) sources.set('run', loop);
+    const sampler = createPoseSampler(groups, {
+      takes: [...new Set(sources.values())],
+      aliases: Object.fromEntries([...sources].filter(([name, take]) => name !== take)),
+      masks: { [LEGS_MASK]: heroLegMask },
+    });
+    this.clips = clipTable(sampler.clips);
+    this.poses = createActorPoses(this.clips);
+    this.apply = sampler.pose;
   }
 
   has(name: string) {
     return this.clips.has(name);
   }
   duration(name: string) {
-    return this.clips.get(name)?.seconds ?? 0;
+    return this.clips.duration(name);
+  }
+  private show(layers: ReturnType<ActorPoses['play']>) {
+    // A take the model does not have leaves the pose it shows.
+    if (layers) this.apply(layers);
   }
   idle(seconds: number) {
-    const clip = this.clips.get('idle');
-    if (clip) this.sample(clip, (seconds % clip.seconds) / clip.seconds, 0, false);
-    else this.seek('run', 0, 0, false);
+    this.show(this.poses.idle(seconds));
   }
   once(name: string, elapsedSeconds: number, dt: number) {
-    const clip = this.clips.get(name);
-    if (clip) this.sample(clip, Math.min(1, Math.max(0, elapsedSeconds / clip.seconds)), dt);
+    this.show(this.poses.once(name, elapsedSeconds, dt));
   }
   loop(name: string, seconds: number, dt: number) {
-    const clip = this.clips.get(name) ?? this.clips.get('run');
-    if (!clip) return;
-    this.sample(clip, (seconds % clip.seconds) / clip.seconds, dt);
+    this.show(this.poses.loop(name, seconds, dt));
   }
-
-  plantFeet() {
-    this.gaitPlayback.reset();
-    const idle = this.clips.get('idle');
-    for (const track of this.playing?.lowerBody ?? []) {
-      const standing = idle?.channels.get(track.key);
-      if (standing && idle) track.value.copyFrom(standing.animation.evaluate(idle.group.from));
-      else if (track.rotation) track.value.copyFrom(track.bind);
-      else track.value.copyFrom(track.bind);
-    }
+  gait(name: string, seconds: number, dt: number, cycleSeconds?: number) {
+    const clip = this.clips.has(name) ? name : 'run';
+    this.show(this.poses.play({ gait: { clip, seconds, cycleSeconds } }, dt));
   }
-
-  gait(name: string, seconds: number, dt: number, cycleSeconds?: number, legsOnly = false) {
-    const clip = this.clips.get(name) ?? this.clips.get('run');
-    if (!clip) return;
-    const cycle = cycleSeconds ?? clip.seconds;
-    const wasLayered = this.gaitPlayback.layered;
-    const phase = this.gaitPlayback.advance(clip, seconds, cycle, this.playing, legsOnly);
-    if (!legsOnly) {
-      this.sample(clip, phase, dt, true, wasLayered);
-      return;
-    }
-    // Keep the authored attack on the torso and weapon while the legs keep their stride.
-    const frame = frameAt(clip, phase);
-    for (const track of clip.lowerBody) track.value.copyFrom(track.animation.evaluate(frame));
-  }
-
   seek(name: string, fraction: number, dt: number, blend = true) {
-    const clip = this.clips.get(name);
-    if (clip) this.sample(clip, Math.min(1, Math.max(0, fraction)), dt, blend);
+    this.show(this.poses.seek(name, fraction, dt, blend));
   }
-
-  play({ pose, gait, plantFeet }: MotionPlayback, dt: number) {
-    if (pose?.loop) this.loop(pose.clip, pose.seconds, dt);
-    else if (pose) this.once(pose.clip, pose.seconds, dt);
-    if (gait) this.gait(gait.clip, gait.seconds, dt, gait.cycleSeconds, !!pose);
-    else if (plantFeet) this.plantFeet();
+  play(playback: Parameters<ActorPoses['play']>[0], dt: number) {
+    this.show(this.poses.play(playback, dt));
   }
-
-  private sample(clip: Clip, fraction: number, dt: number, blend = true, keepStride = false) {
-    const transition = 0.1;
-    const changing = this.playing !== clip;
-    if (changing) {
-      this.blendTime = this.playing ? 0 : transition;
-      this.blendLowerBody = !keepStride;
-      this.playing = clip;
-    }
-    this.blendTime = blend ? Math.min(transition, this.blendTime + dt) : transition;
-    const weight = this.blendTime / transition;
-    const frame = frameAt(clip, fraction);
-    for (const track of clip.tracks) {
-      const trackWeight = !this.blendLowerBody && clip.lowerBody.includes(track) ? 1 : weight;
-      if (track.rotation) {
-        if (changing && weight < 1) track.previous.copyFrom(track.value);
-        const pose: Quaternion = track.animation.evaluate(frame);
-        track.value.copyFrom(pose);
-        if (trackWeight < 1)
-          Quaternion.SlerpToRef(track.previous, track.value, trackWeight, track.value);
-      } else {
-        if (changing && weight < 1) track.previous.copyFrom(track.value);
-        const pose: Vector3 = track.animation.evaluate(frame);
-        track.value.copyFrom(pose);
-        if (trackWeight < 1)
-          Vector3.LerpToRef(track.previous, track.value, trackWeight, track.value);
-      }
-    }
+  standby(seconds: number, blendSeconds?: number) {
+    this.show(this.poses.standby(seconds, blendSeconds));
+  }
+  death(seconds: number, dt: number, settled: boolean) {
+    this.show(this.poses.death(seconds, dt, settled));
   }
 }

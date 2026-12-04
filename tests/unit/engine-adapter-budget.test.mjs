@@ -19,7 +19,7 @@ const drivers = {
 
 const budgets = {
   babylon: { game: 122, content: 46, presentation: 59 },
-  three: { game: 13, content: 5, presentation: 13 },
+  three: { game: 13, content: 5, presentation: 12 },
   unity: { game: 0, content: 0, presentation: 2 },
 };
 

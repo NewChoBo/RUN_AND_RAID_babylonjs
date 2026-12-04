@@ -41,7 +41,8 @@ async function open() {
   }
   clock = captureClock;
   if (mode === 'conformance') {
-    session.pose(conformanceShots.find(([name]) => name === shot)[1]);
+    const [, seconds, look] = conformanceShots.find(([name]) => name === shot);
+    session.pose(seconds, look);
   } else {
     const until = timeline.findIndex((entry) => entry.shot === shot) + 1;
     while (segment < until) advance();

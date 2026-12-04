@@ -23,10 +23,11 @@ export const timeline = [
   ]),
 ];
 
-/** The two poses the conformance scene is captured at, by shot name. */
+/** The conformance scene's shots: a name, the model's stride time and the look of its node. */
 export const conformanceShots = [
   ['stride-a', 0.1],
   ['stride-b', 0.5],
+  ['tinted', 0.5, { tint: '#ff7a5c', opacity: 0.6 }],
 ];
 
 /** A survival view on a hammer-and-slime session. */
@@ -176,7 +177,8 @@ async function openRaid(renderer, canvas) {
 
 /**
  * The conformance stage on a renderer's stage driver, with the hammer as its model. `pose` draws
- * the scene and returns where the shared viewport expects each ground marker.
+ * the scene with the model at a stride time and look, and returns where the shared viewport
+ * expects each ground marker.
  */
 async function openConformance(renderer, canvas) {
   const [
@@ -206,17 +208,17 @@ async function openConformance(renderer, canvas) {
     () => canvas.getBoundingClientRect(),
   );
   const markers = conformanceMarkers();
-  let shown = 0;
-  const pose = (seconds) => {
-    shown = seconds;
-    session.present(conformanceFrame(model, seconds));
+  let shown = [0];
+  const pose = (seconds, look) => {
+    shown = [seconds, look];
+    session.present(conformanceFrame(model, seconds, look));
     return markers.map((marker, index) => ({
       index,
       color: conformanceColors[index % conformanceColors.length],
       ...session.viewport.project(marker),
     }));
   };
-  return { pose, redraw: () => void pose(shown) };
+  return { pose, redraw: () => void pose(...shown) };
 }
 
 const openers = { survival: openSurvival, raid: openRaid, conformance: openConformance };

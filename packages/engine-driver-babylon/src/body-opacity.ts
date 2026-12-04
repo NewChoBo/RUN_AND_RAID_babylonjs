@@ -1,6 +1,10 @@
 import { Material, type AbstractMesh } from '@babylonjs/core';
 
-export function combatBodyOpacity(meshes: readonly AbstractMesh[]) {
+/**
+ * Scales the opacity of a model's meshes. Opaque and cut-out materials blend only while the
+ * model is see-through.
+ */
+export function bodyOpacity(meshes: readonly AbstractMesh[]) {
   const original = meshes.map((mesh) => ({ mesh, visibility: mesh.visibility }));
   const materials = new Map<Material, number>();
   for (const { material } of meshes) {

@@ -267,13 +267,19 @@ export function createRaidArena(scene: Scene, signal: AbortSignal) {
     wood.emissive.set(wagonHitAge < 3 ? '#47231a' : '#000');
     if (commanderModel) {
       const clip = view.hazard && commanderModel.motion.has('pulse') ? 'pulse' : 'idle';
-      commanderModel.sample(
-        clip,
-        clip === 'idle'
-          ? roadTick / RAID_HZ
-          : (view.tick - view.hazard!.startedAt + subtick) / RAID_HZ,
-        clip === 'idle',
-      );
+      // A take the model lacks leaves the pose it shows.
+      if (commanderModel.motion.has(clip))
+        commanderModel.pose([
+          {
+            clip,
+            seconds:
+              clip === 'idle'
+                ? roadTick / RAID_HZ
+                : (view.tick - view.hazard!.startedAt + subtick) / RAID_HZ,
+            loop: clip === 'idle',
+            weight: 1,
+          },
+        ]);
     }
     const cells = view.hazard?.cells ?? [];
     let boltCount = 0;

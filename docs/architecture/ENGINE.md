@@ -204,7 +204,7 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 
 | 화면 요소                                        | 계약 표현                                                                                                |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| 영웅·슬라임 모델, 상체·하체 레이어, 0.1초 전환   | `NodeFrame` + `PoseLayer` 최대 3개(전신, `legs` 마스크, 사라지는 이전 클립)                              |
+| 영웅·슬라임 모델, 상체·하체 레이어, 0.1초 전환   | `NodeFrame` + `PoseLayer` 목록(전환 전 화면의 레이어, 새 전신 클립, `legs` 마스크)                       |
 | 분신                                             | 같은 `model`의 두 번째 `NodeFrame`과 `opacity`                                                           |
 | 체력바, 제트 연료 게이지                         | `bar`                                                                                                    |
 | 조준 가이드(사거리, 착탄, 장판, 부채꼴, 도약 호) | `ring`, `disc`, `sector`, `polyline`                                                                     |
@@ -219,8 +219,8 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 ## 애니메이션
 
 - 클립 선택은 공용이다. [`combat-motion`](../../src/presentation/actors/combat-motion.ts)이 전투 상태에서 클립을 고르고 [캐릭터별 모션 설정](../../src/content/combat/hero-motion.ts)이 연계기·자세 전환·스킬 상태의 클립을 정한다.
-- 레이어 합성도 공용이다. [`LayeredPoseResolver`](../../src/presentation/actors/layered-pose.ts)가 상체·하체 레이어, 보폭 위상, 발 고정, 0.1초 전환을 정한다. 생존전은 합성 가능한 지상 공격에서 `Bip001` 하체 트랙으로 이동 중 보행을 유지한다. 도약·돌진·회전기와 레이드의 평타·스킬은 전신 클립을 쓴다.
-- 드라이버는 `PoseLayer`를 뼈에 적용한다. Three는 AnimationMixer, Unity는 Legacy Animation 레이어와 Mixing Transform, Unreal은 Slot과 Layered Blend per Bone을 쓴다.
+- 레이어 합성도 공용이다. [`LayeredPoseResolver`](../../src/presentation/actors/layered-pose.ts)가 상체·하체 레이어, 보폭 위상, 발 고정, 0.1초 전환을 정해 `PoseLayer` 목록으로 낸다. 전환은 그때 화면에 나가던 레이어를 멈춰 아래에 두고 새 클립을 위에 섞는다. [`createActorPoses`](../../src/presentation/actors/actor-poses.ts)가 대기·사망·전투 재생을 같은 목록으로 바꿔 모든 렌더러에 준다. 생존전은 합성 가능한 지상 공격에서 `Bip001` 하체 트랙으로 이동 중 보행을 유지한다. 도약·돌진·회전기와 레이드의 평타·스킬은 전신 클립을 쓴다.
+- 드라이버는 `PoseLayer`를 뼈에 적용한다. Three는 AnimationMixer, Babylon은 테이크의 키를 직접 읽는 [샘플러](../../packages/engine-driver-babylon/src/pose.ts), Unity는 Legacy Animation 레이어와 Mixing Transform, Unreal은 Slot과 Layered Blend per Bone을 쓴다.
 - 점프와 도약의 지속시간은 [공용 전투](../../src/game/combat/air-timing.ts)가 정하고 높이 계산과 모션 재생이 같은 값을 쓴다.
 
 ## 전투 FX
@@ -232,16 +232,16 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 
 ## 현재 구현
 
-| 항목             | Babylon                                                   | Three                                                  | Unity                          |
-| ---------------- | --------------------------------------------------------- | ------------------------------------------------------ | ------------------------------ |
-| 모드             | 레이드, 생존전                                            | 레이드, 생존전                                         | 해머·슬라임 생존전             |
-| 규모             | 드라이버 12개 파일 1,315줄 + 게임 전용 87개 파일 11,035줄 | 드라이버 7개 파일 1,187줄 + 게임 전용 8개 파일 1,015줄 | TS 5개 파일 329줄 + C# 1,673줄 |
-| 게임 계층 import | 227회                                                     | 31회                                                   | 2회                            |
-| 생존전 계약      | `EngineStage`                                             | `EngineStage`                                          | `SurvivalView`와 평면 JSON     |
-| 생존전 모션 합성 | `custom` 안의 `ModelMotion`                               | 프레임의 포즈 레이어                                   | 프레임의 포즈 레이어           |
-| 생존전 조준·선택 | 세션과 공용 조준 도우미                                   | 세션과 공용 조준 도우미                                | 공용 조준 도우미               |
-| 레이드 조준·선택 | 메시 피킹                                                 | 상자 투영                                              | 없음                           |
-| 전투 FX          | 전체(`custom`)                                            | 공용 드로우 리스트                                     | 공격 예고와 피격 색            |
+| 항목             | Babylon                                                   | Three                                                | Unity                          |
+| ---------------- | --------------------------------------------------------- | ---------------------------------------------------- | ------------------------------ |
+| 모드             | 레이드, 생존전                                            | 레이드, 생존전                                       | 해머·슬라임 생존전             |
+| 규모             | 드라이버 14개 파일 1,559줄 + 게임 전용 86개 파일 10,868줄 | 드라이버 7개 파일 1,187줄 + 게임 전용 8개 파일 997줄 | TS 5개 파일 329줄 + C# 1,673줄 |
+| 게임 계층 import | 227회                                                     | 30회                                                 | 2회                            |
+| 생존전 계약      | `EngineStage`                                             | `EngineStage`                                        | `SurvivalView`와 평면 JSON     |
+| 생존전 모션 합성 | 프레임의 포즈 레이어                                      | 프레임의 포즈 레이어                                 | 프레임의 포즈 레이어           |
+| 생존전 조준·선택 | 세션과 공용 조준 도우미                                   | 세션과 공용 조준 도우미                              | 공용 조준 도우미               |
+| 레이드 조준·선택 | 메시 피킹                                                 | 상자 투영                                            | 없음                           |
+| 전투 FX          | 전체(`custom`)                                            | 공용 드로우 리스트                                   | 공격 예고와 피격 색            |
 
 생존전은 Three와 Babylon에서 [계약](#계약)의 `EngineStage`로 돈다. [호스트](../../src/platform/browser/rendering/survival-renderer.ts)가 `openStage`로 세션을 열고 [`createSurvivalScene`](../../src/presentation/survivors/survival-scene.ts)의 프레임을 넘긴다. Unity는 아직 모드 단위 계약인 [`SurvivalView`](../../src/platform/browser/rendering/survival-view.ts)를 쓰고, 호스트가 두 경로를 모두 가진다. 레이드의 [`RaidCourse`](../../src/platform/browser/rendering/raid-course.ts)는 게임 타입을 받고 질의 메서드를 포함한다. `engine-core`는 23개 파일 1,929줄이다. C# 줄 수에는 생성한 `StageContract.cs` 340줄이 들어 있고, 호스트는 아직 이 클래스를 쓰지 않는다.
 
@@ -257,7 +257,7 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 목표와 다른 점은 다음과 같다.
 
 - Unity 생존전은 `EngineStage`가 아니라 `SurvivalView`로 돈다. C# 호스트는 손으로 옮긴 `Practice*` 계약을 읽고 지형을 따로 만들며, 모델 경계 상자도 따로 재서 Babylon·Three와 값이 다르다.
-- Babylon 드라이버는 포즈 레이어, `tint`, 노드 `opacity`, 모델 복사본을 적용하지 않는다. 생존전 모션은 `custom` 안의 `ModelMotion`이 합성한다.
+- Babylon 드라이버는 같은 모델을 여러 노드로 그리는 복사본을 만들지 않는다.
 - Three 드라이버는 효과 강도별 조명 값과 그림자를 적용하지 않는다.
 - Babylon의 전투 FX `custom`은 같은 프로세스 전용 인자로 경기 상태를 직접 읽고, 영웅 id를 보고 FX를 고르는 분기가 있다. 공용 드로우 리스트에도 롱샷·해머 분기가 남아 있다.
 - 레이드는 조준·선택·투영 질의를 어댑터가 구현한다. Babylon만 메시 피킹이라 렌더러에 따라 선택 판정이 다를 수 있다.
