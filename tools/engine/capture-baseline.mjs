@@ -18,7 +18,10 @@ const viewport = { width: 1280, height: 720 };
 const stages = {
   survival: ['babylon', 'three', 'unity'],
   raid: ['babylon', 'three'],
+  // The contract's own scene, on engines with a stage driver.
+  conformance: ['babylon', 'three', 'unity'],
 };
+const openers = { survival: openSurvival, raid: openRaid, conformance: openConformance };
 const skillKeys = ['q', 'w', 'e', 'r'];
 // One scripted session for every mode: stand, run, then aim and cast each skill.
 const timeline = [
@@ -66,9 +69,9 @@ async function launch() {
 async function openSurvival(renderer) {
   const [
     { createHeroPractice },
-    { survivalEngine, survivalRenderers },
+    { survivalRenderers },
     { survivalSkills },
-    { createSurvivalStage, survivalViewOptions },
+    { openSurvivalRenderer, survivalViewOptions },
   ] = await Promise.all([
     import('/src/game/survivors/hero-practice.ts'),
     import('/src/platform/browser/rendering/battle-renderer.ts'),
@@ -77,15 +80,15 @@ async function openSurvival(renderer) {
   ]);
   if (!(await survivalRenderers('hammer', 'slime')).includes(renderer)) return false;
   const practice = await createHeroPractice('hammer', 'slime');
-  const canvas = globalThis.document.querySelector('canvas');
-  const view = await survivalEngine(renderer).createView(
-    canvas,
+  // The page's own stage, without its render loop: frames are presented tick by tick below.
+  const { stage } = await openSurvivalRenderer(
+    renderer,
+    globalThis.document.querySelector('canvas'),
     new globalThis.AbortController().signal,
     practice,
     survivalViewOptions(),
+    () => false,
   );
-  // The page's own stage, without its render loop: frames are presented tick by tick below.
-  const stage = createSurvivalStage(view, canvas, practice, () => false);
   const preview = (skill) => {
     const runners = practice.combatView.runners;
     const team = runners[practice.playerSlot].team;
@@ -200,6 +203,99 @@ async function openRaid(renderer) {
   return true;
 }
 
+/**
+ * Runs in the page. Opens the conformance stage on a renderer's stage driver, with the hammer as
+ * its model, and returns where the shared viewport expects each ground marker.
+ */
+async function openConformance(renderer) {
+  const [
+    { survivalEngine },
+    { stageRenderOptions, survivalViewOptions },
+    { openStage },
+    { conformanceColors, conformanceFrame, conformanceMarkers, conformanceStage },
+    { survivalStageSpec },
+    { heroModelSource },
+  ] = await Promise.all([
+    import('/src/platform/browser/rendering/battle-renderer.ts'),
+    import('/src/platform/browser/rendering/survival-renderer.ts'),
+    import('/src/engine-interface/runtime/stage-session.ts'),
+    import('/src/engine-interface/testing/conformance.ts'),
+    import('/src/presentation/survivors/survival-scene.ts'),
+    import('/src/platform/browser/assets/hero-model-source.ts'),
+  ]);
+  const load = survivalEngine(renderer).driver;
+  if (!load) return false;
+  const canvas = globalThis.document.querySelector('canvas');
+  const [model] = survivalStageSpec('hammer', 'practice', heroModelSource('hammer')).models;
+  const session = await openStage(
+    await load(),
+    canvas,
+    conformanceStage(model),
+    stageRenderOptions(canvas, survivalViewOptions(), false),
+    new globalThis.AbortController().signal,
+    () => canvas.getBoundingClientRect(),
+  );
+  const markers = conformanceMarkers();
+  globalThis.conformance = (seconds) => {
+    session.present(conformanceFrame(model, seconds));
+    return markers.map((marker, index) => ({
+      index,
+      color: conformanceColors[index % conformanceColors.length],
+      ...session.viewport.project(marker),
+    }));
+  };
+  return true;
+}
+
+/** Runs in the page. The colour of a screenshot at each expected marker position. */
+async function markerColors([source, markers]) {
+  const image = await globalThis.createImageBitmap(await (await globalThis.fetch(source)).blob());
+  const canvas = new globalThis.OffscreenCanvas(image.width, image.height);
+  const context = canvas.getContext('2d');
+  context.drawImage(image, 0, 0);
+  return markers.map(({ x, y }) => [
+    ...context.getImageData(Math.round(x * image.width), Math.round(y * image.height), 1, 1).data,
+  ]);
+}
+
+// Markers nothing else in the conformance frame covers: the first row and most of the last.
+const openMarkers = [0, 1, 2, 3, 4, 10, 11, 12, 13];
+
+async function captureConformance(page, renderer, folder, shots) {
+  let passed = true;
+  for (const [shot, seconds] of [
+    ['stride-a', 0.1],
+    ['stride-b', 0.5],
+  ]) {
+    const markers = await page.evaluate((at) => globalThis.conformance(at), seconds);
+    await page.clock.runFor(33);
+    const file = `conformance-${renderer}-${shot}.png`;
+    const png = await page.screenshot({ path: join(folder, file) });
+    shots.push({ mode: 'conformance', renderer, shot, tick: 0, file });
+    const colors = await page.evaluate(markerColors, [
+      'data:image/png;base64,' + png.toString('base64'),
+      markers,
+    ]);
+    for (const index of openMarkers) {
+      const expected = [1, 3, 5].map((at) =>
+        Number.parseInt(markers[index].color.slice(at, at + 2), 16),
+      );
+      const seen = colors[index];
+      const off = Math.max(...expected.map((value, channel) => Math.abs(value - seen[channel])));
+      if (off <= 48) continue;
+      passed = false;
+      console.log(
+        `  ${shot}: marker ${index} expected ${markers[index].color} at ` +
+          `${markers[index].x.toFixed(3)},${markers[index].y.toFixed(3)} but saw rgb(${seen.slice(0, 3)})`,
+      );
+    }
+  }
+  console.log(
+    `conformance/${renderer}: markers ${passed ? 'match the shared viewport' : 'DO NOT match'}`,
+  );
+  return passed;
+}
+
 function revision() {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
   return git('rev-parse', '--short', 'HEAD') + (git('status', '--porcelain') ? '+changes' : '');
@@ -219,6 +315,7 @@ async function capture(label, only) {
   const browser = await launch();
   const shots = [];
   const skipped = [];
+  const failed = [];
   try {
     for (const [mode, renderers] of Object.entries(stages)) {
       for (const renderer of renderers) {
@@ -229,8 +326,13 @@ async function capture(label, only) {
         page.on('pageerror', (error) => problems.push(error.message));
         page.on('console', (message) => {
           // Vite's dev client keeps asking for a hot-reload socket this page does not need.
+          // The app asks whether a Unity build exists; a machine without one answers 404.
           const text = message.text();
-          if (message.type() === 'error' && !/vite|WebSocket connection/i.test(text))
+          if (
+            message.type() === 'error' &&
+            !/vite|WebSocket connection/i.test(text) &&
+            !message.location().url.includes('/unity/survival/')
+          )
             problems.push(text.slice(0, 300));
         });
         // The page clock stands still between ticks, so effects that read it draw the same frame.
@@ -246,7 +348,7 @@ async function capture(label, only) {
         await page.goto(base + 'engine-baseline.html?capture=1');
         // Vite's dev client defines the build constants the modules read.
         await page.evaluate(async () => void (await import('/@vite/env')));
-        const opened = await page.evaluate(mode === 'raid' ? openRaid : openSurvival, renderer);
+        const opened = await page.evaluate(openers[mode], renderer);
         if (!opened) {
           skipped.push(name);
           console.log(`${name}: not available, skipped`);
@@ -254,6 +356,12 @@ async function capture(label, only) {
           continue;
         }
         await page.clock.pauseAt(3_600_000);
+        if (mode === 'conformance') {
+          if (!(await captureConformance(page, renderer, folder, shots))) failed.push(name);
+          for (const problem of new Set(problems)) console.log(`  page error: ${problem}`);
+          await page.close();
+          continue;
+        }
         let tick = 0;
         for (const { ticks, shot, ...action } of timeline) {
           let result;
@@ -293,6 +401,10 @@ async function capture(label, only) {
   );
   writeFileSync(join(folder, 'index.html'), contactSheet(label, shots));
   console.log(`Saved ${shots.length} frames to ${folder}`);
+  if (failed.length) {
+    console.log(`Conformance failed: ${failed.join(', ')}`);
+    process.exitCode = 1;
+  }
 }
 
 function contactSheet(label, shots) {

@@ -1,8 +1,15 @@
+import type { EngineDriver } from '#engine-interface/contract/driver.ts';
 import type { OpenRaidCourse } from './raid-course.ts';
 import type { CreateSurvivalView } from './survival-view.ts';
 
+/** A stage driver that draws into a canvas, loaded when a mode first needs it. */
+export type LoadStageDriver = () => Promise<EngineDriver<HTMLCanvasElement>>;
+
 export interface SurvivalEngine {
-  readonly createView: CreateSurvivalView;
+  /** The engine's stage driver. Survival opens the shared stage on it. */
+  readonly driver?: LoadStageDriver;
+  /** An engine that has not moved onto a stage driver draws survival frames itself. */
+  readonly createView?: CreateSurvivalView;
   readonly supports?: (hero: string, encounter: string) => boolean | Promise<boolean>;
 }
 

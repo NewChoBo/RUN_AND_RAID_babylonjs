@@ -19,7 +19,10 @@ export interface LightLevels {
   readonly toneMapping: boolean;
 }
 
-/** Directions point the way the light travels. Colours are light RGB from 0 to 1. */
+/**
+ * The sun and rim directions point the way the light travels; the fill direction points at the
+ * sky. Colours are light RGB from 0 to 1.
+ */
 export interface LightingSpec {
   readonly fill: { readonly direction: Rgb; readonly color: Rgb; readonly ground: Rgb };
   readonly sun: { readonly direction: Rgb; readonly color: Rgb };

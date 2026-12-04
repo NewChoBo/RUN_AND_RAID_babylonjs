@@ -27,8 +27,12 @@ export const unityWeb = {
         buildDirectory,
         decodeURIComponent(url.pathname.slice(index + publicPath.length)),
       );
-      if (!file.startsWith(buildDirectory + sep) || !existsSync(file) || !statSync(file).isFile())
-        return next();
+      if (!file.startsWith(buildDirectory + sep)) return next();
+      // Answer for a missing build here: the app's fallback page would look like a loader.
+      if (!existsSync(file) || !statSync(file).isFile()) {
+        response.statusCode = 404;
+        return response.end();
+      }
       response.setHeader('Content-Type', types[extname(file)] ?? 'application/octet-stream');
       response.setHeader('Content-Length', statSync(file).size);
       if (request.method === 'HEAD') return response.end();

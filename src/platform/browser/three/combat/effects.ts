@@ -126,7 +126,13 @@ export function createCombatEffects(
     mesh.scale.setScalar(radius);
   }
 
-  return (
+  /** Hide what the frame did not draw. Called alone, it hides every effect. */
+  function finish() {
+    for (const pool of [rims, flashes, shards, trails, arrows, hammers]) pool.finish();
+    lights.finish();
+  }
+
+  const draw = (
     view: CombatView,
     subtick: number,
     positions: readonly CombatPoint[],
@@ -562,7 +568,7 @@ export function createCombatEffects(
         mesh.scale.setScalar(size * 0.44);
       }
     }
-    for (const pool of [rims, flashes, shards, trails, arrows, hammers]) pool.finish();
-    lights.finish();
+    finish();
   };
+  return Object.assign(draw, { clear: finish });
 }

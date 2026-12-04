@@ -19,6 +19,7 @@ import type { RaidCourse } from '../../rendering/raid-course.ts';
 import { createAimGuide } from '../combat/aim-guide.ts';
 import { createCombatEffects } from '../combat/effects.ts';
 import { createGameViewport, gameGroundPoint, gameVector, threeX } from '../game-coordinates.ts';
+import { battlePixelRatio } from '../../rendering/battle-pixel-ratio.ts';
 import { createRenderRuntime } from '../rendering/renderer.ts';
 import { createSceneCamera } from '../rendering/scene-camera.ts';
 import { createRaidArena } from './arena.ts';
@@ -34,8 +35,9 @@ export async function openRaidCourse(
   const controller = new AbortController();
   const { signal } = controller;
   const { runtime, resize, render } = createRenderRuntime(canvas, {
-    quality: graphicsQuality,
-    fpsLimit,
+    pixelRatio: (width, height) =>
+      battlePixelRatio(width, height, window.devicePixelRatio || 1, graphicsQuality()),
+    fpsLimit: () => fpsLimit,
     onResize,
     powerPreference: 'high-performance',
     preserveDrawingBuffer: new URLSearchParams(location.search).get('capture') === '1',

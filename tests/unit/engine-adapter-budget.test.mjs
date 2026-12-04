@@ -7,9 +7,15 @@ import test from 'node:test';
  * imports an adapter still takes from a game layer; it may only go down.
  * docs/architecture/ENGINE-ROADMAP.md
  */
+/**
+ * A stage driver draws `StageSpec` and `Frame` and nothing else: it takes no import from a game
+ * layer. What still reads the match is registered with the driver as a custom draw from outside.
+ */
+const drivers = ['three/driver'];
+
 const budgets = {
-  babylon: { game: 124, content: 49, presentation: 61 },
-  three: { game: 19, content: 14, presentation: 29 },
+  babylon: { game: 124, content: 49, presentation: 60 },
+  three: { game: 17, content: 10, presentation: 28 },
   unity: { game: 0, content: 0, presentation: 2 },
 };
 
@@ -57,5 +63,11 @@ for (const [adapter, budget] of Object.entries(budgets)) {
           `Lower its budget in ${import.meta.url.split('/').pop()} from ${allowed} to keep the gain.`,
       );
     }
+  });
+}
+
+for (const driver of drivers) {
+  test(`the ${driver} stage driver imports nothing from a game layer`, () => {
+    assert.deepEqual(measure(driver).counts, { game: 0, content: 0, presentation: 0 });
   });
 }

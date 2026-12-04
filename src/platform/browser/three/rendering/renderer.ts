@@ -1,12 +1,14 @@
 import { WebGLRenderer, type PerspectiveCamera, type Scene } from 'three';
-import type { GraphicsLevel } from '../../device/battle-settings.ts';
-import { battlePixelRatio } from '../../rendering/battle-pixel-ratio.ts';
 import { bindRenderRuntime } from '#engine-interface/runtime/render-loop.ts';
 
 interface RenderOptions {
-  /** Read on every resize check: the settings menu can change it while rendering. */
-  quality: () => GraphicsLevel;
-  fpsLimit?: number | null;
+  /**
+   * Drawing-buffer pixels per CSS pixel for a canvas of this size. Read on every resize check:
+   * the settings menu can change it while rendering.
+   */
+  pixelRatio: (width: number, height: number) => number;
+  /** Read on every frame. */
+  fpsLimit?: () => number | null;
   onResize?: () => void;
   preserveDrawingBuffer?: boolean;
   powerPreference?: WebGLPowerPreference;
@@ -14,7 +16,7 @@ interface RenderOptions {
 
 export function createRenderRuntime(
   canvas: HTMLCanvasElement,
-  { quality, fpsLimit, onResize, preserveDrawingBuffer, powerPreference }: RenderOptions,
+  { pixelRatio, fpsLimit, onResize, preserveDrawingBuffer, powerPreference }: RenderOptions,
 ) {
   const renderer = new WebGLRenderer({
     canvas,
@@ -25,12 +27,12 @@ export function createRenderRuntime(
   let width = 0;
   let height = 0;
   let ratio = 0;
-  const interval = fpsLimit ? 1000 / fpsLimit : 0;
   const runtime = bindRenderRuntime(
     (frame) => {
       let previous = -Infinity;
       renderer.setAnimationLoop((now) => {
-        if (now - previous + 1 < interval) return;
+        const limit = fpsLimit?.();
+        if (limit && now - previous + 1 < 1000 / limit) return;
         previous = now;
         frame();
       });
@@ -47,12 +49,7 @@ export function createRenderRuntime(
     resize(camera: PerspectiveCamera) {
       const { width: nextWidth, height: nextHeight } = canvas.getBoundingClientRect();
       if (!nextWidth || !nextHeight) return false;
-      const nextRatio = battlePixelRatio(
-        nextWidth,
-        nextHeight,
-        window.devicePixelRatio || 1,
-        quality(),
-      );
+      const nextRatio = pixelRatio(nextWidth, nextHeight);
       if (width !== nextWidth || height !== nextHeight || ratio !== nextRatio) {
         width = nextWidth;
         height = nextHeight;

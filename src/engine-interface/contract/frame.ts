@@ -76,7 +76,10 @@ export interface SectorDraw {
   readonly ink: Ink;
 }
 
-/** A line through world points. A `width` of zero is the thinnest line the driver draws. */
+/**
+ * A line through world points. A `width` of zero is the thinnest line the driver draws; a wider
+ * line lies flat, spread sideways along the ground.
+ */
 export interface PolylineDraw {
   readonly kind: 'polyline';
   readonly points: readonly Vec3[];
