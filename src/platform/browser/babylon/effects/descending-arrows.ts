@@ -1,6 +1,7 @@
 import { Quaternion, Vector3, type Mesh, type Scene, type StandardMaterial } from '@babylonjs/core';
 import { createFlightLights } from './flight-lights.ts';
 import { createArrow } from './arrow.ts';
+import { fadeOut } from '@run-and-raid/engine-core/runtime/envelope.ts';
 
 export function createDescendingArrows(
   scene: Scene,
@@ -31,7 +32,7 @@ export function createDescendingArrows(
       arrow.material = ink;
       const progress = Math.min(1, age / flight);
       Vector3.LerpToRef(from, end, progress, arrow.position);
-      arrow.visibility = planted < 0 ? 1 : 1 - planted / linger;
+      arrow.visibility = planted < 0 ? 1 : fadeOut(planted / linger);
       impact.subtractToRef(from, vector);
       Quaternion.FromUnitVectorsToRef(
         down,

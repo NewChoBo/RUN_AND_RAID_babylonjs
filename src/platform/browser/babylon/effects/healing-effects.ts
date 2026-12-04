@@ -18,6 +18,7 @@ import { skillKeys } from '#game/combat/skill-rule.ts';
 import { sampleAlliedHealPulse } from '#presentation/combat/action-effects.ts';
 import { createFlightLights } from './flight-lights.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';
+import { fadeOut, heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
 
 const segments = 10;
 const pulseTicks = 16;
@@ -251,11 +252,11 @@ export function createHealingEffects(
       const y = combatantHeight(r, subtick) + 0.5 * barHeight(r.slot);
       fx.crosses.setEnabled(true);
       fx.crosses.position.set(x, y + (reducedMotion ? 0 : 0.6 * t), z);
-      fx.crosses.visibility = Math.min(1, 3 * (1 - t));
+      fx.crosses.visibility = heldFade(t, 1, 2 / 3);
       fx.glow.setEnabled(!reducedMotion);
       fx.glow.position.set(x, y, z);
       fx.glow.scaling.setAll(1.1 + 0.5 * t);
-      fx.glow.visibility = 0.85 * (1 - t);
+      fx.glow.visibility = 0.85 * fadeOut(t);
     }
     for (let slot = view.runners.length; slot < pulses.length; slot++) {
       pulses[slot]?.crosses.setEnabled(false);

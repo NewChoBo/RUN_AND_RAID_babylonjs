@@ -75,6 +75,7 @@ import { visiblePlacedTrapLights } from '#presentation/combat/placed-trap-light.
 import { createHitEffects } from './hit-effects.ts';
 import { createVortexField } from './vortex-field.ts';
 import { combatDecoyStyle, sampleDecoyImpact } from '#presentation/combat/decoy.ts';
+import { heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
 
 const tau = Math.PI * 2;
 
@@ -379,7 +380,7 @@ export function createCombatEffects(
         ring.material = palette.skill;
         ring.position.set(to.x, 0.07, to.z);
         ring.scaling.set(radius, 0.35, radius);
-        ring.visibility = 0.3 * Math.min(1, (1 - t) * 4);
+        ring.visibility = 0.3 * heldFade(t, 1, 0.75);
         ring.setEnabled(true);
         rain ??= createArrowRain(scene, palette.skill, palette.wake);
         rain.draw(to, radius, age, cue.fieldTicks ?? duration, cue.id, reducedMotion, tickRate);
@@ -427,7 +428,7 @@ export function createCombatEffects(
         return;
       }
       const ringSize = radius * Math.min(1, 0.18 + burst * 4);
-      const fade = Math.min(1, (1 - t) * 4);
+      const fade = heldFade(t, 1, 0.75);
       const angle = tau * t;
       // Keep the feathered light inside the footprint and anchored to the same patch of road.
       if (

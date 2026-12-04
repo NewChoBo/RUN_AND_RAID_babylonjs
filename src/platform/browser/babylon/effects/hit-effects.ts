@@ -18,6 +18,7 @@ import {
   type ImpactFragmentShape,
   type ImpactShape,
 } from '#presentation/combat/impact-shape.ts';
+import { fadeOut, flashOut, heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
 
 type ImpactView = Pick<CombatView, 'tick' | 'result' | 'healthChanges'> & {
   readonly runners: readonly Pick<
@@ -96,7 +97,7 @@ function drawContactLight(burst: HitBurst, kind: keyof typeof contactLights, t: 
   } else {
     // The thin arc collapses first. Its diffuse blue halo lingers without another flash.
     light.scaling.set(0.55 + 0.85 * t, 1.3 - 0.35 * t, 1);
-    light.visibility = 0.8 * (1 - t);
+    light.visibility = 0.8 * fadeOut(t);
   }
   light.setEnabled(light.visibility > 0.01);
 }
@@ -222,7 +223,7 @@ export function createHitEffects(
       mesh.scaling.setAll(scale);
       if (kind === 'fire') mesh.scaling.y *= 1.6;
       let drift = 0;
-      let opacity = Math.min(1, (1 - t) * 2);
+      let opacity = heldFade(t, 1, 0.5);
       mesh.rotation.z = 0;
       if (!reducedMotion) {
         switch (kind) {
@@ -240,7 +241,7 @@ export function createHitEffects(
             break;
           case 'bullet':
             mesh.scaling.setAll(scale * 0.68);
-            opacity = (1 - t) ** 2;
+            opacity = flashOut(t);
             break;
           case 'fire':
             drift = 0.65 * t;
@@ -251,7 +252,7 @@ export function createHitEffects(
             break;
           case 'lightning':
             mesh.scaling.set(0.65 + 0.65 * (1 - t), 0.7 + 0.8 * (1 - t), 1);
-            opacity = (1 - t) ** 2;
+            opacity = flashOut(t);
             break;
           case 'poison':
             // Viscous drops fan out, hang for a moment and fall below the contact.

@@ -9,6 +9,7 @@ import {
   type Scene,
 } from '@babylonjs/core';
 import { counterFx } from '#content/combat/hero-fx/froze.ts';
+import { flashOut } from '@run-and-raid/engine-core/runtime/envelope.ts';
 
 // A low, faceted sword with a swept point, a crossguard and a short grip.
 function swordShape() {
@@ -58,7 +59,7 @@ export function createFrostBladeOrbit(scene: Scene) {
       const r = wakeStartMetres + wakeLengthMetres * t;
       const taper = (row - 1) * counterFx.wakeHalfWidthMetres * (1 - t);
       path.push(new Vector3(r * Math.cos(angle), 0.04, r * Math.sin(angle) + taper));
-      const alpha = row === 1 ? 0.94 * (1 - t) ** 1.5 : 0;
+      const alpha = row === 1 ? 0.94 * flashOut(t, 1.5) : 0;
       colors.push(new Color4(0.5, 1, 0.94, alpha));
     }
   }
