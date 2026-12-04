@@ -1,13 +1,17 @@
 import type { Draw } from '@run-and-raid/engine-core/contract/frame.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
-import { attackColors } from '#content/combat/effect-colors.ts';
 import { skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { StrayStrokeStyle } from '#content/combat/hero-fx/types.ts';
 import { burstStrays, whirlStrays } from '#content/combat/stray-strokes.ts';
 import type { CombatAction, CombatPoint, Skill } from '#game/combat/combat-state.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
-import { groundPulseCenter, isFullMoonSpin, visibleActionEffect } from './action-effects.ts';
+import {
+  areaEffectColors,
+  groundPulseCenter,
+  isFullMoonSpin,
+  visibleActionEffect,
+} from './action-effects.ts';
 import type { CombatEffectScene } from './combat-effect-draws.ts';
 import { fixedGroundPoint } from './effect-space.ts';
 import { sampleStrayStrokes } from './stray-strokes.ts';
@@ -84,7 +88,7 @@ export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
       center,
       0,
       style,
-      skillFx(action.skillId)?.groundPulse?.impactColor ?? attackColors[action.visual],
+      areaEffectColors(runner.hero, action.skillId, action.visual).boundary,
       sampleStrayStrokes(style, action.id, radius, age, countFor(style, action.skill)),
     );
   }
@@ -102,7 +106,8 @@ export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
       point,
       0,
       style,
-      attackColors[combatAttackEffect(runner.hero, impact.skill).visual],
+      areaEffectColors(runner.hero, skillId, combatAttackEffect(runner.hero, impact.skill).visual)
+        .boundary,
       sampleStrayStrokes(
         style,
         impact.tick * 31 + impact.slot * 7 + impact.skill,
@@ -116,7 +121,8 @@ export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
   for (const runner of view.runners) {
     const spin = runner.spin;
     if (runner.respawn || !spin) continue;
-    const style = styleFor(`${runner.hero}:${skillKeys[spin.skill]}`, whirlStrays);
+    const spinId = `${runner.hero}:${skillKeys[spin.skill]}` as const;
+    const style = styleFor(spinId, whirlStrays);
     if (!style) continue;
     const turned =
       ((spin.duration - spin.remaining + subtick) * authoredCombatHz) / runner.tickRate;
@@ -125,7 +131,8 @@ export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
       positions[runner.slot] ?? runner,
       scene.height(runner.slot),
       style,
-      attackColors[combatAttackEffect(runner.hero, spin.skill).visual],
+      areaEffectColors(runner.hero, spinId, combatAttackEffect(runner.hero, spin.skill).visual)
+        .boundary,
       sampleStrayStrokes(
         style,
         runner.slot * 97 + round * 13 + 5,

@@ -1,5 +1,6 @@
 import {
   alliedHealPulse,
+  areaEffectColors,
   followsCaster,
   groundPulseCenter,
   groundPulseLight,
@@ -452,7 +453,7 @@ export function createCombatEffects(
         const swell = cue.fieldPulse ? (1 + Math.cos((tau * age) / cue.fieldPulse)) / 2 : 1 - t;
         groundLight.material = lightSpriteMaterial(
           scene,
-          groundPulse?.color ?? fieldStyle?.color ?? attackColors[cue.visual],
+          areaEffectColors(hero, cue.skillId, cue.visual, cue.attackKind === 'field').body,
           groundPulse?.pattern ?? fieldStyle?.pattern ?? (haze ? 'haze' : 'halo'),
           groundPulse?.roughness ?? fieldStyle?.roughness,
         );

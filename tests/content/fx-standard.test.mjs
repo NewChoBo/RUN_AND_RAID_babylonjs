@@ -56,3 +56,26 @@ test('every hero style keeps to the lifetime of its element', () => {
   assert.ok(checked > 30, `checked ${checked}`);
   for (const style of [burstStrays, whirlStrays]) assert.ok(style.lifeTicks <= fxLifeTicks.brief);
 });
+
+test('an area effect takes its colours by role: the skill, then the hero, then the attack kind', async () => {
+  const { areaEffectColors } = await import('#presentation/combat/action-effects.ts');
+  const { attackColors } = await import('#content/combat/effect-colors.ts');
+  const { flareFx } = await import('#content/combat/hero-fx/flare.ts');
+  const { frozeFx } = await import('#content/combat/hero-fx/froze.ts');
+  // A skill with its own style: the body and the boundary each have their colour.
+  const burst = flareFx.skills.w.groundPulse;
+  assert.deepEqual(areaEffectColors('flare', 'flare:w', 'fire'), {
+    body: burst.color,
+    boundary: burst.impactColor,
+  });
+  // No style for the skill: the hero's cast colour for that kind of attack.
+  assert.deepEqual(areaEffectColors('froze', 'froze:e', 'ice'), {
+    body: frozeFx.castColors.ice,
+    boundary: frozeFx.castColors.ice,
+  });
+  // Neither: the colour of the attack kind.
+  assert.deepEqual(areaEffectColors('rend', 'rend:q', 'slash'), {
+    body: attackColors.slash,
+    boundary: attackColors.slash,
+  });
+});

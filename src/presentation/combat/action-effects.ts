@@ -3,7 +3,10 @@ import type { CombatAction, CombatPoint } from '#game/combat/combat-state.ts';
 import { leapTravelTicks } from '#game/combat/air-timing.ts';
 import { attackTiming } from '#content/combat/attack-timing.ts';
 import { fullMoon } from '#game/heroes/kaiken/tuning.ts';
-import { skillFx } from '#content/combat/hero-fx/catalog.ts';
+import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
+import { attackColors } from '#content/combat/effect-colors.ts';
+import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { GroundPulseStyle } from '#content/combat/hero-fx/types.ts';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
@@ -82,6 +85,29 @@ export interface ActionEffectFrame {
 }
 
 type GroundPointAfter = (point: CombatPoint, ticks: number, tickRate?: number) => CombatPoint;
+
+/**
+ * The colours of a skill's area effect, by the job each does. A skill's own style comes first;
+ * without one it is the hero's cast colour for that kind of attack, then the colour of the kind.
+ * Every renderer and every element takes its colour from here, so a ring, the light inside it
+ * and the strokes thrown off it agree. `field` is true for a skill that leaves a field.
+ */
+export function areaEffectColors(
+  hero: HeroId,
+  skillId: CombatAction['skillId'],
+  visual: CombatAttackVisual,
+  field = false,
+) {
+  const style = skillFx(skillId);
+  const fieldColor = field ? style?.fieldLight?.color : undefined;
+  const base = heroFx(hero)?.castColors?.[visual] ?? attackColors[visual];
+  return {
+    /** The light or matter that fills the area. */
+    body: style?.groundPulse?.color ?? fieldColor ?? base,
+    /** Rings and rims, and the strokes and sparks thrown off them. */
+    boundary: style?.groundPulse?.impactColor ?? fieldColor ?? base,
+  };
+}
 
 /**
  * Whether a burst stays on its caster. A burst cast around oneself is drawn around oneself for

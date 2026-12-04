@@ -13,6 +13,7 @@ import type { HeroId } from '#game/heroes/hero-id.ts';
 import { impactOutcome } from '#game/combat/pawn-feedback.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import {
+  areaEffectColors,
   groundPulseCenter,
   groundPulseLight,
   isFullMoonSpin,
@@ -418,12 +419,13 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
           ink: { color: attackColors[action.visual], opacity: 0.7 * fade },
         });
       } else if (radius > 0) {
-        const field =
-          action.attackKind === 'field' ? skillFx(action.skillId)?.fieldLight : undefined;
+        const isField = action.attackKind === 'field';
+        const field = isField ? skillFx(action.skillId)?.fieldLight : undefined;
+        const hero = view.runners[action.slot]!.hero;
         rim(
           center,
           radius,
-          field?.color ?? attackColors[action.visual],
+          areaEffectColors(hero, action.skillId, action.visual, isField).boundary,
           (field?.rimOpacity ?? 0.65) * fade,
           0.1,
         );
@@ -505,7 +507,12 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     rim(
       point,
       sample.radius,
-      sample.color ?? attackColors[combatAttackEffect(runner.hero, impact.skill).visual],
+      sample.color ??
+        areaEffectColors(
+          runner.hero,
+          `${runner.hero}:${skillKeys[impact.skill]}`,
+          combatAttackEffect(runner.hero, impact.skill).visual,
+        ).boundary,
       sample.opacity,
     );
   }
