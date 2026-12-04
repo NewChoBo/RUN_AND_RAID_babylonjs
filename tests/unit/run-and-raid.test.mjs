@@ -28,12 +28,8 @@ import {
 } from '../../src/game/raid/arena/raid-boss.ts';
 import { RAID_FRONT_Z, RAID_REAR_Z } from '../../src/game/raid/movement/runner-motion.ts';
 import { distance, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
-import {
-  WAGON_BODY,
-  wagonContact,
-  wagonCenter,
-  wagonSectorContact,
-} from '../../src/game/raid/arena/wagon.ts';
+import { wagonContact, wagonCenter, wagonSectorContact } from '../../src/game/raid/arena/wagon.ts';
+import { WAGON_BODY } from '../../src/game/structures/wagon.ts';
 import { RAID_BASIC_HALF_ANGLE } from '../../src/game/raid/movement/raid-sight.ts';
 import { chainSlash } from '../../src/game/heroes/rildin/tuning.ts';
 import { createRaidFeature } from '../../src/game/raid/session/raid-feature.ts';

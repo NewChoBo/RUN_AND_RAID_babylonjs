@@ -22,7 +22,8 @@ import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { driveRaidBots } from '../../src/game/raid/bots/raid-bots.ts';
 import { RAID_ROAD_WIDTH, RAID_RUN_LIMIT_X } from '../../src/game/raid/raid-rules.ts';
 import { RAID_FRONT_Z, RAID_REAR_Z } from '../../src/game/raid/movement/runner-motion.ts';
-import { WAGON_BODY, wagonCenter } from '../../src/game/raid/arena/wagon.ts';
+import { wagonCenter } from '../../src/game/raid/arena/wagon.ts';
+import { WAGON_BODY } from '../../src/game/structures/wagon.ts';
 
 test('eight 2m columns cover the road with one owner per seam and keep the 3.6m row pitch', () => {
   const { columns, width, depth } = RAID_ELECTRIC_GRID;

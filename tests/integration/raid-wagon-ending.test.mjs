@@ -9,7 +9,8 @@ import { createSunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadow
 import { setRaidSurfaceQuality } from '../../src/platform/browser/babylon/raid/arena/raid-surface-light.ts';
 import { RaidBoss, RAID_COUNTERS } from '../../src/game/raid/arena/raid-boss.ts';
 import { RAID_LIGHTNING } from '../../src/content/raid/arena/boss-lightning.ts';
-import { WAGON_BODY, wagonCenter } from '../../src/game/raid/arena/wagon.ts';
+import { wagonCenter } from '../../src/game/raid/arena/wagon.ts';
+import { WAGON_BODY } from '../../src/game/structures/wagon.ts';
 import { raidCameraPose } from '../../src/game/raid/movement/raid-sight.ts';
 import { RAID_HZ, RAID_LOCOMOTION, RAID_ROAD_WIDTH } from '../../src/game/raid/raid-rules.ts';
 

@@ -14,7 +14,8 @@ import {
   raidCameraPose,
   raidCameraRig,
 } from '../../src/game/raid/movement/raid-sight.ts';
-import { WAGON_BODY, wagonCenter } from '../../src/game/raid/arena/wagon.ts';
+import { wagonCenter } from '../../src/game/raid/arena/wagon.ts';
+import { WAGON_BODY } from '../../src/game/structures/wagon.ts';
 
 test('ground aim can pick tiles beyond the movement boundary and clips distant or sky input to skill range', (t) => {
   const engine = new NullEngine({ renderWidth: 1600, renderHeight: 800 });

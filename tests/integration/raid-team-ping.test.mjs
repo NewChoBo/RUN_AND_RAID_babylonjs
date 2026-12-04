@@ -3,7 +3,8 @@ import test from 'node:test';
 import { FreeCamera, Mesh, NullEngine, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { raidRunnerHeight } from '../../src/game/raid/movement/runner-motion.ts';
-import { wagonCenter, WAGON_BODY } from '../../src/game/raid/arena/wagon.ts';
+import { wagonCenter } from '../../src/game/raid/arena/wagon.ts';
+import { WAGON_BODY } from '../../src/game/structures/wagon.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { createRaidTeamPings } from '../../src/platform/browser/babylon/raid/arena/raid-team-pings.ts';
 

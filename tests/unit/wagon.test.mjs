@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  WAGON_BODY,
   wagonCenter,
   wagonContact,
   wagonProjectileContact,
   wagonSectorContact,
   wagonSegmentContact,
 } from '../../src/game/raid/arena/wagon.ts';
+import { WAGON_BODY } from '../../src/game/structures/wagon.ts';
 import { RAID_HZ, RAID_ROAD_WIDTH, ROUND_TICKS } from '../../src/game/raid/raid-rules.ts';
 
 test('wagon moves to both sides of the road with the entire hull on the paving', () => {

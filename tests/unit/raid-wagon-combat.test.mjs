@@ -4,7 +4,8 @@ import { raidChampionDamage } from '../../src/content/raid/balance/defenses.ts';
 import { HEROES, RaidMatch, raidRoadTravel } from '../../src/game/raid/raid-match.ts';
 import { distance, RAID_HZ } from '../../src/game/raid/raid-rules.ts';
 import { inRaidSight } from '../../src/game/raid/movement/raid-sight.ts';
-import { WAGON_BODY, wagonCenter, wagonContact } from '../../src/game/raid/arena/wagon.ts';
+import { wagonCenter, wagonContact } from '../../src/game/raid/arena/wagon.ts';
+import { WAGON_BODY } from '../../src/game/structures/wagon.ts';
 
 function practice(hero, playerAspect) {
   const match = new RaidMatch(hero, playerAspect);

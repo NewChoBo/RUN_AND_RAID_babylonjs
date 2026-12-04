@@ -5,7 +5,8 @@ import { CombatMatch, type CombatMatchOptions } from '../combat/combat-match.ts'
 import type { HeroStats } from '../heroes/hero-definition.ts';
 import { RaidBoss } from './arena/raid-boss.ts';
 import { RaidWagonContest } from './arena/wagon-contest.ts';
-import { WAGON_BODY, wagonCenter, wagonTarget } from './arena/wagon.ts';
+import { wagonCenter, wagonTarget } from './arena/wagon.ts';
+import { WAGON_BODY } from '../structures/wagon.ts';
 import { raidHitRules } from './combat/hit-resolution.ts';
 import { stun } from './combat/raid-control.ts';
 import type { RaidHero } from './heroes/hero-id.ts';
