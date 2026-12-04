@@ -261,7 +261,7 @@ for (const encounter of ['slime', 'target']) {
         { lens: survivalCameraLens, pose: frame.camera, actors },
         surface,
       );
-      const aim = createSurvivalAim(() => bounds, models.boxes);
+      const aim = createSurvivalAim(viewports.shared, () => bounds, models.boxes);
       assert.equal(
         aim.aimAt({ clientX: bounds.left + 10, clientY: bounds.bottom - 10 }),
         undefined,

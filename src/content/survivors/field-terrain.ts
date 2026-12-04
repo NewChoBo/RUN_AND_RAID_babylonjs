@@ -1,4 +1,5 @@
 export const survivalTerrain = {
+  background: '#212e26',
   outsideSize: 200,
   outsideY: -0.12,
   subdivisions: 120,

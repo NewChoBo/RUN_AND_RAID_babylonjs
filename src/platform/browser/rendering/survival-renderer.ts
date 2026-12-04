@@ -1,6 +1,11 @@
 import type { CombatAim } from '#game/combat/combat-state.ts';
+import { perspectiveViewport } from '#engine-interface/runtime/viewport.ts';
 import { createSurvivalAim } from '#presentation/survivors/survival-aim.ts';
-import { createSurvivalFrames } from '#presentation/survivors/survival-frame.ts';
+import { survivalCameraLens } from '#presentation/survivors/survival-camera.ts';
+import {
+  createSurvivalFrames,
+  type SurvivalFrame,
+} from '#presentation/survivors/survival-frame.ts';
 import {
   graphicsQuality,
   graphicsStrength,
@@ -34,11 +39,18 @@ export function createSurvivalStage(
   reducedMotion: () => boolean,
 ): SurvivalStage {
   const frames = createSurvivalFrames(source, view.models);
-  const aim = createSurvivalAim(() => canvas.getBoundingClientRect(), view.models.boxes);
+  const rect = () => canvas.getBoundingClientRect();
+  let camera: SurvivalFrame['camera'] | undefined;
+  const aim = createSurvivalAim(
+    perspectiveViewport(() => camera!, survivalCameraLens, rect),
+    rect,
+    view.models.boxes,
+  );
   let shown: CombatAim | null = null;
   return {
     present(input) {
       const frame = frames({ ...input, aim: shown, reducedMotion: reducedMotion() });
+      camera = frame.camera;
       aim.show(frame);
       view.present(frame);
     },

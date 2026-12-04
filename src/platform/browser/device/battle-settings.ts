@@ -1,13 +1,16 @@
+import {
+  graphicsLevels,
+  graphicsStrengths,
+  type GraphicsLevel,
+  type GraphicsStrength,
+} from '#engine-interface/contract/options.ts';
 import { unityDesktop } from '../rendering/native-shell.ts';
 
 export const defaultBattleRenderer = unityDesktop ? 'unity' : 'babylon';
-export const graphicsLevels = ['low', 'medium', 'high'] as const;
-export type GraphicsLevel = (typeof graphicsLevels)[number];
-export const graphicsStrengths = ['off', 'weak', 'medium', 'strong'] as const;
-export type GraphicsStrength = (typeof graphicsStrengths)[number];
+export { graphicsLevels, graphicsStrengths, type GraphicsLevel, type GraphicsStrength };
+export { graphicsStrengthScale } from '#presentation/rendering/battle-lighting-levels.ts';
 export const battleRenderers = ['babylon', 'three', 'unity'] as const;
 export type BattleRenderer = (typeof battleRenderers)[number];
-export const graphicsStrengthScale = { off: 0, weak: 0.3, medium: 0.65, strong: 1 } as const;
 export interface GraphicsSettings {
   quality: GraphicsLevel;
   strength: GraphicsStrength;

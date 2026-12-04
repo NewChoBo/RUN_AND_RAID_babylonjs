@@ -1,0 +1,1680 @@
+{
+ "idle": {
+  "camera": {
+   "look": {
+    "x": 0,
+    "y": 0.95844,
+    "z": 0
+   },
+   "eye": {
+    "x": -7,
+    "y": 13.95844,
+    "z": -11
+   }
+  },
+  "nodes": [
+   {
+    "id": 0,
+    "model": "hero",
+    "visible": true,
+    "position": {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    "yaw": 0,
+    "pose": [
+     {
+      "clip": "basic",
+      "seconds": 0.36667,
+      "loop": false,
+      "weight": 1
+     },
+     {
+      "clip": "idle",
+      "seconds": 0,
+      "loop": false,
+      "weight": 1,
+      "mask": "legs"
+     }
+    ]
+   },
+   {
+    "id": 1,
+    "model": "slime",
+    "visible": true,
+    "position": {
+     "x": 0,
+     "y": 0,
+     "z": 2.2
+    },
+    "yaw": -3.14159,
+    "pose": [
+     {
+      "clip": "HitRecieve",
+      "seconds": 0.13333,
+      "loop": false,
+      "weight": 1
+     }
+    ],
+    "tint": "#ffa666"
+   }
+  ],
+  "draws": [
+   {
+    "kind": "blob",
+    "center": {
+     "x": 0,
+     "y": 0.015,
+     "z": 0
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 0,
+     "y": 2.592,
+     "z": 0
+    },
+    "width": 1.48,
+    "thickness": 0.22,
+    "hp": 140,
+    "barrier": 0,
+    "max": 140,
+    "ally": true,
+    "segment": 25
+   },
+   {
+    "kind": "blob",
+    "center": {
+     "x": 0,
+     "y": 0.015,
+     "z": 2.2
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 0,
+     "y": 1.5,
+     "z": 2.2
+    },
+    "width": 1.1,
+    "thickness": 0.16,
+    "hp": 38,
+    "barrier": 0,
+    "max": 48,
+    "ally": false,
+    "segment": 25
+   },
+   {
+    "kind": "custom",
+    "key": "survival.combat",
+    "params": null,
+    "fallback": []
+   }
+  ]
+ },
+ "run": {
+  "camera": {
+   "look": {
+    "x": 5.41333,
+    "y": 0.95844,
+    "z": 4.06
+   },
+   "eye": {
+    "x": -1.58667,
+    "y": 13.95844,
+    "z": -6.94
+   }
+  },
+  "nodes": [
+   {
+    "id": 0,
+    "model": "hero",
+    "visible": true,
+    "position": {
+     "x": 5.41333,
+     "y": 0,
+     "z": 4.06
+    },
+    "yaw": -1.73403,
+    "pose": [
+     {
+      "clip": "run",
+      "seconds": 0.6,
+      "loop": true,
+      "weight": 1
+     }
+    ]
+   },
+   {
+    "id": 1,
+    "model": "slime",
+    "visible": true,
+    "position": {
+     "x": 1.4339,
+     "y": 0,
+     "z": 2.30956
+    },
+    "yaw": 1.1564,
+    "pose": [
+     {
+      "clip": "Walk",
+      "seconds": 3,
+      "loop": true,
+      "weight": 1
+     }
+    ]
+   }
+  ],
+  "draws": [
+   {
+    "kind": "blob",
+    "center": {
+     "x": 5.41333,
+     "y": 0.015,
+     "z": 4.06
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 5.41333,
+     "y": 2.592,
+     "z": 4.06
+    },
+    "width": 1.48,
+    "thickness": 0.22,
+    "hp": 140,
+    "barrier": 0,
+    "max": 140,
+    "ally": true,
+    "segment": 25
+   },
+   {
+    "kind": "blob",
+    "center": {
+     "x": 1.4339,
+     "y": 0.015,
+     "z": 2.30956
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 1.4339,
+     "y": 1.5,
+     "z": 2.30956
+    },
+    "width": 1.1,
+    "thickness": 0.16,
+    "hp": 38,
+    "barrier": 0,
+    "max": 48,
+    "ally": false,
+    "segment": 25
+   },
+   {
+    "kind": "custom",
+    "key": "survival.combat",
+    "params": null,
+    "fallback": []
+   }
+  ]
+ },
+ "q-aim": {
+  "camera": {
+   "look": {
+    "x": 5.6,
+    "y": 0.95844,
+    "z": 4.2
+   },
+   "eye": {
+    "x": -1.4,
+    "y": 13.95844,
+    "z": -6.8
+   }
+  },
+  "nodes": [
+   {
+    "id": 0,
+    "model": "hero",
+    "visible": true,
+    "position": {
+     "x": 5.6,
+     "y": 0,
+     "z": 4.2
+    },
+    "yaw": -1.73403,
+    "pose": [
+     {
+      "clip": "idle",
+      "seconds": 3.2,
+      "loop": true,
+      "weight": 1
+     }
+    ]
+   },
+   {
+    "id": 1,
+    "model": "slime",
+    "visible": true,
+    "position": {
+     "x": 2.05313,
+     "y": 0,
+     "z": 2.59055
+    },
+    "yaw": 1.14481,
+    "pose": [
+     {
+      "clip": "Walk",
+      "seconds": 3.2,
+      "loop": true,
+      "weight": 1
+     }
+    ]
+   }
+  ],
+  "draws": [
+   {
+    "kind": "blob",
+    "center": {
+     "x": 5.6,
+     "y": 0.015,
+     "z": 4.2
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 5.6,
+     "y": 2.592,
+     "z": 4.2
+    },
+    "width": 1.48,
+    "thickness": 0.22,
+    "hp": 140,
+    "barrier": 0,
+    "max": 140,
+    "ally": true,
+    "segment": 25
+   },
+   {
+    "kind": "blob",
+    "center": {
+     "x": 2.05313,
+     "y": 0.015,
+     "z": 2.59055
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 2.05313,
+     "y": 1.5,
+     "z": 2.59055
+    },
+    "width": 1.1,
+    "thickness": 0.16,
+    "hp": 38,
+    "barrier": 0,
+    "max": 48,
+    "ally": false,
+    "segment": 25
+   },
+   {
+    "kind": "ring",
+    "center": {
+     "x": 5.6,
+     "y": 0.12,
+     "z": 4.2
+    },
+    "radius": 3,
+    "thickness": 0.195,
+    "ink": {
+     "color": "#ffe099",
+     "opacity": 0.86
+    }
+   },
+   {
+    "kind": "custom",
+    "key": "survival.combat",
+    "params": null,
+    "fallback": []
+   }
+  ]
+ },
+ "q-early": {
+  "camera": {
+   "look": {
+    "x": 5.6,
+    "y": 0.95844,
+    "z": 4.2
+   },
+   "eye": {
+    "x": -1.4,
+    "y": 13.95844,
+    "z": -6.8
+   }
+  },
+  "nodes": [
+   {
+    "id": 0,
+    "model": "hero",
+    "visible": true,
+    "position": {
+     "x": 5.6,
+     "y": 0,
+     "z": 4.2
+    },
+    "yaw": -1.73403,
+    "pose": [
+     {
+      "clip": "pulse",
+      "seconds": 0.16667,
+      "loop": false,
+      "weight": 1
+     },
+     {
+      "clip": "idle",
+      "seconds": 0,
+      "loop": false,
+      "weight": 1,
+      "mask": "legs"
+     }
+    ]
+   },
+   {
+    "id": 1,
+    "model": "slime",
+    "visible": true,
+    "position": {
+     "x": 2.56915,
+     "y": 0,
+     "z": 2.8247
+    },
+    "yaw": 1.14481,
+    "pose": [
+     {
+      "clip": "Walk",
+      "seconds": 3.36667,
+      "loop": true,
+      "weight": 1
+     }
+    ]
+   }
+  ],
+  "draws": [
+   {
+    "kind": "blob",
+    "center": {
+     "x": 5.6,
+     "y": 0.015,
+     "z": 4.2
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 5.6,
+     "y": 2.592,
+     "z": 4.2
+    },
+    "width": 1.48,
+    "thickness": 0.22,
+    "hp": 140,
+    "barrier": 0,
+    "max": 140,
+    "ally": true,
+    "segment": 25
+   },
+   {
+    "kind": "blob",
+    "center": {
+     "x": 2.56915,
+     "y": 0.015,
+     "z": 2.8247
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 2.56915,
+     "y": 1.5,
+     "z": 2.8247
+    },
+    "width": 1.1,
+    "thickness": 0.16,
+    "hp": 38,
+    "barrier": 0,
+    "max": 48,
+    "ally": false,
+    "segment": 25
+   },
+   {
+    "kind": "custom",
+    "key": "survival.combat",
+    "params": null,
+    "fallback": []
+   }
+  ]
+ },
+ "q-late": {
+  "camera": {
+   "look": {
+    "x": 5.6,
+    "y": 0.95844,
+    "z": 4.2
+   },
+   "eye": {
+    "x": -1.4,
+    "y": 13.95844,
+    "z": -6.8
+   }
+  },
+  "nodes": [
+   {
+    "id": 0,
+    "model": "hero",
+    "visible": true,
+    "position": {
+     "x": 5.6,
+     "y": 0,
+     "z": 4.2
+    },
+    "yaw": -1.73403,
+    "pose": [
+     {
+      "clip": "pulse",
+      "seconds": 0.43333,
+      "loop": false,
+      "weight": 1
+     },
+     {
+      "clip": "idle",
+      "seconds": 0,
+      "loop": false,
+      "weight": 1,
+      "mask": "legs"
+     }
+    ]
+   },
+   {
+    "id": 1,
+    "model": "slime",
+    "visible": true,
+    "position": {
+     "x": 3.36383,
+     "y": 0,
+     "z": 3.1853
+    },
+    "yaw": 1.14481,
+    "pose": [
+     {
+      "clip": "HitRecieve",
+      "seconds": 0.1,
+      "loop": false,
+      "weight": 1
+     }
+    ],
+    "tint": "#ffa666"
+   }
+  ],
+  "draws": [
+   {
+    "kind": "blob",
+    "center": {
+     "x": 5.6,
+     "y": 0.015,
+     "z": 4.2
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 5.6,
+     "y": 2.592,
+     "z": 4.2
+    },
+    "width": 1.48,
+    "thickness": 0.22,
+    "hp": 140,
+    "barrier": 0,
+    "max": 140,
+    "ally": true,
+    "segment": 25
+   },
+   {
+    "kind": "blob",
+    "center": {
+     "x": 3.36383,
+     "y": 0.015,
+     "z": 3.1853
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 3.36383,
+     "y": 1.5,
+     "z": 3.1853
+    },
+    "width": 1.1,
+    "thickness": 0.16,
+    "hp": 14,
+    "barrier": 0,
+    "max": 48,
+    "ally": false,
+    "segment": 25
+   },
+   {
+    "kind": "custom",
+    "key": "survival.combat",
+    "params": null,
+    "fallback": []
+   }
+  ]
+ },
+ "w-aim": {
+  "camera": {
+   "look": {
+    "x": 5.6,
+    "y": 0.95844,
+    "z": 4.2
+   },
+   "eye": {
+    "x": -1.4,
+    "y": 13.95844,
+    "z": -6.8
+   }
+  },
+  "nodes": [
+   {
+    "id": 0,
+    "model": "hero",
+    "visible": true,
+    "position": {
+     "x": 5.6,
+     "y": 0,
+     "z": 4.2
+    },
+    "yaw": -1.99678,
+    "pose": [
+     {
+      "clip": "basic",
+      "seconds": 0.33333,
+      "loop": false,
+      "weight": 1
+     },
+     {
+      "clip": "idle",
+      "seconds": 0,
+      "loop": false,
+      "weight": 1,
+      "mask": "legs"
+     }
+    ],
+    "tint": "#ff8c80"
+   },
+   {
+    "id": 1,
+    "model": "slime",
+    "visible": true,
+    "position": {
+     "x": 4.19979,
+     "y": 0,
+     "z": 3.56463
+    },
+    "yaw": 1.14481,
+    "pose": [
+     {
+      "clip": "Bite_Front",
+      "seconds": 0.26667,
+      "loop": false,
+      "weight": 1
+     }
+    ],
+    "tint": "#ffa666"
+   }
+  ],
+  "draws": [
+   {
+    "kind": "blob",
+    "center": {
+     "x": 5.6,
+     "y": 0.015,
+     "z": 4.2
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 5.6,
+     "y": 2.592,
+     "z": 4.2
+    },
+    "width": 1.48,
+    "thickness": 0.22,
+    "hp": 135,
+    "barrier": 0,
+    "max": 140,
+    "ally": true,
+    "segment": 25
+   },
+   {
+    "kind": "blob",
+    "center": {
+     "x": 4.19979,
+     "y": 0.015,
+     "z": 3.56463
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 4.19979,
+     "y": 1.5,
+     "z": 3.56463
+    },
+    "width": 1.1,
+    "thickness": 0.16,
+    "hp": 4,
+    "barrier": 0,
+    "max": 48,
+    "ally": false,
+    "segment": 25
+   },
+   {
+    "kind": "ring",
+    "center": {
+     "x": 5.6,
+     "y": 0.09,
+     "z": 4.2
+    },
+    "radius": 13,
+    "ink": {
+     "color": "#b9dafa",
+     "opacity": 1
+    }
+   },
+   {
+    "kind": "ring",
+    "center": {
+     "x": 4.19979,
+     "y": 0.12,
+     "z": 3.56463
+    },
+    "radius": 5,
+    "thickness": 0.325,
+    "ink": {
+     "color": "#62f5cf",
+     "opacity": 0.86
+    }
+   },
+   {
+    "kind": "polyline",
+    "points": [
+     {
+      "x": 5.6,
+      "y": 0.12,
+      "z": 4.2
+     },
+     {
+      "x": 5.54166,
+      "y": 0.47139,
+      "z": 4.17353
+     },
+     {
+      "x": 5.48332,
+      "y": 0.79222,
+      "z": 4.14705
+     },
+     {
+      "x": 5.42497,
+      "y": 1.0825,
+      "z": 4.12058
+     },
+     {
+      "x": 5.36663,
+      "y": 1.34222,
+      "z": 4.09411
+     },
+     {
+      "x": 5.30829,
+      "y": 1.57139,
+      "z": 4.06763
+     },
+     {
+      "x": 5.24995,
+      "y": 1.77,
+      "z": 4.04116
+     },
+     {
+      "x": 5.19161,
+      "y": 1.93806,
+      "z": 4.01468
+     },
+     {
+      "x": 5.13326,
+      "y": 2.07556,
+      "z": 3.98821
+     },
+     {
+      "x": 5.07492,
+      "y": 2.1825,
+      "z": 3.96174
+     },
+     {
+      "x": 5.01658,
+      "y": 2.25889,
+      "z": 3.93526
+     },
+     {
+      "x": 4.95824,
+      "y": 2.30472,
+      "z": 3.90879
+     },
+     {
+      "x": 4.8999,
+      "y": 2.32,
+      "z": 3.88232
+     },
+     {
+      "x": 4.84156,
+      "y": 2.30472,
+      "z": 3.85584
+     },
+     {
+      "x": 4.78321,
+      "y": 2.25889,
+      "z": 3.82937
+     },
+     {
+      "x": 4.72487,
+      "y": 2.1825,
+      "z": 3.8029
+     },
+     {
+      "x": 4.66653,
+      "y": 2.07556,
+      "z": 3.77642
+     },
+     {
+      "x": 4.60819,
+      "y": 1.93806,
+      "z": 3.74995
+     },
+     {
+      "x": 4.54985,
+      "y": 1.77,
+      "z": 3.72348
+     },
+     {
+      "x": 4.4915,
+      "y": 1.57139,
+      "z": 3.697
+     },
+     {
+      "x": 4.43316,
+      "y": 1.34222,
+      "z": 3.67053
+     },
+     {
+      "x": 4.37482,
+      "y": 1.0825,
+      "z": 3.64405
+     },
+     {
+      "x": 4.31648,
+      "y": 0.79222,
+      "z": 3.61758
+     },
+     {
+      "x": 4.25814,
+      "y": 0.47139,
+      "z": 3.59111
+     },
+     {
+      "x": 4.19979,
+      "y": 0.12,
+      "z": 3.56463
+     }
+    ],
+    "closed": false,
+    "width": 0,
+    "ink": {
+     "color": "#62f5cf",
+     "opacity": 1
+    }
+   },
+   {
+    "kind": "custom",
+    "key": "survival.combat",
+    "params": null,
+    "fallback": []
+   }
+  ]
+ },
+ "w-early": {
+  "camera": {
+   "look": {
+    "x": 5.22661,
+    "y": 0.95844,
+    "z": 4.03057
+   },
+   "eye": {
+    "x": -1.77339,
+    "y": 13.95844,
+    "z": -6.96943
+   }
+  },
+  "nodes": [
+   {
+    "id": 0,
+    "model": "hero",
+    "visible": true,
+    "position": {
+     "x": 5.22661,
+     "y": 1.72089,
+     "z": 4.03057
+    },
+    "yaw": -1.99678,
+    "pose": [
+     {
+      "clip": "bolt",
+      "seconds": 0.16667,
+      "loop": false,
+      "weight": 1
+     }
+    ]
+   },
+   {
+    "id": 1,
+    "model": "slime",
+    "visible": true,
+    "position": {
+     "x": 4.30342,
+     "y": 0,
+     "z": 3.61166
+    },
+    "yaw": 1.14481,
+    "pose": [
+     {
+      "clip": "Bite_Front",
+      "seconds": 0.36667,
+      "loop": false,
+      "weight": 1
+     },
+     {
+      "clip": "HitRecieve",
+      "seconds": 0.26667,
+      "loop": false,
+      "weight": 0.66667
+     }
+    ]
+   }
+  ],
+  "draws": [
+   {
+    "kind": "blob",
+    "center": {
+     "x": 5.22661,
+     "y": 0.015,
+     "z": 4.03057
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 5.22661,
+     "y": 4.31289,
+     "z": 4.03057
+    },
+    "width": 1.48,
+    "thickness": 0.22,
+    "hp": 135,
+    "barrier": 0,
+    "max": 140,
+    "ally": true,
+    "segment": 25
+   },
+   {
+    "kind": "blob",
+    "center": {
+     "x": 4.30342,
+     "y": 0.015,
+     "z": 3.61166
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 4.30342,
+     "y": 1.5,
+     "z": 3.61166
+    },
+    "width": 1.1,
+    "thickness": 0.16,
+    "hp": 4,
+    "barrier": 0,
+    "max": 48,
+    "ally": false,
+    "segment": 25
+   },
+   {
+    "kind": "custom",
+    "key": "survival.combat",
+    "params": null,
+    "fallback": []
+   }
+  ]
+ },
+ "w-late": {
+  "camera": {
+   "look": {
+    "x": 4.47984,
+    "y": 0.95844,
+    "z": 3.69171
+   },
+   "eye": {
+    "x": -2.52016,
+    "y": 13.95844,
+    "z": -7.30829
+   }
+  },
+  "nodes": [
+   {
+    "id": 0,
+    "model": "hero",
+    "visible": true,
+    "position": {
+     "x": 4.47984,
+     "y": 1.408,
+     "z": 3.69171
+    },
+    "yaw": -1.99678,
+    "pose": [
+     {
+      "clip": "bolt",
+      "seconds": 0.43333,
+      "loop": false,
+      "weight": 1
+     }
+    ]
+   },
+   {
+    "id": 1,
+    "model": "slime",
+    "visible": true,
+    "position": {
+     "x": 4.30342,
+     "y": 0,
+     "z": 3.61166
+    },
+    "yaw": 1.14481,
+    "pose": [
+     {
+      "clip": "Idle",
+      "seconds": 4.83333,
+      "loop": true,
+      "weight": 1
+     }
+    ]
+   }
+  ],
+  "draws": [
+   {
+    "kind": "blob",
+    "center": {
+     "x": 4.47984,
+     "y": 0.015,
+     "z": 3.69171
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 4.47984,
+     "y": 4,
+     "z": 3.69171
+    },
+    "width": 1.48,
+    "thickness": 0.22,
+    "hp": 135,
+    "barrier": 0,
+    "max": 140,
+    "ally": true,
+    "segment": 25
+   },
+   {
+    "kind": "blob",
+    "center": {
+     "x": 4.30342,
+     "y": 0.015,
+     "z": 3.61166
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 4.30342,
+     "y": 1.5,
+     "z": 3.61166
+    },
+    "width": 1.1,
+    "thickness": 0.16,
+    "hp": 4,
+    "barrier": 0,
+    "max": 48,
+    "ally": false,
+    "segment": 25
+   },
+   {
+    "kind": "custom",
+    "key": "survival.combat",
+    "params": null,
+    "fallback": []
+   }
+  ]
+ },
+ "e-aim": {
+  "camera": {
+   "look": {
+    "x": 4.19979,
+    "y": 0.95844,
+    "z": 3.56463
+   },
+   "eye": {
+    "x": -2.80021,
+    "y": 13.95844,
+    "z": -7.43537
+   }
+  },
+  "nodes": [
+   {
+    "id": 0,
+    "model": "hero",
+    "visible": true,
+    "position": {
+     "x": 4.19979,
+     "y": 0,
+     "z": 3.56463
+    },
+    "yaw": -1.99678,
+    "pose": [
+     {
+      "clip": "idle",
+      "seconds": 5.6,
+      "loop": true,
+      "weight": 1
+     }
+    ]
+   },
+   {
+    "id": 1,
+    "model": "slime",
+    "visible": false,
+    "position": {
+     "x": 4.30342,
+     "y": 0,
+     "z": 3.61166
+    },
+    "yaw": 1.14481
+   }
+  ],
+  "draws": [
+   {
+    "kind": "blob",
+    "center": {
+     "x": 4.19979,
+     "y": 0.015,
+     "z": 3.56463
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 4.19979,
+     "y": 2.592,
+     "z": 3.56463
+    },
+    "width": 1.48,
+    "thickness": 0.22,
+    "hp": 135,
+    "barrier": 0,
+    "max": 140,
+    "ally": true,
+    "segment": 25
+   },
+   {
+    "kind": "ring",
+    "center": {
+     "x": 4.19979,
+     "y": 0.12,
+     "z": 3.56463
+    },
+    "radius": 2.9,
+    "thickness": 0.1885,
+    "ink": {
+     "color": "#62f5cf",
+     "opacity": 0.86
+    }
+   },
+   {
+    "kind": "custom",
+    "key": "survival.combat",
+    "params": null,
+    "fallback": []
+   }
+  ]
+ },
+ "e-early": {
+  "camera": {
+   "look": {
+    "x": 4.19979,
+    "y": 0.95844,
+    "z": 3.56463
+   },
+   "eye": {
+    "x": -2.80021,
+    "y": 13.95844,
+    "z": -7.43537
+   }
+  },
+  "nodes": [
+   {
+    "id": 0,
+    "model": "hero",
+    "visible": true,
+    "position": {
+     "x": 4.19979,
+     "y": 0,
+     "z": 3.56463
+    },
+    "yaw": -1.99678,
+    "pose": [
+     {
+      "clip": "field",
+      "seconds": 0.19444,
+      "loop": true,
+      "weight": 1
+     }
+    ]
+   },
+   {
+    "id": 1,
+    "model": "slime",
+    "visible": false,
+    "position": {
+     "x": 4.30342,
+     "y": 0,
+     "z": 3.61166
+    },
+    "yaw": 1.14481
+   }
+  ],
+  "draws": [
+   {
+    "kind": "blob",
+    "center": {
+     "x": 4.19979,
+     "y": 0.015,
+     "z": 3.56463
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 4.19979,
+     "y": 2.592,
+     "z": 3.56463
+    },
+    "width": 1.48,
+    "thickness": 0.22,
+    "hp": 135,
+    "barrier": 0,
+    "max": 140,
+    "ally": true,
+    "segment": 25
+   },
+   {
+    "kind": "custom",
+    "key": "survival.combat",
+    "params": null,
+    "fallback": []
+   }
+  ]
+ },
+ "e-late": {
+  "camera": {
+   "look": {
+    "x": 4.19979,
+    "y": 0.95844,
+    "z": 3.56463
+   },
+   "eye": {
+    "x": -2.80021,
+    "y": 13.95844,
+    "z": -7.43537
+   }
+  },
+  "nodes": [
+   {
+    "id": 0,
+    "model": "hero",
+    "visible": true,
+    "position": {
+     "x": 4.19979,
+     "y": 0,
+     "z": 3.56463
+    },
+    "yaw": -1.99678,
+    "pose": [
+     {
+      "clip": "field",
+      "seconds": 0.50555,
+      "loop": true,
+      "weight": 1
+     }
+    ]
+   },
+   {
+    "id": 1,
+    "model": "slime",
+    "visible": false,
+    "position": {
+     "x": 4.30342,
+     "y": 0,
+     "z": 3.61166
+    },
+    "yaw": 1.14481
+   }
+  ],
+  "draws": [
+   {
+    "kind": "blob",
+    "center": {
+     "x": 4.19979,
+     "y": 0.015,
+     "z": 3.56463
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 4.19979,
+     "y": 2.592,
+     "z": 3.56463
+    },
+    "width": 1.48,
+    "thickness": 0.22,
+    "hp": 135,
+    "barrier": 0,
+    "max": 140,
+    "ally": true,
+    "segment": 25
+   },
+   {
+    "kind": "custom",
+    "key": "survival.combat",
+    "params": null,
+    "fallback": []
+   }
+  ]
+ },
+ "r-aim": {
+  "camera": {
+   "look": {
+    "x": 4.19979,
+    "y": 0.95844,
+    "z": 3.56463
+   },
+   "eye": {
+    "x": -2.80021,
+    "y": 13.95844,
+    "z": -7.43537
+   }
+  },
+  "nodes": [
+   {
+    "id": 0,
+    "model": "hero",
+    "visible": true,
+    "position": {
+     "x": 4.19979,
+     "y": 0,
+     "z": 3.56463
+    },
+    "yaw": -1.99678,
+    "pose": [
+     {
+      "clip": "field",
+      "seconds": 1.39998,
+      "loop": true,
+      "weight": 1
+     }
+    ]
+   },
+   {
+    "id": 1,
+    "model": "slime",
+    "visible": false,
+    "position": {
+     "x": 4.30342,
+     "y": 0,
+     "z": 3.61166
+    },
+    "yaw": 1.14481
+   }
+  ],
+  "draws": [
+   {
+    "kind": "blob",
+    "center": {
+     "x": 4.19979,
+     "y": 0.015,
+     "z": 3.56463
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 4.19979,
+     "y": 2.592,
+     "z": 3.56463
+    },
+    "width": 1.48,
+    "thickness": 0.22,
+    "hp": 135,
+    "barrier": 0,
+    "max": 140,
+    "ally": true,
+    "segment": 25
+   },
+   {
+    "kind": "ring",
+    "center": {
+     "x": 4.19979,
+     "y": 0.09,
+     "z": 3.56463
+    },
+    "radius": 10,
+    "ink": {
+     "color": "#b9dafa",
+     "opacity": 1
+    }
+   },
+   {
+    "kind": "custom",
+    "key": "survival.combat",
+    "params": null,
+    "fallback": []
+   }
+  ]
+ },
+ "r-early": {
+  "camera": {
+   "look": {
+    "x": 4.19979,
+    "y": 0.95844,
+    "z": 3.56463
+   },
+   "eye": {
+    "x": -2.80021,
+    "y": 13.95844,
+    "z": -7.43537
+   }
+  },
+  "nodes": [
+   {
+    "id": 0,
+    "model": "hero",
+    "visible": true,
+    "position": {
+     "x": 4.19979,
+     "y": 0,
+     "z": 3.56463
+    },
+    "yaw": -1.99678,
+    "pose": [
+     {
+      "clip": "field",
+      "seconds": 1.59442,
+      "loop": true,
+      "weight": 1
+     }
+    ]
+   },
+   {
+    "id": 1,
+    "model": "slime",
+    "visible": false,
+    "position": {
+     "x": 4.30342,
+     "y": 0,
+     "z": 3.61166
+    },
+    "yaw": 1.14481
+   }
+  ],
+  "draws": [
+   {
+    "kind": "blob",
+    "center": {
+     "x": 4.19979,
+     "y": 0.015,
+     "z": 3.56463
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 4.19979,
+     "y": 2.592,
+     "z": 3.56463
+    },
+    "width": 1.48,
+    "thickness": 0.22,
+    "hp": 135,
+    "barrier": 0,
+    "max": 140,
+    "ally": true,
+    "segment": 25
+   },
+   {
+    "kind": "custom",
+    "key": "survival.combat",
+    "params": null,
+    "fallback": []
+   }
+  ]
+ },
+ "r-late": {
+  "camera": {
+   "look": {
+    "x": 4.19979,
+    "y": 0.95844,
+    "z": 3.56463
+   },
+   "eye": {
+    "x": -2.80021,
+    "y": 13.95844,
+    "z": -7.43537
+   }
+  },
+  "nodes": [
+   {
+    "id": 0,
+    "model": "hero",
+    "visible": true,
+    "position": {
+     "x": 4.19979,
+     "y": 0,
+     "z": 3.56463
+    },
+    "yaw": -1.99678,
+    "pose": [
+     {
+      "clip": "field",
+      "seconds": 1.90553,
+      "loop": true,
+      "weight": 1
+     }
+    ]
+   },
+   {
+    "id": 1,
+    "model": "slime",
+    "visible": false,
+    "position": {
+     "x": 4.30342,
+     "y": 0,
+     "z": 3.61166
+    },
+    "yaw": 1.14481
+   }
+  ],
+  "draws": [
+   {
+    "kind": "blob",
+    "center": {
+     "x": 4.19979,
+     "y": 0.015,
+     "z": 3.56463
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    }
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 4.19979,
+     "y": 2.592,
+     "z": 3.56463
+    },
+    "width": 1.48,
+    "thickness": 0.22,
+    "hp": 135,
+    "barrier": 0,
+    "max": 140,
+    "ally": true,
+    "segment": 25
+   },
+   {
+    "kind": "custom",
+    "key": "survival.combat",
+    "params": null,
+    "fallback": []
+   }
+  ]
+ }
+}

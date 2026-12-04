@@ -1,4 +1,4 @@
-import type { ProjectedPoint, ScreenPoint } from '#engine-interface/viewport.ts';
+import type { ProjectedPoint, ProjectedViewport, ScreenPoint } from '#engine-interface/viewport.ts';
 import {
   slimeHeadHeight,
   survivalDamageNumberRise,
@@ -6,25 +6,24 @@ import {
 } from '#content/survivors/field-assets.ts';
 import type { HealthChange } from '#game/combat/combat-state.ts';
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
-import {
-  perspectiveViewport,
-  visibleProjectedPoint,
-  type ViewRect,
-} from '#engine-interface/runtime/viewport.ts';
+import { visibleProjectedPoint, type ViewRect } from '#engine-interface/runtime/viewport.ts';
 import { groundPointAt, pickGroundAim } from '../combat/ground-aim.ts';
 import { pickActorBox, type PickCandidate } from '#engine-interface/runtime/pick.ts';
-import { survivalCameraLens } from './survival-camera.ts';
 import type { SurvivalFrame, SurvivalModels } from './survival-frame.ts';
 
 /**
- * Aim and overlay answers for the survival field, from the last presented frame. The camera pose,
- * lens and screen rectangle are shared, so every renderer gives the same aim point and target.
+ * Aim and overlay answers for the survival field, from the last presented scene. `viewport` is
+ * the stage session's: the shared camera pose, lens and screen rectangle, so every renderer
+ * gives the same aim point and target.
  */
-export function createSurvivalAim(rect: () => ViewRect, boxes: SurvivalModels['boxes']) {
+export function createSurvivalAim(
+  viewport: ProjectedViewport,
+  rect: () => ViewRect,
+  boxes: SurvivalModels['boxes'],
+) {
   let frame: SurvivalFrame | undefined;
   // An actor without a facing this frame keeps the one it last had.
   const yaws: number[] = [];
-  const viewport = perspectiveViewport(() => frame!.camera, survivalCameraLens, rect);
   const box = { hero: boxes.hero, slime: boxes.slime, target: survivalPracticeTarget.box };
 
   function* candidates(): Generator<PickCandidate<number>> {
