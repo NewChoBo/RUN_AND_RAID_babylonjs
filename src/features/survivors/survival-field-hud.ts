@@ -1,0 +1,136 @@
+import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
+import { t } from '#content/locales/locale.ts';
+import type { Skill } from '#game/combat/combat-state.ts';
+import { skillAimKind } from '#game/combat/skill-input.ts';
+import { heroKit } from '#game/heroes/hero-id.ts';
+import type { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { survivalSkills, type SurvivalSkill } from '#game/survivors/practice-session.ts';
+import { createCombatJumpButton } from '../../ui/combat-jump-button.ts';
+import {
+  createCombatSkillButton,
+  createCombatSkillGestures,
+  paintSkillAimKind,
+  paintSkillCooldown,
+} from '../../ui/combat-skill-button.ts';
+import { element, uiButton } from '../../ui/elements.ts';
+import { formatSkillCooldown, skillCooldownDegrees } from '../../ui/skill-cooldown.ts';
+import { battleIconIndex, setSkillIcon } from '../combat/skill-icon.ts';
+import { kitSkillName, skillSlots } from '../combat/skill-names.ts';
+
+const keyLabels = ['Q', 'Shift', 'E', 'R'];
+
+interface HudActions {
+  /** Whether the skill buttons take gestures now. */
+  enabled(): boolean;
+  select(skill: SurvivalSkill): void;
+  /** Cast the skill again with its previous aim. */
+  repeat(skill: SurvivalSkill): void;
+  /** Flip automatic attacks. Returns whether they are on now. */
+  toggleAuto(): boolean;
+  /** The jump button: a press without `held`, or the start and the end of a hold. */
+  jump(held?: boolean): void;
+}
+
+/**
+ * The controls and readouts of the survival field: the automatic attack toggle, health and kills
+ * in the toolbar, and the skill rack and jump button in the action corner.
+ */
+export function createSurvivalFieldHud(
+  toolbar: HTMLElement,
+  actions: HTMLElement,
+  practice: HeroPractice,
+  handlers: HudActions,
+) {
+  const skills = practice.definition.skills;
+  const rack = element('div', actions);
+  rack.className = 'combat-skill-rack';
+  const automatic = uiButton(t('survivors', 'auto'), {
+    action: () => automatic.setAttribute('aria-pressed', String(handlers.toggleAuto())),
+  });
+  automatic.setAttribute('aria-pressed', 'true');
+  toolbar.append(automatic);
+  const score = element('span', toolbar);
+  score.className = 'survival-field-score';
+  const feedback = element('output', toolbar);
+  feedback.hidden = true;
+  let feedbackUntil = 0;
+  const gestures = createCombatSkillGestures<SurvivalSkill>(
+    AIM_CONTROLS.skillDragThresholdPx,
+    () => !actions.hidden && handlers.enabled(),
+  );
+  const buttons = survivalSkills.map((skill, index) => {
+    const slot = index as Skill;
+    const label = kitSkillName(heroKit(practice.hero), slot);
+    const { button, art, charge: countdown, name } = createCombatSkillButton(rack, label);
+    name.hidden = true;
+    const kind = skillAimKind(skills[slot]);
+    const aimLabel = paintSkillAimKind(button, kind);
+    const select = () => handlers.select(skill);
+    gestures.bind(button, skill, {
+      tap: select,
+      activate: select,
+      dragOut() {
+        if (kind === 'pulse') return;
+        const aim = practice.previewRepeat(slot);
+        if (aim?.status === 'ready') {
+          feedback.hidden = true;
+          handlers.repeat(skill);
+        } else {
+          feedback.textContent = t('raid', aim ? 'repeatUnavailable' : 'repeatMissing');
+          feedback.hidden = false;
+          feedbackUntil = performance.now() + 2000;
+        }
+      },
+    });
+    button.dataset.skill = skillSlots[index];
+    button.title = label + ' · ' + aimLabel;
+    button.setAttribute('aria-label', skill.toUpperCase() + ' · ' + button.title);
+    setSkillIcon(art, practice.hero, battleIconIndex(practice.hero, slot));
+    const key = element('kbd', button, keyLabels[index]);
+    key.dataset.touchLabel = skill.toUpperCase();
+    return { slot, button, art, countdown };
+  });
+  const jet = practice.usesJet;
+  const jumpControl = createCombatJumpButton(actions, t('survivors', 'jump'), handlers.jump);
+  jumpControl.setHoldControl(jet);
+  jumpControl.button.classList.add('survival-field-jump');
+  jumpControl.button.setAttribute('aria-keyshortcuts', 'Space');
+
+  return {
+    /** Show the rack and the jump button, or hide them while a skill is being aimed. */
+    setAiming(aiming: boolean) {
+      rack.hidden = aiming;
+      jumpControl.setHidden(aiming);
+    },
+    /** Let go of the jump button and of a skill button being dragged. */
+    release() {
+      jumpControl.release();
+      gestures.end();
+    },
+    /** Read the practice and repaint what changed. */
+    paint() {
+      const hud = practice.readHud();
+      const jump = jumpControl.button;
+      jump.disabled = !jumpControl.held && !hud.canJump;
+      const jumpLabel = t('raid', jet ? 'jet' : hud.airJump ? 'airJump' : 'jump');
+      if (jumpControl.label.textContent !== jumpLabel) jumpControl.label.textContent = jumpLabel;
+      if (!feedback.hidden && performance.now() >= feedbackUntil) feedback.hidden = true;
+      for (const { slot, button, art, countdown } of buttons) {
+        const { cooldown: ticks, duration, available } = hud.skills[slot]!;
+        const unavailable = !available;
+        setSkillIcon(art, practice.hero, battleIconIndex(practice.hero, slot, hud.shieldMode));
+        if (button.disabled !== unavailable) button.disabled = unavailable;
+        paintSkillCooldown(button, ticks > 0, skillCooldownDegrees(ticks, duration));
+        const label = formatSkillCooldown(ticks, practice.tickRate);
+        if (countdown.textContent !== label) countdown.textContent = label;
+      }
+      const health = hud.respawnTicks
+        ? t('survivors', 'reviving', {
+            seconds: Math.ceil(hud.respawnTicks / practice.tickRate),
+          })
+        : t('survivors', 'health', { current: hud.hp, max: hud.maxHp });
+      const status = `${health} · ${t('survivors', 'kills', { value: hud.kills })}`;
+      if (score.textContent !== status) score.textContent = status;
+    },
+  };
+}

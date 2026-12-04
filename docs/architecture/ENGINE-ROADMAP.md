@@ -287,6 +287,7 @@ Unity 드라이버 전환과 함께 차기 작업이다.
 엔진 계약과 무관하게 진행할 수 있다.
 
 - **프레임 루프 분리(완료).** [`FrameTickClock`](../../src/game/session/frame-tick-clock.ts)이 프레임 간격과 고정 틱 진행, 다음 틱까지의 비율을 맡고, 생존전과 레이드의 로컬 경기가 함께 쓴다. 생존전 화면에서 [프레임 루프](../../src/features/survivors/survival-field-frames.ts)(틱 진행·보간·정지 후 재개)와 [입력 → 명령 변환](../../src/features/survivors/survival-field-input.ts)을 떼어 냈다. 명령 변환은 공유하지 않았다. 생존전은 틱마다 방향 벡터와 한 번짜리 점프·스킬을 넘기고, 레이드는 조향 값과 명령 이름을 세션에 보내서 형식이 다르다. 두 렌더러에서 생존전의 이동·스킬·설정 열기와 닫기, 레이드 봇전의 일시정지와 재개를 브라우저로 확인했다.
+- **생존전 화면 분리(완료).** 생존전 화면에서 [조준 판단](../../src/features/survivors/survival-field-aim.ts)(커서·방향 입력을 스킬 미리보기로 바꾼다), [키보드](../../src/features/survivors/survival-field-keys.ts)(이동·점프·스킬 키와 조준 중 화살표 조작), [HUD](../../src/features/survivors/survival-field-hud.ts)(자동 공격·점수·스킬 버튼·점프 버튼과 그 갱신)를 떼어 냈다. 화면 본체에는 세션 시작, 설정과 렌더러 전환, 모듈 연결이 남는다. 두 렌더러에서 키보드 조준과 확정, 점프, 자동 공격 전환, 설정 열기와 닫기를 브라우저로 확인했다.
 - **공용 FX 이름 정리(완료).** Babylon [`effects/`](../../src/platform/browser/babylon/effects/)에서 생존전과 레이드가 함께 쓰는 FX의 이름에서 `Raid`를 뺐다. 피격·상태·치유·보호막·돌진 바람·불기둥과 영웅 FX의 `createRaid*` 11개, 그리고 `barrierDiameter`, `lightSpriteMaterial`, `createEditableLight`, `statusGlyphs`, `hasStatusLabel`, `GlyphStroke`다. 동작은 바꾸지 않았다.
 
 ## 검증
