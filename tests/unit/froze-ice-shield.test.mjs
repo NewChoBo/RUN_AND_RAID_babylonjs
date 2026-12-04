@@ -49,7 +49,7 @@ test('Ice Blades deal six half-second hits around the moving caster and use the 
   const match = practice();
   const [froze, , flare, hammer] = match.runners;
   blockFlare(match);
-  flare.z = -10;
+  flare.z = -12.5;
   hammer.z = -21.5;
   advance(match, 16);
   assert.equal(flare.hp, 99);

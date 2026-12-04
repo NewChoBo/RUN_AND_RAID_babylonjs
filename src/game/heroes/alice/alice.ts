@@ -3,7 +3,7 @@ import { silence, slow } from '../../combat/crowd-control.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type HeroView } from '../hero-definition.ts';
 
-const orbArea = { kind: 'circle', radius: 14 } as const;
+const orbArea = { kind: 'circle', radius: 7 } as const;
 
 class Alice implements HeroEvents {
   readonly releaseSounds = { basic: 'ward', q: 'spark', w: 'ward', e: 'spark', r: 'ward' } as const;
@@ -28,7 +28,7 @@ class Alice implements HeroEvents {
       for (const ally of combat.allies(combat.self, orbArea.radius)) combat.heal(ally, 12);
     }
     if (combat.tick() % (12 * combat.tickRate) === 0) {
-      for (const ally of combat.allies(combat.self, 10)) {
+      for (const ally of combat.allies(combat.self, 5)) {
         if (ally !== combat.self.slot) combat.heal(ally, 1);
       }
     }
@@ -44,7 +44,7 @@ export const alice = defineHero('alice', {
       attack: {
         kind: 'area',
         on: 'cast',
-        area: { kind: 'circle', radius: 6, belowHeight: 0.65 },
+        area: { kind: 'circle', radius: 3, belowHeight: 0.65 },
         hit: { powerScale: 2.5, forcedMotion: { kind: CombatEffectKind.Push } },
       },
       apply(combat, cast) {

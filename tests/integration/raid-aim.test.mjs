@@ -226,7 +226,7 @@ test('the ground guide starts at the caster, stops at reach and shows a field at
   );
   assert.deepEqual(
     [shown.footprint.center.x, shown.footprint.center.z, shown.footprint.radius],
-    [3, -1, 5],
+    [3, -1, 2.5],
   );
   const field = duelist.previewSkill(0, 2, { x: 2, z: 3 });
   shown = guide(field);

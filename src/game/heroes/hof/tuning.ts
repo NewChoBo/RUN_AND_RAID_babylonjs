@@ -48,7 +48,7 @@ export const hofTuning = {
     },
   ],
   r: {
-    radiusMetres: 6,
+    radiusMetres: 3,
     powerScale: 6,
     overlapBonusScale: 0.35,
     remainingCooldownScale: 0.5,

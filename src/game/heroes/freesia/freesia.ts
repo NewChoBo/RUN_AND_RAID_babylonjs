@@ -16,7 +16,7 @@ import { startSkillCooldown } from '../../combat/skill-cooldowns.ts';
 const flowerGrace = { magicResistancePerPower: 0.25 } as const;
 const hideAndSeekSeconds = 2;
 const pollen = {
-  radius: 6,
+  radius: 3,
   range: 15,
   intervalSeconds: 1,
   pulses: 3,
@@ -30,7 +30,7 @@ interface PollenPulse {
 }
 const snare = {
   range: 15,
-  radius: 5,
+  radius: 2.5,
   recastSeconds: 3,
   hit: {
     powerScale: 5,
@@ -164,7 +164,7 @@ export const freesia = defineHero('freesia', {
     },
     e: {
       kind: 'pulse',
-      attack: { kind: 'none', area: { kind: 'circle', radius: 3 } },
+      attack: { kind: 'none', area: { kind: 'circle', radius: 1.5 } },
       apply(c, cast, state) {
         const tick = c.tick();
         const until = tick + secondsToTicks(hideAndSeekSeconds, c.tickRate);

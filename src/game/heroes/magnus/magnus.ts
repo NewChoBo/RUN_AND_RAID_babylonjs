@@ -17,7 +17,7 @@ const shieldCharge = {
   hit: { powerScale: 2, recurring: true, control: [slow(authoredCombatHz, 10)] },
   kind: 'dashPath',
 } as const satisfies DashPathAttack & { seconds: number; speedScale: number };
-const magneticFieldRadius = 5;
+const magneticFieldRadius = 2.5;
 const pushHit = { powerScale: 3, forcedMotion: { kind: CombatEffectKind.Push } } as const;
 
 class Magnus implements HeroEvents {
@@ -81,7 +81,7 @@ export const magnus = defineHero('magnus', {
         dashContact: shieldCharge,
         area: {
           kind: 'circle',
-          radius: (c) => (c.self.heroView.shieldMode ? 0 : 3),
+          radius: (c) => (c.self.heroView.shieldMode ? 0 : 1.5),
         },
       },
       apply(c, cast, state) {
@@ -106,7 +106,7 @@ export const magnus = defineHero('magnus', {
         kind: 'none',
         area: {
           kind: 'circle',
-          radius: (c) => (c.self.heroView.shieldMode ? 8 : magneticFieldRadius),
+          radius: (c) => (c.self.heroView.shieldMode ? 4 : magneticFieldRadius),
         },
       },
       apply(c, cast, state) {
@@ -124,7 +124,7 @@ export const magnus = defineHero('magnus', {
       kind: 'pulse',
       attack: {
         kind: 'none',
-        area: { kind: 'circle', radius: (c) => (c.self.heroView.shieldMode ? 8 : 0) },
+        area: { kind: 'circle', radius: (c) => (c.self.heroView.shieldMode ? 4 : 0) },
       },
       apply(c, cast, state) {
         if (state.view.shieldMode)

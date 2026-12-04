@@ -208,9 +208,9 @@ test('rated basic ranges and published landing, rain, installation and spin radi
     [3.5, 3.8, 4.5, 9, 11, 8],
   );
   for (const [hero, skill, range, radius] of [
-    ['hammer', 1, 13, 5],
-    ['longshot', 1, 13, 6],
-    ['kaiken', 3, 8, 8],
+    ['hammer', 1, 13, 2.5],
+    ['longshot', 1, 13, 3],
+    ['kaiken', 3, 4, 4],
     ['hof', 0, 6, 20],
     ['hof', 1, 6, 16],
     ['hof', 2, 6, 14],

@@ -44,6 +44,8 @@ test('Rolling Shot moves on the selected course heading during the original flip
   const releases = [],
     impacts = [];
   for (let i = 1; i <= 45; i++) {
+    // Each arrow reaches 1.5 m around where it lands, so the rival keeps pace under the archer.
+    Object.assign(enemy, { x: archer.x + 0.8, z: archer.z - 0.6 });
     m.step();
     if (archer.heroView.airArrows.some((a) => a.tick === i)) releases.push(i);
     if (m.healthChanges.some((h) => h.tick === i && h.from === 0 && h.target === 2))
@@ -278,11 +280,12 @@ test('Remote Detonation originates at each owned turret, applies overlap and bos
   const m = arena(['hof', 'hof', 'hammer', 'jade']),
     [r, ally, enemy] = m.runners;
   r.z = ally.z = 6;
-  enemy.z = 7;
+  enemy.z = 8;
   enemy.hp = 200;
   assert.equal(m.cast(0, 3), false);
-  for (const slot of [0, 1, 2]) assert.ok(m.cast(0, slot, { x: slot - 1, z: 6 }));
-  assert.ok(m.cast(1, 0, { x: -1, z: 6 }));
+  // A blast reaches 3 m, so the turrets stand within that of the hull and of the rival.
+  for (const slot of [0, 1, 2]) assert.ok(m.cast(0, slot, { x: slot - 1, z: 7 }));
+  assert.ok(m.cast(1, 0, { x: -1, z: 7 }));
   r.z = -15;
   r.rage = 100;
   assert.ok(m.cast(0, 3));
@@ -437,9 +440,9 @@ test('each turret hits its own wagon contact and a completed shot survives repla
   owner.z = 6;
   m.runners[2].z = m.runners[3].z = -15;
   const positions = [
-    { x: -4, z: 6 },
-    { x: 4, z: 6 },
-    { x: 0, z: 6 },
+    { x: -4, z: 7 },
+    { x: 4, z: 7 },
+    { x: 0, z: 7 },
   ];
   for (const [slot, point] of positions.entries()) assert.ok(m.cast(owner.slot, slot, point));
   owner.x = 5;

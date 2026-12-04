@@ -109,9 +109,10 @@ test('the wide edge of a piercing blade can cross the body once while its centre
 test('a fireball hitting a rival beside the wagon also splashes the nearby hull once', () => {
   const match = practice('flare');
   const [caster, , rival] = match.runners;
-  caster.x = rival.x = wagonCenter(0).x + WAGON_BODY.halfWidth + 1.7;
+  // The splash reaches 1.5 m from where the fireball meets the rival.
+  caster.x = rival.x = wagonCenter(0).x + WAGON_BODY.halfWidth + 0.5;
   caster.z = 5;
-  rival.z = 8.1;
+  rival.z = 8.4;
   const hp = rival.hp;
   assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
   const release = match.actions.at(-1).releaseTick;

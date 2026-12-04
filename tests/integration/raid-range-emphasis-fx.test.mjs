@@ -69,11 +69,11 @@ function renderers(t) {
   };
 }
 
-test('Flare R hits the 10 m circle on its damage tick and lights that edge only then', () => {
+test('Flare R hits the 5 m circle on its damage tick and lights that edge only then', () => {
   for (const [distance, hit] of [
-    [9.9, true],
-    [10, true],
-    [10.1, false],
+    [4.9, true],
+    [5, true],
+    [5.1, false],
   ]) {
     const { match, spare } = lineup('flare');
     assert.ok(match.cast(0, 3, { x: 0, z: 0 }));
@@ -120,12 +120,12 @@ test('Babylon and the shared draw list show the same Flare R rim and curtain on 
   const centre = groundPulseCenter(frame, match.tick, raidGroundPointAfter, 30);
   const rim = view.scene.getMeshByName('fire pillar footprint');
   assert.ok(rim.isEnabled());
-  assert.equal(rim.scaling.x, 10);
+  assert.equal(rim.scaling.x, 5);
   assert.ok(Math.abs(rim.position.z - centre.z) < 1e-9);
   const drawnRim = view
     .rings()
     .find(({ ink }) => ink.color === flareFx.skills.r.firePillar.warning.color);
-  assert.ok(Math.abs(drawnRim.outer - 10) < 1e-9);
+  assert.ok(Math.abs(drawnRim.outer - 5) < 1e-9);
   assert.ok(Math.abs(drawnRim.center.z - centre.z) < 1e-9);
   assert.equal(drawnRim.ink.opacity, rim.visibility);
   const curtain = view.scene.meshes.filter(
@@ -134,11 +134,11 @@ test('Babylon and the shared draw list show the same Flare R rim and curtain on 
   assert.equal(curtain.length, flareFx.skills.r.firePillar.curtain.count);
 });
 
-test('Hammer R splashes 6 m around the struck target and every renderer rings that circle', (t) => {
+test('Hammer R splashes 3 m around the struck target and every renderer rings that circle', (t) => {
   for (const [distance, hit] of [
-    [5.9, true],
-    [6, true],
-    [6.1, false],
+    [2.9, true],
+    [3, true],
+    [3.1, false],
   ]) {
     const { match, enemy, spare } = lineup('hammer');
     Object.assign(enemy, { x: 0, z: -2 });
@@ -168,7 +168,7 @@ test('Hammer R splashes 6 m around the struck target and every renderer rings th
   const sample = sampleHammerImpact(age, 30, cue.footprint.radius, false);
   const outer = view.scene.getMeshByName('Hammer impact outer ring');
   assert.ok(Math.abs(outer.scaling.x - sample.radius) < 1e-9);
-  assert.ok(sample.radius <= 6);
+  assert.ok(sample.radius <= 3);
   const ringColor = hammerFx.skills.r.hammerImpact.ringColor;
   const drawnRadii = view
     .rings()
@@ -180,11 +180,11 @@ test('Hammer R splashes 6 m around the struck target and every renderer rings th
   assert.ok(Math.abs(drawnRadii[1] - sample.radius) < 1e-9);
 });
 
-test('Longshot W rings each damage pulse at 6 m and every renderer shares the rain layout', (t) => {
+test('Longshot W rings each damage pulse at 3 m and every renderer shares the rain layout', (t) => {
   for (const [distance, hit] of [
-    [5.9, true],
-    [6, true],
-    [6.1, false],
+    [2.9, true],
+    [3, true],
+    [3.1, false],
   ]) {
     const { match, spare } = lineup('longshot');
     assert.ok(match.cast(0, 1, { x: 0, z: 0 }));
@@ -214,7 +214,7 @@ test('Longshot W rings each damage pulse at 6 m and every renderer shares the ra
   while (match.tick < cue.tick + 15) match.step();
   view.draw(match);
   const [wave] = sampleFieldPulseWaves(cue, match.tick, 30, false);
-  assert.ok(wave.radius < 6);
+  assert.ok(wave.radius < 3);
   const frame = visibleActionEffect(match, cue, match.tick);
   const centre = groundPulseCenter(frame, match.tick, raidGroundPointAfter, 30);
   const babylonWave = view.scene.getMeshByName('field pulse wave');
@@ -225,14 +225,14 @@ test('Longshot W rings each damage pulse at 6 m and every renderer shares the ra
   assert.ok(drawnWave);
   assert.ok(Math.abs(drawnWave.center.x - centre.x) < 1e-9);
   assert.ok(Math.abs(drawnWave.center.z - centre.z) < 1e-9);
-  const drops = sampleArrowRain(6, frame.age, cue.fieldTicks, cue.id, false, 30);
+  const drops = sampleArrowRain(3, frame.age, cue.fieldTicks, cue.id, false, 30);
   const babylonArrows = view.scene.meshes.filter(
     (m) => m.name === 'falling arrow' && m.isEnabled(),
   );
   const drawnArrows = view.draws().filter(({ shape }) => shape === 'cone');
   assert.equal(babylonArrows.length, drops.length);
   assert.equal(drawnArrows.length, drops.length);
-  for (const drop of drops) assert.ok(Math.hypot(drop.end.x, drop.end.z) <= 6);
+  for (const drop of drops) assert.ok(Math.hypot(drop.end.x, drop.end.z) <= 3);
 });
 
 test('Flare Q splash rim keeps the flames’ colour and lifetime in both renderers', () => {
@@ -246,11 +246,11 @@ test('Flare Q splash rim keeps the flames’ colour and lifetime in both rendere
   assert.equal(sampleAreaImpactRim('flare', impact, style.seconds), undefined);
 });
 
-test('Kaiken E spins once at the end of its dash and hits up to 5 m', () => {
+test('Kaiken E spins once at the end of its dash and hits up to 2.5 m', () => {
   for (const [distance, hit] of [
-    [4.9, true],
-    [5, true],
-    [5.1, false],
+    [2.4, true],
+    [2.5, true],
+    [2.6, false],
   ]) {
     const { match, caster, spare } = lineup('kaiken');
     assert.ok(match.cast(0, 2));
@@ -261,7 +261,7 @@ test('Kaiken E spins once at the end of its dash and hits up to 5 m', () => {
       Object.assign(spare, { x: caster.x + step.x + distance, z: caster.z + step.z, stunned: 99 });
     });
     const spin = match.actions.find((a) => a.fx === 'fullMoon' && a.phase === 'spin');
-    assert.equal(spin.footprint.radius, 5);
+    assert.equal(spin.footprint.radius, 2.5);
     assert.deepEqual(
       hits.map((h) => h.tick),
       hit ? [spin.tick] : [],

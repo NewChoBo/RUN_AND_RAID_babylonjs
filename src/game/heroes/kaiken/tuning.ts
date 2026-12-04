@@ -6,10 +6,10 @@ export const fullMoon = {
   range: 7.5,
   dashTicks: 18,
   spinTicks: 16,
-  radius: 5,
+  radius: 2.5,
   powerScale: 2,
 } as const;
-export const moonDance = { ticks: 75, radius: 8, powerScale: 2 } as const;
+export const moonDance = { ticks: 75, radius: 4, powerScale: 2 } as const;
 export const moonPassive = { maxStacks: 5, ticksPerStack: 60, damagePerStack: 2 } as const;
 export const crescent = {
   reach: 13,

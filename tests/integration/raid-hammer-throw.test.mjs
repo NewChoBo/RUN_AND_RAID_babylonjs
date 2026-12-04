@@ -114,7 +114,7 @@ for (const targetMovesAway of [false, true]) {
     const firstRadius = ring.scaling.x;
     draw(match, 0, [], 0, true);
     assert.ok(!shell.isEnabled() && ring.isEnabled());
-    assert.equal(ring.scaling.x, 6);
+    assert.equal(ring.scaling.x, 3);
 
     const ringOnlyTick = Math.ceil(match.tickRate / 3);
     for (let i = 0; i < ringOnlyTick; i++) match.step(3);

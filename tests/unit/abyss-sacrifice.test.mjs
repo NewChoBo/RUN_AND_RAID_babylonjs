@@ -15,11 +15,11 @@ function advance(match, ticks) {
   for (let i = 0; i < ticks; i++) match.step();
 }
 
-test('Sacrifice checks a 5m inclusive radius at spell impact before barriers and leaves basics unchanged', () => {
+test('Sacrifice checks a 2.5m inclusive radius at spell impact before barriers and leaves basics unchanged', () => {
   const spellDamage = HEROES.abyss.power * 2.4;
   for (const [x, scale] of [
-    [5, 1.25],
-    [5.01, 1],
+    [2.5, 1.25],
+    [2.51, 1],
   ]) {
     const match = encounter();
     const [caster, , target] = match.runners;
@@ -54,11 +54,11 @@ test('the delayed Distortion uses the current distance from Abyss to each victim
   const match = encounter();
   const [caster, , near, far] = match.runners;
   caster.x = -5;
-  near.x = 4;
+  near.x = 2;
   Object.assign(far, { x: -1.1, z: 0 });
   assert.ok(match.cast(0, 1, { x: 0, z: 6 }));
   advance(match, RAID_HZ - 1);
-  caster.x = 4;
+  caster.x = 2;
   match.step();
   assert.equal(HEROES.hammer.hp - near.hp, raidChampionDamage(near.hero, 'magic', 37.5));
   assert.equal(HEROES.kali.hp - far.hp, raidChampionDamage(far.hero, 'magic', 30));
@@ -66,10 +66,10 @@ test('the delayed Distortion uses the current distance from Abyss to each victim
 
 test('the wagon is eligible and an archived runner keeps its borrowed spell damage at either distance', () => {
   for (const [hero, z, expected] of [
-    ['abyss', 5.5, 30],
-    ['abyss', 4, 24],
-    ['dwight', 5.5, 30],
-    ['dwight', 4, 30],
+    ['abyss', 7, 30],
+    ['abyss', 6.5, 24],
+    ['dwight', 7, 30],
+    ['dwight', 6.5, 30],
   ]) {
     const match = encounter(hero);
     match.runners[0].z = z;
@@ -84,7 +84,7 @@ test('an orb still in flight after knockout loses Sacrifice and the passive retu
   const [caster, , target, killer] = match.runners;
   caster.hp = 1;
   target.x = 4;
-  Object.assign(killer, { x: 0, z: 2 });
+  Object.assign(killer, { x: 0, z: 1 });
   assert.ok(match.cast(0, 0, { dx: 1, dz: 0 }));
   advance(match, match.actions.at(-1).releaseTick);
   assert.ok(match.cast(killer.slot, 0));
@@ -98,7 +98,7 @@ test('an orb still in flight after knockout loses Sacrifice and the passive retu
   advance(match, caster.respawn);
   assert.equal(caster.respawn, 0);
   Object.assign(caster, { x: 0, z: 0, brake: 0.4, appliedBrake: 0.4 });
-  target.x = 3;
+  target.x = 1.5;
   const pulseStart = match.tick;
   assert.ok(match.cast(0, 2));
   advance(match, RAID_HZ / 2);

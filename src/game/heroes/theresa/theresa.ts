@@ -13,8 +13,8 @@ import { sweep } from '../../combat/skill-effects.ts';
 import type { CombatantView, Skill } from '../../combat/combat-state.ts';
 import type { HeroSkill } from '../../combat/skill-rule.ts';
 
-const holyArmor = { radius: 12, magicResistance: 8 } as const;
-const healingAuraArea = { kind: 'circle', radius: 6 } as const;
+const holyArmor = { radius: 6, magicResistance: 8 } as const;
+const healingAuraArea = { kind: 'circle', radius: 3 } as const;
 
 class Theresa implements HeroEvents {
   readonly releaseSounds = {
@@ -72,7 +72,7 @@ export const theresa = defineHero('theresa', {
   skills: {
     q: {
       kind: 'pulse',
-      attack: { kind: 'none', area: { kind: 'circle', radius: 6 } },
+      attack: { kind: 'none', area: { kind: 'circle', radius: 3 } },
       apply(c, cast) {
         for (const ally of c.allies(cast.point, cast.radius))
           c.heal(ally, ally === c.self.slot ? 28 : 14);
@@ -80,10 +80,13 @@ export const theresa = defineHero('theresa', {
       },
     },
     w: shieldCharge,
-    e: sweep({
-      powerScale: 3,
-      forcedMotion: { kind: CombatEffectKind.KnockUp, ticks: authoredCombatHz },
-    }),
+    e: sweep(
+      {
+        powerScale: 3,
+        forcedMotion: { kind: CombatEffectKind.KnockUp, ticks: authoredCombatHz },
+      },
+      { kind: 'circle', radius: 1.5 },
+    ),
     r: {
       kind: 'pulse',
       attack: { kind: 'none', area: healingAuraArea },

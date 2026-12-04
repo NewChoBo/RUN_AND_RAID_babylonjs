@@ -160,7 +160,7 @@ export const vallet = defineHero('vallet', {
       attack: {
         kind: 'area',
         on: 'land',
-        area: { kind: 'circle', radius: 4 },
+        area: { kind: 'circle', radius: 2 },
         hit: { powerScale: 3 },
       },
       apply(c, cast, state) {

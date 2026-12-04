@@ -141,8 +141,8 @@ function stageDefenseFight(heroes, { loadouts } = {}) {
   return match;
 }
 
-test('Holy Armor protects Theresa and living teammates up to 12 metres against magic', () => {
-  function hitWard({ support = 'theresa', distance = 12, knockedOut = false } = {}) {
+test('Holy Armor protects Theresa and living teammates up to 6 metres against magic', () => {
+  function hitWard({ support = 'theresa', distance = 6, knockedOut = false } = {}) {
     const match = stageDefenseFight([support, 'longshot', 'flare', 'jade']);
     const [source] = match.runners;
     Object.assign(source, { x: 0, z: -10 - distance, respawn: knockedOut ? 150 : 0 });
@@ -157,7 +157,7 @@ test('Holy Armor protects Theresa and living teammates up to 12 metres against m
   const expected = (hit, bonus) =>
     raidChampionDamage('longshot', 'magic', hit.beforeDefense, { magicResistance: bonus });
   assert.equal(protectedHit.afterDefense, expected(protectedHit, 8));
-  for (const options of [{ distance: 12.01 }, { knockedOut: true }, { support: 'airi' }]) {
+  for (const options of [{ distance: 6.01 }, { knockedOut: true }, { support: 'airi' }]) {
     const hit = hitWard(options);
     assert.equal(hit.afterDefense, expected(hit, 0));
     assert.ok(hit.afterDefense > protectedHit.afterDefense);
@@ -238,7 +238,7 @@ test('Magnus gains two seconds of barrier scaled to max HP when switching either
   assert.equal(changeStance([{ gear: 'darkKnight' }]), 12);
 });
 
-test('Steadfast adds armor per living rival within six metres and excludes the wagon', () => {
+test('Steadfast adds armor per living rival within three metres and excludes the wagon', () => {
   function piercingDamage(archerZ, partnerX, knockedOut = false) {
     const match = stageDefenseFight(['longshot', 'flare', 'hammer', 'jade']);
     const [archer, partner, hammer, jade] = match.runners;
@@ -252,10 +252,10 @@ test('Steadfast adds armor per living rival within six metres and excludes the w
     return health - hammer.hp;
   }
   // The 56-point physical arrow crosses the same target; the wagon is nearby in all four cases.
-  assert.equal(piercingDamage(-3, 6.1), 32);
-  assert.equal(piercingDamage(2, 6.1), 31);
-  assert.equal(piercingDamage(2, 6), 30);
-  assert.equal(piercingDamage(2, 6, true), 31);
+  assert.equal(piercingDamage(-3, 3.1), 32);
+  assert.equal(piercingDamage(3.5, 3.1), 31);
+  assert.equal(piercingDamage(3.5, 3), 30);
+  assert.equal(piercingDamage(3.5, 3, true), 31);
 });
 
 test('Ice Shield lets a physical skill land and still blocks the following elemental spell', () => {

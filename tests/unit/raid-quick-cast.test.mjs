@@ -151,10 +151,17 @@ test('Emergency Escape lands on a second tap or after two seconds with a single 
     for (let i = 0; i < 30; i++) match.step();
     assert.ok(raidRunnerHeight(r) > 3);
     assert.equal(enemy.hp, hp);
+    // The landing reaches 2 m, so the rival stays beside the spot Vallet comes down on.
+    const beside = () => Object.assign(enemy, { x: r.x, z: r.z + 1.5 });
+    beside();
     if (recast) {
       assert.ok(cast({ skill: 2 }));
       match.step();
-    } else for (let i = 0; i < 30; i++) match.step();
+    } else
+      for (let i = 0; i < 30; i++) {
+        beside();
+        match.step();
+      }
     assert.equal(raidRunnerHeight(r), 0);
     assert.equal(enemy.hp, hp - raidChampionDamage(enemy.hero, 'magic', 30));
     assert.equal(r.cooldownDurations[2], 21 * RAID_HZ);

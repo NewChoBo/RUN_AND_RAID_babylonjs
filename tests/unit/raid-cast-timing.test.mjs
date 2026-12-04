@@ -134,7 +134,7 @@ test('Hammer throws after the windup and his projectile stuns only on reaching i
   match.step();
   assert.ok(Math.abs(shot.z - hammer.z - charge.throwSpeed / 30) < 1e-6);
   target.x = 1;
-  splash.x = 5;
+  splash.x = 3.5;
   advanceTo(match, charge.throwEnd - 1);
   assert.equal(target.stunned, 0);
   assert.deepEqual(match.healthChanges, []);
@@ -166,17 +166,17 @@ test('an adjacent target can be hit during follow-through, once the released ham
   assert.ok(match.tick < attackTiming.hammer.throwEnd);
 });
 
-test('Hammer impact splashes within six metres at half the direct hit power', () => {
-  for (const offset of [5.95, 6.05]) {
+test('Hammer impact splashes within three metres at half the direct hit power', () => {
+  for (const offset of [2.95, 3.05]) {
     const { match, hammer, target, splash } = lineup();
-    assert.deepEqual(match.skillRange(hammer.slot, 3), { range: 10, radius: 6 });
+    assert.deepEqual(match.skillRange(hammer.slot, 3), { range: 10, radius: 3 });
     splash.x = offset;
     assert.ok(match.cast(hammer.slot, 3, target.slot));
     advanceTo(match, attackTiming.hammer.throwRelease + 15);
     const direct = match.healthChanges.find((hit) => hit.target === target.slot);
     const secondary = match.healthChanges.find((hit) => hit.target === splash.slot);
     assert.ok(direct);
-    assert.equal(secondary?.beforeDefense, offset < 6 ? direct.beforeDefense / 2 : undefined);
+    assert.equal(secondary?.beforeDefense, offset < 3 ? direct.beforeDefense / 2 : undefined);
   }
 });
 

@@ -41,12 +41,12 @@ export const frozeTuning = {
     counter: {
       durationTicks: 3 * authoredCombatHz,
       intervalTicks: authoredCombatHz / 2,
-      radiusMetres: 6,
+      radiusMetres: 3,
       powerScale: 0.2,
       baseDamage: [19, 26, 33, 40] as const satisfies SkillRanks,
       frostbiteBonus: [4, 5, 6, 7] as const satisfies SkillRanks,
       flatDamageDivisor: 3,
     },
   },
-  r: { radiusMetres: 12, powerScale: 3, stunTicks: 15, slowTicks: 60, slowPercent: 40 },
+  r: { radiusMetres: 6, powerScale: 3, stunTicks: 15, slowTicks: 60, slowPercent: 40 },
 } as const;

@@ -36,17 +36,23 @@ export const drizz = defineHero('drizz', {
   create: () => darkHand,
   skills: [
     projectile(grasp, { powerScale: 2, forcedMotion: { kind: CombatEffectKind.Pull } }),
-    sweep({
-      powerScale: 3,
-      forcedMotion: { kind: CombatEffectKind.KnockUp, ticks: standardJumpTicks(authoredCombatHz) },
-    }),
+    sweep(
+      {
+        powerScale: 3,
+        forcedMotion: {
+          kind: CombatEffectKind.KnockUp,
+          ticks: standardJumpTicks(authoredCombatHz),
+        },
+      },
+      { kind: 'circle', radius: 2 },
+    ),
     {
       kind: 'pulse',
       requiresJump: true,
       attack: {
         kind: 'area',
         on: 'cast',
-        area: { kind: 'circle', radius: 6 },
+        area: { kind: 'circle', radius: 3 },
         hit: { powerScale: 3, control: [slow(30, 8)] },
       },
       apply(combat, cast) {

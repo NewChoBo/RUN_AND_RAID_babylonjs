@@ -67,8 +67,8 @@ test('Flare Q draws one fire burst on contact within the actual splash rim and n
     assert.equal(flames().length, hit ? 5 : 0);
     if (!hit) continue;
     const [contact] = match.areaImpacts;
-    assert.equal(contact.radius, 3);
-    assert.equal(scene.getMeshByName('combat area rim').scaling.x, 3);
+    assert.equal(contact.radius, 1.5);
+    assert.equal(scene.getMeshByName('combat area rim').scaling.x, 1.5);
     assert.ok(
       flames().every(
         (mesh) =>
@@ -146,8 +146,8 @@ test('Freesia E leaves a road-anchored double and hits only on its two-second ex
   const expire = rate * 2;
   while (match.tick < expire) {
     const arrival = raidGroundPointAfter(origin, match.tick + 1, rate);
-    Object.assign(inside, { x: origin.x + 2.9, z: arrival.z });
-    Object.assign(outside, { x: origin.x + 3.1, z: arrival.z });
+    Object.assign(inside, { x: origin.x + 1.4, z: arrival.z });
+    Object.assign(outside, { x: origin.x + 1.6, z: arrival.z });
     if (match.tick === expire - 1) {
       const team = sampleCombatDecoy(caster, 0, match.tick, match.tick + 0.5, raidGroundPointAfter);
       const rival = sampleCombatDecoy(
@@ -179,7 +179,7 @@ test('Freesia E leaves a road-anchored double and hits only on its two-second ex
   draw(match, 0);
   const rim = scene.getMeshByName('combat area rim');
   assert.ok(rim.isEnabled());
-  assert.equal(rim.scaling.x, 3);
+  assert.equal(rim.scaling.x, 1.5);
   assert.equal(rim.material.emissiveColor.toHexString(), '#FFC5BD');
 });
 
@@ -229,8 +229,8 @@ test('Abyss R pulls outer runners without damage until they enter the visible co
   const [caster, ally, core, outer] = match.runners;
   for (const runner of match.runners) runner.basic = 999;
   const outerX = outer.runLimitX;
-  const point = { x: outerX - 8.9, z: -2 };
-  const allyX = point.x - 5;
+  const point = { x: outerX - 4.4, z: -2 };
+  const allyX = point.x - 3;
   Object.assign(caster, { x: point.x, z: -8, rage: 100 });
   Object.assign(ally, { x: allyX, z: point.z });
   Object.assign(core, { x: point.x + 0.5, z: point.z });
@@ -244,7 +244,7 @@ test('Abyss R pulls outer runners without damage until they enter the visible co
   const contact = scene.getMeshByName('vortex contact rim');
   const orb = scene.getMeshByName('vortex contact orb');
   assert.ok(rim.isEnabled() && contact.isEnabled() && orb.isEnabled());
-  assert.equal(rim.scaling.x, 10);
+  assert.equal(rim.scaling.x, 5);
   assert.equal(contact.scaling.x, 3);
 
   const advance = (tick) => {
@@ -263,10 +263,10 @@ test('Abyss R pulls outer runners without damage until they enter the visible co
   assert.equal(hits.length, 0);
   caster.stunned = 60;
   advance(30);
+  // The pull has drawn the outer runner into the contact circle by the first pulse.
   assert.ok(hits.some((hit) => hit.target === core.slot && hit.tick === 30));
-  assert.ok(!hits.some((hit) => hit.target === outer.slot));
+  assert.ok(hits.some((hit) => hit.target === outer.slot && hit.tick === 30));
   advance(60);
-  assert.ok(hits.some((hit) => hit.target === outer.slot && hit.tick === 60));
   draw(match, 0);
   assert.equal(contact.position.z, raidGroundPointAfter(cue.to, 60).z);
   advance(121);
@@ -284,12 +284,12 @@ test('Freesia Q applies three target-bound pulses to the allies and opponents it
   const [freesia, ally, victim, late] = match.runners;
   for (const r of match.runners) Object.assign(r, { z: -18, basic: 9999 });
   freesia.x = 0;
-  ally.x = -5.9;
+  ally.x = -2.9;
   ally.hp -= 40;
-  victim.x = 5.9;
-  late.x = -6.1;
+  victim.x = 2.9;
+  late.x = -3.1;
   assert.equal(match.skillRange(0, 0).range, 15);
-  assert.equal(match.skillRange(0, 0).radius, 6);
+  assert.equal(match.skillRange(0, 0).radius, 3);
   assert.ok(match.cast(0, 0, { x: freesia.x, z: freesia.z }));
   assert.equal(match.healthChanges.length, 0);
   assert.ok(pawnConditions(match, victim).poison);
@@ -344,22 +344,22 @@ test('Freesia R arms twice per rage bar and stacks independently timed contact d
   assert.ok(match.cast(0, 3, second));
   assert.equal(runner.heroView.ultimateRecasts, 0);
   assert.equal(match.cast(0, 3, second), false);
-  Object.assign(victim, { x: first.x - 5.01, z: first.z });
+  Object.assign(victim, { x: first.x - 2.51, z: first.z });
   step();
   assert.equal(match.healthChanges.length, 0);
   draw(match, 0);
   assert.deepEqual(
     activeMeshes('armed trap').map((m) => [m.position.x, m.position.z, m.scaling.x]),
     [
-      [-7, 2, 10],
-      [7, 2, 10],
+      [-7, 2, 5],
+      [7, 2, 5],
     ],
   );
   assert.equal(activeMeshes('combat area rim').length, 0);
   draw(match, 0, [], 1);
   assert.equal(activeMeshes('armed trap').length, 0);
 
-  Object.assign(victim, { x: first.x - 4.99, z: first.z });
+  Object.assign(victim, { x: first.x - 2.49, z: first.z });
   step();
   const firstTick = match.tick;
   const firstHit = match.healthChanges.find((hit) => hit.skill === 3 && hit.target === 1);
@@ -370,7 +370,7 @@ test('Freesia R arms twice per rage bar and stacks independently timed contact d
   assert.equal(activeMeshes('armed trap')[0].position.x, second.x);
   const [rim] = activeMeshes('combat area rim');
   assert.equal(rim.position.x, first.x);
-  assert.equal(rim.scaling.x, 5);
+  assert.equal(rim.scaling.x, 2.5);
   assert.equal(rim.material.emissiveColor.toHexString(), '#BCEBD8');
 
   for (let i = 0; i < 5; i++) step();
@@ -448,7 +448,7 @@ test('Abyss W uses a subdued field rim without moving the damage boundary', (t) 
   const rim = scene.getMeshByName('raid impact rim');
   const ground = scene.getMeshByName('raid field light');
   assert.ok(rim.isEnabled() && ground.isEnabled());
-  assert.equal(rim.scaling.x, 6);
+  assert.equal(rim.scaling.x, 3);
   assert.equal(rim.visibility, 0.29);
   assert.equal(ground.material.emissiveColor.toHexString(), '#58417A');
   assert.ok(ground.scaling.x <= 2 * rim.scaling.x);
@@ -666,7 +666,7 @@ test('Alice basic carries its warm glint in flight and hides it on contact', (t)
   assert.equal(glint.isEnabled(), false);
 });
 
-test('Alice Q places a gold-white burst on its existing 6-metre knockback footprint', (t) => {
+test('Alice Q places a gold-white burst on its 3-metre knockback footprint', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
@@ -675,15 +675,15 @@ test('Alice Q places a gold-white burst on its existing 6-metre knockback footpr
   for (const r of match.runners) Object.assign(r, { basic: 999, z: -20 });
   caster.x = 0;
   ally.x = -2;
-  inner.x = 5.9;
-  outer.x = -6.1;
+  inner.x = 2.9;
+  outer.x = -3.1;
   assert.ok(match.cast(0, 0));
   const draw = createRaidEffects(scene);
   draw(match, 0);
   const ground = scene.getMeshByName('raid field light');
   assert.ok(ground.isEnabled());
   assert.equal(ground.material.emissiveColor.toHexString(), '#FFF0C4');
-  assert.equal(scene.getMeshByName('raid impact rim').scaling.x, 6);
+  assert.equal(scene.getMeshByName('raid impact rim').scaling.x, 3);
   match.step();
   assert.ok(
     match.healthChanges.some(
@@ -851,7 +851,7 @@ test('Flare W expands a fire rim and dome within the single damage footprint', (
   caster.x = 0;
   ally.x = -2;
   const { radius } = match.skillRange(0, 1);
-  assert.equal(radius, 6);
+  assert.equal(radius, 3);
   inner.x = radius - 0.1;
   outer.x = -(radius + 0.1);
   assert.ok(match.cast(0, 1));
@@ -926,20 +926,20 @@ test('Froze R spreads a pale ground light up to its recorded radius', (t) => {
   for (const runner of match.runners) Object.assign(runner, { x: 0, basic: 999 });
   const [froze, , inside, outside] = match.runners;
   Object.assign(froze, { z: -24, rage: 100 });
-  inside.z = -12.1;
-  outside.z = -11.9;
+  inside.z = -18.1;
+  outside.z = -17.9;
   assert.ok(match.cast(0, 3));
   match.step();
   draw(match, 0);
   const light = scene.getMeshByName('raid field light');
   assert.ok(light?.isEnabled());
   assert.equal(light.material.emissiveColor.toHexString(), '#A9EBFF');
-  assert.ok(light.scaling.x > 18 && light.scaling.x < 24);
-  assert.equal(scene.getMeshByName('raid impact rim').scaling.x, 12);
+  assert.ok(light.scaling.x > 9 && light.scaling.x < 12);
+  assert.equal(scene.getMeshByName('raid impact rim').scaling.x, 6);
   assert.ok(inside.stunned && !outside.stunned);
   for (let i = 0; i < 5; i++) match.step();
   draw(match, 0);
-  assert.equal(light.scaling.x, 24);
+  assert.equal(light.scaling.x, 12);
   assert.ok(scene.meshes.some((m) => m.name === 'ground pulse particle' && m.isEnabled()));
 });
 
@@ -961,7 +961,7 @@ test('Theresa R distinguishes the cast column from its later healing and damage 
   const column = scene.getMeshByName('ground pulse column');
   assert.ok(column?.isEnabled() && column.scaling.y > 2 * column.scaling.x);
   assert.equal(column.position.z, cue.from.z);
-  assert.equal(scene.getMeshByName('raid impact rim').scaling.x, 6);
+  assert.equal(scene.getMeshByName('raid impact rim').scaling.x, 3);
   assert.ok(!match.healthChanges.some((hit) => hit.from === theresa.slot));
   draw(match, 0, [], 0, true);
   assert.ok(!column.isEnabled());
@@ -1026,7 +1026,7 @@ test('Drizz E expands a violet landing shockwave within its damage and slow boun
   const [caster, near, outside] = match.runners;
   for (const actor of match.runners) actor.basic = 999;
   const { radius } = match.skillRange(0, 2);
-  assert.equal(radius, 6);
+  assert.equal(radius, 3);
   Object.assign(near, { x: caster.x + radius - 0.1, z: caster.z });
   Object.assign(outside, { x: caster.x - radius - 0.1, z: caster.z });
   assert.equal(match.cast(0, 2), false);
@@ -1115,8 +1115,8 @@ test('Flare Q draws the splash at the actual projectile contact and keeps its ra
   const draw = createCombatEffects(scene);
   const { match } = new HeroPractice('flare');
   for (const actor of match.runners) actor.basic = 999;
-  Object.assign(match.runners[2], { x: 2.75, z: 2.25 });
-  Object.assign(match.runners[3], { x: -3.25, z: 2.25 });
+  Object.assign(match.runners[2], { x: 1.25, z: 2.25 });
+  Object.assign(match.runners[3], { x: -1.75, z: 2.25 });
   const { radius } = match.skillRange(0, 0);
   assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
   draw(match, 0);
@@ -1339,8 +1339,8 @@ test('Arrow Rain first damages on landing and pulses four times in the same foot
   const { match } = new HeroPractice('longshot');
   const center = { x: 0, z: 4 };
   const [, inside, outside] = match.runners;
-  Object.assign(inside, { x: 5.9, z: center.z });
-  Object.assign(outside, { x: 6.1, z: center.z });
+  Object.assign(inside, { x: 2.9, z: center.z });
+  Object.assign(outside, { x: 3.1, z: center.z });
   assert.ok(match.cast(0, 1, center));
   const ticks = [];
   for (let i = 0; i <= 2 * inside.tickRate + 1; i++) {
@@ -1576,7 +1576,7 @@ test('Fire Pillar warns at its full radius, then hits the current occupants once
   const point = { x: 0, z: 0 };
   Object.assign(enters, { x: 0, z: -11 });
   Object.assign(leaves, { x: 1, z: -3 });
-  assert.deepEqual(match.skillRange(0, 3), { range: 15, radius: 10 });
+  assert.deepEqual(match.skillRange(0, 3), { range: 15, radius: 5 });
   assert.ok(match.cast(0, 3, point));
   const action = match.actions.at(-1);
   assert.equal(action.fieldImpactTick - action.tick, 18);
@@ -1587,7 +1587,7 @@ test('Fire Pillar warns at its full radius, then hits the current occupants once
   const ribbons = scene.meshes.filter((mesh) => mesh.name === 'fire pillar ribbon');
   const debris = scene.meshes.filter((mesh) => mesh.name === 'fire pillar debris');
   assert.ok(ring.isEnabled());
-  assert.equal(ring.scaling.x, 10);
+  assert.equal(ring.scaling.x, 5);
   assert.ok(flames.every((mesh) => !mesh.isEnabled()));
   assert.ok(ribbons.length > 0 && ribbons.every((mesh) => !mesh.isEnabled()));
   assert.ok(debris.length > 0 && debris.every((mesh) => !mesh.isEnabled()));
@@ -1596,8 +1596,8 @@ test('Fire Pillar warns at its full radius, then hits the current occupants once
   while (match.tick < action.fieldImpactTick - 1) match.step();
   assert.deepEqual(hits(), []);
   const impactZ = point.z - raidRoadTravel(action.fieldImpactTick - action.tick);
-  Object.assign(enters, { x: 0, z: impactZ - 9.5 });
-  Object.assign(leaves, { x: 0, z: impactZ + 10.5 });
+  Object.assign(enters, { x: 0, z: impactZ - 4.5 });
+  Object.assign(leaves, { x: 0, z: impactZ + 5.5 });
   caster.stunned = 3;
   match.step();
   draw(match, 0);
@@ -1837,7 +1837,7 @@ test('Vallet E emits a ground burst only at actual arrival and leaves it on that
   const [runner, , target] = match.runners;
   for (const pawn of match.runners) pawn.basic = 99;
   Object.assign(runner, { x: 0, z: 5 });
-  Object.assign(target, { x: 0, z: 8.4, stunned: 29 });
+  Object.assign(target, { x: 0, z: 7, stunned: 29 });
   assert.ok(match.cast(0, 2));
   draw(match, 0.5);
   assert.ok(!rim());

@@ -23,7 +23,7 @@ export const scatterHit = { powerScale: 2.5 } as const;
 export const ultimateHit = { powerScale: 7, piercesShield: true } as const;
 export const arrowRain = {
   range: 13,
-  radius: 6,
+  radius: 3,
   pulses: 4,
   intervalTicks: 15,
   powerScale: 2,
@@ -34,7 +34,7 @@ export const arrowRain = {
 export const rollingShot = {
   travelTicks: 45,
   apexMetres: 2 * combatJumpApexMetres,
-  radius: 3,
+  radius: 1.5,
   volleyFrames: [7, 13, 19, 25, 31],
   arrowFlightTicks: 3,
   plantedArrowTicks: 10,

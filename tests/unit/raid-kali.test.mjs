@@ -14,12 +14,12 @@ function arena() {
 function advance(m, n) {
   for (let i = 0; i < n; i++) m.step();
 }
-test('Shadow Strike hits inside three metres, halves boss damage and awards one point per cast', () => {
+test('Shadow Strike hits inside 1.5 metres, halves boss damage and awards one point per cast', () => {
   const m = arena(),
     [r, , enemy, far] = m.runners;
   Object.assign(r, { x: 0, z: 8 });
-  Object.assign(enemy, { x: 3, z: 8 });
-  Object.assign(far, { x: 3.01, z: 8 });
+  Object.assign(enemy, { x: 1.5, z: 8 });
+  Object.assign(far, { x: 1.51, z: 8 });
   assert.equal(m.previewSkill(0, 0, null).count, 2);
   assert.ok(m.cast(0, 0));
   assert.equal(r.cooldowns[0], 120);

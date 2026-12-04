@@ -9,7 +9,8 @@ function prepare() {
   const match = new RaidMatch(['magnus', 'magnus', 'froze', 'alice']);
   for (const r of match.runners)
     Object.assign(r, { x: 0, z: 0, basic: 10000, brake: 0.4, appliedBrake: 0.4 });
-  match.runners[2].z = 2;
+  // Magnus's shove reaches 1.5 m.
+  match.runners[2].z = 1.5;
   match.runners[1].z = 3;
   return match;
 }
@@ -44,14 +45,14 @@ test('shielded pushes keep the body continuous on a second hit and settle at the
   const contact = m.healthChanges.find((hit) => hit.target === target.slot);
   assert.equal(contact?.amount, 0);
   assert.ok(contact.absorbed > 0);
-  assert.equal(target.z, 4.5);
+  assert.equal(target.z, 4);
   assert.equal(target.displacement.from, 0);
-  assert.equal(raidVisualRunnerPosition(target, 0, false).z, 2);
+  assert.equal(raidVisualRunnerPosition(target, 0, false).z, 1.5);
   const next = raidVisualRunnerPosition(target, 1, false).z;
-  assert.ok(next > 2 && next < target.z);
+  assert.ok(next > 1.5 && next < target.z);
   assert.ok(m.cast(1, 0));
   m.step();
-  assert.equal(target.z, 7);
+  assert.equal(target.z, 6.5);
   assert.equal(target.displacement.from, 1);
   assert.equal(raidVisualRunnerPosition(target, 0, false).z, next);
   let previous = next;
@@ -75,7 +76,7 @@ test('a blink goes directly to its target even during a push, and a lethal push 
     m.step();
     if (lethal) {
       assert.ok(target.respawn);
-      assert.equal(raidCorpsePose(target).z, 2);
+      assert.equal(raidCorpsePose(target).z, 1.5);
       assert.ok(raidCorpsePose(target, 0.5).z < target.z);
     } else {
       assert.ok(m.cast(target.slot, 1, 0));

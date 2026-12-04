@@ -7,7 +7,7 @@ import { slow, silence } from '../../combat/crowd-control.ts';
 import { planarDistance as distance } from '../../../shared/math.ts';
 import { authoredCombatHz } from '../../session/tick-time.ts';
 
-const depthsArea = { kind: 'circle', radius: 4 } as const;
+const depthsArea = { kind: 'circle', radius: 2 } as const;
 const voidContactRadius = 3;
 const voidAttraction = {
   intervalSeconds: 0.2,
@@ -76,7 +76,7 @@ function defineAbyss(
     create: () => new Abyss(power.depths),
     skills: [
       shot({ powerScale: power.orb, control: [silence(authoredCombatHz)] }, [0], false, 11),
-      vortex(15, 6, 1, {
+      vortex(15, 3, 1, {
         kind: 'damageEnemies',
         hit: { powerScale: 3, control: [slow(2 * authoredCombatHz, 20)] },
         pullToCenter: true,
@@ -91,7 +91,7 @@ function defineAbyss(
       },
       vortex(
         12,
-        10,
+        5,
         4,
         {
           kind: 'damageEnemies',

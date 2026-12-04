@@ -144,6 +144,8 @@ test('only a successful guard shows a hip-height sword orbit that follows Froze 
   assert.ok(match.cast(0, 2));
   draw(match);
   assert.equal(blades().length, 0);
+  // Flame Burst reaches 3 m, so Flare stands next to the guard she breaks against.
+  Object.assign(match.runners[2], { x: froze.x + 2, z: froze.z });
   assert.ok(match.cast(2, 1));
   match.step();
   froze.heroView.iceCrystals = 0;

@@ -67,7 +67,7 @@ export const kali = defineHero('kali', {
   stats,
   create: () => new Kali(),
   skills: [
-    { ...sweep({ powerScale: 4 }), fx: 'weaponSweep' },
+    { ...sweep({ powerScale: 4 }, { kind: 'circle', radius: 1.5 }), fx: 'weaponSweep' },
     {
       kind: 'pulse',
       attack: { kind: 'none' },

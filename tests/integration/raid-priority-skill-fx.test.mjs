@@ -106,7 +106,7 @@ test('Hammer W lands its white-gold rim on the actual landing point and damage t
   assert.ok(start.flash);
   assert.equal(start.streaks.length, hammerFx.skills.w.groundPulse.rimStreaks.count);
   const later = groundPulseLight({ ...frame, age: 6 }, false, 30);
-  assert.equal(later.rings[0].radius, 5);
+  assert.equal(later.rings[0].radius, 2.5);
   // Upright lights shorten before the thin rim goes out.
   assert.ok(Math.max(...later.streaks.map((s) => s.height)) < 1.6 * 0.5);
   assert.ok(later.rings[1].opacity > 0.6);
@@ -189,7 +189,7 @@ test('Rolling Shot splashes each arrow on its damage tick and leaves the beam be
   assert.equal(at(flight, true).blades.length, 0);
 });
 
-test('Rolling Shot checks both sides of the first arrow’s 3 m splash from its landing point', () => {
+test('Rolling Shot checks both sides of the first arrow’s 1.5 m splash from its landing point', () => {
   const { match, enemy, spare } = lineup('longshot');
   assert.ok(match.cast(0, 2));
   while (!match.runners[0].heroView.airArrows?.length && match.tick < 30) match.step();
@@ -198,13 +198,13 @@ test('Rolling Shot checks both sides of the first arrow’s 3 m splash from its 
   const center = raidGroundPointAfter(shot, rollingShot.arrowFlightTicks, 30);
   const damageTick = shot.tick + rollingShot.arrowFlightTicks;
   while (match.tick < damageTick - 1) match.step();
-  Object.assign(enemy, { x: center.x + 2.95, z: center.z, stunned: 60 });
-  Object.assign(spare, { x: center.x - 3.05, z: center.z, stunned: 60 });
+  Object.assign(enemy, { x: center.x + 1.45, z: center.z, stunned: 60 });
+  Object.assign(spare, { x: center.x - 1.55, z: center.z, stunned: 60 });
   match.step();
   const impact = match.areaImpacts.at(-1);
   assert.deepEqual({ x: impact.x, z: impact.z }, center);
   assert.equal(impact.tick, damageTick);
-  assert.equal(sampleAreaImpactRim('longshot', impact, 0).radius, 3);
+  assert.equal(sampleAreaImpactRim('longshot', impact, 0).radius, 1.5);
   assert.deepEqual(
     match.healthChanges
       .filter((hit) => hit.tick === damageTick && hit.skill === 2)
@@ -215,7 +215,7 @@ test('Rolling Shot checks both sides of the first arrow’s 3 m splash from its 
 
 test('Flare W blast hits once and its outer fire rim reaches the damage boundary', () => {
   const { match, caster, enemy } = lineup('flare');
-  Object.assign(enemy, { x: caster.x + 5.9, z: caster.z });
+  Object.assign(enemy, { x: caster.x + 2.9, z: caster.z });
   assert.ok(match.cast(0, 1));
   const cue = match.actions.at(-1);
   const hits = () => match.healthChanges.filter((h) => h.target === enemy.slot && h.skill === 1);
@@ -225,9 +225,9 @@ test('Flare W blast hits once and its outer fire rim reaches the damage boundary
   const frame = frameAt(match, cue);
   const style = flareFx.skills.w.groundPulse;
   const full = groundPulseLight({ ...frame, age: style.expandTicks }, false, 30);
-  assert.equal(full.diameter, 12);
-  assert.equal(Math.max(...full.rings.map((ring) => ring.radius)), 6);
-  assert.ok(Math.abs(full.dome.radius - 6 * style.dome.radiusScale) < 1e-9);
+  assert.equal(full.diameter, 6);
+  assert.equal(Math.max(...full.rings.map((ring) => ring.radius)), 3);
+  assert.ok(Math.abs(full.dome.radius - 3 * style.dome.radiusScale) < 1e-9);
   assert.equal(
     groundPulseLight({ ...frame, age: style.dome.lifeTicks }, false, 30).dome,
     undefined,
@@ -238,10 +238,10 @@ test('Flare W blast hits once and its outer fire rim reaches the damage boundary
   assert.equal(hits().length, 1);
 });
 
-test('Flare W damages the inner target but misses an opponent outside the 6 m fire rim', () => {
+test('Flare W damages the inner target but misses an opponent outside the 3 m fire rim', () => {
   const { match, caster, enemy, spare } = lineup('flare');
-  Object.assign(enemy, { x: caster.x + 5.95, z: caster.z, stunned: 60 });
-  Object.assign(spare, { x: caster.x - 6.05, z: caster.z, stunned: 60 });
+  Object.assign(enemy, { x: caster.x + 2.95, z: caster.z, stunned: 60 });
+  Object.assign(spare, { x: caster.x - 3.05, z: caster.z, stunned: 60 });
   assert.ok(match.cast(0, 1));
   match.step();
   assert.deepEqual(

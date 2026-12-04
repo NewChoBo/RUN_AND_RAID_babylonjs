@@ -72,7 +72,7 @@ test('FX area samples distinguish projectile splash, caster burst and direct-onl
     fireball.map(({ probeDamage }) => probeDamage > 0),
     [true, true, false, false],
   );
-  assert.ok(fireball[1].impactDistance < 3 && fireball[2].impactDistance > 3);
+  assert.ok(fireball[1].impactDistance < 1.5 && fireball[2].impactDistance > 1.5);
   assert.deepEqual(
     burst.map(({ probeDamage }) => probeDamage > 0),
     [true, true, false],

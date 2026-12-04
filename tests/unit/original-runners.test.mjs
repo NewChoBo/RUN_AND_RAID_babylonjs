@@ -35,8 +35,10 @@ test('Ignite follows its target for four one-second ticks and another skill adds
     const initial = target.hp;
     assert.ok(m.cast(0, 2, 2));
     assert.equal(m.runners[0].cooldowns[2], 12 * RAID_HZ);
+    // Flame Burst reaches 3 m, so the target stands inside it for the cast.
+    target.z = 2;
     if (extended) assert.ok(m.cast(0, 1));
-    target.x = 6;
+    Object.assign(target, { x: 6, z: 4 });
     advance(m, 29);
     const burn = raidChampionDamage(target.hero, 'magic', 10);
     const before = initial - (extended ? raidChampionDamage(target.hero, 'magic', 30) : 0);
@@ -55,7 +57,7 @@ test('Ignite follows its target for four one-second ticks and another skill adds
 test('Fireball explodes on collision and Flame Burst protects against control for fifteen ticks', () => {
   const m = arena('flare', 'alice');
   const [caster, , primary, nearby] = m.runners;
-  nearby.x = 1.5;
+  nearby.x = 1.2;
   nearby.z = primary.z;
   const hp = [primary.hp, nearby.hp];
   assert.ok(m.cast(0, 0, { dx: 0, dz: 1 }));
@@ -173,10 +175,13 @@ test('Alice can heal or ward herself and her partner, silence or slow enemies, a
   assert.ok(m.cast(0, 2, 2));
   m.step();
   assert.ok(enemy.silenced && enemy.slowed);
+  // Holy Light reaches 3 m.
+  enemy.z = 2.9;
   assert.ok(m.cast(0, 0));
   m.step();
-  assert.ok(enemy.z > 6);
+  assert.ok(enemy.z > 5);
   const n = arena('alice');
+  n.runners[2].z = 2.9;
   n.runners[2].jumping = 12;
   assert.ok(n.cast(0, 0));
   n.step();
@@ -348,14 +353,14 @@ test('Jade casts from the orb carrier, chains through an ally and reduces repeat
   for (const r of match.runners) Object.assign(r, { basic: 300, brake: 0.4, appliedBrake: 0.4 });
   Object.assign(jade, { x: 0, z: -12 });
   Object.assign(carrier, { x: 0, z: 0 });
-  Object.assign(rival, { x: 0, z: 5 });
+  Object.assign(rival, { x: 0, z: 2.5 });
   Object.assign(other, { x: 0, z: -14 });
   assert.ok(match.cast(0, 0, 1));
   assert.equal(carrier.barrier.until, 75);
   assert.equal(carrier.barrier.amount, 43);
   const aim = match.previewSkill(0, 1, null);
   assert.equal(aim.origin, carrier);
-  assert.equal(aim.radius, 6);
+  assert.equal(aim.radius, 3);
   assert.ok(match.cast(0, 1));
   match.step();
   assert.deepEqual(rival.slows[0], { ticks: 30, percent: 20, delay: 0 });
