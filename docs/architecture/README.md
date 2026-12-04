@@ -25,16 +25,16 @@ src/ui            공용 UI 컴포넌트
 
 ## 모드
 
-| 모드                                                | 설계와 상태                                                                       |
-| --------------------------------------------------- | --------------------------------------------------------------------------------- |
-| [런앤레이드 마차전](modes/wagon-chase.md)           | 현재 플레이 가능. 공통화의 호환 기준                                              |
-| [쿼터뷰 액션 RPG](modes/quarter-view-rpg/README.md) | 첫 신규 구현 후보. [RPG 후속 설계 목록](modes/quarter-view-rpg/DESIGN-BACKLOG.md) |
-| [웨이브 디펜스](modes/wave-defense.md)              | 설계 초안. 전방 웨이브와 처치 성장                                                |
-| [뱀서류 생존전](modes/survivors.md)                 | 전 영웅 쿼터뷰 연습, 자동 평타와 수동 스킬 구현. 적 스폰과 성장은 후속 단계       |
-| [거점 점령전](modes/point-control.md)               | 설계 초안. TPS 전투와 점령 상태                                                   |
-| [3인칭 AOS](modes/third-person-moba.md)             | 설계 초안. TPS 수비선 돌파                                                        |
-| [좀비 협동전](modes/zombie-coop.md)                 | 설계 초안. 웨이브와 팀 소생                                                       |
-| [협동 작전](modes/coop-operations.md)               | 설계 초안. 여러 목표가 이어지는 PvE                                               |
-| [스토리 모드](modes/story.md)                       | 레벨 화면 구현. 임무 실행과 진행 저장은 설계 초안                                 |
+| 모드                                                | 설계와 상태                                                                                |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [런앤레이드 마차전](modes/wagon-chase.md)           | 현재 플레이 가능. 공통화의 호환 기준                                                       |
+| [쿼터뷰 액션 RPG](modes/quarter-view-rpg/README.md) | 첫 신규 구현 후보. [RPG 후속 설계 목록](modes/quarter-view-rpg/DESIGN-BACKLOG.md)          |
+| [웨이브 디펜스](modes/wave-defense.md)              | 설계 초안. 전방 웨이브와 처치 성장                                                         |
+| [뱀서류 생존전](modes/survivors.md)                 | 전 영웅 쿼터뷰 연습, 자동 평타와 수동 스킬 구현. 웨이브·경험치·레벨업 선택은 규칙 설계까지 |
+| [거점 점령전](modes/point-control.md)               | 설계 초안. TPS 전투와 점령 상태                                                            |
+| [3인칭 AOS](modes/third-person-moba.md)             | 설계 초안. TPS 수비선 돌파                                                                 |
+| [좀비 협동전](modes/zombie-coop.md)                 | 설계 초안. 웨이브와 팀 소생                                                                |
+| [협동 작전](modes/coop-operations.md)               | 설계 초안. 여러 목표가 이어지는 PvE                                                        |
+| [스토리 모드](modes/story.md)                       | 레벨 화면 구현. 임무 실행과 진행 저장은 설계 초안                                          |
 
 신규 모드의 첫 검증은 쿼터뷰 RPG에서 수동·자동 발동을 비교하는 것이다. [구현 순서](SHARED.md#모드-조합과-구현-순서)
