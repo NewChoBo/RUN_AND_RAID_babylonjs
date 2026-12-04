@@ -2,7 +2,7 @@ import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatantView } from '#game/combat/combat-state.ts';
 import { secondsToTicks } from '#game/session/tick-time.ts';
 import { slime, slimeAttack } from '#game/survivors/slime.ts';
-import type { MotionClips } from './combat-motion.ts';
+import type { MotionClips } from '../actors/combat-motion.ts';
 
 // GreenBlob reaches maximum forward extension on frame seven of Bite_Front.
 const biteContactSeconds = 7 / 30;

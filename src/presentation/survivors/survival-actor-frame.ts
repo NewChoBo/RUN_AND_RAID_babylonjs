@@ -3,7 +3,7 @@ import type { CombatantView } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { MotionClips } from '../actors/combat-motion.ts';
-import { slimeMotion } from '../actors/slime-motion.ts';
+import { slimeMotion } from './slime-motion.ts';
 import { healthMeter } from '../combat/health-display.ts';
 
 export function survivalTargetHit(view: Pick<CombatView, 'tick' | 'healthChanges'>, slot: number) {
