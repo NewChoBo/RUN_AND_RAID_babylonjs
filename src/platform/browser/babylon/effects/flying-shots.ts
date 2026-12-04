@@ -39,7 +39,7 @@ import { createDrizzMist } from './heroes/drizz/drizz-mist.ts';
 import { longshotArrowPalette } from './heroes/longshot/arrow-palette.ts';
 import { createFlightLights } from './flight-lights.ts';
 import { createChargeWind } from './charge-wind.ts';
-import { raidLightMaterial } from './light-sprite.ts';
+import { lightSpriteMaterial } from './light-sprite.ts';
 import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 
 // The original skill icons show a dark sphere with a violet rim and a hot orange fireball.
@@ -127,7 +127,7 @@ export function createFlyingShots(
             z,
             release.width,
             release.opacity,
-            raidLightMaterial(
+            lightSpriteMaterial(
               scene,
               release.color,
               release.pattern,
@@ -147,11 +147,11 @@ export function createFlyingShots(
               position.z,
               flight.width,
               flight.opacity,
-              raidLightMaterial(scene, flight.color, flight.pattern, flight.roughness),
+              lightSpriteMaterial(scene, flight.color, flight.pattern, flight.roughness),
             );
           const wake = basic?.flightWake;
           if (wake && !reducedMotion) {
-            const ink = raidLightMaterial(scene, wake.color, wake.pattern, wake.roughness);
+            const ink = lightSpriteMaterial(scene, wake.color, wake.pattern, wake.roughness);
             for (const light of homingWakeLights(wake, shot.previous, position))
               basicWakes.draw(light.x, light.y, light.z, light.width, light.opacity, ink);
           }
@@ -222,7 +222,7 @@ export function createFlyingShots(
             z,
             release.width,
             release.opacity,
-            raidLightMaterial(
+            lightSpriteMaterial(
               scene,
               release.color,
               release.pattern,
@@ -257,7 +257,7 @@ export function createFlyingShots(
             z,
             halo.width,
             halo.opacity,
-            raidLightMaterial(scene, halo.color, halo.pattern, halo.roughness),
+            lightSpriteMaterial(scene, halo.color, halo.pattern, halo.roughness),
           );
       }
     }
@@ -272,7 +272,7 @@ export function createFlyingShots(
           release.origin.z,
           release.width,
           release.opacity,
-          raidLightMaterial(
+          lightSpriteMaterial(
             scene,
             release.color,
             release.pattern,
@@ -319,7 +319,7 @@ export function createFlyingShots(
         runner.z + 0.65 * Math.cos(yaw),
         charging ? 0.4 + 0.28 * progress : 1.2,
         intensity,
-        raidLightMaterial(scene, '#ffcb7c'),
+        lightSpriteMaterial(scene, '#ffcb7c'),
       );
     }
     for (let i = 0; i < active.length + ended.length; i++) {
@@ -411,7 +411,7 @@ export function createFlyingShots(
             sample.z,
             sample.width,
             sample.opacity,
-            raidLightMaterial(scene, sample.color, sample.pattern, sample.roughness),
+            lightSpriteMaterial(scene, sample.color, sample.pattern, sample.roughness),
           );
       } else if (form === 'pellet' || form === 'slug') {
         const width = form === 'slug' ? 0.38 : 0.24;

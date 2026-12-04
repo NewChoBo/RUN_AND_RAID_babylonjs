@@ -7,10 +7,10 @@ import {
 import { CombatEffectKind } from '#game/combat/effect-kind.ts';
 import type { RaidPoint } from '#game/raid/raid-view.ts';
 import { createFlightLights } from '../../effects/flight-lights.ts';
-import { raidStatusGlyphs, type RaidGlyphStroke } from '../../effects/status-effects.ts';
+import { statusGlyphs, type GlyphStroke } from '../../effects/status-effects.ts';
 
 const glyphs = {
-  ...raidStatusGlyphs,
+  ...statusGlyphs,
   [CombatEffectKind.Stun]: [
     Array.from({ length: 11 }, (_, i) => {
       const angle = (i * Math.PI) / 5;
@@ -120,7 +120,7 @@ const glyphs = {
       [0, 0.2],
     ],
   ],
-} satisfies Record<TrainingEffect, RaidGlyphStroke[]>;
+} satisfies Record<TrainingEffect, GlyphStroke[]>;
 
 function makeIconMaterial(scene: Scene, effect: TrainingEffect, tint: string) {
   const name = 'training mist icon ' + effect;

@@ -1,7 +1,7 @@
 import { Color3, Mesh, StandardMaterial, VertexData, type Scene } from '@babylonjs/core';
 import type { sampleChargeWind } from '#presentation/combat/charge-wind.ts';
 import { createFlightLights } from './flight-lights.ts';
-import { raidLightMaterial } from './light-sprite.ts';
+import { lightSpriteMaterial } from './light-sprite.ts';
 
 function createArc(scene: Scene) {
   const mesh = new Mesh('charge wind arc', scene);
@@ -53,7 +53,7 @@ export function createChargeWind(scene: Scene) {
           glow.z,
           glow.width,
           glow.opacity,
-          raidLightMaterial(scene, glow.color, 'glint'),
+          lightSpriteMaterial(scene, glow.color, 'glint'),
         );
       const wind = frame.wind;
       if (!wind) return;

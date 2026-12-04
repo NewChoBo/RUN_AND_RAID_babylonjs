@@ -9,7 +9,7 @@ import { airArrowPath, sampleAirVolleyArrow } from '#presentation/combat/air-vol
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { createDescendingArrows } from '../../descending-arrows.ts';
 import { createFlightLights } from '../../flight-lights.ts';
-import { raidLightMaterial } from '../../light-sprite.ts';
+import { lightSpriteMaterial } from '../../light-sprite.ts';
 import { longshotArrowPalette } from './arrow-palette.ts';
 
 const volley = longshotFx.skills.e.airVolley;
@@ -30,9 +30,9 @@ export function createAirArrows(
   const arrows = createDescendingArrows(scene, skill, wake);
   const beams = createFlightLights(scene, 'rolling shot beam');
   const splashes = createFlightLights(scene, 'rolling shot splash');
-  const beamInk = raidLightMaterial(scene, volley.beam.color, volley.beam.pattern);
-  const splayInk = raidLightMaterial(scene, volley.splay.color, volley.splay.pattern);
-  const glowInk = raidLightMaterial(scene, volley.glow.color, volley.glow.pattern);
+  const beamInk = lightSpriteMaterial(scene, volley.beam.color, volley.beam.pattern);
+  const splayInk = lightSpriteMaterial(scene, volley.splay.color, volley.splay.pattern);
+  const glowInk = lightSpriteMaterial(scene, volley.glow.color, volley.glow.pattern);
   const launch = new WeakMap<AirArrow, Vec3>();
   return (
     view: CombatView,

@@ -9,7 +9,7 @@ import {
   Vector3,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
-import { createRaidHammerThrow } from '../../src/platform/browser/babylon/effects/heroes/hammer/hammer-throw.ts';
+import { createHammerThrow } from '../../src/platform/browser/babylon/effects/heroes/hammer/hammer-throw.ts';
 import { ModelMotion } from '../../src/platform/browser/babylon/actors/model-motion.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { createCombatEffects } from '../../src/platform/browser/babylon/effects/combat-effects.ts';
@@ -36,7 +36,7 @@ test('each Hammer skin launches its equipped weapon and restores it after contac
     const prop = model.transformNodes.find((node) => node.name === 'wp_bn');
     const original = [...body.getIndices()];
     const unrelated = body.clone('unused loaded actor mesh');
-    const draw = createRaidHammerThrow(scene, (slot) => (slot === 0 ? rig : undefined));
+    const draw = createHammerThrow(scene, (slot) => (slot === 0 ? rig : undefined));
     const launchTick = 17;
     const shot = {
       hero: 'hammer',

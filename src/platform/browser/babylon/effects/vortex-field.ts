@@ -7,7 +7,7 @@ import {
 } from '@babylonjs/core';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
 import type { sampleVortexField } from '#presentation/combat/action-effects.ts';
-import { raidLightMaterial } from './light-sprite.ts';
+import { lightSpriteMaterial } from './light-sprite.ts';
 
 type VortexSample = NonNullable<ReturnType<typeof sampleVortexField>>;
 
@@ -34,7 +34,7 @@ export function createVortexField(scene: Scene, style: VortexSample['style']) {
     power: 2.4,
   });
   orb.material = orbInk;
-  mist.material = raidLightMaterial(scene, style.field, 'mist', 0.35);
+  mist.material = lightSpriteMaterial(scene, style.field, 'mist', 0.35);
   outer.material = paint('vortex attraction boundary', style.outerBoundary);
   inner.material = paint('vortex contact boundary', style.innerBoundary);
   for (const mesh of pieces) mesh.isPickable = false;

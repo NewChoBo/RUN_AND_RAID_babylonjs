@@ -16,14 +16,14 @@ import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 import { t } from '#content/locales/locale.ts';
 import type { TranslationKey } from '#content/locales/resources.ts';
-import { createRaidStatusLabels } from './status-labels.ts';
-import { createRaidStatusGround } from './status-ground.ts';
-import { raidLightMaterial } from './light-sprite.ts';
+import { createStatusLabels } from './status-labels.ts';
+import { createStatusGround } from './status-ground.ts';
+import { lightSpriteMaterial } from './light-sprite.ts';
 import { phaseAura } from '#presentation/combat/status-aura.ts';
 
 type Point = [number, number, number];
-export type RaidGlyphStroke = readonly (readonly [number, number])[];
-export const raidStatusGlyphs = {
+export type GlyphStroke = readonly (readonly [number, number])[];
+export const statusGlyphs = {
   // A crossed speech bubble, an anger mark, a closed eye and an ice crystal.
   [CombatEffectKind.Silence]: [
     [
@@ -103,7 +103,7 @@ export const raidStatusGlyphs = {
       [0.17, 0.015],
     ],
   ],
-} satisfies Partial<Record<CombatEffectKind, RaidGlyphStroke[]>>;
+} satisfies Partial<Record<CombatEffectKind, GlyphStroke[]>>;
 const colors = {
   [CombatEffectKind.Stun]: '#ffffff',
   [CombatEffectKind.Slow]: '#7fdfff',
@@ -115,7 +115,7 @@ const colors = {
 };
 type Status = keyof typeof colors;
 const statuses = Object.keys(colors) as Status[];
-const glyphs: Partial<Record<Status, RaidGlyphStroke[]>> = raidStatusGlyphs;
+const glyphs: Partial<Record<Status, GlyphStroke[]>> = statusGlyphs;
 
 const statusStyles = [
   [CombatEffectKind.Stun, '#ffc457', 'stun'],
@@ -129,13 +129,13 @@ const statusStyles = [
   [CombatEffectKind.Burn, '#ff955c', 'burning'],
   [CombatEffectKind.Slow, '#86baff', 'slowed'],
 ] as const satisfies readonly (readonly [keyof PawnConditions, string, TranslationKey<'raid'>])[];
-export const hasRaidStatusLabel = (effect: CombatEffectKind) =>
+export const hasStatusLabel = (effect: CombatEffectKind) =>
   statusStyles.some(([kind]) => kind === effect);
 
 type StatusPool = {
   cues: Partial<Record<Status, Mesh>>;
-  ground?: ReturnType<typeof createRaidStatusGround>;
-  labels?: ReturnType<typeof createRaidStatusLabels>;
+  ground?: ReturnType<typeof createStatusGround>;
+  labels?: ReturnType<typeof createStatusLabels>;
   phase?: Mesh;
 };
 
@@ -260,7 +260,7 @@ function makeStatusMesh(scene: Scene, kind: Status, silenceMaterial: Material) {
   return mesh;
 }
 
-export function createRaidStatusEffects(scene: Scene) {
+export function createStatusEffects(scene: Scene) {
   const silenceMaterial = silenceStatusMaterial(scene);
   const canDrawLabels = !!scene.getEngine().getRenderingCanvas();
   const sources: Partial<Record<Status, Mesh>> = {};
@@ -303,7 +303,12 @@ export function createRaidStatusEffects(scene: Scene) {
             scene,
           );
           pool.phase.isPickable = false;
-          pool.phase.material = raidLightMaterial(scene, aura.color, aura.pattern, aura.roughness);
+          pool.phase.material = lightSpriteMaterial(
+            scene,
+            aura.color,
+            aura.pattern,
+            aura.roughness,
+          );
         }
         pool.phase.position.set(point.x, 0.045, point.z);
         pool.phase.scaling.set(aura.diameter, 1, aura.diameter);
@@ -313,7 +318,7 @@ export function createRaidStatusEffects(scene: Scene) {
       } else pool.phase?.setEnabled(false);
       const harmful = statusStyles.filter(([kind]) => active[kind]);
       if (harmful.length) {
-        const ground = (pool.ground ??= createRaidStatusGround(scene));
+        const ground = (pool.ground ??= createStatusGround(scene));
         ground.draw(
           point,
           harmful.map(([, color]) => color),
@@ -360,7 +365,7 @@ export function createRaidStatusEffects(scene: Scene) {
         }
       }
       if (canDrawLabels && harmful.length) {
-        const labels = (pool.labels ??= createRaidStatusLabels(scene));
+        const labels = (pool.labels ??= createStatusLabels(scene));
         const clearance = active.stun ? (glyphCount ? 1.42 : 0.88) : glyphCount ? 0.62 : 0.17;
         labels.draw(
           point,

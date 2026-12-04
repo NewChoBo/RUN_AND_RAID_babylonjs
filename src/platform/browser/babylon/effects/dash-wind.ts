@@ -62,7 +62,7 @@ function createWind(scene: Scene) {
 
 export type DashShoulders = { left: TransformNode; right: TransformNode };
 
-export function createRaidDashWind(
+export function createDashWind(
   scene: Scene,
   shoulders?: (hero: HeroId) => DashShoulders | undefined,
   position: FxActorPosition = currentActorPosition,

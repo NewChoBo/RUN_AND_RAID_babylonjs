@@ -23,9 +23,9 @@ import { HERO_BODY_SCALE, HERO_RIG_SCALE } from '../actors/hero-appearance.ts';
 import { ModelMotion } from '../actors/model-motion.ts';
 import { placeSourceModel } from '../actors/source-model-size.ts';
 import { createFlightLights } from './flight-lights.ts';
-import { createEditableRaidLight } from './light-sprite.ts';
+import { createEditableLight } from './light-sprite.ts';
 import { createFlameMaterial } from './ignition.ts';
-import { createRaidHitEffects } from './hit-effects.ts';
+import { createHitEffects } from './hit-effects.ts';
 import {
   addressRendererChoice,
   createRenderRuntime,
@@ -86,9 +86,9 @@ export async function openFxLabView(canvas: HTMLCanvasElement, signal: AbortSign
   head.parent = target;
   head.position.y = 1.67;
   head.material = straw;
-  const drawImpact = createRaidHitEffects(scene, createFlameMaterial(scene));
+  const drawImpact = createHitEffects(scene, createFlameMaterial(scene));
   const lights = createFlightLights(scene, 'editable burst');
-  const ink = createEditableRaidLight(scene, () => redraw?.());
+  const ink = createEditableLight(scene, () => redraw?.());
   let redraw: (() => void) | undefined;
   let lastStyle: BurstLightStyle | undefined;
   let actor: { hero: FxLabMotion['hero']; asset: AssetContainer; motion: ModelMotion } | undefined;

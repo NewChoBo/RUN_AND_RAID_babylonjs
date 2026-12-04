@@ -4,7 +4,7 @@ import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
 import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 
-export function createRaidJadeOrb(scene: Scene) {
+export function createJadeOrb(scene: Scene) {
   const orb = MeshBuilder.CreateSphere(
     'Jade lightning orb',
     { diameter: 0.31, segments: 12 },

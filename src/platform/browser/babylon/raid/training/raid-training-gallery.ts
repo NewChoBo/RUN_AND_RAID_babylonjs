@@ -23,16 +23,16 @@ import {
   raidRoadTravel,
   raidRunnerHeight,
 } from '#game/raid/movement/runner-motion.ts';
-import { createRaidBarrier } from '../../effects/barrier.ts';
+import { createBarrier } from '../../effects/barrier.ts';
 import { createFlightLights } from '../../effects/flight-lights.ts';
 import { counterFx } from '#content/combat/hero-fx/froze.ts';
 import { createFrostBladeOrbit } from '../../effects/heroes/froze/frost-blades.ts';
-import { createRaidHealingEffects } from '../../effects/healing-effects.ts';
-import { createRaidHitEffects } from '../../effects/hit-effects.ts';
+import { createHealingEffects } from '../../effects/healing-effects.ts';
+import { createHitEffects } from '../../effects/hit-effects.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { createFlameMaterial, createIgnitionFx } from '../../effects/ignition.ts';
-import { raidLightMaterial } from '../../effects/light-sprite.ts';
-import { createRaidStatusEffects, hasRaidStatusLabel } from '../../effects/status-effects.ts';
+import { lightSpriteMaterial } from '../../effects/light-sprite.ts';
+import { createStatusEffects, hasStatusLabel } from '../../effects/status-effects.ts';
 import { createRaidTrainingDummy } from './raid-training-dummy.ts';
 import { createTrainingMistIcons } from './raid-training-mist-icons.ts';
 
@@ -78,11 +78,9 @@ function makeExhibit(scene: Scene, exhibit: Exhibit) {
   label.material = ink;
   const dummy = createRaidTrainingDummy(scene);
   const barrier =
-    exhibit.effect === CombatEffectKind.Barrier
-      ? createRaidBarrier(scene, 'training exhibit')
-      : null;
+    exhibit.effect === CombatEffectKind.Barrier ? createBarrier(scene, 'training exhibit') : null;
   const orbit = exhibit.effect === CombatEffectKind.Counter ? createFrostBladeOrbit(scene) : null;
-  return { label, dummy, barrier, orbit, hasStatusLabel: hasRaidStatusLabel(exhibit.effect) };
+  return { label, dummy, barrier, orbit, hasStatusLabel: hasStatusLabel(exhibit.effect) };
 }
 
 /** Exhibit-only actors feed the existing FX readers and never enter the match or target list. */
@@ -158,15 +156,15 @@ function samplePosition(exhibit: Exhibit, runner: RaidRunner, age: number, subti
 export function createRaidTrainingGallery(scene: Scene) {
   const displays = trainingExhibits.map((exhibit) => makeExhibit(scene, exhibit));
   const flames = createFlameMaterial(scene);
-  const status = createRaidStatusEffects(scene);
+  const status = createStatusEffects(scene);
   const ignite = createIgnitionFx(
     scene,
     flames,
     raidEffectSpace.actorPosition,
     raidEffectSpace.objectiveContact,
   );
-  const hit = createRaidHitEffects(scene, flames, raidGroundPointAfter);
-  const heal = createRaidHealingEffects(scene, raidGroundPointAfter);
+  const hit = createHitEffects(scene, flames, raidGroundPointAfter);
+  const heal = createHealingEffects(scene, raidGroundPointAfter);
   const mist = createFlightLights(scene, 'training effect mist');
   const icons = createTrainingMistIcons(scene);
   let visible = false;
@@ -182,7 +180,7 @@ export function createRaidTrainingGallery(scene: Scene) {
     if (rise === 0 || fade <= 0) return;
     const art = trainingMistArt;
     const opacity = art.opacity * rise * fade ** 2;
-    const material = raidLightMaterial(scene, exhibit.mist, 'mist');
+    const material = lightSpriteMaterial(scene, exhibit.mist, 'mist');
     for (let i = 0; i < art.layers; i++) {
       const angle =
         (still ? 0 : (age / RAID_HZ) * art.driftRadiansPerSecond) + (i * Math.PI * 2) / art.layers;

@@ -22,7 +22,7 @@ import { longshotArrowPalette } from './heroes/longshot/arrow-palette.ts';
 import { createArrowRain } from './arrow-rain.ts';
 import { createSwiftDaggerFx } from './heroes/swift/swift-dagger.ts';
 import { createIgnitionFx, createFlameMaterial } from './ignition.ts';
-import { createRaidFirePillar } from './fire-pillar.ts';
+import { createFirePillar } from './fire-pillar.ts';
 import { firePillarFrame } from '#presentation/combat/fire-pillar.ts';
 import { sampleFieldPulseWaves } from '#presentation/combat/field-pulse.ts';
 import { createFlyingShots } from './flying-shots.ts';
@@ -35,17 +35,17 @@ import {
   usesOnlyContactLight,
 } from '#presentation/combat/burst-light.ts';
 import { createDrizzGrasp } from './heroes/drizz/drizz-grasp.ts';
-import { raidLightMaterial } from './light-sprite.ts';
-import { createRaidDashWind, type DashShoulders } from './dash-wind.ts';
+import { lightSpriteMaterial } from './light-sprite.ts';
+import { createDashWind, type DashShoulders } from './dash-wind.ts';
 import { createShadowBlades } from './heroes/kali/shadow-blades.ts';
 import { frozeCastColors } from '#content/combat/hero-fx/froze.ts';
 import { createQuarryMarks } from './heroes/swift/quarry-mark.ts';
-import { createRaidHealingEffects } from './healing-effects.ts';
-import { createRaidFrozeEffects } from './heroes/froze/froze-effects.ts';
-import { createRaidHammerThrow } from './heroes/hammer/hammer-throw.ts';
+import { createHealingEffects } from './healing-effects.ts';
+import { createFrozeEffects } from './heroes/froze/froze-effects.ts';
+import { createHammerThrow } from './heroes/hammer/hammer-throw.ts';
 import { createHammerImpact } from './heroes/hammer/hammer-impact.ts';
-import { createRaidJadeOrb } from './heroes/jade/jade-orb.ts';
-import { createRaidStatusEffects } from './status-effects.ts';
+import { createJadeOrb } from './heroes/jade/jade-orb.ts';
+import { createStatusEffects } from './status-effects.ts';
 import {
   Color3,
   Constants,
@@ -71,7 +71,7 @@ import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { attackColors } from '#content/combat/effect-colors.ts';
 import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import { visiblePlacedTrapLights } from '#presentation/combat/placed-trap-light.ts';
-import { createRaidHitEffects } from './hit-effects.ts';
+import { createHitEffects } from './hit-effects.ts';
 import { createVortexField } from './vortex-field.ts';
 import { combatDecoyStyle, sampleDecoyImpact } from '#presentation/combat/decoy.ts';
 
@@ -109,20 +109,20 @@ export function createCombatEffects(
     homing = createFxHomingSampler(actorPosition),
   }: CombatEffectsOptions = {},
 ) {
-  const drawDashWind = createRaidDashWind(scene, shoulders, dashPosition);
+  const drawDashWind = createDashWind(scene, shoulders, dashPosition);
   const drawDrizzGrasp = createDrizzGrasp(scene, actorPosition);
   const drawTurrets = createHofTurrets(scene, groundPointAfter, actorPosition, objectiveContact);
   const drawAirArrows = createAirArrows(scene, groundPointAfter);
   const drawSwiftDagger = createSwiftDaggerFx(scene, actorPosition, objectiveContact, rigFor);
   const fire = createFlameMaterial(scene);
   const drawIgnition = createIgnitionFx(scene, fire, actorPosition, objectiveContact);
-  const drawHits = createRaidHitEffects(scene, fire, groundPointAfter);
-  const drawJadeOrb = createRaidJadeOrb(scene);
+  const drawHits = createHitEffects(scene, fire, groundPointAfter);
+  const drawJadeOrb = createJadeOrb(scene);
   const drawQuarryMarks = createQuarryMarks(scene, objectiveMark);
-  const drawHealing = createRaidHealingEffects(scene, groundPointAfter);
-  const drawFroze = createRaidFrozeEffects(scene, homing);
-  const drawHammer = createRaidHammerThrow(scene, rigFor, actorPosition, homing);
-  const drawStatus = createRaidStatusEffects(scene);
+  const drawHealing = createHealingEffects(scene, groundPointAfter);
+  const drawFroze = createFrozeEffects(scene, homing);
+  const drawHammer = createHammerThrow(scene, rigFor, actorPosition, homing);
+  const drawStatus = createStatusEffects(scene);
   const burstParticles = createFlightLights(scene, 'ground pulse particle');
   const areaFlameSprites = createFlightLights(scene, 'area impact flame');
   const pulseColumns = createFlightLights(scene, 'ground pulse column');
@@ -182,7 +182,7 @@ export function createCombatEffects(
       ),
     );
     let sector: LinesMesh | undefined;
-    let firePillar: ReturnType<typeof createRaidFirePillar> | undefined;
+    let firePillar: ReturnType<typeof createFirePillar> | undefined;
     let sectorAngle: number | undefined;
     let rain: ReturnType<typeof createArrowRain> | undefined;
     let blades: ReturnType<typeof createShadowBlades> | undefined;
@@ -249,7 +249,7 @@ export function createCombatEffects(
       }
       const endpoint = lightningEnds.length && linkEndpointLight(cue, age, reducedMotion);
       if (endpoint) {
-        const ink = raidLightMaterial(
+        const ink = lightSpriteMaterial(
           scene,
           endpoint.color,
           endpoint.pattern,
@@ -334,7 +334,7 @@ export function createCombatEffects(
           vortexFields.set(cue.skillId, meshes);
         }
         meshes.draw(to, vortex);
-        const ink = raidLightMaterial(scene, vortex.style.wisp, 'mist', 0.35);
+        const ink = lightSpriteMaterial(scene, vortex.style.wisp, 'mist', 0.35);
         for (const wisp of vortex.wisps)
           burstParticles.draw(to.x + wisp.x, wisp.y, to.z + wisp.z, wisp.width, wisp.opacity, ink);
         return;
@@ -401,7 +401,7 @@ export function createCombatEffects(
       const halfAngle = cue.footprint?.halfAngle;
       const pillar = firePillarFrame(cue, view.tick + subtick, tickRate, reducedMotion);
       if (pillar) {
-        firePillar ??= createRaidFirePillar(scene, fire, pillar.style);
+        firePillar ??= createFirePillar(scene, fire, pillar.style);
         firePillar.draw(groundPulseCenter(frame, roadTick, groundPointAfter, tickRate), pillar);
         return;
       }
@@ -439,7 +439,7 @@ export function createCombatEffects(
         }
         const haze = cue.visual !== 'magic';
         const swell = cue.fieldPulse ? (1 + Math.cos((tau * age) / cue.fieldPulse)) / 2 : 1 - t;
-        groundLight.material = raidLightMaterial(
+        groundLight.material = lightSpriteMaterial(
           scene,
           groundPulse?.color ?? fieldStyle?.color ?? attackColors[cue.visual],
           groundPulse?.pattern ?? fieldStyle?.pattern ?? (haze ? 'haze' : 'halo'),
@@ -546,11 +546,11 @@ export function createCombatEffects(
             to.z,
             pulseFlash.width,
             pulseFlash.opacity,
-            raidLightMaterial(scene, pulseFlash.color, pulseFlash.pattern, pulseFlash.roughness),
+            lightSpriteMaterial(scene, pulseFlash.color, pulseFlash.pattern, pulseFlash.roughness),
             { rotation: pulseFlash.rotation },
           );
         if (groundPulse.streaks.length) {
-          const streakInk = raidLightMaterial(
+          const streakInk = lightSpriteMaterial(
             scene,
             groundPulse.streakColor!,
             groundPulse.streakPattern!,
@@ -575,10 +575,10 @@ export function createCombatEffects(
             to.z,
             column.width,
             column.opacity,
-            raidLightMaterial(scene, column.color, column.pattern, column.roughness),
+            lightSpriteMaterial(scene, column.color, column.pattern, column.roughness),
             { height: column.height },
           );
-        const ink = raidLightMaterial(
+        const ink = lightSpriteMaterial(
           scene,
           groundPulse.particleColor,
           groundPulse.particlePattern,
@@ -665,7 +665,7 @@ export function createCombatEffects(
         { width: 1, height: 1 },
         scene,
       ));
-      light.material = raidLightMaterial(scene, style.color, style.pattern, style.roughness);
+      light.material = lightSpriteMaterial(scene, style.color, style.pattern, style.roughness);
       light.position.set(point.x, 0.065, point.z);
       light.scaling.set(diameter, 1, diameter);
       light.visibility = style.opacity;
@@ -715,7 +715,7 @@ export function createCombatEffects(
             point.z,
             decoy.flash.width,
             decoy.flash.opacity,
-            raidLightMaterial(scene, decoy.flash.color, 'glint'),
+            lightSpriteMaterial(scene, decoy.flash.color, 'glint'),
           );
         continue;
       }

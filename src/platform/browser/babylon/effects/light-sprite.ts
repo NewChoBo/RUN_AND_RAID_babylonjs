@@ -93,7 +93,7 @@ function applyLight(
 }
 
 /** Local soft light shared by casts, flying shots and impacts. Each mesh controls its own fade. */
-export function raidLightMaterial(
+export function lightSpriteMaterial(
   scene: Scene,
   color: string,
   shape: LightPattern = 'halo',
@@ -126,7 +126,7 @@ export function raidLightMaterial(
   return material;
 }
 
-export function createEditableRaidLight(scene: Scene, onTextureLoad?: () => void) {
+export function createEditableLight(scene: Scene, onTextureLoad?: () => void) {
   const material = makeLightMaterial(scene, 'editable raid light');
   let source: string | undefined;
   let sprite: Texture | undefined;

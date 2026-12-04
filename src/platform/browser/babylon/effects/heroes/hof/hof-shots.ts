@@ -1,7 +1,7 @@
 import { Mesh, MeshBuilder, Vector3, type Scene, type StandardMaterial } from '@babylonjs/core';
 import type { HofTurretShot } from '#game/heroes/hof/hof-turret-view.ts';
 import { createFlightLights } from '../../flight-lights.ts';
-import { raidLightMaterial } from '../../light-sprite.ts';
+import { lightSpriteMaterial } from '../../light-sprite.ts';
 import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 
 function light(scene: Scene, name: string, color: string) {
@@ -95,7 +95,7 @@ export function createHofShotEffects(scene: Scene) {
           leading.z,
           overload ? 0.76 : 0.58,
           0.55 * Math.sin(Math.PI * phase),
-          raidLightMaterial(scene, '#ffad49'),
+          lightSpriteMaterial(scene, '#ffad49'),
         );
       }
     },
@@ -177,7 +177,7 @@ export function createHofShotEffects(scene: Scene) {
           leading.z,
           0.92 + 0.1 * Math.sin(turn * Math.PI * 2),
           0.66,
-          raidLightMaterial(scene, '#8ae4ff', 'glint'),
+          lightSpriteMaterial(scene, '#8ae4ff', 'glint'),
         );
         dust.setEnabled(true);
         dust.position.copyFrom(leading);

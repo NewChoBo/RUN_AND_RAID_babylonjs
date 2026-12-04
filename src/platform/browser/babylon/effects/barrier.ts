@@ -3,9 +3,9 @@ import { skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { SkillId } from '#game/combat/skill-rule.ts';
 import type { CombatVitals } from '#presentation/combat/health-display.ts';
 import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
-import { raidLightMaterial } from './light-sprite.ts';
+import { lightSpriteMaterial } from './light-sprite.ts';
 
-export const raidBarrierDiameter = 1.5;
+export const barrierDiameter = 1.5;
 
 function wardMaterial(scene: Scene, name: string, color: string, opacity: number) {
   const material = effectMaterial(scene, name, color, 0.8);
@@ -18,10 +18,10 @@ function wardMaterial(scene: Scene, name: string, color: string, opacity: number
   return material;
 }
 
-export function createRaidBarrier(scene: Scene, name: string) {
+export function createBarrier(scene: Scene, name: string) {
   const mesh = MeshBuilder.CreateSphere(
     name + ' ward',
-    { diameter: raidBarrierDiameter, segments: 14 },
+    { diameter: barrierDiameter, segments: 14 },
     scene,
   );
   mesh.position.y = 0.99;
@@ -32,7 +32,7 @@ export function createRaidBarrier(scene: Scene, name: string) {
 }
 
 export function createCombatProtection(scene: Scene, name: string) {
-  const mesh = createRaidBarrier(scene, name);
+  const mesh = createBarrier(scene, name);
   const shield = mesh.material;
   const respawn = effectMaterial(scene, name + ' respawn rim', '#ffdc88', 1);
   respawn.disableLighting = true;
@@ -73,7 +73,7 @@ export function createCombatProtection(scene: Scene, name: string) {
           wards.set(source, material);
         }
         activeMaterial = material;
-        const glintMaterial = raidLightMaterial(scene, style.glintColor, 'glint');
+        const glintMaterial = lightSpriteMaterial(scene, style.glintColor, 'glint');
         for (const [index, point] of style.glints.entries()) {
           const glint = (glints[index] ??= MeshBuilder.CreatePlane(
             name + ' ward glint',

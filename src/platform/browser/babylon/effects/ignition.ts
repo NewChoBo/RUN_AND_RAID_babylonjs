@@ -16,7 +16,7 @@ import {
   type FxObjectiveContact,
 } from '#presentation/combat/effect-space.ts';
 import { createFlightLights } from './flight-lights.ts';
-import { raidLightMaterial } from './light-sprite.ts';
+import { lightSpriteMaterial } from './light-sprite.ts';
 
 export function createFlameMaterial(scene: Scene) {
   const size = 64;
@@ -99,7 +99,7 @@ export function createIgnitionFx(
           center.z,
           ember.diameter,
           ember.opacity,
-          raidLightMaterial(scene, ember.color, ember.pattern, ember.roughness),
+          lightSpriteMaterial(scene, ember.color, ember.pattern, ember.roughness),
         );
         if (ignition)
           flashes.draw(
@@ -108,7 +108,7 @@ export function createIgnitionFx(
             center.z,
             ignition.width,
             ignition.opacity,
-            raidLightMaterial(scene, ignition.color, ignition.pattern, ignition.roughness),
+            lightSpriteMaterial(scene, ignition.color, ignition.pattern, ignition.roughness),
           );
         for (const flame of sample.flames)
           flames.draw(

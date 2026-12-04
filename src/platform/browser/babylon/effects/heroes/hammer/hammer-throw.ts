@@ -13,7 +13,7 @@ import { attackTiming } from '#content/combat/attack-timing.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { equipHeroHand } from '../../../actors/hero-hand.ts';
 import { createFlightLights } from '../../flight-lights.ts';
-import { raidLightMaterial } from '../../light-sprite.ts';
+import { lightSpriteMaterial } from '../../light-sprite.ts';
 import {
   createFxHomingSampler,
   currentActorPosition,
@@ -76,7 +76,7 @@ function detachWeapon(body: Mesh, prop: TransformNode) {
 }
 
 /** Use the same equipped weapon for the windup and the released projectile. */
-export function createRaidHammerThrow(
+export function createHammerThrow(
   scene: Scene,
   rigFor: (slot: number) => TransformNode | undefined,
   actorPosition: FxActorPosition = currentActorPosition,
@@ -128,7 +128,7 @@ export function createRaidHammerThrow(
           center.z,
           3.2,
           0.68 * opacity,
-          raidLightMaterial(scene, '#ffc76c'),
+          lightSpriteMaterial(scene, '#ffc76c'),
         );
       }
     }
@@ -185,14 +185,14 @@ export function createRaidHammerThrow(
       weapon.setEnabled(true);
       if (!reducedMotion) {
         const { x, y, z } = weapon.position;
-        wake.draw(x, y, z, 2.5, 0.68, raidLightMaterial(scene, '#ffba45'));
+        wake.draw(x, y, z, 2.5, 0.68, lightSpriteMaterial(scene, '#ffba45'));
         wake.draw(
           x - dx * 0.6,
           y + 0.2,
           z - dz * 0.6,
           1.4,
           0.75,
-          raidLightMaterial(scene, '#ffe5a3', 'glint'),
+          lightSpriteMaterial(scene, '#ffe5a3', 'glint'),
         );
       }
       drawn.add(shot.caster);

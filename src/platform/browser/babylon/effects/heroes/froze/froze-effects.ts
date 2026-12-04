@@ -15,7 +15,7 @@ import { createFxHomingSampler } from '#presentation/combat/effect-space.ts';
 import type { CombatPoint, CombatantView, Team } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import { createFlightLights } from '../../flight-lights.ts';
-import { raidLightMaterial } from '../../light-sprite.ts';
+import { lightSpriteMaterial } from '../../light-sprite.ts';
 import { counterFx, crystalFx, lanceFx } from '#content/combat/hero-fx/froze.ts';
 import { createFrostBladeOrbit } from './frost-blades.ts';
 import { frozeTuning } from '#game/heroes/froze/tuning.ts';
@@ -48,7 +48,7 @@ function lanceShape() {
   return { vertex, face };
 }
 
-export function createRaidFrozeEffects(scene: Scene, homing = createFxHomingSampler()) {
+export function createFrozeEffects(scene: Scene, homing = createFxHomingSampler()) {
   const lights = createFlightLights(scene, 'Froze lance glint');
   const orbit: Mesh[] = [];
   const lances: Mesh[] = [];
@@ -180,7 +180,7 @@ export function createRaidFrozeEffects(scene: Scene, homing = createFxHomingSamp
           tip.z - direction.z * lanceFx.glintBehindTipMetres,
           lanceFx.glintDiameterMetres + lanceFx.glintPulseMetres * glint,
           lanceFx.glintOpacity,
-          raidLightMaterial(scene, lanceFx.glintColor, 'glint'),
+          lightSpriteMaterial(scene, lanceFx.glintColor, 'glint'),
         );
       }
     }

@@ -3,15 +3,15 @@ import test from 'node:test';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch, RAID_HZ } from '../../src/game/raid/raid-match.ts';
-import { createRaidHitEffects } from '../../src/platform/browser/babylon/effects/hit-effects.ts';
+import { createHitEffects } from '../../src/platform/browser/babylon/effects/hit-effects.ts';
 import { createFlameMaterial } from '../../src/platform/browser/babylon/effects/ignition.ts';
 import { createLightMaskPixels } from '@run-and-raid/engine-core/runtime/light-mask.ts';
 import { sampleBurstLight } from '#presentation/combat/burst-light.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
 import {
-  createEditableRaidLight,
-  raidLightMaterial,
+  createEditableLight,
+  lightSpriteMaterial,
 } from '../../src/platform/browser/babylon/effects/light-sprite.ts';
 
 test('the FX lab samples the game burst envelope and can recolor it without caching every edit', (t) => {
@@ -31,8 +31,8 @@ test('the FX lab samples the game burst envelope and can recolor it without cach
   assert.equal(sample.opacity, 0.4);
   assert.equal(sampleBurstLight(style, 8, false), undefined);
 
-  const cached = raidLightMaterial(scene, style.color, style.pattern, style.roughness);
-  const editable = createEditableRaidLight(scene);
+  const cached = lightSpriteMaterial(scene, style.color, style.pattern, style.roughness);
+  const editable = createEditableLight(scene);
   editable.update(style);
   const materials = scene.materials.length;
   assert.equal(editable.material.diffuseTexture, cached.diffuseTexture);
@@ -47,7 +47,7 @@ test('a burst texture keeps its alpha and can be cleared from the editable mater
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const editable = createEditableRaidLight(scene);
+  const editable = createEditableLight(scene);
   const style = {
     color: '#ffffff',
     pattern: 'glint',
@@ -61,15 +61,15 @@ test('a burst texture keeps its alpha and can be cleared from the editable mater
   assert.equal(sprite.url, style.texture);
   assert.equal(sprite.hasAlpha, true);
   assert.equal(editable.material.linkEmissiveWithDiffuse, true);
-  const cached = raidLightMaterial(scene, style.color, style.pattern, 0, style.texture);
-  assert.equal(raidLightMaterial(scene, style.color, style.pattern, 0, style.texture), cached);
+  const cached = lightSpriteMaterial(scene, style.color, style.pattern, 0, style.texture);
+  assert.equal(lightSpriteMaterial(scene, style.color, style.pattern, 0, style.texture), cached);
 
   editable.update({ ...style, texture: undefined });
   assert.equal(editable.material.linkEmissiveWithDiffuse, false);
   assert.equal(scene.textures.includes(sprite), false);
   assert.equal(
     editable.material.diffuseTexture,
-    raidLightMaterial(scene, style.color, style.pattern).diffuseTexture,
+    lightSpriteMaterial(scene, style.color, style.pattern).diffuseTexture,
   );
 });
 
@@ -84,7 +84,7 @@ test('roughness bakes a shared irregular mask for heavy physical hits', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidHitEffects(scene, createFlameMaterial(scene));
+  const draw = createHitEffects(scene, createFlameMaterial(scene));
   const { runners } = new RaidMatch();
   const hit = {
     visual: 'physical',
@@ -102,7 +102,7 @@ test('roughness bakes a shared irregular mask for heavy physical hits', (t) => {
   assert.match(coarse.name, /glint\/0\.75\//);
   assert.equal(
     coarse.diffuseTexture,
-    raidLightMaterial(scene, '#ffeeaa', 'glint', 0.8).diffuseTexture,
+    lightSpriteMaterial(scene, '#ffeeaa', 'glint', 0.8).diffuseTexture,
   );
   draw({ runners, tick: 1, healthChanges: [{ ...hit, impact: 'light' }] }, 0, 0, false);
   assert.notEqual(glint().diffuseTexture, coarse.diffuseTexture);
@@ -114,7 +114,7 @@ test('six damage families draw distinct contacts and expire without reallocating
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidHitEffects(
+  const draw = createHitEffects(
     scene,
     createFlameMaterial(scene),
     raidEffectSpace.groundPointAfter,
@@ -188,7 +188,7 @@ test('weapon contacts keep separate silhouettes alongside the elemental hit effe
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidHitEffects(scene, createFlameMaterial(scene));
+  const draw = createHitEffects(scene, createFlameMaterial(scene));
   const cases = [
     ['hammer', 0, 'blunt'],
     ['kaiken', 0, 'slash'],
@@ -247,7 +247,7 @@ test('real Q contacts in practice reach the matching Babylon impact renderer', (
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidHitEffects(scene, createFlameMaterial(scene));
+  const draw = createHitEffects(scene, createFlameMaterial(scene));
   for (const [hero, aim, kind] of [
     ['hammer', undefined, 'blunt'],
     ['kaiken', { dx: 0, dz: 1 }, 'slash'],
@@ -268,7 +268,7 @@ test('local contact lights and silhouettes follow the age of each hit and settle
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidHitEffects(
+  const draw = createHitEffects(
     scene,
     createFlameMaterial(scene),
     raidEffectSpace.groundPointAfter,
@@ -336,7 +336,7 @@ test('a fully absorbed hit still renders its elemental contact and a shield halo
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidHitEffects(
+  const draw = createHitEffects(
     scene,
     createFlameMaterial(scene),
     raidEffectSpace.groundPointAfter,
@@ -389,7 +389,7 @@ test('a confirmed hit accents its own contact for 117 ms and overlaps select one
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidHitEffects(
+  const draw = createHitEffects(
     scene,
     createFlameMaterial(scene),
     raidEffectSpace.groundPointAfter,

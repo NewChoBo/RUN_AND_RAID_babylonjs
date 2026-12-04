@@ -7,13 +7,13 @@ import {
   raidRunnerHeight,
   raidRunnerPositionAfter,
 } from '../../src/game/raid/raid-match.ts';
-import { createRaidFrozeEffects } from '../../src/platform/browser/babylon/effects/heroes/froze/froze-effects.ts';
+import { createFrozeEffects } from '../../src/platform/browser/babylon/effects/heroes/froze/froze-effects.ts';
 
 function field(t) {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const render = createRaidFrozeEffects(scene, raidEffectSpace.homing);
+  const render = createFrozeEffects(scene, raidEffectSpace.homing);
   const match = new RaidMatch(['froze', 'rildin', 'magnus', 'kali']);
   for (const r of match.runners) Object.assign(r, { basic: 9999, x: 0, z: r.slot === 2 ? 7 : 0 });
   return {

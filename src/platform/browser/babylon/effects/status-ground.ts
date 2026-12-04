@@ -1,6 +1,6 @@
 import { Color3, Mesh, VertexData, type Scene } from '@babylonjs/core';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
-import { raidLightMaterial } from './light-sprite.ts';
+import { lightSpriteMaterial } from './light-sprite.ts';
 
 const art = { liftMetres: 0.024, diameterMetres: 3.8, spreadTicks: 10, opacity: 0.62 };
 
@@ -38,9 +38,9 @@ function paintSectors(mesh: Mesh, colors: readonly string[]) {
   data.applyToMesh(mesh);
 }
 
-export function createRaidStatusGround(scene: Scene) {
+export function createStatusGround(scene: Scene) {
   const mesh = new Mesh('runner status glow', scene);
-  mesh.material = raidLightMaterial(scene, '#ffffff', 'status-spread');
+  mesh.material = lightSpriteMaterial(scene, '#ffffff', 'status-spread');
   mesh.hasVertexAlpha = true;
   mesh.isPickable = false;
   mesh.visibility = art.opacity;

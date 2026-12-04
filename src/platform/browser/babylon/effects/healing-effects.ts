@@ -17,7 +17,7 @@ import { skillFx } from '#content/combat/hero-fx/catalog.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import { sampleAlliedHealPulse } from '#presentation/combat/action-effects.ts';
 import { createFlightLights } from './flight-lights.ts';
-import { raidLightMaterial } from './light-sprite.ts';
+import { lightSpriteMaterial } from './light-sprite.ts';
 
 const segments = 10;
 const pulseTicks = 16;
@@ -71,7 +71,7 @@ function makeCrosses(scene: Scene, material: StandardMaterial) {
   return mesh;
 }
 
-export function createRaidHealingEffects(
+export function createHealingEffects(
   scene: Scene,
   groundPointAfter: (point: CombatPoint, ticks: number) => CombatPoint = fixedGroundPoint,
 ) {
@@ -203,7 +203,7 @@ export function createRaidHealingEffects(
           ink.emissiveColor = Color3.FromHexString(pulse.color);
           sealInks.set(pulse.color, ink);
         }
-        ground.material = raidLightMaterial(scene, pulse.color, pulse.pattern, pulse.roughness);
+        ground.material = lightSpriteMaterial(scene, pulse.color, pulse.pattern, pulse.roughness);
         ground.position.set(x, y + 0.045, z);
         ground.scaling.set(pulse.diameter, 1, pulse.diameter);
         ground.visibility = 0.5 * pulse.opacity;
@@ -216,7 +216,7 @@ export function createRaidHealingEffects(
           ring.visibility = pulse.opacity * (ring === outer ? 1 : 0.65);
           ring.setEnabled(true);
         }
-        const starInk = raidLightMaterial(scene, pulse.particleColor, pulse.particlePattern);
+        const starInk = lightSpriteMaterial(scene, pulse.particleColor, pulse.particlePattern);
         for (const star of pulse.particles)
           castStars.draw(x + star.x, y + star.y, z + star.z, star.width, star.opacity, starInk);
       }

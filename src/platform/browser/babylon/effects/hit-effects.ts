@@ -5,7 +5,7 @@ import type { CombatPoint, HealthChange, CombatTarget, Team } from '#game/combat
 import { impactOutcome, type ImpactOutcome } from '#game/combat/pawn-feedback.ts';
 
 import { createFlame } from './ignition.ts';
-import { raidLightMaterial } from './light-sprite.ts';
+import { lightSpriteMaterial } from './light-sprite.ts';
 import { createFlightLights } from './flight-lights.ts';
 import { contactBurstLights, contactLight } from '#presentation/combat/burst-light.ts';
 
@@ -52,7 +52,7 @@ function drawImpactGlint(
   }
   accent.intensity = style.opacity;
   const glint = accent.mesh;
-  glint.material = raidLightMaterial(scene, style.color, style.pattern, style.roughness);
+  glint.material = lightSpriteMaterial(scene, style.color, style.pattern, style.roughness);
   glint.position.copyFrom(body.position);
   glint.position.z -= 0.08;
   glint.scaling.set(style.width, style.width * 0.7, 1);
@@ -72,7 +72,7 @@ function drawContactLight(burst: HitBurst, kind: keyof typeof contactLights, t: 
     const scene = burst.body.getScene();
     light = burst.light = MeshBuilder.CreatePlane(kind + ' contact light', { size: 1 }, scene);
     const [color, shape] = contactLights[kind];
-    light.material = raidLightMaterial(scene, color, shape);
+    light.material = lightSpriteMaterial(scene, color, shape);
     light.billboardMode = Mesh.BILLBOARDMODE_ALL;
     light.isPickable = false;
   }
@@ -119,7 +119,7 @@ function fragments(scene: Scene, kind: ImpactFragmentShape) {
   return Mesh.MergeMeshes(pieces, true)!;
 }
 
-export function createRaidHitEffects(
+export function createHitEffects(
   scene: Scene,
   fire: StandardMaterial,
   groundPointAfter: (point: CombatPoint, ticks: number) => CombatPoint = fixedGroundPoint,
@@ -200,7 +200,7 @@ export function createRaidHitEffects(
             sample.z,
             sample.width,
             sample.opacity,
-            raidLightMaterial(
+            lightSpriteMaterial(
               scene,
               sample.color,
               sample.pattern,
@@ -279,7 +279,13 @@ export function createRaidHitEffects(
           sample.z,
           sample.width,
           sample.opacity,
-          raidLightMaterial(scene, sample.color, sample.pattern, sample.roughness, sample.texture),
+          lightSpriteMaterial(
+            scene,
+            sample.color,
+            sample.pattern,
+            sample.roughness,
+            sample.texture,
+          ),
           { rotation: sample.rotation },
         );
       if (!reducedMotion) drawImpactGlint(accents, hit, mesh, age, outcome, kind);

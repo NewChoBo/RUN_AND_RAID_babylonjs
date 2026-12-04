@@ -22,7 +22,7 @@ import {
 } from '#presentation/raid/raid-scene.ts';
 import { createHeroAttachments } from '../actors/hero-attachments.ts';
 import { HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
-import { createCombatProtection, raidBarrierDiameter } from '../effects/barrier.ts';
+import { createCombatProtection, barrierDiameter } from '../effects/barrier.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createSwordAfterimage } from '../effects/sword-afterimage.ts';
 import { createRunnerBearings } from '../raid/actors/raid-runner-bearings.ts';
@@ -171,7 +171,7 @@ function createHeroWear(scene: Scene, hero: RaidHero) {
           height,
           girth(halfDepth, rig.absoluteScaling.z),
         )
-        .scaleInPlace(1.15 / raidBarrierDiameter);
+        .scaleInPlace(1.15 / barrierDiameter);
     } else {
       ward.parent = anchor;
       ward.position.set(0, 0.99 * HERO_BODY_SCALE, 0);

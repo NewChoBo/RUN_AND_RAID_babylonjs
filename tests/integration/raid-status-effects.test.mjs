@@ -3,14 +3,14 @@ import test from 'node:test';
 import { Color3, Mesh, NullEngine, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
 import { RaidMatch, raidRunnerHeight } from '../../src/game/raid/raid-match.ts';
 import { pawnConditions } from '../../src/game/combat/pawn-feedback.ts';
-import { createRaidStatusEffects } from '../../src/platform/browser/babylon/effects/status-effects.ts';
+import { createStatusEffects } from '../../src/platform/browser/babylon/effects/status-effects.ts';
 import { createFrostBladeOrbit } from '../../src/platform/browser/babylon/effects/heroes/froze/frost-blades.ts';
 
 function field(t) {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const render = createRaidStatusEffects(scene);
+  const render = createStatusEffects(scene);
   const positions = [
     { x: -2, z: 1 },
     { x: 2, z: 3 },

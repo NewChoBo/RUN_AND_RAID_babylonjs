@@ -12,7 +12,7 @@ import {
   createRaidEndingView,
   raidVisualRunnerPosition,
 } from '#presentation/raid/raid-ending-view.ts';
-import { createRaidHitEffects } from '../../src/platform/browser/babylon/effects/hit-effects.ts';
+import { createHitEffects } from '../../src/platform/browser/babylon/effects/hit-effects.ts';
 import { createCombatEffects } from '../../src/platform/browser/babylon/effects/combat-effects.ts';
 import { raidRespawnTicks } from '../../src/game/raid/raid-rules.ts';
 import { createFlameMaterial } from '../../src/platform/browser/babylon/effects/ignition.ts';
@@ -182,7 +182,7 @@ test('a final hit flash expands and fades at the same road coordinate after the 
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidHitEffects(
+  const draw = createHitEffects(
     scene,
     createFlameMaterial(scene),
     raidEffectSpace.groundPointAfter,

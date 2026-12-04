@@ -10,7 +10,7 @@ import {
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { sampleHammerImpact } from '#presentation/combat/burst-light.ts';
-import { raidLightMaterial } from '../../light-sprite.ts';
+import { lightSpriteMaterial } from '../../light-sprite.ts';
 
 const style = hammerFx.skills.r.hammerImpact;
 
@@ -38,7 +38,7 @@ export function createHammerImpact(scene: Scene) {
   );
   const flash = MeshBuilder.CreatePlane('Hammer impact flash', { size: 1 }, scene);
   flash.billboardMode = Mesh.BILLBOARDMODE_ALL;
-  flash.material = raidLightMaterial(scene, style.flashColor, 'haze');
+  flash.material = lightSpriteMaterial(scene, style.flashColor, 'haze');
   shell.material = ink;
   const ring = MeshBuilder.CreateTorus(
     'Hammer impact outer ring',

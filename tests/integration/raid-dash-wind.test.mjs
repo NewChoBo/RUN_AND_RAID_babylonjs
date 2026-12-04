@@ -11,14 +11,14 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/index.js';
 import { RaidMatch, raidRunnerPositionAfter } from '../../src/game/raid/raid-match.ts';
-import { createRaidDashWind } from '../../src/platform/browser/babylon/effects/dash-wind.ts';
+import { createDashWind } from '../../src/platform/browser/babylon/effects/dash-wind.ts';
 import { ModelMotion } from '../../src/platform/browser/babylon/actors/model-motion.ts';
 
 test('wind follows the actual ground dash, disappears on early recast, and reuses its mesh', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine),
-    draw = createRaidDashWind(scene, undefined, raidEffectSpace.dashPosition);
+    draw = createDashWind(scene, undefined, raidEffectSpace.dashPosition);
   const match = new RaidMatch('kaiken'),
     runner = match.runners[0];
   assert.ok(match.cast(0, 0, { dx: 0.6, dz: -0.8 }));
@@ -61,7 +61,7 @@ test('Swift and Kaiken retain distinct shoulder ribbons when pooled meshes chang
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidDashWind(scene, undefined, raidEffectSpace.dashPosition);
+  const draw = createDashWind(scene, undefined, raidEffectSpace.dashPosition);
   function cast(hero) {
     const match = new RaidMatch(hero);
     const [runner, , enemy] = match.runners;
@@ -118,7 +118,7 @@ test('Swift W keeps a longer ribbon behind the actual dash and hides it on arriv
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
-  const draw = createRaidDashWind(scene, undefined, raidEffectSpace.dashPosition);
+  const draw = createDashWind(scene, undefined, raidEffectSpace.dashPosition);
   const match = new RaidMatch(['swift', 'hammer', 'flare', 'longshot']);
   for (const runner of match.runners) runner.basic = 999;
   const [swift, , target] = match.runners;
@@ -165,7 +165,7 @@ test('dash streamlines start at both posed shoulders on a charging Magnus skin',
   const left = model.transformNodes.find((node) => node.name === 'Bip001 L UpperArm');
   const right = model.transformNodes.find((node) => node.name === 'Bip001 R UpperArm');
   assert.ok(left && right);
-  const draw = createRaidDashWind(scene, () => ({ left, right }), raidEffectSpace.dashPosition);
+  const draw = createDashWind(scene, () => ({ left, right }), raidEffectSpace.dashPosition);
   const match = new RaidMatch('magnus');
   match.runners[0].rage = 100;
   assert.ok(match.cast(0, 3));
@@ -189,7 +189,7 @@ test('recoil, airborne volleys and shadow blades retain their own effects', (t) 
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine),
-    draw = createRaidDashWind(scene, undefined, raidEffectSpace.dashPosition);
+    draw = createDashWind(scene, undefined, raidEffectSpace.dashPosition);
   for (const [hero, skill] of [
     ['vallet', 1],
     ['longshot', 2],
@@ -210,7 +210,7 @@ test('Drizz leaves shoulder wind to other rushes even after his thrown hand conn
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const drawScene = new Scene(engine),
-    draw = createRaidDashWind(drawScene, undefined, raidEffectSpace.dashPosition);
+    draw = createDashWind(drawScene, undefined, raidEffectSpace.dashPosition);
   const match = new RaidMatch(['drizz', 'magnus', 'swift', 'hof']);
   const [drizz, , target] = match.runners;
   target.x = drizz.x;

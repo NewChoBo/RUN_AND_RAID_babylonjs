@@ -11,7 +11,7 @@ import type { FirePillarStyle } from '#content/combat/hero-fx/types.ts';
 import { firePillarRibbonPath, type sampleFirePillar } from '#presentation/combat/fire-pillar.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
 import { createFlame } from './ignition.ts';
-import { raidLightMaterial } from './light-sprite.ts';
+import { lightSpriteMaterial } from './light-sprite.ts';
 
 function lightMaterial(scene: Scene, name: string, color: string) {
   const material = new StandardMaterial(name, scene);
@@ -63,7 +63,7 @@ function createRibbon(scene: Scene, { turns, width, height }: FirePillarStyle['r
   return mesh;
 }
 
-export function createRaidFirePillar(scene: Scene, fire: StandardMaterial, style: FirePillarStyle) {
+export function createFirePillar(scene: Scene, fire: StandardMaterial, style: FirePillarStyle) {
   const rim = MeshBuilder.CreateTorus(
     'fire pillar footprint',
     { diameter: 2, thickness: 0.038, tessellation: 56 },
@@ -71,14 +71,14 @@ export function createRaidFirePillar(scene: Scene, fire: StandardMaterial, style
   );
   const glow = MeshBuilder.CreateGround('fire pillar ground light', { width: 2, height: 2 }, scene);
   rim.material = lightMaterial(scene, 'fire pillar gold rim', style.warning.color);
-  glow.material = raidLightMaterial(
+  glow.material = lightSpriteMaterial(
     scene,
     style.glow.color,
     style.glow.pattern,
     style.glow.roughness,
   );
   const flames = style.flames.map(() => createFlame(scene, 'fire pillar tongue', fire));
-  const coreInk = raidLightMaterial(
+  const coreInk = lightSpriteMaterial(
     scene,
     style.core.color,
     style.core.pattern,

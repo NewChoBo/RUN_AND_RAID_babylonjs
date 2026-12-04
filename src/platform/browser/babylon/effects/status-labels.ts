@@ -10,7 +10,7 @@ import type { CombatPoint } from '#game/combat/combat-state.ts';
 
 type StatusLabel = Readonly<{ text: string; color: string }>;
 
-export function createRaidStatusLabels(scene: Scene) {
+export function createStatusLabels(scene: Scene) {
   const size = { width: 512, height: 256 };
   const height = 1.52;
   const plane = MeshBuilder.CreatePlane(

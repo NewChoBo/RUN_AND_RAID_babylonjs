@@ -1,6 +1,6 @@
 import type { Scene } from '@babylonjs/core';
 import { createFlightLights } from '../../flight-lights.ts';
-import { raidLightMaterial } from '../../light-sprite.ts';
+import { lightSpriteMaterial } from '../../light-sprite.ts';
 
 export function createDrizzMist(scene: Scene, name: string) {
   const cloud = createFlightLights(scene, name);
@@ -18,7 +18,7 @@ export function createDrizzMist(scene: Scene, name: string) {
       if (length < 0.18 || opacity <= 0) return;
       const directionX = Math.sin(yaw);
       const directionZ = Math.cos(yaw);
-      const material = raidLightMaterial(scene, '#503d61', 'mist');
+      const material = lightSpriteMaterial(scene, '#503d61', 'mist');
       for (let i = 0; i < 3; i++) {
         const t = (i + 1) / 3;
         const behind = length * t;
