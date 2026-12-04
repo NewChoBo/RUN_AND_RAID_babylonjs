@@ -1,5 +1,6 @@
 import {
   alliedHealPulse,
+  followsCaster,
   groundPulseCenter,
   groundPulseLight,
   isFullMoonSpin,
@@ -9,7 +10,7 @@ import {
 } from '#presentation/combat/action-effects.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { sampleAreaFlames } from '#presentation/combat/area-flames.ts';
-import { sampleAreaImpactRim } from '#presentation/combat/area-impact-rim.ts';
+import { ringBrushRoughness, sampleAreaImpactRim } from '#presentation/combat/area-impact-rim.ts';
 import { actionLocked } from '#game/combat/crowd-control.ts';
 import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
@@ -35,6 +36,7 @@ import {
   usesOnlyContactLight,
 } from '#presentation/combat/burst-light.ts';
 import { createDrizzGrasp } from './heroes/drizz/drizz-grasp.ts';
+import { brushMaskTexture } from './brush-mask.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';
 import { createDashWind, type DashShoulders } from './dash-wind.ts';
 import { createShadowBlades } from './heroes/kali/shadow-blades.ts';
@@ -127,7 +129,10 @@ export function createCombatEffects(
   const pulseColumns = createFlightLights(scene, 'ground pulse column');
   const pulseFlashes = createFlightLights(scene, 'ground pulse flash');
   const linkLights = createFlightLights(scene, 'lightning link endpoint');
-  const materials = new Map<string, { sigil: StandardMaterial; light: StandardMaterial }>();
+  const materials = new Map<
+    string,
+    { sigil: StandardMaterial; light: StandardMaterial; rim: StandardMaterial }
+  >();
   const masks = new Map<string, Texture>();
   function paint(hero: HeroKit, visual: CombatAttackVisual, override?: string) {
     const key = hero + '/' + visual + (override ? '/' + override : '');
@@ -150,7 +155,11 @@ export function createCombatEffects(
     sigil.opacityTexture = mask;
     sigil.backFaceCulling = false;
     sigil.disableDepthWrite = true;
-    const ink = { sigil, light };
+    // Rings are brushed on: the same colour, broken into uneven strokes around the circle.
+    const rim = light.clone(hero + ' rim ink')!;
+    rim.opacityTexture = brushMaskTexture(scene, ringBrushRoughness);
+    rim.disableDepthWrite = true;
+    const ink = { sigil, light, rim };
     materials.set(key, ink);
     return ink;
   }
@@ -294,6 +303,10 @@ export function createCombatEffects(
       if (lunge) return;
       const kind = cue.aimKind;
       const roadMotion = cue.phase === 'dash';
+      // Where the caster is drawn now, while they are in play.
+      const caster = view.runners[cue.slot]!.respawn
+        ? undefined
+        : actorPosition(view.runners[cue.slot]!, subtick, roadTick < view.tick + subtick);
       const roadAge = Math.max(0, roadTick - cue.tick);
       const afterContact = Math.max(0, roadAge - delay);
       let from = roadMotion ? groundPointAfter(cue.from, afterContact) : cue.from;
@@ -319,8 +332,9 @@ export function createCombatEffects(
         }
         to = groundPointAfter(cue.impactOrigin ?? slamOrigin, afterContact);
       } else if (cue.footprint && kind === 'pulse' && !roadMotion) {
-        from = groundPointAfter(from, afterContact);
-        to = groundPointAfter(to, afterContact);
+        // A burst around its caster stays on them; any other pulse stays on its patch of road.
+        to = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate, caster);
+        from = caster && followsCaster(cue) ? to : groundPointAfter(from, afterContact);
       }
       const vortex = sampleVortexField(frame, view.runners[cue.slot]!.tickRate, reducedMotion);
       if (vortex && cue.skillId) {
@@ -356,7 +370,7 @@ export function createCombatEffects(
           pulseRings.set('wave', waveRing);
         }
         if (wave && waveRing) {
-          waveRing.material = paint(heroKit(hero), cue.visual, wave.color).light;
+          waveRing.material = paint(heroKit(hero), cue.visual, wave.color).rim;
           waveRing.position.set(to.x, 0.09, to.z);
           waveRing.scaling.set(wave.radius, 1, wave.radius);
           waveRing.visibility = wave.opacity;
@@ -373,7 +387,7 @@ export function createCombatEffects(
       }
       const groundPulse = groundPulseLight(frame, reducedMotion, tickRate);
       // Every pulse layer stands on the same shared road anchor as in the Three renderer.
-      if (groundPulse) to = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate);
+      if (groundPulse) to = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate, caster);
       if (groundPulse?.cracks) {
         groundCracks ??= createGroundCracks(scene);
         groundCracks.draw(to.x, to.z, groundPulse.cracks);
@@ -383,7 +397,7 @@ export function createCombatEffects(
         pulseDome.draw(to.x, to.z, groundPulse.dome);
       } else pulseDome?.hide();
       const fieldStyle = cue.attackKind === 'field' ? skillFx(cue.skillId)?.fieldLight : undefined;
-      const { sigil, light } = paint(
+      const { sigil, light, rim } = paint(
         heroKit(hero),
         cue.visual,
         groundPulse?.impactColor ?? fieldStyle?.color,
@@ -408,7 +422,7 @@ export function createCombatEffects(
           radius,
           reducedMotion,
         );
-        hammerImpact ??= createHammerImpact(scene);
+        hammerImpact ??= createHammerImpact(scene, ringBrushRoughness);
         hammerImpact.draw({ x: impact.x, y: arrival.height, z: impact.z }, samples);
         return;
       }
@@ -457,7 +471,7 @@ export function createCombatEffects(
       stamp.position.set(to.x, 0.08, to.z);
       stamp.rotation.y = art.particles === 'vortex' ? angle : cue.slot * 0.7;
       stamp.scaling.setAll(2 * ringSize * fade);
-      ring.material = light;
+      ring.material = rim;
       ring.setEnabled(
         halfAngle === undefined && (footprintRadius > 0 || area || healing || skill === 3),
       );
@@ -526,8 +540,8 @@ export function createCombatEffects(
               pulseRings.set(key, layer);
             }
             layer.material = sample.color
-              ? paint(heroKit(hero), cue.visual, sample.color).light
-              : light;
+              ? paint(heroKit(hero), cue.visual, sample.color).rim
+              : rim;
             layer.position.set(to.x, sample.height, to.z);
             layer.scaling.set(sample.radius, 1, sample.radius);
             layer.visibility = sample.opacity;
@@ -686,7 +700,7 @@ export function createCombatEffects(
       ));
       rim.position.set(center.x, 0.09, center.z);
       rim.scaling.set(radius, 1, radius);
-      rim.material = paint(heroKit(hero), visual, color).light;
+      rim.material = paint(heroKit(hero), visual, color).rim;
       rim.visibility = opacity;
       rim.isPickable = false;
       rim.setEnabled(true);

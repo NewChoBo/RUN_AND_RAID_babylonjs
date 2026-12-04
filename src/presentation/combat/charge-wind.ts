@@ -3,6 +3,7 @@ import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatAction } from '#game/combat/combat-state.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
 import type { FxActorPosition } from './effect-space.ts';
+import { flashOut } from './envelope.ts';
 
 const interpolate = ([start, end]: readonly [number, number], progress: number) =>
   start + (end - start) * progress;
@@ -45,7 +46,7 @@ export function sampleChargeWind(
       ? interpolate(ring.releaseRadius, eased)
       : interpolate(ring.gatherRadius, progress)
     : 0;
-  const opacity = released ? (1 - releaseAge) ** 1.6 : 0.18 + 0.72 * progress;
+  const opacity = released ? flashOut(releaseAge, 1.6) : 0.18 + 0.72 * progress;
   return {
     core:
       released || progress < start

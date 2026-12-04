@@ -4,6 +4,7 @@ import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import type { CombatAction, CombatPoint, HealthChange } from '#game/combat/combat-state.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import { heroKit, type HeroId, type HeroKit } from '#game/heroes/hero-id.ts';
+import { fadeOut, flashOut, heldFade } from './envelope.ts';
 
 export function usesOnlyContactLight(skillId: CombatAction['skillId']) {
   return skillFx(skillId)?.contactLight?.contactOnly === true;
@@ -20,7 +21,7 @@ export function sampleBurstLight(style: BurstLightStyle, age: number, reducedMot
     texture: style.texture,
     rotation: style.rotation,
     width: reducedMotion ? start : start + (end - start) * t,
-    opacity: style.opacity * (1 - t),
+    opacity: style.opacity * fadeOut(t),
   };
 }
 
@@ -126,11 +127,11 @@ export function sampleHammerImpact(
     : style.groundRadiusScale[0] + (1 - style.groundRadiusScale[0]) * (1 - (1 - groundPhase) ** 2);
   return {
     shellRadius,
-    shellOpacity: reducedMotion ? 0 : 0.58 * (1 - shellPhase) ** 1.45,
+    shellOpacity: reducedMotion ? 0 : 0.58 * flashOut(shellPhase, 1.45),
     flashOpacity: (reducedMotion ? 0.35 : 1) * Math.max(0, 1 - elapsed / style.flashSeconds),
     radius: radius * radiusScale,
     innerRadius: radius * radiusScale * 0.68,
-    groundOpacity: (reducedMotion ? 0.45 : 0.94) * (1 - groundPhase) ** 1.6,
+    groundOpacity: (reducedMotion ? 0.45 : 0.94) * heldFade(groundPhase, 1),
     turn: 3.8 * elapsed,
   };
 }

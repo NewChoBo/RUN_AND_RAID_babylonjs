@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { burstStrays, whirlStrays } from '#content/combat/stray-strokes.ts';
+import { combatStrayDraws } from '#presentation/combat/stray-stroke-draws.ts';
+import { sampleStrayStrokes } from '#presentation/combat/stray-strokes.ts';
+import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
+import { RaidMatch } from '../../src/game/raid/raid-match.ts';
+
+const lengthOf = ({ points }) =>
+  points
+    .slice(1)
+    .reduce((sum, to, i) => sum + Math.hypot(to.x - points[i].x, to.z - points[i].z), 0);
+
+test('stray strokes are the same on every draw of a tick and gone when their life is over', () => {
+  const first = sampleStrayStrokes(burstStrays, 41, 3, 2);
+  assert.deepEqual(sampleStrayStrokes(burstStrays, 41, 3, 2), first);
+  assert.ok(first.length > 0);
+  assert.notDeepEqual(sampleStrayStrokes(burstStrays, 42, 3, 2), first);
+  assert.deepEqual(sampleStrayStrokes(burstStrays, 41, 3, -1), []);
+  assert.deepEqual(sampleStrayStrokes(burstStrays, 41, 3, burstStrays.lifeTicks), []);
+});
+
+test('stray strokes are uneven: mixed sizes, uneven spacing, their own bends and some gaps', () => {
+  const lengths = [];
+  const gaps = [];
+  let whole = 0;
+  let pieces = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const strokes = sampleStrayStrokes(burstStrays, seed, 3, 2.5, 12);
+    const angles = strokes
+      .map(({ points }) => Math.atan2(points[0].x, points[0].z))
+      .sort((a, b) => a - b);
+    for (let i = 1; i < angles.length; i++) gaps.push(angles[i] - angles[i - 1]);
+    for (const stroke of strokes) {
+      lengths.push(lengthOf(stroke));
+      if (stroke.points.length === 4) whole++;
+      else pieces++;
+      // A stroke stays near the edge it left and inside its reach.
+      for (const { x, z } of stroke.points) {
+        const distance = Math.hypot(x, z);
+        assert.ok(distance > 3 * 0.8 && distance < 3 * 1.9, `distance ${distance}`);
+      }
+      assert.ok(stroke.opacity > 0 && stroke.opacity <= burstStrays.opacity);
+    }
+  }
+  const spread = (values) => Math.max(...values) / Math.min(...values.filter((v) => v > 1e-3));
+  // The longest strokes are several times the shortest, and no two neighbours sit evenly apart.
+  assert.ok(spread(lengths) > 4, `length spread ${spread(lengths)}`);
+  assert.ok(spread(gaps) > 3, `gap spread ${spread(gaps)}`);
+  assert.ok(whole > 0 && pieces > 0);
+});
+
+test('a spin flings its strokes along the turn, a burst sends them outward', () => {
+  const along = (style) => {
+    let sum = 0;
+    let count = 0;
+    for (let seed = 1; seed <= 30; seed++)
+      for (const { points } of sampleStrayStrokes(style, seed, 3, 1)) {
+        const [from] = points;
+        const to = points.at(-1);
+        const radial = Math.hypot(to.x, to.z) - Math.hypot(from.x, from.z);
+        sum += Math.abs(radial) / Math.hypot(to.x - from.x, to.z - from.z);
+        count++;
+      }
+    return sum / count;
+  };
+  assert.ok(along(burstStrays) > 0.8);
+  assert.ok(along(whirlStrays) < 0.6);
+});
+
+test('a burst puts its strokes on the frame as beams, and reduced motion draws none', () => {
+  const match = new RaidMatch(['flare', 'abyss', 'longshot', 'jade']);
+  for (let i = 0; i < 30; i++) match.step();
+  assert.ok(match.cast(0, 1));
+  match.step();
+  match.step();
+  const scene = {
+    view: match,
+    subtick: 0,
+    positions: match.runners,
+    height: () => 0,
+    camera: {},
+    reducedMotion: false,
+    roadTick: match.tick,
+    groundPointAfter: raidEffectSpace.groundPointAfter,
+  };
+  const draws = combatStrayDraws(scene);
+  assert.ok(draws.length >= 4);
+  const { radius } = match.skillRange(0, 1);
+  const [caster] = match.runners;
+  for (const draw of draws) {
+    assert.equal(draw.kind, 'beam');
+    assert.equal(draw.ink.blend, 'add');
+    assert.ok(draw.width > 0 && draw.width <= burstStrays.width);
+    // Around the edge of the hit: near the radius, never deep inside it.
+    const distance = Math.hypot(draw.from.x - caster.x, draw.from.z - caster.z);
+    assert.ok(distance > radius * 0.6 && distance < radius * 2, `distance ${distance}`);
+  }
+  assert.deepEqual(combatStrayDraws({ ...scene, reducedMotion: true }), []);
+  for (let i = 0; i < burstStrays.lifeTicks + 2; i++) match.step();
+  assert.deepEqual(combatStrayDraws({ ...scene, roadTick: match.tick }), []);
+});
+
+test('a burst around its caster follows them; a place on the ground stays on the road', async () => {
+  const { followsCaster, groundPulseCenter, visibleActionEffect } =
+    await import('#presentation/combat/action-effects.ts');
+  const { raidSkill } = await import('../../src/game/raid/heroes/hero-catalog.ts');
+  const centre = (hero, skill) => {
+    const match = new RaidMatch([hero, 'abyss', 'longshot', 'jade']);
+    for (let i = 0; i < 30; i++) match.step();
+    const [caster] = match.runners;
+    caster.rage = 100;
+    const rival = match.runners.find(({ team }) => team !== caster.team);
+    const aimed = raidSkill(hero, skill).kind === 'pulse' ? undefined : { x: rival.x, z: rival.z };
+    assert.ok(match.cast(0, skill, aimed), hero + ' casts');
+    const start = { x: caster.x, z: caster.z };
+    for (let i = 0; i < 8; i++) match.step();
+    const cue = match.actions.find((action) => action.slot === 0 && action.skill === skill);
+    const effect = visibleActionEffect(match, cue, match.tick);
+    assert.ok(effect, hero + ' effect is visible');
+    // Draw the caster two metres ahead of where the cast began.
+    const drawn = { x: start.x, z: start.z + 2 };
+    const at = groundPulseCenter(effect, match.tick, raidEffectSpace.groundPointAfter, 30, drawn);
+    return { cue, at, drawn, start };
+  };
+  const flare = centre('flare', 1);
+  assert.ok(followsCaster(flare.cue));
+  assert.deepEqual(flare.at, flare.drawn);
+  // Frozen ground is a mark on the road: it falls behind with the road.
+  const froze = centre('froze', 3);
+  assert.ok(!followsCaster(froze.cue));
+  assert.ok(froze.at.z < froze.start.z);
+  // An aimed field stays where it was placed.
+  const pillar = centre('flare', 3);
+  assert.ok(!followsCaster(pillar.cue));
+  assert.notDeepEqual(pillar.at, pillar.drawn);
+});

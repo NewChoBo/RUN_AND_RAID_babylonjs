@@ -63,7 +63,7 @@ export const abyssFx = {
         pattern: 'mist',
         roughness: 0.5,
         opacity: 0.83,
-        diameter: 3.1,
+        diameterInRadii: 2,
         rotationPerTick: 0.075,
       },
     },

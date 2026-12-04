@@ -28,6 +28,7 @@ import type { MotionClips } from '../actors/combat-motion.ts';
 import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
 import { aimGuideDraws } from '../combat/aim-guide.ts';
 import { combatEffectDraws } from '../combat/combat-effect-draws.ts';
+import { combatStrayDraws } from '../combat/stray-stroke-draws.ts';
 import { combatDecoyStyle } from '../combat/decoy.ts';
 import { fuelGaugeDraws, fuelGaugeLift } from '../combat/fuel-gauge.ts';
 import { healthBarLook, healthMeter, type CombatVitals } from '../combat/health-display.ts';
@@ -570,24 +571,20 @@ export function createRaidScene(host: RaidSceneHost) {
       draws.push(custom(RAID_HAZARD, ownHazard ? [] : raidHazardDraws(input)));
       draws.push(custom(RAID_MARKS, ownMarks ? [] : raidPingDraws(input)));
       if (view.training) draws.push(custom(RAID_TRAINING, []));
-      draws.push(
-        custom(
-          RAID_COMBAT_FX,
-          ownEffects
-            ? []
-            : combatEffectDraws({
-                view,
-                subtick,
-                positions,
-                height: (slot) => raidRunnerHeight(view.runners[slot]!, subtick),
-                camera,
-                reducedMotion: input.reducedMotion,
-                roadTick: input.roadTick,
-                homing: raidEffectSpace.homing,
-                groundPointAfter: raidEffectSpace.groundPointAfter,
-              }),
-        ),
-      );
+      const effects = {
+        view,
+        subtick,
+        positions,
+        height: (slot: number) => raidRunnerHeight(view.runners[slot]!, subtick),
+        camera,
+        reducedMotion: input.reducedMotion,
+        roadTick: input.roadTick,
+        homing: raidEffectSpace.homing,
+        groundPointAfter: raidEffectSpace.groundPointAfter,
+      };
+      draws.push(custom(RAID_COMBAT_FX, ownEffects ? [] : combatEffectDraws(effects)));
+      // Stray strokes are plain beams: every renderer draws them from the frame.
+      draws.push(...combatStrayDraws(effects));
       const { fog } = RAID_COURSE_LIGHTING;
       return {
         frame: {

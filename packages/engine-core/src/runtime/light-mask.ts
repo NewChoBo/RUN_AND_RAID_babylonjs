@@ -50,9 +50,37 @@ function lightAlpha(shape: LightPattern, u: number, v: number, roughness: number
       const radius = Math.sqrt(r2);
       const angle = Math.atan2(v, u);
       const flame = 0.5 + 0.5 * Math.sin(21 * angle + 0.9 * Math.sin(9 * angle) - 19 * radius);
-      const bed = Math.exp(-70 * (radius - 0.76) ** 2);
-      const tongues = flame ** 2.3 * Math.exp(-37 * (radius - 0.8 - flame * 0.08) ** 2);
-      return texture * Math.min(1, (0.54 * bed + 0.65 * tongues + 0.28 * edge ** 2) * edge * 3);
+      // The burning band sits just inside the edge, so the edge of the light is the edge of the
+      // area it marks, and thinner flames cover the floor inside it.
+      const bed = Math.exp(-70 * (radius - 0.9) ** 2);
+      const tongues = flame ** 2.3 * Math.exp(-37 * (radius - 0.86 - flame * 0.08) ** 2);
+      const floor = 0.2 + 0.22 * flame * (0.4 + 0.6 * radius);
+      const rim = Math.min(1, (1 - radius) * 14);
+      return texture * Math.min(1, 0.6 * bed + 0.7 * tongues + floor) * rim;
+    }
+    case 'frost': {
+      // Shards of uneven length reach out to the edge over a thin sheet of ice. They are densest
+      // near the edge, so a frozen patch keeps its outline while it thins.
+      const radius = Math.sqrt(r2);
+      const angle = Math.atan2(v, u);
+      const spoke =
+        0.5 + 0.5 * Math.cos(23 * angle + 1.3 * Math.sin(7 * angle) + 2.2 * Math.sin(11 * radius));
+      const reach = 0.92 + 0.06 * Math.sin(9 * angle + 0.6);
+      const shard =
+        spoke ** 2.2 * Math.min(1, Math.max(0, (reach - radius) * 14)) * (0.2 + 0.8 * radius);
+      const sheet = 0.3 * Math.min(1, (0.99 - radius) * 25);
+      return texture * Math.min(1, Math.max(0, sheet) + 0.85 * shard);
+    }
+    case 'burst': {
+      // Light thrown outward from a point: it fills the whole area, in uneven rays that separate
+      // toward the edge, over a brighter middle. A halo is only lit near its centre; this is the
+      // body of a burst that has to show how far it reaches.
+      const radius = Math.sqrt(r2);
+      const angle = Math.atan2(v, u);
+      const ray = 0.5 + 0.5 * Math.cos(13 * angle + 1.7 * Math.sin(5 * angle) + 4 * radius);
+      const rays = 1 - (0.25 + 0.55 * radius) * (1 - ray ** 1.5);
+      const rim = Math.min(1, (1 - radius) * 7);
+      return texture * Math.min(1, (0.42 + 0.3 * radius) * rays + 0.4 * edge ** 3) * rim;
     }
     case 'halo':
       return texture * edge ** 3;
@@ -61,7 +89,13 @@ function lightAlpha(shape: LightPattern, u: number, v: number, roughness: number
 
 /** Baked when a light style is first used. Draws and replay seeks share the same mask. */
 export function createLightMaskPixels(shape: LightPattern, roughness: number) {
-  const size = shape === 'status-spread' || shape === 'fire-rim' ? 128 : 64;
+  // Patterns with fine structure cover areas many metres across and need the detail.
+  const size =
+    shape === 'fire-rim' || shape === 'frost' || shape === 'burst'
+      ? 256
+      : shape === 'status-spread'
+        ? 128
+        : 64;
   const pixels = new Uint8Array(size * size * 4);
   const level = lightRoughnessLevel(roughness);
   for (let y = 0; y < size; y++) {

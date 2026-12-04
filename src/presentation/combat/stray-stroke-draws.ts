@@ -1,0 +1,139 @@
+import type { Draw } from '@run-and-raid/engine-core/contract/frame.ts';
+import { combatAttackEffect } from '#content/combat/attack-effects.ts';
+import { attackColors } from '#content/combat/effect-colors.ts';
+import { skillFx } from '#content/combat/hero-fx/catalog.ts';
+import type { StrayStrokeStyle } from '#content/combat/hero-fx/types.ts';
+import { burstStrays, whirlStrays } from '#content/combat/stray-strokes.ts';
+import type { CombatAction, CombatPoint, Skill } from '#game/combat/combat-state.ts';
+import { skillKeys } from '#game/combat/skill-rule.ts';
+import { authoredCombatHz } from '#game/session/tick-time.ts';
+import { groundPulseCenter, isFullMoonSpin, visibleActionEffect } from './action-effects.ts';
+import type { CombatEffectScene } from './combat-effect-draws.ts';
+import { fixedGroundPoint } from './effect-space.ts';
+import { sampleStrayStrokes } from './stray-strokes.ts';
+
+/** An ultimate throws half as many strokes again: a bigger hit reads as a busier one. */
+const countFor = (style: StrayStrokeStyle, skill: Skill) =>
+  Math.round(style.count * (skill === 3 ? 1.5 : 1));
+
+function styleFor(skillId: CombatAction['skillId'], fallback: StrayStrokeStyle) {
+  const own = skillFx(skillId)?.strays;
+  return own === false ? undefined : (own ?? fallback);
+}
+
+/**
+ * The stray strokes of every burst and spin in view: short rays out of the edge of an area hit
+ * and bent strokes flung off a spinning weapon. They are plain beams on the frame, so every
+ * renderer draws the same ones, including a renderer that draws the rest of the effect itself.
+ */
+export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
+  const draws: Draw[] = [];
+  if (scene.reducedMotion) return draws;
+  const { view, subtick, positions } = scene;
+  const groundPointAfter = scene.groundPointAfter ?? fixedGroundPoint;
+  const now = view.tick + subtick;
+  const roadTick = scene.roadTick ?? now;
+
+  function add(
+    center: CombatPoint,
+    lift: number,
+    style: StrayStrokeStyle,
+    color: string,
+    strokes: ReturnType<typeof sampleStrayStrokes>,
+  ) {
+    // Beams, not flat lines: a stroke lying on the ground would vanish seen from behind the hero.
+    // Each is a streak of light, widest and brightest at its head and thinning to its tail.
+    for (const { points, opacity } of strokes)
+      for (let index = 1; index < points.length; index++) {
+        const from = points[index - 1]!;
+        const to = points[index]!;
+        const weight = 0.35 + 0.65 * to.along;
+        draws.push({
+          kind: 'beam',
+          from: { x: center.x + from.x, y: lift + from.y, z: center.z + from.z },
+          to: { x: center.x + to.x, y: lift + to.y, z: center.z + to.z },
+          width: style.width * weight,
+          ink: { color, opacity: opacity * weight, blend: 'add' },
+        });
+      }
+  }
+
+  const bursting = new Set<string>();
+  for (const action of view.actions) {
+    const runner = view.runners[action.slot];
+    const radius = action.footprint?.radius;
+    if (!runner || action.skill === 'basic' || action.fx === 'custom') continue;
+    if (!radius || action.footprint?.halfAngle !== undefined) continue;
+    bursting.add(action.slot + '/' + action.skill);
+    // A spin throws its own strokes for as long as it turns.
+    if (runner.spin?.skill === action.skill && !isFullMoonSpin(action)) continue;
+    const style = styleFor(action.skillId, burstStrays);
+    const effect = style && visibleActionEffect(view, action, now);
+    if (!effect) continue;
+    const center = isFullMoonSpin(action)
+      ? (positions[action.slot] ?? action.to)
+      : groundPulseCenter(
+          effect,
+          roadTick,
+          groundPointAfter,
+          runner.tickRate,
+          runner.respawn ? undefined : positions[action.slot],
+        );
+    const age = (effect.age * authoredCombatHz) / runner.tickRate;
+    add(
+      center,
+      0,
+      style,
+      skillFx(action.skillId)?.groundPulse?.impactColor ?? attackColors[action.visual],
+      sampleStrayStrokes(style, action.id, radius, age, countFor(style, action.skill)),
+    );
+  }
+
+  for (const impact of view.areaImpacts) {
+    const runner = view.runners[impact.slot];
+    // The action of a burst already threw the strokes of its own hit.
+    if (!runner || bursting.has(impact.slot + '/' + impact.skill)) continue;
+    const skillId = `${runner.hero}:${skillKeys[impact.skill]}` as const;
+    const style = styleFor(skillId, burstStrays);
+    if (!style) continue;
+    const point = groundPointAfter(impact, Math.max(0, roadTick - impact.tick), runner.tickRate);
+    const age = ((now - impact.tick) * authoredCombatHz) / runner.tickRate;
+    add(
+      point,
+      0,
+      style,
+      attackColors[combatAttackEffect(runner.hero, impact.skill).visual],
+      sampleStrayStrokes(
+        style,
+        impact.tick * 31 + impact.slot * 7 + impact.skill,
+        impact.radius,
+        age,
+        countFor(style, impact.skill),
+      ),
+    );
+  }
+
+  for (const runner of view.runners) {
+    const spin = runner.spin;
+    if (runner.respawn || !spin) continue;
+    const style = styleFor(`${runner.hero}:${skillKeys[spin.skill]}`, whirlStrays);
+    if (!style) continue;
+    const turned =
+      ((spin.duration - spin.remaining + subtick) * authoredCombatHz) / runner.tickRate;
+    const round = Math.floor(turned / style.lifeTicks);
+    add(
+      positions[runner.slot] ?? runner,
+      scene.height(runner.slot),
+      style,
+      attackColors[combatAttackEffect(runner.hero, spin.skill).visual],
+      sampleStrayStrokes(
+        style,
+        runner.slot * 97 + round * 13 + 5,
+        spin.radius,
+        turned - round * style.lifeTicks,
+        countFor(style, spin.skill),
+      ),
+    );
+  }
+  return draws;
+}

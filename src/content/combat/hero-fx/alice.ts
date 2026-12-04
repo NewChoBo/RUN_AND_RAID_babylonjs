@@ -15,10 +15,10 @@ export const aliceFx = {
       groundPulse: {
         color: '#fff0c4',
         impactColor: '#fff4d5',
-        pattern: 'halo',
+        pattern: 'burst',
         startWidth: 0.42,
         expandTicks: 5,
-        opacity: 0.66,
+        opacity: 0.8,
         reducedMotionOpacity: 0.7,
         particles: {
           color: '#fff4d5',

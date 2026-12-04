@@ -312,7 +312,17 @@ test('Both renderers take the area-hit rim from one shared sample', () => {
   const flareImpact = { skill: 0, radius: 3 };
   const rim = sampleAreaImpactRim('longshot', arrowImpact, 0.1);
   assert.equal(rim.color, volley.color);
-  assert.ok(Math.abs(rim.opacity - volley.opacity * (1 - 0.1 / volley.seconds)) < 1e-9);
+  // The rim holds its full strength for the first third of its life, then fades out.
+  assert.equal(
+    sampleAreaImpactRim('longshot', arrowImpact, volley.seconds / 3).opacity,
+    volley.opacity,
+  );
+  const late = (2 * volley.seconds) / 3;
+  assert.ok(
+    Math.abs(sampleAreaImpactRim('longshot', arrowImpact, late).opacity - volley.opacity / 2) <
+      1e-9,
+  );
+  assert.ok(rim.opacity <= volley.opacity);
   assert.equal(sampleAreaImpactRim('longshot', arrowImpact, volley.seconds), undefined);
   // A skill without its own rim keeps the previous default strength and duration.
   const plainImpact = { skill: 2, radius: 4 };

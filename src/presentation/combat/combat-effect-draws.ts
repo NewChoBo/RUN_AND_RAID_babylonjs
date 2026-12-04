@@ -12,7 +12,13 @@ import type { CombatPoint, Skill } from '#game/combat/combat-state.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import { impactOutcome } from '#game/combat/pawn-feedback.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
-import { groundPulseCenter, groundPulseLight, visibleActionEffect } from './action-effects.ts';
+import {
+  groundPulseCenter,
+  groundPulseLight,
+  isFullMoonSpin,
+  sampleVortexField,
+  visibleActionEffect,
+} from './action-effects.ts';
 import { airArrowPath, sampleAirVolleyArrow } from './air-volley.ts';
 import { sampleAreaFlames } from './area-flames.ts';
 import { sampleAreaImpactRim } from './area-impact-rim.ts';
@@ -92,6 +98,8 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
   const roadTick = scene.roadTick ?? now;
   const draws: Draw[] = [];
   const at = (point: CombatPoint, y: number): Vec3 => ({ x: point.x, y, z: point.z });
+  /** Where a caster is drawn, while they are in play. A burst around them stays on this point. */
+  const casterAt = (slot: number) => (view.runners[slot]?.respawn ? undefined : positions[slot]);
   /** The position of a sample, without the sample's other fields. */
   const spot = ({ x, y, z }: Vec3): Vec3 => ({ x, y, z });
 
@@ -188,7 +196,13 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     const tickRate = view.runners[action.slot]!.tickRate;
     const pulse = groundPulseLight(effect, reducedMotion, tickRate);
     if (pulse) {
-      const { x, z } = groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
+      const { x, z } = groundPulseCenter(
+        effect,
+        roadTick,
+        groundPointAfter,
+        tickRate,
+        casterAt(action.slot),
+      );
       if (pulse.cracks && pulse.cracks.opacity > 0) {
         const { radius: reach, color, opacity } = pulse.cracks;
         for (const line of cracks)
@@ -275,7 +289,13 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     const pillar = firePillarFrame(action, now, tickRate, reducedMotion);
     if (pillar) {
       // Flare R: the warning rim, hit flare, curtain and fade.
-      const { x, z } = groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
+      const { x, z } = groundPulseCenter(
+        effect,
+        roadTick,
+        groundPointAfter,
+        tickRate,
+        casterAt(action.slot),
+      );
       const { style } = pillar;
       rim({ x, z }, pillar.radius, style.warning.color, pillar.rimOpacity, 0.09);
       glow({ x, y: 0.07, z }, 2 * pillar.radius, pillar.glowOpacity, style.glow);
@@ -310,7 +330,13 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       // Hammer R: shell, flash and ground rings on the splash.
       const impact = sampleHammerImpact(age, tickRate, radius, reducedMotion);
       if (impact) {
-        const { x, z } = groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
+        const { x, z } = groundPulseCenter(
+          effect,
+          roadTick,
+          groundPointAfter,
+          tickRate,
+          casterAt(action.slot),
+        );
         const y = action.motionImpact.height;
         ball({ x, y, z }, impact.shellRadius, hammerStyle.shellColor, impact.shellOpacity);
         sprite(
@@ -332,7 +358,13 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       rim(action.to, radius, '#ffd17a', fade);
     } else if (action.fx === 'arrowRain') {
       // Longshot W: the field's ground-anchored centre, the drop layout and pulse rings.
-      const center = groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
+      const center = groundPulseCenter(
+        effect,
+        roadTick,
+        groundPointAfter,
+        tickRate,
+        casterAt(action.slot),
+      );
       rim(center, radius, longshot.arrow, 0.3 * Math.min(1, fade * 4), 0.07);
       for (const wave of sampleFieldPulseWaves(action, now, tickRate, reducedMotion))
         ring(at(center, 0.09), wave.radius, wave.thickness, wave.color, wave.opacity);
@@ -356,6 +388,45 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
         arrow(tip, end.x - from.x, end.y - from.y, end.z - from.z, longshot.arrow, drop.opacity);
         if (drop.progress < 1)
           streak(between(Math.max(0, drop.progress - 0.16)), tip, longshot.trail, 0.5, 0.045);
+      }
+    } else if (action.fx !== 'custom') {
+      // Every other area shows the boundary it hits. A finishing spin turns around its runner.
+      const center = isFullMoonSpin(action)
+        ? (positions[action.slot] ?? action.to)
+        : groundPulseCenter(effect, roadTick, groundPointAfter, tickRate, casterAt(action.slot));
+      const vortex = sampleVortexField(effect, tickRate, reducedMotion);
+      if (vortex) {
+        // A pulling field: the reach of the pull, and inside it the circle that hurts.
+        rim(center, vortex.outer, vortex.style.outerBoundary, 0.34 * vortex.fade, 0.07);
+        rim(center, vortex.inner, vortex.style.innerBoundary, 0.82 * vortex.fade, 0.1);
+      } else if (radius > 0 && action.footprint?.halfAngle !== undefined) {
+        // A sector: its two edges and the arc at full reach, turned to the cast's facing.
+        const { halfAngle } = action.footprint;
+        const facing = action.facing ?? 0;
+        const arc = Array.from({ length: 17 }, (_, index) => {
+          const angle = facing + halfAngle * (index / 8 - 1);
+          return at(
+            { x: center.x + Math.sin(angle) * radius, z: center.z + Math.cos(angle) * radius },
+            0.1,
+          );
+        });
+        draws.push({
+          kind: 'polyline',
+          points: [at(center, 0.1), ...arc],
+          closed: true,
+          width: 0.04,
+          ink: { color: attackColors[action.visual], opacity: 0.7 * fade },
+        });
+      } else if (radius > 0) {
+        const field =
+          action.attackKind === 'field' ? skillFx(action.skillId)?.fieldLight : undefined;
+        rim(
+          center,
+          radius,
+          field?.color ?? attackColors[action.visual],
+          (field?.rimOpacity ?? 0.65) * fade,
+          0.1,
+        );
       }
     }
   }

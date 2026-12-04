@@ -25,6 +25,8 @@ const patterns: Record<LightPattern, string> = {
   mist: '안개',
   'status-spread': '확산',
   'fire-rim': '불꽃 테두리',
+  frost: '서리',
+  burst: '폭발',
 };
 
 const presetWithMotion = (

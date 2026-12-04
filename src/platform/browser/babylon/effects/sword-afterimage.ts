@@ -14,7 +14,8 @@ import type { HeroId } from '#game/heroes/hero-id.ts';
 import { heroFx } from '#content/combat/hero-fx/catalog.ts';
 import type { WeaponTrailStyle } from '#content/combat/hero-fx/types.ts';
 import { clamp, smoothstep } from '../../../../shared/math.ts';
-import { swordStroke } from '#presentation/combat/sword-stroke.ts';
+import { swordStroke, trailBrushRoughness } from '#presentation/combat/sword-stroke.ts';
+import { brushMaskTexture } from './brush-mask.ts';
 import { createSwordStrokeTexture } from './sword-strokes.ts';
 import { createHammerSpinTrail } from './heroes/hammer/hammer-spin.ts';
 import { createUnboundBlade } from './heroes/rildin/unbound-blade.ts';
@@ -24,6 +25,8 @@ export type WeaponSwing = CombatAction | Spin;
 const historySize = 12;
 const subdivisions = 4;
 const rows = (historySize - 1) * subdivisions + 1;
+// A swing of about eight ticks uses the whole length of the brush mask once.
+const strokeTurnsPerTick = 0.12;
 const steel = [0.66, 0.8, 1, 0, 0.95, 0.98, 1, 0];
 const sunlight = [1, 0.72, 0.32, 0, 1, 0.95, 0.73, 0];
 const ivory = [1, 0.99, 0.95, 0, 1, 0.99, 0.92, 0];
@@ -126,6 +129,9 @@ function makeRibbon(
   material.disableLighting = material.disableDepthWrite = true;
   material.backFaceCulling = false;
   material.emissiveColor = Color3.White();
+  // The second UV set runs along the stroke and pins the brush mask to where each part of it
+  // was laid, so the streaks stay behind the blade.
+  material.opacityTexture = brushMaskTexture(scene, trailBrushRoughness(hero), 1);
   mesh.material = material;
   mesh.hasVertexAlpha = true;
   mesh.isPickable = false;
@@ -134,12 +140,14 @@ function makeRibbon(
   const positions = new Float32Array(rows * 6);
   const colors = new Float32Array(rows * 8);
   const uvs = new Float32Array(rows * 4);
+  const strokeUvs = new Float32Array(rows * 4);
   const inks = new Map<string, ReturnType<typeof createSwordStrokeTexture>>();
   let palette: number[] | undefined;
   const data = new VertexData();
   const indices: number[] = [];
   for (let i = 0; i < rows; i++) {
     uvs[i * 4 + 2] = 1;
+    strokeUvs[i * 4 + 3] = 1;
     if (i) {
       const v = 2 * i;
       indices.push(v - 2, v - 1, v, v, v - 1, v + 1);
@@ -149,6 +157,7 @@ function makeRibbon(
   data.positions = positions;
   data.colors = colors;
   data.uvs = uvs;
+  data.uvs2 = strokeUvs;
   data.applyToMesh(mesh, true);
 
   const samples = Array.from({ length: historySize }, () => ({
@@ -256,6 +265,7 @@ function makeRibbon(
           writeCurvePoint(positions, row * 6, a.base, b.base, t, ticks);
           writeCurvePoint(positions, row * 6 + 3, a.tip, b.tip, t, ticks);
           const age = now - a.at + t * ticks;
+          strokeUvs[row * 4] = strokeUvs[row * 4 + 2] = (now - age) * strokeTurnsPerTick;
           if (stroke?.extension) {
             // At age zero the leading edge still touches the blade. Open the departing
             // crescent along that pose's blade direction, not around the actor's center.
@@ -285,6 +295,7 @@ function makeRibbon(
       }
       mesh.updateVerticesData(VertexBuffer.PositionKind, positions, true);
       mesh.updateVerticesData(VertexBuffer.ColorKind, colors);
+      mesh.updateVerticesData(VertexBuffer.UV2Kind, strokeUvs);
     },
   };
 }
@@ -334,7 +345,7 @@ export function createSwordAfterimage(hero: HeroId, meshes: readonly AbstractMes
       unboundBlade?.draw(empowered, now);
       if (spinWeapon && cue && 'remaining' in cue && cue.skill === style.spinSkill) {
         for (const ribbon of ribbons) ribbon.hide();
-        spinTrail ??= createHammerSpinTrail(body.getScene());
+        spinTrail ??= createHammerSpinTrail(body.getScene(), trailBrushRoughness(hero));
         if (Vector3.DistanceSquared(previousOrigin, origin) > 1) spinTrail.hide();
         previousOrigin.copyFrom(origin);
         Vector3.TransformCoordinatesToRef(

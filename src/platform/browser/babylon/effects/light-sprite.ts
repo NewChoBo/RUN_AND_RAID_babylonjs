@@ -30,6 +30,8 @@ function createMask(scene: Scene, shape: LightPattern, roughness: number) {
   );
   mask.hasAlpha = true;
   mask.wrapU = mask.wrapV = Texture.CLAMP_ADDRESSMODE;
+  // Most of these lie flat on the ground and are seen at a shallow angle.
+  mask.anisotropicFilteringLevel = 8;
   return mask;
 }
 

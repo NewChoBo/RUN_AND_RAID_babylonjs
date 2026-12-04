@@ -16,11 +16,11 @@ export const freesiaFx = {
       groundPulse: {
         color: '#f28eac',
         impactColor: '#ffdbc9',
-        pattern: 'halo',
+        pattern: 'burst',
         castSeconds: 0.94,
         startWidth: 0.54,
         expandTicks: 8,
-        opacity: 0.57,
+        opacity: 0.72,
         reducedMotionOpacity: 0.72,
         rings: [
           { radiusScale: 1, height: 0.09, rise: 0, opacity: 0.83 },

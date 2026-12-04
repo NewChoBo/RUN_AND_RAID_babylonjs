@@ -11,10 +11,10 @@ export const theresaFx = {
       groundPulse: {
         color: '#fff1bb',
         impactColor: '#ffe6a0',
-        pattern: 'halo',
+        pattern: 'burst',
         startWidth: 0.45,
         expandTicks: 7,
-        opacity: 0.62,
+        opacity: 0.85,
         reducedMotionOpacity: 0.72,
         column: {
           color: '#ffefc2',

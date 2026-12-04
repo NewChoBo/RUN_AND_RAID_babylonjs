@@ -9,6 +9,8 @@ import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
 import { sampleBurstLight } from './burst-light.ts';
+import { fadeOut, flashOut, heldFade, swell } from './envelope.ts';
+import { scattered } from './scatter.ts';
 
 export const isFullMoonSpin = (cue: CombatAction) => cue.fx === 'fullMoon' && cue.phase === 'spin';
 
@@ -73,23 +75,40 @@ export interface ActionEffectFrame {
   delay: number;
 }
 
-const radialDirections = Array.from({ length: 12 }, (_, index) => {
-  const angle = (index * Math.PI) / 6;
-  return { x: Math.cos(angle), z: Math.sin(angle) };
-});
-
 type GroundPointAfter = (point: CombatPoint, ticks: number, tickRate?: number) => CombatPoint;
 
 /**
- * The road patch a ground pulse is drawn on: the landing point, the hammer's slam origin or the
- * aimed ground. Every layer of the pulse is placed relative to this point in both renderers.
+ * Whether a burst stays on its caster. A burst cast around oneself is drawn around oneself for
+ * its whole life, as in the original, although the road moves on underneath. A place on the
+ * ground stays on the road: a landing, the spot a weapon struck, an aimed field, and a burst
+ * whose skill marks the ground it was cast on.
+ */
+export function followsCaster(cue: CombatAction) {
+  return (
+    cue.aimKind === 'pulse' &&
+    cue.attackKind !== 'field' &&
+    cue.phase !== 'dash' &&
+    cue.fx !== 'hammerSlam' &&
+    !cue.motionImpact &&
+    Math.hypot(cue.to.x - cue.from.x, cue.to.z - cue.from.z) < 0.01 &&
+    skillFx(cue.skillId)?.anchor !== 'ground'
+  );
+}
+
+/**
+ * Where an area effect is drawn: on its caster for a burst around them, otherwise on a patch of
+ * road: the landing point, the hammer's slam origin or the aimed ground. Every layer of the
+ * effect is placed relative to this point in both renderers. `caster` is where the caster is
+ * drawn now; leave it out when they are not in play.
  */
 export function groundPulseCenter(
   { cue, delay }: ActionEffectFrame,
   roadTick: number,
   groundPointAfter: GroundPointAfter,
   tickRate: number,
+  caster?: CombatPoint,
 ) {
+  if (caster && followsCaster(cue)) return { x: caster.x, z: caster.z };
   const roadAge = Math.max(0, roadTick - cue.tick);
   const arrival = cue.motionImpact === 'pending' ? undefined : cue.motionImpact;
   if (arrival)
@@ -134,7 +153,7 @@ function sampleGroundPulse(
   duration: number,
   reducedMotion: boolean,
 ) {
-  const fade = Math.max(0, 1 - age / (style.lightTicks ?? duration));
+  const fade = heldFade(age, style.lightTicks ?? duration, style.holdTicks);
   const cracks = style.cracks;
   const growth = style.expandTicks > 0 ? Math.min(1, age / style.expandTicks) : 1;
   const spread =
@@ -156,22 +175,23 @@ function sampleGroundPulse(
           color: style.dome.color,
           radius: radius * spread * style.dome.radiusScale,
           height: radius * spread * style.dome.heightScale,
-          opacity: style.dome.opacity * (1 - age / style.dome.lifeTicks),
+          opacity: style.dome.opacity * heldFade(age, style.dome.lifeTicks),
         }
       : undefined;
   const particles =
     reducedMotion || age >= particle.lifeTicks
       ? []
       : Array.from({ length: particle.count }, (_, index) => {
-          const direction = radialDirections[(seed + index * 5) % radialDirections.length]!;
-          const weight = 1 - particle.variation * (1 - (index % 3) / 2);
+          // Thrown unevenly around the centre, in three sizes.
+          const { angle, smallness } = scattered(seed, index, particle.count);
+          const weight = 1 - particle.variation * smallness;
           const distance = radius * (near + (far - near) * progress) * weight;
           return {
-            x: direction.x * distance,
+            x: Math.sin(angle) * distance,
             y: particle.baseHeight + particle.lift * lift * weight,
-            z: direction.z * distance,
+            z: Math.cos(angle) * distance,
             width: particle.width * (1 - (1 - particle.endWidth) * progress),
-            opacity: particle.opacity * (1 - progress) * weight,
+            opacity: particle.opacity * fadeOut(progress) * weight,
           };
         });
   const flash = style.flash && sampleBurstLight(style.flash, age, reducedMotion);
@@ -192,7 +212,7 @@ function sampleGroundPulse(
             y: height / 2,
             width: streak.width,
             height,
-            opacity: streak.opacity * (1 - life) ** 1.4,
+            opacity: streak.opacity * flashOut(life, 1.4),
           };
         }).filter(({ height, opacity }) => height > 0.02 && opacity > 0.01);
   return {
@@ -279,7 +299,7 @@ export function sampleVortexField(
           z: Math.sin(angle) * radius,
           y: 0.22 + 0.8 * phase ** 2,
           width: 0.9 + 0.35 * phase,
-          opacity: 0.51 * Math.sin(Math.PI * phase) * fade,
+          opacity: 0.51 * swell(phase) * fade,
         };
       });
   return { style, outer, inner, fade, wisps };

@@ -105,11 +105,14 @@ export const flareFx = {
         pattern: 'fire-rim',
         roughness: 0.45,
         castSeconds: 0.8,
+        // Original W: the dome stands at full size one frame (70 ms) after the cast, burns at
+        // full strength for about 0.3 s and is gone by the +0.67 s frame.
         lightTicks: 20,
+        holdTicks: 9,
         startWidth: 0.28,
-        expandTicks: 5,
+        expandTicks: 2,
         easeOut: true,
-        opacity: 0.96,
+        opacity: 0.82,
         reducedMotionOpacity: 0.68,
         rings: [
           { radiusScale: 1, thickness: 0.026, height: 0.08, rise: 0, opacity: 0.78 },
@@ -117,11 +120,11 @@ export const flareFx = {
         ],
         dome: {
           color: '#ffd26d',
-          // The outline stands on the burning band of the fire-rim light (0.76-0.84 of the radius).
-          lifeTicks: 15,
-          radiusScale: 0.8,
+          // The outline stands on the burning band of the fire-rim light, just inside the radius.
+          lifeTicks: 18,
+          radiusScale: 0.94,
           heightScale: 0.55,
-          opacity: 0.66,
+          opacity: 0.42,
         },
         particles: {
           count: 6,

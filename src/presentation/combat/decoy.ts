@@ -7,6 +7,7 @@ import type {
   Team,
 } from '#game/combat/combat-state.ts';
 import { fixedGroundPoint } from './effect-space.ts';
+import { fadeOut } from './envelope.ts';
 
 export function combatDecoyStyle(hero: CombatantView['hero']) {
   return heroFx(heroKit(hero)).decoy;
@@ -44,10 +45,10 @@ export function sampleDecoyImpact(runner: CombatantView, impact: CombatAreaImpac
   const { flash, rim } = style;
   const progress = Math.min(1, age / flash.seconds);
   return {
-    rim: { color: rim.color, opacity: (1 - age / rim.seconds) * rim.opacity },
+    rim: { color: rim.color, opacity: fadeOut(age / rim.seconds) * rim.opacity },
     flash: {
       color: flash.color,
-      opacity: (1 - progress) * flash.opacity,
+      opacity: fadeOut(progress) * flash.opacity,
       width: flash.width[0] + (flash.width[1] - flash.width[0]) * progress,
     },
   };

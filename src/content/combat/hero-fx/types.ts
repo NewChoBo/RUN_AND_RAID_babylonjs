@@ -8,6 +8,8 @@ export interface GroundPulseStyle extends LightStyle {
   readonly impactColor?: string;
   readonly castSeconds?: number;
   readonly lightTicks?: number;
+  /** Ticks at full brightness before the light fades. Defaults to a third of its life. */
+  readonly holdTicks?: number;
   readonly cracks?: {
     readonly color: string;
     readonly opacity: number;
@@ -66,6 +68,36 @@ export interface GroundPulseStyle extends LightStyle {
     readonly distance: readonly [number, number];
     readonly variation: number;
   };
+}
+
+/**
+ * Stray strokes: short rays and broken, bent lines thrown off the edge of a burst or off a
+ * turning weapon. They are a secondary element (docs/architecture/FX.md): small, uneven and gone
+ * within a quarter of a second, so they roughen an outline without hiding it.
+ */
+export interface StrayStrokeStyle {
+  /** Strokes of one burst. An ultimate throws half as many again. */
+  readonly count: number;
+  /** The longest life of a stroke. Each stroke lives 55-100% of it, after its own short delay. */
+  readonly lifeTicks: number;
+  /** Shortest and longest stroke, as shares of the radius. Strokes come in three sizes. */
+  readonly lengthInRadii: readonly [number, number];
+  /** Where a stroke starts, as a share of the radius from the centre. */
+  readonly startInRadii: number;
+  /** How far a stroke travels outward over its life, as a share of the radius. */
+  readonly driftInRadii: number;
+  /** 0 points straight out of the circle; 1 lies along it, the way a spin flings it. */
+  readonly lean: number;
+  /** The most a stroke bends from end to end, in radians. Each bends its own way. */
+  readonly twist: number;
+  /** The share of strokes drawn with a gap in the middle. */
+  readonly breakChance: number;
+  /** How far a stroke climbs from tail to head, as a share of its length. */
+  readonly rise: number;
+  readonly width: number;
+  /** Height above the ground or, for a spin, above the hero's feet. */
+  readonly height: number;
+  readonly opacity: number;
 }
 
 export interface OrbFlightStyle {
@@ -227,6 +259,11 @@ export interface DashRibbonStyle {
 
 export type WeaponImpact = 'blunt' | 'slash' | 'arrow' | 'bullet';
 
+/** A swung weapon in the original leaves a dry, streaked stroke, not an even band. */
+export const defaultTrailRoughness = 0.75;
+/** Rings on the ground are broken the same way, but less: they still mark where a hit reaches. */
+export const ringRoughness = 0.5;
+
 /** The trail that a swung weapon of the hero's own model leaves. */
 export interface WeaponTrailStyle {
   /** The bones of the model that carry a weapon. */
@@ -242,6 +279,11 @@ export interface WeaponTrailStyle {
   readonly phases?: readonly NonNullable<CombatAction['phase']>[];
   /** The skill whose spin draws a wide trail around the hero instead. */
   readonly spinSkill?: Skill;
+  /**
+   * How broken the trail's brushwork is: 0 is an even band, 1 is the most streaked and ragged.
+   * Defaults to `defaultTrailRoughness`.
+   */
+  readonly roughness?: number;
 }
 
 /** Something that stays with the hero through a match. */
@@ -276,6 +318,13 @@ export interface SkillFxProfile {
   readonly weaponImpact?: WeaponImpact;
   readonly usesDefaultPeriodicImpact?: true;
   readonly suppressDefaultSpin?: true;
+  /**
+   * A burst around its caster is drawn on the caster as they move. `ground` leaves it on the road
+   * where it was cast instead: ground that stays frozen, a mark that stays behind.
+   */
+  readonly anchor?: 'ground';
+  /** Replaces the default stray strokes of the skill's burst or spin. `false` draws none. */
+  readonly strays?: StrayStrokeStyle | false;
   readonly areaImpactRim?: {
     readonly color: string;
     readonly opacity: number;
@@ -324,7 +373,11 @@ export interface SkillFxProfile {
     readonly wispCount: number;
     readonly cycleSeconds: number;
   };
-  readonly phaseAura?: LightStyle & { readonly diameter: number; readonly rotationPerTick: number };
+  /** A mist under a phased runner. Its width is this many radii of the area the skill hits. */
+  readonly phaseAura?: LightStyle & {
+    readonly diameterInRadii: number;
+    readonly rotationPerTick: number;
+  };
   readonly dashRibbon?: DashRibbonStyle;
   readonly swordStroke?: SwordStroke;
   /** Rolling Shot arrows: the beam from the bow, the splash on the road and the rim of the hit area. */

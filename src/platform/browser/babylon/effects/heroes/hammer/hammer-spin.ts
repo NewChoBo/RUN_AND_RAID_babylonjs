@@ -9,6 +9,7 @@ import {
   type Vector3,
 } from '@babylonjs/core';
 import type { CombatantView } from '#game/combat/combat-state.ts';
+import { brushMaskTexture } from '../../brush-mask.ts';
 
 // In the 2:29–2:31 LawSon sequence a broad ivory sweep leads two finer translucent gold bands.
 const bands = [
@@ -22,13 +23,16 @@ const rows = 30;
 const columns = 3;
 
 /** The equipped weapon supplies both the starting angle and the direction of the swept arcs. */
-export function createHammerSpinTrail(scene: Scene) {
+export function createHammerSpinTrail(scene: Scene, roughness: number) {
   const mesh = new Mesh('hammer whirlwind bands', scene);
   const material = new StandardMaterial('hammer whirlwind ivory and gold', scene);
   material.disableLighting = material.disableDepthWrite = true;
   material.alphaMode = Constants.ALPHA_ADD;
   material.backFaceCulling = false;
   material.emissiveColor = Color3.White();
+  // Each band is a dry stroke: the mask is pinned to the angle it was laid at, so its streaks
+  // and gaps stay in place while the hammer passes over them.
+  material.opacityTexture = brushMaskTexture(scene, roughness);
   mesh.isPickable = false;
   mesh.hasVertexAlpha = true;
   mesh.material = material;
@@ -36,6 +40,7 @@ export function createHammerSpinTrail(scene: Scene) {
   const vertices = bands.length * rows * columns;
   const positions = new Float32Array(vertices * 3);
   const colors = new Float32Array(vertices * 4);
+  const uvs = new Float32Array(vertices * 2);
   const indices: number[] = [];
   const tints = [
     [1, 0.67, 0.22],
@@ -55,6 +60,7 @@ export function createHammerSpinTrail(scene: Scene) {
   data.indices = indices;
   data.positions = positions;
   data.colors = colors;
+  data.uvs = uvs;
   data.applyToMesh(mesh, true);
 
   // Store caster-relative positions so moving the runner doesn't stretch the rings down the road.
@@ -73,7 +79,11 @@ export function createHammerSpinTrail(scene: Scene) {
   }
   return {
     hide,
-    dispose: () => mesh.dispose(false, true),
+    dispose() {
+      // The brush mask belongs to the scene; other trails still use it.
+      material.opacityTexture = null;
+      mesh.dispose(false, true);
+    },
     draw(spin: NonNullable<CombatantView['spin']>, now: number, origin: Vector3, tip: Vector3) {
       const previous = history[0]!;
       const dt = now - previous.at;
@@ -130,6 +140,9 @@ export function createHammerSpinTrail(scene: Scene) {
             positions[3 * v] = Math.sin(phase) * r;
             positions[3 * v + 1] = height + (across - 1) * band.rise * taper;
             positions[3 * v + 2] = Math.cos(phase) * r;
+            // One and a half turns of the mask per turn, shifted per band so they do not line up.
+            uvs[2 * v] = (1.5 * phase) / (2 * Math.PI) + 0.37 * bandIndex;
+            uvs[2 * v + 1] = across;
             colors[4 * v + 3] = fade * band.opacity * (col === 0 ? 0.24 : col === 1 ? 1 : 0.79);
           }
         }
@@ -139,6 +152,7 @@ export function createHammerSpinTrail(scene: Scene) {
       if (!visible) return;
       mesh.updateVerticesData(VertexBuffer.PositionKind, positions, true);
       mesh.updateVerticesData(VertexBuffer.ColorKind, colors);
+      mesh.updateVerticesData(VertexBuffer.UVKind, uvs);
     },
   };
 }

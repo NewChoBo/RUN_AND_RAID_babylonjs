@@ -29,14 +29,16 @@ export const hammerFx = {
       groundPulse: {
         color: '#ffe6a3',
         impactColor: '#fff3cf',
-        pattern: 'halo',
+        pattern: 'burst',
         roughness: 0.3,
         castSeconds: 0.8,
-        lightTicks: 6,
+        // Original W: the ring reaches the hit radius in two frames (160 ms) and the light under
+        // it lasts about 0.35 s.
+        lightTicks: 11,
         startWidth: 0.36,
-        expandTicks: 6,
+        expandTicks: 5,
         easeOut: true,
-        opacity: 0.62,
+        opacity: 0.8,
         reducedMotionOpacity: 0.5,
         flash: {
           color: '#fff7dc',
@@ -54,7 +56,7 @@ export const hammerFx = {
             rise: 0,
             opacity: 0.72,
             color: '#ffdd8a',
-            fadeTicks: 8,
+            fadeTicks: 11,
           },
           {
             radiusScale: 1,
@@ -108,14 +110,14 @@ export const hammerFx = {
       groundPulse: {
         color: '#78aef0',
         impactColor: '#dcefff',
-        pattern: 'halo',
+        pattern: 'burst',
         roughness: 0.35,
         castSeconds: 0.8,
         lightTicks: 8,
         startWidth: 0.3,
         expandTicks: 5,
         easeOut: true,
-        opacity: 0.5,
+        opacity: 0.65,
         reducedMotionOpacity: 0.5,
         flash: {
           color: '#eef7ff',

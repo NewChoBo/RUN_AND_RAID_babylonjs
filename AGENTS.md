@@ -17,7 +17,7 @@
 - 게임 공간의 3D 값은 `packages/engine-core/src/vec3.ts`의 `Vec3`를 쓴다. +X는 오른쪽, +Y는 위, +Z는 전방이며 위치는 미터 단위다. 엔진 좌표계로의 변환은 어댑터가 맡는다.
 - `packages/engine-core/`는 자기 파일만 참조하고, `packages/engine-driver-*`는 코어와 자기 SDK만 참조한다. 패키지 밖에서는 `@run-and-raid/engine-core/*`처럼 패키지 이름으로 가져온다. 브라우저 엔진 모듈은 `src/platform/browser/rendering/`에서 등록하며, 다른 엔진 구현체를 직접 가져오지 않는다.
 - 카메라 자세, 조준 계산, 모션 선택과 HUD에 필요한 상태 계산은 `src/presentation/`에 둔다. 외부 계층은 `#presentation/*`로 가져오고, 표현 계층 내부는 상대 경로를 사용한다. 이 계층은 게임 코어와 함께 브라우저 타입 없이 검사한다.
-- 영웅별 평타·스킬 FX의 색·크기·패턴과 효과 선택은 `src/content/combat/hero-fx/`의 영웅 모듈에 둔다. 표현 계층에서 경기 이벤트와 설정을 읽고, 렌더러는 공용 효과 또는 엔진용 구현체를 호출한다.
+- 영웅별 평타·스킬 FX의 색·크기·패턴과 효과 선택은 `src/content/combat/hero-fx/`의 영웅 모듈에 둔다. 표현 계층에서 경기 이벤트와 설정을 읽고, 렌더러는 공용 효과 또는 엔진용 구현체를 호출한다. 효과의 단계, 요소 분류, 불규칙성 규칙은 [FX 표준](docs/architecture/FX.md)을 따른다.
 - 인터페이스에는 화면과 모드에 필요한 기능만 노출한다. 다른 모드에서도 쓰는 계약은 재사용한다. `npm run check`와 경계 테스트로 직접 import를 검사한다.
 
 ## 공용 UI 사용

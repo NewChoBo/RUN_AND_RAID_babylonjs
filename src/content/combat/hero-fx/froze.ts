@@ -8,14 +8,21 @@ export const frozeFx = {
 
   skills: {
     r: {
+      // The ground itself freezes: the ice stays where it formed while the runners move on.
+      anchor: 'ground',
       groundPulse: {
         color: '#a9ebff',
         impactColor: '#d2f3ff',
-        pattern: 'status-spread',
+        pattern: 'frost',
         roughness: 0.5,
+        // Original R: the frozen ground stays while its victims are slowed, about 2.5 s. An action
+        // is kept for 40 ticks, so the ice stays for that long and thins out over the last third.
+        castSeconds: 1.3,
+        lightTicks: 40,
+        holdTicks: 26,
         startWidth: 0.78,
         expandTicks: 5,
-        opacity: 0.78,
+        opacity: 0.92,
         reducedMotionOpacity: 0.6,
         particles: {
           color: '#d8f8ff',

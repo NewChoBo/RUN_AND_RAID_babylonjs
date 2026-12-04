@@ -3,6 +3,7 @@ import type { AirArrow } from '#game/heroes/hero-definition.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { rollingShot } from '#game/heroes/longshot/tuning.ts';
+import { fadeOut } from './envelope.ts';
 
 type AirVolleyStyle = NonNullable<SkillFxProfile['airVolley']>;
 type GroundPointAfter = (point: CombatPoint, ticks: number, tickRate?: number) => CombatPoint;
@@ -93,7 +94,7 @@ export function sampleAirVolleyArrow(
             width: splay.width,
             height,
             rotation: -tilt,
-            opacity: splay.opacity * (1 - planted / splay.ticks),
+            opacity: splay.opacity * fadeOut(planted / splay.ticks),
           };
         });
   const glowLight =
@@ -105,7 +106,7 @@ export function sampleAirVolleyArrow(
           width: reducedMotion
             ? glow.width[0]
             : glow.width[0] + (glow.width[1] - glow.width[0]) * (planted / glow.ticks),
-          opacity: glow.opacity * (1 - planted / glow.ticks),
+          opacity: glow.opacity * fadeOut(planted / glow.ticks),
         }
       : undefined;
   return {

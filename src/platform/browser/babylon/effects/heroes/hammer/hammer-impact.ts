@@ -8,13 +8,14 @@ import {
   type Scene,
 } from '@babylonjs/core';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
+import { brushMaskTexture } from '../../brush-mask.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { sampleHammerImpact } from '#presentation/combat/burst-light.ts';
 import { lightSpriteMaterial } from '../../light-sprite.ts';
 
 const style = hammerFx.skills.r.hammerImpact;
 
-export function createHammerImpact(scene: Scene) {
+export function createHammerImpact(scene: Scene, ringRoughness: number) {
   const gold = Color3.FromHexString(style.shellColor);
   const ink = new StandardMaterial('Hammer impact shell ink', scene);
   ink.disableLighting = true;
@@ -31,6 +32,7 @@ export function createHammerImpact(scene: Scene) {
   ringInk.disableLighting = true;
   ringInk.disableDepthWrite = true;
   ringInk.emissiveColor = Color3.FromHexString(style.ringColor);
+  ringInk.opacityTexture = brushMaskTexture(scene, ringRoughness);
   const shell = MeshBuilder.CreateSphere(
     'Hammer impact shell',
     { diameter: 2, segments: 24 },
@@ -42,7 +44,7 @@ export function createHammerImpact(scene: Scene) {
   shell.material = ink;
   const ring = MeshBuilder.CreateTorus(
     'Hammer impact outer ring',
-    { diameter: 2, thickness: 0.028, tessellation: 48 },
+    { diameter: 2, thickness: 0.05, tessellation: 48 },
     scene,
   );
   ring.material = ringInk;

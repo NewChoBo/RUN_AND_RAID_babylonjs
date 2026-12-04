@@ -888,7 +888,9 @@ test('Flare W expands a fire rim and dome within the single damage footprint', (
   assert.equal(ground.scaling.x, 2 * radius);
   assert.ok(Math.abs(dome.scaling.x - radius * domeToGround) < 1e-9);
   assert.equal(dome.position.z, ground.position.z);
-  assert.equal(ground.position.z, raidGroundPointAfter(cue.to, match.tick - cue.tick).z);
+  // A burst around Flare stays on Flare while the road moves on underneath.
+  assert.equal(ground.position.z, match.runners[0].z);
+  assert.notEqual(ground.position.z, raidGroundPointAfter(cue.to, match.tick - cue.tick).z);
   assert.ok(ground.visibility < firstOpacity);
   assert.ok(
     motes().every(
@@ -1131,7 +1133,8 @@ test('Flare Q draws the splash at the actual projectile contact and keeps its ra
   const rim = scene.getMeshByName('combat area rim');
   const peak = rim.visibility;
   assert.deepEqual([rim.position.x, rim.position.z, rim.scaling.x], [impact.x, impact.z, radius]);
-  for (let tick = 0; tick < 4; tick++) match.step();
+  // The rim holds its peak for a third of the flames' life before it fades.
+  for (let tick = 0; tick < 8; tick++) match.step();
   draw(match, 0);
   assert.equal(rim.scaling.x, radius);
   assert.ok(rim.visibility < peak);
@@ -1670,7 +1673,7 @@ test('Full Moon keeps its damage boundary on the runner with either weapon effec
       (mesh) =>
         mesh.name === 'raid impact rim' &&
         mesh.isEnabled() &&
-        mesh.material?.name === 'kaiken impact light',
+        mesh.material?.name === 'kaiken rim ink',
     );
     assert.ok(ring);
     assert.equal(ring.position.x, match.runners[0].x);
@@ -1940,7 +1943,8 @@ test('Chain Slash draws the frontal sector at its cast-time reach even after a l
   const rim = scene.getMeshByName('skill sector rim');
   assert.ok(rim.isEnabled());
   assert.equal(rim.scaling.x, 5);
-  assert.equal(rim.position.z, raidGroundPointAfter(slash.from, 6).z);
+  // The sector of a cut around its caster stays on the caster.
+  assert.equal(rim.position.z, match.runners[slash.slot].z);
   assert.ok(Math.abs(rim.getBoundingInfo().boundingBox.maximum.x - Math.sin(Math.PI / 4)) < 1e-6);
   assert.equal(rim.getBoundingInfo().boundingBox.minimum.z, 0);
 });
@@ -2227,7 +2231,7 @@ test('persistent ground rings and sigils stay on the same road tile between tick
           ? [['raid impact rim', 'Longshot skill arrow']]
           : [
               ['raid ground sigil', caster.hero + ' particle ink'],
-              ['raid impact rim', caster.hero + ' impact light'],
+              ['raid impact rim', caster.hero + ' rim ink'],
             ];
       for (const [name, material] of parts) {
         const part = scene.meshes.find(

@@ -72,7 +72,7 @@ export const valletFx = {
       groundPulse: {
         color: '#ffcf59',
         impactColor: '#ffe198',
-        pattern: 'halo',
+        pattern: 'burst',
         opacity: 0.56,
         castSeconds: 1,
         lightTicks: 9,
