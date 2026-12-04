@@ -1,0 +1,62 @@
+import { aerialTravelFraction } from '../pawn/aerial-dash.ts';
+import { authoredCombatHz } from '../session/tick-time.ts';
+import type { CombatantView, CombatDash, CombatPoint } from './combat-state.ts';
+
+/** How a dash covers its distance. */
+export interface DashTravel {
+  readonly aerialVolley?: true;
+  readonly airSteering?: true;
+  readonly runSpeedScale?: number;
+}
+
+/** Where a dash goes, and where its body stands when it ends. */
+export type DashPlan = Pick<
+  CombatDash,
+  'to' | 'aerialVolley' | 'aerialFlightOnly' | 'aerialRoadAnchored'
+> & { readonly end: CombatPoint; readonly ticks?: number };
+
+/**
+ * The ground a match is fought on: how a body travels over it and where it may come to rest.
+ * Each mode supplies its own, such as a road that follows a wagon or a field that stands still.
+ */
+export interface CombatGround {
+  /** Where the combatant is after `ticks` of its own running, dash or leap. Zero ticks is now. */
+  positionAfter(runner: CombatantView, ticks: number): CombatPoint;
+  planDash(from: CombatantView, point: CombatPoint, ticks: number, travel: DashTravel): DashPlan;
+  /** Where a body that a hit moves toward `point` comes to rest. */
+  restingPoint(runner: CombatantView, point: CombatPoint): CombatPoint;
+}
+
+/** The aims that look for a body rather than a place on the ground. */
+export type SightAim = 'target' | 'ward';
+
+/** What a combatant can see and reach from where it stands. */
+export interface CombatSight {
+  canSee(viewer: CombatantView, point: CombatPoint, height: number, aim?: SightAim): boolean;
+  /** Whether a basic attack reaches a visible point. `aimYaw` is where the attacker aims, if it does. */
+  basicReaches(runner: CombatantView, point: CombatPoint, aimYaw?: number): boolean;
+}
+
+/** Half the angle of the cone a basic attack covers. */
+export const BASIC_HALF_ANGLE = Math.PI / 4;
+
+/** Whether the body is held where it is: its own travel does not move it this tick. */
+export function travelLocked(r: CombatantView) {
+  return !!(
+    r.trainingDummy ||
+    r.stunned ||
+    r.launchDuration ||
+    (r.staggered && !r.leap) ||
+    r.heroView.rootedTicks
+  );
+}
+
+/** The fraction of a dash covered at `age` ticks. */
+export function dashTravelProgress(
+  dash: Pick<CombatDash, 'ticks' | 'aerialVolley' | 'aerialFlightOnly'>,
+  age: number,
+  tickRate: number,
+) {
+  if (!dash.aerialVolley || dash.aerialFlightOnly) return age / dash.ticks;
+  return aerialTravelFraction(age * (authoredCombatHz / tickRate));
+}

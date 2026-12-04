@@ -10,8 +10,8 @@ import { raidHitRules } from './combat/hit-resolution.ts';
 import { stun } from './combat/raid-control.ts';
 import type { RaidHero } from './heroes/hero-id.ts';
 import { raidMovementFacing } from './movement/raid-facing.ts';
-import { visibleWagonSide } from './movement/raid-sight.ts';
-import { RAID_FRONT_Z, raidRunnerHeight } from './movement/runner-motion.ts';
+import { raidSight, standardAspect } from './movement/raid-sight.ts';
+import { RAID_FRONT_Z, raidRoad, raidRunnerHeight } from './movement/runner-motion.ts';
 import {
   RAID_HZ,
   RAID_PING_VISIBLE_TICKS,
@@ -25,7 +25,7 @@ import { RAID_RULES_VERSION } from './raid-version.ts';
 import type { RaidPing, RaidTarget, RaidView } from './raid-view.ts';
 import { createRaidRunnerRoster } from './session/raid-runner-roster.ts';
 
-export { standardAspect } from '../combat/combat-match.ts';
+export { standardAspect } from './movement/raid-sight.ts';
 export { raidBossBonusPercent } from './arena/wagon-contest.ts';
 export type { RaidHero } from './heroes/hero-id.ts';
 export { HERO_IDS } from './heroes/hero-id.ts';
@@ -59,13 +59,6 @@ export type {
 
 export type RaidMatchOptions = Partial<Pick<CombatMatchOptions, 'tickRate' | 'training'>>;
 
-const objective: NonNullable<CombatMatchOptions['objective']> = {
-  ...wagonTarget,
-  visiblePoint(runner, near, tick, aspect, rig) {
-    return visibleWagonSide(runner, near, wagonCenter(tick).z + WAGON_BODY.halfDepth, aspect, rig);
-  },
-};
-
 export class RaidMatch extends CombatMatch implements RaidView {
   readonly #contest: RaidWagonContest;
   readonly #boss = new RaidBoss();
@@ -79,6 +72,7 @@ export class RaidMatch extends CombatMatch implements RaidView {
     });
   };
   readonly #calls: Array<RaidView['calls'][number]> = [null, null];
+  readonly #aspect: () => number;
 
   static trainingRoster(hero: RaidHero) {
     // Rend has equal physical and magical defense and no passive response to an incoming hit.
@@ -111,9 +105,15 @@ export class RaidMatch extends CombatMatch implements RaidView {
   ) {
     if (!isSupportedRaidTickRate(tickRate)) throw new RangeError('Unsupported raid tick rate');
     const contest = new RaidWagonContest(raidRoundTicks(tickRate));
+    const aspect = () => {
+      const value = playerAspect?.() ?? standardAspect;
+      return Number.isFinite(value) && value > 0 ? value : standardAspect;
+    };
+    const sight = raidSight(aspect);
     super({
       roster: createRaidRunnerRoster(hero, loadouts, statOverrides, tickRate),
-      playerAspect,
+      ground: raidRoad,
+      sight,
       tickRate,
       rulesVersion: RAID_RULES_VERSION,
       skillGeometry: raidSkillGeometry,
@@ -123,11 +123,23 @@ export class RaidMatch extends CombatMatch implements RaidView {
         protectionTicks: () => raidRespawnProtectionTicks(tickRate),
       },
       idleFacing: raidMovementFacing,
-      objective: training ? undefined : objective,
+      objective: training
+        ? undefined
+        : {
+            ...wagonTarget,
+            visiblePoint: (runner, near, tick, aim) =>
+              sight.wagonSide(runner, near, wagonCenter(tick).z + WAGON_BODY.halfDepth, aim),
+          },
       targets: RAID_TARGETS,
       training,
     });
     this.#contest = contest;
+    this.#aspect = aspect;
+  }
+
+  /** The local player's screen ratio, which decides what its runner can see and target. */
+  get playerAspect() {
+    return this.#aspect();
   }
 
   get damage(): readonly number[] {

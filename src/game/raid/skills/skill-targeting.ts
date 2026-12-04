@@ -3,8 +3,6 @@ import {
   type SkillGeometry,
   type TargetRead,
 } from '../../combat/skill-targeting.ts';
-import type { CombatTerrain } from '../../combat/combat-terrain.ts';
-import { terrainSkillGeometry } from '../../combat/combat-terrain.ts';
 import type { RaidRunner } from '../raid-view.ts';
 import {
   RAID_REAR_Z,
@@ -33,13 +31,6 @@ type AimArguments =
     ? Args
     : never;
 
-export function resolveSkill(
-  combat: TargetRead & { terrain?(): CombatTerrain | undefined },
-  ...args: AimArguments
-) {
-  const terrain = combat.terrain?.();
-  const geometry = terrain
-    ? terrainSkillGeometry(terrain, combat.self.tickRate ?? RAID_HZ)
-    : raidSkillGeometry(combat.self);
-  return resolveCombatSkill(combat, geometry, ...args);
+export function resolveSkill(combat: TargetRead, ...args: AimArguments) {
+  return resolveCombatSkill(combat, raidSkillGeometry(combat.self), ...args);
 }

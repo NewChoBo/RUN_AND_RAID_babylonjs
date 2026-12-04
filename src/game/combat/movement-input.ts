@@ -1,5 +1,10 @@
+import { clamp } from '../../shared/math.ts';
+
 /** Stick deflection below this is read as no steering. */
 export const steeringDeadZone = 0.08;
+/** Moving into a walk takes 0.30 s. Returning to a free run takes 0.40 s. */
+export const brakeSeconds = 0.3;
+export const recoverSeconds = 0.4;
 
 /** Side and brake control locomotion. Yaw is the steering angle for movement skills. */
 export interface MovementInput {
@@ -19,6 +24,18 @@ export function movementInput(side: number, brake: number, retreat: boolean): Mo
   const x = Math.abs(side) < steeringDeadZone ? 0 : side;
   const z = retreat && brake >= steeringDeadZone ? -brake : 0;
   return { side, brake, yaw: Math.atan2(x, z) };
+}
+
+type Braking = { readonly brake: number; readonly appliedBrake: number; readonly tickRate: number };
+
+export function brakeTransitionTicks(r: Braking) {
+  return (r.brake >= r.appliedBrake ? brakeSeconds : recoverSeconds) * r.tickRate;
+}
+
+/** The brake in effect after `ticks`, as it follows the held brake. */
+export function brakeAfter(r: Braking, ticks: number) {
+  const step = ticks / brakeTransitionTicks(r);
+  return r.appliedBrake + clamp(r.brake - r.appliedBrake, -step, step);
 }
 
 export function readMovementInput(value: unknown): MovementInput | null {

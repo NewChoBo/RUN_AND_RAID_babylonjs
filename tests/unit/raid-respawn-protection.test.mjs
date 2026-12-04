@@ -3,8 +3,9 @@ import test from 'node:test';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { CombatFields } from '../../src/game/combat/combat-fields.ts';
 import {
+  RAID_HZ,
+  raidRespawnProtectionTicks,
   raidRespawnTicks,
-  RAID_RESPAWN_INVULNERABILITY_TICKS,
 } from '../../src/game/raid/raid-rules.ts';
 import { healthMeter } from '#presentation/combat/health-display.ts';
 import { healthMeterPainter } from '../../src/ui/combat-health-meter.ts';
@@ -28,7 +29,7 @@ test('a real knockout grants 45 ticks of invulnerability from revival, with move
   assert.equal(runner.respawn, raidRespawnTicks(1));
   while (runner.respawn) match.step();
   const revived = match.tick;
-  const expires = revived + RAID_RESPAWN_INVULNERABILITY_TICKS;
+  const expires = revived + raidRespawnProtectionTicks(RAID_HZ);
   assert.equal(expires - revived, 45);
   assert.equal(runner.hp, maxHp);
   assert.equal(runner.shield, 0);

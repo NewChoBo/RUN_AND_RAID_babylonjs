@@ -1,5 +1,11 @@
 import { advanceSkillCooldowns, startSkillCooldown } from './skill-cooldowns.ts';
-import type { CombatTerrain } from './combat-terrain.ts';
+import {
+  BASIC_HALF_ANGLE,
+  type CombatGround,
+  type CombatSight,
+  type SightAim,
+} from './combat-ground.ts';
+import { fallFromSkill, interruptTravel } from './forced-motion.ts';
 import { CombatTick } from './combat-tick.ts';
 import { authoredCombatHz, authoredTicksAtRate, secondsToTicks } from '../session/tick-time.ts';
 import {
@@ -12,7 +18,12 @@ import {
 import { actionLocked, advanceSilenceAndSlows, advanceStunAndStagger } from './crowd-control.ts';
 import { advanceAir, startJump } from './air-movement.ts';
 import { PAWN_JUMP_BEHAVIOR } from '../pawn/movement/air-movement.ts';
-import { readMovementInput, steeringStrength, type MovementInput } from './movement-input.ts';
+import {
+  brakeAfter,
+  readMovementInput,
+  steeringStrength,
+  type MovementInput,
+} from './movement-input.ts';
 import { triggerAttack } from './skill-execution.ts';
 import { isDirectionalDash } from './skill-rule.ts';
 import { measureSkill } from './skill-range.ts';
@@ -45,13 +56,6 @@ import { advanceDisplacement } from './displacement.ts';
 import { CombatHitResolution, type CombatHitRules } from './hit-resolution.ts';
 import { CombatActionTimeline } from './action-timeline.ts';
 import {
-  inBasicAttackArc,
-  inRaidSight,
-  raidCameraRig,
-  type RaidCameraRig,
-  RAID_BASIC_HALF_ANGLE,
-} from '../raid/movement/raid-sight.ts';
-import {
   activeCombatAction,
   combatActionFacing,
   combatAimFacing,
@@ -69,13 +73,6 @@ import { resolveSkill, type SkillGeometry, type TargetRead } from './skill-targe
 import { LastAim } from './last-aim.ts';
 import { planarDistance as distance } from '../../shared/math.ts';
 import { isAirborne, leapTravelTicks } from './air-timing.ts';
-import {
-  fallFromRaidSkill,
-  raidBrakeAfter,
-  interruptRaidTravel,
-  planRaidDash,
-  raidRunnerPositionAfter,
-} from '../raid/movement/runner-motion.ts';
 import {
   respawnProtected,
   type CombatAction,
@@ -107,8 +104,7 @@ interface CombatObjective extends Hittable<CombatTarget>, Targetable<CombatTarge
     runner: CombatantView,
     near: CombatPoint,
     tick: number,
-    aspect: number,
-    rig?: RaidCameraRig,
+    aim?: SightAim,
   ): CombatPoint | undefined | null;
 }
 
@@ -128,25 +124,25 @@ export interface CombatMatchOptions {
     protectionTicks(slot: number): number;
   };
   readonly skillGeometry: (runner: CombatantView) => SkillGeometry;
-  readonly terrain?: CombatTerrain;
+  readonly ground: CombatGround;
+  readonly sight: CombatSight;
   /** Where a combatant faces while no action or travel turns it. Its steering yaw when absent. */
   readonly idleFacing?: (runner: CombatantView) => number;
   readonly objective?: CombatObjective;
   readonly targets?: readonly CombatTarget[];
   readonly training?: CombatTraining;
-  readonly playerAspect?: () => number;
   readonly skill?: (hero: HeroId, slot: Skill) => CombatSkillDefinition;
   readonly npcMelee?: (runner: CombatantView) => NpcMelee | undefined;
 }
 
-export const standardAspect = 16 / 9;
 /** The authority advances exactly one tick per step. All damage in a tick resolves together. */
 export class CombatMatch {
   readonly #training?: CombatTraining;
   get training(): Readonly<CombatTraining> | undefined {
     return this.#training;
   }
-  readonly #terrain?: CombatTerrain;
+  readonly #ground: CombatGround;
+  readonly #sight: CombatSight;
   readonly #idleFacing?: CombatMatchOptions['idleFacing'];
   readonly #skillGeometry: readonly SkillGeometry[];
   readonly #objective?: CombatObjective;
@@ -158,7 +154,6 @@ export class CombatMatch {
   readonly #contexts: (HeroCombat & TargetRead)[];
   readonly #lastAim: LastAim[];
 
-  readonly #playerAspect: () => number;
   readonly #skill: NonNullable<CombatMatchOptions['skill']>;
   readonly #npcMelee?: CombatMatchOptions['npcMelee'];
 
@@ -187,12 +182,12 @@ export class CombatMatch {
   }
   constructor({
     roster,
-    playerAspect = () => standardAspect,
     tickRate,
     rulesVersion,
     hitRules,
     respawn,
-    terrain,
+    ground,
+    sight,
     idleFacing,
     skillGeometry,
     objective,
@@ -201,7 +196,8 @@ export class CombatMatch {
     npcMelee,
     skill = (hero, slot) => heroDefinition(hero).skills[slot],
   }: CombatMatchOptions) {
-    this.#terrain = terrain;
+    this.#ground = ground;
+    this.#sight = sight;
     this.#idleFacing = idleFacing;
     this.#skillGeometry = roster.runners.map(skillGeometry);
     this.#fields = new CombatFields(
@@ -256,17 +252,12 @@ export class CombatMatch {
       (id) => this.#deployable(id),
       this.#skill,
     );
-    this.#playerAspect = playerAspect;
   }
   get runners(): readonly CombatantView[] {
     return this.#runners;
   }
   positionAfter(runner: CombatantView, ticks: number) {
-    return raidRunnerPositionAfter(runner, ticks, this.#terrain);
-  }
-  get playerAspect() {
-    const aspect = this.#playerAspect();
-    return Number.isFinite(aspect) && aspect > 0 ? aspect : standardAspect;
+    return this.#ground.positionAfter(runner, ticks);
   }
   get healthChanges() {
     return this.#hits.healthChanges;
@@ -348,29 +339,16 @@ export class CombatMatch {
     const other = typeof target === 'number' ? this.#runners[target] : undefined;
     return other && other.team !== r.team && !other.respawn ? other : undefined;
   }
-  protected visibleTarget(r: Combatant, target: DamageTarget, rig?: RaidCameraRig) {
+  protected visibleTarget(r: Combatant, target: DamageTarget, aim?: SightAim) {
     const point = this.position(r, target);
     if (!point) return;
-    if (target === this.#objective?.id) return this.#visibleObjective(r, point, rig);
+    if (target === this.#objective?.id) return this.#visibleObjective(r, point, aim);
     if ('heroView' in point && (point.heroView.concealedUntil ?? 0) > this.tick) return;
     const height = 'jumping' in point ? 1 + combatantHeight(point) : 1;
-    if (this.#inSight(r, point, height, rig)) return point;
+    if (this.#sight.canSee(r, point, height, aim)) return point;
   }
-  #visibleObjective(r: Combatant, near: CombatPoint, rig?: RaidCameraRig) {
-    return (
-      this.#objective!.visiblePoint(
-        r,
-        near,
-        this.tick,
-        r.slot === 0 ? this.playerAspect : standardAspect,
-        rig,
-      ) ?? undefined
-    );
-  }
-  #inSight(r: Combatant, point: CombatPoint, height: number, rig?: RaidCameraRig) {
-    if (this.#terrain) return true;
-    // Bots see their own chase view, independently of the local player's device.
-    return inRaidSight(r, point, height, r.slot === 0 ? this.playerAspect : standardAspect, rig);
+  #visibleObjective(r: Combatant, near: CombatPoint, aim?: SightAim) {
+    return this.#objective!.visiblePoint(r, near, this.tick, aim) ?? undefined;
   }
   canAimGround(slot: number, point: CombatPoint, skill: Skill = 2) {
     const r = this.#active(slot);
@@ -390,7 +368,7 @@ export class CombatMatch {
       recipient.team === caster.team &&
       distance(caster, recipient) <= range &&
       (slot === ally ||
-        this.#inSight(caster, recipient, 1 + combatantHeight(recipient), raidCameraRig('ward')))
+        this.#sight.canSee(caster, recipient, 1 + combatantHeight(recipient), 'ward'))
     );
   }
   canShield(slot: number, ally: number) {
@@ -506,10 +484,9 @@ export class CombatMatch {
         if (typeof id === 'number') return this.#runners[id] ?? null;
         if (id !== this.#objective?.id) return null;
         const nearest = this.#objective.aimPoint(from, this.tick);
-        return this.#visibleObjective(r, nearest, raidCameraRig('target')) ?? nearest;
+        return this.#visibleObjective(r, nearest, 'target') ?? nearest;
       },
-      canTarget: (id) =>
-        !!this.#active(r.slot) && !!this.visibleTarget(r, id, raidCameraRig('target')),
+      canTarget: (id) => !!this.#active(r.slot) && !!this.visibleTarget(r, id, 'target'),
       canShield: (id, range) => this.#wardInRange(r.slot, id, range),
       alliesInArea: (p, radius) =>
         this.#runners.filter((ally) => this.#inHealingArea(r, ally, p, radius)).length,
@@ -569,7 +546,7 @@ export class CombatMatch {
         this.#impact(r, skill, 'land', center);
       },
       finishDash: () => this.#finishDash(r),
-      fallFromSkill: () => fallFromRaidSkill(r),
+      fallFromSkill: () => fallFromSkill(r),
       counter: (skill) => this.#impact(r, skill, 'counter'),
       fire: (skill, direction, attack) => this.#fireProjectile(r, skill, direction, { attack }),
       fireAt: (skill, target, point, attack) => {
@@ -798,14 +775,13 @@ export class CombatMatch {
       aerialFlightOnly,
       aerialRoadAnchored,
       ticks: duration,
-    } = planRaidDash(
+    } = this.#ground.planDash(
       r,
       desired,
       ticks,
       options?.runSpeedScale !== undefined
         ? { runSpeedScale: options.runSpeedScale }
         : (directionalDash ?? {}),
-      this.#terrain,
     );
     const takeoffHeight = aerialVolley ? combatantHeight(r) : undefined;
     if (aerialVolley) {
@@ -930,17 +906,11 @@ export class CombatMatch {
   }
   #basicTarget(r: Combatant, target: DamageTarget, aimYaw?: number) {
     if (target === this.#objective?.id) {
-      const point = this.#objective.sectorContact(r, this.tick, RAID_BASIC_HALF_ANGLE);
+      const point = this.#objective.sectorContact(r, this.tick, BASIC_HALF_ANGLE);
       return point ? this.#visibleObjective(r, point) : undefined;
     }
     const point = this.visibleTarget(r, target);
-    if (this.#terrain && point) {
-      const yaw = pointFacing(r, point);
-      return aimYaw === undefined || yaw === undefined || Math.cos(yaw - aimYaw) >= Math.SQRT1_2
-        ? point
-        : undefined;
-    }
-    return point && inBasicAttackArc(r, point) ? point : undefined;
+    return point && this.#sight.basicReaches(r, point, aimYaw) ? point : undefined;
   }
   #autoAttack(r: Combatant, aimYaw?: number, npc?: NpcMelee) {
     const stats = r.stats;
@@ -1025,12 +995,12 @@ export class CombatMatch {
         continue;
       }
       if (actionLocked(r)) {
-        interruptRaidTravel(r, !!r.stunned);
+        interruptTravel(r, !!r.stunned);
         this.#timeline.cancelRelease(r.slot, this.tick);
       }
       if (r.spinTicks && this.#contexts[r.slot]!.controlImmune()) r.slows.length = 0;
-      const next = raidRunnerPositionAfter(r, 1, this.#terrain);
-      r.appliedBrake = raidBrakeAfter(r, 1);
+      const next = this.#ground.positionAfter(r, 1);
+      r.appliedBrake = brakeAfter(r, 1);
       r.x = next.x;
       r.z = next.z;
       if (r.leap) r.leap = { ...r.leap, elapsed: r.leap.elapsed + 1 };
@@ -1139,7 +1109,7 @@ export class CombatMatch {
       }
       const runner = typeof target === 'number' ? this.#runners[target] : undefined;
       return runner && !runner.respawn
-        ? { ...raidRunnerPositionAfter(runner, 0), height: combatantHeight(runner) + 1 }
+        ? { ...this.#ground.positionAfter(runner, 0), height: combatantHeight(runner) + 1 }
         : null;
     });
   }
@@ -1171,7 +1141,7 @@ export class CombatMatch {
       if (r.respawn || actionLocked(r)) this.#timeline.cancelRelease(r.slot, this.tick);
       // The first rendered pose after a hit already belongs to the interrupted motion.
       if (r.stunned) this.#interruptStunnedCast(r);
-      if (actionLocked(r)) interruptRaidTravel(r, !!r.stunned);
+      if (actionLocked(r)) interruptTravel(r, !!r.stunned);
       // A remembered target belongs to this life, even if the same slot later respawns.
       if (r.respawn || (typeof r.lastStrike === 'number' && this.#runners[r.lastStrike]!.respawn))
         r.lastStrike = null;

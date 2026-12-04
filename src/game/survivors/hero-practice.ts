@@ -1,4 +1,4 @@
-import { terrainSkillGeometry } from '../combat/combat-terrain.ts';
+import { openSight, terrainGround, terrainSkillGeometry } from '../combat/combat-terrain.ts';
 import { combatActionFacing, activeCombatAction } from '../combat/combat-facing.ts';
 import { heroDefinition, loadHeroes } from '../heroes/hero-catalog.ts';
 import type { HeroId } from '../heroes/hero-id.ts';
@@ -8,7 +8,7 @@ import type { CombatantView, CombatTarget, Skill, Team } from '../combat/combat-
 import { combatantHeight } from '../combat/combatant-height.ts';
 import { canUseCombatSkill } from '../combat/skill-availability.ts';
 import { canPressJump, hasAirJump } from '../combat/air-movement.ts';
-import { applyRaidForcedMotion } from '../raid/movement/runner-motion.ts';
+import { applyForcedMotion } from '../combat/forced-motion.ts';
 import { RAID_RULES_VERSION } from '../raid/raid-version.ts';
 import { usesSteering } from '../combat/skill-input.ts';
 import {
@@ -89,7 +89,8 @@ export class HeroPractice implements PracticeSession {
     const skillGeometry = terrainSkillGeometry(terrain, tickRate);
     this.match = new CombatMatch({
       roster,
-      terrain,
+      ground: terrainGround(terrain),
+      sight: openSight,
       skillGeometry: () => skillGeometry,
       tickRate,
       rulesVersion: RAID_RULES_VERSION,
@@ -105,7 +106,7 @@ export class HeroPractice implements PracticeSession {
             : Math.min(35, 10 + 5 * Math.max(0, deaths - 1)) * tickRate,
         height: combatantHeight,
         forceMotion: (runner, attacker, motion) =>
-          applyRaidForcedMotion(runner, attacker, motion, terrain),
+          applyForcedMotion(runner, attacker, motion, terrain.bound),
       },
       respawn: {
         position: (slot) =>

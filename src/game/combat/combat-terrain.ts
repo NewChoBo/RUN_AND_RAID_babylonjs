@@ -1,10 +1,18 @@
 import { planarDistance } from '../../shared/math.ts';
 import type { SkillGeometry } from './skill-targeting.ts';
 import type { PawnPosition } from '../pawn/pawn.ts';
-import type { CombatantView } from './combat-state.ts';
+import type { CombatantView, CombatPoint } from './combat-state.ts';
 import { activeSlow } from './crowd-control.ts';
 import { AERIAL_LANDING_TICK } from '../pawn/aerial-dash.ts';
 import { authoredTicksAtRate } from '../session/tick-time.ts';
+import { leapTravelTicks } from './air-timing.ts';
+import { pointFacing } from './combat-facing.ts';
+import {
+  dashTravelProgress,
+  travelLocked,
+  type CombatGround,
+  type CombatSight,
+} from './combat-ground.ts';
 
 /** Hosts with a stationary ground frame supply their own locomotion and world boundary. */
 export interface CombatTerrain {
@@ -48,3 +56,66 @@ export function terrainSkillGeometry(terrain: CombatTerrain, tickRate: number): 
         : terrain.bound(point),
   };
 }
+
+/** Ground that stands still: bodies run where they steer, and stop at the terrain's boundary. */
+export function terrainGround(terrain: CombatTerrain): CombatGround {
+  function steeringPositionAfter(runner: CombatantView, ticks: number): CombatPoint {
+    const { x, z, steeringStrength } = runner;
+    if (!steeringStrength || !ticks) return { x, z };
+    return terrainRunnerPositionAfter(terrain, runner, ticks, steeringStrength);
+  }
+  return {
+    positionAfter(r, ticks) {
+      if (travelLocked(r)) return { x: r.x, z: r.z };
+      if (r.dash?.airSteering)
+        return steeringPositionAfter(r, Math.min(ticks, r.dash.ticks - r.dash.elapsed));
+      if (r.dash) {
+        const { from, to } = r.dash;
+        const age = Math.min(r.dash.ticks, r.dash.elapsed + ticks);
+        const t = dashTravelProgress(r.dash, age, r.tickRate);
+        return terrain.bound({ x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t });
+      }
+      if (r.leap) {
+        const { from, to, elapsed } = r.leap;
+        const leapTicks = leapTravelTicks(r.tickRate);
+        const t = Math.min(leapTicks, elapsed + ticks) / leapTicks;
+        const end = terrain.bound(to);
+        return { x: from.x + (end.x - from.x) * t, z: from.z + (end.z - from.z) * t };
+      }
+      // Keep steering intent through a stagger so held controls resume on recovery.
+      return terrainRunnerPositionAfter(terrain, r, ticks, r.side);
+    },
+    planDash(from, point, ticks, travel) {
+      const { aerialVolley } = travel;
+      const landingTicks = authoredTicksAtRate(AERIAL_LANDING_TICK, from.tickRate);
+      if (travel.airSteering) {
+        const end = steeringPositionAfter(from, landingTicks);
+        return { to: end, end, aerialVolley, aerialFlightOnly: true, ticks: landingTicks };
+      }
+      if (travel.runSpeedScale !== undefined)
+        point = terrain.move(
+          from,
+          Math.atan2(point.x - from.x, point.z - from.z),
+          ticks * travel.runSpeedScale,
+          from.tickRate,
+        );
+      const end = terrain.bound(point);
+      return {
+        to: end,
+        end,
+        aerialVolley,
+        ...(aerialVolley && { aerialFlightOnly: true, ticks: landingTicks }),
+      };
+    },
+    restingPoint: (_runner, point) => terrain.bound(point),
+  };
+}
+
+/** Nothing hides a body, and a basic attack follows the attacker's aim. */
+export const openSight: CombatSight = {
+  canSee: () => true,
+  basicReaches(runner, point, aimYaw) {
+    const yaw = pointFacing(runner, point);
+    return aimYaw === undefined || yaw === undefined || Math.cos(yaw - aimYaw) >= Math.SQRT1_2;
+  },
+};

@@ -16,7 +16,6 @@ const shared = {
   // The routes open each mode's screens themselves. A mode registry takes these away.
   app: { raid: 8, survivors: 1 },
   'content/locales': { raid: 2 },
-  'game/combat': { raid: 2 },
   'features/lobby': { raid: 1 },
   'features/settings': { raid: 1 },
   'features/shop': { raid: 5 },
@@ -30,7 +29,7 @@ const shared = {
 
 /** Mode modules each mode still imports from another mode. */
 const crossMode = {
-  survivors: { raid: 3 },
+  survivors: { raid: 2 },
 };
 
 /** Folders of a game layer that every mode uses, or that belong to the application. */
