@@ -40,7 +40,6 @@ export const raidSkillCooldown = (
     skill === 3 ? 1 : loadout?.ranks?.[skill],
     tickRate,
   );
-export { reducedSkillCooldown as raidReducedCooldown } from '#content/combat/hero-cooldowns.ts';
 export const raidBasicReach = (runner: RaidRunner, tick: number) =>
   raidHeroDefinition(runner.hero).basicReach(runner, tick);
 export function raidAimKind(hero: RaidHero, skill: Skill) {

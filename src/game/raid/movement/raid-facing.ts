@@ -3,9 +3,7 @@ import type { RaidAction, RaidRunner } from '../raid-view.ts';
 
 export {
   activeCombatAction as raidActiveAction,
-  pointFacing as raidPointFacing,
   combatAimFacing as raidAimFacing,
-  combatActionFacing as raidActionFacing,
 } from '../../combat/combat-facing.ts';
 
 export function raidMovementFacing(runner: RaidRunner) {

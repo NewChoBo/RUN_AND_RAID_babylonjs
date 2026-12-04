@@ -6,7 +6,6 @@ export {
   rageGain as raidRageGain,
   swiftRageBonusPercent,
 } from '#content/combat/hero-rage.ts';
-export type { RageLoadout as RaidRageLoadout };
 
 export function normalizeRaidRageLoadout(hero: HeroId, loadout?: RageLoadout): RageLoadout {
   const rank = loadout?.counterRank;

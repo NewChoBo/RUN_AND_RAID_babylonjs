@@ -98,7 +98,6 @@ if (stored === 'ultra') {
   stored = 'high';
   write(graphicsKey, stored);
 }
-const qualityListeners = new Set<(level: GraphicsLevel) => void>();
 let quality: GraphicsLevel =
   graphicsLevels.find((level) => level === stored) ??
   (globalThis.matchMedia?.('(pointer: coarse)').matches ? 'medium' : 'high');
@@ -124,15 +123,9 @@ export function setGraphicsStrength(next: GraphicsStrength) {
   write(strengthKey, strength);
   refreshGraphics();
 }
-export function observeGraphicsQuality(apply: (level: GraphicsLevel) => void) {
-  apply(quality);
-  qualityListeners.add(apply);
-  return () => qualityListeners.delete(apply);
-}
 export function setGraphicsQuality(level: GraphicsLevel) {
   write(graphicsKey, level);
   if (level === quality) return;
   quality = level;
-  for (const apply of qualityListeners) apply(level);
   refreshGraphics();
 }

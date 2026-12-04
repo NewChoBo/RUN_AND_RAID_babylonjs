@@ -154,13 +154,10 @@ test('the first graphics preset follows the primary pointer and a saved choice o
     });
   }
   const mobile = await import('../../src/platform/browser/device/battle-settings.ts?touch');
-  const changes = [];
-  const stop = mobile.observeGraphicsQuality((level) => changes.push(level));
+  assert.equal(mobile.graphicsQuality(), 'medium');
   mobile.setGraphicsQuality('high');
-  mobile.setGraphicsQuality('high');
-  stop();
+  assert.equal(mobile.graphicsQuality(), 'high');
   mobile.setGraphicsQuality('low');
-  assert.deepEqual(changes, ['medium', 'high']);
   const saved = await import('../../src/platform/browser/device/battle-settings.ts?saved-touch');
   assert.equal(saved.graphicsQuality(), 'low');
   values.clear();

@@ -16,16 +16,13 @@ export {
   type CombatDash as RaidDash,
   type CombatPoint as RaidPoint,
   type CombatTarget as RaidTarget,
-  type HealingFlight as RaidHealingFlight,
   type HealthChange as RaidHealthChange,
   type CombatAim as RaidAim,
   type CombatAction as RaidAction,
-  type CombatPawn as RaidPawn,
   type Combatant as Runner,
   type CombatantView as RaidRunner,
   type Skill,
   type Team,
-  respawnProtected as raidRespawnProtected,
 } from '../combat/combat-state.ts';
 
 export type RaidMovementPing = 'advance' | 'retreat';

@@ -599,5 +599,3 @@ export function createRaidScene(host: RaidSceneHost) {
     },
   };
 }
-
-export type RaidScene = ReturnType<typeof createRaidScene>;

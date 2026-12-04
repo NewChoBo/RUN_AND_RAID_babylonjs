@@ -64,5 +64,3 @@ export function createSurvivalAim(
     },
   };
 }
-
-export type SurvivalAim = ReturnType<typeof createSurvivalAim>;

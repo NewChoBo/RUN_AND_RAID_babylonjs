@@ -4,7 +4,6 @@ import { frozeAssets } from '#content/characters/froze/assets.ts';
 /** Scale of the shared hero rig, in world metres. */
 export {
   heroBodyScale as HERO_BODY_SCALE,
-  heroModelScale as HERO_MODEL_SCALE,
   heroRigScale as HERO_RIG_SCALE,
 } from '#content/characters/catalogs/hero-scale.ts';
 

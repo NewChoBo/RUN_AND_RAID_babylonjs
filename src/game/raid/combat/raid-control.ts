@@ -13,5 +13,4 @@ export {
   taunt,
   type ActiveSlow,
   type CrowdControlEffect,
-  type CrowdControlState as RaidControl,
 } from '../../combat/crowd-control.ts';

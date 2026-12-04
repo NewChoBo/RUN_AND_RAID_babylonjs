@@ -14,7 +14,6 @@ export {
 export const RAID_JUMP_TICKS = standardJumpTicks(RAID_HZ);
 export { RAID_JUMP_BEHAVIOR };
 export const raidAirMovement = raidAirMovementAt(RAID_HZ);
-export { raidAirMovementAt };
 export const {
   createJump: createRaidJump,
   fixedHeight: jumpHeight,

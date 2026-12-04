@@ -8,5 +8,3 @@ export function clipTable(clips: readonly ClipReport[] = []) {
     duration: (name: string) => seconds.get(name) ?? 0,
   };
 }
-
-export type ClipTable = ReturnType<typeof clipTable>;

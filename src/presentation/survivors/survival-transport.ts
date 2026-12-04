@@ -120,5 +120,3 @@ export function encodeSurvivalFrame(frame: SurvivalFrame) {
     },
   };
 }
-
-export type SurvivalTransportFrame = ReturnType<typeof encodeSurvivalFrame>;

@@ -17,22 +17,6 @@ export const aimPolylines = [
   },
 ] as const;
 
-export interface AimPolylinePose {
-  id: (typeof aimPolylines)[number]['id'];
-  position: Vec3;
-  yaw: number;
-  length: number;
-}
-
-export function bindAimPolylines(
-  create: (shape: (typeof aimPolylines)[number]) => (pose?: AimPolylinePose) => void,
-) {
-  const lines = aimPolylines.map((shape) => ({ id: shape.id, apply: create(shape) }));
-  return (poses: readonly AimPolylinePose[]) => {
-    for (const line of lines) line.apply(poses.find((pose) => pose.id === line.id));
-  };
-}
-
 export const aimSectorSegments = 32;
 export function sampleAimSector<T>(angles: readonly number[], pointAt: (angle: number) => T): T[] {
   const start = Math.min(...angles);

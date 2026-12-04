@@ -144,5 +144,3 @@ export function createRaidAim(viewport: ProjectedViewport, rect: () => ViewRect)
     },
   };
 }
-
-export type RaidAimAnswers = ReturnType<typeof createRaidAim>;
