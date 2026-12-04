@@ -5,6 +5,14 @@ export const hammerFx = {
   sprite: 'scorch_01',
   particles: 'heavy',
   basic: { weaponImpact: 'blunt' },
+  weaponTrail: {
+    bones: ['wp_bn'],
+    axis: 'x',
+    innerFraction: 0.7,
+    ink: 'sunlight',
+    skills: [0],
+    spinSkill: 2,
+  },
 
   skills: {
     e: {

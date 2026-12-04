@@ -5,5 +5,6 @@ export const hofFx = {
   sprite: 'scorch_01',
   particles: 'heavy',
   basic: { weaponImpact: 'bullet' },
+  attachment: { kind: 'jetExhaust', name: 'Hof jet exhaust', color: '#7bdcff' },
   skills: { q: { weaponImpact: 'bullet' } },
 } as const satisfies HeroFxProfile;

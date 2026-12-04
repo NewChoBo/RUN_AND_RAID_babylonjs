@@ -5,6 +5,13 @@ export const kaikenFx = {
   sprite: 'twirl_01',
   suppressDefaultDash: true,
   basic: { weaponImpact: 'slash' },
+  weaponTrail: {
+    bones: ['Bip001 Prop1'],
+    axis: 'z',
+    innerFraction: 0.22,
+    ink: 'steel',
+    phases: ['spin'],
+  },
 
   skills: {
     r: { suppressDefaultSpin: true, weaponImpact: 'slash' },

@@ -4,6 +4,14 @@ export const swiftFx = {
   tint: '#88edff',
   sprite: 'spark_05',
   basic: { weaponImpact: 'slash' },
+  weaponTrail: {
+    bones: ['Bip001 Prop1'],
+    axis: 'z',
+    innerFraction: 0.22,
+    ink: 'steel',
+    skills: [1],
+  },
+  ownTrackingDagger: true,
 
   skills: {
     q: { projectile: 'cross', weaponImpact: 'slash' },

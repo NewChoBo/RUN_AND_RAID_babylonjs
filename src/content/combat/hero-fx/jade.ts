@@ -4,6 +4,7 @@ export const jadeFx = {
   tint: '#6affc1',
   sprite: 'magic_01',
   particles: 'spiral',
+  wardOrb: { color: '#8aeaff', diameter: 0.31, height: 2 },
 
   basic: {
     projectileColor: '#b9e9ff',

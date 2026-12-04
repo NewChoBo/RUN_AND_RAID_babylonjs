@@ -1,9 +1,17 @@
+import { sacrificeRadius } from '#game/heroes/abyss/tuning.ts';
 import type { HeroFxProfile } from './types.ts';
 
 export const abyssFx = {
   tint: '#b685ff',
   sprite: 'twirl_01',
   particles: 'vortex',
+  attachment: {
+    kind: 'rangeRing',
+    name: 'Abyss sacrifice radius',
+    color: '#cc9aed',
+    opacity: 0.65,
+    radius: sacrificeRadius,
+  },
 
   skills: {
     q: {

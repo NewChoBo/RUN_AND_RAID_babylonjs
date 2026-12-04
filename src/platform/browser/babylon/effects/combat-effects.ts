@@ -38,7 +38,6 @@ import { createDrizzGrasp } from './heroes/drizz/drizz-grasp.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';
 import { createDashWind, type DashShoulders } from './dash-wind.ts';
 import { createShadowBlades } from './heroes/kali/shadow-blades.ts';
-import { frozeCastColors } from '#content/combat/hero-fx/froze.ts';
 import { createQuarryMarks } from './heroes/swift/quarry-mark.ts';
 import { createHealingEffects } from './healing-effects.ts';
 import { createFrozeEffects } from './heroes/froze/froze-effects.ts';
@@ -136,10 +135,7 @@ export function createCombatEffects(
     if (existing) return existing;
     const light = new StandardMaterial(hero + ' impact light', scene);
     light.disableLighting = true;
-    const frostLight =
-      hero === 'froze' && (visual === 'ice' || visual === 'support')
-        ? frozeCastColors[visual]
-        : undefined;
+    const frostLight = heroFx(hero).castColors?.[visual];
     light.emissiveColor = Color3.FromHexString(override ?? frostLight ?? attackColors[visual]);
     const sigil = light.clone(hero + ' particle ink')!;
     if (frostLight) sigil.alphaMode = Constants.ALPHA_ADD;
@@ -782,7 +778,7 @@ export function createCombatEffects(
         !usesOnlyContactLight(cue.skillId) &&
         combatDecoyStyle(cue.hero)?.skill !== cue.skill &&
         cue.fx !== 'custom' &&
-        !(cue.fx === 'trackingDagger' && cue.hero === 'swift') &&
+        !(cue.fx === 'trackingDagger' && heroFx(cue.hero)?.ownTrackingDagger) &&
         !(cue.fx === 'hammerThrow' && !cue.motionImpact) &&
         !(cue.fx === 'hammerSlam' && cue.releaseTick !== undefined && !cue.impactOrigin) &&
         !cue.projectile &&

@@ -5,6 +5,13 @@ export const rildinFx = {
   tint: '#ffd575',
   sprite: 'spark_05',
   basic: { weaponImpact: 'slash' },
+  weaponTrail: {
+    bones: ['Bip001 Prop1'],
+    axis: 'z',
+    innerFraction: 0.22,
+    ink: 'steel',
+    skills: [0],
+  },
 
   unboundBlade: {
     extension: 1.55,

@@ -166,7 +166,7 @@ export function createFlyingShots(
           target.z - shot.previous.z,
         );
         if (!direction.lengthSquared()) direction.set(0, 0, 1);
-        if (kit === 'longshot') {
+        if (heroFx(kit).arrowColors) {
           arrowSource ??= createArrow(scene);
           const arrow = (basics[basicCount++] ??= arrowSource.clone('Longshot basic arrow'));
           arrow.material = longshotArrowPalette(scene).basic;
@@ -183,7 +183,7 @@ export function createFlyingShots(
             { diameter: 1, segments: 12 },
             scene,
           ));
-          const bullet = kit === 'vallet' || kit === 'hof';
+          const bullet = basic?.weaponImpact === 'bullet';
           let ink = basicInks.get(kit);
           if (!ink) {
             ink = effectMaterial(
@@ -281,7 +281,11 @@ export function createFlyingShots(
           ),
           { rotation: release.rotation },
         );
-      if (trace && cue.skill === 3 && heroKit(cue.hero) === 'longshot') {
+      if (
+        trace &&
+        cue.skill !== 'basic' &&
+        heroFx(heroKit(cue.hero)).skills?.[skillKeys[cue.skill]]?.shotDraw?.beam
+      ) {
         const sample = visibleProjectileTrace(trace, now);
         if (sample) {
           const { length, opacity } = sample;
@@ -303,7 +307,11 @@ export function createFlyingShots(
           glow.setEnabled(true);
         }
       }
-      if (cue.hero !== 'vallet' || cue.skill !== 3 || cue.releaseTick === undefined) continue;
+      const flash =
+        cue.skill === 'basic'
+          ? undefined
+          : heroFx(cue.hero)?.skills?.[skillKeys[cue.skill]]?.chargeFlash;
+      if (!flash || cue.releaseTick === undefined) continue;
       if (cue.cancelledAt !== undefined && cue.cancelledAt <= now) continue;
       const runner = view.runners[cue.slot];
       if (!runner || runner.respawn) continue;
@@ -319,7 +327,7 @@ export function createFlyingShots(
         runner.z + 0.65 * Math.cos(yaw),
         charging ? 0.4 + 0.28 * progress : 1.2,
         intensity,
-        lightSpriteMaterial(scene, '#ffcb7c'),
+        lightSpriteMaterial(scene, flash.color),
       );
     }
     for (let i = 0; i < active.length + ended.length; i++) {
@@ -340,8 +348,8 @@ export function createFlyingShots(
         arrowSource ??= createArrow(scene);
         const arrow = (arrows[arrowCount++] ??= arrowSource.clone('raid flying arrow'));
         arrow.setEnabled(true);
-        const palette = kit === 'longshot' ? longshotArrowPalette(scene) : undefined;
-        const ultimate = kit === 'longshot' && p.skill === 3;
+        const palette = heroFx(kit).arrowColors ? longshotArrowPalette(scene) : undefined;
+        const ultimate = !!palette && !!fx?.shotDraw?.color;
         arrow.material = ultimate ? palette!.ultimate : (palette?.skill ?? light(kit, p.skill));
         arrow.position.set(x, arrowHeight, z);
         arrow.rotation.set(-Math.PI / 2, yaw, 0);

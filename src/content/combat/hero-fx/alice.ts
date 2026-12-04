@@ -4,6 +4,7 @@ export const aliceFx = {
   tint: '#ffe0a8',
   sprite: 'magic_01',
   particles: 'spiral',
+  attachment: { kind: 'orbitingOrb', name: 'Holy Orb', color: '#ffe0a8' },
 
   basic: {
     flightLight: { color: '#fff4dc', pattern: 'glint', opacity: 0.88, width: 0.64 },

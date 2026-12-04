@@ -11,6 +11,8 @@
 } from '@babylonjs/core';
 import type { CombatAction, CombatantView } from '#game/combat/combat-state.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
+import { heroFx } from '#content/combat/hero-fx/catalog.ts';
+import type { WeaponTrailStyle } from '#content/combat/hero-fx/types.ts';
 import { clamp, smoothstep } from '../../../../shared/math.ts';
 import { swordStroke } from '#presentation/combat/sword-stroke.ts';
 import { createSwordStrokeTexture } from './sword-strokes.ts';
@@ -25,6 +27,7 @@ const rows = (historySize - 1) * subdivisions + 1;
 const steel = [0.66, 0.8, 1, 0, 0.95, 0.98, 1, 0];
 const sunlight = [1, 0.72, 0.32, 0, 1, 0.95, 0.73, 0];
 const ivory = [1, 0.99, 0.95, 0, 1, 0.99, 0.92, 0];
+const trailInks = { steel, sunlight };
 
 type EdgeSample = { point: Vector3; tangent: Vector3 };
 const makeEdgeSample = (): EdgeSample => ({ point: Vector3.Zero(), tangent: Vector3.Zero() });
@@ -114,6 +117,7 @@ function weaponEdge(body: AbstractMesh, bone: Bone, axis: 'x' | 'z', innerFracti
 function makeRibbon(
   body: AbstractMesh,
   hero: HeroId,
+  style: WeaponTrailStyle,
   edge: NonNullable<ReturnType<typeof weaponEdge>>,
 ) {
   const scene = body.getScene();
@@ -220,7 +224,7 @@ function makeRibbon(
       head.tip.point.subtractToRef(origin, head.relativeTip);
       head.tip.point.subtractToRef(head.base.point, head.direction).normalize();
       if (count < 2) return;
-      const ink = stroke ? ivory : hero === 'hammer' || hero === 'kali' ? sunlight : steel;
+      const ink = stroke ? ivory : trailInks[style.ink];
       if (ink !== palette) {
         for (let i = 0; i < rows; i++) colors.set(ink, i * 8);
         palette = ink;
@@ -287,28 +291,19 @@ function makeRibbon(
 
 /** Bind to the imported weapon, independently for each hand and equipped skin. */
 export function createSwordAfterimage(hero: HeroId, meshes: readonly AbstractMesh[]) {
-  if (!['hammer', 'rildin', 'swift', 'kaiken', 'kali'].includes(hero)) return;
+  const profile = heroFx(hero);
+  const style: WeaponTrailStyle | undefined = profile?.weaponTrail;
+  if (!style) return;
   const body = meshes.find((m) => m.skeleton);
   if (!body?.skeleton) return;
-  const names =
-    hero === 'hammer'
-      ? ['wp_bn']
-      : hero === 'kali'
-        ? ['Lswordbone', 'Rswordbone']
-        : ['Bip001 Prop1'];
   let spinWeapon: ReturnType<typeof weaponEdge>;
   let unboundWeapon: ReturnType<typeof weaponEdge>;
   const ribbons = body.skeleton.bones.flatMap((bone) => {
-    if (!names.includes(bone.name)) return [];
-    const edge = weaponEdge(
-      body,
-      bone,
-      hero === 'hammer' || hero === 'kali' ? 'x' : 'z',
-      hero === 'hammer' ? 0.7 : 0.22,
-    );
-    if (hero === 'hammer') spinWeapon = edge;
-    if (hero === 'rildin') unboundWeapon = edge;
-    return edge ? [makeRibbon(body, hero, edge)] : [];
+    if (!style.bones.includes(bone.name)) return [];
+    const edge = weaponEdge(body, bone, style.axis, style.innerFraction);
+    if (style.spinSkill !== undefined) spinWeapon = edge;
+    if (profile?.unboundBlade) unboundWeapon = edge;
+    return edge ? [makeRibbon(body, hero, style, edge)] : [];
   });
   if (!ribbons.length) return;
   const previousOrigin = Vector3.Zero();
@@ -337,7 +332,7 @@ export function createSwordAfterimage(hero: HeroId, meshes: readonly AbstractMes
           unboundWeapon.tip,
         );
       unboundBlade?.draw(empowered, now);
-      if (spinWeapon && cue && 'remaining' in cue && cue.skill === 2) {
+      if (spinWeapon && cue && 'remaining' in cue && cue.skill === style.spinSkill) {
         for (const ribbon of ribbons) ribbon.hide();
         spinTrail ??= createHammerSpinTrail(body.getScene());
         if (Vector3.DistanceSquared(previousOrigin, origin) > 1) spinTrail.hide();
@@ -355,9 +350,8 @@ export function createSwordAfterimage(hero: HeroId, meshes: readonly AbstractMes
         cue &&
         ('remaining' in cue ||
           cue.skill === 'basic' ||
-          ((hero === 'rildin' || hero === 'kali' || hero === 'hammer') && cue.skill === 0) ||
-          (hero === 'swift' && cue.skill === 1) ||
-          (hero === 'kaiken' && cue.phase === 'spin'))
+          style.skills?.includes(cue.skill) ||
+          (cue.phase && style.phases?.includes(cue.phase)))
       ) {
         // A knockback or pull can instantly move the runner between two samples.
         if (Vector3.DistanceSquared(previousOrigin, origin) > 1) hideTrail();

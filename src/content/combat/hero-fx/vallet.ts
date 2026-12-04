@@ -107,6 +107,7 @@ export const valletFx = {
     },
     r: {
       projectile: 'slug',
+      chargeFlash: { color: '#ffcb7c' },
       weaponImpact: 'bullet',
       usesDefaultPeriodicImpact: true,
 

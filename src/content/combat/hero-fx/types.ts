@@ -1,7 +1,8 @@
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { LightStyle } from '@run-and-raid/engine-core/fx.ts';
 import type { skillKeys } from '#game/combat/skill-rule.ts';
-import type { Skill } from '#game/combat/combat-state.ts';
+import type { CombatAction, Skill } from '#game/combat/combat-state.ts';
+import type { CombatAttackVisual } from '../attack-effects.ts';
 
 export interface GroundPulseStyle extends LightStyle {
   readonly impactColor?: string;
@@ -226,7 +227,41 @@ export interface DashRibbonStyle {
 
 export type WeaponImpact = 'blunt' | 'slash' | 'arrow' | 'bullet';
 
+/** The trail that a swung weapon of the hero's own model leaves. */
+export interface WeaponTrailStyle {
+  /** The bones of the model that carry a weapon. */
+  readonly bones: readonly string[];
+  /** The bone axis the weapon points along. */
+  readonly axis: 'x' | 'z';
+  /** Where the trail starts along the weapon, as a share of its length. */
+  readonly innerFraction: number;
+  readonly ink: 'steel' | 'sunlight';
+  /** Skills whose swing leaves the trail. Basic attacks and spins always do. */
+  readonly skills?: readonly Skill[];
+  /** Action phases that leave the trail. */
+  readonly phases?: readonly NonNullable<CombatAction['phase']>[];
+  /** The skill whose spin draws a wide trail around the hero instead. */
+  readonly spinSkill?: Skill;
+}
+
+/** Something that stays with the hero through a match. */
+export type HeroAttachmentStyle =
+  /** A light that circles the hero while its orb lasts. */
+  | { readonly kind: 'orbitingOrb'; readonly name: string; readonly color: string }
+  /** A flame under the hero while its jump jet fires. */
+  | { readonly kind: 'jetExhaust'; readonly name: string; readonly color: string }
+  /** A dashed ring on the ground, drawn while the hero's range is shown. */
+  | {
+      readonly kind: 'rangeRing';
+      readonly name: string;
+      readonly color: string;
+      readonly opacity: number;
+      readonly radius: number;
+    };
+
 export interface SkillFxProfile {
+  /** A light at the muzzle that grows while the shot charges and flashes on release. */
+  readonly chargeFlash?: { readonly color: string };
   /** How renderers that draw effects from shared primitives show the shot of this skill. */
   readonly shotDraw?: {
     /** The colour of an arrow, instead of the hero's usual arrow colour. */
@@ -344,6 +379,14 @@ export interface SkillFxProfile {
 }
 
 export interface HeroFxProfile {
+  readonly weaponTrail?: WeaponTrailStyle;
+  readonly attachment?: HeroAttachmentStyle;
+  /** Cast light colours that replace the shared colour of an attack visual. */
+  readonly castColors?: Partial<Record<CombatAttackVisual, string>>;
+  /** An orb that floats above the hero, or above the ally the hero warded last. */
+  readonly wardOrb?: { readonly color: string; readonly diameter: number; readonly height: number };
+  /** The hero draws its own tracking dagger, so that cast has no shared effect. */
+  readonly ownTrackingDagger?: true;
   readonly burn?: BurnFlameStyle;
   readonly tint?: string;
   readonly sprite?: string;

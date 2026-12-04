@@ -6,6 +6,13 @@ export const kaliFx = {
   suppressDefaultDash: true,
   dashTrail: 'shadowBlades',
   basic: { weaponImpact: 'slash' },
+  weaponTrail: {
+    bones: ['Lswordbone', 'Rswordbone'],
+    axis: 'x',
+    innerFraction: 0.22,
+    ink: 'sunlight',
+    skills: [0],
+  },
 
   skills: {
     r: { weaponImpact: 'slash' },

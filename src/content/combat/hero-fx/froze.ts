@@ -1,6 +1,7 @@
 import type { HeroFxProfile } from './types.ts';
 
 export const frozeFx = {
+  castColors: { ice: '#c6fff8', support: '#adf8ff' },
   tint: '#69d8fb',
   sprite: 'twirl_01',
   particles: 'spiral',
@@ -64,5 +65,3 @@ export const lanceFx = {
   glintOpacity: 0.85,
   glintColor: '#b7fff7',
 } as const;
-
-export const frozeCastColors = { ice: '#c6fff8', support: '#adf8ff' } as const;
