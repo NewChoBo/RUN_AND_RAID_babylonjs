@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MeshBuilder, NullEngine, Scene } from '@babylonjs/core';
+import { NullEngine, Scene } from '@babylonjs/core';
 import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import {
   survivalDamageNumberRise,
@@ -17,15 +17,14 @@ import { pickActorBox } from '@run-and-raid/engine-core/runtime/pick.ts';
 import { createSurvivalAim } from '#presentation/survivors/survival-aim.ts';
 import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 import { createSurvivalFrames } from '#presentation/survivors/survival-frame.ts';
-import { nearestTarget } from '../../src/platform/browser/babylon/aim/target-pick.ts';
 import { createSceneCamera as babylonCamera } from '@run-and-raid/engine-driver-babylon/scene-camera.ts';
-import { createSceneViewport } from '../../src/platform/browser/babylon/rendering/scene-viewport.ts';
-import { createGameViewport } from '@run-and-raid/engine-driver-three/game-coordinates.ts';
 import { createSceneCamera as threeCamera } from '@run-and-raid/engine-driver-three/scene-camera.ts';
+import { createSceneViewport } from '../fixtures/babylon-scene-viewport.ts';
+import { createGameViewport } from '../fixtures/three-game-viewport.ts';
 
 /**
  * The same camera, cursor and actors must give the same aim point and the same picked target in
- * every renderer. The survival field answers from the shared viewport for all of them; the
+ * every renderer. Both modes answer from the shared viewport for all of them; the
  * engine cameras here prove that what each one draws agrees with those answers.
  * Whether a native camera really applies the pose is checked on screen, not in this file.
  * docs/architecture/ENGINE-ROADMAP.md
@@ -53,8 +52,6 @@ const views = [
   },
   {
     name: 'raid chase',
-    // Babylon's raid still picks by mesh bounds until the raid moves to the shared frame.
-    meshPicking: true,
     lens: RAID_CAMERA,
     pose: raidCameraPose({ x: 2, z: 20 }, raidCameraRig('target')),
     caster: { x: 2, z: 20 },
@@ -86,7 +83,7 @@ function cursorsOver({ left, top, width, height }) {
   return cursors;
 }
 
-function open(t, { lens, pose, actors }, surface) {
+function open(t, { lens, pose }, surface) {
   const bounds = {
     ...surface,
     x: surface.left,
@@ -104,16 +101,6 @@ function open(t, { lens, pose, actors }, surface) {
   const scene = new Scene(engine);
   const babylon = babylonCamera(scene, 'parity', lens, pose.eye);
   babylon.setPose(pose);
-  const bodies = actors.map(({ position, yaw, box }, slot) => {
-    const mesh = MeshBuilder.CreateBox(
-      `actor-${slot}`,
-      { width: box.halfWidth * 2, height: box.head - box.foot, depth: box.halfDepth * 2 },
-      scene,
-    );
-    mesh.position.set(position.x, position.y + (box.foot + box.head) / 2, position.z);
-    mesh.rotation.y = yaw;
-    return { target: slot, meshes: [mesh] };
-  });
   scene.render();
 
   const three = threeCamera(lens);
@@ -129,12 +116,9 @@ function open(t, { lens, pose, actors }, surface) {
         lens,
         () => bounds,
       ),
-      three: createGameViewport(three.camera, canvas).viewport,
+      three: createGameViewport(three.camera, canvas),
       babylon: createSceneViewport(babylon.camera, canvas),
     },
-    /** Babylon's mesh-bound picking, on boxes of the shared size. */
-    pickMeshes: (cursor, eligible) =>
-      nearestTarget(scene, bodies, bounds, cursor, AIM_CONTROLS.targetRadiusPx, eligible),
   };
 }
 
@@ -201,7 +185,7 @@ for (const view of views) {
     });
 
     test(`every renderer picks the same target: ${label}`, (t) => {
-      const { viewports, bounds, pickMeshes } = open(t, view, surface);
+      const { viewports, bounds } = open(t, view, surface);
       const picked = new Map();
       for (const [rule, eligible] of eligibility) {
         for (const cursor of cursorsOver(surface)) {
@@ -212,12 +196,6 @@ for (const view of views) {
               pickBoxes(viewports[name], bounds, view.actors, cursor, eligible),
               expected,
               `${name} picks another target with ${at}`,
-            );
-          if (view.meshPicking)
-            assert.equal(
-              pickMeshes(cursor, eligible),
-              expected,
-              `Babylon mesh picking picks another target with ${at}`,
             );
           picked.set(expected, (picked.get(expected) ?? 0) + 1);
         }

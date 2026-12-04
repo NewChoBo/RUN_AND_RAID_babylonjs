@@ -59,7 +59,7 @@ node tools/engine/capture-baseline.mjs --live phase1
 - **계약.** [`SurvivalView`](../../src/platform/browser/rendering/survival-view.ts)는 `startRendering`, `present(frame)`, 모델 보고(`models`)만 가진다. 모드 화면은 [렌더 호스트](../../src/platform/browser/rendering/survival-renderer.ts)가 주는 `SurvivalStage`에 입력 객체 하나를 넘기고 조준 답을 받는다.
 - **프레임.** [`createSurvivalFrames`](../../src/presentation/survivors/survival-frame.ts)가 세 렌더러가 받는 프레임 하나를 만든다. 카메라, 배우별 위치·방향·합성된 포즈 레이어·체력·체력바 치수, 공격 예고, 조준 미리보기가 들어 있다. Unity로 가는 평면 JSON은 [`encodeSurvivalFrame`](../../src/presentation/survivors/survival-transport.ts)이 같은 프레임에서 만든다. C#이 읽는 형식은 바뀌지 않았다.
 - **질의.** [`createSurvivalAim`](../../src/presentation/survivors/survival-aim.ts)이 마지막 프레임의 카메라, 공용 렌즈, 화면 사각형으로 지면 조준점, 배치, 대상 선택, 피해 숫자 위치를 답한다. 어댑터에는 질의 코드가 없다. 대상 선택은 [`pickActorBox`](../../packages/engine-core/src/runtime/pick.ts)가 보이는 배우의 상자를 투영해 고른다. Babylon 생존전은 메시 단위 경계 대신 모델 전체 상자를 쓴다(D2).
-- **포즈.** Three [actor-model](../../src/platform/browser/three/actors/actor-model.ts)은 받은 레이어를 적용한다. 레이드 주자의 해석기는 [runner-view](../../src/platform/browser/three/raid/runner-view.ts)가 갖고 5단계에서 장면 빌더로 옮긴다.
+- **포즈.** 드라이버는 받은 레이어를 적용한다. 레이드 주자의 해석기는 5단계에서 [레이드 장면 빌더](../../src/presentation/raid/raid-scene.ts)로 옮겼다.
 - **치수.** 체력바 크기, 머리 높이, 연습 표적의 치수와 색, 피해 숫자 높이는 [`field-assets.ts`](../../src/content/survivors/field-assets.ts)에 있다.
 - **옵션.** 호스트가 모션 줄이기를 프레임에, 품질·효과 강도·캡처·룩 스위치를 `SurvivalViewOptions`에 담아 넘긴다. 생존전 어댑터는 `matchMedia`와 URL 쿼리를 읽지 않는다.
 
@@ -91,7 +91,7 @@ Three와 Babylon은 완료, Unity는 미완이다. 작업한 PC에 Unity 에디�
 - **장면 빌더.** [`survival-scene.ts`](../../src/presentation/survivors/survival-scene.ts)의 `survivalStageSpec`이 지형·소품·조명·모델을, `createSurvivalScene`이 프레임을 낸다. 지형 높이와 색, 바위 배치를 여기서 한 번 계산하므로 Three와 Babylon의 지형 코드가 없어졌다.
 - **Three.** [`three/driver/`](../../packages/engine-driver-three/src/)가 모델·정적 요소·프리미티브·포즈 레이어를 그린다. 전투 FX는 `custom` 하나로 등록한다(3단계에서 공용 드로우 리스트로 바꾸며 지웠다). `three/survivors/`를 지웠다.
 - **Babylon.** [`babylon/driver/`](../../packages/engine-driver-babylon/src/)가 모델·정적 요소·프리미티브를 그린다. 영웅 마감은 `finish`로, 전투 FX와 모션·부착물·분신·보호막은 [`survival.combat`](../../src/platform/browser/babylon/customs/survival-combat.ts)으로, 도약 조준선은 [`aim.lane`](../../src/platform/browser/babylon/customs/aim-lane.ts)으로 등록한다. `babylon/survivors/`를 지웠다.
-- **옵션.** 호스트가 기기 설정을 `RenderOptions`로 바꿔 열 때 넘기고, 바뀐 항목만 `setOptions`로 보낸다. Babylon의 해상도·조명·그래픽·캐릭터 마감 코드는 값을 인자로 받는다. 레이드는 [`raid-course.ts`](../../src/platform/browser/babylon/raid/raid-course.ts)가 기기 설정을 읽어 같은 코드에 넘긴다.
+- **옵션.** 호스트가 기기 설정을 `RenderOptions`로 바꿔 열 때 넘기고, 바뀐 항목만 `setOptions`로 보낸다. Babylon의 해상도·조명·그래픽·캐릭터 마감 코드는 값을 인자로 받는다. 레이드는 5단계부터 [레이드 호스트](../../src/platform/browser/rendering/raid-stage.ts)가 같은 방식으로 넘긴다.
 - **상자.** Three와 Babylon 드라이버가 불러온 모델에서 잰 상자를 `AssetReport`의 같은 형식(`foot`, `head`, `halfWidth`, `halfDepth`)으로 보고하고, 세션이 그 값으로 대상을 고른다. Unity는 아직 C#이 잰 값을 따로 보고한다.
 - **전송.** [`wire.ts`](../../packages/engine-core/src/contract/wire.ts)가 브리지용 평탄 스키마다. 선택 필드·유니온·맵이 없고 그리기 종류마다 배열이 있다. [`wire-codec.ts`](../../packages/engine-core/src/runtime/wire-codec.ts)가 프레임·무대·옵션·보고를 바꾸고 되돌린다. 받는 엔진이 그리지 못하는 `custom`은 보내는 쪽에서 `fallback`으로 바꾼다. [`unity-contract.mjs`](../../tools/engine/unity-contract.mjs)가 같은 스키마에서 [`StageContract.cs`](../../engines/unity/Assets/Scripts/StageContract.cs)를 만들고 `--check`로 대조한다.
 
@@ -209,17 +209,52 @@ Babylon과 Three 부분은 완료다. Unity는 2단계의 드라이버 전환과
 
 남은 일은 다음과 같다.
 
-- **모델 복사본.** Babylon 드라이버는 모델 하나를 노드 하나로만 그린다. 분신처럼 같은 모델을 여러 노드가 쓰는 표현은 5단계에서 레이드를 옮길 때 만든다.
+- **모델 복사본.** 5단계에서 `ModelSpec.instances`로 만들었다. 같은 모델을 여러 노드가 쓰면 드라이버가 복사본을 하나씩 배정한다.
 - **상체·전신 적용 범위.** 이동 레이어 위에 지상 공격을 겹치고 도약·돌진·회전·경직·사망에 전신을 주는 판단은 [`combat-motion`](../../src/presentation/actors/combat-motion.ts) 한곳에 있다. 영웅별 예외는 [모션 프로필](../../src/content/combat/hero-motion.ts)의 `fullBodyAttacks` 목록이다. 행동별 적용 범위 표로 넓히지는 않았다.
 - **Unity.** 호스트가 `LayeredPose`의 `body`·`legs`·`fade`로 자기 레이어를 만든다. 드라이버 전환 때 `layers`를 받게 바꾸고 이 필드를 지운다.
 - 원래 완료 기준은 레이드 모션 검사와 리플레이 비교의 통과, 그리고 화면 확인(팔을 휘두르는 동안 이어지는 발걸음, 걷기·달리기 전환의 발 위상, 도약·돌진·회전·경직·사망, 방패 자세, 공중 시전과 낙하)이다. 두 검사는 통과한다. 화면은 기준 각본의 샷과 뼈 비교로 확인했고, 방패 자세와 공중 동작을 사람이 플레이하며 본 것은 아니다.
 
 ## 5단계. 레이드 이전
 
-- `RaidPresentationFrame`을 `createRaidScene`의 `Frame`으로 바꾼다. 주자 한 명의 구성 요소(모델, 팀 고리, 체력바, 보호막, 분신, 부착물)를 3·4단계 결과로 표현한다.
-- 마차, 도로, 지평선, 훈련장은 `custom`으로 감싸고 대체 표현을 붙인다.
-- `RaidCourse`를 지우고 [`run-and-raid.ts`](../../src/features/raid/battle/run-and-raid.ts)를 입력, 세션 구동(로컬·Photon·리플레이), 렌더 루프, 화면 흐름으로 나눈다.
-- 완료 기준: 레이드가 Babylon·Three에서 `EngineStage`로 돈다. [리플레이](../../tests/integration/raid-replay.test.mjs)와 [전투 기준 경기](../../tests/integration/raid-combat-baseline.test.mjs)가 통과한다. 계약을 `1.0`으로 고정한다.
+무대 이전은 완료다. 레이드가 Babylon과 Three에서 `EngineStage`로 돈다. `RaidCourse` 타입 제거, [`run-and-raid.ts`](../../src/features/raid/battle/run-and-raid.ts) 분리, 계약 `1.0` 고정이 남았다.
+
+- **장면 빌더.** [`raid-scene.ts`](../../src/presentation/raid/raid-scene.ts)의 `raidStageSpec`이 렌즈·조명·그림자 범위·안개를, `createRaidScene`이 `RaidPresentationFrame`에서 `Frame`을 낸다. 주자는 영웅 모델의 노드와 포즈 레이어, 팀 고리(`ring`), 발밑 그림자(`blob`), 체력바(`bar`), 제트 연료 게이지(`sprite`), 분신(같은 모델의 두 번째 노드)으로 나간다. 모델은 출전 영웅이 정해질 때 `prepare`로 불러오고, 그동안은 원기둥(`shape`)을 그린다. 불러오지 못한 모델은 다음 경기에 다시 요청한다.
+- **질의.** [`createRaidAim`](../../src/presentation/raid/raid-aim.ts)이 세션 뷰포트와 화면에 나간 장면으로 지면 조준점, 방향, 대상 선택, 피해 숫자 위치를 답한다. 대상은 주자와 마차의 곧은 상자다. 커서 광선이 상자에 닿으면 그 대상을 고르고, 닿지 않으면 조준 반경 안에서 화면상 가장 가까운 상자를 고른다. Babylon의 메시 피킹을 지웠다(D2).
+- **호스트.** [`raid-stage.ts`](../../src/platform/browser/rendering/raid-stage.ts)가 드라이버로 세션을 열고 장면 빌더와 조준 도우미를 잇는다. 기기 설정은 `RenderOptions`로 넘긴다. [엔진 선택](../../src/platform/browser/rendering/battle-renderer.ts)은 렌더러마다 레이드용 드라이버 하나만 안다.
+- **Babylon 전용 표현.** [`customs/raid-course.ts`](../../src/platform/browser/babylon/customs/raid-course.ts)가 둑길과 지평선(`raid.arena`), 마차와 지휘관(`raid.wagon`), 번개 장판(`raid.hazard`), 팀 핑과 방위 화살표(`raid.marks`), 훈련장(`raid.training`), 전투 FX와 장비·보호막·검 잔상(`raid.combat`)을 등록한다. 여섯 개 모두 같은 프로세스 전용 인자(`RaidSceneLocal`)로 경기 상태를 읽는다.
+- **대체 표현.** [`raid-arena-draws.ts`](../../src/presentation/raid/raid-arena-draws.ts)가 `custom`이 없는 드라이버의 전장을 낸다. 도로·난간·절벽은 `StageSpec.statics`와 프레임별 위치(`Frame.statics`), 마차는 상자와 원기둥, 번개는 넓은 `polyline`과 `beam`, 핑은 상자다. Three는 이것과 공용 전투 FX 드로우 리스트로 레이드를 그린다.
+- **계약 0.3.** 이 단계에서 안개, 모델 추가 로드(`prepare`), 모델 인스턴스, 직사각형 지면, 상자 인스턴스, 프레임별 정적 요소 이동, 노드의 `pitch`·`roll`을 넣었다.
+- **지운 것.** `three/raid/`·`three/actors/`·`three/combat/` 전체와 Babylon의 레이드 코스·주자 배우·제트 연료 게이지·조준 가이드·메시 피킹·뷰포트 투영·접지 그림자다. 두 엔진의 카메라로 투영하는 코드는 [테스트 보조 파일](../../tests/fixtures/)로 옮겨 공용 투영과 비교하는 데만 쓴다.
+
+| 위치                            | 파일 | 줄     | game | content | presentation |
+| ------------------------------- | ---- | ------ | ---- | ------- | ------------ |
+| `engine-core`                   | 23   | 2,051  | 0    | 0       | 0            |
+| `engine-driver-babylon`         | 14   | 1,685  | 0    | 0       | 0            |
+| `engine-driver-three`           | 7    | 1,215  | 0    | 0       | 0            |
+| `src/platform/browser/babylon/` | 76   | 10,026 | 110  | 45      | 55           |
+| `src/platform/browser/three/`   | 2    | 14     | 0    | 0       | 0            |
+| `src/platform/browser/unity/`   | 5    | 329    | 0    | 0       | 2            |
+
+검증한 내용은 다음과 같다.
+
+- `npm run check`, `npm test`(706개), `npm run build`가 통과한다. [리플레이](../../tests/integration/raid-replay.test.mjs)와 [전투 기준 경기](../../tests/integration/raid-combat-baseline.test.mjs)가 들어 있다.
+- [레이드 장면 검사](../../tests/unit/raid-scene.test.mjs)가 모델 로딩 전후의 노드와 그리기, 팀 고리와 기본 공격 범위, `custom`별 대체 표현, 로드 실패 뒤 재요청, 분신, 안개, 도로 조각의 위상을 확인한다. 조준 가이드·대상 선택·제트 연료·그림자 검사는 삭제한 Babylon·Three 구현 대신 공용 그리기와 조준 도우미를 검사한다.
+- [실시간 비교](#0단계-기준선)에서 4단계 캡처와 맞춰 봤다. Babylon 레이드 14장은 평균 0.03~0.10/255, 달라진 화소 0.04~0.14%다. 차이는 팀 고리에서 난다. 생존전 8장과 적합성 장면 4장은 화소 단위로 같다. Three 레이드는 확인한 6장이 평균 12.0~13.5/255로 다르고, 아래에 적은 의도한 변화다.
+
+이전과 달라진 동작은 다음과 같다.
+
+- Babylon 레이드의 대상 선택이 메시 경계에서 곧은 상자로 바뀌었다. 무기나 망토 끝을 눌러도 잡히던 대상이 몸통 상자 기준으로 잡힌다. 커서 아래 지점은 도로 메시 대신 높이 0의 평면에서 구한다.
+- 팀 고리가 조명을 받는 토러스에서 단색 고리가 됐다. 색은 이전 화면에 맞췄고 음영은 없다.
+- 모델을 불러오는 동안의 체력바 높이가 모든 영웅에서 같다. 어비스만 더 높던 예외를 없앴다.
+- Three 레이드가 드라이버의 조명과 Babylon과 같은 체력바·고리 치수, 영웅 크기(0.96배에서 1배)를 쓴다. 분신, 제트 연료 게이지, 기본 공격 범위선이 새로 나온다. 전장은 Three 전용 코드 대신 대체 표현이 그리고, 둥근 언덕이던 절벽이 각진 바위가 됐다.
+- 자기 크기가 없는 영웅 모델(렌드, 바스티온, 라임)은 드라이버가 발을 지면에 맞춘다.
+
+남은 일은 다음과 같다.
+
+- `RaidCourse`를 지우고 `run-and-raid.ts`(1,074줄)를 입력, 세션 구동(로컬·Photon·리플레이), 렌더 루프, 화면 흐름으로 나눈다. 계약을 `1.0`으로 고정한다.
+- Babylon의 둑길, 마차 재질, FX 실험실용 영웅 로더가 기기의 그래픽 설정을 직접 구독한다.
+- 두 주자가 같은 자리에 서면 겹친 팀 고리 가운데 어느 것이 위에 보이는지가 드라이버마다 다르다. 같은 틱에서 Babylon은 조작 중인 주자의 고리, Three는 상대의 고리가 보였다.
+- 사람이 직접 플레이하며 확인하지는 않았다. 기준 각본의 샷과 자동 검사로 확인했다.
 
 ## 패키지 분리
 

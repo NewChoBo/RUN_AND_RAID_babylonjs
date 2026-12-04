@@ -5,12 +5,11 @@ import {
   MeshBuilder,
   NullEngine,
   Scene,
-  StandardMaterial,
   TransformNode,
   Vector3,
 } from '@babylonjs/core';
-import { raidSunShadowProfile } from '../../src/platform/browser/babylon/raid/arena/raid-shadow-profile.ts';
-import { createContactShadow } from '../../src/platform/browser/babylon/rendering/contact-shadow.ts';
+import { raidSunShadowProfile } from '../fixtures/raid-sun-shadow-profile.ts';
+import { createDrawPools } from '@run-and-raid/engine-driver-babylon/draws.ts';
 import { createSunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
 import { createRaidWagonVisual } from '../../src/platform/browser/babylon/raid/arena/raid-wagon-visual.ts';
 
@@ -55,9 +54,6 @@ test('the high-quality sun follows visible models and releases its render target
   }
   assert.ok(names().includes('commander mask'));
   assert.ok(names().includes('loading body'));
-  assert.ok(!names().includes('wagon hit volume'));
-  assert.ok(!names().includes('commander hit volume'));
-  assert.ok(!scene.getMeshByName('wagon hit volume').receiveShadows);
   shadows.setShadowMeshes(runner, cast);
   shadows.setShadowMeshes(runner, cast);
   assert.ok(model.receiveShadows);
@@ -81,29 +77,36 @@ test('the high-quality sun follows visible models and releases its render target
   assert.ok(!newMap.renderList.includes(model));
 });
 
-test('contact shade follows the actor only when the shadow map is off and the actor is visible', (t) => {
+test('contact shade follows the actor only when the shadow map is off and the actor is drawn', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
   const light = new DirectionalLight('sun', new Vector3(0.55, -0.9, 0.32), scene);
   const shadows = createSunShadows(light, raidSunShadowProfile());
-  const material = new StandardMaterial('shade', scene);
-  const contact = createContactShadow(scene, 'contact', 0.5, material, shadows);
-  const mesh = scene.getMeshByName('contact');
-  assert.ok(!mesh.isEnabled());
-  contact.draw(2, 0.03, 3);
-  assert.ok(mesh.isEnabled());
+  const pools = createDrawPools(scene, shadows);
+  const shade = (x, z) => ({
+    kind: 'blob',
+    center: { x, y: 0.03, z },
+    radius: 0.5,
+    ink: { color: '#1a1b23', opacity: 0.55 },
+  });
+  const shown = () => scene.meshes.filter((mesh) => mesh.isEnabled() && mesh.name !== 'sun');
+  assert.equal(shown().length, 0);
+  pools.draw(shade(2, 3));
+  pools.finish();
+  const [mesh] = shown();
   assert.deepEqual(mesh.position.asArray(), [2, 0.03, 3]);
   assert.ok(!mesh.isPickable);
   shadows.setEnabled(true);
-  contact.draw(4, 0.03, 5);
-  assert.ok(!mesh.isEnabled());
+  pools.draw(shade(4, 5));
+  pools.finish();
+  assert.equal(shown().length, 0);
   shadows.setEnabled(false);
-  contact.draw(4, 0.03, 5, false);
-  assert.ok(!mesh.isEnabled());
-  contact.draw(4, 0.03, 5);
-  assert.ok(mesh.isEnabled());
-  assert.deepEqual(mesh.position.asArray(), [4, 0.03, 5]);
-  contact.hide();
-  assert.ok(!mesh.isEnabled());
+  pools.finish();
+  assert.equal(shown().length, 0);
+  pools.draw(shade(4, 5));
+  pools.finish();
+  assert.deepEqual(shown()[0].position.asArray(), [4, 0.03, 5]);
+  pools.finish();
+  assert.equal(shown().length, 0);
 });

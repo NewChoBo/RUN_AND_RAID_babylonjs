@@ -1,5 +1,4 @@
 import type { EngineDriver } from '@run-and-raid/engine-core/contract/driver.ts';
-import type { OpenRaidCourse } from './raid-course.ts';
 import type { CreateSurvivalView } from './survival-view.ts';
 
 /** A stage driver that draws into a canvas, loaded when a mode first needs it. */
@@ -13,7 +12,12 @@ export interface SurvivalEngine {
   readonly supports?: (hero: string, encounter: string) => boolean | Promise<boolean>;
 }
 
+export interface RaidEngine {
+  /** The engine's stage driver with what the raid registers on it. */
+  readonly driver: LoadStageDriver;
+}
+
 export interface BattleEngine {
-  readonly openRaidCourse?: OpenRaidCourse;
+  readonly raid?: RaidEngine;
   readonly survival?: SurvivalEngine;
 }

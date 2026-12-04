@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { DirectionalLight, NullEngine, Ray, Scene, Vector3 } from '@babylonjs/core';
 import { createRaidWagonVisual } from '../../src/platform/browser/babylon/raid/arena/raid-wagon-visual.ts';
-import { raidSunShadowProfile } from '../../src/platform/browser/babylon/raid/arena/raid-shadow-profile.ts';
+import { raidSunShadowProfile } from '../fixtures/raid-sun-shadow-profile.ts';
 import { createSunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
 import { setRaidSurfaceQuality } from '../../src/platform/browser/babylon/raid/arena/raid-surface-light.ts';
 import { RaidBoss, RAID_COUNTERS } from '../../src/game/raid/arena/raid-boss.ts';
@@ -18,7 +18,7 @@ test('wagon breakup carries its final wheel orientation into settled debris and 
   const scene = new Scene(engine);
   const wagon = createRaidWagonVisual(scene);
   const meshCount = scene.meshes.length;
-  const hull = scene.getMeshByName('wagon hit volume');
+  const anchor = scene.getTransformNodeByName('siege wagon');
   const bed = scene.getMeshByName('wagon bed');
   const load = scene.getMeshByName('wagon cargo crate');
   const wheels = scene.meshes.filter((m) => m.name === 'iron wheel');
@@ -36,9 +36,8 @@ test('wagon breakup carries its final wheel orientation into settled debris and 
   const liveWheel = at(wheels[2]),
     liveLoad = at(load),
     liveBed = at(bed);
-  const liveHull = at(hull);
+  const liveAnchor = at(anchor);
   assert.equal(wheels.length, 4);
-  assert.equal(wagon.body.meshes.length, 2);
   assert.equal(ramp.isPickable, false);
   assert.equal(banner.isPickable, false);
   const guards = scene.meshes.filter((m) => m.name === 'wagon curved tail guard');
@@ -76,7 +75,7 @@ test('wagon breakup carries its final wheel orientation into settled debris and 
   assert.ok(at(wheels[2]).x > liveWheel.x + 2, 'leading wheel rolls free of the chassis');
   assert.ok(at(wheels[2]).y < liveWheel.y && at(wheels[2]).y > 0);
   assert.ok(at(wagon.commander).y < 0.6);
-  assert.deepEqual(at(hull), liveHull, 'the simulation target and wagon anchor remain fixed');
+  assert.deepEqual(at(anchor), liveAnchor, 'the wagon anchor remains fixed');
   wagon.draw(center, 90, 0, 160.75);
   assert.deepEqual(transforms(), settled);
   wagon.draw(center, 90, 0, 16.5);

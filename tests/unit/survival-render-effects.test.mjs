@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import test from 'node:test';
-import { Scene, Vector3 } from 'three';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { combatLeapHeight } from '#game/combat/combatant-height.ts';
 import { hammerTuning } from '#game/heroes/hammer/tuning.ts';
 import { scatter } from '#game/heroes/longshot/tuning.ts';
-import { createAimGuide } from '../../src/platform/browser/three/combat/aim-guide.ts';
 import { combatEffectDraws } from '#presentation/combat/combat-effect-draws.ts';
-import { aimFlight, aimGuideStyle } from '#presentation/combat/aim-guide.ts';
+import { aimFlight, aimGuideDraws, aimGuideStyle } from '#presentation/combat/aim-guide.ts';
 
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
 
@@ -63,51 +61,42 @@ test('the shared aim guide keeps Longshot projectile spread and Hammer landing r
   );
 });
 
-test('Three draws the Hammer leap from the origin to the simulated landing point', (t) => {
-  const scene = new Scene();
-  const controller = new AbortController();
-  t.after(() => controller.abort());
-  const draw = createAimGuide(scene, controller.signal);
+test('the aim guide draws the Hammer leap from the origin to the simulated landing point', () => {
   const aim = new HeroPractice('hammer').previewSkill(1, { x: 3, z: 4 });
-  draw(aim);
-  const arc = scene.children.find((node) => node.isLine && node.visible);
+  const arc = aimGuideDraws(aim).find(
+    (draw) => draw.kind === 'polyline' && draw.points.some((point) => point.y > 0.2),
+  );
   assert.ok(arc);
-  assert.equal(arc.geometry.drawRange.count, 25);
-  const vertices = arc.geometry.getAttribute('position');
+  assert.equal(arc.points.length, 25);
   const { origin, landingImpact: end } = aim;
   for (const index of [0, 12, 24]) {
-    const point = arc.localToWorld(new Vector3().fromBufferAttribute(vertices, index));
+    const point = arc.points[index];
     const fraction = index / 24;
-    assert.ok(Math.abs(point.x + origin.x + (end.x - origin.x) * fraction) < 1e-6);
-    assert.ok(Math.abs(point.y - 0.12 - combatLeapHeight(fraction)) < 1e-6);
-    assert.ok(Math.abs(point.z - origin.z - (end.z - origin.z) * fraction) < 1e-6);
+    assert.ok(Math.abs(point.x - origin.x - (end.x - origin.x) * fraction) < 1e-9);
+    assert.ok(Math.abs(point.y - 0.12 - combatLeapHeight(fraction)) < 1e-9);
+    assert.ok(Math.abs(point.z - origin.z - (end.z - origin.z) * fraction) < 1e-9);
   }
-  draw(null);
-  assert.equal(arc.visible, false);
 });
 
-test('Three fills the Longshot sector out to the first and last projectile angles', (t) => {
-  const scene = new Scene();
-  const controller = new AbortController();
-  t.after(() => controller.abort());
-  const draw = createAimGuide(scene, controller.signal);
+test('the aim guide fills the Longshot sector out to the first and last projectile angles', () => {
   const aim = new HeroPractice('longshot').previewSkill(0, { x: 3, z: 4 });
-  draw(aim);
-  const sector = scene.children.find((node) => node.isMesh && node.visible);
+  const draws = aimGuideDraws(aim);
+  const sector = draws.find((draw) => draw.kind === 'sector');
   assert.ok(sector);
-  const outline = scene.children.find((node) => node.isLine && node.visible);
+  const outline = draws.findLast((draw) => draw.kind === 'polyline');
   assert.ok(outline);
-  assert.equal(outline.geometry.drawRange.count, 35);
-  const vertices = sector.geometry.getAttribute('position');
-  assert.equal(vertices.count, 32 * 3);
+  assert.equal(outline.points.length, 35);
   const yaw = Math.atan2(aim.point.x - aim.origin.x, aim.point.z - aim.origin.z);
+  assert.ok(Math.abs(sector.yaw - sector.halfAngle - yaw - scatter.angles[0]) < 1e-9);
+  assert.ok(Math.abs(sector.yaw + sector.halfAngle - yaw - scatter.angles.at(-1)) < 1e-9);
+  assert.equal(sector.radius, aim.range);
+  // The outline leaves the caster, follows the arc at full range and comes back.
   for (const [index, angle] of [
     [1, scatter.angles[0]],
-    [vertices.count - 1, scatter.angles.at(-1)],
+    [outline.points.length - 2, scatter.angles.at(-1)],
   ]) {
-    const x = aim.origin.x + Math.sin(yaw + angle) * aim.range;
-    const z = aim.origin.z + Math.cos(yaw + angle) * aim.range;
-    assert.ok(Math.abs(vertices.getX(index) + x) < 1e-6);
-    assert.ok(Math.abs(vertices.getZ(index) - z) < 1e-6);
+    const point = outline.points[index];
+    assert.ok(Math.abs(point.x - aim.origin.x - Math.sin(yaw + angle) * aim.range) < 1e-9);
+    assert.ok(Math.abs(point.z - aim.origin.z - Math.cos(yaw + angle) * aim.range) < 1e-9);
   }
 });

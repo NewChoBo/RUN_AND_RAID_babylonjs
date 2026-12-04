@@ -23,7 +23,7 @@ const maskModel = './assets/raid/arena/models/witchdoctor-mask.glb';
 // The supplied Max scene starts four units above the ground and has unrigged parts.
 const sourceUnit = 0.02;
 const sourceFootY = 4.114169;
-const riderScale = 0.74;
+export const riderScale = 0.74;
 const maskMountY = -0.055;
 const proportions = {
   armSpan: 1.44,

@@ -6,8 +6,8 @@ import { RAID_CAMERA, raidCameraPose, raidCameraRig } from '#game/raid/movement/
 import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 import { createSceneCamera as babylonCamera } from '@run-and-raid/engine-driver-babylon/scene-camera.ts';
 import { createSceneCamera as threeCamera } from '@run-and-raid/engine-driver-three/scene-camera.ts';
-import { createSceneViewport } from '../../src/platform/browser/babylon/rendering/scene-viewport.ts';
-import { createGameViewport } from '@run-and-raid/engine-driver-three/game-coordinates.ts';
+import { createSceneViewport } from '../fixtures/babylon-scene-viewport.ts';
+import { createGameViewport } from '../fixtures/three-game-viewport.ts';
 import {
   perspectiveViewport,
   visibleProjectedPoint,
@@ -66,7 +66,7 @@ test('viewport adapters agree on ground aim and the displayed cursor at cast ran
   three.camera.updateProjectionMatrix();
   three.setPose(pose);
   const left = createSceneViewport(babylon.camera, surface);
-  const right = createGameViewport(three.camera, surface).viewport;
+  const right = createGameViewport(three.camera, surface);
   const ground = { x: 7, y: 0, z: 32 };
   const cursor = left.projectToScreen(ground);
   // Babylon unprojects through a float matrix; compare in sub-pixel and sub-millimetre units.
@@ -100,7 +100,7 @@ test('normalized game-space projection agrees across browser cameras and the nat
   three.camera.updateProjectionMatrix();
   three.setPose(pose);
   const pure = perspectiveViewport(() => pose, lens, rect);
-  const viewports = [pure, createGameViewport(three.camera, surface).viewport];
+  const viewports = [pure, createGameViewport(three.camera, surface)];
   for (const halfZ of [false, true]) {
     for (const reverse of [false, true]) {
       const engine = new NullEngine({ renderWidth: 600, renderHeight: 1200 });

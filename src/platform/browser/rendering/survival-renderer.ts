@@ -53,6 +53,7 @@ export function stageRenderOptions(
   { quality, strength, capture, lookOff, webgpu }: SurvivalViewOptions,
   reducedMotion: boolean,
   previous?: RenderOptions,
+  fpsLimit: number | null = null,
 ): RenderOptions {
   const { width, height } = canvas.getBoundingClientRect();
   return {
@@ -63,7 +64,7 @@ export function stageRenderOptions(
       width && height
         ? battlePixelRatio(width, height, window.devicePixelRatio || 1, quality())
         : (previous?.pixelRatio ?? 1),
-    fpsLimit: null,
+    fpsLimit,
     reducedMotion,
     capture,
     debug: webgpu ? [lookOff, 'webgpu'].filter(Boolean).join(',') : lookOff,

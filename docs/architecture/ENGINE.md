@@ -204,19 +204,20 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 
 ## 화면 요소와 계약의 대응
 
-| 화면 요소                                        | 계약 표현                                                                                                |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| 영웅·슬라임 모델, 상체·하체 레이어, 0.1초 전환   | `NodeFrame` + `PoseLayer` 목록(전환 전 화면의 레이어, 새 전신 클립, `legs` 마스크)                       |
-| 분신                                             | 같은 `model`의 두 번째 `NodeFrame`과 `opacity`                                                           |
-| 체력바, 제트 연료 게이지                         | `bar`                                                                                                    |
-| 조준 가이드(사거리, 착탄, 장판, 부채꼴, 도약 호) | `ring`, `disc`, `sector`, `polyline`                                                                     |
-| 공격 예고, 팀 고리, 기본 공격 범위               | `ring`, `sector`                                                                                         |
-| 발밑 그림자                                      | `blob`. 그림자 맵을 켠 드라이버는 무시한다                                                               |
-| 연습 표적, 로딩 중 캡슐                          | `shape`                                                                                                  |
-| 지면 펄스, 균열, 돔, 섬광, 궤적, 화살            | 패턴이 있는 `disc`, `ring`, `polyline`, `shape`, `sprite`, `beam`                                        |
-| 생존전 지형과 소품                               | `StageSpec.statics`                                                                                      |
-| 마차, 도로 스크롤, 지평선, 훈련장                | `custom`. 대체 표현은 [Three 레이드 전장](../../src/platform/browser/three/raid/arena.ts) 수준의 `shape` |
-| 검 잔상, 호프 포탑, 드리즈 손 등 영웅 전용 FX    | `custom`. 대체 표현은 공용 프리미티브                                                                    |
+| 화면 요소                                        | 계약 표현                                                                                                       |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| 영웅·슬라임 모델, 상체·하체 레이어, 0.1초 전환   | `NodeFrame` + `PoseLayer` 목록(전환 전 화면의 레이어, 새 전신 클립, `legs` 마스크)                              |
+| 분신                                             | 같은 `model`의 두 번째 `NodeFrame`과 `opacity`                                                                  |
+| 체력바                                           | `bar`                                                                                                           |
+| 제트 연료 게이지                                 | 카메라를 보는 `sprite` 두 장                                                                                    |
+| 조준 가이드(사거리, 착탄, 장판, 부채꼴, 도약 호) | `ring`, `disc`, `sector`, `polyline`                                                                            |
+| 공격 예고, 팀 고리, 기본 공격 범위               | `ring`, `sector`                                                                                                |
+| 발밑 그림자                                      | `blob`. 그림자 맵을 켠 드라이버는 무시한다                                                                      |
+| 연습 표적, 로딩 중 캡슐                          | `shape`                                                                                                         |
+| 지면 펄스, 균열, 돔, 섬광, 궤적, 화살            | 패턴이 있는 `disc`, `ring`, `polyline`, `shape`, `sprite`, `beam`                                               |
+| 생존전 지형과 소품                               | `StageSpec.statics`                                                                                             |
+| 마차, 도로 스크롤, 지평선, 훈련장                | `custom`. 대체 표현은 [공용 레이드 전장](../../src/presentation/raid/raid-arena-draws.ts)의 정적 요소와 `shape` |
+| 검 잔상, 호프 포탑, 드리즈 손 등 영웅 전용 FX    | `custom`. 대체 표현은 공용 프리미티브                                                                           |
 
 ## 애니메이션
 
@@ -234,23 +235,25 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 
 ## 현재 구현
 
-| 항목             | Babylon                                                   | Three                                                | Unity                          |
-| ---------------- | --------------------------------------------------------- | ---------------------------------------------------- | ------------------------------ |
-| 모드             | 레이드, 생존전                                            | 레이드, 생존전                                       | 해머·슬라임 생존전             |
-| 규모             | 드라이버 14개 파일 1,559줄 + 게임 전용 86개 파일 10,868줄 | 드라이버 7개 파일 1,187줄 + 게임 전용 8개 파일 997줄 | TS 5개 파일 329줄 + C# 1,673줄 |
-| 게임 계층 import | 227회                                                     | 30회                                                 | 2회                            |
-| 생존전 계약      | `EngineStage`                                             | `EngineStage`                                        | `SurvivalView`와 평면 JSON     |
-| 생존전 모션 합성 | 프레임의 포즈 레이어                                      | 프레임의 포즈 레이어                                 | 프레임의 포즈 레이어           |
-| 생존전 조준·선택 | 세션과 공용 조준 도우미                                   | 세션과 공용 조준 도우미                              | 공용 조준 도우미               |
-| 레이드 조준·선택 | 메시 피킹                                                 | 상자 투영                                            | 없음                           |
-| 전투 FX          | 전체(`custom`)                                            | 공용 드로우 리스트                                   | 공격 예고와 피격 색            |
+| 항목             | Babylon                                                   | Three                                          | Unity                          |
+| ---------------- | --------------------------------------------------------- | ---------------------------------------------- | ------------------------------ |
+| 모드             | 레이드, 생존전                                            | 레이드, 생존전                                 | 해머·슬라임 생존전             |
+| 규모             | 드라이버 14개 파일 1,685줄 + 게임 전용 76개 파일 10,026줄 | 드라이버 7개 파일 1,215줄 + 등록 2개 파일 14줄 | TS 5개 파일 329줄 + C# 1,673줄 |
+| 게임 계층 import | 210회                                                     | 0회                                            | 2회                            |
+| 생존전 계약      | `EngineStage`                                             | `EngineStage`                                  | `SurvivalView`와 평면 JSON     |
+| 생존전 모션 합성 | 프레임의 포즈 레이어                                      | 프레임의 포즈 레이어                           | 프레임의 포즈 레이어           |
+| 생존전 조준·선택 | 세션과 공용 조준 도우미                                   | 세션과 공용 조준 도우미                        | 공용 조준 도우미               |
+| 레이드 계약      | `EngineStage`                                             | `EngineStage`                                  | 없음                           |
+| 레이드 조준·선택 | 세션과 공용 조준 도우미                                   | 세션과 공용 조준 도우미                        | 없음                           |
+| 전투 FX          | 전체(`custom`)                                            | 공용 드로우 리스트와 레이드 대체 표현          | 공격 예고와 피격 색            |
 
-생존전은 Three와 Babylon에서 [계약](#계약)의 `EngineStage`로 돈다. [호스트](../../src/platform/browser/rendering/survival-renderer.ts)가 `openStage`로 세션을 열고 [`createSurvivalScene`](../../src/presentation/survivors/survival-scene.ts)의 프레임을 넘긴다. Unity는 아직 모드 단위 계약인 [`SurvivalView`](../../src/platform/browser/rendering/survival-view.ts)를 쓰고, 호스트가 두 경로를 모두 가진다. 레이드의 [`RaidCourse`](../../src/platform/browser/rendering/raid-course.ts)는 게임 타입을 받고 질의 메서드를 포함한다. `engine-core`는 23개 파일 1,929줄이다. C# 줄 수에는 생성한 `StageContract.cs` 340줄이 들어 있고, 호스트는 아직 이 클래스를 쓰지 않는다.
+생존전은 Three와 Babylon에서 [계약](#계약)의 `EngineStage`로 돈다. [호스트](../../src/platform/browser/rendering/survival-renderer.ts)가 `openStage`로 세션을 열고 [`createSurvivalScene`](../../src/presentation/survivors/survival-scene.ts)의 프레임을 넘긴다. Unity는 아직 모드 단위 계약인 [`SurvivalView`](../../src/platform/browser/rendering/survival-view.ts)를 쓰고, 호스트가 두 경로를 모두 가진다. 레이드도 Three와 Babylon에서 `EngineStage`로 돈다. [레이드 호스트](../../src/platform/browser/rendering/raid-stage.ts)가 [`createRaidScene`](../../src/presentation/raid/raid-scene.ts)의 프레임을 넘기고 [`createRaidAim`](../../src/presentation/raid/raid-aim.ts)이 질의에 답한다. 모드 화면은 아직 호스트를 [`RaidCourse`](../../src/platform/browser/rendering/raid-course.ts) 타입으로 받는다. `engine-core`는 23개 파일 2,051줄이다. C# 줄 수에는 생성한 `StageContract.cs` 340줄이 들어 있고, 호스트는 아직 이 클래스를 쓰지 않는다.
 
 이미 공용인 것은 다음과 같다.
 
 - 카메라 자세와 렌즈, [투영·광선](../../packages/engine-core/src/runtime/viewport.ts), [지면 조준](../../src/presentation/combat/ground-aim.ts), [대상 선택 규칙](../../packages/engine-core/src/runtime/pick.ts)
 - [생존전 무대와 장면 빌더](../../src/presentation/survivors/survival-scene.ts), [조준 도우미](../../src/presentation/survivors/survival-aim.ts), 지형·소품·배우 치수. Unity용 [이전 프레임](../../src/presentation/survivors/survival-frame.ts)과 [JSON 전송 형식](../../src/presentation/survivors/survival-transport.ts)은 Unity 드라이버를 옮길 때까지 남는다.
+- [레이드 무대와 장면 빌더](../../src/presentation/raid/raid-scene.ts), [조준 도우미](../../src/presentation/raid/raid-aim.ts), `custom`이 없는 드라이버가 그리는 [전장 대체 표현](../../src/presentation/raid/raid-arena-draws.ts). 주자의 모델·포즈·팀 고리·체력바·분신·제트 연료 게이지가 프레임에 들어 있다.
 - [전투 FX 드로우 리스트](../../src/presentation/combat/combat-effect-draws.ts). 공격·비행체·피격 FX를 `Draw` 목록으로 낸다. Three는 생존전과 레이드에서 이 목록을 드라이버의 프리미티브로 그리고, 광원 마스크는 [코어](../../packages/engine-core/src/runtime/light-mask.ts)에 있다.
 - [브리지용 평탄 스키마](../../packages/engine-core/src/contract/wire.ts)와 [코덱](../../packages/engine-core/src/runtime/wire-codec.ts), 스키마에서 C# 계약을 만드는 [생성기](../../tools/engine/unity-contract.mjs)
 - [조준 가이드](../../src/presentation/combat/aim-guide.ts)의 형상과 배치. 도약 조준선은 공용 코드가 선을 정하고 세 엔진이 받은 선을 그린다. `polyline` 계약의 선례다.
@@ -261,8 +264,8 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 - Unity 생존전은 `EngineStage`가 아니라 `SurvivalView`로 돈다. C# 호스트는 손으로 옮긴 `Practice*` 계약을 읽고 지형을 따로 만들며, 모델 경계 상자도 따로 재서 Babylon·Three와 값이 다르다.
 - Three 드라이버는 효과 강도별 조명 값과 그림자를 적용하지 않는다.
 - Babylon의 전투 FX `custom`은 같은 프로세스 전용 인자로 경기 상태를 직접 읽고, 영웅 id를 보고 FX를 고르는 분기가 있다. 공용 드로우 리스트에도 롱샷·해머 분기가 남아 있다.
-- 레이드는 조준·선택·투영 질의를 어댑터가 구현한다. Babylon만 메시 피킹이라 렌더러에 따라 선택 판정이 다를 수 있다.
-- 레이드 어댑터가 기기 설정, `matchMedia`, URL 쿼리를 직접 읽는다. Babylon의 공용 그래픽 코드는 값을 인자로 받는다.
+- Babylon의 레이드 `custom`(둑길, 마차, 번개, 핑, 훈련장, 전투 FX와 장비)은 같은 프로세스 전용 인자로 경기 상태를 읽는다. Three는 대체 표현을 그리므로 두 렌더러의 전장 아트가 다르다.
+- Babylon의 둑길, 마차 재질, FX 실험실용 영웅 로더는 기기의 그래픽 설정을 직접 구독한다. 레이드 호스트와 드라이버는 `RenderOptions`만 쓴다.
 
 ## Unity와 Unreal
 

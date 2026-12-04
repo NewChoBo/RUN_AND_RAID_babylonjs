@@ -1,0 +1,314 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss.ts';
+import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
+import { wagonHeading } from '#game/raid/arena/wagon.ts';
+import { RaidMatch } from '#game/raid/raid-match.ts';
+import { raidArenaPlaces, raidWagonDraws } from '#presentation/raid/raid-arena-draws.ts';
+import { createRaidPresentation } from '#presentation/raid/raid-presentation.ts';
+import {
+  RAID_ARENA,
+  RAID_COMBAT_FX,
+  RAID_DECOY_NODE,
+  RAID_HAZARD,
+  RAID_MARKS,
+  RAID_TRAINING,
+  RAID_WAGON,
+  createRaidScene,
+  raidHeroModel,
+  raidStageSpec,
+} from '#presentation/raid/raid-scene.ts';
+import {
+  composeRotations,
+  pitchRotation,
+  rollRotation,
+  rotatePoint,
+  turnOf,
+  yawRotation,
+} from '#presentation/rendering/turn.ts';
+
+// Model and texture addresses carry a build revision. A test has none.
+Object.defineProperty(globalThis, '__MODEL_VERSIONS__', { configurable: true, value: {} });
+
+const everything = [RAID_ARENA, RAID_WAGON, RAID_HAZARD, RAID_MARKS, RAID_TRAINING, RAID_COMBAT_FX];
+const clips = ['idle', 'run', 'fall', 'death', 'q', 'w', 'e', 'r'].map((name) => ({
+  name,
+  seconds: 1,
+}));
+const box = { foot: 0, head: 1.9, halfWidth: 0.4, halfDepth: 0.3 };
+
+/** A stage that loads a model when the test lets it, and remembers what it was asked for. */
+function stage(custom, source = { url: 'hero.glb', authored: true, loop: 'run' }) {
+  const asked = [];
+  const pending = [];
+  const host = {
+    capabilities: { custom },
+    model: (hero, outfit) => ({ ...source, url: `${hero}-${outfit ?? 'default'}.glb` }),
+    prepare(models) {
+      asked.push(...models);
+      return new Promise((resolve, reject) => pending.push({ models, resolve, reject }));
+    },
+  };
+  return {
+    asked,
+    scene: createRaidScene(host),
+    /** Finish every load asked for so far. `fail` lists model ids that do not load. */
+    async load(fail = []) {
+      for (const { models, resolve } of pending.splice(0))
+        resolve({
+          models: Object.fromEntries(
+            models.filter(({ id }) => !fail.includes(id)).map(({ id }) => [id, { clips, box }]),
+          ),
+        });
+      await new Promise((done) => setImmediate(done));
+    },
+  };
+}
+
+/** Presentation frames of a match, as the raid screen makes them. */
+function presenter(match, reducedMotion = false) {
+  let frame;
+  const presentation = createRaidPresentation(
+    (next) => {
+      frame = next;
+    },
+    () => {},
+    () => reducedMotion,
+  );
+  return (subtick = 0, slot = 0, outfits = []) => {
+    presentation.render(match, 1 / 60, subtick, slot, outfits);
+    return frame;
+  };
+}
+
+const kinds = (frame, kind) => frame.draws.filter((draw) => draw.kind === kind);
+const custom = (frame, key) =>
+  frame.draws.find((draw) => draw.kind === 'custom' && draw.key === key);
+
+test('a runner is a stand-in body until its model loads, then a posed node of the hero model', async () => {
+  const match = new RaidMatch(['hammer', 'hammer', 'longshot', 'jade']);
+  const present = presenter(match);
+  const { scene, asked, load } = stage(everything);
+  const first = scene.frame(present(), null);
+  // Two runners share the hammer model; every hero is asked for once.
+  assert.deepEqual(
+    asked.map(({ id, instances }) => [id, instances ?? 1]),
+    [
+      [raidHeroModel('hammer'), 2],
+      [raidHeroModel('longshot'), 1],
+      [raidHeroModel('jade'), 1],
+    ],
+  );
+  assert.equal(first.frame.nodes.length, 0);
+  assert.equal(kinds(first.frame, 'shape').length, 4);
+  assert.equal(kinds(first.frame, 'ring').length, 4);
+  assert.equal(kinds(first.frame, 'bar').length, 4);
+  assert.ok(first.state.runners.every((mark) => mark.node === undefined && !mark.animated));
+
+  await load();
+  match.move(0, 0.5, 0);
+  match.step();
+  const { frame, state } = scene.frame(present(), null);
+  assert.equal(asked.length, 3, 'a held model is not asked for again');
+  assert.deepEqual(
+    frame.nodes.map(({ id, model }) => [id, model]),
+    match.runners.map(({ slot, hero }) => [slot, raidHeroModel(hero)]),
+  );
+  assert.equal(kinds(frame, 'shape').length, 0);
+  for (const node of frame.nodes) {
+    assert.ok(node.pose?.length, 'a loaded runner is posed in its first frame');
+    assert.deepEqual(node.position, state.runners[node.id].position);
+    assert.equal(node.yaw, state.runners[node.id].yaw);
+  }
+  // The bar of a model with its own size sits over its measured head.
+  const [bar] = kinds(frame, 'bar');
+  assert.ok(Math.abs(bar.anchor.y - (box.head + 0.26)) < 1e-9);
+  assert.equal(state.barHeight(0), box.head + 0.26);
+  // The cursor picks a box as tall as the model.
+  assert.equal(state.runners[0].box.head, box.head);
+  assert.equal(state.runners[0].ally, true);
+  assert.equal(state.runners[2].ally, false);
+});
+
+test('the local ring, team rings and basic reach are told apart, and an aim replaces the reach', async () => {
+  const match = new RaidMatch(['hammer', 'rend', 'longshot', 'jade']);
+  const present = presenter(match);
+  const { scene, load } = stage(everything);
+  scene.frame(present(), null);
+  await load();
+  const { frame } = scene.frame(present(), null);
+  const rings = kinds(frame, 'ring').map((ring) => ring.ink.color);
+  assert.equal(new Set(rings).size, 3);
+  assert.equal(rings[2], rings[3], 'both rivals share a ring colour');
+  assert.notEqual(rings[0], rings[1], 'the local runner is told apart from its ally');
+  const reach = kinds(frame, 'polyline');
+  assert.equal(reach.length, 1);
+  const [origin] = reach[0].points;
+  assert.deepEqual([origin.x, origin.z], [match.runners[0].x, match.runners[0].z]);
+  assert.deepEqual(reach[0].points.at(-1), origin);
+
+  const aim = match.previewSkill(0, 1, { x: 1, z: 6 });
+  const aimed = scene.frame(present(), aim).frame;
+  assert.ok(!aimed.draws.some((draw) => draw.kind === 'polyline' && draw.ink === reach[0].ink));
+  assert.ok(kinds(aimed, 'ring').length > 4, 'the landing footprint is drawn');
+});
+
+test('a driver that draws a part itself gets no fallback for it, and any other driver gets all of them', async () => {
+  const match = new RaidMatch(['hammer', 'rend', 'longshot', 'jade']);
+  const present = presenter(match);
+  const full = stage(everything);
+  const input = present();
+  const own = full.scene.frame(input, null);
+  for (const key of [RAID_ARENA, RAID_WAGON, RAID_HAZARD, RAID_MARKS, RAID_COMBAT_FX]) {
+    const draw = custom(own.frame, key);
+    assert.deepEqual(draw.fallback, [], key);
+    assert.equal(draw.local, own.state, key);
+  }
+  assert.equal(own.frame.statics, undefined);
+  assert.deepEqual(raidStageSpec({ custom: everything }).statics, []);
+  assert.equal(custom(own.frame, RAID_TRAINING), undefined, 'a match has no training ground');
+
+  const plain = stage([]);
+  assert.deepEqual(
+    raidStageSpec({ custom: [] }).statics.map(({ id }) => id),
+    plain.scene.frame(input, null).frame.statics.map(({ id }) => id),
+  );
+  // The plain wagon carries a stand-in rider until the commander's model loads.
+  const commander = plain.asked.find(({ id }) => !id.startsWith('raid.hero.'));
+  assert.ok(commander);
+  const before = plain.scene.frame(input, null).frame;
+  const wagon = custom(before, RAID_WAGON).fallback;
+  assert.deepEqual(wagon, raidWagonDraws(input, true));
+  assert.ok(!before.nodes.some(({ model }) => model === commander.id));
+  await plain.load();
+  const after = plain.scene.frame(input, null).frame;
+  assert.deepEqual(custom(after, RAID_WAGON).fallback, raidWagonDraws(input, false));
+  assert.equal(wagon.length - custom(after, RAID_WAGON).fallback.length, 1);
+  const rider = after.nodes.find(({ model }) => model === commander.id);
+  assert.ok(rider && Math.abs(rider.yaw - wagonHeading(input.roadTick)) < 1e-9);
+});
+
+test('a model that fails to load is asked for again with the next match or when it is prepared', async () => {
+  const match = new RaidMatch(['hammer', 'rend', 'longshot', 'jade']);
+  const { scene, asked, load } = stage(everything);
+  const present = presenter(match);
+  scene.frame(present(), null);
+  await load([raidHeroModel('rend')]);
+  const failed = scene.frame(present(), null);
+  assert.equal(failed.frame.nodes.length, 3);
+  assert.equal(failed.state.runners[1].node, undefined);
+  assert.equal(asked.length, 4, 'the same match does not ask again');
+
+  const retry = scene.prepare('rend');
+  assert.equal(asked.length, 5);
+  await load();
+  assert.equal(await retry, true);
+  assert.equal(scene.frame(present(), null).frame.nodes.length, 4);
+
+  // A change of outfit is another model of the same id.
+  scene.frame(present(0, 0, ['gold']), null);
+  assert.equal(asked.at(-1).url, 'hammer-gold.glb');
+  assert.equal(asked.at(-1).id, raidHeroModel('hammer'));
+});
+
+test('a decoy is a second node of its hero with its own bar, and the caster fades as the decoy says', async () => {
+  const match = new RaidMatch(['freesia', 'rend', 'longshot', 'jade']);
+  const present = presenter(match);
+  const { scene, asked, load } = stage(everything);
+  scene.frame(present(), null);
+  assert.equal(asked[0].instances, 2, 'a hero with a decoy loads a copy for it');
+  await load();
+  const base = scene.frame(present(), null).frame;
+  const input = present();
+  const point = { x: 2, z: 5 };
+  const decoys = input.decoys.slice();
+  decoys[0] = {
+    point,
+    facing: 0.5,
+    poseSeconds: 0.2,
+    hp: 30,
+    maxHp: 60,
+    ally: true,
+    casterOpacity: 0.4,
+  };
+  const { frame } = scene.frame({ ...input, decoys }, null);
+  const node = frame.nodes.find(({ id }) => id === RAID_DECOY_NODE);
+  assert.deepEqual(
+    [node.model, node.position, node.yaw],
+    [raidHeroModel('freesia'), { x: 2, y: 0, z: 5 }, 0.5],
+  );
+  assert.equal(frame.nodes.find(({ id }) => id === 0).opacity, 0.4);
+  assert.equal(kinds(frame, 'bar').length, kinds(base, 'bar').length + 1);
+  assert.ok(kinds(frame, 'bar').some(({ anchor }) => anchor.x === 2 && anchor.z === 5));
+});
+
+test('the haze keeps its distance as the camera pulls back and every frame is a whole snapshot', async () => {
+  const match = new RaidMatch(['hof', 'rend', 'longshot', 'jade']);
+  const present = presenter(match);
+  const { scene, load } = stage(everything);
+  scene.frame(present(), null);
+  await load();
+  const input = present();
+  const near = scene.frame({ ...input, fogOffset: 0 }, null).frame.fog;
+  const far = scene.frame({ ...input, fogOffset: 3 }, null).frame.fog;
+  assert.deepEqual([far.start - near.start, far.end - near.end], [3, 3]);
+  // Hof's jet fuel is a gauge of two sprites over the health bar.
+  const { frame, state } = scene.frame(input, null);
+  assert.equal(kinds(frame, 'sprite').length, 2);
+  assert.ok(state.barHeight(0) > state.barHeight(1));
+  // The same input twice gives the same poses: nothing is left out for being unchanged.
+  const again = scene.frame({ ...input, dt: 0 }, null).frame;
+  assert.deepEqual(
+    again.nodes.map(({ id, pose }) => [id, pose?.length]),
+    frame.nodes.map(({ id, pose }) => [id, pose?.length]),
+  );
+});
+
+test('the road pieces move with the course and keep their phase when the view recentres', () => {
+  const { depth } = RAID_ELECTRIC_GRID;
+  const piece = (focus, tick, id) => raidArenaPlaces(focus, tick).find((place) => place.id === id);
+  const [road, parapet, cliffs] = raidArenaPlaces(0, 0).map(({ id }) => id);
+  for (const tick of [0, 3, 250.5]) {
+    for (const focus of [-40, 0, 11, 300]) {
+      const { z } = piece(focus, tick, road).offset;
+      const rows = (z - raidElectricRowZ(0, tick)) / depth;
+      assert.ok(Math.abs(rows - Math.round(rows)) < 1e-9, 'the paving stays on the boss grid');
+      assert.ok(focus - z >= 0 && focus - z < depth + 1e-9, 'the road stays under the view');
+    }
+    for (const [id, spacing] of [
+      [parapet, 7],
+      [cliffs, 16],
+    ]) {
+      const steps = (piece(11, tick, id).offset.z + raidRoadTravel(tick)) / spacing;
+      assert.ok(Math.abs(steps - Math.round(steps)) < 1e-9, `${id} repeats every ${spacing} m`);
+    }
+  }
+  // Between recentres a piece travels with the road toward the runners.
+  const travelled = piece(0.5, 1, parapet).offset.z - piece(0.5, 0, parapet).offset.z;
+  const step = raidRoadTravel(0) - raidRoadTravel(1);
+  assert.ok(Math.abs(((travelled - step) / 7) % 1) < 1e-9);
+});
+
+test('a turn splits a rotation into the yaw, pitch and roll a node takes', () => {
+  const turn = { yaw: 0.7, pitch: -0.4, roll: 0.25 };
+  const rotation = composeRotations(
+    yawRotation(turn.yaw),
+    pitchRotation(turn.pitch),
+    rollRotation(turn.roll),
+  );
+  const back = turnOf(rotation);
+  for (const axis of ['yaw', 'pitch', 'roll']) assert.ok(Math.abs(back[axis] - turn[axis]) < 1e-12);
+  // +X is right, +Y up and +Z forward: yaw turns forward toward the right, and a positive pitch
+  // tips the top of a body forward.
+  const near = (actual, expected) =>
+    ['x', 'y', 'z'].every((axis) => Math.abs(actual[axis] - expected[axis]) < 1e-12);
+  assert.ok(
+    near(rotatePoint(yawRotation(Math.PI / 2), { x: 0, y: 0, z: 1 }), { x: 1, y: 0, z: 0 }),
+  );
+  assert.ok(
+    near(rotatePoint(pitchRotation(Math.PI / 2), { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: 1 }),
+  );
+  assert.ok(
+    near(rotatePoint(rollRotation(Math.PI / 2), { x: 1, y: 0, z: 0 }), { x: 0, y: 1, z: 0 }),
+  );
+});

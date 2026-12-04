@@ -14,7 +14,7 @@ import {
   raidRoadTravel,
 } from '../../src/game/raid/movement/runner-motion.ts';
 import { createRaidCauseway } from '../../src/platform/browser/babylon/raid/arena/raid-causeway.ts';
-import { raidSunShadowProfile } from '../../src/platform/browser/babylon/raid/arena/raid-shadow-profile.ts';
+import { raidSunShadowProfile } from '../fixtures/raid-sun-shadow-profile.ts';
 import { createSunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
 import {
   graphicsQuality,

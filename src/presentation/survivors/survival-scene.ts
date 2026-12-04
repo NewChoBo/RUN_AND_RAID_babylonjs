@@ -17,7 +17,7 @@ import {
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import { SURVIVAL_FIELD_SIZE } from '#game/survivors/field-movement.ts';
 import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
-import { heroLegMask, LEGS_MASK } from '../actors/hero-rig.ts';
+import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
 import { aimGuideDraws } from '../combat/aim-guide.ts';
 import { combatEffectDraws } from '../combat/combat-effect-draws.ts';
 import { createFxHomingSampler } from '../combat/effect-space.ts';
@@ -36,28 +36,6 @@ import {
 /** The model ids of the survival stage. Nodes name them, and the asset report is keyed by them. */
 export const SURVIVAL_HERO_MODEL = 'hero';
 export const SURVIVAL_SLIME_MODEL = 'slime';
-
-/** The `ModelSpec.finish` key for a hero model: its materials, size and stand-in equipment. */
-export const HERO_MODEL_FINISH = 'hero';
-
-/** Parameters of the `HERO_MODEL_FINISH` step. */
-export interface HeroModelFinish {
-  readonly hero: HeroId;
-  readonly outfit: string | null;
-  /** Whether the model carries its own materials and weapons. */
-  readonly authored: boolean;
-}
-
-/** Where the host found the hero's model. */
-export interface SurvivalHeroModel {
-  readonly url: string;
-  readonly outfitId?: string;
-  readonly authored: boolean;
-  /** The take a model without a `run` clip loops while moving. */
-  readonly loop?: string;
-  /** The takes the model is authored to play. Every take when absent. */
-  readonly clips?: readonly string[];
-}
 
 /**
  * The key of the custom draw for an engine's own combat effects, drawn from the match itself:
@@ -144,29 +122,12 @@ function terrainStatics(): StaticSpec[] {
 export function survivalStageSpec(
   hero: HeroId,
   encounter: PracticeEncounter,
-  model: SurvivalHeroModel,
+  model: HeroModelSource,
 ): StageSpec {
   const half = SURVIVAL_FIELD_SIZE / 2;
   const { mapSize, frustumPadding, depthBias, normalBias, darkness } =
     SURVIVAL_FIELD_LIGHTING.shadow;
-  const finish: HeroModelFinish = {
-    hero,
-    outfit: model.outfitId ?? null,
-    authored: model.authored,
-  };
-  const models: ModelSpec[] = [
-    {
-      id: SURVIVAL_HERO_MODEL,
-      url: model.url,
-      asset: hero,
-      scale: 1,
-      ...(model.clips && { takes: model.clips }),
-      // Earlier models exported the death take as `fall`.
-      aliases: { death: 'fall', ...(model.loop && model.loop !== 'run' && { run: model.loop }) },
-      masks: { [LEGS_MASK]: heroLegMask },
-      finish: { key: HERO_MODEL_FINISH, params: { ...finish } },
-    },
-  ];
+  const models: ModelSpec[] = [heroModelSpec(SURVIVAL_HERO_MODEL, hero, model)];
   if (encounter === 'slime')
     models.push({
       id: SURVIVAL_SLIME_MODEL,

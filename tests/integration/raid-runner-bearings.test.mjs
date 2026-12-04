@@ -3,7 +3,8 @@ import test from 'node:test';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { raidRespawnTicks } from '../../src/game/raid/raid-rules.ts';
-import { createAimGuide } from '../../src/platform/browser/babylon/aim/aim-guide.ts';
+import { AIM_LANE, aimGuideDraws } from '#presentation/combat/aim-guide.ts';
+import { aimLane } from '../../src/platform/browser/babylon/customs/aim-lane.ts';
 import { createRunnerBearings } from '../../src/platform/browser/babylon/raid/actors/raid-runner-bearings.ts';
 
 function field(t) {
@@ -46,9 +47,15 @@ function checkDirection(arrow, from, to) {
 test('the rear bearing draws over the aimed Crescent strip with depth testing against the runner', (t) => {
   const { scene, draw, match, arrow } = field(t);
   draw();
-  createAimGuide(scene)(match.previewSkill(0, 0, { x: 0, z: -12 }));
+  const [key, custom] = aimLane;
+  assert.equal(key, AIM_LANE);
+  const lanes = aimGuideDraws(match.previewSkill(0, 0, { x: 0, z: -12 })).filter(
+    (item) => item.kind === 'custom' && item.key === key,
+  );
+  assert.equal(lanes.length, 1);
+  custom({ scene })(lanes);
   const mark = arrow(2);
-  const guide = scene.getMeshByName('skill flight arrow');
+  const guide = scene.getMeshByName('skill flight arrow 0');
   assert.ok(guide.isEnabled());
   assert.ok(guide.material.needAlphaBlendingForMesh(guide));
   assert.ok(mark.material.needAlphaBlendingForMesh(mark));

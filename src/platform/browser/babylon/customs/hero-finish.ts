@@ -1,9 +1,8 @@
 import { TransformNode } from '@babylonjs/core';
-import { HERO_MODEL_FINISH, type HeroModelFinish } from '#presentation/survivors/survival-scene.ts';
+import { HERO_MODEL_FINISH, type HeroModelFinish } from '#presentation/actors/hero-model.ts';
 import { applyCharacterFinishes } from '../actors/character-finishes.ts';
 import { HERO_BODY_SCALE, HERO_RIG_SCALE } from '../actors/hero-appearance.ts';
 import { equipFallbackHero } from '../actors/hero-equipment.ts';
-import { sourceModelScale } from '../actors/source-model-size.ts';
 import type { BabylonFinishEntry } from '@run-and-raid/engine-driver-babylon/babylon-driver.ts';
 import type { BabylonFinish, BabylonModel } from '@run-and-raid/engine-driver-babylon/models.ts';
 
@@ -21,8 +20,8 @@ const finish: BabylonFinish = {
     rig.parent = model.node;
     const scale = HERO_RIG_SCALE * HERO_BODY_SCALE;
     rig.scaling.setAll(scale);
-    // The rig carries the battle scale, so the body keeps one authored metre to one metre.
-    model.body.scaling.scaleInPlace(sourceModelScale(outfit ?? undefined) / scale);
+    // The rig carries the battle scale, so the body keeps the size its spec gave it.
+    model.body.scaling.scaleInPlace(1 / scale);
     model.parent = rig;
   },
   complete(model) {

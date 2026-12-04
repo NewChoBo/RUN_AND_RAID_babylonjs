@@ -5,7 +5,6 @@ import {
   Animation,
   AnimationGroup,
   LoadAssetContainerAsync,
-  MeshBuilder,
   NullEngine,
   Scene,
   TransformNode,
@@ -36,7 +35,7 @@ import {
   raidRunnerPositionAfter,
 } from '../../src/game/raid/movement/runner-motion.ts';
 import { raidCameraPose } from '../../src/game/raid/movement/raid-sight.ts';
-import { createRaidJetFuel } from '../../src/platform/browser/babylon/raid/actors/raid-jet-fuel.ts';
+import { fuelGaugeDraws, fuelGaugeLift } from '#presentation/combat/fuel-gauge.ts';
 import { hofTuning } from '../../src/game/heroes/hof/tuning.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
 
@@ -265,29 +264,35 @@ test('Longshot uses the authored jump pose on takeoff and a distinct pose on the
   assert.equal(jumpTime(), undefined);
 });
 
-test('Hof jet fuel tracks the health bar and drains toward its left edge', (t) => {
-  const engine = new NullEngine();
-  t.after(() => engine.dispose());
-  const scene = new Scene(engine);
+test('Hof jet fuel sits over the health bar and drains toward its left edge on screen', () => {
   const size = { width: 1.48, height: 0.22 };
-  const health = MeshBuilder.CreatePlane('health', size, scene);
-  const fuel = createRaidJetFuel(health, size);
-  const track = scene.getMeshByName('Hof jet fuel track');
-  const fill = scene.getMeshByName('Hof jet fuel fill');
-  fuel.draw(JET_CAPACITY);
-  assert.equal(track.parent, health);
-  assert.ok(track.position.y > size.height / 2);
-  const left = () =>
-    fill.position.x + fill.getBoundingInfo().boundingBox.minimum.x * fill.scaling.x;
-  const fullLeft = left();
-  fuel.draw(JET_CAPACITY / 4);
-  assert.equal(fill.scaling.x, 0.25);
-  assert.ok(Math.abs(left() - fullLeft) < 1e-6);
-  fuel.draw(0);
-  assert.ok(track.isEnabled());
-  assert.ok(!fill.isEnabled());
-  fuel.draw();
-  assert.ok(!track.isEnabled());
+  const bar = { x: 2, y: 2.6, z: 5 };
+  // The raid camera looks down the road from behind and above, a little off to one side.
+  const camera = raidCameraPose({ x: 0.5, z: 3 });
+  const forward = ['x', 'y', 'z'].map((axis) => camera.look[axis] - camera.eye[axis]);
+  const length = Math.hypot(...forward);
+  const right = [forward[2], 0, -forward[0]].map((v) => v / Math.hypot(forward[0], forward[2]));
+  const along = (point, axis) => point.x * axis[0] + point.y * axis[1] + point.z * axis[2];
+  const gauge = (fuel) => fuelGaugeDraws(bar, size.width, size.height, fuel / JET_CAPACITY, camera);
+  const [track, full] = gauge(JET_CAPACITY);
+  assert.ok(gauge(JET_CAPACITY).every((draw) => draw.kind === 'sprite'));
+  assert.equal(track.width, size.width);
+  // The gauge is lifted along the screen's up, clear of the bar's top edge.
+  const lift = Math.hypot(track.center.x - bar.x, track.center.y - bar.y, track.center.z - bar.z);
+  assert.ok(Math.abs(lift - fuelGaugeLift(size.height)) < 1e-9);
+  assert.ok(lift - track.height / 2 > size.height / 2);
+  assert.ok(track.center.y > bar.y);
+  assert.ok(Math.abs(along(track.center, right) - along(bar, right)) < 1e-9);
+  const left = (fill) => along(fill.center, right) - fill.width / 2;
+  const [, quarter] = gauge(JET_CAPACITY / 4);
+  assert.ok(Math.abs(quarter.width - full.width / 4) < 1e-9);
+  assert.ok(Math.abs(left(quarter) - left(full)) < 1e-9);
+  assert.ok(left(full) > along(track.center, right) - track.width / 2);
+  // The fill is nearer the camera than its track, so it is never hidden by it.
+  const depth = (point) => along(point, forward) / length;
+  assert.ok(depth(quarter.center) < depth(track.center));
+  assert.equal(gauge(0).length, 1);
+  assert.equal(gauge(JET_CAPACITY * 2)[1].width, full.width);
 });
 
 test('Wanderer boot tips stay bound to the foot and a slash can overlay continuing strides', async (t) => {

@@ -1,0 +1,603 @@
+import type { Capabilities } from '@run-and-raid/engine-core/contract/driver.ts';
+import type {
+  Draw,
+  Frame,
+  NodeFrame,
+  PoseLayer,
+} from '@run-and-raid/engine-core/contract/frame.ts';
+import type { ActorBox, AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
+import type { ModelSpec, StageSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
+import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
+import { heroBodyScale, heroModelScale } from '#content/characters/catalogs/hero-scale.ts';
+import { RAID_COURSE_LIGHTING } from '#content/raid/arena/course-lighting.ts';
+import { hofTuning } from '#game/heroes/hof/tuning.ts';
+import { raidBasicReach } from '#game/raid/heroes/hero-catalog.ts';
+import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
+import {
+  RAID_BASIC_HALF_ANGLE,
+  RAID_CAMERA,
+  raidCameraPose,
+  raidCameraRig,
+} from '#game/raid/movement/raid-sight.ts';
+import { RAID_FRONT_Z, RAID_REAR_Z, raidRunnerHeight } from '#game/raid/movement/runner-motion.ts';
+import { RAID_HZ, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
+import type { RaidAim, RaidRunner } from '#game/raid/raid-view.ts';
+import { createActorPoses, type ActorPoses } from '../actors/actor-poses.ts';
+import type { MotionClips } from '../actors/combat-motion.ts';
+import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
+import { aimGuideDraws } from '../combat/aim-guide.ts';
+import { combatEffectDraws } from '../combat/combat-effect-draws.ts';
+import { combatDecoyStyle } from '../combat/decoy.ts';
+import { fuelGaugeDraws, fuelGaugeLift } from '../combat/fuel-gauge.ts';
+import { healthBarLook, healthMeter, type CombatVitals } from '../combat/health-display.ts';
+import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
+import {
+  composeRotations,
+  pitchRotation,
+  rollRotation,
+  turnOf,
+  yawRotation,
+} from '../rendering/turn.ts';
+import {
+  RAID_COMMANDER_MODEL,
+  raidArenaPlaces,
+  raidArenaStatics,
+  raidCommanderModel,
+  raidCommanderNode,
+  raidHazardDraws,
+  raidPingDraws,
+  raidWagonDraws,
+} from './raid-arena-draws.ts';
+import { raidEffectSpace } from './raid-effect-space.ts';
+import type { RaidPresentationFrame } from './raid-presentation.ts';
+import {
+  createRaidRunnerMotion,
+  raidRunnerBody,
+  raidRunnerGroundRing,
+} from './raid-runner-presentation.ts';
+
+/**
+ * Keys of the custom draws of the raid stage. A driver that registers one draws that part of
+ * the course itself, from `RaidSceneLocal`; any other driver draws the fallback.
+ */
+/** The causeway, its parapets and the canyon around it. Without it the stage has statics. */
+export const RAID_ARENA = 'raid.arena';
+/** The siege wagon and its commander. */
+export const RAID_WAGON = 'raid.wagon';
+/** The boss's lightning on the road. */
+export const RAID_HAZARD = 'raid.hazard';
+/** Team pings and the bearings of runners out of view. */
+export const RAID_MARKS = 'raid.marks';
+/** The training ground: its exhibits and the practice dummy. */
+export const RAID_TRAINING = 'raid.training';
+/** Combat effects drawn from the match itself, and what a hero wears or wields in a fight. */
+export const RAID_COMBAT_FX = 'raid.combat';
+
+/** What the stage draws for one runner in a frame. */
+export interface RaidRunnerMark {
+  readonly slot: number;
+  readonly hero: RaidHero;
+  /** The node that shows the runner's model. Absent until the model has loaded. */
+  readonly node: number | undefined;
+  /** Where the runner stands, feet on this point. */
+  readonly position: Vec3;
+  readonly yaw: number;
+  readonly ally: boolean;
+  /** Whether the ground ring under the runner is drawn. */
+  readonly ringed: boolean;
+  /** Whether a cursor can pick the runner. */
+  readonly pickable: boolean;
+  /** The upright box a cursor picks. */
+  readonly box: ActorBox;
+  /** The height of everything over the runner's head, above its feet. */
+  readonly barHeight: number;
+  readonly vitals: CombatVitals;
+  readonly corpseSeconds: number | undefined;
+  /** Whether the runner's model plays takes. A model without a stride take stands still. */
+  readonly animated: boolean;
+  /** What the runner's motion plays this frame. Absent while it is thrown about or not shown. */
+  readonly motion: ReturnType<ReturnType<typeof createRaidRunnerMotion>['draw']>;
+}
+
+/** What a same-process custom draw of the raid stage reads. */
+export interface RaidSceneLocal {
+  readonly frame: RaidPresentationFrame;
+  /** By slot. A runner out of sight has no mark. */
+  readonly runners: readonly (RaidRunnerMark | undefined)[];
+  /** The height of everything over a runner's head, shown or not. */
+  barHeight(slot: number): number;
+}
+
+/** The model id of a hero. Every runner of that hero is a node of it. */
+export const raidHeroModel = (hero: RaidHero) => 'raid.hero.' + hero;
+/** Node ids: a runner's is its slot, and its decoy's is this much higher. */
+export const RAID_DECOY_NODE = 100;
+
+/** The practice dummy of a driver that draws the training ground itself. */
+export const raidTrainingDummy = {
+  barHeight: 2.58,
+  box: { foot: 0, head: 2.355, halfWidth: 0.39, halfDepth: 0.39 },
+} as const;
+
+const barSize = { width: 1.48, thickness: 0.22 } as const;
+/** How far the bar is above the head of a model that carries its own size. */
+const barLift = 0.26;
+const standInBarHeight = 2.2 * heroBodyScale;
+const standIn = { height: 1.86 * heroBodyScale, radius: 0.42 * heroBodyScale } as const;
+/** The stand-in body takes the stage light; the rings glow as the lit team colours did. */
+const teamColor = { ally: '#61dad0', rival: '#ff667a' } as const;
+const ringInk = {
+  ally: { color: '#c6ffff', opacity: 1 },
+  rival: { color: '#ffcfea', opacity: 1 },
+  local: { color: '#94bd42', opacity: 1 },
+} as const;
+const shadowInk = { color: '#1a1b23', opacity: 0.55 } as const;
+const shadowRadius = 0.5 * heroBodyScale;
+const reachInk = { color: '#98dccd', opacity: 0.62 } as const;
+const reachEdge = Array.from({ length: 33 }, (_, index) => {
+  const angle = RAID_BASIC_HALF_ANGLE * (index / 16 - 1);
+  return { x: Math.sin(angle), z: Math.cos(angle) };
+});
+
+/** The raid course for a driver to prepare. Hero models are loaded as the roster is known. */
+export function raidStageSpec(capabilities: Pick<Capabilities, 'custom'>): StageSpec {
+  const { fog, sun } = RAID_COURSE_LIGHTING;
+  const { mapSize, frustumPadding, depthBias, normalBias, darkness } = sun.shadow;
+  // Every caster the chase camera can see, from behind the rearmost runner to the far plane.
+  const rear = raidCameraPose({ x: 0, z: RAID_REAR_Z }, raidCameraRig('target')).eye.z;
+  const far = RAID_FRONT_Z + RAID_CAMERA.far;
+  const halfWidth = RAID_ROAD_WIDTH / 2 + sun.shadow.roadsideMargin;
+  const min = { x: -halfWidth, y: 0, z: rear };
+  return {
+    lens: RAID_CAMERA,
+    environment: {
+      background: '#7db8de',
+      lighting: battleLightingSpec(RAID_COURSE_LIGHTING),
+      shadow: {
+        min,
+        max: { x: halfWidth, y: sun.shadow.sceneryHeight, z: far },
+        mapSize,
+        frustumPadding,
+        depthBias,
+        normalBias,
+        darkness,
+        enhanced: { min, max: { x: halfWidth, y: sun.shadow.enhancedSceneryHeight, z: far } },
+      },
+      fog: { color: fog.color, start: fog.startMetres, end: fog.endMetres },
+    },
+    models: [],
+    statics: capabilities.custom.includes(RAID_ARENA) ? [] : raidArenaStatics(),
+  };
+}
+
+export interface RaidSceneHost {
+  readonly capabilities: Pick<Capabilities, 'custom'>;
+  /** Where a hero's model is. */
+  model(hero: RaidHero, outfit: string | undefined): HeroModelSource;
+  /** Load models into the stage. The report covers the ones that loaded. */
+  prepare(models: readonly ModelSpec[]): Promise<AssetReport>;
+}
+
+interface HeroModel {
+  readonly outfit: string | undefined;
+  readonly copies: number;
+  /** Whether the model carries its own size. */
+  readonly authored: boolean;
+  ready: Promise<boolean>;
+  failed?: true;
+  loaded?: { readonly clips: MotionClips | undefined; readonly box: ActorBox };
+}
+
+interface RunnerActor {
+  readonly hero: RaidHero;
+  readonly motion: ReturnType<typeof createRaidRunnerMotion>;
+  /** The loaded model the poses are for. */
+  model?: HeroModel;
+  poses?: ActorPoses | undefined;
+  decoyPoses?: ActorPoses | undefined;
+  yaw: number;
+  /** The pose the motion last asked for. A frame is a full snapshot, so it is sent again. */
+  layers?: readonly PoseLayer[] | undefined;
+}
+
+/**
+ * A runner that falls without a death take tips over backward on the course, whichever way it
+ * faces, and one that staggers leans about its own forward axis.
+ */
+function runnerTurn(yaw: number, pitch: number, roll: number) {
+  return pitch
+    ? turnOf(composeRotations(pitchRotation(pitch), yawRotation(yaw), rollRotation(roll)))
+    : { yaw, pitch: 0, roll };
+}
+
+/**
+ * Build the frames a driver draws from the raid's presentation frames. It loads the model of
+ * each hero it shows, and keeps each runner's motion between frames.
+ */
+export function createRaidScene(host: RaidSceneHost) {
+  const own = (key: string) => host.capabilities.custom.includes(key);
+  const ownWagon = own(RAID_WAGON);
+  const ownArena = own(RAID_ARENA);
+  const ownHazard = own(RAID_HAZARD);
+  const ownMarks = own(RAID_MARKS);
+  const ownTraining = own(RAID_TRAINING);
+  const ownEffects = own(RAID_COMBAT_FX);
+
+  const models = new Map<RaidHero, HeroModel>();
+  /** Ask for a hero's model. One that is held or on its way is not asked for again. */
+  function want(hero: RaidHero, outfit: string | undefined, runners = 1, retry = false) {
+    // A hero with a decoy shows a second copy of itself.
+    const copies = runners * (combatDecoyStyle(hero) ? 2 : 1);
+    const held = models.get(hero);
+    if (held && held.outfit === outfit && held.copies >= copies && !(retry && held.failed))
+      return held;
+    const source = host.model(hero, outfit);
+    const id = raidHeroModel(hero);
+    const entry: HeroModel = {
+      outfit,
+      copies,
+      authored: source.authored,
+      ready: Promise.resolve(false),
+    };
+    models.set(hero, entry);
+    entry.ready = host
+      .prepare([heroModelSpec(id, hero, source, { fitted: source.authored, instances: copies })])
+      .then(
+        (report) => {
+          const model = report.models[id];
+          if (models.get(hero) !== entry) return false;
+          if (!model) {
+            entry.failed = true;
+            return false;
+          }
+          // A model without a stride take stands as it was made.
+          entry.loaded = {
+            clips: source.loop ? clipTable(model.clips) : undefined,
+            box: model.box,
+          };
+          return true;
+        },
+        () => {
+          if (models.get(hero) === entry) entry.failed = true;
+          return false;
+        },
+      );
+    return entry;
+  }
+
+  let commander: MotionClips | undefined;
+  if (!ownWagon)
+    void host.prepare([raidCommanderModel()]).then(
+      (report) => {
+        const model = report.models[RAID_COMMANDER_MODEL];
+        if (model) commander = clipTable(model.clips);
+      },
+      // The wagon keeps its stand-in rider.
+      () => undefined,
+    );
+
+  const actors: (RunnerActor | undefined)[] = [];
+  function actorFor(slot: number, hero: RaidHero) {
+    const held = actors[slot];
+    if (held?.hero === hero) return held;
+    const show = (layers: readonly PoseLayer[] | undefined) => {
+      // A take the model does not have leaves the pose it shows.
+      if (layers) actor.layers = layers;
+    };
+    const actor: RunnerActor = {
+      hero,
+      yaw: 0,
+      motion: createRaidRunnerMotion(hero, {
+        yaw: () => actor.yaw,
+        face: (yaw) => {
+          actor.yaw = yaw;
+        },
+        idle: (seconds, blendSeconds) => show(actor.poses!.standby(seconds, blendSeconds)),
+        death: (seconds, dt, settled) => show(actor.poses!.death(seconds, dt, settled)),
+        combat: (take, dt) => show(actor.poses!.play(take, dt)),
+      }),
+    };
+    actors[slot] = actor;
+    return actor;
+  }
+
+  function barHeights(runner: RaidRunner, model: HeroModel | undefined) {
+    const bar = !model?.loaded
+      ? standInBarHeight
+      : model.authored
+        ? model.loaded.box.head + barLift
+        : standInBarHeight * heroModelScale;
+    return {
+      bar,
+      top: bar + (runner.jetFuel === undefined ? 0 : fuelGaugeLift(barSize.thickness)),
+    };
+  }
+
+  /** The box a cursor picks: as wide as the stand-in body and as tall as the model. */
+  function touchBox(model: HeroModel | undefined): ActorBox {
+    const head = Math.max(standIn.height, model?.loaded?.box.head ?? 0);
+    const half = (standIn.radius * head) / standIn.height;
+    return { foot: 0, head, halfWidth: half, halfDepth: half };
+  }
+
+  let shownMatch: RaidPresentationFrame['match'] | undefined;
+
+  return {
+    /** Load a hero's model ahead of the frame that shows it. Resolves to whether it loaded. */
+    prepare: (hero: RaidHero, outfit?: string) => want(hero, outfit, 1, true).ready,
+
+    frame(
+      input: RaidPresentationFrame,
+      aim: RaidAim | null,
+    ): { frame: Frame; state: RaidSceneLocal } {
+      const {
+        view,
+        match,
+        player,
+        positions,
+        decoys,
+        focus,
+        subtick,
+        dt,
+        outfits,
+        waitingSeconds,
+        endingTicks,
+        camera,
+      } = input;
+      const newMatch = shownMatch !== match;
+      if (newMatch) {
+        shownMatch = match;
+        for (const actor of actors) actor?.motion.reset();
+      }
+      const dummySlot = ownTraining ? match.training?.dummySlot : undefined;
+      const sharing = new Map<RaidHero, number>();
+      for (const { hero, slot } of view.runners)
+        if (slot !== dummySlot) sharing.set(hero, (sharing.get(hero) ?? 0) + 1);
+      const endingSeconds = endingTicks === undefined ? undefined : endingTicks / RAID_HZ;
+
+      const nodes: NodeFrame[] = [];
+      const draws: Draw[] = [];
+      const marks: (RaidRunnerMark | undefined)[] = [];
+      for (const runner of view.runners) {
+        const { slot, hero } = runner;
+        const point = positions[slot]!;
+        if (slot === dummySlot) {
+          marks[slot] = {
+            slot,
+            hero,
+            node: undefined,
+            position: { x: point.x, y: raidRunnerHeight(runner, subtick), z: point.z },
+            yaw: 0,
+            ally: runner.team === player.team,
+            ringed: false,
+            pickable: true,
+            box: raidTrainingDummy.box,
+            barHeight: raidTrainingDummy.barHeight,
+            vitals: healthMeter(runner, view.tick),
+            corpseSeconds: undefined,
+            animated: false,
+            motion: undefined,
+          };
+          continue;
+        }
+        // A model that could not be loaded gets another try with each match.
+        const model = want(hero, outfits[slot], sharing.get(hero), newMatch);
+        const actor = actorFor(slot, hero);
+        const loaded = model.loaded;
+        if (actor.model !== (loaded && model)) {
+          actor.model = loaded && model;
+          actor.poses = loaded?.clips && createActorPoses(loaded.clips);
+          actor.decoyPoses = loaded?.clips && createActorPoses(loaded.clips);
+          actor.layers = undefined;
+          actor.motion.resetPlayback();
+        }
+        const clips = loaded?.clips;
+        const body = raidRunnerBody(
+          runner,
+          point,
+          view.tick,
+          subtick,
+          player.team,
+          endingSeconds,
+          clips,
+        );
+        const heights = barHeights(runner, model);
+        const decoy = decoys[slot];
+        if (decoy && loaded) {
+          const pose = actor.decoyPoses?.idle(decoy.poseSeconds);
+          nodes.push({
+            id: RAID_DECOY_NODE + slot,
+            model: raidHeroModel(hero),
+            visible: true,
+            position: { x: decoy.point.x, y: 0, z: decoy.point.z },
+            yaw: decoy.facing,
+            ...(pose && { pose }),
+          });
+          if (decoy.hp > 0)
+            draws.push({
+              kind: 'bar',
+              anchor: { x: decoy.point.x, y: heights.bar, z: decoy.point.z },
+              width: barSize.width,
+              thickness: barSize.thickness,
+              ...healthBarLook(
+                {
+                  hp: decoy.hp,
+                  barrier: 0,
+                  total: decoy.hp,
+                  max: decoy.maxHp,
+                  invulnerable: false,
+                  reducedDamage: false,
+                  guarding: false,
+                },
+                decoy.ally,
+              ),
+            });
+        }
+        if (!body) continue;
+        const { ally, position, pitch, corpseSeconds, vitals } = body;
+        const local = slot === input.slot && !match.result;
+        const ringed = local || !runner.respawn;
+        const opacity = decoy?.casterOpacity ?? 1;
+        const lean = runner.stunned ? 0 : 0.26 * Math.min(1, runner.staggered / 4);
+        let motion: RaidRunnerMark['motion'];
+        if (loaded) {
+          motion = actor.motion.draw({
+            runner,
+            point,
+            actions: view.actions,
+            tick: view.tick,
+            subtick,
+            dt,
+            targetPoint: (target) => input.targetPoint(slot, target),
+            clips,
+            outfit: model.outfit,
+            corpseSeconds,
+            aimFacing: local ? input.aimFacing : undefined,
+            waitingSeconds,
+            endingSeconds,
+          });
+          nodes.push({
+            id: slot,
+            model: raidHeroModel(hero),
+            visible: true,
+            position,
+            ...runnerTurn(actor.yaw, pitch, lean),
+            ...(actor.layers && { pose: actor.layers }),
+            ...(opacity < 1 && { opacity }),
+          });
+        } else
+          draws.push({
+            kind: 'shape',
+            shape: 'cylinder',
+            center: { x: position.x, y: position.y + standIn.height / 2, z: position.z },
+            size: { x: 2 * standIn.radius, y: standIn.height, z: 2 * standIn.radius },
+            yaw: 0,
+            ink: { color: ally ? teamColor.ally : teamColor.rival, opacity },
+          });
+        if (ringed)
+          draws.push({
+            kind: 'ring',
+            center: { x: position.x, y: raidRunnerGroundRing.height, z: position.z },
+            radius: (raidRunnerGroundRing.outerDiameter - raidRunnerGroundRing.bandWidth) / 2,
+            thickness: raidRunnerGroundRing.bandWidth,
+            ink: local ? ringInk.local : ally ? ringInk.ally : ringInk.rival,
+          });
+        draws.push({
+          kind: 'blob',
+          center: { x: position.x, y: 0.032, z: position.z },
+          radius: shadowRadius,
+          ink: shadowInk,
+        });
+        if (vitals.hp > 0) {
+          const anchor = { x: position.x, y: position.y + heights.bar, z: position.z };
+          draws.push({
+            kind: 'bar',
+            anchor,
+            width: barSize.width,
+            thickness: barSize.thickness,
+            ...healthBarLook(vitals, ally),
+          });
+          if (runner.jetFuel !== undefined)
+            draws.push(
+              ...fuelGaugeDraws(
+                anchor,
+                barSize.width,
+                barSize.thickness,
+                runner.jetFuel / hofTuning.jet.capacity,
+                camera,
+              ),
+            );
+        }
+        marks[slot] = {
+          slot,
+          hero,
+          node: loaded ? slot : undefined,
+          position,
+          yaw: actor.yaw,
+          ally,
+          ringed,
+          pickable: !runner.respawn,
+          box: touchBox(model),
+          barHeight: heights.top,
+          vitals,
+          corpseSeconds,
+          animated: !!clips,
+          motion,
+        };
+      }
+
+      if (!aim && !player.respawn && !match.result) {
+        const reach = raidBasicReach(player, view.tick);
+        const at = (x: number, z: number) => ({ x: focus.x + x, y: 0.065, z: focus.z + z });
+        draws.push({
+          kind: 'polyline',
+          points: [at(0, 0), ...reachEdge.map(({ x, z }) => at(x * reach, z * reach)), at(0, 0)],
+          closed: false,
+          width: 0,
+          ink: reachInk,
+        });
+      }
+      if (aim) draws.push(...aimGuideDraws(aim));
+
+      const state: RaidSceneLocal = {
+        frame: input,
+        runners: marks,
+        barHeight(slot) {
+          if (slot === dummySlot) return raidTrainingDummy.barHeight;
+          const runner = view.runners[slot];
+          return runner ? barHeights(runner, models.get(runner.hero)).top : standInBarHeight;
+        },
+      };
+      const custom = (key: string, fallback: readonly Draw[]): Draw => ({
+        kind: 'custom',
+        key,
+        params: null,
+        fallback,
+        local: state,
+      });
+      draws.push(custom(RAID_ARENA, []));
+      if (ownWagon) draws.push(custom(RAID_WAGON, []));
+      else {
+        const rider = commander && raidCommanderNode(input, commander);
+        if (rider) nodes.push(rider);
+        draws.push(custom(RAID_WAGON, raidWagonDraws(input, !rider)));
+      }
+      draws.push(custom(RAID_HAZARD, ownHazard ? [] : raidHazardDraws(input)));
+      draws.push(custom(RAID_MARKS, ownMarks ? [] : raidPingDraws(input)));
+      if (view.training) draws.push(custom(RAID_TRAINING, []));
+      draws.push(
+        custom(
+          RAID_COMBAT_FX,
+          ownEffects
+            ? []
+            : combatEffectDraws({
+                view,
+                subtick,
+                positions,
+                height: (slot) => raidRunnerHeight(view.runners[slot]!, subtick),
+                camera,
+                reducedMotion: input.reducedMotion,
+                roadTick: input.roadTick,
+                homing: raidEffectSpace.homing,
+                groundPointAfter: raidEffectSpace.groundPointAfter,
+              }),
+        ),
+      );
+      const { fog } = RAID_COURSE_LIGHTING;
+      return {
+        frame: {
+          camera,
+          nodes,
+          draws,
+          ...(!ownArena && { statics: raidArenaPlaces(focus.z, input.roadTick) }),
+          // The haze keeps its distance from the runner as the camera pulls back.
+          fog: { start: fog.startMetres + input.fogOffset, end: fog.endMetres + input.fogOffset },
+        },
+        state,
+      };
+    },
+  };
+}
+
+export type RaidScene = ReturnType<typeof createRaidScene>;

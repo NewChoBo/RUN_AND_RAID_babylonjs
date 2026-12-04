@@ -10,15 +10,16 @@ import {
 } from '@babylonjs/core';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import { raidRoadTravel } from '#game/raid/movement/runner-motion.ts';
-import { WAGON_BODY, wagonHeading } from '#game/raid/arena/wagon.ts';
+import { wagonHeading } from '#game/raid/arena/wagon.ts';
 import type { RaidPoint } from '#game/raid/raid-view.ts';
-import type { AimTargetBody } from '../../aim/target-pick.ts';
 import type { SunShadows } from '@run-and-raid/engine-driver-babylon/sun-shadows.ts';
-import { createRaidWagonCommander } from './raid-wagon-commander.ts';
+import { createRaidWagonCommander, riderScale } from './raid-wagon-commander.ts';
 import { createRaidWagonMaterials } from './raid-wagon-materials.ts';
 import { createRaidWagonStreamer } from './raid-wagon-streamer.ts';
 
 const deckHeight = 1.3;
+/** How high above the road a mark over the wagon floats. */
+export const raidWagonMarkerHeight = deckHeight + 3.4 * riderScale;
 const commanderZ = -0.64;
 const wheelRadius = 0.77;
 const halfTrack = 1.62;
@@ -277,36 +278,9 @@ export function createRaidWagonVisual(scene: Scene, sunShadows?: SunShadows) {
   commander.parent = suspension;
   commander.position.z = commanderZ;
   const keeper = createRaidWagonCommander(scene, commander);
-  // Capture the visible assembly before adding the invisible pick volumes.
   const carriageMeshes = root.getChildMeshes();
   sunShadows?.setShadowMeshes(root, carriageMeshes);
   for (const mesh of carriageMeshes) mesh.overlayColor.set(1, 1, 1);
-  const hull = box(
-    'wagon hit volume',
-    root,
-    0,
-    1.7,
-    0,
-    2 * WAGON_BODY.halfWidth,
-    3.4,
-    2 * WAGON_BODY.halfDepth,
-    iron,
-  );
-  hull.visibility = 0;
-  const { scale } = keeper;
-  const hit = box(
-    'commander hit volume',
-    commander,
-    0,
-    1.11 * scale,
-    0,
-    1.55 * scale,
-    2.25 * scale,
-    0.98 * scale,
-    iron,
-  );
-  hit.visibility = 0;
-  const body: AimTargetBody = { target: 'wagon', meshes: [hull, hit] };
   let flash = 0;
   let wrecked = false;
 
@@ -374,7 +348,6 @@ export function createRaidWagonVisual(scene: Scene, sunShadows?: SunShadows) {
   }
   return {
     draw,
-    body,
     commander,
     drawCommander(...args: Parameters<typeof keeper.draw>) {
       keeper.draw(...args);
@@ -395,7 +368,6 @@ export function createRaidWagonVisual(scene: Scene, sunShadows?: SunShadows) {
         carriageMeshes.filter((mesh) => mesh.isEnabled(false)),
       );
     },
-    markerHeight: deckHeight + 3.4 * scale,
     setVisible(visible: boolean) {
       root.setEnabled(visible);
     },

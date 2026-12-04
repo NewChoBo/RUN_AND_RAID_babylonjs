@@ -1,8 +1,9 @@
 import type { BattleEngine } from '../rendering/battle-engine.ts';
 
 export const babylonBattleEngine = {
-  openRaidCourse: async (...args) =>
-    (await import('./raid/raid-course.ts')).openRaidCourse(...args),
+  raid: {
+    driver: async () => (await import('./stage-driver.ts')).babylonRaidDriver,
+  },
   survival: {
     driver: async () => (await import('./stage-driver.ts')).babylonStageDriver,
   },

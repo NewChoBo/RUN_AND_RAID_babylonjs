@@ -1,11 +1,11 @@
 import { TransformNode } from '@babylonjs/core';
 import { slimeHeadHeight, survivalPracticeTarget } from '#content/survivors/field-assets.ts';
 import { combatDecoyStyle, sampleCombatDecoy } from '#presentation/combat/decoy.ts';
+import type { HeroModelFinish } from '#presentation/actors/hero-model.ts';
 import {
   SURVIVAL_COMBAT_FX,
   SURVIVAL_HERO_MODEL,
   SURVIVAL_SLIME_MODEL,
-  type HeroModelFinish,
   type SurvivalCombatLocal,
 } from '#presentation/survivors/survival-scene.ts';
 import { createCombatDecoy } from '../actors/combat-decoy.ts';
