@@ -38,9 +38,6 @@ export function prepareRaid(
   );
   const preferences = device.get();
   const audio = createRaidAudio();
-  // Touch browsers grant audio activation on release. Online starts arrive later from the room.
-  document.addEventListener('pointerup', audio.unlock, true);
-  document.addEventListener('keydown', audio.unlock, true);
 
   let chosenHero: RaidHero = 'hammer';
   let offline = false;

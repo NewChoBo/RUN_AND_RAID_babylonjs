@@ -1,10 +1,23 @@
+import {
+  combatSoundDirectory,
+  combatSoundIds,
+  type CombatSoundId,
+} from '#content/combat/sound-assets.ts';
+import { combatSoundRecordings } from '#content/combat/sound-recordings.ts';
 import { audioVolume } from '../device/battle-settings.ts';
 
-export function createEffectPlayer<Clip extends string>(
-  clips: readonly Clip[],
-  directory: string,
-  recordings?: Readonly<Partial<Record<Clip, string>>>,
+/** A touch release can activate browser audio even when the match itself starts later. */
+export function bindAudioUnlock(unlock: (event: Event) => void, signal?: AbortSignal) {
+  document.addEventListener('pointerup', unlock, { capture: true, signal });
+  document.addEventListener('keydown', unlock, { capture: true, signal });
+}
+
+export function createCombatEffectPlayer<Extra extends string = never>(
+  extras: readonly Extra[] = [],
 ) {
+  type Clip = CombatSoundId | Extra;
+  const clips: readonly Clip[] = [...combatSoundIds, ...extras];
+  const recordings: Readonly<Partial<Record<string, string>>> = combatSoundRecordings;
   const lifetime = new AbortController();
   const buffers = new Map<Clip, AudioBuffer>();
   const loading = new Set<Clip>();
@@ -13,11 +26,11 @@ export function createEffectPlayer<Clip extends string>(
 
   async function load(ctx: AudioContext, clip: Clip) {
     async function decode(path: string) {
-      const response = await fetch(directory + path, { signal: lifetime.signal });
+      const response = await fetch(combatSoundDirectory + path, { signal: lifetime.signal });
       if (!response.ok) throw new Error(`Audio request failed: ${response.status}`);
       return ctx.decodeAudioData(await response.arrayBuffer());
     }
-    const recording = recordings?.[clip];
+    const recording = recordings[clip];
     if (recording) {
       try {
         return await decode('/recordings/' + encodeURIComponent(recording));

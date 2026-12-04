@@ -1,24 +1,14 @@
-import {
-  combatSoundDirectory,
-  combatSoundIds,
-  type CombatSoundId,
-} from '#content/combat/sound-assets.ts';
-import { combatSoundRecordings } from '#content/combat/sound-recordings.ts';
 import { RAID_COUNTERS } from '#game/raid/arena/raid-boss.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { RaidView } from '#game/raid/raid-view.ts';
 import { isRaidScreenHash } from '../navigation/game-navigation.ts';
 import { createCombatAudio } from './combat-audio.ts';
-import { createEffectPlayer } from './effect-player.ts';
+import { bindAudioUnlock, createCombatEffectPlayer } from './effect-player.ts';
 import { createRaidMusic } from './raid-music.ts';
 
 export function createRaidAudio() {
   const music = createRaidMusic();
-  const effects = createEffectPlayer<CombatSoundId | 'count' | 'signal' | 'ping'>(
-    [...combatSoundIds, 'count', 'signal', 'ping'],
-    combatSoundDirectory,
-    combatSoundRecordings,
-  );
+  const effects = createCombatEffectPlayer(['count', 'signal', 'ping']);
   const combat = createCombatAudio(effects.play, RAID_HZ);
   let seenCalls = new WeakSet<object>();
   let countdown = -1;
@@ -44,13 +34,16 @@ export function createRaidAudio() {
     lastDischargeTick = newest;
   }
 
+  function unlock(event?: Event) {
+    if (!isRaidScreenHash(location.hash)) return;
+    const context = effects.unlock();
+    if (context) music.unlock(context, event?.isTrusted === true);
+  }
+  bindAudioUnlock(unlock);
+
   return {
     music,
-    unlock(event?: Event) {
-      if (!isRaidScreenHash(location.hash)) return;
-      const context = effects.unlock();
-      if (context) music.unlock(context, event?.isTrusted === true);
-    },
+    unlock,
     suspend() {
       music.pause();
       effects.suspend();

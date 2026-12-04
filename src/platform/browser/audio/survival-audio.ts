@@ -1,20 +1,17 @@
-import { combatSoundDirectory, combatSoundIds } from '#content/combat/sound-assets.ts';
-import { combatSoundRecordings } from '#content/combat/sound-recordings.ts';
 import { createCombatAudio } from './combat-audio.ts';
-import { createEffectPlayer } from './effect-player.ts';
+import { bindAudioUnlock, createCombatEffectPlayer } from './effect-player.ts';
 
 /**
  * The sounds of the survival field, until `signal` aborts. Browsers allow audio only after a
  * press, so the player is unlocked by the presses made while a session runs.
  */
 export function createSurvivalAudio(signal: AbortSignal) {
-  const effects = createEffectPlayer(combatSoundIds, combatSoundDirectory, combatSoundRecordings);
+  const effects = createCombatEffectPlayer();
   let session: AbortSignal | undefined;
   function unlock() {
     if (session && !session.aborted && !document.hidden) effects.unlock();
   }
-  document.addEventListener('pointerup', unlock, { signal, capture: true });
-  document.addEventListener('keydown', unlock, { signal, capture: true });
+  bindAudioUnlock(unlock, signal);
   document.addEventListener(
     'visibilitychange',
     () => {
