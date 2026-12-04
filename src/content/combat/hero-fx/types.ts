@@ -227,6 +227,15 @@ export interface DashRibbonStyle {
 export type WeaponImpact = 'blunt' | 'slash' | 'arrow' | 'bullet';
 
 export interface SkillFxProfile {
+  /** How renderers that draw effects from shared primitives show the shot of this skill. */
+  readonly shotDraw?: {
+    /** The colour of an arrow, instead of the hero's usual arrow colour. */
+    readonly color?: string;
+    /** A line that lingers along the flight path, and the wider glow around it. */
+    readonly beam?: { readonly color: string; readonly glow: string };
+    /** A shot that follows its target is this tumbling block instead of a ball. */
+    readonly block?: { readonly color: string; readonly size: Vec3 };
+  };
   readonly projectile?:
     'horizontal' | 'upright' | 'cross' | 'arrow' | 'orb' | 'fireball' | 'pellet' | 'slug' | 'hand';
   readonly weaponImpact?: WeaponImpact;

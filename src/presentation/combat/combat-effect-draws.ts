@@ -4,11 +4,12 @@ import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { attackColors, longshotEffectColors as longshot } from '#content/combat/effect-colors.ts';
-import { skillFx } from '#content/combat/hero-fx/catalog.ts';
+import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
-import type { CombatPoint } from '#game/combat/combat-state.ts';
+import type { CombatPoint, Skill } from '#game/combat/combat-state.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 import { impactOutcome } from '#game/combat/pawn-feedback.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import { groundPulseCenter, groundPulseLight, visibleActionEffect } from './action-effects.ts';
@@ -23,6 +24,10 @@ import { firePillarFrame } from './fire-pillar.ts';
 import { groundCrackLines } from './ground-cracks.ts';
 import { impactBurstDuration, impactFragments } from './impact-shape.ts';
 import { projectileAdvance, visibleProjectileTrace } from './projectile-view.ts';
+
+/** The shared-primitive look of the shot of a hero's skill. */
+const shotDraw = ({ hero, skill }: { hero: HeroId; skill: Skill | 'basic' }) =>
+  skill === 'basic' ? undefined : skillFx(`${hero}:${skillKeys[skill]}`)?.shotDraw;
 
 type GroundPointAfter = (point: CombatPoint, ticks: number, tickRate?: number) => CombatPoint;
 
@@ -163,15 +168,16 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
   }
 
   for (const action of view.actions) {
-    if (action.flightTrace && action.hero === 'longshot' && action.skill === 3) {
-      const trace = action.flightTrace;
+    const beam = action.flightTrace && shotDraw(action)?.beam;
+    if (beam) {
+      const trace = action.flightTrace!;
       const sample = visibleProjectileTrace(trace, now);
       if (sample) {
         const { length, opacity } = sample;
         const from = at(trace.from, action.fromY);
         const to = { x: from.x + trace.dx * length, y: from.y, z: from.z + trace.dz * length };
-        streak(from, to, longshot.trail, 0.45 * opacity, 0.16);
-        streak(from, to, longshot.beam, opacity, 0.052);
+        streak(from, to, beam.glow, 0.45 * opacity, 0.16);
+        streak(from, to, beam.color, opacity, 0.052);
       }
     }
     const effect = visibleActionEffect(view, action, now);
@@ -439,18 +445,16 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     const trace = shot.trace && view.actions.find((action) => action.flightTrace === shot.trace);
     const altitude = trace?.fromY ?? 0.95;
     const tip = at(point, altitude);
-    const color =
-      shot.hero === 'longshot'
-        ? shot.skill === 3
-          ? longshot.ultimate
-          : longshot.arrow
-        : attackColors[combatAttackEffect(shot.hero, shot.skill).visual];
-    if (shot.hero === 'longshot') arrow(tip, shot.dx, 0, shot.dz, color);
+    const arrows = heroFx(shot.hero)?.arrowColors;
+    const color = arrows
+      ? (shotDraw(shot)?.color ?? arrows.arrow)
+      : attackColors[combatAttackEffect(shot.hero, shot.skill).visual];
+    if (arrows) arrow(tip, shot.dx, 0, shot.dz, color);
     else ball(tip, 0.19, color, 0.95);
     streak(
       at({ x: point.x - shot.dx * 1.05, z: point.z - shot.dz * 1.05 }, altitude),
       tip,
-      shot.hero === 'longshot' ? longshot.trail : color,
+      arrows?.trail ?? color,
       0.5,
       0.055,
     );
@@ -460,22 +464,24 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     if (shot.impactTick !== null) continue;
     const point = homing.sample(shot, view.runners, view.tick, subtick);
     const tip = at(point, point.height);
-    if (shot.hero === 'longshot') {
+    const arrows = heroFx(shot.hero)?.arrowColors;
+    const block = shotDraw(shot)?.block;
+    if (arrows) {
       arrow(
         tip,
         point.x - shot.previous.x,
         point.height - shot.previous.height,
         point.z - shot.previous.z,
-        longshot.basic,
+        arrows.basic,
       );
-    } else if (shot.hero === 'hammer' && shot.skill === 3) {
+    } else if (block) {
       // The thrown hammer tumbles as it flies.
-      solid('box', tip, { x: 0.45, y: 0.22, z: 0.29 }, '#ffd17a', 1, {
+      solid('box', tip, block.size, block.color, 1, {
         yaw: -now * 0.22,
         pitch: now * 0.48,
         roll: -0.3,
       });
-      streak(at(shot.previous, shot.previous.height), tip, '#ffd17a', 0.55, 0.11);
+      streak(at(shot.previous, shot.previous.height), tip, block.color, 0.55, 0.11);
     } else {
       ball(tip, 0.17, attackColors[combatAttackEffect(shot.hero, shot.skill).visual], 0.9);
     }

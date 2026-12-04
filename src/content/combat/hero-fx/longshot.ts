@@ -1,19 +1,21 @@
 import type { HeroFxProfile } from './types.ts';
 
+const arrowColors = {
+  arrow: '#c9ff91',
+  trail: '#76eb42',
+  basic: '#c3b396',
+  ultimate: '#a1fd54',
+  ultimateWake: '#68ff1c',
+  beam: '#c1ff88',
+  beamGlow: '#41c71a',
+} as const;
+
 export const longshotFx = {
   tint: '#ffdf79',
   sprite: 'spark_05',
   particles: 'arrows',
 
-  arrowColors: {
-    arrow: '#c9ff91',
-    trail: '#76eb42',
-    basic: '#c3b396',
-    ultimate: '#a1fd54',
-    ultimateWake: '#68ff1c',
-    beam: '#c1ff88',
-    beamGlow: '#41c71a',
-  },
+  arrowColors,
   basic: {
     weaponImpact: 'arrow',
 
@@ -45,6 +47,10 @@ export const longshotFx = {
     r: {
       projectile: 'arrow',
       weaponImpact: 'arrow',
+      shotDraw: {
+        color: arrowColors.ultimate,
+        beam: { color: arrowColors.beam, glow: arrowColors.trail },
+      },
 
       releaseLight: {
         color: '#d9f3ff',

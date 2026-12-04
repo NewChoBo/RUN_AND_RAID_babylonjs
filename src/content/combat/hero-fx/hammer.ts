@@ -161,6 +161,7 @@ export const hammerFx = {
       },
     },
     r: {
+      shotDraw: { block: { color: '#ffd17a', size: { x: 0.45, y: 0.22, z: 0.29 } } },
       weaponImpact: 'blunt',
 
       hammerImpact: {
