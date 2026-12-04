@@ -1,5 +1,6 @@
 import { combatJumpApexMetres, combatLeapApexMetres } from '../combat/combatant-height.ts';
 import { leapTravelTicks } from '../combat/air-timing.ts';
+import { steeringDeadZone } from '../combat/movement-input.ts';
 
 export const RAID_HZ = 30;
 export function isSupportedRaidTickRate(tickRate: unknown): tickRate is number {
@@ -45,7 +46,7 @@ export const RAID_LOCOMOTION = {
   roadMetresPerSecond: 6,
   runMetresPerSecond: 2.8,
   walkMetresPerSecond: -4.2,
-  steeringDeadZone: 0.08,
+  steeringDeadZone,
   strafeMetresPerSecond: 4.8,
   brakeSeconds: 0.3,
   recoverSeconds: 0.4,

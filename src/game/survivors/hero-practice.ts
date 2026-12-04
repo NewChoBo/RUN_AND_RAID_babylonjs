@@ -7,7 +7,7 @@ import { createCombatRoster } from '../combat/combat-roster.ts';
 import type { CombatantView, CombatTarget, Skill, Team } from '../combat/combat-state.ts';
 import { combatantHeight } from '../combat/combatant-height.ts';
 import { canUseCombatSkill } from '../combat/skill-availability.ts';
-import { canPressJump, hasAirJump } from '../raid/movement/air-movement.ts';
+import { canPressJump, hasAirJump } from '../combat/air-movement.ts';
 import { applyRaidForcedMotion } from '../raid/movement/runner-motion.ts';
 import { RAID_RULES_VERSION } from '../raid/raid-version.ts';
 import { usesSteering } from '../combat/skill-input.ts';

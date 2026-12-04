@@ -9,6 +9,7 @@ import { WAGON_BODY, wagonCenter, wagonTarget } from './arena/wagon.ts';
 import { raidHitRules } from './combat/hit-resolution.ts';
 import { stun } from './combat/raid-control.ts';
 import type { RaidHero } from './heroes/hero-id.ts';
+import { raidMovementFacing } from './movement/raid-facing.ts';
 import { visibleWagonSide } from './movement/raid-sight.ts';
 import { RAID_FRONT_Z, raidRunnerHeight } from './movement/runner-motion.ts';
 import {
@@ -121,6 +122,7 @@ export class RaidMatch extends CombatMatch implements RaidView {
         position: (slot) => raidSpawn(slot, true),
         protectionTicks: () => raidRespawnProtectionTicks(tickRate),
       },
+      idleFacing: raidMovementFacing,
       objective: training ? undefined : objective,
       targets: RAID_TARGETS,
       training,
