@@ -244,15 +244,15 @@ Three는 이번 작업으로 지면 파동, 구르기 사격, 범위 피해 원,
 
 ### 공용화
 
-| 공용 함수(`src/presentation/combat/`)                   | 계산하는 값                                                                            | Babylon 어댑터                             | Three 어댑터                                                                |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------- |
-| `fire-pillar.ts` `firePillarFrame` · `sampleFirePillar` | 피해 틱 기준 시간, 판정 반경, 예고·타격·잔광 테두리, 중앙 불꽃, 둘레 불꽃 벽, 띠, 파편 | `effects/fire-pillar.ts`가 메시로 변환     | `three/combat/effects.ts`가 링·평면광·스프라이트·파편으로 변환(띠는 미구현) |
-| `field-pulse.ts` `sampleFieldPulseWaves`                | 필드 피해 시계(`fieldPulse`), 취소, 반경, 고리 두께·감쇠                               | `combat-effects.ts` 화살비 분기의 토러스   | `light-pools.ts` 링                                                         |
-| `arrow-rain-pattern.ts` `sampleArrowRain`               | 화살별 출발·착지 좌표, 진행도, 박힌 뒤 감쇠                                            | `effects/arrow-rain.ts`가 하강 화살로 변환 | 원뿔 화살과 짧은 궤적                                                       |
-| `burst-light.ts` `sampleHammerImpact`                   | 해머 R 섬광·껍질·지면 원                                                               | `heroes/hammer/hammer-impact.ts`           | 구체·스프라이트·링                                                          |
-| `area-impact-rim.ts` `sampleAreaImpactRim`              | 범위 피해 원의 반경·색·지속(`areaFlames` 포함)                                         | 범위 원 토러스                             | 링                                                                          |
-| `area-flames.ts` `sampleAreaFlames`                     | 플레어 Q 불꽃 배치                                                                     | 불꽃 텍스처 스프라이트                     | 따뜻한 `haze` 광원 스프라이트                                               |
-| `action-effects.ts` `groundPulseCenter`                 | 지정 지점·착지점의 도로 좌표                                                           | 불기둥, 화살비 중심                        | 같은 함수                                                                   |
+| 공용 함수(`src/presentation/combat/`)                   | 계산하는 값                                                                            | Babylon 어댑터                             | Three 어댑터                                                                    |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------- |
+| `fire-pillar.ts` `firePillarFrame` · `sampleFirePillar` | 피해 틱 기준 시간, 판정 반경, 예고·타격·잔광 테두리, 중앙 불꽃, 둘레 불꽃 벽, 띠, 파편 | `effects/fire-pillar.ts`가 메시로 변환     | `combat-effect-draws.ts`가 링·평면광·스프라이트·파편 드로우로 변환(띠는 미구현) |
+| `field-pulse.ts` `sampleFieldPulseWaves`                | 필드 피해 시계(`fieldPulse`), 취소, 반경, 고리 두께·감쇠                               | `combat-effects.ts` 화살비 분기의 토러스   | `combat-effect-draws.ts`의 `ring`                                               |
+| `arrow-rain-pattern.ts` `sampleArrowRain`               | 화살별 출발·착지 좌표, 진행도, 박힌 뒤 감쇠                                            | `effects/arrow-rain.ts`가 하강 화살로 변환 | 원뿔 화살과 짧은 궤적                                                           |
+| `burst-light.ts` `sampleHammerImpact`                   | 해머 R 섬광·껍질·지면 원                                                               | `heroes/hammer/hammer-impact.ts`           | 구체·스프라이트·링                                                              |
+| `area-impact-rim.ts` `sampleAreaImpactRim`              | 범위 피해 원의 반경·색·지속(`areaFlames` 포함)                                         | 범위 원 토러스                             | 링                                                                              |
+| `area-flames.ts` `sampleAreaFlames`                     | 플레어 Q 불꽃 배치                                                                     | 불꽃 텍스처 스프라이트                     | 따뜻한 `haze` 광원 스프라이트                                                   |
+| `action-effects.ts` `groundPulseCenter`                 | 지정 지점·착지점의 도로 좌표                                                           | 불기둥, 화살비 중심                        | 같은 함수                                                                       |
 
 색·패턴·강도와 시간은 `src/content/combat/hero-fx/flare.ts`(`firePillar.warning.pulse`, `strikeRim`, `flameOpacity`, `curtain`)와 `longshot.ts`(`pulseWave`)에 있다. 렌더러는 반경·틱·좌표를 다시 계산하지 않는다. 생존전 연습장은 같은 Three 효과에 고정 지면 좌표를 넘겨 같은 표본을 쓴다. Three에 남은 엔진별 과제는 불기둥 띠 메시와 불꽃 텍스처다.
 

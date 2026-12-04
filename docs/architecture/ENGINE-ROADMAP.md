@@ -79,7 +79,7 @@ Three와 Babylon은 완료, Unity는 미완이다. 작업한 PC에 Unity 에디�
 - **계약.** [`contract/`](../../src/engine-interface/contract/)에 드라이버·무대(`StageSpec`)·프레임(`Frame`)·옵션(`RenderOptions`)·모델 보고(`AssetReport`)가 있다. `Draw`는 `ring`, `disc`, `sector`, `polyline`, `bar`, `blob`, `shape`, `custom`이다. 버전은 `0.1`이다.
 - **런타임.** [`openStage`](../../src/engine-interface/runtime/stage-session.ts)가 드라이버를 열어 `StageSession`을 준다. 뷰포트와 상자 피킹은 마지막 프레임의 카메라로 세션이 답한다. 체력바 그림, 클립 표, 렌더 루프도 [`runtime/`](../../src/engine-interface/runtime/)에 있다.
 - **장면 빌더.** [`survival-scene.ts`](../../src/presentation/survivors/survival-scene.ts)의 `survivalStageSpec`이 지형·소품·조명·모델을, `createSurvivalScene`이 프레임을 낸다. 지형 높이와 색, 바위 배치를 여기서 한 번 계산하므로 Three와 Babylon의 지형 코드가 없어졌다.
-- **Three.** [`three/driver/`](../../src/platform/browser/three/driver/)가 모델·정적 요소·프리미티브·포즈 레이어를 그린다. 전투 FX는 [`custom` 하나](../../src/platform/browser/three/combat/combat-custom.ts)로 등록한다. `three/survivors/`를 지웠다.
+- **Three.** [`three/driver/`](../../src/platform/browser/three/driver/)가 모델·정적 요소·프리미티브·포즈 레이어를 그린다. 전투 FX는 `custom` 하나로 등록한다(3단계에서 공용 드로우 리스트로 바꾸며 지웠다). `three/survivors/`를 지웠다.
 - **Babylon.** [`babylon/driver/`](../../src/platform/browser/babylon/driver/)가 모델·정적 요소·프리미티브를 그린다. 영웅 마감은 `finish`로, 전투 FX와 모션·부착물·분신·보호막은 [`survival.combat`](../../src/platform/browser/babylon/customs/survival-combat.ts)으로, 도약 조준선은 [`aim.lane`](../../src/platform/browser/babylon/customs/aim-lane.ts)으로 등록한다. `babylon/survivors/`를 지웠다.
 - **옵션.** 호스트가 기기 설정을 `RenderOptions`로 바꿔 열 때 넘기고, 바뀐 항목만 `setOptions`로 보낸다. Babylon의 해상도·조명·그래픽·캐릭터 마감 코드는 값을 인자로 받는다. 레이드는 [`raid-course.ts`](../../src/platform/browser/babylon/raid/raid-course.ts)가 기기 설정을 읽어 같은 코드에 넘긴다.
 - **상자.** Three와 Babylon 드라이버가 불러온 모델에서 잰 상자를 `AssetReport`의 같은 형식(`foot`, `head`, `halfWidth`, `halfDepth`)으로 보고하고, 세션이 그 값으로 대상을 고른다. Unity는 아직 C#이 잰 값을 따로 보고한다.
@@ -144,10 +144,36 @@ node --experimental-strip-types tools/engine/measure-transport.mjs
 
 ## 3단계. FX 드로우 리스트
 
-- [Three FX](../../src/platform/browser/three/combat/effects.ts)에서 무엇을 그릴지 정하는 로직을 `src/presentation/combat/`의 `combatEffectDraws`로 옮긴다. `flat`, `sprite`, `beam`, 방향이 있는 `shape`를 추가한다.
-- Three FX 파일을 범용 프리미티브 렌더러로 대체한다. Unity는 C# 프리미티브 렌더러만으로 같은 FX를 얻는다.
-- Babylon의 영웅 전용 효과를 단순한 것부터 `custom` 키로 나눈다. 어댑터의 영웅 id 분기는 `#content/combat/hero-fx`와 표현 계층으로 옮긴다.
-- 완료 기준: Unity 생존전에 Three와 같은 FX가 나온다. 어댑터에 영웅 id 분기가 없다.
+Three 부분은 완료, Unity와 Babylon 부분은 미완이다.
+
+- **계약 `0.2`.** `sprite`와 `beam`을 추가했다. `shape`는 `pitch`·`roll`로 기울고, `surface`가 조명을 받는 면(`lit`), 색을 그대로 내는 면(`flat`), 윤곽이 밝은 껍질(`shell`)을 고른다. 모양에 `octahedron`이 생겼다. 계획의 `flat`은 따로 만들지 않고 `Ink.pattern`이 있는 `disc`로 표현한다. 광원 마스크는 [`runtime/light-mask.ts`](../../src/engine-interface/runtime/light-mask.ts)로 옮겨 드라이버가 직접 쓴다.
+- **드로우 리스트.** [`combatEffectDraws`](../../src/presentation/combat/combat-effect-draws.ts)가 공격·장판·비행체·피격 FX를 `Draw` 목록으로 낸다. 이전 Three FX 파일의 판단 로직을 옮긴 것이다. 지면 균열은 삼각형 메시 대신 `polyline`으로 내므로 끝으로 갈수록 가늘어지는 모양이 없다.
+- **생존전.** 장면 빌더가 `survival.combat`의 `fallback`에 이 목록을 넣는다. 엔진 전용 FX를 등록한 드라이버(Babylon)에는 빈 목록을 보낸다. 피격 색(`tint`)은 보내지 않는다.
+- **Three.** `combat/effects.ts`, `combat/light-pools.ts`, `combat/combat-custom.ts`를 지웠다. 생존전은 등록한 `custom` 없이 돌고, 레이드는 같은 목록을 드라이버의 프리미티브 풀로 그린다. 2단계에서 넘긴 `Ink.pattern`·`roughness`도 이 단계에서 적용했다.
+- **Babylon.** 드라이버가 새 프리미티브를 모두 그린다. 생존전과 레이드는 여전히 자체 FX를 쓴다.
+- **전송.** 스키마, 코덱, `StageContract.cs`에 새 종류를 넣었다.
+
+| 어댑터  | 파일 | 줄     | game | content | presentation |
+| ------- | ---- | ------ | ---- | ------- | ------------ |
+| Babylon | 99   | 12,311 | 122  | 46      | 59           |
+| Three   | 15   | 2,193  | 13   | 5       | 13           |
+| Unity   | 5    | 329    | 0    | 0       | 2            |
+
+검증 결과는 다음과 같다.
+
+- `npm run check`와 `npm test`(668개)가 통과한다. Babylon과 Three의 FX를 비교하던 테스트는 Babylon과 공용 드로우 리스트를 비교한다.
+- Three의 생존전 14장과 레이드 14장을 전환 전 캡처와 비교하면 평균 채널 차이가 0.06/255 이하, 달라진 화소가 0.13% 이하다. Babylon의 생존전 14장과 레이드 14장은 1단계 캡처와 픽셀 단위로 같다.
+- 적합성 장면에 패턴 디스크, 스프라이트, 빔, 기울인 팔면체, 껍질 돔을 추가했다. Three와 Babylon에서 같은 위치와 방향으로 나온다.
+- Babylon에서 `survival.combat` 등록을 임시로 빼고 캡처해, 공용 드로우 리스트만으로 Three와 같은 FX가 나오는 것을 확인했다. 이 구성은 커밋하지 않았다.
+- 기록용 드라이버의 [기준 프레임](../../tests/fixtures/survival-scene-frames.json)에 FX 프리미티브가 들어 있고, [전송 검사](../../tests/unit/engine-wire.test.mjs)가 이 프레임들이 스키마 그대로 브리지를 건너는지 본다.
+
+확인한 문제와 남은 일은 다음과 같다.
+
+- Babylon은 프리미티브 종류를 처음 그릴 때 셰이더 컴파일이 끝날 때까지 몇 프레임 늦게 나온다. 캡처 도구는 틱 사이에 시계를 멈추므로, 같은 틱에 다른 메시가 만들어지면 선이 캡처에서 빠질 수 있다. 새 프리미티브의 원본 메시는 처음 쓸 때 만든다. 무대를 불러올 때 셰이더를 미리 컴파일하는 처리는 하지 않았다.
+- **Unity.** C# 프리미티브 렌더러가 없다. 2단계의 Unity 드라이버 전환과 함께 한다.
+- **Babylon 영웅 전용 효과.** `custom` 키로 나누지 않았다. 어댑터의 영웅 id 분기도 그대로다.
+- `combatEffectDraws`에 롱샷 궁극기 궤적, 해머 투척 같은 영웅 분기가 남아 있다. `#content/combat/hero-fx`의 설정으로 옮긴다.
+- 원래 완료 기준은 두 가지다. Unity 생존전에 Three와 같은 FX가 나온다. 어댑터에 영웅 id 분기가 없다. 둘 다 아직 충족하지 못했다.
 
 ## 4단계. 애니메이션 통합
 
