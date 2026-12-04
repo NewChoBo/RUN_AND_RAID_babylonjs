@@ -13,6 +13,7 @@ import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
 import { sampleBurstLight } from './burst-light.ts';
 import {
+  easeOut,
   fadeOut,
   flashOut,
   heldFade,
@@ -201,8 +202,6 @@ function sampleGroundPulse(
       ? 1
       : spreadFrom(style.startWidth, growth, style.easeOut ? 2 : 1);
   const particle = style.particles;
-  const progress = age / Math.max(1, particle.lifeTicks);
-  const lift = particle.rising ? progress : Math.sin(Math.PI * progress);
   const [near, far] = particle.distance;
   const column =
     !reducedMotion && style.column && age < style.column.ticks
@@ -221,18 +220,22 @@ function sampleGroundPulse(
     reducedMotion || age >= particle.lifeTicks
       ? []
       : Array.from({ length: particle.count }, (_, index) => {
-          // Thrown unevenly around the centre, in three sizes.
-          const { angle, smallness } = scattered(seed, index, particle.count);
+          // Thrown together by the burst, unevenly around the centre and in three sizes. Each
+          // flies out fast and slows, and each is gone at its own time.
+          const { angle, smallness, end } = scattered(seed, index, particle.count);
+          const progress = age / Math.max(1, particle.lifeTicks * end);
           const weight = 1 - particle.variation * smallness;
-          const distance = radius * (near + (far - near) * progress) * weight;
+          const distance = radius * (near + (far - near) * easeOut(progress)) * weight;
+          // A rising spark keeps climbing; any other is lobbed up and comes back down.
+          const lift = particle.rising ? Math.min(1, progress) : swell(progress);
           return {
             x: Math.sin(angle) * distance,
             y: particle.baseHeight + particle.lift * lift * weight,
             z: Math.cos(angle) * distance,
-            width: particle.width * (1 - (1 - particle.endWidth) * progress),
+            width: particle.width * (1 - (1 - particle.endWidth) * Math.min(1, progress)),
             opacity: particle.opacity * fadeOut(progress) * weight,
           };
-        });
+        }).filter(({ opacity }) => opacity > 0);
   const flash = style.flash && sampleBurstLight(style.flash, age, reducedMotion);
   const streak = style.rimStreaks;
   const streaks =

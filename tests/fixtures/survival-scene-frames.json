@@ -791,16 +791,16 @@
      {
       "kind": "sprite",
       "center": {
-       "x": 4.61358,
-       "y": 0.26073,
-       "z": 4.15322
+       "x": 4.2119,
+       "y": 0.26969,
+       "z": 4.13416
       },
-      "width": 0.24375,
-      "height": 0.24375,
+      "width": 0.23625,
+      "height": 0.23625,
       "rotation": 0,
       "ink": {
        "color": "#cfe9f8",
-       "opacity": 0.26812,
+       "opacity": 0.24669,
        "pattern": "glint",
        "roughness": 0.75,
        "blend": "add"
@@ -809,16 +809,16 @@
      {
       "kind": "sprite",
       "center": {
-       "x": 4.81658,
-       "y": 0.26073,
-       "z": 4.80121
+       "x": 4.55331,
+       "y": 0.26222,
+       "z": 5.00325
       },
-      "width": 0.24375,
-      "height": 0.24375,
+      "width": 0.24272,
+      "height": 0.24272,
       "rotation": 0,
       "ink": {
        "color": "#cfe9f8",
-       "opacity": 0.26812,
+       "opacity": 0.26518,
        "pattern": "glint",
        "roughness": 0.75,
        "blend": "add"
@@ -827,16 +827,16 @@
      {
       "kind": "sprite",
       "center": {
-       "x": 6.54239,
-       "y": 0.26073,
-       "z": 4.49514
+       "x": 7.05414,
+       "y": 0.27451,
+       "z": 4.65541
       },
-      "width": 0.24375,
-      "height": 0.24375,
+      "width": 0.22232,
+      "height": 0.22232,
       "rotation": 0,
       "ink": {
        "color": "#cfe9f8",
-       "opacity": 0.26812,
+       "opacity": 0.20685,
        "pattern": "glint",
        "roughness": 0.75,
        "blend": "add"
@@ -845,16 +845,16 @@
      {
       "kind": "sprite",
       "center": {
-       "x": 6.40178,
-       "y": 0.29646,
-       "z": 3.31499
+       "x": 6.70458,
+       "y": 0.30394,
+       "z": 2.98075
       },
-      "width": 0.24375,
-      "height": 0.24375,
+      "width": 0.239,
+      "height": 0.239,
       "rotation": 0,
       "ink": {
        "color": "#cfe9f8",
-       "opacity": 0.32424,
+       "opacity": 0.3078,
        "pattern": "glint",
        "roughness": 0.75,
        "blend": "add"
@@ -863,16 +863,16 @@
      {
       "kind": "sprite",
       "center": {
-       "x": 5.32071,
-       "y": 0.26073,
-       "z": 3.25279
+       "x": 5.14397,
+       "y": 0.26735,
+       "z": 2.65335
       },
-      "width": 0.24375,
-      "height": 0.24375,
+      "width": 0.2114,
+      "height": 0.2114,
       "rotation": 0,
       "ink": {
        "color": "#cfe9f8",
-       "opacity": 0.26812,
+       "opacity": 0.17561,
        "pattern": "glint",
        "roughness": 0.75,
        "blend": "add"
