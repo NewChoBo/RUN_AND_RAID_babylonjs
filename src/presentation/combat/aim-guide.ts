@@ -103,7 +103,43 @@ const heights = { extent: 0.09, footprint: 0.12, field: 0.085, arrival: 0.12, fl
 const arrivalRadius = 0.42;
 
 /** The aim preview as draws: cast range, impact ring, field wash, leap arc and flight lanes. */
-export function aimGuideDraws(aim: CombatAim): Draw[] {
+/** Move a guide draw across the ground. */
+function shifted(draw: Draw, dx: number, dz: number): Draw {
+  const move = <P extends { x: number; z: number }>(point: P): P => ({
+    ...point,
+    x: point.x + dx,
+    z: point.z + dz,
+  });
+  switch (draw.kind) {
+    case 'polyline':
+      return { ...draw, points: draw.points.map(move) };
+    case 'custom':
+      return {
+        ...draw,
+        params: move(draw.params as unknown as AimLaneParams) as unknown as typeof draw.params,
+        fallback: draw.fallback.map((part) => shifted(part, dx, dz)),
+      };
+    case 'ring':
+    case 'disc':
+    case 'sector':
+      return { ...draw, center: move(draw.center) };
+    default:
+      return draw;
+  }
+}
+
+/**
+ * The guide for an aim. The aim is measured from where the simulation has its caster, and a frame
+ * draws the caster a part of a tick away from there. `casterOnScreen` is where this frame draws
+ * it, so the guide stays on the body instead of stepping after it once a tick.
+ */
+export function aimGuideDraws(aim: CombatAim, casterOnScreen?: { x: number; z: number }): Draw[] {
+  if (casterOnScreen) {
+    const dx = casterOnScreen.x - aim.origin.x;
+    const dz = casterOnScreen.z - aim.origin.z;
+    const draws = aimGuideDraws(aim);
+    return dx || dz ? draws.map((draw) => shifted(draw, dx, dz)) : draws;
+  }
   const style = aimGuideStyle(aim);
   const ink = { color: style.color, opacity: 0.86 };
   const line = { color: style.color, opacity: 1 };

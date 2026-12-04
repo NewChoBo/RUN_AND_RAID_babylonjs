@@ -443,3 +443,33 @@ test('damage numbers start over everything above the runner that was hit', () =>
   // Behind the camera there is nowhere to show it.
   assert.equal(aim.projectHealthChange({ ...change, z: -40 }), null);
 });
+
+test('the guide stays on the caster a frame draws between ticks', () => {
+  const offset = { x: 0.12, z: 0.05 };
+  // A sector, flight lanes and a leap arc with its landing ring.
+  for (const [hero, skill, point] of [
+    ['longshot', 0, WAGON],
+    ['kaiken', 1, { x: 9, z: 4 }],
+    ['hammer', 1, { x: 3, z: 2 }],
+  ]) {
+    const aim = new RaidMatch(hero).previewSkill(0, skill, point);
+    const drawn = { x: aim.origin.x + offset.x, z: aim.origin.z + offset.z };
+    const still = aimGuideDraws(aim);
+    const moved = aimGuideDraws(aim, drawn);
+    assert.equal(moved.length, still.length);
+    assert.deepEqual(aimGuideDraws(aim, aim.origin), still);
+    const points = (draw) =>
+      draw.kind === 'polyline'
+        ? draw.points
+        : draw.kind === 'custom'
+          ? [draw.params, ...draw.fallback.flatMap(points)]
+          : [draw.center];
+    for (const [index, draw] of moved.entries()) {
+      const before = points(still[index]);
+      for (const [at, after] of points(draw).entries()) {
+        assert.ok(Math.abs(after.x - before[at].x - offset.x) < 1e-9, hero);
+        assert.ok(Math.abs(after.z - before[at].z - offset.z) < 1e-9, hero);
+      }
+    }
+  }
+});

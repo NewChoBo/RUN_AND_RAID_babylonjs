@@ -247,7 +247,11 @@ export function createSurvivalScene(
         thickness: tellThickness,
         ink: { color: tellColor, opacity: state.tell.opacity },
       });
-    if (state.aim) draws.push(...aimGuideDraws(state.aim));
+    if (state.aim) {
+      const { origin } = state.aim;
+      const caster = source.combatView.runners.find(({ x, z }) => x === origin.x && z === origin.z);
+      draws.push(...aimGuideDraws(state.aim, caster && state.actors[caster.slot]?.position));
+    }
     const local: SurvivalCombatLocal = { source, state };
     const fallback = ownEffects
       ? []
