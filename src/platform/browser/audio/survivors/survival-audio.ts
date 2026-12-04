@@ -1,5 +1,5 @@
-import { createCombatAudio } from './combat-audio.ts';
-import { bindAudioUnlock, createCombatEffectPlayer } from './effect-player.ts';
+import { createCombatAudio } from '../combat-audio.ts';
+import { bindAudioUnlock, createCombatEffectPlayer } from '../effect-player.ts';
 
 /**
  * The sounds of the survival field, until `signal` aborts. Browsers allow audio only after a

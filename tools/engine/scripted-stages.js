@@ -42,7 +42,7 @@ async function openSurvival(renderer, canvas) {
     import('/src/game/survivors/hero-practice.ts'),
     import('/src/platform/browser/rendering/battle-renderer.ts'),
     import('/src/game/survivors/practice-session.ts'),
-    import('/src/platform/browser/rendering/survival-renderer.ts'),
+    import('/src/platform/browser/rendering/survivors/survival-renderer.ts'),
     import('/src/platform/browser/rendering/stage-options.ts'),
   ]);
   if (!(await survivalRenderers('hammer', 'slime')).includes(renderer)) return null;

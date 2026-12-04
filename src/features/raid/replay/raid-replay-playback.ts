@@ -3,8 +3,8 @@ import { resultBannerMs, wreckAfterBannerMs } from '#content/raid/session/match-
 import { millisecondsToTicks } from '#game/session/tick-time.ts';
 import type { RaidReplayPlayer } from '#game/raid/replay/raid-replay-player.ts';
 import type { RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
-import type { RaidStage } from '../../../platform/browser/rendering/raid-stage.ts';
-import type { createRaidAudio } from '../../../platform/browser/audio/raid-audio.ts';
+import type { RaidStage } from '../../../platform/browser/rendering/raid/raid-stage.ts';
+import type { createRaidAudio } from '../../../platform/browser/audio/raid/raid-audio.ts';
 import type { createRaidHud } from '../battle/raid-hud.ts';
 import { createReplayControls } from './raid-replay-controls.ts';
 import { playableViewport } from '../../launch/viewport-limit.ts';

@@ -1,6 +1,6 @@
 import type { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { FrameTickClock } from '#game/session/frame-tick-clock.ts';
-import type { SurvivalStage } from '../../platform/browser/rendering/survival-view.ts';
+import type { SurvivalStage } from '../../platform/browser/rendering/survivors/survival-view.ts';
 import type { createCombatNumbers } from '../../ui/combat-numbers.ts';
 import type { SurvivalFieldInput } from './survival-field-input.ts';
 

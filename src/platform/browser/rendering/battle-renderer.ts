@@ -3,7 +3,7 @@ import { battleRenderers, type BattleRenderer } from '../device/battle-settings.
 import { threeBattleEngine } from '../three/battle-engine.ts';
 import { unityBattleEngine } from '../unity/battle-engine.ts';
 import type { BattleEngine } from './battle-engine.ts';
-import type { RaidStage } from './raid-stage.ts';
+import type { RaidStage } from './raid/raid-stage.ts';
 
 const engines: Readonly<Record<BattleRenderer, BattleEngine>> = {
   babylon: babylonBattleEngine,
@@ -28,7 +28,10 @@ function raidStageOpener(renderer: BattleRenderer) {
   const driver = engines[renderer].raid?.driver;
   if (!driver || raidStages.has(renderer)) return raidStages.get(renderer);
   const open: OpenRaidStage = async (canvas, fpsLimit, onResize, signal) => {
-    const [{ openRaidStage }, stage] = await Promise.all([import('./raid-stage.ts'), driver()]);
+    const [{ openRaidStage }, stage] = await Promise.all([
+      import('./raid/raid-stage.ts'),
+      driver(),
+    ]);
     return openRaidStage(stage, canvas, fpsLimit, onResize, signal);
   };
   raidStages.set(renderer, open);

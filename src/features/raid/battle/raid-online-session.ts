@@ -6,12 +6,12 @@ import { RaidReplayRecorder } from '#game/raid/replay/raid-replay-recorder.ts';
 import { RaidReplayTimelineRecorder } from '#game/raid/replay/raid-replay-timeline.ts';
 import type { RaidResumeTicket } from '#game/raid/session/raid-resume.ts';
 import { RaidRound, raidRoundHeroes } from '#game/raid/session/raid-round.ts';
-import { saveRaidResume } from '../../../platform/browser/storage/raid-resume.ts';
+import { saveRaidResume } from '../../../platform/browser/storage/raid/raid-resume.ts';
 import type {
   RaidEntry,
   RaidRoomCallbacks,
   RoomError,
-} from '../../../platform/photon/raid-room.ts';
+} from '../../../platform/photon/raid/raid-room.ts';
 import type { createRaidBattleChat } from '../chat/raid-battle-chat.ts';
 import { matchLoadingRoster } from '../loading/match-loading-roster.ts';
 import type { createRaidLobby } from '../lobby/raid-lobby.ts';
@@ -59,7 +59,7 @@ export function createRaidOnlineSession(
       if (!arena || token !== battle.attempt) return;
       const id = import.meta.env.VITE_PHOTON_APP_ID;
       if (!id) throw new Error('Missing Photon App ID');
-      const { RaidRoom } = await import('../../../platform/photon/raid-room.ts');
+      const { RaidRoom } = await import('../../../platform/photon/raid/raid-room.ts');
       if (token !== battle.attempt) return;
       const callbacks: RaidRoomCallbacks = {
         waiting() {

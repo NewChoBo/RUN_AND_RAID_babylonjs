@@ -1,6 +1,6 @@
-import { battleRenderer, type BattleRenderer } from '../device/battle-settings.ts';
-import { fallbackRenderer, survivalRenderers } from './battle-renderer.ts';
-import { stageViewOptions } from './stage-options.ts';
+import { battleRenderer, type BattleRenderer } from '../../device/battle-settings.ts';
+import { fallbackRenderer, survivalRenderers } from '../battle-renderer.ts';
+import { stageViewOptions } from '../stage-options.ts';
 import { openSurvivalRenderer } from './survival-renderer.ts';
 import type { SurvivalStage, SurvivalViewSource } from './survival-view.ts';
 

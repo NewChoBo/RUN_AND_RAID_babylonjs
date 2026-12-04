@@ -1,5 +1,5 @@
 import type { EngineDriver } from '@run-and-raid/engine-core/contract/driver.ts';
-import type { CreateSurvivalView } from './survival-view.ts';
+import type { CreateSurvivalView } from './survivors/survival-view.ts';
 
 /** A stage driver that draws into a canvas, loaded when a mode first needs it. */
 export type LoadStageDriver = () => Promise<EngineDriver<HTMLCanvasElement>>;

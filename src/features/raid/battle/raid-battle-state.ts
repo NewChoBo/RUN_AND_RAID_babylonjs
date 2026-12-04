@@ -5,7 +5,7 @@ import type { RaidResumeTicket } from '#game/raid/session/raid-resume.ts';
 import type { RaidRound } from '#game/raid/session/raid-round.ts';
 import type { RaidSimulation } from '#game/raid/session/raid-simulation.ts';
 import type { RaidTutorial } from '#game/raid/tutorial/raid-tutorial.ts';
-import type { RaidRoom } from '../../../platform/photon/raid-room.ts';
+import type { RaidRoom } from '../../../platform/photon/raid/raid-room.ts';
 import type { createRaidOnlineClock } from './raid-online-clock.ts';
 
 export type RaidBattlePhase =

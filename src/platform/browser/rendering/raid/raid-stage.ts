@@ -4,8 +4,8 @@ import type { RaidAim } from '#game/raid/raid-view.ts';
 import { createRaidAim } from '#presentation/raid/raid-aim.ts';
 import { createRaidPresentation } from '#presentation/raid/raid-presentation.ts';
 import { createRaidScene, raidStageSpec } from '#presentation/raid/raid-scene.ts';
-import { heroModelSource } from '../assets/hero-model-source.ts';
-import { createStageOptions, stageViewOptions } from './stage-options.ts';
+import { heroModelSource } from '../../assets/hero-model-source.ts';
+import { createStageOptions, stageViewOptions } from '../stage-options.ts';
 
 /**
  * Open the raid course on a stage driver. The course is built into shared frames, and aim

@@ -7,7 +7,7 @@ import {
   seatOrder,
 } from '../../src/content/raid/session/match-format.ts';
 import { isDraft } from '../../src/game/raid/session/raid-draft.ts';
-import { RaidRoom } from '../../src/platform/photon/raid-room.ts';
+import { RaidRoom } from '../../src/platform/photon/raid/raid-room.ts';
 
 // Drive the SDK membership callbacks in the order seen by one browser, without a server.
 function peer(t, self = 1) {

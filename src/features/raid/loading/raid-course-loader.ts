@@ -1,7 +1,7 @@
 import { loadRaidHeroes } from '#game/raid/heroes/hero-catalog.ts';
 import { RaidMatch, type RaidHero } from '#game/raid/raid-match.ts';
 import { raidEngine } from '../../../platform/browser/rendering/battle-renderer.ts';
-import type { RaidStage } from '../../../platform/browser/rendering/raid-stage.ts';
+import type { RaidStage } from '../../../platform/browser/rendering/raid/raid-stage.ts';
 import { battleRenderer } from '../../../platform/browser/device/battle-settings.ts';
 import type { MatchLoadingRoster } from './match-loading-roster.ts';
 

@@ -1,7 +1,7 @@
 import { aimLane } from './customs/aim-lane.ts';
 import { heroFinish } from './customs/hero-finish.ts';
-import { raidCustoms } from './customs/raid-course.ts';
-import { survivalCombat } from './customs/survival-combat.ts';
+import { raidCustoms } from './raid/raid-course.ts';
+import { survivalCombat } from './survivors/survival-combat.ts';
 import { createBabylonDriver } from '@run-and-raid/engine-driver-babylon/babylon-driver.ts';
 
 /**

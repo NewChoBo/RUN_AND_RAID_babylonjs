@@ -2,7 +2,7 @@ import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import { t } from '#content/locales/locale.ts';
 import { canUseRaidSkill, raidRunnerAimKind, raidSkill } from '#game/raid/heroes/hero-catalog.ts';
 import type { RaidMatch, RaidTarget, Skill } from '#game/raid/raid-match.ts';
-import type { RaidStage } from '../../../platform/browser/rendering/raid-stage.ts';
+import type { RaidStage } from '../../../platform/browser/rendering/raid/raid-stage.ts';
 import {
   missedAimTarget,
   type AimPoint,

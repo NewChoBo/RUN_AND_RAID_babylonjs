@@ -3,7 +3,7 @@ import { t } from '#content/locales/locale.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import type { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
-import type { SurvivalStage } from '../../platform/browser/rendering/survival-view.ts';
+import type { SurvivalStage } from '../../platform/browser/rendering/survivors/survival-view.ts';
 import type { AimFeedback, AimInput } from '../combat/aim/aim-pad.ts';
 
 /**

@@ -1,5 +1,5 @@
 import { raidRunnerHeight, type RaidMatch } from '#game/raid/raid-match.ts';
-import type { RaidStage } from '../../../platform/browser/rendering/raid-stage.ts';
+import type { RaidStage } from '../../../platform/browser/rendering/raid/raid-stage.ts';
 
 interface RaidDiagnosticsView {
   started: boolean;

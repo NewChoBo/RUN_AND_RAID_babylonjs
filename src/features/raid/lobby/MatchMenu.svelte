@@ -1,7 +1,7 @@
 <script lang="ts">
   import { flushSync } from 'svelte';
   import { t } from '#content/locales/locale.ts';
-  import type { RaidEntry } from '../../../platform/photon/raid-room.ts';
+  import type { RaidEntry } from '../../../platform/photon/raid/raid-room.ts';
   import UiButton from '../../../ui/UiButton.svelte';
 
   interface Actions {

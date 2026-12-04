@@ -2,7 +2,7 @@ import { startDelayMs } from '#content/raid/session/match-format.ts';
 import { RaidAuthority } from '#game/raid/session/raid-authority.ts';
 import type { RaidRound } from '#game/raid/session/raid-round.ts';
 import { millisecondsToTicks, ticksToMilliseconds } from '#game/session/tick-time.ts';
-import type { RaidRoom } from '../../../platform/photon/raid-room.ts';
+import type { RaidRoom } from '../../../platform/photon/raid/raid-room.ts';
 
 const peerFrameTimeoutMs = 20_000;
 

@@ -14,7 +14,7 @@ import {
   loadRaidReplay,
   RAID_HISTORY_LIMIT,
   type RaidRecordSummary,
-} from '../../../platform/browser/storage/raid-history.ts';
+} from '../../../platform/browser/storage/raid/raid-history.ts';
 import { button, element, uiButton } from '../../../ui/elements.ts';
 import { setButtonIcon, uiIcon } from '../../../ui/icons.ts';
 import { addPickFace } from '../characters/presentation/raid-pick-face.ts';

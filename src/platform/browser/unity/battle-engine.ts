@@ -10,6 +10,7 @@ export const unityBattleEngine = {
       const { unityWebAvailable } = await import('./unity-web.ts');
       return unityWebAvailable();
     },
-    createView: async (...args) => (await import('./survival-view.ts')).createSurvivalView(...args),
+    createView: async (...args) =>
+      (await import('./survivors/survival-view.ts')).createSurvivalView(...args),
   },
 } satisfies BattleEngine;

@@ -3,10 +3,13 @@ import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import type { RaidHero } from '#game/raid/raid-match.ts';
 import type { RaidCommandName } from '#game/raid/session/raid-command.ts';
 import { RAID_RESUME_WINDOW_MS, type RaidResumeTicket } from '#game/raid/session/raid-resume.ts';
-import { createRaidAudio } from '../../../platform/browser/audio/raid-audio.ts';
+import { createRaidAudio } from '../../../platform/browser/audio/raid/raid-audio.ts';
 import { devicePreferences as device } from '../../../platform/browser/device/preferences.ts';
-import { clearRaidResume, saveRaidResume } from '../../../platform/browser/storage/raid-resume.ts';
-import type { RoomError } from '../../../platform/photon/raid-room.ts';
+import {
+  clearRaidResume,
+  saveRaidResume,
+} from '../../../platform/browser/storage/raid/raid-resume.ts';
+import type { RoomError } from '../../../platform/photon/raid/raid-room.ts';
 import { playableViewport } from '../../launch/viewport-limit.ts';
 import { createRaidBattleChat } from '../chat/raid-battle-chat.ts';
 import { closeLoadingScreen, showArenaLoading } from '../loading/loading-screen.ts';

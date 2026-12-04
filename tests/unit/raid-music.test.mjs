@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { setMusicVolume } from '../../src/platform/browser/device/battle-settings.ts';
-import { createRaidMusic } from '../../src/platform/browser/audio/raid-music.ts';
+import { createRaidMusic } from '../../src/platform/browser/audio/raid/raid-music.ts';
 
 test('a single gesture-unlocked stream follows draft, battle, visibility and pause', (t) => {
   const page = Object.assign(new EventTarget(), { hidden: false });

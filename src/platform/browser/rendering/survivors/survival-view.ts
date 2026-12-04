@@ -9,7 +9,7 @@ import type {
 
 import type { ProjectedPoint, ScreenPoint } from '@run-and-raid/engine-core/viewport.ts';
 import type { RenderRuntime } from '@run-and-raid/engine-core/render-runtime.ts';
-import type { StageViewOptions } from './stage-options.ts';
+import type { StageViewOptions } from '../stage-options.ts';
 
 /** The running practice session every survival renderer reads. */
 export type SurvivalViewSource = SurvivalSceneSource;

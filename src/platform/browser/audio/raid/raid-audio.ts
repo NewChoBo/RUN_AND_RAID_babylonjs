@@ -1,9 +1,9 @@
 import { RAID_COUNTERS } from '#game/raid/arena/raid-boss.ts';
 import { RAID_HZ } from '#game/raid/raid-rules.ts';
 import type { RaidView } from '#game/raid/raid-view.ts';
-import { isRaidScreenHash } from '../navigation/game-navigation.ts';
-import { createCombatAudio } from './combat-audio.ts';
-import { bindAudioUnlock, createCombatEffectPlayer } from './effect-player.ts';
+import { isRaidScreenHash } from '../../navigation/game-navigation.ts';
+import { createCombatAudio } from '../combat-audio.ts';
+import { bindAudioUnlock, createCombatEffectPlayer } from '../effect-player.ts';
 import { createRaidMusic } from './raid-music.ts';
 
 export function createRaidAudio() {

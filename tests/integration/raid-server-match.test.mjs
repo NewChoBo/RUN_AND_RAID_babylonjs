@@ -3,7 +3,7 @@ import test from 'node:test';
 import { startDelayMs } from '../../src/content/raid/session/match-format.ts';
 import { ROUND_TICKS } from '../../src/game/raid/raid-rules.ts';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
-import { createRaidServerMatch } from '../../src/platform/server/raid-server-match.ts';
+import { createRaidServerMatch } from '../../src/platform/server/raid/raid-server-match.ts';
 
 test('a headless server binds input to the session actor and two peers follow its confirmed ticks', async () => {
   const roster = [

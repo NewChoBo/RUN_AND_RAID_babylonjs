@@ -4,7 +4,7 @@ import Photon from 'photon-realtime';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { RaidAuthority } from '../../src/game/raid/session/raid-authority.ts';
 import { raidMovementInput } from '../../src/game/raid/movement/raid-movement-input.ts';
-import { RaidRoom } from '../../src/platform/photon/raid-room.ts';
+import { RaidRoom } from '../../src/platform/photon/raid/raid-room.ts';
 import { createRaidOnlineClock } from '../../src/features/raid/battle/raid-online-clock.ts';
 
 const seats = ['hammer', 'longshot', 'flare', 'alice'].map((hero, i) => ({ actor: i + 1, hero }));

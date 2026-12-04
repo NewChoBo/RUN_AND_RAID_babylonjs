@@ -14,10 +14,10 @@ import {
   survivalModels,
   survivalStageSpec,
 } from '#presentation/survivors/survival-scene.ts';
-import { heroModelSource } from '../assets/hero-model-source.ts';
-import type { BattleRenderer } from '../device/battle-settings.ts';
-import { survivalEngine } from './battle-renderer.ts';
-import { createStageOptions, type StageViewOptions } from './stage-options.ts';
+import { heroModelSource } from '../../assets/hero-model-source.ts';
+import type { BattleRenderer } from '../../device/battle-settings.ts';
+import { survivalEngine } from '../battle-renderer.ts';
+import { createStageOptions, type StageViewOptions } from '../stage-options.ts';
 import type { SurvivalStage, SurvivalView, SurvivalViewSource } from './survival-view.ts';
 
 /** Build the shared frame for a renderer and answer aim questions from the same frame. */

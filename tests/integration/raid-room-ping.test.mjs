@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import Photon from 'photon-realtime';
-import { RaidRoom } from '../../src/platform/photon/raid-room.ts';
+import { RaidRoom } from '../../src/platform/photon/raid/raid-room.ts';
 
 function roomPeer(t, entry = 'host') {
   const Client = Photon.LoadBalancing.LoadBalancingClient;

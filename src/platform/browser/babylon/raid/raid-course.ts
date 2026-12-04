@@ -25,15 +25,15 @@ import { HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
 import { createCombatProtection, barrierDiameter } from '../effects/barrier.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createSwordAfterimage } from '../effects/sword-afterimage.ts';
-import { createRunnerBearings } from '../raid/actors/raid-runner-bearings.ts';
-import { createRaidCauseway } from '../raid/arena/raid-causeway.ts';
-import { createRaidCounterVisual } from '../raid/arena/raid-counter-visual.ts';
-import { createRaidHorizon } from '../raid/arena/raid-horizon.ts';
-import { setRaidSurfaceQuality } from '../raid/arena/raid-surface-light.ts';
-import { createRaidTeamPings } from '../raid/arena/raid-team-pings.ts';
-import { createRaidWagonVisual, raidWagonMarkerHeight } from '../raid/arena/raid-wagon-visual.ts';
-import { createRaidTrainingDummy } from '../raid/training/raid-training-dummy.ts';
-import { createRaidTrainingGallery } from '../raid/training/raid-training-gallery.ts';
+import { createRunnerBearings } from './actors/raid-runner-bearings.ts';
+import { createRaidCauseway } from './arena/raid-causeway.ts';
+import { createRaidCounterVisual } from './arena/raid-counter-visual.ts';
+import { createRaidHorizon } from './arena/raid-horizon.ts';
+import { setRaidSurfaceQuality } from './arena/raid-surface-light.ts';
+import { createRaidTeamPings } from './arena/raid-team-pings.ts';
+import { createRaidWagonVisual, raidWagonMarkerHeight } from './arena/raid-wagon-visual.ts';
+import { createRaidTrainingDummy } from './training/raid-training-dummy.ts';
+import { createRaidTrainingGallery } from './training/raid-training-gallery.ts';
 
 /**
  * What Babylon draws of the raid course itself, from the scene the frame was built from. The

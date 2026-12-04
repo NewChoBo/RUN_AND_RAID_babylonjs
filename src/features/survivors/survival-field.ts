@@ -11,7 +11,7 @@ import type { Skill } from '#game/combat/combat-state.ts';
 import { AimPad, missedAimTarget } from '../combat/aim/aim-pad.ts';
 import { devicePreferences } from '../../platform/browser/device/preferences.ts';
 import { kitSkillName } from '../combat/skill-names.ts';
-import { createSurvivalRenderHost } from '../../platform/browser/rendering/survival-render-host.ts';
+import { createSurvivalRenderHost } from '../../platform/browser/rendering/survivors/survival-render-host.ts';
 import type { BattleRenderer } from '../../platform/browser/device/battle-settings.ts';
 import { createCombatNumbers } from '../../ui/combat-numbers.ts';
 import { element, uiButton } from '../../ui/elements.ts';
@@ -19,7 +19,7 @@ import { createMovementStick } from '../../ui/touch-pad.ts';
 import {
   createSurvivalAudio,
   type SurvivalCombatAudio,
-} from '../../platform/browser/audio/survival-audio.ts';
+} from '../../platform/browser/audio/survivors/survival-audio.ts';
 import { setButtonIcon } from '../../ui/icons.ts';
 import { playableViewport } from '../launch/viewport-limit.ts';
 import { closeSessionSettings, openSettings } from '../settings/settings.ts';

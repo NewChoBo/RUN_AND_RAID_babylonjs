@@ -35,7 +35,7 @@ import {
 } from '#game/raid/heroes/hero-id.ts';
 import { adaptedSkills } from '#content/raid/draft/draft-profiles.ts';
 import { battleOutfit, outfitName } from '#content/characters/catalogs/battle-outfits.ts';
-import type { RaidEntry, RoomError } from '../../../platform/photon/raid-room.ts';
+import type { RaidEntry, RoomError } from '../../../platform/photon/raid/raid-room.ts';
 import type { RaidChatChannel } from '#game/raid/session/raid-chat.ts';
 
 export function createRaidLobby(

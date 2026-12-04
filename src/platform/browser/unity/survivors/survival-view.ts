@@ -6,13 +6,13 @@ import {
   encodeSurvivalFrame,
   survivalEngineStage,
 } from '#presentation/survivors/survival-transport.ts';
-import { graphicsStrengthScale } from '../device/battle-settings.ts';
-import { battlePixelRatio } from '../rendering/battle-pixel-ratio.ts';
+import { graphicsStrengthScale } from '../../device/battle-settings.ts';
+import { battlePixelRatio } from '../../rendering/battle-pixel-ratio.ts';
 import { bindRenderRuntime } from '@run-and-raid/engine-core/runtime/render-loop.ts';
-import type { SurvivalView, SurvivalViewSource } from '../rendering/survival-view.ts';
-import type { StageViewOptions } from '../rendering/stage-options.ts';
-import { unityDesktop } from '../rendering/native-shell.ts';
-import { supportsUnitySurvival, type UnityStageEvents } from './stage-transport.ts';
+import type { SurvivalView, SurvivalViewSource } from '../../rendering/survivors/survival-view.ts';
+import type { StageViewOptions } from '../../rendering/stage-options.ts';
+import { unityDesktop } from '../../rendering/native-shell.ts';
+import { supportsUnitySurvival, type UnityStageEvents } from '../stage-transport.ts';
 
 /** Model bounds as Unity measures them, before the stage's scale. */
 interface Box {
@@ -67,9 +67,9 @@ export async function createSurvivalView(
   };
   const bounds = canvas.getBoundingClientRect();
   const stageTransport = unityDesktop
-    ? (await import('./unity-desktop.ts')).startUnityDesktop(canvas, events, signal)
+    ? (await import('../unity-desktop.ts')).startUnityDesktop(canvas, events, signal)
     : await (
-        await import('./unity-web.ts')
+        await import('../unity-web.ts')
       ).startUnityWeb(
         canvas,
         events,

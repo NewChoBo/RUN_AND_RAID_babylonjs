@@ -1,5 +1,5 @@
 import type { RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
-import { loadRaidReplay } from '../../../platform/browser/storage/raid-history.ts';
+import { loadRaidReplay } from '../../../platform/browser/storage/raid/raid-history.ts';
 import { closeLoadingScreen } from '../loading/loading-screen.ts';
 import { matchLoadingRoster } from '../loading/match-loading-roster.ts';
 import { showReplayError } from '../replay/raid-replay-controls.ts';

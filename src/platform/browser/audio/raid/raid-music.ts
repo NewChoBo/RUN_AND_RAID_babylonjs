@@ -1,4 +1,4 @@
-import { observeMusicVolume } from '../device/battle-settings.ts';
+import { observeMusicVolume } from '../../device/battle-settings.ts';
 
 const tracks = {
   draft: './assets/raid/audio/music/wasteland-showdown.mp3',

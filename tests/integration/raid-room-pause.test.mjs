@@ -3,7 +3,7 @@ import test from 'node:test';
 import Photon from 'photon-realtime';
 import { RaidRound } from '../../src/game/raid/session/raid-round.ts';
 import { raidMovementInput } from '../../src/game/raid/movement/raid-movement-input.ts';
-import { RaidRoom } from '../../src/platform/photon/raid-room.ts';
+import { RaidRoom } from '../../src/platform/photon/raid/raid-room.ts';
 
 const seats = ['hof', 'hammer', 'flare', 'alice'].map((hero, index) => ({
   actor: index + 1,

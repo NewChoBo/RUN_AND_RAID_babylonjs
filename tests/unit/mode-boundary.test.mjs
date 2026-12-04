@@ -1,114 +1,129 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 /**
- * Code every mode uses must not read one mode, and a mode must not read another. Each number is
- * how many modules a folder still imports across that line; it may only go down.
- * docs/architecture/SHARED.md
+ * Code every mode uses must not read one mode, and a mode must not read another. A file belongs
+ * to a mode when a folder on its path has the mode's name. Every other file is shared and belongs
+ * to its area, such as `game/combat` or `platform/browser/rendering`. Each number is how many
+ * mode modules an area still imports; it may only go down, and an area without a number has none.
+ * docs/architecture/STRUCTURE.md
  */
 const modes = ['raid', 'survivors'];
-const layers = ['game', 'content', 'presentation', 'features'];
 
-/** Folders every mode uses, and the mode modules each still imports. */
+/** Mode modules a shared area still imports. */
 const shared = {
+  // The routes open each mode's screens themselves. A mode registry takes these away.
+  app: { raid: 8, survivors: 1 },
+  'content/locales': { raid: 2 },
   'game/combat': { raid: 2 },
-  'game/heroes': {},
-  'game/pawn': {},
-  'game/session': {},
-  'content/characters': {},
-  'content/combat': {},
-  'presentation/actors': {},
-  'presentation/combat': {},
-  'presentation/rendering': {},
-  'features/combat': {},
+  'features/lobby': { raid: 1 },
   'features/settings': { raid: 1 },
-  ui: {},
-  shared: {},
+  'features/shop': { raid: 5 },
+  // Each names its modes to register their custom draws, stages or views.
+  'platform/browser/babylon': { raid: 1, survivors: 1 },
+  'platform/browser/rendering': { raid: 1, survivors: 1 },
+  'platform/browser/unity': { survivors: 1 },
   'platform/browser/device': { raid: 1 },
+  'platform/photon': { raid: 1 },
 };
 
 /** Mode modules each mode still imports from another mode. */
 const crossMode = {
-  raid: {},
   survivors: { raid: 3 },
+};
+
+/** Folders of a game layer that every mode uses, or that belong to the application. */
+const sharedFolders = {
+  game: ['combat', 'heroes', 'pawn', 'session'],
+  content: ['characters', 'combat', 'locales'],
+  presentation: ['actors', 'combat', 'rendering'],
+  features: ['combat', 'launch', 'lobby', 'settings', 'shop'],
 };
 
 const source = new URL('../../src/', import.meta.url);
 const aliases = { '#game/': 'game/', '#content/': 'content/', '#presentation/': 'presentation/' };
 const importSpecifier = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g;
-const modePath = new RegExp(`^(?:${layers.join('|')})/(${modes.join('|')})/`);
 
-/** The mode modules the files under `folder` import, by mode. */
-function modeImports(folder) {
-  const found = Object.fromEntries(modes.map((mode) => [mode, new Set()]));
-  const root = new URL(folder + '/', source);
-  if (!existsSync(root)) return found;
-  for (const file of readdirSync(root, { recursive: true })) {
-    if (!/\.(?:ts|svelte)$/.test(file)) continue;
-    const url = new URL(file.replaceAll('\\', '/'), root);
-    for (const [, specifier] of readFileSync(url, 'utf8').matchAll(importSpecifier)) {
-      const alias = Object.keys(aliases).find((prefix) => specifier.startsWith(prefix));
-      const path = alias
-        ? aliases[alias] + specifier.slice(alias.length)
-        : specifier.startsWith('.')
-          ? new URL(specifier, url).pathname.slice(source.pathname.length)
-          : '';
-      const mode = path.match(modePath)?.[1];
-      if (mode) found[mode].add(`${folder}/${file.replaceAll('\\', '/')} -> ${path}`);
-    }
-  }
-  return found;
+const modeOf = (path) =>
+  path
+    .split('/')
+    .slice(0, -1)
+    .find((folder) => modes.includes(folder));
+function areaOf(path) {
+  const folders = path.split('/').slice(0, -1);
+  const depth = folders[0] === 'platform' ? (folders[1] === 'browser' ? 3 : 2) : 2;
+  return ['app', 'ui', 'shared'].includes(folders[0])
+    ? folders[0]
+    : folders.slice(0, depth).join('/');
 }
 
-function compare(name, found, budget, advice) {
+/** Imports that cross the line, as `owner -> mode -> modules`. An owner is an area or a mode. */
+const crossings = new Map();
+for (const file of readdirSync(source, { recursive: true })) {
+  const path = file.replaceAll('\\', '/');
+  if (!/\.(?:ts|svelte)$/.test(path)) continue;
+  const url = new URL(path, source);
+  const owner = modeOf(path) ?? areaOf(path);
+  for (const [, specifier] of readFileSync(url, 'utf8').matchAll(importSpecifier)) {
+    const alias = Object.keys(aliases).find((prefix) => specifier.startsWith(prefix));
+    const target = alias
+      ? aliases[alias] + specifier.slice(alias.length)
+      : specifier.startsWith('.')
+        ? new URL(specifier, url).pathname.slice(source.pathname.length)
+        : '';
+    const mode = modeOf(target);
+    if (!mode || mode === owner) continue;
+    if (!crossings.has(owner)) crossings.set(owner, new Map());
+    const found = crossings.get(owner);
+    if (!found.has(mode)) found.set(mode, new Set());
+    found.get(mode).add(target);
+  }
+}
+
+function compare(owner, budget, advice) {
   for (const mode of modes) {
     const allowed = budget[mode] ?? 0;
-    const imports = [...found[mode]];
+    const modules = [...(crossings.get(owner)?.get(mode) ?? [])].sort();
     assert.ok(
-      imports.length <= allowed,
-      `${name} imports ${imports.length} ${mode} modules, over its budget of ${allowed}. ${advice}\n` +
-        imports.join('\n'),
+      modules.length <= allowed,
+      `${owner} imports ${modules.length} ${mode} modules, over its budget of ${allowed}. ${advice}\n` +
+        modules.join('\n'),
     );
     assert.equal(
-      imports.length,
+      modules.length,
       allowed,
-      `${name} now imports ${imports.length} ${mode} modules. Lower its budget from ${allowed} to keep the gain.`,
+      `${owner} now imports ${modules.length} ${mode} modules. Lower its budget from ${allowed} to keep the gain.`,
     );
   }
 }
 
-for (const [folder, budget] of Object.entries(shared)) {
-  test(`${folder} imports no more mode modules than its budget`, () => {
+test('shared code imports no more mode modules than its budgets', (t) => {
+  const areas = new Set([...Object.keys(shared), ...crossings.keys()]);
+  for (const area of [...areas].sort()) {
+    if (modes.includes(area)) continue;
+    const found = crossings.get(area);
+    if (found)
+      t.diagnostic(`${area}: ${[...found].map(([mode, set]) => `${mode} ${set.size}`).join(', ')}`);
     compare(
-      folder,
-      modeImports(folder),
-      budget,
+      area,
+      shared[area] ?? {},
       'Move what every mode needs out of the mode folder, or have the mode pass it in.',
     );
-  });
-}
+  }
+});
 
-for (const mode of modes) {
-  test(`the ${mode} mode imports no more of another mode than its budget`, () => {
-    const found = Object.fromEntries(modes.map((other) => [other, new Set()]));
-    for (const layer of layers)
-      for (const [other, imports] of Object.entries(modeImports(`${layer}/${mode}`)))
-        if (other !== mode) for (const line of imports) found[other].add(line);
-    compare(mode, found, crossMode[mode], 'Move what both modes need into a shared folder.');
-  });
-}
+test('a mode imports no more of another mode than its budget', () => {
+  for (const mode of modes)
+    compare(mode, crossMode[mode] ?? {}, 'Move what both modes need into a shared folder.');
+});
 
 test('every folder of a game layer is listed as shared or as a mode', () => {
-  const unlisted = { features: ['launch', 'lobby', 'shop'], content: ['locales'] };
-  for (const layer of layers)
-    for (const entry of readdirSync(new URL(layer + '/', source), { withFileTypes: true })) {
-      if (!entry.isDirectory()) continue;
-      assert.ok(
-        modes.includes(entry.name) ||
-          `${layer}/${entry.name}` in shared ||
-          unlisted[layer]?.includes(entry.name),
-        `src/${layer}/${entry.name} is new. List it in ${import.meta.url.split('/').pop()} as shared or as a mode.`,
-      );
-    }
+  for (const [layer, folders] of Object.entries(sharedFolders))
+    for (const entry of readdirSync(new URL(layer + '/', source), { withFileTypes: true }))
+      if (entry.isDirectory())
+        assert.ok(
+          modes.includes(entry.name) || folders.includes(entry.name),
+          `src/${layer}/${entry.name} is new. List it in ${import.meta.url.split('/').pop()} as shared or as a mode.`,
+        );
 });

@@ -5,7 +5,7 @@ import { installLobbyChat } from '../features/lobby/chat/lobby-chat.ts';
 import type { prepareRaid } from '../features/raid/battle/run-and-raid.ts';
 import type { RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
 import type { RaidResumeTicket } from '#game/raid/session/raid-resume.ts';
-import { readRaidResume } from '../platform/browser/storage/raid-resume.ts';
+import { readRaidResume } from '../platform/browser/storage/raid/raid-resume.ts';
 import { showRaidResumePrompt } from '../features/raid/lobby/raid-resume-prompt.ts';
 import {
   replaceGameUrl,
