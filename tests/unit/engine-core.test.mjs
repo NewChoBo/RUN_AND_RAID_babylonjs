@@ -1,0 +1,206 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { ENGINE_CONTRACT_VERSION } from '#engine-interface/contract/driver.ts';
+import { barPainter } from '#engine-interface/runtime/bar-painter.ts';
+import { clipTable } from '#engine-interface/runtime/clips.ts';
+import { openStage } from '#engine-interface/runtime/stage-session.ts';
+import { visibleProjectedPoint } from '#engine-interface/runtime/viewport.ts';
+import {
+  conformanceFrame,
+  conformanceMarkers,
+  conformanceStage,
+} from '#engine-interface/testing/conformance.ts';
+import {
+  createRecordingDriver,
+  serializableFrame,
+} from '#engine-interface/testing/recording-driver.ts';
+
+const options = {
+  quality: 'high',
+  strength: 'weak',
+  pixelRatio: 1,
+  fpsLimit: null,
+  reducedMotion: false,
+  capture: false,
+  debug: '',
+};
+const rect = { left: 10, top: 20, width: 1280, height: 720 };
+const model = { id: 'hero', url: './hero.glb', asset: 'hero', scale: 1 };
+const report = {
+  models: {
+    hero: {
+      clips: [
+        { name: 'idle', seconds: 2 },
+        { name: 'run', seconds: 0.8 },
+      ],
+      box: { foot: 0, head: 2, halfWidth: 0.5, halfDepth: 0.3 },
+    },
+  },
+};
+
+test('the contract stays below 1.0 until the raid has moved onto it', () => {
+  assert.match(ENGINE_CONTRACT_VERSION, /^0\.\d+$/);
+});
+
+test('a stage session loads the stage, presents frames and answers from the last camera', async () => {
+  const { driver, recording } = createRecordingDriver(report);
+  const controller = new AbortController();
+  const spec = conformanceStage(model);
+  const session = await openStage(driver, null, spec, options, controller.signal, () => rect);
+  assert.deepEqual(recording.specs, [spec]);
+  assert.equal(session.report, report);
+  assert.equal(session.frame, undefined);
+  assert.deepEqual(session.nodeCandidates(), []);
+  assert.throws(() => session.viewport.project({ x: 0, y: 0, z: 0 }), /has not presented/);
+
+  const frame = conformanceFrame(model);
+  session.present(frame);
+  assert.equal(recording.frames[0], frame);
+  assert.equal(session.frame, frame);
+
+  // Every marker of the conformance grid is on screen, ordered left to right and far to near.
+  const markers = conformanceMarkers().map((marker) =>
+    visibleProjectedPoint(session.viewport.project(marker)),
+  );
+  assert.ok(markers.every(Boolean), 'a conformance marker is off screen');
+  for (let row = 0; row < 3; row++)
+    for (let column = 1; column < 5; column++)
+      assert.ok(markers[row * 5 + column].x > markers[row * 5 + column - 1].x);
+  for (let row = 1; row < 3; row++) assert.ok(markers[row * 5].y < markers[(row - 1) * 5].y);
+
+  // A node is picked through the box its model reported.
+  const [node] = frame.nodes;
+  const centre = session.viewport.projectToScreen({ ...node.position, y: 1 });
+  assert.equal(session.nodeCandidates().length, 1);
+  assert.equal(
+    session.pick(centre, 4, session.nodeCandidates(), () => true),
+    node.id,
+  );
+  assert.equal(
+    session.pick(
+      { clientX: rect.left + 2, clientY: rect.top + 2 },
+      4,
+      session.nodeCandidates(),
+      () => true,
+    ),
+    undefined,
+  );
+
+  let drawn = 0;
+  const loop = () => drawn++;
+  session.startRendering(loop);
+  recording.tick();
+  session.stopRendering(loop);
+  recording.tick();
+  assert.equal(drawn, 1);
+
+  session.setOptions({ quality: 'low' });
+  assert.equal(recording.options.at(-1).quality, 'low');
+  assert.equal(recording.options.at(-1).strength, 'weak');
+  controller.abort();
+  assert.equal(recording.disposed, true);
+});
+
+test('a stage that fails to load releases its driver', async () => {
+  const { driver, recording } = createRecordingDriver(report);
+  const failing = {
+    ...driver,
+    async open(...args) {
+      const stage = await driver.open(...args);
+      return { ...stage, load: () => Promise.reject(new Error('missing model')) };
+    },
+  };
+  await assert.rejects(
+    openStage(failing, null, conformanceStage(), options, new AbortController().signal, () => rect),
+    /missing model/,
+  );
+  assert.equal(recording.disposed, true);
+});
+
+test('recorded frames compare without live objects and at a stable precision', () => {
+  const frame = conformanceFrame();
+  const custom = frame.draws.find((draw) => draw.kind === 'custom');
+  const withLocal = {
+    ...frame,
+    draws: [...frame.draws, { ...custom, local: { view: () => {} } }],
+  };
+  const plain = serializableFrame(withLocal);
+  assert.equal(plain.draws.at(-1).local, undefined);
+  assert.equal(plain.draws.at(-1).fallback[0].kind, 'ring');
+  assert.equal(
+    serializableFrame({ ...frame, camera: { eye: { x: 1 / 3 }, look: {} } }).camera.eye.x,
+    0.33333,
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(plain)), plain);
+  // One draw of every kind the contract has.
+  assert.deepEqual([...new Set(frame.draws.map((draw) => draw.kind))].sort(), [
+    'bar',
+    'blob',
+    'custom',
+    'disc',
+    'polyline',
+    'ring',
+    'sector',
+    'shape',
+  ]);
+});
+
+test('clip tables answer for missing clips', () => {
+  const clips = clipTable(report.models.hero.clips);
+  assert.equal(clips.has('run'), true);
+  assert.equal(clips.duration('run'), 0.8);
+  assert.equal(clips.has('jump'), false);
+  assert.equal(clips.duration('jump'), 0);
+  assert.equal(clipTable().has('idle'), false);
+});
+
+test('the bar painter repaints only when the bar changes', () => {
+  const calls = [];
+  const context = {
+    fillStyle: '',
+    clearRect: (...args) => calls.push(['clear', ...args]),
+    fillRect(...args) {
+      calls.push([this.fillStyle, ...args]);
+    },
+  };
+  const paint = barPainter(context, 104, 12);
+  const bar = { hp: 50, barrier: 25, max: 100, ally: true, segment: 25 };
+  assert.equal(paint(bar), true);
+  assert.deepEqual(calls, [
+    ['clear', 0, 0, 104, 12],
+    ['#191c22', 0, 0, 104, 12],
+    ['#363e46', 2, 2, 100, 8],
+    ['#8fd34d', 2, 2, 50, 8],
+    ['#77ecf3', 52, 2, 25, 8],
+    ['rgba(18,23,27,0.78)', 27, 2, 2, 8],
+    ['rgba(18,23,27,0.78)', 52, 2, 2, 8],
+    ['rgba(18,23,27,0.78)', 77, 2, 2, 8],
+  ]);
+  assert.equal(paint({ ...bar }), false);
+  calls.length = 0;
+  assert.equal(
+    paint({
+      ...bar,
+      ally: false,
+      segment: undefined,
+      accents: { top: '#fff', bottom: ['#111', '#222'] },
+    }),
+    true,
+  );
+  assert.deepEqual(calls.slice(3), [
+    ['#ed644d', 2, 2, 50, 8],
+    ['#77ecf3', 52, 2, 25, 8],
+    ['#111', 0, 10, 104, 2],
+    ['#222', 0, 8, 104, 2],
+    ['#fff', 0, 0, 104, 2],
+  ]);
+  assert.equal(
+    paint({
+      ...bar,
+      ally: false,
+      segment: undefined,
+      accents: { top: '#fff', bottom: ['#111', '#222'] },
+    }),
+    false,
+  );
+});

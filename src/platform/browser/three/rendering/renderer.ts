@@ -1,7 +1,7 @@
 import { WebGLRenderer, type PerspectiveCamera, type Scene } from 'three';
 import type { GraphicsLevel } from '../../device/battle-settings.ts';
 import { battlePixelRatio } from '../../rendering/battle-pixel-ratio.ts';
-import { bindRenderRuntime } from '../../rendering/render-runtime.ts';
+import { bindRenderRuntime } from '#engine-interface/runtime/render-loop.ts';
 
 interface RenderOptions {
   /** Read on every resize check: the settings menu can change it while rendering. */

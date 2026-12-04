@@ -1,4 +1,4 @@
-import { createTargetPicker } from '#presentation/combat/target-pick.ts';
+import { createTargetPicker } from '#engine-interface/runtime/pick.ts';
 import {
   Matrix,
   Vector3,

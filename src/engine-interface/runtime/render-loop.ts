@@ -1,4 +1,4 @@
-import type { RenderRuntime } from '#engine-interface/render-runtime.ts';
+import type { RenderRuntime } from '../render-runtime.ts';
 
 export function bindRenderRuntime(
   start: (frame: () => void) => void,

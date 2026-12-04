@@ -10,9 +10,9 @@ import {
   perspectiveViewport,
   visibleProjectedPoint,
   type ViewRect,
-} from '../camera/perspective-viewport.ts';
+} from '#engine-interface/runtime/viewport.ts';
 import { groundPointAt, pickGroundAim } from '../combat/ground-aim.ts';
-import { pickActorBox, type PickCandidate } from '../combat/target-pick.ts';
+import { pickActorBox, type PickCandidate } from '#engine-interface/runtime/pick.ts';
 import { survivalCameraLens } from './survival-camera.ts';
 import type { SurvivalFrame, SurvivalModels } from './survival-frame.ts';
 

@@ -1,6 +1,7 @@
-import type { Vec3 } from '#engine-interface/vec3.ts';
-import type { ProjectedPoint, ScreenPoint } from '#engine-interface/viewport.ts';
-import { projectActorBox, type ActorBox, type ViewRect } from '../camera/perspective-viewport.ts';
+import type { ActorBox } from '../contract/report.ts';
+import type { Vec3 } from '../vec3.ts';
+import type { ProjectedPoint, ScreenPoint } from '../viewport.ts';
+import { projectActorBox, type ViewRect } from './viewport.ts';
 
 interface ScreenBounds {
   left: number;

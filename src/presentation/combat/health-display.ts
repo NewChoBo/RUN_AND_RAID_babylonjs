@@ -1,3 +1,4 @@
+import type { BarLook } from '#engine-interface/runtime/bar-painter.ts';
 import {
   respawnProtected,
   type CombatantView,
@@ -26,6 +27,29 @@ export function healthMeter(runner: CombatantView, tick: number) {
   };
 }
 export type CombatVitals = ReturnType<typeof healthMeter>;
+
+const accentColors = { invulnerable: '#fff1b9', reducedDamage: '#f9cb73', guarding: '#d3aeff' };
+
+/** How a health bar shows these vitals: fill, division marks and coloured edges. */
+export function healthBarLook(vitals: CombatVitals, ally: boolean): BarLook {
+  const bottom = [
+    ...(vitals.reducedDamage ? [accentColors.reducedDamage] : []),
+    ...(vitals.guarding ? [accentColors.guarding] : []),
+  ];
+  return {
+    hp: vitals.hp,
+    barrier: vitals.barrier,
+    max: vitals.max,
+    ally,
+    segment: HP_PER_SEGMENT,
+    ...((vitals.invulnerable || bottom.length > 0) && {
+      accents: {
+        ...(vitals.invulnerable && { top: accentColors.invulnerable }),
+        ...(bottom.length > 0 && { bottom }),
+      },
+    }),
+  };
+}
 
 export function combatNumberAge(change: HealthChange, tick: number, tickRate: number) {
   return (tick - (change.displayTick ?? change.tick)) / tickRate;

@@ -1,0 +1,148 @@
+import type { CameraPose } from '../camera.ts';
+import type { LightPattern } from '../fx.ts';
+import type { Vec3 } from '../vec3.ts';
+import type { JsonValue } from './json.ts';
+
+/**
+ * One clip sampled onto a model. Layers apply in order: each blends over the pose so far with its
+ * `weight`, on the bones of its `mask` or on every bone.
+ */
+export interface PoseLayer {
+  readonly clip: string;
+  readonly seconds: number;
+  readonly loop: boolean;
+  readonly weight: number;
+  /** A bone mask declared by the model's `ModelSpec`. Absent means the whole body. */
+  readonly mask?: string;
+}
+
+/** One model instance for this frame. Distances are metres and angles are radians. */
+export interface NodeFrame {
+  readonly id: number;
+  /** The `ModelSpec.id` this node shows. */
+  readonly model: string;
+  readonly visible: boolean;
+  readonly position: Vec3;
+  readonly yaw: number;
+  readonly pitch?: number;
+  readonly roll?: number;
+  readonly pose?: readonly PoseLayer[];
+  /** sRGB hex multiplied into the model's surface colours. */
+  readonly tint?: string;
+  readonly opacity?: number;
+}
+
+export interface Ink {
+  /** sRGB hex. Drivers convert to their working colour space. */
+  readonly color: string;
+  readonly opacity: number;
+  readonly pattern?: LightPattern;
+  readonly roughness?: number;
+  readonly blend?: 'normal' | 'add';
+}
+
+export type Shape = 'box' | 'sphere' | 'cylinder' | 'cone' | 'dome';
+
+/** Coloured edges of a bar, such as a protection or a damage reduction. sRGB hex. */
+export interface BarAccents {
+  readonly top?: string;
+  /** Stacked upward from the bottom edge. */
+  readonly bottom?: readonly string[];
+}
+
+/** A flat ring on the ground. Without `thickness` it is the thinnest line the driver draws. */
+export interface RingDraw {
+  readonly kind: 'ring';
+  readonly center: Vec3;
+  readonly radius: number;
+  readonly thickness?: number;
+  readonly ink: Ink;
+}
+
+export interface DiscDraw {
+  readonly kind: 'disc';
+  readonly center: Vec3;
+  readonly radius: number;
+  readonly ink: Ink;
+}
+
+/** A filled ground wedge from `center`, `halfAngle` to each side of `yaw`. */
+export interface SectorDraw {
+  readonly kind: 'sector';
+  readonly center: Vec3;
+  readonly yaw: number;
+  readonly halfAngle: number;
+  readonly radius: number;
+  readonly ink: Ink;
+}
+
+/** A line through world points. A `width` of zero is the thinnest line the driver draws. */
+export interface PolylineDraw {
+  readonly kind: 'polyline';
+  readonly points: readonly Vec3[];
+  readonly closed: boolean;
+  readonly width: number;
+  readonly ink: Ink;
+}
+
+/** A solid primitive. `size` is its full extent along each axis before `yaw`. */
+export interface ShapeDraw {
+  readonly kind: 'shape';
+  readonly shape: Shape;
+  readonly center: Vec3;
+  readonly size: Vec3;
+  readonly yaw: number;
+  readonly ink: Ink;
+}
+
+/** A health meter that faces the camera, centred on `anchor`. */
+export interface BarDraw {
+  readonly kind: 'bar';
+  readonly anchor: Vec3;
+  readonly width: number;
+  readonly thickness: number;
+  readonly hp: number;
+  readonly barrier: number;
+  readonly max: number;
+  readonly ally: boolean;
+  /** Health per division mark. No marks when absent. */
+  readonly segment?: number;
+  readonly accents?: BarAccents;
+}
+
+/** A soft ground mark under an actor. Drivers with an active shadow map skip it. */
+export interface BlobDraw {
+  readonly kind: 'blob';
+  readonly center: Vec3;
+  readonly radius: number;
+  readonly ink: Ink;
+}
+
+/**
+ * Something only some drivers can draw. A driver without an implementation for `key` draws
+ * `fallback` instead.
+ */
+export interface CustomDraw {
+  readonly kind: 'custom';
+  readonly key: string;
+  readonly params: JsonValue;
+  readonly fallback: readonly Draw[];
+  /**
+   * Live objects for an implementation in the same process. It never crosses a bridge: codecs
+   * drop it, so a custom draw that needs it is drawn by same-process drivers only.
+   */
+  readonly local?: unknown;
+}
+
+export type Draw =
+  RingDraw | DiscDraw | SectorDraw | PolylineDraw | ShapeDraw | BarDraw | BlobDraw | CustomDraw;
+
+/**
+ * Everything a driver draws for one rendered frame. A frame is a full snapshot: a driver never
+ * needs an earlier frame to draw this one.
+ */
+export interface Frame {
+  readonly camera: CameraPose;
+  readonly nodes: readonly NodeFrame[];
+  readonly draws: readonly Draw[];
+}

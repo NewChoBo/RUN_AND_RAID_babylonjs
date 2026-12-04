@@ -20,7 +20,7 @@ import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
 import { slime } from '#game/survivors/slime.ts';
 import type { MotionClips, MotionPlayback } from '../actors/combat-motion.ts';
 import { LayeredPoseResolver, type LayeredPose } from '../actors/layered-pose.ts';
-import type { ActorBox } from '../camera/perspective-viewport.ts';
+import type { ActorBox } from '#engine-interface/contract/report.ts';
 import { healthMeter, type CombatVitals } from '../combat/health-display.ts';
 import { survivalSlimeFrame, survivalTargetHit } from './survival-actor-frame.ts';
 import { survivalCameraPose } from './survival-camera.ts';

@@ -8,12 +8,9 @@ import {
 } from '#content/survivors/field-assets.ts';
 import { RAID_CAMERA, raidCameraPose, raidCameraRig } from '#game/raid/movement/raid-sight.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
-import {
-  perspectiveViewport,
-  visibleProjectedPoint,
-} from '#presentation/camera/perspective-viewport.ts';
+import { perspectiveViewport, visibleProjectedPoint } from '#engine-interface/runtime/viewport.ts';
 import { groundPointAt, pickGroundAim } from '#presentation/combat/ground-aim.ts';
-import { pickActorBox } from '#presentation/combat/target-pick.ts';
+import { pickActorBox } from '#engine-interface/runtime/pick.ts';
 import { createSurvivalAim } from '#presentation/survivors/survival-aim.ts';
 import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 import { createSurvivalFrames } from '#presentation/survivors/survival-frame.ts';

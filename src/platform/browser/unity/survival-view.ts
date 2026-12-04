@@ -8,7 +8,7 @@ import {
 } from '#presentation/survivors/survival-transport.ts';
 import { graphicsStrengthScale } from '../device/battle-settings.ts';
 import { battlePixelRatio } from '../rendering/battle-pixel-ratio.ts';
-import { bindRenderRuntime } from '../rendering/render-runtime.ts';
+import { bindRenderRuntime } from '#engine-interface/runtime/render-loop.ts';
 import type {
   SurvivalView,
   SurvivalViewOptions,

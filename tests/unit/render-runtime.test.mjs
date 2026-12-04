@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bindRenderRuntime } from '../../src/platform/browser/rendering/render-runtime.ts';
+import { bindRenderRuntime } from '#engine-interface/runtime/render-loop.ts';
 
 test('the shared runtime owns one callback and releases it once', () => {
   const events = [];

@@ -1,5 +1,5 @@
 import { Engine } from '@babylonjs/core/Engines/engine.js';
-import { bindRenderRuntime } from '../../rendering/render-runtime.ts';
+import { bindRenderRuntime } from '#engine-interface/runtime/render-loop.ts';
 
 export async function createRenderRuntime(
   canvas: HTMLCanvasElement,

@@ -1,6 +1,7 @@
-import type { CameraPose, PerspectiveLens } from '#engine-interface/camera.ts';
-import type { Vec3 } from '#engine-interface/vec3.ts';
-import type { ProjectedPoint, ProjectedViewport, ScreenPoint } from '#engine-interface/viewport.ts';
+import type { CameraPose, PerspectiveLens } from '../camera.ts';
+import type { ActorBox } from '../contract/report.ts';
+import type { Vec3 } from '../vec3.ts';
+import type { ProjectedPoint, ProjectedViewport, ScreenPoint } from '../viewport.ts';
 
 /** The rendered rectangle in the host's input space. */
 export interface ViewRect {
@@ -85,14 +86,6 @@ export function perspectiveViewport(
       return { clientX: left + x * width, clientY: top + y * height };
     },
   };
-}
-
-/** An upright box around an actor's origin, in metres. `foot` and `head` are heights. */
-export interface ActorBox {
-  readonly foot: number;
-  readonly head: number;
-  readonly halfWidth: number;
-  readonly halfDepth: number;
 }
 
 /** Screen-space box of an upright actor, for the shared target picker. */
