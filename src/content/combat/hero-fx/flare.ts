@@ -133,13 +133,22 @@ export const flareFx = {
           opacity: 0.95,
           ticks: 5,
           width: [1.5, 3.6],
-          height: 0.9,
+          height: 1.1,
         },
         opacity: 0.82,
         reducedMotionOpacity: 0.68,
+        // Original +0.14 s: the first rings turn around Flare's chest, not on the ground. They
+        // come down to the ground as they spread.
         rings: [
-          { radiusScale: 1, thickness: 0.026, height: 0.08, rise: 0, opacity: 0.78 },
-          { radiusScale: 0.88, height: 0.11, rise: 0, opacity: 0.36 },
+          {
+            radiusScale: 1,
+            thickness: 0.026,
+            height: 0.08,
+            rise: 0,
+            startHeight: 1.1,
+            opacity: 0.78,
+          },
+          { radiusScale: 0.88, height: 0.11, rise: 0, startHeight: 0.8, opacity: 0.36 },
         ],
         dome: {
           color: '#ffd26d',
@@ -149,7 +158,7 @@ export const flareFx = {
           lifeTicks: 18,
           radiusScale: 0.94,
           heightScale: 0.94,
-          opacity: 0.5,
+          opacity: 0.4,
         },
         particles: {
           count: 6,

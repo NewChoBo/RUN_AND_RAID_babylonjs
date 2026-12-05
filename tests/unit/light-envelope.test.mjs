@@ -137,3 +137,25 @@ test('scattered things are uneven but repeatable', async () => {
   assert.ok(gaps.every((gap) => gap > 0.15 * even && gap < 1.85 * even));
   assert.ok(Math.max(...gaps) > 1.4 * even && Math.min(...gaps) < 0.6 * even);
 });
+
+test('a ring that leaves the chest comes down to the ground as its pulse spreads', async () => {
+  const { RaidMatch } = await import('../../src/game/raid/raid-match.ts');
+  const { groundPulseLight, visibleActionEffect } =
+    await import('#presentation/combat/action-effects.ts');
+  const { flareFx } = await import('#content/combat/hero-fx/flare.ts');
+  const style = flareFx.skills.w.groundPulse;
+  const match = new RaidMatch(['flare', 'abyss', 'longshot', 'jade']);
+  for (let i = 0; i < 30; i++) match.step();
+  assert.ok(match.cast(0, 1));
+  const cast = match.tick;
+  match.step();
+  const cue = match.actions.find((action) => action.slot === 0 && action.skill === 1);
+  const heightAt = (ticks, reduced = false) =>
+    groundPulseLight(visibleActionEffect(match, cue, cast + ticks), reduced, 30).rings[0].height;
+  const [rim] = style.rings;
+  assert.ok(Math.abs(heightAt(0) - (rim.height + rim.startHeight)) < 1e-9);
+  assert.ok(heightAt(2) < heightAt(0) && heightAt(2) > rim.height);
+  assert.ok(Math.abs(heightAt(style.expandTicks) - rim.height) < 1e-9);
+  // Without motion the ring is drawn where it ends up.
+  assert.equal(heightAt(0, true), rim.height);
+});

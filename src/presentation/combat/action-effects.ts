@@ -286,7 +286,11 @@ function sampleGroundPulse(
         radius: radius * spread * ring.radiusScale,
         thickness: ring.thickness,
         color: ring.color,
-        height: ring.height + (reducedMotion ? 0 : ring.rise * (1 - own)),
+        height:
+          ring.height +
+          (reducedMotion
+            ? 0
+            : ring.rise * (1 - own) + (ring.startHeight ?? 0) * (1 - easeOut(growth))),
         opacity: own * ring.opacity,
       };
     }),

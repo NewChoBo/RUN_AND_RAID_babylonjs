@@ -28,6 +28,11 @@ export interface GroundPulseStyle extends LightStyle {
     readonly thickness?: number;
     readonly height: number;
     readonly rise: number;
+    /**
+     * How far above `height` the ring begins. It settles onto `height` as the pulse spreads, the
+     * way a burst leaves its caster's chest and comes down to the ground.
+     */
+    readonly startHeight?: number;
     readonly opacity: number;
     /** Defaults to the ground pulse's impact color. */
     readonly color?: string;
