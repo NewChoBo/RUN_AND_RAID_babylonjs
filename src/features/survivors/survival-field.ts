@@ -204,6 +204,7 @@ function mountField(
     practice.run &&
     createSurvivalRunHud(screen, practice.hero, practice.run, practice.tickRate, {
       upgrade: (skill) => controls.upgrade(skill),
+      choose: (index) => controls.choose(index),
       retry: restart,
       changeHero,
       exit,

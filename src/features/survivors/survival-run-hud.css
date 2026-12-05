@@ -82,12 +82,13 @@
   visibility: hidden;
 }
 .survival-run-facts {
-  margin: 0 0 12px;
+  margin: 10px 12px 12px;
   padding-left: 1.2em;
   display: grid;
   gap: 4px;
 }
 .survival-run-choices {
+  padding: 0 12px 12px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -107,5 +108,61 @@
   }
   .survival-run-upgrades {
     top: calc(var(--hud-top) + 46px);
+  }
+}
+.survival-run-augments {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--hud-top) + 126px);
+  transform: translateX(-50%);
+  max-width: min(640px, 70vw);
+  margin: 0;
+  padding: 3px 10px;
+  font-size: 0.8rem;
+  text-align: center;
+  pointer-events: none;
+}
+.survival-run-boss:not([hidden]) ~ .survival-run-augments {
+  top: calc(var(--hud-top) + 160px);
+}
+.survival-augment-picker {
+  width: min(720px, calc(100vw - 32px));
+}
+.survival-augment-cards {
+  padding: 10px 12px 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.survival-augment-card {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 4px;
+  min-height: 120px;
+  padding: 10px 12px;
+  text-align: start;
+  white-space: normal;
+}
+.survival-augment-card strong {
+  font-size: 1.05rem;
+}
+.survival-augment-card small {
+  opacity: 0.8;
+}
+.survival-augment-card kbd {
+  justify-self: end;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+.survival-augment-keys {
+  margin: 0;
+  padding: 8px 12px 10px;
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+@media (max-height: 420px) {
+  .survival-augment-card {
+    min-height: 0;
   }
 }

@@ -34,11 +34,17 @@ import {
   type PracticeSnapshot,
 } from './practice-session.ts';
 
-const terrain = {
+/** The open field. `speedOf` scales how fast a body moves, such as the player's stride augment. */
+const fieldTerrain = (speedOf: (body: SurvivalPosition) => number) => ({
   bound: boundSurvivalPoint,
   move: (point: SurvivalPosition, yaw: number, magnitude: number, tickRate: number) =>
-    moveSurvivor(point, { x: Math.sin(yaw), z: Math.cos(yaw) }, magnitude, tickRate),
-};
+    moveSurvivor(
+      point,
+      { x: Math.sin(yaw), z: Math.cos(yaw) },
+      magnitude * speedOf(point),
+      tickRate,
+    ),
+});
 const targets = [
   { x: 0, z: 2.25 },
   { x: 0, z: 6 },
@@ -121,8 +127,11 @@ export class HeroPractice implements PracticeSession {
     if (!running) roster.runners[0]!.rage = 100;
     if (encounter === 'practice')
       for (const runner of roster.runners.slice(1)) runner.trainingDummy = true;
-    const skillGeometry = terrainSkillGeometry(terrain, tickRate);
     let run: SurvivalRun | undefined;
+    const terrain = fieldTerrain((body) =>
+      run && 'slot' in body && body.slot === 0 ? 1 + run.moveSpeedPercent / 100 : 1,
+    );
+    const skillGeometry = terrainSkillGeometry(terrain, tickRate);
     this.match = new (running ? SurvivalMatch : CombatMatch)({
       roster,
       ground: terrainGround(terrain),
@@ -297,6 +306,10 @@ export class HeroPractice implements PracticeSession {
   }
 
   step(input: PracticeInput) {
+    const run = this.run;
+    if (run && input.choose !== undefined) run.choose(input.choose);
+    // The run waits, untouched, while the player picks an augment.
+    if (run?.choices) return;
     const { x, z } = input.move;
     const magnitude = Math.min(1, Math.hypot(x, z));
     this.match.applyMovement(0, {
@@ -332,7 +345,7 @@ export class HeroPractice implements PracticeSession {
         z: input.target.z - this.runner.z,
       });
     const yaw = input.shoot && aim ? Math.atan2(aim.x, aim.z) : undefined;
-    if (this.run && input.upgrade) this.run.upgrade(survivalSkills.indexOf(input.upgrade) as Skill);
+    if (run && input.upgrade) run.upgrade(survivalSkills.indexOf(input.upgrade) as Skill);
     if (this.encounter === 'slime') steerSlime(this.match, 1, 0, SURVIVAL_MOVE_SPEED);
     this.run?.beforeStep();
     this.match.step(input.auto || input.shoot ? 0 : -1, yaw);

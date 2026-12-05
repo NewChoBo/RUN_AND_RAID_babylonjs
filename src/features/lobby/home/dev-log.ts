@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-05T22:00+09:00',
+    tag: 'arena',
+    title: '생존전 증강',
+    body: '생존전에서 레벨이 오를 때마다 증강 카드 세 장 중 하나를 고릅니다. 고르는 동안 판은 멈춥니다. 같은 증강을 다시 고르면 단계가 오릅니다.\n평타 속도, 흡혈, 관통, 이동 속도 같은 능력치 증강과 함께, 평타가 근처 적에게 번개로 튀는 연쇄 번개, 쓰러진 몬스터가 터지는 터지는 최후, 주변을 주기적으로 치는 수호 오라, 바닥 번개를 막는 피뢰침 같은 특수 증강이 있습니다.',
+  },
+  {
     updatedAt: '2026-12-05T21:00+09:00',
     tag: 'arena',
     title: '생존전: 라운드, 보스, 레벨과 스킬 강화',

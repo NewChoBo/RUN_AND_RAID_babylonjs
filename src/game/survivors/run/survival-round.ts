@@ -1,5 +1,6 @@
 import type { MonsterKindId } from '../../monsters/monster-kinds.ts';
 import type { WaveRule } from '../../waves/wave-director.ts';
+import type { Augment } from './augment.ts';
 
 /**
  * Lightning that the arena throws at the ground around the player: rings warn where it will
@@ -46,4 +47,7 @@ export interface SurvivalStage {
   readonly breakSeconds: number;
   /** Scales the experience each level needs. */
   readonly experienceScale: number;
+  /** What a level-up offers, and how many at once. */
+  readonly augments: readonly Augment[];
+  readonly choiceCount: number;
 }

@@ -151,7 +151,9 @@ export function createSurvivalFieldHud(
                 seconds: Math.ceil(hud.respawnTicks / practice.tickRate),
               })
             : t('survivors', 'health', { current: hud.hp, max: hud.maxHp });
-      const status = `${health} · ${t('survivors', 'kills', { value: hud.kills })}`;
+      // A run counts every fall, including those its lightning and augments cause.
+      const kills = practice.run?.kills ?? hud.kills;
+      const status = `${health} · ${t('survivors', 'kills', { value: kills })}`;
       if (score.textContent !== status) score.textContent = status;
     },
   };

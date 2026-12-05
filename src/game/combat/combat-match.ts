@@ -14,7 +14,7 @@ import {
   skillRecoveryTicks,
 } from '#content/combat/attack-timing.ts';
 import { actionLocked, advanceSilenceAndSlows, advanceStunAndStagger } from './crowd-control.ts';
-import { pruneStatEffects } from './stat-effects.ts';
+import { pruneStatEffects, statEffectTotals } from './stat-effects.ts';
 import { advanceAir, startJump } from './air-movement.ts';
 import { PAWN_JUMP_BEHAVIOR } from '../pawn/movement/air-movement.ts';
 import {
@@ -951,6 +951,9 @@ export class CombatMatch {
     if (target === undefined || !point) return;
     const attack = this.#heroes[r.slot]!.events.onBasicAttack?.(this.#contexts[r.slot]!);
     r.basic = attack?.cooldown ?? stats.cooldown;
+    // A haste on the attacker's numbers shortens the interval and quickens the swing with it.
+    const haste = statEffectTotals(r, this.tick).attackSpeedPercent;
+    if (haste > 0) r.basic = Math.max(1, Math.round(r.basic / (1 + haste / 100)));
     const basicSpeed =
       authoredTicksAtRate(heroDefinition(r.hero).stats.cooldown, this.tickRate) / r.basic;
     const delivery = npc ? undefined : definition.basicDelivery;

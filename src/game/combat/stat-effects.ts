@@ -22,6 +22,8 @@ export interface CombatStatChanges {
   readonly damageDealtPercent?: number;
   /** Damage this combatant takes after defense, in percent: +20 is vulnerable, −20 guarded. */
   readonly damageTakenPercent?: number;
+  /** Basic attacks come this much faster, in percent: +25 shortens the interval by a fifth. */
+  readonly attackSpeedPercent?: number;
 }
 export type CombatStatKey = keyof CombatStatChanges;
 export const combatStatKeys = [
@@ -33,6 +35,7 @@ export const combatStatKeys = [
   'magicPenetration',
   'damageDealtPercent',
   'damageTakenPercent',
+  'attackSpeedPercent',
 ] as const satisfies readonly CombatStatKey[];
 
 /**

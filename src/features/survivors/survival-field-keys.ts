@@ -46,6 +46,8 @@ export function bindSurvivalFieldKeys(signal: AbortSignal, actions: FieldKeyActi
   window.addEventListener(
     'keydown',
     (event) => {
+      // A dialog over the field, such as the augment picker, has already taken the key.
+      if (event.defaultPrevented) return;
       if (!actions.enabled() || event.ctrlKey || event.altKey || event.metaKey) return;
       if (actions.aim.skill !== null) {
         const delta = arrowDelta.get(event.code);

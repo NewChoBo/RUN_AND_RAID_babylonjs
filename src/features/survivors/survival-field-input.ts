@@ -34,6 +34,7 @@ export function createSurvivalFieldInput() {
   let jump: PracticeInput['jump'] = false;
   let order: SkillOrder | undefined;
   let upgrade: SurvivalSkill | undefined;
+  let choose: number | undefined;
   const pressed = (first: string, second: string) => Number(keys.has(first) || keys.has(second));
 
   return {
@@ -69,6 +70,10 @@ export function createSurvivalFieldInput() {
     upgrade(skill: SurvivalSkill) {
       upgrade = skill;
     },
+    /** Take an offered augment on the next tick. */
+    choose(index: number) {
+      choose = index;
+    },
     /** Forget the held keys and the orders no tick has taken. */
     clear() {
       keys.clear();
@@ -91,9 +96,11 @@ export function createSurvivalFieldInput() {
         skillTarget: order?.index,
         repeat: order?.repeat,
         ...(upgrade && { upgrade }),
+        ...(choose !== undefined && { choose }),
       };
       order = undefined;
       upgrade = undefined;
+      choose = undefined;
       jump = false;
       return command;
     },

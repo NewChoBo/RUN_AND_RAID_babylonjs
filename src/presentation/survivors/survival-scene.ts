@@ -224,6 +224,49 @@ function survivalRunDraws(run: SurvivalRunView, clock: number, state: SurvivalFr
       },
     );
   }
+  for (const flourish of run.flourishes) {
+    const age = Math.max(0, clock - flourish.tick) / 15;
+    const fade = Math.max(0, 1 - age);
+    if (fade <= 0) continue;
+    if (flourish.kind === 'chain') {
+      // A bolt that jumps from one monster to the next, kinked at its middle.
+      const { from, to } = flourish;
+      const mid = {
+        x: (from.x + to.x) / 2 + (to.z - from.z) * 0.18,
+        z: (from.z + to.z) / 2 - (to.x - from.x) * 0.18,
+      };
+      for (const [a, b] of [
+        [from, mid],
+        [mid, to],
+      ] as const)
+        draws.push({
+          kind: 'beam',
+          from: { x: a.x, y: 0.9, z: a.z },
+          to: { x: b.x, y: 0.9, z: b.z },
+          width: 0.09,
+          ink: { color: '#c9f2ff', opacity: fade, blend: 'add' },
+        });
+      continue;
+    }
+    // A burst or a pulse: a ring that runs out to its reach and fades.
+    const blast = flourish.kind === 'blast';
+    draws.push({
+      kind: 'ring',
+      center: { x: flourish.x, y: 0.06, z: flourish.z },
+      radius: flourish.radius * (0.35 + 0.65 * Math.min(1, age * 2)),
+      thickness: 0.06,
+      ink: { color: blast ? '#ffb15c' : '#ffe9a6', opacity: 0.9 * fade },
+    });
+    if (blast)
+      draws.push({
+        kind: 'sprite',
+        center: { x: flourish.x, y: 0.6, z: flourish.z },
+        width: flourish.radius * 1.6,
+        height: flourish.radius * 1.6,
+        rotation: 0,
+        ink: { color: '#ff9a4a', opacity: 0.7 * fade, pattern: 'burst', blend: 'add' },
+      });
+  }
   for (const strike of run.strikes) {
     const { x, z, radius, warnedTick, strikeTick } = strike;
     if (clock < strikeTick) {

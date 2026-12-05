@@ -9,6 +9,9 @@ import { waveSpawns } from '../../waves/wave-director.ts';
 import { boundSurvivalPoint, SURVIVAL_MOVE_SPEED } from '../field-movement.ts';
 import type { SurvivalMatch } from './survival-match.ts';
 import type { SurvivalRound, SurvivalStage } from './survival-round.ts';
+import type { Augment, AugmentEffect } from './augment.ts';
+import { drawChoices } from '../../progression/choices.ts';
+import type { CombatModifiers } from '../../combat/combat-loadout.ts';
 
 /** Where a run is between rounds. */
 export type SurvivalPhase = 'intro' | 'fight' | 'break';
@@ -22,6 +25,24 @@ export interface SurvivalGem {
   /** Once in reach it flies to the player and never stops. */
   drawn: boolean;
 }
+
+/** What an augment did this moment, for screens to show. */
+export type SurvivalFlourish =
+  | {
+      readonly id: number;
+      readonly kind: 'chain';
+      readonly tick: number;
+      readonly from: CombatPoint;
+      readonly to: CombatPoint;
+    }
+  | {
+      readonly id: number;
+      readonly kind: 'blast' | 'aura';
+      readonly tick: number;
+      readonly x: number;
+      readonly z: number;
+      readonly radius: number;
+    };
 
 export interface SurvivalStrike {
   readonly id: number;
@@ -53,6 +74,12 @@ export interface SurvivalRunView {
   readonly outcome: SurvivalOutcome | null;
   readonly gems: readonly Readonly<SurvivalGem>[];
   readonly strikes: readonly SurvivalStrike[];
+  /** The augments offered for the player to pick from, while the run waits. Null otherwise. */
+  readonly choices: readonly Augment[] | null;
+  /** Levels the player has taken in each augment. */
+  readonly augmentLevels: Readonly<Record<string, number>>;
+  /** What augments did in the last moments: chains, bursts, pulses. */
+  readonly flourishes: readonly SurvivalFlourish[];
   /** The kind of the monster in `slot`, while it is on the field or falling. */
   enemyKind(slot: number): MonsterKindId | undefined;
   /** The kind `slot` is reserved for, on the field or not. */
@@ -73,6 +100,16 @@ const strayDistance = 30;
 const rageForKill = 3;
 /** How long a strike's flash stays after it lands, in seconds. */
 const strikeAfterglow = 0.45;
+/** How long an augment's flourish stays on screen, in seconds. */
+const flourishSeconds = 0.5;
+/** The run's own numbers before any augment. */
+const emptyTotals = {
+  moveSpeedPercent: 0,
+  pickupPercent: 0,
+  experiencePercent: 0,
+  rageOnKill: 0,
+  regenPercentPerSecond: 0,
+};
 
 interface Reserve {
   readonly slot: number;
@@ -109,6 +146,12 @@ export class SurvivalRun implements SurvivalRunView {
   #kills = 0;
   #outcome: SurvivalOutcome | null = null;
   #start: number;
+  #choices: Augment[] | null = null;
+  #picksOwed = 0;
+  #augmentLevels: Record<string, number> = {};
+  #flourishes: SurvivalFlourish[] = [];
+  #runTotals = { ...emptyTotals };
+  #baseModifiers: CombatModifiers;
 
   constructor(
     match: SurvivalMatch,
@@ -124,6 +167,7 @@ export class SurvivalRun implements SurvivalRunView {
     this.#reserve = reserve.map((entry) => ({ ...entry, out: false, fell: null }));
     for (const { slot } of this.#reserve) match.dismiss(slot);
     this.#start = this.#phaseStart = match.tick;
+    this.#baseModifiers = match.runners[player]!.modifiers;
   }
 
   /** Where the match should bring a summoned monster in. */
@@ -180,6 +224,85 @@ export class SurvivalRun implements SurvivalRunView {
   get strikes(): readonly SurvivalStrike[] {
     return this.#strikes;
   }
+  get choices(): readonly Augment[] | null {
+    return this.#choices;
+  }
+  get augmentLevels(): Readonly<Record<string, number>> {
+    return this.#augmentLevels;
+  }
+  get flourishes(): readonly SurvivalFlourish[] {
+    return this.#flourishes;
+  }
+  /** How much faster the player moves, from augments, in percent. */
+  get moveSpeedPercent() {
+    return this.#runTotals.moveSpeedPercent;
+  }
+
+  /** Take the augment at `index` among those offered. The run carries on once none are owed. */
+  choose(index: number) {
+    const augment = this.#choices?.[index];
+    if (!augment) return false;
+    this.#augmentLevels[augment.id] = (this.#augmentLevels[augment.id] ?? 0) + 1;
+    this.#applyAugments();
+    this.#picksOwed--;
+    this.#choices = null;
+    if (this.#picksOwed > 0) this.#offer();
+    return true;
+  }
+
+  #offer() {
+    const ids = drawChoices(
+      this.#stage.augments,
+      this.#augmentLevels,
+      this.#stage.choiceCount,
+      this.#random,
+    );
+    // Everything is at its highest level: nothing to offer.
+    if (!ids.length) {
+      this.#picksOwed = 0;
+      return;
+    }
+    this.#choices = ids.map((id) => this.#stage.augments.find((augment) => augment.id === id)!);
+  }
+
+  /** Each augment's effect at its level: the hero's numbers now, and the run's own totals. */
+  #applyAugments() {
+    const match = this.#match;
+    const runner = match.runners[this.#player]!;
+    const modifiers: Record<string, number> = { ...this.#baseModifiers };
+    const totals = { ...emptyTotals };
+    for (const augment of this.#stage.augments) {
+      const level = this.#augmentLevels[augment.id] ?? 0;
+      if (!level) continue;
+      const effect = augment.effect;
+      if (effect.kind === 'stats') {
+        const stats = Object.fromEntries(
+          Object.entries(effect.stats).map(([key, value]) => [key, (value ?? 0) * level]),
+        );
+        applyStatEffects(
+          runner,
+          [{ key: 'augment:' + augment.id, stats, ticks: 1e9, maxStacks: 1 }],
+          match.tick,
+          this.#player,
+          match.tickRate,
+        );
+      } else if (effect.kind === 'modifiers')
+        for (const [key, value] of Object.entries(effect.modifiers))
+          modifiers[key] = (modifiers[key] ?? 0) + (value ?? 0) * level;
+      else if (effect.kind === 'run') totals[effect.field] += effect.amount * level;
+    }
+    match.setModifiers(this.#player, modifiers as CombatModifiers);
+    this.#runTotals = totals;
+  }
+
+  /** The effect of the special augment of `kind` the player has, and its level. */
+  #special<Kind extends AugmentEffect['kind']>(kind: Kind) {
+    for (const augment of this.#stage.augments) {
+      const level = this.#augmentLevels[augment.id] ?? 0;
+      if (level && augment.effect.kind === kind)
+        return { effect: augment.effect as Extract<AugmentEffect, { kind: Kind }>, level };
+    }
+  }
   enemyKind(slot: number) {
     const entry = this.#reserve.find((reserve) => reserve.slot === slot);
     return entry?.out ? entry.kind : undefined;
@@ -232,6 +355,8 @@ export class SurvivalRun implements SurvivalRunView {
       this.#throwLightning();
     }
     this.#strikeLightning();
+    this.#pulseAura();
+    this.#regenerate();
     this.#steer();
   }
 
@@ -253,6 +378,9 @@ export class SurvivalRun implements SurvivalRunView {
       }
     }
     this.#collect(player);
+    this.#chain();
+    const fade = this.#ticks(flourishSeconds);
+    this.#flourishes = this.#flourishes.filter((flourish) => match.tick - flourish.tick < fade);
     if (this.#phase === 'fight' && this.#current.kind === 'boss' && this.#bossSlot !== undefined) {
       const boss = this.#reserve.find((entry) => entry.slot === this.#bossSlot);
       if (boss && boss.fell !== null) this.#advancePhase();
@@ -369,8 +497,9 @@ export class SurvivalRun implements SurvivalRunView {
     for (const strike of this.#strikes) {
       if (strike.strikeTick !== tick || !lightning) continue;
       // Everything in the ring is struck: the player, and monsters lured into it.
+      const warded = !!this.#special('lightningWard');
       for (const runner of match.runners) {
-        if (runner.respawn) continue;
+        if (runner.respawn || (warded && runner.slot === this.#player)) continue;
         if (Math.hypot(runner.x - strike.x, runner.z - strike.z) <= strike.radius)
           match.strikeFromArena(runner.slot, lightning.damage, lightning.stunSeconds);
       }
@@ -417,7 +546,14 @@ export class SurvivalRun implements SurvivalRunView {
   #fall(entry: Reserve, runner: { x: number; z: number }) {
     const kind = monsterKinds[entry.kind];
     this.#kills++;
-    this.#match.addRage(this.#player, rageForKill);
+    this.#match.addRage(this.#player, rageForKill + this.#runTotals.rageOnKill);
+    const blast = this.#special('deathBlast');
+    if (blast) {
+      const { radius, powerScale } = blast.effect;
+      const power = this.#match.runners[this.#player]!.stats.power;
+      this.#hurtAround(runner, radius, power * powerScale * blast.level, entry.slot);
+      this.#flourish({ kind: 'blast', x: runner.x, z: runner.z, radius });
+    }
     if (this.#gems.length >= pickup.max) {
       // Too many on the ground: the oldest one grows instead of a new one appearing.
       const [oldest] = this.#gems;
@@ -445,7 +581,7 @@ export class SurvivalRun implements SurvivalRunView {
         gained += gem.value;
         return false;
       }
-      if (distance <= pickup.reach) gem.drawn = true;
+      if (distance <= pickup.reach * (1 + this.#runTotals.pickupPercent / 100)) gem.drawn = true;
       if (gem.drawn) {
         const move = Math.min(distance, step);
         gem.x += (dx / distance) * move;
@@ -454,9 +590,15 @@ export class SurvivalRun implements SurvivalRunView {
       return true;
     });
     if (!gained) return;
-    const levels = gainExperience(this.#progress, gained, this.#stage.experienceScale);
+    const levels = gainExperience(
+      this.#progress,
+      gained * (1 + this.#runTotals.experiencePercent / 100),
+      this.#stage.experienceScale,
+    );
     if (!levels) return;
     this.#skillPoints += levels;
+    this.#picksOwed += levels;
+    if (!this.#choices) this.#offer();
     const level = this.#progress.level;
     const match = this.#match;
     const runner = match.runners[this.#player]!;
@@ -481,5 +623,77 @@ export class SurvivalRun implements SurvivalRunView {
       match.tickRate,
     );
     match.restore(this.#player, runner.stats.hp * growth.healShare * levels);
+  }
+
+  #flourish(flourish: Omit<SurvivalFlourish, 'id' | 'tick'> & Partial<SurvivalFlourish>) {
+    this.#flourishes.push({
+      ...flourish,
+      id: this.#nextId++,
+      tick: this.#match.tick,
+    } as SurvivalFlourish);
+  }
+
+  /** The monsters on the field within `radius` of `point`, nearest first. */
+  #monstersNear(point: CombatPoint, radius: number, except?: number) {
+    const match = this.#match;
+    return this.#reserve
+      .filter((entry) => entry.out && entry.fell === null && entry.slot !== except)
+      .map((entry) => match.runners[entry.slot]!)
+      .filter((runner) => !runner.respawn)
+      .map((runner) => ({ runner, away: Math.hypot(runner.x - point.x, runner.z - point.z) }))
+      .filter(({ away }) => away <= radius)
+      .sort((a, b) => a.away - b.away || a.runner.slot - b.runner.slot)
+      .map(({ runner }) => runner);
+  }
+
+  #hurtAround(point: CombatPoint, radius: number, amount: number, except?: number) {
+    for (const monster of this.#monstersNear(point, radius, except))
+      this.#match.strikeFromArena(monster.slot, Math.round(amount));
+  }
+
+  /** Basic hits that landed on monsters this tick jump on as lightning. */
+  #chain() {
+    const chain = this.#special('chain');
+    if (!chain) return;
+    const match = this.#match;
+    const { targets, share, reach } = chain.effect;
+    for (const hit of match.healthChanges) {
+      if (hit.tick !== match.tick || hit.from !== this.#player || hit.skill !== 'basic') continue;
+      if (typeof hit.target !== 'number' || hit.amount >= 0) continue;
+      const struck = match.runners[hit.target];
+      if (!struck || !this.enemyKind(hit.target)) continue;
+      const next = this.#monstersNear(struck, reach, hit.target).slice(0, targets * chain.level);
+      for (const monster of next) {
+        match.strikeFromArena(monster.slot, Math.max(1, Math.round(-hit.amount * share)));
+        this.#flourish({
+          kind: 'chain',
+          from: { x: struck.x, z: struck.z },
+          to: { x: monster.x, z: monster.z },
+        });
+      }
+    }
+  }
+
+  /** The aura's pulse around the player. */
+  #pulseAura() {
+    const aura = this.#special('aura');
+    if (!aura || this.#phase === 'intro') return;
+    const { radius, everySeconds, powerScale } = aura.effect;
+    const match = this.#match;
+    if ((match.tick - this.#start) % this.#ticks(everySeconds) !== 0) return;
+    const player = match.runners[this.#player]!;
+    if (player.respawn) return;
+    const reach = radius + 0.4 * (aura.level - 1);
+    this.#hurtAround(player, reach, player.stats.power * powerScale * aura.level);
+    this.#flourish({ kind: 'aura', x: player.x, z: player.z, radius: reach });
+  }
+
+  /** Mending gives back a share of the player's health every second. */
+  #regenerate() {
+    const share = this.#runTotals.regenPercentPerSecond;
+    const match = this.#match;
+    if (!share || (match.tick - this.#start) % match.tickRate !== 0) return;
+    const player = match.runners[this.#player]!;
+    match.restore(this.#player, (player.stats.hp * share) / 100);
   }
 }

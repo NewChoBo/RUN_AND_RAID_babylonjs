@@ -105,8 +105,10 @@ test('fallen monsters drop gems; gathering them levels up and gives skill points
     const dx = gem.x - practice.runner.x;
     const dz = gem.z - practice.runner.z;
     const d = Math.hypot(dx, dz) || 1;
-    practice.step({ ...idle, move: { x: dx / d, z: dz / d } });
+    // A level-up waits for an augment to be taken.
+    practice.step({ ...idle, move: { x: dx / d, z: dz / d }, ...(state.choices && { choose: 0 }) });
   }
+  if (state.choices) practice.step({ ...idle, choose: 0 });
   assert.ok(state.level >= 2, `level ${state.level}`);
   assert.equal(state.skillPoints, state.level - 1);
   const points = state.skillPoints;

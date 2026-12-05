@@ -8,11 +8,15 @@ import { dialogHeader } from '../../ui/dialog.ts';
 import { element, uiButton } from '../../ui/elements.ts';
 import { battleIconIndex, setSkillIcon } from '../combat/skill-icon.ts';
 import { kitSkillName } from '../combat/skill-names.ts';
+import { survivalAugments } from '#content/survivors/augments.ts';
+import { augmentText } from './survival-augment-text.ts';
 import './survival-run-hud.css';
 
 interface RunHudActions {
   /** Spend a skill point on `skill` on the next tick. */
   upgrade(skill: SurvivalSkill): void;
+  /** Take the offered augment at `index` on the next tick. */
+  choose(index: number): void;
   retry(): void;
   changeHero(): void;
   exit(): void;
@@ -52,6 +56,9 @@ export function createSurvivalRunHud(
   bar.setAttribute('aria-valuemin', '0');
   const fill = element('div', bar);
   const points = element('span', growth);
+  const taken = element('p', parent);
+  taken.className = 'survival-run-augments ui-surface';
+  taken.hidden = true;
 
   const boss = element('section', parent);
   boss.className = 'survival-run-boss ui-surface';
@@ -76,6 +83,64 @@ export function createSurvivalRunHud(
     upgrades.append(control);
     return { slot, control, rank };
   });
+
+  // The pick of an augment: the run waits until one is taken, so it cannot be dismissed.
+  const picker = element('dialog', parent);
+  picker.className = 'ui-dialog survival-augment-picker';
+  dialogHeader(picker, t('survivors', 'chooseAugment'), { dismissible: false });
+  picker.addEventListener('cancel', (event) => event.preventDefault());
+  const cards = element('div', picker);
+  cards.className = 'survival-augment-cards';
+  element('p', picker, t('survivors', 'chooseKeys')).className = 'survival-augment-keys';
+  let offered = '';
+  picker.addEventListener('keydown', (event) => {
+    const index = ['Digit1', 'Digit2', 'Digit3'].indexOf(event.code);
+    if (index < 0 || event.repeat) return;
+    event.preventDefault();
+    pick(index);
+  });
+  function pick(index: number) {
+    if (!picker.open) return;
+    picker.close();
+    offered = '';
+    actions.choose(index);
+  }
+  function offer() {
+    const choices = run.choices;
+    const key = choices?.map(({ id }) => id).join() ?? '';
+    if (key === offered) return;
+    offered = key;
+    if (!choices) {
+      if (picker.open) picker.close();
+      return;
+    }
+    cards.replaceChildren();
+    for (const [index, augment] of choices.entries()) {
+      const { name, info } = augmentText(augment);
+      const level = run.augmentLevels[augment.id] ?? 0;
+      const card = uiButton('', { action: () => pick(index) });
+      card.classList.add('survival-augment-card');
+      card.dataset.tier = augment.tier;
+      element('kbd', card, String(index + 1));
+      element('strong', card, name);
+      element(
+        'small',
+        card,
+        [
+          level
+            ? t('survivors', 'augmentLevel', { level: level + 1 })
+            : t('survivors', 'augmentNew'),
+          augment.tier === 'special' ? t('survivors', 'augmentSpecial') : '',
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      );
+      element('span', card, info);
+      cards.append(card);
+    }
+    if (!picker.open) picker.showModal();
+    (cards.firstElementChild as HTMLElement | null)?.focus();
+  }
 
   const result = element('dialog', parent);
   result.className = 'ui-dialog survival-run-result';
@@ -150,6 +215,17 @@ export function createSurvivalRunHud(
         if (control.getAttribute('aria-label') !== label) control.setAttribute('aria-label', label);
         control.disabled = current >= max;
       }
+      const list = Object.entries(run.augmentLevels)
+        .map(([id, level]) => {
+          const augment = survivalAugments.find((known) => known.id === id);
+          const name = augment ? augmentText(augment).name : id;
+          return level > 1 ? `${name} ${level}` : name;
+        })
+        .join(' · ');
+      taken.hidden = !list;
+      set(taken, list ? `${t('survivors', 'augments')} · ${list}` : '');
+      if (!run.outcome) offer();
+      else if (picker.open) picker.close();
       if (run.outcome && !resultShown) showResult();
     },
   };

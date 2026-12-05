@@ -18,6 +18,8 @@ export interface PracticeInput {
   repeat?: true;
   /** Spend a skill point on this skill (a run only). */
   upgrade?: SurvivalSkill;
+  /** Take the augment at this place among those offered (a run only). */
+  choose?: number;
 }
 
 export interface PracticeSnapshot {

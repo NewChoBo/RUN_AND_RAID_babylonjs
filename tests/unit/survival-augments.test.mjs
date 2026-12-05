@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { drawChoices } from '#game/progression/choices.ts';
+import { SeededRandom } from '#game/session/random.ts';
+import { statEffectTotals } from '#game/combat/stat-effects.ts';
+import { survivalAugments } from '#content/survivors/augments.ts';
+import { survivalStageOne } from '#content/survivors/survival-stage.ts';
+import { HeroPractice } from '../../src/game/survivors/hero-practice.ts';
+import { loadHeroes } from '../../src/game/heroes/hero-catalog.ts';
+
+await loadHeroes(['hammer', 'rend']);
+const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
+
+test('choices are different, drawn by weight, and leave out what is at its highest level', () => {
+  const options = [
+    { id: 'a', weight: 1, maxLevel: 2 },
+    { id: 'b', weight: 1, maxLevel: 2 },
+    { id: 'c', weight: 98, maxLevel: 2 },
+  ];
+  const random = new SeededRandom(5);
+  const counts = { a: 0, b: 0, c: 0 };
+  for (let i = 0; i < 200; i++) {
+    const [first] = drawChoices(options, {}, 1, random);
+    counts[first]++;
+  }
+  assert.ok(counts.c > 180, JSON.stringify(counts));
+  const three = drawChoices(options, {}, 3, random);
+  assert.equal(new Set(three).size, 3);
+  assert.deepEqual(drawChoices(options, { c: 2 }, 3, random).sort(), ['a', 'b']);
+  assert.deepEqual(drawChoices(options, { a: 2, b: 2, c: 2 }, 3, random), []);
+});
+
+function game(seed = 2) {
+  const practice = new HeroPractice('hammer', 'run', seed);
+  return { practice, run: practice.run, match: practice.match };
+}
+/** Hand the run experience as if gems were gathered, so it levels up. */
+function levelUp(practice) {
+  const run = practice.run;
+  const level = run.level;
+  for (let guard = 0; run.level === level && guard < 50; guard++) {
+    practice.match.runners[0].hp = practice.match.runners[0].stats.hp;
+    // Drop a gem on the player: it is gathered on the next step.
+    run.gems.push?.({
+      id: 1e6 + guard,
+      x: practice.runner.x,
+      z: practice.runner.z,
+      value: 5,
+      drawn: true,
+    });
+    practice.step(idle);
+  }
+}
+
+test('a level-up offers three augments and the run waits, untouched, until one is taken', () => {
+  const { practice, run, match } = game();
+  levelUp(practice);
+  assert.equal(run.level, 2);
+  assert.equal(run.choices.length, survivalStageOne.choiceCount);
+  assert.equal(new Set(run.choices.map(({ id }) => id)).size, 3);
+  const tick = match.tick;
+  practice.step({ ...idle, move: { x: 1, z: 0 } });
+  practice.step(idle);
+  assert.equal(match.tick, tick, 'nothing moves while the player chooses');
+  const picked = run.choices[1].id;
+  practice.step({ ...idle, choose: 1 });
+  assert.equal(run.choices, null);
+  assert.equal(run.augmentLevels[picked], 1);
+  assert.equal(match.tick, tick + 1, 'the run carries on in the same step');
+});
+
+/** Take `id` on the next level-up by offering it as the only choice. */
+function take(practice, id, times = 1) {
+  const run = practice.run;
+  for (let i = 0; i < times; i++) {
+    levelUp(practice);
+    const index = run.choices.findIndex((choice) => choice.id === id);
+    if (index >= 0) practice.step({ ...idle, choose: index });
+    else {
+      // Not drawn this time: take it directly through the same path.
+      run.choices.splice(
+        0,
+        1,
+        survivalAugments.find((augment) => augment.id === id),
+      );
+      practice.step({ ...idle, choose: 0 });
+    }
+  }
+  return run.augmentLevels[id];
+}
+
+test('stat augments change the hero at once and stack with their levels', () => {
+  const { practice } = game();
+  assert.equal(take(practice, 'edge', 2), 2);
+  assert.equal(statEffectTotals(practice.runner, practice.tick).damageDealtPercent >= 20, true);
+  take(practice, 'haste');
+  assert.equal(statEffectTotals(practice.runner, practice.tick).attackSpeedPercent, 12);
+  take(practice, 'focus');
+  assert.equal(practice.runner.modifiers.cooldownReductionPercent, 7);
+  take(practice, 'stride');
+  assert.equal(practice.run.moveSpeedPercent, 7);
+  // Stride carries the player further on the same input.
+  const before = practice.runner.x;
+  for (let i = 0; i < 30; i++) practice.step({ ...idle, move: { x: 1, z: 0 } });
+  const strideMetres = Math.abs(practice.runner.x - before);
+  assert.ok(strideMetres > 7 * 1.05, `moved ${strideMetres}`);
+});
+
+test('the lightning rod keeps the arena lightning off the player', () => {
+  const { practice, run } = game();
+  take(practice, 'ward');
+  const hazard = survivalStageOne.rounds.findIndex((round) => round.kind === 'hazard');
+  for (let guard = 0; run.round - 1 < hazard && guard < 40000; guard++) {
+    for (const monster of practice.match.runners)
+      if (monster.slot && !monster.respawn && run.enemyKind(monster.slot))
+        practice.match.strikeFromArena(monster.slot, 999);
+    practice.match.runners[0].hp = practice.match.runners[0].stats.hp;
+    if (run.choices) practice.step({ ...idle, choose: 0 });
+    else practice.step(idle);
+  }
+  for (let i = 0; i < 300; i++) {
+    if (run.choices) practice.step({ ...idle, choose: 0 });
+    else practice.step(idle);
+  }
+  const struck = practice.match.healthChanges.some(
+    (hit) => hit.target === 0 && hit.from === null && hit.amount < 0,
+  );
+  assert.equal(struck, false);
+});
+
+test('a burst on a fall hurts the monsters next to it, and an aura pulses around the hero', () => {
+  const { practice, run, match } = game(4);
+  take(practice, 'burst');
+  take(practice, 'aura');
+  for (let guard = 0; run.phase !== 'fight' && guard < 400; guard++) practice.step(idle);
+  // Let the wave close in, then fell one monster next to others.
+  let pulsed = false;
+  for (let i = 0; i < 150; i++) {
+    practice.match.runners[0].hp = practice.match.runners[0].stats.hp;
+    if (run.choices) practice.step({ ...idle, choose: 0 });
+    else practice.step(idle);
+    pulsed ||= run.flourishes.some(({ kind }) => kind === 'aura');
+  }
+  assert.ok(pulsed, 'the aura pulsed');
+  const pack = match.runners.filter((r) => r.slot && !r.respawn && run.enemyKind(r.slot));
+  assert.ok(pack.length > 1);
+  match.strikeFromArena(pack[0].slot, 999);
+  practice.step(idle);
+  assert.ok(run.flourishes.some(({ kind }) => kind === 'blast'));
+});

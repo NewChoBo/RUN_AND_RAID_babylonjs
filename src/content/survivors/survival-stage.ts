@@ -1,4 +1,5 @@
 import type { SurvivalStage } from '#game/survivors/run/survival-round.ts';
+import { survivalAugments } from './augments.ts';
 
 const lightning = {
   radius: 2.4,
@@ -16,6 +17,8 @@ export const survivalStageOne: SurvivalStage = {
   introSeconds: 2.5,
   breakSeconds: 3,
   experienceScale: 0.6,
+  augments: survivalAugments,
+  choiceCount: 3,
   pool: { slime: 16, bee: 10, mushroom: 6, kingSlime: 1 },
   rounds: [
     {
