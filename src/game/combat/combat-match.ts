@@ -998,6 +998,7 @@ export class CombatMatch {
         this.#timeline.cancelRelease(r.slot, this.tick);
       }
       if (r.spinTicks && this.#contexts[r.slot]!.controlImmune()) r.slows.length = 0;
+      r.resistingControl = !!this.#heroes[r.slot]!.events.resistsControl?.(r);
       const next = this.#ground.positionAfter(r, 1);
       r.appliedBrake = brakeAfter(r, 1);
       r.x = next.x;

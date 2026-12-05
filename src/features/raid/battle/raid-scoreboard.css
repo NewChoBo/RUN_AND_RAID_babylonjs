@@ -278,7 +278,7 @@
   font: 800 clamp(14px, 3.8dvh, 23px)/1.22 var(--font-ui);
   text-shadow: 0 1px 2px #170e02;
 }
-.raid-hud:not([data-training]) .raid-runner-status {
+.raid-hud:not([data-training]) .combat-status {
   top: calc(var(--hud-top) + var(--score-shelf) + var(--score-status-offset));
 }
 .raid-battle-activity {

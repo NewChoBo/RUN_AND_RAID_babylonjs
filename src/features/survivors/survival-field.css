@@ -35,6 +35,10 @@ body:has(canvas[data-native-renderer]),
   gap: 0.7em;
   padding: 4px 10px 4px 4px;
 }
+.survival-field .combat-status {
+  --hud-left: max(8px, var(--safe-left));
+  inset-block-start: calc(var(--hud-top) + 52px);
+}
 .survival-hero-picker {
   position: absolute;
   inset: max(8px, var(--safe-top)) max(8px, var(--safe-right)) max(8px, var(--safe-bottom))

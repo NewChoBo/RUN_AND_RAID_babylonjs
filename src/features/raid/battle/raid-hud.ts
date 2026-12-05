@@ -8,7 +8,7 @@ import { raidRespawnSeconds } from './raid-battle-activity.ts';
 import { createRaidMenu } from './raid-menu.ts';
 import { createRaidResult } from '../results/raid-result.ts';
 import { createSkillRack } from './raid-skill-rack.ts';
-import { createRaidRunnerStatus } from './raid-runner-status.ts';
+import { createCombatStatus } from '../../combat/combat-status.ts';
 import { canPressJump, hasAirJump } from '#game/raid/movement/air-movement.ts';
 import { hofTuning } from '#game/heroes/hof/tuning.ts';
 import type { RaidMovementInput } from '#game/raid/movement/raid-movement-input.ts';
@@ -72,7 +72,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     showPerformance,
     hidePerformance,
   } = createRaidScoreboard(root);
-  const updateRunnerStatus = createRaidRunnerStatus(root);
+  const updateRunnerStatus = createCombatStatus(root);
   let castHero: RaidHero | undefined;
   let castShield = false;
   const castBar = createCombatCastGauge<Skill>(root, t('raid', 'casting'), (image, skill) => {

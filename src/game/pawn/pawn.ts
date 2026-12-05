@@ -20,4 +20,9 @@ export interface PawnState extends PawnPosition, CrowdControlState, StatEffectSt
   } | null;
   hasteTicks: number;
   controlGuardUntil: number;
+  /**
+   * Whether the pawn's own rules shrug off crowd control this tick: a spin, a guarded dash, a
+   * held orb. Kept for screens, which cannot ask the rules; judgement asks them directly.
+   */
+  resistingControl: boolean;
 }

@@ -80,6 +80,7 @@ function makeCombatant(
     hasteTicks: 0,
     blindUntil: 0,
     controlGuardUntil: 0,
+    resistingControl: false,
     kills: 0,
     wagonDamage: 0,
     deaths: 0,

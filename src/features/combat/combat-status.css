@@ -1,4 +1,4 @@
-.raid-runner-status {
+.combat-status {
   position: absolute;
   inset-block-start: calc(var(--hud-top) + 48px);
   inset-inline-start: var(--hud-left);
@@ -12,7 +12,7 @@
   color: #fff5dc;
 }
 
-.raid-passive {
+.combat-passive {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -23,14 +23,14 @@
   color: #ffe4a2;
 }
 
-.raid-passive img {
+.combat-passive img {
   width: clamp(20px, 5.8dvh, 31px);
   aspect-ratio: 1;
   object-fit: contain;
   border-radius: 2px;
 }
 
-.raid-runner-status ul {
+.combat-status ul {
   display: flex;
   flex-wrap: wrap;
   gap: 3px;
@@ -39,7 +39,7 @@
   list-style: none;
 }
 
-.raid-runner-status li {
+.combat-status li {
   --status-ink: #f4d990;
   display: inline-flex;
   align-items: baseline;
@@ -52,21 +52,21 @@
   white-space: nowrap;
 }
 
-.raid-runner-status [data-tone='buff'] {
+.combat-status [data-tone='buff'] {
   --status-ink: #bcf5c9;
 }
 
-.raid-runner-status [data-tone='debuff'] {
+.combat-status [data-tone='debuff'] {
   --status-ink: #ffc0ab;
 }
 
-.raid-runner-status small {
+.combat-status small {
   color: #fff6e7;
   font: inherit;
 }
 
 @media (max-height: 400px) {
-  .raid-runner-status {
+  .combat-status {
     max-inline-size: min(300px, 42vw);
     gap: 3px;
   }

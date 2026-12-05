@@ -1,5 +1,6 @@
 import { castGauge } from '#presentation/combat/cast-gauge.ts';
 import { createCombatCastGauge } from '../../ui/combat-cast-gauge.ts';
+import { createCombatStatus } from '../combat/combat-status.ts';
 import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import { t } from '#content/locales/locale.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
@@ -54,6 +55,8 @@ export function createSurvivalFieldHud(
     (image, skill) =>
       setSkillIcon(image, practice.hero, battleIconIndex(practice.hero, skill, castShield)),
   );
+  // What the player is under, below the toolbar, as in the wagon chase.
+  const updateStatus = createCombatStatus(toolbar.parentElement ?? actions);
   const automatic = uiButton(t('survivors', 'auto'), {
     action: () => automatic.setAttribute('aria-pressed', String(handlers.toggleAuto())),
   });
@@ -121,7 +124,10 @@ export function createSurvivalFieldHud(
     paint() {
       const hud = practice.readHud();
       castShield = !!hud.shieldMode;
-      castBar.update(castGauge(practice.combatView, practice.playerSlot));
+      const view = practice.combatView;
+      castBar.update(castGauge(view, practice.playerSlot));
+      const player = view.runners[practice.playerSlot];
+      if (player) updateStatus(view, player);
       const jump = jumpControl.button;
       jump.disabled = !jumpControl.held && !hud.canJump;
       const jumpLabel = t('raid', jet ? 'jet' : hud.airJump ? 'airJump' : 'jump');
