@@ -5,6 +5,7 @@ import {
   terrainSkillGeometry,
 } from '../combat/combat-terrain.ts';
 import type { TerrainQuery } from '../terrain/terrain.ts';
+import { createFlowField, type FlowField } from '../terrain/flow-field.ts';
 import type { VisionRules } from '../vision/vision.ts';
 import { buildTerrain } from '../terrain/build-terrain.ts';
 import { provingGround } from '#content/terrain/proving-ground.ts';
@@ -100,6 +101,7 @@ export class HeroPractice implements PracticeSession {
   readonly run: SurvivalRun | undefined;
   /** The ground with height and obstacles the field stands on. Absent on the flat field. */
   readonly terrain: TerrainQuery | undefined;
+  readonly #field?: FlowField;
   /**
    * The fog of war a practice field offers: how far the player's side would see. A run offers
    * none yet. Absent where there is nothing to switch.
@@ -124,6 +126,9 @@ export class HeroPractice implements PracticeSession {
     const proving = encounter === 'terrain';
     const ground = proving ? buildTerrain(provingGround) : map;
     this.terrain = ground;
+    const radius = 0.5;
+    if (ground && (encounter === 'slime' || encounter === 'run'))
+      this.#field = createFlowField(ground, { radius });
     // The practice fields can show a fog, switched on from the field; a run keeps none for now.
     this.fieldVision = encounter === 'run' ? undefined : practiceVision;
     this.vision = undefined;
@@ -179,7 +184,7 @@ export class HeroPractice implements PracticeSession {
     const speedOf = (body: SurvivalPosition) =>
       run && 'slot' in body && body.slot === 0 ? 1 + run.moveSpeedPercent / 100 : 1;
     const terrain = ground
-      ? mapTerrain(ground, { speed: SURVIVAL_MOVE_SPEED, speedOf, radius: 0.5 })
+      ? mapTerrain(ground, { speed: SURVIVAL_MOVE_SPEED, speedOf, radius })
       : fieldTerrain(speedOf);
     const skillGeometry = terrainSkillGeometry(terrain, tickRate);
     this.match = new (running ? SurvivalMatch : CombatMatch)({
@@ -239,6 +244,7 @@ export class HeroPractice implements PracticeSession {
         reserve.map((kind, index) => ({ slot: index + 1, kind })),
         seed,
         this.definition.powers,
+        this.#field,
       );
     this.run = run;
   }
@@ -402,7 +408,10 @@ export class HeroPractice implements PracticeSession {
       });
     const yaw = input.shoot && aim ? Math.atan2(aim.x, aim.z) : undefined;
     if (run && input.upgrade) run.upgrade(survivalSkills.indexOf(input.upgrade) as Skill);
-    if (this.encounter === 'slime') steerSlime(this.match, 1, 0, SURVIVAL_MOVE_SPEED);
+    if (this.encounter === 'slime') {
+      this.#field?.retarget(this.runner);
+      steerSlime(this.match, 1, 0, SURVIVAL_MOVE_SPEED, this.#field);
+    }
     this.run?.beforeStep();
     this.match.step(input.auto || input.shoot ? 0 : -1, yaw);
     this.run?.afterStep();

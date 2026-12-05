@@ -2,6 +2,7 @@ import type { CombatPoint, Skill } from '../../combat/combat-state.ts';
 import { applyStatEffects } from '../../combat/stat-effects.ts';
 import { monsterKinds, type MonsterKindId } from '../../monsters/monster-kinds.ts';
 import { steerMonster } from '../../monsters/monster-steering.ts';
+import type { FlowField } from '../../terrain/flow-field.ts';
 import { gainExperience, experienceToLevel } from '../../progression/experience.ts';
 import { SeededRandom } from '../../session/random.ts';
 import { secondsToTicks } from '../../session/tick-time.ts';
@@ -168,6 +169,7 @@ export class SurvivalRun implements SurvivalRunView {
   #flourishes: SurvivalFlourish[] = [];
   #runTotals = { ...emptyTotals };
   #baseModifiers: CombatModifiers;
+  readonly #field?: FlowField;
 
   constructor(
     match: SurvivalMatch,
@@ -176,8 +178,10 @@ export class SurvivalRun implements SurvivalRunView {
     reserve: readonly { slot: number; kind: MonsterKindId }[],
     seed: number,
     powers: readonly HeroPower[] = [],
+    field?: FlowField,
   ) {
     this.#powers = powers;
+    this.#field = field;
     this.#match = match;
     this.#player = player;
     this.#stage = stage;
@@ -593,6 +597,7 @@ export class SurvivalRun implements SurvivalRunView {
   #steer() {
     const match = this.#match;
     const player = match.runners[this.#player]!;
+    this.#field?.retarget(player);
     const crowd = this.#reserve
       .filter((entry) => entry.out && entry.fell === null)
       .map((entry) => {
@@ -621,6 +626,7 @@ export class SurvivalRun implements SurvivalRunView {
         SURVIVAL_MOVE_SPEED,
         monsterKinds[entry.kind],
         crowd,
+        this.#field,
       );
     }
   }

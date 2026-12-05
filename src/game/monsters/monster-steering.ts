@@ -1,6 +1,7 @@
 import type { MonsterKind } from './monster-kinds.ts';
 import type { CombatMatch } from '../combat/combat-match.ts';
 import type { CombatantView } from '../combat/combat-state.ts';
+import type { FlowField } from '../terrain/flow-field.ts';
 
 /** What steering needs of a monster's body. */
 export interface MonsterBody extends Pick<MonsterKind, 'speed' | 'reach' | 'projectile'> {
@@ -33,6 +34,7 @@ export function steerMonster(
   crowd: readonly Readonly<
     Pick<CombatantView, 'slot' | 'x' | 'z' | 'respawn'> & { bodyRadius?: number }
   >[] = [],
+  field?: Pick<FlowField, 'directionAt'>,
 ) {
   const player = match.runners[prey];
   const enemy = match.runners[slot];
@@ -45,7 +47,7 @@ export function steerMonster(
   const outer = kind.reach * (kind.projectile ? 0.85 : 0.8);
   const retreat = !!kind.projectile && gap < kind.reach * 0.45;
   const travel = retreat ? kind.reach * 0.45 - gap : Math.max(0, gap - outer);
-  const speed = player.respawn || windingUp ? 0 : Math.min(kind.speed, travel * match.tickRate);
+  let speed = player.respawn || windingUp ? 0 : Math.min(kind.speed, travel * match.tickRate);
   if (gap > 0) {
     dx /= gap;
     dz /= gap;
@@ -55,6 +57,15 @@ export function steerMonster(
   if (retreat) {
     dx = -dx;
     dz = -dz;
+  } else if (field && speed > 0) {
+    const heading = field.directionAt(enemy.x, enemy.z, match.canSeeTarget(slot, prey));
+    if (heading) {
+      dx = heading.dx;
+      dz = heading.dz;
+    } else {
+      speed = 0;
+      dx = dz = 0;
+    }
   }
   // Each neighbour that overlaps pushes away from itself, harder the deeper it overlaps.
   let pushed = false;
