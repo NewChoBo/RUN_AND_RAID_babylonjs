@@ -58,6 +58,9 @@ export interface SurvivalStrike {
   /** The tick the ring appeared and the tick it strikes. */
   readonly warnedTick: number;
   readonly strikeTick: number;
+  /** What it does, fixed when it was thrown: a later round's lightning does not change it. */
+  readonly damage: number;
+  readonly stunSeconds: number;
 }
 
 /** What screens read of a run. */
@@ -435,7 +438,15 @@ export class SurvivalRun implements SurvivalRunView {
     this.#flourishes = this.#flourishes.filter((flourish) => match.tick - flourish.tick < fade);
     if (this.#phase === 'fight' && this.#current.kind === 'boss' && this.#bossSlot !== undefined) {
       const boss = this.#reserve.find((entry) => entry.slot === this.#bossSlot);
-      if (boss && boss.fell !== null) this.#advancePhase();
+      if (boss && boss.fell !== null) {
+        // The last boss down wins the run on that tick, even if the player falls with it: the
+        // break after it would only give stray bites and lightning a chance to undo the win.
+        if (this.#round + 1 >= this.#stage.rounds.length) {
+          this.#win();
+          return;
+        }
+        this.#advancePhase();
+      }
     }
     if (player.respawn && !this.#outcome) {
       this.#outcome = 'defeat';
@@ -450,21 +461,32 @@ export class SurvivalRun implements SurvivalRunView {
       this.#phase = 'fight';
       this.#lightningStart = match.tick;
       const boss = this.#current.boss;
-      if (boss) this.#bossSlot = this.#summon(boss);
+      if (boss) {
+        this.#bossSlot = this.#summon(boss, true);
+        // A stage with no slot for its boss cannot hold the fight open forever.
+        if (this.#bossSlot === undefined) this.#advancePhase();
+      }
       return;
     }
     if (this.#phase === 'fight') {
       this.#phase = 'break';
       this.#bossSlot = undefined;
+      // The break is a rest: lightning still warning when the fight ends does not fall.
+      this.#strikes = this.#strikes.filter((strike) => strike.strikeTick <= match.tick);
       return;
     }
     if (this.#round + 1 >= this.#stage.rounds.length) {
-      this.#outcome = 'victory';
-      match.end('victory', 0);
+      this.#win();
       return;
     }
     this.#round++;
     this.#phase = 'intro';
+  }
+
+  #win() {
+    this.#outcome = 'victory';
+    this.#strikes = this.#strikes.filter((strike) => strike.strikeTick <= this.#match.tick);
+    this.#match.end('victory', 0);
   }
 
   #spawnWave() {
@@ -478,9 +500,16 @@ export class SurvivalRun implements SurvivalRunView {
       this.#summon(kind);
   }
 
-  /** Bring a monster of `kind` in on a ring around the player. Its slot, if one was free. */
-  #summon(kind: MonsterKindId) {
-    const entry = this.#reserve.find((reserve) => reserve.kind === kind && !reserve.out);
+  /**
+   * Bring a monster of `kind` in on a ring around the player. Its slot, if one was free. A boss
+   * (`reclaim`) also takes a slot whose monster has fallen and is still playing its fall.
+   */
+  #summon(kind: MonsterKindId, reclaim = false) {
+    const entry =
+      this.#reserve.find((reserve) => reserve.kind === kind && !reserve.out) ??
+      (reclaim
+        ? this.#reserve.find((reserve) => reserve.kind === kind && reserve.fell !== null)
+        : undefined);
     if (!entry) return;
     const player = this.#match.runners[this.#player]!;
     const angle = this.#random.range(0, 2 * Math.PI);
@@ -538,6 +567,8 @@ export class SurvivalRun implements SurvivalRunView {
         radius: lightning.radius,
         warnedTick: tick,
         strikeTick: tick + this.#ticks(lightning.telegraphSeconds),
+        damage: lightning.damage,
+        stunSeconds: lightning.stunSeconds,
       });
     }
   }
@@ -545,15 +576,14 @@ export class SurvivalRun implements SurvivalRunView {
   #strikeLightning() {
     const match = this.#match;
     const tick = match.tick;
-    const lightning = this.#stage.rounds[this.#round]?.lightning;
     for (const strike of this.#strikes) {
-      if (strike.strikeTick !== tick || !lightning) continue;
+      if (strike.strikeTick !== tick) continue;
       // Everything in the ring is struck: the player, and monsters lured into it.
       const warded = !!this.#special('lightningWard');
       for (const runner of match.runners) {
         if (runner.respawn || (warded && runner.slot === this.#player)) continue;
         if (Math.hypot(runner.x - strike.x, runner.z - strike.z) <= strike.radius)
-          match.strikeFromArena(runner.slot, lightning.damage, lightning.stunSeconds);
+          match.strikeFromArena(runner.slot, strike.damage, strike.stunSeconds);
       }
     }
     const fade = this.#ticks(strikeAfterglow);

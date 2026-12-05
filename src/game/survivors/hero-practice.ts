@@ -308,6 +308,8 @@ export class HeroPractice implements PracticeSession {
 
   step(input: PracticeInput) {
     const run = this.run;
+    // A finished run stands still: nothing more is counted.
+    if (run?.outcome) return;
     if (run && input.choose !== undefined) run.choose(input.choose);
     // The run waits, untouched, while the player picks an augment.
     if (run?.choices) return;

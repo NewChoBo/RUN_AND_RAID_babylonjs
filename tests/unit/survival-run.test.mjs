@@ -188,3 +188,70 @@ test('a crowd biting at once hurts the player as one bite every 0.27 s', () => {
   assert.ok(bites.length > 1, 'monsters reached and bit');
   for (let i = 1; i < bites.length; i++) assert.ok(bites[i] - bites[i - 1] >= 8);
 });
+
+/** Clear rounds until round `index` (from 0) is up. */
+function reachRound(game, index) {
+  const { practice, run: state, match } = game;
+  for (let guard = 0; state.round - 1 < index && guard < 60000; guard++) {
+    for (const monster of onField(game)) match.strikeFromArena(monster.slot, 999, 0);
+    practice.runner.hp = practice.runner.stats.hp;
+    practice.step(state.choices ? { ...idle, choose: 0 } : idle);
+  }
+  assert.equal(state.round - 1, index);
+}
+
+test('the last boss falling wins the run on that tick, even if the player falls with it', () => {
+  const game = run();
+  const { practice, run: state, match } = game;
+  const last = survivalStageOne.rounds.length - 1;
+  assert.equal(survivalStageOne.rounds[last].kind, 'boss');
+  reachRound(game, last);
+  advance(practice, ticksOf(survivalStageOne.introSeconds) + 2);
+  assert.equal(state.phase, 'fight');
+  practice.runner.hp = practice.runner.stats.hp;
+  match.strikeFromArena(state.bossSlot, 1e6, 0);
+  match.strikeFromArena(practice.playerSlot, 1e6, 0);
+  practice.step(idle);
+  assert.equal(state.outcome, 'victory');
+  assert.deepEqual(match.result, { reason: 'victory', winner: 0 });
+  assert.equal(state.strikes.filter((strike) => strike.strikeTick > match.tick).length, 0);
+});
+
+test('lightning still warning when a fight ends does not fall in the break', () => {
+  const game = run();
+  const { practice, run: state, match } = game;
+  const hazard = survivalStageOne.rounds.findIndex((round) => round.kind === 'hazard');
+  reachRound(game, hazard);
+  let pending = 0;
+  for (let guard = 0; state.phase !== 'break' && guard < 4000; guard++) {
+    practice.runner.hp = practice.runner.stats.hp;
+    pending = state.strikes.filter((strike) => strike.strikeTick > match.tick + 1).length;
+    practice.step(state.choices ? { ...idle, choose: 0 } : idle);
+  }
+  assert.equal(state.phase, 'break');
+  assert.ok(pending > 0, 'rings were still warning as the fight ended');
+  assert.equal(state.strikes.filter((strike) => strike.strikeTick > match.tick).length, 0);
+  const breakStart = match.tick;
+  advance(practice, ticksOf(survivalStageOne.breakSeconds) - 2);
+  const zapped = match.healthChanges.filter(
+    (hit) => hit.tick > breakStart && hit.target === practice.playerSlot && hit.from === null,
+  );
+  assert.equal(zapped.length, 0);
+});
+
+test('a finished run counts nothing more however often it is stepped', () => {
+  const game = run();
+  const { practice, run: state, match } = game;
+  advance(practice, ticksOf(survivalStageOne.introSeconds) + 2);
+  for (let guard = 0; !onField(game).length && guard < 300; guard++) practice.step(idle);
+  // A monster is hurt on the very tick the player falls.
+  match.strikeFromArena(onField(game)[0].slot, 10, 0);
+  match.strikeFromArena(practice.playerSlot, 1e6, 0);
+  practice.step(idle);
+  assert.equal(state.outcome, 'defeat');
+  assert.ok(practice.readSnapshot().damage >= 10);
+  const snapshot = JSON.stringify(practice.readSnapshot());
+  practice.step(idle);
+  practice.step(idle);
+  assert.equal(JSON.stringify(practice.readSnapshot()), snapshot);
+});
