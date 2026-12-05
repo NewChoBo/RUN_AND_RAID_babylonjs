@@ -65,14 +65,19 @@ test('the ridge is a cliff: it is dropped from, not climbed, beside its face', (
 });
 
 test('buildings, trees and cliffs stop bodies and block sight; crates and rocks are stood on', () => {
-  for (const [model, x, z] of [
-    ['tavern', -12, 8],
-    ['home-a', -9, -13],
-    ['castle', 0, 33],
-    ['well', 0, -4],
-    ['tree', -35, 15],
+  // Nothing walks into a building, a tree's trunk or a well from the ground around it.
+  for (const [model, x, z, floor] of [
+    ['tavern', -12, 8, 0],
+    ['home-a', -9, -13, 0],
+    ['castle', 0, 33, 3.5],
+    ['well', 0, -4, 0],
+    ['tree', -35, 15, village.supportAt(-35, 13, 0)],
   ])
-    assert.equal(village.standable(x, z, Infinity), false, model);
+    assert.equal(village.standable(x, z, floor), false, model);
+  // But a body high enough stands on a roof: the boxes are baked from the model's own shape.
+  const roof = village.groundAt(-12, 8);
+  assert.ok(roof > 4, `the tavern's roof is ${roof} m up`);
+  assert.equal(village.supportAt(-12, 8, roof), roof);
   // The tavern hides the plaza's north-west corner from the road behind it.
   assert.ok(village.rayBlocked({ x: -12, z: 14, y: 1.5 }, { x: -12, z: 2, y: 1 }));
   // Barrels and crates are low enough to jump onto.

@@ -1,4 +1,5 @@
 import type { TerrainCollider, TerrainPlacement } from '#game/terrain/terrain.ts';
+import { medievalColliders } from './medieval-colliders.ts';
 
 /**
  * KayKit Medieval Hexagon Pack models (CC0, public/assets/licenses), in their own units: the
@@ -52,9 +53,9 @@ export type MedievalModel = keyof typeof medievalModels;
 export const medievalModelUrl = (model: MedievalModel) => `./assets/terrain/medieval/${model}.glb`;
 
 /**
- * How each model collides, by default: `wall` for what nothing passes or stands on, `platform` for
- * what a body can jump onto, `none` for what bodies pass through. `share` shrinks its footprint, so
- * a tree stops bodies at its trunk, not its crown.
+ * How a model collides when it has no boxes baked from its mesh: `wall` for what nothing passes or
+ * stands on, `platform` for what a body can jump onto, `none` for what bodies pass through, always.
+ * `share` shrinks its footprint, so a tree stops bodies at its trunk, not its crown.
  */
 const collision: Readonly<
   Partial<Record<MedievalModel, { kind: 'wall' | 'platform' | 'none'; share?: number }>>
@@ -122,12 +123,34 @@ export function modelBox(
   };
 }
 
+/**
+ * The boxes a model takes up at `scale`, baked from its mesh (`medieval-colliders.ts`): solid
+ * where the model is solid and open where it is open, under an arch or a roof, and stood on
+ * wherever its top is. Undefined for a model with none baked.
+ */
+export function bakedColliders(model: MedievalModel, scale: number) {
+  const rows = medievalColliders[model];
+  return rows?.map(([x, z, halfX, halfZ, bottom, height]): TerrainCollider => ({
+    x: x! * scale,
+    z: z! * scale,
+    halfX: halfX! * scale,
+    halfZ: halfZ! * scale,
+    bottom: bottom! * scale,
+    height: height! * scale,
+    kind: 'platform',
+  }));
+}
+
 /** A prop as the terrain places it: where it stands and the boxes it takes up. */
 export function propPlacement(prop: TerrainProp): TerrainPlacement {
   const rule = collision[prop.model] ?? { kind: 'wall', share: buildingShare };
   const colliders =
     prop.colliders ??
-    (rule.kind === 'none' ? [] : [modelBox(prop.model, prop.scale, rule.kind, rule.share)]);
+    (rule.kind === 'none'
+      ? []
+      : (bakedColliders(prop.model, prop.scale) ?? [
+          modelBox(prop.model, prop.scale, rule.kind, rule.share),
+        ]));
   return {
     x: prop.x,
     z: prop.z,
