@@ -23,9 +23,8 @@ const darkHand: HeroEvents = {
     if (point && distance(center, point) <= stats.reach)
       c.strike(target, { powerScale: 6, piercesShield: true }, 3);
   },
-  onOutgoingHit(combat, hit, victim) {
-    return victim && combat.height(victim) > 0 ? Math.round(hit.amount * 1.1) : hit.amount;
-  },
+  // Shadow cleave: 10% more against a target in the air.
+  targetDamage: [{ percent: 10, target: 'airborne' }],
   resistsControl(runner) {
     return runner.dash?.skill === 3;
   },

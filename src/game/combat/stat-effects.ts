@@ -35,6 +35,17 @@ export const combatStatKeys = [
   'damageTakenPercent',
 ] as const satisfies readonly CombatStatKey[];
 
+/**
+ * More or less damage against some targets, by the attacker's own rules: Drizz hits what is in
+ * the air harder, Hof's skills hit the wagon softer. Read in the damage-dealt step.
+ */
+export interface TargetDamageBonus {
+  readonly percent: number;
+  /** Which of the attacker's hits it changes. Every hit when absent. */
+  readonly hits?: 'basic' | 'skills';
+  readonly target: 'airborne' | 'objective';
+}
+
 /** A timed change to a combatant's numbers, as a hit or a skill gives it. */
 export interface StatEffect {
   /** Instances with the same key stack with each other and count against `maxStacks`. */

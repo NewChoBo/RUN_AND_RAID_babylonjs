@@ -245,9 +245,23 @@ export class CombatHitResolution {
           continue;
         }
       }
-      // Damage dealt scales the raw hit; a hero's own rules then add to it.
+      // Damage dealt scales the raw hit, then the attacker's bonus against this kind of target;
+      // a hero's own rules then add to it.
       const dealt = attacker ? modifiers[attacker.slot]!.damageDealtPercent : 0;
-      const raw = dealt ? { ...hit, amount: scaledDamage(hit.amount, dealt) } : hit;
+      let against = 0;
+      for (const bonus of outgoing?.targetDamage ?? []) {
+        if (
+          bonus.hits === 'skills'
+            ? hit.skill === undefined
+            : bonus.hits === 'basic' && hit.skill !== undefined
+        )
+          continue;
+        const objective = typeof hit.target !== 'number';
+        if (bonus.target === 'objective' ? objective : !!victim && this.#rules.height(victim) > 0)
+          against += bonus.percent;
+      }
+      const scaled = scaledDamage(scaledDamage(hit.amount, dealt), against);
+      const raw = scaled === hit.amount ? hit : { ...hit, amount: scaled };
       const base =
         source && outgoing?.onOutgoingHit
           ? outgoing.onOutgoingHit(source, raw, victim)

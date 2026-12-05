@@ -8,7 +8,7 @@ import type {
   DamageTarget,
 } from '../combat/combat-state.ts';
 import { combatAttackEffect, type CombatAttackEffect } from '#content/combat/attack-effects.ts';
-import type { CombatStatChanges } from '../combat/stat-effects.ts';
+import type { CombatStatChanges, TargetDamageBonus } from '../combat/stat-effects.ts';
 import type { CombatSoundCue, CombatSoundId } from '#content/combat/sound-assets.ts';
 import type {
   AreaAttack,
@@ -217,6 +217,8 @@ export interface HeroEvents {
    * damage taken, a buff's damage dealt. Read once a tick before hits resolve.
    */
   passiveStats?(combat: HeroCombat): CombatStatChanges | undefined;
+  /** More or less damage against some targets (docs/architecture/DAMAGE.md). */
+  readonly targetDamage?: readonly TargetDamageBonus[];
   /** Bonus shared with the source and living teammates. Only the strongest aura applies. */
   magicResistanceAura?(source: CombatRead, recipient: CombatantView): number;
   onOutgoingHit?(combat: HeroCombat, hit: Hit, victim?: Combatant): number;

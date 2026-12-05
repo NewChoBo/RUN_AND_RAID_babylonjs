@@ -16,6 +16,7 @@ import {
   vulnerability,
 } from '#game/combat/stat-effects.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
+import { heroCatalog } from '../../src/game/raid/heroes/hero-catalog.ts';
 
 test('defense points halve a hit at 100, and broken defense raises it by the mirrored curve', () => {
   assert.equal(damageMultiplier(0), 1);
@@ -163,4 +164,26 @@ test("Freesia's web leaves its defense break as a stat effect on whoever it catc
     victim.statEffects.map(({ key, source }) => [key, source]),
     [['freesia:web', 0]],
   );
+});
+
+test('target bonuses: Drizz hits what is in the air 10% harder, Hof skills give the wagon half', () => {
+  const hitOn = (airborne) => {
+    const match = new RaidMatch(['drizz', 'jade', 'flare', 'longshot']);
+    for (const runner of match.runners) Object.assign(runner, { basic: 999 });
+    const [drizz, , flare] = match.runners;
+    Object.assign(drizz, { x: 0, z: -15, basic: 0 });
+    Object.assign(flare, { x: 0, z: -14 });
+    if (airborne) Object.assign(flare, { jumping: 20, launchDuration: 20 });
+    while (!match.healthChanges.some((hit) => hit.target === flare.slot) && match.tick < 60)
+      match.step();
+    return match.healthChanges.find((hit) => hit.target === flare.slot);
+  };
+  const grounded = hitOn(false);
+  const lifted = hitOn(true);
+  assert.ok(grounded && lifted);
+  assert.equal(lifted.beforeDefense, Math.round(grounded.beforeDefense * 1.1));
+
+  // Hof's skills give the wagon half, as his own rule used to compute.
+  const hof = heroCatalog.hof.create().events;
+  assert.deepEqual(hof.targetDamage, [{ percent: -50, hits: 'skills', target: 'objective' }]);
 });

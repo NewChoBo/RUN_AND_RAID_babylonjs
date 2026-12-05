@@ -9,7 +9,7 @@ import type {
   CombatTarget,
   DamageTarget,
 } from '../../combat/combat-state.ts';
-import { defineHero, type Hit, type HeroCombat } from '../hero-definition.ts';
+import { defineHero, type HeroCombat } from '../hero-definition.ts';
 import {
   hofTurretView,
   type HofTurretDetails,
@@ -211,11 +211,14 @@ class Workshop {
       );
     c.record(3, c.self);
   }
-  onOutgoingHit(c: HeroCombat, hit: Hit) {
-    return hit.skill !== undefined && c.isObjective(hit.target)
-      ? Math.round(hit.amount * hofTuning.objectiveSkillDamageScale)
-      : hit.amount;
-  }
+  // The workshop's skills are made for runners: the wagon takes a share of them.
+  readonly targetDamage = [
+    {
+      percent: (hofTuning.objectiveSkillDamageScale - 1) * 100,
+      hits: 'skills',
+      target: 'objective',
+    },
+  ] as const;
 }
 function turret(slot: TurretSlot) {
   return {
