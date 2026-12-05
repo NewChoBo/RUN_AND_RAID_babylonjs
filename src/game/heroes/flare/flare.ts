@@ -2,25 +2,24 @@ import { flarePowers } from './powers.ts';
 import { chartStats } from '#content/combat/hero-stats.ts';
 import { slow, stun } from '../../combat/crowd-control.ts';
 import { authoredCombatHz } from '../../session/tick-time.ts';
-import type { CombatTarget } from '../../combat/combat-state.ts';
 import { noAttack } from '../../combat/attack-rule.ts';
 import type { SkillCast } from '../../combat/skill-rule.ts';
 import { field, sweep } from '../../combat/skill-effects.ts';
 import { shot } from '../archive-skills.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
+import { burnDown, ignite, type BurnMark } from '../burn.ts';
+import type { CombatTarget } from '../../combat/combat-state.ts';
+
+const burnHit = { powerScale: 1, recurring: true } as const;
 
 class Ignition implements HeroEvents {
   readonly releaseSounds = { basic: 'fire', q: 'fire', w: 'fire', e: 'spark', r: 'fire' } as const;
   readonly view = {
-    burns: [] as { target: CombatTarget; started: number; next: number; remaining: number }[],
+    burns: [] as BurnMark[],
     controlImmunityTicks: 0,
   };
   ignite(target: CombatTarget, tick: number) {
-    const burns = this.view.burns.filter((b) => b.target !== target);
-    this.view.burns = [
-      ...burns,
-      { target, started: tick, next: tick + authoredCombatHz, remaining: 4 },
-    ];
+    this.view.burns = ignite(this.view.burns, target, tick, 4);
   }
   onOutgoingHit(_combat: HeroCombat, hit: Hit) {
     if (hit.skill !== undefined && hit.skill !== 2) {
@@ -36,16 +35,7 @@ class Ignition implements HeroEvents {
     if (this.view.controlImmunityTicks) this.view.controlImmunityTicks--;
   }
   onTimersAdvanced(c: HeroCombat) {
-    if (!this.view.burns.length) return;
-    this.view.burns = this.view.burns.filter((burn) => {
-      if (!c.position(burn.target)) return false;
-      if (c.tick() >= burn.next) {
-        c.strike(burn.target, { powerScale: 1, recurring: true }, 2);
-        burn.next += authoredCombatHz;
-        burn.remaining--;
-      }
-      return burn.remaining > 0;
-    });
+    if (this.view.burns.length) this.view.burns = burnDown(c, this.view.burns, burnHit, 2);
   }
 }
 

@@ -1,7 +1,17 @@
 import { morePulses, moreShots, piercing, wider, type HeroPower } from '../hero-power.ts';
 
-/** Longshot's powers: arrows that go through, more arrows, a heavier rain. */
+/** Fire arrows: each level burns what an arrow hits for this many seconds more. */
+export const fireArrowSeconds = 3;
+
+/** Longshot's powers: arrows that go through, more arrows, a heavier rain, arrows on fire. */
 export const longshotPowers: readonly HeroPower[] = [
+  {
+    // Longshot's own rules read the level: every arrow, basic attacks too, sets its mark alight.
+    id: 'longshot:fire-arrows',
+    slot: 'all',
+    maxLevel: 2,
+    change: { kind: 'ignite', value: fireArrowSeconds },
+  },
   {
     id: 'longshot:q-pierce',
     slot: 0,

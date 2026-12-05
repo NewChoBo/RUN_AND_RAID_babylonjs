@@ -1,6 +1,6 @@
 import { HERO_IDS, type HeroId, type HeroKit } from '#game/heroes/hero-id.ts';
 import { skillKeys, type SkillId } from '#game/combat/skill-rule.ts';
-import type { HeroFxProfile, HeroKitFxProfile, SkillFxProfile } from './types.ts';
+import type { ArrowColors, HeroFxProfile, HeroKitFxProfile, SkillFxProfile } from './types.ts';
 import { abyssFx } from './abyss.ts';
 import { aliceFx } from './alice.ts';
 import { bastionFx } from './bastion.ts';
@@ -59,6 +59,22 @@ export function heroFx(hero: HeroKit): HeroKitFxProfile;
 export function heroFx(hero: HeroId): HeroFxProfile | undefined;
 export function heroFx(hero: HeroId) {
   return profiles[hero];
+}
+
+/**
+ * The arrow colours of a shot under `hero`'s profile, fired by a combatant holding `powers`.
+ * The last held power that recolours the arrows wins. Undefined when the shots are not arrows.
+ */
+export function arrowColors(
+  hero: HeroId,
+  powers: Readonly<Record<string, number>> | undefined,
+): ArrowColors | undefined {
+  const fx = profiles[hero];
+  let colors = fx?.arrowColors;
+  if (!colors || !powers || !fx?.powers) return colors;
+  for (const [id, style] of Object.entries(fx.powers))
+    if (powers[id] && style.arrowColors) colors = style.arrowColors;
+  return colors;
 }
 
 export function skillFx(id: SkillId | undefined) {

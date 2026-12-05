@@ -5,6 +5,7 @@ import { heroDefinition, loadHeroes } from '../../src/game/heroes/hero-catalog.t
 import { powerLevel, poweredSkill } from '#game/heroes/hero-power.ts';
 import { HeroPractice } from '../../src/game/survivors/hero-practice.ts';
 import { survivalStageOne } from '#content/survivors/survival-stage.ts';
+import { arrowColors, heroFx } from '#content/combat/hero-fx/catalog.ts';
 
 await loadHeroes([...ORIGINAL_HERO_IDS, 'rend']);
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
@@ -18,7 +19,8 @@ test('every original hero has powers, each with a change for its card', () => {
       assert.ok(!ids.has(power.id), power.id);
       ids.add(power.id);
       assert.ok(power.id.startsWith(hero + ':'), power.id);
-      assert.ok(power.maxLevel >= 1 && power.slot >= 0 && power.slot <= 3);
+      assert.ok(power.maxLevel >= 1);
+      assert.ok(power.slot === 'all' || (power.slot >= 0 && power.slot <= 3), power.id);
       assert.ok(power.change.kind);
     }
   }
@@ -93,4 +95,37 @@ test('every third level offers the hero powers, and taking one changes the skill
   const taken = Object.keys(run.powerLevels);
   assert.equal(taken.length, 1);
   assert.deepEqual(game.runner.rageLoadout.powers, run.powerLevels);
+});
+
+test('fire arrows set what Longshot hits alight, and the burn goes out on its own', () => {
+  const auto = { ...idle, auto: true };
+  const burning = (powers) => {
+    const run = practice('longshot', powers);
+    const burns = () => run.runner.heroView.burns;
+    for (let i = 0; i < 600 && !burns().length; i++) run.step(auto);
+    return { run, burns };
+  };
+  const plain = burning(undefined);
+  assert.equal(plain.burns().length, 0, 'plain arrows burn nothing');
+
+  const { run, burns } = burning({ 'longshot:fire-arrows': 1 });
+  const [burn] = burns();
+  assert.ok(burn, 'a fire arrow sets its mark alight');
+  assert.equal(burn.remaining, 3);
+  const target = run.match.runners[burn.target];
+  const before = target.hp;
+  // Stop attacking: only the burn hurts now, once a second for three seconds.
+  for (let i = 0; i < 3 * 30 + 5; i++) run.step(idle);
+  assert.ok(target.hp < before);
+  assert.equal(burns().length, 0);
+});
+
+test('fire arrows paint the arrows of the Longshot who holds them, and no one else', () => {
+  const plain = heroFx('longshot').arrowColors;
+  assert.equal(arrowColors('longshot', undefined), plain);
+  assert.equal(arrowColors('longshot', { 'longshot:q-pierce': 1 }), plain);
+  const fire = arrowColors('longshot', { 'longshot:fire-arrows': 1 });
+  assert.notEqual(fire, plain);
+  assert.notEqual(fire.arrow, plain.arrow);
+  assert.equal(arrowColors('hammer', { 'longshot:fire-arrows': 1 }), undefined);
 });

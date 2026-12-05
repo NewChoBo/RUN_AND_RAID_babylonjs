@@ -4,7 +4,7 @@ import { lightBlend, type LightPattern } from '@run-and-raid/engine-core/fx.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { attackColors, longshotEffectColors as longshot } from '#content/combat/effect-colors.ts';
-import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
+import { arrowColors, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
@@ -522,7 +522,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     const trace = shot.trace && view.actions.find((action) => action.flightTrace === shot.trace);
     const altitude = trace?.fromY ?? 0.95;
     const tip = at(point, altitude);
-    const arrows = heroFx(shot.hero)?.arrowColors;
+    const arrows = arrowColors(shot.hero, view.runners[shot.caster]?.rageLoadout.powers);
     const color = arrows
       ? (shotDraw(shot)?.color ?? arrows.arrow)
       : attackColor(shot.hero, combatAttackEffect(shot.hero, shot.skill).visual);
@@ -541,7 +541,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     if (shot.impactTick !== null) continue;
     const point = homing.sample(shot, view.runners, view.tick, subtick);
     const tip = at(point, point.height);
-    const arrows = heroFx(shot.hero)?.arrowColors;
+    const arrows = arrowColors(shot.hero, view.runners[shot.caster]?.rageLoadout.powers);
     const block = shotDraw(shot)?.block;
     if (arrows) {
       arrow(

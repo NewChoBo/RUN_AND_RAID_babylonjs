@@ -41,12 +41,14 @@ export function augmentText(augment: Augment) {
 
 /** A power's name, made of its skill and what it changes, and what one more level gives. */
 export function powerText(hero: HeroId, power: HeroPower) {
-  const skill = kitSkillName(heroKit(hero), power.slot);
   const change = power.change;
   const key = 'power' + capital(change.kind);
   const value = 'value' in change ? change.value : 0;
+  const changed = t('survivors', key as 'powerPierce', {}, change.kind);
   return {
-    name: `${skill} · ${t('survivors', key as 'powerPierce', {}, change.kind)}`,
+    // A power over every attack names only its change.
+    name:
+      power.slot === 'all' ? changed : `${kitSkillName(heroKit(hero), power.slot)} · ${changed}`,
     info: t('survivors', (key + 'Info') as 'powerPierceInfo', { value }, ''),
   };
 }

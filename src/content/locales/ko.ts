@@ -531,6 +531,8 @@ export const ko = {
     powerMorePulsesInfo: '타격 +{value}회',
     powerHarder: '위력',
     powerHarderInfo: '피해 +{value}%',
+    powerIgnite: '불화살',
+    powerIgniteInfo: '모든 화살이 맞힌 적을 {value}초 더 태운다',
     chooseKeys: '1 2 3으로 고르기',
     augments: '증강',
     augmentLevel: 'Lv {level}',

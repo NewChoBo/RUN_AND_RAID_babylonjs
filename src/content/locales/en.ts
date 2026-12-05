@@ -529,6 +529,8 @@ export const en = {
     powerMorePulsesInfo: '+{value} hits',
     powerHarder: 'Power',
     powerHarderInfo: '+{value}% damage',
+    powerIgnite: 'Fire arrows',
+    powerIgniteInfo: 'Every arrow burns what it hits for {value}s more',
     chooseKeys: 'Pick with 1 2 3',
     augments: 'Augments',
     augmentLevel: 'Lv {level}',

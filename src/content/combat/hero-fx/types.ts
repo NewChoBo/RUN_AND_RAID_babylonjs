@@ -891,16 +891,26 @@ export interface HeroFxProfile {
       readonly pulse: number;
     }[];
   };
-  readonly arrowColors?: {
-    readonly arrow: string;
-    readonly trail: string;
-    readonly basic: string;
-    readonly ultimate: string;
-    readonly ultimateWake: string;
-    readonly beam: string;
-    readonly beamGlow: string;
-  };
+  readonly arrowColors?: ArrowColors;
   readonly skills?: Partial<Record<(typeof skillKeys)[number], SkillFxProfile>>;
+  /** How the hero looks while it holds a power, by power id (`game/heroes/hero-power.ts`). */
+  readonly powers?: Readonly<Record<string, PowerFxStyle>>;
+}
+
+/** The colours of a hero's arrows: skill shots, their trail, basic shots and the ultimate. */
+export interface ArrowColors {
+  readonly arrow: string;
+  readonly trail: string;
+  readonly basic: string;
+  readonly ultimate: string;
+  readonly ultimateWake: string;
+  readonly beam: string;
+  readonly beamGlow: string;
+}
+
+/** What a power changes in the hero's look. The last held power that sets a part wins. */
+export interface PowerFxStyle {
+  readonly arrowColors?: ArrowColors;
 }
 
 export interface HeroKitFxProfile extends HeroFxProfile {

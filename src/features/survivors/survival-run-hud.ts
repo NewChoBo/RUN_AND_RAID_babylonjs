@@ -1,4 +1,5 @@
 import { t } from '#content/locales/locale.ts';
+import { characterFace } from '#content/characters/catalogs/character-assets.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
 import type { SurvivalRunView } from '#game/survivors/run/survival-run.ts';
@@ -124,10 +125,13 @@ export function createSurvivalRunHud(
       card.dataset.tier = power ? 'power' : choice.augment.tier;
       element('kbd', card, String(index + 1));
       if (power) {
-        // A power belongs to one skill: its card shows that skill.
+        // A power belongs to one skill and its card shows that skill; one over every attack
+        // shows the hero.
         const art = element('img', card);
         art.alt = '';
-        setSkillIcon(art, hero, battleIconIndex(hero, choice.power.slot));
+        const slot = choice.power.slot;
+        if (slot === 'all') art.src = characterFace(hero);
+        else setSkillIcon(art, hero, battleIconIndex(hero, slot));
       }
       element('strong', card, name);
       element(

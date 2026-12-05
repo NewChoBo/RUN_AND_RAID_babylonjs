@@ -23,7 +23,7 @@ import {
   sampleBurstLight,
 } from '#presentation/combat/burst-light.ts';
 import { sampleChargeWind } from '#presentation/combat/charge-wind.ts';
-import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
+import { arrowColors, heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { OrbFlightStyle } from '#content/combat/hero-fx/types.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import {
@@ -163,10 +163,11 @@ export function createFlyingShots(
           target.z - shot.previous.z,
         );
         if (!direction.lengthSquared()) direction.set(0, 0, 1);
-        if (heroFx(kit).arrowColors) {
+        const colors = arrowColors(kit, view.runners[shot.caster]?.rageLoadout.powers);
+        if (colors) {
           arrowSource ??= createArrow(scene);
           const arrow = (basics[basicCount++] ??= arrowSource.clone('Longshot basic arrow'));
-          arrow.material = longshotArrowPalette(scene).basic;
+          arrow.material = longshotArrowPalette(scene, colors).basic;
           arrow.position.set(position.x, position.height, position.z);
           Quaternion.FromUnitVectorsToRef(
             down,
@@ -342,7 +343,8 @@ export function createFlyingShots(
         arrowSource ??= createArrow(scene);
         const arrow = (arrows[arrowCount++] ??= arrowSource.clone('raid flying arrow'));
         arrow.setEnabled(true);
-        const palette = heroFx(kit).arrowColors ? longshotArrowPalette(scene) : undefined;
+        const colors = arrowColors(kit, view.runners[p.caster]?.rageLoadout.powers);
+        const palette = colors ? longshotArrowPalette(scene, colors) : undefined;
         const ultimate = !!palette && !!fx?.shotDraw?.color;
         arrow.material = ultimate ? palette!.ultimate : (palette?.skill ?? light(kit, p.skill));
         arrow.position.set(x, arrowHeight, z);

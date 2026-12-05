@@ -25,7 +25,9 @@ export type PowerChange =
   /** It hits this many more times. */
   | { readonly kind: 'morePulses'; readonly value: number }
   /** It hits this much harder, in percent. */
-  | { readonly kind: 'harder'; readonly value: number };
+  | { readonly kind: 'harder'; readonly value: number }
+  /** What it hits burns for this many seconds. */
+  | { readonly kind: 'ignite'; readonly value: number };
 
 /**
  * A power: a change to one skill of one hero that a mode can grant during a match, such as the
@@ -35,7 +37,8 @@ export type PowerChange =
 export interface HeroPower {
   /** Unique among all heroes, such as `longshot:q-pierce`. */
   readonly id: string;
-  readonly slot: Skill;
+  /** The skill it changes, or `all` for every attack of the hero, basic attacks included. */
+  readonly slot: Skill | 'all';
   readonly maxLevel: number;
   /** What one level does, for its card. */
   readonly change: PowerChange;
