@@ -3,7 +3,8 @@ import type { SurvivalPosition } from './field-movement.ts';
 
 export const survivalSkills = ['q', 'w', 'e', 'r'] as const;
 export type SurvivalSkill = (typeof survivalSkills)[number];
-export type PracticeEncounter = 'practice' | 'slime';
+/** A field of targets, one slime to fight, or a full run of rounds. */
+export type PracticeEncounter = 'practice' | 'slime' | 'run';
 
 export interface PracticeInput {
   move: SurvivalPosition;
@@ -15,6 +16,8 @@ export interface PracticeInput {
   skill?: SurvivalSkill;
   skillTarget?: number;
   repeat?: true;
+  /** Spend a skill point on this skill (a run only). */
+  upgrade?: SurvivalSkill;
 }
 
 export interface PracticeSnapshot {

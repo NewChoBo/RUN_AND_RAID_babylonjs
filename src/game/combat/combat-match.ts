@@ -280,6 +280,11 @@ export class CombatMatch {
     this.#hits.enqueue(hit);
   }
   protected beforeContacts() {}
+  /** Give the combatant in `slot` another loadout: ranks and grown skill damage take effect now. */
+  protected replaceLoadout(slot: number, loadout: Combatant['rageLoadout']) {
+    const runner = this.#runners[slot];
+    if (runner) (runner as { rageLoadout: Combatant['rageLoadout'] }).rageLoadout = loadout;
+  }
   protected runnerAt(slot: number) {
     return this.#runners[slot];
   }
@@ -506,7 +511,9 @@ export class CombatMatch {
         this.#runners[id]!.hasteTicks = authoredTicksAtRate(ticks, this.tickRate);
       },
       strike: (id, hit, skill, designated, contact) => {
-        this.#strike(r, id, r.stats.power * hit.powerScale, skill, designated, hit, contact);
+        const grown = r.rageLoadout.skillPowerPercent?.[skill] ?? 0;
+        const power = grown ? r.stats.power * (1 + grown / 100) : r.stats.power;
+        this.#strike(r, id, power * hit.powerScale, skill, designated, hit, contact);
       },
       deliverAt: ({ target, skill, hit, delivery, designated, track }) =>
         this.#deliverAt(

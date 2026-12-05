@@ -21,6 +21,11 @@ import {
 import { secondsToTicks } from '../session/tick-time.ts';
 import { slime, steerSlime } from '../monsters/slime.ts';
 import { slimeEncounter, slimeSpawn } from './slime-encounter.ts';
+import { monsterKinds, type MonsterKindId } from '../monsters/monster-kinds.ts';
+import { survivalStageOne } from '#content/survivors/survival-stage.ts';
+import { SURVIVAL_DORMANT_TICKS, SurvivalMatch } from './run/survival-match.ts';
+import { SurvivalRun } from './run/survival-run.ts';
+import type { SurvivalPool } from './run/survival-round.ts';
 import {
   survivalSkills,
   type PracticeEncounter,
@@ -44,22 +49,43 @@ const targets = [
   { x: 12, z: 2 },
 ];
 
-export async function createHeroPractice(hero: HeroId, encounter: PracticeEncounter = 'practice') {
+export async function createHeroPractice(
+  hero: HeroId,
+  encounter: PracticeEncounter = 'practice',
+  seed = 1,
+) {
   await loadHeroes([hero, 'rend']);
-  return new HeroPractice(hero, encounter);
+  return new HeroPractice(hero, encounter, seed);
+}
+
+/** The reserved monster slots of a run, in slot order after the player. */
+function reserveOf(pool: SurvivalPool) {
+  return (Object.entries(pool) as [MonsterKindId, number][]).flatMap(([kind, count]) =>
+    Array.from({ length: count }, () => kind),
+  );
 }
 
 export class HeroPractice implements PracticeSession {
   readonly match: CombatMatch;
   readonly definition;
   readonly encounter: PracticeEncounter;
+  /** The rounds, levels and monsters of a run. Absent on the practice fields. */
+  readonly run: SurvivalRun | undefined;
   damage = 0;
 
-  constructor(hero: HeroId, encounter: PracticeEncounter = 'practice') {
+  constructor(hero: HeroId, encounter: PracticeEncounter = 'practice', seed = 1) {
     this.encounter = encounter;
     this.definition = heroDefinition(hero);
     const tickRate = SURVIVAL_TICK_RATE;
-    const enemies = encounter === 'slime' ? [slimeSpawn({ x: 0, z: 0 })] : targets;
+    const running = encounter === 'run';
+    const stage = survivalStageOne;
+    const reserve = running ? reserveOf(stage.pool) : [];
+    const kindOf = (slot: number) => (slot ? reserve[slot - 1] : undefined);
+    const enemies = running
+      ? reserve.map(() => ({ x: 0, z: 0 }))
+      : encounter === 'slime'
+        ? [slimeSpawn({ x: 0, z: 0 })]
+        : targets;
     const roster = createCombatRoster(
       [hero, ...enemies.map(() => 'rend' as const)].map((id, slot) => {
         const definition = heroDefinition(id);
@@ -69,8 +95,14 @@ export class HeroPractice implements PracticeSession {
           definition,
           team,
           position: enemies[slot - 1] ?? { x: 0, z: 0 },
-          stats:
-            slot && encounter === 'slime'
+          stats: kindOf(slot)
+            ? {
+                ...definition.stats,
+                hp: monsterKinds[kindOf(slot)!].hp,
+                basicAttack: monsterKinds[kindOf(slot)!].damage,
+                cooldown: secondsToTicks(monsterKinds[kindOf(slot)!].cycleSeconds, tickRate),
+              }
+            : slot && encounter === 'slime'
               ? {
                   ...definition.stats,
                   hp: slime.hp,
@@ -85,11 +117,13 @@ export class HeroPractice implements PracticeSession {
       }),
       tickRate,
     );
-    roster.runners[0]!.rage = 100;
+    // The practice fields start with the ultimate ready; a run earns it.
+    if (!running) roster.runners[0]!.rage = 100;
     if (encounter === 'practice')
       for (const runner of roster.runners.slice(1)) runner.trainingDummy = true;
     const skillGeometry = terrainSkillGeometry(terrain, tickRate);
-    this.match = new CombatMatch({
+    let run: SurvivalRun | undefined;
+    this.match = new (running ? SurvivalMatch : CombatMatch)({
       roster,
       ground: terrainGround(terrain),
       sight: openSight,
@@ -98,26 +132,53 @@ export class HeroPractice implements PracticeSession {
       rulesVersion: RAID_RULES_VERSION,
       training:
         encounter === 'practice' ? { dummySlot: 1, lastDamage: 0, totalDamage: 0 } : undefined,
-      npcMelee: encounter === 'slime' ? (runner) => (runner.slot ? slime : undefined) : undefined,
+      npcMelee: running
+        ? (runner) => {
+            const kind = kindOf(runner.slot);
+            return kind && monsterKinds[kind];
+          }
+        : encounter === 'slime'
+          ? (runner) => (runner.slot ? slime : undefined)
+          : undefined,
       hitRules: {
         knockoutVisibleTicks: 4 * tickRate,
         assistWindowTicks: 5 * tickRate,
+        // In a run nobody comes back by themselves: the run summons monsters, and a fallen
+        // player ends it.
         respawnTicks: (deaths, victim) =>
-          encounter === 'slime'
-            ? secondsToTicks(victim.slot ? slimeEncounter.respawnSeconds : 2, tickRate)
-            : Math.min(35, 10 + 5 * Math.max(0, deaths - 1)) * tickRate,
+          running
+            ? SURVIVAL_DORMANT_TICKS
+            : encounter === 'slime'
+              ? secondsToTicks(victim.slot ? slimeEncounter.respawnSeconds : 2, tickRate)
+              : Math.min(35, 10 + 5 * Math.max(0, deaths - 1)) * tickRate,
         height: combatantHeight,
+        // A crowd biting the player at once lands one bite every 0.27 s.
+        ...(running && {
+          basicHitGuardTicks: (victim: { slot: number }) =>
+            victim.slot === 0 ? secondsToTicks(0.27, tickRate) : 0,
+        }),
         forceMotion: (runner, attacker, motion) =>
           applyForcedMotion(runner, attacker, motion, terrain.bound),
       },
       respawn: {
         position: (slot) =>
-          encounter === 'slime' && slot
-            ? slimeSpawn(roster.runners[0]!)
-            : (enemies[slot - 1] ?? { x: 0, z: 0 }),
+          running
+            ? (run?.spawnPoint(slot) ?? { x: 0, z: 0 })
+            : encounter === 'slime' && slot
+              ? slimeSpawn(roster.runners[0]!)
+              : (enemies[slot - 1] ?? { x: 0, z: 0 }),
         protectionTicks: (slot) => (slot === 0 ? secondsToTicks(1.5, tickRate) : 0),
       },
     });
+    if (this.match instanceof SurvivalMatch)
+      run = new SurvivalRun(
+        this.match,
+        0,
+        stage,
+        reserve.map((kind, index) => ({ slot: index + 1, kind })),
+        seed,
+      );
+    this.run = run;
   }
 
   get runner() {
@@ -271,8 +332,11 @@ export class HeroPractice implements PracticeSession {
         z: input.target.z - this.runner.z,
       });
     const yaw = input.shoot && aim ? Math.atan2(aim.x, aim.z) : undefined;
+    if (this.run && input.upgrade) this.run.upgrade(survivalSkills.indexOf(input.upgrade) as Skill);
     if (this.encounter === 'slime') steerSlime(this.match, 1, 0, SURVIVAL_MOVE_SPEED);
+    this.run?.beforeStep();
     this.match.step(input.auto || input.shoot ? 0 : -1, yaw);
+    this.run?.afterStep();
     for (const change of this.match.healthChanges)
       if (change.tick === this.tick && change.target !== 0 && change.amount < 0)
         this.damage -= change.amount;

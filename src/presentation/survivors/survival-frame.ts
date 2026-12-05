@@ -14,6 +14,11 @@ import { combatantHeight } from '#game/combat/combatant-height.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
+import type { SurvivalRunView } from '#game/survivors/run/survival-run.ts';
+import { SURVIVAL_DORMANT_TICKS } from '#game/survivors/run/survival-match.ts';
+import { monsterKinds } from '#game/monsters/monster-kinds.ts';
+import { monsterModelId, monsterModels } from '#content/monsters/monster-models.ts';
+import { monsterMotion } from '../actors/slime-motion.ts';
 import { slime } from '#game/monsters/slime.ts';
 import type { MotionClips, MotionPlayback } from '../actors/combat-motion.ts';
 import { LayeredPoseResolver, type LayeredPose } from '../actors/layered-pose.ts';
@@ -30,6 +35,8 @@ export interface SurvivalSceneSource {
   readonly encounter: PracticeEncounter;
   readonly combatView: CombatView;
   readonly action: CombatAction | undefined;
+  /** The rounds, monsters, gems and lightning of a run. */
+  readonly run?: SurvivalRunView;
   positionAfter(runner: CombatantView, ticks: number): SurvivalPosition;
   actionTargetPoint(slot: number, target: CombatTarget): Readonly<SurvivalPosition> | undefined;
 }
@@ -41,6 +48,10 @@ export interface SurvivalModels {
   readonly slime?: MotionClips;
   /** Aim boxes around each model's origin. The practice target's box is shared content. */
   readonly boxes: { readonly hero: ActorBox; readonly slime?: ActorBox };
+  /** A run's monster models by model id: their clips and aim boxes. */
+  readonly monsters?: Readonly<
+    Record<string, { readonly clips: MotionClips; readonly box: ActorBox }>
+  >;
 }
 
 export interface SurvivalFrameInput {
@@ -61,7 +72,9 @@ export interface SurvivalFrameInput {
 
 export interface SurvivalActorFrame {
   readonly slot: number;
-  readonly kind: 'hero' | 'slime' | 'target';
+  readonly kind: 'hero' | 'slime' | 'target' | 'monster';
+  /** The stage model of a run's monster. */
+  readonly model?: string;
   readonly visible: boolean;
   readonly position: Vec3;
   /** Absent while the actor keeps the facing it had. */
@@ -84,6 +97,12 @@ export interface SurvivalFrame {
   readonly actors: readonly SurvivalActorFrame[];
   /** Ground ring warning of the slime's melee attack. */
   readonly tell?: { readonly position: Vec3; readonly radius: number; readonly opacity: number };
+  /** Ground rings warning of the bites a run's monsters are winding up. */
+  readonly tells?: readonly {
+    readonly position: Vec3;
+    readonly radius: number;
+    readonly opacity: number;
+  }[];
   readonly aim?: CombatAim;
   /** Weapon swing for blade trails. */
   readonly swing: ReturnType<ReturnType<typeof createSurvivalPlayerPresentation>>['swing'];
@@ -103,7 +122,7 @@ export const SURVIVAL_POSE_TRANSITION = 0.1;
  */
 export function createSurvivalFrames(
   source: SurvivalSceneSource,
-  models: Pick<SurvivalModels, 'hero' | 'heroHeight' | 'slime'>,
+  models: Pick<SurvivalModels, 'hero' | 'heroHeight' | 'slime' | 'monsters'>,
 ) {
   const present = createSurvivalPlayerPresentation(
     source.hero,
@@ -127,6 +146,7 @@ export function createSurvivalFrames(
     const { position, subtick, dt } = input;
     const aimYaw = input.aim ? combatAimFacing(input.aim) : undefined;
     let tell: SurvivalFrame['tell'];
+    const tells: NonNullable<SurvivalFrame['tells']>[number][] = [];
     let swing: SurvivalFrame['swing'];
     const actors = runners.map((runner): SurvivalActorFrame => {
       const slot = runner.slot;
@@ -157,6 +177,60 @@ export function createSurvivalFrames(
         };
       }
       const point = runner.respawn ? runner : source.positionAfter(runner, subtick);
+      const run = source.run;
+      const reserved = run?.reserveKind(slot);
+      if (run && reserved) {
+        const model = monsterModelId(reserved);
+        const clips = models.monsters?.[model];
+        const kind = run.enemyKind(slot);
+        const motion =
+          kind && clips
+            ? monsterMotion(
+                monsterModels[kind].clips,
+                clips.clips,
+                view,
+                runner,
+                subtick,
+                SURVIVAL_DORMANT_TICKS,
+              )
+            : undefined;
+        if (motion?.charge !== undefined)
+          tells.push({
+            position: { x: point.x, y: 0, z: point.z },
+            radius: monsterKinds[reserved].reach,
+            opacity: 0.42 + motion.charge * 0.58,
+          });
+        const playback: MotionPlayback | undefined = motion && {
+          pose: motion.loop
+            ? {
+                clip: motion.clip,
+                seconds: input.reducedMotion ? 0 : motion.seconds,
+                loop: true,
+              }
+            : { clip: motion.clip, seconds: motion.seconds },
+        };
+        return {
+          slot,
+          kind: 'monster',
+          model,
+          visible: !!playback,
+          position: { x: point.x, y: combatantHeight(runner, subtick), z: point.z },
+          ...(!runner.respawn && { yaw: runner.yaw }),
+          ...(playback && clips && pose(slot, clips.clips, playback, dt)),
+          vitals: healthMeter(runner, tick),
+          hit: survivalTargetHit(view, slot),
+          shadow: !!playback && !runner.respawn,
+          barHeight: monsterModels[reserved].headHeight,
+          // Only the boss always shows its bar; the rest show it once they are hurt.
+          ...((slot === run.bossSlot || runner.hp < runner.stats.hp) && {
+            bar: {
+              width: slot === run.bossSlot ? bars.enemy.width * 2 : bars.enemy.width,
+              thickness: bars.enemy.thickness,
+              ally: false,
+            },
+          }),
+        };
+      }
       if (slot === 1 && source.encounter === 'slime' && models.slime) {
         const enemy = survivalSlimeFrame(
           view,
@@ -206,6 +280,7 @@ export function createSurvivalFrames(
       camera: survivalCameraPose(position, models.heroHeight),
       actors,
       ...(tell && { tell }),
+      ...(tells.length && { tells }),
       ...(input.aim && { aim: input.aim }),
       swing,
       seconds: input.seconds,

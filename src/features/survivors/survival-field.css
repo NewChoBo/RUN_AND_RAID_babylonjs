@@ -57,6 +57,14 @@ body:has(canvas[data-native-renderer]),
   font-size: 1.1rem;
   margin: 0;
 }
+.survival-mode-choice {
+  display: flex;
+  gap: 6px;
+}
+.survival-mode-info {
+  margin: 0;
+  font-size: 0.85rem;
+}
 .survival-hero-roster {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));

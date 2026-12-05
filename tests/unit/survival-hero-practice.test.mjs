@@ -5,7 +5,8 @@ import { CombatMatch } from '#game/combat/combat-match.ts';
 import { skillAimKind } from '#game/combat/skill-input.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { survivalSkills } from '#game/survivors/practice-session.ts';
-import { slime, slimeAttack } from '#game/monsters/slime.ts';
+import { slime } from '#game/monsters/slime.ts';
+import { monsterAttack } from '#game/monsters/monster-steering.ts';
 import { secondsToTicks } from '#game/session/tick-time.ts';
 
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
@@ -20,10 +21,10 @@ test('a slime approaches and only deals damage at the end of its melee windup', 
   const start = enemy.z;
   advance(practice, 30);
   assert.ok(enemy.z < start);
-  assert.equal(slimeAttack(match, 1), undefined);
+  assert.equal(monsterAttack(match, 1), undefined);
   assert.equal(runner.hp, runner.stats.hp);
-  for (let i = 0; i < 75 && !slimeAttack(match, 1); i++) practice.step(idle);
-  const attack = slimeAttack(match, 1);
+  for (let i = 0; i < 75 && !monsterAttack(match, 1); i++) practice.step(idle);
+  const attack = monsterAttack(match, 1);
   assert.ok(attack);
   assert.equal(
     attack.releaseTick - attack.tick,
@@ -45,7 +46,7 @@ test('a slime misses a retreat and its defeat counts once before a new slime spa
   const enemy = match.runners[1];
   enemy.z = 1.5;
   practice.step(idle);
-  const attack = slimeAttack(match, 1);
+  const attack = monsterAttack(match, 1);
   assert.ok(attack);
   const origin = enemy.z;
   advance(practice, attack.releaseTick - match.tick, { ...idle, move: { x: 0, z: -1 } });

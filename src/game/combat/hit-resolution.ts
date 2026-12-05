@@ -52,6 +52,11 @@ export interface CombatHitRules {
   respawnTicks(deaths: number, victim: Runner): number;
   height(runner: Runner): number;
   forceMotion(runner: Runner, attacker: Runner, motion: ForcedMotion): void;
+  /**
+   * Ticks a combatant shrugs off further basic hits after one lands, so a crowd biting at once
+   * hurts as one bite. Zero or absent: every hit lands, as between heroes.
+   */
+  basicHitGuardTicks?(victim: Runner): number;
   readonly recovery?: {
     readonly flightTicks: number;
     heal(maxHp: number, assist: boolean): number;
@@ -66,6 +71,8 @@ export interface CombatHitRules {
 /** Resolves queued hits in insertion order, including parries. */
 export class CombatHitResolution {
   readonly #changes: HealthChange[] = [];
+  /** The tick each combatant stops shrugging off basic hits, by slot. */
+  readonly #basicGuardUntil: number[] = [];
   readonly #flights: HealingFlight[] = [];
   readonly #knockouts: EliminationLog;
   readonly #tickRate: number;
@@ -235,6 +242,12 @@ export class CombatHitResolution {
             });
       if (victim) {
         if (victim.respawn || respawnProtected(victim, tick)) continue;
+        const guard =
+          hit.skill === undefined && attacker ? this.#rules.basicHitGuardTicks?.(victim) : 0;
+        if (guard) {
+          if (tick < (this.#basicGuardUntil[victim.slot] ?? 0)) continue;
+          this.#basicGuardUntil[victim.slot] = tick + guard;
+        }
         const blocked = this.events(victim.slot).onIncomingHit?.(
           this.contexts[victim.slot]!,
           hit,

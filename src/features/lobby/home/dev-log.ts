@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-05T21:00+09:00',
+    tag: 'arena',
+    title: '생존전: 라운드, 보스, 레벨과 스킬 강화',
+    body: '게임 시작의 AI Slop에서 모든 영웅으로 여덟 라운드짜리 생존전을 할 수 있습니다. 몬스터 무리, 바닥에 떨어지는 번개 피하기, 거대 슬라임 보스 레이드가 라운드마다 섞여 나옵니다. 번개는 몬스터도 맞으니 끌어들여 보세요.\n쓰러진 몬스터가 떨어뜨린 보석을 모으면 레벨이 오르고 스킬 포인트를 얻습니다. 오른쪽 위의 강화 칸이나 숫자 1~4로 Q·W·E·R을 강화하면 피해가 늘고 재사용 대기시간이 줄어듭니다. 슬라임 한 마리와 싸우는 연습장도 고를 수 있습니다.',
+  },
+  {
     updatedAt: '2026-12-05T18:43+09:00',
     tag: 'arena',
     title: '방어력·관통과 방어 감소 디버프',

@@ -8,6 +8,11 @@ export interface RageLoadout {
 
 export interface CombatLoadout extends RageLoadout {
   readonly ranks?: readonly [number, number, number];
+  /**
+   * Extra damage of each skill (Q, W, E, R), in percent of its power. A mode that grows skills
+   * during a match, such as the survivors run, raises it.
+   */
+  readonly skillPowerPercent?: readonly [number, number, number, number];
 }
 
 export interface CombatModifiers extends DefenseModifiers {

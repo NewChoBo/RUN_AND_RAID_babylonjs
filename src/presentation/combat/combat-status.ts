@@ -6,6 +6,9 @@ import { healthMeter } from './health-display.ts';
 
 export type CombatStatusTone = 'buff' | 'debuff' | 'resource';
 
+/** Longer than any match: an effect left this long counts as lasting for good. */
+const permanentTicks = 1e6;
+
 /** The `raid` locale key that names an entry. */
 export type CombatStatusLabel =
   | 'abyssField'
@@ -94,7 +97,8 @@ export function combatStatusEntries(
     for (const effect of runner.statEffects)
       if (effect.until > tick && picked(effect.stats[key] ?? 0))
         until = Math.max(until, effect.until);
-    return until - tick;
+    // An effect meant to last the whole match shows no time.
+    return until - tick > permanentTicks ? 0 : until - tick;
   };
   const broken = (value: number) => value < 0;
   const raised = (value: number) => value > 0;

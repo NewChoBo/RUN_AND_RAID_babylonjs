@@ -8,6 +8,13 @@ const skillKeys = new Map<string, SurvivalSkill>([
   ['KeyE', 'e'],
   ['KeyR', 'r'],
 ]);
+/** Number keys spend a run's skill points on Q, W, E and R. */
+const upgradeKeys = new Map<string, SurvivalSkill>([
+  ['Digit1', 'q'],
+  ['Digit2', 'w'],
+  ['Digit3', 'e'],
+  ['Digit4', 'r'],
+]);
 const arrowDelta = new Map<string, readonly [number, number]>([
   ['ArrowLeft', [-1, 0]],
   ['ArrowRight', [1, 0]],
@@ -26,6 +33,8 @@ interface FieldKeyActions {
   jump(): void;
   releaseJump(): void;
   skill(skill: SurvivalSkill): void;
+  /** Spend a skill point on `skill`. Absent outside a run. */
+  upgrade?(skill: SurvivalSkill): void;
 }
 
 /**
@@ -74,6 +83,11 @@ export function bindSurvivalFieldKeys(signal: AbortSignal, actions: FieldKeyActi
       if (skill && !event.repeat) {
         event.preventDefault();
         actions.skill(skill);
+      }
+      const upgrade = upgradeKeys.get(event.code);
+      if (upgrade && actions.upgrade && !event.repeat) {
+        event.preventDefault();
+        actions.upgrade(upgrade);
       }
     },
     { signal },

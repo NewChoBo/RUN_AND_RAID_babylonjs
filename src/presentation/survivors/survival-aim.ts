@@ -30,6 +30,7 @@ export function createSurvivalAim(
   viewport: ProjectedViewport,
   rect: () => ViewRect,
   boxes: SurvivalModels['boxes'],
+  monsters: SurvivalModels['monsters'] = {},
 ) {
   let frame: SurvivalFrame | undefined;
   // An actor without a facing this frame keeps the one it last had.
@@ -37,8 +38,8 @@ export function createSurvivalAim(
   const box = { hero: boxes.hero, slime: boxes.slime, target: survivalPracticeTarget.box };
 
   function* candidates(): Generator<PickCandidate<number>> {
-    for (const { slot, kind, visible, position } of frame?.actors ?? []) {
-      const shape = box[kind];
+    for (const { slot, kind, model, visible, position } of frame?.actors ?? []) {
+      const shape = kind === 'monster' ? model && monsters[model]?.box : box[kind];
       if (visible && shape) yield { target: slot, position, yaw: yaws[slot] ?? 0, box: shape };
     }
   }

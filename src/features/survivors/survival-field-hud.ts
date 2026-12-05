@@ -142,11 +142,15 @@ export function createSurvivalFieldHud(
         const label = formatSkillCooldown(ticks, practice.tickRate);
         if (countdown.textContent !== label) countdown.textContent = label;
       }
-      const health = hud.respawnTicks
-        ? t('survivors', 'reviving', {
-            seconds: Math.ceil(hud.respawnTicks / practice.tickRate),
-          })
-        : t('survivors', 'health', { current: hud.hp, max: hud.maxHp });
+      // A run has no coming back: a fallen player has lost it.
+      const health =
+        hud.respawnTicks && practice.run
+          ? t('survivors', 'defeat')
+          : hud.respawnTicks
+            ? t('survivors', 'reviving', {
+                seconds: Math.ceil(hud.respawnTicks / practice.tickRate),
+              })
+            : t('survivors', 'health', { current: hud.hp, max: hud.maxHp });
       const status = `${health} · ${t('survivors', 'kills', { value: hud.kills })}`;
       if (score.textContent !== status) score.textContent = status;
     },

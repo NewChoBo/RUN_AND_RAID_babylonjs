@@ -1,11 +1,15 @@
 import type { Capabilities } from '@run-and-raid/engine-core/contract/driver.ts';
 import type { Draw, Frame, NodeFrame } from '@run-and-raid/engine-core/contract/frame.ts';
-import type { AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
 import type { ModelSpec, StageSpec, StaticSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import type { ActorBox, AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
 import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
 import { SURVIVAL_FIELD_LIGHTING } from '#content/survivors/field-lighting.ts';
 import { survivalGroundTexture, survivalPracticeTarget } from '#content/survivors/field-assets.ts';
 import { slimeModel } from '#content/monsters/slime.ts';
+import { monsterModelId, monsterModels } from '#content/monsters/monster-models.ts';
+import { survivalStageOne } from '#content/survivors/survival-stage.ts';
+import type { MonsterKindId } from '#game/monsters/monster-kinds.ts';
+import type { SurvivalRunView } from '#game/survivors/run/survival-run.ts';
 import {
   survivalTerrain,
   survivalTerrainProps,
@@ -133,6 +137,19 @@ export function survivalStageSpec(
       asset: 'slime',
       scale: slimeModel.scale,
     });
+  if (encounter === 'run')
+    for (const [kind, look] of Object.entries(monsterModels)) {
+      // One instance for each monster of the kind that can stand on the field at once.
+      const count = survivalStageOne.pool[kind as MonsterKindId] ?? 0;
+      if (count)
+        models.push({
+          id: monsterModelId(kind as MonsterKindId),
+          url: look.url,
+          asset: 'monster ' + kind,
+          scale: look.scale,
+          instances: count,
+        });
+    }
   return {
     lens: survivalCameraLens,
     environment: {
@@ -158,12 +175,111 @@ export function survivalModels(report: AssetReport): SurvivalModels {
   const hero = report.models[SURVIVAL_HERO_MODEL];
   if (!hero) throw new Error('The stage did not report the hero model');
   const slime = report.models[SURVIVAL_SLIME_MODEL];
+  const monsters: Record<string, { clips: ReturnType<typeof clipTable>; box: ActorBox }> = {};
+  for (const kind of Object.keys(monsterModels) as MonsterKindId[]) {
+    const reported = report.models[monsterModelId(kind)];
+    if (reported)
+      monsters[monsterModelId(kind)] = { clips: clipTable(reported.clips), box: reported.box };
+  }
   return {
     hero: clipTable(hero.clips),
     heroHeight: hero.box.head,
     slime: slime && clipTable(slime.clips),
     boxes: { hero: hero.box, slime: slime?.box },
+    ...(Object.keys(monsters).length && { monsters }),
   };
+}
+
+const gemInk = { color: '#7ff3ff', opacity: 0.95 } as const;
+const lightningCore = '#f4fbff';
+const lightningRim = '#8fd8ff';
+
+/**
+ * What a run lays on the field: experience gems spinning above the grass, and the arena's
+ * lightning, first as a ring that fills toward its strike and then as a bolt from the sky.
+ */
+function survivalRunDraws(run: SurvivalRunView, clock: number, state: SurvivalFrame): Draw[] {
+  const draws: Draw[] = [];
+  const seconds = state.seconds;
+  for (const gem of run.gems) {
+    const size = 0.16 + Math.min(0.2, gem.value * 0.03);
+    const bob = 0.32 + Math.sin(seconds * 3 + gem.id) * 0.06;
+    draws.push(
+      {
+        kind: 'shape',
+        shape: 'octahedron',
+        center: { x: gem.x, y: bob, z: gem.z },
+        size: { x: size, y: size * 1.6, z: size },
+        yaw: seconds * 2 + gem.id,
+        ink: gemInk,
+        surface: 'flat',
+      },
+      {
+        kind: 'sprite',
+        center: { x: gem.x, y: bob, z: gem.z },
+        width: size * 4,
+        height: size * 4,
+        rotation: 0,
+        ink: { color: gemInk.color, opacity: 0.45, pattern: 'halo', blend: 'add' },
+      },
+    );
+  }
+  for (const strike of run.strikes) {
+    const { x, z, radius, warnedTick, strikeTick } = strike;
+    if (clock < strikeTick) {
+      // The warning: a rim and a fill growing from the centre to the rim as the strike nears.
+      const charge = Math.max(0, Math.min(1, (clock - warnedTick) / (strikeTick - warnedTick)));
+      draws.push(
+        {
+          kind: 'ring',
+          center: { x, y: 0.05, z },
+          radius,
+          thickness: 0.05,
+          ink: { color: lightningRim, opacity: 0.55 + charge * 0.4 },
+        },
+        {
+          kind: 'disc',
+          center: { x, y: 0.04, z },
+          radius: radius * charge,
+          ink: { color: lightningRim, opacity: 0.18 + charge * 0.2, blend: 'add' },
+        },
+      );
+      continue;
+    }
+    // The strike: a bolt from the sky that fades, and a flash on the ground.
+    const age = (clock - strikeTick) / 14;
+    const fade = Math.max(0, 1 - age);
+    const kinks = [0, 0.35, -0.3, 0.25, -0.15, 0];
+    for (let index = 1; index < kinks.length; index++) {
+      const top = 9 - (index - 1) * 1.8;
+      const bottom = 9 - index * 1.8;
+      draws.push({
+        kind: 'beam',
+        from: { x: x + kinks[index - 1]!, y: top, z },
+        to: { x: x + kinks[index]!, y: Math.max(0, bottom), z },
+        width: 0.14,
+        ink: { color: lightningCore, opacity: fade, blend: 'add' },
+      });
+    }
+    draws.push(
+      {
+        kind: 'sprite',
+        center: { x, y: 0.4, z },
+        width: radius * 2.4,
+        height: radius * 2.4,
+        rotation: 0,
+        ink: { color: lightningRim, opacity: 0.8 * fade, pattern: 'burst', blend: 'add' },
+      },
+      {
+        kind: 'ring',
+        center: { x, y: 0.05, z },
+        radius: radius * (1 + age * 0.3),
+        thickness: 0.05,
+        ink: { color: lightningCore, opacity: fade },
+      },
+    );
+  }
+  return draws;
 }
 
 function targetDraws({ position, hit }: SurvivalActorFrame): Draw[] {
@@ -218,7 +334,7 @@ export function createSurvivalScene(
       } else
         nodes.push({
           id: slot,
-          model: kind === 'hero' ? SURVIVAL_HERO_MODEL : SURVIVAL_SLIME_MODEL,
+          model: actor.model ?? (kind === 'hero' ? SURVIVAL_HERO_MODEL : SURVIVAL_SLIME_MODEL),
           visible,
           position,
           yaw: yaws[slot] ?? 0,
@@ -240,14 +356,16 @@ export function createSurvivalScene(
           ...healthBarLook(actor.vitals, actor.bar.ally),
         });
     }
-    if (state.tell)
+    for (const tell of [...(state.tell ? [state.tell] : []), ...(state.tells ?? [])])
       draws.push({
         kind: 'ring',
-        center: { ...state.tell.position, y: tellHeight },
-        radius: state.tell.radius,
+        center: { ...tell.position, y: tellHeight },
+        radius: tell.radius,
         thickness: tellThickness,
-        ink: { color: tellColor, opacity: state.tell.opacity },
+        ink: { color: tellColor, opacity: tell.opacity },
       });
+    if (source.run)
+      draws.push(...survivalRunDraws(source.run, source.combatView.tick + state.subtick, state));
     if (state.aim) {
       const { origin } = state.aim;
       const caster = source.combatView.runners.find(({ x, z }) => x === origin.x && z === origin.z);

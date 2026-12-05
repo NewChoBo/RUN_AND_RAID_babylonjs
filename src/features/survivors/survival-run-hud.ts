@@ -1,0 +1,156 @@
+import { t } from '#content/locales/locale.ts';
+import type { Skill } from '#game/combat/combat-state.ts';
+import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
+import type { SurvivalRunView } from '#game/survivors/run/survival-run.ts';
+import { survivalMaxRanks } from '#game/survivors/run/survival-run.ts';
+import { survivalSkills, type SurvivalSkill } from '#game/survivors/practice-session.ts';
+import { dialogHeader } from '../../ui/dialog.ts';
+import { element, uiButton } from '../../ui/elements.ts';
+import { battleIconIndex, setSkillIcon } from '../combat/skill-icon.ts';
+import { kitSkillName } from '../combat/skill-names.ts';
+import './survival-run-hud.css';
+
+interface RunHudActions {
+  /** Spend a skill point on `skill` on the next tick. */
+  upgrade(skill: SurvivalSkill): void;
+  retry(): void;
+  changeHero(): void;
+  exit(): void;
+}
+
+const roundNames = {
+  horde: 'roundHorde',
+  hazard: 'roundHazard',
+  boss: 'roundBoss',
+} as const;
+
+/**
+ * The run's readouts on the survival field: the round and its time at the top, level and
+ * experience, the boss's health, the skill points to spend, and the result when the run ends.
+ */
+export function createSurvivalRunHud(
+  parent: HTMLElement,
+  hero: HeroId,
+  run: SurvivalRunView,
+  tickRate: number,
+  actions: RunHudActions,
+) {
+  const top = element('section', parent);
+  top.className = 'survival-run-top ui-surface';
+  top.setAttribute('aria-live', 'polite');
+  const round = element('strong', top);
+  const phase = element('span', top);
+  const time = element('span', top);
+  time.className = 'survival-run-time';
+
+  const growth = element('section', parent);
+  growth.className = 'survival-run-growth ui-surface';
+  const level = element('strong', growth);
+  const bar = element('div', growth);
+  bar.className = 'survival-run-experience';
+  bar.setAttribute('role', 'progressbar');
+  bar.setAttribute('aria-valuemin', '0');
+  const fill = element('div', bar);
+  const points = element('span', growth);
+
+  const boss = element('section', parent);
+  boss.className = 'survival-run-boss ui-surface';
+  boss.hidden = true;
+  element('strong', boss, t('survivors', 'boss'));
+  const bossBar = element('div', boss);
+  bossBar.className = 'survival-run-boss-bar';
+  const bossFill = element('div', bossBar);
+
+  const upgrades = element('section', parent);
+  upgrades.className = 'survival-run-upgrades ui-surface';
+  upgrades.setAttribute('aria-label', t('survivors', 'upgradeKeys'));
+  upgrades.hidden = true;
+  const upgradeButtons = survivalSkills.map((skill, index) => {
+    const slot = index as Skill;
+    const control = uiButton('', { action: () => actions.upgrade(skill), variant: 'compact' });
+    const art = element('img', control);
+    art.alt = '';
+    setSkillIcon(art, hero, battleIconIndex(hero, slot));
+    const rank = element('span', control);
+    element('kbd', control, String(index + 1));
+    upgrades.append(control);
+    return { slot, control, rank };
+  });
+
+  const result = element('dialog', parent);
+  result.className = 'ui-dialog survival-run-result';
+  let resultShown = false;
+
+  const clock = (ticks: number) => {
+    const total = Math.floor(ticks / tickRate);
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+  };
+  const set = (node: HTMLElement, text: string) => {
+    if (node.textContent !== text) node.textContent = text;
+  };
+
+  function showResult() {
+    resultShown = true;
+    const title = t('survivors', run.outcome === 'victory' ? 'victory' : 'defeat');
+    dialogHeader(result, title, { dismissible: false });
+    const facts = element('ul', result);
+    facts.className = 'survival-run-facts';
+    for (const fact of [
+      t('survivors', 'resultRound', { round: run.round, rounds: run.rounds }),
+      t('survivors', 'resultTime', { time: clock(run.elapsedTicks) }),
+      t('survivors', 'resultLevel', { level: run.level }),
+      t('survivors', 'kills', { value: run.kills }),
+    ])
+      element('li', facts, fact);
+    const choices = element('div', result);
+    choices.className = 'survival-run-choices';
+    choices.append(
+      uiButton(t('survivors', 'retry'), { action: actions.retry }),
+      uiButton(t('survivors', 'changeHero'), { action: actions.changeHero }),
+      uiButton(t('survivors', 'exit'), { action: actions.exit }),
+    );
+    result.showModal();
+  }
+
+  return {
+    /** Read the run and repaint what changed. */
+    paint(view: { readonly runners: readonly { hp: number; stats: { hp: number } }[] }) {
+      set(round, t('survivors', 'round', { round: run.round, rounds: run.rounds }));
+      set(phase, t('survivors', run.phase === 'break' ? 'roundBreak' : roundNames[run.roundKind]));
+      const left = run.phaseTicksLeft;
+      set(time, left ? t('survivors', 'roundTime', { seconds: Math.ceil(left / tickRate) }) : '');
+      top.dataset.phase = run.phase;
+
+      set(level, t('survivors', 'level', { level: run.level }));
+      const share = Math.min(1, run.experience / Math.max(1, run.experienceToNext));
+      fill.style.transform = `scaleX(${share})`;
+      bar.setAttribute('aria-valuemax', String(run.experienceToNext));
+      bar.setAttribute('aria-valuenow', String(run.experience));
+      bar.setAttribute(
+        'aria-label',
+        t('survivors', 'experience', { current: run.experience, next: run.experienceToNext }),
+      );
+      set(points, run.skillPoints ? t('survivors', 'skillPoints', { count: run.skillPoints }) : '');
+
+      const bossRunner = run.bossSlot === undefined ? undefined : view.runners[run.bossSlot];
+      boss.hidden = !bossRunner || bossRunner.hp <= 0;
+      if (bossRunner)
+        bossFill.style.transform = `scaleX(${Math.max(0, bossRunner.hp / bossRunner.stats.hp)})`;
+
+      upgrades.hidden = !run.skillPoints || !!run.outcome;
+      for (const { slot, control, rank } of upgradeButtons) {
+        const max = survivalMaxRanks[slot];
+        const current = run.skillRanks[slot];
+        set(rank, `${current}/${max}`);
+        const label = t('survivors', 'upgrade', {
+          skill: kitSkillName(heroKit(hero), slot),
+          rank: current,
+          max,
+        });
+        if (control.getAttribute('aria-label') !== label) control.setAttribute('aria-label', label);
+        control.disabled = current >= max;
+      }
+      if (run.outcome && !resultShown) showResult();
+    },
+  };
+}

@@ -73,7 +73,8 @@ export async function openSurvivalStage(
     rect,
   );
   const scene = createSurvivalScene(source, session.report, session.capabilities);
-  const aim = createSurvivalAim(session.viewport, rect, survivalModels(session.report).boxes);
+  const models = survivalModels(session.report);
+  const aim = createSurvivalAim(session.viewport, rect, models.boxes, models.monsters);
   let shown: CombatAim | null = null;
   return {
     runtime: session,

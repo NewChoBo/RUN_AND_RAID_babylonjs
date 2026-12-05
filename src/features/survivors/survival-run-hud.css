@@ -1,0 +1,111 @@
+.survival-run-top,
+.survival-run-growth,
+.survival-run-boss {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 4px 12px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.survival-run-top {
+  top: calc(var(--hud-top) + 52px);
+  font-size: 1.05rem;
+}
+.survival-run-top[data-phase='intro'] {
+  font-size: 1.3rem;
+}
+.survival-run-time {
+  font-variant-numeric: tabular-nums;
+  min-width: 3ch;
+}
+.survival-run-growth {
+  top: calc(var(--hud-top) + 92px);
+  font-size: 0.9rem;
+}
+.survival-run-experience {
+  width: clamp(110px, 22vw, 260px);
+  height: 8px;
+  border: 1px solid var(--ui-panel-line);
+  border-radius: var(--ui-control-radius);
+  background: #10141acc;
+  overflow: hidden;
+}
+.survival-run-experience > div {
+  height: 100%;
+  background: linear-gradient(#bff6ff, #4cc8e8);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 120ms linear;
+}
+.survival-run-boss {
+  top: calc(var(--hud-top) + 126px);
+}
+.survival-run-boss-bar {
+  width: clamp(160px, 36vw, 420px);
+  height: 12px;
+  border: 1px solid var(--ui-panel-line);
+  border-radius: var(--ui-control-radius);
+  background: #1a0f0fcc;
+  overflow: hidden;
+}
+.survival-run-boss-bar > div {
+  height: 100%;
+  background: linear-gradient(#ff9a7a, #d0402c);
+  transform-origin: left center;
+}
+.survival-run-upgrades {
+  position: absolute;
+  top: calc(var(--hud-top) + 52px);
+  right: var(--gutter);
+  display: grid;
+  gap: 4px;
+  padding: 4px;
+}
+.survival-run-upgrades .ui-button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 112px;
+}
+.survival-run-upgrades img {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+}
+.survival-run-upgrades img[hidden] {
+  display: block;
+  visibility: hidden;
+}
+.survival-run-facts {
+  margin: 0 0 12px;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 4px;
+}
+.survival-run-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-height: 420px) {
+  .survival-run-top {
+    font-size: 0.9rem;
+  }
+  .survival-run-top {
+    top: calc(var(--hud-top) + 46px);
+  }
+  .survival-run-growth {
+    top: calc(var(--hud-top) + 78px);
+  }
+  .survival-run-boss {
+    top: calc(var(--hud-top) + 106px);
+  }
+  .survival-run-upgrades {
+    top: calc(var(--hud-top) + 46px);
+  }
+}
