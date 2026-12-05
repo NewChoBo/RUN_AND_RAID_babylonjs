@@ -12,6 +12,7 @@ from pathlib import Path
 
 from activate import fighter_materials
 from archive_battle_motion import battle_motion
+from weapon_bones import hang_weapons
 from asset_names import fbx_path, outfit_name, source_stem
 from convert import fbx_for
 from library import PUBLIC, ROOT, SOURCE, WORK, read_json, save_json, write_changed
@@ -153,7 +154,8 @@ def main(timeline=None, selected=()):
                 if not path.exists():
                     path = folder / (skin + ".glb")
                 source_data = fighter_materials(path.read_bytes())
-                data = battle_motion(source_data, group.lower(), skin)
+                # Weapon bones hang from the spine, so an attack over a stride keeps them in hand.
+                data = hang_weapons(battle_motion(source_data, group.lower(), skin))
                 doc = inspect(data)
                 if not doc.get("meshes"):
                     raise ValueError("Missing body mesh: " + str(path))

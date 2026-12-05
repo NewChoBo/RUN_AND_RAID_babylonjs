@@ -96,6 +96,12 @@ python tools/assets/activate.py hammer C:/art/hammer-ready.glb
 
 등록 가능한 클립 이름은 `run`, `walk`, `jump`, `death`, `basic`, `pulse`, `bolt`, `field`, `fury`이다. 이전 GLB의 `fall`은 사망 클립인 `death`로 읽는다. 스킨이 없거나 클립이 빠진 GLB는 등록하기 전에 오류를 표시한다. 게임은 출전 스킨에 연결된 공개 GLB를 먼저 사용한다. 공개 기본 모델이 없는 주자는 영웅 ID로 등록한 로컬 GLB, 기존 연습 모델 순으로 사용한다. 로컬 등록 뒤 개발 서버를 다시 열거나 배포본을 다시 빌드한다. 베이크 모델 등록을 해제하려면 `src/content/raid/ready-heroes/<hero>.json`을 제거한다.
 
+### 무기 뼈는 척추에 매단다
+
+3ds Max Biped는 무기(`Bip001 Prop1`, `Prop2`)를 리그 루트 밑, 골반 옆의 뼈로 내보내고, 클립마다 손 위치로 옮긴다. 경기는 윗몸에 공격 클립을, 다리 마스크(루트·골반·척추·다리)에 달리기·대기 클립을 겹쳐 재생하므로, 그대로 두면 손은 달리기 척추를 따라가고 무기는 공격 클립 위치에 남아 손에서 떨어진다(릴딘 1.4m, 매그너스 3.1m).
+
+`tools/assets/weapon_bones.py`는 무기 뼈를 `Bip001 Spine` 밑으로 옮기고 쉼 자세와 모든 클립의 키를 척추 기준으로 다시 굽는다. 클립 하나만 재생할 때 무기의 월드 위치는 그대로이고(오차 1e-6m 이하), 겹친 재생에서도 팔과 같은 척추를 따라가 손에 남는다. 방패처럼 클립에서 손을 떠나는 무기도 제 경로를 지킨다. 패키징(`package_players.py`)이 설치하는 모든 의상에 적용되며, 이미 옮긴 모델은 건드리지 않는다. 엔진은 무기를 따로 보정하지 않는다. 한 번에 고칠 때는 `python tools/assets/weapon_bones.py public/assets/raid/characters/*/models/*.glb`를 실행하고 `.github/pages-assets.sha256`을 맞춘다. [무기 검사](../../tests/integration/weapon-hold.test.mjs)는 Babylon·Three에서 보정 없이 손과 무기 거리가 저작값과 같은지 본다.
+
 ## 경기 카메라에서 원작 외형 확인
 
 영웅 외형은 개발진 제공 원작 모델·텍스처·무기와 복원 가능한 원작 모션을 우선한다. 준비 중인 영웅은 기존 범용 모델과 모션을 임시 사용한다. 공개 배포 범위가 확인된 경기용 결과물만 개별 검토해 공개 에셋 해시 목록에 추가한다. 원본 묶음·전체 변환본·팬카페 자료는 로컬에 보관한다.

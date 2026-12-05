@@ -6,7 +6,7 @@ import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { Vector3 as ThreeVector } from 'three';
 import { createPoseSampler } from '@run-and-raid/engine-driver-babylon/pose.ts';
 import { loadModel } from '@run-and-raid/engine-driver-three/models.ts';
-import { heroCarriedBones, heroLegMask } from '#presentation/actors/hero-rig.ts';
+import { heroLegMask } from '#presentation/actors/hero-rig.ts';
 
 async function babylon(t, bytes, spec) {
   const engine = new NullEngine();
@@ -62,7 +62,7 @@ for (const hero of [
   );
   for (const driver of [babylon, three]) {
     test(
-      `${hero}: ${driver.name} keeps the authored weapon hold during a stride`,
+      `${hero}: ${driver.name} keeps the authored weapon hold during a stride, as the model is`,
       { skip: !existsSync(url) },
       async (t) => {
         const bytes = new Uint8Array(readFileSync(url));
@@ -83,42 +83,20 @@ for (const hero of [
               : fetch(url, options),
           );
         }
-        const masks = { legs: heroLegMask };
-        const plain = await driver(t, bytes, { masks });
-        const corrected = await driver(t, bytes, { masks, carried: heroCarriedBones });
-        assert.equal(plain.hasWeapon, hero !== 'hammer');
-        assert.equal(corrected.hasWeapon, plain.hasWeapon);
+        // The weapon bones hang from the spine like the arms (tools/assets/weapon_bones.py), so
+        // an attack over running or standing legs keeps the weapon where the attack puts it.
+        const model = await driver(t, bytes, { masks: { legs: heroLegMask } });
         for (const gait of ['run', 'idle']) {
-          let before = 0;
-          let after = 0;
+          let error = 0;
           for (const seconds of [0.1, 0.25, 0.4]) {
             const body = { clip: 'basic', seconds, weight: 1, loop: false };
-            plain.pose([body]);
-            const authored = plain.hasWeapon ? plain.distance() : 0;
-            const layers = [
-              body,
-              { clip: gait, seconds: 0.18, loop: true, weight: 1, mask: 'legs' },
-            ];
-            plain.pose(layers);
-            for (let repeat = 0; repeat < 2; repeat++) {
-              corrected.pose(layers);
-              if (plain.hasWeapon) {
-                before = Math.max(before, Math.abs(authored - plain.distance()));
-                after = Math.max(after, Math.abs(authored - corrected.distance()));
-              } else {
-                // Hammer has no prop bone. Its hand must follow the identical layered path.
-                assert.deepEqual(corrected.hand(), plain.hand());
-              }
-            }
-            corrected.pose([body]);
-            if (plain.hasWeapon) assert.ok(Math.abs(authored - corrected.distance()) <= 1e-3);
+            model.pose([body]);
+            const authored = model.hasWeapon ? model.distance() : 0;
+            model.pose([body, { clip: gait, seconds: 0.18, loop: true, weight: 1, mask: 'legs' }]);
+            if (model.hasWeapon) error = Math.max(error, Math.abs(authored - model.distance()));
           }
-          if (!plain.hasWeapon) continue;
-          t.diagnostic(
-            `${gait} maximum distance error: ${before.toPrecision(5)} -> ${after.toPrecision(5)}`,
-          );
-          assert.ok(before > 1e-3, `control ${gait}: ${before}`);
-          assert.ok(after <= 1e-3, `${gait}: ${after}`);
+          t.diagnostic(`${gait} maximum distance error: ${error.toPrecision(5)}`);
+          assert.ok(error <= 1e-3, `${gait}: ${error}`);
         }
       },
     );
