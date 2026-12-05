@@ -28,7 +28,7 @@ import type { CombatEffectScene } from './combat-effect-draws.ts';
 import { fixedGroundPoint } from './effect-space.ts';
 import { rangeLineMetres } from './area-impact-rim.ts';
 import { barrierShell, sampleBarrierArcs } from './barrier-shell.ts';
-import { sampleBladeWave } from './blade-wave.ts';
+import { bladeWaveAtDistance, sampleBladeWave } from './blade-wave.ts';
 import { sampleAuraWisps, sampleCastAura, type AuraWisp } from './cast-aura.ts';
 import { sampleDashWake } from './dash-wake.ts';
 import { sampleGathering } from './gathering.ts';
@@ -327,7 +327,9 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     const travel = projectileAdvance(shot, subtick);
     const at = { x: shot.x + shot.dx * travel, z: shot.z + shot.dz * travel };
     const trace = shot.trace && view.actions.find((action) => action.flightTrace === shot.trace);
-    const blade = fx?.bladeWave;
+    const blade =
+      fx?.bladeWave &&
+      bladeWaveAtDistance(fx.bladeWave, shot.attack.flight.reach - shot.remaining + travel);
     const altitude = blade?.height ?? trace?.fromY ?? 0.95;
     const speed = shot.metersPerTick * tickRate;
     // The line a shot flies along does not change, so it names the shot for as long as it flies.

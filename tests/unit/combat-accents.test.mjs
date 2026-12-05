@@ -407,17 +407,18 @@ test('Kaiken W sends one partly buried crescent along each of its three lanes', 
   assert.ok(match.cast(0, 1, { dx: 0.6, dz: 0.8 }));
   for (let i = 0; i < 30 && !match.projectiles.length; i++) match.step();
   assert.equal(match.projectiles.length, 3);
-  const draws = combatAccentDraws({
-    view: match,
-    subtick: 0,
-    positions: match.runners,
-    height: () => 0,
-    camera,
-    reducedMotion: false,
-    roadTick: match.tick,
-    groundPointAfter: raidEffectSpace.groundPointAfter,
-  });
-  const sheets = draws.filter((draw) => draw.kind === 'polyline' && draw.offsets);
+  const bladesAt = (subtick = 0) =>
+    combatAccentDraws({
+      view: match,
+      subtick,
+      positions: match.runners,
+      height: () => 0,
+      camera,
+      reducedMotion: false,
+      roadTick: match.tick,
+      groundPointAfter: raidEffectSpace.groundPointAfter,
+    }).filter((draw) => draw.kind === 'polyline' && draw.offsets);
+  const sheets = bladesAt();
   assert.equal(sheets.length, 6);
   for (const { points, offsets } of sheets) {
     assert.ok(points[0].y < 0 && points.at(-1).y > 2);
@@ -426,6 +427,21 @@ test('Kaiken W sends one partly buried crescent along each of its three lanes', 
     assert.ok(Math.hypot(points[mid].x - points.at(-1).x, points[mid].z - points.at(-1).z) > 1);
     assert.equal(Math.hypot(offsets.at(-1).x, offsets.at(-1).z), 0);
   }
+  const tips = (subtick) => bladesAt(subtick).map(({ points }) => points.at(-1).y);
+  const start = tips(0);
+  const halfwayToNextTick = tips(0.5);
+  match.step();
+  const next = tips(0);
+  for (let i = 0; i < 9; i++) match.step();
+  const mature = tips(0);
+  assert.equal(mature.length, 6);
+  for (let i = 0; i < mature.length; i++) {
+    assert.ok(start[i] < halfwayToNextTick[i] && halfwayToNextTick[i] < next[i]);
+    assert.ok(next[i] < mature[i]);
+    assert.ok(Math.abs(mature[i] - (0.52 + 2.05) * 1.3) < 1e-6);
+  }
+  match.step();
+  assert.deepEqual(tips(0), mature);
 });
 
 test('speed lines stay thin', async () => {

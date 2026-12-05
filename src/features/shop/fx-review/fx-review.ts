@@ -35,7 +35,7 @@ type OriginalAudioSample = OriginalAudioTake & { title: string };
 type AudioPhase = { at: number; label: string };
 const skillClipRevisions: Partial<Record<string, string>> = {
   'kaiken-q': 'crescent-1',
-  'kaiken-w': 'crescent-1',
+  'kaiken-w': 'crescent-2',
   'swift-q': 'crescent-2',
 };
 const auditLabels = {

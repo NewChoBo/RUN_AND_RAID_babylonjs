@@ -1,4 +1,5 @@
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
+import { easeOut } from '@run-and-raid/engine-core/runtime/envelope.ts';
 import type { BladeWaveStyle, SpeedLineStyle } from '#content/combat/hero-fx/types.ts';
 import { chance } from './scatter.ts';
 
@@ -6,6 +7,19 @@ import { chance } from './scatter.ts';
 const sweepBack = 0.42;
 /** How far a fang leans the way it travels, in radians. */
 const fangLean = 0.14;
+
+export function bladeWaveAtDistance(style: BladeWaveStyle, metres: number): BladeWaveStyle {
+  if (!style.growth) return style;
+  const { distance, endScale } = style.growth;
+  const scale = 1 + (endScale - 1) * easeOut(metres / distance);
+  return {
+    ...style,
+    halfSpan: style.halfSpan * scale,
+    depth: style.depth * scale,
+    thickness: style.thickness * scale,
+    height: style.height * scale,
+  };
+}
 
 export interface BladeLens {
   /** A lens for a flat blade, a cone for a fang. */

@@ -332,6 +332,8 @@ export interface BladeWaveStyle {
    * shorter than what it hits is wide; an upright one stands this tall whatever it hits.
    */
   readonly halfSpan: number;
+  /** Scale the authored blade from its launch size about the ground as it travels, in metres. */
+  readonly growth?: { readonly distance: number; readonly endScale: number };
   /** How far the body reaches from the leading edge to the back, in metres. */
   readonly depth: number;
   /** How thick the blade is across its flat side, in metres. */

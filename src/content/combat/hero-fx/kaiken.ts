@@ -27,6 +27,7 @@ export const kaikenFx = {
         form: 'buriedCrescent',
         height: 0.52,
         halfSpan: 2.05,
+        growth: { distance: 4, endScale: 1.3 },
         depth: 2.05,
         bodyColor: '#70caed',
         opacity: 0.82,
