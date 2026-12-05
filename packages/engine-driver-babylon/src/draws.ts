@@ -106,6 +106,22 @@ function octahedron(scene: Scene) {
  * Pools for every drawing primitive of the contract. Ground marks, sprites and beams are unlit;
  * shapes are lit and cast shadows unless their surface says otherwise.
  */
+/** The thinnest band a ring keeps, as a share of its radius. */
+const thinnestRing = 0.005;
+/** Neighbouring band shares on the ladder differ by this factor. */
+const ringRatioStep = Math.log(1.12);
+
+/**
+ * The band-to-radius share a ring is drawn with: the nearest rung of a fixed ladder. A ring that
+ * grows every frame then reuses a few tori instead of making one for each new share, and a band
+ * too thin for its radius keeps the thinnest rung instead of dividing by zero.
+ */
+export function ringRatio(share: number) {
+  const clamped = Math.min(1, Math.max(thinnestRing, Number.isFinite(share) ? share : 1));
+  const rung = Math.round(Math.log(clamped / thinnestRing) / ringRatioStep);
+  return Math.min(1, Math.round(1e6 * thinnestRing * Math.exp(rung * ringRatioStep)) / 1e6);
+}
+
 export function createDrawPools(scene: Scene, shadows: SunShadows | undefined) {
   const pools: { finish(): void }[] = [];
   const pooled = <T extends Pooled>(make: (index: number) => T) => {
@@ -336,7 +352,7 @@ export function createDrawPools(scene: Scene, shadows: SunShadows | undefined) {
       (mesh as LinesMesh).alpha = ink.opacity;
       return;
     }
-    const ratio = Math.round((1000 * thickness) / radius) / 1000;
+    const ratio = ringRatio(thickness / radius);
     const { mesh, material } = torus(ratio).take();
     mesh.position.set(center.x, center.y, center.z);
     mesh.scaling.set(radius, Math.min(thickness, ringRise) / ratio, radius);
