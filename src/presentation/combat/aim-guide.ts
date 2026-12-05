@@ -2,6 +2,7 @@ import { combatLeapHeight } from '#game/combat/combatant-height.ts';
 import type { CombatAim, CombatPoint } from '#game/combat/combat-state.ts';
 import type { Draw } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
+import type { GroundAt } from './ground-aim.ts';
 
 const leapSegments = 24;
 // Local +Z spans the cast distance. Height stays in metres at every range.
@@ -102,14 +103,13 @@ const ringThickness = 0.065;
 const heights = { extent: 0.09, footprint: 0.12, field: 0.085, arrival: 0.12, flight: 0.15 };
 const arrivalRadius = 0.42;
 
-/** The aim preview as draws: cast range, impact ring, field wash, leap arc and flight lanes. */
 /** Move a guide draw across the ground. */
-function shifted(draw: Draw, dx: number, dz: number): Draw {
-  const move = <P extends { x: number; z: number }>(point: P): P => ({
-    ...point,
-    x: point.x + dx,
-    z: point.z + dz,
-  });
+function shifted(draw: Draw, dx: number, dz: number, groundAt?: GroundAt): Draw {
+  const move = <P extends Vec3>(point: P): P => {
+    const x = point.x + dx;
+    const z = point.z + dz;
+    return { ...point, x, y: point.y + (groundAt?.(x, z) ?? 0), z };
+  };
   switch (draw.kind) {
     case 'polyline':
       return { ...draw, points: draw.points.map(move) };
@@ -117,7 +117,7 @@ function shifted(draw: Draw, dx: number, dz: number): Draw {
       return {
         ...draw,
         params: move(draw.params as unknown as AimLaneParams) as unknown as typeof draw.params,
-        fallback: draw.fallback.map((part) => shifted(part, dx, dz)),
+        fallback: draw.fallback.map((part) => shifted(part, dx, dz, groundAt)),
       };
     case 'ring':
     case 'disc':
@@ -145,6 +145,7 @@ export function aimGuideDraws(
   aim: CombatAim,
   casterOnScreen?: { x: number; z: number },
   targetOnScreen?: { x: number; z: number },
+  groundAt?: GroundAt,
 ): Draw[] {
   const onTarget = new Set<Draw>();
   const draws = guideDraws(aim, onTarget);
@@ -155,7 +156,7 @@ export function aimGuideDraws(
   const target = targetOnScreen ? offset(aim.point, targetOnScreen) : caster;
   return draws.map((draw) => {
     const { dx, dz } = onTarget.has(draw) ? target : caster;
-    return dx || dz ? shifted(draw, dx, dz) : draw;
+    return dx || dz || groundAt ? shifted(draw, dx, dz, groundAt) : draw;
   });
 }
 

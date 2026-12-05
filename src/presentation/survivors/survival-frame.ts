@@ -12,6 +12,8 @@ import type {
 } from '#game/combat/combat-state.ts';
 import { feetHeight } from '#game/combat/combat-floor.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
+import type { TerrainQuery } from '#game/terrain/terrain.ts';
+import type { GroundAt } from '../combat/ground-aim.ts';
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
 import type { SurvivalRunView } from '#game/survivors/run/survival-run.ts';
@@ -31,6 +33,7 @@ import { createSurvivalPlayerPresentation } from './survival-player-presentation
 
 /** What the survival scene reads from the running practice session. */
 export interface SurvivalSceneSource {
+  readonly terrain?: Pick<TerrainQuery, 'groundAt'>;
   readonly hero: HeroId;
   readonly playerSlot: number;
   readonly encounter: PracticeEncounter;
@@ -97,6 +100,7 @@ export interface SurvivalActorFrame {
 }
 
 export interface SurvivalFrame {
+  readonly groundAt?: GroundAt;
   readonly camera: CameraPose;
   /** Indexed by combat slot. */
   readonly actors: readonly SurvivalActorFrame[];
@@ -144,6 +148,8 @@ export function createSurvivalFrames(
     return layers && { pose: layers };
   }
   const bars = survivalHealthBars;
+  const groundAt = source.terrain?.groundAt;
+  let cameraFloor: number | undefined;
 
   return (input: SurvivalFrameInput): SurvivalFrame => {
     const view = source.combatView;
@@ -286,12 +292,14 @@ export function createSurvivalFrames(
         barHeight: survivalPracticeTarget.box.head,
       };
     });
+    const floor = runners[source.playerSlot]?.floor ?? 0;
+    cameraFloor =
+      cameraFloor === undefined || input.reducedMotion
+        ? floor
+        : floor + (cameraFloor - floor) * Math.exp(-dt / 0.15);
     return {
-      camera: survivalCameraPose(
-        position,
-        models.heroHeight,
-        runners[source.playerSlot]?.floor ?? 0,
-      ),
+      ...(groundAt && { groundAt }),
+      camera: survivalCameraPose(position, models.heroHeight, cameraFloor),
       actors,
       ...(tell && { tell }),
       ...(tells.length && { tells }),

@@ -2,13 +2,55 @@ import type { CombatPoint } from '#game/combat/combat-state.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { SceneViewport, ScreenPoint } from '@run-and-raid/engine-core/viewport.ts';
 
+export type GroundAt = (x: number, z: number) => number;
+
+// Bound grazing rays that never reach the terrain, beyond the field diagonal.
+const terrainReach = 256;
+
+function terrainRayDistance(origin: Vec3, direction: Vec3, elevation: number, groundAt: GroundAt) {
+  const length = Math.hypot(direction.x, direction.y, direction.z);
+  if (!length) return null;
+  const x = direction.x / length;
+  const y = direction.y / length;
+  const z = direction.z / length;
+  const clearance = (t: number) =>
+    origin.y + t * y - elevation - groundAt(origin.x + t * x, origin.z + t * z);
+  if (clearance(0) <= 0) return 0;
+  for (let end = 0.25; end <= terrainReach; end += 0.25) {
+    if (clearance(end) > 0) continue;
+    let front = end - 0.25;
+    let back = end;
+    for (let i = 0; i < 20; i++) {
+      const mid = (front + back) / 2;
+      if (clearance(mid) > 0) front = mid;
+      else back = mid;
+    }
+    // The last clear point stays on the near side of a vertical face.
+    return front / length;
+  }
+  return null;
+}
+
+export function aimRayDistance(
+  origin: Vec3,
+  direction: Vec3,
+  elevation: number,
+  horizonDistance = -1,
+  groundAt?: GroundAt,
+) {
+  if (groundAt)
+    return terrainRayDistance(origin, direction, elevation, groundAt) ?? horizonDistance;
+  return direction.y < -0.00001 ? (elevation - origin.y) / direction.y : horizonDistance;
+}
+
 export function pointOnAimPlane(
   origin: Vec3,
   direction: Vec3,
   elevation: number,
   horizonDistance = -1,
+  groundAt?: GroundAt,
 ): CombatPoint | null {
-  const distance = direction.y < -0.00001 ? (elevation - origin.y) / direction.y : horizonDistance;
+  const distance = aimRayDistance(origin, direction, elevation, horizonDistance, groundAt);
   return distance < 0
     ? null
     : { x: origin.x + direction.x * distance, z: origin.z + direction.z * distance };
@@ -19,11 +61,13 @@ export function groundAimInRange(
   direction: Vec3,
   caster: CombatPoint,
   range: number,
+  groundAt?: GroundAt,
 ) {
+  const hit = groundAt && pointOnAimPlane(origin, direction, 0, undefined, groundAt);
   // Preserve the bearing above the horizon, where the forward ray misses the ground.
-  const down = -direction.y;
-  const dx = (origin.x - caster.x) * down + origin.y * direction.x;
-  const dz = (origin.z - caster.z) * down + origin.y * direction.z;
+  const down = hit ? 1 : -direction.y;
+  const dx = hit ? hit.x - caster.x : (origin.x - caster.x) * down + origin.y * direction.x;
+  const dz = hit ? hit.z - caster.z : (origin.z - caster.z) * down + origin.y * direction.z;
   const length = Math.hypot(dx, dz);
   const inside = down > 0 && length <= range * down;
   if (!length) return { point: { ...caster }, limited: !inside };
@@ -53,18 +97,28 @@ export function pickGroundAim(
   caster: CombatPoint,
   range: number,
   drawn?: CombatPoint,
+  groundAt?: GroundAt,
 ) {
   const ray = viewport.rayAt(cursor);
   if (!ray) return;
-  const { point, limited } = groundAimInRange(ray.origin, ray.direction, drawn ?? caster, range);
+  const { point, limited } = groundAimInRange(
+    ray.origin,
+    ray.direction,
+    drawn ?? caster,
+    range,
+    groundAt,
+  );
   const aimed = aimFrom(point, caster, drawn);
   return limited
-    ? { point: aimed, limitedCursor: viewport.projectToScreen({ ...point, y: 0 }) }
+    ? {
+        point: aimed,
+        limitedCursor: viewport.projectToScreen({ ...point, y: groundAt?.(point.x, point.z) ?? 0 }),
+      }
     : { point: aimed };
 }
 
-export function groundPointAt(viewport: SceneViewport, cursor: ScreenPoint) {
+export function groundPointAt(viewport: SceneViewport, cursor: ScreenPoint, groundAt?: GroundAt) {
   const ray = viewport.rayAt(cursor);
-  if (!ray || ray.direction.y >= -0.001) return;
-  return pointOnAimPlane(ray.origin, ray.direction, 0) ?? undefined;
+  if (!ray || (!groundAt && ray.direction.y >= -0.001)) return;
+  return pointOnAimPlane(ray.origin, ray.direction, 0, undefined, groundAt) ?? undefined;
 }

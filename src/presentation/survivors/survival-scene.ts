@@ -424,7 +424,12 @@ export function createSurvivalScene(
       const target =
         typeof state.aim.target === 'number' ? state.actors[state.aim.target]?.position : undefined;
       draws.push(
-        ...aimGuideDraws(state.aim, caster && state.actors[caster.slot]?.position, target),
+        ...aimGuideDraws(
+          state.aim,
+          caster && state.actors[caster.slot]?.position,
+          target,
+          state.groundAt,
+        ),
       );
     }
     const local: SurvivalCombatLocal = { source, state };

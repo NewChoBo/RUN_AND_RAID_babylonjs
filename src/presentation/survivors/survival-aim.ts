@@ -14,7 +14,7 @@ import {
   visibleProjectedPoint,
   type ViewRect,
 } from '@run-and-raid/engine-core/runtime/viewport.ts';
-import { aimFrom, groundPointAt, pickGroundAim, pointOnAimPlane } from '../combat/ground-aim.ts';
+import { aimFrom, aimRayDistance, groundPointAt, pickGroundAim } from '../combat/ground-aim.ts';
 import { pickActor, type PickCandidate } from '@run-and-raid/engine-core/runtime/pick.ts';
 import type { SurvivalFrame, SurvivalModels } from './survival-frame.ts';
 
@@ -47,11 +47,9 @@ export function createSurvivalAim(
   /** The combatant a cursor picks: the body its ray enters before the ground, else the nearest. */
   function pickActorAt(cursor: ScreenPoint, radius: number, eligible: (slot: number) => boolean) {
     const ray = viewport.rayAt(cursor);
-    const ground = ray && pointOnAimPlane(ray.origin, ray.direction, 0);
-    const reach =
-      ray && ground
-        ? Math.hypot(ground.x - ray.origin.x, ray.origin.y, ground.z - ray.origin.z)
-        : Infinity;
+    const distance =
+      ray && aimRayDistance(ray.origin, ray.direction, 0, undefined, frame?.groundAt);
+    const reach = distance !== undefined && distance >= 0 ? distance : Infinity;
     return pickActor(viewport, rect(), cursor, radius, [...candidates()], eligible, reach).target;
   }
 
@@ -70,7 +68,7 @@ export function createSurvivalAim(
      * frame, as `placement` gives it.
      */
     aimAt(cursor: ScreenPoint, caster?: SurvivalCaster): SurvivalPosition | undefined {
-      const point = frame && groundPointAt(viewport, cursor);
+      const point = frame && groundPointAt(viewport, cursor, frame.groundAt);
       return point && caster ? aimFrom(point, caster, drawn(caster)) : point;
     },
     /**
@@ -78,7 +76,7 @@ export function createSurvivalAim(
      * point is measured from where the caster is drawn and given in the simulation's frame.
      */
     placement: (cursor: ScreenPoint, caster: SurvivalCaster, range: number) =>
-      frame && pickGroundAim(viewport, cursor, caster, range, drawn(caster)),
+      frame && pickGroundAim(viewport, cursor, caster, range, drawn(caster), frame.groundAt),
     pickTarget: (cursor: ScreenPoint, radius: number, eligible: (slot: number) => boolean) =>
       frame && pickActorAt(cursor, radius, eligible),
     /** Where a damage number starts, in normalized screen coordinates. */
