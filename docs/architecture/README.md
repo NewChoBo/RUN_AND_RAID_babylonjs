@@ -23,6 +23,7 @@ src/ui            공용 UI 컴포넌트
 | [FX 표준](FX.md)                      | 효과의 단계, 요소 분류, 불규칙성 규칙, 코드에서의 자리  |
 | [피해 계산](DAMAGE.md)                | 수치, 계산 순서, 방어·관통 공식, 스탯 효과(버프·디버프) |
 | [아이템](ITEMS.md)                    | 장비 정의와 모드별 소유, 경기 수치로의 변환, 구현 순서  |
+| [지형](TERRAIN.md)                    | 높이·장애물·점프로 오르기, 판정과 길찾기, 그리기 순서   |
 | [속성](ELEMENTS.md)                   | 공격 속성, 파워·아이템의 속성 부여, 지속 피해, 속성 색  |
 | [UI 점검](UI-AUDIT.md)                | 화면별 점검 결과와 공용 컴포넌트                        |
 | [Unity 비주얼 분석](UNITY-VISUALS.md) | 조사 기록. Unity 화면 품질의 원인별 측정                |
@@ -34,6 +35,7 @@ src/ui            공용 UI 컴포넌트
 | [런앤레이드 마차전](modes/wagon-chase.md)           | 현재 플레이 가능. 공통화의 호환 기준                                                                                 |
 | [쿼터뷰 액션 RPG](modes/quarter-view-rpg/README.md) | 첫 신규 구현 후보. [RPG 후속 설계 목록](modes/quarter-view-rpg/DESIGN-BACKLOG.md)                                    |
 | [웨이브 디펜스](modes/wave-defense.md)              | 설계 초안. 전방 웨이브와 처치 성장                                                                                   |
+| [미션 모드](modes/missions.md)                      | 설계. 입장 전 세팅으로 지형 맵의 미션을 하나씩 깨는 스테이지 진행                                                    |
 | [뱀서류 생존전](modes/survivors.md)                 | 전 영웅으로 여덟 라운드(몬스터 무리, 전기 피하기, 보스 레이드), 경험치·레벨·스킬 포인트 구현. 선택지와 상자는 미구현 |
 | [거점 점령전](modes/point-control.md)               | 설계 초안. TPS 전투와 점령 상태                                                                                      |
 | [3인칭 AOS](modes/third-person-moba.md)             | 설계 초안. TPS 수비선 돌파                                                                                           |
