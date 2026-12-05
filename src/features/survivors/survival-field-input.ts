@@ -1,5 +1,6 @@
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
-import type { PracticeInput, SurvivalSkill } from '#game/survivors/practice-session.ts';
+import type { PracticeInput } from '#game/survivors/practice-session.ts';
+import type { FieldSkill } from '#game/session/field-session.ts';
 import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
 
 const moveKeys = new Set([
@@ -14,7 +15,7 @@ const moveKeys = new Set([
 ]);
 
 interface SkillOrder {
-  skill: SurvivalSkill;
+  skill: FieldSkill;
   target?: SurvivalPosition;
   /** The runner the skill is aimed at. */
   index?: number;
@@ -33,7 +34,7 @@ export function createSurvivalFieldInput() {
   let auto = true;
   let jump: PracticeInput['jump'] = false;
   let order: SkillOrder | undefined;
-  let upgrade: SurvivalSkill | undefined;
+  let upgrade: FieldSkill | undefined;
   let choose: number | undefined;
   const pressed = (first: string, second: string) => Number(keys.has(first) || keys.has(second));
 
@@ -67,7 +68,7 @@ export function createSurvivalFieldInput() {
       order = next;
     },
     /** Spend a skill point on the next tick. */
-    upgrade(skill: SurvivalSkill) {
+    upgrade(skill: FieldSkill) {
       upgrade = skill;
     },
     /** Take an offered augment on the next tick. */

@@ -8,7 +8,7 @@ import type { Skill } from '#game/combat/combat-state.ts';
 import { skillAimKind } from '#game/combat/skill-input.ts';
 import { heroKit } from '#game/heroes/hero-id.ts';
 import type { HeroPractice } from '#game/survivors/hero-practice.ts';
-import { survivalSkills, type SurvivalSkill } from '#game/survivors/practice-session.ts';
+import { fieldSkills, type FieldSkill } from '#game/session/field-session.ts';
 import { createCombatJumpButton } from '../../ui/combat-jump-button.ts';
 import {
   createCombatSkillButton,
@@ -27,9 +27,9 @@ const keyLabels = ['Q', 'Shift', 'E', 'R'];
 interface HudActions {
   /** Whether the skill buttons take gestures now. */
   enabled(): boolean;
-  select(skill: SurvivalSkill): void;
+  select(skill: FieldSkill): void;
   /** Cast the skill again with its previous aim. */
-  repeat(skill: SurvivalSkill): void;
+  repeat(skill: FieldSkill): void;
   /** Flip automatic attacks. Returns whether they are on now. */
   toggleAuto(): boolean;
   /** The jump button: a press without `held`, or the start and the end of a hold. */
@@ -83,11 +83,11 @@ export function createSurvivalFieldHud(
   const feedback = element('output', toolbar);
   feedback.hidden = true;
   let feedbackUntil = 0;
-  const gestures = createCombatSkillGestures<SurvivalSkill>(
+  const gestures = createCombatSkillGestures<FieldSkill>(
     AIM_CONTROLS.skillDragThresholdPx,
     () => !actions.hidden && handlers.enabled(),
   );
-  const buttons = survivalSkills.map((skill, index) => {
+  const buttons = fieldSkills.map((skill, index) => {
     const slot = index as Skill;
     const label = kitSkillName(heroKit(practice.hero), slot);
     const { button, art, charge: countdown, name } = createCombatSkillButton(rack, label);

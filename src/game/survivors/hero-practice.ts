@@ -9,19 +9,14 @@ import { createFlowField, type FlowField } from '../terrain/flow-field.ts';
 import type { VisionRules } from '../vision/vision.ts';
 import { buildTerrain } from '../terrain/build-terrain.ts';
 import { provingGround } from '#content/terrain/proving-ground.ts';
-import { combatActionFacing, activeCombatAction } from '../combat/combat-facing.ts';
 import { heroDefinition, loadHeroes } from '../heroes/hero-catalog.ts';
 import type { HeroId } from '../heroes/hero-id.ts';
-import { CombatMatch, type CombatView } from '../combat/combat-match.ts';
+import { CombatMatch } from '../combat/combat-match.ts';
 import { createCombatRoster } from '../combat/combat-roster.ts';
-import type { CombatantView, CombatTarget, Skill, Team } from '../combat/combat-state.ts';
-import { feetHeight } from '../combat/combat-floor.ts';
+import type { Skill, Team } from '../combat/combat-state.ts';
 import { combatantHeight } from '../combat/combatant-height.ts';
-import { canUseCombatSkill } from '../combat/skill-availability.ts';
-import { canPressJump, hasAirJump } from '../combat/air-movement.ts';
 import { applyForcedMotion } from '../combat/forced-motion.ts';
 import { RAID_RULES_VERSION } from '../raid/raid-version.ts';
-import { usesSteering } from '../combat/skill-input.ts';
 import {
   boundSurvivalPoint,
   moveSurvivor,
@@ -37,13 +32,8 @@ import { survivalStageOne } from '#content/survivors/survival-stage.ts';
 import { SURVIVAL_DORMANT_TICKS, SurvivalMatch } from './run/survival-match.ts';
 import { SurvivalRun } from './run/survival-run.ts';
 import type { SurvivalPool } from './run/survival-round.ts';
-import {
-  survivalSkills,
-  type PracticeEncounter,
-  type PracticeInput,
-  type PracticeSession,
-  type PracticeSnapshot,
-} from './practice-session.ts';
+import type { PracticeEncounter, PracticeInput } from './practice-session.ts';
+import { FieldSession, fieldSkills } from '../session/field-session.ts';
 
 /** The open field. `speedOf` scales how fast a body moves, such as the player's stride augment. */
 const fieldTerrain = (speedOf: (body: SurvivalPosition) => number) => ({
@@ -93,23 +83,17 @@ function reserveOf(pool: SurvivalPool) {
   );
 }
 
-export class HeroPractice implements PracticeSession {
-  readonly match: CombatMatch;
-  readonly definition;
+/**
+ * The survivors field: one hero on a field of training dummies, one slime, the proving ground, or
+ * a full run of rounds. The hero's controls and readouts are the shared `FieldSession`; this adds
+ * who stands on the field and the run's own steps.
+ */
+export class HeroPractice extends FieldSession<PracticeInput> {
   readonly encounter: PracticeEncounter;
   /** The rounds, levels and monsters of a run. Absent on the practice fields. */
   readonly run: SurvivalRun | undefined;
-  /** The ground with height and obstacles the field stands on. Absent on the flat field. */
-  readonly terrain: TerrainQuery | undefined;
-  readonly #field?: FlowField;
-  /**
-   * The fog of war a practice field offers: how far the player's side would see. A run offers
-   * none yet. Absent where there is nothing to switch.
-   */
-  readonly fieldVision: VisionRules | undefined;
-  /** The fog shown now: `fieldVision` while it is switched on, else nothing. Off at the start. */
-  vision: VisionRules | undefined;
-  damage = 0;
+  /** The way monsters find to the player over ground with obstacles. */
+  readonly #field: FlowField | undefined;
 
   /**
    * `map`: ground with height and obstacles to practise on instead of the flat field. Bodies
@@ -121,17 +105,14 @@ export class HeroPractice implements PracticeSession {
     seed = 1,
     map?: TerrainQuery,
   ) {
-    this.encounter = encounter;
-    this.definition = heroDefinition(hero);
+    const definition = heroDefinition(hero);
     const proving = encounter === 'terrain';
     const ground = proving ? buildTerrain(provingGround) : map;
-    this.terrain = ground;
     const radius = 0.5;
-    if (ground && (encounter === 'slime' || encounter === 'run'))
-      this.#field = createFlowField(ground, { radius });
-    // The practice fields can show a fog, switched on from the field; a run keeps none for now.
-    this.fieldVision = encounter === 'run' ? undefined : practiceVision;
-    this.vision = undefined;
+    const field =
+      ground && (encounter === 'slime' || encounter === 'run')
+        ? createFlowField(ground, { radius })
+        : undefined;
     const tickRate = SURVIVAL_TICK_RATE;
     const running = encounter === 'run';
     const stage = survivalStageOne;
@@ -187,7 +168,7 @@ export class HeroPractice implements PracticeSession {
       ? mapTerrain(ground, { speed: SURVIVAL_MOVE_SPEED, speedOf, radius })
       : fieldTerrain(speedOf);
     const skillGeometry = terrainSkillGeometry(terrain, tickRate);
-    this.match = new (running ? SurvivalMatch : CombatMatch)({
+    const match = new (running ? SurvivalMatch : CombatMatch)({
       roster,
       ground: terrainGround(terrain),
       sight: terrainSight(terrain),
@@ -236,187 +217,40 @@ export class HeroPractice implements PracticeSession {
         protectionTicks: (slot) => (slot === 0 ? secondsToTicks(1.5, tickRate) : 0),
       },
     });
-    if (this.match instanceof SurvivalMatch)
+    // The practice fields can show a fog, switched on from the field; a run keeps none for now.
+    super(match, { terrain: ground, fieldVision: running ? undefined : practiceVision });
+    this.encounter = encounter;
+    this.#field = field;
+    if (match instanceof SurvivalMatch)
       run = new SurvivalRun(
-        this.match,
+        match,
         0,
         stage,
         reserve.map((kind, index) => ({ slot: index + 1, kind })),
         seed,
-        this.definition.powers,
-        this.#field,
+        definition.powers,
+        field,
       );
     this.run = run;
   }
 
-  get runner() {
-    return this.match.runners[0]!;
-  }
-  get hero() {
-    return this.runner.hero;
-  }
-  get playerSlot() {
-    return this.runner.slot;
-  }
-  get position() {
-    const { x, z } = this.runner;
-    return { x, z };
-  }
-  /** Height of the hero's feet: the ground it stands on and its jump. */
-  get height() {
-    return feetHeight(this.runner);
-  }
-  get tick() {
-    return this.match.tick;
-  }
-  get tickRate() {
-    return this.match.tickRate;
-  }
-  get rulesVersion() {
-    return this.match.rulesVersion;
-  }
-  get combatView(): CombatView & Pick<CombatMatch, 'basicProjectiles'> {
-    return this.match;
-  }
-  positionAfter(runner: CombatantView, ticks: number) {
-    return this.match.positionAfter(runner, ticks);
-  }
-  actionTargetPoint(slot: number, target: CombatTarget) {
-    return this.match.actionTargetPoint(slot, target);
-  }
-  get action() {
-    return activeCombatAction(this.match.actions, 0, this.tick);
-  }
-  get facing() {
-    return combatActionFacing(this.runner, this.action) ?? this.runner.yaw;
-  }
-
-  skillRange(slot: Skill) {
-    return this.match.skillRange(this.runner.slot, slot).range;
-  }
-
-  previewSkill(slot: Skill, point: SurvivalPosition | null, target?: number) {
-    return this.match.previewSkill(this.runner.slot, slot, point, target);
-  }
-
-  previewRepeat(slot: Skill) {
-    return this.match.previewRepeat(this.runner.slot, slot);
-  }
-
-  canUseSkill(slot: Skill) {
-    return canUseCombatSkill(this.runner, slot, this.match.skillRule(0, slot));
-  }
-
-  get usesJet() {
-    return this.runner.jetFuel !== undefined;
-  }
-
-  /** Release held thrust even when a paused host cannot step. */
-  releaseControls() {
-    if (this.usesJet) this.match.jump(this.runner.slot, false);
-  }
-
-  readHud() {
-    const runner = this.runner;
-    return {
-      hp: runner.hp,
-      maxHp: runner.stats.hp,
-      kills: runner.kills,
-      respawnTicks: runner.respawn,
-      shieldMode: runner.heroView.shieldMode,
-      canJump: canPressJump(runner),
-      airJump: hasAirJump(runner),
-      skills: survivalSkills.map((_, index) => {
-        const slot = index as Skill;
-        return {
-          cooldown: runner.cooldowns[slot]!,
-          duration: runner.cooldownDurations[slot]!,
-          available: this.canUseSkill(slot),
-        };
-      }),
-    };
-  }
-
-  /** Copy tick data for engine hosts. The Babylon effects view consumes a richer in-process view. */
-  readSnapshot(): PracticeSnapshot {
-    const { healthChanges, runners, tick } = this.combatView;
-    const { action } = this;
-    return {
-      tick,
-      runners: runners.map(({ x, z, hp, kills, cooldowns }) => ({
-        x,
-        z,
-        hp,
-        kills,
-        cooldowns: [...cooldowns],
-      })),
-      height: this.height,
-      damage: this.damage,
-      action: action && {
-        id: action.id,
-        skill: action.skill,
-        tick: action.tick,
-        releaseTick: action.releaseTick,
-        target: action.trackedTarget,
-      },
-      hits: healthChanges
-        .filter((change) => change.tick === tick)
-        .map(({ from, target, amount, skill }) => ({ from, target, amount, skill })),
-    };
-  }
-
-  step(input: PracticeInput) {
+  /** A finished run stands still; a run waits, untouched, while the player picks an augment. */
+  protected override held(input: PracticeInput) {
     const run = this.run;
-    // A finished run stands still: nothing more is counted.
-    if (run?.outcome) return;
+    if (run?.outcome) return true;
     if (run && input.choose !== undefined) run.choose(input.choose);
-    // The run waits, untouched, while the player picks an augment.
-    if (run?.choices) return;
-    const { x, z } = input.move;
-    const magnitude = Math.min(1, Math.hypot(x, z));
-    this.match.applyMovement(0, {
-      side: magnitude,
-      brake: 0,
-      yaw: magnitude ? Math.atan2(x, z) : this.runner.yaw,
-      steeringStrength: magnitude,
-    });
-    if (input.jump === 'release') this.match.jump(0, false);
-    else if (input.jump) this.match.jump(0, input.jump === 'hold' ? true : undefined);
-    if (input.skill) {
-      const slot = survivalSkills.indexOf(input.skill) as Skill;
-      const rule = this.match.skillRule(0, slot);
-      const point = input.target;
-      if (input.repeat) this.match.repeatCast(0, slot);
-      else if (rule.kind === 'pulse' || usesSteering(rule)) this.match.cast(0, slot);
-      else if (rule.kind === 'target' || rule.kind === 'ward') {
-        if (input.skillTarget !== undefined) this.match.cast(0, slot, input.skillTarget);
-      } else if (point) {
-        this.match.cast(
-          0,
-          slot,
-          rule.kind === 'direction'
-            ? { dx: point.x - this.runner.x, dz: point.z - this.runner.z }
-            : point,
-        );
-      }
-    }
-    const aim =
-      input.aim ??
-      (input.target && {
-        x: input.target.x - this.runner.x,
-        z: input.target.z - this.runner.z,
-      });
-    const yaw = input.shoot && aim ? Math.atan2(aim.x, aim.z) : undefined;
-    if (run && input.upgrade) run.upgrade(survivalSkills.indexOf(input.upgrade) as Skill);
+    return !!run?.choices;
+  }
+  protected override beforeStep(input: PracticeInput) {
+    const run = this.run;
+    if (run && input.upgrade) run.upgrade(fieldSkills.indexOf(input.upgrade) as Skill);
     if (this.encounter === 'slime') {
       this.#field?.retarget(this.runner);
       steerSlime(this.match, 1, 0, SURVIVAL_MOVE_SPEED, this.#field);
     }
-    this.run?.beforeStep();
-    this.match.step(input.auto || input.shoot ? 0 : -1, yaw);
+    run?.beforeStep();
+  }
+  protected override afterStep() {
     this.run?.afterStep();
-    for (const change of this.match.healthChanges)
-      if (change.tick === this.tick && change.target !== 0 && change.amount < 0)
-        this.damage -= change.amount;
   }
 }

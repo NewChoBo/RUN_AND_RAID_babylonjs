@@ -11,7 +11,7 @@ import { survivalPracticeTarget } from '#content/survivors/field-assets.ts';
 import { survivalTerrain, terrainTint } from '#content/survivors/field-terrain.ts';
 import { SURVIVAL_FIELD_SIZE } from '#game/survivors/field-movement.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
-import { survivalSkills } from '#game/survivors/practice-session.ts';
+import { fieldSkills } from '#game/session/field-session.ts';
 import { survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 import {
   createSurvivalScene,
@@ -312,7 +312,7 @@ test('the survival scene matches its reference frames through a recording driver
         const { point, target } = preview(cast);
         aim = null;
         queued = {
-          skill: survivalSkills[cast],
+          skill: fieldSkills[cast],
           target: point ?? undefined,
           skillTarget: typeof target === 'number' ? target : undefined,
         };

@@ -5,11 +5,8 @@ import { t } from '#content/locales/locale.ts';
 import { ORIGINAL_HERO_IDS, heroKit, type HeroId } from '#game/heroes/hero-id.ts';
 import { skillAimKind } from '#game/combat/skill-input.ts';
 import { createHeroPractice, type HeroPractice } from '#game/survivors/hero-practice.ts';
-import {
-  survivalSkills,
-  type PracticeEncounter,
-  type SurvivalSkill,
-} from '#game/survivors/practice-session.ts';
+import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
+import { fieldSkills, type FieldSkill } from '#game/session/field-session.ts';
 import { characterFace } from '#content/characters/catalogs/character-assets.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import { AimPad, missedAimTarget } from '../combat/aim/aim-pad.ts';
@@ -262,7 +259,7 @@ function mountField(
           return false;
         }
         controls.cast({
-          skill: survivalSkills[slot],
+          skill: fieldSkills[slot],
           target: preview.point,
           index: typeof preview.target === 'number' ? preview.target : undefined,
         });
@@ -276,9 +273,9 @@ function mountField(
     },
   );
 
-  function selectSkill(skill: SurvivalSkill) {
+  function selectSkill(skill: FieldSkill) {
     if (!renderHost.stage || !active()) return;
-    const slot = survivalSkills.indexOf(skill) as Skill;
+    const slot = fieldSkills.indexOf(skill) as Skill;
     if (!practice.canUseSkill(slot)) return;
     if (skillAim.skill === slot) return;
     skillAim.close();
@@ -307,7 +304,7 @@ function mountField(
     jump: () => controls.jump(jet),
     releaseJump,
     skill: selectSkill,
-    ...(practice.run && { upgrade: (skill: SurvivalSkill) => controls.upgrade(skill) }),
+    ...(practice.run && { upgrade: (skill: FieldSkill) => controls.upgrade(skill) }),
   });
   signal.addEventListener(
     'abort',

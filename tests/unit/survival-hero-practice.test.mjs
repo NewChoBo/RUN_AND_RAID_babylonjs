@@ -4,7 +4,7 @@ import { HERO_IDS, heroKit } from '#game/heroes/hero-id.ts';
 import { CombatMatch } from '#game/combat/combat-match.ts';
 import { skillAimKind } from '#game/combat/skill-input.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
-import { survivalSkills } from '#game/survivors/practice-session.ts';
+import { fieldSkills } from '#game/session/field-session.ts';
 import { slime } from '#game/monsters/slime.ts';
 import { monsterAttack } from '#game/monsters/monster-steering.ts';
 import { secondsToTicks } from '#game/session/tick-time.ts';
@@ -99,7 +99,7 @@ test('quick cast reuses the last accepted aim on the simulation tick', () => {
 
 test('every selectable hero executes its four slots against the practice terrain', () => {
   for (const hero of HERO_IDS) {
-    for (const [slot, skill] of survivalSkills.entries()) {
+    for (const [slot, skill] of fieldSkills.entries()) {
       const practice = new HeroPractice(hero);
       assert.equal(practice.runner.hero, hero);
       assert.equal(practice.match.result, null);

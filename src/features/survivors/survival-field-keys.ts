@@ -1,7 +1,7 @@
-import type { SurvivalSkill } from '#game/survivors/practice-session.ts';
+import type { FieldSkill } from '#game/session/field-session.ts';
 import type { AimPad } from '../combat/aim/aim-pad.ts';
 
-const skillKeys = new Map<string, SurvivalSkill>([
+const skillKeys = new Map<string, FieldSkill>([
   ['KeyQ', 'q'],
   ['ShiftLeft', 'w'],
   ['ShiftRight', 'w'],
@@ -9,7 +9,7 @@ const skillKeys = new Map<string, SurvivalSkill>([
   ['KeyR', 'r'],
 ]);
 /** Number keys spend a run's skill points on Q, W, E and R. */
-const upgradeKeys = new Map<string, SurvivalSkill>([
+const upgradeKeys = new Map<string, FieldSkill>([
   ['Digit1', 'q'],
   ['Digit2', 'w'],
   ['Digit3', 'e'],
@@ -32,9 +32,9 @@ interface FieldKeyActions {
   releaseMove(code: string): void;
   jump(): void;
   releaseJump(): void;
-  skill(skill: SurvivalSkill): void;
+  skill(skill: FieldSkill): void;
   /** Spend a skill point on `skill`. Absent outside a run. */
-  upgrade?(skill: SurvivalSkill): void;
+  upgrade?(skill: FieldSkill): void;
 }
 
 /**

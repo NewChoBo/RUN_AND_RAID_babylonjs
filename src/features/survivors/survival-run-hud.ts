@@ -4,7 +4,7 @@ import type { Skill } from '#game/combat/combat-state.ts';
 import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
 import type { SurvivalRunView } from '#game/survivors/run/survival-run.ts';
 import { survivalMaxRanks } from '#game/survivors/run/survival-run.ts';
-import { survivalSkills, type SurvivalSkill } from '#game/survivors/practice-session.ts';
+import { fieldSkills, type FieldSkill } from '#game/session/field-session.ts';
 import { dialogHeader } from '../../ui/dialog.ts';
 import { element, uiButton } from '../../ui/elements.ts';
 import { uiIcon } from '../../ui/icons.ts';
@@ -16,7 +16,7 @@ import './survival-run-hud.css';
 
 interface RunHudActions {
   /** Spend a skill point on `skill` on the next tick. */
-  upgrade(skill: SurvivalSkill): void;
+  upgrade(skill: FieldSkill): void;
   /** Take the offered augment at `index` on the next tick. */
   choose(index: number): void;
   retry(): void;
@@ -79,7 +79,7 @@ export function createSurvivalRunHud(
   upgrades.className = 'survival-run-upgrades ui-surface';
   upgrades.setAttribute('aria-label', t('survivors', 'upgradeKeys'));
   upgrades.hidden = true;
-  const upgradeButtons = survivalSkills.map((skill, index) => {
+  const upgradeButtons = fieldSkills.map((skill, index) => {
     const slot = index as Skill;
     const control = uiButton('', { action: () => actions.upgrade(skill), variant: 'compact' });
     const art = element('img', control);
