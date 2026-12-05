@@ -54,11 +54,16 @@ export function powerLevel(loadout: Pick<CombatLoadout, 'powers'>, id: string) {
   return loadout.powers?.[id] ?? 0;
 }
 
-const cache = new WeakMap<object, Map<number, CombatSkillDefinition>>();
+// By loadout, then by the skill's own rule (one per hero and slot), then by slot.
+const cache = new WeakMap<
+  object,
+  WeakMap<CombatSkillDefinition, Map<Skill, CombatSkillDefinition>>
+>();
 
 /**
  * The rule of `slot` with every power in the loadout applied. A loadout without powers gives the
- * rule itself. The result is kept for the loadout object: a new loadout makes a new rule.
+ * rule itself. The result is kept for the loadout and the rule: a new loadout makes a new rule,
+ * and two heroes that share a loadout object still get their own.
  */
 export function poweredSkill(
   rule: CombatSkillDefinition,
@@ -68,15 +73,17 @@ export function poweredSkill(
 ) {
   if (!loadout.powers || !powers?.length) return rule;
   let byLoadout = cache.get(loadout);
-  if (!byLoadout) cache.set(loadout, (byLoadout = new Map()));
-  const held = byLoadout.get(slot);
+  if (!byLoadout) cache.set(loadout, (byLoadout = new WeakMap()));
+  let byRule = byLoadout.get(rule);
+  if (!byRule) byLoadout.set(rule, (byRule = new Map()));
+  const held = byRule.get(slot);
   if (held) return held;
   let next = rule;
   for (const power of powers) {
     const level = powerLevel(loadout, power.id);
     if (power.slot === slot && level && power.skill) next = power.skill(next, level);
   }
-  byLoadout.set(slot, next);
+  byRule.set(slot, next);
   return next;
 }
 

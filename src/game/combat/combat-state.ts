@@ -74,6 +74,8 @@ export interface HealthChange extends Readonly<CombatPoint> {
   readonly absorbed?: number;
   /** Presentation weight of damage that reached HP after defense and absorption. */
   readonly impact?: 'light' | 'heavy' | 'repeated';
+  /** Damage over time an earlier hit left, such as a burn's: not a fresh attack. */
+  readonly lingering?: true;
   readonly tick: number;
   /** KO recovery is applied with the kill, but the number and crosses arrive with the energy. */
   readonly displayTick?: number;

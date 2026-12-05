@@ -1,5 +1,6 @@
 import { applyStatEffects, statEffectTotals, sumStatChanges } from './stat-effects.ts';
 import { afflict, lingeringHit } from './affliction.ts';
+import { grownPower } from './combat-loadout.ts';
 import { rageGain } from '#content/combat/hero-rage.ts';
 import { combatImpactFeedback } from '#content/combat/impact-feedback.ts';
 import { championDamage, damageSchool } from '#content/combat/hero-defenses.ts';
@@ -141,6 +142,7 @@ export class CombatHitResolution {
       amount,
       visual,
       ...(damage && { impact: impactWeight(hit, -amount) }),
+      ...(hit.rule?.lingering && { lingering: true as const }),
       ...(damage && from !== null && { skill: hit.skill ?? 'basic' }),
       x,
       z,
@@ -278,7 +280,9 @@ export class CombatHitResolution {
       const scaled = scaledDamage(scaledDamage(hit.amount, dealt), against);
       const raw = scaled === hit.amount ? hit : { ...hit, amount: scaled };
       const base =
-        source && outgoing?.onOutgoingHit
+        // What an earlier hit left behind is not a fresh attack: the attacker's own hit rules
+        // (combos, marks, extensions) do not see it.
+        source && outgoing?.onOutgoingHit && !hit.rule?.lingering
           ? outgoing.onOutgoingHit(source, raw, victim)
           : raw.amount;
       const visual = effect?.visual ?? 'lightning';
@@ -341,10 +345,10 @@ export class CombatHitResolution {
             target: victim.slot,
             element: infused.element,
             skill: hit.skill,
-            amount: attacker.stats.power * infused.onHit.powerScale,
+            amount: grownPower(attacker, hit.skill) * infused.onHit.powerScale,
             hit: lingeringHit(infused.onHit.powerScale),
             everyTicks: this.#tickRate,
-            pulses: infused.onHit.seconds,
+            pulses: Math.max(1, Math.round(infused.onHit.seconds)),
           },
           tick,
         );
@@ -356,7 +360,8 @@ export class CombatHitResolution {
         if (drain && damage > 0 && attacker.team !== victim.team)
           drained.set(attacker, (drained.get(attacker) ?? 0) + (damage * drain) / 100);
         contributors.set(attacker.slot, tick);
-        outgoing?.onDamageDealt?.(this.contexts[attacker.slot]!, hit, victim, damage);
+        if (!hit.rule?.lingering)
+          outgoing?.onDamageDealt?.(this.contexts[attacker.slot]!, hit, victim, damage);
       }
       if (victim.hp === 0) {
         const assists: number[] = [];
@@ -381,6 +386,8 @@ export class CombatHitResolution {
         victim.castInterruptions++;
         clearCrowdControl(victim);
         victim.statEffects.length = 0;
+        // What it kept burning on others goes out with it, as a hero's own state always did.
+        victim.afflictions.length = 0;
         victim.hasteTicks = 0;
         victim.controlGuardUntil = 0;
         victim.respawn = this.#rules.respawnTicks(victim.deaths, victim);

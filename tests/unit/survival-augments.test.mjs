@@ -150,3 +150,38 @@ test('a burst on a fall hurts the monsters next to it, and an aura pulses around
   practice.step(idle);
   assert.ok(run.flourishes.some(({ kind }) => kind === 'blast'));
 });
+
+test('chain lightning leaps from basic hits, not from the burn a basic hit left', () => {
+  const { practice, run, match } = game(4);
+  take(practice, 'chain');
+  for (let guard = 0; run.phase !== 'fight' && guard < 400; guard++) practice.step(idle);
+  // Fire over the basic attacks: each hit leaves a long burn.
+  const player = match.runners[0];
+  player.rageLoadout = {
+    ...player.rageLoadout,
+    infusions: [
+      {
+        id: 'test:fire',
+        element: 'fire',
+        attacks: 'basic',
+        onHit: { kind: 'burn', seconds: 4, powerScale: 0.2 },
+      },
+    ],
+  };
+  const auto = { ...idle, auto: true };
+  for (let i = 0; i < 600 && !player.afflictions.length; i++) {
+    player.hp = player.stats.hp;
+    practice.step(run.choices ? { ...idle, choose: 0 } : auto);
+  }
+  assert.ok(player.afflictions.length, 'a basic hit set a monster alight');
+  // Stop attacking: from here on only the burn hurts, and it must not chain.
+  const stopped = match.tick + 1;
+  let burns = 0;
+  for (let i = 0; i < 3 * 30; i++) {
+    player.hp = player.stats.hp;
+    practice.step(run.choices ? { ...idle, choose: 0 } : idle);
+    burns += match.healthChanges.filter((h) => h.tick === match.tick && h.lingering).length;
+  }
+  assert.ok(burns > 0, 'the burn ticked');
+  assert.ok(!run.flourishes.some(({ kind, tick }) => kind === 'chain' && tick > stopped));
+});

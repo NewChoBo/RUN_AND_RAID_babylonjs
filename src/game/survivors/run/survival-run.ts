@@ -711,6 +711,8 @@ export class SurvivalRun implements SurvivalRunView {
     const { targets, share, reach } = chain.effect;
     for (const hit of match.healthChanges) {
       if (hit.tick !== match.tick || hit.from !== this.#player || hit.skill !== 'basic') continue;
+      // A burn's tick is no basic attack, even when a basic attack left the burn.
+      if (hit.lingering) continue;
       if (typeof hit.target !== 'number' || hit.amount >= 0) continue;
       const struck = match.runners[hit.target];
       if (!struck || !this.enemyKind(hit.target)) continue;

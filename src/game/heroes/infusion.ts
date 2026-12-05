@@ -5,17 +5,19 @@ import { heroCatalog } from './hero-catalog.ts';
 import { powerLevel } from './hero-power.ts';
 
 const none: readonly Infusion[] = [];
-const cache = new WeakMap<CombatLoadout, readonly Infusion[]>();
+const cache = new WeakMap<CombatLoadout, Map<string, readonly Infusion[]>>();
 
 /**
  * Every element laid over the attacks of `runner`: its loadout's (items, augments), then those
- * of the powers it holds. Kept for the loadout object: a new loadout makes a new list.
+ * of the powers it holds. Kept for the loadout and the hero: a new loadout makes a new list.
  */
 export function attackInfusions(
   runner: Pick<CombatantView, 'hero' | 'rageLoadout'>,
 ): readonly Infusion[] {
   const loadout = runner.rageLoadout;
-  const held = cache.get(loadout);
+  let byHero = cache.get(loadout);
+  if (!byHero) cache.set(loadout, (byHero = new Map()));
+  const held = byHero.get(runner.hero);
   if (held) return held;
   const powers = heroCatalog[runner.hero]?.powers ?? [];
   const list = [
@@ -26,6 +28,6 @@ export function attackInfusions(
     }),
   ];
   const result = list.length ? list : none;
-  cache.set(loadout, result);
+  byHero.set(runner.hero, result);
   return result;
 }

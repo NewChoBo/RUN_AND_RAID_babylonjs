@@ -20,6 +20,18 @@ export interface CombatLoadout extends RageLoadout {
   readonly infusions?: readonly Infusion[];
 }
 
+/**
+ * The power behind an attack of `skill` (a slot, or undefined for a basic attack), grown as the
+ * loadout grows that skill.
+ */
+export function grownPower(
+  runner: { readonly stats: { readonly power: number }; readonly rageLoadout: CombatLoadout },
+  skill: number | undefined,
+) {
+  const grown = skill === undefined ? 0 : (runner.rageLoadout.skillPowerPercent?.[skill] ?? 0);
+  return grown ? runner.stats.power * (1 + grown / 100) : runner.stats.power;
+}
+
 export interface CombatModifiers extends DefenseModifiers {
   readonly hp?: number;
   readonly basicAttack?: number;

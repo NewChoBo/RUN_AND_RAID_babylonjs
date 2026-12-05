@@ -66,6 +66,7 @@ import { heroDefinition } from '../heroes/hero-catalog.ts';
 import { attackInfusions } from '../heroes/infusion.ts';
 import { infusionFor } from './element.ts';
 import { afflict, lingeringHit } from './affliction.ts';
+import { grownPower } from './combat-loadout.ts';
 import { poweredSkill } from '../heroes/hero-power.ts';
 import { heroKit, type HeroId } from '../heroes/hero-id.ts';
 import type { CombatSkillDefinition } from './skill-rule.ts';
@@ -521,15 +522,7 @@ export class CombatMatch {
         this.#runners[id]!.hasteTicks = authoredTicksAtRate(ticks, this.tickRate);
       },
       strike: (id, hit, skill, designated, contact) => {
-        this.#strike(
-          r,
-          id,
-          this.#skillPower(r, skill) * hit.powerScale,
-          skill,
-          designated,
-          hit,
-          contact,
-        );
+        this.#strike(r, id, grownPower(r, skill) * hit.powerScale, skill, designated, hit, contact);
       },
       afflict: (target, { key, element, skill, powerScale, pulses }) => {
         r.afflictions = afflict(
@@ -539,7 +532,7 @@ export class CombatMatch {
             target,
             element,
             skill,
-            amount: this.#skillPower(r, skill) * powerScale,
+            amount: grownPower(r, skill) * powerScale,
             hit: lingeringHit(powerScale),
             everyTicks: this.tickRate,
             pulses,
@@ -768,11 +761,6 @@ export class CombatMatch {
       true,
       track,
     );
-  }
-  /** The power of `r` behind `skill`, grown as its loadout grows that skill. */
-  #skillPower(r: Combatant, skill: Skill | undefined) {
-    const grown = skill === undefined ? 0 : (r.rageLoadout.skillPowerPercent?.[skill] ?? 0);
-    return grown ? r.stats.power * (1 + grown / 100) : r.stats.power;
   }
   /** Deal the afflictions `r` keeps whose time has come, and drop those that ran out. */
   #advanceAfflictions(r: Combatant) {

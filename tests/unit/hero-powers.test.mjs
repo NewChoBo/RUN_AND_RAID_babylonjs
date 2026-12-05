@@ -168,3 +168,15 @@ test('any hero burns what it hits with fire laid over its attacks from its loado
   for (let i = 0; i < 2 * 30 + 5; i++) run.step(idle);
   assert.ok(target.hp < before, 'the basic guard does not stop the burn');
 });
+
+test('two heroes that share one loadout object still get their own skills and elements', () => {
+  const shared = { powers: { 'longshot:q-fan': 1, 'longshot:fire-arrows': 1 } };
+  const longshot = heroDefinition('longshot');
+  const hammer = heroDefinition('hammer');
+  const arrows = poweredSkill(longshot.skills[0], 0, longshot.powers, shared);
+  const slam = poweredSkill(hammer.skills[0], 0, hammer.powers, shared);
+  assert.equal(arrows.attack.kind, 'projectile');
+  assert.equal(slam, hammer.skills[0], 'Hammer holds none of these powers');
+  assert.equal(attackInfusions({ hero: 'longshot', rageLoadout: shared }).length, 1);
+  assert.equal(attackInfusions({ hero: 'hammer', rageLoadout: shared }).length, 0);
+});
