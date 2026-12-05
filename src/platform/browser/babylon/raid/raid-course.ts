@@ -157,7 +157,8 @@ function createHeroWear(scene: Scene, hero: RaidHero) {
     const left = next?.container.transformNodes.find((node) => node.name === 'Bip001 L UpperArm');
     const right = next?.container.transformNodes.find((node) => node.name === 'Bip001 R UpperArm');
     shoulders = left && right ? { left, right } : undefined;
-    const { authored } = (next?.spec.finish?.params ?? {}) as Partial<HeroModelFinish>;
+    const { authored, outfit } = (next?.spec.finish?.params ?? {}) as Partial<HeroModelFinish>;
+    attachments?.wear?.(next?.container.transformNodes, outfit ?? null);
     if (next && authored) {
       const rig = next.parent;
       const { head, halfWidth, halfDepth } = next.report.box;

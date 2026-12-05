@@ -643,12 +643,37 @@ export interface WeaponTrailStyle {
   readonly roughness?: number;
 }
 
+type Triple = readonly [number, number, number];
+
+/**
+ * The nozzles of a jet the model carries, in the space of the bone they ride on, so the flames
+ * follow the pose. Model units: the model's own scale applies.
+ */
+export interface JetMount {
+  /** The bone's node name in the model. */
+  readonly bone: string;
+  /** The way the flames point, in the bone's space. */
+  readonly thrust: Triple;
+  /** The width of a flame at its nozzle and its length. */
+  readonly width: number;
+  readonly length: number;
+  /** Nozzle centres by skin (`default`, `astronaut`), as the skin's model has them. */
+  readonly nozzles: Readonly<Record<string, readonly Triple[]>>;
+}
+
 /** Something that stays with the hero through a match. */
 export type HeroAttachmentStyle =
   /** A light that circles the hero while its orb lasts. */
   | { readonly kind: 'orbitingOrb'; readonly name: string; readonly color: string }
   /** A flame under the hero while its jump jet fires. */
-  | { readonly kind: 'jetExhaust'; readonly name: string; readonly color: string }
+  | {
+      readonly kind: 'jetExhaust';
+      readonly name: string;
+      readonly color: string;
+      /** Where the model's own jet sits. Without it, or on a model without the bone, one flame
+       * hangs behind the hero's back. */
+      readonly mount?: JetMount;
+    }
   /** A dashed ring on the ground, drawn while the hero's range is shown. */
   | {
       readonly kind: 'rangeRing';

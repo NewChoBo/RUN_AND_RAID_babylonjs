@@ -32,6 +32,7 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
   const anchor = new TransformNode(hero + ' actor', scene);
   const bladeTrail = createSwordAfterimage(hero, container.meshes);
   const attachments = createHeroAttachments(scene, hero, anchor);
+  attachments?.wear?.(container.transformNodes, outfit);
   const protection = createCombatProtection(scene, hero);
   const wardHeight = protection.mesh.position.y;
   protection.mesh.setEnabled(false);

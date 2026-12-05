@@ -5,6 +5,32 @@ export const hofFx = {
   sprite: 'scorch_01',
   particles: 'heavy',
   basic: { weaponImpact: 'bullet' },
-  attachment: { kind: 'jetExhaust', name: 'Hof jet exhaust', color: '#7bdcff' },
+  attachment: {
+    kind: 'jetExhaust',
+    name: 'Hof jet exhaust',
+    color: '#7bdcff',
+    // The two nozzles under the backpack. The bone's -X runs down the hero's back; the
+    // astronaut's pack hangs lower than the others.
+    mount: {
+      bone: 'Backbone',
+      thrust: [-1, 0.06, 0],
+      width: 0.2,
+      length: 0.7,
+      nozzles: {
+        default: [
+          [-0.223, 0, -0.232],
+          [-0.223, 0, 0.232],
+        ],
+        western: [
+          [-0.221, 0, -0.23],
+          [-0.221, 0, 0.23],
+        ],
+        astronaut: [
+          [-0.494, 0.04, -0.2],
+          [-0.494, 0.04, 0.2],
+        ],
+      },
+    },
+  },
   skills: { q: { weaponImpact: 'bullet' } },
 } as const satisfies HeroFxProfile;
