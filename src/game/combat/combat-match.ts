@@ -1198,10 +1198,17 @@ export class CombatMatch {
       advanceSilenceAndSlows(r);
       pruneStatEffects(r, this.tick);
       if (r.hasteTicks) r.hasteTicks--;
+      const previousFeet = this.#ground.verticalContact ? feetHeight(r) : undefined;
       advanceAir(r);
       const ground = this.#ground.floorAt?.(r);
       if (ground !== undefined) {
-        settleOnGround(r, ground, this.#ground.stepHeight ?? 0);
+        settleOnGround(
+          r,
+          ground,
+          this.#ground.stepHeight ?? 0,
+          previousFeet,
+          this.#ground.verticalContact,
+        );
         this.#footing(r);
       }
       if (r.shield) r.shield--;

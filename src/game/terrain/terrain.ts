@@ -90,7 +90,9 @@ export interface TerrainCollider {
   readonly halfX: number;
   readonly halfZ: number;
   readonly height: number;
-  /** `wall`: nothing passes or stands on it, as a house. `platform`: bodies stand on its top. */
+  /** Height of the underside above the placement base. */
+  readonly bottom?: number;
+  /** Both kinds block within their vertical span. Only a platform supports feet on its top. */
   readonly kind: 'wall' | 'platform';
 }
 
@@ -107,12 +109,14 @@ export interface TerrainPlacement {
   readonly colliders: readonly TerrainCollider[];
 }
 
+export type PlacedBox = (TerrainPlatform | TerrainWall) & { readonly bottom: number };
+
 /** The box a placed object's collider takes up on the map, turned with it and set on its base. */
 export function placedCollider(
   placement: TerrainPlacement,
   collider: TerrainCollider,
   base: number,
-): TerrainPlatform | TerrainWall {
+): PlacedBox {
   const turns = placement.turns ?? 0;
   const sin = [0, 1, 0, -1][turns]!,
     cos = [1, 0, -1, 0][turns]!;
@@ -124,6 +128,7 @@ export function placedCollider(
     halfX: across ? collider.halfZ : collider.halfX,
     halfZ: across ? collider.halfX : collider.halfZ,
     top: base + collider.height,
+    bottom: base + (collider.bottom ?? 0),
   };
 }
 
@@ -149,6 +154,8 @@ export interface TerrainLimits {
   readonly step: number;
 }
 
+export const bodyHeight = 1.8;
+
 export const defaultTerrainLimits: TerrainLimits = { step: 0.45 };
 
 /** The baked map: what the simulation asks about the ground. */
@@ -172,14 +179,33 @@ export interface TerrainQuery {
    * whether a body may be there is `blocked`'s question.
    */
   groundAt(x: number, z: number): number;
+  /** Highest walkable surface within a step of the feet, or the underlying terrain. */
+  supportAt(x: number, z: number, feet: number): number;
+  /** Whether a body's whole footprint clears the placed boxes. */
+  boxesClear?(x: number, z: number, feet: number, radius: number): boolean;
+  /** Feet height at first contact with a box ceiling or platform on a vertical sweep. */
+  verticalContact?(
+    x: number,
+    z: number,
+    from: number,
+    to: number,
+    radius: number,
+  ): number | undefined;
   /** Whether a body with its feet at `feet` may stand at the point (inside the bounds, not in a wall, and the floor no more than `step` above its feet). */
-  standable(x: number, z: number, feet: number): boolean;
+  standable(x: number, z: number, feet: number, height?: number): boolean;
   /**
    * Move a body with its feet at `feet` from `from` by (`dx`, `dz`). Where the way is blocked it
    * slides along the blocking edge, one axis at a time, and stops short of it. `radius` keeps the
    * body's edge, not only its centre, out of walls and off edges too high to climb.
    */
-  move(from: TerrainPoint, dx: number, dz: number, feet: number, radius?: number): TerrainPoint;
+  move(
+    from: TerrainPoint,
+    dx: number,
+    dz: number,
+    feet: number,
+    radius?: number,
+    height?: number,
+  ): TerrainPoint;
   /** Whether the straight line from `a` to `b` passes through a wall or under a floor. */
   rayBlocked(a: TerrainPoint3, b: TerrainPoint3): boolean;
   /** The hazard at a point, the last laid shape winning, if any. */
@@ -203,6 +229,7 @@ export function flatTerrain(
     limits,
     bounds,
     groundAt: () => base,
+    supportAt: () => base,
     standable: (x, z, feet) => inside(x, z) && base - feet <= limits.step,
     move(from, dx, dz, _feet, radius = 0) {
       return {

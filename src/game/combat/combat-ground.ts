@@ -31,6 +31,8 @@ export interface CombatGround {
    * floor stays zero.
    */
   floorAt?(point: CombatPoint): number;
+  /** First box contact along this tick's vertical movement, expressed as feet height. */
+  verticalContact?(point: CombatPoint, from: number, to: number): number | undefined;
   /** The highest edge a body walks up or down without jumping or falling. */
   readonly stepHeight?: number;
   /** What hurts or hinders a body standing at a point, on ground with hazards. */

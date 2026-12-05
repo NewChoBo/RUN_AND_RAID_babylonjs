@@ -23,6 +23,7 @@ export interface CombatTerrain {
   bound(point: PawnPosition): PawnPosition;
   /** Height of the ground at a point, on ground with height. */
   floorAt?(point: PawnPosition): number;
+  verticalContact?: CombatGround['verticalContact'];
   /** The highest edge a body walks up or down without jumping or falling. */
   readonly stepHeight?: number;
   /** What hurts or hinders a body standing at a point. */
@@ -67,6 +68,7 @@ export function mapTerrain(
       rim.push({ x: Math.sin(angle) * radius, z: Math.cos(angle) * radius });
     }
   const fits = (x: number, z: number, feet: number, skip?: ReadonlySet<number>) =>
+    map.boxesClear?.(x, z, feet, radius) !== false &&
     rim.every((edge, index) => skip?.has(index) || map.standable(x + edge.x, z + edge.z, feet));
   // Parts of the edge already in a wall where a body starts do not hold it there.
   const stuck = (x: number, z: number, feet: number) =>
@@ -78,7 +80,9 @@ export function mapTerrain(
   const feet = (point: PawnPosition) =>
     'floor' in point && 'jumping' in point
       ? feetHeight(point as CombatantView)
-      : map.groundAt(point.x, point.z);
+      : map.supportAt(point.x, point.z, -Infinity);
+  const fitsLanding = (x: number, z: number, atFeet: number) =>
+    fits(x, z, map.boxesClear ? map.supportAt(x, z, atFeet) : Infinity);
   return {
     move(point, yaw, magnitude, tickRate) {
       // A mire holds the feet only of a body standing in it, not of one jumping over.
@@ -93,10 +97,14 @@ export function mapTerrain(
       x: Math.max(minX + radius, Math.min(maxX - radius, x)),
       z: Math.max(minZ + radius, Math.min(maxZ - radius, z)),
     }),
-    floorAt: ({ x, z }) => map.groundAt(x, z),
+    floorAt: (point) => map.supportAt(point.x, point.z, feet(point)),
+    ...(map.verticalContact && {
+      verticalContact: (point, from, to) =>
+        map.verticalContact!(point.x, point.z, from, to, radius),
+    }),
     stepHeight: map.limits.step,
     hazardAt: ({ x, z }) => map.hazardAt(x, z),
-    placeable: ({ x, z }) => fits(x, z, Infinity),
+    placeable: (point) => fitsLanding(point.x, point.z, feet(point)),
     clip(from, to, feet) {
       const dx = to.x - from.x,
         dz = to.z - from.z;
@@ -107,10 +115,14 @@ export function mapTerrain(
       for (let i = 1; i <= steps; i++) {
         const x = from.x + (dx * i) / steps,
           z = from.z + (dz * i) / steps;
+        if (map.boxesClear) {
+          const moved = map.move(last, x - last.x, z - last.z, support, radius);
+          if (Math.hypot(moved.x - x, moved.z - z) > 1e-9) break;
+        }
         if (!fits(x, z, support, skip)) break;
         last = { x, z };
         // The feet follow the ground walked over: up a ramp, down a step.
-        support = map.groundAt(x, z);
+        support = map.supportAt(x, z, support);
       }
       return last;
     },
@@ -121,7 +133,7 @@ export function mapTerrain(
       for (let i = steps; i > 0; i--) {
         const x = from.x + (dx * i) / steps,
           z = from.z + (dz * i) / steps;
-        if (fits(x, z, Infinity)) return { x, z };
+        if (fitsLanding(x, z, feet(from))) return { x, z };
       }
       return { x: from.x, z: from.z };
     },
@@ -232,6 +244,7 @@ export function terrainGround(terrain: CombatTerrain): CombatGround {
       return terrain.clip?.(runner, bounded, runner.floor) ?? bounded;
     },
     ...(terrain.land && { landingPoint: terrain.land }),
+    ...(terrain.verticalContact && { verticalContact: terrain.verticalContact }),
     ...(terrain.floorAt && { floorAt: terrain.floorAt, stepHeight: terrain.stepHeight }),
     ...(terrain.hazardAt && { hazardAt: terrain.hazardAt }),
     ...(terrain.rayBlocked && { blockedAlong: blockedAlong(terrain.rayBlocked) }),

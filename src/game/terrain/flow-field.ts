@@ -105,18 +105,22 @@ function bakeGraph(map: TerrainQuery, cell: number, step: number, drop: number, 
       const reach = d < 4 ? radius : radius * Math.SQRT1_2;
       probes.push({ x: ix[d]! * reach, z: iz[d]! * reach });
     }
+  function walkablePoint(x: number, z: number) {
+    return map.standable(x, z, map.boxesClear ? map.supportAt(x, z, -Infinity) : Infinity);
+  }
   for (let id = 0; id < count; id++) {
     const x = centerX(id),
       z = centerZ(id);
-    floor[id] = map.groundAt(x, z);
+    floor[id] = map.supportAt(x, z, -Infinity);
     if (
       map.hazardAt(x, z) === 'pit' ||
-      !probes.every((p) => map.standable(x + p.x, z + p.z, Infinity))
+      map.boxesClear?.(x, z, floor[id]!, radius) === false ||
+      !probes.every((p) => walkablePoint(x + p.x, z + p.z))
     )
       continue;
     walkable[id] = 1;
   }
-  // Hills can interrupt a stride anywhere on their slope, other surfaces only at their edges.
+  // Check whole hill and box cells: slope and headroom can change inside their footprint.
   const surfaceEdges = new Uint8Array(count);
   const hazardEdges = new Uint8Array(count);
   const hazards =
@@ -142,7 +146,7 @@ function bakeGraph(map: TerrainQuery, cell: number, step: number, drop: number, 
         const id = row * width + col,
           x = centerX(id),
           z = centerZ(id);
-        if (shape.kind === 'hill') {
+        if (shape.kind === 'hill' || 'bottom' in shape) {
           surfaceEdges[id] = 0xff;
           continue;
         }
@@ -326,7 +330,8 @@ export function createFlowField(
       if (
         !walkable[target] ||
         map.hazardAt(goalX, goalZ) === 'pit' ||
-        !map.standable(goalX, goalZ, Infinity)
+        map.boxesClear?.(goalX, goalZ, map.supportAt(goalX, goalZ, -Infinity), radius) === false ||
+        !map.standable(goalX, goalZ, map.supportAt(goalX, goalZ, -Infinity))
       ) {
         target = nearest(goal);
         if (target >= 0) {

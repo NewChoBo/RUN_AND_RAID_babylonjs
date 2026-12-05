@@ -1,4 +1,7 @@
+import { diskEntry, diskTouches, hitsBox } from './box-collision.ts';
 import {
+  bodyHeight,
+  type PlacedBox,
   defaultTerrainLimits,
   hillHeight,
   placedCollider,
@@ -17,6 +20,7 @@ interface Cell {
   hazard?: TerrainHazard;
   edges: (Surface | TerrainHazard)[];
   hills?: TerrainHill[];
+  boxes?: PlacedBox[];
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -78,30 +82,6 @@ function contains(shape: TerrainShape, x: number, z: number) {
  * centre (open ground outside the map), and their boxes are laid over the shapes.
  */
 export function buildTerrain(spec: TerrainSpec, limits = defaultTerrainLimits): TerrainQuery {
-  const placements = spec.placements ?? [];
-  if (!placements.length) return bakeTerrain(spec, limits);
-  const bare = bakeTerrain({ ...spec, placements: [] }, limits);
-  const { minX, maxX, minZ, maxZ } = bare.bounds;
-  const placed = placements.map(
-    ({ x, z, y }) =>
-      y ?? (x >= minX && x <= maxX && z >= minZ && z <= maxZ ? bare.groundAt(x, z) : spec.base),
-  );
-  // Boxes wholly outside the map stop nothing: nothing stands there.
-  const boxes = placements.flatMap((placement, index) =>
-    placement.colliders
-      .map((collider) => placedCollider(placement, collider, placed[index]!))
-      .filter(
-        (box) =>
-          box.x + box.halfX > minX &&
-          box.x - box.halfX < maxX &&
-          box.z + box.halfZ > minZ &&
-          box.z - box.halfZ < maxZ,
-      ),
-  );
-  return { ...bakeTerrain({ ...spec, shapes: [...spec.shapes, ...boxes] }, limits), placed };
-}
-
-function bakeTerrain(spec: TerrainSpec, limits: typeof defaultTerrainLimits): TerrainQuery {
   const { sizeX, sizeZ, cell, base } = spec;
   if (![sizeX, sizeZ, cell].every((value) => Number.isFinite(value) && value > 0)) {
     throw new RangeError('Terrain extents and cell size must be positive and finite');
@@ -118,9 +98,9 @@ function bakeTerrain(spec: TerrainSpec, limits: typeof defaultTerrainLimits): Te
   const at = (i: number, j: number) => cells[j * columns + i]!;
   const inside = (x: number, z: number) => x >= minX && x <= maxX && z >= minZ && z <= maxZ;
   const hasHills = spec.shapes.some((shape) => shape.kind === 'hill');
-  // On a map with hills, most slope cells are gentle enough in every direction. A move
-  // wholly on such ground reaches its end without splitting the path for each rim probe.
-  const probeCells = hasHills ? new Uint8Array(cells.length) : undefined;
+  // Bit 1 requests terrain rim probes and bit 2 a swept disc against placed boxes.
+  // Empty cells and gentle hills need neither check away from the map edge.
+  const probeCells = hasHills || spec.placements?.length ? new Uint8Array(cells.length) : undefined;
 
   for (const shape of spec.shapes) {
     const needsProbe =
@@ -180,7 +160,83 @@ function bakeTerrain(spec: TerrainSpec, limits: typeof defaultTerrainLimits): Te
     const t = half > 0 ? clamp((offset + half) / (2 * half), 0, 1) : 0;
     return surface.from + (surface.to - surface.from) * t;
   }
-  const groundAt = (x: number, z: number) => height(surfaceAt(x, z), x, z);
+  const bareAt = (x: number, z: number) => height(surfaceAt(x, z), x, z);
+  const boxes: PlacedBox[] = [];
+  const placed = spec.placements?.map((placement) => {
+    const { x, z } = placement;
+    const baseY = placement.y ?? (inside(x, z) ? bareAt(x, z) : base);
+    for (const collider of placement.colliders) {
+      const box = placedCollider(placement, collider, baseY);
+      if (
+        box.x + box.halfX <= minX ||
+        box.x - box.halfX >= maxX ||
+        box.z + box.halfZ <= minZ ||
+        box.z - box.halfZ >= maxZ
+      )
+        continue;
+      boxes.push(box);
+      for (let j = row(box.z - box.halfZ); j <= row(box.z + box.halfZ); j++)
+        for (let i = column(box.x - box.halfX); i <= column(box.x + box.halfX); i++) {
+          (at(i, j).boxes ??= []).push(box);
+          probeCells![j * columns + i]! |= 2;
+        }
+    }
+    return baseY;
+  });
+  const boxesAt = (x: number, z: number) => at(column(x), row(z)).boxes;
+  function supportAt(x: number, z: number, feet: number) {
+    let floor = bareAt(x, z);
+    const nearby = boxesAt(x, z);
+    if (nearby)
+      for (const box of nearby)
+        if (box.kind === 'platform' && box.top <= feet + limits.step && contains(box, x, z))
+          floor = Math.max(floor, box.top);
+    return floor;
+  }
+  function groundAt(x: number, z: number) {
+    let highest = bareAt(x, z);
+    const nearby = boxesAt(x, z);
+    if (nearby)
+      for (const box of nearby) if (contains(box, x, z)) highest = Math.max(highest, box.top);
+    return highest;
+  }
+  function nearbyBoxes(left: number, right: number, low: number, high: number) {
+    const nearby = new Set<PlacedBox>();
+    for (let j = row(low); j <= row(high); j++)
+      for (let i = column(left); i <= column(right); i++) {
+        const list = at(i, j).boxes;
+        if (list) for (const box of list) nearby.add(box);
+      }
+    return nearby;
+  }
+  function boxesClear(x: number, z: number, feet: number, radius: number, body = bodyHeight) {
+    for (const box of nearbyBoxes(x - radius, x + radius, z - radius, z + radius))
+      if (
+        box.top > feet + limits.step &&
+        box.bottom < feet + body &&
+        diskTouches(x, z, radius, box)
+      )
+        return false;
+    return true;
+  }
+  function verticalContact(x: number, z: number, from: number, to: number, radius: number) {
+    if (from === to) return;
+    if (from > to) {
+      // Land on the highest platform crossed by the centre of the feet.
+      let floor = -Infinity;
+      for (const box of boxesAt(x, z) ?? [])
+        if (box.kind === 'platform' && box.top <= from && box.top >= to && contains(box, x, z))
+          floor = Math.max(floor, box.top);
+      return floor === -Infinity ? undefined : floor;
+    }
+    let ceiling = Infinity;
+    for (const box of nearbyBoxes(x - radius, x + radius, z - radius, z + radius)) {
+      const limit = box.bottom - bodyHeight;
+      if (limit >= from && limit <= to && diskTouches(x, z, radius, box))
+        ceiling = Math.min(ceiling, limit);
+    }
+    return ceiling === Infinity ? undefined : ceiling;
+  }
 
   // Split a half-cell stride at exact shape edges too, including walls thinner than one cell.
   function crossings(x: number, z: number, dx: number, dz: number) {
@@ -214,12 +270,28 @@ function bakeTerrain(spec: TerrainSpec, limits: typeof defaultTerrainLimits): Te
     Math.max(1, Math.ceil(Math.hypot(dx, dz) / (cell / 2)));
   return {
     id: spec.id,
-    shapes: spec.shapes,
+    shapes: boxes.length ? [...spec.shapes, ...boxes] : spec.shapes,
+    placed,
+    ...(boxes.length && { verticalContact, boxesClear }),
     limits,
     bounds: { minX, maxX, minZ, maxZ },
-    groundAt,
-    standable(x, z, feet) {
+    groundAt: boxes.length ? groundAt : bareAt,
+    supportAt: boxes.length ? supportAt : bareAt,
+    standable(x, z, feet, body = bodyHeight) {
       const surface = surfaceAt(x, z);
+      const nearby = boxesAt(x, z);
+      const head = nearby ? Math.max(feet, supportAt(x, z, feet)) + body : feet + body;
+      if (nearby)
+        for (const box of nearby) {
+          // Infinity is the legacy top-down placement probe: walls have no standing surface.
+          if (
+            contains(box, x, z) &&
+            (feet === Infinity
+              ? box.kind === 'wall'
+              : box.top > feet + limits.step && box.bottom < head)
+          )
+            return false;
+        }
       return (
         inside(x, z) && surface?.kind !== 'wall' && height(surface, x, z) - feet <= limits.step
       );
@@ -233,39 +305,41 @@ function bakeTerrain(spec: TerrainSpec, limits: typeof defaultTerrainLimits): Te
       }
       return tile.hazard?.effect;
     },
-    move(from, dx, dz, feet, radius = 0) {
+    move(from, dx, dz, feet, radius = 0, body = bodyHeight) {
       let x = from.x,
         z = from.z;
-      if (!spec.shapes.length)
+      if (!spec.shapes.length && !boxes.length)
         return {
           x: clamp(x + dx, minX + radius, maxX - radius),
           z: clamp(z + dz, minZ + radius, maxZ - radius),
         };
+      if (dx === 0 && dz === 0) return { x, z };
+      let checkShapes = true;
+      let checkBoxes = boxes.length > 0;
       if (probeCells) {
         const left = Math.min(x, x + dx) - radius,
           right = Math.max(x, x + dx) + radius;
         const low = Math.min(z, z + dz) - radius,
           high = Math.max(z, z + dz) + radius;
         if (inside(left, low) && inside(right, high)) {
-          let clear = true;
+          let mask = 0;
           const first = column(left),
             after = column(right) + 1;
-          for (let j = row(low); clear && j <= row(high); j++) {
+          for (let j = row(low); mask !== 3 && j <= row(high); j++) {
             for (let i = first; i < after; i++) {
-              if (probeCells[j * columns + i]) {
-                clear = false;
-                break;
-              }
+              mask |= probeCells[j * columns + i]!;
             }
           }
-          if (clear) return { x: x + dx, z: z + dz };
+          checkShapes = !!(mask & 1);
+          checkBoxes = !!(mask & 2);
+          if (!mask) return { x: x + dx, z: z + dz };
         }
       }
       // An airborne body may clear a hill. A body walking down one cannot carry its old
       // summit height across a valley to clear another hill later in this move.
-      const airborneFeet = hasHills && feet > groundAt(x, z) ? feet : -Infinity;
-      const probes: TerrainPoint[] = [{ x: 0, z: 0 }];
-      if (radius > 0) {
+      const airborneFeet = hasHills && feet > supportAt(x, z, feet) ? feet : -Infinity;
+      const probes: TerrainPoint[] = checkShapes ? [{ x: 0, z: 0 }] : [];
+      if (checkShapes && radius > 0) {
         const diagonal = radius * Math.SQRT1_2;
         for (const sign of [-1, 1]) {
           probes.push(
@@ -280,11 +354,32 @@ function bakeTerrain(spec: TerrainSpec, limits: typeof defaultTerrainLimits): Te
         let fraction = 1;
         // Leave clearance at a closed face when adding a rim offset rounds the contact inward.
         const clearance = 1e-9 / Math.hypot(sx, sz);
+        if (checkBoxes) {
+          const nearby = nearbyBoxes(
+            Math.min(x, x + sx) - radius,
+            Math.max(x, x + sx) + radius,
+            Math.min(z, z + sz) - radius,
+            Math.max(z, z + sz) + radius,
+          );
+          for (const box of nearby) {
+            if (box.kind === 'platform' && box.top > feet && box.top <= feet + limits.step) {
+              // Stepping up also raises the head. Test the new clearance as the centre mounts the step.
+              const t = diskEntry(x, z, sx, sz, 0, box);
+              if (t <= 1 && !boxesClear(x + sx * t, z + sz * t, box.top, radius, body))
+                fraction = Math.min(fraction, Math.max(0, t - clearance));
+            }
+            if (box.top <= feet + limits.step || box.bottom >= feet + body) continue;
+            fraction = Math.min(
+              fraction,
+              Math.max(0, diskEntry(x, z, sx, sz, radius, box) - clearance),
+            );
+          }
+        }
         for (const probe of probes) {
           const px = x + probe.x,
             pz = z + probe.z;
           // Each rim point starts on the floor it reached on the previous stride.
-          let support = probe.x || probe.z ? Math.max(feet, groundAt(px, pz)) : feet;
+          let support = probe.x || probe.z ? Math.max(feet, bareAt(px, pz)) : feet;
           // A point already in a wall or past the edge, or under a ledge it could not have
           // climbed, does not hold the body there: the others decide whether it may move.
           const here = surfaceAt(px, pz);
@@ -322,7 +417,7 @@ function bakeTerrain(spec: TerrainSpec, limits: typeof defaultTerrainLimits): Te
                 az = pz + sz * start;
               // Scale the half-cell walking allowance for short ticks and split strides.
               const rise = (limits.step * Math.hypot(ex - ax, ez - az)) / (cell / 2);
-              const foot = Math.max(airborneFeet, groundAt(ax, az));
+              const foot = Math.max(airborneFeet, supportAt(ax, az, feet));
               if (
                 hills?.some((h) => hillAboveLine(h, ax, az, ex - ax, ez - az, foot - base, rise))
               ) {
@@ -347,7 +442,7 @@ function bakeTerrain(spec: TerrainSpec, limits: typeof defaultTerrainLimits): Te
         const fraction = travel(sx, sz);
         x += sx * fraction;
         z += sz * fraction;
-        if (fraction < 1) {
+        if (fraction < 1 && (!checkBoxes || (sx !== 0 && sz !== 0))) {
           if (sx) {
             const rest = sx * (1 - fraction);
             x += rest * travel(rest, 0);
@@ -357,7 +452,7 @@ function bakeTerrain(spec: TerrainSpec, limits: typeof defaultTerrainLimits): Te
             z += rest * travel(0, rest);
           }
         }
-        feet = Math.max(feet, groundAt(x, z));
+        feet = Math.max(feet, supportAt(x, z, feet));
       }
       return { x, z };
     },
@@ -369,6 +464,24 @@ function bakeTerrain(spec: TerrainSpec, limits: typeof defaultTerrainLimits): Te
       for (let i = 0; i < count; i++) {
         const x = a.x + dx * (i / count),
           z = a.z + dz * (i / count);
+        if (boxes.length) {
+          const end = (i + 1) / count;
+          const ex = a.x + dx * end,
+            ez = a.z + dz * end;
+          let openGround = true;
+          for (let j = row(Math.min(z, ez)); j <= row(Math.max(z, ez)); j++)
+            for (let k = column(Math.min(x, ex)); k <= column(Math.max(x, ex)); k++) {
+              const tile = at(k, j);
+              if (tile.surface || tile.edges.length || tile.hills) openGround = false;
+              if (tile.boxes)
+                for (const box of tile.boxes) if (hitsBox(a, dx, dy, dz, box)) return true;
+            }
+          // A stride over bare ground only meets the floor if its lower endpoint is below it.
+          if (openGround) {
+            if (a.y + dy * (dy < 0 ? end : i / count) < base) return true;
+            continue;
+          }
+        }
         const cuts = crossings(x, z, dx / count, dz / count);
         for (let j = 1; j < cuts.length; j++) {
           const start = (i + cuts[j - 1]!) / count,
@@ -392,7 +505,7 @@ function bakeTerrain(spec: TerrainSpec, limits: typeof defaultTerrainLimits): Te
           for (const t of [start, end]) {
             const px = a.x + dx * t,
               pz = a.z + dz * t;
-            if (Math.max(height(surface, px, pz), groundAt(px, pz)) > a.y + dy * t) return true;
+            if (Math.max(height(surface, px, pz), bareAt(px, pz)) > a.y + dy * t) return true;
           }
         }
       }

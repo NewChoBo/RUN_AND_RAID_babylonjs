@@ -42,9 +42,10 @@ export function placementNear(map: TerrainQuery, radius: number): PlacePoint {
   const minZ = map.bounds.minZ + radius,
     maxZ = map.bounds.maxZ - radius;
   const clear = (x: number, z: number) =>
-    map.standable(x, z, Infinity) && map.hazardAt(x, z) !== 'pit';
+    map.standable(x, z, map.supportAt(x, z, -Infinity)) && map.hazardAt(x, z) !== 'pit';
   function fits(x: number, z: number) {
-    if (!clear(x, z)) return false;
+    if (!clear(x, z) || map.boxesClear?.(x, z, map.supportAt(x, z, -Infinity), radius) === false)
+      return false;
     if (map.shapes) {
       const nearby = map.shapes.filter(
         (shape) =>

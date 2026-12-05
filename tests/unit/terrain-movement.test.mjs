@@ -22,6 +22,7 @@ function stubMap() {
     limits: { step },
     bounds: { minX: -30, maxX: 30, minZ: -30, maxZ: 30 },
     groundAt,
+    supportAt: groundAt,
     standable,
     move(from, dx, dz, feet, radius = 0) {
       const ok = (x, z) =>
