@@ -35,6 +35,21 @@ export const kaikenFx = {
         tail: 5.5,
         window: [0, 13],
       },
+      // Original E: a long white streak, several metres of it, stands behind Kaiken for the
+      // whole dash, with finer lines beside it.
+      dashWake: {
+        color: '#f6fbff',
+        streak: { seconds: 0.2, maxLength: 4.5, width: 0.2, height: 0.95, opacity: 0.62 },
+        lines: {
+          count: 7,
+          lifeTicks: 4,
+          length: [0.8, 2.4],
+          spread: 0.6,
+          height: [0.25, 1.7],
+          width: 0.045,
+          opacity: 0.85,
+        },
+      },
       dashRibbon: {
         curve: 0.08,
         flare: -0.22,

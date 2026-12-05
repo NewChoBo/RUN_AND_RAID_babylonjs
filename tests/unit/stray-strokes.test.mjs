@@ -196,3 +196,77 @@ test('Flare E wraps Flare in its cast aura while the cast is fresh', () => {
   for (let i = 0; i < 20; i++) match.step();
   assert.equal(combatStrayDraws({ ...scene, roadTick: match.tick }).filter(near).length, 0);
 });
+
+test('a dash leaves a wake that keeps clear of the body and changes line by line', async () => {
+  const { sampleDashWake } = await import('#presentation/combat/dash-wake.ts');
+  const { defaultDashWake } = await import('#content/combat/dash-wake.ts');
+  const style = defaultDashWake;
+  const wake = sampleDashWake(style, 5, 4, 12, 20);
+  assert.equal(wake.length, 2 + style.lines.count);
+  assert.deepEqual(sampleDashWake(style, 5, 4, 12, 20), wake);
+  for (const streak of wake) {
+    // Behind the mover, to one side of its own line, and never drawn backwards.
+    assert.ok(streak.near > 0 && streak.far > streak.near);
+    assert.ok(Math.abs(streak.side) >= 0.25, `side ${streak.side}`);
+    assert.ok(streak.opacity >= 0 && streak.opacity <= 1 && streak.width > 0);
+  }
+  // The pair of long streaks covers the path just travelled, up to its limit.
+  const [left, right] = wake;
+  assert.equal(left.side, -right.side);
+  assert.ok(Math.abs(left.far - left.near - 20 * style.streak.seconds) < 1e-9);
+  assert.ok(sampleDashWake(style, 5, 4, 12, 200)[0].far - 0.3 <= style.streak.maxLength + 1e-9);
+  // It comes up at the start, dies toward the end, and is gone outside the dash.
+  assert.ok(sampleDashWake(style, 5, 0, 12, 20)[0].opacity < left.opacity);
+  assert.ok(sampleDashWake(style, 5, 11, 12, 20)[0].opacity < left.opacity);
+  assert.deepEqual(sampleDashWake(style, 5, 12, 12, 20), []);
+  assert.deepEqual(sampleDashWake(style, 5, -1, 12, 20), []);
+  // The lines do not all change on the same tick, and they differ in length.
+  const lengths = wake.slice(2).map(({ near, far }) => far - near);
+  assert.ok(Math.max(...lengths) > 1.3 * Math.min(...lengths));
+  const changed = (from, to) =>
+    sampleDashWake(style, 5, to, 30, 20)
+      .slice(2)
+      .filter((line, index) => line.side !== sampleDashWake(style, 5, from, 30, 20)[index + 2].side)
+      .length;
+  assert.ok(changed(8, 9) < style.lines.count);
+  assert.ok(changed(8, 8 + 2 * style.lines.lifeTicks) > 0);
+});
+
+test('Kaiken E leaves its wake behind Kaiken while the dash lasts', async () => {
+  const { raidSkill } = await import('../../src/game/raid/heroes/hero-catalog.ts');
+  const match = new RaidMatch(['kaiken', 'abyss', 'longshot', 'jade']);
+  for (let i = 0; i < 30; i++) match.step();
+  const [kaiken] = match.runners;
+  const rival = match.runners.find(({ team }) => team !== kaiken.team);
+  const { kind } = raidSkill('kaiken', 2);
+  const aim =
+    kind === 'direction'
+      ? { dx: 0, dz: 1 }
+      : kind === 'pulse'
+        ? undefined
+        : { x: rival.x, z: rival.z };
+  assert.ok(match.cast(0, 2, aim), 'Kaiken casts E as a ' + kind);
+  let seen = 0;
+  for (let i = 0; i < 20 && seen === 0; i++) {
+    match.step();
+    if (!kaiken.dash) continue;
+    const draws = combatStrayDraws({
+      view: match,
+      subtick: 0,
+      positions: match.runners,
+      height: () => 0,
+      camera: {},
+      reducedMotion: false,
+      roadTick: match.tick,
+      groundPointAfter: raidEffectSpace.groundPointAfter,
+    });
+    const { from, to } = kaiken.dash;
+    const along = (point) =>
+      (point.x - kaiken.x) * (to.x - from.x) + (point.z - kaiken.z) * (to.z - from.z);
+    const wake = draws.filter(({ kind, from: start }) => kind === 'beam' && along(start) < 0);
+    seen = wake.length;
+    // Every piece of the wake lies behind Kaiken along the dash.
+    assert.ok(wake.every((draw) => along(draw.to) < along(draw.from)));
+  }
+  assert.ok(seen >= 6, `wake beams ${seen}`);
+});

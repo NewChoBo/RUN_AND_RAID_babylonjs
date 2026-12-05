@@ -2,6 +2,7 @@ import type { Draw } from '@run-and-raid/engine-core/contract/frame.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { StrayStrokeStyle } from '#content/combat/hero-fx/types.ts';
+import { dashWakeSpeed, defaultDashWake } from '#content/combat/dash-wake.ts';
 import { burstStrays, whirlStrays } from '#content/combat/stray-strokes.ts';
 import type { CombatAction, CombatPoint, Skill } from '#game/combat/combat-state.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
@@ -15,6 +16,7 @@ import {
 import type { CombatEffectScene } from './combat-effect-draws.ts';
 import { fixedGroundPoint } from './effect-space.ts';
 import { sampleCastAura } from './cast-aura.ts';
+import { sampleDashWake } from './dash-wake.ts';
 import { sampleStrayStrokes } from './stray-strokes.ts';
 
 /** An ultimate throws half as many strokes again: a bigger hit reads as a busier one. */
@@ -28,7 +30,8 @@ function styleFor(skillId: CombatAction['skillId'], fallback: StrayStrokeStyle) 
 
 /**
  * The accents of every effect in view that are drawn as plain beams: short rays out of the edge
- * of an area hit, bent strokes flung off a spinning weapon, and the ribbons of a cast aura. They are plain beams on the frame, so every
+ * of an area hit, bent strokes flung off a spinning weapon, the wake of a dash, and the ribbons
+ * of a cast aura. They are plain beams on the frame, so every
  * renderer draws the same ones, including a renderer that draws the rest of the effect itself.
  */
 export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
@@ -136,6 +139,48 @@ export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
         countFor(style, spin.skill),
       ),
     );
+  }
+
+  // A dash leaves a wake behind the mover for as long as it is fast.
+  for (const runner of view.runners) {
+    const dash = runner.dash;
+    if (!dash || runner.respawn) continue;
+    const own = skillFx(`${runner.hero}:${skillKeys[dash.skill]}`)?.dashWake;
+    const style = own === false ? undefined : (own ?? defaultDashWake);
+    const dx = dash.to.x - dash.from.x;
+    const dz = dash.to.z - dash.from.z;
+    const distance = Math.hypot(dx, dz);
+    const speed = (distance * runner.tickRate) / Math.max(1, dash.ticks);
+    if (!style || speed < dashWakeSpeed) continue;
+    const at = positions[runner.slot] ?? runner;
+    const lift = scene.height(runner.slot);
+    const elapsed = ((dash.elapsed + subtick) * authoredCombatHz) / runner.tickRate;
+    const ticks = (dash.ticks * authoredCombatHz) / runner.tickRate;
+    // Behind the mover is against the way it travels; to its side is across that.
+    const backX = -dx / distance;
+    const backZ = -dz / distance;
+    const seed = runner.slot * 53 + dash.skill * 7 + 3;
+    for (const streak of sampleDashWake(style, seed, elapsed, ticks, speed)) {
+      const point = (back: number) => ({
+        x: at.x + backX * back + backZ * streak.side,
+        y: lift + streak.height,
+        z: at.z + backZ * back - backX * streak.side,
+      });
+      // Brightest and widest by the body, thinning to nothing at the tail.
+      const pieces = 3;
+      for (let piece = 0; piece < pieces; piece++) {
+        const from = streak.near + ((streak.far - streak.near) * piece) / pieces;
+        const to = streak.near + ((streak.far - streak.near) * (piece + 1)) / pieces;
+        const weight = 1 - piece / pieces;
+        draws.push({
+          kind: 'beam',
+          from: point(from),
+          to: point(to),
+          width: streak.width * (0.4 + 0.6 * weight),
+          ink: { color: style.color, opacity: streak.opacity * weight, blend: 'add' },
+        });
+      }
+    }
   }
 
   // Cast auras wind around their caster from the cast, whatever the skill does afterwards.
