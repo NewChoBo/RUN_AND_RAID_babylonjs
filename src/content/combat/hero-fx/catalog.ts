@@ -25,6 +25,13 @@ import { swiftFx } from './swift.ts';
 import { theresaFx } from './theresa.ts';
 import { valletFx } from './vallet.ts';
 
+/**
+ * How long and bright a swung weapon's trail is in play, as shares of its stroke's own tail and
+ * light. A long, bright wake made swings read as slow; a short one leaves only the line the blade
+ * just cut. The settings can turn trails off.
+ */
+export const weaponTrailLook = { length: 0.55, brightness: 0.7 } as const;
+
 const profiles: Record<HeroKit, HeroKitFxProfile> & Partial<Record<HeroId, HeroFxProfile>> = {
   abyss: abyssFx,
   alice: aliceFx,

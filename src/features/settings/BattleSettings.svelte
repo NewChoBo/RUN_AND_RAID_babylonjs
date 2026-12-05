@@ -58,6 +58,7 @@
   const toggles = [
     ['showPerformance', 'showMatchPerformance', 'performance'],
     ['hitCameraShake', 'hitCameraShake', 'hit-shake'],
+    ['weaponTrails', 'weaponTrails', 'weapon-trails'],
   ] as const;
   const qualityLabels = {
     low: ['qualityLow', 'qualityLowEffects', 'enhancedLowEffects'],

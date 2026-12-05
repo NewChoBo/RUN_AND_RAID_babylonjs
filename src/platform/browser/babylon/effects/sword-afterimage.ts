@@ -11,7 +11,7 @@
 } from '@babylonjs/core';
 import type { CombatAction, CombatantView } from '#game/combat/combat-state.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
-import { heroFx } from '#content/combat/hero-fx/catalog.ts';
+import { heroFx, weaponTrailLook } from '#content/combat/hero-fx/catalog.ts';
 import type { WeaponTrailStyle } from '#content/combat/hero-fx/types.ts';
 import { clamp, smoothstep } from '../../../../shared/math.ts';
 import { swordStroke, trailBrushRoughness } from '#presentation/combat/sword-stroke.ts';
@@ -19,10 +19,22 @@ import { brushMaskTexture } from './brush-mask.ts';
 import { createSwordStrokeTexture } from './sword-strokes.ts';
 import { createHammerSpinTrail } from './heroes/hammer/hammer-spin.ts';
 import { createUnboundBlade } from './heroes/rildin/unbound-blade.ts';
+import { devicePreferences } from '../../device/preferences.ts';
 
 type Spin = NonNullable<CombatantView['spin']>;
 export type WeaponSwing = CombatAction | Spin;
 const historySize = 12;
+/**
+ * How long a trail stays, as a share of its stroke's tail, and how bright it is. The full tail and
+ * brightness when not given.
+ */
+export interface TrailLook {
+  readonly length: number;
+  readonly brightness: number;
+}
+const fullTrail: TrailLook = { length: 1, brightness: 1 };
+/** The trail as play shows it: short and faint. */
+export const playTrailLook: TrailLook = weaponTrailLook;
 const subdivisions = 4;
 const rows = (historySize - 1) * subdivisions + 1;
 // A swing of about eight ticks uses the whole length of the brush mask once.
@@ -122,6 +134,7 @@ function makeRibbon(
   hero: HeroId,
   style: WeaponTrailStyle,
   edge: NonNullable<ReturnType<typeof weaponEdge>>,
+  look: TrailLook,
 ) {
   const scene = body.getScene();
   const mesh = new Mesh(hero + ' blade afterimage', scene);
@@ -190,7 +203,7 @@ function makeRibbon(
     draw(cue: WeaponSwing, now: number, origin: Vector3, empowered: boolean) {
       const id = 'id' in cue ? cue.id : cue;
       const stroke = swordStroke(hero, cue.skill, empowered);
-      const lifetime = stroke?.tail ?? 4;
+      const lifetime = (stroke?.tail ?? 4) * look.length;
       const elapsed = now - samples[0]!.at;
       if (id !== lastCue || (count && (elapsed < 0 || elapsed >= lifetime))) {
         hide();
@@ -277,7 +290,9 @@ function makeRibbon(
             }
           }
           const alpha =
-            Math.max(0, 1 - age / lifetime) * (a.strength + (b.strength - a.strength) * t);
+            look.brightness *
+            Math.max(0, 1 - age / lifetime) *
+            (a.strength + (b.strength - a.strength) * t);
           colors[row * 8 + 3] = (stroke ? envelope : 0.12) * alpha;
           colors[row * 8 + 7] = (stroke ? envelope : 0.88) * alpha;
           visible ||= alpha > 0;
@@ -301,7 +316,11 @@ function makeRibbon(
 }
 
 /** Bind to the imported weapon, independently for each hand and equipped skin. */
-export function createSwordAfterimage(hero: HeroId, meshes: readonly AbstractMesh[]) {
+export function createSwordAfterimage(
+  hero: HeroId,
+  meshes: readonly AbstractMesh[],
+  look: TrailLook = fullTrail,
+) {
   const profile = heroFx(hero);
   const style: WeaponTrailStyle | undefined = profile?.weaponTrail;
   if (!style) return;
@@ -314,7 +333,7 @@ export function createSwordAfterimage(hero: HeroId, meshes: readonly AbstractMes
     const edge = weaponEdge(body, bone, style.axis, style.innerFraction);
     if (style.spinSkill !== undefined) spinWeapon = edge;
     if (profile?.unboundBlade) unboundWeapon = edge;
-    return edge ? [makeRibbon(body, hero, style, edge)] : [];
+    return edge ? [makeRibbon(body, hero, style, edge, look)] : [];
   });
   if (!ribbons.length) return;
   const previousOrigin = Vector3.Zero();
@@ -342,7 +361,14 @@ export function createSwordAfterimage(hero: HeroId, meshes: readonly AbstractMes
           unboundWeapon.inner,
           unboundWeapon.tip,
         );
+      // The empowered blade shows what the hero can do; only the trails can be turned off, and
+      // what they replace stays off too.
       unboundBlade?.draw(empowered, now);
+      if (!devicePreferences.get().weaponTrails) {
+        spinTrail?.hide();
+        hideTrail();
+        return;
+      }
       if (spinWeapon && cue && 'remaining' in cue && cue.skill === style.spinSkill) {
         for (const ribbon of ribbons) ribbon.hide();
         spinTrail ??= createHammerSpinTrail(body.getScene(), trailBrushRoughness(hero));

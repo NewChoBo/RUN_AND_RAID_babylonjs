@@ -722,6 +722,7 @@ export const ko = {
     copyrightAndLicenses: '저작권 및 라이선스',
     showMatchPerformance: 'FPS와 핑 표시',
     hitCameraShake: '강타 시 화면 흔들림',
+    weaponTrails: '무기 궤적',
     survivalView: '생존전 시점',
     viewQuarter: '쿼터뷰',
     viewThird: '3인칭',

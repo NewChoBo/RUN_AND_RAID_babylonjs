@@ -24,7 +24,7 @@ import { createHeroAttachments } from '../actors/hero-attachments.ts';
 import { HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
 import { createCombatProtection, barrierDiameter } from '../effects/barrier.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
-import { createSwordAfterimage } from '../effects/sword-afterimage.ts';
+import { createSwordAfterimage, playTrailLook } from '../effects/sword-afterimage.ts';
 import { createRunnerBearings } from './actors/raid-runner-bearings.ts';
 import { createRaidCauseway } from './arena/raid-causeway.ts';
 import { createRaidCounterVisual } from './arena/raid-counter-visual.ts';
@@ -153,7 +153,10 @@ function createHeroWear(scene: Scene, hero: RaidHero) {
     if (model === next) return;
     model = next;
     trail?.dispose();
-    trail = next && animated ? createSwordAfterimage(hero, next.container.meshes) : undefined;
+    trail =
+      next && animated
+        ? createSwordAfterimage(hero, next.container.meshes, playTrailLook)
+        : undefined;
     const left = next?.container.transformNodes.find((node) => node.name === 'Bip001 L UpperArm');
     const right = next?.container.transformNodes.find((node) => node.name === 'Bip001 R UpperArm');
     shoulders = left && right ? { left, right } : undefined;

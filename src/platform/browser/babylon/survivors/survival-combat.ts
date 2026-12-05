@@ -15,7 +15,7 @@ import type {
 import { bodyOpacity } from '@run-and-raid/engine-driver-babylon/body-opacity.ts';
 import { createCombatProtection } from '../effects/barrier.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
-import { createSwordAfterimage } from '../effects/sword-afterimage.ts';
+import { createSwordAfterimage, playTrailLook } from '../effects/sword-afterimage.ts';
 
 /**
  * What Babylon still draws from the match itself: the hero's attachments, ward, decoy and blade
@@ -30,7 +30,7 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
   const { container, parent: rig } = heroModel;
   // Attachments follow the hero without turning with it.
   const anchor = new TransformNode(hero + ' actor', scene);
-  const bladeTrail = createSwordAfterimage(hero, container.meshes);
+  const bladeTrail = createSwordAfterimage(hero, container.meshes, playTrailLook);
   const attachments = createHeroAttachments(scene, hero, anchor);
   attachments?.wear?.(container.transformNodes, outfit);
   const protection = createCombatProtection(scene, hero);

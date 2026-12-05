@@ -720,6 +720,7 @@ export const en = {
     copyrightAndLicenses: 'Copyright and licenses',
     showMatchPerformance: 'Show FPS and ping',
     hitCameraShake: 'Camera shake on heavy hits',
+    weaponTrails: 'Weapon trails',
     survivalView: 'Survival camera',
     viewQuarter: 'Quarter view',
     viewThird: 'Third person',

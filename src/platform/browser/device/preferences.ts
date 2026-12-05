@@ -26,6 +26,8 @@ export interface InputSettings {
   raidHudPadding: number;
   dominantHand: 'left' | 'right';
   cameraShoulder: 'left' | 'center' | 'right';
+  /** Whether a swung weapon leaves a short trail of light. */
+  weaponTrails: boolean;
   /** How the survival field is seen: from above at an angle, or over the hero's shoulder. */
   survivalView: 'quarter' | 'third';
   pointerLock: boolean;
@@ -43,6 +45,7 @@ export const DEFAULTS: InputSettings = {
   raidHudPadding: RAID_CONTROL_RANGES.raidHudPadding.defaultValue,
   dominantHand: 'right',
   cameraShoulder: 'left',
+  weaponTrails: true,
   survivalView: 'quarter',
   pointerLock: true,
   showPerformance: true,
@@ -146,6 +149,7 @@ export function sanitizePreferences(raw: unknown): InputSettings {
             Math.min(RAID_CONTROL_RANGES.sensitivity.max, value.sensitivity),
           )
         : DEFAULTS.sensitivity,
+    weaponTrails: value.weaponTrails !== false,
     survivalView: value.survivalView === 'third' ? 'third' : 'quarter',
     pointerLock: typeof value?.pointerLock === 'boolean' ? value.pointerLock : true,
     hitCameraShake: value.hitCameraShake === true,
