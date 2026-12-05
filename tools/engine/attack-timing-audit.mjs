@@ -10,7 +10,13 @@
 import console from 'node:console';
 import { existsSync, readFileSync } from 'node:fs';
 import process from 'node:process';
-import { LoadAssetContainerAsync, NullEngine, Scene, Vector3 } from '@babylonjs/core';
+import {
+  LoadAssetContainerAsync,
+  NullEngine,
+  Scene,
+  TransformNode,
+  Vector3,
+} from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { createPoseSampler } from '@run-and-raid/engine-driver-babylon/pose.ts';
 import { loadHeroes } from '../../src/game/heroes/hero-catalog.ts';
@@ -33,7 +39,14 @@ async function measureClips(engine, hero) {
     pluginOptions: { gltf: { animationStartMode: 0, skipMaterials: true } },
   });
   const node = (name) => asset.transformNodes.find((each) => each.name === name);
-  const weapon = node('Bip001 Prop1') ?? node('Bip001 R Hand');
+  // A body with no bones lunges and turns as a whole: follow a point a metre ahead of it.
+  const body = node('Battle motion');
+  const ahead = body && new TransformNode('strike probe', scene);
+  if (ahead) {
+    ahead.parent = body;
+    ahead.position.set(0, 1, 1);
+  }
+  const weapon = node('Bip001 Prop1') ?? node('Bip001 R Hand') ?? ahead;
   const sampler = createPoseSampler(asset.animationGroups, {});
   const clips = new Map();
   for (const { name, seconds } of sampler.clips) {
@@ -43,6 +56,7 @@ async function measureClips(engine, hero) {
     for (let time = 0; time <= seconds + 1e-9; time += step) {
       sampler.pose([{ clip: name, seconds: time, loop: false, weight: 1 }]);
       for (const each of asset.transformNodes) each.computeWorldMatrix(true);
+      weapon.computeWorldMatrix(true);
       const point = weapon.getAbsolutePosition().clone();
       if (last) {
         const speed = Vector3.Distance(point, last) / step;

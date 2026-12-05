@@ -42,7 +42,20 @@ async function three(t, bytes, spec) {
   };
 }
 
-for (const hero of ['rildin', 'alice', 'kaiken', 'magnus', 'theresa', 'jade', 'hammer']) {
+// The released heroes with a weapon bone, Hammer without one, and the archive heroes with one.
+for (const hero of [
+  'rildin',
+  'alice',
+  'kaiken',
+  'magnus',
+  'theresa',
+  'jade',
+  'hammer',
+  'airi',
+  'elfprince',
+  'orc',
+  'silurian',
+]) {
   const url = new URL(
     `../../public/assets/raid/characters/${hero}/models/${hero}-default.glb`,
     import.meta.url,

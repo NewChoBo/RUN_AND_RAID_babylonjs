@@ -65,9 +65,18 @@ export const skillRecoveryTicks = (hero: HeroId, skill: Skill, tickRate = attack
   attackFrameTicks(recovery[hero]?.[skill] ?? 0, tickRate);
 
 /**
+ * Strikes chosen by eye in clips the bake leaves out because they strike more than once: the
+ * frame the match's one release belongs to.
+ */
+const strikeChoices: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  // Ella's Q throws twice; Freesia's kit she plays releases one shot, on the first throw.
+  ella: { pulse: 13 },
+};
+
+/**
  * When an attack clip strikes, in seconds into the clip: the frame measured by hand for the
- * attacks the match times by (`attackTiming`), else the frame found in the model
- * (`clip-swings.ts`). Undefined where neither knows it, as a staff twirl.
+ * attacks the match times by (`attackTiming`), then a frame chosen by eye (`strikeChoices`), else
+ * the frame found in the model (`clip-swings.ts`). Undefined where neither knows it, as a staff twirl.
  */
 export function clipStrikeSeconds(hero: HeroId, clip: string, skill: Skill | 'basic') {
   const measured =
@@ -78,6 +87,6 @@ export function clipStrikeSeconds(hero: HeroId, clip: string, skill: Skill | 'ba
           ? attackTiming.kaiken.basic
           : undefined
       : ((skill === 0 ? qReleases[hero] : undefined) ?? releases[hero]?.[skill]) || undefined;
-  const frame = measured ?? clipSwingFrames[hero]?.[clip];
+  const frame = measured ?? strikeChoices[hero]?.[clip] ?? clipSwingFrames[hero]?.[clip];
   return frame === undefined ? undefined : frame / attackFramesPerSecond;
 }
