@@ -273,7 +273,23 @@ export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
     const seed = Math.round(shot.x * 13 + shot.z * 7) + shot.skill * 5;
     if (blade) {
       // A blade wave is clean: smooth lenses turned about the line of flight, nothing rough.
-      const { lenses, lines } = sampleBladeWave(blade, shot.attack.flight.contact.halfWidth);
+      const { lenses, lines, glow } = sampleBladeWave(blade, shot.attack.flight.contact.halfWidth);
+      // The blade gives off a little light: a soft halo around it and a patch on the ground.
+      const light = { color: blade.glow.color, pattern: 'halo', blend: 'add' } as const;
+      draws.push({
+        kind: 'sprite',
+        center: { x: at.x, y: altitude, z: at.z },
+        width: glow.width,
+        height: glow.height,
+        rotation: 0,
+        ink: { ...light, opacity: blade.glow.opacity },
+      });
+      draws.push({
+        kind: 'disc',
+        center: { x: at.x, y: 0.06, z: at.z },
+        radius: glow.ground,
+        ink: { ...light, opacity: 0.8 * blade.glow.opacity },
+      });
       for (const lens of lenses)
         draws.push({
           kind: 'shape',

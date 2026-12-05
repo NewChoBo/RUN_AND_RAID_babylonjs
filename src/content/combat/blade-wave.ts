@@ -14,6 +14,7 @@ export const levelBladeWave: BladeWaveStyle = {
   thickness: 0.07,
   height: 1.14,
   opacity: 0.95,
+  glow: { color: '#9fd8ff', opacity: 0.55, reach: 0.35 },
   lines,
 };
 
@@ -27,6 +28,7 @@ export const uprightBladeWave: BladeWaveStyle = {
   thickness: 0.34,
   height: 1.75,
   opacity: 0.95,
+  glow: { color: '#d6edff', opacity: 0.38, reach: 0.3 },
   lines: { ...lines, count: 8 },
 };
 
@@ -40,5 +42,6 @@ export const crossedBladeWave: BladeWaveStyle = {
   thickness: 0.12,
   height: 1.15,
   opacity: 0.95,
+  glow: { color: '#a8ecff', opacity: 0.4, reach: 0.3 },
   lines,
 };

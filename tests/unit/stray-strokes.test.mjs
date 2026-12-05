@@ -370,6 +370,19 @@ test('a blade wave is drawn as clean lenses with speed lines; its cutter stands 
   const beams = draws.filter(({ kind }) => kind === 'beam');
   // The blade is smooth shapes only: an edge and a body for each half of the crescent.
   assert.equal(lenses.length, 4);
+  // It gives off a little light: one soft halo on the blade and one patch on the ground under it.
+  const halo = draws.filter(({ kind }) => kind === 'sprite');
+  const patch = draws.filter(({ kind }) => kind === 'disc');
+  assert.equal(halo.length, 1);
+  assert.equal(patch.length, 1);
+  assert.deepEqual([halo[0].center.x, halo[0].center.z], [blade.x, blade.z]);
+  assert.deepEqual([patch[0].center.x, patch[0].center.z], [blade.x, blade.z]);
+  assert.ok(patch[0].center.y < 0.1 && halo[0].center.y > 1);
+  for (const { ink } of [...halo, ...patch]) {
+    assert.deepEqual([ink.pattern, ink.blend], ['halo', 'add']);
+    // Faint: the blade is the light, not the glow.
+    assert.ok(ink.opacity > 0.1 && ink.opacity <= 0.6, `glow ${ink.opacity}`);
+  }
   for (const { shape, surface, center, size, ink } of lenses) {
     assert.deepEqual([shape, surface, ink.blend], ['sphere', 'flat', 'add']);
     assert.ok(size.x > 10 * size.y, 'a flat blade');
@@ -440,6 +453,10 @@ test('a blade wave is as wide as what it hits and stands the way its form says',
   // Crossed: two blades that lean opposite ways.
   const crossed = sampleBladeWave(crossedBladeWave, 1);
   assert.deepEqual([...new Set(crossed.lenses.map(({ roll }) => roll))].sort(), [-0.8, 0.8]);
+  // The halo follows the blade: wide for a level one, tall for an upright one.
+  assert.ok(level.glow.width > 6 && level.glow.height < 2);
+  assert.ok(upright.glow.height > 3.4 && upright.glow.width < 2);
+  assert.ok(crossed.glow.width === crossed.glow.height);
   // The speed lines stream back from the length of the blade.
   assert.ok(level.lines.spread > 2 && upright.lines.spread < 0.3);
   assert.ok(upright.lines.height[1] > 1 && level.lines.height[1] < 0.2);

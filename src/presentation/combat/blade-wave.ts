@@ -29,7 +29,12 @@ export interface BladeLens {
 export function sampleBladeWave(
   style: BladeWaveStyle,
   hitHalfWidth: number,
-): { readonly lenses: readonly BladeLens[]; readonly lines: SpeedLineStyle } {
+): {
+  readonly lenses: readonly BladeLens[];
+  readonly lines: SpeedLineStyle;
+  /** The halo around the blade, facing the viewer, and the light it casts on the ground. */
+  readonly glow: { readonly width: number; readonly height: number; readonly ground: number };
+} {
   const half = style.form === 'upright' ? style.halfSpan : Math.max(style.halfSpan, hitHalfWidth);
   const parts = [
     { back: 0.42, span: 1, thickness: 1, depth: 1, color: style.bodyColor, opacity: 0.5 },
@@ -68,8 +73,16 @@ export function sampleBladeWave(
   // Along the blade: sideways for a level one, up and down for an upright one, both for a cross.
   const [across, upward] =
     style.form === 'level' ? [0.85, 0.03] : style.form === 'upright' ? [0.1, 0.85] : [0.6, 0.6];
+  const wide = 1 + style.glow.reach;
+  // The halo is as wide as the blade lies and as tall as it stands, and never a thin sliver.
+  const least = 1.4;
   return {
     lenses,
     lines: { ...style.lines, spread: across * half, height: [-upward * half, upward * half] },
+    glow: {
+      width: Math.max(least, 2 * half * wide * (style.form === 'upright' ? 0 : 1)),
+      height: Math.max(least, 2 * half * wide * (style.form === 'level' ? 0 : 1)),
+      ground: Math.max(0.9, half * wide * (style.form === 'upright' ? 0 : 1)),
+    },
   };
 }

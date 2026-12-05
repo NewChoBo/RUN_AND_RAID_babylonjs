@@ -222,6 +222,16 @@ export interface BladeWaveStyle {
   /** The height of the middle of the blade above the ground, in metres. */
   readonly height: number;
   readonly opacity: number;
+  /**
+   * The light the blade gives off: a soft halo around it and a patch of light on the ground under
+   * it. It is faint. The blade is the light source, not the glow.
+   */
+  readonly glow: {
+    readonly color: string;
+    readonly opacity: number;
+    /** How far past the blade the halo reaches, as a share of the blade's own size. */
+    readonly reach: number;
+  };
   /** The speed lines behind the blade. They spread over the blade's own length. */
   readonly lines: Pick<SpeedLineStyle, 'count' | 'lifeTicks' | 'length' | 'width' | 'opacity'>;
 }
