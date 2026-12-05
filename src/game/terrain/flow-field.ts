@@ -116,7 +116,7 @@ function bakeGraph(map: TerrainQuery, cell: number, step: number, drop: number, 
       continue;
     walkable[id] = 1;
   }
-  // Only shape boundaries can interrupt an otherwise traversable stride on authored ground.
+  // Hills can interrupt a stride anywhere on their slope, other surfaces only at their edges.
   const surfaceEdges = new Uint8Array(count);
   const hazardEdges = new Uint8Array(count);
   const hazards =
@@ -142,6 +142,10 @@ function bakeGraph(map: TerrainQuery, cell: number, step: number, drop: number, 
         const id = row * width + col,
           x = centerX(id),
           z = centerZ(id);
+        if (shape.kind === 'hill') {
+          surfaceEdges[id] = 0xff;
+          continue;
+        }
         if (x > x0 + margin && x < x1 - margin && z > z0 + margin && z < z1 - margin && !hazard)
           continue;
         if (hazard) hazardEdges[id] = 1;

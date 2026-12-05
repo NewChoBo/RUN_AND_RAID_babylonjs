@@ -1,21 +1,67 @@
 import {
   defaultTerrainLimits,
+  hillHeight,
   type TerrainHazard,
+  type TerrainHill,
   type TerrainPoint,
   type TerrainQuery,
   type TerrainShape,
   type TerrainSpec,
 } from './terrain.ts';
 
-type Surface = Exclude<TerrainShape, TerrainHazard>;
+type Surface = Exclude<TerrainShape, TerrainHazard | TerrainHill>;
 
 interface Cell {
   surface?: Surface;
   hazard?: TerrainHazard;
-  edges: TerrainShape[];
+  edges: (Surface | TerrainHazard)[];
+  hills?: TerrainHill[];
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+
+// In ellipse coordinates the nearest point on the segment is also its highest ground.
+// For an inclined line, subdivide only where the crest could reach above the lower end.
+function hillAboveLine(
+  hill: TerrainHill,
+  x: number,
+  z: number,
+  dx: number,
+  dz: number,
+  y: number,
+  dy: number,
+) {
+  if (hill.top <= Math.min(y, y + dy)) return false;
+  const ux = (x - hill.x) / hill.halfX,
+    uz = (z - hill.z) / hill.halfZ;
+  const vx = dx / hill.halfX,
+    vz = dz / hill.halfZ;
+  const speed2 = vx * vx + vz * vz;
+  const crest = speed2 ? -(ux * vx + uz * vz) / speed2 : 0;
+  const heightAt = (t: number) => {
+    const d = Math.hypot(ux + vx * t, uz + vz * t);
+    return d < 1 ? (hill.top * (1 + Math.cos(Math.PI * d))) / 2 : 0;
+  };
+  // The rise per unit t is bounded by the steepest radial slope times the normalized speed.
+  if (dy >= ((hill.top * Math.PI) / 2) * Math.sqrt(speed2)) return heightAt(0) > y + 1e-9;
+  // The cosine profile's radial and tangential curvatures are both bounded by top * π² / 2.
+  // This bounds the height above a chord and keeps near-tangent rays cheap to resolve.
+  const chordError = (hill.top * Math.PI ** 2 * speed2) / 16;
+  function above(lo: number, hi: number): boolean {
+    const t = clamp(crest, lo, hi);
+    const peak = heightAt(t);
+    if (peak > y + dy * t + 1e-9) return true;
+    const lower = dy >= 0 ? lo : hi;
+    if (peak <= y + dy * lower + 1e-9) return false;
+    const endpointGap = Math.max(heightAt(lo) - (y + dy * lo), heightAt(hi) - (y + dy * hi));
+    if (endpointGap > 1e-9) return true;
+    if (endpointGap + chordError * (hi - lo) ** 2 <= 1e-9) return false;
+    const mid = (lo + hi) / 2;
+    if (mid === lo || mid === hi) return false;
+    return above(lo, mid) || above(mid, hi);
+  }
+  return above(0, 1);
+}
 
 function contains(shape: TerrainShape, x: number, z: number) {
   return (
@@ -42,11 +88,25 @@ export function buildTerrain(spec: TerrainSpec, limits = defaultTerrainLimits): 
   const cells: Cell[] = Array.from({ length: columns * rows }, () => ({ edges: [] }));
   const at = (i: number, j: number) => cells[j * columns + i]!;
   const inside = (x: number, z: number) => x >= minX && x <= maxX && z >= minZ && z <= maxZ;
+  const hasHills = spec.shapes.some((shape) => shape.kind === 'hill');
+  // On a map with hills, most slope cells are gentle enough in every direction. A move
+  // wholly on such ground reaches its end without splitting the path for each rim probe.
+  const probeCells = hasHills ? new Uint8Array(cells.length) : undefined;
 
   for (const shape of spec.shapes) {
+    const needsProbe =
+      shape.kind === 'hill'
+        ? ((shape.top * Math.PI) / (2 * Math.min(shape.halfX, shape.halfZ))) * (cell / 2) >
+          limits.step
+        : shape.kind !== 'hazard';
     for (let j = row(shape.z - shape.halfZ); j <= row(shape.z + shape.halfZ); j++) {
       for (let i = column(shape.x - shape.halfX); i <= column(shape.x + shape.halfX); i++) {
         const tile = at(i, j);
+        if (needsProbe && probeCells) probeCells[j * columns + i] = 1;
+        if (shape.kind === 'hill') {
+          (tile.hills ??= []).push(shape);
+          continue;
+        }
         const x = minX + i * cell,
           z = minZ + j * cell;
         if (
@@ -77,7 +137,13 @@ export function buildTerrain(spec: TerrainSpec, limits = defaultTerrainLimits): 
   }
 
   function height(surface: Surface | undefined, x: number, z: number) {
-    if (!surface) return base;
+    if (!surface) {
+      if (!hasHills) return base;
+      x = clamp(x, minX, maxX);
+      z = clamp(z, minZ, maxZ);
+      const hills = at(column(x), row(z)).hills;
+      return hills ? base + hillHeight(hills, x, z) : base;
+    }
     if (surface.kind !== 'ramp') return surface.top;
     const alongX = surface.axis === 'x';
     const half = alongX ? surface.halfX : surface.halfZ;
@@ -146,6 +212,29 @@ export function buildTerrain(spec: TerrainSpec, limits = defaultTerrainLimits): 
           x: clamp(x + dx, minX + radius, maxX - radius),
           z: clamp(z + dz, minZ + radius, maxZ - radius),
         };
+      if (probeCells) {
+        const left = Math.min(x, x + dx) - radius,
+          right = Math.max(x, x + dx) + radius;
+        const low = Math.min(z, z + dz) - radius,
+          high = Math.max(z, z + dz) + radius;
+        if (inside(left, low) && inside(right, high)) {
+          let clear = true;
+          const first = column(left),
+            after = column(right) + 1;
+          for (let j = row(low); clear && j <= row(high); j++) {
+            for (let i = first; i < after; i++) {
+              if (probeCells[j * columns + i]) {
+                clear = false;
+                break;
+              }
+            }
+          }
+          if (clear) return { x: x + dx, z: z + dz };
+        }
+      }
+      // An airborne body may clear a hill. A body walking down one cannot carry its old
+      // summit height across a valley to clear another hill later in this move.
+      const airborneFeet = hasHills && feet > groundAt(x, z) ? feet : -Infinity;
       const probes: TerrainPoint[] = [{ x: 0, z: 0 }];
       if (radius > 0) {
         const diagonal = radius * Math.SQRT1_2;
@@ -198,6 +287,20 @@ export function buildTerrain(spec: TerrainSpec, limits = defaultTerrainLimits): 
             // Walk the continuous slope before testing the next discrete ledge.
             const ex = px + sx * end,
               ez = pz + sz * end;
+            if (hasHills && !surface) {
+              const hills = at(column(mx), row(mz)).hills;
+              const ax = px + sx * start,
+                az = pz + sz * start;
+              // Scale the half-cell walking allowance for short ticks and split strides.
+              const rise = (limits.step * Math.hypot(ex - ax, ez - az)) / (cell / 2);
+              const foot = Math.max(airborneFeet, groundAt(ax, az));
+              if (
+                hills?.some((h) => hillAboveLine(h, ax, az, ex - ax, ez - az, foot - base, rise))
+              ) {
+                fraction = Math.min(fraction, start);
+                break;
+              }
+            }
             support = Math.max(feet, height(surface, ex, ez));
             const edge = surfaceAt(ex, ez);
             if (edge?.kind === 'wall' || height(edge, ex, ez) - support > limits.step) {
@@ -243,7 +346,20 @@ export function buildTerrain(spec: TerrainSpec, limits = defaultTerrainLimits): 
             end = (i + cuts[j]!) / count,
             mid = (start + end) / 2;
           const surface = surfaceAt(a.x + dx * mid, a.z + dz * mid);
-          // Ray and surface heights are linear between these two edges.
+          // Floors and ramps are linear here. Check curved ground between the endpoints too.
+          if (hasHills && !surface) {
+            const hills = at(column(a.x + dx * mid), row(a.z + dz * mid)).hills;
+            const x0 = clamp(a.x + dx * start, minX, maxX);
+            const z0 = clamp(a.z + dz * start, minZ, maxZ);
+            const sx = clamp(a.x + dx * end, minX, maxX) - x0;
+            const sz = clamp(a.z + dz * end, minZ, maxZ) - z0;
+            if (
+              hills?.some((h) =>
+                hillAboveLine(h, x0, z0, sx, sz, a.y + dy * start - base, dy * (end - start)),
+              )
+            )
+              return true;
+          }
           for (const t of [start, end]) {
             const px = a.x + dx * t,
               pz = a.z + dz * t;

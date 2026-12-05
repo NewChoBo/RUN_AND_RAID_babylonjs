@@ -57,7 +57,28 @@ export interface TerrainHazard extends TerrainRect {
   readonly effect: 'pit' | 'mire';
 }
 
-export type TerrainShape = TerrainPlatform | TerrainWall | TerrainRamp | TerrainHazard;
+/**
+ * A gentle mound of the ground itself, filling the ellipse inside its rectangle: `top` metres high
+ * at the centre, falling smoothly to the ground at the ellipse's edge. Bodies walk over it.
+ */
+export interface TerrainHill extends TerrainRect {
+  readonly kind: 'hill';
+  readonly top: number;
+}
+
+export type TerrainShape =
+  TerrainPlatform | TerrainWall | TerrainRamp | TerrainHazard | TerrainHill;
+
+/** Height the hills of `shapes` add to the ground at (x, z): the highest hill there, 0 off them. */
+export function hillHeight(shapes: readonly TerrainShape[], x: number, z: number): number {
+  let highest = 0;
+  for (const shape of shapes) {
+    if (shape.kind !== 'hill') continue;
+    const d = Math.hypot((x - shape.x) / shape.halfX, (z - shape.z) / shape.halfZ);
+    if (d < 1) highest = Math.max(highest, (shape.top * (1 + Math.cos(Math.PI * d))) / 2);
+  }
+  return highest;
+}
 
 /** A map as authored. Later shapes are laid over earlier ones. */
 export interface TerrainSpec {
