@@ -166,3 +166,25 @@ body:has(canvas[data-native-renderer]),
     font-size: 13px;
   }
 }
+/* A short landscape screen keeps the field clear: the toolbar shrinks to icons and gives up its
+   readout (health shows over the hero, kills in the round strip). */
+@media (max-height: 500px) {
+  .survival-field-toolbar {
+    gap: 4px;
+    padding: 3px;
+    max-width: none;
+    flex-wrap: nowrap;
+  }
+  .survival-field-toolbar .ui-button-label,
+  .survival-field-score {
+    display: none;
+  }
+  .survival-field-toolbar .ui-icon-label-button {
+    min-inline-size: 36px;
+    padding-inline: 6px;
+    justify-content: center;
+  }
+  .survival-field .combat-status {
+    inset-block-start: calc(var(--hud-top) + 46px);
+  }
+}

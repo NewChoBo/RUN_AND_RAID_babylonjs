@@ -17,6 +17,7 @@ import {
   paintSkillCooldown,
 } from '../../ui/combat-skill-button.ts';
 import { element, uiButton } from '../../ui/elements.ts';
+import { setButtonIconLabel } from '../../ui/icons.ts';
 import { formatSkillCooldown, skillCooldownDegrees } from '../../ui/skill-cooldown.ts';
 import { battleIconIndex, setSkillIcon } from '../combat/skill-icon.ts';
 import { kitSkillName, skillSlots } from '../combat/skill-names.ts';
@@ -58,9 +59,10 @@ export function createSurvivalFieldHud(
   );
   // What the player is under, below the toolbar, as in the wagon chase.
   const updateStatus = createCombatStatus(toolbar.parentElement ?? actions);
-  const automatic = uiButton(t('survivors', 'auto'), {
+  const automatic = uiButton('', {
     action: () => automatic.setAttribute('aria-pressed', String(handlers.toggleAuto())),
   });
+  setButtonIconLabel(automatic, 'kill', t('survivors', 'auto'));
   automatic.setAttribute('aria-pressed', 'true');
   toolbar.append(automatic);
   const score = element('span', toolbar);

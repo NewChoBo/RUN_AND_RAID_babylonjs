@@ -171,3 +171,75 @@
     min-height: 0;
   }
 }
+.survival-run-kills {
+  display: none;
+  align-items: center;
+  gap: 0.25em;
+  font-variant-numeric: tabular-nums;
+}
+/* A short landscape screen keeps the top of the field, where monsters come from, open: one slim
+   round strip at the top, the level bar in the free middle of the bottom edge, the skill points
+   as a row of icons, and no list of what was taken. */
+@media (max-height: 500px) {
+  .survival-run-top {
+    top: var(--hud-top);
+    gap: 0.45em;
+    padding: 3px 8px;
+    font-size: 0.8rem;
+  }
+  .survival-run-top[data-phase='intro'] {
+    font-size: 0.95rem;
+  }
+  .survival-run-kills {
+    display: inline-flex;
+  }
+  .survival-run-growth {
+    top: auto;
+    bottom: var(--base);
+    gap: 0.45em;
+    padding: 2px 8px;
+    font-size: 0.75rem;
+  }
+  .survival-run-experience {
+    width: clamp(80px, 20vw, 170px);
+    height: 6px;
+  }
+  .survival-run-boss {
+    top: calc(var(--hud-top) + 30px);
+    padding: 2px 8px;
+    font-size: 0.8rem;
+  }
+  .survival-run-boss-bar {
+    height: 8px;
+  }
+  .survival-run-augments {
+    display: none;
+  }
+  .survival-run-upgrades {
+    top: var(--hud-top);
+    grid-auto-flow: column;
+    gap: 3px;
+    padding: 3px;
+  }
+  .survival-run-upgrades .ui-button {
+    min-width: 0;
+    grid-template-columns: auto;
+    justify-items: center;
+    gap: 0;
+    padding: 2px 4px;
+    font-size: 0.7rem;
+    line-height: 1.1;
+  }
+  .survival-run-upgrades img {
+    width: 24px;
+    height: 24px;
+  }
+  .survival-run-upgrades kbd {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .survival-augment-keys {
+    display: none;
+  }
+}

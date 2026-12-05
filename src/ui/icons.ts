@@ -42,6 +42,25 @@ export function uiIcon(name: UiIconName) {
   return icon;
 }
 
+/**
+ * An icon with its words beside it. A screen short of room may hide the words
+ * (`.ui-button-label`); the button keeps its name either way. `icon` is a named icon or an
+ * element such as a portrait.
+ */
+export function setButtonIconLabel(
+  button: HTMLButtonElement,
+  icon: UiIconName | Element,
+  label: string,
+) {
+  button.classList.add('ui-icon-label-button');
+  button.setAttribute('aria-label', label);
+  const words = document.createElement('span');
+  words.className = 'ui-button-label';
+  words.textContent = label;
+  button.replaceChildren(typeof icon === 'string' ? uiIcon(icon) : icon, words);
+  return words;
+}
+
 export function setButtonIcon(button: HTMLButtonElement, name: UiIconName, label: string) {
   button.classList.add('ui-icon-button');
   button.title = label;

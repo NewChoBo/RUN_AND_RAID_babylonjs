@@ -20,3 +20,14 @@
   padding: 0;
   line-height: 1;
 }
+:where(.ui-icon-label-button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}
+:where(.ui-icon-label-button) > img {
+  inline-size: 1.6em;
+  block-size: 1.6em;
+  border-radius: 50%;
+  object-fit: cover;
+}

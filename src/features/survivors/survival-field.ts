@@ -24,7 +24,7 @@ import {
   createSurvivalAudio,
   type SurvivalCombatAudio,
 } from '../../platform/browser/audio/survivors/survival-audio.ts';
-import { setButtonIcon } from '../../ui/icons.ts';
+import { setButtonIcon, setButtonIconLabel } from '../../ui/icons.ts';
 import { playableViewport } from '../launch/viewport-limit.ts';
 import { closeSessionSettings, openSettings } from '../settings/settings.ts';
 import { inspectSurvivalAim } from './survival-field-aim.ts';
@@ -162,9 +162,16 @@ function mountField(
   const drawCombatNumbers = createCombatNumbers(screen);
   const toolbar = element('header', screen);
   toolbar.className = 'survival-field-toolbar ui-surface';
-  const back = uiButton(t('survivors', 'exit'), { action: exit, variant: 'compact' });
+  // Icons with their words: a short screen keeps only the icons.
+  const back = uiButton('', { action: exit, variant: 'compact' });
+  setButtonIconLabel(back, 'back', t('survivors', 'exit'));
   toolbar.append(back);
-  toolbar.append(uiButton(t('raid', practice.hero), { action: changeHero, variant: 'compact' }));
+  const heroButton = uiButton('', { action: changeHero, variant: 'compact' });
+  const face = document.createElement('img');
+  face.alt = '';
+  face.src = characterFace(practice.hero);
+  setButtonIconLabel(heroButton, face, t('raid', practice.hero));
+  toolbar.append(heroButton);
   const settingsButton = uiButton('', { action: showSettings, variant: 'compact' });
   setButtonIcon(settingsButton, 'settings', t('ui', 'settings'));
   settingsButton.setAttribute('aria-haspopup', 'dialog');

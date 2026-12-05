@@ -7,6 +7,7 @@ import { survivalMaxRanks } from '#game/survivors/run/survival-run.ts';
 import { survivalSkills, type SurvivalSkill } from '#game/survivors/practice-session.ts';
 import { dialogHeader } from '../../ui/dialog.ts';
 import { element, uiButton } from '../../ui/elements.ts';
+import { uiIcon } from '../../ui/icons.ts';
 import { battleIconIndex, setSkillIcon } from '../combat/skill-icon.ts';
 import { kitSkillName } from '../combat/skill-names.ts';
 import { survivalAugments } from '#content/survivors/augments.ts';
@@ -47,6 +48,11 @@ export function createSurvivalRunHud(
   const phase = element('span', top);
   const time = element('span', top);
   time.className = 'survival-run-time';
+  // Kills sit in the strip where the toolbar has no room for them (a short screen).
+  const kills = element('span', top);
+  kills.className = 'survival-run-kills';
+  kills.append(uiIcon('kill'));
+  const killCount = element('span', kills);
 
   const growth = element('section', parent);
   growth.className = 'survival-run-growth ui-surface';
@@ -200,6 +206,8 @@ export function createSurvivalRunHud(
       set(phase, t('survivors', run.phase === 'break' ? 'roundBreak' : roundNames[run.roundKind]));
       const left = run.phaseTicksLeft;
       set(time, left ? t('survivors', 'roundTime', { seconds: Math.ceil(left / tickRate) }) : '');
+      set(killCount, String(run.kills));
+      kills.setAttribute('aria-label', t('survivors', 'kills', { value: run.kills }));
       top.dataset.phase = run.phase;
 
       set(level, t('survivors', 'level', { level: run.level }));
