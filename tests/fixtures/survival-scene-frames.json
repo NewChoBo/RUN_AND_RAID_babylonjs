@@ -507,7 +507,7 @@
     "pose": [
      {
       "clip": "pulse",
-      "seconds": 0.16667,
+      "seconds": 0.15,
       "loop": false,
       "weight": 1
      },
@@ -632,7 +632,7 @@
     "pose": [
      {
       "clip": "pulse",
-      "seconds": 0.43333,
+      "seconds": 0.4,
       "loop": false,
       "weight": 1
      },

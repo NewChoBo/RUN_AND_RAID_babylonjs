@@ -2,6 +2,7 @@ import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import { frozeTuning } from '#game/heroes/froze/tuning.ts';
 import { secondsToTicks } from '#game/session/tick-time.ts';
+import { clipSwingFrames } from './clip-swings.ts';
 
 export const attackFramesPerSecond = 30;
 export const attackFrameTicks = (frames: number, tickRate: number) =>
@@ -62,3 +63,21 @@ export function projectileReleaseTicks(hero: HeroId, skill: Skill, tickRate: num
 
 export const skillRecoveryTicks = (hero: HeroId, skill: Skill, tickRate = attackFramesPerSecond) =>
   attackFrameTicks(recovery[hero]?.[skill] ?? 0, tickRate);
+
+/**
+ * When an attack clip strikes, in seconds into the clip: the frame measured by hand for the
+ * attacks the match times by (`attackTiming`), else the frame found in the model
+ * (`clip-swings.ts`). Undefined where neither knows it, as a staff twirl.
+ */
+export function clipStrikeSeconds(hero: HeroId, clip: string, skill: Skill | 'basic') {
+  const measured =
+    skill === 'basic'
+      ? hero === 'hammer'
+        ? attackTiming.hammer.basic
+        : hero === 'kaiken' && clip === 'basic'
+          ? attackTiming.kaiken.basic
+          : undefined
+      : ((skill === 0 ? qReleases[hero] : undefined) ?? releases[hero]?.[skill]) || undefined;
+  const frame = measured ?? clipSwingFrames[hero]?.[clip];
+  return frame === undefined ? undefined : frame / attackFramesPerSecond;
+}

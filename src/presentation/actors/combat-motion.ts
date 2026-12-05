@@ -1,3 +1,4 @@
+import { clipStrikeSeconds } from '#content/combat/attack-timing.ts';
 import { heroMotionProfile } from '#content/combat/hero-motion.ts';
 import {
   activeJumpTicks,
@@ -102,10 +103,12 @@ export function airJumpTime(
 
 /** Each rendered combatant follows its own action history and equipped animation clips. */
 export class CombatMotion {
+  private readonly hero: HeroId;
   private readonly profile: ReturnType<typeof heroMotionProfile>;
   private readonly playback = new CombatActionPlayback();
 
   constructor(hero: HeroId) {
+    this.hero = hero;
     this.profile = heroMotionProfile(hero);
   }
 
@@ -162,6 +165,7 @@ export class CombatMotion {
         clip,
         duration: fitted?.skill === skill ? fitted.seconds : motion.duration(clip),
         start,
+        ...(fitted?.skill !== skill && { strike: clipStrikeSeconds(this.hero, clip, skill) }),
       };
     });
     if (take?.cue.skill === 'basic' && isAirborne(runner)) {

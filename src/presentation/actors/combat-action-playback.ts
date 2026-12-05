@@ -17,6 +17,9 @@ export function combatTakeSeconds(take: Take, tick: number, tickRate: number) {
     : seconds + ((tick - release) / tickRate) * speed;
 }
 
+/** Seconds of wind-up an attack that lands at once still shows before its strike. */
+const instantLead = 2 / 30;
+
 /** Sample the most recent accepted action. A newly accepted attack supersedes the earlier pose. */
 export class CombatActionPlayback {
   private lastId = 0;
@@ -40,7 +43,13 @@ export class CombatActionPlayback {
     slot: number,
     now: number,
     tickRate: number,
-    resolve: (cue: CombatAction) => { clip: string; duration: number; start: number },
+    resolve: (cue: CombatAction) => {
+      clip: string;
+      duration: number;
+      start: number;
+      /** Seconds into the clip where it strikes, when known. */
+      strike?: number;
+    },
   ) {
     if (now < this.lastTick) {
       this.lastId = 0;
@@ -51,10 +60,21 @@ export class CombatActionPlayback {
       if (cue.slot !== slot || cue.id <= this.lastId || cue.tick > now) continue;
       this.lastId = cue.id;
       this.advance(cue.tick);
-      const { clip, duration, start } = resolve(cue);
+      const { clip, duration, start, strike } = resolve(cue);
+      // The clip strikes on the tick the attack lands: its release, or its first tick when it
+      // lands at once. The wind-up before the strike speeds up or slows down to fit.
+      const seconds = strike ?? cue.basicContactSeconds;
+      const tick = cue.releaseTick ?? (strike === undefined ? undefined : cue.tick);
       const contact =
-        cue.basicContactSeconds !== undefined && cue.releaseTick !== undefined
-          ? { tick: cue.releaseTick, seconds: Math.min(duration * 0.85, cue.basicContactSeconds) }
+        seconds !== undefined && tick !== undefined
+          ? {
+              tick,
+              // An attack that lands at once still shows the last instant of its wind-up.
+              seconds: Math.min(
+                duration * 0.85,
+                tick > start ? seconds : Math.max(0, seconds - instantLead),
+              ),
+            }
           : undefined;
       const remaining = ((duration - (contact?.seconds ?? 0)) * tickRate) / (cue.basicSpeed ?? 1);
       this.current = { cue, clip, start, end: (contact?.tick ?? start) + remaining, contact };

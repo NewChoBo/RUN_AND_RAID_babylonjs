@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { clipStrikeSeconds } from '../../src/content/combat/attack-timing.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
@@ -729,7 +730,8 @@ test('Rildin shows his shortened follow-up, hits on its contact frame, then reco
   assert.ok(pose().seconds > 0);
   assert.equal(target.hp, startingHp);
   practice.step({ ...stationary, auto: true });
-  assert.equal(pose().seconds, quick.basicContactSeconds);
+  // On the tick the blow lands the clip shows its own strike, measured in the model.
+  assert.equal(pose().seconds, clipStrikeSeconds('rildin', 'basic', 'basic'));
   assert.ok(target.hp < startingHp);
   while (match.tick < quick.tick + interval - 1) practice.step({ ...stationary, auto: true });
   assert.equal(practice.action, undefined);
@@ -768,8 +770,11 @@ test('cancelled spins stop immediately and ordinary casts use their equipped cli
   const flare = new HeroPractice('flare');
   const fire = practiceMotion(flare, { pulse: 34 / RAID_HZ });
   flare.step({ ...stationary, skill: 'q', target: { x: 1, z: 2 } });
+  // The fireball leaves on the clip's own release frame, so the clip runs at its own pace.
   for (let tick = 1; tick < 34; tick++) {
-    assert.deepEqual(fire(), { clip: 'pulse', seconds: tick / RAID_HZ });
+    const { clip, seconds } = fire();
+    assert.equal(clip, 'pulse');
+    assert.ok(Math.abs(seconds - tick / RAID_HZ) < 1e-9, `${seconds} at tick ${tick}`);
     flare.step(stationary);
   }
   assert.equal(fire(), undefined);
