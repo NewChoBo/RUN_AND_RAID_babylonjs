@@ -654,3 +654,91 @@ test('darkness hangs about Abyss and wraps them when a skill is cast', async () 
   assert.ok(dark.length >= 12 && edges.length === dark.length);
   assert.ok(edges.every(({ width }, index) => width < dark[index].width));
 });
+
+test('the grain of an effect follows its travel and its turn', async () => {
+  const { screenTurn, clockwise, anticlockwise } = await import('#presentation/combat/grain.ts');
+  const { sampleVortexField, visibleActionEffect } =
+    await import('#presentation/combat/action-effects.ts');
+  const { orbFlightLights } = await import('#presentation/combat/projectile-view.ts');
+  const { flareFx } = await import('#content/combat/hero-fx/flare.ts');
+  const { hammerFx } = await import('#content/combat/hero-fx/hammer.ts');
+  const { eye, look } = camera;
+  const close = (a, b) => Math.abs(a - b) < 1e-9;
+  // Seen from behind: away from the viewer runs up the picture, to the right lies on its side.
+  assert.ok(close(screenTurn(eye, look, { x: 0, y: 0, z: 1 }), 0));
+  assert.ok(close(screenTurn(eye, look, { x: 1, y: 0, z: 0 }), -Math.PI / 2));
+  assert.ok(close(screenTurn(eye, look, { x: -1, y: 0, z: 0 }), Math.PI / 2));
+  assert.ok(close(screenTurn(eye, look, { x: 0, y: 1, z: 0 }), 0));
+  assert.ok(screenTurn(eye, look, { x: 1, y: 0, z: 1 }) < 0);
+  // Straight along the line of sight there is nothing to lie along.
+  const sight = { x: look.x - eye.x, y: look.y - eye.y, z: look.z - eye.z };
+  assert.equal(screenTurn(eye, look, sight), 0);
+
+  // A wake is streaked along the flight: a shot to the right lays its wake on its side.
+  const shot = (dx, dz) => ({
+    caster: 0,
+    dx,
+    dz,
+    remaining: 10,
+    attack: { flight: { reach: 20 } },
+  });
+  const wake = (dx, dz) =>
+    orbFlightLights(flareFx.skills.q.orbFlight, shot(dx, dz), { x: 0, z: 0 }, 0, 0, false, camera)
+      .slice(1)
+      .map(({ rotation }) => rotation);
+  assert.ok(wake(1, 0).every((turn) => Math.abs(Math.abs(turn) - Math.PI / 2) < 0.3));
+  assert.ok(wake(0, 1).every((turn) => Math.abs(turn) < 0.3 || Math.abs(turn) > Math.PI - 0.3));
+
+  // A pulling field and what it draws in turn the same way, clockwise, on the clock.
+  const match = new RaidMatch(['abyss', 'longshot', 'jade', 'hammer']);
+  for (let i = 0; i < 30; i++) match.step();
+  const [abyss] = match.runners;
+  abyss.rage = 100;
+  assert.ok(match.cast(0, 3, { x: abyss.x, z: abyss.z + 4 }));
+  match.step();
+  const cue = match.actions.find((action) => action.slot === 0 && action.skill === 3);
+  const field = (ticks) =>
+    sampleVortexField(visibleActionEffect(match, cue, cue.tick + ticks), 30, false);
+  const early = field(2);
+  const later = field(8);
+  assert.ok(later.turn > early.turn && early.turn > 0);
+  assert.equal(field(8).turn, later.turn);
+  const yaw = ({ x, z }) => Math.atan2(x, z);
+  const swept = Math.atan2(
+    Math.sin(yaw(later.wisps[0]) - yaw(early.wisps[0])),
+    Math.cos(yaw(later.wisps[0]) - yaw(early.wisps[0])),
+  );
+  assert.ok(swept * clockwise > 0, 'a wisp is drawn in clockwise');
+
+  // What Hammer's whirl flings off leans the way the hammer turns, which is anticlockwise.
+  assert.equal(hammerFx.weaponTrail.spinTurn, anticlockwise);
+  const whirl = new RaidMatch(['hammer', 'longshot', 'jade', 'flare']);
+  for (let i = 0; i < 30; i++) whirl.step();
+  const [hammer] = whirl.runners;
+  assert.ok(whirl.cast(0, 2));
+  let lean = 0;
+  let strokes = 0;
+  for (let i = 0; i < 12; i++) {
+    whirl.step();
+    if (!hammer.spin) continue;
+    const draws = combatAccentDraws({
+      view: whirl,
+      subtick: 0,
+      positions: whirl.runners,
+      height: () => 0,
+      camera,
+      reducedMotion: false,
+      roadTick: whirl.tick,
+      groundPointAfter: raidEffectSpace.groundPointAfter,
+    });
+    for (const { kind, from, to } of draws) {
+      if (kind !== 'beam') continue;
+      // Clockwise round Hammer at a point is (dz, -dx) of that point from him.
+      const out = { x: from.x - hammer.x, z: from.z - hammer.z };
+      lean += (to.x - from.x) * out.z - (to.z - from.z) * out.x;
+      strokes++;
+    }
+  }
+  assert.ok(strokes > 10, `strokes ${strokes}`);
+  assert.ok(lean < 0, 'flung anticlockwise');
+});

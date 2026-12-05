@@ -12,6 +12,8 @@ export const hammerFx = {
     ink: 'sunlight',
     skills: [0],
     spinSkill: 2,
+    // Hammer's whirl carries the hammer from his right round behind him to his left.
+    spinTurn: -1,
   },
 
   skills: {

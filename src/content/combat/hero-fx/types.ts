@@ -508,6 +508,11 @@ export interface WeaponTrailStyle {
   /** The skill whose spin draws a wide trail around the hero instead. */
   readonly spinSkill?: Skill;
   /**
+   * The way the model's spin turns, seen from above: 1 clockwise, -1 anticlockwise. What is
+   * flung off the spin leans this way. Clockwise unless said.
+   */
+  readonly spinTurn?: 1 | -1;
+  /**
    * How broken the trail's brushwork is: 0 is an even band, 1 is the most streaked and ragged.
    * Defaults to `defaultTrailRoughness`.
    */

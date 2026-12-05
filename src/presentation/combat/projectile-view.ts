@@ -1,3 +1,5 @@
+import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
+import { screenTurn } from './grain.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { ProjectileTrace } from '#game/combat/projectiles.ts';
 import type { FlightWakeStyle, OrbFlightStyle } from '#content/combat/hero-fx/types.ts';
@@ -38,7 +40,14 @@ export function orbFlightLights(
   advance: number,
   tick: number,
   reducedMotion: boolean,
+  /** Where the picture is seen from. With it, the wake's grain lies along the flight. */
+  viewer?: { readonly eye: Vec3; readonly look: Vec3 },
 ) {
+  // The wake is streaked along the flight, climbing as it falls behind.
+  const rotation =
+    viewer && style.wake
+      ? screenTurn(viewer.eye, viewer.look, { x: -shot.dx, y: style.wake.rise, z: -shot.dz })
+      : 0;
   const ripple = reducedMotion ? 0 : Math.sin(tick * style.ripplePerTick + shot.caster);
   const { x, z } = position;
   const halo = {
@@ -68,6 +77,7 @@ export function orbFlightLights(
         z: z - shot.dz * trail - shot.dx * bend,
         width: (wake.width + wake.widthRipple * ripple) * (1 - progress * 0.35),
         opacity: wake.opacity * fadeIn * (1 - progress * 0.6),
+        rotation,
       };
     }),
   ];

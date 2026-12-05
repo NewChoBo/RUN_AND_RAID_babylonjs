@@ -29,6 +29,7 @@ import { fixedGroundPoint } from './effect-space.ts';
 import { sampleBladeWave } from './blade-wave.ts';
 import { sampleAuraWisps, sampleCastAura, type AuraWisp } from './cast-aura.ts';
 import { sampleDashWake } from './dash-wake.ts';
+import { clockwise } from './grain.ts';
 import { sampleHitBurst } from './hit-burst.ts';
 import { projectileAdvance } from './projectile-view.ts';
 import { sampleShockwave } from './shockwave.ts';
@@ -155,6 +156,8 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
         spin.radius,
         turned - round * style.lifeTicks,
         countFor(style, spin.skill),
+        // Flung the way the weapon turns.
+        heroFx(runner.hero)?.weaponTrail?.spinTurn ?? clockwise,
       ),
     );
   }

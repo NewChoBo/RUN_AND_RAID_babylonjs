@@ -39,12 +39,12 @@ export function createVortexField(scene: Scene, style: VortexSample['style']) {
   inner.material = paint('vortex contact boundary', style.innerBoundary);
   for (const mesh of pieces) mesh.isPickable = false;
   return {
-    draw(point: CombatPoint, { outer: radius, inner: contact, fade }: VortexSample) {
+    draw(point: CombatPoint, { outer: radius, inner: contact, fade, turn }: VortexSample) {
       mist.position.set(point.x, 0.06, point.z);
       mist.scaling.set(2 * radius, 1, 2 * radius);
       mist.visibility = (style.fieldOpacity ?? 0.55) * fade;
-      // A void turns as it pulls.
-      if (style.fieldPattern === 'void') mist.rotation.y += 0.03;
+      // A void turns as it pulls: its arms trail, so they read as being drawn in.
+      if (style.fieldPattern === 'void') mist.rotation.y = turn;
       outer.position.set(point.x, 0.07, point.z);
       outer.scaling.set(radius, 0.4, radius);
       outer.visibility = 0.34 * fade;

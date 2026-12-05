@@ -124,6 +124,9 @@ export function areaEffectColors(
  * Whether an effect is a burst cast around its own caster. A place on the ground is not: a
  * landing, the spot a weapon struck, an aimed field.
  */
+/** How fast a pulling field turns, in radians a second. */
+const vortexTurnPerSecond = 0.9;
+
 export function isSelfBurst(cue: CombatAction) {
   return (
     cue.aimKind === 'pulse' &&
@@ -350,17 +353,20 @@ export function sampleVortexField(
     ? []
     : Array.from({ length: style.wispCount }, (_, index) => {
         const phase = (age / (tickRate * style.cycleSeconds) + index / style.wispCount) % 1;
+        // Clockwise as they are drawn in, the way the field under them turns.
         const angle = (Math.PI * 2 * index) / style.wispCount + phase * 2.5;
         const radius = outer - (outer - inner * 0.76) * phase;
         return {
-          x: Math.cos(angle) * radius,
-          z: Math.sin(angle) * radius,
+          x: Math.sin(angle) * radius,
+          z: Math.cos(angle) * radius,
           y: 0.22 + 0.8 * phase ** 2,
           width: 0.9 + 0.35 * phase,
           opacity: 0.51 * swell(phase) * fade,
         };
       });
-  return { style, outer, inner, fade, wisps };
+  // The field turns clockwise with the clock, never with how often it is drawn.
+  const turn = reducedMotion ? 0 : (vortexTurnPerSecond * age) / tickRate;
+  return { style, outer, inner, fade, wisps, turn };
 }
 
 export function visibleActionEffect(

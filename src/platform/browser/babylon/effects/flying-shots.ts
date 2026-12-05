@@ -406,7 +406,20 @@ export function createFlyingShots(
           orbInks.set(style, material);
         }
         body.material = material;
-        for (const sample of orbFlightLights(style, p, { x, z }, advance, now, reducedMotion))
+        const camera = scene.activeCamera;
+        const viewer = camera && {
+          eye: camera.globalPosition,
+          look: camera.globalPosition.add(camera.getForwardRay(1).direction),
+        };
+        for (const sample of orbFlightLights(
+          style,
+          p,
+          { x, z },
+          advance,
+          now,
+          reducedMotion,
+          viewer ?? undefined,
+        ))
           lights.draw(
             sample.x,
             sample.y,
@@ -414,6 +427,8 @@ export function createFlyingShots(
             sample.width,
             sample.opacity,
             lightSpriteMaterial(scene, sample.color, sample.pattern, sample.roughness),
+            // A light with a grain lies along the flight in the picture.
+            'rotation' in sample ? { rotation: sample.rotation } : undefined,
           );
       } else if (form === 'pellet' || form === 'slug') {
         const width = form === 'slug' ? 0.38 : 0.24;
