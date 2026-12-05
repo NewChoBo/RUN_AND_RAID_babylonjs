@@ -135,3 +135,58 @@ test('a burst around its caster follows them; a place on the ground stays on the
   assert.ok(!followsCaster(pillar.cue));
   assert.notDeepEqual(pillar.at, pillar.drawn);
 });
+
+test('a cast aura winds ribbons around its caster and is gone when its life is over', async () => {
+  const { sampleCastAura } = await import('#presentation/combat/cast-aura.ts');
+  const { flareFx } = await import('#content/combat/hero-fx/flare.ts');
+  const style = flareFx.skills.e.castAura;
+  const early = sampleCastAura(style, 9, 2);
+  assert.equal(early.length, style.ribbons);
+  assert.deepEqual(sampleCastAura(style, 9, 2), early);
+  assert.deepEqual(sampleCastAura(style, 9, style.ticks), []);
+  assert.deepEqual(sampleCastAura(style, 9, -1), []);
+  const spans = [];
+  for (const age of [2, 6, 10, 14])
+    for (const { points, opacity } of sampleCastAura(style, 9, age)) {
+      assert.ok(opacity > 0 && opacity <= style.opacity);
+      for (const { x, y, z } of points) {
+        // Around the body: within reach of the caster and between the knees and above the head.
+        const distance = Math.hypot(x, z);
+        assert.ok(distance > 0.5 * style.radius && distance < 1.2 * style.radius);
+        assert.ok(y > 0 && y < style.height[1] + 1.2, `height ${y}`);
+      }
+      const [tail] = points;
+      const head = points.at(-1);
+      if (age === 10) spans.push(Math.hypot(head.x - tail.x, head.z - tail.z));
+    }
+  // The ribbons are not copies of one another.
+  assert.ok(Math.max(...spans) - Math.min(...spans) > 0.05);
+  // A ribbon has turned on between two moments.
+  const later = sampleCastAura(style, 9, 6);
+  assert.notDeepEqual(later[0].points.at(-1), early[0].points.at(-1));
+});
+
+test('Flare E wraps Flare in its cast aura while the cast is fresh', () => {
+  const match = new RaidMatch(['flare', 'abyss', 'longshot', 'jade']);
+  for (let i = 0; i < 30; i++) match.step();
+  const [flare] = match.runners;
+  const rival = match.runners.find(({ team }) => team !== flare.team);
+  assert.ok(match.cast(0, 2, rival.slot));
+  for (let i = 0; i < 4; i++) match.step();
+  const scene = {
+    view: match,
+    subtick: 0,
+    positions: match.runners,
+    height: () => 0,
+    camera: {},
+    reducedMotion: false,
+    roadTick: match.tick,
+    groundPointAfter: raidEffectSpace.groundPointAfter,
+  };
+  const near = (draw) => Math.hypot(draw.from.x - flare.x, draw.from.z - flare.z) < 1.5;
+  const aura = combatStrayDraws(scene).filter(near);
+  assert.ok(aura.length >= 12, `beams ${aura.length}`);
+  assert.ok(aura.every(({ kind, ink }) => kind === 'beam' && ink.blend === 'add'));
+  for (let i = 0; i < 20; i++) match.step();
+  assert.equal(combatStrayDraws({ ...scene, roadTick: match.tick }).filter(near).length, 0);
+});

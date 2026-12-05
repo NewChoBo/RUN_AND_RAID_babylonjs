@@ -100,6 +100,30 @@ export interface StrayStrokeStyle {
   readonly opacity: number;
 }
 
+/**
+ * A cast aura: ribbons of light that wind around the caster while a skill is cast, so the cast
+ * reads on the caster's own body before anything happens elsewhere. It belongs to the first
+ * stage of an effect (docs/architecture/FX.md) and follows the caster.
+ */
+export interface CastAuraStyle {
+  readonly color: string;
+  /** How long the aura lasts from the cast, in ticks at 30 Hz. */
+  readonly ticks: number;
+  readonly ribbons: number;
+  /** How far from the caster the ribbons turn, in metres. Each takes its own share of it. */
+  readonly radius: number;
+  /** The lowest and highest ribbon above the caster's feet, in metres. */
+  readonly height: readonly [number, number];
+  /** The longest a ribbon grows around the caster, in radians. */
+  readonly arc: number;
+  /** Turns around the caster over the aura's life. */
+  readonly turns: number;
+  /** The most a ribbon's ring leans from level, in radians. */
+  readonly tilt: number;
+  readonly width: number;
+  readonly opacity: number;
+}
+
 export interface OrbFlightStyle {
   name: string;
   size: Vec3;
@@ -331,6 +355,8 @@ export interface SkillFxProfile {
    * where it was cast instead: ground that stays frozen, a mark that stays behind.
    */
   readonly anchor?: 'ground';
+  /** Ribbons that wind around the caster while this skill is cast. */
+  readonly castAura?: CastAuraStyle;
   /** Replaces the default stray strokes of the skill's burst or spin. `false` draws none. */
   readonly strays?: StrayStrokeStyle | false;
   readonly areaImpactRim?: {

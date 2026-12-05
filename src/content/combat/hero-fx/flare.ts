@@ -90,6 +90,20 @@ export const flareFx = {
       },
     },
     e: {
+      // Original E: after the cast, bands of fire wind around Flare for a third of a second
+      // and more, two or three at once, each leaning its own way.
+      castAura: {
+        color: '#ffa23a',
+        ticks: 16,
+        ribbons: 3,
+        radius: 0.95,
+        height: [0.45, 1.45],
+        arc: 2.6,
+        turns: 1.25,
+        tilt: 0.5,
+        width: 0.16,
+        opacity: 0.9,
+      },
       periodicContactLight: {
         color: '#ffad50',
         pattern: 'glint',
@@ -105,13 +119,22 @@ export const flareFx = {
         pattern: 'fire-rim',
         roughness: 0.45,
         castSeconds: 0.8,
-        // Original W: the dome stands at full size one frame (70 ms) after the cast, burns at
-        // full strength for about 0.3 s and is gone by the +0.67 s frame.
+        // Original W: it begins as a bright light and small rings on Flare (+0.14 s) and has
+        // grown to its full size by +0.21 s. It burns at full strength for about 0.3 s and is
+        // gone by the +0.67 s frame.
         lightTicks: 20,
         holdTicks: 9,
-        startWidth: 0.28,
-        expandTicks: 2,
+        startWidth: 0.12,
+        expandTicks: 4,
         easeOut: true,
+        flash: {
+          color: '#fff0b4',
+          pattern: 'halo',
+          opacity: 0.95,
+          ticks: 5,
+          width: [1.5, 3.6],
+          height: 0.9,
+        },
         opacity: 0.82,
         reducedMotionOpacity: 0.68,
         rings: [

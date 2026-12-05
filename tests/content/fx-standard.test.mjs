@@ -14,7 +14,7 @@ const cores = new Set([
   'linkEndpoint',
   'ignition',
 ]);
-const secondary = new Set(['particles', 'rimStreaks', 'column', 'debris', 'strays']);
+const secondary = new Set(['particles', 'rimStreaks', 'column', 'debris', 'strays', 'castAura']);
 
 /** Every object in a hero's FX profile, with the name of the field that holds it. */
 function* fields(value, name = '', path = '') {

@@ -14,6 +14,7 @@ import {
 } from './action-effects.ts';
 import type { CombatEffectScene } from './combat-effect-draws.ts';
 import { fixedGroundPoint } from './effect-space.ts';
+import { sampleCastAura } from './cast-aura.ts';
 import { sampleStrayStrokes } from './stray-strokes.ts';
 
 /** An ultimate throws half as many strokes again: a bigger hit reads as a busier one. */
@@ -26,8 +27,8 @@ function styleFor(skillId: CombatAction['skillId'], fallback: StrayStrokeStyle) 
 }
 
 /**
- * The stray strokes of every burst and spin in view: short rays out of the edge of an area hit
- * and bent strokes flung off a spinning weapon. They are plain beams on the frame, so every
+ * The accents of every effect in view that are drawn as plain beams: short rays out of the edge
+ * of an area hit, bent strokes flung off a spinning weapon, and the ribbons of a cast aura. They are plain beams on the frame, so every
  * renderer draws the same ones, including a renderer that draws the rest of the effect itself.
  */
 export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
@@ -141,6 +142,29 @@ export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
         countFor(style, spin.skill),
       ),
     );
+  }
+
+  // Cast auras wind around their caster from the cast, whatever the skill does afterwards.
+  for (const action of view.actions) {
+    const runner = view.runners[action.slot];
+    const aura = skillFx(action.skillId)?.castAura;
+    if (!aura || !runner || runner.respawn || now >= (action.cancelledAt ?? Infinity)) continue;
+    const center = positions[action.slot] ?? runner;
+    const lift = scene.height(action.slot);
+    const age = ((now - action.tick) * authoredCombatHz) / runner.tickRate;
+    for (const { points, opacity } of sampleCastAura(aura, action.id, age))
+      for (let index = 1; index < points.length; index++) {
+        const from = points[index - 1]!;
+        const to = points[index]!;
+        const weight = 0.25 + 0.75 * to.along;
+        draws.push({
+          kind: 'beam',
+          from: { x: center.x + from.x, y: lift + from.y, z: center.z + from.z },
+          to: { x: center.x + to.x, y: lift + to.y, z: center.z + to.z },
+          width: aura.width * weight,
+          ink: { color: aura.color, opacity: opacity * weight, blend: 'add' },
+        });
+      }
   }
   return draws;
 }
