@@ -29,6 +29,50 @@ export interface BladeLens {
   readonly opacity: number;
 }
 
+interface BladeRibbon {
+  readonly points: Vec3[];
+  readonly offsets: Vec3[];
+  readonly color: string;
+  readonly opacity: number;
+}
+
+/** Sag from the leading point at a given angle along the curved edge. */
+function crescentSetback(depth: number, cosine: number) {
+  return (1 - cosine) * depth * 1.55;
+}
+
+function crescentRibbons(style: BladeWaveStyle, half: number): BladeRibbon[] {
+  const buried = style.form === 'buriedCrescent';
+  // An upright blade is angled slightly across its lane so its curved face reads from behind.
+  const side = buried ? 0.56 : 0;
+  const forward = Math.sqrt(1 - side * side);
+  const body: BladeRibbon = {
+    points: [],
+    offsets: [],
+    color: style.bodyColor,
+    opacity: 0.72 * style.opacity,
+  };
+  const edge: BladeRibbon = { points: [], offsets: [], color: style.color, opacity: style.opacity };
+  for (let i = 0; i <= 32; i++) {
+    const angle = (i / 32 - 0.5) * Math.PI;
+    const span = half * Math.sin(angle);
+    const arc = i === 0 || i === 32 ? 0 : Math.cos(angle);
+    const crest = -crescentSetback(style.depth, arc);
+    const x = buried ? side * crest : span;
+    const y = buried ? span : style.thickness * arc;
+    const z = forward * crest;
+    // The inner curve bows towards the outer curve until the two meet at each tip.
+    const belly = style.depth * (buried ? 0.42 : 0.72) * arc ** 2;
+    for (const ribbon of [body, edge]) {
+      const width = belly * (ribbon === body ? 0.5 : 0.1);
+      const offset = { x: side * width, y: 0, z: forward * width };
+      ribbon.offsets.push(offset);
+      ribbon.points.push({ x: x - offset.x, y, z: z - offset.z });
+    }
+  }
+  return [body, edge];
+}
+
 /**
  * A blade wave that hits `hitHalfWidth` metres to either side, as smooth shapes: a thin bright
  * edge at the front and a softer, deeper body behind it. A level blade is a crescent: its two
@@ -43,20 +87,26 @@ export function sampleBladeWave(
   seed = 0,
 ): {
   readonly lenses: readonly BladeLens[];
+  readonly ribbons: readonly BladeRibbon[];
   readonly lines: SpeedLineStyle;
   /** How far behind the front of the blade the speed lines leave it, in metres. */
   readonly linesFrom: number;
+  readonly setbackAt: (side: number) => number;
   /** The halo around the blade, facing the viewer, and the light it casts on the ground. */
   readonly glow: { readonly width: number; readonly height: number; readonly ground: number };
 } {
-  const flat = style.form === 'level' || style.form === 'cross';
+  const level = style.form === 'level' || style.form === 'crescent';
+  const flat = level || style.form === 'cross';
   const half = flat ? Math.max(style.halfSpan, hitHalfWidth) : style.halfSpan;
   const parts = [
     { back: 0.42, span: 1, thickness: 1, depth: 1, color: style.bodyColor, opacity: 0.5 },
     { back: 0.14, span: 0.98, thickness: 0.8, depth: 0.3, color: style.color, opacity: 1 },
   ];
   const lenses: BladeLens[] = [];
-  if (style.form === 'fang') {
+  let ribbons: BladeRibbon[] = [];
+  if (style.form === 'crescent' || style.form === 'buriedCrescent') {
+    ribbons = crescentRibbons(style, half);
+  } else if (style.form === 'fang') {
     const tall = 2 * half * (0.82 + 0.36 * chance(seed, 1));
     // The fang itself, its bright leading edge, and a smaller one that follows it.
     for (const piece of [
@@ -115,24 +165,28 @@ export function sampleBladeWave(
   // Along the blade: sideways for a level one, up and down for an upright one, both for a cross.
   // A fang scores the road: its lines keep to the ground under it.
   const ground = 0.08 - style.height;
-  const [spread, low, high] =
-    style.form === 'level'
-      ? [0.85 * half, -0.03 * half, 0.03 * half]
-      : style.form === 'upright'
-        ? [0.1 * half, -0.85 * half, 0.85 * half]
-        : style.form === 'cross'
-          ? [0.6 * half, -0.6 * half, 0.6 * half]
-          : [0.3, ground, ground + 0.25];
+  const [spread, low, high] = level
+    ? [0.85 * half, -0.03 * half, 0.03 * half]
+    : style.form === 'upright'
+      ? [0.1 * half, -0.85 * half, 0.85 * half]
+      : style.form === 'cross'
+        ? [0.6 * half, -0.6 * half, 0.6 * half]
+        : [0.3, ground, ground + 0.25];
   const wide = 1 + style.glow.reach;
   // The halo is as wide as the blade lies and as tall as it stands, and never a thin sliver.
   const least = 1.4;
   return {
     lenses,
+    ribbons,
     lines: { ...style.lines, spread, height: [low, high] },
     linesFrom: (style.linesFrom ?? 0.7) * style.depth,
+    setbackAt:
+      style.form === 'crescent'
+        ? (side) => crescentSetback(style.depth, Math.sqrt(Math.max(0, 1 - (side / half) ** 2)))
+        : () => 0,
     glow: {
       width: Math.max(least, 2 * half * wide * (flat ? 1 : 0)),
-      height: Math.max(least, 2 * half * wide * (style.form === 'level' ? 0 : 1)),
+      height: Math.max(least, 2 * half * wide * (level ? 0 : 1)),
       ground: Math.max(0.9, half * wide * (flat ? 1 : 0)),
     },
   };

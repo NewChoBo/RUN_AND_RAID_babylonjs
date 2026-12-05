@@ -95,6 +95,8 @@ export interface SectorDraw {
 export interface PolylineDraw {
   readonly kind: 'polyline';
   readonly points: readonly Vec3[];
+  /** Optional vector from each centre point to the positive edge of a shaped ribbon. */
+  readonly offsets?: readonly Vec3[];
   readonly closed: boolean;
   readonly width: number;
   readonly ink: Ink;

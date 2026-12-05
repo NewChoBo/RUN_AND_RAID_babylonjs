@@ -85,7 +85,7 @@ namespace RunAndRaid.UnityHost
         [Serializable]
         public struct Polyline
         {
-            public Vec3[] points;
+            public Vec3[] points, offsets;
             public bool closed;
             public float width;
             public Ink ink;

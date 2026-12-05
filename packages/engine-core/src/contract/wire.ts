@@ -32,7 +32,7 @@ export const wireSchema = {
   Ring: { center: 'Vec3', radius: 'float', thickness: 'float', ink: 'Ink' },
   Disc: { center: 'Vec3', radius: 'float', ink: 'Ink' },
   Sector: { center: 'Vec3', yaw: 'float', halfAngle: 'float', radius: 'float', ink: 'Ink' },
-  Polyline: { points: 'Vec3[]', closed: 'bool', width: 'float', ink: 'Ink' },
+  Polyline: { points: 'Vec3[]', offsets: 'Vec3[]', closed: 'bool', width: 'float', ink: 'Ink' },
   Shape: {
     shape: 'string',
     center: 'Vec3',

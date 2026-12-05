@@ -112,6 +112,7 @@ export function encodeFrame(frame: Frame, custom: readonly string[] = []): Wire<
       else if (draw.kind === 'polyline')
         wire.polylines.push({
           points: draw.points,
+          offsets: draw.offsets ?? [],
           closed: draw.closed,
           width: draw.width,
           ink: inkOut(draw.ink),
@@ -183,9 +184,10 @@ export function decodeFrame(wire: Wire<'Frame'>): Frame {
         ...sector,
         ink: inkIn(ink),
       })),
-      ...wire.polylines.map(({ ink, ...line }): Draw => ({
+      ...wire.polylines.map(({ ink, offsets, ...line }): Draw => ({
         kind: 'polyline',
         ...line,
+        ...(offsets?.length && { offsets }),
         ink: inkIn(ink),
       })),
       ...wire.shapes.map(({ ink, shape, pitch, roll, surface, ...rest }): Draw => ({

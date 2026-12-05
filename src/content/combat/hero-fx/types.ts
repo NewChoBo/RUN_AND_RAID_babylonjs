@@ -319,9 +319,10 @@ export interface SlashArcStyle {
 export interface BladeWaveStyle {
   /**
    * Lying level, standing upright, two blades that cross, or a fang: a tall blade that stands on
-   * the ground on a broad base and tears along it, with a smaller one in its wake.
+   * the ground on a broad base and tears along it, with a smaller one in its wake. A continuous
+   * crescent either lies level or cuts through the ground with its lower tip buried.
    */
-  readonly form: 'level' | 'upright' | 'cross' | 'fang';
+  readonly form: 'level' | 'upright' | 'cross' | 'fang' | 'crescent' | 'buriedCrescent';
   /** The colour of the leading edge. */
   readonly color: string;
   /** The colour of the body behind the edge. The speed lines take the colour of the edge. */

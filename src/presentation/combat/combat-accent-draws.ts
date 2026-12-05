@@ -334,8 +334,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     const seed =
       Math.round((shot.x * shot.dz - shot.z * shot.dx) * 37) + shot.caster * 11 + shot.skill * 5;
     if (blade) {
-      // A blade wave is clean: smooth lenses turned about the line of flight, nothing rough.
-      const { lenses, lines, linesFrom, glow } = sampleBladeWave(
+      const { lenses, ribbons, lines, linesFrom, setbackAt, glow } = sampleBladeWave(
         blade,
         shot.attack.flight.contact.halfWidth,
         seed,
@@ -356,6 +355,24 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
         radius: glow.ground,
         ink: { ...light, opacity: 0.8 * blade.glow.opacity },
       });
+      for (const ribbon of ribbons) {
+        draws.push({
+          kind: 'polyline',
+          closed: false,
+          width: 0,
+          points: ribbon.points.map(({ x, y, z }) => ({
+            x: at.x + shot.dz * x + shot.dx * z,
+            y: altitude + y,
+            z: at.z - shot.dx * x + shot.dz * z,
+          })),
+          offsets: ribbon.offsets.map(({ x, y, z }) => ({
+            x: shot.dz * x + shot.dx * z,
+            y,
+            z: -shot.dx * x + shot.dz * z,
+          })),
+          ink: { color: ribbon.color, opacity: ribbon.opacity, blend: 'add' },
+        });
+      }
       for (const lens of lenses)
         draws.push({
           kind: 'shape',
@@ -379,7 +396,10 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
         altitude,
         shot.dx,
         shot.dz,
-        sampleSpeedLines(lines, seed, now, speed, 0),
+        sampleSpeedLines(lines, seed, now, speed, 0).map((line) => {
+          const setback = setbackAt(line.side);
+          return { ...line, near: line.near + setback, far: line.far + setback };
+        }),
         blade.color,
       );
       continue;

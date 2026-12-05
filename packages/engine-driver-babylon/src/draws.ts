@@ -392,11 +392,11 @@ export function createDrawPools(scene: Scene, shadows: SunShadows | undefined) {
     paint(item.material, ink, true);
   }
 
-  function polyline({ points, closed, width, ink }: PolylineDraw) {
+  function polyline({ points, offsets, closed, width, ink }: PolylineDraw) {
     if (points.length < 2) return;
     const count = points.length + (closed ? 1 : 0);
     const point = (index: number) => points[index % points.length]!;
-    if (width <= 0) {
+    if (width <= 0 && !offsets) {
       let sized = lines.get(count);
       if (!sized) {
         sized = pooled((index) => {
@@ -452,16 +452,11 @@ export function createDrawPools(scene: Scene, shadows: SunShadows | undefined) {
       const dx = after.x - before.x;
       const dz = after.z - before.z;
       const reach = width / 2 / (Math.hypot(dx, dz) || 1);
-      item.positions.splice(
-        6 * index,
-        6,
-        x + dz * reach,
-        y,
-        z - dx * reach,
-        x - dz * reach,
-        y,
-        z + dx * reach,
-      );
+      const offset = offsets?.[index % points.length];
+      const ox = offset?.x ?? dz * reach;
+      const oy = offset?.y ?? 0;
+      const oz = offset?.z ?? -dx * reach;
+      item.positions.splice(6 * index, 6, x + ox, y + oy, z + oz, x - ox, y - oy, z - oz);
     }
     item.mesh.updateVerticesData(VertexBuffer.PositionKind, item.positions);
     paint(item.material, ink);

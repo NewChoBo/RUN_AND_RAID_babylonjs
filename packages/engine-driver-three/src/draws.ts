@@ -353,11 +353,11 @@ export function createDrawPools(scene: Scene, document: Document, signal: AbortS
     paint(object.material, ink);
   }
 
-  function polyline({ points, closed, width, ink }: PolylineDraw) {
+  function polyline({ points, offsets, closed, width, ink }: PolylineDraw) {
     if (points.length < 2) return;
     const count = points.length + (closed ? 1 : 0);
     const point = (index: number) => points[index % points.length]!;
-    if (width <= 0) {
+    if (width <= 0 && !offsets) {
       const { object } = lines.take();
       const buffer = positions(object, count);
       for (let index = 0; index < count; index++) {
@@ -378,6 +378,8 @@ export function createDrawPools(scene: Scene, document: Document, signal: AbortS
         : point(Math.max(0, Math.min(points.length - 1, index)));
     const side = (index: number, sign: number): [number, number, number] => {
       const { x, y, z } = point(index);
+      const offset = offsets?.[index % points.length];
+      if (offset) return [threeX(x + sign * offset.x), y + sign * offset.y, z + sign * offset.z];
       const before = neighbour(index - 1);
       const after = neighbour(index + 1);
       const dx = after.x - before.x;

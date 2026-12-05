@@ -485,7 +485,9 @@ export function mountFxReview(panel: HTMLElement) {
 
       const archived = source?.archivedFile;
       const url = assetRoot + side + '/' + (archived || id + '.gif');
-      const clipRevision = side === 'revival' ? revivalGifRevision : archived ? 'blog-capture' : '';
+      const assetRevision =
+        id === 'kaiken-q' || id === 'kaiken-w' ? 'crescent-1' : revivalGifRevision;
+      const clipRevision = side === 'revival' ? assetRevision : archived ? 'blog-capture' : '';
       const versionedUrl = clipRevision ? url + '?v=' + clipRevision : url;
       const linkOnly = source?.sourceUrl && !archived;
       if (source && linkOnly) {

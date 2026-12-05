@@ -16,10 +16,32 @@ export const kaikenFx = {
 
   skills: {
     r: { suppressDefaultSpin: true, weaponImpact: 'slash' },
-    // Q: one broad crescent sweeps ahead, combed through with short strokes. W: fangs that tear
-    // along the ground side by side, tall on broad bases, scoring the road behind them.
-    q: { bladeWave: levelBladeWave, weaponImpact: 'slash' },
-    w: { bladeWave: fangBladeWave, weaponImpact: 'slash' },
+    // Q skims the air sideways. W sends three upright crescents through the road.
+    q: {
+      bladeWave: {
+        ...levelBladeWave,
+        form: 'crescent',
+        bodyColor: '#66c8ef',
+        depth: 0.96,
+        glow: { color: '#a9e8ff', opacity: 0.29, reach: 0.22 },
+        lines: { count: 10, lifeTicks: 4, length: [0.48, 0.92], width: 0.021, opacity: 0.8 },
+      },
+      weaponImpact: 'slash',
+    },
+    w: {
+      bladeWave: {
+        ...fangBladeWave,
+        form: 'buriedCrescent',
+        height: 0.52,
+        halfSpan: 2.05,
+        depth: 2.05,
+        bodyColor: '#70caed',
+        opacity: 0.82,
+        glow: { color: '#a6e8ff', opacity: 0.21, reach: 0.2 },
+        lines: { count: 4, lifeTicks: 4, length: [1.2, 2.8], width: 0.021, opacity: 0.7 },
+      },
+      weaponImpact: 'slash',
+    },
 
     e: {
       weaponImpact: 'slash',

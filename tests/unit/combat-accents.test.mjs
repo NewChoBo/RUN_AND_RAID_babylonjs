@@ -347,10 +347,9 @@ test('a skill that cuts draws its arc in front of the cutter; a basic attack dra
   }
 });
 
-test('a blade wave is drawn as clean lenses with speed lines; its cutter stands bare', async () => {
+test('Kaiken Q flies as one tapered crescent with a bright edge and thin speed lines', async () => {
   const match = new RaidMatch(['kaiken', 'hammer', 'longshot', 'jade']);
   for (let i = 0; i < 30; i++) match.step();
-  const [kaiken] = match.runners;
   const scene = () => ({
     view: match,
     subtick: 0,
@@ -371,10 +370,9 @@ test('a blade wave is drawn as clean lenses with speed lines; its cutter stands 
   for (let i = 0; i < 3; i++) match.step();
   const [blade] = match.projectiles;
   const draws = combatAccentDraws(scene());
-  const lenses = draws.filter(({ kind }) => kind === 'shape');
+  const ribbons = draws.filter(({ kind, offsets }) => kind === 'polyline' && offsets);
   const beams = draws.filter(({ kind }) => kind === 'beam');
-  // The blade is smooth shapes only: an edge and a body for each half of the crescent.
-  assert.equal(lenses.length, 4);
+  assert.equal(ribbons.length, 2);
   // It gives off a little light: one soft halo on the blade and one patch on the ground under it.
   const halo = draws.filter(({ kind }) => kind === 'sprite');
   const patch = draws.filter(({ kind }) => kind === 'disc');
@@ -388,16 +386,45 @@ test('a blade wave is drawn as clean lenses with speed lines; its cutter stands 
     // Faint: the blade is the light, not the glow.
     assert.ok(ink.opacity > 0.1 && ink.opacity <= 0.6, `glow ${ink.opacity}`);
   }
-  for (const { shape, surface, center, size, ink } of lenses) {
-    assert.deepEqual([shape, surface, ink.blend], ['sphere', 'flat', 'add']);
-    assert.ok(size.x > 10 * size.y, 'a flat blade');
-    assert.ok(center.z > kaiken.z && center.z <= blade.z + 1e-9, 'between cutter and front');
+  for (const { points, offsets } of ribbons) {
+    const mid = Math.floor(points.length / 2);
+    assert.equal(points.at(-1).x - points[0].x, 2 * blade.attack.flight.contact.halfWidth);
+    assert.ok(points[mid].z > points[0].z && points[mid].z > points.at(-1).z);
+    assert.ok(offsets[mid].z > 0 && offsets[0].z === 0 && offsets.at(-1).z === 0);
   }
+  assert.ok(ribbons[1].offsets[16].z < ribbons[0].offsets[16].z);
   // Everything else is a thin speed line running straight back from the blade.
   assert.ok(beams.length >= 6, `beams ${beams.length}`);
   for (const { from, to, width } of beams) {
     assert.ok(width <= 0.03, `line width ${width}`);
     assert.ok(Math.abs(to.x - from.x) < 0.01 && to.z < from.z && from.z < blade.z);
+  }
+});
+
+test('Kaiken W sends one partly buried crescent along each of its three lanes', () => {
+  const match = new RaidMatch(['kaiken', 'hammer', 'longshot', 'jade']);
+  for (let i = 0; i < 30; i++) match.step();
+  assert.ok(match.cast(0, 1, { dx: 0.6, dz: 0.8 }));
+  for (let i = 0; i < 30 && !match.projectiles.length; i++) match.step();
+  assert.equal(match.projectiles.length, 3);
+  const draws = combatAccentDraws({
+    view: match,
+    subtick: 0,
+    positions: match.runners,
+    height: () => 0,
+    camera,
+    reducedMotion: false,
+    roadTick: match.tick,
+    groundPointAfter: raidEffectSpace.groundPointAfter,
+  });
+  const sheets = draws.filter((draw) => draw.kind === 'polyline' && draw.offsets);
+  assert.equal(sheets.length, 6);
+  for (const { points, offsets } of sheets) {
+    assert.ok(points[0].y < 0 && points.at(-1).y > 2);
+    const mid = Math.floor(points.length / 2);
+    assert.ok(Math.hypot(offsets[mid].x, offsets[mid].z) > 0);
+    assert.ok(Math.hypot(points[mid].x - points.at(-1).x, points[mid].z - points.at(-1).z) > 1);
+    assert.equal(Math.hypot(offsets.at(-1).x, offsets.at(-1).z), 0);
   }
 });
 
