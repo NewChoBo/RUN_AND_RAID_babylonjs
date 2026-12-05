@@ -35,13 +35,13 @@ async function openSurvival(renderer, canvas) {
   const [
     { createHeroPractice },
     { survivalRenderers },
-    { survivalSkills },
+    { fieldSkills },
     { openSurvivalRenderer },
     { stageViewOptions },
   ] = await Promise.all([
     import('/src/game/survivors/hero-practice.ts'),
     import('/src/platform/browser/rendering/battle-renderer.ts'),
-    import('/src/game/survivors/practice-session.ts'),
+    import('/src/game/session/field-session.ts'),
     import('/src/platform/browser/rendering/survivors/survival-renderer.ts'),
     import('/src/platform/browser/rendering/stage-options.ts'),
   ]);
@@ -88,7 +88,7 @@ async function openSurvival(renderer, canvas) {
         status = ready;
         stage.showAim(null);
         queued = {
-          skill: survivalSkills[cast],
+          skill: fieldSkills[cast],
           target: point ?? undefined,
           skillTarget: typeof target === 'number' ? target : undefined,
         };

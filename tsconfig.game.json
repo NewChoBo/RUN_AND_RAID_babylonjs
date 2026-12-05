@@ -10,6 +10,7 @@
     "src/game/**/*.ts",
     "src/presentation/**/*.ts",
     "src/shared/**/*.ts",
-    "tests/unit/**/*.type-test.ts"
+    "tests/unit/**/*.type-test.ts",
+    "tools/native-poc/practice-trace.ts"
   ]
 }

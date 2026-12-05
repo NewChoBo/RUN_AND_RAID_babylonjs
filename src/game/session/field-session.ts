@@ -228,13 +228,21 @@ export class FieldSession<
   protected afterStep() {}
 
   step(input: Input) {
-    if (this.held(input)) return;
+    if (this.match.result || this.held(input)) return;
     const yaw = this.command(input);
     this.beforeStep(input);
     this.match.step(input.auto || input.shoot ? 0 : -1, yaw);
     this.afterStep();
+    const runners = this.match.runners;
+    const team = this.runner.team;
     for (const change of this.match.healthChanges)
-      if (change.tick === this.tick && change.target !== 0 && change.amount < 0)
+      if (
+        change.tick === this.tick &&
+        change.amount < 0 &&
+        change.from !== null &&
+        runners[change.from]?.team === team &&
+        (typeof change.target !== 'number' || runners[change.target]?.team !== team)
+      )
         this.damage -= change.amount;
   }
 

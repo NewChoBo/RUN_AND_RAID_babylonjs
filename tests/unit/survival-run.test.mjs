@@ -249,9 +249,31 @@ test('a finished run counts nothing more however often it is stepped', () => {
   match.strikeFromArena(practice.playerSlot, 1e6, 0);
   practice.step(idle);
   assert.equal(state.outcome, 'defeat');
-  assert.ok(practice.readSnapshot().damage >= 10);
+  // The arena's strikes are nobody's damage: the player's side has dealt none.
+  assert.equal(practice.readSnapshot().damage, 0);
   const snapshot = JSON.stringify(practice.readSnapshot());
   practice.step(idle);
   practice.step(idle);
   assert.equal(JSON.stringify(practice.readSnapshot()), snapshot);
+});
+
+test("the player's damage counts only the player's side striking others, and an ended match stands still", () => {
+  const game = run();
+  const { practice, match } = game;
+  advance(practice, ticksOf(survivalStageOne.introSeconds) + 2);
+  for (let guard = 0; !onField(game).length && guard < 300; guard++) practice.step(idle);
+  const [monster] = onField(game);
+  Object.assign(monster, { x: practice.runner.x + 1, z: practice.runner.z });
+  for (let i = 0; i < 30 && !practice.damage; i++) practice.step({ ...idle, auto: true });
+  assert.ok(practice.damage > 0, 'the player struck the monster');
+  const dealt = practice.damage;
+  match.strikeFromArena(monster.slot, 10, 0);
+  practice.step(idle);
+  assert.equal(practice.damage, dealt, 'the arena strike is not counted');
+  // A match a mode ends by itself stops stepping, whatever the mode holds.
+  match.end('test', 1);
+  const tick = practice.tick;
+  practice.step({ ...idle, auto: true });
+  assert.equal(practice.tick, tick);
+  assert.equal(practice.damage, dealt);
 });

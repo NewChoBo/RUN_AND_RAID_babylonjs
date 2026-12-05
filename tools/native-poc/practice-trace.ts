@@ -1,8 +1,9 @@
 import type { HeroId } from '../../src/game/heroes/hero-id.ts';
 import { createHeroPractice } from '../../src/game/survivors/hero-practice.ts';
+import type { FieldSessionView } from '../../src/game/session/field-session.ts';
 import type {
   PracticeEncounter,
-  PracticeSession,
+  PracticeInput,
 } from '../../src/game/survivors/practice-session.ts';
 import { groundAimInRange } from '#presentation/combat/ground-aim.ts';
 import { healthMeter } from '#presentation/combat/health-display.ts';
@@ -22,7 +23,7 @@ export async function runPresentationProbe() {
 export async function openPracticeSession(
   hero: HeroId,
   encounter?: PracticeEncounter,
-): Promise<PracticeSession> {
+): Promise<FieldSessionView<PracticeInput>> {
   const practice = await createHeroPractice(hero, encounter);
   return {
     playerSlot: practice.playerSlot,
