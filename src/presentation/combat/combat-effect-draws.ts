@@ -47,6 +47,8 @@ export interface CombatEffectScene {
   readonly positions: readonly CombatPoint[];
   /** How high above the ground a runner is drawn. */
   height(slot: number): number;
+  /** Where a runner's body faces, in radians from +Z towards +X. Straight ahead when absent. */
+  facing?(slot: number): number | undefined;
   /** Hit fragments spread across the plane that faces this camera. */
   readonly camera: CameraPose;
   readonly reducedMotion: boolean;

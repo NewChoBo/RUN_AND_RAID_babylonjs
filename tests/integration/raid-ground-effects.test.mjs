@@ -629,6 +629,13 @@ test('Alice E gold ward follows the active barrier on herself or an ally', (t) =
   assert.ok(match.cast(0, 2, 2));
   draw(enemy);
   assert.ok(!protection.mesh.isEnabled());
+
+  // A guard held by the body and a damage ward are not energy: no shell stands around them.
+  const bare = { hp: 100, barrier: 0, invulnerable: false };
+  protection.draw({ ...bare, guarding: true, reducedDamage: true });
+  assert.ok(!protection.mesh.isEnabled());
+  protection.draw({ ...bare, invulnerable: true });
+  assert.ok(protection.mesh.isEnabled());
 });
 
 test('Freesia W uses the cyan ward for both receivers and removes it at expiry', (t) => {

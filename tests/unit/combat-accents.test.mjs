@@ -1005,3 +1005,76 @@ test('Jade R lights the five lanes it strikes along, as wide as they hit, with a
   assert.equal(columns.length, 2);
   assert.equal(draws.filter(({ kind }) => kind === 'ring').length, 0);
 });
+
+test('a guard held with a blade is strokes in front of the body, never a shell around it', async () => {
+  const { bladeGuard } = await import('#content/combat/hero-fx/guard-mark.ts');
+  const { sampleGuardMark } = await import('#presentation/combat/guard-mark.ts');
+  const { standsInShell } = await import('#presentation/combat/barrier-shell.ts');
+  const { healthMeter } = await import('#presentation/combat/health-display.ts');
+
+  // The strokes stay in front of the body and lean both ways, so two of them cross.
+  const mark = sampleGuardMark(bladeGuard, 5, 10, 20);
+  assert.equal(mark.strokes.length, bladeGuard.strokes);
+  assert.equal(mark.glint, undefined);
+  const climbs = mark.strokes.map(({ points }) => Math.sign(points.at(-1).y - points[0].y));
+  assert.deepEqual(climbs, [1, -1]);
+  for (const { points, opacity } of mark.strokes) {
+    assert.ok(opacity > 0 && opacity <= 1);
+    for (const { x, z } of points) {
+      assert.ok(z > 0, `behind the body: ${z}`);
+      assert.ok(Math.abs(Math.hypot(x, z) - bladeGuard.radius) < 1e-9);
+    }
+  }
+  // It glints as the guard is taken up, catches the light anew every few ticks, and dies away.
+  const taken = sampleGuardMark(bladeGuard, 5, 0, 30);
+  assert.equal(taken.glint.opacity, 1);
+  assert.deepEqual(sampleGuardMark(bladeGuard, 5, 10, 20), mark);
+  const looks = new Set();
+  for (let age = 8; age < 28; age++)
+    looks.add(sampleGuardMark(bladeGuard, 5, age, 30).strokes[0].opacity.toFixed(3));
+  assert.ok(looks.size >= 3, `looks ${looks.size}`);
+  const ending = sampleGuardMark(bladeGuard, 5, 29, 1).strokes;
+  assert.ok(
+    ending.every(({ opacity }, index) => opacity < 0.5 * mark.strokes[index].opacity + 0.2),
+  );
+  assert.deepEqual(sampleGuardMark(bladeGuard, 5, 31, 0).strokes, []);
+
+  const match = new RaidMatch(['rildin', 'jade', 'flare', 'hammer']);
+  for (const runner of match.runners) runner.basic = 999;
+  const [rildin, jade] = match.runners;
+  Object.assign(rildin, { x: 0, z: -15 });
+  Object.assign(match.runners[2], { x: 6, z: -4 });
+  Object.assign(match.runners[3], { x: -6, z: -4 });
+  let facing = 0;
+  const strokes = () =>
+    combatAccentDraws({
+      view: match,
+      subtick: 0,
+      positions: match.runners.map(({ x, z }) => ({ x, z })),
+      height: () => 0,
+      facing: () => facing,
+      camera,
+      reducedMotion: false,
+      groundPointAfter: raidEffectSpace.groundPointAfter,
+    }).filter((draw) => draw.kind === 'beam' && draw.ink.color === bladeGuard.color);
+  assert.equal(strokes().length, 0);
+  assert.ok(match.cast(0, 1));
+  for (let i = 0; i < 10; i++) match.step();
+  assert.ok(rildin.heroView.guardUntil > match.tick);
+  // Guarding is no shell; a barrier and the protection after a respawn are.
+  const vitals = healthMeter(rildin, match.tick);
+  assert.equal(vitals.guarding, true);
+  assert.equal(standsInShell(vitals), false);
+  assert.equal(standsInShell({ invulnerable: false, barrier: 30 }), true);
+  assert.equal(standsInShell({ invulnerable: true, barrier: 0 }), true);
+  const ahead = strokes();
+  assert.ok(ahead.length > 0);
+  assert.ok(ahead.every(({ from, to }) => from.z > rildin.z && to.z > rildin.z));
+  // It turns with the body.
+  facing = Math.PI / 2;
+  assert.ok(strokes().every(({ from, to }) => from.x > rildin.x && to.x > rildin.x));
+  // A hero with no guard of their own draws nothing for it.
+  assert.equal(jade.heroView.guardUntil ?? 0, 0);
+  while (rildin.heroView.guardUntil > match.tick) match.step();
+  assert.equal(strokes().length, 0);
+});

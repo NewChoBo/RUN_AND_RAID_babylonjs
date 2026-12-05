@@ -576,6 +576,7 @@ export function createRaidScene(host: RaidSceneHost) {
         subtick,
         positions,
         height: (slot: number) => raidRunnerHeight(view.runners[slot]!, subtick),
+        facing: (slot: number) => actors[slot]?.yaw,
         camera,
         reducedMotion: input.reducedMotion,
         roadTick: input.roadTick,

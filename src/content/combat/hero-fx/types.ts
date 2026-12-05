@@ -513,6 +513,36 @@ export interface BarrierArcStyle {
   readonly opacity: number;
 }
 
+/**
+ * A guard mark: what shows that a body holds a guard of its own, such as a blade or a shield
+ * held up. Thin strokes of light cross in front of the body, where the guard is held, with a
+ * glint when it is taken up. It never closes around the body: a shell means an energy barrier
+ * (docs/architecture/FX.md).
+ */
+export interface GuardMarkStyle {
+  readonly color: string;
+  readonly glintColor: string;
+  /** How many strokes cross in front of the body. */
+  readonly strokes: number;
+  /** How far in front of the body's axis the strokes stand, in metres. */
+  readonly radius: number;
+  /** Half the angle a stroke spans around the body, in radians. */
+  readonly halfAngle: number;
+  /** Height of the middle of the mark above the feet, in metres. */
+  readonly height: number;
+  /** How far a stroke climbs from one end to the other, in metres. Strokes lean both ways. */
+  readonly lean: number;
+  /** Height between one stroke and the next, in metres. */
+  readonly spacing: number;
+  /** Width of a stroke at its middle, in metres. It thins to nothing at both ends. */
+  readonly width: number;
+  readonly opacity: number;
+  /** Width of the glint when the guard is taken up, in metres. */
+  readonly glintWidth: number;
+  /** Ticks at 30 Hz a stroke keeps its brightness before it catches the light anew. */
+  readonly shimmerTicks: number;
+}
+
 export type BarrierLightStyle = {
   color: string;
   opacity: number;
@@ -794,6 +824,8 @@ export interface HeroFxProfile {
    * faint, so it never competes with a skill.
    */
   readonly aura?: AuraWispStyle;
+  /** What shows while the hero holds a guard or a damage ward of their own. Nothing when absent. */
+  readonly guard?: GuardMarkStyle;
   readonly weaponTrail?: WeaponTrailStyle;
   readonly attachment?: HeroAttachmentStyle;
   /** Cast light colours that replace the shared colour of an attack visual. */

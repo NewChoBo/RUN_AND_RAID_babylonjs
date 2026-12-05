@@ -13,7 +13,7 @@ import process from 'node:process';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const options = { renderer: 'babylon', frames: '24', every: '2', scale: '1' };
+const options = { renderer: 'babylon', frames: '24', every: '2', scale: '1', rival: 'near' };
 const slots = [];
 for (const value of process.argv.slice(2)) {
   const [, name, setting] = /^--(\w+)=(.+)$/.exec(value) ?? [];
@@ -95,7 +95,12 @@ try {
         return !!globalThis.scripted;
       },
       // A capture shows the skill landing: a rival stands within reach of a self-centred cast.
-      [renderer, [hero, ...rivals.filter((rival) => rival !== hero).slice(0, 3)], key !== 'x'],
+      // `--rival=far` leaves the rival out of reach, to see a guard that nothing breaks.
+      [
+        renderer,
+        [hero, ...rivals.filter((rival) => rival !== hero).slice(0, 3)],
+        key !== 'x' && options.rival !== 'far',
+      ],
     );
     if (!opened) throw new Error(`${renderer} cannot show the raid here`);
     await page.clock.pauseAt(3_600_000);

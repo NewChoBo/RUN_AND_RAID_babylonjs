@@ -6,6 +6,18 @@ import { chance } from './scatter.ts';
 /** The shell around a protected body: an egg standing on the ground, in metres. */
 export const barrierShell = { radius: 0.75, heightScale: 1.39, centre: 0.99 } as const;
 
+/**
+ * Whether a body stands inside a shell. A shell is energy around the body: a barrier that soaks
+ * up damage, or the protection after a respawn. A guard the body holds itself, such as a blade or
+ * a shield held up, and a damage ward close nothing around it; they are drawn as a guard mark.
+ */
+export function standsInShell(vitals: {
+  readonly invulnerable: boolean;
+  readonly barrier: number;
+}) {
+  return vitals.invulnerable || vitals.barrier > 0;
+}
+
 export interface BarrierArc {
   /** Points along the arc, relative to the feet of the protected body. */
   readonly points: readonly Vec3[];

@@ -32,6 +32,7 @@ import { sampleBladeWave } from './blade-wave.ts';
 import { sampleAuraWisps, sampleCastAura, type AuraWisp } from './cast-aura.ts';
 import { sampleDashWake } from './dash-wake.ts';
 import { sampleGathering } from './gathering.ts';
+import { sampleGuardMark } from './guard-mark.ts';
 import { clockwise } from './grain.ts';
 import { healthMeter } from './health-display.ts';
 import { sampleHitBurst } from './hit-burst.ts';
@@ -511,6 +512,61 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
       aura,
       sampleAuraWisps(aura, runner.slot * 41 + 7, (now * authoredCombatHz) / runner.tickRate),
     );
+  }
+
+  // A guard the body holds itself stands in front of it; no shell closes around it.
+  for (const runner of view.runners) {
+    const style = heroFx(runner.hero)?.guard;
+    if (!style || runner.respawn) continue;
+    const { guarding, reducedDamage } = healthMeter(runner, view.tick);
+    if (!guarding && !reducedDamage) continue;
+    const ticks = authoredCombatHz / runner.tickRate;
+    const left = Math.max(
+      guarding ? (runner.heroView.guardUntil ?? 0) - now : 0,
+      reducedDamage ? runner.shield - subtick : 0,
+    );
+    // The guard was taken up by the runner's latest skill.
+    let since = Infinity;
+    for (const action of view.actions)
+      if (action.slot === runner.slot && action.skill !== 'basic' && action.tick <= now)
+        since = Math.min(since, now - action.tick);
+    const mark = sampleGuardMark(style, runner.slot * 53 + 11, since * ticks, left * ticks);
+    const at = positions[runner.slot] ?? runner;
+    const lift = scene.height(runner.slot);
+    const facing = scene.facing?.(runner.slot) ?? 0;
+    const sin = Math.sin(facing);
+    const cos = Math.cos(facing);
+    const place = (point: { x: number; y: number; z: number }) => ({
+      x: at.x + point.x * cos + point.z * sin,
+      y: lift + point.y,
+      z: at.z - point.x * sin + point.z * cos,
+    });
+    for (const stroke of mark.strokes)
+      for (let index = 1; index < stroke.points.length; index++) {
+        // Thin at both ends, like light along an edge.
+        const weight = Math.sin((Math.PI * (index - 0.5)) / (stroke.points.length - 1));
+        draws.push({
+          kind: 'beam',
+          from: place(stroke.points[index - 1]!),
+          to: place(stroke.points[index]!),
+          width: style.width * weight,
+          ink: { color: style.color, opacity: stroke.opacity * weight, blend: 'add' },
+        });
+      }
+    if (mark.glint)
+      draws.push({
+        kind: 'sprite',
+        center: place(mark.glint.at),
+        width: mark.glint.width,
+        height: mark.glint.width,
+        rotation: 0,
+        ink: {
+          color: style.glintColor,
+          opacity: mark.glint.opacity,
+          pattern: 'glint',
+          blend: 'add',
+        },
+      });
   }
 
   // A charged shell crackles, and any shell flashes where it has just taken a hit.

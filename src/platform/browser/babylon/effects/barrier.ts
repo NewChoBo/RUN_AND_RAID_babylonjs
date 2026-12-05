@@ -15,7 +15,7 @@ import {
 } from '@run-and-raid/engine-core/runtime/barrier-mask.ts';
 import { skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { SkillId } from '#game/combat/skill-rule.ts';
-import { barrierShell } from '#presentation/combat/barrier-shell.ts';
+import { barrierShell, standsInShell } from '#presentation/combat/barrier-shell.ts';
 import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';
 
@@ -24,9 +24,7 @@ export const barrierDiameter = 2 * barrierShell.radius;
 /** What a protection draws from: the vitals of the body it stands around. */
 interface ProtectionVitals {
   readonly invulnerable: boolean;
-  readonly reducedDamage: boolean;
   readonly barrier: number;
-  readonly guarding: boolean;
   readonly barrierSource?: SkillId;
 }
 
@@ -119,10 +117,11 @@ export function createCombatProtection(scene: Scene, name: string) {
       /** The match clock in seconds: the surface drifts around the shell on it. */
       seconds = 0,
     ) {
-      const { invulnerable, reducedDamage, barrier, guarding, barrierSource } = vitals;
+      const { invulnerable, barrier, barrierSource } = vitals;
       const source = visible && !invulnerable && barrier > 0 ? barrierSource : undefined;
       const style = skillFx(source)?.barrier;
-      mesh.setEnabled(visible && (invulnerable || reducedDamage || barrier > 0 || guarding));
+      // A guard held by the body itself has no shell: it is a guard mark on the frame.
+      mesh.setEnabled(visible && standsInShell(vitals));
       let activeMaterial = invulnerable ? respawn : shield;
       if (source && style) {
         let material = wards.get(source);
