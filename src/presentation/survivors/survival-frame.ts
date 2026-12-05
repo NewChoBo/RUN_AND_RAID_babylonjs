@@ -23,6 +23,7 @@ import { slime } from '#game/monsters/slime.ts';
 import type { MotionClips, MotionPlayback } from '../actors/combat-motion.ts';
 import { LayeredPoseResolver, type LayeredPose } from '../actors/layered-pose.ts';
 import type { ActorBox } from '@run-and-raid/engine-core/contract/report.ts';
+import { jetFuelShare } from '../combat/fuel-gauge.ts';
 import { healthMeter, type CombatVitals } from '../combat/health-display.ts';
 import { survivalSlimeFrame, survivalTargetHit } from './survival-actor-frame.ts';
 import { survivalCameraPose } from './survival-camera.ts';
@@ -89,6 +90,8 @@ export interface SurvivalActorFrame {
   readonly barHeight: number;
   /** Size of the health bar. Practice targets have none. */
   readonly bar?: { readonly width: number; readonly thickness: number; readonly ally: boolean };
+  /** How full the jet is, from 0 to 1, for a hero with one: a thin gauge over the health bar. */
+  readonly fuel?: number;
 }
 
 export interface SurvivalFrame {
@@ -174,6 +177,7 @@ export function createSurvivalFrames(
           shadow: !runner.respawn,
           barHeight: models.heroHeight + bars.hero.lift,
           bar: { width: bars.hero.width, thickness: bars.hero.thickness, ally: true },
+          fuel: jetFuelShare(runner),
         };
       }
       const point = runner.respawn ? runner : source.positionAfter(runner, subtick);

@@ -10,10 +10,10 @@ import { createRaidResult } from '../results/raid-result.ts';
 import { createSkillRack } from './raid-skill-rack.ts';
 import { createCombatStatus } from '../../combat/combat-status.ts';
 import { canPressJump, hasAirJump } from '#game/raid/movement/air-movement.ts';
-import { hofTuning } from '#game/heroes/hof/tuning.ts';
 import type { RaidMovementInput } from '#game/raid/movement/raid-movement-input.ts';
 import { t } from '#content/locales/locale.ts';
 import { castGauge } from '#presentation/combat/cast-gauge.ts';
+import { jetFuelShare } from '#presentation/combat/fuel-gauge.ts';
 import { battleIconIndex, setSkillIcon } from '../../combat/skill-icon.ts';
 import type { RaidView, Skill } from '#game/raid/raid-match.ts';
 import { createRaidPing } from '../ping/raid-ping.ts';
@@ -123,12 +123,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
   deck.className = 'raid-deck';
   const ping = createRaidPing(deck, actions.ping);
   const jumpControl = createCombatJumpButton(deck, t('raid', 'jump'), actions.jump);
-  const {
-    button: jump,
-    label: jumpLabel,
-    release: releaseJump,
-    setHidden: setAiming,
-  } = jumpControl;
+  const { button: jump, release: releaseJump, setHidden: setAiming } = jumpControl;
   jump.classList.add('raid-jump');
   let tutorialInput = raidTutorialControls();
   const aimPad = new AimPad(root, actions, setAiming);
@@ -164,18 +159,7 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
       'raid',
       runner.jetFuel !== undefined ? 'jet' : hasAirJump(runner) ? 'airJump' : 'jump',
     );
-    if (jumpLabel.textContent !== nextLabel) jumpLabel.textContent = nextLabel;
-    if (runner.jetFuel !== undefined) {
-      jump.setAttribute(
-        'aria-label',
-        t('raid', 'jetHold') +
-          ' · ' +
-          t('raid', 'jetFuel') +
-          ' ' +
-          Math.round((100 * runner.jetFuel) / hofTuning.jet.capacity) +
-          '%',
-      );
-    } else jump.setAttribute('aria-label', nextLabel);
+    jumpControl.show(nextLabel, jetFuelShare(runner));
     ping.update(
       view,
       runner.team,

@@ -1,12 +1,24 @@
 import type { CameraPose } from '@run-and-raid/engine-core/camera.ts';
 import type { Draw } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
+import type { CombatantView } from '#game/combat/combat-state.ts';
+import { heroDefinition } from '#game/heroes/hero-catalog.ts';
 
 const height = 0.07;
 const border = 0.012;
 const gap = 0.04;
 const trackColor = '#262626';
 const fillColor = '#ffffff';
+
+/**
+ * How full a combatant's jet is, from 0 to 1, read against its hero's jump. Undefined for a hero
+ * without a jet.
+ */
+export function jetFuelShare(runner: Pick<CombatantView, 'hero' | 'jetFuel'>) {
+  if (runner.jetFuel === undefined) return undefined;
+  const capacity = heroDefinition(runner.hero).jump?.jet?.capacity;
+  return capacity ? runner.jetFuel / capacity : undefined;
+}
 
 /** How far a gauge's centre is above the centre of the health bar it sits on. */
 export const fuelGaugeLift = (barThickness: number) => (barThickness + height) / 2 + gap;

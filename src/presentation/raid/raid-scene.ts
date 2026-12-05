@@ -11,7 +11,6 @@ import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { heroBodyScale, heroModelScale } from '#content/characters/catalogs/hero-scale.ts';
 import { RAID_COURSE_LIGHTING } from '#content/raid/arena/course-lighting.ts';
-import { hofTuning } from '#game/heroes/hof/tuning.ts';
 import { raidBasicReach } from '#game/raid/heroes/hero-catalog.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import {
@@ -30,7 +29,7 @@ import { aimGuideDraws } from '../combat/aim-guide.ts';
 import { combatEffectDraws } from '../combat/combat-effect-draws.ts';
 import { combatAccentDraws } from '../combat/combat-accent-draws.ts';
 import { combatDecoyStyle } from '../combat/decoy.ts';
-import { fuelGaugeDraws, fuelGaugeLift } from '../combat/fuel-gauge.ts';
+import { fuelGaugeDraws, fuelGaugeLift, jetFuelShare } from '../combat/fuel-gauge.ts';
 import { healthBarLook, healthMeter, type CombatVitals } from '../combat/health-display.ts';
 import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
 import {
@@ -499,16 +498,9 @@ export function createRaidScene(host: RaidSceneHost) {
             thickness: barSize.thickness,
             ...healthBarLook(vitals, ally),
           });
-          if (runner.jetFuel !== undefined)
-            draws.push(
-              ...fuelGaugeDraws(
-                anchor,
-                barSize.width,
-                barSize.thickness,
-                runner.jetFuel / hofTuning.jet.capacity,
-                camera,
-              ),
-            );
+          const fuel = jetFuelShare(runner);
+          if (fuel !== undefined)
+            draws.push(...fuelGaugeDraws(anchor, barSize.width, barSize.thickness, fuel, camera));
         }
         marks[slot] = {
           slot,

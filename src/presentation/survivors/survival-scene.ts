@@ -23,6 +23,7 @@ import { aimGuideDraws } from '../combat/aim-guide.ts';
 import { combatEffectDraws } from '../combat/combat-effect-draws.ts';
 import { combatAccentDraws } from '../combat/combat-accent-draws.ts';
 import { createFxHomingSampler } from '../combat/effect-space.ts';
+import { fuelGaugeDraws } from '../combat/fuel-gauge.ts';
 import { healthBarLook } from '../combat/health-display.ts';
 import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
 import { survivalCameraLens } from './survival-camera.ts';
@@ -390,14 +391,19 @@ export function createSurvivalScene(
           radius: shadowRadius,
           ink: shadowInk,
         });
-      if (actor.bar && visible && actor.vitals.hp > 0)
+      if (actor.bar && visible && actor.vitals.hp > 0) {
+        const anchor = { x: position.x, y: position.y + actor.barHeight, z: position.z };
+        const { width, thickness } = actor.bar;
         draws.push({
           kind: 'bar',
-          anchor: { x: position.x, y: position.y + actor.barHeight, z: position.z },
-          width: actor.bar.width,
-          thickness: actor.bar.thickness,
+          anchor,
+          width,
+          thickness,
           ...healthBarLook(actor.vitals, actor.bar.ally),
         });
+        if (actor.fuel !== undefined)
+          draws.push(...fuelGaugeDraws(anchor, width, thickness, actor.fuel, state.camera));
+      }
     }
     for (const tell of [...(state.tell ? [state.tell] : []), ...(state.tells ?? [])])
       draws.push({

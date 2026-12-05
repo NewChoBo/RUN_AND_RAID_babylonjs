@@ -1,4 +1,5 @@
 import { castGauge } from '#presentation/combat/cast-gauge.ts';
+import { jetFuelShare } from '#presentation/combat/fuel-gauge.ts';
 import { createCombatCastGauge } from '../../ui/combat-cast-gauge.ts';
 import { createCombatStatus } from '../combat/combat-status.ts';
 import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
@@ -131,7 +132,7 @@ export function createSurvivalFieldHud(
       const jump = jumpControl.button;
       jump.disabled = !jumpControl.held && !hud.canJump;
       const jumpLabel = t('raid', jet ? 'jet' : hud.airJump ? 'airJump' : 'jump');
-      if (jumpControl.label.textContent !== jumpLabel) jumpControl.label.textContent = jumpLabel;
+      jumpControl.show(jumpLabel, player && jetFuelShare(player));
       if (!feedback.hidden && performance.now() >= feedbackUntil) feedback.hidden = true;
       for (const { slot, button, art, countdown } of buttons) {
         const { cooldown: ticks, duration, available } = hud.skills[slot]!;

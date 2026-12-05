@@ -1,4 +1,5 @@
 import './styles/combat-skill-button.css';
+import { t } from '#content/locales/locale.ts';
 import { element, uiButton } from './elements.ts';
 
 export function createCombatJumpButton(
@@ -58,6 +59,18 @@ export function createCombatJumpButton(
     },
     setHoldControl(enabled: boolean) {
       holdControl = enabled;
+    },
+    /**
+     * Name the button. A jet is held rather than tapped: with `fuel`, from 0 to 1, the button is
+     * read out as held and says how much fuel is left.
+     */
+    show(text: string, fuel?: number) {
+      if (label.textContent !== text) label.textContent = text;
+      const spoken =
+        fuel === undefined
+          ? text
+          : `${t('raid', 'jetHold')} · ${t('raid', 'jetFuel')} ${Math.round(100 * fuel)}%`;
+      if (button.getAttribute('aria-label') !== spoken) button.setAttribute('aria-label', spoken);
     },
     setHidden(hidden: boolean) {
       button.hidden = hidden;

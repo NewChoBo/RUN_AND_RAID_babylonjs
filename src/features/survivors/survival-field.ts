@@ -2,7 +2,7 @@ import './survival-field.css';
 import '../../ui/styles/combat-numbers.css';
 import '../combat/aim/aim-pad.css';
 import { t } from '#content/locales/locale.ts';
-import { HERO_IDS, heroKit, type HeroId } from '#game/heroes/hero-id.ts';
+import { ORIGINAL_HERO_IDS, heroKit, type HeroId } from '#game/heroes/hero-id.ts';
 import { skillAimKind } from '#game/combat/skill-input.ts';
 import { createHeroPractice, type HeroPractice } from '#game/survivors/hero-practice.ts';
 import {
@@ -114,7 +114,7 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
       status.textContent = t('survivors', 'error');
     }
   }
-  for (const hero of HERO_IDS) {
+  for (const hero of ORIGINAL_HERO_IDS) {
     const button: HTMLButtonElement = uiButton(t('raid', hero), {
       action: () => void start(hero, button),
     });
