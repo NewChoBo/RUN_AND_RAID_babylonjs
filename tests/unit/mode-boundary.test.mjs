@@ -43,9 +43,10 @@ const sharedFolders = {
     'progression',
     'session',
     'structures',
+    'terrain',
     'waves',
   ],
-  content: ['characters', 'combat', 'items', 'locales', 'monsters'],
+  content: ['characters', 'combat', 'items', 'locales', 'monsters', 'terrain'],
   presentation: ['actors', 'combat', 'rendering'],
   features: ['combat', 'launch', 'lobby', 'settings', 'shop'],
 };
