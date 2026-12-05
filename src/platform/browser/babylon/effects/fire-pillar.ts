@@ -12,6 +12,7 @@ import { firePillarRibbonPath, type sampleFirePillar } from '#presentation/comba
 import type { CombatPoint } from '#game/combat/combat-state.ts';
 import { createFlame } from './ignition.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';
+import { setRangeLine } from './range-line.ts';
 
 function lightMaterial(scene: Scene, name: string, color: string) {
   const material = new StandardMaterial(name, scene);
@@ -63,7 +64,12 @@ function createRibbon(scene: Scene, { turns, width, height }: FirePillarStyle['r
   return mesh;
 }
 
-export function createFirePillar(scene: Scene, fire: StandardMaterial, style: FirePillarStyle) {
+export function createFirePillar(
+  scene: Scene,
+  fire: StandardMaterial,
+  style: FirePillarStyle,
+  rangeLineMetres: number,
+) {
   const rim = MeshBuilder.CreateTorus(
     'fire pillar footprint',
     { diameter: 2, thickness: 0.038, tessellation: 56 },
@@ -123,6 +129,8 @@ export function createFirePillar(scene: Scene, fire: StandardMaterial, style: Fi
       if (!frame) return hide();
       rim.position.set(center.x, 0.09, center.z);
       rim.scaling.set(frame.radius, 1, frame.radius);
+      // The warning circle is a range line: thin, whatever the size of the pillar.
+      setRangeLine(rim, frame.radius, rangeLineMetres);
       rim.visibility = frame.rimOpacity;
       rim.setEnabled(true);
       glow.position.set(center.x, 0.07, center.z);

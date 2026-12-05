@@ -113,8 +113,8 @@ export const abyssFx = {
         expandTicks: 5,
         lifeTicks: 10,
         rings: [
-          { radiusScale: 1, thickness: 0.07, height: 0.08, opacity: 0.85, color: '#8a4fe0' },
-          { radiusScale: 0.78, thickness: 0.035, height: 0.08, opacity: 0.45, color: '#5b2aa8' },
+          { radiusScale: 1, width: 0.035, height: 0.08, opacity: 0.85, color: '#8a4fe0' },
+          { radiusScale: 0.78, width: 0.02, height: 0.08, opacity: 0.45, color: '#5b2aa8' },
         ],
       },
       phaseAura: {

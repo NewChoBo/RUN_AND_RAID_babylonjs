@@ -262,14 +262,15 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
       action.attackKind === 'field',
     );
     for (const ring of sampleShockwave(style, radius, age, false)) {
-      const band = ring.thickness ?? 0.04;
-      if (ring.opacity <= 0) continue;
+      if (ring.opacity <= 0 || ring.radius <= 0) continue;
+      // A width in metres if the style gives one, otherwise a share of the radius.
+      const band = ring.width ?? (ring.thickness ?? 0.04) * ring.radius;
       // The outer edge of the ring is the wave; its band lies inside it.
       draws.push({
         kind: 'ring',
         center: { x: center.x, y: ring.height, z: center.z },
-        radius: ring.radius * (1 - band / 2),
-        thickness: band * ring.radius,
+        radius: ring.radius - band / 2,
+        thickness: band,
         ink: { color: ring.color ?? boundary, opacity: Math.min(1, ring.opacity), blend: 'add' },
       });
     }

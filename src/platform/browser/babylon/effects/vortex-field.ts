@@ -8,10 +8,15 @@ import {
 import type { CombatPoint } from '#game/combat/combat-state.ts';
 import type { sampleVortexField } from '#presentation/combat/action-effects.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';
+import { setRangeLine } from './range-line.ts';
 
 type VortexSample = NonNullable<ReturnType<typeof sampleVortexField>>;
 
-export function createVortexField(scene: Scene, style: VortexSample['style']) {
+export function createVortexField(
+  scene: Scene,
+  style: VortexSample['style'],
+  rangeLineMetres: number,
+) {
   const orb = MeshBuilder.CreateSphere('vortex contact orb', { diameter: 2, segments: 18 }, scene);
   const mist = MeshBuilder.CreateGround('vortex field mist', { width: 1, height: 1 }, scene);
   const outer = MeshBuilder.CreateTorus(
@@ -47,9 +52,12 @@ export function createVortexField(scene: Scene, style: VortexSample['style']) {
       if (style.fieldPattern === 'void') mist.rotation.y = turn;
       outer.position.set(point.x, 0.07, point.z);
       outer.scaling.set(radius, 0.4, radius);
+      setRangeLine(outer, radius, rangeLineMetres);
       outer.visibility = 0.34 * fade;
       inner.position.set(point.x, 0.1, point.z);
       inner.scaling.set(contact, 0.65, contact);
+      // The circle that hurts is the one to see: a little wider than the reach of the pull.
+      setRangeLine(inner, contact, 1.5 * rangeLineMetres);
       inner.visibility = 0.82 * fade;
       const orbRadius = contact * 0.48;
       orb.position.set(point.x, orbRadius, point.z);

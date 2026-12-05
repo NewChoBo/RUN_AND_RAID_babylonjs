@@ -12,7 +12,11 @@ import {
 } from '#presentation/combat/action-effects.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { sampleAreaFlames } from '#presentation/combat/area-flames.ts';
-import { ringBrushRoughness, sampleAreaImpactRim } from '#presentation/combat/area-impact-rim.ts';
+import {
+  rangeLineMetres,
+  ringBrushRoughness,
+  sampleAreaImpactRim,
+} from '#presentation/combat/area-impact-rim.ts';
 import { actionLocked } from '#game/combat/crowd-control.ts';
 import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
@@ -39,6 +43,7 @@ import {
 } from '#presentation/combat/burst-light.ts';
 import { createDrizzGrasp } from './heroes/drizz/drizz-grasp.ts';
 import { brushMaskTexture } from './brush-mask.ts';
+import { setRangeLine } from './range-line.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';
 import { createDashWind, type DashShoulders } from './dash-wind.ts';
 import { createShadowBlades } from './heroes/kali/shadow-blades.ts';
@@ -338,7 +343,7 @@ export function createCombatEffects(
       if (vortex && cue.skillId) {
         let meshes = vortexFields.get(cue.skillId);
         if (!meshes) {
-          meshes = createVortexField(scene, vortex.style);
+          meshes = createVortexField(scene, vortex.style, rangeLineMetres);
           vortexFields.set(cue.skillId, meshes);
         }
         meshes.draw(to, vortex);
@@ -409,7 +414,7 @@ export function createCombatEffects(
       const halfAngle = cue.footprint?.halfAngle;
       const pillar = firePillarFrame(cue, view.tick + subtick, tickRate, reducedMotion);
       if (pillar) {
-        firePillar ??= createFirePillar(scene, fire, pillar.style);
+        firePillar ??= createFirePillar(scene, fire, pillar.style, rangeLineMetres);
         firePillar.draw(groundPulseCenter(frame, roadTick, groundPointAfter, tickRate), pillar);
         return;
       }
@@ -508,6 +513,8 @@ export function createCombatEffects(
       );
       const boundary = footprintRadius || ringSize * fade;
       ring.scaling.set(boundary, 1, boundary);
+      // A ring that marks a range is a thin line, as wide whatever the range.
+      if (footprintRadius) setRangeLine(ring, boundary, rangeLineMetres);
       if ((fx === 'weaponSweep' || isFullMoonSpin(cue)) && hasBladeTrail(hero)) {
         stamp.setEnabled(false);
         flare.setEnabled(false);
@@ -704,6 +711,7 @@ export function createCombatEffects(
       ));
       rim.position.set(center.x, 0.09, center.z);
       rim.scaling.set(radius, 1, radius);
+      setRangeLine(rim, radius, rangeLineMetres);
       rim.material = paint(heroKit(hero), visual, color).rim;
       rim.visibility = opacity;
       rim.isPickable = false;

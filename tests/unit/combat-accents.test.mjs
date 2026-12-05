@@ -742,3 +742,53 @@ test('the grain of an effect follows its travel and its turn', async () => {
   assert.ok(strokes > 10, `strokes ${strokes}`);
   assert.ok(lean < 0, 'flung anticlockwise');
 });
+
+test('a line that marks a range is thin and as wide whatever the range', async () => {
+  const { rangeLineMetres } = await import('#presentation/combat/area-impact-rim.ts');
+  const { combatEffectDraws } = await import('#presentation/combat/combat-effect-draws.ts');
+  const { defaultShockwave } = await import('#content/combat/shockwave.ts');
+  assert.ok(rangeLineMetres <= 0.04);
+  // The rim of a small hit and of a large one are the same width, with its outer edge on the radius.
+  const rims = (hero, skill) => {
+    const match = new RaidMatch([hero, 'hammer', 'longshot', 'jade']);
+    for (let i = 0; i < 30; i++) match.step();
+    match.runners[0].rage = 100;
+    assert.ok(match.cast(0, skill), hero + ' casts');
+    match.step();
+    const cue = match.actions.find((action) => action.slot === 0 && action.skill === skill);
+    const scene = {
+      view: match,
+      subtick: 0,
+      positions: match.runners,
+      height: () => 0,
+      camera,
+      reducedMotion: false,
+      roadTick: match.tick,
+      groundPointAfter: raidEffectSpace.groundPointAfter,
+    };
+    const outer = ({ radius, thickness }) => radius + thickness / 2;
+    const reach = cue.footprint.radius;
+    return {
+      reach,
+      rim: combatEffectDraws(scene).filter(
+        (draw) => draw.kind === 'ring' && Math.abs(outer(draw) - reach) < 1e-6,
+      ),
+      waves: combatAccentDraws(scene).filter(({ kind }) => kind === 'ring'),
+    };
+  };
+  const small = rims('kali', 0);
+  const large = rims('alice', 3);
+  assert.ok(large.reach > 3 * small.reach);
+  for (const { rim } of [small, large]) {
+    assert.ok(rim.length >= 1);
+    assert.ok(rim.every(({ thickness }) => Math.abs(thickness - rangeLineMetres) < 1e-9));
+  }
+  // The default shockwave is a line of one width too, not a band that grows with the hit.
+  const widths = defaultShockwave.rings.map(({ width }) => width);
+  assert.ok(widths.every((width) => width > 0 && width <= 0.04));
+  for (const { waves } of [small, large])
+    assert.deepEqual(
+      waves.map(({ thickness }) => thickness),
+      widths,
+    );
+});

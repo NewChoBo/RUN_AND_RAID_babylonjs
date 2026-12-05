@@ -23,7 +23,7 @@ import {
 } from './action-effects.ts';
 import { airArrowPath, sampleAirVolleyArrow } from './air-volley.ts';
 import { sampleAreaFlames } from './area-flames.ts';
-import { sampleAreaImpactRim } from './area-impact-rim.ts';
+import { rangeLineMetres, sampleAreaImpactRim } from './area-impact-rim.ts';
 import { sampleArrowRain } from './arrow-rain-pattern.ts';
 import { contactBurstLights, contactLight, sampleHammerImpact } from './burst-light.ts';
 import { createFxHomingSampler, fixedGroundPoint, type FxHomingSampler } from './effect-space.ts';
@@ -130,13 +130,14 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
   const arrow = (point: Vec3, dx: number, dy: number, dz: number, color: string, opacity = 1) =>
     solid('cone', point, { x: 0.24, y: 0.66, z: 0.24 }, color, opacity, along(dx, dy, dz));
   /** A thin ring whose outer edge is `radius`. */
+  /** The line that marks where a range ends: thin, and as wide whatever the radius. */
   function rim(point: CombatPoint, radius: number, color: string, opacity: number, y = 0.055) {
     if (radius <= 0 || opacity <= 0) return;
     draws.push({
       kind: 'ring',
       center: at(point, y),
-      radius: 0.98 * radius,
-      thickness: 0.04 * radius,
+      radius: radius - rangeLineMetres / 2,
+      thickness: rangeLineMetres,
       ink: { color, opacity },
     });
   }
@@ -328,8 +329,15 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
           impact.flashOpacity,
           hammerFlash,
         );
-        rim({ x, z }, impact.radius, hammerStyle.ringColor, impact.groundOpacity, 0.1);
-        rim({ x, z }, impact.innerRadius, hammerStyle.ringColor, impact.innerOpacity, 0.13);
+        // The wave under the hammer is an effect, not a range line: it keeps its weight.
+        ring({ x, y: 0.1, z }, impact.radius, 0.05, hammerStyle.ringColor, impact.groundOpacity);
+        ring(
+          { x, y: 0.13, z },
+          impact.innerRadius,
+          0.05,
+          hammerStyle.ringColor,
+          impact.innerOpacity,
+        );
       }
       continue;
     }
@@ -396,7 +404,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
           kind: 'polyline',
           points: [at(center, 0.1), ...arc],
           closed: true,
-          width: 0.04,
+          width: rangeLineMetres,
           ink: {
             color: areaEffectColors(view.runners[action.slot]!.hero, action.skillId, action.visual)
               .boundary,

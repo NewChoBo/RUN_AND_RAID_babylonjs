@@ -10,6 +10,12 @@ export interface ShockwaveRing {
   readonly radiusScale: number;
   /** Ring width as a fraction of its radius. */
   readonly thickness?: number;
+  /**
+   * Ring width in metres, whatever its radius. A wave that only shows how far a hit reaches is
+   * a thin line of one width; it is used in place of `thickness` where a wave is drawn from the
+   * frame.
+   */
+  readonly width?: number;
   readonly height: number;
   /** How far the ring lifts off `height` as it fades. */
   readonly rise?: number;
@@ -489,6 +495,12 @@ export const burstLeadTicks = 3;
 
 /** A swung weapon in the original leaves a dry, streaked stroke, not an even band. */
 export const defaultTrailRoughness = 0.75;
+/**
+ * How wide a line that only tells where a range ends is, in metres: the rim of an area, the edge
+ * of a field, the outline of a sector. It is the same whatever the size of the range, and thin:
+ * it informs, and the effect inside it is what is looked at.
+ */
+export const rangeLineWidth = 0.03;
 /** Rings on the ground are broken the same way, but less: they still mark where a hit reaches. */
 export const ringRoughness = 0.5;
 

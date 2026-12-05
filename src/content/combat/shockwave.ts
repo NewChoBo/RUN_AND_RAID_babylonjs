@@ -9,7 +9,9 @@ export const defaultShockwave: ShockwaveStyle = {
   expandTicks: 5,
   lifeTicks: 9,
   rings: [
-    { radiusScale: 1, thickness: 0.07, height: 0.08, opacity: 0.8 },
-    { radiusScale: 0.78, thickness: 0.035, height: 0.08, opacity: 0.4 },
+    // Thin, and as wide whatever the radius: it shows how far the hit reaches and is not the
+    // effect itself.
+    { radiusScale: 1, width: 0.035, height: 0.08, opacity: 0.8 },
+    { radiusScale: 0.78, width: 0.02, height: 0.08, opacity: 0.4 },
   ],
 };

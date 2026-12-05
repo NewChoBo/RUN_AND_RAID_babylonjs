@@ -4,6 +4,8 @@ import type { ShockwaveStyle } from '#content/combat/hero-fx/types.ts';
 export interface ShockwaveRingSample {
   readonly radius: number;
   readonly thickness: number | undefined;
+  /** The width of the ring in metres, when its style gives one. */
+  readonly width: number | undefined;
   readonly color: string | undefined;
   readonly height: number;
   readonly opacity: number;
@@ -31,6 +33,7 @@ export function sampleShockwave(
     return {
       radius: radius * spread * ring.radiusScale,
       thickness: ring.thickness,
+      width: ring.width,
       color: ring.color,
       height:
         ring.height +

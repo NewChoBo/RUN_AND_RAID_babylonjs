@@ -1,5 +1,5 @@
 import { skillFx } from '#content/combat/hero-fx/catalog.ts';
-import { ringRoughness } from '#content/combat/hero-fx/types.ts';
+import { rangeLineWidth, ringRoughness } from '#content/combat/hero-fx/types.ts';
 import type { CombatAreaImpact } from '#game/combat/combat-state.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
@@ -8,6 +8,9 @@ import { placedTrapLightStyle } from './placed-trap-light.ts';
 
 /** How broken the strokes of a ring on the ground are. A renderer bakes its brush mask at this level. */
 export const ringBrushRoughness = ringRoughness;
+
+/** How wide a line that marks a range is, in metres. A renderer draws its rims this wide. */
+export const rangeLineMetres = rangeLineWidth;
 
 /** Default rim of a recorded area hit when the skill does not style its own. */
 const defaultRim = { opacity: 0.65, seconds: 0.3 } as const;
