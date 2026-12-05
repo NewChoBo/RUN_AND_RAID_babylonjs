@@ -13,7 +13,7 @@ const nova = { kind: 'circle', radius: 1.2 } as const;
 
 const jadeEvents: HeroEvents = {
   releaseSounds: { basic: 'spark', q: 'ward', w: 'spark', e: 'spark', r: 'spark' },
-  defenseModifiers(combat) {
+  passiveStats(combat) {
     return carrier(combat).slot === combat.self.slot ? lightningAffinity : undefined;
   },
 };

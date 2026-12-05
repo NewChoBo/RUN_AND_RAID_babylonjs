@@ -1,7 +1,8 @@
+import { applyStatEffects, statEffectTotals, sumStatChanges } from './stat-effects.ts';
 import { rageGain } from '#content/combat/hero-rage.ts';
 import { combatImpactFeedback } from '#content/combat/impact-feedback.ts';
 import { championDamage, damageSchool } from '#content/combat/hero-defenses.ts';
-import { applyDamage } from './damage.ts';
+import { applyDamage, scaledDamage } from './damage.ts';
 import { EliminationLog } from './elimination-log.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../heroes/hero-definition.ts';
@@ -17,11 +18,7 @@ import {
   type HealthChange,
   type Skill,
 } from './combat-state.ts';
-import {
-  applyAuthoredCrowdControl,
-  clearCrowdControl,
-  slowDefenseReduction,
-} from './crowd-control.ts';
+import { applyAuthoredCrowdControl, clearCrowdControl } from './crowd-control.ts';
 import { CombatEffectKind } from './effect-kind.ts';
 import {
   deployableActive,
@@ -189,10 +186,9 @@ export class CombatHitResolution {
     // Hits land simultaneously. A knockout in this batch affects hits from the next tick.
     const runners = this.contexts.map((c) => c.self);
     this.#rules.objective?.beginHits(runners);
+    // Every combatant's numbers for this batch: gear, its own passives, the strongest ally aura
+    // and the buffs and debuffs on it (docs/architecture/DAMAGE.md).
     const modifiers = this.contexts.map((c) => {
-      const passive = this.events(c.self.slot).defenseModifiers?.(c);
-      const { armor, magicResistance, armorPenetrationPercent, magicPenetrationPercent } =
-        c.self.modifiers;
       let auraResistance = 0;
       for (const source of this.contexts) {
         if (source.self.team !== c.self.team || source.self.respawn || source.self.hp <= 0)
@@ -200,16 +196,12 @@ export class CombatHitResolution {
         const bonus = this.events(source.self.slot).magicResistanceAura?.(source, c.self) ?? 0;
         auraResistance = Math.max(auraResistance, bonus);
       }
-      const reduction = slowDefenseReduction(c.self);
-      return {
-        armor: (passive?.armor ?? 0) + (armor ?? 0) - reduction,
-        magicResistance:
-          (passive?.magicResistance ?? 0) + (magicResistance ?? 0) + auraResistance - reduction,
-        armorPenetrationPercent:
-          (passive?.armorPenetrationPercent ?? 0) + (armorPenetrationPercent ?? 0),
-        magicPenetrationPercent:
-          (passive?.magicPenetrationPercent ?? 0) + (magicPenetrationPercent ?? 0),
-      };
+      return sumStatChanges(
+        c.self.modifiers,
+        this.events(c.self.slot).passiveStats?.(c),
+        { magicResistance: auraResistance },
+        statEffectTotals(c.self, tick),
+      );
     });
     const drained = new Map<Runner, number>();
     for (const hit of this.#hits) {
@@ -253,10 +245,13 @@ export class CombatHitResolution {
           continue;
         }
       }
+      // Damage dealt scales the raw hit; a hero's own rules then add to it.
+      const dealt = attacker ? modifiers[attacker.slot]!.damageDealtPercent : 0;
+      const raw = dealt ? { ...hit, amount: scaledDamage(hit.amount, dealt) } : hit;
       const base =
         source && outgoing?.onOutgoingHit
-          ? outgoing.onOutgoingHit(source, hit, victim)
-          : hit.amount;
+          ? outgoing.onOutgoingHit(source, raw, victim)
+          : raw.amount;
       const visual = effect?.visual ?? 'lightning';
       if (typeof hit.target !== 'number') {
         if (attacker && this.#rules.objective) {
@@ -283,7 +278,7 @@ export class CombatHitResolution {
               modifiers[attacker.slot],
             )
           : base;
-      const incoming = this.events(victim.slot).onIncomingDamage?.(resisted) ?? resisted;
+      const incoming = scaledDamage(resisted, modifiers[victim.slot]!.damageTakenPercent);
       const piercesShield = hit.rule?.piercesShield;
       const guarded = !piercesShield && victim.shield ? Math.ceil(incoming / 2) : incoming;
       const { hpLost, absorbed, remaining } = applyDamage(victim, guarded, piercesShield);
@@ -303,6 +298,10 @@ export class CombatHitResolution {
         if (attacker && hit.rule.forcedMotion)
           this.#rules.forceMotion(victim, attacker, hit.rule.forcedMotion);
       }
+      // A defense break or a vulnerability is no crowd control: an unstoppable target takes it.
+      const statEffects = hit.rule?.statEffects;
+      if (statEffects && victim.hp > 0)
+        applyStatEffects(victim, statEffects, tick, attacker?.slot ?? null, this.#tickRate);
       if (attacker) {
         const drain =
           hit.skill === undefined || hit.rule?.inheritsBasicHit
@@ -335,6 +334,7 @@ export class CombatHitResolution {
         victim.deaths++;
         victim.castInterruptions++;
         clearCrowdControl(victim);
+        victim.statEffects.length = 0;
         victim.hasteTicks = 0;
         victim.controlGuardUntil = 0;
         victim.respawn = this.#rules.respawnTicks(victim.deaths, victim);

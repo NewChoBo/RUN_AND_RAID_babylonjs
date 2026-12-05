@@ -26,7 +26,7 @@ const whirlwind = {
 } as const satisfies AreaAttack;
 const hammerEvents: HeroEvents = {
   releaseSounds: { basic: 'hammer', q: 'hammer', w: 'hammer', e: 'blade', r: 'blade' },
-  defenseModifiers(combat) {
+  passiveStats(combat) {
     const opponents = combat.opponentCount(combat.self, passive.radiusMetres);
     return { armor: opponents * passive.armorPerEnemy };
   },

@@ -57,8 +57,9 @@ export function championDamage(
   const school = damageSchool(type);
   const percent = heroDefensePercent(hero, school);
   const bonus = flatDefense(school, defender);
+  const magic = school === 'magic';
   const penetration =
-    (school === 'magic' ? attacker?.magicPenetrationPercent : attacker?.armorPenetrationPercent) ??
-    0;
-  return damageAfterDefense(amount, percent, bonus, penetration);
+    (magic ? attacker?.magicPenetrationPercent : attacker?.armorPenetrationPercent) ?? 0;
+  const flatPenetration = (magic ? attacker?.magicPenetration : attacker?.armorPenetration) ?? 0;
+  return damageAfterDefense(amount, percent, bonus, penetration, flatPenetration);
 }

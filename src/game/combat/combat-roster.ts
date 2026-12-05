@@ -68,6 +68,7 @@ function makeCombatant(
     taunt: null,
     silenced: 0,
     slows: [],
+    statEffects: [],
     get slowed() {
       return activeSlow(this)?.ticks ?? 0;
     },

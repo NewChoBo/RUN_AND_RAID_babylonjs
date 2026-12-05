@@ -10,6 +10,7 @@ import { authoredCombatHz, secondsToTicks } from '../../session/tick-time.ts';
 import type { DamageTarget } from '../../combat/combat-state.ts';
 import type { SkillCast } from '../../combat/skill-rule.ts';
 import { blind, stackingSlow } from '../../combat/crowd-control.ts';
+import { defenseBreak } from '../../combat/stat-effects.ts';
 import { bolt } from '../../combat/skill-effects.ts';
 import { startSkillCooldown } from '../../combat/skill-cooldowns.ts';
 
@@ -34,7 +35,16 @@ const snare = {
   recastSeconds: 3,
   hit: {
     powerScale: 5,
-    control: [stackingSlow({ ticks: 3 * authoredCombatHz, percent: 30, defenseReduction: 10 })],
+    control: [stackingSlow({ ticks: 3 * authoredCombatHz, percent: 30 })],
+    // Each web that catches someone takes 10 armor and 10 resistance for as long as it slows.
+    statEffects: [
+      defenseBreak({
+        key: 'freesia:web',
+        ticks: 3 * authoredCombatHz,
+        armor: 10,
+        magicResistance: 10,
+      }),
+    ],
   },
 } as const;
 
@@ -108,7 +118,7 @@ class Freesia implements HeroEvents {
     this.recastUntil = c.tick() + secondsToTicks(snare.recastSeconds, c.tickRate);
     return 0;
   }
-  defenseModifiers(c: HeroCombat) {
+  passiveStats(c: HeroCombat) {
     if (c.self.hero === 'freesia')
       return { magicResistance: c.stats.power * flowerGrace.magicResistancePerPower };
   }

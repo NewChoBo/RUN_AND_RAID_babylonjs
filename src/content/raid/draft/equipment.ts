@@ -9,6 +9,8 @@ const stats = {
   magicResistance: 'statResist',
   armorPenetrationPercent: 'statPierce',
   magicPenetrationPercent: 'statMagicPierce',
+  armorPenetration: 'statFlatPierce',
+  magicPenetration: 'statFlatMagicPierce',
   basicSpeedPercent: 'statSpeed',
   cooldownReductionPercent: 'statCooldown',
   moveSpeedPercent: 'statMove',

@@ -1,28 +1,77 @@
+import type { CombatStatChanges } from './stat-effects.ts';
+
 export type DamageSchool = 'physical' | 'magic';
-export interface DefenseModifiers {
-  readonly armor?: number;
-  readonly magicResistance?: number;
-  readonly magicPenetrationPercent?: number;
-  readonly armorPenetrationPercent?: number;
-}
+/** The numbers of a combatant that mitigation reads. See docs/architecture/DAMAGE.md. */
+export type DefenseModifiers = Pick<
+  CombatStatChanges,
+  | 'armor'
+  | 'magicResistance'
+  | 'armorPenetrationPercent'
+  | 'magicPenetrationPercent'
+  | 'armorPenetration'
+  | 'magicPenetration'
+>;
 
 const ratingFromPercent = (percent: number) => (100 * percent) / (100 - percent);
 
-export function defensePercentWithBonus(basePercent: number, bonus: number) {
-  if (!bonus) return basePercent;
-  const rating = ratingFromPercent(basePercent) + bonus;
-  return (100 * rating) / (rating + 100);
+/**
+ * The share of a hit that gets through `rating` defense points. Positive defense gives
+ * 100 / (100 + rating): 100 points halve a hit. Negative defense raises the hit by the mirror of
+ * that curve, 2 − 100 / (100 − rating), so no amount of defense break more than doubles it.
+ */
+export function damageMultiplier(rating: number) {
+  return rating >= 0 ? 100 / (100 + rating) : 2 - 100 / (100 - rating);
 }
 
+/** The defense points left once penetration has worked: percent first, then flat points. */
+export function defenseAfterPenetration(
+  rating: number,
+  penetrationPercent: number,
+  flatPenetration = 0,
+) {
+  // Penetration ignores defense; it never turns a broken defense into more damage.
+  if (rating <= 0) return rating;
+  return Math.max(0, rating * (1 - Math.min(100, penetrationPercent) / 100) - flatPenetration);
+}
+
+/** A base reduction in percent, with `bonus` defense points added, as a reduction in percent. */
+export function defensePercentWithBonus(basePercent: number, bonus: number) {
+  if (!bonus) return basePercent;
+  return 100 * (1 - damageMultiplier(ratingFromPercent(basePercent) + bonus));
+}
+
+/**
+ * A hit after the defender's defense. `basePercent` is the defender's grade as a reduction,
+ * `bonus` the defense points its passives, gear and effects add or break, and the penetration the
+ * attacker's. Rounded to whole points.
+ */
 export function damageAfterDefense(
   amount: number,
   basePercent: number,
   bonus: number,
   penetrationPercent: number,
+  flatPenetration = 0,
 ) {
-  if (!bonus && !penetrationPercent) return Math.round((amount * (100 - basePercent)) / 100);
-  const rating = (ratingFromPercent(basePercent) + bonus) * (1 - penetrationPercent / 100);
-  return Math.round((100 * amount) / (100 + rating));
+  if (!bonus && !penetrationPercent && !flatPenetration)
+    return Math.round((amount * (100 - basePercent)) / 100);
+  const rating = defenseAfterPenetration(
+    ratingFromPercent(basePercent) + bonus,
+    penetrationPercent,
+    flatPenetration,
+  );
+  // Written as a division for positive defense so it rounds exactly as it always has.
+  return Math.round(
+    rating >= 0 ? (100 * amount) / (100 + rating) : amount * damageMultiplier(rating),
+  );
+}
+
+/**
+ * A hit scaled by a percentage, such as damage dealt or taken. Unchanged and unrounded at zero,
+ * never below zero.
+ */
+export function scaledDamage(amount: number, percent: number) {
+  if (!percent) return amount;
+  return Math.round(amount * Math.max(0, 1 + percent / 100));
 }
 
 export interface DamageTarget {

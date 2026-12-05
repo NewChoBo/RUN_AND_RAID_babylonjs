@@ -29,6 +29,7 @@ function copyRunner(r: RaidRunner, tick: number): EndingRunner {
     side: 0,
     cooldowns: [...r.cooldowns],
     slows: r.slows.map((slow) => ({ ...slow })),
+    statEffects: r.statEffects.map((effect) => ({ ...effect })),
     get slowed() {
       return activeSlow(this)?.ticks ?? 0;
     },

@@ -1,3 +1,4 @@
+import type { StatEffect } from './stat-effects.ts';
 import type { PawnPosition } from '../pawn/pawn.ts';
 import type { CrowdControlEffect } from './crowd-control.ts';
 import type { CombatEffectKind } from './effect-kind.ts';
@@ -28,6 +29,8 @@ export interface HitRule {
   /** Ongoing pulses or automatic rounds use a quieter contact cue. */
   readonly recurring?: true;
   readonly control?: readonly CrowdControlEffect[];
+  /** Buffs and debuffs the hit leaves on its target, such as a defense break. */
+  readonly statEffects?: readonly StatEffect[];
   readonly forcedMotion?: ForcedMotion;
   readonly piercesShield?: true;
 }

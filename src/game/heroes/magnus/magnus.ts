@@ -51,10 +51,7 @@ class Magnus implements HeroEvents {
   onOutgoingHit(c: HeroCombat, hit: Hit) {
     const opening = this.openingStrike && hit.skill === undefined;
     if (opening) this.openingStrike = false;
-    return (
-      Math.round(hit.amount * (this.view.attackBoostUntil > c.tick() ? 1.3 : 1)) +
-      (opening ? 10 : 0)
-    );
+    return hit.amount + (opening ? 10 : 0);
   }
   onTimersAdvanced(c: HeroCombat) {
     const remaining = this.view.magneticFieldUntil - c.tick();
@@ -64,8 +61,12 @@ class Magnus implements HeroEvents {
         c.strike(id, { powerScale: 1, effectStage: 'periodic' }, 1);
     }
   }
-  onIncomingDamage(amount: number) {
-    return this.view.shieldMode ? Math.round(amount * 0.8) : amount;
+  passiveStats(c: HeroCombat) {
+    // The battle cry raises every hit; the shield stance lets less through.
+    return {
+      damageDealtPercent: this.view.attackBoostUntil > c.tick() ? 30 : 0,
+      damageTakenPercent: this.view.shieldMode ? -20 : 0,
+    };
   }
 }
 export const magnus = defineHero('magnus', {

@@ -35,13 +35,21 @@ import { createCombatEffects } from '../../src/platform/browser/babylon/effects/
 import { HeroPractice } from '../../src/game/survivors/hero-practice.ts';
 import { hofTurretView } from '#game/heroes/hof/hof-turret-view.ts';
 import { createArrowRain } from '../../src/platform/browser/babylon/effects/arrow-rain.ts';
-import { activeSlow, slowDefenseReduction } from '#game/combat/crowd-control.ts';
+import { activeSlow } from '#game/combat/crowd-control.ts';
+import { statEffectTotals } from '#game/combat/stat-effects.ts';
 import { pawnConditions } from '#game/combat/pawn-feedback.ts';
 import { healthMeter } from '#presentation/combat/health-display.ts';
 import { createCombatProtection } from '../../src/platform/browser/babylon/effects/barrier.ts';
 import { sampleCombatDecoy } from '#presentation/combat/decoy.ts';
 import { raidRunnerBody } from '#presentation/raid/raid-runner-presentation.ts';
 import { bodyOpacity } from '@run-and-raid/engine-driver-babylon/body-opacity.ts';
+
+/** Armor and resistance the webs have taken off, which are always the same. */
+function webBreak(match, victim) {
+  const { armor, magicResistance } = statEffectTotals(victim, match.tick);
+  assert.equal(armor, magicResistance);
+  return 0 - armor || 0;
+}
 
 const createRaidEffects = (scene, hasBladeTrail) =>
   createCombatEffects(scene, { ...raidEffectSpace, hasBladeTrail });
@@ -372,7 +380,7 @@ test('Freesia R arms twice per rage bar and stacks independently timed contact d
   const firstHit = match.healthChanges.find((hit) => hit.skill === 3 && hit.target === 1);
   assert.equal(firstHit.tick, firstTick);
   assert.equal(activeSlow(victim).percent, 30);
-  assert.equal(slowDefenseReduction(victim), 10);
+  assert.equal(webBreak(match, victim), 10);
   draw(match, 0);
   assert.equal(activeMeshes('armed trap')[0].position.x, second.x);
   const [rim] = activeMeshes('combat area rim');
@@ -390,16 +398,16 @@ test('Freesia R arms twice per rage bar and stacks independently timed contact d
   assert.equal(firstHit.beforeDefense, secondHit.beforeDefense);
   assert.ok(firstHit.afterDefense < secondHit.afterDefense);
   assert.equal(activeSlow(victim).percent, 60);
-  assert.equal(slowDefenseReduction(victim), 20);
+  assert.equal(webBreak(match, victim), 20);
   draw(match, 0);
   assert.equal(activeMeshes('armed trap').length, 0);
 
   while (match.tick < firstTick + 3 * match.tickRate) step();
   assert.equal(activeSlow(victim).percent, 30);
-  assert.equal(slowDefenseReduction(victim), 10);
+  assert.equal(webBreak(match, victim), 10);
   while (match.tick < secondTick + 3 * match.tickRate) step();
   assert.equal(activeSlow(victim), undefined);
-  assert.equal(slowDefenseReduction(victim), 0);
+  assert.equal(webBreak(match, victim), 0);
 });
 
 test('Freesia R spends one rage bar and closes the unused recast after three seconds', () => {

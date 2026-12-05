@@ -7,6 +7,7 @@ import type { RaidRunner, RaidView } from '#game/raid/raid-view.ts';
 import { element } from '../../../ui/elements.ts';
 import { setSkillIcon } from '../../combat/skill-icon.ts';
 import { healthMeter } from '#presentation/combat/health-display.ts';
+import { statEffectTotals } from '#game/combat/stat-effects.ts';
 import './raid-runner-status.css';
 
 const seconds = (ticks: number) =>
@@ -66,6 +67,49 @@ export function createRaidRunnerStatus(parent: HTMLElement) {
       show('debuff', s.frostbite, t('raid', 'frostbite'), s.frostbite);
       show('debuff', s.burn, t('raid', 'burning'));
       show('debuff', s.poison, t('raid', 'poisoned'));
+      // Buffs and debuffs on the runner's numbers, with the time of the one that lasts longest.
+      const stats = statEffectTotals(runner, tick);
+      const lasting = (picked: (value: number) => boolean, key: keyof typeof stats) => {
+        let until = tick;
+        for (const effect of runner.statEffects)
+          if (effect.until > tick && picked(effect.stats[key] ?? 0))
+            until = Math.max(until, effect.until);
+        return until - tick;
+      };
+      const broken = (value: number) => value < 0;
+      if (stats.armor < 0 && stats.armor === stats.magicResistance)
+        show(
+          'debuff',
+          true,
+          t('raid', 'defenseBroken', { points: -stats.armor }),
+          lasting(broken, 'armor'),
+        );
+      else {
+        show(
+          'debuff',
+          stats.armor < 0,
+          t('raid', 'armorBroken', { points: -stats.armor }),
+          lasting(broken, 'armor'),
+        );
+        show(
+          'debuff',
+          stats.magicResistance < 0,
+          t('raid', 'resistanceBroken', { points: -stats.magicResistance }),
+          lasting(broken, 'magicResistance'),
+        );
+      }
+      show(
+        'debuff',
+        stats.damageTakenPercent > 0,
+        t('raid', 'vulnerable', { percent: stats.damageTakenPercent }),
+        lasting((value) => value > 0, 'damageTakenPercent'),
+      );
+      show(
+        'buff',
+        stats.damageDealtPercent > 0,
+        t('raid', 'damageUp', { percent: stats.damageDealtPercent }),
+        lasting((value) => value > 0, 'damageDealtPercent'),
+      );
       show(
         'buff',
         v.invulnerable,

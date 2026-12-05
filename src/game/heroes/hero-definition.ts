@@ -8,7 +8,7 @@ import type {
   DamageTarget,
 } from '../combat/combat-state.ts';
 import { combatAttackEffect, type CombatAttackEffect } from '#content/combat/attack-effects.ts';
-import type { DefenseModifiers } from '../combat/damage.ts';
+import type { CombatStatChanges } from '../combat/stat-effects.ts';
 import type { CombatSoundCue, CombatSoundId } from '#content/combat/sound-assets.ts';
 import type {
   AreaAttack,
@@ -212,10 +212,13 @@ export interface HeroEvents {
     hit: Hit,
     damageType: CombatAttackEffect['damage'] | undefined,
   ): boolean | { rageMultiplier: number };
-  defenseModifiers?(combat: HeroCombat): DefenseModifiers | undefined;
+  /**
+   * What the hero's own rules add to its numbers right now: a passive's defense, a stance's
+   * damage taken, a buff's damage dealt. Read once a tick before hits resolve.
+   */
+  passiveStats?(combat: HeroCombat): CombatStatChanges | undefined;
   /** Bonus shared with the source and living teammates. Only the strongest aura applies. */
   magicResistanceAura?(source: CombatRead, recipient: CombatantView): number;
-  onIncomingDamage?(amount: number): number;
   onOutgoingHit?(combat: HeroCombat, hit: Hit, victim?: Combatant): number;
   onDamageDealt?(combat: HeroCombat, hit: Hit, victim: Combatant, damage: number): void;
   resistsControl?(runner: CombatantView): boolean;

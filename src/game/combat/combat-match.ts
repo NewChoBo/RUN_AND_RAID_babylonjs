@@ -14,6 +14,7 @@ import {
   skillRecoveryTicks,
 } from '#content/combat/attack-timing.ts';
 import { actionLocked, advanceSilenceAndSlows, advanceStunAndStagger } from './crowd-control.ts';
+import { pruneStatEffects } from './stat-effects.ts';
 import { advanceAir, startJump } from './air-movement.ts';
 import { PAWN_JUMP_BEHAVIOR } from '../pawn/movement/air-movement.ts';
 import {
@@ -1003,6 +1004,7 @@ export class CombatMatch {
       r.z = next.z;
       if (r.leap) r.leap = { ...r.leap, elapsed: r.leap.elapsed + 1 };
       advanceSilenceAndSlows(r);
+      pruneStatEffects(r, this.tick);
       if (r.hasteTicks) r.hasteTicks--;
       advanceAir(r);
       if (r.shield) r.shield--;
