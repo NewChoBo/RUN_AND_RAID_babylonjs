@@ -341,3 +341,67 @@ test('a skill that cuts draws its arc in front of the cutter; a basic attack dra
     assert.ok(from.z > rildin.z - 0.5);
   }
 });
+
+test('a thrown blade of light carries its crescent and speed lines; its cutter stands bare', async () => {
+  const match = new RaidMatch(['kaiken', 'abyss', 'longshot', 'jade']);
+  for (let i = 0; i < 30; i++) match.step();
+  const [kaiken] = match.runners;
+  const scene = () => ({
+    view: match,
+    subtick: 0,
+    positions: match.runners,
+    height: () => 0,
+    camera: {},
+    reducedMotion: false,
+    roadTick: match.tick,
+    groundPointAfter: raidEffectSpace.groundPointAfter,
+  });
+  assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
+  let flying;
+  for (let i = 0; i < 30 && !flying; i++) {
+    match.step();
+    [flying] = match.projectiles;
+  }
+  assert.ok(flying, 'the blade is in flight');
+  // Let it leave the cutter: the ends of its crescent curve back by more than a metre.
+  for (let i = 0; i < 3; i++) match.step();
+  const [blade] = match.projectiles;
+  const draws = combatStrayDraws(scene());
+  const wide = draws.filter(({ width }) => width > 0.15);
+  // The lines run straight back along the flight; the tips of the crescent are thin too, but
+  // they run across it.
+  const thin = draws.filter(
+    ({ width, from, to }) => width <= 0.03 && Math.abs(to.x - from.x) < 0.01,
+  );
+  // The crescent is on the blade, ahead of Kaiken, and nothing wide stands on Kaiken himself.
+  assert.ok(wide.length >= 6, `wide beams ${wide.length}`);
+  for (const { from } of wide) {
+    assert.ok(Math.hypot(from.x - blade.x, from.z - blade.z) < 3.2);
+    assert.ok(from.z > kaiken.z, 'ahead of the cutter');
+  }
+  // Speed lines trail behind the blade and are thin.
+  assert.ok(thin.length >= 6, `thin beams ${thin.length}`);
+  for (const { from, to } of thin) assert.ok(to.z < from.z && from.z < blade.z);
+});
+
+test('speed lines stay thin', async () => {
+  const { defaultDashWake, defaultFlightLines } = await import('#content/combat/dash-wake.ts');
+  const { heroFx } = await import('#content/combat/hero-fx/catalog.ts');
+  const { KIT_IDS } = await import('../../src/game/heroes/hero-id.ts');
+  const lines = [defaultDashWake.lines, defaultFlightLines];
+  const streaks = [defaultDashWake.streak];
+  for (const hero of KIT_IDS)
+    for (const skill of Object.values(heroFx(hero)?.skills ?? {})) {
+      if (skill.dashWake) {
+        lines.push(skill.dashWake.lines);
+        streaks.push(skill.dashWake.streak);
+      }
+      if (skill.flightLines) lines.push(skill.flightLines);
+    }
+  // A line is a few centimetres across and many times longer than it is wide.
+  for (const { width, length } of lines) {
+    assert.ok(width <= 0.03, `line width ${width}`);
+    assert.ok(length[0] >= 20 * width);
+  }
+  for (const { width } of streaks) assert.ok(width <= 0.1, `streak width ${width}`);
+});

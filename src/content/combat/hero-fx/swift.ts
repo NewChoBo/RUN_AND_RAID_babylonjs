@@ -14,22 +14,7 @@ export const swiftFx = {
   ownTrackingDagger: true,
 
   skills: {
-    q: {
-      projectile: 'cross',
-      weaponImpact: 'slash',
-      // Original Q: a fan of light taller than Swift, leaning across the cut.
-      slashArc: {
-        color: '#f2fdff',
-        ticks: 8,
-        reachInRadii: 0.95,
-        sweep: 2.5,
-        thickness: 0.6,
-        tilt: 0.85,
-        layers: 3,
-        height: 1.1,
-        opacity: 0.92,
-      },
-    },
+    q: { projectile: 'cross', weaponImpact: 'slash' },
     e: { weaponImpact: 'slash' },
 
     r: {

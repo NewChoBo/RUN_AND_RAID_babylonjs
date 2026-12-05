@@ -18,6 +18,34 @@ export const kaliFx = {
     r: { weaponImpact: 'slash' },
     q: {
       weaponImpact: 'slash',
+      // Original Q: broad gold-white crescents whirl round Kali, several at once and well
+      // beyond the blades, and thin lines burst from whoever is cut.
+      slashArc: {
+        color: '#fff2c4',
+        echoColor: '#ffc86a',
+        ticks: 10,
+        reachInRadii: 1.15,
+        sweep: 5.6,
+        thickness: 0.75,
+        tilt: 0.22,
+        layers: 5,
+        height: 1,
+        opacity: 1,
+      },
+      strays: {
+        count: 12,
+        lifeTicks: 8,
+        lengthInRadii: [0.3, 0.9],
+        startInRadii: 0.7,
+        driftInRadii: 0.5,
+        lean: 0.3,
+        twist: 0.5,
+        breakChance: 0.3,
+        rise: 0.5,
+        width: 0.045,
+        height: 0.6,
+        opacity: 0.95,
+      },
       swordStroke: {
         name: 'Shadow Strike',
         ink: [

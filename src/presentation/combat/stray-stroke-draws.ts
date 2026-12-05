@@ -2,7 +2,12 @@ import type { Draw } from '@run-and-raid/engine-core/contract/frame.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { StrayStrokeStyle } from '#content/combat/hero-fx/types.ts';
-import { dashWakeSpeed, defaultDashWake } from '#content/combat/dash-wake.ts';
+import {
+  dashWakeSpeed,
+  defaultDashWake,
+  defaultFlightLines,
+  flightLineSpeed,
+} from '#content/combat/dash-wake.ts';
 import { defaultSlashArc, slashArcReach } from '#content/combat/slash-arc.ts';
 import { burstStrays, whirlStrays } from '#content/combat/stray-strokes.ts';
 import type { CombatAction, CombatPoint, Skill } from '#game/combat/combat-state.ts';
@@ -19,8 +24,20 @@ import type { CombatEffectScene } from './combat-effect-draws.ts';
 import { fixedGroundPoint } from './effect-space.ts';
 import { sampleCastAura } from './cast-aura.ts';
 import { sampleDashWake } from './dash-wake.ts';
+import { projectileAdvance } from './projectile-view.ts';
 import { sampleSlashArc } from './slash-arc.ts';
+import { sampleSpeedLines, type SpeedStreak } from './speed-lines.ts';
 import { sampleStrayStrokes } from './stray-strokes.ts';
+
+/**
+ * How the crescent of a thrown blade of light leans, by the kind of blade: lying level, standing
+ * upright, or two that cross.
+ */
+const bladeTilts: Partial<Record<string, readonly number[]>> = {
+  horizontal: [0.12],
+  upright: [1.42],
+  cross: [0.8, -0.8],
+};
 
 /** An ultimate throws half as many strokes again: a bigger hit reads as a busier one. */
 const countFor = (style: StrayStrokeStyle, skill: Skill) =>
@@ -144,43 +161,16 @@ export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
     );
   }
 
-  // A cut leaves its crescent in the air in front of the cutter.
-  for (const action of view.actions) {
-    const runner = view.runners[action.slot];
-    if (!runner || runner.respawn || action.skill === 'basic') continue;
-    const fx = skillFx(action.skillId);
-    const own = fx?.slashArc;
-    const style =
-      own === false
-        ? undefined
-        : (own ?? (fx?.weaponImpact === 'slash' ? defaultSlashArc : undefined));
-    const effect = style && visibleActionEffect(view, action, now);
-    if (!effect) continue;
-    const footprint = action.footprint;
-    const reach = footprint?.radius ?? slashArcReach;
-    // A hit with an angle is cut across that angle; a hit all round is cut nearly all round.
-    const sweep =
-      footprint?.halfAngle !== undefined
-        ? 2 * footprint.halfAngle + 0.4
-        : footprint && action.aimKind === 'pulse'
-          ? 5.4
-          : style.sweep;
-    const facing =
-      action.facing ?? Math.atan2(action.to.x - action.from.x, action.to.z - action.from.z);
-    const at = positions[action.slot] ?? runner;
-    const lift = scene.height(action.slot);
-    const age = (effect.age * authoredCombatHz) / runner.tickRate;
-    const turn = (action.comboStep ?? action.id) % 2 ? -1 : 1;
-    // The echoes carry the hero's own colour; the main crescent is near white.
-    const echoColor = heroFx(runner.hero)?.tint ?? attackColor(runner.hero, action.visual);
-    for (const { points, opacity, layer } of sampleSlashArc(
-      style,
-      action.id,
-      age,
-      reach,
-      sweep,
-      turn,
-    )) {
+  /** Draws the crescents of a cut for a cutter standing at `at` and facing `facing`. */
+  function crescents(
+    at: CombatPoint,
+    lift: number,
+    facing: number,
+    layers: ReturnType<typeof sampleSlashArc>,
+    color: string,
+    echoColor: string,
+  ) {
+    for (const { points, opacity, layer } of layers) {
       const place = ({ ahead, right, up }: (typeof points)[number]) => ({
         x: at.x + Math.sin(facing) * ahead + Math.cos(facing) * right,
         y: lift + up,
@@ -198,13 +188,124 @@ export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
           width,
           // The leading end of the cut is its brightest.
           ink: {
-            color: layer ? echoColor : style.color,
+            color: layer ? echoColor : color,
             opacity: opacity * (0.55 + 0.45 * to.along),
             blend: 'add',
           },
         });
       }
     }
+  }
+  /** Draws streaks that trail behind `at` against the unit direction of travel. */
+  function trailing(
+    at: CombatPoint,
+    lift: number,
+    aheadX: number,
+    aheadZ: number,
+    streaks: readonly SpeedStreak[],
+    color: string,
+  ) {
+    for (const streak of streaks) {
+      const point = (back: number) => ({
+        x: at.x - aheadX * back - aheadZ * streak.side,
+        y: lift + streak.height,
+        z: at.z - aheadZ * back + aheadX * streak.side,
+      });
+      // Brightest by the mover, thinning to nothing at the tail.
+      const pieces = 3;
+      for (let piece = 0; piece < pieces; piece++) {
+        const from = streak.near + ((streak.far - streak.near) * piece) / pieces;
+        const to = streak.near + ((streak.far - streak.near) * (piece + 1)) / pieces;
+        const weight = 1 - piece / pieces;
+        draws.push({
+          kind: 'beam',
+          from: point(from),
+          to: point(to),
+          width: streak.width * (0.4 + 0.6 * weight),
+          ink: { color, opacity: streak.opacity * weight, blend: 'add' },
+        });
+      }
+    }
+  }
+  const arcStyle = (skillId: CombatAction['skillId']) => {
+    const fx = skillFx(skillId);
+    if (fx?.slashArc === false) return;
+    return fx?.slashArc ?? (fx?.weaponImpact === 'slash' ? defaultSlashArc : undefined);
+  };
+
+  // A cut leaves its crescent in the air in front of the cutter. A skill that throws a blade of
+  // light is not cut here: its crescent is the blade, drawn where the blade flies.
+  for (const action of view.actions) {
+    const runner = view.runners[action.slot];
+    if (!runner || runner.respawn || action.skill === 'basic' || action.phase === 'dash') continue;
+    if (bladeTilts[skillFx(action.skillId)?.projectile ?? '']) continue;
+    const style = arcStyle(action.skillId);
+    const effect = style && visibleActionEffect(view, action, now);
+    if (!effect) continue;
+    const footprint = action.footprint;
+    // A hit with an angle is cut across that angle; a hit all round is cut nearly all round.
+    const sweep =
+      footprint?.halfAngle !== undefined
+        ? 2 * footprint.halfAngle + 0.4
+        : footprint && action.aimKind === 'pulse'
+          ? 5.4
+          : style.sweep;
+    crescents(
+      positions[action.slot] ?? runner,
+      scene.height(action.slot),
+      action.facing ?? Math.atan2(action.to.x - action.from.x, action.to.z - action.from.z),
+      sampleSlashArc(
+        style,
+        action.id,
+        (effect.age * authoredCombatHz) / runner.tickRate,
+        footprint?.radius ?? slashArcReach,
+        sweep,
+        (action.comboStep ?? action.id) % 2 ? -1 : 1,
+      ),
+      style.color,
+      style.echoColor ?? heroFx(runner.hero)?.tint ?? attackColor(runner.hero, action.visual),
+    );
+  }
+
+  // What a skill sends flying trails speed lines, and a thrown blade of light is a crescent.
+  for (const shot of view.projectiles) {
+    const owner = view.runners.find(({ hero }) => hero === shot.hero);
+    const tickRate = owner?.tickRate ?? authoredCombatHz;
+    const skillId = `${shot.hero}:${skillKeys[shot.skill]}` as const;
+    const fx = skillFx(skillId);
+    const travel = projectileAdvance(shot, subtick);
+    const at = { x: shot.x + shot.dx * travel, z: shot.z + shot.dz * travel };
+    const trace = shot.trace && view.actions.find((action) => action.flightTrace === shot.trace);
+    const altitude = trace?.fromY ?? 0.95;
+    const speed = shot.metersPerTick * tickRate;
+    const seed = Math.round(shot.x * 13 + shot.z * 7) + shot.skill * 5;
+    const tilts = bladeTilts[fx?.projectile ?? ''];
+    const style = tilts && arcStyle(skillId);
+    if (style) {
+      // The blade bulges the way it flies: its cutter stands one reach behind it.
+      const reach = slashArcReach * style.reachInRadii;
+      const facing = Math.atan2(shot.dx, shot.dz);
+      for (const tilt of tilts)
+        crescents(
+          { x: at.x - shot.dx * reach, z: at.z - shot.dz * reach },
+          altitude - style.height,
+          facing,
+          // The whole crescent, as it stands when a cut has just been drawn in.
+          sampleSlashArc({ ...style, tilt }, seed, 0.36 * style.ticks, slashArcReach, style.sweep),
+          style.color,
+          style.echoColor ?? heroFx(shot.hero)?.tint ?? style.color,
+        );
+    }
+    const lines = fx?.flightLines === false ? undefined : (fx?.flightLines ?? defaultFlightLines);
+    if (lines && speed >= flightLineSpeed)
+      trailing(
+        at,
+        altitude,
+        shot.dx,
+        shot.dz,
+        sampleSpeedLines(lines, seed, now, speed, 0.12),
+        heroFx(shot.hero)?.tint ?? '#eef7ff',
+      );
   }
 
   // A dash leaves a wake behind the mover for as long as it is fast.
@@ -218,35 +319,20 @@ export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
     const distance = Math.hypot(dx, dz);
     const speed = (distance * runner.tickRate) / Math.max(1, dash.ticks);
     if (!style || speed < dashWakeSpeed) continue;
-    const at = positions[runner.slot] ?? runner;
-    const lift = scene.height(runner.slot);
-    const elapsed = ((dash.elapsed + subtick) * authoredCombatHz) / runner.tickRate;
-    const ticks = (dash.ticks * authoredCombatHz) / runner.tickRate;
-    // Behind the mover is against the way it travels; to its side is across that.
-    const backX = -dx / distance;
-    const backZ = -dz / distance;
-    const seed = runner.slot * 53 + dash.skill * 7 + 3;
-    for (const streak of sampleDashWake(style, seed, elapsed, ticks, speed)) {
-      const point = (back: number) => ({
-        x: at.x + backX * back + backZ * streak.side,
-        y: lift + streak.height,
-        z: at.z + backZ * back - backX * streak.side,
-      });
-      // Brightest and widest by the body, thinning to nothing at the tail.
-      const pieces = 3;
-      for (let piece = 0; piece < pieces; piece++) {
-        const from = streak.near + ((streak.far - streak.near) * piece) / pieces;
-        const to = streak.near + ((streak.far - streak.near) * (piece + 1)) / pieces;
-        const weight = 1 - piece / pieces;
-        draws.push({
-          kind: 'beam',
-          from: point(from),
-          to: point(to),
-          width: streak.width * (0.4 + 0.6 * weight),
-          ink: { color: style.color, opacity: streak.opacity * weight, blend: 'add' },
-        });
-      }
-    }
+    trailing(
+      positions[runner.slot] ?? runner,
+      scene.height(runner.slot),
+      dx / distance,
+      dz / distance,
+      sampleDashWake(
+        style,
+        runner.slot * 53 + dash.skill * 7 + 3,
+        ((dash.elapsed + subtick) * authoredCombatHz) / runner.tickRate,
+        (dash.ticks * authoredCombatHz) / runner.tickRate,
+        speed,
+      ),
+      style.color,
+    );
   }
 
   // Cast auras wind around their caster from the cast, whatever the skill does afterwards.

@@ -130,8 +130,30 @@ export interface CastAuraStyle {
 }
 
 /**
- * A dash wake: the streak a fast mover leaves behind and the thin speed lines that flick past the
- * body. It is what makes a dash read as fast. Every dash has one unless its skill turns it off.
+ * Speed lines: thin lines that flick backward past something fast and are replaced. They are what
+ * makes speed readable, so they stay thin and long; a thick one reads as a solid thing. A dash
+ * has them beside the body and a flying effect has them behind it.
+ */
+export interface SpeedLineStyle {
+  readonly count: number;
+  /** How long one line lasts before another takes its place. */
+  readonly lifeTicks: number;
+  /** Shortest and longest line, in metres. They come in three lengths and never line up. */
+  readonly length: readonly [number, number];
+  /** How far to either side of the path they lie, in metres. */
+  readonly spread: number;
+  /**
+   * The lowest and highest line, in metres: above the ground for a dash, above and below its own
+   * height for a flying effect.
+   */
+  readonly height: readonly [number, number];
+  readonly width: number;
+  readonly opacity: number;
+}
+
+/**
+ * A dash wake: the long streak a fast mover leaves behind and the speed lines beside the body.
+ * Every dash has one unless its skill turns it off.
  */
 export interface DashWakeStyle {
   readonly color: string;
@@ -144,20 +166,7 @@ export interface DashWakeStyle {
     readonly height: number;
     readonly opacity: number;
   };
-  /** The thin lines beside and above the body. They come in three lengths and never line up. */
-  readonly lines: {
-    readonly count: number;
-    /** How long one line lasts before another takes its place. */
-    readonly lifeTicks: number;
-    /** Shortest and longest line, in metres. */
-    readonly length: readonly [number, number];
-    /** How far to either side of the path they lie, in metres. */
-    readonly spread: number;
-    /** The lowest and highest line above the ground, in metres. */
-    readonly height: readonly [number, number];
-    readonly width: number;
-    readonly opacity: number;
-  };
+  readonly lines: SpeedLineStyle;
 }
 
 /**
@@ -167,8 +176,10 @@ export interface DashWakeStyle {
  * style turns it off.
  */
 export interface SlashArcStyle {
-  /** The colour of the main crescent. The echoes take the hero's own attack colour. */
+  /** The colour of the main crescent. */
   readonly color: string;
+  /** The colour of the echoes. Defaults to the hero's own colour. */
+  readonly echoColor?: string;
   /** How long the arc lasts from the cut, in ticks at 30 Hz. */
   readonly ticks: number;
   /** How far from the cutter the crescent stands, as a share of the reach of the hit. */
@@ -425,8 +436,13 @@ export interface SkillFxProfile {
    * freezes, a mark that stays behind.
    */
   readonly anchor?: 'ground';
-  /** Replaces the default arc of a skill that cuts. `false` draws none. */
+  /**
+   * Replaces the default arc of a skill that cuts. `false` draws none. A skill that throws a
+   * blade of light carries the arc on the blade as it flies, not on the cutter.
+   */
   readonly slashArc?: SlashArcStyle | false;
+  /** Replaces the default speed lines behind what this skill sends flying. `false` draws none. */
+  readonly flightLines?: SpeedLineStyle | false;
   /** Replaces the default wake of the skill's dash. `false` draws none. */
   readonly dashWake?: DashWakeStyle | false;
   /** Ribbons that wind around the caster while this skill is cast. */

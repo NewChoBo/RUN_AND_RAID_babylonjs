@@ -16,23 +16,7 @@ export const kaikenFx = {
   skills: {
     r: { suppressDefaultSpin: true, weaponImpact: 'slash' },
     q: { projectile: 'horizontal', weaponImpact: 'slash' },
-    w: {
-      projectile: 'upright',
-      weaponImpact: 'slash',
-      // Original W: a tall white blade of light stands upright in front of Kaiken, several
-      // times his height.
-      slashArc: {
-        color: '#f6fbff',
-        ticks: 9,
-        reachInRadii: 1,
-        sweep: 2.3,
-        thickness: 0.7,
-        tilt: 1.4,
-        layers: 3,
-        height: 1.3,
-        opacity: 0.95,
-      },
-    },
+    w: { projectile: 'upright', weaponImpact: 'slash' },
 
     e: {
       weaponImpact: 'slash',
@@ -55,16 +39,30 @@ export const kaikenFx = {
       // whole dash, with finer lines beside it.
       dashWake: {
         color: '#f6fbff',
-        streak: { seconds: 0.2, maxLength: 4.5, width: 0.2, height: 0.95, opacity: 0.62 },
+        streak: { seconds: 0.2, maxLength: 5, width: 0.08, height: 0.95, opacity: 0.6 },
         lines: {
-          count: 7,
+          count: 9,
           lifeTicks: 4,
-          length: [0.8, 2.4],
-          spread: 0.6,
+          length: [1, 3.2],
+          spread: 0.65,
           height: [0.25, 1.7],
-          width: 0.045,
+          width: 0.026,
           opacity: 0.85,
         },
+      },
+      // Original E, the finishing turn: a broad white crescent swings almost the whole way
+      // round Kaiken and stands for a quarter of a second, with more behind it.
+      slashArc: {
+        color: '#ffffff',
+        echoColor: '#cfe6ff',
+        ticks: 10,
+        reachInRadii: 1,
+        sweep: 5.6,
+        thickness: 0.8,
+        tilt: 0.14,
+        layers: 5,
+        height: 1,
+        opacity: 1,
       },
       dashRibbon: {
         curve: 0.08,
