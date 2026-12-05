@@ -329,13 +329,16 @@ test('Wanderer boot tips stay bound to the foot and a slash can overlay continui
   const weapon = node('Prop1');
   const shin = node('L Calf');
   motion.seek('pulse', 0.25, 0, false);
-  const swing = weapon.rotationQuaternion.clone();
+  const hand = node('R Hand');
+  const grip = () =>
+    weapon.computeWorldMatrix(true).multiply(hand.computeWorldMatrix(true).clone().invert());
+  const swing = grip();
   const frame = { pose: { clip: 'pulse', seconds: motion.duration('pulse') * 0.25 }, stride: true };
   const gait = { clip: 'run', cycleSeconds: 0.8 };
   motion.play(selectMotionPlayback(frame, { ...gait, seconds: 0.18 }), 1 / 30);
   const stride = shin.rotationQuaternion.clone();
   motion.play(selectMotionPlayback(frame, { ...gait, seconds: 0.28 }), 1 / 30);
-  assert.ok(Math.abs(weapon.rotationQuaternion.dot(swing)) > 1 - 1e-6);
+  assert.ok(grip().equalsWithEpsilon(swing, 1e-4));
   assert.ok(!shin.rotationQuaternion.equals(stride));
   const groundedAttackLeg = shin.rotationQuaternion.clone();
   motion.play(selectFreeMovementPlayback(frame), 1 / 30);

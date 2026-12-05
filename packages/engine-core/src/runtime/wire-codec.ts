@@ -233,6 +233,11 @@ const modelOut = (model: ModelSpec): Wire<'Model'> => ({
     ancestorsOf: ancestors?.of ?? '',
     ancestorsWhile: ancestors?.while ?? '',
   })),
+  carried: (model.carried ?? []).map(({ pattern, by, anchor }) => ({
+    pattern,
+    by,
+    anchor: anchor ?? '',
+  })),
   instances: model.instances ?? 1,
   finishKey: model.finish?.key ?? '',
   finishParameters: JSON.stringify(model.finish?.params ?? null),
@@ -257,6 +262,13 @@ const modelIn = (model: Wire<'Model'>): ModelSpec => ({
         },
       ]),
     ),
+  }),
+  ...(model.carried?.length && {
+    carried: model.carried.map(({ pattern, by, anchor }) => ({
+      pattern,
+      by,
+      ...(anchor && { anchor }),
+    })),
   }),
   ...(model.instances > 1 && { instances: model.instances }),
   ...(model.finishKey && {

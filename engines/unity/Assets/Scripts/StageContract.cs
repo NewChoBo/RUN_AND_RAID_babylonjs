@@ -258,6 +258,12 @@ namespace RunAndRaid.UnityHost
         }
 
         [Serializable]
+        public struct CarriedBone
+        {
+            public string pattern, by, anchor;
+        }
+
+        [Serializable]
         public struct BoneMask
         {
             public string name, pattern, ancestorsOf, ancestorsWhile;
@@ -272,6 +278,7 @@ namespace RunAndRaid.UnityHost
             public string[] takes;
             public Alias[] aliases;
             public BoneMask[] masks;
+            public CarriedBone[] carried;
             public int instances;
             public string finishKey, finishParameters;
         }

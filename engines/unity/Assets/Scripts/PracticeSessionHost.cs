@@ -83,6 +83,7 @@ namespace RunAndRaid.UnityHost
             public Prop[] props;
             public string grassColor, pathColor, stoneColor, scrubColor;
             public Lens lens;
+            public StageContract.CarriedBone[] heroCarriedBones;
             public Polyline[] aimPolylines;
             public Lighting lighting;
             /// <summary>Optional comma-separated look features to disable, for cause comparison.</summary>

@@ -62,6 +62,7 @@ namespace RunAndRaid.UnityHost
         public void Configure(PracticeContract.Configuration rules)
         {
             Rules = rules;
+            Hero.SetCarriedBones(rules.heroCarriedBones);
             Hero.Root.transform.localScale = Vector3.one * rules.heroScale;
             Slime.Root.transform.localScale = Vector3.one * rules.slimeScale;
             View.fieldOfView = rules.lens.fov * Mathf.Rad2Deg;

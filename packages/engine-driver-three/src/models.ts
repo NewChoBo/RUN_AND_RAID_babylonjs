@@ -4,12 +4,15 @@ import {
   Box3,
   Color,
   Group,
+  Matrix4,
   Mesh,
+  Object3D,
   PropertyBinding,
   Texture,
   type AnimationAction,
   type Material,
-  type Object3D,
+  type Interpolant,
+  type KeyframeTrack,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
@@ -47,7 +50,7 @@ function meshMaterials(root: Object3D) {
 }
 
 export async function loadModel(
-  spec: Pick<ModelSpec, 'url' | 'scale' | 'takes' | 'aliases' | 'masks'>,
+  spec: Pick<ModelSpec, 'url' | 'scale' | 'takes' | 'aliases' | 'masks' | 'carried'>,
   signal: AbortSignal,
 ): Promise<ThreeModel> {
   const url = new URL(spec.url, document.baseURI);
@@ -125,6 +128,63 @@ export async function loadModel(
     return clip;
   }
 
+  function boneTracks(node: Object3D) {
+    return new Map(
+      [...new Set(clips.values())].map((clip) => {
+        const tracks: { property: 'position' | 'quaternion' | 'scale'; sample: Interpolant }[] = [];
+        for (const track of clip.tracks) {
+          const { nodeName, propertyName } = PropertyBinding.parseTrackName(track.name);
+          if (nodeName !== node.name) continue;
+          if (
+            propertyName !== 'position' &&
+            propertyName !== 'quaternion' &&
+            propertyName !== 'scale'
+          )
+            continue;
+          // GLTFLoader selects the interpolant, including its cubic spline implementation.
+          const typed = track as KeyframeTrack & { createInterpolant(): Interpolant };
+          tracks.push({ property: propertyName, sample: typed.createInterpolant() });
+        }
+        return [clip, tracks] as const;
+      }),
+    );
+  }
+  function bone(node: Object3D) {
+    return {
+      name: node.name,
+      bind: node.clone(false),
+      tracks: boneTracks(node),
+      region: regionOfNode.get(node.name) ?? '',
+    };
+  }
+  const carried: { target: ReturnType<typeof bone>; chain: ReturnType<typeof bone>[] }[] = [];
+  for (const rule of spec.carried ?? []) {
+    const pattern = new RegExp(rule.pattern);
+    const by = new RegExp(rule.by);
+    const anchor = rule.anchor && new RegExp(rule.anchor);
+    model.scene.traverse((node) => {
+      if (!pattern.test(boneName(node.name))) return;
+      const sibling = node.parent?.children.find(
+        (other) => other !== node && by.test(boneName(other.name)),
+      );
+      if (!sibling) return;
+      let end: Object3D | undefined = sibling;
+      if (anchor) {
+        end = undefined;
+        sibling.traverse((child) => {
+          if (child !== sibling && !end && anchor.test(boneName(child.name))) end = child;
+        });
+      }
+      if (!end) return;
+      const chain = [];
+      for (let link: Object3D | null = end; link; link = link.parent) {
+        chain.unshift(bone(link));
+        if (link === sibling) break;
+      }
+      carried.push({ target: bone(node), chain });
+    });
+  }
+
   const releases: (() => void)[] = [];
   function dispose() {
     for (const release of releases) release();
@@ -152,6 +212,16 @@ export async function loadModel(
   signal.addEventListener('abort', dispose, { once: true });
 
   function animate(scene: Object3D, root: Group): ThreeModelInstance {
+    const pairs = carried.map((pair) => ({
+      target: pair.target,
+      node: scene.getObjectByName(pair.target.name)!,
+      chain: pair.chain.map((link) => ({ ...link, node: scene.getObjectByName(link.name)! })),
+      saved: new Object3D(),
+      corrected: false,
+    }));
+    const reference = new Object3D();
+    const matrix = new Matrix4();
+    const final = new Matrix4();
     const mixer = new AnimationMixer(scene);
     const playing = new Map<AnimationClip, AnimationAction>();
     const wanted = new Map<AnimationClip, { weight: number; seconds: number; loop: boolean }>();
@@ -174,6 +244,14 @@ export async function loadModel(
     return {
       root,
       pose(layers) {
+        // PropertyMixer can skip unchanged tracks. Give it back its own previous pose.
+        for (const pair of pairs) {
+          if (!pair.corrected) continue;
+          pair.node.position.copy(pair.saved.position);
+          pair.node.quaternion.copy(pair.saved.quaternion);
+          pair.node.scale.copy(pair.saved.scale);
+          pair.corrected = false;
+        }
         wanted.clear();
         for (const region of regions) {
           // What the layers above leave of each layer underneath.
@@ -210,6 +288,47 @@ export async function loadModel(
             : Math.max(0, Math.min(seconds, clip.duration));
         }
         mixer.update(0);
+        for (const pair of pairs) {
+          const { node, target, chain } = pair;
+          function lastLayer(bone: typeof target) {
+            for (let index = layers.length - 1; index >= 0; index--) {
+              const layer = layers[index]!;
+              if (layer.weight <= 0 || (layer.mask !== undefined && layer.mask !== bone.region))
+                continue;
+              const clip = clips.get(layer.clip);
+              if (
+                clip &&
+                bone.tracks.get(clip)?.length &&
+                wanted.has(part(layer.clip, bone.region)!)
+              )
+                return layer;
+            }
+          }
+          const owner = lastLayer(target);
+          if (!owner || chain.every((link) => lastLayer(link) === owner)) continue;
+          const clip = clips.get(owner.clip)!;
+          const action = playing.get(part(owner.clip, target.region)!)!;
+          matrix.identity();
+          final.identity();
+          for (const link of chain) {
+            reference.position.copy(link.bind.position);
+            reference.quaternion.copy(link.bind.quaternion);
+            reference.scale.copy(link.bind.scale);
+            for (const { property, sample } of link.tracks.get(clip)!)
+              reference[property].fromArray(sample.evaluate(action.time));
+            reference.updateMatrix();
+            link.node.updateMatrix();
+            matrix.multiply(reference.matrix);
+            final.multiply(link.node.matrix);
+          }
+          node.updateMatrix();
+          pair.saved.position.copy(node.position);
+          pair.saved.quaternion.copy(node.quaternion);
+          pair.saved.scale.copy(node.scale);
+          pair.corrected = true;
+          matrix.invert().premultiply(final).multiply(node.matrix);
+          matrix.decompose(node.position, node.quaternion, node.scale);
+        }
       },
       look(tint, opacity) {
         if (tint === shownTint && opacity === shownOpacity) return;

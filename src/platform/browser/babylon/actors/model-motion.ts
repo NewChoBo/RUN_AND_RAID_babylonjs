@@ -3,7 +3,7 @@ import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
 import { createPoseSampler } from '@run-and-raid/engine-driver-babylon/pose.ts';
 import { characterAnimationId } from '#content/characters/catalogs/character-assets.ts';
 import { createActorPoses, type ActorPoses } from '#presentation/actors/actor-poses.ts';
-import { heroLegMask, LEGS_MASK } from '#presentation/actors/hero-rig.ts';
+import { heroCarriedBones, heroLegMask, LEGS_MASK } from '#presentation/actors/hero-rig.ts';
 
 /**
  * A model's takes on the gameplay clock. The shared pose layers decide what plays, how takes
@@ -32,6 +32,7 @@ export class ModelMotion {
       takes: [...new Set(sources.values())],
       aliases: Object.fromEntries([...sources].filter(([name, take]) => name !== take)),
       masks: { [LEGS_MASK]: heroLegMask },
+      carried: heroCarriedBones,
     });
     this.clips = clipTable(sampler.clips);
     this.poses = createActorPoses(this.clips);
