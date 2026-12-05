@@ -7,6 +7,7 @@ import {
 } from '../combat/combat-terrain.ts';
 import type { TerrainQuery } from '../terrain/terrain.ts';
 import { createFlowField, type FlowField } from '../terrain/flow-field.ts';
+import { placementNear } from '../terrain/placement.ts';
 import type { VisionRules } from '../vision/vision.ts';
 import { buildTerrain } from '../terrain/build-terrain.ts';
 import { provingGround } from '#content/terrain/proving-ground.ts';
@@ -236,6 +237,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
         seed,
         definition.powers,
         field,
+        ground && placementNear(ground, radius),
       );
     this.run = run;
   }

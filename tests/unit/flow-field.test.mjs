@@ -6,6 +6,10 @@ import { monsterKinds } from '#game/monsters/monster-kinds.ts';
 import { steerMonster } from '#game/monsters/monster-steering.ts';
 import { SURVIVAL_MOVE_SPEED } from '#game/survivors/field-movement.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { survivalStageOne } from '#content/survivors/survival-stage.ts';
+import { SurvivalRun } from '#game/survivors/run/survival-run.ts';
+import { SeededRandom } from '#game/session/random.ts';
+import { placementNear } from '#game/terrain/placement.ts';
 import { buildTerrain } from '#game/terrain/build-terrain.ts';
 import { createFlowField } from '#game/terrain/flow-field.ts';
 import { flatTerrain } from '#game/terrain/terrain.ts';
@@ -126,4 +130,215 @@ test('a run monster reaches the player across the wall while direct steering sto
     JSON.stringify(blocked),
   );
   assert.deepEqual(chase(true), { reached: true, rounded: true });
+});
+
+test('blocked targets lead to the nearest safe centre at a wall, pit or outer edge', () => {
+  const nav = createFlowField(map, { radius: 0.5 });
+  for (const [start, goal] of [
+    [
+      { x: 0, z: 15 },
+      { x: 0, z: 20 },
+    ],
+    [
+      { x: 15, z: 12 },
+      { x: 21, z: 12 },
+    ],
+    [
+      { x: 24, z: 25 },
+      { x: 30, z: 25 },
+    ],
+  ]) {
+    nav.retarget(goal);
+    let point = start;
+    for (let i = 0; i < 240; i++) {
+      const dir = nav.directionAt(point.x, point.z);
+      assert.ok(dir);
+      if (nav.distanceAt(point.x, point.z) === 0) break;
+      point = map.move(point, dir.dx * 0.1, dir.dz * 0.1, map.groundAt(point.x, point.z), 0.5);
+    }
+    assert.equal(nav.distanceAt(point.x, point.z), 0);
+    assert.notEqual(map.hazardAt(point.x, point.z), 'pit');
+    assert.ok(Math.hypot(point.x - goal.x, point.z - goal.z) < 2.8);
+  }
+  const solid = buildTerrain({
+    ...provingGround,
+    sizeX: 2,
+    sizeZ: 2,
+    shapes: [{ kind: 'wall', x: 0, z: 0, halfX: 1, halfZ: 1, top: 2 }],
+  });
+  const empty = createFlowField(solid);
+  empty.retarget({ x: 0, z: 0 });
+  assert.equal(empty.directionAt(0, 0), null);
+});
+
+for (const [id, playerZ, enemyZ] of [
+  ['spitter', 18, 24],
+  ['spitter', 22.5, 18],
+  ['spitter', 22.5, 19.5],
+  ['kingSlime', 22.1, 19.9],
+]) {
+  test(`${id} reaches an attack position from z=${enemyZ} behind the wall`, () => {
+    const { match, run } = new HeroPractice('hammer', 'run', 3, map);
+    const enemy = match.runners.find((r) => run.reserveKind(r.slot) === id);
+    match.summon(enemy.slot);
+    match.step(-1);
+    match.relocate(0, { x: 0, z: playerZ });
+    match.relocate(enemy.slot, { x: 0, z: enemyZ });
+    assert.equal(match.canSeeTarget(enemy.slot, 0), false);
+    const nav = createFlowField(map, { radius: 0.5 });
+    nav.retarget(match.runners[0]);
+    for (let tick = 0; tick < 300; tick++) {
+      steerMonster(match, enemy.slot, 0, SURVIVAL_MOVE_SPEED, monsterKinds[id], [], nav);
+      match.step(-1);
+      if (
+        match.canSeeTarget(enemy.slot, 0) &&
+        Math.hypot(enemy.x, enemy.z - playerZ) <= monsterKinds[id].reach
+      )
+        return;
+    }
+    assert.fail(JSON.stringify({ x: enemy.x, z: enemy.z }));
+  });
+}
+
+test('a melee monster follows the field at full speed when its prey is on a higher floor', () => {
+  const { match } = new HeroPractice('hammer', 'slime', 3, map);
+  const [player, enemy] = match.runners;
+  Object.assign(player, { x: -8.75, z: 6, floor: 2.6 });
+  Object.assign(enemy, { x: -9.75, z: 6, floor: 0 });
+  const nav = createFlowField(map, { radius: 0.5 });
+  nav.retarget(player);
+  // An unobstructed sight line alone does not put the prey within vertical reach.
+  match.canSeeTarget = () => true;
+  steerMonster(match, 1, 0, SURVIVAL_MOVE_SPEED, monsterKinds.slime, [], nav);
+  assert.equal(enemy.steeringStrength, monsterKinds.slime.speed / SURVIVAL_MOVE_SPEED);
+});
+
+test('even an off-centre pit thinner than a cell blocks the edge while walking can enter it', () => {
+  for (const x of [0, 0.137]) {
+    const pit = buildTerrain({
+      ...provingGround,
+      sizeX: 4,
+      sizeZ: 4,
+      shapes: [{ kind: 'hazard', effect: 'pit', x, z: 0, halfX: x ? 0.001 : 0.1, halfZ: 2 }],
+    });
+    const nav = createFlowField(pit, { cell: 1 });
+    nav.retarget({ x: 1.5, z: 0.5 });
+    assert.equal(nav.distanceAt(-1.5, 0.5), Infinity);
+    assert.equal(nav.directionAt(-0.5, 0.5), null);
+    assert.equal(pit.hazardAt(pit.move({ x: -0.5, z: 0.5 }, x + 0.5, 0, 0).x, 0.5), 'pit');
+  }
+});
+
+test('terrain runs place every summon and straggler inside the arena with body clearance', () => {
+  for (const [ground, player] of [
+    [
+      buildTerrain({
+        ...provingGround,
+        sizeX: 12,
+        sizeZ: 12,
+        shapes: [
+          { kind: 'wall', x: 5, z: 0, halfX: 1, halfZ: 4, top: 3 },
+          { kind: 'hazard', effect: 'pit', x: 0, z: 5, halfX: 3, halfZ: 1 },
+        ],
+      }),
+      { x: 0, z: 0 },
+    ],
+    [map, { x: 25, z: 25 }],
+  ]) {
+    const game = new HeroPractice('hammer', 'run', 3, ground);
+    game.match.relocate(0, player);
+    for (let i = 0; i < 150; i++) game.step(idle);
+    const alive = game.match.runners.filter((r) => game.run.enemyKind(r.slot) && !r.respawn);
+    assert.ok(alive.length);
+    const valid = (p) => {
+      for (let i = 0; i < 16; i++) {
+        const x = p.x + 0.5 * Math.cos((i * Math.PI) / 8),
+          z = p.z + 0.5 * Math.sin((i * Math.PI) / 8);
+        assert.ok(ground.standable(x, z, Infinity));
+        assert.notEqual(ground.hazardAt(x, z), 'pit');
+      }
+    };
+    for (const enemy of alive) {
+      valid(game.run.spawnPoint(enemy.slot));
+      game.match.relocate(enemy.slot, { x: player.x + 40, z: player.z });
+    }
+    game.run.beforeStep();
+    for (const enemy of alive) valid(enemy);
+  }
+});
+
+test('the proving ground bakes within budget and reuses only its read-only connectivity', (t) => {
+  const source = buildTerrain(provingGround);
+  let moves = 0;
+  const counted = {
+    ...source,
+    move(...args) {
+      moves++;
+      return source.move(...args);
+    },
+  };
+  const start = performance.now(),
+    cpu = process.cpuUsage();
+  const first = createFlowField(counted, { radius: 0.5 });
+  const used = process.cpuUsage(cpu);
+  t.diagnostic(`60m bake: ${(performance.now() - start).toFixed(1)} ms elapsed`);
+  assert.ok((used.user + used.system) / 1000 < 300);
+  const calls = moves;
+  assert.ok(calls > 0);
+  const second = createFlowField(counted, { radius: 0.5 });
+  assert.equal(moves, calls);
+  first.retarget({ x: 0, z: 0 });
+  second.retarget({ x: 6, z: 0 });
+  assert.equal(first.distanceAt(0, 0), 0);
+  assert.equal(second.distanceAt(0, 0), 6);
+  createFlowField(counted, { radius: 0.25 });
+  assert.ok(moves > calls);
+});
+
+test('terrain placement respects the effective hazard when mire partly covers a pit', () => {
+  const ground = buildTerrain({
+    ...provingGround,
+    sizeX: 4,
+    sizeZ: 4,
+    shapes: [
+      { kind: 'hazard', effect: 'pit', x: 0, z: 0, halfX: 2, halfZ: 2 },
+      { kind: 'hazard', effect: 'mire', x: 0, z: 0, halfX: 0.6, halfZ: 1 },
+    ],
+  });
+  const pick = placementNear(ground, 0.5);
+  assert.deepEqual(pick({ x: 0, z: 0 }, new SeededRandom(3)), { x: 0, z: 0 });
+  const nearEdge = pick({ x: 0.51, z: 0 }, new SeededRandom(3));
+  assert.ok(nearEdge && Math.abs(nearEdge.x) + 0.5 <= 0.6);
+});
+
+test('lightning uses terrain placement and skips a strike when the arena has no room', () => {
+  const hazard = survivalStageOne.rounds.find((round) => round.kind === 'hazard');
+  for (const halfX of [1, 6]) {
+    const ground = buildTerrain({
+      ...provingGround,
+      sizeX: 12,
+      sizeZ: 12,
+      shapes: [{ kind: 'hazard', effect: 'pit', x: 0, z: 0, halfX, halfZ: 6 }],
+    });
+    const { match } = new HeroPractice('hammer', 'run', 3, ground);
+    const run = new SurvivalRun(
+      match,
+      0,
+      { ...survivalStageOne, rounds: [hazard], introSeconds: 1 },
+      [],
+      3,
+      [],
+      undefined,
+      placementNear(ground, 0.5),
+    );
+    for (let i = 0; i <= match.tickRate; i++) {
+      run.beforeStep();
+      match.step(-1);
+    }
+    assert.equal(run.strikes.length, halfX === 6 ? 0 : hazard.lightning.count);
+    for (const strike of run.strikes) {
+      assert.ok(Math.abs(strike.x) > 1.5);
+      assert.ok(Math.abs(strike.x) <= 5.5 && Math.abs(strike.z) <= 5.5);
+    }
+  }
 });

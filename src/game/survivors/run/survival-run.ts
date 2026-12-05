@@ -14,6 +14,7 @@ import type { Augment, AugmentEffect } from './augment.ts';
 import type { HeroPower } from '../../heroes/hero-power.ts';
 import { drawChoices } from '../../progression/choices.ts';
 import type { CombatModifiers } from '../../combat/combat-loadout.ts';
+import type { PlacePoint } from '../../terrain/placement.ts';
 
 /** Where a run is between rounds. */
 export type SurvivalPhase = 'intro' | 'fight' | 'break';
@@ -170,6 +171,7 @@ export class SurvivalRun implements SurvivalRunView {
   #runTotals = { ...emptyTotals };
   #baseModifiers: CombatModifiers;
   readonly #field?: FlowField;
+  readonly #pickPoint: PlacePoint;
 
   constructor(
     match: FieldMatch,
@@ -179,9 +181,11 @@ export class SurvivalRun implements SurvivalRunView {
     seed: number,
     powers: readonly HeroPower[] = [],
     field?: FlowField,
+    pickPoint: PlacePoint = boundSurvivalPoint,
   ) {
     this.#powers = powers;
     this.#field = field;
+    this.#pickPoint = pickPoint;
     this.#match = match;
     this.#player = player;
     this.#stage = stage;
@@ -518,13 +522,15 @@ export class SurvivalRun implements SurvivalRunView {
     const player = this.#match.runners[this.#player]!;
     const angle = this.#random.range(0, 2 * Math.PI);
     const distance = this.#random.range(spawnRing.near, spawnRing.far);
-    this.#spawnAt.set(
-      entry.slot,
-      boundSurvivalPoint({
+    const point = this.#pickPoint(
+      {
         x: player.x + Math.sin(angle) * distance,
         z: player.z + Math.cos(angle) * distance,
-      }),
+      },
+      this.#random,
     );
+    if (!point) return;
+    this.#spawnAt.set(entry.slot, point);
     entry.out = true;
     entry.fell = null;
     this.#match.summon(entry.slot);
@@ -561,10 +567,14 @@ export class SurvivalRun implements SurvivalRunView {
     for (let index = 0; index < lightning.count; index++) {
       const angle = this.#random.range(0, 2 * Math.PI);
       const away = index === 0 ? 0 : this.#random.range(1.5, lightning.spread);
-      const point = boundSurvivalPoint({
-        x: player.x + Math.sin(angle) * away,
-        z: player.z + Math.cos(angle) * away,
-      });
+      const point = this.#pickPoint(
+        {
+          x: player.x + Math.sin(angle) * away,
+          z: player.z + Math.cos(angle) * away,
+        },
+        this.#random,
+      );
+      if (!point) continue;
       this.#strikes.push({
         id: this.#nextId++,
         ...point,
@@ -611,13 +621,14 @@ export class SurvivalRun implements SurvivalRunView {
       // A monster left far behind comes back on the ring around the player.
       if (Math.hypot(runner.x - player.x, runner.z - player.z) > strayDistance) {
         const angle = this.#random.range(0, 2 * Math.PI);
-        match.relocate(
-          entry.slot,
-          boundSurvivalPoint({
+        const point = this.#pickPoint(
+          {
             x: player.x + Math.sin(angle) * spawnRing.near,
             z: player.z + Math.cos(angle) * spawnRing.near,
-          }),
+          },
+          this.#random,
         );
+        if (point) match.relocate(entry.slot, point);
       }
       steerMonster(
         match,

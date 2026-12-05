@@ -83,6 +83,8 @@ export const defaultTerrainLimits: TerrainLimits = { step: 0.45 };
 
 /** The baked map: what the simulation asks about the ground. */
 export interface TerrainQuery {
+  /** The authored shapes, for exact edge checks. */
+  readonly shapes?: readonly TerrainShape[];
   readonly id: string;
   readonly limits: TerrainLimits;
   /** Extent of the ground a body may stand on. */

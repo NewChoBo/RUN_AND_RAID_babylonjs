@@ -1,3 +1,4 @@
+import { areaHeightReach } from '../combat/combat-ground.ts';
 import type { MonsterKind } from './monster-kinds.ts';
 import type { CombatMatch } from '../combat/combat-match.ts';
 import type { CombatantView } from '../combat/combat-state.ts';
@@ -45,8 +46,16 @@ export function steerMonster(
   const attack = monsterAttack(match, enemy.slot);
   const windingUp = attack && attack.releaseTick! > match.tick;
   const outer = kind.reach * (kind.projectile ? 0.85 : 0.8);
-  const retreat = !!kind.projectile && gap < kind.reach * 0.45;
-  const travel = retreat ? kind.reach * 0.45 - gap : Math.max(0, gap - outer);
+  const canAttack =
+    !field ||
+    (match.canSeeTarget(slot, prey) &&
+      (!!kind.projectile || Math.abs(enemy.floor - player.floor) <= areaHeightReach));
+  const retreat = canAttack && !!kind.projectile && gap < kind.reach * 0.45;
+  const travel = !canAttack
+    ? Infinity
+    : retreat
+      ? kind.reach * 0.45 - gap
+      : Math.max(0, gap - outer);
   let speed = player.respawn || windingUp ? 0 : Math.min(kind.speed, travel * match.tickRate);
   if (gap > 0) {
     dx /= gap;
@@ -58,7 +67,7 @@ export function steerMonster(
     dx = -dx;
     dz = -dz;
   } else if (field && speed > 0) {
-    const heading = field.directionAt(enemy.x, enemy.z, match.canSeeTarget(slot, prey));
+    const heading = field.directionAt(enemy.x, enemy.z, canAttack);
     if (heading) {
       dx = heading.dx;
       dz = heading.dz;

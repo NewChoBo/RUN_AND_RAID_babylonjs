@@ -119,6 +119,7 @@ export function buildTerrain(spec: TerrainSpec, limits = defaultTerrainLimits): 
     Math.max(1, Math.ceil(Math.hypot(dx, dz) / (cell / 2)));
   return {
     id: spec.id,
+    shapes: spec.shapes,
     limits,
     bounds: { minX, maxX, minZ, maxZ },
     groundAt,
