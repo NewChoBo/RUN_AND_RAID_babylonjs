@@ -64,10 +64,11 @@ export function orbFlightLights(
       : 0;
   const ripple = reducedMotion ? 0 : Math.sin(tick * style.ripplePerTick + shot.caster);
   const { x, z } = position;
+  const height = shot.height ?? style.height;
   const halo = {
     ...style.halo,
     x,
-    y: style.height,
+    y: height,
     z,
     width: style.halo.width + style.halo.widthRipple * ripple,
   };
@@ -87,7 +88,7 @@ export function orbFlightLights(
         pattern: wake.pattern,
         roughness: wake.roughness,
         x: x - shot.dx * trail + shot.dz * bend,
-        y: style.height + wake.rise * trail,
+        y: height + wake.rise * trail,
         z: z - shot.dz * trail - shot.dx * bend,
         width: (wake.width + wake.widthRipple * ripple) * (1 - progress * 0.35),
         opacity: wake.opacity * fadeIn * (1 - progress * 0.6),

@@ -47,7 +47,7 @@ export function createStatusGround(scene: Scene) {
   let previous = '';
   let startedAt: number | undefined;
   return {
-    draw(point: CombatPoint, colors: readonly string[], now: number, still: boolean) {
+    draw(point: CombatPoint, colors: readonly string[], now: number, still: boolean, floor = 0) {
       const key = colors.join();
       if (key !== previous) paintSectors(mesh, colors);
       if (key !== previous || startedAt === undefined || now < startedAt) startedAt = now;
@@ -55,7 +55,7 @@ export function createStatusGround(scene: Scene) {
 
       const age = still ? 1 : Math.min(1, (now - startedAt) / art.spreadTicks);
       const diameter = art.diameterMetres * (1 - 0.56 * (1 - age) ** 2);
-      mesh.position.set(point.x, art.liftMetres, point.z);
+      mesh.position.set(point.x, floor + art.liftMetres, point.z);
       mesh.scaling.set(diameter, 1, diameter);
       mesh.setEnabled(true);
     },

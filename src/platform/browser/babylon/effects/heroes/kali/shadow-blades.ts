@@ -49,9 +49,9 @@ export function createShadowBlades(scene: Scene) {
   ];
   return {
     hide: () => root.setEnabled(false),
-    draw(point: CombatPoint, heading: number, age: number) {
+    draw(point: CombatPoint, heading: number, age: number, floor = 0) {
       root.setEnabled(true);
-      root.position.set(point.x, 0.74, point.z);
+      root.position.set(point.x, floor + 0.74, point.z);
       root.rotation.y = heading;
       for (const { mesh, ink, start, duration, tilt } of arcs) {
         const t = (age - start) / duration;

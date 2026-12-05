@@ -7,7 +7,7 @@ import {
   Texture,
   type Scene,
 } from '@babylonjs/core';
-import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { feetHeight } from '#game/combat/combat-floor.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { sampleBurnFlames } from '#presentation/combat/burn-flames.ts';
 import {
@@ -89,7 +89,7 @@ export function createIgnitionFx(
           ? actorPosition(target, subtick, roadTick < view.tick + subtick)
           : objectiveContact(burn.target, caster, roadTick);
         if (!center) continue;
-        const floor = target ? combatantHeight(target, subtick) : 1.4;
+        const floor = target ? feetHeight(target, subtick) : 1.4;
         const age = (view.tick + subtick - burn.started) / caster.tickRate;
         const sample = sampleBurnFlames(caster.hero, age, reducedMotion);
         if (!sample) continue;

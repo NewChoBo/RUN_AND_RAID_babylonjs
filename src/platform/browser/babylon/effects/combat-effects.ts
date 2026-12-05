@@ -71,11 +71,13 @@ import {
   createFxHomingSampler,
   currentActorPosition,
   fixedGroundPoint,
+  flatFxGround,
+  type FxGround,
   type FxActorPosition,
   type FxObjectiveContact,
   type FxHomingSampler,
 } from '#presentation/combat/effect-space.ts';
-import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { feetHeight } from '#game/combat/combat-floor.ts';
 import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import { visiblePlacedTrapLights } from '#presentation/combat/placed-trap-light.ts';
 import { createHitEffects } from './hit-effects.ts';
@@ -87,6 +89,7 @@ const tau = Math.PI * 2;
 
 /** Effects sample match ticks, so pausing, catching up and starting a rematch have no independent timers. */
 interface CombatEffectsOptions {
+  groundAt?: FxGround;
   hasBladeTrail?: (hero: HeroId) => boolean;
   shoulders?: (hero: HeroId) => DashShoulders | undefined;
   groundPointAfter?: (point: CombatPoint, ticks: number, tickRate?: number) => CombatPoint;
@@ -105,6 +108,7 @@ interface CombatEffectsOptions {
 export function createCombatEffects(
   scene: Scene,
   {
+    groundAt = flatFxGround,
     hasBladeTrail = () => false,
     shoulders,
     groundPointAfter = fixedGroundPoint,
@@ -114,20 +118,36 @@ export function createCombatEffects(
     rigFor = () => undefined,
     barHeight = () => 2.2,
     objectiveMark,
-    homing = createFxHomingSampler(actorPosition),
+    homing = createFxHomingSampler(actorPosition, undefined, groundAt),
   }: CombatEffectsOptions = {},
 ) {
   const drawDashWind = createDashWind(scene, shoulders, dashPosition);
   const drawDrizzGrasp = createDrizzGrasp(scene, actorPosition);
-  const drawTurrets = createHofTurrets(scene, groundPointAfter, actorPosition, objectiveContact);
-  const drawAirArrows = createAirArrows(scene, groundPointAfter);
-  const drawSwiftDagger = createSwiftDaggerFx(scene, actorPosition, objectiveContact, rigFor);
+  const drawTurrets = createHofTurrets(
+    scene,
+    groundPointAfter,
+    actorPosition,
+    objectiveContact,
+    groundAt,
+  );
+  const drawAirArrows = createAirArrows(scene, groundPointAfter, groundAt);
+  const drawSwiftDagger = createSwiftDaggerFx(
+    scene,
+    actorPosition,
+    objectiveContact,
+    rigFor,
+    groundAt,
+  );
   const fire = createFlameMaterial(scene);
   const drawIgnition = createIgnitionFx(scene, fire, actorPosition, objectiveContact);
   const drawHits = createHitEffects(scene, fire, groundPointAfter);
   const drawJadeOrb = createJadeOrb(scene);
   const drawQuarryMarks = createQuarryMarks(scene, objectiveMark);
-  const drawHealing = createHealingEffects(scene, groundPointAfter);
+  const drawHealing = createHealingEffects(
+    scene,
+    groundPointAfter,
+    groundAt === flatFxGround ? undefined : groundAt,
+  );
   const drawFroze = createFrozeEffects(scene, homing);
   const drawHammer = createHammerThrow(scene, rigFor, actorPosition, homing);
   const drawStatus = createStatusEffects(scene);
@@ -249,11 +269,21 @@ export function createCombatEffects(
           }
           const dx = to.x - from.x,
             dz = to.z - from.z;
+          const start = groundAt(from.x, from.z);
+          const end = groundAt(to.x, to.z);
           return [
-            new Vector3(from.x, 1.45, from.z),
-            new Vector3(from.x + dx * 0.34 + dz * 0.03, 1.68, from.z + dz * 0.34 - dx * 0.03),
-            new Vector3(from.x + dx * 0.66 - dz * 0.03, 1.33, from.z + dz * 0.66 + dx * 0.03),
-            new Vector3(to.x, 1.45, to.z),
+            new Vector3(from.x, start + 1.45, from.z),
+            new Vector3(
+              from.x + dx * 0.34 + dz * 0.03,
+              start + (end - start) * 0.34 + 1.68,
+              from.z + dz * 0.34 - dx * 0.03,
+            ),
+            new Vector3(
+              from.x + dx * 0.66 - dz * 0.03,
+              start + (end - start) * 0.66 + 1.33,
+              from.z + dz * 0.66 + dx * 0.03,
+            ),
+            new Vector3(to.x, end + 1.45, to.z),
           ];
         });
         lightning = MeshBuilder.CreateLineSystem('Jade lightning', { lines }, scene);
@@ -270,7 +300,7 @@ export function createCombatEffects(
           endpoint.texture,
         );
         for (const { x, z } of lightningEnds)
-          linkLights.draw(x, 1.45, z, endpoint.width, endpoint.opacity, ink);
+          linkLights.draw(x, groundAt(x, z) + 1.45, z, endpoint.width, endpoint.opacity, ink);
       }
       if (cue.phase === 'dash' && art.dashTrail === 'shadowBlades') {
         const runner = view.runners[cue.slot]!;
@@ -281,6 +311,7 @@ export function createCombatEffects(
             actorPosition(runner, subtick, roadTick < view.tick + subtick),
             Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z),
             age,
+            feetHeight(runner, subtick),
           );
         return;
       }
@@ -301,7 +332,8 @@ export function createCombatEffects(
         swordCut.rotation.set(0.16, facing + direction * (phase - 0.5) * 2.8, direction * 0.28);
         swordCut.position.set(
           point.x,
-          0.85 + (arrival?.height ?? combatantHeight(runner, subtick)),
+          0.85 +
+            (arrival ? groundAt(point.x, point.z) + arrival.height : feetHeight(runner, subtick)),
           point.z,
         );
         swordCut.scaling.set(1.6, 1, 2.5);
@@ -347,10 +379,18 @@ export function createCombatEffects(
           meshes = createVortexField(scene, vortex.style, rangeLineMetres);
           vortexFields.set(cue.skillId, meshes);
         }
-        meshes.draw(to, vortex);
+        const floor = groundAt(to.x, to.z);
+        meshes.draw(to, vortex, floor);
         const ink = lightSpriteMaterial(scene, vortex.style.wisp, 'mist', 0.35);
         for (const wisp of vortex.wisps)
-          burstParticles.draw(to.x + wisp.x, wisp.y, to.z + wisp.z, wisp.width, wisp.opacity, ink);
+          burstParticles.draw(
+            to.x + wisp.x,
+            floor + wisp.y,
+            to.z + wisp.z,
+            wisp.width,
+            wisp.opacity,
+            ink,
+          );
         return;
       }
       const t = age / duration;
@@ -375,30 +415,40 @@ export function createCombatEffects(
         }
         if (wave && waveRing) {
           waveRing.material = paint(heroKit(hero), cue.visual, wave.color).rim;
-          waveRing.position.set(to.x, 0.09, to.z);
+          waveRing.position.set(to.x, groundAt(to.x, to.z) + 0.09, to.z);
           waveRing.scaling.set(wave.radius, 1, wave.radius);
           waveRing.visibility = wave.opacity;
         }
         waveRing?.setEnabled(!!wave);
         ring.material = palette.skill;
-        ring.position.set(to.x, 0.07, to.z);
+        ring.position.set(to.x, groundAt(to.x, to.z) + 0.07, to.z);
         ring.scaling.set(radius, 0.35, radius);
         ring.visibility = 0.3 * heldFade(t, 1, 0.75);
         ring.setEnabled(true);
         rain ??= createArrowRain(scene, palette.skill, palette.wake);
-        rain.draw(to, radius, age, cue.fieldTicks ?? duration, cue.id, reducedMotion, tickRate);
+        rain.draw(
+          to,
+          radius,
+          age,
+          cue.fieldTicks ?? duration,
+          cue.id,
+          reducedMotion,
+          tickRate,
+          groundAt,
+        );
         return;
       }
       const groundPulse = groundPulseLight(frame, reducedMotion, tickRate);
       // Every pulse layer stands on the same shared road anchor as in the Three renderer.
       if (groundPulse) to = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate);
+      const floor = groundAt(to.x, to.z);
       if (groundPulse?.cracks) {
         groundCracks ??= createGroundCracks(scene);
-        groundCracks.draw(to.x, to.z, groundPulse.cracks);
+        groundCracks.draw(to.x, to.z, groundPulse.cracks, floor);
       } else groundCracks?.hide();
       if (groundPulse?.dome) {
         pulseDome ??= createPulseDome(scene);
-        pulseDome.draw(to.x, to.z, groundPulse.dome);
+        pulseDome.draw(to.x, to.z, groundPulse.dome, floor);
       } else pulseDome?.hide();
       const fieldStyle = cue.attackKind === 'field' ? skillFx(cue.skillId)?.fieldLight : undefined;
       const { sigil, light, rim } = paint(
@@ -416,7 +466,8 @@ export function createCombatEffects(
       const pillar = firePillarFrame(cue, view.tick + subtick, tickRate, reducedMotion);
       if (pillar) {
         firePillar ??= createFirePillar(scene, fire, pillar.style, rangeLineMetres);
-        firePillar.draw(groundPulseCenter(frame, roadTick, groundPointAfter, tickRate), pillar);
+        const center = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate);
+        firePillar.draw(center, pillar, groundAt(center.x, center.z));
         return;
       }
       if (fx === 'hammerThrow' && arrival && impact) {
@@ -427,7 +478,7 @@ export function createCombatEffects(
           reducedMotion,
         );
         hammerImpact ??= createHammerImpact(scene, ringBrushRoughness);
-        hammerImpact.draw({ x: impact.x, y: arrival.height, z: impact.z }, samples);
+        hammerImpact.draw({ x: impact.x, y: floor + arrival.height, z: impact.z }, samples, floor);
         return;
       }
       const ringSize = radius * Math.min(1, 0.18 + burst * 4);
@@ -459,7 +510,7 @@ export function createCombatEffects(
           groundPulse?.pattern ?? fieldStyle?.pattern ?? (haze ? 'haze' : 'halo'),
           groundPulse?.roughness ?? fieldStyle?.roughness,
         );
-        groundLight.position.set(to.x, 0.065, to.z);
+        groundLight.position.set(to.x, floor + 0.065, to.z);
         // A void turns steadily, like something being drawn in. Smoke only sways.
         groundLight.rotation.y =
           fieldStyle?.pattern === 'void'
@@ -478,7 +529,7 @@ export function createCombatEffects(
       stamp.material = flare.material = sigil;
       flare.visibility = 1;
       ring.visibility = footprintRadius ? (fieldStyle?.rimOpacity ?? 0.65) * fade : 1;
-      stamp.position.set(to.x, 0.08, to.z);
+      stamp.position.set(to.x, floor + 0.08, to.z);
       stamp.rotation.y = art.particles === 'vortex' ? angle : cue.slot * 0.7;
       stamp.scaling.setAll(2 * ringSize * fade);
       ring.material = rim;
@@ -501,7 +552,7 @@ export function createCombatEffects(
           sectorAngle = halfAngle;
         }
         sector.color = light.emissiveColor;
-        sector.position.set(from.x, 0.1, from.z);
+        sector.position.set(from.x, groundAt(from.x, from.z) + 0.1, from.z);
         sector.rotation.y = cue.facing ?? 0;
         sector.scaling.setAll(radius);
         sector.alpha = 0.7 * fade;
@@ -509,7 +560,7 @@ export function createCombatEffects(
       } else sector?.setEnabled(false);
       ring.position.set(
         to.x,
-        footprintRadius ? 0.1 : healing ? 0.25 + t * 1.6 : 0.1 + 0.04 * Math.sin(angle),
+        floor + (footprintRadius ? 0.1 : healing ? 0.25 + t * 1.6 : 0.1 + 0.04 * Math.sin(angle)),
         to.z,
       );
       const boundary = footprintRadius || ringSize * fade;
@@ -526,8 +577,10 @@ export function createCombatEffects(
       const travel = impactTime ? Math.min(1, t / impactTime) : 1;
       const x = from.x + (to.x - from.x) * travel;
       const z = from.z + (to.z - from.z) * travel;
-      const y = arrival ? 0.9 + arrival.height : cue.fromY + (cue.toY - cue.fromY) * travel;
-      flare.position.set(x, area ? 0.4 : y, z);
+      const startY = groundAt(cue.from.x, cue.from.z) + cue.fromY;
+      const endY = groundAt(cue.to.x, cue.to.z) + cue.toY;
+      const y = arrival ? floor + 0.9 + arrival.height : startY + (endY - startY) * travel;
+      flare.position.set(x, area ? floor + 0.4 : y, z);
       flare.scaling.setAll((0.5 + Math.sin(Math.PI * t) * 1.8) * strength * fade);
       if (groundPulse) {
         for (const shard of shards) shard.setEnabled(false);
@@ -554,7 +607,7 @@ export function createCombatEffects(
             layer.material = sample.color
               ? paint(heroKit(hero), cue.visual, sample.color).rim
               : rim;
-            layer.position.set(to.x, sample.height, to.z);
+            layer.position.set(to.x, floor + sample.height, to.z);
             layer.scaling.set(sample.radius, 1, sample.radius);
             layer.visibility = sample.opacity;
             layer.setEnabled(sample.opacity > 0);
@@ -564,7 +617,7 @@ export function createCombatEffects(
         if (pulseFlash)
           pulseFlashes.draw(
             to.x,
-            pulseFlash.height,
+            floor + pulseFlash.height,
             to.z,
             pulseFlash.width,
             pulseFlash.opacity,
@@ -581,7 +634,7 @@ export function createCombatEffects(
           for (const streak of groundPulse.streaks)
             pulseColumns.draw(
               to.x + streak.x,
-              streak.y,
+              floor + streak.y,
               to.z + streak.z,
               streak.width,
               streak.opacity,
@@ -593,7 +646,7 @@ export function createCombatEffects(
         if (column)
           pulseColumns.draw(
             to.x,
-            column.height / 2,
+            floor + column.height / 2,
             to.z,
             column.width,
             column.opacity,
@@ -609,7 +662,7 @@ export function createCombatEffects(
         for (const particle of groundPulse.particles)
           burstParticles.draw(
             to.x + particle.x,
-            particle.y,
+            floor + particle.y,
             to.z + particle.z,
             particle.width,
             particle.opacity,
@@ -636,7 +689,7 @@ export function createCombatEffects(
           const spread = (area ? ringSize * 0.78 : 0.65 * strength) * (0.25 + t * 0.75);
           shard.position.set(
             x + Math.cos(sweep) * spread,
-            (area ? 0.13 : y) + (spiral ? phase : Math.sin(Math.PI * t)) * strength,
+            (area ? floor + 0.13 : y) + (spiral ? phase : Math.sin(Math.PI * t)) * strength,
             z + Math.sin(sweep) * spread,
           );
           shard.rotation.set(0, -sweep, art.particles === 'heavy' ? -1.2 : -0.48);
@@ -655,6 +708,7 @@ export function createCombatEffects(
     (kit, skill) => paint(kit, combatAttackEffect(kit, skill).visual).light,
     homing,
     actorPosition,
+    groundAt,
   );
   let match: CombatView | undefined;
   return (
@@ -688,7 +742,7 @@ export function createCombatEffects(
         scene,
       ));
       light.material = lightSpriteMaterial(scene, style.color, style.pattern, style.roughness);
-      light.position.set(point.x, 0.065, point.z);
+      light.position.set(point.x, groundAt(point.x, point.z) + 0.065, point.z);
       light.scaling.set(diameter, 1, diameter);
       light.visibility = style.opacity;
       light.isPickable = false;
@@ -710,7 +764,7 @@ export function createCombatEffects(
         { diameter: 2 - 0.035, thickness: 0.035, tessellation: 40 },
         scene,
       ));
-      rim.position.set(center.x, 0.09, center.z);
+      rim.position.set(center.x, groundAt(center.x, center.z) + 0.09, center.z);
       rim.scaling.set(radius, 1, radius);
       setRangeLine(rim, radius, rangeLineMetres);
       rim.material = paint(heroKit(hero), visual, color).rim;
@@ -734,7 +788,7 @@ export function createCombatEffects(
         if (decoy.flash.opacity > 0 && !reducedMotion)
           burstParticles.draw(
             point.x,
-            0.94,
+            groundAt(point.x, point.z) + 0.94,
             point.z,
             decoy.flash.width,
             decoy.flash.opacity,
@@ -757,7 +811,7 @@ export function createCombatEffects(
         for (const flame of flames)
           areaFlameSprites.draw(
             point.x + flame.x,
-            flame.height / 2,
+            groundAt(point.x + flame.x, point.z + flame.z) + flame.height / 2,
             point.z + flame.z,
             flame.width,
             flame.opacity,

@@ -22,11 +22,13 @@ export function createArrowRain(scene: Scene, ink: StandardMaterial, glow: Stand
       castId: number,
       reducedMotion = false,
       tickRate = authoredCombatHz,
+      groundAt?: (x: number, z: number) => number,
     ) {
       for (const drop of sampleArrowRain(radius, age, duration, castId, reducedMotion, tickRate)) {
-        from.set(center.x + drop.from.x, drop.from.y, center.z + drop.from.z);
-        end.set(center.x + drop.end.x, drop.end.y, center.z + drop.end.z);
-        arrows.draw(drop.age, from, end, drop, reducedMotion);
+        const floor = groundAt?.(center.x + drop.end.x, center.z + drop.end.z) ?? 0;
+        from.set(center.x + drop.from.x, floor + drop.from.y, center.z + drop.from.z);
+        end.set(center.x + drop.end.x, floor + drop.end.y, center.z + drop.end.z);
+        arrows.draw(drop.age, from, end, drop, reducedMotion, end, floor);
       }
       arrows.end();
     },

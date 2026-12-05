@@ -1,6 +1,6 @@
 import { MeshBuilder, type Mesh, type Scene } from '@babylonjs/core';
 import { heroFx } from '#content/combat/hero-fx/catalog.ts';
-import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { feetHeight } from '#game/combat/combat-floor.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
 import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
@@ -28,6 +28,6 @@ export function createJadeOrb(scene: Scene) {
     orb.setEnabled(true);
     const carrier = view.runners[jade.lastWard ?? jade.slot]!;
     const point = positions[carrier.slot]!;
-    orb.position.set(point.x, style.height + combatantHeight(carrier, subtick), point.z);
+    orb.position.set(point.x, style.height + feetHeight(carrier, subtick), point.z);
   };
 }

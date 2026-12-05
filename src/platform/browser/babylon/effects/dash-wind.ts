@@ -102,8 +102,8 @@ export function createDashWind(
         pose.left.computeWorldMatrix(true).getTranslationToRef(left);
         pose.right.computeWorldMatrix(true).getTranslationToRef(right);
       } else {
-        left.set(center.x - acrossX * 0.29, 0.76, center.z - acrossZ * 0.29);
-        right.set(center.x + acrossX * 0.29, 1, center.z + acrossZ * 0.29);
+        left.set(center.x - acrossX * 0.29, r.floor + 0.76, center.z - acrossZ * 0.29);
+        right.set(center.x + acrossX * 0.29, r.floor + 1, center.z + acrossZ * 0.29);
       }
       const width = pose ? Vector3.Distance(left, right) / 0.58 : 1;
       const leftSign = (left.x - right.x) * acrossX + (left.z - right.z) * acrossZ > 0 ? 1 : -1;

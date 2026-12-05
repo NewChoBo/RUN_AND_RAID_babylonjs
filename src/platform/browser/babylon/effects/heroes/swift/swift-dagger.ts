@@ -2,10 +2,13 @@ import type { CombatView } from '#game/combat/combat-match.ts';
 import { MeshBuilder, Quaternion, TransformNode, Vector3, type Scene } from '@babylonjs/core';
 import { daggerSpeed } from '#game/heroes/swift/tuning.ts';
 import type { TrackingDagger } from '#game/heroes/swift/swift.ts';
-import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { feetHeight } from '#game/combat/combat-floor.ts';
 import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 import {
   currentActorPosition,
+  flatFxGround,
+  fxFlightFloor,
+  type FxGround,
   type FxActorPosition,
   type FxObjectiveContact,
 } from '#presentation/combat/effect-space.ts';
@@ -15,10 +18,12 @@ export function createSwiftDaggerFx(
   actorPosition: FxActorPosition = currentActorPosition,
   objectiveContact: FxObjectiveContact = () => undefined,
   rigFor?: (slot: number) => TransformNode | undefined,
+  groundAt: FxGround = flatFxGround,
 ) {
   const steel = effectMaterial(scene, 'Swift dagger steel', '#eedbff', 0.65);
   const hilt = effectMaterial(scene, 'Swift dagger hilt', '#9a5788', 0.3);
   const up = Vector3.Up();
+  const origins = new WeakMap<TrackingDagger, { x: number; z: number; floor: number }>();
   const launchOffsets = new WeakMap<TrackingDagger, Vector3>();
   const daggers: TransformNode[] = [];
   function createDagger() {
@@ -62,11 +67,27 @@ export function createSwiftDaggerFx(
         ? actorPosition(target, subtick, roadTick < view.tick + subtick)
         : objectiveContact(shot.target, shot, roadTick);
       if (!end) continue;
-      const to = new Vector3(end.x, target ? combatantHeight(target, subtick) + 1 : 1.8, end.z);
+      const to = new Vector3(end.x, target ? feetHeight(target, subtick) + 1 : 1.8, end.z);
       const root = (daggers[count] ??= createDagger());
       count++;
       root.setEnabled(true);
-      root.position.set(shot.x, shot.height, shot.z);
+      let origin = origins.get(shot);
+      if (!origin) {
+        const cast = view.actions
+          .slice()
+          .reverse()
+          .find((cue) => cue.slot === runner.slot && cue.fx === 'trackingDagger');
+        const point = view.tick === shot.releaseTick ? shot : (cast?.from ?? runner);
+        origin = {
+          x: point.x,
+          z: point.z,
+          floor: view.tick === shot.releaseTick ? runner.floor : groundAt(point.x, point.z),
+        };
+        origins.set(shot, origin);
+      }
+      const height =
+        shot.height + fxFlightFloor(shot, origin, origin.floor, end, target?.floor ?? 0);
+      root.position.set(shot.x, height, shot.z);
       const direction = to.subtract(root.position);
       const gap = direction.length();
       const fraction = gap ? Math.min(1, (subtick * daggerSpeed) / (runner.tickRate * gap)) : 1;
@@ -86,7 +107,7 @@ export function createSwiftDaggerFx(
             offset = hand
               .computeWorldMatrix(true)
               .getTranslation()
-              .subtract(new Vector3(shot.x, shot.height, shot.z));
+              .subtract(new Vector3(shot.x, height, shot.z));
             launchOffsets.set(shot, offset);
           }
         }

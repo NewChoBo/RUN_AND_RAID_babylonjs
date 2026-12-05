@@ -11,10 +11,13 @@ import {
 } from '@babylonjs/core';
 import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
-import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { feetHeight } from '#game/combat/combat-floor.ts';
 import {
   createFxHomingSampler,
   currentActorPosition,
+  flatFxGround,
+  fxTraceHeight,
+  type FxGround,
   type FxActorPosition,
 } from '#presentation/combat/effect-space.ts';
 import {
@@ -78,6 +81,7 @@ export function createFlyingShots(
   light: (kit: HeroKit, skill: Skill) => StandardMaterial,
   homing = createFxHomingSampler(),
   actorPosition: FxActorPosition = currentActorPosition,
+  groundAt: FxGround = flatFxGround,
 ) {
   const bodies: Mesh[] = [],
     arrows: Mesh[] = [],
@@ -112,7 +116,8 @@ export function createFlyingShots(
     const active = view.projectiles,
       ended = view.endedProjectiles;
     const now = view.tick + subtick;
-    for (const shot of view.homingShots) {
+    for (const recorded of view.homingShots) {
+      const { shot, point: position } = homing.frame(recorded, view.runners, view.tick, subtick);
       if (shot.skill === 'basic') {
         const kit = heroKit(shot.hero);
         const basic = heroFx(kit).basic;
@@ -135,7 +140,7 @@ export function createFlyingShots(
             { rotation: release.rotation },
           );
         }
-        const position = homing.sample(shot, view.runners, view.tick, subtick);
+
         if (shot.impactTick === null) {
           const flight = basic?.flightLight;
           if (flight)
@@ -237,7 +242,7 @@ export function createFlyingShots(
           );
         }
         if (shot.impactTick !== null) continue;
-        const { x, z, height } = homing.sample(shot, view.runners, view.tick, subtick);
+        const { x, z, height } = position;
         const round = (homingRounds[homingCount++] ??= MeshBuilder.CreateSphere(
           'skill homing projectile',
           { diameter: 1, segments: 12 },
@@ -267,12 +272,12 @@ export function createFlyingShots(
     }
     for (const cue of view.actions) {
       const trace = cue.flightTrace;
-      chargeWind.draw(sampleChargeWind(view, cue, subtick, reducedMotion, actorPosition));
+      chargeWind.draw(sampleChargeWind(view, cue, subtick, reducedMotion, actorPosition, groundAt));
       const release = projectileReleaseLight(cue, now, reducedMotion);
       if (release)
         releaseLights.draw(
           release.origin.x,
-          release.height,
+          groundAt(release.origin.x, release.origin.z) + release.height,
           release.origin.z,
           release.width,
           release.opacity,
@@ -297,7 +302,7 @@ export function createFlyingShots(
           const { core, glow } = laser;
           core.position.set(
             trace.from.x + trace.dx * length * 0.5,
-            arrowHeight,
+            fxTraceHeight(trace.from, groundAt, arrowHeight),
             trace.from.z + trace.dz * length * 0.5,
           );
           core.rotation.y = Math.atan2(trace.dx, trace.dz);
@@ -327,7 +332,7 @@ export function createFlyingShots(
       const yaw = Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z);
       lights.draw(
         runner.x + 0.65 * Math.sin(yaw),
-        combatantHeight(runner, subtick) + 1.25,
+        feetHeight(runner, subtick) + 1.25,
         runner.z + 0.65 * Math.cos(yaw),
         charging ? 0.4 + 0.28 * progress : 1.2,
         intensity,
@@ -353,7 +358,7 @@ export function createFlyingShots(
         const palette = colors ? longshotArrowPalette(scene, colors) : undefined;
         const ultimate = !!palette && !!fx?.shotDraw?.color;
         arrow.material = ultimate ? palette!.ultimate : (palette?.skill ?? light(kit, p.skill));
-        arrow.position.set(x, arrowHeight, z);
+        arrow.position.set(x, p.height ?? arrowHeight, z);
         arrow.rotation.set(-Math.PI / 2, yaw, 0);
         // Keep the shaft and arrowhead readable when the point is facing the chase camera.
         if (palette) {
@@ -367,7 +372,7 @@ export function createFlyingShots(
             if (trail > 0 || ultimate)
               arrowWake.draw(
                 x - p.dx * trail,
-                arrowHeight,
+                p.height ?? arrowHeight,
                 z - p.dz * trail,
                 volley?.wake.width ?? (ultimate ? 1.28 : 0.48),
                 volley?.wake.opacity ?? (ultimate ? 0.9 : 0.65),
@@ -382,11 +387,11 @@ export function createFlyingShots(
       }
       if (form === 'hand') {
         const hand = (hands[handCount++] ??= createDrizzHand(scene));
-        if (hand.draw(p.hero, x, z, yaw)) {
+        if (hand.draw(p.hero, x, z, yaw, p.height ?? 1)) {
           if (!reducedMotion)
             handMist.draw(
               x,
-              1,
+              p.height ?? 1,
               z,
               yaw,
               p.attack.flight.reach - p.remaining + advance,
@@ -403,7 +408,7 @@ export function createFlyingShots(
       body.isPickable = false;
       body.setEnabled(true);
       const style = fx?.orbFlight;
-      body.position.set(x, style?.height ?? 1, z);
+      body.position.set(x, p.height ?? style?.height ?? 1, z);
       body.rotation.y = yaw;
       if (style) {
         const { name, size, rim, center } = style;

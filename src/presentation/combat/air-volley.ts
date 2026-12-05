@@ -5,6 +5,8 @@ import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { rollingShot } from '#game/heroes/longshot/tuning.ts';
 import { fadeOut } from '@run-and-raid/engine-core/runtime/envelope.ts';
 
+import { flatFxGround, type FxGround } from './effect-space.ts';
+
 type AirVolleyStyle = NonNullable<SkillFxProfile['airVolley']>;
 type GroundPointAfter = (point: CombatPoint, ticks: number, tickRate?: number) => CombatPoint;
 
@@ -23,7 +25,8 @@ export function airArrowPath(
   roadTick: number,
   groundPointAfter: GroundPointAfter,
   tickRate: number,
-  launch: Vec3 = { x: shot.x, y: shot.height, z: shot.z },
+  launch?: Vec3,
+  groundAt: FxGround = flatFxGround,
 ) {
   const flight = rollingShot.arrowFlightTicks;
   const ground = groundPointAfter(
@@ -33,9 +36,9 @@ export function airArrowPath(
   );
   const impact = groundPointAfter(shot, flight, tickRate);
   return {
-    from: launch,
-    end: { x: ground.x, y: groundHeight, z: ground.z },
-    impact: { x: impact.x, y: groundHeight, z: impact.z },
+    from: launch ?? { x: shot.x, y: groundAt(shot.x, shot.z) + shot.height, z: shot.z },
+    end: { x: ground.x, y: groundAt(ground.x, ground.z) + groundHeight, z: ground.z },
+    impact: { x: impact.x, y: groundAt(impact.x, impact.z) + groundHeight, z: impact.z },
   };
 }
 

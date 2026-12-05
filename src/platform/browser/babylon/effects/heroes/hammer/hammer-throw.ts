@@ -124,7 +124,7 @@ export function createHammerThrow(
         const opacity = Math.sin(progress * Math.PI * 0.5) ** 2;
         wake.draw(
           center.x,
-          1.1,
+          runner.floor + 1.1,
           center.z,
           3.2,
           0.68 * opacity,
@@ -132,8 +132,14 @@ export function createHammerThrow(
         );
       }
     }
-    for (const shot of view.homingShots) {
-      if (heroKit(shot.hero) !== 'hammer' || shot.skill !== 3 || shot.impactTick !== null) continue;
+    for (const recorded of view.homingShots) {
+      if (
+        heroKit(recorded.hero) !== 'hammer' ||
+        recorded.skill !== 3 ||
+        recorded.impactTick !== null
+      )
+        continue;
+      const { shot, point: sample } = homing.frame(recorded, view.runners, view.tick, subtick);
       let flight = flights.get(shot.caster);
       const rig = rigFor(shot.caster);
       if (
@@ -165,7 +171,7 @@ export function createHammerThrow(
           equipped.body.setIndices(equipped.kept);
         }
       }
-      const sample = homing.sample(shot, view.runners, view.tick, subtick);
+
       const age = view.tick + subtick - shot.launchTick;
       const blend = Math.max(0, 1 - age / 3);
       weapon.position.set(

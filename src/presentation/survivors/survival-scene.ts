@@ -552,8 +552,10 @@ export function createSurvivalScene(
   // A driver that lays the fog over the ground draws it in the scene; others get the screen layer.
   const drawsVeil = capabilities?.custom.includes(VEIL) ?? false;
   let veil: ({ grid: SightGrid; radius: number } & ReturnType<typeof createVeil>) | null = null;
-  const homing = createFxHomingSampler((runner, fraction) =>
-    source.positionAfter(runner, fraction),
+  const homing = createFxHomingSampler(
+    (runner, fraction) => source.positionAfter(runner, fraction),
+    undefined,
+    source.terrain?.groundAt,
   );
   // The map's placed models stand still; only the ones hiding the hero fade.
   const map = source.map && fieldMaps[source.map];
@@ -668,6 +670,7 @@ export function createSurvivalScene(
       camera: state.camera,
       reducedMotion: state.reducedMotion,
       homing,
+      groundAt: state.groundAt,
     };
     const fallback = ownEffects ? [] : combatEffectDraws(effects);
     draws.push({ kind: 'custom', key: SURVIVAL_COMBAT_FX, params: null, fallback, local });

@@ -26,7 +26,14 @@ import { sampleAreaFlames } from './area-flames.ts';
 import { rangeLineMetres, sampleAreaImpactRim } from './area-impact-rim.ts';
 import { sampleArrowRain } from './arrow-rain-pattern.ts';
 import { contactBurstLights, contactLight, sampleHammerImpact } from './burst-light.ts';
-import { createFxHomingSampler, fixedGroundPoint, type FxHomingSampler } from './effect-space.ts';
+import {
+  createFxHomingSampler,
+  fixedGroundPoint,
+  fxTraceHeight,
+  flatFxGround,
+  type FxGround,
+  type FxHomingSampler,
+} from './effect-space.ts';
 import { sampleFieldPulseWaves } from './field-pulse.ts';
 import { firePillarFrame } from './fire-pillar.ts';
 import { groundCrackLines } from './ground-cracks.ts';
@@ -45,7 +52,7 @@ export interface CombatEffectScene {
   readonly subtick: number;
   /** Where each runner is drawn, by slot. A runner's own position when absent. */
   readonly positions: readonly CombatPoint[];
-  /** How high above the ground a runner is drawn. */
+  /** The world height of the runner's feet. */
   height(slot: number): number;
   /** Where a runner's body faces, in radians from +Z towards +X. Straight ahead when absent. */
   facing?(slot: number): number | undefined;
@@ -53,6 +60,7 @@ export interface CombatEffectScene {
   readonly camera: CameraPose;
   readonly reducedMotion: boolean;
   /** The clock of ground that moves under an effect. `view.tick + subtick` when absent. */
+  readonly groundAt?: FxGround | undefined;
   readonly roadTick?: number;
   readonly homing?: FxHomingSampler;
   readonly groundPointAfter?: GroundPointAfter;
@@ -96,12 +104,17 @@ function along(dx: number, dy: number, dz: number) {
  */
 export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
   const { view, subtick, positions, height, reducedMotion } = scene;
-  const homing = scene.homing ?? defaultHoming;
+  const groundAt = scene.groundAt ?? flatFxGround;
+  const homing =
+    scene.homing ??
+    (scene.groundAt ? createFxHomingSampler(undefined, undefined, groundAt) : defaultHoming);
   const groundPointAfter = scene.groundPointAfter ?? fixedGroundPoint;
   const now = view.tick + subtick;
   const roadTick = scene.roadTick ?? now;
   const draws: Draw[] = [];
   const at = (point: CombatPoint, y: number): Vec3 => ({ x: point.x, y, z: point.z });
+  const onGround = (point: CombatPoint, offset: number) =>
+    at(point, groundAt(point.x, point.z) + offset);
   /** The position of a sample, without the sample's other fields. */
   const spot = ({ x, y, z }: Vec3): Vec3 => ({ x, y, z });
 
@@ -137,7 +150,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     if (radius <= 0 || opacity <= 0) return;
     draws.push({
       kind: 'ring',
-      center: at(point, y),
+      center: onGround(point, y),
       radius: radius - rangeLineMetres / 2,
       thickness: rangeLineMetres,
       ink: { color, opacity },
@@ -185,7 +198,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       const sample = visibleProjectileTrace(trace, now);
       if (sample) {
         const { length, opacity } = sample;
-        const from = at(trace.from, action.fromY);
+        const from = at(trace.from, fxTraceHeight(trace.from, groundAt, action.fromY));
         const to = { x: from.x + trace.dx * length, y: from.y, z: from.z + trace.dz * length };
         streak(from, to, beam.glow, 0.45 * opacity, 0.16);
         streak(from, to, beam.color, opacity, 0.052);
@@ -200,6 +213,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     const pulse = groundPulseLight(effect, reducedMotion, tickRate);
     if (pulse) {
       const { x, z } = groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
+      const floor = groundAt(x, z);
       if (pulse.cracks && pulse.cracks.opacity > 0) {
         const { radius: reach, color, opacity } = pulse.cracks;
         for (const line of cracks)
@@ -207,7 +221,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
             kind: 'polyline',
             points: line.points.map((point) => ({
               x: x + point.x * reach,
-              y: crackHeight,
+              y: floor + crackHeight,
               z: z + point.z * reach,
             })),
             closed: false,
@@ -215,11 +229,11 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
             ink: { color, opacity: Math.min(1, opacity) },
           });
       }
-      glow({ x, y: 0.065, z }, pulse.diameter, pulse.opacity, pulse);
+      glow({ x, y: floor + 0.065, z }, pulse.diameter, pulse.opacity, pulse);
       const rimColor = pulse.impactColor ?? pulse.color;
       for (const wave of pulse.rings ?? [])
         ring(
-          { x, y: wave.height, z },
+          { x, y: floor + wave.height, z },
           wave.radius,
           wave.thickness ?? 0.014,
           wave.color ?? rimColor,
@@ -230,7 +244,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
         draws.push({
           kind: 'shape',
           shape: 'dome',
-          center: { x, y: crackHeight + pulse.dome.height / 2, z },
+          center: { x, y: floor + crackHeight + pulse.dome.height / 2, z },
           size: { x: 2 * pulse.dome.radius, y: pulse.dome.height, z: 2 * pulse.dome.radius },
           yaw: 0,
           surface: 'shell',
@@ -238,7 +252,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
         });
       if (pulse.flash)
         sprite(
-          { x, y: pulse.flash.height, z },
+          { x, y: floor + pulse.flash.height, z },
           pulse.flash.width,
           pulse.flash.width,
           pulse.flash.opacity,
@@ -253,7 +267,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
         };
         for (const line of pulse.streaks)
           sprite(
-            { x: x + line.x, y: line.y, z: z + line.z },
+            { x: x + line.x, y: floor + line.y, z: z + line.z },
             line.width,
             line.height,
             line.opacity,
@@ -262,7 +276,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       }
       if (pulse.column)
         sprite(
-          { x, y: pulse.column.height / 2, z },
+          { x, y: floor + pulse.column.height / 2, z },
           pulse.column.width,
           pulse.column.height,
           pulse.column.opacity,
@@ -275,7 +289,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       };
       for (const particle of pulse.particles)
         sprite(
-          { x: x + particle.x, y: particle.y, z: z + particle.z },
+          { x: x + particle.x, y: floor + particle.y, z: z + particle.z },
           particle.width,
           particle.width,
           particle.opacity,
@@ -287,12 +301,13 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     if (pillar) {
       // Flare R: the warning rim, hit flare, curtain and fade.
       const { x, z } = groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
+      const floor = groundAt(x, z);
       const { style } = pillar;
       rim({ x, z }, pillar.radius, style.warning.color, pillar.rimOpacity, 0.09);
-      glow({ x, y: 0.07, z }, 2 * pillar.radius, pillar.glowOpacity, style.glow);
+      glow({ x, y: floor + 0.07, z }, 2 * pillar.radius, pillar.glowOpacity, style.glow);
       for (const flame of [...pillar.flames, ...pillar.curtain])
         sprite(
-          { x: x + flame.x, y: flame.height / 2, z: z + flame.z },
+          { x: x + flame.x, y: floor + flame.height / 2, z: z + flame.z },
           flame.width,
           flame.height,
           flame.opacity,
@@ -300,7 +315,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
         );
       for (const flame of pillar.flames)
         sprite(
-          { x: x + flame.x, y: flame.height / 2, z: z + flame.z },
+          { x: x + flame.x, y: floor + flame.height / 2, z: z + flame.z },
           style.core.width,
           flame.height,
           flame.coreOpacity,
@@ -309,7 +324,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       for (const piece of pillar.debris)
         solid(
           'octahedron',
-          { x: x + piece.x, y: piece.y, z: z + piece.z },
+          { x: x + piece.x, y: floor + piece.y, z: z + piece.z },
           { x: piece.size, y: piece.size, z: piece.size },
           style.debris.color,
           piece.opacity,
@@ -322,7 +337,8 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       const impact = sampleHammerImpact(age, tickRate, radius, reducedMotion);
       if (impact) {
         const { x, z } = groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
-        const y = action.motionImpact.height;
+        const floor = groundAt(x, z);
+        const y = floor + action.motionImpact.height;
         ball({ x, y, z }, impact.shellRadius, hammerStyle.shellColor, impact.shellOpacity);
         sprite(
           { x, y, z },
@@ -332,9 +348,15 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
           hammerFlash,
         );
         // The wave under the hammer is an effect, not a range line: it keeps its weight.
-        ring({ x, y: 0.1, z }, impact.radius, 0.05, hammerStyle.ringColor, impact.groundOpacity);
         ring(
-          { x, y: 0.13, z },
+          { x, y: floor + 0.1, z },
+          impact.radius,
+          0.05,
+          hammerStyle.ringColor,
+          impact.groundOpacity,
+        );
+        ring(
+          { x, y: floor + 0.13, z },
           impact.innerRadius,
           0.05,
           hammerStyle.ringColor,
@@ -353,7 +375,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       const center = groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
       rim(center, radius, longshot.arrow, 0.3 * Math.min(1, fade * 4), 0.07);
       for (const wave of sampleFieldPulseWaves(action, now, tickRate, reducedMotion))
-        ring(at(center, 0.09), wave.radius, wave.thickness, wave.color, wave.opacity);
+        ring(onGround(center, 0.09), wave.radius, wave.thickness, wave.color, wave.opacity);
       const drops = sampleArrowRain(
         radius,
         age,
@@ -363,8 +385,13 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
         tickRate,
       );
       for (const drop of drops) {
-        const from = { x: center.x + drop.from.x, y: drop.from.y, z: center.z + drop.from.z };
-        const end = { x: center.x + drop.end.x, y: drop.end.y, z: center.z + drop.end.z };
+        const floor = groundAt(center.x + drop.end.x, center.z + drop.end.z);
+        const from = {
+          x: center.x + drop.from.x,
+          y: floor + drop.from.y,
+          z: center.z + drop.from.z,
+        };
+        const end = { x: center.x + drop.end.x, y: floor + drop.end.y, z: center.z + drop.end.z };
         const between = (share: number): Vec3 => ({
           x: from.x + (end.x - from.x) * share,
           y: from.y + (end.y - from.y) * share,
@@ -385,7 +412,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
         // A pulling field: the reach of the pull, and inside it the circle that hurts.
         const { fieldPattern, fieldOpacity } = vortex.style;
         if (fieldPattern)
-          glow(at(center, 0.06), 2 * vortex.outer, (fieldOpacity ?? 0.55) * vortex.fade, {
+          glow(onGround(center, 0.06), 2 * vortex.outer, (fieldOpacity ?? 0.55) * vortex.fade, {
             color: vortex.style.field,
             pattern: fieldPattern,
           });
@@ -397,14 +424,14 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
         const facing = action.facing ?? 0;
         const arc = Array.from({ length: 17 }, (_, index) => {
           const angle = facing + halfAngle * (index / 8 - 1);
-          return at(
+          return onGround(
             { x: center.x + Math.sin(angle) * radius, z: center.z + Math.cos(angle) * radius },
             0.1,
           );
         });
         draws.push({
           kind: 'polyline',
-          points: [at(center, 0.1), ...arc],
+          points: [onGround(center, 0.1), ...arc],
           closed: true,
           width: rangeLineMetres,
           ink: {
@@ -451,7 +478,15 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     }
     for (const shot of runner.heroView.airArrows ?? []) {
       const age = now - shot.tick;
-      const path = airArrowPath(shot, age, roadTick, groundPointAfter, runner.tickRate);
+      const path = airArrowPath(
+        shot,
+        age,
+        roadTick,
+        groundPointAfter,
+        runner.tickRate,
+        undefined,
+        groundAt,
+      );
       const sample = sampleAirVolleyArrow(volley, age, path, reducedMotion);
       if (!sample) continue;
       const { from, end } = path;
@@ -467,7 +502,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
         sprite(spot(light), light.width, light.height, light.opacity, sample.beamInk);
       if (sample.glow)
         glow(
-          { x: sample.glow.x, y: 0.07, z: sample.glow.z },
+          { x: sample.glow.x, y: groundAt(sample.glow.x, sample.glow.z) + 0.07, z: sample.glow.z },
           sample.glow.width,
           sample.glow.opacity,
           sample.glowInk,
@@ -495,7 +530,11 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       for (const flame of sampleAreaFlames(areaFlames, impact.radius, seconds, reducedMotion)
         .flames)
         sprite(
-          { x: point.x + flame.x, y: flame.height / 2, z: point.z + flame.z },
+          {
+            x: point.x + flame.x,
+            y: groundAt(point.x + flame.x, point.z + flame.z) + flame.height / 2,
+            z: point.z + flame.z,
+          },
           flame.width,
           flame.height,
           flame.opacity,
@@ -520,7 +559,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     const travel = projectileAdvance(shot, subtick);
     const point = { x: shot.x + shot.dx * travel, z: shot.z + shot.dz * travel };
     const trace = shot.trace && view.actions.find((action) => action.flightTrace === shot.trace);
-    const altitude = trace?.fromY ?? 0.95;
+    const altitude = shot.height ?? trace?.fromY ?? 0.95;
     const tip = at(point, altitude);
     const arrows = arrowColors(shot.hero, shotElement(view.runners, shot));
     const color = arrows
@@ -537,9 +576,10 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     );
   }
 
-  for (const shot of view.homingShots) {
+  for (const recorded of view.homingShots) {
+    const { shot, point } = homing.frame(recorded, view.runners, view.tick, subtick);
     if (shot.impactTick !== null) continue;
-    const point = homing.sample(shot, view.runners, view.tick, subtick);
+
     const tip = at(point, point.height);
     const arrows = arrowColors(shot.hero, shotElement(view.runners, shot));
     const block = shotDraw(shot)?.block;

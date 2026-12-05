@@ -1,7 +1,7 @@
 import { Color3, Mesh, MeshBuilder, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint, CombatTarget } from '#game/combat/combat-state.ts';
-import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { feetHeight } from '#game/combat/combat-floor.ts';
 
 export function createQuarryMarks(
   scene: Scene,
@@ -52,7 +52,7 @@ export function createQuarryMarks(
       }
       const mark = (marks[caster.slot] ??= makeMark());
       const height = runner
-        ? barHeight(runner.slot) + combatantHeight(runner, subtick)
+        ? barHeight(runner.slot) + feetHeight(runner, subtick)
         : objective!.height;
       mark.position.set(point.x, height, point.z);
       mark.setEnabled(true);

@@ -44,23 +44,27 @@ export function createVortexField(
   inner.material = paint('vortex contact boundary', style.innerBoundary);
   for (const mesh of pieces) mesh.isPickable = false;
   return {
-    draw(point: CombatPoint, { outer: radius, inner: contact, fade, turn }: VortexSample) {
-      mist.position.set(point.x, 0.06, point.z);
+    draw(
+      point: CombatPoint,
+      { outer: radius, inner: contact, fade, turn }: VortexSample,
+      floor = 0,
+    ) {
+      mist.position.set(point.x, floor + 0.06, point.z);
       mist.scaling.set(2 * radius, 1, 2 * radius);
       mist.visibility = (style.fieldOpacity ?? 0.55) * fade;
       // A void turns as it pulls: its arms trail, so they read as being drawn in.
       if (style.fieldPattern === 'void') mist.rotation.y = turn;
-      outer.position.set(point.x, 0.07, point.z);
+      outer.position.set(point.x, floor + 0.07, point.z);
       outer.scaling.set(radius, 0.4, radius);
       setRangeLine(outer, radius, rangeLineMetres);
       outer.visibility = 0.34 * fade;
-      inner.position.set(point.x, 0.1, point.z);
+      inner.position.set(point.x, floor + 0.1, point.z);
       inner.scaling.set(contact, 0.65, contact);
       // The circle that hurts is the one to see: a little wider than the reach of the pull.
       setRangeLine(inner, contact, 1.5 * rangeLineMetres);
       inner.visibility = 0.82 * fade;
       const orbRadius = contact * 0.48;
-      orb.position.set(point.x, orbRadius, point.z);
+      orb.position.set(point.x, floor + orbRadius, point.z);
       orb.scaling.setAll(orbRadius);
       orb.visibility = fade;
       for (const mesh of pieces) mesh.setEnabled(true);

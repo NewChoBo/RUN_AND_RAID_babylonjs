@@ -1,4 +1,4 @@
-import { fixedGroundPoint } from '#presentation/combat/effect-space.ts';
+import { type FxGround, fixedGroundPoint } from '#presentation/combat/effect-space.ts';
 import {
   Color3,
   Mesh,
@@ -12,7 +12,7 @@ import {
 } from '@babylonjs/core';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint, Team } from '#game/combat/combat-state.ts';
-import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { feetHeight } from '#game/combat/combat-floor.ts';
 import { skillFx } from '#content/combat/hero-fx/catalog.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import { sampleAlliedHealPulse } from '#presentation/combat/action-effects.ts';
@@ -75,6 +75,7 @@ function makeCrosses(scene: Scene, material: StandardMaterial) {
 export function createHealingEffects(
   scene: Scene,
   groundPointAfter: (point: CombatPoint, ticks: number) => CombatPoint = fixedGroundPoint,
+  groundAt?: FxGround,
 ) {
   const ribbonMaterial = new StandardMaterial('recovery green', scene);
   ribbonMaterial.disableLighting = ribbonMaterial.disableDepthWrite = true;
@@ -169,7 +170,7 @@ export function createHealingEffects(
         const startY = flight.elevation + 0.5 * barHeight(flight.victim);
         const origin = groundPointAfter(flight, Math.max(0, roadTick - flight.started));
         const endY =
-          combatantHeight(view.runners[flight.target]!, subtick) + 0.5 * barHeight(flight.target);
+          feetHeight(view.runners[flight.target]!, subtick) + 0.5 * barHeight(flight.target);
         fx.mote.setEnabled(true);
         fx.mesh.setEnabled(true);
         for (let i = 0; i <= segments; i++) {
@@ -195,7 +196,8 @@ export function createHealingEffects(
         const pulse = sampleAlliedHealPulse(view, cue, now, reducedMotion);
         if (!pulse || !visible(pulse.target.slot)) continue;
         const { x, z } = positions[pulse.target.slot]!;
-        const y = combatantHeight(pulse.target, subtick);
+        const y = feetHeight(pulse.target, subtick);
+        const floor = groundAt?.(x, z) ?? y;
         const { ground, outer, inner } = (castSeals[ringCount++] ??= makeCastSeal());
         let ink = sealInks.get(pulse.color);
         if (!ink) {
@@ -205,14 +207,14 @@ export function createHealingEffects(
           sealInks.set(pulse.color, ink);
         }
         ground.material = lightSpriteMaterial(scene, pulse.color, pulse.pattern, pulse.roughness);
-        ground.position.set(x, y + 0.045, z);
+        ground.position.set(x, floor + 0.045, z);
         ground.scaling.set(pulse.diameter, 1, pulse.diameter);
         ground.visibility = 0.5 * pulse.opacity;
         ground.setEnabled(true);
         for (const ring of [outer, inner]) {
           const diameter = pulse.diameter * (ring === outer ? 1 : 0.71);
           ring.material = ink;
-          ring.position.set(x, y + 0.07, z);
+          ring.position.set(x, floor + 0.07, z);
           ring.scaling.set(diameter, 1, diameter);
           ring.visibility = pulse.opacity * (ring === outer ? 1 : 0.65);
           ring.setEnabled(true);
@@ -249,7 +251,7 @@ export function createHealingEffects(
       const fx = (pulses[r.slot] ??= makePulse());
       const { x, z } = positions[r.slot]!;
       const t = age / pulseTicks;
-      const y = combatantHeight(r, subtick) + 0.5 * barHeight(r.slot);
+      const y = feetHeight(r, subtick) + 0.5 * barHeight(r.slot);
       fx.crosses.setEnabled(true);
       fx.crosses.position.set(x, y + (reducedMotion ? 0 : 0.6 * t), z);
       fx.crosses.visibility = heldFade(t, 1, 2 / 3);

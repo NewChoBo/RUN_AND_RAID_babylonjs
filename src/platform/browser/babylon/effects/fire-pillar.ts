@@ -125,15 +125,15 @@ export function createFirePillar(
   }
   return {
     hide,
-    draw(center: CombatPoint, frame: ReturnType<typeof sampleFirePillar>) {
+    draw(center: CombatPoint, frame: ReturnType<typeof sampleFirePillar>, floor = 0) {
       if (!frame) return hide();
-      rim.position.set(center.x, 0.09, center.z);
+      rim.position.set(center.x, floor + 0.09, center.z);
       rim.scaling.set(frame.radius, 1, frame.radius);
       // The warning circle is a range line: thin, whatever the size of the pillar.
       setRangeLine(rim, frame.radius, rangeLineMetres);
       rim.visibility = frame.rimOpacity;
       rim.setEnabled(true);
-      glow.position.set(center.x, 0.07, center.z);
+      glow.position.set(center.x, floor + 0.07, center.z);
       glow.scaling.set(frame.radius, 1, frame.radius);
       glow.visibility = frame.glowOpacity;
       glow.setEnabled(true);
@@ -143,7 +143,7 @@ export function createFirePillar(
         flame.setEnabled(!!sample);
         core.setEnabled(!!sample?.coreOpacity);
         if (!sample) continue;
-        flame.position.set(center.x + sample.x, sample.height / 2, center.z + sample.z);
+        flame.position.set(center.x + sample.x, floor + sample.height / 2, center.z + sample.z);
         flame.scaling.set(sample.width, sample.height, 1);
         flame.visibility = sample.opacity;
         core.position.copyFrom(flame.position);
@@ -154,7 +154,7 @@ export function createFirePillar(
         const sample = frame.curtain[i];
         mesh.setEnabled(!!sample);
         if (!sample) continue;
-        mesh.position.set(center.x + sample.x, sample.height / 2, center.z + sample.z);
+        mesh.position.set(center.x + sample.x, floor + sample.height / 2, center.z + sample.z);
         mesh.scaling.set(sample.width, sample.height, 1);
         mesh.visibility = sample.opacity;
       }
@@ -162,7 +162,7 @@ export function createFirePillar(
         const sample = frame.ribbons[i];
         mesh.setEnabled(!!sample);
         if (!sample) continue;
-        mesh.position.set(center.x, sample.y, center.z);
+        mesh.position.set(center.x, floor + sample.y, center.z);
         mesh.scaling.set(sample.radius, sample.height, sample.radius);
         mesh.rotation.y = sample.yaw;
         mesh.visibility = sample.opacity;
@@ -171,7 +171,7 @@ export function createFirePillar(
         const sample = frame.debris[i];
         mesh.setEnabled(!!sample?.opacity);
         if (!sample) continue;
-        mesh.position.set(center.x + sample.x, sample.y, center.z + sample.z);
+        mesh.position.set(center.x + sample.x, floor + sample.y, center.z + sample.z);
         mesh.scaling.setAll(sample.size);
         mesh.rotation.set(sample.roll, sample.yaw, 0);
         mesh.visibility = sample.opacity;

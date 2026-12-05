@@ -13,7 +13,7 @@ import {
 import { heroKit } from '#game/heroes/hero-id.ts';
 import { createFxHomingSampler } from '#presentation/combat/effect-space.ts';
 import type { CombatPoint, CombatantView, Team } from '#game/combat/combat-state.ts';
-import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { feetHeight } from '#game/combat/combat-floor.ts';
 import { createFlightLights } from '../../flight-lights.ts';
 import { lightSpriteMaterial } from '../../light-sprite.ts';
 import { counterFx, crystalFx, lanceFx } from '#content/combat/hero-fx/froze.ts';
@@ -116,7 +116,7 @@ export function createFrozeEffects(scene: Scene, homing = createFxHomingSampler(
         const left = (r.heroView.iceBladesUntil ?? 0) - view.tick - subtick;
         if ((!count && left <= 0) || r.respawn || r.hp <= 0 || concealed(r)) continue;
         const center = positions[r.slot]!;
-        const elevation = combatantHeight(r, subtick);
+        const elevation = feetHeight(r, subtick);
         if (left > 0) {
           const ring = (counters[counterCount++] ??= createFrostBladeOrbit(scene));
           const age = frozeTuning.e.counter.durationTicks - left;
@@ -142,13 +142,19 @@ export function createFrozeEffects(scene: Scene, homing = createFxHomingSampler(
           mesh.setEnabled(true);
         }
       }
-      for (const shot of view.homingShots) {
-        if (heroKit(shot.hero) !== 'froze') continue;
+      for (const recorded of view.homingShots) {
+        if (heroKit(recorded.hero) !== 'froze') continue;
+        const { shot, point: sample } = homing.frame(
+          recorded,
+          view.runners,
+          view.tick,
+          subtick || 1,
+        );
         const caster = view.runners[shot.caster]!;
         const target = typeof shot.target === 'number' ? view.runners[shot.target] : undefined;
         if (concealed(caster) || (target && concealed(target))) continue;
         const mesh = (lances[lanceCount++] ??= piece('lance'));
-        const sample = homing.sample(shot, view.runners, view.tick, subtick || 1);
+
         direction.set(sample.x - shot.x, sample.height - shot.height, sample.z - shot.z);
         if (direction.lengthSquared() < 1e-10)
           direction.set(

@@ -12,7 +12,7 @@ import { CombatEffectKind } from '#game/combat/effect-kind.ts';
 import { pawnConditions, type PawnConditions } from '#game/combat/pawn-feedback.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint, Team } from '#game/combat/combat-state.ts';
-import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { feetHeight } from '#game/combat/combat-floor.ts';
 import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 import { t } from '#content/locales/locale.ts';
 import type { TranslationKey } from '#content/locales/resources.ts';
@@ -310,7 +310,7 @@ export function createStatusEffects(scene: Scene) {
             aura.roughness,
           );
         }
-        pool.phase.position.set(point.x, 0.045, point.z);
+        pool.phase.position.set(point.x, r.floor + 0.045, point.z);
         pool.phase.scaling.set(aura.diameter, 1, aura.diameter);
         pool.phase.rotation.y = aura.rotation;
         pool.phase.visibility = aura.opacity;
@@ -324,6 +324,7 @@ export function createStatusEffects(scene: Scene) {
           harmful.map(([, color]) => color),
           now,
           reducedMotion,
+          r.floor,
         );
       } else pool.ground?.hide();
       const glyphCount =
@@ -332,7 +333,7 @@ export function createStatusEffects(scene: Scene) {
         Number(!!active.blind) +
         Number(!!active.frostbite);
       let glyphX = (1 - glyphCount) * 0.27;
-      const height = combatantHeight(r, subtick);
+      const height = feetHeight(r, subtick);
       const aboveBar = height + barHeight(slot);
       for (const kind of statuses) {
         if (!active[kind]) {

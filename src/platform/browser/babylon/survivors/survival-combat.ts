@@ -40,13 +40,7 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
   const setBodyOpacity = decoy && bodyOpacity(container.meshes);
   await decoy?.prepare(undefined, () => !scene.isDisposed);
   let shown: SurvivalCombatLocal | undefined;
-  const effects = createCombatEffects(scene, {
-    actorPosition: (runner, ticks) => shown!.source.positionAfter(runner, ticks),
-    hasBladeTrail: (id) => id === hero && !!bladeTrail,
-    rigFor: (slot) => (slot === 0 ? rig : undefined),
-    barHeight: (slot) =>
-      slot === 0 ? heroModel.report.box.head : (shown?.state.actors[slot]?.barHeight ?? 0),
-  });
+  let effects: ReturnType<typeof createCombatEffects>;
 
   return (draws) => {
     const local = draws[0]?.local as SurvivalCombatLocal | undefined;
@@ -81,6 +75,14 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
       anchor.position,
       (runner.heroView.empoweredUntil ?? 0) > combatView.tick,
     );
+    effects ??= createCombatEffects(scene, {
+      actorPosition: (runner, ticks) => shown!.source.positionAfter(runner, ticks),
+      ...(state.groundAt && { groundAt: state.groundAt }),
+      hasBladeTrail: (id) => id === hero && !!bladeTrail,
+      rigFor: (slot) => (slot === 0 ? rig : undefined),
+      barHeight: (slot) =>
+        slot === 0 ? heroModel.report.box.head : (shown?.state.actors[slot]?.barHeight ?? 0),
+    });
     effects(combatView, subtick, [outfit ?? undefined], 0, state.reducedMotion, undefined, [
       position,
       ...combatView.runners.slice(1),

@@ -4,7 +4,11 @@ import { rollingShot } from '#game/heroes/longshot/tuning.ts';
 import type { AirArrow } from '#game/heroes/hero-definition.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
-import { fixedGroundPoint } from '#presentation/combat/effect-space.ts';
+import {
+  flatFxGround,
+  type FxGround,
+  fixedGroundPoint,
+} from '#presentation/combat/effect-space.ts';
 import { airArrowPath, sampleAirVolleyArrow } from '#presentation/combat/air-volley.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { createDescendingArrows } from '../../descending-arrows.ts';
@@ -22,6 +26,7 @@ export function createAirArrows(
     ticks: number,
     tickRate?: number,
   ) => CombatPoint = fixedGroundPoint,
+  groundAt: FxGround = flatFxGround,
 ) {
   const { skill, wake } = longshotArrowPalette(scene);
   const flight = rollingShot.arrowFlightTicks;
@@ -58,10 +63,18 @@ export function createAirArrows(
               : undefined;
           from = point
             ? { x: point.x, y: point.y, z: point.z }
-            : { x: shot.x, y: shot.height, z: shot.z };
+            : { x: shot.x, y: groundAt(shot.x, shot.z) + shot.height, z: shot.z };
           launch.set(shot, from);
         }
-        const path = airArrowPath(shot, age, roadTick, groundPointAfter, r.tickRate, from);
+        const path = airArrowPath(
+          shot,
+          age,
+          roadTick,
+          groundPointAfter,
+          r.tickRate,
+          from,
+          groundAt,
+        );
         arrows.draw(
           age,
           vector(path.from),
@@ -69,6 +82,7 @@ export function createAirArrows(
           timing,
           reducedMotion,
           vector(path.impact),
+          groundAt(path.end.x, path.end.z),
         );
         const sample = sampleAirVolleyArrow(volley, age, path, reducedMotion);
         if (!sample) continue;

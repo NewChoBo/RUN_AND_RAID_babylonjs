@@ -2,7 +2,7 @@
 import type { Scene } from '@babylonjs/core';
 import { heroKit } from '#game/heroes/hero-id.ts';
 import type { CombatantView, Team } from '#game/combat/combat-state.ts';
-import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { feetHeight } from '#game/combat/combat-floor.ts';
 import { createDrizzHand } from './drizz-hand.ts';
 import { createDrizzMist } from './drizz-mist.ts';
 import { currentActorPosition, type FxActorPosition } from '#presentation/combat/effect-space.ts';
@@ -35,7 +35,7 @@ export function createDrizzGrasp(
           const yaw = Math.atan2(dash.to.x - dash.from.x, dash.to.z - dash.from.z);
           mist.draw(
             p.x + 0.48 * Math.sin(yaw),
-            1 + combatantHeight(r, subtick),
+            1 + feetHeight(r, subtick),
             p.z + 0.48 * Math.cos(yaw),
             yaw,
             0.6 + (dash.elapsed + subtick) * 0.32,
@@ -57,7 +57,7 @@ export function createDrizzGrasp(
       const yaw = Math.atan2(to.x - from.x, to.z - from.z);
       const x = to.x - 0.2 * Math.sin(yaw);
       const z = to.z - 0.2 * Math.cos(yaw);
-      const height = 1 + combatantHeight(r, subtick);
+      const height = 1 + feetHeight(r, subtick);
       const hand = (hands[used++] ??= createDrizzHand(scene, 'Drizz grasping hand'));
       const fade = Math.min(1, remaining);
       if (hand.draw(caster.hero, x, z, yaw, height, fade) && !reducedMotion)

@@ -59,7 +59,7 @@ export function createHammerImpact(scene: Scene, ringRoughness: number) {
 
   return {
     hide,
-    draw(center: Vec3, frame: ReturnType<typeof sampleHammerImpact>) {
+    draw(center: Vec3, frame: ReturnType<typeof sampleHammerImpact>, floor = 0) {
       if (!frame) return hide();
       shell.position.set(center.x, center.y, center.z);
       shell.scaling.setAll(frame.shellRadius);
@@ -77,11 +77,11 @@ export function createHammerImpact(scene: Scene, ringRoughness: number) {
         mesh.visibility = frame.shellOpacity;
         mesh.setEnabled(frame.shellOpacity > 0);
       }
-      ring.position.set(center.x, 0.1, center.z);
+      ring.position.set(center.x, floor + 0.1, center.z);
       ring.scaling.set(frame.radius, 0.8, frame.radius);
       ring.visibility = frame.groundOpacity;
       ring.setEnabled(true);
-      inner.position.set(center.x, 0.13, center.z);
+      inner.position.set(center.x, floor + 0.13, center.z);
       inner.scaling.set(frame.innerRadius, 0.8, frame.innerRadius);
       inner.visibility = frame.innerOpacity;
       inner.setEnabled(true);

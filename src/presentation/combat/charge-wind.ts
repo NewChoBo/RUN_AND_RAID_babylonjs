@@ -1,8 +1,8 @@
 import { skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatAction } from '#game/combat/combat-state.ts';
-import { combatantHeight } from '#game/combat/combatant-height.ts';
-import type { FxActorPosition } from './effect-space.ts';
+import { feetHeight } from '#game/combat/combat-floor.ts';
+import { flatFxGround, type FxGround, type FxActorPosition } from './effect-space.ts';
 import { flashOut } from '@run-and-raid/engine-core/runtime/envelope.ts';
 
 const interpolate = ([start, end]: readonly [number, number], progress: number) =>
@@ -14,6 +14,7 @@ export function sampleChargeWind(
   subtick: number,
   reducedMotion: boolean,
   actorPosition: FxActorPosition,
+  groundAt: FxGround = flatFxGround,
 ) {
   const style = skillFx(cue.skillId)?.chargeWind;
   const runner = view.runners[cue.slot];
@@ -53,7 +54,7 @@ export function sampleChargeWind(
         ? undefined
         : {
             x: center.x + Math.sin(direction) * style.coreOffset,
-            y: combatantHeight(runner, subtick) + style.coreHeight,
+            y: feetHeight(runner, subtick) + style.coreHeight,
             z: center.z + Math.cos(direction) * style.coreOffset,
             width: interpolate(style.coreWidth, coreProgress ** 2),
             opacity: 0.18 + 0.72 * coreProgress,
@@ -64,7 +65,10 @@ export function sampleChargeWind(
           color: ring.color,
           arcs: ring.arcs.map((arc) => ({
             x: center.x,
-            y: arc.height + (released ? eased * 0.36 : (1 - progress) * 0.28),
+            y:
+              (released ? groundAt(center.x, center.z) : runner.floor) +
+              arc.height +
+              (released ? eased * 0.36 : (1 - progress) * 0.28),
             z: center.z,
             radius: radius * arc.radius,
             angle: arc.phase + direction + Math.PI * 2 * ring.turns * Math.min(progress, 1),

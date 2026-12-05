@@ -99,7 +99,7 @@ export function createHofShotEffects(scene: Scene) {
         );
       }
     },
-    shot(shot: HofTurretShot, age: number, origin: () => Vector3) {
+    shot(shot: HofTurretShot, age: number, origin: () => Vector3, floor = 0) {
       const flight = shot.impactTick - shot.tick;
       if (age < 0 || age >= Math.max(5, flight) || clock >= (shot.cancelledAt ?? Infinity)) return;
       let from = origins.get(shot);
@@ -107,7 +107,7 @@ export function createHofShotEffects(scene: Scene) {
         from = origin();
         origins.set(shot, from);
       }
-      to.set(shot.x, shot.toY, shot.z);
+      to.set(shot.x, floor + shot.toY, shot.z);
       if (age < 2.4) {
         const flash = (flashes[nFlash++] ??= MeshBuilder.CreateIcoSphere(
           'Hof muzzle flash',

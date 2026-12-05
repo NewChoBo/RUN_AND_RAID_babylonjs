@@ -36,12 +36,13 @@ export function createPulseDome(scene: Scene) {
       x: number,
       z: number,
       sample: { color: string; radius: number; height: number; opacity: number },
+      floor = 0,
     ) {
       if (color !== sample.color) {
         color = sample.color;
         ink.emissiveColor = Color3.FromHexString(color);
       }
-      mesh.position.set(x, 0.08, z);
+      mesh.position.set(x, floor + 0.08, z);
       mesh.scaling.set(sample.radius, sample.height, sample.radius);
       ink.alpha = sample.opacity * 0.05;
       fresnel.leftColor.set(sample.opacity, sample.opacity, sample.opacity);

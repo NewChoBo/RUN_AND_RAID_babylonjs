@@ -10,11 +10,13 @@ import {
   type Mesh,
   type Scene,
 } from '@babylonjs/core';
-import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { feetHeight } from '#game/combat/combat-floor.ts';
 
 import {
   currentActorPosition,
   fixedGroundPoint,
+  flatFxGround,
+  type FxGround,
   type FxActorPosition,
   type FxObjectiveContact,
 } from '#presentation/combat/effect-space.ts';
@@ -58,9 +60,16 @@ const restMuzzles = {
 } as const;
 type TurretSkin = keyof typeof restMuzzles;
 
-function fallbackMuzzle(skin: TurretSkin, kind: TurretSlot, x: number, z: number, target: Vector3) {
+function fallbackMuzzle(
+  skin: TurretSkin,
+  kind: TurretSlot,
+  x: number,
+  z: number,
+  target: Vector3,
+  floor: number,
+) {
   const [height, reach] = restMuzzles[skin][kind];
-  const muzzle = new Vector3(x, height, z);
+  const muzzle = new Vector3(x, floor + height, z);
   return muzzle.addInPlace(target.subtract(muzzle).normalize().scaleInPlace(reach));
 }
 
@@ -69,6 +78,7 @@ export function createHofTurrets(
   groundPointAfter: (point: CombatPoint, ticks: number) => CombatPoint = fixedGroundPoint,
   actorPosition: FxActorPosition = currentActorPosition,
   objectiveContact: FxObjectiveContact = () => undefined,
+  groundAt: FxGround = flatFxGround,
 ) {
   const assets = new Map<string, Promise<AssetContainer>>();
   const live = new Map<string, InstalledModel>();
@@ -132,8 +142,16 @@ export function createHofTurrets(
     return item;
   }
   function shotOrigin(item: InstalledModel | undefined, skin: TurretSkin, shot: HofTurretShot) {
-    target.set(shot.x, shot.toY, shot.z);
-    if (!item?.barrel) return fallbackMuzzle(skin, shot.slot, shot.from.x, shot.from.z, target);
+    target.set(shot.x, groundAt(shot.x, shot.z) + shot.toY, shot.z);
+    if (!item?.barrel)
+      return fallbackMuzzle(
+        skin,
+        shot.slot,
+        shot.from.x,
+        shot.from.z,
+        target,
+        groundAt(shot.from.x, shot.from.z),
+      );
     item.motion?.once('attack', 0, 1);
     item.barrel.aim(target);
     return item.barrel.muzzle(Vector3.Zero());
@@ -175,13 +193,16 @@ export function createHofTurrets(
         visible.add(key);
         if (live.has(key) && live.get(key)!.placed !== turret.placed) remove(key);
         const item = live.get(key) ?? spawn(key, skin, turret.slot, turret.placed);
-        item.root.position.set(turret.x, 0, turret.z);
+        item.root.position.set(turret.x, groundAt(turret.x, turret.z), turret.z);
         item.meters ??= createMeters(item.root, restMuzzles[skin][turret.slot][0] + 0.56);
         item.meters(turret.vitals, now, turret.placed, r.team === localTeam);
       }
       for (const shot of workshop.turretShots) {
-        effects.shot(shot, now - shot.tick, () =>
-          shotOrigin(live.get(keyFor(shot.turretId)), skin, shot),
+        effects.shot(
+          shot,
+          now - shot.tick,
+          () => shotOrigin(live.get(keyFor(shot.turretId)), skin, shot),
+          groundAt(shot.x, shot.z),
         );
       }
       for (const turret of installations) {
@@ -203,12 +224,20 @@ export function createHofTurrets(
           const runner = view.runners[turret.target]!;
           if (runner.respawn) continue;
           const point = actorPosition(runner, subtick, roadTick < now);
-          target.set(point.x, 1 + combatantHeight(runner, subtick), point.z);
+          target.set(point.x, 1 + feetHeight(runner, subtick), point.z);
         }
         barrel?.aim(target);
         if (turret.slot === 2) {
           const start =
-            barrel?.muzzle(muzzle) ?? fallbackMuzzle(skin, turret.slot, turret.x, turret.z, target);
+            barrel?.muzzle(muzzle) ??
+            fallbackMuzzle(
+              skin,
+              turret.slot,
+              turret.x,
+              turret.z,
+              target,
+              groundAt(turret.x, turret.z),
+            );
           effects.beam(start, target, !!shot?.overload && now - shot.tick < 4);
         }
       }
@@ -225,7 +254,7 @@ export function createHofTurrets(
         ring.material = inks[0]!;
         ring.isPickable = false;
         const pos = groundPointAfter(b, Math.max(0, roadTick - b.tick));
-        ring.position.set(pos.x, 0.12, pos.z);
+        ring.position.set(pos.x, groundAt(pos.x, pos.z) + 0.12, pos.z);
         ring.scaling.set(b.radius, 1, b.radius);
         ring.visibility = 0.72 * (1 - age / 12);
       }

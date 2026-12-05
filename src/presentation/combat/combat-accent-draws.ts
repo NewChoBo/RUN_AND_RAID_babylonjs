@@ -14,6 +14,7 @@ import { defaultSlashArc, slashArcReach } from '#content/combat/slash-arc.ts';
 import { defaultShockwave } from '#content/combat/shockwave.ts';
 import { burstStrays, whirlStrays } from '#content/combat/stray-strokes.ts';
 import type { CombatAction, CombatPoint, Skill } from '#game/combat/combat-state.ts';
+import { shotHeight } from '#game/combat/combat-ground.ts';
 import { impactOutcome } from '#game/combat/pawn-feedback.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
@@ -25,7 +26,7 @@ import {
   visibleActionEffect,
 } from './action-effects.ts';
 import type { CombatEffectScene } from './combat-effect-draws.ts';
-import { fixedGroundPoint } from './effect-space.ts';
+import { flatFxGround, fixedGroundPoint } from './effect-space.ts';
 import { rangeLineMetres } from './area-impact-rim.ts';
 import { barrierShell, sampleBarrierArcs } from './barrier-shell.ts';
 import { bladeWaveAtDistance, sampleBladeWave } from './blade-wave.ts';
@@ -66,6 +67,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
   const draws: Draw[] = [];
   if (scene.reducedMotion) return draws;
   const { view, subtick, positions } = scene;
+  const groundAt = scene.groundAt ?? flatFxGround;
   const groundPointAfter = scene.groundPointAfter ?? fixedGroundPoint;
   const now = view.tick + subtick;
   const roadTick = scene.roadTick ?? now;
@@ -112,7 +114,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     const age = (effect.age * authoredCombatHz) / runner.tickRate;
     add(
       center,
-      0,
+      groundAt(center.x, center.z),
       style,
       areaEffectColors(runner.hero, action.skillId, action.visual).boundary,
       sampleStrayStrokes(style, action.id, radius, age, countFor(style, action.skill)),
@@ -130,7 +132,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     const age = ((now - impact.tick) * authoredCombatHz) / runner.tickRate;
     add(
       point,
-      0,
+      groundAt(point.x, point.z),
       style,
       areaEffectColors(runner.hero, skillId, combatAttackEffect(runner.hero, impact.skill).visual)
         .boundary,
@@ -277,7 +279,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
       // The outer edge of the ring is the wave; its band lies inside it.
       draws.push({
         kind: 'ring',
-        center: { x: center.x, y: ring.height, z: center.z },
+        center: { x: center.x, y: groundAt(center.x, center.z) + ring.height, z: center.z },
         radius: ring.radius - band / 2,
         thickness: band,
         ink: { color: ring.color ?? boundary, opacity: Math.min(1, ring.opacity), blend: 'add' },
@@ -330,7 +332,9 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     const blade =
       fx?.bladeWave &&
       bladeWaveAtDistance(fx.bladeWave, shot.attack.flight.reach - shot.remaining + travel);
-    const altitude = blade?.height ?? trace?.fromY ?? 0.95;
+    const altitude = blade
+      ? (shot.height === undefined ? 0 : shot.height - shotHeight) + blade.height
+      : (shot.height ?? trace?.fromY ?? 0.95);
     const speed = shot.metersPerTick * tickRate;
     // The line a shot flies along does not change, so it names the shot for as long as it flies.
     const seed =
@@ -353,7 +357,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
       });
       draws.push({
         kind: 'disc',
-        center: { x: at.x, y: 0.06, z: at.z },
+        center: { x: at.x, y: groundAt(at.x, at.z) + 0.06, z: at.z },
         radius: glow.ground,
         ink: { ...light, opacity: 0.8 * blade.glow.opacity },
       });
@@ -677,8 +681,8 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
         draws.push({
           kind: 'polyline',
           points: [
-            { x: from.x, y, z: from.z },
-            { x: end.x, y, z: end.z },
+            { x: from.x, y: groundAt(from.x, from.z) + y, z: from.z },
+            { x: end.x, y: groundAt(end.x, end.z) + y, z: end.z },
           ],
           closed: false,
           width,
@@ -689,11 +693,11 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
       const length = Math.hypot(to.x - from.x, to.z - from.z) || 1;
       const ux = (to.x - from.x) / length;
       const uz = (to.z - from.z) / length;
-      const place = ({ along, side, up }: (typeof bolt.points)[number]) => ({
-        x: from.x + ux * along * length + uz * side,
-        y: up,
-        z: from.z + uz * along * length - ux * side,
-      });
+      const place = ({ along, side, up }: (typeof bolt.points)[number]) => {
+        const x = from.x + ux * along * length + uz * side;
+        const z = from.z + uz * along * length - ux * side;
+        return { x, y: groundAt(x, z) + up, z };
+      };
       for (let kink = 1; kink < bolt.points.length; kink++)
         draws.push({
           kind: 'beam',
@@ -711,14 +715,14 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
       ] as const)
         draws.push({
           kind: 'beam',
-          from: { x: origin.x, y: 0, z: origin.z },
-          to: { x: origin.x, y: height, z: origin.z },
+          from: { x: origin.x, y: groundAt(origin.x, origin.z), z: origin.z },
+          to: { x: origin.x, y: groundAt(origin.x, origin.z) + height, z: origin.z },
           width: width * share,
           ink: { color, opacity: Math.min(1, lanes.column * strength), blend: 'add' },
         });
       draws.push({
         kind: 'sprite',
-        center: { x: origin.x, y: 1, z: origin.z },
+        center: { x: origin.x, y: groundAt(origin.x, origin.z) + 1, z: origin.z },
         width: 3.2 * width,
         height: 3.2 * width,
         rotation: 0,

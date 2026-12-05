@@ -23,6 +23,7 @@ export function createDescendingArrows(
       { flight, linger }: { flight: number; linger: number },
       reducedMotion = false,
       impact = end,
+      floor = 0,
     ) {
       const planted = age - flight;
       if (age < 0 || planted >= linger) return;
@@ -47,7 +48,7 @@ export function createDescendingArrows(
           wake.draw(vector.x, vector.y, vector.z, 0.55 - i * 0.08, 0.65 / i, glow);
         }
       } else if (planted < 5) {
-        wake.draw(end.x, 0.22, end.z, 0.85 + planted * 0.13, 0.8 * (1 - planted / 5), glow);
+        wake.draw(end.x, floor + 0.22, end.z, 0.85 + planted * 0.13, 0.8 * (1 - planted / 5), glow);
       }
     },
     end() {
