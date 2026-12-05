@@ -47,7 +47,7 @@ const sharedFolders = {
     'waves',
   ],
   content: ['characters', 'combat', 'items', 'locales', 'monsters', 'terrain'],
-  presentation: ['actors', 'combat', 'rendering'],
+  presentation: ['actors', 'combat', 'rendering', 'terrain'],
   features: ['combat', 'launch', 'lobby', 'settings', 'shop'],
 };
 
