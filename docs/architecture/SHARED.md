@@ -87,6 +87,10 @@ import로 드러나지 않는 결합도 있다.
 - **장면 빌더의 중복.** [레이드](../../src/presentation/raid/raid-scene.ts)와 [생존전](../../src/presentation/survivors/survival-scene.ts) 장면 빌더가 배우의 노드, 체력바, 고리를 각자 조립한다. 배우 한 명을 노드와 그리기로 바꾸는 부분을 `src/presentation/actors/`로 모은다.
 - **모드 화면의 중복.** 조준 입력, 키보드, HUD 조립이 `src/features/raid/battle/`과 `src/features/survivors/`에 따로 있다. 버튼과 패드는 `src/ui/`와 `src/features/combat/`을 함께 쓰지만, 스킬을 누르고 조준하고 확정하는 흐름은 모드마다 다시 구현했다.
 - **렌더 호스트의 중복.** [레이드](../../src/platform/browser/rendering/raid/raid-stage.ts)와 [생존전](../../src/platform/browser/rendering/survivors/survival-renderer.ts) 호스트는 옵션 처리만 공유하고, 세션을 열어 장면 빌더와 조준 도우미를 잇는 부분은 각자 가진다.
+- **전투 상태 목록이 마차전 화면에만 있다.** [상태 목록](../../src/features/raid/battle/raid-runner-status.ts)(상태이상, 버프·디버프, 패시브)은 공용 전투의 상태를 읽는데 마차전 HUD에만 있어서 생존전에서는 보이지 않는다. 표시할 항목 계산을 `src/presentation/combat/`로, 칩 목록을 `src/ui/`로 옮긴다.
+- **장비 정의가 마차전 폴더에 있다.** 능력치 이름표와 장비 묶음이 [`content/raid/draft/equipment.ts`](../../src/content/raid/draft/equipment.ts)에 있다. 아이템은 개체 정의라 공용이다. 옮기는 순서는 [아이템](ITEMS.md#구현-순서)에 있다.
+- **영웅의 피해 배율.** 여덟 영웅이 `onOutgoingHit` 안에서 각자 곱하고 반올림한다. 시간에 달린 배율은 스탯 효과로, 대상과 스킬에 달린 배율은 타격 규칙으로 옮긴다([피해 계산](DAMAGE.md#아직-이-계산-밖에-있는-것)).
+- **대상 고르기의 중복.** 마차전 [조준](../../src/presentation/raid/raid-aim.ts)은 커서 광선이 몸 상자에 먼저 닿는지 보고 화면 거리로 고르고, 생존전은 화면 거리로만 고른다(`pickActorBox`). 광선이 닿는 단계를 엔진 코어의 고르기에 넣어 두 모드가 같이 쓴다.
 - **모드 실행기 없음.** [라우트](../../src/app/routes.ts)가 모드 화면을 직접 연다. 모드 ID와 시작 구성을 받아 세션·화면·오디오를 열고 정리하는 공용 실행기가 없다.
 
 ### 분리 순서
