@@ -1,0 +1,91 @@
+import type { TerrainWall } from '#game/terrain/terrain.ts';
+
+/**
+ * KayKit Medieval Hexagon Pack models (CC0, public/assets/licenses), in their own units: the
+ * centre and half extents of each model's footprint and the height of its top. One unit is one
+ * hex tile's half width, so a map scales each model to metres where it places it.
+ */
+export const medievalModels = {
+  barrel: { x: 0, z: 0, halfX: 0.1, halfZ: 0.1, height: 0.21 },
+  blacksmith: { x: 0.01, z: 0.06, halfX: 0.64, halfZ: 0.62, height: 0.98 },
+  castle: { x: 0, z: 0, halfX: 0.99, halfZ: 1.13, height: 3.98 },
+  church: { x: 0, z: 0.02, halfX: 0.51, halfZ: 0.58, height: 1.65 },
+  'crate-long': { x: 0, z: 0, halfX: 0.2, halfZ: 0.1, height: 0.15 },
+  crate: { x: 0, z: 0, halfX: 0.11, halfZ: 0.11, height: 0.21 },
+  'fence-stone': { x: -1, z: 0, halfX: 0.1, halfZ: 0.58, height: 0.22 },
+  'fence-wood': { x: -1, z: 0, halfX: 0.05, halfZ: 0.58, height: 0.5 },
+  flag: { x: 0, z: -0.11, halfX: 0.03, halfZ: 0.13, height: 0.28 },
+  'hills-a': { x: 0.06, z: 0.04, halfX: 0.88, halfZ: 0.87, height: 0.79 },
+  'home-a': { x: 0, z: -0.04, halfX: 0.4, halfZ: 0.43, height: 0.93 },
+  'home-b': { x: 0, z: 0.01, halfX: 0.44, halfZ: 0.55, height: 1.28 },
+  lumber: { x: 0, z: 0, halfX: 0.34, halfZ: 0.17, height: 0.21 },
+  market: { x: 0, z: -0.06, halfX: 0.9, halfZ: 0.66, height: 0.98 },
+  'mountain-a-grass': { x: 0.01, z: 0, halfX: 0.9, halfZ: 0.94, height: 1.5 },
+  'mountain-a': { x: 0.01, z: 0, halfX: 0.9, halfZ: 0.94, height: 1.43 },
+  'mountain-b': { x: 0.01, z: 0, halfX: 0.9, halfZ: 0.94, height: 1.77 },
+  'mountain-c': { x: 0.03, z: -0.01, halfX: 0.88, halfZ: 1.01, height: 1.51 },
+  'rock-a': { x: 0, z: -0.01, halfX: 0.15, halfZ: 0.14, height: 0.07 },
+  'rock-b': { x: 0, z: 0, halfX: 0.14, halfZ: 0.12, height: 0.13 },
+  'rock-c': { x: -0.01, z: -0.01, halfX: 0.17, halfZ: 0.17, height: 0.19 },
+  'rock-d': { x: 0, z: 0, halfX: 0.14, halfZ: 0.12, height: 0.16 },
+  ruin: { x: 0.05, z: -0.06, halfX: 0.77, halfZ: 0.65, height: 0.98 },
+  sack: { x: 0, z: -0.01, halfX: 0.05, halfZ: 0.08, height: 0.06 },
+  scaffolding: { x: 0.02, z: -0.03, halfX: 0.95, halfZ: 1.05, height: 1.3 },
+  tavern: { x: -0.01, z: -0.04, halfX: 0.59, halfZ: 0.67, height: 1.4 },
+  tent: { x: 0, z: 0, halfX: 0.26, halfZ: 0.26, height: 0.52 },
+  'tower-a': { x: 0, z: 0, halfX: 0.5, halfZ: 0.58, height: 2.19 },
+  'tower-b': { x: 0, z: 0, halfX: 0.6, halfZ: 0.69, height: 2.49 },
+  'tree-a': { x: 0, z: -0.03, halfX: 0.29, halfZ: 0.27, height: 1.09 },
+  'tree-b': { x: 0, z: 0, halfX: 0.34, halfZ: 0.36, height: 1.11 },
+  'trees-a': { x: 0.01, z: 0.03, halfX: 0.88, halfZ: 0.91, height: 1.27 },
+  'trees-b': { x: 0.02, z: -0.02, halfX: 0.92, halfZ: 0.97, height: 1.15 },
+  'wall-corner': { x: -0.12, z: -0.35, halfX: 0.88, halfZ: 0.72, height: 1.1 },
+  'wall-gate': { x: 0, z: 0.05, halfX: 1, halfZ: 0.45, height: 1.36 },
+  wall: { x: 0, z: 0, halfX: 1, halfZ: 0.4, height: 1.1 },
+  'weapon-rack': { x: 0, z: -0.01, halfX: 0.1, halfZ: 0.07, height: 0.24 },
+  well: { x: 0.01, z: 0, halfX: 0.33, halfZ: 0.38, height: 0.83 },
+  wheelbarrow: { x: 0, z: 0.04, halfX: 0.12, halfZ: 0.25, height: 0.19 },
+  windmill: { x: 0, z: 0.03, halfX: 0.56, halfZ: 0.41, height: 1.38 },
+} as const;
+export type MedievalModel = keyof typeof medievalModels;
+
+export const medievalModelUrl = (model: MedievalModel) => `./assets/terrain/medieval/${model}.glb`;
+
+/**
+ * A model placed on a map. `turns`: quarter turns about the vertical, so its footprint stays
+ * square to the map. `y`: the height of the ground it stands on. `solid`: bodies, sight and shots
+ * stop at its footprint, shrunk to `solid` of its size (a tree's trunk is a small part of it).
+ */
+export interface TerrainProp {
+  readonly model: MedievalModel;
+  readonly x: number;
+  readonly z: number;
+  readonly scale: number;
+  readonly turns?: 0 | 1 | 2 | 3;
+  readonly y?: number;
+  readonly solid?: number;
+}
+
+/** The yaw a prop's quarter turns give, in radians. */
+export const propYaw = ({ turns = 0 }: TerrainProp) => (turns * Math.PI) / 2;
+
+/** Where a solid prop stops bodies: its turned footprint in metres, as tall as the model. */
+export function propWall(prop: TerrainProp): TerrainWall {
+  const model = medievalModels[prop.model];
+  const share = prop.solid ?? 1;
+  const yaw = propYaw(prop);
+  const sin = Math.round(Math.sin(yaw)),
+    cos = Math.round(Math.cos(yaw));
+  // The footprint's centre turns with the model; quarter turns swap its extents.
+  const offsetX = (model.x * cos + model.z * sin) * prop.scale;
+  const offsetZ = (-model.x * sin + model.z * cos) * prop.scale;
+  const across = sin !== 0;
+  return {
+    kind: 'wall',
+    x: prop.x + offsetX,
+    z: prop.z + offsetZ,
+    halfX: (across ? model.halfZ : model.halfX) * prop.scale * share,
+    halfZ: (across ? model.halfX : model.halfZ) * prop.scale * share,
+    top: (prop.y ?? 0) + model.height * prop.scale,
+  };
+}

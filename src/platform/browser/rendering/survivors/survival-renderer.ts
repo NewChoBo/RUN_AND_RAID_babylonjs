@@ -68,7 +68,7 @@ export async function openSurvivalStage(
   const session = await openStage(
     driver,
     canvas,
-    survivalStageSpec(source.hero, source.encounter, heroModelSource(source.hero)),
+    survivalStageSpec(source.hero, source.encounter, heroModelSource(source.hero), source.map),
     options.current,
     signal,
     rect,

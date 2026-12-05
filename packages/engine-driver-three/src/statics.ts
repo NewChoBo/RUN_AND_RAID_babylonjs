@@ -57,6 +57,20 @@ async function addGround(scene: Scene, spec: GroundSpec, signal: AbortSignal) {
   const geometry = new PlaneGeometry(size, length, subdivisions, subdivisions).rotateX(
     -Math.PI / 2,
   );
+  if (spec.heights) {
+    // Lift each vertex to its height and light the slopes it makes.
+    const positions = geometry.getAttribute('position');
+    const column = (metres: number) => Math.round((metres / size + 0.5) * subdivisions);
+    const row = (metres: number) => Math.round((metres / length + 0.5) * subdivisions);
+    for (let vertex = 0; vertex < positions.count; vertex++)
+      positions.setY(
+        vertex,
+        spec.heights[
+          row(positions.getZ(vertex)) * (subdivisions + 1) + column(threeX(positions.getX(vertex)))
+        ] ?? 0,
+      );
+    geometry.computeVertexNormals();
+  }
   if (spec.vertexColors) {
     const positions = geometry.getAttribute('position');
     const colors = new Float32Array(3 * positions.count);
@@ -100,7 +114,7 @@ async function addGround(scene: Scene, spec: GroundSpec, signal: AbortSignal) {
   }
   const mesh = new Mesh(geometry, material);
   mesh.name = spec.id;
-  mesh.position.y = spec.y;
+  mesh.position.set(threeX(spec.center?.x ?? 0), spec.y, spec.center?.z ?? 0);
   scene.add(mesh);
   return mesh;
 }
@@ -144,7 +158,9 @@ export async function addStatics(
     statics.map(async (spec) => ({
       id: spec.id,
       // Where the stage put it.
+      x: spec.kind === 'ground' ? threeX(spec.center?.x ?? 0) : 0,
       y: spec.kind === 'ground' ? spec.y : 0,
+      z: spec.kind === 'ground' ? (spec.center?.z ?? 0) : 0,
       object:
         spec.kind === 'ground'
           ? await addGround(scene, spec, signal)
@@ -154,12 +170,12 @@ export async function addStatics(
   const moved = new Set<(typeof built)[number]>();
   return (places: readonly StaticFrame[] = []) => {
     // A static a frame leaves out is back where the stage put it.
-    for (const item of moved) item.object.position.set(0, item.y, 0);
+    for (const item of moved) item.object.position.set(item.x, item.y, item.z);
     moved.clear();
     for (const { id, offset } of places) {
       const item = built.find((made) => made.id === id);
       if (!item) continue;
-      item.object.position.set(threeX(offset.x), item.y + offset.y, offset.z);
+      item.object.position.set(item.x + threeX(offset.x), item.y + offset.y, item.z + offset.z);
       moved.add(item);
     }
   };

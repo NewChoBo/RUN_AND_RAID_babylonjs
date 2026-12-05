@@ -154,16 +154,19 @@ export const wireSchema = {
     finishKey: 'string',
     finishParameters: 'string',
   },
-  // length: 0 is a square. color: '' is uncoloured. vertexColors: empty is none.
+  // length: 0 is a square. color: '' is uncoloured. vertexColors and heights: empty is none.
   // textureUrl: '' is untextured.
   Ground: {
     id: 'string',
+    centerX: 'float',
+    centerZ: 'float',
     size: 'float',
     length: 'float',
     y: 'float',
     subdivisions: 'int',
     color: 'string',
     vertexColors: 'float[]',
+    heights: 'float[]',
     textureUrl: 'string',
     textureAsset: 'string',
     textureRepeat: 'float',

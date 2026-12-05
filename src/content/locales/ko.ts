@@ -493,6 +493,9 @@ export const ko = {
     modeRunInfo: '라운드마다 몬스터 무리, 전기 피하기, 보스 레이드가 섞여 나옵니다.',
     modePractice: '연습장',
     modePracticeInfo: '슬라임 한 마리를 상대로 스킬을 시험합니다.',
+    map: '맵',
+    mapMeadow: '평원',
+    mapVillage: '중세 마을',
     modeTerrain: '지형 연습장',
     modeTerrainInfo:
       '계단, 단상, 벽, 경사로, 구덩이와 늪이 있는 맵에서 점프로 오르내리며 허수아비를 칩니다.',

@@ -1,5 +1,6 @@
 import type { Capabilities } from '@run-and-raid/engine-core/contract/driver.ts';
 import type { Draw, Frame, NodeFrame } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { ModelSpec, StageSpec, StaticSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { ActorBox, AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
 import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
@@ -8,7 +9,14 @@ import { survivalGroundTexture, survivalPracticeTarget } from '#content/survivor
 import { slimeModel } from '#content/monsters/slime.ts';
 import { monsterModelId, monsterModels } from '#content/monsters/monster-models.ts';
 import { survivalStageOne } from '#content/survivors/survival-stage.ts';
-import { provingGround } from '#content/terrain/proving-ground.ts';
+import { fieldMaps, type FieldMapId } from '#content/terrain/field-maps.ts';
+import { hillHeight, type TerrainSpec } from '#game/terrain/terrain.ts';
+import {
+  medievalModelUrl,
+  propWall,
+  propYaw,
+  type TerrainProp,
+} from '#content/terrain/medieval-props.ts';
 import { terrainStatics as mapStatics } from '../terrain/terrain-statics.ts';
 import type { MonsterKindId } from '#game/monsters/monster-kinds.ts';
 import type { SurvivalRunView } from '#game/survivors/run/survival-run.ts';
@@ -68,7 +76,127 @@ function hexRgb(hex: string) {
   return [(value >> 16) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255] as const;
 }
 
-function terrainStatics(): StaticSpec[] {
+/** A placed model's stage model: one per model and scale. */
+const propModelId = ({ model, scale }: TerrainProp) => `prop:${model}@${scale}`;
+/** Node ids of a map's placed models, after every combat slot. */
+const propNodeBase = 100_000;
+
+/** The stage models a map's placed models need, each with as many instances as it is placed. */
+function propModels(props: readonly TerrainProp[]): ModelSpec[] {
+  const counts = new Map<string, { prop: TerrainProp; count: number }>();
+  for (const prop of props) {
+    const id = propModelId(prop);
+    const seen = counts.get(id);
+    if (seen) seen.count++;
+    else counts.set(id, { prop, count: 1 });
+  }
+  return [...counts].map(([id, { prop, count }]) => ({
+    id,
+    url: medievalModelUrl(prop.model),
+    asset: id,
+    scale: prop.scale,
+    instances: count,
+  }));
+}
+
+/** Opacity of a placed model that stands between the camera and the hero. */
+const seeThrough = 0.28;
+/** Seconds for a placed model to fade halfway to or from see-through. */
+const seeThroughHalfLife = 0.08;
+/** Placed models shorter than this never hide the hero. */
+const tallProp = 2;
+
+type PropBox = {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  minZ: number;
+  maxZ: number;
+};
+
+/** Whether the segment from `a` to `b` passes through `box`. */
+function crosses(a: Vec3, b: Vec3, box: PropBox) {
+  let enter = 0,
+    leave = 1;
+  for (const [from, to, min, max] of [
+    [a.x, b.x, box.minX, box.maxX],
+    [a.y, b.y, box.minY, box.maxY],
+    [a.z, b.z, box.minZ, box.maxZ],
+  ] as const) {
+    const delta = to - from;
+    if (Math.abs(delta) < 1e-9) {
+      if (from < min || from > max) return false;
+      continue;
+    }
+    const t1 = (min - from) / delta,
+      t2 = (max - from) / delta;
+    enter = Math.max(enter, Math.min(t1, t2));
+    leave = Math.min(leave, Math.max(t1, t2));
+    if (enter > leave) return false;
+  }
+  return true;
+}
+
+/**
+ * Tall placed models between the camera and the hero turn see-through, so a house never hides
+ * who stands behind it. Returns this frame's opacity of each model, by its place in `props`.
+ */
+function createPropFade(
+  props: readonly TerrainProp[],
+  groundAt: ((x: number, z: number) => number) | undefined,
+) {
+  const boxes = props.map((prop): PropBox | null => {
+    const base = prop.y ?? groundAt?.(prop.x, prop.z) ?? 0;
+    const wall = propWall({ ...prop, y: base, solid: 1 });
+    if (wall.top - base < tallProp) return null;
+    return {
+      minX: wall.x - wall.halfX,
+      maxX: wall.x + wall.halfX,
+      minZ: wall.z - wall.halfZ,
+      maxZ: wall.z + wall.halfZ,
+      minY: base,
+      maxY: wall.top,
+    };
+  });
+  const opacity = props.map(() => 1);
+  return (eye: Vec3, hero: Vec3 | undefined, dt: number, reducedMotion: boolean) => {
+    const keep = reducedMotion ? 0 : Math.pow(0.5, dt / seeThroughHalfLife);
+    const feet = hero && { ...hero, y: hero.y + 0.4 };
+    const head = hero && { ...hero, y: hero.y + 1.7 };
+    for (const [index, box] of boxes.entries()) {
+      const hides = !!box && !!feet && (crosses(eye, feet, box) || crosses(eye, head!, box));
+      const target = hides ? seeThrough : 1;
+      const from = opacity[index]!;
+      opacity[index] = Math.abs(target - from) < 0.01 ? target : target + (from - target) * keep;
+    }
+    return opacity;
+  };
+}
+
+/** A map's placed models as nodes, standing on the ground under them. They never move. */
+export function propNodes(
+  props: readonly TerrainProp[],
+  groundAt: ((x: number, z: number) => number) | undefined,
+): NodeFrame[] {
+  return props.map((prop, index) => ({
+    id: propNodeBase + index,
+    model: propModelId(prop),
+    visible: true,
+    position: { x: prop.x, y: prop.y ?? groundAt?.(prop.x, prop.z) ?? 0, z: prop.z },
+    yaw: propYaw(prop),
+  }));
+}
+
+function terrainStatics(
+  map?: TerrainSpec,
+  clear?: {
+    minX: number;
+    maxX: number;
+    minZ: number;
+    maxZ: number;
+  },
+): StaticSpec[] {
   const { subdivisions, grass, path, edge, stone } = survivalTerrain;
   const side = subdivisions + 1;
   const turf = hexRgb(grass);
@@ -82,7 +210,21 @@ function terrainStatics(): StaticSpec[] {
     for (let channel = 0; channel < 3; channel++)
       vertexColors.push((turf[channel]! + (trail[channel]! - turf[channel]!) * blend) * shade);
   }
-  const props = [...survivalTerrainProps()];
+  // A map keeps its own ground clear of the meadow's scrub and stones.
+  // A map's hills raise the field's own ground, vertex by vertex.
+  const hilly = map?.shapes.some((shape) => shape.kind === 'hill');
+  const heights = hilly
+    ? Array.from({ length: side * side }, (_, index) =>
+        hillHeight(
+          map!.shapes,
+          ((index % side) / subdivisions - 0.5) * SURVIVAL_FIELD_SIZE,
+          (Math.floor(index / side) / subdivisions - 0.5) * SURVIVAL_FIELD_SIZE,
+        ),
+      )
+    : undefined;
+  const props = [...survivalTerrainProps()].filter(
+    ({ x, z }) => !clear || x < clear.minX || x > clear.maxX || z < clear.minZ || z > clear.maxZ,
+  );
   const instances = (kind: 'scrub' | 'stone', color: string): StaticSpec => ({
     kind: 'instances',
     id: kind,
@@ -104,6 +246,7 @@ function terrainStatics(): StaticSpec[] {
       y: 0,
       subdivisions,
       vertexColors,
+      ...(heights && { heights }),
       texture: {
         url: survivalGroundTexture,
         asset: 'ground',
@@ -130,11 +273,16 @@ export function survivalStageSpec(
   hero: HeroId,
   encounter: PracticeEncounter,
   model: HeroModelSource,
+  mapId?: FieldMapId,
 ): StageSpec {
+  const map = mapId && fieldMaps[mapId];
   const half = SURVIVAL_FIELD_SIZE / 2;
   const { mapSize, frustumPadding, depthBias, normalBias, darkness } =
     SURVIVAL_FIELD_LIGHTING.shadow;
-  const models: ModelSpec[] = [heroModelSpec(SURVIVAL_HERO_MODEL, hero, model)];
+  const models: ModelSpec[] = [
+    heroModelSpec(SURVIVAL_HERO_MODEL, hero, model),
+    ...(map ? propModels(map.props) : []),
+  ];
   if (encounter === 'slime')
     models.push({
       id: SURVIVAL_SLIME_MODEL,
@@ -162,7 +310,7 @@ export function survivalStageSpec(
       lighting: battleLightingSpec(SURVIVAL_FIELD_LIGHTING),
       shadow: {
         min: { x: -half, y: 0, z: -half },
-        max: { x: half, y: 8, z: half },
+        max: { x: half, y: map ? 24 : 8, z: half },
         mapSize,
         frustumPadding,
         depthBias,
@@ -171,8 +319,30 @@ export function survivalStageSpec(
       },
     },
     models,
-    // The proving ground stands its ledges, walls and hazards on the meadow.
-    statics: [...terrainStatics(), ...(encounter === 'terrain' ? mapStatics(provingGround) : [])],
+    // A map stands its ledges, walls and hazards on the meadow.
+    statics: map
+      ? [
+          ...terrainStatics(map.spec, {
+            minX: -map.spec.sizeX / 2,
+            maxX: map.spec.sizeX / 2,
+            minZ: -map.spec.sizeZ / 2,
+            maxZ: map.spec.sizeZ / 2,
+          }),
+          ...mapStatics(
+            'drawn' in map ? { ...map.spec, shapes: map.drawn } : map.spec,
+            'look' in map ? map.look : undefined,
+            // Raised ground and ramps wear the meadow's earth.
+            'look' in map
+              ? {
+                  url: survivalGroundTexture,
+                  asset: 'ground',
+                  repeatMetres: survivalTerrain.repeatMetres,
+                  color: survivalTerrain.grass,
+                }
+              : undefined,
+          ),
+        ]
+      : terrainStatics(),
   };
 }
 
@@ -371,6 +541,10 @@ export function createSurvivalScene(
   const homing = createFxHomingSampler((runner, fraction) =>
     source.positionAfter(runner, fraction),
   );
+  // The map's placed models stand still; only the ones hiding the hero fade.
+  const mapProps = source.map ? fieldMaps[source.map].props : [];
+  const placed = propNodes(mapProps, source.terrain?.groundAt);
+  const fadeProps = createPropFade(mapProps, source.terrain?.groundAt);
   // A frame is a full snapshot, so an actor that keeps its facing still sends it.
   const yaws: number[] = [];
 
@@ -380,7 +554,15 @@ export function createSurvivalScene(
     const veiled = drawsVeil && !!sight;
     // The scene's own fog replaces the screen layer.
     const state: SurvivalFrame = veiled ? { ...built, fog: undefined } : built;
-    const nodes: NodeFrame[] = [];
+    const faded = fadeProps(
+      state.camera.eye,
+      state.actors[source.playerSlot]?.position,
+      state.dt,
+      state.reducedMotion,
+    );
+    const nodes: NodeFrame[] = placed.map((node, index) =>
+      faded[index]! < 1 ? { ...node, opacity: faded[index]! } : node,
+    );
     const draws: Draw[] = [];
     for (const actor of state.actors) {
       const { slot, kind, visible, position } = actor;

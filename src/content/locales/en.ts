@@ -491,6 +491,9 @@ export const en = {
     modeRunInfo: 'Rounds mix monster hordes, lightning to dodge and boss raids.',
     modePractice: 'Practice',
     modePracticeInfo: 'Try your skills on a single slime.',
+    map: 'Map',
+    mapMeadow: 'Meadow',
+    mapVillage: 'Medieval village',
     modeTerrain: 'Proving ground',
     modeTerrainInfo:
       'Jump onto ledges, take the ramp and stairs, mind the pit and mire, and strike the dummies.',

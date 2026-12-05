@@ -91,10 +91,14 @@ export interface ModelSpec {
   readonly finish?: { readonly key: string; readonly params: JsonValue };
 }
 
-/** Flat ground centred on the origin: `size` along X and along Z, or `length` along Z. */
+/**
+ * Ground centred on `center`, or on the origin: `size` along X and along Z, or `length` along Z.
+ * Flat at `y`, or raised at each vertex by `heights`.
+ */
 export interface GroundSpec {
   readonly kind: 'ground';
   readonly id: string;
+  readonly center?: { readonly x: number; readonly z: number };
   readonly size: number;
   /** A square of `size` when absent. Vertex colours are for a square. */
   readonly length?: number;
@@ -108,6 +112,11 @@ export interface GroundSpec {
    * to +X.
    */
   readonly vertexColors?: readonly number[];
+  /**
+   * Height of each vertex above `y`, `(subdivisions + 1)²` of them, rows from -Z to +Z and columns
+   * from -X to +X. Flat when absent.
+   */
+  readonly heights?: readonly number[];
   /** `repeat` is the number of square tiles across `size`. */
   readonly texture?: { readonly url: string; readonly asset: string; readonly repeat: number };
   readonly receiveShadows: boolean;

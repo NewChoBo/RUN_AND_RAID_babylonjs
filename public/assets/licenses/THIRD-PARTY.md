@@ -16,6 +16,7 @@
 | -------------------- | --------------------------------------------- |
 | KayKit Adventurers   | [CC0](KayKit-Adventurers.txt)                 |
 | KayKit Skeletons     | [CC0](KayKit-Skeletons.txt)                   |
+| KayKit Medieval Hexagon Pack | [CC0](KayKit-Medieval-Hexagon.txt) · 건물·성벽·바위·나무·소품 40종을 GLB로 묶어 `assets/terrain/medieval/`에 둔다 |
 | Kenney Particle Pack | [CC0](Kenney-Particle-Pack.txt)               |
 | Poly Haven           | [CC0 및 사용 에셋 목록](PolyHaven-SOURCES.md) |
 | Quaternius Ultimate Monsters | [CC0 및 사용 에셋 목록](Quaternius-Ultimate-Monsters.md) |

@@ -68,7 +68,29 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
     for (const { mode: own, control } of modeButtons)
       control.setAttribute('aria-pressed', String(own === mode));
     modeInfo.textContent = t('survivors', modeInfos[mode]);
+    maps.hidden = mode === 'terrain';
   }
+  // Survival and the slime field are played on the open meadow or on a map; the proving ground
+  // is a map of its own.
+  let map: 'village' | undefined;
+  const maps = element('div', menu);
+  maps.className = 'survival-mode-choice';
+  maps.setAttribute('role', 'group');
+  maps.setAttribute('aria-label', t('survivors', 'map'));
+  const mapButtons = ([undefined, 'village'] as const).map((id) => {
+    const control = uiButton(t('survivors', id ? 'mapVillage' : 'mapMeadow'), {
+      action: () => chooseMap(id),
+      variant: 'compact',
+    });
+    maps.append(control);
+    return { id, control };
+  });
+  function chooseMap(id: typeof map) {
+    map = id;
+    for (const { id: own, control } of mapButtons)
+      control.setAttribute('aria-pressed', String(own === id));
+  }
+  chooseMap(undefined);
   choose('run');
   const roster = element('div', menu);
   roster.className = 'survival-hero-roster';
@@ -86,7 +108,12 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
     try {
       // A fresh seed each run; the run replays the same from it.
       const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
-      const practice = await createHeroPractice(hero, encounter, seed);
+      const practice = await createHeroPractice(
+        hero,
+        encounter,
+        seed,
+        encounter === 'terrain' ? undefined : map,
+      );
       controller.signal.throwIfAborted();
       const showField = await mountField(
         controller.signal,

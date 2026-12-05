@@ -10,7 +10,7 @@ import { createFlowField, type FlowField } from '../terrain/flow-field.ts';
 import { placementNear } from '../terrain/placement.ts';
 import type { VisionRules } from '../vision/vision.ts';
 import { buildTerrain } from '../terrain/build-terrain.ts';
-import { provingGround } from '#content/terrain/proving-ground.ts';
+import { fieldMaps, type FieldMapId } from '#content/terrain/field-maps.ts';
 import { heroDefinition, loadHeroes } from '../heroes/hero-catalog.ts';
 import type { HeroId } from '../heroes/hero-id.ts';
 import { CombatMatch } from '../combat/combat-match.ts';
@@ -84,9 +84,10 @@ export async function createHeroPractice(
   hero: HeroId,
   encounter: PracticeEncounter = 'practice',
   seed = 1,
+  map?: FieldMapId,
 ) {
   await loadHeroes([hero, 'rend']);
-  return new HeroPractice(hero, encounter, seed);
+  return new HeroPractice(hero, encounter, seed, map);
 }
 
 /** The reserved monster slots of a run, in slot order after the player. */
@@ -103,24 +104,32 @@ function reserveOf(pool: SurvivalPool) {
  */
 export class HeroPractice extends FieldSession<PracticeInput> {
   readonly encounter: PracticeEncounter;
+  /** The map the field stands on, by its id. Absent on the open meadow or a map given as ground. */
+  readonly map: FieldMapId | undefined;
   /** The rounds, levels and monsters of a run. Absent on the practice fields. */
   readonly run: SurvivalRun | undefined;
   /** The way monsters find to the player over ground with obstacles. */
   readonly #field: FlowField | undefined;
 
   /**
-   * `map`: ground with height and obstacles to practise on instead of the flat field. Bodies
+   * `map`: ground with height and obstacles to play on instead of the open meadow, by its id or as
+   * ground already built. The proving ground's dummies always stand on the proving ground. Bodies
    * spawn where they are placed and keep off walls by half a metre.
    */
   constructor(
     hero: HeroId,
     encounter: PracticeEncounter = 'practice',
     seed = 1,
-    map?: TerrainQuery,
+    map?: TerrainQuery | FieldMapId,
   ) {
     const definition = heroDefinition(hero);
     const proving = encounter === 'terrain';
-    const ground = proving ? buildTerrain(provingGround) : map;
+    const mapId: FieldMapId | undefined = proving
+      ? 'proving'
+      : typeof map === 'string'
+        ? map
+        : undefined;
+    const ground = mapId ? buildTerrain(fieldMaps[mapId].spec) : (map as TerrainQuery | undefined);
     const radius = 0.5;
     const field =
       ground && (encounter === 'slime' || encounter === 'run')
@@ -131,14 +140,14 @@ export class HeroPractice extends FieldSession<PracticeInput> {
     const stage = survivalStageOne;
     const reserve = running ? reserveOf(stage.pool) : [];
     const kindOf = (slot: number) => (slot ? reserve[slot - 1] : undefined);
+    const start = mapId ? fieldMaps[mapId].spec.spawn : { x: 0, z: 0 };
     const enemies = running
       ? reserve.map(() => ({ x: 0, z: 0 }))
       : encounter === 'slime'
-        ? [slimeSpawn({ x: 0, z: 0 })]
+        ? [slimeSpawn(start)]
         : proving
           ? terrainTargets
           : targets;
-    const start = proving ? provingGround.spawn : { x: 0, z: 0 };
     const roster = createCombatRoster(
       [hero, ...enemies.map(() => 'rend' as const)].map((id, slot) => {
         const definition = heroDefinition(id);
@@ -242,6 +251,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
       openGround: openField,
     });
     this.encounter = encounter;
+    this.map = mapId;
     this.#field = field;
     if (match instanceof FieldMatch)
       run = new SurvivalRun(

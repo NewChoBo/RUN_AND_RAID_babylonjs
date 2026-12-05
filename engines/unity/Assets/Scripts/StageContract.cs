@@ -280,10 +280,10 @@ namespace RunAndRaid.UnityHost
         public struct Ground
         {
             public string id;
-            public float size, length, y;
+            public float centerX, centerZ, size, length, y;
             public int subdivisions;
             public string color;
-            public float[] vertexColors;
+            public float[] vertexColors, heights;
             public string textureUrl, textureAsset;
             public float textureRepeat;
             public bool receiveShadows;

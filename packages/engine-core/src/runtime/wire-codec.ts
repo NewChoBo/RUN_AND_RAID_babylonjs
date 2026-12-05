@@ -285,12 +285,15 @@ export function encodeStage(spec: StageSpec): Wire<'Stage'> {
     }
     grounds.push({
       id: item.id,
+      centerX: item.center?.x ?? 0,
+      centerZ: item.center?.z ?? 0,
       size: item.size,
       length: item.length ?? 0,
       y: item.y,
       subdivisions: item.subdivisions,
       color: item.color ?? '',
       vertexColors: item.vertexColors ?? [],
+      heights: item.heights ?? [],
       textureUrl: item.texture?.url ?? '',
       textureAsset: item.texture?.asset ?? '',
       textureRepeat: item.texture?.repeat ?? 1,
@@ -357,12 +360,16 @@ export function decodeStage(wire: Wire<'Stage'>): StageSpec {
     ...wire.grounds.map((ground): StaticSpec => ({
       kind: 'ground',
       id: ground.id,
+      ...((ground.centerX || ground.centerZ) && {
+        center: { x: ground.centerX, z: ground.centerZ },
+      }),
       size: ground.size,
       ...(ground.length > 0 && { length: ground.length }),
       y: ground.y,
       subdivisions: ground.subdivisions,
       ...(ground.color && { color: ground.color }),
       ...(ground.vertexColors.length && { vertexColors: ground.vertexColors }),
+      ...(ground.heights.length && { heights: ground.heights }),
       ...(ground.textureUrl && {
         texture: {
           url: ground.textureUrl,

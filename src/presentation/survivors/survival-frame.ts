@@ -15,6 +15,7 @@ import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { TerrainQuery } from '#game/terrain/terrain.ts';
 import { visibleSlots, type VisionRules } from '#game/vision/vision.ts';
 import type { SightGrid } from '../vision/veil.ts';
+import type { FieldMapId } from '#content/terrain/field-maps.ts';
 import type { GroundAt } from '../combat/ground-aim.ts';
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
@@ -43,6 +44,8 @@ export interface SurvivalSceneSource {
   readonly hero: HeroId;
   readonly playerSlot: number;
   readonly encounter: PracticeEncounter;
+  /** The map the field stands on, by its id. Absent on the open meadow. */
+  readonly map?: FieldMapId;
   readonly combatView: CombatView & Partial<Pick<CombatMatch, 'basicProjectiles'>>;
   readonly action: CombatAction | undefined;
   /** The rounds, monsters, gems and lightning of a run. */

@@ -1,10 +1,12 @@
 import {
   Color3,
+  type Mesh,
   MeshBuilder,
   StandardMaterial,
   Texture,
   TransformNode,
   VertexBuffer,
+  VertexData,
   type Scene,
 } from '@babylonjs/core';
 import type { StaticFrame } from '@run-and-raid/engine-core/contract/frame.ts';
@@ -21,12 +23,32 @@ function matte(scene: Scene, name: string, color?: string) {
   return material;
 }
 
+/** Lift each vertex of a ground to its height and light the slopes it makes. */
+function raise(
+  ground: Mesh,
+  heights: readonly number[],
+  size: number,
+  length: number,
+  subdivisions: number,
+) {
+  const positions = ground.getVerticesData(VertexBuffer.PositionKind)!;
+  const column = (metres: number) => Math.round((metres / size + 0.5) * subdivisions);
+  const row = (metres: number) => Math.round((metres / length + 0.5) * subdivisions);
+  for (let vertex = 0; vertex < positions.length; vertex += 3)
+    positions[vertex + 1] =
+      heights[row(positions[vertex + 2]!) * (subdivisions + 1) + column(positions[vertex]!)] ?? 0;
+  ground.updateVerticesData(VertexBuffer.PositionKind, positions);
+  const normals: number[] = [];
+  VertexData.ComputeNormals(positions, ground.getIndices()!, normals);
+  ground.updateVerticesData(VertexBuffer.NormalKind, normals);
+}
+
 function addGround(scene: Scene, spec: GroundSpec, root: TransformNode) {
   const { size, subdivisions } = spec;
   const length = spec.length ?? size;
   const ground = MeshBuilder.CreateGround(
     spec.id,
-    { width: size, height: length, subdivisions },
+    { width: size, height: length, subdivisions, updatable: !!spec.heights },
     scene,
   );
   ground.parent = root;
@@ -38,9 +60,10 @@ function addGround(scene: Scene, spec: GroundSpec, root: TransformNode) {
     material.diffuseTexture = texture;
   }
   ground.material = material;
-  ground.position.y = spec.y;
+  ground.position.set(spec.center?.x ?? 0, spec.y, spec.center?.z ?? 0);
   ground.receiveShadows = spec.receiveShadows;
   ground.isPickable = false;
+  if (spec.heights) raise(ground, spec.heights, size, length, subdivisions);
   if (!spec.vertexColors) return;
   const vertices = ground.getVerticesData(VertexBuffer.PositionKind)!;
   const index = (metres: number) => Math.round((metres / size + 0.5) * subdivisions);
