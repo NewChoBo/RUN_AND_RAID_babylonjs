@@ -12,6 +12,8 @@ interface FrameHooks {
   /** Runs before each frame is presented. */
   refreshAim(): void;
   drawCombatNumbers: ReturnType<typeof createCombatNumbers>;
+  /** Lay the fog of war over the presented frame. */
+  drawFog(field: SurvivalStage): void;
 }
 
 /**
@@ -21,7 +23,7 @@ interface FrameHooks {
 export function createSurvivalFieldFrames(
   practice: HeroPractice,
   input: SurvivalFieldInput,
-  { active, ticked, refreshAim, drawCombatNumbers }: FrameHooks,
+  { active, ticked, refreshAim, drawCombatNumbers, drawFog }: FrameHooks,
 ) {
   const clock = new FrameTickClock();
   let seconds = 0;
@@ -60,6 +62,7 @@ export function createSurvivalFieldFrames(
         dt,
         subtick: blend,
       });
+      drawFog(field);
       drawCombatNumbers(
         practice.combatView.healthChanges,
         practice.tick + blend,
@@ -78,6 +81,7 @@ export function createSurvivalFieldFrames(
         dt: 0,
         subtick: 0,
       });
+      drawFog(field);
     },
   };
 }

@@ -16,6 +16,7 @@ import { AimPad, missedAimTarget } from '../combat/aim/aim-pad.ts';
 import { devicePreferences } from '../../platform/browser/device/preferences.ts';
 import { kitSkillName } from '../combat/skill-names.ts';
 import { createSurvivalRenderHost } from '../../platform/browser/rendering/survivors/survival-render-host.ts';
+import type { SurvivalStage } from '../../platform/browser/rendering/survivors/survival-view.ts';
 import type { BattleRenderer } from '../../platform/browser/device/battle-settings.ts';
 import { createCombatNumbers } from '../../ui/combat-numbers.ts';
 import { element, uiButton } from '../../ui/elements.ts';
@@ -160,6 +161,19 @@ function mountField(
   surface.className = 'survival-field-surface';
   const renderHost = createSurvivalRenderHost(surface, signal, practice, t('survivors', 'field'));
   const drawCombatNumbers = createCombatNumbers(screen);
+  // The fog of war: darkness over the field beyond what the player's side sees, under the HUD.
+  const fog = document.createElement('div');
+  fog.className = 'survival-fog';
+  fog.hidden = true;
+  surface.after(fog);
+  function drawFog(field: SurvivalStage) {
+    const seen = field.fogOnScreen();
+    fog.hidden = !seen;
+    if (!seen) return;
+    const pct = (value: number) => `${(value * 100).toFixed(2)}%`;
+    const gradient = `radial-gradient(ellipse ${pct(seen.rx)} ${pct(seen.ry)} at ${pct(seen.x)} ${pct(seen.y)}, transparent 78%, var(--survival-fog) 100%)`;
+    if (fog.style.backgroundImage !== gradient) fog.style.backgroundImage = gradient;
+  }
   const toolbar = element('header', screen);
   toolbar.className = 'survival-field-toolbar ui-surface';
   // Icons with their words: a short screen keeps only the icons.
@@ -312,6 +326,7 @@ function mountField(
     },
     refreshAim: () => skillAim.refresh(),
     drawCombatNumbers,
+    drawFog,
   });
 
   /** Hold the session still while the render host changes renderers. */

@@ -44,4 +44,6 @@ export interface SurvivalStage {
     eligible: (slot: number) => boolean,
   ): number | undefined;
   projectHealthChange(change: HealthChange): ProjectedPoint | null;
+  /** The seen ground as a normalized screen ellipse, for the fog drawn over the field. */
+  fogOnScreen(): { x: number; y: number; rx: number; ry: number } | null;
 }

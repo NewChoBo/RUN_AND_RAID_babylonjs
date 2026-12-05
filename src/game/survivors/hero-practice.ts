@@ -5,6 +5,7 @@ import {
   terrainSkillGeometry,
 } from '../combat/combat-terrain.ts';
 import type { TerrainQuery } from '../terrain/terrain.ts';
+import type { VisionRules } from '../vision/vision.ts';
 import { buildTerrain } from '../terrain/build-terrain.ts';
 import { provingGround } from '#content/terrain/proving-ground.ts';
 import { combatActionFacing, activeCombatAction } from '../combat/combat-facing.ts';
@@ -54,6 +55,8 @@ const fieldTerrain = (speedOf: (body: SurvivalPosition) => number) => ({
       tickRate,
     ),
 });
+/** How far the player sees on the proving ground. */
+const provingVision: VisionRules = { radius: 14 };
 /** Dummies on the proving ground: on the floor, on each ledge, behind a wall, in the passage. */
 const terrainTargets = [
   { x: 3, z: -12 },
@@ -97,6 +100,8 @@ export class HeroPractice implements PracticeSession {
   readonly run: SurvivalRun | undefined;
   /** The ground with height and obstacles the field stands on. Absent on the flat field. */
   readonly terrain: TerrainQuery | undefined;
+  /** The fog of war over the field: how far the player's side sees. Absent where all is seen. */
+  readonly vision: VisionRules | undefined;
   damage = 0;
 
   /**
@@ -114,6 +119,8 @@ export class HeroPractice implements PracticeSession {
     const proving = encounter === 'terrain';
     const ground = proving ? buildTerrain(provingGround) : map;
     this.terrain = ground;
+    // The proving ground keeps a fog: what walls hide and what is far stays unseen.
+    this.vision = proving ? provingVision : undefined;
     const tickRate = SURVIVAL_TICK_RATE;
     const running = encounter === 'run';
     const stage = survivalStageOne;

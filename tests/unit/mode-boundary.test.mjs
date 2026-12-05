@@ -44,6 +44,7 @@ const sharedFolders = {
     'session',
     'structures',
     'terrain',
+    'vision',
     'waves',
   ],
   content: ['characters', 'combat', 'items', 'locales', 'monsters', 'terrain'],

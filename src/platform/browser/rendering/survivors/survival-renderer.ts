@@ -50,6 +50,7 @@ export function createSurvivalStage(
     placement: aim.placement,
     pickTarget: aim.pickTarget,
     projectHealthChange: aim.projectHealthChange,
+    fogOnScreen: aim.fogOnScreen,
   };
 }
 
@@ -92,6 +93,7 @@ export async function openSurvivalStage(
       placement: aim.placement,
       pickTarget: aim.pickTarget,
       projectHealthChange: aim.projectHealthChange,
+      fogOnScreen: aim.fogOnScreen,
     },
   };
 }

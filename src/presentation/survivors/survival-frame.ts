@@ -13,6 +13,7 @@ import type {
 import { feetHeight } from '#game/combat/combat-floor.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { TerrainQuery } from '#game/terrain/terrain.ts';
+import { visibleSlots, type VisionRules } from '#game/vision/vision.ts';
 import type { GroundAt } from '../combat/ground-aim.ts';
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
@@ -33,7 +34,9 @@ import { createSurvivalPlayerPresentation } from './survival-player-presentation
 
 /** What the survival scene reads from the running practice session. */
 export interface SurvivalSceneSource {
-  readonly terrain?: Pick<TerrainQuery, 'groundAt'>;
+  readonly terrain?: Pick<TerrainQuery, 'groundAt' | 'rayBlocked'>;
+  /** The fog of war: how far the player's side sees. Absent where everything is seen. */
+  readonly vision?: VisionRules;
   readonly hero: HeroId;
   readonly playerSlot: number;
   readonly encounter: PracticeEncounter;
@@ -101,6 +104,8 @@ export interface SurvivalActorFrame {
 
 export interface SurvivalFrame {
   readonly groundAt?: GroundAt;
+  /** The ground the player's side sees, around the player: darkness lies beyond it. */
+  readonly fog?: { readonly center: Vec3; readonly radius: number };
   readonly camera: CameraPose;
   /** Indexed by combat slot. */
   readonly actors: readonly SurvivalActorFrame[];
@@ -159,7 +164,14 @@ export function createSurvivalFrames(
     let tell: SurvivalFrame['tell'];
     const tells: NonNullable<SurvivalFrame['tells']>[number][] = [];
     let swing: SurvivalFrame['swing'];
-    const actors = runners.map((runner): SurvivalActorFrame => {
+    // In a fog, a body of another side shows only while the player's side sees it.
+    const player = runners[source.playerSlot];
+    const seen =
+      source.vision && player
+        ? visibleSlots(runners, player.team, source.vision, source.terrain?.rayBlocked)
+        : undefined;
+    const unseen = (slot: number) => !!seen && !seen.has(slot);
+    const shown = runners.map((runner): SurvivalActorFrame => {
       const slot = runner.slot;
       if (slot === source.playerSlot) {
         const frame = present({ ...input, aimYaw, view, action: source.action });
@@ -207,7 +219,7 @@ export function createSurvivalFrames(
                 SURVIVAL_DORMANT_TICKS,
               )
             : undefined;
-        if (motion?.charge !== undefined)
+        if (motion?.charge !== undefined && !unseen(slot))
           tells.push({
             position: { x: point.x, y: runner.floor, z: point.z },
             radius: monsterKinds[reserved].reach,
@@ -292,6 +304,11 @@ export function createSurvivalFrames(
         barHeight: survivalPracticeTarget.box.head,
       };
     });
+    const actors = seen
+      ? shown.map((actor) =>
+          unseen(actor.slot) ? { ...actor, visible: false, shadow: false, bar: undefined } : actor,
+        )
+      : shown;
     const floor = runners[source.playerSlot]?.floor ?? 0;
     cameraFloor =
       cameraFloor === undefined || input.reducedMotion
@@ -299,6 +316,13 @@ export function createSurvivalFrames(
         : floor + (cameraFloor - floor) * Math.exp(-dt / 0.15);
     return {
       ...(groundAt && { groundAt }),
+      ...(source.vision &&
+        player && {
+          fog: {
+            center: { x: position.x, y: player.floor, z: position.z },
+            radius: source.vision.radius,
+          },
+        }),
       camera: survivalCameraPose(position, models.heroHeight, cameraFloor),
       actors,
       ...(tell && { tell }),

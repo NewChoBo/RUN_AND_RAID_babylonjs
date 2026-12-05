@@ -12,7 +12,8 @@
   background: #222e26;
 }
 .survival-field-surface,
-.survival-field-surface canvas {
+.survival-field-surface canvas,
+.survival-fog {
   position: absolute;
   inset: 0;
 }
@@ -187,4 +188,12 @@ body:has(canvas[data-native-renderer]),
   .survival-field .combat-status {
     inset-block-start: calc(var(--hud-top) + 46px);
   }
+}
+/* Darkness beyond what the player's side sees. It lets the field's input through. */
+.survival-fog {
+  --survival-fog: #050907c7;
+  pointer-events: none;
+}
+.survival-fog[hidden] {
+  display: none;
 }

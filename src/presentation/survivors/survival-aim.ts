@@ -79,6 +79,38 @@ export function createSurvivalAim(
       frame && pickGroundAim(viewport, cursor, caster, range, drawn(caster), frame.groundAt),
     pickTarget: (cursor: ScreenPoint, radius: number, eligible: (slot: number) => boolean) =>
       frame && pickActorAt(cursor, radius, eligible),
+    /**
+     * The ground the player's side sees, as an ellipse in normalized screen coordinates: its
+     * centre and half extents. Null without a fog. The circle on the ground is sampled all
+     * round, so the tilted and turned camera still gets the box it really covers.
+     */
+    fogOnScreen(): { x: number; y: number; rx: number; ry: number } | null {
+      const fog = frame?.fog;
+      if (!fog) return null;
+      const { center, radius } = fog;
+      let left = Infinity,
+        right = -Infinity,
+        top = Infinity,
+        bottom = -Infinity;
+      for (let i = 0; i < 16; i++) {
+        const angle = (i / 16) * 2 * Math.PI;
+        const point = viewport.project({
+          x: center.x + Math.sin(angle) * radius,
+          y: center.y,
+          z: center.z + Math.cos(angle) * radius,
+        });
+        left = Math.min(left, point.x);
+        right = Math.max(right, point.x);
+        top = Math.min(top, point.y);
+        bottom = Math.max(bottom, point.y);
+      }
+      return {
+        x: (left + right) / 2,
+        y: (top + bottom) / 2,
+        rx: (right - left) / 2,
+        ry: (bottom - top) / 2,
+      };
+    },
     /** Where a damage number starts, in normalized screen coordinates. */
     projectHealthChange(change: HealthChange): ProjectedPoint | null {
       if (!frame) return null;
