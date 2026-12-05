@@ -34,8 +34,8 @@ const crossMode = {
 
 /** Folders of a game layer that every mode uses, or that belong to the application. */
 const sharedFolders = {
-  game: ['combat', 'heroes', 'monsters', 'pawn', 'session', 'structures'],
-  content: ['characters', 'combat', 'locales', 'monsters'],
+  game: ['combat', 'heroes', 'items', 'monsters', 'pawn', 'session', 'structures'],
+  content: ['characters', 'combat', 'items', 'locales', 'monsters'],
   presentation: ['actors', 'combat', 'rendering'],
   features: ['combat', 'launch', 'lobby', 'settings', 'shop'],
 };

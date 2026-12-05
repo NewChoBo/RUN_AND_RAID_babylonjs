@@ -11,7 +11,7 @@ import {
   isSkillRanks,
   type RaidBattleLoadout,
 } from '#content/raid/draft/draft-loadout.ts';
-import { isGearPage } from '#content/raid/draft/equipment.ts';
+import { isGearPage } from '#content/items/gear-pages.ts';
 
 import {
   RAID_ROOM_CAPACITY,

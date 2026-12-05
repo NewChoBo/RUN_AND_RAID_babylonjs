@@ -1,9 +1,9 @@
 import type { HeroStats } from '#game/heroes/hero-definition.ts';
-import type { RaidEquipmentModifiers } from '../draft/equipment.ts';
+import type { CombatModifiers } from '#game/combat/combat-loadout.ts';
 
 export function raidAdjustedBasicStats(
   base: Pick<HeroStats, 'hp' | 'basicAttack' | 'cooldown' | 'reach'>,
-  modifiers: RaidEquipmentModifiers,
+  modifiers: CombatModifiers,
 ) {
   return {
     hp: base.hp + (modifiers.hp ?? 0),

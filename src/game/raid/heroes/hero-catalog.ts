@@ -1,7 +1,7 @@
 import { RAID_HZ } from '../raid-rules.ts';
 import { heroSkillCooldown } from '#content/combat/hero-cooldowns.ts';
 import { raidAdjustedBasicStats } from '#content/raid/balance/base-stats.ts';
-import type { RaidEquipmentModifiers } from '#content/raid/draft/equipment.ts';
+import type { CombatModifiers } from '../../combat/combat-loadout.ts';
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import { canUseCombatSkill } from '../../combat/skill-availability.ts';
 import type { HeroStats } from '../../heroes/hero-definition.ts';
@@ -19,7 +19,7 @@ export { HEROES, heroCatalog, loadHeroes as loadRaidHeroes, raidHeroDefinition }
 export function raidSkill(hero: RaidHero, skill: Skill) {
   return raidHeroDefinition(hero).skills[skill];
 }
-export function raidBattleStats(hero: RaidHero, modifiers: RaidEquipmentModifiers): HeroStats {
+export function raidBattleStats(hero: RaidHero, modifiers: CombatModifiers): HeroStats {
   const base = raidHeroDefinition(hero).stats;
   return {
     ...base,

@@ -2,15 +2,9 @@ import { draftCatalog as entries } from '#content/characters/catalogs/draft-cata
 import { battleOutfit } from '#content/characters/catalogs/battle-outfits.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import type { CombatLoadout, RageLoadout } from '#game/combat/combat-loadout.ts';
-import {
-  bonusText,
-  equipmentModifiers,
-  isGearPage,
-  skinBonus,
-  type GearItem,
-  type GearPage,
-} from './equipment.ts';
-export { equipmentPages, type GearPage } from './equipment.ts';
+import { bonusText } from '#content/items/stat-labels.ts';
+import { isGearPage, type GearPage } from '#content/items/gear-pages.ts';
+import { equipmentModifiers, skinBonus } from './skin-options.ts';
 
 export type CatalogHero = keyof typeof entries;
 export function hasDraftCatalog(hero: RaidHero): hero is CatalogHero {
@@ -26,7 +20,6 @@ export function effectFor(key: string | null) {
   if (effect) return bonusText(effect);
 }
 
-export const gearIcon = (item: GearItem) => './assets/raid/draft/gear-icons/' + item + '.png';
 export type SkillRanks = [number, number, number];
 export interface RaidBattleLoadout extends CombatLoadout {
   readonly gear?: GearPage;

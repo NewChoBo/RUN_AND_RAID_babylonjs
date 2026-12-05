@@ -54,10 +54,10 @@ src/
   shared/
   game/
     session/  pawn/  combat/                         공용 규칙
-    heroes/<영웅>/  monsters/  structures/  items/   공용 개체(items/는 예정)
+    heroes/<영웅>/  monsters/  structures/  items/   공용 개체
     raid/  survivors/                                모드
   content/
-    combat/  characters/  monsters/  items/  locales/  공용(items/는 예정)
+    combat/  characters/  monsters/  items/  locales/  공용
     raid/  survivors/                                모드
   presentation/
     actors/  combat/  rendering/                     공용
@@ -131,7 +131,7 @@ docs/architecture/modes/<모드>.md
 ### 자리가 맞지 않는 것
 
 - **공개 에셋.** `public/assets/raid/` 아래에 모든 모드가 쓰는 영웅 모델(`characters/`), 스킬 FX(`skill-fx/`), 전투 효과음(`audio/effects/`), 피격 표시(`combat-feedback/`)가 있다. 목표는 영웅과 전투 에셋을 `public/assets/heroes/`와 `public/assets/combat/`에, 전장·픽창·음악처럼 마차전만 쓰는 것을 `public/assets/raid/`에 두는 것이다. 공개 주소가 바뀌므로 [이전 주소 처리](../../tools/build/legacy-assets.js)와 함께 옮긴다.
-- **장비 정의.** 능력치 이름표와 장비 묶음이 [`content/raid/draft/equipment.ts`](../../src/content/raid/draft/equipment.ts)에 있다. 아이템은 개체 정의라 `src/content/items/`와 `src/game/items/`로 옮긴다([아이템](ITEMS.md#구현-순서)).
+- **장비 아이콘.** 아이템 정의는 공용 `src/content/items/`에 있지만 아이콘은 `public/assets/raid/draft/gear-icons/`에 있다. 위의 공개 에셋과 함께 옮긴다.
 - **영웅 화면 부품.** 얼굴 크롭, 주자 원화, 스킬 아이콘 연결이 `src/features/raid/characters/`에 있다. 영웅은 모든 모드가 쓰므로 `src/features/combat/`이나 `src/content/characters/`로 옮긴다.
 - **방과 기록.** 방·준비·채팅·경기 기록·리플레이 화면이 `src/features/raid/`에, 세션과 기록 형식이 `src/game/raid/`에 있다. 지금은 마차전만 쓴다. 두 번째 온라인 모드나 기록을 남기는 모드를 만들 때 공용 부분을 `src/features/match/`와 `src/game/session/`으로 옮긴다.
 - **몬스터가 영웅 정의를 빌린다.** 전투원 명단은 영웅만 받는다. 생존전 연습은 슬라임을 렌드의 영웅 정의에 슬라임 수치를 덮어 넣고, 물기는 `CombatMatch`의 `npcMelee` 옵션으로 따로 넘긴다. 몬스터가 자기 정의(수치, 공격, 움직임)로 명단에 들어가게 해야 여러 종류를 섞어 낼 수 있다.

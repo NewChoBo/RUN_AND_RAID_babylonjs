@@ -20,7 +20,7 @@ import { chartStats, freesiaStats, magnusStats } from '#content/combat/hero-stat
 import { raidAdjustedBasicStats } from './base-stats.ts';
 import { magnusUltimateCooldown, matchedCooldownTicks } from '#content/combat/hero-cooldowns.ts';
 import type { RaidBattleLoadout } from '../draft/draft-loadout.ts';
-import type { RaidEquipmentModifiers } from '../draft/equipment.ts';
+import type { CombatModifiers } from '#game/combat/combat-loadout.ts';
 
 const baseStats = {
   ...chartStats,
@@ -63,7 +63,7 @@ const skillCooldown: Partial<Record<HeroKit, Partial<Record<Skill, number>>>> = 
 export const raidDisplaySkillRange = (hero: keyof typeof skillRange, skill: Skill) =>
   skillRange[hero][skill];
 
-export const raidDisplayStats = (hero: RaidHero, modifiers: RaidEquipmentModifiers) =>
+export const raidDisplayStats = (hero: RaidHero, modifiers: CombatModifiers) =>
   raidAdjustedBasicStats(baseStats[heroKit(hero)], modifiers);
 
 export const raidDisplaySkillCooldown = (

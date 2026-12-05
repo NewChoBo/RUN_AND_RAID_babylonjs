@@ -4,14 +4,14 @@
 
 ## 지금 있는 것
 
-| 무엇               | 자리                                                                                                       | 한계                                                             |
-| ------------------ | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| 능력치 키와 이름표 | [`equipment.ts`](../../src/content/raid/draft/equipment.ts)의 `stats`                                      | 마차전 폴더에 있다                                               |
-| 장비 묶음 2개      | 같은 파일의 `equipmentPages`(`darkKnight`, `kaikenSet`). 칸 4개에 고정 수치                                | 아이템이 아니라 "묶음" 단위. 등급·무작위 옵션·아이템 ID가 없다   |
-| 스킨 옵션 12종     | 같은 파일의 `skinEffects`                                                                                  | 능력치 하나씩                                                    |
-| 경기에 넣는 방법   | `draftModifiers` → `CombatModifiers` → `runner.modifiers`                                                  | 고정 수치만. 맞힐 때 효과, 조건부 효과, 사용 효과가 없다         |
-| 피해 계산          | [`stat-effects.ts`](../../src/game/combat/stat-effects.ts), [`damage.ts`](../../src/game/combat/damage.ts) | 장비 수치와 스탯 효과를 한 번에 더한다. 아이템이 바로 쓸 수 있다 |
-| RPG 설계 목록      | [가방·장착·장비 효과·소모품](modes/quarter-view-rpg/DESIGN-BACKLOG.md)                                     | 결정 대기                                                        |
+| 무엇               | 자리                                                                                                                                       | 한계                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| 능력치 키와 이름표 | [`stat-labels.ts`](../../src/content/items/stat-labels.ts), 합산은 [`item-stats.ts`](../../src/game/items/item-stats.ts)의 `itemModifiers` | 공용으로 옮겼다                                                  |
+| 장비 묶음 2개      | [`gear-pages.ts`](../../src/content/items/gear-pages.ts)의 `equipmentPages`(`darkKnight`, `kaikenSet`). 칸 4개에 고정 수치                 | 아이템이 아니라 "묶음" 단위. 등급·무작위 옵션·아이템 ID가 없다   |
+| 스킨 옵션 12종     | [`skin-options.ts`](../../src/content/raid/draft/skin-options.ts)의 `skinEffects`                                                          | 능력치 하나씩. 마차전 픽창 기능                                  |
+| 경기에 넣는 방법   | `draftModifiers` → `CombatModifiers` → `runner.modifiers`                                                                                  | 고정 수치만. 맞힐 때 효과, 조건부 효과, 사용 효과가 없다         |
+| 피해 계산          | [`stat-effects.ts`](../../src/game/combat/stat-effects.ts), [`damage.ts`](../../src/game/combat/damage.ts)                                 | 장비 수치와 스탯 효과를 한 번에 더한다. 아이템이 바로 쓸 수 있다 |
+| RPG 설계 목록      | [가방·장착·장비 효과·소모품](modes/quarter-view-rpg/DESIGN-BACKLOG.md)                                                                     | 결정 대기                                                        |
 
 원작 장비는 열두 종류에 일반·마법·희귀·고유·전설 다섯 등급이다([공식 가이드](../original/OFFICIAL-GUIDE.md#등급과-장비)).
 
@@ -35,10 +35,13 @@
 
 ```text
 src/game/items/            규칙. 타입, 장착 검사, 구성 → 수치·효과 변환
+  item-stats.ts              능력치 키와 itemModifiers(보너스 목록) → CombatModifiers  (있음)
   item.ts                    ItemDefinition, ItemInstance, ItemEffect
-  loadout.ts                 장착 칸 검사, itemModifiers(loadout) → CombatModifiers
+  loadout.ts                 장착 칸 검사, 장착 구성 → 보너스 목록·효과
 src/content/items/         데이터
-  slots.ts                   종류 12개와 칸, 능력치 키
+  stat-labels.ts             능력치 이름표  (있음)
+  gear-pages.ts              마차전 픽창의 장비 묶음  (있음)
+  slots.ts                   종류 12개와 칸
   grades.ts                  등급 5개와 종류별 수치 범위(원작 4월 표)
   catalog.ts                 아이템 정의. 원작 아이콘 60개에 대응
   sets.ts                    묶음(지금의 equipmentPages)과 세트 효과
@@ -118,7 +121,7 @@ type ItemCondition =
 
 ## 구현 순서
 
-1. **공용으로 옮기기.** `equipment.ts`의 능력치 키·이름표를 `src/content/items/slots.ts`로, `CombatModifiers` 변환을 `src/game/items/loadout.ts`로 옮긴다. 마차전 픽창은 그대로 동작한다. 경계 검사에 `items/` 등록.
+1. **공용으로 옮기기(완료).** 능력치 이름표는 `src/content/items/stat-labels.ts`, 장비 묶음은 `src/content/items/gear-pages.ts`, 합산은 `src/game/items/item-stats.ts`로 옮겼다. 마차전의 스킨 옵션과 픽창 구성의 합산(`equipmentModifiers`)은 `content/raid/draft/skin-options.ts`에 남는다. 경계 검사에 `items/`를 등록했다.
 2. **정의와 등급 표.** 종류 12개, 등급 5개의 수치 범위, 원작 아이콘 60개를 정의로 옮긴다. 지금의 묶음 2개를 아이템 인스턴스 네 개씩으로 다시 적는다.
 3. **효과.** 조건부 수치와 맞힐 때 효과를 `ItemEffect`로 넣고, 피해 계산의 해당 단계에서 읽는다. 장비 하나로 시험한다.
 4. **공용 UI.** 아이템 칸, 툴팁, 장착 전후 비교를 `src/ui/`에 만들고 픽창이 쓴다.

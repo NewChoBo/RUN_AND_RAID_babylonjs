@@ -9,13 +9,12 @@ import {
 import { ORIGINAL_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
 import { battleIconIndex, skillIconPath } from '../../src/features/combat/skill-icon.ts';
 import skillIconSources from '../../src/content/characters/catalogs/skill-icons.json' with { type: 'json' };
-import gearIconSources from '../../src/content/raid/draft/gear-icons.json' with { type: 'json' };
+import gearIconSources from '../../src/content/items/gear-icons.json' with { type: 'json' };
+import { equipmentPages, gearIcon } from '../../src/content/items/gear-pages.ts';
 import {
   draftCatalog,
   draftPreset,
   effectFor,
-  equipmentPages,
-  gearIcon,
   remainingPoints,
   selectableSkins,
 } from '../../src/content/raid/draft/draft-loadout.ts';

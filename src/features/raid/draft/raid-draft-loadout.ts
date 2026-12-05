@@ -5,7 +5,8 @@ import type { TranslationKey } from '#content/locales/resources.ts';
 import { battleOutfit, outfitName } from '#content/characters/catalogs/battle-outfits.ts';
 import { getLocale, t } from '#content/locales/locale.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
-import { bonusText } from '#content/raid/draft/equipment.ts';
+import { bonusText } from '#content/items/stat-labels.ts';
+import { equipmentPages, gearIcon, type GearPage } from '#content/items/gear-pages.ts';
 import {
   draftCatalog,
   draftPreset,
@@ -14,15 +15,12 @@ import {
   draftModifiers,
   draftSkinOption,
   effectFor,
-  equipmentPages,
-  gearIcon,
   hasDraftCatalog,
   maxSkillRank,
   remainingPoints,
   selectableSkins,
   type CatalogHero,
   type DraftPreset,
-  type GearPage,
   type RaidBattleLoadout,
 } from '#content/raid/draft/draft-loadout.ts';
 import { officialGuides } from '#content/characters/catalogs/official-guides.ts';

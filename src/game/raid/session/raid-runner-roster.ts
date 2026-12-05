@@ -6,7 +6,7 @@ import {
   type RaidBattleLoadout,
   type SkillRanks,
 } from '#content/raid/draft/draft-loadout.ts';
-import { isGearPage } from '#content/raid/draft/equipment.ts';
+import { isGearPage } from '#content/items/gear-pages.ts';
 import { raidSpawn, raidTeamOfSlot } from '#content/raid/session/match-format.ts';
 import { createCombatRoster } from '../../combat/combat-roster.ts';
 import { raidHeroDefinition, raidBattleStats } from '../heroes/hero-catalog.ts';
