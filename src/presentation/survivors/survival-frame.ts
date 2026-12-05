@@ -10,7 +10,7 @@ import type {
   CombatantView,
   CombatTarget,
 } from '#game/combat/combat-state.ts';
-import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { feetHeight } from '#game/combat/combat-floor.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
@@ -86,6 +86,8 @@ export interface SurvivalActorFrame {
   readonly hit: boolean;
   /** Whether the actor stands on the field and darkens the ground under it. */
   readonly shadow: boolean;
+  /** Height of the ground under the body, where its shadow lies. */
+  readonly ground?: number;
   /** Height of the health bar and damage numbers above `position`. */
   readonly barHeight: number;
   /** Size of the health bar. Practice targets have none. */
@@ -175,6 +177,7 @@ export function createSurvivalFrames(
           vitals: healthMeter(runner, tick),
           hit: survivalTargetHit(view, slot),
           shadow: !runner.respawn,
+          ground: runner.floor,
           barHeight: models.heroHeight + bars.hero.lift,
           bar: { width: bars.hero.width, thickness: bars.hero.thickness, ally: true },
           fuel: jetFuelShare(runner),
@@ -200,7 +203,7 @@ export function createSurvivalFrames(
             : undefined;
         if (motion?.charge !== undefined)
           tells.push({
-            position: { x: point.x, y: 0, z: point.z },
+            position: { x: point.x, y: runner.floor, z: point.z },
             radius: monsterKinds[reserved].reach,
             opacity: 0.42 + motion.charge * 0.58,
           });
@@ -218,12 +221,13 @@ export function createSurvivalFrames(
           kind: 'monster',
           model,
           visible: !!playback,
-          position: { x: point.x, y: combatantHeight(runner, subtick), z: point.z },
+          position: { x: point.x, y: feetHeight(runner, subtick), z: point.z },
           ...(!runner.respawn && { yaw: runner.yaw }),
           ...(playback && clips && pose(slot, clips.clips, playback, dt)),
           vitals: healthMeter(runner, tick),
           hit: survivalTargetHit(view, slot),
           shadow: !!playback && !runner.respawn,
+          ground: runner.floor,
           barHeight: monsterModels[reserved].headHeight,
           // Only the boss always shows its bar; the rest show it once they are hurt.
           ...((slot === run.bossSlot || runner.hp < runner.stats.hp) && {
@@ -265,6 +269,7 @@ export function createSurvivalFrames(
           vitals: enemy.vitals,
           hit: survivalTargetHit(view, slot),
           shadow: !runner.respawn,
+          ground: runner.floor,
           barHeight: slimeHeadHeight,
           bar: { width: bars.enemy.width, thickness: bars.enemy.thickness, ally: false },
         };
@@ -273,15 +278,20 @@ export function createSurvivalFrames(
         slot,
         kind: 'target',
         visible: !runner.respawn,
-        position: { x: point.x, y: combatantHeight(runner, subtick), z: point.z },
+        position: { x: point.x, y: feetHeight(runner, subtick), z: point.z },
         vitals: healthMeter(runner, tick),
         hit: survivalTargetHit(view, slot),
         shadow: !runner.respawn,
+        ground: runner.floor,
         barHeight: survivalPracticeTarget.box.head,
       };
     });
     return {
-      camera: survivalCameraPose(position, models.heroHeight),
+      camera: survivalCameraPose(
+        position,
+        models.heroHeight,
+        runners[source.playerSlot]?.floor ?? 0,
+      ),
       actors,
       ...(tell && { tell }),
       ...(tells.length && { tells }),

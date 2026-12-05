@@ -490,6 +490,9 @@ export const en = {
     modeRunInfo: 'Rounds mix monster hordes, lightning to dodge and boss raids.',
     modePractice: 'Practice',
     modePracticeInfo: 'Try your skills on a single slime.',
+    modeTerrain: 'Proving ground',
+    modeTerrainInfo:
+      'Jump onto ledges, take the ramp and stairs, mind the pit and mire, and strike the dummies.',
     round: 'Round {round}/{rounds}',
     roundHorde: 'Monster horde',
     roundHazard: 'Dodge the lightning',

@@ -5,12 +5,15 @@ import {
   terrainSkillGeometry,
 } from '../combat/combat-terrain.ts';
 import type { TerrainQuery } from '../terrain/terrain.ts';
+import { buildTerrain } from '../terrain/build-terrain.ts';
+import { provingGround } from '#content/terrain/proving-ground.ts';
 import { combatActionFacing, activeCombatAction } from '../combat/combat-facing.ts';
 import { heroDefinition, loadHeroes } from '../heroes/hero-catalog.ts';
 import type { HeroId } from '../heroes/hero-id.ts';
 import { CombatMatch, type CombatView } from '../combat/combat-match.ts';
 import { createCombatRoster } from '../combat/combat-roster.ts';
 import type { CombatantView, CombatTarget, Skill, Team } from '../combat/combat-state.ts';
+import { feetHeight } from '../combat/combat-floor.ts';
 import { combatantHeight } from '../combat/combatant-height.ts';
 import { canUseCombatSkill } from '../combat/skill-availability.ts';
 import { canPressJump, hasAirJump } from '../combat/air-movement.ts';
@@ -51,6 +54,15 @@ const fieldTerrain = (speedOf: (body: SurvivalPosition) => number) => ({
       tickRate,
     ),
 });
+/** Dummies on the proving ground: on the floor, on each ledge, behind a wall, in the passage. */
+const terrainTargets = [
+  { x: 3, z: -12 },
+  { x: -18, z: 8 },
+  { x: -6, z: 8 },
+  { x: 8, z: 15 },
+  { x: 0, z: 24 },
+  { x: 15.5, z: -9 },
+];
 const targets = [
   { x: 0, z: 2.25 },
   { x: 0, z: 6 },
@@ -97,6 +109,8 @@ export class HeroPractice implements PracticeSession {
   ) {
     this.encounter = encounter;
     this.definition = heroDefinition(hero);
+    const proving = encounter === 'terrain';
+    const ground = proving ? buildTerrain(provingGround) : map;
     const tickRate = SURVIVAL_TICK_RATE;
     const running = encounter === 'run';
     const stage = survivalStageOne;
@@ -106,7 +120,10 @@ export class HeroPractice implements PracticeSession {
       ? reserve.map(() => ({ x: 0, z: 0 }))
       : encounter === 'slime'
         ? [slimeSpawn({ x: 0, z: 0 })]
-        : targets;
+        : proving
+          ? terrainTargets
+          : targets;
+    const start = proving ? provingGround.spawn : { x: 0, z: 0 };
     const roster = createCombatRoster(
       [hero, ...enemies.map(() => 'rend' as const)].map((id, slot) => {
         const definition = heroDefinition(id);
@@ -115,7 +132,7 @@ export class HeroPractice implements PracticeSession {
           hero: id,
           definition,
           team,
-          position: enemies[slot - 1] ?? { x: 0, z: 0 },
+          position: enemies[slot - 1] ?? start,
           stats: kindOf(slot)
             ? {
                 ...definition.stats,
@@ -140,13 +157,13 @@ export class HeroPractice implements PracticeSession {
     );
     // The practice fields start with the ultimate ready; a run earns it.
     if (!running) roster.runners[0]!.rage = 100;
-    if (encounter === 'practice')
+    if (encounter === 'practice' || proving)
       for (const runner of roster.runners.slice(1)) runner.trainingDummy = true;
     let run: SurvivalRun | undefined;
     const speedOf = (body: SurvivalPosition) =>
       run && 'slot' in body && body.slot === 0 ? 1 + run.moveSpeedPercent / 100 : 1;
-    const terrain = map
-      ? mapTerrain(map, { speed: SURVIVAL_MOVE_SPEED, speedOf, radius: 0.5 })
+    const terrain = ground
+      ? mapTerrain(ground, { speed: SURVIVAL_MOVE_SPEED, speedOf, radius: 0.5 })
       : fieldTerrain(speedOf);
     const skillGeometry = terrainSkillGeometry(terrain, tickRate);
     this.match = new (running ? SurvivalMatch : CombatMatch)({
@@ -157,7 +174,9 @@ export class HeroPractice implements PracticeSession {
       tickRate,
       rulesVersion: RAID_RULES_VERSION,
       training:
-        encounter === 'practice' ? { dummySlot: 1, lastDamage: 0, totalDamage: 0 } : undefined,
+        encounter === 'practice' || proving
+          ? { dummySlot: 1, lastDamage: 0, totalDamage: 0 }
+          : undefined,
       npcMelee: running
         ? (runner) => {
             const kind = kindOf(runner.slot);
@@ -221,8 +240,9 @@ export class HeroPractice implements PracticeSession {
     const { x, z } = this.runner;
     return { x, z };
   }
+  /** Height of the hero's feet: the ground it stands on and its jump. */
   get height() {
-    return combatantHeight(this.runner);
+    return feetHeight(this.runner);
   }
   get tick() {
     return this.match.tick;

@@ -4,7 +4,11 @@ import type { SurvivalPosition } from './field-movement.ts';
 export const survivalSkills = ['q', 'w', 'e', 'r'] as const;
 export type SurvivalSkill = (typeof survivalSkills)[number];
 /** A field of targets, one slime to fight, or a full run of rounds. */
-export type PracticeEncounter = 'practice' | 'slime' | 'run';
+/**
+ * What the field holds: training dummies, one slime, a run, or dummies on the proving ground
+ * with height and obstacles (`terrain`).
+ */
+export type PracticeEncounter = 'practice' | 'slime' | 'run' | 'terrain';
 
 export interface PracticeInput {
   move: SurvivalPosition;

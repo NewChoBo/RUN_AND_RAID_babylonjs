@@ -8,6 +8,8 @@ import { survivalGroundTexture, survivalPracticeTarget } from '#content/survivor
 import { slimeModel } from '#content/monsters/slime.ts';
 import { monsterModelId, monsterModels } from '#content/monsters/monster-models.ts';
 import { survivalStageOne } from '#content/survivors/survival-stage.ts';
+import { provingGround } from '#content/terrain/proving-ground.ts';
+import { terrainStatics as mapStatics } from '../terrain/terrain-statics.ts';
 import type { MonsterKindId } from '#game/monsters/monster-kinds.ts';
 import type { SurvivalRunView } from '#game/survivors/run/survival-run.ts';
 import {
@@ -167,7 +169,8 @@ export function survivalStageSpec(
       },
     },
     models,
-    statics: terrainStatics(),
+    // The proving ground stands its ledges, walls and hazards on the meadow.
+    statics: [...terrainStatics(), ...(encounter === 'terrain' ? mapStatics(provingGround) : [])],
   };
 }
 
@@ -387,7 +390,7 @@ export function createSurvivalScene(
       if (actor.shadow)
         draws.push({
           kind: 'blob',
-          center: { x: position.x, y: 0.015, z: position.z },
+          center: { x: position.x, y: (actor.ground ?? 0) + 0.015, z: position.z },
           radius: shadowRadius,
           ink: shadowInk,
         });

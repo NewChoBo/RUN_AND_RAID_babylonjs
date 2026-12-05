@@ -80,6 +80,14 @@ interface TerrainMap {
 
 ## 구현 순서
 
+**진행.** 1·2단계와 3단계 일부가 끝났다.
+
+- 지형 규칙: [`terrain.ts`](../../src/game/terrain/terrain.ts)(계약, 평지), [`build-terrain.ts`](../../src/game/terrain/build-terrain.ts)(굽기·질의).
+- 땅 높이(`floor`)와 착지·낙하·계단: [`combat-floor.ts`](../../src/game/combat/combat-floor.ts). 지형 맵을 전투 지면으로 바꾸는 `mapTerrain`: [`combat-terrain.ts`](../../src/game/combat/combat-terrain.ts). 구덩이(최대 체력 15%, 마지막 안전 자리로 복귀)와 늪(이동 절반).
+- 시험 맵 [`proving-ground.ts`](../../src/content/terrain/proving-ground.ts)과 생존전 **지형 연습장** 모드. 허수아비가 바닥·단상·벽 뒤·통로에 선다.
+- 그리기 [`terrain-statics.ts`](../../src/presentation/terrain/terrain-statics.ts): 단상·벽은 상자, 경사로는 칸 크기 이하의 계단 상자로 근사, 위험 지대는 얇은 바닥 표시. 몸·그림자·공격 예고 원과 카메라가 땅 높이를 따른다(카메라는 아직 부드럽게 따라가지 않는다).
+- 판정은 아직 상대 높이다(4단계). 조준 투영도 바닥 0 기준이다.
+
 | 단계 | 일                                                                                           | 확인                                                              |
 | ---- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | 1    | `src/game/terrain/` 데이터·굽기·질의. 평지 구현을 같은 인터페이스로 바꾼다                   | 기존 테스트 전부 통과(평지 결과 불변). 질의 단위 테스트           |

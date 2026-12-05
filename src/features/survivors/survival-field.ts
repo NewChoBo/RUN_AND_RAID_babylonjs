@@ -51,19 +51,25 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
   modes.setAttribute('aria-label', t('survivors', 'mode'));
   const modeInfo = element('p', menu);
   modeInfo.className = 'survival-mode-info';
-  const modeButtons = (['run', 'slime'] as const).map((mode) => {
-    const control = uiButton(t('survivors', mode === 'run' ? 'modeRun' : 'modePractice'), {
+  const modeNames = { run: 'modeRun', slime: 'modePractice', terrain: 'modeTerrain' } as const;
+  const modeInfos = {
+    run: 'modeRunInfo',
+    slime: 'modePracticeInfo',
+    terrain: 'modeTerrainInfo',
+  } as const;
+  const modeButtons = (['run', 'slime', 'terrain'] as const).map((mode) => {
+    const control = uiButton(t('survivors', modeNames[mode]), {
       action: () => choose(mode),
       variant: 'compact',
     });
     modes.append(control);
     return { mode, control };
   });
-  function choose(mode: PracticeEncounter) {
+  function choose(mode: keyof typeof modeNames) {
     encounter = mode;
     for (const { mode: own, control } of modeButtons)
       control.setAttribute('aria-pressed', String(own === mode));
-    modeInfo.textContent = t('survivors', mode === 'run' ? 'modeRunInfo' : 'modePracticeInfo');
+    modeInfo.textContent = t('survivors', modeInfos[mode]);
   }
   choose('run');
   const roster = element('div', menu);
