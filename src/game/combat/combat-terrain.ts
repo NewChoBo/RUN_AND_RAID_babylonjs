@@ -5,7 +5,7 @@ import type { CombatantView, CombatPoint } from './combat-state.ts';
 import { activeSlow } from './crowd-control.ts';
 import { AERIAL_LANDING_TICK } from '../pawn/aerial-dash.ts';
 import { authoredTicksAtRate } from '../session/tick-time.ts';
-import { leapTravelTicks } from './air-timing.ts';
+import { isAirborne, leapTravelTicks } from './air-timing.ts';
 import { pointFacing } from './combat-facing.ts';
 import { feetHeight } from './combat-floor.ts';
 import type { TerrainHazard, TerrainQuery } from '../terrain/terrain.ts';
@@ -82,8 +82,7 @@ export function mapTerrain(
   return {
     move(point, yaw, magnitude, tickRate) {
       // A mire holds the feet only of a body standing in it, not of one jumping over.
-      const airborne =
-        'jumping' in point && !!((point as CombatantView).jumping || (point as CombatantView).air);
+      const airborne = 'jumping' in point && isAirborne(point as CombatantView);
       const wading = !airborne && map.hazardAt(point.x, point.z) === 'mire' ? mireSpeedScale : 1;
       const distance = (speed * magnitude * speedOf(point) * wading) / tickRate;
       const dx = Math.sin(yaw) * distance;

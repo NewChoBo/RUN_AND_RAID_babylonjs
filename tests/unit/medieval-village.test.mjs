@@ -116,3 +116,39 @@ test('placed models stand on the ground under them, not on the walls they add th
   assert.equal(at('castle'), 3.5, 'on the plateau');
   assert.ok(at('windmill') > 2.5, 'on its hill');
 });
+
+test('lightning, gems and bursts are drawn on the ground where they fall, up on a ledge too', async () => {
+  const { survivalRunDraws } = await import('../../src/presentation/survivors/survival-scene.ts');
+  const groundAt = (x, z) => village.groundAt(x, z);
+  const on = { x: -8, z: 28 }; // on the castle plateau, 3.5 m up
+  const run = {
+    gems: [{ id: 1, value: 1, ...on }],
+    flourishes: [{ kind: 'blast', tick: 0, radius: 2, ...on }],
+    strikes: [
+      { ...on, radius: 2, warnedTick: 0, strikeTick: 10 },
+      { x: 8, z: 28, radius: 2, warnedTick: 0, strikeTick: 2 },
+    ],
+  };
+  const draws = survivalRunDraws(run, 5, { seconds: 0, groundAt });
+  const lowest = Math.min(
+    ...draws.flatMap((draw) =>
+      draw.kind === 'beam' ? [draw.from.y, draw.to.y] : draw.center ? [draw.center.y] : [],
+    ),
+  );
+  assert.ok(lowest >= 3.5, `nothing sinks into the plateau: lowest at ${lowest}`);
+});
+
+test('a lightning ring astride a cliff lies on the ground on both sides of it', async () => {
+  const { survivalRunDraws } = await import('../../src/presentation/survivors/survival-scene.ts');
+  const groundAt = (x, z) => village.groundAt(x, z);
+  // Across the plateau's front edge (z = 22) beside the ramp.
+  const run = {
+    gems: [],
+    flourishes: [],
+    strikes: [{ x: 10, z: 22, radius: 2, warnedTick: 0, strikeTick: 10 }],
+  };
+  const [ring] = survivalRunDraws(run, 5, { seconds: 0, groundAt });
+  assert.equal(ring.kind, 'polyline');
+  const heights = new Set(ring.points.map(({ y }) => Math.round(y * 10) / 10));
+  assert.ok(heights.has(0.1) && heights.has(3.6), [...heights].join(', '));
+});

@@ -20,7 +20,6 @@ test('the survival player frame resolves aim and grounded movement without a ren
     view: practice.combatView,
     position: player,
     delta: { x: 0.1, z: 0 },
-    height: 0,
     seconds: 2,
     subtick: 0.5,
     aimYaw: 1,
@@ -29,7 +28,10 @@ test('the survival player frame resolves aim and grounded movement without a ren
   const grounded = present(frame);
   assert.equal(grounded.yaw, 1);
   assert.deepEqual(grounded.playback?.gait, { clip: 'run', seconds: 2 });
-  assert.equal(present({ ...frame, height: 0.2 }).playback, undefined);
+  // On a ledge or a crate the legs still run: the body stands on its ground there.
+  player.floor = 3.5;
+  assert.deepEqual(present(frame).playback?.gait, { clip: 'run', seconds: 2 });
+  player.floor = 0;
   assert.equal(present({ ...frame, delta: { x: 0, z: 0 } }).playback, undefined);
 
   const still = { x: 0, z: 0 };
@@ -38,6 +40,10 @@ test('the survival player frame resolves aim and grounded movement without a ren
   assert.equal(standingAttack?.pose?.clip, 'basic');
   assert.equal(standingAttack.plantFeet, true);
   assert.deepEqual(present(frame).playback?.gait, { clip: 'run', seconds: 2 });
+  // In the air they do not.
+  practice.step({ move: still, auto: false, shoot: false, jump: true });
+  practice.step({ move: still, auto: false, shoot: false, jump: false });
+  assert.equal(present(frame).playback?.gait, undefined);
 });
 
 test('Magnus keeps the shields and body in one attack pose while standing or moving', () => {

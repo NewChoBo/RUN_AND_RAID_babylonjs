@@ -1,3 +1,4 @@
+import type { AreaReach } from '../combat/area-reach.ts';
 import { shapedPowers, type HeroPower } from './hero-power.ts';
 import type {
   CombatAction,
@@ -101,7 +102,8 @@ export interface CombatRead {
   /** Position or nearest collider point for the given origin. */
   position(target: DamageTarget, from?: CombatPoint): CombatantView | CombatPoint | undefined;
   ally(slot: number): CombatantView | undefined;
-  enemies(center: CombatPoint, radius: number): CombatTarget[];
+  /** The enemies inside an area, at the heights its kind reaches: a burst when not given. */
+  enemies(center: CombatPoint, radius: number, reach?: AreaReach): CombatTarget[];
   opponentCount(center: CombatPoint, radius: number): number;
   isObjective(target: CombatTarget): boolean;
   damageTargets(center: CombatPoint, radius: number): DamageTarget[];

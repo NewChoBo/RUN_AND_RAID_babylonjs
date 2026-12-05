@@ -1,3 +1,4 @@
+import { isAirborne } from '#game/combat/air-timing.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatAction, CombatTarget } from '#game/combat/combat-state.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
@@ -14,7 +15,6 @@ interface PlayerFrame {
   view: CombatView;
   position: SurvivalPosition;
   delta: SurvivalPosition;
-  height: number;
   seconds: number;
   subtick: number;
   aimYaw?: number;
@@ -29,7 +29,7 @@ export function createSurvivalPlayerPresentation(
 ) {
   const combat = new CombatMotion(hero);
   const heading = new CombatHeading();
-  return ({ view, position, delta, height, seconds, subtick, aimYaw, action }: PlayerFrame) => {
+  return ({ view, position, delta, seconds, subtick, aimYaw, action }: PlayerFrame) => {
     const { tick, actions, runners } = view;
     const runner = runners[slot]!;
     const frame = combat.resolve(motion, runner, actions, { tick, subtick });
@@ -44,7 +44,10 @@ export function createSurvivalPlayerPresentation(
     const yaw = actionFacing ?? (frame.groundedStun ? undefined : aimYaw) ?? front;
     const run = combat.stanceClip(motion, runner, 'run', 'run');
     const moving = Math.hypot(delta.x, delta.z) * runner.tickRate >= 0.05;
-    const gait = moving && !frame.groundedStun && height === 0 ? { clip: run, seconds } : undefined;
+    // Legs run while the body touches its ground, a ledge or a crate as much as the open field:
+    // the same judgement that picks a grounded or an airborne attack.
+    const grounded = !isAirborne(runner);
+    const gait = moving && !frame.groundedStun && grounded ? { clip: run, seconds } : undefined;
     return { yaw, run, playback: selectFreeMovementPlayback(frame, gait), swing: frame.swing };
   };
 }

@@ -70,6 +70,7 @@ import { infusionFor } from './element.ts';
 import { afflict, lingeringHit } from './affliction.ts';
 import { grownPower } from './combat-loadout.ts';
 import { feetHeight, pitFallShare, settleOnGround } from './combat-floor.ts';
+import { areaReaches, type AreaReach } from './area-reach.ts';
 import { poweredSkill } from '../heroes/hero-power.ts';
 import { heroKit, type HeroId } from '../heroes/hero-id.ts';
 import type { CombatSkillDefinition } from './skill-rule.ts';
@@ -436,16 +437,15 @@ export class CombatMatch {
     const r = this.#runners[slot];
     return !!r && !this.result && !!this.visibleTarget(r, target);
   }
-  #areaTargets(r: Combatant, center: CombatPoint, radius: number) {
-    // On ground with height, a body on a ledge above or below the area's ground, or jumping clear
-    // of it, is out of reach.
+  /** The targets an area meets: inside its radius, at the heights its kind reaches (`AreaReach`). */
+  #areaTargets(r: Combatant, center: CombatPoint, radius: number, reach: AreaReach = 'burst') {
     const ground = this.#ground.floorAt?.(center);
     return this.#targetSlots.filter((id) => {
       const point = this.position(r, id, center);
       return (
         point &&
         distance(center, point) <= radius &&
-        (ground === undefined || this.#withinHeight(point, ground))
+        (!('floor' in point) || areaReaches(reach, point as Combatant, ground))
       );
     });
   }
@@ -491,7 +491,7 @@ export class CombatMatch {
         const ally = this.#runners[id];
         return ally?.team === r.team && !ally.respawn ? ally : undefined;
       },
-      enemies: (p, radius) => this.#areaTargets(r, p, radius),
+      enemies: (p, radius, reach) => this.#areaTargets(r, p, radius, reach),
       opponentCount: (center, radius) => {
         let count = 0;
         for (const opponent of this.#runners)

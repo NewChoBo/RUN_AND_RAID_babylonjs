@@ -14,6 +14,7 @@ import type { Augment, AugmentEffect } from './augment.ts';
 import type { HeroPower } from '../../heroes/hero-power.ts';
 import { drawChoices } from '../../progression/choices.ts';
 import type { CombatModifiers } from '../../combat/combat-loadout.ts';
+import { areaReaches } from '../../combat/area-reach.ts';
 import type { PlacePoint } from '../../terrain/placement.ts';
 
 /** Where a run is between rounds. */
@@ -592,11 +593,15 @@ export class SurvivalRun implements SurvivalRunView {
     const tick = match.tick;
     for (const strike of this.#strikes) {
       if (strike.strikeTick !== tick) continue;
-      // Everything in the ring is struck: the player, and monsters lured into it.
+      // Lightning falls from the sky: everything in its column is struck, the player and monsters
+      // lured into it, on any ground and however high they jump.
       const warded = !!this.#special('lightningWard');
       for (const runner of match.runners) {
         if (runner.respawn || (warded && runner.slot === this.#player)) continue;
-        if (Math.hypot(runner.x - strike.x, runner.z - strike.z) <= strike.radius)
+        if (
+          Math.hypot(runner.x - strike.x, runner.z - strike.z) <= strike.radius &&
+          areaReaches('sky', runner, undefined)
+        )
           match.strikeFromArena(runner.slot, strike.damage, strike.stunSeconds);
       }
     }

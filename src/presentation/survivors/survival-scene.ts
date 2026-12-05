@@ -1,5 +1,5 @@
 import type { Capabilities } from '@run-and-raid/engine-core/contract/driver.ts';
-import type { Draw, Frame, NodeFrame } from '@run-and-raid/engine-core/contract/frame.ts';
+import type { Draw, Frame, Ink, NodeFrame } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { ModelSpec, StageSpec, StaticSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { ActorBox, AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
@@ -369,17 +369,25 @@ export function survivalModels(report: AssetReport): SurvivalModels {
 const gemInk = { color: '#7ff3ff', opacity: 0.95 } as const;
 const lightningCore = '#f4fbff';
 const lightningRim = '#8fd8ff';
+/** Height of the column of light over a lightning strike's ring. */
+const columnHeight = 7;
 
 /**
  * What a run lays on the field: experience gems spinning above the grass, and the arena's
  * lightning, first as a ring that fills toward its strike and then as a bolt from the sky.
  */
-function survivalRunDraws(run: SurvivalRunView, clock: number, state: SurvivalFrame): Draw[] {
+export function survivalRunDraws(
+  run: SurvivalRunView,
+  clock: number,
+  state: SurvivalFrame,
+): Draw[] {
   const draws: Draw[] = [];
   const seconds = state.seconds;
+  // Everything a run lays on the field stands on the ground where it is, a ledge or a hill too.
+  const ground = (x: number, z: number) => state.groundAt?.(x, z) ?? 0;
   for (const gem of run.gems) {
     const size = 0.16 + Math.min(0.2, gem.value * 0.03);
-    const bob = 0.32 + Math.sin(seconds * 3 + gem.id) * 0.06;
+    const bob = ground(gem.x, gem.z) + 0.32 + Math.sin(seconds * 3 + gem.id) * 0.06;
     draws.push(
       {
         kind: 'shape',
@@ -407,6 +415,7 @@ function survivalRunDraws(run: SurvivalRunView, clock: number, state: SurvivalFr
     if (flourish.kind === 'chain') {
       // A bolt that jumps from one monster to the next, kinked at its middle.
       const { from, to } = flourish;
+      const lift = (point: { x: number; z: number }) => ground(point.x, point.z) + 0.9;
       const mid = {
         x: (from.x + to.x) / 2 + (to.z - from.z) * 0.18,
         z: (from.z + to.z) / 2 - (to.x - from.x) * 0.18,
@@ -417,8 +426,8 @@ function survivalRunDraws(run: SurvivalRunView, clock: number, state: SurvivalFr
       ] as const)
         draws.push({
           kind: 'beam',
-          from: { x: a.x, y: 0.9, z: a.z },
-          to: { x: b.x, y: 0.9, z: b.z },
+          from: { x: a.x, y: lift(a), z: a.z },
+          to: { x: b.x, y: lift(b), z: b.z },
           width: 0.09,
           ink: { color: '#c9f2ff', opacity: fade, blend: 'add' },
         });
@@ -426,9 +435,10 @@ function survivalRunDraws(run: SurvivalRunView, clock: number, state: SurvivalFr
     }
     // A burst or a pulse: a ring that runs out to its reach and fades.
     const blast = flourish.kind === 'blast';
+    const floor = ground(flourish.x, flourish.z);
     draws.push({
       kind: 'ring',
-      center: { x: flourish.x, y: 0.06, z: flourish.z },
+      center: { x: flourish.x, y: floor + 0.06, z: flourish.z },
       radius: flourish.radius * (0.35 + 0.65 * Math.min(1, age * 2)),
       thickness: 0.06,
       ink: { color: blast ? '#ffb15c' : '#ffe9a6', opacity: 0.9 * fade },
@@ -436,7 +446,7 @@ function survivalRunDraws(run: SurvivalRunView, clock: number, state: SurvivalFr
     if (blast)
       draws.push({
         kind: 'sprite',
-        center: { x: flourish.x, y: 0.6, z: flourish.z },
+        center: { x: flourish.x, y: floor + 0.6, z: flourish.z },
         width: flourish.radius * 1.6,
         height: flourish.radius * 1.6,
         rotation: 0,
@@ -445,24 +455,33 @@ function survivalRunDraws(run: SurvivalRunView, clock: number, state: SurvivalFr
   }
   for (const strike of run.strikes) {
     const { x, z, radius, warnedTick, strikeTick } = strike;
+    const floor = ground(x, z);
+    // Lightning falls from the sky in a column (`sky`): its ring lies on whatever ground it
+    // crosses, up a ledge or down a cliff, and a pale column marks the air it fills.
+    const rim = (scale: number, ink: Ink): Draw => ({
+      kind: 'polyline',
+      points: Array.from({ length: 40 }, (_, index) => {
+        const angle = (index / 40) * 2 * Math.PI;
+        const px = x + Math.sin(angle) * radius * scale;
+        const pz = z + Math.cos(angle) * radius * scale;
+        return { x: px, y: ground(px, pz) + 0.06, z: pz };
+      }),
+      closed: true,
+      width: 0.1,
+      ink,
+    });
     if (clock < strikeTick) {
-      // The warning: a rim and a fill growing from the centre to the rim as the strike nears.
+      // The warning: the rim on the ground and a column of light filling as the strike nears.
       const charge = Math.max(0, Math.min(1, (clock - warnedTick) / (strikeTick - warnedTick)));
-      draws.push(
-        {
-          kind: 'ring',
-          center: { x, y: 0.05, z },
-          radius,
-          thickness: 0.05,
-          ink: { color: lightningRim, opacity: 0.55 + charge * 0.4 },
-        },
-        {
-          kind: 'disc',
-          center: { x, y: 0.04, z },
-          radius: radius * charge,
-          ink: { color: lightningRim, opacity: 0.18 + charge * 0.2, blend: 'add' },
-        },
-      );
+      draws.push(rim(1, { color: lightningRim, opacity: 0.55 + charge * 0.4 }), {
+        kind: 'shape',
+        shape: 'cylinder',
+        center: { x, y: floor + columnHeight / 2, z },
+        size: { x: radius * 2 * charge, y: columnHeight, z: radius * 2 * charge },
+        yaw: 0,
+        surface: 'shell',
+        ink: { color: lightningRim, opacity: 0.12 + charge * 0.25, blend: 'add' },
+      });
       continue;
     }
     // The strike: a bolt from the sky that fades, and a flash on the ground.
@@ -470,12 +489,13 @@ function survivalRunDraws(run: SurvivalRunView, clock: number, state: SurvivalFr
     const fade = Math.max(0, 1 - age);
     const kinks = [0, 0.35, -0.3, 0.25, -0.15, 0];
     for (let index = 1; index < kinks.length; index++) {
-      const top = 9 - (index - 1) * 1.8;
-      const bottom = 9 - index * 1.8;
+      // The bolt falls from the same height above the ground wherever it strikes.
+      const top = floor + 9 - (index - 1) * 1.8;
+      const bottom = floor + 9 - index * 1.8;
       draws.push({
         kind: 'beam',
         from: { x: x + kinks[index - 1]!, y: top, z },
-        to: { x: x + kinks[index]!, y: Math.max(0, bottom), z },
+        to: { x: x + kinks[index]!, y: Math.max(floor, bottom), z },
         width: 0.14,
         ink: { color: lightningCore, opacity: fade, blend: 'add' },
       });
@@ -483,19 +503,13 @@ function survivalRunDraws(run: SurvivalRunView, clock: number, state: SurvivalFr
     draws.push(
       {
         kind: 'sprite',
-        center: { x, y: 0.4, z },
+        center: { x, y: floor + 0.4, z },
         width: radius * 2.4,
         height: radius * 2.4,
         rotation: 0,
         ink: { color: lightningRim, opacity: 0.8 * fade, pattern: 'burst', blend: 'add' },
       },
-      {
-        kind: 'ring',
-        center: { x, y: 0.05, z },
-        radius: radius * (1 + age * 0.3),
-        thickness: 0.05,
-        ink: { color: lightningCore, opacity: fade },
-      },
+      rim(1 + age * 0.3, { color: lightningCore, opacity: fade }),
     );
   }
   return draws;
