@@ -448,7 +448,7 @@ export function createSurvivalScene(
       view: source.combatView,
       subtick: state.subtick,
       positions: state.actors.map(({ position }) => position),
-      height: (slot: number) => (slot === source.playerSlot ? state.actors[slot]!.position.y : 0),
+      height: (slot: number) => state.actors[slot]?.position.y ?? 0,
       facing: (slot: number) => yaws[slot],
       camera: state.camera,
       reducedMotion: state.reducedMotion,

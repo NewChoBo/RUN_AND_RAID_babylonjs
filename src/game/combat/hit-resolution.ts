@@ -146,7 +146,7 @@ export class CombatHitResolution {
       ...(damage && from !== null && { skill: hit.skill ?? 'basic' }),
       x,
       z,
-      elevation: runner ? this.#rules.height(runner) : 0,
+      elevation: runner ? runner.floor + this.#rules.height(runner) : 0,
     });
   }
   heal(
@@ -176,7 +176,7 @@ export class CombatHitResolution {
       arrives: tick + recovery.flightTicks,
       x: victim.x,
       z: victim.z,
-      elevation: this.#rules.height(victim),
+      elevation: victim.floor + this.#rules.height(victim),
       victim: victim.slot,
       killer: killer.slot,
       target: ally.slot,

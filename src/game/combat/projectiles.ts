@@ -145,6 +145,7 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
         travel: step,
         tick,
         profile: p.attack.flight.contact,
+        ...(p.height !== undefined && { height: p.height }),
       };
       for (const body of targets.contact) {
         if (body.team === team || (p.lockedTarget !== undefined && p.lockedTarget !== body.id))
@@ -171,13 +172,12 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
           if (splash) {
             const impact = { x: p.x + dx * t, z: p.z + dz * t };
             recordSplash?.(p.caster, p.skill, impact, splash);
-            for (const body of targets.splash)
-              if (
-                body.id !== target &&
-                body.team !== team &&
-                planarDistance(impact, body.splashPoint(impact, tick, t)) <= splash
-              )
+            for (const body of targets.splash) {
+              if (body.id === target || body.team === team) continue;
+              const point = body.splashPoint(impact, tick, t, p.height);
+              if (point && planarDistance(impact, point) <= splash)
                 strike(p.caster, body.id, p.skill, p.attack.hit);
+            }
           }
         }
         if (p.attack.kind === 'lockedProjectile' || !p.attack.flight.pierces) {

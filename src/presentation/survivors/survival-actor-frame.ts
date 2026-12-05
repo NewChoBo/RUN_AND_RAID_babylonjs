@@ -1,6 +1,6 @@
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatantView } from '#game/combat/combat-state.ts';
-import { combatantHeight } from '#game/combat/combatant-height.ts';
+import { feetHeight } from '#game/combat/combat-floor.ts';
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { MotionClips } from '../actors/combat-motion.ts';
 import { secondsToTicks } from '#game/session/tick-time.ts';
@@ -30,7 +30,7 @@ export function survivalSlimeFrame(
     secondsToTicks(slimeEncounter.respawnSeconds, runner.tickRate),
   );
   return {
-    position: { x: point.x, y: combatantHeight(runner, subtick), z: point.z },
+    position: { x: point.x, y: feetHeight(runner, subtick), z: point.z },
     yaw: runner.respawn ? undefined : runner.yaw,
     vitals: healthMeter(runner, view.tick),
     playback: pose && {

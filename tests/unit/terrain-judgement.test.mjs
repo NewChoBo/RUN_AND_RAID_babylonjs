@@ -55,9 +55,9 @@ test('a wall hides a dummy behind it and stops the arrows shot at it', () => {
   practice.step({ ...idle, skill: 'q', target: { x: 0, z: 24 } });
   for (let i = 0; i < 40; i++) practice.step(idle);
   assert.ok(!struck(match, 1), 'the volley breaks on the wall');
-  // In the open, the same volley strikes.
-  ({ practice, match } = field('longshot', { x: 8, z: 17 }, [{ x: 8, z: 24 }]));
-  practice.step({ ...idle, skill: 'q', target: { x: 8, z: 24 } });
+  // In the open on level ground, the same volley strikes.
+  ({ practice, match } = field('longshot', { x: 13, z: 17 }, [{ x: 13, z: 24 }]));
+  practice.step({ ...idle, skill: 'q', target: { x: 13, z: 24 } });
   for (let i = 0; i < 40; i++) practice.step(idle);
   assert.ok(struck(match, 1), 'past the wall the volley lands');
 });

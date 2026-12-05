@@ -266,9 +266,9 @@ export function createSurvivalFrames(
           subtick,
           input.reducedMotion,
         );
-        if (enemy.tellOpacity !== undefined)
+        if (enemy.tellOpacity !== undefined && !unseen(slot))
           tell = {
-            position: { ...enemy.position, y: 0 },
+            position: { ...enemy.position, y: runner.floor },
             radius: slime.reach,
             opacity: enemy.tellOpacity,
           };

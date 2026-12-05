@@ -69,7 +69,7 @@ import { attackInfusions } from '../heroes/infusion.ts';
 import { infusionFor } from './element.ts';
 import { afflict, lingeringHit } from './affliction.ts';
 import { grownPower } from './combat-loadout.ts';
-import { pitFallShare, settleOnGround } from './combat-floor.ts';
+import { feetHeight, pitFallShare, settleOnGround } from './combat-floor.ts';
 import { poweredSkill } from '../heroes/hero-power.ts';
 import { heroKit, type HeroId } from '../heroes/hero-id.ts';
 import type { CombatSkillDefinition } from './skill-rule.ts';
@@ -96,7 +96,7 @@ import {
 } from './combat-state.ts';
 import type { Hittable, Targetable } from './combat-target.ts';
 
-type CombatSample = Array<CombatPoint & { height: number }> | null;
+type CombatSample = Array<CombatPoint & { height: number; floor: number }> | null;
 type CombatInput = { guidedSlot?: number; aimYaw?: number };
 
 interface CombatObjective extends Hittable<CombatTarget>, Targetable<CombatTarget> {
@@ -437,7 +437,8 @@ export class CombatMatch {
     return !!r && !this.result && !!this.visibleTarget(r, target);
   }
   #areaTargets(r: Combatant, center: CombatPoint, radius: number) {
-    // On ground with height, a body on a ledge above or below the area's ground is out of reach.
+    // On ground with height, a body on a ledge above or below the area's ground, or jumping clear
+    // of it, is out of reach.
     const ground = this.#ground.floorAt?.(center);
     return this.#targetSlots.filter((id) => {
       const point = this.position(r, id, center);
@@ -786,7 +787,16 @@ export class CombatMatch {
         cue.cancelledAt = this.tick;
         return;
       }
-      const trace = this.#projectiles.launch(runner, skill, aim, launch, this.tick, this.tickRate);
+      // On ground with height a shot keeps the height it left at, wherever its caster goes next.
+      const trace = this.#projectiles.launch(
+        runner,
+        skill,
+        aim,
+        launch,
+        this.tick,
+        this.tickRate,
+        this.#ground.floorAt ? runner.floor + shotHeight : undefined,
+      );
       if (trace) cue.flightTrace = trace;
       this.#heroes[runner.slot]!.events.onProjectileRelease?.(this.#contexts[runner.slot]!, skill);
       if (attack.kind === 'lockedProjectile' && attack.basicRecoveryAfterReleaseSeconds) {
@@ -1032,9 +1042,14 @@ export class CombatMatch {
     cue.motionImpact = { point: cue.to, tick: this.tick, height: 0 };
     return cue.to;
   }
-  /** Whether a body stands within an area's reach of `ground` (`areaHeightReach`). */
+  /**
+   * Whether a body's feet are within an area's reach of `ground` (`areaHeightReach`): a body on a
+   * ledge above or below, or jumping clear of it, is out of reach.
+   */
   #withinHeight(point: CombatPoint, ground: number) {
-    return !('floor' in point) || Math.abs((point as Combatant).floor - ground) <= areaHeightReach;
+    return (
+      !('floor' in point) || Math.abs(feetHeight(point as Combatant) - ground) <= areaHeightReach
+    );
   }
   #basicTarget(r: Combatant, target: DamageTarget, aimYaw?: number) {
     if (target === this.#objective?.id) {
@@ -1059,7 +1074,7 @@ export class CombatMatch {
         !npc?.projectile &&
         !definition.basicDelivery &&
         this.#ground.floorAt &&
-        !this.#withinHeight(point, r.floor)
+        !this.#withinHeight(point, feetHeight(r))
       )
         return;
       return point;
@@ -1162,7 +1177,7 @@ export class CombatMatch {
           r.x = spawn.x;
           r.z = spawn.z;
           this.placeOnGround(r);
-          if (previous) previous[r.slot] = { x: r.x, z: r.z, height: 0 };
+          if (previous) previous[r.slot] = { x: r.x, z: r.z, height: 0, floor: r.floor };
           this.#heroes[r.slot]!.events.onRespawn?.(this.#contexts[r.slot]!);
           r.shield = 0;
           r.respawnInvulnerableUntil = this.tick + this.#respawn.protectionTicks(r.slot);
@@ -1264,6 +1279,7 @@ export class CombatMatch {
       combatantHeight,
       this.#damageableDeployables(),
       this.#objective,
+      !!this.#ground.floorAt,
     );
     const wall =
       this.#ground.blockedAlong &&
@@ -1339,7 +1355,7 @@ export class CombatMatch {
       this.projectiles.length ||
       this.basicProjectiles.length ||
       this.runners.some((r) => r.dash?.struck)
-        ? this.runners.map((r) => ({ x: r.x, z: r.z, height: combatantHeight(r) }))
+        ? this.runners.map((r) => ({ x: r.x, z: r.z, height: combatantHeight(r), floor: r.floor }))
         : null;
     this.#timeline.prune(this.tick, this.homingShots);
     return previous;

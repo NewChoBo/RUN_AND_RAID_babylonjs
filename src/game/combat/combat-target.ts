@@ -18,6 +18,8 @@ export interface ProjectileSweep {
   readonly travel: number;
   readonly tick: number;
   readonly profile: ProjectileContact;
+  /** How high above the ground's zero the shot flies, where the ground has height. */
+  readonly height?: number;
 }
 
 /** A damage receiver can participate in collisions without opting into direct targeting. */
@@ -26,5 +28,14 @@ export interface Hittable<Id extends CombatTargetId = CombatTargetId> {
   readonly team?: number;
   /** First contact fraction in [0, 1], or null when the sweep misses. */
   projectileContact(sweep: ProjectileSweep): number | null;
-  splashPoint(from: PawnPosition, tick: number, fraction: number): PawnPosition;
+  /**
+   * Where the body stands when a splash at `from` lands, or null when the splash cannot reach it,
+   * such as a body on a ledge above a shot flying `height` high.
+   */
+  splashPoint(
+    from: PawnPosition,
+    tick: number,
+    fraction: number,
+    height?: number,
+  ): PawnPosition | null;
 }
