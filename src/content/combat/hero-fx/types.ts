@@ -252,8 +252,11 @@ export interface SlashArcStyle {
  * skill that throws one, so the cutter draws no arc of their own.
  */
 export interface BladeWaveStyle {
-  /** Lying level, standing upright, or two blades that cross. */
-  readonly form: 'level' | 'upright' | 'cross';
+  /**
+   * Lying level, standing upright, two blades that cross, or a fang: a tall blade that stands on
+   * the ground on a broad base and tears along it, with a smaller one in its wake.
+   */
+  readonly form: 'level' | 'upright' | 'cross' | 'fang';
   /** The colour of the leading edge. */
   readonly color: string;
   /** The colour of the body behind the edge. The speed lines take the colour of the edge. */
@@ -280,6 +283,11 @@ export interface BladeWaveStyle {
     /** How far past the blade the halo reaches, as a share of the blade's own size. */
     readonly reach: number;
   };
+  /**
+   * Where the speed lines leave the blade, as a share of its depth behind the front: 0.7 unless
+   * said, which is its back. A small share combs the lines through the blade itself.
+   */
+  readonly linesFrom?: number;
   /** The speed lines behind the blade. They spread over the blade's own length. */
   readonly lines: Pick<SpeedLineStyle, 'count' | 'lifeTicks' | 'length' | 'width' | 'opacity'>;
 }

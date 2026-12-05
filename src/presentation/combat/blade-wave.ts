@@ -1,88 +1,139 @@
+import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { BladeWaveStyle, SpeedLineStyle } from '#content/combat/hero-fx/types.ts';
+import { chance } from './scatter.ts';
 
-/** How each form of blade is turned about the line it flies along, in radians. */
+/** How each form of flat blade is turned about the line it flies along, in radians. */
 const rolls = { level: [0], upright: [Math.PI / 2], cross: [0.8, -0.8] } as const;
 /** How far each half of a level blade sweeps back from the middle, in radians. */
-const sweepBack = 0.3;
+const sweepBack = 0.42;
+/** How far a fang leans the way it travels, in radians. */
+const fangLean = 0.14;
 
 export interface BladeLens {
-  /** Where the middle of this lens lies: metres behind the front of the blade, and to its right. */
+  /** A lens for a flat blade, a cone for a fang. */
+  readonly shape: 'sphere' | 'cone';
+  /**
+   * Where the middle of this piece lies: metres behind the front of the blade, to its right, and
+   * above the height of the blade.
+   */
   readonly back: number;
   readonly side: number;
-  /** The lens before it is turned: from tip to tip, across its flat side, and front to back. */
-  readonly span: number;
-  readonly thickness: number;
-  readonly depth: number;
-  /** The turn about the line of flight, and the turn to the right of it. */
+  readonly up: number;
+  /** Its size before it is turned: across the flight, upward, and along the flight. */
+  readonly size: Vec3;
+  /** The turn about the line of flight, to the right of it, and tipping its top forward. */
   readonly roll: number;
   readonly yaw: number;
+  readonly pitch: number;
   readonly color: string;
   readonly opacity: number;
 }
 
 /**
- * A blade wave that hits `hitHalfWidth` metres to either side, as smooth lenses: a thin bright
+ * A blade wave that hits `hitHalfWidth` metres to either side, as smooth shapes: a thin bright
  * edge at the front and a softer, deeper body behind it. A level blade is a crescent: its two
- * halves meet at the front and sweep back to pointed tips. The speed lines are spread over the
- * length of the blade, so they stream back from the whole of it.
+ * halves meet at the front and sweep back to pointed tips. A fang stands on the ground on a
+ * broad base, leaning the way it goes, with a smaller fang in its wake; no two fangs are the
+ * same height. The speed lines spread over the length of the blade, and for a fang they run
+ * along the ground.
  */
 export function sampleBladeWave(
   style: BladeWaveStyle,
   hitHalfWidth: number,
+  seed = 0,
 ): {
   readonly lenses: readonly BladeLens[];
   readonly lines: SpeedLineStyle;
+  /** How far behind the front of the blade the speed lines leave it, in metres. */
+  readonly linesFrom: number;
   /** The halo around the blade, facing the viewer, and the light it casts on the ground. */
   readonly glow: { readonly width: number; readonly height: number; readonly ground: number };
 } {
-  const half = style.form === 'upright' ? style.halfSpan : Math.max(style.halfSpan, hitHalfWidth);
+  const flat = style.form === 'level' || style.form === 'cross';
+  const half = flat ? Math.max(style.halfSpan, hitHalfWidth) : style.halfSpan;
   const parts = [
     { back: 0.42, span: 1, thickness: 1, depth: 1, color: style.bodyColor, opacity: 0.5 },
     { back: 0.14, span: 0.98, thickness: 0.8, depth: 0.3, color: style.color, opacity: 1 },
   ];
   const lenses: BladeLens[] = [];
-  for (const part of parts) {
-    const lens = {
-      thickness: part.thickness * style.thickness,
-      depth: part.depth * style.depth,
-      color: part.color,
-      opacity: part.opacity * style.opacity,
-    };
-    if (style.form === 'level')
-      // Two halves, each from the middle of the front back to a tip.
-      for (const hand of [-1, 1])
-        lenses.push({
-          ...lens,
-          back: part.back * style.depth + (half / 2) * Math.tan(sweepBack),
-          side: (hand * half) / 2,
-          span: (part.span * half * 1.12) / Math.cos(sweepBack),
-          roll: 0,
-          yaw: hand * sweepBack,
-        });
-    else
-      for (const roll of rolls[style.form])
-        lenses.push({
-          ...lens,
-          back: part.back * style.depth,
-          side: 0,
-          span: part.span * 2 * half,
-          roll,
-          yaw: 0,
-        });
-  }
+  if (style.form === 'fang') {
+    const tall = 2 * half * (0.82 + 0.36 * chance(seed, 1));
+    // The fang itself, its bright leading edge, and a smaller one that follows it.
+    for (const piece of [
+      { back: 0.5, height: 1, depth: 1, thickness: 1, color: style.bodyColor, opacity: 0.5 },
+      { back: 0.16, height: 0.97, depth: 0.32, thickness: 0.5, color: style.color, opacity: 1 },
+      { back: 1.25, height: 0.6, depth: 0.8, thickness: 0.8, color: style.bodyColor, opacity: 0.4 },
+    ]) {
+      const height = tall * piece.height;
+      lenses.push({
+        shape: 'cone',
+        back: piece.back * style.depth,
+        side: 0,
+        // It stands on the ground, whatever height the blade's middle is said to have.
+        up: height / 2 - style.height,
+        size: { x: piece.thickness * style.thickness, y: height, z: piece.depth * style.depth },
+        roll: 0,
+        yaw: 0,
+        pitch: fangLean,
+        color: piece.color,
+        opacity: piece.opacity * style.opacity,
+      });
+    }
+  } else
+    for (const part of parts) {
+      const lens = {
+        shape: 'sphere' as const,
+        up: 0,
+        pitch: 0,
+        color: part.color,
+        opacity: part.opacity * style.opacity,
+      };
+      const thickness = part.thickness * style.thickness;
+      const depth = part.depth * style.depth;
+      if (style.form === 'level')
+        // Two halves, each from the middle of the front back to a tip.
+        for (const hand of [-1, 1])
+          lenses.push({
+            ...lens,
+            back: part.back * style.depth + (half / 2) * Math.tan(sweepBack),
+            side: (hand * half) / 2,
+            size: { x: (part.span * half * 1.12) / Math.cos(sweepBack), y: thickness, z: depth },
+            roll: 0,
+            yaw: hand * sweepBack,
+          });
+      else
+        for (const roll of rolls[style.form])
+          lenses.push({
+            ...lens,
+            back: part.back * style.depth,
+            side: 0,
+            size: { x: part.span * 2 * half, y: thickness, z: depth },
+            roll,
+            yaw: 0,
+          });
+    }
   // Along the blade: sideways for a level one, up and down for an upright one, both for a cross.
-  const [across, upward] =
-    style.form === 'level' ? [0.85, 0.03] : style.form === 'upright' ? [0.1, 0.85] : [0.6, 0.6];
+  // A fang scores the road: its lines keep to the ground under it.
+  const ground = 0.08 - style.height;
+  const [spread, low, high] =
+    style.form === 'level'
+      ? [0.85 * half, -0.03 * half, 0.03 * half]
+      : style.form === 'upright'
+        ? [0.1 * half, -0.85 * half, 0.85 * half]
+        : style.form === 'cross'
+          ? [0.6 * half, -0.6 * half, 0.6 * half]
+          : [0.3, ground, ground + 0.25];
   const wide = 1 + style.glow.reach;
   // The halo is as wide as the blade lies and as tall as it stands, and never a thin sliver.
   const least = 1.4;
   return {
     lenses,
-    lines: { ...style.lines, spread: across * half, height: [-upward * half, upward * half] },
+    lines: { ...style.lines, spread, height: [low, high] },
+    linesFrom: (style.linesFrom ?? 0.7) * style.depth,
     glow: {
-      width: Math.max(least, 2 * half * wide * (style.form === 'upright' ? 0 : 1)),
+      width: Math.max(least, 2 * half * wide * (flat ? 1 : 0)),
       height: Math.max(least, 2 * half * wide * (style.form === 'level' ? 0 : 1)),
-      ground: Math.max(0.9, half * wide * (style.form === 'upright' ? 0 : 1)),
+      ground: Math.max(0.9, half * wide * (flat ? 1 : 0)),
     },
   };
 }

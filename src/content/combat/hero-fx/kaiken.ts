@@ -1,4 +1,4 @@
-import { levelBladeWave, uprightBladeWave } from '../blade-wave.ts';
+import { fangBladeWave, levelBladeWave } from '../blade-wave.ts';
 import type { HeroFxProfile } from './types.ts';
 
 export const kaikenFx = {
@@ -16,9 +16,10 @@ export const kaikenFx = {
 
   skills: {
     r: { suppressDefaultSpin: true, weaponImpact: 'slash' },
-    // Original Q: one broad crescent sweeps ahead. Original W: tall white blades stand upright.
+    // Q: one broad crescent sweeps ahead, combed through with short strokes. W: fangs that tear
+    // along the ground side by side, tall on broad bases, scoring the road behind them.
     q: { bladeWave: levelBladeWave, weaponImpact: 'slash' },
-    w: { bladeWave: uprightBladeWave, weaponImpact: 'slash' },
+    w: { bladeWave: fangBladeWave, weaponImpact: 'slash' },
 
     e: {
       weaponImpact: 'slash',

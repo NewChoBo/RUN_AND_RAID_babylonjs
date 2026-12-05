@@ -308,8 +308,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
 
   // What a skill sends flying trails speed lines. A blade wave is drawn here whole.
   for (const shot of view.projectiles) {
-    const owner = view.runners.find(({ hero }) => hero === shot.hero);
-    const tickRate = owner?.tickRate ?? authoredCombatHz;
+    const tickRate = view.runners[shot.caster]?.tickRate ?? authoredCombatHz;
     const skillId = `${shot.hero}:${skillKeys[shot.skill]}` as const;
     const fx = skillFx(skillId);
     const travel = projectileAdvance(shot, subtick);
@@ -318,10 +317,16 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     const blade = fx?.bladeWave;
     const altitude = blade?.height ?? trace?.fromY ?? 0.95;
     const speed = shot.metersPerTick * tickRate;
-    const seed = Math.round(shot.x * 13 + shot.z * 7) + shot.skill * 5;
+    // The line a shot flies along does not change, so it names the shot for as long as it flies.
+    const seed =
+      Math.round((shot.x * shot.dz - shot.z * shot.dx) * 37) + shot.caster * 11 + shot.skill * 5;
     if (blade) {
       // A blade wave is clean: smooth lenses turned about the line of flight, nothing rough.
-      const { lenses, lines, glow } = sampleBladeWave(blade, shot.attack.flight.contact.halfWidth);
+      const { lenses, lines, linesFrom, glow } = sampleBladeWave(
+        blade,
+        shot.attack.flight.contact.halfWidth,
+        seed,
+      );
       // The blade gives off a little light: a soft halo around it and a patch on the ground.
       const light = { color: blade.glow.color, pattern: 'halo', blend: 'add' } as const;
       draws.push({
@@ -341,24 +346,23 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
       for (const lens of lenses)
         draws.push({
           kind: 'shape',
-          shape: 'sphere',
+          shape: lens.shape,
           // To the right of the flight is (dz, -dx).
           center: {
             x: at.x - shot.dx * lens.back + shot.dz * lens.side,
-            y: altitude,
+            y: altitude + lens.up,
             z: at.z - shot.dz * lens.back - shot.dx * lens.side,
           },
-          size: { x: lens.span, y: lens.thickness, z: lens.depth },
+          size: lens.size,
           yaw: Math.atan2(shot.dx, shot.dz) + lens.yaw,
+          pitch: lens.pitch,
           roll: lens.roll,
           surface: 'flat',
           ink: { color: lens.color, opacity: lens.opacity, blend: 'add' },
         });
-      // The lines leave from the back of the blade, in the colour of its edge: inside the body
-      // they would be lost in it.
-      const tail = 0.7 * blade.depth;
+      // The lines leave the blade in the colour of its edge.
       trailing(
-        { x: at.x - shot.dx * tail, z: at.z - shot.dz * tail },
+        { x: at.x - shot.dx * linesFrom, z: at.z - shot.dz * linesFrom },
         altitude,
         shot.dx,
         shot.dz,

@@ -431,38 +431,62 @@ test('speed lines stay thin', async () => {
 
 test('a blade wave is as wide as what it hits and stands the way its form says', async () => {
   const { sampleBladeWave } = await import('#presentation/combat/blade-wave.ts');
-  const { levelBladeWave, uprightBladeWave, crossedBladeWave } =
+  const { levelBladeWave, uprightBladeWave, crossedBladeWave, fangBladeWave } =
     await import('#content/combat/blade-wave.ts');
   // Level: two halves that meet at the front and sweep back, reaching the edge of the hit.
   const level = sampleBladeWave(levelBladeWave, 3);
   assert.equal(level.lenses.length, 4);
-  for (const { side, yaw, span, roll } of level.lenses) {
-    assert.equal(roll, 0);
+  for (const { shape, side, yaw, size, roll } of level.lenses) {
+    assert.deepEqual([shape, roll], ['sphere', 0]);
     assert.ok(side * yaw > 0, 'each half sweeps back on its own side');
-    const tip = Math.abs(side) + (span / 2) * Math.cos(yaw);
+    const tip = Math.abs(side) + (size.x / 2) * Math.cos(yaw);
     assert.ok(tip >= 3 * 0.98 && tip < 3 * 1.2, `tip ${tip}`);
   }
   // The edge is in front of the body, shallower and brighter.
   const [body, , edge] = level.lenses;
-  assert.ok(edge.back < body.back && edge.depth < body.depth && edge.opacity > body.opacity);
+  assert.ok(edge.back < body.back && edge.size.z < body.size.z && edge.opacity > body.opacity);
   // A narrow hit still gets a blade of its least width.
   const narrow = sampleBladeWave(levelBladeWave, 0.2);
-  assert.ok(narrow.lenses[0].span < level.lenses[0].span);
+  assert.ok(narrow.lenses[0].size.x < level.lenses[0].size.x);
   assert.ok(Math.abs(narrow.lenses[0].side) * 2 === levelBladeWave.halfSpan);
+  // Its strokes comb through it from just behind the edge, and are short.
+  assert.ok(level.linesFrom < 0.5 * levelBladeWave.depth);
+  assert.ok(level.lines.length[1] < levelBladeWave.depth);
   // Upright: one tall blade turned on its edge, whatever it hits.
   const upright = sampleBladeWave(uprightBladeWave, 1);
   assert.equal(upright.lenses.length, 2);
-  assert.ok(upright.lenses.every(({ roll, span }) => roll === Math.PI / 2 && span > 3));
+  assert.ok(upright.lenses.every(({ roll, size }) => roll === Math.PI / 2 && size.x > 3));
   // Crossed: two blades that lean opposite ways.
   const crossed = sampleBladeWave(crossedBladeWave, 1);
   assert.deepEqual([...new Set(crossed.lenses.map(({ roll }) => roll))].sort(), [-0.8, 0.8]);
+  // The speed lines stream back from the length of the blade.
+  assert.ok(level.lines.spread > 2 && upright.lines.spread < 0.3);
+  assert.ok(upright.lines.height[1] > 1 && level.lines.height[1] < 0.2);
   // The halo follows the blade: wide for a level one, tall for an upright one.
   assert.ok(level.glow.width > 6 && level.glow.height < 2);
   assert.ok(upright.glow.height > 3.4 && upright.glow.width < 2);
   assert.ok(crossed.glow.width === crossed.glow.height);
-  // The speed lines stream back from the length of the blade.
-  assert.ok(level.lines.spread > 2 && upright.lines.spread < 0.3);
-  assert.ok(upright.lines.height[1] > 1 && level.lines.height[1] < 0.2);
+
+  // A fang: cones that stand on the ground, lean the way they go, with a smaller one behind.
+  const fang = sampleBladeWave(fangBladeWave, 1, 4);
+  assert.equal(fang.lenses.length, 3);
+  for (const { shape, up, size, pitch } of fang.lenses) {
+    assert.equal(shape, 'cone');
+    assert.ok(pitch > 0);
+    // Its base is on the ground: the middle of a cone is half its height above it.
+    assert.ok(Math.abs(fangBladeWave.height + up - size.y / 2) < 1e-9);
+    // Broad at the base both ways, and far taller than it is broad.
+    assert.ok(size.y > 1.5 * size.z || size.y > 1.5);
+  }
+  const [main, , follower] = fang.lenses;
+  assert.ok(follower.size.y < 0.7 * main.size.y && follower.back > main.back);
+  assert.ok(main.size.x >= 0.8, 'broad seen from behind');
+  // No two fangs are the same height, and a fang keeps its height from tick to tick.
+  assert.notEqual(sampleBladeWave(fangBladeWave, 1, 5).lenses[0].size.y, main.size.y);
+  assert.equal(sampleBladeWave(fangBladeWave, 1, 4).lenses[0].size.y, main.size.y);
+  // Its lines are scored into the road.
+  const [low, high] = fang.lines.height;
+  assert.ok(fangBladeWave.height + low > 0 && fangBladeWave.height + high < 0.5);
 });
 
 test('a skill hit bursts on its target; a basic hit and a heal do not', async () => {
