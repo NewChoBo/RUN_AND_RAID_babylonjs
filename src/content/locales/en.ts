@@ -478,6 +478,7 @@ export const en = {
     keyboard: 'Move · WASD / Arrow keys · Jump · Space',
     skillAim: 'Arrow keys to aim · Enter to cast · Esc to cancel',
     auto: 'Auto attack',
+    fog: 'Fog',
     jump: 'Jump',
     health: 'HP {current}/{max}',
     kills: 'Kills {value}',

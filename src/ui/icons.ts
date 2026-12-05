@@ -20,6 +20,7 @@ export type UiIconName =
   | 'sound'
   | 'muted'
   | 'kill'
+  | 'sight'
   | 'death'
   | 'assist'
   | 'damage-magic'

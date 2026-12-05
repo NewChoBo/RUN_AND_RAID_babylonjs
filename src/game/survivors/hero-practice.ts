@@ -55,8 +55,8 @@ const fieldTerrain = (speedOf: (body: SurvivalPosition) => number) => ({
       tickRate,
     ),
 });
-/** How far the player sees on the proving ground. */
-const provingVision: VisionRules = { radius: 14 };
+/** How far the player sees on a practice field with its fog on. */
+const practiceVision: VisionRules = { radius: 14 };
 /** Dummies on the proving ground: on the floor, on each ledge, behind a wall, in the passage. */
 const terrainTargets = [
   { x: 3, z: -12 },
@@ -100,8 +100,13 @@ export class HeroPractice implements PracticeSession {
   readonly run: SurvivalRun | undefined;
   /** The ground with height and obstacles the field stands on. Absent on the flat field. */
   readonly terrain: TerrainQuery | undefined;
-  /** The fog of war over the field: how far the player's side sees. Absent where all is seen. */
-  readonly vision: VisionRules | undefined;
+  /**
+   * The fog of war a practice field offers: how far the player's side would see. A run offers
+   * none yet. Absent where there is nothing to switch.
+   */
+  readonly fieldVision: VisionRules | undefined;
+  /** The fog shown now: `fieldVision` while it is switched on, else nothing. Off at the start. */
+  vision: VisionRules | undefined;
   damage = 0;
 
   /**
@@ -119,8 +124,9 @@ export class HeroPractice implements PracticeSession {
     const proving = encounter === 'terrain';
     const ground = proving ? buildTerrain(provingGround) : map;
     this.terrain = ground;
-    // The proving ground keeps a fog: what walls hide and what is far stays unseen.
-    this.vision = proving ? provingVision : undefined;
+    // The practice fields can show a fog, switched on from the field; a run keeps none for now.
+    this.fieldVision = encounter === 'run' ? undefined : practiceVision;
+    this.vision = undefined;
     const tickRate = SURVIVAL_TICK_RATE;
     const running = encounter === 'run';
     const stage = survivalStageOne;

@@ -65,6 +65,19 @@ export function createSurvivalFieldHud(
   setButtonIconLabel(automatic, 'kill', t('survivors', 'auto'));
   automatic.setAttribute('aria-pressed', 'true');
   toolbar.append(automatic);
+  // A practice field can show the fog of war; it is off until switched on.
+  const fieldVision = practice.fieldVision;
+  if (fieldVision) {
+    const fog = uiButton('', {
+      action: () => {
+        practice.vision = practice.vision ? undefined : fieldVision;
+        fog.setAttribute('aria-pressed', String(!!practice.vision));
+      },
+    });
+    setButtonIconLabel(fog, 'sight', t('survivors', 'fog'));
+    fog.setAttribute('aria-pressed', 'false');
+    toolbar.append(fog);
+  }
   const score = element('span', toolbar);
   score.className = 'survival-field-score';
   const feedback = element('output', toolbar);

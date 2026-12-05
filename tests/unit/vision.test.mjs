@@ -48,8 +48,14 @@ test('walls hide what stands behind them, open ground and ledge tops do not', ()
   assert.equal(seenFrom(-6, 0, { x: -6, z: 8 }), true);
 });
 
-test('the proving ground keeps a fog; the other fields do not', async () => {
+test('practice fields offer a fog switched off at the start; a run offers none', async () => {
   await loadHeroes(['hammer']);
-  assert.deepEqual(new HeroPractice('hammer', 'terrain').vision, { radius: 14 });
-  assert.equal(new HeroPractice('hammer', 'run').vision, undefined);
+  for (const encounter of ['terrain', 'slime']) {
+    const practice = new HeroPractice('hammer', encounter);
+    assert.deepEqual(practice.fieldVision, { radius: 14 });
+    assert.equal(practice.vision, undefined);
+  }
+  const run = new HeroPractice('hammer', 'run');
+  assert.equal(run.fieldVision, undefined);
+  assert.equal(run.vision, undefined);
 });

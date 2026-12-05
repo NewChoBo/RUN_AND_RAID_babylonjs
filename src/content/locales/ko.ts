@@ -480,6 +480,7 @@ export const ko = {
     keyboard: '이동 · WASD / 방향키 · 점프 · Space',
     skillAim: '방향키로 조준 · Enter 시전 · Esc 취소',
     auto: '자동 평타',
+    fog: '안개',
     jump: '점프',
     health: '체력 {current}/{max}',
     kills: '처치 {value}',
