@@ -13,7 +13,7 @@ import process from 'node:process';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const options = { renderer: 'babylon', frames: '24', every: '2' };
+const options = { renderer: 'babylon', frames: '24', every: '2', scale: '1' };
 const slots = [];
 for (const value of process.argv.slice(2)) {
   const [, name, setting] = /^--(\w+)=(.+)$/.exec(value) ?? [];
@@ -66,7 +66,8 @@ try {
     mkdirSync(folder, { recursive: true });
     const page = await browser.newPage({
       viewport: { width: 640, height: 360 },
-      deviceScaleFactor: 1,
+      // `--scale=2` doubles the pixels, to see lines too thin for the default picture.
+      deviceScaleFactor: Number(options.scale),
     });
     page.on('pageerror', (error) => console.log('page error:', error.message));
     // The page clock stands still between ticks, so effects that read it draw the same frame.

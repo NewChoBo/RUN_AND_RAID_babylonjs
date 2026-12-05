@@ -387,7 +387,15 @@ test('speed lines stay thin', async () => {
   const { defaultDashWake, defaultFlightLines } = await import('#content/combat/dash-wake.ts');
   const { heroFx } = await import('#content/combat/hero-fx/catalog.ts');
   const { KIT_IDS } = await import('../../src/game/heroes/hero-id.ts');
-  const lines = [defaultDashWake.lines, defaultFlightLines];
+  const { levelBladeWave, uprightBladeWave, crossedBladeWave } =
+    await import('#content/combat/blade-wave.ts');
+  const lines = [
+    defaultDashWake.lines,
+    defaultFlightLines,
+    levelBladeWave.lines,
+    uprightBladeWave.lines,
+    crossedBladeWave.lines,
+  ];
   const streaks = [defaultDashWake.streak];
   for (const hero of KIT_IDS)
     for (const skill of Object.values(heroFx(hero)?.skills ?? {})) {

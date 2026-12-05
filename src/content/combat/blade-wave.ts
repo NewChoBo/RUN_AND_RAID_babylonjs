@@ -1,6 +1,8 @@
 import type { BladeWaveStyle } from './hero-fx/types.ts';
 
-const lines = { count: 6, lifeTicks: 3, length: [0.8, 2.6], width: 0.022, opacity: 0.75 } as const;
+// Original blades stream: lines run straight back from the whole length of the blade, plain to
+// see. They stay as thin as any speed line; there are more of them, longer and at full strength.
+const lines = { count: 12, lifeTicks: 4, length: [1.5, 4.5], width: 0.03, opacity: 1 } as const;
 
 /** A broad blade lying level, as wide as its hit: it sweeps everything in its path. */
 export const levelBladeWave: BladeWaveStyle = {
@@ -25,7 +27,7 @@ export const uprightBladeWave: BladeWaveStyle = {
   thickness: 0.34,
   height: 1.75,
   opacity: 0.95,
-  lines: { ...lines, count: 5 },
+  lines: { ...lines, count: 8 },
 };
 
 /** Two blades that cross as they fly. */

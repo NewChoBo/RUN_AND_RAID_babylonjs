@@ -290,13 +290,16 @@ export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
           surface: 'flat',
           ink: { color: lens.color, opacity: lens.opacity, blend: 'add' },
         });
+      // The lines leave from the back of the blade, in the colour of its edge: inside the body
+      // they would be lost in it.
+      const tail = 0.7 * blade.depth;
       trailing(
-        at,
+        { x: at.x - shot.dx * tail, z: at.z - shot.dz * tail },
         altitude,
         shot.dx,
         shot.dz,
         sampleSpeedLines(lines, seed, now, speed, 0),
-        blade.bodyColor,
+        blade.color,
       );
       continue;
     }

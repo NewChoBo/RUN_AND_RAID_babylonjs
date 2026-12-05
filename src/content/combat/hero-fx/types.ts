@@ -208,7 +208,7 @@ export interface BladeWaveStyle {
   readonly form: 'level' | 'upright' | 'cross';
   /** The colour of the leading edge. */
   readonly color: string;
-  /** The colour of the body behind the edge, and of the speed lines. */
+  /** The colour of the body behind the edge. The speed lines take the colour of the edge. */
   readonly bodyColor: string;
   /**
    * Half the length of the blade from tip to tip, in metres. A level or crossed blade is never
