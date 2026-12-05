@@ -17,7 +17,7 @@ import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
 import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
 import { aimGuideDraws } from '../combat/aim-guide.ts';
 import { combatEffectDraws } from '../combat/combat-effect-draws.ts';
-import { combatStrayDraws } from '../combat/stray-stroke-draws.ts';
+import { combatAccentDraws } from '../combat/combat-accent-draws.ts';
 import { createFxHomingSampler } from '../combat/effect-space.ts';
 import { healthBarLook } from '../combat/health-display.ts';
 import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
@@ -265,8 +265,8 @@ export function createSurvivalScene(
     };
     const fallback = ownEffects ? [] : combatEffectDraws(effects);
     draws.push({ kind: 'custom', key: SURVIVAL_COMBAT_FX, params: null, fallback, local });
-    // Stray strokes are plain beams: every renderer draws them from the frame.
-    draws.push(...combatStrayDraws(effects));
+    // Accents are plain draws on the frame: every renderer draws them the same.
+    draws.push(...combatAccentDraws(effects));
     return { frame: { camera: state.camera, nodes, draws }, state };
   };
 }

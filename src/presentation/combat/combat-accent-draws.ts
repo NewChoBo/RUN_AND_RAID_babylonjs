@@ -8,9 +8,11 @@ import {
   defaultFlightLines,
   flightLineSpeed,
 } from '#content/combat/dash-wake.ts';
+import { defaultHitBurst, hitBurstWeights } from '#content/combat/hit-burst.ts';
 import { defaultSlashArc, slashArcReach } from '#content/combat/slash-arc.ts';
 import { burstStrays, whirlStrays } from '#content/combat/stray-strokes.ts';
 import type { CombatAction, CombatPoint, Skill } from '#game/combat/combat-state.ts';
+import { impactOutcome } from '#game/combat/pawn-feedback.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
 import {
@@ -25,6 +27,7 @@ import { fixedGroundPoint } from './effect-space.ts';
 import { sampleBladeWave } from './blade-wave.ts';
 import { sampleCastAura } from './cast-aura.ts';
 import { sampleDashWake } from './dash-wake.ts';
+import { sampleHitBurst } from './hit-burst.ts';
 import { projectileAdvance } from './projectile-view.ts';
 import { sampleSlashArc, type SlashArcLayer } from './slash-arc.ts';
 import { sampleSpeedLines, type SpeedStreak } from './speed-lines.ts';
@@ -41,11 +44,11 @@ function styleFor(skillId: CombatAction['skillId'], fallback: StrayStrokeStyle) 
 
 /**
  * The accents of every effect in view that are drawn as plain beams: short rays out of the edge
- * of an area hit, bent strokes flung off a spinning weapon, the crescent of a cut, the wake of
- * a dash, and the ribbons of a cast aura. They are plain beams on the frame, so every
+ * of an area hit, bent strokes flung off a spinning weapon, the crescent of a cut, a blade wave,
+ * the wake of a dash, the burst of a skill's hit, and the ribbons of a cast aura. They are plain beams on the frame, so every
  * renderer draws the same ones, including a renderer that draws the rest of the effect itself.
  */
-export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
+export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
   const draws: Draw[] = [];
   if (scene.reducedMotion) return draws;
   const { view, subtick, positions } = scene;
@@ -356,6 +359,61 @@ export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
       ),
       style.color,
     );
+  }
+
+  // A skill's hit bursts on whoever it hits: a flash and rays across the picture. A basic attack
+  // has none.
+  const { eye, look } = scene.camera;
+  const depth = Math.hypot(look.x - eye.x, look.y - eye.y, look.z - eye.z) || 1;
+  const toward = {
+    x: (look.x - eye.x) / depth,
+    y: (look.y - eye.y) / depth,
+    z: (look.z - eye.z) / depth,
+  };
+  const level = Math.hypot(toward.x, toward.z) || 1;
+  const right = { x: toward.z / level, y: 0, z: -toward.x / level };
+  const up = {
+    x: (-toward.x * toward.y) / level,
+    y: (toward.x * toward.x + toward.z * toward.z) / level,
+    z: (-toward.z * toward.y) / level,
+  };
+  for (const hit of view.healthChanges) {
+    const source = hit.from === null ? undefined : view.runners[hit.from];
+    if (!source || hit.skill === undefined || hit.skill === 'basic') continue;
+    if (impactOutcome(hit) !== 'damage') continue;
+    const own = skillFx(`${source.hero}:${skillKeys[hit.skill]}`)?.hitBurst;
+    const style = own === false ? undefined : (own ?? defaultHitBurst);
+    if (!style) continue;
+    const weight = hitBurstWeights[hit.impact ?? 'light'] * (hit.skill === 3 ? 1.25 : 1);
+    const burst = sampleHitBurst(
+      style,
+      hit.tick * 17 + (typeof hit.target === 'number' ? hit.target : 9) * 5 + hit.skill,
+      ((now - hit.tick) * authoredCombatHz) / source.tickRate,
+      weight,
+    );
+    const body = { x: hit.x, y: hit.elevation + 0.95, z: hit.z };
+    const color = attackColor(source.hero, hit.visual);
+    if (burst.flash)
+      draws.push({
+        kind: 'sprite',
+        center: body,
+        width: burst.flash.width,
+        height: burst.flash.width,
+        rotation: 0,
+        ink: { color: '#ffffff', opacity: burst.flash.opacity, pattern: 'glint', blend: 'add' },
+      });
+    for (const ray of burst.rays) {
+      const dx = right.x * Math.sin(ray.angle) + up.x * Math.cos(ray.angle);
+      const dy = right.y * Math.sin(ray.angle) + up.y * Math.cos(ray.angle);
+      const dz = right.z * Math.sin(ray.angle) + up.z * Math.cos(ray.angle);
+      draws.push({
+        kind: 'beam',
+        from: { x: body.x + dx * ray.from, y: body.y + dy * ray.from, z: body.z + dz * ray.from },
+        to: { x: body.x + dx * ray.to, y: body.y + dy * ray.to, z: body.z + dz * ray.to },
+        width: ray.width,
+        ink: { color, opacity: ray.opacity, blend: 'add' },
+      });
+    }
   }
 
   // Cast auras wind around their caster from the cast, whatever the skill does afterwards.

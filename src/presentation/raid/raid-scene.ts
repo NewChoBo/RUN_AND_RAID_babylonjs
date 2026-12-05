@@ -28,7 +28,7 @@ import type { MotionClips } from '../actors/combat-motion.ts';
 import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
 import { aimGuideDraws } from '../combat/aim-guide.ts';
 import { combatEffectDraws } from '../combat/combat-effect-draws.ts';
-import { combatStrayDraws } from '../combat/stray-stroke-draws.ts';
+import { combatAccentDraws } from '../combat/combat-accent-draws.ts';
 import { combatDecoyStyle } from '../combat/decoy.ts';
 import { fuelGaugeDraws, fuelGaugeLift } from '../combat/fuel-gauge.ts';
 import { healthBarLook, healthMeter, type CombatVitals } from '../combat/health-display.ts';
@@ -583,8 +583,8 @@ export function createRaidScene(host: RaidSceneHost) {
         groundPointAfter: raidEffectSpace.groundPointAfter,
       };
       draws.push(custom(RAID_COMBAT_FX, ownEffects ? [] : combatEffectDraws(effects)));
-      // Stray strokes are plain beams: every renderer draws them from the frame.
-      draws.push(...combatStrayDraws(effects));
+      // Accents are plain draws on the frame: every renderer draws them the same.
+      draws.push(...combatAccentDraws(effects));
       const { fog } = RAID_COURSE_LIGHTING;
       return {
         frame: {

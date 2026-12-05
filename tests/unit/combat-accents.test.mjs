@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { burstStrays, whirlStrays } from '#content/combat/stray-strokes.ts';
-import { combatStrayDraws } from '#presentation/combat/stray-stroke-draws.ts';
+import { combatAccentDraws } from '#presentation/combat/combat-accent-draws.ts';
 import { sampleStrayStrokes } from '#presentation/combat/stray-strokes.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
+
+// A chase camera behind and above the road.
+const camera = { eye: { x: 0, y: 6, z: -40 }, look: { x: 0, y: 1, z: -25 } };
 
 const lengthOf = ({ points }) =>
   points
@@ -79,12 +82,12 @@ test('a burst puts its strokes on the frame as beams, and reduced motion draws n
     subtick: 0,
     positions: match.runners,
     height: () => 0,
-    camera: {},
+    camera,
     reducedMotion: false,
     roadTick: match.tick,
     groundPointAfter: raidEffectSpace.groundPointAfter,
   };
-  const draws = combatStrayDraws(scene);
+  const draws = combatAccentDraws(scene);
   assert.ok(draws.length >= 4);
   const { radius } = match.skillRange(0, 1);
   const [caster] = match.runners;
@@ -96,9 +99,9 @@ test('a burst puts its strokes on the frame as beams, and reduced motion draws n
     const distance = Math.hypot(draw.from.x - caster.x, draw.from.z - caster.z);
     assert.ok(distance > radius * 0.6 && distance < radius * 2, `distance ${distance}`);
   }
-  assert.deepEqual(combatStrayDraws({ ...scene, reducedMotion: true }), []);
+  assert.deepEqual(combatAccentDraws({ ...scene, reducedMotion: true }), []);
   for (let i = 0; i < burstStrays.lifeTicks + 2; i++) match.step();
-  assert.deepEqual(combatStrayDraws({ ...scene, roadTick: match.tick }), []);
+  assert.deepEqual(combatAccentDraws({ ...scene, roadTick: match.tick }), []);
 });
 
 test('a burst is laid on the road a little ahead of its caster and falls behind with it', async () => {
@@ -184,17 +187,17 @@ test('Flare E wraps Flare in its cast aura while the cast is fresh', () => {
     subtick: 0,
     positions: match.runners,
     height: () => 0,
-    camera: {},
+    camera,
     reducedMotion: false,
     roadTick: match.tick,
     groundPointAfter: raidEffectSpace.groundPointAfter,
   };
   const near = (draw) => Math.hypot(draw.from.x - flare.x, draw.from.z - flare.z) < 1.5;
-  const aura = combatStrayDraws(scene).filter(near);
+  const aura = combatAccentDraws(scene).filter(near);
   assert.ok(aura.length >= 12, `beams ${aura.length}`);
   assert.ok(aura.every(({ kind, ink }) => kind === 'beam' && ink.blend === 'add'));
   for (let i = 0; i < 20; i++) match.step();
-  assert.equal(combatStrayDraws({ ...scene, roadTick: match.tick }).filter(near).length, 0);
+  assert.equal(combatAccentDraws({ ...scene, roadTick: match.tick }).filter(near).length, 0);
 });
 
 test('a dash leaves a wake that keeps clear of the body and changes line by line', async () => {
@@ -250,12 +253,12 @@ test('Kaiken E leaves its wake behind Kaiken while the dash lasts', async () => 
   for (let i = 0; i < 20 && seen === 0; i++) {
     match.step();
     if (!kaiken.dash) continue;
-    const draws = combatStrayDraws({
+    const draws = combatAccentDraws({
       view: match,
       subtick: 0,
       positions: match.runners,
       height: () => 0,
-      camera: {},
+      camera,
       reducedMotion: false,
       roadTick: match.tick,
       groundPointAfter: raidEffectSpace.groundPointAfter,
@@ -320,18 +323,18 @@ test('a skill that cuts draws its arc in front of the cutter; a basic attack dra
     subtick: 0,
     positions: match.runners,
     height: () => 0,
-    camera: {},
+    camera,
     reducedMotion: false,
     roadTick: match.tick,
     groundPointAfter: raidEffectSpace.groundPointAfter,
   });
-  assert.equal(combatStrayDraws(scene()).length, 0);
+  assert.equal(combatAccentDraws(scene()).length, 0);
   assert.equal(raidSkill('rildin', 0).kind, 'pulse');
   assert.ok(match.cast(0, 0));
   match.step();
   match.step();
   const cue = match.actions.find((action) => action.slot === 0 && action.skill === 0);
-  const arc = combatStrayDraws(scene()).filter(({ width }) => width > 0.15);
+  const arc = combatAccentDraws(scene()).filter(({ width }) => width > 0.15);
   assert.ok(arc.length >= 6, `wide beams ${arc.length}`);
   for (const { from, ink } of arc) {
     assert.equal(ink.blend, 'add');
@@ -351,7 +354,7 @@ test('a blade wave is drawn as clean lenses with speed lines; its cutter stands 
     subtick: 0,
     positions: match.runners,
     height: () => 0,
-    camera: {},
+    camera,
     reducedMotion: false,
     roadTick: match.tick,
     groundPointAfter: raidEffectSpace.groundPointAfter,
@@ -365,7 +368,7 @@ test('a blade wave is drawn as clean lenses with speed lines; its cutter stands 
   assert.ok(flying, 'the blade is in flight');
   for (let i = 0; i < 3; i++) match.step();
   const [blade] = match.projectiles;
-  const draws = combatStrayDraws(scene());
+  const draws = combatAccentDraws(scene());
   const lenses = draws.filter(({ kind }) => kind === 'shape');
   const beams = draws.filter(({ kind }) => kind === 'beam');
   // The blade is smooth shapes only: an edge and a body for each half of the crescent.
@@ -460,4 +463,55 @@ test('a blade wave is as wide as what it hits and stands the way its form says',
   // The speed lines stream back from the length of the blade.
   assert.ok(level.lines.spread > 2 && upright.lines.spread < 0.3);
   assert.ok(upright.lines.height[1] > 1 && level.lines.height[1] < 0.2);
+});
+
+test('a skill hit bursts on its target; a basic hit and a heal do not', async () => {
+  const { sampleHitBurst } = await import('#presentation/combat/hit-burst.ts');
+  const { defaultHitBurst, hitBurstWeights } = await import('#content/combat/hit-burst.ts');
+  const first = sampleHitBurst(defaultHitBurst, 11, 0.5, 1);
+  assert.deepEqual(sampleHitBurst(defaultHitBurst, 11, 0.5, 1), first);
+  assert.ok(first.flash && first.rays.length === defaultHitBurst.rays.count);
+  // The flash goes out at once; the rays outlast it and then are gone too.
+  const later = sampleHitBurst(defaultHitBurst, 11, defaultHitBurst.flash.ticks, 1);
+  assert.equal(later.flash, undefined);
+  assert.ok(later.rays.length > 0);
+  assert.deepEqual(sampleHitBurst(defaultHitBurst, 11, defaultHitBurst.rays.lifeTicks, 1).rays, []);
+  assert.deepEqual(sampleHitBurst(defaultHitBurst, 11, -1, 1), { rays: [] });
+  for (const { from, to, width } of first.rays) {
+    assert.ok(to > from && from >= defaultHitBurst.rays.start - 1e-9);
+    assert.ok(width <= 0.03);
+  }
+  // Uneven lengths, and a heavy hit throws more and farther than one that repeats.
+  const reach = (burst) => Math.max(...burst.rays.map(({ to }) => to));
+  const lengths = first.rays.map(({ from, to }) => to - from);
+  assert.ok(Math.max(...lengths) > 1.5 * Math.min(...lengths));
+  const heavy = sampleHitBurst(defaultHitBurst, 11, 0.5, hitBurstWeights.heavy);
+  const repeated = sampleHitBurst(defaultHitBurst, 11, 0.5, hitBurstWeights.repeated);
+  assert.ok(heavy.rays.length > repeated.rays.length && reach(heavy) > reach(repeated));
+  assert.ok(heavy.flash.width > repeated.flash.width);
+
+  // In a match: Flare W hits the rival beside her.
+  const match = new RaidMatch(['flare', 'abyss', 'longshot', 'jade']);
+  for (let i = 0; i < 30; i++) match.step();
+  const [flare] = match.runners;
+  const rival = match.runners.find(({ team }) => team !== flare.team);
+  Object.assign(rival, { x: flare.x + 1.5, z: flare.z });
+  const scene = () => ({
+    view: match,
+    subtick: 0,
+    positions: match.runners,
+    height: () => 0,
+    camera,
+    reducedMotion: false,
+    roadTick: match.tick,
+    groundPointAfter: raidEffectSpace.groundPointAfter,
+  });
+  assert.ok(match.cast(0, 1));
+  match.step();
+  const hit = match.healthChanges.find(({ skill, target }) => skill === 1 && target === rival.slot);
+  assert.ok(hit, 'the burst hit the rival');
+  const flashes = combatAccentDraws(scene()).filter(({ kind }) => kind === 'sprite');
+  assert.equal(flashes.length, 1);
+  assert.deepEqual([flashes[0].center.x, flashes[0].center.z], [hit.x, hit.z]);
+  assert.equal(flashes[0].ink.pattern, 'glint');
 });

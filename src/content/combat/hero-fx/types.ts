@@ -236,6 +236,27 @@ export interface BladeWaveStyle {
   readonly lines: Pick<SpeedLineStyle, 'count' | 'lifeTicks' | 'length' | 'width' | 'opacity'>;
 }
 
+/**
+ * A hit burst: what a skill does to the one it hits. A flash on the body and thin rays thrown
+ * out of it, across the picture. It is how a skill's hit differs from a basic attack's, which
+ * has none. A heavier hit is bigger; a hit that repeats is small.
+ */
+export interface HitBurstStyle {
+  /** The flash on the body: its width as it opens, in metres, and how long it lasts. */
+  readonly flash: { readonly width: readonly [number, number]; readonly ticks: number };
+  readonly rays: {
+    readonly count: number;
+    readonly lifeTicks: number;
+    /** Shortest and longest ray, in metres. They come in three lengths and uneven directions. */
+    readonly length: readonly [number, number];
+    /** How far from the body a ray starts and how far it travels outward, in metres. */
+    readonly start: number;
+    readonly drift: number;
+    readonly width: number;
+  };
+  readonly opacity: number;
+}
+
 export interface OrbFlightStyle {
   name: string;
   size: Vec3;
@@ -485,6 +506,8 @@ export interface SkillFxProfile {
   readonly flightLines?: SpeedLineStyle | false;
   /** Replaces the default wake of the skill's dash. `false` draws none. */
   readonly dashWake?: DashWakeStyle | false;
+  /** Replaces the default burst on whoever this skill hits. `false` draws none. */
+  readonly hitBurst?: HitBurstStyle | false;
   /** Ribbons that wind around the caster while this skill is cast. */
   readonly castAura?: CastAuraStyle;
   /** Replaces the default stray strokes of the skill's burst or spin. `false` draws none. */

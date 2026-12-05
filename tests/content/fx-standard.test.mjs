@@ -23,6 +23,7 @@ const secondary = new Set([
   'strays',
   'castAura',
   'lines',
+  'rays',
 ]);
 
 /** Every object in a hero's FX profile, with the name of the field that holds it. */
