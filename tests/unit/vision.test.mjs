@@ -52,7 +52,7 @@ test('practice fields offer a fog switched off at the start; a run offers none',
   await loadHeroes(['hammer']);
   for (const encounter of ['terrain', 'slime']) {
     const practice = new HeroPractice('hammer', encounter);
-    assert.deepEqual(practice.fieldVision, { radius: 14 });
+    assert.deepEqual(practice.fieldVision, { radius: 9 });
     assert.equal(practice.vision, undefined);
   }
   const run = new HeroPractice('hammer', 'run');

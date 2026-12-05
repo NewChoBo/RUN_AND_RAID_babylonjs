@@ -114,6 +114,8 @@ export function createSurvivalAim(
     /** Where a damage number starts, in normalized screen coordinates. */
     projectHealthChange(change: HealthChange): ProjectedPoint | null {
       if (!frame) return null;
+      // A hit on ground the player's side does not see shows no number.
+      if (frame.sees && !frame.sees(change.x, change.z)) return null;
       const actor = typeof change.target === 'number' ? frame.actors[change.target] : undefined;
       const height = (actor?.barHeight ?? slimeHeadHeight) + survivalDamageNumberRise;
       return visibleProjectedPoint(

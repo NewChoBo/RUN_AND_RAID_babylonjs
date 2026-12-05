@@ -14,6 +14,7 @@ import { canPressJump, hasAirJump } from '../combat/air-movement.ts';
 import { usesSteering } from '../combat/skill-input.ts';
 import type { TerrainQuery } from '../terrain/terrain.ts';
 import type { VisionRules } from '../vision/vision.ts';
+import { createVisionGrid, type VisionGrid, type VisionGround } from '../vision/vision-grid.ts';
 
 /** The four skill keys of a field hero, in slot order. */
 export const fieldSkills = ['q', 'w', 'e', 'r'] as const;
@@ -74,7 +75,12 @@ export interface FieldSessionOptions {
   readonly terrain?: TerrainQuery;
   /** The fog of war the field offers, switched on from the field. Absent where none is. */
   readonly fieldVision?: VisionRules;
+  /** The ground a fog covers on a field without `terrain`: its extent, all at one height. */
+  readonly openGround?: VisionGround;
 }
+
+/** Cell sizes of a fog's grid: fine over obstacles, coarser over open ground. */
+const sightCells = { terrain: 0.5, open: 1 };
 
 /**
  * One hero played in quarter view over a match: it turns the player's input into the hero's
@@ -94,12 +100,44 @@ export class FieldSession<
   vision: VisionRules | undefined = undefined;
   /** Damage the player's side has dealt to others since the field opened. */
   damage = 0;
+  readonly #openGround: VisionGround | undefined;
+  #sight: VisionGrid | undefined;
 
-  constructor(match: CombatMatch, { terrain, fieldVision }: FieldSessionOptions = {}) {
+  constructor(match: CombatMatch, { terrain, fieldVision, openGround }: FieldSessionOptions = {}) {
     this.match = match;
     this.definition = heroDefinition(match.runners[0]!.hero);
     this.terrain = terrain;
     this.fieldVision = fieldVision;
+    this.#openGround = openGround;
+  }
+
+  /**
+   * What the player's side sees, cell by cell, while the fog is on. Ground seen once stays seen
+   * before, also after the fog is switched off and on again.
+   */
+  get sight(): VisionGrid | undefined {
+    const rules = this.vision;
+    const terrain = this.terrain;
+    const open = this.#openGround;
+    if (!rules || (!terrain && !open)) return undefined;
+    // A map covers the open ground around it too, so the fog reaches past the map's edge.
+    const ground: VisionGround =
+      terrain && open
+        ? {
+            bounds: {
+              minX: Math.min(terrain.bounds.minX, open.bounds.minX),
+              maxX: Math.max(terrain.bounds.maxX, open.bounds.maxX),
+              minZ: Math.min(terrain.bounds.minZ, open.bounds.minZ),
+              maxZ: Math.max(terrain.bounds.maxZ, open.bounds.maxZ),
+            },
+            groundAt: (x, z) => terrain.groundAt(x, z),
+          }
+        : (terrain ?? open)!;
+    this.#sight ??= createVisionGrid(ground, rules, {
+      cell: terrain ? sightCells.terrain : sightCells.open,
+    });
+    this.#sight.update(this.match.runners, this.runner.team);
+    return this.#sight;
   }
 
   get runner() {

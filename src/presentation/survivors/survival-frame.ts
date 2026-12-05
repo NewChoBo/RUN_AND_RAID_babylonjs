@@ -14,6 +14,7 @@ import { feetHeight } from '#game/combat/combat-floor.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { TerrainQuery } from '#game/terrain/terrain.ts';
 import { visibleSlots, type VisionRules } from '#game/vision/vision.ts';
+import type { SightGrid } from '../vision/veil.ts';
 import type { GroundAt } from '../combat/ground-aim.ts';
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
@@ -37,6 +38,8 @@ export interface SurvivalSceneSource {
   readonly terrain?: Pick<TerrainQuery, 'groundAt' | 'rayBlocked'>;
   /** The fog of war: how far the player's side sees. Absent where everything is seen. */
   readonly vision?: VisionRules;
+  /** What the player's side sees, cell by cell, while the fog is on. */
+  readonly sight?: SightGrid;
   readonly hero: HeroId;
   readonly playerSlot: number;
   readonly encounter: PracticeEncounter;
@@ -94,6 +97,8 @@ export interface SurvivalActorFrame {
   readonly shadow: boolean;
   /** Height of the ground under the body, where its shadow lies. */
   readonly ground?: number;
+  /** How much of the actor shows while it fades into or out of the fog. Whole when absent. */
+  readonly opacity?: number;
   /** Height of the health bar and damage numbers above `position`. */
   readonly barHeight: number;
   /** Size of the health bar. Practice targets have none. */
@@ -106,6 +111,8 @@ export interface SurvivalFrame {
   readonly groundAt?: GroundAt;
   /** The ground the player's side sees, around the player: darkness lies beyond it. */
   readonly fog?: { readonly center: Vec3; readonly radius: number };
+  /** Whether the player's side sees the ground at a point now. Absent without a fog. */
+  readonly sees?: (x: number, z: number) => boolean;
   readonly camera: CameraPose;
   /** Indexed by combat slot. */
   readonly actors: readonly SurvivalActorFrame[];
@@ -126,6 +133,9 @@ export interface SurvivalFrame {
   readonly subtick: number;
   readonly reducedMotion: boolean;
 }
+
+/** Seconds for a body to fade halfway into or out of the fog. */
+const revealHalfLife = 0.06;
 
 /** Cross-fade length when an actor's body take changes. */
 export const SURVIVAL_POSE_TRANSITION = 0.1;
@@ -155,6 +165,8 @@ export function createSurvivalFrames(
   const bars = survivalHealthBars;
   const groundAt = source.terrain?.groundAt;
   let cameraFloor: number | undefined;
+  /** How much of each actor shows, by slot, as it fades with the fog. */
+  const reveal: number[] = [];
 
   return (input: SurvivalFrameInput): SurvivalFrame => {
     const view = source.combatView;
@@ -164,13 +176,22 @@ export function createSurvivalFrames(
     let tell: SurvivalFrame['tell'];
     const tells: NonNullable<SurvivalFrame['tells']>[number][] = [];
     let swing: SurvivalFrame['swing'];
-    // In a fog, a body of another side shows only while the player's side sees it.
+    // In a fog, a body of another side shows only while the player's side sees it: where the
+    // grid sees its ground, or, without a grid, where its eyes reach it.
     const player = runners[source.playerSlot];
+    const sight = source.vision && player ? source.sight : undefined;
     const seen =
-      source.vision && player
+      source.vision && player && !sight
         ? visibleSlots(runners, player.team, source.vision, source.terrain?.rayBlocked)
         : undefined;
-    const unseen = (slot: number) => !!seen && !seen.has(slot);
+    const unseen = (slot: number) => {
+      if (sight) {
+        const runner = runners[slot]!;
+        return runner.team !== player!.team && !sight.seen(runner.x, runner.z);
+      }
+      return !!seen && !seen.has(slot);
+    };
+    const fogged = !!sight || !!seen;
     const shown = runners.map((runner): SurvivalActorFrame => {
       const slot = runner.slot;
       if (slot === source.playerSlot) {
@@ -304,11 +325,17 @@ export function createSurvivalFrames(
         barHeight: survivalPracticeTarget.box.head,
       };
     });
-    const actors = seen
-      ? shown.map((actor) =>
-          unseen(actor.slot) ? { ...actor, visible: false, shadow: false, bar: undefined } : actor,
-        )
-      : shown;
+    // A body coming into sight fades in over a few frames, and one leaving it fades out.
+    const keep = input.reducedMotion ? 0 : Math.pow(0.5, dt / revealHalfLife);
+    const actors = shown.map((actor) => {
+      const target = fogged && unseen(actor.slot) ? 0 : 1;
+      const from = reveal[actor.slot] ?? target;
+      const amount = Math.abs(target - from) < 0.02 ? target : target + (from - target) * keep;
+      reveal[actor.slot] = amount;
+      if (amount === 1) return actor;
+      if (amount === 0) return { ...actor, visible: false, shadow: false, bar: undefined };
+      return { ...actor, opacity: amount, ...(amount < 0.5 && { bar: undefined }) };
+    });
     const floor = runners[source.playerSlot]?.floor ?? 0;
     cameraFloor =
       cameraFloor === undefined || input.reducedMotion
@@ -316,6 +343,7 @@ export function createSurvivalFrames(
         : floor + (cameraFloor - floor) * Math.exp(-dt / 0.15);
     return {
       ...(groundAt && { groundAt }),
+      ...(sight && { sees: (x: number, z: number) => sight.seen(x, z) }),
       ...(source.vision &&
         player && {
           fog: {

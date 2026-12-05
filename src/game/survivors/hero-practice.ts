@@ -22,6 +22,7 @@ import { RAID_RULES_VERSION } from '../raid/raid-version.ts';
 import {
   boundSurvivalPoint,
   moveSurvivor,
+  SURVIVAL_FIELD_SIZE,
   SURVIVAL_MOVE_SPEED,
   SURVIVAL_TICK_RATE,
   type SurvivalPosition,
@@ -48,8 +49,18 @@ const fieldTerrain = (speedOf: (body: SurvivalPosition) => number) => ({
       tickRate,
     ),
 });
+/** The flat field a fog covers where there is no map. */
+const openField = {
+  bounds: {
+    minX: -SURVIVAL_FIELD_SIZE / 2,
+    maxX: SURVIVAL_FIELD_SIZE / 2,
+    minZ: -SURVIVAL_FIELD_SIZE / 2,
+    maxZ: SURVIVAL_FIELD_SIZE / 2,
+  },
+  groundAt: () => 0,
+};
 /** How far the player sees on a practice field with its fog on. */
-const practiceVision: VisionRules = { radius: 14 };
+const practiceVision: VisionRules = { radius: 9 };
 /** Dummies on the proving ground: on the floor, on each ledge, behind a wall, in the passage. */
 const terrainTargets = [
   { x: 3, z: -12 },
@@ -225,7 +236,11 @@ export class HeroPractice extends FieldSession<PracticeInput> {
       },
     });
     // The practice fields can show a fog, switched on from the field; a run keeps none for now.
-    super(match, { terrain: ground, fieldVision: running ? undefined : practiceVision });
+    super(match, {
+      terrain: ground,
+      fieldVision: running ? undefined : practiceVision,
+      openGround: openField,
+    });
     this.encounter = encounter;
     this.#field = field;
     if (match instanceof FieldMatch)

@@ -27,6 +27,8 @@ import { combatAccentDraws } from '../combat/combat-accent-draws.ts';
 import { createFxHomingSampler } from '../combat/effect-space.ts';
 import { fuelGaugeDraws } from '../combat/fuel-gauge.ts';
 import { healthBarLook } from '../combat/health-display.ts';
+import { VEIL } from '@run-and-raid/engine-core/contract/veil.ts';
+import { createVeil, type SightGrid } from '../vision/veil.ts';
 import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
 import { survivalCameraLens } from './survival-camera.ts';
 import {
@@ -329,7 +331,7 @@ function survivalRunDraws(run: SurvivalRunView, clock: number, state: SurvivalFr
   return draws;
 }
 
-function targetDraws({ position, hit }: SurvivalActorFrame): Draw[] {
+function targetDraws({ position, hit, opacity = 1 }: SurvivalActorFrame): Draw[] {
   const { stand, face } = survivalPracticeTarget;
   return [
     {
@@ -338,7 +340,7 @@ function targetDraws({ position, hit }: SurvivalActorFrame): Draw[] {
       center: { x: position.x, y: position.y + stand.height / 2, z: position.z },
       size: { x: stand.radius * 2, y: stand.height, z: stand.radius * 2 },
       yaw: 0,
-      ink: { color: stand.color, opacity: 1 },
+      ink: { color: stand.color, opacity },
     },
     {
       kind: 'shape',
@@ -346,7 +348,7 @@ function targetDraws({ position, hit }: SurvivalActorFrame): Draw[] {
       center: { x: position.x, y: position.y + face.centre, z: position.z },
       size: { x: face.diameter, y: face.diameter, z: face.diameter * face.depthScale },
       yaw: 0,
-      ink: { color: hit ? face.hitColor : face.color, opacity: 1 },
+      ink: { color: hit ? face.hitColor : face.color, opacity },
     },
   ];
 }
@@ -363,6 +365,9 @@ export function createSurvivalScene(
   const models = survivalModels(report);
   const frames = createSurvivalFrames(source, models);
   const ownEffects = capabilities?.custom.includes(SURVIVAL_COMBAT_FX) ?? false;
+  // A driver that lays the fog over the ground draws it in the scene; others get the screen layer.
+  const drawsVeil = capabilities?.custom.includes(VEIL) ?? false;
+  let veil: ({ grid: SightGrid; radius: number } & ReturnType<typeof createVeil>) | null = null;
   const homing = createFxHomingSampler((runner, fraction) =>
     source.positionAfter(runner, fraction),
   );
@@ -370,7 +375,11 @@ export function createSurvivalScene(
   const yaws: number[] = [];
 
   return (input: SurvivalFrameInput): { frame: Frame; state: SurvivalFrame } => {
-    const state = frames(input);
+    const built = frames(input);
+    const sight = source.vision && source.sight;
+    const veiled = drawsVeil && !!sight;
+    // The scene's own fog replaces the screen layer.
+    const state: SurvivalFrame = veiled ? { ...built, fog: undefined } : built;
     const nodes: NodeFrame[] = [];
     const draws: Draw[] = [];
     for (const actor of state.actors) {
@@ -386,13 +395,17 @@ export function createSurvivalScene(
           position,
           yaw: yaws[slot] ?? 0,
           ...(actor.pose && { pose: actor.pose.layers }),
+          ...(actor.opacity !== undefined && { opacity: actor.opacity }),
         });
       if (actor.shadow)
         draws.push({
           kind: 'blob',
           center: { x: position.x, y: (actor.ground ?? 0) + 0.015, z: position.z },
           radius: shadowRadius,
-          ink: shadowInk,
+          ink:
+            actor.opacity === undefined
+              ? shadowInk
+              : { ...shadowInk, opacity: shadowInk.opacity * actor.opacity },
         });
       if (actor.bar && visible && actor.vitals.hp > 0) {
         const anchor = { x: position.x, y: position.y + actor.barHeight, z: position.z };
@@ -418,10 +431,14 @@ export function createSurvivalScene(
       });
     for (const shot of source.combatView.basicProjectiles ?? []) {
       const travel = Math.min(shot.remaining, state.subtick * shot.metersPerTick);
+      const x = shot.x + shot.dx * travel,
+        z = shot.z + shot.dz * travel;
+      // A shot flying through ground the player's side does not see is not shown.
+      if (state.sees && !state.sees(x, z)) continue;
       draws.push({
         kind: 'shape',
         shape: 'sphere',
-        center: { x: shot.x + shot.dx * travel, y: shot.height ?? 1, z: shot.z + shot.dz * travel },
+        center: { x, y: shot.height ?? 1, z },
         size: { x: 0.36, y: 0.36, z: 0.36 },
         yaw: 0,
         ink: { color: tellColor, opacity: 1 },
@@ -458,6 +475,20 @@ export function createSurvivalScene(
     draws.push({ kind: 'custom', key: SURVIVAL_COMBAT_FX, params: null, fallback, local });
     // Accents are plain draws on the frame: every renderer draws them the same.
     draws.push(...combatAccentDraws(effects));
+    if (veiled) {
+      if (veil?.grid !== sight || veil.radius !== source.vision!.radius)
+        veil = {
+          grid: sight,
+          radius: source.vision!.radius,
+          ...createVeil(sight, source.vision!.radius),
+        };
+      const team = source.combatView.runners[source.playerSlot]?.team;
+      // The eyes stand where their bodies are drawn, so the edge of sight moves smoothly.
+      const eyes = source.combatView.runners
+        .filter((r) => r.team === team && !r.respawn)
+        .map((r) => state.actors[r.slot]?.position ?? r);
+      draws.push(veil.draw(eyes, state.dt, state.reducedMotion));
+    }
     return { frame: { camera: state.camera, nodes, draws }, state };
   };
 }
