@@ -7,7 +7,11 @@ import {
   battleOutfit,
   battleOutfits,
 } from '../../src/content/characters/catalogs/battle-outfits.ts';
-import { ORIGINAL_HERO_IDS, PRACTICE_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
+import {
+  borrowedKits,
+  ORIGINAL_HERO_IDS,
+  PRACTICE_HERO_IDS,
+} from '../../src/game/raid/heroes/hero-id.ts';
 import { HEROES, RAID_HZ } from '../../src/game/raid/raid-match.ts';
 
 test('Magnus keeps both kneepads on the calves in takes authored for the other body', () => {
@@ -123,11 +127,35 @@ test('each published Player outfit embeds the advertised clips and renders its b
       outfit.clips,
       outfit.model,
     );
+    const archiveBody = Object.hasOwn(borrowedKits, outfit.group) && outfit.skin === 'default';
+    if (archiveBody) {
+      for (const name of ['idle', 'run', 'walk', 'jump', 'basic', 'pulse', 'bolt', 'field', 'fury'])
+        assert.ok(outfit.clips.includes(name), path + '/' + name);
+      assert.ok(outfit.clips.includes('fall') || outfit.clips.includes('death'), path);
+    }
     if (outfit.clips.includes('run')) {
       const playableOriginal =
         ORIGINAL_HERO_IDS.includes(outfit.group) &&
         battleOutfit(outfit.group, outfit.group + '/' + outfit.skin);
       for (const clip of doc.animations) {
+        if (clip.extras?.battleMotion) {
+          assert.ok(archiveBody && !clip.extras.sourceTiming, path);
+          const rotation = clip.channels.find(
+            ({ target }) =>
+              target.path === 'rotation' && doc.nodes[target.node].name === 'Battle motion',
+          );
+          assert.ok(rotation, path + '/' + clip.name);
+          const sampler = clip.samplers[rotation.sampler];
+          const input = doc.accessors[sampler.input];
+          const output = doc.accessors[sampler.output];
+          assert.ok(input.max[0] > 0 && input.count >= 3 && input.count === output.count, path);
+          continue;
+        }
+        // This intact workshop scene predates the frame-timed outfit export.
+        if (outfit.group === 'demonslayer' && clip.name === 'Animation') {
+          assert.ok(clip.channels.length && outfit.clips.includes('run'), path);
+          continue;
+        }
         const { seconds, takes } = clip.extras.sourceTiming;
         const duration = takes.reduce(
           (sum, t) => sum + (t.endTick - t.startTick) / (t.ticksPerFrame * t.fps),

@@ -264,6 +264,11 @@ def assemble(blend, outfit=None, item=None, plan=None):
             n = mesh.vertex_groups[g.group].name
             weights[n] = weights.get(n, 0.0) + g.weight
     mapping = STANDARD | OVERRIDES.get(hero, {})
+    # Unreleased bodies with no matching skill take can use their own second attack.
+    # Only the fielded default body uses this provisional assignment.
+    second_attack_slot = {"airi": "pulse", "dwight": "field", "ella": "pulse", "orc": "pulse"}
+    if skin == "default" and hero in second_attack_slot:
+        mapping[second_attack_slot[hero]] = "attack2"
     if hero == "ella" and skin == "bigbird#default":
         mapping["field"] = "skill3hit_a"
     for clip, take in mapping.items():

@@ -27,7 +27,7 @@
     "group": "airi",
     "skin": "default",
     "model": "./assets/raid/characters/airi/models/airi-default.glb",
-    "clips": ["idle", "run", "walk", "jump", "fall", "basic"]
+    "clips": ["idle", "run", "walk", "jump", "death", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "airi",
@@ -213,7 +213,7 @@
     "group": "bird",
     "skin": "default",
     "model": "./assets/raid/characters/bird/models/bird-default.glb",
-    "clips": ["run", "walk"]
+    "clips": ["run", "walk", "idle", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "bird",
@@ -225,13 +225,25 @@
     "group": "demon",
     "skin": "default",
     "model": "./assets/raid/characters/demon/models/demon-default.glb",
-    "clips": []
+    "clips": ["idle", "walk", "run", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "demonslayer",
     "skin": "default",
     "model": "./assets/raid/characters/demonslayer/models/demonslayer-default.glb",
-    "clips": ["Animation"]
+    "clips": [
+      "Animation",
+      "idle",
+      "walk",
+      "run",
+      "jump",
+      "fall",
+      "basic",
+      "pulse",
+      "bolt",
+      "field",
+      "fury"
+    ]
   },
   {
     "group": "drizz",
@@ -255,7 +267,7 @@
     "group": "dwight",
     "skin": "default",
     "model": "./assets/raid/characters/dwight/models/dwight-default.glb",
-    "clips": ["idle", "run", "walk", "jump", "fall", "basic", "pulse", "bolt", "fury"]
+    "clips": ["idle", "run", "walk", "jump", "death", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "dwight",
@@ -297,7 +309,7 @@
     "group": "ella",
     "skin": "default",
     "model": "./assets/raid/characters/ella/models/ella-default.glb",
-    "clips": ["idle", "run", "walk", "jump", "fall", "basic", "field"]
+    "clips": ["idle", "run", "walk", "jump", "death", "basic", "pulse", "field", "bolt", "fury"]
   },
   {
     "group": "ella",
@@ -315,7 +327,7 @@
     "group": "ent",
     "skin": "default",
     "model": "./assets/raid/characters/ent/models/ent-default.glb",
-    "clips": []
+    "clips": ["idle", "walk", "run", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "flare",
@@ -381,13 +393,13 @@
     "group": "general",
     "skin": "default",
     "model": "./assets/raid/characters/general/models/general-default.glb",
-    "clips": []
+    "clips": ["idle", "walk", "run", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "goblin",
     "skin": "default",
     "model": "./assets/raid/characters/goblin/models/goblin-default.glb",
-    "clips": []
+    "clips": ["idle", "walk", "run", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "hammer",
@@ -747,7 +759,7 @@
     "group": "orc",
     "skin": "default",
     "model": "./assets/raid/characters/orc/models/orc-default.glb",
-    "clips": ["idle", "run", "walk", "jump", "fall", "basic"]
+    "clips": ["idle", "run", "walk", "jump", "death", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "rildin",
@@ -859,7 +871,7 @@
     "group": "shaman",
     "skin": "default",
     "model": "./assets/raid/characters/shaman/models/shaman-default.glb",
-    "clips": []
+    "clips": ["idle", "walk", "run", "jump", "fall", "basic", "pulse", "bolt", "field", "fury"]
   },
   {
     "group": "silurian",

@@ -11,6 +11,7 @@ import zipfile
 from pathlib import Path
 
 from activate import fighter_materials
+from archive_battle_motion import battle_motion
 from asset_names import fbx_path, outfit_name, source_stem
 from convert import fbx_for
 from library import PUBLIC, ROOT, SOURCE, WORK, read_json, save_json, write_changed
@@ -151,7 +152,8 @@ def main(timeline=None, selected=()):
                 path = folder / filename
                 if not path.exists():
                     path = folder / (skin + ".glb")
-                data = fighter_materials(path.read_bytes())
+                source_data = fighter_materials(path.read_bytes())
+                data = battle_motion(source_data, group.lower(), skin)
                 doc = inspect(data)
                 if not doc.get("meshes"):
                     raise ValueError("Missing body mesh: " + str(path))
@@ -164,9 +166,10 @@ def main(timeline=None, selected=()):
                     {"group": group.lower(), "skin": skin, "model": "./" + asset, "clips": clips}
                 )
                 relative = "Outfits/" + filename
-                bundle.writestr(relative, data)
+                bundle.writestr(relative, source_data)
                 entries.append(
-                    dict(file=relative, sha256=sha, **read_json(path.with_suffix(".json")))
+                    dict(file=relative, sha256=hashlib.sha256(source_data).hexdigest(),
+                         **read_json(path.with_suffix(".json")))
                 )
             reference = work / "Reference" / (group.lower() + ".json.gz")
             bundle.write(reference, "Reference/" + reference.name)

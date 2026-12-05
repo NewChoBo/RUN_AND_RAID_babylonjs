@@ -125,7 +125,7 @@ await previewStaticHero('hammer', 'hammer/hammer#default.max');
 
 매그너스 기본·양철 나무꾼의 일반 달리기에서는 양쪽 무릎판의 강체 정점 68개씩이 전용 본을 따라 움직인다. 방패 달리기·평타·점프·돌진, 방패 타격, 전투 함성, 태세 전환에 사용한 MAX 장면의 몸체는 기갑부대형이다. 이 장면들에는 무릎판 본이 남아 있어도 영향을 받는 정점은 없다. 기본·양철 스킨으로 옮길 때 이 일곱 동작은 각 스킨의 원래 부착 자세로 무릎판을 종아리에 고정한다. 두 스킨의 무릎판까지 움직이는 방패 모션은 원본에 없어 이렇게 복원했다. [매그너스 GLB 묶음](https://drive.google.com/file/d/15emHAnU4V0EdmOYXUqf1-fDCGT7ARppC/view)
 
-카운트다운 동안 네 주자는 정면을 보고 대기한다. 버드처럼 대기 클립이 없는 모델은 이동 클립의 첫 자세를 유지하고, 정적 모델은 기본 자세를 유지한다. 연습 주자 렌드·바스티온·라임은 각 KayKit 원본의 `Idle`을 사용한다. 스틱이나 이동 키로 미리 고른 방향은 출발 신호부터 적용한다.
+카운트다운 동안 네 주자는 정면을 보고 대기한다. 미공개 영웅의 경기용 기본 모델도 대기 동작을 재생한다. 새는 비행 동작을 바탕으로 날갯짓하고, 뼈대가 없는 몸체 5종은 몸을 가볍게 기울인다. 연습 주자 렌드·바스티온·라임은 각 KayKit 원본의 `Idle`을 사용한다. 스틱이나 이동 키로 미리 고른 방향은 출발 신호부터 적용한다.
 
 방랑자 릴딘의 신발 앞부분은 `Toe0`에 가중치가 있다. 이어 붙인 기본 MAX 동작의 신발은 `Foot` 본을 사용한다. 경기용 방랑자 GLB는 기본 동작을 재생할 때 발끝 본이 발에 대한 방랑자 스킨의 원래 위치와 회전을 유지하도록 보정한다.
 
@@ -135,7 +135,7 @@ Max Batch는 원본 장면별 FPS, 프레임당 틱, 시작·끝 틱, 미리보�
 
 `prepare_motion_reference.py`는 몸의 대응 정점으로 각 장면의 Max·FBX 단위와 방향을 맞춘다. 원본 위치와 다른 단단한 장비는 여러 정점이 함께 설명하는 회전·이동을 구해 장면의 프레임별 보정값을 기록한다. 외형별 바인드 포즈에 보정을 적용해 출력한 뒤, GLB를 다시 열어 시작·중간·끝의 손과 장비 정점 및 트랙 길이를 재검사한다. 이 비교는 주자를 따라가는 좌표계에서 수행한다. 해머의 망치, 롱샷의 활·화살처럼 독립적으로 움직이는 장비에는 각각의 원본 궤적을 적용한다.
 
-비공개 Drive의 `GLB/<그룹>.zip` 안에 있는 `Reference/<그룹 소문자>.json.gz`에는 시간·장면·보정 자료가 있다. 압축을 풀어 `.asset-work/player-release/Reference/`에 두면 Max 추출을 반복하지 않고 해당 외형을 다시 베이크할 수 있다. `Reference/max-timing.csv`는 그룹 시간표이고, Drive 루트의 `max-timing.csv`는 전체 시간표다. GLB의 각 애니메이션에도 `extras.sourceTiming`으로 원본 시간값이 들어 있다. 원본에 태그가 없으면 빈 목록으로 기록한다.
+비공개 Drive의 `GLB/<그룹>.zip` 안에 있는 `Reference/<그룹 소문자>.json.gz`에는 시간·장면·보정 자료가 있다. 압축을 풀어 `.asset-work/player-release/Reference/`에 두면 Max 추출을 반복하지 않고 해당 외형을 다시 베이크할 수 있다. `Reference/max-timing.csv`는 그룹 시간표이고, Drive 루트의 `max-timing.csv`는 전체 시간표다. MAX 테이크에서 베이크한 애니메이션에는 `extras.sourceTiming`으로 원본 시간값이 들어 있다. 미공개 모델에 추가한 경기 전용 동작은 패키징 시 생성되며 `extras.battleMotion`으로 표시한다. 원본 장면 및 보관용 GLB 묶음에 이 동작을 덧씌우지 않는다. 원본에 태그가 없으면 빈 목록으로 기록한다.
 
 ```powershell
 uv run --no-project --python 3.13 --with bpy==5.3.0 python tools/assets/assemble_player.py --outfits hammer longshot

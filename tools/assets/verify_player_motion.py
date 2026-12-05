@@ -286,7 +286,8 @@ def verify_group(group, outlines, folder):
         errors = {}
         clock_errors = {}
         samples = 0
-        if {t.name for t in ad.nla_tracks} != clips.keys():
+        battle_takes = {a["name"] for a in doc["animations"] if a.get("extras", {}).get("battleMotion")}
+        if {t.name for t in ad.nla_tracks} - battle_takes != clips.keys():
             raise ValueError(f"{name}: source and reimported animation sets differ")
         for track in ad.nla_tracks:
             if track.name not in clips:
