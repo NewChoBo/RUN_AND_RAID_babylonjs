@@ -18,11 +18,13 @@ export function inspectSurvivalAim(
 ): AimFeedback {
   const rule = practice.definition.skills[slot];
   const origin = practice.position;
+  // The slot finds where the caster is drawn, so the point under the cursor stays under it.
+  const caster = { ...origin, slot: practice.playerSlot };
   const range = practice.skillRange(slot);
   const cursor = 'clientX' in input ? input : undefined;
   const placement =
     cursor && (rule.kind === 'field' || rule.kind === 'leap')
-      ? stage?.placement(cursor, origin, range)
+      ? stage?.placement(cursor, caster, range)
       : undefined;
   const direction =
     'dx' in input && (input.dx || input.dz)
@@ -41,7 +43,7 @@ export function inspectSurvivalAim(
   const ground = direction
     ? { x: origin.x + direction.x * range, z: origin.z + direction.z * range }
     : rule.kind === 'direction' && cursor
-      ? stage?.aimAt(cursor)
+      ? stage?.aimAt(cursor, caster)
       : placement?.point;
   const preview = practice.previewSkill(slot, ground ?? null, target);
   return {

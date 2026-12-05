@@ -1,5 +1,5 @@
 import { combatLeapHeight } from '#game/combat/combatant-height.ts';
-import type { CombatAim } from '#game/combat/combat-state.ts';
+import type { CombatAim, CombatPoint } from '#game/combat/combat-state.ts';
 import type { Draw } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 
@@ -128,18 +128,39 @@ function shifted(draw: Draw, dx: number, dz: number): Draw {
   }
 }
 
+/** Whether the ring on the aim's point stands on a runner it names, and moves with that runner. */
+const onRunner = (aim: CombatAim) =>
+  typeof aim.target === 'number' && (aim.kind === 'target' || aim.kind === 'ward');
+
 /**
- * The guide for an aim. The aim is measured from where the simulation has its caster, and a frame
- * draws the caster a part of a tick away from there. `casterOnScreen` is where this frame draws
- * it, so the guide stays on the body instead of stepping after it once a tick.
+ * The guide for an aim. The aim is measured from where the simulation has its caster and target,
+ * and a frame draws each of them a part of a tick away from there. `casterOnScreen` and
+ * `targetOnScreen` are where this frame draws them: the guide stays on the caster, and the ring
+ * on a named target stays on that target, instead of stepping after them once a tick.
+ *
+ * A point the player picked on screen has to reach the simulation in its frame too: see
+ * `aimFrom` in `ground-aim.ts`. Otherwise it is moved here a second time.
  */
-export function aimGuideDraws(aim: CombatAim, casterOnScreen?: { x: number; z: number }): Draw[] {
-  if (casterOnScreen) {
-    const dx = casterOnScreen.x - aim.origin.x;
-    const dz = casterOnScreen.z - aim.origin.z;
-    const draws = aimGuideDraws(aim);
-    return dx || dz ? draws.map((draw) => shifted(draw, dx, dz)) : draws;
-  }
+export function aimGuideDraws(
+  aim: CombatAim,
+  casterOnScreen?: { x: number; z: number },
+  targetOnScreen?: { x: number; z: number },
+): Draw[] {
+  const onTarget = new Set<Draw>();
+  const draws = guideDraws(aim, onTarget);
+  const offset = (from: CombatPoint | null, to?: { x: number; z: number }) =>
+    from && to ? { dx: to.x - from.x, dz: to.z - from.z } : { dx: 0, dz: 0 };
+  const caster = offset(aim.origin, casterOnScreen);
+  // Without its own place on screen, the target's ring moves with the rest of the guide.
+  const target = targetOnScreen ? offset(aim.point, targetOnScreen) : caster;
+  return draws.map((draw) => {
+    const { dx, dz } = onTarget.has(draw) ? target : caster;
+    return dx || dz ? shifted(draw, dx, dz) : draw;
+  });
+}
+
+/** The guide where the simulation has it. Rings on a named target are put in `onTarget`. */
+function guideDraws(aim: CombatAim, onTarget: Set<Draw>): Draw[] {
   const style = aimGuideStyle(aim);
   const ink = { color: style.color, opacity: 0.86 };
   const line = { color: style.color, opacity: 1 };
@@ -158,8 +179,12 @@ export function aimGuideDraws(aim: CombatAim, casterOnScreen?: { x: number; z: n
       radius: style.extent.radius,
       ink: extentInk,
     });
+  const onRunnerRing = (draw: Draw) => {
+    draws.push(draw);
+    if (onRunner(aim)) onTarget.add(draw);
+  };
   if (style.footprint)
-    draws.push(ring(style.footprint.point, heights.footprint, style.footprint.radius));
+    onRunnerRing(ring(style.footprint.point, heights.footprint, style.footprint.radius));
   if (style.field)
     draws.push({
       kind: 'disc',
@@ -167,7 +192,7 @@ export function aimGuideDraws(aim: CombatAim, casterOnScreen?: { x: number; z: n
       radius: style.field.radius,
       ink: { color: style.color, opacity: 0.18 },
     });
-  if (style.arrival) draws.push(ring(style.arrival, heights.arrival, arrivalRadius));
+  if (style.arrival) onRunnerRing(ring(style.arrival, heights.arrival, arrivalRadius));
   for (const pose of style.lines) {
     const shape = aimPolylines.find(({ id }) => id === pose.id)!;
     const sin = Math.sin(pose.yaw);

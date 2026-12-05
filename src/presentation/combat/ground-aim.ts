@@ -32,18 +32,35 @@ export function groundAimInRange(
   return { point: { x: caster.x + dx * scale, z: caster.z + dz * scale }, limited: !inside };
 }
 
+/**
+ * A point picked on screen, in the simulation's frame. A frame draws the caster `drawn`, a part
+ * of a tick away from where the simulation has it, and the camera follows the drawn body; the aim
+ * guide is moved by that difference when it is drawn (`aimGuideDraws`). A point found under the
+ * cursor is already where the frame draws things, so it is moved back here; otherwise the guide
+ * moves it twice and it shakes by up to a tick of the caster's travel.
+ */
+export function aimFrom(point: CombatPoint, caster: CombatPoint, drawn?: CombatPoint): CombatPoint {
+  return drawn ? { x: point.x - drawn.x + caster.x, z: point.z - drawn.z + caster.z } : point;
+}
+
+/**
+ * A ground point for a placed skill under `cursor`, pulled inside `range` of the caster as it is
+ * drawn. The point is in the simulation's frame (`aimFrom`).
+ */
 export function pickGroundAim(
   viewport: SceneViewport,
   cursor: ScreenPoint,
   caster: CombatPoint,
   range: number,
+  drawn?: CombatPoint,
 ) {
   const ray = viewport.rayAt(cursor);
   if (!ray) return;
-  const { point, limited } = groundAimInRange(ray.origin, ray.direction, caster, range);
+  const { point, limited } = groundAimInRange(ray.origin, ray.direction, drawn ?? caster, range);
+  const aimed = aimFrom(point, caster, drawn);
   return limited
-    ? { point, limitedCursor: viewport.projectToScreen({ ...point, y: 0 }) }
-    : { point };
+    ? { point: aimed, limitedCursor: viewport.projectToScreen({ ...point, y: 0 }) }
+    : { point: aimed };
 }
 
 export function groundPointAt(viewport: SceneViewport, cursor: ScreenPoint) {

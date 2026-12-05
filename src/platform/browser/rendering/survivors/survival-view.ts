@@ -10,6 +10,7 @@ import type {
 import type { ProjectedPoint, ScreenPoint } from '@run-and-raid/engine-core/viewport.ts';
 import type { RenderRuntime } from '@run-and-raid/engine-core/render-runtime.ts';
 import type { StageViewOptions } from '../stage-options.ts';
+import type { SurvivalCaster } from '#presentation/survivors/survival-aim.ts';
 
 /** The running practice session every survival renderer reads. */
 export type SurvivalViewSource = SurvivalSceneSource;
@@ -31,10 +32,10 @@ export interface SurvivalView extends Pick<RenderRuntime, 'startRendering'> {
 export interface SurvivalStage {
   present(input: Omit<SurvivalFrameInput, 'aim' | 'reducedMotion'>): void;
   showAim(aim: CombatAim | null): void;
-  aimAt(cursor: ScreenPoint): SurvivalPosition | undefined;
+  aimAt(cursor: ScreenPoint, caster?: SurvivalCaster): SurvivalPosition | undefined;
   placement(
     cursor: ScreenPoint,
-    caster: SurvivalPosition,
+    caster: SurvivalCaster,
     range: number,
   ): { point: SurvivalPosition; limitedCursor?: ScreenPoint } | undefined;
   pickTarget(

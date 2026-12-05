@@ -542,7 +542,8 @@ export function createRaidScene(host: RaidSceneHost) {
       if (aim) {
         // The aim starts at a runner: usually the player, or whoever carries the skill's source.
         const caster = view.runners.find(({ x, z }) => x === aim.origin.x && z === aim.origin.z);
-        draws.push(...aimGuideDraws(aim, caster && positions[caster.slot]));
+        const target = typeof aim.target === 'number' ? positions[aim.target] : undefined;
+        draws.push(...aimGuideDraws(aim, caster && positions[caster.slot], target));
       }
 
       const state: RaidSceneLocal = {

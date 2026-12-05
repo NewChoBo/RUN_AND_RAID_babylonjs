@@ -16,7 +16,7 @@ import { heroBodyScale } from '#content/characters/catalogs/hero-scale.ts';
 import { WAGON_BODY } from '#game/structures/wagon.ts';
 import { RAID_CAMERA } from '#game/raid/movement/raid-sight.ts';
 import type { RaidHealthChange, RaidPoint, RaidTarget } from '#game/raid/raid-view.ts';
-import { pickGroundAim, pointOnAimPlane } from '../combat/ground-aim.ts';
+import { aimFrom, pickGroundAim, pointOnAimPlane } from '../combat/ground-aim.ts';
 import { raidHealthAnchor } from './raid-presentation.ts';
 import type { RaidSceneLocal } from './raid-scene.ts';
 
@@ -59,23 +59,34 @@ function rayBoxDistance({ origin, direction }: WorldRay, position: Vec3, box: Ac
  */
 export function createRaidAim(viewport: ProjectedViewport, rect: () => ViewRect) {
   let shown: RaidSceneLocal | undefined;
+  /** Where the last scene drew a runner. */
+  const drawn = (caster: { slot?: number }) =>
+    caster.slot === undefined ? undefined : shown?.runners[caster.slot]?.position;
   return {
     /** Answer from this scene until the next one. */
     show(next: RaidSceneLocal) {
       shown = next;
     },
-    /** A ground point for a placed skill, pulled inside `range` of the caster. */
+    /**
+     * A ground point for a placed skill, pulled inside `range` of the caster. With its slot, the
+     * point is measured from where the caster is drawn and given in the simulation's frame.
+     */
     placement(
       cursor: ScreenPoint,
-      caster: RaidPoint,
+      caster: RaidPoint & { readonly slot?: number },
       range: number,
     ): { point: RaidPoint; limitedCursor?: ScreenPoint } {
-      return (shown && pickGroundAim(viewport, cursor, caster, range)) ?? { point: { ...caster } };
+      const at = { x: caster.x, z: caster.z };
+      return (shown && pickGroundAim(viewport, cursor, at, range, drawn(caster))) ?? { point: at };
     },
-    /** Where a cursor points for a skill that only takes a direction. */
-    directionPoint(cursor: ScreenPoint): RaidPoint | null {
+    /** Where a cursor points for a skill that only takes a direction from `caster`. */
+    directionPoint(
+      cursor: ScreenPoint,
+      caster?: RaidPoint & { readonly slot?: number },
+    ): RaidPoint | null {
       const ray = shown && viewport.rayAt(cursor);
-      return ray ? pointOnAimPlane(ray.origin, ray.direction, 1, RAID_CAMERA.far) : null;
+      const point = ray && pointOnAimPlane(ray.origin, ray.direction, 1, RAID_CAMERA.far);
+      return point && caster ? aimFrom(point, caster, drawn(caster)) : (point ?? null);
     },
     /**
      * The target under the cursor, or the nearest one within `radius` pixels of it. `point` is

@@ -251,7 +251,11 @@ export function createSurvivalScene(
     if (state.aim) {
       const { origin } = state.aim;
       const caster = source.combatView.runners.find(({ x, z }) => x === origin.x && z === origin.z);
-      draws.push(...aimGuideDraws(state.aim, caster && state.actors[caster.slot]?.position));
+      const target =
+        typeof state.aim.target === 'number' ? state.actors[state.aim.target]?.position : undefined;
+      draws.push(
+        ...aimGuideDraws(state.aim, caster && state.actors[caster.slot]?.position, target),
+      );
     }
     const local: SurvivalCombatLocal = { source, state };
     const effects = {

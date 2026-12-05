@@ -14,9 +14,12 @@ import {
   visibleProjectedPoint,
   type ViewRect,
 } from '@run-and-raid/engine-core/runtime/viewport.ts';
-import { groundPointAt, pickGroundAim } from '../combat/ground-aim.ts';
+import { aimFrom, groundPointAt, pickGroundAim } from '../combat/ground-aim.ts';
 import { pickActorBox, type PickCandidate } from '@run-and-raid/engine-core/runtime/pick.ts';
 import type { SurvivalFrame, SurvivalModels } from './survival-frame.ts';
+
+/** A caster as the simulation has it, with its combat slot to find where it is drawn. */
+export type SurvivalCaster = SurvivalPosition & { readonly slot?: number };
 
 /**
  * Aim and overlay answers for the survival field, from the last presented scene. `viewport` is
@@ -40,17 +43,30 @@ export function createSurvivalAim(
     }
   }
 
+  /** Where the last frame drew a combatant. */
+  const drawn = ({ slot }: SurvivalCaster) =>
+    slot === undefined ? undefined : frame?.actors[slot]?.position;
+
   return {
     /** Answer from this frame until the next one. */
     show(next: SurvivalFrame) {
       frame = next;
       for (const { slot, yaw } of next.actors) if (yaw !== undefined) yaws[slot] = yaw;
     },
-    aimAt: (cursor: ScreenPoint): SurvivalPosition | undefined =>
-      frame && groundPointAt(viewport, cursor),
-    /** A ground point for a placed skill, pulled inside `range` of the caster. */
-    placement: (cursor: ScreenPoint, caster: SurvivalPosition, range: number) =>
-      frame && pickGroundAim(viewport, cursor, caster, range),
+    /**
+     * The ground under a cursor. With the caster and its slot, it is given in the simulation's
+     * frame, as `placement` gives it.
+     */
+    aimAt(cursor: ScreenPoint, caster?: SurvivalCaster): SurvivalPosition | undefined {
+      const point = frame && groundPointAt(viewport, cursor);
+      return point && caster ? aimFrom(point, caster, drawn(caster)) : point;
+    },
+    /**
+     * A ground point for a placed skill, pulled inside `range` of the caster. With its slot, the
+     * point is measured from where the caster is drawn and given in the simulation's frame.
+     */
+    placement: (cursor: ScreenPoint, caster: SurvivalCaster, range: number) =>
+      frame && pickGroundAim(viewport, cursor, caster, range, drawn(caster)),
     pickTarget: (cursor: ScreenPoint, radius: number, eligible: (slot: number) => boolean) =>
       frame && pickActorBox(viewport.project, rect(), cursor, radius, candidates(), eligible),
     /** Where a damage number starts, in normalized screen coordinates. */

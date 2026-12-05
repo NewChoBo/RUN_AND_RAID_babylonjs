@@ -473,3 +473,59 @@ test('the guide stays on the caster a frame draws between ticks', () => {
     }
   }
 });
+
+test('a placed aim stays under a still cursor while the caster is drawn between ticks', () => {
+  const bounds = { left: 0, top: 0, width: 800, height: 400 };
+  const match = new RaidMatch('hammer');
+  const runner = match.runners[0];
+  Object.assign(runner, { x: 1, z: 4 });
+  const cursorGround = { x: 3, z: 9 };
+  const centres = [];
+  // Within one tick the frame draws the caster further and further along, and the camera with it.
+  for (const along of [0, 0.25, 0.5, 0.75, 0.99]) {
+    const drawn = { x: runner.x + 0.2 * along, y: 0, z: runner.z + 0.25 * along };
+    const pose = raidCameraPose(drawn);
+    const { viewport, aim } = aimOver(pose, bounds);
+    // The same spot of road under the cursor, seen from this frame's camera.
+    const ahead = {
+      x: cursorGround.x + drawn.x - runner.x,
+      z: cursorGround.z + drawn.z - runner.z,
+    };
+    const cursor = viewport.projectToScreen({ ...ahead, y: 0 });
+    aim.show(sceneOf([{ slot: 0, position: drawn }]));
+    const { point } = aim.placement(cursor, runner, 13);
+    const preview = match.previewSkill(0, 1, point);
+    assert.equal(preview.status, 'ready');
+    // The aimed spot, moved to where the frame draws the caster, is the spot under the cursor.
+    const shown = {
+      x: preview.point.x + drawn.x - runner.x,
+      z: preview.point.z + drawn.z - runner.z,
+    };
+    assert.ok(Math.hypot(shown.x - ahead.x, shown.z - ahead.z) < 1e-6, String(along));
+    // The landing ring keeps its place relative to the cursor instead of stepping once a tick.
+    const ring = aimGuideDraws(preview, drawn).find(
+      (draw) => draw.kind === 'ring' && draw.center.y > 0.1,
+    );
+    centres.push({ x: ring.center.x - ahead.x, z: ring.center.z - ahead.z });
+  }
+  for (const centre of centres)
+    assert.ok(Math.hypot(centre.x - centres[0].x, centre.z - centres[0].z) < 1e-6);
+});
+
+test('the ring on a named target follows that target as it is drawn', () => {
+  const match = new RaidMatch(['flare', 'jade', 'abyss', 'hammer']);
+  Object.assign(match.runners[0], { x: 0, z: -15 });
+  Object.assign(match.runners[2], { x: 1, z: -9 });
+  const aim = match.previewSkill(0, 2, null, 2);
+  assert.equal(aim.status, 'ready');
+  const caster = { x: 0.1, z: -14.8 };
+  const target = { x: 1.3, z: -8.9 };
+  const draws = aimGuideDraws(aim, caster, target);
+  const rings = draws.filter((draw) => draw.kind === 'ring' && draw.center.y > 0.1);
+  assert.ok(rings.length > 0);
+  for (const ring of rings)
+    assert.ok(Math.hypot(ring.center.x - target.x, ring.center.z - target.z) < 2, 'on the target');
+  // The cast range still stands on the caster.
+  const extent = draws.find((draw) => draw.kind === 'ring' && draw.center.y < 0.1);
+  assert.deepEqual([extent.center.x, extent.center.z], [caster.x, caster.z]);
+});

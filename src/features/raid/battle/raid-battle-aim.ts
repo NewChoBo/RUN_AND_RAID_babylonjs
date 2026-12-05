@@ -79,7 +79,7 @@ export function createRaidBattleAim(canvas: HTMLCanvasElement, context: AimConte
       return match.previewSkill(slot, skill, { x: runner.x + input.dx, z: runner.z + input.dz });
     const rule = raidSkill(runner.hero, skill);
     if (kind === 'direction' && rule.attack.kind !== 'projectile')
-      return match.previewSkill(slot, skill, course.directionPoint(input));
+      return match.previewSkill(slot, skill, course.directionPoint(input, runner));
     if (kind === 'field' || kind === 'leap' || kind === 'direction') {
       const { point, limitedCursor } = course.placement(
         input,
