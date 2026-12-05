@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
+import { burstLeadTicks } from '#content/combat/hero-fx/types.ts';
 import { contactLight } from '#presentation/combat/burst-light.ts';
 import {
   Material,
@@ -888,9 +889,11 @@ test('Flare W expands a fire rim and dome within the single damage footprint', (
   assert.equal(ground.scaling.x, 2 * radius);
   assert.ok(Math.abs(dome.scaling.x - radius * domeToGround) < 1e-9);
   assert.equal(dome.position.z, ground.position.z);
-  // A burst around Flare stays on Flare while the road moves on underneath.
-  assert.equal(ground.position.z, match.runners[0].z);
-  assert.notEqual(ground.position.z, raidGroundPointAfter(cue.to, match.tick - cue.tick).z);
+  // The burst lies on the road. It was laid a little ahead of Flare, so it was around her
+  // while it grew, and now falls behind with the road.
+  const sinceCast = match.tick - cue.tick;
+  assert.equal(ground.position.z, raidGroundPointAfter(cue.to, sinceCast - burstLeadTicks).z);
+  assert.ok(ground.position.z < match.runners[0].z);
   assert.ok(ground.visibility < firstOpacity);
   assert.ok(
     motes().every(
@@ -962,7 +965,8 @@ test('Theresa R distinguishes the cast column from its later healing and damage 
   draw(match, 0);
   const column = scene.getMeshByName('ground pulse column');
   assert.ok(column?.isEnabled() && column.scaling.y > 2 * column.scaling.x);
-  assert.equal(column.position.z, cue.from.z);
+  // A burst is laid a little ahead of its caster on the road.
+  assert.equal(column.position.z, raidGroundPointAfter(cue.from, -burstLeadTicks).z);
   assert.equal(scene.getMeshByName('raid impact rim').scaling.x, 3);
   assert.ok(!match.healthChanges.some((hit) => hit.from === theresa.slot));
   draw(match, 0, [], 0, true);
@@ -1943,8 +1947,8 @@ test('Chain Slash draws the frontal sector at its cast-time reach even after a l
   const rim = scene.getMeshByName('skill sector rim');
   assert.ok(rim.isEnabled());
   assert.equal(rim.scaling.x, 5);
-  // The sector of a cut around its caster stays on the caster.
-  assert.equal(rim.position.z, match.runners[slash.slot].z);
+  // A cut around its caster lies on the road, laid a little ahead of where it was cast.
+  assert.equal(rim.position.z, raidGroundPointAfter(slash.from, 6 - burstLeadTicks).z);
   assert.ok(Math.abs(rim.getBoundingInfo().boundingBox.maximum.x - Math.sin(Math.PI / 4)) < 1e-6);
   assert.equal(rim.getBoundingInfo().boundingBox.minimum.z, 0);
 });

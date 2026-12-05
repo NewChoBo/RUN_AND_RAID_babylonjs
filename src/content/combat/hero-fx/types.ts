@@ -291,6 +291,13 @@ export type WeaponImpact = 'blunt' | 'slash' | 'arrow' | 'bullet';
  */
 export const fxLifeTicks = { instant: 4, brief: 10, linger: 30, action: 40 } as const;
 
+/**
+ * How far ahead of its caster a burst is laid, as ticks of road travel at 30 Hz: 0.6 m on the
+ * raid road. In the original Flare W the dome is centred on Flare 70 ms after it appears and
+ * then falls behind with the ground.
+ */
+export const burstLeadTicks = 3;
+
 /** A swung weapon in the original leaves a dry, streaked stroke, not an even band. */
 export const defaultTrailRoughness = 0.75;
 /** Rings on the ground are broken the same way, but less: they still mark where a hit reaches. */
@@ -351,8 +358,9 @@ export interface SkillFxProfile {
   readonly usesDefaultPeriodicImpact?: true;
   readonly suppressDefaultSpin?: true;
   /**
-   * A burst around its caster is drawn on the caster as they move. `ground` leaves it on the road
-   * where it was cast instead: ground that stays frozen, a mark that stays behind.
+   * A burst around its caster is laid on the road a little ahead of them, so that it is around
+   * them when it has grown. `ground` lays it exactly where it was cast instead: ground that
+   * freezes, a mark that stays behind.
    */
   readonly anchor?: 'ground';
   /** Ribbons that wind around the caster while this skill is cast. */

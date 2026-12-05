@@ -77,13 +77,7 @@ export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
     if (!effect) continue;
     const center = isFullMoonSpin(action)
       ? (positions[action.slot] ?? action.to)
-      : groundPulseCenter(
-          effect,
-          roadTick,
-          groundPointAfter,
-          runner.tickRate,
-          runner.respawn ? undefined : positions[action.slot],
-        );
+      : groundPulseCenter(effect, roadTick, groundPointAfter, runner.tickRate);
     const age = (effect.age * authoredCombatHz) / runner.tickRate;
     add(
       center,

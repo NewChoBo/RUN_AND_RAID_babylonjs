@@ -100,8 +100,6 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
   const roadTick = scene.roadTick ?? now;
   const draws: Draw[] = [];
   const at = (point: CombatPoint, y: number): Vec3 => ({ x: point.x, y, z: point.z });
-  /** Where a caster is drawn, while they are in play. A burst around them stays on this point. */
-  const casterAt = (slot: number) => (view.runners[slot]?.respawn ? undefined : positions[slot]);
   /** The position of a sample, without the sample's other fields. */
   const spot = ({ x, y, z }: Vec3): Vec3 => ({ x, y, z });
 
@@ -198,13 +196,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     const tickRate = view.runners[action.slot]!.tickRate;
     const pulse = groundPulseLight(effect, reducedMotion, tickRate);
     if (pulse) {
-      const { x, z } = groundPulseCenter(
-        effect,
-        roadTick,
-        groundPointAfter,
-        tickRate,
-        casterAt(action.slot),
-      );
+      const { x, z } = groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
       if (pulse.cracks && pulse.cracks.opacity > 0) {
         const { radius: reach, color, opacity } = pulse.cracks;
         for (const line of cracks)
@@ -291,13 +283,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     const pillar = firePillarFrame(action, now, tickRate, reducedMotion);
     if (pillar) {
       // Flare R: the warning rim, hit flare, curtain and fade.
-      const { x, z } = groundPulseCenter(
-        effect,
-        roadTick,
-        groundPointAfter,
-        tickRate,
-        casterAt(action.slot),
-      );
+      const { x, z } = groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
       const { style } = pillar;
       rim({ x, z }, pillar.radius, style.warning.color, pillar.rimOpacity, 0.09);
       glow({ x, y: 0.07, z }, 2 * pillar.radius, pillar.glowOpacity, style.glow);
@@ -332,13 +318,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       // Hammer R: shell, flash and ground rings on the splash.
       const impact = sampleHammerImpact(age, tickRate, radius, reducedMotion);
       if (impact) {
-        const { x, z } = groundPulseCenter(
-          effect,
-          roadTick,
-          groundPointAfter,
-          tickRate,
-          casterAt(action.slot),
-        );
+        const { x, z } = groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
         const y = action.motionImpact.height;
         ball({ x, y, z }, impact.shellRadius, hammerStyle.shellColor, impact.shellOpacity);
         sprite(
@@ -360,13 +340,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       rim(action.to, radius, '#ffd17a', fade);
     } else if (action.fx === 'arrowRain') {
       // Longshot W: the field's ground-anchored centre, the drop layout and pulse rings.
-      const center = groundPulseCenter(
-        effect,
-        roadTick,
-        groundPointAfter,
-        tickRate,
-        casterAt(action.slot),
-      );
+      const center = groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
       rim(center, radius, longshot.arrow, 0.3 * Math.min(1, fade * 4), 0.07);
       for (const wave of sampleFieldPulseWaves(action, now, tickRate, reducedMotion))
         ring(at(center, 0.09), wave.radius, wave.thickness, wave.color, wave.opacity);
@@ -395,7 +369,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       // Every other area shows the boundary it hits. A finishing spin turns around its runner.
       const center = isFullMoonSpin(action)
         ? (positions[action.slot] ?? action.to)
-        : groundPulseCenter(effect, roadTick, groundPointAfter, tickRate, casterAt(action.slot));
+        : groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
       const vortex = sampleVortexField(effect, tickRate, reducedMotion);
       if (vortex) {
         // A pulling field: the reach of the pull, and inside it the circle that hurts.

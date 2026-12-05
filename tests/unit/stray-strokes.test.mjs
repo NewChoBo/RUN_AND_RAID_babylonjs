@@ -101,11 +101,13 @@ test('a burst puts its strokes on the frame as beams, and reduced motion draws n
   assert.deepEqual(combatStrayDraws({ ...scene, roadTick: match.tick }), []);
 });
 
-test('a burst around its caster follows them; a place on the ground stays on the road', async () => {
-  const { followsCaster, groundPulseCenter, visibleActionEffect } =
+test('a burst is laid on the road a little ahead of its caster and falls behind with it', async () => {
+  const { isSelfBurst, groundPulseCenter, visibleActionEffect } =
     await import('#presentation/combat/action-effects.ts');
   const { raidSkill } = await import('../../src/game/raid/heroes/hero-catalog.ts');
-  const centre = (hero, skill) => {
+  const { burstLeadTicks } = await import('#content/combat/hero-fx/types.ts');
+  /** Where the effect of a skill is drawn `ticks` after its cast, and where it was cast. */
+  const centre = (hero, skill, ticks) => {
     const match = new RaidMatch([hero, 'abyss', 'longshot', 'jade']);
     for (let i = 0; i < 30; i++) match.step();
     const [caster] = match.runners;
@@ -114,26 +116,30 @@ test('a burst around its caster follows them; a place on the ground stays on the
     const aimed = raidSkill(hero, skill).kind === 'pulse' ? undefined : { x: rival.x, z: rival.z };
     assert.ok(match.cast(0, skill, aimed), hero + ' casts');
     const start = { x: caster.x, z: caster.z };
-    for (let i = 0; i < 8; i++) match.step();
+    const castTick = match.tick;
+    match.step();
     const cue = match.actions.find((action) => action.slot === 0 && action.skill === skill);
-    const effect = visibleActionEffect(match, cue, match.tick);
+    const effect = visibleActionEffect(match, cue, castTick + ticks);
     assert.ok(effect, hero + ' effect is visible');
-    // Draw the caster two metres ahead of where the cast began.
-    const drawn = { x: start.x, z: start.z + 2 };
-    const at = groundPulseCenter(effect, match.tick, raidEffectSpace.groundPointAfter, 30, drawn);
-    return { cue, at, drawn, start };
+    const at = groundPulseCenter(effect, castTick + ticks, raidEffectSpace.groundPointAfter, 30);
+    return { cue, at, start };
   };
-  const flare = centre('flare', 1);
-  assert.ok(followsCaster(flare.cue));
-  assert.deepEqual(flare.at, flare.drawn);
-  // Frozen ground is a mark on the road: it falls behind with the road.
-  const froze = centre('froze', 3);
-  assert.ok(!followsCaster(froze.cue));
-  assert.ok(froze.at.z < froze.start.z);
-  // An aimed field stays where it was placed.
-  const pillar = centre('flare', 3);
-  assert.ok(!followsCaster(pillar.cue));
-  assert.notDeepEqual(pillar.at, pillar.drawn);
+  const grown = burstLeadTicks;
+  // Ahead of Flare at first, on her a moment later, behind her afterwards.
+  const early = centre('flare', 1, 0);
+  assert.ok(isSelfBurst(early.cue));
+  assert.ok(early.at.z > early.start.z);
+  const full = centre('flare', 1, grown);
+  assert.ok(Math.abs(full.at.z - full.start.z) < 1e-9);
+  const late = centre('flare', 1, grown + 6);
+  assert.ok(late.at.z < late.start.z);
+  // It never leaves its line on the road.
+  assert.equal(early.at.x, early.start.x);
+  // Frozen ground forms where it was cast, with no lead.
+  const froze = centre('froze', 3, 0);
+  assert.ok(Math.abs(froze.at.z - froze.start.z) < 1e-9);
+  // An aimed field is a place on the ground, not a burst around the caster.
+  assert.ok(!isSelfBurst(centre('flare', 3, 0).cue));
 });
 
 test('a cast aura winds ribbons around its caster and is gone when its life is over', async () => {

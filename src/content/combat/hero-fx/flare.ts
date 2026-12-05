@@ -144,10 +144,12 @@ export const flareFx = {
         dome: {
           color: '#ffd26d',
           // The outline stands on the burning band of the fire-rim light, just inside the radius.
+          // Original W: a full half sphere, as high as it is wide. Its apex stands 0.87 of its
+          // half-width above its base on screen, which is a dome of that height seen from 30°.
           lifeTicks: 18,
           radiusScale: 0.94,
-          heightScale: 0.55,
-          opacity: 0.42,
+          heightScale: 0.94,
+          opacity: 0.5,
         },
         particles: {
           count: 6,

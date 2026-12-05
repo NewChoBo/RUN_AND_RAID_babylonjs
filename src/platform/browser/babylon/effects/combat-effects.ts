@@ -2,7 +2,7 @@ import {
   alliedHealPulse,
   areaEffectColors,
   attackColor,
-  followsCaster,
+  isSelfBurst,
   groundPulseCenter,
   groundPulseLight,
   isFullMoonSpin,
@@ -305,10 +305,6 @@ export function createCombatEffects(
       if (lunge) return;
       const kind = cue.aimKind;
       const roadMotion = cue.phase === 'dash';
-      // Where the caster is drawn now, while they are in play.
-      const caster = view.runners[cue.slot]!.respawn
-        ? undefined
-        : actorPosition(view.runners[cue.slot]!, subtick, roadTick < view.tick + subtick);
       const roadAge = Math.max(0, roadTick - cue.tick);
       const afterContact = Math.max(0, roadAge - delay);
       let from = roadMotion ? groundPointAfter(cue.from, afterContact) : cue.from;
@@ -334,9 +330,9 @@ export function createCombatEffects(
         }
         to = groundPointAfter(cue.impactOrigin ?? slamOrigin, afterContact);
       } else if (cue.footprint && kind === 'pulse' && !roadMotion) {
-        // A burst around its caster stays on them; any other pulse stays on its patch of road.
-        to = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate, caster);
-        from = caster && followsCaster(cue) ? to : groundPointAfter(from, afterContact);
+        // A burst around its caster lies on the road just ahead of where it was cast.
+        to = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate);
+        from = isSelfBurst(cue) ? to : groundPointAfter(from, afterContact);
       }
       const vortex = sampleVortexField(frame, view.runners[cue.slot]!.tickRate, reducedMotion);
       if (vortex && cue.skillId) {
@@ -389,7 +385,7 @@ export function createCombatEffects(
       }
       const groundPulse = groundPulseLight(frame, reducedMotion, tickRate);
       // Every pulse layer stands on the same shared road anchor as in the Three renderer.
-      if (groundPulse) to = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate, caster);
+      if (groundPulse) to = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate);
       if (groundPulse?.cracks) {
         groundCracks ??= createGroundCracks(scene);
         groundCracks.draw(to.x, to.z, groundPulse.cracks);

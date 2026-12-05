@@ -7,7 +7,7 @@ import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import { attackColors } from '#content/combat/effect-colors.ts';
 import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
-import type { GroundPulseStyle } from '#content/combat/hero-fx/types.ts';
+import { burstLeadTicks, type GroundPulseStyle } from '#content/combat/hero-fx/types.ts';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
@@ -119,37 +119,41 @@ export function areaEffectColors(
 }
 
 /**
- * Whether a burst stays on its caster. A burst cast around oneself is drawn around oneself for
- * its whole life, as in the original, although the road moves on underneath. A place on the
- * ground stays on the road: a landing, the spot a weapon struck, an aimed field, and a burst
- * whose skill marks the ground it was cast on.
+ * Whether an effect is a burst cast around its own caster. A place on the ground is not: a
+ * landing, the spot a weapon struck, an aimed field.
  */
-export function followsCaster(cue: CombatAction) {
+export function isSelfBurst(cue: CombatAction) {
   return (
     cue.aimKind === 'pulse' &&
     cue.attackKind !== 'field' &&
     cue.phase !== 'dash' &&
     cue.fx !== 'hammerSlam' &&
     !cue.motionImpact &&
-    Math.hypot(cue.to.x - cue.from.x, cue.to.z - cue.from.z) < 0.01 &&
-    skillFx(cue.skillId)?.anchor !== 'ground'
+    Math.hypot(cue.to.x - cue.from.x, cue.to.z - cue.from.z) < 0.01
   );
 }
 
 /**
- * Where an area effect is drawn: on its caster for a burst around them, otherwise on a patch of
- * road: the landing point, the hammer's slam origin or the aimed ground. Every layer of the
- * effect is placed relative to this point in both renderers. `caster` is where the caster is
- * drawn now; leave it out when they are not in play.
+ * How many ticks of road travel ahead of its caster a burst is laid. In the original a burst
+ * stays on the ground and falls behind with it, but it begins a little ahead, so that it is
+ * around its caster while it grows. A skill that marks the ground it was cast on has no lead.
+ */
+function burstLead(cue: CombatAction, tickRate: number) {
+  if (!isSelfBurst(cue) || skillFx(cue.skillId)?.anchor === 'ground') return 0;
+  return (burstLeadTicks * tickRate) / authoredCombatHz;
+}
+
+/**
+ * The patch of road an area effect is drawn on: the landing point, the hammer's slam origin, the
+ * aimed ground, or the road just ahead of a caster who bursts. Every layer of the effect is
+ * placed relative to this point in both renderers.
  */
 export function groundPulseCenter(
   { cue, delay }: ActionEffectFrame,
   roadTick: number,
   groundPointAfter: GroundPointAfter,
   tickRate: number,
-  caster?: CombatPoint,
 ) {
-  if (caster && followsCaster(cue)) return { x: caster.x, z: caster.z };
   const roadAge = Math.max(0, roadTick - cue.tick);
   const arrival = cue.motionImpact === 'pending' ? undefined : cue.motionImpact;
   if (arrival)
@@ -158,7 +162,11 @@ export function groundPulseCenter(
   if (cue.fx === 'hammerSlam' && cue.impactOrigin)
     return groundPointAfter(cue.impactOrigin, afterContact, tickRate);
   const roadAnchored = cue.aimKind === 'field' || cue.aimKind === 'leap' || cue.phase === 'dash';
-  return groundPointAfter(cue.to, roadAnchored ? roadAge : afterContact, tickRate);
+  return groundPointAfter(
+    cue.to,
+    roadAnchored ? roadAge : afterContact - burstLead(cue, tickRate),
+    tickRate,
+  );
 }
 
 export function groundPulseLight(
