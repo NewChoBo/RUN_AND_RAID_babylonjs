@@ -7,6 +7,8 @@ import { AERIAL_LANDING_TICK } from '../pawn/aerial-dash.ts';
 import { authoredTicksAtRate } from '../session/tick-time.ts';
 import { leapTravelTicks } from './air-timing.ts';
 import { pointFacing } from './combat-facing.ts';
+import { feetHeight } from './combat-floor.ts';
+import type { TerrainQuery } from '../terrain/terrain.ts';
 import {
   dashTravelProgress,
   travelLocked,
@@ -18,6 +20,44 @@ import {
 export interface CombatTerrain {
   move(point: PawnPosition, yaw: number, magnitude: number, tickRate: number): PawnPosition;
   bound(point: PawnPosition): PawnPosition;
+  /** Height of the ground at a point, on ground with height. */
+  floorAt?(point: PawnPosition): number;
+  /** The highest edge a body walks up or down without jumping or falling. */
+  readonly stepHeight?: number;
+}
+
+/**
+ * Ground from a baked map (`terrain/`): bodies run `speed` metres a second, times `speedOf` for
+ * each body, climb only what their feet reach, slide along walls, and keep `radius` off them.
+ */
+export function mapTerrain(
+  map: TerrainQuery,
+  {
+    speed,
+    speedOf = () => 1,
+    radius = 0,
+  }: { speed: number; speedOf?: (body: PawnPosition) => number; radius?: number },
+): CombatTerrain {
+  const { minX, maxX, minZ, maxZ } = map.bounds;
+  // A body's feet: its floor and its jump, or the ground under a bare point.
+  const feet = (point: PawnPosition) =>
+    'floor' in point && 'jumping' in point
+      ? feetHeight(point as CombatantView)
+      : map.groundAt(point.x, point.z);
+  return {
+    move(point, yaw, magnitude, tickRate) {
+      const distance = (speed * magnitude * speedOf(point)) / tickRate;
+      const dx = Math.sin(yaw) * distance;
+      const dz = Math.cos(yaw) * distance;
+      return map.move(point, dx, dz, feet(point), radius);
+    },
+    bound: ({ x, z }) => ({
+      x: Math.max(minX + radius, Math.min(maxX - radius, x)),
+      z: Math.max(minZ + radius, Math.min(maxZ - radius, z)),
+    }),
+    floorAt: ({ x, z }) => map.groundAt(x, z),
+    stepHeight: map.limits.step,
+  };
 }
 
 export function locomotionSpeedScale(runner: CombatantView) {
@@ -113,6 +153,7 @@ export function terrainGround(terrain: CombatTerrain): CombatGround {
       };
     },
     restingPoint: (_runner, point) => terrain.bound(point),
+    ...(terrain.floorAt && { floorAt: terrain.floorAt, stepHeight: terrain.stepHeight }),
   };
 }
 

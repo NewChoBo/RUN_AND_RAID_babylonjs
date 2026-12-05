@@ -67,6 +67,7 @@ import { attackInfusions } from '../heroes/infusion.ts';
 import { infusionFor } from './element.ts';
 import { afflict, lingeringHit } from './affliction.ts';
 import { grownPower } from './combat-loadout.ts';
+import { settleOnGround } from './combat-floor.ts';
 import { poweredSkill } from '../heroes/hero-power.ts';
 import { heroKit, type HeroId } from '../heroes/hero-id.ts';
 import type { CombatSkillDefinition } from './skill-rule.ts';
@@ -1085,6 +1086,8 @@ export class CombatMatch {
       pruneStatEffects(r, this.tick);
       if (r.hasteTicks) r.hasteTicks--;
       advanceAir(r);
+      const ground = this.#ground.floorAt?.(r);
+      if (ground !== undefined) settleOnGround(r, ground, this.#ground.stepHeight ?? 0);
       if (r.shield) r.shield--;
       if (r.barrier && r.barrier.until <= this.tick) r.barrier = null;
       if (r.taunt && (r.taunt.until <= this.tick || this.#runners[r.taunt.from]!.respawn))

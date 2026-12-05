@@ -25,6 +25,13 @@ export interface CombatGround {
   planDash(from: CombatantView, point: CombatPoint, ticks: number, travel: DashTravel): DashPlan;
   /** Where a body that a hit moves toward `point` comes to rest. */
   restingPoint(runner: CombatantView, point: CombatPoint): CombatPoint;
+  /**
+   * Height of the ground at a point, on ground with height. Absent on flat ground, where every
+   * floor stays zero.
+   */
+  floorAt?(point: CombatPoint): number;
+  /** The highest edge a body walks up or down without jumping or falling. */
+  readonly stepHeight?: number;
 }
 
 /** The aims that look for a body rather than a place on the ground. */

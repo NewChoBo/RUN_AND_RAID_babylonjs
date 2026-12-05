@@ -8,6 +8,11 @@ export interface PawnPosition {
 }
 
 export interface PawnState extends PawnPosition, CrowdControlState, StatEffectState {
+  /**
+   * Height of the ground the pawn stands on, or took off from while in the air. Its jump and
+   * fall heights are above this. Zero on flat ground (docs/architecture/TERRAIN.md).
+   */
+  floor: number;
   hp: number;
   respawn: number;
   respawnInvulnerableUntil: number;

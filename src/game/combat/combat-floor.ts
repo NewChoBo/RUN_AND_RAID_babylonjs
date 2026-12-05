@@ -1,0 +1,34 @@
+import type { Combatant, CombatantView } from './combat-state.ts';
+import { combatAirMovementAt, combatantHeight } from './combatant-height.ts';
+
+/** The height of a combatant's feet above the map's zero: its floor and its jump or fall. */
+export function feetHeight(r: CombatantView, subtick = 0) {
+  return r.floor + combatantHeight(r, subtick);
+}
+
+/**
+ * Keep `r`'s floor with the ground under it, `ground` high, after it moved this tick.
+ *
+ * - In a jump or fall it keeps the floor it took off from, and lands early on higher ground its
+ *   feet come down onto. A knock-up, a leap and a flying dash keep their own arcs.
+ * - On its feet it walks up and down edges no higher than `step`, and falls off higher ones.
+ *   Ground that rose under it (the end of a leap, a push) lifts it onto that ground.
+ */
+export function settleOnGround(r: Combatant, ground: number, step: number) {
+  if (r.leap || r.dash?.aerialVolley || r.launchDuration) return;
+  if (r.jumping || r.air) {
+    if (ground > r.floor && feetHeight(r) <= ground) {
+      r.jumping = 0;
+      r.air = null;
+      r.floor = ground;
+    }
+    return;
+  }
+  if (ground >= r.floor - step) {
+    r.floor = ground;
+    return;
+  }
+  // Off an edge too high to step down: fall from the floor it stood on.
+  combatAirMovementAt(r.tickRate).startFall(r, r.floor - ground, 0);
+  r.floor = ground;
+}

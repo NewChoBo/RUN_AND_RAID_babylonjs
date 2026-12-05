@@ -1,4 +1,10 @@
-import { openSight, terrainGround, terrainSkillGeometry } from '../combat/combat-terrain.ts';
+import {
+  mapTerrain,
+  openSight,
+  terrainGround,
+  terrainSkillGeometry,
+} from '../combat/combat-terrain.ts';
+import type { TerrainQuery } from '../terrain/terrain.ts';
 import { combatActionFacing, activeCombatAction } from '../combat/combat-facing.ts';
 import { heroDefinition, loadHeroes } from '../heroes/hero-catalog.ts';
 import type { HeroId } from '../heroes/hero-id.ts';
@@ -79,7 +85,16 @@ export class HeroPractice implements PracticeSession {
   readonly run: SurvivalRun | undefined;
   damage = 0;
 
-  constructor(hero: HeroId, encounter: PracticeEncounter = 'practice', seed = 1) {
+  /**
+   * `map`: ground with height and obstacles to practise on instead of the flat field. Bodies
+   * spawn where they are placed and keep off walls by half a metre.
+   */
+  constructor(
+    hero: HeroId,
+    encounter: PracticeEncounter = 'practice',
+    seed = 1,
+    map?: TerrainQuery,
+  ) {
     this.encounter = encounter;
     this.definition = heroDefinition(hero);
     const tickRate = SURVIVAL_TICK_RATE;
@@ -128,9 +143,11 @@ export class HeroPractice implements PracticeSession {
     if (encounter === 'practice')
       for (const runner of roster.runners.slice(1)) runner.trainingDummy = true;
     let run: SurvivalRun | undefined;
-    const terrain = fieldTerrain((body) =>
-      run && 'slot' in body && body.slot === 0 ? 1 + run.moveSpeedPercent / 100 : 1,
-    );
+    const speedOf = (body: SurvivalPosition) =>
+      run && 'slot' in body && body.slot === 0 ? 1 + run.moveSpeedPercent / 100 : 1;
+    const terrain = map
+      ? mapTerrain(map, { speed: SURVIVAL_MOVE_SPEED, speedOf, radius: 0.5 })
+      : fieldTerrain(speedOf);
     const skillGeometry = terrainSkillGeometry(terrain, tickRate);
     this.match = new (running ? SurvivalMatch : CombatMatch)({
       roster,

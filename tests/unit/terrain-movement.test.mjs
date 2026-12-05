@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { loadHeroes } from '../../src/game/heroes/hero-catalog.ts';
+import { HeroPractice } from '../../src/game/survivors/hero-practice.ts';
+import { feetHeight } from '../../src/game/combat/combat-floor.ts';
+
+await loadHeroes(['hammer', 'longshot']);
+const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
+
+/**
+ * A small map without the baked grid: a 1.6 m platform east of the start, a 0.4 m step west of
+ * it, open ground elsewhere. Moves are short, so a body is checked only where it would stop.
+ */
+function stubMap() {
+  const step = 0.45;
+  const groundAt = (x, z) =>
+    x >= 2 && x <= 6 && Math.abs(z) <= 2 ? 1.6 : x >= -6 && x <= -2 && Math.abs(z) <= 2 ? 0.4 : 0;
+  const standable = (x, z, feet) =>
+    Math.abs(x) <= 30 && Math.abs(z) <= 30 && groundAt(x, z) - feet <= step;
+  return {
+    id: 'stub',
+    limits: { step },
+    bounds: { minX: -30, maxX: 30, minZ: -30, maxZ: 30 },
+    groundAt,
+    standable,
+    move(from, dx, dz, feet, radius = 0) {
+      const ok = (x, z) =>
+        [-radius, radius].every((ox) =>
+          [-radius, radius].every((oz) => standable(x + ox, z + oz, feet)),
+        );
+      if (ok(from.x + dx, from.z + dz)) return { x: from.x + dx, z: from.z + dz };
+      if (ok(from.x + dx, from.z)) return { x: from.x + dx, z: from.z };
+      if (ok(from.x, from.z + dz)) return { x: from.x, z: from.z + dz };
+      return { x: from.x, z: from.z };
+    },
+    rayBlocked: () => false,
+    hazardAt: () => undefined,
+  };
+}
+
+function field(hero = 'hammer') {
+  const practice = new HeroPractice(hero, 'practice', 1, stubMap());
+  const runner = practice.match.runners[0];
+  Object.assign(runner, { x: 0, z: 0 });
+  return { practice, runner };
+}
+const walk = (practice, x, ticks, extra = {}) => {
+  for (let i = 0; i < ticks; i++) practice.step({ ...idle, move: { x, z: 0 }, ...extra });
+};
+
+test('a platform higher than a step stops a body that walks into it', () => {
+  const { practice, runner } = field();
+  walk(practice, 1, 60);
+  assert.ok(runner.x < 2 && runner.x > 1.2, `stopped short of the edge at ${runner.x}`);
+  assert.equal(runner.floor, 0);
+});
+
+test('a jump carries a body onto the platform, where it lands and stands', () => {
+  const { practice, runner } = field();
+  Object.assign(runner, { x: 0.8 });
+  practice.step({ ...idle, move: { x: 1, z: 0 }, jump: true });
+  // Run on until it comes down: about a metre and a half a fifth of a second at 7 m/s.
+  for (let i = 0; i < 60 && (runner.jumping || runner.air || runner.floor === 0); i++) {
+    practice.step({ ...idle, move: { x: runner.x < 3.5 ? 1 : 0, z: 0 } });
+    if (runner.floor === 1.6) break;
+  }
+  for (let i = 0; i < 30 && (runner.jumping || runner.air); i++) practice.step(idle);
+  assert.ok(runner.x > 2, 'it went over the edge');
+  assert.equal(runner.floor, 1.6, 'it stands on the platform');
+  assert.equal(runner.jumping, 0);
+  assert.ok(Math.abs(feetHeight(runner) - 1.6) < 1e-9);
+});
+
+test('walking off the platform falls to the ground below', () => {
+  const { practice, runner } = field();
+  Object.assign(runner, { x: 4, floor: 1.6 });
+  walk(practice, 1, 12);
+  assert.ok(runner.x > 6, 'it walked past the edge');
+  assert.ok(runner.air || runner.jumping, 'it is falling');
+  const heights = [];
+  for (let i = 0; i < 40 && (runner.air || runner.jumping); i++) {
+    practice.step(idle);
+    heights.push(feetHeight(runner));
+  }
+  assert.equal(runner.floor, 0);
+  assert.ok(!runner.air && !runner.jumping, 'it landed');
+  for (let i = 1; i < heights.length; i++) assert.ok(heights[i] <= heights[i - 1] + 1e-9);
+});
+
+test('a step no higher than the limit is walked up and down', () => {
+  const { practice, runner } = field();
+  walk(practice, -1, 12);
+  assert.ok(runner.x < -2, 'it climbed the step');
+  assert.equal(runner.floor, 0.4);
+  assert.ok(!runner.air && !runner.jumping, 'without a jump');
+  walk(practice, -1, 24);
+  assert.ok(runner.x < -6);
+  assert.equal(runner.floor, 0);
+  assert.ok(!runner.air, 'and stepped down without a fall');
+});

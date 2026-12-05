@@ -44,6 +44,7 @@ function makeCombatant(
     ...(jumpBehavior && { [PAWN_JUMP_BEHAVIOR]: jumpBehavior }),
     ...position,
     hp: stats.hp,
+    floor: 0,
     rage: 0,
     rageLoadout,
     modifiers,
