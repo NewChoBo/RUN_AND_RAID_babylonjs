@@ -69,6 +69,11 @@ export function terrainGround(terrain: CombatTerrain): CombatGround {
       if (travelLocked(r)) return { x: r.x, z: r.z };
       if (r.dash?.airSteering)
         return steeringPositionAfter(r, Math.min(ticks, r.dash.ticks - r.dash.elapsed));
+      // A steered charge runs its own way at its own pace: slows and haste do not change it.
+      if (r.dash?.steeredRun) {
+        const left = Math.min(ticks, r.dash.ticks - r.dash.elapsed);
+        return terrain.move(r, r.dash.facing ?? r.yaw, left * r.dash.steeredRun, r.tickRate);
+      }
       if (r.dash) {
         const { from, to } = r.dash;
         const age = Math.min(r.dash.ticks, r.dash.elapsed + ticks);

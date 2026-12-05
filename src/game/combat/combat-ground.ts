@@ -37,6 +37,17 @@ export interface CombatSight {
   basicReaches(runner: CombatantView, point: CombatPoint, aimYaw?: number): boolean;
 }
 
+/** Turn a steered charge toward `yaw`, keeping its pace, so its wake follows the new way. */
+export function steerCharge(dash: CombatDash, at: CombatPoint, yaw: number) {
+  const span = Math.hypot(dash.to.x - dash.from.x, dash.to.z - dash.from.z);
+  const behind = (span * dash.elapsed) / Math.max(1, dash.ticks);
+  const dx = Math.sin(yaw);
+  const dz = Math.cos(yaw);
+  dash.facing = yaw;
+  dash.from = { x: at.x - dx * behind, z: at.z - dz * behind };
+  dash.to = { x: dash.from.x + dx * span, z: dash.from.z + dz * span };
+}
+
 /** Half the angle of the cone a basic attack covers. */
 export const BASIC_HALF_ANGLE = Math.PI / 4;
 

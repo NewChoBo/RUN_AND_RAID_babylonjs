@@ -42,6 +42,8 @@ export interface CombatDash {
   readonly aerialApexMetres?: number;
   readonly aerialRoadAnchored?: true;
   readonly airSteering?: true;
+  /** A charge the mover steers: it runs along `facing` at this many times its running pace. */
+  readonly steeredRun?: number;
   readonly takeoffHeight?: number;
   readonly sustainRun?: true;
   readonly struck?: { target: CombatTarget; tick: number }[];

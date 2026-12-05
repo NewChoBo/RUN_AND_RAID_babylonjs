@@ -92,7 +92,7 @@ export const magnus = defineHero('magnus', {
             cast.skill,
             pointAlongDirection(c.self, direction, 1),
             secondsToTicks(shieldCharge.seconds, c.tickRate),
-            { runSpeedScale: shieldCharge.speedScale },
+            { runSpeedScale: shieldCharge.speedScale, steered: true },
           );
           return;
         }

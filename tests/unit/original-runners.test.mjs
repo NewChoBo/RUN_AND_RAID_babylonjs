@@ -314,6 +314,28 @@ test('Magnus changes modes without rage and forces nearby rivals to focus him', 
   assert.equal(r.heroView.shieldMode, false);
 });
 
+test('Magnus steers his shield charge at one pace and cannot stop it', () => {
+  const m = arena('magnus'),
+    [r] = m.runners;
+  assert.ok(m.cast(0, 3));
+  assert.ok(m.cast(0, 0));
+  const started = { x: r.x, z: r.z };
+  advance(m, 6);
+  // Nothing steers it: the charge holds its way and keeps going.
+  assert.ok(r.dash?.steeredRun);
+  assert.ok(Math.abs(r.x - started.x) < 1e-6);
+  const turned = { x: r.x, z: r.z };
+  assert.ok(m.move(0, 1, 0));
+  advance(m, 6);
+  assert.ok(r.x > turned.x + 0.5, 'the charge turns the way it is steered');
+  const released = r.x;
+  assert.ok(m.move(0, 0, 0));
+  advance(m, 6);
+  assert.ok(r.x > released + 0.5, 'letting go does not stop the charge');
+  advance(m, r.dash.ticks - r.dash.elapsed);
+  assert.equal(r.dash, null);
+});
+
 test('only original runners enter practice and every original bot uses its full kit', () => {
   assert.equal(ORIGINAL_HERO_IDS.length, 17);
   assert.equal(Object.keys(borrowedKits).length, 13);

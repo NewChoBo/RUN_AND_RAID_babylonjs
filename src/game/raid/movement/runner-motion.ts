@@ -172,6 +172,22 @@ function runAxis(position: number, delta: number, low: number, high: number, rec
     Math.max(high, position - recovery),
   );
 }
+/**
+ * A steered charge over the road: its share of open-ground running speed along its heading, as
+ * a straight charge plans it, whatever slows or haste the runner is under.
+ */
+function raidChargePositionAfter(r: RaidRunner, ticks: number): RaidPoint {
+  const dash = r.dash!;
+  const { dx, dz } = raidDirectionFromYaw(dash.facing ?? r.yaw);
+  const distance = (raidGroundRunSpeed(0, 0) * ticks * dash.steeredRun!) / r.tickRate;
+  const ground = { x: r.x + dx * distance, z: r.z + dz * distance };
+  return limitRaidPlacement(
+    raidGroundPointAfter(ground, ticks, r.tickRate),
+    0,
+    r.runLimitX,
+    r.tickRate,
+  );
+}
 function raidSteeringPositionAfter(runner: RaidRunner, ticks: number): RaidPoint {
   const { x, z, tickRate, steeringStrength } = runner;
   if (!steeringStrength || !ticks) return { x, z };
@@ -201,6 +217,8 @@ export function raidRunnerPositionAfter(r: RaidRunner, ticks: number): RaidPoint
   const { runLimitX, tickRate } = r;
   if (r.dash?.airSteering)
     return raidSteeringPositionAfter(r, Math.min(ticks, r.dash.ticks - r.dash.elapsed));
+  if (r.dash?.steeredRun)
+    return raidChargePositionAfter(r, Math.min(ticks, r.dash.ticks - r.dash.elapsed));
   if (r.dash)
     return raidDashPositionAt(
       r.dash,

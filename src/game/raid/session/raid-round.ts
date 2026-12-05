@@ -114,7 +114,8 @@ export class RaidRound {
     if (!this.#pendingCounts[slot]) return -1;
     // The countdown keeps one steering sample per seat.
     if (beforeStart) return this.#pending.findIndex((order) => order.slot === slot);
-    if (this.match.runners[slot]!.dash?.airSteering) return -1;
+    const dash = this.match.runners[slot]!.dash;
+    if (dash?.airSteering || dash?.steeredRun) return -1;
     let previous = -1;
     for (let i = 0; i < this.#pending.length; i++) {
       const order = this.#pending[i]!;

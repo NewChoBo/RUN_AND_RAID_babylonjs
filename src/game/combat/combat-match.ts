@@ -1,6 +1,7 @@
 import { advanceSkillCooldowns, startSkillCooldown } from './skill-cooldowns.ts';
 import {
   BASIC_HALF_ANGLE,
+  steerCharge,
   type CombatGround,
   type CombatSight,
   type SightAim,
@@ -313,6 +314,7 @@ export class CombatMatch {
     r.yaw = input.yaw;
     r.steeringStrength = steeringStrength(input);
     if (r.dash?.airSteering && r.steeringStrength) r.dash.facing = r.yaw;
+    if (r.dash?.steeredRun && r.steeringStrength) steerCharge(r.dash, r, r.yaw);
     return true;
   }
   jump(slot: number, held?: boolean) {
@@ -828,6 +830,7 @@ export class CombatMatch {
       airSteering: directionalDash?.airSteering,
       takeoffHeight,
       sustainRun: options?.runSpeedScale === undefined ? undefined : true,
+      steeredRun: options?.steered ? options.runSpeedScale : undefined,
       landingCueId: cue.motionImpact === 'pending' ? cue.id : undefined,
     };
   }

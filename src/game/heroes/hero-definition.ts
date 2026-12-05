@@ -123,6 +123,11 @@ export interface DashOptions {
   readonly target?: CombatTarget;
   readonly comboStep?: number;
   readonly runSpeedScale?: number;
+  /**
+   * With `runSpeedScale`: the dash runs the way the mover steers, at that pace the whole time. It
+   * keeps its heading while nothing steers it and cannot be stopped.
+   */
+  readonly steered?: true;
 }
 export interface TargetedSkillHit {
   readonly target: CombatTarget;

@@ -103,15 +103,17 @@ test('WALK keeps the forward heading and points steering-driven dashes backward'
     const takeoff = { x: runner.x, z: runner.z };
     const tick = match.tick;
     const destination = runner.dash.to;
+    // Longshot's leap and Magnus's shield charge follow the steering; the rest keep their way.
+    const steered = hero === 'longshot' || hero === 'magnus';
     assert.ok(match.move(0, 1, 0));
-    assert.equal(runner.dash.to, destination);
-    const inFlight = hero === 'longshot' ? Math.PI / 2 : diagonal;
+    if (hero === 'magnus') assert.notDeepEqual(runner.dash.to, destination);
+    else assert.equal(runner.dash.to, destination);
+    const inFlight = steered ? Math.PI / 2 : diagonal;
     assert.ok(Math.abs(raidFacing(runner) - inFlight) < 1e-8);
     while (runner.dash) match.step();
-    if (hero === 'longshot') {
-      assert.ok(runner.x > takeoff.x);
-      assert.ok(Math.abs(runner.z - takeoff.z) < 1e-8);
-    } else assert.ok(runner.z + raidRoadTravel(match.tick - tick) < takeoff.z);
+    if (steered) assert.ok(runner.x > takeoff.x);
+    if (hero === 'longshot') assert.ok(Math.abs(runner.z - takeoff.z) < 1e-8);
+    else if (!steered) assert.ok(runner.z + raidRoadTravel(match.tick - tick) < takeoff.z);
   }
 });
 
