@@ -157,3 +157,11 @@ test('a lightning ring astride a cliff lies on the ground on both sides of it', 
   const heights = new Set(ring.points.map(({ y }) => Math.round(y * 10) / 10));
   assert.ok(heights.has(0.1) && heights.has(3.6), [...heights].join(', '));
 });
+
+test('the baked collision boxes match the models they were baked from', async () => {
+  const { execFileSync } = await import('node:child_process');
+  // Fails when a model changed without baking again: node tools/terrain/bake-colliders.mjs
+  execFileSync(process.execPath, ['tools/terrain/bake-colliders.mjs', '--check'], {
+    stdio: 'pipe',
+  });
+});
