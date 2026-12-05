@@ -1,3 +1,4 @@
+import { hammerPowers } from './powers.ts';
 import { hammerTuning } from './tuning.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { defineHero } from '../hero-definition.ts';
@@ -45,6 +46,7 @@ const slam = sweep(
   attackTiming.hammer.slamContact / attackFramesPerSecond,
 );
 export const hammer = defineHero('hammer', {
+  powers: hammerPowers,
   stats,
   create: () => hammerEvents,
   skills: [

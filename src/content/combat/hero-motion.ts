@@ -31,6 +31,8 @@ const profiles: Partial<Record<HeroId, HeroMotionProfile>> = {
   kaiken: { finisher: { skill: 2, clip: 'fullMoonEnd' } },
   longshot: { dashOnlySkill: 2 },
   magnus: {
+    // Both shields animate from the rig root, independently of the pelvis and hands.
+    fullBodyAttacks: ['basic', 0, 1, 2, 3],
     dashCastClip: 'pulse',
     shield: { basic: 'shieldBasic', run: 'shieldRun', jump: 'shieldJump', dash: 'shieldCharge' },
   },

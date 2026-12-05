@@ -69,22 +69,24 @@ test('a level-up offers three augments and the run waits, untouched, until one i
   assert.equal(match.tick, tick + 1, 'the run carries on in the same step');
 });
 
-/** Take `id` on the next level-up by offering it as the only choice. */
+/** Take `id` on the next augment pick, passing over power picks. */
 function take(practice, id, times = 1) {
   const run = practice.run;
   for (let i = 0; i < times; i++) {
-    levelUp(practice);
+    for (let guard = 0; guard < 10; guard++) {
+      levelUp(practice);
+      if (run.choices?.[0]?.kind === 'augment') break;
+      while (run.choices) practice.step({ ...idle, choose: 0 });
+    }
     const index = run.choices.findIndex((choice) => choice.id === id);
     if (index >= 0) practice.step({ ...idle, choose: index });
     else {
-      // Not drawn this time: take it directly through the same path.
-      run.choices.splice(
-        0,
-        1,
-        survivalAugments.find((augment) => augment.id === id),
-      );
+      // Not drawn this time: offer it through the same path.
+      const augment = survivalAugments.find((known) => known.id === id);
+      run.choices.splice(0, 1, { kind: 'augment', id, augment });
       practice.step({ ...idle, choose: 0 });
     }
+    while (run.choices) practice.step({ ...idle, choose: 0 });
   }
   return run.augmentLevels[id];
 }

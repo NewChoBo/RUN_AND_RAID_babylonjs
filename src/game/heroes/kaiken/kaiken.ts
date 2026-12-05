@@ -1,3 +1,4 @@
+import { kaikenPowers } from './powers.ts';
 import {
   stats,
   crescent,
@@ -66,6 +67,7 @@ class Kaiken implements HeroEvents {
   }
 }
 export const kaiken = defineHero('kaiken', {
+  powers: kaikenPowers,
   stats,
   create: () => new Kaiken(),
   skills: [

@@ -13,6 +13,8 @@ export interface CombatLoadout extends RageLoadout {
    * during a match, such as the survivors run, raises it.
    */
   readonly skillPowerPercent?: readonly [number, number, number, number];
+  /** Levels of the hero powers granted this match, by power id (`heroes/hero-power.ts`). */
+  readonly powers?: Readonly<Record<string, number>>;
 }
 
 export interface CombatModifiers extends DefenseModifiers {

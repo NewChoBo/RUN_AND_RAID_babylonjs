@@ -1,3 +1,4 @@
+import { shapedPowers, type HeroPower } from './hero-power.ts';
 import type {
   CombatAction,
   CombatPoint,
@@ -242,6 +243,8 @@ export interface HeroRuntime {
 export interface HeroDefinition {
   readonly stats: HeroStats;
   readonly skills: Slots<CombatSkillDefinition>;
+  /** What a mode can grant the hero during a match to change its skills. */
+  readonly powers: readonly HeroPower[];
   readonly jump?: PawnJumpProfile;
   readonly basicDelivery?: { readonly kind: 'homing'; readonly speed: number };
   basicReach(runner: CombatantView, tick: number): number;
@@ -254,11 +257,21 @@ interface HeroOptions<S> {
   readonly jump?: PawnJumpProfile;
   readonly basicDelivery?: HeroDefinition['basicDelivery'];
   readonly basicReach?: HeroDefinition['basicReach'];
+  /** The hero's own powers. Without them, powers are made from the shape of its skills. */
+  readonly powers?: readonly HeroPower[];
 }
 // Rules are shared. Only the participant's bound callbacks can reach its private counters.
 export function defineHero<S extends HeroEvents>(
   hero: HeroId,
-  { stats, create, skills, jump, basicDelivery, basicReach = () => stats.reach }: HeroOptions<S>,
+  {
+    stats,
+    create,
+    skills,
+    jump,
+    basicDelivery,
+    basicReach = () => stats.reach,
+    powers,
+  }: HeroOptions<S>,
 ): HeroDefinition {
   const slots = 'q' in skills ? ([skills.q, skills.w, skills.e, skills.r] as const) : skills;
   const defineSkill = (slot: Skill): CombatSkillDefinition => {
@@ -269,9 +282,11 @@ export function defineHero<S extends HeroEvents>(
       effect: (context) => combatAttackEffect(hero, slot, context),
     };
   };
+  const defined = [defineSkill(0), defineSkill(1), defineSkill(2), defineSkill(3)] as const;
   return {
     stats,
-    skills: [defineSkill(0), defineSkill(1), defineSkill(2), defineSkill(3)],
+    skills: defined,
+    powers: powers ?? shapedPowers(hero, defined),
     basicReach,
     ...(jump && { jump }),
     ...(basicDelivery && { basicDelivery }),

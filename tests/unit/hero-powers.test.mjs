@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { ORIGINAL_HERO_IDS } from '#game/heroes/hero-id.ts';
+import { heroDefinition, loadHeroes } from '../../src/game/heroes/hero-catalog.ts';
+import { powerLevel, poweredSkill } from '#game/heroes/hero-power.ts';
+import { HeroPractice } from '../../src/game/survivors/hero-practice.ts';
+import { survivalStageOne } from '#content/survivors/survival-stage.ts';
+
+await loadHeroes([...ORIGINAL_HERO_IDS, 'rend']);
+const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
+
+test('every original hero has powers, each with a change for its card', () => {
+  const ids = new Set();
+  for (const hero of ORIGINAL_HERO_IDS) {
+    const { powers } = heroDefinition(hero);
+    assert.ok(powers.length >= 2, `${hero} has ${powers.length}`);
+    for (const power of powers) {
+      assert.ok(!ids.has(power.id), power.id);
+      ids.add(power.id);
+      assert.ok(power.id.startsWith(hero + ':'), power.id);
+      assert.ok(power.maxLevel >= 1 && power.slot >= 0 && power.slot <= 3);
+      assert.ok(power.change.kind);
+    }
+  }
+});
+
+test('a power rewrites its skill only for the loadout that holds it, and keeps the rule', () => {
+  const { skills, powers } = heroDefinition('longshot');
+  const plain = { ranks: [1, 1, 1] };
+  assert.equal(poweredSkill(skills[0], 0, powers, plain), skills[0]);
+  const loadout = { powers: { 'longshot:q-pierce': 1, 'longshot:q-fan': 2 } };
+  const q = poweredSkill(skills[0], 0, powers, loadout);
+  assert.equal(q.attack.flight.pierces, true);
+  assert.equal(q.attack.flight.angles.length, skills[0].attack.flight.angles.length + 4);
+  assert.equal(q.id, skills[0].id);
+  assert.equal(poweredSkill(skills[0], 0, powers, loadout), q, 'kept for the same loadout');
+  assert.equal(skills[0].attack.flight.pierces, false, 'the shared rule is untouched');
+  assert.equal(powerLevel(loadout, 'longshot:q-fan'), 2);
+  assert.equal(powerLevel(plain, 'longshot:q-fan'), 0);
+});
+
+function practice(hero, powers) {
+  const run = new HeroPractice(hero, 'run', 3);
+  run.match.growSkills(0, { ...run.runner.rageLoadout, powers });
+  return run;
+}
+
+test('a run plays the powered skill: Longshot fans and pierces, Hammer slams wider', () => {
+  const longshot = practice('longshot', { 'longshot:q-fan': 1, 'longshot:q-pierce': 1 });
+  const q = longshot.match.skillRule(0, 0);
+  assert.equal(q.attack.flight.angles.length, 9);
+  assert.equal(q.attack.flight.pierces, true);
+  assert.ok(longshot.match.cast(0, 0, { dx: 0, dz: 1 }));
+  for (let i = 0; i < 6 && longshot.match.projectiles.length < 9; i++) longshot.match.step();
+  assert.equal(longshot.match.projectiles.length, 9);
+
+  const hammer = practice('hammer', { 'hammer:q-wide': 2 });
+  const base = heroDefinition('hammer').skills[0].attack.area.radius;
+  assert.ok(Math.abs(hammer.match.skillRange(0, 0).radius - base * 1.7) < 1e-9);
+});
+
+test("Hof's turrets stand longer and take more with his powers", () => {
+  const plain = practice('hof', {});
+  const strong = practice('hof', { 'hof:turret-life': 2, 'hof:turret-armor': 1 });
+  const place = (game) => {
+    assert.ok(game.match.cast(0, 0, { x: 2, z: 2 }));
+    game.match.step();
+    return game.runner.heroView.characterState.turrets[0];
+  };
+  const a = place(plain);
+  const b = place(strong);
+  // Two levels of the lifetime power: twice as long.
+  assert.equal(b.vitals.expiresAt - b.placed, (a.vitals.expiresAt - a.placed) * 2);
+  assert.equal(b.vitals.maxHp, Math.round(a.vitals.maxHp * 1.6));
+});
+
+test('every third level offers the hero powers, and taking one changes the skill', () => {
+  const game = new HeroPractice('longshot', 'run', 6);
+  const run = game.run;
+  const offers = [];
+  for (let guard = 0; run.level < survivalStageOne.powerEvery + 1 && guard < 200; guard++) {
+    run.gems.push({ id: 1e6 + guard, x: game.runner.x, z: game.runner.z, value: 5, drawn: true });
+    game.match.runners[0].hp = game.match.runners[0].stats.hp;
+    game.step(idle);
+    while (run.choices) {
+      offers.push(run.choices[0].kind);
+      const power = run.choices.findIndex((choice) => choice.id === 'longshot:q-pierce');
+      game.step({ ...idle, choose: Math.max(0, power) });
+    }
+  }
+  assert.ok(offers.includes('power'), offers.join());
+  assert.equal(offers.filter((kind) => kind === 'power').length, 1);
+  const taken = Object.keys(run.powerLevels);
+  assert.equal(taken.length, 1);
+  assert.deepEqual(game.runner.rageLoadout.powers, run.powerLevels);
+});

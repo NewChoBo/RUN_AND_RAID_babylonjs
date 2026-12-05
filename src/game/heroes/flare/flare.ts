@@ -1,3 +1,4 @@
+import { flarePowers } from './powers.ts';
 import { chartStats } from '#content/combat/hero-stats.ts';
 import { slow, stun } from '../../combat/crowd-control.ts';
 import { authoredCombatHz } from '../../session/tick-time.ts';
@@ -55,6 +56,7 @@ const pillar = field({ powerScale: 6, control: [stun(45)] }, undefined, {
   radius: 5,
 });
 export const flare = defineHero('flare', {
+  powers: flarePowers,
   basicDelivery: { kind: 'homing', speed: 36 },
   stats: { ...chartStats.flare, power: 10, radius: 4 },
   create: () => new Ignition(),

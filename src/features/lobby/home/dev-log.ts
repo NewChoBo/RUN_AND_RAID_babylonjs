@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-05T23:00+09:00',
+    tag: 'runner',
+    title: '생존전 영웅 파워',
+    body: '생존전에서 3레벨마다 그 영웅만의 파워 카드 세 장이 나옵니다. 롱샷의 다발 사격이 적을 꿰뚫거나 화살이 늘고, 호프의 포탑이 더 오래 서고 더 빨리 쏘며, 해머의 소용돌이가 길고 넓어지고, 플레어는 화염구를 세 발 던지고, 카이켄은 반월과 상월을 더 많이 날립니다. 파워를 고르면 스킬의 효과도 그만큼 커지고 늘어납니다.',
+  },
+  {
     updatedAt: '2026-12-05T22:00+09:00',
     tag: 'arena',
     title: '생존전 증강',

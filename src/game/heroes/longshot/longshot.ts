@@ -1,3 +1,4 @@
+import { longshotPowers } from './powers.ts';
 import { stats, rollingShot } from './tuning.ts';
 import { longshotSkills } from './skills.ts';
 import { defineHero, type AirArrow, type HeroCombat } from '../hero-definition.ts';
@@ -33,6 +34,7 @@ class RollingShot {
   }
 }
 export const longshot = defineHero('longshot', {
+  powers: longshotPowers,
   basicDelivery: { kind: 'homing', speed: 45 },
   stats,
   create: () => new RollingShot(),

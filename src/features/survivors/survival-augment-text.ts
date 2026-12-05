@@ -1,5 +1,8 @@
 import { t } from '#content/locales/locale.ts';
 import type { Augment } from '#game/survivors/run/augment.ts';
+import type { HeroPower } from '#game/heroes/hero-power.ts';
+import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
+import { kitSkillName } from '../combat/skill-names.ts';
 
 const capital = (id: string) => id[0]!.toUpperCase() + id.slice(1);
 
@@ -33,5 +36,17 @@ export function augmentText(augment: Augment) {
   return {
     name: t('survivors', key as 'augmentEdge', {}, augment.id),
     info: t('survivors', (key + 'Info') as 'augmentEdgeInfo', augmentValues(augment), ''),
+  };
+}
+
+/** A power's name, made of its skill and what it changes, and what one more level gives. */
+export function powerText(hero: HeroId, power: HeroPower) {
+  const skill = kitSkillName(heroKit(hero), power.slot);
+  const change = power.change;
+  const key = 'power' + capital(change.kind);
+  const value = 'value' in change ? change.value : 0;
+  return {
+    name: `${skill} · ${t('survivors', key as 'powerPierce', {}, change.kind)}`,
+    info: t('survivors', (key + 'Info') as 'powerPierceInfo', { value }, ''),
   };
 }

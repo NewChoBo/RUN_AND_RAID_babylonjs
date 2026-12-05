@@ -144,6 +144,11 @@
   text-align: start;
   white-space: normal;
 }
+.survival-augment-card img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
 .survival-augment-card strong {
   font-size: 1.05rem;
 }

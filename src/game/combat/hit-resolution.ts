@@ -7,7 +7,6 @@ import { EliminationLog } from './elimination-log.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../heroes/hero-definition.ts';
 import { heroDefinition } from '../heroes/hero-catalog.ts';
-import type { HeroId } from '../heroes/hero-id.ts';
 import type { CombatSkillDefinition } from './skill-rule.ts';
 import type { ForcedMotion } from './attack-rule.ts';
 import {
@@ -92,15 +91,15 @@ export class CombatHitResolution {
   private readonly events: (slot: number) => HeroEvents;
   private readonly resetHero: (slot: number) => void;
   private readonly deploymentOf: (id: DeploymentTargetId) => Deployable | undefined;
-  private readonly skill: (hero: HeroId, slot: Skill) => CombatSkillDefinition;
+  private readonly skill: (runner: Runner, slot: Skill) => CombatSkillDefinition;
   constructor(
     contexts: readonly HeroCombat[],
     events: (slot: number) => HeroEvents,
     resetHero: (slot: number) => void,
     rules: CombatHitRules,
     deploymentOf: (id: DeploymentTargetId) => Deployable | undefined = () => undefined,
-    skill: (hero: HeroId, slot: Skill) => CombatSkillDefinition = (hero, slot) =>
-      heroDefinition(hero).skills[slot],
+    skill: (runner: Runner, slot: Skill) => CombatSkillDefinition = (runner, slot) =>
+      heroDefinition(runner.hero).skills[slot],
   ) {
     this.contexts = contexts;
     this.events = events;
@@ -234,7 +233,7 @@ export class CombatHitResolution {
         ? undefined
         : hit.skill === undefined
           ? combatAttackEffect(attacker.hero, 'basic')
-          : this.skill(attacker.hero, hit.skill).effect({
+          : this.skill(attacker, hit.skill).effect({
               shieldMode:
                 control?.some((status) => status.kind === CombatEffectKind.Taunt) ||
                 attacker.heroView.shieldMode,

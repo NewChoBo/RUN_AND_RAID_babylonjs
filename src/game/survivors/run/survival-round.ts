@@ -50,4 +50,6 @@ export interface SurvivalStage {
   /** What a level-up offers, and how many at once. */
   readonly augments: readonly Augment[];
   readonly choiceCount: number;
+  /** Every this many levels a level-up offers the hero's powers instead of augments. */
+  readonly powerEvery: number;
 }

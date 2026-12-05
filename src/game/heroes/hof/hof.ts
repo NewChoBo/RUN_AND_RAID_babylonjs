@@ -1,3 +1,5 @@
+import { hofPowers, hofPowerScale } from './powers.ts';
+import { powerLevel } from '../hero-power.ts';
 import { hofTuning } from './tuning.ts';
 import { silence, slow } from '../../combat/crowd-control.ts';
 import { Deployables, deployableActive } from '../../combat/deployables.ts';
@@ -62,10 +64,17 @@ class Workshop {
 
   place(c: HeroCombat, slot: TurretSlot, point: CombatPoint) {
     const tick = c.tick();
-    const hp = placement.baseHp + placement.hpPerRank * (c.self.rageLoadout.ranks?.[slot] ?? 1);
+    const loadout = c.self.rageLoadout;
+    const hp =
+      (placement.baseHp + placement.hpPerRank * (loadout.ranks?.[slot] ?? 1)) *
+      (1 + hofPowerScale.armorPerLevel * powerLevel(loadout, 'hof:turret-armor'));
     const previous = this.deployment.items.find((item) => item.slot === slot);
     if (previous) this.deployment.remove(previous);
-    const { lifetimeTicks, contactRadius } = placement;
+    const { contactRadius } = placement;
+    const lifetimeTicks = Math.round(
+      placement.lifetimeTicks *
+        (1 + hofPowerScale.lifePerLevel * powerLevel(loadout, 'hof:turret-life')),
+    );
     this.deployment.place(
       point,
       tick,
@@ -128,7 +137,16 @@ class Workshop {
       t.shot = shot;
       this.turretState.turretShots.push(shot);
       if (pulse) {
-        t.next = tick + turret.intervalTicks;
+        // The gun and frost turrets' rate powers shorten their interval.
+        const rate =
+          t.slot === 0
+            ? powerLevel(c.self.rageLoadout, 'hof:gun-rate')
+            : t.slot === 1
+              ? powerLevel(c.self.rageLoadout, 'hof:frost-rate')
+              : 0;
+        t.next =
+          tick +
+          Math.max(1, Math.round(turret.intervalTicks / (1 + hofPowerScale.ratePerLevel * rate)));
         c.deliverAt({
           target,
           skill: t.slot,
@@ -232,6 +250,7 @@ function turret(slot: TurretSlot) {
   };
 }
 export const hof = defineHero('hof', {
+  powers: hofPowers,
   basicDelivery: { kind: 'homing', speed: 84 },
   stats,
   create: () => new Workshop(),

@@ -9,7 +9,7 @@ import { element, uiButton } from '../../ui/elements.ts';
 import { battleIconIndex, setSkillIcon } from '../combat/skill-icon.ts';
 import { kitSkillName } from '../combat/skill-names.ts';
 import { survivalAugments } from '#content/survivors/augments.ts';
-import { augmentText } from './survival-augment-text.ts';
+import { augmentText, powerText } from './survival-augment-text.ts';
 import './survival-run-hud.css';
 
 interface RunHudActions {
@@ -87,7 +87,7 @@ export function createSurvivalRunHud(
   // The pick of an augment: the run waits until one is taken, so it cannot be dismissed.
   const picker = element('dialog', parent);
   picker.className = 'ui-dialog survival-augment-picker';
-  dialogHeader(picker, t('survivors', 'chooseAugment'), { dismissible: false });
+  const { heading } = dialogHeader(picker, t('survivors', 'chooseAugment'), { dismissible: false });
   picker.addEventListener('cancel', (event) => event.preventDefault());
   const cards = element('div', picker);
   cards.className = 'survival-augment-cards';
@@ -115,13 +115,20 @@ export function createSurvivalRunHud(
       return;
     }
     cards.replaceChildren();
-    for (const [index, augment] of choices.entries()) {
-      const { name, info } = augmentText(augment);
-      const level = run.augmentLevels[augment.id] ?? 0;
+    for (const [index, choice] of choices.entries()) {
+      const power = choice.kind === 'power';
+      const { name, info } = power ? powerText(hero, choice.power) : augmentText(choice.augment);
+      const level = (power ? run.powerLevels : run.augmentLevels)[choice.id] ?? 0;
       const card = uiButton('', { action: () => pick(index) });
       card.classList.add('survival-augment-card');
-      card.dataset.tier = augment.tier;
+      card.dataset.tier = power ? 'power' : choice.augment.tier;
       element('kbd', card, String(index + 1));
+      if (power) {
+        // A power belongs to one skill: its card shows that skill.
+        const art = element('img', card);
+        art.alt = '';
+        setSkillIcon(art, hero, battleIconIndex(hero, choice.power.slot));
+      }
       element('strong', card, name);
       element(
         'small',
@@ -129,8 +136,8 @@ export function createSurvivalRunHud(
         [
           level
             ? t('survivors', 'augmentLevel', { level: level + 1 })
-            : t('survivors', 'augmentNew'),
-          augment.tier === 'special' ? t('survivors', 'augmentSpecial') : '',
+            : t('survivors', power ? 'powerNew' : 'augmentNew'),
+          !power && choice.augment.tier === 'special' ? t('survivors', 'augmentSpecial') : '',
         ]
           .filter(Boolean)
           .join(' · '),
@@ -138,6 +145,11 @@ export function createSurvivalRunHud(
       element('span', card, info);
       cards.append(card);
     }
+    picker.dataset.kind = choices[0]?.kind ?? 'augment';
+    heading.textContent = t(
+      'survivors',
+      choices[0]?.kind === 'power' ? 'choosePower' : 'chooseAugment',
+    );
     if (!picker.open) picker.showModal();
     (cards.firstElementChild as HTMLElement | null)?.focus();
   }
@@ -215,13 +227,18 @@ export function createSurvivalRunHud(
         if (control.getAttribute('aria-label') !== label) control.setAttribute('aria-label', label);
         control.disabled = current >= max;
       }
-      const list = Object.entries(run.augmentLevels)
-        .map(([id, level]) => {
+      const list = [
+        ...Object.entries(run.powerLevels).map(([id, level]) => {
+          const power = run.powers.find((known) => known.id === id);
+          const name = power ? powerText(hero, power).name : id;
+          return level > 1 ? `${name} ${level}` : name;
+        }),
+        ...Object.entries(run.augmentLevels).map(([id, level]) => {
           const augment = survivalAugments.find((known) => known.id === id);
           const name = augment ? augmentText(augment).name : id;
           return level > 1 ? `${name} ${level}` : name;
-        })
-        .join(' · ');
+        }),
+      ].join(' · ');
       taken.hidden = !list;
       set(taken, list ? `${t('survivors', 'augments')} · ${list}` : '');
       if (!run.outcome) offer();

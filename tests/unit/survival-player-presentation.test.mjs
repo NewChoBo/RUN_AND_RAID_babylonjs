@@ -40,6 +40,52 @@ test('the survival player frame resolves aim and grounded movement without a ren
   assert.deepEqual(present(frame).playback?.gait, { clip: 'run', seconds: 2 });
 });
 
+test('Magnus keeps the shields and body in one attack pose while standing or moving', () => {
+  for (const shieldMode of [false, true]) {
+    for (const [skill, clip] of [
+      ['basic', shieldMode ? 'shieldBasic' : 'basic'],
+      [0, 'pulse'],
+      [1, 'bolt'],
+      [2, 'field'],
+      [3, 'fury'],
+    ]) {
+      // Shield Q is a dash with its own entry and running loop.
+      if (shieldMode && skill === 0) continue;
+      const practice = new HeroPractice('magnus');
+      const view = practice.combatView;
+      const slot = practice.playerSlot;
+      const runner = view.runners[slot];
+      const present = createSurvivalPlayerPresentation(
+        practice.hero,
+        slot,
+        { has: () => true, duration: () => 1 },
+        () => undefined,
+      );
+      const point = { x: runner.x, z: runner.z };
+      const cue = { id: 1, slot, tick: 0, skill, from: point, to: point };
+      const runners = view.runners.map((actor) =>
+        actor.slot === slot ? { ...actor, heroView: { ...actor.heroView, shieldMode } } : actor,
+      );
+      for (const delta of [
+        { x: 0, z: 0 },
+        { x: 0.1, z: 0 },
+      ]) {
+        const { playback } = present({
+          view: { ...view, tick: 4, actions: [cue], runners },
+          position: point,
+          delta,
+          height: 0,
+          seconds: 4 / runner.tickRate,
+          subtick: 0,
+        });
+        assert.equal(playback?.pose?.clip, clip);
+        assert.equal(playback.plantFeet, undefined);
+        assert.equal(playback.gait, undefined);
+      }
+    }
+  }
+});
+
 test('the slime frame supplies the attack tell, clips and visual position outside the renderer', () => {
   const { combatView: view } = new HeroPractice('longshot', 'slime');
   const runner = view.runners[1];

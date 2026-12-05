@@ -10,6 +10,7 @@ import { boundSurvivalPoint, SURVIVAL_MOVE_SPEED } from '../field-movement.ts';
 import type { SurvivalMatch } from './survival-match.ts';
 import type { SurvivalRound, SurvivalStage } from './survival-round.ts';
 import type { Augment, AugmentEffect } from './augment.ts';
+import type { HeroPower } from '../../heroes/hero-power.ts';
 import { drawChoices } from '../../progression/choices.ts';
 import type { CombatModifiers } from '../../combat/combat-loadout.ts';
 
@@ -25,6 +26,11 @@ export interface SurvivalGem {
   /** Once in reach it flies to the player and never stops. */
   drawn: boolean;
 }
+
+/** A card a level-up offers: an augment every hero can take, or a power of this hero's. */
+export type SurvivalChoice =
+  | { readonly kind: 'augment'; readonly id: string; readonly augment: Augment }
+  | { readonly kind: 'power'; readonly id: string; readonly power: HeroPower };
 
 /** What an augment did this moment, for screens to show. */
 export type SurvivalFlourish =
@@ -74,10 +80,14 @@ export interface SurvivalRunView {
   readonly outcome: SurvivalOutcome | null;
   readonly gems: readonly Readonly<SurvivalGem>[];
   readonly strikes: readonly SurvivalStrike[];
-  /** The augments offered for the player to pick from, while the run waits. Null otherwise. */
-  readonly choices: readonly Augment[] | null;
+  /** The cards offered for the player to pick from, while the run waits. Null otherwise. */
+  readonly choices: readonly SurvivalChoice[] | null;
   /** Levels the player has taken in each augment. */
   readonly augmentLevels: Readonly<Record<string, number>>;
+  /** Levels the player has taken in each of the hero's powers. */
+  readonly powerLevels: Readonly<Record<string, number>>;
+  /** The hero's powers the run can offer. */
+  readonly powers: readonly HeroPower[];
   /** What augments did in the last moments: chains, bursts, pulses. */
   readonly flourishes: readonly SurvivalFlourish[];
   /** The kind of the monster in `slot`, while it is on the field or falling. */
@@ -146,8 +156,11 @@ export class SurvivalRun implements SurvivalRunView {
   #kills = 0;
   #outcome: SurvivalOutcome | null = null;
   #start: number;
-  #choices: Augment[] | null = null;
-  #picksOwed = 0;
+  #choices: SurvivalChoice[] | null = null;
+  /** The levels whose pick is still owed, oldest first. */
+  #picksOwed: number[] = [];
+  readonly #powers: readonly HeroPower[];
+  #powerLevels: Record<string, number> = {};
   #augmentLevels: Record<string, number> = {};
   #flourishes: SurvivalFlourish[] = [];
   #runTotals = { ...emptyTotals };
@@ -159,7 +172,9 @@ export class SurvivalRun implements SurvivalRunView {
     stage: SurvivalStage,
     reserve: readonly { slot: number; kind: MonsterKindId }[],
     seed: number,
+    powers: readonly HeroPower[] = [],
   ) {
+    this.#powers = powers;
     this.#match = match;
     this.#player = player;
     this.#stage = stage;
@@ -224,8 +239,14 @@ export class SurvivalRun implements SurvivalRunView {
   get strikes(): readonly SurvivalStrike[] {
     return this.#strikes;
   }
-  get choices(): readonly Augment[] | null {
+  get choices(): readonly SurvivalChoice[] | null {
     return this.#choices;
+  }
+  get powerLevels(): Readonly<Record<string, number>> {
+    return this.#powerLevels;
+  }
+  get powers() {
+    return this.#powers;
   }
   get augmentLevels(): Readonly<Record<string, number>> {
     return this.#augmentLevels;
@@ -238,31 +259,69 @@ export class SurvivalRun implements SurvivalRunView {
     return this.#runTotals.moveSpeedPercent;
   }
 
-  /** Take the augment at `index` among those offered. The run carries on once none are owed. */
+  /** Take the card at `index` among those offered. The run carries on once none are owed. */
   choose(index: number) {
-    const augment = this.#choices?.[index];
-    if (!augment) return false;
-    this.#augmentLevels[augment.id] = (this.#augmentLevels[augment.id] ?? 0) + 1;
-    this.#applyAugments();
-    this.#picksOwed--;
+    const choice = this.#choices?.[index];
+    if (!choice) return false;
+    if (choice.kind === 'augment') {
+      this.#augmentLevels[choice.id] = (this.#augmentLevels[choice.id] ?? 0) + 1;
+      this.#applyAugments();
+    } else {
+      this.#powerLevels[choice.id] = (this.#powerLevels[choice.id] ?? 0) + 1;
+      this.#grow();
+    }
+    this.#picksOwed.shift();
     this.#choices = null;
-    if (this.#picksOwed > 0) this.#offer();
+    this.#offer();
     return true;
   }
 
+  /**
+   * The cards for the oldest owed pick. Every `powerEvery`-th level offers the hero's powers;
+   * the rest, and a power level once every power is at its highest, offer augments.
+   */
   #offer() {
-    const ids = drawChoices(
-      this.#stage.augments,
-      this.#augmentLevels,
-      this.#stage.choiceCount,
-      this.#random,
-    );
-    // Everything is at its highest level: nothing to offer.
-    if (!ids.length) {
-      this.#picksOwed = 0;
-      return;
+    for (;;) {
+      const level = this.#picksOwed[0];
+      if (level === undefined) return;
+      const count = this.#stage.choiceCount;
+      if (level % this.#stage.powerEvery === 0) {
+        const options = this.#powers.map((power) => ({ ...power, weight: 1 }));
+        const ids = drawChoices(options, this.#powerLevels, count, this.#random);
+        if (ids.length) {
+          this.#choices = ids.map((id) => ({
+            kind: 'power' as const,
+            id,
+            power: this.#powers.find((power) => power.id === id)!,
+          }));
+          return;
+        }
+      }
+      const ids = drawChoices(this.#stage.augments, this.#augmentLevels, count, this.#random);
+      if (ids.length) {
+        this.#choices = ids.map((id) => ({
+          kind: 'augment' as const,
+          id,
+          augment: this.#stage.augments.find((augment) => augment.id === id)!,
+        }));
+        return;
+      }
+      // Everything is at its highest level: nothing to offer for this level.
+      this.#picksOwed.shift();
     }
-    this.#choices = ids.map((id) => this.#stage.augments.find((augment) => augment.id === id)!);
+  }
+
+  /** The player's skills as their ranks and powers have grown this run. */
+  #grow() {
+    const [q, w, e] = this.#ranks;
+    this.#match.growSkills(this.#player, {
+      ...this.#match.runners[this.#player]!.rageLoadout,
+      ranks: [q, w, e],
+      skillPowerPercent: this.#ranks.map(
+        (rank, index) => (rank - 1) * rankPowerPercent[index]!,
+      ) as unknown as readonly [number, number, number, number],
+      powers: { ...this.#powerLevels },
+    });
   }
 
   /** Each augment's effect at its level: the hero's numbers now, and the run's own totals. */
@@ -332,14 +391,7 @@ export class SurvivalRun implements SurvivalRunView {
       return false;
     this.#skillPoints--;
     this.#ranks[skill]++;
-    const [q, w, e] = this.#ranks;
-    this.#match.growSkills(this.#player, {
-      ...this.#match.runners[this.#player]!.rageLoadout,
-      ranks: [q, w, e],
-      skillPowerPercent: this.#ranks.map(
-        (rank, index) => (rank - 1) * rankPowerPercent[index]!,
-      ) as unknown as readonly [number, number, number, number],
-    });
+    this.#grow();
     return true;
   }
 
@@ -597,9 +649,9 @@ export class SurvivalRun implements SurvivalRunView {
     );
     if (!levels) return;
     this.#skillPoints += levels;
-    this.#picksOwed += levels;
-    if (!this.#choices) this.#offer();
     const level = this.#progress.level;
+    for (let at = level - levels + 1; at <= level; at++) this.#picksOwed.push(at);
+    if (!this.#choices) this.#offer();
     const match = this.#match;
     const runner = match.runners[this.#player]!;
     applyStatEffects(

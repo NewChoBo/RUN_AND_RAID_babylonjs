@@ -62,6 +62,7 @@ import {
 } from './combat-facing.ts';
 import { combatantHeight } from './combatant-height.ts';
 import { heroDefinition } from '../heroes/hero-catalog.ts';
+import { poweredSkill } from '../heroes/hero-power.ts';
 import { heroKit, type HeroId } from '../heroes/hero-id.ts';
 import type { CombatSkillDefinition } from './skill-rule.ts';
 import { castInput, skillAimKind } from './skill-input.ts';
@@ -130,7 +131,8 @@ export interface CombatMatchOptions {
   readonly objective?: CombatObjective;
   readonly targets?: readonly CombatTarget[];
   readonly training?: CombatTraining;
-  readonly skill?: (hero: HeroId, slot: Skill) => CombatSkillDefinition;
+  /** A combatant's skill as it plays now, its powers applied. */
+  readonly skill?: (runner: CombatantView, slot: Skill) => CombatSkillDefinition;
   readonly npcMelee?: (runner: CombatantView) => NpcMelee | undefined;
 }
 
@@ -193,7 +195,10 @@ export class CombatMatch {
     targets,
     training,
     npcMelee,
-    skill = (hero, slot) => heroDefinition(hero).skills[slot],
+    skill = (runner, slot) => {
+      const definition = heroDefinition(runner.hero);
+      return poweredSkill(definition.skills[slot], slot, definition.powers, runner.rageLoadout);
+    },
   }: CombatMatchOptions) {
     this.#ground = ground;
     this.#sight = sight;
@@ -230,7 +235,7 @@ export class CombatMatch {
     this.#runners = runners;
     this.#heroes = runtimes;
     this.#timeline = new CombatActionTimeline(runners, runtimes, (runner, slot) =>
-      this.#skill(runner.hero, slot),
+      this.#skill(runner, slot),
     );
     this.#contexts = this.#runners.map((r) => this.#combat(r));
     this.#lastAim = runners.map(() => new LastAim());
@@ -357,7 +362,7 @@ export class CombatMatch {
   canAimGround(slot: number, point: CombatPoint, skill: Skill = 2) {
     const r = this.#active(slot);
     if (!r) return false;
-    const kind = this.#skill(r.hero, skill).kind;
+    const kind = this.#skill(r, skill).kind;
     return (
       (kind === 'field' || kind === 'leap') &&
       distance(r, point) <= this.skillRange(slot, skill).range
@@ -429,7 +434,7 @@ export class CombatMatch {
           heroSkillCooldown(
             r.hero,
             skill,
-            heroDefinition(r.hero).skills[skill].cooldownTicks,
+            this.#skill(r, skill).cooldownTicks,
             skill === 3 ? 1 : r.rageLoadout.ranks?.[skill],
             this.tickRate,
           ),
@@ -625,7 +630,7 @@ export class CombatMatch {
         this.#runners[id]!.barrier = {
           amount,
           capacity: amount,
-          source: this.#skill(r.hero, skill).id,
+          source: this.#skill(r, skill).id,
           until: this.tick + authoredTicksAtRate(ticks, this.tickRate),
         };
       },
@@ -638,9 +643,13 @@ export class CombatMatch {
       },
     };
   }
+  /** The skill in `slot` of the combatant in `runner` as it plays now, its powers applied. */
+  skillRule(runner: number, skill: Skill) {
+    return this.#skill(this.#runners[runner]!, skill);
+  }
   skillRange(slot: number, skill: Skill) {
     const combat = this.#contexts[slot]!;
-    return measureSkill(this.#skill(combat.self.hero, skill), combat, skill);
+    return measureSkill(this.#skill(combat.self, skill), combat, skill);
   }
   previewSkill(
     slot: number,
@@ -649,7 +658,7 @@ export class CombatMatch {
     target?: CombatTarget,
   ): CombatAim {
     const c = this.#contexts[slot]!;
-    const rule = this.#skill(c.self.hero, skill);
+    const rule = this.#skill(c.self, skill);
     return resolveSkill(
       c,
       this.#skillGeometry[slot]!,
@@ -662,10 +671,10 @@ export class CombatMatch {
   }
   #repeatInput(slot: number, skill: Skill) {
     const c = this.#contexts[slot];
-    if (!c || skillAimKind(this.#skill(c.self.hero, skill)) === 'pulse') return undefined;
+    if (!c || skillAimKind(this.#skill(c.self, skill)) === 'pulse') return undefined;
     return this.#lastAim[slot]!.input(
       c,
-      this.#skill(c.self.hero, skill),
+      this.#skill(c.self, skill),
       this.skillRange(slot, skill).range,
     );
   }
@@ -673,7 +682,7 @@ export class CombatMatch {
     const aim = this.#repeatInput(slot, skill);
     if (aim === undefined) return null;
     const r = this.#runners[slot]!;
-    const input = castInput(this.#skill(r.hero, skill), r, aim)!;
+    const input = castInput(this.#skill(r, skill), r, aim)!;
     return this.previewSkill(slot, skill, input.point, input.target);
   }
   repeatCast(slot: number, skill: Skill) {
@@ -773,7 +782,7 @@ export class CombatMatch {
   #startDash(r: Combatant, skill: Skill, point: CombatPoint, ticks: number, options?: DashOptions) {
     // A contact can be a live runner. Keep the endpoint in the road frame at release.
     const desired = { x: point.x, z: point.z };
-    const rule = this.#skill(r.hero, skill);
+    const rule = this.#skill(r, skill);
     const directionalDash = isDirectionalDash(rule) ? rule : undefined;
     const {
       to,
@@ -825,7 +834,7 @@ export class CombatMatch {
   cast(slot: number, skill: Skill, aim?: CombatPoint | CombatTarget | ShotDirection) {
     const r = this.#active(slot);
     if (!r || ![0, 1, 2, 3].includes(skill)) return false;
-    const rule = this.#skill(r.hero, skill);
+    const rule = this.#skill(r, skill);
     if (!canUseCombatSkill(r, skill, rule)) return false;
     const input = castInput(rule, r, aim);
     if (!input) return false;
@@ -882,7 +891,7 @@ export class CombatMatch {
     triggerAttack(
       this.#contexts[r.slot]!,
       skill,
-      this.#skill(r.hero, skill).attack,
+      this.#skill(r, skill).attack,
       event,
       center,
       target,
@@ -896,7 +905,7 @@ export class CombatMatch {
       const cue = this.#timeline.actions.find((action) => action.id === dash.landingCueId);
       if (cue) {
         cue.motionImpact = { point: center, tick: this.tick, height: combatantHeight(r) };
-        const area = attackArea(this.#skill(r.hero, dash.skill).attack);
+        const area = attackArea(this.#skill(r, dash.skill).attack);
         if (area) cue.footprint = { radius: areaRadius(area, this.#contexts[r.slot]!) };
       }
     }
@@ -1033,7 +1042,7 @@ export class CombatMatch {
       if (r.dash) {
         const dash = r.dash;
         if (dash.struck && previous) {
-          const attack = dashContactAttack(this.#skill(r.hero, dash.skill).attack);
+          const attack = dashContactAttack(this.#skill(r, dash.skill).attack);
           if (attack)
             strikeAlongDash(
               this.#contexts[r.slot]!,

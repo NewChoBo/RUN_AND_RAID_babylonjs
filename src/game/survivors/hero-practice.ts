@@ -186,6 +186,7 @@ export class HeroPractice implements PracticeSession {
         stage,
         reserve.map((kind, index) => ({ slot: index + 1, kind })),
         seed,
+        this.definition.powers,
       );
     this.run = run;
   }
@@ -244,7 +245,7 @@ export class HeroPractice implements PracticeSession {
   }
 
   canUseSkill(slot: Skill) {
-    return canUseCombatSkill(this.runner, slot, this.definition.skills[slot]);
+    return canUseCombatSkill(this.runner, slot, this.match.skillRule(0, slot));
   }
 
   get usesJet() {
@@ -322,7 +323,7 @@ export class HeroPractice implements PracticeSession {
     else if (input.jump) this.match.jump(0, input.jump === 'hold' ? true : undefined);
     if (input.skill) {
       const slot = survivalSkills.indexOf(input.skill) as Skill;
-      const rule = this.definition.skills[slot];
+      const rule = this.match.skillRule(0, slot);
       const point = input.target;
       if (input.repeat) this.match.repeatCast(0, slot);
       else if (rule.kind === 'pulse' || usesSteering(rule)) this.match.cast(0, slot);

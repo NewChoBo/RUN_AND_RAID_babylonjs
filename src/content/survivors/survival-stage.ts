@@ -19,6 +19,7 @@ export const survivalStageOne: SurvivalStage = {
   experienceScale: 0.6,
   augments: survivalAugments,
   choiceCount: 3,
+  powerEvery: 3,
   pool: { slime: 16, bee: 10, mushroom: 6, kingSlime: 1 },
   rounds: [
     {
