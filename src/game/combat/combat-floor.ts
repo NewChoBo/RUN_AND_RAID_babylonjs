@@ -1,6 +1,9 @@
 import type { Combatant, CombatantView } from './combat-state.ts';
 import { combatAirMovementAt, combatantHeight } from './combatant-height.ts';
 
+/** The share of its health a body loses falling into a pit. */
+export const pitFallShare = 0.15;
+
 /** The height of a combatant's feet above the map's zero: its floor and its jump or fall. */
 export function feetHeight(r: CombatantView, subtick = 0) {
   return r.floor + combatantHeight(r, subtick);

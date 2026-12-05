@@ -8,7 +8,7 @@ import { authoredTicksAtRate } from '../session/tick-time.ts';
 import { leapTravelTicks } from './air-timing.ts';
 import { pointFacing } from './combat-facing.ts';
 import { feetHeight } from './combat-floor.ts';
-import type { TerrainQuery } from '../terrain/terrain.ts';
+import type { TerrainHazard, TerrainQuery } from '../terrain/terrain.ts';
 import {
   dashTravelProgress,
   travelLocked,
@@ -24,7 +24,12 @@ export interface CombatTerrain {
   floorAt?(point: PawnPosition): number;
   /** The highest edge a body walks up or down without jumping or falling. */
   readonly stepHeight?: number;
+  /** What hurts or hinders a body standing at a point. */
+  hazardAt?(point: PawnPosition): TerrainHazard['effect'] | undefined;
 }
+
+/** How much slower a body wades through a mire. */
+export const mireSpeedScale = 0.5;
 
 /**
  * Ground from a baked map (`terrain/`): bodies run `speed` metres a second, times `speedOf` for
@@ -46,7 +51,8 @@ export function mapTerrain(
       : map.groundAt(point.x, point.z);
   return {
     move(point, yaw, magnitude, tickRate) {
-      const distance = (speed * magnitude * speedOf(point)) / tickRate;
+      const wading = map.hazardAt(point.x, point.z) === 'mire' ? mireSpeedScale : 1;
+      const distance = (speed * magnitude * speedOf(point) * wading) / tickRate;
       const dx = Math.sin(yaw) * distance;
       const dz = Math.cos(yaw) * distance;
       return map.move(point, dx, dz, feet(point), radius);
@@ -57,6 +63,7 @@ export function mapTerrain(
     }),
     floorAt: ({ x, z }) => map.groundAt(x, z),
     stepHeight: map.limits.step,
+    hazardAt: ({ x, z }) => map.hazardAt(x, z),
   };
 }
 
@@ -154,6 +161,7 @@ export function terrainGround(terrain: CombatTerrain): CombatGround {
     },
     restingPoint: (_runner, point) => terrain.bound(point),
     ...(terrain.floorAt && { floorAt: terrain.floorAt, stepHeight: terrain.stepHeight }),
+    ...(terrain.hazardAt && { hazardAt: terrain.hazardAt }),
   };
 }
 

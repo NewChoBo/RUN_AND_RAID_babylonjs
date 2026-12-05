@@ -13,6 +13,8 @@ export interface PawnState extends PawnPosition, CrowdControlState, StatEffectSt
    * fall heights are above this. Zero on flat ground (docs/architecture/TERRAIN.md).
    */
   floor: number;
+  /** The last place the pawn stood safely on ground with hazards, where a fall puts it back. */
+  footing?: PawnPosition;
   hp: number;
   respawn: number;
   respawnInvulnerableUntil: number;

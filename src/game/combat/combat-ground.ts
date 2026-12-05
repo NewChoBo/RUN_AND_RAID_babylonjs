@@ -1,6 +1,7 @@
 import { aerialTravelFraction } from '../pawn/aerial-dash.ts';
 import { authoredCombatHz } from '../session/tick-time.ts';
 import type { CombatantView, CombatDash, CombatPoint } from './combat-state.ts';
+import type { TerrainHazard } from '../terrain/terrain.ts';
 
 /** How a dash covers its distance. */
 export interface DashTravel {
@@ -32,6 +33,8 @@ export interface CombatGround {
   floorAt?(point: CombatPoint): number;
   /** The highest edge a body walks up or down without jumping or falling. */
   readonly stepHeight?: number;
+  /** What hurts or hinders a body standing at a point, on ground with hazards. */
+  hazardAt?(point: CombatPoint): TerrainHazard['effect'] | undefined;
 }
 
 /** The aims that look for a body rather than a place on the ground. */

@@ -136,3 +136,35 @@ test('on the proving ground a hero walks the stairs and ramp, jumps a ledge, and
   assert.equal(runner.floor, 0);
   assert.ok(runner.x < 5, 'it stayed below the high ledge');
 });
+
+test('a pit hurts a body that walks in and puts it back where it last stood; a mire slows it', async () => {
+  const { buildTerrain } = await import('#game/terrain/build-terrain.ts');
+  const { provingGround } = await import('#content/terrain/proving-ground.ts');
+  const { pitFallShare } = await import('#game/combat/combat-floor.ts');
+  const map = buildTerrain(provingGround);
+  // The pit spans x 19 to 23 at z 12.
+  let practice = new HeroPractice('hammer', 'practice', 1, map);
+  let runner = practice.match.runners[0];
+  Object.assign(runner, { x: 16, z: 12 });
+  const hp = runner.hp;
+  let fell = false;
+  for (let i = 0; i < 30 && !fell; i++) {
+    practice.step({ ...idle, move: { x: 1, z: 0 } });
+    fell = runner.hp < hp;
+  }
+  assert.ok(fell, 'it fell in');
+  assert.equal(hp - runner.hp, Math.round(runner.stats.hp * pitFallShare));
+  assert.ok(runner.x < 19, `back on safe ground at ${runner.x}`);
+  assert.equal(map.hazardAt(runner.x, runner.z), undefined);
+  // The mire spans x -15 to -9 at z -20: the same steps cover half the ground in it.
+  const stride = (x) => {
+    practice = new HeroPractice('hammer', 'practice', 1, map);
+    runner = practice.match.runners[0];
+    Object.assign(runner, { x, z: -20 });
+    for (let i = 0; i < 10; i++) practice.step({ ...idle, move: { x: 1, z: 0 } });
+    return runner.x - x;
+  };
+  const dry = stride(-25);
+  const wet = stride(-14.5);
+  assert.ok(Math.abs(wet - dry / 2) < 0.05, `${wet} in the mire, ${dry} on dry ground`);
+});

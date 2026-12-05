@@ -67,7 +67,7 @@ import { attackInfusions } from '../heroes/infusion.ts';
 import { infusionFor } from './element.ts';
 import { afflict, lingeringHit } from './affliction.ts';
 import { grownPower } from './combat-loadout.ts';
-import { settleOnGround } from './combat-floor.ts';
+import { pitFallShare, settleOnGround } from './combat-floor.ts';
 import { poweredSkill } from '../heroes/hero-power.ts';
 import { heroKit, type HeroId } from '../heroes/hero-id.ts';
 import type { CombatSkillDefinition } from './skill-rule.ts';
@@ -773,6 +773,27 @@ export class CombatMatch {
       track,
     );
   }
+  /**
+   * Where `r` stands on ground with hazards: on its feet in a pit it falls, takes a share of its
+   * health and is put back where it last stood safely; anywhere else safe, that place is kept.
+   */
+  #footing(r: Combatant) {
+    if (r.jumping || r.air || r.leap || r.dash || r.respawn) return;
+    if (this.#ground.hazardAt?.(r) !== 'pit') {
+      r.footing = { x: r.x, z: r.z };
+      return;
+    }
+    this.#hits.enqueue({
+      from: null,
+      bossLightning: true,
+      target: r.slot,
+      amount: Math.max(1, Math.round(r.stats.hp * pitFallShare)),
+    });
+    const back = r.footing ?? { x: r.x, z: r.z };
+    r.x = back.x;
+    r.z = back.z;
+    r.floor = this.#ground.floorAt?.(back) ?? r.floor;
+  }
   /** Deal the afflictions `r` keeps whose time has come, and drop those that ran out. */
   #advanceAfflictions(r: Combatant) {
     const c = this.#contexts[r.slot]!;
@@ -1087,7 +1108,10 @@ export class CombatMatch {
       if (r.hasteTicks) r.hasteTicks--;
       advanceAir(r);
       const ground = this.#ground.floorAt?.(r);
-      if (ground !== undefined) settleOnGround(r, ground, this.#ground.stepHeight ?? 0);
+      if (ground !== undefined) {
+        settleOnGround(r, ground, this.#ground.stepHeight ?? 0);
+        this.#footing(r);
+      }
       if (r.shield) r.shield--;
       if (r.barrier && r.barrier.until <= this.tick) r.barrier = null;
       if (r.taunt && (r.taunt.until <= this.tick || this.#runners[r.taunt.from]!.respawn))
