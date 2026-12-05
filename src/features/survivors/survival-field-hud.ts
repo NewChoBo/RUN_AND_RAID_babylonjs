@@ -1,3 +1,5 @@
+import { castGauge } from '#presentation/combat/cast-gauge.ts';
+import { createCombatCastGauge } from '../../ui/combat-cast-gauge.ts';
 import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import { t } from '#content/locales/locale.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
@@ -44,6 +46,14 @@ export function createSurvivalFieldHud(
   const skills = practice.definition.skills;
   const rack = element('div', actions);
   rack.className = 'combat-skill-rack';
+  let castShield = false;
+  // The gauge sits over the field, not in the action corner.
+  const castBar = createCombatCastGauge<Skill>(
+    toolbar.parentElement ?? actions,
+    t('raid', 'casting'),
+    (image, skill) =>
+      setSkillIcon(image, practice.hero, battleIconIndex(practice.hero, skill, castShield)),
+  );
   const automatic = uiButton(t('survivors', 'auto'), {
     action: () => automatic.setAttribute('aria-pressed', String(handlers.toggleAuto())),
   });
@@ -110,6 +120,8 @@ export function createSurvivalFieldHud(
     /** Read the practice and repaint what changed. */
     paint() {
       const hud = practice.readHud();
+      castShield = !!hud.shieldMode;
+      castBar.update(castGauge(practice.combatView, practice.playerSlot));
       const jump = jumpControl.button;
       jump.disabled = !jumpControl.held && !hud.canJump;
       const jumpLabel = t('raid', jet ? 'jet' : hud.airJump ? 'airJump' : 'jump');

@@ -1,4 +1,5 @@
 import { button, element } from '../../../ui/elements.ts';
+import { createCombatCastGauge } from '../../../ui/combat-cast-gauge.ts';
 import { createCombatJumpButton } from '../../../ui/combat-jump-button.ts';
 import { bindCombatTap } from '../../../ui/combat-skill-button.ts';
 import { setButtonIcon } from '../../../ui/icons.ts';
@@ -12,6 +13,8 @@ import { canPressJump, hasAirJump } from '#game/raid/movement/air-movement.ts';
 import { hofTuning } from '#game/heroes/hof/tuning.ts';
 import type { RaidMovementInput } from '#game/raid/movement/raid-movement-input.ts';
 import { t } from '#content/locales/locale.ts';
+import { castGauge } from '#presentation/combat/cast-gauge.ts';
+import { battleIconIndex, setSkillIcon } from '../../combat/skill-icon.ts';
 import type { RaidView, Skill } from '#game/raid/raid-match.ts';
 import { createRaidPing } from '../ping/raid-ping.ts';
 import { createRaidTrainingHud } from '../training/raid-training-hud.ts';
@@ -70,6 +73,11 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
     hidePerformance,
   } = createRaidScoreboard(root);
   const updateRunnerStatus = createRaidRunnerStatus(root);
+  let castHero: RaidHero | undefined;
+  let castShield = false;
+  const castBar = createCombatCastGauge<Skill>(root, t('raid', 'casting'), (image, skill) => {
+    if (castHero) setSkillIcon(image, castHero, battleIconIndex(castHero, skill, castShield));
+  });
   const settingsButton = hudButton(root, '', actions.openSettings);
   settingsButton.className = 'raid-pause';
   setButtonIcon(settingsButton, 'settings', t('ui', 'settings'));
@@ -174,6 +182,9 @@ export function createRaidHud(actions: RaidActions, course: HTMLCanvasElement) {
       tutorialInput.skill !== 'all' || aiming !== null || aimPad.skill !== null,
     );
     updateRunnerStatus(view, runner);
+    castHero = runner.hero;
+    castShield = !!runner.heroView.shieldMode;
+    castBar.update(castGauge(view, slot));
     updateCombatControls(runner, aiming);
     updateRespawn(runner.respawn);
     if (aiming !== null || performance.now() >= feedbackUntil)

@@ -94,10 +94,15 @@ test('Vallet’s explosive round deals damage on arrival to the selected target 
   };
   const match = setup();
   assert.ok(match.cast(0, 0, 2));
+  // 0.36 s of cast gauge, then the shot: the report and the round both wait for it.
+  assert.equal(match.actions[0].releaseTick, 11);
+  assert.equal(match.actions[0].sound.tick, 11);
+  advanceTo(match, 10);
+  assert.equal(match.homingShots.length, 0);
+  advanceTo(match, 11);
   assert.equal(match.homingShots.length, 1);
-  assert.equal(match.actions[0].sound.tick, 0);
   assert.equal(match.healthChanges.length, 0);
-  advanceTo(match, 15);
+  advanceTo(match, 26);
   assert.deepEqual(
     match.healthChanges.map(({ target }) => target),
     [2],

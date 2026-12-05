@@ -21,6 +21,13 @@ test('Vallet Q shows a dark round from a fixed muzzle flash and detonates only o
   const enabled = (name) => scene.meshes.filter((mesh) => mesh.isEnabled() && mesh.name === name);
   assert.deepEqual(match.skillRange(0, 0), { range: 10, radius: 0 });
   assert.ok(match.cast(0, 0, 2));
+  // The round leaves the muzzle only once the cast gauge has filled.
+  const release = match.actions[0].releaseTick;
+  assert.equal(release, 11);
+  draw(match, 0);
+  assert.equal(match.homingShots.length, 0);
+  assert.equal(enabled('skill homing projectile').length, 0);
+  while (match.tick < release) match.step();
   const [shot] = match.homingShots;
   draw(match, 0);
   const [flash] = enabled('projectile release light');
@@ -36,7 +43,7 @@ test('Vallet Q shows a dark round from a fixed muzzle flash and detonates only o
   assert.equal(enabled('skill contact burst').length, 0);
   assert.equal(match.healthChanges.length, 0);
 
-  while (shot.impactTick === null && match.tick < 35) match.step();
+  while (shot.impactTick === null && match.tick < release + 35) match.step();
   assert.equal(shot.impactTick, match.tick);
   draw(match, 0);
   const colors = () =>

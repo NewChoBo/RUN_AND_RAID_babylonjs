@@ -1,0 +1,44 @@
+.combat-cast-gauge {
+  position: absolute;
+  left: 50%;
+  /* Low at the centre like the original: under the runner's feet, above a bar along the edge. */
+  bottom: clamp(3.25rem, 10vh, 5rem);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  width: clamp(9rem, 26vw, 15rem);
+  pointer-events: none;
+}
+.combat-cast-gauge[hidden] {
+  display: none;
+}
+/* The slot keeps its place while the picture loads, so the bar does not jump. */
+.combat-cast-gauge img[hidden] {
+  display: block;
+  visibility: hidden;
+}
+.combat-cast-gauge img {
+  flex: none;
+  width: 1.9em;
+  height: 1.9em;
+  border-radius: 50%;
+  border: 1px solid var(--ui-panel-line);
+  background: var(--ui-panel-recessed);
+  object-fit: cover;
+}
+.combat-cast-gauge .combat-cast-track {
+  flex: 1;
+  height: 0.5em;
+  border: 1px solid var(--ui-panel-line);
+  border-radius: var(--ui-control-radius);
+  background: #14110dcc;
+  overflow: hidden;
+}
+.combat-cast-gauge .combat-cast-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(#ffe9a8, var(--ui-panel-accent));
+  transform-origin: left center;
+  transform: scaleX(0);
+}

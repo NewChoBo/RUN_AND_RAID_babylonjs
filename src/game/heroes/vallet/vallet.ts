@@ -122,6 +122,8 @@ const scatterRecoil: DashPathAttack = {
 const snipe = shot(sniper.damage, [0], true, sniper.reach);
 const explosiveRound: HomingAttack = {
   kind: 'homing',
+  // In the original the cast gauge fills for 0.36 s before the muzzle flash.
+  windupSeconds: 0.36,
   speed: 24,
   hit: { powerScale: 2, inheritsBasicHit: true },
 };

@@ -438,6 +438,7 @@ export const ko = {
     jetFuel: '제트 게이지',
     jet: '제트',
     jetHold: '길게 눌러 비행',
+    casting: '시전 중',
     airJump: '공중도약',
     left: '왼쪽 이동',
     right: '오른쪽 이동',

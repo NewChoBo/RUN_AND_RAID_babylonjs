@@ -103,8 +103,10 @@ test('Freesia W blinds basic-hit skills at contact, including an already release
     const attack = () => match.cast(2, skill, hero === 'vallet' ? 0 : undefined);
     if (hero === 'vallet') {
       assert.ok(attack());
+      while (match.tick < match.actions[0].releaseTick) match.step(3);
       assert.equal(match.homingShots.length, 1);
     }
+    const blinded = match.tick;
     assert.ok(match.cast(0, 1, 2));
     draw(match, 0);
     assert.ok(!scene.getMeshByName('skill contact burst')?.isEnabled());
@@ -117,7 +119,7 @@ test('Freesia W blinds basic-hit skills at contact, including an already release
     assert.ok(!scene.getMeshByName('magic hit')?.isEnabled());
     const before = caster.hp;
     if (hero !== 'vallet') assert.ok(attack());
-    while (match.tick < 14) match.step(3);
+    while (match.tick < blinded + 14) match.step(3);
     assert.equal(caster.hp < before, hero === 'flare');
     assert.equal(match.homingShots.length, 0);
     if (hero === 'flare') continue;
@@ -126,7 +128,8 @@ test('Freesia W blinds basic-hit skills at contact, including an already release
     Object.assign(attacker, { x: 0, z: attackerZ });
     attacker.cooldowns[skill] = 0;
     assert.ok(attack());
-    for (let i = 0; i < 14; i++) match.step(3);
+    const windup = (match.actions.at(-1).releaseTick ?? match.tick) - match.tick;
+    for (let i = 0; i < windup + 14; i++) match.step(3);
     assert.ok(caster.hp < before, hero);
   }
 });

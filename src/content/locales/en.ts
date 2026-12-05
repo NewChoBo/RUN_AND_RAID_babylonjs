@@ -436,6 +436,7 @@ export const en = {
     jetFuel: 'Jet fuel',
     jet: 'Jet',
     jetHold: 'Hold to fly',
+    casting: 'Casting',
     airJump: 'Air jump',
     left: 'Move left',
     right: 'Move right',
