@@ -73,7 +73,7 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
     anchor.setEnabled(player.visible);
     attachments?.draw(runner, now, position, player.visible);
     protection.mesh.position.set(position.x, position.y + wardHeight, position.z);
-    protection.draw(player.vitals);
+    protection.draw(player.vitals, true, now / runner.tickRate);
     bladeTrail?.draw(
       state.swing,
       now,

@@ -204,8 +204,8 @@ function createHeroWear(scene: Scene, hero: RaidHero) {
       wear(shown, mark.animated);
       anchor.setEnabled(true);
       anchor.position.set(x, y, z);
-      protection.draw(mark.vitals, mark.corpseSeconds === undefined);
       const now = view.tick + subtick;
+      protection.draw(mark.vitals, mark.corpseSeconds === undefined, now / runner.tickRate);
       attachments?.draw(runner, now, { x, z }, mark.ringed);
       if (mark.motion)
         trail?.draw(

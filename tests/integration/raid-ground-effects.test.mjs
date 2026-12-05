@@ -617,7 +617,9 @@ test('Alice E gold ward follows the active barrier on herself or an ally', (t) =
   assert.ok(match.cast(1, 0, 1));
   draw(ally);
   assert.equal(ally.barrier.source, 'jade:q');
-  assert.equal(protection.mesh.material.diffuseColor.toHexString(), '#78A7FF');
+  // Jade's ward is its own shell: lightning blue, with a veined skin over the glass.
+  assert.equal(protection.mesh.material.emissiveColor.toHexString(), '#9FD4FF');
+  assert.ok(scene.getMeshByName('recipient ward surface').isEnabled());
   assert.ok(!scene.getMeshByName('recipient ward glint').isEnabled());
 
   alice.cooldowns[2] = 0;

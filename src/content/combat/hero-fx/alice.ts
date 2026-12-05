@@ -62,6 +62,9 @@ export const aliceFx = {
     },
     e: {
       barrier: {
+        surface: 'ripple',
+        surfaceOpacity: 0.3,
+        surfaceTurnsPerSecond: 0.05,
         color: '#fff1cb',
         opacity: 0.12,
         rimOpacity: 0.68,

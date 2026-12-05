@@ -27,11 +27,13 @@ import {
 import type { CombatEffectScene } from './combat-effect-draws.ts';
 import { fixedGroundPoint } from './effect-space.ts';
 import { rangeLineMetres } from './area-impact-rim.ts';
+import { barrierShell, sampleBarrierArcs } from './barrier-shell.ts';
 import { sampleBladeWave } from './blade-wave.ts';
 import { sampleAuraWisps, sampleCastAura, type AuraWisp } from './cast-aura.ts';
 import { sampleDashWake } from './dash-wake.ts';
 import { sampleGathering } from './gathering.ts';
 import { clockwise } from './grain.ts';
+import { healthMeter } from './health-display.ts';
 import { sampleHitBurst } from './hit-burst.ts';
 import { projectileAdvance } from './projectile-view.ts';
 import { sampleShockwave } from './shockwave.ts';
@@ -508,6 +510,62 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
       aura,
       sampleAuraWisps(aura, runner.slot * 41 + 7, (now * authoredCombatHz) / runner.tickRate),
     );
+  }
+
+  // A charged shell crackles, and any shell flashes where it has just taken a hit.
+  for (const runner of view.runners) {
+    const { barrier, barrierSource } = healthMeter(runner, view.tick);
+    const style = barrier > 0 ? skillFx(barrierSource)?.barrier : undefined;
+    if (!style || runner.respawn) continue;
+    const at = positions[runner.slot] ?? runner;
+    const lift = scene.height(runner.slot);
+    const clock = (now * authoredCombatHz) / runner.tickRate;
+    // The latest hit this shell soaked up.
+    let taken: (typeof view.healthChanges)[number] | undefined;
+    for (const hit of view.healthChanges)
+      if (hit.target === runner.slot && (hit.absorbed ?? 0) > 0 && hit.tick >= (taken?.tick ?? 0))
+        taken = hit;
+    const sinceHit = taken ? ((now - taken.tick) * authoredCombatHz) / runner.tickRate : Infinity;
+    if (sinceHit >= 0 && sinceHit < 5)
+      draws.push({
+        kind: 'sprite',
+        center: { x: at.x, y: lift + barrierShell.centre, z: at.z },
+        width: 2.2 * barrierShell.radius * (1 + 0.25 * (sinceHit / 5)),
+        height: 2.2 * barrierShell.radius * barrierShell.heightScale * (1 + 0.25 * (sinceHit / 5)),
+        rotation: 0,
+        ink: {
+          color: style.glintColor,
+          opacity: 0.7 * (1 - sinceHit / 5),
+          pattern: 'halo',
+          blend: 'add',
+        },
+      });
+    if (!style.arcs) continue;
+    // A hit sets more of them off for a moment.
+    const surge = sinceHit >= 0 && sinceHit < 6 ? style.arcs.count : 0;
+    for (const arc of sampleBarrierArcs(style.arcs, runner.slot * 71 + 9, clock, surge)) {
+      for (let index = 1; index < arc.points.length; index++) {
+        const from = arc.points[index - 1]!;
+        const to = arc.points[index]!;
+        draws.push({
+          kind: 'beam',
+          from: { x: at.x + from.x, y: lift + from.y, z: at.z + from.z },
+          to: { x: at.x + to.x, y: lift + to.y, z: at.z + to.z },
+          width: style.arcs.width,
+          ink: { color: style.arcs.color, opacity: arc.opacity, blend: 'add' },
+        });
+      }
+      const head = arc.points.at(-1)!;
+      if (arc.struck)
+        draws.push({
+          kind: 'sprite',
+          center: { x: at.x + head.x, y: lift + head.y, z: at.z + head.z },
+          width: 0.34,
+          height: 0.34,
+          rotation: 0,
+          ink: { color: style.arcs.color, opacity: arc.opacity, pattern: 'glint', blend: 'add' },
+        });
+    }
   }
 
   // A skill that winds up gathers on its caster until it is released.

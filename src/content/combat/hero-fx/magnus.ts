@@ -1,3 +1,4 @@
+import { magneticBarrier } from '../barrier-styles.ts';
 import type { HeroFxProfile } from './types.ts';
 import { defaultDashRibbon } from './dash-ribbon.ts';
 
@@ -17,5 +18,8 @@ export const magnusFx = {
       },
       dashRibbon: defaultDashRibbon,
     },
+    // The magnetic field and the shield of battle mode are the same plated shell.
+    w: { barrier: magneticBarrier },
+    r: { barrier: magneticBarrier },
   },
 } as const satisfies HeroFxProfile;

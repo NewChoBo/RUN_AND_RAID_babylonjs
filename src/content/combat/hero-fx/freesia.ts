@@ -61,6 +61,9 @@ export const freesiaFx = {
         width: [0.9, 0.52],
       },
       barrier: {
+        surface: 'ripple',
+        surfaceOpacity: 0.5,
+        surfaceTurnsPerSecond: 0.12,
         color: '#a6e9ff',
         opacity: 0.27,
         rimOpacity: 0.74,

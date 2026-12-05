@@ -1,3 +1,4 @@
+import type { BarrierSurface } from '@run-and-raid/engine-core/runtime/barrier-mask.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { LightPattern, LightStyle } from '@run-and-raid/engine-core/fx.ts';
 import type { skillKeys } from '#game/combat/skill-rule.ts';
@@ -464,6 +465,19 @@ export type ChargeWindStyle = {
   };
 };
 
+/** Arcs that crawl over a charged shell: each jumps into being, fades, and jumps elsewhere. */
+export interface BarrierArcStyle {
+  readonly color: string;
+  readonly count: number;
+  /** How many ticks an arc stays before it jumps to a new place. */
+  readonly everyTicks: number;
+  /** The kinks of one arc, and how far it runs between them as a share of the shell's radius. */
+  readonly segments: number;
+  readonly step: number;
+  readonly width: number;
+  readonly opacity: number;
+}
+
 export type BarrierLightStyle = {
   color: string;
   opacity: number;
@@ -471,6 +485,13 @@ export type BarrierLightStyle = {
   glintColor: string;
   glintWidth: number;
   glints: readonly Vec3[];
+  /** What the shell is made of. Clear glass unless said. */
+  surface?: BarrierSurface;
+  /** How strongly the surface shows, and how many turns it drifts around the shell a second. */
+  surfaceOpacity?: number;
+  surfaceTurnsPerSecond?: number;
+  /** A charged shell crackles. */
+  arcs?: BarrierArcStyle;
 };
 
 export interface DecoyStyle {

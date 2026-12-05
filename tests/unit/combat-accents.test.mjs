@@ -857,3 +857,86 @@ test('Frozen Ground gathers on Froze, then strikes where she stands when the win
   for (let i = 0; i < 30; i++) broken.step();
   assert.equal(broken.runners[2].hp, before);
 });
+
+test('a charged shell crackles: arcs lie on the shell, jump on their own ticks and flash as they land', async () => {
+  const { barrierShell, sampleBarrierArcs } = await import('#presentation/combat/barrier-shell.ts');
+  const { electricBarrier, magneticBarrier } = await import('#content/combat/barrier-styles.ts');
+  const { createBarrierMaskPixels } =
+    await import('@run-and-raid/engine-core/runtime/barrier-mask.ts');
+  const style = electricBarrier.arcs;
+  const arcs = sampleBarrierArcs(style, 5, 10);
+  assert.equal(arcs.length, style.count);
+  assert.deepEqual(sampleBarrierArcs(style, 5, 10), arcs);
+  const { radius, heightScale, centre } = barrierShell;
+  for (const { points, opacity } of arcs) {
+    assert.equal(points.length, style.segments + 1);
+    assert.ok(opacity >= 0 && opacity <= style.opacity);
+    // Every point is on the egg, just outside the glass.
+    for (const { x, y, z } of points) {
+      const shell = Math.hypot(x / radius, (y - centre) / (radius * heightScale), z / radius);
+      assert.ok(Math.abs(shell - 1.03) < 1e-9, `shell ${shell}`);
+    }
+    // Kinked, never a straight run.
+    const turn = (a, b, c) =>
+      Math.abs((b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x)) +
+      Math.abs((b.y - a.y) * (c.x - b.x) - (b.x - a.x) * (c.y - b.y));
+    assert.ok(points.slice(2).some((point, i) => turn(points[i], points[i + 1], point) > 1e-4));
+  }
+  // Over a few ticks every arc has jumped, but not all on the same tick.
+  const heads = (tick) => sampleBarrierArcs(style, 5, tick).map(({ points }) => points[0].x);
+  const moved = (from, to) => heads(to).filter((x, i) => x !== heads(from)[i]).length;
+  assert.equal(moved(10, 10 + 2 * style.everyTicks), style.count);
+  assert.ok(moved(10, 11) < style.count);
+  // An arc is brightest on the tick it lands.
+  const strikes = [];
+  for (let tick = 0; tick < 12; tick++)
+    for (const arc of sampleBarrierArcs(style, 5, tick)) if (arc.struck) strikes.push(arc.opacity);
+  assert.ok(strikes.length > 4 && Math.min(...strikes) > 0.4 * style.opacity);
+  // A hit sets more of them off.
+  assert.equal(sampleBarrierArcs(style, 5, 10, style.count).length, 2 * style.count);
+  // A plated shell sparks less often than a shell of lightning.
+  assert.ok(magneticBarrier.arcs.everyTicks > style.everyTicks);
+
+  // The surfaces differ in how much of the shell they cover, and wrap around it without a seam.
+  const cover = (surface) => {
+    const { width, height, pixels } = createBarrierMaskPixels(surface);
+    let lit = 0;
+    let seam = 0;
+    for (let y = 0; y < height; y++) {
+      seam += Math.abs(pixels[y * width * 4 + 3] - pixels[(y * width + width - 1) * 4 + 3]) / 255;
+      for (let x = 0; x < width; x++) if (pixels[(y * width + x) * 4 + 3] > 96) lit++;
+    }
+    return { lit: lit / (width * height), seam: seam / height };
+  };
+  for (const surface of ['facets', 'ripple', 'crackle']) {
+    const { lit, seam } = cover(surface);
+    // Lines and bands, never a solid skin.
+    assert.ok(lit > 0.02 && lit < 0.5, `${surface} covers ${lit}`);
+    assert.ok(seam < 0.2, `${surface} seam ${seam}`);
+  }
+
+  // In a match: Jade's ward on an ally crackles around that ally and nowhere else.
+  const match = new RaidMatch(['jade', 'hammer', 'longshot', 'flare']);
+  for (let i = 0; i < 30; i++) match.step();
+  const [jade, ally] = match.runners;
+  assert.equal(ally.team, jade.team);
+  assert.ok(match.cast(0, 0, ally.slot));
+  match.step();
+  assert.ok(ally.barrier.amount > 0);
+  const draws = combatAccentDraws({
+    view: match,
+    subtick: 0,
+    positions: match.runners,
+    height: () => 0,
+    camera,
+    reducedMotion: false,
+    roadTick: match.tick,
+    groundPointAfter: raidEffectSpace.groundPointAfter,
+  });
+  const beams = draws.filter(({ kind, ink }) => kind === 'beam' && ink.color === style.color);
+  assert.equal(beams.length, style.count * style.segments);
+  for (const { from, width } of beams) {
+    assert.ok(Math.hypot(from.x - ally.x, from.z - ally.z) <= radius * 1.04 + 1e-9);
+    assert.ok(width <= 0.03);
+  }
+});

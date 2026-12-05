@@ -1,3 +1,4 @@
+import { electricBarrier } from '../barrier-styles.ts';
 import type { HeroFxProfile } from './types.ts';
 
 export const jadeFx = {
@@ -10,6 +11,8 @@ export const jadeFx = {
     projectileColor: '#b9e9ff',
   },
   skills: {
+    // Jade's ward is lightning held around an ally.
+    q: { barrier: electricBarrier },
     e: {
       linkEndpoint: {
         color: '#abcfff',
