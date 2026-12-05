@@ -3,6 +3,7 @@
 2026년 12월 3일 KST, 경기 규칙 89과 Babylon 기준. 아래 표의 ‘대응’은 운영진 자료에서 확인한 주요 조작·피격 결과를 기준으로 한다. FX 색·모양, 실제 피격 경계, 입력 프레임과 수치가 같은지는 항목별 근거로 판단한다.
 
 - [현재 판정 증적과 원작 미확인 목록](SKILL-FIDELITY-STATUS.md)
+- [FX 재현율(규칙 93)](SKILL-FIDELITY-STATUS.md#fx-재현율)
 - [규칙 89 거리별 판정 원본](SKILL-MEASUREMENTS-V89.csv) · [Babylon 연출 대조](ATTACK-EFFECTS.md)
 
 17명의 패시브 17칸과 액티브 72칸을 다뤘다. 매그너스는 모드마다 Q·W·E·R 네 칸을 세고 패시브는 한 번만 셌다. 주자 이름을 누르면 운영진 스킬표가 열린다. 캐릭터 역할이 확인되지 않아 기존 기술을 빌린 모델 13종과 연습용 주자 3명은 집계에서 제외했다. [주자 등록 목록](../../src/game/raid/heroes/hero-id.ts) · [스킬 이름·슬롯 원본](../../src/content/characters/catalogs/official-guides.ts) · [경기 구현](../../src/game/raid/heroes/hero-catalog.ts)
