@@ -45,12 +45,6 @@ test('movement follows the camera: forward is where the third-person camera look
   input.press('KeyW');
   const { move } = input.take();
   assert.ok(close(move.x, 0) && close(move.z, 1), 'W walks along +Z when the camera looks there');
-  input.shootToward({ x: 1, z: 0 });
-  const shot = input.take();
-  assert.equal(shot.shoot, true);
-  assert.deepEqual(shot.aim, { x: 1, z: 0 });
-  input.shootToward(undefined);
-  assert.equal(input.take().shoot, false);
 });
 
 test('the survival camera setting keeps a valid view and starts in the quarter view', () => {

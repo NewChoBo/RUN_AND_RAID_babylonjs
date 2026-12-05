@@ -32,7 +32,6 @@ export function createSurvivalFieldInput(
   direction: (right: number, up: number) => SurvivalPosition = survivalFieldDirection,
 ) {
   const keys = new Set<string>();
-  let shot: SurvivalPosition | undefined;
   let stickX = 0;
   let stickY = 0;
   let auto = true;
@@ -67,13 +66,6 @@ export function createSurvivalFieldInput(
     releaseJump() {
       jump = jump === 'hold' ? true : 'release';
     },
-    /**
-     * Attack toward a direction on the ground while it is held, as at a third-person crosshair.
-     * Undefined stops.
-     */
-    shootToward(next: SurvivalPosition | undefined) {
-      shot = next;
-    },
     /** Cast a skill on the next tick. */
     cast(next: SkillOrder) {
       order = next;
@@ -89,7 +81,6 @@ export function createSurvivalFieldInput(
     /** Forget the held keys and the orders no tick has taken. */
     clear() {
       keys.clear();
-      shot = undefined;
       jump = false;
       order = undefined;
       upgrade = undefined;
@@ -103,8 +94,7 @@ export function createSurvivalFieldInput(
         ),
         target: order?.target,
         auto,
-        shoot: !!shot,
-        ...(shot && { aim: shot }),
+        shoot: false,
         jump,
         skill: order?.skill,
         skillTarget: order?.index,

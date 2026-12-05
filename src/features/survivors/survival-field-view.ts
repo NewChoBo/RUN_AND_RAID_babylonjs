@@ -13,9 +13,10 @@ const restingPitch = -0.2;
 const shoulders = { left: -1, center: 0, right: 1 } as const;
 
 /**
- * How the player sees the survival field: the quarter view, or a third-person camera they turn
- * with the mouse (locked to the field after a click, when the settings allow it) or by dragging
- * on the right half of a touch screen. Movement and directional aims follow the camera.
+ * How the player sees the survival field: the quarter view, or a third-person camera turned by
+ * dragging with the right mouse button, or on the right half of a touch screen. The cursor stays
+ * free, so skills aim as they do in the quarter view. Movement and directional aims follow the
+ * camera.
  */
 export function createSurvivalFieldView(
   surface: HTMLElement,
@@ -27,7 +28,6 @@ export function createSurvivalFieldView(
   let drag: { id: number; x: number; y: number } | undefined;
   const preferences = () => devicePreferences.get();
   const third = () => preferences().survivalView === 'third';
-  const locked = () => surface.ownerDocument.pointerLockElement === surface;
 
   function turn(dx: number, dy: number) {
     const rate = turnPerPixel * preferences().sensitivity;
@@ -38,17 +38,14 @@ export function createSurvivalFieldView(
   surface.addEventListener(
     'pointerdown',
     (event) => {
-      if (!third() || !enabled()) return;
+      if (!third() || !enabled() || drag) return;
       if (event.pointerType === 'mouse') {
-        if (preferences().pointerLock && !locked())
-          void Promise.resolve(surface.requestPointerLock()).catch(() => {});
-        else if (!preferences().pointerLock && event.button === 2)
-          drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
-        return;
+        if (event.button !== 2) return;
+      } else {
+        // A touch on the right half turns the camera; the left half is the movement stick's.
+        const bounds = surface.getBoundingClientRect();
+        if (event.clientX < bounds.left + bounds.width / 2) return;
       }
-      // A touch on the right half turns the camera; the left half is the movement stick's.
-      const bounds = surface.getBoundingClientRect();
-      if (event.clientX < bounds.left + bounds.width / 2 || drag) return;
       drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
     },
     { signal },
@@ -56,13 +53,8 @@ export function createSurvivalFieldView(
   surface.ownerDocument.addEventListener(
     'pointermove',
     (event) => {
-      if (!third() || !enabled()) return;
-      if (locked()) {
-        turn(event.movementX, event.movementY);
-        return;
-      }
       if (!drag || event.pointerId !== drag.id) return;
-      turn(event.clientX - drag.x, event.clientY - drag.y);
+      if (third() && enabled()) turn(event.clientX - drag.x, event.clientY - drag.y);
       drag.x = event.clientX;
       drag.y = event.clientY;
     },
@@ -73,6 +65,7 @@ export function createSurvivalFieldView(
   };
   surface.ownerDocument.addEventListener('pointerup', endDrag, { signal });
   surface.ownerDocument.addEventListener('pointercancel', endDrag, { signal });
+  // The right button turns the camera, so it opens no menu over the field.
   surface.addEventListener(
     'contextmenu',
     (event) => {
@@ -82,14 +75,6 @@ export function createSurvivalFieldView(
   );
 
   return {
-    /** Whether the field is seen over the hero's shoulder now. */
-    get third() {
-      return third();
-    },
-    /** Whether the mouse is held by the field, so its pointer is the crosshair. */
-    get locked() {
-      return locked();
-    },
     /** Where the third-person camera looks. Undefined in the quarter view. */
     look(): SurvivalLook | undefined {
       return third()
@@ -99,10 +84,9 @@ export function createSurvivalFieldView(
     /** A direction given on the screen as a direction on the ground, for the current camera. */
     direction: (right: number, up: number) =>
       survivalViewDirection(right, up, third() ? yaw : undefined),
-    /** Let the mouse go, as when a menu opens. */
+    /** Stop a turn in progress, as when a menu opens. */
     release() {
       drag = undefined;
-      if (locked()) surface.ownerDocument.exitPointerLock();
     },
   };
 }
