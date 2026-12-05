@@ -1,5 +1,5 @@
-import type { TerrainShape, TerrainSpec } from '#game/terrain/terrain.ts';
-import { medievalModels, propWall, type TerrainProp } from './medieval-props.ts';
+import type { TerrainCollider, TerrainShape, TerrainSpec } from '#game/terrain/terrain.ts';
+import { medievalModels, propPlacement, type TerrainProp } from './medieval-props.ts';
 
 /** Height of the castle plateau to the north and of the ridge to the east. */
 const plateau = 3.5;
@@ -43,13 +43,12 @@ const trees: TerrainProp[] = [
   z: z!,
   scale: 5,
   turns: (index % 4) as 0 | 1 | 2 | 3,
-  // Bodies pass under the crown and stop at the trunk.
-  solid: 0.2,
 }));
 
 /**
- * A rock set astride the edge of raised ground, so its slope is the cliff's face. The half that
- * stands out over the low ground stops bodies; the half inside sinks into the raised ground.
+ * A rock set astride the edge of raised ground, so its slope is the cliff's face. It rises from the
+ * low ground; the half that stands out over it stops bodies, and the half inside sinks into the
+ * raised ground.
  */
 function edgeRock(
   x: number,
@@ -57,24 +56,23 @@ function edgeRock(
   scale: number,
   outward: 'west' | 'east' | 'south',
   index: number,
-): { prop: TerrainProp; apron: TerrainShape } {
+): TerrainProp {
   const model = (['mountain-a', 'mountain-c', 'mountain-b'] as const)[index % 3]!;
   const reach = 0.85 * scale;
-  const top = medievalModels[model].height * scale;
-  const prop: TerrainProp = { model, x, z, scale, turns: (index % 4) as 0 | 1 | 2 | 3 };
   const half = reach / 2;
-  const apron: TerrainShape =
+  const height = medievalModels[model].height * scale;
+  const apron: TerrainCollider =
     outward === 'south'
-      ? { kind: 'wall', x, z: z - half, halfX: reach * 0.9, halfZ: half, top }
+      ? { kind: 'wall', x: 0, z: -half, halfX: reach * 0.9, halfZ: half, height }
       : {
           kind: 'wall',
-          x: outward === 'west' ? x - half : x + half,
-          z,
+          x: outward === 'west' ? -half : half,
+          z: 0,
           halfX: half,
           halfZ: reach * 0.9,
-          top,
+          height,
         };
-  return { prop, apron };
+  return { model, x, z, scale, y: 0, colliders: [apron] };
 }
 
 /** The cliffs: the ridge's west and south faces and the plateau's sides, rock by rock. */
@@ -85,11 +83,11 @@ const cliffs = [
   ...[24.5, 30.5, 36.5].map((z, i) => edgeRock(-20, z, 2.4, 'west', i)),
 ];
 const cliff: TerrainProp[] = [
-  ...cliffs.map(({ prop }) => prop),
-  // Boulders at the foot of the plateau's front.
-  { model: 'rock-c', x: -15, z: 20.8, scale: 7, solid: 0.7 },
-  { model: 'rock-b', x: 13, z: 21, scale: 7, solid: 0.7 },
-  { model: 'rock-d', x: -8, z: 21, scale: 6, solid: 0.7 },
+  ...cliffs,
+  // Boulders at the foot of the plateau's front, to jump onto.
+  { model: 'rock-c', x: -15, z: 20.8, scale: 7 },
+  { model: 'rock-b', x: 13, z: 21, scale: 7 },
+  { model: 'rock-d', x: -8, z: 21, scale: 6 },
 ];
 
 /** Mountains past the edge of the map, so the village sits in a valley. */
@@ -116,7 +114,7 @@ const backdrop: TerrainProp[] = [
 
 /** Buildings around the plaza, on the plateau and along the roads. */
 const buildings: TerrainProp[] = [
-  { model: 'well', x: 0, z: -4, scale: house, solid: 0.8 },
+  { model: 'well', x: 0, z: -4, scale: house },
   { model: 'home-a', x: -9, z: -13, scale: house, turns: 1 },
   { model: 'home-b', x: -16, z: -4, scale: house, turns: 1 },
   { model: 'home-a', x: 9, z: -13, scale: house, turns: 3 },
@@ -126,22 +124,16 @@ const buildings: TerrainProp[] = [
   { model: 'church', x: -26, z: -12, scale: house, turns: 1 },
   { model: 'blacksmith', x: 20, z: -16, scale: 5, turns: 3 },
   // On the top of its hill.
-  { model: 'windmill', x: -24, z: -27, scale: 5, y: 2.6 },
+  { model: 'windmill', x: -24, z: -27, scale: 5 },
   { model: 'ruin', x: -22, z: 18, scale: 5, turns: 1 },
   // The castle and its towers on the plateau, and the wall along its front.
-  { model: 'castle', x: 0, z: 33, scale: 4.5, y: plateau, turns: 2 },
-  { model: 'tower-a', x: -17, z: 26, scale: 4, y: plateau },
-  { model: 'tower-a', x: 17, z: 26, scale: 4, y: plateau },
-  ...[-11.5, -6.5, 6.5, 11.5].map((x): TerrainProp => ({
-    model: 'wall',
-    x,
-    z: 23.4,
-    scale: 2.5,
-    y: plateau,
-  })),
+  { model: 'castle', x: 0, z: 33, scale: 4.5, turns: 2 },
+  { model: 'tower-a', x: -17, z: 26, scale: 4 },
+  { model: 'tower-a', x: 17, z: 26, scale: 4 },
+  ...[-11.5, -6.5, 6.5, 11.5].map((x): TerrainProp => ({ model: 'wall', x, z: 23.4, scale: 2.5 })),
 ];
 
-/** Barrels, crates, tents and fences that dress the streets but stop nothing. */
+/** Barrels, crates, tents and fences along the streets: low ones are jumped onto. */
 const clutter: TerrainProp[] = [
   { model: 'barrel', x: 14, z: 10, scale: house },
   { model: 'barrel', x: 15, z: 9, scale: house },
@@ -152,10 +144,10 @@ const clutter: TerrainProp[] = [
   { model: 'weapon-rack', x: 17.5, z: -20, scale: house },
   { model: 'lumber', x: 24, z: -10, scale: house },
   { model: 'wheelbarrow', x: 23, z: -21, scale: house, turns: 1 },
-  { model: 'tent', x: -6, z: 15, scale: house, solid: 0.7 },
-  { model: 'tent', x: 6, z: 15, scale: house, solid: 0.7 },
-  { model: 'flag', x: -4, z: 23, scale: house, y: plateau },
-  { model: 'flag', x: 4, z: 23, scale: house, y: plateau },
+  { model: 'tent', x: -6, z: 15, scale: house },
+  { model: 'tent', x: 6, z: 15, scale: house },
+  { model: 'flag', x: -4, z: 23, scale: house },
+  { model: 'flag', x: 4, z: 23, scale: house },
   ...[-30, -26, -22, -18].map((x): TerrainProp => ({
     model: 'fence-wood',
     x: x + 1 * 4,
@@ -165,9 +157,9 @@ const clutter: TerrainProp[] = [
   })),
 ];
 
-/** Every model the village places, and whether it stops bodies. */
+/** Every model the village places. Each stands on the ground under it with its own colliders. */
 export const villageProps: readonly TerrainProp[] = [
-  ...buildings.map((prop) => ({ solid: 0.9, ...prop })),
+  ...buildings,
   ...cliff,
   ...trees,
   ...clutter,
@@ -185,12 +177,6 @@ export const medievalVillage: TerrainSpec = {
   cell: 0.5,
   base: 0,
   spawn: { x: 0, z: -30 },
-  shapes: [
-    ...villageGround,
-    ...cliffs.map(({ apron }) => apron),
-    // Solid models inside the map stop bodies, sight and shots like walls.
-    ...villageProps
-      .filter((prop) => prop.solid && Math.abs(prop.x) < 40 && Math.abs(prop.z) < 40)
-      .map(propWall),
-  ],
+  shapes: villageGround,
+  placements: villageProps.map(propPlacement),
 };

@@ -36,7 +36,7 @@ import { createSurvivalPlayerPresentation } from './survival-player-presentation
 
 /** What the survival scene reads from the running practice session. */
 export interface SurvivalSceneSource {
-  readonly terrain?: Pick<TerrainQuery, 'groundAt' | 'rayBlocked'>;
+  readonly terrain?: Pick<TerrainQuery, 'groundAt' | 'rayBlocked' | 'placed'>;
   /** The fog of war: how far the player's side sees. Absent where everything is seen. */
   readonly vision?: VisionRules;
   /** What the player's side sees, cell by cell, while the fog is on. */

@@ -1,4 +1,4 @@
-import type { TerrainWall } from '#game/terrain/terrain.ts';
+import type { TerrainCollider, TerrainPlacement } from '#game/terrain/terrain.ts';
 
 /**
  * KayKit Medieval Hexagon Pack models (CC0, public/assets/licenses), in their own units: the
@@ -52,9 +52,44 @@ export type MedievalModel = keyof typeof medievalModels;
 export const medievalModelUrl = (model: MedievalModel) => `./assets/terrain/medieval/${model}.glb`;
 
 /**
+ * How each model collides, by default: `wall` for what nothing passes or stands on, `platform` for
+ * what a body can jump onto, `none` for what bodies pass through. `share` shrinks its footprint, so
+ * a tree stops bodies at its trunk, not its crown.
+ */
+const collision: Readonly<
+  Partial<Record<MedievalModel, { kind: 'wall' | 'platform' | 'none'; share?: number }>>
+> = {
+  barrel: { kind: 'platform' },
+  crate: { kind: 'platform' },
+  'crate-long': { kind: 'platform' },
+  lumber: { kind: 'platform' },
+  sack: { kind: 'platform' },
+  wheelbarrow: { kind: 'platform' },
+  well: { kind: 'wall', share: 0.85 },
+  'rock-a': { kind: 'platform', share: 0.8 },
+  'rock-b': { kind: 'platform', share: 0.8 },
+  'rock-c': { kind: 'platform', share: 0.75 },
+  'rock-d': { kind: 'platform', share: 0.8 },
+  'tree-a': { kind: 'wall', share: 0.2 },
+  'tree-b': { kind: 'wall', share: 0.2 },
+  'trees-a': { kind: 'wall', share: 0.5 },
+  'trees-b': { kind: 'wall', share: 0.5 },
+  tent: { kind: 'wall', share: 0.75 },
+  flag: { kind: 'none' },
+  'weapon-rack': { kind: 'wall' },
+  'mountain-a': { kind: 'wall', share: 0.85 },
+  'mountain-a-grass': { kind: 'wall', share: 0.85 },
+  'mountain-b': { kind: 'wall', share: 0.85 },
+  'mountain-c': { kind: 'wall', share: 0.85 },
+  'hills-a': { kind: 'none' },
+};
+/** Buildings and walls stop bodies a little inside their outline, at their eaves. */
+const buildingShare = 0.9;
+
+/**
  * A model placed on a map. `turns`: quarter turns about the vertical, so its footprint stays
- * square to the map. `y`: the height of the ground it stands on. `solid`: bodies, sight and shots
- * stop at its footprint, shrunk to `solid` of its size (a tree's trunk is a small part of it).
+ * square to the map. `y`: its base, when it is not the ground under it. `colliders`: the boxes it
+ * takes up in metres, in place of its model's own.
  */
 export interface TerrainProp {
   readonly model: MedievalModel;
@@ -63,29 +98,41 @@ export interface TerrainProp {
   readonly scale: number;
   readonly turns?: 0 | 1 | 2 | 3;
   readonly y?: number;
-  readonly solid?: number;
+  readonly colliders?: readonly TerrainCollider[];
 }
 
 /** The yaw a prop's quarter turns give, in radians. */
 export const propYaw = ({ turns = 0 }: TerrainProp) => (turns * Math.PI) / 2;
 
-/** Where a solid prop stops bodies: its turned footprint in metres, as tall as the model. */
-export function propWall(prop: TerrainProp): TerrainWall {
-  const model = medievalModels[prop.model];
-  const share = prop.solid ?? 1;
-  const yaw = propYaw(prop);
-  const sin = Math.round(Math.sin(yaw)),
-    cos = Math.round(Math.cos(yaw));
-  // The footprint's centre turns with the model; quarter turns swap its extents.
-  const offsetX = (model.x * cos + model.z * sin) * prop.scale;
-  const offsetZ = (-model.x * sin + model.z * cos) * prop.scale;
-  const across = sin !== 0;
+/** The box a model takes up at `scale`, shrunk to `share` of its footprint, before it turns. */
+export function modelBox(
+  model: MedievalModel,
+  scale: number,
+  kind: TerrainCollider['kind'],
+  share = 1,
+): TerrainCollider {
+  const bounds = medievalModels[model];
   return {
-    kind: 'wall',
-    x: prop.x + offsetX,
-    z: prop.z + offsetZ,
-    halfX: (across ? model.halfZ : model.halfX) * prop.scale * share,
-    halfZ: (across ? model.halfX : model.halfZ) * prop.scale * share,
-    top: (prop.y ?? 0) + model.height * prop.scale,
+    x: bounds.x * scale,
+    z: bounds.z * scale,
+    halfX: bounds.halfX * scale * share,
+    halfZ: bounds.halfZ * scale * share,
+    height: bounds.height * scale,
+    kind,
+  };
+}
+
+/** A prop as the terrain places it: where it stands and the boxes it takes up. */
+export function propPlacement(prop: TerrainProp): TerrainPlacement {
+  const rule = collision[prop.model] ?? { kind: 'wall', share: buildingShare };
+  const colliders =
+    prop.colliders ??
+    (rule.kind === 'none' ? [] : [modelBox(prop.model, prop.scale, rule.kind, rule.share)]);
+  return {
+    x: prop.x,
+    z: prop.z,
+    ...(prop.turns && { turns: prop.turns }),
+    ...(prop.y !== undefined && { y: prop.y }),
+    colliders,
   };
 }

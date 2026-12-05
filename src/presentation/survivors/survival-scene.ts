@@ -10,10 +10,10 @@ import { slimeModel } from '#content/monsters/slime.ts';
 import { monsterModelId, monsterModels } from '#content/monsters/monster-models.ts';
 import { survivalStageOne } from '#content/survivors/survival-stage.ts';
 import { fieldMaps, type FieldMapId } from '#content/terrain/field-maps.ts';
-import { hillHeight, type TerrainSpec } from '#game/terrain/terrain.ts';
+import { hillHeight, placedCollider, type TerrainSpec } from '#game/terrain/terrain.ts';
 import {
   medievalModelUrl,
-  propWall,
+  modelBox,
   propYaw,
   type TerrainProp,
 } from '#content/terrain/medieval-props.ts';
@@ -142,21 +142,23 @@ function crosses(a: Vec3, b: Vec3, box: PropBox) {
  * Tall placed models between the camera and the hero turn see-through, so a house never hides
  * who stands behind it. Returns this frame's opacity of each model, by its place in `props`.
  */
-function createPropFade(
-  props: readonly TerrainProp[],
-  groundAt: ((x: number, z: number) => number) | undefined,
-) {
-  const boxes = props.map((prop): PropBox | null => {
-    const base = prop.y ?? groundAt?.(prop.x, prop.z) ?? 0;
-    const wall = propWall({ ...prop, y: base, solid: 1 });
-    if (wall.top - base < tallProp) return null;
+function createPropFade(props: readonly TerrainProp[], bases: readonly number[]) {
+  const boxes = props.map((prop, index): PropBox | null => {
+    const base = bases[index] ?? 0;
+    // The whole model, not its collider: what the camera sees of it.
+    const box = placedCollider(
+      { ...prop, colliders: [] },
+      modelBox(prop.model, prop.scale, 'wall'),
+      base,
+    );
+    if (box.top - base < tallProp) return null;
     return {
-      minX: wall.x - wall.halfX,
-      maxX: wall.x + wall.halfX,
-      minZ: wall.z - wall.halfZ,
-      maxZ: wall.z + wall.halfZ,
+      minX: box.x - box.halfX,
+      maxX: box.x + box.halfX,
+      minZ: box.z - box.halfZ,
+      maxZ: box.z + box.halfZ,
       minY: base,
-      maxY: wall.top,
+      maxY: box.top,
     };
   });
   const opacity = props.map(() => 1);
@@ -175,15 +177,13 @@ function createPropFade(
 }
 
 /** A map's placed models as nodes, standing on the ground under them. They never move. */
-export function propNodes(
-  props: readonly TerrainProp[],
-  groundAt: ((x: number, z: number) => number) | undefined,
-): NodeFrame[] {
+/** `bases`: the height each model stands on, as the terrain placed it. */
+export function propNodes(props: readonly TerrainProp[], bases: readonly number[]): NodeFrame[] {
   return props.map((prop, index) => ({
     id: propNodeBase + index,
     model: propModelId(prop),
     visible: true,
-    position: { x: prop.x, y: prop.y ?? groundAt?.(prop.x, prop.z) ?? 0, z: prop.z },
+    position: { x: prop.x, y: bases[index] ?? 0, z: prop.z },
     yaw: propYaw(prop),
   }));
 }
@@ -329,7 +329,7 @@ export function survivalStageSpec(
             maxZ: map.spec.sizeZ / 2,
           }),
           ...mapStatics(
-            'drawn' in map ? { ...map.spec, shapes: map.drawn } : map.spec,
+            map.spec,
             'look' in map ? map.look : undefined,
             // Raised ground and ramps wear the meadow's earth.
             'look' in map
@@ -542,9 +542,11 @@ export function createSurvivalScene(
     source.positionAfter(runner, fraction),
   );
   // The map's placed models stand still; only the ones hiding the hero fade.
-  const mapProps = source.map ? fieldMaps[source.map].props : [];
-  const placed = propNodes(mapProps, source.terrain?.groundAt);
-  const fadeProps = createPropFade(mapProps, source.terrain?.groundAt);
+  const map = source.map && fieldMaps[source.map];
+  const mapProps = map ? map.props : [];
+  const bases = source.terrain?.placed ?? [];
+  const placed = propNodes(mapProps, bases);
+  const fadeProps = createPropFade(mapProps, bases);
   // A frame is a full snapshot, so an actor that keeps its facing still sends it.
   const yaws: number[] = [];
 

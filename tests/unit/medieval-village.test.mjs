@@ -2,25 +2,40 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildTerrain } from '../../src/game/terrain/build-terrain.ts';
 import { createFlowField } from '../../src/game/terrain/flow-field.ts';
-import { medievalVillage, villageProps } from '../../src/content/terrain/medieval-village.ts';
-import { medievalModels, propWall } from '../../src/content/terrain/medieval-props.ts';
+import { medievalVillage } from '../../src/content/terrain/medieval-village.ts';
 import { fieldMaps } from '../../src/content/terrain/field-maps.ts';
 import { terrainStatics } from '../../src/presentation/terrain/terrain-statics.ts';
 
 const village = buildTerrain(medievalVillage);
 
-test('a solid prop stops bodies at its turned footprint, as tall as its model', () => {
-  const prop = { model: 'tavern', x: 10, z: -4, scale: 6, solid: 1 };
-  const model = medievalModels.tavern;
-  const straight = propWall(prop);
-  assert.ok(Math.abs(straight.halfX - model.halfX * 6) < 1e-9);
-  assert.ok(Math.abs(straight.halfZ - model.halfZ * 6) < 1e-9);
-  assert.ok(Math.abs(straight.top - model.height * 6) < 1e-9);
-  // A quarter turn swaps its extents; one standing on a ledge rises with it.
-  const turned = propWall({ ...prop, turns: 1, y: 3.5 });
-  assert.ok(Math.abs(turned.halfX - straight.halfZ) < 1e-9);
-  assert.ok(Math.abs(turned.halfZ - straight.halfX) < 1e-9);
-  assert.ok(Math.abs(turned.top - straight.top - 3.5) < 1e-9);
+test('a placed object stands on the ground under it, with its colliders turned and set on it', () => {
+  const crate = { x: 0, z: 0, halfX: 1, halfZ: 0.5, height: 1, kind: 'platform' };
+  const spec = {
+    id: 'yard',
+    sizeX: 20,
+    sizeZ: 20,
+    cell: 0.5,
+    base: 0,
+    spawn: { x: 0, z: -8 },
+    shapes: [{ kind: 'platform', x: 5, z: 5, halfX: 3, halfZ: 3, top: 2 }],
+    placements: [
+      // On open ground, on the ledge, turned a quarter, and wholly off the map.
+      { x: -5, z: 0, colliders: [crate] },
+      { x: 5, z: 5, turns: 1, colliders: [{ ...crate, x: 0.5 }] },
+      { x: 30, z: 0, colliders: [{ ...crate, kind: 'wall' }] },
+    ],
+  };
+  const yard = buildTerrain(spec);
+  assert.deepEqual(yard.placed, [0, 2, 0]);
+  // A crate is jumped onto: its top is ground a body stands on, too high to walk up.
+  assert.equal(yard.groundAt(-5, 0), 1);
+  assert.equal(yard.standable(-5, 0, 1), true);
+  assert.equal(yard.standable(-5, 0, 0), false);
+  // The quarter turn swaps its extents and turns its offset: (0.5, 0) becomes (0, -0.5).
+  assert.equal(yard.groundAt(5, 4.5 - 0.9), 3);
+  assert.equal(yard.groundAt(5 + 0.7, 4.5), 2, 'its long side now runs along z');
+  // Nothing off the map reaches its edge.
+  assert.equal(yard.standable(9.9, 0, 0), true);
 });
 
 test('the village starts on open ground, and every part of it is walked to from the start', () => {
@@ -49,25 +64,55 @@ test('the ridge is a cliff: it is dropped from, not climbed, beside its face', (
   assert.ok(end.x < 26, `stopped below the cliff at ${end.x}`);
 });
 
-test('every solid model stands inside the map, and buildings and walls block sight', () => {
-  for (const prop of villageProps.filter(
-    (p) => p.solid && Math.abs(p.x) < 40 && Math.abs(p.z) < 40,
-  ))
-    assert.equal(village.standable(prop.x, prop.z, Infinity), false, prop.model);
+test('buildings, trees and cliffs stop bodies and block sight; crates and rocks are stood on', () => {
+  for (const [model, x, z] of [
+    ['tavern', -12, 8],
+    ['home-a', -9, -13],
+    ['castle', 0, 33],
+    ['well', 0, -4],
+    ['tree', -35, 15],
+  ])
+    assert.equal(village.standable(x, z, Infinity), false, model);
   // The tavern hides the plaza's north-west corner from the road behind it.
   assert.ok(village.rayBlocked({ x: -12, z: 14, y: 1.5 }, { x: -12, z: 2, y: 1 }));
+  // Barrels and crates are low enough to jump onto.
+  for (const [model, x, z] of [
+    ['barrel', 14, 10],
+    ['crate', 4, 10.5],
+  ]) {
+    const top = village.groundAt(x, z);
+    assert.ok(top > 0.45 && top < 3.2, `${model} top ${top}`);
+    assert.equal(village.standable(x, z, top), true, `${model} is stood on`);
+  }
 });
 
-test('raised ground and ramps are laid with the meadow surface; solid models are drawn as models', () => {
+test('raised ground and ramps are laid with the meadow surface; placed objects are not boxes', () => {
   const map = fieldMaps.village;
   const surface = { url: 'ground.webp', asset: 'ground', repeatMetres: 4 };
-  const statics = terrainStatics({ ...map.spec, shapes: map.drawn }, map.look, surface);
+  const statics = terrainStatics(map.spec, map.look, surface);
   const surfaces = statics.filter((s) => s.kind === 'ground');
-  const platforms = map.drawn.filter((shape) => shape.kind === 'platform');
-  const ramps = map.drawn.filter((shape) => shape.kind === 'ramp');
+  const platforms = map.spec.shapes.filter((shape) => shape.kind === 'platform');
+  const ramps = map.spec.shapes.filter((shape) => shape.kind === 'ramp');
   assert.equal(surfaces.length, platforms.length + ramps.length);
   const rampSurface = surfaces.find((s) => s.heights);
   assert.deepEqual(rampSurface.heights, [0, 0, 3.5, 3.5], 'rises north along the castle ramp');
   // Without a surface the boxes stay as they were.
   assert.ok(terrainStatics(map.spec).every((s) => s.kind === 'instances'));
+});
+
+test('placed models stand on the ground under them, not on the walls they add themselves', async () => {
+  const { propNodes } = await import('../../src/presentation/survivors/survival-scene.ts');
+  const map = fieldMaps.village;
+  const nodes = propNodes(map.props, village.placed);
+  // The ground the map's shapes lay, with nothing placed on it.
+  const bare = buildTerrain({ ...map.spec, placements: [] });
+  for (const [index, prop] of map.props.entries()) {
+    const inside = Math.abs(prop.x) <= 40 && Math.abs(prop.z) <= 40;
+    const ground = prop.y ?? (inside ? bare.groundAt(prop.x, prop.z) : 0);
+    assert.equal(nodes[index].position.y, ground, `${prop.model} at (${prop.x}, ${prop.z})`);
+  }
+  const at = (model) => nodes[map.props.findIndex((prop) => prop.model === model)].position.y;
+  assert.equal(at('tavern'), 0);
+  assert.equal(at('castle'), 3.5, 'on the plateau');
+  assert.ok(at('windmill') > 2.5, 'on its hill');
 });

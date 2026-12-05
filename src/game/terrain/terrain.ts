@@ -80,6 +80,53 @@ export function hillHeight(shapes: readonly TerrainShape[], x: number, z: number
   return highest;
 }
 
+/**
+ * One box a placed object takes up, as the object stands before it is turned: its centre and half
+ * extents in metres from the object's centre, and its top above the object's base.
+ */
+export interface TerrainCollider {
+  readonly x: number;
+  readonly z: number;
+  readonly halfX: number;
+  readonly halfZ: number;
+  readonly height: number;
+  /** `wall`: nothing passes or stands on it, as a house. `platform`: bodies stand on its top. */
+  readonly kind: 'wall' | 'platform';
+}
+
+/**
+ * Something set on the ground, such as a building, a rock or a crate, with the boxes it takes up.
+ * It stands on the ground under its centre, laid by the map's shapes, unless `y` gives its base.
+ */
+export interface TerrainPlacement {
+  readonly x: number;
+  readonly z: number;
+  /** Quarter turns about the vertical: its boxes stay square to the map. */
+  readonly turns?: 0 | 1 | 2 | 3;
+  readonly y?: number;
+  readonly colliders: readonly TerrainCollider[];
+}
+
+/** The box a placed object's collider takes up on the map, turned with it and set on its base. */
+export function placedCollider(
+  placement: TerrainPlacement,
+  collider: TerrainCollider,
+  base: number,
+): TerrainPlatform | TerrainWall {
+  const turns = placement.turns ?? 0;
+  const sin = [0, 1, 0, -1][turns]!,
+    cos = [1, 0, -1, 0][turns]!;
+  const across = sin !== 0;
+  return {
+    kind: collider.kind,
+    x: placement.x + collider.x * cos + collider.z * sin,
+    z: placement.z - collider.x * sin + collider.z * cos,
+    halfX: across ? collider.halfZ : collider.halfX,
+    halfZ: across ? collider.halfX : collider.halfZ,
+    top: base + collider.height,
+  };
+}
+
 /** A map as authored. Later shapes are laid over earlier ones. */
 export interface TerrainSpec {
   readonly id: string;
@@ -91,6 +138,8 @@ export interface TerrainSpec {
   /** Height of the open ground. */
   readonly base: number;
   readonly shapes: readonly TerrainShape[];
+  /** Objects set on the ground after its shapes: buildings, rocks, crates. */
+  readonly placements?: readonly TerrainPlacement[];
   readonly spawn: TerrainPoint;
 }
 
@@ -104,8 +153,10 @@ export const defaultTerrainLimits: TerrainLimits = { step: 0.45 };
 
 /** The baked map: what the simulation asks about the ground. */
 export interface TerrainQuery {
-  /** The authored shapes, for exact edge checks. */
+  /** The authored shapes and the boxes of the placed objects, for exact edge checks. */
   readonly shapes?: readonly TerrainShape[];
+  /** The base each of the map's placed objects stands on, in the order they were placed. */
+  readonly placed?: readonly number[];
   readonly id: string;
   readonly limits: TerrainLimits;
   /** Extent of the ground a body may stand on. */

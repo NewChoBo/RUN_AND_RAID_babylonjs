@@ -1,6 +1,7 @@
 import {
   defaultTerrainLimits,
   hillHeight,
+  placedCollider,
   type TerrainHazard,
   type TerrainHill,
   type TerrainPoint,
@@ -72,7 +73,35 @@ function contains(shape: TerrainShape, x: number, z: number) {
   );
 }
 
+/**
+ * Bake a map. Placed objects stand on the ground its shapes lay, each on the height under its
+ * centre (open ground outside the map), and their boxes are laid over the shapes.
+ */
 export function buildTerrain(spec: TerrainSpec, limits = defaultTerrainLimits): TerrainQuery {
+  const placements = spec.placements ?? [];
+  if (!placements.length) return bakeTerrain(spec, limits);
+  const bare = bakeTerrain({ ...spec, placements: [] }, limits);
+  const { minX, maxX, minZ, maxZ } = bare.bounds;
+  const placed = placements.map(
+    ({ x, z, y }) =>
+      y ?? (x >= minX && x <= maxX && z >= minZ && z <= maxZ ? bare.groundAt(x, z) : spec.base),
+  );
+  // Boxes wholly outside the map stop nothing: nothing stands there.
+  const boxes = placements.flatMap((placement, index) =>
+    placement.colliders
+      .map((collider) => placedCollider(placement, collider, placed[index]!))
+      .filter(
+        (box) =>
+          box.x + box.halfX > minX &&
+          box.x - box.halfX < maxX &&
+          box.z + box.halfZ > minZ &&
+          box.z - box.halfZ < maxZ,
+      ),
+  );
+  return { ...bakeTerrain({ ...spec, shapes: [...spec.shapes, ...boxes] }, limits), placed };
+}
+
+function bakeTerrain(spec: TerrainSpec, limits: typeof defaultTerrainLimits): TerrainQuery {
   const { sizeX, sizeZ, cell, base } = spec;
   if (![sizeX, sizeZ, cell].every((value) => Number.isFinite(value) && value > 0)) {
     throw new RangeError('Terrain extents and cell size must be positive and finite');
