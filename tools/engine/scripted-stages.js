@@ -114,8 +114,11 @@ async function openSurvival(renderer, canvas) {
   };
 }
 
-/** A raid course on a two-against-two match. `heroes` replaces the default line-up. */
-async function openRaid(renderer, canvas, heroes) {
+/**
+ * A raid course on a two-against-two match. `heroes` replaces the default line-up. With
+ * `nearRival`, a skill cast around oneself finds a rival standing within its reach.
+ */
+async function openRaid(renderer, canvas, heroes, nearRival = false) {
   const [{ raidEngine }, { RaidMatch }, { loadRaidHeroes, raidSkill }] = await Promise.all([
     import('/src/platform/browser/rendering/battle-renderer.ts'),
     import('/src/game/raid/raid-match.ts'),
@@ -150,6 +153,9 @@ async function openRaid(renderer, canvas, heroes) {
       if (cast !== undefined) {
         const { kind } = raidSkill(player.hero, cast);
         const target = enemy();
+        // A skill cast around oneself is shown hitting someone: stand the rival within its reach.
+        if (kind === 'pulse' && target && nearRival)
+          Object.assign(target, { x: player.x + 1.1, z: player.z + 1.1 });
         const input =
           kind === 'target'
             ? target?.slot
@@ -229,5 +235,5 @@ const openers = { survival: openSurvival, raid: openRaid, conformance: openConfo
  * Open `renderer` on the scripted session of `mode`. Null when the renderer cannot show it here.
  * Survival and raid sessions advance with `step`; the conformance scene is drawn with `pose`.
  */
-export const openScripted = (mode, renderer, canvas, heroes) =>
-  openers[mode](renderer, canvas, heroes);
+export const openScripted = (mode, renderer, canvas, heroes, nearRival) =>
+  openers[mode](renderer, canvas, heroes, nearRival);

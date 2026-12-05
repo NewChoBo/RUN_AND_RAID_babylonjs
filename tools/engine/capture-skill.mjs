@@ -83,17 +83,19 @@ try {
     await page.goto(server.resolvedUrls.local[0] + 'engine-baseline.html?capture=1');
     await page.evaluate(async () => void (await import('/@vite/env')));
     const opened = await page.evaluate(
-      async ([renderer, heroes]) => {
+      async ([renderer, heroes, nearRival]) => {
         const { openScripted } = await import('/tools/engine/scripted-stages.js');
         globalThis.scripted = await openScripted(
           'raid',
           renderer,
           globalThis.document.querySelector('canvas'),
           heroes,
+          nearRival,
         );
         return !!globalThis.scripted;
       },
-      [renderer, [hero, ...rivals.filter((rival) => rival !== hero).slice(0, 3)]],
+      // A capture shows the skill landing: a rival stands within reach of a self-centred cast.
+      [renderer, [hero, ...rivals.filter((rival) => rival !== hero).slice(0, 3)], key !== 'x'],
     );
     if (!opened) throw new Error(`${renderer} cannot show the raid here`);
     await page.clock.pauseAt(3_600_000);
