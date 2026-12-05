@@ -460,7 +460,7 @@ test('speed lines stay thin', async () => {
 
 test('a blade wave is as wide as what it hits and stands the way its form says', async () => {
   const { sampleBladeWave } = await import('#presentation/combat/blade-wave.ts');
-  const { levelBladeWave, uprightBladeWave, crossedBladeWave, fangBladeWave } =
+  const { levelBladeWave, uprightBladeWave, fangBladeWave } =
     await import('#content/combat/blade-wave.ts');
   // Level: two halves that meet at the front and sweep back, reaching the edge of the hit.
   const level = sampleBladeWave(levelBladeWave, 3);
@@ -485,9 +485,30 @@ test('a blade wave is as wide as what it hits and stands the way its form says',
   const upright = sampleBladeWave(uprightBladeWave, 1);
   assert.equal(upright.lenses.length, 2);
   assert.ok(upright.lenses.every(({ roll, size }) => roll === Math.PI / 2 && size.x > 3));
-  // Crossed: two blades that lean opposite ways.
-  const crossed = sampleBladeWave(crossedBladeWave, 1);
-  assert.deepEqual([...new Set(crossed.lenses.map(({ roll }) => roll))].sort(), [-0.8, 0.8]);
+  // Swift Q uses Kaiken Q's silhouette twice, with a quarter turn about their shared crest.
+  const { heroFx } = await import('#content/combat/hero-fx/catalog.ts');
+  const single = sampleBladeWave(heroFx('kaiken').skills.q.bladeWave, 3);
+  const swift = heroFx('swift').skills.q.bladeWave;
+  const crossed = sampleBladeWave(swift, 3);
+  assert.equal(crossed.ribbons.length, 6);
+  // The bevel exposes a narrow lit face along each axis when viewed along the shot.
+  assert.ok(crossed.ribbons[2].offsets.some(({ y }) => y > 0.05));
+  assert.ok(crossed.ribbons[5].offsets.some(({ x }) => x < -0.05));
+  for (let i = 0; i < 2; i++) {
+    const horizontal = crossed.ribbons[i];
+    const vertical = crossed.ribbons[i + 3];
+    assert.deepEqual(horizontal.points, single.ribbons[i].points);
+    assert.deepEqual(horizontal.offsets, single.ribbons[i].offsets);
+    assert.deepEqual(
+      vertical.points,
+      horizontal.points.map(({ x, y, z }) => ({
+        x: swift.thickness - y,
+        y: swift.thickness + x,
+        z,
+      })),
+    );
+    assert.ok(vertical.points.every(({ y }) => swift.height + y > 0));
+  }
   // The speed lines stream back from the length of the blade.
   assert.ok(level.lines.spread > 2 && upright.lines.spread < 0.3);
   assert.ok(upright.lines.height[1] > 1 && level.lines.height[1] < 0.2);

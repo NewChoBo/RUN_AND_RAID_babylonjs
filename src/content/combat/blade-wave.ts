@@ -36,18 +36,25 @@ export const uprightBladeWave: BladeWaveStyle = {
   lines: { ...lines, count: 8 },
 };
 
-/** Two blades that cross as they fly. */
+/** A single continuous crescent with short comb strokes along the cutting edge. */
+export const crescentBladeWave: BladeWaveStyle = {
+  ...levelBladeWave,
+  form: 'crescent',
+  bodyColor: '#66c8ef',
+  depth: 0.96,
+  glow: { color: '#a9e8ff', opacity: 0.29, reach: 0.22 },
+  lines: { count: 10, lifeTicks: 4, length: [0.48, 0.92], width: 0.021, opacity: 0.8 },
+};
+
+/** Two copies of the same crescent meet at right angles along the line of flight. */
 export const crossedBladeWave: BladeWaveStyle = {
+  ...crescentBladeWave,
   form: 'cross',
-  color: '#ffffff',
   bodyColor: '#9fe9ff',
   halfSpan: 1.4,
-  depth: 0.9,
-  thickness: 0.12,
-  height: 1.15,
-  opacity: 0.95,
-  glow: { color: '#a8ecff', opacity: 0.4, reach: 0.3 },
-  lines,
+  // The vertical blade has a 3 m half-span and clears the road with its lower tip.
+  height: 3.08,
+  glow: { color: '#a8ecff', opacity: 0.28, reach: 0.22 },
 };
 
 /**

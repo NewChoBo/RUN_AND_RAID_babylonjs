@@ -1,4 +1,4 @@
-import { fangBladeWave, levelBladeWave } from '../blade-wave.ts';
+import { crescentBladeWave, fangBladeWave } from '../blade-wave.ts';
 import type { HeroFxProfile } from './types.ts';
 
 export const kaikenFx = {
@@ -18,14 +18,7 @@ export const kaikenFx = {
     r: { suppressDefaultSpin: true, weaponImpact: 'slash' },
     // Q skims the air sideways. W sends three upright crescents through the road.
     q: {
-      bladeWave: {
-        ...levelBladeWave,
-        form: 'crescent',
-        bodyColor: '#66c8ef',
-        depth: 0.96,
-        glow: { color: '#a9e8ff', opacity: 0.29, reach: 0.22 },
-        lines: { count: 10, lifeTicks: 4, length: [0.48, 0.92], width: 0.021, opacity: 0.8 },
-      },
+      bladeWave: crescentBladeWave,
       weaponImpact: 'slash',
     },
     w: {

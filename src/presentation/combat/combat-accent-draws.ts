@@ -396,9 +396,16 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
         altitude,
         shot.dx,
         shot.dz,
-        sampleSpeedLines(lines, seed, now, speed, 0).map((line) => {
+        sampleSpeedLines(lines, seed, now, speed, 0).map((line, index) => {
           const setback = setbackAt(line.side);
-          return { ...line, near: line.near + setback, far: line.far + setback };
+          const streak = { ...line, near: line.near + setback, far: line.far + setback };
+          if (blade.form === 'cross' && index % 2 === 1)
+            return {
+              ...streak,
+              side: blade.thickness - line.height,
+              height: blade.thickness + line.side,
+            };
+          return streak;
         }),
         blade.color,
       );

@@ -2,8 +2,6 @@ import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { BladeWaveStyle, SpeedLineStyle } from '#content/combat/hero-fx/types.ts';
 import { chance } from './scatter.ts';
 
-/** How each form of flat blade is turned about the line it flies along, in radians. */
-const rolls = { level: [0], upright: [Math.PI / 2], cross: [0.8, -0.8] } as const;
 /** How far each half of a level blade sweeps back from the middle, in radians. */
 const sweepBack = 0.42;
 /** How far a fang leans the way it travels, in radians. */
@@ -70,7 +68,26 @@ function crescentRibbons(style: BladeWaveStyle, half: number): BladeRibbon[] {
       ribbon.points.push({ x: x - offset.x, y, z: z - offset.z });
     }
   }
-  return [body, edge];
+  if (style.form !== 'cross') return [body, edge];
+  // A narrow bevel gives each forward-facing edge a visible surface even straight down the lane.
+  const bevel: BladeRibbon = { points: [], offsets: [], color: edge.color, opacity: edge.opacity };
+  for (const [i, point] of edge.points.entries()) {
+    const tip = edge.offsets[i]!;
+    const rise = 1.45 * tip.z;
+    bevel.offsets.push({ x: 0, y: rise, z: tip.z });
+    bevel.points.push({ x: point.x, y: point.y - rise, z: point.z });
+  }
+  const blades = [body, edge, bevel];
+  // Turn the second copy about the common crest so the two cutting edges meet exactly.
+  const axis = style.thickness;
+  return [
+    ...blades,
+    ...blades.map((ribbon) => ({
+      ...ribbon,
+      points: ribbon.points.map(({ x, y, z }) => ({ x: axis - y, y: axis + x, z })),
+      offsets: ribbon.offsets.map(({ x, y, z }) => ({ x: -y, y: x, z })),
+    })),
+  ];
 }
 
 /**
@@ -104,7 +121,7 @@ export function sampleBladeWave(
   ];
   const lenses: BladeLens[] = [];
   let ribbons: BladeRibbon[] = [];
-  if (style.form === 'crescent' || style.form === 'buriedCrescent') {
+  if (style.form === 'crescent' || style.form === 'buriedCrescent' || style.form === 'cross') {
     ribbons = crescentRibbons(style, half);
   } else if (style.form === 'fang') {
     const tall = 2 * half * (0.82 + 0.36 * chance(seed, 1));
@@ -152,26 +169,23 @@ export function sampleBladeWave(
             yaw: hand * sweepBack,
           });
       else
-        for (const roll of rolls[style.form])
-          lenses.push({
-            ...lens,
-            back: part.back * style.depth,
-            side: 0,
-            size: { x: part.span * 2 * half, y: thickness, z: depth },
-            roll,
-            yaw: 0,
-          });
+        lenses.push({
+          ...lens,
+          back: part.back * style.depth,
+          side: 0,
+          size: { x: part.span * 2 * half, y: thickness, z: depth },
+          roll: Math.PI / 2,
+          yaw: 0,
+        });
     }
   // Along the blade: sideways for a level one, up and down for an upright one, both for a cross.
   // A fang scores the road: its lines keep to the ground under it.
   const ground = 0.08 - style.height;
-  const [spread, low, high] = level
+  const [spread, low, high] = flat
     ? [0.85 * half, -0.03 * half, 0.03 * half]
     : style.form === 'upright'
       ? [0.1 * half, -0.85 * half, 0.85 * half]
-      : style.form === 'cross'
-        ? [0.6 * half, -0.6 * half, 0.6 * half]
-        : [0.3, ground, ground + 0.25];
+      : [0.3, ground, ground + 0.25];
   const wide = 1 + style.glow.reach;
   // The halo is as wide as the blade lies and as tall as it stands, and never a thin sliver.
   const least = 1.4;
@@ -181,7 +195,7 @@ export function sampleBladeWave(
     lines: { ...style.lines, spread, height: [low, high] },
     linesFrom: (style.linesFrom ?? 0.7) * style.depth,
     setbackAt:
-      style.form === 'crescent'
+      style.form === 'crescent' || style.form === 'cross'
         ? (side) => crescentSetback(style.depth, Math.sqrt(Math.max(0, 1 - (side / half) ** 2)))
         : () => 0,
     glow: {
