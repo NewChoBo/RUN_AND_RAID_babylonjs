@@ -3,6 +3,7 @@ import { FrameTickClock } from '#game/session/frame-tick-clock.ts';
 import type { SurvivalStage } from '../../platform/browser/rendering/survivors/survival-view.ts';
 import type { createCombatNumbers } from '../../ui/combat-numbers.ts';
 import type { SurvivalFieldInput } from './survival-field-input.ts';
+import type { SurvivalLook } from '#presentation/survivors/survival-camera.ts';
 
 interface FrameHooks {
   /** Whether the practice runs now. It stands still under settings and while hidden. */
@@ -14,6 +15,8 @@ interface FrameHooks {
   drawCombatNumbers: ReturnType<typeof createCombatNumbers>;
   /** Lay the fog of war over the presented frame. */
   drawFog(field: SurvivalStage): void;
+  /** Where a third-person camera looks now; undefined for the quarter view. */
+  look(): SurvivalLook | undefined;
 }
 
 /**
@@ -23,7 +26,7 @@ interface FrameHooks {
 export function createSurvivalFieldFrames(
   practice: HeroPractice,
   input: SurvivalFieldInput,
-  { active, ticked, refreshAim, drawCombatNumbers, drawFog }: FrameHooks,
+  { active, ticked, refreshAim, drawCombatNumbers, drawFog, look }: FrameHooks,
 ) {
   const clock = new FrameTickClock();
   let seconds = 0;
@@ -61,6 +64,7 @@ export function createSurvivalFieldFrames(
         seconds,
         dt,
         subtick: blend,
+        look: look(),
       });
       drawFog(field);
       drawCombatNumbers(
@@ -80,6 +84,7 @@ export function createSurvivalFieldFrames(
         seconds,
         dt: 0,
         subtick: 0,
+        look: look(),
       });
       drawFog(field);
     },

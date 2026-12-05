@@ -30,6 +30,7 @@ import { createSurvivalFieldFrames } from './survival-field-frames.ts';
 import { createSurvivalFieldHud } from './survival-field-hud.ts';
 import { createSurvivalRunHud } from './survival-run-hud.ts';
 import { createSurvivalFieldInput } from './survival-field-input.ts';
+import { createSurvivalFieldView } from './survival-field-view.ts';
 import { bindSurvivalFieldKeys } from './survival-field-keys.ts';
 
 export function openSurvivalField(signal: AbortSignal, exit: () => void) {
@@ -217,7 +218,48 @@ function mountField(
   settingsButton.setAttribute('aria-keyshortcuts', 'Escape');
   toolbar.append(settingsButton);
   element('span', toolbar, t('survivors', 'keyboard')).className = 'survival-field-keys';
-  const controls = createSurvivalFieldInput();
+  // The camera: the quarter view, or over the hero's shoulder as the settings choose.
+  const view = createSurvivalFieldView(surface, signal, () => active() && skillAim.skill === null);
+  const controls = createSurvivalFieldInput(view.direction);
+  const crosshair = element('div', screen);
+  crosshair.className = 'survival-crosshair';
+  crosshair.setAttribute('aria-hidden', 'true');
+  crosshair.hidden = true;
+  /** The middle of the field on screen: the third-person crosshair, where aims and shots go. */
+  function centre() {
+    const bounds = surface.getBoundingClientRect();
+    return { clientX: bounds.left + bounds.width / 2, clientY: bounds.top + bounds.height / 2 };
+  }
+  /** In the third-person view a cursor aim is taken at the crosshair. */
+  const atCrosshair = <Input extends object>(input: Input): Input =>
+    view.third && 'clientX' in input ? { ...input, ...centre() } : input;
+  let firing = false;
+  surface.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.pointerType === 'mouse' && event.button === 0 && view.locked) firing = true;
+    },
+    { signal },
+  );
+  document.addEventListener(
+    'pointerup',
+    (event) => {
+      if (event.button === 0) firing = false;
+    },
+    { signal },
+  );
+  /** Each frame: show the crosshair, and while the mouse is held attack toward it. */
+  function refreshView() {
+    crosshair.hidden = !view.third;
+    const stage = renderHost.stage;
+    const point =
+      firing && view.third && skillAim.skill === null && stage
+        ? stage.aimAt(centre(), { ...practice.position, slot: practice.playerSlot })
+        : undefined;
+    controls.shootToward(
+      point && { x: point.x - practice.position.x, z: point.z - practice.position.z },
+    );
+  }
   let settingsOpen = false;
   let switching = false;
   const active = () => !settingsOpen && !switching && playableViewport.matches && !document.hidden;
@@ -274,13 +316,25 @@ function mountField(
     {
       aimSensitivity: () => devicePreferences.get().sensitivity,
       preview(slot, input) {
-        const preview = inspectSurvivalAim(practice, renderHost.stage, slot, input);
+        const preview = inspectSurvivalAim(
+          practice,
+          renderHost.stage,
+          slot,
+          atCrosshair(input),
+          view.direction,
+        );
         renderHost.stage?.showAim(preview);
         return preview;
       },
       clearPreview: () => renderHost.stage?.showAim(null),
       drop(slot, input) {
-        const preview = inspectSurvivalAim(practice, renderHost.stage, slot, input);
+        const preview = inspectSurvivalAim(
+          practice,
+          renderHost.stage,
+          slot,
+          atCrosshair(input),
+          view.direction,
+        );
         if (preview.status !== 'ready' || !preview.point) {
           if (missedAimTarget(preview)) skillAim.close();
           return false;
@@ -313,6 +367,8 @@ function mountField(
   back.focus({ preventScroll: true });
 
   function clearInput() {
+    firing = false;
+    view.release();
     touch.reset();
     controls.clear();
     practice.releaseControls();
@@ -348,9 +404,13 @@ function mountField(
       runHud?.paint(practice.combatView);
       audio.update(practice.combatView, practice.playerSlot);
     },
-    refreshAim: () => skillAim.refresh(),
+    refreshAim() {
+      refreshView();
+      skillAim.refresh();
+    },
     drawCombatNumbers,
     drawFog,
+    look: () => view.look(),
   });
 
   /** Hold the session still while the render host changes renderers. */

@@ -197,3 +197,23 @@ body:has(canvas[data-native-renderer]),
 .survival-fog[hidden] {
   display: none;
 }
+
+/* The third-person crosshair: where aims and held attacks go, in the middle of the field. */
+.survival-crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background:
+    linear-gradient(#fffbe8, #fffbe8) center / 2px 8px no-repeat,
+    linear-gradient(#fffbe8, #fffbe8) center / 8px 2px no-repeat;
+  border: 2px solid rgb(255 251 232 / 0.75);
+  border-radius: 50%;
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.8));
+}
+.survival-crosshair[hidden] {
+  display: none;
+}

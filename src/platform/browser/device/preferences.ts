@@ -26,6 +26,8 @@ export interface InputSettings {
   raidHudPadding: number;
   dominantHand: 'left' | 'right';
   cameraShoulder: 'left' | 'center' | 'right';
+  /** How the survival field is seen: from above at an angle, or over the hero's shoulder. */
+  survivalView: 'quarter' | 'third';
   pointerLock: boolean;
   showPerformance: boolean;
   hitCameraShake: boolean;
@@ -41,6 +43,7 @@ export const DEFAULTS: InputSettings = {
   raidHudPadding: RAID_CONTROL_RANGES.raidHudPadding.defaultValue,
   dominantHand: 'right',
   cameraShoulder: 'left',
+  survivalView: 'quarter',
   pointerLock: true,
   showPerformance: true,
   hitCameraShake: false,
@@ -143,6 +146,7 @@ export function sanitizePreferences(raw: unknown): InputSettings {
             Math.min(RAID_CONTROL_RANGES.sensitivity.max, value.sensitivity),
           )
         : DEFAULTS.sensitivity,
+    survivalView: value.survivalView === 'third' ? 'third' : 'quarter',
     pointerLock: typeof value?.pointerLock === 'boolean' ? value.pointerLock : true,
     hitCameraShake: value.hitCameraShake === true,
     // Earlier saves wrote an unused false default before the HUD had this option.

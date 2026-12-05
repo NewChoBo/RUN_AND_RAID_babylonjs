@@ -15,6 +15,8 @@ export function inspectSurvivalAim(
   stage: SurvivalStage | undefined,
   slot: Skill,
   input: AimInput,
+  /** A direction on the screen as one on the ground, for the camera the field is seen with. */
+  direction: (right: number, up: number) => { x: number; z: number } = survivalFieldDirection,
 ): AimFeedback {
   const rule = practice.definition.skills[slot];
   const origin = practice.position;
@@ -26,10 +28,7 @@ export function inspectSurvivalAim(
     cursor && (rule.kind === 'field' || rule.kind === 'leap')
       ? stage?.placement(cursor, caster, range)
       : undefined;
-  const direction =
-    'dx' in input && (input.dx || input.dz)
-      ? survivalFieldDirection(input.dx, input.dz)
-      : undefined;
+  const aimed = 'dx' in input && (input.dx || input.dz) ? direction(input.dx, input.dz) : undefined;
   const targeted = rule.kind === 'target' || rule.kind === 'ward';
   const picked =
     cursor && targeted
@@ -40,8 +39,8 @@ export function inspectSurvivalAim(
         )
       : undefined;
   const target = typeof picked === 'number' ? picked : undefined;
-  const ground = direction
-    ? { x: origin.x + direction.x * range, z: origin.z + direction.z * range }
+  const ground = aimed
+    ? { x: origin.x + aimed.x * range, z: origin.z + aimed.z * range }
     : rule.kind === 'direction' && cursor
       ? stage?.aimAt(cursor, caster)
       : placement?.point;

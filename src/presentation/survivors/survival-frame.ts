@@ -31,7 +31,11 @@ import type { ActorBox } from '@run-and-raid/engine-core/contract/report.ts';
 import { jetFuelShare } from '../combat/fuel-gauge.ts';
 import { healthMeter, type CombatVitals } from '../combat/health-display.ts';
 import { survivalSlimeFrame, survivalTargetHit } from './survival-actor-frame.ts';
-import { survivalCameraPose } from './survival-camera.ts';
+import {
+  survivalCameraPose,
+  survivalThirdPersonPose,
+  type SurvivalLook,
+} from './survival-camera.ts';
 import { createSurvivalPlayerPresentation } from './survival-player-presentation.ts';
 
 /** What the survival scene reads from the running practice session. */
@@ -80,6 +84,8 @@ export interface SurvivalFrameInput {
   readonly subtick: number;
   /** The skill aim being previewed. The hero turns to face it. */
   readonly aim?: CombatAim | null;
+  /** Where a third-person camera looks. The quarter view when absent. */
+  readonly look?: SurvivalLook;
   readonly reducedMotion: boolean;
 }
 
@@ -221,7 +227,11 @@ export function createSurvivalFrames(
           shadow: !runner.respawn,
           ground: runner.floor,
           barHeight: models.heroHeight + bars.hero.lift,
-          bar: { width: bars.hero.width, thickness: bars.hero.thickness, ally: true },
+          // Over the shoulder the hero's own bar would stand in the middle of the view; the HUD
+          // shows its health.
+          ...(!input.look && {
+            bar: { width: bars.hero.width, thickness: bars.hero.thickness, ally: true },
+          }),
           fuel: jetFuelShare(runner),
         };
       }
@@ -354,7 +364,15 @@ export function createSurvivalFrames(
             radius: source.vision.radius,
           },
         }),
-      camera: survivalCameraPose(position, models.heroHeight, cameraFloor),
+      camera: input.look
+        ? survivalThirdPersonPose(
+            position,
+            models.heroHeight,
+            cameraFloor,
+            input.look,
+            source.terrain && ((from, to) => source.terrain!.rayBlocked(from, to)),
+          )
+        : survivalCameraPose(position, models.heroHeight, cameraFloor),
       actors,
       ...(tell && { tell }),
       ...(tells.length && { tells }),
