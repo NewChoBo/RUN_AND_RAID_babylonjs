@@ -35,7 +35,19 @@ export interface CombatGround {
   readonly stepHeight?: number;
   /** What hurts or hinders a body standing at a point, on ground with hazards. */
   hazardAt?(point: CombatPoint): TerrainHazard['effect'] | undefined;
+  /**
+   * Where along the straight line from `from` to `to`, flown `height` above the map's zero, a
+   * wall or cliff stops it: 0 to 1, or null when the way is clear. Absent on open ground.
+   */
+  blockedAlong?(from: CombatPoint, to: CombatPoint, height: number): number | null;
 }
+
+/** How far above or below an area's ground a body may stand and still be within its reach. */
+export const areaHeightReach = 1.2;
+/** Height of the eyes above the floor, where sight is drawn from. */
+export const eyeHeight = 1.5;
+/** Height above its caster's floor at which a straight shot flies. */
+export const shotHeight = 1;
 
 /** The aims that look for a body rather than a place on the ground. */
 export type SightAim = 'target' | 'ward';

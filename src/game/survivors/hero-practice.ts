@@ -1,7 +1,7 @@
 import {
   mapTerrain,
-  openSight,
   terrainGround,
+  terrainSight,
   terrainSkillGeometry,
 } from '../combat/combat-terrain.ts';
 import type { TerrainQuery } from '../terrain/terrain.ts';
@@ -172,7 +172,7 @@ export class HeroPractice implements PracticeSession {
     this.match = new (running ? SurvivalMatch : CombatMatch)({
       roster,
       ground: terrainGround(terrain),
-      sight: openSight,
+      sight: terrainSight(terrain),
       skillGeometry: () => skillGeometry,
       tickRate,
       rulesVersion: RAID_RULES_VERSION,

@@ -1,5 +1,7 @@
 import { advanceSkillCooldowns, startSkillCooldown } from './skill-cooldowns.ts';
 import {
+  areaHeightReach,
+  shotHeight,
   BASIC_HALF_ANGLE,
   steerCharge,
   type CombatGround,
@@ -414,9 +416,15 @@ export class CombatMatch {
     return !!r && !this.result && !!this.visibleTarget(r, target);
   }
   #areaTargets(r: Combatant, center: CombatPoint, radius: number) {
+    // On ground with height, a body on a ledge above or below the area's ground is out of reach.
+    const ground = this.#ground.floorAt?.(center);
     return this.#targetSlots.filter((id) => {
       const point = this.position(r, id, center);
-      return point && distance(center, point) <= radius;
+      return (
+        point &&
+        distance(center, point) <= radius &&
+        (ground === undefined || this.#withinHeight(point, ground))
+      );
     });
   }
   #damageableDeployables(excludeTeam?: Team) {
@@ -999,6 +1007,10 @@ export class CombatMatch {
     cue.motionImpact = { point: cue.to, tick: this.tick, height: 0 };
     return cue.to;
   }
+  /** Whether a body stands within an area's reach of `ground` (`areaHeightReach`). */
+  #withinHeight(point: CombatPoint, ground: number) {
+    return !('floor' in point) || Math.abs((point as Combatant).floor - ground) <= areaHeightReach;
+  }
   #basicTarget(r: Combatant, target: DamageTarget, aimYaw?: number) {
     if (target === this.#objective?.id) {
       const point = this.#objective.sectorContact(r, this.tick, BASIC_HALF_ANGLE);
@@ -1015,7 +1027,16 @@ export class CombatMatch {
     const targetAt = (id: DamageTarget) => {
       const runner = npc && typeof id === 'number' ? this.#runners[id] : undefined;
       if (npc && runner && combatantHeight(runner) > npc.targetHeight) return;
-      return this.#basicTarget(r, id, aimYaw);
+      const point = this.#basicTarget(r, id, aimYaw);
+      // A blow in hand reaches no ledge above or below; a shot only needs to see it.
+      if (
+        point &&
+        !definition.basicDelivery &&
+        this.#ground.floorAt &&
+        !this.#withinHeight(point, r.floor)
+      )
+        return;
+      return point;
     };
     let target: DamageTarget | undefined;
     let point: CombatPoint | undefined;
@@ -1199,6 +1220,9 @@ export class CombatMatch {
         ),
         (slot, skill, point, radius) =>
           this.#contexts[slot]!.recordAreaImpact(skill, point, radius),
+        this.#ground.blockedAlong &&
+          ((caster, from, to) =>
+            this.#ground.blockedAlong!(from, to, this.#runners[caster]!.floor + shotHeight)),
       );
   }
   #advanceHomingShots() {

@@ -121,11 +121,17 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
       readonly splash: readonly Hittable<Target>[];
     },
     recordSplash?: (caster: number, skill: Skill, center: PawnPosition, radius: number) => void,
+    /**
+     * Where along this tick's path, from 0 to 1, something in the way stops the shot, such as a
+     * wall. Null when nothing does. Bodies past it are not reached.
+     */
+    wall?: (caster: number, from: PawnPosition, to: PawnPosition) => number | null,
   ) {
     this.#active = this.#active.filter((p) => {
       const step = Math.min(p.remaining, p.metersPerTick);
       const dx = p.dx * step,
         dz = p.dz * step;
+      const stop = wall?.(p.caster, p, { x: p.x + dx, z: p.z + dz }) ?? null;
       const contacts: { t: number; target: Target }[] = [];
       const team = teamOf(p.caster);
       const sweep: ProjectileSweep = {
@@ -141,7 +147,7 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
         if (body.team === team || (p.lockedTarget !== undefined && p.lockedTarget !== body.id))
           continue;
         const t = body.projectileContact(sweep);
-        if (t !== null) contacts.push({ t, target: body.id });
+        if (t !== null && (stop === null || t <= stop)) contacts.push({ t, target: body.id });
       }
       for (const { target, t } of contacts.sort((a, b) => a.t - b.t)) {
         if (!p.hit.has(target)) {
@@ -178,6 +184,13 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
           this.#finish(p, tick);
           return false;
         }
+      }
+      if (stop !== null) {
+        p.x += dx * stop;
+        p.z += dz * stop;
+        p.remaining = 0;
+        this.#finish(p, tick);
+        return false;
       }
       p.x += dx;
       p.z += dz;

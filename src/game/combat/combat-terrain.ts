@@ -11,6 +11,7 @@ import { feetHeight } from './combat-floor.ts';
 import type { TerrainHazard, TerrainQuery } from '../terrain/terrain.ts';
 import {
   dashTravelProgress,
+  eyeHeight,
   travelLocked,
   type CombatGround,
   type CombatSight,
@@ -26,6 +27,10 @@ export interface CombatTerrain {
   readonly stepHeight?: number;
   /** What hurts or hinders a body standing at a point. */
   hazardAt?(point: PawnPosition): TerrainHazard['effect'] | undefined;
+  /** Whether a body may be placed at a point at all: inside the bounds and not in a wall. */
+  placeable?(point: PawnPosition): boolean;
+  /** Whether the straight line between two points in space passes through a wall or cliff. */
+  rayBlocked?(a: PawnPosition & { y: number }, b: PawnPosition & { y: number }): boolean;
 }
 
 /** How much slower a body wades through a mire. */
@@ -64,6 +69,8 @@ export function mapTerrain(
     floorAt: ({ x, z }) => map.groundAt(x, z),
     stepHeight: map.limits.step,
     hazardAt: ({ x, z }) => map.hazardAt(x, z),
+    placeable: ({ x, z }) => map.standable(x, z, Infinity),
+    rayBlocked: (a, b) => map.rayBlocked(a, b),
   };
 }
 
@@ -89,7 +96,8 @@ export function terrainSkillGeometry(terrain: CombatTerrain, tickRate: number): 
   return {
     leapTicks: Math.round(0.5 * tickRate),
     bound: (point) => terrain.bound(point),
-    canStandAt: (point) => planarDistance(point, terrain.bound(point)) <= 1e-9,
+    canStandAt: (point) =>
+      planarDistance(point, terrain.bound(point)) <= 1e-9 && (terrain.placeable?.(point) ?? true),
     groundAreaActive: (point, radius) => planarDistance(point, terrain.bound(point)) <= radius,
     groundPointAfter: (point) => point,
     dashEnd: (point, _ticks, travel, runner) =>
@@ -162,6 +170,50 @@ export function terrainGround(terrain: CombatTerrain): CombatGround {
     restingPoint: (_runner, point) => terrain.bound(point),
     ...(terrain.floorAt && { floorAt: terrain.floorAt, stepHeight: terrain.stepHeight }),
     ...(terrain.hazardAt && { hazardAt: terrain.hazardAt }),
+    ...(terrain.rayBlocked && { blockedAlong: blockedAlong(terrain.rayBlocked) }),
+  };
+}
+
+/**
+ * The first point along a level line where `rayBlocked` says the way is shut, found by halving:
+ * a fraction from 0 to 1, or null when the whole line is clear.
+ */
+function blockedAlong(rayBlocked: NonNullable<CombatTerrain['rayBlocked']>) {
+  return (from: CombatPoint, to: CombatPoint, height: number) => {
+    const at = (t: number) => ({
+      x: from.x + (to.x - from.x) * t,
+      z: from.z + (to.z - from.z) * t,
+      y: height,
+    });
+    const start = at(0);
+    if (!rayBlocked(start, at(1))) return null;
+    let clear = 0,
+      shut = 1;
+    for (let i = 0; i < 12; i++) {
+      const mid = (clear + shut) / 2;
+      if (rayBlocked(start, at(mid))) shut = mid;
+      else clear = mid;
+    }
+    return clear;
+  };
+}
+
+/**
+ * Sight over ground with walls and cliffs: a body is seen when the line from the viewer's eyes
+ * to it is clear. Everything else follows `base`.
+ */
+export function terrainSight(terrain: CombatTerrain, base: CombatSight = openSight): CombatSight {
+  const rayBlocked = terrain.rayBlocked;
+  if (!rayBlocked) return base;
+  return {
+    ...base,
+    canSee(viewer, point, height, aim) {
+      const floor = (body: PawnPosition) =>
+        'floor' in body ? (body as CombatantView).floor : (terrain.floorAt?.(body) ?? 0);
+      const eye = { x: viewer.x, z: viewer.z, y: floor(viewer) + eyeHeight };
+      const mark = { x: point.x, z: point.z, y: floor(point) + height };
+      return !rayBlocked(eye, mark) && base.canSee(viewer, point, height, aim);
+    },
   };
 }
 
