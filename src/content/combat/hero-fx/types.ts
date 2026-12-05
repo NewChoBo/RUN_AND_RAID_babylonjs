@@ -4,6 +4,47 @@ import type { skillKeys } from '#game/combat/skill-rule.ts';
 import type { CombatAction, Skill } from '#game/combat/combat-state.ts';
 import type { CombatAttackVisual } from '../attack-effects.ts';
 
+/** One ring of a shockwave. */
+export interface ShockwaveRing {
+  /** Where the ring runs, as a share of the wave's own radius. */
+  readonly radiusScale: number;
+  /** Ring width as a fraction of its radius. */
+  readonly thickness?: number;
+  readonly height: number;
+  /** How far the ring lifts off `height` as it fades. */
+  readonly rise?: number;
+  /**
+   * How far above `height` the ring begins. It settles onto `height` as the wave spreads, the
+   * way a burst leaves its caster's chest and comes down to the ground.
+   */
+  readonly startHeight?: number;
+  readonly opacity: number;
+  /** Defaults to the colour of whatever the wave belongs to. */
+  readonly color?: string;
+  /** Fade this ring on its own clock. A white core can go out before its coloured edge. */
+  readonly fadeTicks?: number;
+}
+
+/**
+ * A shockwave: rings that run outward from a point over the ground and stop at the edge of what
+ * was hit. Every spreading ring in the game is one of these: the rings of a ground pulse, the
+ * pulses of a field, the wave under a thrown hammer, and the wave of any area hit that has no
+ * effect of its own. It leaves fast and slows; it never runs past the radius of the hit.
+ */
+export interface ShockwaveStyle {
+  /** How large it starts, as a share of the radius of the hit. */
+  readonly startScale: number;
+  /** How long it takes to reach the radius, in ticks at 30 Hz. 0 stands at the radius at once. */
+  readonly expandTicks: number;
+  /** How hard it slows as it spreads: 2 unless said, 1 for an even pace. */
+  readonly drag?: number;
+  /** How long its rings last, in ticks at 30 Hz. */
+  readonly lifeTicks: number;
+  /** Ticks at full strength before the rings fade. A third of the life unless said. */
+  readonly holdTicks?: number;
+  readonly rings: readonly ShockwaveRing[];
+}
+
 export interface GroundPulseStyle extends LightStyle {
   readonly impactColor?: string;
   readonly castSeconds?: number;
@@ -22,23 +63,8 @@ export interface GroundPulseStyle extends LightStyle {
   /** Decelerate the outward spread instead of growing at a constant rate. */
   readonly easeOut?: true;
   readonly reducedMotionOpacity: number;
-  readonly rings?: readonly {
-    readonly radiusScale: number;
-    /** Ring width as a fraction of its radius. */
-    readonly thickness?: number;
-    readonly height: number;
-    readonly rise: number;
-    /**
-     * How far above `height` the ring begins. It settles onto `height` as the pulse spreads, the
-     * way a burst leaves its caster's chest and comes down to the ground.
-     */
-    readonly startHeight?: number;
-    readonly opacity: number;
-    /** Defaults to the ground pulse's impact color. */
-    readonly color?: string;
-    /** Fade this ring on its own clock. A white core can go out before its coloured edge. */
-    readonly fadeTicks?: number;
-  }[];
+  /** The rings of the pulse. They spread and fade with the pulse unless a ring says otherwise. */
+  readonly rings?: readonly ShockwaveRing[];
   /** A short light at the contact point, drawn before the ring has spread. */
   readonly flash?: BurstLightStyle & { readonly height: number };
   /** Short upright lights standing on the spreading rim. Each shortens and dims on its own. */
@@ -519,14 +545,13 @@ export interface SkillFxProfile {
   };
   readonly groundPulse?: GroundPulseStyle;
   /** A ring that runs out to the hit radius on every damage pulse of a field. */
-  readonly pulseWave?: {
-    readonly color: string;
-    readonly opacity: number;
-    readonly seconds: number;
-    readonly startScale: number;
-    /** Ring width as a fraction of its radius. */
-    readonly thickness: number;
-  };
+  /** The wave that runs out to a field's hit radius on each of its damage pulses. */
+  readonly pulseWave?: ShockwaveStyle & { readonly color: string };
+  /**
+   * Replaces the default shockwave of an area hit that has no pulse, pillar or vortex of its
+   * own. `false` draws none.
+   */
+  readonly shockwave?: ShockwaveStyle | false;
   readonly alliedHealPulse?: GroundPulseStyle & {
     readonly radius: number;
     readonly durationTicks: number;
@@ -606,9 +631,11 @@ export interface SkillFxProfile {
     readonly ringColor: string;
     readonly shellSeconds: number;
     readonly flashSeconds: number;
+    /** How long the whole impact lasts. */
     readonly groundSeconds: number;
     readonly shellRadiusScale: Interval;
-    readonly groundRadiusScale: Interval;
+    /** The wave over the ground under the impact: an outer ring and an inner one. */
+    readonly ground: ShockwaveStyle;
     readonly shellBands: readonly {
       readonly scale: number;
       readonly lift: number;

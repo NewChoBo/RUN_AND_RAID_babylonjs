@@ -21,6 +21,7 @@ import {
   swell,
 } from '@run-and-raid/engine-core/runtime/envelope.ts';
 import { scattered } from './scatter.ts';
+import { sampleShockwave } from './shockwave.ts';
 
 export const isFullMoonSpin = (cue: CombatAction) => cue.fx === 'fullMoon' && cue.phase === 'spin';
 
@@ -280,20 +281,22 @@ function sampleGroundPulse(
         : undefined,
     diameter: 2 * radius * spread,
     opacity: style.opacity * (reducedMotion ? style.reducedMotionOpacity : 1) * fade,
-    rings: style.rings?.map((ring) => {
-      const own = ring.fadeTicks ? Math.max(0, 1 - age / ring.fadeTicks) : fade;
-      return {
-        radius: radius * spread * ring.radiusScale,
-        thickness: ring.thickness,
-        color: ring.color,
-        height:
-          ring.height +
-          (reducedMotion
-            ? 0
-            : ring.rise * (1 - own) + (ring.startHeight ?? 0) * (1 - easeOut(growth))),
-        opacity: own * ring.opacity,
-      };
-    }),
+    // The rings are a shockwave on the pulse's own clock.
+    rings:
+      style.rings &&
+      sampleShockwave(
+        {
+          startScale: style.startWidth,
+          expandTicks: style.expandTicks,
+          drag: style.easeOut ? 2 : 1,
+          lifeTicks: style.lightTicks ?? duration,
+          holdTicks: style.holdTicks,
+          rings: style.rings,
+        },
+        radius,
+        age,
+        reducedMotion,
+      ),
     flash: flash && { ...flash, height: style.flash!.height },
     streaks,
     streakColor: streak?.color,

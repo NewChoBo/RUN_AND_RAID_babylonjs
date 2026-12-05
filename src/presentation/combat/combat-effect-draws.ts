@@ -329,7 +329,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
           hammerFlash,
         );
         rim({ x, z }, impact.radius, hammerStyle.ringColor, impact.groundOpacity, 0.1);
-        rim({ x, z }, impact.innerRadius, hammerStyle.ringColor, impact.groundOpacity * 0.54, 0.13);
+        rim({ x, z }, impact.innerRadius, hammerStyle.ringColor, impact.innerOpacity, 0.13);
       }
       continue;
     }

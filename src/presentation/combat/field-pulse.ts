@@ -1,6 +1,7 @@
 import { skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { CombatAction } from '#game/combat/combat-state.ts';
-import { fadeOut, spreadFrom } from '@run-and-raid/engine-core/runtime/envelope.ts';
+import { authoredCombatHz } from '#game/session/tick-time.ts';
+import { sampleShockwave } from './shockwave.ts';
 
 /**
  * Rings that run out to a field's hit radius on each damage pulse.
@@ -21,17 +22,16 @@ export function sampleFieldPulseWaves(
   const waves = [];
   for (let pulse = start + interval; pulse <= start + cue.fieldTicks; pulse += interval) {
     if (pulse >= (cue.cancelledAt ?? Infinity)) break;
-    const seconds = (now - pulse) / tickRate;
-    if (seconds < 0 || seconds >= style.seconds) continue;
-    const t = seconds / style.seconds;
-    const grow = reducedMotion ? 1 : spreadFrom(style.startScale, t);
-    waves.push({
-      pulseTick: pulse,
-      radius: radius * grow,
-      thickness: style.thickness,
-      color: style.color,
-      opacity: style.opacity * fadeOut(t),
-    });
+    const age = ((now - pulse) * authoredCombatHz) / tickRate;
+    if (age < 0 || age >= style.lifeTicks) continue;
+    for (const ring of sampleShockwave(style, radius, age, reducedMotion))
+      waves.push({
+        pulseTick: pulse,
+        radius: ring.radius,
+        thickness: ring.thickness ?? 0.04,
+        color: ring.color ?? style.color,
+        opacity: ring.opacity,
+      });
   }
   return waves;
 }

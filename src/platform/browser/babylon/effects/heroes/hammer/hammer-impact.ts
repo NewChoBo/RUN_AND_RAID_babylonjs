@@ -83,7 +83,7 @@ export function createHammerImpact(scene: Scene, ringRoughness: number) {
       ring.setEnabled(true);
       inner.position.set(center.x, 0.13, center.z);
       inner.scaling.set(frame.innerRadius, 0.8, frame.innerRadius);
-      inner.visibility = frame.groundOpacity * 0.54;
+      inner.visibility = frame.innerOpacity;
       inner.setEnabled(true);
     },
   };

@@ -4,13 +4,9 @@ import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import type { CombatAction, CombatPoint, HealthChange } from '#game/combat/combat-state.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import { heroKit, type HeroId, type HeroKit } from '#game/heroes/hero-id.ts';
-import {
-  easeOut,
-  fadeOut,
-  flashOut,
-  heldFade,
-  spreadFrom,
-} from '@run-and-raid/engine-core/runtime/envelope.ts';
+import { easeOut, fadeOut, flashOut } from '@run-and-raid/engine-core/runtime/envelope.ts';
+import { authoredCombatHz } from '#game/session/tick-time.ts';
+import { sampleShockwave } from './shockwave.ts';
 
 export function usesOnlyContactLight(skillId: CombatAction['skillId']) {
   return skillFx(skillId)?.contactLight?.contactOnly === true;
@@ -123,19 +119,26 @@ export function sampleHammerImpact(
   const elapsed = age / tickRate;
   if (elapsed < 0 || elapsed >= style.groundSeconds) return;
   const shellPhase = Math.min(1, elapsed / style.shellSeconds);
-  const groundPhase = elapsed / style.groundSeconds;
   const shellRadius =
     radius *
     (style.shellRadiusScale[0] +
       (style.shellRadiusScale[1] - style.shellRadiusScale[0]) * easeOut(shellPhase, 3));
-  const radiusScale = reducedMotion ? 1 : spreadFrom(style.groundRadiusScale[0], groundPhase);
+  const [outer, inner] = sampleShockwave(
+    style.ground,
+    radius,
+    elapsed * authoredCombatHz,
+    reducedMotion,
+  );
+  // Without motion the wave stands at the radius, at half strength.
+  const strength = reducedMotion ? 0.48 : 1;
   return {
     shellRadius,
     shellOpacity: reducedMotion ? 0 : 0.58 * flashOut(shellPhase, 1.45),
     flashOpacity: (reducedMotion ? 0.35 : 1) * Math.max(0, 1 - elapsed / style.flashSeconds),
-    radius: radius * radiusScale,
-    innerRadius: radius * radiusScale * 0.68,
-    groundOpacity: (reducedMotion ? 0.45 : 0.94) * heldFade(groundPhase, 1),
+    radius: outer!.radius,
+    innerRadius: inner!.radius,
+    groundOpacity: outer!.opacity * strength,
+    innerOpacity: inner!.opacity * strength,
     turn: 3.8 * elapsed,
   };
 }

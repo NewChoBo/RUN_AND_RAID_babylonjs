@@ -182,7 +182,16 @@ export const hammerFx = {
         flashSeconds: 0.13,
         groundSeconds: 0.58,
         shellRadiusScale: [0.24, 0.53],
-        groundRadiusScale: [0.33, 1],
+        // 0.58 s: the wave runs out for its whole life, at full strength for the first third.
+        ground: {
+          startScale: 0.33,
+          expandTicks: 17.4,
+          lifeTicks: 17.4,
+          rings: [
+            { radiusScale: 1, height: 0.1, opacity: 0.94 },
+            { radiusScale: 0.68, height: 0.1, opacity: 0.51 },
+          ],
+        },
         shellBands: [
           { scale: 0.94, lift: -0.17, pitch: 0.18, roll: -0.13 },
           { scale: 0.81, lift: -0.34, pitch: -0.24, roll: 0.16 },
