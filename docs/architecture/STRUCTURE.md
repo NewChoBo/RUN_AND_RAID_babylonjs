@@ -134,7 +134,7 @@ docs/architecture/modes/<모드>.md
 - **장비 아이콘.** 아이템 정의는 공용 `src/content/items/`에 있지만 아이콘은 `public/assets/raid/draft/gear-icons/`에 있다. 위의 공개 에셋과 함께 옮긴다.
 - **영웅 화면 부품.** 얼굴 크롭, 주자 원화, 스킬 아이콘 연결이 `src/features/raid/characters/`에 있다. 영웅은 모든 모드가 쓰므로 `src/features/combat/`이나 `src/content/characters/`로 옮긴다.
 - **방과 기록.** 방·준비·채팅·경기 기록·리플레이 화면이 `src/features/raid/`에, 세션과 기록 형식이 `src/game/raid/`에 있다. 지금은 마차전만 쓴다. 두 번째 온라인 모드나 기록을 남기는 모드를 만들 때 공용 부분을 `src/features/match/`와 `src/game/session/`으로 옮긴다.
-- **몬스터가 영웅 정의를 빌린다.** 전투원 명단은 영웅만 받는다. 생존전 연습은 슬라임을 렌드의 영웅 정의에 슬라임 수치를 덮어 넣고, 물기는 `CombatMatch`의 `npcMelee` 옵션으로 따로 넘긴다. 몬스터가 자기 정의(수치, 공격, 움직임)로 명단에 들어가게 해야 여러 종류를 섞어 낼 수 있다.
+- **몬스터가 영웅 정의를 빌린다.** 전투원 명단은 영웅만 받는다. 생존전 연습은 슬라임을 렌드의 영웅 정의에 슬라임 수치를 덮어 넣고, 공격(근접 물기, 원거리 탄)은 `CombatMatch`의 `npcBasicAttack` 옵션으로 따로 넘긴다. 몬스터가 자기 정의(수치, 공격, 움직임)로 명단에 들어가게 해야 여러 종류를 섞어 낼 수 있다.
 - **구조물은 목표물 하나만 받는다.** `CombatMatch`는 구조물을 `objective` 하나로 받고 이름도 역할을 가리킨다. 마차를 호위 대상이나 엄폐물로 쓰거나 포탑·성문을 여럿 두려면, 구조물을 여러 개 받고 목표물인지는 모드가 정하게 바꿔야 한다. 차체의 부채꼴 판정은 공격자가 +Z를 본다고 가정한다.
 - **마차의 외형.** Babylon의 마차 모델·재질·깃발이 `src/platform/browser/babylon/raid/arena/`에, 다른 엔진이 그리는 대체 표현이 [`raid-arena-draws.ts`](../../src/presentation/raid/raid-arena-draws.ts)에 있고, 둘 다 지휘관과 번개 같은 마차전 상태를 함께 그린다. 차체를 그리는 부분을 공용으로 떼어 낸다. 마차 텍스처도 `public/assets/raid/arena/`에 있다.
 - **테스트 이름.** `tests/unit/`과 `tests/integration/`의 109개 가운데 66개가 `raid-`로 시작하고, 그중에는 마차전 경기를 빌려 영웅 스킬과 공용 전투를 검사하는 것이 섞여 있다. 검사 대상을 이름 앞에 둔다. 영웅은 `hero-<영웅>-`, 공용 전투는 `combat-`, 마차·보스·세션·리플레이만 `raid-`다. 새 테스트부터 적용하고 기존 파일은 내용을 고칠 때 바꾼다.

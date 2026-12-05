@@ -116,7 +116,8 @@ interface CombatObjective extends Hittable<CombatTarget>, Targetable<CombatTarge
   ): CombatPoint | undefined | null;
 }
 
-interface NpcMelee {
+export interface NpcBasicAttack {
+  readonly projectile?: { readonly speed: number; readonly halfWidth: number };
   readonly reach: number;
   readonly windupSeconds: number;
   readonly targetHeight: number;
@@ -146,7 +147,7 @@ export interface CombatMatchOptions {
   readonly training?: CombatTraining;
   /** A combatant's skill as it plays now, its powers applied. */
   readonly skill?: (runner: CombatantView, slot: Skill) => CombatSkillDefinition;
-  readonly npcMelee?: (runner: CombatantView) => NpcMelee | undefined;
+  readonly npcBasicAttack?: (runner: CombatantView) => NpcBasicAttack | undefined;
 }
 
 /** The authority advances exactly one tick per step. All damage in a tick resolves together. */
@@ -170,7 +171,7 @@ export class CombatMatch {
   readonly #lastAim: LastAim[];
 
   readonly #skill: NonNullable<CombatMatchOptions['skill']>;
-  readonly #npcMelee?: CombatMatchOptions['npcMelee'];
+  readonly #npcBasicAttack?: CombatMatchOptions['npcBasicAttack'];
 
   readonly #combatTick: CombatTick<CombatSample, CombatInput>;
   readonly #hits: CombatHitResolution;
@@ -179,6 +180,10 @@ export class CombatMatch {
     (caster, target, from) => this.position(this.#runners[caster]!, target, from) ?? null,
   );
   readonly #timeline: CombatActionTimeline;
+  readonly #basicProjectiles = new Projectiles<HeroId, 'basic', DamageTarget>();
+  get basicProjectiles() {
+    return this.#basicProjectiles.active;
+  }
   get projectiles() {
     return this.#projectiles.active;
   }
@@ -209,7 +214,7 @@ export class CombatMatch {
     objective,
     targets,
     training,
-    npcMelee,
+    npcBasicAttack,
     skill = (runner, slot) => {
       const definition = heroDefinition(runner.hero);
       return poweredSkill(definition.skills[slot], slot, definition.powers, runner.rageLoadout);
@@ -227,7 +232,7 @@ export class CombatMatch {
     this.#objective = objective;
     this.#respawn = respawn;
     this.#training = training;
-    this.#npcMelee = npcMelee;
+    this.#npcBasicAttack = npcBasicAttack;
     this.#targetSlots = targets ?? roster.runners.map((runner) => runner.slot);
     this.#combatTick = new CombatTick<CombatSample, CombatInput>(tickRate, {
       prepare: () => this.#prepareCombatTick(),
@@ -1019,7 +1024,7 @@ export class CombatMatch {
     const point = this.visibleTarget(r, target);
     return point && this.#sight.basicReaches(r, point, aimYaw) ? point : undefined;
   }
-  #autoAttack(r: Combatant, aimYaw?: number, npc?: NpcMelee) {
+  #autoAttack(r: Combatant, aimYaw?: number, npc?: NpcBasicAttack) {
     const stats = r.stats;
     const definition = heroDefinition(r.hero);
     const reach = () => npc?.reach ?? definition.basicReach(r, this.tick);
@@ -1031,6 +1036,7 @@ export class CombatMatch {
       // A blow in hand reaches no ledge above or below; a shot only needs to see it.
       if (
         point &&
+        !npc?.projectile &&
         !definition.basicDelivery &&
         this.#ground.floorAt &&
         !this.#withinHeight(point, r.floor)
@@ -1076,13 +1082,42 @@ export class CombatMatch {
     );
     const cue = this.#timeline.record(this.#contexts[r.slot]!, 'basic', point, undefined, {
       ...(!npc && basicSpeed !== 1 && { basicSpeed }),
-      ...(delivery && { projectile: true }),
+      ...((delivery || npc?.projectile) && { projectile: true }),
       basicContactSeconds: contactSeconds,
       trackedTarget: target,
     });
     this.#timeline.scheduleRelease(cue, this.tick, contact, () => {
       const at = targetAt(target);
       if (!at || distance(r, at) > reach() || r.blindUntil > this.tick) return;
+      if (npc?.projectile) {
+        const direction = unitDirection(at.x - r.x, at.z - r.z) ?? {
+          dx: Math.sin(r.yaw),
+          dz: Math.cos(r.yaw),
+        };
+        const { speed, halfWidth } = npc.projectile;
+        this.#basicProjectiles.launch(
+          r,
+          'basic',
+          direction,
+          {
+            attack: {
+              kind: 'projectile',
+              flight: {
+                reach: npc.reach,
+                speed,
+                angles: [0],
+                pierces: false,
+                contact: { halfWidth, halfDepth: halfWidth, maxHeight: npc.targetHeight },
+              },
+              hit: { powerScale: 1 },
+            },
+          },
+          this.tick,
+          this.tickRate,
+          r.floor + shotHeight,
+        );
+        return;
+      }
       const damage = attack?.amount ?? stats.basicAttack;
       this.#deliverAt(
         r,
@@ -1145,7 +1180,7 @@ export class CombatMatch {
   #advanceRunnerActions(previous: CombatSample, guidedSlot?: number, aimYaw?: number) {
     // Everyone moves before checking range so runner ordering cannot change who gets a hit.
     for (const r of this.#runners) {
-      const npc = this.#npcMelee?.(r);
+      const npc = this.#npcBasicAttack?.(r);
       if (r.dash) {
         const dash = r.dash;
         if (dash.struck && previous) {
@@ -1199,9 +1234,22 @@ export class CombatMatch {
     if (!guided) this.beforeContacts();
   }
   #advanceProjectiles(previous: CombatSample) {
-    if (previous && this.projectiles.length)
+    if (!previous || (!this.projectiles.length && !this.basicProjectiles.length)) return;
+    const targets = projectileTargets(
+      this.runners,
+      previous,
+      combatantHeight,
+      this.#damageableDeployables(),
+      this.#objective,
+    );
+    const wall =
+      this.#ground.blockedAlong &&
+      ((caster: number, from: CombatPoint, to: CombatPoint, height?: number) =>
+        this.#ground.blockedAlong!(from, to, height ?? this.#runners[caster]!.floor + shotHeight));
+    const teamOf = (slot: number) => this.#runners[slot]!.team;
+    if (this.projectiles.length)
       this.#projectiles.step(
-        (slot) => this.#runners[slot]!.team,
+        teamOf,
         this.tick,
         (slot, target, skill, hit) => {
           const c = this.#contexts[slot]!;
@@ -1211,18 +1259,22 @@ export class CombatMatch {
           )
             c.strike(target, hit, skill);
         },
-        projectileTargets(
-          this.runners,
-          previous,
-          combatantHeight,
-          this.#damageableDeployables(),
-          this.#objective,
-        ),
+        targets,
         (slot, skill, point, radius) =>
           this.#contexts[slot]!.recordAreaImpact(skill, point, radius),
-        this.#ground.blockedAlong &&
-          ((caster, from, to) =>
-            this.#ground.blockedAlong!(from, to, this.#runners[caster]!.floor + shotHeight)),
+        wall,
+      );
+    if (this.basicProjectiles.length)
+      this.#basicProjectiles.step(
+        teamOf,
+        this.tick,
+        (slot, target) => {
+          const caster = this.#runners[slot]!;
+          this.#strike(caster, target, caster.stats.basicAttack);
+        },
+        targets,
+        undefined,
+        wall,
       );
   }
   #advanceHomingShots() {
@@ -1259,8 +1311,11 @@ export class CombatMatch {
   }
   #prepareCombatTick(): CombatSample {
     this.#projectiles.beginTick();
+    this.#basicProjectiles.beginTick();
     const previous =
-      this.projectiles.length || this.runners.some((r) => r.dash?.struck)
+      this.projectiles.length ||
+      this.basicProjectiles.length ||
+      this.runners.some((r) => r.dash?.struck)
         ? this.runners.map((r) => ({ x: r.x, z: r.z, height: combatantHeight(r) }))
         : null;
     this.#timeline.prune(this.tick, this.homingShots);

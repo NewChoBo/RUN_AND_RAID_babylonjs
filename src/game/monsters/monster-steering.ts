@@ -1,10 +1,9 @@
+import type { MonsterKind } from './monster-kinds.ts';
 import type { CombatMatch } from '../combat/combat-match.ts';
 import type { CombatantView } from '../combat/combat-state.ts';
 
 /** What steering needs of a monster's body. */
-export interface MonsterBody {
-  readonly speed: number;
-  readonly reach: number;
+export interface MonsterBody extends Pick<MonsterKind, 'speed' | 'reach' | 'projectile'> {
   /** How wide it stands, in metres. Absent for a lone monster. */
   readonly bodyRadius?: number;
 }
@@ -43,13 +42,19 @@ export function steerMonster(
   const gap = Math.hypot(dx, dz);
   const attack = monsterAttack(match, enemy.slot);
   const windingUp = attack && attack.releaseTick! > match.tick;
-  const speed =
-    player.respawn || windingUp
-      ? 0
-      : Math.min(kind.speed, Math.max(0, gap - kind.reach * 0.8) * match.tickRate);
+  const outer = kind.reach * (kind.projectile ? 0.85 : 0.8);
+  const retreat = !!kind.projectile && gap < kind.reach * 0.45;
+  const travel = retreat ? kind.reach * 0.45 - gap : Math.max(0, gap - outer);
+  const speed = player.respawn || windingUp ? 0 : Math.min(kind.speed, travel * match.tickRate);
   if (gap > 0) {
     dx /= gap;
     dz /= gap;
+  } else if (retreat) {
+    dz = 1;
+  }
+  if (retreat) {
+    dx = -dx;
+    dz = -dz;
   }
   // Each neighbour that overlaps pushes away from itself, harder the deeper it overlaps.
   let pushed = false;

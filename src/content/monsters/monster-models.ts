@@ -51,6 +51,12 @@ export const monsterModels = {
     clips: blobClips,
     headHeight: 1.8,
   },
+  spitter: {
+    url: './assets/monsters/mushnub.glb',
+    scale: 0.6,
+    clips: blobClips,
+    headHeight: 1.2,
+  },
   kingSlime: {
     url: './assets/monsters/green-blob.glb',
     scale: 1.9,

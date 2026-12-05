@@ -1,21 +1,14 @@
+import type { NpcBasicAttack } from '../combat/combat-match.ts';
 import { slime } from './slime.ts';
 
-/**
- * A monster's body and bite. It walks at its prey, winds up a bite in reach and lands it. Where it
- * appears, what it chases and when it comes back are the mode's.
- */
-export interface MonsterKind {
+/** A monster's body and attack. The mode chooses where it appears and what it chases. */
+export interface MonsterKind extends NpcBasicAttack {
   readonly hp: number;
   readonly damage: number;
   /** Metres per second. */
   readonly speed: number;
-  /** How far the bite reaches, in metres. */
-  readonly reach: number;
-  readonly windupSeconds: number;
-  /** Seconds from one bite to the next. */
+  /** Seconds between attacks. */
   readonly cycleSeconds: number;
-  /** Prey higher than this, in metres, is out of the bite. */
-  readonly targetHeight: number;
   /** Experience its fall is worth. */
   readonly experience: number;
   /** How wide it stands, in metres: other monsters keep this far from its centre. */
@@ -56,6 +49,19 @@ export const monsterKinds = {
     targetHeight: 0.75,
     experience: 4,
     bodyRadius: 0.7,
+  },
+  /** A small mushroom that keeps its distance and spits a slow spore. */
+  spitter: {
+    hp: 16,
+    damage: 4,
+    speed: 2.6,
+    reach: 8,
+    projectile: { speed: 5, halfWidth: 0.4 },
+    windupSeconds: 0.65,
+    cycleSeconds: 2.8,
+    targetHeight: 1.2,
+    experience: 2,
+    bodyRadius: 0.45,
   },
   /** The boss of a raid round: a slime grown huge, with a slow and wide bite. */
   kingSlime: {

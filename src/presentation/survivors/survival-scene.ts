@@ -411,11 +411,22 @@ export function createSurvivalScene(
     for (const tell of [...(state.tell ? [state.tell] : []), ...(state.tells ?? [])])
       draws.push({
         kind: 'ring',
-        center: { ...tell.position, y: tellHeight },
+        center: { ...tell.position, y: tell.position.y + tellHeight },
         radius: tell.radius,
         thickness: tellThickness,
         ink: { color: tellColor, opacity: tell.opacity },
       });
+    for (const shot of source.combatView.basicProjectiles ?? []) {
+      const travel = Math.min(shot.remaining, state.subtick * shot.metersPerTick);
+      draws.push({
+        kind: 'shape',
+        shape: 'sphere',
+        center: { x: shot.x + shot.dx * travel, y: shot.height ?? 1, z: shot.z + shot.dz * travel },
+        size: { x: 0.36, y: 0.36, z: 0.36 },
+        yaw: 0,
+        ink: { color: tellColor, opacity: 1 },
+      });
+    }
     if (source.run)
       draws.push(...survivalRunDraws(source.run, source.combatView.tick + state.subtick, state));
     if (state.aim) {

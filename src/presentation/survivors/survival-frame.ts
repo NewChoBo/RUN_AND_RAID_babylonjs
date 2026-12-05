@@ -3,7 +3,7 @@ import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { slimeHeadHeight } from '#content/monsters/slime.ts';
 import { survivalHealthBars, survivalPracticeTarget } from '#content/survivors/field-assets.ts';
 import { combatAimFacing } from '#game/combat/combat-facing.ts';
-import type { CombatView } from '#game/combat/combat-match.ts';
+import type { CombatMatch, CombatView } from '#game/combat/combat-match.ts';
 import type {
   CombatAction,
   CombatAim,
@@ -40,7 +40,7 @@ export interface SurvivalSceneSource {
   readonly hero: HeroId;
   readonly playerSlot: number;
   readonly encounter: PracticeEncounter;
-  readonly combatView: CombatView;
+  readonly combatView: CombatView & Partial<Pick<CombatMatch, 'basicProjectiles'>>;
   readonly action: CombatAction | undefined;
   /** The rounds, monsters, gems and lightning of a run. */
   readonly run?: SurvivalRunView;
@@ -222,7 +222,7 @@ export function createSurvivalFrames(
         if (motion?.charge !== undefined && !unseen(slot))
           tells.push({
             position: { x: point.x, y: runner.floor, z: point.z },
-            radius: monsterKinds[reserved].reach,
+            radius: 'projectile' in monsterKinds[reserved] ? 0.55 : monsterKinds[reserved].reach,
             opacity: 0.42 + motion.charge * 0.58,
           });
         const playback: MotionPlayback | undefined = motion && {

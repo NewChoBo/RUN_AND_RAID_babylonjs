@@ -33,6 +33,7 @@ interface Projectile<Hero, Skill, Target> extends PawnPosition, ShotDirection {
   readonly hero: Hero;
   readonly skill: Skill;
   readonly metersPerTick: number;
+  readonly height?: number;
   readonly attack: ProjectileDelivery;
   readonly lockedTarget?: Target;
   readonly trace?: ProjectileTrace;
@@ -67,6 +68,7 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
     { attack, lockedTarget }: ProjectileLaunch<Target>,
     tick: number,
     tickRate: number,
+    height?: number,
   ) {
     const profile = attack.flight;
     const heading = Math.atan2(direction.dx, direction.dz);
@@ -97,6 +99,7 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
         caster: r.slot,
         hero: r.hero,
         skill,
+        ...(height !== undefined && { height }),
         remaining: profile.reach,
         metersPerTick: flightSpeed,
         attack,
@@ -125,13 +128,13 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
      * Where along this tick's path, from 0 to 1, something in the way stops the shot, such as a
      * wall. Null when nothing does. Bodies past it are not reached.
      */
-    wall?: (caster: number, from: PawnPosition, to: PawnPosition) => number | null,
+    wall?: (caster: number, from: PawnPosition, to: PawnPosition, height?: number) => number | null,
   ) {
     this.#active = this.#active.filter((p) => {
       const step = Math.min(p.remaining, p.metersPerTick);
       const dx = p.dx * step,
         dz = p.dz * step;
-      const stop = wall?.(p.caster, p, { x: p.x + dx, z: p.z + dz }) ?? null;
+      const stop = wall?.(p.caster, p, { x: p.x + dx, z: p.z + dz }, p.height) ?? null;
       const contacts: { t: number; target: Target }[] = [];
       const team = teamOf(p.caster);
       const sweep: ProjectileSweep = {

@@ -193,7 +193,7 @@ export class HeroPractice implements PracticeSession {
         encounter === 'practice' || proving
           ? { dummySlot: 1, lastDamage: 0, totalDamage: 0 }
           : undefined,
-      npcMelee: running
+      npcBasicAttack: running
         ? (runner) => {
             const kind = kindOf(runner.slot);
             return kind && monsterKinds[kind];
@@ -269,7 +269,7 @@ export class HeroPractice implements PracticeSession {
   get rulesVersion() {
     return this.match.rulesVersion;
   }
-  get combatView(): CombatView {
+  get combatView(): CombatView & Pick<CombatMatch, 'basicProjectiles'> {
     return this.match;
   }
   positionAfter(runner: CombatantView, ticks: number) {

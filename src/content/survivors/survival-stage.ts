@@ -20,7 +20,7 @@ export const survivalStageOne: SurvivalStage = {
   augments: survivalAugments,
   choiceCount: 3,
   powerEvery: 3,
-  pool: { slime: 16, bee: 10, mushroom: 6, kingSlime: 1 },
+  pool: { slime: 16, bee: 10, mushroom: 6, kingSlime: 1, spitter: 1 },
   rounds: [
     {
       kind: 'horde',
@@ -48,7 +48,7 @@ export const survivalStageOne: SurvivalStage = {
       kind: 'horde',
       seconds: 50,
       wave: {
-        monsters: ['slime', 'bee', 'mushroom'],
+        monsters: ['slime', 'bee', 'mushroom', 'spitter'],
         minimum: 8,
         maximum: 14,
         intervalSeconds: 1.5,
@@ -68,7 +68,7 @@ export const survivalStageOne: SurvivalStage = {
       kind: 'horde',
       seconds: 55,
       wave: {
-        monsters: ['slime', 'bee', 'mushroom'],
+        monsters: ['slime', 'bee', 'mushroom', 'spitter'],
         minimum: 12,
         maximum: 20,
         intervalSeconds: 1.2,
