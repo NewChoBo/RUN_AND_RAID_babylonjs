@@ -1,6 +1,12 @@
 // Use the commit time or the date recorded for pending changes, in KST, newest first.
 export const devLog = [
   {
+    updatedAt: '2026-12-05T14:02+09:00',
+    tag: 'runner',
+    title: '카이켄 반월·상월과 스위프트 십자 가르기',
+    body: '카이켄의 반월은 가는 빗살이 든 초승달 한 장이 수평으로 날아갑니다. 상월은 땅에 일부 잠긴 초승달 세 장이 갈라져 나가며, 첫 4m 동안 1.3배까지 커집니다.\n스위프트의 십자 가르기는 같은 초승달 두 장이 어깨 높이에서 가로·세로로 만납니다. 세 스킬의 새 촬영본은 상점의 재현율 평가에서 볼 수 있습니다.',
+  },
+  {
     updatedAt: '2026-12-05T13:23+09:00',
     tag: 'lobby',
     title: '12월 1일~5일 패치노트 · 전투 연출과 생존전',
