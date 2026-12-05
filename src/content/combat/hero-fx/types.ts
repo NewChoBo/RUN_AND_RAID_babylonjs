@@ -197,6 +197,34 @@ export interface SlashArcStyle {
   readonly opacity: number;
 }
 
+/**
+ * A blade wave: the crescent of light a cut throws ahead of itself. It is the whole point of a
+ * skill that throws one, so the cutter draws no arc of their own. The crescent bows the way it
+ * flies and is as wide as what it hits.
+ */
+export interface BladeWaveStyle {
+  /** Lying level, standing upright, or two blades that cross. */
+  readonly form: 'level' | 'upright' | 'cross';
+  /** The colour of the blade's leading crescent. */
+  readonly color: string;
+  /** The colour of the thinner crescents that follow it. Defaults to the hero's own colour. */
+  readonly echoColor?: string;
+  /**
+   * Half the length of the blade from tip to tip, in metres. A level or crossed blade is never
+   * narrower than what it hits; an upright one stands this tall whatever it hits.
+   */
+  readonly halfSpan: number;
+  /** How deeply the blade bows, as the angle of its arc in radians. */
+  readonly bow: number;
+  /** The widest part of the leading crescent, in metres. */
+  readonly thickness: number;
+  /** The leading crescent and the ones that follow. */
+  readonly layers: number;
+  /** The height of the middle of the blade above the ground, in metres. */
+  readonly height: number;
+  readonly opacity: number;
+}
+
 export interface OrbFlightStyle {
   name: string;
   size: Vec3;
@@ -425,8 +453,9 @@ export interface SkillFxProfile {
     /** A shot that follows its target is this tumbling block instead of a ball. */
     readonly block?: { readonly color: string; readonly size: Vec3 };
   };
-  readonly projectile?:
-    'horizontal' | 'upright' | 'cross' | 'arrow' | 'orb' | 'fireball' | 'pellet' | 'slug' | 'hand';
+  readonly projectile?: 'arrow' | 'orb' | 'fireball' | 'pellet' | 'slug' | 'hand';
+  /** The blade of light this skill throws. It replaces the body of the shot in every renderer. */
+  readonly bladeWave?: BladeWaveStyle;
   readonly weaponImpact?: WeaponImpact;
   readonly usesDefaultPeriodicImpact?: true;
   readonly suppressDefaultSpin?: true;
@@ -438,7 +467,7 @@ export interface SkillFxProfile {
   readonly anchor?: 'ground';
   /**
    * Replaces the default arc of a skill that cuts. `false` draws none. A skill that throws a
-   * blade of light carries the arc on the blade as it flies, not on the cutter.
+   * blade wave has no arc: the blade is its cut.
    */
   readonly slashArc?: SlashArcStyle | false;
   /** Replaces the default speed lines behind what this skill sends flying. `false` draws none. */

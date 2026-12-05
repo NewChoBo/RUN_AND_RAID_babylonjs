@@ -33,7 +33,6 @@ import {
   visibleProjectileTrace,
 } from '#presentation/combat/projectile-view.ts';
 import { createArrow } from './arrow.ts';
-import { createFlyingBlade } from './blade-wave.ts';
 import { createDrizzHand } from './heroes/drizz/drizz-hand.ts';
 import { createDrizzMist } from './heroes/drizz/drizz-mist.ts';
 import { longshotArrowPalette } from './heroes/longshot/arrow-palette.ts';
@@ -95,7 +94,6 @@ export function createFlyingShots(
   const homingInks = new Map<string, StandardMaterial>();
   const homingRounds: Mesh[] = [];
   const handMist = createDrizzMist(scene, 'Drizz flying hand mist');
-  const waves: ReturnType<typeof createFlyingBlade>[] = [];
   const hands: ReturnType<typeof createDrizzHand>[] = [];
   const lasers: ReturnType<typeof createLongshotLaser>[] = [];
   let arrowSource: Mesh | undefined;
@@ -108,7 +106,6 @@ export function createFlyingShots(
       basicCount = 0,
       basicRoundCount = 0,
       homingCount = 0,
-      waveCount = 0,
       handCount = 0,
       laserCount = 0;
     const active = view.projectiles,
@@ -339,11 +336,8 @@ export function createFlyingShots(
       const x = p.x + p.dx * advance,
         z = p.z + p.dz * advance,
         yaw = Math.atan2(p.dx, p.dz);
-      if (form === 'horizontal' || form === 'upright' || form === 'cross') {
-        const wave = (waves[waveCount++] ??= createFlyingBlade(scene));
-        wave.draw(form, x, z, yaw, p.attack.flight.contact.halfWidth);
-        continue;
-      }
+      // A blade wave is drawn from the frame, the same in every renderer.
+      if (fx?.bladeWave) continue;
       if (form === 'arrow') {
         arrowSource ??= createArrow(scene);
         const arrow = (arrows[arrowCount++] ??= arrowSource.clone('raid flying arrow'));
@@ -442,7 +436,6 @@ export function createFlyingShots(
     for (let i = arrowCount; i < arrows.length; i++) arrows[i]!.setEnabled(false);
     for (let i = basicCount; i < basics.length; i++) basics[i]!.setEnabled(false);
     for (let i = basicRoundCount; i < basicRounds.length; i++) basicRounds[i]!.setEnabled(false);
-    for (let i = waveCount; i < waves.length; i++) waves[i]!.hide();
     for (let i = handCount; i < hands.length; i++) hands[i]!.hide();
     for (let i = laserCount; i < lasers.length; i++) {
       lasers[i]!.core.setEnabled(false);

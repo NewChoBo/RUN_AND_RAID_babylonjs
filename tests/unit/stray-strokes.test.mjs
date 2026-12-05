@@ -405,3 +405,34 @@ test('speed lines stay thin', async () => {
   }
   for (const { width } of streaks) assert.ok(width <= 0.1, `streak width ${width}`);
 });
+
+test('a blade wave is as wide as what it hits and stands the way its form says', async () => {
+  const { sampleBladeWave } = await import('#presentation/combat/blade-wave.ts');
+  const { levelBladeWave, uprightBladeWave, crossedBladeWave } =
+    await import('#content/combat/blade-wave.ts');
+  const extent = (layer, axis) => {
+    const values = layer.points.map((point) => point[axis]);
+    return Math.max(...values) - Math.min(...values);
+  };
+  // Level: its leading crescent spans the hit from side to side and hardly rises.
+  const level = sampleBladeWave(levelBladeWave, 4, 3);
+  assert.equal(level.layers.length, levelBladeWave.layers);
+  assert.ok(Math.abs(extent(level.layers[0], 'right') - 2 * 3) < 0.15);
+  assert.ok(extent(level.layers[0], 'up') < 0.7);
+  // It bows forward: the middle of the crescent is its front, a full reach ahead of the cutter.
+  const front = Math.max(...level.layers[0].points.map(({ ahead }) => ahead));
+  assert.ok(Math.abs(front - level.behind) < 1e-9);
+  // A narrow hit still gets a blade of its least width.
+  const narrow = sampleBladeWave(levelBladeWave, 4, 0.2);
+  assert.ok(Math.abs(extent(narrow.layers[0], 'right') - 2 * levelBladeWave.halfSpan) < 0.15);
+  // Upright: tall and thin, whatever it hits.
+  const upright = sampleBladeWave(uprightBladeWave, 4, 1);
+  assert.ok(extent(upright.layers[0], 'up') > 3 && extent(upright.layers[0], 'right') < 0.6);
+  // Crossed: two leading crescents that lean opposite ways.
+  const crossed = sampleBladeWave(crossedBladeWave, 4, 1);
+  const leading = crossed.layers.filter(({ layer }) => layer === 0);
+  assert.equal(leading.length, 2);
+  const rise = ({ points }) =>
+    (points.at(-1).up - points[0].up) * (points.at(-1).right - points[0].right);
+  assert.ok(rise(leading[0]) * rise(leading[1]) < 0);
+});

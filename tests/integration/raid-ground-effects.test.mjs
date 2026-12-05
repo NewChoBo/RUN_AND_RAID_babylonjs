@@ -1178,43 +1178,12 @@ test('an incoming orb keeps its shape at first contact, then its pooled mesh swi
   assert.equal(scene.meshes.filter((m) => m.name === 'raid projectile').length, 1);
 });
 
-test('blade waves reuse meshes, keep their contact width and switch between horizontal, upright and cross', (t) => {
+test('a lunge cut is drawn where the lunge arrives and gives way to the blade trail', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   let rigReady = false;
   const scene = new Scene(engine),
     draw = createRaidEffects(scene, () => rigReady);
-  for (const [hero, skill, form, count, width] of [
-    ['kaiken', 0, 'horizontal', 1, 3],
-    ['kaiken', 1, 'upright', 3, 1],
-    ['swift', 0, 'cross', 1, 3],
-  ]) {
-    const match = new RaidMatch(hero);
-    assert.ok(match.cast(0, skill, { dx: 1, dz: 0 }));
-    const release = match.actions.at(-1).releaseTick ?? match.tick;
-    while (match.tick < release) match.step();
-    draw(match, 0);
-    const blades = scene.meshes.filter((m) => m.name === 'sword wave' && m.isEnabled());
-    assert.equal(blades.length, count);
-    assert.ok(
-      blades.every(
-        (m) => m.scaling.x === width && m.rotation.z === (form === 'upright' ? Math.PI / 2 : 0),
-      ),
-    );
-    for (const blade of blades) {
-      const height = blade.parent.position.y;
-      // In course metres, the four grounded Kaiken outfits have their pelvis at 1.08
-      // and the first spine joint at 1.19–1.20. The upright tips still skim the road.
-      if (form === 'horizontal') assert.ok(height >= 1.08 && height <= 1.2);
-      else if (form === 'upright') assert.equal(height - blade.scaling.x, 0);
-      else assert.equal(height, 1);
-    }
-    assert.ok(Math.abs(blades[Math.floor(count / 2)].parent.rotation.y - Math.PI / 2) < 1e-8);
-    assert.equal(
-      scene.meshes.filter((m) => m.name === 'crossing sword wave' && m.isEnabled()).length,
-      form === 'cross' ? 1 : 0,
-    );
-  }
   const match = new RaidMatch('swift');
   assert.ok(match.cast(0, 1, 2));
   draw(match, 0);
@@ -1232,7 +1201,8 @@ test('blade waves reuse meshes, keep their contact width and switch between hori
   assert.ok(!cut.isEnabled());
   draw(new RaidMatch(), 0);
   assert.ok(!cut.isEnabled());
-  assert.equal(scene.meshes.filter((m) => m.name === 'sword wave').length, 3);
+  // A blade wave is drawn from the frame, not as a mesh of this renderer.
+  assert.equal(scene.meshes.filter((m) => m.name === 'sword wave').length, 0);
 });
 
 test('Longshot uses the same skill arrow ink and scatters rain landings across the road circle', (t) => {

@@ -1,3 +1,4 @@
+import { levelBladeWave, uprightBladeWave } from '../blade-wave.ts';
 import type { HeroFxProfile } from './types.ts';
 
 export const kaikenFx = {
@@ -15,8 +16,9 @@ export const kaikenFx = {
 
   skills: {
     r: { suppressDefaultSpin: true, weaponImpact: 'slash' },
-    q: { projectile: 'horizontal', weaponImpact: 'slash' },
-    w: { projectile: 'upright', weaponImpact: 'slash' },
+    // Original Q: one broad crescent sweeps ahead. Original W: tall white blades stand upright.
+    q: { bladeWave: levelBladeWave, weaponImpact: 'slash' },
+    w: { bladeWave: uprightBladeWave, weaponImpact: 'slash' },
 
     e: {
       weaponImpact: 'slash',

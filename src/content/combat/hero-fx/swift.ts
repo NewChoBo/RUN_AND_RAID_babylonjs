@@ -1,3 +1,4 @@
+import { crossedBladeWave } from '../blade-wave.ts';
 import type { HeroFxProfile } from './types.ts';
 
 export const swiftFx = {
@@ -14,7 +15,7 @@ export const swiftFx = {
   ownTrackingDagger: true,
 
   skills: {
-    q: { projectile: 'cross', weaponImpact: 'slash' },
+    q: { bladeWave: crossedBladeWave, weaponImpact: 'slash' },
     e: { weaponImpact: 'slash' },
 
     r: {
