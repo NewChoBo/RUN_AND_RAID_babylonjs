@@ -89,6 +89,15 @@ body:has(canvas[data-native-renderer]),
   top: var(--hud-top);
   right: var(--gutter);
 }
+/* The field is seen from above, so a taller pad gives finer control over range. It stops below
+   the top toolbar. */
+.survival-field .combat-aim {
+  --aim-pad-height: clamp(
+    96px,
+    min(62dvh, calc(100dvh - var(--hud-top) - var(--base) - 60px)),
+    360px
+  );
+}
 .survival-aim-help {
   position: absolute;
   z-index: 1;
