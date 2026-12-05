@@ -18,7 +18,7 @@ import type { GroundAt } from '../combat/ground-aim.ts';
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
 import type { SurvivalRunView } from '#game/survivors/run/survival-run.ts';
-import { SURVIVAL_DORMANT_TICKS } from '#game/survivors/run/survival-match.ts';
+import { FIELD_DORMANT_TICKS } from '#game/session/field-match.ts';
 import { monsterKinds } from '#game/monsters/monster-kinds.ts';
 import { monsterModelId, monsterModels } from '#content/monsters/monster-models.ts';
 import { monsterMotion } from '../actors/slime-motion.ts';
@@ -216,7 +216,7 @@ export function createSurvivalFrames(
                 view,
                 runner,
                 subtick,
-                SURVIVAL_DORMANT_TICKS,
+                FIELD_DORMANT_TICKS,
               )
             : undefined;
         if (motion?.charge !== undefined && !unseen(slot))

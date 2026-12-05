@@ -169,7 +169,7 @@ interface WaveRow {
 | 재현되는 난수                                  | 공용 [`session/random.ts`](../../../src/game/session/random.ts)                                                                                            |
 | 몬스터 종류, 따라가기와 밀어내기               | 공용 [`monsters/`](../../../src/game/monsters/monster-kinds.ts)                                                                                            |
 | 라운드·보석·번개·레벨·스킬 포인트·승패         | 생존전 [`run/survival-run.ts`](../../../src/game/survivors/run/survival-run.ts)                                                                            |
-| 몬스터 예비 칸, 번개 피해, 판 종료             | 생존전 [`run/survival-match.ts`](../../../src/game/survivors/run/survival-match.ts)                                                                        |
+| 몬스터 예비 칸, 번개 피해, 판 종료             | 공용 [`session/field-match.ts`](../../../src/game/session/field-match.ts)(생존전·미션이 함께 쓴다)                                                         |
 | 첫 스테이지의 라운드 표                        | [`content/survivors/survival-stage.ts`](../../../src/content/survivors/survival-stage.ts)                                                                  |
 | 몬스터·보석·번개 그리기                        | [`survival-frame.ts`](../../../src/presentation/survivors/survival-frame.ts), [`survival-scene.ts`](../../../src/presentation/survivors/survival-scene.ts) |
 | 라운드·레벨·보스 체력·강화 칸·결과 화면        | [`survival-run-hud.ts`](../../../src/features/survivors/survival-run-hud.ts)                                                                               |

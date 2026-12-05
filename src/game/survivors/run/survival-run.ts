@@ -8,7 +8,7 @@ import { SeededRandom } from '../../session/random.ts';
 import { secondsToTicks } from '../../session/tick-time.ts';
 import { waveSpawns } from '../../waves/wave-director.ts';
 import { boundSurvivalPoint, SURVIVAL_MOVE_SPEED } from '../field-movement.ts';
-import type { SurvivalMatch } from './survival-match.ts';
+import type { FieldMatch } from '../../session/field-match.ts';
 import type { SurvivalRound, SurvivalStage } from './survival-round.ts';
 import type { Augment, AugmentEffect } from './augment.ts';
 import type { HeroPower } from '../../heroes/hero-power.ts';
@@ -140,7 +140,7 @@ interface Reserve {
  * fighting. Everything random comes from `seed`, so the same seed and input replay the same run.
  */
 export class SurvivalRun implements SurvivalRunView {
-  readonly #match: SurvivalMatch;
+  readonly #match: FieldMatch;
   readonly #player: number;
   readonly #stage: SurvivalStage;
   readonly #random: SeededRandom;
@@ -172,7 +172,7 @@ export class SurvivalRun implements SurvivalRunView {
   readonly #field?: FlowField;
 
   constructor(
-    match: SurvivalMatch,
+    match: FieldMatch,
     player: number,
     stage: SurvivalStage,
     reserve: readonly { slot: number; kind: MonsterKindId }[],

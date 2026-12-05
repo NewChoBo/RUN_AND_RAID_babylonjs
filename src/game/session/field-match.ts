@@ -1,16 +1,17 @@
-import { CombatMatch } from '../../combat/combat-match.ts';
-import type { CombatLoadout, CombatModifiers } from '../../combat/combat-loadout.ts';
-import type { CombatPoint, Team } from '../../combat/combat-state.ts';
-import { stun } from '../../combat/crowd-control.ts';
+import { CombatMatch } from '../combat/combat-match.ts';
+import type { CombatLoadout, CombatModifiers } from '../combat/combat-loadout.ts';
+import type { CombatPoint, Team } from '../combat/combat-state.ts';
+import { stun } from '../combat/crowd-control.ts';
 
-/** Ticks a fallen monster or player stays down: longer than any run. The run brings it back. */
-export const SURVIVAL_DORMANT_TICKS = 1e9;
+/** Ticks a fallen body stays down: longer than any field. Only its mode brings it back. */
+export const FIELD_DORMANT_TICKS = 1e9;
 
 /**
- * The combat match of a survivors run. Monsters wait in reserved slots and the run brings them
- * onto the field; the arena's lightning lands as hits from nobody; the run ends the match.
+ * A combat match a mode drives: it ends the match on its own terms, brings bodies onto the field
+ * and takes them off, moves and heals them, grows the player's skills, and lands hits from the
+ * field itself (lightning, a fall) credited to nobody. A survivors run and a mission use it.
  */
-export class SurvivalMatch extends CombatMatch {
+export class FieldMatch extends CombatMatch {
   #outcome: { reason: string; winner: Team | 'draw' } | null = null;
   override get result() {
     return this.#outcome;
@@ -19,11 +20,11 @@ export class SurvivalMatch extends CombatMatch {
   end(reason: string, winner: Team | 'draw') {
     this.#outcome ??= { reason, winner };
   }
-  /** Lightning from the arena: damage and a stun, credited to nobody. */
+  /** A hit from the field itself, such as lightning: damage and a stun, credited to nobody. */
   strikeFromArena(slot: number, amount: number, stunSeconds = 0) {
     this.enqueueHit({
       from: null,
-      // Arena lightning, like the wagon chase's: no counter or ice shield takes it.
+      // Like the wagon chase's lightning: no counter or ice shield takes it.
       bossLightning: true,
       target: slot,
       amount,
@@ -44,7 +45,7 @@ export class SurvivalMatch extends CombatMatch {
   /** Take the combatant in `slot` off the field until it is summoned. */
   dismiss(slot: number) {
     const runner = this.runnerAt(slot);
-    if (runner) runner.respawn = SURVIVAL_DORMANT_TICKS;
+    if (runner) runner.respawn = FIELD_DORMANT_TICKS;
   }
   /** Put a living combatant somewhere else, such as a straggler back near the player. */
   relocate(slot: number, point: CombatPoint) {
@@ -61,7 +62,7 @@ export class SurvivalMatch extends CombatMatch {
     const runner = this.runnerAt(slot);
     if (runner && !runner.respawn) runner.rage = Math.min(100, runner.rage + amount);
   }
-  /** The player's skills as they have grown this run. */
+  /** The player's skills as they have grown on this field. */
   growSkills(slot: number, loadout: CombatLoadout) {
     this.replaceLoadout(slot, loadout);
   }

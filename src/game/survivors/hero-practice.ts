@@ -29,7 +29,7 @@ import { slime, steerSlime } from '../monsters/slime.ts';
 import { slimeEncounter, slimeSpawn } from './slime-encounter.ts';
 import { monsterKinds, type MonsterKindId } from '../monsters/monster-kinds.ts';
 import { survivalStageOne } from '#content/survivors/survival-stage.ts';
-import { SURVIVAL_DORMANT_TICKS, SurvivalMatch } from './run/survival-match.ts';
+import { FIELD_DORMANT_TICKS, FieldMatch } from '../session/field-match.ts';
 import { SurvivalRun } from './run/survival-run.ts';
 import type { SurvivalPool } from './run/survival-round.ts';
 import type { PracticeEncounter, PracticeInput } from './practice-session.ts';
@@ -168,7 +168,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
       ? mapTerrain(ground, { speed: SURVIVAL_MOVE_SPEED, speedOf, radius })
       : fieldTerrain(speedOf);
     const skillGeometry = terrainSkillGeometry(terrain, tickRate);
-    const match = new (running ? SurvivalMatch : CombatMatch)({
+    const match = new (running ? FieldMatch : CombatMatch)({
       roster,
       ground: terrainGround(terrain),
       sight: terrainSight(terrain),
@@ -194,7 +194,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
         // player ends it.
         respawnTicks: (deaths, victim) =>
           running
-            ? SURVIVAL_DORMANT_TICKS
+            ? FIELD_DORMANT_TICKS
             : encounter === 'slime'
               ? secondsToTicks(victim.slot ? slimeEncounter.respawnSeconds : 2, tickRate)
               : Math.min(35, 10 + 5 * Math.max(0, deaths - 1)) * tickRate,
@@ -221,7 +221,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
     super(match, { terrain: ground, fieldVision: running ? undefined : practiceVision });
     this.encounter = encounter;
     this.#field = field;
-    if (match instanceof SurvivalMatch)
+    if (match instanceof FieldMatch)
       run = new SurvivalRun(
         match,
         0,
