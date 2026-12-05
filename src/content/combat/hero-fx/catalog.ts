@@ -1,6 +1,8 @@
 import { HERO_IDS, type HeroId, type HeroKit } from '#game/heroes/hero-id.ts';
 import { skillKeys, type SkillId } from '#game/combat/skill-rule.ts';
 import type { ArrowColors, HeroFxProfile, HeroKitFxProfile, SkillFxProfile } from './types.ts';
+import type { CombatElement } from '#game/combat/element.ts';
+import { elementLooks } from '../element-looks.ts';
 import { abyssFx } from './abyss.ts';
 import { aliceFx } from './alice.ts';
 import { bastionFx } from './bastion.ts';
@@ -61,20 +63,21 @@ export function heroFx(hero: HeroId) {
   return profiles[hero];
 }
 
+/** How `element` looks on an attack laid over with it. */
+export function elementLook(element: CombatElement) {
+  return elementLooks[element];
+}
+
 /**
- * The arrow colours of a shot under `hero`'s profile, fired by a combatant holding `powers`.
- * The last held power that recolours the arrows wins. Undefined when the shots are not arrows.
+ * The arrow colours of a shot under `hero`'s profile: the hero's own, or the element's when an
+ * infusion lays one over the attack. Undefined when the hero's shots are not arrows.
  */
 export function arrowColors(
   hero: HeroId,
-  powers: Readonly<Record<string, number>> | undefined,
+  element: CombatElement | undefined,
 ): ArrowColors | undefined {
-  const fx = profiles[hero];
-  let colors = fx?.arrowColors;
-  if (!colors || !powers || !fx?.powers) return colors;
-  for (const [id, style] of Object.entries(fx.powers))
-    if (powers[id] && style.arrowColors) colors = style.arrowColors;
-  return colors;
+  const own = profiles[hero]?.arrowColors;
+  return own && element ? elementLooks[element].arrows : own;
 }
 
 export function skillFx(id: SkillId | undefined) {

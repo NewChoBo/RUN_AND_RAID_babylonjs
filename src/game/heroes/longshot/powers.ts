@@ -6,11 +6,17 @@ export const fireArrowSeconds = 3;
 /** Longshot's powers: arrows that go through, more arrows, a heavier rain, arrows on fire. */
 export const longshotPowers: readonly HeroPower[] = [
   {
-    // Longshot's own rules read the level: every arrow, basic attacks too, sets its mark alight.
+    // Every arrow, basic attacks too, turns to fire and sets its mark alight.
     id: 'longshot:fire-arrows',
     slot: 'all',
     maxLevel: 2,
     change: { kind: 'ignite', value: fireArrowSeconds },
+    infusion: (level) => ({
+      id: 'longshot:fire-arrows',
+      element: 'fire',
+      attacks: 'all',
+      onHit: { kind: 'burn', seconds: fireArrowSeconds * level, powerScale: 0.6 },
+    }),
   },
   {
     id: 'longshot:q-pierce',

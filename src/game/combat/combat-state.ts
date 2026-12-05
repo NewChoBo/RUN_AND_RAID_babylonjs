@@ -2,6 +2,7 @@ import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { CombatSoundCue } from '#content/combat/sound-assets.ts';
 import type { DamageSchool } from './damage.ts';
 import type { CombatLoadout, CombatModifiers } from './combat-loadout.ts';
+import type { Affliction } from './affliction.ts';
 import type { HeroStats, HeroView } from '../heroes/hero-definition.ts';
 import type { HeroId } from '../heroes/hero-id.ts';
 import type { PawnPosition, PawnState } from '../pawn/pawn.ts';
@@ -188,6 +189,8 @@ export interface Combatant extends CombatPawn, CombatMovementInput, PawnAirState
   rage: number;
   /** Historical wire field name retained for saved matches. */
   readonly rageLoadout: CombatLoadout;
+  /** Damage over time this combatant keeps on others, such as burns. */
+  afflictions: Affliction[];
   readonly modifiers: CombatModifiers;
   readonly stats: HeroStats;
   lastStrike: CombatTarget | null;

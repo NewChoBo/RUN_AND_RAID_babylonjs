@@ -1,4 +1,5 @@
 import type { DefenseModifiers } from './damage.ts';
+import type { Infusion } from './element.ts';
 
 export interface RageLoadout {
   readonly counterRank?: number;
@@ -15,6 +16,8 @@ export interface CombatLoadout extends RageLoadout {
   readonly skillPowerPercent?: readonly [number, number, number, number];
   /** Levels of the hero powers granted this match, by power id (`heroes/hero-power.ts`). */
   readonly powers?: Readonly<Record<string, number>>;
+  /** Elements laid over the attacks by items or augments. Powers add their own. */
+  readonly infusions?: readonly Infusion[];
 }
 
 export interface CombatModifiers extends DefenseModifiers {

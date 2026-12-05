@@ -5,7 +5,9 @@ import { heroDefinition, loadHeroes } from '../../src/game/heroes/hero-catalog.t
 import { powerLevel, poweredSkill } from '#game/heroes/hero-power.ts';
 import { HeroPractice } from '../../src/game/survivors/hero-practice.ts';
 import { survivalStageOne } from '#content/survivors/survival-stage.ts';
-import { arrowColors, heroFx } from '#content/combat/hero-fx/catalog.ts';
+import { arrowColors, elementLook, heroFx } from '#content/combat/hero-fx/catalog.ts';
+import { infusionFor } from '#game/combat/element.ts';
+import { attackInfusions } from '#game/heroes/infusion.ts';
 
 await loadHeroes([...ORIGINAL_HERO_IDS, 'rend']);
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
@@ -101,7 +103,7 @@ test('fire arrows set what Longshot hits alight, and the burn goes out on its ow
   const auto = { ...idle, auto: true };
   const burning = (powers) => {
     const run = practice('longshot', powers);
-    const burns = () => run.runner.heroView.burns;
+    const burns = () => run.runner.afflictions;
     for (let i = 0; i < 600 && !burns().length; i++) run.step(auto);
     return { run, burns };
   };
@@ -112,6 +114,7 @@ test('fire arrows set what Longshot hits alight, and the burn goes out on its ow
   const [burn] = burns();
   assert.ok(burn, 'a fire arrow sets its mark alight');
   assert.equal(burn.remaining, 3);
+  assert.equal(burn.element, 'fire');
   const target = run.match.runners[burn.target];
   const before = target.hp;
   // Stop attacking: only the burn hurts now, once a second for three seconds.
@@ -120,12 +123,48 @@ test('fire arrows set what Longshot hits alight, and the burn goes out on its ow
   assert.equal(burns().length, 0);
 });
 
-test('fire arrows paint the arrows of the Longshot who holds them, and no one else', () => {
-  const plain = heroFx('longshot').arrowColors;
-  assert.equal(arrowColors('longshot', undefined), plain);
-  assert.equal(arrowColors('longshot', { 'longshot:q-pierce': 1 }), plain);
-  const fire = arrowColors('longshot', { 'longshot:fire-arrows': 1 });
-  assert.notEqual(fire, plain);
-  assert.notEqual(fire.arrow, plain.arrow);
-  assert.equal(arrowColors('hammer', { 'longshot:fire-arrows': 1 }), undefined);
+test('fire arrows lay fire over every Longshot attack, and the arrows take its colours', () => {
+  const plain = practice('longshot', undefined);
+  const fire = practice('longshot', { 'longshot:fire-arrows': 2 });
+  assert.deepEqual(attackInfusions(plain.runner), []);
+  const [infusion] = attackInfusions(fire.runner);
+  assert.equal(infusion.element, 'fire');
+  assert.equal(infusion.onHit.seconds, 6, 'each level burns three seconds longer');
+  for (const skill of ['basic', 0, 1, 2, 3]) assert.equal(infusionFor([infusion], skill), infusion);
+  const own = heroFx('longshot').arrowColors;
+  assert.equal(arrowColors('longshot', undefined), own);
+  assert.equal(arrowColors('longshot', 'fire'), elementLook('fire').arrows);
+  assert.equal(arrowColors('hammer', 'fire'), undefined, 'a hero without arrows has no palette');
+});
+
+test('an infusion covers only the attacks it names, and the last one wins', () => {
+  const basicFrost = { id: 'item:frost', element: 'frost', attacks: 'basic' };
+  const skillFire = { id: 'item:fire', element: 'fire', attacks: 'skills' };
+  const allPoison = { id: 'aug:poison', element: 'poison', attacks: 'all' };
+  assert.equal(infusionFor([basicFrost, skillFire], 'basic'), basicFrost);
+  assert.equal(infusionFor([basicFrost, skillFire], undefined), basicFrost);
+  assert.equal(infusionFor([basicFrost, skillFire], 2), skillFire);
+  assert.equal(infusionFor([basicFrost], 0), undefined);
+  assert.equal(infusionFor([basicFrost, allPoison], 'basic'), allPoison);
+});
+
+test('any hero burns what it hits with fire laid over its attacks from its loadout', () => {
+  const run = new HeroPractice('hammer', 'run', 3);
+  const fire = {
+    id: 'item:ember-gauntlet',
+    element: 'fire',
+    attacks: 'basic',
+    onHit: { kind: 'burn', seconds: 2, powerScale: 0.5 },
+  };
+  run.match.growSkills(0, { ...run.runner.rageLoadout, infusions: [fire] });
+  const auto = { ...idle, auto: true };
+  for (let i = 0; i < 600 && !run.runner.afflictions.length; i++) run.step(auto);
+  const [burn] = run.runner.afflictions;
+  assert.ok(burn, 'a basic hit leaves a burn');
+  assert.equal(burn.key, fire.id);
+  assert.equal(burn.skill, undefined, 'it counts as the basic attack that left it');
+  const target = run.match.runners[burn.target];
+  const before = target.hp;
+  for (let i = 0; i < 2 * 30 + 5; i++) run.step(idle);
+  assert.ok(target.hp < before, 'the basic guard does not stop the burn');
 });

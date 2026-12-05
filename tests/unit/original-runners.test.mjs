@@ -47,10 +47,10 @@ test('Ignite follows its target for four one-second ticks and another skill adds
     assert.equal(target.hp, before - burn);
     advance(m, 90);
     assert.equal(target.hp, before - 4 * burn);
-    assert.equal(m.runners[0].heroView.burns.length, Number(extended));
+    assert.equal(m.runners[0].afflictions.length, Number(extended));
     advance(m, 30);
     assert.equal(target.hp, before - (extended ? 5 : 4) * burn);
-    assert.equal(m.runners[0].heroView.burns.length, 0);
+    assert.equal(m.runners[0].afflictions.length, 0);
   }
 });
 

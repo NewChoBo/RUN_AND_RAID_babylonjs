@@ -77,7 +77,8 @@ type ItemEffect =
   | { kind: 'stats'; stats: CombatStatChanges; when?: ItemCondition } // 조건부 상시 수치
   | { kind: 'onHit'; effects: readonly StatEffect[]; chancePercent?: number; skillOnly?: boolean }
   | { kind: 'onHitSelf'; effects: readonly StatEffect[] } // 맞힐 때 자신에게
-  | { kind: 'active'; skill: SkillId; charges?: number }; // 사용 아이템
+  | { kind: 'active'; skill: SkillId; charges?: number } // 사용 아이템
+  | { kind: 'infusion'; infusion: Infusion }; // 공격에 속성 부여. ELEMENTS.md
 
 type ItemCondition =
   | { kind: 'hpBelowPercent'; percent: number }

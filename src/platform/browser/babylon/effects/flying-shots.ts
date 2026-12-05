@@ -23,13 +23,14 @@ import {
   sampleBurstLight,
 } from '#presentation/combat/burst-light.ts';
 import { sampleChargeWind } from '#presentation/combat/charge-wind.ts';
-import { arrowColors, heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
+import { arrowColors, elementLook, heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { OrbFlightStyle } from '#content/combat/hero-fx/types.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import {
   homingWakeLights,
   orbFlightLights,
   projectileAdvance,
+  shotElement,
   visibleProjectileTrace,
 } from '#presentation/combat/projectile-view.ts';
 import { createArrow } from './arrow.ts';
@@ -90,7 +91,7 @@ export function createFlyingShots(
   const chargeWind = createChargeWind(scene);
   const down = Vector3.Down();
   const direction = new Vector3();
-  const basicInks = new Map<HeroKit, StandardMaterial>();
+  const basicInks = new Map<string, StandardMaterial>();
   const homingInks = new Map<string, StandardMaterial>();
   const homingRounds: Mesh[] = [];
   const handMist = createDrizzMist(scene, 'Drizz flying hand mist');
@@ -163,7 +164,7 @@ export function createFlyingShots(
           target.z - shot.previous.z,
         );
         if (!direction.lengthSquared()) direction.set(0, 0, 1);
-        const colors = arrowColors(kit, view.runners[shot.caster]?.rageLoadout.powers);
+        const colors = arrowColors(kit, shotElement(view.runners, shot));
         if (colors) {
           arrowSource ??= createArrow(scene);
           const arrow = (basics[basicCount++] ??= arrowSource.clone('Longshot basic arrow'));
@@ -182,15 +183,20 @@ export function createFlyingShots(
             scene,
           ));
           const bullet = basic?.weaponImpact === 'bullet';
-          let ink = basicInks.get(kit);
+          // A shot laid over with an element takes the element's colour.
+          const element = shotElement(view.runners, shot);
+          const inkKey = element ? kit + ':' + element : kit;
+          let ink = basicInks.get(inkKey);
           if (!ink) {
             ink = effectMaterial(
               scene,
-              kit + ' basic projectile',
-              basic?.projectileColor ?? (bullet ? '#ffce78' : heroFx(kit).tint),
+              inkKey + ' basic projectile',
+              element
+                ? elementLook(element).color
+                : (basic?.projectileColor ?? (bullet ? '#ffce78' : heroFx(kit).tint)),
               0.7,
             );
-            basicInks.set(kit, ink);
+            basicInks.set(inkKey, ink);
           }
           body.material = ink;
           body.isPickable = false;
@@ -343,7 +349,7 @@ export function createFlyingShots(
         arrowSource ??= createArrow(scene);
         const arrow = (arrows[arrowCount++] ??= arrowSource.clone('raid flying arrow'));
         arrow.setEnabled(true);
-        const colors = arrowColors(kit, view.runners[p.caster]?.rageLoadout.powers);
+        const colors = arrowColors(kit, shotElement(view.runners, p));
         const palette = colors ? longshotArrowPalette(scene, colors) : undefined;
         const ultimate = !!palette && !!fx?.shotDraw?.color;
         arrow.material = ultimate ? palette!.ultimate : (palette?.skill ?? light(kit, p.skill));

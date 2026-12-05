@@ -1,4 +1,5 @@
 import { applyStatEffects, statEffectTotals, sumStatChanges } from './stat-effects.ts';
+import { afflict, lingeringHit } from './affliction.ts';
 import { rageGain } from '#content/combat/hero-rage.ts';
 import { combatImpactFeedback } from '#content/combat/impact-feedback.ts';
 import { championDamage, damageSchool } from '#content/combat/hero-defenses.ts';
@@ -242,7 +243,9 @@ export class CombatHitResolution {
       if (victim) {
         if (victim.respawn || respawnProtected(victim, tick)) continue;
         const guard =
-          hit.skill === undefined && attacker ? this.#rules.basicHitGuardTicks?.(victim) : 0;
+          hit.skill === undefined && attacker && !hit.rule?.lingering
+            ? this.#rules.basicHitGuardTicks?.(victim)
+            : 0;
         if (guard) {
           if (tick < (this.#basicGuardUntil[victim.slot] ?? 0)) continue;
           this.#basicGuardUntil[victim.slot] = tick + guard;
@@ -328,6 +331,23 @@ export class CombatHitResolution {
       const statEffects = hit.rule?.statEffects;
       if (statEffects && victim.hp > 0)
         applyStatEffects(victim, statEffects, tick, attacker?.slot ?? null, this.#tickRate);
+      // An element laid over the attack leaves what it leaves, on foes that still stand.
+      const infused = hit.infusion;
+      if (infused?.onHit && attacker && attacker.team !== victim.team && victim.hp > 0)
+        attacker.afflictions = afflict(
+          attacker.afflictions,
+          {
+            key: infused.id,
+            target: victim.slot,
+            element: infused.element,
+            skill: hit.skill,
+            amount: attacker.stats.power * infused.onHit.powerScale,
+            hit: lingeringHit(infused.onHit.powerScale),
+            everyTicks: this.#tickRate,
+            pulses: infused.onHit.seconds,
+          },
+          tick,
+        );
       if (attacker) {
         const drain =
           hit.skill === undefined || hit.rule?.inheritsBasicHit

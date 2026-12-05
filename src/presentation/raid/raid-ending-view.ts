@@ -138,8 +138,8 @@ export function createRaidEndingView(final: RaidView): (elapsedTicks: number) =>
       view.tick++;
       for (const r of view.runners) {
         advanceRunner(r, view.tick);
-        if (r.heroView.burns?.length)
-          r.heroView.burns = r.heroView.burns.filter((burn) => burn.next > view.tick);
+        if (r.afflictions.length)
+          r.afflictions = r.afflictions.filter((held) => held.next > view.tick);
       }
       for (const r of view.runners) {
         const dagger = r.heroView.trackingDagger;

@@ -10,41 +10,12 @@ const arrowColors = {
   beamGlow: '#41c71a',
 } as const;
 
-// Fire arrows: every arrow and its wake turn to flame.
-const fireArrowColors = {
-  arrow: '#ffb347',
-  trail: '#ff6a1a',
-  basic: '#ffc875',
-  ultimate: '#ffd36b',
-  ultimateWake: '#ff7a1c',
-  beam: '#ffe2a6',
-  beamGlow: '#ff6100',
-} as const;
-
 export const longshotFx = {
   tint: '#ffdf79',
   sprite: 'spark_05',
   particles: 'arrows',
 
   arrowColors,
-  powers: { 'longshot:fire-arrows': { arrowColors: fireArrowColors } },
-  // What a fire arrow leaves on its mark: smaller tongues than Flare's burn, the same light.
-  burn: {
-    ignition: { color: '#ffe3a0', pattern: 'glint', ticks: 6, width: [0.9, 1.9], opacity: 0.85 },
-    ember: { color: '#ff6a1a', pattern: 'halo', diameter: 1.6, height: 0.9, opacity: 0.5 },
-    tongues: {
-      count: 4,
-      cycleSeconds: 0.5,
-      turnsPerSecond: 0.6,
-      radius: 0.3,
-      baseHeight: 0.55,
-      lift: 0.6,
-      width: [0.34, 0.7],
-      height: [0.55, 1.1],
-      tilt: 0.36,
-      opacity: 0.86,
-    },
-  },
   basic: {
     weaponImpact: 'arrow',
 

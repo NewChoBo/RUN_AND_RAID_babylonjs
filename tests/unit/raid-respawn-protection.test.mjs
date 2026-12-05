@@ -83,7 +83,7 @@ test('a revived runner keeps Ice Shield against a spell, rejects Ignite and shie
   const guard = froze.heroView.guardUntil;
   assert.ok(match.cast(2, 1));
   assert.ok(match.cast(2, 2, 0));
-  assert.equal(flare.heroView.burns.length, 0);
+  assert.equal(flare.afflictions.length, 0);
   assert.notEqual(flare.lastStrike, 0);
   archer.z = froze.z - 2;
   archer.rage = 100;
@@ -101,7 +101,7 @@ test('a revived runner keeps Ice Shield against a spell, rejects Ignite and shie
   assert.ok(froze.heroView.iceBladesUntil > match.tick);
   flare.cooldowns[2] = 0;
   assert.ok(match.cast(2, 2, 0));
-  assert.equal(flare.heroView.burns[0].target, 0);
+  assert.equal(flare.afflictions[0].target, 0);
 });
 
 test('a poisoned basic on the revival tick cannot damage the runner or consume the poison', () => {

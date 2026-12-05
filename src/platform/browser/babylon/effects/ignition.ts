@@ -81,7 +81,8 @@ export function createIgnitionFx(
     reducedMotion = false,
   ) => {
     for (const caster of view.runners) {
-      for (const burn of caster.heroView.burns ?? []) {
+      for (const burn of caster.afflictions) {
+        if (burn.element !== 'fire') continue;
         const target = typeof burn.target === 'number' ? view.runners[burn.target] : undefined;
         if (target?.respawn) continue;
         const center = target

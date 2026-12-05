@@ -4,6 +4,20 @@ import type { CombatView } from '#game/combat/combat-match.ts';
 import type { ProjectileTrace } from '#game/combat/projectiles.ts';
 import type { FlightWakeStyle, OrbFlightStyle } from '#content/combat/hero-fx/types.ts';
 import type { FlightPoint } from '#game/combat/homing-shots.ts';
+import { infusionFor, type CombatElement } from '#game/combat/element.ts';
+import { attackInfusions } from '#game/heroes/infusion.ts';
+
+/**
+ * The element laid over a shot by its shooter's infusions, read from the shooter as it is now.
+ * Undefined for a plain shot.
+ */
+export function shotElement(
+  runners: CombatView['runners'],
+  shot: { readonly caster: number; readonly skill: number | 'basic' },
+): CombatElement | undefined {
+  const caster = runners[shot.caster];
+  return caster && infusionFor(attackInfusions(caster), shot.skill)?.element;
+}
 
 export function projectileAdvance(shot: CombatView['projectiles'][number], subtick: number) {
   return Math.min(shot.remaining, shot.metersPerTick * subtick);

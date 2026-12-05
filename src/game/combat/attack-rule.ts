@@ -33,6 +33,11 @@ export interface HitRule {
   readonly statEffects?: readonly StatEffect[];
   readonly forcedMotion?: ForcedMotion;
   readonly piercesShield?: true;
+  /**
+   * A hit an earlier one left behind, such as a burn's: no infusion rides on it, and a basic
+   * attack's guard does not stop it.
+   */
+  readonly lingering?: true;
 }
 
 // Ellipse axes are in metres, in the frame of the moving projectile. A height limit is inclusive.

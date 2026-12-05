@@ -7,24 +7,18 @@ import type { SkillCast } from '../../combat/skill-rule.ts';
 import { field, sweep } from '../../combat/skill-effects.ts';
 import { shot } from '../archive-skills.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
-import { burnDown, ignite, type BurnMark } from '../burn.ts';
-import type { CombatTarget } from '../../combat/combat-state.ts';
 
-const burnHit = { powerScale: 1, recurring: true } as const;
+/** Ignition's burn: four hits a second apart, each of Flare's power, counted to E. */
+const burn = { key: 'flare:burn', element: 'fire', skill: 2, powerScale: 1, pulses: 4 } as const;
 
 class Ignition implements HeroEvents {
   readonly releaseSounds = { basic: 'fire', q: 'fire', w: 'fire', e: 'spark', r: 'fire' } as const;
-  readonly view = {
-    burns: [] as BurnMark[],
-    controlImmunityTicks: 0,
-  };
-  ignite(target: CombatTarget, tick: number) {
-    this.view.burns = ignite(this.view.burns, target, tick, 4);
-  }
-  onOutgoingHit(_combat: HeroCombat, hit: Hit) {
-    if (hit.skill !== undefined && hit.skill !== 2) {
-      const burn = this.view.burns.find((b) => b.target === hit.target);
-      if (burn) burn.remaining++;
+  readonly view = { controlImmunityTicks: 0 };
+  onOutgoingHit(c: HeroCombat, hit: Hit) {
+    // Another skill landing on a burning target keeps it burning a second longer.
+    if (hit.skill !== undefined && hit.skill !== burn.skill) {
+      const held = c.affliction(hit.target, burn.key);
+      if (held) held.remaining++;
     }
     return hit.amount;
   }
@@ -33,9 +27,6 @@ class Ignition implements HeroEvents {
   }
   onTickEnd() {
     if (this.view.controlImmunityTicks) this.view.controlImmunityTicks--;
-  }
-  onTimersAdvanced(c: HeroCombat) {
-    if (this.view.burns.length) this.view.burns = burnDown(c, this.view.burns, burnHit, 2);
   }
 }
 
@@ -63,9 +54,9 @@ export const flare = defineHero('flare', {
       kind: 'target',
       range: 10,
       attack: noAttack,
-      apply(c, cast, state) {
+      apply(c, cast) {
         if (!c.isRespawnProtected(cast.target)) {
-          state.ignite(cast.target, c.tick());
+          c.afflict(cast.target, burn);
           c.self.lastStrike = cast.target;
         }
         c.record(cast.skill, cast.point);

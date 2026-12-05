@@ -1,10 +1,14 @@
-import { heroFx } from '#content/combat/hero-fx/catalog.ts';
+import { elementLook, heroFx } from '#content/combat/hero-fx/catalog.ts';
 import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
 import { sampleBurstLight } from './burst-light.ts';
 
+/**
+ * The flames of a burn `hero` left, `ageSeconds` after it caught: the hero's own burn, or the
+ * fire element's when the hero has none (a burn from fire laid over its attacks).
+ */
 export function sampleBurnFlames(hero: HeroId, ageSeconds: number, reducedMotion: boolean) {
-  const style = heroFx(heroKit(hero)).burn;
+  const style = heroFx(heroKit(hero)).burn ?? elementLook('fire').burn;
   if (!style || ageSeconds < 0) return;
   const tongues = style.tongues;
   return {

@@ -32,7 +32,9 @@ export function pawnConditions(
     poison ||=
       source.heroView.poison?.target === runner.slot ||
       (source.heroView.poisonedTargets?.has(runner.slot) ?? false);
-    burn ||= source.heroView.burns?.some((mark) => mark.target === runner.slot) ?? false;
+    burn ||= source.afflictions.some(
+      (held) => held.element === 'fire' && held.target === runner.slot,
+    );
   }
   return {
     stun: runner.stunned,

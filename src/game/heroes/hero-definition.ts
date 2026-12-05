@@ -10,6 +10,8 @@ import type {
 } from '../combat/combat-state.ts';
 import { combatAttackEffect, type CombatAttackEffect } from '#content/combat/attack-effects.ts';
 import type { CombatStatChanges, TargetDamageBonus } from '../combat/stat-effects.ts';
+import type { Infusion, CombatElement } from '../combat/element.ts';
+import type { Affliction } from '../combat/affliction.ts';
 import type { CombatSoundCue, CombatSoundId } from '#content/combat/sound-assets.ts';
 import type {
   AreaAttack,
@@ -70,11 +72,6 @@ export interface HeroView {
   readonly magneticFieldUntil?: number;
   readonly attackBoostUntil?: number;
   readonly airArrows?: readonly AirArrow[];
-  readonly burns?: readonly {
-    readonly target: CombatTarget;
-    readonly started: number;
-    readonly next: number;
-  }[];
   readonly shieldMode?: boolean;
   readonly iceCrystals?: number;
   readonly iceBladesUntil?: number;
@@ -156,6 +153,22 @@ export interface HeroCombat extends CombatRead {
     designated?: boolean,
     contact?: CombatPoint,
   ): void;
+  /**
+   * Keep hitting `target` once a second with `hit`, `pulses` times, counted to `skill`: a burn.
+   * Its damage is taken from this combatant's power now. One per `key` and target.
+   */
+  afflict(
+    target: CombatTarget,
+    affliction: {
+      readonly key: string;
+      readonly element: CombatElement;
+      readonly skill: Skill;
+      readonly powerScale: number;
+      readonly pulses: number;
+    },
+  ): void;
+  /** The affliction this combatant keeps on `target` under `key`, to lengthen or read it. */
+  affliction(target: CombatTarget, key: string): Affliction | undefined;
   placeField(skill: Skill, center: CombatPoint, radius: number, pulse: FieldPulse): void;
   damageTargetsAlong(
     origin: CombatPoint,
@@ -196,6 +209,8 @@ export interface Hit {
   designated?: boolean;
   contact?: CombatPoint;
   rule?: Omit<HitRule, 'powerScale'>;
+  /** The element laid over the attack that made this hit, if any. */
+  infusion?: Infusion;
 }
 /** Synchronous participant hooks. The defender can consume a hit before attacker modifiers
  * run. Damage-dealt receives the final amount on an opposing runner, after shields. */

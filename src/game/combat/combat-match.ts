@@ -63,6 +63,9 @@ import {
 } from './combat-facing.ts';
 import { combatantHeight } from './combatant-height.ts';
 import { heroDefinition } from '../heroes/hero-catalog.ts';
+import { attackInfusions } from '../heroes/infusion.ts';
+import { infusionFor } from './element.ts';
+import { afflict, lingeringHit } from './affliction.ts';
 import { poweredSkill } from '../heroes/hero-power.ts';
 import { heroKit, type HeroId } from '../heroes/hero-id.ts';
 import type { CombatSkillDefinition } from './skill-rule.ts';
@@ -518,10 +521,34 @@ export class CombatMatch {
         this.#runners[id]!.hasteTicks = authoredTicksAtRate(ticks, this.tickRate);
       },
       strike: (id, hit, skill, designated, contact) => {
-        const grown = r.rageLoadout.skillPowerPercent?.[skill] ?? 0;
-        const power = grown ? r.stats.power * (1 + grown / 100) : r.stats.power;
-        this.#strike(r, id, power * hit.powerScale, skill, designated, hit, contact);
+        this.#strike(
+          r,
+          id,
+          this.#skillPower(r, skill) * hit.powerScale,
+          skill,
+          designated,
+          hit,
+          contact,
+        );
       },
+      afflict: (target, { key, element, skill, powerScale, pulses }) => {
+        r.afflictions = afflict(
+          r.afflictions,
+          {
+            key,
+            target,
+            element,
+            skill,
+            amount: this.#skillPower(r, skill) * powerScale,
+            hit: lingeringHit(powerScale),
+            everyTicks: this.tickRate,
+            pulses,
+          },
+          this.tick,
+        );
+      },
+      affliction: (target, key) =>
+        r.afflictions.find((held) => held.key === key && held.target === target),
       deliverAt: ({ target, skill, hit, delivery, designated, track }) =>
         this.#deliverAt(
           r,
@@ -742,6 +769,24 @@ export class CombatMatch {
       track,
     );
   }
+  /** The power of `r` behind `skill`, grown as its loadout grows that skill. */
+  #skillPower(r: Combatant, skill: Skill | undefined) {
+    const grown = skill === undefined ? 0 : (r.rageLoadout.skillPowerPercent?.[skill] ?? 0);
+    return grown ? r.stats.power * (1 + grown / 100) : r.stats.power;
+  }
+  /** Deal the afflictions `r` keeps whose time has come, and drop those that ran out. */
+  #advanceAfflictions(r: Combatant) {
+    const c = this.#contexts[r.slot]!;
+    r.afflictions = r.afflictions.filter((held) => {
+      if (!c.position(held.target)) return false;
+      if (this.tick >= held.next) {
+        this.#strike(r, held.target, held.amount, held.skill, false, held.hit);
+        held.next += held.everyTicks;
+        held.remaining--;
+      }
+      return held.remaining > 0;
+    });
+  }
   #strike(
     r: Combatant,
     target: DamageTarget,
@@ -754,8 +799,20 @@ export class CombatMatch {
     if (rule?.inheritsBasicHit && r.blindUntil > this.tick) return;
     const point = this.position(r, target);
     if (!point) return;
+    // An element laid over the attack rides on its hit; what an earlier hit left behind does not.
+    const infusion = rule?.lingering ? undefined : infusionFor(attackInfusions(r), skill);
     if (isDeploymentTarget(target)) this.#hits.enqueue({ from: r.slot, target, amount });
-    else this.#hits.enqueue({ from: r.slot, target, amount, skill, designated, rule, contact });
+    else
+      this.#hits.enqueue({
+        from: r.slot,
+        target,
+        amount,
+        skill,
+        designated,
+        rule,
+        contact,
+        ...(infusion && { infusion }),
+      });
   }
   #deliverAt(
     r: Combatant,
@@ -1034,6 +1091,7 @@ export class CombatMatch {
       if (r.barrier && r.barrier.until <= this.tick) r.barrier = null;
       if (r.taunt && (r.taunt.until <= this.tick || this.#runners[r.taunt.from]!.respawn))
         r.taunt = null;
+      if (r.afflictions.length) this.#advanceAfflictions(r);
       this.#heroes[r.slot]!.events.onTimersAdvanced?.(this.#contexts[r.slot]!);
       if (r.basic) r.basic--;
     }

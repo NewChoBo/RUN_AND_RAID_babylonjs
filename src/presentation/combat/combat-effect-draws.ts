@@ -4,7 +4,7 @@ import { lightBlend, type LightPattern } from '@run-and-raid/engine-core/fx.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { attackColors, longshotEffectColors as longshot } from '#content/combat/effect-colors.ts';
-import { arrowColors, skillFx } from '#content/combat/hero-fx/catalog.ts';
+import { arrowColors, elementLook, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
@@ -31,7 +31,7 @@ import { sampleFieldPulseWaves } from './field-pulse.ts';
 import { firePillarFrame } from './fire-pillar.ts';
 import { groundCrackLines } from './ground-cracks.ts';
 import { impactBurstDuration, impactFragments } from './impact-shape.ts';
-import { projectileAdvance, visibleProjectileTrace } from './projectile-view.ts';
+import { projectileAdvance, shotElement, visibleProjectileTrace } from './projectile-view.ts';
 
 /** The shared-primitive look of the shot of a hero's skill. */
 const shotDraw = ({ hero, skill }: { hero: HeroId; skill: Skill | 'basic' }) =>
@@ -522,7 +522,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     const trace = shot.trace && view.actions.find((action) => action.flightTrace === shot.trace);
     const altitude = trace?.fromY ?? 0.95;
     const tip = at(point, altitude);
-    const arrows = arrowColors(shot.hero, view.runners[shot.caster]?.rageLoadout.powers);
+    const arrows = arrowColors(shot.hero, shotElement(view.runners, shot));
     const color = arrows
       ? (shotDraw(shot)?.color ?? arrows.arrow)
       : attackColor(shot.hero, combatAttackEffect(shot.hero, shot.skill).visual);
@@ -541,7 +541,7 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     if (shot.impactTick !== null) continue;
     const point = homing.sample(shot, view.runners, view.tick, subtick);
     const tip = at(point, point.height);
-    const arrows = arrowColors(shot.hero, view.runners[shot.caster]?.rageLoadout.powers);
+    const arrows = arrowColors(shot.hero, shotElement(view.runners, shot));
     const block = shotDraw(shot)?.block;
     if (arrows) {
       arrow(
@@ -560,10 +560,14 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       });
       streak(at(shot.previous, shot.previous.height), tip, block.color, 0.55, 0.11);
     } else {
+      // A shot laid over with an element takes the element's colour.
+      const element = shotElement(view.runners, shot);
       ball(
         tip,
         0.17,
-        attackColor(shot.hero, combatAttackEffect(shot.hero, shot.skill).visual),
+        element
+          ? elementLook(element).color
+          : attackColor(shot.hero, combatAttackEffect(shot.hero, shot.skill).visual),
         0.9,
       );
     }

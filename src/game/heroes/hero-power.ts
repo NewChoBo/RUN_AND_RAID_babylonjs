@@ -4,6 +4,7 @@ import type { Skill } from '../combat/combat-state.ts';
 import type { CombatSkillDefinition } from '../combat/skill-rule.ts';
 import type { AreaAttack } from '../combat/attack-rule.ts';
 import { spin } from '../combat/skill-effects.ts';
+import type { Infusion } from '../combat/element.ts';
 
 /**
  * What a power does, for its card: the skill it changes and how. The text is made from these,
@@ -44,6 +45,8 @@ export interface HeroPower {
   readonly change: PowerChange;
   /** The skill's rule at `level`, from 1. Absent when the hero's own rules read the level. */
   readonly skill?: (rule: CombatSkillDefinition, level: number) => CombatSkillDefinition;
+  /** The element it lays over the attacks at `level`, such as fire arrows. */
+  readonly infusion?: (level: number) => Infusion;
 }
 
 /** The level of power `id` in a loadout. Zero without it. */
