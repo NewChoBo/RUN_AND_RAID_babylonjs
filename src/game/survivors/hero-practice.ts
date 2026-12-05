@@ -95,6 +95,8 @@ export class HeroPractice implements PracticeSession {
   readonly encounter: PracticeEncounter;
   /** The rounds, levels and monsters of a run. Absent on the practice fields. */
   readonly run: SurvivalRun | undefined;
+  /** The ground with height and obstacles the field stands on. Absent on the flat field. */
+  readonly terrain: TerrainQuery | undefined;
   damage = 0;
 
   /**
@@ -111,6 +113,7 @@ export class HeroPractice implements PracticeSession {
     this.definition = heroDefinition(hero);
     const proving = encounter === 'terrain';
     const ground = proving ? buildTerrain(provingGround) : map;
+    this.terrain = ground;
     const tickRate = SURVIVAL_TICK_RATE;
     const running = encounter === 'run';
     const stage = survivalStageOne;
