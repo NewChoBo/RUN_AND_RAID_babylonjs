@@ -1,14 +1,16 @@
 import type { Draw } from '@run-and-raid/engine-core/contract/frame.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
-import { skillFx } from '#content/combat/hero-fx/catalog.ts';
+import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { StrayStrokeStyle } from '#content/combat/hero-fx/types.ts';
 import { dashWakeSpeed, defaultDashWake } from '#content/combat/dash-wake.ts';
+import { defaultSlashArc, slashArcReach } from '#content/combat/slash-arc.ts';
 import { burstStrays, whirlStrays } from '#content/combat/stray-strokes.ts';
 import type { CombatAction, CombatPoint, Skill } from '#game/combat/combat-state.ts';
 import { skillKeys } from '#game/combat/skill-rule.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
 import {
   areaEffectColors,
+  attackColor,
   groundPulseCenter,
   isFullMoonSpin,
   visibleActionEffect,
@@ -17,6 +19,7 @@ import type { CombatEffectScene } from './combat-effect-draws.ts';
 import { fixedGroundPoint } from './effect-space.ts';
 import { sampleCastAura } from './cast-aura.ts';
 import { sampleDashWake } from './dash-wake.ts';
+import { sampleSlashArc } from './slash-arc.ts';
 import { sampleStrayStrokes } from './stray-strokes.ts';
 
 /** An ultimate throws half as many strokes again: a bigger hit reads as a busier one. */
@@ -30,8 +33,8 @@ function styleFor(skillId: CombatAction['skillId'], fallback: StrayStrokeStyle) 
 
 /**
  * The accents of every effect in view that are drawn as plain beams: short rays out of the edge
- * of an area hit, bent strokes flung off a spinning weapon, the wake of a dash, and the ribbons
- * of a cast aura. They are plain beams on the frame, so every
+ * of an area hit, bent strokes flung off a spinning weapon, the crescent of a cut, the wake of
+ * a dash, and the ribbons of a cast aura. They are plain beams on the frame, so every
  * renderer draws the same ones, including a renderer that draws the rest of the effect itself.
  */
 export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
@@ -139,6 +142,69 @@ export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
         countFor(style, spin.skill),
       ),
     );
+  }
+
+  // A cut leaves its crescent in the air in front of the cutter.
+  for (const action of view.actions) {
+    const runner = view.runners[action.slot];
+    if (!runner || runner.respawn || action.skill === 'basic') continue;
+    const fx = skillFx(action.skillId);
+    const own = fx?.slashArc;
+    const style =
+      own === false
+        ? undefined
+        : (own ?? (fx?.weaponImpact === 'slash' ? defaultSlashArc : undefined));
+    const effect = style && visibleActionEffect(view, action, now);
+    if (!effect) continue;
+    const footprint = action.footprint;
+    const reach = footprint?.radius ?? slashArcReach;
+    // A hit with an angle is cut across that angle; a hit all round is cut nearly all round.
+    const sweep =
+      footprint?.halfAngle !== undefined
+        ? 2 * footprint.halfAngle + 0.4
+        : footprint && action.aimKind === 'pulse'
+          ? 5.4
+          : style.sweep;
+    const facing =
+      action.facing ?? Math.atan2(action.to.x - action.from.x, action.to.z - action.from.z);
+    const at = positions[action.slot] ?? runner;
+    const lift = scene.height(action.slot);
+    const age = (effect.age * authoredCombatHz) / runner.tickRate;
+    const turn = (action.comboStep ?? action.id) % 2 ? -1 : 1;
+    // The echoes carry the hero's own colour; the main crescent is near white.
+    const echoColor = heroFx(runner.hero)?.tint ?? attackColor(runner.hero, action.visual);
+    for (const { points, opacity, layer } of sampleSlashArc(
+      style,
+      action.id,
+      age,
+      reach,
+      sweep,
+      turn,
+    )) {
+      const place = ({ ahead, right, up }: (typeof points)[number]) => ({
+        x: at.x + Math.sin(facing) * ahead + Math.cos(facing) * right,
+        y: lift + up,
+        z: at.z + Math.cos(facing) * ahead - Math.sin(facing) * right,
+      });
+      for (let index = 1; index < points.length; index++) {
+        const from = points[index - 1]!;
+        const to = points[index]!;
+        const width = (from.width + to.width) / 2;
+        if (width < 0.01) continue;
+        draws.push({
+          kind: 'beam',
+          from: place(from),
+          to: place(to),
+          width,
+          // The leading end of the cut is its brightest.
+          ink: {
+            color: layer ? echoColor : style.color,
+            opacity: opacity * (0.55 + 0.45 * to.along),
+            blend: 'add',
+          },
+        });
+      }
+    }
   }
 
   // A dash leaves a wake behind the mover for as long as it is fast.

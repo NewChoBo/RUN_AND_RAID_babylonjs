@@ -160,6 +160,32 @@ export interface DashWakeStyle {
   };
 }
 
+/**
+ * A slash arc: the crescent of light a cut leaves in the air, far larger than the blade that made
+ * it. It is drawn in quickly along the cut, stands for a moment and wears away from where the
+ * cut began. Thinner echoes follow the main crescent. Every skill that cuts has one unless its
+ * style turns it off.
+ */
+export interface SlashArcStyle {
+  /** The colour of the main crescent. The echoes take the hero's own attack colour. */
+  readonly color: string;
+  /** How long the arc lasts from the cut, in ticks at 30 Hz. */
+  readonly ticks: number;
+  /** How far from the cutter the crescent stands, as a share of the reach of the hit. */
+  readonly reachInRadii: number;
+  /** The angle the crescent spans when the hit has no angle of its own, in radians. */
+  readonly sweep: number;
+  /** The widest part of the main crescent, in metres. */
+  readonly thickness: number;
+  /** How far the cutting plane leans from level, in radians. A quarter turn is an upright cut. */
+  readonly tilt: number;
+  /** The main crescent and its echoes. */
+  readonly layers: number;
+  /** The height of the cut above the cutter's feet, in metres. */
+  readonly height: number;
+  readonly opacity: number;
+}
+
 export interface OrbFlightStyle {
   name: string;
   size: Vec3;
@@ -399,6 +425,8 @@ export interface SkillFxProfile {
    * freezes, a mark that stays behind.
    */
   readonly anchor?: 'ground';
+  /** Replaces the default arc of a skill that cuts. `false` draws none. */
+  readonly slashArc?: SlashArcStyle | false;
   /** Replaces the default wake of the skill's dash. `false` draws none. */
   readonly dashWake?: DashWakeStyle | false;
   /** Ribbons that wind around the caster while this skill is cast. */

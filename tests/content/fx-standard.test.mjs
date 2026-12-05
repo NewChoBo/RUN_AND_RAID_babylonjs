@@ -13,6 +13,7 @@ const cores = new Set([
   'releaseLight',
   'linkEndpoint',
   'ignition',
+  'slashArc',
 ]);
 const secondary = new Set([
   'particles',

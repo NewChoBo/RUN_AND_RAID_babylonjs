@@ -270,3 +270,74 @@ test('Kaiken E leaves its wake behind Kaiken while the dash lasts', async () => 
   }
   assert.ok(seen >= 6, `wake beams ${seen}`);
 });
+
+test('a slash arc is drawn in along the cut, stands, and wears away from where it began', async () => {
+  const { sampleSlashArc } = await import('#presentation/combat/slash-arc.ts');
+  const { defaultSlashArc } = await import('#content/combat/slash-arc.ts');
+  const style = defaultSlashArc;
+  const span = ([main]) => [main.points[0].along, main.points.at(-1).along];
+  const early = sampleSlashArc(style, 3, 0.5, 3, 2);
+  const full = sampleSlashArc(style, 3, 3, 3, 2);
+  const late = sampleSlashArc(style, 3, 6.5, 3, 2);
+  assert.deepEqual(sampleSlashArc(style, 3, 3, 3, 2), full);
+  // The leading end runs ahead first; the start is eaten later.
+  assert.equal(span(early)[0], 0);
+  assert.ok(span(early)[1] < 1);
+  assert.deepEqual(span(full), [0, 1]);
+  assert.ok(span(late)[0] > 0.3 && span(late)[1] === 1);
+  assert.ok(late[0].opacity < full[0].opacity);
+  assert.deepEqual(sampleSlashArc(style, 3, style.ticks, 3, 2), []);
+  assert.deepEqual(sampleSlashArc(style, 3, -1, 3, 2), []);
+  const [main, ...echoes] = full;
+  assert.equal(full.length, style.layers);
+  // A crescent: a point at each end, widest in the middle, at the reach of the hit.
+  const widths = main.points.map(({ width }) => width);
+  assert.ok(widths[0] < 0.01 && widths.at(-1) < 0.01);
+  assert.ok(Math.abs(Math.max(...widths) - style.thickness) < 0.02);
+  for (const { ahead, right, up } of main.points)
+    assert.ok(
+      Math.abs(Math.hypot(ahead, right, up - style.height) - 3 * style.reachInRadii) < 1e-9,
+    );
+  // Echoes are thinner and dimmer, and no two lie on the same curve.
+  for (const echo of echoes) {
+    assert.ok(Math.max(...echo.points.map(({ width }) => width)) < 0.5 * style.thickness);
+    assert.ok(echo.opacity < main.opacity);
+  }
+  const middle = (layer) => layer.points[Math.floor(layer.points.length / 2)];
+  assert.notDeepEqual(middle(echoes[0]), middle(echoes[1]));
+  // The other hand cuts the other way.
+  const mirrored = sampleSlashArc(style, 3, 0.5, 3, 2, -1);
+  assert.ok(early[0].points[0].right * mirrored[0].points[0].right < 0);
+});
+
+test('a skill that cuts draws its arc in front of the cutter; a basic attack draws none', async () => {
+  const { raidSkill } = await import('../../src/game/raid/heroes/hero-catalog.ts');
+  const match = new RaidMatch(['rildin', 'abyss', 'longshot', 'jade']);
+  for (let i = 0; i < 30; i++) match.step();
+  const [rildin] = match.runners;
+  const scene = () => ({
+    view: match,
+    subtick: 0,
+    positions: match.runners,
+    height: () => 0,
+    camera: {},
+    reducedMotion: false,
+    roadTick: match.tick,
+    groundPointAfter: raidEffectSpace.groundPointAfter,
+  });
+  assert.equal(combatStrayDraws(scene()).length, 0);
+  assert.equal(raidSkill('rildin', 0).kind, 'pulse');
+  assert.ok(match.cast(0, 0));
+  match.step();
+  match.step();
+  const cue = match.actions.find((action) => action.slot === 0 && action.skill === 0);
+  const arc = combatStrayDraws(scene()).filter(({ width }) => width > 0.15);
+  assert.ok(arc.length >= 6, `wide beams ${arc.length}`);
+  for (const { from, ink } of arc) {
+    assert.equal(ink.blend, 'add');
+    // Out in front, within the reach of the hit.
+    const distance = Math.hypot(from.x - rildin.x, from.z - rildin.z);
+    assert.ok(distance <= cue.footprint.radius + 1e-6, `distance ${distance}`);
+    assert.ok(from.z > rildin.z - 0.5);
+  }
+});

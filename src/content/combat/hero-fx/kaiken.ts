@@ -16,7 +16,23 @@ export const kaikenFx = {
   skills: {
     r: { suppressDefaultSpin: true, weaponImpact: 'slash' },
     q: { projectile: 'horizontal', weaponImpact: 'slash' },
-    w: { projectile: 'upright', weaponImpact: 'slash' },
+    w: {
+      projectile: 'upright',
+      weaponImpact: 'slash',
+      // Original W: a tall white blade of light stands upright in front of Kaiken, several
+      // times his height.
+      slashArc: {
+        color: '#f6fbff',
+        ticks: 9,
+        reachInRadii: 1,
+        sweep: 2.3,
+        thickness: 0.7,
+        tilt: 1.4,
+        layers: 3,
+        height: 1.3,
+        opacity: 0.95,
+      },
+    },
 
     e: {
       weaponImpact: 'slash',
