@@ -35,6 +35,7 @@ import { sampleGathering } from './gathering.ts';
 import { clockwise } from './grain.ts';
 import { healthMeter } from './health-display.ts';
 import { sampleHitBurst } from './hit-burst.ts';
+import { sampleLightLanes } from './light-lanes.ts';
 import { projectileAdvance } from './projectile-view.ts';
 import { sampleShockwave } from './shockwave.ts';
 import { sampleSlashArc, type SlashArcLayer } from './slash-arc.ts';
@@ -565,6 +566,79 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
           rotation: 0,
           ink: { color: style.arcs.color, opacity: arc.opacity, pattern: 'glint', blend: 'add' },
         });
+    }
+  }
+
+  // A skill that strikes along lines lights each of them: a band on the ground as wide as the
+  // hit, a column where they start, and bolts down their length.
+  for (const action of view.actions) {
+    const runner = view.runners[action.slot];
+    const style = skillFx(action.skillId)?.lightLanes;
+    const lines = action.lines;
+    if (!style || !runner || !lines?.length) continue;
+    const age = ((now - action.tick) * authoredCombatHz) / runner.tickRate;
+    const lanes = sampleLightLanes(style, action.id + 23, age, lines.length);
+    if (!lanes) continue;
+    const [{ from: origin }] = lines as [(typeof lines)[number]];
+    for (const [index, { from, to }] of lines.entries()) {
+      const end = {
+        x: from.x + (to.x - from.x) * lanes.reach,
+        z: from.z + (to.z - from.z) * lanes.reach,
+      };
+      for (const [width, color, opacity, y] of [
+        [style.width, style.color, lanes.band, 0.06],
+        [0.22 * style.width, style.coreColor, lanes.core, 0.08],
+      ] as const)
+        draws.push({
+          kind: 'polyline',
+          points: [
+            { x: from.x, y, z: from.z },
+            { x: end.x, y, z: end.z },
+          ],
+          closed: false,
+          width,
+          ink: { color, opacity, blend: 'add' },
+        });
+      const bolt = lanes.bolts[index];
+      if (!bolt || !style.bolts) continue;
+      const length = Math.hypot(to.x - from.x, to.z - from.z) || 1;
+      const ux = (to.x - from.x) / length;
+      const uz = (to.z - from.z) / length;
+      const place = ({ along, side, up }: (typeof bolt.points)[number]) => ({
+        x: from.x + ux * along * length + uz * side,
+        y: up,
+        z: from.z + uz * along * length - ux * side,
+      });
+      for (let kink = 1; kink < bolt.points.length; kink++)
+        draws.push({
+          kind: 'beam',
+          from: place(bolt.points[kink - 1]!),
+          to: place(bolt.points[kink]!),
+          width: style.bolts.width,
+          ink: { color: style.bolts.color, opacity: bolt.opacity, blend: 'add' },
+        });
+    }
+    if (style.column && lanes.column > 0.01) {
+      const { height, width, color } = style.column;
+      for (const [share, strength] of [
+        [1, 0.45],
+        [0.4, 1],
+      ] as const)
+        draws.push({
+          kind: 'beam',
+          from: { x: origin.x, y: 0, z: origin.z },
+          to: { x: origin.x, y: height, z: origin.z },
+          width: width * share,
+          ink: { color, opacity: Math.min(1, lanes.column * strength), blend: 'add' },
+        });
+      draws.push({
+        kind: 'sprite',
+        center: { x: origin.x, y: 1, z: origin.z },
+        width: 3.2 * width,
+        height: 3.2 * width,
+        rotation: 0,
+        ink: { color, opacity: lanes.column, pattern: 'halo', blend: 'add' },
+      });
     }
   }
 

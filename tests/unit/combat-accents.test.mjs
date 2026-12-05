@@ -940,3 +940,68 @@ test('a charged shell crackles: arcs lie on the shell, jump on their own ticks a
     assert.ok(width <= 0.03);
   }
 });
+
+test('Jade R lights the five lanes it strikes along, as wide as they hit, with a column where they start', async () => {
+  const { sampleLightLanes } = await import('#presentation/combat/light-lanes.ts');
+  const { jadeFx } = await import('#content/combat/hero-fx/jade.ts');
+  const { ultimateReach } = await import('../../src/game/heroes/jade/tuning.ts');
+  const style = jadeFx.skills.r.lightLanes;
+  // The lanes shoot out fast, stand, then fade; the column is brightest at the strike.
+  const at = (age) => sampleLightLanes(style, 3, age, 5);
+  assert.ok(at(0).reach < 0.1 && at(style.extendTicks).reach === 1);
+  assert.equal(at(style.lifeTicks / 3).band, style.opacity);
+  assert.ok(at(style.lifeTicks - 2).band < 0.3 * style.opacity);
+  assert.ok(at(0).column > at(10).column);
+  assert.equal(at(style.lifeTicks), undefined);
+  // A bolt runs as far as its lane has reached, kinked, and jumps on its own tick.
+  const bolts = at(6).bolts;
+  assert.equal(bolts.length, 5);
+  for (const { points } of bolts) {
+    assert.equal(points.length, style.bolts.kinks + 2);
+    assert.deepEqual([points[0].along, points.at(-1).along], [0, 1]);
+    assert.ok(points.some(({ side }) => Math.abs(side) > 0.02));
+    assert.ok(points.every(({ side }) => Math.abs(side) <= style.width / 2));
+  }
+  const paths = (age) =>
+    sampleLightLanes(style, 3, age, 5).bolts.map(({ points }) => points[2].side);
+  const jumped = paths(7).filter((side, lane) => side !== paths(6)[lane]).length;
+  assert.ok(jumped > 0 && jumped < 5);
+
+  const match = new RaidMatch(['jade', 'hammer', 'longshot', 'flare']);
+  for (let i = 0; i < 30; i++) match.step();
+  const [jade] = match.runners;
+  jade.rage = 100;
+  assert.ok(match.cast(0, 3));
+  for (let i = 0; i < 5; i++) match.step();
+  const cue = match.actions.find((action) => action.slot === 0 && action.skill === 3);
+  assert.equal(cue.lines.length, 5);
+  const draws = combatAccentDraws({
+    view: match,
+    subtick: 0,
+    positions: match.runners,
+    height: () => 0,
+    camera,
+    reducedMotion: false,
+    roadTick: match.tick,
+    groundPointAfter: raidEffectSpace.groundPointAfter,
+  });
+  // Five bands on the ground, each as wide as the lane hits and as long as it reaches.
+  const bands = draws.filter(({ kind, width }) => kind === 'polyline' && width === style.width);
+  assert.equal(bands.length, 5);
+  const headings = [];
+  for (const { points } of bands) {
+    const [from, to] = points;
+    assert.deepEqual([from.x, from.z], [cue.lines[0].from.x, cue.lines[0].from.z]);
+    assert.ok(Math.abs(Math.hypot(to.x - from.x, to.z - from.z) - ultimateReach) < 1e-6);
+    headings.push(Math.atan2(to.x - from.x, to.z - from.z));
+  }
+  headings.sort((a, b) => a - b);
+  for (let i = 1; i < 5; i++)
+    assert.ok(Math.abs(headings[i] - headings[i - 1] - (2 * Math.PI) / 5) < 1e-6);
+  // A column of light stands where they start, and nothing circles Jade.
+  const columns = draws.filter(
+    ({ kind, from, to }) => kind === 'beam' && to.y - from.y === style.column.height,
+  );
+  assert.equal(columns.length, 2);
+  assert.equal(draws.filter(({ kind }) => kind === 'ring').length, 0);
+});

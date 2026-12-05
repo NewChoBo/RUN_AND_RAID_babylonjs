@@ -13,6 +13,32 @@ export const jadeFx = {
   skills: {
     // Jade's ward is lightning held around an ally.
     q: { barrier: electricBarrier },
+    // Original R: a column of light comes down on Jade and broad bands of pale light shoot out
+    // along the ground in five directions, with lightning down each. They stand for 0.8 s.
+    r: {
+      lightLanes: {
+        color: '#9fc8ff',
+        coreColor: '#f2f8ff',
+        // The lanes hit 0.6 m to either side.
+        width: 1.2,
+        extendTicks: 3,
+        lifeTicks: 24,
+        opacity: 0.5,
+        column: { color: '#cfe4ff', height: 11, width: 1.1, opacity: 0.85 },
+        bolts: {
+          color: '#f0f6ff',
+          everyTicks: 2,
+          kinks: 5,
+          stray: 0.4,
+          height: 0.9,
+          width: 0.035,
+          opacity: 1,
+        },
+      },
+      // The lanes are the hit: no ring around Jade, no stray strokes.
+      shockwave: false,
+      strays: false,
+    },
     e: {
       linkEndpoint: {
         color: '#abcfff',

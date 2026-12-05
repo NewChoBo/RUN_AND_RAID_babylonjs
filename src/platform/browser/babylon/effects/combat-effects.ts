@@ -238,7 +238,8 @@ export function createCombatEffects(
       const { cue, age, duration, delay } = frame;
       const { hero, skill, fx } = cue;
       const art = heroFx(heroKit(hero));
-      if (cue.lines?.length && !lightning) {
+      // A skill with light lanes draws its lines from the frame, the same in every renderer.
+      if (cue.lines?.length && !lightning && !skillFx(cue.skillId)?.lightLanes) {
         const seen = new Set<string>();
         const lines = cue.lines.map(({ from, to }) => {
           const key = `${to.x}/${to.z}`;

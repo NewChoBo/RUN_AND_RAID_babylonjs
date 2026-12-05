@@ -182,6 +182,41 @@ export interface GatheringStyle {
   readonly wisps?: AuraWispStyle;
 }
 
+/**
+ * Light lanes: broad bands of light that shoot along the ground down every line a skill strikes
+ * along, as wide as what they hit. A column of light can stand where they start, and bolts can
+ * run down each lane. The lanes are the area of the hit, drawn.
+ */
+export interface LightLaneStyle {
+  /** The band on the ground, and the brighter line down its middle. */
+  readonly color: string;
+  readonly coreColor: string;
+  /** The width of a lane in metres: the width of what it hits. */
+  readonly width: number;
+  /** How long a lane takes to reach its end, and how long it lasts, in ticks at 30 Hz. */
+  readonly extendTicks: number;
+  readonly lifeTicks: number;
+  readonly opacity: number;
+  /** A column of light from the sky onto the point the lanes leave from. */
+  readonly column?: {
+    readonly color: string;
+    readonly height: number;
+    readonly width: number;
+    readonly opacity: number;
+  };
+  /** Bolts that run down each lane and jump every few ticks. */
+  readonly bolts?: {
+    readonly color: string;
+    readonly everyTicks: number;
+    readonly kinks: number;
+    /** How far a kink strays to the side and up and down, in metres. */
+    readonly stray: number;
+    readonly height: number;
+    readonly width: number;
+    readonly opacity: number;
+  };
+}
+
 export interface CastAuraStyle {
   readonly color: string;
   /** `normal` lays the ribbons over the picture, so a dark colour is dark. Added light unless said. */
@@ -625,6 +660,8 @@ export interface SkillFxProfile {
   readonly dashWake?: DashWakeStyle | false;
   /** Replaces the default burst on whoever this skill hits. `false` draws none. */
   readonly hitBurst?: HitBurstStyle | false;
+  /** Bands of light down the lines this skill strikes along. */
+  readonly lightLanes?: LightLaneStyle;
   /** What gathers on the caster while this skill winds up. */
   readonly gathering?: GatheringStyle;
   /** Ribbons that wind around the caster while this skill is cast. */
