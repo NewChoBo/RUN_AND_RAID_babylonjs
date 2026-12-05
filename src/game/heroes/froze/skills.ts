@@ -10,6 +10,15 @@ const { passive, q, w, e, r } = frozeTuning;
 const hasCrystals = (skill: Skill) => (runner: CombatantView) =>
   (runner.heroView.iceCrystals ?? 0) >= passive.crystalCost[skill];
 
+const frozenGround = sweep(
+  {
+    powerScale: r.powerScale,
+    control: [stun(r.stunTicks), slow(r.slowTicks, r.slowPercent, r.stunTicks)],
+  },
+  { kind: 'circle', radius: r.radiusMetres },
+  r.windupFrames / 30,
+);
+
 export const frozeSkills = {
   q: {
     kind: 'target',
@@ -63,11 +72,5 @@ export const frozeSkills = {
       );
     },
   },
-  r: sweep(
-    {
-      powerScale: r.powerScale,
-      control: [stun(r.stunTicks), slow(r.slowTicks, r.slowPercent, r.stunTicks)],
-    },
-    { kind: 'circle', radius: r.radiusMetres },
-  ),
+  r: frozenGround,
 } satisfies Record<'q' | 'w' | 'e' | 'r', HeroSkill<Frostbite>>;

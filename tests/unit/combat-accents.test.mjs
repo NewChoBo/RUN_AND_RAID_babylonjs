@@ -120,7 +120,8 @@ test('a burst is laid on the road a little ahead of its caster and falls behind 
     assert.ok(match.cast(0, skill, aimed), hero + ' casts');
     const start = { x: caster.x, z: caster.z };
     const castTick = match.tick;
-    match.step();
+    // Far enough for a windup to end.
+    for (let i = 0; i <= ticks; i++) match.step();
     const cue = match.actions.find((action) => action.slot === 0 && action.skill === skill);
     const effect = visibleActionEffect(match, cue, castTick + ticks);
     assert.ok(effect, hero + ' effect is visible');
@@ -138,9 +139,10 @@ test('a burst is laid on the road a little ahead of its caster and falls behind 
   assert.ok(late.at.z < late.start.z);
   // It never leaves its line on the road.
   assert.equal(early.at.x, early.start.x);
-  // Frozen ground forms where it was cast, with no lead.
-  const froze = centre('froze', 3, 0);
-  assert.ok(Math.abs(froze.at.z - froze.start.z) < 1e-9);
+  // Frozen ground forms where Froze stands when her windup ends, with no lead.
+  const froze = centre('froze', 3, 21);
+  assert.ok(!isSelfBurst(froze.cue));
+  assert.deepEqual(froze.at, froze.cue.impactOrigin);
   // An aimed field is a place on the ground, not a burst around the caster.
   assert.ok(!isSelfBurst(centre('flare', 3, 0).cue));
 });
@@ -791,4 +793,67 @@ test('a line that marks a range is thin and as wide whatever the range', async (
       waves.map(({ thickness }) => thickness),
       widths,
     );
+});
+
+test('Frozen Ground gathers on Froze, then strikes where she stands when the windup ends', async () => {
+  const { sampleGathering } = await import('#presentation/combat/gathering.ts');
+  const { frozeFx } = await import('#content/combat/hero-fx/froze.ts');
+  const { frozeTuning } = await import('../../src/game/heroes/froze/tuning.ts');
+  const style = frozeFx.skills.r.gathering;
+  const windup = frozeTuning.r.windupFrames;
+  // Streaks point inward, start no farther than the reach, and grow stronger; the ring closes.
+  const early = sampleGathering(style, 3, 2, windup, 3);
+  const late = sampleGathering(style, 3, windup - 2, windup, 3);
+  assert.equal(early.streaks.length, style.count);
+  for (const { from, to } of [...early.streaks, ...late.streaks]) {
+    assert.ok(Math.hypot(to.x, to.z) < Math.hypot(from.x, from.z), 'the head is nearer');
+    assert.ok(Math.hypot(to.x, to.z) <= 3 + 1e-9);
+  }
+  const strength = ({ streaks }) => Math.max(...streaks.map(({ opacity }) => opacity));
+  assert.ok(strength(late) > strength(early));
+  assert.ok(early.ring.radius > 2.9 && late.ring.radius < 1.2);
+  assert.ok(late.ring.opacity > early.ring.opacity);
+  assert.deepEqual(sampleGathering(style, 3, windup, windup, 3).streaks, []);
+
+  const match = new RaidMatch(['froze', 'hammer', 'flare', 'longshot']);
+  for (const runner of match.runners) Object.assign(runner, { x: 0, z: -20, basic: 9999 });
+  const [froze, , rival] = match.runners;
+  froze.rage = 100;
+  const scene = () => ({
+    view: match,
+    subtick: 0,
+    positions: match.runners,
+    height: () => 0,
+    camera,
+    reducedMotion: false,
+    roadTick: match.tick,
+    groundPointAfter: raidEffectSpace.groundPointAfter,
+  });
+  const hp = rival.hp;
+  assert.ok(match.cast(0, 3));
+  const cue = match.actions.at(-1);
+  assert.equal(cue.releaseTick - cue.tick, windup);
+  // While it gathers nothing is hurt, and the closing ring is on the frame.
+  for (let i = 0; i < 10; i++) match.step();
+  assert.equal(rival.hp, hp);
+  assert.equal(rival.stunned, 0);
+  const closing = combatAccentDraws(scene()).filter(({ kind }) => kind === 'ring');
+  assert.equal(closing.length, 1);
+  assert.ok(closing[0].radius < cue.footprint.radius);
+  // It strikes on the tick the windup ends, around where Froze is by then.
+  while (match.tick < cue.releaseTick) match.step();
+  assert.ok(rival.hp < hp && rival.stunned > 0);
+  assert.deepEqual(cue.impactOrigin, { x: froze.x, z: froze.z });
+  assert.equal(combatAccentDraws(scene()).filter(({ ink }) => ink.color === style.color).length, 0);
+
+  // A Froze who is stunned while she gathers strikes nothing.
+  const broken = new RaidMatch(['froze', 'hammer', 'flare', 'longshot']);
+  for (const runner of broken.runners) Object.assign(runner, { x: 0, z: -20, basic: 9999 });
+  broken.runners[0].rage = 100;
+  const before = broken.runners[2].hp;
+  assert.ok(broken.cast(0, 3));
+  for (let i = 0; i < 5; i++) broken.step();
+  broken.runners[0].stunned = 30;
+  for (let i = 0; i < 30; i++) broken.step();
+  assert.equal(broken.runners[2].hp, before);
 });

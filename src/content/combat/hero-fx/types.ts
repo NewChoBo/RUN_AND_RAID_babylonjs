@@ -158,6 +158,29 @@ export interface AuraWispStyle {
   readonly opacity: number;
 }
 
+/**
+ * A gathering: what a skill with a windup shows while it winds up. Streaks are drawn in toward
+ * the caster from the edge of what the skill will hit, faster and more of them as the windup
+ * runs out, and a thin ring closes in from that edge. It is the first stage of the effect, and
+ * it tells everyone how far the burst will reach before it comes.
+ */
+export interface GatheringStyle {
+  readonly color: string;
+  readonly count: number;
+  /** How long one streak takes to reach the caster. */
+  readonly lifeTicks: number;
+  /** Shortest and longest streak, in metres. */
+  readonly length: readonly [number, number];
+  /** Where a streak starts and ends above the ground, in metres. */
+  readonly height: readonly [number, number];
+  readonly width: number;
+  readonly opacity: number;
+  /** The ring that closes from the edge of the hit to the caster. */
+  readonly ring?: { readonly color: string; readonly opacity: number };
+  /** Wisps that rise around the caster, stronger as the windup runs out. */
+  readonly wisps?: AuraWispStyle;
+}
+
 export interface CastAuraStyle {
   readonly color: string;
   /** `normal` lays the ribbons over the picture, so a dark colour is dark. Added light unless said. */
@@ -581,6 +604,8 @@ export interface SkillFxProfile {
   readonly dashWake?: DashWakeStyle | false;
   /** Replaces the default burst on whoever this skill hits. `false` draws none. */
   readonly hitBurst?: HitBurstStyle | false;
+  /** What gathers on the caster while this skill winds up. */
+  readonly gathering?: GatheringStyle;
   /** Ribbons that wind around the caster while this skill is cast. */
   readonly castAura?: CastAuraStyle;
   /** Replaces the default stray strokes of the skill's burst or spin. `false` draws none. */

@@ -26,9 +26,11 @@ import {
 } from './action-effects.ts';
 import type { CombatEffectScene } from './combat-effect-draws.ts';
 import { fixedGroundPoint } from './effect-space.ts';
+import { rangeLineMetres } from './area-impact-rim.ts';
 import { sampleBladeWave } from './blade-wave.ts';
 import { sampleAuraWisps, sampleCastAura, type AuraWisp } from './cast-aura.ts';
 import { sampleDashWake } from './dash-wake.ts';
+import { sampleGathering } from './gathering.ts';
 import { clockwise } from './grain.ts';
 import { sampleHitBurst } from './hit-burst.ts';
 import { projectileAdvance } from './projectile-view.ts';
@@ -36,6 +38,9 @@ import { sampleShockwave } from './shockwave.ts';
 import { sampleSlashArc, type SlashArcLayer } from './slash-arc.ts';
 import { sampleSpeedLines, type SpeedStreak } from './speed-lines.ts';
 import { sampleStrayStrokes } from './stray-strokes.ts';
+
+/** The reach a gathering is drawn at when its skill records no radius, in metres. */
+const gatheringReach = 3;
 
 /** An ultimate throws half as many strokes again: a bigger hit reads as a busier one. */
 const countFor = (style: StrayStrokeStyle, skill: Skill) =>
@@ -503,6 +508,53 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
       aura,
       sampleAuraWisps(aura, runner.slot * 41 + 7, (now * authoredCombatHz) / runner.tickRate),
     );
+  }
+
+  // A skill that winds up gathers on its caster until it is released.
+  for (const action of view.actions) {
+    const runner = view.runners[action.slot];
+    const style = skillFx(action.skillId)?.gathering;
+    const release = action.releaseTick;
+    if (!style || !runner || runner.respawn || release === undefined) continue;
+    if (now >= release || now >= (action.cancelledAt ?? Infinity)) continue;
+    const center = positions[action.slot] ?? runner;
+    const lift = scene.height(action.slot);
+    const scale = authoredCombatHz / runner.tickRate;
+    const gathering = sampleGathering(
+      style,
+      action.id + 11,
+      (now - action.tick) * scale,
+      (release - action.tick) * scale,
+      action.footprint?.radius ?? gatheringReach,
+    );
+    for (const { from, to, width, opacity } of gathering.streaks)
+      draws.push({
+        kind: 'beam',
+        from: { x: center.x + from.x, y: lift + from.y, z: center.z + from.z },
+        to: { x: center.x + to.x, y: lift + to.y, z: center.z + to.z },
+        width,
+        ink: { color: style.color, opacity, blend: 'add' },
+      });
+    if (gathering.ring && style.ring)
+      draws.push({
+        kind: 'ring',
+        center: { x: center.x, y: lift + 0.07, z: center.z },
+        radius: gathering.ring.radius - rangeLineMetres / 2,
+        thickness: rangeLineMetres,
+        ink: { color: style.ring.color, opacity: gathering.ring.opacity, blend: 'add' },
+      });
+    if (style.wisps)
+      wisps(
+        center,
+        lift,
+        style.wisps,
+        sampleAuraWisps(
+          style.wisps,
+          action.id + 5,
+          (now - action.tick) * scale,
+          gathering.progress,
+        ),
+      );
   }
 
   // Cast auras wind around their caster from the cast, whatever the skill does afterwards.

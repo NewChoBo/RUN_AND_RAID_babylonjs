@@ -132,7 +132,8 @@ export function isSelfBurst(cue: CombatAction) {
     cue.aimKind === 'pulse' &&
     cue.attackKind !== 'field' &&
     cue.phase !== 'dash' &&
-    cue.fx !== 'hammerSlam' &&
+    // A burst with a windup is drawn where it struck, not ahead of its caster.
+    cue.releaseTick === undefined &&
     !cue.motionImpact &&
     Math.hypot(cue.to.x - cue.from.x, cue.to.z - cue.from.z) < 0.01
   );
@@ -164,8 +165,7 @@ export function groundPulseCenter(
   if (arrival)
     return groundPointAfter(arrival.point, Math.max(0, roadTick - arrival.tick), tickRate);
   const afterContact = Math.max(0, roadAge - delay);
-  if (cue.fx === 'hammerSlam' && cue.impactOrigin)
-    return groundPointAfter(cue.impactOrigin, afterContact, tickRate);
+  if (cue.impactOrigin) return groundPointAfter(cue.impactOrigin, afterContact, tickRate);
   const roadAnchored = cue.aimKind === 'field' || cue.aimKind === 'leap' || cue.phase === 'dash';
   return groundPointAfter(
     cue.to,

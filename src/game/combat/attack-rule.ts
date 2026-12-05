@@ -129,7 +129,11 @@ export interface DashPathAttack {
   readonly hit: HitRule;
 }
 export type AreaTrigger = 'cast' | 'land' | 'spinPulse' | 'counter' | 'dashEnd';
-export interface AreaAttack<T extends AreaTrigger = AreaTrigger> extends AreaHit {
+/**
+ * With a windup, an area cast gathers first and strikes when the windup ends, around wherever its
+ * caster stands by then. A caster who is knocked out or loses control before that strikes nothing.
+ */
+export interface AreaAttack<T extends AreaTrigger = AreaTrigger> extends AreaHit, AttackWindup {
   readonly kind: 'area';
   readonly on: T;
 }

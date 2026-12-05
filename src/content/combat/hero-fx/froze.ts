@@ -10,6 +10,27 @@ export const frozeFx = {
     r: {
       // The ground itself freezes: the ice stays where it formed while the runners move on.
       anchor: 'ground',
+      // While Froze gathers, cold is drawn in from as far as the ice will reach.
+      gathering: {
+        color: '#d9f8ff',
+        count: 14,
+        lifeTicks: 9,
+        length: [0.5, 1.5],
+        height: [0.15, 1.2],
+        width: 0.03,
+        opacity: 0.95,
+        ring: { color: '#bfefff', opacity: 0.8 },
+        wisps: {
+          color: '#e6fbff',
+          pattern: 'glint',
+          count: 6,
+          lifeTicks: 10,
+          radius: 0.8,
+          height: [0.3, 1.9],
+          width: [0.35, 0.7],
+          opacity: 0.9,
+        },
+      },
       groundPulse: {
         color: '#a9ebff',
         impactColor: '#d2f3ff',
@@ -20,10 +41,31 @@ export const frozeFx = {
         castSeconds: 1.3,
         lightTicks: 40,
         holdTicks: 26,
-        startWidth: 0.78,
-        expandTicks: 5,
+        // It bursts out of Froze when the windup ends: from nothing to its whole reach in a tenth
+        // of a second, with a white flash on her.
+        startWidth: 0.12,
+        expandTicks: 3,
+        easeOut: true,
         opacity: 0.92,
         reducedMotionOpacity: 0.6,
+        flash: {
+          color: '#ffffff',
+          pattern: 'glint',
+          opacity: 1,
+          ticks: 5,
+          width: [2.5, 7],
+          height: 1,
+        },
+        rings: [
+          {
+            radiusScale: 1,
+            thickness: 0.05,
+            height: 0.09,
+            opacity: 1,
+            color: '#ffffff',
+            fadeTicks: 9,
+          },
+        ],
         particles: {
           color: '#d8f8ff',
           pattern: 'glint',

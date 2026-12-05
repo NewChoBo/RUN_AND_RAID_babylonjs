@@ -1,3 +1,4 @@
+import { frozeTuning } from '../../src/game/heroes/froze/tuning.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
@@ -939,12 +940,15 @@ test('Froze R spreads a pale ground light up to its recorded radius', (t) => {
   inside.z = -18.1;
   outside.z = -17.9;
   assert.ok(match.cast(0, 3));
+  // Frozen Ground gathers for 21 ticks and strikes on the tick its windup ends.
+  for (let i = 1; i < frozeTuning.r.windupFrames; i++) match.step();
   match.step();
   draw(match, 0);
   const light = scene.getMeshByName('raid field light');
   assert.ok(light?.isEnabled());
   assert.equal(light.material.emissiveColor.toHexString(), '#A9EBFF');
-  assert.ok(light.scaling.x > 9 && light.scaling.x < 12);
+  // It bursts out of Froze: small on the tick it strikes, at its whole reach five ticks on.
+  assert.ok(light.scaling.x > 0 && light.scaling.x < 12);
   assert.equal(scene.getMeshByName('raid impact rim').scaling.x, 6);
   assert.ok(inside.stunned && !outside.stunned);
   for (let i = 0; i < 5; i++) match.step();

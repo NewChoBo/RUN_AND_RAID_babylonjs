@@ -48,5 +48,14 @@ export const frozeTuning = {
       flatDamageDivisor: 3,
     },
   },
-  r: { radiusMetres: 6, powerScale: 3, stunTicks: 15, slowTicks: 60, slowPercent: 40 },
+  r: {
+    radiusMetres: 6,
+    powerScale: 3,
+    stunTicks: 15,
+    slowTicks: 60,
+    slowPercent: 40,
+    // The cast animation gathers for 21 of its frames (at 30 a second) and then throws its arms
+    // out: the ground freezes on that frame, not on the cast.
+    windupFrames: 21,
+  },
 } as const;

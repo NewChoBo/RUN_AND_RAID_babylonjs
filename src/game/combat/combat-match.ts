@@ -9,8 +9,6 @@ import { fallFromSkill, interruptTravel } from './forced-motion.ts';
 import { CombatTick } from './combat-tick.ts';
 import { authoredCombatHz, authoredTicksAtRate, secondsToTicks } from '../session/tick-time.ts';
 import {
-  attackTiming,
-  attackFrameTicks,
   basicContactSeconds,
   projectileReleaseTicks,
   skillRecoveryTicks,
@@ -600,10 +598,10 @@ export class CombatMatch {
       },
       strikeArea: (cast, attack) => {
         const c = this.#contexts[r.slot]!;
-        if (r.hero === 'hammer' && cast.skill === 0) {
+        const windup = attackWindupTicks(attack, this.tickRate);
+        if (windup) {
           const cue = this.#timeline.actions.at(-1)!;
-          const contact = attackFrameTicks(attackTiming.hammer.slamContact, this.tickRate);
-          this.#timeline.scheduleRelease(cue, this.tick, contact, () => {
+          this.#timeline.scheduleRelease(cue, this.tick, windup, () => {
             const center = { x: r.x, z: r.z };
             cue.impactOrigin = center;
             for (const id of areaTargets(c, attack.area, center, cast.radius))

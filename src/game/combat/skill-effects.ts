@@ -18,13 +18,18 @@ import type {
   ProjectileProfile,
 } from './attack-rule.ts';
 
+/**
+ * An area hit around the caster. With `windupSeconds` it gathers for that long first and strikes
+ * around wherever the caster stands by then.
+ */
 export function sweep(
   hit: HitRule,
   area: CircleArea = casterCircle,
+  windupSeconds?: number,
 ): InstantSkill & SkillBehavior<unknown, 'pulse'> {
   return {
     kind: 'pulse',
-    attack: { kind: 'area', on: 'cast', area, hit },
+    attack: { kind: 'area', on: 'cast', area, hit, ...(windupSeconds && { windupSeconds }) },
     apply(combat, cast) {
       combat.record(cast.skill, combat.self, 'ground');
     },

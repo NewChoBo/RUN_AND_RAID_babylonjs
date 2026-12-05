@@ -122,8 +122,9 @@ test('FX timeline retains the control handoff and damage ticks for periodic atta
   assert.deepEqual(
     freeze.timing.conditions.filter(({ effect }) => effect === 'stun' || effect === 'slow'),
     [
-      { side: 'target', effect: 'stun', from: 1, until: 16 },
-      { side: 'target', effect: 'slow', from: 16, until: 76 },
+      // Frozen Ground strikes when its 21-tick windup ends.
+      { side: 'target', effect: 'stun', from: 21, until: 36 },
+      { side: 'target', effect: 'slow', from: 36, until: 96 },
     ],
   );
   const poison = (await measureFxSkills('kali', false, 3))[1];

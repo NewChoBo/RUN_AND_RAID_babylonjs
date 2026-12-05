@@ -1,4 +1,5 @@
-﻿import assert from 'node:assert/strict';
+﻿import { frozeTuning } from '../../src/game/heroes/froze/tuning.ts';
+import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RAID_LIGHTNING } from '../../src/content/raid/arena/boss-lightning.ts';
 import { activeSlow, applyCrowdControl, slow } from '../../src/game/raid/combat/raid-control.ts';
@@ -534,6 +535,8 @@ test('Frozen Ground locks actions for fifteen ticks before its two-second slow s
   caster.rage = 100;
   immune.x = 15;
   assert.ok(match.cast(0, 3));
+  // Frozen Ground gathers for 21 ticks and strikes on the tick its windup ends.
+  for (let i = 1; i < frozeTuning.r.windupFrames; i++) match.step();
   match.step();
   assert.equal(target.stunned, 15);
   assert.equal(immune.stunned, 0);

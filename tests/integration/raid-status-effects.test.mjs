@@ -1,3 +1,4 @@
+import { frozeTuning } from '../../src/game/heroes/froze/tuning.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Color3, Mesh, NullEngine, Scene, Vector3, VertexBuffer } from '@babylonjs/core';
@@ -46,6 +47,8 @@ test('Froze stuns both rivals before the delayed slow becomes visible, then clea
   assert.equal(scene.meshes.length, 0);
   match.runners[0].rage = 100;
   assert.ok(match.cast(0, 3));
+  // Frozen Ground gathers for 21 ticks and strikes on the tick its windup ends.
+  for (let i = 1; i < frozeTuning.r.windupFrames; i++) match.step();
   match.step();
   draw(match);
   const stars = visible('stun');

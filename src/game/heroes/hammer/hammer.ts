@@ -34,21 +34,21 @@ const hammerEvents: HeroEvents = {
     return runner.spinTicks > 0;
   },
 };
+const slam = sweep(
+  {
+    powerScale: q.powerScale,
+    objectiveDamageScale: q.objectiveDamageScale,
+    control: [slow(q.slowTicks, q.slowPercent)],
+  },
+  { kind: 'circle', radius: q.radiusMetres },
+  // The hammer comes down on the tenth frame of the swing: that is when it hits.
+  attackTiming.hammer.slamContact / attackFramesPerSecond,
+);
 export const hammer = defineHero('hammer', {
   stats,
   create: () => hammerEvents,
   skills: [
-    {
-      ...sweep(
-        {
-          powerScale: q.powerScale,
-          objectiveDamageScale: q.objectiveDamageScale,
-          control: [slow(q.slowTicks, q.slowPercent)],
-        },
-        { kind: 'circle', radius: q.radiusMetres },
-      ),
-      fx: 'hammerSlam',
-    },
+    { ...slam, fx: 'hammerSlam' },
     {
       kind: 'leap',
       fx: 'hammerLeap',
