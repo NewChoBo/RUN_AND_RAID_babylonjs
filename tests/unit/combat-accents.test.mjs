@@ -515,3 +515,61 @@ test('a skill hit bursts on its target; a basic hit and a heal do not', async ()
   assert.deepEqual([flashes[0].center.x, flashes[0].center.z], [hit.x, hit.z]);
   assert.equal(flashes[0].ink.pattern, 'glint');
 });
+
+test('a shockwave leaves fast, stops at the radius of the hit and never runs past it', async () => {
+  const { sampleShockwave } = await import('#presentation/combat/shockwave.ts');
+  const { defaultShockwave } = await import('#content/combat/shockwave.ts');
+  const style = defaultShockwave;
+  const outer = (age, reduced = false) => sampleShockwave(style, 4, age, reduced)[0];
+  assert.equal(outer(0).radius, 4 * style.startScale);
+  assert.equal(outer(style.expandTicks).radius, 4);
+  assert.equal(outer(style.lifeTicks).radius, 4);
+  // Fast at first: more than half the way in the first two fifths of the spread.
+  const early = outer(0.4 * style.expandTicks).radius - outer(0).radius;
+  assert.ok(early > 0.6 * (4 - outer(0).radius));
+  for (let age = 0; age <= style.lifeTicks; age += 0.5)
+    for (const { radius } of sampleShockwave(style, 4, age, false)) assert.ok(radius <= 4 + 1e-9);
+  // Full strength for a third of its life, then gone by the end.
+  assert.equal(outer(style.lifeTicks / 3).opacity, style.rings[0].opacity);
+  assert.ok(outer(0.8 * style.lifeTicks).opacity < style.rings[0].opacity);
+  assert.equal(outer(style.lifeTicks).opacity, 0);
+  // Without motion it stands at the radius.
+  assert.equal(outer(0, true).radius, 4);
+  // An inner ring follows at its own share of the radius.
+  const [, inner] = sampleShockwave(style, 4, style.expandTicks, false);
+  assert.equal(inner.radius, 4 * style.rings[1].radiusScale);
+});
+
+test('an area hit with no effect of its own sends a shockwave; one with a ground pulse does not', () => {
+  const rings = (hero, skill) => {
+    const match = new RaidMatch(
+      [hero, 'abyss', 'longshot', 'jade']
+        .filter((h, i, all) => all.indexOf(h) === i)
+        .concat('hammer')
+        .slice(0, 4),
+    );
+    for (let i = 0; i < 30; i++) match.step();
+    match.runners[0].rage = 100;
+    assert.ok(match.cast(0, skill), hero + ' casts');
+    match.step();
+    match.step();
+    const cue = match.actions.find((action) => action.slot === 0 && action.skill === skill);
+    const draws = combatAccentDraws({
+      view: match,
+      subtick: 0,
+      positions: match.runners,
+      height: () => 0,
+      camera,
+      reducedMotion: false,
+      roadTick: match.tick,
+      groundPointAfter: raidEffectSpace.groundPointAfter,
+    });
+    return { cue, rings: draws.filter(({ kind }) => kind === 'ring') };
+  };
+  const kali = rings('kali', 0);
+  assert.equal(kali.rings.length, 2);
+  for (const { radius, thickness } of kali.rings)
+    assert.ok(radius + thickness / 2 <= kali.cue.footprint.radius + 1e-9);
+  // Flare W has its own pulse and rings.
+  assert.equal(rings('flare', 1).rings.length, 0);
+});

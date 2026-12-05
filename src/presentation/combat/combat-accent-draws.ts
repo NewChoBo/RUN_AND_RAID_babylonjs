@@ -10,6 +10,7 @@ import {
 } from '#content/combat/dash-wake.ts';
 import { defaultHitBurst, hitBurstWeights } from '#content/combat/hit-burst.ts';
 import { defaultSlashArc, slashArcReach } from '#content/combat/slash-arc.ts';
+import { defaultShockwave } from '#content/combat/shockwave.ts';
 import { burstStrays, whirlStrays } from '#content/combat/stray-strokes.ts';
 import type { CombatAction, CombatPoint, Skill } from '#game/combat/combat-state.ts';
 import { impactOutcome } from '#game/combat/pawn-feedback.ts';
@@ -29,6 +30,7 @@ import { sampleCastAura } from './cast-aura.ts';
 import { sampleDashWake } from './dash-wake.ts';
 import { sampleHitBurst } from './hit-burst.ts';
 import { projectileAdvance } from './projectile-view.ts';
+import { sampleShockwave } from './shockwave.ts';
 import { sampleSlashArc, type SlashArcLayer } from './slash-arc.ts';
 import { sampleSpeedLines, type SpeedStreak } from './speed-lines.ts';
 import { sampleStrayStrokes } from './stray-strokes.ts';
@@ -44,7 +46,8 @@ function styleFor(skillId: CombatAction['skillId'], fallback: StrayStrokeStyle) 
 
 /**
  * The accents of every effect in view that are drawn as plain beams: short rays out of the edge
- * of an area hit, bent strokes flung off a spinning weapon, the crescent of a cut, a blade wave,
+ * of an area hit and the shockwave of one with no effect of its own, bent strokes flung off a
+ * spinning weapon, the crescent of a cut, a blade wave,
  * the wake of a dash, the burst of a skill's hit, and the ribbons of a cast aura. They are plain beams on the frame, so every
  * renderer draws the same ones, including a renderer that draws the rest of the effect itself.
  */
@@ -226,6 +229,47 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     if (fx?.slashArc === false) return;
     return fx?.slashArc ?? (fx?.weaponImpact === 'slash' ? defaultSlashArc : undefined);
   };
+
+  // An area hit with no effect of its own still sends a shockwave out to its edge.
+  for (const action of view.actions) {
+    const runner = view.runners[action.slot];
+    const radius = action.footprint?.radius;
+    if (!runner || action.skill === 'basic' || action.fx === 'custom') continue;
+    if (!radius || action.footprint?.halfAngle !== undefined) continue;
+    if (runner.spin?.skill === action.skill && !isFullMoonSpin(action)) continue;
+    const fx = skillFx(action.skillId);
+    const hasOwn =
+      fx?.groundPulse || fx?.vortex || fx?.firePillar || fx?.pulseWave || fx?.hammerImpact;
+    const style =
+      fx?.shockwave === false
+        ? undefined
+        : (fx?.shockwave ?? (hasOwn ? undefined : defaultShockwave));
+    const effect = style && visibleActionEffect(view, action, now);
+    if (!effect) continue;
+    const center = isFullMoonSpin(action)
+      ? (positions[action.slot] ?? action.to)
+      : groundPulseCenter(effect, roadTick, groundPointAfter, runner.tickRate);
+    const age = (effect.age * authoredCombatHz) / runner.tickRate;
+    if (age >= style.lifeTicks) continue;
+    const { boundary } = areaEffectColors(
+      runner.hero,
+      action.skillId,
+      action.visual,
+      action.attackKind === 'field',
+    );
+    for (const ring of sampleShockwave(style, radius, age, false)) {
+      const band = ring.thickness ?? 0.04;
+      if (ring.opacity <= 0) continue;
+      // The outer edge of the ring is the wave; its band lies inside it.
+      draws.push({
+        kind: 'ring',
+        center: { x: center.x, y: ring.height, z: center.z },
+        radius: ring.radius * (1 - band / 2),
+        thickness: band * ring.radius,
+        ink: { color: ring.color ?? boundary, opacity: Math.min(1, ring.opacity), blend: 'add' },
+      });
+    }
+  }
 
   // A cut leaves its crescent in the air in front of the cutter. A skill that throws a blade
   // wave is not cut here: the blade is its cut, drawn where the blade flies.
