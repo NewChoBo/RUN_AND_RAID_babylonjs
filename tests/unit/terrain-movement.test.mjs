@@ -98,3 +98,41 @@ test('a step no higher than the limit is walked up and down', () => {
   assert.equal(runner.floor, 0);
   assert.ok(!runner.air, 'and stepped down without a fall');
 });
+
+test('on the proving ground a hero walks the stairs and ramp, jumps a ledge, and not the high one', async () => {
+  const { buildTerrain } = await import('#game/terrain/build-terrain.ts');
+  const { provingGround } = await import('#content/terrain/proving-ground.ts');
+  const map = buildTerrain(provingGround);
+  const at = (x, z, floor = map.groundAt(x, z)) => {
+    const practice = new HeroPractice('hammer', 'practice', 1, map);
+    const runner = practice.match.runners[0];
+    Object.assign(runner, { x, z, floor });
+    return { practice, runner };
+  };
+  const head = (practice, x, z, ticks, jump = false) => {
+    for (let i = 0; i < ticks; i++)
+      practice.step({ ...idle, move: { x, z }, jump: jump && i === 0 });
+  };
+  // Stairs: three treads of 0.4 m, walked from the west.
+  let { practice, runner } = at(-21, -8);
+  head(practice, 1, 0, 30);
+  assert.equal(runner.floor, 1.2, 'up the stairs on foot');
+  // Ramp: walked north onto the 2.6 m platform.
+  ({ practice, runner } = at(-6, -7));
+  head(practice, 0, 1, 60);
+  assert.ok(runner.z > 5);
+  assert.ok(Math.abs(runner.floor - 2.6) < 1e-9, `on the platform at ${runner.floor}`);
+  // The 1.6 m ledge stops a walk and takes a jump.
+  ({ practice, runner } = at(-23, 8));
+  head(practice, 1, 0, 20);
+  assert.equal(runner.floor, 0);
+  head(practice, 1, 0, 12, true);
+  for (let i = 0; i < 30 && (runner.jumping || runner.air); i++) practice.step(idle);
+  assert.equal(runner.floor, 1.6, 'onto the ledge with a jump');
+  // The 4.2 m ledge is out of a single jump's reach.
+  ({ practice, runner } = at(3, 15));
+  head(practice, 1, 0, 30, true);
+  for (let i = 0; i < 30 && (runner.jumping || runner.air); i++) practice.step(idle);
+  assert.equal(runner.floor, 0);
+  assert.ok(runner.x < 5, 'it stayed below the high ledge');
+});
