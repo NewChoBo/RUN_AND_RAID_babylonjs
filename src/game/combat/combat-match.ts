@@ -549,6 +549,7 @@ export class CombatMatch {
           this.tick,
         );
       },
+      skillRule: (slot) => this.#skill(r, slot),
       affliction: (target, key) =>
         r.afflictions.find((held) => held.key === key && held.target === target),
       deliverAt: ({ target, skill, hit, delivery, designated, track }) =>

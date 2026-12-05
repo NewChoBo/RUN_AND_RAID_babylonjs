@@ -7,7 +7,8 @@ const orbArea = { kind: 'circle', radius: 7 } as const;
 
 class Alice implements HeroEvents {
   readonly releaseSounds = { basic: 'ward', q: 'spark', w: 'ward', e: 'spark', r: 'ward' } as const;
-  readonly orb = { remaining: 0 };
+  /** The orb's ticks left and its reach, as the cast that raised it had it. */
+  readonly orb = { remaining: 0, radius: orbArea.radius as number };
   readonly view: HeroView;
   constructor() {
     const orb = this.orb;
@@ -22,10 +23,11 @@ class Alice implements HeroEvents {
   }
   onTimersAdvanced(combat: HeroCombat) {
     if (this.orb.remaining && --this.orb.remaining % combat.tickRate === 0) {
-      combat.recordAreaImpact(3, combat.self, orbArea.radius);
-      for (const enemy of combat.damageTargets(combat.self, orbArea.radius))
+      const { radius } = this.orb;
+      combat.recordAreaImpact(3, combat.self, radius);
+      for (const enemy of combat.damageTargets(combat.self, radius))
         combat.strike(enemy, { powerScale: 1.4, recurring: true }, 3);
-      for (const ally of combat.allies(combat.self, orbArea.radius)) combat.heal(ally, 12);
+      for (const ally of combat.allies(combat.self, radius)) combat.heal(ally, 12);
     }
     if (combat.tick() % (12 * combat.tickRate) === 0) {
       for (const ally of combat.allies(combat.self, 5)) {
@@ -84,6 +86,7 @@ export const alice = defineHero('alice', {
       attack: { kind: 'none', area: orbArea },
       apply(combat, cast, state) {
         state.orb.remaining = orbDurationSeconds * combat.tickRate;
+        state.orb.radius = cast.radius;
         combat.self.jumpLock = state.orb;
         combat.record(cast.skill, combat.self, 'ground');
       },

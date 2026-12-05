@@ -10,6 +10,7 @@ const carrier = (c: CombatRead) => c.ally(c.self.lastWard ?? c.self.slot) ?? c.s
 const point = ({ x, z }: CombatPoint) => ({ x, z });
 const discharge = { kind: 'circle', radius: dischargeRadius } as const;
 const nova = { kind: 'circle', radius: 1.2 } as const;
+const novaPower = 5;
 
 const jadeEvents: HeroEvents = {
   releaseSounds: { basic: 'spark', q: 'ward', w: 'spark', e: 'spark', r: 'spark' },
@@ -84,11 +85,14 @@ export const jade = defineHero('jade', {
     {
       kind: 'pulse',
       origin: carrier,
-      attack: { kind: 'area', on: 'cast', area: nova, hit: { powerScale: 5 } },
+      attack: { kind: 'area', on: 'cast', area: nova, hit: { powerScale: novaPower } },
       apply(c, cast) {
         const origin = cast.point,
           heading = c.facing(carrier(c).slot);
-        const length = ultimateReach,
+        // The beams grow with the nova: a wider or harder R reaches and hits as much further.
+        const attack = c.skillRule(cast.skill).attack as { hit?: { powerScale: number } };
+        const harder = (attack.hit?.powerScale ?? novaPower) / novaPower;
+        const length = (ultimateReach * cast.radius) / nova.radius,
           hitTargets = new Set<DamageTarget>(),
           lines = [];
         for (let i = 0; i < 5; i++) {
@@ -98,7 +102,7 @@ export const jade = defineHero('jade', {
           const to = { x: origin.x + dx * length, z: origin.z + dz * length };
           lines.push({ from: point(origin), to });
           for (const id of c.damageTargetsAlong(origin, { dx, dz }, length, 0.6)) {
-            c.strike(id, { powerScale: hitTargets.has(id) ? 2.1 : 6 }, cast.skill);
+            c.strike(id, { powerScale: harder * (hitTargets.has(id) ? 2.1 : 6) }, cast.skill);
             hitTargets.add(id);
           }
         }

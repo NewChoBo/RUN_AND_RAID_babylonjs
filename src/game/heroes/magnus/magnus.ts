@@ -29,6 +29,8 @@ class Magnus implements HeroEvents {
     r: 'ward',
   } as const;
   readonly view = { shieldMode: false, magneticFieldUntil: 0, attackBoostUntil: 0 };
+  /** The field's reach, as the cast that raised it had it. */
+  magneticRadius: number = magneticFieldRadius;
   private readonly inactiveReadyAt = [0, 0, 0];
   changeMode(c: HeroCombat) {
     const now = c.tick();
@@ -56,8 +58,8 @@ class Magnus implements HeroEvents {
   onTimersAdvanced(c: HeroCombat) {
     const remaining = this.view.magneticFieldUntil - c.tick();
     if (remaining >= 0 && remaining % authoredCombatHz === 0) {
-      if (this.view.magneticFieldUntil) c.recordAreaImpact(1, c.self, magneticFieldRadius);
-      for (const id of c.damageTargets(c.self, magneticFieldRadius))
+      if (this.view.magneticFieldUntil) c.recordAreaImpact(1, c.self, this.magneticRadius);
+      for (const id of c.damageTargets(c.self, this.magneticRadius))
         c.strike(id, { powerScale: 1, effectStage: 'periodic' }, 1);
     }
   }
@@ -117,6 +119,7 @@ export const magnus = defineHero('magnus', {
         } else {
           c.barrier(c.self.slot, 24, 5 * authoredCombatHz, cast.skill);
           state.view.magneticFieldUntil = c.tick() + 5 * authoredCombatHz;
+          state.magneticRadius = cast.radius;
         }
         c.record(cast.skill, c.self);
       },

@@ -169,6 +169,11 @@ export interface HeroCombat extends CombatRead {
       readonly pulses: number;
     },
   ): void;
+  /**
+   * This combatant's skill in `slot` as it plays now, its powers applied. A hero's own rules read
+   * their numbers here rather than from their constants, so powers reach them too.
+   */
+  skillRule(slot: Skill): CombatSkillDefinition;
   /** The affliction this combatant keeps on `target` under `key`, to lengthen or read it. */
   affliction(target: CombatTarget, key: string): Affliction | undefined;
   placeField(skill: Skill, center: CombatPoint, radius: number, pulse: FieldPulse): void;
@@ -281,6 +286,8 @@ interface HeroOptions<S> {
   readonly basicReach?: HeroDefinition['basicReach'];
   /** The hero's own powers. Without them, powers are made from the shape of its skills. */
   readonly powers?: readonly HeroPower[];
+  /** Powers made from the shape of the skills that mean nothing for this hero, by id. */
+  readonly withoutPowers?: readonly string[];
 }
 // Rules are shared. Only the participant's bound callbacks can reach its private counters.
 export function defineHero<S extends HeroEvents>(
@@ -293,6 +300,7 @@ export function defineHero<S extends HeroEvents>(
     basicDelivery,
     basicReach = () => stats.reach,
     powers,
+    withoutPowers,
   }: HeroOptions<S>,
 ): HeroDefinition {
   const slots = 'q' in skills ? ([skills.q, skills.w, skills.e, skills.r] as const) : skills;
@@ -308,7 +316,8 @@ export function defineHero<S extends HeroEvents>(
   return {
     stats,
     skills: defined,
-    powers: powers ?? shapedPowers(hero, defined),
+    powers:
+      powers ?? shapedPowers(hero, defined).filter((power) => !withoutPowers?.includes(power.id)),
     basicReach,
     ...(jump && { jump }),
     ...(basicDelivery && { basicDelivery }),

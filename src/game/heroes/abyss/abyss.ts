@@ -19,6 +19,8 @@ class Abyss implements HeroEvents {
   readonly releaseSounds = { basic: 'void', q: 'void', w: 'spark', e: 'void', r: 'void' } as const;
   readonly view = { phasedUntil: 0 };
   readonly depthPower: number;
+  /** The reach of the depths, as the cast that opened them had it. */
+  depthsRadius: number = depthsArea.radius;
   constructor(depthPower: number) {
     this.depthPower = depthPower;
   }
@@ -33,8 +35,8 @@ class Abyss implements HeroEvents {
   onBeforeHits(c: HeroCombat) {
     const left = this.view.phasedUntil - c.tick();
     if (this.view.phasedUntil && left >= 0 && left % (authoredCombatHz / 2) === 0) {
-      c.recordAreaImpact(2, c.self, depthsArea.radius);
-      for (const id of c.damageTargets(c.self, depthsArea.radius))
+      c.recordAreaImpact(2, c.self, this.depthsRadius);
+      for (const id of c.damageTargets(c.self, this.depthsRadius))
         c.strike(id, { powerScale: this.depthPower, recurring: true }, 2);
     }
   }
@@ -86,6 +88,7 @@ function defineAbyss(
         attack: { kind: 'none', area: depthsArea },
         apply(c, cast, state) {
           state.view.phasedUntil = c.tick() + 2 * authoredCombatHz;
+          state.depthsRadius = cast.radius;
           c.record(cast.skill, c.self, 'ground');
         },
       },

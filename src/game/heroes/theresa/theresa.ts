@@ -24,7 +24,7 @@ class Theresa implements HeroEvents {
     e: 'blade',
     r: 'ward',
   } as const;
-  healingAura?: { skill: Skill; ticks: number };
+  healingAura?: { skill: Skill; ticks: number; radius: number };
   magicResistanceAura(c: CombatRead, recipient: CombatantView) {
     return c.self.hero === 'theresa' && distance(c.self, recipient) <= holyArmor.radius
       ? holyArmor.magicResistance
@@ -33,10 +33,10 @@ class Theresa implements HeroEvents {
   onBeforeHits(c: HeroCombat) {
     const aura = this.healingAura;
     if (aura?.ticks && --aura.ticks % authoredCombatHz === 0) {
-      c.recordAreaImpact(aura.skill, c.self, healingAuraArea.radius);
-      for (const ally of c.allies(c.self, healingAuraArea.radius))
+      c.recordAreaImpact(aura.skill, c.self, aura.radius);
+      for (const ally of c.allies(c.self, aura.radius))
         if (ally !== c.self.slot) c.heal(ally, c.stats.power);
-      for (const enemy of c.damageTargets(c.self, healingAuraArea.radius))
+      for (const enemy of c.damageTargets(c.self, aura.radius))
         c.strike(enemy, { powerScale: 1.5, recurring: true }, aura.skill);
     }
   }
@@ -91,7 +91,7 @@ export const theresa = defineHero('theresa', {
       kind: 'pulse',
       attack: { kind: 'none', area: healingAuraArea },
       apply(c, cast, state) {
-        state.healingAura = { skill: cast.skill, ticks: 5 * authoredCombatHz };
+        state.healingAura = { skill: cast.skill, ticks: 5 * authoredCombatHz, radius: cast.radius };
         c.record(cast.skill, c.self, 'ground');
       },
     },

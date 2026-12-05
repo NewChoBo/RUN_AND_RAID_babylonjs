@@ -20,8 +20,11 @@ const darkHand: HeroEvents = {
   onDashEnd(c, center, target) {
     if (target === undefined) return;
     const point = c.position(target, center);
-    if (point && distance(center, point) <= stats.reach)
-      c.strike(target, { powerScale: 6, piercesShield: true }, 3);
+    if (point && distance(center, point) <= stats.reach) {
+      // The grasp's own hit scale, so a power that strengthens R strengthens the strike.
+      const attack = c.skillRule(3).attack as { hit?: { powerScale: number } };
+      c.strike(target, { powerScale: attack.hit?.powerScale ?? 6, piercesShield: true }, 3);
+    }
   },
   // Shadow cleave: 10% more against a target in the air.
   targetDamage: [{ percent: 10, target: 'airborne' }],
@@ -33,6 +36,8 @@ const darkHand: HeroEvents = {
 export const drizz = defineHero('drizz', {
   stats,
   create: () => darkHand,
+  // R grabs the first body it meets and dashes to it: going through bodies means nothing.
+  withoutPowers: ['drizz:r-pierce'],
   skills: [
     projectile(grasp, { powerScale: 2, forcedMotion: { kind: CombatEffectKind.Pull } }),
     sweep(

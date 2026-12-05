@@ -180,3 +180,61 @@ test('two heroes that share one loadout object still get their own skills and el
   assert.equal(attackInfusions({ hero: 'longshot', rageLoadout: shared }).length, 1);
   assert.equal(attackInfusions({ hero: 'hammer', rageLoadout: shared }).length, 0);
 });
+
+/** Damage the slime takes from the hero's skill `key` cast with `powers`, standing at `offset`. */
+function slimeDamage(hero, key, powers, offset, ticks = 6 * 30) {
+  const practice = new HeroPractice(hero, 'slime', 1);
+  const { match } = practice;
+  const self = match.runners[0];
+  const slime = match.runners[1];
+  if (powers) self.rageLoadout = { ...self.rageLoadout, powers };
+  self.rage = 100;
+  Object.assign(slime, { x: self.x + offset.x, z: self.z + offset.z });
+  const hold = () => Object.assign(slime, { x: self.x + offset.x, z: self.z + offset.z });
+  const target = { x: slime.x, z: slime.z };
+  let damage = 0;
+  const count = () => {
+    for (const hit of match.healthChanges)
+      if (hit.tick === match.tick && hit.target === 1 && hit.from === 0 && hit.amount < 0)
+        damage -= hit.amount;
+  };
+  // The slime's own steering runs before the cast resolves: hold it in place through it.
+  const steer = () => {
+    hold();
+    slime.hp = slime.stats.hp;
+  };
+  steer();
+  practice.step({ ...idle, skill: key, target, skillTarget: 1 });
+  count();
+  for (let i = 0; i < ticks; i++) {
+    if (!self.dash) steer();
+    practice.step(idle);
+    count();
+  }
+  return damage;
+}
+
+test('powers made from a skill shape reach the hero rules that strike with that skill', () => {
+  const cases = [
+    // A pulse just past the plain reach is caught once the power widens it.
+    ['abyss', 'e', { 'abyss:e-wide': 1 }, { x: 2.4, z: 0 }],
+    ['alice', 'r', { 'alice:r-wide': 1 }, { x: 8, z: 0 }],
+    ['theresa', 'r', { 'theresa:r-wide': 1 }, { x: 3.7, z: 0 }],
+    ['magnus', 'w', { 'magnus:w-wide': 1 }, { x: 3, z: 0 }],
+  ];
+  for (const [hero, key, powers, offset] of cases) {
+    assert.equal(slimeDamage(hero, key, undefined, offset), 0, `${hero} plain misses`);
+    assert.ok(slimeDamage(hero, key, powers, offset) > 0, `${hero} powered reaches`);
+  }
+  // A harder grasp strikes harder after its dash.
+  const near = { x: 0, z: 3 };
+  const plain = slimeDamage('drizz', 'r', undefined, near);
+  assert.ok(plain > 0);
+  assert.ok(slimeDamage('drizz', 'r', { 'drizz:r-harder': 1 }, near) > plain);
+  assert.ok(!heroDefinition('drizz').powers.some(({ id }) => id === 'drizz:r-pierce'));
+  // Jade's five beams strike harder with a harder R, not only the nova at their heart.
+  const beam = { x: 0, z: 4 };
+  const beams = slimeDamage('jade', 'r', undefined, beam, 30);
+  assert.ok(beams > 0, 'a beam reaches the slime');
+  assert.ok(slimeDamage('jade', 'r', { 'jade:r-harder': 1 }, beam, 30) > beams);
+});
