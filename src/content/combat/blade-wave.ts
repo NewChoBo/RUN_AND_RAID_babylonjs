@@ -52,8 +52,8 @@ export const crossedBladeWave: BladeWaveStyle = {
   form: 'cross',
   bodyColor: '#9fe9ff',
   halfSpan: 1.4,
-  // The vertical blade has a 3 m half-span and clears the road with its lower tip.
-  height: 3.08,
+  // The two leading edges meet one blade thickness above the origin, at Swift's shoulders.
+  height: 1.45 - crescentBladeWave.thickness,
   glow: { color: '#a8ecff', opacity: 0.28, reach: 0.22 },
 };
 

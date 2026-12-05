@@ -507,7 +507,13 @@ test('a blade wave is as wide as what it hits and stands the way its form says',
         z,
       })),
     );
-    assert.ok(vertical.points.every(({ y }) => swift.height + y > 0));
+    const middle = Math.floor(vertical.points.length / 2);
+    const crossingHeight = swift.height + vertical.points[middle].y + vertical.offsets[middle].y;
+    assert.ok(
+      crossingHeight >= 1.35 && crossingHeight <= 1.55,
+      'the crest passes at shoulder height',
+    );
+    assert.ok(swift.height + vertical.points[0].y < 0, 'the lower tip passes below the road');
   }
   // The speed lines stream back from the length of the blade.
   assert.ok(level.lines.spread > 2 && upright.lines.spread < 0.3);

@@ -33,6 +33,11 @@ type Subject = Hero | 'wagon' | 'documents';
 type OriginalAudioTake = { id: string; video: string; start: number; duration: number };
 type OriginalAudioSample = OriginalAudioTake & { title: string };
 type AudioPhase = { at: number; label: string };
+const skillClipRevisions: Partial<Record<string, string>> = {
+  'kaiken-q': 'crescent-1',
+  'kaiken-w': 'crescent-1',
+  'swift-q': 'crescent-2',
+};
 const auditLabels = {
   matched: '주요 장면 대응',
   difference: '차이 확인',
@@ -485,9 +490,7 @@ export function mountFxReview(panel: HTMLElement) {
 
       const archived = source?.archivedFile;
       const url = assetRoot + side + '/' + (archived || id + '.gif');
-      const assetRevision = ['kaiken-q', 'kaiken-w', 'swift-q'].includes(id)
-        ? 'crescent-1'
-        : revivalGifRevision;
+      const assetRevision = skillClipRevisions[id] ?? revivalGifRevision;
       const clipRevision = side === 'revival' ? assetRevision : archived ? 'blog-capture' : '';
       const versionedUrl = clipRevision ? url + '?v=' + clipRevision : url;
       const linkOnly = source?.sourceUrl && !archived;
