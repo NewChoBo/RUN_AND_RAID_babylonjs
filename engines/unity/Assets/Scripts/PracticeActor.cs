@@ -21,50 +21,6 @@ namespace RunAndRaid.UnityHost
 
         private readonly Animation animation;
         private readonly bool layered;
-        private readonly HashSet<Transform> legs = new();
-        private readonly List<CarriedBone> carried = new();
-
-        private sealed class CarriedBone
-        {
-            public Transform node;
-            public Transform[] chain;
-            public bool followsStride;
-            public Matrix4x4 reference;
-        }
-
-        private static Matrix4x4 Local(Transform node) =>
-            Matrix4x4.TRS(node.localPosition, node.localRotation, node.localScale);
-
-        public void SetCarriedBones(StageContract.CarriedBone[] rules)
-        {
-            carried.Clear();
-            if (!layered || rules == null) return;
-            var nodes = animation.GetComponentsInChildren<Transform>();
-            foreach (var rule in rules)
-            {
-                var pattern = new Regex(rule.pattern);
-                var by = new Regex(rule.by);
-                var anchor = string.IsNullOrEmpty(rule.anchor) ? null : new Regex(rule.anchor);
-                foreach (var node in nodes)
-                {
-                    if (!node.parent || !pattern.IsMatch(node.name.Replace('_', ' '))) continue;
-                    foreach (Transform sibling in node.parent)
-                    {
-                        if (node == sibling || !by.IsMatch(sibling.name.Replace('_', ' '))) continue;
-                        var end = anchor == null ? sibling : Array.Find(sibling.GetComponentsInChildren<Transform>(),
-                            child => child != sibling && anchor.IsMatch(child.name.Replace('_', ' ')));
-                        if (!end) break;
-                        var chain = new List<Transform>();
-                        for (var link = end; link != sibling.parent; link = link.parent) chain.Add(link);
-                        chain.Reverse();
-                        bool followsStride = legs.Contains(node);
-                        if (chain.Exists(link => legs.Contains(link) != followsStride))
-                            carried.Add(new CarriedBone { node = node, chain = chain.ToArray(), followsStride = followsStride });
-                        break;
-                    }
-                }
-            }
-        }
         private readonly List<(Renderer renderer, int index, Color color)> surfaces = new();
         private readonly List<Material> owned = new();
         private readonly MaterialPropertyBlock block = new();
@@ -93,6 +49,7 @@ namespace RunAndRaid.UnityHost
             }
             Clips = clips.ToArray();
 
+            var legs = new HashSet<Transform>();
             foreach (var node in instance.GetComponentsInChildren<Transform>())
             {
                 var bone = node.name.Replace('_', ' ');
@@ -180,42 +137,14 @@ namespace RunAndRaid.UnityHost
             }
             var fade = actor.fade;
             var fading = fade != null && fade.weight > 0 && !string.IsNullOrEmpty(fade.clip);
-            var stride = !string.IsNullOrEmpty(actor.legs?.clip) ? actor.legs : fading && !fade.legs ? body : null;
-            var split = stride != null && animation[stride.clip + Legs] != null && carried.Count > 0;
-            if (split)
-            {
-                // Sample the unmasked take at the same time as the state that owns the prop.
-                SampleReference(body, false);
-                if (carried.Exists(pair => pair.followsStride)) SampleReference(stride, true);
-            }
             Enable(body.clip, body.seconds, body.loop, fading ? fade.weight : 1);
             if (fading) Enable(fade.clip, fade.seconds, fade.loop, 1 - fade.weight);
-            if (stride != null) Enable(stride.clip + Legs, stride.seconds, stride.loop, 1);
+            if (!string.IsNullOrEmpty(actor.legs?.clip))
+                Enable(actor.legs.clip + Legs, actor.legs.seconds, actor.legs.loop, 1);
+            else if (fading && !fade.legs)
+                // The stride carried on under the attack, so the legs skip the fade.
+                Enable(body.clip + Legs, body.seconds, body.loop, 1);
             animation.Sample();
-            if (!split) return;
-            foreach (var pair in carried)
-            {
-                var local = ChainMatrix(pair) * pair.reference.inverse * Local(pair.node);
-                pair.node.SetLocalPositionAndRotation(local.GetPosition(), local.rotation);
-                pair.node.localScale = local.lossyScale;
-            }
-        }
-
-        private static Matrix4x4 ChainMatrix(CarriedBone pair)
-        {
-            var result = Matrix4x4.identity;
-            foreach (var link in pair.chain) result *= Local(link);
-            return result;
-        }
-
-        private void SampleReference(PracticeContract.ClipSample take, bool stride)
-        {
-            Enable(take.clip, take.seconds, take.loop, 1);
-            animation.Sample();
-            foreach (var pair in carried)
-                if (pair.followsStride == stride) pair.reference = ChainMatrix(pair);
-            var state = animation[take.clip];
-            if (state != null) state.enabled = false;
         }
 
         private void Enable(string name, float seconds, bool loop, float weight)

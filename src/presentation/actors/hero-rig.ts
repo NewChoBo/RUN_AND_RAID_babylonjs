@@ -10,7 +10,3 @@ export const heroLegMask: BoneMask = {
   pattern: heroLegNode.source,
   ancestors: { of: '^Bip001 [LR] Thigh$', while: '^Bip001(?:[ .]|$)' },
 };
-
-export const heroCarriedBones = [
-  { pattern: /^Bip001 Prop\d+$/.source, by: '^Bip001 Pelvis$', anchor: '^Bip001 Spine$' },
-] as const;

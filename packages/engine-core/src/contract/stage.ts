@@ -85,19 +85,6 @@ export interface ModelSpec {
   /** Extra clip names by the source take they play, such as `{ run: 'Animation' }`. */
   readonly aliases?: Readonly<Record<string, string>>;
   readonly masks?: Readonly<Record<string, BoneMask>>;
-  /**
-   * Bones that carry something for a sibling bone, such as a weapon bone beside the pelvis that the
-   * hand holds. When pose layers pose the two with different clips, the carried bone keeps the
-   * place its own clip gives it relative to `by`, as that clip poses `by`.
-   * `pattern` and `by` match sibling bones. Optional `anchor` matches a descendant of `by`:
-   * compare the full chain from `by` through `anchor` in the siblings' parent space. Ignore
-   * unmatched rules. Without an anchor only the sibling's local transform participates.
-   */
-  readonly carried?: readonly {
-    readonly pattern: string;
-    readonly by: string;
-    readonly anchor?: string;
-  }[];
   /** The most nodes that show the model in one frame. One when absent. */
   readonly instances?: number;
   /** A driver-registered step that adjusts the loaded model, such as its materials. */

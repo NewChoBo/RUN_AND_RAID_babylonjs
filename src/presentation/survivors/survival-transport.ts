@@ -11,7 +11,6 @@ import {
 } from '#content/survivors/field-terrain.ts';
 import { survivalCameraLens } from './survival-camera.ts';
 import { battleLightingLevels } from '../rendering/battle-lighting-levels.ts';
-import { heroCarriedBones } from '../actors/hero-rig.ts';
 import type { ClipSample } from '../actors/layered-pose.ts';
 import { aimFlight, aimGuideStyle, aimPolylines } from '../combat/aim-guide.ts';
 import type { SurvivalFrame } from './survival-frame.ts';
@@ -32,7 +31,6 @@ export function survivalEngineStage(strength = 0.3, toneMapping = false) {
     outsideY: survivalTerrain.outsideY,
     lens: survivalCameraLens,
     aimPolylines,
-    heroCarriedBones,
     heroScale: ENGINE_HERO_SCALE,
     slimeScale: slimeModel.scale,
     subdivisions,

@@ -134,7 +134,6 @@ export const wireSchema = {
   Environment: { background: 'string', lighting: 'Lighting', shadow: 'Shadow', fog: 'Fog' },
   Alias: { name: 'string', take: 'string' },
   // ancestorsOf: '' is a mask without ancestors.
-  CarriedBone: { pattern: 'string', by: 'string', anchor: 'string' },
   BoneMask: {
     name: 'string',
     pattern: 'string',
@@ -151,7 +150,6 @@ export const wireSchema = {
     takes: 'string[]',
     aliases: 'Alias[]',
     masks: 'BoneMask[]',
-    carried: 'CarriedBone[]',
     instances: 'int',
     finishKey: 'string',
     finishParameters: 'string',

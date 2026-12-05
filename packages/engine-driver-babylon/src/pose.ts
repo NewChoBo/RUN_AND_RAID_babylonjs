@@ -1,5 +1,4 @@
 import {
-  Matrix,
   Quaternion,
   TransformNode,
   Vector3,
@@ -19,7 +18,6 @@ interface Channel {
   readonly region: string;
   /** The `pose` call that last wrote the value. */
   posed: number;
-  layer: number;
 }
 
 interface Take {
@@ -74,7 +72,7 @@ function nodeRegions(nodes: Iterable<TransformNode>, masks: ModelSpec['masks']) 
  */
 export function createPoseSampler(
   groups: readonly AnimationGroup[],
-  spec: Pick<ModelSpec, 'takes' | 'aliases' | 'masks' | 'carried'>,
+  spec: Pick<ModelSpec, 'takes' | 'aliases' | 'masks'>,
 ): PoseSampler {
   const animated = new Set<TransformNode>();
   for (const group of groups)
@@ -92,7 +90,7 @@ export function createPoseSampler(
         : property === 'position'
           ? node.position
           : node.scaling;
-    made = { value, bind: value.clone(), region: regions.get(node) ?? '', posed: 0, layer: -1 };
+    made = { value, bind: value.clone(), region: regions.get(node) ?? '', posed: 0 };
     channels.set(key, made);
     return made;
   }
@@ -124,61 +122,7 @@ export function createPoseSampler(
     if (take && !takes.has(name)) takes.set(name, take);
   }
 
-  const properties = ['scaling', 'rotationQuaternion', 'position'] as const;
-  const nodeChannels = (node: TransformNode) =>
-    properties.map((property) => channel(node, property));
-  function carrierLink(node: TransformNode) {
-    const channels = nodeChannels(node);
-    const tracks = new Map(
-      [...new Set(takes.values())].map(
-        (take) =>
-          [
-            take,
-            channels.map((c) => take.tracks.find((track) => track.channel === c)?.animation),
-          ] as const,
-      ),
-    );
-    return { node, channels, tracks };
-  }
-  const carried: {
-    node: TransformNode;
-    target: Channel[];
-    chain: ReturnType<typeof carrierLink>[];
-  }[] = [];
-  for (const rule of spec.carried ?? []) {
-    const pattern = new RegExp(rule.pattern);
-    const by = new RegExp(rule.by);
-    const anchor = rule.anchor && new RegExp(rule.anchor);
-    for (const node of animated) {
-      if (!pattern.test(node.name) || !node.parent) continue;
-      const sibling = node.parent
-        .getChildren()
-        .find((other) => other !== node && by.test(other.name));
-      if (!(sibling instanceof TransformNode)) continue;
-      const end = anchor
-        ? sibling.getDescendants().find((other) => anchor.test(other.name))
-        : sibling;
-      if (!(end instanceof TransformNode)) continue;
-      const chain = [];
-      for (let link = end; link instanceof TransformNode; link = link.parent as TransformNode) {
-        chain.push(carrierLink(link));
-        if (link === sibling) break;
-      }
-      carried.push({ node, target: nodeChannels(node), chain });
-    }
-  }
-  const linkMatrix = Matrix.Identity();
-  const local = Matrix.Identity();
-  const reference = Matrix.Identity();
-  const final = Matrix.Identity();
-  const frames: number[] = [];
   let call = 0;
-  function lastLayer(channels: readonly Channel[]) {
-    let last = -1;
-    for (const channel of channels)
-      if (channel.posed === call) last = Math.max(last, channel.layer);
-    return last;
-  }
   return {
     clips: [...takes].map(([name, { seconds }]) => ({ name, seconds })),
     pose(layers) {
@@ -192,7 +136,6 @@ export function createPoseSampler(
           ? Math.max(0, layer.seconds) % take.seconds
           : Math.max(0, Math.min(layer.seconds, take.seconds));
         const frame = take.from + (take.to - take.from) * (time / take.seconds);
-        frames[index] = frame;
         for (const { channel: target, animation } of take.tracks) {
           if (layer.mask !== undefined && layer.mask !== target.region) continue;
           // A later layer that replaces this bone outright makes this sample unseen.
@@ -209,7 +152,6 @@ export function createPoseSampler(
           // The pose so far is the bind pose until a layer writes the bone.
           if (target.posed !== call && layer.weight < 1) copy(value, bind);
           target.posed = call;
-          target.layer = index;
           const sample: Quaternion | Vector3 = animation.evaluate(frame);
           if (layer.weight >= 1) copy(value, sample);
           else if (value instanceof Quaternion)
@@ -221,35 +163,6 @@ export function createPoseSampler(
         if (target.posed === call || target.posed === 0) continue;
         copy(target.value, target.bind);
         target.posed = 0;
-      }
-      for (const { node, target, chain } of carried) {
-        const index = lastLayer(target);
-        if (index < 0 || chain.every((link) => lastLayer(link.channels) === index)) continue;
-        const take = sampled[index]!;
-        Matrix.IdentityToRef(reference);
-        Matrix.IdentityToRef(final);
-        for (const link of chain) {
-          const source = link.tracks.get(take)!;
-          const value = (i: number) =>
-            source[i]?.evaluate(frames[index]!) ?? link.channels[i]!.bind;
-          Matrix.ComposeToRef(value(0), value(1), value(2), linkMatrix);
-          reference.multiplyToRef(linkMatrix, reference);
-          Matrix.ComposeToRef(
-            link.node.scaling,
-            link.node.rotationQuaternion!,
-            link.node.position,
-            linkMatrix,
-          );
-          final.multiplyToRef(linkMatrix, final);
-        }
-        Matrix.ComposeToRef(node.scaling, node.rotationQuaternion!, node.position, local);
-        // Babylon composes local-to-parent transforms from left to right.
-        reference.invert();
-        local.multiplyToRef(reference, local);
-        local.multiplyToRef(final, local);
-        local.decompose(node.scaling, node.rotationQuaternion!, node.position);
-        // The correction can write a property that has no animation track.
-        for (const channel of target) channel.posed = call;
       }
     },
   };

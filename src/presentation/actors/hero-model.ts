@@ -5,7 +5,7 @@ import {
   heroSourceScale,
 } from '#content/characters/catalogs/hero-scale.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
-import { heroCarriedBones, heroLegMask, LEGS_MASK } from './hero-rig.ts';
+import { heroLegMask, LEGS_MASK } from './hero-rig.ts';
 
 /** The `ModelSpec.finish` key for a hero model: its materials, rig and stand-in equipment. */
 export const HERO_MODEL_FINISH = 'hero';
@@ -53,7 +53,6 @@ export function heroModelSpec(
     // Earlier models exported the death take as `fall`.
     aliases: { death: 'fall', ...(source.loop && source.loop !== 'run' && { run: source.loop }) },
     masks: { [LEGS_MASK]: heroLegMask },
-    carried: heroCarriedBones,
     ...(instances > 1 && { instances }),
     finish: { key: HERO_MODEL_FINISH, params: { ...finish } },
   };
