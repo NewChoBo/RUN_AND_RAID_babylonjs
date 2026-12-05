@@ -1,6 +1,6 @@
 import type { CameraPose } from '@run-and-raid/engine-core/camera.ts';
 import type { Draw, Ink, Shape } from '@run-and-raid/engine-core/contract/frame.ts';
-import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
+import { lightBlend, type LightPattern } from '@run-and-raid/engine-core/fx.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { attackColors, longshotEffectColors as longshot } from '#content/combat/effect-colors.ts';
@@ -77,7 +77,7 @@ const lightInk = ({ color, pattern, roughness }: LightInk, opacity: number): Ink
   opacity: Math.min(1, opacity),
   pattern,
   ...(roughness !== undefined && { roughness }),
-  blend: pattern === 'mist' ? 'normal' : 'add',
+  blend: lightBlend(pattern),
 });
 
 /** The turn that points a shape's upward axis along a direction. */
@@ -373,6 +373,12 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
       const vortex = sampleVortexField(effect, tickRate, reducedMotion);
       if (vortex) {
         // A pulling field: the reach of the pull, and inside it the circle that hurts.
+        const { fieldPattern, fieldOpacity } = vortex.style;
+        if (fieldPattern)
+          glow(at(center, 0.06), 2 * vortex.outer, (fieldOpacity ?? 0.55) * vortex.fade, {
+            color: vortex.style.field,
+            pattern: fieldPattern,
+          });
         rim(center, vortex.outer, vortex.style.outerBoundary, 0.34 * vortex.fade, 0.07);
         rim(center, vortex.inner, vortex.style.innerBoundary, 0.82 * vortex.fade, 0.1);
       } else if (radius > 0 && action.footprint?.halfAngle !== undefined) {

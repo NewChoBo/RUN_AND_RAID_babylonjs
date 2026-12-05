@@ -110,12 +110,13 @@ export function areaEffectColors(
 ) {
   const style = skillFx(skillId);
   const fieldColor = field ? style?.fieldLight?.color : undefined;
+  const fieldRim = field ? style?.fieldLight?.rimColor : undefined;
   const base = attackColor(hero, visual);
   return {
     /** The light or matter that fills the area. */
     body: style?.groundPulse?.color ?? fieldColor ?? base,
     /** Rings and rims, and the strokes and sparks thrown off them. */
-    boundary: style?.groundPulse?.impactColor ?? fieldColor ?? base,
+    boundary: style?.groundPulse?.impactColor ?? fieldRim ?? fieldColor ?? base,
   };
 }
 

@@ -87,7 +87,12 @@ function measure(hero, shield, skill) {
       if (!mesh.isEnabled() || mesh.visibility < 0.02 || !mesh.getTotalVertices()) continue;
       if (!boundary.test(mesh.name) || decoration.test(mesh.name)) continue;
       mesh.computeWorldMatrix(true);
-      const { extendSizeWorld: half } = mesh.getBoundingInfo().boundingBox;
+      const box = mesh.getBoundingInfo().boundingBox;
+      // A round light on a square that turns about the vertical is no wider for turning: measure
+      // it in its own frame. The corners of the square carry no light.
+      const half = mesh.parent
+        ? box.extendSizeWorld
+        : { x: box.extendSize.x * mesh.scaling.x, z: box.extendSize.z * mesh.scaling.z };
       result.babylon = Math.max(result.babylon, Math.min(half.x, half.z));
     }
     match.step(3);

@@ -27,6 +27,7 @@ const patterns: Record<LightPattern, string> = {
   'fire-rim': '불꽃 테두리',
   frost: '서리',
   burst: '폭발',
+  void: '공허',
 };
 
 const presetWithMotion = (

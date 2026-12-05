@@ -159,3 +159,26 @@ test('a ring that leaves the chest comes down to the ground as its pulse spreads
   // Without motion the ring is drawn where it ends up.
   assert.equal(heightAt(0, true), rim.height);
 });
+
+test('a void covers what is under it and is laid over the picture, not added to it', async () => {
+  const { lightBlend } = await import('@run-and-raid/engine-core/fx.ts');
+  assert.equal(lightBlend('void'), 'normal');
+  assert.equal(lightBlend('mist'), 'normal');
+  assert.equal(lightBlend('halo'), 'add');
+  assert.equal(lightBlend(undefined), 'add');
+  // All but opaque in the middle, still dark near the edge, and it ends at the edge.
+  assert.ok(ringAlpha('void', 0.1) > 0.9);
+  assert.ok(ringAlpha('void', 0.8) > 0.6);
+  assert.ok(ringAlpha('void', 0.995) < 0.1);
+  // Abyss's fields are dark inks on that pattern.
+  const { abyssFx } = await import('#content/combat/hero-fx/abyss.ts');
+  const dark = (hex) => Math.max(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))) < 32;
+  for (const style of [abyssFx.skills.w.fieldLight, abyssFx.skills.e.phaseAura]) {
+    assert.equal(style.pattern, 'void');
+    assert.ok(dark(style.color), style.color);
+  }
+  assert.equal(abyssFx.skills.r.vortex.fieldPattern, 'void');
+  assert.ok(dark(abyssFx.skills.r.vortex.field) && dark(abyssFx.skills.r.vortex.core));
+  // A dark field still shows where it ends: its rim has a colour of its own.
+  assert.ok(!dark(abyssFx.skills.w.fieldLight.rimColor));
+});

@@ -6,7 +6,7 @@ import {
   Texture,
   type Scene,
 } from '@babylonjs/core';
-import type { LightPattern, LightStyle } from '@run-and-raid/engine-core/fx.ts';
+import { lightBlend, type LightPattern, type LightStyle } from '@run-and-raid/engine-core/fx.ts';
 import {
   createLightMaskPixels,
   lightRoughnessLevel,
@@ -90,7 +90,8 @@ function applyLight(
   material.linkEmissiveWithDiffuse = textured;
   material.diffuseColor.setAll(textured ? 1 : 0);
   material.diffuseTexture = mask;
-  material.alphaMode = pattern === 'mist' ? Constants.ALPHA_COMBINE : Constants.ALPHA_ADD;
+  material.alphaMode =
+    lightBlend(pattern) === 'normal' ? Constants.ALPHA_COMBINE : Constants.ALPHA_ADD;
   material.emissiveColor.copyFrom(Color3.FromHexString(color));
 }
 

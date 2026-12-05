@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
+import { abyssFx } from '#content/combat/hero-fx/abyss.ts';
 import { burstLeadTicks } from '#content/combat/hero-fx/types.ts';
 import { contactLight } from '#presentation/combat/burst-light.ts';
 import {
+  Constants,
   Material,
   MeshBuilder,
   NullEngine,
@@ -437,7 +439,7 @@ test('Abyss E follows the phased runner and ends with the active phase', (t) => 
   assert.ok(!aura.isEnabled());
 });
 
-test('Abyss W uses a subdued field rim without moving the damage boundary', (t) => {
+test('Abyss W lays a dark pit with a violet rim without moving the damage boundary', (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());
   const scene = new Scene(engine);
@@ -450,8 +452,11 @@ test('Abyss W uses a subdued field rim without moving the damage boundary', (t) 
   const ground = scene.getMeshByName('raid field light');
   assert.ok(rim.isEnabled() && ground.isEnabled());
   assert.equal(rim.scaling.x, 3);
-  assert.equal(rim.visibility, 0.29);
-  assert.equal(ground.material.emissiveColor.toHexString(), '#58417A');
+  // The pit is near black and covers the road; its rim is a colour that shows on it.
+  assert.equal(rim.visibility, abyssFx.skills.w.fieldLight.rimOpacity);
+  assert.equal(rim.material.emissiveColor.toHexString(), '#8A4FE0');
+  assert.equal(ground.material.emissiveColor.toHexString(), '#07030D');
+  assert.equal(ground.material.alphaMode, Constants.ALPHA_COMBINE);
   assert.ok(ground.scaling.x <= 2 * rim.scaling.x);
   assert.equal(rim.position.z, ground.position.z);
 });

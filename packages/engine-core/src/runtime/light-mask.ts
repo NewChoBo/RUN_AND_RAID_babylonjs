@@ -82,6 +82,16 @@ function lightAlpha(shape: LightPattern, u: number, v: number, roughness: number
       const rim = Math.min(1, (1 - radius) * 7);
       return texture * Math.min(1, (0.42 + 0.3 * radius) * rays + 0.4 * edge ** 3) * rim;
     }
+    case 'void': {
+      // Darkness that covers what is under it: all but opaque in the middle, and toward the edge
+      // three arms that wind inward with thinner dark between them. It is drawn over the picture,
+      // not added to it, so a dark ink makes a hole in the ground.
+      const radius = Math.sqrt(r2);
+      const angle = Math.atan2(v, u);
+      const arm = 0.5 + 0.5 * Math.cos(3 * angle + 7 * radius);
+      const rim = Math.min(1, (1 - radius) * 9);
+      return texture * 0.97 * (1 - 0.45 * radius * (1 - arm)) * rim;
+    }
     case 'halo':
       return texture * edge ** 3;
   }
@@ -91,7 +101,7 @@ function lightAlpha(shape: LightPattern, u: number, v: number, roughness: number
 export function createLightMaskPixels(shape: LightPattern, roughness: number) {
   // Patterns with fine structure cover areas many metres across and need the detail.
   const size =
-    shape === 'fire-rim' || shape === 'frost' || shape === 'burst'
+    shape === 'fire-rim' || shape === 'frost' || shape === 'burst' || shape === 'void'
       ? 256
       : shape === 'status-spread'
         ? 128

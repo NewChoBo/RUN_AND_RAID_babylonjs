@@ -31,10 +31,10 @@ export function createVortexField(scene: Scene, style: VortexSample['style']) {
   orbInk.emissiveFresnelParameters = new FresnelParameters({
     leftColor: Color3.FromHexString(style.rim),
     rightColor: Color3.FromHexString(style.core),
-    power: 2.4,
+    power: style.rimSpread ?? 2.4,
   });
   orb.material = orbInk;
-  mist.material = lightSpriteMaterial(scene, style.field, 'mist', 0.35);
+  mist.material = lightSpriteMaterial(scene, style.field, style.fieldPattern ?? 'mist', 0.35);
   outer.material = paint('vortex attraction boundary', style.outerBoundary);
   inner.material = paint('vortex contact boundary', style.innerBoundary);
   for (const mesh of pieces) mesh.isPickable = false;
@@ -42,7 +42,9 @@ export function createVortexField(scene: Scene, style: VortexSample['style']) {
     draw(point: CombatPoint, { outer: radius, inner: contact, fade }: VortexSample) {
       mist.position.set(point.x, 0.06, point.z);
       mist.scaling.set(2 * radius, 1, 2 * radius);
-      mist.visibility = 0.55 * fade;
+      mist.visibility = (style.fieldOpacity ?? 0.55) * fade;
+      // A void turns as it pulls.
+      if (style.fieldPattern === 'void') mist.rotation.y += 0.03;
       outer.position.set(point.x, 0.07, point.z);
       outer.scaling.set(radius, 0.4, radius);
       outer.visibility = 0.34 * fade;

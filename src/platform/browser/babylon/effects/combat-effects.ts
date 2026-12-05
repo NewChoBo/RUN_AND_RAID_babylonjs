@@ -398,7 +398,7 @@ export function createCombatEffects(
       const { sigil, light, rim } = paint(
         heroKit(hero),
         cue.visual,
-        groundPulse?.impactColor ?? fieldStyle?.color,
+        groundPulse?.impactColor ?? fieldStyle?.rimColor ?? fieldStyle?.color,
       );
       const area = kind === 'field' || kind === 'leap' || kind === 'pulse';
       const healing = kind === 'ward';
@@ -454,7 +454,13 @@ export function createCombatEffects(
           groundPulse?.roughness ?? fieldStyle?.roughness,
         );
         groundLight.position.set(to.x, 0.065, to.z);
-        groundLight.rotation.y = haze && !groundPulse ? 0.28 * Math.sin(age * 0.12 + cue.slot) : 0;
+        // A void turns steadily, like something being drawn in. Smoke only sways.
+        groundLight.rotation.y =
+          fieldStyle?.pattern === 'void'
+            ? age * 0.05
+            : haze && !groundPulse
+              ? 0.28 * Math.sin(age * 0.12 + cue.slot)
+              : 0;
         const diameter =
           groundPulse?.diameter ?? radius * (fieldStyle?.widthInRadii ?? 1.4 + 0.35 * swell);
         groundLight.scaling.set(diameter, 1, diameter);

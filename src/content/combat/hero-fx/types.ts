@@ -1,5 +1,5 @@
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
-import type { LightStyle } from '@run-and-raid/engine-core/fx.ts';
+import type { LightPattern, LightStyle } from '@run-and-raid/engine-core/fx.ts';
 import type { skillKeys } from '#game/combat/skill-rule.ts';
 import type { CombatAction, Skill } from '#game/combat/combat-state.ts';
 import type { CombatAttackVisual } from '../attack-effects.ts';
@@ -570,7 +570,12 @@ export interface SkillFxProfile {
   };
   readonly areaFlames?: AreaFlameStyle;
   readonly firePillar?: FirePillarStyle;
-  readonly fieldLight?: LightStyle & { readonly widthInRadii: number; readonly rimOpacity: number };
+  readonly fieldLight?: LightStyle & {
+    readonly widthInRadii: number;
+    readonly rimOpacity: number;
+    /** The colour of the field's rim. The field's own colour unless said: a dark field needs one. */
+    readonly rimColor?: string;
+  };
   readonly trap?: LightStyle & {
     readonly widthInRadii: number;
     readonly impact: { readonly color: string; readonly opacity: number; readonly seconds: number };
@@ -578,7 +583,15 @@ export interface SkillFxProfile {
   readonly vortex?: {
     readonly core: string;
     readonly rim: string;
+    /**
+     * How far the rim colour spreads over the orb: 2.4 unless said, which leaves only the middle
+     * in the core colour. Below 1 the rim is a thin edge around a dark orb.
+     */
+    readonly rimSpread?: number;
     readonly field: string;
+    /** How the field is filled and how strongly. A mist at 0.55 unless said. */
+    readonly fieldPattern?: LightPattern;
+    readonly fieldOpacity?: number;
     readonly innerBoundary: string;
     readonly outerBoundary: string;
     readonly wisp: string;
