@@ -19,6 +19,8 @@ export interface SkillGeometry {
   readonly leapTicks: number;
   bound(point: CombatPoint, travelTicks: number): CombatPoint;
   canStandAt(point: CombatPoint): boolean;
+  /** Whether a body may come down at a point, on ground with walls. Absent where it always may. */
+  canLandAt?(point: CombatPoint): boolean;
   groundAreaActive(point: CombatPoint, radius: number): boolean;
   groundPointAfter(point: CombatPoint, ticks: number): CombatPoint;
   dashEnd(
@@ -76,6 +78,9 @@ export function resolveSkill(
     point &&
     !geometry.canStandAt(point)
   )
+    status = 'invalidGround';
+  // A leap cannot come down inside a wall, on ground that has walls.
+  else if (kind === 'leap' && point && geometry.canLandAt && !geometry.canLandAt(point))
     status = 'invalidGround';
   else if (
     kind === 'target' &&

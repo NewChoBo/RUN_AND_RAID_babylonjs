@@ -166,6 +166,15 @@ export function buildTerrain(spec: TerrainSpec, limits = defaultTerrainLimits): 
             pz = z + probe.z;
           // Each rim point starts on the floor it reached on the previous stride.
           let support = probe.x || probe.z ? Math.max(feet, groundAt(px, pz)) : feet;
+          // A point already in a wall or past the edge, or under a ledge it could not have
+          // climbed, does not hold the body there: the others decide whether it may move.
+          const here = surfaceAt(px, pz);
+          if (
+            !inside(px, pz) ||
+            here?.kind === 'wall' ||
+            height(here, px, pz) - support > limits.step
+          )
+            continue;
           const cuts = crossings(px, pz, sx, sz);
           for (let i = 1; i < cuts.length; i++) {
             const start = cuts[i - 1]!,

@@ -36,6 +36,11 @@ export interface CombatGround {
   /** What hurts or hinders a body standing at a point, on ground with hazards. */
   hazardAt?(point: CombatPoint): TerrainHazard['effect'] | undefined;
   /**
+   * Where a body that leaves the ground for `to` comes down, on ground with walls: `to` if it
+   * may stand there, else the nearest such point back toward `from`.
+   */
+  landingPoint?(from: CombatPoint, to: CombatPoint): CombatPoint;
+  /**
    * Where along the straight line from `from` to `to`, flown `height` above the map's zero, a
    * wall or cliff stops it: 0 to 1, or null when the way is clear. Absent on open ground.
    */

@@ -50,7 +50,10 @@ export class FieldMatch extends CombatMatch {
   /** Put a living combatant somewhere else, such as a straggler back near the player. */
   relocate(slot: number, point: CombatPoint) {
     const runner = this.runnerAt(slot);
-    if (runner && !runner.respawn) Object.assign(runner, { x: point.x, z: point.z });
+    if (runner && !runner.respawn) {
+      Object.assign(runner, { x: point.x, z: point.z });
+      this.placeOnGround(runner);
+    }
   }
   /** Give back health, never past full. */
   restore(slot: number, amount: number) {

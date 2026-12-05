@@ -29,6 +29,16 @@ export interface CombatTerrain {
   hazardAt?(point: PawnPosition): TerrainHazard['effect'] | undefined;
   /** Whether a body may be placed at a point at all: inside the bounds and not in a wall. */
   placeable?(point: PawnPosition): boolean;
+  /**
+   * How far along the straight line from `from` to `to` a body on the ground, its feet at
+   * `feet`, gets before a wall, a ledge too high to step or the edge stops it: a dash or a push.
+   */
+  clip?(from: PawnPosition, to: PawnPosition, feet: number): PawnPosition;
+  /**
+   * Where a body that leaves the ground for `to` comes down: `to` if it may stand there, else
+   * the nearest such point back toward `from`: a blink or a flying dash.
+   */
+  land?(from: PawnPosition, to: PawnPosition): PawnPosition;
   /** Whether the straight line between two points in space passes through a wall or cliff. */
   rayBlocked?(a: PawnPosition & { y: number }, b: PawnPosition & { y: number }): boolean;
 }
@@ -49,6 +59,21 @@ export function mapTerrain(
   }: { speed: number; speedOf?: (body: PawnPosition) => number; radius?: number },
 ): CombatTerrain {
   const { minX, maxX, minZ, maxZ } = map.bounds;
+  // The body's edge: its centre and eight points round it.
+  const rim = [{ x: 0, z: 0 }];
+  if (radius > 0)
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4;
+      rim.push({ x: Math.sin(angle) * radius, z: Math.cos(angle) * radius });
+    }
+  const fits = (x: number, z: number, feet: number, skip?: ReadonlySet<number>) =>
+    rim.every((edge, index) => skip?.has(index) || map.standable(x + edge.x, z + edge.z, feet));
+  // Parts of the edge already in a wall where a body starts do not hold it there.
+  const stuck = (x: number, z: number, feet: number) =>
+    new Set(
+      rim.flatMap((edge, index) => (map.standable(x + edge.x, z + edge.z, feet) ? [] : [index])),
+    );
+  const pace = 0.25;
   // A body's feet: its floor and its jump, or the ground under a bare point.
   const feet = (point: PawnPosition) =>
     'floor' in point && 'jumping' in point
@@ -56,7 +81,10 @@ export function mapTerrain(
       : map.groundAt(point.x, point.z);
   return {
     move(point, yaw, magnitude, tickRate) {
-      const wading = map.hazardAt(point.x, point.z) === 'mire' ? mireSpeedScale : 1;
+      // A mire holds the feet only of a body standing in it, not of one jumping over.
+      const airborne =
+        'jumping' in point && !!((point as CombatantView).jumping || (point as CombatantView).air);
+      const wading = !airborne && map.hazardAt(point.x, point.z) === 'mire' ? mireSpeedScale : 1;
       const distance = (speed * magnitude * speedOf(point) * wading) / tickRate;
       const dx = Math.sin(yaw) * distance;
       const dz = Math.cos(yaw) * distance;
@@ -69,7 +97,35 @@ export function mapTerrain(
     floorAt: ({ x, z }) => map.groundAt(x, z),
     stepHeight: map.limits.step,
     hazardAt: ({ x, z }) => map.hazardAt(x, z),
-    placeable: ({ x, z }) => map.standable(x, z, Infinity),
+    placeable: ({ x, z }) => fits(x, z, Infinity),
+    clip(from, to, feet) {
+      const dx = to.x - from.x,
+        dz = to.z - from.z;
+      const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / pace));
+      const skip = stuck(from.x, from.z, feet);
+      let last = { x: from.x, z: from.z };
+      let support = feet;
+      for (let i = 1; i <= steps; i++) {
+        const x = from.x + (dx * i) / steps,
+          z = from.z + (dz * i) / steps;
+        if (!fits(x, z, support, skip)) break;
+        last = { x, z };
+        // The feet follow the ground walked over: up a ramp, down a step.
+        support = map.groundAt(x, z);
+      }
+      return last;
+    },
+    land(from, to) {
+      const dx = to.x - from.x,
+        dz = to.z - from.z;
+      const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / pace));
+      for (let i = steps; i > 0; i--) {
+        const x = from.x + (dx * i) / steps,
+          z = from.z + (dz * i) / steps;
+        if (fits(x, z, Infinity)) return { x, z };
+      }
+      return { x: from.x, z: from.z };
+    },
     rayBlocked: (a, b) => map.rayBlocked(a, b),
   };
 }
@@ -98,6 +154,7 @@ export function terrainSkillGeometry(terrain: CombatTerrain, tickRate: number): 
     bound: (point) => terrain.bound(point),
     canStandAt: (point) =>
       planarDistance(point, terrain.bound(point)) <= 1e-9 && (terrain.placeable?.(point) ?? true),
+    ...(terrain.placeable && { canLandAt: terrain.placeable }),
     groundAreaActive: (point, radius) => planarDistance(point, terrain.bound(point)) <= radius,
     groundPointAfter: (point) => point,
     dashEnd: (point, _ticks, travel, runner) =>
@@ -159,7 +216,11 @@ export function terrainGround(terrain: CombatTerrain): CombatGround {
           ticks * travel.runSpeedScale,
           from.tickRate,
         );
-      const end = terrain.bound(point);
+      // A flying dash comes down where a body may stand; one on the ground stops at a wall.
+      const bounded = terrain.bound(point);
+      const end = aerialVolley
+        ? (terrain.land?.(from, bounded) ?? bounded)
+        : (terrain.clip?.(from, bounded, from.floor) ?? bounded);
       return {
         to: end,
         end,
@@ -167,7 +228,11 @@ export function terrainGround(terrain: CombatTerrain): CombatGround {
         ...(aerialVolley && { aerialFlightOnly: true, ticks: landingTicks }),
       };
     },
-    restingPoint: (_runner, point) => terrain.bound(point),
+    restingPoint: (runner, point) => {
+      const bounded = terrain.bound(point);
+      return terrain.clip?.(runner, bounded, runner.floor) ?? bounded;
+    },
+    ...(terrain.land && { landingPoint: terrain.land }),
     ...(terrain.floorAt && { floorAt: terrain.floorAt, stepHeight: terrain.stepHeight }),
     ...(terrain.hazardAt && { hazardAt: terrain.hazardAt }),
     ...(terrain.rayBlocked && { blockedAlong: blockedAlong(terrain.rayBlocked) }),

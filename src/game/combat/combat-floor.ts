@@ -20,9 +20,22 @@ export function feetHeight(r: CombatantView, subtick = 0) {
 export function settleOnGround(r: Combatant, ground: number, step: number) {
   if (r.leap || r.dash?.aerialVolley || r.launchDuration) return;
   if (r.jumping || r.air) {
-    if (ground > r.floor && feetHeight(r) <= ground) {
-      r.jumping = 0;
-      r.air = null;
+    if (ground > r.floor) {
+      if (feetHeight(r) <= ground) {
+        r.jumping = 0;
+        r.air = null;
+        r.floor = ground;
+      }
+      return;
+    }
+    if (ground < r.floor) {
+      // Over lower ground the flight goes on down to it, with the speed it has now.
+      const drop = r.floor - ground;
+      if (r.air) r.air.height += drop;
+      else {
+        const height = combatantHeight(r);
+        combatAirMovementAt(r.tickRate).startFall(r, height + drop, combatantHeight(r, 1) - height);
+      }
       r.floor = ground;
     }
     return;

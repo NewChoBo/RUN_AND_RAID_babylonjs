@@ -1,4 +1,5 @@
 import {
+  type CombatTerrain,
   mapTerrain,
   terrainGround,
   terrainSight,
@@ -164,7 +165,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
     let run: SurvivalRun | undefined;
     const speedOf = (body: SurvivalPosition) =>
       run && 'slot' in body && body.slot === 0 ? 1 + run.moveSpeedPercent / 100 : 1;
-    const terrain = ground
+    const terrain: CombatTerrain = ground
       ? mapTerrain(ground, { speed: SURVIVAL_MOVE_SPEED, speedOf, radius })
       : fieldTerrain(speedOf);
     const skillGeometry = terrainSkillGeometry(terrain, tickRate);
@@ -204,8 +205,13 @@ export class HeroPractice extends FieldSession<PracticeInput> {
           basicHitGuardTicks: (victim: { slot: number }) =>
             victim.slot === 0 ? secondsToTicks(0.27, tickRate) : 0,
         }),
+        // A pushed or pulled body stops at a wall or a ledge it could not climb.
         forceMotion: (runner, attacker, motion) =>
-          applyForcedMotion(runner, attacker, motion, terrain.bound),
+          applyForcedMotion(runner, attacker, motion, (point) =>
+            terrain.clip
+              ? terrain.clip(runner, terrain.bound(point), runner.floor)
+              : terrain.bound(point),
+          ),
       },
       respawn: {
         position: (slot) =>
@@ -213,7 +219,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
             ? (run?.spawnPoint(slot) ?? { x: 0, z: 0 })
             : encounter === 'slime' && slot
               ? slimeSpawn(roster.runners[0]!)
-              : (enemies[slot - 1] ?? { x: 0, z: 0 }),
+              : (enemies[slot - 1] ?? start),
         protectionTicks: (slot) => (slot === 0 ? secondsToTicks(1.5, tickRate) : 0),
       },
     });

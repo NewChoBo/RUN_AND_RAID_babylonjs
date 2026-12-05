@@ -234,6 +234,11 @@ export class CombatMatch {
     this.#training = training;
     this.#npcBasicAttack = npcBasicAttack;
     this.#targetSlots = targets ?? roster.runners.map((runner) => runner.slot);
+    // Bodies start on the ground where they are placed.
+    for (const runner of roster.runners) {
+      const floor = ground.floorAt?.(runner);
+      if (floor !== undefined) runner.floor = floor;
+    }
     this.#combatTick = new CombatTick<CombatSample, CombatInput>(tickRate, {
       prepare: () => this.#prepareCombatTick(),
       move: (sample) => this.#advanceRunnerMovement(sample),
@@ -310,6 +315,17 @@ export class CombatMatch {
   protected replaceLoadout(slot: number, loadout: Combatant['rageLoadout']) {
     const runner = this.#runners[slot];
     if (runner) (runner as { rageLoadout: Combatant['rageLoadout'] }).rageLoadout = loadout;
+  }
+  /**
+   * Stand `r` on the ground under it now, on ground with height: after it was put somewhere (a
+   * spawn, a blink, a move by its mode) or came down from a flight. Its last safe footing is
+   * forgotten, so a pit cannot send it back to where it was before.
+   */
+  protected placeOnGround(r: Combatant) {
+    const ground = this.#ground.floorAt?.(r);
+    if (ground === undefined) return;
+    r.floor = ground;
+    r.footing = undefined;
   }
   protected runnerAt(slot: number) {
     return this.#runners[slot];
@@ -592,10 +608,13 @@ export class CombatMatch {
       dash: (skill, to, ticks, options) => this.#startDash(r, skill, to, ticks, options),
       blink: (skill, point, aim) => {
         const cue = this.#timeline.record(this.#contexts[r.slot]!, skill, aim);
-        const to = geometry.bound(point, 0);
+        const bounded = geometry.bound(point, 0);
+        // On ground with walls a blink comes down where a body may stand.
+        const to = this.#ground.landingPoint?.(r, bounded) ?? bounded;
         r.displacement = undefined;
         r.x = to.x;
         r.z = to.z;
+        this.placeOnGround(r);
         cue.motionImpact = { point: to, tick: this.tick, height: combatantHeight(r) };
       },
       recordLanding: (skill) => {
@@ -993,6 +1012,7 @@ export class CombatMatch {
   #finishDash(r: Combatant) {
     const dash = r.dash!;
     r.dash = null;
+    if (dash.aerialVolley) this.placeOnGround(r);
     const center = { x: r.x, z: r.z };
     if (dash.landingCueId !== undefined) {
       const cue = this.#timeline.actions.find((action) => action.id === dash.landingCueId);
@@ -1141,6 +1161,7 @@ export class CombatMatch {
           const spawn = this.#respawn.position(r.slot);
           r.x = spawn.x;
           r.z = spawn.z;
+          this.placeOnGround(r);
           if (previous) previous[r.slot] = { x: r.x, z: r.z, height: 0 };
           this.#heroes[r.slot]!.events.onRespawn?.(this.#contexts[r.slot]!);
           r.shield = 0;
@@ -1200,6 +1221,8 @@ export class CombatMatch {
       } else if (r.leap?.elapsed === leapTravelTicks(this.tickRate)) {
         const { skill, from, to } = r.leap;
         r.leap = null;
+        // It comes down on the ground where it lands, this tick, not one later.
+        this.placeOnGround(r);
         const center = this.#recordLanding(r, skill, r, pointFacing(from, to));
         this.#impact(r, skill, 'land', center);
       } else if (
