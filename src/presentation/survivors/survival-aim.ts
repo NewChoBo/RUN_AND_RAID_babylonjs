@@ -14,8 +14,8 @@ import {
   visibleProjectedPoint,
   type ViewRect,
 } from '@run-and-raid/engine-core/runtime/viewport.ts';
-import { aimFrom, groundPointAt, pickGroundAim } from '../combat/ground-aim.ts';
-import { pickActorBox, type PickCandidate } from '@run-and-raid/engine-core/runtime/pick.ts';
+import { aimFrom, groundPointAt, pickGroundAim, pointOnAimPlane } from '../combat/ground-aim.ts';
+import { pickActor, type PickCandidate } from '@run-and-raid/engine-core/runtime/pick.ts';
 import type { SurvivalFrame, SurvivalModels } from './survival-frame.ts';
 
 /** A caster as the simulation has it, with its combat slot to find where it is drawn. */
@@ -43,6 +43,17 @@ export function createSurvivalAim(
     }
   }
 
+  /** The combatant a cursor picks: the body its ray enters before the ground, else the nearest. */
+  function pickActorAt(cursor: ScreenPoint, radius: number, eligible: (slot: number) => boolean) {
+    const ray = viewport.rayAt(cursor);
+    const ground = ray && pointOnAimPlane(ray.origin, ray.direction, 0);
+    const reach =
+      ray && ground
+        ? Math.hypot(ground.x - ray.origin.x, ray.origin.y, ground.z - ray.origin.z)
+        : Infinity;
+    return pickActor(viewport, rect(), cursor, radius, [...candidates()], eligible, reach).target;
+  }
+
   /** Where the last frame drew a combatant. */
   const drawn = ({ slot }: SurvivalCaster) =>
     slot === undefined ? undefined : frame?.actors[slot]?.position;
@@ -68,7 +79,7 @@ export function createSurvivalAim(
     placement: (cursor: ScreenPoint, caster: SurvivalCaster, range: number) =>
       frame && pickGroundAim(viewport, cursor, caster, range, drawn(caster)),
     pickTarget: (cursor: ScreenPoint, radius: number, eligible: (slot: number) => boolean) =>
-      frame && pickActorBox(viewport.project, rect(), cursor, radius, candidates(), eligible),
+      frame && pickActorAt(cursor, radius, eligible),
     /** Where a damage number starts, in normalized screen coordinates. */
     projectHealthChange(change: HealthChange): ProjectedPoint | null {
       if (!frame) return null;

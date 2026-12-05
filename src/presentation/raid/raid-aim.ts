@@ -1,16 +1,13 @@
 import type { ActorBox } from '@run-and-raid/engine-core/contract/report.ts';
-import { createTargetPicker } from '@run-and-raid/engine-core/runtime/pick.ts';
+import { pickActor, type PickCandidate } from '@run-and-raid/engine-core/runtime/pick.ts';
 import {
-  projectActorBox,
   visibleProjectedPoint,
   type ViewRect,
 } from '@run-and-raid/engine-core/runtime/viewport.ts';
-import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type {
   ProjectedPoint,
   ProjectedViewport,
   ScreenPoint,
-  WorldRay,
 } from '@run-and-raid/engine-core/viewport.ts';
 import { heroBodyScale } from '#content/characters/catalogs/hero-scale.ts';
 import { WAGON_BODY } from '#game/structures/wagon.ts';
@@ -29,28 +26,6 @@ const wagonBox: ActorBox = {
 };
 /** How far a damage number starts above everything over a runner's head. */
 const numberRise = 0.15 * heroBodyScale;
-
-/** How far along a ray it enters an upright box standing on `position`, if it does. */
-function rayBoxDistance({ origin, direction }: WorldRay, position: Vec3, box: ActorBox) {
-  let enter = 0;
-  let leave = Infinity;
-  for (const [from, along, low, high] of [
-    [origin.x, direction.x, position.x - box.halfWidth, position.x + box.halfWidth],
-    [origin.y, direction.y, position.y + box.foot, position.y + box.head],
-    [origin.z, direction.z, position.z - box.halfDepth, position.z + box.halfDepth],
-  ] as const) {
-    if (Math.abs(along) < 1e-9) {
-      if (from < low || from > high) return;
-      continue;
-    }
-    const a = (low - from) / along;
-    const b = (high - from) / along;
-    enter = Math.max(enter, Math.min(a, b));
-    leave = Math.min(leave, Math.max(a, b));
-    if (enter > leave) return;
-  }
-  return enter;
-}
 
 /**
  * Aim and overlay answers for the raid course, from the last presented scene. `viewport` is the
@@ -100,50 +75,41 @@ export function createRaidAim(viewport: ProjectedViewport, rect: () => ViewRect)
     ): { point: RaidPoint | null; target?: RaidTarget } {
       const ray = shown && viewport.rayAt(cursor);
       if (!shown || !ray) return { point: null };
-      let point = pointOnAimPlane(ray.origin, ray.direction, 0);
-      const bodies: { target: RaidTarget; position: Vec3; box: ActorBox }[] = [];
+      const ground = pointOnAimPlane(ray.origin, ray.direction, 0);
+      // Bodies stand square to the road for picking.
+      const bodies: PickCandidate<RaidTarget>[] = [];
       for (const mark of shown.runners) {
         if (!mark?.pickable || (side !== 'either' && (side === 'allies') !== mark.ally)) continue;
-        bodies.push({ target: mark.slot, position: mark.position, box: mark.box });
+        bodies.push({ target: mark.slot, position: mark.position, yaw: 0, box: mark.box });
       }
       const { wagon, wagonActive } = shown.frame;
       if (side !== 'allies' && wagonActive)
-        bodies.push({ target: 'wagon', position: { x: wagon.x, y: 0, z: wagon.z }, box: wagonBox });
+        bodies.push({
+          target: 'wagon',
+          position: { x: wagon.x, y: 0, z: wagon.z },
+          yaw: 0,
+          box: wagonBox,
+        });
       // Only the road and the bodies of the asked side stop the ray.
-      let direct: RaidTarget | undefined;
-      let nearest = point
-        ? Math.hypot(point.x - ray.origin.x, ray.origin.y, point.z - ray.origin.z)
+      const reach = ground
+        ? Math.hypot(ground.x - ray.origin.x, ray.origin.y, ground.z - ray.origin.z)
         : Infinity;
-      for (const { target, position, box } of bodies) {
-        const distance = rayBoxDistance(ray, position, box);
-        if (distance === undefined || distance >= nearest) continue;
-        nearest = distance;
-        direct = target;
-        point = {
-          x: ray.origin.x + ray.direction.x * distance,
-          z: ray.origin.z + ray.direction.z * distance,
-        };
-      }
-      if (direct !== undefined && eligible(direct)) return { point, target: direct };
-      const view = rect();
-      const pick = createTargetPicker<RaidTarget>(
-        {
-          left: view.left,
-          top: view.top,
-          right: view.left + view.width,
-          bottom: view.top + view.height,
-        },
+      const { target, along } = pickActor(
+        viewport,
+        rect(),
         cursor,
         radius,
-        direct,
+        bodies,
+        eligible,
+        reach,
       );
-      for (const { target, position, box } of bodies) {
-        const allowed = eligible(target);
-        if (!pick.accepts(allowed)) continue;
-        const projected = projectActorBox(viewport.project, view, position, 0, box);
-        pick.offer(target, allowed, projected.bounds, projected.depth);
-      }
-      const target = pick.result();
+      const point =
+        along === undefined
+          ? ground
+          : {
+              x: ray.origin.x + ray.direction.x * along,
+              z: ray.origin.z + ray.direction.z * along,
+            };
       return target === undefined ? { point } : { point, target };
     },
     /** Where a damage number starts, in normalized screen coordinates. */
