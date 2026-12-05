@@ -145,27 +145,49 @@ async function openRaid(renderer, canvas, heroes, nearRival = false) {
   const render = () => course.render(match, 1 / match.tickRate, 0, 0, []);
   render();
   return {
-    step({ move, aim, cast }) {
+    step({ move, aim, cast, rival, jump, selfTarget, aimAtRival, rivalPulse }) {
       let status;
+      // A capture can hold the rivals where it wants them: `away` sends them out of reach, a
+      // point stands the nearest one that far from the player.
+      if (rival) {
+        const foes = match.runners.filter((runner) => runner.team !== player.team);
+        if (rival === 'away')
+          for (const foe of foes) Object.assign(foe, { x: player.x, z: player.z - 40 });
+        else if (foes[0]) Object.assign(foes[0], { x: player.x + rival.x, z: player.z + rival.z });
+      }
       // Keep the ultimate castable; the session is too short to charge it.
       player.rage = 100;
+      if (jump) match.jump(0);
+      if (rivalPulse !== undefined && !match.cast(enemy()?.slot, rivalPulse))
+        throw new Error('The rival could not trigger the guard');
       match.move(0, move ? 0.5 : 0, 0);
       if (cast !== undefined) {
-        const { kind } = raidSkill(player.hero, cast);
+        const { kind, steeringCast } = raidSkill(player.hero, cast);
         const target = enemy();
         // A skill cast around oneself is shown hitting someone: stand the rival within its reach.
-        if (kind === 'pulse' && target && nearRival)
+        if (kind === 'pulse' && target && nearRival && !rival)
           Object.assign(target, { x: player.x + 1.1, z: player.z + 1.1 });
-        const input =
-          kind === 'target'
-            ? target?.slot
-            : kind === 'ward'
-              ? 0
-              : kind === 'direction'
-                ? { dx: 0, dz: 1 }
-                : kind === 'pulse'
-                  ? undefined
-                  : target && { x: target.x, z: target.z };
+        let input;
+        if (!steeringCast) {
+          switch (kind) {
+            case 'target':
+              input = selfTarget ? player.slot : target?.slot;
+              break;
+            case 'ward':
+              input = player.slot;
+              break;
+            case 'direction':
+              input =
+                aimAtRival && target && (target.x !== player.x || target.z !== player.z)
+                  ? { dx: target.x - player.x, dz: target.z - player.z }
+                  : { dx: 0, dz: 1 };
+              break;
+            case 'field':
+            case 'leap':
+              if (target) input = { x: target.x, z: target.z };
+              break;
+          }
+        }
         status = match.cast(0, cast, input) ? 'cast' : 'refused';
         course.showAim(null);
       }

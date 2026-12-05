@@ -46,107 +46,94 @@ const currentEvidence: readonly {
   title: string;
   file: string;
   alt: string;
-  height: number;
   caption: string;
 }[] = [
   {
     hero: 'abyss',
     title: '어비스 R 흡인과 피해',
-    file: 'babylon-abyss-r-v87.webp',
-    alt: '어비스 R의 보라색 장판과 안쪽 피해 원, 구체에 다가가는 적',
-    height: 644,
-    caption: '왼쪽 위부터 6틱 흡인, 30틱 첫 피해, 60틱 뒤따라 들어온 적의 피해, 121틱 장판 종료.',
+    file: 'babylon-abyss-r-v95.webp',
+    alt: '어비스 R의 검은 구체와 흡인 범위 안의 적',
+    caption: '왼쪽 위부터 6틱 흡인, 30틱 첫 피해, 60틱 두 번째 피해, 121틱 장판 종료.',
   },
   {
     hero: 'alice',
     title: '앨리스 W 회복',
-    file: 'babylon-alice-w-v86.webp',
+    file: 'babylon-alice-w-v95.webp',
     alt: '앨리스 W의 청백색 원과 떠오르는 별점, 오른쪽 아래는 아군 회복',
-    height: 644,
     caption: '왼쪽 위부터 자가 시전 2·10·20틱, 마지막은 아군 시전 10틱 뒤.',
   },
   {
     hero: 'alice',
     title: '앨리스 E 보호막',
-    file: 'babylon-alice-e-v86.webp',
+    file: 'babylon-alice-e-v95.webp',
     alt: '앨리스의 금백색 보호막을 자신과 아군에게 적용하고 제이드의 청색 보호막으로 교체한 장면',
-    height: 644,
     caption: '왼쪽 위부터 자신에게 시전, 아군에게 시전, 제이드 보호막으로 교체, 보호막 만료.',
   },
   {
     hero: 'flare',
     title: '플레어 Q 충전과 착탄',
-    file: 'babylon-flare-q-v89.webp',
+    file: 'babylon-flare-q-v95.webp',
     alt: '플레어 Q의 준비광, 화염구 발사, 불꽃 꼬리와 착탄 지점의 화염',
-    height: 644,
     caption:
-      '왼쪽 위부터 11틱 충전, 14틱 발사 직후, 17틱 비행, 29틱 착탄 직후. 두 적은 26틱에 피해를 입었다.',
+      '왼쪽 위부터 10틱 충전, 14틱 발사, 17틱 비행, 25틱 착탄 효과. 적은 18틱에 피해를 입었다.',
   },
   {
     hero: 'flare',
     title: '플레어 W 화염 폭발',
-    file: 'babylon-flare-w-v92-range.webp',
+    file: 'babylon-flare-w-v95.webp',
     alt: '플레어 주변에 금빛 반구가 퍼지고 주황색 바깥 고리가 피해 범위까지 닿는 장면',
-    height: 644,
     caption:
-      '왼쪽 위부터 시전 후 2·6·12·18틱. 바깥 고리는 6m 피해 경계까지 퍼진다. 적은 시전 다음 틱에 한 번 피해를 입었다.',
+      '왼쪽 위부터 시전 후 2·6·12·18틱. 바깥 고리는 반경 3m의 피해 경계까지 퍼진다. 적은 시전 다음 틱에 한 번 피해를 입었다.',
   },
   {
     hero: 'flare',
     title: '플레어 E 점화와 지속 피해',
-    file: 'babylon-flare-e-v89.webp',
+    file: 'babylon-flare-e-v95.webp',
     alt: '플레어가 지정한 적에 붙는 섬광과 불꽃, 첫 피해와 발화 종료',
-    height: 644,
     caption:
       '왼쪽 위부터 시전 2틱, 지속 불꽃 18틱, 첫 피해 직후 31틱, 발화와 마지막 피격광이 끝난 138틱.',
   },
   {
     hero: 'hammer',
     title: '해머 R 착탄과 지면 충격',
-    file: 'babylon-hammer-r-v86.webp',
+    file: 'babylon-hammer-r-v95.webp',
     alt: '해머 R 비행과 착탄, 금빛 구형 섬광과 도로에 퍼지는 원호',
-    height: 644,
     caption: '왼쪽 위부터 비행 중, 첫 접촉, 접촉 4틱 뒤의 구체, 접촉 10틱 뒤의 지면 원호.',
   },
   {
     hero: 'freesia',
     title: '프리지아 Q 꽃가루 폭탄',
-    file: 'babylon-freesia-q-v87.webp',
+    file: 'babylon-freesia-q-v95.webp',
     alt: '프리지아 Q의 분홍 지면 고리, 위로 퍼지는 빛점과 첫 중독 피해',
-    height: 644,
     caption: '왼쪽 위부터 시전 4·12·24틱과 첫 중독 피해가 발생한 30틱.',
   },
   {
     hero: 'freesia',
     title: '프리지아 E 분신과 소멸',
-    file: 'babylon-freesia-e-v88.webp',
+    file: 'babylon-freesia-e-v95.webp',
     alt: '프리지아의 반투명 본체와 분신, 적 시점의 분신, 소멸 섬광과 종료',
-    height: 644,
     caption: '왼쪽 위부터 프리지아 시점 20틱, 상대 시점 20틱, 폭발 60틱, 연출 종료 71틱.',
   },
   {
     hero: 'freesia',
     title: '프리지아 W 적중과 실명',
-    file: 'babylon-freesia-w-v89.webp',
-    alt: '발렛의 첫 탄환, 프리지아 W의 분홍 섬광, 실명 중 빗나간 Q, 실명이 끝난 뒤의 적중',
-    height: 644,
+    file: 'babylon-freesia-w-v95.webp',
+    alt: '발렛 Q의 준비 동작, 프리지아 W 적중, 실명 중의 공격과 실명 만료 후의 피격',
     caption:
-      '왼쪽 위부터 발렛 Q 발사 0틱, 프리지아 W 단독 적중 1틱, 실명 중 9틱, 실명 만료 후 84틱.',
+      '왼쪽 위부터 발렛 Q 준비 2틱, 프리지아 W 적중 직후 4틱, 실명 중 18틱, 실명 만료 뒤 다시 쏜 Q의 피격 후 108틱.',
   },
   {
     hero: 'freesia',
     title: '프리지아 W 청백색 보호막',
-    file: 'babylon-freesia-ward-v89.webp',
+    file: 'babylon-freesia-ward-v95.webp',
     alt: '프리지아 W의 자신과 아군 대상 청백색 구형 보호막과 보호막 만료',
-    height: 644,
     caption: '왼쪽 위부터 자신에게 시전, 보호막 만료, 아군에게 시전, 아군 보호막 만료.',
   },
   {
     hero: 'longshot',
     title: '롱샷 R 충전과 발사',
-    file: 'babylon-longshot-r-v86.webp',
+    file: 'babylon-longshot-r-v95.webp',
     alt: '롱샷 R의 바람이 모이는 두 장면과 발사 섬광, 바깥으로 퍼지는 원호',
-    height: 644,
     caption: '왼쪽 위부터 충전 9틱·28틱, 발사 30틱, 발사 뒤 35틱.',
   },
 ];
@@ -327,7 +314,7 @@ export function mountFxReview(panel: HTMLElement) {
   function renderWagon(target: HTMLElement, enlarge?: () => void) {
     for (const [edition, imageFile, credit] of [
       ['원작', 'original.png', '사용자 제공 캡처'],
-      ['리바이벌', 'revival.webp', '게임 렌더러 캡처'],
+      ['리바이벌', 'revival.webp?v=' + revivalGifRevision, '게임 렌더러 캡처'],
     ]) {
       const figure = element('figure', target);
       element('h3', figure, edition);
@@ -415,8 +402,8 @@ export function mountFxReview(panel: HTMLElement) {
       image.src = assetRoot + 'evidence/' + capture.file;
       image.alt = capture.alt;
       image.loading = 'lazy';
-      image.width = 1084;
-      image.height = capture.height;
+      image.width = 1088;
+      image.height = 672;
       element('figcaption', figure, capture.caption);
     }
   }
@@ -528,7 +515,7 @@ export function mountFxReview(panel: HTMLElement) {
         }
       } else {
         if (title !== originalTitle) element('span', caption, title);
-        element('span', caption, 'Babylon 경기 · 규칙 89');
+        element('span', caption, 'Babylon 경기 · 규칙 95 · 2026.12.05 촬영');
       }
       if (!linkOnly) {
         const download = element('a', caption, 'GIF 저장');

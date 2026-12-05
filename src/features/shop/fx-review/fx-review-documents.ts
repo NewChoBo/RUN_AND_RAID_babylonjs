@@ -84,11 +84,11 @@ export function mountFxReviewDocuments(
   element('summary', impact, 'Babylon 허수아비 피격 증적');
   const figure = element('figure', impact);
   const image = element('img', figure);
-  image.src = assetRoot + 'evidence/babylon-impact-lab.webp';
+  image.src = assetRoot + 'evidence/babylon-impact-lab-v95.webp';
   image.alt = '둔기, 검기, 화살, 총탄, 화염, 냉기, 번개, 중독, 마법의 허수아비 피격 비교';
   image.loading = 'lazy';
   image.width = 1080;
-  image.height = 684;
+  image.height = 696;
   element('figcaption', figure, 'Babylon 실험장에서 접촉 2틱 뒤를 같은 조건으로 캡처했습니다.');
   return page;
 }

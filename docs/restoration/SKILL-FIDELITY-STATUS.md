@@ -18,7 +18,7 @@
 
 위 표는 판정 로그다. 프리지아 Q는 Babylon 경기 카메라에서 분홍빛 지면 원과 30틱 첫 피격을 다시 촬영했다. 3m 표적 플레어의 HP는 105 → 98 → 91 → 84로 줄었다. [프리지아 Q 현재 프레임](../../public/assets/raid/skill-fx/evidence/babylon-freesia-q-v87.webp) · [Babylon 무기·속성별 허수아비 캡처](../../public/assets/raid/skill-fx/evidence/babylon-impact-lab.webp)
 
-상점의 리바이벌 GIF는 규칙 89의 Babylon 경기 카메라에서 384×216, 초당 15프레임으로 다시 촬영했다. 17명의 QWER와 매그너스 방패 태세 4개, 평타 5개를 담았다. 롱샷과 제이드 평타는 마차를 대상으로 찍었고, 나머지 평타는 적 주자를 대상으로 찍었다. 지속 효과와 재입력은 기술에 맞게 장면 길이를 조절했다. 피해 경계와 입력 기준 틱은 같은 화면의 실측 패널에서 읽는다. 별도 효과음 버튼은 기존 음원을 재생한다.
+상점의 리바이벌 장면은 2026년 12월 5일 규칙 95의 Babylon 마차전에서 촬영했다. 원작 주자 17명의 QWER 68개와 매그너스 방패 태세 4개, 평타 5개가 있다. 경기 2틱마다 한 프레임을 찍고 GIF에서는 프레임당 70ms로 재생한다. 롱샷과 제이드 평타의 표적은 마차, 나머지 평타의 표적은 적 주자다. 호프 R은 포탑을 설치한 뒤 폭파하고, 드리즈 E는 점프한 뒤 시전한다. 스킬별 4컷 12장과 허수아비 피격 9종 비교표, 마차 보스 사진도 같은 빌드로 갱신했다. 아래 재현율 수치는 규칙 93의 측정값이다. [재촬영 도구](../../tools/engine/capture-evidence.mjs) · [앨리스 E 보호막 교체](../../public/assets/raid/skill-fx/evidence/babylon-alice-e-v95.webp) · [피격 9종](../../public/assets/raid/skill-fx/evidence/babylon-impact-lab-v95.webp)
 
 어비스 R 경계 실측에서 중심 2.9m의 적은 피해를 받았고 3.1m의 적은 받지 않았다. 9.9m에서는 흡인이 발생했고 10.1m에서는 발생하지 않았다. [Babylon 4컷](../../public/assets/raid/skill-fx/evidence/babylon-abyss-r-v87.webp)
 
