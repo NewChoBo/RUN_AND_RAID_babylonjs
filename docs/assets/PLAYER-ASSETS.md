@@ -102,6 +102,21 @@ python tools/assets/activate.py hammer C:/art/hammer-ready.glb
 
 `tools/assets/weapon_bones.py`는 무기 뼈를 `Bip001 Spine` 밑으로 옮기고 쉼 자세와 모든 클립의 키를 척추 기준으로 다시 굽는다. 클립 하나만 재생할 때 무기의 월드 위치는 그대로이고(오차 1e-6m 이하), 겹친 재생에서도 팔과 같은 척추를 따라가 손에 남는다. 방패처럼 클립에서 손을 떠나는 무기도 제 경로를 지킨다. 패키징(`package_players.py`)이 설치하는 모든 의상에 적용되며, 이미 옮긴 모델은 건드리지 않는다. 엔진은 무기를 따로 보정하지 않는다. 한 번에 고칠 때는 `python tools/assets/weapon_bones.py public/assets/raid/characters/*/models/*.glb`를 실행하고 `.github/pages-assets.sha256`을 맞춘다. [무기 검사](../../tests/integration/weapon-hold.test.mjs)는 Babylon·Three에서 보정 없이 손과 무기 거리가 저작값과 같은지 본다.
 
+### 가중치는 Blender 작업본에서 고친다
+
+원본 장면의 가중치가 잘못된 외형은 `.asset-work/player-release/Blender/<그룹>.blend`를 고쳐 보관하고, 그 작업본에서 다시 굽는다. GLB를 후처리하지 않는다.
+
+- **릴딘 `skin3` 망토.** 원본 MAX의 Skin 데이터부터 망토 정점 358개가 검(`Bip001 Prop1`)·종아리·허벅지·머리 뼈에 섞여 묶여 있다(`native-edit`도 같다). 미출시 외형이라 되찾을 원래 가중치가 없다. 달릴 때마다 망토 조각이 다리와 검을 따라 끌려가 발 뒤로 가시가 생겼다. `tools/assets/repair_archive.py`가 망토 뼈에 닿은 조각의 정점마다 기본 외형 망토에서 가장 가까운 표면 점을 찾고, 그 삼각형의 가중치를 보간해 옮긴다(Blender Data Transfer의 Nearest Face Interpolated와 같다). 두 몸은 각 장면의 첫 프레임, 리그의 쉼 자세에서 읽는다. 고친 장면에는 `archiveRepairs` 속성이 남는다.
+- **릴딘 부츠 끝.** 릴딘의 원작 모션 몸은 부츠 전체를 `Foot` 뼈로 움직이고, 모션에 남은 `Toe0` 채널은 발에서 최대 0.8m 떨어진다. 부츠 끝을 발가락에 묶은 외형(`fallen`, `party`, `rugged`, `skin3`)은 `assemble_player.py`가 발가락을 바인드 자세로 둔다. 이 처리 뒤 `rugged`만 다시 구워져 나머지 셋의 발끝이 가시처럼 늘어나 있었다.
+
+```powershell
+uv run --no-project --python 3.13 --with bpy==5.3.0 python tools/assets/repair_archive.py rildin
+uv run --no-project --python 3.13 --with bpy==5.3.0 python tools/assets/assemble_player.py --outfits rildin
+python tools/assets/package_players.py --groups rildin
+```
+
+[외형 검사](../../tests/integration/outfit-skin.test.mjs)는 릴딘 외형을 대기·달리기·평타·점프 자세로 스키닝해 부츠 모서리가 5cm 넘게, 다른 모서리가 0.6m 넘게 늘어나지 않는지 본다. Drive의 `Blender/rildin.blend`는 고치기 전 판이다.
+
 ## 경기 카메라에서 원작 외형 확인
 
 영웅 외형은 개발진 제공 원작 모델·텍스처·무기와 복원 가능한 원작 모션을 우선한다. 준비 중인 영웅은 기존 범용 모델과 모션을 임시 사용한다. 공개 배포 범위가 확인된 경기용 결과물만 개별 검토해 공개 에셋 해시 목록에 추가한다. 원본 묶음·전체 변환본·팬카페 자료는 로컬에 보관한다.
