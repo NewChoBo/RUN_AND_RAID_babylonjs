@@ -347,7 +347,7 @@ test('a skill that cuts draws its arc in front of the cutter; a basic attack dra
   }
 });
 
-test('Kaiken Q flies as one tapered crescent with a bright edge and thin speed lines', async () => {
+test('Kaiken Q flies as one shallow white crescent with thin speed lines', async () => {
   const match = new RaidMatch(['kaiken', 'hammer', 'longshot', 'jade']);
   for (let i = 0; i < 30; i++) match.step();
   const scene = () => ({
@@ -360,7 +360,7 @@ test('Kaiken Q flies as one tapered crescent with a bright edge and thin speed l
     roadTick: match.tick,
     groundPointAfter: raidEffectSpace.groundPointAfter,
   });
-  assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
+  assert.ok(match.cast(0, 0, { dx: -0.6, dz: 0.8 }));
   let flying;
   for (let i = 0; i < 30 && !flying; i++) {
     match.step();
@@ -372,7 +372,18 @@ test('Kaiken Q flies as one tapered crescent with a bright edge and thin speed l
   const draws = combatAccentDraws(scene());
   const ribbons = draws.filter(({ kind, offsets }) => kind === 'polyline' && offsets);
   const beams = draws.filter(({ kind }) => kind === 'beam');
-  assert.equal(ribbons.length, 2);
+  const wake = ribbons.filter(({ ink }) => ink.color === '#bfd6ff');
+  const faces = ribbons.filter(({ ink }) => ink.color === '#ffffff');
+  assert.equal(faces.length, 2);
+  assert.ok(wake.length > 1);
+  for (const [i, band] of wake.entries()) {
+    const mid = Math.floor(band.points.length / 2);
+    const front = band.points[mid];
+    const previous = (wake[i - 1] ?? faces[0]).points[mid];
+    assert.ok((previous.x - front.x) * blade.dx + (previous.z - front.z) * blade.dz > 0);
+    assert.ok(band.ink.opacity < (wake[i - 1] ?? faces[0]).ink.opacity);
+    assert.equal(band.offsets[0].z, 0);
+  }
   // It gives off a little light: one soft halo on the blade and one patch on the ground under it.
   const halo = draws.filter(({ kind }) => kind === 'sprite');
   const patch = draws.filter(({ kind }) => kind === 'disc');
@@ -383,21 +394,33 @@ test('Kaiken Q flies as one tapered crescent with a bright edge and thin speed l
   assert.ok(patch[0].center.y < 0.1 && halo[0].center.y > 1);
   for (const { ink } of [...halo, ...patch]) {
     assert.deepEqual([ink.pattern, ink.blend], ['halo', 'add']);
+    assert.equal(ink.color, '#ffffff');
     // Faint: the blade is the light, not the glow.
     assert.ok(ink.opacity > 0.1 && ink.opacity <= 0.6, `glow ${ink.opacity}`);
   }
-  for (const { points, offsets } of ribbons) {
+  for (const { points, offsets, ink } of faces) {
     const mid = Math.floor(points.length / 2);
-    assert.equal(points.at(-1).x - points[0].x, 2 * blade.attack.flight.contact.halfWidth);
-    assert.ok(points[mid].z > points[0].z && points[mid].z > points.at(-1).z);
+    const first = points[0];
+    const last = points.at(-1);
+    const span = Math.hypot(last.x - first.x, last.z - first.z);
+    assert.ok(Math.abs(span - 2 * blade.attack.flight.contact.halfWidth) < 1e-6);
+    const dx = points[mid].x + offsets[mid].x - (first.x + last.x) / 2;
+    const dz = points[mid].z + offsets[mid].z - (first.z + last.z) / 2;
+    const sag = dx * blade.dx + dz * blade.dz;
+    assert.ok(sag > 0 && sag < 0.8);
+    assert.ok(Math.abs(dx * blade.dz - dz * blade.dx) < 1e-6);
+    assert.equal(ink.color, '#ffffff');
     assert.ok(offsets[mid].z > 0 && offsets[0].z === 0 && offsets.at(-1).z === 0);
   }
-  assert.ok(ribbons[1].offsets[16].z < ribbons[0].offsets[16].z);
+  assert.ok(faces[1].offsets[16].z < faces[0].offsets[16].z);
   // Everything else is a thin speed line running straight back from the blade.
   assert.ok(beams.length >= 6, `beams ${beams.length}`);
   for (const { from, to, width } of beams) {
     assert.ok(width <= 0.03, `line width ${width}`);
-    assert.ok(Math.abs(to.x - from.x) < 0.01 && to.z < from.z && from.z < blade.z);
+    const dx = to.x - from.x;
+    const dz = to.z - from.z;
+    assert.ok(Math.abs(dx * blade.dz - dz * blade.dx) < 0.01);
+    assert.ok(dx * blade.dx + dz * blade.dz < 0);
   }
 });
 
@@ -420,11 +443,23 @@ test('Kaiken W sends one partly buried crescent along each of its three lanes', 
     }).filter((draw) => draw.kind === 'polyline' && draw.offsets);
   const sheets = bladesAt();
   assert.equal(sheets.length, 6);
-  for (const { points, offsets } of sheets) {
+  for (const [index, { points, offsets, ink }] of sheets.entries()) {
+    const shot = match.projectiles[Math.floor(index / 2)];
+    const width = (i) => Math.abs(offsets[i].x * shot.dz - offsets[i].z * shot.dx) * 4;
+    const ground = points.findIndex(({ y }) => y >= 0);
+    const halfHeight = points.at(-1).y / 2;
+    const shoulder = points.findIndex(({ y }) => y >= halfHeight);
+    assert.ok(width(ground) > 0.9 && width(shoulder) < 0.55 * width(ground));
+    assert.equal(ink.color, '#ffffff');
     assert.ok(points[0].y < 0 && points.at(-1).y > 2);
     const mid = Math.floor(points.length / 2);
     assert.ok(Math.hypot(offsets[mid].x, offsets[mid].z) > 0);
-    assert.ok(Math.hypot(points[mid].x - points.at(-1).x, points[mid].z - points.at(-1).z) > 1);
+    const tip = points.at(-1);
+    const dx = points[mid].x - offsets[mid].x - tip.x;
+    const dz = points[mid].z - offsets[mid].z - tip.z;
+    const sag = dx * shot.dx + dz * shot.dz;
+    assert.ok(sag > 0 && sag < 1, 'the tips trail the crest by less than a metre');
+    assert.ok(Math.abs(dx * shot.dz - dz * shot.dx) < 1e-6, 'the crest follows its own lane');
     assert.equal(Math.hypot(offsets.at(-1).x, offsets.at(-1).z), 0);
   }
   const tips = (subtick) => bladesAt(subtick).map(({ points }) => points.at(-1).y);
@@ -438,7 +473,7 @@ test('Kaiken W sends one partly buried crescent along each of its three lanes', 
   for (let i = 0; i < mature.length; i++) {
     assert.ok(start[i] < halfwayToNextTick[i] && halfwayToNextTick[i] < next[i]);
     assert.ok(next[i] < mature[i]);
-    assert.ok(Math.abs(mature[i] - (0.52 + 2.05) * 1.3) < 1e-6);
+    assert.ok(Math.abs(mature[i] - (0.76 + 2.85) * 1.3) < 1e-6);
   }
   match.step();
   assert.deepEqual(tips(0), mature);
@@ -501,10 +536,10 @@ test('a blade wave is as wide as what it hits and stands the way its form says',
   const upright = sampleBladeWave(uprightBladeWave, 1);
   assert.equal(upright.lenses.length, 2);
   assert.ok(upright.lenses.every(({ roll, size }) => roll === Math.PI / 2 && size.x > 3));
-  // Swift Q uses Kaiken Q's silhouette twice, with a quarter turn about their shared crest.
+  // Both blades of Swift Q share its crescent profile, a quarter turn apart.
   const { heroFx } = await import('#content/combat/hero-fx/catalog.ts');
-  const single = sampleBladeWave(heroFx('kaiken').skills.q.bladeWave, 3);
   const swift = heroFx('swift').skills.q.bladeWave;
+  const single = sampleBladeWave({ ...swift, form: 'crescent' }, 3);
   const crossed = sampleBladeWave(swift, 3);
   assert.equal(crossed.ribbons.length, 6);
   // The bevel exposes a narrow lit face along each axis when viewed along the shot.

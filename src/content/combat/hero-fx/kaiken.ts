@@ -18,20 +18,27 @@ export const kaikenFx = {
     r: { suppressDefaultSpin: true, weaponImpact: 'slash' },
     // Q skims the air sideways. W sends three upright crescents through the road.
     q: {
-      bladeWave: crescentBladeWave,
+      bladeWave: {
+        ...crescentBladeWave,
+        depth: 0.48,
+        bodyColor: '#ffffff',
+        wake: { length: 1.05, color: '#bfd6ff', opacity: 0.55 },
+        glow: { color: '#ffffff', opacity: 0.16, reach: 0.2 },
+      },
       weaponImpact: 'slash',
     },
     w: {
       bladeWave: {
         ...fangBladeWave,
         form: 'buriedCrescent',
-        height: 0.52,
-        halfSpan: 2.05,
+        height: 0.76,
+        halfSpan: 2.85,
         growth: { distance: 4, endScale: 1.3 },
-        depth: 2.05,
-        bodyColor: '#70caed',
+        depth: 0.74,
+        thickness: 1.02,
+        bodyColor: '#ffffff',
         opacity: 0.82,
-        glow: { color: '#a6e8ff', opacity: 0.21, reach: 0.2 },
+        glow: { color: '#ffffff', opacity: 0.14, reach: 0.2 },
         lines: { count: 4, lifeTicks: 4, length: [1.2, 2.8], width: 0.021, opacity: 0.7 },
       },
       weaponImpact: 'slash',

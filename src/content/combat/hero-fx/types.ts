@@ -336,6 +336,8 @@ export interface BladeWaveStyle {
   readonly growth?: { readonly distance: number; readonly endScale: number };
   /** How far the body reaches from the leading edge to the back, in metres. */
   readonly depth: number;
+  /** A short fading wake behind a crescent, measured back from its cutting edge in metres. */
+  readonly wake?: { readonly length: number; readonly color: string; readonly opacity: number };
   /** How thick the blade is across its flat side, in metres. */
   readonly thickness: number;
   /** The height of the middle of the blade above the ground, in metres. */

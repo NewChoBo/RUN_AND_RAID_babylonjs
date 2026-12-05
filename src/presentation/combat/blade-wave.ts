@@ -54,10 +54,36 @@ function crescentSetback(depth: number, cosine: number) {
 }
 
 function crescentRibbons(style: BladeWaveStyle, half: number): BladeRibbon[] {
-  const buried = style.form === 'buriedCrescent';
-  // An upright blade is angled slightly across its lane so its curved face reads from behind.
-  const side = buried ? 0.56 : 0;
-  const forward = Math.sqrt(1 - side * side);
+  if (style.form === 'buriedCrescent') {
+    // Both faces meet on the flight axis. The bevel keeps the blade visible from behind.
+    return [-1, 1].map((side) => {
+      const face: BladeRibbon = {
+        points: [],
+        offsets: [],
+        color: style.bodyColor,
+        opacity: style.opacity,
+      };
+      for (let i = 0; i <= 32; i++) {
+        const angle = (i / 32 - 0.5) * Math.PI;
+        const arc = i === 0 || i === 32 ? 0 : Math.cos(angle);
+        const crest = -style.depth * (1 - arc);
+        const up = half * Math.sin(angle);
+        // The blade breaks the ground at its broadest point and narrows to its upper tip.
+        const taper =
+          up < -style.height
+            ? (up + half) / (half - style.height)
+            : (half - up) / (half + style.height);
+        const offset = {
+          x: (side * style.thickness * taper) / 4,
+          y: 0,
+          z: -style.depth * 0.25 * taper,
+        };
+        face.points.push({ x: offset.x, y: up, z: crest + offset.z });
+        face.offsets.push(offset);
+      }
+      return face;
+    });
+  }
   const body: BladeRibbon = {
     points: [],
     offsets: [],
@@ -65,24 +91,41 @@ function crescentRibbons(style: BladeWaveStyle, half: number): BladeRibbon[] {
     opacity: 0.72 * style.opacity,
   };
   const edge: BladeRibbon = { points: [], offsets: [], color: style.color, opacity: style.opacity };
+  // Adjacent bands share their edges. Fade the wake along the flight direction.
+  const wakeBands: BladeRibbon[] = [];
+  const wake = style.wake;
+  if (wake)
+    for (let band = 0; band < 6; band++)
+      wakeBands.push({
+        points: [],
+        offsets: [],
+        color: wake.color,
+        opacity: style.opacity * wake.opacity * (1 - band / 6) ** 2,
+      });
   for (let i = 0; i <= 32; i++) {
     const angle = (i / 32 - 0.5) * Math.PI;
     const span = half * Math.sin(angle);
     const arc = i === 0 || i === 32 ? 0 : Math.cos(angle);
     const crest = -crescentSetback(style.depth, arc);
-    const x = buried ? side * crest : span;
-    const y = buried ? span : style.thickness * arc;
-    const z = forward * crest;
+    const y = style.thickness * arc;
     // The inner curve bows towards the outer curve until the two meet at each tip.
-    const belly = style.depth * (buried ? 0.42 : 0.72) * arc ** 2;
+    const belly = style.depth * 0.72 * arc ** 2;
     for (const ribbon of [body, edge]) {
       const width = belly * (ribbon === body ? 0.5 : 0.1);
-      const offset = { x: side * width, y: 0, z: forward * width };
+      const offset = { x: 0, y: 0, z: width };
       ribbon.offsets.push(offset);
-      ribbon.points.push({ x: x - offset.x, y, z: z - offset.z });
+      ribbon.points.push({ x: span, y, z: crest - width });
+    }
+    if (wake) {
+      const step = (wake.length * arc ** 2) / wakeBands.length;
+      for (const [band, ribbon] of wakeBands.entries()) {
+        const back = (band + 0.5) * step;
+        ribbon.points.push({ x: span, y: y - back * 0.22, z: crest - belly - back });
+        ribbon.offsets.push({ x: 0, y: step * 0.11, z: step / 2 });
+      }
     }
   }
-  if (style.form !== 'cross') return [body, edge];
+  if (style.form !== 'cross') return [...wakeBands, body, edge];
   // A narrow bevel gives each forward-facing edge a visible surface even straight down the lane.
   const bevel: BladeRibbon = { points: [], offsets: [], color: edge.color, opacity: edge.opacity };
   for (const [i, point] of edge.points.entries()) {
