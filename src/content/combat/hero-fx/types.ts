@@ -198,31 +198,32 @@ export interface SlashArcStyle {
 }
 
 /**
- * A blade wave: the crescent of light a cut throws ahead of itself. It is the whole point of a
- * skill that throws one, so the cutter draws no arc of their own. The crescent bows the way it
- * flies and is as wide as what it hits.
+ * A blade wave: the blade of light a cut throws ahead of itself. It is one clean shape, a bright
+ * leading edge with a softer body behind it, and speed lines that trail straight back. It is not
+ * a sword trail: nothing about it is rough, layered or scattered. It is the whole point of a
+ * skill that throws one, so the cutter draws no arc of their own.
  */
 export interface BladeWaveStyle {
   /** Lying level, standing upright, or two blades that cross. */
   readonly form: 'level' | 'upright' | 'cross';
-  /** The colour of the blade's leading crescent. */
+  /** The colour of the leading edge. */
   readonly color: string;
-  /** The colour of the thinner crescents that follow it. Defaults to the hero's own colour. */
-  readonly echoColor?: string;
+  /** The colour of the body behind the edge, and of the speed lines. */
+  readonly bodyColor: string;
   /**
    * Half the length of the blade from tip to tip, in metres. A level or crossed blade is never
-   * narrower than what it hits; an upright one stands this tall whatever it hits.
+   * shorter than what it hits is wide; an upright one stands this tall whatever it hits.
    */
   readonly halfSpan: number;
-  /** How deeply the blade bows, as the angle of its arc in radians. */
-  readonly bow: number;
-  /** The widest part of the leading crescent, in metres. */
+  /** How far the body reaches from the leading edge to the back, in metres. */
+  readonly depth: number;
+  /** How thick the blade is across its flat side, in metres. */
   readonly thickness: number;
-  /** The leading crescent and the ones that follow. */
-  readonly layers: number;
   /** The height of the middle of the blade above the ground, in metres. */
   readonly height: number;
   readonly opacity: number;
+  /** The speed lines behind the blade. They spread over the blade's own length. */
+  readonly lines: Pick<SpeedLineStyle, 'count' | 'lifeTicks' | 'length' | 'width' | 'opacity'>;
 }
 
 export interface OrbFlightStyle {

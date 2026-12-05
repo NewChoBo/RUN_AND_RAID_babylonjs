@@ -342,7 +342,7 @@ test('a skill that cuts draws its arc in front of the cutter; a basic attack dra
   }
 });
 
-test('a thrown blade of light carries its crescent and speed lines; its cutter stands bare', async () => {
+test('a blade wave is drawn as clean lenses with speed lines; its cutter stands bare', async () => {
   const match = new RaidMatch(['kaiken', 'abyss', 'longshot', 'jade']);
   for (let i = 0; i < 30; i++) match.step();
   const [kaiken] = match.runners;
@@ -363,25 +363,24 @@ test('a thrown blade of light carries its crescent and speed lines; its cutter s
     [flying] = match.projectiles;
   }
   assert.ok(flying, 'the blade is in flight');
-  // Let it leave the cutter: the ends of its crescent curve back by more than a metre.
   for (let i = 0; i < 3; i++) match.step();
   const [blade] = match.projectiles;
   const draws = combatStrayDraws(scene());
-  const wide = draws.filter(({ width }) => width > 0.15);
-  // The lines run straight back along the flight; the tips of the crescent are thin too, but
-  // they run across it.
-  const thin = draws.filter(
-    ({ width, from, to }) => width <= 0.03 && Math.abs(to.x - from.x) < 0.01,
-  );
-  // The crescent is on the blade, ahead of Kaiken, and nothing wide stands on Kaiken himself.
-  assert.ok(wide.length >= 6, `wide beams ${wide.length}`);
-  for (const { from } of wide) {
-    assert.ok(Math.hypot(from.x - blade.x, from.z - blade.z) < 3.2);
-    assert.ok(from.z > kaiken.z, 'ahead of the cutter');
+  const lenses = draws.filter(({ kind }) => kind === 'shape');
+  const beams = draws.filter(({ kind }) => kind === 'beam');
+  // The blade is smooth shapes only: an edge and a body for each half of the crescent.
+  assert.equal(lenses.length, 4);
+  for (const { shape, surface, center, size, ink } of lenses) {
+    assert.deepEqual([shape, surface, ink.blend], ['sphere', 'flat', 'add']);
+    assert.ok(size.x > 10 * size.y, 'a flat blade');
+    assert.ok(center.z > kaiken.z && center.z <= blade.z + 1e-9, 'between cutter and front');
   }
-  // Speed lines trail behind the blade and are thin.
-  assert.ok(thin.length >= 6, `thin beams ${thin.length}`);
-  for (const { from, to } of thin) assert.ok(to.z < from.z && from.z < blade.z);
+  // Everything else is a thin speed line running straight back from the blade.
+  assert.ok(beams.length >= 6, `beams ${beams.length}`);
+  for (const { from, to, width } of beams) {
+    assert.ok(width <= 0.03, `line width ${width}`);
+    assert.ok(Math.abs(to.x - from.x) < 0.01 && to.z < from.z && from.z < blade.z);
+  }
 });
 
 test('speed lines stay thin', async () => {
@@ -410,29 +409,30 @@ test('a blade wave is as wide as what it hits and stands the way its form says',
   const { sampleBladeWave } = await import('#presentation/combat/blade-wave.ts');
   const { levelBladeWave, uprightBladeWave, crossedBladeWave } =
     await import('#content/combat/blade-wave.ts');
-  const extent = (layer, axis) => {
-    const values = layer.points.map((point) => point[axis]);
-    return Math.max(...values) - Math.min(...values);
-  };
-  // Level: its leading crescent spans the hit from side to side and hardly rises.
-  const level = sampleBladeWave(levelBladeWave, 4, 3);
-  assert.equal(level.layers.length, levelBladeWave.layers);
-  assert.ok(Math.abs(extent(level.layers[0], 'right') - 2 * 3) < 0.15);
-  assert.ok(extent(level.layers[0], 'up') < 0.7);
-  // It bows forward: the middle of the crescent is its front, a full reach ahead of the cutter.
-  const front = Math.max(...level.layers[0].points.map(({ ahead }) => ahead));
-  assert.ok(Math.abs(front - level.behind) < 1e-9);
+  // Level: two halves that meet at the front and sweep back, reaching the edge of the hit.
+  const level = sampleBladeWave(levelBladeWave, 3);
+  assert.equal(level.lenses.length, 4);
+  for (const { side, yaw, span, roll } of level.lenses) {
+    assert.equal(roll, 0);
+    assert.ok(side * yaw > 0, 'each half sweeps back on its own side');
+    const tip = Math.abs(side) + (span / 2) * Math.cos(yaw);
+    assert.ok(tip >= 3 * 0.98 && tip < 3 * 1.2, `tip ${tip}`);
+  }
+  // The edge is in front of the body, shallower and brighter.
+  const [body, , edge] = level.lenses;
+  assert.ok(edge.back < body.back && edge.depth < body.depth && edge.opacity > body.opacity);
   // A narrow hit still gets a blade of its least width.
-  const narrow = sampleBladeWave(levelBladeWave, 4, 0.2);
-  assert.ok(Math.abs(extent(narrow.layers[0], 'right') - 2 * levelBladeWave.halfSpan) < 0.15);
-  // Upright: tall and thin, whatever it hits.
-  const upright = sampleBladeWave(uprightBladeWave, 4, 1);
-  assert.ok(extent(upright.layers[0], 'up') > 3 && extent(upright.layers[0], 'right') < 0.6);
-  // Crossed: two leading crescents that lean opposite ways.
-  const crossed = sampleBladeWave(crossedBladeWave, 4, 1);
-  const leading = crossed.layers.filter(({ layer }) => layer === 0);
-  assert.equal(leading.length, 2);
-  const rise = ({ points }) =>
-    (points.at(-1).up - points[0].up) * (points.at(-1).right - points[0].right);
-  assert.ok(rise(leading[0]) * rise(leading[1]) < 0);
+  const narrow = sampleBladeWave(levelBladeWave, 0.2);
+  assert.ok(narrow.lenses[0].span < level.lenses[0].span);
+  assert.ok(Math.abs(narrow.lenses[0].side) * 2 === levelBladeWave.halfSpan);
+  // Upright: one tall blade turned on its edge, whatever it hits.
+  const upright = sampleBladeWave(uprightBladeWave, 1);
+  assert.equal(upright.lenses.length, 2);
+  assert.ok(upright.lenses.every(({ roll, span }) => roll === Math.PI / 2 && span > 3));
+  // Crossed: two blades that lean opposite ways.
+  const crossed = sampleBladeWave(crossedBladeWave, 1);
+  assert.deepEqual([...new Set(crossed.lenses.map(({ roll }) => roll))].sort(), [-0.8, 0.8]);
+  // The speed lines stream back from the length of the blade.
+  assert.ok(level.lines.spread > 2 && upright.lines.spread < 0.3);
+  assert.ok(upright.lines.height[1] > 1 && level.lines.height[1] < 0.2);
 });

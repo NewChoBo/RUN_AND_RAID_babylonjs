@@ -258,7 +258,7 @@ export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
     );
   }
 
-  // What a skill sends flying trails speed lines, and a blade wave is drawn as its crescents.
+  // What a skill sends flying trails speed lines. A blade wave is drawn here whole.
   for (const shot of view.projectiles) {
     const owner = view.runners.find(({ hero }) => hero === shot.hero);
     const tickRate = owner?.tickRate ?? authoredCombatHz;
@@ -272,16 +272,33 @@ export function combatStrayDraws(scene: CombatEffectScene): Draw[] {
     const speed = shot.metersPerTick * tickRate;
     const seed = Math.round(shot.x * 13 + shot.z * 7) + shot.skill * 5;
     if (blade) {
-      // The blade bows the way it flies: its cutter stands behind its front.
-      const { behind, layers } = sampleBladeWave(blade, seed, shot.attack.flight.contact.halfWidth);
-      crescents(
-        { x: at.x - shot.dx * behind, z: at.z - shot.dz * behind },
+      // A blade wave is clean: smooth lenses turned about the line of flight, nothing rough.
+      const { lenses, lines } = sampleBladeWave(blade, shot.attack.flight.contact.halfWidth);
+      for (const lens of lenses)
+        draws.push({
+          kind: 'shape',
+          shape: 'sphere',
+          // To the right of the flight is (dz, -dx).
+          center: {
+            x: at.x - shot.dx * lens.back + shot.dz * lens.side,
+            y: altitude,
+            z: at.z - shot.dz * lens.back - shot.dx * lens.side,
+          },
+          size: { x: lens.span, y: lens.thickness, z: lens.depth },
+          yaw: Math.atan2(shot.dx, shot.dz) + lens.yaw,
+          roll: lens.roll,
+          surface: 'flat',
+          ink: { color: lens.color, opacity: lens.opacity, blend: 'add' },
+        });
+      trailing(
+        at,
         altitude,
-        Math.atan2(shot.dx, shot.dz),
-        layers,
-        blade.color,
-        blade.echoColor ?? heroFx(shot.hero)?.tint ?? blade.color,
+        shot.dx,
+        shot.dz,
+        sampleSpeedLines(lines, seed, now, speed, 0),
+        blade.bodyColor,
       );
+      continue;
     }
     const lines = fx?.flightLines === false ? undefined : (fx?.flightLines ?? defaultFlightLines);
     if (lines && speed >= flightLineSpeed)
