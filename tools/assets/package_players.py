@@ -97,6 +97,20 @@ def write_drive_checksums(work, groups):
     write_changed(work / "SHA256SUMS.txt", "".join(sums).encode())
 
 
+def lock_archives(archives):
+    """Record the asset-repository work file and commit each installed group was baked from."""
+    path = ROOT / "tools/assets/asset-lock.json"
+    lock = read_json(path) if path.exists() else {}
+    for group, outfits in archives.items():
+        revisions = {json.dumps(revision, sort_keys=True) for revision in outfits.values()}
+        if len(revisions) != 1:
+            raise ValueError(f"{group} outfits were baked from different work files: rebake them")
+        revision = json.loads(revisions.pop())
+        lock[group] = {k: revision[k] for k in ("file", "sha256", "commit")}
+    if archives:
+        save_json(path, dict(sorted(lock.items())))
+
+
 def main(timeline=None, selected=()):
     work = WORK / "player-release"
     groups = {}
@@ -121,6 +135,7 @@ def main(timeline=None, selected=()):
     archive_folder = work / "GLB"
     archive_folder.mkdir(parents=True, exist_ok=True)
     installed = []
+    archives = {}
     for group, rows in groups.items():
         if group.casefold() not in selected:
             continue
@@ -153,6 +168,12 @@ def main(timeline=None, selected=()):
                 path = folder / filename
                 if not path.exists():
                     path = folder / (skin + ".glb")
+                metadata = read_json(path.with_suffix(".json"))
+                revision = metadata.get("archive")
+                if revision and not revision["committed"]:
+                    raise ValueError(f"Commit {revision['file']} in the asset repository, then rebake")
+                if revision:
+                    archives.setdefault(group.lower(), {})[skin] = revision
                 source_data = fighter_materials(path.read_bytes())
                 # Weapon bones hang from the spine, so an attack over a stride keeps them in hand.
                 data = hang_weapons(battle_motion(source_data, group.lower(), skin))
@@ -170,8 +191,7 @@ def main(timeline=None, selected=()):
                 relative = "Outfits/" + filename
                 bundle.writestr(relative, source_data)
                 entries.append(
-                    dict(file=relative, sha256=hashlib.sha256(source_data).hexdigest(),
-                         **read_json(path.with_suffix(".json")))
+                    dict(file=relative, sha256=hashlib.sha256(source_data).hexdigest(), **metadata)
                 )
             reference = work / "Reference" / (group.lower() + ".json.gz")
             bundle.write(reference, "Reference/" + reference.name)
@@ -191,6 +211,7 @@ def main(timeline=None, selected=()):
     write_changed(
         hashes, "".join(f"{checksums[p]}  {p}\n" for p in sorted(checksums)).encode("utf8")
     )
+    lock_archives(archives)
     references = [work / "Reference" / (group.lower() + ".json.gz") for group in groups]
     if all(path.exists() for path in references):
         all_clocks = {}

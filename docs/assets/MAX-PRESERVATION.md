@@ -4,6 +4,8 @@
 
 ## 열기
 
+편집 작업본 `blend/`, `native-edit/`, `authoring/`, `extended-edit/`은 비공개 에셋 저장소의 `preservation/`에서 판을 관리한다([Player 에셋](PLAYER-ASSETS.md#현재-작업본과-경기-에셋)). `cache/`의 Alembic과 Drive 묶음은 원본에서 다시 만들 수 있어 Drive에만 둔다.
+
 1. 개인 Drive의 **Run and Raid - Player Assets → 원본별 Blender 작업본 2026-11-28 → Blender**에서 원하는 그룹 ZIP을 받아 폴더 구조를 유지하며 압축을 푼다. 큰 그룹은 여러 ZIP으로 나뉜다. 각 ZIP은 독립적으로 열 수 있고, 루트의 `Blender-index.csv`에서 원본 이름으로 필요한 ZIP을 찾을 수 있다.
 2. ZIP의 `index.csv`에서 원본 MAX 경로, Blender 파일명, 원래 FPS와 시작·끝 프레임을 찾는다. `blend/` 안의 파일은 한 파일이 원본 한 장면이다. Blender 5.3에서 작업하고 검사했다.
 3. 기본 뷰 레이어에서 리그를 편집한다. 같은 장면을 Max가 계산한 모습으로 재생하려면 뷰 레이어 목록에서 **MAX evaluated**를 선택한다. 이 레이어는 `cache/` 안의 상대경로 Alembic을 읽는다. 다른 PC로 옮길 때에도 두 폴더를 함께 복사한다.

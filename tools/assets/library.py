@@ -17,6 +17,27 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def archive_revision(path):
+    """Where a work file in the private asset repository (tools/assets/link_assets.py) stands."""
+    import subprocess
+
+    real = Path(path).resolve()
+
+    def git(*args):
+        return subprocess.run(["git", "-C", str(real.parent), *args], check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    top = Path(git("rev-parse", "--show-toplevel"))
+    relative = real.relative_to(top.resolve()).as_posix()
+    return {
+        "file": relative,
+        "sha256": digest(real.read_bytes()),
+        "commit": git("rev-parse", "HEAD"),
+        # A file edited since that commit cannot be found again from it.
+        "committed": not git("status", "--porcelain", "--", relative),
+    }
+
+
 def write_changed(path, data):
     if path.is_file() and path.read_bytes() == data:
         return

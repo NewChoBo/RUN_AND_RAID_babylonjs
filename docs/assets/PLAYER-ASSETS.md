@@ -4,13 +4,15 @@
 
 원본 한 장면씩 편집하거나 3ds Max에서 계산한 표면과 비교하려면 [원본별 Blender 작업본](MAX-PRESERVATION.md)을 사용한다.
 
-Google Drive의 **Run and Raid - Player Assets**에서 `Blender/<그룹>.blend`를 내려받아 편집한다. Scene 선택기의 각 장면은 원본 MAX 한 개와 대응한다. `FBX/<그룹>.zip`에는 FBX와 텍스처가 있다. `GLB/<그룹>.zip`의 `Scenes/`에는 원본별 GLB, `Outfits/`에는 경기·상점용 GLB, `index.json`에는 출처와 클립 매핑이 있다. 다운로드한 파일은 Drive 루트의 `SHA256SUMS.txt`로 검사할 수 있다.
+원본 MAX, 구운 FBX, Blender 작업본은 비공개 에셋 저장소 `NewChoBo/RUN_AND_RAID_assets`(Git LFS)에서 판을 관리한다. 이 프로젝트 옆에 클론하고 `python tools/assets/link_assets.py`를 실행하면 `asset-sources/player`, `asset-sources/baked-fbx`, `.asset-work/player-release/Blender`, `.asset-work/max-preservation/`의 편집 작업본 경로가 그 저장소의 폴더로 연결된다. 다른 위치에 두면 `RUN_RAID_ASSETS`에 경로를 적는다. 작업본은 에셋 저장소에 커밋한 뒤 굽는다. 설치할 때 그룹별로 쓴 작업본의 해시와 에셋 저장소 커밋이 `tools/assets/asset-lock.json`에 남고, 커밋하지 않은 작업본으로 구운 외형은 설치하지 않는다.
+
+`blender/<그룹>.blend`를 편집한다. Scene 선택기의 각 장면은 원본 MAX 한 개와 대응한다. Google Drive의 **Run and Raid - Player Assets**에는 나눠 주기 위한 묶음이 있다. `FBX/<그룹>.zip`에는 FBX와 텍스처가 있다. `GLB/<그룹>.zip`의 `Scenes/`에는 원본별 GLB, `Outfits/`에는 경기·상점용 GLB, `index.json`에는 출처와 클립 매핑이 있다. 다운로드한 파일은 Drive 루트의 `SHA256SUMS.txt`로 검사할 수 있다.
 
 게임과 Drive에서 같은 외형은 같은 파일명을 쓴다. 예를 들어 해머 근위대 외형은 `hammer-royalguard.glb`, 해머 기본 달리기는 `hammer-default-run.glb`와 `hammer-default-run.fbx`, 기본 편집 장면은 `hammer-default-scene.glb`다. 구버전·변형 장면은 원본의 하위 폴더 이름까지 덧붙인다. 각 FBX의 원본 MAX 경로와 프레임 범위는 `fbx-index.csv`에서 찾을 수 있다. FBX에 연결된 원본 TGA는 재연결에 쓰이는 이름을 유지한다.
 
 31개 그룹의 장면 GLB 876개 중 851개에는 메시가 있고, 25개는 본·헬퍼 장면이다. 별도 제작된 걷기가 없는 경기 모델은 대응하는 달리기·비행·대기 장면의 원래 길이를 사용한다. 칼리의 중독은 다음 평타를 강화하므로 전용 원본이 없는 이 슬롯에 평타 동작을 연결했다. 피부·의상 디퓨즈의 알파는 마스크로 보존하고 경기용 본체는 불투명하게 렌더링한다. 일부 제작용 장면은 원본 ZIP에 없는 텍스처를 참조한다. 편집 파일의 장면 속성과 그룹별 GLB 색인에 해당 참조를 기록했다.
 
-원본 ZIP을 준비한 작업 환경에서 전체 라이브러리를 다시 만들 때는 Drive의 FBX 압축을 `asset-sources/baked-fbx/`에 푼다. 편집 작업본의 출력은 `.asset-work/player-release/Blender/`다. 이미 Drive에서 받은 작업본이 있으면 `glb` 단계부터 실행한다.
+전체 라이브러리를 다시 만들 때는 에셋 저장소를 연결한다. 편집 작업본의 출력 `.asset-work/player-release/Blender/`도 그 저장소의 `blender/`다. 작업본을 처음부터 다시 만들지 않으면 `glb` 단계부터 실행한다.
 
 ```powershell
 uv run --no-project --python 3.13 --with bpy==5.3.0 --with pillow==11.1.0 python tools/assets/player_archive.py blend --timeline "C:/art/fbx-index.csv"
@@ -115,7 +117,7 @@ uv run --no-project --python 3.13 --with bpy==5.3.0 python tools/assets/assemble
 python tools/assets/package_players.py --groups rildin
 ```
 
-[외형 검사](../../tests/integration/outfit-skin.test.mjs)는 릴딘 외형을 대기·달리기·평타·점프 자세로 스키닝해 부츠 모서리가 5cm 넘게, 다른 모서리가 0.6m 넘게 늘어나지 않는지 본다. Drive의 `Blender/rildin.blend`는 고치기 전 판이다.
+[외형 검사](../../tests/integration/outfit-skin.test.mjs)는 릴딘 외형을 대기·달리기·평타·점프 자세로 스키닝해 부츠 모서리가 5cm 넘게, 다른 모서리가 0.6m 넘게 늘어나지 않는지 본다. 고치기 전 판은 에셋 저장소의 첫 커밋에 있다.
 
 ## 경기 카메라에서 원작 외형 확인
 

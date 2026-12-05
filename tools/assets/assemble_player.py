@@ -13,7 +13,7 @@ import bpy
 from activate import activate, fighter_materials, write_glb_json
 from drizz_skin import restore_drizz_skin
 from asset_names import outfit_name
-from library import PUBLIC, ROOT, WORK, read_json, save_json
+from library import PUBLIC, ROOT, WORK, archive_revision, read_json, save_json
 from mathutils import Matrix
 
 STANDARD = {
@@ -350,7 +350,7 @@ def assemble(blend, outfit=None, item=None, plan=None):
         tmp.write_bytes(fighter_materials(tmp.read_bytes()))
         activate(hero, tmp)
     tmp.replace(out)
-    metadata = {"source": base["source_max"], "clips": paths}
+    metadata = {"source": base["source_max"], "clips": paths, "archive": archive_revision(blend)}
     if skin_parts:
         metadata["skinSources"] = [s["source_max"] for s, _, _ in skin_parts]
     save_json(out.with_suffix(".json"), metadata)
