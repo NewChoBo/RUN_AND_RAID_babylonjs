@@ -16,8 +16,24 @@ function swordReachBonus(runner: CombatantView, tick: number) {
   return (runner.heroView.empoweredUntil ?? 0) > tick ? unboundSword.reachBonus : 0;
 }
 
-function slashRearwardYaw({ self }: CombatRead) {
-  if (Math.abs(self.yaw) > Math.PI / 2) return self.jumping ? Math.PI : self.yaw;
+/** The angle from `forward` to `yaw`, from -π to π. */
+function turnFrom(forward: number, yaw: number) {
+  return Math.atan2(Math.sin(yaw - forward), Math.cos(yaw - forward));
+}
+
+/** Whether the slash is a retreat: steered more than a right angle away from the front. */
+function slashRetreats({ self, forwardYaw }: CombatRead) {
+  return Math.abs(turnFrom(forwardYaw(), self.yaw)) > Math.PI / 2;
+}
+
+/**
+ * The way the slash cuts. Toward the front, or the way it retreats. Undefined for straight ahead
+ * on the road (+Z), as the cone has always cut there.
+ */
+function slashYaw(read: CombatRead) {
+  const forward = read.forwardYaw();
+  if (slashRetreats(read)) return read.self.jumping ? forward + Math.PI : read.self.yaw;
+  return forward === 0 ? undefined : forward;
 }
 
 const chainAttack: AreaAttack<'cast'> = {
@@ -26,7 +42,7 @@ const chainAttack: AreaAttack<'cast'> = {
   area: {
     kind: 'sector',
     halfAngle: Math.PI / 4,
-    rearwardYaw: slashRearwardYaw,
+    rearwardYaw: slashYaw,
     belowHeight: chainSlash.maxHeight,
     radius: (combat) => chainSlash.reach + swordReachBonus(combat.self, combat.tick()),
   },
@@ -100,11 +116,11 @@ export const rildin = defineHero('rildin', {
       fx: 'weaponSweep',
       apply(combat, _cast, state) {
         const comboStep = state.view.slashes + 1;
-        const yaw = slashRearwardYaw(combat);
-        if (yaw !== undefined && !combat.self.jumping) {
+        const yaw = slashYaw(combat);
+        if (slashRetreats(combat) && !combat.self.jumping) {
           const endpoint = pointAlongDirection(
             combat.self,
-            directionFromYaw(yaw),
+            directionFromYaw(yaw!),
             chainSlash.backstepMetres,
           );
           combat.dash(0, endpoint, chainSlash.backstepTicks, { comboStep });

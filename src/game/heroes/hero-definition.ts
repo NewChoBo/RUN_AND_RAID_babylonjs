@@ -95,6 +95,8 @@ export interface HeroView {
 export interface CombatRead {
   readonly self: CombatantView;
   tick(): number;
+  /** The way this combatant's front points for attacks it does not aim (`forward` option). */
+  forwardYaw(): number;
   readonly stats: HeroStats;
   /** Position or nearest collider point for the given origin. */
   position(target: DamageTarget, from?: CombatPoint): CombatantView | CombatPoint | undefined;

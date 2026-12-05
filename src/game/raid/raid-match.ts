@@ -124,6 +124,8 @@ export class RaidMatch extends CombatMatch implements RaidView {
         protectionTicks: () => raidRespawnProtectionTicks(tickRate),
       },
       idleFacing: raidMovementFacing,
+      // Every runner's front is the road ahead; turning back is a retreat.
+      forward: () => 0,
       objective: training
         ? undefined
         : {

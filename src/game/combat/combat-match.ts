@@ -133,6 +133,11 @@ export interface CombatMatchOptions {
   readonly sight: CombatSight;
   /** Where a combatant faces while no action or travel turns it. Its steering yaw when absent. */
   readonly idleFacing?: (runner: CombatantView) => number;
+  /**
+   * The way a combatant's front points for attacks it does not aim, such as a sword's cone.
+   * Its heading when absent, as on open ground. The wagon chase holds it to the road ahead.
+   */
+  readonly forward?: (runner: CombatantView) => number;
   readonly objective?: CombatObjective;
   readonly targets?: readonly CombatTarget[];
   readonly training?: CombatTraining;
@@ -150,6 +155,7 @@ export class CombatMatch {
   readonly #ground: CombatGround;
   readonly #sight: CombatSight;
   readonly #idleFacing?: CombatMatchOptions['idleFacing'];
+  readonly #forward?: CombatMatchOptions['forward'];
   readonly #skillGeometry: readonly SkillGeometry[];
   readonly #objective?: CombatObjective;
   readonly #respawn: CombatMatchOptions['respawn'];
@@ -195,6 +201,7 @@ export class CombatMatch {
     ground,
     sight,
     idleFacing,
+    forward,
     skillGeometry,
     objective,
     targets,
@@ -208,6 +215,7 @@ export class CombatMatch {
     this.#ground = ground;
     this.#sight = sight;
     this.#idleFacing = idleFacing;
+    this.#forward = forward;
     this.#skillGeometry = roster.runners.map(skillGeometry);
     this.#fields = new CombatFields(
       (point, ticks) => this.#skillGeometry[0]!.groundPointAfter(point, ticks),
@@ -478,6 +486,7 @@ export class CombatMatch {
         });
       },
       isRespawnProtected: (target) => respawnProtected(this.position(r, target), this.tick),
+      forwardYaw: () => this.#forward?.(r) ?? r.yaw,
       sectorTargetContact: (target, center, halfAngle, radius, yaw) => {
         if (target !== this.#objective?.id) return undefined;
         if (yaw !== undefined) return false;
