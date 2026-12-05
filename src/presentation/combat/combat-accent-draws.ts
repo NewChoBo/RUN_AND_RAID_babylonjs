@@ -1,7 +1,8 @@
 import type { Draw } from '@run-and-raid/engine-core/contract/frame.ts';
+import { lightBlend } from '@run-and-raid/engine-core/fx.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
-import type { StrayStrokeStyle } from '#content/combat/hero-fx/types.ts';
+import type { AuraWispStyle, StrayStrokeStyle } from '#content/combat/hero-fx/types.ts';
 import {
   dashWakeSpeed,
   defaultDashWake,
@@ -26,7 +27,7 @@ import {
 import type { CombatEffectScene } from './combat-effect-draws.ts';
 import { fixedGroundPoint } from './effect-space.ts';
 import { sampleBladeWave } from './blade-wave.ts';
-import { sampleCastAura } from './cast-aura.ts';
+import { sampleAuraWisps, sampleCastAura, type AuraWisp } from './cast-aura.ts';
 import { sampleDashWake } from './dash-wake.ts';
 import { sampleHitBurst } from './hit-burst.ts';
 import { projectileAdvance } from './projectile-view.ts';
@@ -460,6 +461,42 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     }
   }
 
+  /** Draws the wisps of an aura around a body standing at `at`. */
+  function wisps(
+    at: CombatPoint,
+    lift: number,
+    style: AuraWispStyle,
+    samples: readonly AuraWisp[],
+  ) {
+    for (const wisp of samples)
+      if (wisp.opacity > 0.01)
+        draws.push({
+          kind: 'sprite',
+          center: { x: at.x + wisp.x, y: lift + wisp.y, z: at.z + wisp.z },
+          width: wisp.width,
+          height: wisp.width,
+          rotation: 0,
+          ink: {
+            color: style.color,
+            opacity: Math.min(1, wisp.opacity),
+            pattern: style.pattern,
+            blend: lightBlend(style.pattern),
+          },
+        });
+  }
+
+  // What hangs about a hero all the time.
+  for (const runner of view.runners) {
+    const aura = heroFx(runner.hero)?.aura;
+    if (!aura || runner.respawn) continue;
+    wisps(
+      positions[runner.slot] ?? runner,
+      scene.height(runner.slot),
+      aura,
+      sampleAuraWisps(aura, runner.slot * 41 + 7, (now * authoredCombatHz) / runner.tickRate),
+    );
+  }
+
   // Cast auras wind around their caster from the cast, whatever the skill does afterwards.
   for (const action of view.actions) {
     const runner = view.runners[action.slot];
@@ -468,19 +505,35 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     const center = positions[action.slot] ?? runner;
     const lift = scene.height(action.slot);
     const age = ((now - action.tick) * authoredCombatHz) / runner.tickRate;
+    if (age < 0 || age >= aura.ticks) continue;
     for (const { points, opacity } of sampleCastAura(aura, action.id, age))
       for (let index = 1; index < points.length; index++) {
         const from = points[index - 1]!;
         const to = points[index]!;
         const weight = 0.25 + 0.75 * to.along;
-        draws.push({
-          kind: 'beam',
+        const ends = {
           from: { x: center.x + from.x, y: lift + from.y, z: center.z + from.z },
           to: { x: center.x + to.x, y: lift + to.y, z: center.z + to.z },
+        };
+        draws.push({
+          kind: 'beam',
+          ...ends,
           width: aura.width * weight,
-          ink: { color: aura.color, opacity: opacity * weight, blend: 'add' },
+          ink: { color: aura.color, opacity: opacity * weight, blend: aura.blend ?? 'add' },
         });
+        if (aura.edgeColor)
+          draws.push({
+            kind: 'beam',
+            ...ends,
+            width: 0.28 * aura.width * weight,
+            ink: { color: aura.edgeColor, opacity: 0.7 * opacity * weight, blend: 'add' },
+          });
       }
+    if (aura.wisps) {
+      // The wisps come up with the aura and die away with it.
+      const strength = Math.min(1, age / 3, (aura.ticks - age) / 5);
+      wisps(center, lift, aura.wisps, sampleAuraWisps(aura.wisps, action.id + 3, age, strength));
+    }
   }
   return draws;
 }

@@ -92,6 +92,14 @@ function lightAlpha(shape: LightPattern, u: number, v: number, roughness: number
       const rim = Math.min(1, (1 - radius) * 9);
       return texture * 0.97 * (1 - 0.45 * radius * (1 - arm)) * rim;
     }
+    case 'gloom': {
+      // A puff of darkness: dense through its middle and soft all the way out, a little lopsided
+      // so that puffs laid over one another do not read as discs. Laid over the picture.
+      const radius = Math.sqrt(r2);
+      const angle = Math.atan2(v, u);
+      const lobes = 0.82 + 0.18 * Math.cos(3 * angle + 4 * radius);
+      return texture * 0.92 * edge ** 1.3 * lobes;
+    }
     case 'halo':
       return texture * edge ** 3;
   }

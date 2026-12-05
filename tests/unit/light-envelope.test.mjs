@@ -170,6 +170,11 @@ test('a void covers what is under it and is laid over the picture, not added to 
   assert.ok(ringAlpha('void', 0.1) > 0.9);
   assert.ok(ringAlpha('void', 0.8) > 0.6);
   assert.ok(ringAlpha('void', 0.995) < 0.1);
+  // A puff of gloom is soft all the way out and is laid over the picture too.
+  assert.equal(lightBlend('gloom'), 'normal');
+  assert.ok(ringAlpha('gloom', 0.1) > 0.7);
+  assert.ok(ringAlpha('gloom', 0.6) > 0.3 && ringAlpha('gloom', 0.6) < ringAlpha('gloom', 0.1));
+  assert.ok(ringAlpha('gloom', 0.97) < 0.05);
   // Abyss's fields are dark inks on that pattern.
   const { abyssFx } = await import('#content/combat/hero-fx/abyss.ts');
   const dark = (hex) => Math.max(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))) < 32;

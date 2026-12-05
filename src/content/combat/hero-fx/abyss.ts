@@ -1,8 +1,46 @@
 import { sacrificeRadius } from '#game/heroes/abyss/tuning.ts';
 import type { HeroFxProfile } from './types.ts';
 
+// Near black with a trace of violet, laid over the picture in soft puffs.
+const smoke = { color: '#120722', pattern: 'gloom' } as const;
+
+/** Darkness wraps Abyss when a skill is cast: black ribbons edged in violet, and rising smoke. */
+const darkAura = {
+  color: '#07030d',
+  blend: 'normal',
+  edgeColor: '#8a4fe0',
+  ticks: 18,
+  ribbons: 3,
+  radius: 0.9,
+  height: [0.4, 1.6],
+  arc: 2.8,
+  turns: 1.1,
+  tilt: 0.55,
+  width: 0.2,
+  opacity: 0.92,
+  wisps: {
+    ...smoke,
+    count: 8,
+    lifeTicks: 14,
+    radius: 0.85,
+    height: [0.2, 2.3],
+    width: [0.9, 1.7],
+    opacity: 0.8,
+  },
+} as const;
+
 export const abyssFx = {
   tint: '#b685ff',
+  // A little darkness always hangs about Abyss.
+  aura: {
+    ...smoke,
+    count: 5,
+    lifeTicks: 30,
+    radius: 0.75,
+    height: [0.1, 2],
+    width: [0.8, 1.4],
+    opacity: 0.5,
+  },
   sprite: 'twirl_01',
   particles: 'vortex',
   attachment: {
@@ -16,6 +54,7 @@ export const abyssFx = {
   skills: {
     q: {
       projectile: 'orb',
+      castAura: darkAura,
 
       contactLight: {
         color: '#e854bd',
@@ -36,6 +75,7 @@ export const abyssFx = {
       },
     },
     w: {
+      castAura: darkAura,
       // Original W: a black pit with a thin violet edge. It darkens the road instead of lighting it.
       fieldLight: {
         color: '#07030d',
@@ -48,6 +88,7 @@ export const abyssFx = {
       },
     },
     r: {
+      castAura: { ...darkAura, ticks: 26, ribbons: 4 },
       vortex: {
         // A black hole: a lightless core, darkness that turns as it pulls, a violet edge.
         core: '#020104',
@@ -64,7 +105,9 @@ export const abyssFx = {
       },
     },
     e: {
-      // Original E: a black pool under Abyss, edged in violet.
+      // Original E: a black pool under Abyss, edged in violet. The darkness stays on Abyss for
+      // as long as an aura may.
+      castAura: { ...darkAura, ticks: 30, ribbons: 4 },
       shockwave: {
         startScale: 0.3,
         expandTicks: 5,

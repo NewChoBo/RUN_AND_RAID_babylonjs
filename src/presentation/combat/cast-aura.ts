@@ -1,6 +1,6 @@
-import { heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
+import { heldFade, swell } from '@run-and-raid/engine-core/runtime/envelope.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
-import type { CastAuraStyle } from '#content/combat/hero-fx/types.ts';
+import type { AuraWispStyle, CastAuraStyle } from '#content/combat/hero-fx/types.ts';
 import { scattered } from './scatter.ts';
 
 const segments = 6;
@@ -46,4 +46,39 @@ export function sampleCastAura(style: CastAuraStyle, seed: number, age: number):
     ribbons.push({ points, opacity: style.opacity * Math.min(1, t * 6) * heldFade(t, 1, 0.5) });
   }
   return ribbons;
+}
+
+export interface AuraWisp extends Vec3 {
+  readonly width: number;
+  readonly opacity: number;
+}
+
+/**
+ * The wisps of an aura at `clock` ticks, relative to the feet. Each rises on its own clock from
+ * its own place around the body, turning and drawing in toward it, swells out of nothing and
+ * thins away, and is replaced. `strength` scales them all, to bring an aura in and out.
+ */
+export function sampleAuraWisps(
+  style: AuraWispStyle,
+  seed: number,
+  clock: number,
+  strength = 1,
+): AuraWisp[] {
+  const [low, high] = style.height;
+  const [start, end] = style.width;
+  return Array.from({ length: style.count }, (_, index) => {
+    const own = clock + style.lifeTicks * scattered(seed, index, style.count).delay * 3;
+    const round = Math.floor(own / style.lifeTicks);
+    const t = own / style.lifeTicks - round;
+    const { angle, size } = scattered(seed + 31 * (round + 1), index, style.count);
+    const turned = angle + 0.9 * t;
+    const out = style.radius * (0.65 + 0.35 * size) * (1 - 0.35 * t);
+    return {
+      x: Math.sin(turned) * out,
+      y: low + (high - low) * t,
+      z: Math.cos(turned) * out,
+      width: (start + (end - start) * t) * (0.7 + 0.3 * size),
+      opacity: style.opacity * swell(t) * strength,
+    };
+  });
 }

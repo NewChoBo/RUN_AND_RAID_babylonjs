@@ -136,8 +136,30 @@ export interface StrayStrokeStyle {
  * reads on the caster's own body before anything happens elsewhere. It belongs to the first
  * stage of an effect (docs/architecture/FX.md) and follows the caster.
  */
+export interface AuraWispStyle {
+  readonly color: string;
+  /** A smoke pattern covers what is behind it; a light pattern is added to it. */
+  readonly pattern: LightPattern;
+  readonly count: number;
+  /** How long one wisp takes to rise and thin out before another takes its place. */
+  readonly lifeTicks: number;
+  /** How far from the body the wisps start, in metres. They draw in as they rise. */
+  readonly radius: number;
+  /** Where a wisp starts and ends above the feet, in metres. */
+  readonly height: readonly [number, number];
+  /** How wide a wisp is when it starts and when it ends, in metres. */
+  readonly width: readonly [number, number];
+  readonly opacity: number;
+}
+
 export interface CastAuraStyle {
   readonly color: string;
+  /** `normal` lays the ribbons over the picture, so a dark colour is dark. Added light unless said. */
+  readonly blend?: 'normal';
+  /** A thin line of light along each ribbon. A dark ribbon needs one to be seen against the dark. */
+  readonly edgeColor?: string;
+  /** Wisps that rise around the caster while the aura lasts. */
+  readonly wisps?: AuraWispStyle;
   /** How long the aura lasts from the cast, in ticks at 30 Hz. */
   readonly ticks: number;
   readonly ribbons: number;
@@ -659,6 +681,11 @@ export interface SkillFxProfile {
 }
 
 export interface HeroFxProfile {
+  /**
+   * What hangs about the hero all the time: a few faint wisps that mark who they are. It is kept
+   * faint, so it never competes with a skill.
+   */
+  readonly aura?: AuraWispStyle;
   readonly weaponTrail?: WeaponTrailStyle;
   readonly attachment?: HeroAttachmentStyle;
   /** Cast light colours that replace the shared colour of an attack visual. */

@@ -72,7 +72,7 @@ test('a spin flings its strokes along the turn, a burst sends them outward', () 
 });
 
 test('a burst puts its strokes on the frame as beams, and reduced motion draws none', () => {
-  const match = new RaidMatch(['flare', 'abyss', 'longshot', 'jade']);
+  const match = new RaidMatch(['flare', 'hammer', 'longshot', 'jade']);
   for (let i = 0; i < 30; i++) match.step();
   assert.ok(match.cast(0, 1));
   match.step();
@@ -111,7 +111,7 @@ test('a burst is laid on the road a little ahead of its caster and falls behind 
   const { burstLeadTicks } = await import('#content/combat/hero-fx/types.ts');
   /** Where the effect of a skill is drawn `ticks` after its cast, and where it was cast. */
   const centre = (hero, skill, ticks) => {
-    const match = new RaidMatch([hero, 'abyss', 'longshot', 'jade']);
+    const match = new RaidMatch([hero, 'hammer', 'longshot', 'jade']);
     for (let i = 0; i < 30; i++) match.step();
     const [caster] = match.runners;
     caster.rage = 100;
@@ -176,7 +176,7 @@ test('a cast aura winds ribbons around its caster and is gone when its life is o
 });
 
 test('Flare E wraps Flare in its cast aura while the cast is fresh', () => {
-  const match = new RaidMatch(['flare', 'abyss', 'longshot', 'jade']);
+  const match = new RaidMatch(['flare', 'hammer', 'longshot', 'jade']);
   for (let i = 0; i < 30; i++) match.step();
   const [flare] = match.runners;
   const rival = match.runners.find(({ team }) => team !== flare.team);
@@ -237,7 +237,7 @@ test('a dash leaves a wake that keeps clear of the body and changes line by line
 
 test('Kaiken E leaves its wake behind Kaiken while the dash lasts', async () => {
   const { raidSkill } = await import('../../src/game/raid/heroes/hero-catalog.ts');
-  const match = new RaidMatch(['kaiken', 'abyss', 'longshot', 'jade']);
+  const match = new RaidMatch(['kaiken', 'hammer', 'longshot', 'jade']);
   for (let i = 0; i < 30; i++) match.step();
   const [kaiken] = match.runners;
   const rival = match.runners.find(({ team }) => team !== kaiken.team);
@@ -315,7 +315,7 @@ test('a slash arc is drawn in along the cut, stands, and wears away from where i
 
 test('a skill that cuts draws its arc in front of the cutter; a basic attack draws none', async () => {
   const { raidSkill } = await import('../../src/game/raid/heroes/hero-catalog.ts');
-  const match = new RaidMatch(['rildin', 'abyss', 'longshot', 'jade']);
+  const match = new RaidMatch(['rildin', 'hammer', 'longshot', 'jade']);
   for (let i = 0; i < 30; i++) match.step();
   const [rildin] = match.runners;
   const scene = () => ({
@@ -346,7 +346,7 @@ test('a skill that cuts draws its arc in front of the cutter; a basic attack dra
 });
 
 test('a blade wave is drawn as clean lenses with speed lines; its cutter stands bare', async () => {
-  const match = new RaidMatch(['kaiken', 'abyss', 'longshot', 'jade']);
+  const match = new RaidMatch(['kaiken', 'hammer', 'longshot', 'jade']);
   for (let i = 0; i < 30; i++) match.step();
   const [kaiken] = match.runners;
   const scene = () => ({
@@ -491,7 +491,7 @@ test('a skill hit bursts on its target; a basic hit and a heal do not', async ()
   assert.ok(heavy.flash.width > repeated.flash.width);
 
   // In a match: Flare W hits the rival beside her.
-  const match = new RaidMatch(['flare', 'abyss', 'longshot', 'jade']);
+  const match = new RaidMatch(['flare', 'hammer', 'longshot', 'jade']);
   for (let i = 0; i < 30; i++) match.step();
   const [flare] = match.runners;
   const rival = match.runners.find(({ team }) => team !== flare.team);
@@ -543,7 +543,7 @@ test('a shockwave leaves fast, stops at the radius of the hit and never runs pas
 test('an area hit with no effect of its own sends a shockwave; one with a ground pulse does not', () => {
   const rings = (hero, skill) => {
     const match = new RaidMatch(
-      [hero, 'abyss', 'longshot', 'jade']
+      [hero, 'hammer', 'longshot', 'jade']
         .filter((h, i, all) => all.indexOf(h) === i)
         .concat('hammer')
         .slice(0, 4),
@@ -572,4 +572,61 @@ test('an area hit with no effect of its own sends a shockwave; one with a ground
     assert.ok(radius + thickness / 2 <= kali.cue.footprint.radius + 1e-9);
   // Flare W has its own pulse and rings.
   assert.equal(rings('flare', 1).rings.length, 0);
+});
+
+test('darkness hangs about Abyss and wraps them when a skill is cast', async () => {
+  const { sampleAuraWisps } = await import('#presentation/combat/cast-aura.ts');
+  const { abyssFx } = await import('#content/combat/hero-fx/abyss.ts');
+  const { lightBlend } = await import('@run-and-raid/engine-core/fx.ts');
+  const style = abyssFx.aura;
+  const wisps = sampleAuraWisps(style, 5, 12);
+  assert.equal(wisps.length, style.count);
+  assert.deepEqual(sampleAuraWisps(style, 5, 12), wisps);
+  for (const { x, y, z, width, opacity } of wisps) {
+    // Around the body, between the feet and above the head, never stronger than the style.
+    assert.ok(Math.hypot(x, z) <= style.radius + 1e-9);
+    assert.ok(y >= style.height[0] && y <= style.height[1]);
+    assert.ok(width > 0 && opacity >= 0 && opacity <= style.opacity);
+  }
+  // They rise on their own clocks: not all at one height.
+  const heights = wisps.map(({ y }) => y);
+  assert.ok(Math.max(...heights) - Math.min(...heights) > 0.3);
+  assert.equal(
+    sampleAuraWisps(style, 5, 12, 0).every(({ opacity }) => opacity === 0),
+    true,
+  );
+
+  const match = new RaidMatch(['abyss', 'longshot', 'jade', 'hammer']);
+  for (let i = 0; i < 30; i++) match.step();
+  const [abyss] = match.runners;
+  const scene = () => ({
+    view: match,
+    subtick: 0,
+    positions: match.runners,
+    height: () => 0,
+    camera,
+    reducedMotion: false,
+    roadTick: match.tick,
+    groundPointAfter: raidEffectSpace.groundPointAfter,
+  });
+  const near = ({ center }) => Math.hypot(center.x - abyss.x, center.z - abyss.z) < 1.2;
+  const puffs = () => combatAccentDraws(scene()).filter((d) => d.kind === 'sprite' && near(d));
+  // At rest: a few faint puffs of darkness, laid over the picture.
+  const resting = puffs();
+  assert.ok(resting.length >= 2);
+  for (const { ink } of resting) {
+    assert.equal(lightBlend(ink.pattern), 'normal');
+    assert.equal(ink.blend, 'normal');
+    assert.ok(ink.opacity <= style.opacity);
+  }
+  // On a cast: more of it, and black ribbons each with a line of violet along it.
+  assert.ok(match.cast(0, 2));
+  for (let i = 0; i < 5; i++) match.step();
+  assert.ok(puffs().length > resting.length);
+  const beams = combatAccentDraws(scene()).filter(({ kind }) => kind === 'beam');
+  const { castAura } = abyssFx.skills.e;
+  const dark = beams.filter(({ ink }) => ink.color === castAura.color && ink.blend === 'normal');
+  const edges = beams.filter(({ ink }) => ink.color === castAura.edgeColor && ink.blend === 'add');
+  assert.ok(dark.length >= 12 && edges.length === dark.length);
+  assert.ok(edges.every(({ width }, index) => width < dark[index].width));
 });
