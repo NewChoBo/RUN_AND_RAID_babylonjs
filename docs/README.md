@@ -1,5 +1,7 @@
 # 프로젝트 문서
 
+[2026년 12월 1일~5일 패치노트](PATCH-NOTES-2026-12-01-05.md)
+
 ## 아키텍처와 UI · `architecture/`
 
 - [아키텍처 지도와 모드별 설계](architecture/README.md)에서 계층과 각 모드의 구현 범위를 확인한다. 코드를 둘 자리는 [디렉토리 구조](architecture/STRUCTURE.md)를 따른다.
