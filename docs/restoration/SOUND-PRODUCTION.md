@@ -99,4 +99,4 @@ node tools/audio/elevenlabs.mjs review            # http://127.0.0.1:5390/
 1. **후보 생성**은 텍스처·재질·거리감·길이를 명시한다. 예를 들어 발렛 Q 착탄은 돌의 짧은 균열, 낮은 충격, 짧은 파편을 넣고 음악·사람 말·환경음 없이 만든다. 지속음의 시작·유지·종료는 각각 잘라 사용한다. [ElevenLabs 효과음 생성 가이드](https://elevenlabs.io/docs/eleven-creative/playground/sound-effects)
 2. **파일과 상태 기록**은 `vallet-q-fire-01`, `vallet-q-impact-01`, `hammer-voice-ko-01`처럼 구분한다. 여기서 `ko`는 전투 불능을 뜻한다. 각 후보에 슬롯·단계, 생성 프롬프트나 원작 참조, 생성일·모델·사용 조건, 재생 이벤트, 채택 상태를 기록한다.
 3. **게임에서 판정**은 시전 취소, 빗나감, 연타, 보호막 흡수, 동시 사망, 재접속과 리플레이 탐색을 포함한다. 사용한 입력·발사·접촉·실제 피해 틱을 비교한다. 음성은 피격음과 공격음을 덮지 않는지 확인한다.
-4. **오디오 구현**은 기존 시전·발사와 피해·회복 큐를 먼저 사용한다. 적중 무기·재질 구분과 영웅별 기합·피격·사망 재생은 별도 연결 대상으로 둔다. 공개 비교 화면에 개별 파일을 제공하기 전 ElevenLabs 사용 조건을 확인한다. [ElevenLabs Sound Effects 약관](https://elevenlabs.io/creative-terms)
+4. **오디오 구현**은 [전투 사운드 구조](../architecture/AUDIO.md)를 따른다. 지금의 시전·발사 소리를 대체음으로 옮긴 뒤 채택본, 단계별 소리, 음성을 차례로 연결한다. 공개 비교 화면에 개별 파일을 제공하기 전 ElevenLabs 사용 조건을 확인한다. [ElevenLabs Sound Effects 약관](https://elevenlabs.io/creative-terms)
