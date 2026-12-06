@@ -5,7 +5,7 @@ import { feetHeight } from '#game/combat/combat-floor.ts';
 import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '#presentation/combat/effects/combat-accent-draws.ts';
 
-import { createSurvivalScene, SURVIVAL_COMBAT_FX } from '#presentation/survivors/survival-scene.ts';
+import { createSurvivalScene } from '#presentation/survivors/survival-scene.ts';
 import { createFxHomingSampler } from '#presentation/combat/effects/effect-space.ts';
 
 const ledge = 4.2;
@@ -94,26 +94,38 @@ for (const hero of ['hammer', 'longshot', 'kali', 'alice', 'froze', 'hof']) {
   });
 }
 
-test('arrow rain marks the ground at its target across the ledge edge', () => {
+function rainRim(draw, target) {
+  return (
+    draw.kind === 'polyline' &&
+    draw.offsets &&
+    draw.points.every((p) => Math.abs(Math.hypot(p.x - target.x, p.z - target.z) - 3) < 0.05)
+  );
+}
+
+function rimFloors(draw, terrain) {
+  return draw.points.flatMap((p, i) =>
+    [-1, 1].map((sign) => {
+      const edge = draw.offsets[i];
+      const floor = terrain.groundAt(p.x + sign * edge.x, p.z + sign * edge.z);
+      assert.ok(Math.abs(p.y + sign * edge.y - floor - 0.07) < 1e-6);
+      return floor;
+    }),
+  );
+}
+
+test('arrow rain marks each surface across the ledge edge', () => {
   const practice = field('longshot');
   const target = { x: 3, z: 15 };
-  const floor = practice.terrain.groundAt(target.x, target.z);
-  assert.equal(floor, 0);
   practice.step({ ...idle, skill: 'w', target });
-  let rings = 0;
+  const heights = new Set();
   for (let i = 0; i < 65; i++) {
     practice.step(idle);
-    for (const draw of combatEffectDraws(sceneAt(practice))) {
-      if (
-        draw.kind !== 'ring' ||
-        Math.hypot(draw.center.x - target.x, draw.center.z - target.z) > 0.01
-      )
-        continue;
-      assert.ok(Math.abs(draw.center.y - floor) <= 0.1);
-      rings++;
+    for (const draw of combatAccentDraws(sceneAt(practice))) {
+      if (rainRim(draw, target))
+        for (const floor of rimFloors(draw, practice.terrain)) heights.add(floor);
     }
   }
-  assert.ok(rings > 0);
+  assert.ok(heights.has(0) && heights.has(ledge));
 });
 
 test('the survival scene puts the arrow rain boundary on the raised terrace', () => {
@@ -138,12 +150,9 @@ test('the survival scene puts the arrow rain boundary on the raised terrace', ()
       subtick: 0.5,
       reducedMotion: false,
     });
-    const fx = frame.draws.find((draw) => draw.key === SURVIVAL_COMBAT_FX);
-    const rim = fx.fallback.find(
-      (d) => d.kind === 'ring' && d.center.x === target.x && d.center.z === target.z,
-    );
+    const rim = frame.draws.find((draw) => rainRim(draw, target));
     if (rim) {
-      assert.ok(Math.abs(rim.center.y - ledge) <= 0.1);
+      assert.ok(rimFloors(rim, practice.terrain).includes(ledge));
       return;
     }
   }

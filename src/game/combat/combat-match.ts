@@ -501,8 +501,8 @@ export class CombatMatch {
         return count;
       },
       isObjective: (target) => target === this.#objective?.id,
-      damageTargets: (p, radius) => {
-        const targets: DamageTarget[] = this.#areaTargets(r, p, radius);
+      damageTargets: (p, radius, reach) => {
+        const targets: DamageTarget[] = this.#areaTargets(r, p, radius, reach);
         for (const deployable of this.#damageableDeployables(r.team))
           if (distance(p, deployable) <= radius) targets.push(deployable.targetId);
         return targets;
@@ -606,6 +606,7 @@ export class CombatMatch {
                 ...pulse,
                 intervalTicks: authoredTicksAtRate(pulse.intervalTicks, this.tickRate),
               },
+          attackArea(this.#skill(r, skill).attack)?.reach,
         ),
       dash: (skill, to, ticks, options) => this.#startDash(r, skill, to, ticks, options),
       blink: (skill, point, aim) => {

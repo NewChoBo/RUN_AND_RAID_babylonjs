@@ -402,7 +402,10 @@ export function createCombatEffects(
         to = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate);
         const palette = longshotArrowPalette(scene);
         // One ring per damage pulse, on the field's own pulse clock and hit radius.
-        const [wave] = sampleFieldPulseWaves(cue, view.tick + subtick, tickRate, reducedMotion);
+        const [wave] =
+          groundAt === flatFxGround
+            ? sampleFieldPulseWaves(cue, view.tick + subtick, tickRate, reducedMotion)
+            : [];
         let waveRing = pulseRings.get('wave');
         if (wave && !waveRing) {
           waveRing = MeshBuilder.CreateTorus(
@@ -424,7 +427,7 @@ export function createCombatEffects(
         ring.position.set(to.x, groundAt(to.x, to.z) + 0.07, to.z);
         ring.scaling.set(radius, 0.35, radius);
         ring.visibility = 0.3 * heldFade(t, 1, 0.75);
-        ring.setEnabled(true);
+        ring.setEnabled(groundAt === flatFxGround);
         rain ??= createArrowRain(scene, palette.skill, palette.wake);
         rain.draw(
           to,

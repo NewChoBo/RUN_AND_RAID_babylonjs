@@ -38,7 +38,7 @@ import type { PracticeEncounter, PracticeInput } from './practice-session.ts';
 import { FieldSession, fieldSkills } from '../session/field-session.ts';
 
 /** Version of field practice and survival runs. Existing sessions trace back to version 99. */
-const SURVIVAL_RULES_VERSION = 100;
+const SURVIVAL_RULES_VERSION = 101;
 
 /** The open field. `speedOf` scales how fast a body moves, such as the player's stride augment. */
 const fieldTerrain = (speedOf: (body: SurvivalPosition) => number) => ({

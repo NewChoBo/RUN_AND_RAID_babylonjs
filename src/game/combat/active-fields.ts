@@ -1,3 +1,4 @@
+import type { AreaReach } from './area-reach.ts';
 import { planarDistance } from '../../shared/math.ts';
 import type { PawnPosition } from '../pawn/pawn.ts';
 import { CombatEffectKind } from './effect-kind.ts';
@@ -13,8 +14,8 @@ interface FieldParticipant<Skill, Target> {
   };
   readonly stats: { readonly power: number };
   readonly tickRate: number;
-  damageTargets(center: PawnPosition, radius: number): readonly Target[];
-  enemies(center: PawnPosition, radius: number): readonly Target[];
+  damageTargets(center: PawnPosition, radius: number, reach?: AreaReach): readonly Target[];
+  enemies(center: PawnPosition, radius: number, reach?: AreaReach): readonly Target[];
   strike(target: Target, hit: HitRule, skill: Skill): void;
   heal(slot: number, amount: number): void;
 }
@@ -25,6 +26,7 @@ interface PlacedField<Skill> {
   origin: PawnPosition;
   radius: number;
   pulse: FieldPulse;
+  reach?: AreaReach;
   skill: Skill;
 }
 type FieldControl<Participant, Target> = (
@@ -64,6 +66,7 @@ export class ActiveFields<Skill, Target, Participant extends FieldParticipant<Sk
     point: PawnPosition,
     radius: number,
     pulse: FieldPulse,
+    reach?: AreaReach,
   ) {
     this.#active.push({
       caster,
@@ -71,6 +74,7 @@ export class ActiveFields<Skill, Target, Participant extends FieldParticipant<Sk
       started,
       origin: { x: point.x, z: point.z },
       radius,
+      reach,
       pulse,
     });
   }
@@ -107,10 +111,10 @@ export class ActiveFields<Skill, Target, Participant extends FieldParticipant<Sk
               forcedMotion: { kind: CombatEffectKind.Pull, origin: center },
             }),
           };
-          for (const id of combat.damageTargets(center, effect.radius ?? field.radius))
+          for (const id of combat.damageTargets(center, effect.radius ?? field.radius, field.reach))
             combat.strike(id, hit, field.skill);
         } else if (pulse && effect.kind === 'controlEnemies') {
-          for (const id of combat.enemies(center, field.radius))
+          for (const id of combat.enemies(center, field.radius, field.reach))
             this.#control(participants, id, effect.control, tick, field.caster);
         }
         if (pull) {
@@ -120,7 +124,7 @@ export class ActiveFields<Skill, Target, Participant extends FieldParticipant<Sk
             stopDistance: attraction.stopDistance,
             maxDistance: (attraction.speedMetresPerSecond * pullInterval) / combat.tickRate,
           } as const;
-          for (const id of combat.enemies(center, field.radius))
+          for (const id of combat.enemies(center, field.radius, field.reach))
             this.#forceMotion(participants, id, motion, combat);
         }
       }

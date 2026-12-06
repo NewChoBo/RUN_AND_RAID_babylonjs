@@ -1,11 +1,7 @@
 import { unitDirection, type ShotDirection } from '../projectiles/projectile-contact.ts';
-import {
-  areaHeightReach,
-  shotHeight,
-  type CombatGround,
-  type DashTravel,
-} from '../combat-ground.ts';
+import { shotHeight, type CombatGround, type DashTravel } from '../combat-ground.ts';
 import { attackArea, isProjectileAttack } from '../attack-rule.ts';
+import { areaGroundLimit } from '../area-reach.ts';
 import { measureSkill } from './skill-range.ts';
 import { areaTargets } from '../attack-area.ts';
 import { planarDistance as distance } from '../../../shared/math.ts';
@@ -236,7 +232,7 @@ export function resolveSkill(
     launchFloor: flightDistances ? combat.self.floor : undefined,
     areaHeightLimit:
       area && !(attack.kind === 'field' && attack.pulse?.effect.kind === 'healAllies')
-        ? areaHeightReach
+        ? areaGroundLimit(area.reach)
         : undefined,
     areaFloor: area && point ? geometry.areaFloorAt?.(point) : undefined,
     dash: isDirectionalDash(rule)

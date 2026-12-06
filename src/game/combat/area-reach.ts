@@ -23,6 +23,12 @@ export const riseHeight = 2;
 /** How far above or below the centre's ground a floor-bound attack still runs: one step. */
 export const floorReach = 0.45;
 
+/** The footprint on terrain includes ground within this vertical distance of its centre. */
+export function areaGroundLimit(reach: AreaReach = 'burst') {
+  if (reach === 'floor') return floorReach;
+  return reach === 'burst' ? areaHeightReach : undefined;
+}
+
 /**
  * Whether an area of kind `reach` meets `body`. `ground`: the height of the ground at the area's
  * centre, on ground with heights; absent on flat ground.

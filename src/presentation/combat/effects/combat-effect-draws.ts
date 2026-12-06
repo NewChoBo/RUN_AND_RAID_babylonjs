@@ -373,9 +373,11 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     } else if (action.fx === 'arrowRain') {
       // Longshot W: the field's ground-anchored centre, the drop layout and pulse rings.
       const center = groundPulseCenter(effect, roadTick, groundPointAfter, tickRate);
-      rim(center, radius, longshot.arrow, 0.3 * Math.min(1, fade * 4), 0.07);
-      for (const wave of sampleFieldPulseWaves(action, now, tickRate, reducedMotion))
-        ring(onGround(center, 0.09), wave.radius, wave.thickness, wave.color, wave.opacity);
+      if (!scene.groundAt) {
+        rim(center, radius, longshot.arrow, 0.3 * Math.min(1, fade * 4), 0.07);
+        for (const wave of sampleFieldPulseWaves(action, now, tickRate, reducedMotion))
+          ring(onGround(center, 0.09), wave.radius, wave.thickness, wave.color, wave.opacity);
+      }
       const drops = sampleArrowRain(
         radius,
         age,

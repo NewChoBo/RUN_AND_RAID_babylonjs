@@ -1,4 +1,7 @@
 import type { Draw } from '@run-and-raid/engine-core/contract/frame.ts';
+import { surfaceGuide } from '../aim/surface-guide.ts';
+import { longshotEffectColors } from '#content/combat/effect-colors.ts';
+import { sampleFieldPulseWaves } from './area/field-pulse.ts';
 import { lightBlend } from '@run-and-raid/engine-core/fx.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
@@ -65,12 +68,39 @@ function styleFor(skillId: CombatAction['skillId'], fallback: StrayStrokeStyle) 
  */
 export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
   const draws: Draw[] = [];
-  if (scene.reducedMotion) return draws;
   const { view, subtick, positions } = scene;
   const groundAt = scene.groundAt ?? flatFxGround;
   const groundPointAfter = scene.groundPointAfter ?? fixedGroundPoint;
   const now = view.tick + subtick;
   const roadTick = scene.roadTick ?? now;
+
+  // Terrain hosts share the same surface geometry for the aim, the rain and each hit pulse.
+  if (scene.groundAt) {
+    for (const cue of view.actions) {
+      if (cue.fx !== 'arrowRain' || !cue.footprint) continue;
+      const effect = visibleActionEffect(view, cue, now);
+      if (!effect) continue;
+      const rate = view.runners[cue.slot]!.tickRate;
+      const center = groundPulseCenter(effect, roadTick, groundPointAfter, rate);
+      const rim = (radius: number, thickness: number, y: number, color: string, opacity: number) =>
+        draws.push(
+          ...surfaceGuide(
+            { kind: 'ring', center: { ...center, y }, radius, thickness, ink: { color, opacity } },
+            groundAt,
+          ),
+        );
+      rim(
+        cue.footprint.radius,
+        rangeLineMetres,
+        0.07,
+        longshotEffectColors.arrow,
+        0.3 * Math.min(1, 4 * (1 - effect.age / effect.duration)),
+      );
+      for (const wave of sampleFieldPulseWaves(cue, now, rate, scene.reducedMotion))
+        rim(wave.radius, wave.radius * wave.thickness, 0.09, wave.color, wave.opacity);
+    }
+  }
+  if (scene.reducedMotion) return draws;
 
   function add(
     center: CombatPoint,

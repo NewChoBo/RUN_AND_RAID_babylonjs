@@ -106,7 +106,7 @@ export interface CombatRead {
   enemies(center: CombatPoint, radius: number, reach?: AreaReach): CombatTarget[];
   opponentCount(center: CombatPoint, radius: number): number;
   isObjective(target: CombatTarget): boolean;
-  damageTargets(center: CombatPoint, radius: number): DamageTarget[];
+  damageTargets(center: CombatPoint, radius: number, reach?: AreaReach): DamageTarget[];
   /** A custom collider may resolve contact. Undefined uses the regular point target. */
   sectorTargetContact?(
     target: DamageTarget,

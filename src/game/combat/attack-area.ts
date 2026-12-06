@@ -1,3 +1,4 @@
+import type { AreaReach } from './area-reach.ts';
 import type { CombatRead } from '../heroes/hero-definition.ts';
 import type { PawnPosition } from '../pawn/pawn.ts';
 import type { ShotDirection } from './projectiles/projectile-contact.ts';
@@ -6,6 +7,7 @@ import type { ShotDirection } from './projectiles/projectile-contact.ts';
 interface AreaRange {
   readonly radius: number | ((read: CombatRead) => number);
   readonly belowHeight?: number;
+  readonly reach?: AreaReach;
 }
 export interface CircleArea extends AreaRange {
   readonly kind: 'circle';
@@ -30,7 +32,7 @@ export function areaTargets(
   center: PawnPosition,
   radius: number,
 ) {
-  const enemies = read.damageTargets(center, radius);
+  const enemies = read.damageTargets(center, radius, area.reach);
   if (area.kind === 'circle' && area.belowHeight === undefined) return enemies;
   const yaw = area.kind === 'sector' ? area.rearwardYaw?.(read) : undefined;
   const diagonal = yaw !== undefined && yaw !== Math.PI;
