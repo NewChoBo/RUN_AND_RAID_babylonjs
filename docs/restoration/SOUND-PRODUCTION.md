@@ -6,7 +6,7 @@
 
 ## 첫 제작분
 
-실제 게임에서 발사와 적중을 구분해 들어볼 수 있도록 **채택본 18개**를 목표로 한다. 아래 파일마다 후보를 2개 정도 뽑아 플레이에서 비교한다.
+실제 게임에서 발사와 적중을 구분해 들어볼 수 있도록 아래 18개를 먼저 게임에 연결하기로 했다. 지금은 후보를 첫 제작분뿐 아니라 아래 표의 모든 영웅·단계에 대해 뽑았고(효과음 226종, 음성 102종), 모두 [자동 채택](#자동-채택)으로 게임에 연결했다. 생성 목록에서 효과음은 `<영웅>-<슬롯>-<단계>`, 매그너스 방패 태세는 `magnus-shield-…`, 음성은 `<영웅>-voice-<대사>`로 구분한다.
 
 | 대상            | 효과음                    | 전투 음성                                |
 | --------------- | ------------------------- | ---------------------------------------- |
@@ -79,12 +79,13 @@
 
 ## 생성 도구
 
-[생성 목록](../../tools/audio/sound-plan.json)에 효과음 프롬프트·길이, 영웅 목소리의 설계 문구, 음성 대사, 원작 참조를 적는다. API 키는 `ELEVENLABS_API_KEY` 환경 변수로만 읽는다. 후보와 목소리 미리듣기는 비공개 에셋 저장소의 `audio/candidates/`, `audio/voices/`에 쌓이고, 각 파일 옆에 요청 내용과 생성 시각이 남는다.
+[생성 목록](../../tools/audio/sound-plan.json)에 효과음 프롬프트·길이, 영웅 목소리의 설계 문구, 음성 대사, 원작 참조를 적는다. API 키는 `ELEVENLABS_API_KEY` 환경 변수나, git이 무시하는 프로젝트 루트의 `.env`에서 읽는다. `.env`는 `npx -y @elevenlabs/cli@latest onboard init`로 브라우저 승인을 거쳐 만든다. 키 값은 대화나 로그에 출력하지 않는다. 후보와 목소리 미리듣기는 비공개 에셋 저장소의 `audio/candidates/`, `audio/voices/`에 쌓이고, 각 파일 옆에 요청 내용과 생성 시각이 남는다.
 
 ```powershell
 node tools/audio/elevenlabs.mjs status
 node tools/audio/elevenlabs.mjs design            # 아직 정하지 않은 영웅 목소리의 미리듣기
-node tools/audio/elevenlabs.mjs generate vallet   # 영웅 또는 소리 id. 기본 3개씩
+node tools/audio/elevenlabs.mjs cast vallet <미리듣기 id>  # 미리듣기를 그 영웅의 목소리로 고정
+node tools/audio/elevenlabs.mjs generate vallet   # 영웅 또는 소리 id. 효과음 5개, 음성 3개씩
 node tools/audio/elevenlabs.mjs review            # http://127.0.0.1:5390/
 ```
 
@@ -92,7 +93,20 @@ node tools/audio/elevenlabs.mjs review            # http://127.0.0.1:5390/
 
 영웅마다 목소리 하나를 성우처럼 고정한다. 목소리의 나이대·음역·성격은 원작 자료를 근거로 [영웅 목소리 설정표](VOICE-CASTING.md)에 정했다. 검토 화면에서 미리듣기 중 하나를 고르면 ElevenLabs 목소리 ID와 함께 그때의 모델과 연기 설정(안정성 0.5, 유사도 0.9)이 [목소리 목록](../../tools/audio/voices.json)에 저장되고, 그 영웅의 기합·피격·사망 대사는 모두 이 값으로 읽는다. 생성 목록의 설정을 나중에 바꿔도 이미 정한 목소리에는 적용되지 않으며, 대사마다 모델이나 연기 설정을 따로 줄 수 없다. 대사를 하나라도 채택하면 그 목소리는 잠겨 바꿀 수 없다. 바꾸려면 채택한 대사를 모두 취소한다. 이전 목소리로 읽은 후보는 **다른 목소리**로 표시되고 채택할 수 없다. 미리듣기와 후보에는 목소리 ID와 요청 내용이 함께 남아 같은 목소리를 다시 찾을 수 있다.
 
+ElevenLabs Starter 요금제는 저장할 수 있는 목소리가 10개라 지금은 10명의 목소리만 고정했다. 나머지 7명의 선택은 [영웅 목소리 설정표](VOICE-CASTING.md#고정한-목소리)에 적어 두었다. 저장할 때 미리듣기 id가 더 이상 받아들여지지 않으면 그 영웅만 다시 설계한다.
+
 검토 화면에서 목소리를 정하고, 후보를 원작 표본과 나란히 들은 뒤 채택한다. **랜덤 재생**은 채택한 변형을 게임과 같은 규칙으로 돌려 들려준다. **게임처럼** 재생은 앞뒤 무음을 잘라 내고 공통 음량에 맞춘 소리다. 채택하면 파일이 `public/assets/raid/audio/recordings/<후보 이름>.mp3`로 복사되고, [채택 목록](../../src/content/combat/sound-takes.json)에 시작 위치·길이·음량이 기록되며 배포 해시가 갱신된다. 다시 인코딩하지 않는다. 후보를 뽑은 뒤에는 에셋 저장소에서 `audio/`를 커밋한다.
+
+## 자동 채택
+
+처음 연결은 듣지 않고 객관 기준으로 골랐다. [채택 후보 선택](../../tools/audio/pick-takes.py)이 후보마다 게임과 같은 방식으로 앞뒤 무음을 잘라 보고, 클리핑, 너무 작은 소리(최대 음량 0.15 미만), 중간의 빈 구간, 생성 목록 길이와의 차이가 적은 순으로 효과음 3개·음성 1개를 고른다. 반복음(`loop`)은 자르지 않고 통째로 둔다. 고른 목록은 `elevenlabs.mjs adopt <목록.json>`으로 한꺼번에 채택한다. 목소리를 고정하지 않은 7명의 음성은 후보가 없어 채택하지 않았다. 스위프트 평타 적중음은 첫 후보 5개가 거의 무음이라 프롬프트를 고쳐 3개를 더 뽑았다.
+
+```powershell
+python tools/audio/pick-takes.py . ../RUN_AND_RAID_assets/audio picks.json
+node tools/audio/elevenlabs.mjs adopt picks.json
+```
+
+마음에 들지 않는 변형은 검토 화면에서 **채택 취소**로 지운다. 파일, 채택 목록, 배포 해시가 함께 정리되고, 변형이 하나도 남지 않은 단계는 원래의 합성음으로 돌아간다. 어느 단계에 어느 소리를 쓰는지는 [영웅 소리 설정](../../src/content/combat/hero-sounds/)에 있다.
 
 ## 후보 채택과 연결
 
