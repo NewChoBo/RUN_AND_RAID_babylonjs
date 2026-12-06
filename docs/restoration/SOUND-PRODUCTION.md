@@ -88,7 +88,9 @@ node tools/audio/elevenlabs.mjs generate vallet   # 영웅 또는 소리 id. 기
 node tools/audio/elevenlabs.mjs review            # http://127.0.0.1:5390/
 ```
 
-검토 화면에서 목소리를 정하고, 후보를 원작 표본과 나란히 들은 뒤 채택한다. **게임처럼** 재생은 앞뒤 무음을 잘라 내고 공통 음량에 맞춘 소리다. 채택하면 파일이 `public/assets/raid/audio/recordings/<id>.mp3`로 복사되고, [채택 목록](../../src/content/combat/sound-takes.json)에 시작 위치·길이·음량이 기록되며 배포 해시가 갱신된다. 다시 인코딩하지 않는다. 후보를 뽑은 뒤에는 에셋 저장소에서 `audio/`를 커밋한다.
+같은 효과음이 반복될 때 매번 똑같이 들리지 않도록 소리 하나에 여러 변형을 채택한다. 효과음은 후보 5개를 뽑아 3개를, 음성은 3개를 뽑아 1개를 채택하는 것이 기본이며 생성 목록에서 소리마다 `takes`와 `variants`로 바꾼다. 게임은 채택한 변형 중 하나를 무작위로 재생하되 방금 재생한 변형은 바로 다시 고르지 않는다. [변형 선택](../../src/presentation/combat/sound-variants.ts)
+
+검토 화면에서 목소리를 정하고, 후보를 원작 표본과 나란히 들은 뒤 채택한다. **랜덤 재생**은 채택한 변형을 게임과 같은 규칙으로 돌려 들려준다. **게임처럼** 재생은 앞뒤 무음을 잘라 내고 공통 음량에 맞춘 소리다. 채택하면 파일이 `public/assets/raid/audio/recordings/<후보 이름>.mp3`로 복사되고, [채택 목록](../../src/content/combat/sound-takes.json)에 시작 위치·길이·음량이 기록되며 배포 해시가 갱신된다. 다시 인코딩하지 않는다. 후보를 뽑은 뒤에는 에셋 저장소에서 `audio/`를 커밋한다.
 
 ## 후보 채택과 연결
 

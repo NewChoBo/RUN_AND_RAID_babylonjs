@@ -1,6 +1,13 @@
 {
   "defaults": {
-    "takes": 3,
+    "takes": {
+      "sfx": 5,
+      "voice": 3
+    },
+    "variants": {
+      "sfx": 3,
+      "voice": 1
+    },
     "outputFormat": "mp3_44100_128",
     "sfxModel": "eleven_text_to_sound_v3",
     "voiceModel": "eleven_v3",

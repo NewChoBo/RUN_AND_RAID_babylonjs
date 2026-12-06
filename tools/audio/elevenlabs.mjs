@@ -7,8 +7,10 @@
 //
 // The plan is tools/audio/sound-plan.json. Candidates go to the private asset repository
 // (`audio/candidates/<id>/`, `audio/voices/<voice>/`), found at RUN_RAID_ASSETS or beside this
-// project. Adopted takes are copied to public/assets/raid/audio/recordings/ and listed in
-// src/content/combat/sound-takes.json with where they start, how long they play and their gain.
+// project. A sound keeps several adopted takes (`variants` in the plan: three for effects), and
+// the game plays one of them at random each time. Each is copied to
+// public/assets/raid/audio/recordings/ and listed in src/content/combat/sound-takes.json with where
+// it starts, how long it plays and its gain.
 // The API key is read from ELEVENLABS_API_KEY only. docs/restoration/SOUND-PRODUCTION.md#생성-도구
 import { Buffer } from 'node:buffer';
 import console from 'node:console';
@@ -44,6 +46,8 @@ const readJson = (path, fallback) =>
 const writeJson = (path, value) => writeFileSync(path, JSON.stringify(value, null, 2) + '\n');
 const today = () => new Date().toISOString().slice(0, 10);
 const plan = () => readJson(planPath);
+const takeCount = (sound, defaults) => sound.takes ?? defaults.takes[sound.kind];
+const variantCount = (sound, defaults) => sound.variants ?? defaults.variants[sound.kind];
 
 // --- ElevenLabs ---------------------------------------------------------------------------------
 
@@ -147,7 +151,7 @@ async function generate(sounds, { count, more = 0, log = console.log } = {}) {
   const voices = readJson(voicesPath, {});
   for (const sound of sounds) {
     const existing = takes(sound.id);
-    const wanted = more ? existing.length + more : (count ?? sound.takes ?? defaults.takes);
+    const wanted = more ? existing.length + more : (count ?? takeCount(sound, defaults));
     const spec = request(sound, defaults, voices);
     if (!spec) {
       log(`${sound.id}: choose a voice for ${sound.voice} first`);
@@ -240,23 +244,29 @@ function adopt({ id, take, offset, duration, gain }) {
   ) {
     throw new Error(`No take ${take} for ${id}`);
   }
-  const file = id + '.mp3';
+  const file = take + '.mp3';
   const target = join(root, 'public', recordings, file);
   mkdirSync(dirname(target), { recursive: true });
   copyFileSync(source, target);
   setHash(`${recordings}/${file}`, target);
   const chosen = readJson(takesPath, {});
-  chosen[id] = { file, take, offset, duration, gain, adopted: today() };
+  const variants = (chosen[id] ?? []).filter((variant) => variant.take !== take);
+  variants.push({ file, take, offset, duration, gain, adopted: today() });
+  chosen[id] = variants.sort((a, b) => (a.take < b.take ? -1 : 1));
   writeJson(takesPath, Object.fromEntries(Object.entries(chosen).sort()));
 }
 
-function drop(id) {
+/** Drop one adopted take of a sound, or all of them. */
+function drop(id, take) {
   const chosen = readJson(takesPath, {});
-  const entry = chosen[id];
-  if (!entry) return;
-  rmSync(join(root, 'public', recordings, entry.file), { force: true });
-  setHash(`${recordings}/${entry.file}`, undefined);
-  delete chosen[id];
+  const variants = chosen[id] ?? [];
+  for (const variant of variants.filter((v) => !take || v.take === take)) {
+    rmSync(join(root, 'public', recordings, variant.file), { force: true });
+    setHash(`${recordings}/${variant.file}`, undefined);
+  }
+  const kept = take ? variants.filter((v) => v.take !== take) : [];
+  if (kept.length) chosen[id] = kept;
+  else delete chosen[id];
   writeJson(takesPath, chosen);
 }
 
@@ -275,7 +285,11 @@ function state() {
       chosen: chosenVoices[name],
       previews: previews(name),
     })),
-    sounds: sounds.map((sound) => ({ ...sound, takes: takes(sound.id) })),
+    sounds: sounds.map((sound) => ({
+      ...sound,
+      takes: takes(sound.id),
+      variants: variantCount(sound, defaults),
+    })),
     adopted: readJson(takesPath, {}),
     originals: readJson(join(here, 'original-analysis.json'), {}),
   };
@@ -310,7 +324,7 @@ function serve(port) {
       const logs = [];
       const log = (line) => logs.push(line);
       if (url.pathname === '/api/adopt') adopt(body);
-      else if (url.pathname === '/api/drop') drop(body.id);
+      else if (url.pathname === '/api/drop') drop(body.id, body.take);
       else if (url.pathname === '/api/voice') await chooseVoice(body.voice, body.generatedVoiceId);
       else if (url.pathname === '/api/design') await design(body.voice, log);
       else if (url.pathname === '/api/generate')
@@ -338,7 +352,7 @@ function status() {
     );
   }
   for (const sound of s.sounds) {
-    const adopted = s.adopted[sound.id]?.take ?? '-';
+    const adopted = `${s.adopted[sound.id]?.length ?? 0}/${sound.variants}`;
     console.log(
       `${sound.id.padEnd(24)} ${sound.kind.padEnd(5)} takes ${String(sound.takes.length).padStart(2)}  adopted ${adopted}`,
     );

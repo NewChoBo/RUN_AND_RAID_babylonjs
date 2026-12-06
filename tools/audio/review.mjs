@@ -154,33 +154,55 @@ function renderVoices(hero) {
   }
 }
 
+const lastPlayed = new Map();
+
+/** Play one adopted take at random, never the one just heard while another exists: as the game does. */
+function playRandom(id, variants) {
+  const choices =
+    variants.length > 1 ? variants.filter((v) => v.take !== lastPlayed.get(id)) : variants;
+  const variant = choices[Math.floor(Math.random() * choices.length)];
+  lastPlayed.set(id, variant.take);
+  status(`${variant.take} 재생`);
+  return play(`/media/candidates/${id}/${variant.take}.mp3`);
+}
+
 function renderSounds(hero, pendingOnly) {
   const section = $('sounds');
   section.replaceChildren(element('h2', '', '효과음·음성'));
   for (const sound of state.sounds) {
-    const adopted = state.adopted[sound.id];
-    if ((hero && sound.hero !== hero) || (pendingOnly && adopted)) continue;
-    const card = element('div', adopted ? 'card adopted' : 'card');
+    const adopted = state.adopted[sound.id] ?? [];
+    const done = adopted.length >= sound.variants;
+    if ((hero && sound.hero !== hero) || (pendingOnly && done)) continue;
+    const card = element('div', done ? 'card adopted' : 'card');
     const title = element('div', 'title');
     title.append(element('strong', '', sound.id));
     title.append(
       element('span', 'chip', sound.kind === 'sfx' ? '효과음' : `음성 · ${sound.voice}`),
     );
     title.append(element('span', 'chip', sound.event));
-    if (adopted) title.append(element('span', 'chip good', `채택 ${adopted.take}`));
+    title.append(
+      element('span', done ? 'chip good' : 'chip', `채택 ${adopted.length}/${sound.variants}`),
+    );
     card.append(title, element('p', 'prompt', sound.prompt ?? sound.text));
     if (sound.reference) {
       card.append(originalRow(sound.reference.original, sound.reference.at));
     }
     for (const take of sound.takes) {
       const url = `/media/candidates/${sound.id}/${take.name}.mp3`;
-      const row = element('div', adopted?.take === take.name ? 'take chosen' : 'take');
+      const chosen = adopted.some((variant) => variant.take === take.name);
+      const row = element('div', chosen ? 'take chosen' : 'take');
       const info = element('span', 'info', '');
       row.append(element('span', 'name', take.name));
       row.append(button('▶ 게임처럼', () => play(url)));
       row.append(button('원본', () => play(url, true)));
       row.append(info);
-      if (adopted?.take !== take.name) {
+      if (chosen) {
+        row.append(
+          button('채택 취소', () =>
+            post('/api/drop', { id: sound.id, take: take.name }, '채택 취소하는 중…'),
+          ),
+        );
+      } else {
         row.append(
           button(
             '채택',
@@ -192,12 +214,8 @@ function renderSounds(hero, pendingOnly) {
                 `${take.name} 채택하는 중…`,
               );
             },
-            true,
+            !done,
           ),
-        );
-      } else {
-        row.append(
-          button('채택 취소', () => post('/api/drop', { id: sound.id }, '채택 취소하는 중…')),
         );
       }
       decode(url).then(({ buffer, cut, look }) => {
@@ -208,12 +226,15 @@ function renderSounds(hero, pendingOnly) {
     const waiting =
       sound.kind === 'voice' && !state.voices.find((v) => v.name === sound.voice)?.chosen;
     const actions = element('div', 'actions');
+    if (adopted.length) {
+      actions.append(button('▶ 랜덤 재생', () => playRandom(sound.id, adopted), true));
+    }
     const more = button(
-      sound.takes.length ? '후보 2개 더 뽑기' : '후보 3개 뽑기',
+      sound.takes.length ? '후보 2개 더 뽑기' : '후보 뽑기',
       () =>
         post(
           '/api/generate',
-          { id: sound.id, more: sound.takes.length ? 2 : 3 },
+          { id: sound.id, more: sound.takes.length ? 2 : 0 },
           `${sound.id} 후보를 만드는 중…`,
         ),
       !sound.takes.length,

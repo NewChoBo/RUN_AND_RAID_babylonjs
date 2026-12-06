@@ -32,14 +32,25 @@ test('every planned sound can be requested from ElevenLabs as written', () => {
 });
 
 test('adopted takes are planned and installed', () => {
-  for (const [id, take] of Object.entries(adopted)) {
+  for (const [id, variants] of Object.entries(adopted)) {
+    const sound = plan.sounds.find((s) => s.id === id);
+    assert.ok(sound, `${id} is planned`);
+    assert.ok(Array.isArray(variants) && variants.length, `${id} keeps its takes in a list`);
+    for (const take of variants) {
+      assert.ok(take.take.startsWith(id + '-'), `${take.take} is a take of ${id}`);
+      const file = new URL(
+        `../../public/assets/raid/audio/recordings/${take.file}`,
+        import.meta.url,
+      );
+      assert.ok(existsSync(file), `${take.file} is installed`);
+      assert.ok(take.duration > 0 && take.gain > 0 && take.offset >= 0, take.take);
+    }
+  }
+  for (const kind of ['sfx', 'voice']) {
     assert.ok(
-      plan.sounds.some((sound) => sound.id === id),
-      `${id} is planned`,
+      plan.defaults.takes[kind] >= plan.defaults.variants[kind],
+      `${kind} draws enough takes`,
     );
-    const file = new URL(`../../public/assets/raid/audio/recordings/${take.file}`, import.meta.url);
-    assert.ok(existsSync(file), `${take.file} is installed`);
-    assert.ok(take.duration > 0 && take.gain > 0 && take.offset >= 0, id);
   }
 });
 
