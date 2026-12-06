@@ -47,7 +47,7 @@
       }
     },
     {
-      "files": ["src/**/*.{js,ts}", "tools/*.js", "gallery/*.js"],
+      "files": ["src/**/*.{js,ts}", "tools/*.js", "tools/audio/review.mjs", "gallery/*.js"],
       "env": {
         "browser": true
       }

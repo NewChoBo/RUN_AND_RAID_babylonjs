@@ -1,0 +1,32 @@
+{
+  "longshot-basic-repeat": {
+    "title": "활 평타 · 두 번째 접근",
+    "video": "RcAu-_BsHQM",
+    "start": 82.15,
+    "duration": 0.75
+  },
+  "jade-basic": {
+    "title": "번개 평타 · 마차 적중",
+    "video": "p8T0apEb8d0",
+    "start": 32.64,
+    "duration": 0.88
+  },
+  "jade-basic-repeat": {
+    "title": "번개 평타 · 두 번째 발사",
+    "video": "p8T0apEb8d0",
+    "start": 34.28,
+    "duration": 0.83
+  },
+  "vallet-basic": {
+    "title": "총 평타 · 총구 섬광과 전방 피격",
+    "video": "eHL7Gk8tbgA",
+    "start": 151.77,
+    "duration": 0.73
+  },
+  "hof-match-start": {
+    "title": "경기 시작 · RUN 표시",
+    "video": "N9XFgfg-YP8",
+    "start": 15.05,
+    "duration": 1.4
+  }
+}

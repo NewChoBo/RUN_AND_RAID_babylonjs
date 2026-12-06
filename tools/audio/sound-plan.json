@@ -1,0 +1,188 @@
+{
+  "defaults": {
+    "takes": 3,
+    "outputFormat": "mp3_44100_128",
+    "sfxModel": "eleven_text_to_sound_v3",
+    "voiceModel": "eleven_v3",
+    "designModel": "eleven_ttv_v3",
+    "influence": 0.5
+  },
+  "voices": {
+    "vallet": {
+      "description": "A young adult woman in her early twenties, a cocky and playful pirate gunslinger. Bright, energetic mid-high voice with a confident, teasing edge and a slight rasp. Clean studio recording, close microphone, no background.",
+      "sample": "Ha! Is that all you've got? Come on, keep up with me! Hyah! Ugh... okay, that one actually stung. Heh, I'm still standing. Let's finish this, right now!"
+    },
+    "hammer": {
+      "description": "A big, muscular man in his late thirties, a cheerful brawler in heavy plate armor who swings a giant war hammer. Deep, booming chest voice, gruff and hearty, with powerful breath behind every shout. Clean studio recording, close microphone, no background.",
+      "sample": "Hah! You call that a fight? Come here and hit me harder! Hrraah! Oof... not bad, not bad at all. Still standing, see? Now it's my turn to swing!"
+    }
+  },
+  "sounds": [
+    {
+      "id": "vallet-q-fire",
+      "hero": "vallet",
+      "slot": "q",
+      "event": "폭발탄환 총구 발사",
+      "kind": "sfx",
+      "prompt": "A single flintlock pistol shot firing an explosive round: sharp black-powder crack, bright metallic muzzle snap, a short click of the hammer, quick fading tail. Close and dry. No music, no voices, no ambience.",
+      "seconds": 0.8
+    },
+    {
+      "id": "vallet-q-impact",
+      "hero": "vallet",
+      "slot": "q",
+      "event": "폭발탄환 착탄 폭발",
+      "kind": "sfx",
+      "prompt": "A small explosive bullet detonating against stone: tight punchy blast, short crack of splitting rock, a brief scatter of gravel debris, quick decay. Close. No music, no voices, no ambience.",
+      "seconds": 1.2
+    },
+    {
+      "id": "hammer-q-swing",
+      "hero": "hammer",
+      "slot": "q",
+      "event": "분쇄 망치 휘두름",
+      "kind": "sfx",
+      "reference": {
+        "original": "hammer-q"
+      },
+      "prompt": "A huge two-handed war hammer swung hard overhead: heavy low whoosh of air, creak of the leather grip and armor plates, building into the downstroke. No impact. No music, no voices.",
+      "seconds": 0.9
+    },
+    {
+      "id": "hammer-q-impact",
+      "hero": "hammer",
+      "slot": "q",
+      "event": "분쇄 지면 충격",
+      "kind": "sfx",
+      "reference": {
+        "original": "hammer-q"
+      },
+      "prompt": "A massive war hammer smashing into packed earth: deep thunderous thud, the ground cracking, rocks and dirt bursting outward, a low rumbling tail. Close. No music, no voices.",
+      "seconds": 1.4
+    },
+    {
+      "id": "longshot-e-leap",
+      "hero": "longshot",
+      "slot": "e",
+      "event": "회전사격 회전 도약",
+      "kind": "sfx",
+      "reference": {
+        "original": "longshot-e",
+        "at": 0.23
+      },
+      "prompt": "An archer leaping into a spinning backflip: quick flutter of cloth and leather, a sharp whoosh of the spin through the air, a light creak of a wooden bow. No arrows hitting. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "longshot-e-arrows",
+      "hero": "longshot",
+      "slot": "e",
+      "event": "회전사격 화살 낙하·박힘",
+      "kind": "sfx",
+      "reference": {
+        "original": "longshot-e",
+        "at": 0.37
+      },
+      "prompt": "A volley of arrows falling from above and sticking into dirt and wood: a rising whistle of many arrows, then rapid scattered sharp thunks as they land. Short. No music, no voices.",
+      "seconds": 1.5
+    },
+    {
+      "id": "flare-r-warning",
+      "hero": "flare",
+      "slot": "r",
+      "event": "불기둥 지면 예고",
+      "kind": "sfx",
+      "prompt": "Magical fire charging up beneath the ground just before it erupts: low ominous rumble, crackling embers, hissing heat building quickly. No explosion yet. No music, no voices.",
+      "seconds": 1.2
+    },
+    {
+      "id": "flare-r-pillar",
+      "hero": "flare",
+      "slot": "r",
+      "event": "불기둥 솟음",
+      "kind": "sfx",
+      "prompt": "A pillar of fire erupting from the ground and roaring upward: explosive whoosh of flame, an intense roaring blaze, crackling embers, fading over a moment. No music, no voices.",
+      "seconds": 2
+    },
+    {
+      "id": "vallet-voice-attack1",
+      "hero": "vallet",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "vallet",
+      "text": "[shouts] Hah!"
+    },
+    {
+      "id": "vallet-voice-attack2",
+      "hero": "vallet",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "vallet",
+      "text": "[excited] Hyah!"
+    },
+    {
+      "id": "vallet-voice-hurt1",
+      "hero": "vallet",
+      "event": "피격 신음",
+      "kind": "voice",
+      "voice": "vallet",
+      "text": "[pained] Agh!"
+    },
+    {
+      "id": "vallet-voice-hurt2",
+      "hero": "vallet",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "vallet",
+      "text": "[exhales sharply] Hngh..."
+    },
+    {
+      "id": "vallet-voice-ko",
+      "hero": "vallet",
+      "event": "전투 불능",
+      "kind": "voice",
+      "voice": "vallet",
+      "text": "[groans] Ugh... no..."
+    },
+    {
+      "id": "hammer-voice-attack1",
+      "hero": "hammer",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "hammer",
+      "text": "[shouts] Hrraah!"
+    },
+    {
+      "id": "hammer-voice-attack2",
+      "hero": "hammer",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "hammer",
+      "text": "[angry] Hup!"
+    },
+    {
+      "id": "hammer-voice-hurt1",
+      "hero": "hammer",
+      "event": "피격 신음",
+      "kind": "voice",
+      "voice": "hammer",
+      "text": "[pained] Oof!"
+    },
+    {
+      "id": "hammer-voice-hurt2",
+      "hero": "hammer",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "hammer",
+      "text": "[grunts] Rrgh..."
+    },
+    {
+      "id": "hammer-voice-ko",
+      "hero": "hammer",
+      "event": "전투 불능",
+      "kind": "voice",
+      "voice": "hammer",
+      "text": "[groans] Nngh... argh..."
+    }
+  ]
+}

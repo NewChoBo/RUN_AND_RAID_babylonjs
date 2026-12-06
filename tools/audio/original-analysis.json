@@ -1,0 +1,673 @@
+{
+  "abyss-e": {
+    "hero": "abyss",
+    "title": "몸 아래에서 함께 움직이는 검보라 회전",
+    "video": "14SXy2o1HjQ",
+    "start": 34.62,
+    "duration": 2.6,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "abyss-q": {
+    "hero": "abyss",
+    "title": "검은 구체와 자홍색 적중",
+    "video": "14SXy2o1HjQ",
+    "start": 54.8,
+    "duration": 1.75,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "abyss-w": {
+    "hero": "abyss",
+    "title": "지점 지정 뒤 펼쳐지는 검보라 고리",
+    "video": "14SXy2o1HjQ",
+    "start": 97.15,
+    "duration": 2.4,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "drizz-e": {
+    "hero": "drizz",
+    "title": "도약에 이어 공중 동작과 착지까지",
+    "video": "-Fh_uNWDOps",
+    "start": 563.44,
+    "duration": 1.9,
+    "speech": true,
+    "usable": true,
+    "onset": 0,
+    "seconds": 1.9,
+    "peakDb": -14,
+    "rmsDb": -32.4,
+    "centroidHz": 3467
+  },
+  "drizz-q": {
+    "hero": "drizz",
+    "title": "전방 조준 뒤 어둠손아귀 발동",
+    "video": "-Fh_uNWDOps",
+    "start": 508.87,
+    "duration": 1.9,
+    "speech": true,
+    "usable": true,
+    "onset": 0.075,
+    "seconds": 1.825,
+    "peakDb": -2.5,
+    "rmsDb": -23.6,
+    "centroidHz": 5257
+  },
+  "drizz-w": {
+    "hero": "drizz",
+    "title": "올려치기와 공중에 뜨는 대상",
+    "video": "-Fh_uNWDOps",
+    "start": 562.48,
+    "duration": 1.8,
+    "speech": true,
+    "usable": true,
+    "onset": 0,
+    "seconds": 1.8,
+    "peakDb": -2.4,
+    "rmsDb": -21.9,
+    "centroidHz": 3638
+  },
+  "flare-r": {
+    "hero": "flare",
+    "title": "프로즈 부활 대기 중 황금색 지면 원이 생긴다. 약 0.7초 뒤 밝은 기둥이 솟고, 주황·금색 띠가 기둥을 감아 돌면서 검은 파편이 위로 튄다.",
+    "video": "7hIH4F02Ags",
+    "start": 208.64,
+    "duration": 2.28,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "froze-e": {
+    "hero": "froze",
+    "title": "시전과 방어막, 피격 반응까지",
+    "video": "7hIH4F02Ags",
+    "start": 137.48,
+    "duration": 2.44,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "froze-q": {
+    "hero": "froze",
+    "title": "얼음 창 발사와 플레어 피격",
+    "video": "7hIH4F02Ags",
+    "start": 31.9,
+    "duration": 1.65,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "froze-r": {
+    "hero": "froze",
+    "title": "시전과 빙결에 이어 얼음 파편이 걷히는 구간",
+    "video": "7hIH4F02Ags",
+    "start": 288.25,
+    "duration": 3.28,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "hammer-e": {
+    "hero": "hammer",
+    "title": "회전과 망치 잔상",
+    "video": "-Fh_uNWDOps",
+    "start": 148.8,
+    "duration": 2.9,
+    "speech": true,
+    "usable": true,
+    "onset": 0.233,
+    "seconds": 2.667,
+    "peakDb": -6.4,
+    "rmsDb": -27.9,
+    "centroidHz": 3784
+  },
+  "hammer-e-take2": {
+    "hero": "hammer",
+    "title": "회전과 망치 잔상 (다른 실행)",
+    "video": "-Fh_uNWDOps",
+    "start": 191.13,
+    "duration": 2.2,
+    "phases": [
+      {
+        "at": 0.32,
+        "label": "회전 시작"
+      }
+    ],
+    "speech": true,
+    "usable": true,
+    "onset": 0.101,
+    "seconds": 2.099,
+    "peakDb": 3,
+    "rmsDb": -18.7,
+    "centroidHz": 3502
+  },
+  "hammer-q": {
+    "hero": "hammer",
+    "title": "근접 분쇄와 망치 궤적",
+    "video": "-Fh_uNWDOps",
+    "start": 282.4,
+    "duration": 1.8,
+    "speech": true,
+    "usable": true,
+    "onset": 0,
+    "seconds": 1.8,
+    "peakDb": -18.3,
+    "rmsDb": -36.1,
+    "centroidHz": 4341
+  },
+  "hammer-r": {
+    "hero": "hammer",
+    "title": "해머 본인 시점. 마차를 조준한 뒤 금색 궁극기 시전 막대가 차고, 투척에 이어 마차 근처에서 금빛 구형 섬광과 지면 원호가 퍼진다.",
+    "video": "-Fh_uNWDOps",
+    "start": 334.15,
+    "duration": 2.15,
+    "usable": true,
+    "onset": 0.002,
+    "seconds": 2.121,
+    "peakDb": 0.2,
+    "rmsDb": -20.5,
+    "centroidHz": 2847
+  },
+  "hammer-w": {
+    "hero": "hammer",
+    "title": "도약과 착지",
+    "video": "-Fh_uNWDOps",
+    "start": 146.25,
+    "duration": 2.55,
+    "speech": true,
+    "usable": true,
+    "onset": 0,
+    "seconds": 2.55,
+    "peakDb": -8.4,
+    "rmsDb": -26.2,
+    "centroidHz": 3706
+  },
+  "hof-e": {
+    "hero": "hof",
+    "title": "호프 시점에서 붉은 전류포탑 조준·설치와 첫 포구 섬광",
+    "video": "N9XFgfg-YP8",
+    "start": 16.9,
+    "duration": 2.5,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "hof-match-start": {
+    "hero": "hof",
+    "title": "경기 시작 · RUN 표시",
+    "video": "N9XFgfg-YP8",
+    "start": 15.05,
+    "duration": 1.4,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "hof-q": {
+    "hero": "hof",
+    "title": "지점 지정과 포탑 설치, 설치 후 동작까지",
+    "video": "N9XFgfg-YP8",
+    "start": 24.34,
+    "duration": 1.99,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "hof-w": {
+    "hero": "hof",
+    "title": "호프 시점에서 파란 냉기포탑 설치와 W 재사용 대기. 후반에 Q 설치가 이어짐",
+    "video": "N9XFgfg-YP8",
+    "start": 24.3,
+    "duration": 1.95,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "jade-basic": {
+    "hero": "jade",
+    "title": "번개 평타 · 마차 적중",
+    "video": "p8T0apEb8d0",
+    "start": 32.64,
+    "duration": 0.88,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "jade-basic-repeat": {
+    "hero": "jade",
+    "title": "번개 평타 · 두 번째 발사",
+    "video": "p8T0apEb8d0",
+    "start": 34.28,
+    "duration": 0.83,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "jade-e": {
+    "hero": "jade",
+    "title": "시전 바에 이어 몸 주변으로 이어지는 청색 번개",
+    "video": "p8T0apEb8d0",
+    "start": 35.06,
+    "duration": 1.55,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "jade-q": {
+    "hero": "jade",
+    "title": "제이드 시점에서 녹색 지정 표시가 사라지고 Q 대기가 시작된다. 지정 직후 머리 위 번개 구와 몸 주위의 푸른 보호막이 보인다.",
+    "video": "p8T0apEb8d0",
+    "start": 21.8,
+    "duration": 2.16,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "jade-r": {
+    "hero": "jade",
+    "title": "제이드 시점. 앞선 E 시전이 끝난 뒤 오른쪽 궁극기 아이콘이 다시 밝아졌다가 약 2:33.8에 분노가 소모된다. 이어 청백색 섬광과 방사형 번개가 보인다.",
+    "video": "p8T0apEb8d0",
+    "start": 153.66,
+    "duration": 1.28,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "jade-w": {
+    "hero": "jade",
+    "title": "제이드 시점에서 약 2:31.7에 W 대기 8이 시작된다. 기존 번개 구 아래로 밝은 청백색 원이 넓어지고 푸른 잔광으로 사라진다.",
+    "video": "p8T0apEb8d0",
+    "start": 151.5,
+    "duration": 1.17,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "kaiken-e": {
+    "hero": "kaiken",
+    "title": "정면 돌진의 청백색 잔상과 돌진 종료 후 회전 베기",
+    "video": "eLLz8hqIJwU",
+    "start": 166.35,
+    "duration": 1.85,
+    "usable": true,
+    "onset": 0,
+    "seconds": 1.85,
+    "peakDb": -40,
+    "rmsDb": -55.5,
+    "centroidHz": 4479
+  },
+  "kaiken-q": {
+    "hero": "kaiken",
+    "title": "수평 청백색 검기",
+    "video": "eLLz8hqIJwU",
+    "start": 55.06,
+    "duration": 1.45,
+    "usable": true,
+    "onset": 0,
+    "seconds": 1.417,
+    "peakDb": -36.5,
+    "rmsDb": -56.2,
+    "centroidHz": 4575
+  },
+  "kaiken-w": {
+    "hero": "kaiken",
+    "title": "수직 검기 세 줄",
+    "video": "eLLz8hqIJwU",
+    "start": 53.05,
+    "duration": 1.7,
+    "usable": true,
+    "onset": 0,
+    "seconds": 1.7,
+    "peakDb": -35.4,
+    "rmsDb": -56,
+    "centroidHz": 5234
+  },
+  "kali-e": {
+    "hero": "kali",
+    "title": "순간 이동 전후 위치와 대상 앞 섬광",
+    "video": "OIz9KlrOhVg",
+    "start": 64.73,
+    "duration": 2.02,
+    "usable": true,
+    "onset": 0,
+    "seconds": 2.02,
+    "peakDb": 2.8,
+    "rmsDb": -11.1,
+    "centroidHz": 3987
+  },
+  "kali-q": {
+    "hero": "kali",
+    "title": "양손 단검의 주황색 잔상",
+    "video": "OIz9KlrOhVg",
+    "start": 91.3,
+    "duration": 1.45,
+    "usable": true,
+    "onset": 0,
+    "seconds": 1.45,
+    "peakDb": 2.6,
+    "rmsDb": -10.3,
+    "centroidHz": 4183
+  },
+  "kali-r": {
+    "hero": "kali",
+    "title": "지점 조준 뒤 검은 칼날과 회전",
+    "video": "OIz9KlrOhVg",
+    "start": 93.55,
+    "duration": 2.35,
+    "speech": true,
+    "usable": true,
+    "onset": 0,
+    "seconds": 2.35,
+    "peakDb": 2.7,
+    "rmsDb": -9.9,
+    "centroidHz": 4254
+  },
+  "longshot-basic": {
+    "hero": "longshot",
+    "title": "활 평타 · 마차 적중",
+    "video": "RcAu-_BsHQM",
+    "start": 35.62,
+    "duration": 0.72,
+    "phases": [
+      {
+        "at": 0.36,
+        "label": "흰 화살 비행"
+      },
+      {
+        "at": 0.43,
+        "label": "마차 피격광"
+      }
+    ],
+    "usable": true,
+    "onset": 0.008,
+    "seconds": 0.712,
+    "peakDb": -19.1,
+    "rmsDb": -47.2,
+    "centroidHz": 3414
+  },
+  "longshot-basic-repeat": {
+    "hero": "longshot",
+    "title": "활 평타 · 두 번째 접근",
+    "video": "RcAu-_BsHQM",
+    "start": 82.15,
+    "duration": 0.75,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "longshot-basic-take2": {
+    "hero": "longshot",
+    "title": "활 평타 · 마차 적중 (다른 실행)",
+    "video": "RcAu-_BsHQM",
+    "start": 40.02,
+    "duration": 0.39,
+    "usable": true,
+    "onset": 0,
+    "seconds": 0.39,
+    "peakDb": -24.4,
+    "rmsDb": -44.6,
+    "centroidHz": 3425
+  },
+  "longshot-e": {
+    "hero": "longshot",
+    "title": "공중 이동 중 아래로 쏜 화살의 녹색 궤적, 바닥에 박힌 화살과 착탄 잔광",
+    "video": "RcAu-_BsHQM",
+    "start": 42.85,
+    "duration": 1.95,
+    "phases": [
+      {
+        "at": 0.23,
+        "label": "공중 시전"
+      },
+      {
+        "at": 0.37,
+        "label": "첫 화살 궤적·착탄"
+      },
+      {
+        "at": 0.44,
+        "label": "마차 피격광"
+      }
+    ],
+    "usable": true,
+    "onset": 0,
+    "seconds": 1.95,
+    "peakDb": -14.3,
+    "rmsDb": -34.3,
+    "centroidHz": 3018
+  },
+  "longshot-first-kill": {
+    "hero": "longshot",
+    "title": "처치 알림 · 1 KILL 표시",
+    "video": "amkpAtZ4i2s",
+    "start": 951.88,
+    "duration": 0.75,
+    "usable": true,
+    "onset": 0,
+    "seconds": 0.75,
+    "peakDb": -3.4,
+    "rmsDb": -13.7,
+    "centroidHz": 2752
+  },
+  "longshot-q": {
+    "hero": "longshot",
+    "title": "부채꼴로 퍼지는 화살",
+    "video": "RcAu-_BsHQM",
+    "start": 33.25,
+    "duration": 1.85,
+    "usable": true,
+    "onset": 0.04,
+    "seconds": 1.81,
+    "peakDb": -15,
+    "rmsDb": -34.8,
+    "centroidHz": 2546
+  },
+  "longshot-r": {
+    "hero": "longshot",
+    "title": "충전 동안 빛이 활 앞으로 모인다. 발사 순간 청백색 섬광이 터지고 발밑에서 흰 바람이 바깥으로 펼쳐진다. 녹색 잔광과 처치 표시가 이어진다.",
+    "video": "amkpAtZ4i2s",
+    "start": 953.5,
+    "duration": 2.2,
+    "speech": true,
+    "usable": true,
+    "onset": 0,
+    "seconds": 2.2,
+    "peakDb": -3.8,
+    "rmsDb": -18.5,
+    "centroidHz": 2065
+  },
+  "longshot-w": {
+    "hero": "longshot",
+    "title": "화살비 발동과 낙하",
+    "video": "RcAu-_BsHQM",
+    "start": 36.7,
+    "duration": 2.9,
+    "usable": true,
+    "onset": 0.008,
+    "seconds": 2.892,
+    "peakDb": -13.6,
+    "rmsDb": -33.7,
+    "centroidHz": 3362
+  },
+  "longshot-w-take2": {
+    "hero": "longshot",
+    "title": "화살비 발동과 낙하 (다른 실행)",
+    "video": "RcAu-_BsHQM",
+    "start": 56.55,
+    "duration": 2.62,
+    "usable": true,
+    "onset": 0,
+    "seconds": 2.62,
+    "peakDb": -8.2,
+    "rmsDb": -34.9,
+    "centroidHz": 3938
+  },
+  "rildin-e": {
+    "hero": "rildin",
+    "title": "전방 이동과 시작점의 짧은 발광",
+    "video": "RggZbGW3Aao",
+    "start": 96.35,
+    "duration": 1.55,
+    "speech": true,
+    "usable": true,
+    "onset": 0,
+    "seconds": 1.55,
+    "peakDb": -21.6,
+    "rmsDb": -38.3,
+    "centroidHz": 1717
+  },
+  "rildin-q": {
+    "hero": "rildin",
+    "title": "강화 대검의 연속 베기와 마지막 금색 궤적",
+    "video": "RggZbGW3Aao",
+    "start": 178.17,
+    "duration": 2.47,
+    "speech": true,
+    "usable": true,
+    "onset": 0,
+    "seconds": 2.47,
+    "peakDb": -20.5,
+    "rmsDb": -36.2,
+    "centroidHz": 2521
+  },
+  "rildin-r": {
+    "hero": "rildin",
+    "title": "분노 소모와 발동 후 금빛 대검",
+    "video": "RggZbGW3Aao",
+    "start": 173.3,
+    "duration": 3.8,
+    "speech": true,
+    "usable": true,
+    "onset": 0,
+    "seconds": 3.8,
+    "peakDb": -21.3,
+    "rmsDb": -38.1,
+    "centroidHz": 2902
+  },
+  "rildin-w": {
+    "hero": "rildin",
+    "title": "피격 시 반격과 금색 원호",
+    "video": "RggZbGW3Aao",
+    "start": 80.87,
+    "duration": 1.65,
+    "speech": true,
+    "usable": true,
+    "onset": 0,
+    "seconds": 1.65,
+    "peakDb": -15.4,
+    "rmsDb": -30.6,
+    "centroidHz": 3541
+  },
+  "swift-e": {
+    "hero": "swift",
+    "title": "단검 적중 후 대상 머리 위 표식",
+    "video": "jSlFzUSup7s",
+    "start": 39.65,
+    "duration": 4.5,
+    "speech": true,
+    "usable": true,
+    "onset": 0,
+    "seconds": 4.5,
+    "peakDb": -8.6,
+    "rmsDb": -24.4,
+    "centroidHz": 2502
+  },
+  "swift-q": {
+    "hero": "swift",
+    "title": "방향 조준과 청백색 십자 검기",
+    "video": "jSlFzUSup7s",
+    "start": 49.92,
+    "duration": 1.75,
+    "speech": true,
+    "usable": true,
+    "onset": 0,
+    "seconds": 1.75,
+    "peakDb": -9.3,
+    "rmsDb": -24.3,
+    "centroidHz": 2841
+  },
+  "swift-r": {
+    "hero": "swift",
+    "title": "표적 지정, 돌진과 교차 검기의 마무리",
+    "video": "jSlFzUSup7s",
+    "start": 133.96,
+    "duration": 2.91,
+    "speech": true,
+    "usable": true,
+    "onset": 0,
+    "seconds": 2.91,
+    "peakDb": -9.1,
+    "rmsDb": -23.9,
+    "centroidHz": 3350
+  },
+  "swift-w": {
+    "hero": "swift",
+    "title": "조준과 단검 발사, 이동 궤적과 명중",
+    "video": "jSlFzUSup7s",
+    "start": 38.03,
+    "duration": 1.75,
+    "speech": true,
+    "usable": true,
+    "onset": 0,
+    "seconds": 1.75,
+    "peakDb": -9.7,
+    "rmsDb": -24,
+    "centroidHz": 2974
+  },
+  "theresa-e": {
+    "hero": "theresa",
+    "title": "지면 원형 표시와 흰색 충격",
+    "video": "TE4sssa6bNE",
+    "start": 215.1,
+    "duration": 1.7,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "theresa-r": {
+    "hero": "theresa",
+    "title": "분노 소모와 원형 광휘, 세로 빛기둥",
+    "video": "TE4sssa6bNE",
+    "start": 418.08,
+    "duration": 2.25,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "theresa-w": {
+    "hero": "theresa",
+    "title": "방패를 앞세운 이동과 접촉 시 흰 섬광",
+    "video": "TE4sssa6bNE",
+    "start": 196.62,
+    "duration": 1.65,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "vallet-basic": {
+    "hero": "vallet",
+    "title": "총 평타 · 총구 섬광과 전방 피격",
+    "video": "eHL7Gk8tbgA",
+    "start": 151.77,
+    "duration": 0.73,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "vallet-e": {
+    "hero": "vallet",
+    "title": "공중 탈출부터 금색 착지 효과가 걷힐 때까지",
+    "video": "eHL7Gk8tbgA",
+    "start": 111.72,
+    "duration": 2.42,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "vallet-q": {
+    "hero": "vallet",
+    "title": "발사 전 위치부터 탄도와 폭발까지",
+    "video": "eHL7Gk8tbgA",
+    "start": 80.54,
+    "duration": 2.56,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "vallet-r": {
+    "hero": "vallet",
+    "title": "저격 시전 바의 선딜 뒤 정면으로 뻗는 탄과 적중 표시",
+    "video": "eHL7Gk8tbgA",
+    "start": 235.95,
+    "duration": 1.95,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  },
+  "vallet-w": {
+    "hero": "vallet",
+    "title": "방향 조준 뒤 가까운 거리의 부채꼴 발사",
+    "video": "eHL7Gk8tbgA",
+    "start": 216.45,
+    "duration": 1.55,
+    "usable": false,
+    "reason": "게임 소리가 녹음되지 않은 영상"
+  }
+}

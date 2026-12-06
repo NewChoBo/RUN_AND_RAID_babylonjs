@@ -66,6 +66,30 @@
 | 2         | 경기 진행         | 경기 시작, 팀 핑, 부활, 결과 전환. 현재 카운트·시작 신호·핑을 대조한 뒤 교체 여부 결정                                       |
 | 3         | 배경              | 협곡 바람, 자갈길, 원거리 물소리, 마차 주행 배경 루프                                                                        |
 
+## 원작 표본
+
+원작 영상 13개의 소리 트랙에서 기록된 장면 56개를 잘라 측정했다. 소리 트랙과 잘라 낸 클립은 비공개 에셋 저장소의 `audio/sources/`, `audio/original/`에 있고, 측정값은 [원작 표본 분석](../../tools/audio/original-analysis.json)에 있다. 장면은 [원작 장면 목록](../../src/features/shop/fx-review/original-scenes.json), 그 옆의 원작 오디오 목록, [추가 장면](../../tools/audio/original-moments.json)에서 읽는다. `node tools/audio/originals.mjs`로 다시 만든다.
+
+| 원작 소리                | 장면                                                                                                              |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| 있음 (30)                | 해머 Q·W·E·R, 롱샷 평타·Q·W·E·R·처치 알림, 칼리 Q·E·R, 카이켄 Q·W·E, 스위프트 Q·W·E·R, 릴딘 Q·W·E·R, 드리즈 Q·W·E |
+| 게임 소리 없는 녹화 (26) | 발렛 전부, 플레어 R, 어비스, 프로즈, 호프, 제이드, 테레사                                                         |
+
+측정값은 소리가 시작되는 시점, 길이, 최대·RMS 음량(dBFS), 밝기(스펙트럼 무게중심 Hz)다. 원작 녹화에는 배경음악과 말소리가 섞여 있다. 말소리가 섞인 장면은 `speech`로 표시했다. 그래서 측정값은 생성 후보의 길이·밝기를 대어 보는 참고치이며, 그대로 맞출 목표는 아니다. 소리가 있는 장면의 RMS 중앙값은 -29dB, 밝기 중앙값은 약 3,400Hz다. 첫 제작분 중 해머 Q와 롱샷 E는 원작 표본에 연결했다. 롱샷 E는 영상에서 판독한 공중 시전(0.23초)과 첫 화살 착탄(0.37초) 지점이다. 발렛과 플레어 R은 원작 소리를 찾지 못해 장면 묘사만으로 만든다.
+
+## 생성 도구
+
+[생성 목록](../../tools/audio/sound-plan.json)에 효과음 프롬프트·길이, 영웅 목소리의 설계 문구, 음성 대사, 원작 참조를 적는다. API 키는 `ELEVENLABS_API_KEY` 환경 변수로만 읽는다. 후보와 목소리 미리듣기는 비공개 에셋 저장소의 `audio/candidates/`, `audio/voices/`에 쌓이고, 각 파일 옆에 요청 내용과 생성 시각이 남는다.
+
+```powershell
+node tools/audio/elevenlabs.mjs status
+node tools/audio/elevenlabs.mjs design            # 아직 정하지 않은 영웅 목소리의 미리듣기
+node tools/audio/elevenlabs.mjs generate vallet   # 영웅 또는 소리 id. 기본 3개씩
+node tools/audio/elevenlabs.mjs review            # http://127.0.0.1:5390/
+```
+
+검토 화면에서 목소리를 정하고, 후보를 원작 표본과 나란히 들은 뒤 채택한다. **게임처럼** 재생은 앞뒤 무음을 잘라 내고 공통 음량에 맞춘 소리다. 채택하면 파일이 `public/assets/raid/audio/recordings/<id>.mp3`로 복사되고, [채택 목록](../../src/content/combat/sound-takes.json)에 시작 위치·길이·음량이 기록되며 배포 해시가 갱신된다. 다시 인코딩하지 않는다. 후보를 뽑은 뒤에는 에셋 저장소에서 `audio/`를 커밋한다.
+
 ## 후보 채택과 연결
 
 1. **후보 생성**은 텍스처·재질·거리감·길이를 명시한다. 예를 들어 발렛 Q 착탄은 돌의 짧은 균열, 낮은 충격, 짧은 파편을 넣고 음악·사람 말·환경음 없이 만든다. 지속음의 시작·유지·종료는 각각 잘라 사용한다. [ElevenLabs 효과음 생성 가이드](https://elevenlabs.io/docs/eleven-creative/playground/sound-effects)
