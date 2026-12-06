@@ -41,7 +41,7 @@
     },
     "alice": {
       "basis": "근거·추정",
-      "description": "A cheerful girl in her mid-teens, a holy support mage who heals and protects her allies. Sweet, clear high voice, kind and earnest, gentle even when she strains. Clean studio recording, close microphone, no background.",
+      "description": "A young woman with a youthful, sweet, clear high voice; a holy support mage who heals and protects her allies. Kind and earnest, gentle even when she strains. Clean studio recording, close microphone, no background.",
       "language": "ko",
       "sample": "괜찮아요, 제가 지켜 드릴게요! 하앗! 다들 조금만 더 힘내요. 아얏... 아파도 참을 수 있어요. 빛이여, 우리 편을 감싸 줘! 에잇! 다친 분은 제 쪽으로 오세요! 모두 무사해야 해요."
     },
@@ -95,7 +95,7 @@
     },
     "jade": {
       "basis": "근거",
-      "description": "A fifteen-year-old boy, a cheerful lightning prodigy who grew up an orphan. Bright, youthful voice, confident and a little cheeky, easily flustered; energetic shouts. Clean studio recording, close microphone, no background.",
+      "description": "A young man with a bright, boyish, youthful tenor voice; a cheerful lightning prodigy who grew up an orphan. Confident and a little cheeky, easily flustered; energetic shouts. Clean studio recording, close microphone, no background.",
       "language": "ko",
       "sample": "헤헤, 이번엔 제대로 해 볼게요! 하앗! 번개야, 따라와! 어, 어라? 제가 또 사고친 건 아니죠? 윽... 사부님처럼 강해질 거예요! 하압! 번쩍하고 끝내 줄게요! 지켜봐 주세요!"
     },
@@ -126,24 +126,6 @@
   },
   "sounds": [
     {
-      "id": "vallet-q-fire",
-      "hero": "vallet",
-      "slot": "q",
-      "event": "폭발탄환 총구 발사",
-      "kind": "sfx",
-      "prompt": "A single flintlock pistol shot firing an explosive round: sharp black-powder crack, bright metallic muzzle snap, a short click of the hammer, quick fading tail. Close and dry. No music, no voices, no ambience.",
-      "seconds": 0.8
-    },
-    {
-      "id": "vallet-q-impact",
-      "hero": "vallet",
-      "slot": "q",
-      "event": "폭발탄환 착탄 폭발",
-      "kind": "sfx",
-      "prompt": "A small explosive bullet detonating against stone: tight punchy blast, short crack of splitting rock, a brief scatter of gravel debris, quick decay. Close. No music, no voices, no ambience.",
-      "seconds": 1.2
-    },
-    {
       "id": "hammer-q-swing",
       "hero": "hammer",
       "slot": "q",
@@ -166,6 +148,164 @@
       },
       "prompt": "A massive war hammer smashing into packed earth: deep thunderous thud, the ground cracking, rocks and dirt bursting outward, a low rumbling tail. Close. No music, no voices.",
       "seconds": 1.4
+    },
+    {
+      "id": "hammer-basic-swing",
+      "hero": "hammer",
+      "slot": "basic",
+      "event": "묵직한 평타 휘두름",
+      "kind": "sfx",
+      "prompt": "A heavy war hammer swung in a short arc: low powerful whoosh, faint rattle of plate armor. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "hammer-basic-hit",
+      "hero": "hammer",
+      "slot": "basic",
+      "event": "둔기 접촉",
+      "kind": "sfx",
+      "prompt": "A heavy war hammer striking an armored body: dull meaty thud with a metallic clank, short. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "hammer-w-leap",
+      "hero": "hammer",
+      "slot": "w",
+      "event": "도약공격 도약",
+      "kind": "sfx",
+      "prompt": "A heavily armored warrior pushing off the ground into a high leap: boots scraping gravel, armor plates rattling, rush of air upward. No music, no voices.",
+      "seconds": 0.7
+    },
+    {
+      "id": "hammer-w-land",
+      "hero": "hammer",
+      "slot": "w",
+      "event": "도약공격 착지 충격",
+      "kind": "sfx",
+      "prompt": "A heavily armored warrior landing hammer-first from a high jump: ground-shaking slam, cracking earth, rocks and dirt bursting outward. No music, no voices.",
+      "seconds": 1.2
+    },
+    {
+      "id": "hammer-e-start",
+      "hero": "hammer",
+      "slot": "e",
+      "event": "소용돌이 시작",
+      "kind": "sfx",
+      "prompt": "A warrior starting to spin with a giant hammer: quick rising whoosh as the weight swings around. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "hammer-e-spin",
+      "hero": "hammer",
+      "slot": "e",
+      "event": "소용돌이 회전 지속",
+      "kind": "sfx",
+      "prompt": "A giant war hammer spinning continuously in a whirlwind: steady rhythmic heavy whooshing, seamless loop. No music, no voices.",
+      "seconds": 2.0,
+      "loop": true
+    },
+    {
+      "id": "hammer-e-hit",
+      "hero": "hammer",
+      "slot": "e",
+      "event": "소용돌이 타격",
+      "kind": "sfx",
+      "prompt": "A spinning war hammer clipping an enemy: quick heavy thump with a short metal clank. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "hammer-e-stop",
+      "hero": "hammer",
+      "slot": "e",
+      "event": "소용돌이 정지",
+      "kind": "sfx",
+      "prompt": "A spinning war hammer slowing to a stop: whoosh winding down, hammer head dragging on dirt, armor settling. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "hammer-r-charge",
+      "hero": "hammer",
+      "slot": "r",
+      "event": "천벌의망치 준비",
+      "kind": "sfx",
+      "prompt": "Holy power gathering into a giant war hammer: rising metallic hum, bright crackle of energy building. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "hammer-r-throw",
+      "hero": "hammer",
+      "slot": "r",
+      "event": "천벌의망치 투척",
+      "kind": "sfx",
+      "prompt": "A massive war hammer hurled with full strength: heavy deep whoosh launching away. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "hammer-r-flight",
+      "hero": "hammer",
+      "slot": "r",
+      "event": "천벌의망치 비행",
+      "kind": "sfx",
+      "prompt": "A giant war hammer spinning end over end through the air: deep rotating whoosh with a faint holy hum, seamless loop. No music, no voices.",
+      "seconds": 1.5,
+      "loop": true
+    },
+    {
+      "id": "hammer-r-impact",
+      "hero": "hammer",
+      "slot": "r",
+      "event": "천벌의망치 금속성 착탄",
+      "kind": "sfx",
+      "prompt": "A giant holy war hammer crashing into the ground: loud metallic clang, heavy boom, bright ringing tail. No music, no voices.",
+      "seconds": 1.5
+    },
+    {
+      "id": "hammer-voice-attack1",
+      "hero": "hammer",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "hammer",
+      "text": "[shouts] 으라앗!"
+    },
+    {
+      "id": "hammer-voice-attack2",
+      "hero": "hammer",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "hammer",
+      "text": "[angry] 흡!"
+    },
+    {
+      "id": "hammer-voice-hurt1",
+      "hero": "hammer",
+      "event": "피격 신음",
+      "kind": "voice",
+      "voice": "hammer",
+      "text": "[pained] 크윽!"
+    },
+    {
+      "id": "hammer-voice-hurt2",
+      "hero": "hammer",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "hammer",
+      "text": "[grunts] 끄응..."
+    },
+    {
+      "id": "hammer-voice-ko",
+      "hero": "hammer",
+      "event": "전투 불능",
+      "kind": "voice",
+      "voice": "hammer",
+      "text": "[groans] 크으... 으아..."
+    },
+    {
+      "id": "hammer-voice-ult",
+      "hero": "hammer",
+      "event": "궁극기 기합",
+      "kind": "voice",
+      "voice": "hammer",
+      "text": "[shouts] 받아라아앗!"
     },
     {
       "id": "longshot-e-leap",
@@ -194,6 +334,144 @@
       "seconds": 1.5
     },
     {
+      "id": "longshot-basic-fire",
+      "hero": "longshot",
+      "slot": "basic",
+      "event": "활시위",
+      "kind": "sfx",
+      "prompt": "A wooden longbow releasing an arrow: crisp bowstring twang and a quick arrow whoosh, dry and close. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "longshot-basic-hit",
+      "hero": "longshot",
+      "slot": "basic",
+      "event": "화살 접촉",
+      "kind": "sfx",
+      "prompt": "An arrow striking leather armor: short sharp thunk. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "longshot-q-fire",
+      "hero": "longshot",
+      "slot": "q",
+      "event": "다발사격 발사",
+      "kind": "sfx",
+      "prompt": "Several arrows released at once in a wide fan from a longbow: layered bowstring twangs, multiple arrow whooshes spreading apart. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "longshot-q-hit",
+      "hero": "longshot",
+      "slot": "q",
+      "event": "다발사격 접촉",
+      "kind": "sfx",
+      "prompt": "Two or three arrows striking a target in quick succession: rapid sharp thunks. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "longshot-w-fire",
+      "hero": "longshot",
+      "slot": "w",
+      "event": "화살비 발사",
+      "kind": "sfx",
+      "prompt": "Arrows shot high into the sky: strong bowstring twang, rising whistles fading upward. No music, no voices.",
+      "seconds": 0.7
+    },
+    {
+      "id": "longshot-w-rain",
+      "hero": "longshot",
+      "slot": "w",
+      "event": "화살비 낙하·박힘",
+      "kind": "sfx",
+      "prompt": "A rain of arrows falling onto an area: descending whistles and many scattered thunks into dirt and wood. No music, no voices.",
+      "seconds": 2.0
+    },
+    {
+      "id": "longshot-e-shot",
+      "hero": "longshot",
+      "slot": "e",
+      "event": "회전사격 공중 발사",
+      "kind": "sfx",
+      "prompt": "An archer firing a bow in mid-air during a spin: airy bowstring twang with a whoosh. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "longshot-r-charge",
+      "hero": "longshot",
+      "slot": "r",
+      "event": "관통사격 차지",
+      "kind": "sfx",
+      "prompt": "Drawing a heavy longbow to full tension: creaking wood, straining string, a rising hum of focused energy. No music, no voices.",
+      "seconds": 1.5
+    },
+    {
+      "id": "longshot-r-fire",
+      "hero": "longshot",
+      "slot": "r",
+      "event": "관통사격 발사",
+      "kind": "sfx",
+      "prompt": "A fully charged arrow fired from a heavy longbow: deep powerful twang, piercing whoosh with a sharp crack of air. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "longshot-r-hit",
+      "hero": "longshot",
+      "slot": "r",
+      "event": "관통사격 관통 접촉",
+      "kind": "sfx",
+      "prompt": "A powerful arrow piercing straight through armor: sharp tearing impact with a quick whoosh continuing past. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "longshot-voice-attack1",
+      "hero": "longshot",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "longshot",
+      "text": "[exhales sharply] 흡!"
+    },
+    {
+      "id": "longshot-voice-attack2",
+      "hero": "longshot",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "longshot",
+      "text": "[calm] 핫!"
+    },
+    {
+      "id": "longshot-voice-hurt1",
+      "hero": "longshot",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "longshot",
+      "text": "[pained] 큭!"
+    },
+    {
+      "id": "longshot-voice-hurt2",
+      "hero": "longshot",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "longshot",
+      "text": "[grunts] 으읏..."
+    },
+    {
+      "id": "longshot-voice-ko",
+      "hero": "longshot",
+      "event": "전투 불능",
+      "kind": "voice",
+      "voice": "longshot",
+      "text": "[groans] 크윽... 여기까지인가..."
+    },
+    {
+      "id": "longshot-voice-ult",
+      "hero": "longshot",
+      "event": "궁극기 기합",
+      "kind": "voice",
+      "voice": "longshot",
+      "text": "[focused] 꿰뚫어라!"
+    },
+    {
       "id": "flare-r-warning",
       "hero": "flare",
       "slot": "r",
@@ -210,6 +488,2302 @@
       "kind": "sfx",
       "prompt": "A pillar of fire erupting from the ground and roaring upward: explosive whoosh of flame, an intense roaring blaze, crackling embers, fading over a moment. No music, no voices.",
       "seconds": 2
+    },
+    {
+      "id": "flare-basic-fire",
+      "hero": "flare",
+      "slot": "basic",
+      "event": "불탄 발사",
+      "kind": "sfx",
+      "prompt": "A small fireball launched from a hand: quick flame whoosh with a soft crackle. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "flare-basic-hit",
+      "hero": "flare",
+      "slot": "basic",
+      "event": "불탄 적중",
+      "kind": "sfx",
+      "prompt": "A small fireball bursting on impact: short fiery pop and crackle. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "flare-q-charge",
+      "hero": "flare",
+      "slot": "q",
+      "event": "화염구 충전",
+      "kind": "sfx",
+      "prompt": "Fire magic gathering in a palm: swirling roar of flame building up quickly. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "flare-q-fire",
+      "hero": "flare",
+      "slot": "q",
+      "event": "화염구 발사",
+      "kind": "sfx",
+      "prompt": "A large fireball launched: heavy roaring whoosh of flame. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "flare-q-explode",
+      "hero": "flare",
+      "slot": "q",
+      "event": "화염구 폭발",
+      "kind": "sfx",
+      "prompt": "A large fireball exploding: fiery boom, burst of flames, crackling embers. No music, no voices.",
+      "seconds": 1.2
+    },
+    {
+      "id": "flare-w-blast",
+      "hero": "flare",
+      "slot": "w",
+      "event": "화염 폭발 중심 폭발",
+      "kind": "sfx",
+      "prompt": "A magical fire blast erupting around the caster: sharp boom of flame bursting outward. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "flare-w-spread",
+      "hero": "flare",
+      "slot": "w",
+      "event": "화염 폭발 퍼지는 지면 불꽃",
+      "kind": "sfx",
+      "prompt": "Flames racing outward across the ground: rushing sizzle and crackle of spreading fire. No music, no voices.",
+      "seconds": 1.5
+    },
+    {
+      "id": "flare-e-ignite",
+      "hero": "flare",
+      "slot": "e",
+      "event": "점화 초기 점화",
+      "kind": "sfx",
+      "prompt": "A target suddenly bursting into flames: quick ignition whoomp with crackle. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "flare-e-burn",
+      "hero": "flare",
+      "slot": "e",
+      "event": "점화 지속 피해 불꽃",
+      "kind": "sfx",
+      "prompt": "A small short flare of flame for burning damage over time: soft crackling puff, low intensity. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "flare-r-linger",
+      "hero": "flare",
+      "slot": "r",
+      "event": "불기둥 불길 잔향",
+      "kind": "sfx",
+      "prompt": "Dying flames after a pillar of fire: crackling embers and soft flickering fire fading out. No music, no voices.",
+      "seconds": 2.0
+    },
+    {
+      "id": "flare-voice-attack1",
+      "hero": "flare",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "flare",
+      "text": "[excited] 하앗!"
+    },
+    {
+      "id": "flare-voice-attack2",
+      "hero": "flare",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "flare",
+      "text": "[shouts] 타올라!"
+    },
+    {
+      "id": "flare-voice-hurt1",
+      "hero": "flare",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "flare",
+      "text": "[pained] 꺄악!"
+    },
+    {
+      "id": "flare-voice-hurt2",
+      "hero": "flare",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "flare",
+      "text": "[frustrated] 으으...!"
+    },
+    {
+      "id": "flare-voice-ko",
+      "hero": "flare",
+      "event": "전투 불능",
+      "kind": "voice",
+      "voice": "flare",
+      "text": "[crying out] 아아... 언니..."
+    },
+    {
+      "id": "flare-voice-ult",
+      "hero": "flare",
+      "event": "궁극기 기합",
+      "kind": "voice",
+      "voice": "flare",
+      "text": "[shouts] 전부 불타 버려!"
+    },
+    {
+      "id": "alice-basic-fire",
+      "hero": "alice",
+      "slot": "basic",
+      "event": "짧은 마법 발사",
+      "kind": "sfx",
+      "prompt": "A small bolt of holy light cast: bright chime with a soft magical whoosh. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "alice-basic-hit",
+      "hero": "alice",
+      "slot": "basic",
+      "event": "짧은 마법 접촉",
+      "kind": "sfx",
+      "prompt": "A small holy light bolt hitting: sparkling bright impact. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "alice-q-cast",
+      "hero": "alice",
+      "slot": "q",
+      "event": "신의분노 시전",
+      "kind": "sfx",
+      "prompt": "A divine wrath spell being cast: bright shimmering holy magic swelling up. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "alice-q-hit",
+      "hero": "alice",
+      "slot": "q",
+      "event": "신의분노 적중",
+      "kind": "sfx",
+      "prompt": "A beam of holy light striking down on an enemy: bright crash with sparkling shimmer. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "alice-w-cast",
+      "hero": "alice",
+      "slot": "w",
+      "event": "신성한서약 시전",
+      "kind": "sfx",
+      "prompt": "A healing spell being cast: warm soft chimes rising gently. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "alice-w-heal",
+      "hero": "alice",
+      "slot": "w",
+      "event": "신성한서약 아군 회복 접촉",
+      "kind": "sfx",
+      "prompt": "Healing light washing over an ally: gentle sparkling rise, warm and soothing. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "alice-e-cast",
+      "hero": "alice",
+      "slot": "e",
+      "event": "신성한심판 발동",
+      "kind": "sfx",
+      "prompt": "A holy judgment spell activated: crisp bell-like flash of light. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "alice-e-shield",
+      "hero": "alice",
+      "slot": "e",
+      "event": "신성한심판 보호막 형성",
+      "kind": "sfx",
+      "prompt": "A protective holy barrier forming around an ally: glassy shimmering hum. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "alice-e-hit",
+      "hero": "alice",
+      "slot": "e",
+      "event": "신성한심판 공격 접촉",
+      "kind": "sfx",
+      "prompt": "A holy judgment strike hitting an enemy: bright magical zap with sparkles. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "alice-r-form",
+      "hero": "alice",
+      "slot": "r",
+      "event": "신성한구 형성",
+      "kind": "sfx",
+      "prompt": "A large orb of holy light forming: rising resonant hum with sparkling shimmer. No music, no voices.",
+      "seconds": 1.2
+    },
+    {
+      "id": "alice-r-pulse",
+      "hero": "alice",
+      "slot": "r",
+      "event": "신성한구 반복 피해·회복",
+      "kind": "sfx",
+      "prompt": "A soft pulse of holy energy from a glowing orb: gentle whomp with sparkle. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "alice-r-fade",
+      "hero": "alice",
+      "slot": "r",
+      "event": "신성한구 소멸",
+      "kind": "sfx",
+      "prompt": "A holy light orb dissipating: shimmering tones fading away. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "alice-voice-attack1",
+      "hero": "alice",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "alice",
+      "text": "[gentle] 핫!"
+    },
+    {
+      "id": "alice-voice-attack2",
+      "hero": "alice",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "alice",
+      "text": "[soft] 에잇!"
+    },
+    {
+      "id": "alice-voice-hurt1",
+      "hero": "alice",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "alice",
+      "text": "[pained] 아앗!"
+    },
+    {
+      "id": "alice-voice-hurt2",
+      "hero": "alice",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "alice",
+      "text": "[whimpers] 으읏..."
+    },
+    {
+      "id": "alice-voice-ko",
+      "hero": "alice",
+      "event": "전투 불능",
+      "kind": "voice",
+      "voice": "alice",
+      "text": "[weakly] 아... 미안해요..."
+    },
+    {
+      "id": "alice-voice-ult",
+      "hero": "alice",
+      "event": "궁극기 기합",
+      "kind": "voice",
+      "voice": "alice",
+      "text": "[determined] 빛이여!"
+    },
+    {
+      "id": "hof-basic-fire",
+      "hero": "hof",
+      "slot": "basic",
+      "event": "기계식 발사",
+      "kind": "sfx",
+      "prompt": "A small mechanical hand cannon firing: clacky pneumatic bang with a metal click. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "hof-basic-hit",
+      "hero": "hof",
+      "slot": "basic",
+      "event": "기계식 탄착",
+      "kind": "sfx",
+      "prompt": "A metal pellet hitting a target: sharp ping with a small thud. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "hof-q-deploy",
+      "hero": "hof",
+      "slot": "q",
+      "event": "연발포탑 설치",
+      "kind": "sfx",
+      "prompt": "A small mechanical gun turret dropped on the ground and unfolding: metal clanks, gears whirring, a locking click. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "hof-q-fire",
+      "hero": "hof",
+      "slot": "q",
+      "event": "연발포탑 연발 발사",
+      "kind": "sfx",
+      "prompt": "A single shot from a small mechanical auto-turret: crisp mechanical pop with a brass click. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "hof-q-hit",
+      "hero": "hof",
+      "slot": "q",
+      "event": "연발포탑 탄착",
+      "kind": "sfx",
+      "prompt": "A small turret bullet hitting a target: quick sharp impact. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "hof-w-deploy",
+      "hero": "hof",
+      "slot": "w",
+      "event": "냉기포탑 설치",
+      "kind": "sfx",
+      "prompt": "A frost cannon turret unfolding on the ground: metal clanks and an icy hiss of cold vapor. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "hof-w-fire",
+      "hero": "hof",
+      "slot": "w",
+      "event": "냉기포탑 냉기탄 발사",
+      "kind": "sfx",
+      "prompt": "A frost cannon firing an ice shell: mechanical thump with an icy whoosh. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "hof-w-hit",
+      "hero": "hof",
+      "slot": "w",
+      "event": "냉기포탑 결빙 접촉",
+      "kind": "sfx",
+      "prompt": "A frost shell hitting a target: ice crackling and freezing quickly. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "hof-e-deploy",
+      "hero": "hof",
+      "slot": "e",
+      "event": "전류포탑 설치",
+      "kind": "sfx",
+      "prompt": "A tesla coil turret deploying: metal clanks and a rising electric whine as it charges. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "hof-e-link",
+      "hero": "hof",
+      "slot": "e",
+      "event": "전류포탑 전류 연결",
+      "kind": "sfx",
+      "prompt": "An electric arc linking to a target: buzzing crackling zap. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "hof-e-zap",
+      "hero": "hof",
+      "slot": "e",
+      "event": "전류포탑 반복 전격",
+      "kind": "sfx",
+      "prompt": "A short electric zap tick from a tesla turret. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "hof-e-overload",
+      "hero": "hof",
+      "slot": "e",
+      "event": "전류포탑 강화 전격",
+      "kind": "sfx",
+      "prompt": "An overloaded tesla turret discharging: big crackling electric burst. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "hof-r-signal",
+      "hero": "hof",
+      "slot": "r",
+      "event": "원격폭발 발동 신호",
+      "kind": "sfx",
+      "prompt": "A remote detonator: mechanical click followed by a quick rising electronic beep. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "hof-r-blast",
+      "hero": "hof",
+      "slot": "r",
+      "event": "원격폭발 포탑별 폭발",
+      "kind": "sfx",
+      "prompt": "A small mechanical turret exploding: metallic blast with scattering debris and springs. No music, no voices.",
+      "seconds": 1.2
+    },
+    {
+      "id": "hof-voice-attack1",
+      "hero": "hof",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "hof",
+      "text": "[gruff] 흥!"
+    },
+    {
+      "id": "hof-voice-attack2",
+      "hero": "hof",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "hof",
+      "text": "[shouts] 쏴라!"
+    },
+    {
+      "id": "hof-voice-hurt1",
+      "hero": "hof",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "hof",
+      "text": "[grunts] 크흡!"
+    },
+    {
+      "id": "hof-voice-hurt2",
+      "hero": "hof",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "hof",
+      "text": "[annoyed] 으그..."
+    },
+    {
+      "id": "hof-voice-ko",
+      "hero": "hof",
+      "event": "전투 불능",
+      "kind": "voice",
+      "voice": "hof",
+      "text": "[groans] 끄으... 내 기계가..."
+    },
+    {
+      "id": "hof-voice-ult",
+      "hero": "hof",
+      "event": "궁극기 기합",
+      "kind": "voice",
+      "voice": "hof",
+      "text": "[laughs gruffly] 전부 날려 주마!"
+    },
+    {
+      "id": "kali-basic-swing",
+      "hero": "kali",
+      "slot": "basic",
+      "event": "단검 휘두름",
+      "kind": "sfx",
+      "prompt": "A quick dagger slash: thin fast whoosh. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "kali-basic-hit",
+      "hero": "kali",
+      "slot": "basic",
+      "event": "단검 날 접촉",
+      "kind": "sfx",
+      "prompt": "A dagger cutting into a target: quick slicing impact. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "kali-q-spin",
+      "hero": "kali",
+      "slot": "q",
+      "event": "그림자일격 회전 절삭",
+      "kind": "sfx",
+      "prompt": "A spinning double-dagger slash: swirling blade whooshes with a dark shadowy hiss. No music, no voices.",
+      "seconds": 0.7
+    },
+    {
+      "id": "kali-q-hit",
+      "hero": "kali",
+      "slot": "q",
+      "event": "그림자일격 접촉",
+      "kind": "sfx",
+      "prompt": "Two daggers slicing a target at once: sharp double slicing impact. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "kali-w-prepare",
+      "hero": "kali",
+      "slot": "w",
+      "event": "중독 독 준비",
+      "kind": "sfx",
+      "prompt": "Coating blades with poison: liquid drip, sizzling acid hiss, a blade scrape. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "kali-w-proc",
+      "hero": "kali",
+      "slot": "w",
+      "event": "중독 다음 평타 독 적용",
+      "kind": "sfx",
+      "prompt": "A poisoned dagger strike: quick slash with a bubbling acid hiss. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "kali-w-tick",
+      "hero": "kali",
+      "slot": "w",
+      "event": "중독 지속 피해",
+      "kind": "sfx",
+      "prompt": "A soft poison damage tick: low bubbling hiss, short. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "kali-e-vanish",
+      "hero": "kali",
+      "slot": "e",
+      "event": "그림자밟기 사라짐",
+      "kind": "sfx",
+      "prompt": "Vanishing into shadow: quick dark whoosh and a soft pop. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "kali-e-appear",
+      "hero": "kali",
+      "slot": "e",
+      "event": "그림자밟기 재등장",
+      "kind": "sfx",
+      "prompt": "Reappearing out of shadow: reversed dark whoosh landing with a soft thud. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "kali-e-hit",
+      "hero": "kali",
+      "slot": "e",
+      "event": "그림자밟기 적 접촉",
+      "kind": "sfx",
+      "prompt": "A surprise dagger strike from the shadows: sharp slicing impact. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "kali-r-dash",
+      "hero": "kali",
+      "slot": "r",
+      "event": "어둠의칼날 돌진 절삭",
+      "kind": "sfx",
+      "prompt": "A shadow dash slash: rushing dark whoosh ending in a blade swipe. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "kali-r-hit",
+      "hero": "kali",
+      "slot": "r",
+      "event": "어둠의칼날 접촉",
+      "kind": "sfx",
+      "prompt": "A dark blade slicing through a target: sharp cut with a shadowy hiss. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "kali-voice-attack1",
+      "hero": "kali",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "kali",
+      "text": "[playful] 핫!"
+    },
+    {
+      "id": "kali-voice-attack2",
+      "hero": "kali",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "kali",
+      "text": "[exhales sharply] 흣!"
+    },
+    {
+      "id": "kali-voice-hurt1",
+      "hero": "kali",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "kali",
+      "text": "[pained] 읏!"
+    },
+    {
+      "id": "kali-voice-hurt2",
+      "hero": "kali",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "kali",
+      "text": "[hisses] 쯧..."
+    },
+    {
+      "id": "kali-voice-ko",
+      "hero": "kali",
+      "event": "전투 불능",
+      "kind": "voice",
+      "voice": "kali",
+      "text": "[weakly] 후후... 방심했네..."
+    },
+    {
+      "id": "kali-voice-ult",
+      "hero": "kali",
+      "event": "궁극기 기합",
+      "kind": "voice",
+      "voice": "kali",
+      "text": "[cold] 사라져."
+    },
+    {
+      "id": "kaiken-basic-swing",
+      "hero": "kaiken",
+      "slot": "basic",
+      "event": "검 휘두름",
+      "kind": "sfx",
+      "prompt": "A katana slash: sharp clean blade whoosh. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "kaiken-basic-hit",
+      "hero": "kaiken",
+      "slot": "basic",
+      "event": "검 베기",
+      "kind": "sfx",
+      "prompt": "A katana cutting a target: crisp slicing impact. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "kaiken-q-fire",
+      "hero": "kaiken",
+      "slot": "q",
+      "event": "반월 검기 발사",
+      "kind": "sfx",
+      "prompt": "A crescent-shaped wave of sword energy launched: sharp slicing whoosh with a ringing blade tone. No music, no voices.",
+      "seconds": 0.7
+    },
+    {
+      "id": "kaiken-q-hit",
+      "hero": "kaiken",
+      "slot": "q",
+      "event": "반월 접촉",
+      "kind": "sfx",
+      "prompt": "A sword energy wave hitting a target: crisp slicing impact. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "kaiken-w-fire",
+      "hero": "kaiken",
+      "slot": "w",
+      "event": "상월 세 갈래 검기 발사",
+      "kind": "sfx",
+      "prompt": "Three waves of sword energy launched at once: layered sharp slicing whooshes spreading apart. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "kaiken-w-hit",
+      "hero": "kaiken",
+      "slot": "w",
+      "event": "상월 접촉",
+      "kind": "sfx",
+      "prompt": "Sword energy slicing a target: sharp cut. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "kaiken-e-dash",
+      "hero": "kaiken",
+      "slot": "e",
+      "event": "만월 돌진",
+      "kind": "sfx",
+      "prompt": "A swordsman dashing forward at high speed: sharp rush of wind. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "kaiken-e-spin",
+      "hero": "kaiken",
+      "slot": "e",
+      "event": "만월 도착 회전 베기",
+      "kind": "sfx",
+      "prompt": "A full spinning sword slash: circular blade whoosh with ringing steel. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "kaiken-e-hit",
+      "hero": "kaiken",
+      "slot": "e",
+      "event": "만월 접촉",
+      "kind": "sfx",
+      "prompt": "A spinning sword slash hitting a target: sharp slicing impact. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "kaiken-r-start",
+      "hero": "kaiken",
+      "slot": "r",
+      "event": "쾌속풍월참 시작",
+      "kind": "sfx",
+      "prompt": "A katana drawn swiftly from its sheath: sharp ringing unsheathing. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "kaiken-r-slashes",
+      "hero": "kaiken",
+      "slot": "r",
+      "event": "쾌속풍월참 연속 베기",
+      "kind": "sfx",
+      "prompt": "A flurry of very fast sword slashes: many rapid whooshes and cuts in a blur. No music, no voices.",
+      "seconds": 1.5
+    },
+    {
+      "id": "kaiken-r-finish",
+      "hero": "kaiken",
+      "slot": "r",
+      "event": "쾌속풍월참 마무리",
+      "kind": "sfx",
+      "prompt": "A final heavy sword slash followed by the katana sliding back into its sheath with a click. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "kaiken-voice-attack1",
+      "hero": "kaiken",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "kaiken",
+      "text": "[exhales sharply] 핫!"
+    },
+    {
+      "id": "kaiken-voice-attack2",
+      "hero": "kaiken",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "kaiken",
+      "text": "[calm] 흡!"
+    },
+    {
+      "id": "kaiken-voice-hurt1",
+      "hero": "kaiken",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "kaiken",
+      "text": "[grunts] 큭!"
+    },
+    {
+      "id": "kaiken-voice-hurt2",
+      "hero": "kaiken",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "kaiken",
+      "text": "[low] 으음..."
+    },
+    {
+      "id": "kaiken-voice-ko",
+      "hero": "kaiken",
+      "event": "전투 불능",
+      "kind": "voice",
+      "voice": "kaiken",
+      "text": "[groans] 미안하다... 아직..."
+    },
+    {
+      "id": "kaiken-voice-ult",
+      "hero": "kaiken",
+      "event": "궁극기 기합",
+      "kind": "voice",
+      "voice": "kaiken",
+      "text": "[intense] 베어 주마."
+    },
+    {
+      "id": "abyss-basic-fire",
+      "hero": "abyss",
+      "slot": "basic",
+      "event": "어두운 마법탄",
+      "kind": "sfx",
+      "prompt": "A dark magic bolt cast: low hollow whoosh with a faint eerie rush of wind. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "abyss-basic-hit",
+      "hero": "abyss",
+      "slot": "basic",
+      "event": "어두운 마법탄 접촉",
+      "kind": "sfx",
+      "prompt": "A dark magic bolt hitting: muffled dark thump. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "abyss-q-fire",
+      "hero": "abyss",
+      "slot": "q",
+      "event": "어둠의 구체 발사",
+      "kind": "sfx",
+      "prompt": "A dark orb launched: deep hollow whoosh. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "abyss-q-flight",
+      "hero": "abyss",
+      "slot": "q",
+      "event": "어둠의 구체 비행",
+      "kind": "sfx",
+      "prompt": "A dark magic orb flying: low eerie humming drone, seamless loop. No music, no voices.",
+      "seconds": 1.5,
+      "loop": true
+    },
+    {
+      "id": "abyss-q-hit",
+      "hero": "abyss",
+      "slot": "q",
+      "event": "어둠의 구체 침묵 접촉",
+      "kind": "sfx",
+      "prompt": "A dark orb hitting a target: hollow implosion followed by a sudden muffled silence. No music, no voices.",
+      "seconds": 0.7
+    },
+    {
+      "id": "abyss-w-warning",
+      "hero": "abyss",
+      "slot": "w",
+      "event": "왜곡 지점 예고",
+      "kind": "sfx",
+      "prompt": "Space distorting at a point: warping low drone rising in pitch. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "abyss-w-pull",
+      "hero": "abyss",
+      "slot": "w",
+      "event": "왜곡 수축 및 흡인",
+      "kind": "sfx",
+      "prompt": "A violent implosion pulling everything inward: reversed whoosh ending in a deep thump. No music, no voices.",
+      "seconds": 1.2
+    },
+    {
+      "id": "abyss-e-shift",
+      "hero": "abyss",
+      "slot": "e",
+      "event": "심연 속으로 전환",
+      "kind": "sfx",
+      "prompt": "Dissolving into dark mist: deep descending whoosh. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "abyss-e-move",
+      "hero": "abyss",
+      "slot": "e",
+      "event": "심연 속으로 이동 중 지속음",
+      "kind": "sfx",
+      "prompt": "Dark mist moving fast: low rumbling hiss, seamless loop. No music, no voices.",
+      "seconds": 2.0,
+      "loop": true
+    },
+    {
+      "id": "abyss-e-hit",
+      "hero": "abyss",
+      "slot": "e",
+      "event": "심연 속으로 반복 타격",
+      "kind": "sfx",
+      "prompt": "A short pulse of dark energy hitting: muffled dark thump. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "abyss-e-end",
+      "hero": "abyss",
+      "slot": "e",
+      "event": "심연 속으로 종료",
+      "kind": "sfx",
+      "prompt": "Reforming out of dark mist: reversed swelling whoosh. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "abyss-r-form",
+      "hero": "abyss",
+      "slot": "r",
+      "event": "공허의 구체 생성",
+      "kind": "sfx",
+      "prompt": "A void sphere forming: deep sub-bass swell with an eerie hollow resonance. No music, no voices.",
+      "seconds": 1.2
+    },
+    {
+      "id": "abyss-r-pull",
+      "hero": "abyss",
+      "slot": "r",
+      "event": "공허의 구체 흡인 지속",
+      "kind": "sfx",
+      "prompt": "A swirling void vortex sucking things in: low droning suction, seamless loop. No music, no voices.",
+      "seconds": 3.0,
+      "loop": true
+    },
+    {
+      "id": "abyss-r-hit",
+      "hero": "abyss",
+      "slot": "r",
+      "event": "공허의 구체 안쪽 피해",
+      "kind": "sfx",
+      "prompt": "A pulse of void energy damaging: deep muffled throb. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "abyss-r-fade",
+      "hero": "abyss",
+      "slot": "r",
+      "event": "공허의 구체 소멸",
+      "kind": "sfx",
+      "prompt": "A void sphere collapsing and vanishing: imploding hollow whoosh into silence. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "abyss-voice-attack1",
+      "hero": "abyss",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "abyss",
+      "text": "[whispers] 하아..."
+    },
+    {
+      "id": "abyss-voice-attack2",
+      "hero": "abyss",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "abyss",
+      "text": "[breathes heavily] 흐으으..."
+    },
+    {
+      "id": "abyss-voice-hurt1",
+      "hero": "abyss",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "abyss",
+      "text": "[groans] 으으..."
+    },
+    {
+      "id": "abyss-voice-hurt2",
+      "hero": "abyss",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "abyss",
+      "text": "[exhales] 하악..."
+    },
+    {
+      "id": "abyss-voice-ko",
+      "hero": "abyss",
+      "event": "전투 불능",
+      "kind": "voice",
+      "voice": "abyss",
+      "text": "[fading whisper] 하아아아..."
+    },
+    {
+      "id": "abyss-voice-ult",
+      "hero": "abyss",
+      "event": "궁극기 기합",
+      "kind": "voice",
+      "voice": "abyss",
+      "text": "[ominous whisper] 크흐흐흐..."
+    },
+    {
+      "id": "froze-basic-fire",
+      "hero": "froze",
+      "slot": "basic",
+      "event": "얼음탄 발사",
+      "kind": "sfx",
+      "prompt": "An ice shard bolt cast: crystalline whoosh with a frosty hiss. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "froze-basic-hit",
+      "hero": "froze",
+      "slot": "basic",
+      "event": "얼음 파편",
+      "kind": "sfx",
+      "prompt": "An ice shard hitting and shattering: crisp tinkling crack. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "froze-q-fire",
+      "hero": "froze",
+      "slot": "q",
+      "event": "얼음 창 발사",
+      "kind": "sfx",
+      "prompt": "An ice spear launched: sharp crystalline whoosh. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "froze-q-flight",
+      "hero": "froze",
+      "slot": "q",
+      "event": "얼음 창 비행",
+      "kind": "sfx",
+      "prompt": "An ice spear flying through the air: thin icy whistling hum, seamless loop. No music, no voices.",
+      "seconds": 1.2,
+      "loop": true
+    },
+    {
+      "id": "froze-q-hit",
+      "hero": "froze",
+      "slot": "q",
+      "event": "얼음 창 접촉",
+      "kind": "sfx",
+      "prompt": "An ice spear impaling a target: hard crack and shattering ice. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "froze-w-depart",
+      "hero": "froze",
+      "slot": "w",
+      "event": "얼음 점멸 이탈",
+      "kind": "sfx",
+      "prompt": "Blinking away in a burst of frost: quick icy whoosh vanishing. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "froze-w-arrive",
+      "hero": "froze",
+      "slot": "w",
+      "event": "얼음 점멸 도착",
+      "kind": "sfx",
+      "prompt": "Blinking in with a burst of frost: crystalline shimmer and crackle. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "froze-e-form",
+      "hero": "froze",
+      "slot": "e",
+      "event": "얼음 방패 형성",
+      "kind": "sfx",
+      "prompt": "An ice shield forming around a person: rapid freezing crackle, glassy ring. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "froze-e-counter",
+      "hero": "froze",
+      "slot": "e",
+      "event": "얼음 방패 반격 칼날 발사",
+      "kind": "sfx",
+      "prompt": "Ice blades launched from a shield in retaliation: sharp crystalline whooshes. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "froze-e-hit",
+      "hero": "froze",
+      "slot": "e",
+      "event": "얼음 방패 접촉",
+      "kind": "sfx",
+      "prompt": "An ice blade striking a target: crisp icy cut. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "froze-r-spread",
+      "hero": "froze",
+      "slot": "r",
+      "event": "얼어붙은 대지 급속 확산",
+      "kind": "sfx",
+      "prompt": "Ice rapidly spreading across the ground: rushing crackle of freezing. No music, no voices.",
+      "seconds": 1.2
+    },
+    {
+      "id": "froze-r-freeze",
+      "hero": "froze",
+      "slot": "r",
+      "event": "얼어붙은 대지 동결 충격",
+      "kind": "sfx",
+      "prompt": "Everything flash-freezing at once: heavy cracking boom of ice. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "froze-r-linger",
+      "hero": "froze",
+      "slot": "r",
+      "event": "얼어붙은 대지 잔향",
+      "kind": "sfx",
+      "prompt": "After a flash freeze: cold wind and settling ice tinkles fading. No music, no voices.",
+      "seconds": 2.0
+    },
+    {
+      "id": "froze-voice-attack1",
+      "hero": "froze",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "froze",
+      "text": "[cold] 핫."
+    },
+    {
+      "id": "froze-voice-attack2",
+      "hero": "froze",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "froze",
+      "text": "[calm] 흡!"
+    },
+    {
+      "id": "froze-voice-hurt1",
+      "hero": "froze",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "froze",
+      "text": "[pained] 읏!"
+    },
+    {
+      "id": "froze-voice-hurt2",
+      "hero": "froze",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "froze",
+      "text": "[restrained] 크..."
+    },
+    {
+      "id": "froze-voice-ko",
+      "hero": "froze",
+      "event": "전투 불능",
+      "kind": "voice",
+      "voice": "froze",
+      "text": "[weakly] 플레어... 미안..."
+    },
+    {
+      "id": "froze-voice-ult",
+      "hero": "froze",
+      "event": "궁극기 기합",
+      "kind": "voice",
+      "voice": "froze",
+      "text": "[cold] 얼어붙어라."
+    },
+    {
+      "id": "magnus-basic-swing",
+      "hero": "magnus",
+      "slot": "basic",
+      "event": "전투 태세 무기 스윙",
+      "kind": "sfx",
+      "prompt": "A giant armored warrior swinging a heavy weapon: powerful low whoosh, clanking armor. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "magnus-basic-hit",
+      "hero": "magnus",
+      "slot": "basic",
+      "event": "전투 태세 접촉",
+      "kind": "sfx",
+      "prompt": "A heavy weapon striking a target: crunching heavy impact with metal clank. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "magnus-q-wave",
+      "hero": "magnus",
+      "slot": "q",
+      "event": "충격파 지면 파동",
+      "kind": "sfx",
+      "prompt": "A ground-shaking shockwave: deep boom rolling outward through the earth. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "magnus-q-hit",
+      "hero": "magnus",
+      "slot": "q",
+      "event": "충격파 밀치기 접촉",
+      "kind": "sfx",
+      "prompt": "A shockwave knocking a target back: heavy thump with a rush of air. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "magnus-w-form",
+      "hero": "magnus",
+      "slot": "w",
+      "event": "자기장 보호막 형성",
+      "kind": "sfx",
+      "prompt": "A magnetic force field forming: rising electric hum with metallic resonance. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "magnus-w-pulse",
+      "hero": "magnus",
+      "slot": "w",
+      "event": "자기장 반복 타격",
+      "kind": "sfx",
+      "prompt": "A short pulse from a magnetic field: buzzing metallic thump. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "magnus-w-end",
+      "hero": "magnus",
+      "slot": "w",
+      "event": "자기장 해제",
+      "kind": "sfx",
+      "prompt": "A magnetic force field shutting down: descending hum fading. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "magnus-e-start",
+      "hero": "magnus",
+      "slot": "e",
+      "event": "격노 강화 시작",
+      "kind": "sfx",
+      "prompt": "A giant suit of armor powering up in rage: plates locking, mechanical surge, rising powerful hum. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "magnus-e-end",
+      "hero": "magnus",
+      "slot": "e",
+      "event": "격노 해제",
+      "kind": "sfx",
+      "prompt": "A giant suit of armor powering down: descending mechanical whine and a hiss of steam. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "magnus-r-lock",
+      "hero": "magnus",
+      "slot": "r",
+      "event": "방패 태세 전환 장비 고정",
+      "kind": "sfx",
+      "prompt": "A huge tower shield slammed into place: heavy metal clank and mechanical lock. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "magnus-r-shield",
+      "hero": "magnus",
+      "slot": "r",
+      "event": "방패 태세 전환 보호막",
+      "kind": "sfx",
+      "prompt": "A protective barrier activating: deep resonant hum with a glassy shimmer. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "magnus-shield-basic-swing",
+      "hero": "magnus",
+      "slot": "basic",
+      "event": "방패 태세 방패 타격",
+      "kind": "sfx",
+      "prompt": "A giant shield bash: heavy swinging whoosh. No music, no voices.",
+      "seconds": 0.5,
+      "stance": "shield"
+    },
+    {
+      "id": "magnus-shield-basic-hit",
+      "hero": "magnus",
+      "slot": "basic",
+      "event": "방패 태세 금속 접촉",
+      "kind": "sfx",
+      "prompt": "A giant metal shield slamming into a target: loud metallic bang. No music, no voices.",
+      "seconds": 0.5,
+      "stance": "shield"
+    },
+    {
+      "id": "magnus-shield-q-start",
+      "hero": "magnus",
+      "slot": "q",
+      "event": "돌격전차 돌진 시작",
+      "kind": "sfx",
+      "prompt": "A giant armored warrior charging forward behind a shield: heavy stomping footsteps and rattling armor accelerating. No music, no voices.",
+      "seconds": 0.6,
+      "stance": "shield"
+    },
+    {
+      "id": "magnus-shield-q-hit",
+      "hero": "magnus",
+      "slot": "q",
+      "event": "돌격전차 접촉",
+      "kind": "sfx",
+      "prompt": "A shield charge ramming into a target: massive metallic crash. No music, no voices.",
+      "seconds": 0.6,
+      "stance": "shield"
+    },
+    {
+      "id": "magnus-shield-q-stop",
+      "hero": "magnus",
+      "slot": "q",
+      "event": "돌격전차 정지",
+      "kind": "sfx",
+      "prompt": "A heavy charge skidding to a stop: grinding boots and armor settling. No music, no voices.",
+      "seconds": 0.6,
+      "stance": "shield"
+    },
+    {
+      "id": "magnus-shield-w-signal",
+      "hero": "magnus",
+      "slot": "w",
+      "event": "도발 발동 신호",
+      "kind": "sfx",
+      "prompt": "A loud taunting shield bash: ringing metal gong-like clang echoing. No music, no voices.",
+      "seconds": 0.8,
+      "stance": "shield"
+    },
+    {
+      "id": "magnus-shield-w-apply",
+      "hero": "magnus",
+      "slot": "w",
+      "event": "도발 상태 적용",
+      "kind": "sfx",
+      "prompt": "A short low metallic resonance marking an enemy. No music, no voices.",
+      "seconds": 0.5,
+      "stance": "shield"
+    },
+    {
+      "id": "magnus-shield-e-heal",
+      "hero": "magnus",
+      "slot": "e",
+      "event": "전투의외침 아군 회복음",
+      "kind": "sfx",
+      "prompt": "A booming horn-like resonance followed by a warm healing shimmer. No music, no voices.",
+      "seconds": 1.0,
+      "stance": "shield"
+    },
+    {
+      "id": "magnus-shield-r-unlock",
+      "hero": "magnus",
+      "slot": "r",
+      "event": "전투 태세 전환 장비 해제",
+      "kind": "sfx",
+      "prompt": "A huge tower shield unlocking and lifting: mechanical release clank and heavy metal scrape. No music, no voices.",
+      "seconds": 1.0,
+      "stance": "shield"
+    },
+    {
+      "id": "magnus-shield-r-shield",
+      "hero": "magnus",
+      "slot": "r",
+      "event": "전투 태세 전환 보호막",
+      "kind": "sfx",
+      "prompt": "A protective barrier activating: deep resonant hum with a glassy shimmer. No music, no voices.",
+      "seconds": 0.8,
+      "stance": "shield"
+    },
+    {
+      "id": "magnus-voice-attack1",
+      "hero": "magnus",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "magnus",
+      "text": "[deep grunt] 흐압!"
+    },
+    {
+      "id": "magnus-voice-attack2",
+      "hero": "magnus",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "magnus",
+      "text": "[growls] 흐읍!"
+    },
+    {
+      "id": "magnus-voice-hurt1",
+      "hero": "magnus",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "magnus",
+      "text": "[grunts] 크흐!"
+    },
+    {
+      "id": "magnus-voice-hurt2",
+      "hero": "magnus",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "magnus",
+      "text": "[low groan] 으으음..."
+    },
+    {
+      "id": "magnus-voice-ko",
+      "hero": "magnus",
+      "event": "전투 불능",
+      "kind": "voice",
+      "voice": "magnus",
+      "text": "[deep groan] 크으으..."
+    },
+    {
+      "id": "magnus-voice-ult",
+      "hero": "magnus",
+      "event": "궁극기 기합",
+      "kind": "voice",
+      "voice": "magnus",
+      "text": "[roars] 우오오오!"
+    },
+    {
+      "id": "swift-basic-swing",
+      "hero": "swift",
+      "slot": "basic",
+      "event": "날카로운 무기 스윙",
+      "kind": "sfx",
+      "prompt": "A rapier slash: thin sharp whistling whoosh. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "swift-basic-hit",
+      "hero": "swift",
+      "slot": "basic",
+      "event": "레이피어 접촉",
+      "kind": "sfx",
+      "prompt": "A thin steel rapier blade piercing and slicing through cloth and flesh: sharp bright metallic schwing with a crisp quick flesh hit, loud and close. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "swift-q-slash",
+      "hero": "swift",
+      "slot": "q",
+      "event": "십자 가르기 교차 검기",
+      "kind": "sfx",
+      "prompt": "Two crossing rapier slashes releasing sword energy: double sharp whooshes in an X. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "swift-q-hit",
+      "hero": "swift",
+      "slot": "q",
+      "event": "십자 가르기 관통 접촉",
+      "kind": "sfx",
+      "prompt": "Crossed sword energy piercing through a target: sharp double slicing impact. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "swift-w-dash",
+      "hero": "swift",
+      "slot": "w",
+      "event": "찌르기 접근",
+      "kind": "sfx",
+      "prompt": "A fencer lunging forward fast: quick rush of air. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "swift-w-thrust",
+      "hero": "swift",
+      "slot": "w",
+      "event": "찌르기 접촉",
+      "kind": "sfx",
+      "prompt": "A rapier thrust piercing a target: sharp stabbing impact. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "swift-e-throw",
+      "hero": "swift",
+      "slot": "e",
+      "event": "추적의 표식 단검 발사",
+      "kind": "sfx",
+      "prompt": "A throwing knife flung: quick spinning whoosh. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "swift-e-hit",
+      "hero": "swift",
+      "slot": "e",
+      "event": "추적의 표식 접촉",
+      "kind": "sfx",
+      "prompt": "A throwing knife sticking into a target: sharp thunk. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "swift-e-mark",
+      "hero": "swift",
+      "slot": "e",
+      "event": "추적의 표식 표식 발동",
+      "kind": "sfx",
+      "prompt": "A magical mark triggering on a target: sharp bright chime with a slicing burst. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "swift-r-dash",
+      "hero": "swift",
+      "slot": "r",
+      "event": "춤추는 칼날 급접근",
+      "kind": "sfx",
+      "prompt": "A blink-fast dash: sharp rush of wind. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "swift-r-slash",
+      "hero": "swift",
+      "slot": "r",
+      "event": "춤추는 칼날 단발 절삭",
+      "kind": "sfx",
+      "prompt": "A single elegant rapier slash: sharp whistling cut with a bright ring. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "swift-voice-attack1",
+      "hero": "swift",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "swift",
+      "text": "[sharp] 핫!"
+    },
+    {
+      "id": "swift-voice-attack2",
+      "hero": "swift",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "swift",
+      "text": "[determined] 하압!"
+    },
+    {
+      "id": "swift-voice-hurt1",
+      "hero": "swift",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "swift",
+      "text": "[pained] 큿!"
+    },
+    {
+      "id": "swift-voice-hurt2",
+      "hero": "swift",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "swift",
+      "text": "[restrained] 으읏..."
+    },
+    {
+      "id": "swift-voice-ko",
+      "hero": "swift",
+      "event": "전투 불능",
+      "kind": "voice",
+      "voice": "swift",
+      "text": "[weakly] 전하... 죄송합니다..."
+    },
+    {
+      "id": "swift-voice-ult",
+      "hero": "swift",
+      "event": "궁극기 기합",
+      "kind": "voice",
+      "voice": "swift",
+      "text": "[shouts] 각오하세요!"
+    },
+    {
+      "id": "rildin-basic-swing",
+      "hero": "rildin",
+      "slot": "basic",
+      "event": "검 스윙",
+      "kind": "sfx",
+      "prompt": "A longsword swing: clean powerful whoosh. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "rildin-basic-hit",
+      "hero": "rildin",
+      "slot": "basic",
+      "event": "검 접촉",
+      "kind": "sfx",
+      "prompt": "A longsword striking a target: solid slicing impact. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "rildin-basic-empowered",
+      "hero": "rildin",
+      "slot": "basic",
+      "event": "강화 평타 강세",
+      "kind": "sfx",
+      "prompt": "A magically empowered longsword strike: slicing impact with a bright magical burst. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "rildin-q-swing",
+      "hero": "rildin",
+      "slot": "q",
+      "event": "연속 베기 스윙",
+      "kind": "sfx",
+      "prompt": "A quick longsword combo slash: fast clean whoosh. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "rildin-q-hit",
+      "hero": "rildin",
+      "slot": "q",
+      "event": "연속 베기 접촉",
+      "kind": "sfx",
+      "prompt": "A longsword combo slash hitting: crisp slicing impact. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "rildin-q-final",
+      "hero": "rildin",
+      "slot": "q",
+      "event": "연속 베기 마지막 타",
+      "kind": "sfx",
+      "prompt": "A heavy finishing longsword slash: powerful whoosh and crunching impact with a ring of steel. No music, no voices.",
+      "seconds": 0.7
+    },
+    {
+      "id": "rildin-w-ready",
+      "hero": "rildin",
+      "slot": "w",
+      "event": "반격 준비",
+      "kind": "sfx",
+      "prompt": "A sword raised into a defensive guard: soft ringing steel and a faint magical hum. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "rildin-w-block",
+      "hero": "rildin",
+      "slot": "w",
+      "event": "반격 막음",
+      "kind": "sfx",
+      "prompt": "A sword parrying a blow: sharp loud metal clang. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "rildin-w-counter",
+      "hero": "rildin",
+      "slot": "w",
+      "event": "반격 충격",
+      "kind": "sfx",
+      "prompt": "A powerful counter slash after a parry: fast whoosh and a burst of magic. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "rildin-e-dash",
+      "hero": "rildin",
+      "slot": "e",
+      "event": "진격 돌진",
+      "kind": "sfx",
+      "prompt": "A knight dashing forward: rush of wind with rattling armor. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "rildin-r-start",
+      "hero": "rildin",
+      "slot": "r",
+      "event": "해방된 검 강화 발동",
+      "kind": "sfx",
+      "prompt": "A magic sword being unleashed: surging magical energy and a bright ringing blade. No music, no voices.",
+      "seconds": 1.2
+    },
+    {
+      "id": "rildin-r-aura",
+      "hero": "rildin",
+      "slot": "r",
+      "event": "해방된 검 유지 잔향",
+      "kind": "sfx",
+      "prompt": "A humming magical sword aura: steady resonant hum, seamless loop. No music, no voices.",
+      "seconds": 2.0,
+      "loop": true
+    },
+    {
+      "id": "rildin-r-end",
+      "hero": "rildin",
+      "slot": "r",
+      "event": "해방된 검 종료",
+      "kind": "sfx",
+      "prompt": "A magic sword aura fading: descending hum and a soft ring. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "rildin-voice-attack1",
+      "hero": "rildin",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "rildin",
+      "text": "[shouts] 하앗!"
+    },
+    {
+      "id": "rildin-voice-attack2",
+      "hero": "rildin",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "rildin",
+      "text": "[determined] 흡!"
+    },
+    {
+      "id": "rildin-voice-hurt1",
+      "hero": "rildin",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "rildin",
+      "text": "[grunts] 크윽!"
+    },
+    {
+      "id": "rildin-voice-hurt2",
+      "hero": "rildin",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "rildin",
+      "text": "[calm] 아아, 괜찮다..."
+    },
+    {
+      "id": "rildin-voice-ko",
+      "hero": "rildin",
+      "event": "전투 불능",
+      "kind": "voice",
+      "voice": "rildin",
+      "text": "[groans] 아버지... 송구합니다..."
+    },
+    {
+      "id": "rildin-voice-ult",
+      "hero": "rildin",
+      "event": "궁극기 기합",
+      "kind": "voice",
+      "voice": "rildin",
+      "text": "[commanding] 검이여, 깨어나라!"
+    },
+    {
+      "id": "jade-basic-fire",
+      "hero": "jade",
+      "slot": "basic",
+      "event": "전기탄 발사",
+      "kind": "sfx",
+      "prompt": "A small lightning bolt cast: crackling electric zip. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "jade-basic-hit",
+      "hero": "jade",
+      "slot": "basic",
+      "event": "단발 전격",
+      "kind": "sfx",
+      "prompt": "A lightning bolt hitting: sharp electric zap. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "jade-q-form",
+      "hero": "jade",
+      "slot": "q",
+      "event": "번개 구 형성",
+      "kind": "sfx",
+      "prompt": "A ball of lightning forming: rising crackling buzz. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "jade-q-hold",
+      "hero": "jade",
+      "slot": "q",
+      "event": "번개 구 유지",
+      "kind": "sfx",
+      "prompt": "A ball of lightning floating: steady crackling electric hum, seamless loop. No music, no voices.",
+      "seconds": 2.0,
+      "loop": true
+    },
+    {
+      "id": "jade-q-end",
+      "hero": "jade",
+      "slot": "q",
+      "event": "번개 구 해제",
+      "kind": "sfx",
+      "prompt": "A ball of lightning dissipating: crackling fade. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "jade-w-cast",
+      "hero": "jade",
+      "slot": "w",
+      "event": "전격 폭발 발동",
+      "kind": "sfx",
+      "prompt": "An electric spell charging up: quick rising crackle. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "jade-w-blast",
+      "hero": "jade",
+      "slot": "w",
+      "event": "전격 폭발 폭발",
+      "kind": "sfx",
+      "prompt": "An electric explosion: loud crackling burst of lightning. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "jade-e-start",
+      "hero": "jade",
+      "slot": "e",
+      "event": "연쇄 번개 방전 시작",
+      "kind": "sfx",
+      "prompt": "A lightning discharge released from a hand: sharp electric crack. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "jade-e-hop",
+      "hero": "jade",
+      "slot": "e",
+      "event": "연쇄 번개 연결·경유",
+      "kind": "sfx",
+      "prompt": "Lightning jumping between targets: quick zipping zap. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "jade-e-hit",
+      "hero": "jade",
+      "slot": "e",
+      "event": "연쇄 번개 적중",
+      "kind": "sfx",
+      "prompt": "Chain lightning striking a target: sharp electric zap. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "jade-r-center",
+      "hero": "jade",
+      "slot": "r",
+      "event": "번개 부름 중심 방전",
+      "kind": "sfx",
+      "prompt": "Lightning called down to a point: thunderous crack and boom. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "jade-r-radial",
+      "hero": "jade",
+      "slot": "r",
+      "event": "번개 부름 방사형 전격",
+      "kind": "sfx",
+      "prompt": "Lightning arcs bursting outward in all directions: crackling electric spray. No music, no voices.",
+      "seconds": 1.2
+    },
+    {
+      "id": "jade-r-hit",
+      "hero": "jade",
+      "slot": "r",
+      "event": "번개 부름 접촉",
+      "kind": "sfx",
+      "prompt": "An electric arc striking a target: sharp zap. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "jade-voice-attack1",
+      "hero": "jade",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "jade",
+      "text": "[excited] 에잇!"
+    },
+    {
+      "id": "jade-voice-attack2",
+      "hero": "jade",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "jade",
+      "text": "[shouts] 받아라!"
+    },
+    {
+      "id": "jade-voice-hurt1",
+      "hero": "jade",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "jade",
+      "text": "[pained] 으앗!"
+    },
+    {
+      "id": "jade-voice-hurt2",
+      "hero": "jade",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "jade",
+      "text": "[flustered] 으으, 아파..."
+    },
+    {
+      "id": "jade-voice-ko",
+      "hero": "jade",
+      "event": "전투 불능",
+      "kind": "voice",
+      "voice": "jade",
+      "text": "[crying out] 으아... 스승님..."
+    },
+    {
+      "id": "jade-voice-ult",
+      "hero": "jade",
+      "event": "궁극기 기합",
+      "kind": "voice",
+      "voice": "jade",
+      "text": "[excited] 번개여, 와라!"
+    },
+    {
+      "id": "theresa-basic-swing",
+      "hero": "theresa",
+      "slot": "basic",
+      "event": "무기 휘두름",
+      "kind": "sfx",
+      "prompt": "A paladin swinging a mace: solid heavy whoosh. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "theresa-basic-hit",
+      "hero": "theresa",
+      "slot": "basic",
+      "event": "무기 접촉",
+      "kind": "sfx",
+      "prompt": "A mace striking a target: solid blunt impact with a metal clink. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "theresa-q-heal",
+      "hero": "theresa",
+      "slot": "q",
+      "event": "치유의 외침 회복음",
+      "kind": "sfx",
+      "prompt": "A healing wave from a paladin: warm bright swell with a soft chime. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "theresa-w-charge",
+      "hero": "theresa",
+      "slot": "w",
+      "event": "방패돌격 돌격",
+      "kind": "sfx",
+      "prompt": "A paladin charging with a shield: running armored footsteps and rush of air. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "theresa-w-hit",
+      "hero": "theresa",
+      "slot": "w",
+      "event": "방패돌격 방패 접촉",
+      "kind": "sfx",
+      "prompt": "A shield slamming into a target: heavy metallic bang. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "theresa-e-swing",
+      "hero": "theresa",
+      "slot": "e",
+      "event": "수호의 일격 스윙",
+      "kind": "sfx",
+      "prompt": "A strong upward mace swing: powerful whoosh. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "theresa-e-launch",
+      "hero": "theresa",
+      "slot": "e",
+      "event": "수호의 일격 띄우는 충격",
+      "kind": "sfx",
+      "prompt": "A blow launching a target into the air: heavy uppercut thump and a rising whoosh. No music, no voices.",
+      "seconds": 0.7
+    },
+    {
+      "id": "theresa-r-cast",
+      "hero": "theresa",
+      "slot": "r",
+      "event": "신성한 부름 발동",
+      "kind": "sfx",
+      "prompt": "A holy blessing invoked: bright resonant swell of light. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "theresa-r-apply",
+      "hero": "theresa",
+      "slot": "r",
+      "event": "신성한 부름 적용 효과",
+      "kind": "sfx",
+      "prompt": "A holy blessing applied: warm shimmering chime. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "theresa-voice-attack1",
+      "hero": "theresa",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "theresa",
+      "text": "[firm] 하앗!"
+    },
+    {
+      "id": "theresa-voice-attack2",
+      "hero": "theresa",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "theresa",
+      "text": "[determined] 흡!"
+    },
+    {
+      "id": "theresa-voice-hurt1",
+      "hero": "theresa",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "theresa",
+      "text": "[pained] 읏!"
+    },
+    {
+      "id": "theresa-voice-hurt2",
+      "hero": "theresa",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "theresa",
+      "text": "[steady] 괜찮아..."
+    },
+    {
+      "id": "theresa-voice-ko",
+      "hero": "theresa",
+      "event": "전투 불능",
+      "kind": "voice",
+      "voice": "theresa",
+      "text": "[weakly] 신이시여..."
+    },
+    {
+      "id": "theresa-voice-ult",
+      "hero": "theresa",
+      "event": "궁극기 기합",
+      "kind": "voice",
+      "voice": "theresa",
+      "text": "[resolute] 빛이여, 우리를 지켜 주소서!"
+    },
+    {
+      "id": "drizz-basic-swing",
+      "hero": "drizz",
+      "slot": "basic",
+      "event": "어두운 공격음",
+      "kind": "sfx",
+      "prompt": "A huge clawed dark hand swiping: heavy whoosh with a dark hiss. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "drizz-basic-hit",
+      "hero": "drizz",
+      "slot": "basic",
+      "event": "어두운 공격 접촉",
+      "kind": "sfx",
+      "prompt": "A huge clawed hand striking a target: heavy slashing impact. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "drizz-q-fire",
+      "hero": "drizz",
+      "slot": "q",
+      "event": "어둠손아귀 손 발사",
+      "kind": "sfx",
+      "prompt": "A giant dark hand shooting forward: rushing dark whoosh. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "drizz-q-hit",
+      "hero": "drizz",
+      "slot": "q",
+      "event": "어둠손아귀 접촉",
+      "kind": "sfx",
+      "prompt": "A giant dark hand grabbing a target: heavy grabbing thud. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "drizz-q-return",
+      "hero": "drizz",
+      "slot": "q",
+      "event": "어둠손아귀 회수",
+      "kind": "sfx",
+      "prompt": "A giant dark hand pulling back: reversed whoosh with a dragging hiss. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "drizz-w-swing",
+      "hero": "drizz",
+      "slot": "w",
+      "event": "올려치기 스윙",
+      "kind": "sfx",
+      "prompt": "A powerful upward swing of a giant clawed hand: heavy rising whoosh. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "drizz-w-launch",
+      "hero": "drizz",
+      "slot": "w",
+      "event": "올려치기 띄우는 접촉",
+      "kind": "sfx",
+      "prompt": "A target launched into the air by an upward strike: heavy thump and rising whoosh. No music, no voices.",
+      "seconds": 0.7
+    },
+    {
+      "id": "drizz-e-drop",
+      "hero": "drizz",
+      "slot": "e",
+      "event": "지면강타 하강",
+      "kind": "sfx",
+      "prompt": "A heavy body plunging down from the air: descending whoosh. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "drizz-e-slam",
+      "hero": "drizz",
+      "slot": "e",
+      "event": "지면강타 지면 충격",
+      "kind": "sfx",
+      "prompt": "Two giant fists slamming the ground: deep crunching boom. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "drizz-e-wave",
+      "hero": "drizz",
+      "slot": "e",
+      "event": "지면강타 보라색 파동 잔향",
+      "kind": "sfx",
+      "prompt": "A wave of dark energy rippling outward: low warping hum fading. No music, no voices.",
+      "seconds": 1.5
+    },
+    {
+      "id": "drizz-r-fire",
+      "hero": "drizz",
+      "slot": "r",
+      "event": "파멸의 주먹 발사",
+      "kind": "sfx",
+      "prompt": "A giant dark fist launched forward: heavy rushing whoosh. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "drizz-r-hit",
+      "hero": "drizz",
+      "slot": "r",
+      "event": "파멸의 주먹 명중",
+      "kind": "sfx",
+      "prompt": "A giant dark fist smashing into a target: heavy crunching impact. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "drizz-r-dash",
+      "hero": "drizz",
+      "slot": "r",
+      "event": "파멸의 주먹 추격 돌진",
+      "kind": "sfx",
+      "prompt": "A heavy creature lunging forward in pursuit: rushing whoosh with thudding steps. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "drizz-r-impact",
+      "hero": "drizz",
+      "slot": "r",
+      "event": "파멸의 주먹 도착 타격",
+      "kind": "sfx",
+      "prompt": "A brutal finishing blow on arrival: massive crunching impact with a dark burst. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "drizz-voice-attack1",
+      "hero": "drizz",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "drizz",
+      "text": "[growls] 크르르!"
+    },
+    {
+      "id": "drizz-voice-attack2",
+      "hero": "drizz",
+      "event": "공격 기합",
+      "kind": "voice",
+      "voice": "drizz",
+      "text": "[snarls] 그아앗!"
+    },
+    {
+      "id": "drizz-voice-hurt1",
+      "hero": "drizz",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "drizz",
+      "text": "[roars in pain] 크아악!"
+    },
+    {
+      "id": "drizz-voice-hurt2",
+      "hero": "drizz",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "drizz",
+      "text": "[heavy breathing] 흐으윽..."
+    },
+    {
+      "id": "drizz-voice-ko",
+      "hero": "drizz",
+      "event": "전투 불능",
+      "kind": "voice",
+      "voice": "drizz",
+      "text": "[agonized groan] 크으으아아..."
+    },
+    {
+      "id": "drizz-voice-ult",
+      "hero": "drizz",
+      "event": "궁극기 기합",
+      "kind": "voice",
+      "voice": "drizz",
+      "text": "[roars] 그오오오!"
+    },
+    {
+      "id": "vallet-q-fire",
+      "hero": "vallet",
+      "slot": "q",
+      "event": "폭발탄환 총구 발사",
+      "kind": "sfx",
+      "prompt": "A single flintlock pistol shot firing an explosive round: sharp black-powder crack, bright metallic muzzle snap, a short click of the hammer, quick fading tail. Close and dry. No music, no voices, no ambience.",
+      "seconds": 0.8
+    },
+    {
+      "id": "vallet-q-impact",
+      "hero": "vallet",
+      "slot": "q",
+      "event": "폭발탄환 착탄 폭발",
+      "kind": "sfx",
+      "prompt": "A small explosive bullet detonating against stone: tight punchy blast, short crack of splitting rock, a brief scatter of gravel debris, quick decay. Close. No music, no voices, no ambience.",
+      "seconds": 1.2
+    },
+    {
+      "id": "vallet-basic-fire",
+      "hero": "vallet",
+      "slot": "basic",
+      "event": "짧은 총성",
+      "kind": "sfx",
+      "prompt": "A flintlock pistol shot: short sharp black-powder crack. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "vallet-basic-hit",
+      "hero": "vallet",
+      "slot": "basic",
+      "event": "탄착",
+      "kind": "sfx",
+      "prompt": "A lead ball hitting a target: short punchy thud. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "vallet-q-flight",
+      "hero": "vallet",
+      "slot": "q",
+      "event": "폭발탄환 비행",
+      "kind": "sfx",
+      "prompt": "A bullet whizzing past: quick sharp whiz. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "vallet-w-fire",
+      "hero": "vallet",
+      "slot": "w",
+      "event": "산탄사격 여러 발의 총성",
+      "kind": "sfx",
+      "prompt": "A blunderbuss shotgun blast: loud booming crack with scattered pellets. No music, no voices.",
+      "seconds": 0.7
+    },
+    {
+      "id": "vallet-w-recoil",
+      "hero": "vallet",
+      "slot": "w",
+      "event": "산탄사격 반동",
+      "kind": "sfx",
+      "prompt": "A heavy gun recoil: wooden stock thump and metal rattle. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "vallet-w-hit",
+      "hero": "vallet",
+      "slot": "w",
+      "event": "산탄사격 탄착",
+      "kind": "sfx",
+      "prompt": "Many shotgun pellets hitting: rapid scattered thuds. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "vallet-e-escape",
+      "hero": "vallet",
+      "slot": "e",
+      "event": "비상탈출 이탈",
+      "kind": "sfx",
+      "prompt": "A quick backward leap: rush of air and coat flapping. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "vallet-e-land",
+      "hero": "vallet",
+      "slot": "e",
+      "event": "비상탈출 착지 충격",
+      "kind": "sfx",
+      "prompt": "Landing hard after a leap: thud with gravel crunch. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "vallet-e-crack",
+      "hero": "vallet",
+      "slot": "e",
+      "event": "비상탈출 지면 균열",
+      "kind": "sfx",
+      "prompt": "The ground cracking open: splitting rock and crumbling debris. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "vallet-r-aim",
+      "hero": "vallet",
+      "slot": "r",
+      "event": "저격 장전·조준",
+      "kind": "sfx",
+      "prompt": "Loading and aiming a long rifle: ramrod clicks, hammer cocking, a tense mechanical click. No music, no voices.",
+      "seconds": 1.2
+    },
+    {
+      "id": "vallet-r-fire",
+      "hero": "vallet",
+      "slot": "r",
+      "event": "저격 발사",
+      "kind": "sfx",
+      "prompt": "A long rifle firing: powerful sharp crack with a long echoing tail. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "vallet-r-hit",
+      "hero": "vallet",
+      "slot": "r",
+      "event": "저격 관통 접촉",
+      "kind": "sfx",
+      "prompt": "A rifle ball piercing through a target: sharp tearing impact. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "vallet-r-bleed",
+      "hero": "vallet",
+      "slot": "r",
+      "event": "저격 출혈",
+      "kind": "sfx",
+      "prompt": "A short wet bleeding tick, soft and low. No music, no voices.",
+      "seconds": 0.5
     },
     {
       "id": "vallet-voice-attack1",
@@ -252,44 +2826,186 @@
       "text": "[groans] 으윽... 아..."
     },
     {
-      "id": "hammer-voice-attack1",
-      "hero": "hammer",
+      "id": "vallet-voice-ult",
+      "hero": "vallet",
+      "event": "궁극기 기합",
+      "kind": "voice",
+      "voice": "vallet",
+      "text": "[shouts] 이걸로 끝이야!"
+    },
+    {
+      "id": "freesia-basic-fire",
+      "hero": "freesia",
+      "slot": "basic",
+      "event": "꽃가루 발사",
+      "kind": "sfx",
+      "prompt": "A puff of magical pollen launched: soft airy whoosh with tiny sparkling chimes. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "freesia-basic-hit",
+      "hero": "freesia",
+      "slot": "basic",
+      "event": "꽃가루 접촉",
+      "kind": "sfx",
+      "prompt": "A pollen puff bursting on a target: soft powdery pop with sparkle. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "freesia-q-throw",
+      "hero": "freesia",
+      "slot": "q",
+      "event": "꽃가루 폭탄 던짐",
+      "kind": "sfx",
+      "prompt": "A small pouch tossed through the air: quick light whoosh. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "freesia-q-cloud",
+      "hero": "freesia",
+      "slot": "q",
+      "event": "꽃가루 폭탄 구역 퍼짐",
+      "kind": "sfx",
+      "prompt": "A cloud of pollen bursting and spreading: soft poof and a rustling airy hiss. No music, no voices.",
+      "seconds": 1.2
+    },
+    {
+      "id": "freesia-q-pulse",
+      "hero": "freesia",
+      "slot": "q",
+      "event": "꽃가루 폭탄 중독·회복 주기",
+      "kind": "sfx",
+      "prompt": "A soft magical pulse in a pollen cloud: gentle sparkling puff. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "freesia-w-gust",
+      "hero": "freesia",
+      "slot": "w",
+      "event": "꽃가루 바람 방출",
+      "kind": "sfx",
+      "prompt": "A gust of wind carrying pollen: airy swirling whoosh with sparkles. No music, no voices.",
+      "seconds": 1.0
+    },
+    {
+      "id": "freesia-w-blind",
+      "hero": "freesia",
+      "slot": "w",
+      "event": "꽃가루 바람 실명",
+      "kind": "sfx",
+      "prompt": "Pollen blinding an enemy: soft powdery burst. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "freesia-w-shield",
+      "hero": "freesia",
+      "slot": "w",
+      "event": "꽃가루 바람 아군 보호막",
+      "kind": "sfx",
+      "prompt": "A petal shield forming around an ally: soft magical shimmer. No music, no voices.",
+      "seconds": 0.7
+    },
+    {
+      "id": "freesia-e-vanish",
+      "hero": "freesia",
+      "slot": "e",
+      "event": "숨바꼭질 이탈",
+      "kind": "sfx",
+      "prompt": "A fairy vanishing in a puff: soft pop with tinkling sparkles. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "freesia-e-decoy",
+      "hero": "freesia",
+      "slot": "e",
+      "event": "숨바꼭질 분신 출현",
+      "kind": "sfx",
+      "prompt": "A magical decoy appearing: twinkling chime and soft whoosh. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "freesia-e-pop",
+      "hero": "freesia",
+      "slot": "e",
+      "event": "숨바꼭질 분신 폭발",
+      "kind": "sfx",
+      "prompt": "A magical decoy exploding: bright pop and a burst of sparkles. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "freesia-r-place",
+      "hero": "freesia",
+      "slot": "r",
+      "event": "거미줄덫 설치",
+      "kind": "sfx",
+      "prompt": "A sticky web trap being set on the ground: stretchy rubbery creak and a soft thump. No music, no voices.",
+      "seconds": 0.6
+    },
+    {
+      "id": "freesia-r-trigger",
+      "hero": "freesia",
+      "slot": "r",
+      "event": "거미줄덫 밟아 발동",
+      "kind": "sfx",
+      "prompt": "A web trap snapping shut: sharp elastic snap. No music, no voices.",
+      "seconds": 0.5
+    },
+    {
+      "id": "freesia-r-bind",
+      "hero": "freesia",
+      "slot": "r",
+      "event": "거미줄덫 거미줄 조임",
+      "kind": "sfx",
+      "prompt": "Sticky web tightening around a target: stretching, creaking strands. No music, no voices.",
+      "seconds": 0.8
+    },
+    {
+      "id": "freesia-voice-attack1",
+      "hero": "freesia",
       "event": "공격 기합",
       "kind": "voice",
-      "voice": "hammer",
-      "text": "[shouts] 으라앗!"
+      "voice": "freesia",
+      "text": "[giggles] 히힛!"
     },
     {
-      "id": "hammer-voice-attack2",
-      "hero": "hammer",
+      "id": "freesia-voice-attack2",
+      "hero": "freesia",
       "event": "공격 기합",
       "kind": "voice",
-      "voice": "hammer",
-      "text": "[angry] 흡!"
+      "voice": "freesia",
+      "text": "[playful] 에잇!"
     },
     {
-      "id": "hammer-voice-hurt1",
-      "hero": "hammer",
-      "event": "피격 신음",
-      "kind": "voice",
-      "voice": "hammer",
-      "text": "[pained] 크윽!"
-    },
-    {
-      "id": "hammer-voice-hurt2",
-      "hero": "hammer",
+      "id": "freesia-voice-hurt1",
+      "hero": "freesia",
       "event": "피격 숨소리",
       "kind": "voice",
-      "voice": "hammer",
-      "text": "[grunts] 끄응..."
+      "voice": "freesia",
+      "text": "[squeaks] 꺅!"
     },
     {
-      "id": "hammer-voice-ko",
-      "hero": "hammer",
+      "id": "freesia-voice-hurt2",
+      "hero": "freesia",
+      "event": "피격 숨소리",
+      "kind": "voice",
+      "voice": "freesia",
+      "text": "[whimpers] 히잉..."
+    },
+    {
+      "id": "freesia-voice-ko",
+      "hero": "freesia",
       "event": "전투 불능",
       "kind": "voice",
-      "voice": "hammer",
-      "text": "[groans] 크으... 으아..."
+      "voice": "freesia",
+      "text": "[weakly] 으앙... 졌다..."
+    },
+    {
+      "id": "freesia-voice-ult",
+      "hero": "freesia",
+      "event": "궁극기 기합",
+      "kind": "voice",
+      "voice": "freesia",
+      "text": "[mischievous] 잡았다!"
     }
   ]
 }

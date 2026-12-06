@@ -1,0 +1,132 @@
+{
+  "hammer": {
+    "voiceId": "BCEgaqeNCtXa5Nl4MIog",
+    "generatedVoiceId": "BCEgaqeNCtXa5Nl4MIog",
+    "chosen": "2026-12-06",
+    "description": "A man in his mid-thirties, a veteran knight of the royal order who fights with a giant war hammer and heavy plate armor. Deep, booming chest voice, warm and hearty with a confident grin in it; steady and disciplined rather than wild. Powerful breath behind every shout. Clean studio recording, close microphone, no background.",
+    "model": "eleven_v3",
+    "settings": {
+      "stability": 0.5,
+      "similarity_boost": 0.9,
+      "style": 0,
+      "use_speaker_boost": true
+    }
+  },
+  "vallet": {
+    "voiceId": "oTXDLdnCOXYzsFbpN3K3",
+    "generatedVoiceId": "oTXDLdnCOXYzsFbpN3K3",
+    "chosen": "2026-12-06",
+    "description": "A young woman in her early twenties, a cocky and playful pirate gunslinger with a musket and a long rifle. Bright, energetic mid-high voice with a confident, teasing edge and a slight rasp; loud laughs. Clean studio recording, close microphone, no background.",
+    "model": "eleven_v3",
+    "settings": {
+      "stability": 0.5,
+      "similarity_boost": 0.9,
+      "style": 0,
+      "use_speaker_boost": true
+    }
+  },
+  "longshot": {
+    "voiceId": "N0qr2pZon9wPHlJkmEb1",
+    "generatedVoiceId": "N0qr2pZon9wPHlJkmEb1",
+    "chosen": "2026-12-06",
+    "description": "A young man in his mid-twenties, an archer and ranger of the royal order. Light, clear baritone, relaxed and easygoing with a quiet smile, precise and calm when he takes aim. Controlled, steady breathing. Clean studio recording, close microphone, no background.",
+    "model": "eleven_v3",
+    "settings": {
+      "stability": 0.5,
+      "similarity_boost": 0.9,
+      "style": 0,
+      "use_speaker_boost": true
+    }
+  },
+  "flare": {
+    "voiceId": "qGd9pUPgUT3RIhTq6DeM",
+    "generatedVoiceId": "qGd9pUPgUT3RIhTq6DeM",
+    "chosen": "2026-12-06",
+    "description": "A young woman around eighteen, the fiery younger sister from a mountain village who came back from death carrying the power of fire. Bright, energetic mid-high voice, impulsive and stubborn, bursting with heat when she attacks. Clean studio recording, close microphone, no background.",
+    "model": "eleven_v3",
+    "settings": {
+      "stability": 0.5,
+      "similarity_boost": 0.9,
+      "style": 0,
+      "use_speaker_boost": true
+    }
+  },
+  "alice": {
+    "voiceId": "gvqNZ37ClBQLhG41RB1j",
+    "generatedVoiceId": "gvqNZ37ClBQLhG41RB1j",
+    "chosen": "2026-12-06",
+    "description": "A young woman with a youthful, sweet, clear high voice; a holy support mage who heals and protects her allies. Kind and earnest, gentle even when she strains. Clean studio recording, close microphone, no background.",
+    "model": "eleven_v3",
+    "settings": {
+      "stability": 0.5,
+      "similarity_boost": 0.9,
+      "style": 0,
+      "use_speaker_boost": true
+    }
+  },
+  "hof": {
+    "voiceId": "bxsHOtXx3fgLPWtJaOM2",
+    "generatedVoiceId": "bxsHOtXx3fgLPWtJaOM2",
+    "chosen": "2026-12-06",
+    "description": "A gruff old dwarf engineer in his fifties who builds turrets and flies in a mechanical suit with a jet engine. Raspy, gravelly low voice, grumpy but proud of his machines, short barked shouts. Clean studio recording, close microphone, no background.",
+    "model": "eleven_v3",
+    "settings": {
+      "stability": 0.5,
+      "similarity_boost": 0.9,
+      "style": 0,
+      "use_speaker_boost": true
+    }
+  },
+  "kali": {
+    "voiceId": "1R9uVICfI6mFwU7jWCdF",
+    "generatedVoiceId": "1R9uVICfI6mFwU7jWCdF",
+    "chosen": "2026-12-06",
+    "description": "A woman in her late twenties, a beautiful and confident shadow assassin. Smooth, low-mid sultry voice, playful and cold at once, quick sharp exhales when she strikes. Clean studio recording, close microphone, no background.",
+    "model": "eleven_v3",
+    "settings": {
+      "stability": 0.5,
+      "similarity_boost": 0.9,
+      "style": 0,
+      "use_speaker_boost": true
+    }
+  },
+  "kaiken": {
+    "voiceId": "wuhkhpzliZfgUHHo6mQR",
+    "generatedVoiceId": "wuhkhpzliZfgUHHo6mQR",
+    "chosen": "2026-12-06",
+    "description": "A man in his late twenties, a former clan assassin and swordsman who left everything to save his sister. Low, calm, restrained baritone, cool and terse but with buried warmth; sharp, focused breaths on each cut. Clean studio recording, close microphone, no background.",
+    "model": "eleven_v3",
+    "settings": {
+      "stability": 0.5,
+      "similarity_boost": 0.9,
+      "style": 0,
+      "use_speaker_boost": true
+    }
+  },
+  "abyss": {
+    "voiceId": "aMsBK9PwgSHL5Q3Ygw9W",
+    "generatedVoiceId": "aMsBK9PwgSHL5Q3Ygw9W",
+    "chosen": "2026-12-06",
+    "description": "A once-great royal archmage, now a silent hooded figure possessed by dark power. He never answers; only hollow, echoing breaths, low strained hums and ghostly whispers, as if heard from inside a void. Deep, aged male voice with an eerie, reverberant quality. Clean studio recording, close microphone, no background.",
+    "model": "eleven_v3",
+    "settings": {
+      "stability": 0.5,
+      "similarity_boost": 0.9,
+      "style": 0,
+      "use_speaker_boost": true
+    }
+  },
+  "froze": {
+    "voiceId": "820Qsgpczok0nGjjKFeQ",
+    "generatedVoiceId": "820Qsgpczok0nGjjKFeQ",
+    "chosen": "2026-12-06",
+    "description": "A young woman around twenty, the cool and aloof elder sister who returned from death with snow-white hair and ice in her veins. Cool, clear mid voice, composed and curt, a little cold and sharp; restrained exertion. Clean studio recording, close microphone, no background.",
+    "model": "eleven_v3",
+    "settings": {
+      "stability": 0.5,
+      "similarity_boost": 0.9,
+      "style": 0,
+      "use_speaker_boost": true
+    }
+  }
+}

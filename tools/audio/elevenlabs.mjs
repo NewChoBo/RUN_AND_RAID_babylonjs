@@ -2,8 +2,10 @@
 //
 //   node tools/audio/elevenlabs.mjs status
 //   node tools/audio/elevenlabs.mjs design [voice…]              preview voices (default: those planned lines use)
+//   node tools/audio/elevenlabs.mjs cast <voice> <preview id>     keep a preview as the hero's voice
 //   node tools/audio/elevenlabs.mjs generate [id|hero…] [--takes N]
 //   node tools/audio/elevenlabs.mjs review [--port 5390]          listen, pick voices, adopt takes
+//   node tools/audio/elevenlabs.mjs adopt <picks.json>            adopt a list of { id, take, offset, duration, gain }
 //
 // The plan is tools/audio/sound-plan.json. Candidates go to the private asset repository
 // (`audio/candidates/<id>/`, `audio/voices/<voice>/`), found at RUN_RAID_ASSETS or beside this
@@ -11,7 +13,7 @@
 // the game plays one of them at random each time. Each is copied to
 // public/assets/raid/audio/recordings/ and listed in src/content/combat/sound-takes.json with where
 // it starts, how long it plays and its gain.
-// The API key is read from ELEVENLABS_API_KEY only. docs/restoration/SOUND-PRODUCTION.md#생성-도구
+// The API key is read from ELEVENLABS_API_KEY, or from the git-ignored .env at the project root. docs/restoration/SOUND-PRODUCTION.md#생성-도구
 import { Buffer } from 'node:buffer';
 import console from 'node:console';
 import { createHash } from 'node:crypto';
@@ -40,6 +42,9 @@ const recordings = 'assets/raid/audio/recordings';
 const assets = resolve(process.env.RUN_RAID_ASSETS || join(root, '..', 'RUN_AND_RAID_assets'));
 const audio = join(assets, 'audio');
 const api = 'https://api.elevenlabs.io';
+// The key lives in the git-ignored .env at the project root (`npx @elevenlabs/cli onboard init`).
+if (!process.env.ELEVENLABS_API_KEY && existsSync(join(root, '.env')))
+  process.loadEnvFile(join(root, '.env'));
 
 const readJson = (path, fallback) =>
   existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : fallback;
@@ -421,6 +426,17 @@ try {
   } else if (command === 'generate') {
     const count = flag('--takes');
     await generate(pick(rest), { count: count === undefined ? undefined : Number(count) });
+  } else if (command === 'cast') {
+    const [voice, generatedVoiceId] = rest;
+    if (!voice || !generatedVoiceId) throw new Error('Usage: cast <voice> <preview id>');
+    console.log(`${voice}: ${(await chooseVoice(voice, generatedVoiceId)).voiceId}`);
+  } else if (command === 'adopt') {
+    // A list of picks made elsewhere: [{ id, take, offset, duration, gain }, …].
+    const [list] = rest;
+    if (!list) throw new Error('Usage: adopt <picks.json>');
+    const picks = readJson(resolve(list));
+    for (const choice of picks) adopt(choice);
+    console.log(`adopted ${picks.length} takes`);
   } else if (command === 'review') serve(Number(flag('--port') ?? 5390));
   else throw new Error(`Unknown command ${command}`);
 } catch (error) {
