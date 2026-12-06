@@ -18,19 +18,21 @@ export function missedAimTarget({ kind, status }: Pick<CombatAim, 'kind' | 'stat
 export function aimFeedback(aim: AimFeedback) {
   const { status, distance, range, radius, kind } = aim;
   const state =
-    aim.dash && status === 'needDirection'
-      ? t('aim', 'needDashDirection')
-      : kind === 'leap' && status === 'ready'
-        ? t('aim', aim.landingImpact ? 'aimLeapLanding' : 'aimLeap')
-        : kind === 'direction' && status === 'ready'
-          ? t('aim', aim.dash ? 'aimDash' : 'aimDirection')
-          : aim.allies !== undefined
-            ? t('aim', 'aimGrove', { count: aim.count ?? 0, allies: aim.allies })
-            : status === 'ready' && aim.count !== undefined
-              ? t('aim', aim.count ? 'aimHits' : 'aimEmpty', { count: aim.count })
-              : status === 'ready' && aim.targetLabel
-                ? t('aim', 'aimTarget', { target: aim.targetLabel })
-                : t('aim', status);
+    status === 'invalidGround' && aim.leapPath
+      ? t('aim', 'aimLeapBlocked')
+      : aim.dash && status === 'needDirection'
+        ? t('aim', 'needDashDirection')
+        : kind === 'leap' && status === 'ready'
+          ? t('aim', aim.landingImpact ? 'aimLeapLanding' : 'aimLeap')
+          : kind === 'direction' && status === 'ready'
+            ? t('aim', aim.dash ? 'aimDash' : 'aimDirection')
+            : aim.allies !== undefined
+              ? t('aim', 'aimGrove', { count: aim.count ?? 0, allies: aim.allies })
+              : status === 'ready' && aim.count !== undefined
+                ? t('aim', aim.count ? 'aimHits' : 'aimEmpty', { count: aim.count })
+                : status === 'ready' && aim.targetLabel
+                  ? t('aim', 'aimTarget', { target: aim.targetLabel })
+                  : t('aim', status);
   const reach =
     distance === null || kind === 'pulse' || kind === 'direction'
       ? t('aim', 'aimRange', { range })
@@ -38,10 +40,21 @@ export function aimFeedback(aim: AimFeedback) {
           distance: (status === 'outOfRange' ? Math.ceil(distance * 10) / 10 : distance).toFixed(1),
           range,
         });
+  let travel = reach;
+  if (aim.flightDistances?.length) {
+    const shortest = Math.min(...aim.flightDistances).toFixed(1);
+    const longest = Math.max(...aim.flightDistances).toFixed(1);
+    if (shortest !== range.toFixed(1) || longest !== shortest)
+      travel +=
+        ' · ' +
+        t('aim', 'aimFlightDistance', {
+          distance: shortest === longest ? shortest : shortest + '–' + longest,
+        });
+  }
   const metrics =
     radius && kind !== 'pulse'
-      ? reach + ' · ' + t('aim', 'aimRadius', { radius: radius.toFixed(1) })
-      : reach;
+      ? travel + ' · ' + t('aim', 'aimRadius', { radius: radius.toFixed(1) })
+      : travel;
   return { state, metrics };
 }
 export interface AimActions {

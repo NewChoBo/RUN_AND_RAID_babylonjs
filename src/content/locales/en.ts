@@ -54,6 +54,8 @@ export const en = {
     aimGrove: 'Ready · Targets {count} · Allies in grove {allies}',
     aimTarget: 'Ready · {target}',
     aimDistance: 'Distance {distance} / {range} m',
+    aimLeapBlocked: 'Jump path or landing blocked',
+    aimFlightDistance: 'Travel {distance} m',
     aimRange: 'Range {range} m',
     aimRadius: 'Radius {radius} m',
   },

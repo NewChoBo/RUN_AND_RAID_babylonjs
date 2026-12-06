@@ -173,3 +173,9 @@ test('the shared readout uses the target label supplied by its mode', () => {
   });
   assert.match(feedback.state, /Test NPC/);
 });
+test('terrain readout includes effective projectile reach for one lane or a split volley', () => {
+  const aim = { kind: 'direction', status: 'ready', range: 20, radius: 1.5, distance: 20 };
+  assert.match(aimFeedback({ ...aim, flightDistances: [2.426] }).metrics, /2\.4/);
+  assert.match(aimFeedback({ ...aim, flightDistances: [2.426, 14.98, 20] }).metrics, /2\.4.+20\.0/);
+  assert.equal(aimFeedback({ ...aim, flightDistances: [20] }).metrics, aimFeedback(aim).metrics);
+});

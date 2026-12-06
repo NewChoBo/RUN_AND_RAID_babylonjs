@@ -54,6 +54,8 @@ export const ko = {
     aimGrove: '시전 가능 · 범위 안 공격 대상 {count}개 · 아군 {allies}명',
     aimTarget: '시전 가능 · {target}',
     aimDistance: '거리 {distance} / {range} m',
+    aimLeapBlocked: '도약 경로 또는 착지점이 막힘',
+    aimFlightDistance: '도달 거리 {distance} m',
     aimRange: '사거리 {range} m',
     aimRadius: '반경 {radius} m',
   },

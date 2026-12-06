@@ -1,8 +1,10 @@
+import { shotHeight } from '#game/combat/combat-ground.ts';
 import { combatLeapHeight } from '#game/combat/combatant-height.ts';
 import type { CombatAim, CombatPoint } from '#game/combat/combat-state.ts';
 import type { Draw } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { GroundAt } from './ground-aim.ts';
+import { surfaceGuide } from './surface-guide.ts';
 
 const leapSegments = 24;
 // Local +Z spans the cast distance. Height stays in metres at every range.
@@ -70,14 +72,18 @@ const straight = [0];
 export function aimFlight(aim: CombatAim) {
   const target = aim.kind === 'target' && aim.status === 'ready' && (aim.dash?.end || aim.flight);
   const point = aim.dash?.end ?? aim.point;
-  if (!point || (aim.kind !== 'direction' && !target)) return;
+  if (!point || (aim.kind !== 'direction' && !aim.dash && !target)) return;
   const x = point.x - aim.origin.x;
   const z = point.z - aim.origin.z;
   const distance = Math.hypot(x, z);
   if (distance < 0.000001) return;
   return {
-    distance: aim.dash ? distance : aim.range,
-    yaw: Math.atan2(x, z),
+    distance: aim.dash
+      ? distance
+      : aim.flightDistances
+        ? Math.max(...aim.flightDistances)
+        : aim.range,
+    yaw: aim.flightYaw ?? Math.atan2(x, z),
     angles: aim.flight?.angles ?? straight,
     sector: aim.flight?.guide === 'sector',
   };
@@ -148,20 +154,103 @@ export function aimGuideDraws(
   groundAt?: GroundAt,
 ): Draw[] {
   const onTarget = new Set<Draw>();
-  const draws = guideDraws(aim, onTarget);
+  const draws = guideDraws(aim, onTarget, !!groundAt);
   const offset = (from: CombatPoint | null, to?: { x: number; z: number }) =>
     from && to ? { dx: to.x - from.x, dz: to.z - from.z } : { dx: 0, dz: 0 };
   const caster = offset(aim.origin, casterOnScreen);
   // Without its own place on screen, the target's ring moves with the rest of the guide.
   const target = targetOnScreen ? offset(aim.point, targetOnScreen) : caster;
-  return draws.map((draw) => {
+  const projected = draws.flatMap((draw): Draw[] => {
     const { dx, dz } = onTarget.has(draw) ? target : caster;
-    return dx || dz || groundAt ? shifted(draw, dx, dz, groundAt) : draw;
+    const moved = dx || dz ? shifted(draw, dx, dz) : draw;
+    if (!groundAt) return [moved];
+    if (moved.kind === 'ring' || moved.kind === 'disc' || moved.kind === 'sector')
+      return surfaceGuide(
+        moved,
+        groundAt,
+        moved.ink === extentInk ? undefined : aim.areaHeightLimit,
+        aim.areaFloor,
+      );
+    if (moved.kind === 'custom' && moved.key === AIM_LANE) {
+      const lane = moved.params as unknown as AimLaneParams;
+      const { yaw, length, halfWidth } = lane;
+      const sin = Math.sin(yaw),
+        cos = Math.cos(yaw);
+      const height = (x: number, z: number) =>
+        aim.flightDistances
+          ? (aim.launchFloor ?? groundAt(lane.x, lane.z)) + shotHeight
+          : groundAt(x, z) + heights.flight;
+      const sections = Math.max(1, Math.ceil(length / 0.35));
+      const points = Array.from({ length: sections + 1 }, (_, i) => {
+        const x = lane.x + (sin * length * i) / sections,
+          z = lane.z + (cos * length * i) / sections;
+        return { x, y: height(x, z), z };
+      });
+      const offsets = points.map(() => ({ x: cos * halfWidth, y: 0, z: -sin * halfWidth }));
+      return [
+        {
+          kind: 'polyline',
+          points,
+          ...(halfWidth > 0 && { offsets }),
+          closed: false,
+          width: Math.max(0.06, halfWidth * 2),
+          ink: { color: lane.color, opacity: halfWidth ? 0.55 : 1 },
+        },
+      ];
+    }
+    return [shifted(moved, 0, 0, groundAt)];
   });
+  if (aim.aerialPath)
+    projected.push({
+      kind: 'polyline',
+      closed: false,
+      width: 0,
+      ink: { color: '#62f5cf', opacity: 1 },
+      points: aim.aerialPath.map((p) => ({
+        x: p.x + caster.dx,
+        y: p.y + heights.flight,
+        z: p.z + caster.dz,
+      })),
+    });
+  if (groundAt && aim.selfDashEnd) {
+    const dx = aim.selfDashEnd.x - aim.origin.x,
+      dz = aim.selfDashEnd.z - aim.origin.z;
+    const segments = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.35));
+    projected.push({
+      kind: 'polyline',
+      closed: false,
+      width: 0.1,
+      ink: { color: '#62f5cf', opacity: 1 },
+      points: Array.from({ length: segments + 1 }, (_, i) => {
+        const x = aim.origin.x + caster.dx + (dx * i) / segments,
+          z = aim.origin.z + caster.dz + (dz * i) / segments;
+        return { x, z, y: groundAt(x, z) + heights.flight };
+      }),
+    });
+  }
+  if (aim.leapPath && aim.point && (aim.status === 'ready' || aim.status === 'invalidGround')) {
+    const { floor, rise, clear, canLand } = aim.leapPath;
+    const { origin, point } = aim;
+    projected.push({
+      kind: 'polyline',
+      closed: false,
+      width: 0.09,
+      ink: { color: canLand ? '#62f5cf' : '#ff727b', opacity: 1 },
+      points: Array.from({ length: leapSegments + 1 }, (_, i) => {
+        const t = (i / leapSegments) * clear;
+        return {
+          x: origin.x + caster.dx + (point.x - origin.x) * t,
+          y: floor + combatLeapHeight(t, rise) + 0.12,
+          z: origin.z + caster.dz + (point.z - origin.z) * t,
+        };
+      }),
+    });
+  }
+  return projected;
 }
 
 /** The guide where the simulation has it. Rings on a named target are put in `onTarget`. */
-function guideDraws(aim: CombatAim, onTarget: Set<Draw>): Draw[] {
+function guideDraws(aim: CombatAim, onTarget: Set<Draw>, surface: boolean): Draw[] {
   const style = aimGuideStyle(aim);
   const ink = { color: style.color, opacity: 0.86 };
   const line = { color: style.color, opacity: 1 };
@@ -184,17 +273,35 @@ function guideDraws(aim: CombatAim, onTarget: Set<Draw>): Draw[] {
     draws.push(draw);
     if (onRunner(aim)) onTarget.add(draw);
   };
-  if (style.footprint)
+  if (surface && style.footprint && aim.areaSector) {
+    const { point, radius } = style.footprint;
+    onRunnerRing({
+      kind: 'sector',
+      center: { ...point, y: heights.footprint },
+      radius,
+      ...aim.areaSector,
+      ink: { ...ink, opacity: 0.36 },
+    });
+  } else if (style.footprint)
     onRunnerRing(ring(style.footprint.point, heights.footprint, style.footprint.radius));
-  if (style.field)
-    draws.push({
+  const fill =
+    style.field ??
+    (surface &&
+    aim.areaHeightLimit !== undefined &&
+    !aim.areaSector &&
+    aim.radius > 0 &&
+    aim.status === 'ready'
+      ? style.footprint
+      : null);
+  if (fill)
+    onRunnerRing({
       kind: 'disc',
-      center: { x: style.field.point.x, y: heights.field, z: style.field.point.z },
-      radius: style.field.radius,
+      center: { x: fill.point.x, y: heights.field, z: fill.point.z },
+      radius: fill.radius,
       ink: { color: style.color, opacity: 0.18 },
     });
   if (style.arrival) onRunnerRing(ring(style.arrival, heights.arrival, arrivalRadius));
-  for (const pose of style.lines) {
+  for (const pose of aim.leapPath ? [] : style.lines) {
     const shape = aimPolylines.find(({ id }) => id === pose.id)!;
     const sin = Math.sin(pose.yaw);
     const cos = Math.cos(pose.yaw);
@@ -210,7 +317,7 @@ function guideDraws(aim: CombatAim, onTarget: Set<Draw>): Draw[] {
       ink: { color: shape.color, opacity: 1 },
     });
   }
-  const flight = aimFlight(aim);
+  const flight = aim.aerialPath ? undefined : aimFlight(aim);
   if (!flight || flight.distance <= 0) return draws;
   const { origin } = aim;
   const y = heights.flight;
@@ -220,7 +327,7 @@ function guideDraws(aim: CombatAim, onTarget: Set<Draw>): Draw[] {
     y,
     z: origin.z + Math.cos(flight.yaw + angle) * distance,
   });
-  if (flight.sector) {
+  if (flight.sector && !(surface && aim.flightDistances)) {
     const from = Math.min(...flight.angles);
     const to = Math.max(...flight.angles);
     draws.push(
@@ -242,17 +349,18 @@ function guideDraws(aim: CombatAim, onTarget: Set<Draw>): Draw[] {
     );
     return draws;
   }
-  for (const angle of flight.angles) {
+  for (const [index, angle] of flight.angles.entries()) {
+    const distance = aim.flightDistances?.[index] ?? flight.distance;
     const yaw = flight.yaw + angle;
-    const full = pointAt(angle);
-    const tip = pointAt(angle, flight.distance * 0.86);
+    const full = pointAt(angle, distance);
+    const tip = pointAt(angle, distance * 0.86);
     // Barbs to each side of the heading.
     const dx = Math.cos(yaw) * 0.27;
     const dz = -Math.sin(yaw) * 0.27;
     const params: AimLaneParams = {
       ...start,
       yaw,
-      length: flight.distance,
+      length: distance,
       halfWidth: aim.flight?.contact.halfWidth ?? 0,
       color: style.color,
     };

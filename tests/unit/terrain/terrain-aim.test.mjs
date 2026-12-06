@@ -47,10 +47,17 @@ test('survival placement and the impact guide use the same slope after interpola
     undefined,
     groundAt,
   );
-  const { center } = guide.find(({ kind }) => kind === 'disc');
-  close(center.x, 4);
-  close(center.y - 0.085, 6 - center.x);
-  close(center.y - 0.085, groundAt(center.x));
+  const bands = guide.filter(({ ink }) => ink.opacity === 0.18);
+  assert.ok(bands.length > 1);
+  for (const { points, offsets } of bands)
+    points.forEach((p, i) => {
+      for (const sign of [-1, 1]) {
+        const x = p.x + offsets[i].x * sign;
+        close(p.y + offsets[i].y * sign - 0.085, groundAt(x));
+      }
+    });
+  const xs = bands.flatMap((b) => b.points.map((p) => p.x));
+  assert.ok(Math.abs((Math.max(...xs) + Math.min(...xs)) / 2 - 4) < 0.03);
 });
 
 test('camera floor follows climbs and drops by elapsed time and snaps for reduced motion', () => {
