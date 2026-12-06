@@ -30,7 +30,7 @@ export function createSurvivalAudio(signal: AbortSignal) {
       unlock();
     },
     /** The combat sounds of a session that steps `tickRate` times a second. */
-    combat: (tickRate: number) => createCombatAudio(effects.play, tickRate),
+    combat: (tickRate: number) => createCombatAudio(effects.play, tickRate, effects.takes),
   };
 }
 

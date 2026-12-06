@@ -4,7 +4,13 @@ import {
   type CombatSoundId,
 } from '#content/combat/sound-assets.ts';
 import { combatSoundRecordings } from '#content/combat/sound-recordings.ts';
+import { soundTakes, type SoundTake } from '#content/combat/sound-takes.ts';
+import { createVariantPicker } from '#presentation/combat/sound-variants.ts';
 import { audioVolume } from '../device/battle-settings.ts';
+import type { TakePlayer } from './combat-audio.ts';
+
+/** Generated effects and voices playing at once; past these a new one is dropped. */
+const takeLimit = { effect: 12, voice: 3 } as const;
 
 /** A touch release can activate browser audio even when the match itself starts later. */
 export function bindAudioUnlock(unlock: (event: Event) => void, signal?: AbortSignal) {
@@ -22,7 +28,18 @@ export function createCombatEffectPlayer<Extra extends string = never>(
   const buffers = new Map<Clip, AudioBuffer>();
   const loading = new Set<Clip>();
   const active = new Set<AudioBufferSourceNode>();
+  const takeBuffers = new Map<string, AudioBuffer>();
+  const takeLoading = new Set<string>();
+  const wantedTakes = new Set<string>();
+  const activeTakes = {
+    effect: new Set<AudioBufferSourceNode>(),
+    voice: new Set<AudioBufferSourceNode>(),
+  };
+  const voices = new Map<number, AudioBufferSourceNode>();
+  const pickTake = createVariantPicker(Math.random);
   let context: AudioContext | undefined;
+  /** Everything passes a soft limiter, so stacked hits and voices do not clip. */
+  let output: AudioNode | undefined;
 
   async function load(ctx: AudioContext, clip: Clip) {
     async function decode(path: string) {
@@ -50,6 +67,17 @@ export function createCombatEffectPlayer<Extra extends string = never>(
       return;
     }
     const ctx = context;
+    if (!output) {
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -6;
+      limiter.knee.value = 6;
+      limiter.ratio.value = 8;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.12;
+      limiter.connect(ctx.destination);
+      output = limiter;
+    }
+    loadTakes(ctx);
     for (const clip of clips) {
       if (buffers.has(clip) || loading.has(clip)) continue;
       loading.add(clip);
@@ -79,7 +107,7 @@ export function createCombatEffectPlayer<Extra extends string = never>(
     source.buffer = buffer;
     gain.gain.value = (volume * percent) / 100;
     source.playbackRate.value = speed;
-    source.connect(gain).connect(context.destination);
+    source.connect(gain).connect(output ?? context.destination);
     active.add(source);
     source.onended = () => {
       source.disconnect();
@@ -89,14 +117,80 @@ export function createCombatEffectPlayer<Extra extends string = never>(
     source.start();
   }
 
+  function loadTakes(ctx: AudioContext) {
+    for (const file of wantedTakes) {
+      if (takeBuffers.has(file) || takeLoading.has(file)) continue;
+      takeLoading.add(file);
+      void fetch(`${combatSoundDirectory}/recordings/${encodeURIComponent(file)}`, {
+        signal: lifetime.signal,
+      })
+        .then((response) => {
+          if (!response.ok) throw new Error(`Audio request failed: ${response.status}`);
+          return response.arrayBuffer();
+        })
+        .then((data) => ctx.decodeAudioData(data))
+        .then((buffer) => {
+          if (!lifetime.signal.aborted) takeBuffers.set(file, buffer);
+        })
+        .catch(() => {})
+        .finally(() => takeLoading.delete(file));
+    }
+  }
+
+  const takes: TakePlayer = {
+    prepare(sounds) {
+      for (const sound of sounds)
+        for (const take of soundTakes[sound] ?? []) wantedTakes.add(take.file);
+      if (context) loadTakes(context);
+    },
+    play(request) {
+      const percent = audioVolume();
+      const all = soundTakes[request.sound] ?? [];
+      const ready = all.filter((take) => takeBuffers.has(take.file));
+      if (!percent || document.hidden || context?.state !== 'running' || !output) return false;
+      const take: SoundTake | undefined = pickTake(request.sound, ready);
+      if (!take) return false;
+      const bus = request.voice ? 'voice' : 'effect';
+      if (request.voice) {
+        const playing = voices.get(request.voice.owner);
+        if (playing && !request.voice.interrupt) return true;
+        playing?.stop();
+      }
+      if (activeTakes[bus].size >= takeLimit[bus]) return true;
+      const source = context.createBufferSource();
+      const gain = context.createGain();
+      source.buffer = takeBuffers.get(take.file)!;
+      gain.gain.value = (request.volume * take.gain * percent) / 100;
+      source.playbackRate.value = request.speed ?? 1;
+      source.connect(gain).connect(output);
+      activeTakes[bus].add(source);
+      const owner = request.voice?.owner;
+      if (owner !== undefined) voices.set(owner, source);
+      source.onended = () => {
+        source.disconnect();
+        gain.disconnect();
+        activeTakes[bus].delete(source);
+        if (owner !== undefined && voices.get(owner) === source) voices.delete(owner);
+      };
+      source.start(context.currentTime + (request.delay ?? 0), take.offset, take.duration);
+      return true;
+    },
+  };
+
   function stop() {
     for (const source of active) source.stop();
     active.clear();
+    for (const bus of Object.values(activeTakes)) {
+      for (const source of bus) source.stop();
+      bus.clear();
+    }
+    voices.clear();
   }
 
   return {
     unlock,
     play,
+    takes,
     stop,
     suspend() {
       stop();
@@ -106,6 +200,8 @@ export function createCombatEffectPlayer<Extra extends string = never>(
       lifetime.abort();
       stop();
       buffers.clear();
+      takeBuffers.clear();
+      output = undefined;
       if (context && context.state !== 'closed') void context.close().catch(() => {});
       context = undefined;
     },

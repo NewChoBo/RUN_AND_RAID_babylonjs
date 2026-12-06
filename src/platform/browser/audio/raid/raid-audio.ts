@@ -9,7 +9,7 @@ import { createRaidMusic } from './raid-music.ts';
 export function createRaidAudio() {
   const music = createRaidMusic();
   const effects = createCombatEffectPlayer(['count', 'signal', 'ping']);
-  const combat = createCombatAudio(effects.play, RAID_HZ);
+  const combat = createCombatAudio(effects.play, RAID_HZ, effects.takes);
   let seenCalls = new WeakSet<object>();
   let countdown = -1;
   let lastDischargeTick = -1;
