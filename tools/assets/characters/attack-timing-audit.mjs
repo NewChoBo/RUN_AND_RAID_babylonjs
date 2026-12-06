@@ -1,6 +1,6 @@
 // Compare each hero's attack animations with when its attacks land in the match.
 //
-//   node --experimental-strip-types --import ./tests/load-raid-heroes.mjs tools/engine/attack-timing-audit.mjs [hero…]
+//   node --experimental-strip-types --import ./tests/load-raid-heroes.mjs tools/assets/characters/attack-timing-audit.mjs [hero…]
 //
 // For every attack clip the model carries it finds the swing: the moment the weapon (the
 // `Bip001 Prop1` bone, or the right hand without one) moves fastest. For the match it casts each
@@ -19,10 +19,10 @@ import {
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { createPoseSampler } from '@run-and-raid/engine-driver-babylon/pose.ts';
-import { loadHeroes } from '../../src/game/heroes/hero-catalog.ts';
-import { ORIGINAL_HERO_IDS } from '../../src/game/heroes/hero-id.ts';
-import { HeroPractice } from '../../src/game/survivors/hero-practice.ts';
-import { heroMotionProfile } from '../../src/content/combat/hero-motion.ts';
+import { loadHeroes } from '../../../src/game/heroes/hero-catalog.ts';
+import { ORIGINAL_HERO_IDS } from '../../../src/game/heroes/hero-id.ts';
+import { HeroPractice } from '../../../src/game/survivors/hero-practice.ts';
+import { heroMotionProfile } from '../../../src/content/combat/hero-motion.ts';
 
 const heroes = process.argv.slice(2).length ? process.argv.slice(2) : ORIGINAL_HERO_IDS;
 const keys = ['q', 'w', 'e', 'r'];

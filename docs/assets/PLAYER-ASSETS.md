@@ -19,7 +19,7 @@ uv run --no-project --python 3.13 --with bpy==5.3.0 --with pillow==11.1.0 python
 uv run --no-project --python 3.13 --with bpy==5.3.0 --with pillow==11.1.0 python tools/assets/player_archive.py glb
 uv run --no-project --python 3.13 --with bpy==5.3.0 python tools/assets/assemble_player.py --plan
 $env:RUN_RAID_PROJECT = (Resolve-Path .).Path
-& "D:/Work/3DSMAX/3ds Max 2027/3dsmaxbatch.exe" (Resolve-Path tools/assets/max_motion_reference.py).Path
+& "D:/Work/3DSMAX/3ds Max 2027/3dsmaxbatch.exe" (Resolve-Path tools/assets/max/max_motion_reference.py).Path
 uv run --no-project --python 3.13 --with bpy==5.3.0 python tools/assets/prepare_motion_reference.py
 uv run --no-project --python 3.13 --with bpy==5.3.0 python tools/assets/assemble_player.py --outfits
 python tools/assets/package_players.py --fbx-index "C:/art/fbx-index.csv"
@@ -32,7 +32,7 @@ uv run --no-project --python 3.13 --with pillow==11.1.0 python tools/assets/veri
 
 해머·프로즈·롱샷·릴딘·매그너스·카이켄·호프·어비스의 기본 외형은 한 색상 아틀라스에 여러 표면이 함께 들어 있다. 원본 UV를 기준으로 거칠기(G)와 금속도(B)를 칠한 별도 PNG를 주자의 `materials/`에 보관한다. 그래픽 품질이 중·상이고 효과 강도가 약 이상일 때 외형과 재질 이름이 모두 일치할 때 연결한다. 색상 아틀라스의 픽셀은 그대로 사용한다. [외형별 재질 매핑](../../src/content/characters/catalogs/character-finishes.ts)
 
-`python tools/assets/author_character_finishes.py`로 마스크를 재생성한다. Unreal에서 가져올 때는 sRGB를 끄고 G/B 채널을 각각 Roughness/Metallic에 연결한다. 다른 외형에 적용하려면 해당 외형의 UV에 맞춘 마스크를 추가한다.
+`python tools/assets/characters/author_character_finishes.py`로 마스크를 재생성한다. Unreal에서 가져올 때는 sRGB를 끄고 G/B 채널을 각각 Roughness/Metallic에 연결한다. 다른 외형에 적용하려면 해당 외형의 UV에 맞춘 마스크를 추가한다.
 
 Babylon의 실행 중 텍스처 로더에는 `arenaTexture('파일.webp')`, `arenaEnvironment('파일.webp')`, `characterMaterialTexture(주자, '파일.png')`로 URL을 전달한다. 배포 위치가 바뀌어도 문서 기준 상대 경로를 쓰며, `public/`의 파일명과 검증 해시는 유지한다. [경로 함수](../../src/content/raid/catalogs/texture-url.ts) · [Vite 공개 에셋 경로](https://vite.dev/guide/assets.html#the-public-directory)
 
@@ -102,7 +102,7 @@ python tools/assets/activate.py hammer C:/art/hammer-ready.glb
 
 3ds Max Biped는 무기(`Bip001 Prop1`, `Prop2`)를 리그 루트 밑, 골반 옆의 뼈로 내보내고, 클립마다 손 위치로 옮긴다. 경기는 윗몸에 공격 클립을, 다리 마스크(루트·골반·척추·다리)에 달리기·대기 클립을 겹쳐 재생하므로, 그대로 두면 손은 달리기 척추를 따라가고 무기는 공격 클립 위치에 남아 손에서 떨어진다(릴딘 1.4m, 매그너스 3.1m).
 
-`tools/assets/weapon_bones.py`는 무기 뼈를 `Bip001 Spine` 밑으로 옮기고 쉼 자세와 모든 클립의 키를 척추 기준으로 다시 굽는다. 클립 하나만 재생할 때 무기의 월드 위치는 그대로이고(오차 1e-6m 이하), 겹친 재생에서도 팔과 같은 척추를 따라가 손에 남는다. 방패처럼 클립에서 손을 떠나는 무기도 제 경로를 지킨다. 패키징(`package_players.py`)이 설치하는 모든 의상에 적용되며, 이미 옮긴 모델은 건드리지 않는다. 엔진은 무기를 따로 보정하지 않는다. 한 번에 고칠 때는 `python tools/assets/weapon_bones.py public/assets/raid/characters/*/models/*.glb`를 실행하고 `.github/pages-assets.sha256`을 맞춘다. [무기 검사](../../tests/integration/weapon-hold.test.mjs)는 Babylon·Three에서 보정 없이 손과 무기 거리가 저작값과 같은지 본다.
+`tools/assets/characters/weapon_bones.py`는 무기 뼈를 `Bip001 Spine` 밑으로 옮기고 쉼 자세와 모든 클립의 키를 척추 기준으로 다시 굽는다. 클립 하나만 재생할 때 무기의 월드 위치는 그대로이고(오차 1e-6m 이하), 겹친 재생에서도 팔과 같은 척추를 따라가 손에 남는다. 방패처럼 클립에서 손을 떠나는 무기도 제 경로를 지킨다. 패키징(`package_players.py`)이 설치하는 모든 의상에 적용되며, 이미 옮긴 모델은 건드리지 않는다. 엔진은 무기를 따로 보정하지 않는다. 한 번에 고칠 때는 `python tools/assets/characters/weapon_bones.py public/assets/raid/characters/*/models/*.glb`를 실행하고 `.github/pages-assets.sha256`을 맞춘다. [무기 검사](../../tests/integration/weapon-hold.test.mjs)는 Babylon·Three에서 보정 없이 손과 무기 거리가 저작값과 같은지 본다.
 
 ### 가중치는 Blender 작업본에서 고친다
 

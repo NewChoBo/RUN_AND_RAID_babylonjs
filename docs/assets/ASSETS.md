@@ -27,7 +27,7 @@ This is an unofficial fan project. Rights in the original game's name, logo, cha
 
 픽 목록과 핑·결과표의 원작 주자 17명은 기본 원화, 운영진의 소개 카드 또는 스킬 가이드 얼굴을 원래 픽 아이콘 구도로 잘라 WebP로 보관했다. 얼굴당 유효 폭은 118~227px이며 원본의 시선과 표정을 유지했다. 카이켄·롱샷·앨리스·어비스·프로즈·릴딘은 운영진의 스킬 공략 PNG에서 잘랐고, 제이드는 소개 카드, 프리지아는 기존 가이드 원본을 사용했다. [주자별 공략과 원화](../original/ORIGINAL-ROSTER.md) · [제이드 소개 카드](https://cafe.naver.com/runandraid/52)
 
-기본 모델 초상 33장과 스킨 미리보기 37장은 출전 GLB로 768×768에 다시 렌더했다. 미확인 주자 13명의 얼굴은 각자의 기본 모델을 256×256으로 렌더했다. 연습 주자 3명은 기존 장비·포즈·투명 배경을 유지한다. 개발 서버에서 모델과 외형을 고르면 같은 이미지를 다시 추출할 수 있다. [모델 초상 생성 도구](../../tools/assets/raid-portrait-studio.html)
+기본 모델 초상 33장과 스킨 미리보기 37장은 출전 GLB로 768×768에 다시 렌더했다. 미확인 주자 13명의 얼굴은 각자의 기본 모델을 256×256으로 렌더했다. 연습 주자 3명은 기존 장비·포즈·투명 배경을 유지한다. 개발 서버에서 모델과 외형을 고르면 같은 이미지를 다시 추출할 수 있다. [모델 초상 생성 도구](../../tools/assets/portraits/raid-portrait-studio.html)
 
 픽창의 원작 스킬표는 패시브 17개와 액티브 72개의 원본 도안을 가이드 순서로 표시한다. 매그너스의 두 모드가 각각 네 칸이다. 96×96 PNG 중 84장은 운영진 공략용 모음에서, 프리지아의 5장은 개별 가이드에서 확인했다. 개발판과 배포판 모두 `public/assets/raid/characters/<id>/skill-icons/`의 PNG를 읽는다. [운영진 아이콘 모음](https://cafe.naver.com/runandraid/5931) · [프리지아 가이드](https://cafe.naver.com/runandraid/36547) · [파일별 출처](../../src/content/characters/catalogs/skill-icons.json)
 

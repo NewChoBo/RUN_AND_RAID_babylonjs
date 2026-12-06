@@ -83,7 +83,7 @@ for (const hero of [
               : fetch(url, options),
           );
         }
-        // The weapon bones hang from the spine like the arms (tools/assets/weapon_bones.py), so
+        // The weapon bones hang from the spine like the arms (tools/assets/characters/weapon_bones.py), so
         // an attack over running or standing legs keeps the weapon where the attack puts it.
         const model = await driver(t, bytes, { masks: { legs: heroLegMask } });
         for (const gait of ['run', 'idle']) {

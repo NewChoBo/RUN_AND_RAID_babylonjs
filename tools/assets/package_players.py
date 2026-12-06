@@ -11,8 +11,8 @@ import zipfile
 from pathlib import Path
 
 from activate import fighter_materials
-from archive_battle_motion import battle_motion
-from weapon_bones import hang_weapons
+from characters.archive_battle_motion import battle_motion
+from characters.weapon_bones import hang_weapons
 from asset_names import fbx_path, outfit_name, source_stem
 from convert import fbx_for
 from library import PUBLIC, ROOT, SOURCE, WORK, read_json, save_json, write_changed

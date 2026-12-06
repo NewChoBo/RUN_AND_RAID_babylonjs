@@ -11,7 +11,7 @@ from pathlib import Path
 
 import bpy
 from activate import activate, fighter_materials, write_glb_json
-from drizz_skin import restore_drizz_skin
+from characters.drizz_skin import restore_drizz_skin
 from asset_names import outfit_name
 from library import PUBLIC, ROOT, WORK, archive_revision, read_json, save_json
 from mathutils import Matrix

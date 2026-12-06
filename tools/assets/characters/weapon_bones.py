@@ -11,7 +11,7 @@ for its rest pose and for every take: wherever a take puts the weapon in the wor
 Whatever the legs do to the spine below, the weapon and the arm now ride it together. A weapon a
 take swings free of the hand, such as a thrown shield, keeps its path as well.
 
-Run it on installed models (`python tools/assets/weapon_bones.py <glb>...`); the packaging step
+Run it on installed models (`python tools/assets/characters/weapon_bones.py <glb>...`); the packaging step
 applies it to every outfit it installs. A model whose weapon bones already hang from the spine is
 left as it is.
 """

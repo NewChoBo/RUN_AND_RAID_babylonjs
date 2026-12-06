@@ -9,7 +9,7 @@ import math
 import zipfile
 from pathlib import PureWindowsPath
 
-from export_max_extensions import key_times, motion_ranges
+from max.export_max_extensions import key_times, motion_ranges
 from library import PUBLIC, ROOT, read_json, save_json
 from package_max_scenes import PRESERVATION, csv_bytes, file_hash, pack
 

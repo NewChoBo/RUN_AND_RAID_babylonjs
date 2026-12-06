@@ -11,7 +11,7 @@ import numpy as np
 from mathutils.kdtree import KDTree
 
 from assemble_player import rig_and_body
-from drizz_skin import restore_drizz_skin
+from characters.drizz_skin import restore_drizz_skin
 from library import ROOT, WORK, read_json
 from prepare_motion_reference import (
     REFERENCE,

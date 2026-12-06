@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-ASSETS = Path(__file__).resolve().parents[2] / "public/assets/raid/characters"
+ASSETS = Path(__file__).resolve().parents[3] / "public/assets/raid/characters"
 SURFACES = {
     "cloth": (223, 0),
     "skin": (169, 0),

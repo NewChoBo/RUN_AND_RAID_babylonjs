@@ -7,10 +7,13 @@ import os
 import sys
 from pathlib import Path
 
-if "RUN_RAID_PROJECT" in os.environ:
-    sys.path.insert(0, str(Path(os.environ["RUN_RAID_PROJECT"]) / "tools/assets"))
+if not __package__:
+    if "RUN_RAID_PROJECT" in os.environ:
+        sys.path.insert(0, str(Path(os.environ["RUN_RAID_PROJECT"]) / "tools/assets"))
+    else:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from export_max_cache import export_scene
+from max.export_max_cache import export_scene
 
 # Blender's Scene.frame_current RNA limit in either direction.
 BLENDER_FRAME_LIMIT = 1048574
@@ -50,7 +53,7 @@ def key_times(sha, native_dir):
 
 def capture_extended(row, native_dir):
     import pymxs
-    from max_surface_reference import compressed_capture, geometry
+    from max.max_surface_reference import compressed_capture, geometry
     from pymxs import runtime as rt
 
     native_dir = Path(native_dir)

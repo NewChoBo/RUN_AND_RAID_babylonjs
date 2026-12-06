@@ -23,7 +23,7 @@ def batch_succeeded(code, log):
 
 
 def run(executable, workers, first, profile):
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[3]
     out = root / ".asset-work/max-preservation/native"
     if not (out / "plan.json").is_file():
         raise SystemExit("Run inventory_max_sources.py first")
@@ -43,7 +43,7 @@ def run(executable, workers, first, profile):
             process = subprocess.Popen(
                 [
                     str(executable),
-                    str(root / "tools/assets/audit_max_sources.py"),
+                    str(root / "tools/assets/max/audit_max_sources.py"),
                     "-listenerlog",
                     str(out / (name + "-listener.log")),
                 ],

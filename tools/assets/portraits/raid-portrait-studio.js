@@ -1,4 +1,4 @@
-// Open tools/assets/raid-portrait-studio.html on the local Vite server to reproduce a WebP.
+// Open tools/assets/portraits/raid-portrait-studio.html on the local Vite server to reproduce a WebP.
 import {
   ArcRotateCamera,
   Color3,
@@ -13,11 +13,11 @@ import {
   Vector3,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
-import { HERO_IDS, PRACTICE_HERO_IDS } from '../../src/game/raid/heroes/hero-id.ts';
-import { outfitCatalog } from '../../src/content/characters/catalogs/battle-outfits.ts';
-import { characterFallbackModel } from '../../src/content/characters/catalogs/character-assets.ts';
-import { equipFallbackHero } from '../../src/platform/browser/babylon/actors/hero-equipment.ts';
-import { raidMaterial } from '../../src/platform/browser/babylon/raid/effects/raid-material.ts';
+import { HERO_IDS, PRACTICE_HERO_IDS } from '../../../src/game/raid/heroes/hero-id.ts';
+import { outfitCatalog } from '../../../src/content/characters/catalogs/battle-outfits.ts';
+import { characterFallbackModel } from '../../../src/content/characters/catalogs/character-assets.ts';
+import { equipFallbackHero } from '../../../src/platform/browser/babylon/actors/hero-equipment.ts';
+import { raidMaterial } from '../../../src/platform/browser/babylon/raid/effects/raid-material.ts';
 
 const canvas = globalThis.document.getElementById('view');
 const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, alpha: true }, false);

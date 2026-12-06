@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import sys
 from pathlib import Path
 
 
@@ -55,6 +56,7 @@ def export_scene(source, target):
 
 
 def plan(shards):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from library import INDEX, WORK, read_json, save_json
 
     if shards < 1:

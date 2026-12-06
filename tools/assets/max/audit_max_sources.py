@@ -15,7 +15,7 @@ import pymxs
 from pymxs import runtime as rt
 
 root = Path(os.environ["RUN_RAID_PROJECT"])
-sys.path.insert(0, str(root / "tools/assets"))
+sys.path.insert(0, str(root / "tools/assets/max"))
 from export_max_extensions import capture_extended
 from max_constraint_reference import capture_constraints, class_key, classes
 from max_edit_tracks import save_tracks
