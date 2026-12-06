@@ -1,4 +1,4 @@
-import { arenaTexture } from '../raid/catalogs/texture-url.ts';
+import { arenaTexture } from '../terrain/texture-url.ts';
 
 export const survivalGroundTexture = arenaTexture('rock_pitted_mossy_diff_1k.webp');
 

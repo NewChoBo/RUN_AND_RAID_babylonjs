@@ -34,7 +34,7 @@ uv run --no-project --python 3.13 --with pillow==11.1.0 python tools/assets/veri
 
 `python tools/assets/characters/author_character_finishes.py`로 마스크를 재생성한다. Unreal에서 가져올 때는 sRGB를 끄고 G/B 채널을 각각 Roughness/Metallic에 연결한다. 다른 외형에 적용하려면 해당 외형의 UV에 맞춘 마스크를 추가한다.
 
-Babylon의 실행 중 텍스처 로더에는 `arenaTexture('파일.webp')`, `arenaEnvironment('파일.webp')`, `characterMaterialTexture(주자, '파일.png')`로 URL을 전달한다. 배포 위치가 바뀌어도 문서 기준 상대 경로를 쓰며, `public/`의 파일명과 검증 해시는 유지한다. [경로 함수](../../src/content/raid/catalogs/texture-url.ts) · [Vite 공개 에셋 경로](https://vite.dev/guide/assets.html#the-public-directory)
+Babylon의 실행 중 텍스처 로더에는 `arenaTexture('파일.webp')`, `arenaEnvironment('파일.webp')`, `characterMaterialTexture(주자, '파일.png')`로 URL을 전달한다. 배포 위치가 바뀌어도 문서 기준 상대 경로를 쓰며, `public/`의 파일명과 검증 해시는 유지한다. [경로 함수](../../src/content/terrain/texture-url.ts) · [Vite 공개 에셋 경로](https://vite.dev/guide/assets.html#the-public-directory)
 
 ## 전체 라이브러리 만들기
 

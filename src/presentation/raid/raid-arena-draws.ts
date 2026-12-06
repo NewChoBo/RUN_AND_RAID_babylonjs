@@ -8,7 +8,7 @@ import type {
 import type { ModelSpec, StaticSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { versionedModelUrl } from '#content/characters/catalogs/model-url.ts';
-import { arenaTexture } from '#content/raid/catalogs/texture-url.ts';
+import { arenaTexture } from '#content/terrain/texture-url.ts';
 import { RAID_ELECTRIC_GRID, raidElectricRowZ } from '#game/raid/arena/raid-boss.ts';
 import { wagonHeading } from '#game/raid/arena/wagon.ts';
 import { WAGON_BODY } from '#game/structures/wagon.ts';

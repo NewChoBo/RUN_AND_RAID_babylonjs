@@ -1,4 +1,4 @@
-import { arenaTexture, arenaEnvironment } from '#content/raid/catalogs/texture-url.ts';
+import { arenaEnvironment, arenaTexture } from '#content/terrain/texture-url.ts';
 import {
   Color3,
   Curve3,

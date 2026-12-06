@@ -29,7 +29,7 @@ const shared = {
 
 /** Mode modules each mode still imports from another mode. */
 const crossMode = {
-  survivors: { raid: 2 },
+  survivors: { raid: 1 },
 };
 
 /** Folders of a game layer that every mode uses, or that belong to the application. */

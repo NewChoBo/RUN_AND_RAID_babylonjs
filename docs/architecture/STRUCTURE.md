@@ -123,7 +123,7 @@ docs/architecture/modes/<모드>.md
 
 ### 남은 교차 import
 
-[경계 검사](../../tests/unit/architecture/mode-boundary.test.mjs)는 `src/` 전체에서 공용 코드가 모드 폴더를, 모드가 다른 모드를 가져오는 수를 센다. 지금 스물다섯 개다.
+[경계 검사](../../tests/unit/architecture/mode-boundary.test.mjs)는 `src/` 전체에서 공용 코드가 모드 폴더를, 모드가 다른 모드를 가져오는 수를 센다.
 
 | 가져오는 쪽                                      | 수  | 내용                                                                         | 없애는 방법                                                        |
 | ------------------------------------------------ | --- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -132,7 +132,7 @@ docs/architecture/modes/<모드>.md
 | `features/shop`                                  | 5   | FX 검토 화면이 마차전 경기로 스킬을 재생하고 `Raid` 별칭 타입을 쓴다         | 별칭을 공용 이름으로 바꾸고, 재생은 공용 전투와 정지 지형으로 한다 |
 | `content/locales`, `features/settings`, `device` | 4   | 조작 범위와 단축키, 경기 수치를 레이드 설정에서 읽는다                       | 모든 모드가 쓰는 조작 설정을 `src/content/combat/`으로 옮긴다      |
 | `features/lobby`, `platform/photon`              | 2   | 로비 채팅이 레이드의 채팅 타입을 쓴다                                        | 채팅 메시지 형식을 `src/game/session/`으로 옮긴다                  |
-| `survivors` → `raid`                             | 2   | 규칙 버전과 전장 텍스처 경로                                                 | [공용 전투와 모드](SHARED.md#남은-결합)                            |
+| `survivors` → `raid`                             | 1   | 경기 규칙 버전                                                               | [공용 전투와 모드](SHARED.md#남은-결합)                            |
 
 ### 자리가 맞지 않는 것
 
