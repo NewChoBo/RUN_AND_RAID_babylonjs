@@ -27,11 +27,6 @@ const shared = {
   'platform/photon': { raid: 1 },
 };
 
-/** Mode modules each mode still imports from another mode. */
-const crossMode = {
-  survivors: { raid: 1 },
-};
-
 /** Folders of a game layer that every mode uses, or that belong to the application. */
 const sharedFolders = {
   game: [
@@ -124,9 +119,8 @@ test('shared code imports no more mode modules than its budgets', (t) => {
   }
 });
 
-test('a mode imports no more of another mode than its budget', () => {
-  for (const mode of modes)
-    compare(mode, crossMode[mode] ?? {}, 'Move what both modes need into a shared folder.');
+test('a mode never imports another mode', () => {
+  for (const mode of modes) compare(mode, {}, 'Move what both modes need into a shared folder.');
 });
 
 test('every folder of a game layer is listed as shared or as a mode', () => {

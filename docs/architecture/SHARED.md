@@ -73,7 +73,6 @@ interface CombatSight {
 
 | 위치                                                                         | 가져오는 것                                                               | 처리                                                                                    |
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [`hero-practice.ts`](../../src/game/survivors/hero-practice.ts)              | 레이드 규칙 버전(`RAID_RULES_VERSION`)                                    | 공용 전투 규칙의 버전과 마차전 규칙의 버전을 나눈다                                     |
 | [`BattleSettings.svelte`](../../src/features/settings/BattleSettings.svelte) | 레이드 [조작 설정](../../src/content/raid/battle/controls.ts)의 허용 범위 | HUD 여백·버튼 크기·커서 감도처럼 모든 모드가 쓰는 값을 `src/content/combat/`으로 옮긴다 |
 | [`preferences.ts`](../../src/platform/browser/device/preferences.ts)         | 같은 조작 설정                                                            | 위와 같다                                                                               |
 

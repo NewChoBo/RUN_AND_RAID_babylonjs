@@ -132,7 +132,8 @@ docs/architecture/modes/<모드>.md
 | `features/shop`                                  | 5   | FX 검토 화면이 마차전 경기로 스킬을 재생하고 `Raid` 별칭 타입을 쓴다         | 별칭을 공용 이름으로 바꾸고, 재생은 공용 전투와 정지 지형으로 한다 |
 | `content/locales`, `features/settings`, `device` | 4   | 조작 범위와 단축키, 경기 수치를 레이드 설정에서 읽는다                       | 모든 모드가 쓰는 조작 설정을 `src/content/combat/`으로 옮긴다      |
 | `features/lobby`, `platform/photon`              | 2   | 로비 채팅이 레이드의 채팅 타입을 쓴다                                        | 채팅 메시지 형식을 `src/game/session/`으로 옮긴다                  |
-| `survivors` → `raid`                             | 1   | 경기 규칙 버전                                                               | [공용 전투와 모드](SHARED.md#남은-결합)                            |
+
+모드 간 직접 import는 0개다. 생존전과 마차전은 경기 규칙 버전을 각각 관리한다. 공용 전투 규칙이 바뀌면 영향을 받는 각 모드의 기록 호환성을 확인한다.
 
 ### 자리가 맞지 않는 것
 

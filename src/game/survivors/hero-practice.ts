@@ -18,7 +18,6 @@ import { createCombatRoster } from '../combat/combat-roster.ts';
 import type { Skill, Team } from '../combat/combat-state.ts';
 import { combatantHeight } from '../combat/combatant-height.ts';
 import { applyForcedMotion } from '../combat/movement/forced-motion.ts';
-import { RAID_RULES_VERSION } from '../raid/raid-version.ts';
 import {
   boundSurvivalPoint,
   moveSurvivor,
@@ -37,6 +36,9 @@ import { SurvivalRun } from './run/survival-run.ts';
 import type { SurvivalPool } from './run/survival-round.ts';
 import type { PracticeEncounter, PracticeInput } from './practice-session.ts';
 import { FieldSession, fieldSkills } from '../session/field-session.ts';
+
+/** Version of field practice and survival runs. Existing sessions trace back to version 99. */
+const SURVIVAL_RULES_VERSION = 99;
 
 /** The open field. `speedOf` scales how fast a body moves, such as the player's stride augment. */
 const fieldTerrain = (speedOf: (body: SurvivalPosition) => number) => ({
@@ -196,7 +198,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
       sight: terrainSight(terrain),
       skillGeometry: () => skillGeometry,
       tickRate,
-      rulesVersion: RAID_RULES_VERSION,
+      rulesVersion: SURVIVAL_RULES_VERSION,
       training:
         encounter === 'practice' || proving
           ? { dummySlot: 1, lastDamage: 0, totalDamage: 0 }
