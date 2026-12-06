@@ -3,6 +3,7 @@ import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
 import type { RaidHero } from '#game/raid/raid-match.ts';
 import type { RaidCommandName } from '#game/raid/session/raid-command.ts';
 import { RAID_RESUME_WINDOW_MS, type RaidResumeTicket } from '#game/raid/session/raid-resume.ts';
+import type { MusicPlayer } from '../../../platform/browser/audio/music-player.ts';
 import { createRaidAudio } from '../../../platform/browser/audio/raid/raid-audio.ts';
 import { devicePreferences as device } from '../../../platform/browser/device/preferences.ts';
 import {
@@ -32,6 +33,7 @@ export function prepareRaid(
   showStartupError: (error: unknown) => void,
   showRoom: () => void,
   matchMenu: ReturnType<typeof mountMatchMenu>,
+  music: MusicPlayer,
 ) {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
   const courseLoader = createRaidCourseLoader(
@@ -40,7 +42,7 @@ export function prepareRaid(
     () => aim.resize(),
   );
   const preferences = device.get();
-  const audio = createRaidAudio();
+  const audio = createRaidAudio(music);
 
   let chosenHero: RaidHero = 'hammer';
   let offline = false;

@@ -33,7 +33,11 @@ import { createSurvivalFieldInput } from './survival-field-input.ts';
 import { createSurvivalFieldView } from './survival-field-view.ts';
 import { bindSurvivalFieldKeys } from './survival-field-keys.ts';
 
-export function openSurvivalField(signal: AbortSignal, exit: () => void) {
+export function openSurvivalField(
+  signal: AbortSignal,
+  exit: () => void,
+  setRunMusic: (running: boolean) => void,
+) {
   const audio = createSurvivalAudio(signal);
   const picker = element('main', document.body);
   picker.className = 'survival-field';
@@ -136,6 +140,16 @@ export function openSurvivalField(signal: AbortSignal, exit: () => void) {
       );
       controller.signal.throwIfAborted();
       picker.hidden = true;
+      if (practice.run) {
+        setRunMusic(true);
+        controller.signal.addEventListener(
+          'abort',
+          () => {
+            if (!signal.aborted) setRunMusic(false);
+          },
+          { once: true },
+        );
+      }
       showField();
     } catch (error) {
       if (controller.signal.aborted) return;

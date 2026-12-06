@@ -48,7 +48,7 @@ npm run build
 
 로비 톱니바퀴와 경기 일시정지 메뉴의 **설정**에서 전체 화면을 켜거나 끌 수 있습니다. 작은 화면에서 경기 진입이 어려우면 화면 크기 안내창에서도 전체 화면을 요청할 수 있습니다.
 
-주자 선택에서는 Matthew Pablo의 _Wasteland Showdown_, 전투에서는 *Heroic Demise (Updated Version)*가 재생됩니다. 설정에서 배경음과 효과음의 음량을 따로 조절할 수 있습니다. [음악 크레딧과 배포 조건](public/assets/licenses/MUSIC-CREDITS.md)
+로비에서는 Matthew Pablo의 _Woodland Fantasy_, 생존전에서는 *Wasteland Overdrive*의 무합창 루프가 재생됩니다. 마차전 주자 선택곡은 _Wasteland Showdown_, 전투곡은 *Heroic Demise (Updated Version)*입니다. 설정에서 배경음과 효과음의 음량을 따로 조절할 수 있습니다. [음악 크레딧과 배포 조건](public/assets/licenses/MUSIC-CREDITS.md)
 
 경기 중 오른쪽 위 톱니바퀴에서 **HUD 가장자리 여백**, **스킬 버튼 크기**, **조준 커서 감도**를 조절할 수 있습니다. 여백을 늘리면 이동 패드와 점프·스킬 버튼, 점수판이 화면 안쪽으로 이동합니다. 감도는 지점이나 대상을 겨눌 때 같은 손가락 이동으로 커서가 얼마나 멀리 움직이는지를 정합니다. 기본은 100%이며, 25~300% 범위에서 선택할 수 있습니다. 세 값은 이 브라우저에 저장됩니다.
 

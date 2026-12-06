@@ -4,10 +4,11 @@ import type { RaidView } from '#game/raid/raid-view.ts';
 import { isRaidScreenHash } from '../../navigation/game-navigation.ts';
 import { createCombatAudio } from '../combat-audio.ts';
 import { bindAudioUnlock, createCombatEffectPlayer } from '../effect-player.ts';
+import type { MusicPlayer } from '../music-player.ts';
 import { createRaidMusic } from './raid-music.ts';
 
-export function createRaidAudio() {
-  const music = createRaidMusic();
+export function createRaidAudio(player: MusicPlayer) {
+  const music = createRaidMusic(player);
   const effects = createCombatEffectPlayer(['count', 'signal', 'ping']);
   const combat = createCombatAudio(effects.play, RAID_HZ, effects.takes);
   let seenCalls = new WeakSet<object>();
@@ -34,10 +35,9 @@ export function createRaidAudio() {
     lastDischargeTick = newest;
   }
 
-  function unlock(event?: Event) {
+  function unlock() {
     if (!isRaidScreenHash(location.hash)) return;
-    const context = effects.unlock();
-    if (context) music.unlock(context, event?.isTrusted === true);
+    effects.unlock();
   }
   bindAudioUnlock(unlock);
 

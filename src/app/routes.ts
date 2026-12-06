@@ -14,8 +14,15 @@ import {
 } from '../platform/browser/navigation/game-navigation.ts';
 import { launchScreen, showTitleScreen } from '../features/launch/title-screen.ts';
 import { installSettings } from '../features/settings/settings.ts';
+import { createMusicPlayer } from '../platform/browser/audio/music-player.ts';
+import { bindAudioUnlock } from '../platform/browser/audio/effect-player.ts';
 import { mountMatchMenu } from '../features/raid/lobby/match-menu.ts';
 import { installViewportLimit } from '../features/launch/viewport-limit.ts';
+
+const music = createMusicPlayer();
+bindAudioUnlock(music.unlock);
+const lobbyTrack = './assets/music/lobby/woodland-fantasy.mp3';
+const survivalTrack = './assets/music/survivors/wasteland-overdrive.mp3';
 
 const lobby = document.querySelector<HTMLElement>('.lobby')!;
 const overlay = document.querySelector<HTMLElement>('#overlay')!;
@@ -68,7 +75,7 @@ async function enterRaid(replayId: string | null, generation: number, hash: stri
     if (!raid) {
       const { prepareRaid } = await import('../features/raid/battle/run-and-raid.ts');
       if (!isCurrent()) return;
-      raid ??= prepareRaid(reportRaidStartupError, showRaidRoom, matchMenu);
+      raid ??= prepareRaid(reportRaidStartupError, showRaidRoom, matchMenu, music);
     }
     if (replayId === null && pendingResume) {
       const ticket = pendingResume;
@@ -93,6 +100,8 @@ function route(openReadyMenu = true) {
   survival = undefined;
   if (screen === 'replay' || screen === 'survival' || (leavingRaid && !raid?.matchmaking))
     raid?.exit();
+  if (screen === 'replay') music.stop();
+  else music.play(lobbyTrack);
   matchMenu.close();
   activeReplay = replayId;
   lobby.dataset.screen = screen;
@@ -126,9 +135,13 @@ function route(openReadyMenu = true) {
     if (screen === 'replay' || openReadyMenu) void enterRaid(replayId, generation, hash);
   } else if (screen === 'survival') {
     survival = new AbortController();
-    openSurvivalField(survival.signal, () => {
-      location.hash = '/home';
-    });
+    openSurvivalField(
+      survival.signal,
+      () => {
+        location.hash = '/home';
+      },
+      (running) => music.play(running ? survivalTrack : lobbyTrack),
+    );
   } else if (screen === 'history') {
     historyPanel.querySelector('h1')?.focus({ preventScroll: true });
     void import('../features/raid/replay/match-history.ts').then(({ showMatchHistory }) => {
