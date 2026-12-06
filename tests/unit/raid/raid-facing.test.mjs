@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { raidAimFacing, raidFacing } from '../../../src/game/raid/movement/raid-facing.ts';
+import {
+  raidActiveAction,
+  raidAimFacing,
+  raidFacing,
+} from '../../../src/game/raid/movement/raid-facing.ts';
 import { raidMovementInput } from '../../../src/game/raid/movement/raid-movement-input.ts';
 import { RaidMatch, raidRoadTravel } from '../../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
@@ -12,6 +16,19 @@ function arena(hero) {
     Object.assign(r, { x: 0, z: 0, brake: 0.4, appliedBrake: 0.4, basic: 1000 });
   return match;
 }
+
+test('Kaiken faces along each sword wave through the last tick of its swing', () => {
+  for (const [skill, duration] of [
+    [0, 30],
+    [1, 38],
+  ]) {
+    const match = arena('kaiken');
+    assert.ok(match.cast(0, skill, { dx: 1, dz: 0 }));
+    const cue = match.actions[0];
+    assert.equal(raidActiveAction(match.actions, 0, cue.tick + duration - 1), cue);
+    assert.equal(raidActiveAction(match.actions, 0, cue.tick + duration), undefined);
+  }
+});
 
 test('directional preview and release agree in all four directions, independently of steering', () => {
   for (const [dx, dz] of [

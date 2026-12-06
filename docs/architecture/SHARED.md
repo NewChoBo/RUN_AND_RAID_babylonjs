@@ -80,7 +80,7 @@ import로 드러나지 않는 결합도 있다.
 
 - **공용 상태에 남은 마차전 개념.** [`combat-state.ts`](../../src/game/combat/combat-state.ts)의 전투원에 차선 폭(`runLimitX`), 마차 피해(`wagonDamage`), 감속 입력(`brake`·`appliedBrake`)이 있고, 돌진에 도로 고정 여부(`aerialRoadAnchored`)가, 같은 파일에 팀 핑 타입이 있다. 이동 입력의 형식(`side`·`brake`·`yaw`)도 마차전의 반원 패드에서 왔다. 생존전은 쓰지 않는 값을 채워 넘긴다.
 - **지면 계약이 둘로 나뉘어 있다.** 스킬 조준이 쓰는 [`SkillGeometry`](../../src/game/combat/skills/skill-targeting.ts)(경계, 설 수 있는 자리, 지면 지점의 이동, 돌진 끝)와 `CombatGround`가 같은 지면을 따로 묻는다. `SkillGeometry`는 전투원마다 하나씩 만든다.
-- **공용 코드의 영웅 분기.** [`combat-facing.ts`](../../src/game/combat/combat-facing.ts)가 카이켄의 스킬을, `combat-match.ts`가 해머를 두 곳에서 id로 가른다. [`skill-icon.ts`](../../src/features/combat/skill-icon.ts)는 매그너스와 프로즈를 가른다. 영웅 정의나 `src/content/`의 설정으로 옮긴다.
+- **스킬 아이콘의 영웅 분기.** [`skill-icon.ts`](../../src/features/combat/skill-icon.ts)는 매그너스와 프로즈를 가른다. 아이콘 설정을 영웅별 콘텐츠로 옮긴다. 카이켄 Q·W의 방향 유지 시간과 해머 R의 착탄점 기록은 [영웅 모션 설정](../../src/content/combat/hero-motion.ts)에 있다.
 - **레이드 이름의 별칭.** `src/game/raid/`의 모듈 열 개가 공용 전투의 타입과 함수를 `Raid` 이름으로 다시 내보낸다(`RaidRunner`, `raidPointFacing`, `raidMovementInput` 등). 레이드 코드와 테스트가 공용 이름을 직접 쓰게 바꾸고 별칭을 지운다.
 - **장면 빌더의 중복.** [레이드](../../src/presentation/raid/raid-scene.ts)와 [생존전](../../src/presentation/survivors/survival-scene.ts) 장면 빌더가 배우의 노드, 체력바, 고리를 각자 조립한다. 배우 한 명을 노드와 그리기로 바꾸는 부분을 `src/presentation/actors/`로 모은다.
 - **모드 화면의 중복.** 조준 입력, 키보드, HUD 조립이 `src/features/raid/battle/`과 `src/features/survivors/`에 따로 있다. 버튼과 패드는 `src/ui/`와 `src/features/combat/`을 함께 쓰지만, 스킬을 누르고 조준하고 확정하는 흐름은 모드마다 다시 구현했다.
@@ -93,10 +93,10 @@ import로 드러나지 않는 결합도 있다.
 
 1. **이름만 레이드인 공용 함수(완료).** 점프 입력과 공중 진행은 [`air-movement.ts`](../../src/game/combat/movement/air-movement.ts), 피격 뒤 위치 보정은 [`displacement.ts`](../../src/game/combat/movement/displacement.ts), 이동 입력의 형식과 판독은 [`movement-input.ts`](../../src/game/combat/movement/movement-input.ts)로 옮겼다.
 2. **지면과 시야 계약(완료).** `CombatMatch`의 `terrain` 분기와 레이드 기본값을 없애고 위 두 계약을 필수로 받게 했다. 계산식은 `terrain`이 있던 쪽과 없던 쪽을 그대로 두 구현으로 갈랐다. 공용 전투와 생존전 연습은 레이드의 이동·시야 모듈을 가져오지 않는다. 달라진 동작은 하나다. 유도 공격이 쫓는 대상의 현재 위치를 생존전에서도 도로 식으로 구하던 것을 정지 지형 식으로 구한다. 지금 생존전에는 돌진하거나 도약하는 대상을 쫓는 공격이 없어 결과는 같다.
-3. **공용 전투의 영웅 분기와 레이드 별칭 정리.** 위 목록의 두 항목이다. 동작은 바꾸지 않는다.
+3. **스킬 아이콘의 영웅 분기와 레이드 별칭 정리.** 위 목록의 두 항목이다. 동작은 바꾸지 않는다.
 4. **지면 계약 통합과 공용 상태 정리.** `SkillGeometry`를 `CombatGround`에 합쳐 지면을 한 번만 묻게 한다. 전투원 상태에서 마차전 전용 값을 모드가 소유하는 상태로 옮기고, 이동 입력을 모드가 자기 형식에서 공용 형식(방향과 세기)으로 바꿔 넘기게 한다. 리플레이 형식에 닿으므로 마차전 기록의 판독 경로를 먼저 정한다.
 5. **전투 수치와 아이템.** 장비 정의를 공용 `items/`로 옮기고(완료), 영웅마다 따로 곱하는 피해 배율을 [피해 계산](DAMAGE.md)의 단계로 옮긴다. 전투 상태 목록과 대상 고르기를 두 모드가 같이 쓰게 한다(완료). 남은 것은 영웅의 피해 배율 다섯 곳이다. 경기 결과는 바꾸지 않는다.
-6. **조작 설정과 에셋 경로.** 모든 모드가 쓰는 조작 범위와 텍스처 경로를 공용 위치로 옮긴다.
+6. **조작 설정과 에셋 경로.** 두 모드가 쓰는 [전장 텍스처 경로](../../src/content/terrain/texture-url.ts)는 공용 콘텐츠에 있다. 다음으로 HUD 여백과 조준 감도 등 공용 조작 설정을 옮긴다.
 7. **표현과 화면의 공용화.** 배우 그리기, 조준 흐름, HUD 조립, 렌더 호스트에서 두 모드가 같은 일을 하는 부분을 모은다. 세 번째 모드를 만들기 전에 한다.
 8. **모드 실행기.** 모드가 진입점을 등록하고 실행기가 세션과 화면을 연다. 세 번째 모드와 함께 만든다.
 

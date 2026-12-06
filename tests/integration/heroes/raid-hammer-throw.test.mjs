@@ -14,6 +14,27 @@ import { ModelMotion } from '../../../src/platform/browser/babylon/actors/model-
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
 import { createCombatEffects } from '../../../src/platform/browser/babylon/effects/combat-effects.ts';
 
+test('heroes borrowing Hammer’s ultimate deal its damage without animating his thrown prop', () => {
+  for (const hero of ['orc', 'general']) {
+    const match = new RaidMatch([hero, 'jade', 'flare', 'swift']);
+    const [caster, ally, target, other] = match.runners;
+    for (const runner of match.runners) runner.basic = 300;
+    Object.assign(caster, { x: 0, z: -13, rage: 100 });
+    Object.assign(ally, { x: -5, z: -13 });
+    Object.assign(target, { x: 0, z: -6 });
+    Object.assign(other, { x: 5, z: -6 });
+    assert.ok(match.cast(0, 3, target.slot));
+    const cue = match.actions.at(-1);
+    for (let i = 0; i < 60; i++) match.step(3);
+    assert.ok(
+      match.healthChanges.some(
+        (hit) => hit.from === 0 && hit.target === target.slot && hit.skill === 3 && hit.amount < 0,
+      ),
+    );
+    assert.equal(cue.motionImpact, undefined);
+  }
+});
+
 test('each Hammer skin launches its equipped weapon and restores it after contact', async (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());

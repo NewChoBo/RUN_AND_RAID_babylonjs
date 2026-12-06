@@ -1,3 +1,4 @@
+import { heroMotionProfile } from '#content/combat/hero-motion.ts';
 import { advanceSkillCooldowns, startSkillCooldown } from './skills/skill-cooldowns.ts';
 import {
   areaHeightReach,
@@ -653,7 +654,10 @@ export class CombatMatch {
                 },
                 (contact) => {
                   if (!contact) return;
-                  if (r.hero === 'hammer' && contact.height !== undefined) {
+                  if (
+                    heroMotionProfile(r.hero).homingImpactSkill === skill &&
+                    contact.height !== undefined
+                  ) {
                     const { x, z, height } = contact;
                     cue.motionImpact = { tick: this.tick, point: { x, z }, height };
                   }

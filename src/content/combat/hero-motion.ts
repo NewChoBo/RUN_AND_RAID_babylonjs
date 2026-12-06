@@ -2,8 +2,13 @@ import type { Skill } from '#game/combat/combat-state.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import { orbDurationSeconds } from '#game/heroes/alice/tuning.ts';
 import { hammerTuning } from '#game/heroes/hammer/tuning.ts';
+import { attackTiming } from './attack-timing.ts';
 
 interface HeroMotionProfile {
+  /** How long a cast keeps its facing, indexed by skill slot. */
+  readonly castFacingTicks?: readonly number[];
+  /** Track where the thrown prop hits so its landing follows the target. */
+  readonly homingImpactSkill?: Skill;
   readonly castClips?: readonly [string, string, string, string];
   readonly continueLeapSkill?: Skill;
   readonly comboClipPrefix?: string;
@@ -20,6 +25,7 @@ interface HeroMotionProfile {
 const profiles: Partial<Record<HeroId, HeroMotionProfile>> = {
   alice: { sustained: { clip: 'orbLoop', intro: 'fury', seconds: orbDurationSeconds } },
   hammer: {
+    homingImpactSkill: 3,
     continueLeapSkill: 1,
     fittedSpin: { skill: 2, seconds: hammerTuning.e.durationSeconds },
   },
@@ -28,7 +34,10 @@ const profiles: Partial<Record<HeroId, HeroMotionProfile>> = {
     jet: { rise: 'jetRise', fall: 'jetFall' },
   },
   kali: { fullBodyAttacks: ['basic', 0] },
-  kaiken: { finisher: { skill: 2, clip: 'fullMoonEnd' } },
+  kaiken: {
+    castFacingTicks: attackTiming.kaiken.swordEnd,
+    finisher: { skill: 2, clip: 'fullMoonEnd' },
+  },
   longshot: { dashOnlySkill: 2 },
   magnus: {
     // Both shields animate from the rig root, independently of the pelvis and hands.
@@ -39,6 +48,8 @@ const profiles: Partial<Record<HeroId, HeroMotionProfile>> = {
   rildin: { comboClipPrefix: 'slash' },
 };
 
+const defaultMotion: HeroMotionProfile = {};
+
 export function heroMotionProfile(hero: HeroId): HeroMotionProfile {
-  return profiles[hero] ?? {};
+  return profiles[hero] ?? defaultMotion;
 }

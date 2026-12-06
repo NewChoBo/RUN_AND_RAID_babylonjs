@@ -1,4 +1,4 @@
-import { attackTiming } from '#content/combat/attack-timing.ts';
+import { heroMotionProfile } from '#content/combat/hero-motion.ts';
 import type { CombatAction, CombatAim, CombatPoint, CombatantView } from './combat-state.ts';
 
 function actionFacingTicks(a: CombatAction) {
@@ -9,9 +9,8 @@ function actionFacingTicks(a: CombatAction) {
     a.releaseTick !== undefined
   )
     return Math.max(24, a.releaseTick - a.tick + 1);
-  if (a.hero === 'kaiken' && (a.skill === 0 || a.skill === 1))
-    return attackTiming.kaiken.swordEnd[a.skill];
-  return a.skill === 'basic' ? 10 : a.skill === 3 ? 24 : 16;
+  if (a.skill === 'basic') return 10;
+  return heroMotionProfile(a.hero).castFacingTicks?.[a.skill] ?? (a.skill === 3 ? 24 : 16);
 }
 
 // A new accepted action takes over the facing as well as the animation.
