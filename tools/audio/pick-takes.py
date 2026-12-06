@@ -1,13 +1,17 @@
 # Pick the takes to adopt for every planned sound without listening: decode each candidate, cut it
 # as tools/audio/trim.mjs analyseTake does, and rank by objective faults (clipping, a faint take,
-# dead air, a length far from the plan's). Adopt the list with `elevenlabs.mjs adopt <out.json>`.
+# dead air, a length far from the plan's; for voices, from the original's short efforts). Only
+# takes made from the current prompt or line count. Adopt the list with
+# `elevenlabs.mjs adopt <out.json> --replace`.
 # Needs numpy and miniaudio. docs/restoration/SOUND-PRODUCTION.md#자동-채택
-# usage: python tools/audio/pick-takes.py <project root> <assets audio dir> <out.json>
+# usage: python tools/audio/pick-takes.py <project root> <assets audio dir> <out.json> [excluded.txt]
+# `excluded.txt` lists take names to pass over, one a line (a voice take heard as a word).
 import json, sys
 from pathlib import Path
 import numpy as np, miniaudio
 
 root, audio, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+excluded = set(Path(sys.argv[4]).read_text('utf8').split()) if len(sys.argv) > 4 else set()
 plan = json.loads((root / 'tools/audio/sound-plan.json').read_text('utf8'))
 voices = json.loads((root / 'tools/audio/voices.json').read_text('utf8'))
 defaults = plan['defaults']
@@ -41,14 +45,18 @@ def analyse(x, sr):
 
 picks, report = [], []
 for sound in plan['sounds']:
-    if sound['kind'] == 'voice' and sound['voice'] not in voices: continue
     folder = audio / 'candidates' / sound['id']
     if not folder.exists(): continue
     want = sound.get('variants', defaults['variants'][sound['kind']])
     scored = []
     for mp3 in sorted(folder.glob('*.mp3')):
+        if mp3.stem in excluded: continue
         meta = json.loads(mp3.with_suffix('.json').read_text('utf8'))
-        if sound['kind'] == 'voice' and meta.get('voiceId') != voices[sound['voice']]['voiceId']: continue
+        # Only takes made from what the plan asks for now: older prompts and lines stay unused.
+        actor = voices.get(sound.get('voice'))
+        wanted = sound['text'] if sound['kind'] == 'voice' and actor else sound['prompt']
+        if meta.get('request', {}).get('text') != wanted: continue
+        if sound['kind'] == 'voice' and meta.get('voiceId') != (actor or {}).get('voiceId'): continue
         a = analyse(*decode(mp3))
         if not a or a['peak'] < 0.02 or a['duration'] < 0.06: continue
         if sound.get('loop'):
@@ -60,8 +68,11 @@ for sound in plan['sounds']:
             cost = (a['clipped'] * 50 + abs(a['duration'] - target) / target
                     + a['offset'] * 2 + (1 - a['busy']) * 0.8)
         else:
-            # Shouts and gasps are short: the longest reads usually drift into extra words.
-            cost = a['clipped'] * 50 + max(0, a['duration'] - 1.4) * 2 + (1 - a['busy']) * 0.5
+            # The original's efforts last 0.3-0.5 s; a defeat or an ultimate may run longer. A long
+            # read has usually drifted into a second sound.
+            event = sound['id'].split('-voice-')[1]
+            target = {'ko': 1.2, 'ult': 1.0}.get(event, 0.45)
+            cost = a['clipped'] * 50 + abs(a['duration'] - target) / target + (1 - a['busy']) * 0.5
         # A faint take is mostly hiss once brought up to level.
         cost += max(0, 0.15 - a['peak']) * 20
         scored.append((cost, mp3.stem, a))

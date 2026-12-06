@@ -86,6 +86,7 @@ node tools/audio/elevenlabs.mjs status
 node tools/audio/elevenlabs.mjs design            # 아직 정하지 않은 영웅 목소리의 미리듣기
 node tools/audio/elevenlabs.mjs cast vallet <미리듣기 id>  # 미리듣기를 그 영웅의 목소리로 고정
 node tools/audio/elevenlabs.mjs generate vallet   # 영웅 또는 소리 id. 효과음 5개, 음성 3개씩
+node tools/audio/elevenlabs.mjs generate vallet --more 5  # 이미 있는 후보 옆에 5개 더
 node tools/audio/elevenlabs.mjs review            # http://127.0.0.1:5390/
 ```
 
@@ -99,14 +100,32 @@ ElevenLabs Starter 요금제는 저장할 수 있는 목소리가 10개라 지�
 
 ## 자동 채택
 
-처음 연결은 듣지 않고 객관 기준으로 골랐다. [채택 후보 선택](../../tools/audio/pick-takes.py)이 후보마다 게임과 같은 방식으로 앞뒤 무음을 잘라 보고, 클리핑, 너무 작은 소리(최대 음량 0.15 미만), 중간의 빈 구간, 생성 목록 길이와의 차이가 적은 순으로 효과음 3개·음성 1개를 고른다. 반복음(`loop`)은 자르지 않고 통째로 둔다. 고른 목록은 `elevenlabs.mjs adopt <목록.json>`으로 한꺼번에 채택한다. 목소리를 고정하지 않은 7명의 음성은 후보가 없어 채택하지 않았다. 스위프트 평타 적중음은 첫 후보 5개가 거의 무음이라 프롬프트를 고쳐 3개를 더 뽑았다.
+처음 연결은 듣지 않고 객관 기준으로 골랐다. [채택 후보 선택](../../tools/audio/pick-takes.py)은 지금 생성 목록의 프롬프트·대사로 만든 후보만 본다. 후보마다 게임과 같은 방식으로 앞뒤 무음을 잘라 보고, 다음이 적은 순으로 효과음 3개·음성 1개를 고른다.
+
+- 클리핑
+- 너무 작은 소리(최대 음량 0.15 미만)
+- 중간의 빈 구간
+- 길이 차이. 효과음은 생성 목록의 길이, 음성은 원작의 짧은 기합(0.45초, 전투 불능 1.2초, 궁극기 1초)과 비교한다.
+
+반복음(`loop`)은 자르지 않고 통째로 둔다. 음성은 고른 뒤 음성 인식(Scribe)으로 한 번 더 들어, 단어로 들리는 변형(예: "Yeah!", "Hurrah!", "Tschüss.")을 [제외 목록](../../tools/audio/excluded-takes.txt)에 적고 다시 고른다. 짧은 외침이 일본어 감탄사로 적히는 것("やー", "はい")은 의도한 기합이므로 두었다. 고른 목록은 `elevenlabs.mjs adopt <목록.json> --replace`로 한꺼번에 바꿔 채택한다.
 
 ```powershell
-python tools/audio/pick-takes.py . ../RUN_AND_RAID_assets/audio picks.json
-node tools/audio/elevenlabs.mjs adopt picks.json
+python tools/audio/pick-takes.py . ../RUN_AND_RAID_assets/audio picks.json tools/audio/excluded-takes.txt
+node tools/audio/elevenlabs.mjs adopt picks.json --replace
 ```
 
 마음에 들지 않는 변형은 검토 화면에서 **채택 취소**로 지운다. 파일, 채택 목록, 배포 해시가 함께 정리되고, 변형이 하나도 남지 않은 단계는 원래의 합성음으로 돌아간다. 어느 단계에 어느 소리를 쓰는지는 [영웅 소리 설정](../../src/content/combat/hero-sounds/)에 있다.
+
+## 프롬프트 작성
+
+효과음 프롬프트는 네 부분을 이어 쓴다. 엔드포인트가 450자까지만 받으므로 넘치면 장면을 뺀다.
+
+1. **동작**: 그 단계에서 일어나는 일과 소리의 모양(예: 망치가 다져진 흙을 내리찍는 낮은 충격, 갈라지는 땅, 흩어지는 돌).
+2. **영웅의 무기와 질감**: 무기의 재질과 그 영웅 마법의 결. 해머는 강철 대형 망치와 판금, 호프는 놋쇠 태엽 기계, 프리지아는 꽃가루와 날갯짓처럼 영웅마다 한 줄로 정한다. 특정 스킬에만 있는 것(궁극기의 금빛, 포탑 종류)은 그 스킬의 동작에만 쓴다.
+3. **장면**: 판타지 액션 게임, 협곡 돌길 위의 전투, 가까이에서 듣는 소리.
+4. **믹스**: 건조하고 단단한 원샷, 짧은 꼬리. 음악·목소리·환경음 없음. 반복음은 시작과 끝이 없는 고른 반복.
+
+음성 대사는 단어 없는 영어 감탄사와 연기 태그다. [영웅 목소리 설정표](VOICE-CASTING.md#원작-녹화의-음성)
 
 ## 후보 채택과 연결
 

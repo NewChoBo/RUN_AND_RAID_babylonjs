@@ -16,12 +16,19 @@ test('every planned sound can be requested from ElevenLabs as written', () => {
     assert.ok(sound.event, `${sound.id} names the game event it plays on`);
     if (sound.kind === 'sfx') {
       assert.ok(sound.prompt.length >= 20, `${sound.id} describes the sound`);
+      // The sound-generation endpoint takes at most 450 characters.
+      assert.ok(sound.prompt.length <= 450, `${sound.id} prompt fits the endpoint`);
       // The sound-generation endpoint takes 0.5 to 30 seconds.
       assert.ok(sound.seconds >= 0.5 && sound.seconds <= 30, `${sound.id} length`);
     } else {
       assert.equal(sound.kind, 'voice', sound.id);
       assert.ok(plan.voices[sound.voice], `${sound.id} uses a planned voice`);
       assert.ok(sound.text.trim(), `${sound.id} has a line`);
+      // Without a stored voice the line is performed by the effect model from its prompt.
+      assert.ok(
+        !sound.prompt || sound.prompt.length <= 450,
+        `${sound.id} prompt fits the endpoint`,
+      );
     }
   }
   for (const [name, voice] of Object.entries(plan.voices)) {

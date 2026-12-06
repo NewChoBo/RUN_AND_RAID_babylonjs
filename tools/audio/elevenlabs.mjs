@@ -3,9 +3,9 @@
 //   node tools/audio/elevenlabs.mjs status
 //   node tools/audio/elevenlabs.mjs design [voice…]              preview voices (default: those planned lines use)
 //   node tools/audio/elevenlabs.mjs cast <voice> <preview id>     keep a preview as the hero's voice
-//   node tools/audio/elevenlabs.mjs generate [id|hero…] [--takes N]
+//   node tools/audio/elevenlabs.mjs generate [id|hero…] [--takes N | --more N]
 //   node tools/audio/elevenlabs.mjs review [--port 5390]          listen, pick voices, adopt takes
-//   node tools/audio/elevenlabs.mjs adopt <picks.json>            adopt a list of { id, take, offset, duration, gain }
+//   node tools/audio/elevenlabs.mjs adopt <picks.json> [--replace]  adopt a list of { id, take, offset, duration, gain }
 //
 // The plan is tools/audio/sound-plan.json. Candidates go to the private asset repository
 // (`audio/candidates/<id>/`, `audio/voices/<voice>/`), found at RUN_RAID_ASSETS or beside this
@@ -86,7 +86,10 @@ async function call(path, body, { query = {}, json = false } = {}) {
 
 function request(sound, defaults, voices) {
   const query = { output_format: defaults.outputFormat };
-  if (sound.kind === 'sfx') {
+  // A line whose hero has no stored voice yet is performed by the effect model from its
+  // `prompt`, which describes the same voice (Starter keeps only ten voices).
+  const actor = sound.kind === 'voice' ? voices[sound.voice] : undefined;
+  if (sound.kind === 'sfx' || (!actor && sound.prompt)) {
     return {
       path: '/v1/sound-generation',
       query,
@@ -101,7 +104,6 @@ function request(sound, defaults, voices) {
   }
   // Every line of a hero is read by the voice chosen for it, with the model and direction fixed
   // when it was chosen: the hero keeps one actor and one tone across attacks, hurts and defeat.
-  const actor = voices[sound.voice];
   if (!actor) return undefined;
   return {
     path: `/v1/text-to-speech/${actor.voiceId}`,
@@ -173,9 +175,11 @@ async function generate(sounds, { count, more = 0, log = console.log } = {}) {
       writeJson(join(folder, name + '.json'), {
         id: sound.id,
         kind: sound.kind,
-        endpoint: sound.kind === 'voice' ? '/v1/text-to-speech/{voice_id}' : spec.path,
+        endpoint: spec.path.startsWith('/v1/text-to-speech/')
+          ? '/v1/text-to-speech/{voice_id}'
+          : spec.path,
         voice: sound.voice,
-        voiceId: sound.kind === 'voice' ? voices[sound.voice].voiceId : undefined,
+        voiceId: sound.kind === 'voice' ? voices[sound.voice]?.voiceId : undefined,
         request: { ...spec.body, ...spec.query },
         requestId,
         created: new Date().toISOString(),
@@ -425,16 +429,23 @@ try {
     for (const name of names) await design(name);
   } else if (command === 'generate') {
     const count = flag('--takes');
-    await generate(pick(rest), { count: count === undefined ? undefined : Number(count) });
+    const more = flag('--more');
+    await generate(pick(rest), {
+      count: count === undefined ? undefined : Number(count),
+      more: more === undefined ? 0 : Number(more),
+    });
   } else if (command === 'cast') {
     const [voice, generatedVoiceId] = rest;
     if (!voice || !generatedVoiceId) throw new Error('Usage: cast <voice> <preview id>');
     console.log(`${voice}: ${(await chooseVoice(voice, generatedVoiceId)).voiceId}`);
   } else if (command === 'adopt') {
-    // A list of picks made elsewhere: [{ id, take, offset, duration, gain }, …].
-    const [list] = rest;
-    if (!list) throw new Error('Usage: adopt <picks.json>');
+    // A list of picks made elsewhere: [{ id, take, offset, duration, gain }, …]. With --replace,
+    // the sounds it names drop their earlier takes first.
+    const replace = rest.includes('--replace');
+    const list = rest.find((arg) => arg !== '--replace');
+    if (!list) throw new Error('Usage: adopt <picks.json> [--replace]');
     const picks = readJson(resolve(list));
+    if (replace) for (const id of new Set(picks.map((choice) => choice.id))) drop(id);
     for (const choice of picks) adopt(choice);
     console.log(`adopted ${picks.length} takes`);
   } else if (command === 'review') serve(Number(flag('--port') ?? 5390));
