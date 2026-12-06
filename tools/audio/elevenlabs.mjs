@@ -94,15 +94,17 @@ function request(sound, defaults, voices) {
       },
     };
   }
-  const voiceId = voices[sound.voice]?.voiceId;
-  if (!voiceId) return undefined;
+  // Every line of a hero is read by the voice chosen for it, with the model and direction fixed
+  // when it was chosen: the hero keeps one actor and one tone across attacks, hurts and defeat.
+  const actor = voices[sound.voice];
+  if (!actor) return undefined;
   return {
-    path: `/v1/text-to-speech/${voiceId}`,
+    path: `/v1/text-to-speech/${actor.voiceId}`,
     query,
     body: {
       text: sound.text,
-      model_id: sound.model ?? defaults.voiceModel,
-      ...(sound.settings ? { voice_settings: sound.settings } : {}),
+      model_id: actor.model,
+      voice_settings: { ...actor.settings, ...sound.settings },
     },
   };
 }
@@ -207,8 +209,23 @@ async function design(voice, log = console.log) {
   }
 }
 
+/** The lines read by `voice` that have adopted takes. */
+const adoptedLines = (voice) =>
+  plan().sounds.filter((s) => s.voice === voice && readJson(takesPath, {})[s.id]?.length);
+
+/**
+ * Save a preview as the hero's voice, with the model and direction every line will use. Once a
+ * line is adopted the voice is fixed: drop those takes first to cast another.
+ */
 async function chooseVoice(voice, generatedVoiceId) {
-  const spec = plan().voices[voice];
+  const { defaults, voices: planned } = plan();
+  const spec = planned[voice];
+  const locked = adoptedLines(voice);
+  if (locked.length) {
+    throw new Error(
+      `${voice} 목소리로 채택한 대사가 있어 바꿀 수 없습니다: ${locked.map((s) => s.id).join(', ')}`,
+    );
+  }
   const { data } = await call(
     '/v1/text-to-voice',
     {
@@ -219,7 +236,14 @@ async function chooseVoice(voice, generatedVoiceId) {
     { json: true },
   );
   const voices = readJson(voicesPath, {});
-  voices[voice] = { voiceId: data.voice_id, generatedVoiceId, chosen: today() };
+  voices[voice] = {
+    voiceId: data.voice_id,
+    generatedVoiceId,
+    chosen: today(),
+    description: spec.description,
+    model: spec.model ?? defaults.voiceModel,
+    settings: { ...defaults.voiceSettings, ...spec.settings },
+  };
   writeJson(voicesPath, voices);
   return voices[voice];
 }
@@ -243,6 +267,13 @@ function adopt({ id, take, offset, duration, gain }) {
     !existsSync(source)
   ) {
     throw new Error(`No take ${take} for ${id}`);
+  }
+  const sound = plan().sounds.find((s) => s.id === id);
+  if (sound.kind === 'voice') {
+    const meta = readJson(join(takeFolder(id), take + '.json'), {});
+    if (meta.voiceId !== readJson(voicesPath, {})[sound.voice]?.voiceId) {
+      throw new Error(`${take}: ${sound.voice}의 지금 목소리가 아닌 이전 목소리로 읽은 후보입니다`);
+    }
   }
   const file = take + '.mp3';
   const target = join(root, 'public', recordings, file);
@@ -283,11 +314,16 @@ function state() {
       name,
       ...spec,
       chosen: chosenVoices[name],
+      locked: adoptedLines(name).length > 0,
       previews: previews(name),
     })),
     sounds: sounds.map((sound) => ({
       ...sound,
-      takes: takes(sound.id),
+      takes: takes(sound.id).map((take) => ({
+        ...take,
+        // Read before the hero's voice was recast: it may not be adopted.
+        otherVoice: sound.kind === 'voice' && take.voiceId !== chosenVoices[sound.voice]?.voiceId,
+      })),
       variants: variantCount(sound, defaults),
     })),
     adopted: readJson(takesPath, {}),

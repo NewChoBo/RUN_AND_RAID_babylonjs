@@ -93,3 +93,23 @@ test('brightness reads the pitch of a pure tone', () => {
   assert.ok(Math.abs(look.centroidHz - 1000) < 60, `centroid ${look.centroidHz}`);
   assert.ok(Math.abs(look.rmsDb - -9) < 0.2, `rms ${look.rmsDb}`);
 });
+
+test('every hero keeps one voice, model and direction for all its lines', () => {
+  // Eleven v3 reads stability as one of three settings: creative, natural, robust.
+  assert.ok([0, 0.5, 1].includes(plan.defaults.voiceSettings.stability));
+  const voices = existsSync(new URL('../../tools/audio/voices.json', import.meta.url))
+    ? read('../../tools/audio/voices.json')
+    : {};
+  for (const [name, actor] of Object.entries(voices)) {
+    assert.ok(plan.voices[name], `${name} is a planned voice`);
+    assert.ok(
+      actor.voiceId && actor.model && actor.settings,
+      `${name} fixes its voice and direction`,
+    );
+  }
+  for (const sound of plan.sounds.filter((s) => s.kind === 'voice')) {
+    // A line may not change the actor's direction on its own.
+    assert.equal(sound.settings, undefined, `${sound.id} reads with its voice's direction`);
+    assert.equal(sound.model, undefined, `${sound.id} reads with its voice's model`);
+  }
+});

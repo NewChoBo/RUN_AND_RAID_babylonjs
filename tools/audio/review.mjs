@@ -117,9 +117,16 @@ function renderVoices(hero) {
     const card = element('div', voice.chosen ? 'card adopted' : 'card');
     const title = element('div', 'title');
     title.append(element('strong', '', voice.name));
-    title.append(
-      element('span', voice.chosen ? 'chip good' : 'chip', voice.chosen ? '결정됨' : '미정'),
-    );
+    const standing = voice.locked
+      ? '고정됨 · 채택한 대사가 있음'
+      : voice.chosen
+        ? '결정됨'
+        : '미정';
+    title.append(element('span', voice.chosen ? 'chip good' : 'chip', standing));
+    if (voice.chosen) {
+      const { model, settings } = voice.chosen;
+      title.append(element('span', 'chip', `${model} · 안정성 ${settings?.stability ?? '-'}`));
+    }
     card.append(title, element('p', 'prompt', voice.description));
     for (const preview of voice.previews) {
       const chosen = voice.chosen?.generatedVoiceId === preview.generatedVoiceId;
@@ -128,7 +135,7 @@ function renderVoices(hero) {
       row.append(
         button('▶ 듣기', () => play(`/media/voices/${voice.name}/${preview.name}.mp3`, true)),
       );
-      if (!chosen) {
+      if (!chosen && !voice.locked) {
         row.append(
           button('이 목소리로 결정', () =>
             post(
@@ -141,15 +148,17 @@ function renderVoices(hero) {
       }
       card.append(row);
     }
-    const actions = element('div', 'actions');
-    actions.append(
-      button(
-        voice.previews.length ? '미리듣기 더 뽑기' : '미리듣기 뽑기',
-        () => post('/api/design', { voice: voice.name }, `${voice.name} 미리듣기를 만드는 중…`),
-        !voice.previews.length,
-      ),
-    );
-    card.append(actions);
+    if (!voice.locked) {
+      const actions = element('div', 'actions');
+      actions.append(
+        button(
+          voice.previews.length ? '미리듣기 더 뽑기' : '미리듣기 뽑기',
+          () => post('/api/design', { voice: voice.name }, `${voice.name} 미리듣기를 만드는 중…`),
+          !voice.previews.length,
+        ),
+      );
+      card.append(actions);
+    }
     section.append(card);
   }
 }
@@ -196,7 +205,9 @@ function renderSounds(hero, pendingOnly) {
       row.append(button('▶ 게임처럼', () => play(url)));
       row.append(button('원본', () => play(url, true)));
       row.append(info);
-      if (chosen) {
+      if (take.otherVoice && !chosen) {
+        row.append(element('span', 'chip', '다른 목소리 · 채택 불가'));
+      } else if (chosen) {
         row.append(
           button('채택 취소', () =>
             post('/api/drop', { id: sound.id, take: take.name }, '채택 취소하는 중…'),

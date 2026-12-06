@@ -12,7 +12,13 @@
     "sfxModel": "eleven_text_to_sound_v3",
     "voiceModel": "eleven_v3",
     "designModel": "eleven_ttv_v3",
-    "influence": 0.5
+    "influence": 0.5,
+    "voiceSettings": {
+      "stability": 0.5,
+      "similarity_boost": 0.9,
+      "style": 0,
+      "use_speaker_boost": true
+    }
   },
   "voices": {
     "vallet": {
