@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
-import { groundPointAt } from '#presentation/combat/ground-aim.ts';
+import { groundPointAt } from '#presentation/combat/aim/ground-aim.ts';
 import {
   perspectiveViewport,
   projectActorBox,

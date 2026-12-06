@@ -227,14 +227,14 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 - 클립 선택은 공용이다. [`combat-motion`](../../src/presentation/actors/combat-motion.ts)이 전투 상태에서 클립을 고르고 [캐릭터별 모션 설정](../../src/content/combat/hero-motion.ts)이 연계기·자세 전환·스킬 상태의 클립을 정한다.
 - 레이어 합성도 공용이다. [`LayeredPoseResolver`](../../src/presentation/actors/layered-pose.ts)가 상체·하체 레이어, 보폭 위상, 발 고정, 0.1초 전환을 정해 `PoseLayer` 목록으로 낸다. 전환은 그때 화면에 나가던 레이어를 멈춰 아래에 두고 새 클립을 위에 섞는다. [`createActorPoses`](../../src/presentation/actors/actor-poses.ts)가 대기·사망·전투 재생을 같은 목록으로 바꿔 모든 렌더러에 준다. 생존전은 합성 가능한 지상 공격에서 `Bip001` 하체 트랙으로 이동 중 보행을 유지한다. 도약·돌진·회전기와 레이드의 평타·스킬은 전신 클립을 쓴다.
 - 드라이버는 `PoseLayer`를 뼈에 적용한다. Three는 AnimationMixer, Babylon은 테이크의 키를 직접 읽는 [샘플러](../../packages/engine-driver-babylon/src/pose.ts)를 쓴다. Unity는 아직 `PoseLayer` 목록 대신 같은 합성 결과의 `body`·`legs`·`fade`를 받아 Legacy Animation 레이어와 Mixing Transform으로 적용한다. Unreal은 Slot과 Layered Blend per Bone을 쓸 계획이다.
-- 점프와 도약의 지속시간은 [공용 전투](../../src/game/combat/air-timing.ts)가 정하고 높이 계산과 모션 재생이 같은 값을 쓴다.
+- 점프와 도약의 지속시간은 [공용 전투](../../src/game/combat/movement/air-timing.ts)가 정하고 높이 계산과 모션 재생이 같은 값을 쓴다.
 
 ## 전투 FX
 
 - 색·크기·패턴과 효과 선택은 [`src/content/combat/hero-fx/`](../../src/content/combat/hero-fx/types.ts), 시점과 모양 계산은 `src/presentation/combat/`에 둔다. 드라이버는 계산된 프리미티브를 그린다.
 - 발동 이벤트에 조준 종류, 발동 영역, 장판 간격, 후속 타격의 접점과 반경을 기록한다. 시전 뒤 상태가 바뀌어도 FX는 판정과 같은 크기와 시점을 쓴다.
 - FX는 경기 틱을 표본화한다. 독립 타이머를 두지 않는다.
-- 모드는 [FX 좌표 계약](../../src/presentation/combat/effect-space.ts)으로 움직이는 지면, 캐릭터 경로, 목표물의 접점을 제공한다. 레이드는 [도로 좌표와 마차 접점](../../src/presentation/raid/raid-effect-space.ts)을 준다.
+- 모드는 [FX 좌표 계약](../../src/presentation/combat/effects/effect-space.ts)으로 움직이는 지면, 캐릭터 경로, 목표물의 접점을 제공한다. 레이드는 [도로 좌표와 마차 접점](../../src/presentation/raid/raid-effect-space.ts)을 준다.
 
 ## 현재 구현
 
@@ -260,11 +260,11 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 
 공용인 것은 다음과 같다.
 
-- 카메라 자세와 렌즈, [투영·광선](../../packages/engine-core/src/runtime/viewport.ts), [지면 조준](../../src/presentation/combat/ground-aim.ts), [대상 선택 규칙](../../packages/engine-core/src/runtime/pick.ts)
+- 카메라 자세와 렌즈, [투영·광선](../../packages/engine-core/src/runtime/viewport.ts), [지면 조준](../../src/presentation/combat/aim/ground-aim.ts), [대상 선택 규칙](../../packages/engine-core/src/runtime/pick.ts)
 - [생존전 무대와 장면 빌더](../../src/presentation/survivors/survival-scene.ts), [조준 도우미](../../src/presentation/survivors/survival-aim.ts), 지형·소품·배우 치수
 - [레이드 무대와 장면 빌더](../../src/presentation/raid/raid-scene.ts), [조준 도우미](../../src/presentation/raid/raid-aim.ts), `custom`이 없는 드라이버가 그리는 [전장 대체 표현](../../src/presentation/raid/raid-arena-draws.ts). 주자의 모델·포즈·팀 고리·체력바·분신·제트 연료 게이지가 프레임에 들어 있다.
-- [전투 FX 드로우 리스트](../../src/presentation/combat/combat-effect-draws.ts)와 [영웅 FX 설정](../../src/content/combat/hero-fx/types.ts). 공용 코드와 Babylon의 공용 효과 파일은 영웅 id로 분기하지 않고 설정을 읽는다.
-- [조준 가이드](../../src/presentation/combat/aim-guide.ts)의 형상과 배치. 도약 조준선은 공용 코드가 선을 정하고 엔진이 받은 선을 그린다.
+- [전투 FX 드로우 리스트](../../src/presentation/combat/effects/combat-effect-draws.ts)와 [영웅 FX 설정](../../src/content/combat/hero-fx/types.ts). 공용 코드와 Babylon의 공용 효과 파일은 영웅 id로 분기하지 않고 설정을 읽는다.
+- [조준 가이드](../../src/presentation/combat/aim/aim-guide.ts)의 형상과 배치. 도약 조준선은 공용 코드가 선을 정하고 엔진이 받은 선을 그린다.
 - 포즈 레이어 합성, 그래픽 강도별 조명 값, 체력·보호막 표시 값, [광원 마스크](../../packages/engine-core/src/runtime/light-mask.ts)
 - [브리지용 평탄 스키마](../../packages/engine-core/src/contract/wire.ts)와 [코덱](../../packages/engine-core/src/runtime/wire-codec.ts), 스키마에서 C# 계약을 만드는 [생성기](../../tools/engine/unity-contract.mjs). 코덱은 `Hello`와 `Stage`를 읽을 때 계약 버전을 대조한다.
 

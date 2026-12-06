@@ -14,7 +14,7 @@ import {
   visibleProjectedPoint,
   type ViewRect,
 } from '@run-and-raid/engine-core/runtime/viewport.ts';
-import { aimFrom, aimRayDistance, groundPointAt, pickGroundAim } from '../combat/ground-aim.ts';
+import { aimFrom, aimRayDistance, groundPointAt, pickGroundAim } from '../combat/aim/ground-aim.ts';
 import { pickActor, type PickCandidate } from '@run-and-raid/engine-core/runtime/pick.ts';
 import type { SurvivalFrame, SurvivalModels } from './survival-frame.ts';
 

@@ -1,6 +1,6 @@
 import { Vector3, type Scene, type StandardMaterial } from '@babylonjs/core';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
-import { sampleArrowRain } from '#presentation/combat/arrow-rain-pattern.ts';
+import { sampleArrowRain } from '#presentation/combat/effects/motion/arrow-rain-pattern.ts';
 import { createDescendingArrows } from './descending-arrows.ts';
 
 /** The rain is sampled from match time independently of damage pulses. */

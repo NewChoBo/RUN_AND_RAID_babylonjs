@@ -10,9 +10,9 @@ import {
 import { RaidHitResolution } from '../../src/game/raid/combat/hit-resolution.ts';
 import { slow, silence, stagger } from '../../src/game/raid/combat/raid-control.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
-import { field } from '../../src/game/combat/skill-effects.ts';
+import { field } from '../../src/game/combat/skills/skill-effects.ts';
 import { resolveSkill } from '../../src/game/raid/skills/skill-targeting.ts';
-import { applySkill } from '../../src/game/combat/skill-execution.ts';
+import { applySkill } from '../../src/game/combat/skills/skill-execution.ts';
 import { attackWindupTicks } from '../../src/game/combat/attack-rule.ts';
 import { longshotSkills } from '../../src/game/heroes/longshot/skills.ts';
 

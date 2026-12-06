@@ -1,6 +1,6 @@
 import type { CombatRead } from '../heroes/hero-definition.ts';
 import type { PawnPosition } from '../pawn/pawn.ts';
-import type { ShotDirection } from './projectile-contact.ts';
+import type { ShotDirection } from './projectiles/projectile-contact.ts';
 
 /** Horizontal metres in the match frame. Sectors default to +Z, with angles in radians. */
 interface AreaRange {

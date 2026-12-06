@@ -10,7 +10,7 @@ import {
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import { brushMaskTexture } from '../../brush-mask.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
-import type { sampleHammerImpact } from '#presentation/combat/burst-light.ts';
+import type { sampleHammerImpact } from '#presentation/combat/effects/burst-light.ts';
 import { lightSpriteMaterial } from '../../light-sprite.ts';
 
 const style = hammerFx.skills.r.hammerImpact;

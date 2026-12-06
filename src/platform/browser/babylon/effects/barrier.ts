@@ -14,8 +14,8 @@ import {
   type BarrierSurface,
 } from '@run-and-raid/engine-core/runtime/barrier-mask.ts';
 import { skillFx } from '#content/combat/hero-fx/catalog.ts';
-import type { SkillId } from '#game/combat/skill-rule.ts';
-import { barrierShell, standsInShell } from '#presentation/combat/barrier-shell.ts';
+import type { SkillId } from '#game/combat/skills/skill-rule.ts';
+import { barrierShell, standsInShell } from '#presentation/combat/effects/status/barrier-shell.ts';
 import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';
 

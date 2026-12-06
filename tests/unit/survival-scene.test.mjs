@@ -6,7 +6,7 @@ import {
   createRecordingDriver,
   serializableFrame,
 } from '@run-and-raid/engine-core/testing/recording-driver.ts';
-import { AIM_LANE, aimGuideDraws } from '#presentation/combat/aim-guide.ts';
+import { AIM_LANE, aimGuideDraws } from '#presentation/combat/aim/aim-guide.ts';
 import { survivalPracticeTarget } from '#content/survivors/field-assets.ts';
 import { survivalTerrain, terrainTint } from '#content/survivors/field-terrain.ts';
 import { SURVIVAL_FIELD_SIZE } from '#game/survivors/field-movement.ts';

@@ -1,5 +1,5 @@
 import { barPainter } from '@run-and-raid/engine-core/runtime/bar-painter.ts';
-import { healthBarLook, type CombatVitals } from '#presentation/combat/health-display.ts';
+import { healthBarLook, type CombatVitals } from '#presentation/combat/hud/health-display.ts';
 
 /** Paint a combatant's vitals as the shared bar. Returns false when nothing changed. */
 export function healthMeterPainter(

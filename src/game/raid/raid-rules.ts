@@ -1,6 +1,10 @@
 import { combatJumpApexMetres, combatLeapApexMetres } from '../combat/combatant-height.ts';
-import { leapTravelTicks } from '../combat/air-timing.ts';
-import { brakeSeconds, recoverSeconds, steeringDeadZone } from '../combat/movement-input.ts';
+import { leapTravelTicks } from '../combat/movement/air-timing.ts';
+import {
+  brakeSeconds,
+  recoverSeconds,
+  steeringDeadZone,
+} from '../combat/movement/movement-input.ts';
 
 export const RAID_HZ = 30;
 export function isSupportedRaidTickRate(tickRate: unknown): tickRate is number {
@@ -67,7 +71,7 @@ export const raidRespawnTicks = (deaths: number, tickRate = RAID_HZ) =>
   ) * tickRate;
 export const raidRespawnProtectionTicks = (tickRate: number) =>
   Math.round(RAID_RESPAWN.protectionSeconds * tickRate);
-export { defaultSkillCooldowns as SKILL_COOLDOWNS } from '../combat/skill-cooldowns.ts';
+export { defaultSkillCooldowns as SKILL_COOLDOWNS } from '../combat/skills/skill-cooldowns.ts';
 export const RAID_LEAP_TICKS = leapTravelTicks(RAID_HZ);
 // Fixed chase-frame reference for road rows and runner limits. The body moves around it.
 export const WAGON = { x: 0, z: 10 } as const;

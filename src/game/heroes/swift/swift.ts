@@ -1,12 +1,12 @@
 import { stats, crossSlash, lungeTicks, daggerReleaseTicks, daggerSpeed } from './tuning.ts';
 import { defineHero } from '../hero-definition.ts';
 
-import { projectile } from '../../combat/skill-effects.ts';
+import { projectile } from '../../combat/skills/skill-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../hero-definition.ts';
 import type { CombatPoint, CombatTarget, Skill } from '../../combat/combat-state.ts';
 import { planarDistance as distance } from '../../../shared/math.ts';
 import { authoredCombatHz } from '../../session/tick-time.ts';
-import { unitDirection } from '../../combat/projectile-contact.ts';
+import { unitDirection } from '../../combat/projectiles/projectile-contact.ts';
 import { actionLocked, slow } from '../../combat/crowd-control.ts';
 import { noAttack } from '../../combat/attack-rule.ts';
 import type { DirectAttack, DashStrike } from '../../combat/attack-rule.ts';

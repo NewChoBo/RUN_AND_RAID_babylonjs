@@ -85,6 +85,10 @@ public/assets/
 docs/architecture/modes/<모드>.md
 ```
 
+공용 전투 판정은 `src/game/combat/` 아래에서 투사체(`projectiles/`), 스킬(`skills/`), 이동(`movement/`), 피해 처리(`damage/`)로 나눈다. 전투 표현은 `src/presentation/combat/` 아래의 `aim/`, `audio/`, `hud/`, `effects/`에 둔다. 범위·동작·상태에 붙는 효과는 각각 `effects/area/`, `effects/motion/`, `effects/status/`에서 찾을 수 있다.
+
+영웅 녹음은 `public/assets/heroes/<영웅>/audio/`에 둔다. 제작 도구는 `tools/assets/` 아래에서 3ds Max 작업(`max/`), 캐릭터 모션과 외형(`characters/`), 초상화 렌더링(`portraits/`)으로 나눈다.
+
 ## 새 모드가 두는 자리
 
 모드 이름을 하나 정하고 모든 계층에서 같은 이름의 폴더를 쓴다. 필요한 계층에만 만든다.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { EliminationLog } from '../../src/game/combat/elimination-log.ts';
+import { EliminationLog } from '../../src/game/combat/damage/elimination-log.ts';
 
 test('an elimination log keeps simultaneous events in order and expires them on the chosen tick', () => {
   const log = new EliminationLog(60);

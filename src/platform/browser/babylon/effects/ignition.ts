@@ -9,12 +9,12 @@ import {
 } from '@babylonjs/core';
 import { feetHeight } from '#game/combat/combat-floor.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
-import { sampleBurnFlames } from '#presentation/combat/burn-flames.ts';
+import { sampleBurnFlames } from '#presentation/combat/effects/status/burn-flames.ts';
 import {
   currentActorPosition,
   type FxActorPosition,
   type FxObjectiveContact,
-} from '#presentation/combat/effect-space.ts';
+} from '#presentation/combat/effects/effect-space.ts';
 import { createFlightLights } from './flight-lights.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';
 

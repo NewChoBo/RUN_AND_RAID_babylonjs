@@ -17,7 +17,7 @@ import { CombatMatch } from '../combat/combat-match.ts';
 import { createCombatRoster } from '../combat/combat-roster.ts';
 import type { Skill, Team } from '../combat/combat-state.ts';
 import { combatantHeight } from '../combat/combatant-height.ts';
-import { applyForcedMotion } from '../combat/forced-motion.ts';
+import { applyForcedMotion } from '../combat/movement/forced-motion.ts';
 import { RAID_RULES_VERSION } from '../raid/raid-version.ts';
 import {
   boundSurvivalPoint,

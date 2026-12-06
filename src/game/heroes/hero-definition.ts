@@ -22,20 +22,20 @@ import type {
   LockedProjectileAttack,
   ProjectileAttack,
 } from '../combat/attack-rule.ts';
-import type { ShotDirection } from '../combat/projectile-contact.ts';
+import type { ShotDirection } from '../combat/projectiles/projectile-contact.ts';
 import type { Deployment } from '../combat/deployables.ts';
 import type { TrackingDagger } from './swift/swift.ts';
-import { applySkill } from '../combat/skill-execution.ts';
+import { applySkill } from '../combat/skills/skill-execution.ts';
 import {
   skillKeys,
   type CombatSkillDefinition,
   type HeroSkill,
   type SkillInfo,
   type ResolvedCast,
-} from '../combat/skill-rule.ts';
+} from '../combat/skills/skill-rule.ts';
 import type { HeroId } from './hero-id.ts';
 import type { PawnJumpProfile } from '../pawn/movement/jump-profile.ts';
-import type { TargetedDelivery, TrackTarget } from '../combat/targeted-attacks.ts';
+import type { TargetedDelivery, TrackTarget } from '../combat/damage/targeted-attacks.ts';
 
 export interface HeroStats {
   readonly hp: number;

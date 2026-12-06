@@ -16,7 +16,7 @@ import type { TerrainQuery } from '#game/terrain/terrain.ts';
 import { visibleSlots, type VisionRules } from '#game/vision/vision.ts';
 import type { SightGrid } from '../vision/veil.ts';
 import type { FieldMapId } from '#content/terrain/field-maps.ts';
-import type { GroundAt } from '../combat/ground-aim.ts';
+import type { GroundAt } from '../combat/aim/ground-aim.ts';
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
 import type { SurvivalRunView } from '#game/survivors/run/survival-run.ts';
@@ -28,8 +28,8 @@ import { slime } from '#game/monsters/slime.ts';
 import type { MotionClips, MotionPlayback } from '../actors/combat-motion.ts';
 import { LayeredPoseResolver, type LayeredPose } from '../actors/layered-pose.ts';
 import type { ActorBox } from '@run-and-raid/engine-core/contract/report.ts';
-import { jetFuelShare } from '../combat/fuel-gauge.ts';
-import { healthMeter, type CombatVitals } from '../combat/health-display.ts';
+import { jetFuelShare } from '../combat/hud/fuel-gauge.ts';
+import { healthMeter, type CombatVitals } from '../combat/hud/health-display.ts';
 import { survivalSlimeFrame, survivalTargetHit } from './survival-actor-frame.ts';
 import {
   survivalCameraPose,

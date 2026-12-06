@@ -19,16 +19,16 @@ import {
   fxTraceHeight,
   type FxGround,
   type FxActorPosition,
-} from '#presentation/combat/effect-space.ts';
+} from '#presentation/combat/effects/effect-space.ts';
 import {
   basicReleaseLight,
   projectileReleaseLight,
   sampleBurstLight,
-} from '#presentation/combat/burst-light.ts';
-import { sampleChargeWind } from '#presentation/combat/charge-wind.ts';
+} from '#presentation/combat/effects/burst-light.ts';
+import { sampleChargeWind } from '#presentation/combat/effects/status/charge-wind.ts';
 import { arrowColors, elementLook, heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { OrbFlightStyle } from '#content/combat/hero-fx/types.ts';
-import { skillKeys } from '#game/combat/skill-rule.ts';
+import { skillKeys } from '#game/combat/skills/skill-rule.ts';
 import {
   homingWakeLights,
   orbFlightLights,

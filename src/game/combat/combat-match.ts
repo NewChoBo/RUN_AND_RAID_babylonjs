@@ -1,4 +1,4 @@
-import { advanceSkillCooldowns, startSkillCooldown } from './skill-cooldowns.ts';
+import { advanceSkillCooldowns, startSkillCooldown } from './skills/skill-cooldowns.ts';
 import {
   areaHeightReach,
   shotHeight,
@@ -8,7 +8,7 @@ import {
   type CombatSight,
   type SightAim,
 } from './combat-ground.ts';
-import { fallFromSkill, interruptTravel } from './forced-motion.ts';
+import { fallFromSkill, interruptTravel } from './movement/forced-motion.ts';
 import { CombatTick } from './combat-tick.ts';
 import { authoredCombatHz, authoredTicksAtRate, secondsToTicks } from '../session/tick-time.ts';
 import {
@@ -18,18 +18,18 @@ import {
 } from '#content/combat/attack-timing.ts';
 import { actionLocked, advanceSilenceAndSlows, advanceStunAndStagger } from './crowd-control.ts';
 import { pruneStatEffects, statEffectTotals } from './stat-effects.ts';
-import { advanceAir, startJump } from './air-movement.ts';
+import { advanceAir, startJump } from './movement/air-movement.ts';
 import { PAWN_JUMP_BEHAVIOR } from '../pawn/movement/air-movement.ts';
 import {
   brakeAfter,
   readMovementInput,
   steeringStrength,
   type MovementInput,
-} from './movement-input.ts';
-import { triggerAttack } from './skill-execution.ts';
-import { isDirectionalDash } from './skill-rule.ts';
-import { measureSkill } from './skill-range.ts';
-import { strikeAlongDash } from './dash-path.ts';
+} from './movement/movement-input.ts';
+import { triggerAttack } from './skills/skill-execution.ts';
+import { isDirectionalDash } from './skills/skill-rule.ts';
+import { measureSkill } from './skills/skill-range.ts';
+import { strikeAlongDash } from './movement/dash-path.ts';
 import { areaRadius, areaTargets, inAttackLane } from './attack-area.ts';
 import {
   attackArea,
@@ -38,15 +38,15 @@ import {
   type HitRule,
   type AreaAttack,
 } from './attack-rule.ts';
-import { unitDirection, type ShotDirection } from './projectile-contact.ts';
-import { projectileTargets } from './projectile-targets.ts';
-import { Projectiles, type ProjectileLaunch } from './projectiles.ts';
+import { unitDirection, type ShotDirection } from './projectiles/projectile-contact.ts';
+import { projectileTargets } from './projectiles/projectile-targets.ts';
+import { Projectiles, type ProjectileLaunch } from './projectiles/projectiles.ts';
 import {
   TargetedAttacks,
   type TargetedDelivery,
   type TargetImpact,
   type TrackTarget,
-} from './targeted-attacks.ts';
+} from './damage/targeted-attacks.ts';
 import { CombatFields } from './combat-fields.ts';
 import {
   deployableActive,
@@ -54,8 +54,8 @@ import {
   type DeploymentTargetId,
   type Deployable,
 } from './deployables.ts';
-import { advanceDisplacement } from './displacement.ts';
-import { CombatHitResolution, type CombatHitRules } from './hit-resolution.ts';
+import { advanceDisplacement } from './movement/displacement.ts';
+import { CombatHitResolution, type CombatHitRules } from './damage/hit-resolution.ts';
 import { CombatActionTimeline } from './action-timeline.ts';
 import {
   activeCombatAction,
@@ -73,15 +73,15 @@ import { feetHeight, pitFallShare, settleOnGround } from './combat-floor.ts';
 import { areaReaches, type AreaReach } from './area-reach.ts';
 import { poweredSkill } from '../heroes/hero-power.ts';
 import { heroKit, type HeroId } from '../heroes/hero-id.ts';
-import type { CombatSkillDefinition } from './skill-rule.ts';
-import { castInput, skillAimKind } from './skill-input.ts';
-import { canUseCombatSkill } from './skill-availability.ts';
+import type { CombatSkillDefinition } from './skills/skill-rule.ts';
+import { castInput, skillAimKind } from './skills/skill-input.ts';
+import { canUseCombatSkill } from './skills/skill-availability.ts';
 import { heroSkillCooldown, reducedSkillCooldown } from '#content/combat/hero-cooldowns.ts';
 import type { DashOptions, HeroCombat, HeroRuntime } from '../heroes/hero-definition.ts';
-import { resolveSkill, type SkillGeometry, type TargetRead } from './skill-targeting.ts';
+import { resolveSkill, type SkillGeometry, type TargetRead } from './skills/skill-targeting.ts';
 import { LastAim } from './last-aim.ts';
 import { planarDistance as distance } from '../../shared/math.ts';
-import { isAirborne, leapTravelTicks } from './air-timing.ts';
+import { isAirborne, leapTravelTicks } from './movement/air-timing.ts';
 import {
   respawnProtected,
   type CombatAction,

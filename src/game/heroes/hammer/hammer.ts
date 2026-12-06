@@ -2,7 +2,7 @@ import { hammerPowers } from './powers.ts';
 import { hammerTuning } from './tuning.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { defineHero } from '../hero-definition.ts';
-import { spin, sweep } from '../../combat/skill-effects.ts';
+import { spin, sweep } from '../../combat/skills/skill-effects.ts';
 import { attackFramesPerSecond, attackTiming } from '#content/combat/attack-timing.ts';
 import type { HeroEvents } from '../hero-definition.ts';
 import type { AreaAttack } from '../../combat/attack-rule.ts';

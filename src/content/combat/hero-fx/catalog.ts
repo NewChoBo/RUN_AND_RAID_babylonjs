@@ -1,5 +1,5 @@
 import { HERO_IDS, type HeroId, type HeroKit } from '#game/heroes/hero-id.ts';
-import { skillKeys, type SkillId } from '#game/combat/skill-rule.ts';
+import { skillKeys, type SkillId } from '#game/combat/skills/skill-rule.ts';
 import type { ArrowColors, HeroFxProfile, HeroKitFxProfile, SkillFxProfile } from './types.ts';
 import type { CombatElement } from '#game/combat/element.ts';
 import { elementLooks } from '../element-looks.ts';

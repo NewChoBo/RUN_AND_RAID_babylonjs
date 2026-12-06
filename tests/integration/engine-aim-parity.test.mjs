@@ -12,7 +12,7 @@ import {
   perspectiveViewport,
   visibleProjectedPoint,
 } from '@run-and-raid/engine-core/runtime/viewport.ts';
-import { groundPointAt, pickGroundAim } from '#presentation/combat/ground-aim.ts';
+import { groundPointAt, pickGroundAim } from '#presentation/combat/aim/ground-aim.ts';
 import { pickActorBox } from '@run-and-raid/engine-core/runtime/pick.ts';
 import { createSurvivalAim } from '#presentation/survivors/survival-aim.ts';
 import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';

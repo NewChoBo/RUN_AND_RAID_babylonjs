@@ -5,7 +5,7 @@ import { noAttack, type DashPathAttack } from '../../combat/attack-rule.ts';
 import { authoredCombatHz, secondsToTicks } from '../../session/tick-time.ts';
 import { slow, taunt } from '../../combat/crowd-control.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
-import { pointAlongDirection } from '../../combat/projectile-contact.ts';
+import { pointAlongDirection } from '../../combat/projectiles/projectile-contact.ts';
 
 const modeBarrier = { hpRatio: 0.05, seconds: 2 } as const;
 const shieldCharge = {

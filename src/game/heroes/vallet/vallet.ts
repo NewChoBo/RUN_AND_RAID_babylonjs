@@ -1,11 +1,11 @@
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
 import { chartStats } from '#content/combat/hero-stats.ts';
-import type { SkillCast } from '../../combat/skill-rule.ts';
+import type { SkillCast } from '../../combat/skills/skill-rule.ts';
 import type { Combatant, Skill } from '../../combat/combat-state.ts';
 import { shot } from '../archive-skills.ts';
 import type { DashPathAttack, HomingAttack } from '../../combat/attack-rule.ts';
 import { authoredCombatHz, secondsToTicks } from '../../session/tick-time.ts';
-import { startSkillCooldown } from '../../combat/skill-cooldowns.ts';
+import { startSkillCooldown } from '../../combat/skills/skill-cooldowns.ts';
 
 const escapeDurationSeconds = 2;
 const scattershot = {

@@ -1,5 +1,5 @@
 import { Color3, Mesh, StandardMaterial, VertexData, type Scene } from '@babylonjs/core';
-import type { sampleChargeWind } from '#presentation/combat/charge-wind.ts';
+import type { sampleChargeWind } from '#presentation/combat/effects/status/charge-wind.ts';
 import { createFlightLights } from './flight-lights.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';
 

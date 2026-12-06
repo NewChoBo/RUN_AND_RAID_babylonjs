@@ -1,9 +1,9 @@
 import type { AttackArea } from '../combat/attack-area.ts';
 import type { CombatLoadout } from '../combat/combat-loadout.ts';
 import type { Skill } from '../combat/combat-state.ts';
-import type { CombatSkillDefinition } from '../combat/skill-rule.ts';
+import type { CombatSkillDefinition } from '../combat/skills/skill-rule.ts';
 import type { AreaAttack } from '../combat/attack-rule.ts';
-import { spin } from '../combat/skill-effects.ts';
+import { spin } from '../combat/skills/skill-effects.ts';
 import type { Infusion } from '../combat/element.ts';
 
 /**

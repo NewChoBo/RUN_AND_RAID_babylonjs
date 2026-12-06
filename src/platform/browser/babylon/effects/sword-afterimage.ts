@@ -14,7 +14,10 @@ import type { HeroId } from '#game/heroes/hero-id.ts';
 import { heroFx, weaponTrailLook } from '#content/combat/hero-fx/catalog.ts';
 import type { WeaponTrailStyle } from '#content/combat/hero-fx/types.ts';
 import { clamp, smoothstep } from '../../../../shared/math.ts';
-import { swordStroke, trailBrushRoughness } from '#presentation/combat/sword-stroke.ts';
+import {
+  swordStroke,
+  trailBrushRoughness,
+} from '#presentation/combat/effects/motion/sword-stroke.ts';
 import { brushMaskTexture } from './brush-mask.ts';
 import { createSwordStrokeTexture } from './sword-strokes.ts';
 import { createHammerSpinTrail } from './heroes/hammer/hammer-spin.ts';

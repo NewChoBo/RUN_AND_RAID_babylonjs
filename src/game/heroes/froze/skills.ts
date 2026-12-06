@@ -1,8 +1,8 @@
 import { slow, stun } from '../../combat/crowd-control.ts';
 import type { CombatantView, Skill } from '../../combat/combat-state.ts';
 import { noAttack } from '../../combat/attack-rule.ts';
-import { sweep } from '../../combat/skill-effects.ts';
-import type { HeroSkill } from '../../combat/skill-rule.ts';
+import { sweep } from '../../combat/skills/skill-effects.ts';
+import type { HeroSkill } from '../../combat/skills/skill-rule.ts';
 import type { Frostbite } from './frostbite.ts';
 import { frozeTuning } from './tuning.ts';
 

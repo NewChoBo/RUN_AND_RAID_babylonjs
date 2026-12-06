@@ -14,7 +14,7 @@ import {
   type MotionFrame,
   type CombatMotionPlayback,
 } from '../actors/combat-motion.ts';
-import { healthMeter } from '../combat/health-display.ts';
+import { healthMeter } from '../combat/hud/health-display.ts';
 import { raidGaitCycle } from './raid-gait.ts';
 
 export const raidRunnerGroundRing = {

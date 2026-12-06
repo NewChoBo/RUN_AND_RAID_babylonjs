@@ -1,4 +1,4 @@
-import type { EliminationEvent } from '../combat/elimination-log.ts';
+import type { EliminationEvent } from '../combat/damage/elimination-log.ts';
 import type {
   Team,
   CombatAction,

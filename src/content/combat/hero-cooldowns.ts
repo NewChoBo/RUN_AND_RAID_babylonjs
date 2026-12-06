@@ -1,4 +1,4 @@
-import { defaultSkillCooldowns } from '#game/combat/skill-cooldowns.ts';
+import { defaultSkillCooldowns } from '#game/combat/skills/skill-cooldowns.ts';
 import type { CombatModifiers } from '#game/combat/combat-loadout.ts';
 import { heroKit, type HeroId } from '#game/heroes/hero-id.ts';
 import type { Skill } from '#game/combat/combat-state.ts';

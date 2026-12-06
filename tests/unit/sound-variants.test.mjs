@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createVariantPicker } from '#presentation/combat/sound-variants.ts';
+import { createVariantPicker } from '#presentation/combat/audio/sound-variants.ts';
 
 test('a sound with several takes never plays the same one twice in a row', () => {
   let seed = 7;

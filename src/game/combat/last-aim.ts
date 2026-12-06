@@ -1,8 +1,8 @@
-import type { ShotDirection } from './projectile-contact.ts';
+import type { ShotDirection } from './projectiles/projectile-contact.ts';
 import type { CombatTarget } from './combat-state.ts';
-import type { SkillInfo, ResolvedCast } from './skill-rule.ts';
-import type { SkillInput } from './skill-input.ts';
-import type { TargetRead } from './skill-targeting.ts';
+import type { SkillInfo, ResolvedCast } from './skills/skill-rule.ts';
+import type { SkillInput } from './skills/skill-input.ts';
+import type { TargetRead } from './skills/skill-targeting.ts';
 
 /** Per-life history of successful aimed skill inputs. */
 export class LastAim {

@@ -1,9 +1,9 @@
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
-import { screenTurn } from './grain.ts';
+import { screenTurn } from './effects/grain.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
-import type { ProjectileTrace } from '#game/combat/projectiles.ts';
+import type { ProjectileTrace } from '#game/combat/projectiles/projectiles.ts';
 import type { FlightWakeStyle, OrbFlightStyle } from '#content/combat/hero-fx/types.ts';
-import type { FlightPoint } from '#game/combat/homing-shots.ts';
+import type { FlightPoint } from '#game/combat/projectiles/homing-shots.ts';
 import { infusionFor, type CombatElement } from '#game/combat/element.ts';
 import { attackInfusions } from '#game/heroes/infusion.ts';
 

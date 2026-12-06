@@ -5,7 +5,7 @@ import {
   createCombatSounds,
   type CombatSoundView,
   type SoundRequest,
-} from '#presentation/combat/combat-sounds.ts';
+} from '#presentation/combat/audio/combat-sounds.ts';
 
 type Play = (clip: CombatSoundId, volume: number, speed?: number, voiceLimit?: number) => void;
 

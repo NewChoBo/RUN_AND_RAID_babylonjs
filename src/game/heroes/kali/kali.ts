@@ -1,7 +1,7 @@
 import { shadow, stats } from './tuning.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
 import type { CombatTarget, Skill } from '../../combat/combat-state.ts';
-import { sweep } from '../../combat/skill-effects.ts';
+import { sweep } from '../../combat/skills/skill-effects.ts';
 
 class Kali implements HeroEvents {
   readonly releaseSounds = {

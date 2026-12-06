@@ -1,7 +1,7 @@
 import type { BarrierSurface } from '@run-and-raid/engine-core/runtime/barrier-mask.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { LightPattern, LightStyle } from '@run-and-raid/engine-core/fx.ts';
-import type { skillKeys } from '#game/combat/skill-rule.ts';
+import type { skillKeys } from '#game/combat/skills/skill-rule.ts';
 import type { CombatAction, Skill } from '#game/combat/combat-state.ts';
 import type { CombatAttackVisual } from '../attack-effects.ts';
 

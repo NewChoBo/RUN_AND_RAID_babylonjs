@@ -6,7 +6,7 @@ import {
   TransformNode,
   VertexData,
 } from '@babylonjs/core';
-import { AIM_LANE, type AimLaneParams } from '#presentation/combat/aim-guide.ts';
+import { AIM_LANE, type AimLaneParams } from '#presentation/combat/aim/aim-guide.ts';
 import type {
   BabylonCustom,
   BabylonCustomEntry,

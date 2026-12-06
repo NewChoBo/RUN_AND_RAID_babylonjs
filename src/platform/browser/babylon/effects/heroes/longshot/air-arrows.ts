@@ -8,8 +8,11 @@ import {
   flatFxGround,
   type FxGround,
   fixedGroundPoint,
-} from '#presentation/combat/effect-space.ts';
-import { airArrowPath, sampleAirVolleyArrow } from '#presentation/combat/air-volley.ts';
+} from '#presentation/combat/effects/effect-space.ts';
+import {
+  airArrowPath,
+  sampleAirVolleyArrow,
+} from '#presentation/combat/effects/motion/air-volley.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { createDescendingArrows } from '../../descending-arrows.ts';
 import { createFlightLights } from '../../flight-lights.ts';

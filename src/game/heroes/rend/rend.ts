@@ -1,6 +1,6 @@
 import { stats } from './tuning.ts';
 import { defineHero } from '../hero-definition.ts';
-import { bolt, field, sweep } from '../../combat/skill-effects.ts';
+import { bolt, field, sweep } from '../../combat/skills/skill-effects.ts';
 import type { HeroEvents } from '../hero-definition.ts';
 const lifeSteal: HeroEvents = {
   onDamageDealt(combat, hit, _victim, damage) {

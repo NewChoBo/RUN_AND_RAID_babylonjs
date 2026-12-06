@@ -5,8 +5,8 @@ import type {
   PracticeEncounter,
   PracticeInput,
 } from '../../src/game/survivors/practice-session.ts';
-import { groundAimInRange } from '#presentation/combat/ground-aim.ts';
-import { healthMeter } from '#presentation/combat/health-display.ts';
+import { groundAimInRange } from '#presentation/combat/aim/ground-aim.ts';
+import { healthMeter } from '#presentation/combat/hud/health-display.ts';
 import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
 
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };

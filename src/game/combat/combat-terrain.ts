@@ -1,11 +1,11 @@
 import { planarDistance } from '../../shared/math.ts';
-import type { SkillGeometry } from './skill-targeting.ts';
+import type { SkillGeometry } from './skills/skill-targeting.ts';
 import type { PawnPosition } from '../pawn/pawn.ts';
 import type { CombatantView, CombatPoint } from './combat-state.ts';
 import { activeSlow } from './crowd-control.ts';
 import { AERIAL_LANDING_TICK } from '../pawn/aerial-dash.ts';
 import { authoredTicksAtRate } from '../session/tick-time.ts';
-import { isAirborne, leapTravelTicks } from './air-timing.ts';
+import { isAirborne, leapTravelTicks } from './movement/air-timing.ts';
 import { pointFacing } from './combat-facing.ts';
 import { feetHeight } from './combat-floor.ts';
 import type { TerrainHazard, TerrainQuery } from '../terrain/terrain.ts';

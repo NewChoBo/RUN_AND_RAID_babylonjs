@@ -3,7 +3,7 @@ import { getLocale, t } from '#content/locales/locale.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatantView } from '#game/combat/combat-state.ts';
 import { heroKit } from '#game/heroes/hero-id.ts';
-import { combatStatusEntries } from '#presentation/combat/combat-status.ts';
+import { combatStatusEntries } from '#presentation/combat/hud/combat-status.ts';
 import { element } from '../../ui/elements.ts';
 import { setSkillIcon } from './skill-icon.ts';
 import './combat-status.css';

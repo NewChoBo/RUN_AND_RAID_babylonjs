@@ -8,7 +8,7 @@ import type { LightPattern } from '@run-and-raid/engine-core/fx.ts';
 import { ko } from '#content/locales/ko.ts';
 import { ORIGINAL_HERO_IDS } from '#game/heroes/hero-id.ts';
 import { authoredCombatHz } from '#game/session/tick-time.ts';
-import { longestImpactBurstTicks } from '#presentation/combat/impact-shape.ts';
+import { longestImpactBurstTicks } from '#presentation/combat/effects/impact-shape.ts';
 import { dialogHeader } from '../../../ui/dialog.ts';
 import { element, uiButton } from '../../../ui/elements.ts';
 import { touchPicker } from '../../../ui/touch-picker.ts';

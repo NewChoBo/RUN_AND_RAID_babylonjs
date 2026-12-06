@@ -7,7 +7,7 @@ import {
   createFxHomingSampler,
   type FxActorPosition,
   type FxObjectiveContact,
-} from '../combat/effect-space.ts';
+} from '../combat/effects/effect-space.ts';
 import { raidVisualRunnerPosition } from './raid-ending-view.ts';
 
 const dashPosition: FxActorPosition = (runner, ticks) => raidRunnerPositionAfter(runner, ticks);

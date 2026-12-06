@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { castGauge } from '#presentation/combat/cast-gauge.ts';
+import { castGauge } from '#presentation/combat/hud/cast-gauge.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 
 function lineup(heroes) {

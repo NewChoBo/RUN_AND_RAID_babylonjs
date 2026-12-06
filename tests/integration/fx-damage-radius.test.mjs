@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NullEngine, Scene } from '@babylonjs/core';
-import { combatEffectDraws } from '#presentation/combat/combat-effect-draws.ts';
+import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-draws.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
-import { usesSteering } from '../../src/game/combat/skill-input.ts';
+import { usesSteering } from '../../src/game/combat/skills/skill-input.ts';
 import { ORIGINAL_HERO_IDS } from '../../src/game/heroes/hero-id.ts';
 import { raidSkill } from '../../src/game/raid/heroes/hero-catalog.ts';
 import { raidGroundPointAfter } from '../../src/game/raid/movement/runner-motion.ts';

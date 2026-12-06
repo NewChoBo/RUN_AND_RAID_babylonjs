@@ -11,7 +11,7 @@ import {
   type TransformNode,
 } from '@babylonjs/core';
 import { heroKit } from '#game/heroes/hero-id.ts';
-import { createFxHomingSampler } from '#presentation/combat/effect-space.ts';
+import { createFxHomingSampler } from '#presentation/combat/effects/effect-space.ts';
 import type { CombatPoint, CombatantView, Team } from '#game/combat/combat-state.ts';
 import { feetHeight } from '#game/combat/combat-floor.ts';
 import { createFlightLights } from '../../flight-lights.ts';

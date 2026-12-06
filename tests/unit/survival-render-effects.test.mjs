@@ -5,8 +5,8 @@ import { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { combatLeapHeight } from '#game/combat/combatant-height.ts';
 import { hammerTuning } from '#game/heroes/hammer/tuning.ts';
 import { scatter } from '#game/heroes/longshot/tuning.ts';
-import { combatEffectDraws } from '#presentation/combat/combat-effect-draws.ts';
-import { aimFlight, aimGuideDraws, aimGuideStyle } from '#presentation/combat/aim-guide.ts';
+import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-draws.ts';
+import { aimFlight, aimGuideDraws, aimGuideStyle } from '#presentation/combat/aim/aim-guide.ts';
 
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
 

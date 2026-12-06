@@ -5,7 +5,7 @@ import {
   isAirborne,
   leapTravelTicks,
   standardJumpTicks,
-} from '#game/combat/air-timing.ts';
+} from '#game/combat/movement/air-timing.ts';
 import { combatActionFacing, pointFacing } from '#game/combat/combat-facing.ts';
 import type {
   CombatAction,

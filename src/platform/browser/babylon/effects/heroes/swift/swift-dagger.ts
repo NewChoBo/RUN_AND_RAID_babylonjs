@@ -11,7 +11,7 @@ import {
   type FxGround,
   type FxActorPosition,
   type FxObjectiveContact,
-} from '#presentation/combat/effect-space.ts';
+} from '#presentation/combat/effects/effect-space.ts';
 
 export function createSwiftDaggerFx(
   scene: Scene,

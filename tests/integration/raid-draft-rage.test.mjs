@@ -8,7 +8,7 @@ import {
 import { isRaidReplayTape } from '../../src/game/raid/replay/raid-replay.ts';
 import { RaidReplayRecorder } from '../../src/game/raid/replay/raid-replay-recorder.ts';
 import { createRaidReplayPlayer } from '../../src/game/raid/replay/raid-replay-player.ts';
-import { healthMeter } from '#presentation/combat/health-display.ts';
+import { healthMeter } from '#presentation/combat/hud/health-display.ts';
 import {
   applyTurnPick,
   draftMembers,

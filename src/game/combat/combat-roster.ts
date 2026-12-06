@@ -1,4 +1,4 @@
-import { createSkillCooldowns } from './skill-cooldowns.ts';
+import { createSkillCooldowns } from './skills/skill-cooldowns.ts';
 import { activeSlow } from './crowd-control.ts';
 import type { Combatant, CombatPoint, Team } from './combat-state.ts';
 import type { HeroDefinition, HeroStats, HeroView } from '../heroes/hero-definition.ts';

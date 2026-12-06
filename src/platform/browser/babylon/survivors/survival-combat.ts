@@ -1,5 +1,5 @@
 import { TransformNode } from '@babylonjs/core';
-import { combatDecoyStyle, sampleCombatDecoy } from '#presentation/combat/decoy.ts';
+import { combatDecoyStyle, sampleCombatDecoy } from '#presentation/combat/effects/status/decoy.ts';
 import type { HeroModelFinish } from '#presentation/actors/hero-model.ts';
 import {
   SURVIVAL_COMBAT_FX,

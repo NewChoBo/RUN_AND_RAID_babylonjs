@@ -65,7 +65,7 @@ interface CombatSight {
 
 새 모드는 지형이 서 있으면 `terrainGround`에 자기 이동과 경계만 넘기고, 움직이는 발판이나 시야 제한이 있으면 두 계약을 직접 구현한다. 플레이어 화면 비율은 마차전의 시야 규칙이라 [`RaidMatch`](../../src/game/raid/raid-match.ts)가 갖는다. 가만히 있을 때의 방향(`idleFacing`), 스킬 조준의 경계와 착지 계산(`skillGeometry`), 피격·부활 규칙(`hitRules`), 목표물(`objective`)도 모드가 넘긴다.
 
-두 지면이 함께 쓰는 계산은 공용 전투에 있다. 몸이 제자리에 묶였는지와 돌진 진행률은 [`combat-ground.ts`](../../src/game/combat/combat-ground.ts), 밀기·당기기·띄우기와 이동 중단은 [`forced-motion.ts`](../../src/game/combat/forced-motion.ts), 감속 입력이 따라붙는 시간은 [`movement-input.ts`](../../src/game/combat/movement-input.ts)다.
+두 지면이 함께 쓰는 계산은 공용 전투에 있다. 몸이 제자리에 묶였는지와 돌진 진행률은 [`combat-ground.ts`](../../src/game/combat/combat-ground.ts), 밀기·당기기·띄우기와 이동 중단은 [`forced-motion.ts`](../../src/game/combat/movement/forced-motion.ts), 감속 입력이 따라붙는 시간은 [`movement-input.ts`](../../src/game/combat/movement/movement-input.ts)다.
 
 ### 남은 결합
 
@@ -81,7 +81,7 @@ interface CombatSight {
 import로 드러나지 않는 결합도 있다.
 
 - **공용 상태에 남은 마차전 개념.** [`combat-state.ts`](../../src/game/combat/combat-state.ts)의 전투원에 차선 폭(`runLimitX`), 마차 피해(`wagonDamage`), 감속 입력(`brake`·`appliedBrake`)이 있고, 돌진에 도로 고정 여부(`aerialRoadAnchored`)가, 같은 파일에 팀 핑 타입이 있다. 이동 입력의 형식(`side`·`brake`·`yaw`)도 마차전의 반원 패드에서 왔다. 생존전은 쓰지 않는 값을 채워 넘긴다.
-- **지면 계약이 둘로 나뉘어 있다.** 스킬 조준이 쓰는 [`SkillGeometry`](../../src/game/combat/skill-targeting.ts)(경계, 설 수 있는 자리, 지면 지점의 이동, 돌진 끝)와 `CombatGround`가 같은 지면을 따로 묻는다. `SkillGeometry`는 전투원마다 하나씩 만든다.
+- **지면 계약이 둘로 나뉘어 있다.** 스킬 조준이 쓰는 [`SkillGeometry`](../../src/game/combat/skills/skill-targeting.ts)(경계, 설 수 있는 자리, 지면 지점의 이동, 돌진 끝)와 `CombatGround`가 같은 지면을 따로 묻는다. `SkillGeometry`는 전투원마다 하나씩 만든다.
 - **공용 코드의 영웅 분기.** [`combat-facing.ts`](../../src/game/combat/combat-facing.ts)가 카이켄의 스킬을, `combat-match.ts`가 해머를 두 곳에서 id로 가른다. [`skill-icon.ts`](../../src/features/combat/skill-icon.ts)는 매그너스와 프로즈를 가른다. 영웅 정의나 `src/content/`의 설정으로 옮긴다.
 - **레이드 이름의 별칭.** `src/game/raid/`의 모듈 열 개가 공용 전투의 타입과 함수를 `Raid` 이름으로 다시 내보낸다(`RaidRunner`, `raidPointFacing`, `raidMovementInput` 등). 레이드 코드와 테스트가 공용 이름을 직접 쓰게 바꾸고 별칭을 지운다.
 - **장면 빌더의 중복.** [레이드](../../src/presentation/raid/raid-scene.ts)와 [생존전](../../src/presentation/survivors/survival-scene.ts) 장면 빌더가 배우의 노드, 체력바, 고리를 각자 조립한다. 배우 한 명을 노드와 그리기로 바꾸는 부분을 `src/presentation/actors/`로 모은다.
@@ -93,7 +93,7 @@ import로 드러나지 않는 결합도 있다.
 
 ### 분리 순서
 
-1. **이름만 레이드인 공용 함수(완료).** 점프 입력과 공중 진행은 [`air-movement.ts`](../../src/game/combat/air-movement.ts), 피격 뒤 위치 보정은 [`displacement.ts`](../../src/game/combat/displacement.ts), 이동 입력의 형식과 판독은 [`movement-input.ts`](../../src/game/combat/movement-input.ts)로 옮겼다.
+1. **이름만 레이드인 공용 함수(완료).** 점프 입력과 공중 진행은 [`air-movement.ts`](../../src/game/combat/movement/air-movement.ts), 피격 뒤 위치 보정은 [`displacement.ts`](../../src/game/combat/movement/displacement.ts), 이동 입력의 형식과 판독은 [`movement-input.ts`](../../src/game/combat/movement/movement-input.ts)로 옮겼다.
 2. **지면과 시야 계약(완료).** `CombatMatch`의 `terrain` 분기와 레이드 기본값을 없애고 위 두 계약을 필수로 받게 했다. 계산식은 `terrain`이 있던 쪽과 없던 쪽을 그대로 두 구현으로 갈랐다. 공용 전투와 생존전 연습은 레이드의 이동·시야 모듈을 가져오지 않는다. 달라진 동작은 하나다. 유도 공격이 쫓는 대상의 현재 위치를 생존전에서도 도로 식으로 구하던 것을 정지 지형 식으로 구한다. 지금 생존전에는 돌진하거나 도약하는 대상을 쫓는 공격이 없어 결과는 같다.
 3. **공용 전투의 영웅 분기와 레이드 별칭 정리.** 위 목록의 두 항목이다. 동작은 바꾸지 않는다.
 4. **지면 계약 통합과 공용 상태 정리.** `SkillGeometry`를 `CombatGround`에 합쳐 지면을 한 번만 묻게 한다. 전투원 상태에서 마차전 전용 값을 모드가 소유하는 상태로 옮기고, 이동 입력을 모드가 자기 형식에서 공용 형식(방향과 세기)으로 바꿔 넘기게 한다. 리플레이 형식에 닿으므로 마차전 기록의 판독 경로를 먼저 정한다.
@@ -138,9 +138,9 @@ interface ModeSession<Command, View, Event, Result> {
 스킬은 `vallet:e`처럼 고유 ID를 가진 [정의 객체](../../src/game/heroes/hero-definition.ts)다. 조준 유형, 사거리, 공격 형태와 피해 규칙, 시전 동작, 시각 효과 선택을 같은 객체에서 읽는다. 같은 전투 키트를 빌리는 영웅은 스킬 객체를 공유하고 규칙이 다른 변형은 독자 ID를 쓴다.
 
 - 조준 유형과 발동 동작을 따로 정의한다. 투사체, 지상 돌진, 공중 연사는 각자의 필수 값을 갖는다. 돌진 중 재시전, 아군 지원, 대상까지의 돌진과 순간이동도 별도 계약이다.
-- [공용 실행기](../../src/game/combat/skill-execution.ts)는 해석된 시전을 받아 모드가 제공한 투사체 발사·설치·이동·피격 함수를 호출한다. 마차전은 [조준 좌표와 유효 표적](../../src/game/raid/skills/skill-targeting.ts), 부활 보호, 마차 차체 충돌을 계산한다.
+- [공용 실행기](../../src/game/combat/skills/skill-execution.ts)는 해석된 시전을 받아 모드가 제공한 투사체 발사·설치·이동·피격 함수를 호출한다. 마차전은 [조준 좌표와 유효 표적](../../src/game/raid/skills/skill-targeting.ts), 부활 보호, 마차 차체 충돌을 계산한다.
 - 피격·강제 이동·투사체·장판의 데이터는 [공용 전투](../../src/game/combat/attack-rule.ts)에서 정의한다. 영웅, 설치물, 마차는 같은 [피격 계약](../../src/game/combat/combat-target.ts)으로 접촉 시점과 폭발 범위의 기준점을 제공한다.
-- [공용 입력 규칙](../../src/game/combat/skill-input.ts)은 이동 방향을 따르는 스킬을 즉발로 분류한다. 스킬 선택과 아이콘의 조준 표시가 이 분류를 함께 쓴다.
+- [공용 입력 규칙](../../src/game/combat/skills/skill-input.ts)은 이동 방향을 따르는 스킬을 즉발로 분류한다. 스킬 선택과 아이콘의 조준 표시가 이 분류를 함께 쓴다.
 
 RPG의 습득 스킬과 등급은 프로필에, 슬롯별 스킬 ID는 장착 구성에 둔다.
 

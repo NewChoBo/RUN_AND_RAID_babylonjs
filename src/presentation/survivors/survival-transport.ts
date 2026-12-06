@@ -12,7 +12,7 @@ import {
 import { survivalCameraLens } from './survival-camera.ts';
 import { battleLightingLevels } from '../rendering/battle-lighting-levels.ts';
 import type { ClipSample } from '../actors/layered-pose.ts';
-import { aimFlight, aimGuideStyle, aimPolylines } from '../combat/aim-guide.ts';
+import { aimFlight, aimGuideStyle, aimPolylines } from '../combat/aim/aim-guide.ts';
 import type { SurvivalFrame } from './survival-frame.ts';
 
 /** Hero GLB units to metres, as Babylon's rig applies them. */

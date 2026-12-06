@@ -10,7 +10,7 @@
 | 장비 묶음 2개      | [`gear-pages.ts`](../../src/content/items/gear-pages.ts)의 `equipmentPages`(`darkKnight`, `kaikenSet`). 칸 4개에 고정 수치                 | 아이템이 아니라 "묶음" 단위. 등급·무작위 옵션·아이템 ID가 없다   |
 | 스킨 옵션 12종     | [`skin-options.ts`](../../src/content/raid/draft/skin-options.ts)의 `skinEffects`                                                          | 능력치 하나씩. 마차전 픽창 기능                                  |
 | 경기에 넣는 방법   | `draftModifiers` → `CombatModifiers` → `runner.modifiers`                                                                                  | 고정 수치만. 맞힐 때 효과, 조건부 효과, 사용 효과가 없다         |
-| 피해 계산          | [`stat-effects.ts`](../../src/game/combat/stat-effects.ts), [`damage.ts`](../../src/game/combat/damage.ts)                                 | 장비 수치와 스탯 효과를 한 번에 더한다. 아이템이 바로 쓸 수 있다 |
+| 피해 계산          | [`stat-effects.ts`](../../src/game/combat/stat-effects.ts), [`damage.ts`](../../src/game/combat/damage/damage.ts)                          | 장비 수치와 스탯 효과를 한 번에 더한다. 아이템이 바로 쓸 수 있다 |
 | RPG 설계 목록      | [가방·장착·장비 효과·소모품](modes/quarter-view-rpg/DESIGN-BACKLOG.md)                                                                     | 결정 대기                                                        |
 
 원작 장비는 열두 종류에 일반·마법·희귀·고유·전설 다섯 등급이다([공식 가이드](../original/OFFICIAL-GUIDE.md#등급과-장비)).

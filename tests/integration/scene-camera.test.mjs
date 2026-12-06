@@ -12,7 +12,7 @@ import {
   perspectiveViewport,
   visibleProjectedPoint,
 } from '@run-and-raid/engine-core/runtime/viewport.ts';
-import { groundPointAt, pickGroundAim } from '#presentation/combat/ground-aim.ts';
+import { groundPointAt, pickGroundAim } from '#presentation/combat/aim/ground-aim.ts';
 
 function close(actual, expected, tolerance = 1e-6) {
   assert.ok(Math.abs(actual - expected) < tolerance, `${actual} differs from ${expected}`);

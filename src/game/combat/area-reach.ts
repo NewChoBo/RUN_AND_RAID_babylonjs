@@ -1,7 +1,7 @@
 import type { CombatantView } from './combat-state.ts';
 import { combatantHeight } from './combatant-height.ts';
 import { feetHeight } from './combat-floor.ts';
-import { isAirborne } from './air-timing.ts';
+import { isAirborne } from './movement/air-timing.ts';
 import { areaHeightReach } from './combat-ground.ts';
 
 /**

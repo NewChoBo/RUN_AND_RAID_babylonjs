@@ -1,7 +1,7 @@
 import { clamp, smoothstep } from '../../shared/math.ts';
 import { createPawnAirMovement, PAWN_JUMP_BEHAVIOR } from '../pawn/movement/air-movement.ts';
 import { AERIAL_LANDING_TICK } from '../pawn/aerial-dash.ts';
-import { activeJumpTicks, leapTravelTicks, standardJumpTicks } from './air-timing.ts';
+import { activeJumpTicks, leapTravelTicks, standardJumpTicks } from './movement/air-timing.ts';
 import { createPawnJumpResolver } from '../pawn/movement/jump-profile.ts';
 import { authoredCombatHz } from '../session/tick-time.ts';
 import type { Combatant, CombatantView } from './combat-state.ts';

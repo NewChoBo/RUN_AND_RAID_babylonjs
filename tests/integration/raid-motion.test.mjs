@@ -36,7 +36,7 @@ import {
   raidRunnerPositionAfter,
 } from '../../src/game/raid/movement/runner-motion.ts';
 import { raidCameraPose } from '../../src/game/raid/movement/raid-sight.ts';
-import { fuelGaugeDraws, fuelGaugeLift } from '#presentation/combat/fuel-gauge.ts';
+import { fuelGaugeDraws, fuelGaugeLift } from '#presentation/combat/hud/fuel-gauge.ts';
 import { hofTuning } from '../../src/game/heroes/hof/tuning.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
 

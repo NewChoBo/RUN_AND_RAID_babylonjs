@@ -9,9 +9,9 @@ import { planarDistance as distance } from '../../../shared/math.ts';
 import { authoredCombatHz } from '../../session/tick-time.ts';
 import { stun } from '../../combat/crowd-control.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
-import { sweep } from '../../combat/skill-effects.ts';
+import { sweep } from '../../combat/skills/skill-effects.ts';
 import type { CombatantView, Skill } from '../../combat/combat-state.ts';
-import type { HeroSkill } from '../../combat/skill-rule.ts';
+import type { HeroSkill } from '../../combat/skills/skill-rule.ts';
 
 const holyArmor = { radius: 6, magicResistance: 8 } as const;
 const healingAuraArea = { kind: 'circle', radius: 3 } as const;

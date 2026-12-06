@@ -1,4 +1,4 @@
-import { groundCrackTriangles } from '#presentation/combat/ground-cracks.ts';
+import { groundCrackTriangles } from '#presentation/combat/effects/area/ground-cracks.ts';
 import { Color3, Mesh, StandardMaterial, VertexData, type Scene } from '@babylonjs/core';
 
 const positions = [...groundCrackTriangles()];

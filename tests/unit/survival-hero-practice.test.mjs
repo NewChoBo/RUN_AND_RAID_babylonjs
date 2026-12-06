@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { HERO_IDS, heroKit } from '#game/heroes/hero-id.ts';
 import { CombatMatch } from '#game/combat/combat-match.ts';
-import { skillAimKind } from '#game/combat/skill-input.ts';
+import { skillAimKind } from '#game/combat/skills/skill-input.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { fieldSkills } from '#game/session/field-session.ts';
 import { slime } from '#game/monsters/slime.ts';

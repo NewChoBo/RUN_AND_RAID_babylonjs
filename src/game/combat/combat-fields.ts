@@ -2,7 +2,7 @@ import { ActiveFields } from './active-fields.ts';
 import type { HeroCombat } from '../heroes/hero-definition.ts';
 import type { CombatPoint, DamageTarget, Skill } from './combat-state.ts';
 import { applyAuthoredCrowdControl } from './crowd-control.ts';
-import type { CombatHitRules } from './hit-resolution.ts';
+import type { CombatHitRules } from './damage/hit-resolution.ts';
 import { CombatEffectKind } from './effect-kind.ts';
 import { planarDistance } from '../../shared/math.ts';
 

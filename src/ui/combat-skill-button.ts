@@ -1,6 +1,6 @@
 import './styles/combat-skill-button.css';
 import { t } from '#content/locales/locale.ts';
-import type { SkillAimKind } from '#game/combat/skill-input.ts';
+import type { SkillAimKind } from '#game/combat/skills/skill-input.ts';
 import { element, uiButton } from './elements.ts';
 
 export function createCombatSkillButton(parent: HTMLElement, label: string, action?: () => void) {

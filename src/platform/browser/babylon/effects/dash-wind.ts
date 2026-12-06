@@ -14,9 +14,12 @@ import {
 } from '@babylonjs/core';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import { actionLocked } from '#game/combat/crowd-control.ts';
-import { skillKeys } from '#game/combat/skill-rule.ts';
+import { skillKeys } from '#game/combat/skills/skill-rule.ts';
 import { combatantHeight } from '#game/combat/combatant-height.ts';
-import { currentActorPosition, type FxActorPosition } from '#presentation/combat/effect-space.ts';
+import {
+  currentActorPosition,
+  type FxActorPosition,
+} from '#presentation/combat/effects/effect-space.ts';
 
 function windGeometry(scene: Scene, profile: DashRibbonStyle, name: string) {
   const { curve, flare, edges } = profile;

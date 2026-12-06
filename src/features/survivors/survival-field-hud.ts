@@ -1,11 +1,11 @@
-import { castGauge } from '#presentation/combat/cast-gauge.ts';
-import { jetFuelShare } from '#presentation/combat/fuel-gauge.ts';
+import { castGauge } from '#presentation/combat/hud/cast-gauge.ts';
+import { jetFuelShare } from '#presentation/combat/hud/fuel-gauge.ts';
 import { createCombatCastGauge } from '../../ui/combat-cast-gauge.ts';
 import { createCombatStatus } from '../combat/combat-status.ts';
 import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import { t } from '#content/locales/locale.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
-import { skillAimKind } from '#game/combat/skill-input.ts';
+import { skillAimKind } from '#game/combat/skills/skill-input.ts';
 import { heroKit } from '#game/heroes/hero-id.ts';
 import type { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { fieldSkills, type FieldSkill } from '#game/session/field-session.ts';

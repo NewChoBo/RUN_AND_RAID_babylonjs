@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
-import { aimGuideDraws } from '#presentation/combat/aim-guide.ts';
-import { groundPointAt, pickGroundAim } from '#presentation/combat/ground-aim.ts';
+import { aimGuideDraws } from '#presentation/combat/aim/aim-guide.ts';
+import { groundPointAt, pickGroundAim } from '#presentation/combat/aim/ground-aim.ts';
 import { createSurvivalAim } from '#presentation/survivors/survival-aim.ts';
 import { createSurvivalFrames } from '#presentation/survivors/survival-frame.ts';
 

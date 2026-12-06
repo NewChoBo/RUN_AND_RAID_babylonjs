@@ -6,7 +6,7 @@ import {
   defenseAfterPenetration,
   defensePercentWithBonus,
   scaledDamage,
-} from '#game/combat/damage.ts';
+} from '#game/combat/damage/damage.ts';
 import {
   applyStatEffects,
   defenseBreak,

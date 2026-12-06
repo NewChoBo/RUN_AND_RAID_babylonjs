@@ -25,12 +25,12 @@ import type { RaidAim, RaidRunner } from '#game/raid/raid-view.ts';
 import { createActorPoses, type ActorPoses } from '../actors/actor-poses.ts';
 import type { MotionClips } from '../actors/combat-motion.ts';
 import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
-import { aimGuideDraws } from '../combat/aim-guide.ts';
-import { combatEffectDraws } from '../combat/combat-effect-draws.ts';
-import { combatAccentDraws } from '../combat/combat-accent-draws.ts';
-import { combatDecoyStyle } from '../combat/decoy.ts';
-import { fuelGaugeDraws, fuelGaugeLift, jetFuelShare } from '../combat/fuel-gauge.ts';
-import { healthBarLook, healthMeter, type CombatVitals } from '../combat/health-display.ts';
+import { aimGuideDraws } from '../combat/aim/aim-guide.ts';
+import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
+import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
+import { combatDecoyStyle } from '../combat/effects/status/decoy.ts';
+import { fuelGaugeDraws, fuelGaugeLift, jetFuelShare } from '../combat/hud/fuel-gauge.ts';
+import { healthBarLook, healthMeter, type CombatVitals } from '../combat/hud/health-display.ts';
 import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
 import {
   composeRotations,

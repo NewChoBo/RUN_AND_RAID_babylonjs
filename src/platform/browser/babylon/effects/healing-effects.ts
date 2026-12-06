@@ -1,4 +1,4 @@
-import { type FxGround, fixedGroundPoint } from '#presentation/combat/effect-space.ts';
+import { type FxGround, fixedGroundPoint } from '#presentation/combat/effects/effect-space.ts';
 import {
   Color3,
   Mesh,
@@ -14,8 +14,8 @@ import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatPoint, Team } from '#game/combat/combat-state.ts';
 import { feetHeight } from '#game/combat/combat-floor.ts';
 import { skillFx } from '#content/combat/hero-fx/catalog.ts';
-import { skillKeys } from '#game/combat/skill-rule.ts';
-import { sampleAlliedHealPulse } from '#presentation/combat/action-effects.ts';
+import { skillKeys } from '#game/combat/skills/skill-rule.ts';
+import { sampleAlliedHealPulse } from '#presentation/combat/effects/action-effects.ts';
 import { createFlightLights } from './flight-lights.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';
 import { fadeOut, heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';

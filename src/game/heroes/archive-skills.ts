@@ -1,5 +1,5 @@
 import { standardContact } from '#content/combat/contact-profile.ts';
-import { projectile } from '../combat/skill-effects.ts';
+import { projectile } from '../combat/skills/skill-effects.ts';
 import type { HitRule } from '../combat/attack-rule.ts';
 
 // Curated flight patterns use the same collision profile for player aim, bots and impact.

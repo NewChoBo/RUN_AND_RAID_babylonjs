@@ -1,6 +1,6 @@
 import type { PawnPosition } from '../pawn/pawn.ts';
 import type { ProjectileContact } from './attack-rule.ts';
-import type { ShotDirection } from './projectile-contact.ts';
+import type { ShotDirection } from './projectiles/projectile-contact.ts';
 
 export type CombatTargetId = string | number;
 

@@ -2,7 +2,7 @@ import { sacrificeRadius, stats } from './tuning.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
 import { shot } from '../archive-skills.ts';
 import type { FieldEffect, FieldPulse } from '../../combat/attack-rule.ts';
-import type { HeroSkill } from '../../combat/skill-rule.ts';
+import type { HeroSkill } from '../../combat/skills/skill-rule.ts';
 import { slow, silence } from '../../combat/crowd-control.ts';
 import { planarDistance as distance } from '../../../shared/math.ts';
 import { authoredCombatHz } from '../../session/tick-time.ts';

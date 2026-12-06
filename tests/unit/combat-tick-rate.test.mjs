@@ -8,7 +8,11 @@ import {
   raidRunnerPositionAfter,
 } from '#game/raid/raid-match.ts';
 import { advanceRaidAir, startRaidJump } from '#game/raid/movement/air-movement.ts';
-import { activeJumpTicks, leapTravelTicks, standardJumpTicks } from '#game/combat/air-timing.ts';
+import {
+  activeJumpTicks,
+  leapTravelTicks,
+  standardJumpTicks,
+} from '#game/combat/movement/air-timing.ts';
 import { createRaidRunnerRoster } from '#game/raid/session/raid-runner-roster.ts';
 import { raidRespawnTicks, raidRespawnProtectionTicks } from '#game/raid/raid-rules.ts';
 import { moveSurvivor } from '#game/survivors/field-movement.ts';

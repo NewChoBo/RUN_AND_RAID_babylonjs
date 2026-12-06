@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { combatStatusEntries } from '#presentation/combat/combat-status.ts';
+import { combatStatusEntries } from '#presentation/combat/hud/combat-status.ts';
 import { applyStatEffects, defenseBreak, vulnerability } from '#game/combat/stat-effects.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { createHeroPractice } from '../../src/game/survivors/hero-practice.ts';

@@ -1,5 +1,5 @@
 import { t } from '#content/locales/locale.ts';
-import type { EliminationEvent } from '#game/combat/elimination-log.ts';
+import type { EliminationEvent } from '#game/combat/damage/elimination-log.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import { RAID_HZ, RAID_KNOCKOUT_VISIBLE_TICKS } from '#game/raid/raid-rules.ts';
 import type { RaidRunner, RaidView, Team } from '#game/raid/raid-view.ts';

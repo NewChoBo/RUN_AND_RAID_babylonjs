@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { burstStrays, whirlStrays } from '#content/combat/stray-strokes.ts';
-import { combatAccentDraws } from '#presentation/combat/combat-accent-draws.ts';
-import { sampleStrayStrokes } from '#presentation/combat/stray-strokes.ts';
+import { combatAccentDraws } from '#presentation/combat/effects/combat-accent-draws.ts';
+import { sampleStrayStrokes } from '#presentation/combat/effects/stray-strokes.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 
@@ -106,7 +106,7 @@ test('a burst puts its strokes on the frame as beams, and reduced motion draws n
 
 test('a burst is laid on the road a little ahead of its caster and falls behind with it', async () => {
   const { isSelfBurst, groundPulseCenter, visibleActionEffect } =
-    await import('#presentation/combat/action-effects.ts');
+    await import('#presentation/combat/effects/action-effects.ts');
   const { raidSkill } = await import('../../src/game/raid/heroes/hero-catalog.ts');
   const { burstLeadTicks } = await import('#content/combat/hero-fx/types.ts');
   /** Where the effect of a skill is drawn `ticks` after its cast, and where it was cast. */
@@ -148,7 +148,7 @@ test('a burst is laid on the road a little ahead of its caster and falls behind 
 });
 
 test('a cast aura winds ribbons around its caster and is gone when its life is over', async () => {
-  const { sampleCastAura } = await import('#presentation/combat/cast-aura.ts');
+  const { sampleCastAura } = await import('#presentation/combat/effects/status/cast-aura.ts');
   const { flareFx } = await import('#content/combat/hero-fx/flare.ts');
   const style = flareFx.skills.e.castAura;
   const early = sampleCastAura(style, 9, 2);
@@ -203,7 +203,7 @@ test('Flare E wraps Flare in its cast aura while the cast is fresh', () => {
 });
 
 test('a dash leaves a wake that keeps clear of the body and changes line by line', async () => {
-  const { sampleDashWake } = await import('#presentation/combat/dash-wake.ts');
+  const { sampleDashWake } = await import('#presentation/combat/effects/motion/dash-wake.ts');
   const { defaultDashWake } = await import('#content/combat/dash-wake.ts');
   const style = defaultDashWake;
   const wake = sampleDashWake(style, 5, 4, 12, 20);
@@ -277,7 +277,7 @@ test('Kaiken E leaves its wake behind Kaiken while the dash lasts', async () => 
 });
 
 test('a slash arc is drawn in along the cut, stands, and wears away from where it began', async () => {
-  const { sampleSlashArc } = await import('#presentation/combat/slash-arc.ts');
+  const { sampleSlashArc } = await import('#presentation/combat/effects/motion/slash-arc.ts');
   const { defaultSlashArc } = await import('#content/combat/slash-arc.ts');
   const style = defaultSlashArc;
   const span = ([main]) => [main.points[0].along, main.points.at(-1).along];
@@ -510,7 +510,7 @@ test('speed lines stay thin', async () => {
 });
 
 test('a blade wave is as wide as what it hits and stands the way its form says', async () => {
-  const { sampleBladeWave } = await import('#presentation/combat/blade-wave.ts');
+  const { sampleBladeWave } = await import('#presentation/combat/effects/motion/blade-wave.ts');
   const { levelBladeWave, uprightBladeWave, fangBladeWave } =
     await import('#content/combat/blade-wave.ts');
   // Level: two halves that meet at the front and sweep back, reaching the edge of the hit.
@@ -597,7 +597,7 @@ test('a blade wave is as wide as what it hits and stands the way its form says',
 });
 
 test('a skill hit bursts on its target; a basic hit and a heal do not', async () => {
-  const { sampleHitBurst } = await import('#presentation/combat/hit-burst.ts');
+  const { sampleHitBurst } = await import('#presentation/combat/effects/hit-burst.ts');
   const { defaultHitBurst, hitBurstWeights } = await import('#content/combat/hit-burst.ts');
   const first = sampleHitBurst(defaultHitBurst, 11, 0.5, 1);
   assert.deepEqual(sampleHitBurst(defaultHitBurst, 11, 0.5, 1), first);
@@ -648,7 +648,7 @@ test('a skill hit bursts on its target; a basic hit and a heal do not', async ()
 });
 
 test('a shockwave leaves fast, stops at the radius of the hit and never runs past it', async () => {
-  const { sampleShockwave } = await import('#presentation/combat/shockwave.ts');
+  const { sampleShockwave } = await import('#presentation/combat/effects/area/shockwave.ts');
   const { defaultShockwave } = await import('#content/combat/shockwave.ts');
   const style = defaultShockwave;
   const outer = (age, reduced = false) => sampleShockwave(style, 4, age, reduced)[0];
@@ -706,7 +706,7 @@ test('an area hit with no effect of its own sends a shockwave; one with a ground
 });
 
 test('darkness hangs about Abyss and wraps them when a skill is cast', async () => {
-  const { sampleAuraWisps } = await import('#presentation/combat/cast-aura.ts');
+  const { sampleAuraWisps } = await import('#presentation/combat/effects/status/cast-aura.ts');
   const { abyssFx } = await import('#content/combat/hero-fx/abyss.ts');
   const { lightBlend } = await import('@run-and-raid/engine-core/fx.ts');
   const style = abyssFx.aura;
@@ -763,9 +763,10 @@ test('darkness hangs about Abyss and wraps them when a skill is cast', async () 
 });
 
 test('the grain of an effect follows its travel and its turn', async () => {
-  const { screenTurn, clockwise, anticlockwise } = await import('#presentation/combat/grain.ts');
+  const { screenTurn, clockwise, anticlockwise } =
+    await import('#presentation/combat/effects/grain.ts');
   const { sampleVortexField, visibleActionEffect } =
-    await import('#presentation/combat/action-effects.ts');
+    await import('#presentation/combat/effects/action-effects.ts');
   const { orbFlightLights } = await import('#presentation/combat/projectile-view.ts');
   const { flareFx } = await import('#content/combat/hero-fx/flare.ts');
   const { hammerFx } = await import('#content/combat/hero-fx/hammer.ts');
@@ -851,8 +852,8 @@ test('the grain of an effect follows its travel and its turn', async () => {
 });
 
 test('a line that marks a range is thin and as wide whatever the range', async () => {
-  const { rangeLineMetres } = await import('#presentation/combat/area-impact-rim.ts');
-  const { combatEffectDraws } = await import('#presentation/combat/combat-effect-draws.ts');
+  const { rangeLineMetres } = await import('#presentation/combat/effects/area/area-impact-rim.ts');
+  const { combatEffectDraws } = await import('#presentation/combat/effects/combat-effect-draws.ts');
   const { defaultShockwave } = await import('#content/combat/shockwave.ts');
   assert.ok(rangeLineMetres <= 0.04);
   // The rim of a small hit and of a large one are the same width, with its outer edge on the radius.
@@ -901,7 +902,7 @@ test('a line that marks a range is thin and as wide whatever the range', async (
 });
 
 test('Frozen Ground gathers on Froze, then strikes where she stands when the windup ends', async () => {
-  const { sampleGathering } = await import('#presentation/combat/gathering.ts');
+  const { sampleGathering } = await import('#presentation/combat/effects/gathering.ts');
   const { frozeFx } = await import('#content/combat/hero-fx/froze.ts');
   const { frozeTuning } = await import('../../src/game/heroes/froze/tuning.ts');
   const style = frozeFx.skills.r.gathering;
@@ -964,7 +965,8 @@ test('Frozen Ground gathers on Froze, then strikes where she stands when the win
 });
 
 test('a charged shell crackles: arcs lie on the shell, jump on their own ticks and flash as they land', async () => {
-  const { barrierShell, sampleBarrierArcs } = await import('#presentation/combat/barrier-shell.ts');
+  const { barrierShell, sampleBarrierArcs } =
+    await import('#presentation/combat/effects/status/barrier-shell.ts');
   const { electricBarrier, magneticBarrier } = await import('#content/combat/barrier-styles.ts');
   const { createBarrierMaskPixels } =
     await import('@run-and-raid/engine-core/runtime/barrier-mask.ts');
@@ -1047,7 +1049,7 @@ test('a charged shell crackles: arcs lie on the shell, jump on their own ticks a
 });
 
 test('Jade R lights the five lanes it strikes along, as wide as they hit, with a column where they start', async () => {
-  const { sampleLightLanes } = await import('#presentation/combat/light-lanes.ts');
+  const { sampleLightLanes } = await import('#presentation/combat/effects/light-lanes.ts');
   const { jadeFx } = await import('#content/combat/hero-fx/jade.ts');
   const { ultimateReach } = await import('../../src/game/heroes/jade/tuning.ts');
   const style = jadeFx.skills.r.lightLanes;
@@ -1113,9 +1115,9 @@ test('Jade R lights the five lanes it strikes along, as wide as they hit, with a
 
 test('a guard held with a blade is strokes in front of the body, never a shell around it', async () => {
   const { bladeGuard } = await import('#content/combat/hero-fx/guard-mark.ts');
-  const { sampleGuardMark } = await import('#presentation/combat/guard-mark.ts');
-  const { standsInShell } = await import('#presentation/combat/barrier-shell.ts');
-  const { healthMeter } = await import('#presentation/combat/health-display.ts');
+  const { sampleGuardMark } = await import('#presentation/combat/effects/status/guard-mark.ts');
+  const { standsInShell } = await import('#presentation/combat/effects/status/barrier-shell.ts');
+  const { healthMeter } = await import('#presentation/combat/hud/health-display.ts');
 
   // The strokes stay in front of the body and lean both ways, so two of them cross.
   const mark = sampleGuardMark(bladeGuard, 5, 10, 20);

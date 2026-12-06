@@ -13,7 +13,7 @@ import {
 import { createRaidEndingView, raidVisualRunnerPosition } from './raid-ending-view.ts';
 import { raidImpactCameraLift } from './raid-camera-impact.ts';
 import { presentRaidTakeoffs } from './raid-jump-view.ts';
-import { sampleCombatDecoy } from '../combat/decoy.ts';
+import { sampleCombatDecoy } from '../combat/effects/status/decoy.ts';
 
 function raidRenderFrame(
   source: RaidView,

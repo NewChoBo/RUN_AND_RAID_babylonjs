@@ -1,4 +1,4 @@
-import { CombatHitResolution, type CombatHitRules } from '../../combat/hit-resolution.ts';
+import { CombatHitResolution, type CombatHitRules } from '../../combat/damage/hit-resolution.ts';
 import type { DeploymentTargetId, Deployable } from '../../combat/deployables.ts';
 import type { HeroCombat, HeroEvents } from '../../heroes/hero-definition.ts';
 import {

@@ -1,4 +1,4 @@
-import type { DefenseModifiers } from './damage.ts';
+import type { DefenseModifiers } from './damage/damage.ts';
 import type { Infusion } from './element.ts';
 
 export interface RageLoadout {

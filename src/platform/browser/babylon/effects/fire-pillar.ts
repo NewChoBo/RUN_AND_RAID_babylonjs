@@ -8,7 +8,10 @@ import {
   type Scene,
 } from '@babylonjs/core';
 import type { FirePillarStyle } from '#content/combat/hero-fx/types.ts';
-import { firePillarRibbonPath, type sampleFirePillar } from '#presentation/combat/fire-pillar.ts';
+import {
+  firePillarRibbonPath,
+  type sampleFirePillar,
+} from '#presentation/combat/effects/area/fire-pillar.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
 import { createFlame } from './ignition.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';

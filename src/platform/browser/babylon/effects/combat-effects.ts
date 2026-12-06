@@ -9,19 +9,19 @@ import {
   sampleVortexField,
   visibleActionEffect,
   type ActionEffectFrame,
-} from '#presentation/combat/action-effects.ts';
+} from '#presentation/combat/effects/action-effects.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
-import { sampleAreaFlames } from '#presentation/combat/area-flames.ts';
+import { sampleAreaFlames } from '#presentation/combat/effects/area/area-flames.ts';
 import {
   rangeLineMetres,
   ringBrushRoughness,
   sampleAreaImpactRim,
-} from '#presentation/combat/area-impact-rim.ts';
+} from '#presentation/combat/effects/area/area-impact-rim.ts';
 import { actionLocked } from '#game/combat/crowd-control.ts';
 import { heroKit, type HeroKit } from '#game/heroes/hero-id.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { CombatPoint, CombatTarget, Team } from '#game/combat/combat-state.ts';
-import { skillKeys } from '#game/combat/skill-rule.ts';
+import { skillKeys } from '#game/combat/skills/skill-rule.ts';
 import { createBladeWave } from './blade-wave.ts';
 import { createHofTurrets } from './heroes/hof/hof-turrets.ts';
 import { createAirArrows } from './heroes/longshot/air-arrows.ts';
@@ -30,8 +30,8 @@ import { createArrowRain } from './arrow-rain.ts';
 import { createSwiftDaggerFx } from './heroes/swift/swift-dagger.ts';
 import { createIgnitionFx, createFlameMaterial } from './ignition.ts';
 import { createFirePillar } from './fire-pillar.ts';
-import { firePillarFrame } from '#presentation/combat/fire-pillar.ts';
-import { sampleFieldPulseWaves } from '#presentation/combat/field-pulse.ts';
+import { firePillarFrame } from '#presentation/combat/effects/area/fire-pillar.ts';
+import { sampleFieldPulseWaves } from '#presentation/combat/effects/area/field-pulse.ts';
 import { createFlyingShots } from './flying-shots.ts';
 import { createFlightLights } from './flight-lights.ts';
 import { createPulseDome } from './pulse-dome.ts';
@@ -40,7 +40,7 @@ import {
   linkEndpointLight,
   sampleHammerImpact,
   usesOnlyContactLight,
-} from '#presentation/combat/burst-light.ts';
+} from '#presentation/combat/effects/burst-light.ts';
 import { createDrizzGrasp } from './heroes/drizz/drizz-grasp.ts';
 import { brushMaskTexture } from './brush-mask.ts';
 import { setRangeLine } from './range-line.ts';
@@ -76,13 +76,13 @@ import {
   type FxActorPosition,
   type FxObjectiveContact,
   type FxHomingSampler,
-} from '#presentation/combat/effect-space.ts';
+} from '#presentation/combat/effects/effect-space.ts';
 import { feetHeight } from '#game/combat/combat-floor.ts';
 import { heroFx, skillFx } from '#content/combat/hero-fx/catalog.ts';
-import { visiblePlacedTrapLights } from '#presentation/combat/placed-trap-light.ts';
+import { visiblePlacedTrapLights } from '#presentation/combat/effects/area/placed-trap-light.ts';
 import { createHitEffects } from './hit-effects.ts';
 import { createVortexField } from './vortex-field.ts';
-import { combatDecoyStyle, sampleDecoyImpact } from '#presentation/combat/decoy.ts';
+import { combatDecoyStyle, sampleDecoyImpact } from '#presentation/combat/effects/status/decoy.ts';
 import { heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
 
 const tau = Math.PI * 2;

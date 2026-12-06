@@ -91,7 +91,7 @@ node --experimental-strip-types tools/engine/measure-transport.mjs
 ### 3단계. FX 드로우 리스트
 
 - **프리미티브.** `sprite`와 `beam`을 추가했다. `shape`는 `pitch`·`roll`로 기울고 `surface`가 `lit`·`flat`·`shell`을 고른다. 모양에 `octahedron`이 생겼다. 광원 마스크는 [`runtime/light-mask.ts`](../../packages/engine-core/src/runtime/light-mask.ts)에 있다.
-- **드로우 리스트.** [`combatEffectDraws`](../../src/presentation/combat/combat-effect-draws.ts)가 공격·장판·비행체·피격 FX를 `Draw` 목록으로 낸다. 장면 빌더가 이 목록을 `custom`의 `fallback`에 넣고, 엔진 전용 FX를 등록한 드라이버(Babylon)에는 빈 목록을 보낸다.
+- **드로우 리스트.** [`combatEffectDraws`](../../src/presentation/combat/effects/combat-effect-draws.ts)가 공격·장판·비행체·피격 FX를 `Draw` 목록으로 낸다. 장면 빌더가 이 목록을 `custom`의 `fallback`에 넣고, 엔진 전용 FX를 등록한 드라이버(Babylon)에는 빈 목록을 보낸다.
 - **Three.** 엔진 전용 FX 코드를 지웠다. 생존전과 레이드 모두 이 목록을 드라이버의 프리미티브로 그린다.
 - **Babylon.** 드라이버가 모든 프리미티브를 그리지만, 생존전과 레이드는 자체 FX(`custom`)를 쓴다. `custom` 등록을 임시로 빼면 공용 목록만으로 Three와 같은 FX가 나오는 것을 확인했다.
 - **영웅 분기.** 공용 효과 파일과 `combatEffectDraws`의 영웅 id·키트 분기를 [영웅 FX 설정](../../src/content/combat/hero-fx/types.ts)으로 옮겼다. 무기 잔상(`weaponTrail`), 부착물(`attachment`), 시전 색(`castColors`), 수호 구슬(`wardOrb`), 충전 섬광(`chargeFlash`), 화살(`arrowColors`·`shotDraw`)이다. Babylon의 영웅 폴더(`effects/heroes/<영웅>/`)에는 자기 영웅의 주자와 투사체를 키트로 고르는 코드가 남아 있다.

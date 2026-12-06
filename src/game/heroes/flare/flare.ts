@@ -3,8 +3,8 @@ import { chartStats } from '#content/combat/hero-stats.ts';
 import { slow, stun } from '../../combat/crowd-control.ts';
 import { authoredCombatHz } from '../../session/tick-time.ts';
 import { noAttack } from '../../combat/attack-rule.ts';
-import type { SkillCast } from '../../combat/skill-rule.ts';
-import { field, sweep } from '../../combat/skill-effects.ts';
+import type { SkillCast } from '../../combat/skills/skill-rule.ts';
+import { field, sweep } from '../../combat/skills/skill-effects.ts';
 import { shot } from '../archive-skills.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
 

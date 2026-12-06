@@ -2,12 +2,12 @@ import {
   applyDamage,
   damageAfterDefense,
   type DamageTarget,
-} from '../../src/game/combat/damage.ts';
+} from '../../src/game/combat/damage/damage.ts';
 import {
   advanceSkillCooldowns,
   createSkillCooldowns,
   startSkillCooldown,
-} from '../../src/game/combat/skill-cooldowns.ts';
+} from '../../src/game/combat/skills/skill-cooldowns.ts';
 import type { PawnAirState } from '../../src/game/pawn/movement/air-movement.ts';
 import {
   createRaidJump,

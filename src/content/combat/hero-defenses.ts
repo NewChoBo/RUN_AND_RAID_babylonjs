@@ -4,7 +4,7 @@ import {
   defensePercentWithBonus,
   type DamageSchool,
   type DefenseModifiers,
-} from '#game/combat/damage.ts';
+} from '#game/combat/damage/damage.ts';
 import type { CombatAttackEffect } from './attack-effects.ts';
 
 // The GM chart (3424) gives grades. These PvP reduction percentages are remake tuning.

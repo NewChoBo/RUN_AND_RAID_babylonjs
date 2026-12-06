@@ -1,6 +1,6 @@
 import type { CrowdControlState } from '../combat/crowd-control.ts';
 import type { StatEffectState } from '../combat/stat-effects.ts';
-import type { SkillId } from '../combat/skill-rule.ts';
+import type { SkillId } from '../combat/skills/skill-rule.ts';
 
 export interface PawnPosition {
   x: number;

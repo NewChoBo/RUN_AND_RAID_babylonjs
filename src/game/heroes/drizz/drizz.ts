@@ -1,11 +1,11 @@
 import { authoredCombatHz } from '../../session/tick-time.ts';
-import { standardJumpTicks } from '../../combat/air-timing.ts';
+import { standardJumpTicks } from '../../combat/movement/air-timing.ts';
 import { grasp, stats } from './tuning.ts';
 import { actionLocked, slow } from '../../combat/crowd-control.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { planarDistance as distance } from '../../../shared/math.ts';
 import { shot } from '../archive-skills.ts';
-import { projectile, sweep } from '../../combat/skill-effects.ts';
+import { projectile, sweep } from '../../combat/skills/skill-effects.ts';
 import { defineHero, type HeroEvents } from '../hero-definition.ts';
 
 const darkHand: HeroEvents = {

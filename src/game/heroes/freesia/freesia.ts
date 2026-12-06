@@ -8,11 +8,11 @@ import {
 } from '../hero-definition.ts';
 import { authoredCombatHz, secondsToTicks } from '../../session/tick-time.ts';
 import type { DamageTarget } from '../../combat/combat-state.ts';
-import type { SkillCast } from '../../combat/skill-rule.ts';
+import type { SkillCast } from '../../combat/skills/skill-rule.ts';
 import { blind, stackingSlow } from '../../combat/crowd-control.ts';
 import { defenseBreak } from '../../combat/stat-effects.ts';
-import { bolt } from '../../combat/skill-effects.ts';
-import { startSkillCooldown } from '../../combat/skill-cooldowns.ts';
+import { bolt } from '../../combat/skills/skill-effects.ts';
+import { startSkillCooldown } from '../../combat/skills/skill-cooldowns.ts';
 
 const flowerGrace = { magicResistancePerPower: 0.25 } as const;
 const hideAndSeekSeconds = 2;

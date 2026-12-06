@@ -4,7 +4,7 @@ import test from 'node:test';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { abyssFx } from '#content/combat/hero-fx/abyss.ts';
 import { burstLeadTicks } from '#content/combat/hero-fx/types.ts';
-import { contactLight } from '#presentation/combat/burst-light.ts';
+import { contactLight } from '#presentation/combat/effects/burst-light.ts';
 import {
   Constants,
   Material,
@@ -38,9 +38,9 @@ import { createArrowRain } from '../../src/platform/browser/babylon/effects/arro
 import { activeSlow } from '#game/combat/crowd-control.ts';
 import { statEffectTotals } from '#game/combat/stat-effects.ts';
 import { pawnConditions } from '#game/combat/pawn-feedback.ts';
-import { healthMeter } from '#presentation/combat/health-display.ts';
+import { healthMeter } from '#presentation/combat/hud/health-display.ts';
 import { createCombatProtection } from '../../src/platform/browser/babylon/effects/barrier.ts';
-import { sampleCombatDecoy } from '#presentation/combat/decoy.ts';
+import { sampleCombatDecoy } from '#presentation/combat/effects/status/decoy.ts';
 import { raidRunnerBody } from '#presentation/raid/raid-runner-presentation.ts';
 import { bodyOpacity } from '@run-and-raid/engine-driver-babylon/body-opacity.ts';
 

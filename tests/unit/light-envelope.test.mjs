@@ -114,7 +114,7 @@ test('each envelope has the shape its job needs', () => {
 });
 
 test('scattered things are uneven but repeatable', async () => {
-  const { scattered } = await import('#presentation/combat/scatter.ts');
+  const { scattered } = await import('#presentation/combat/effects/scatter.ts');
   assert.deepEqual(
     { ...scattered(7, 2, 6), spare: undefined },
     { ...scattered(7, 2, 6), spare: undefined },
@@ -141,7 +141,7 @@ test('scattered things are uneven but repeatable', async () => {
 test('a ring that leaves the chest comes down to the ground as its pulse spreads', async () => {
   const { RaidMatch } = await import('../../src/game/raid/raid-match.ts');
   const { groundPulseLight, visibleActionEffect } =
-    await import('#presentation/combat/action-effects.ts');
+    await import('#presentation/combat/effects/action-effects.ts');
   const { flareFx } = await import('#content/combat/hero-fx/flare.ts');
   const style = flareFx.skills.w.groundPulse;
   const match = new RaidMatch(['flare', 'abyss', 'longshot', 'jade']);

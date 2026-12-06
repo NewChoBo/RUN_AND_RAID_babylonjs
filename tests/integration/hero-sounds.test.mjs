@@ -8,14 +8,14 @@ import {
   soundStages,
   stageIds,
 } from '../../src/content/combat/hero-sounds/catalog.ts';
-import { usesSteering } from '../../src/game/combat/skill-input.ts';
+import { usesSteering } from '../../src/game/combat/skills/skill-input.ts';
 import { loadHeroes } from '../../src/game/heroes/hero-catalog.ts';
 import { ORIGINAL_HERO_IDS } from '../../src/game/heroes/hero-id.ts';
 import { raidSkill } from '../../src/game/raid/heroes/hero-catalog.ts';
 import { RAID_FRONT_Z, RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { RAID_HZ } from '../../src/game/raid/raid-rules.ts';
 import { HeroPractice } from '../../src/game/survivors/hero-practice.ts';
-import { createCombatSounds } from '../../src/presentation/combat/combat-sounds.ts';
+import { createCombatSounds } from '../../src/presentation/combat/audio/combat-sounds.ts';
 
 await loadHeroes([...ORIGINAL_HERO_IDS, 'rend']);
 const plan = JSON.parse(readFileSync('tools/audio/sound-plan.json', 'utf8'));

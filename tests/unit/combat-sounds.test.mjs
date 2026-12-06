@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createCombatSounds } from '../../src/presentation/combat/combat-sounds.ts';
+import { createCombatSounds } from '../../src/presentation/combat/audio/combat-sounds.ts';
 
 const runner = (slot, hero, team, x = 0) => ({
   slot,

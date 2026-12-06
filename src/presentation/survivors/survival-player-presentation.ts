@@ -1,4 +1,4 @@
-import { isAirborne } from '#game/combat/air-timing.ts';
+import { isAirborne } from '#game/combat/movement/air-timing.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatAction, CombatTarget } from '#game/combat/combat-state.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';

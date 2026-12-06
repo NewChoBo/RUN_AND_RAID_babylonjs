@@ -13,7 +13,7 @@ import { heroBodyScale } from '#content/characters/catalogs/hero-scale.ts';
 import { WAGON_BODY } from '#game/structures/wagon.ts';
 import { RAID_CAMERA } from '#game/raid/movement/raid-sight.ts';
 import type { RaidHealthChange, RaidPoint, RaidTarget } from '#game/raid/raid-view.ts';
-import { aimFrom, pickGroundAim, pointOnAimPlane } from '../combat/ground-aim.ts';
+import { aimFrom, pickGroundAim, pointOnAimPlane } from '../combat/aim/ground-aim.ts';
 import { raidHealthAnchor } from './raid-presentation.ts';
 import type { RaidSceneLocal } from './raid-scene.ts';
 

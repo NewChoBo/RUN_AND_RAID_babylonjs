@@ -1,5 +1,5 @@
 import { stats, chainSlash, advance, unboundSword, swordplayWindupScale } from './tuning.ts';
-import { startSkillCooldown } from '../../combat/skill-cooldowns.ts';
+import { startSkillCooldown } from '../../combat/skills/skill-cooldowns.ts';
 import {
   defineHero,
   type CombatRead,
@@ -8,7 +8,10 @@ import {
 } from '../hero-definition.ts';
 import type { CombatantView, Skill } from '../../combat/combat-state.ts';
 import { authoredCombatHz } from '../../session/tick-time.ts';
-import { directionFromYaw, pointAlongDirection } from '../../combat/projectile-contact.ts';
+import {
+  directionFromYaw,
+  pointAlongDirection,
+} from '../../combat/projectiles/projectile-contact.ts';
 import { noAttack, type AreaAttack } from '../../combat/attack-rule.ts';
 import { stun } from '../../combat/crowd-control.ts';
 

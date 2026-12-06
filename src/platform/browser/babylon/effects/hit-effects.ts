@@ -1,4 +1,4 @@
-import { fixedGroundPoint } from '#presentation/combat/effect-space.ts';
+import { fixedGroundPoint } from '#presentation/combat/effects/effect-space.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
 import { Color3, Mesh, MeshBuilder, StandardMaterial, Texture, type Scene } from '@babylonjs/core';
 import type { CombatPoint, HealthChange, CombatTarget, Team } from '#game/combat/combat-state.ts';
@@ -7,7 +7,7 @@ import { impactOutcome, type ImpactOutcome } from '#game/combat/pawn-feedback.ts
 import { createFlame } from './ignition.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';
 import { createFlightLights } from './flight-lights.ts';
-import { contactBurstLights, contactLight } from '#presentation/combat/burst-light.ts';
+import { contactBurstLights, contactLight } from '#presentation/combat/effects/burst-light.ts';
 
 import {
   impactFragments,
@@ -17,7 +17,7 @@ import {
   impactShape,
   type ImpactFragmentShape,
   type ImpactShape,
-} from '#presentation/combat/impact-shape.ts';
+} from '#presentation/combat/effects/impact-shape.ts';
 import { fadeOut, flashOut, heldFade } from '@run-and-raid/engine-core/runtime/envelope.ts';
 
 type ImpactView = Pick<CombatView, 'tick' | 'result' | 'healthChanges'> & {

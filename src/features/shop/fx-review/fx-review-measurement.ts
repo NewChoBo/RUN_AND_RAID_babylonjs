@@ -4,7 +4,7 @@ import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
 import { RAID_FRONT_Z } from '#game/raid/movement/runner-motion.ts';
 import { RaidMatch } from '#game/raid/raid-match.ts';
 import type { RaidHealthChange, RaidRunner, Skill } from '#game/raid/raid-view.ts';
-import { usesSteering } from '#game/combat/skill-input.ts';
+import { usesSteering } from '#game/combat/skills/skill-input.ts';
 import type { FxAreaCase } from './fx-review-criteria.ts';
 
 const slots = [0, 1, 2, 3, 'basic'] as const;

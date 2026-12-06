@@ -68,7 +68,7 @@ test('every hero style keeps to the lifetime of its element', () => {
 });
 
 test('an area effect takes its colours by role: the skill, then the hero, then the attack kind', async () => {
-  const { areaEffectColors } = await import('#presentation/combat/action-effects.ts');
+  const { areaEffectColors } = await import('#presentation/combat/effects/action-effects.ts');
   const { attackColors } = await import('#content/combat/effect-colors.ts');
   const { flareFx } = await import('#content/combat/hero-fx/flare.ts');
   const { frozeFx } = await import('#content/combat/hero-fx/froze.ts');

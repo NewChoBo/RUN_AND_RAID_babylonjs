@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { feetHeight } from '#game/combat/combat-floor.ts';
-import { combatEffectDraws } from '#presentation/combat/combat-effect-draws.ts';
-import { combatAccentDraws } from '#presentation/combat/combat-accent-draws.ts';
+import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-draws.ts';
+import { combatAccentDraws } from '#presentation/combat/effects/combat-accent-draws.ts';
 
 import { createSurvivalScene, SURVIVAL_COMBAT_FX } from '#presentation/survivors/survival-scene.ts';
-import { createFxHomingSampler } from '#presentation/combat/effect-space.ts';
+import { createFxHomingSampler } from '#presentation/combat/effects/effect-space.ts';
 
 const ledge = 4.2;
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };

@@ -1,6 +1,6 @@
 # 피해 계산
 
-주자와 몬스터가 서로 주고받는 피해를 어떤 순서로 계산하는지, 어떤 수치가 그 계산에 들어가는지 정한다. 모든 모드가 같은 계산을 쓴다. 코드는 [`damage.ts`](../../src/game/combat/damage.ts), [`stat-effects.ts`](../../src/game/combat/stat-effects.ts), [`hit-resolution.ts`](../../src/game/combat/hit-resolution.ts)에 있다. 장비가 이 계산에 들어가는 방식은 [아이템](ITEMS.md)에 있다.
+주자와 몬스터가 서로 주고받는 피해를 어떤 순서로 계산하는지, 어떤 수치가 그 계산에 들어가는지 정한다. 모든 모드가 같은 계산을 쓴다. 코드는 [`damage.ts`](../../src/game/combat/damage/damage.ts), [`stat-effects.ts`](../../src/game/combat/stat-effects.ts), [`hit-resolution.ts`](../../src/game/combat/damage/hit-resolution.ts)에 있다. 장비가 이 계산에 들어가는 방식은 [아이템](ITEMS.md)에 있다.
 
 ## 수치
 

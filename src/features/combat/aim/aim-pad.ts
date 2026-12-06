@@ -1,7 +1,7 @@
 import { t } from '#content/locales/locale.ts';
 import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import type { CombatAim, Skill } from '#game/combat/combat-state.ts';
-import type { ShotDirection } from '#game/combat/projectile-contact.ts';
+import type { ShotDirection } from '#game/combat/projectiles/projectile-contact.ts';
 import { uiButton } from '../../../ui/elements.ts';
 
 export type AimPoint = Pick<PointerEvent, 'clientX' | 'clientY'>;

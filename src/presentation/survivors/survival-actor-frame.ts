@@ -6,7 +6,7 @@ import type { MotionClips } from '../actors/combat-motion.ts';
 import { secondsToTicks } from '#game/session/tick-time.ts';
 import { slimeEncounter } from '#game/survivors/slime-encounter.ts';
 import { slimeMotion } from '../actors/slime-motion.ts';
-import { healthMeter } from '../combat/health-display.ts';
+import { healthMeter } from '../combat/hud/health-display.ts';
 
 export function survivalTargetHit(view: Pick<CombatView, 'tick' | 'healthChanges'>, slot: number) {
   return view.healthChanges.some(

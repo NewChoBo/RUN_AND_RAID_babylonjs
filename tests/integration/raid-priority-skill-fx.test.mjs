@@ -4,16 +4,22 @@ import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { raidGroundPointAfter } from '#game/raid/movement/runner-motion.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
-import { groundPulseLight, visibleActionEffect } from '#presentation/combat/action-effects.ts';
-import { airArrowPath, sampleAirVolleyArrow } from '#presentation/combat/air-volley.ts';
-import { sampleAreaImpactRim } from '#presentation/combat/area-impact-rim.ts';
+import {
+  groundPulseLight,
+  visibleActionEffect,
+} from '#presentation/combat/effects/action-effects.ts';
+import {
+  airArrowPath,
+  sampleAirVolleyArrow,
+} from '#presentation/combat/effects/motion/air-volley.ts';
+import { sampleAreaImpactRim } from '#presentation/combat/effects/area/area-impact-rim.ts';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import { flareFx } from '#content/combat/hero-fx/flare.ts';
 import { longshotFx } from '#content/combat/hero-fx/longshot.ts';
 import { rollingShot } from '#game/heroes/longshot/tuning.ts';
 import { attackTiming } from '#content/combat/attack-timing.ts';
 import { createCombatEffects } from '../../src/platform/browser/babylon/effects/combat-effects.ts';
-import { combatEffectDraws } from '#presentation/combat/combat-effect-draws.ts';
+import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-draws.ts';
 
 function lineup(hero) {
   const match = new RaidMatch([hero, 'theresa', 'flare', 'jade']);

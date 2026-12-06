@@ -6,7 +6,7 @@ import {
   type Scene,
 } from '@babylonjs/core';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
-import type { sampleVortexField } from '#presentation/combat/action-effects.ts';
+import type { sampleVortexField } from '#presentation/combat/effects/action-effects.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';
 import { setRangeLine } from './range-line.ts';
 

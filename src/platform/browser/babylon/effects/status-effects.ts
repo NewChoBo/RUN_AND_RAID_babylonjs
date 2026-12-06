@@ -19,7 +19,7 @@ import type { TranslationKey } from '#content/locales/resources.ts';
 import { createStatusLabels } from './status-labels.ts';
 import { createStatusGround } from './status-ground.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';
-import { phaseAura } from '#presentation/combat/status-aura.ts';
+import { phaseAura } from '#presentation/combat/effects/status/status-aura.ts';
 
 type Point = [number, number, number];
 export type GlyphStroke = readonly (readonly [number, number])[];

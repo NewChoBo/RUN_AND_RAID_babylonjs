@@ -1,6 +1,6 @@
 import { RawTexture, Texture, type Scene } from '@babylonjs/core';
 import type { SwordStroke } from '#content/combat/hero-fx/types.ts';
-import { swordStrokePixels } from '#presentation/combat/sword-stroke-mask.ts';
+import { swordStrokePixels } from '#presentation/combat/effects/motion/sword-stroke-mask.ts';
 
 export function createSwordStrokeTexture(scene: Scene, stroke: SwordStroke) {
   const { width, rgba } = swordStrokePixels(stroke);

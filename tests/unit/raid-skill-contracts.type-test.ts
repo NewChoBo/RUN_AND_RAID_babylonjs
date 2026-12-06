@@ -8,7 +8,11 @@ import type {
   ForcedMotion,
 } from '../../src/game/combat/attack-rule.ts';
 import type { SectorArea } from '../../src/game/combat/attack-area.ts';
-import type { SkillInfo, TargetBlink, TargetDash } from '../../src/game/combat/skill-rule.ts';
+import type {
+  SkillInfo,
+  TargetBlink,
+  TargetDash,
+} from '../../src/game/combat/skills/skill-rule.ts';
 
 declare function register(skill: SkillInfo): void;
 declare function sector(shape: SectorArea): void;

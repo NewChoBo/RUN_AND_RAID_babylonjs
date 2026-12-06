@@ -9,9 +9,12 @@ import {
   swordWaveHit,
 } from './tuning.ts';
 import { defineHero } from '../hero-definition.ts';
-import { directionFromYaw, pointAlongDirection } from '../../combat/projectile-contact.ts';
+import {
+  directionFromYaw,
+  pointAlongDirection,
+} from '../../combat/projectiles/projectile-contact.ts';
 
-import { projectile, spin } from '../../combat/skill-effects.ts';
+import { projectile, spin } from '../../combat/skills/skill-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../hero-definition.ts';
 import type { CombatPoint } from '../../combat/combat-state.ts';
 import type { AreaAttack } from '../../combat/attack-rule.ts';

@@ -1,6 +1,6 @@
 import { TransformNode, type Scene } from '@babylonjs/core';
 import type { HeroId } from '#game/heroes/hero-id.ts';
-import type { sampleCombatDecoy } from '#presentation/combat/decoy.ts';
+import type { sampleCombatDecoy } from '#presentation/combat/effects/status/decoy.ts';
 import { createCombatHealthBar } from './combat-health-bar.ts';
 import { HERO_BODY_SCALE, HERO_RIG_SCALE } from './hero-appearance.ts';
 import { loadHeroModel } from './hero-model.ts';

@@ -5,7 +5,7 @@ import {
 } from '#content/combat/sound-assets.ts';
 import { combatSoundRecordings } from '#content/combat/sound-recordings.ts';
 import { soundTakes, type SoundTake } from '#content/combat/sound-takes.ts';
-import { createVariantPicker } from '#presentation/combat/sound-variants.ts';
+import { createVariantPicker } from '#presentation/combat/audio/sound-variants.ts';
 import { audioVolume } from '../device/battle-settings.ts';
 import type { TakePlayer } from './combat-audio.ts';
 

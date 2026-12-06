@@ -3,7 +3,7 @@ import '../../ui/styles/combat-numbers.css';
 import '../combat/aim/aim-pad.css';
 import { t } from '#content/locales/locale.ts';
 import { ORIGINAL_HERO_IDS, heroKit, type HeroId } from '#game/heroes/hero-id.ts';
-import { skillAimKind } from '#game/combat/skill-input.ts';
+import { skillAimKind } from '#game/combat/skills/skill-input.ts';
 import { createHeroPractice, type HeroPractice } from '#game/survivors/hero-practice.ts';
 import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
 import { fieldSkills, type FieldSkill } from '#game/session/field-session.ts';

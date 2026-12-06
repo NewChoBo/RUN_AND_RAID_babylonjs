@@ -3,7 +3,7 @@ import { heroSkillCooldown } from '#content/combat/hero-cooldowns.ts';
 import { raidAdjustedBasicStats } from '#content/raid/balance/base-stats.ts';
 import type { CombatModifiers } from '../../combat/combat-loadout.ts';
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
-import { canUseCombatSkill } from '../../combat/skill-availability.ts';
+import { canUseCombatSkill } from '../../combat/skills/skill-availability.ts';
 import type { HeroStats } from '../../heroes/hero-definition.ts';
 import type { RaidHero } from './hero-id.ts';
 import {
@@ -13,7 +13,7 @@ import {
   heroDefinition as raidHeroDefinition,
 } from '../../heroes/hero-catalog.ts';
 import type { Skill, RaidRunner } from '../raid-view.ts';
-import { skillAimKind } from '../../combat/skill-input.ts';
+import { skillAimKind } from '../../combat/skills/skill-input.ts';
 export { HEROES, heroCatalog, loadHeroes as loadRaidHeroes, raidHeroDefinition };
 
 export function raidSkill(hero: RaidHero, skill: Skill) {
@@ -48,7 +48,7 @@ export function raidAimKind(hero: RaidHero, skill: Skill) {
 export const raidRunnerAimKind = (runner: RaidRunner, skill: Skill) =>
   raidAimKind(runner.hero, skill);
 export const isRaidLeap = (hero: RaidHero, skill: Skill) => raidAimKind(hero, skill) === 'leap';
-export { isSpinCancel as isRaidSpinCancel } from '../../combat/skill-availability.ts';
+export { isSpinCancel as isRaidSpinCancel } from '../../combat/skills/skill-availability.ts';
 export function canUseRaidSkill(runner: RaidRunner, skill: Skill) {
   return canUseCombatSkill(runner, skill, raidSkill(runner.hero, skill));
 }

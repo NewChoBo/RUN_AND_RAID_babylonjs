@@ -2,11 +2,11 @@ import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { attackFrameTicks } from '#content/combat/attack-timing.ts';
 import type { CombatSoundId } from '#content/combat/sound-assets.ts';
 import { actionLocked } from './crowd-control.ts';
-import type { CombatSkillDefinition } from './skill-rule.ts';
-import { skillAimKind } from './skill-input.ts';
+import type { CombatSkillDefinition } from './skills/skill-rule.ts';
+import { skillAimKind } from './skills/skill-input.ts';
 import type { HeroCombat, HeroRuntime } from '../heroes/hero-definition.ts';
 import { combatantHeight } from './combatant-height.ts';
-import { isAirborne } from './air-timing.ts';
+import { isAirborne } from './movement/air-timing.ts';
 import { areaRadius } from './attack-area.ts';
 import { secondsToTicks } from '../session/tick-time.ts';
 import { attackArea, attackWindupTicks, isProjectileAttack } from './attack-rule.ts';
@@ -17,7 +17,7 @@ import type {
   Combatant as Runner,
   Skill,
 } from './combat-state.ts';
-import type { HomingShotView } from './homing-shots.ts';
+import type { HomingShotView } from './projectiles/homing-shots.ts';
 
 type RaidActionCue = Omit<
   RaidAction,

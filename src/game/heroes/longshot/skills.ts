@@ -1,11 +1,11 @@
 import { slow } from '../../combat/crowd-control.ts';
-import { field, projectile } from '../../combat/skill-effects.ts';
+import { field, projectile } from '../../combat/skills/skill-effects.ts';
 import type {
   AerialVolleySkill,
   EnemyTargetSkill,
   GroundSkill,
   ProjectileSkill,
-} from '../../combat/skill-rule.ts';
+} from '../../combat/skills/skill-rule.ts';
 import type { FieldAttack, LockedProjectileAttack } from '../../combat/attack-rule.ts';
 import { arrowRain, ultimate, ultimateHit, rollingShot, scatter, scatterHit } from './tuning.ts';
 

@@ -6,7 +6,7 @@ import { RaidMatch, RAID_HZ } from '../../src/game/raid/raid-match.ts';
 import { createHitEffects } from '../../src/platform/browser/babylon/effects/hit-effects.ts';
 import { createFlameMaterial } from '../../src/platform/browser/babylon/effects/ignition.ts';
 import { createLightMaskPixels } from '@run-and-raid/engine-core/runtime/light-mask.ts';
-import { sampleBurstLight } from '#presentation/combat/burst-light.ts';
+import { sampleBurstLight } from '#presentation/combat/effects/burst-light.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
 import {

@@ -9,9 +9,9 @@ import type {
   Skill,
 } from '../combat/combat-state.ts';
 import { feetHeight } from '../combat/combat-floor.ts';
-import { canUseCombatSkill } from '../combat/skill-availability.ts';
-import { canPressJump, hasAirJump } from '../combat/air-movement.ts';
-import { usesSteering } from '../combat/skill-input.ts';
+import { canUseCombatSkill } from '../combat/skills/skill-availability.ts';
+import { canPressJump, hasAirJump } from '../combat/movement/air-movement.ts';
+import { usesSteering } from '../combat/skills/skill-input.ts';
 import type { TerrainQuery } from '../terrain/terrain.ts';
 import type { VisionRules } from '../vision/vision.ts';
 import { createVisionGrid, type VisionGrid, type VisionGround } from '../vision/vision-grid.ts';

@@ -7,11 +7,11 @@ import {
   type DashPlan,
   type DashTravel,
 } from '../../combat/combat-ground.ts';
-import { applyForcedMotion } from '../../combat/forced-motion.ts';
-import { brakeAfter, brakeTransitionTicks } from '../../combat/movement-input.ts';
+import { applyForcedMotion } from '../../combat/movement/forced-motion.ts';
+import { brakeAfter, brakeTransitionTicks } from '../../combat/movement/movement-input.ts';
 import { raidDisplacedPosition } from '../combat/displacement.ts';
 import type { ForcedMotion } from '../../combat/attack-rule.ts';
-import { leapTravelTicks } from '../../combat/air-timing.ts';
+import { leapTravelTicks } from '../../combat/movement/air-timing.ts';
 import { raidDirectionFromYaw } from './raid-movement-input.ts';
 import type { RaidDash, RaidRunner, RaidPoint, Runner } from '../raid-view.ts';
 import { RAID_HZ, RAID_LOCOMOTION, raidRespawnTicks, WAGON } from '../raid-rules.ts';

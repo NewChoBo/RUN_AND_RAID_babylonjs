@@ -1,6 +1,6 @@
 import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { CombatSoundCue } from '#content/combat/sound-assets.ts';
-import type { DamageSchool } from './damage.ts';
+import type { DamageSchool } from './damage/damage.ts';
 import type { CombatLoadout, CombatModifiers } from './combat-loadout.ts';
 import type { Affliction } from './affliction.ts';
 import type { HeroStats, HeroView } from '../heroes/hero-definition.ts';
@@ -12,11 +12,11 @@ import type {
   PawnJumpBehavior,
 } from '../pawn/movement/air-movement.ts';
 import type { ProjectileProfile, SkillAttack } from './attack-rule.ts';
-import type { CombatSkillDefinition, SkillKind, SkillId } from './skill-rule.ts';
-import type { SkillAimKind } from './skill-input.ts';
-import type { SkillCooldowns } from './skill-cooldowns.ts';
+import type { CombatSkillDefinition, SkillKind, SkillId } from './skills/skill-rule.ts';
+import type { SkillAimKind } from './skills/skill-input.ts';
+import type { SkillCooldowns } from './skills/skill-cooldowns.ts';
 import type { CombatTargetId } from './combat-target.ts';
-import type { ProjectileTrace } from './projectiles.ts';
+import type { ProjectileTrace } from './projectiles/projectiles.ts';
 
 interface CombatMovementInput {
   side: number;

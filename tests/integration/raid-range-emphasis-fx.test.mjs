@@ -4,16 +4,19 @@ import { NullEngine, Scene } from '@babylonjs/core';
 import { RaidMatch } from '../../src/game/raid/raid-match.ts';
 import { raidGroundPointAfter } from '#game/raid/movement/runner-motion.ts';
 import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
-import { groundPulseCenter, visibleActionEffect } from '#presentation/combat/action-effects.ts';
-import { firePillarFrame } from '#presentation/combat/fire-pillar.ts';
-import { sampleFieldPulseWaves } from '#presentation/combat/field-pulse.ts';
-import { sampleArrowRain } from '#presentation/combat/arrow-rain-pattern.ts';
-import { sampleAreaImpactRim } from '#presentation/combat/area-impact-rim.ts';
-import { sampleHammerImpact } from '#presentation/combat/burst-light.ts';
+import {
+  groundPulseCenter,
+  visibleActionEffect,
+} from '#presentation/combat/effects/action-effects.ts';
+import { firePillarFrame } from '#presentation/combat/effects/area/fire-pillar.ts';
+import { sampleFieldPulseWaves } from '#presentation/combat/effects/area/field-pulse.ts';
+import { sampleArrowRain } from '#presentation/combat/effects/motion/arrow-rain-pattern.ts';
+import { sampleAreaImpactRim } from '#presentation/combat/effects/area/area-impact-rim.ts';
+import { sampleHammerImpact } from '#presentation/combat/effects/burst-light.ts';
 import { flareFx } from '#content/combat/hero-fx/flare.ts';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import { createCombatEffects } from '../../src/platform/browser/babylon/effects/combat-effects.ts';
-import { combatEffectDraws } from '#presentation/combat/combat-effect-draws.ts';
+import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-draws.ts';
 
 function lineup(hero) {
   const match = new RaidMatch([hero, 'theresa', 'flare', 'jade']);
