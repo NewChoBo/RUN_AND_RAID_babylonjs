@@ -1,7 +1,7 @@
 // Generate sound and voice candidates with ElevenLabs, review them, and install the chosen takes.
 //
 //   node tools/audio/elevenlabs.mjs status
-//   node tools/audio/elevenlabs.mjs design [voice…]              preview voices for the heroes
+//   node tools/audio/elevenlabs.mjs design [voice…]              preview voices (default: those planned lines use)
 //   node tools/audio/elevenlabs.mjs generate [id|hero…] [--takes N]
 //   node tools/audio/elevenlabs.mjs review [--port 5390]          listen, pick voices, adopt takes
 //
@@ -410,7 +410,13 @@ try {
   if (command === 'status') status();
   else if (command === 'design') {
     const chosen = readJson(voicesPath, {});
-    const names = rest.length ? rest : Object.keys(plan().voices).filter((v) => !chosen[v]);
+    // Without names: only the voices that planned lines read, and that are not chosen yet.
+    const needed = new Set(
+      plan()
+        .sounds.map((sound) => sound.voice)
+        .filter(Boolean),
+    );
+    const names = rest.length ? rest : [...needed].filter((voice) => !chosen[voice]);
     for (const name of names) await design(name);
   } else if (command === 'generate') {
     const count = flag('--takes');

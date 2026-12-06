@@ -40,4 +40,4 @@
 
 ## 출전 인물의 자료 찾기
 
-캐릭터 17명의 **스킬·일러스트·스킨과 GM 소개**는 [캐릭터별 출처표](ORIGINAL-ROSTER.md#공식-가이드의-슬롯과-자료)에 모았다. 드리즈는 5월 2일 업데이트, 발렛은 5월 15일 업데이트, 요정 서포터 프리지아는 6월 9일 업데이트에서 각각 출시가 공지됐다. 4월의 능력치표에 프리지아가 없는 점과 6월의 출전 기록은 함께 성립한다. [드리즈](https://cafe.naver.com/runandraid/11482) · [발렛](https://cafe.naver.com/runandraid/22016) · [프리지아](https://cafe.naver.com/runandraid/36477)
+캐릭터 17명의 **스킬·일러스트·스킨과 GM 소개**는 [캐릭터별 출처표](ORIGINAL-ROSTER.md#공식-가이드의-슬롯과-자료)에 모았다. 캐릭터마다 소개·이야기·일러스트에서 읽은 성격과 관계는 [원작 캐릭터 자료](CHARACTERS.md)에 정리했다. 드리즈는 5월 2일 업데이트, 발렛은 5월 15일 업데이트, 요정 서포터 프리지아는 6월 9일 업데이트에서 각각 출시가 공지됐다. 4월의 능력치표에 프리지아가 없는 점과 6월의 출전 기록은 함께 성립한다. [드리즈](https://cafe.naver.com/runandraid/11482) · [발렛](https://cafe.naver.com/runandraid/22016) · [프리지아](https://cafe.naver.com/runandraid/36477)

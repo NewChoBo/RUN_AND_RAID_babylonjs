@@ -21,13 +21,107 @@
     }
   },
   "voices": {
-    "vallet": {
-      "description": "A young adult woman in her early twenties, a cocky and playful pirate gunslinger. Bright, energetic mid-high voice with a confident, teasing edge and a slight rasp. Clean studio recording, close microphone, no background.",
-      "sample": "Ha! Is that all you've got? Come on, keep up with me! Hyah! Ugh... okay, that one actually stung. Heh, I'm still standing. Let's finish this, right now!"
-    },
     "hammer": {
-      "description": "A big, muscular man in his late thirties, a cheerful brawler in heavy plate armor who swings a giant war hammer. Deep, booming chest voice, gruff and hearty, with powerful breath behind every shout. Clean studio recording, close microphone, no background.",
-      "sample": "Hah! You call that a fight? Come here and hit me harder! Hrraah! Oof... not bad, not bad at all. Still standing, see? Now it's my turn to swing!"
+      "basis": "근거",
+      "description": "A man in his mid-thirties, a veteran knight of the royal order who fights with a giant war hammer and heavy plate armor. Deep, booming chest voice, warm and hearty with a confident grin in it; steady and disciplined rather than wild. Powerful breath behind every shout. Clean studio recording, close microphone, no background.",
+      "language": "ko",
+      "sample": "하하, 걱정 마라! 이 정도 공격으로는 꿈쩍도 안 한다. 흐읍... 하압! 기사단의 이름으로, 여기서 한 발짝도 물러서지 않는다! 윽... 제법이군. 좋아, 이제 내 차례다! 으라아앗!"
+    },
+    "longshot": {
+      "basis": "근거",
+      "description": "A young man in his mid-twenties, an archer and ranger of the royal order. Light, clear baritone, relaxed and easygoing with a quiet smile, precise and calm when he takes aim. Controlled, steady breathing. Clean studio recording, close microphone, no background.",
+      "language": "ko",
+      "sample": "후... 바람이 좋네. 숨 한 번 고르고, 쏜다. 하앗! 맞혔다. 거리만 지키면 아무도 날 못 잡아. 윽, 가까이 붙지 마! 다시 간다, 하압! 화살은 아직 넉넉하니까, 천천히 하자고."
+    },
+    "flare": {
+      "basis": "근거",
+      "description": "A young woman around eighteen, the fiery younger sister from a mountain village who came back from death carrying the power of fire. Bright, energetic mid-high voice, impulsive and stubborn, bursting with heat when she attacks. Clean studio recording, close microphone, no background.",
+      "language": "ko",
+      "sample": "흥, 다 태워 버릴 거야! 하아앗! 언니는 뒤에 있어, 이 정도는 나 혼자서도 충분하다고! 꺄악... 뜨, 뜨거운 건 나라고! 다시 한 번, 하압! 불길아, 솟아올라라! 활활 타올라!"
+    },
+    "alice": {
+      "basis": "근거·추정",
+      "description": "A cheerful girl in her mid-teens, a holy support mage who heals and protects her allies. Sweet, clear high voice, kind and earnest, gentle even when she strains. Clean studio recording, close microphone, no background.",
+      "language": "ko",
+      "sample": "괜찮아요, 제가 지켜 드릴게요! 하앗! 다들 조금만 더 힘내요. 아얏... 아파도 참을 수 있어요. 빛이여, 우리 편을 감싸 줘! 에잇! 다친 분은 제 쪽으로 오세요! 모두 무사해야 해요."
+    },
+    "hof": {
+      "basis": "추정",
+      "description": "A gruff old dwarf engineer in his fifties who builds turrets and flies in a mechanical suit with a jet engine. Raspy, gravelly low voice, grumpy but proud of his machines, short barked shouts. Clean studio recording, close microphone, no background.",
+      "language": "ko",
+      "sample": "흠, 포탑 설치 완료다. 자, 쏴라! 크하하, 내 발명품 맛이 어떠냐? 끄응... 이 녀석, 감히 내 기계를 건드려? 엔진 출력 최대, 간다! 자, 한 대 더 박아 주마! 기름칠은 끝났다고."
+    },
+    "kali": {
+      "basis": "근거",
+      "description": "A woman in her late twenties, a beautiful and confident shadow assassin. Smooth, low-mid sultry voice, playful and cold at once, quick sharp exhales when she strikes. Clean studio recording, close microphone, no background.",
+      "language": "ko",
+      "sample": "후훗, 어디를 보고 있는 거지? 하앗! 그림자 속에서는 내가 먼저야. 흣... 제법이네. 그럼 이번엔 끝까지 가 볼까? 흐읍, 하! 독이 퍼지는 소리가 들려? 조용히, 천천히. 쉿."
+    },
+    "kaiken": {
+      "basis": "근거",
+      "description": "A man in his late twenties, a former clan assassin and swordsman who left everything to save his sister. Low, calm, restrained baritone, cool and terse but with buried warmth; sharp, focused breaths on each cut. Clean studio recording, close microphone, no background.",
+      "language": "ko",
+      "sample": "...물러서라. 하압! 달빛 아래에서는 한 번이면 충분하다. 크윽... 아직 쓰러질 수 없다. 동생을 위해서라도. 흐읍, 하앗! 칼끝은 망설이지 않는다. 다음은 없다. 각오해 둬라."
+    },
+    "abyss": {
+      "basis": "근거·추정",
+      "description": "A once-great royal archmage, now a silent hooded figure possessed by dark power. He never answers; only hollow, echoing breaths, low strained hums and ghostly whispers, as if heard from inside a void. Deep, aged male voice with an eerie, reverberant quality. Clean studio recording, close microphone, no background.",
+      "language": "ko",
+      "sample": "흐으으... 하아... 어둠이... 깊어진다... 흐으음... 쉬이이... 크으... 공허가... 부른다... 하아아... 흐으으... 쉬이... 크흐으... 하아... 흐음... 깊이... 더 깊이..."
+    },
+    "froze": {
+      "basis": "근거",
+      "description": "A young woman around twenty, the cool and aloof elder sister who returned from death with snow-white hair and ice in her veins. Cool, clear mid voice, composed and curt, a little cold and sharp; restrained exertion. Clean studio recording, close microphone, no background.",
+      "language": "ko",
+      "sample": "...가까이 오지 마. 얼어붙고 싶지 않다면. 하앗. 흥, 이 정도로는 시원하지도 않아. 윽... 동생은 건드리지 마. 얼어라, 하압! 차갑게, 조용히 끝내 줄게. 녹을 일은 없을 거야."
+    },
+    "magnus": {
+      "basis": "추정",
+      "description": "An enormous armored warrior whose voice comes from inside heavy metal plate, switching between battle and shield stances. Very deep, slow, resonant voice with a hollow metallic ring; few words, powerful grunts. Clean studio recording, close microphone, no background.",
+      "language": "ko",
+      "sample": "흐읍... 방패를 올린다. 이 뒤로는 아무도 지나가지 못한다. 크으... 전투 모드 전환. 으라아앗! 부숴 주마. 흐읍, 하압! 모두 내 뒤로 서라. 버텨라. 방패는 무너지지 않는다."
+    },
+    "swift": {
+      "basis": "근거",
+      "description": "A young noblewoman in her early twenties, the prince's aide and the knight commander's daughter, a rapier fencer. Clear, poised mid voice, dignified and decisive; quick, crisp exertions. Clean studio recording, close microphone, no background.",
+      "language": "ko",
+      "sample": "무례하군요. 왕자님께는 한 발짝도 다가가지 못합니다. 하앗! 찌르기는 정확하게. 윽... 이 정도 상처는 괜찮습니다. 끝내겠어요, 하압! 표식은 이미 새겼습니다. 기사의 딸답게, 끝까지."
+    },
+    "rildin": {
+      "basis": "근거",
+      "description": "A young prince in his early twenties, the lion king's second son and a master swordsman with a magic greatsword. Noble, warm tenor-baritone, calm and generous, commanding when he fights; strong, resolute shouts. Clean studio recording, close microphone, no background.",
+      "language": "ko",
+      "sample": "아아, 괜찮다. 다들 내 뒤로 물러서라. 하압! 케이론의 검을 받아라! 크윽... 아직이다. 아케인브링거, 힘을 빌려 다오. 으아앗! 이 검은 왕국을 지키기 위해 있다. 따라와라!"
+    },
+    "jade": {
+      "basis": "근거",
+      "description": "A fifteen-year-old boy, a cheerful lightning prodigy who grew up an orphan. Bright, youthful voice, confident and a little cheeky, easily flustered; energetic shouts. Clean studio recording, close microphone, no background.",
+      "language": "ko",
+      "sample": "헤헤, 이번엔 제대로 해 볼게요! 하앗! 번개야, 따라와! 어, 어라? 제가 또 사고친 건 아니죠? 윽... 사부님처럼 강해질 거예요! 하압! 번쩍하고 끝내 줄게요! 지켜봐 주세요!"
+    },
+    "theresa": {
+      "basis": "추정",
+      "description": "A young holy knight in her mid-twenties who shields her allies and heals them. Warm, steady mid voice, gentle but firm and protective; solid exertion behind each shield bash. Clean studio recording, close microphone, no background.",
+      "language": "ko",
+      "sample": "모두 제 방패 뒤로 오세요. 하앗! 신이시여, 저들을 지켜 주소서. 윽... 괜찮아요, 아직 버틸 수 있습니다. 앞으로, 하압! 다친 분은 제가 돌보겠습니다. 빛이 함께합니다, 두려워 마세요."
+    },
+    "drizz": {
+      "basis": "근거·추정",
+      "description": "A corrupted dark elf bound to a demon's colossal hands, his mind controlled by something else. Rough, guttural male voice, strained and pained; mostly growls, snarls and heavy breaths with almost no words, and a faint demonic distortion. Clean studio recording, close microphone, no background.",
+      "language": "ko",
+      "sample": "크르르... 흐으으... 크아아악! 하아... 하아... 으르르... 크윽... 크하아아! 흐으... 놓지... 않는다... 크르르... 으아아아! 하아... 크으으... 으르르르..."
+    },
+    "vallet": {
+      "basis": "추정",
+      "description": "A young woman in her early twenties, a cocky and playful pirate gunslinger with a musket and a long rifle. Bright, energetic mid-high voice with a confident, teasing edge and a slight rasp; loud laughs. Clean studio recording, close microphone, no background.",
+      "language": "ko",
+      "sample": "하하! 겨우 그 정도야? 따라와 봐! 하앗! 탄환은 아직 넉넉하다고. 윽... 좀 따끔하네. 헤헷, 그래도 내가 더 빨라! 한 발 더, 빵! 이번엔 크게 터뜨려 줄게! 하하하, 간다!"
+    },
+    "freesia": {
+      "basis": "근거·추정",
+      "description": "A tiny, cute fairy support with butterfly wings. Very high, airy, sweet voice, shy and playful; soft giggles and small squeaks when she exerts. Clean studio recording, close microphone, no background.",
+      "language": "ko",
+      "sample": "히히, 꽃가루 뿌려 줄게요! 에잇! 조심해요, 거미줄이 있어요. 꺄앗... 아, 아파... 그래도 날개는 멀쩡해요! 다시, 에에잇! 숨바꼭질은 제가 제일 잘해요. 날 찾아 봐요, 히히."
     }
   },
   "sounds": [
@@ -123,7 +217,7 @@
       "event": "공격 기합",
       "kind": "voice",
       "voice": "vallet",
-      "text": "[shouts] Hah!"
+      "text": "[shouts] 하앗!"
     },
     {
       "id": "vallet-voice-attack2",
@@ -131,7 +225,7 @@
       "event": "공격 기합",
       "kind": "voice",
       "voice": "vallet",
-      "text": "[excited] Hyah!"
+      "text": "[excited] 에잇!"
     },
     {
       "id": "vallet-voice-hurt1",
@@ -139,7 +233,7 @@
       "event": "피격 신음",
       "kind": "voice",
       "voice": "vallet",
-      "text": "[pained] Agh!"
+      "text": "[pained] 윽!"
     },
     {
       "id": "vallet-voice-hurt2",
@@ -147,7 +241,7 @@
       "event": "피격 숨소리",
       "kind": "voice",
       "voice": "vallet",
-      "text": "[exhales sharply] Hngh..."
+      "text": "[exhales sharply] 흐읏..."
     },
     {
       "id": "vallet-voice-ko",
@@ -155,7 +249,7 @@
       "event": "전투 불능",
       "kind": "voice",
       "voice": "vallet",
-      "text": "[groans] Ugh... no..."
+      "text": "[groans] 으윽... 아..."
     },
     {
       "id": "hammer-voice-attack1",
@@ -163,7 +257,7 @@
       "event": "공격 기합",
       "kind": "voice",
       "voice": "hammer",
-      "text": "[shouts] Hrraah!"
+      "text": "[shouts] 으라앗!"
     },
     {
       "id": "hammer-voice-attack2",
@@ -171,7 +265,7 @@
       "event": "공격 기합",
       "kind": "voice",
       "voice": "hammer",
-      "text": "[angry] Hup!"
+      "text": "[angry] 흡!"
     },
     {
       "id": "hammer-voice-hurt1",
@@ -179,7 +273,7 @@
       "event": "피격 신음",
       "kind": "voice",
       "voice": "hammer",
-      "text": "[pained] Oof!"
+      "text": "[pained] 크윽!"
     },
     {
       "id": "hammer-voice-hurt2",
@@ -187,7 +281,7 @@
       "event": "피격 숨소리",
       "kind": "voice",
       "voice": "hammer",
-      "text": "[grunts] Rrgh..."
+      "text": "[grunts] 끄응..."
     },
     {
       "id": "hammer-voice-ko",
@@ -195,7 +289,7 @@
       "event": "전투 불능",
       "kind": "voice",
       "voice": "hammer",
-      "text": "[groans] Nngh... argh..."
+      "text": "[groans] 크으... 으아..."
     }
   ]
 }

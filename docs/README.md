@@ -12,12 +12,12 @@
 
 ## 원작 자료 · `original/`
 
-- [공식 가이드 대조](original/OFFICIAL-GUIDE.md), [원작 주자](original/ORIGINAL-ROSTER.md), [원작 미확인 사항](original/ORIGINAL-QUESTIONS.md), [세계관](original/WORLD.md)
+- [공식 가이드 대조](original/OFFICIAL-GUIDE.md), [원작 주자](original/ORIGINAL-ROSTER.md), [원작 미확인 사항](original/ORIGINAL-QUESTIONS.md), [세계관](original/WORLD.md), [원작 캐릭터 자료](original/CHARACTERS.md)
 
 ## 재현 검증 · `restoration/`
 
 - [전투 점검](restoration/COMBAT-AUDIT.md), [스킬 완성도](restoration/SKILL-COMPLETENESS.md), [현행 스킬·평타 증적 대조](restoration/SKILL-FIDELITY-STATUS.md), [스킬 이펙트 프레임 대조](restoration/SKILL-FX-FRAME-REVIEW.md), [원작 스킬 범위 전수조사](restoration/SKILL-RANGE-SURVEY.md)
-- [공격 연출](restoration/ATTACK-EFFECTS.md), [원거리 평타 사거리](restoration/RANGED-BASIC-REACH.md), [마차 보스 번개](restoration/BOSS-LIGHTNING.md), [카메라 실측](restoration/CAMERA.md), [사운드 제작 목록](restoration/SOUND-PRODUCTION.md)
+- [공격 연출](restoration/ATTACK-EFFECTS.md), [원거리 평타 사거리](restoration/RANGED-BASIC-REACH.md), [마차 보스 번개](restoration/BOSS-LIGHTNING.md), [카메라 실측](restoration/CAMERA.md), [사운드 제작 목록](restoration/SOUND-PRODUCTION.md), [영웅 목소리 설정표](restoration/VOICE-CASTING.md)
 
 ## 에셋 작업 · `assets/`
 
