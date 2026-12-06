@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { HERO_IDS, isOriginalHero } from '../../../src/game/heroes/hero-id.ts';
+import { heroSoundIds } from '../../../src/content/combat/hero-sounds/catalog.ts';
 import { createCombatSounds } from '../../../src/presentation/combat/audio/combat-sounds.ts';
 
 const runner = (slot, hero, team, x = 0) => ({
@@ -47,13 +49,14 @@ test('a hero with adopted takes is heard stage by stage, others keep the synthes
   assert.deepEqual(sounds.update(view, 0), []);
 });
 
-test('only ultimates and the mapped local skills speak, even when every chance succeeds', () => {
-  for (const [hero, mapped] of [
-    ['hammer', 0],
-    ['drizz', 2],
-    ['theresa', 1],
-    ['flare', null],
-  ]) {
+test('only ultimate voices load and play, even when every grunt chance would succeed', () => {
+  for (const hero of HERO_IDS) {
+    const ultimate = isOriginalHero(hero) ? [hero + '-voice-ult'] : [];
+    assert.deepEqual(
+      heroSoundIds(hero).filter((id) => id.includes('-voice-')),
+      ultimate,
+      hero,
+    );
     for (const skill of ['basic', 0, 1, 2, 3]) {
       for (const owner of [0, 1]) {
         const sounds = createCombatSounds(30, () => 0);
@@ -65,12 +68,7 @@ test('only ultimates and the mapped local skills speak, even when every chance s
           knockouts: [{ tick: 0, attacker: 0, victim: 1, assists: [] }],
         };
         const requests = sounds.update(view, 0);
-        const expected =
-          skill === 3
-            ? [hero + '-voice-ult']
-            : skill === mapped && owner === 0
-              ? [hero + '-voice-attack1']
-              : [];
+        const expected = skill === 3 ? ultimate : [];
         assert.deepEqual(
           requests.filter((r) => r.voice).map((r) => r.sound),
           expected,
