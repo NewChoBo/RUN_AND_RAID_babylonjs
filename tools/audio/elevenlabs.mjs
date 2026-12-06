@@ -11,7 +11,7 @@
 // (`audio/candidates/<id>/`, `audio/voices/<voice>/`), found at RUN_RAID_ASSETS or beside this
 // project. A sound keeps several adopted takes (`variants` in the plan: three for effects), and
 // the game plays one of them at random each time. Each is copied to
-// public/assets/raid/audio/recordings/ and listed in src/content/combat/sound-takes.json with where
+// public/assets/heroes/<hero>/audio/ and listed in src/content/combat/sound-takes.json with where
 // it starts, how long it plays and its gain.
 // The API key is read from ELEVENLABS_API_KEY, or from the git-ignored .env at the project root. docs/restoration/SOUND-PRODUCTION.md#생성-도구
 import { Buffer } from 'node:buffer';
@@ -38,7 +38,7 @@ const planPath = join(here, 'sound-plan.json');
 const voicesPath = join(here, 'voices.json');
 const takesPath = join(root, 'src/content/combat/sound-takes.json');
 const hashesPath = join(root, '.github/pages-assets.sha256');
-const recordings = 'assets/raid/audio/recordings';
+const recordings = 'assets/heroes';
 const assets = resolve(process.env.RUN_RAID_ASSETS || join(root, '..', 'RUN_AND_RAID_assets'));
 const audio = join(assets, 'audio');
 const api = 'https://api.elevenlabs.io';
@@ -284,7 +284,7 @@ function adopt({ id, take, offset, duration, gain }) {
       throw new Error(`${take}: ${sound.voice}의 지금 목소리가 아닌 이전 목소리로 읽은 후보입니다`);
     }
   }
-  const file = take + '.mp3';
+  const file = `${sound.hero}/audio/${take}.mp3`;
   const target = join(root, 'public', recordings, file);
   mkdirSync(dirname(target), { recursive: true });
   copyFileSync(source, target);

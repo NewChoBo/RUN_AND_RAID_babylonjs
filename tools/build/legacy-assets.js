@@ -27,6 +27,8 @@ function legacyPath(file) {
     return file.replace('assets/chapters/ink/', 'assets/chapter-art/');
   if (file.startsWith('assets/chapters/citadel/'))
     return file.replace('assets/chapters/citadel/', 'assets/citadel/');
+  const heroRecording = /^assets\/heroes\/[a-z]+\/audio\/([^/]+\.mp3)$/.exec(file);
+  if (heroRecording) return 'assets/raid/audio/recordings/' + heroRecording[1];
   if (!file.startsWith(packaged)) return;
   const route = file.slice(packaged.length);
   for (const [prefix, legacy] of Object.entries(oldFolders))

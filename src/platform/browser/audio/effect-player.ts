@@ -121,7 +121,7 @@ export function createCombatEffectPlayer<Extra extends string = never>(
     for (const file of wantedTakes) {
       if (takeBuffers.has(file) || takeLoading.has(file)) continue;
       takeLoading.add(file);
-      void fetch(`${combatSoundDirectory}/recordings/${encodeURIComponent(file)}`, {
+      void fetch(`./assets/heroes/${file}`, {
         signal: lifetime.signal,
       })
         .then((response) => {

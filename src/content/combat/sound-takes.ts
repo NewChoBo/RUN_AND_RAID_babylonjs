@@ -12,6 +12,6 @@ export interface SoundTake {
 
 /**
  * The takes adopted for each generated sound (tools/audio/elevenlabs.mjs), in
- * public/assets/raid/audio/recordings/. A sound with several plays one of them at random.
+ * public/assets/heroes/<hero>/audio/. A sound with several plays one of them at random.
  */
 export const soundTakes: Readonly<Partial<Record<string, readonly SoundTake[]>>> = adopted;

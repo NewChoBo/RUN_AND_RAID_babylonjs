@@ -1,7 +1,7 @@
 {
   "abyss-basic-fire": [
     {
-      "file": "abyss-basic-fire-07.mp3",
+      "file": "abyss/audio/abyss-basic-fire-07.mp3",
       "take": "abyss-basic-fire-07",
       "offset": 0.019,
       "duration": 0.461,
@@ -9,7 +9,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-basic-fire-09.mp3",
+      "file": "abyss/audio/abyss-basic-fire-09.mp3",
       "take": "abyss-basic-fire-09",
       "offset": 0,
       "duration": 0.48,
@@ -17,7 +17,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-basic-fire-10.mp3",
+      "file": "abyss/audio/abyss-basic-fire-10.mp3",
       "take": "abyss-basic-fire-10",
       "offset": 0.011,
       "duration": 0.469,
@@ -27,7 +27,7 @@
   ],
   "abyss-basic-hit": [
     {
-      "file": "abyss-basic-hit-06.mp3",
+      "file": "abyss/audio/abyss-basic-hit-06.mp3",
       "take": "abyss-basic-hit-06",
       "offset": 0,
       "duration": 0.467,
@@ -35,7 +35,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-basic-hit-08.mp3",
+      "file": "abyss/audio/abyss-basic-hit-08.mp3",
       "take": "abyss-basic-hit-08",
       "offset": 0,
       "duration": 0.48,
@@ -43,7 +43,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-basic-hit-10.mp3",
+      "file": "abyss/audio/abyss-basic-hit-10.mp3",
       "take": "abyss-basic-hit-10",
       "offset": 0,
       "duration": 0.48,
@@ -53,7 +53,7 @@
   ],
   "abyss-e-end": [
     {
-      "file": "abyss-e-end-06.mp3",
+      "file": "abyss/audio/abyss-e-end-06.mp3",
       "take": "abyss-e-end-06",
       "offset": 0.181,
       "duration": 0.419,
@@ -61,7 +61,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-e-end-07.mp3",
+      "file": "abyss/audio/abyss-e-end-07.mp3",
       "take": "abyss-e-end-07",
       "offset": 0.27,
       "duration": 0.33,
@@ -69,7 +69,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-e-end-08.mp3",
+      "file": "abyss/audio/abyss-e-end-08.mp3",
       "take": "abyss-e-end-08",
       "offset": 0.163,
       "duration": 0.437,
@@ -79,7 +79,7 @@
   ],
   "abyss-e-hit": [
     {
-      "file": "abyss-e-hit-08.mp3",
+      "file": "abyss/audio/abyss-e-hit-08.mp3",
       "take": "abyss-e-hit-08",
       "offset": 0,
       "duration": 0.399,
@@ -87,7 +87,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-e-hit-09.mp3",
+      "file": "abyss/audio/abyss-e-hit-09.mp3",
       "take": "abyss-e-hit-09",
       "offset": 0.041,
       "duration": 0.388,
@@ -95,7 +95,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-e-hit-10.mp3",
+      "file": "abyss/audio/abyss-e-hit-10.mp3",
       "take": "abyss-e-hit-10",
       "offset": 0.009,
       "duration": 0.397,
@@ -105,7 +105,7 @@
   ],
   "abyss-e-move": [
     {
-      "file": "abyss-e-move-06.mp3",
+      "file": "abyss/audio/abyss-e-move-06.mp3",
       "take": "abyss-e-move-06",
       "offset": 0,
       "duration": 2,
@@ -113,7 +113,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-e-move-07.mp3",
+      "file": "abyss/audio/abyss-e-move-07.mp3",
       "take": "abyss-e-move-07",
       "offset": 0,
       "duration": 2,
@@ -121,7 +121,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-e-move-08.mp3",
+      "file": "abyss/audio/abyss-e-move-08.mp3",
       "take": "abyss-e-move-08",
       "offset": 0,
       "duration": 2,
@@ -131,7 +131,7 @@
   ],
   "abyss-e-shift": [
     {
-      "file": "abyss-e-shift-06.mp3",
+      "file": "abyss/audio/abyss-e-shift-06.mp3",
       "take": "abyss-e-shift-06",
       "offset": 0,
       "duration": 0.599,
@@ -139,7 +139,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-e-shift-08.mp3",
+      "file": "abyss/audio/abyss-e-shift-08.mp3",
       "take": "abyss-e-shift-08",
       "offset": 0,
       "duration": 0.576,
@@ -147,7 +147,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-e-shift-09.mp3",
+      "file": "abyss/audio/abyss-e-shift-09.mp3",
       "take": "abyss-e-shift-09",
       "offset": 0.013,
       "duration": 0.573,
@@ -157,7 +157,7 @@
   ],
   "abyss-q-fire": [
     {
-      "file": "abyss-q-fire-06.mp3",
+      "file": "abyss/audio/abyss-q-fire-06.mp3",
       "take": "abyss-q-fire-06",
       "offset": 0.033,
       "duration": 0.555,
@@ -165,7 +165,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-q-fire-08.mp3",
+      "file": "abyss/audio/abyss-q-fire-08.mp3",
       "take": "abyss-q-fire-08",
       "offset": 0.025,
       "duration": 0.549,
@@ -173,7 +173,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-q-fire-10.mp3",
+      "file": "abyss/audio/abyss-q-fire-10.mp3",
       "take": "abyss-q-fire-10",
       "offset": 0,
       "duration": 0.524,
@@ -183,7 +183,7 @@
   ],
   "abyss-q-flight": [
     {
-      "file": "abyss-q-flight-06.mp3",
+      "file": "abyss/audio/abyss-q-flight-06.mp3",
       "take": "abyss-q-flight-06",
       "offset": 0,
       "duration": 1.48,
@@ -191,7 +191,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-q-flight-07.mp3",
+      "file": "abyss/audio/abyss-q-flight-07.mp3",
       "take": "abyss-q-flight-07",
       "offset": 0,
       "duration": 1.48,
@@ -199,7 +199,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-q-flight-08.mp3",
+      "file": "abyss/audio/abyss-q-flight-08.mp3",
       "take": "abyss-q-flight-08",
       "offset": 0,
       "duration": 1.48,
@@ -209,7 +209,7 @@
   ],
   "abyss-q-hit": [
     {
-      "file": "abyss-q-hit-06.mp3",
+      "file": "abyss/audio/abyss-q-hit-06.mp3",
       "take": "abyss-q-hit-06",
       "offset": 0,
       "duration": 0.542,
@@ -217,7 +217,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-q-hit-07.mp3",
+      "file": "abyss/audio/abyss-q-hit-07.mp3",
       "take": "abyss-q-hit-07",
       "offset": 0.037,
       "duration": 0.537,
@@ -225,7 +225,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-q-hit-09.mp3",
+      "file": "abyss/audio/abyss-q-hit-09.mp3",
       "take": "abyss-q-hit-09",
       "offset": 0.025,
       "duration": 0.581,
@@ -235,7 +235,7 @@
   ],
   "abyss-r-fade": [
     {
-      "file": "abyss-r-fade-06.mp3",
+      "file": "abyss/audio/abyss-r-fade-06.mp3",
       "take": "abyss-r-fade-06",
       "offset": 0.031,
       "duration": 0.836,
@@ -243,7 +243,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-r-fade-07.mp3",
+      "file": "abyss/audio/abyss-r-fade-07.mp3",
       "take": "abyss-r-fade-07",
       "offset": 0.015,
       "duration": 0.909,
@@ -251,7 +251,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-r-fade-10.mp3",
+      "file": "abyss/audio/abyss-r-fade-10.mp3",
       "take": "abyss-r-fade-10",
       "offset": 0,
       "duration": 0.832,
@@ -261,7 +261,7 @@
   ],
   "abyss-r-form": [
     {
-      "file": "abyss-r-form-06.mp3",
+      "file": "abyss/audio/abyss-r-form-06.mp3",
       "take": "abyss-r-form-06",
       "offset": 0.021,
       "duration": 1.017,
@@ -269,7 +269,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-r-form-07.mp3",
+      "file": "abyss/audio/abyss-r-form-07.mp3",
       "take": "abyss-r-form-07",
       "offset": 0.087,
       "duration": 0.959,
@@ -277,7 +277,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-r-form-09.mp3",
+      "file": "abyss/audio/abyss-r-form-09.mp3",
       "take": "abyss-r-form-09",
       "offset": 0.061,
       "duration": 0.941,
@@ -287,7 +287,7 @@
   ],
   "abyss-r-hit": [
     {
-      "file": "abyss-r-hit-08.mp3",
+      "file": "abyss/audio/abyss-r-hit-08.mp3",
       "take": "abyss-r-hit-08",
       "offset": 0,
       "duration": 0.413,
@@ -295,7 +295,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-r-hit-09.mp3",
+      "file": "abyss/audio/abyss-r-hit-09.mp3",
       "take": "abyss-r-hit-09",
       "offset": 0,
       "duration": 0.452,
@@ -303,7 +303,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-r-hit-10.mp3",
+      "file": "abyss/audio/abyss-r-hit-10.mp3",
       "take": "abyss-r-hit-10",
       "offset": 0,
       "duration": 0.42,
@@ -313,7 +313,7 @@
   ],
   "abyss-r-pull": [
     {
-      "file": "abyss-r-pull-06.mp3",
+      "file": "abyss/audio/abyss-r-pull-06.mp3",
       "take": "abyss-r-pull-06",
       "offset": 0,
       "duration": 3,
@@ -321,7 +321,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-r-pull-07.mp3",
+      "file": "abyss/audio/abyss-r-pull-07.mp3",
       "take": "abyss-r-pull-07",
       "offset": 0,
       "duration": 3,
@@ -329,7 +329,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-r-pull-08.mp3",
+      "file": "abyss/audio/abyss-r-pull-08.mp3",
       "take": "abyss-r-pull-08",
       "offset": 0,
       "duration": 3,
@@ -339,7 +339,7 @@
   ],
   "abyss-voice-attack1": [
     {
-      "file": "abyss-voice-attack1-06.mp3",
+      "file": "abyss/audio/abyss-voice-attack1-06.mp3",
       "take": "abyss-voice-attack1-06",
       "offset": 0.083,
       "duration": 0.868,
@@ -349,7 +349,7 @@
   ],
   "abyss-voice-attack2": [
     {
-      "file": "abyss-voice-attack2-07.mp3",
+      "file": "abyss/audio/abyss-voice-attack2-07.mp3",
       "take": "abyss-voice-attack2-07",
       "offset": 0.104,
       "duration": 0.477,
@@ -359,7 +359,7 @@
   ],
   "abyss-voice-hurt1": [
     {
-      "file": "abyss-voice-hurt1-06.mp3",
+      "file": "abyss/audio/abyss-voice-hurt1-06.mp3",
       "take": "abyss-voice-hurt1-06",
       "offset": 0.121,
       "duration": 0.468,
@@ -369,7 +369,7 @@
   ],
   "abyss-voice-hurt2": [
     {
-      "file": "abyss-voice-hurt2-05.mp3",
+      "file": "abyss/audio/abyss-voice-hurt2-05.mp3",
       "take": "abyss-voice-hurt2-05",
       "offset": 0.112,
       "duration": 0.578,
@@ -379,7 +379,7 @@
   ],
   "abyss-voice-ko": [
     {
-      "file": "abyss-voice-ko-08.mp3",
+      "file": "abyss/audio/abyss-voice-ko-08.mp3",
       "take": "abyss-voice-ko-08",
       "offset": 0.083,
       "duration": 1.301,
@@ -389,7 +389,7 @@
   ],
   "abyss-voice-ult": [
     {
-      "file": "abyss-voice-ult-07.mp3",
+      "file": "abyss/audio/abyss-voice-ult-07.mp3",
       "take": "abyss-voice-ult-07",
       "offset": 0.096,
       "duration": 1.126,
@@ -399,7 +399,7 @@
   ],
   "abyss-w-pull": [
     {
-      "file": "abyss-w-pull-06.mp3",
+      "file": "abyss/audio/abyss-w-pull-06.mp3",
       "take": "abyss-w-pull-06",
       "offset": 0.15,
       "duration": 1.022,
@@ -407,7 +407,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-w-pull-07.mp3",
+      "file": "abyss/audio/abyss-w-pull-07.mp3",
       "take": "abyss-w-pull-07",
       "offset": 0.283,
       "duration": 0.917,
@@ -415,7 +415,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-w-pull-10.mp3",
+      "file": "abyss/audio/abyss-w-pull-10.mp3",
       "take": "abyss-w-pull-10",
       "offset": 0.283,
       "duration": 0.917,
@@ -425,7 +425,7 @@
   ],
   "abyss-w-warning": [
     {
-      "file": "abyss-w-warning-07.mp3",
+      "file": "abyss/audio/abyss-w-warning-07.mp3",
       "take": "abyss-w-warning-07",
       "offset": 0.019,
       "duration": 0.902,
@@ -433,7 +433,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-w-warning-08.mp3",
+      "file": "abyss/audio/abyss-w-warning-08.mp3",
       "take": "abyss-w-warning-08",
       "offset": 0.019,
       "duration": 0.876,
@@ -441,7 +441,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "abyss-w-warning-10.mp3",
+      "file": "abyss/audio/abyss-w-warning-10.mp3",
       "take": "abyss-w-warning-10",
       "offset": 0.021,
       "duration": 0.873,
@@ -451,7 +451,7 @@
   ],
   "alice-basic-fire": [
     {
-      "file": "alice-basic-fire-07.mp3",
+      "file": "alice/audio/alice-basic-fire-07.mp3",
       "take": "alice-basic-fire-07",
       "offset": 0,
       "duration": 0.48,
@@ -459,7 +459,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-basic-fire-08.mp3",
+      "file": "alice/audio/alice-basic-fire-08.mp3",
       "take": "alice-basic-fire-08",
       "offset": 0,
       "duration": 0.47,
@@ -467,7 +467,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-basic-fire-10.mp3",
+      "file": "alice/audio/alice-basic-fire-10.mp3",
       "take": "alice-basic-fire-10",
       "offset": 0,
       "duration": 0.453,
@@ -477,7 +477,7 @@
   ],
   "alice-basic-hit": [
     {
-      "file": "alice-basic-hit-07.mp3",
+      "file": "alice/audio/alice-basic-hit-07.mp3",
       "take": "alice-basic-hit-07",
       "offset": 0,
       "duration": 0.338,
@@ -485,7 +485,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-basic-hit-08.mp3",
+      "file": "alice/audio/alice-basic-hit-08.mp3",
       "take": "alice-basic-hit-08",
       "offset": 0,
       "duration": 0.331,
@@ -493,7 +493,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-basic-hit-09.mp3",
+      "file": "alice/audio/alice-basic-hit-09.mp3",
       "take": "alice-basic-hit-09",
       "offset": 0,
       "duration": 0.344,
@@ -503,7 +503,7 @@
   ],
   "alice-e-cast": [
     {
-      "file": "alice-e-cast-07.mp3",
+      "file": "alice/audio/alice-e-cast-07.mp3",
       "take": "alice-e-cast-07",
       "offset": 0,
       "duration": 0.514,
@@ -511,7 +511,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-e-cast-09.mp3",
+      "file": "alice/audio/alice-e-cast-09.mp3",
       "take": "alice-e-cast-09",
       "offset": 0,
       "duration": 0.527,
@@ -519,7 +519,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-e-cast-10.mp3",
+      "file": "alice/audio/alice-e-cast-10.mp3",
       "take": "alice-e-cast-10",
       "offset": 0,
       "duration": 0.53,
@@ -529,7 +529,7 @@
   ],
   "alice-e-hit": [
     {
-      "file": "alice-e-hit-07.mp3",
+      "file": "alice/audio/alice-e-hit-07.mp3",
       "take": "alice-e-hit-07",
       "offset": 0,
       "duration": 0.468,
@@ -537,7 +537,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-e-hit-09.mp3",
+      "file": "alice/audio/alice-e-hit-09.mp3",
       "take": "alice-e-hit-09",
       "offset": 0,
       "duration": 0.569,
@@ -545,7 +545,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-e-hit-10.mp3",
+      "file": "alice/audio/alice-e-hit-10.mp3",
       "take": "alice-e-hit-10",
       "offset": 0,
       "duration": 0.453,
@@ -555,7 +555,7 @@
   ],
   "alice-e-shield": [
     {
-      "file": "alice-e-shield-07.mp3",
+      "file": "alice/audio/alice-e-shield-07.mp3",
       "take": "alice-e-shield-07",
       "offset": 0,
       "duration": 0.914,
@@ -563,7 +563,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-e-shield-09.mp3",
+      "file": "alice/audio/alice-e-shield-09.mp3",
       "take": "alice-e-shield-09",
       "offset": 0,
       "duration": 0.958,
@@ -571,7 +571,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-e-shield-10.mp3",
+      "file": "alice/audio/alice-e-shield-10.mp3",
       "take": "alice-e-shield-10",
       "offset": 0,
       "duration": 0.925,
@@ -581,7 +581,7 @@
   ],
   "alice-q-cast": [
     {
-      "file": "alice-q-cast-06.mp3",
+      "file": "alice/audio/alice-q-cast-06.mp3",
       "take": "alice-q-cast-06",
       "offset": 0,
       "duration": 0.707,
@@ -589,7 +589,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-q-cast-09.mp3",
+      "file": "alice/audio/alice-q-cast-09.mp3",
       "take": "alice-q-cast-09",
       "offset": 0,
       "duration": 0.768,
@@ -597,7 +597,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-q-cast-10.mp3",
+      "file": "alice/audio/alice-q-cast-10.mp3",
       "take": "alice-q-cast-10",
       "offset": 0.008,
       "duration": 0.706,
@@ -607,7 +607,7 @@
   ],
   "alice-q-hit": [
     {
-      "file": "alice-q-hit-07.mp3",
+      "file": "alice/audio/alice-q-hit-07.mp3",
       "take": "alice-q-hit-07",
       "offset": 0,
       "duration": 0.595,
@@ -615,7 +615,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-q-hit-08.mp3",
+      "file": "alice/audio/alice-q-hit-08.mp3",
       "take": "alice-q-hit-08",
       "offset": 0,
       "duration": 0.581,
@@ -623,7 +623,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-q-hit-09.mp3",
+      "file": "alice/audio/alice-q-hit-09.mp3",
       "take": "alice-q-hit-09",
       "offset": 0,
       "duration": 0.601,
@@ -633,7 +633,7 @@
   ],
   "alice-r-fade": [
     {
-      "file": "alice-r-fade-06.mp3",
+      "file": "alice/audio/alice-r-fade-06.mp3",
       "take": "alice-r-fade-06",
       "offset": 0.012,
       "duration": 0.941,
@@ -641,7 +641,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-r-fade-07.mp3",
+      "file": "alice/audio/alice-r-fade-07.mp3",
       "take": "alice-r-fade-07",
       "offset": 0.006,
       "duration": 0.922,
@@ -649,7 +649,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-r-fade-09.mp3",
+      "file": "alice/audio/alice-r-fade-09.mp3",
       "take": "alice-r-fade-09",
       "offset": 0.021,
       "duration": 0.866,
@@ -659,7 +659,7 @@
   ],
   "alice-r-form": [
     {
-      "file": "alice-r-form-06.mp3",
+      "file": "alice/audio/alice-r-form-06.mp3",
       "take": "alice-r-form-06",
       "offset": 0.018,
       "duration": 1.156,
@@ -667,7 +667,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-r-form-07.mp3",
+      "file": "alice/audio/alice-r-form-07.mp3",
       "take": "alice-r-form-07",
       "offset": 0.001,
       "duration": 1.158,
@@ -675,7 +675,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-r-form-08.mp3",
+      "file": "alice/audio/alice-r-form-08.mp3",
       "take": "alice-r-form-08",
       "offset": 0.001,
       "duration": 1.105,
@@ -685,7 +685,7 @@
   ],
   "alice-r-pulse": [
     {
-      "file": "alice-r-pulse-06.mp3",
+      "file": "alice/audio/alice-r-pulse-06.mp3",
       "take": "alice-r-pulse-06",
       "offset": 0.01,
       "duration": 0.482,
@@ -693,7 +693,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-r-pulse-08.mp3",
+      "file": "alice/audio/alice-r-pulse-08.mp3",
       "take": "alice-r-pulse-08",
       "offset": 0.043,
       "duration": 0.53,
@@ -701,7 +701,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-r-pulse-09.mp3",
+      "file": "alice/audio/alice-r-pulse-09.mp3",
       "take": "alice-r-pulse-09",
       "offset": 0.009,
       "duration": 0.478,
@@ -711,7 +711,7 @@
   ],
   "alice-voice-attack1": [
     {
-      "file": "alice-voice-attack1-04.mp3",
+      "file": "alice/audio/alice-voice-attack1-04.mp3",
       "take": "alice-voice-attack1-04",
       "offset": 0.09,
       "duration": 0.545,
@@ -721,7 +721,7 @@
   ],
   "alice-voice-attack2": [
     {
-      "file": "alice-voice-attack2-07.mp3",
+      "file": "alice/audio/alice-voice-attack2-07.mp3",
       "take": "alice-voice-attack2-07",
       "offset": 0.078,
       "duration": 1.189,
@@ -731,7 +731,7 @@
   ],
   "alice-voice-hurt1": [
     {
-      "file": "alice-voice-hurt1-07.mp3",
+      "file": "alice/audio/alice-voice-hurt1-07.mp3",
       "take": "alice-voice-hurt1-07",
       "offset": 0.101,
       "duration": 0.846,
@@ -741,7 +741,7 @@
   ],
   "alice-voice-hurt2": [
     {
-      "file": "alice-voice-hurt2-05.mp3",
+      "file": "alice/audio/alice-voice-hurt2-05.mp3",
       "take": "alice-voice-hurt2-05",
       "offset": 0.135,
       "duration": 1.465,
@@ -751,7 +751,7 @@
   ],
   "alice-voice-ko": [
     {
-      "file": "alice-voice-ko-06.mp3",
+      "file": "alice/audio/alice-voice-ko-06.mp3",
       "take": "alice-voice-ko-06",
       "offset": 0.097,
       "duration": 0.839,
@@ -761,7 +761,7 @@
   ],
   "alice-voice-ult": [
     {
-      "file": "alice-voice-ult-07.mp3",
+      "file": "alice/audio/alice-voice-ult-07.mp3",
       "take": "alice-voice-ult-07",
       "offset": 0.082,
       "duration": 0.896,
@@ -771,7 +771,7 @@
   ],
   "alice-w-cast": [
     {
-      "file": "alice-w-cast-06.mp3",
+      "file": "alice/audio/alice-w-cast-06.mp3",
       "take": "alice-w-cast-06",
       "offset": 0,
       "duration": 0.786,
@@ -779,7 +779,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-w-cast-08.mp3",
+      "file": "alice/audio/alice-w-cast-08.mp3",
       "take": "alice-w-cast-08",
       "offset": 0,
       "duration": 0.799,
@@ -787,7 +787,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-w-cast-09.mp3",
+      "file": "alice/audio/alice-w-cast-09.mp3",
       "take": "alice-w-cast-09",
       "offset": 0.012,
       "duration": 0.768,
@@ -797,7 +797,7 @@
   ],
   "alice-w-heal": [
     {
-      "file": "alice-w-heal-07.mp3",
+      "file": "alice/audio/alice-w-heal-07.mp3",
       "take": "alice-w-heal-07",
       "offset": 0.003,
       "duration": 0.997,
@@ -805,7 +805,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-w-heal-08.mp3",
+      "file": "alice/audio/alice-w-heal-08.mp3",
       "take": "alice-w-heal-08",
       "offset": 0.036,
       "duration": 0.9,
@@ -813,7 +813,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "alice-w-heal-10.mp3",
+      "file": "alice/audio/alice-w-heal-10.mp3",
       "take": "alice-w-heal-10",
       "offset": 0.013,
       "duration": 0.88,
@@ -823,7 +823,7 @@
   ],
   "drizz-basic-hit": [
     {
-      "file": "drizz-basic-hit-07.mp3",
+      "file": "drizz/audio/drizz-basic-hit-07.mp3",
       "take": "drizz-basic-hit-07",
       "offset": 0,
       "duration": 0.407,
@@ -831,7 +831,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-basic-hit-08.mp3",
+      "file": "drizz/audio/drizz-basic-hit-08.mp3",
       "take": "drizz-basic-hit-08",
       "offset": 0,
       "duration": 0.401,
@@ -839,7 +839,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-basic-hit-10.mp3",
+      "file": "drizz/audio/drizz-basic-hit-10.mp3",
       "take": "drizz-basic-hit-10",
       "offset": 0,
       "duration": 0.359,
@@ -849,7 +849,7 @@
   ],
   "drizz-basic-swing": [
     {
-      "file": "drizz-basic-swing-06.mp3",
+      "file": "drizz/audio/drizz-basic-swing-06.mp3",
       "take": "drizz-basic-swing-06",
       "offset": 0.024,
       "duration": 0.431,
@@ -857,7 +857,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-basic-swing-08.mp3",
+      "file": "drizz/audio/drizz-basic-swing-08.mp3",
       "take": "drizz-basic-swing-08",
       "offset": 0.026,
       "duration": 0.454,
@@ -865,7 +865,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-basic-swing-10.mp3",
+      "file": "drizz/audio/drizz-basic-swing-10.mp3",
       "take": "drizz-basic-swing-10",
       "offset": 0.01,
       "duration": 0.424,
@@ -875,7 +875,7 @@
   ],
   "drizz-e-drop": [
     {
-      "file": "drizz-e-drop-06.mp3",
+      "file": "drizz/audio/drizz-e-drop-06.mp3",
       "take": "drizz-e-drop-06",
       "offset": 0.041,
       "duration": 0.492,
@@ -883,7 +883,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-e-drop-09.mp3",
+      "file": "drizz/audio/drizz-e-drop-09.mp3",
       "take": "drizz-e-drop-09",
       "offset": 0.022,
       "duration": 0.457,
@@ -891,7 +891,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-e-drop-10.mp3",
+      "file": "drizz/audio/drizz-e-drop-10.mp3",
       "take": "drizz-e-drop-10",
       "offset": 0.03,
       "duration": 0.423,
@@ -901,7 +901,7 @@
   ],
   "drizz-e-slam": [
     {
-      "file": "drizz-e-slam-06.mp3",
+      "file": "drizz/audio/drizz-e-slam-06.mp3",
       "take": "drizz-e-slam-06",
       "offset": 0.03,
       "duration": 0.725,
@@ -909,7 +909,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-e-slam-09.mp3",
+      "file": "drizz/audio/drizz-e-slam-09.mp3",
       "take": "drizz-e-slam-09",
       "offset": 0.044,
       "duration": 0.739,
@@ -917,7 +917,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-e-slam-10.mp3",
+      "file": "drizz/audio/drizz-e-slam-10.mp3",
       "take": "drizz-e-slam-10",
       "offset": 0.029,
       "duration": 0.742,
@@ -927,7 +927,7 @@
   ],
   "drizz-e-wave": [
     {
-      "file": "drizz-e-wave-07.mp3",
+      "file": "drizz/audio/drizz-e-wave-07.mp3",
       "take": "drizz-e-wave-07",
       "offset": 0.018,
       "duration": 0.979,
@@ -935,7 +935,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-e-wave-08.mp3",
+      "file": "drizz/audio/drizz-e-wave-08.mp3",
       "take": "drizz-e-wave-08",
       "offset": 0.026,
       "duration": 1.056,
@@ -943,7 +943,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-e-wave-10.mp3",
+      "file": "drizz/audio/drizz-e-wave-10.mp3",
       "take": "drizz-e-wave-10",
       "offset": 0.046,
       "duration": 1.023,
@@ -953,7 +953,7 @@
   ],
   "drizz-q-fire": [
     {
-      "file": "drizz-q-fire-07.mp3",
+      "file": "drizz/audio/drizz-q-fire-07.mp3",
       "take": "drizz-q-fire-07",
       "offset": 0.029,
       "duration": 0.517,
@@ -961,7 +961,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-q-fire-08.mp3",
+      "file": "drizz/audio/drizz-q-fire-08.mp3",
       "take": "drizz-q-fire-08",
       "offset": 0,
       "duration": 0.48,
@@ -969,7 +969,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-q-fire-09.mp3",
+      "file": "drizz/audio/drizz-q-fire-09.mp3",
       "take": "drizz-q-fire-09",
       "offset": 0.009,
       "duration": 0.45,
@@ -979,7 +979,7 @@
   ],
   "drizz-q-hit": [
     {
-      "file": "drizz-q-hit-08.mp3",
+      "file": "drizz/audio/drizz-q-hit-08.mp3",
       "take": "drizz-q-hit-08",
       "offset": 0.017,
       "duration": 0.213,
@@ -987,7 +987,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-q-hit-09.mp3",
+      "file": "drizz/audio/drizz-q-hit-09.mp3",
       "take": "drizz-q-hit-09",
       "offset": 0.042,
       "duration": 0.225,
@@ -995,7 +995,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-q-hit-10.mp3",
+      "file": "drizz/audio/drizz-q-hit-10.mp3",
       "take": "drizz-q-hit-10",
       "offset": 0.066,
       "duration": 0.218,
@@ -1005,7 +1005,7 @@
   ],
   "drizz-q-return": [
     {
-      "file": "drizz-q-return-06.mp3",
+      "file": "drizz/audio/drizz-q-return-06.mp3",
       "take": "drizz-q-return-06",
       "offset": 0.071,
       "duration": 0.529,
@@ -1013,7 +1013,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-q-return-07.mp3",
+      "file": "drizz/audio/drizz-q-return-07.mp3",
       "take": "drizz-q-return-07",
       "offset": 0.098,
       "duration": 0.502,
@@ -1021,7 +1021,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-q-return-08.mp3",
+      "file": "drizz/audio/drizz-q-return-08.mp3",
       "take": "drizz-q-return-08",
       "offset": 0.072,
       "duration": 0.528,
@@ -1031,7 +1031,7 @@
   ],
   "drizz-r-dash": [
     {
-      "file": "drizz-r-dash-06.mp3",
+      "file": "drizz/audio/drizz-r-dash-06.mp3",
       "take": "drizz-r-dash-06",
       "offset": 0.097,
       "duration": 0.431,
@@ -1039,7 +1039,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-r-dash-08.mp3",
+      "file": "drizz/audio/drizz-r-dash-08.mp3",
       "take": "drizz-r-dash-08",
       "offset": 0.026,
       "duration": 0.461,
@@ -1047,7 +1047,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-r-dash-09.mp3",
+      "file": "drizz/audio/drizz-r-dash-09.mp3",
       "take": "drizz-r-dash-09",
       "offset": 0,
       "duration": 0.51,
@@ -1057,7 +1057,7 @@
   ],
   "drizz-r-fire": [
     {
-      "file": "drizz-r-fire-07.mp3",
+      "file": "drizz/audio/drizz-r-fire-07.mp3",
       "take": "drizz-r-fire-07",
       "offset": 0.01,
       "duration": 0.506,
@@ -1065,7 +1065,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-r-fire-08.mp3",
+      "file": "drizz/audio/drizz-r-fire-08.mp3",
       "take": "drizz-r-fire-08",
       "offset": 0.023,
       "duration": 0.473,
@@ -1073,7 +1073,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-r-fire-09.mp3",
+      "file": "drizz/audio/drizz-r-fire-09.mp3",
       "take": "drizz-r-fire-09",
       "offset": 0.006,
       "duration": 0.431,
@@ -1083,7 +1083,7 @@
   ],
   "drizz-r-hit": [
     {
-      "file": "drizz-r-hit-06.mp3",
+      "file": "drizz/audio/drizz-r-hit-06.mp3",
       "take": "drizz-r-hit-06",
       "offset": 0.002,
       "duration": 0.461,
@@ -1091,7 +1091,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-r-hit-07.mp3",
+      "file": "drizz/audio/drizz-r-hit-07.mp3",
       "take": "drizz-r-hit-07",
       "offset": 0.001,
       "duration": 0.45,
@@ -1099,7 +1099,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-r-hit-10.mp3",
+      "file": "drizz/audio/drizz-r-hit-10.mp3",
       "take": "drizz-r-hit-10",
       "offset": 0,
       "duration": 0.437,
@@ -1109,7 +1109,7 @@
   ],
   "drizz-r-impact": [
     {
-      "file": "drizz-r-impact-06.mp3",
+      "file": "drizz/audio/drizz-r-impact-06.mp3",
       "take": "drizz-r-impact-06",
       "offset": 0.024,
       "duration": 0.584,
@@ -1117,7 +1117,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-r-impact-08.mp3",
+      "file": "drizz/audio/drizz-r-impact-08.mp3",
       "take": "drizz-r-impact-08",
       "offset": 0.05,
       "duration": 0.672,
@@ -1125,7 +1125,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-r-impact-09.mp3",
+      "file": "drizz/audio/drizz-r-impact-09.mp3",
       "take": "drizz-r-impact-09",
       "offset": 0.034,
       "duration": 0.658,
@@ -1135,7 +1135,7 @@
   ],
   "drizz-voice-attack1": [
     {
-      "file": "drizz-voice-attack1-02.mp3",
+      "file": "drizz/audio/drizz-voice-attack1-02.mp3",
       "take": "drizz-voice-attack1-02",
       "offset": 0.032,
       "duration": 0.539,
@@ -1145,7 +1145,7 @@
   ],
   "drizz-voice-attack2": [
     {
-      "file": "drizz-voice-attack2-02.mp3",
+      "file": "drizz/audio/drizz-voice-attack2-02.mp3",
       "take": "drizz-voice-attack2-02",
       "offset": 0.046,
       "duration": 0.518,
@@ -1155,7 +1155,7 @@
   ],
   "drizz-voice-hurt1": [
     {
-      "file": "drizz-voice-hurt1-04.mp3",
+      "file": "drizz/audio/drizz-voice-hurt1-04.mp3",
       "take": "drizz-voice-hurt1-04",
       "offset": 0.025,
       "duration": 0.494,
@@ -1165,7 +1165,7 @@
   ],
   "drizz-voice-hurt2": [
     {
-      "file": "drizz-voice-hurt2-04.mp3",
+      "file": "drizz/audio/drizz-voice-hurt2-04.mp3",
       "take": "drizz-voice-hurt2-04",
       "offset": 0.024,
       "duration": 0.549,
@@ -1175,7 +1175,7 @@
   ],
   "drizz-voice-ko": [
     {
-      "file": "drizz-voice-ko-02.mp3",
+      "file": "drizz/audio/drizz-voice-ko-02.mp3",
       "take": "drizz-voice-ko-02",
       "offset": 0.052,
       "duration": 1.37,
@@ -1185,7 +1185,7 @@
   ],
   "drizz-voice-ult": [
     {
-      "file": "drizz-voice-ult-05.mp3",
+      "file": "drizz/audio/drizz-voice-ult-05.mp3",
       "take": "drizz-voice-ult-05",
       "offset": 0.036,
       "duration": 1.597,
@@ -1195,7 +1195,7 @@
   ],
   "drizz-w-launch": [
     {
-      "file": "drizz-w-launch-06.mp3",
+      "file": "drizz/audio/drizz-w-launch-06.mp3",
       "take": "drizz-w-launch-06",
       "offset": 0.025,
       "duration": 0.491,
@@ -1203,7 +1203,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-w-launch-07.mp3",
+      "file": "drizz/audio/drizz-w-launch-07.mp3",
       "take": "drizz-w-launch-07",
       "offset": 0.003,
       "duration": 0.474,
@@ -1211,7 +1211,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-w-launch-10.mp3",
+      "file": "drizz/audio/drizz-w-launch-10.mp3",
       "take": "drizz-w-launch-10",
       "offset": 0.012,
       "duration": 0.565,
@@ -1221,7 +1221,7 @@
   ],
   "drizz-w-swing": [
     {
-      "file": "drizz-w-swing-06.mp3",
+      "file": "drizz/audio/drizz-w-swing-06.mp3",
       "take": "drizz-w-swing-06",
       "offset": 0.022,
       "duration": 0.365,
@@ -1229,7 +1229,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-w-swing-07.mp3",
+      "file": "drizz/audio/drizz-w-swing-07.mp3",
       "take": "drizz-w-swing-07",
       "offset": 0,
       "duration": 0.43,
@@ -1237,7 +1237,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "drizz-w-swing-09.mp3",
+      "file": "drizz/audio/drizz-w-swing-09.mp3",
       "take": "drizz-w-swing-09",
       "offset": 0.007,
       "duration": 0.404,
@@ -1247,7 +1247,7 @@
   ],
   "flare-basic-fire": [
     {
-      "file": "flare-basic-fire-06.mp3",
+      "file": "flare/audio/flare-basic-fire-06.mp3",
       "take": "flare-basic-fire-06",
       "offset": 0.008,
       "duration": 0.455,
@@ -1255,7 +1255,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-basic-fire-08.mp3",
+      "file": "flare/audio/flare-basic-fire-08.mp3",
       "take": "flare-basic-fire-08",
       "offset": 0.033,
       "duration": 0.411,
@@ -1263,7 +1263,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-basic-fire-09.mp3",
+      "file": "flare/audio/flare-basic-fire-09.mp3",
       "take": "flare-basic-fire-09",
       "offset": 0.026,
       "duration": 0.451,
@@ -1273,7 +1273,7 @@
   ],
   "flare-basic-hit": [
     {
-      "file": "flare-basic-hit-06.mp3",
+      "file": "flare/audio/flare-basic-hit-06.mp3",
       "take": "flare-basic-hit-06",
       "offset": 0.015,
       "duration": 0.449,
@@ -1281,7 +1281,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-basic-hit-08.mp3",
+      "file": "flare/audio/flare-basic-hit-08.mp3",
       "take": "flare-basic-hit-08",
       "offset": 0.005,
       "duration": 0.468,
@@ -1289,7 +1289,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-basic-hit-09.mp3",
+      "file": "flare/audio/flare-basic-hit-09.mp3",
       "take": "flare-basic-hit-09",
       "offset": 0.001,
       "duration": 0.479,
@@ -1299,7 +1299,7 @@
   ],
   "flare-e-burn": [
     {
-      "file": "flare-e-burn-06.mp3",
+      "file": "flare/audio/flare-e-burn-06.mp3",
       "take": "flare-e-burn-06",
       "offset": 0.019,
       "duration": 0.396,
@@ -1307,7 +1307,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-e-burn-07.mp3",
+      "file": "flare/audio/flare-e-burn-07.mp3",
       "take": "flare-e-burn-07",
       "offset": 0.018,
       "duration": 0.405,
@@ -1315,7 +1315,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-e-burn-08.mp3",
+      "file": "flare/audio/flare-e-burn-08.mp3",
       "take": "flare-e-burn-08",
       "offset": 0.02,
       "duration": 0.42,
@@ -1325,7 +1325,7 @@
   ],
   "flare-e-ignite": [
     {
-      "file": "flare-e-ignite-06.mp3",
+      "file": "flare/audio/flare-e-ignite-06.mp3",
       "take": "flare-e-ignite-06",
       "offset": 0.021,
       "duration": 0.519,
@@ -1333,7 +1333,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-e-ignite-07.mp3",
+      "file": "flare/audio/flare-e-ignite-07.mp3",
       "take": "flare-e-ignite-07",
       "offset": 0.025,
       "duration": 0.543,
@@ -1341,7 +1341,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-e-ignite-08.mp3",
+      "file": "flare/audio/flare-e-ignite-08.mp3",
       "take": "flare-e-ignite-08",
       "offset": 0.006,
       "duration": 0.522,
@@ -1351,7 +1351,7 @@
   ],
   "flare-q-charge": [
     {
-      "file": "flare-q-charge-06.mp3",
+      "file": "flare/audio/flare-q-charge-06.mp3",
       "take": "flare-q-charge-06",
       "offset": 0.013,
       "duration": 0.785,
@@ -1359,7 +1359,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-q-charge-07.mp3",
+      "file": "flare/audio/flare-q-charge-07.mp3",
       "take": "flare-q-charge-07",
       "offset": 0.033,
       "duration": 0.746,
@@ -1367,7 +1367,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-q-charge-09.mp3",
+      "file": "flare/audio/flare-q-charge-09.mp3",
       "take": "flare-q-charge-09",
       "offset": 0.018,
       "duration": 0.757,
@@ -1377,7 +1377,7 @@
   ],
   "flare-q-explode": [
     {
-      "file": "flare-q-explode-07.mp3",
+      "file": "flare/audio/flare-q-explode-07.mp3",
       "take": "flare-q-explode-07",
       "offset": 0.024,
       "duration": 1.018,
@@ -1385,7 +1385,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-q-explode-08.mp3",
+      "file": "flare/audio/flare-q-explode-08.mp3",
       "take": "flare-q-explode-08",
       "offset": 0.032,
       "duration": 0.996,
@@ -1393,7 +1393,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-q-explode-09.mp3",
+      "file": "flare/audio/flare-q-explode-09.mp3",
       "take": "flare-q-explode-09",
       "offset": 0.003,
       "duration": 1.024,
@@ -1403,7 +1403,7 @@
   ],
   "flare-q-fire": [
     {
-      "file": "flare-q-fire-06.mp3",
+      "file": "flare/audio/flare-q-fire-06.mp3",
       "take": "flare-q-fire-06",
       "offset": 0.019,
       "duration": 0.581,
@@ -1411,7 +1411,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-q-fire-07.mp3",
+      "file": "flare/audio/flare-q-fire-07.mp3",
       "take": "flare-q-fire-07",
       "offset": 0.009,
       "duration": 0.591,
@@ -1419,7 +1419,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-q-fire-08.mp3",
+      "file": "flare/audio/flare-q-fire-08.mp3",
       "take": "flare-q-fire-08",
       "offset": 0.01,
       "duration": 0.59,
@@ -1429,7 +1429,7 @@
   ],
   "flare-r-linger": [
     {
-      "file": "flare-r-linger-06.mp3",
+      "file": "flare/audio/flare-r-linger-06.mp3",
       "take": "flare-r-linger-06",
       "offset": 0.027,
       "duration": 1.684,
@@ -1437,7 +1437,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-r-linger-08.mp3",
+      "file": "flare/audio/flare-r-linger-08.mp3",
       "take": "flare-r-linger-08",
       "offset": 0.023,
       "duration": 1.821,
@@ -1445,7 +1445,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-r-linger-10.mp3",
+      "file": "flare/audio/flare-r-linger-10.mp3",
       "take": "flare-r-linger-10",
       "offset": 0.103,
       "duration": 1.714,
@@ -1455,7 +1455,7 @@
   ],
   "flare-r-pillar": [
     {
-      "file": "flare-r-pillar-06.mp3",
+      "file": "flare/audio/flare-r-pillar-06.mp3",
       "take": "flare-r-pillar-06",
       "offset": 0.031,
       "duration": 1.428,
@@ -1463,7 +1463,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-r-pillar-07.mp3",
+      "file": "flare/audio/flare-r-pillar-07.mp3",
       "take": "flare-r-pillar-07",
       "offset": 0.01,
       "duration": 1.615,
@@ -1471,7 +1471,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-r-pillar-10.mp3",
+      "file": "flare/audio/flare-r-pillar-10.mp3",
       "take": "flare-r-pillar-10",
       "offset": 0.023,
       "duration": 1.643,
@@ -1481,7 +1481,7 @@
   ],
   "flare-r-warning": [
     {
-      "file": "flare-r-warning-07.mp3",
+      "file": "flare/audio/flare-r-warning-07.mp3",
       "take": "flare-r-warning-07",
       "offset": 0.023,
       "duration": 1.177,
@@ -1489,7 +1489,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-r-warning-08.mp3",
+      "file": "flare/audio/flare-r-warning-08.mp3",
       "take": "flare-r-warning-08",
       "offset": 0.022,
       "duration": 1.092,
@@ -1497,7 +1497,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-r-warning-10.mp3",
+      "file": "flare/audio/flare-r-warning-10.mp3",
       "take": "flare-r-warning-10",
       "offset": 0.074,
       "duration": 1.126,
@@ -1507,7 +1507,7 @@
   ],
   "flare-voice-attack1": [
     {
-      "file": "flare-voice-attack1-04.mp3",
+      "file": "flare/audio/flare-voice-attack1-04.mp3",
       "take": "flare-voice-attack1-04",
       "offset": 0.124,
       "duration": 0.463,
@@ -1517,7 +1517,7 @@
   ],
   "flare-voice-attack2": [
     {
-      "file": "flare-voice-attack2-06.mp3",
+      "file": "flare/audio/flare-voice-attack2-06.mp3",
       "take": "flare-voice-attack2-06",
       "offset": 0.132,
       "duration": 1.058,
@@ -1527,7 +1527,7 @@
   ],
   "flare-voice-hurt1": [
     {
-      "file": "flare-voice-hurt1-07.mp3",
+      "file": "flare/audio/flare-voice-hurt1-07.mp3",
       "take": "flare-voice-hurt1-07",
       "offset": 0.123,
       "duration": 0.664,
@@ -1537,7 +1537,7 @@
   ],
   "flare-voice-hurt2": [
     {
-      "file": "flare-voice-hurt2-04.mp3",
+      "file": "flare/audio/flare-voice-hurt2-04.mp3",
       "take": "flare-voice-hurt2-04",
       "offset": 0.085,
       "duration": 0.555,
@@ -1547,7 +1547,7 @@
   ],
   "flare-voice-ko": [
     {
-      "file": "flare-voice-ko-06.mp3",
+      "file": "flare/audio/flare-voice-ko-06.mp3",
       "take": "flare-voice-ko-06",
       "offset": 0.178,
       "duration": 1.057,
@@ -1557,7 +1557,7 @@
   ],
   "flare-voice-ult": [
     {
-      "file": "flare-voice-ult-08.mp3",
+      "file": "flare/audio/flare-voice-ult-08.mp3",
       "take": "flare-voice-ult-08",
       "offset": 0.071,
       "duration": 1.021,
@@ -1567,7 +1567,7 @@
   ],
   "flare-w-blast": [
     {
-      "file": "flare-w-blast-07.mp3",
+      "file": "flare/audio/flare-w-blast-07.mp3",
       "take": "flare-w-blast-07",
       "offset": 0.018,
       "duration": 0.808,
@@ -1575,7 +1575,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-w-blast-08.mp3",
+      "file": "flare/audio/flare-w-blast-08.mp3",
       "take": "flare-w-blast-08",
       "offset": 0.01,
       "duration": 0.818,
@@ -1583,7 +1583,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-w-blast-09.mp3",
+      "file": "flare/audio/flare-w-blast-09.mp3",
       "take": "flare-w-blast-09",
       "offset": 0.017,
       "duration": 0.822,
@@ -1593,7 +1593,7 @@
   ],
   "flare-w-spread": [
     {
-      "file": "flare-w-spread-08.mp3",
+      "file": "flare/audio/flare-w-spread-08.mp3",
       "take": "flare-w-spread-08",
       "offset": 0.025,
       "duration": 1.195,
@@ -1601,7 +1601,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-w-spread-09.mp3",
+      "file": "flare/audio/flare-w-spread-09.mp3",
       "take": "flare-w-spread-09",
       "offset": 0.039,
       "duration": 1.219,
@@ -1609,7 +1609,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "flare-w-spread-10.mp3",
+      "file": "flare/audio/flare-w-spread-10.mp3",
       "take": "flare-w-spread-10",
       "offset": 0.018,
       "duration": 1.232,
@@ -1619,7 +1619,7 @@
   ],
   "freesia-basic-fire": [
     {
-      "file": "freesia-basic-fire-06.mp3",
+      "file": "freesia/audio/freesia-basic-fire-06.mp3",
       "take": "freesia-basic-fire-06",
       "offset": 0,
       "duration": 0.377,
@@ -1627,7 +1627,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-basic-fire-07.mp3",
+      "file": "freesia/audio/freesia-basic-fire-07.mp3",
       "take": "freesia-basic-fire-07",
       "offset": 0.022,
       "duration": 0.396,
@@ -1635,7 +1635,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-basic-fire-08.mp3",
+      "file": "freesia/audio/freesia-basic-fire-08.mp3",
       "take": "freesia-basic-fire-08",
       "offset": 0.004,
       "duration": 0.415,
@@ -1645,7 +1645,7 @@
   ],
   "freesia-basic-hit": [
     {
-      "file": "freesia-basic-hit-06.mp3",
+      "file": "freesia/audio/freesia-basic-hit-06.mp3",
       "take": "freesia-basic-hit-06",
       "offset": 0,
       "duration": 0.424,
@@ -1653,7 +1653,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-basic-hit-07.mp3",
+      "file": "freesia/audio/freesia-basic-hit-07.mp3",
       "take": "freesia-basic-hit-07",
       "offset": 0,
       "duration": 0.317,
@@ -1661,7 +1661,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-basic-hit-08.mp3",
+      "file": "freesia/audio/freesia-basic-hit-08.mp3",
       "take": "freesia-basic-hit-08",
       "offset": 0.007,
       "duration": 0.444,
@@ -1671,7 +1671,7 @@
   ],
   "freesia-e-decoy": [
     {
-      "file": "freesia-e-decoy-06.mp3",
+      "file": "freesia/audio/freesia-e-decoy-06.mp3",
       "take": "freesia-e-decoy-06",
       "offset": 0,
       "duration": 0.528,
@@ -1679,7 +1679,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-e-decoy-09.mp3",
+      "file": "freesia/audio/freesia-e-decoy-09.mp3",
       "take": "freesia-e-decoy-09",
       "offset": 0,
       "duration": 0.535,
@@ -1687,7 +1687,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-e-decoy-10.mp3",
+      "file": "freesia/audio/freesia-e-decoy-10.mp3",
       "take": "freesia-e-decoy-10",
       "offset": 0,
       "duration": 0.493,
@@ -1697,7 +1697,7 @@
   ],
   "freesia-e-pop": [
     {
-      "file": "freesia-e-pop-06.mp3",
+      "file": "freesia/audio/freesia-e-pop-06.mp3",
       "take": "freesia-e-pop-06",
       "offset": 0.004,
       "duration": 0.609,
@@ -1705,7 +1705,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-e-pop-08.mp3",
+      "file": "freesia/audio/freesia-e-pop-08.mp3",
       "take": "freesia-e-pop-08",
       "offset": 0.003,
       "duration": 0.534,
@@ -1713,7 +1713,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-e-pop-09.mp3",
+      "file": "freesia/audio/freesia-e-pop-09.mp3",
       "take": "freesia-e-pop-09",
       "offset": 0.021,
       "duration": 0.569,
@@ -1723,7 +1723,7 @@
   ],
   "freesia-e-vanish": [
     {
-      "file": "freesia-e-vanish-06.mp3",
+      "file": "freesia/audio/freesia-e-vanish-06.mp3",
       "take": "freesia-e-vanish-06",
       "offset": 0,
       "duration": 0.319,
@@ -1731,7 +1731,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-e-vanish-08.mp3",
+      "file": "freesia/audio/freesia-e-vanish-08.mp3",
       "take": "freesia-e-vanish-08",
       "offset": 0,
       "duration": 0.34,
@@ -1739,7 +1739,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-e-vanish-09.mp3",
+      "file": "freesia/audio/freesia-e-vanish-09.mp3",
       "take": "freesia-e-vanish-09",
       "offset": 0,
       "duration": 0.311,
@@ -1749,7 +1749,7 @@
   ],
   "freesia-q-cloud": [
     {
-      "file": "freesia-q-cloud-07.mp3",
+      "file": "freesia/audio/freesia-q-cloud-07.mp3",
       "take": "freesia-q-cloud-07",
       "offset": 0.004,
       "duration": 0.687,
@@ -1757,7 +1757,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-q-cloud-08.mp3",
+      "file": "freesia/audio/freesia-q-cloud-08.mp3",
       "take": "freesia-q-cloud-08",
       "offset": 0.006,
       "duration": 0.699,
@@ -1765,7 +1765,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-q-cloud-09.mp3",
+      "file": "freesia/audio/freesia-q-cloud-09.mp3",
       "take": "freesia-q-cloud-09",
       "offset": 0.029,
       "duration": 0.818,
@@ -1775,7 +1775,7 @@
   ],
   "freesia-q-pulse": [
     {
-      "file": "freesia-q-pulse-07.mp3",
+      "file": "freesia/audio/freesia-q-pulse-07.mp3",
       "take": "freesia-q-pulse-07",
       "offset": 0,
       "duration": 0.403,
@@ -1783,7 +1783,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-q-pulse-08.mp3",
+      "file": "freesia/audio/freesia-q-pulse-08.mp3",
       "take": "freesia-q-pulse-08",
       "offset": 0,
       "duration": 0.467,
@@ -1791,7 +1791,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-q-pulse-10.mp3",
+      "file": "freesia/audio/freesia-q-pulse-10.mp3",
       "take": "freesia-q-pulse-10",
       "offset": 0,
       "duration": 0.435,
@@ -1801,7 +1801,7 @@
   ],
   "freesia-q-throw": [
     {
-      "file": "freesia-q-throw-07.mp3",
+      "file": "freesia/audio/freesia-q-throw-07.mp3",
       "take": "freesia-q-throw-07",
       "offset": 0.085,
       "duration": 0.23,
@@ -1809,7 +1809,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-q-throw-08.mp3",
+      "file": "freesia/audio/freesia-q-throw-08.mp3",
       "take": "freesia-q-throw-08",
       "offset": 0.033,
       "duration": 0.267,
@@ -1817,7 +1817,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-q-throw-10.mp3",
+      "file": "freesia/audio/freesia-q-throw-10.mp3",
       "take": "freesia-q-throw-10",
       "offset": 0.006,
       "duration": 0.235,
@@ -1827,7 +1827,7 @@
   ],
   "freesia-r-bind": [
     {
-      "file": "freesia-r-bind-06.mp3",
+      "file": "freesia/audio/freesia-r-bind-06.mp3",
       "take": "freesia-r-bind-06",
       "offset": 0.038,
       "duration": 0.647,
@@ -1835,7 +1835,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-r-bind-07.mp3",
+      "file": "freesia/audio/freesia-r-bind-07.mp3",
       "take": "freesia-r-bind-07",
       "offset": 0.028,
       "duration": 0.544,
@@ -1843,7 +1843,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-r-bind-09.mp3",
+      "file": "freesia/audio/freesia-r-bind-09.mp3",
       "take": "freesia-r-bind-09",
       "offset": 0.012,
       "duration": 0.749,
@@ -1853,7 +1853,7 @@
   ],
   "freesia-r-place": [
     {
-      "file": "freesia-r-place-07.mp3",
+      "file": "freesia/audio/freesia-r-place-07.mp3",
       "take": "freesia-r-place-07",
       "offset": 0.018,
       "duration": 0.503,
@@ -1861,7 +1861,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-r-place-08.mp3",
+      "file": "freesia/audio/freesia-r-place-08.mp3",
       "take": "freesia-r-place-08",
       "offset": 0.008,
       "duration": 0.499,
@@ -1869,7 +1869,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-r-place-10.mp3",
+      "file": "freesia/audio/freesia-r-place-10.mp3",
       "take": "freesia-r-place-10",
       "offset": 0.027,
       "duration": 0.525,
@@ -1879,7 +1879,7 @@
   ],
   "freesia-r-trigger": [
     {
-      "file": "freesia-r-trigger-07.mp3",
+      "file": "freesia/audio/freesia-r-trigger-07.mp3",
       "take": "freesia-r-trigger-07",
       "offset": 0.001,
       "duration": 0.285,
@@ -1887,7 +1887,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-r-trigger-09.mp3",
+      "file": "freesia/audio/freesia-r-trigger-09.mp3",
       "take": "freesia-r-trigger-09",
       "offset": 0.022,
       "duration": 0.294,
@@ -1895,7 +1895,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-r-trigger-10.mp3",
+      "file": "freesia/audio/freesia-r-trigger-10.mp3",
       "take": "freesia-r-trigger-10",
       "offset": 0,
       "duration": 0.303,
@@ -1905,7 +1905,7 @@
   ],
   "freesia-voice-attack1": [
     {
-      "file": "freesia-voice-attack1-04.mp3",
+      "file": "freesia/audio/freesia-voice-attack1-04.mp3",
       "take": "freesia-voice-attack1-04",
       "offset": 0.035,
       "duration": 0.522,
@@ -1915,7 +1915,7 @@
   ],
   "freesia-voice-attack2": [
     {
-      "file": "freesia-voice-attack2-03.mp3",
+      "file": "freesia/audio/freesia-voice-attack2-03.mp3",
       "take": "freesia-voice-attack2-03",
       "offset": 0.019,
       "duration": 0.591,
@@ -1925,7 +1925,7 @@
   ],
   "freesia-voice-hurt1": [
     {
-      "file": "freesia-voice-hurt1-02.mp3",
+      "file": "freesia/audio/freesia-voice-hurt1-02.mp3",
       "take": "freesia-voice-hurt1-02",
       "offset": 0.067,
       "duration": 0.651,
@@ -1935,7 +1935,7 @@
   ],
   "freesia-voice-hurt2": [
     {
-      "file": "freesia-voice-hurt2-03.mp3",
+      "file": "freesia/audio/freesia-voice-hurt2-03.mp3",
       "take": "freesia-voice-hurt2-03",
       "offset": 0.064,
       "duration": 0.549,
@@ -1945,7 +1945,7 @@
   ],
   "freesia-voice-ko": [
     {
-      "file": "freesia-voice-ko-04.mp3",
+      "file": "freesia/audio/freesia-voice-ko-04.mp3",
       "take": "freesia-voice-ko-04",
       "offset": 0.041,
       "duration": 1.258,
@@ -1955,7 +1955,7 @@
   ],
   "freesia-voice-ult": [
     {
-      "file": "freesia-voice-ult-02.mp3",
+      "file": "freesia/audio/freesia-voice-ult-02.mp3",
       "take": "freesia-voice-ult-02",
       "offset": 0.085,
       "duration": 1.239,
@@ -1965,7 +1965,7 @@
   ],
   "freesia-w-blind": [
     {
-      "file": "freesia-w-blind-06.mp3",
+      "file": "freesia/audio/freesia-w-blind-06.mp3",
       "take": "freesia-w-blind-06",
       "offset": 0.026,
       "duration": 0.336,
@@ -1973,7 +1973,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-w-blind-07.mp3",
+      "file": "freesia/audio/freesia-w-blind-07.mp3",
       "take": "freesia-w-blind-07",
       "offset": 0.041,
       "duration": 0.376,
@@ -1981,7 +1981,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-w-blind-09.mp3",
+      "file": "freesia/audio/freesia-w-blind-09.mp3",
       "take": "freesia-w-blind-09",
       "offset": 0.039,
       "duration": 0.403,
@@ -1991,7 +1991,7 @@
   ],
   "freesia-w-gust": [
     {
-      "file": "freesia-w-gust-06.mp3",
+      "file": "freesia/audio/freesia-w-gust-06.mp3",
       "take": "freesia-w-gust-06",
       "offset": 0.058,
       "duration": 0.807,
@@ -1999,7 +1999,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-w-gust-09.mp3",
+      "file": "freesia/audio/freesia-w-gust-09.mp3",
       "take": "freesia-w-gust-09",
       "offset": 0.053,
       "duration": 0.737,
@@ -2007,7 +2007,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-w-gust-10.mp3",
+      "file": "freesia/audio/freesia-w-gust-10.mp3",
       "take": "freesia-w-gust-10",
       "offset": 0.07,
       "duration": 0.829,
@@ -2017,7 +2017,7 @@
   ],
   "freesia-w-shield": [
     {
-      "file": "freesia-w-shield-07.mp3",
+      "file": "freesia/audio/freesia-w-shield-07.mp3",
       "take": "freesia-w-shield-07",
       "offset": 0.015,
       "duration": 0.56,
@@ -2025,7 +2025,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-w-shield-09.mp3",
+      "file": "freesia/audio/freesia-w-shield-09.mp3",
       "take": "freesia-w-shield-09",
       "offset": 0.029,
       "duration": 0.604,
@@ -2033,7 +2033,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "freesia-w-shield-10.mp3",
+      "file": "freesia/audio/freesia-w-shield-10.mp3",
       "take": "freesia-w-shield-10",
       "offset": 0.033,
       "duration": 0.582,
@@ -2043,7 +2043,7 @@
   ],
   "froze-basic-fire": [
     {
-      "file": "froze-basic-fire-07.mp3",
+      "file": "froze/audio/froze-basic-fire-07.mp3",
       "take": "froze-basic-fire-07",
       "offset": 0.075,
       "duration": 0.405,
@@ -2051,7 +2051,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-basic-fire-09.mp3",
+      "file": "froze/audio/froze-basic-fire-09.mp3",
       "take": "froze-basic-fire-09",
       "offset": 0.043,
       "duration": 0.437,
@@ -2059,7 +2059,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-basic-fire-10.mp3",
+      "file": "froze/audio/froze-basic-fire-10.mp3",
       "take": "froze-basic-fire-10",
       "offset": 0.038,
       "duration": 0.442,
@@ -2069,7 +2069,7 @@
   ],
   "froze-basic-hit": [
     {
-      "file": "froze-basic-hit-06.mp3",
+      "file": "froze/audio/froze-basic-hit-06.mp3",
       "take": "froze-basic-hit-06",
       "offset": 0,
       "duration": 0.342,
@@ -2077,7 +2077,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-basic-hit-07.mp3",
+      "file": "froze/audio/froze-basic-hit-07.mp3",
       "take": "froze-basic-hit-07",
       "offset": 0,
       "duration": 0.336,
@@ -2085,7 +2085,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-basic-hit-08.mp3",
+      "file": "froze/audio/froze-basic-hit-08.mp3",
       "take": "froze-basic-hit-08",
       "offset": 0,
       "duration": 0.364,
@@ -2095,7 +2095,7 @@
   ],
   "froze-e-counter": [
     {
-      "file": "froze-e-counter-06.mp3",
+      "file": "froze/audio/froze-e-counter-06.mp3",
       "take": "froze-e-counter-06",
       "offset": 0.014,
       "duration": 0.498,
@@ -2103,7 +2103,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-e-counter-07.mp3",
+      "file": "froze/audio/froze-e-counter-07.mp3",
       "take": "froze-e-counter-07",
       "offset": 0.008,
       "duration": 0.473,
@@ -2111,7 +2111,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-e-counter-09.mp3",
+      "file": "froze/audio/froze-e-counter-09.mp3",
       "take": "froze-e-counter-09",
       "offset": 0.03,
       "duration": 0.474,
@@ -2121,7 +2121,7 @@
   ],
   "froze-e-form": [
     {
-      "file": "froze-e-form-07.mp3",
+      "file": "froze/audio/froze-e-form-07.mp3",
       "take": "froze-e-form-07",
       "offset": 0.024,
       "duration": 0.668,
@@ -2129,7 +2129,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-e-form-09.mp3",
+      "file": "froze/audio/froze-e-form-09.mp3",
       "take": "froze-e-form-09",
       "offset": 0.1,
       "duration": 0.653,
@@ -2137,7 +2137,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-e-form-10.mp3",
+      "file": "froze/audio/froze-e-form-10.mp3",
       "take": "froze-e-form-10",
       "offset": 0.105,
       "duration": 0.621,
@@ -2147,7 +2147,7 @@
   ],
   "froze-e-hit": [
     {
-      "file": "froze-e-hit-06.mp3",
+      "file": "froze/audio/froze-e-hit-06.mp3",
       "take": "froze-e-hit-06",
       "offset": 0,
       "duration": 0.284,
@@ -2155,7 +2155,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-e-hit-07.mp3",
+      "file": "froze/audio/froze-e-hit-07.mp3",
       "take": "froze-e-hit-07",
       "offset": 0,
       "duration": 0.299,
@@ -2163,7 +2163,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-e-hit-10.mp3",
+      "file": "froze/audio/froze-e-hit-10.mp3",
       "take": "froze-e-hit-10",
       "offset": 0,
       "duration": 0.277,
@@ -2173,7 +2173,7 @@
   ],
   "froze-q-fire": [
     {
-      "file": "froze-q-fire-06.mp3",
+      "file": "froze/audio/froze-q-fire-06.mp3",
       "take": "froze-q-fire-06",
       "offset": 0,
       "duration": 0.436,
@@ -2181,7 +2181,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-q-fire-08.mp3",
+      "file": "froze/audio/froze-q-fire-08.mp3",
       "take": "froze-q-fire-08",
       "offset": 0,
       "duration": 0.439,
@@ -2189,7 +2189,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-q-fire-10.mp3",
+      "file": "froze/audio/froze-q-fire-10.mp3",
       "take": "froze-q-fire-10",
       "offset": 0.033,
       "duration": 0.416,
@@ -2199,7 +2199,7 @@
   ],
   "froze-q-flight": [
     {
-      "file": "froze-q-flight-06.mp3",
+      "file": "froze/audio/froze-q-flight-06.mp3",
       "take": "froze-q-flight-06",
       "offset": 0,
       "duration": 1.2,
@@ -2207,7 +2207,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-q-flight-07.mp3",
+      "file": "froze/audio/froze-q-flight-07.mp3",
       "take": "froze-q-flight-07",
       "offset": 0,
       "duration": 1.2,
@@ -2215,7 +2215,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-q-flight-08.mp3",
+      "file": "froze/audio/froze-q-flight-08.mp3",
       "take": "froze-q-flight-08",
       "offset": 0,
       "duration": 1.2,
@@ -2225,7 +2225,7 @@
   ],
   "froze-q-hit": [
     {
-      "file": "froze-q-hit-06.mp3",
+      "file": "froze/audio/froze-q-hit-06.mp3",
       "take": "froze-q-hit-06",
       "offset": 0,
       "duration": 0.48,
@@ -2233,7 +2233,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-q-hit-09.mp3",
+      "file": "froze/audio/froze-q-hit-09.mp3",
       "take": "froze-q-hit-09",
       "offset": 0,
       "duration": 0.523,
@@ -2241,7 +2241,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-q-hit-10.mp3",
+      "file": "froze/audio/froze-q-hit-10.mp3",
       "take": "froze-q-hit-10",
       "offset": 0,
       "duration": 0.514,
@@ -2251,7 +2251,7 @@
   ],
   "froze-r-freeze": [
     {
-      "file": "froze-r-freeze-06.mp3",
+      "file": "froze/audio/froze-r-freeze-06.mp3",
       "take": "froze-r-freeze-06",
       "offset": 0,
       "duration": 0.872,
@@ -2259,7 +2259,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-r-freeze-08.mp3",
+      "file": "froze/audio/froze-r-freeze-08.mp3",
       "take": "froze-r-freeze-08",
       "offset": 0,
       "duration": 0.707,
@@ -2267,7 +2267,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-r-freeze-09.mp3",
+      "file": "froze/audio/froze-r-freeze-09.mp3",
       "take": "froze-r-freeze-09",
       "offset": 0,
       "duration": 0.773,
@@ -2277,7 +2277,7 @@
   ],
   "froze-r-linger": [
     {
-      "file": "froze-r-linger-06.mp3",
+      "file": "froze/audio/froze-r-linger-06.mp3",
       "take": "froze-r-linger-06",
       "offset": 0.005,
       "duration": 1.85,
@@ -2285,7 +2285,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-r-linger-08.mp3",
+      "file": "froze/audio/froze-r-linger-08.mp3",
       "take": "froze-r-linger-08",
       "offset": 0.039,
       "duration": 1.708,
@@ -2293,7 +2293,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-r-linger-10.mp3",
+      "file": "froze/audio/froze-r-linger-10.mp3",
       "take": "froze-r-linger-10",
       "offset": 0.029,
       "duration": 1.561,
@@ -2303,7 +2303,7 @@
   ],
   "froze-r-spread": [
     {
-      "file": "froze-r-spread-06.mp3",
+      "file": "froze/audio/froze-r-spread-06.mp3",
       "take": "froze-r-spread-06",
       "offset": 0.019,
       "duration": 0.843,
@@ -2311,7 +2311,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-r-spread-07.mp3",
+      "file": "froze/audio/froze-r-spread-07.mp3",
       "take": "froze-r-spread-07",
       "offset": 0.052,
       "duration": 1.013,
@@ -2319,7 +2319,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-r-spread-09.mp3",
+      "file": "froze/audio/froze-r-spread-09.mp3",
       "take": "froze-r-spread-09",
       "offset": 0,
       "duration": 1.006,
@@ -2329,7 +2329,7 @@
   ],
   "froze-voice-attack1": [
     {
-      "file": "froze-voice-attack1-05.mp3",
+      "file": "froze/audio/froze-voice-attack1-05.mp3",
       "take": "froze-voice-attack1-05",
       "offset": 0.068,
       "duration": 0.457,
@@ -2339,7 +2339,7 @@
   ],
   "froze-voice-attack2": [
     {
-      "file": "froze-voice-attack2-06.mp3",
+      "file": "froze/audio/froze-voice-attack2-06.mp3",
       "take": "froze-voice-attack2-06",
       "offset": 0.096,
       "duration": 0.927,
@@ -2349,7 +2349,7 @@
   ],
   "froze-voice-hurt1": [
     {
-      "file": "froze-voice-hurt1-07.mp3",
+      "file": "froze/audio/froze-voice-hurt1-07.mp3",
       "take": "froze-voice-hurt1-07",
       "offset": 0.084,
       "duration": 0.396,
@@ -2359,7 +2359,7 @@
   ],
   "froze-voice-hurt2": [
     {
-      "file": "froze-voice-hurt2-04.mp3",
+      "file": "froze/audio/froze-voice-hurt2-04.mp3",
       "take": "froze-voice-hurt2-04",
       "offset": 0.106,
       "duration": 0.86,
@@ -2369,7 +2369,7 @@
   ],
   "froze-voice-ko": [
     {
-      "file": "froze-voice-ko-08.mp3",
+      "file": "froze/audio/froze-voice-ko-08.mp3",
       "take": "froze-voice-ko-08",
       "offset": 0.096,
       "duration": 0.828,
@@ -2379,7 +2379,7 @@
   ],
   "froze-voice-ult": [
     {
-      "file": "froze-voice-ult-04.mp3",
+      "file": "froze/audio/froze-voice-ult-04.mp3",
       "take": "froze-voice-ult-04",
       "offset": 0.07,
       "duration": 1.046,
@@ -2389,7 +2389,7 @@
   ],
   "froze-w-arrive": [
     {
-      "file": "froze-w-arrive-06.mp3",
+      "file": "froze/audio/froze-w-arrive-06.mp3",
       "take": "froze-w-arrive-06",
       "offset": 0,
       "duration": 0.463,
@@ -2397,7 +2397,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-w-arrive-07.mp3",
+      "file": "froze/audio/froze-w-arrive-07.mp3",
       "take": "froze-w-arrive-07",
       "offset": 0.024,
       "duration": 0.428,
@@ -2405,7 +2405,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-w-arrive-09.mp3",
+      "file": "froze/audio/froze-w-arrive-09.mp3",
       "take": "froze-w-arrive-09",
       "offset": 0,
       "duration": 0.464,
@@ -2415,7 +2415,7 @@
   ],
   "froze-w-depart": [
     {
-      "file": "froze-w-depart-07.mp3",
+      "file": "froze/audio/froze-w-depart-07.mp3",
       "take": "froze-w-depart-07",
       "offset": 0,
       "duration": 0.48,
@@ -2423,7 +2423,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-w-depart-08.mp3",
+      "file": "froze/audio/froze-w-depart-08.mp3",
       "take": "froze-w-depart-08",
       "offset": 0,
       "duration": 0.475,
@@ -2431,7 +2431,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "froze-w-depart-10.mp3",
+      "file": "froze/audio/froze-w-depart-10.mp3",
       "take": "froze-w-depart-10",
       "offset": 0,
       "duration": 0.48,
@@ -2441,7 +2441,7 @@
   ],
   "hammer-basic-hit": [
     {
-      "file": "hammer-basic-hit-08.mp3",
+      "file": "hammer/audio/hammer-basic-hit-08.mp3",
       "take": "hammer-basic-hit-08",
       "offset": 0,
       "duration": 0.433,
@@ -2449,7 +2449,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-basic-hit-09.mp3",
+      "file": "hammer/audio/hammer-basic-hit-09.mp3",
       "take": "hammer-basic-hit-09",
       "offset": 0.002,
       "duration": 0.409,
@@ -2457,7 +2457,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-basic-hit-10.mp3",
+      "file": "hammer/audio/hammer-basic-hit-10.mp3",
       "take": "hammer-basic-hit-10",
       "offset": 0.002,
       "duration": 0.391,
@@ -2467,7 +2467,7 @@
   ],
   "hammer-basic-swing": [
     {
-      "file": "hammer-basic-swing-08.mp3",
+      "file": "hammer/audio/hammer-basic-swing-08.mp3",
       "take": "hammer-basic-swing-08",
       "offset": 0.087,
       "duration": 0.448,
@@ -2475,7 +2475,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-basic-swing-09.mp3",
+      "file": "hammer/audio/hammer-basic-swing-09.mp3",
       "take": "hammer-basic-swing-09",
       "offset": 0.125,
       "duration": 0.392,
@@ -2483,7 +2483,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-basic-swing-10.mp3",
+      "file": "hammer/audio/hammer-basic-swing-10.mp3",
       "take": "hammer-basic-swing-10",
       "offset": 0.063,
       "duration": 0.454,
@@ -2493,7 +2493,7 @@
   ],
   "hammer-e-hit": [
     {
-      "file": "hammer-e-hit-07.mp3",
+      "file": "hammer/audio/hammer-e-hit-07.mp3",
       "take": "hammer-e-hit-07",
       "offset": 0.003,
       "duration": 0.471,
@@ -2501,7 +2501,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-e-hit-08.mp3",
+      "file": "hammer/audio/hammer-e-hit-08.mp3",
       "take": "hammer-e-hit-08",
       "offset": 0.016,
       "duration": 0.416,
@@ -2509,7 +2509,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-e-hit-09.mp3",
+      "file": "hammer/audio/hammer-e-hit-09.mp3",
       "take": "hammer-e-hit-09",
       "offset": 0.003,
       "duration": 0.453,
@@ -2519,7 +2519,7 @@
   ],
   "hammer-e-spin": [
     {
-      "file": "hammer-e-spin-06.mp3",
+      "file": "hammer/audio/hammer-e-spin-06.mp3",
       "take": "hammer-e-spin-06",
       "offset": 0,
       "duration": 2,
@@ -2527,7 +2527,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-e-spin-07.mp3",
+      "file": "hammer/audio/hammer-e-spin-07.mp3",
       "take": "hammer-e-spin-07",
       "offset": 0,
       "duration": 2,
@@ -2535,7 +2535,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-e-spin-08.mp3",
+      "file": "hammer/audio/hammer-e-spin-08.mp3",
       "take": "hammer-e-spin-08",
       "offset": 0,
       "duration": 2,
@@ -2545,7 +2545,7 @@
   ],
   "hammer-e-start": [
     {
-      "file": "hammer-e-start-06.mp3",
+      "file": "hammer/audio/hammer-e-start-06.mp3",
       "take": "hammer-e-start-06",
       "offset": 0.046,
       "duration": 0.361,
@@ -2553,7 +2553,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-e-start-08.mp3",
+      "file": "hammer/audio/hammer-e-start-08.mp3",
       "take": "hammer-e-start-08",
       "offset": 0.066,
       "duration": 0.402,
@@ -2561,7 +2561,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-e-start-10.mp3",
+      "file": "hammer/audio/hammer-e-start-10.mp3",
       "take": "hammer-e-start-10",
       "offset": 0.03,
       "duration": 0.456,
@@ -2571,7 +2571,7 @@
   ],
   "hammer-e-stop": [
     {
-      "file": "hammer-e-stop-06.mp3",
+      "file": "hammer/audio/hammer-e-stop-06.mp3",
       "take": "hammer-e-stop-06",
       "offset": 0.041,
       "duration": 0.525,
@@ -2579,7 +2579,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-e-stop-09.mp3",
+      "file": "hammer/audio/hammer-e-stop-09.mp3",
       "take": "hammer-e-stop-09",
       "offset": 0,
       "duration": 0.523,
@@ -2587,7 +2587,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-e-stop-10.mp3",
+      "file": "hammer/audio/hammer-e-stop-10.mp3",
       "take": "hammer-e-stop-10",
       "offset": 0.031,
       "duration": 0.495,
@@ -2597,7 +2597,7 @@
   ],
   "hammer-q-impact": [
     {
-      "file": "hammer-q-impact-08.mp3",
+      "file": "hammer/audio/hammer-q-impact-08.mp3",
       "take": "hammer-q-impact-08",
       "offset": 0,
       "duration": 1.091,
@@ -2605,7 +2605,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-q-impact-10.mp3",
+      "file": "hammer/audio/hammer-q-impact-10.mp3",
       "take": "hammer-q-impact-10",
       "offset": 0.014,
       "duration": 1.116,
@@ -2613,7 +2613,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-q-impact-11.mp3",
+      "file": "hammer/audio/hammer-q-impact-11.mp3",
       "take": "hammer-q-impact-11",
       "offset": 0.005,
       "duration": 1.053,
@@ -2623,7 +2623,7 @@
   ],
   "hammer-q-swing": [
     {
-      "file": "hammer-q-swing-07.mp3",
+      "file": "hammer/audio/hammer-q-swing-07.mp3",
       "take": "hammer-q-swing-07",
       "offset": 0.108,
       "duration": 0.307,
@@ -2631,7 +2631,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-q-swing-08.mp3",
+      "file": "hammer/audio/hammer-q-swing-08.mp3",
       "take": "hammer-q-swing-08",
       "offset": 0.049,
       "duration": 0.354,
@@ -2639,7 +2639,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-q-swing-09.mp3",
+      "file": "hammer/audio/hammer-q-swing-09.mp3",
       "take": "hammer-q-swing-09",
       "offset": 0.108,
       "duration": 0.558,
@@ -2649,7 +2649,7 @@
   ],
   "hammer-r-charge": [
     {
-      "file": "hammer-r-charge-07.mp3",
+      "file": "hammer/audio/hammer-r-charge-07.mp3",
       "take": "hammer-r-charge-07",
       "offset": 0.02,
       "duration": 0.804,
@@ -2657,7 +2657,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-r-charge-09.mp3",
+      "file": "hammer/audio/hammer-r-charge-09.mp3",
       "take": "hammer-r-charge-09",
       "offset": 0.05,
       "duration": 0.851,
@@ -2665,7 +2665,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-r-charge-10.mp3",
+      "file": "hammer/audio/hammer-r-charge-10.mp3",
       "take": "hammer-r-charge-10",
       "offset": 0.038,
       "duration": 0.89,
@@ -2675,7 +2675,7 @@
   ],
   "hammer-r-flight": [
     {
-      "file": "hammer-r-flight-06.mp3",
+      "file": "hammer/audio/hammer-r-flight-06.mp3",
       "take": "hammer-r-flight-06",
       "offset": 0,
       "duration": 1.48,
@@ -2683,7 +2683,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-r-flight-07.mp3",
+      "file": "hammer/audio/hammer-r-flight-07.mp3",
       "take": "hammer-r-flight-07",
       "offset": 0,
       "duration": 1.48,
@@ -2691,7 +2691,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-r-flight-08.mp3",
+      "file": "hammer/audio/hammer-r-flight-08.mp3",
       "take": "hammer-r-flight-08",
       "offset": 0,
       "duration": 1.48,
@@ -2701,7 +2701,7 @@
   ],
   "hammer-r-impact": [
     {
-      "file": "hammer-r-impact-06.mp3",
+      "file": "hammer/audio/hammer-r-impact-06.mp3",
       "take": "hammer-r-impact-06",
       "offset": 0,
       "duration": 0.814,
@@ -2709,7 +2709,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-r-impact-07.mp3",
+      "file": "hammer/audio/hammer-r-impact-07.mp3",
       "take": "hammer-r-impact-07",
       "offset": 0,
       "duration": 0.825,
@@ -2717,7 +2717,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-r-impact-08.mp3",
+      "file": "hammer/audio/hammer-r-impact-08.mp3",
       "take": "hammer-r-impact-08",
       "offset": 0,
       "duration": 0.823,
@@ -2727,7 +2727,7 @@
   ],
   "hammer-r-throw": [
     {
-      "file": "hammer-r-throw-06.mp3",
+      "file": "hammer/audio/hammer-r-throw-06.mp3",
       "take": "hammer-r-throw-06",
       "offset": 0.013,
       "duration": 0.391,
@@ -2735,7 +2735,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-r-throw-07.mp3",
+      "file": "hammer/audio/hammer-r-throw-07.mp3",
       "take": "hammer-r-throw-07",
       "offset": 0.068,
       "duration": 0.427,
@@ -2743,7 +2743,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-r-throw-10.mp3",
+      "file": "hammer/audio/hammer-r-throw-10.mp3",
       "take": "hammer-r-throw-10",
       "offset": 0.029,
       "duration": 0.443,
@@ -2753,7 +2753,7 @@
   ],
   "hammer-voice-attack1": [
     {
-      "file": "hammer-voice-attack1-08.mp3",
+      "file": "hammer/audio/hammer-voice-attack1-08.mp3",
       "take": "hammer-voice-attack1-08",
       "offset": 0.062,
       "duration": 0.705,
@@ -2763,7 +2763,7 @@
   ],
   "hammer-voice-attack2": [
     {
-      "file": "hammer-voice-attack2-04.mp3",
+      "file": "hammer/audio/hammer-voice-attack2-04.mp3",
       "take": "hammer-voice-attack2-04",
       "offset": 0.107,
       "duration": 0.74,
@@ -2773,7 +2773,7 @@
   ],
   "hammer-voice-hurt1": [
     {
-      "file": "hammer-voice-hurt1-08.mp3",
+      "file": "hammer/audio/hammer-voice-hurt1-08.mp3",
       "take": "hammer-voice-hurt1-08",
       "offset": 0.08,
       "duration": 0.741,
@@ -2783,7 +2783,7 @@
   ],
   "hammer-voice-hurt2": [
     {
-      "file": "hammer-voice-hurt2-06.mp3",
+      "file": "hammer/audio/hammer-voice-hurt2-06.mp3",
       "take": "hammer-voice-hurt2-06",
       "offset": 0.11,
       "duration": 0.756,
@@ -2793,7 +2793,7 @@
   ],
   "hammer-voice-ko": [
     {
-      "file": "hammer-voice-ko-07.mp3",
+      "file": "hammer/audio/hammer-voice-ko-07.mp3",
       "take": "hammer-voice-ko-07",
       "offset": 0.081,
       "duration": 0.845,
@@ -2803,7 +2803,7 @@
   ],
   "hammer-voice-ult": [
     {
-      "file": "hammer-voice-ult-08.mp3",
+      "file": "hammer/audio/hammer-voice-ult-08.mp3",
       "take": "hammer-voice-ult-08",
       "offset": 0.07,
       "duration": 0.845,
@@ -2813,7 +2813,7 @@
   ],
   "hammer-w-land": [
     {
-      "file": "hammer-w-land-07.mp3",
+      "file": "hammer/audio/hammer-w-land-07.mp3",
       "take": "hammer-w-land-07",
       "offset": 0.077,
       "duration": 0.758,
@@ -2821,7 +2821,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-w-land-09.mp3",
+      "file": "hammer/audio/hammer-w-land-09.mp3",
       "take": "hammer-w-land-09",
       "offset": 0.151,
       "duration": 0.724,
@@ -2829,7 +2829,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-w-land-10.mp3",
+      "file": "hammer/audio/hammer-w-land-10.mp3",
       "take": "hammer-w-land-10",
       "offset": 0.185,
       "duration": 0.659,
@@ -2839,7 +2839,7 @@
   ],
   "hammer-w-leap": [
     {
-      "file": "hammer-w-leap-06.mp3",
+      "file": "hammer/audio/hammer-w-leap-06.mp3",
       "take": "hammer-w-leap-06",
       "offset": 0.026,
       "duration": 0.585,
@@ -2847,7 +2847,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-w-leap-07.mp3",
+      "file": "hammer/audio/hammer-w-leap-07.mp3",
       "take": "hammer-w-leap-07",
       "offset": 0.045,
       "duration": 0.602,
@@ -2855,7 +2855,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hammer-w-leap-08.mp3",
+      "file": "hammer/audio/hammer-w-leap-08.mp3",
       "take": "hammer-w-leap-08",
       "offset": 0.025,
       "duration": 0.561,
@@ -2865,7 +2865,7 @@
   ],
   "hof-basic-fire": [
     {
-      "file": "hof-basic-fire-06.mp3",
+      "file": "hof/audio/hof-basic-fire-06.mp3",
       "take": "hof-basic-fire-06",
       "offset": 0,
       "duration": 0.391,
@@ -2873,7 +2873,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-basic-fire-08.mp3",
+      "file": "hof/audio/hof-basic-fire-08.mp3",
       "take": "hof-basic-fire-08",
       "offset": 0.001,
       "duration": 0.434,
@@ -2881,7 +2881,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-basic-fire-09.mp3",
+      "file": "hof/audio/hof-basic-fire-09.mp3",
       "take": "hof-basic-fire-09",
       "offset": 0,
       "duration": 0.42,
@@ -2891,7 +2891,7 @@
   ],
   "hof-basic-hit": [
     {
-      "file": "hof-basic-hit-06.mp3",
+      "file": "hof/audio/hof-basic-hit-06.mp3",
       "take": "hof-basic-hit-06",
       "offset": 0,
       "duration": 0.347,
@@ -2899,7 +2899,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-basic-hit-09.mp3",
+      "file": "hof/audio/hof-basic-hit-09.mp3",
       "take": "hof-basic-hit-09",
       "offset": 0.002,
       "duration": 0.364,
@@ -2907,7 +2907,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-basic-hit-10.mp3",
+      "file": "hof/audio/hof-basic-hit-10.mp3",
       "take": "hof-basic-hit-10",
       "offset": 0,
       "duration": 0.369,
@@ -2917,7 +2917,7 @@
   ],
   "hof-e-deploy": [
     {
-      "file": "hof-e-deploy-06.mp3",
+      "file": "hof/audio/hof-e-deploy-06.mp3",
       "take": "hof-e-deploy-06",
       "offset": 0.002,
       "duration": 0.998,
@@ -2925,7 +2925,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-e-deploy-09.mp3",
+      "file": "hof/audio/hof-e-deploy-09.mp3",
       "take": "hof-e-deploy-09",
       "offset": 0,
       "duration": 1,
@@ -2933,7 +2933,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-e-deploy-10.mp3",
+      "file": "hof/audio/hof-e-deploy-10.mp3",
       "take": "hof-e-deploy-10",
       "offset": 0,
       "duration": 1,
@@ -2943,7 +2943,7 @@
   ],
   "hof-e-link": [
     {
-      "file": "hof-e-link-06.mp3",
+      "file": "hof/audio/hof-e-link-06.mp3",
       "take": "hof-e-link-06",
       "offset": 0,
       "duration": 0.971,
@@ -2951,7 +2951,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-e-link-08.mp3",
+      "file": "hof/audio/hof-e-link-08.mp3",
       "take": "hof-e-link-08",
       "offset": 0.005,
       "duration": 0.659,
@@ -2959,7 +2959,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-e-link-09.mp3",
+      "file": "hof/audio/hof-e-link-09.mp3",
       "take": "hof-e-link-09",
       "offset": 0,
       "duration": 0.851,
@@ -2969,7 +2969,7 @@
   ],
   "hof-e-overload": [
     {
-      "file": "hof-e-overload-06.mp3",
+      "file": "hof/audio/hof-e-overload-06.mp3",
       "take": "hof-e-overload-06",
       "offset": 0.002,
       "duration": 0.798,
@@ -2977,7 +2977,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-e-overload-09.mp3",
+      "file": "hof/audio/hof-e-overload-09.mp3",
       "take": "hof-e-overload-09",
       "offset": 0.001,
       "duration": 0.784,
@@ -2985,7 +2985,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-e-overload-10.mp3",
+      "file": "hof/audio/hof-e-overload-10.mp3",
       "take": "hof-e-overload-10",
       "offset": 0,
       "duration": 0.8,
@@ -2995,7 +2995,7 @@
   ],
   "hof-e-zap": [
     {
-      "file": "hof-e-zap-08.mp3",
+      "file": "hof/audio/hof-e-zap-08.mp3",
       "take": "hof-e-zap-08",
       "offset": 0,
       "duration": 0.48,
@@ -3003,7 +3003,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-e-zap-09.mp3",
+      "file": "hof/audio/hof-e-zap-09.mp3",
       "take": "hof-e-zap-09",
       "offset": 0,
       "duration": 0.48,
@@ -3011,7 +3011,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-e-zap-10.mp3",
+      "file": "hof/audio/hof-e-zap-10.mp3",
       "take": "hof-e-zap-10",
       "offset": 0,
       "duration": 0.48,
@@ -3021,7 +3021,7 @@
   ],
   "hof-q-deploy": [
     {
-      "file": "hof-q-deploy-06.mp3",
+      "file": "hof/audio/hof-q-deploy-06.mp3",
       "take": "hof-q-deploy-06",
       "offset": 0.002,
       "duration": 0.743,
@@ -3029,7 +3029,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-q-deploy-09.mp3",
+      "file": "hof/audio/hof-q-deploy-09.mp3",
       "take": "hof-q-deploy-09",
       "offset": 0.005,
       "duration": 0.676,
@@ -3037,7 +3037,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-q-deploy-10.mp3",
+      "file": "hof/audio/hof-q-deploy-10.mp3",
       "take": "hof-q-deploy-10",
       "offset": 0.002,
       "duration": 0.724,
@@ -3047,7 +3047,7 @@
   ],
   "hof-q-fire": [
     {
-      "file": "hof-q-fire-08.mp3",
+      "file": "hof/audio/hof-q-fire-08.mp3",
       "take": "hof-q-fire-08",
       "offset": 0,
       "duration": 0.407,
@@ -3055,7 +3055,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-q-fire-09.mp3",
+      "file": "hof/audio/hof-q-fire-09.mp3",
       "take": "hof-q-fire-09",
       "offset": 0,
       "duration": 0.391,
@@ -3063,7 +3063,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-q-fire-10.mp3",
+      "file": "hof/audio/hof-q-fire-10.mp3",
       "take": "hof-q-fire-10",
       "offset": 0,
       "duration": 0.388,
@@ -3073,7 +3073,7 @@
   ],
   "hof-q-hit": [
     {
-      "file": "hof-q-hit-06.mp3",
+      "file": "hof/audio/hof-q-hit-06.mp3",
       "take": "hof-q-hit-06",
       "offset": 0.005,
       "duration": 0.455,
@@ -3081,7 +3081,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-q-hit-07.mp3",
+      "file": "hof/audio/hof-q-hit-07.mp3",
       "take": "hof-q-hit-07",
       "offset": 0,
       "duration": 0.473,
@@ -3089,7 +3089,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-q-hit-09.mp3",
+      "file": "hof/audio/hof-q-hit-09.mp3",
       "take": "hof-q-hit-09",
       "offset": 0.003,
       "duration": 0.472,
@@ -3099,7 +3099,7 @@
   ],
   "hof-r-blast": [
     {
-      "file": "hof-r-blast-06.mp3",
+      "file": "hof/audio/hof-r-blast-06.mp3",
       "take": "hof-r-blast-06",
       "offset": 0,
       "duration": 1.2,
@@ -3107,7 +3107,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-r-blast-07.mp3",
+      "file": "hof/audio/hof-r-blast-07.mp3",
       "take": "hof-r-blast-07",
       "offset": 0,
       "duration": 0.947,
@@ -3115,7 +3115,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-r-blast-08.mp3",
+      "file": "hof/audio/hof-r-blast-08.mp3",
       "take": "hof-r-blast-08",
       "offset": 0,
       "duration": 0.832,
@@ -3125,7 +3125,7 @@
   ],
   "hof-r-signal": [
     {
-      "file": "hof-r-signal-06.mp3",
+      "file": "hof/audio/hof-r-signal-06.mp3",
       "take": "hof-r-signal-06",
       "offset": 0,
       "duration": 0.397,
@@ -3133,7 +3133,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-r-signal-09.mp3",
+      "file": "hof/audio/hof-r-signal-09.mp3",
       "take": "hof-r-signal-09",
       "offset": 0,
       "duration": 0.549,
@@ -3141,7 +3141,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-r-signal-10.mp3",
+      "file": "hof/audio/hof-r-signal-10.mp3",
       "take": "hof-r-signal-10",
       "offset": 0,
       "duration": 0.484,
@@ -3151,7 +3151,7 @@
   ],
   "hof-voice-attack1": [
     {
-      "file": "hof-voice-attack1-06.mp3",
+      "file": "hof/audio/hof-voice-attack1-06.mp3",
       "take": "hof-voice-attack1-06",
       "offset": 0.089,
       "duration": 0.444,
@@ -3161,7 +3161,7 @@
   ],
   "hof-voice-attack2": [
     {
-      "file": "hof-voice-attack2-07.mp3",
+      "file": "hof/audio/hof-voice-attack2-07.mp3",
       "take": "hof-voice-attack2-07",
       "offset": 0.113,
       "duration": 0.46,
@@ -3171,7 +3171,7 @@
   ],
   "hof-voice-hurt1": [
     {
-      "file": "hof-voice-hurt1-06.mp3",
+      "file": "hof/audio/hof-voice-hurt1-06.mp3",
       "take": "hof-voice-hurt1-06",
       "offset": 0.12,
       "duration": 0.524,
@@ -3181,7 +3181,7 @@
   ],
   "hof-voice-hurt2": [
     {
-      "file": "hof-voice-hurt2-06.mp3",
+      "file": "hof/audio/hof-voice-hurt2-06.mp3",
       "take": "hof-voice-hurt2-06",
       "offset": 0.109,
       "duration": 0.356,
@@ -3191,7 +3191,7 @@
   ],
   "hof-voice-ko": [
     {
-      "file": "hof-voice-ko-05.mp3",
+      "file": "hof/audio/hof-voice-ko-05.mp3",
       "take": "hof-voice-ko-05",
       "offset": 0.304,
       "duration": 1.054,
@@ -3201,7 +3201,7 @@
   ],
   "hof-voice-ult": [
     {
-      "file": "hof-voice-ult-07.mp3",
+      "file": "hof/audio/hof-voice-ult-07.mp3",
       "take": "hof-voice-ult-07",
       "offset": 0.127,
       "duration": 1.076,
@@ -3211,7 +3211,7 @@
   ],
   "hof-w-deploy": [
     {
-      "file": "hof-w-deploy-06.mp3",
+      "file": "hof/audio/hof-w-deploy-06.mp3",
       "take": "hof-w-deploy-06",
       "offset": 0.004,
       "duration": 0.968,
@@ -3219,7 +3219,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-w-deploy-07.mp3",
+      "file": "hof/audio/hof-w-deploy-07.mp3",
       "take": "hof-w-deploy-07",
       "offset": 0.004,
       "duration": 0.971,
@@ -3227,7 +3227,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-w-deploy-10.mp3",
+      "file": "hof/audio/hof-w-deploy-10.mp3",
       "take": "hof-w-deploy-10",
       "offset": 0.002,
       "duration": 0.962,
@@ -3237,7 +3237,7 @@
   ],
   "hof-w-fire": [
     {
-      "file": "hof-w-fire-08.mp3",
+      "file": "hof/audio/hof-w-fire-08.mp3",
       "take": "hof-w-fire-08",
       "offset": 0.004,
       "duration": 0.431,
@@ -3245,7 +3245,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-w-fire-09.mp3",
+      "file": "hof/audio/hof-w-fire-09.mp3",
       "take": "hof-w-fire-09",
       "offset": 0.004,
       "duration": 0.417,
@@ -3253,7 +3253,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-w-fire-10.mp3",
+      "file": "hof/audio/hof-w-fire-10.mp3",
       "take": "hof-w-fire-10",
       "offset": 0.003,
       "duration": 0.461,
@@ -3263,7 +3263,7 @@
   ],
   "hof-w-hit": [
     {
-      "file": "hof-w-hit-07.mp3",
+      "file": "hof/audio/hof-w-hit-07.mp3",
       "take": "hof-w-hit-07",
       "offset": 0.025,
       "duration": 0.392,
@@ -3271,7 +3271,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-w-hit-09.mp3",
+      "file": "hof/audio/hof-w-hit-09.mp3",
       "take": "hof-w-hit-09",
       "offset": 0,
       "duration": 0.387,
@@ -3279,7 +3279,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "hof-w-hit-10.mp3",
+      "file": "hof/audio/hof-w-hit-10.mp3",
       "take": "hof-w-hit-10",
       "offset": 0,
       "duration": 0.495,
@@ -3289,7 +3289,7 @@
   ],
   "jade-basic-fire": [
     {
-      "file": "jade-basic-fire-06.mp3",
+      "file": "jade/audio/jade-basic-fire-06.mp3",
       "take": "jade-basic-fire-06",
       "offset": 0.001,
       "duration": 0.479,
@@ -3297,7 +3297,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-basic-fire-08.mp3",
+      "file": "jade/audio/jade-basic-fire-08.mp3",
       "take": "jade-basic-fire-08",
       "offset": 0,
       "duration": 0.48,
@@ -3305,7 +3305,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-basic-fire-09.mp3",
+      "file": "jade/audio/jade-basic-fire-09.mp3",
       "take": "jade-basic-fire-09",
       "offset": 0,
       "duration": 0.48,
@@ -3315,7 +3315,7 @@
   ],
   "jade-basic-hit": [
     {
-      "file": "jade-basic-hit-06.mp3",
+      "file": "jade/audio/jade-basic-hit-06.mp3",
       "take": "jade-basic-hit-06",
       "offset": 0,
       "duration": 0.48,
@@ -3323,7 +3323,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-basic-hit-07.mp3",
+      "file": "jade/audio/jade-basic-hit-07.mp3",
       "take": "jade-basic-hit-07",
       "offset": 0,
       "duration": 0.48,
@@ -3331,7 +3331,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-basic-hit-08.mp3",
+      "file": "jade/audio/jade-basic-hit-08.mp3",
       "take": "jade-basic-hit-08",
       "offset": 0,
       "duration": 0.476,
@@ -3341,7 +3341,7 @@
   ],
   "jade-e-hit": [
     {
-      "file": "jade-e-hit-06.mp3",
+      "file": "jade/audio/jade-e-hit-06.mp3",
       "take": "jade-e-hit-06",
       "offset": 0.001,
       "duration": 0.479,
@@ -3349,7 +3349,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-e-hit-07.mp3",
+      "file": "jade/audio/jade-e-hit-07.mp3",
       "take": "jade-e-hit-07",
       "offset": 0,
       "duration": 0.48,
@@ -3357,7 +3357,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-e-hit-10.mp3",
+      "file": "jade/audio/jade-e-hit-10.mp3",
       "take": "jade-e-hit-10",
       "offset": 0,
       "duration": 0.48,
@@ -3367,7 +3367,7 @@
   ],
   "jade-e-hop": [
     {
-      "file": "jade-e-hop-07.mp3",
+      "file": "jade/audio/jade-e-hop-07.mp3",
       "take": "jade-e-hop-07",
       "offset": 0,
       "duration": 0.48,
@@ -3375,7 +3375,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-e-hop-08.mp3",
+      "file": "jade/audio/jade-e-hop-08.mp3",
       "take": "jade-e-hop-08",
       "offset": 0.002,
       "duration": 0.478,
@@ -3383,7 +3383,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-e-hop-10.mp3",
+      "file": "jade/audio/jade-e-hop-10.mp3",
       "take": "jade-e-hop-10",
       "offset": 0,
       "duration": 0.48,
@@ -3393,7 +3393,7 @@
   ],
   "jade-e-start": [
     {
-      "file": "jade-e-start-07.mp3",
+      "file": "jade/audio/jade-e-start-07.mp3",
       "take": "jade-e-start-07",
       "offset": 0,
       "duration": 0.48,
@@ -3401,7 +3401,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-e-start-08.mp3",
+      "file": "jade/audio/jade-e-start-08.mp3",
       "take": "jade-e-start-08",
       "offset": 0,
       "duration": 0.441,
@@ -3409,7 +3409,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-e-start-10.mp3",
+      "file": "jade/audio/jade-e-start-10.mp3",
       "take": "jade-e-start-10",
       "offset": 0,
       "duration": 0.48,
@@ -3419,7 +3419,7 @@
   ],
   "jade-q-end": [
     {
-      "file": "jade-q-end-06.mp3",
+      "file": "jade/audio/jade-q-end-06.mp3",
       "take": "jade-q-end-06",
       "offset": 0,
       "duration": 0.6,
@@ -3427,7 +3427,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-q-end-09.mp3",
+      "file": "jade/audio/jade-q-end-09.mp3",
       "take": "jade-q-end-09",
       "offset": 0,
       "duration": 0.6,
@@ -3435,7 +3435,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-q-end-10.mp3",
+      "file": "jade/audio/jade-q-end-10.mp3",
       "take": "jade-q-end-10",
       "offset": 0,
       "duration": 0.6,
@@ -3445,7 +3445,7 @@
   ],
   "jade-q-form": [
     {
-      "file": "jade-q-form-06.mp3",
+      "file": "jade/audio/jade-q-form-06.mp3",
       "take": "jade-q-form-06",
       "offset": 0,
       "duration": 0.726,
@@ -3453,7 +3453,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-q-form-08.mp3",
+      "file": "jade/audio/jade-q-form-08.mp3",
       "take": "jade-q-form-08",
       "offset": 0,
       "duration": 0.8,
@@ -3461,7 +3461,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-q-form-09.mp3",
+      "file": "jade/audio/jade-q-form-09.mp3",
       "take": "jade-q-form-09",
       "offset": 0,
       "duration": 0.8,
@@ -3471,7 +3471,7 @@
   ],
   "jade-q-hold": [
     {
-      "file": "jade-q-hold-06.mp3",
+      "file": "jade/audio/jade-q-hold-06.mp3",
       "take": "jade-q-hold-06",
       "offset": 0,
       "duration": 2,
@@ -3479,7 +3479,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-q-hold-07.mp3",
+      "file": "jade/audio/jade-q-hold-07.mp3",
       "take": "jade-q-hold-07",
       "offset": 0,
       "duration": 2,
@@ -3487,7 +3487,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-q-hold-08.mp3",
+      "file": "jade/audio/jade-q-hold-08.mp3",
       "take": "jade-q-hold-08",
       "offset": 0,
       "duration": 2,
@@ -3497,7 +3497,7 @@
   ],
   "jade-r-center": [
     {
-      "file": "jade-r-center-07.mp3",
+      "file": "jade/audio/jade-r-center-07.mp3",
       "take": "jade-r-center-07",
       "offset": 0,
       "duration": 0.937,
@@ -3505,7 +3505,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-r-center-08.mp3",
+      "file": "jade/audio/jade-r-center-08.mp3",
       "take": "jade-r-center-08",
       "offset": 0.016,
       "duration": 0.961,
@@ -3513,7 +3513,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-r-center-09.mp3",
+      "file": "jade/audio/jade-r-center-09.mp3",
       "take": "jade-r-center-09",
       "offset": 0.009,
       "duration": 0.947,
@@ -3523,7 +3523,7 @@
   ],
   "jade-r-hit": [
     {
-      "file": "jade-r-hit-07.mp3",
+      "file": "jade/audio/jade-r-hit-07.mp3",
       "take": "jade-r-hit-07",
       "offset": 0.002,
       "duration": 0.477,
@@ -3531,7 +3531,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-r-hit-09.mp3",
+      "file": "jade/audio/jade-r-hit-09.mp3",
       "take": "jade-r-hit-09",
       "offset": 0,
       "duration": 0.48,
@@ -3539,7 +3539,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-r-hit-10.mp3",
+      "file": "jade/audio/jade-r-hit-10.mp3",
       "take": "jade-r-hit-10",
       "offset": 0,
       "duration": 0.48,
@@ -3549,7 +3549,7 @@
   ],
   "jade-r-radial": [
     {
-      "file": "jade-r-radial-06.mp3",
+      "file": "jade/audio/jade-r-radial-06.mp3",
       "take": "jade-r-radial-06",
       "offset": 0.004,
       "duration": 1.117,
@@ -3557,7 +3557,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-r-radial-07.mp3",
+      "file": "jade/audio/jade-r-radial-07.mp3",
       "take": "jade-r-radial-07",
       "offset": 0.002,
       "duration": 1.121,
@@ -3565,7 +3565,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-r-radial-09.mp3",
+      "file": "jade/audio/jade-r-radial-09.mp3",
       "take": "jade-r-radial-09",
       "offset": 0.003,
       "duration": 1.148,
@@ -3575,7 +3575,7 @@
   ],
   "jade-voice-attack1": [
     {
-      "file": "jade-voice-attack1-01.mp3",
+      "file": "jade/audio/jade-voice-attack1-01.mp3",
       "take": "jade-voice-attack1-01",
       "offset": 0.134,
       "duration": 0.435,
@@ -3585,7 +3585,7 @@
   ],
   "jade-voice-attack2": [
     {
-      "file": "jade-voice-attack2-04.mp3",
+      "file": "jade/audio/jade-voice-attack2-04.mp3",
       "take": "jade-voice-attack2-04",
       "offset": 0.026,
       "duration": 0.48,
@@ -3595,7 +3595,7 @@
   ],
   "jade-voice-hurt1": [
     {
-      "file": "jade-voice-hurt1-03.mp3",
+      "file": "jade/audio/jade-voice-hurt1-03.mp3",
       "take": "jade-voice-hurt1-03",
       "offset": 0.065,
       "duration": 0.478,
@@ -3605,7 +3605,7 @@
   ],
   "jade-voice-hurt2": [
     {
-      "file": "jade-voice-hurt2-04.mp3",
+      "file": "jade/audio/jade-voice-hurt2-04.mp3",
       "take": "jade-voice-hurt2-04",
       "offset": 0.037,
       "duration": 0.505,
@@ -3615,7 +3615,7 @@
   ],
   "jade-voice-ko": [
     {
-      "file": "jade-voice-ko-02.mp3",
+      "file": "jade/audio/jade-voice-ko-02.mp3",
       "take": "jade-voice-ko-02",
       "offset": 0.134,
       "duration": 1.415,
@@ -3625,7 +3625,7 @@
   ],
   "jade-voice-ult": [
     {
-      "file": "jade-voice-ult-03.mp3",
+      "file": "jade/audio/jade-voice-ult-03.mp3",
       "take": "jade-voice-ult-03",
       "offset": 0.062,
       "duration": 1.479,
@@ -3635,7 +3635,7 @@
   ],
   "jade-w-blast": [
     {
-      "file": "jade-w-blast-08.mp3",
+      "file": "jade/audio/jade-w-blast-08.mp3",
       "take": "jade-w-blast-08",
       "offset": 0.005,
       "duration": 0.99,
@@ -3643,7 +3643,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-w-blast-09.mp3",
+      "file": "jade/audio/jade-w-blast-09.mp3",
       "take": "jade-w-blast-09",
       "offset": 0,
       "duration": 1,
@@ -3651,7 +3651,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-w-blast-10.mp3",
+      "file": "jade/audio/jade-w-blast-10.mp3",
       "take": "jade-w-blast-10",
       "offset": 0.007,
       "duration": 0.993,
@@ -3661,7 +3661,7 @@
   ],
   "jade-w-cast": [
     {
-      "file": "jade-w-cast-06.mp3",
+      "file": "jade/audio/jade-w-cast-06.mp3",
       "take": "jade-w-cast-06",
       "offset": 0.001,
       "duration": 0.599,
@@ -3669,7 +3669,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-w-cast-08.mp3",
+      "file": "jade/audio/jade-w-cast-08.mp3",
       "take": "jade-w-cast-08",
       "offset": 0.004,
       "duration": 0.596,
@@ -3677,7 +3677,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "jade-w-cast-10.mp3",
+      "file": "jade/audio/jade-w-cast-10.mp3",
       "take": "jade-w-cast-10",
       "offset": 0,
       "duration": 0.6,
@@ -3687,7 +3687,7 @@
   ],
   "kaiken-basic-hit": [
     {
-      "file": "kaiken-basic-hit-06.mp3",
+      "file": "kaiken/audio/kaiken-basic-hit-06.mp3",
       "take": "kaiken-basic-hit-06",
       "offset": 0,
       "duration": 0.389,
@@ -3695,7 +3695,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-basic-hit-09.mp3",
+      "file": "kaiken/audio/kaiken-basic-hit-09.mp3",
       "take": "kaiken-basic-hit-09",
       "offset": 0,
       "duration": 0.37,
@@ -3703,7 +3703,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-basic-hit-10.mp3",
+      "file": "kaiken/audio/kaiken-basic-hit-10.mp3",
       "take": "kaiken-basic-hit-10",
       "offset": 0,
       "duration": 0.433,
@@ -3713,7 +3713,7 @@
   ],
   "kaiken-basic-swing": [
     {
-      "file": "kaiken-basic-swing-07.mp3",
+      "file": "kaiken/audio/kaiken-basic-swing-07.mp3",
       "take": "kaiken-basic-swing-07",
       "offset": 0,
       "duration": 0.341,
@@ -3721,7 +3721,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-basic-swing-08.mp3",
+      "file": "kaiken/audio/kaiken-basic-swing-08.mp3",
       "take": "kaiken-basic-swing-08",
       "offset": 0,
       "duration": 0.382,
@@ -3729,7 +3729,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-basic-swing-10.mp3",
+      "file": "kaiken/audio/kaiken-basic-swing-10.mp3",
       "take": "kaiken-basic-swing-10",
       "offset": 0,
       "duration": 0.402,
@@ -3739,7 +3739,7 @@
   ],
   "kaiken-e-dash": [
     {
-      "file": "kaiken-e-dash-06.mp3",
+      "file": "kaiken/audio/kaiken-e-dash-06.mp3",
       "take": "kaiken-e-dash-06",
       "offset": 0,
       "duration": 0.437,
@@ -3747,7 +3747,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-e-dash-09.mp3",
+      "file": "kaiken/audio/kaiken-e-dash-09.mp3",
       "take": "kaiken-e-dash-09",
       "offset": 0,
       "duration": 0.456,
@@ -3755,7 +3755,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-e-dash-10.mp3",
+      "file": "kaiken/audio/kaiken-e-dash-10.mp3",
       "take": "kaiken-e-dash-10",
       "offset": 0,
       "duration": 0.456,
@@ -3765,7 +3765,7 @@
   ],
   "kaiken-e-hit": [
     {
-      "file": "kaiken-e-hit-06.mp3",
+      "file": "kaiken/audio/kaiken-e-hit-06.mp3",
       "take": "kaiken-e-hit-06",
       "offset": 0,
       "duration": 0.439,
@@ -3773,7 +3773,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-e-hit-07.mp3",
+      "file": "kaiken/audio/kaiken-e-hit-07.mp3",
       "take": "kaiken-e-hit-07",
       "offset": 0.044,
       "duration": 0.429,
@@ -3781,7 +3781,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-e-hit-08.mp3",
+      "file": "kaiken/audio/kaiken-e-hit-08.mp3",
       "take": "kaiken-e-hit-08",
       "offset": 0.011,
       "duration": 0.454,
@@ -3791,7 +3791,7 @@
   ],
   "kaiken-e-spin": [
     {
-      "file": "kaiken-e-spin-06.mp3",
+      "file": "kaiken/audio/kaiken-e-spin-06.mp3",
       "take": "kaiken-e-spin-06",
       "offset": 0.001,
       "duration": 0.591,
@@ -3799,7 +3799,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-e-spin-08.mp3",
+      "file": "kaiken/audio/kaiken-e-spin-08.mp3",
       "take": "kaiken-e-spin-08",
       "offset": 0.022,
       "duration": 0.584,
@@ -3807,7 +3807,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-e-spin-09.mp3",
+      "file": "kaiken/audio/kaiken-e-spin-09.mp3",
       "take": "kaiken-e-spin-09",
       "offset": 0.028,
       "duration": 0.586,
@@ -3817,7 +3817,7 @@
   ],
   "kaiken-q-fire": [
     {
-      "file": "kaiken-q-fire-06.mp3",
+      "file": "kaiken/audio/kaiken-q-fire-06.mp3",
       "take": "kaiken-q-fire-06",
       "offset": 0.003,
       "duration": 0.455,
@@ -3825,7 +3825,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-q-fire-09.mp3",
+      "file": "kaiken/audio/kaiken-q-fire-09.mp3",
       "take": "kaiken-q-fire-09",
       "offset": 0,
       "duration": 0.437,
@@ -3833,7 +3833,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-q-fire-10.mp3",
+      "file": "kaiken/audio/kaiken-q-fire-10.mp3",
       "take": "kaiken-q-fire-10",
       "offset": 0,
       "duration": 0.509,
@@ -3843,7 +3843,7 @@
   ],
   "kaiken-q-hit": [
     {
-      "file": "kaiken-q-hit-06.mp3",
+      "file": "kaiken/audio/kaiken-q-hit-06.mp3",
       "take": "kaiken-q-hit-06",
       "offset": 0,
       "duration": 0.477,
@@ -3851,7 +3851,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-q-hit-09.mp3",
+      "file": "kaiken/audio/kaiken-q-hit-09.mp3",
       "take": "kaiken-q-hit-09",
       "offset": 0,
       "duration": 0.446,
@@ -3859,7 +3859,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-q-hit-10.mp3",
+      "file": "kaiken/audio/kaiken-q-hit-10.mp3",
       "take": "kaiken-q-hit-10",
       "offset": 0,
       "duration": 0.454,
@@ -3869,7 +3869,7 @@
   ],
   "kaiken-r-finish": [
     {
-      "file": "kaiken-r-finish-06.mp3",
+      "file": "kaiken/audio/kaiken-r-finish-06.mp3",
       "take": "kaiken-r-finish-06",
       "offset": 0.029,
       "duration": 0.576,
@@ -3877,7 +3877,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-r-finish-08.mp3",
+      "file": "kaiken/audio/kaiken-r-finish-08.mp3",
       "take": "kaiken-r-finish-08",
       "offset": 0.004,
       "duration": 0.46,
@@ -3885,7 +3885,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-r-finish-09.mp3",
+      "file": "kaiken/audio/kaiken-r-finish-09.mp3",
       "take": "kaiken-r-finish-09",
       "offset": 0.03,
       "duration": 0.493,
@@ -3895,7 +3895,7 @@
   ],
   "kaiken-r-slashes": [
     {
-      "file": "kaiken-r-slashes-06.mp3",
+      "file": "kaiken/audio/kaiken-r-slashes-06.mp3",
       "take": "kaiken-r-slashes-06",
       "offset": 0.047,
       "duration": 0.868,
@@ -3903,7 +3903,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-r-slashes-07.mp3",
+      "file": "kaiken/audio/kaiken-r-slashes-07.mp3",
       "take": "kaiken-r-slashes-07",
       "offset": 0.017,
       "duration": 0.887,
@@ -3911,7 +3911,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-r-slashes-08.mp3",
+      "file": "kaiken/audio/kaiken-r-slashes-08.mp3",
       "take": "kaiken-r-slashes-08",
       "offset": 0.031,
       "duration": 0.915,
@@ -3921,7 +3921,7 @@
   ],
   "kaiken-r-start": [
     {
-      "file": "kaiken-r-start-07.mp3",
+      "file": "kaiken/audio/kaiken-r-start-07.mp3",
       "take": "kaiken-r-start-07",
       "offset": 0.023,
       "duration": 0.483,
@@ -3929,7 +3929,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-r-start-09.mp3",
+      "file": "kaiken/audio/kaiken-r-start-09.mp3",
       "take": "kaiken-r-start-09",
       "offset": 0.013,
       "duration": 0.457,
@@ -3937,7 +3937,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-r-start-10.mp3",
+      "file": "kaiken/audio/kaiken-r-start-10.mp3",
       "take": "kaiken-r-start-10",
       "offset": 0,
       "duration": 0.513,
@@ -3947,7 +3947,7 @@
   ],
   "kaiken-voice-attack1": [
     {
-      "file": "kaiken-voice-attack1-05.mp3",
+      "file": "kaiken/audio/kaiken-voice-attack1-05.mp3",
       "take": "kaiken-voice-attack1-05",
       "offset": 0.197,
       "duration": 1.146,
@@ -3957,7 +3957,7 @@
   ],
   "kaiken-voice-attack2": [
     {
-      "file": "kaiken-voice-attack2-08.mp3",
+      "file": "kaiken/audio/kaiken-voice-attack2-08.mp3",
       "take": "kaiken-voice-attack2-08",
       "offset": 0.103,
       "duration": 0.78,
@@ -3967,7 +3967,7 @@
   ],
   "kaiken-voice-hurt1": [
     {
-      "file": "kaiken-voice-hurt1-07.mp3",
+      "file": "kaiken/audio/kaiken-voice-hurt1-07.mp3",
       "take": "kaiken-voice-hurt1-07",
       "offset": 0.111,
       "duration": 0.419,
@@ -3977,7 +3977,7 @@
   ],
   "kaiken-voice-hurt2": [
     {
-      "file": "kaiken-voice-hurt2-08.mp3",
+      "file": "kaiken/audio/kaiken-voice-hurt2-08.mp3",
       "take": "kaiken-voice-hurt2-08",
       "offset": 0.115,
       "duration": 0.527,
@@ -3987,7 +3987,7 @@
   ],
   "kaiken-voice-ko": [
     {
-      "file": "kaiken-voice-ko-08.mp3",
+      "file": "kaiken/audio/kaiken-voice-ko-08.mp3",
       "take": "kaiken-voice-ko-08",
       "offset": 0.122,
       "duration": 0.998,
@@ -3997,7 +3997,7 @@
   ],
   "kaiken-voice-ult": [
     {
-      "file": "kaiken-voice-ult-04.mp3",
+      "file": "kaiken/audio/kaiken-voice-ult-04.mp3",
       "take": "kaiken-voice-ult-04",
       "offset": 0.227,
       "duration": 0.945,
@@ -4007,7 +4007,7 @@
   ],
   "kaiken-w-fire": [
     {
-      "file": "kaiken-w-fire-08.mp3",
+      "file": "kaiken/audio/kaiken-w-fire-08.mp3",
       "take": "kaiken-w-fire-08",
       "offset": 0.028,
       "duration": 0.617,
@@ -4015,7 +4015,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-w-fire-09.mp3",
+      "file": "kaiken/audio/kaiken-w-fire-09.mp3",
       "take": "kaiken-w-fire-09",
       "offset": 0.002,
       "duration": 0.501,
@@ -4023,7 +4023,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-w-fire-10.mp3",
+      "file": "kaiken/audio/kaiken-w-fire-10.mp3",
       "take": "kaiken-w-fire-10",
       "offset": 0.001,
       "duration": 0.499,
@@ -4033,7 +4033,7 @@
   ],
   "kaiken-w-hit": [
     {
-      "file": "kaiken-w-hit-07.mp3",
+      "file": "kaiken/audio/kaiken-w-hit-07.mp3",
       "take": "kaiken-w-hit-07",
       "offset": 0,
       "duration": 0.304,
@@ -4041,7 +4041,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-w-hit-09.mp3",
+      "file": "kaiken/audio/kaiken-w-hit-09.mp3",
       "take": "kaiken-w-hit-09",
       "offset": 0.007,
       "duration": 0.402,
@@ -4049,7 +4049,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kaiken-w-hit-10.mp3",
+      "file": "kaiken/audio/kaiken-w-hit-10.mp3",
       "take": "kaiken-w-hit-10",
       "offset": 0,
       "duration": 0.361,
@@ -4059,7 +4059,7 @@
   ],
   "kali-basic-hit": [
     {
-      "file": "kali-basic-hit-06.mp3",
+      "file": "kali/audio/kali-basic-hit-06.mp3",
       "take": "kali-basic-hit-06",
       "offset": 0,
       "duration": 0.371,
@@ -4067,7 +4067,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-basic-hit-09.mp3",
+      "file": "kali/audio/kali-basic-hit-09.mp3",
       "take": "kali-basic-hit-09",
       "offset": 0.02,
       "duration": 0.426,
@@ -4075,7 +4075,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-basic-hit-10.mp3",
+      "file": "kali/audio/kali-basic-hit-10.mp3",
       "take": "kali-basic-hit-10",
       "offset": 0,
       "duration": 0.43,
@@ -4085,7 +4085,7 @@
   ],
   "kali-basic-swing": [
     {
-      "file": "kali-basic-swing-07.mp3",
+      "file": "kali/audio/kali-basic-swing-07.mp3",
       "take": "kali-basic-swing-07",
       "offset": 0.026,
       "duration": 0.391,
@@ -4093,7 +4093,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-basic-swing-08.mp3",
+      "file": "kali/audio/kali-basic-swing-08.mp3",
       "take": "kali-basic-swing-08",
       "offset": 0.02,
       "duration": 0.46,
@@ -4101,7 +4101,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-basic-swing-09.mp3",
+      "file": "kali/audio/kali-basic-swing-09.mp3",
       "take": "kali-basic-swing-09",
       "offset": 0,
       "duration": 0.367,
@@ -4111,7 +4111,7 @@
   ],
   "kali-e-appear": [
     {
-      "file": "kali-e-appear-06.mp3",
+      "file": "kali/audio/kali-e-appear-06.mp3",
       "take": "kali-e-appear-06",
       "offset": 0.227,
       "duration": 0.253,
@@ -4119,7 +4119,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-e-appear-07.mp3",
+      "file": "kali/audio/kali-e-appear-07.mp3",
       "take": "kali-e-appear-07",
       "offset": 0.17,
       "duration": 0.31,
@@ -4127,7 +4127,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-e-appear-08.mp3",
+      "file": "kali/audio/kali-e-appear-08.mp3",
       "take": "kali-e-appear-08",
       "offset": 0.173,
       "duration": 0.307,
@@ -4137,7 +4137,7 @@
   ],
   "kali-e-hit": [
     {
-      "file": "kali-e-hit-07.mp3",
+      "file": "kali/audio/kali-e-hit-07.mp3",
       "take": "kali-e-hit-07",
       "offset": 0,
       "duration": 0.333,
@@ -4145,7 +4145,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-e-hit-09.mp3",
+      "file": "kali/audio/kali-e-hit-09.mp3",
       "take": "kali-e-hit-09",
       "offset": 0,
       "duration": 0.342,
@@ -4153,7 +4153,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-e-hit-10.mp3",
+      "file": "kali/audio/kali-e-hit-10.mp3",
       "take": "kali-e-hit-10",
       "offset": 0,
       "duration": 0.394,
@@ -4163,7 +4163,7 @@
   ],
   "kali-e-vanish": [
     {
-      "file": "kali-e-vanish-07.mp3",
+      "file": "kali/audio/kali-e-vanish-07.mp3",
       "take": "kali-e-vanish-07",
       "offset": 0.011,
       "duration": 0.459,
@@ -4171,7 +4171,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-e-vanish-08.mp3",
+      "file": "kali/audio/kali-e-vanish-08.mp3",
       "take": "kali-e-vanish-08",
       "offset": 0.021,
       "duration": 0.39,
@@ -4179,7 +4179,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-e-vanish-10.mp3",
+      "file": "kali/audio/kali-e-vanish-10.mp3",
       "take": "kali-e-vanish-10",
       "offset": 0.013,
       "duration": 0.357,
@@ -4189,7 +4189,7 @@
   ],
   "kali-q-hit": [
     {
-      "file": "kali-q-hit-06.mp3",
+      "file": "kali/audio/kali-q-hit-06.mp3",
       "take": "kali-q-hit-06",
       "offset": 0,
       "duration": 0.385,
@@ -4197,7 +4197,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-q-hit-07.mp3",
+      "file": "kali/audio/kali-q-hit-07.mp3",
       "take": "kali-q-hit-07",
       "offset": 0,
       "duration": 0.409,
@@ -4205,7 +4205,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-q-hit-10.mp3",
+      "file": "kali/audio/kali-q-hit-10.mp3",
       "take": "kali-q-hit-10",
       "offset": 0,
       "duration": 0.417,
@@ -4215,7 +4215,7 @@
   ],
   "kali-q-spin": [
     {
-      "file": "kali-q-spin-08.mp3",
+      "file": "kali/audio/kali-q-spin-08.mp3",
       "take": "kali-q-spin-08",
       "offset": 0.018,
       "duration": 0.554,
@@ -4223,7 +4223,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-q-spin-09.mp3",
+      "file": "kali/audio/kali-q-spin-09.mp3",
       "take": "kali-q-spin-09",
       "offset": 0.028,
       "duration": 0.503,
@@ -4231,7 +4231,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-q-spin-10.mp3",
+      "file": "kali/audio/kali-q-spin-10.mp3",
       "take": "kali-q-spin-10",
       "offset": 0.054,
       "duration": 0.477,
@@ -4241,7 +4241,7 @@
   ],
   "kali-r-dash": [
     {
-      "file": "kali-r-dash-06.mp3",
+      "file": "kali/audio/kali-r-dash-06.mp3",
       "take": "kali-r-dash-06",
       "offset": 0.023,
       "duration": 0.573,
@@ -4249,7 +4249,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-r-dash-08.mp3",
+      "file": "kali/audio/kali-r-dash-08.mp3",
       "take": "kali-r-dash-08",
       "offset": 0.016,
       "duration": 0.554,
@@ -4257,7 +4257,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-r-dash-10.mp3",
+      "file": "kali/audio/kali-r-dash-10.mp3",
       "take": "kali-r-dash-10",
       "offset": 0.033,
       "duration": 0.567,
@@ -4267,7 +4267,7 @@
   ],
   "kali-r-hit": [
     {
-      "file": "kali-r-hit-07.mp3",
+      "file": "kali/audio/kali-r-hit-07.mp3",
       "take": "kali-r-hit-07",
       "offset": 0,
       "duration": 0.417,
@@ -4275,7 +4275,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-r-hit-09.mp3",
+      "file": "kali/audio/kali-r-hit-09.mp3",
       "take": "kali-r-hit-09",
       "offset": 0.001,
       "duration": 0.429,
@@ -4283,7 +4283,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-r-hit-10.mp3",
+      "file": "kali/audio/kali-r-hit-10.mp3",
       "take": "kali-r-hit-10",
       "offset": 0.003,
       "duration": 0.369,
@@ -4293,7 +4293,7 @@
   ],
   "kali-voice-attack1": [
     {
-      "file": "kali-voice-attack1-07.mp3",
+      "file": "kali/audio/kali-voice-attack1-07.mp3",
       "take": "kali-voice-attack1-07",
       "offset": 0.106,
       "duration": 0.503,
@@ -4303,7 +4303,7 @@
   ],
   "kali-voice-attack2": [
     {
-      "file": "kali-voice-attack2-06.mp3",
+      "file": "kali/audio/kali-voice-attack2-06.mp3",
       "take": "kali-voice-attack2-06",
       "offset": 0.088,
       "duration": 0.496,
@@ -4313,7 +4313,7 @@
   ],
   "kali-voice-hurt1": [
     {
-      "file": "kali-voice-hurt1-08.mp3",
+      "file": "kali/audio/kali-voice-hurt1-08.mp3",
       "take": "kali-voice-hurt1-08",
       "offset": 0.113,
       "duration": 0.367,
@@ -4323,7 +4323,7 @@
   ],
   "kali-voice-hurt2": [
     {
-      "file": "kali-voice-hurt2-08.mp3",
+      "file": "kali/audio/kali-voice-hurt2-08.mp3",
       "take": "kali-voice-hurt2-08",
       "offset": 0.089,
       "duration": 0.712,
@@ -4333,7 +4333,7 @@
   ],
   "kali-voice-ko": [
     {
-      "file": "kali-voice-ko-07.mp3",
+      "file": "kali/audio/kali-voice-ko-07.mp3",
       "take": "kali-voice-ko-07",
       "offset": 0.117,
       "duration": 0.843,
@@ -4343,7 +4343,7 @@
   ],
   "kali-voice-ult": [
     {
-      "file": "kali-voice-ult-05.mp3",
+      "file": "kali/audio/kali-voice-ult-05.mp3",
       "take": "kali-voice-ult-05",
       "offset": 0.148,
       "duration": 1.132,
@@ -4353,7 +4353,7 @@
   ],
   "kali-w-prepare": [
     {
-      "file": "kali-w-prepare-07.mp3",
+      "file": "kali/audio/kali-w-prepare-07.mp3",
       "take": "kali-w-prepare-07",
       "offset": 0.019,
       "duration": 0.478,
@@ -4361,7 +4361,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-w-prepare-09.mp3",
+      "file": "kali/audio/kali-w-prepare-09.mp3",
       "take": "kali-w-prepare-09",
       "offset": 0.006,
       "duration": 0.511,
@@ -4369,7 +4369,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-w-prepare-10.mp3",
+      "file": "kali/audio/kali-w-prepare-10.mp3",
       "take": "kali-w-prepare-10",
       "offset": 0.033,
       "duration": 0.536,
@@ -4379,7 +4379,7 @@
   ],
   "kali-w-proc": [
     {
-      "file": "kali-w-proc-07.mp3",
+      "file": "kali/audio/kali-w-proc-07.mp3",
       "take": "kali-w-proc-07",
       "offset": 0,
       "duration": 0.374,
@@ -4387,7 +4387,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-w-proc-09.mp3",
+      "file": "kali/audio/kali-w-proc-09.mp3",
       "take": "kali-w-proc-09",
       "offset": 0,
       "duration": 0.334,
@@ -4395,7 +4395,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-w-proc-10.mp3",
+      "file": "kali/audio/kali-w-proc-10.mp3",
       "take": "kali-w-proc-10",
       "offset": 0,
       "duration": 0.404,
@@ -4405,7 +4405,7 @@
   ],
   "kali-w-tick": [
     {
-      "file": "kali-w-tick-06.mp3",
+      "file": "kali/audio/kali-w-tick-06.mp3",
       "take": "kali-w-tick-06",
       "offset": 0,
       "duration": 0.428,
@@ -4413,7 +4413,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-w-tick-07.mp3",
+      "file": "kali/audio/kali-w-tick-07.mp3",
       "take": "kali-w-tick-07",
       "offset": 0,
       "duration": 0.411,
@@ -4421,7 +4421,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "kali-w-tick-09.mp3",
+      "file": "kali/audio/kali-w-tick-09.mp3",
       "take": "kali-w-tick-09",
       "offset": 0.043,
       "duration": 0.437,
@@ -4431,7 +4431,7 @@
   ],
   "longshot-basic-fire": [
     {
-      "file": "longshot-basic-fire-07.mp3",
+      "file": "longshot/audio/longshot-basic-fire-07.mp3",
       "take": "longshot-basic-fire-07",
       "offset": 0,
       "duration": 0.219,
@@ -4439,7 +4439,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-basic-fire-08.mp3",
+      "file": "longshot/audio/longshot-basic-fire-08.mp3",
       "take": "longshot-basic-fire-08",
       "offset": 0.004,
       "duration": 0.259,
@@ -4447,7 +4447,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-basic-fire-10.mp3",
+      "file": "longshot/audio/longshot-basic-fire-10.mp3",
       "take": "longshot-basic-fire-10",
       "offset": 0.038,
       "duration": 0.246,
@@ -4457,7 +4457,7 @@
   ],
   "longshot-basic-hit": [
     {
-      "file": "longshot-basic-hit-06.mp3",
+      "file": "longshot/audio/longshot-basic-hit-06.mp3",
       "take": "longshot-basic-hit-06",
       "offset": 0.017,
       "duration": 0.357,
@@ -4465,7 +4465,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-basic-hit-07.mp3",
+      "file": "longshot/audio/longshot-basic-hit-07.mp3",
       "take": "longshot-basic-hit-07",
       "offset": 0.007,
       "duration": 0.385,
@@ -4473,7 +4473,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-basic-hit-10.mp3",
+      "file": "longshot/audio/longshot-basic-hit-10.mp3",
       "take": "longshot-basic-hit-10",
       "offset": 0.024,
       "duration": 0.381,
@@ -4483,7 +4483,7 @@
   ],
   "longshot-e-arrows": [
     {
-      "file": "longshot-e-arrows-06.mp3",
+      "file": "longshot/audio/longshot-e-arrows-06.mp3",
       "take": "longshot-e-arrows-06",
       "offset": 0.118,
       "duration": 0.737,
@@ -4491,7 +4491,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-e-arrows-07.mp3",
+      "file": "longshot/audio/longshot-e-arrows-07.mp3",
       "take": "longshot-e-arrows-07",
       "offset": 0.109,
       "duration": 0.696,
@@ -4499,7 +4499,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-e-arrows-08.mp3",
+      "file": "longshot/audio/longshot-e-arrows-08.mp3",
       "take": "longshot-e-arrows-08",
       "offset": 0.254,
       "duration": 0.866,
@@ -4509,7 +4509,7 @@
   ],
   "longshot-e-leap": [
     {
-      "file": "longshot-e-leap-06.mp3",
+      "file": "longshot/audio/longshot-e-leap-06.mp3",
       "take": "longshot-e-leap-06",
       "offset": 0.038,
       "duration": 0.552,
@@ -4517,7 +4517,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-e-leap-08.mp3",
+      "file": "longshot/audio/longshot-e-leap-08.mp3",
       "take": "longshot-e-leap-08",
       "offset": 0.08,
       "duration": 0.592,
@@ -4525,7 +4525,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-e-leap-10.mp3",
+      "file": "longshot/audio/longshot-e-leap-10.mp3",
       "take": "longshot-e-leap-10",
       "offset": 0.11,
       "duration": 0.602,
@@ -4535,7 +4535,7 @@
   ],
   "longshot-e-shot": [
     {
-      "file": "longshot-e-shot-06.mp3",
+      "file": "longshot/audio/longshot-e-shot-06.mp3",
       "take": "longshot-e-shot-06",
       "offset": 0.009,
       "duration": 0.339,
@@ -4543,7 +4543,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-e-shot-09.mp3",
+      "file": "longshot/audio/longshot-e-shot-09.mp3",
       "take": "longshot-e-shot-09",
       "offset": 0,
       "duration": 0.315,
@@ -4551,7 +4551,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-e-shot-10.mp3",
+      "file": "longshot/audio/longshot-e-shot-10.mp3",
       "take": "longshot-e-shot-10",
       "offset": 0.033,
       "duration": 0.287,
@@ -4561,7 +4561,7 @@
   ],
   "longshot-q-fire": [
     {
-      "file": "longshot-q-fire-06.mp3",
+      "file": "longshot/audio/longshot-q-fire-06.mp3",
       "take": "longshot-q-fire-06",
       "offset": 0,
       "duration": 0.297,
@@ -4569,7 +4569,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-q-fire-09.mp3",
+      "file": "longshot/audio/longshot-q-fire-09.mp3",
       "take": "longshot-q-fire-09",
       "offset": 0.027,
       "duration": 0.372,
@@ -4577,7 +4577,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-q-fire-10.mp3",
+      "file": "longshot/audio/longshot-q-fire-10.mp3",
       "take": "longshot-q-fire-10",
       "offset": 0.038,
       "duration": 0.272,
@@ -4587,7 +4587,7 @@
   ],
   "longshot-q-hit": [
     {
-      "file": "longshot-q-hit-06.mp3",
+      "file": "longshot/audio/longshot-q-hit-06.mp3",
       "take": "longshot-q-hit-06",
       "offset": 0.001,
       "duration": 0.479,
@@ -4595,7 +4595,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-q-hit-07.mp3",
+      "file": "longshot/audio/longshot-q-hit-07.mp3",
       "take": "longshot-q-hit-07",
       "offset": 0.007,
       "duration": 0.449,
@@ -4603,7 +4603,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-q-hit-09.mp3",
+      "file": "longshot/audio/longshot-q-hit-09.mp3",
       "take": "longshot-q-hit-09",
       "offset": 0.024,
       "duration": 0.432,
@@ -4613,7 +4613,7 @@
   ],
   "longshot-r-charge": [
     {
-      "file": "longshot-r-charge-06.mp3",
+      "file": "longshot/audio/longshot-r-charge-06.mp3",
       "take": "longshot-r-charge-06",
       "offset": 0.045,
       "duration": 1.322,
@@ -4621,7 +4621,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-r-charge-08.mp3",
+      "file": "longshot/audio/longshot-r-charge-08.mp3",
       "take": "longshot-r-charge-08",
       "offset": 0.007,
       "duration": 1.473,
@@ -4629,7 +4629,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-r-charge-09.mp3",
+      "file": "longshot/audio/longshot-r-charge-09.mp3",
       "take": "longshot-r-charge-09",
       "offset": 0.006,
       "duration": 1.474,
@@ -4639,7 +4639,7 @@
   ],
   "longshot-r-fire": [
     {
-      "file": "longshot-r-fire-07.mp3",
+      "file": "longshot/audio/longshot-r-fire-07.mp3",
       "take": "longshot-r-fire-07",
       "offset": 0.052,
       "duration": 0.249,
@@ -4647,7 +4647,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-r-fire-08.mp3",
+      "file": "longshot/audio/longshot-r-fire-08.mp3",
       "take": "longshot-r-fire-08",
       "offset": 0.057,
       "duration": 0.262,
@@ -4655,7 +4655,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-r-fire-10.mp3",
+      "file": "longshot/audio/longshot-r-fire-10.mp3",
       "take": "longshot-r-fire-10",
       "offset": 0.033,
       "duration": 0.29,
@@ -4665,7 +4665,7 @@
   ],
   "longshot-r-hit": [
     {
-      "file": "longshot-r-hit-06.mp3",
+      "file": "longshot/audio/longshot-r-hit-06.mp3",
       "take": "longshot-r-hit-06",
       "offset": 0.054,
       "duration": 0.408,
@@ -4673,7 +4673,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-r-hit-07.mp3",
+      "file": "longshot/audio/longshot-r-hit-07.mp3",
       "take": "longshot-r-hit-07",
       "offset": 0.016,
       "duration": 0.322,
@@ -4681,7 +4681,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-r-hit-10.mp3",
+      "file": "longshot/audio/longshot-r-hit-10.mp3",
       "take": "longshot-r-hit-10",
       "offset": 0.033,
       "duration": 0.352,
@@ -4691,7 +4691,7 @@
   ],
   "longshot-voice-attack1": [
     {
-      "file": "longshot-voice-attack1-08.mp3",
+      "file": "longshot/audio/longshot-voice-attack1-08.mp3",
       "take": "longshot-voice-attack1-08",
       "offset": 0.034,
       "duration": 0.919,
@@ -4701,7 +4701,7 @@
   ],
   "longshot-voice-attack2": [
     {
-      "file": "longshot-voice-attack2-05.mp3",
+      "file": "longshot/audio/longshot-voice-attack2-05.mp3",
       "take": "longshot-voice-attack2-05",
       "offset": 0.113,
       "duration": 0.527,
@@ -4711,7 +4711,7 @@
   ],
   "longshot-voice-hurt1": [
     {
-      "file": "longshot-voice-hurt1-07.mp3",
+      "file": "longshot/audio/longshot-voice-hurt1-07.mp3",
       "take": "longshot-voice-hurt1-07",
       "offset": 0.113,
       "duration": 0.489,
@@ -4721,7 +4721,7 @@
   ],
   "longshot-voice-hurt2": [
     {
-      "file": "longshot-voice-hurt2-08.mp3",
+      "file": "longshot/audio/longshot-voice-hurt2-08.mp3",
       "take": "longshot-voice-hurt2-08",
       "offset": 0.091,
       "duration": 0.66,
@@ -4731,7 +4731,7 @@
   ],
   "longshot-voice-ko": [
     {
-      "file": "longshot-voice-ko-05.mp3",
+      "file": "longshot/audio/longshot-voice-ko-05.mp3",
       "take": "longshot-voice-ko-05",
       "offset": 0.083,
       "duration": 1.197,
@@ -4741,7 +4741,7 @@
   ],
   "longshot-voice-ult": [
     {
-      "file": "longshot-voice-ult-07.mp3",
+      "file": "longshot/audio/longshot-voice-ult-07.mp3",
       "take": "longshot-voice-ult-07",
       "offset": 0.079,
       "duration": 0.991,
@@ -4751,7 +4751,7 @@
   ],
   "longshot-w-fire": [
     {
-      "file": "longshot-w-fire-06.mp3",
+      "file": "longshot/audio/longshot-w-fire-06.mp3",
       "take": "longshot-w-fire-06",
       "offset": 0,
       "duration": 0.275,
@@ -4759,7 +4759,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-w-fire-07.mp3",
+      "file": "longshot/audio/longshot-w-fire-07.mp3",
       "take": "longshot-w-fire-07",
       "offset": 0.028,
       "duration": 0.557,
@@ -4767,7 +4767,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-w-fire-10.mp3",
+      "file": "longshot/audio/longshot-w-fire-10.mp3",
       "take": "longshot-w-fire-10",
       "offset": 0,
       "duration": 0.459,
@@ -4777,7 +4777,7 @@
   ],
   "longshot-w-rain": [
     {
-      "file": "longshot-w-rain-06.mp3",
+      "file": "longshot/audio/longshot-w-rain-06.mp3",
       "take": "longshot-w-rain-06",
       "offset": 0.274,
       "duration": 1.142,
@@ -4785,7 +4785,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-w-rain-08.mp3",
+      "file": "longshot/audio/longshot-w-rain-08.mp3",
       "take": "longshot-w-rain-08",
       "offset": 0.316,
       "duration": 1.159,
@@ -4793,7 +4793,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "longshot-w-rain-09.mp3",
+      "file": "longshot/audio/longshot-w-rain-09.mp3",
       "take": "longshot-w-rain-09",
       "offset": 0.387,
       "duration": 1.116,
@@ -4803,7 +4803,7 @@
   ],
   "magnus-basic-hit": [
     {
-      "file": "magnus-basic-hit-06.mp3",
+      "file": "magnus/audio/magnus-basic-hit-06.mp3",
       "take": "magnus-basic-hit-06",
       "offset": 0.001,
       "duration": 0.429,
@@ -4811,7 +4811,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-basic-hit-09.mp3",
+      "file": "magnus/audio/magnus-basic-hit-09.mp3",
       "take": "magnus-basic-hit-09",
       "offset": 0,
       "duration": 0.448,
@@ -4819,7 +4819,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-basic-hit-10.mp3",
+      "file": "magnus/audio/magnus-basic-hit-10.mp3",
       "take": "magnus-basic-hit-10",
       "offset": 0,
       "duration": 0.422,
@@ -4829,7 +4829,7 @@
   ],
   "magnus-basic-swing": [
     {
-      "file": "magnus-basic-swing-06.mp3",
+      "file": "magnus/audio/magnus-basic-swing-06.mp3",
       "take": "magnus-basic-swing-06",
       "offset": 0,
       "duration": 0.415,
@@ -4837,7 +4837,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-basic-swing-09.mp3",
+      "file": "magnus/audio/magnus-basic-swing-09.mp3",
       "take": "magnus-basic-swing-09",
       "offset": 0.01,
       "duration": 0.399,
@@ -4845,7 +4845,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-basic-swing-10.mp3",
+      "file": "magnus/audio/magnus-basic-swing-10.mp3",
       "take": "magnus-basic-swing-10",
       "offset": 0.023,
       "duration": 0.367,
@@ -4855,7 +4855,7 @@
   ],
   "magnus-e-end": [
     {
-      "file": "magnus-e-end-06.mp3",
+      "file": "magnus/audio/magnus-e-end-06.mp3",
       "take": "magnus-e-end-06",
       "offset": 0.01,
       "duration": 0.59,
@@ -4863,7 +4863,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-e-end-08.mp3",
+      "file": "magnus/audio/magnus-e-end-08.mp3",
       "take": "magnus-e-end-08",
       "offset": 0,
       "duration": 0.578,
@@ -4871,7 +4871,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-e-end-10.mp3",
+      "file": "magnus/audio/magnus-e-end-10.mp3",
       "take": "magnus-e-end-10",
       "offset": 0.006,
       "duration": 0.594,
@@ -4881,7 +4881,7 @@
   ],
   "magnus-e-start": [
     {
-      "file": "magnus-e-start-06.mp3",
+      "file": "magnus/audio/magnus-e-start-06.mp3",
       "take": "magnus-e-start-06",
       "offset": 0.018,
       "duration": 0.744,
@@ -4889,7 +4889,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-e-start-08.mp3",
+      "file": "magnus/audio/magnus-e-start-08.mp3",
       "take": "magnus-e-start-08",
       "offset": 0.019,
       "duration": 0.686,
@@ -4897,7 +4897,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-e-start-09.mp3",
+      "file": "magnus/audio/magnus-e-start-09.mp3",
       "take": "magnus-e-start-09",
       "offset": 0.006,
       "duration": 0.675,
@@ -4907,7 +4907,7 @@
   ],
   "magnus-q-hit": [
     {
-      "file": "magnus-q-hit-06.mp3",
+      "file": "magnus/audio/magnus-q-hit-06.mp3",
       "take": "magnus-q-hit-06",
       "offset": 0.001,
       "duration": 0.417,
@@ -4915,7 +4915,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-q-hit-08.mp3",
+      "file": "magnus/audio/magnus-q-hit-08.mp3",
       "take": "magnus-q-hit-08",
       "offset": 0,
       "duration": 0.431,
@@ -4923,7 +4923,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-q-hit-09.mp3",
+      "file": "magnus/audio/magnus-q-hit-09.mp3",
       "take": "magnus-q-hit-09",
       "offset": 0,
       "duration": 0.441,
@@ -4933,7 +4933,7 @@
   ],
   "magnus-q-wave": [
     {
-      "file": "magnus-q-wave-08.mp3",
+      "file": "magnus/audio/magnus-q-wave-08.mp3",
       "take": "magnus-q-wave-08",
       "offset": 0.002,
       "duration": 0.854,
@@ -4941,7 +4941,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-q-wave-09.mp3",
+      "file": "magnus/audio/magnus-q-wave-09.mp3",
       "take": "magnus-q-wave-09",
       "offset": 0.006,
       "duration": 0.774,
@@ -4949,7 +4949,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-q-wave-10.mp3",
+      "file": "magnus/audio/magnus-q-wave-10.mp3",
       "take": "magnus-q-wave-10",
       "offset": 0.005,
       "duration": 0.801,
@@ -4959,7 +4959,7 @@
   ],
   "magnus-r-lock": [
     {
-      "file": "magnus-r-lock-07.mp3",
+      "file": "magnus/audio/magnus-r-lock-07.mp3",
       "take": "magnus-r-lock-07",
       "offset": 0.005,
       "duration": 0.659,
@@ -4967,7 +4967,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-r-lock-09.mp3",
+      "file": "magnus/audio/magnus-r-lock-09.mp3",
       "take": "magnus-r-lock-09",
       "offset": 0.007,
       "duration": 0.685,
@@ -4975,7 +4975,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-r-lock-10.mp3",
+      "file": "magnus/audio/magnus-r-lock-10.mp3",
       "take": "magnus-r-lock-10",
       "offset": 0.001,
       "duration": 0.702,
@@ -4985,7 +4985,7 @@
   ],
   "magnus-r-shield": [
     {
-      "file": "magnus-r-shield-07.mp3",
+      "file": "magnus/audio/magnus-r-shield-07.mp3",
       "take": "magnus-r-shield-07",
       "offset": 0.001,
       "duration": 0.693,
@@ -4993,7 +4993,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-r-shield-08.mp3",
+      "file": "magnus/audio/magnus-r-shield-08.mp3",
       "take": "magnus-r-shield-08",
       "offset": 0.03,
       "duration": 0.67,
@@ -5001,7 +5001,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-r-shield-10.mp3",
+      "file": "magnus/audio/magnus-r-shield-10.mp3",
       "take": "magnus-r-shield-10",
       "offset": 0,
       "duration": 0.659,
@@ -5011,7 +5011,7 @@
   ],
   "magnus-shield-basic-hit": [
     {
-      "file": "magnus-shield-basic-hit-06.mp3",
+      "file": "magnus/audio/magnus-shield-basic-hit-06.mp3",
       "take": "magnus-shield-basic-hit-06",
       "offset": 0,
       "duration": 0.426,
@@ -5019,7 +5019,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-basic-hit-07.mp3",
+      "file": "magnus/audio/magnus-shield-basic-hit-07.mp3",
       "take": "magnus-shield-basic-hit-07",
       "offset": 0,
       "duration": 0.445,
@@ -5027,7 +5027,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-basic-hit-10.mp3",
+      "file": "magnus/audio/magnus-shield-basic-hit-10.mp3",
       "take": "magnus-shield-basic-hit-10",
       "offset": 0,
       "duration": 0.428,
@@ -5037,7 +5037,7 @@
   ],
   "magnus-shield-basic-swing": [
     {
-      "file": "magnus-shield-basic-swing-06.mp3",
+      "file": "magnus/audio/magnus-shield-basic-swing-06.mp3",
       "take": "magnus-shield-basic-swing-06",
       "offset": 0,
       "duration": 0.437,
@@ -5045,7 +5045,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-basic-swing-08.mp3",
+      "file": "magnus/audio/magnus-shield-basic-swing-08.mp3",
       "take": "magnus-shield-basic-swing-08",
       "offset": 0,
       "duration": 0.446,
@@ -5053,7 +5053,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-basic-swing-10.mp3",
+      "file": "magnus/audio/magnus-shield-basic-swing-10.mp3",
       "take": "magnus-shield-basic-swing-10",
       "offset": 0,
       "duration": 0.426,
@@ -5063,7 +5063,7 @@
   ],
   "magnus-shield-e-heal": [
     {
-      "file": "magnus-shield-e-heal-06.mp3",
+      "file": "magnus/audio/magnus-shield-e-heal-06.mp3",
       "take": "magnus-shield-e-heal-06",
       "offset": 0,
       "duration": 0.846,
@@ -5071,7 +5071,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-e-heal-07.mp3",
+      "file": "magnus/audio/magnus-shield-e-heal-07.mp3",
       "take": "magnus-shield-e-heal-07",
       "offset": 0.037,
       "duration": 0.954,
@@ -5079,7 +5079,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-e-heal-09.mp3",
+      "file": "magnus/audio/magnus-shield-e-heal-09.mp3",
       "take": "magnus-shield-e-heal-09",
       "offset": 0.014,
       "duration": 0.827,
@@ -5089,7 +5089,7 @@
   ],
   "magnus-shield-q-hit": [
     {
-      "file": "magnus-shield-q-hit-06.mp3",
+      "file": "magnus/audio/magnus-shield-q-hit-06.mp3",
       "take": "magnus-shield-q-hit-06",
       "offset": 0.002,
       "duration": 0.585,
@@ -5097,7 +5097,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-q-hit-07.mp3",
+      "file": "magnus/audio/magnus-shield-q-hit-07.mp3",
       "take": "magnus-shield-q-hit-07",
       "offset": 0,
       "duration": 0.567,
@@ -5105,7 +5105,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-q-hit-08.mp3",
+      "file": "magnus/audio/magnus-shield-q-hit-08.mp3",
       "take": "magnus-shield-q-hit-08",
       "offset": 0,
       "duration": 0.542,
@@ -5115,7 +5115,7 @@
   ],
   "magnus-shield-q-start": [
     {
-      "file": "magnus-shield-q-start-06.mp3",
+      "file": "magnus/audio/magnus-shield-q-start-06.mp3",
       "take": "magnus-shield-q-start-06",
       "offset": 0.002,
       "duration": 0.453,
@@ -5123,7 +5123,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-q-start-07.mp3",
+      "file": "magnus/audio/magnus-shield-q-start-07.mp3",
       "take": "magnus-shield-q-start-07",
       "offset": 0,
       "duration": 0.441,
@@ -5131,7 +5131,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-q-start-09.mp3",
+      "file": "magnus/audio/magnus-shield-q-start-09.mp3",
       "take": "magnus-shield-q-start-09",
       "offset": 0,
       "duration": 0.466,
@@ -5141,7 +5141,7 @@
   ],
   "magnus-shield-q-stop": [
     {
-      "file": "magnus-shield-q-stop-06.mp3",
+      "file": "magnus/audio/magnus-shield-q-stop-06.mp3",
       "take": "magnus-shield-q-stop-06",
       "offset": 0,
       "duration": 0.6,
@@ -5149,7 +5149,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-q-stop-08.mp3",
+      "file": "magnus/audio/magnus-shield-q-stop-08.mp3",
       "take": "magnus-shield-q-stop-08",
       "offset": 0.004,
       "duration": 0.596,
@@ -5157,7 +5157,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-q-stop-09.mp3",
+      "file": "magnus/audio/magnus-shield-q-stop-09.mp3",
       "take": "magnus-shield-q-stop-09",
       "offset": 0.037,
       "duration": 0.533,
@@ -5167,7 +5167,7 @@
   ],
   "magnus-shield-r-shield": [
     {
-      "file": "magnus-shield-r-shield-06.mp3",
+      "file": "magnus/audio/magnus-shield-r-shield-06.mp3",
       "take": "magnus-shield-r-shield-06",
       "offset": 0.003,
       "duration": 0.65,
@@ -5175,7 +5175,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-r-shield-07.mp3",
+      "file": "magnus/audio/magnus-shield-r-shield-07.mp3",
       "take": "magnus-shield-r-shield-07",
       "offset": 0,
       "duration": 0.688,
@@ -5183,7 +5183,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-r-shield-09.mp3",
+      "file": "magnus/audio/magnus-shield-r-shield-09.mp3",
       "take": "magnus-shield-r-shield-09",
       "offset": 0.005,
       "duration": 0.709,
@@ -5193,7 +5193,7 @@
   ],
   "magnus-shield-r-unlock": [
     {
-      "file": "magnus-shield-r-unlock-07.mp3",
+      "file": "magnus/audio/magnus-shield-r-unlock-07.mp3",
       "take": "magnus-shield-r-unlock-07",
       "offset": 0.004,
       "duration": 0.812,
@@ -5201,7 +5201,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-r-unlock-09.mp3",
+      "file": "magnus/audio/magnus-shield-r-unlock-09.mp3",
       "take": "magnus-shield-r-unlock-09",
       "offset": 0.033,
       "duration": 0.789,
@@ -5209,7 +5209,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-r-unlock-10.mp3",
+      "file": "magnus/audio/magnus-shield-r-unlock-10.mp3",
       "take": "magnus-shield-r-unlock-10",
       "offset": 0.023,
       "duration": 0.751,
@@ -5219,7 +5219,7 @@
   ],
   "magnus-shield-w-apply": [
     {
-      "file": "magnus-shield-w-apply-07.mp3",
+      "file": "magnus/audio/magnus-shield-w-apply-07.mp3",
       "take": "magnus-shield-w-apply-07",
       "offset": 0.005,
       "duration": 0.465,
@@ -5227,7 +5227,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-w-apply-08.mp3",
+      "file": "magnus/audio/magnus-shield-w-apply-08.mp3",
       "take": "magnus-shield-w-apply-08",
       "offset": 0.021,
       "duration": 0.433,
@@ -5235,7 +5235,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-w-apply-09.mp3",
+      "file": "magnus/audio/magnus-shield-w-apply-09.mp3",
       "take": "magnus-shield-w-apply-09",
       "offset": 0.002,
       "duration": 0.446,
@@ -5245,7 +5245,7 @@
   ],
   "magnus-shield-w-signal": [
     {
-      "file": "magnus-shield-w-signal-07.mp3",
+      "file": "magnus/audio/magnus-shield-w-signal-07.mp3",
       "take": "magnus-shield-w-signal-07",
       "offset": 0.004,
       "duration": 0.681,
@@ -5253,7 +5253,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-w-signal-09.mp3",
+      "file": "magnus/audio/magnus-shield-w-signal-09.mp3",
       "take": "magnus-shield-w-signal-09",
       "offset": 0.004,
       "duration": 0.578,
@@ -5261,7 +5261,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-shield-w-signal-10.mp3",
+      "file": "magnus/audio/magnus-shield-w-signal-10.mp3",
       "take": "magnus-shield-w-signal-10",
       "offset": 0.001,
       "duration": 0.676,
@@ -5271,7 +5271,7 @@
   ],
   "magnus-voice-attack1": [
     {
-      "file": "magnus-voice-attack1-03.mp3",
+      "file": "magnus/audio/magnus-voice-attack1-03.mp3",
       "take": "magnus-voice-attack1-03",
       "offset": 0.071,
       "duration": 0.571,
@@ -5281,7 +5281,7 @@
   ],
   "magnus-voice-attack2": [
     {
-      "file": "magnus-voice-attack2-03.mp3",
+      "file": "magnus/audio/magnus-voice-attack2-03.mp3",
       "take": "magnus-voice-attack2-03",
       "offset": 0.058,
       "duration": 0.465,
@@ -5291,7 +5291,7 @@
   ],
   "magnus-voice-hurt1": [
     {
-      "file": "magnus-voice-hurt1-05.mp3",
+      "file": "magnus/audio/magnus-voice-hurt1-05.mp3",
       "take": "magnus-voice-hurt1-05",
       "offset": 0.071,
       "duration": 0.513,
@@ -5301,7 +5301,7 @@
   ],
   "magnus-voice-hurt2": [
     {
-      "file": "magnus-voice-hurt2-03.mp3",
+      "file": "magnus/audio/magnus-voice-hurt2-03.mp3",
       "take": "magnus-voice-hurt2-03",
       "offset": 0.062,
       "duration": 0.531,
@@ -5311,7 +5311,7 @@
   ],
   "magnus-voice-ko": [
     {
-      "file": "magnus-voice-ko-05.mp3",
+      "file": "magnus/audio/magnus-voice-ko-05.mp3",
       "take": "magnus-voice-ko-05",
       "offset": 0.095,
       "duration": 1.499,
@@ -5321,7 +5321,7 @@
   ],
   "magnus-voice-ult": [
     {
-      "file": "magnus-voice-ult-03.mp3",
+      "file": "magnus/audio/magnus-voice-ult-03.mp3",
       "take": "magnus-voice-ult-03",
       "offset": 0.098,
       "duration": 1.609,
@@ -5331,7 +5331,7 @@
   ],
   "magnus-w-end": [
     {
-      "file": "magnus-w-end-08.mp3",
+      "file": "magnus/audio/magnus-w-end-08.mp3",
       "take": "magnus-w-end-08",
       "offset": 0.003,
       "duration": 0.573,
@@ -5339,7 +5339,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-w-end-09.mp3",
+      "file": "magnus/audio/magnus-w-end-09.mp3",
       "take": "magnus-w-end-09",
       "offset": 0,
       "duration": 0.588,
@@ -5347,7 +5347,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-w-end-10.mp3",
+      "file": "magnus/audio/magnus-w-end-10.mp3",
       "take": "magnus-w-end-10",
       "offset": 0,
       "duration": 0.578,
@@ -5357,7 +5357,7 @@
   ],
   "magnus-w-form": [
     {
-      "file": "magnus-w-form-06.mp3",
+      "file": "magnus/audio/magnus-w-form-06.mp3",
       "take": "magnus-w-form-06",
       "offset": 0.003,
       "duration": 0.794,
@@ -5365,7 +5365,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-w-form-07.mp3",
+      "file": "magnus/audio/magnus-w-form-07.mp3",
       "take": "magnus-w-form-07",
       "offset": 0,
       "duration": 0.774,
@@ -5373,7 +5373,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-w-form-10.mp3",
+      "file": "magnus/audio/magnus-w-form-10.mp3",
       "take": "magnus-w-form-10",
       "offset": 0.007,
       "duration": 0.782,
@@ -5383,7 +5383,7 @@
   ],
   "magnus-w-pulse": [
     {
-      "file": "magnus-w-pulse-06.mp3",
+      "file": "magnus/audio/magnus-w-pulse-06.mp3",
       "take": "magnus-w-pulse-06",
       "offset": 0,
       "duration": 0.48,
@@ -5391,7 +5391,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-w-pulse-07.mp3",
+      "file": "magnus/audio/magnus-w-pulse-07.mp3",
       "take": "magnus-w-pulse-07",
       "offset": 0,
       "duration": 0.48,
@@ -5399,7 +5399,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "magnus-w-pulse-10.mp3",
+      "file": "magnus/audio/magnus-w-pulse-10.mp3",
       "take": "magnus-w-pulse-10",
       "offset": 0.001,
       "duration": 0.477,
@@ -5409,7 +5409,7 @@
   ],
   "rildin-basic-empowered": [
     {
-      "file": "rildin-basic-empowered-08.mp3",
+      "file": "rildin/audio/rildin-basic-empowered-08.mp3",
       "take": "rildin-basic-empowered-08",
       "offset": 0.011,
       "duration": 0.537,
@@ -5417,7 +5417,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-basic-empowered-09.mp3",
+      "file": "rildin/audio/rildin-basic-empowered-09.mp3",
       "take": "rildin-basic-empowered-09",
       "offset": 0.007,
       "duration": 0.548,
@@ -5425,7 +5425,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-basic-empowered-10.mp3",
+      "file": "rildin/audio/rildin-basic-empowered-10.mp3",
       "take": "rildin-basic-empowered-10",
       "offset": 0,
       "duration": 0.549,
@@ -5435,7 +5435,7 @@
   ],
   "rildin-basic-hit": [
     {
-      "file": "rildin-basic-hit-06.mp3",
+      "file": "rildin/audio/rildin-basic-hit-06.mp3",
       "take": "rildin-basic-hit-06",
       "offset": 0.012,
       "duration": 0.415,
@@ -5443,7 +5443,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-basic-hit-07.mp3",
+      "file": "rildin/audio/rildin-basic-hit-07.mp3",
       "take": "rildin-basic-hit-07",
       "offset": 0,
       "duration": 0.401,
@@ -5451,7 +5451,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-basic-hit-10.mp3",
+      "file": "rildin/audio/rildin-basic-hit-10.mp3",
       "take": "rildin-basic-hit-10",
       "offset": 0,
       "duration": 0.386,
@@ -5461,7 +5461,7 @@
   ],
   "rildin-basic-swing": [
     {
-      "file": "rildin-basic-swing-06.mp3",
+      "file": "rildin/audio/rildin-basic-swing-06.mp3",
       "take": "rildin-basic-swing-06",
       "offset": 0.032,
       "duration": 0.335,
@@ -5469,7 +5469,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-basic-swing-08.mp3",
+      "file": "rildin/audio/rildin-basic-swing-08.mp3",
       "take": "rildin-basic-swing-08",
       "offset": 0.013,
       "duration": 0.317,
@@ -5477,7 +5477,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-basic-swing-09.mp3",
+      "file": "rildin/audio/rildin-basic-swing-09.mp3",
       "take": "rildin-basic-swing-09",
       "offset": 0.023,
       "duration": 0.31,
@@ -5487,7 +5487,7 @@
   ],
   "rildin-e-dash": [
     {
-      "file": "rildin-e-dash-07.mp3",
+      "file": "rildin/audio/rildin-e-dash-07.mp3",
       "take": "rildin-e-dash-07",
       "offset": 0.029,
       "duration": 0.492,
@@ -5495,7 +5495,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-e-dash-08.mp3",
+      "file": "rildin/audio/rildin-e-dash-08.mp3",
       "take": "rildin-e-dash-08",
       "offset": 0.055,
       "duration": 0.52,
@@ -5503,7 +5503,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-e-dash-09.mp3",
+      "file": "rildin/audio/rildin-e-dash-09.mp3",
       "take": "rildin-e-dash-09",
       "offset": 0.022,
       "duration": 0.508,
@@ -5513,7 +5513,7 @@
   ],
   "rildin-q-final": [
     {
-      "file": "rildin-q-final-08.mp3",
+      "file": "rildin/audio/rildin-q-final-08.mp3",
       "take": "rildin-q-final-08",
       "offset": 0.002,
       "duration": 0.679,
@@ -5521,7 +5521,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-q-final-09.mp3",
+      "file": "rildin/audio/rildin-q-final-09.mp3",
       "take": "rildin-q-final-09",
       "offset": 0.011,
       "duration": 0.67,
@@ -5529,7 +5529,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-q-final-10.mp3",
+      "file": "rildin/audio/rildin-q-final-10.mp3",
       "take": "rildin-q-final-10",
       "offset": 0.015,
       "duration": 0.648,
@@ -5539,7 +5539,7 @@
   ],
   "rildin-q-hit": [
     {
-      "file": "rildin-q-hit-06.mp3",
+      "file": "rildin/audio/rildin-q-hit-06.mp3",
       "take": "rildin-q-hit-06",
       "offset": 0,
       "duration": 0.444,
@@ -5547,7 +5547,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-q-hit-08.mp3",
+      "file": "rildin/audio/rildin-q-hit-08.mp3",
       "take": "rildin-q-hit-08",
       "offset": 0,
       "duration": 0.37,
@@ -5555,7 +5555,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-q-hit-10.mp3",
+      "file": "rildin/audio/rildin-q-hit-10.mp3",
       "take": "rildin-q-hit-10",
       "offset": 0.007,
       "duration": 0.453,
@@ -5565,7 +5565,7 @@
   ],
   "rildin-q-swing": [
     {
-      "file": "rildin-q-swing-06.mp3",
+      "file": "rildin/audio/rildin-q-swing-06.mp3",
       "take": "rildin-q-swing-06",
       "offset": 0,
       "duration": 0.442,
@@ -5573,7 +5573,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-q-swing-07.mp3",
+      "file": "rildin/audio/rildin-q-swing-07.mp3",
       "take": "rildin-q-swing-07",
       "offset": 0,
       "duration": 0.457,
@@ -5581,7 +5581,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-q-swing-10.mp3",
+      "file": "rildin/audio/rildin-q-swing-10.mp3",
       "take": "rildin-q-swing-10",
       "offset": 0,
       "duration": 0.447,
@@ -5591,7 +5591,7 @@
   ],
   "rildin-r-aura": [
     {
-      "file": "rildin-r-aura-06.mp3",
+      "file": "rildin/audio/rildin-r-aura-06.mp3",
       "take": "rildin-r-aura-06",
       "offset": 0,
       "duration": 2,
@@ -5599,7 +5599,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-r-aura-07.mp3",
+      "file": "rildin/audio/rildin-r-aura-07.mp3",
       "take": "rildin-r-aura-07",
       "offset": 0,
       "duration": 2,
@@ -5607,7 +5607,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-r-aura-08.mp3",
+      "file": "rildin/audio/rildin-r-aura-08.mp3",
       "take": "rildin-r-aura-08",
       "offset": 0,
       "duration": 2,
@@ -5617,7 +5617,7 @@
   ],
   "rildin-r-end": [
     {
-      "file": "rildin-r-end-06.mp3",
+      "file": "rildin/audio/rildin-r-end-06.mp3",
       "take": "rildin-r-end-06",
       "offset": 0.048,
       "duration": 0.577,
@@ -5625,7 +5625,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-r-end-08.mp3",
+      "file": "rildin/audio/rildin-r-end-08.mp3",
       "take": "rildin-r-end-08",
       "offset": 0.006,
       "duration": 0.509,
@@ -5633,7 +5633,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-r-end-09.mp3",
+      "file": "rildin/audio/rildin-r-end-09.mp3",
       "take": "rildin-r-end-09",
       "offset": 0.015,
       "duration": 0.632,
@@ -5643,7 +5643,7 @@
   ],
   "rildin-r-start": [
     {
-      "file": "rildin-r-start-06.mp3",
+      "file": "rildin/audio/rildin-r-start-06.mp3",
       "take": "rildin-r-start-06",
       "offset": 0,
       "duration": 0.647,
@@ -5651,7 +5651,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-r-start-08.mp3",
+      "file": "rildin/audio/rildin-r-start-08.mp3",
       "take": "rildin-r-start-08",
       "offset": 0.001,
       "duration": 0.689,
@@ -5659,7 +5659,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-r-start-10.mp3",
+      "file": "rildin/audio/rildin-r-start-10.mp3",
       "take": "rildin-r-start-10",
       "offset": 0.006,
       "duration": 0.686,
@@ -5669,7 +5669,7 @@
   ],
   "rildin-voice-attack1": [
     {
-      "file": "rildin-voice-attack1-01.mp3",
+      "file": "rildin/audio/rildin-voice-attack1-01.mp3",
       "take": "rildin-voice-attack1-01",
       "offset": 0.038,
       "duration": 0.434,
@@ -5679,7 +5679,7 @@
   ],
   "rildin-voice-attack2": [
     {
-      "file": "rildin-voice-attack2-04.mp3",
+      "file": "rildin/audio/rildin-voice-attack2-04.mp3",
       "take": "rildin-voice-attack2-04",
       "offset": 0.062,
       "duration": 0.458,
@@ -5689,7 +5689,7 @@
   ],
   "rildin-voice-hurt1": [
     {
-      "file": "rildin-voice-hurt1-02.mp3",
+      "file": "rildin/audio/rildin-voice-hurt1-02.mp3",
       "take": "rildin-voice-hurt1-02",
       "offset": 0.027,
       "duration": 0.475,
@@ -5699,7 +5699,7 @@
   ],
   "rildin-voice-hurt2": [
     {
-      "file": "rildin-voice-hurt2-02.mp3",
+      "file": "rildin/audio/rildin-voice-hurt2-02.mp3",
       "take": "rildin-voice-hurt2-02",
       "offset": 0.049,
       "duration": 0.558,
@@ -5709,7 +5709,7 @@
   ],
   "rildin-voice-ko": [
     {
-      "file": "rildin-voice-ko-02.mp3",
+      "file": "rildin/audio/rildin-voice-ko-02.mp3",
       "take": "rildin-voice-ko-02",
       "offset": 0.11,
       "duration": 1.359,
@@ -5719,7 +5719,7 @@
   ],
   "rildin-voice-ult": [
     {
-      "file": "rildin-voice-ult-05.mp3",
+      "file": "rildin/audio/rildin-voice-ult-05.mp3",
       "take": "rildin-voice-ult-05",
       "offset": 0.221,
       "duration": 1.43,
@@ -5729,7 +5729,7 @@
   ],
   "rildin-w-block": [
     {
-      "file": "rildin-w-block-07.mp3",
+      "file": "rildin/audio/rildin-w-block-07.mp3",
       "take": "rildin-w-block-07",
       "offset": 0.004,
       "duration": 0.386,
@@ -5737,7 +5737,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-w-block-08.mp3",
+      "file": "rildin/audio/rildin-w-block-08.mp3",
       "take": "rildin-w-block-08",
       "offset": 0.001,
       "duration": 0.374,
@@ -5745,7 +5745,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-w-block-10.mp3",
+      "file": "rildin/audio/rildin-w-block-10.mp3",
       "take": "rildin-w-block-10",
       "offset": 0.001,
       "duration": 0.379,
@@ -5755,7 +5755,7 @@
   ],
   "rildin-w-counter": [
     {
-      "file": "rildin-w-counter-07.mp3",
+      "file": "rildin/audio/rildin-w-counter-07.mp3",
       "take": "rildin-w-counter-07",
       "offset": 0.015,
       "duration": 0.592,
@@ -5763,7 +5763,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-w-counter-08.mp3",
+      "file": "rildin/audio/rildin-w-counter-08.mp3",
       "take": "rildin-w-counter-08",
       "offset": 0.039,
       "duration": 0.596,
@@ -5771,7 +5771,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-w-counter-10.mp3",
+      "file": "rildin/audio/rildin-w-counter-10.mp3",
       "take": "rildin-w-counter-10",
       "offset": 0.03,
       "duration": 0.569,
@@ -5781,7 +5781,7 @@
   ],
   "rildin-w-ready": [
     {
-      "file": "rildin-w-ready-06.mp3",
+      "file": "rildin/audio/rildin-w-ready-06.mp3",
       "take": "rildin-w-ready-06",
       "offset": 0.005,
       "duration": 0.565,
@@ -5789,7 +5789,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-w-ready-07.mp3",
+      "file": "rildin/audio/rildin-w-ready-07.mp3",
       "take": "rildin-w-ready-07",
       "offset": 0,
       "duration": 0.467,
@@ -5797,7 +5797,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "rildin-w-ready-09.mp3",
+      "file": "rildin/audio/rildin-w-ready-09.mp3",
       "take": "rildin-w-ready-09",
       "offset": 0,
       "duration": 0.52,
@@ -5807,7 +5807,7 @@
   ],
   "swift-basic-hit": [
     {
-      "file": "swift-basic-hit-10.mp3",
+      "file": "swift/audio/swift-basic-hit-10.mp3",
       "take": "swift-basic-hit-10",
       "offset": 0.001,
       "duration": 0.362,
@@ -5815,7 +5815,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-basic-hit-11.mp3",
+      "file": "swift/audio/swift-basic-hit-11.mp3",
       "take": "swift-basic-hit-11",
       "offset": 0.007,
       "duration": 0.338,
@@ -5823,7 +5823,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-basic-hit-12.mp3",
+      "file": "swift/audio/swift-basic-hit-12.mp3",
       "take": "swift-basic-hit-12",
       "offset": 0,
       "duration": 0.391,
@@ -5833,7 +5833,7 @@
   ],
   "swift-basic-swing": [
     {
-      "file": "swift-basic-swing-06.mp3",
+      "file": "swift/audio/swift-basic-swing-06.mp3",
       "take": "swift-basic-swing-06",
       "offset": 0.086,
       "duration": 0.288,
@@ -5841,7 +5841,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-basic-swing-08.mp3",
+      "file": "swift/audio/swift-basic-swing-08.mp3",
       "take": "swift-basic-swing-08",
       "offset": 0.05,
       "duration": 0.277,
@@ -5849,7 +5849,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-basic-swing-10.mp3",
+      "file": "swift/audio/swift-basic-swing-10.mp3",
       "take": "swift-basic-swing-10",
       "offset": 0.07,
       "duration": 0.287,
@@ -5859,7 +5859,7 @@
   ],
   "swift-e-hit": [
     {
-      "file": "swift-e-hit-06.mp3",
+      "file": "swift/audio/swift-e-hit-06.mp3",
       "take": "swift-e-hit-06",
       "offset": 0.002,
       "duration": 0.2,
@@ -5867,7 +5867,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-e-hit-07.mp3",
+      "file": "swift/audio/swift-e-hit-07.mp3",
       "take": "swift-e-hit-07",
       "offset": 0.006,
       "duration": 0.205,
@@ -5875,7 +5875,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-e-hit-08.mp3",
+      "file": "swift/audio/swift-e-hit-08.mp3",
       "take": "swift-e-hit-08",
       "offset": 0,
       "duration": 0.229,
@@ -5885,7 +5885,7 @@
   ],
   "swift-e-mark": [
     {
-      "file": "swift-e-mark-06.mp3",
+      "file": "swift/audio/swift-e-mark-06.mp3",
       "take": "swift-e-mark-06",
       "offset": 0.004,
       "duration": 0.549,
@@ -5893,7 +5893,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-e-mark-08.mp3",
+      "file": "swift/audio/swift-e-mark-08.mp3",
       "take": "swift-e-mark-08",
       "offset": 0,
       "duration": 0.476,
@@ -5901,7 +5901,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-e-mark-10.mp3",
+      "file": "swift/audio/swift-e-mark-10.mp3",
       "take": "swift-e-mark-10",
       "offset": 0.021,
       "duration": 0.501,
@@ -5911,7 +5911,7 @@
   ],
   "swift-e-throw": [
     {
-      "file": "swift-e-throw-06.mp3",
+      "file": "swift/audio/swift-e-throw-06.mp3",
       "take": "swift-e-throw-06",
       "offset": 0.077,
       "duration": 0.233,
@@ -5919,7 +5919,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-e-throw-08.mp3",
+      "file": "swift/audio/swift-e-throw-08.mp3",
       "take": "swift-e-throw-08",
       "offset": 0.073,
       "duration": 0.289,
@@ -5927,7 +5927,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-e-throw-10.mp3",
+      "file": "swift/audio/swift-e-throw-10.mp3",
       "take": "swift-e-throw-10",
       "offset": 0.029,
       "duration": 0.377,
@@ -5937,7 +5937,7 @@
   ],
   "swift-q-hit": [
     {
-      "file": "swift-q-hit-06.mp3",
+      "file": "swift/audio/swift-q-hit-06.mp3",
       "take": "swift-q-hit-06",
       "offset": 0.017,
       "duration": 0.4,
@@ -5945,7 +5945,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-q-hit-07.mp3",
+      "file": "swift/audio/swift-q-hit-07.mp3",
       "take": "swift-q-hit-07",
       "offset": 0,
       "duration": 0.414,
@@ -5953,7 +5953,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-q-hit-10.mp3",
+      "file": "swift/audio/swift-q-hit-10.mp3",
       "take": "swift-q-hit-10",
       "offset": 0.017,
       "duration": 0.378,
@@ -5963,7 +5963,7 @@
   ],
   "swift-q-slash": [
     {
-      "file": "swift-q-slash-06.mp3",
+      "file": "swift/audio/swift-q-slash-06.mp3",
       "take": "swift-q-slash-06",
       "offset": 0.023,
       "duration": 0.392,
@@ -5971,7 +5971,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-q-slash-08.mp3",
+      "file": "swift/audio/swift-q-slash-08.mp3",
       "take": "swift-q-slash-08",
       "offset": 0.009,
       "duration": 0.354,
@@ -5979,7 +5979,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-q-slash-10.mp3",
+      "file": "swift/audio/swift-q-slash-10.mp3",
       "take": "swift-q-slash-10",
       "offset": 0.045,
       "duration": 0.488,
@@ -5989,7 +5989,7 @@
   ],
   "swift-r-dash": [
     {
-      "file": "swift-r-dash-06.mp3",
+      "file": "swift/audio/swift-r-dash-06.mp3",
       "take": "swift-r-dash-06",
       "offset": 0,
       "duration": 0.366,
@@ -5997,7 +5997,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-r-dash-08.mp3",
+      "file": "swift/audio/swift-r-dash-08.mp3",
       "take": "swift-r-dash-08",
       "offset": 0.005,
       "duration": 0.417,
@@ -6005,7 +6005,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-r-dash-10.mp3",
+      "file": "swift/audio/swift-r-dash-10.mp3",
       "take": "swift-r-dash-10",
       "offset": 0,
       "duration": 0.379,
@@ -6015,7 +6015,7 @@
   ],
   "swift-r-slash": [
     {
-      "file": "swift-r-slash-08.mp3",
+      "file": "swift/audio/swift-r-slash-08.mp3",
       "take": "swift-r-slash-08",
       "offset": 0,
       "duration": 0.354,
@@ -6023,7 +6023,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-r-slash-09.mp3",
+      "file": "swift/audio/swift-r-slash-09.mp3",
       "take": "swift-r-slash-09",
       "offset": 0.02,
       "duration": 0.36,
@@ -6031,7 +6031,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-r-slash-10.mp3",
+      "file": "swift/audio/swift-r-slash-10.mp3",
       "take": "swift-r-slash-10",
       "offset": 0.02,
       "duration": 0.409,
@@ -6041,7 +6041,7 @@
   ],
   "swift-voice-attack1": [
     {
-      "file": "swift-voice-attack1-02.mp3",
+      "file": "swift/audio/swift-voice-attack1-02.mp3",
       "take": "swift-voice-attack1-02",
       "offset": 0.09,
       "duration": 0.392,
@@ -6051,7 +6051,7 @@
   ],
   "swift-voice-attack2": [
     {
-      "file": "swift-voice-attack2-05.mp3",
+      "file": "swift/audio/swift-voice-attack2-05.mp3",
       "take": "swift-voice-attack2-05",
       "offset": 0.083,
       "duration": 0.225,
@@ -6061,7 +6061,7 @@
   ],
   "swift-voice-hurt1": [
     {
-      "file": "swift-voice-hurt1-04.mp3",
+      "file": "swift/audio/swift-voice-hurt1-04.mp3",
       "take": "swift-voice-hurt1-04",
       "offset": 0.037,
       "duration": 0.441,
@@ -6071,7 +6071,7 @@
   ],
   "swift-voice-hurt2": [
     {
-      "file": "swift-voice-hurt2-04.mp3",
+      "file": "swift/audio/swift-voice-hurt2-04.mp3",
       "take": "swift-voice-hurt2-04",
       "offset": 0.045,
       "duration": 0.44,
@@ -6081,7 +6081,7 @@
   ],
   "swift-voice-ko": [
     {
-      "file": "swift-voice-ko-01.mp3",
+      "file": "swift/audio/swift-voice-ko-01.mp3",
       "take": "swift-voice-ko-01",
       "offset": 0.26,
       "duration": 1.084,
@@ -6091,7 +6091,7 @@
   ],
   "swift-voice-ult": [
     {
-      "file": "swift-voice-ult-05.mp3",
+      "file": "swift/audio/swift-voice-ult-05.mp3",
       "take": "swift-voice-ult-05",
       "offset": 0.378,
       "duration": 1.301,
@@ -6101,7 +6101,7 @@
   ],
   "swift-w-dash": [
     {
-      "file": "swift-w-dash-06.mp3",
+      "file": "swift/audio/swift-w-dash-06.mp3",
       "take": "swift-w-dash-06",
       "offset": 0.017,
       "duration": 0.307,
@@ -6109,7 +6109,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-w-dash-09.mp3",
+      "file": "swift/audio/swift-w-dash-09.mp3",
       "take": "swift-w-dash-09",
       "offset": 0.043,
       "duration": 0.278,
@@ -6117,7 +6117,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-w-dash-10.mp3",
+      "file": "swift/audio/swift-w-dash-10.mp3",
       "take": "swift-w-dash-10",
       "offset": 0.028,
       "duration": 0.324,
@@ -6127,7 +6127,7 @@
   ],
   "swift-w-thrust": [
     {
-      "file": "swift-w-thrust-06.mp3",
+      "file": "swift/audio/swift-w-thrust-06.mp3",
       "take": "swift-w-thrust-06",
       "offset": 0,
       "duration": 0.188,
@@ -6135,7 +6135,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-w-thrust-08.mp3",
+      "file": "swift/audio/swift-w-thrust-08.mp3",
       "take": "swift-w-thrust-08",
       "offset": 0,
       "duration": 0.221,
@@ -6143,7 +6143,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "swift-w-thrust-09.mp3",
+      "file": "swift/audio/swift-w-thrust-09.mp3",
       "take": "swift-w-thrust-09",
       "offset": 0.008,
       "duration": 0.19,
@@ -6153,7 +6153,7 @@
   ],
   "theresa-basic-hit": [
     {
-      "file": "theresa-basic-hit-07.mp3",
+      "file": "theresa/audio/theresa-basic-hit-07.mp3",
       "take": "theresa-basic-hit-07",
       "offset": 0,
       "duration": 0.456,
@@ -6161,7 +6161,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-basic-hit-08.mp3",
+      "file": "theresa/audio/theresa-basic-hit-08.mp3",
       "take": "theresa-basic-hit-08",
       "offset": 0,
       "duration": 0.369,
@@ -6169,7 +6169,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-basic-hit-09.mp3",
+      "file": "theresa/audio/theresa-basic-hit-09.mp3",
       "take": "theresa-basic-hit-09",
       "offset": 0,
       "duration": 0.395,
@@ -6179,7 +6179,7 @@
   ],
   "theresa-basic-swing": [
     {
-      "file": "theresa-basic-swing-06.mp3",
+      "file": "theresa/audio/theresa-basic-swing-06.mp3",
       "take": "theresa-basic-swing-06",
       "offset": 0.014,
       "duration": 0.404,
@@ -6187,7 +6187,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-basic-swing-09.mp3",
+      "file": "theresa/audio/theresa-basic-swing-09.mp3",
       "take": "theresa-basic-swing-09",
       "offset": 0.016,
       "duration": 0.405,
@@ -6195,7 +6195,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-basic-swing-10.mp3",
+      "file": "theresa/audio/theresa-basic-swing-10.mp3",
       "take": "theresa-basic-swing-10",
       "offset": 0.028,
       "duration": 0.39,
@@ -6205,7 +6205,7 @@
   ],
   "theresa-e-launch": [
     {
-      "file": "theresa-e-launch-06.mp3",
+      "file": "theresa/audio/theresa-e-launch-06.mp3",
       "take": "theresa-e-launch-06",
       "offset": 0.024,
       "duration": 0.472,
@@ -6213,7 +6213,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-e-launch-08.mp3",
+      "file": "theresa/audio/theresa-e-launch-08.mp3",
       "take": "theresa-e-launch-08",
       "offset": 0.004,
       "duration": 0.477,
@@ -6221,7 +6221,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-e-launch-10.mp3",
+      "file": "theresa/audio/theresa-e-launch-10.mp3",
       "take": "theresa-e-launch-10",
       "offset": 0.027,
       "duration": 0.507,
@@ -6231,7 +6231,7 @@
   ],
   "theresa-e-swing": [
     {
-      "file": "theresa-e-swing-06.mp3",
+      "file": "theresa/audio/theresa-e-swing-06.mp3",
       "take": "theresa-e-swing-06",
       "offset": 0.01,
       "duration": 0.428,
@@ -6239,7 +6239,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-e-swing-07.mp3",
+      "file": "theresa/audio/theresa-e-swing-07.mp3",
       "take": "theresa-e-swing-07",
       "offset": 0.016,
       "duration": 0.398,
@@ -6247,7 +6247,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-e-swing-09.mp3",
+      "file": "theresa/audio/theresa-e-swing-09.mp3",
       "take": "theresa-e-swing-09",
       "offset": 0,
       "duration": 0.444,
@@ -6257,7 +6257,7 @@
   ],
   "theresa-q-heal": [
     {
-      "file": "theresa-q-heal-07.mp3",
+      "file": "theresa/audio/theresa-q-heal-07.mp3",
       "take": "theresa-q-heal-07",
       "offset": 0.01,
       "duration": 0.478,
@@ -6265,7 +6265,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-q-heal-08.mp3",
+      "file": "theresa/audio/theresa-q-heal-08.mp3",
       "take": "theresa-q-heal-08",
       "offset": 0.082,
       "duration": 0.576,
@@ -6273,7 +6273,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-q-heal-10.mp3",
+      "file": "theresa/audio/theresa-q-heal-10.mp3",
       "take": "theresa-q-heal-10",
       "offset": 0.027,
       "duration": 0.585,
@@ -6283,7 +6283,7 @@
   ],
   "theresa-r-apply": [
     {
-      "file": "theresa-r-apply-06.mp3",
+      "file": "theresa/audio/theresa-r-apply-06.mp3",
       "take": "theresa-r-apply-06",
       "offset": 0,
       "duration": 0.565,
@@ -6291,7 +6291,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-r-apply-07.mp3",
+      "file": "theresa/audio/theresa-r-apply-07.mp3",
       "take": "theresa-r-apply-07",
       "offset": 0.033,
       "duration": 0.682,
@@ -6299,7 +6299,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-r-apply-08.mp3",
+      "file": "theresa/audio/theresa-r-apply-08.mp3",
       "take": "theresa-r-apply-08",
       "offset": 0.003,
       "duration": 0.601,
@@ -6309,7 +6309,7 @@
   ],
   "theresa-r-cast": [
     {
-      "file": "theresa-r-cast-07.mp3",
+      "file": "theresa/audio/theresa-r-cast-07.mp3",
       "take": "theresa-r-cast-07",
       "offset": 0,
       "duration": 0.605,
@@ -6317,7 +6317,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-r-cast-09.mp3",
+      "file": "theresa/audio/theresa-r-cast-09.mp3",
       "take": "theresa-r-cast-09",
       "offset": 0,
       "duration": 0.627,
@@ -6325,7 +6325,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-r-cast-10.mp3",
+      "file": "theresa/audio/theresa-r-cast-10.mp3",
       "take": "theresa-r-cast-10",
       "offset": 0,
       "duration": 0.697,
@@ -6335,7 +6335,7 @@
   ],
   "theresa-voice-attack1": [
     {
-      "file": "theresa-voice-attack1-03.mp3",
+      "file": "theresa/audio/theresa-voice-attack1-03.mp3",
       "take": "theresa-voice-attack1-03",
       "offset": 0.114,
       "duration": 0.437,
@@ -6345,7 +6345,7 @@
   ],
   "theresa-voice-attack2": [
     {
-      "file": "theresa-voice-attack2-01.mp3",
+      "file": "theresa/audio/theresa-voice-attack2-01.mp3",
       "take": "theresa-voice-attack2-01",
       "offset": 0.032,
       "duration": 0.477,
@@ -6355,7 +6355,7 @@
   ],
   "theresa-voice-hurt1": [
     {
-      "file": "theresa-voice-hurt1-03.mp3",
+      "file": "theresa/audio/theresa-voice-hurt1-03.mp3",
       "take": "theresa-voice-hurt1-03",
       "offset": 0.032,
       "duration": 0.462,
@@ -6365,7 +6365,7 @@
   ],
   "theresa-voice-hurt2": [
     {
-      "file": "theresa-voice-hurt2-05.mp3",
+      "file": "theresa/audio/theresa-voice-hurt2-05.mp3",
       "take": "theresa-voice-hurt2-05",
       "offset": 0.031,
       "duration": 0.432,
@@ -6375,7 +6375,7 @@
   ],
   "theresa-voice-ko": [
     {
-      "file": "theresa-voice-ko-02.mp3",
+      "file": "theresa/audio/theresa-voice-ko-02.mp3",
       "take": "theresa-voice-ko-02",
       "offset": 0.112,
       "duration": 1.243,
@@ -6385,7 +6385,7 @@
   ],
   "theresa-voice-ult": [
     {
-      "file": "theresa-voice-ult-05.mp3",
+      "file": "theresa/audio/theresa-voice-ult-05.mp3",
       "take": "theresa-voice-ult-05",
       "offset": 0.18,
       "duration": 1.349,
@@ -6395,7 +6395,7 @@
   ],
   "theresa-w-charge": [
     {
-      "file": "theresa-w-charge-06.mp3",
+      "file": "theresa/audio/theresa-w-charge-06.mp3",
       "take": "theresa-w-charge-06",
       "offset": 0.011,
       "duration": 0.501,
@@ -6403,7 +6403,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-w-charge-07.mp3",
+      "file": "theresa/audio/theresa-w-charge-07.mp3",
       "take": "theresa-w-charge-07",
       "offset": 0.026,
       "duration": 0.5,
@@ -6411,7 +6411,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-w-charge-08.mp3",
+      "file": "theresa/audio/theresa-w-charge-08.mp3",
       "take": "theresa-w-charge-08",
       "offset": 0.016,
       "duration": 0.499,
@@ -6421,7 +6421,7 @@
   ],
   "theresa-w-hit": [
     {
-      "file": "theresa-w-hit-07.mp3",
+      "file": "theresa/audio/theresa-w-hit-07.mp3",
       "take": "theresa-w-hit-07",
       "offset": 0,
       "duration": 0.421,
@@ -6429,7 +6429,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-w-hit-08.mp3",
+      "file": "theresa/audio/theresa-w-hit-08.mp3",
       "take": "theresa-w-hit-08",
       "offset": 0,
       "duration": 0.396,
@@ -6437,7 +6437,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "theresa-w-hit-09.mp3",
+      "file": "theresa/audio/theresa-w-hit-09.mp3",
       "take": "theresa-w-hit-09",
       "offset": 0,
       "duration": 0.43,
@@ -6447,7 +6447,7 @@
   ],
   "vallet-basic-fire": [
     {
-      "file": "vallet-basic-fire-06.mp3",
+      "file": "vallet/audio/vallet-basic-fire-06.mp3",
       "take": "vallet-basic-fire-06",
       "offset": 0,
       "duration": 0.448,
@@ -6455,7 +6455,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-basic-fire-07.mp3",
+      "file": "vallet/audio/vallet-basic-fire-07.mp3",
       "take": "vallet-basic-fire-07",
       "offset": 0,
       "duration": 0.423,
@@ -6463,7 +6463,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-basic-fire-09.mp3",
+      "file": "vallet/audio/vallet-basic-fire-09.mp3",
       "take": "vallet-basic-fire-09",
       "offset": 0,
       "duration": 0.364,
@@ -6473,7 +6473,7 @@
   ],
   "vallet-basic-hit": [
     {
-      "file": "vallet-basic-hit-06.mp3",
+      "file": "vallet/audio/vallet-basic-hit-06.mp3",
       "take": "vallet-basic-hit-06",
       "offset": 0.022,
       "duration": 0.372,
@@ -6481,7 +6481,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-basic-hit-07.mp3",
+      "file": "vallet/audio/vallet-basic-hit-07.mp3",
       "take": "vallet-basic-hit-07",
       "offset": 0.002,
       "duration": 0.387,
@@ -6489,7 +6489,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-basic-hit-09.mp3",
+      "file": "vallet/audio/vallet-basic-hit-09.mp3",
       "take": "vallet-basic-hit-09",
       "offset": 0,
       "duration": 0.324,
@@ -6499,7 +6499,7 @@
   ],
   "vallet-e-crack": [
     {
-      "file": "vallet-e-crack-06.mp3",
+      "file": "vallet/audio/vallet-e-crack-06.mp3",
       "take": "vallet-e-crack-06",
       "offset": 0,
       "duration": 0.64,
@@ -6507,7 +6507,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-e-crack-08.mp3",
+      "file": "vallet/audio/vallet-e-crack-08.mp3",
       "take": "vallet-e-crack-08",
       "offset": 0,
       "duration": 0.662,
@@ -6515,7 +6515,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-e-crack-10.mp3",
+      "file": "vallet/audio/vallet-e-crack-10.mp3",
       "take": "vallet-e-crack-10",
       "offset": 0,
       "duration": 0.604,
@@ -6525,7 +6525,7 @@
   ],
   "vallet-e-escape": [
     {
-      "file": "vallet-e-escape-06.mp3",
+      "file": "vallet/audio/vallet-e-escape-06.mp3",
       "take": "vallet-e-escape-06",
       "offset": 0.051,
       "duration": 0.335,
@@ -6533,7 +6533,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-e-escape-08.mp3",
+      "file": "vallet/audio/vallet-e-escape-08.mp3",
       "take": "vallet-e-escape-08",
       "offset": 0.119,
       "duration": 0.361,
@@ -6541,7 +6541,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-e-escape-09.mp3",
+      "file": "vallet/audio/vallet-e-escape-09.mp3",
       "take": "vallet-e-escape-09",
       "offset": 0.056,
       "duration": 0.424,
@@ -6551,7 +6551,7 @@
   ],
   "vallet-e-land": [
     {
-      "file": "vallet-e-land-07.mp3",
+      "file": "vallet/audio/vallet-e-land-07.mp3",
       "take": "vallet-e-land-07",
       "offset": 0,
       "duration": 0.542,
@@ -6559,7 +6559,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-e-land-09.mp3",
+      "file": "vallet/audio/vallet-e-land-09.mp3",
       "take": "vallet-e-land-09",
       "offset": 0,
       "duration": 0.615,
@@ -6567,7 +6567,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-e-land-10.mp3",
+      "file": "vallet/audio/vallet-e-land-10.mp3",
       "take": "vallet-e-land-10",
       "offset": 0,
       "duration": 0.587,
@@ -6577,7 +6577,7 @@
   ],
   "vallet-q-fire": [
     {
-      "file": "vallet-q-fire-06.mp3",
+      "file": "vallet/audio/vallet-q-fire-06.mp3",
       "take": "vallet-q-fire-06",
       "offset": 0.004,
       "duration": 0.504,
@@ -6585,7 +6585,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-q-fire-07.mp3",
+      "file": "vallet/audio/vallet-q-fire-07.mp3",
       "take": "vallet-q-fire-07",
       "offset": 0,
       "duration": 0.622,
@@ -6593,7 +6593,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-q-fire-10.mp3",
+      "file": "vallet/audio/vallet-q-fire-10.mp3",
       "take": "vallet-q-fire-10",
       "offset": 0,
       "duration": 0.522,
@@ -6603,7 +6603,7 @@
   ],
   "vallet-q-flight": [
     {
-      "file": "vallet-q-flight-08.mp3",
+      "file": "vallet/audio/vallet-q-flight-08.mp3",
       "take": "vallet-q-flight-08",
       "offset": 0.085,
       "duration": 0.334,
@@ -6611,7 +6611,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-q-flight-09.mp3",
+      "file": "vallet/audio/vallet-q-flight-09.mp3",
       "take": "vallet-q-flight-09",
       "offset": 0.043,
       "duration": 0.349,
@@ -6619,7 +6619,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-q-flight-10.mp3",
+      "file": "vallet/audio/vallet-q-flight-10.mp3",
       "take": "vallet-q-flight-10",
       "offset": 0.028,
       "duration": 0.324,
@@ -6629,7 +6629,7 @@
   ],
   "vallet-q-impact": [
     {
-      "file": "vallet-q-impact-07.mp3",
+      "file": "vallet/audio/vallet-q-impact-07.mp3",
       "take": "vallet-q-impact-07",
       "offset": 0,
       "duration": 0.72,
@@ -6637,7 +6637,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-q-impact-09.mp3",
+      "file": "vallet/audio/vallet-q-impact-09.mp3",
       "take": "vallet-q-impact-09",
       "offset": 0,
       "duration": 0.788,
@@ -6645,7 +6645,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-q-impact-10.mp3",
+      "file": "vallet/audio/vallet-q-impact-10.mp3",
       "take": "vallet-q-impact-10",
       "offset": 0,
       "duration": 0.816,
@@ -6655,7 +6655,7 @@
   ],
   "vallet-r-aim": [
     {
-      "file": "vallet-r-aim-06.mp3",
+      "file": "vallet/audio/vallet-r-aim-06.mp3",
       "take": "vallet-r-aim-06",
       "offset": 0.036,
       "duration": 0.956,
@@ -6663,7 +6663,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-r-aim-08.mp3",
+      "file": "vallet/audio/vallet-r-aim-08.mp3",
       "take": "vallet-r-aim-08",
       "offset": 0.038,
       "duration": 0.765,
@@ -6671,7 +6671,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-r-aim-10.mp3",
+      "file": "vallet/audio/vallet-r-aim-10.mp3",
       "take": "vallet-r-aim-10",
       "offset": 0.13,
       "duration": 0.985,
@@ -6681,7 +6681,7 @@
   ],
   "vallet-r-bleed": [
     {
-      "file": "vallet-r-bleed-07.mp3",
+      "file": "vallet/audio/vallet-r-bleed-07.mp3",
       "take": "vallet-r-bleed-07",
       "offset": 0,
       "duration": 0.36,
@@ -6689,7 +6689,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-r-bleed-08.mp3",
+      "file": "vallet/audio/vallet-r-bleed-08.mp3",
       "take": "vallet-r-bleed-08",
       "offset": 0.008,
       "duration": 0.292,
@@ -6697,7 +6697,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-r-bleed-09.mp3",
+      "file": "vallet/audio/vallet-r-bleed-09.mp3",
       "take": "vallet-r-bleed-09",
       "offset": 0.001,
       "duration": 0.311,
@@ -6707,7 +6707,7 @@
   ],
   "vallet-r-fire": [
     {
-      "file": "vallet-r-fire-06.mp3",
+      "file": "vallet/audio/vallet-r-fire-06.mp3",
       "take": "vallet-r-fire-06",
       "offset": 0,
       "duration": 0.614,
@@ -6715,7 +6715,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-r-fire-07.mp3",
+      "file": "vallet/audio/vallet-r-fire-07.mp3",
       "take": "vallet-r-fire-07",
       "offset": 0,
       "duration": 0.569,
@@ -6723,7 +6723,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-r-fire-10.mp3",
+      "file": "vallet/audio/vallet-r-fire-10.mp3",
       "take": "vallet-r-fire-10",
       "offset": 0,
       "duration": 0.576,
@@ -6733,7 +6733,7 @@
   ],
   "vallet-r-hit": [
     {
-      "file": "vallet-r-hit-06.mp3",
+      "file": "vallet/audio/vallet-r-hit-06.mp3",
       "take": "vallet-r-hit-06",
       "offset": 0,
       "duration": 0.171,
@@ -6741,7 +6741,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-r-hit-07.mp3",
+      "file": "vallet/audio/vallet-r-hit-07.mp3",
       "take": "vallet-r-hit-07",
       "offset": 0,
       "duration": 0.238,
@@ -6749,7 +6749,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-r-hit-08.mp3",
+      "file": "vallet/audio/vallet-r-hit-08.mp3",
       "take": "vallet-r-hit-08",
       "offset": 0,
       "duration": 0.286,
@@ -6759,7 +6759,7 @@
   ],
   "vallet-voice-attack1": [
     {
-      "file": "vallet-voice-attack1-05.mp3",
+      "file": "vallet/audio/vallet-voice-attack1-05.mp3",
       "take": "vallet-voice-attack1-05",
       "offset": 0.095,
       "duration": 1.062,
@@ -6769,7 +6769,7 @@
   ],
   "vallet-voice-attack2": [
     {
-      "file": "vallet-voice-attack2-04.mp3",
+      "file": "vallet/audio/vallet-voice-attack2-04.mp3",
       "take": "vallet-voice-attack2-04",
       "offset": 0.069,
       "duration": 0.44,
@@ -6779,7 +6779,7 @@
   ],
   "vallet-voice-hurt1": [
     {
-      "file": "vallet-voice-hurt1-05.mp3",
+      "file": "vallet/audio/vallet-voice-hurt1-05.mp3",
       "take": "vallet-voice-hurt1-05",
       "offset": 0.115,
       "duration": 0.466,
@@ -6789,7 +6789,7 @@
   ],
   "vallet-voice-hurt2": [
     {
-      "file": "vallet-voice-hurt2-07.mp3",
+      "file": "vallet/audio/vallet-voice-hurt2-07.mp3",
       "take": "vallet-voice-hurt2-07",
       "offset": 0.092,
       "duration": 1.188,
@@ -6799,7 +6799,7 @@
   ],
   "vallet-voice-ko": [
     {
-      "file": "vallet-voice-ko-06.mp3",
+      "file": "vallet/audio/vallet-voice-ko-06.mp3",
       "take": "vallet-voice-ko-06",
       "offset": 0.126,
       "duration": 1.154,
@@ -6809,7 +6809,7 @@
   ],
   "vallet-voice-ult": [
     {
-      "file": "vallet-voice-ult-08.mp3",
+      "file": "vallet/audio/vallet-voice-ult-08.mp3",
       "take": "vallet-voice-ult-08",
       "offset": 0.097,
       "duration": 1.459,
@@ -6819,7 +6819,7 @@
   ],
   "vallet-w-fire": [
     {
-      "file": "vallet-w-fire-07.mp3",
+      "file": "vallet/audio/vallet-w-fire-07.mp3",
       "take": "vallet-w-fire-07",
       "offset": 0,
       "duration": 0.527,
@@ -6827,7 +6827,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-w-fire-09.mp3",
+      "file": "vallet/audio/vallet-w-fire-09.mp3",
       "take": "vallet-w-fire-09",
       "offset": 0,
       "duration": 0.572,
@@ -6835,7 +6835,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-w-fire-10.mp3",
+      "file": "vallet/audio/vallet-w-fire-10.mp3",
       "take": "vallet-w-fire-10",
       "offset": 0,
       "duration": 0.623,
@@ -6845,7 +6845,7 @@
   ],
   "vallet-w-hit": [
     {
-      "file": "vallet-w-hit-06.mp3",
+      "file": "vallet/audio/vallet-w-hit-06.mp3",
       "take": "vallet-w-hit-06",
       "offset": 0,
       "duration": 0.468,
@@ -6853,7 +6853,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-w-hit-07.mp3",
+      "file": "vallet/audio/vallet-w-hit-07.mp3",
       "take": "vallet-w-hit-07",
       "offset": 0,
       "duration": 0.435,
@@ -6861,7 +6861,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-w-hit-09.mp3",
+      "file": "vallet/audio/vallet-w-hit-09.mp3",
       "take": "vallet-w-hit-09",
       "offset": 0,
       "duration": 0.346,
@@ -6871,7 +6871,7 @@
   ],
   "vallet-w-recoil": [
     {
-      "file": "vallet-w-recoil-06.mp3",
+      "file": "vallet/audio/vallet-w-recoil-06.mp3",
       "take": "vallet-w-recoil-06",
       "offset": 0,
       "duration": 0.419,
@@ -6879,7 +6879,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-w-recoil-08.mp3",
+      "file": "vallet/audio/vallet-w-recoil-08.mp3",
       "take": "vallet-w-recoil-08",
       "offset": 0.004,
       "duration": 0.349,
@@ -6887,7 +6887,7 @@
       "adopted": "2026-12-06"
     },
     {
-      "file": "vallet-w-recoil-10.mp3",
+      "file": "vallet/audio/vallet-w-recoil-10.mp3",
       "take": "vallet-w-recoil-10",
       "offset": 0.004,
       "duration": 0.38,
