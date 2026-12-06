@@ -1,11 +1,12 @@
-import type { HeroSoundProfile } from './types.ts';
+import type { HeroSoundProfile, VoicedSkill } from './types.ts';
 
-/** The six lines every hero records (docs/restoration/VOICE-CASTING.md), by the event they answer. */
-export function heroVoice(hero: string): NonNullable<HeroSoundProfile['voice']> {
+/** R plays its signature line. Only an explicitly mapped skill can use an attack grunt. */
+export function heroVoice(
+  hero: string,
+  skill?: Exclude<VoicedSkill, 'r'>,
+): NonNullable<HeroSoundProfile['voice']> {
   return {
-    attack: [`${hero}-voice-attack1`, `${hero}-voice-attack2`],
-    hurt: [`${hero}-voice-hurt1`, `${hero}-voice-hurt2`],
-    ult: [`${hero}-voice-ult`],
-    ko: [`${hero}-voice-ko`],
+    r: [`${hero}-voice-ult`],
+    ...(skill && { [skill]: [`${hero}-voice-attack1`, `${hero}-voice-attack2`] }),
   };
 }

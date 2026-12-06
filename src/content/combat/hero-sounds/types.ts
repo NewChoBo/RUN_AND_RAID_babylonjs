@@ -49,12 +49,12 @@ export const soundSlots = ['basic', 'q', 'w', 'e', 'r'] as const;
 export type SoundSlot = (typeof soundSlots)[number];
 export type KitSounds = Partial<Record<SoundSlot, SkillSounds>>;
 
-export type VoiceEvent = 'attack' | 'hurt' | 'ult' | 'ko';
+export type VoicedSkill = Exclude<SoundSlot, 'basic'>;
 
 export interface HeroSoundProfile extends KitSounds {
   /** Sounds of a stance, read when the cast is first seen (Magnus's shield stance). */
   readonly forms?: { readonly shield?: KitSounds };
   /** Sounds for a hero's own `soundCues`, by their clip (Hof's turret shots). */
   readonly cues?: Readonly<Record<string, StageSound>>;
-  readonly voice?: Readonly<Partial<Record<VoiceEvent, readonly string[]>>>;
+  readonly voice?: Readonly<Partial<Record<VoicedSkill, readonly string[]>>>;
 }

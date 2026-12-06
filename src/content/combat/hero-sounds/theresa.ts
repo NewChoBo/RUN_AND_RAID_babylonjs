@@ -7,5 +7,5 @@ export const theresaSounds: HeroSoundProfile = {
   w: { release: 'theresa-w-charge', impact: 'theresa-w-hit', hit: [] },
   e: { release: 'theresa-e-swing', hit: 'theresa-e-launch' },
   r: { release: 'theresa-r-cast', impact: 'theresa-r-apply', hit: [] },
-  voice: heroVoice('theresa'),
+  voice: heroVoice('theresa', 'w'),
 };

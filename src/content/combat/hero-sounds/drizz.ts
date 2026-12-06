@@ -19,5 +19,5 @@ export const drizzSounds: HeroSoundProfile = {
     follow: ['drizz-r-hit', { id: 'drizz-r-dash', delay: 0.05 }],
     hit: 'drizz-r-impact',
   },
-  voice: heroVoice('drizz'),
+  voice: heroVoice('drizz', 'e'),
 };

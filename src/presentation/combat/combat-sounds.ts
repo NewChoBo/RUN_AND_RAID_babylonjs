@@ -8,7 +8,6 @@ import {
   type SoundSlot,
   type SoundStage,
   type StageSound,
-  type VoiceEvent,
 } from '#content/combat/hero-sounds/catalog.ts';
 import type { CombatSoundId } from '#content/combat/sound-assets.ts';
 import type { CombatMatch } from '#game/combat/combat-match.ts';
@@ -96,7 +95,6 @@ export function createCombatSounds(tickRate: number, random: () => number) {
   let lastHit = new Map<string, number>();
   let voiceAt = new Map<number, number>();
   let attackVoiceAt = -Infinity;
-  let hurtAt = -Infinity;
   let lastContactTick = -Infinity;
   let lastContactVolume = 0;
 
@@ -106,7 +104,7 @@ export function createCombatSounds(tickRate: number, random: () => number) {
     lastCast = new Map();
     lastHit = new Map();
     voiceAt = new Map();
-    attackVoiceAt = hurtAt = lastContactTick = -Infinity;
+    attackVoiceAt = lastContactTick = -Infinity;
     lastContactVolume = 0;
   }
 
@@ -151,14 +149,13 @@ export function createCombatSounds(tickRate: number, random: () => number) {
       }
     }
 
-    function voice(owner: number, event: VoiceEvent, volume: number, interrupt = false) {
-      const runner = view.runners[owner];
-      const ids = (heroSounds(runner?.hero)?.voice?.[event] ?? []).filter(soundAdopted);
+    function voice(owner: number, lines: readonly string[], volume: number) {
+      const ids = lines.filter(soundAdopted);
       if (!ids.length || !(volume > 0)) return false;
-      if (!interrupt && seconds(tick - (voiceAt.get(owner) ?? -Infinity)) < 0.6) return false;
+      if (seconds(tick - (voiceAt.get(owner) ?? -Infinity)) < 0.6) return false;
       voiceAt.set(owner, tick);
       const id = ids[Math.min(ids.length - 1, Math.floor(random() * ids.length))]!;
-      out.push({ sound: id, volume: volume * voiceLevel, voice: { owner, interrupt } });
+      out.push({ sound: id, volume: volume * voiceLevel, voice: { owner, interrupt: false } });
       return true;
     }
 
@@ -194,6 +191,26 @@ export function createCombatSounds(tickRate: number, random: () => number) {
       const basic = action.skill === 'basic';
       const own = action.slot === slot;
       const release = action.sound.tick;
+      const lines = slotKey && slotKey !== 'basic' ? profile?.voice?.[slotKey] : undefined;
+      if (lines && !state.follow && (action.comboStep ?? 1) === 1 && due('voice', action.tick)) {
+        if (slotKey === 'r') {
+          const distance =
+            owner && listener ? Math.hypot(owner.x - listener.x, owner.z - listener.z) : 0;
+          const ally = owner && listener && owner.team === listener.team;
+          voice(
+            action.slot,
+            lines,
+            own ? 1 : ally ? 0.7 * falloff(distance, 22) : 0.85 * falloff(distance, 24),
+          );
+        } else if (
+          own &&
+          seconds(tick - attackVoiceAt) >= 2.8 &&
+          random() < 0.5 &&
+          voice(slot, lines, 0.95)
+        ) {
+          attackVoiceAt = tick;
+        }
+      }
       if (!anyAdopted(sounds)) {
         if (due('release', release)) {
           const volume = (own ? 0.55 : 0.24) * (basic ? 0.55 : 1);
@@ -221,27 +238,6 @@ export function createCombatSounds(tickRate: number, random: () => number) {
       else {
         stage('cast', action.tick);
         stage('release', release, basic && own ? level * 0.65 : level, action.sound.clip);
-        // The cast's voice: the player's own shout, or anyone's ultimate.
-        if (due('voice', action.tick)) {
-          if (action.skill === 3) {
-            const distance =
-              owner && listener ? Math.hypot(owner.x - listener.x, owner.z - listener.z) : 0;
-            const ally = owner && listener && owner.team === listener.team;
-            voice(
-              action.slot,
-              'ult',
-              own ? 1 : ally ? 0.7 * falloff(distance, 22) : 0.85 * falloff(distance, 24),
-            );
-          } else if (own) {
-            const [chance, gap] = basic ? [0.22, 4] : [0.5, 2.8];
-            if (
-              seconds(tick - attackVoiceAt) >= gap &&
-              random() < chance &&
-              voice(slot, 'attack', basic ? 0.9 : 0.95)
-            )
-              attackVoiceAt = tick;
-          }
-        }
       }
       const motion = typeof action.motionImpact === 'object' ? action.motionImpact.tick : undefined;
       stage('impact', action.fieldImpactTick ?? motion);
@@ -302,7 +298,6 @@ export function createCombatSounds(tickRate: number, random: () => number) {
     // --- Contacts: one sound per skill and kind each update, the heaviest; shared thuds otherwise.
     let contact: (typeof contactSounds)[keyof typeof contactSounds] | undefined;
     let heal = false;
-    let hurt = false;
     const groups = new Map<
       string,
       {
@@ -342,15 +337,6 @@ export function createCombatSounds(tickRate: number, random: () => number) {
               : 'hit';
       const sound = sounds?.[stage];
       const involved = change.target === slot || change.from === slot;
-      if (
-        change.amount < 0 &&
-        change.target === slot &&
-        !change.lingering &&
-        change.impact !== 'repeated' &&
-        listener?.stats &&
-        -change.amount >= listener.stats.hp * 0.07
-      )
-        hurt = true;
       if (
         change.from !== null &&
         sound !== undefined &&
@@ -405,22 +391,6 @@ export function createCombatSounds(tickRate: number, random: () => number) {
     }
     if (heal) out.push({ clip: 'ward', volume: 0.32, speed: 1.24 });
 
-    // --- Voices: hurt and knockouts. ---------------------------------------------------------
-    if (hurt && listener) {
-      const gap = listener.hp < listener.stats.hp * 0.25 ? 1.2 : 2.2;
-      if (seconds(tick - hurtAt) >= gap && voice(slot, 'hurt', 1)) hurtAt = tick;
-    }
-    for (const knockout of view.knockouts ?? []) {
-      if (seen.has(knockout) || knockout.tick > tick) continue;
-      seen.add(knockout);
-      if (late(knockout.tick)) continue;
-      const victim = view.runners[knockout.victim];
-      if (!victim) continue;
-      const ally = listener && victim.team === listener.team;
-      const distance = listener ? Math.hypot(victim.x - listener.x, victim.z - listener.z) : 0;
-      const volume = knockout.victim === slot ? 1 : 0.7 * falloff(distance, ally ? 22 : 20);
-      voice(knockout.victim, 'ko', volume, true);
-    }
     return out;
   }
 
@@ -430,7 +400,7 @@ export function createCombatSounds(tickRate: number, random: () => number) {
     skipPast(view: CombatSoundView, slot = -1) {
       collect(view, slot, false);
       voiceAt = new Map();
-      attackVoiceAt = hurtAt = -Infinity;
+      attackVoiceAt = -Infinity;
     },
     update: (view: CombatSoundView, slot: number) => collect(view, slot, true),
   };

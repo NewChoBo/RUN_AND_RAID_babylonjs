@@ -47,44 +47,38 @@ test('a hero with adopted takes is heard stage by stage, others keep the synthes
   assert.deepEqual(sounds.update(view, 0), []);
 });
 
-test('the player shouts on a skill by chance, and a knockout cuts in on anyone at hand', () => {
-  const sounds = createCombatSounds(30, () => 0);
-  const view = {
-    tick: 0,
-    runners: [runner(0, 'hammer', 0), runner(1, 'vallet', 1, 6)],
-    healthChanges: [],
-    knockouts: [],
-    actions: [
-      { id: 1, tick: 0, slot: 0, hero: 'hammer', skill: 1, sound: { clip: 'hammer', tick: 0 } },
-    ],
-  };
-  const voices = (requests) => requests.filter((r) => r.voice).map((r) => [r.sound, r.voice]);
-  assert.deepEqual(voices(sounds.update(view, 0)), [
-    ['hammer-voice-attack1', { owner: 0, interrupt: false }],
-  ]);
-  view.tick = 3;
-  view.knockouts.push({ tick: 3, attacker: 0, victim: 1, assists: [] });
-  const [ko] = voices(sounds.update(view, 0));
-  assert.deepEqual(ko, ['vallet-voice-ko', { owner: 1, interrupt: true }]);
-});
-
-test('a hard hit draws a hurt voice, a scratch does not', () => {
-  const sounds = createCombatSounds(30, () => 0);
-  const view = {
-    tick: 1,
-    runners: [runner(0, 'flare', 0), runner(1, 'rend', 1)],
-    actions: [],
-    healthChanges: [],
-  };
-  view.healthChanges.push({ tick: 1, from: 1, target: 0, amount: -3, x: 0, z: 0 });
-  assert.equal(sounds.update(view, 0).filter((r) => r.voice).length, 0);
-  view.tick = 2;
-  view.healthChanges.push({ tick: 2, from: 1, target: 0, amount: -9, x: 0, z: 0 });
-  assert.deepEqual(
-    sounds
-      .update(view, 0)
-      .filter((r) => r.voice)
-      .map((r) => r.sound.replace(/\d$/, '')),
-    ['flare-voice-hurt'],
-  );
+test('only ultimates and the mapped local skills speak, even when every chance succeeds', () => {
+  for (const [hero, mapped] of [
+    ['hammer', 0],
+    ['drizz', 2],
+    ['theresa', 1],
+    ['flare', null],
+  ]) {
+    for (const skill of ['basic', 0, 1, 2, 3]) {
+      for (const owner of [0, 1]) {
+        const sounds = createCombatSounds(30, () => 0);
+        const view = {
+          tick: 0,
+          runners: [runner(0, hero, 0), runner(1, hero, 1, 3)],
+          actions: [{ tick: 0, slot: owner, hero, skill, sound: { clip: 'hammer', tick: 0 } }],
+          healthChanges: [{ tick: 0, from: 1, target: 0, amount: -9, x: 0, z: 0 }],
+          knockouts: [{ tick: 0, attacker: 0, victim: 1, assists: [] }],
+        };
+        const requests = sounds.update(view, 0);
+        const expected =
+          skill === 3
+            ? [hero + '-voice-ult']
+            : skill === mapped && owner === 0
+              ? [hero + '-voice-attack1']
+              : [];
+        assert.deepEqual(
+          requests.filter((r) => r.voice).map((r) => r.sound),
+          expected,
+          hero + '/' + skill + '/' + owner,
+        );
+        if (skill === 'basic') assert.ok(requests.some((r) => !r.voice && (r.clip || r.sound)));
+        assert.deepEqual(sounds.update(view, 0), []);
+      }
+    }
+  }
 });

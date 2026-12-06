@@ -8,5 +8,5 @@ export const hammerSounds: HeroSoundProfile = {
   w: { leap: 'hammer-w-leap', release: 'hammer-w-land', hit: [] },
   e: { cast: 'hammer-e-start', hit: 'hammer-e-hit' },
   r: { cast: 'hammer-r-charge', release: 'hammer-r-throw', impact: 'hammer-r-impact', hit: [] },
-  voice: heroVoice('hammer'),
+  voice: heroVoice('hammer', 'q'),
 };
