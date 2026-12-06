@@ -7,6 +7,7 @@ import { AERIAL_LANDING_TICK } from '../pawn/aerial-dash.ts';
 import { authoredTicksAtRate } from '../session/tick-time.ts';
 import { isAirborne, leapTravelTicks } from './movement/air-timing.ts';
 import { pointFacing } from './combat-facing.ts';
+import { combatantHeight, combatLeapHeight, combatLeapApexMetres } from './combatant-height.ts';
 import { feetHeight } from './combat-floor.ts';
 import type { TerrainHazard, TerrainQuery } from '../terrain/terrain.ts';
 import {
@@ -23,6 +24,7 @@ export interface CombatTerrain {
   bound(point: PawnPosition): PawnPosition;
   /** Height of the ground at a point, on ground with height. */
   floorAt?(point: PawnPosition): number;
+  areaFloorAt?: CombatGround['areaFloorAt'];
   verticalContact?: CombatGround['verticalContact'];
   /** The highest edge a body walks up or down without jumping or falling. */
   readonly stepHeight?: number;
@@ -40,6 +42,7 @@ export interface CombatTerrain {
    * the nearest such point back toward `from`: a blink or a flying dash.
    */
   land?(from: PawnPosition, to: PawnPosition): PawnPosition;
+  leapPath?: SkillGeometry['leapPath'];
   /** Whether the straight line between two points in space passes through a wall or cliff. */
   rayBlocked?(a: PawnPosition & { y: number }, b: PawnPosition & { y: number }): boolean;
 }
@@ -97,6 +100,8 @@ export function mapTerrain(
       x: Math.max(minX + radius, Math.min(maxX - radius, x)),
       z: Math.max(minZ + radius, Math.min(maxZ - radius, z)),
     }),
+    areaFloorAt: (point) =>
+      'floor' in point ? (point as CombatantView).floor : map.groundAt(point.x, point.z),
     floorAt: (point) => map.supportAt(point.x, point.z, feet(point)),
     ...(map.verticalContact && {
       verticalContact: (point, from, to) =>
@@ -104,7 +109,13 @@ export function mapTerrain(
     }),
     stepHeight: map.limits.step,
     hazardAt: ({ x, z }) => map.hazardAt(x, z),
-    placeable: (point) => fitsLanding(point.x, point.z, feet(point)),
+    placeable: (point) => {
+      const floor = map.groundAt(point.x, point.z);
+      return (
+        fits(point.x, point.z, floor) &&
+        Math.abs(map.supportAt(point.x, point.z, floor) - floor) < 1e-6
+      );
+    },
     clip(from, to, feet) {
       const dx = to.x - from.x,
         dz = to.z - from.z;
@@ -137,6 +148,42 @@ export function mapTerrain(
       }
       return { x: from.x, z: from.z };
     },
+    leapPath(from, to) {
+      const floor = from.floor;
+      const rise = map.groundAt(to.x, to.z) - floor;
+      const dx = to.x - from.x,
+        dz = to.z - from.z;
+      const segments = Math.max(24, Math.ceil(Math.hypot(dx, dz) / pace));
+      const position = (t: number) => ({
+        x: from.x + dx * t,
+        z: from.z + dz * t,
+        y: floor + combatLeapHeight(t, rise),
+      });
+      let previous = position(0);
+      for (let i = 1; i <= segments; i++) {
+        const next = position(i / segments);
+        const blocked = rim.some(({ x, z }, index) => {
+          const lift = 1e-5 + (index ? map.limits.step : 0);
+          return map.rayBlocked(
+            { x: previous.x + x, y: previous.y + lift, z: previous.z + z },
+            { x: next.x + x, y: next.y + lift, z: next.z + z },
+          );
+        });
+        if (blocked || map.boxesClear?.(next.x, next.z, next.y + 1e-5, radius) === false)
+          return { floor, rise, clear: (i - 1) / segments, canLand: false };
+        previous = next;
+      }
+      const landing = floor + rise;
+      return {
+        floor,
+        rise,
+        clear: 1,
+        canLand:
+          rise <= combatLeapApexMetres &&
+          fits(to.x, to.z, landing) &&
+          Math.abs(map.supportAt(to.x, to.z, landing) - landing) < 1e-6,
+      };
+    },
     rayBlocked: (a, b) => map.rayBlocked(a, b),
   };
 }
@@ -160,23 +207,51 @@ export function terrainRunnerPositionAfter(
 }
 
 export function terrainSkillGeometry(terrain: CombatTerrain, tickRate: number): SkillGeometry {
+  const ground = terrainGround(terrain);
+  const floorAt = terrain.floorAt;
   return {
-    leapTicks: Math.round(0.5 * tickRate),
+    ...(floorAt && {
+      aerialPath(runner, rule, skill) {
+        const ticks = authoredTicksAtRate(AERIAL_LANDING_TICK, tickRate);
+        const start = { x: runner.x, z: runner.z };
+        const dash = {
+          skill,
+          from: start,
+          to: start,
+          ticks,
+          elapsed: 0,
+          aerialVolley: true,
+          aerialFlightOnly: true as const,
+          airSteering: true as const,
+          takeoffHeight: combatantHeight(runner),
+          aerialApexMetres: rule.aerialApexMetres,
+        };
+        const projected = { ...runner, air: null, jumping: 0, dash };
+        const path = [{ ...start, y: feetHeight(projected) }];
+        for (let tick = 1; tick <= ticks; tick++) {
+          Object.assign(projected, ground.positionAfter(projected, 1));
+          dash.elapsed = tick;
+          const y =
+            tick === ticks
+              ? floorAt({ ...projected, dash: null } as CombatantView)
+              : feetHeight(projected);
+          path.push({ x: projected.x, z: projected.z, y });
+        }
+        return path;
+      },
+    }),
+    leapPath: terrain.leapPath,
+    blockedAlong: ground.blockedAlong,
+    areaFloorAt: ground.areaFloorAt ?? ground.floorAt,
+    landingPoint: ground.landingPoint,
+    leapTicks: leapTravelTicks(tickRate),
     bound: (point) => terrain.bound(point),
     canStandAt: (point) =>
       planarDistance(point, terrain.bound(point)) <= 1e-9 && (terrain.placeable?.(point) ?? true),
     ...(terrain.placeable && { canLandAt: terrain.placeable }),
     groundAreaActive: (point, radius) => planarDistance(point, terrain.bound(point)) <= radius,
     groundPointAfter: (point) => point,
-    dashEnd: (point, _ticks, travel, runner) =>
-      travel.airSteering
-        ? terrainRunnerPositionAfter(
-            terrain,
-            runner,
-            authoredTicksAtRate(AERIAL_LANDING_TICK, tickRate),
-            runner.steeringStrength,
-          )
-        : terrain.bound(point),
+    dashEnd: (point, ticks, travel, runner) => ground.planDash(runner, point, ticks, travel).end,
   };
 }
 
@@ -245,6 +320,7 @@ export function terrainGround(terrain: CombatTerrain): CombatGround {
     },
     ...(terrain.land && { landingPoint: terrain.land }),
     ...(terrain.verticalContact && { verticalContact: terrain.verticalContact }),
+    ...(terrain.areaFloorAt && { areaFloorAt: terrain.areaFloorAt }),
     ...(terrain.floorAt && { floorAt: terrain.floorAt, stepHeight: terrain.stepHeight }),
     ...(terrain.hazardAt && { hazardAt: terrain.hazardAt }),
     ...(terrain.rayBlocked && { blockedAlong: blockedAlong(terrain.rayBlocked) }),

@@ -83,17 +83,17 @@ export const kaiken = defineHero('kaiken', {
       steeringCast: true,
       recastDuringDash: true,
       attack: fullMoonHit,
-      apply(combat, cast) {
-        if (combat.self.dash) {
-          combat.finishDash();
-          return;
-        }
+      selfDash(combat, cast) {
+        if (combat.self.dash) return;
         const direction = cast.direction ?? directionFromYaw(combat.facing());
-        combat.dash(
-          cast.skill,
-          pointAlongDirection(combat.self, direction, fullMoon.range),
-          fullMoon.dashTicks,
-        );
+        return {
+          point: pointAlongDirection(combat.self, direction, fullMoon.range),
+          ticks: fullMoon.dashTicks,
+        };
+      },
+      apply(combat, cast) {
+        if (cast.selfDash) combat.dash(cast.skill, cast.selfDash.point, cast.selfDash.ticks);
+        else combat.finishDash();
       },
     },
     spin(moonDance.ticks, moonDanceHit, { locksJump: true }),

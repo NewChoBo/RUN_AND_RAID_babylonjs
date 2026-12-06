@@ -117,17 +117,21 @@ export const rildin = defineHero('rildin', {
       kind: 'pulse',
       attack: chainAttack,
       fx: 'weaponSweep',
-      apply(combat, _cast, state) {
+      selfDash(combat) {
+        if (slashRetreats(combat) && !combat.self.jumping)
+          return {
+            point: pointAlongDirection(
+              combat.self,
+              directionFromYaw(combat.self.yaw),
+              chainSlash.backstepMetres,
+            ),
+            ticks: chainSlash.backstepTicks,
+          };
+      },
+      apply(combat, cast, state) {
         const comboStep = state.view.slashes + 1;
-        const yaw = slashYaw(combat);
-        if (slashRetreats(combat) && !combat.self.jumping) {
-          const endpoint = pointAlongDirection(
-            combat.self,
-            directionFromYaw(yaw!),
-            chainSlash.backstepMetres,
-          );
-          combat.dash(0, endpoint, chainSlash.backstepTicks, { comboStep });
-        } else combat.record(0, combat.self, undefined, { comboStep, facing: yaw });
+        if (cast.selfDash) combat.dash(0, cast.selfDash.point, cast.selfDash.ticks, { comboStep });
+        else combat.record(0, combat.self, undefined, { comboStep, facing: slashYaw(combat) });
         if (++state.view.slashes < chainSlash.limit) {
           state.readyBasic(combat);
           if (state.view.slashes === 1) state.slashUntil = combat.tick() + chainSlash.windowTicks;

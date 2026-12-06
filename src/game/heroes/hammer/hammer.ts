@@ -56,14 +56,6 @@ export const hammer = defineHero('hammer', {
       fx: 'hammerLeap',
       range: w.rangeMetres,
       attack: landing,
-      apply(combat, cast) {
-        combat.self.leap = {
-          skill: cast.skill,
-          from: { x: combat.self.x, z: combat.self.z },
-          to: { x: cast.point.x, z: cast.point.z },
-          elapsed: 0,
-        };
-      },
     },
     spin(e.durationSeconds * attackFramesPerSecond, whirlwind, { cancelOnRetap: true }),
     {

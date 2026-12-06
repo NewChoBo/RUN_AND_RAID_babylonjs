@@ -1,17 +1,24 @@
 import { unitDirection, type ShotDirection } from '../projectiles/projectile-contact.ts';
-import { attackArea } from '../attack-rule.ts';
+import {
+  areaHeightReach,
+  shotHeight,
+  type CombatGround,
+  type DashTravel,
+} from '../combat-ground.ts';
+import { attackArea, isProjectileAttack } from '../attack-rule.ts';
 import { measureSkill } from './skill-range.ts';
 import { areaTargets } from '../attack-area.ts';
 import { planarDistance as distance } from '../../../shared/math.ts';
 import type {
   CombatAim,
+  LeapPath,
   CombatantView,
   CombatPoint,
   CombatTarget,
   Skill,
 } from '../combat-state.ts';
 import type { CombatRead } from '../../heroes/hero-definition.ts';
-import type { ResolvedCast, SkillInfo } from './skill-rule.ts';
+import type { AerialVolleySkill, ResolvedCast, SkillInfo } from './skill-rule.ts';
 import { isDirectionalDash } from './skill-rule.ts';
 import { skillAimKind, usesSteering } from './skill-input.ts';
 
@@ -23,6 +30,15 @@ export interface TargetRead extends CombatRead {
 }
 export interface SkillGeometry {
   readonly leapTicks: number;
+  aerialPath?(
+    from: CombatantView,
+    rule: AerialVolleySkill,
+    skill: Skill,
+  ): NonNullable<CombatAim['aerialPath']>;
+  leapPath?(from: CombatantView, to: CombatPoint): LeapPath;
+  blockedAlong?: CombatGround['blockedAlong'];
+  areaFloorAt?: CombatGround['areaFloorAt'];
+  landingPoint?: CombatGround['landingPoint'];
   bound(point: CombatPoint, travelTicks: number): CombatPoint;
   canStandAt(point: CombatPoint): boolean;
   /** Whether a body may come down at a point, on ground with walls. Absent where it always may. */
@@ -32,7 +48,7 @@ export interface SkillGeometry {
   dashEnd(
     point: CombatPoint,
     ticks: number,
-    travel: { readonly aerialVolley?: true; readonly airSteering?: true },
+    travel: DashTravel,
     runner: CombatantView,
   ): CombatPoint;
 }
@@ -48,6 +64,7 @@ export function resolveSkill(
   ground: CombatPoint | null,
   id?: CombatTarget,
   rawDirection?: ShotDirection,
+  showTravel = true,
 ) {
   const { kind, attack } = rule;
   const { leapTicks } = geometry;
@@ -72,6 +89,10 @@ export function resolveSkill(
           (kind === 'direction' ? rawDirection?.dz : undefined) ?? point.z - combat.self.z,
         )
       : null;
+  const leapPath =
+    kind === 'leap' && point && metres !== null && Number.isFinite(metres) && metres <= range + 1e-9
+      ? geometry.leapPath?.(combat.self, point)
+      : undefined;
   if (!available) status = 'unavailable';
   else if (kind === 'direction') {
     if (!direction) status = 'needDirection';
@@ -86,7 +107,11 @@ export function resolveSkill(
   )
     status = 'invalidGround';
   // A leap cannot come down inside a wall, on ground that has walls.
-  else if (kind === 'leap' && point && geometry.canLandAt && !geometry.canLandAt(point))
+  else if (
+    kind === 'leap' &&
+    point &&
+    (leapPath ? !leapPath.canLand : geometry.canLandAt?.(point) === false)
+  )
     status = 'invalidGround';
   else if (
     kind === 'target' &&
@@ -132,6 +157,7 @@ export function resolveSkill(
     status === 'ready' && point
       ? {
           skill,
+          ...(leapPath && { leapRise: leapPath.rise }),
           target,
           direction: direction ?? undefined,
           point: end ?? point,
@@ -149,10 +175,43 @@ export function resolveSkill(
             point: geometry.bound(move.plan(combat, resolved), 0),
           };
   }
+  if (resolved && rule.selfDash) resolved.selfDash = rule.selfDash(combat, resolved);
+  const selfDash = resolved?.selfDash;
   const movement = resolved?.movement;
+  const blinkEnd =
+    movement?.kind === 'blink'
+      ? (geometry.landingPoint?.(combat.self, movement.point) ?? movement.point)
+      : undefined;
+  const projectile = isProjectileAttack(attack) ? attack : undefined;
+  const flight =
+    projectile?.kind === 'projectile'
+      ? projectile.flight
+      : projectile && geometry.blockedAlong
+        ? { ...projectile.flight, angles: [0] }
+        : undefined;
+  const flightYaw = direction ? Math.atan2(direction.dx, direction.dz) : undefined;
+  const flightDistances =
+    showTravel && flight && projectile && flightYaw !== undefined && geometry.blockedAlong
+      ? flight.angles.map((angle) => {
+          const length = projectile.flight.reach;
+          const yaw = flightYaw + angle;
+          const from = combat.self;
+          const to = { x: from.x + Math.sin(yaw) * length, z: from.z + Math.cos(yaw) * length };
+          return length * (geometry.blockedAlong!(from, to, from.floor + shotHeight) ?? 1);
+        })
+      : undefined;
   const landing =
     kind === 'leap' && point && status === 'ready' ? geometry.bound(point, leapTicks) : undefined;
+  const aerialPath =
+    showTravel &&
+    status === 'ready' &&
+    isDirectionalDash(rule) &&
+    rule.aerialVolley &&
+    rule.airSteering
+      ? geometry.aerialPath?.(combat.self, rule, skill)
+      : undefined;
   const preview: CombatAim = {
+    aerialPath,
     kind: skillAimKind(rule),
     status,
     origin,
@@ -163,12 +222,30 @@ export function resolveSkill(
     target,
     landing,
     landingImpact: landing && geometry.groundPointAfter(landing, leapTicks),
-    flight: attack.kind === 'projectile' ? attack.flight : undefined,
+    leapPath,
+    flight,
+    flightDistances,
+    flightYaw: flightDistances ? flightYaw : undefined,
+    selfDashEnd:
+      selfDash &&
+      geometry.dashEnd(selfDash.point, selfDash.ticks, selfDash.options ?? {}, combat.self),
+    areaSector:
+      area?.kind === 'sector'
+        ? { yaw: area.rearwardYaw?.(combat) ?? 0, halfAngle: area.halfAngle }
+        : undefined,
+    launchFloor: flightDistances ? combat.self.floor : undefined,
+    areaHeightLimit:
+      area && !(attack.kind === 'field' && attack.pulse?.effect.kind === 'healAllies')
+        ? areaHeightReach
+        : undefined,
+    areaFloor: area && point ? geometry.areaFloorAt?.(point) : undefined,
     dash: isDirectionalDash(rule)
       ? {
           ticks: rule.travelTicks,
           aerialVolley: rule.aerialVolley,
-          end: end && geometry.dashEnd(end, rule.travelTicks, rule, combat.self),
+          end:
+            aerialPath?.at(-1) ??
+            (end && geometry.dashEnd(end, rule.travelTicks, rule, combat.self)),
         }
       : movement?.kind === 'dash'
         ? {
@@ -176,7 +253,7 @@ export function resolveSkill(
             end: geometry.dashEnd(movement.point, movement.ticks, {}, combat.self),
           }
         : undefined,
-    blinkEnd: movement?.kind === 'blink' ? movement.point : undefined,
+    blinkEnd,
     count: enemies?.length,
     allies:
       point &&

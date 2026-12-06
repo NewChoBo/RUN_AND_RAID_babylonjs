@@ -8,8 +8,13 @@ import type { Combatant, CombatantView } from './combat-state.ts';
 
 export const combatJumpApexMetres = 3.2;
 export const combatLeapApexMetres = 2.2;
-export const combatLeapHeight = (fraction: number) =>
-  combatLeapApexMetres * 4 * fraction * (1 - fraction);
+export const combatLeapHeight = (fraction: number, rise = 0) => {
+  if (!rise) return combatLeapApexMetres * 4 * fraction * (1 - fraction);
+  // A fixed launch apex. The descending branch ends at the selected floor.
+  const climb = Math.sqrt(combatLeapApexMetres);
+  const drop = Math.sqrt(Math.max(0, combatLeapApexMetres - rise));
+  return combatLeapApexMetres - ((1 - fraction) * climb - fraction * drop) ** 2;
+};
 
 const movementByRate = new Map<number, ReturnType<typeof createPawnAirMovement>>();
 export function combatAirMovementAt(tickRate: number) {
@@ -49,7 +54,10 @@ export function combatantHeight(r: CombatantView, subtick = 0) {
   }
   if (r.air && !r.launchDuration) return airHeightAfter(r, subtick);
   return r.leap
-    ? combatLeapHeight(Math.min(1, (r.leap.elapsed + subtick) / leapTravelTicks(r.tickRate)))
+    ? combatLeapHeight(
+        Math.min(1, (r.leap.elapsed + subtick) / leapTravelTicks(r.tickRate)),
+        r.leap.rise,
+      )
     : combatAirMovementAt(r.tickRate).fixedHeight(
         Math.max(0, r.jumping - subtick),
         activeJumpTicks(r),

@@ -87,15 +87,17 @@ export const magnus = defineHero('magnus', {
           radius: (c) => (c.self.heroView.shieldMode ? 0 : 1.5),
         },
       },
-      apply(c, cast, state) {
-        if (state.view.shieldMode) {
-          const direction = cast.direction ?? { dx: 0, dz: 1 };
-          c.dash(
-            cast.skill,
-            pointAlongDirection(c.self, direction, 1),
-            secondsToTicks(shieldCharge.seconds, c.tickRate),
-            { runSpeedScale: shieldCharge.speedScale, steered: true },
-          );
+      selfDash(c, cast) {
+        if (!c.self.heroView.shieldMode) return;
+        return {
+          point: pointAlongDirection(c.self, cast.direction ?? { dx: 0, dz: 1 }, 1),
+          ticks: secondsToTicks(shieldCharge.seconds, c.self.tickRate),
+          options: { runSpeedScale: shieldCharge.speedScale, steered: true },
+        };
+      },
+      apply(c, cast) {
+        if (cast.selfDash) {
+          c.dash(cast.skill, cast.selfDash.point, cast.selfDash.ticks, cast.selfDash.options);
           return;
         }
         for (const id of c.damageTargets(cast.point, cast.radius))

@@ -440,7 +440,7 @@ export class CombatMatch {
   }
   /** The targets an area meets: inside its radius, at the heights its kind reaches (`AreaReach`). */
   #areaTargets(r: Combatant, center: CombatPoint, radius: number, reach: AreaReach = 'burst') {
-    const ground = this.#ground.floorAt?.(center);
+    const ground = this.#ground.areaFloorAt?.(center) ?? this.#ground.floorAt?.(center);
     return this.#targetSlots.filter((id) => {
       const point = this.position(r, id, center);
       return (
@@ -980,6 +980,7 @@ export class CombatMatch {
       input.point,
       input.target,
       input.direction,
+      false,
     );
     if (!resolved) return false;
     this.#lastAim[slot]!.remember(c, preview.kind, resolved);
@@ -1245,7 +1246,8 @@ export class CombatMatch {
         }
         if (++dash.elapsed === dash.ticks) this.#finishDash(r);
       } else if (r.leap?.elapsed === leapTravelTicks(this.tickRate)) {
-        const { skill, from, to } = r.leap;
+        const { skill, from, to, rise } = r.leap;
+        if (rise !== undefined) r.floor += rise;
         r.leap = null;
         // It comes down on the ground where it lands, this tick, not one later.
         this.placeOnGround(r);

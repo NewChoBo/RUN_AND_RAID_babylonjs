@@ -1,4 +1,4 @@
-import type { CombatRead, HeroCombat } from '../../heroes/hero-definition.ts';
+import type { CombatRead, DashOptions, HeroCombat } from '../../heroes/hero-definition.ts';
 import type { SkillAimKind } from './skill-input.ts';
 import type {
   CombatPoint,
@@ -34,6 +34,8 @@ interface SkillDefinition<K extends SkillAimKind, A extends SkillAttack> {
   readonly allowsAirCast?: true | ((runner: CombatantView) => boolean);
   readonly noRageCost?: true;
   readonly available?: (runner: CombatantView) => boolean;
+  /** Additional caster travel, for attacks with recoil, a charge or a backstep. */
+  readonly selfDash?: (read: CombatRead, cast: ResolvedCast) => SelfDash | undefined;
   readonly origin?: (read: CombatRead) => CombatPoint;
 }
 interface RangedSkill<K extends SkillAimKind, A extends SkillAttack> extends SkillDefinition<K, A> {
@@ -134,7 +136,14 @@ export function isDirectionalDash(rule: SkillInfo): rule is GroundDashSkill | Ae
   return rule.kind === 'direction' && rule.travelTicks !== undefined;
 }
 
+interface SelfDash {
+  point: CombatPoint;
+  ticks: number;
+  options?: DashOptions;
+}
 export interface ResolvedCast {
+  selfDash?: SelfDash;
+  leapRise?: number;
   skill: Skill;
   point: CombatPoint;
   target?: CombatTarget;

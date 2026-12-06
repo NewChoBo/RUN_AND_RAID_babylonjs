@@ -90,8 +90,16 @@ export function applySkill<S>(
       }
       return cooldown;
     }
-    case 'field':
     case 'leap':
+      combat.self.leap = {
+        skill: cast.skill,
+        from: { x: combat.self.x, z: combat.self.z },
+        to: { x: cast.point.x, z: cast.point.z },
+        elapsed: 0,
+        ...(cast.leapRise !== undefined && { rise: cast.leapRise }),
+      };
+      return rule.apply?.(combat, cast, state);
+    case 'field':
     case 'pulse': {
       const cooldown = rule.apply?.(combat, cast, state);
       const attack = rule.attack;

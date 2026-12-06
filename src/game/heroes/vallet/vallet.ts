@@ -1,7 +1,7 @@
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
 import { chartStats } from '#content/combat/hero-stats.ts';
-import type { SkillCast } from '../../combat/skills/skill-rule.ts';
 import type { Combatant, Skill } from '../../combat/combat-state.ts';
+import type { SkillCast } from '../../combat/skills/skill-rule.ts';
 import { shot } from '../archive-skills.ts';
 import type { DashPathAttack, HomingAttack } from '../../combat/attack-rule.ts';
 import { authoredCombatHz, secondsToTicks } from '../../session/tick-time.ts';
@@ -141,19 +141,22 @@ export const vallet = defineHero('vallet', {
     {
       ...scatter,
       attack: { ...scatter.attack, dashContact: scatterRecoil },
-      apply(c: HeroCombat, cast: SkillCast<'direction'>) {
-        const ticks = secondsToTicks(scattershot.recoilSeconds, c.tickRate);
-        c.dash(
-          1,
-          c.groundPointAfter(
+      selfDash(c, cast) {
+        if (!cast.direction) return;
+        const ticks = secondsToTicks(scattershot.recoilSeconds, c.self.tickRate);
+        return {
+          ticks,
+          point: c.groundPointAfter(
             {
               x: c.self.x - scattershot.recoilMetres * cast.direction.dx,
               z: c.self.z - scattershot.recoilMetres * cast.direction.dz,
             },
             -ticks,
           ),
-          ticks,
-        );
+        };
+      },
+      apply(c: HeroCombat, cast: SkillCast<'direction'>) {
+        if (cast.selfDash) c.dash(cast.skill, cast.selfDash.point, cast.selfDash.ticks);
       },
     },
     {

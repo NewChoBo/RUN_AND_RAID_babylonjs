@@ -31,6 +31,8 @@ export interface CombatGround {
    * floor stays zero.
    */
   floorAt?(point: CombatPoint): number;
+  /** Ground targeted by an area. A picked surface can be above a second walkable floor. */
+  areaFloorAt?(point: CombatPoint): number;
   /** First box contact along this tick's vertical movement, expressed as feet height. */
   verticalContact?(point: CombatPoint, from: number, to: number): number | undefined;
   /** The highest edge a body walks up or down without jumping or falling. */

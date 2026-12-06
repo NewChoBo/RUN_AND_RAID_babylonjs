@@ -1,4 +1,5 @@
 import type { CombatAttackVisual } from '#content/combat/attack-effects.ts';
+import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { CombatSoundCue } from '#content/combat/sound-assets.ts';
 import type { DamageSchool } from './damage/damage.ts';
 import type { CombatLoadout, CombatModifiers } from './combat-loadout.ts';
@@ -85,11 +86,29 @@ export interface HealthChange extends Readonly<CombatPoint> {
   readonly elevation: number;
 }
 export type Skill = 0 | 1 | 2 | 3;
+export interface LeapPath {
+  readonly floor: number;
+  readonly rise: number;
+  /** Fraction of the arc clear before terrain contact. */
+  readonly clear: number;
+  readonly canLand: boolean;
+}
 export interface CombatAim {
   kind: SkillKind;
   flight?: Pick<ProjectileProfile, 'angles' | 'guide' | 'contact'>;
   /** End of the dash in the host's coordinate frame at arrival. */
   dash?: { ticks: number; aerialVolley?: boolean; end: CombatPoint | null };
+  /** Predicted feet positions while the current steering input is held. */
+  aerialPath?: readonly Vec3[];
+  leapPath?: LeapPath;
+  /** Reach of each fired lane up to its first terrain contact, in profile order. */
+  flightDistances?: readonly number[];
+  flightYaw?: number;
+  launchFloor?: number;
+  areaHeightLimit?: number;
+  areaFloor?: number;
+  areaSector?: { yaw: number; halfAngle: number };
+  selfDashEnd?: CombatPoint;
   blinkEnd?: CombatPoint;
   /** Combatant's bounded landing position in cast-time road coordinates. */
   landing?: CombatPoint;
@@ -203,6 +222,7 @@ export interface Combatant extends CombatPawn, CombatMovementInput, PawnAirState
     skill: Skill;
     from: Readonly<CombatPoint>;
     to: Readonly<CombatPoint>;
+    rise?: number;
     elapsed: number;
   }> | null;
   basic: number;
