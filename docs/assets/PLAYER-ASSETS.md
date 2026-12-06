@@ -102,7 +102,7 @@ python tools/assets/activate.py hammer C:/art/hammer-ready.glb
 
 3ds Max Biped는 무기(`Bip001 Prop1`, `Prop2`)를 리그 루트 밑, 골반 옆의 뼈로 내보내고, 클립마다 손 위치로 옮긴다. 경기는 윗몸에 공격 클립을, 다리 마스크(루트·골반·척추·다리)에 달리기·대기 클립을 겹쳐 재생하므로, 그대로 두면 손은 달리기 척추를 따라가고 무기는 공격 클립 위치에 남아 손에서 떨어진다(릴딘 1.4m, 매그너스 3.1m).
 
-`tools/assets/characters/weapon_bones.py`는 무기 뼈를 `Bip001 Spine` 밑으로 옮기고 쉼 자세와 모든 클립의 키를 척추 기준으로 다시 굽는다. 클립 하나만 재생할 때 무기의 월드 위치는 그대로이고(오차 1e-6m 이하), 겹친 재생에서도 팔과 같은 척추를 따라가 손에 남는다. 방패처럼 클립에서 손을 떠나는 무기도 제 경로를 지킨다. 패키징(`package_players.py`)이 설치하는 모든 의상에 적용되며, 이미 옮긴 모델은 건드리지 않는다. 엔진은 무기를 따로 보정하지 않는다. 한 번에 고칠 때는 `python tools/assets/characters/weapon_bones.py public/assets/raid/characters/*/models/*.glb`를 실행하고 `.github/pages-assets.sha256`을 맞춘다. [무기 검사](../../tests/integration/weapon-hold.test.mjs)는 Babylon·Three에서 보정 없이 손과 무기 거리가 저작값과 같은지 본다.
+`tools/assets/characters/weapon_bones.py`는 무기 뼈를 `Bip001 Spine` 밑으로 옮기고 쉼 자세와 모든 클립의 키를 척추 기준으로 다시 굽는다. 클립 하나만 재생할 때 무기의 월드 위치는 그대로이고(오차 1e-6m 이하), 겹친 재생에서도 팔과 같은 척추를 따라가 손에 남는다. 방패처럼 클립에서 손을 떠나는 무기도 제 경로를 지킨다. 패키징(`package_players.py`)이 설치하는 모든 의상에 적용되며, 이미 옮긴 모델은 건드리지 않는다. 엔진은 무기를 따로 보정하지 않는다. 한 번에 고칠 때는 `python tools/assets/characters/weapon_bones.py public/assets/raid/characters/*/models/*.glb`를 실행하고 `.github/pages-assets.sha256`을 맞춘다. [무기 검사](../../tests/integration/animation/weapon-hold.test.mjs)는 Babylon·Three에서 보정 없이 손과 무기 거리가 저작값과 같은지 본다.
 
 ### 가중치는 Blender 작업본에서 고친다
 
@@ -117,7 +117,7 @@ uv run --no-project --python 3.13 --with bpy==5.3.0 python tools/assets/assemble
 python tools/assets/package_players.py --groups rildin
 ```
 
-[외형 검사](../../tests/integration/outfit-skin.test.mjs)는 릴딘 외형을 대기·달리기·평타·점프 자세로 스키닝해 부츠 모서리가 5cm 넘게, 다른 모서리가 0.6m 넘게 늘어나지 않는지 본다. 고치기 전 판은 에셋 저장소의 첫 커밋에 있다.
+[외형 검사](../../tests/integration/animation/outfit-skin.test.mjs)는 릴딘 외형을 대기·달리기·평타·점프 자세로 스키닝해 부츠 모서리가 5cm 넘게, 다른 모서리가 0.6m 넘게 늘어나지 않는지 본다. 고치기 전 판은 에셋 저장소의 첫 커밋에 있다.
 
 ## 경기 카메라에서 원작 외형 확인
 

@@ -36,13 +36,13 @@ src/features                 모드 화면: 입력, HUD, 세션 루프
 
 `packages/`의 세 폴더는 npm 워크스페이스 패키지다. 이름은 `@run-and-raid/engine-core`, `@run-and-raid/engine-driver-babylon`, `@run-and-raid/engine-driver-three`이고, 빌드 없이 TypeScript 원본을 `@run-and-raid/engine-core/contract/frame.ts`처럼 파일 단위로 내보낸다. 드라이버 패키지는 SDK를 `peerDependencies`로 받으므로 앱과 드라이버가 SDK 사본 하나를 쓴다. 패키지 안에서는 앱의 `#game`·`#content`·`#presentation` 별칭이 풀리지 않는다.
 
-| 계층                                   | import할 수 있는 것                         | 현재 검사                                                                                                                            |
-| -------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `engine-core`                          | 자기 자신                                   | [경계 테스트](../../tests/unit/hero-mode-boundary.test.mjs)가 패키지 밖 import를 막는다                                              |
-| 드라이버 패키지                        | 자기 파일, core, 자기 SDK                   | [패키지 검사](../../tests/unit/engine-adapter-budget.test.mjs)가 그 밖의 import를 막고, lint가 SDK와 드라이버의 교차 import를 막는다 |
-| `src/presentation`                     | `#game`, `#content`, core                   | lint와 `tsconfig.game.json`이 DOM·SDK·플랫폼 import를 막는다                                                                         |
-| `src/features`                         | 표현 계층, core의 `StageSession`, 공용 UI   | lint가 어댑터와 드라이버 패키지의 직접 import를 막는다                                                                               |
-| `src/platform/browser/{babylon,three}` | 자기 드라이버 패키지와 SDK, core, 게임 계층 | [상한 검사](../../tests/unit/engine-adapter-budget.test.mjs)가 게임 계층 import 수를 묶는다. Three의 상한은 0이다                    |
+| 계층                                   | import할 수 있는 것                         | 현재 검사                                                                                                                                   |
+| -------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `engine-core`                          | 자기 자신                                   | [경계 테스트](../../tests/unit/architecture/hero-mode-boundary.test.mjs)가 패키지 밖 import를 막는다                                        |
+| 드라이버 패키지                        | 자기 파일, core, 자기 SDK                   | [패키지 검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)가 그 밖의 import를 막고, lint가 SDK와 드라이버의 교차 import를 막는다 |
+| `src/presentation`                     | `#game`, `#content`, core                   | lint와 `tsconfig.game.json`이 DOM·SDK·플랫폼 import를 막는다                                                                                |
+| `src/features`                         | 표현 계층, core의 `StageSession`, 공용 UI   | lint가 어댑터와 드라이버 패키지의 직접 import를 막는다                                                                                      |
+| `src/platform/browser/{babylon,three}` | 자기 드라이버 패키지와 SDK, core, 게임 계층 | [상한 검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)가 게임 계층 import 수를 묶는다. Three의 상한은 0이다                    |
 
 Unity 연결은 아직 패키지가 아니고 `src/platform/browser/unity/`에 있다.
 

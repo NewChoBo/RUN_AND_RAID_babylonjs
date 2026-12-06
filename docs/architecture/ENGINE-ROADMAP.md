@@ -36,9 +36,9 @@ Babylon과 Three는 0~5단계와 패키지 분리를 마쳤다. Unity 드라이�
 
 이후 단계의 변화를 재는 도구 네 가지를 만들었다. 지금도 회귀 확인에 쓴다.
 
-**어댑터 import 상한.** [검사](../../tests/unit/engine-adapter-budget.test.mjs)가 `src/platform/browser/{babylon,three,unity}/`의 `src/game`·`src/content`·`src/presentation` import 수를 상한과 비교한다. 수가 늘면 실패하고, 줄었는데 상한을 낮추지 않아도 실패한다. 드라이버 패키지는 자기 파일·코어·자기 SDK만 가져오는지 검사한다. 파일과 줄 수는 진단 출력으로 남긴다.
+**어댑터 import 상한.** [검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)가 `src/platform/browser/{babylon,three,unity}/`의 `src/game`·`src/content`·`src/presentation` import 수를 상한과 비교한다. 수가 늘면 실패하고, 줄었는데 상한을 낮추지 않아도 실패한다. 드라이버 패키지는 자기 파일·코어·자기 SDK만 가져오는지 검사한다. 파일과 줄 수는 진단 출력으로 남긴다.
 
-**조준 일치.** [검사](../../tests/integration/engine-aim-parity.test.mjs)가 생존전·레이드 카메라와 두 화면 크기에서 커서 격자를 훑어 지면 조준점, 사거리 제한, 선택 대상을 공용 뷰포트, Three 카메라, Babylon 카메라에서 비교한다. 두 엔진의 카메라 투영 코드는 [테스트 보조 파일](../../tests/fixtures/)에만 있다.
+**조준 일치.** [검사](../../tests/integration/engine/engine-aim-parity.test.mjs)가 생존전·레이드 카메라와 두 화면 크기에서 커서 격자를 훑어 지면 조준점, 사거리 제한, 선택 대상을 공용 뷰포트, Three 카메라, Babylon 카메라에서 비교한다. 두 엔진의 카메라 투영 코드는 [테스트 보조 파일](../../tests/fixtures/)에만 있다.
 
 **기준 화면.** [`capture-baseline.mjs`](../../tools/engine/capture-baseline.mjs)가 빈 페이지에서 렌더러를 직접 열고, 같은 입력(정지 60틱, 이동 30틱, 스킬 네 개의 조준과 시전)을 고정 틱으로 진행하며 14개 시점을 저장한다. 생존전은 Babylon·Three·Unity Web, 레이드는 Babylon·Three다. 페이지 시계를 틱 사이에 멈추므로 같은 코드에서 다시 찍으면 화소 단위로 같다. 결과는 `output/playwright/engine-baseline/<이름>/`에 `index.html` 비교표와 함께 생기고 저장소에는 넣지 않는다.
 
@@ -72,7 +72,7 @@ Unity가 쓰는 [`SurvivalView`](../../src/platform/browser/rendering/survivors/
 - **장면 빌더.** [`survival-scene.ts`](../../src/presentation/survivors/survival-scene.ts)의 `survivalStageSpec`이 지형·소품·조명·모델을, `createSurvivalScene`이 프레임을 낸다. 지형 높이와 색, 바위 배치를 여기서 한 번 계산하므로 엔진별 지형 코드가 없다.
 - **옵션.** 호스트가 기기 설정을 `RenderOptions`로 바꿔 열 때 넘기고, 바뀐 항목만 `setOptions`로 보낸다. `src/platform/browser/babylon/`은 기기 설정 모듈을 가져오지 않는다.
 - **상자.** 두 드라이버가 불러온 모델에서 잰 상자를 `AssetReport`의 같은 형식(`foot`, `head`, `halfWidth`, `halfDepth`)으로 보고한다.
-- **전송.** [`wire.ts`](../../packages/engine-core/src/contract/wire.ts)가 브리지용 평탄 스키마이고 [`wire-codec.ts`](../../packages/engine-core/src/runtime/wire-codec.ts)가 프레임·무대·옵션·보고를 바꾸고 되돌린다. 받는 엔진이 그리지 못하는 `custom`은 보내는 쪽에서 `fallback`으로 바꾼다. 코덱은 `Hello`와 `Stage`를 읽을 때 계약 버전을 대조한다. [`unity-contract.mjs`](../../tools/engine/unity-contract.mjs)가 같은 스키마에서 [`StageContract.cs`](../../engines/unity/Assets/Scripts/StageContract.cs)를 만들고 [전송 검사](../../tests/unit/engine-wire.test.mjs)가 저장소의 파일과 대조한다.
+- **전송.** [`wire.ts`](../../packages/engine-core/src/contract/wire.ts)가 브리지용 평탄 스키마이고 [`wire-codec.ts`](../../packages/engine-core/src/runtime/wire-codec.ts)가 프레임·무대·옵션·보고를 바꾸고 되돌린다. 받는 엔진이 그리지 못하는 `custom`은 보내는 쪽에서 `fallback`으로 바꾼다. 코덱은 `Hello`와 `Stage`를 읽을 때 계약 버전을 대조한다. [`unity-contract.mjs`](../../tools/engine/unity-contract.mjs)가 같은 스키마에서 [`StageContract.cs`](../../engines/unity/Assets/Scripts/StageContract.cs)를 만들고 [전송 검사](../../tests/unit/engine/engine-wire.test.mjs)가 저장소의 파일과 대조한다.
 
 전송 비용은 [`measure-transport.mjs`](../../tools/engine/measure-transport.mjs)로 페이지 쪽만 쟀다. 노드 11개(포즈 레이어 3개씩)와 프리미티브 303개인 프레임 2,000개를 Node 24에서 세 번 돌린 값이다.
 
@@ -103,7 +103,7 @@ node --experimental-strip-types tools/engine/measure-transport.mjs
 - **공용 합성.** [`createActorPoses`](../../src/presentation/actors/actor-poses.ts)가 대기·1회 재생·반복·구간 지정·전투 재생·사망을 레이어로 바꾸고, 두 모드와 두 렌더러가 함께 쓴다.
 - **노드 표현.** Babylon 드라이버가 노드의 `tint`와 `opacity`를 적용한다.
 
-[비교 테스트](../../tests/integration/pose-layer-parity.test.mjs)가 이전 구현을 [기준 믹서](../../tests/fixtures/reference-track-mixer.ts)로 남겨 두고, 자기 모델이 있는 영웅 30종의 레이드 각본(대기, 달리기, 정지, 스킬 네 개, 사망)을 두 방식으로 재생해 회전하는 모든 노드를 프레임마다 비교한다. 영웅별 평균 차이는 0.01° 이하, 최대는 0.23°이고 허용 오차는 0.5°다. 이 각본에 점프와 공중 시전은 없다.
+[비교 테스트](../../tests/integration/animation/pose-layer-parity.test.mjs)가 이전 구현을 [기준 믹서](../../tests/fixtures/reference-track-mixer.ts)로 남겨 두고, 자기 모델이 있는 영웅 30종의 레이드 각본(대기, 달리기, 정지, 스킬 네 개, 사망)을 두 방식으로 재생해 회전하는 모든 노드를 프레임마다 비교한다. 영웅별 평균 차이는 0.01° 이하, 최대는 0.23°이고 허용 오차는 0.5°다. 이 각본에 점프와 공중 시전은 없다.
 
 ### 5단계. 레이드 이전
 
@@ -121,7 +121,7 @@ Babylon과 Three의 레이드가 생존전과 같은 `EngineStage`를 쓴다.
 3단계 뒤로 앞당겼다(D5). 코어와 두 드라이버가 이미 게임 계층을 import하지 않아 폴더를 옮기는 것으로 끝났다.
 
 - [`packages/engine-core`](../../packages/engine-core/package.json), [`packages/engine-driver-three`](../../packages/engine-driver-three/package.json), [`packages/engine-driver-babylon`](../../packages/engine-driver-babylon/package.json)을 npm 워크스페이스로 묶고 `@run-and-raid/<이름>/<파일>.ts`로 가져온다.
-- 패키지는 자기 `package.json`을 따르므로 앱의 `#game`·`#content`·`#presentation` 별칭이 풀리지 않는다. [패키지 검사](../../tests/unit/engine-adapter-budget.test.mjs)와 [경계 테스트](../../tests/unit/hero-mode-boundary.test.mjs), lint가 경계를 지킨다.
+- 패키지는 자기 `package.json`을 따르므로 앱의 `#game`·`#content`·`#presentation` 별칭이 풀리지 않는다. [패키지 검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)와 [경계 테스트](../../tests/unit/architecture/hero-mode-boundary.test.mjs), lint가 경계를 지킨다.
 - 패키지는 빌드 산출물 없이 TypeScript 원본을 그대로 내보내고, 공개 진입점을 따로 추리지 않았다.
 
 ### 화면 분리
@@ -187,16 +187,16 @@ Babylon과 Three의 레이드가 생존전과 같은 `EngineStage`를 쓴다.
 
 ## 검증
 
-| 대상      | 방법                                                                                                                                                                                             |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 장면 빌더 | 기록용 드라이버로 고정 틱의 `Frame`을 기준 파일과 비교한다. [생존전](../../tests/unit/survival-scene.test.mjs) · [레이드](../../tests/unit/raid-scene.test.mjs)                                  |
-| 질의      | [카메라 검사](../../tests/integration/scene-camera.test.mjs)와 [조준 일치 검사](../../tests/integration/engine-aim-parity.test.mjs)가 공용 투영, Three, Babylon의 투영·조준·대상 선택을 비교한다 |
-| 드라이버  | 적합성 장면(표식 노드 격자, 프리미티브 종류별 한 개, 포즈 레이어, 색과 투명도)을 그려 화면 위치를 확인한다                                                                                       |
-| 모션      | [포즈 레이어 비교](../../tests/integration/pose-layer-parity.test.mjs)와 [레이드 모션 검사](../../tests/integration/raid-motion.test.mjs)                                                        |
-| 경계      | 드라이버는 core와 자기 SDK만, 라이브러리는 자기 자신만 import하는지 검사한다                                                                                                                     |
-| 전송      | 생성한 C# 계약과 TS 전송 타입의 필드를 비교한다. 프로토콜 버전 불일치를 실패로 보고한다                                                                                                          |
-| 회귀      | 단계마다 `npm run check`, `npm test`, [기준 화면](#0단계-기준선) 비교                                                                                                                            |
-| 코어 이식 | 같은 초기 설정과 명령으로 위치·타격·결과를 대조한다. [네이티브 호스트 검증](../../tools/native-poc/README.md)                                                                                    |
+| 대상      | 방법                                                                                                                                                                                                                 |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 장면 빌더 | 기록용 드라이버로 고정 틱의 `Frame`을 기준 파일과 비교한다. [생존전](../../tests/unit/survivors/survival-scene.test.mjs) · [레이드](../../tests/unit/raid/raid-scene.test.mjs)                                       |
+| 질의      | [카메라 검사](../../tests/integration/presentation/scene-camera.test.mjs)와 [조준 일치 검사](../../tests/integration/engine/engine-aim-parity.test.mjs)가 공용 투영, Three, Babylon의 투영·조준·대상 선택을 비교한다 |
+| 드라이버  | 적합성 장면(표식 노드 격자, 프리미티브 종류별 한 개, 포즈 레이어, 색과 투명도)을 그려 화면 위치를 확인한다                                                                                                           |
+| 모션      | [포즈 레이어 비교](../../tests/integration/animation/pose-layer-parity.test.mjs)와 [레이드 모션 검사](../../tests/integration/animation/raid-motion.test.mjs)                                                        |
+| 경계      | 드라이버는 core와 자기 SDK만, 라이브러리는 자기 자신만 import하는지 검사한다                                                                                                                                         |
+| 전송      | 생성한 C# 계약과 TS 전송 타입의 필드를 비교한다. 프로토콜 버전 불일치를 실패로 보고한다                                                                                                                              |
+| 회귀      | 단계마다 `npm run check`, `npm test`, [기준 화면](#0단계-기준선) 비교                                                                                                                                                |
+| 코어 이식 | 같은 초기 설정과 명령으로 위치·타격·결과를 대조한다. [네이티브 호스트 검증](../../tools/native-poc/README.md)                                                                                                        |
 
 ## 위험
 

@@ -51,7 +51,7 @@ src/features/<모드>/        가방·상점·픽창 화면. 공용 컴포넌트
 src/platform/storage/      가진 아이템 저장. 온라인은 서버가 권위
 ```
 
-[모드 경계 검사](../../tests/unit/mode-boundary.test.mjs)에 `items/`를 공용 폴더로 등록한다.
+[모드 경계 검사](../../tests/unit/architecture/mode-boundary.test.mjs)에 `items/`를 공용 폴더로 등록한다.
 
 ## 정의
 

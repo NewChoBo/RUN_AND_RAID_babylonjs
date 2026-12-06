@@ -3,7 +3,7 @@
 //   node --experimental-strip-types tools/engine/unity-contract.mjs          writes the file
 //   node --experimental-strip-types tools/engine/unity-contract.mjs --check  fails if it is stale
 //
-// The schema is packages/engine-core/src/contract/wire.ts. tests/unit/engine-wire.test.mjs runs the
+// The schema is packages/engine-core/src/contract/wire.ts. tests/unit/engine/engine-wire.test.mjs runs the
 // same check, so a schema change without a regenerated file fails the tests.
 import console from 'node:console';
 import { readFileSync, writeFileSync } from 'node:fs';
