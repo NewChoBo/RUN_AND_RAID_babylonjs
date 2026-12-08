@@ -4,6 +4,8 @@ import { log } from 'node:console';
 import { argv, env } from 'node:process';
 import { setTimeout, clearTimeout } from 'node:timers';
 import { setTimeout as wait } from 'node:timers/promises';
+import { URL } from 'node:url';
+import { Worker, workerData, parentPort } from 'node:worker_threads';
 import {
   courtyardTeamCapacity,
   Deathmatch,
@@ -14,14 +16,14 @@ import { idleFieldInput } from '#game/arena/arena-session.ts';
 import { loadHeroes } from '#game/heroes/hero-catalog.ts';
 import { joinArenaRoom } from '../../src/platform/photon/arena/arena-room.ts';
 
-const size = Number(argv[2] ?? 5);
+const size = Number(workerData?.size ?? argv[2] ?? 5);
 assert.ok(
   Number.isInteger(size) && size >= 2 && size <= courtyardTeamCapacity,
   'Choose players per team (2–15)',
 );
 const appId = env.VITE_PHOTON_APP_ID;
 assert.ok(appId, 'Set VITE_PHOTON_APP_ID to a Photon Realtime application');
-const code = randomBytes(3).toString('hex').toUpperCase();
+const code = workerData?.code ?? randomBytes(3).toString('hex').toUpperCase();
 const count = size * 2;
 const lifetimes = Array.from({ length: count }, () => new globalThis.AbortController());
 let resumeFire = false;
@@ -48,21 +50,18 @@ async function connect(index, waiting = () => {}) {
   );
   const seats = teamDeathmatchSeats(room.heroes);
   const game = new Deathmatch(seats);
-  const snapshots = new Map();
+  let firstScore;
   const simulation = {
     match: game.match,
     step(orders) {
       game.step(orders);
-      if (game.match.tick % 15 === 0) {
-        snapshots.set(
+      if (!firstScore && game.scores.get(1) === 1)
+        firstScore = JSON.stringify([
           game.match.tick,
-          JSON.stringify([
-            game.players[0].readSnapshot().runners,
-            game.readStandings(),
-            [...game.scores],
-          ]),
-        );
-      }
+          game.players[0].readSnapshot().runners,
+          game.readStandings(),
+          [...game.scores],
+        ]);
     },
   };
   room.play(
@@ -84,27 +83,52 @@ async function connect(index, waiting = () => {}) {
       failure = new Error('Room failed: ' + reason);
     },
   );
-  return { room, game, snapshots, index };
+  return {
+    room,
+    game,
+    get firstScore() {
+      return firstScore;
+    },
+  };
 }
-try {
-  await loadHeroes(['longshot']);
-  const opened = Promise.withResolvers();
-  const host = connect(0, () => opened.resolve());
-  await Promise.race([opened.promise, host]);
-  const peers = await Promise.all([host, ...lifetimes.slice(1).map((_, i) => connect(i + 1))]);
-  assert.equal(new Set(peers.map((p) => p.room.slot)).size, count);
-  await until(() => peers.every((p) => p.game.scores.get(1) === 1 && p.snapshots.has(30)));
-  assert.equal(new Set(peers.map((p) => p.snapshots.get(30))).size, 1);
-  const farSeat = peers.find((p) => p.room.slot === count - 1);
+// The host owns its WebSocket in a separate runtime. Terminating it bypasses application cleanup.
+async function hostWorker() {
+  const host = await connect(0, () => parentPort.postMessage({ opened: true }));
+  assert.ok(host.room.host);
+  assert.equal(host.room.slot, 0);
+  await until(() => host.firstScore);
+  parentPort.postMessage({ snapshot: host.firstScore });
+  await new Promise((resolve) => parentPort.once('message', resolve));
+}
+
+async function verify(worker) {
+  let opened = false,
+    hostSnapshot;
+  worker.on('message', (message) => {
+    if (message.opened) opened = true;
+    if (message.snapshot) hostSnapshot = message.snapshot;
+  });
+  worker.on('error', (error) => {
+    failure = error;
+  });
+  await until(() => opened);
+  const survivors = await Promise.all(lifetimes.slice(1).map((_, i) => connect(i + 1)));
+  assert.deepEqual(
+    survivors.map((p) => p.room.slot).sort((a, b) => a - b),
+    Array.from({ length: count - 1 }, (_, i) => i + 1),
+  );
+  await until(() => hostSnapshot && survivors.every((p) => p.firstScore));
+  assert.ok(survivors.every((p) => p.firstScore === hostSnapshot));
+  const farSeat = survivors.find((p) => p.room.slot === count - 1);
   if (count > 4)
     assert.ok(
       farSeat.game.players[count - 1].position.x >
         teamDeathmatchSeats(farSeat.room.heroes)[count - 1].spawn.x,
       'last seat moved',
     );
-  const owner = peers.find((p) => p.room.host);
-  const survivors = peers.filter((p) => p !== owner);
-  lifetimes[owner.index].abort();
+  const drop = argv.includes('--drop-host');
+  if (drop) await worker.terminate();
+  else worker.postMessage('leave');
   await until(
     () =>
       survivors.every((p) => p.room.online === count - 1) &&
@@ -144,13 +168,26 @@ try {
       size +
       ': ' +
       count +
-      ' Photon clients; one successor; all ' +
+      ' Photon clients; ' +
+      (drop ? 'abrupt disconnect' : 'graceful leave') +
+      '; one successor; all ' +
       survivors.length +
       ' remaining clients agree at tick ' +
       successor.game.match.tick +
       ' (0–3) with matching per-player K/D/A.',
   );
+}
+
+let worker;
+try {
+  await loadHeroes(['longshot']);
+  if (parentPort) await hostWorker();
+  else {
+    worker = new Worker(new URL(import.meta.url), { workerData: { size, code } });
+    await verify(worker);
+  }
 } finally {
   clearTimeout(timer);
   for (const controller of lifetimes) controller.abort();
+  if (worker) await worker.terminate();
 }

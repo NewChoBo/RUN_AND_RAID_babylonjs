@@ -38,7 +38,11 @@ test('a waiting guest inherits a half-full room; replacements keep the room size
   master = 7;
   client.room.masterClientNumber = master;
   client.emit('playerLeft', { playerNumber: 2, isInactive: false });
-  for (const id of [11, 16, 21]) client.emit('playerJoined', { player: actor(id) });
+  for (const id of [11, 16]) client.emit('playerJoined', { player: actor(id) });
+  client.emit('playerJoined', { player: { number: 21, customProperties: {} } });
+  assert.equal(client.sendEvent.mock.callCount(), 0);
+  client.room.getPlayer = actor;
+  client.emit('playerPropertiesChanged', { playerNumber: 21, changed: { hero: 'longshot' } });
   const room = await joined;
   assert.deepEqual(counts, [
     [2, 4],

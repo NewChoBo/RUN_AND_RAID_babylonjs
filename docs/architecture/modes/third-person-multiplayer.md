@@ -54,10 +54,13 @@
 
 ```sh
 node --env-file=.env.local --experimental-strip-types tools/arena/verify-room.mjs 5
+node --env-file=.env.local --experimental-strip-types tools/arena/verify-room.mjs 5 --drop-host
 ```
 
-## Photon SDK 전환 후속 작업
+기본 검증에서는 방장이 마지막 입력을 전송하고 퇴장한다. `--drop-host`는 방장의 실행 환경과 소켓을 강제 종료한다. 두 경우 모두 첫 득점 시점에 10명의 상태를 비교하고, 승계 후에는 남은 9명의 최종 상태를 비교한다.
 
-현재 배포는 `photon-realtime@4.4.0`을 사용한다. 후속 작업에서 로비 채팅, 레이드, 아레나의 연결을 `@photonengine/realtime-core`의 비동기 API로 옮긴다. 브라우저와 Node에서 WebAssembly 모듈을 로드하고, 연결 도중 취소하거나 방을 닫을 때 클라이언트를 해제하는 경로도 검증한다. [Photon JavaScript SDK 문서](https://doc.photonengine.com/realtime-core/v6/bindings/javascript-typescript-api)
+## Photon 연결과 재접속
 
-배포 전에는 두 브라우저 간 로비 채팅, 레이드 빠른 매칭과 재접속, 아레나 방 생성·참가를 실제 Photon 방에서 확인한다. 2대2 경기 중 방장이 이탈해도 남은 클라이언트의 승패와 개인 전적이 일치해야 한다. 5대5에서는 위 검증 명령으로 마지막 틱과 전투 상태까지 비교한다. 구·신 클라이언트의 방 호환성을 확인해 함께 입장할 수 있는 버전을 결정한다.
+로비 채팅, 레이드, 아레나는 `@photonengine/realtime-core@6.0.3`을 사용한다. 브라우저는 배포 자산의 WASM을, Node 검증 도구는 npm 패키지의 같은 WASM을 로드한다. 각 연결은 아시아 리전을 선택하고 방을 닫을 때 이벤트 구독과 SDK 클라이언트를 해제한다. [Photon JavaScript SDK 문서](https://doc.photonengine.com/realtime-core/v6/bindings/javascript-typescript-api)
+
+방 버전의 `core6-` 접두사가 이전 SDK로 열린 방과 새 방을 분리한다. 함께 플레이하려면 모두 새로고침해 같은 버전으로 접속한다. 레이드 진행 중 연결이 끊기면 예약 시간 안에 같은 사용자 ID로 원래 방과 슬롯에 재접속해 방장에게 누락된 경기 기록을 받는다. 아레나는 경기 중 방장 승계를 지원하며, 이탈한 슬롯은 경기 종료까지 비워 둔다.
