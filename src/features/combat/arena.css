@@ -1,0 +1,69 @@
+.tps-room-setup:not([hidden]),
+.tps-room-setup label,
+.tps-scoreboard {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+.tps-room-setup p {
+  margin: 0;
+}
+.tps-scoreboard {
+  position: absolute;
+  top: var(--hud-top);
+  right: var(--gutter);
+  max-width: 42%;
+  padding: 0.4em 0.7em;
+  justify-content: flex-end;
+}
+.tps-scoreboard .tps-match-state:not([hidden]) {
+  flex-basis: 100%;
+  text-align: end;
+}
+@media (max-width: 1050px) {
+  .survival-field:has(.tps-scoreboard) .survival-field-keys {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  .tps-scoreboard {
+    font-size: 0.8rem;
+    gap: 0.35em;
+  }
+}
+
+@media (max-height: 420px) {
+  .survival-hero-picker:has(.tps-room-setup:not([hidden])) {
+    display: grid;
+    grid-template-areas: 'heading heading' 'options roster' 'status status';
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    > header {
+      grid-area: heading;
+    }
+    > output {
+      grid-area: status;
+    }
+    .survival-hero-roster {
+      grid-area: roster;
+    }
+    .field-picker-options {
+      grid-area: options;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      > * {
+        flex-shrink: 0;
+      }
+    }
+    .survival-mode-choice {
+      flex-wrap: wrap;
+    }
+    .survival-mode-info {
+      order: 1;
+    }
+  }
+}

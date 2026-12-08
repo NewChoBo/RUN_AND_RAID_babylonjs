@@ -4,13 +4,13 @@ import {
   idleFieldInput,
   type ArenaRoomRules,
   type ArenaSession,
-} from '#game/third-person/arena-session.ts';
+} from '#game/arena/arena-session.ts';
 import {
   ArenaInputQueue,
   readArenaInput,
   readArenaBatch,
   type ArenaFrame,
-} from '#game/third-person/arena-commands.ts';
+} from '#game/arena/arena-commands.ts';
 import type { FieldInput } from '#game/session/field-session.ts';
 
 const Client = Photon.LoadBalancing.LoadBalancingClient;

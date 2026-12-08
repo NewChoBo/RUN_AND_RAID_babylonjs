@@ -1,14 +1,12 @@
 import { t } from '#content/locales/locale.ts';
 import { loadHeroes } from '#game/heroes/hero-catalog.ts';
-import { TeamDeathmatch, deathmatchRoom } from '#game/third-person/team-deathmatch.ts';
-import { arenaRenderHost } from '../../platform/browser/rendering/third-person/arena-renderer.ts';
-import {
-  joinArenaRoom,
-  type ArenaRoomFailure,
-} from '../../platform/photon/third-person/arena-room.ts';
+import { TeamDeathmatch, deathmatchRoom } from '#game/arena/team-deathmatch.ts';
+import './arena.css';
+import type { FieldRenderHost } from '../../platform/browser/rendering/field-stage.ts';
+import { joinArenaRoom, type ArenaRoomFailure } from '../../platform/photon/arena/arena-room.ts';
 import { element, uiButton } from '../../ui/elements.ts';
-import type { FieldScenario } from '../combat/field-combat-mode.ts';
-import { FieldLaunchError } from '../combat/field-picker.ts';
+import type { FieldScenario } from './field-combat-mode.ts';
+import { FieldLaunchError } from './field-picker.ts';
 
 function roomCode() {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -18,7 +16,15 @@ function roomCode() {
   ).join('');
 }
 
-export function deathmatchScenario(): FieldScenario {
+export function deathmatchScenario(
+  render: (
+    surface: HTMLElement,
+    signal: AbortSignal,
+    label: string,
+    game: TeamDeathmatch,
+    slot: number,
+  ) => FieldRenderHost,
+): FieldScenario {
   let hosting = true;
   let ownCode = roomCode();
   let codeField: HTMLInputElement;
@@ -105,8 +111,7 @@ export function deathmatchScenario(): FieldScenario {
       return {
         session: game.players[room.slot]!,
         online: { initialHeading: room.slot === 0 ? 0 : Math.PI, release: room.release },
-        renderer: (surface, label) =>
-          arenaRenderHost(surface, entry.signal, label, game, room.slot),
+        renderer: (surface, label) => render(surface, entry.signal, label, game, room.slot),
         start(sample) {
           room.play(
             game,

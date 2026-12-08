@@ -30,6 +30,7 @@ const shared = {
 /** Folders of a game layer that every mode uses, or that belong to the application. */
 const sharedFolders = {
   game: [
+    'arena',
     'combat',
     'heroes',
     'items',

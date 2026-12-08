@@ -4,9 +4,9 @@ import {
   ArenaInputQueue,
   readArenaBatch,
   readArenaInput,
-} from '#game/third-person/arena-commands.ts';
-import { TeamDeathmatch } from '#game/third-person/team-deathmatch.ts';
-import { idleFieldInput } from '#game/third-person/arena-session.ts';
+} from '#game/arena/arena-commands.ts';
+import { TeamDeathmatch } from '#game/arena/team-deathmatch.ts';
+import { idleFieldInput } from '#game/arena/arena-session.ts';
 test('a guest can hold movement but each trigger is consumed once, then a lost input stream goes idle', () => {
   const queue = new ArenaInputQueue();
   const shot = {

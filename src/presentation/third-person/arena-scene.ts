@@ -1,4 +1,4 @@
-import { courtyard, type TeamDeathmatch } from '#game/third-person/team-deathmatch.ts';
+import { courtyard, type TeamDeathmatch } from '#game/arena/team-deathmatch.ts';
 import type { FieldFrameInput } from '../actors/field-look.ts';
 import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
 import { createFieldPlayerPresentation } from '../actors/field-player-presentation.ts';

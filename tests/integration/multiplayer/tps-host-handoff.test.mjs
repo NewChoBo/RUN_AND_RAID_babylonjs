@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import Photon from 'photon-realtime';
-import { TeamDeathmatch, deathmatchRoom } from '#game/third-person/team-deathmatch.ts';
-import { idleFieldInput } from '#game/third-person/arena-session.ts';
-import { joinArenaRoom } from '../../../src/platform/photon/third-person/arena-room.ts';
+import { TeamDeathmatch, deathmatchRoom } from '#game/arena/team-deathmatch.ts';
+import { idleFieldInput } from '#game/arena/arena-session.ts';
+import { joinArenaRoom } from '../../../src/platform/photon/arena/arena-room.ts';
 
 const heroes = ['flare', 'longshot'];
 const fire = () => ({

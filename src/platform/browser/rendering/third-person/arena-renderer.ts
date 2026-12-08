@@ -6,7 +6,7 @@ import {
   arenaStageSpec,
   createArenaScene,
 } from '#presentation/third-person/arena-scene.ts';
-import type { TeamDeathmatch } from '#game/third-person/team-deathmatch.ts';
+import type { TeamDeathmatch } from '#game/arena/team-deathmatch.ts';
 import { heroModelSource } from '../../assets/hero-model-source.ts';
 import { createFieldRenderHost } from '../field-render-host.ts';
 import { fieldStageDriver } from '../battle-renderer.ts';

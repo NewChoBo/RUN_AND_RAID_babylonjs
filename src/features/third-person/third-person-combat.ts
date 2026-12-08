@@ -2,7 +2,8 @@ import './third-person.css';
 import { crosshairSkillOrder } from '#presentation/third-person/quick-cast.ts';
 import { t } from '#content/locales/locale.ts';
 import type { FieldCombatMode, FieldScenario } from '../combat/field-combat-mode.ts';
-import { deathmatchScenario } from './team-deathmatch.ts';
+import { deathmatchScenario } from '../combat/team-deathmatch.ts';
+import { arenaRenderHost } from '../../platform/browser/rendering/third-person/arena-renderer.ts';
 import { mountCombatField } from '../combat/field-screen.ts';
 import { createThirdPersonControls } from './third-person-controls.ts';
 import { openFieldPicker, fieldMapChoice } from '../combat/field-picker.ts';
@@ -19,7 +20,7 @@ export function openThirdPersonCombat(
     group.className = 'survival-mode-choice';
     group.setAttribute('role', 'group');
     group.setAttribute('aria-label', t('survivors', 'mode'));
-    const rooms = [...scenarios, deathmatchScenario()];
+    const rooms = [...scenarios, deathmatchScenario(arenaRenderHost)];
     const settings = new Map<FieldScenario, HTMLElement>();
     for (const scenario of rooms) {
       const button = uiButton(scenario.title(), {
