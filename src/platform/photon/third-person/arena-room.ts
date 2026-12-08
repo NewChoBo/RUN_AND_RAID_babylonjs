@@ -19,6 +19,8 @@ type Heroes = readonly [HeroId, HeroId];
 export type ArenaRoomFailure = 'connection' | 'partnerLeft' | 'sync';
 export interface ArenaConnection {
   readonly heroes: Heroes;
+  readonly host: boolean;
+  readonly peerPresent: boolean;
   readonly slot: 0 | 1;
   play(
     game: ArenaSession,
@@ -33,7 +35,7 @@ export function joinArenaRoom(
   appId: string,
   rules: ArenaRoomRules,
   code: string,
-  host: boolean,
+  creating: boolean,
   hero: HeroId,
   signal: AbortSignal,
   waiting: () => void,
@@ -44,9 +46,11 @@ export function joinArenaRoom(
     const client = new Client(
       Photon.ConnectionProtocol.Wss,
       appId,
-      'hero-tps-' + rules.mode + '-' + rules.version,
+      'hero-tps-2-' + rules.mode + '-' + rules.version,
     );
-    const slot = host ? 0 : 1;
+    const slot = creating ? 0 : 1;
+    let host = creating;
+    let seated = false;
     let peer = 0,
       ready = false,
       peerReady = false,
@@ -71,6 +75,7 @@ export function joinArenaRoom(
     }
     function end(reason?: ArenaRoomFailure) {
       if (closed) return;
+      if (!reason && host && started) flush();
       closed = true;
       failure = reason;
       clearInterval(timer);
@@ -99,10 +104,13 @@ export function joinArenaRoom(
         releasing = false;
       }
       if (host) {
-        const frame: ArenaFrame = [local, inputs.take(game.match.tick)];
+        const remote = inputs.take(game.match.tick);
+        const frame: ArenaFrame = slot === 0 ? [local, remote] : [remote, local];
         game.step(frame);
-        batch.push(frame);
-        if (batch.length >= 3 || game.match.result) flush();
+        if (peer) {
+          batch.push(frame);
+          if (batch.length >= 3 || game.match.result) flush();
+        }
         changed?.();
       } else {
         const text = JSON.stringify(local);
@@ -119,23 +127,37 @@ export function joinArenaRoom(
         }
       }
     }
+    function startClock() {
+      clearInterval(timer);
+      if (!game || game.match.result) return;
+      // A successor already has every confirmed tick. Continue from this replica's clock.
+      const match = game.match;
+      const period = 1000 / rules.tickRate;
+      const startTime = performance.now() - match.tick * period;
+      timer = setInterval(() => {
+        if (!host) return beat();
+        const target = Math.floor((performance.now() - startTime) / period);
+        const steps = Math.min(target - match.tick, rules.tickRate);
+        for (let i = 0; i < steps && !match.result; i++) beat();
+        if (match.result) clearInterval(timer);
+      }, period);
+    }
     function begin() {
       if (started || !ready || closed) return;
       started = true;
       if (host) send(events.go, null);
-      const period = 1000 / rules.tickRate;
-      const startTime = performance.now();
-      timer = setInterval(() => {
-        if (!host) return beat();
-        const target = Math.floor((performance.now() - startTime) / period);
-        const steps = Math.min(target - game!.match.tick, rules.tickRate);
-        for (let i = 0; i < steps && !game!.match.result; i++) beat();
-        if (game!.match.result) clearInterval(timer);
-      }, period);
+      startClock();
       changed?.();
     }
     function seat(heroes: Heroes) {
+      seated = true;
       resolve({
+        get host() {
+          return host;
+        },
+        get peerPresent() {
+          return peer !== 0;
+        },
         heroes,
         slot,
         play(match, take, onChange, lost) {
@@ -150,7 +172,7 @@ export function joinArenaRoom(
           onEnd = lost;
           ready = true;
           if (host) {
-            if (peerReady) begin();
+            if (peerReady || !peer) begin();
           } else send(events.ready, null);
         },
         release() {
@@ -186,8 +208,21 @@ export function joinArenaRoom(
         send(events.hello, hero);
       }
     };
-    client.onActorLeave = (actor) => {
-      if (actor.actorNr === peer) end('partnerLeft');
+    client.onActorLeave = (actor, cleanup) => {
+      if (closed || cleanup || actor.actorNr !== peer) return;
+      if (!seated) {
+        end('partnerLeft');
+        return;
+      }
+      // The roster stays fixed. In a two-seat room the remaining participant is the successor.
+      peer = 0;
+      inputs.release();
+      batch = [];
+      const promoted = !host;
+      host = true;
+      if (!started) begin();
+      else if (promoted) startClock();
+      changed?.();
     };
     client.onActorSuspend = client.onActorLeave;
     client.onEvent = (kind, raw, sender) => {
@@ -207,6 +242,7 @@ export function joinArenaRoom(
       if (
         kind === events.hello &&
         host &&
+        !seated &&
         !peer &&
         isOriginalHero(data) &&
         client.myRoomActorsArray().some((a) => a.actorNr === sender)
@@ -222,7 +258,7 @@ export function joinArenaRoom(
       if (
         kind === events.roster &&
         !host &&
-        !ready &&
+        !seated &&
         Array.isArray(data) &&
         data.length === 2 &&
         isOriginalHero(data[0]) &&

@@ -142,6 +142,9 @@ export function deathmatchScenario(): FieldScenario {
                 team: t('teamArena', room.slot === 0 ? 'blue' : 'red'),
               }),
             ).className = 'tps-team';
+            const role = element('span', board);
+            role.className = 'tps-room-role';
+            role.setAttribute('role', 'status');
             const score = element('strong', board);
             score.className = 'tps-match-score';
             const clock = element('span', board);
@@ -155,6 +158,13 @@ export function deathmatchScenario(): FieldScenario {
             });
             board.append(back);
             draw = () => {
+              const roleName = room.peerPresent
+                ? room.host
+                  ? t('teamArena', 'owner')
+                  : ''
+                : t('teamArena', room.slot === 1 ? 'promoted' : 'opponentLeft');
+              if (role.textContent !== roleName) role.textContent = roleName;
+              role.hidden = !roleName;
               const total = t('teamArena', 'score', { blue: game.scores[0], red: game.scores[1] });
               if (score.textContent !== total) score.textContent = total;
               const seconds = Math.ceil(
