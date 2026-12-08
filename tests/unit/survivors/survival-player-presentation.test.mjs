@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
-import { createSurvivalPlayerPresentation } from '#presentation/survivors/survival-player-presentation.ts';
+import { createFieldPlayerPresentation } from '#presentation/actors/field-player-presentation.ts';
 import {
   survivalSlimeFrame,
   survivalTargetHit,
@@ -9,7 +9,7 @@ import {
 
 test('the survival player frame resolves aim and grounded movement without a renderer', () => {
   const practice = new HeroPractice('longshot');
-  const present = createSurvivalPlayerPresentation(
+  const present = createFieldPlayerPresentation(
     practice.hero,
     practice.playerSlot,
     { has: () => true, duration: () => 1 },
@@ -61,7 +61,7 @@ test('Magnus keeps the shields and body in one attack pose while standing or mov
       const view = practice.combatView;
       const slot = practice.playerSlot;
       const runner = view.runners[slot];
-      const present = createSurvivalPlayerPresentation(
+      const present = createFieldPlayerPresentation(
         practice.hero,
         slot,
         { has: () => true, duration: () => 1 },

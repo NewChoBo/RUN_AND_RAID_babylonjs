@@ -18,6 +18,7 @@ export interface RaidEngine {
 }
 
 export interface BattleEngine {
+  readonly fieldDriver?: LoadStageDriver;
   readonly raid?: RaidEngine;
   readonly survival?: SurvivalEngine;
 }

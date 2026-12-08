@@ -1,0 +1,144 @@
+import { courtyard, type TeamDeathmatch } from '#game/third-person/team-deathmatch.ts';
+import type { FieldFrameInput } from '../actors/field-look.ts';
+import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
+import { createFieldPlayerPresentation } from '../actors/field-player-presentation.ts';
+import { LayeredPoseResolver } from '../actors/layered-pose.ts';
+import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
+import { FIELD_LIGHTING } from '#content/terrain/field-lighting.ts';
+import { terrainStatics } from '../terrain/terrain-statics.ts';
+import { behindHero } from './camera.ts';
+import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
+import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
+import { healthBarLook, healthMeter } from '../combat/hud/health-display.ts';
+import { heroFx } from '#content/combat/hero-fx/catalog.ts';
+import type { AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
+import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
+import type { StageSpec } from '@run-and-raid/engine-core/contract/stage.ts';
+import type { Draw, Frame, NodeFrame } from '@run-and-raid/engine-core/contract/frame.ts';
+
+export const arenaLens = { fov: 0.8, near: 0.15, far: 100 };
+export function arenaStageSpec(
+  game: TeamDeathmatch,
+  models: readonly HeroModelSource[],
+): StageSpec {
+  const { shadow } = FIELD_LIGHTING;
+  return {
+    lens: arenaLens,
+    environment: {
+      background: '#bacad6',
+      lighting: battleLightingSpec(FIELD_LIGHTING),
+      shadow: { ...shadow, min: { x: -15, y: 0, z: -17 }, max: { x: 15, y: 6, z: 17 } },
+    },
+    models: game.players.map((p, i) => heroModelSpec('seat-' + i, p.hero, models[i]!)),
+    statics: [
+      {
+        kind: 'ground',
+        id: 'court',
+        size: 30,
+        length: 34,
+        y: 0,
+        subdivisions: 1,
+        color: '#b4a998',
+        texture: {
+          url: './assets/raid/arena/textures/cobblestone_floor_001_diff_1k.webp',
+          asset: 'courtyard-stone',
+          repeat: 8,
+        },
+        receiveShadows: true,
+      },
+      ...terrainStatics(courtyard),
+    ],
+  };
+}
+export function createArenaScene(game: TeamDeathmatch, slot: number, report: AssetReport) {
+  const local = game.players[slot]!;
+  const actors = game.players.map((player, i) => {
+    const clips = clipTable(report.models['seat-' + i]?.clips);
+    return {
+      present: createFieldPlayerPresentation(player.hero, i, clips, (s, t) =>
+        game.match.actionTargetPoint(s, t),
+      ),
+      pose: new LayeredPoseResolver(clips, 0.1),
+      position: { ...player.position, y: player.height },
+    };
+  });
+  return (input: FieldFrameInput, reducedMotion: boolean): Frame => {
+    const { dt, seconds } = input;
+    const view = game.match;
+    const nodes: NodeFrame[] = [];
+    const draws: Draw[] = [];
+    for (const p of game.players) {
+      const i = p.playerSlot,
+        actor = actors[i]!;
+      const target = { ...p.position, y: p.height },
+        old = actor.position;
+      const snap = dt === 0 || Math.hypot(old.x - target.x, old.z - target.z) > 3;
+      const blend = snap ? 1 : 1 - Math.exp(-dt * 24);
+      const position = {
+        x: old.x + (target.x - old.x) * blend,
+        y: old.y + (target.y - old.y) * blend,
+        z: old.z + (target.z - old.z) * blend,
+      };
+      const delta = { x: position.x - old.x, z: position.z - old.z };
+      actor.position = position;
+      const yaw = i === slot ? (input.look?.yaw ?? p.facing) : p.facing;
+      const motion = actor.present({
+        view,
+        seconds,
+        subtick: 0,
+        position,
+        delta,
+        action: p.action,
+        aimYaw: yaw,
+      });
+      nodes.push({
+        id: i,
+        model: 'seat-' + i,
+        position,
+        yaw: motion.yaw ?? yaw,
+        visible: !p.runner.respawn,
+        pose: motion.playback && actor.pose.resolve(motion.playback, dt)?.layers,
+      });
+      if (!p.runner.respawn) {
+        const box = report.models['seat-' + i]?.box;
+        draws.push({
+          kind: 'bar',
+          anchor: { ...position, y: position.y + (box?.head ?? 1.8) + 0.25 },
+          width: 1.25,
+          thickness: 0.09,
+          ...healthBarLook(healthMeter(p.runner, view.tick), p.runner.team === local.runner.team),
+        });
+      }
+    }
+    const focus = actors[slot]!.position;
+    const camera = (input.look ?? behindHero(local.facing)).camera(
+      focus,
+      report.models['seat-' + slot]?.box.head ?? 1.8,
+      focus.y,
+      game.terrain.rayBlocked,
+    );
+    const effects = {
+      view,
+      positions: actors.map((a) => a.position),
+      camera,
+      subtick: 0,
+      height: (i: number) => actors[i]!.position.y,
+      facing: (i: number) => game.players[i]!.facing,
+      groundAt: game.terrain.groundAt,
+      reducedMotion,
+    };
+    draws.push(...combatEffectDraws(effects), ...combatAccentDraws(effects));
+    for (const shot of view.basicProjectiles) {
+      const fx = heroFx(shot.hero)?.basic;
+      draws.push({
+        kind: 'shape',
+        shape: 'sphere',
+        center: { x: shot.x, y: shot.height ?? 1, z: shot.z },
+        size: fx?.projectileSize ?? { x: 0.28, y: 0.28, z: 0.28 },
+        yaw: Math.atan2(shot.dx, shot.dz),
+        ink: { color: fx?.projectileColor ?? '#ffbf62', opacity: 1 },
+      });
+    }
+    return { camera, nodes, draws };
+  };
+}

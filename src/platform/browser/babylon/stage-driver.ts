@@ -14,6 +14,8 @@ export const babylonStageDriver = createBabylonDriver({
   finishes: [heroFinish],
 });
 
+export const babylonFieldDriver = createBabylonDriver({ finishes: [heroFinish] });
+
 export const babylonRaidDriver = createBabylonDriver({
   customs: [...raidCustoms, aimLane],
   finishes: [heroFinish],

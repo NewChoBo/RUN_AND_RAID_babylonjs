@@ -5,7 +5,7 @@ import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { ModelSpec, StageSpec, StaticSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { ActorBox, AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
 import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
-import { SURVIVAL_FIELD_LIGHTING } from '#content/survivors/field-lighting.ts';
+import { FIELD_LIGHTING } from '#content/terrain/field-lighting.ts';
 import { survivalGroundTexture, survivalPracticeTarget } from '#content/survivors/field-assets.ts';
 import { slimeModel } from '#content/monsters/slime.ts';
 import { monsterModelId, monsterModels } from '#content/monsters/monster-models.ts';
@@ -278,8 +278,7 @@ export function survivalStageSpec(
 ): StageSpec {
   const map = mapId && fieldMaps[mapId];
   const half = SURVIVAL_FIELD_SIZE / 2;
-  const { mapSize, frustumPadding, depthBias, normalBias, darkness } =
-    SURVIVAL_FIELD_LIGHTING.shadow;
+  const { mapSize, frustumPadding, depthBias, normalBias, darkness } = FIELD_LIGHTING.shadow;
   const models: ModelSpec[] = [
     heroModelSpec(SURVIVAL_HERO_MODEL, hero, model),
     ...(map ? propModels(map.props) : []),
@@ -308,7 +307,7 @@ export function survivalStageSpec(
     lens: survivalCameraLens,
     environment: {
       background: survivalTerrain.background,
-      lighting: battleLightingSpec(SURVIVAL_FIELD_LIGHTING),
+      lighting: battleLightingSpec(FIELD_LIGHTING),
       shadow: {
         min: { x: -half, y: 0, z: -half },
         max: { x: half, y: map ? 24 : 8, z: half },

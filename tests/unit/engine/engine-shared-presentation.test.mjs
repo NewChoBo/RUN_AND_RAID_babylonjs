@@ -10,7 +10,7 @@ import {
 } from '@run-and-raid/engine-core/runtime/viewport.ts';
 import { LayeredPoseResolver } from '#presentation/actors/layered-pose.ts';
 import { battleLightingLevels } from '#presentation/rendering/battle-lighting-levels.ts';
-import { SURVIVAL_FIELD_LIGHTING } from '#content/survivors/field-lighting.ts';
+import { FIELD_LIGHTING } from '#content/terrain/field-lighting.ts';
 import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 import { slimeHeadHeight } from '#content/monsters/slime.ts';
 import { survivalHealthBars, survivalPracticeTarget } from '#content/survivors/field-assets.ts';
@@ -164,10 +164,10 @@ test('layered poses keep the stride phase, plant feet and fade like the browser 
 });
 
 test('battle lighting levels are one set of numbers for every renderer', () => {
-  const off = battleLightingLevels(SURVIVAL_FIELD_LIGHTING, 0);
-  assert.equal(off.fillIntensity, SURVIVAL_FIELD_LIGHTING.fill.intensity);
+  const off = battleLightingLevels(FIELD_LIGHTING, 0);
+  assert.equal(off.fillIntensity, FIELD_LIGHTING.fill.intensity);
   assert.equal(off.rimIntensity, 0);
-  const weak = battleLightingLevels(SURVIVAL_FIELD_LIGHTING, 0.3);
+  const weak = battleLightingLevels(FIELD_LIGHTING, 0.3);
   close(weak.sunIntensity, 0.65 + (0.83 - 0.65) * 0.3, 'sun');
   close(weak.exposure, 1 + 0.07 * 0.3, 'exposure');
   close(weak.vignetteWeight, 0.46 * 0.3, 'vignette');
@@ -294,5 +294,5 @@ test('JSON hosts receive the survival frame with every field present', () => {
 });
 
 function weakSun() {
-  return battleLightingLevels(SURVIVAL_FIELD_LIGHTING, 0.3).sunIntensity;
+  return battleLightingLevels(FIELD_LIGHTING, 0.3).sunIntensity;
 }

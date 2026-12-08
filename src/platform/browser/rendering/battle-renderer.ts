@@ -63,3 +63,7 @@ export async function survivalRenderers(hero: string, encounter: string) {
   );
   return available.filter((renderer) => renderer !== undefined);
 }
+
+export function fieldStageDriver(renderer: BattleRenderer) {
+  return engines[renderer].fieldDriver;
+}

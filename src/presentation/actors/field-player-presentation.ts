@@ -1,31 +1,30 @@
 import { isAirborne } from '#game/combat/movement/air-timing.ts';
 import type { CombatView } from '#game/combat/combat-match.ts';
-import type { CombatAction, CombatTarget } from '#game/combat/combat-state.ts';
+import type { CombatAction, CombatPoint, CombatTarget } from '#game/combat/combat-state.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
-import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
 import {
   CombatHeading,
   CombatMotion,
   combatPoseFacing,
   type MotionClips,
-} from '../actors/combat-motion.ts';
-import { selectFreeMovementPlayback } from '../actors/free-movement-playback.ts';
+} from './combat-motion.ts';
+import { selectFreeMovementPlayback } from './free-movement-playback.ts';
 
 interface PlayerFrame {
   view: CombatView;
-  position: SurvivalPosition;
-  delta: SurvivalPosition;
+  position: CombatPoint;
+  delta: CombatPoint;
   seconds: number;
   subtick: number;
   aimYaw?: number;
   action?: CombatAction;
 }
 
-export function createSurvivalPlayerPresentation(
+export function createFieldPlayerPresentation(
   hero: HeroId,
   slot: number,
   motion: MotionClips,
-  targetPoint: (slot: number, target: CombatTarget) => SurvivalPosition | undefined,
+  targetPoint: (slot: number, target: CombatTarget) => CombatPoint | undefined,
 ) {
   const combat = new CombatMotion(hero);
   const heading = new CombatHeading();

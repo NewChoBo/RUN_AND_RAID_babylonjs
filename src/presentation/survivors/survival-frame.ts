@@ -33,7 +33,7 @@ import { healthMeter, type CombatVitals } from '../combat/hud/health-display.ts'
 import { survivalSlimeFrame, survivalTargetHit } from './survival-actor-frame.ts';
 import { survivalCameraPose } from './survival-camera.ts';
 import type { FieldFrameInput } from '../actors/field-look.ts';
-import { createSurvivalPlayerPresentation } from './survival-player-presentation.ts';
+import { createFieldPlayerPresentation } from '../actors/field-player-presentation.ts';
 
 /** What the survival scene reads from the running practice session. */
 export interface SurvivalSceneSource {
@@ -120,7 +120,7 @@ export interface SurvivalFrame {
   }[];
   readonly aim?: CombatAim;
   /** Weapon swing for blade trails. */
-  readonly swing: ReturnType<ReturnType<typeof createSurvivalPlayerPresentation>>['swing'];
+  readonly swing: ReturnType<ReturnType<typeof createFieldPlayerPresentation>>['swing'];
   /** The clock values the frame was built for, for effects that sample the combat view. */
   readonly seconds: number;
   readonly dt: number;
@@ -142,7 +142,7 @@ export function createSurvivalFrames(
   source: SurvivalSceneSource,
   models: Pick<SurvivalModels, 'hero' | 'heroHeight' | 'slime' | 'monsters'>,
 ) {
-  const present = createSurvivalPlayerPresentation(
+  const present = createFieldPlayerPresentation(
     source.hero,
     source.playerSlot,
     models.hero,

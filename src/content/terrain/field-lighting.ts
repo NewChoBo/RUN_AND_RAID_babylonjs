@@ -1,4 +1,4 @@
-export const SURVIVAL_FIELD_LIGHTING = {
+export const FIELD_LIGHTING = {
   contrast: 1,
   saturation: 0,
   fill: {

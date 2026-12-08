@@ -2,7 +2,7 @@
 // once, and each survival frame flattened.
 import { SURVIVAL_FIELD_SIZE } from '#game/survivors/field-movement.ts';
 import { heroBodyScale, heroRigScale } from '#content/characters/catalogs/hero-scale.ts';
-import { SURVIVAL_FIELD_LIGHTING } from '#content/survivors/field-lighting.ts';
+import { FIELD_LIGHTING } from '#content/terrain/field-lighting.ts';
 import { slimeModel } from '#content/monsters/slime.ts';
 import {
   survivalTerrain,
@@ -47,11 +47,11 @@ export function survivalEngineStage(strength = 0.3, toneMapping = false) {
     scrubColor: survivalTerrain.edge,
     props: [...survivalTerrainProps()],
     lighting: {
-      fill: SURVIVAL_FIELD_LIGHTING.fill,
-      sun: SURVIVAL_FIELD_LIGHTING.sun,
-      enhanced: SURVIVAL_FIELD_LIGHTING.enhanced,
-      shadowDarkness: SURVIVAL_FIELD_LIGHTING.shadow.darkness,
-      levels: battleLightingLevels(SURVIVAL_FIELD_LIGHTING, strength),
+      fill: FIELD_LIGHTING.fill,
+      sun: FIELD_LIGHTING.sun,
+      enhanced: FIELD_LIGHTING.enhanced,
+      shadowDarkness: FIELD_LIGHTING.shadow.darkness,
+      levels: battleLightingLevels(FIELD_LIGHTING, strength),
       toneMapping,
     },
   };
