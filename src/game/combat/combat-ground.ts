@@ -48,7 +48,12 @@ export interface CombatGround {
    * Where along the straight line from `from` to `to`, flown `height` above the map's zero, a
    * wall or cliff stops it: 0 to 1, or null when the way is clear. Absent on open ground.
    */
-  blockedAlong?(from: CombatPoint, to: CombatPoint, height: number): number | null;
+  blockedAlong?(
+    from: CombatPoint,
+    to: CombatPoint,
+    height: number,
+    endHeight?: number,
+  ): number | null;
 }
 
 /** How far above or below an area's ground a body may stand and still be within its reach. */

@@ -332,11 +332,11 @@ export function terrainGround(terrain: CombatTerrain): CombatGround {
  * a fraction from 0 to 1, or null when the whole line is clear.
  */
 function blockedAlong(rayBlocked: NonNullable<CombatTerrain['rayBlocked']>) {
-  return (from: CombatPoint, to: CombatPoint, height: number) => {
+  return (from: CombatPoint, to: CombatPoint, height: number, endHeight = height) => {
     const at = (t: number) => ({
       x: from.x + (to.x - from.x) * t,
       z: from.z + (to.z - from.z) * t,
-      y: height,
+      y: height + (endHeight - height) * t,
     });
     const start = at(0);
     if (!rayBlocked(start, at(1))) return null;

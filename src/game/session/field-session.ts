@@ -1,6 +1,6 @@
 import { combatActionFacing, activeCombatAction } from '../combat/combat-facing.ts';
 import { heroDefinition } from '../heroes/hero-catalog.ts';
-import type { CombatMatch, CombatView } from '../combat/combat-match.ts';
+import type { CombatMatch, CombatView, DirectBasicAttack } from '../combat/combat-match.ts';
 import type {
   CombatAim,
   CombatantView,
@@ -8,6 +8,7 @@ import type {
   CombatTarget,
   Skill,
 } from '../combat/combat-state.ts';
+import type { ShotDirection } from '../combat/projectiles/projectile-contact.ts';
 import { feetHeight } from '../combat/combat-floor.ts';
 import { canUseCombatSkill } from '../combat/skills/skill-availability.ts';
 import { canPressJump, hasAirJump } from '../combat/movement/air-movement.ts';
@@ -28,6 +29,11 @@ export interface FieldInput {
   jump: boolean | 'hold' | 'release';
   auto: boolean;
   shoot: boolean;
+  /** An explicit press for a free swing or a straight shot at this world bearing. */
+  directBasic?: DirectBasicAttack;
+  skillDirection?: ShotDirection;
+  /** World heading independent of movement for controls with a fixed back camera. */
+  facing?: number;
   skill?: FieldSkill;
   skillTarget?: number;
   repeat?: true;
@@ -70,7 +76,10 @@ export interface FieldSessionView<Input extends FieldInput = FieldInput> {
   readSnapshot(): FieldSnapshot;
 }
 
+export type FieldAttackControl = 'assisted' | 'direct';
+
 export interface FieldSessionOptions {
+  readonly directControl?: { facing: number };
   /** The ground with height and obstacles the field stands on. Absent on flat ground. */
   readonly terrain?: TerrainQuery;
   /** The fog of war the field offers, switched on from the field. Absent where none is. */
@@ -100,15 +109,20 @@ export class FieldSession<
   vision: VisionRules | undefined = undefined;
   /** Damage the player's side has dealt to others since the field opened. */
   damage = 0;
+  readonly #directControl: FieldSessionOptions['directControl'];
   readonly #openGround: VisionGround | undefined;
   #sight: VisionGrid | undefined;
 
-  constructor(match: CombatMatch, { terrain, fieldVision, openGround }: FieldSessionOptions = {}) {
+  constructor(
+    match: CombatMatch,
+    { terrain, fieldVision, openGround, directControl }: FieldSessionOptions = {},
+  ) {
     this.match = match;
     this.definition = heroDefinition(match.runners[0]!.hero);
     this.terrain = terrain;
     this.fieldVision = fieldVision;
     this.#openGround = openGround;
+    this.#directControl = directControl;
   }
 
   /**
@@ -179,7 +193,9 @@ export class FieldSession<
     return activeCombatAction(this.match.actions, 0, this.tick);
   }
   get facing() {
-    return combatActionFacing(this.runner, this.action) ?? this.runner.yaw;
+    return (
+      combatActionFacing(this.runner, this.action) ?? this.#directControl?.facing ?? this.runner.yaw
+    );
   }
 
   skillRange(slot: Skill) {
@@ -267,9 +283,12 @@ export class FieldSession<
 
   step(input: Input) {
     if (this.match.result || this.held(input)) return;
+    if (this.#directControl && input.facing !== undefined && Number.isFinite(input.facing))
+      this.#directControl.facing = input.facing;
     const yaw = this.command(input);
     this.beforeStep(input);
-    this.match.step(input.auto || input.shoot ? 0 : -1, yaw);
+    if (this.#directControl) this.match.step(input.directBasic ? 0 : -1, input.directBasic);
+    else this.match.step(input.auto || input.shoot ? 0 : -1, yaw);
     this.afterStep();
     const runners = this.match.runners;
     const team = this.runner.team;
@@ -300,14 +319,21 @@ export class FieldSession<
       const slot = fieldSkills.indexOf(input.skill) as Skill;
       const rule = this.match.skillRule(0, slot);
       const point = input.target;
+      const cast = (aim?: CombatPoint | ShotDirection | number) => {
+        if (!this.#directControl) return this.match.cast(0, slot, aim);
+        const yaw = input.skillDirection
+          ? Math.atan2(input.skillDirection.dx, input.skillDirection.dz)
+          : this.#directControl.facing;
+        return this.match.castFacing(0, slot, yaw, aim);
+      };
       if (input.repeat) this.match.repeatCast(0, slot);
-      else if (rule.kind === 'pulse' || usesSteering(rule)) this.match.cast(0, slot);
+      else if (rule.kind === 'pulse' || usesSteering(rule)) cast();
       else if (rule.kind === 'target' || rule.kind === 'ward') {
-        if (input.skillTarget !== undefined) this.match.cast(0, slot, input.skillTarget);
+        if (input.skillTarget !== undefined) cast(input.skillTarget);
+      } else if (this.#directControl && rule.kind === 'direction' && input.skillDirection) {
+        cast(input.skillDirection);
       } else if (point) {
-        this.match.cast(
-          0,
-          slot,
+        cast(
           rule.kind === 'direction'
             ? { dx: point.x - this.runner.x, dz: point.z - this.runner.z }
             : point,

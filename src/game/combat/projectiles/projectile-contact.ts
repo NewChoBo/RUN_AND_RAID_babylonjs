@@ -3,6 +3,8 @@ import type { PawnPosition } from '../../pawn/pawn.ts';
 export interface ShotDirection {
   dx: number;
   dz: number;
+  /** Vertical metres per horizontal metre for a freely aimed shot. */
+  slope?: number;
 }
 
 export function unitDirection(dx: number, dz: number): ShotDirection | null {

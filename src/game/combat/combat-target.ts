@@ -20,6 +20,7 @@ export interface ProjectileSweep {
   readonly profile: ProjectileContact;
   /** How high above the ground's zero the shot flies, where the ground has height. */
   readonly height?: number;
+  readonly endHeight?: number;
 }
 
 /** A damage receiver can participate in collisions without opting into direct targeting. */

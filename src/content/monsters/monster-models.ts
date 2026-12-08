@@ -1,4 +1,4 @@
-import type { MonsterKindId } from '#game/monsters/monster-kinds.ts';
+import { monsterKinds, type MonsterKindId } from '#game/monsters/monster-kinds.ts';
 
 /** The clip names a monster model uses for each of its moves. */
 export interface MonsterClips {
@@ -30,7 +30,7 @@ export const monsterModels = {
     url: './assets/monsters/green-blob.glb',
     scale: 0.7,
     clips: blobClips,
-    headHeight: 1.5,
+    headHeight: monsterKinds.slime.bodyHeight,
   },
   bee: {
     url: './assets/monsters/armabee.glb',
@@ -43,25 +43,25 @@ export const monsterModels = {
       death: 'Death',
       biteContactSeconds: 9 / 30,
     },
-    headHeight: 1.9,
+    headHeight: monsterKinds.bee.bodyHeight,
   },
   mushroom: {
     url: './assets/monsters/mushnub.glb',
     scale: 0.9,
     clips: blobClips,
-    headHeight: 1.8,
+    headHeight: monsterKinds.mushroom.bodyHeight,
   },
   spitter: {
     url: './assets/monsters/mushnub.glb',
     scale: 0.6,
     clips: blobClips,
-    headHeight: 1.2,
+    headHeight: monsterKinds.spitter.bodyHeight,
   },
   kingSlime: {
     url: './assets/monsters/green-blob.glb',
     scale: 1.9,
     clips: blobClips,
-    headHeight: 3.6,
+    headHeight: monsterKinds.kingSlime.bodyHeight,
   },
 } as const satisfies Record<
   MonsterKindId,

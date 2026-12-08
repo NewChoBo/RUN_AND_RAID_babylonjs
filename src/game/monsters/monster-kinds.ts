@@ -13,6 +13,7 @@ export interface MonsterKind extends NpcBasicAttack {
   readonly experience: number;
   /** How wide it stands, in metres: other monsters keep this far from its centre. */
   readonly bodyRadius: number;
+  readonly bodyHeight: number;
 }
 
 export const monsterKinds = {
@@ -24,6 +25,7 @@ export const monsterKinds = {
     speed: 3,
     cycleSeconds: 1.6,
     experience: 1,
+    bodyHeight: 1.5,
     bodyRadius: 0.55,
   },
   /** Fast and frail: it closes in before the slow ones and dies to one blow. */
@@ -36,6 +38,7 @@ export const monsterKinds = {
     cycleSeconds: 1.1,
     targetHeight: 1.6,
     experience: 1,
+    bodyHeight: 1.9,
     bodyRadius: 0.45,
   },
   /** Slow and heavy: it soaks skills and bites hard. */
@@ -48,6 +51,7 @@ export const monsterKinds = {
     cycleSeconds: 1.7,
     targetHeight: 0.75,
     experience: 4,
+    bodyHeight: 1.8,
     bodyRadius: 0.7,
   },
   /** A small mushroom that keeps its distance and spits a slow spore. */
@@ -61,6 +65,7 @@ export const monsterKinds = {
     cycleSeconds: 2.8,
     targetHeight: 1.2,
     experience: 2,
+    bodyHeight: 1.2,
     bodyRadius: 0.45,
   },
   /** The boss of a raid round: a slime grown huge, with a slow and wide bite. */
@@ -73,6 +78,7 @@ export const monsterKinds = {
     cycleSeconds: 2.2,
     targetHeight: 1.5,
     experience: 30,
+    bodyHeight: 3.6,
     bodyRadius: 1.5,
   },
 } as const satisfies Record<string, MonsterKind>;

@@ -33,7 +33,7 @@ interface Projectile<Hero, Skill, Target> extends PawnPosition, ShotDirection {
   readonly hero: Hero;
   readonly skill: Skill;
   readonly metersPerTick: number;
-  readonly height?: number;
+  height?: number;
   readonly attack: ProjectileDelivery;
   readonly lockedTarget?: Target;
   readonly trace?: ProjectileTrace;
@@ -72,7 +72,9 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
   ) {
     const profile = attack.flight;
     const heading = Math.atan2(direction.dx, direction.dz);
-    const flightSpeed = profile.speed / tickRate;
+    const slope = direction.slope;
+    const planarShare = slope === undefined ? 1 : 1 / Math.hypot(1, slope);
+    const flightSpeed = (profile.speed / tickRate) * planarShare;
     const hit = new Set<Target>();
     const volley = attack.kind === 'projectile' ? attack.flight : undefined;
     const volleyTargets = volley?.repeatHitScale === undefined ? undefined : new Set<Target>();
@@ -100,7 +102,8 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
         hero: r.hero,
         skill,
         ...(height !== undefined && { height }),
-        remaining: profile.reach,
+        ...(slope !== undefined && { slope }),
+        remaining: profile.reach * planarShare,
         metersPerTick: flightSpeed,
         attack,
         ...(lockedTarget !== undefined && { lockedTarget }),
@@ -128,24 +131,44 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
      * Where along this tick's path, from 0 to 1, something in the way stops the shot, such as a
      * wall. Null when nothing does. Bodies past it are not reached.
      */
-    wall?: (caster: number, from: PawnPosition, to: PawnPosition, height?: number) => number | null,
+    wall?: (
+      caster: number,
+      from: PawnPosition,
+      to: PawnPosition,
+      height?: number,
+      endHeight?: number,
+    ) => number | null,
   ) {
     this.#active = this.#active.filter((p) => {
       const step = Math.min(p.remaining, p.metersPerTick);
       const dx = p.dx * step,
         dz = p.dz * step;
-      const stop = wall?.(p.caster, p, { x: p.x + dx, z: p.z + dz }, p.height) ?? null;
+      const to = { x: p.x + dx, z: p.z + dz };
+      const rise = (p.slope ?? 0) * step;
+      const endHeight =
+        p.slope !== undefined && p.height !== undefined ? p.height + rise : undefined;
+      const stop = wall
+        ? wall(p.caster, p, to, p.height, endHeight)
+        : endHeight !== undefined && endHeight < 0 && p.height !== undefined
+          ? -p.height / rise
+          : null;
+      const advance = (fraction: number) => {
+        p.x += dx * fraction;
+        p.z += dz * fraction;
+        if (endHeight !== undefined && p.height !== undefined) p.height += rise * fraction;
+      };
       const contacts: { t: number; target: Target }[] = [];
       const team = teamOf(p.caster);
       const sweep: ProjectileSweep = {
         from: p,
-        to: { x: p.x + dx, z: p.z + dz },
+        to,
         delta: { x: dx, z: dz },
         direction: p,
         travel: step,
         tick,
         profile: p.attack.flight.contact,
         ...(p.height !== undefined && { height: p.height }),
+        ...(endHeight !== undefined && { endHeight }),
       };
       for (const body of targets.contact) {
         if (body.team === team || (p.lockedTarget !== undefined && p.lockedTarget !== body.id))
@@ -174,29 +197,31 @@ export class Projectiles<Hero, Skill, Target extends CombatTargetId> {
             recordSplash?.(p.caster, p.skill, impact, splash);
             for (const body of targets.splash) {
               if (body.id === target || body.team === team) continue;
-              const point = body.splashPoint(impact, tick, t, p.height);
+              const point = body.splashPoint(
+                impact,
+                tick,
+                t,
+                p.height === undefined ? undefined : p.height + rise * t,
+              );
               if (point && planarDistance(impact, point) <= splash)
                 strike(p.caster, body.id, p.skill, p.attack.hit);
             }
           }
         }
         if (p.attack.kind === 'lockedProjectile' || !p.attack.flight.pierces) {
-          p.x += dx * t;
-          p.z += dz * t;
+          advance(t);
           p.remaining = 0;
           this.#finish(p, tick);
           return false;
         }
       }
       if (stop !== null) {
-        p.x += dx * stop;
-        p.z += dz * stop;
+        advance(stop);
         p.remaining = 0;
         this.#finish(p, tick);
         return false;
       }
-      p.x += dx;
-      p.z += dz;
+      advance(1);
       p.remaining -= step;
       if (p.remaining === 0) this.#finish(p, tick);
       return p.remaining > 0;

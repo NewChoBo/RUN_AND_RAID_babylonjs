@@ -85,6 +85,7 @@ export function resolveSkill(
           (kind === 'direction' ? rawDirection?.dz : undefined) ?? point.z - combat.self.z,
         )
       : null;
+  if (direction && Number.isFinite(rawDirection?.slope)) direction.slope = rawDirection!.slope;
   const leapPath =
     kind === 'leap' && point && metres !== null && Number.isFinite(metres) && metres <= range + 1e-9
       ? geometry.leapPath?.(combat.self, point)

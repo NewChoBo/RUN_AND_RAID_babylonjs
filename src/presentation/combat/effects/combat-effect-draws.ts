@@ -561,16 +561,19 @@ export function combatEffectDraws(scene: CombatEffectScene): Draw[] {
     const travel = projectileAdvance(shot, subtick);
     const point = { x: shot.x + shot.dx * travel, z: shot.z + shot.dz * travel };
     const trace = shot.trace && view.actions.find((action) => action.flightTrace === shot.trace);
-    const altitude = shot.height ?? trace?.fromY ?? 0.95;
+    const altitude = (shot.height ?? trace?.fromY ?? 0.95) + (shot.slope ?? 0) * travel;
     const tip = at(point, altitude);
     const arrows = arrowColors(shot.hero, shotElement(view.runners, shot));
     const color = arrows
       ? (shotDraw(shot)?.color ?? arrows.arrow)
       : attackColor(shot.hero, combatAttackEffect(shot.hero, shot.skill).visual);
-    if (arrows) arrow(tip, shot.dx, 0, shot.dz, color);
+    if (arrows) arrow(tip, shot.dx, shot.slope ?? 0, shot.dz, color);
     else ball(tip, 0.19, color, 0.95);
     streak(
-      at({ x: point.x - shot.dx * 1.05, z: point.z - shot.dz * 1.05 }, altitude),
+      at(
+        { x: point.x - shot.dx * 1.05, z: point.z - shot.dz * 1.05 },
+        altitude - (shot.slope ?? 0) * 1.05,
+      ),
       tip,
       arrows?.trail ?? color,
       0.5,

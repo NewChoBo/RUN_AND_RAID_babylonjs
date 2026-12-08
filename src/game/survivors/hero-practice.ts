@@ -35,7 +35,7 @@ import { FIELD_DORMANT_TICKS, FieldMatch } from '../session/field-match.ts';
 import { SurvivalRun } from './run/survival-run.ts';
 import type { SurvivalPool } from './run/survival-round.ts';
 import type { PracticeEncounter, PracticeInput } from './practice-session.ts';
-import { FieldSession, fieldSkills } from '../session/field-session.ts';
+import { FieldSession, fieldSkills, type FieldAttackControl } from '../session/field-session.ts';
 
 /** Version of field practice and survival runs. Existing sessions trace back to version 99. */
 const SURVIVAL_RULES_VERSION = 101;
@@ -87,9 +87,10 @@ export async function createHeroPractice(
   encounter: PracticeEncounter = 'practice',
   seed = 1,
   map?: FieldMapId,
+  attacks: FieldAttackControl = 'assisted',
 ) {
   await loadHeroes([hero, 'rend']);
-  return new HeroPractice(hero, encounter, seed, map);
+  return new HeroPractice(hero, encounter, seed, map, attacks);
 }
 
 /** The reserved monster slots of a run, in slot order after the player. */
@@ -123,6 +124,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
     encounter: PracticeEncounter = 'practice',
     seed = 1,
     map?: TerrainQuery | FieldMapId,
+    attacks: FieldAttackControl = 'assisted',
   ) {
     const definition = heroDefinition(hero);
     const proving = encounter === 'terrain';
@@ -192,8 +194,21 @@ export class HeroPractice extends FieldSession<PracticeInput> {
       ? mapTerrain(ground, { speed: SURVIVAL_MOVE_SPEED, speedOf, radius })
       : fieldTerrain(speedOf);
     const skillGeometry = terrainSkillGeometry(terrain, tickRate);
+    const directControl = attacks === 'direct' ? { facing: 0 } : undefined;
+    const facing = (body: { slot: number; yaw: number }) =>
+      body.slot === 0 && directControl ? directControl.facing : body.yaw;
     const match = new (running ? FieldMatch : CombatMatch)({
       roster,
+      ...(directControl && {
+        idleFacing: facing,
+        forward: facing,
+        projectileBody: (r) => {
+          const kind = run?.enemyKind(r.slot);
+          return kind
+            ? { height: monsterKinds[kind].bodyHeight, radius: monsterKinds[kind].bodyRadius }
+            : undefined;
+        },
+      }),
       ground: terrainGround(terrain),
       sight: terrainSight(terrain),
       skillGeometry: () => skillGeometry,
@@ -248,6 +263,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
     });
     // The practice fields can show a fog, switched on from the field; a run keeps none for now.
     super(match, {
+      directControl,
       terrain: ground,
       fieldVision: running ? undefined : practiceVision,
       openGround: openField,

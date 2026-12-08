@@ -25,6 +25,7 @@ export function projectileTargets(
   deployables: readonly Deployable[],
   objective?: Hittable<DamageTarget>,
   levels = false,
+  projectileBody?: (runner: CombatantView) => { height: number; radius: number } | undefined,
 ) {
   const targets: Hittable<DamageTarget>[] = [];
   for (const runner of runners) {
@@ -39,20 +40,42 @@ export function projectileTargets(
     targets.push({
       id: runner.slot,
       team: runner.team,
-      projectileContact({ from, delta, direction: { dx, dz }, profile, height: shot }) {
+      projectileContact({ from, delta, direction: { dx, dz }, profile, height: shot, endHeight }) {
         const x = from.x - old.x;
         const z = from.z - old.z;
         const vx = delta.x - (runner.x - old.x);
         const vz = delta.z - (runner.z - old.z);
+        // Clip this tick to the interval where an aimed shot is between feet and head.
+        let start = 0,
+          end = 1;
+        const body = endHeight === undefined ? undefined : projectileBody?.(runner);
+        if (shot !== undefined && endHeight !== undefined) {
+          const above = shot - old.floor - old.height;
+          const change = endHeight - runner.floor - height(runner) - above;
+          const head = body?.height ?? 1.8;
+          if (change === 0) {
+            if (above < 0 || above > head) return null;
+          } else {
+            const a = -above / change,
+              b = (head - above) / change;
+            start = Math.max(0, Math.min(a, b));
+            end = Math.min(1, Math.max(a, b));
+            if (start > end) return null;
+          }
+        }
+        const sx = x + vx * start,
+          sz = z + vz * start;
         const t = sweptEllipseContact(
-          x * dz - z * dx,
-          x * dx + z * dz,
-          vx * dz - vz * dx,
-          vx * dx + vz * dz,
-          profile.halfWidth,
-          profile.halfDepth,
+          sx * dz - sz * dx,
+          sx * dx + sz * dz,
+          (vx * dz - vz * dx) * (end - start),
+          (vx * dx + vz * dz) * (end - start),
+          Math.max(body?.radius ?? 0, profile.halfWidth),
+          Math.max(body?.radius ?? 0, profile.halfDepth),
         );
-        return Number.isFinite(t) && reaches(t, profile.maxHeight, shot) ? t : null;
+        if (!Number.isFinite(t)) return null;
+        if (endHeight !== undefined) return start + (end - start) * t;
+        return reaches(t, profile.maxHeight, shot) ? t : null;
       },
       splashPoint: (_from, _tick, t, shot) =>
         levels && !reaches(t, undefined, shot)

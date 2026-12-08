@@ -23,6 +23,11 @@ export function projectileAdvance(shot: CombatView['projectiles'][number], subti
   return Math.min(shot.remaining, shot.metersPerTick * subtick);
 }
 
+/** Horizontal distance already flown, including this part of the current tick. */
+export function projectileTravel(shot: CombatView['projectiles'][number], advance: number) {
+  return shot.attack.flight.reach / Math.hypot(1, shot.slope ?? 0) - shot.remaining + advance;
+}
+
 export function homingWakeLights(
   style: FlightWakeStyle,
   previous: Readonly<FlightPoint>,
@@ -64,7 +69,7 @@ export function orbFlightLights(
       : 0;
   const ripple = reducedMotion ? 0 : Math.sin(tick * style.ripplePerTick + shot.caster);
   const { x, z } = position;
-  const height = shot.height ?? style.height;
+  const height = (shot.height ?? style.height) + (shot.slope ?? 0) * advance;
   const halo = {
     ...style.halo,
     x,
@@ -74,7 +79,7 @@ export function orbFlightLights(
   };
   const wake = style.wake;
   if (!wake || reducedMotion || shot.remaining <= 0) return [halo];
-  const length = Math.min(wake.length, shot.attack.flight.reach - shot.remaining + advance);
+  const length = Math.min(wake.length, projectileTravel(shot, advance));
   if (length <= 0) return [halo];
   const fadeIn = wake.fadeInDistance > 0 ? Math.min(1, length / wake.fadeInDistance) : 1;
   return [
@@ -88,7 +93,7 @@ export function orbFlightLights(
         pattern: wake.pattern,
         roughness: wake.roughness,
         x: x - shot.dx * trail + shot.dz * bend,
-        y: height + wake.rise * trail,
+        y: height + (wake.rise - (shot.slope ?? 0)) * trail,
         z: z - shot.dz * trail - shot.dx * bend,
         width: (wake.width + wake.widthRipple * ripple) * (1 - progress * 0.35),
         opacity: wake.opacity * fadeIn * (1 - progress * 0.6),

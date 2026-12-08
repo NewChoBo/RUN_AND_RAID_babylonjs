@@ -41,7 +41,7 @@ import { clockwise } from './grain.ts';
 import { healthMeter } from '../hud/health-display.ts';
 import { sampleHitBurst } from './hit-burst.ts';
 import { sampleLightLanes } from './light-lanes.ts';
-import { projectileAdvance } from '../projectile-view.ts';
+import { projectileAdvance, projectileTravel } from '../projectile-view.ts';
 import { sampleShockwave } from './area/shockwave.ts';
 import { sampleSlashArc, type SlashArcLayer } from './motion/slash-arc.ts';
 import { sampleSpeedLines, type SpeedStreak } from './motion/speed-lines.ts';
@@ -360,11 +360,12 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     const at = { x: shot.x + shot.dx * travel, z: shot.z + shot.dz * travel };
     const trace = shot.trace && view.actions.find((action) => action.flightTrace === shot.trace);
     const blade =
-      fx?.bladeWave &&
-      bladeWaveAtDistance(fx.bladeWave, shot.attack.flight.reach - shot.remaining + travel);
-    const altitude = blade
-      ? (shot.height === undefined ? 0 : shot.height - shotHeight) + blade.height
-      : (shot.height ?? trace?.fromY ?? 0.95);
+      fx?.bladeWave && bladeWaveAtDistance(fx.bladeWave, projectileTravel(shot, travel));
+    const altitude =
+      (shot.slope ?? 0) * travel +
+      (blade
+        ? (shot.height === undefined ? 0 : shot.height - shotHeight) + blade.height
+        : (shot.height ?? trace?.fromY ?? 0.95));
     const speed = shot.metersPerTick * tickRate;
     // The line a shot flies along does not change, so it names the shot for as long as it flies.
     const seed =
