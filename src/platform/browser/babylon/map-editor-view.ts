@@ -80,6 +80,18 @@ export function createMapEditorView(
   );
   edge.color = Color3.FromHexString('#ffdd77');
   edge.isPickable = false;
+  const regionRing = MeshBuilder.CreateLines(
+    'event-region',
+    {
+      points: Array.from(
+        { length: 65 },
+        (_, i) => new Vector3(Math.cos((i * Math.PI) / 32), 0, Math.sin((i * Math.PI) / 32)),
+      ),
+    },
+    scene,
+  );
+  regionRing.color = Color3.FromHexString('#77e2ee');
+  regionRing.isPickable = false;
   const nodes = new Map<string, TransformNode>();
   const containers = new Map<string, Promise<AssetContainer>>();
   let raf = 0;
@@ -167,7 +179,7 @@ export function createMapEditorView(
     { once: true },
   );
   return {
-    show({ pieces, selected, spawn: start }) {
+    show({ pieces, selected, spawn: start, region }) {
       const ids = new Set(pieces.map((p) => p.id));
       for (const [id, node] of nodes)
         if (!ids.has(id)) {
@@ -176,6 +188,11 @@ export function createMapEditorView(
         }
       edge.setEnabled(false);
       spawn.position.set(start.x, start.y + 0.06, start.z);
+      regionRing.setEnabled(!!region);
+      if (region) {
+        regionRing.position.set(region.center.x, region.center.y + 0.09, region.center.z);
+        regionRing.scaling.set(region.radius, 1, region.radius);
+      }
       for (const p of pieces) {
         const root = nodes.get(p.id) ?? createPiece(p);
         const { x, y, z } = p.position;

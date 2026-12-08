@@ -1,11 +1,8 @@
 import type { CameraPose, PerspectiveLens } from '@run-and-raid/engine-core/camera.ts';
 
-const offset = { x: -7, y: 13, z: -11 } as const;
+import { quarterOffset as offset } from '../terrain/quarter-view.ts';
+export { quarterDirection as survivalFieldDirection } from '../terrain/quarter-view.ts';
 export const survivalCameraLens = { fov: 0.68, near: 0.2, far: 100 } satisfies PerspectiveLens;
-
-const length = Math.hypot(offset.x, offset.z);
-const forwardX = -offset.x / length;
-const forwardZ = -offset.z / length;
 
 export function survivalCameraPose(
   { x, z }: { x: number; z: number },
@@ -18,8 +15,4 @@ export function survivalCameraPose(
     look: { x, y, z },
     eye: { x: x + offset.x, y: y + offset.y, z: z + offset.z },
   };
-}
-
-export function survivalFieldDirection(right: number, up: number) {
-  return { x: forwardZ * right + forwardX * up, z: forwardZ * up - forwardX * right };
 }

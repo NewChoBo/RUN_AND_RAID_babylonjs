@@ -71,10 +71,14 @@ export function readMapDraft(raw: string | null): MapPiece[] | undefined {
   } catch {
     return;
   }
-  if (data?.version !== 1 || !Array.isArray(data.pieces)) return;
+  if (data?.version === 1) return readMapPieces(data.pieces);
+}
+
+export function readMapPieces(value: unknown): MapPiece[] | undefined {
+  if (!Array.isArray(value)) return;
   const ids = new Set<string>();
   const pieces: MapPiece[] = [];
-  for (const p of data.pieces) {
+  for (const p of value) {
     if (
       !p ||
       typeof p.id !== 'string' ||
