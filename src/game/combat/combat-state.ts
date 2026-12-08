@@ -124,7 +124,8 @@ export interface CombatAim {
   count?: number;
   allies?: number;
 }
-export type Team = 0 | 1;
+// A match assigns a stable side ID to each combatant; allies share the same ID.
+export type Team = number;
 /** A secondary circle is anchored where the attack actually resolved. */
 export interface CombatAreaImpact extends Readonly<CombatPoint> {
   readonly tick: number;

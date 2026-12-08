@@ -172,7 +172,7 @@ export class RaidMatch extends CombatMatch implements RaidView {
       this.#calls[r.team] = { from: slot, movement: intent, until };
     } else {
       const portrait = intent === 'enemy1' || intent === 'enemy2';
-      const target = portrait ? enemySlots[r.team][intent === 'enemy1' ? 0 : 1] : intent;
+      const target = portrait ? enemySlots[r.team]?.[intent === 'enemy1' ? 0 : 1] : intent;
       if (typeof target !== 'number' && target !== 'wagon') return false;
       if (!(portrait ? this.position(r, target) : this.visibleTarget(r, target))) return false;
       this.#calls[r.team] = { from: slot, target, until };

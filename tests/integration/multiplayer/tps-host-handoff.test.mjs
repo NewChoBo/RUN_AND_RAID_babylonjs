@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import Photon from 'photon-realtime';
-import { TeamDeathmatch, deathmatchRoom } from '#game/arena/team-deathmatch.ts';
+import { duelSeats, Deathmatch, deathmatchRoom } from '#game/arena/deathmatch.ts';
 import { idleFieldInput } from '#game/arena/arena-session.ts';
 import { joinArenaRoom } from '../../../src/platform/photon/arena/arena-room.ts';
 
@@ -46,7 +46,7 @@ async function join(t, creating) {
   if (creating) event(1, heroes[1], 2);
   else event(2, heroes, 1);
   const room = await seat;
-  const game = new TeamDeathmatch(heroes);
+  const game = new Deathmatch(duelSeats(heroes));
   const start = () =>
     room.play(
       game,
@@ -64,7 +64,7 @@ test('the red guest becomes host at its confirmed tick and keeps its hero, score
   const { room, game, start, advance, event, transport } = await join(t, false);
   start();
   event(4, null, 1);
-  const peer = new TeamDeathmatch(heroes);
+  const peer = new Deathmatch(duelSeats(heroes));
   const pair = [idleFieldInput(), fire()];
   do {
     const first = peer.match.tick + 1;
@@ -76,7 +76,7 @@ test('the red guest becomes host at its confirmed tick and keeps its hero, score
       'reach a live projectile after the first knockout',
     );
   } while (
-    peer.scores[1] !== 1 ||
+    peer.scores.get(1) !== 1 ||
     peer.match.runners[0].respawn ||
     !peer.match.basicProjectiles.length
   );
@@ -91,13 +91,13 @@ test('the red guest becomes host at its confirmed tick and keeps its hero, score
   assert.equal(room.peerPresent, false);
   assert.deepEqual(game.players[1].readSnapshot(), before);
   assert.deepEqual(game.match.basicProjectiles, projectiles);
-  assert.deepEqual(game.scores, [0, 1]);
+  assert.deepEqual([...game.scores.values()], [0, 1]);
   event(6, { first: before.tick + 1, frames: [pair] }, 1);
   assert.equal(game.match.tick, before.tick);
   advance(6);
   assert.equal(game.match.tick, before.tick + 6);
   for (let i = 0; i < 200 && !game.match.result; i++) advance(30);
-  assert.deepEqual(game.scores, [0, 3]);
+  assert.deepEqual([...game.scores.values()], [0, 3]);
   assert.equal(game.match.result.winner, 1);
   assert.equal(transport.disconnect.mock.callCount(), 0);
 });

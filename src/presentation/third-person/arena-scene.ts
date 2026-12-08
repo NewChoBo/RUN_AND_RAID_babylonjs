@@ -1,4 +1,4 @@
-import { courtyard, type TeamDeathmatch } from '#game/arena/team-deathmatch.ts';
+import type { ArenaMatch } from '#game/arena/arena-match.ts';
 import type { FieldFrameInput } from '../actors/field-look.ts';
 import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
 import { createFieldPlayerPresentation } from '../actors/field-player-presentation.ts';
@@ -17,25 +17,26 @@ import type { StageSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { Draw, Frame, NodeFrame } from '@run-and-raid/engine-core/contract/frame.ts';
 
 export const arenaLens = { fov: 0.8, near: 0.15, far: 100 };
-export function arenaStageSpec(
-  game: TeamDeathmatch,
-  models: readonly HeroModelSource[],
-): StageSpec {
+export function arenaStageSpec(game: ArenaMatch, models: readonly HeroModelSource[]): StageSpec {
   const { shadow } = FIELD_LIGHTING;
   return {
     lens: arenaLens,
     environment: {
       background: '#bacad6',
       lighting: battleLightingSpec(FIELD_LIGHTING),
-      shadow: { ...shadow, min: { x: -15, y: 0, z: -17 }, max: { x: 15, y: 6, z: 17 } },
+      shadow: {
+        ...shadow,
+        min: { x: -game.map.sizeX / 2 - 1, y: 0, z: -game.map.sizeZ / 2 - 1 },
+        max: { x: game.map.sizeX / 2 + 1, y: 6, z: game.map.sizeZ / 2 + 1 },
+      },
     },
     models: game.players.map((p, i) => heroModelSpec('seat-' + i, p.hero, models[i]!)),
     statics: [
       {
         kind: 'ground',
         id: 'court',
-        size: 30,
-        length: 34,
+        size: game.map.sizeX + 2,
+        length: game.map.sizeZ + 2,
         y: 0,
         subdivisions: 1,
         color: '#b4a998',
@@ -46,11 +47,11 @@ export function arenaStageSpec(
         },
         receiveShadows: true,
       },
-      ...terrainStatics(courtyard),
+      ...terrainStatics(game.map),
     ],
   };
 }
-export function createArenaScene(game: TeamDeathmatch, slot: number, report: AssetReport) {
+export function createArenaScene(game: ArenaMatch, slot: number, report: AssetReport) {
   const local = game.players[slot]!;
   const actors = game.players.map((player, i) => {
     const clips = clipTable(report.models['seat-' + i]?.clips);

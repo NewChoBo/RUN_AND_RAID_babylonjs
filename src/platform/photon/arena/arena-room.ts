@@ -15,6 +15,8 @@ import type { FieldInput } from '#game/session/field-session.ts';
 
 const Client = Photon.LoadBalancing.LoadBalancingClient;
 const events = { hello: 1, roster: 2, ready: 3, go: 4, input: 5, frames: 6, release: 7 } as const;
+// The published duel protocol keeps its two slots and original world-coordinate envelope.
+const duelLimits = { seats: 2, targetLimit: 64 };
 type Heroes = readonly [HeroId, HeroId];
 export type ArenaRoomFailure = 'connection' | 'partnerLeft' | 'sync';
 export interface ArenaConnection {
@@ -65,7 +67,7 @@ export function joinArenaRoom(
       sampled = 0,
       lastInput = '',
       releasing = false;
-    const inputs = new ArenaInputQueue();
+    const inputs = new ArenaInputQueue(duelLimits);
     let batch: ArenaFrame[] = [];
     const setupTimer = setTimeout(() => end('connection'), 30000);
     const connected = () => !closed && client.isJoinedToRoom();
@@ -98,7 +100,7 @@ export function joinArenaRoom(
         clearInterval(timer);
         return;
       }
-      const local = readArenaInput(sample()) ?? idleFieldInput();
+      const local = readArenaInput(sample(), duelLimits) ?? idleFieldInput();
       if (releasing) {
         local.jump = 'release';
         releasing = false;
@@ -186,7 +188,8 @@ export function joinArenaRoom(
     client.onStateChange = (state) => {
       if (closed) return;
       if (state === Client.State.JoinedLobby) {
-        if (host) client.createRoom('arena-' + code, { maxPlayers: 2, isVisible: false });
+        if (host)
+          client.createRoom('arena-' + code, { maxPlayers: duelLimits.seats, isVisible: false });
         else client.joinRoom('arena-' + code);
       } else if (state === Client.State.Error || state === Client.State.Disconnected)
         end('connection');
@@ -281,7 +284,7 @@ export function joinArenaRoom(
         inputs.accept(data.seq, data.input, game.match.tick);
       if (kind === events.release && host) inputs.release();
       if (kind === events.frames && !host) {
-        const frames = readArenaBatch(data, game.match.tick);
+        const frames = readArenaBatch(data, game.match.tick, duelLimits);
         if (!frames) {
           end('sync');
           return;

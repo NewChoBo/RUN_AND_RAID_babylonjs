@@ -10,8 +10,13 @@ function point(v: unknown, limit: number) {
   if (record(v) && finite(v.x, limit) && finite(v.z, limit)) return { x: v.x, z: v.z };
 }
 
+export interface ArenaInputLimits {
+  readonly seats: number;
+  readonly targetLimit: number;
+}
+
 /** Only player intentions cross the wire. Reconstruct the command from supported fields. */
-export function readArenaInput(value: unknown): FieldInput | undefined {
+export function readArenaInput(value: unknown, limits: ArenaInputLimits): FieldInput | undefined {
   if (!record(value)) return;
   const move = point(value.move, 1.42);
   if (
@@ -43,12 +48,18 @@ export function readArenaInput(value: unknown): FieldInput | undefined {
     if (!fieldSkills.includes(value.skill as FieldSkill)) return;
     input.skill = value.skill as FieldSkill;
     if (value.target !== undefined) {
-      const target = point(value.target, 64);
+      const target = point(value.target, limits.targetLimit);
       if (!target) return;
       input.target = target;
     }
     if (value.skillTarget !== undefined) {
-      if (value.skillTarget !== 0 && value.skillTarget !== 1) return;
+      if (
+        typeof value.skillTarget !== 'number' ||
+        !Number.isSafeInteger(value.skillTarget) ||
+        value.skillTarget < 0 ||
+        value.skillTarget >= limits.seats
+      )
+        return;
       input.skillTarget = value.skillTarget;
     }
     if (value.skillDirection !== undefined) {
@@ -66,6 +77,10 @@ export function readArenaInput(value: unknown): FieldInput | undefined {
   return input;
 }
 export class ArenaInputQueue {
+  readonly #limits: ArenaInputLimits;
+  constructor(limits: ArenaInputLimits) {
+    this.#limits = limits;
+  }
   #seq = 0;
   #pending: FieldInput[] = [];
   #held = idleFieldInput();
@@ -78,7 +93,7 @@ export class ArenaInputQueue {
       this.#pending.length >= 8
     )
       return false;
-    const input = readArenaInput(raw);
+    const input = readArenaInput(raw, this.#limits);
     if (!input) return false;
     this.#seq = seq;
     this.#last = tick;
@@ -101,8 +116,12 @@ export class ArenaInputQueue {
     this.#held = { ...idleFieldInput(), jump: 'release' };
   }
 }
-export type ArenaFrame = readonly [FieldInput, FieldInput];
-export function readArenaBatch(raw: unknown, currentTick: number): ArenaFrame[] | undefined {
+export type ArenaFrame = readonly FieldInput[];
+export function readArenaBatch(
+  raw: unknown,
+  currentTick: number,
+  limits: ArenaInputLimits,
+): ArenaFrame[] | undefined {
   if (
     !record(raw) ||
     raw.first !== currentTick + 1 ||
@@ -112,12 +131,15 @@ export function readArenaBatch(raw: unknown, currentTick: number): ArenaFrame[] 
   )
     return;
   const result: ArenaFrame[] = [];
-  for (const pair of raw.frames) {
-    if (!Array.isArray(pair) || pair.length !== 2) return;
-    const a = readArenaInput(pair[0]),
-      b = readArenaInput(pair[1]);
-    if (!a || !b) return;
-    result.push([a, b]);
+  for (const orders of raw.frames) {
+    if (!Array.isArray(orders) || orders.length !== limits.seats) return;
+    const frame: FieldInput[] = [];
+    for (const order of orders) {
+      const input = readArenaInput(order, limits);
+      if (!input) return;
+      frame.push(input);
+    }
+    result.push(frame);
   }
   return result;
 }

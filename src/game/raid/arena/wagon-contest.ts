@@ -29,6 +29,7 @@ export class RaidWagonContest {
   }
 
   strike(team: Team, base: number, bonusPercent: number) {
+    if (team !== 0 && team !== 1) throw new RangeError('Unknown wagon team');
     const boosted = Math.round((base * (100 + bonusPercent)) / 100);
     const damage = Math.min(boosted, WAGON_HP - this.damage[team]);
     this.damage[team] += damage;

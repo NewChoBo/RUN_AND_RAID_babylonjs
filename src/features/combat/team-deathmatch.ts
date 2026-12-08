@@ -1,6 +1,6 @@
 import { t } from '#content/locales/locale.ts';
 import { loadHeroes } from '#game/heroes/hero-catalog.ts';
-import { TeamDeathmatch, deathmatchRoom } from '#game/arena/team-deathmatch.ts';
+import { duelSeats, Deathmatch, deathmatchRoom } from '#game/arena/deathmatch.ts';
 import './arena.css';
 import type { FieldRenderHost } from '../../platform/browser/rendering/field-stage.ts';
 import { joinArenaRoom, type ArenaRoomFailure } from '../../platform/photon/arena/arena-room.ts';
@@ -21,7 +21,7 @@ export function deathmatchScenario(
     surface: HTMLElement,
     signal: AbortSignal,
     label: string,
-    game: TeamDeathmatch,
+    game: Deathmatch,
     slot: number,
   ) => FieldRenderHost,
 ): FieldScenario {
@@ -102,7 +102,7 @@ export function deathmatchScenario(
       entry.status(t('teamArena', 'loading'));
       await loadHeroes(room.heroes);
       entry.signal.throwIfAborted();
-      const game = new TeamDeathmatch(room.heroes);
+      const game = new Deathmatch(duelSeats(room.heroes));
       let ready = false;
       let ended = false;
       let failure: ArenaRoomFailure | undefined;
@@ -170,7 +170,10 @@ export function deathmatchScenario(
                 : t('teamArena', room.slot === 1 ? 'promoted' : 'opponentLeft');
               if (role.textContent !== roleName) role.textContent = roleName;
               role.hidden = !roleName;
-              const total = t('teamArena', 'score', { blue: game.scores[0], red: game.scores[1] });
+              const total = t('teamArena', 'score', {
+                blue: game.scores.get(0)!,
+                red: game.scores.get(1)!,
+              });
               if (score.textContent !== total) score.textContent = total;
               const seconds = Math.ceil(
                 (game.rules.timeLimitTicks - game.match.tick) / game.match.tickRate,

@@ -54,7 +54,7 @@ export interface RaidView {
   readonly damage: readonly number[];
   readonly leadChanges: number;
   readonly tick: number;
-  readonly result: Readonly<{ reason: 'destruction' | 'time'; winner: Team | 'draw' }> | null;
+  readonly result: Readonly<{ reason: 'destruction' | 'time'; winner: 0 | 1 | 'draw' }> | null;
   readonly hazard: RaidCounter | null;
 }
 
