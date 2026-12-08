@@ -312,7 +312,11 @@ export function openMapEditor(
     remove.hidden = !eventsTab.panel.hidden;
     designer.paint();
     view?.show(
-      editorFrame(pieces, selected, eventsTab.panel.hidden ? undefined : designer.region()),
+      editorFrame(
+        pieces,
+        eventsTab.panel.hidden ? selected : undefined,
+        eventsTab.panel.hidden ? undefined : designer.region(),
+      ),
     );
     library.maps.forEach((m, i) => {
       const opt = mapList.options[i];

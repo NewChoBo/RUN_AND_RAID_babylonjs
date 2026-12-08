@@ -93,6 +93,15 @@ export function createMapEditorView(
   );
   regionRing.color = Color3.FromHexString('#77e2ee');
   regionRing.isPickable = false;
+  const regionFill = MeshBuilder.CreateDisc('event-area', { radius: 1, tessellation: 64 }, scene);
+  regionFill.parent = regionRing;
+  regionFill.rotation.x = Math.PI / 2;
+  regionFill.position.y = -0.01;
+  regionFill.isPickable = false;
+  const tint = material('event-area', '#165d72');
+  tint.backFaceCulling = false;
+  tint.alpha = 0.45;
+  regionFill.material = tint;
   const nodes = new Map<string, TransformNode>();
   const containers = new Map<string, Promise<AssetContainer>>();
   let raf = 0;
