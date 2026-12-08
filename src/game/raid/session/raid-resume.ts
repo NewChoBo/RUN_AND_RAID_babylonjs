@@ -5,7 +5,7 @@ import type { RaidFrames } from './raid-round.ts';
 
 export const RAID_RESUME_WINDOW_MS = 60_000;
 export const RAID_RESUME_PROTOCOL = 'resume-1';
-export const raidResumeKey = 'run-and-raid.resume';
+export const raidResumeKey = 'run-and-raid.resume.core6';
 export const raidResumeLifetime = (ROUND_TICKS / RAID_HZ) * 1000 + RAID_RESUME_WINDOW_MS;
 
 export interface RaidResumeTicket {

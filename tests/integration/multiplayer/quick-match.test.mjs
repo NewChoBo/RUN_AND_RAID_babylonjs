@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import Photon from 'photon-realtime';
+import { mockPhoton } from './photon-peer.mjs';
 import {
   RAID_ROOM_CAPACITY,
   pickOrder,
@@ -11,12 +11,10 @@ import { RaidRoom } from '../../../src/platform/photon/raid/raid-room.ts';
 
 // Drive the SDK membership callbacks in the order seen by one browser, without a server.
 function peer(t, self = 1) {
-  const Client = Photon.LoadBalancing.LoadBalancingClient;
   let client;
   let members = [1, 2, 3];
-  t.mock.method(Client.prototype, 'connectToRegionMaster', function () {
-    client = this;
-    return true;
+  mockPhoton(t, (peer) => {
+    client = peer;
   });
   const waiting = t.mock.fn();
   const lobby = t.mock.fn();
@@ -24,12 +22,14 @@ function peer(t, self = 1) {
   const chat = t.mock.fn();
   const room = new RaidRoom('test', '', 'quick', { waiting, lobby, start, chat, membership() {} });
   t.after(() => room.close());
-  client.myActor = () => ({ actorNr: self });
-  client.myRoomActorsArray = () => members.map((actorNr) => ({ actorNr }));
-  client.myRoomMasterActorNr = () => members[0];
-  client.raiseEvent = t.mock.fn();
-  client.disconnect = t.mock.fn();
-  client.onJoinRoom();
+  client.localPlayer = { number: self };
+  Object.defineProperty(client.room, 'players', {
+    get: () => members.map((number) => ({ number })),
+  });
+  Object.defineProperty(client.room, 'masterClientNumber', { get: () => members[0] });
+  client.sendEvent = t.mock.fn();
+
+  client.emit('roomJoined');
   return {
     room,
     client,
@@ -37,13 +37,13 @@ function peer(t, self = 1) {
     lobby,
     start,
     chat,
-    join(actorNr) {
-      members.push(actorNr);
-      client.onActorJoin({ actorNr });
+    join(number) {
+      members.push(number);
+      client.emit('playerJoined', { player: { number } });
     },
-    leave(actorNr) {
-      members = members.filter((id) => id !== actorNr);
-      client.onActorLeave({ actorNr });
+    leave(number) {
+      members = members.filter((id) => id !== number);
+      client.emit('playerLeft', { playerNumber: number, isInactive: false });
     },
   };
 }
@@ -55,18 +55,18 @@ test('all and team chat target the same audience in the draft and live match', (
   const seats = ['hammer', 'longshot', 'flare', 'alice'].map((hero, i) => ({ actor: i + 1, hero }));
   const lineup = '1,2,3,4';
   const receive = (actor, channel, value, match = lineup) =>
-    client.onEvent(16, JSON.stringify({ lineup: match, channel, value }), actor);
-  client.onEvent(14, JSON.stringify({ seats, turn: null, remaining: 1000 }), 1);
+    client.packet(16, JSON.stringify({ lineup: match, channel, value }), actor);
+  client.packet(14, JSON.stringify({ seats, turn: null, remaining: 1000 }), 1);
   for (const phase of ['draft', 'battle']) {
-    if (phase === 'battle') client.onEvent(10, JSON.stringify(seats), 1);
+    if (phase === 'battle') client.packet(10, JSON.stringify(seats), 1);
     assert.equal(room.chat('  team\n message  ', 'team'), true);
-    assert.deepEqual(client.raiseEvent.mock.calls.at(-1).arguments, [
+    assert.deepEqual(client.sendEvent.mock.calls.at(-1).arguments, [
       16,
       JSON.stringify({ lineup, channel: 'team', value: 'team message' }),
-      { targetActors: [4] },
+      { targetPlayers: [4] },
     ]);
     assert.equal(room.chat('hello', 'all'), true);
-    assert.deepEqual(client.raiseEvent.mock.calls.at(-1).arguments[2], { targetActors: [1, 3, 4] });
+    assert.deepEqual(client.sendEvent.mock.calls.at(-1).arguments[2], { targetPlayers: [1, 3, 4] });
     const count = chat.mock.callCount();
     receive(1, 'team', 'enemy private');
     receive(4, 'all', 'old group', '1,2,3,5');
@@ -88,7 +88,7 @@ test('all and team chat target the same audience in the draft and live match', (
   receive(4, 'team', 'departed');
   assert.equal(chat.mock.callCount(), count);
   room.chat('still live', 'all');
-  assert.deepEqual(client.raiseEvent.mock.calls.at(-1).arguments[2], { targetActors: [1, 3] });
+  assert.deepEqual(client.sendEvent.mock.calls.at(-1).arguments[2], { targetPlayers: [1, 3] });
 });
 
 test('public matchmaking, private rooms and draft packets use the same 2v2 capacity', (t) => {
@@ -103,29 +103,26 @@ test('public matchmaking, private rooms and draft packets use the same 2v2 capac
   assert.ok(isDraft(seats));
   assert.equal(isDraft([...seats, { actor: seats.length + 1, hero: null }]), false);
 
-  const Client = Photon.LoadBalancing.LoadBalancingClient;
   let client;
-  t.mock.method(Client.prototype, 'connectToRegionMaster', function () {
-    client = this;
-    return true;
+  mockPhoton(t, (peer) => {
+    client = peer;
   });
   for (const entry of ['quick', 'host']) {
     const room = new RaidRoom('test', 'ABC234', entry, {});
     t.after(() => room.close());
     client.joinRandomOrCreateRoom = t.mock.fn(() => true);
     client.createRoom = t.mock.fn(() => true);
-    client.disconnect = t.mock.fn();
-    client.onStateChange(Client.State.JoinedLobby);
+
+    client.enter();
     if (entry === 'quick') {
       assert.deepEqual(client.joinRandomOrCreateRoom.mock.calls[0].arguments, [
-        { expectedMaxPlayers: RAID_ROOM_CAPACITY },
-        '',
-        { maxPlayers: RAID_ROOM_CAPACITY, isVisible: true },
+        { maxPlayers: RAID_ROOM_CAPACITY, isVisible: true, playerTtlMs: 0 },
+        { maxPlayers: RAID_ROOM_CAPACITY },
       ]);
     } else {
       assert.deepEqual(client.createRoom.mock.calls[0].arguments, [
         'raid-ABC234',
-        { maxPlayers: RAID_ROOM_CAPACITY, isVisible: false },
+        { maxPlayers: RAID_ROOM_CAPACITY, isVisible: false, playerTtlMs: 0 },
       ]);
     }
   }
@@ -139,7 +136,7 @@ test('three queued players cannot pick or start, and a replacement gets a fresh 
   room.start();
   assert.equal(lobby.mock.callCount(), 0);
   assert.equal(start.mock.callCount(), 0);
-  assert.equal(client.raiseEvent.mock.callCount(), 0);
+  assert.equal(client.sendEvent.mock.callCount(), 0);
 
   join(4);
   const firstTurn = lobby.mock.calls.at(-1).arguments;
@@ -156,7 +153,7 @@ test('three queued players cannot pick or start, and a replacement gets a fresh 
   assert.ok(lobby.mock.calls.at(-1).arguments[0].every((s) => s.hero === null));
   assert.equal(lobby.mock.calls.at(-1).arguments[3].actor, 1);
   const calls = lobby.mock.callCount();
-  client.onEvent(17, JSON.stringify({ lineup: '1,2,3,4', value: { hero: 'jade' } }), 2);
+  client.packet(17, JSON.stringify({ lineup: '1,2,3,4', value: { hero: 'jade' } }), 2);
   assert.equal(lobby.mock.callCount(), calls);
 });
 
@@ -170,13 +167,13 @@ test('a peer ignores delayed draft snapshots from the group that lost its fourth
     });
   const first = packet([1, 2, 3, 4]);
   join(4);
-  client.onEvent(14, first, 1);
+  client.packet(14, first, 1);
   assert.equal(lobby.mock.callCount(), 1);
   leave(4);
-  client.onEvent(14, first, 1);
+  client.packet(14, first, 1);
   join(5);
-  client.onEvent(14, first, 1);
+  client.packet(14, first, 1);
   assert.equal(lobby.mock.callCount(), 1);
-  client.onEvent(14, packet([1, 2, 3, 5]), 1);
+  client.packet(14, packet([1, 2, 3, 5]), 1);
   assert.equal(lobby.mock.callCount(), 2);
 });

@@ -1,4 +1,5 @@
-import Photon from 'photon-realtime';
+import { isRealtimeError, type RealtimeClient } from '@photonengine/realtime-core';
+import { PhotonSession } from '../photon-session.ts';
 import { RAID_ROOM_CAPACITY } from '#content/raid/session/match-format.ts';
 import { RAID_RULES_VERSION } from '#game/raid/raid-version.ts';
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
@@ -33,9 +34,6 @@ import { RAID_HZ, ROUND_TICKS } from '#game/raid/raid-rules.ts';
 import { isOriginalRaidHero } from '#game/raid/heroes/hero-id.ts';
 import type { RaidHero } from '#game/raid/raid-match.ts';
 
-const Client = Photon.LoadBalancing.LoadBalancingClient;
-// The npm distribution defaults to its Node ws adapter. Browsers use native WSS.
-Photon.PhotonPeer.setWebSocketImpl(WebSocket);
 // Live peers must handle the same pause and host-handoff rules.
 const version = 'run-and-raid-' + RAID_RULES_VERSION + '-' + RAID_RESUME_PROTOCOL;
 const event = {
@@ -83,10 +81,13 @@ interface Reconnection {
   batches: unknown[];
   request: string;
   progressAt: number;
-  fresh: boolean;
 }
 export class RaidRoom {
-  readonly #client: InstanceType<typeof Client>;
+  #session?: PhotonSession;
+  #client?: RealtimeClient;
+  #connecting = false;
+  readonly #appId: string;
+  readonly #code: string;
   readonly #callbacks: RaidRoomCallbacks;
   readonly #entry: RaidEntry;
   readonly #user: string;
@@ -123,10 +124,9 @@ export class RaidRoom {
   ) {
     this.#callbacks = callbacks;
     this.#entry = entry;
-    const client = new Client(Photon.ConnectionProtocol.Wss, appId, version);
-    this.#client = client;
+    this.#appId = appId;
+    this.#code = code;
     this.#user = resume?.user ?? crypto.randomUUID();
-    client.setUserId(this.#user);
     if (resume) {
       this.#ticket = resume;
       this.#roster = resume.seats;
@@ -136,102 +136,128 @@ export class RaidRoom {
         batches: [],
         request: '',
         progressAt: -Infinity,
-        fresh: true,
       };
     }
     globalThis.document?.addEventListener('visibilitychange', this.#clearPing);
-    client.setLogLevel(0);
-    client.onStateChange = (state) => {
-      if (this.#closed) return;
-      if (state !== Client.State.Joined) this.#clearPing();
-      if (state === Client.State.JoinedLobby && this.#recovery) {
-        if (!client.joinRoom(this.#recovery.ticket.room, { rejoin: true })) this.#connectionLost();
-      } else if (state === Client.State.JoinedLobby && !this.#joined) {
-        if (entry === 'quick') {
-          // Photon fills a public room or creates one atomically. Code rooms stay unlisted.
-          if (
-            !client.joinRandomOrCreateRoom({ expectedMaxPlayers: RAID_ROOM_CAPACITY }, '', {
-              maxPlayers: RAID_ROOM_CAPACITY,
-              isVisible: true,
-            })
-          )
-            this.fail('connectError');
-        } else if (entry === 'host')
-          client.createRoom('raid-' + code, { maxPlayers: RAID_ROOM_CAPACITY, isVisible: false });
-        else client.joinRoom('raid-' + code);
-      } else if (state === Client.State.Disconnected || state === Client.State.Error)
-        this.#connectionLost();
-    };
-    client.onJoinRoom = () => {
-      if (this.#closed) return;
-      this.#clearPing();
-      this.#joined = true;
-      clearTimeout(this.#timer);
-      if (this.#recovery) {
-        if (this.self !== this.#recovery.ticket.actor) this.fail('resumeExpired');
-        else this.#requestHistory();
-      } else this.#membershipChanged(true);
-    };
-    client.onActorJoin = (actor) => {
-      if (this.#closed || this.#recovery) return;
-      if (this.#roster.some((seat) => seat.actor === actor.actorNr)) {
-        this.#deliverRound(() => {
-          if (this.#departed.delete(actor.actorNr))
-            this.#callbacks.membership([...this.#departed], false);
-        });
-        return;
-      }
-      // A join already in flight can arrive while the master closes the room.
-      if (
-        this.host &&
-        this.#roster.length &&
-        !this.#roster.some((seat) => seat.actor === actor.actorNr)
+    if (this.#recovery) this.#scheduleRejoin();
+    else this.#timer = setTimeout(() => this.fail('connectError'), 18000);
+    this.#connect();
+  }
+  #connect() {
+    if (this.#connecting || this.#closed) return;
+    this.#connecting = true;
+    this.#session?.close();
+    this.#client = undefined;
+    const session = new PhotonSession();
+    this.#session = session;
+    let entering = false;
+    void session
+      .open(
+        this.#appId,
+        version,
+        this.#user,
+        (client, signal) => this.#bind(client, signal),
+        (client) => {
+          entering = true;
+          if (this.#recovery) return client.joinRoom(this.#recovery.ticket.room, { rejoin: true });
+          const options = {
+            maxPlayers: RAID_ROOM_CAPACITY,
+            isVisible: this.#entry === 'quick',
+            playerTtlMs: this.#callbacks.ticket ? RAID_RESUME_WINDOW_MS : 0,
+          };
+          if (this.#entry === 'quick')
+            return client.joinRandomOrCreateRoom(options, { maxPlayers: RAID_ROOM_CAPACITY });
+          const name = 'raid-' + this.#code;
+          return this.#entry === 'host' ? client.createRoom(name, options) : client.joinRoom(name);
+        },
       )
-        client.raiseEvent(event.start, JSON.stringify(this.#roster), {
-          targetActors: [actor.actorNr],
-        });
-      else this.#membershipChanged();
-    };
-    const departure = (actor: { actorNr: number }, cleanup?: boolean) => {
-      if (this.#closed || this.#recovery || cleanup) return;
-      if (!this.#roster.length) {
-        this.#membershipChanged();
-        return;
-      }
-      const live = this.#liveActors();
-      this.#deliverRound(() => this.#roundDeparture(actor.actorNr, live));
-    };
-    client.onActorLeave = departure;
-    client.onActorSuspend = departure;
-    client.onError = () => this.#connectionLost();
-    client.onOperationResponse = (error, _msg, op) => {
-      const { ErrorCode, OperationCode } = Photon.LoadBalancing.Constants;
-      const { JoinRandomGame, JoinGame, CreateGame } = OperationCode;
-      if (!error || (op !== JoinRandomGame && op !== JoinGame && op !== CreateGame)) return;
-      if (!this.#recovery) {
-        this.fail('roomUnavailable');
-        return;
-      }
-      if (
-        this.#recovery.fresh &&
-        (error === ErrorCode.GameDoesNotExist || error === ErrorCode.JoinFailedWithRejoinerNotFound)
-      ) {
-        this.fail('resumeExpired');
-        return;
-      }
-      // A stale cached Photon session can fail even though the actor is still reserved.
-      this.#recovery.fresh = true;
-      this.#joined = false;
-      client.disconnect();
-    };
-    client.onEvent = (code, raw, sender) => {
+      .catch((error) => {
+        if (this.#closed || session !== this.#session) return;
+        this.#client = undefined;
+        if (this.#recovery) {
+          if (
+            isRealtimeError(error) &&
+            (error.code === 'roomNotFound' || error.code === 'rejoinNotFound')
+          )
+            this.fail('resumeExpired');
+        } else this.fail(entering ? 'roomUnavailable' : 'connectError');
+      })
+      .finally(() => {
+        if (session === this.#session) this.#connecting = false;
+      });
+  }
+  #bind(client: RealtimeClient, signal: AbortSignal) {
+    this.#client = client;
+    const options = { signal };
+    const callbacks = this.#callbacks;
+    const entry = this.#entry;
+    client.on(
+      'roomJoined',
+      () => {
+        if (this.#closed) return;
+        this.#clearPing();
+        this.#joined = true;
+        clearTimeout(this.#timer);
+        if (this.#recovery) {
+          if (this.self !== this.#recovery.ticket.actor) this.fail('resumeExpired');
+          else this.#requestHistory();
+        } else this.#membershipChanged(true);
+      },
+      options,
+    );
+    client.on(
+      'playerJoined',
+      ({ player: actor }) => {
+        if (this.#closed || this.#recovery || actor.number === this.self) return;
+        if (this.#roster.some((seat) => seat.actor === actor.number)) {
+          this.#deliverRound(() => {
+            if (this.#departed.delete(actor.number))
+              this.#callbacks.membership([...this.#departed], false);
+          });
+          return;
+        }
+        // A join already in flight can arrive while the master closes the room.
+        if (
+          this.host &&
+          this.#roster.length &&
+          !this.#roster.some((seat) => seat.actor === actor.number)
+        )
+          client.sendEvent(event.start, JSON.stringify(this.#roster), {
+            targetPlayers: [actor.number],
+          });
+        else this.#membershipChanged();
+      },
+      options,
+    );
+    client.on(
+      'playerLeft',
+      ({ playerNumber }) => {
+        if (this.#closed || this.#recovery) return;
+        if (!this.#roster.length) {
+          this.#membershipChanged();
+          return;
+        }
+        const live = this.#liveActors();
+        this.#deliverRound(() => this.#roundDeparture(playerNumber, live));
+      },
+      options,
+    );
+    client.on(
+      'disconnected',
+      () => {
+        this.#clearPing();
+        if (this.#joined) this.#connectionLost();
+      },
+      options,
+    );
+    client.onAnyEvent(({ code, data: raw, senderNumber: sender }) => {
       if (code === event.ping) {
         if (
           this.#pingPending &&
           sender === this.self &&
           raw === String(this.#pingSeq) &&
           !globalThis.document?.hidden &&
-          client.isJoinedToRoom()
+          client.isInRoom
         ) {
           this.#pingPending = false;
           const elapsed = performance.now() - this.#pingSentAt;
@@ -275,7 +301,7 @@ export class RaidRoom {
           if (lineup === undefined || data.lineup !== lineup) return;
           data = data.value;
         }
-        const master = client.myRoomMasterActorNr();
+        const master = client.room?.masterClientNumber;
         if (
           this.self === master &&
           (code === event.pick || code === event.prefer || code === event.syncDraft)
@@ -297,7 +323,11 @@ export class RaidRoom {
           return;
         }
       }
-      if (code === event.start && !this.#roster.length && sender === client.myRoomMasterActorNr()) {
+      if (
+        code === event.start &&
+        !this.#roster.length &&
+        sender === client.room?.masterClientNumber
+      ) {
         if (
           !isPlayableRaidRoster(data) ||
           !this.#includesQuickGroup(data) ||
@@ -320,16 +350,13 @@ export class RaidRoom {
           else if (entry !== 'quick' && typeof data === 'boolean') callbacks.pause(data);
         });
       }
-    };
-    if (this.#recovery) this.#scheduleRejoin();
-    else this.#timer = setTimeout(() => this.fail('connectError'), 18000);
-    if (!client.connectToRegionMaster('asia')) queueMicrotask(() => this.#connectionLost());
+    }, options);
   }
   get self() {
-    return this.#client.myActor().actorNr;
+    return this.#client?.localPlayer.number ?? 0;
   }
   get host() {
-    return this.self === this.#host;
+    return this.#host > 0 && this.self === this.#host;
   }
   get canPause() {
     return (
@@ -341,23 +368,18 @@ export class RaidRoom {
     );
   }
   playerName(actor: number) {
-    return this.#client.myRoomActorsArray().find((player) => player.actorNr === actor)?.name;
+    return this.#client?.room?.players.find((player) => player.number === actor)?.name;
   }
   // SDK getRtt() has no sample time. A self-addressed game-server echo lets us
   // match its reply even if two requests have the same RTT or the tab was hidden.
   pingMs(): number | null {
-    if (
-      this.#closed ||
-      !this.#joined ||
-      globalThis.document?.hidden ||
-      !this.#client.isJoinedToRoom()
-    )
+    if (this.#closed || !this.#joined || globalThis.document?.hidden || !this.#client?.isInRoom)
       return null;
     const now = performance.now();
     if (now - this.#pingSentAt >= (this.#pingPending ? pingMaxAgeMs : pingIntervalMs)) {
       this.#pingPending = true;
       this.#pingSentAt = now;
-      this.#client.raiseEvent(event.ping, String(++this.#pingSeq), { targetActors: [this.self] });
+      this.#client?.sendEvent(event.ping, String(++this.#pingSeq), { targetPlayers: [this.self] });
     }
     return this.#pingSample && now - this.#pingSample.sentAt < pingMaxAgeMs
       ? this.#pingSample.ms
@@ -367,10 +389,9 @@ export class RaidRoom {
     return draftMembers(this.#draft, this.#liveActors());
   }
   #liveActors() {
-    return this.#client
-      .myRoomActorsArray()
-      .filter((actor) => !actor.suspended)
-      .map((actor) => actor.actorNr);
+    return (this.#client?.room?.players ?? [])
+      .filter((actor) => !actor.isInactive)
+      .map((actor) => actor.number);
   }
   #includesQuickGroup(seats: DraftSeat[]) {
     if (this.#entry !== 'quick') return true;
@@ -396,17 +417,17 @@ export class RaidRoom {
       this.#callbacks.waiting(count);
       return;
     }
-    const master = this.#client.myRoomMasterActorNr();
+    const master = this.#client?.room?.masterClientNumber ?? 0;
     if (this.self === master) this.#lobby();
     else if (joined || this.#entry === 'quick')
-      this.#client.raiseEvent(event.syncDraft, 'null', { targetActors: [master] });
+      this.#client?.sendEvent(event.syncDraft, 'null', { targetPlayers: [master] });
   }
   #lobby(code?: number, sender?: number, data?: unknown) {
     if (
       !this.#joined ||
       this.#roster.length ||
       this.#closed ||
-      this.self !== this.#client.myRoomMasterActorNr()
+      this.self !== (this.#client?.room?.masterClientNumber ?? 0)
     )
       return;
     const members = this.#members();
@@ -431,7 +452,7 @@ export class RaidRoom {
     const remaining = this.#clock ? Math.max(0, this.#clock.endsAt - now) : null;
     if (remaining !== null)
       this.#draftTimer = setTimeout(() => this.#lobby(), Math.ceil(remaining));
-    this.#client.raiseEvent(
+    this.#client?.sendEvent(
       event.draft,
       JSON.stringify({ seats: this.#draft, turn: this.#clock?.actor ?? null, remaining }),
     );
@@ -441,12 +462,12 @@ export class RaidRoom {
     if (!this.#joined || this.#roster.length || this.#closed) return;
     const lineup = this.#lineup();
     if (lineup === undefined) return;
-    const master = this.#client.myRoomMasterActorNr();
+    const master = this.#client?.room?.masterClientNumber ?? 0;
     const choice = hero === null ? null : { hero, outfit, rageLoadout };
     if (this.self === master) this.#lobby(code, this.self, choice);
     else
-      this.#client.raiseEvent(code, JSON.stringify({ lineup, value: choice }), {
-        targetActors: [master],
+      this.#client?.sendEvent(code, JSON.stringify({ lineup, value: choice }), {
+        targetPlayers: [master],
       });
   }
   pick(hero: RaidHero | null, outfit?: string, rageLoadout?: RaidBattleLoadout) {
@@ -495,15 +516,15 @@ export class RaidRoom {
     if (own < 0) return false;
     const audience =
       channel === 'all' ? seats.map(({ actor }) => actor) : draftTeammates(seats, this.self);
-    const targetActors = audience.filter(
+    const targetPlayers = audience.filter(
       (actor) => actor !== this.self && !this.#departed.has(actor),
     );
-    if (targetActors.length)
-      this.#client.raiseEvent(
+    if (targetPlayers.length)
+      this.#client?.sendEvent(
         event.chat,
         JSON.stringify({ lineup: seats.map((seat) => seat.actor).join(','), channel, value: text }),
         {
-          targetActors,
+          targetPlayers,
         },
       );
     this.#callbacks.chat(this.self, text, channel, pickNumber(own));
@@ -514,7 +535,7 @@ export class RaidRoom {
       !this.#joined ||
       this.#closed ||
       this.#roster.length ||
-      this.self !== this.#client.myRoomMasterActorNr()
+      this.self !== (this.#client?.room?.masterClientNumber ?? 0)
     )
       return;
     const seats = this.#members();
@@ -525,18 +546,17 @@ export class RaidRoom {
       only?.actor === this.self &&
       isOriginalRaidHero(only.hero)
     ) {
-      this.#client.myRoom().setIsOpen(false);
+      this.#client?.room?.setOpen(false);
       this.close();
       this.#callbacks.solo(only.hero, only.outfit, only.rageLoadout);
       return;
     }
     if (!isPlayableRaidRoster(seats) || !this.#includesQuickGroup(seats)) return;
     if (this.#callbacks.ticket) {
-      this.#client.myRoom().setPlayerTTL(RAID_RESUME_WINDOW_MS);
-      this.#client.myRoom().setCustomProperty(hostProperty, this.self);
+      this.#client?.room?.setProperties({ [hostProperty]: this.self });
     }
-    this.#client.myRoom().setIsOpen(false);
-    this.#client.raiseEvent(event.start, JSON.stringify(seats));
+    this.#client?.room?.setOpen(false);
+    this.#client?.sendEvent(event.start, JSON.stringify(seats));
     this.#begin(seats, this.self);
   }
   #begin(roster: RaidSeat[], host: number) {
@@ -546,7 +566,7 @@ export class RaidRoom {
     if (this.#callbacks.ticket) {
       this.#ticket = {
         version: RAID_RULES_VERSION,
-        room: this.#client.myRoom().name,
+        room: this.#client!.room!.name,
         user: this.#user,
         actor: this.self,
         seats: roster,
@@ -596,7 +616,7 @@ export class RaidRoom {
       }
       this.#host = next;
       if (this.host && this.#ticket)
-        this.#client.myRoom().setCustomProperty(hostProperty, this.self);
+        this.#client?.room?.setProperties({ [hostProperty]: this.self });
     }
     this.#callbacks.membership([...this.#departed], hostChanged);
   }
@@ -621,7 +641,6 @@ export class RaidRoom {
       batches: [],
       request: '',
       progressAt: -Infinity,
-      fresh: false,
     };
     this.#callbacks.reconnecting?.();
     this.#scheduleRejoin();
@@ -634,20 +653,14 @@ export class RaidRoom {
         this.fail('resumeExpired');
         return;
       }
-      const state = this.#client.state();
-      if (this.#joined && this.#client.isJoinedToRoom()) {
+      if (this.#joined && this.#client?.isInRoom) {
         if (Date.now() - recovery.progressAt >= 4 * retryMs) this.#requestHistory();
-      } else if (state === Client.State.Disconnected || state === Client.State.Error) {
-        if (recovery.fresh || !this.#client.reconnectAndRejoin()) {
-          recovery.fresh = true;
-          this.#client.connectToRegionMaster('asia');
-        }
-      }
+      } else this.#connect();
       this.#scheduleRejoin();
     }, retryMs);
   }
   #recoveryHost() {
-    const host = this.#client.myRoom().getCustomProperty(hostProperty);
+    const host = this.#client?.room?.customProperties[hostProperty];
     return typeof host === 'number' &&
       host !== this.self &&
       this.#roster.some((seat) => seat.actor === host)
@@ -661,8 +674,8 @@ export class RaidRoom {
     recovery.batches = [];
     recovery.request = crypto.randomUUID();
     recovery.progressAt = Date.now();
-    this.#client.raiseEvent(event.catchUp, JSON.stringify(recovery.request), {
-      targetActors: [host],
+    this.#client?.sendEvent(event.catchUp, JSON.stringify(recovery.request), {
+      targetPlayers: [host],
     });
   }
   #sendHistory(actor: number, request: unknown) {
@@ -677,12 +690,12 @@ export class RaidRoom {
       return;
     const state = this.#callbacks.resumeState?.(actor);
     if (!state) return;
-    const target = { targetActors: [actor] };
+    const target = { targetPlayers: [actor] };
     let chunk: string[] = [];
     let chars = 0;
     const flush = () => {
       if (!chunk.length) return;
-      this.#client.raiseEvent(
+      this.#client?.sendEvent(
         event.history,
         '{"request":' + JSON.stringify(request) + ',"batches":[' + chunk.join(',') + ']}',
         target,
@@ -698,7 +711,7 @@ export class RaidRoom {
     }
     flush();
     const { tick, paused, seq, aimId } = state;
-    this.#client.raiseEvent(
+    this.#client?.sendEvent(
       event.caughtUp,
       JSON.stringify({
         request,
@@ -788,16 +801,16 @@ export class RaidRoom {
     const data = { seq: ++this.#seq, action, payload, aimId, castInterruptions };
     if (this.host) this.#callbacks.intent(this.self, data);
     else
-      this.#client.raiseEvent(event.intent, JSON.stringify(data), { targetActors: [this.#host] });
+      this.#client?.sendEvent(event.intent, JSON.stringify(data), { targetPlayers: [this.#host] });
     return true;
   }
   frames(batch: RaidFrames) {
     if (this.host && !this.#closed && !this.#recovery)
-      this.#client.raiseEvent(event.frames, JSON.stringify(batch));
+      this.#client?.sendEvent(event.frames, JSON.stringify(batch));
   }
   setPaused(paused: boolean) {
-    if (!this.canPause || !this.#client.isJoinedToRoom()) return false;
-    this.#client.raiseEvent(event.pause, JSON.stringify(paused));
+    if (!this.canPause || !this.#client?.isInRoom) return false;
+    this.#client?.sendEvent(event.pause, JSON.stringify(paused));
     return true;
   }
   complete() {
@@ -818,10 +831,7 @@ export class RaidRoom {
     clearTimeout(this.#timer);
     clearTimeout(this.#draftTimer);
     clearTimeout(this.#resumeTimer);
-    if (this.#client.isJoinedToRoom()) {
-      if (suspend && this.#ticket) this.#client.suspendRoom();
-      else if (this.#ticket) this.#client.leaveRoom();
-    }
-    this.#client.disconnect();
+    this.#session?.close(suspend && !!this.#ticket);
+    this.#client = undefined;
   }
 }

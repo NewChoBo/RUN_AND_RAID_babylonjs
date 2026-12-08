@@ -1,17 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import Photon from 'photon-realtime';
+import { mockPhoton } from './photon-peer.mjs';
 import { RaidRoom } from '../../../src/platform/photon/raid/raid-room.ts';
 
 function roomPeer(t, entry = 'host') {
-  const Client = Photon.LoadBalancing.LoadBalancingClient;
   const actor = entry === 'host' ? 1 : 2;
   let now = 0;
   let client;
   t.mock.method(performance, 'now', () => now);
-  t.mock.method(Client.prototype, 'connectToRegionMaster', function () {
-    client = this;
-    return true;
+  mockPhoton(t, (peer) => {
+    client = peer;
   });
   const document = Object.assign(new EventTarget(), { hidden: false });
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'document');
@@ -23,15 +21,15 @@ function roomPeer(t, entry = 'host') {
     if (previous) Object.defineProperty(globalThis, 'document', previous);
     else delete globalThis.document;
   });
-  client.disconnect = () => {};
-  client.myActor = () => ({ actorNr: actor });
-  client.myRoomMasterActorNr = () => 1;
-  client.myRoomActorsArray = () => [{ actorNr: 1 }, { actorNr: 2 }];
-  client.raiseEvent = (...args) => calls.push(args);
-  client.isJoinedToRoom = () => true;
+
+  client.localPlayer = { number: actor };
+  client.room.masterClientNumber = 1;
+  client.room.players = [{ number: 1 }, { number: 2 }];
+  client.sendEvent = (...args) => calls.push(args);
+  client.isInRoom = true;
   assert.equal(room.pingMs(), null);
   assert.equal(calls.length, 0);
-  client.onJoinRoom();
+  client.emit('roomJoined');
   calls.length = 0; // Omit the normal draft or draft-sync event.
   return {
     room,
@@ -39,7 +37,7 @@ function roomPeer(t, entry = 'host') {
     actor,
     calls,
     advance: (ms) => (now += ms),
-    receive: ([code, raw], sender = actor) => client.onEvent(code, raw, sender),
+    receive: ([code, raw], sender = actor) => client.packet(code, raw, sender),
     hide(hidden) {
       document.hidden = hidden;
       document.dispatchEvent(new Event('visibilitychange'));
@@ -52,7 +50,7 @@ for (const entry of ['host', 'join']) {
     const { room, actor, calls, advance, receive } = roomPeer(t, entry);
     assert.equal(room.pingMs(), null);
     const first = calls[0];
-    assert.deepEqual(first[2], { targetActors: [actor] });
+    assert.deepEqual(first[2], { targetPlayers: [actor] });
     advance(24);
     receive(first, actor === 1 ? 2 : 1);
     receive([first[0], 'unknown probe']);
@@ -101,11 +99,10 @@ test('hidden tabs, a rejoin and leaving the room discard the previous sample and
   advance(36);
   receive(calls[2]);
   assert.equal(room.pingMs(), 36);
-  client.isJoinedToRoom = () => false;
-  client.onStateChange(Photon.LoadBalancing.LoadBalancingClient.State.ConnectingToGameserver);
+  client.isInRoom = false;
   assert.equal(room.pingMs(), null);
-  client.isJoinedToRoom = () => true;
-  client.onJoinRoom();
+  client.isInRoom = true;
+  client.emit('roomJoined');
   assert.equal(room.pingMs(), null);
   receive(calls[2]);
   assert.equal(room.pingMs(), null);

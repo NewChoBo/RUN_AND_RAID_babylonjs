@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import Photon from 'photon-realtime';
+import { mockPhoton } from './photon-peer.mjs';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
 import { raidMovementInput } from '../../../src/game/raid/movement/raid-movement-input.ts';
 import { RaidRoom } from '../../../src/platform/photon/raid/raid-room.ts';
@@ -12,10 +12,9 @@ const seats = ['hof', 'hammer', 'flare', 'alice'].map((hero, index) => ({
 
 test('only the custom host broadcasts pause, and only custom peers accept it from the host', (t) => {
   let client;
-  const Client = Photon.LoadBalancing.LoadBalancingClient;
-  t.mock.method(Client.prototype, 'connectToRegionMaster', function () {
-    client = this;
-    return true;
+
+  mockPhoton(t, (peer) => {
+    client = peer;
   });
   for (const [entry, actor] of [
     ['host', 1],
@@ -31,22 +30,22 @@ test('only the custom host broadcasts pause, and only custom peers accept it fro
     });
     const transport = client;
     t.after(() => room.close());
-    transport.myActor = () => ({ actorNr: actor });
-    transport.myRoomActorsArray = () => seats.map((seat) => ({ actorNr: seat.actor }));
-    transport.myRoomMasterActorNr = () => 1;
-    transport.isJoinedToRoom = () => true;
-    transport.disconnect = () => {};
-    transport.raiseEvent = t.mock.fn();
-    transport.onJoinRoom();
+    transport.localPlayer = { number: actor };
+    transport.room.players = seats.map((seat) => ({ number: seat.actor }));
+    transport.room.masterClientNumber = 1;
+    transport.isInRoom = true;
+
+    transport.sendEvent = t.mock.fn();
+    transport.emit('roomJoined');
     assert.equal(room.setPaused(true), false, 'No running round');
-    transport.onEvent(10, JSON.stringify(seats), 1);
-    transport.raiseEvent.mock.resetCalls();
+    transport.packet(10, JSON.stringify(seats), 1);
+    transport.sendEvent.mock.resetCalls();
     const host = entry === 'host';
     assert.equal(room.canPause, host);
     assert.equal(room.setPaused(true), host);
     assert.equal(room.setPaused(false), host);
     assert.deepEqual(
-      transport.raiseEvent.mock.calls.map((call) => call.arguments),
+      transport.sendEvent.mock.calls.map((call) => call.arguments),
       host
         ? [
             [19, 'true'],
@@ -55,10 +54,10 @@ test('only the custom host broadcasts pause, and only custom peers accept it fro
         : [],
     );
 
-    transport.onEvent(19, 'true', 4);
-    transport.onEvent(19, '"true"', 1);
-    transport.onEvent(19, 'true', 1);
-    transport.onEvent(19, 'false', 1);
+    transport.packet(19, 'true', 4);
+    transport.packet(19, '"true"', 1);
+    transport.packet(19, 'true', 1);
+    transport.packet(19, 'false', 1);
     assert.deepEqual(
       pause.mock.calls.map((call) => call.arguments),
       entry === 'join' ? [[true], [false]] : [],

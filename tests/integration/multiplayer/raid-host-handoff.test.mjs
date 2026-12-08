@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import Photon from 'photon-realtime';
+import { mockPhoton } from './photon-peer.mjs';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
 import { RaidAuthority } from '../../../src/game/raid/session/raid-authority.ts';
 import { raidMovementInput } from '../../../src/game/raid/movement/raid-movement-input.ts';
@@ -10,11 +10,9 @@ import { createRaidOnlineClock } from '../../../src/features/raid/battle/raid-on
 const seats = ['hammer', 'longshot', 'flare', 'alice'].map((hero, i) => ({ actor: i + 1, hero }));
 
 test('live host follows original picks even after two departures, and departed frames are ignored', (t) => {
-  const Client = Photon.LoadBalancing.LoadBalancingClient;
   let client;
-  t.mock.method(Client.prototype, 'connectToRegionMaster', function () {
-    client = this;
-    return true;
+  mockPhoton(t, (peer) => {
+    client = peer;
   });
   const start = t.mock.fn(),
     membership = t.mock.fn(),
@@ -28,39 +26,39 @@ test('live host follows original picks even after two departures, and departed f
     pause() {},
     closed: () => assert.fail('The match should remain open'),
   });
-  const live = seats.map((seat) => ({ actorNr: seat.actor }));
-  client.myRoomActorsArray = () => live;
-  client.myActor = () => ({ actorNr: 4 });
-  client.myRoomMasterActorNr = () => live[0].actorNr;
-  client.isJoinedToRoom = () => true;
-  client.raiseEvent = t.mock.fn();
-  client.disconnect = () => {};
+  const live = seats.map((seat) => ({ number: seat.actor }));
+  client.room.players = live;
+  client.localPlayer = { number: 4 };
+  Object.defineProperty(client.room, 'masterClientNumber', { get: () => live[0].number });
+  client.isInRoom = true;
+  client.sendEvent = t.mock.fn();
+
   t.after(() => room.close());
-  client.onJoinRoom();
-  client.onEvent(10, JSON.stringify(seats), 1);
+  client.emit('roomJoined');
+  client.packet(10, JSON.stringify(seats), 1);
   assert.equal(start.mock.callCount(), 1);
 
-  const leave = () => client.onActorLeave(live.shift(), false);
+  const leave = () =>
+    client.emit('playerLeft', { playerNumber: live.shift().number, isInactive: false });
   leave();
   assert.equal(room.host, false);
-  client.onEvent(12, '"old host"', 1);
-  client.onEvent(12, '"second pick"', 2);
+  client.packet(12, '"old host"', 1);
+  client.packet(12, '"second pick"', 2);
   assert.deepEqual(
     received.mock.calls.map((call) => call.arguments),
     [['second pick']],
   );
   leave();
-  assert.equal(client.myRoomMasterActorNr(), 3);
+  assert.equal(client.room.masterClientNumber, 3);
   assert.equal(room.host, true, 'Actor 4 was pick 3 and actor 3 was pick 4');
   assert.equal(room.setPaused(false), true);
-  client.onEvent(11, '"departed command"', 2);
-  client.onEvent(11, '"live command"', 3);
+  client.packet(11, '"departed command"', 2);
+  client.packet(11, '"live command"', 3);
   assert.deepEqual(
     intent.mock.calls.map((call) => call.arguments),
     [[3, 'live command']],
   );
-  client.onActorLeave({ actorNr: 2 }, false);
-  client.onActorLeave({ actorNr: 4 }, true);
+  client.emit('playerLeft', { playerNumber: 2, isInactive: false });
   assert.deepEqual(
     membership.mock.calls.map((call) => call.arguments),
     [
@@ -71,11 +69,9 @@ test('live host follows original picks even after two departures, and departed f
 });
 
 test('a loading guest receives frames and host changes in arrival order after its roster loads', async (t) => {
-  const Client = Photon.LoadBalancing.LoadBalancingClient;
   let client;
-  t.mock.method(Client.prototype, 'connectToRegionMaster', function () {
-    client = this;
-    return true;
+  mockPhoton(t, (peer) => {
+    client = peer;
   });
   const rosterLoaded = Promise.withResolvers();
   const delivered = [];
@@ -89,20 +85,20 @@ test('a loading guest receives frames and host changes in arrival order after it
     membership: (departed, promoted) => delivered.push(['membership', departed, promoted]),
     closed: () => assert.fail('The guest should stay in the round'),
   });
-  const live = seats.map(({ actor }) => ({ actorNr: actor }));
-  client.myRoomActorsArray = () => live;
-  client.myActor = () => ({ actorNr: 4 });
-  client.myRoomMasterActorNr = () => live[0].actorNr;
-  client.isJoinedToRoom = () => true;
-  client.raiseEvent = t.mock.fn();
-  client.disconnect = () => {};
+  const live = seats.map(({ actor }) => ({ number: actor }));
+  client.room.players = live;
+  client.localPlayer = { number: 4 };
+  Object.defineProperty(client.room, 'masterClientNumber', { get: () => live[0].number });
+  client.isInRoom = true;
+  client.sendEvent = t.mock.fn();
+
   t.after(() => room.close());
-  client.onJoinRoom();
-  client.onEvent(10, JSON.stringify(seats), 1);
-  client.onEvent(12, '"old host frame"', 1);
-  client.onActorLeave(live.shift(), false);
-  client.onEvent(12, '"delayed departed frame"', 1);
-  client.onEvent(12, '"new host frame"', 2);
+  client.emit('roomJoined');
+  client.packet(10, JSON.stringify(seats), 1);
+  client.packet(12, '"old host frame"', 1);
+  client.emit('playerLeft', { playerNumber: live.shift().number, isInactive: false });
+  client.packet(12, '"delayed departed frame"', 1);
+  client.packet(12, '"new host frame"', 2);
   assert.deepEqual(delivered, []);
 
   rosterLoaded.resolve();
