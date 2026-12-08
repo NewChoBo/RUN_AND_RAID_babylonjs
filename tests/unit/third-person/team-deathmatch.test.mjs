@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { TeamDeathmatch, idleFieldInput } from '#game/third-person/team-deathmatch.ts';
+import { TeamDeathmatch } from '#game/third-person/team-deathmatch.ts';
+import { idleFieldInput } from '#game/third-person/arena-session.ts';
 test('both seats use their own hero and resolve manual attacks in the same tick', () => {
   const game = new TeamDeathmatch(['hammer', 'longshot']);
   assert.equal(game.players[1].hero, 'longshot');

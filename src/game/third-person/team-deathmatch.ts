@@ -15,8 +15,10 @@ import { FieldMatch } from '../session/field-match.ts';
 import { buildTerrain } from '../terrain/build-terrain.ts';
 import type { TerrainSpec } from '../terrain/terrain.ts';
 
-export const arenaRulesVersion = 1;
-export const arenaHz = 30;
+import { idleFieldInput, type ArenaSession } from './arena-session.ts';
+
+export const deathmatchRoom = { mode: 'team-deathmatch', version: 1, tickRate: 30 } as const;
+const { tickRate: arenaHz, version: arenaRulesVersion } = deathmatchRoom;
 export const deathmatchRules = { scoreLimit: 3, timeLimitTicks: 180 * arenaHz };
 export const courtyard: TerrainSpec = {
   id: 'courtyard',
@@ -36,11 +38,7 @@ export const courtyard: TerrainSpec = {
     { kind: 'wall', x: 0, z: 15.5, halfX: 14, halfZ: 0.5, top: 2.8 },
   ],
 };
-export function idleFieldInput(): FieldInput {
-  return { move: { x: 0, z: 0 }, auto: false, shoot: false, jump: false };
-}
-
-export class TeamDeathmatch {
+export class TeamDeathmatch implements ArenaSession {
   readonly terrain = buildTerrain(courtyard);
   readonly match: FieldMatch;
   readonly players: readonly FieldSession[];

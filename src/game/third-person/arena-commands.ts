@@ -1,5 +1,5 @@
 import { fieldSkills, type FieldInput, type FieldSkill } from '../session/field-session.ts';
-import { idleFieldInput } from './team-deathmatch.ts';
+import { idleFieldInput } from './arena-session.ts';
 
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

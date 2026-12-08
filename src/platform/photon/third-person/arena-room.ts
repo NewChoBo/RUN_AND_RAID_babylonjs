@@ -1,12 +1,13 @@
 import Photon from 'photon-realtime';
 import { isOriginalHero, type HeroId } from '#game/heroes/hero-id.ts';
 import {
-  arenaRulesVersion,
-  arenaHz,
-  type TeamDeathmatch,
-} from '#game/third-person/team-deathmatch.ts';
+  idleFieldInput,
+  type ArenaRoomRules,
+  type ArenaSession,
+} from '#game/third-person/arena-session.ts';
 import {
   ArenaInputQueue,
+  readArenaInput,
   readArenaBatch,
   type ArenaFrame,
 } from '#game/third-person/arena-commands.ts';
@@ -20,7 +21,7 @@ export interface ArenaConnection {
   readonly heroes: Heroes;
   readonly slot: 0 | 1;
   play(
-    game: TeamDeathmatch,
+    game: ArenaSession,
     sample: () => FieldInput,
     changed: () => void,
     ended: (reason: ArenaRoomFailure) => void,
@@ -30,6 +31,7 @@ export interface ArenaConnection {
 /** The Photon master owns the match clock; both seats apply its accepted tick batches. */
 export function joinArenaRoom(
   appId: string,
+  rules: ArenaRoomRules,
   code: string,
   host: boolean,
   hero: HeroId,
@@ -42,7 +44,7 @@ export function joinArenaRoom(
     const client = new Client(
       Photon.ConnectionProtocol.Wss,
       appId,
-      'hero-tps-' + arenaRulesVersion,
+      'hero-tps-' + rules.mode + '-' + rules.version,
     );
     const slot = host ? 0 : 1;
     let peer = 0,
@@ -53,7 +55,7 @@ export function joinArenaRoom(
     let failure: ArenaRoomFailure | undefined;
     let onEnd: ((reason: ArenaRoomFailure) => void) | undefined;
     let timer: ReturnType<typeof setInterval> | undefined;
-    let game: TeamDeathmatch | undefined;
+    let game: ArenaSession | undefined;
     let sample: (() => FieldInput) | undefined, changed: (() => void) | undefined;
     let seq = 0,
       sampled = 0,
@@ -91,7 +93,7 @@ export function joinArenaRoom(
         clearInterval(timer);
         return;
       }
-      const local = sample();
+      const local = readArenaInput(sample()) ?? idleFieldInput();
       if (releasing) {
         local.jump = 'release';
         releasing = false;
@@ -121,7 +123,15 @@ export function joinArenaRoom(
       if (started || !ready || closed) return;
       started = true;
       if (host) send(events.go, null);
-      timer = setInterval(beat, 1000 / arenaHz);
+      const period = 1000 / rules.tickRate;
+      const startTime = performance.now();
+      timer = setInterval(() => {
+        if (!host) return beat();
+        const target = Math.floor((performance.now() - startTime) / period);
+        const steps = Math.min(target - game!.match.tick, rules.tickRate);
+        for (let i = 0; i < steps && !game!.match.result; i++) beat();
+        if (game!.match.result) clearInterval(timer);
+      }, period);
       changed?.();
     }
     function seat(heroes: Heroes) {
