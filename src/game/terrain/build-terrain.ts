@@ -238,19 +238,24 @@ export function buildTerrain(spec: TerrainSpec, limits = defaultTerrainLimits): 
     return ceiling === Infinity ? undefined : ceiling;
   }
 
+  const endpoints: readonly number[] = [0, 1];
   // Split a half-cell stride at exact shape edges too, including walls thinner than one cell.
   function crossings(x: number, z: number, dx: number, dz: number) {
-    const cuts = new Set<number>([0, 1]);
+    let cuts: Set<number> | undefined;
     function cut(edge: number, start: number, delta: number) {
       const t = (edge - start) / delta;
-      if (t > 0 && t < 1) cuts.add(t);
+      if (t > 0 && t < 1) (cuts ??= new Set(endpoints)).add(t);
     }
     cut(minX, x, dx);
     cut(maxX, x, dx);
     cut(minZ, z, dz);
     cut(maxZ, z, dz);
-    for (let j = row(Math.min(z, z + dz)); j <= row(Math.max(z, z + dz)); j++) {
-      for (let i = column(Math.min(x, x + dx)); i <= column(Math.max(x, x + dx)); i++) {
+    const firstRow = row(Math.min(z, z + dz)),
+      lastRow = row(Math.max(z, z + dz));
+    const firstCol = column(Math.min(x, x + dx)),
+      lastCol = column(Math.max(x, x + dx));
+    for (let j = firstRow; j <= lastRow; j++) {
+      for (let i = firstCol; i <= lastCol; i++) {
         const tile = at(i, j);
         cut(minX + i * cell, x, dx);
         cut(minZ + j * cell, z, dz);
@@ -263,11 +268,29 @@ export function buildTerrain(spec: TerrainSpec, limits = defaultTerrainLimits): 
         }
       }
     }
-    return [...cuts].sort((a, b) => a - b);
+    return cuts ? [...cuts].sort((a, b) => a - b) : endpoints;
   }
 
   const strides = (dx: number, dz: number) =>
     Math.max(1, Math.ceil(Math.hypot(dx, dz) / (cell / 2)));
+
+  // A half-cell stride touches at most two rows and columns. On one uninterrupted
+  // floor no rim point crosses a wall, step or hill along that stride.
+  function sameFloor(x: number, z: number, endX: number, endZ: number) {
+    if (!inside(endX, endZ)) return false;
+    const left = column(Math.min(x, endX)),
+      right = column(Math.max(x, endX));
+    const bottom = row(Math.min(z, endZ)),
+      top = row(Math.max(z, endZ));
+    const surface = at(left, bottom).surface;
+    for (let j = bottom; j <= top; j++)
+      for (let i = left; i <= right; i++) {
+        const tile = at(i, j);
+        if (tile.surface !== surface || tile.edges.length || tile.hills) return false;
+      }
+    return true;
+  }
+
   return {
     id: spec.id,
     shapes: boxes.length ? [...spec.shapes, ...boxes] : spec.shapes,
@@ -279,7 +302,7 @@ export function buildTerrain(spec: TerrainSpec, limits = defaultTerrainLimits): 
     supportAt: boxes.length ? supportAt : bareAt,
     standable(x, z, feet, body = bodyHeight) {
       const surface = surfaceAt(x, z);
-      const nearby = boxesAt(x, z);
+      const nearby = boxes.length ? boxesAt(x, z) : undefined;
       const head = nearby ? Math.max(feet, supportAt(x, z, feet)) + body : feet + body;
       if (nearby)
         for (const box of nearby) {
@@ -378,17 +401,16 @@ export function buildTerrain(spec: TerrainSpec, limits = defaultTerrainLimits): 
         for (const probe of probes) {
           const px = x + probe.x,
             pz = z + probe.z;
-          // Each rim point starts on the floor it reached on the previous stride.
-          let support = probe.x || probe.z ? Math.max(feet, bareAt(px, pz)) : feet;
           // A point already in a wall or past the edge, or under a ledge it could not have
           // climbed, does not hold the body there: the others decide whether it may move.
+          if (!inside(px, pz)) continue;
+          if (sameFloor(px, pz, px + sx, pz + sz)) continue;
           const here = surfaceAt(px, pz);
-          if (
-            !inside(px, pz) ||
-            here?.kind === 'wall' ||
-            height(here, px, pz) - support > limits.step
-          )
-            continue;
+          if (here?.kind === 'wall') continue;
+          const ground = height(here, px, pz);
+          // Each rim point starts on the floor it reached on the previous stride.
+          let support = probe.x || probe.z ? Math.max(feet, ground) : feet;
+          if (ground - support > limits.step) continue;
           const cuts = crossings(px, pz, sx, sz);
           for (let i = 1; i < cuts.length; i++) {
             const start = cuts[i - 1]!,
