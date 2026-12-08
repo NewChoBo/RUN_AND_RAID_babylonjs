@@ -17,15 +17,17 @@ const camera: CameraPose = {
   eye: { x: quarterOffset.x * 3, y: 1.4 + quarterOffset.y * 3, z: quarterOffset.z * 3 },
   look: { x: 0, y: 1.4, z: 0 },
 };
+const pitch = Math.atan2(quarterOffset.y, Math.hypot(quarterOffset.x, quarterOffset.z));
 
 export const editorStage = {
   size: mapSize,
   camera,
+  pan(dx: number, dy: number, metresPerPixel: number) {
+    return quarterDirection(-dx * metresPerPixel, (dy * metresPerPixel) / Math.sin(pitch));
+  },
   frustum(aspect: number) {
     const right = quarterDirection(1, 0),
       forward = quarterDirection(0, 1);
-    const horizontal = Math.hypot(quarterOffset.x, quarterOffset.z);
-    const pitch = Math.atan2(quarterOffset.y, horizontal);
     const span = (axis: { x: number; z: number }) =>
       (mapSize.x * Math.abs(axis.x) + mapSize.z * Math.abs(axis.z)) / 2;
     const halfHeight =

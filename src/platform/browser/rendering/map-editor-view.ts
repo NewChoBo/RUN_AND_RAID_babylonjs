@@ -4,6 +4,9 @@ export type MapEditorStage = typeof editorStage;
 export type MapEditorPiece = EditorFrame['pieces'][number];
 
 export interface MapEditorView {
+  zoom(factor: number): void;
+  pan(dx: number, dy: number): void;
+  fit(): void;
   show(frame: EditorFrame): void;
   hit(x: number, y: number): string | undefined;
   ground(x: number, y: number): { x: number; z: number } | undefined;

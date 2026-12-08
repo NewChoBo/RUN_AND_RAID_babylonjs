@@ -7,13 +7,13 @@ import { survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 
 const point = { x: 0, z: 0 };
 const events = [
-  { id: 'brief', when: { kind: 'start' }, then: { kind: 'message', text: 'Reach the gate' } },
+  { id: 'brief', when: { kind: 'start' }, action: { kind: 'message', text: 'Reach the gate' } },
   {
     id: 'gate',
     when: { kind: 'region', x: 4, z: 0, radius: 1 },
-    then: { kind: 'score', points: 2 },
+    action: { kind: 'score', points: 2 },
   },
-  { id: 'time', when: { kind: 'elapsed', seconds: 2 }, then: { kind: 'score', points: 1 } },
+  { id: 'time', when: { kind: 'elapsed', seconds: 2 }, action: { kind: 'score', points: 1 } },
 ];
 test('authored conditions run once per trial and resolve the goal before the deadline', () => {
   const scenario = { target: 3, limit: 2, events };

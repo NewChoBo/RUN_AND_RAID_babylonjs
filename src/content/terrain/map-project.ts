@@ -28,9 +28,9 @@ const integer = (v: unknown, min: number, max: number): v is number =>
   numeric(v, min, max) && Number.isInteger(v);
 export const mapLimits = { name: 64, points: 999, seconds: 3600, message: 160, radius: 16 };
 function validEvent(v: unknown): v is MapEvent {
-  if (!record(v) || typeof v.id !== 'string' || !v.id || !record(v.when) || !record(v.then))
+  if (!record(v) || typeof v.id !== 'string' || !v.id || !record(v.when) || !record(v.action))
     return false;
-  const { when, then } = v;
+  const { when, action } = v;
   const condition =
     when.kind === 'start' ||
     (when.kind === 'elapsed' && integer(when.seconds, 1, mapLimits.seconds)) ||
@@ -40,12 +40,12 @@ function validEvent(v: unknown): v is MapEvent {
       numeric(when.radius, 0.5, mapLimits.radius));
   return (
     condition &&
-    (then.kind === 'win' ||
-      then.kind === 'lose' ||
-      (then.kind === 'score' && integer(then.points, 1, mapLimits.points)) ||
-      (then.kind === 'message' &&
-        typeof then.text === 'string' &&
-        then.text.length <= mapLimits.message))
+    (action.kind === 'win' ||
+      action.kind === 'lose' ||
+      (action.kind === 'score' && integer(action.points, 1, mapLimits.points)) ||
+      (action.kind === 'message' &&
+        typeof action.text === 'string' &&
+        action.text.length <= mapLimits.message))
   );
 }
 export function readLibrary(raw: string): MapLibrary | undefined {

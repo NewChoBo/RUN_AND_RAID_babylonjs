@@ -33,6 +33,7 @@ export function createMapEditorView(
   const { eye, look } = stage.camera;
   const mapSize = stage.size;
   const camera = new FreeCamera('overview', new Vector3(eye.x, eye.y, eye.z), scene);
+  let magnification = 1;
   camera.setTarget(new Vector3(look.x, look.y, look.z));
   camera.mode = Camera.ORTHOGRAPHIC_CAMERA;
   new HemisphericLight('sky', new Vector3(0, 1, 0), scene).intensity = 0.85;
@@ -107,10 +108,10 @@ export function createMapEditorView(
     if (!canvas.clientWidth || !canvas.clientHeight) return;
     engine.resize();
     const { halfWidth, halfHeight } = stage.frustum(canvas.clientWidth / canvas.clientHeight);
-    camera.orthoTop = halfHeight;
-    camera.orthoBottom = -halfHeight;
-    camera.orthoLeft = -halfWidth;
-    camera.orthoRight = halfWidth;
+    camera.orthoTop = halfHeight / magnification;
+    camera.orthoBottom = -halfHeight / magnification;
+    camera.orthoLeft = -halfWidth / magnification;
+    camera.orthoRight = halfWidth / magnification;
     render();
   }
   const observer = new ResizeObserver(resize);
@@ -179,6 +180,26 @@ export function createMapEditorView(
     { once: true },
   );
   return {
+    zoom(factor) {
+      magnification = Math.max(0.6, Math.min(4, magnification * factor));
+      resize();
+    },
+    pan(dx, dy) {
+      if (!canvas.clientHeight || !camera.orthoTop) return;
+      const shift = stage.pan(dx, dy, (2 * camera.orthoTop) / canvas.clientHeight);
+      camera.position.x =
+        eye.x +
+        Math.max(-mapSize.x / 2, Math.min(mapSize.x / 2, camera.position.x - eye.x + shift.x));
+      camera.position.z =
+        eye.z +
+        Math.max(-mapSize.z / 2, Math.min(mapSize.z / 2, camera.position.z - eye.z + shift.z));
+      render();
+    },
+    fit() {
+      camera.position.set(eye.x, eye.y, eye.z);
+      magnification = 1;
+      resize();
+    },
     show({ pieces, selected, spawn: start, region }) {
       const ids = new Set(pieces.map((p) => p.id));
       for (const [id, node] of nodes)

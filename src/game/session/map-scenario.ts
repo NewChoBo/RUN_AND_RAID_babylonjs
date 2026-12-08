@@ -9,7 +9,7 @@ export type MapAction =
 export interface MapEvent {
   readonly id: string;
   readonly when: MapCondition;
-  readonly then: MapAction;
+  readonly action: MapAction;
 }
 
 export interface MapScenario {
@@ -39,7 +39,7 @@ export class MapScenarioRun {
     if (this.outcome) return;
     const { target, limit, events } = this.scenario;
     this.remaining = Math.max(0, limit - Math.floor(tick / this.tickRate));
-    for (const { id, when, then } of events) {
+    for (const { id, when, action } of events) {
       if (this.#fired.has(id)) continue;
       if (when.kind === 'elapsed' && tick < when.seconds * this.tickRate) continue;
       if (
@@ -48,16 +48,16 @@ export class MapScenarioRun {
       )
         continue;
       this.#fired.add(id);
-      switch (then.kind) {
+      switch (action.kind) {
         case 'message':
-          this.message = then.text;
+          this.message = action.text;
           break;
         case 'score':
-          this.score += then.points;
+          this.score += action.points;
           if (target && this.score >= target) this.outcome = 'win';
           break;
         default:
-          this.outcome = then.kind;
+          this.outcome = action.kind;
       }
       if (this.outcome) return;
     }
