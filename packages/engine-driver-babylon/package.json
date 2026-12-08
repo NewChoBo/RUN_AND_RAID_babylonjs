@@ -11,7 +11,7 @@
     "@run-and-raid/engine-core": "0.2.0"
   },
   "peerDependencies": {
-    "@babylonjs/core": "9.37.1",
-    "@babylonjs/loaders": "9.37.1"
+    "@babylonjs/core": "9.38.1",
+    "@babylonjs/loaders": "9.38.1"
   }
 }
