@@ -15,8 +15,9 @@ export const createThirdPersonControls: FieldCombatMode['controls'] = (
   enabled,
   aimShot,
   releaseInput,
+  initialHeading = 0,
 ) => {
-  let yaw = 0;
+  let yaw = initialHeading;
   let pitch = initialPitch;
   let pressed: ReturnType<typeof aimShot>;
   let state: 'free' | 'requesting' | 'locked' | 'local' | 'touch' = matchMedia('(pointer: coarse)')

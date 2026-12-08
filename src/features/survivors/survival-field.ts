@@ -41,6 +41,7 @@ export function createFieldEncounters(
       if (run?.upgrade(fieldSkills.indexOf(skill) as Skill)) repaint?.();
     };
     const progress: FieldEncounter['progress'] = run && {
+      finalDeath: true,
       get blocked() {
         return !!(run.choices || run.outcome);
       },

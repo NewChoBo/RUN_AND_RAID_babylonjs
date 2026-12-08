@@ -8,6 +8,7 @@ export interface FieldEntry {
   readonly signal: AbortSignal;
   changeHero(): void;
   restart(): void;
+  status(text: string): void;
 }
 export type FieldLaunch = (entry: FieldEntry) => Promise<() => void>;
 
@@ -47,7 +48,9 @@ export function openFieldPicker(
   const heading = element('header', menu);
   heading.append(uiButton(t('survivors', 'exit'), { action: exit, variant: 'compact' }));
   element('h1', heading, title);
-  const launch = configure(menu);
+  const options = element('div', menu);
+  options.className = 'field-picker-options';
+  const launch = configure(options);
   const roster = element('div', menu);
   roster.className = 'survival-hero-roster';
   const status = element('output', menu);
@@ -58,16 +61,19 @@ export function openFieldPicker(
     if (session || signal.aborted) return;
     const controller = new AbortController();
     session = controller;
-    roster.inert = true;
+    options.inert = roster.inert = true;
     status.textContent = t('survivors', 'loading');
     try {
       const showField = await launch({
         hero,
+        status(text) {
+          if (!controller.signal.aborted) status.textContent = text;
+        },
         signal: controller.signal,
         changeHero() {
           controller.abort();
           session = undefined;
-          picker.hidden = roster.inert = false;
+          picker.hidden = options.inert = roster.inert = false;
           status.textContent = '';
           button.focus({ preventScroll: true });
         },
@@ -83,10 +89,11 @@ export function openFieldPicker(
     } catch (error) {
       if (controller.signal.aborted) return;
       controller.abort();
-      console.error(error);
+      if (!(error instanceof FieldLaunchError)) console.error(error);
       session = undefined;
-      picker.hidden = roster.inert = false;
-      status.textContent = t('survivors', 'error');
+      picker.hidden = options.inert = roster.inert = false;
+      status.textContent =
+        error instanceof FieldLaunchError ? error.message : t('survivors', 'error');
     }
   }
   for (const hero of ORIGINAL_HERO_IDS) {
@@ -109,3 +116,6 @@ export function openFieldPicker(
     { once: true },
   );
 }
+
+/** A localized launch failure the picker can show directly. */
+export class FieldLaunchError extends Error {}

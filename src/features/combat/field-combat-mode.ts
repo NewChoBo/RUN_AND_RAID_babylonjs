@@ -32,6 +32,7 @@ export interface FieldCombatMode {
     enabled: () => boolean,
     aimShot: () => DirectBasicAttack | undefined,
     releaseInput: () => void,
+    initialHeading?: number,
   ): {
     playing(): boolean;
     refresh(): void;
@@ -63,22 +64,26 @@ export type PlayableFieldSession = SkillAimSource &
     | 'vision'
   >;
 
-/** The screen owns input and the clock. An encounter supplies the world and its own HUD. */
+/** The screen samples input. An online encounter owns the clock for both players. */
 export interface FieldEncounter {
   readonly session: PlayableFieldSession;
   renderer(surface: HTMLElement, label: string): FieldRenderHost;
-  start(): void;
+  readonly online?: { initialHeading: number; release(): void };
+  start(sample: () => FieldInput): void;
   ticked(): void;
   readonly progress?: {
     readonly blocked: boolean;
-    readonly kills: number;
+    readonly kills?: number;
+    readonly finalDeath?: boolean;
     mount(parent: HTMLElement, changed: () => void): void;
-    upgrade(skill: FieldSkill): void;
+    upgrade?(skill: FieldSkill): void;
     paint(): void;
   };
 }
 
 export interface FieldScenario {
+  /** A scenario with its own arena or room setup replaces the shared map picker. */
+  configure?(parent: HTMLElement): void;
   title(): string;
   open(
     entry: FieldEntry,

@@ -97,6 +97,7 @@ export function mountCombatField(
       return hit && { facing: hit.facing, slope: hit.slope };
     },
     releaseOrders,
+    encounter.online?.initialHeading,
   );
   const canPlay = () => fieldAvailable() && (view?.playing() ?? true);
   const direction = mode.attacks === 'assisted' ? mode.direction : view!.direction;
@@ -202,7 +203,8 @@ export function mountCombatField(
   function releaseOrders() {
     touch.reset();
     controls.clear();
-    practice.releaseControls();
+    if (encounter.online) encounter.online.release();
+    else practice.releaseControls();
     skillAim?.close();
     hud.release();
   }
@@ -246,7 +248,8 @@ export function mountCombatField(
   }
   encounter.progress?.mount(screen, paintField);
   const frames = createFieldFrames(practice, controls, {
-    active: () => active() && (!view || view.playing()) && !blocked(),
+    externalClock: !!encounter.online,
+    active: () => active() && (!!encounter.online || ((!view || view.playing()) && !blocked())),
     ticked() {
       paintField();
       encounter.ticked();
@@ -312,7 +315,11 @@ export function mountCombatField(
       screen.inert = false;
       screen.style.removeProperty('visibility');
       paintField();
-      encounter.start();
+      encounter.start(() =>
+        canPlay()
+          ? controls.take()
+          : { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false },
+      );
       view?.refresh();
       renderHost.focus();
     };

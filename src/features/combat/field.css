@@ -210,3 +210,7 @@ body:has(canvas[data-native-renderer]),
     bottom: calc(var(--base) + var(--disc) * 2 + 12px);
   }
 }
+
+.field-picker-options {
+  display: contents;
+}

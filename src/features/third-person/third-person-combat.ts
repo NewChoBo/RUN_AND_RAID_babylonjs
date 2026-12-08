@@ -2,6 +2,7 @@ import './third-person.css';
 import { crosshairSkillOrder } from '#presentation/third-person/quick-cast.ts';
 import { t } from '#content/locales/locale.ts';
 import type { FieldCombatMode, FieldScenario } from '../combat/field-combat-mode.ts';
+import { deathmatchScenario } from './team-deathmatch.ts';
 import { mountCombatField } from '../combat/field-screen.ts';
 import { createThirdPersonControls } from './third-person-controls.ts';
 import { openFieldPicker, fieldMapChoice } from '../combat/field-picker.ts';
@@ -18,11 +19,18 @@ export function openThirdPersonCombat(
     group.className = 'survival-mode-choice';
     group.setAttribute('role', 'group');
     group.setAttribute('aria-label', t('survivors', 'mode'));
-    for (const scenario of scenarios) {
+    const rooms = [...scenarios, deathmatchScenario()];
+    const settings = new Map<FieldScenario, HTMLElement>();
+    for (const scenario of rooms) {
       const button = uiButton(scenario.title(), {
         variant: 'compact',
         action() {
           selected = scenario;
+          map.group.hidden = !!scenario.configure;
+          help.textContent = scenario.configure
+            ? t('teamArena', 'localEsc')
+            : t('thirdPerson', 'instructions');
+          for (const [choice, panel] of settings) panel.hidden = choice !== selected;
           for (const peer of group.children)
             peer.setAttribute('aria-pressed', String(peer === button));
         },
@@ -30,8 +38,16 @@ export function openThirdPersonCombat(
       button.setAttribute('aria-pressed', String(scenario === selected));
       group.append(button);
     }
-    element('p', menu, t('thirdPerson', 'instructions')).className = 'survival-mode-info';
+    const help = element('p', menu, t('thirdPerson', 'instructions'));
+    help.className = 'survival-mode-info';
     const map = fieldMapChoice(menu);
+    for (const scenario of rooms) {
+      if (!scenario.configure) continue;
+      const panel = element('section', menu);
+      panel.hidden = scenario !== selected;
+      scenario.configure(panel);
+      settings.set(scenario, panel);
+    }
     return async (entry) => {
       const encounter = await selected.open(entry, map.selected(), thirdPersonCombat.attacks);
       entry.signal.throwIfAborted();

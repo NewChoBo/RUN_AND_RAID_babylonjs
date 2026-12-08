@@ -6,6 +6,7 @@ import type { FieldInput } from './field-input.ts';
 import type { FieldLook } from '#presentation/actors/field-look.ts';
 
 interface FrameHooks {
+  externalClock?: boolean;
   /** Whether the practice runs now. It stands still under settings and while hidden. */
   active(): boolean;
   /** The practice reached a new tick. */
@@ -26,7 +27,7 @@ interface FrameHooks {
 export function createFieldFrames(
   practice: PlayableFieldSession,
   input: FieldInput,
-  { active, ticked, refreshAim, drawCombatNumbers, drawFog, look }: FrameHooks,
+  { externalClock, active, ticked, refreshAim, drawCombatNumbers, drawFog, look }: FrameHooks,
 ) {
   const clock = new FrameTickClock();
   let seconds = 0;
@@ -49,7 +50,7 @@ export function createFieldFrames(
       if (!active()) return;
       const dt = Math.min(0.1, elapsed / 1000);
       seconds += dt;
-      const blend = clock.advance(dt, practice.tickRate, active, step);
+      const blend = externalClock ? 1 : clock.advance(dt, practice.tickRate, active, step);
       const position = practice.position;
       const delta = { x: position.x - previous.x, z: position.z - previous.z };
       if (seenTick !== practice.tick) {
@@ -66,6 +67,10 @@ export function createFieldFrames(
         subtick: blend,
         look: look(),
       });
+      if (externalClock) {
+        previous = position;
+        previousHeight = practice.height;
+      }
       drawFog(field);
       drawCombatNumbers(
         practice.combatView.healthChanges,

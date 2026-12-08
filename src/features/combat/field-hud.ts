@@ -45,7 +45,7 @@ export function createFieldHud(
   actions: HTMLElement,
   practice: PlayableFieldSession,
   handlers: HudActions,
-  progress?: { readonly kills: number },
+  progress?: { readonly kills?: number; readonly finalDeath?: boolean },
 ) {
   const skills = practice.definition.skills;
   const rack = element('div', actions);
@@ -177,9 +177,9 @@ export function createFieldHud(
       }
       // A run has no coming back: a fallen player has lost it.
       const health =
-        hud.respawnTicks && progress
+        hud.respawnTicks && progress?.finalDeath
           ? t('survivors', 'defeat')
-          : hud.respawnTicks
+          : hud.respawnTicks && !view.result
             ? t('survivors', 'reviving', {
                 seconds: Math.ceil(hud.respawnTicks / practice.tickRate),
               })
