@@ -10,7 +10,7 @@ test('both seats use their own hero and resolve manual attacks in the same tick'
   const fire = (facing) => ({ ...idleFieldInput(), facing, directBasic: { facing, slope: 0 } });
   game.step([fire(0), fire(Math.PI)]);
   assert.deepEqual(
-    game.match.actions.filter((x) => x.skill === 'basic').map((x) => x.slot ?? x.actor ?? x.caster),
+    game.match.actions.filter((x) => x.skill === 'basic').map((x) => x.slot),
     [0, 1],
   );
   for (let i = 0; i < 30; i++) game.step([idleFieldInput(), idleFieldInput()]);
