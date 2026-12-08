@@ -9,21 +9,22 @@ import {
   ArenaInputQueue,
   readArenaInput,
   readArenaBatch,
+  writeArenaBatch,
   type ArenaFrame,
 } from '#game/arena/arena-commands.ts';
 import type { FieldInput } from '#game/session/field-session.ts';
 
 const Client = Photon.LoadBalancing.LoadBalancingClient;
-const events = { hello: 1, roster: 2, ready: 3, go: 4, input: 5, frames: 6, release: 7 } as const;
-// The published duel protocol keeps its two slots and original world-coordinate envelope.
-const duelLimits = { seats: 2, targetLimit: 64 };
-type Heroes = readonly [HeroId, HeroId];
-export type ArenaRoomFailure = 'connection' | 'partnerLeft' | 'sync';
+const events = { roster: 2, ready: 3, go: 4, input: 5, frames: 6, release: 7 } as const;
+const validCapacity = (n: number) => Number.isSafeInteger(n) && n >= 2 && n <= 255;
+export type ArenaRoomFailure = 'connection' | 'sync';
 export interface ArenaConnection {
-  readonly heroes: Heroes;
+  readonly heroes: readonly HeroId[];
   readonly host: boolean;
-  readonly peerPresent: boolean;
-  readonly slot: 0 | 1;
+  readonly promoted: boolean;
+  readonly online: number;
+  readonly started: boolean;
+  readonly slot: number;
   play(
     game: ArenaSession,
     sample: () => FieldInput,
@@ -32,56 +33,71 @@ export interface ArenaConnection {
   ): void;
   release(): void;
 }
-/** The Photon master owns the match clock; both seats apply its accepted tick batches. */
+
+/** A capacity creates a room. Guests discover its capacity and their slot from Photon. */
 export function joinArenaRoom(
   appId: string,
   rules: ArenaRoomRules,
   code: string,
-  creating: boolean,
+  capacity: number | undefined,
   hero: HeroId,
   signal: AbortSignal,
-  waiting: () => void,
+  waiting: (joined: number, total: number) => void,
 ): Promise<ArenaConnection> {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted();
+    if (capacity !== undefined && !validCapacity(capacity))
+      throw new RangeError('Invalid Photon room capacity');
     Photon.PhotonPeer.setWebSocketImpl(WebSocket);
     const client = new Client(
       Photon.ConnectionProtocol.Wss,
       appId,
-      'hero-tps-2-' + rules.mode + '-' + rules.version,
+      'arena-3-' + rules.mode + '-' + rules.version,
     );
-    const slot = creating ? 0 : 1;
-    let host = creating;
-    let seated = false;
-    let peer = 0,
-      ready = false,
-      peerReady = false,
-      started = false,
+    let self = 0,
+      authority = 0,
+      originalAuthority = 0;
+    const live = new Map<number, HeroId>();
+    const ready = new Set<number>();
+    let actors: readonly number[] = [];
+    let slot = -1;
+    const limits = { seats: 0, targetLimit: 64 };
+    const inputs = new Map<number, ArenaInputQueue>();
+    let started = false,
       closed = false;
     let failure: ArenaRoomFailure | undefined;
-    let onEnd: ((reason: ArenaRoomFailure) => void) | undefined;
+    let onEnd: ((why: ArenaRoomFailure) => void) | undefined;
+    let game: ArenaSession | undefined,
+      sample: (() => FieldInput) | undefined,
+      changed: (() => void) | undefined;
     let timer: ReturnType<typeof setInterval> | undefined;
-    let game: ArenaSession | undefined;
-    let sample: (() => FieldInput) | undefined, changed: (() => void) | undefined;
     let seq = 0,
       sampled = 0,
       lastInput = '',
       releasing = false;
-    const inputs = new ArenaInputQueue(duelLimits);
     let batch: ArenaFrame[] = [];
     const setupTimer = setTimeout(() => end('connection'), 30000);
-    const connected = () => !closed && client.isJoinedToRoom();
-    function send(event: number, data: unknown) {
-      if (connected() && peer)
-        client.raiseEvent(event, JSON.stringify(data), { targetActors: [peer] });
+    const host = () => self !== 0 && authority === self;
+    function send(event: number, data: unknown, target?: number) {
+      if (!closed && live.size > 1 && client.isJoinedToRoom())
+        client.raiseEvent(
+          event,
+          JSON.stringify(data),
+          target === undefined ? undefined : { targetActors: [target] },
+        );
+    }
+    function flush() {
+      if (!batch.length || !game) return;
+      send(events.frames, writeArenaBatch(game.match.tick - batch.length + 1, batch));
+      batch = [];
     }
     function end(reason?: ArenaRoomFailure) {
       if (closed) return;
-      if (!reason && host && started) flush();
+      if (!reason && host() && started) flush();
       closed = true;
       failure = reason;
-      clearInterval(timer);
       clearTimeout(setupTimer);
+      clearInterval(timer);
       client.disconnect();
       if (reason) {
         onEnd?.(reason);
@@ -89,27 +105,19 @@ export function joinArenaRoom(
       } else reject(new DOMException('Room closed', 'AbortError'));
     }
     signal.addEventListener('abort', () => end(), { once: true });
-    function flush() {
-      if (!batch.length || !game) return;
-      send(events.frames, { first: game.match.tick - batch.length + 1, frames: batch });
-      batch = [];
-    }
     function beat() {
-      if (!game || !sample || !started || closed) return;
-      if (game.match.result) {
-        clearInterval(timer);
-        return;
-      }
-      const local = readArenaInput(sample(), duelLimits) ?? idleFieldInput();
+      if (!game || !sample || closed || game.match.result) return;
+      const local = readArenaInput(sample(), limits) ?? idleFieldInput();
       if (releasing) {
         local.jump = 'release';
         releasing = false;
       }
-      if (host) {
-        const remote = inputs.take(game.match.tick);
-        const frame: ArenaFrame = slot === 0 ? [local, remote] : [remote, local];
+      if (host()) {
+        const frame = actors.map((id) =>
+          id === self ? local : inputs.get(id)!.take(game!.match.tick),
+        );
         game.step(frame);
-        if (peer) {
+        if (live.size > 1) {
           batch.push(frame);
           if (batch.length >= 3 || game.match.result) flush();
         }
@@ -123,7 +131,7 @@ export function joinArenaRoom(
           local.jump ||
           ++sampled >= 6
         ) {
-          send(events.input, { seq: ++seq, input: local });
+          send(events.input, { seq: ++seq, input: local }, authority);
           lastInput = text;
           sampled = 0;
         }
@@ -132,66 +140,98 @@ export function joinArenaRoom(
     function startClock() {
       clearInterval(timer);
       if (!game || game.match.result) return;
-      // A successor already has every confirmed tick. Continue from this replica's clock.
       const match = game.match;
       const period = 1000 / rules.tickRate;
-      const startTime = performance.now() - match.tick * period;
+      const start = performance.now() - match.tick * period;
       timer = setInterval(() => {
-        if (!host) return beat();
-        const target = Math.floor((performance.now() - startTime) / period);
-        const steps = Math.min(target - match.tick, rules.tickRate);
-        for (let i = 0; i < steps && !match.result; i++) beat();
-        if (match.result) clearInterval(timer);
+        if (match.result) {
+          clearInterval(timer);
+          return;
+        }
+        if (!host()) return beat();
+        const ticks = Math.min(
+          Math.floor((performance.now() - start) / period) - match.tick,
+          rules.tickRate,
+        );
+        for (let i = 0; i < ticks && !match.result; i++) beat();
       }, period);
     }
     function begin() {
-      if (started || !ready || closed) return;
+      if (started || !game || closed) return;
       started = true;
-      if (host) send(events.go, null);
       startClock();
       changed?.();
     }
-    function seat(heroes: Heroes) {
-      seated = true;
+    function tryStart() {
+      if (!started && host() && game && [...live.keys()].every((id) => ready.has(id))) {
+        send(events.go, null);
+        begin();
+      }
+    }
+    function seat(ids: readonly number[]) {
+      actors = ids;
+      slot = actors.indexOf(self);
+      originalAuthority = authority;
+      const heroes = actors.map((id) => live.get(id)!);
+      for (const id of actors) inputs.set(id, new ArenaInputQueue(limits));
       resolve({
-        get host() {
-          return host;
-        },
-        get peerPresent() {
-          return peer !== 0;
-        },
         heroes,
         slot,
+        get host() {
+          return host();
+        },
+        get promoted() {
+          return host() && self !== originalAuthority;
+        },
+        get online() {
+          return live.size;
+        },
+        get started() {
+          return started;
+        },
         play(match, take, onChange, lost) {
           if (failure) {
             lost(failure);
             return;
           }
-          if (closed || ready) return;
+          if (closed || game) return;
           game = match;
           sample = take;
           changed = onChange;
           onEnd = lost;
-          ready = true;
-          if (host) {
-            if (peerReady || !peer) begin();
-          } else send(events.ready, null);
+          ready.add(self);
+          send(events.ready, null);
+          tryStart();
         },
         release() {
           releasing = true;
-          if (!host) send(events.release, null);
+          if (!host()) send(events.release, null, authority);
         },
       });
     }
+    function lobby() {
+      if (actors.length || !self || closed) return;
+      waiting(live.size, limits.seats);
+      if (!host() || live.size !== limits.seats) return;
+      const ids = [...live.keys()].sort((a, b) => a - b);
+      client.myRoom().setIsOpen(false);
+      send(events.roster, ids);
+      seat(ids);
+    }
+    function record(actor: ReturnType<typeof client.myActor>) {
+      const chosen = actor.actorNr === self ? hero : actor.getCustomProperty('hero');
+      if (!actor.suspended && isOriginalHero(chosen)) live.set(actor.actorNr, chosen);
+    }
     client.setLogLevel(0);
     client.setUserId(crypto.randomUUID());
+    client.myActor().setCustomProperty('hero', hero);
     client.onStateChange = (state) => {
       if (closed) return;
       if (state === Client.State.JoinedLobby) {
-        if (host)
-          client.createRoom('arena-' + code, { maxPlayers: duelLimits.seats, isVisible: false });
+        if (capacity !== undefined)
+          client.createRoom('arena-' + code, { maxPlayers: capacity, isVisible: false });
         else client.joinRoom('arena-' + code);
-      } else if (state === Client.State.Error || state === Client.State.Disconnected)
+      } else if (state === Client.State.Disconnected || state === Client.State.Error)
         end('connection');
     };
     client.onError = () => end('connection');
@@ -201,94 +241,81 @@ export function joinArenaRoom(
     client.onJoinRoom = () => {
       if (closed) return;
       clearTimeout(setupTimer);
-      if (host) waiting();
-      else {
-        peer = client.myRoomMasterActorNr();
-        if (peer === client.myActor().actorNr) {
-          end('connection');
-          return;
-        }
-        send(events.hello, hero);
-      }
+      self = client.myActor().actorNr;
+      limits.seats = client.myRoom().maxPlayers;
+      if (!validCapacity(limits.seats) || (capacity !== undefined && limits.seats !== capacity))
+        return end('connection');
+      authority = client.myRoomMasterActorNr();
+      for (const actor of client.myRoomActorsArray()) record(actor);
+      lobby();
+    };
+    client.onActorJoin = (actor) => {
+      if (!self || closed || actors.length) return;
+      record(actor);
+      lobby();
     };
     client.onActorLeave = (actor, cleanup) => {
-      if (closed || cleanup || actor.actorNr !== peer) return;
-      if (!seated) {
-        end('partnerLeft');
-        return;
+      const id = actor.actorNr;
+      if (closed || cleanup || !live.delete(id)) return;
+      ready.delete(id);
+      inputs.get(id)?.release();
+      if (id === authority) {
+        const master = client.myRoomMasterActorNr();
+        authority = live.has(master) ? master : Math.min(...live.keys());
+        lastInput = '';
+        if (host()) {
+          // Everyone has received the same ordered broadcasts before the leave notification.
+          for (const queue of inputs.values()) queue.release();
+          if (started) startClock();
+          else if (!actors.length) client.myRoom().setIsOpen(true);
+        }
       }
-      // The roster stays fixed. In a two-seat room the remaining participant is the successor.
-      peer = 0;
-      inputs.release();
-      batch = [];
-      const promoted = !host;
-      host = true;
-      if (!started) begin();
-      else if (promoted) startClock();
-      changed?.();
+      if (!actors.length) lobby();
+      else {
+        tryStart();
+        changed?.();
+      }
     };
     client.onActorSuspend = client.onActorLeave;
     client.onEvent = (kind, raw, sender) => {
-      if (
-        closed ||
-        typeof raw !== 'string' ||
-        raw.length > 8192 ||
-        sender === client.myActor().actorNr
-      )
-        return;
+      if (closed || sender === self || !live.has(sender) || typeof raw !== 'string') return;
+      // Full combat commands can be much larger than idle frames. Bound payloads by the roster.
+      const maxLength = kind === events.frames ? 128 + limits.seats * 6 * 512 : 2048;
+      if (raw.length > maxLength) return;
       let data;
       try {
         data = JSON.parse(raw);
       } catch {
         return;
       }
-      if (
-        kind === events.hello &&
-        host &&
-        !seated &&
-        !peer &&
-        isOriginalHero(data) &&
-        client.myRoomActorsArray().some((a) => a.actorNr === sender)
-      ) {
-        peer = sender;
-        client.myRoom().setIsOpen(false);
-        const heroes: Heroes = [hero, data];
-        send(events.roster, heroes);
-        seat(heroes);
+      if (kind === events.roster && !actors.length && sender === authority) {
+        if (
+          !Array.isArray(data) ||
+          data.length !== limits.seats ||
+          !data.includes(self) ||
+          !data.every((id, i) => live.has(id) && (i === 0 || id > data[i - 1]))
+        )
+          return end('sync');
+        seat(data);
         return;
       }
-      if (!peer || sender !== peer) return;
-      if (
-        kind === events.roster &&
-        !host &&
-        !seated &&
-        Array.isArray(data) &&
-        data.length === 2 &&
-        isOriginalHero(data[0]) &&
-        data[1] === hero
-      ) {
-        seat([data[0], hero]);
+      if (!actors.length) return;
+      if (kind === events.ready) {
+        ready.add(sender);
+        tryStart();
         return;
       }
-      if (kind === events.ready && host) {
-        peerReady = true;
-        if (ready) begin();
-        return;
-      }
-      if (kind === events.go && !host) {
+      if (kind === events.go && sender === authority) {
         begin();
         return;
       }
-      if (!game || !started || game.match.result) return;
-      if (kind === events.input && host && data && typeof data === 'object')
-        inputs.accept(data.seq, data.input, game.match.tick);
-      if (kind === events.release && host) inputs.release();
-      if (kind === events.frames && !host) {
-        const frames = readArenaBatch(data, game.match.tick, duelLimits);
-        if (!frames) {
-          end('sync');
-          return;
-        }
+      if (!started || !game || game.match.result) return;
+      if (kind === events.input && host() && data && typeof data === 'object')
+        inputs.get(sender)?.accept(data.seq, data.input, game.match.tick);
+      if (kind === events.release && host()) inputs.get(sender)?.release();
+      if (kind === events.frames && sender === authority) {
+        const frames = readArenaBatch(data, game.match.tick, limits);
+        if (!frames) return end('sync');
         for (const frame of frames) game.step(frame);
         changed?.();
       }

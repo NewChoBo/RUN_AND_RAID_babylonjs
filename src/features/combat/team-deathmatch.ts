@@ -1,6 +1,11 @@
 import { t } from '#content/locales/locale.ts';
 import { loadHeroes } from '#game/heroes/hero-catalog.ts';
-import { teamDeathmatchSeats, Deathmatch, deathmatchRoom } from '#game/arena/deathmatch.ts';
+import {
+  teamDeathmatchSeats,
+  courtyardTeamCapacity,
+  Deathmatch,
+  deathmatchRoom,
+} from '#game/arena/deathmatch.ts';
 import './arena.css';
 import type { FieldRenderHost } from '../../platform/browser/rendering/field-stage.ts';
 import { joinArenaRoom, type ArenaRoomFailure } from '../../platform/photon/arena/arena-room.ts';
@@ -29,6 +34,7 @@ export function deathmatchScenario(
   let ownCode = roomCode();
   let codeField: HTMLInputElement;
   let joinCode = '';
+  let teamSize = 5;
   return {
     title: () => t('teamArena', 'name'),
     configure(panel) {
@@ -44,6 +50,17 @@ export function deathmatchScenario(
         action: () => select(false),
       });
       actions.append(host, join);
+      const sizeLabel = element('label', panel, t('teamArena', 'format'));
+      const formats = element('select', sizeLabel);
+      formats.className = 'ui-field';
+      for (let size = 2; size <= courtyardTeamCapacity; size++) {
+        const option = element('option', formats, t('teamArena', 'versus', { size }));
+        option.value = String(size);
+      }
+      formats.value = String(teamSize);
+      formats.addEventListener('change', () => {
+        teamSize = Number(formats.value);
+      });
       const label = element('label', panel, t('teamArena', 'code'));
       const input = element('input', label);
       codeField = input;
@@ -57,6 +74,7 @@ export function deathmatchScenario(
       });
       function select(make: boolean) {
         hosting = make;
+        sizeLabel.hidden = !make;
         host.setAttribute('aria-pressed', String(make));
         join.setAttribute('aria-pressed', String(!make));
         input.readOnly = make;
@@ -84,25 +102,20 @@ export function deathmatchScenario(
         appId,
         deathmatchRoom,
         code,
-        hosting,
+        hosting ? teamSize * 2 : undefined,
         entry.hero,
         entry.signal,
-        () => entry.status(t('teamArena', 'wait', { code })),
-      ).catch((error) => {
+        (joined, total) => entry.status(t('teamArena', 'wait', { code, joined, total })),
+      ).catch(() => {
         entry.signal.throwIfAborted();
-        throw new FieldLaunchError(
-          t(
-            'teamArena',
-            error instanceof Error && error.message === 'partnerLeft'
-              ? 'partnerLeft'
-              : 'connection',
-          ),
-        );
+        throw new FieldLaunchError(t('teamArena', 'connection'));
       });
       entry.status(t('teamArena', 'loading'));
       await loadHeroes(room.heroes);
       entry.signal.throwIfAborted();
-      const game = new Deathmatch(teamDeathmatchSeats(room.heroes));
+      const seats = teamDeathmatchSeats(room.heroes);
+      const player = seats[room.slot]!;
+      const game = new Deathmatch(seats);
       let ready = false;
       let ended = false;
       let failure: ArenaRoomFailure | undefined;
@@ -110,15 +123,15 @@ export function deathmatchScenario(
       let draw = () => {};
       return {
         session: game.players[room.slot]!,
-        online: { initialHeading: room.slot === 0 ? 0 : Math.PI, release: room.release },
+        online: { initialHeading: player.facing, release: room.release },
         renderer: (surface, label) => render(surface, entry.signal, label, game, room.slot),
         start(sample) {
           room.play(
             game,
             sample,
             () => {
-              if (!ready || ended !== !!game.match.result) {
-                ready = true;
+              if (ready !== room.started || ended !== !!game.match.result) {
+                ready = room.started;
                 ended = !!game.match.result;
                 changed();
               }
@@ -144,7 +157,7 @@ export function deathmatchScenario(
               'span',
               board,
               t('teamArena', 'yourTeam', {
-                team: t('teamArena', room.slot === 0 ? 'blue' : 'red'),
+                team: t('teamArena', player.team === 0 ? 'blue' : 'red'),
               }),
             ).className = 'tps-team';
             const role = element('span', board);
@@ -163,11 +176,10 @@ export function deathmatchScenario(
             });
             board.append(back);
             draw = () => {
-              const roleName = room.peerPresent
-                ? room.host
-                  ? t('teamArena', 'owner')
-                  : ''
-                : t('teamArena', room.slot === 1 ? 'promoted' : 'opponentLeft');
+              const count = t('teamArena', 'online', { online: room.online, total: seats.length });
+              const roleName = room.host
+                ? t('teamArena', room.promoted ? 'promoted' : 'owner') + ' · ' + count
+                : count;
               if (role.textContent !== roleName) role.textContent = roleName;
               role.hidden = !roleName;
               const total = t('teamArena', 'score', {
@@ -186,7 +198,7 @@ export function deathmatchScenario(
                 : winner !== undefined
                   ? t(
                       'teamArena',
-                      winner === 'draw' ? 'draw' : winner === room.slot ? 'win' : 'lose',
+                      winner === 'draw' ? 'draw' : winner === player.team ? 'win' : 'lose',
                     )
                   : ready
                     ? ''

@@ -117,6 +117,19 @@ export class ArenaInputQueue {
   }
 }
 export type ArenaFrame = readonly FieldInput[];
+/** Idle players usually send just a heading. Keep each batch independent across host migration. */
+export function writeArenaBatch(first: number, frames: readonly ArenaFrame[]) {
+  return {
+    first,
+    frames: frames.map((frame) =>
+      frame.map((order) => {
+        if (!order.move.x && !order.move.z && !order.jump && !order.skill && !order.directBasic)
+          return order.facing ?? null;
+        return order;
+      }),
+    ),
+  };
+}
 export function readArenaBatch(
   raw: unknown,
   currentTick: number,
@@ -135,7 +148,12 @@ export function readArenaBatch(
     if (!Array.isArray(orders) || orders.length !== limits.seats) return;
     const frame: FieldInput[] = [];
     for (const order of orders) {
-      const input = readArenaInput(order, limits);
+      const input =
+        order === null
+          ? idleFieldInput()
+          : heading(order)
+            ? { ...idleFieldInput(), facing: order }
+            : readArenaInput(order, limits);
       if (!input) return;
       frame.push(input);
     }

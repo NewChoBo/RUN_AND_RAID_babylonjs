@@ -3,6 +3,8 @@ declare module 'photon-realtime' {
     actorNr: number;
     name?: string;
     suspended?: boolean;
+    getCustomProperty(name: string): unknown;
+    setCustomProperty(name: string, value: unknown): void;
   }
   class Client {
     constructor(protocol: number, appId: string, version: string);
@@ -28,6 +30,7 @@ declare module 'photon-realtime' {
     myActor(): Actor;
     myRoom(): {
       name: string;
+      maxPlayers: number;
       setIsOpen(open: boolean): void;
       setPlayerTTL(ms: number): void;
       setCustomProperty(name: string, value: unknown): void;

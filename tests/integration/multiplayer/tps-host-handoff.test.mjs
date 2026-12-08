@@ -28,7 +28,7 @@ async function join(t, creating) {
     'test',
     deathmatchRoom,
     'ABC123',
-    creating,
+    creating ? 2 : undefined,
     heroes[creating ? 0 : 1],
     abort.signal,
     () => {},
@@ -36,15 +36,15 @@ async function join(t, creating) {
   transport.isJoinedToRoom = () => true;
   transport.myRoomMasterActorNr = () => 1;
   transport.myActor = () => ({ actorNr: creating ? 1 : 2 });
-  transport.myRoomActorsArray = () => [{ actorNr: 1 }, { actorNr: 2 }];
-  transport.myRoom = () => ({ setIsOpen() {} });
+  transport.myRoomActorsArray = () =>
+    heroes.map((hero, i) => ({ actorNr: i + 1, getCustomProperty: () => hero }));
+  transport.myRoom = () => ({ maxPlayers: 2, setIsOpen() {} });
   transport.raiseEvent = t.mock.fn();
   transport.disconnect = t.mock.fn();
   t.after(() => abort.abort());
   transport.onJoinRoom();
   const event = (kind, data, sender) => transport.onEvent(kind, JSON.stringify(data), sender);
-  if (creating) event(1, heroes[1], 2);
-  else event(2, heroes, 1);
+  if (!creating) event(2, [1, 2], 1);
   const room = await seat;
   const game = new Deathmatch(teamDeathmatchSeats(heroes));
   const start = () =>
@@ -88,7 +88,7 @@ test('the red guest becomes host at its confirmed tick and keeps its hero, score
   transport.onActorLeave({ actorNr: 1 }, false);
   assert.equal(room.host, true);
   assert.equal(room.slot, 1);
-  assert.equal(room.peerPresent, false);
+  assert.equal(room.online, 1);
   assert.deepEqual(game.players[1].readSnapshot(), before);
   assert.deepEqual(game.match.basicProjectiles, projectiles);
   assert.deepEqual([...game.scores.values()], [0, 1]);
