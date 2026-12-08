@@ -7,7 +7,7 @@ import { survivalCameraLens } from '#presentation/survivors/survival-camera.ts';
 import { crosshairSkillOrder } from '#presentation/third-person/quick-cast.ts';
 import { createSurvivalFrames } from '#presentation/survivors/survival-frame.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
-import { createSurvivalFieldInput } from '../../../src/features/survivors/survival-field-input.ts';
+import { createFieldInput } from '../../../src/features/combat/field-input.ts';
 
 const idle = { move: { x: 0, z: 0 }, auto: false, shoot: false, jump: false };
 const up = { ...idle, directBasic: { facing: 0 } };
@@ -62,7 +62,7 @@ test('strafing moves the body sideways while the model, camera and combat keep i
 
 test('direct controls never request automatic attacks, and each press goes out once', () => {
   let press = { facing: Math.PI };
-  const input = createSurvivalFieldInput((x, z) => ({ x, z }), {
+  const input = createFieldInput((x, z) => ({ x, z }), {
     heading: () => Math.PI,
     takeAttack() {
       const next = press;
@@ -76,7 +76,7 @@ test('direct controls never request automatic attacks, and each press goes out o
   assert.equal(first.auto, false);
   assert.equal(first.directBasic.facing, Math.PI);
   assert.equal(input.take().directBasic, undefined);
-  assert.equal(createSurvivalFieldInput().take().auto, true);
+  assert.equal(createFieldInput((x, z) => ({ x, z })).take().auto, true);
 });
 
 test('a manual shot fires into empty space and cannot home on an off-axis or retreating target', () => {

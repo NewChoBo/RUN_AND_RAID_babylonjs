@@ -1,5 +1,5 @@
 import type { FieldSkill } from '#game/session/field-session.ts';
-import type { AimPad } from '../combat/aim/aim-pad.ts';
+import type { AimPad } from './aim/aim-pad.ts';
 
 const skillKeys = new Map<string, FieldSkill>([
   ['KeyQ', 'q'],
@@ -40,10 +40,10 @@ interface FieldKeyActions {
 }
 
 /**
- * The keyboard of the survival field. The arrow keys move the hero, or steer the aim while a
+ * The keyboard of a playable field. The arrow keys move the hero, or steer the aim while a
  * skill is being aimed.
  */
-export function bindSurvivalFieldKeys(signal: AbortSignal, actions: FieldKeyActions) {
+export function bindFieldKeys(signal: AbortSignal, actions: FieldKeyActions) {
   const aimKeys = new Set<string>();
   window.addEventListener(
     'keydown',

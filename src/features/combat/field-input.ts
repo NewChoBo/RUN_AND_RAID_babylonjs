@@ -1,8 +1,6 @@
-import type { FieldSkillOrder } from '../combat/field-combat-mode.ts';
-import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
-import type { PracticeInput } from '#game/survivors/practice-session.ts';
-import type { FieldSkill } from '#game/session/field-session.ts';
-import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
+import type { FieldSkillOrder } from './field-combat-mode.ts';
+import type { CombatPoint } from '#game/combat/combat-state.ts';
+import type { FieldInput as Command } from '#game/session/field-session.ts';
 
 const moveKeys = new Set([
   'KeyW',
@@ -16,22 +14,20 @@ const moveKeys = new Set([
 ]);
 
 /**
- * Held movement keys, the movement stick, and the jump and skill orders of the survival field,
+ * Held movement keys, the movement stick, and the jump and skill orders of the field,
  * turned into the command of each tick.
  */
-export function createSurvivalFieldInput(
+export function createFieldInput(
   /** A direction on the screen as one on the ground, for the camera the field is seen with. */
-  direction: (right: number, up: number) => SurvivalPosition = survivalFieldDirection,
-  direct?: { takeAttack(): PracticeInput['directBasic']; heading(): number },
+  direction: (right: number, up: number) => CombatPoint,
+  direct?: { takeAttack(): Command['directBasic']; heading(): number },
 ) {
   const keys = new Set<string>();
   let stickX = 0;
   let stickY = 0;
   let auto = true;
-  let jump: PracticeInput['jump'] = false;
+  let jump: Command['jump'] = false;
   let order: FieldSkillOrder | undefined;
-  let upgrade: FieldSkill | undefined;
-  let choose: number | undefined;
   const pressed = (first: string, second: string) => Number(keys.has(first) || keys.has(second));
 
   return {
@@ -63,24 +59,15 @@ export function createSurvivalFieldInput(
     cast(next: FieldSkillOrder) {
       order = next;
     },
-    /** Spend a skill point on the next tick. */
-    upgrade(skill: FieldSkill) {
-      upgrade = skill;
-    },
-    /** Take an offered augment on the next tick. */
-    choose(index: number) {
-      choose = index;
-    },
     /** Forget the held keys and the orders no tick has taken. */
     clear() {
       keys.clear();
       jump = false;
       order = undefined;
-      upgrade = undefined;
     },
     /** The command of the next tick. A jump or a skill order goes out once. */
-    take(): PracticeInput {
-      const command: PracticeInput = {
+    take(): Command {
+      const command: Command = {
         move: direction(
           stickX + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'),
           -stickY + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown'),
@@ -94,16 +81,12 @@ export function createSurvivalFieldInput(
         skillTarget: order?.index,
         ...(order?.direction && { skillDirection: order.direction }),
         repeat: order?.repeat,
-        ...(upgrade && { upgrade }),
-        ...(choose !== undefined && { choose }),
       };
       order = undefined;
-      upgrade = undefined;
-      choose = undefined;
       jump = false;
       return command;
     },
   };
 }
 
-export type SurvivalFieldInput = ReturnType<typeof createSurvivalFieldInput>;
+export type FieldInput = ReturnType<typeof createFieldInput>;

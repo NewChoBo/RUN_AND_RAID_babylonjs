@@ -32,7 +32,7 @@ import { jetFuelShare } from '../combat/hud/fuel-gauge.ts';
 import { healthMeter, type CombatVitals } from '../combat/hud/health-display.ts';
 import { survivalSlimeFrame, survivalTargetHit } from './survival-actor-frame.ts';
 import { survivalCameraPose } from './survival-camera.ts';
-import type { FieldLook } from '../actors/field-look.ts';
+import type { FieldFrameInput } from '../actors/field-look.ts';
 import { createSurvivalPlayerPresentation } from './survival-player-presentation.ts';
 
 /** What the survival scene reads from the running practice session. */
@@ -68,21 +68,8 @@ export interface SurvivalModels {
   >;
 }
 
-export interface SurvivalFrameInput {
-  /** The player's interpolated ground position and the last tick's movement. */
-  readonly position: SurvivalPosition;
-  readonly delta: SurvivalPosition;
-  readonly height: number;
-  /** Continuous presentation clock for looping clips. */
-  readonly seconds: number;
-  /** Seconds since the previous frame, for pose cross-fades. */
-  readonly dt: number;
-  /** Fraction of the next simulation tick, used to interpolate other actors. */
-  readonly subtick: number;
-  /** The skill aim being previewed. The hero turns to face it. */
+export interface SurvivalFrameInput extends FieldFrameInput {
   readonly aim?: CombatAim | null;
-  /** Where a third-person camera looks. The quarter view when absent. */
-  readonly look?: FieldLook;
   readonly reducedMotion: boolean;
 }
 

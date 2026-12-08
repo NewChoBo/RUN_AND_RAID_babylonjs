@@ -130,7 +130,7 @@ Babylon과 Three의 레이드가 생존전과 같은 `EngineStage`를 쓴다.
 
 - **프레임 시계.** [`FrameTickClock`](../../src/game/session/frame-tick-clock.ts)이 프레임 간격과 고정 틱 진행, 다음 틱까지의 비율을 맡고 생존전과 레이드의 로컬 경기가 함께 쓴다.
 - **레이드.** [레이드 화면](../../src/features/raid/battle/run-and-raid.ts)은 로비와 경기 전환을 맡는다. [입력](../../src/features/raid/battle/raid-battle-input.ts)과 [렌더 루프](../../src/features/raid/battle/raid-battle-frames.ts)를 분리했고, 경기 구동은 [로컬](../../src/features/raid/battle/raid-local-session.ts)·[Photon](../../src/features/raid/battle/raid-online-session.ts)·[리플레이](../../src/features/raid/battle/raid-replay-session.ts) 세션이 맡는다.
-- **생존전.** [프레임 루프](../../src/features/survivors/survival-field-frames.ts), [입력 → 명령 변환](../../src/features/survivors/survival-field-input.ts), [조준 판단](../../src/features/survivors/survival-field-aim.ts), [키보드](../../src/features/survivors/survival-field-keys.ts), [HUD](../../src/features/survivors/survival-field-hud.ts)를 분리했다. 화면 본체에는 세션 시작, 설정과 렌더러 전환, 모듈 연결이 남는다.
+- **생존전.** [프레임 루프](../../src/features/combat/field-frames.ts), [입력 → 명령 변환](../../src/features/combat/field-input.ts), [조준 판단](../../src/features/combat/field-aim.ts), [키보드](../../src/features/combat/field-keys.ts), [HUD](../../src/features/combat/field-hud.ts)를 분리했다. 화면 본체에는 세션 시작, 설정과 렌더러 전환, 모듈 연결이 남는다.
 - **호스트.** 고를 수 있는 렌더러 목록, 시작 렌더러와 Babylon 폴백은 [캔버스 호스트](../../src/platform/browser/rendering/survivors/survival-render-host.ts)가 정한다. 기기 설정을 `RenderOptions`로 바꾸는 일은 두 모드가 [`stage-options.ts`](../../src/platform/browser/rendering/stage-options.ts)를 함께 쓴다.
 - **오디오.** 생존전 효과음과 브라우저 오디오 잠금 해제는 레이드의 `raid-audio.ts`처럼 [`survival-audio.ts`](../../src/platform/browser/audio/survivors/survival-audio.ts)가 맡는다.
 

@@ -1,13 +1,13 @@
 import { castGauge } from '#presentation/combat/hud/cast-gauge.ts';
 import { jetFuelShare } from '#presentation/combat/hud/fuel-gauge.ts';
 import { createCombatCastGauge } from '../../ui/combat-cast-gauge.ts';
-import { createCombatStatus } from '../combat/combat-status.ts';
+import { createCombatStatus } from './combat-status.ts';
 import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import { t } from '#content/locales/locale.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import { skillAimKind } from '#game/combat/skills/skill-input.ts';
 import { heroKit } from '#game/heroes/hero-id.ts';
-import type { HeroPractice } from '#game/survivors/hero-practice.ts';
+import type { PlayableFieldSession } from './field-combat-mode.ts';
 import { fieldSkills, type FieldSkill } from '#game/session/field-session.ts';
 import { createCombatJumpButton } from '../../ui/combat-jump-button.ts';
 import {
@@ -19,8 +19,8 @@ import {
 import { element, uiButton } from '../../ui/elements.ts';
 import { setButtonIconLabel } from '../../ui/icons.ts';
 import { formatSkillCooldown, skillCooldownDegrees } from '../../ui/skill-cooldown.ts';
-import { battleIconIndex, setSkillIcon } from '../combat/skill-icon.ts';
-import { kitSkillName, skillSlots } from '../combat/skill-names.ts';
+import { battleIconIndex, setSkillIcon } from './skill-icon.ts';
+import { kitSkillName, skillSlots } from './skill-names.ts';
 
 const keyLabels = ['Q', 'Shift', 'E', 'R'];
 
@@ -37,14 +37,15 @@ interface HudActions {
 }
 
 /**
- * The controls and readouts of the survival field: the automatic attack toggle, health and kills
+ * The controls and readouts of the field: the basic attack control, health and kills
  * in the toolbar, and the skill rack and jump button in the action corner.
  */
-export function createSurvivalFieldHud(
+export function createFieldHud(
   toolbar: HTMLElement,
   actions: HTMLElement,
-  practice: HeroPractice,
+  practice: PlayableFieldSession,
   handlers: HudActions,
+  progress?: { readonly kills: number },
 ) {
   const skills = practice.definition.skills;
   const rack = element('div', actions);
@@ -176,7 +177,7 @@ export function createSurvivalFieldHud(
       }
       // A run has no coming back: a fallen player has lost it.
       const health =
-        hud.respawnTicks && practice.run
+        hud.respawnTicks && progress
           ? t('survivors', 'defeat')
           : hud.respawnTicks
             ? t('survivors', 'reviving', {
@@ -184,7 +185,7 @@ export function createSurvivalFieldHud(
               })
             : t('survivors', 'health', { current: hud.hp, max: hud.maxHp });
       // A run counts every fall, including those its lightning and augments cause.
-      const kills = practice.run?.kills ?? hud.kills;
+      const kills = progress?.kills ?? hud.kills;
       const status = `${health} · ${t('survivors', 'kills', { value: kills })}`;
       if (score.textContent !== status) score.textContent = status;
     },

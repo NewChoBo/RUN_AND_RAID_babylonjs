@@ -1,7 +1,13 @@
+import type { FieldRenderHost } from '../../platform/browser/rendering/field-stage.ts';
 import type { FieldMapId } from '#content/terrain/field-maps.ts';
 import type { FieldEntry } from './field-picker.ts';
 import type { DirectBasicAttack } from '#game/combat/combat-match.ts';
-import type { FieldAttackControl, FieldInput, FieldSkill } from '#game/session/field-session.ts';
+import type {
+  FieldAttackControl,
+  FieldInput,
+  FieldSkill,
+  FieldSession,
+} from '#game/session/field-session.ts';
 import type { FieldReticle, SkillAimSource } from '#presentation/combat/aim/field-reticle.ts';
 import type { CombatPoint, Skill } from '#game/combat/combat-state.ts';
 import type { FieldLook } from '#presentation/actors/field-look.ts';
@@ -16,7 +22,7 @@ export interface FieldSkillOrder {
 
 /** Controls a mode brings to a field encounter. Attacks are sampled once per simulation tick. */
 export interface FieldCombatMode {
-  readonly attacks: FieldAttackControl;
+  readonly attacks: 'direct';
   quickCast(source: SkillAimSource, stage: FieldReticle, slot: Skill): FieldSkillOrder | undefined;
   title(): string;
   keyboardHint(): string;
@@ -38,8 +44,45 @@ export interface FieldCombatMode {
   };
 }
 
-/** A playable encounter supplies its arena and rules. The selected mode supplies its controls. */
+export type PlayableFieldSession = SkillAimSource &
+  Pick<
+    FieldSession,
+    | 'canUseSkill'
+    | 'combatView'
+    | 'definition'
+    | 'fieldVision'
+    | 'height'
+    | 'hero'
+    | 'previewRepeat'
+    | 'readHud'
+    | 'releaseControls'
+    | 'step'
+    | 'tick'
+    | 'tickRate'
+    | 'usesJet'
+    | 'vision'
+  >;
+
+/** The screen owns input and the clock. An encounter supplies the world and its own HUD. */
+export interface FieldEncounter {
+  readonly session: PlayableFieldSession;
+  renderer(surface: HTMLElement, label: string): FieldRenderHost;
+  start(): void;
+  ticked(): void;
+  readonly progress?: {
+    readonly blocked: boolean;
+    readonly kills: number;
+    mount(parent: HTMLElement, changed: () => void): void;
+    upgrade(skill: FieldSkill): void;
+    paint(): void;
+  };
+}
+
 export interface FieldScenario {
   title(): string;
-  play(entry: FieldEntry, map: FieldMapId | undefined, mode: FieldCombatMode): Promise<() => void>;
+  open(
+    entry: FieldEntry,
+    map: FieldMapId | undefined,
+    attacks: FieldAttackControl,
+  ): Promise<FieldEncounter>;
 }

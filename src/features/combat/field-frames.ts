@@ -1,8 +1,8 @@
-import type { HeroPractice } from '#game/survivors/hero-practice.ts';
+import type { PlayableFieldSession } from './field-combat-mode.ts';
 import { FrameTickClock } from '#game/session/frame-tick-clock.ts';
-import type { SurvivalStage } from '../../platform/browser/rendering/survivors/survival-view.ts';
+import type { FieldStage } from '../../platform/browser/rendering/field-stage.ts';
 import type { createCombatNumbers } from '../../ui/combat-numbers.ts';
-import type { SurvivalFieldInput } from './survival-field-input.ts';
+import type { FieldInput } from './field-input.ts';
 import type { FieldLook } from '#presentation/actors/field-look.ts';
 
 interface FrameHooks {
@@ -14,25 +14,25 @@ interface FrameHooks {
   refreshAim(): void;
   drawCombatNumbers: ReturnType<typeof createCombatNumbers>;
   /** Lay the fog of war over the presented frame. */
-  drawFog(field: SurvivalStage): void;
+  drawFog(field: FieldStage): void;
   /** Where a third-person camera looks now; undefined for the quarter view. */
   look(): FieldLook | undefined;
 }
 
 /**
- * The frame loop of the survival field. It steps the practice in whole ticks with the commands
+ * The frame loop shared by field encounters. It steps the practice in whole ticks with the commands
  * of `input` and presents the hero between the last two ticks.
  */
-export function createSurvivalFieldFrames(
-  practice: HeroPractice,
-  input: SurvivalFieldInput,
+export function createFieldFrames(
+  practice: PlayableFieldSession,
+  input: FieldInput,
   { active, ticked, refreshAim, drawCombatNumbers, drawFog, look }: FrameHooks,
 ) {
   const clock = new FrameTickClock();
   let seconds = 0;
   let seenTick = -1;
   let previous = practice.position;
-  let previousHeight = 0;
+  let previousHeight = practice.height;
 
   function step() {
     previous = practice.position;
@@ -44,7 +44,7 @@ export function createSurvivalFieldFrames(
     /** Leave out the time until the next frame. Call when the practice stops or resumes. */
     rest: () => clock.restart(),
     /** Advance the practice by the time since the last frame and present it. */
-    render(field: SurvivalStage) {
+    render(field: FieldStage) {
       const elapsed = clock.frame(performance.now());
       if (!active()) return;
       const dt = Math.min(0.1, elapsed / 1000);
@@ -76,7 +76,7 @@ export function createSurvivalFieldFrames(
       );
     },
     /** Present the practice as it stands, without advancing it. */
-    still(field: SurvivalStage) {
+    still(field: FieldStage) {
       field.present({
         position: practice.position,
         delta: { x: 0, z: 0 },

@@ -1,22 +1,21 @@
 import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import { t } from '#content/locales/locale.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
-import type { HeroPractice } from '#game/survivors/hero-practice.ts';
-import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
-import type { SurvivalStage } from '../../platform/browser/rendering/survivors/survival-view.ts';
-import type { AimFeedback, AimInput } from '../combat/aim/aim-pad.ts';
+import type { PlayableFieldSession } from './field-combat-mode.ts';
+import type { FieldStage } from '../../platform/browser/rendering/field-stage.ts';
+import type { AimFeedback, AimInput } from './aim/aim-pad.ts';
 
 /**
  * What a skill would do if it were cast with this aim input now. A cursor is resolved on the
  * stage on screen; without a stage only a direction can be aimed.
  */
-export function inspectSurvivalAim(
-  practice: HeroPractice,
-  stage: SurvivalStage | undefined,
+export function inspectFieldAim(
+  practice: PlayableFieldSession,
+  stage: FieldStage | undefined,
   slot: Skill,
   input: AimInput,
   /** A direction on the screen as one on the ground, for the camera the field is seen with. */
-  direction: (right: number, up: number) => { x: number; z: number } = survivalFieldDirection,
+  direction: (right: number, up: number) => { x: number; z: number },
 ): AimFeedback {
   const rule = practice.definition.skills[slot];
   const origin = practice.position;

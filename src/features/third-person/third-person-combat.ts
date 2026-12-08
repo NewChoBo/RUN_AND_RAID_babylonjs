@@ -2,6 +2,7 @@ import './third-person.css';
 import { crosshairSkillOrder } from '#presentation/third-person/quick-cast.ts';
 import { t } from '#content/locales/locale.ts';
 import type { FieldCombatMode, FieldScenario } from '../combat/field-combat-mode.ts';
+import { mountCombatField } from '../combat/field-screen.ts';
 import { createThirdPersonControls } from './third-person-controls.ts';
 import { openFieldPicker, fieldMapChoice } from '../combat/field-picker.ts';
 import { element, uiButton } from '../../ui/elements.ts';
@@ -31,7 +32,11 @@ export function openThirdPersonCombat(
     }
     element('p', menu, t('thirdPerson', 'instructions')).className = 'survival-mode-info';
     const map = fieldMapChoice(menu);
-    return (entry) => selected.play(entry, map.selected(), thirdPersonCombat);
+    return async (entry) => {
+      const encounter = await selected.open(entry, map.selected(), thirdPersonCombat.attacks);
+      entry.signal.throwIfAborted();
+      return mountCombatField(entry, exit, encounter, thirdPersonCombat);
+    };
   });
 }
 
