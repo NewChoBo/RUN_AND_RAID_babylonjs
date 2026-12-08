@@ -79,6 +79,7 @@ export interface FieldSessionView<Input extends FieldInput = FieldInput> {
 export type FieldAttackControl = 'assisted' | 'direct';
 
 export interface FieldSessionOptions {
+  readonly playerSlot?: number;
   readonly directControl?: { facing: number };
   /** The ground with height and obstacles the field stands on. Absent on flat ground. */
   readonly terrain?: TerrainQuery;
@@ -101,6 +102,7 @@ export class FieldSession<
 > implements FieldSessionView<Input> {
   readonly match: CombatMatch;
   readonly definition;
+  readonly playerSlot: number;
   /** The ground with height and obstacles the field stands on. Absent on the flat field. */
   readonly terrain: TerrainQuery | undefined;
   /** The fog of war the field offers: how far the player's side would see. */
@@ -115,10 +117,11 @@ export class FieldSession<
 
   constructor(
     match: CombatMatch,
-    { terrain, fieldVision, openGround, directControl }: FieldSessionOptions = {},
+    { terrain, fieldVision, openGround, directControl, playerSlot = 0 }: FieldSessionOptions = {},
   ) {
     this.match = match;
-    this.definition = heroDefinition(match.runners[0]!.hero);
+    this.playerSlot = playerSlot;
+    this.definition = heroDefinition(this.runner.hero);
     this.terrain = terrain;
     this.fieldVision = fieldVision;
     this.#openGround = openGround;
@@ -155,13 +158,10 @@ export class FieldSession<
   }
 
   get runner() {
-    return this.match.runners[0]!;
+    return this.match.runners[this.playerSlot]!;
   }
   get hero() {
     return this.runner.hero;
-  }
-  get playerSlot() {
-    return this.runner.slot;
   }
   get position() {
     const { x, z } = this.runner;
@@ -190,7 +190,7 @@ export class FieldSession<
     return this.match.actionTargetPoint(slot, target);
   }
   get action() {
-    return activeCombatAction(this.match.actions, 0, this.tick);
+    return activeCombatAction(this.match.actions, this.playerSlot, this.tick);
   }
   get facing() {
     return (
@@ -215,7 +215,7 @@ export class FieldSession<
   }
 
   canUseSkill(slot: Skill) {
-    return canUseCombatSkill(this.runner, slot, this.match.skillRule(0, slot));
+    return canUseCombatSkill(this.runner, slot, this.match.skillRule(this.playerSlot, slot));
   }
 
   get usesJet() {
@@ -287,12 +287,11 @@ export class FieldSession<
 
   step(input: Input) {
     if (this.match.result || this.held(input)) return;
-    if (this.#directControl && input.facing !== undefined && Number.isFinite(input.facing))
-      this.#directControl.facing = input.facing;
-    const yaw = this.command(input);
+    const yaw = this.applyInput(input);
     this.beforeStep(input);
-    if (this.#directControl) this.match.step(input.directBasic ? 0 : -1, input.directBasic);
-    else this.match.step(input.auto || input.shoot ? 0 : -1, yaw);
+    if (this.#directControl)
+      this.match.step(input.directBasic ? this.playerSlot : -1, input.directBasic);
+    else this.match.step(input.auto || input.shoot ? this.playerSlot : -1, yaw);
     this.afterStep();
     const runners = this.match.runners;
     const team = this.runner.team;
@@ -308,29 +307,31 @@ export class FieldSession<
   }
 
   /** Hand the player's movement, jump and skill to the match. The aim's yaw, if shooting. */
-  protected command(input: FieldInput) {
+  applyInput(input: FieldInput) {
+    if (this.#directControl && input.facing !== undefined && Number.isFinite(input.facing))
+      this.#directControl.facing = input.facing;
     const { x, z } = input.move;
     const magnitude = Math.min(1, Math.hypot(x, z));
-    this.match.applyMovement(0, {
+    this.match.applyMovement(this.playerSlot, {
       side: magnitude,
       brake: 0,
       yaw: magnitude ? Math.atan2(x, z) : this.runner.yaw,
       steeringStrength: magnitude,
     });
-    if (input.jump === 'release') this.match.jump(0, false);
-    else if (input.jump) this.match.jump(0, input.jump === 'hold' ? true : undefined);
+    if (input.jump === 'release') this.match.jump(this.playerSlot, false);
+    else if (input.jump) this.match.jump(this.playerSlot, input.jump === 'hold' ? true : undefined);
     if (input.skill) {
       const slot = fieldSkills.indexOf(input.skill) as Skill;
-      const rule = this.match.skillRule(0, slot);
+      const rule = this.match.skillRule(this.playerSlot, slot);
       const point = input.target;
       const cast = (aim?: CombatPoint | ShotDirection | number) => {
-        if (!this.#directControl) return this.match.cast(0, slot, aim);
+        if (!this.#directControl) return this.match.cast(this.playerSlot, slot, aim);
         const yaw = input.skillDirection
           ? Math.atan2(input.skillDirection.dx, input.skillDirection.dz)
           : this.#directControl.facing;
-        return this.match.castFacing(0, slot, yaw, aim);
+        return this.match.castFacing(this.playerSlot, slot, yaw, aim);
       };
-      if (input.repeat) this.match.repeatCast(0, slot);
+      if (input.repeat) this.match.repeatCast(this.playerSlot, slot);
       else if (rule.kind === 'pulse' || usesSteering(rule)) cast();
       else if (rule.kind === 'target' || rule.kind === 'ward') {
         if (input.skillTarget !== undefined) cast(input.skillTarget);

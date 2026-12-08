@@ -104,7 +104,11 @@ export interface DirectBasicAttack {
   readonly facing: number;
   readonly slope?: number;
 }
-type CombatInput = { guidedSlot?: number; aimYaw?: number | DirectBasicAttack };
+type CombatInput = {
+  guidedSlot?: number;
+  aimYaw?: number | DirectBasicAttack;
+  directPresses?: readonly (DirectBasicAttack | undefined)[];
+};
 
 interface CombatObjective extends Hittable<CombatTarget>, Targetable<CombatTarget> {
   sectorContact(from: CombatPoint, tick: number, halfAngle: number): CombatPoint | null;
@@ -255,8 +259,7 @@ export class CombatMatch {
     this.#combatTick = new CombatTick<CombatSample, CombatInput>(tickRate, {
       prepare: () => this.#prepareCombatTick(),
       move: (sample) => this.#advanceRunnerMovement(sample),
-      act: (sample, { guidedSlot, aimYaw }) =>
-        this.#advanceRunnerActions(sample, guidedSlot, aimYaw),
+      act: (sample, input) => this.#advanceRunnerActions(sample, input),
       beforeContacts: ({ guidedSlot }) => this.#advanceBeforeContacts(guidedSlot !== undefined),
       projectiles: (sample) => this.#advanceProjectiles(sample),
       homingShots: () => this.#advanceHomingShots(),
@@ -1324,12 +1327,12 @@ export class CombatMatch {
   }
   #advanceRunnerActions(
     previous: CombatSample,
-    guidedSlot?: number,
-    aimYaw?: CombatInput['aimYaw'],
+    { guidedSlot, aimYaw, directPresses }: CombatInput,
   ) {
     // Everyone moves before checking range so runner ordering cannot change who gets a hit.
     for (const r of this.#runners) {
       const npc = this.#npcBasicAttack?.(r);
+      const pressed = directPresses?.[r.slot];
       if (r.dash) {
         const dash = r.dash;
         if (dash.struck && previous) {
@@ -1356,7 +1359,7 @@ export class CombatMatch {
         this.#impact(r, skill, 'land', center);
       } else if (
         !r.trainingDummy &&
-        (guidedSlot === undefined || r.slot === guidedSlot || npc) &&
+        (pressed || guidedSlot === undefined || r.slot === guidedSlot || npc) &&
         !r.respawn &&
         !isAirborne(r) &&
         !r.basic &&
@@ -1365,7 +1368,8 @@ export class CombatMatch {
         !r.spinTicks &&
         !this.#timeline.pending(r.slot)
       ) {
-        if (!npc && typeof aimYaw === 'object') this.#directBasic(r, aimYaw);
+        if (pressed) this.#directBasic(r, pressed);
+        else if (!npc && typeof aimYaw === 'object') this.#directBasic(r, aimYaw);
         else this.#autoAttack(r, typeof aimYaw === 'number' && !npc ? aimYaw : undefined, npc);
       }
       if (r.launchDuration && --r.jumping === 0) r.launchDuration = 0;
@@ -1497,6 +1501,10 @@ export class CombatMatch {
       events.deployment?.expire(this.tick);
       events.onTickEnd?.(this.#contexts[r.slot]!);
     }
+  }
+  /** Apply all players' manual triggers in one combat tick. */
+  stepDirect(directPresses: readonly (DirectBasicAttack | undefined)[]) {
+    if (!this.result) this.#combatTick.step({ guidedSlot: -1, directPresses });
   }
   step(guidedSlot?: number, aimYaw?: CombatInput['aimYaw']) {
     if (this.result) return;

@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { TeamDeathmatch, idleFieldInput } from '#game/third-person/team-deathmatch.ts';
+test('both seats use their own hero and resolve manual attacks in the same tick', () => {
+  const game = new TeamDeathmatch(['hammer', 'longshot']);
+  assert.equal(game.players[1].hero, 'longshot');
+  for (let i = 0; i < 45; i++) game.step([idleFieldInput(), idleFieldInput()]);
+  assert.equal(game.match.actions.length, 0);
+  Object.assign(game.match.runners[1], { x: 0, z: -2.4 });
+  const fire = (facing) => ({ ...idleFieldInput(), facing, directBasic: { facing, slope: 0 } });
+  game.step([fire(0), fire(Math.PI)]);
+  assert.deepEqual(
+    game.match.actions.filter((x) => x.skill === 'basic').map((x) => x.slot ?? x.actor ?? x.caster),
+    [0, 1],
+  );
+  for (let i = 0; i < 30; i++) game.step([idleFieldInput(), idleFieldInput()]);
+  for (const r of game.match.runners) assert.ok(r.hp < r.stats.hp);
+});
+test('a same-tick trade counts both teams before declaring a result and does not score twice', () => {
+  const game = new TeamDeathmatch(['hammer', 'longshot'], { scoreLimit: 1, timeLimitTicks: 120 });
+  for (const [from, target] of [
+    [0, 1],
+    [1, 0],
+  ])
+    game.match.enqueueHit({ from, target, amount: 9999 });
+  game.step([idleFieldInput(), idleFieldInput()]);
+  assert.deepEqual(game.scores, [1, 1]);
+  assert.equal(game.match.result?.winner, 'draw');
+  game.step([]);
+  assert.equal(game.match.tick, 1);
+});
+test('timeout is final and an environmental knockout gives neither team a point', () => {
+  const game = new TeamDeathmatch(['longshot', 'hammer'], { scoreLimit: 3, timeLimitTicks: 75 });
+  game.match.strikeFromArena(1, 9999);
+  for (let i = 0; i < 80; i++) game.step([]);
+  assert.deepEqual(game.scores, [0, 0]);
+  assert.equal(game.match.result.winner, 'draw');
+  assert.equal(game.match.tick, 75);
+  assert.ok(game.match.runners[1].hp > 0);
+});
