@@ -15,29 +15,23 @@ import {
   type AssetContainer,
 } from '@babylonjs/core';
 import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
-import {
-  draftBlock,
-  draftGroundAt,
-  editorSpawn,
-  mapSize,
-  palette,
-  pieceSize,
-  type MapPiece,
-  type PaletteModel,
-} from '#content/terrain/map-draft.ts';
-import { medievalModelUrl } from '#content/terrain/medieval-props.ts';
-import { editorCamera, editorFrustum } from '#presentation/terrain/editor-camera.ts';
-import type { MapEditorView } from '../rendering/map-editor-view.ts';
+import type {
+  MapEditorPiece,
+  MapEditorStage,
+  MapEditorView,
+} from '../rendering/map-editor-view.ts';
 
 export function createMapEditorView(
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
   modelFailed: () => void,
+  stage: MapEditorStage,
 ): MapEditorView {
   const engine = new Engine(canvas, true);
   const scene = new Scene(engine);
   scene.clearColor = Color4.FromHexString('#202a30ff');
-  const { eye, look } = editorCamera;
+  const { eye, look } = stage.camera;
+  const mapSize = stage.size;
   const camera = new FreeCamera('overview', new Vector3(eye.x, eye.y, eye.z), scene);
   camera.setTarget(new Vector3(look.x, look.y, look.z));
   camera.mode = Camera.ORTHOGRAPHIC_CAMERA;
@@ -87,7 +81,7 @@ export function createMapEditorView(
   edge.color = Color3.FromHexString('#ffdd77');
   edge.isPickable = false;
   const nodes = new Map<string, TransformNode>();
-  const containers = new Map<PaletteModel, Promise<AssetContainer>>();
+  const containers = new Map<string, Promise<AssetContainer>>();
   let raf = 0;
   function render() {
     if (!raf && !signal.aborted && canvas.clientWidth && canvas.clientHeight)
@@ -100,7 +94,7 @@ export function createMapEditorView(
   function resize() {
     if (!canvas.clientWidth || !canvas.clientHeight) return;
     engine.resize();
-    const { halfWidth, halfHeight } = editorFrustum(canvas.clientWidth / canvas.clientHeight);
+    const { halfWidth, halfHeight } = stage.frustum(canvas.clientWidth / canvas.clientHeight);
     camera.orthoTop = halfHeight;
     camera.orthoBottom = -halfHeight;
     camera.orthoLeft = -halfWidth;
@@ -110,11 +104,11 @@ export function createMapEditorView(
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
-  function createPiece(p: MapPiece) {
+  function createPiece(p: MapEditorPiece) {
     const root = new TransformNode(p.id, scene);
     root.metadata = p.id;
     nodes.set(p.id, root);
-    const { halfX, halfZ, height } = pieceSize(p.asset);
+    const { halfX, halfZ, height } = p.size;
     const box = MeshBuilder.CreateBox(
       'footprint',
       { width: 2 * halfX, depth: 2 * halfZ, height },
@@ -122,14 +116,14 @@ export function createMapEditorView(
     );
     box.parent = root;
     box.position.y = height / 2;
-    if (typeof p.asset === 'number') box.material = groundMaterials[draftBlock(p.asset).kind];
+    const appearance = p.appearance;
+    if (appearance.kind !== 'model') box.material = groundMaterials[appearance.kind];
     else {
       box.material = placeholder;
-      const model = p.asset;
-      let loading = containers.get(model);
+      let loading = containers.get(appearance.url);
       if (!loading) {
-        loading = LoadAssetContainerAsync(medievalModelUrl(model), scene);
-        containers.set(model, loading);
+        loading = LoadAssetContainerAsync(appearance.url, scene);
+        containers.set(appearance.url, loading);
       }
       void loading
         .then((container) => {
@@ -137,7 +131,7 @@ export function createMapEditorView(
           const instance = container.instantiateModelsToScene();
           for (const node of instance.rootNodes) {
             node.parent = root;
-            if (node instanceof TransformNode) node.scaling.scaleInPlace(palette[model]);
+            if (node instanceof TransformNode) node.scaling.scaleInPlace(appearance.scale);
           }
           box.dispose();
           render();
@@ -173,7 +167,7 @@ export function createMapEditorView(
     { once: true },
   );
   return {
-    show(pieces, selected) {
+    show({ pieces, selected, spawn: start }) {
       const ids = new Set(pieces.map((p) => p.id));
       for (const [id, node] of nodes)
         if (!ids.has(id)) {
@@ -181,20 +175,16 @@ export function createMapEditorView(
           nodes.delete(id);
         }
       edge.setEnabled(false);
-      spawn.position.set(
-        editorSpawn.x,
-        draftGroundAt(pieces, editorSpawn.x, editorSpawn.z) + 0.06,
-        editorSpawn.z,
-      );
+      spawn.position.set(start.x, start.y + 0.06, start.z);
       for (const p of pieces) {
         const root = nodes.get(p.id) ?? createPiece(p);
-        const base = typeof p.asset === 'number' ? 0 : draftGroundAt(pieces, p.x, p.z);
-        root.position.set(p.x, base, p.z);
+        const { x, y, z } = p.position;
+        root.position.set(x, y, z);
         root.scaling.setAll(p.scale);
         if (p.id === selected) {
-          const size = pieceSize(p.asset);
+          const size = p.size;
           edge.setEnabled(true);
-          edge.position.set(p.x, base + size.height * p.scale + 0.05, p.z);
+          edge.position.set(x, y + size.height * p.scale + 0.05, z);
           edge.scaling.set(size.halfX * p.scale + 0.08, 1, size.halfZ * p.scale + 0.08);
         }
       }

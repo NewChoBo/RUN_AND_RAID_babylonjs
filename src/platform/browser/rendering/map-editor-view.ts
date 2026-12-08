@@ -1,7 +1,10 @@
-import type { MapPiece } from '#content/terrain/map-draft.ts';
+import { editorStage, type EditorFrame } from '#presentation/terrain/editor-scene.ts';
+
+export type MapEditorStage = typeof editorStage;
+export type MapEditorPiece = EditorFrame['pieces'][number];
 
 export interface MapEditorView {
-  show(pieces: readonly MapPiece[], selected?: string): void;
+  show(frame: EditorFrame): void;
   hit(x: number, y: number): string | undefined;
   ground(x: number, y: number): { x: number; z: number } | undefined;
 }
@@ -13,5 +16,5 @@ export async function openMapEditorView(
 ): Promise<MapEditorView> {
   const { createMapEditorView } = await import('../babylon/map-editor-view.ts');
   signal.throwIfAborted();
-  return createMapEditorView(canvas, signal, modelFailed);
+  return createMapEditorView(canvas, signal, modelFailed, editorStage);
 }

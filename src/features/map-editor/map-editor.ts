@@ -13,6 +13,7 @@ import {
   type MapPiece,
 } from '#content/terrain/map-draft.ts';
 import type { FieldMap } from '#content/terrain/field-maps.ts';
+import { editorFrame } from '#presentation/terrain/editor-scene.ts';
 import {
   openMapEditorView,
   type MapEditorView,
@@ -193,7 +194,7 @@ export function openMapEditor(
   }
   function refresh() {
     const p = current();
-    view?.show(pieces, selected);
+    view?.show(editorFrame(pieces, selected));
     buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(paletteAssets[i] === armed)));
     // Keep the same options (and keyboard focus) during pointer movement.
     if (

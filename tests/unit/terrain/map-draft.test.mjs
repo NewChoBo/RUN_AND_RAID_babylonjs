@@ -10,6 +10,7 @@ import {
 } from '#content/terrain/map-draft.ts';
 import { buildTerrain } from '#game/terrain/build-terrain.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { editorFrame } from '#presentation/terrain/editor-scene.ts';
 
 test('a courtyard copy can move, resize and remove geometry without changing the official map', () => {
   const draft = newMapDraft();
@@ -23,6 +24,10 @@ test('a courtyard copy can move, resize and remove geometry without changing the
   assert.deepEqual(terrain.placed, [draftGroundAt(edited, 0, 6)]);
   assert.equal(terrain.placed[0], 2);
   assert.equal(map.props[0].scale, 12);
+  const preview = editorFrame(edited, crate.id);
+  const shown = preview.pieces.find((p) => p.id === preview.selected);
+  assert.deepEqual(shown.position, { x: map.props[0].x, y: terrain.placed[0], z: map.props[0].z });
+  assert.equal(shown.appearance.scale * shown.scale, map.props[0].scale);
   const match = new HeroPractice('hammer', 'practice', 1, map, 'direct');
   assert.equal(match.map, map);
   assert.ok(match.terrain.supportAt(0, 6, 10) > 2);
