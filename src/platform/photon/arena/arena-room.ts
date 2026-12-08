@@ -331,16 +331,12 @@ export function joinArenaRoom(
         }
       }, options);
     }
+    const roomName = `arena-3-${rules.mode}-${rules.version}-${code}`;
     void session
-      .open(
-        appId,
-        'arena-3-' + rules.mode + '-' + rules.version,
-        crypto.randomUUID(),
-        bind,
-        (peer) =>
-          capacity === undefined
-            ? peer.joinRoom('arena-' + code)
-            : peer.createRoom('arena-' + code, { maxPlayers: capacity, isVisible: false }),
+      .open(appId, crypto.randomUUID(), bind, (peer) =>
+        capacity === undefined
+          ? peer.joinRoom(roomName)
+          : peer.createRoom(roomName, { maxPlayers: capacity, isVisible: false }),
       )
       .catch((error) =>
         end(

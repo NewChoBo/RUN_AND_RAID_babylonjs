@@ -8,6 +8,36 @@ import { joinArenaRoom } from '../../../src/platform/photon/arena/arena-room.ts'
 
 const actor = (id) => ({ number: id, customProperties: { hero: 'longshot' } });
 
+test('host and guest resolve the same code only within the same arena rules version', async (t) => {
+  let client;
+  mockPhoton(t, (peer) => {
+    client = peer;
+  });
+  async function name(version, capacity) {
+    const life = new AbortController();
+    const closed = assert.rejects(
+      joinArenaRoom(
+        'test',
+        { ...deathmatchRoom, version },
+        'ABC234',
+        capacity,
+        'longshot',
+        life.signal,
+        () => {},
+      ),
+      { name: 'AbortError' },
+    );
+    client.createRoom = client.joinRoom = (roomName) => roomName;
+    const result = client.enter();
+    life.abort();
+    await closed;
+    return result;
+  }
+  const host = await name(1, 10);
+  assert.equal(await name(1, undefined), host);
+  assert.notEqual(await name(2, undefined), host);
+});
+
 test('a waiting guest inherits a half-full room; replacements keep the room size and only ready survivors start', async (t) => {
   let client;
   mockPhoton(t, (peer) => {

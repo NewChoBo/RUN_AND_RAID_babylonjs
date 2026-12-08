@@ -35,7 +35,7 @@ import { isOriginalRaidHero } from '#game/raid/heroes/hero-id.ts';
 import type { RaidHero } from '#game/raid/raid-match.ts';
 
 // Live peers must handle the same pause and host-handoff rules.
-const version = 'run-and-raid-' + RAID_RULES_VERSION + '-' + RAID_RESUME_PROTOCOL;
+const lobbyName = 'raid-' + RAID_RULES_VERSION + '-' + RAID_RESUME_PROTOCOL;
 const event = {
   start: 10,
   intent: 11,
@@ -154,7 +154,6 @@ export class RaidRoom {
     void session
       .open(
         this.#appId,
-        version,
         this.#user,
         (client, signal) => this.#bind(client, signal),
         (client) => {
@@ -163,11 +162,15 @@ export class RaidRoom {
           const options = {
             maxPlayers: RAID_ROOM_CAPACITY,
             isVisible: this.#entry === 'quick',
+            lobbyName,
             playerTtlMs: this.#callbacks.ticket ? RAID_RESUME_WINDOW_MS : 0,
           };
           if (this.#entry === 'quick')
-            return client.joinRandomOrCreateRoom(options, { maxPlayers: RAID_ROOM_CAPACITY });
-          const name = 'raid-' + this.#code;
+            return client.joinRandomOrCreateRoom(options, {
+              maxPlayers: RAID_ROOM_CAPACITY,
+              lobbyName,
+            });
+          const name = lobbyName + '-' + this.#code;
           return this.#entry === 'host' ? client.createRoom(name, options) : client.joinRoom(name);
         },
       )

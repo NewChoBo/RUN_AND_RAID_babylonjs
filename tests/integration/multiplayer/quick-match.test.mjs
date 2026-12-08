@@ -8,6 +8,8 @@ import {
 } from '../../../src/content/raid/session/match-format.ts';
 import { isDraft } from '../../../src/game/raid/session/raid-draft.ts';
 import { RaidRoom } from '../../../src/platform/photon/raid/raid-room.ts';
+import { RAID_RULES_VERSION } from '#game/raid/raid-version.ts';
+import { RAID_RESUME_PROTOCOL } from '#game/raid/session/raid-resume.ts';
 
 // Drive the SDK membership callbacks in the order seen by one browser, without a server.
 function peer(t, self = 1) {
@@ -108,6 +110,7 @@ test('public matchmaking, private rooms and draft packets use the same 2v2 capac
     client = peer;
   });
   for (const entry of ['quick', 'host']) {
+    const lobbyName = 'raid-' + RAID_RULES_VERSION + '-' + RAID_RESUME_PROTOCOL;
     const room = new RaidRoom('test', 'ABC234', entry, {});
     t.after(() => room.close());
     client.joinRandomOrCreateRoom = t.mock.fn(() => true);
@@ -116,13 +119,13 @@ test('public matchmaking, private rooms and draft packets use the same 2v2 capac
     client.enter();
     if (entry === 'quick') {
       assert.deepEqual(client.joinRandomOrCreateRoom.mock.calls[0].arguments, [
-        { maxPlayers: RAID_ROOM_CAPACITY, isVisible: true, playerTtlMs: 0 },
-        { maxPlayers: RAID_ROOM_CAPACITY },
+        { maxPlayers: RAID_ROOM_CAPACITY, isVisible: true, playerTtlMs: 0, lobbyName },
+        { maxPlayers: RAID_ROOM_CAPACITY, lobbyName },
       ]);
     } else {
       assert.deepEqual(client.createRoom.mock.calls[0].arguments, [
-        'raid-ABC234',
-        { maxPlayers: RAID_ROOM_CAPACITY, isVisible: false, playerTtlMs: 0 },
+        lobbyName + '-ABC234',
+        { maxPlayers: RAID_ROOM_CAPACITY, isVisible: false, playerTtlMs: 0, lobbyName },
       ]);
     }
   }

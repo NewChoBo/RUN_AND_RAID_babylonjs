@@ -2,7 +2,7 @@ import type { RealtimeClient } from '@photonengine/realtime-core';
 import { raidChatText } from '#game/raid/session/raid-chat.ts';
 import { PhotonSession } from './photon-session.ts';
 
-const roomName = 'run-and-raid-global-chat';
+const roomName = 'run-and-raid-global-chat-1';
 const chatEvent = 1;
 
 export function connectLobbyChat(
@@ -32,7 +32,6 @@ export function connectLobbyChat(
   void session
     .open(
       appId,
-      'run-and-raid-chat-1',
       crypto.randomUUID(),
       (client, signal) => {
         peer = client;

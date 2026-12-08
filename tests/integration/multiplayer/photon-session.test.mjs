@@ -8,7 +8,6 @@ test('closing while WASM initializes cancels the connection and room entry', asy
   const open = () =>
     session.open(
       'unused',
-      'cancel',
       'unused',
       () => calls.push('bind'),
       () => calls.push('enter'),

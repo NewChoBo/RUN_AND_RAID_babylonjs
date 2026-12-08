@@ -3,7 +3,7 @@ import { PhotonSession } from '../../../src/platform/photon/photon-session.ts';
 // Drive SDK events in server order without starting the WebAssembly service pump.
 export function mockPhoton(t, receive) {
   const peers = new WeakMap();
-  t.mock.method(PhotonSession.prototype, 'open', function (_id, _version, _user, bind, enter) {
+  t.mock.method(PhotonSession.prototype, 'open', function (_id, _user, bind, enter) {
     const handlers = new Map();
     const life = new AbortController();
     const peer = {

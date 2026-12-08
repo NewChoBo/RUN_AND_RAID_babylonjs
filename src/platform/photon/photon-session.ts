@@ -7,7 +7,6 @@ export class PhotonSession {
 
   async open(
     appId: string,
-    version: string,
     userId: string,
     bind: (client: RealtimeClient, signal: AbortSignal) => void,
     enter: (client: RealtimeClient) => Promise<Room>,
@@ -17,7 +16,8 @@ export class PhotonSession {
     try {
       const client = await createRealtimeClient({
         appId,
-        appVersion: 'core6-' + version,
+        // Keep the first live Core 6 pool. Room names and matchmaking lobbies carry the rules version.
+        appVersion: 'core6-arena-3-team-deathmatch-1',
         regionSelection: 'select',
       });
       if (signal.aborted) {

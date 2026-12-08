@@ -63,4 +63,4 @@ node --env-file=.env.local --experimental-strip-types tools/arena/verify-room.mj
 
 로비 채팅, 레이드, 아레나는 `@photonengine/realtime-core@6.0.3`을 사용한다. 브라우저는 배포 자산의 WASM을, Node 검증 도구는 npm 패키지의 같은 WASM을 로드한다. 각 연결은 아시아 리전을 선택하고 방을 닫을 때 이벤트 구독과 SDK 클라이언트를 해제한다. [Photon JavaScript SDK 문서](https://doc.photonengine.com/realtime-core/v6/bindings/javascript-typescript-api)
 
-방 버전의 `core6-` 접두사가 이전 SDK로 열린 방과 새 방을 분리한다. 함께 플레이하려면 모두 새로고침해 같은 버전으로 접속한다. 레이드 진행 중 연결이 끊기면 예약 시간 안에 같은 사용자 ID로 원래 방과 슬롯에 재접속해 방장에게 누락된 경기 기록을 받는다. 아레나는 경기 중 방장 승계를 지원하며, 이탈한 슬롯은 경기 종료까지 비워 둔다.
+Core 6 클라이언트는 하나의 Photon 앱 버전을 공유한다. 이전 SDK로 열린 방은 이전 앱 버전에 남는다. 아레나는 프로토콜·경기 ID·규칙 버전을 방 이름에 넣고, 레이드는 규칙과 재접속 프로토콜이 같은 참가자끼리 전용 로비에서 빠른 매칭한다. 레이드 진행 중 연결이 끊기면 예약 시간 안에 같은 사용자 ID로 원래 방과 슬롯에 재접속해 방장에게 누락된 경기 기록을 받는다. 아레나는 경기 중 방장 승계를 지원하며, 이탈한 슬롯은 경기 종료까지 비워 둔다.
