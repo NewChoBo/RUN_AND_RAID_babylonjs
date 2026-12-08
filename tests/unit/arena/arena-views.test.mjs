@@ -4,14 +4,14 @@ import { perspectiveViewport } from '@run-and-raid/engine-core/runtime/viewport.
 import { frameNodeCandidates } from '@run-and-raid/engine-core/runtime/stage-session.ts';
 import { Deathmatch, teamDeathmatchSeats } from '#game/arena/deathmatch.ts';
 import { idleFieldInput } from '#game/arena/arena-session.ts';
-import { arenaLens, createArenaScene } from '#presentation/combat/arena-scene.ts';
+import { arenaLens, arenaStageSpec, createArenaScene } from '#presentation/combat/arena-scene.ts';
 import { createArenaAim } from '#presentation/combat/aim/arena-aim.ts';
 import { behindHero } from '#presentation/third-person/camera.ts';
 import { survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 
 const rect = { left: 20, top: 40, width: 900, height: 600 };
 const box = { halfWidth: 0.4, halfDepth: 0.35, foot: 0, head: 1.8 };
-const report = { models: { 'seat-0': { box }, 'seat-1': { box } } };
+const report = { models: { longshot: { box } } };
 const target = { x: 0, y: 1, z: 4 };
 
 test('first-person and third-person centre aim and quarter-view cursor aim resolve the same duel', () => {
@@ -78,4 +78,43 @@ test('first-person and third-person centre aim and quarter-view cursor aim resol
   assert.notDeepEqual(eyes[1], eyes[2]);
   assert.deepEqual(results[0], results[1]);
   assert.deepEqual(results[1], results[2]);
+});
+
+test('a crowded team loads each distinct hero model once and gives every seat an independent instance', () => {
+  const heroes = Array.from({ length: 30 }, (_, i) => (i % 3 ? 'longshot' : 'flare'));
+  const game = new Deathmatch(teamDeathmatchSeats(heroes));
+  const requests = [];
+  const { models } = arenaStageSpec(game, (hero) => {
+    requests.push(hero);
+    return { url: hero + '.glb', authored: true };
+  });
+  assert.deepEqual(requests, ['flare', 'longshot']);
+  assert.deepEqual(
+    models.map((m) => [m.id, m.instances]),
+    [
+      ['flare', 10],
+      ['longshot', 20],
+    ],
+  );
+  const frame = createArenaScene(
+    game,
+    0,
+    report,
+    behindHero,
+  )(
+    {
+      position: game.players[0].position,
+      height: 0,
+      delta: { x: 0, z: 0 },
+      seconds: 0,
+      dt: 0,
+      subtick: 0,
+    },
+    false,
+  );
+  assert.deepEqual(
+    frame.nodes.map((n) => n.model),
+    heroes,
+  );
+  assert.equal(new Set(frame.nodes.map((n) => n.id)).size, 30);
 });

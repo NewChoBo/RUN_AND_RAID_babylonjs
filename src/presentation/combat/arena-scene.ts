@@ -1,3 +1,4 @@
+import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { ArenaMatch } from '#game/arena/arena-match.ts';
 import type { FieldFrameInput, FieldLook } from '../actors/field-look.ts';
 import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
@@ -18,8 +19,13 @@ import type { StageSpec } from '@run-and-raid/engine-core/contract/stage.ts';
 import type { Draw, Frame, NodeFrame } from '@run-and-raid/engine-core/contract/frame.ts';
 
 export const arenaLens = { fov: 0.8, near: 0.15, far: 100 };
-export function arenaStageSpec(game: ArenaMatch, models: readonly HeroModelSource[]): StageSpec {
+export function arenaStageSpec(
+  game: ArenaMatch,
+  modelSource: (hero: HeroId) => HeroModelSource,
+): StageSpec {
   const { shadow } = FIELD_LIGHTING;
+  const counts = new Map<HeroId, number>();
+  for (const { hero } of game.players) counts.set(hero, (counts.get(hero) ?? 0) + 1);
   return {
     lens: arenaLens,
     environment: {
@@ -31,7 +37,9 @@ export function arenaStageSpec(game: ArenaMatch, models: readonly HeroModelSourc
         max: { x: game.map.sizeX / 2 + 1, y: 6, z: game.map.sizeZ / 2 + 1 },
       },
     },
-    models: game.players.map((p, i) => heroModelSpec('seat-' + i, p.hero, models[i]!)),
+    models: [...counts].map(([hero, instances]) =>
+      heroModelSpec(hero, hero, modelSource(hero), { instances }),
+    ),
     statics: [
       {
         kind: 'ground',
@@ -60,7 +68,7 @@ export function createArenaScene(
 ) {
   const local = game.players[slot]!;
   const actors = game.players.map((player, i) => {
-    const clips = clipTable(report.models['seat-' + i]?.clips);
+    const clips = clipTable(report.models[player.hero]?.clips);
     return {
       present: createFieldPlayerPresentation(player.hero, i, clips, (s, t) =>
         game.match.actionTargetPoint(s, t),
@@ -102,14 +110,14 @@ export function createArenaScene(
       const visible = !p.runner.respawn && !(i === slot && look.hideLocalBody);
       nodes.push({
         id: i,
-        model: 'seat-' + i,
+        model: p.hero,
         position,
         yaw: motion.yaw ?? yaw,
         visible,
         pose: motion.playback && actor.pose.resolve(motion.playback, dt)?.layers,
       });
       if (visible) {
-        const box = report.models['seat-' + i]?.box;
+        const box = report.models[p.hero]?.box;
         draws.push({
           kind: 'bar',
           anchor: { ...position, y: position.y + (box?.head ?? 1.8) + 0.25 },
@@ -122,7 +130,7 @@ export function createArenaScene(
     const focus = actors[slot]!.position;
     const camera = look.camera(
       focus,
-      report.models['seat-' + slot]?.box.head ?? 1.8,
+      report.models[local.hero]?.box.head ?? 1.8,
       focus.y,
       game.terrain.rayBlocked,
     );

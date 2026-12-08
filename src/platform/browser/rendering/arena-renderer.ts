@@ -30,10 +30,7 @@ export function arenaRenderHost(
       const stage = await openStage(
         await driver(),
         canvas,
-        arenaStageSpec(
-          game,
-          game.players.map((p) => heroModelSource(p.hero)),
-        ),
+        arenaStageSpec(game, heroModelSource),
         options.current,
         lifetime,
         rect,
