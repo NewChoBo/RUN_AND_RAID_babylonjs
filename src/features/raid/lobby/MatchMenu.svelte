@@ -24,6 +24,7 @@
     ['experimentSurvival', null],
     ['experimentOpenField', '/survival'],
     ['thirdPersonCombat', '/third-person'],
+    ['mapEditor', '/map-editor'],
     ['experimentZombie', null],
     ['experimentOperations', null],
     ['experimentIsometricRpg', null],

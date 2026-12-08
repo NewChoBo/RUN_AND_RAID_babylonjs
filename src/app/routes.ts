@@ -1,6 +1,10 @@
 import { t } from '#content/locales/locale.ts';
 import '../features/lobby/home/home.ts';
-import { openThirdPersonCombat } from '../features/third-person/third-person-combat.ts';
+import {
+  openThirdPersonCombat,
+  testFieldMap,
+} from '../features/third-person/third-person-combat.ts';
+import { openMapEditor } from '../features/map-editor/map-editor.ts';
 import { createFieldEncounters } from '../features/survivors/survival-field.ts';
 import { installLobbyChat } from '../features/lobby/chat/lobby-chat.ts';
 import type { prepareRaid } from '../features/raid/battle/run-and-raid.ts';
@@ -48,7 +52,7 @@ let pendingResume: RaidResumeTicket | undefined;
 let fileReplay: { id: string; source: RaidReplaySource } | undefined;
 const lobbyRoutes: Record<
   string,
-  'ready' | 'assets' | 'shop' | 'history' | 'survival' | 'third-person'
+  'ready' | 'assets' | 'shop' | 'history' | 'survival' | 'third-person' | 'map-editor'
 > = {
   '#/ready': 'ready',
   '#/assets': 'assets',
@@ -56,6 +60,7 @@ const lobbyRoutes: Record<
   '#/history': 'history',
   '#/survival': 'survival',
   '#/third-person': 'third-person',
+  '#/map-editor': 'map-editor',
 };
 
 function openReplayFile(source: RaidReplaySource) {
@@ -100,9 +105,11 @@ function route(openReadyMenu = true) {
   if (lobby.dataset.screen === screen && replayId === activeReplay) return;
   const generation = ++routeGeneration;
   const leavingRaid = lobby.dataset.screen === 'ready' || lobby.dataset.screen === 'replay';
-  const field = screen === 'survival' || screen === 'third-person';
+  const field = screen === 'survival' || screen === 'third-person' || screen === 'map-editor';
   const leavingField =
-    lobby.dataset.screen === 'survival' || lobby.dataset.screen === 'third-person';
+    lobby.dataset.screen === 'survival' ||
+    lobby.dataset.screen === 'third-person' ||
+    lobby.dataset.screen === 'map-editor';
   fieldSession?.abort();
   fieldSession = undefined;
   if (screen === 'replay' || field || (leavingRaid && !raid?.matchmaking)) raid?.exit();
@@ -126,6 +133,7 @@ function route(openReadyMenu = true) {
     replay: 'historyReplay',
     survival: 'experimentOpenField',
     'third-person': 'thirdPersonCombat',
+    'map-editor': 'mapEditor',
   } as const;
   document.title = t('ui', 'gameName') + ' · ' + t('ui', titleKey[screen]);
   syncGameUrl();
@@ -148,7 +156,11 @@ function route(openReadyMenu = true) {
     const encounters = createFieldEncounters(fieldSession.signal, exit, (running) =>
       music.play(running ? survivalTrack : lobbyTrack),
     );
-    if (screen === 'third-person')
+    if (screen === 'map-editor')
+      openMapEditor(fieldSession.signal, exit, (map, lifetime, back) =>
+        testFieldMap(lifetime, back, encounters.training, map),
+      );
+    else if (screen === 'third-person')
       openThirdPersonCombat(fieldSession.signal, exit, [encounters.survival, encounters.training]);
     else encounters.openSurvival();
   } else if (screen === 'history') {

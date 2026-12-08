@@ -27,7 +27,7 @@ import { bindFieldKeys } from './field-keys.ts';
 import type { FieldEntry } from './field-picker.ts';
 
 export function mountCombatField(
-  { signal, changeHero }: FieldEntry,
+  { signal, changeHero, exitLabel }: FieldEntry,
   exit: () => void,
   encounter: FieldEncounter,
   mode:
@@ -64,7 +64,7 @@ export function mountCombatField(
   toolbar.className = 'survival-field-toolbar ui-surface';
   // Icons with their words: a short screen keeps only the icons.
   const back = uiButton('', { action: exit, variant: 'compact' });
-  setButtonIconLabel(back, 'back', t('survivors', 'exit'));
+  setButtonIconLabel(back, 'back', exitLabel ?? t('survivors', 'exit'));
   toolbar.append(back);
   const heroButton = uiButton('', { action: changeHero, variant: 'compact' });
   const face = document.createElement('img');

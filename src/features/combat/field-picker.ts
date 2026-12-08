@@ -4,6 +4,7 @@ import { characterFace } from '#content/characters/catalogs/character-assets.ts'
 import { element, uiButton } from '../../ui/elements.ts';
 
 export interface FieldEntry {
+  readonly exitLabel?: string;
   readonly hero: HeroId;
   readonly signal: AbortSignal;
   changeHero(): void;
@@ -40,13 +41,14 @@ export function openFieldPicker(
   exit: () => void,
   title: string,
   configure: (menu: HTMLElement) => FieldLaunch,
+  exitLabel = t('survivors', 'exit'),
 ) {
   const picker = element('main', document.body);
   picker.className = 'survival-field';
   const menu = element('section', picker);
   menu.className = 'survival-hero-picker ui-surface';
   const heading = element('header', menu);
-  heading.append(uiButton(t('survivors', 'exit'), { action: exit, variant: 'compact' }));
+  heading.append(uiButton(exitLabel, { action: exit, variant: 'compact' }));
   element('h1', heading, title);
   const options = element('div', menu);
   options.className = 'field-picker-options';
@@ -66,6 +68,7 @@ export function openFieldPicker(
     try {
       const showField = await launch({
         hero,
+        exitLabel,
         status(text) {
           if (!controller.signal.aborted) status.textContent = text;
         },

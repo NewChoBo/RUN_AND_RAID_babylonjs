@@ -24,6 +24,12 @@ export interface MapPiece {
   readonly z: number;
   readonly scale: number;
 }
+export const paletteAssets: readonly MapPiece['asset'][] = [
+  ...(Object.keys(palette) as PaletteModel[]),
+  ...blocks.flatMap((block, index) =>
+    blocks.findIndex((b) => b.kind === block.kind) === index ? [index] : [],
+  ),
+];
 export const mapSize = { x: courtyard.sizeX, z: courtyard.sizeZ };
 export const editorSpawn = courtyard.spawn;
 export function newMapDraft(): MapPiece[] {

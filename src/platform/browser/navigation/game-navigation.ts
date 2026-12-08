@@ -16,7 +16,7 @@ export function replayIdFromHash(hash: string): string | null {
 }
 
 export function isFieldScreenHash(hash: string) {
-  return hash === '#/survival' || hash === '#/third-person';
+  return hash === '#/survival' || hash === '#/third-person' || hash === '#/map-editor';
 }
 
 export function isRaidScreenHash(hash: string) {

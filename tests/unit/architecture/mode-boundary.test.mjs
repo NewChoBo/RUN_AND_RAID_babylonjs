@@ -45,7 +45,7 @@ const sharedFolders = {
   ],
   content: ['characters', 'combat', 'items', 'locales', 'monsters', 'terrain'],
   presentation: ['actors', 'combat', 'rendering', 'terrain', 'vision'],
-  features: ['combat', 'launch', 'lobby', 'settings', 'shop'],
+  features: ['combat', 'launch', 'lobby', 'map-editor', 'settings', 'shop'],
 };
 
 const source = new URL('../../../src/', import.meta.url);
