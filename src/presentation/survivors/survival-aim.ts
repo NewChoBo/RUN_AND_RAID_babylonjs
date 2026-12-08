@@ -3,8 +3,7 @@ import type {
   ProjectedViewport,
   ScreenPoint,
 } from '@run-and-raid/engine-core/viewport.ts';
-import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
-import { shotHeight } from '#game/combat/combat-ground.ts';
+import { traceCrosshair } from '../combat/aim/crosshair.ts';
 import { slimeHeadHeight } from '#content/monsters/slime.ts';
 import {
   survivalDamageNumberRise,
@@ -17,11 +16,7 @@ import {
   type ViewRect,
 } from '@run-and-raid/engine-core/runtime/viewport.ts';
 import { aimFrom, aimRayDistance, groundPointAt, pickGroundAim } from '../combat/aim/ground-aim.ts';
-import {
-  pickActor,
-  rayActorBoxDistance,
-  type PickCandidate,
-} from '@run-and-raid/engine-core/runtime/pick.ts';
+import { pickActor, type PickCandidate } from '@run-and-raid/engine-core/runtime/pick.ts';
 import { survivalCameraLens } from './survival-camera.ts';
 import type { SurvivalFrame, SurvivalModels } from './survival-frame.ts';
 
@@ -44,10 +39,11 @@ export function createSurvivalAim(
   const yaws: number[] = [];
   const box = { hero: boxes.hero, slime: boxes.slime, target: survivalPracticeTarget.box };
 
-  function* candidates(): Generator<PickCandidate<number>> {
+  function* candidates(eligible?: (slot: number) => boolean): Generator<PickCandidate<number>> {
     for (const { slot, kind, model, visible, position } of frame?.actors ?? []) {
       const shape = kind === 'monster' ? model && monsters[model]?.box : box[kind];
-      if (visible && shape) yield { target: slot, position, yaw: yaws[slot] ?? 0, box: shape };
+      if (visible && shape && (!eligible || eligible(slot)))
+        yield { target: slot, position, yaw: yaws[slot] ?? 0, box: shape };
     }
   }
 
@@ -80,52 +76,16 @@ export function createSurvivalAim(
       });
       const body = drawn(caster);
       if (!ray || !body) return;
-      const { origin, direction } = ray;
-      const at = (t: number): Vec3 => ({
-        x: origin.x + direction.x * t,
-        y: origin.y + direction.y * t,
-        z: origin.z + direction.z * t,
-      });
-      const reach = survivalCameraLens.far / Math.hypot(direction.x, direction.y, direction.z);
-      let distance = reach;
-      if (frame.rayBlocked) {
-        if (frame.rayBlocked(origin, at(reach))) {
-          let clear = 0;
-          for (let i = 0; i < 18; i++) {
-            const mid = (clear + distance) / 2;
-            if (frame.rayBlocked(origin, at(mid))) distance = mid;
-            else clear = mid;
-          }
-          distance = clear;
-        }
-      } else {
-        const ground = aimRayDistance(origin, direction, 0, reach, frame.groundAt);
-        if (ground >= 0) distance = Math.min(ground, reach);
-      }
-      let target: number | undefined;
-      for (const actor of candidates()) {
-        if (actor.target === caster.slot || frame.actors[actor.target]?.vitals?.hp === 0) continue;
-        const hit = rayActorBoxDistance(ray, actor.position, actor.yaw, actor.box);
-        if (hit === undefined || hit >= distance) continue;
-        distance = hit;
-        target = actor.target;
-      }
-      const hit = at(distance);
-      const dx = hit.x - body.x,
-        dz = hit.z - body.z;
-      const horizontal = Math.hypot(dx, dz);
-      const forward = dx * direction.x + dz * direction.z > 0;
-      const facing = forward ? Math.atan2(dx, dz) : Math.atan2(direction.x, direction.z);
-      const slope =
-        forward && horizontal > 0.01
-          ? (hit.y - body.y - shotHeight) / horizontal
-          : direction.y / Math.max(0.001, Math.hypot(direction.x, direction.z));
-      const metres = Math.min(horizontal, Math.max(0, range - 1e-7));
-      const point = {
-        x: caster.x + Math.sin(facing) * metres,
-        z: caster.z + Math.cos(facing) * metres,
-      };
-      return { point, target, facing, slope, atFeet: distance < reach && horizontal < 1.1 };
+      return traceCrosshair(
+        ray,
+        caster,
+        body,
+        range,
+        survivalCameraLens.far,
+        candidates((slot) => slot !== caster.slot && frame?.actors[slot]?.vitals?.hp !== 0),
+        frame.rayBlocked,
+        frame.groundAt,
+      );
     },
     /**
      * The ground under a cursor. With the caster and its slot, it is given in the simulation's

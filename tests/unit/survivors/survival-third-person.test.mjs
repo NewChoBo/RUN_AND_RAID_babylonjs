@@ -170,6 +170,28 @@ test('centre ray obeys pitch, first body, terrain occlusion, and placement range
   assert.ok(aimedField(0, -9).crosshair(caster, 12).atFeet);
 });
 
+test('aim ignores bodies behind the caster and checks low cover from the release height', () => {
+  const caster = { x: 0, z: 0, slot: 0 };
+  const chaser = { x: 0, y: 1, z: -2 };
+  const ahead = { x: 0, y: 0, z: 6 };
+  assert.equal(aimedField(0, -0.17, [chaser, ahead]).crosshair(caster, 10).target, 2);
+  assert.equal(aimedField(0, -0.17, [chaser]).crosshair(caster, 10).target, undefined);
+  const overlapping = { x: 0, y: 1, z: 0.1 };
+  assert.equal(aimedField(0, -0.17, [overlapping, ahead]).crosshair(caster, 10).target, 1);
+  const lowWall = (from, to) => {
+    if (from.z >= 3 || to.z < 3) return false;
+    return from.y + (to.y - from.y) * ((3 - from.z) / (to.z - from.z)) <= 1.4;
+  };
+  const stage = aimedField(0, -0.17, [ahead], lowWall);
+  const hit = stage.crosshair(caster, 10);
+  assert.equal(hit.target, 1);
+  assert.equal(hit.muzzleBlocked, true);
+  const field = dummyField('longshot');
+  Object.assign(field.match.runners[1], ahead);
+  assert.equal(crosshairSkillOrder(field, stage, 3), undefined);
+  assert.equal(crosshairSkillOrder(field, stage, 0).direction.slope, hit.slope);
+});
+
 test('skill presses use the current reticle for direction, ground, and target, including a miss', () => {
   const field = dummyField('longshot');
   Object.assign(field.match.runners[1], { x: 0, z: 6 });

@@ -14,6 +14,7 @@ export function crosshairSkillOrder(practice: SkillAimSource, stage: FieldReticl
   );
   if (!aim) return;
   if (rule.kind === 'target' || rule.kind === 'ward') {
+    if (aim.target !== undefined && aim.muzzleBlocked) return;
     // Looking down at one's feet explicitly selects self for skills that allow it.
     const target = aim.target ?? (aim.atFeet ? practice.playerSlot : undefined);
     if (target !== undefined && practice.previewSkill(slot, null, target).status === 'ready')

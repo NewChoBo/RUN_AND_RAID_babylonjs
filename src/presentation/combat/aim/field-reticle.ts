@@ -18,6 +18,7 @@ export interface FieldReticle {
         facing: number;
         slope: number;
         atFeet: boolean;
+        muzzleBlocked: boolean;
       }
     | undefined;
 }
