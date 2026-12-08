@@ -10,7 +10,7 @@ import { survivalGroundTexture, survivalPracticeTarget } from '#content/survivor
 import { slimeModel } from '#content/monsters/slime.ts';
 import { monsterModelId, monsterModels } from '#content/monsters/monster-models.ts';
 import { survivalStageOne } from '#content/survivors/survival-stage.ts';
-import { fieldMaps, type FieldMapId } from '#content/terrain/field-maps.ts';
+import { resolveFieldMap, type FieldMapSource } from '#content/terrain/field-maps.ts';
 import { hillHeight, placedCollider, type TerrainSpec } from '#game/terrain/terrain.ts';
 import {
   medievalModelUrl,
@@ -274,9 +274,9 @@ export function survivalStageSpec(
   hero: HeroId,
   encounter: PracticeEncounter,
   model: HeroModelSource,
-  mapId?: FieldMapId,
+  sourceMap?: FieldMapSource,
 ): StageSpec {
-  const map = mapId && fieldMaps[mapId];
+  const map = resolveFieldMap(sourceMap);
   const half = SURVIVAL_FIELD_SIZE / 2;
   const { mapSize, frustumPadding, depthBias, normalBias, darkness } = FIELD_LIGHTING.shadow;
   const models: ModelSpec[] = [
@@ -558,7 +558,7 @@ export function createSurvivalScene(
     source.terrain?.groundAt,
   );
   // The map's placed models stand still; only the ones hiding the hero fade.
-  const map = source.map && fieldMaps[source.map];
+  const map = resolveFieldMap(source.map);
   const mapProps = map ? map.props : [];
   const bases = source.terrain?.placed ?? [];
   const placed = propNodes(mapProps, bases);

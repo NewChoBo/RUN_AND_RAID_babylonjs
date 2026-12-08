@@ -1,5 +1,5 @@
 import type { FieldRenderHost } from '../../platform/browser/rendering/field-stage.ts';
-import type { FieldMapId } from '#content/terrain/field-maps.ts';
+import type { FieldMapSource } from '#content/terrain/field-maps.ts';
 import type { FieldEntry } from './field-picker.ts';
 import type { DirectBasicAttack } from '#game/combat/combat-match.ts';
 import type {
@@ -88,7 +88,7 @@ export interface FieldScenario {
   title(): string;
   open(
     entry: FieldEntry,
-    map: FieldMapId | undefined,
+    map: FieldMapSource | undefined,
     attacks: FieldAttackControl,
   ): Promise<FieldEncounter>;
 }

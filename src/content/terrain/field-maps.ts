@@ -24,3 +24,8 @@ export const fieldMaps = {
   },
 } as const satisfies Record<string, FieldMap>;
 export type FieldMapId = keyof typeof fieldMaps;
+export type FieldMapSource = FieldMapId | FieldMap;
+
+export function resolveFieldMap(source?: FieldMapSource): FieldMap | undefined {
+  return typeof source === 'string' ? fieldMaps[source] : source;
+}

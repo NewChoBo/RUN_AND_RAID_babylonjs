@@ -1,5 +1,5 @@
 import { t } from '#content/locales/locale.ts';
-import type { FieldMapId } from '#content/terrain/field-maps.ts';
+import type { FieldMapSource } from '#content/terrain/field-maps.ts';
 import { createHeroPractice } from '#game/survivors/hero-practice.ts';
 import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
 import {
@@ -26,7 +26,7 @@ export function createFieldEncounters(
   async function open(
     entry: FieldEntry,
     encounter: PracticeEncounter,
-    map: FieldMapId | undefined,
+    map: FieldMapSource | undefined,
     attacks: FieldAttackControl,
   ): Promise<FieldEncounter> {
     audio.begin(entry.signal);
