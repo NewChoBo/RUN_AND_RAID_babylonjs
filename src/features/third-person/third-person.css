@@ -85,3 +85,39 @@
     gap: 0.35em;
   }
 }
+
+@media (max-height: 420px) {
+  .survival-hero-picker:has(.tps-room-setup:not([hidden])) {
+    display: grid;
+    grid-template: 'heading heading' auto 'options roster' minmax(
+        0,
+        1fr
+      ) 'status status' auto / minmax(0, 1fr) minmax(0, 1fr);
+    gap: 4px 8px;
+    > header {
+      grid-area: heading;
+    }
+    > output {
+      grid-area: status;
+    }
+    .survival-hero-roster {
+      grid-area: roster;
+    }
+    .field-picker-options {
+      grid-area: options;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      > * {
+        flex-shrink: 0;
+      }
+    }
+    .survival-mode-choice {
+      flex-wrap: wrap;
+    }
+    .survival-mode-info {
+      order: 1;
+    }
+  }
+}
