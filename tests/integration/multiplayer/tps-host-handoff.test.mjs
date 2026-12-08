@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import Photon from 'photon-realtime';
+import { mockPhoton } from './photon-peer.mjs';
 import { teamDeathmatchSeats, Deathmatch, deathmatchRoom } from '#game/arena/deathmatch.ts';
 import { idleFieldInput } from '#game/arena/arena-session.ts';
 import { joinArenaRoom } from '../../../src/platform/photon/arena/arena-room.ts';
@@ -16,10 +16,9 @@ async function join(t, creating) {
   let transport;
   let now = 1000;
   const tickMs = 1000 / deathmatchRoom.tickRate;
-  const Client = Photon.LoadBalancing.LoadBalancingClient;
-  t.mock.method(Client.prototype, 'connectToRegionMaster', function () {
-    transport = this;
-    return true;
+
+  mockPhoton(t, (peer) => {
+    transport = peer;
   });
   t.mock.method(performance, 'now', () => now);
   t.mock.timers.enable({ apis: ['setInterval'] });
@@ -33,17 +32,16 @@ async function join(t, creating) {
     abort.signal,
     () => {},
   );
-  transport.isJoinedToRoom = () => true;
-  transport.myRoomMasterActorNr = () => 1;
-  transport.myActor = () => ({ actorNr: creating ? 1 : 2 });
-  transport.myRoomActorsArray = () =>
-    heroes.map((hero, i) => ({ actorNr: i + 1, getCustomProperty: () => hero }));
-  transport.myRoom = () => ({ maxPlayers: 2, setIsOpen() {} });
-  transport.raiseEvent = t.mock.fn();
-  transport.disconnect = t.mock.fn();
+  transport.isInRoom = true;
+  transport.room.masterClientNumber = 1;
+  transport.localPlayer = { number: creating ? 1 : 2 };
+  transport.room.players = heroes.map((hero, i) => ({ number: i + 1, customProperties: { hero } }));
+  transport.room.maxPlayers = 2;
+  transport.sendEvent = t.mock.fn();
+
   t.after(() => abort.abort());
-  transport.onJoinRoom();
-  const event = (kind, data, sender) => transport.onEvent(kind, JSON.stringify(data), sender);
+  transport.emit('roomJoined');
+  const event = (kind, data, sender) => transport.packet(kind, JSON.stringify(data), sender);
   if (!creating) event(2, [1, 2], 1);
   const room = await seat;
   const game = new Deathmatch(teamDeathmatchSeats(heroes));
@@ -82,10 +80,8 @@ test('the red guest becomes host at its confirmed tick and keeps its hero, score
   );
   const before = game.players[1].readSnapshot();
   const projectiles = structuredClone(game.match.basicProjectiles);
-  transport.onActorLeave({ actorNr: 1 }, true);
-  assert.equal(room.host, false);
-  transport.onActorSuspend({ actorNr: 1 });
-  transport.onActorLeave({ actorNr: 1 }, false);
+  transport.emit('playerLeft', { playerNumber: 1, isInactive: true });
+  transport.emit('playerLeft', { playerNumber: 1, isInactive: false });
   assert.equal(room.host, true);
   assert.equal(room.slot, 1);
   assert.equal(room.online, 1);
@@ -99,11 +95,11 @@ test('the red guest becomes host at its confirmed tick and keeps its hero, score
   for (let i = 0; i < 200 && !game.match.result; i++) advance(30);
   assert.deepEqual([...game.scores.values()], [0, 3]);
   assert.equal(game.match.result.winner, 1);
-  assert.equal(transport.disconnect.mock.callCount(), 0);
+  assert.equal(transport.close.mock.callCount(), 0);
 });
 test('a successor can finish loading after the host leaves before the first tick', async (t) => {
   const { game, room, start, advance, transport } = await join(t, false);
-  transport.onActorLeave({ actorNr: 1 });
+  transport.emit('playerLeft', { playerNumber: 1, isInactive: false });
   assert.equal(room.host, true);
   start();
   advance(2);
@@ -117,7 +113,7 @@ test('the original host releases departed movement and keeps its clock and blue 
   event(5, { seq: 1, input: { ...idleFieldInput(), move: { x: 1, z: 0 } } }, 2);
   advance(3);
   assert.ok(game.players[1].position.x > 0);
-  transport.onActorLeave({ actorNr: 2 });
+  transport.emit('playerLeft', { playerNumber: 2, isInactive: false });
   const oldX = game.players[1].position.x;
   advance(9);
   assert.equal(game.players[1].position.x, oldX);

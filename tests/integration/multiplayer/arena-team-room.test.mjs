@@ -1,19 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import Photon from 'photon-realtime';
+import { mockPhoton } from './photon-peer.mjs';
 import { Deathmatch, teamDeathmatchSeats, deathmatchRoom } from '#game/arena/deathmatch.ts';
 import { idleFieldInput } from '#game/arena/arena-session.ts';
 import { readArenaBatch, writeArenaBatch } from '#game/arena/arena-commands.ts';
 import { joinArenaRoom } from '../../../src/platform/photon/arena/arena-room.ts';
 
-const Client = Photon.LoadBalancing.LoadBalancingClient;
-const actor = (id) => ({ actorNr: id, getCustomProperty: () => 'longshot' });
+const actor = (id) => ({ number: id, customProperties: { hero: 'longshot' } });
 
 test('a waiting guest inherits a half-full room; replacements keep the room size and only ready survivors start', async (t) => {
   let client;
-  t.mock.method(Client.prototype, 'connectToRegionMaster', function () {
-    client = this;
-    return true;
+  mockPhoton(t, (peer) => {
+    client = peer;
   });
   const life = new AbortController();
   t.after(() => life.abort());
@@ -28,18 +26,19 @@ test('a waiting guest inherits a half-full room; replacements keep the room size
     (n, total) => counts.push([n, total]),
   );
   let master = 2;
-  client.myActor = () => actor(7);
-  client.myRoomActorsArray = () => [actor(2), actor(7)];
-  client.myRoomMasterActorNr = () => master;
+  client.localPlayer = actor(7);
+  client.room.players = [actor(2), actor(7)];
+  client.room.masterClientNumber = master;
   const open = t.mock.fn();
-  client.myRoom = () => ({ maxPlayers: 4, setIsOpen: open });
-  client.isJoinedToRoom = () => true;
-  client.raiseEvent = t.mock.fn();
-  client.disconnect = t.mock.fn();
-  client.onJoinRoom();
+  Object.assign(client.room, { maxPlayers: 4, setOpen: open });
+  client.isInRoom = true;
+  client.sendEvent = t.mock.fn();
+
+  client.emit('roomJoined');
   master = 7;
-  client.onActorLeave(actor(2));
-  for (const id of [11, 16, 21]) client.onActorJoin(actor(id));
+  client.room.masterClientNumber = master;
+  client.emit('playerLeft', { playerNumber: 2, isInactive: false });
+  for (const id of [11, 16, 21]) client.emit('playerJoined', { player: actor(id) });
   const room = await joined;
   assert.deepEqual(counts, [
     [2, 4],
@@ -52,7 +51,7 @@ test('a waiting guest inherits a half-full room; replacements keep the room size
     open.mock.calls.map((c) => c.arguments[0]),
     [true, false],
   );
-  const packet = client.raiseEvent.mock.calls[0].arguments;
+  const packet = client.sendEvent.mock.calls[0].arguments;
   assert.equal(packet[0], 2);
   assert.deepEqual(JSON.parse(packet[1]), [7, 11, 16, 21]);
   assert.equal(room.host, true);
@@ -63,16 +62,16 @@ test('a waiting guest inherits a half-full room; replacements keep the room size
     () => {},
     assert.fail,
   );
-  const ready = (id) => client.onEvent(3, 'null', id);
+  const ready = (id) => client.packet(3, 'null', id);
   ready(11);
   ready(11);
   ready(2);
   ready(21);
   assert.equal(room.started, false);
-  client.onActorLeave(actor(16));
+  client.emit('playerLeft', { playerNumber: 16, isInactive: false });
   assert.equal(room.started, true);
   assert.equal(room.online, 3);
-  client.onActorLeave(actor(16));
+  client.emit('playerLeft', { playerNumber: 16, isInactive: false });
   assert.equal(room.online, 3);
 });
 
@@ -99,11 +98,10 @@ test('crowded authoritative batches preserve every command and compress stationa
   assert.equal(readArenaBatch(packet, 43, limits), undefined);
 });
 
-test('a full Photon service reports the player limit when the SDK signals Error before its authentication detail', async (t) => {
+test('a full Photon service reports the player limit from the Core disconnect cause', async (t) => {
   let client;
-  t.mock.method(Client.prototype, 'connectToRegionMaster', function () {
-    client = this;
-    return true;
+  mockPhoton(t, (peer) => {
+    client = peer;
   });
   const abort = new AbortController();
   const joined = joinArenaRoom(
@@ -115,9 +113,8 @@ test('a full Photon service reports the player limit when the SDK signals Error 
     abort.signal,
     () => {},
   );
-  client.disconnect = t.mock.fn();
-  client.onStateChange(Client.State.Error);
-  client.onError(1101, 'Master authentication failed: 32757 Max Ccu Reached');
+
+  client.emit('disconnected', { cause: 'maxCcuReached' });
   await assert.rejects(joined, /serviceFull/);
-  assert.equal(client.disconnect.mock.callCount(), 1);
+  assert.equal(client.close.mock.callCount(), 1);
 });
