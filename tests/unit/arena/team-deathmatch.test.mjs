@@ -45,3 +45,38 @@ test('timeout is final and an environmental knockout gives neither team a point'
   assert.equal(game.match.tick, 75);
   assert.ok(game.match.runners[1].hp > 0);
 });
+
+test('duplicate heroes keep separate K/D/A through assists, environmental deaths and respawns', () => {
+  const game = new Deathmatch(teamDeathmatchSeats(Array(4).fill('longshot')));
+  const records = () => game.readStandings().map((p) => [p.kills, p.deaths, p.assists]);
+  const hit = (from, target, amount) => game.match.enqueueHit({ from, target, amount });
+  const initial = game.readStandings();
+  hit(0, 1, 5);
+  hit(0, 1, 5);
+  hit(2, 1, 9999);
+  game.step([]);
+  assert.deepEqual(records(), [
+    [0, 0, 1],
+    [0, 1, 0],
+    [1, 0, 0],
+    [0, 0, 0],
+  ]);
+  assert.deepEqual([...game.scores.values()], [1, 0]);
+  assert.equal(initial[0].assists, 0);
+  assert.deepEqual(
+    initial.map((p) => p.slot),
+    [0, 1, 2, 3],
+  );
+  hit(0, 3, 5);
+  for (let i = 0; i < game.match.tickRate * 5 + 2; i++) game.step([]);
+  hit(2, 3, 9999);
+  game.match.strikeFromArena(1, 9999);
+  game.step([]);
+  assert.deepEqual(records(), [
+    [0, 0, 1],
+    [0, 2, 0],
+    [2, 0, 0],
+    [0, 1, 0],
+  ]);
+  assert.deepEqual([...game.scores.values()], [2, 0]);
+});

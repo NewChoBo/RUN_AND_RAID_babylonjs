@@ -6,7 +6,7 @@ import {
   terrainSight,
   terrainSkillGeometry,
 } from '../combat/combat-terrain.ts';
-import type { CombatPoint, Team } from '../combat/combat-state.ts';
+import type { Combatant, CombatPoint, Team } from '../combat/combat-state.ts';
 import { applyForcedMotion } from '../combat/movement/forced-motion.ts';
 import { heroDefinition } from '../heroes/hero-catalog.ts';
 import type { HeroId } from '../heroes/hero-id.ts';
@@ -16,6 +16,10 @@ import { buildTerrain } from '../terrain/build-terrain.ts';
 import type { TerrainSpec } from '../terrain/terrain.ts';
 
 import { idleFieldInput, type ArenaRoomRules, type ArenaSession } from './arena-session.ts';
+
+export type ArenaStanding = Readonly<
+  Pick<Combatant, 'slot' | 'team' | 'hero' | 'kills' | 'deaths' | 'assists'>
+>;
 
 export interface ArenaSpawn {
   readonly hero: HeroId;
@@ -93,6 +97,17 @@ export abstract class ArenaMatch implements ArenaSession {
       (directControl, playerSlot) =>
         new FieldSession(this.match, { playerSlot, directControl, terrain: this.terrain }),
     );
+  }
+  /** Detached per-seat counters, suitable for keeping after the match. */
+  readStandings(): ArenaStanding[] {
+    return this.match.runners.map(({ slot, team, hero, kills, deaths, assists }) => ({
+      slot,
+      team,
+      hero,
+      kills,
+      deaths,
+      assists,
+    }));
   }
   protected beforeStep?(tick: number): void;
   protected abstract settle(): void;

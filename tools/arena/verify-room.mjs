@@ -56,7 +56,11 @@ async function connect(index, waiting = () => {}) {
       if (game.match.tick % 15 === 0) {
         snapshots.set(
           game.match.tick,
-          JSON.stringify([game.players[0].readSnapshot().runners, [...game.scores]]),
+          JSON.stringify([
+            game.players[0].readSnapshot().runners,
+            game.readStandings(),
+            [...game.scores],
+          ]),
         );
       }
     },
@@ -65,10 +69,12 @@ async function connect(index, waiting = () => {}) {
     simulation,
     () => {
       const order = idleFieldInput();
-      if (room.slot === 3 && (resumeFire || game.scores.get(1) === 0)) {
-        order.facing = Math.PI;
-        order.directBasic = { facing: Math.PI, slope: 0 };
-      } else if (room.slot !== 2 && room.slot !== 3 && game.match.tick < 15) {
+      if ((room.slot === 1 || room.slot === 3) && (resumeFire || game.scores.get(1) === 0)) {
+        const victim = seats[2].spawn,
+          shooter = seats[room.slot].spawn;
+        order.facing = Math.atan2(victim.x - shooter.x, victim.z - shooter.z);
+        order.directBasic = { facing: order.facing, slope: 0 };
+      } else if (![1, 2, 3].includes(room.slot) && game.match.tick < 15) {
         order.move = { x: 0.3, z: 0 };
       }
       return order;
@@ -116,6 +122,7 @@ try {
           p.game.match.tick,
           p.game.match.result,
           [...p.game.scores],
+          p.game.readStandings(),
           p.game.players[0].readSnapshot().runners,
         ]),
       ),
@@ -124,6 +131,13 @@ try {
   );
   assert.equal(successor.game.match.result.winner, 1);
   assert.equal(successor.game.scores.get(1), 3);
+  const stats = successor.game.readStandings();
+  assert.equal(stats[2].deaths, 3);
+  assert.equal(stats[1].kills + stats[3].kills, 3);
+  assert.ok(
+    stats[1].assists + stats[3].assists > 0,
+    'both attackers contributed to the same knockout',
+  );
   log(
     size +
       'v' +
@@ -134,7 +148,7 @@ try {
       survivors.length +
       ' remaining clients agree at tick ' +
       successor.game.match.tick +
-      ' (0–3).',
+      ' (0–3) with matching per-player K/D/A.',
   );
 } finally {
   clearTimeout(timer);
