@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { duelSeats, Deathmatch } from '#game/arena/deathmatch.ts';
+import { teamDeathmatchSeats, Deathmatch } from '#game/arena/deathmatch.ts';
 import { idleFieldInput } from '#game/arena/arena-session.ts';
 test('both seats use their own hero and resolve manual attacks in the same tick', () => {
-  const game = new Deathmatch(duelSeats(['hammer', 'longshot']));
+  const game = new Deathmatch(teamDeathmatchSeats(['hammer', 'longshot']));
   assert.equal(game.players[1].hero, 'longshot');
   for (let i = 0; i < 45; i++) game.step([idleFieldInput(), idleFieldInput()]);
   assert.equal(game.match.actions.length, 0);
@@ -18,7 +18,7 @@ test('both seats use their own hero and resolve manual attacks in the same tick'
   for (const r of game.match.runners) assert.ok(r.hp < r.stats.hp);
 });
 test('a same-tick trade counts both teams before declaring a result and does not score twice', () => {
-  const game = new Deathmatch(duelSeats(['hammer', 'longshot']), {
+  const game = new Deathmatch(teamDeathmatchSeats(['hammer', 'longshot']), {
     scoreLimit: 1,
     timeLimitTicks: 120,
   });
@@ -34,7 +34,7 @@ test('a same-tick trade counts both teams before declaring a result and does not
   assert.equal(game.match.tick, 1);
 });
 test('timeout is final and an environmental knockout gives neither team a point', () => {
-  const game = new Deathmatch(duelSeats(['longshot', 'hammer']), {
+  const game = new Deathmatch(teamDeathmatchSeats(['longshot', 'hammer']), {
     scoreLimit: 3,
     timeLimitTicks: 75,
   });

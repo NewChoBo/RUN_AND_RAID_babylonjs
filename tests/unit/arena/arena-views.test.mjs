@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { perspectiveViewport } from '@run-and-raid/engine-core/runtime/viewport.ts';
 import { frameNodeCandidates } from '@run-and-raid/engine-core/runtime/stage-session.ts';
-import { Deathmatch, duelSeats } from '#game/arena/deathmatch.ts';
+import { Deathmatch, teamDeathmatchSeats } from '#game/arena/deathmatch.ts';
 import { idleFieldInput } from '#game/arena/arena-session.ts';
 import { arenaLens, createArenaScene } from '#presentation/combat/arena-scene.ts';
 import { createArenaAim } from '#presentation/combat/aim/arena-aim.ts';
@@ -30,7 +30,7 @@ test('first-person and third-person centre aim and quarter-view cursor aim resol
   const results = [];
   const eyes = [];
   for (const [view, look] of Object.entries(looks)) {
-    const game = new Deathmatch(duelSeats(['longshot', 'longshot']), {
+    const game = new Deathmatch(teamDeathmatchSeats(['longshot', 'longshot']), {
       scoreLimit: 1,
       timeLimitTicks: 1800,
     });

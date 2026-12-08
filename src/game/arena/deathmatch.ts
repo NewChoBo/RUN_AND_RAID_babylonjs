@@ -4,14 +4,25 @@ import { ArenaMatch, type ArenaSeat } from './arena-match.ts';
 export const deathmatchRoom = { mode: 'team-deathmatch', version: 1, tickRate: 30 } as const;
 export const deathmatchRules = { scoreLimit: 3, timeLimitTicks: 180 * deathmatchRoom.tickRate };
 
-/** Starting positions of the published two-seat room. Slot zero and one face each other. */
-export function duelSeats(heroes: readonly [HeroId, HeroId]): ArenaSeat[] {
-  return heroes.map((hero, slot) => ({
-    hero,
-    team: slot,
-    spawn: { x: 0, z: slot === 0 ? -4 : 4 },
-    facing: slot === 0 ? 0 : Math.PI,
-  }));
+const spawnColumns = [0, -2, 2, -4, 4];
+const spawnRows = [4, 7, 10];
+export const courtyardTeamCapacity = spawnRows.length * spawnColumns.length;
+
+/** Pair consecutive entrants across the courtyard. Combat slots stay stable after a departure. */
+export function teamDeathmatchSeats(heroes: readonly HeroId[]): ArenaSeat[] {
+  if (heroes.length < 2 || heroes.length % 2 || heroes.length > courtyardTeamCapacity * 2)
+    throw new RangeError('The courtyard needs two equal teams with a spawn for every player');
+  return heroes.map((hero, slot) => {
+    const team = slot % 2;
+    const member = Math.floor(slot / 2);
+    const depth = spawnRows[Math.floor(member / spawnColumns.length)]!;
+    return {
+      hero,
+      team,
+      spawn: { x: spawnColumns[member % spawnColumns.length]!, z: team === 0 ? -depth : depth },
+      facing: team === 0 ? 0 : Math.PI,
+    };
+  });
 }
 
 export class Deathmatch extends ArenaMatch {

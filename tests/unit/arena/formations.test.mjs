@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Deathmatch } from '#game/arena/deathmatch.ts';
+import { Deathmatch, teamDeathmatchSeats, courtyardTeamCapacity } from '#game/arena/deathmatch.ts';
 import { freeForAll } from '#game/arena/arena-match.ts';
 import { idleFieldInput } from '#game/arena/arena-session.ts';
 import { readArenaBatch } from '#game/arena/arena-commands.ts';
@@ -68,4 +68,34 @@ test('wire frames must match the roster size and can address every seat in a fou
   }
   assert.deepEqual(games[0].players[3].readSnapshot(), games[1].players[3].readSnapshot());
   assert.ok(games[1].players[3].position.z > 0);
+});
+
+test('2v2, 5v5 and every larger courtyard format have balanced sides and clear, unique spawns', () => {
+  for (let size = 1; size <= courtyardTeamCapacity; size++) {
+    const heroes = Array.from(
+      { length: size * 2 },
+      (_, slot) => entrants[slot % entrants.length].hero,
+    );
+    const seats = teamDeathmatchSeats(heroes);
+    const game = new Deathmatch(seats);
+    assert.deepEqual(
+      seats.map((p) => p.hero),
+      heroes,
+    );
+    assert.equal(seats.filter((p) => p.team === 0).length, size);
+    assert.equal(seats.filter((p) => p.team === 1).length, size);
+    assert.equal(new Set(seats.map((p) => JSON.stringify(p.spawn))).size, heroes.length);
+    for (const [i, seat] of seats.entries()) {
+      const { x, z } = seat.spawn;
+      assert.equal(game.terrain.groundAt(x, z), 0);
+      assert.ok(!game.terrain.rayBlocked({ x: x - 0.45, y: 1, z }, { x: x + 0.45, y: 1, z }));
+      assert.equal(seat.team, i % 2);
+      assert.ok(z * Math.cos(seat.facing) < 0);
+    }
+  }
+  assert.throws(() => teamDeathmatchSeats(['flare', 'longshot', 'hammer']), RangeError);
+  assert.throws(
+    () => teamDeathmatchSeats(Array(2 * courtyardTeamCapacity + 2).fill('flare')),
+    RangeError,
+  );
 });

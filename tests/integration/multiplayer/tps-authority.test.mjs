@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ArenaInputQueue, readArenaBatch, readArenaInput } from '#game/arena/arena-commands.ts';
-import { duelSeats, Deathmatch } from '#game/arena/deathmatch.ts';
+import { teamDeathmatchSeats, Deathmatch } from '#game/arena/deathmatch.ts';
 import { idleFieldInput } from '#game/arena/arena-session.ts';
 const limits = { seats: 2, targetLimit: 64 };
 test('a guest can hold movement but each trigger is consumed once, then a lost input stream goes idle', () => {
@@ -25,8 +25,8 @@ test('a guest can hold movement but each trigger is consumed once, then a lost i
 });
 test('two independent simulations reproduce accepted shots, respawns, scores and the result', () => {
   const games = [
-    new Deathmatch(duelSeats(['longshot', 'longshot'])),
-    new Deathmatch(duelSeats(['longshot', 'longshot'])),
+    new Deathmatch(teamDeathmatchSeats(['longshot', 'longshot'])),
+    new Deathmatch(teamDeathmatchSeats(['longshot', 'longshot'])),
   ];
   let kills = 0;
   while (!games[0].match.result) {

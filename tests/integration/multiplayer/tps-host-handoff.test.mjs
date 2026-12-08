@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import Photon from 'photon-realtime';
-import { duelSeats, Deathmatch, deathmatchRoom } from '#game/arena/deathmatch.ts';
+import { teamDeathmatchSeats, Deathmatch, deathmatchRoom } from '#game/arena/deathmatch.ts';
 import { idleFieldInput } from '#game/arena/arena-session.ts';
 import { joinArenaRoom } from '../../../src/platform/photon/arena/arena-room.ts';
 
@@ -46,7 +46,7 @@ async function join(t, creating) {
   if (creating) event(1, heroes[1], 2);
   else event(2, heroes, 1);
   const room = await seat;
-  const game = new Deathmatch(duelSeats(heroes));
+  const game = new Deathmatch(teamDeathmatchSeats(heroes));
   const start = () =>
     room.play(
       game,
@@ -64,7 +64,7 @@ test('the red guest becomes host at its confirmed tick and keeps its hero, score
   const { room, game, start, advance, event, transport } = await join(t, false);
   start();
   event(4, null, 1);
-  const peer = new Deathmatch(duelSeats(heroes));
+  const peer = new Deathmatch(teamDeathmatchSeats(heroes));
   const pair = [idleFieldInput(), fire()];
   do {
     const first = peer.match.tick + 1;

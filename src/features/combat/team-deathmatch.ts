@@ -1,6 +1,6 @@
 import { t } from '#content/locales/locale.ts';
 import { loadHeroes } from '#game/heroes/hero-catalog.ts';
-import { duelSeats, Deathmatch, deathmatchRoom } from '#game/arena/deathmatch.ts';
+import { teamDeathmatchSeats, Deathmatch, deathmatchRoom } from '#game/arena/deathmatch.ts';
 import './arena.css';
 import type { FieldRenderHost } from '../../platform/browser/rendering/field-stage.ts';
 import { joinArenaRoom, type ArenaRoomFailure } from '../../platform/photon/arena/arena-room.ts';
@@ -102,7 +102,7 @@ export function deathmatchScenario(
       entry.status(t('teamArena', 'loading'));
       await loadHeroes(room.heroes);
       entry.signal.throwIfAborted();
-      const game = new Deathmatch(duelSeats(room.heroes));
+      const game = new Deathmatch(teamDeathmatchSeats(room.heroes));
       let ready = false;
       let ended = false;
       let failure: ArenaRoomFailure | undefined;
