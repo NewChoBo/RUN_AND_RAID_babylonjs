@@ -1,5 +1,4 @@
 import './third-person.css';
-import type { FieldMap } from '#content/terrain/field-maps.ts';
 import { crosshairSkillOrder } from '#presentation/third-person/quick-cast.ts';
 import { t } from '#content/locales/locale.ts';
 import type { FieldCombatMode, FieldScenario } from '../combat/field-combat-mode.ts';
@@ -64,29 +63,10 @@ export function openThirdPersonCombat(
   });
 }
 
-const thirdPersonCombat: FieldCombatMode = {
+export const thirdPersonCombat: FieldCombatMode = {
   attacks: 'direct',
   quickCast: crosshairSkillOrder,
   title: () => t('ui', 'thirdPersonCombat'),
   keyboardHint: () => t('thirdPerson', 'keyboard'),
   controls: createThirdPersonControls,
 };
-
-export function testFieldMap(
-  signal: AbortSignal,
-  exit: () => void,
-  training: FieldScenario,
-  map: FieldMap,
-) {
-  openFieldPicker(
-    signal,
-    exit,
-    t('editor', 'test'),
-    () => async (entry) => {
-      const encounter = await training.open(entry, map, thirdPersonCombat.attacks);
-      entry.signal.throwIfAborted();
-      return mountCombatField(entry, exit, encounter, thirdPersonCombat);
-    },
-    t('editor', 'back'),
-  );
-}

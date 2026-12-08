@@ -70,6 +70,8 @@ export interface FieldEncounter {
   renderer(surface: HTMLElement, label: string): FieldRenderHost;
   readonly online?: { initialHeading: number; release(): void };
   start(sample: () => FieldInput): void;
+  /** Rule evaluation at every local simulation step, including ticks between rendered frames. */
+  afterStep?(): void;
   ticked(): void;
   readonly progress?: {
     readonly blocked: boolean;

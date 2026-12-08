@@ -6,6 +6,7 @@ import type { FieldInput } from './field-input.ts';
 import type { FieldLook } from '#presentation/actors/field-look.ts';
 
 interface FrameHooks {
+  afterStep?(): void;
   externalClock?: boolean;
   /** Whether the practice runs now. It stands still under settings and while hidden. */
   active(): boolean;
@@ -27,7 +28,16 @@ interface FrameHooks {
 export function createFieldFrames(
   practice: PlayableFieldSession,
   input: FieldInput,
-  { externalClock, active, ticked, refreshAim, drawCombatNumbers, drawFog, look }: FrameHooks,
+  {
+    externalClock,
+    active,
+    ticked,
+    refreshAim,
+    drawCombatNumbers,
+    drawFog,
+    look,
+    afterStep,
+  }: FrameHooks,
 ) {
   const clock = new FrameTickClock();
   let seconds = 0;
@@ -39,6 +49,7 @@ export function createFieldFrames(
     previous = practice.position;
     previousHeight = practice.height;
     practice.step(input.take());
+    afterStep?.();
   }
 
   return {

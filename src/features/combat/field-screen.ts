@@ -249,6 +249,7 @@ export function mountCombatField(
   }
   encounter.progress?.mount(screen, paintField);
   const frames = createFieldFrames(practice, controls, {
+    afterStep: encounter.afterStep,
     externalClock: !!encounter.online,
     active: () => active() && (!!encounter.online || ((!view || view.playing()) && !blocked())),
     ticked() {

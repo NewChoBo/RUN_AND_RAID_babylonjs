@@ -2,9 +2,10 @@ import { t } from '#content/locales/locale.ts';
 import '../features/lobby/home/home.ts';
 import {
   openThirdPersonCombat,
-  testFieldMap,
+  thirdPersonCombat,
 } from '../features/third-person/third-person-combat.ts';
 import { openMapEditor } from '../features/map-editor/map-editor.ts';
+import { testEditorMap } from '../features/map-editor/map-playtest.ts';
 import { createFieldEncounters } from '../features/survivors/survival-field.ts';
 import { installLobbyChat } from '../features/lobby/chat/lobby-chat.ts';
 import type { prepareRaid } from '../features/raid/battle/run-and-raid.ts';
@@ -158,7 +159,7 @@ function route(openReadyMenu = true) {
     );
     if (screen === 'map-editor')
       openMapEditor(fieldSession.signal, exit, (map, lifetime, back) =>
-        testFieldMap(lifetime, back, encounters.training, map),
+        testEditorMap(lifetime, back, encounters.training, map, thirdPersonCombat),
       );
     else if (screen === 'third-person')
       openThirdPersonCombat(fieldSession.signal, exit, [encounters.survival, encounters.training]);

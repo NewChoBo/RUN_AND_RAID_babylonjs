@@ -3,7 +3,11 @@
   inset: 0;
   z-index: 12;
   display: grid;
-  grid-template: auto minmax(0, 1fr) / clamp(12rem, 22vw, 19rem) minmax(0, 1fr);
+  grid-template: auto minmax(0, 1fr) / clamp(13rem, 20vw, 19rem) minmax(0, 1fr) clamp(
+      12rem,
+      17vw,
+      17rem
+    );
   text-align: left;
 }
 .map-editor[hidden] {
@@ -22,7 +26,8 @@
   margin: 0;
   font-size: clamp(1rem, 2.3vw, 1.5rem);
 }
-.map-editor-tools {
+.map-editor-tools,
+.map-editor-inspector {
   min-height: 0;
   overflow: auto;
   padding: 1rem;
@@ -30,13 +35,58 @@
   flex-direction: column;
   gap: 1rem;
 }
-.map-editor-tools h2 {
+.map-editor-tools {
+  grid-column: 1;
+  grid-row: 2;
+  border-right: 1px solid var(--ui-panel-line);
+}
+.map-editor-inspector {
+  grid-column: 3;
+  grid-row: 2;
+  border-left: 1px solid var(--ui-panel-line);
+}
+.map-editor-tools h2,
+.map-editor-inspector h2 {
   margin: 0;
   font-size: 1.05rem;
 }
-.map-editor-tools label {
+.map-editor label {
   display: grid;
   gap: 0.3rem;
+}
+.map-editor-panel,
+.map-editor-form,
+.map-editor-region {
+  display: grid;
+  align-content: start;
+  gap: 0.7rem;
+  min-width: 0;
+}
+.map-editor-files {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.4rem;
+}
+.map-editor .ui-tabs {
+  flex-shrink: 0;
+}
+.map-editor .ui-tabs > button {
+  flex: 1;
+  padding-inline: 0.3rem;
+}
+.map-editor-commands {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.map-editor-panel small {
+  line-height: 1.4;
+}
+.map-editor [hidden],
+.map-trial-status[hidden],
+.map-trial-status [hidden] {
+  display: none;
 }
 .map-editor-palette {
   display: grid;
@@ -61,16 +111,39 @@
   margin: 0;
   min-height: 1.5rem;
 }
-.map-editor-tools .ui-field {
+.map-editor .ui-field {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
 }
 .map-editor-board {
+  grid-column: 2;
+  grid-row: 2;
   position: relative;
   min-height: 0;
   min-width: 0;
   background: #202a30;
+}
+.map-editor-camera {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0.25rem;
+}
+.map-trial-status {
+  position: absolute;
+  bottom: max(0.7rem, var(--safe-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 52%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  overflow-wrap: anywhere;
 }
 .map-editor-board canvas {
   display: block;
@@ -94,10 +167,20 @@
   font-size: 0.85rem;
   text-align: center;
 }
-@media (max-height: 520px) {
+@media (max-width: 920px) {
   .map-editor {
-    grid-template-columns: clamp(10rem, 24vw, 13rem) minmax(0, 1fr);
+    grid-template-columns: clamp(11rem, 29vw, 16rem) minmax(0, 1fr);
   }
+  .map-editor-inspector {
+    grid-column: auto;
+    grid-row: auto;
+    border: 0;
+    border-top: 1px solid var(--ui-panel-line);
+    padding: 0.6rem 0 0;
+    overflow: visible;
+  }
+}
+@media (max-height: 520px) {
   .map-editor-bar {
     padding: 0.25rem 0.5rem;
   }

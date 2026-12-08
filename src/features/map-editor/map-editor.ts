@@ -3,24 +3,30 @@ import { t } from '#content/locales/locale.ts';
 import type { TranslationKey } from '#content/locales/resources.ts';
 import {
   draftBlock,
-  draftFieldMap,
   fitPiece,
   mapSize,
   maxPieceScale,
-  newMapDraft,
   paletteAssets,
-  readMapDraft,
   type MapPiece,
 } from '#content/terrain/map-draft.ts';
-import type { FieldMap } from '#content/terrain/field-maps.ts';
+import {
+  initialLibrary,
+  newEditorMap,
+  readLibrary,
+  type EditorMap,
+} from '#content/terrain/map-project.ts';
+import { quarterDirection } from '#presentation/terrain/quarter-view.ts';
 import { editorFrame } from '#presentation/terrain/editor-scene.ts';
 import {
   openMapEditorView,
   type MapEditorView,
 } from '../../platform/browser/rendering/map-editor-view.ts';
 import { element, uiButton } from '../../ui/elements.ts';
+import { mountTabs } from '../../ui/tabs.ts';
+import { scenarioPanel } from './scenario-panel.ts';
 
 const draftKey = 'run-and-raid.map-editor.courtyard.v1';
+const libraryKey = 'run-and-raid.map-editor.library.v2';
 const label = (key: TranslationKey<'editor'>) => t('editor', key);
 const nameOf = (asset: MapPiece['asset']) =>
   label(typeof asset === 'number' ? draftBlock(asset).kind : asset);
@@ -28,18 +34,28 @@ const nameOf = (asset: MapPiece['asset']) =>
 export function openMapEditor(
   signal: AbortSignal,
   exit: () => void,
-  play: (map: FieldMap, lifetime: AbortSignal, back: () => void) => void,
+  play: (map: EditorMap, lifetime: AbortSignal, back: () => void) => void,
 ) {
   const main = element('main', document.body);
   main.className = 'map-editor ui-surface';
-  let pieces = newMapDraft(),
+  let library = initialLibrary(label('courtyard'), null),
     storageFailed = false;
+  let damagedSave = false;
   try {
-    pieces = readMapDraft(localStorage.getItem(draftKey)) ?? pieces;
+    const saved = localStorage.getItem(libraryKey);
+    if (saved === null)
+      library = initialLibrary(label('courtyard'), localStorage.getItem(draftKey));
+    else {
+      const restored = readLibrary(saved);
+      if (restored) library = restored;
+      else damagedSave = storageFailed = true;
+    }
   } catch {
     storageFailed = true;
   }
-  const history: MapPiece[][] = [];
+  let map = library.maps.find((m) => m.id === library.active)!;
+  let pieces = map.pieces;
+  const history: EditorMap[] = [];
   let selected: string | undefined,
     armed: MapPiece['asset'] | undefined,
     view: MapEditorView | undefined;
@@ -54,7 +70,8 @@ export function openMapEditor(
     action: () => {
       const last = history.pop();
       if (!last) return;
-      pieces = last;
+      map = last;
+      pieces = map.pieces;
       if (!pieces.some((p) => p.id === selected)) selected = undefined;
       persist();
       refresh();
@@ -66,7 +83,7 @@ export function openMapEditor(
       if (trial) return;
       trial = new AbortController();
       main.hidden = true;
-      play(draftFieldMap(pieces), trial.signal, () => {
+      play(map, trial.signal, () => {
         trial?.abort();
         trial = undefined;
         main.hidden = false;
@@ -79,8 +96,40 @@ export function openMapEditor(
   bar.append(remove, undo, test);
   const side = element('aside', main);
   side.className = 'map-editor-tools';
-  element('h2', side, label('assets'));
-  const tools = element('div', side);
+  const files = element('div', side);
+  files.className = 'map-editor-files';
+  const mapLabel = element('label', files, label('myMaps'));
+  const mapList = element('select', mapLabel);
+  mapList.className = 'ui-field';
+  mapList.onchange = () => switchMap(library.maps.find((m) => m.id === mapList.value)!);
+  files.append(
+    uiButton(label('newMap'), {
+      variant: 'compact',
+      action() {
+        const next = newEditorMap(
+          crypto.randomUUID(),
+          t('editor', 'untitled', { value: library.maps.length + 1 }),
+        );
+        library = { ...library, maps: [...library.maps, next] };
+        switchMap(next);
+      },
+    }),
+  );
+  const rail = element('div', side);
+  rail.setAttribute('aria-label', label('workspace'));
+  const tabs = (['scene', 'rules', 'events'] as const).map((key) => {
+    const control = uiButton(label(key), { variant: 'compact' });
+    control.id = 'editor-tab-' + key;
+    rail.append(control);
+    const panel = element('section', side);
+    panel.id = 'editor-panel-' + key;
+    panel.className = 'map-editor-panel';
+    return { control, panel };
+  });
+  const [sceneTab, rulesTab, eventsTab] = [tabs[0]!, tabs[1]!, tabs[2]!];
+  const designer = scenarioPanel(rulesTab.panel, eventsTab.panel, () => map, updateMap, refresh);
+  element('h2', sceneTab.panel, label('assets'));
+  const tools = element('div', sceneTab.panel);
   tools.className = 'map-editor-palette';
   const buttons = paletteAssets.map((asset) => {
     const b = uiButton(nameOf(asset), {
@@ -94,15 +143,21 @@ export function openMapEditor(
     tools.append(b);
     return b;
   });
-  const selectedLabel = element('label', side, label('objects'));
+  const inspector = element('aside', main);
+  inspector.className = 'map-editor-inspector';
+  element('h2', inspector, label('inspector'));
+  const properties = element('div', inspector);
+  properties.className = 'map-editor-form';
+  const selectedLabel = element('label', properties, label('objects'));
   const list = element('select', selectedLabel);
   list.className = 'ui-field';
   list.onchange = () => {
     armed = undefined;
     selected = list.value || undefined;
+    selectTab(sceneTab.control);
     refresh();
   };
-  const fields = element('fieldset', side);
+  const fields = element('fieldset', properties);
   fields.className = 'map-editor-fields';
   element('legend', fields, label('transform'));
   function number(key: 'x' | 'z' | 'scale', text: string, step: string) {
@@ -150,13 +205,66 @@ export function openMapEditor(
   const canvas = element('canvas', work);
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', label('board'));
+  const cameraTools = element('div', work);
+  cameraTools.className = 'map-editor-camera ui-surface';
+  let hand = false,
+    pan: { id: number; x: number; y: number } | undefined;
+  const handButton = uiButton(label('pan'), {
+    variant: 'compact',
+    action() {
+      hand = !hand;
+      armed = undefined;
+      designer.cancelPick();
+      refresh();
+    },
+  });
+  function lensButton(text: string, key: TranslationKey<'editor'>, action: () => void) {
+    const b = uiButton(text, { action, variant: 'compact' });
+    b.title = label(key);
+    b.setAttribute('aria-label', b.title);
+    return b;
+  }
+  cameraTools.append(
+    handButton,
+    lensButton('−', 'zoomOut', () => view?.zoom(1 / 1.25)),
+    lensButton('+', 'zoomIn', () => view?.zoom(1.25)),
+    lensButton(label('fit'), 'fit', () => view?.fit()),
+  );
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      if (e.deltaY) view?.zoom(e.deltaY < 0 ? 1.12 : 1 / 1.12);
+    },
+    { passive: false },
+  );
   const message = element('output', work);
   message.className = 'map-editor-message';
   message.setAttribute('aria-live', 'polite');
   const current = () => pieces.find((p) => p.id === selected);
+  function switchMap(next: EditorMap) {
+    map = next;
+    pieces = map.pieces;
+    selected = armed = undefined;
+    drag = undefined;
+    beforeResize = undefined;
+    designer.cancelPick();
+    history.length = 0;
+    hand = false;
+    pan = undefined;
+    view?.fit();
+    persist();
+    refresh();
+  }
   function persist() {
+    library = {
+      version: 2,
+      active: map.id,
+      maps: library.maps.map((m) => (m.id === map.id ? map : m)),
+    };
+    if (damagedSave) return;
     try {
-      localStorage.setItem(draftKey, JSON.stringify({ version: 1, pieces }));
+      localStorage.setItem(libraryKey, JSON.stringify(library));
       storageFailed = false;
     } catch {
       storageFailed = true;
@@ -164,9 +272,15 @@ export function openMapEditor(
   }
   function commit(before: MapPiece[]) {
     if (before === pieces) return;
-    history.push(before);
+    updateMap({ ...map, pieces }, false);
+  }
+  function updateMap(next: EditorMap, repaint = true) {
+    history.push(map);
     if (history.length > 40) history.shift();
+    map = next;
+    pieces = map.pieces;
     persist();
+    if (repaint) refresh();
   }
   function replace(piece: MapPiece) {
     const old = current();
@@ -194,7 +308,18 @@ export function openMapEditor(
   }
   function refresh() {
     const p = current();
-    view?.show(editorFrame(pieces, selected));
+    properties.hidden = !eventsTab.panel.hidden;
+    remove.hidden = !eventsTab.panel.hidden;
+    designer.paint();
+    view?.show(
+      editorFrame(pieces, selected, eventsTab.panel.hidden ? undefined : designer.region()),
+    );
+    library.maps.forEach((m, i) => {
+      const opt = mapList.options[i];
+      if (!opt) mapList.add(new Option(m.name, m.id));
+      else if (opt.text !== m.name) opt.text = m.name;
+    });
+    mapList.value = map.id;
     buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(paletteAssets[i] === armed)));
     // Keep the same options (and keyboard focus) during pointer movement.
     if (
@@ -217,12 +342,25 @@ export function openMapEditor(
     } else {
       x.value = z.value = scale.value = '';
     }
-    canvas.style.cursor = armed !== undefined ? 'crosshair' : drag ? 'grabbing' : 'grab';
+    if (armed !== undefined || designer.picking) hand = false;
+    handButton.setAttribute('aria-pressed', String(hand));
+    canvas.style.cursor =
+      armed !== undefined || designer.picking
+        ? 'crosshair'
+        : drag || pan
+          ? 'grabbing'
+          : hand
+            ? 'grab'
+            : 'default';
     const hint = !view
       ? label('loading')
-      : armed !== undefined
-        ? t('editor', 'placing', { name: nameOf(armed) })
-        : label(p ? 'moving' : 'select');
+      : designer.picking
+        ? label('pickHint')
+        : sceneTab.panel.hidden
+          ? ''
+          : armed !== undefined
+            ? t('editor', 'placing', { name: nameOf(armed) })
+            : label(p ? 'moving' : 'select');
     const status = [
       hint,
       storageFailed ? label('unsaved') : '',
@@ -231,11 +369,24 @@ export function openMapEditor(
       .filter(Boolean)
       .join(' · ');
     if (message.textContent !== status) message.textContent = status;
+    message.hidden = !status;
   }
   canvas.onpointerdown = (e) => {
-    if (!view || e.button !== 0 || drag) return;
+    if (!view || drag || pan) return;
+    if (e.button === 1 || (hand && e.button === 0)) {
+      e.preventDefault();
+      pan = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
+    if (e.button !== 0) return;
     canvas.focus({ preventScroll: true });
     const point = view.ground(e.clientX, e.clientY);
+    if (designer.picking) {
+      if (point) designer.pickAt(point.x, point.z);
+      return;
+    }
+    if (sceneTab.panel.hidden) return;
     if (armed !== undefined) {
       if (point) place(point.x, point.z);
       return;
@@ -254,6 +405,12 @@ export function openMapEditor(
     refresh();
   };
   canvas.onpointermove = (e) => {
+    if (pan?.id === e.pointerId) {
+      view?.pan(e.clientX - pan.x, e.clientY - pan.y);
+      pan.x = e.clientX;
+      pan.y = e.clientY;
+      return;
+    }
     if (drag?.pointer !== e.pointerId || !view) return;
     const point = view.ground(e.clientX, e.clientY),
       p = current();
@@ -262,6 +419,7 @@ export function openMapEditor(
     refresh();
   };
   function finish(e: PointerEvent, cancel: boolean) {
+    if (pan?.id === e.pointerId) pan = undefined;
     if (!drag || drag.pointer !== e.pointerId) return;
     const before = drag.start;
     drag = undefined;
@@ -275,20 +433,26 @@ export function openMapEditor(
     if (drag) return;
     const p = current();
     if (e.key === 'Escape') {
+      designer.cancelPick();
       armed = undefined;
       selected = undefined;
       refresh();
-    } else if (armed !== undefined && e.key === 'Enter') {
+    } else if (sceneTab.panel.hidden) return;
+    else if (armed !== undefined && e.key === 'Enter') {
       place(0, 0);
     } else if (p && e.key === 'Delete') {
       erase();
     } else if (p && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
       const before = pieces;
+      const delta = quarterDirection(
+        Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft'),
+        Number(e.key === 'ArrowUp') - Number(e.key === 'ArrowDown'),
+      );
       replace(
         fitPiece({
           ...p,
-          x: p.x + (Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')) * 0.5,
-          z: p.z + (Number(e.key === 'ArrowUp') - Number(e.key === 'ArrowDown')) * 0.5,
+          x: p.x + delta.x * 0.5,
+          z: p.z + delta.z * 0.5,
         }),
       );
       commit(before);
@@ -300,7 +464,33 @@ export function openMapEditor(
   x.max = String(mapSize.x / 2);
   z.min = String(-mapSize.z / 2);
   z.max = String(mapSize.z / 2);
-  refresh();
+  const selectTab = mountTabs(rail, tabs, () => {
+    armed = undefined;
+    designer.cancelPick();
+    refresh();
+  });
+  const narrow = matchMedia('(max-width: 920px)');
+  function dockInspector() {
+    (narrow.matches ? sceneTab.panel : main).append(inspector);
+    (narrow.matches ? eventsTab.panel : inspector).append(designer.form);
+    list.size = narrow.matches ? 1 : 6;
+  }
+  narrow.addEventListener('change', dockInspector, { signal });
+  dockInspector();
+  undo.setAttribute('aria-keyshortcuts', 'Control+Z Meta+Z');
+  main.addEventListener('keydown', (e) => {
+    if (
+      e.key.toLowerCase() !== 'z' ||
+      !(e.ctrlKey || e.metaKey) ||
+      e.altKey ||
+      e.shiftKey ||
+      drag ||
+      (e.target instanceof HTMLInputElement && e.target.type !== 'range')
+    )
+      return;
+    e.preventDefault();
+    undo.click();
+  });
   signal.addEventListener(
     'abort',
     () => {
