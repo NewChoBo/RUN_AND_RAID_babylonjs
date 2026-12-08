@@ -26,6 +26,7 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
+          VITE_ARENA_MAX_TEAM_SIZE: ${{ vars.VITE_ARENA_MAX_TEAM_SIZE }}
           VITE_PHOTON_APP_ID: ${{ vars.VITE_PHOTON_APP_ID }}
       - name: Verify public assets and compiled entry
         working-directory: dist

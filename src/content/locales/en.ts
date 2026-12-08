@@ -496,6 +496,8 @@ export const en = {
     badCode: 'Enter a six-character room code using letters and numbers.',
     noService: 'Online rooms are not configured for this build.',
     back: 'Match selection',
+    serviceFull:
+      'The game service is at its simultaneous player limit. Try again after a slot opens.',
     localEsc: 'Esc releases your mouse. The match continues.',
     format: 'Team size',
     versus: '{size}v{size}',

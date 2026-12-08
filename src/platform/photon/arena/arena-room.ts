@@ -17,7 +17,7 @@ import type { FieldInput } from '#game/session/field-session.ts';
 const Client = Photon.LoadBalancing.LoadBalancingClient;
 const events = { roster: 2, ready: 3, go: 4, input: 5, frames: 6, release: 7 } as const;
 const validCapacity = (n: number) => Number.isSafeInteger(n) && n >= 2 && n <= 255;
-export type ArenaRoomFailure = 'connection' | 'sync';
+export type ArenaRoomFailure = 'connection' | 'sync' | 'serviceFull';
 export interface ArenaConnection {
   readonly heroes: readonly HeroId[];
   readonly host: boolean;
@@ -232,11 +232,13 @@ export function joinArenaRoom(
           client.createRoom('arena-' + code, { maxPlayers: capacity, isVisible: false });
         else client.joinRoom('arena-' + code);
       } else if (state === Client.State.Disconnected || state === Client.State.Error)
-        end('connection');
+        queueMicrotask(() => end('connection'));
     };
-    client.onError = () => end('connection');
+    const ccuCode = Photon.LoadBalancing.Constants.ErrorCode.MaxCcuReached;
+    client.onError = (_code, message) =>
+      end(message?.includes(String(ccuCode)) ? 'serviceFull' : 'connection');
     client.onOperationResponse = (error) => {
-      if (error) end('connection');
+      if (error) end(error === ccuCode ? 'serviceFull' : 'connection');
     };
     client.onJoinRoom = () => {
       if (closed) return;

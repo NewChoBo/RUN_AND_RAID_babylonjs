@@ -56,7 +56,11 @@ declare module 'photon-realtime' {
     LoadBalancing: {
       LoadBalancingClient: typeof Client;
       Constants: {
-        ErrorCode: { GameDoesNotExist: number; JoinFailedWithRejoinerNotFound: number };
+        ErrorCode: {
+          MaxCcuReached: number;
+          GameDoesNotExist: number;
+          JoinFailedWithRejoinerNotFound: number;
+        };
         OperationCode: { JoinRandomGame: number; JoinGame: number; CreateGame: number };
       };
     };

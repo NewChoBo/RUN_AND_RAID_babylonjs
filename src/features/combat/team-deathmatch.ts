@@ -34,7 +34,13 @@ export function deathmatchScenario(
   let ownCode = roomCode();
   let codeField: HTMLInputElement;
   let joinCode = '';
-  let teamSize = 5;
+  // The courtyard and the deployment's simultaneous connection allowance both constrain the menu.
+  const configuredLimit = Number(import.meta.env.VITE_ARENA_MAX_TEAM_SIZE);
+  const maxTeamSize = Math.min(
+    courtyardTeamCapacity,
+    Number.isSafeInteger(configuredLimit) && configuredLimit >= 2 ? configuredLimit : 10,
+  );
+  let teamSize = Math.min(5, maxTeamSize);
   return {
     title: () => t('teamArena', 'name'),
     configure(panel) {
@@ -53,7 +59,7 @@ export function deathmatchScenario(
       const sizeLabel = element('label', panel, t('teamArena', 'format'));
       const formats = element('select', sizeLabel);
       formats.className = 'ui-field';
-      for (let size = 2; size <= courtyardTeamCapacity; size++) {
+      for (let size = 2; size <= maxTeamSize; size++) {
         const option = element('option', formats, t('teamArena', 'versus', { size }));
         option.value = String(size);
       }
@@ -106,9 +112,16 @@ export function deathmatchScenario(
         entry.hero,
         entry.signal,
         (joined, total) => entry.status(t('teamArena', 'wait', { code, joined, total })),
-      ).catch(() => {
+      ).catch((error) => {
         entry.signal.throwIfAborted();
-        throw new FieldLaunchError(t('teamArena', 'connection'));
+        throw new FieldLaunchError(
+          t(
+            'teamArena',
+            error instanceof Error && error.message === 'serviceFull'
+              ? 'serviceFull'
+              : 'connection',
+          ),
+        );
       });
       entry.status(t('teamArena', 'loading'));
       await loadHeroes(room.heroes);

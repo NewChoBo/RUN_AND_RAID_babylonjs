@@ -98,3 +98,26 @@ test('crowded authoritative batches preserve every command and compress stationa
   assert.deepEqual(readArenaBatch(JSON.parse(JSON.stringify(packet)), 44, limits), frames);
   assert.equal(readArenaBatch(packet, 43, limits), undefined);
 });
+
+test('a full Photon service reports the player limit when the SDK signals Error before its authentication detail', async (t) => {
+  let client;
+  t.mock.method(Client.prototype, 'connectToRegionMaster', function () {
+    client = this;
+    return true;
+  });
+  const abort = new AbortController();
+  const joined = joinArenaRoom(
+    'test',
+    deathmatchRoom,
+    'TEST01',
+    4,
+    'flare',
+    abort.signal,
+    () => {},
+  );
+  client.disconnect = t.mock.fn();
+  client.onStateChange(Client.State.Error);
+  client.onError(1101, 'Master authentication failed: 32757 Max Ccu Reached');
+  await assert.rejects(joined, /serviceFull/);
+  assert.equal(client.disconnect.mock.callCount(), 1);
+});

@@ -85,7 +85,7 @@ public/assets/
 docs/architecture/modes/<모드>.md
 ```
 
-데스매치와 배틀로얄의 참가자 편성, 고정 틱과 승패 판정은 `src/game/arena/`에 둔다. 시점별 입력은 같은 월드 좌표 명령을 만든다. 공개 2인 방과 방장 승계는 [공용 아레나와 멀티플레이](modes/third-person-multiplayer.md)에 정리했다.
+데스매치와 배틀로얄의 참가자 편성, 고정 틱과 승패 판정은 `src/game/arena/`에 둔다. 시점별 입력은 같은 월드 좌표 명령을 만든다. 가변 정원 팀전 방과 방장 승계는 [공용 아레나와 멀티플레이](modes/third-person-multiplayer.md)에 정리했다.
 
 공용 전투 판정은 `src/game/combat/` 아래에서 투사체(`projectiles/`), 스킬(`skills/`), 이동(`movement/`), 피해 처리(`damage/`)로 나눈다. 전투 표현은 `src/presentation/combat/` 아래의 `aim/`, `audio/`, `hud/`, `effects/`에 둔다. 범위·동작·상태에 붙는 효과는 각각 `effects/area/`, `effects/motion/`, `effects/status/`에서 찾을 수 있다.
 
@@ -142,7 +142,7 @@ docs/architecture/modes/<모드>.md
 - **공개 에셋.** `public/assets/raid/` 아래에 모든 모드가 쓰는 영웅 모델(`characters/`), 스킬 FX(`skill-fx/`), 전투 효과음(`audio/effects/`), 피격 표시(`combat-feedback/`)가 있다. 목표는 영웅과 전투 에셋을 `public/assets/heroes/`와 `public/assets/combat/`에, 전장·픽창·음악처럼 마차전만 쓰는 것을 `public/assets/raid/`에 두는 것이다. 공개 주소가 바뀌므로 [이전 주소 처리](../../tools/build/legacy-assets.js)와 함께 옮긴다.
 - **장비 아이콘.** 아이템 정의는 공용 `src/content/items/`에 있지만 아이콘은 `public/assets/raid/draft/gear-icons/`에 있다. 위의 공개 에셋과 함께 옮긴다.
 - **영웅 화면 부품.** 얼굴 크롭, 주자 원화, 스킬 아이콘 연결이 `src/features/raid/characters/`에 있다. 영웅은 모든 모드가 쓰므로 `src/features/combat/`이나 `src/content/characters/`로 옮긴다.
-- **방과 기록.** 방·준비·채팅·경기 기록·리플레이 화면이 `src/features/raid/`에, 세션과 기록 형식이 `src/game/raid/`에 있다. 마차전은 이 경로를 사용한다. 아레나의 2인 방은 `src/platform/photon/arena/`에서 고정 틱의 참가자 입력을 동기화한다.
+- **방과 기록.** 방·준비·채팅·경기 기록·리플레이 화면이 `src/features/raid/`에, 세션과 기록 형식이 `src/game/raid/`에 있다. 마차전은 이 경로를 사용한다. 아레나 팀전 방은 `src/platform/photon/arena/`에서 고정 틱의 참가자 입력을 동기화한다.
 - **몬스터가 영웅 정의를 빌린다.** 전투원 명단은 영웅만 받는다. 생존전 연습은 슬라임을 렌드의 영웅 정의에 슬라임 수치를 덮어 넣고, 공격(근접 물기, 원거리 탄)은 `CombatMatch`의 `npcBasicAttack` 옵션으로 따로 넘긴다. 몬스터가 자기 정의(수치, 공격, 움직임)로 명단에 들어가게 해야 여러 종류를 섞어 낼 수 있다.
 - **구조물은 목표물 하나만 받는다.** `CombatMatch`는 구조물을 `objective` 하나로 받고 이름도 역할을 가리킨다. 마차를 호위 대상이나 엄폐물로 쓰거나 포탑·성문을 여럿 두려면, 구조물을 여러 개 받고 목표물인지는 모드가 정하게 바꿔야 한다. 차체의 부채꼴 판정은 공격자가 +Z를 본다고 가정한다.
 - **마차의 외형.** Babylon의 마차 모델·재질·깃발이 `src/platform/browser/babylon/raid/arena/`에, 다른 엔진이 그리는 대체 표현이 [`raid-arena-draws.ts`](../../src/presentation/raid/raid-arena-draws.ts)에 있고, 둘 다 지휘관과 번개 같은 마차전 상태를 함께 그린다. 차체를 그리는 부분을 공용으로 떼어 낸다. 마차 텍스처도 `public/assets/raid/arena/`에 있다.

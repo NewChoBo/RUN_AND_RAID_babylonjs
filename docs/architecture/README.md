@@ -40,7 +40,7 @@ src/ui            공용 UI 컴포넌트
 | [미션 모드](modes/missions.md)                      | 설계. 입장 전 세팅으로 지형 맵의 미션을 하나씩 깨는 스테이지 진행                                                    |
 | [뱀서류 생존전](modes/survivors.md)                 | 전 영웅으로 여덟 라운드(몬스터 무리, 전기 피하기, 보스 레이드), 경험치·레벨·스킬 포인트 구현. 선택지와 상자는 미구현 |
 | [거점 점령전](modes/point-control.md)               | 설계 초안. TPS 전투와 점령 상태                                                                                      |
-| [영웅 TPS](modes/third-person.md)                   | 등 뒤 카메라와 중앙 조준점, 생존전·훈련장·온라인 팀 데스매치(1 대 1)                                                 |
+| [영웅 TPS](modes/third-person.md)                   | 등 뒤 카메라와 중앙 조준점, 생존전·훈련장·온라인 팀 데스매치(기본 5대5)                                              |
 | [3인칭 AOS](modes/third-person-moba.md)             | 설계 초안. TPS 수비선 돌파                                                                                           |
 | [좀비 협동전](modes/zombie-coop.md)                 | 설계 초안. 웨이브와 팀 소생                                                                                          |
 | [협동 작전](modes/coop-operations.md)               | 설계 초안. 여러 목표가 이어지는 PvE                                                                                  |

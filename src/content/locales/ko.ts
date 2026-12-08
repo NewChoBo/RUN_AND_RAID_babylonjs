@@ -498,6 +498,7 @@ export const ko = {
     badCode: '영문·숫자 6자리 방 코드를 입력하세요.',
     noService: '이 빌드에는 온라인 방 접속 설정이 없습니다.',
     back: '경기 선택으로',
+    serviceFull: '게임 서비스의 동시 접속 인원이 가득 찼습니다. 자리가 생기면 다시 참가하세요.',
     localEsc: 'Esc는 내 마우스만 해제합니다. 경기는 계속됩니다.',
     format: '팀 편성',
     versus: '{size} 대 {size}',
