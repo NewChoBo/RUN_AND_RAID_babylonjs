@@ -25,7 +25,10 @@ export interface FieldCombatMode {
     signal: AbortSignal,
     enabled: () => boolean,
     aimShot: () => DirectBasicAttack | undefined,
+    releaseInput: () => void,
   ): {
+    playing(): boolean;
+    refresh(): void;
     heading(): number;
     look(): FieldLook;
     direction(right: number, forward: number): CombatPoint;

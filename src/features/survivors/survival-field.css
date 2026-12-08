@@ -210,37 +210,3 @@ body:has(canvas[data-native-renderer]),
     bottom: calc(var(--base) + var(--disc) * 2 + 12px);
   }
 }
-
-.field-reticle {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: white;
-  box-shadow: 0 0 0 1px #252525;
-  pointer-events: none;
-}
-@media (max-height: 500px) {
-  .survival-field:has(.field-reticle) .survival-field-score {
-    display: inline;
-    font-size: 11px;
-  }
-}
-
-@media (max-height: 500px) and (max-width: 720px) {
-  .survival-field:has(.field-reticle) .survival-field-keys {
-    display: none;
-  }
-  .survival-field:has(.field-reticle) .survival-run-top {
-    left: auto;
-    right: var(--gutter);
-    transform: none;
-  }
-  .survival-field:has(.field-reticle) .survival-run-growth {
-    bottom: calc(var(--base) + 50px);
-    left: 36%;
-  }
-}

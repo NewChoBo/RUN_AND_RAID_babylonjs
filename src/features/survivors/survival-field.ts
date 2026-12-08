@@ -190,15 +190,15 @@ function mountField(
   toolbar.append(settingsButton);
   element('span', toolbar, combatMode?.keyboardHint() ?? t('survivors', 'keyboard')).className =
     'survival-field-keys';
+  let settingsOpen = false;
+  let switching = false;
+  const active = () => !settingsOpen && !switching && playableViewport.matches && !document.hidden;
+  const blocked = () => !!(practice.run?.choices || practice.run?.outcome);
+  const fieldAvailable = () => !screen.inert && active() && !blocked();
   const view = combatMode?.controls(
     surface,
     signal,
-    () =>
-      !screen.inert &&
-      active() &&
-      skillAim.skill === null &&
-      !practice.run?.choices &&
-      !practice.run?.outcome,
+    fieldAvailable,
     () => {
       const hit = renderHost.stage?.crosshair(
         { ...practice.position, slot: practice.playerSlot },
@@ -206,16 +206,10 @@ function mountField(
       );
       return hit && { facing: hit.facing, slope: hit.slope };
     },
+    releaseOrders,
   );
-  const reticle = view && element('span', screen);
-  if (reticle) {
-    reticle.className = 'field-reticle';
-    reticle.setAttribute('aria-hidden', 'true');
-  }
+  const canPlay = () => fieldAvailable() && (view?.playing() ?? true);
   const controls = createSurvivalFieldInput(view?.direction, view);
-  let settingsOpen = false;
-  let switching = false;
-  const active = () => !settingsOpen && !switching && playableViewport.matches && !document.hidden;
   const touch = createMovementStick(
     t('survivors', 'movement'),
     surface,
@@ -223,7 +217,7 @@ function mountField(
       shape: 'disc',
       response: 'linear',
       signal,
-      enabled: () => !screen.inert && active(),
+      enabled: canPlay,
     },
     controls.steer,
   );
@@ -237,13 +231,13 @@ function mountField(
     if (jet) controls.releaseJump();
   }
   const hud = createSurvivalFieldHud(toolbar, actions, practice, {
-    enabled: () => skillAim.skill === null && active(),
+    enabled: () => skillAim?.skill == null && canPlay(),
     select: selectSkill,
     repeat: view ? undefined : (skill) => controls.cast({ skill, repeat: true }),
     basic: view ? { attack: view.attack } : { toggleAuto: controls.toggleAuto },
     jump(held) {
       if (held === false) releaseJump();
-      else if (active()) controls.jump(!!held);
+      else if (canPlay()) controls.jump(!!held);
     },
   });
   const runHud =
@@ -255,92 +249,86 @@ function mountField(
       changeHero,
       exit,
     });
-  const cancelAim = uiButton('', { action: () => skillAim.close() });
-  setButtonIcon(cancelAim, 'close', t('ui', 'close'));
-  cancelAim.classList.add('survival-cancel-aim');
-  cancelAim.hidden = true;
-  screen.append(cancelAim);
-  const aimHelp = element('p', screen, t('survivors', 'skillAim'));
-  aimHelp.className = 'survival-aim-help survival-field-keys ui-surface';
-  aimHelp.hidden = true;
+  const skillAim = combatMode ? undefined : createClassicAim();
+  function createClassicAim() {
+    const cancelAim = uiButton('', { action: () => pad.close() });
+    setButtonIcon(cancelAim, 'close', t('ui', 'close'));
+    cancelAim.classList.add('survival-cancel-aim');
+    cancelAim.hidden = true;
+    screen.append(cancelAim);
+    const aimHelp = element('p', screen, t('survivors', 'skillAim'));
+    aimHelp.className = 'survival-aim-help survival-field-keys ui-surface';
+    aimHelp.hidden = true;
 
-  const skillAim = new AimPad(
-    screen,
-    {
-      aimSensitivity: () => devicePreferences.get().sensitivity,
-      preview(slot, input) {
-        const preview = inspectSurvivalAim(
-          practice,
-          renderHost.stage,
-          slot,
-          input,
-          view?.direction,
-        );
-        renderHost.stage?.showAim(preview);
-        return preview;
+    const pad = new AimPad(
+      screen,
+      {
+        aimSensitivity: () => devicePreferences.get().sensitivity,
+        preview(slot, input) {
+          const preview = inspectSurvivalAim(practice, renderHost.stage, slot, input);
+          renderHost.stage?.showAim(preview);
+          return preview;
+        },
+        clearPreview: () => renderHost.stage?.showAim(null),
+        drop(slot, input) {
+          const preview = inspectSurvivalAim(practice, renderHost.stage, slot, input);
+          if (preview.status !== 'ready' || !preview.point) {
+            if (missedAimTarget(preview)) pad.close();
+            return false;
+          }
+          controls.cast({
+            skill: fieldSkills[slot],
+            target: preview.point,
+            index: typeof preview.target === 'number' ? preview.target : undefined,
+          });
+          return true;
+        },
       },
-      clearPreview: () => renderHost.stage?.showAim(null),
-      drop(slot, input) {
-        const preview = inspectSurvivalAim(
-          practice,
-          renderHost.stage,
-          slot,
-          input,
-          view?.direction,
-        );
-        if (preview.status !== 'ready' || !preview.point) {
-          if (missedAimTarget(preview)) skillAim.close();
-          return false;
-        }
-        controls.cast({
-          skill: fieldSkills[slot],
-          target: preview.point,
-          index: typeof preview.target === 'number' ? preview.target : undefined,
-        });
-        return true;
+      (open) => {
+        cancelAim.hidden = aimHelp.hidden = !open;
+        hud.setAiming(open);
+        keys.aimToggled(open);
       },
-    },
-    (open) => {
-      if (open) view?.clear();
-      if (reticle) reticle.hidden = open;
-      cancelAim.hidden = aimHelp.hidden = !open;
-      hud.setAiming(open);
-      keys.aimToggled(open);
-    },
-  );
+    );
+    return pad;
+  }
 
   function selectSkill(skill: FieldSkill) {
-    if (!renderHost.stage || !active()) return;
+    const stage = renderHost.stage;
+    if (!stage || !canPlay()) return;
     const slot = fieldSkills.indexOf(skill) as Skill;
     if (!practice.canUseSkill(slot)) return;
-    if (skillAim.skill === slot) return;
-    skillAim.close();
-    const kind = skillAimKind(practice.definition.skills[slot]);
-    if (view) {
-      if (practice.run?.choices || practice.run?.outcome) return;
-      const order = combatMode?.quickCast(practice, renderHost.stage, slot);
+    if (combatMode) {
+      const order = combatMode.quickCast(practice, stage, slot);
       if (order) controls.cast(order);
       return;
     }
+    if (!skillAim || skillAim.skill === slot) return;
+    skillAim.close();
+    const kind = skillAimKind(practice.definition.skills[slot]);
     if (kind === 'pulse') controls.cast({ skill });
     else skillAim.open(slot, kitSkillName(heroKit(practice.hero), slot), kind);
   }
   back.focus({ preventScroll: true });
 
-  function clearInput() {
-    view?.clear();
+  function releaseOrders() {
     touch.reset();
     controls.clear();
     practice.releaseControls();
-    skillAim.close();
+    skillAim?.close();
     hud.release();
+  }
+  function clearInput() {
+    if (view) view.clear();
+    else releaseOrders();
   }
   window.addEventListener('blur', clearInput, { signal });
   document.addEventListener('visibilitychange', clearInput, { signal });
   playableViewport.addEventListener('change', clearInput, { signal });
   const keys = bindSurvivalFieldKeys(signal, {
-    enabled: () => active() && !actions.hidden,
+    enabled: () => canPlay() && !actions.hidden,
     aim: skillAim,
+    settingsEnabled: () => active() && !screen.inert,
     settings: showSettings,
     attack: view?.attack,
     pressMove: controls.press,
@@ -358,19 +346,20 @@ function mountField(
     },
     { once: true },
   );
+  let encounterBlocked = false;
   const frames = createSurvivalFieldFrames(practice, controls, {
-    active,
+    active: () => active() && (!view || view.playing() || blocked()),
     ticked() {
-      if (reticle) {
-        const blocked = !!(practice.run?.choices || practice.run?.outcome);
-        if (blocked && !reticle.hidden) clearInput();
-        reticle.hidden = blocked;
+      if (view && encounterBlocked !== blocked()) {
+        encounterBlocked = blocked();
+        if (encounterBlocked) view.clear();
+        else view.refresh();
       }
       hud.paint();
       runHud?.paint(practice.combatView);
       audio.update(practice.combatView, practice.playerSlot);
     },
-    refreshAim: () => skillAim.refresh(),
+    refreshAim: () => skillAim?.refresh(),
     drawCombatNumbers,
     drawFog,
     look: () => view?.look(),
@@ -386,6 +375,7 @@ function mountField(
     } finally {
       frames.rest();
       switching = false;
+      view?.refresh();
     }
   }
   const switchRenderer = (renderer: BattleRenderer) =>
@@ -394,6 +384,7 @@ function mountField(
   function dismissSettings() {
     closeSessionSettings(dismissSettings);
     settingsOpen = false;
+    view?.refresh();
     frames.rest();
     settingsButton.focus({ preventScroll: true });
   }
@@ -420,6 +411,9 @@ function mountField(
     return () => {
       screen.inert = false;
       screen.style.removeProperty('visibility');
+      hud.paint();
+      runHud?.paint(practice.combatView);
+      view?.refresh();
       renderHost.focus();
     };
   });

@@ -474,9 +474,10 @@ export const en = {
     rotateManually: 'Your browser could not rotate the screen. Turn your device sideways.',
   },
   thirdPerson: {
+    enter: 'Click to aim',
     keyboard: 'WASD move · Mouse aim · Click/F attack · Q/Shift/E/R skills',
     instructions:
-      'Click the field to capture the mouse. Aim the centre dot and press attack or a skill to cast. Esc releases the cursor. On touch, drag the right side to aim.',
+      'Click the field to capture the mouse. Aim the crosshair and press attack or a skill. Esc pauses and releases the cursor. Click again to resume. On touch, drag the right side to aim.',
   },
   survivors: {
     field: 'Survival field',

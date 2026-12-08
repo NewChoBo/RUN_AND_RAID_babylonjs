@@ -25,7 +25,8 @@ const arrowDelta = new Map<string, readonly [number, number]>([
 interface FieldKeyActions {
   /** Whether the field takes keys now. */
   enabled(): boolean;
-  readonly aim: Pick<AimPad, 'skill' | 'adjust' | 'confirm' | 'close'>;
+  readonly aim?: Pick<AimPad, 'skill' | 'adjust' | 'confirm' | 'close'>;
+  settingsEnabled?(): boolean;
   settings(): void;
   attack?(): void;
   /** A key went down. Falsy when it does not move the hero. */
@@ -49,8 +50,9 @@ export function bindSurvivalFieldKeys(signal: AbortSignal, actions: FieldKeyActi
     (event) => {
       // A dialog over the field, such as the augment picker, has already taken the key.
       if (event.defaultPrevented) return;
-      if (!actions.enabled() || event.ctrlKey || event.altKey || event.metaKey) return;
-      if (actions.aim.skill !== null) {
+      if (event.ctrlKey || event.altKey || event.metaKey) return;
+      if (!actions.enabled() && !(event.code === 'Escape' && actions.settingsEnabled?.())) return;
+      if (actions.aim && actions.aim.skill !== null) {
         const delta = arrowDelta.get(event.code);
         if (delta || event.code === 'Enter' || event.code === 'Escape') {
           event.preventDefault();
@@ -74,7 +76,7 @@ export function bindSurvivalFieldKeys(signal: AbortSignal, actions: FieldKeyActi
         actions.settings();
         return;
       }
-      if (event.code === 'KeyF' && actions.attack && actions.aim.skill === null) {
+      if (event.code === 'KeyF' && actions.attack && actions.aim?.skill == null) {
         event.preventDefault();
         if (!event.repeat) actions.attack();
         return;
