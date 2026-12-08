@@ -9,7 +9,7 @@ function entry(p: number, delta: number, half: number) {
       : Infinity;
 }
 
-export function hitsBox(a: TerrainPoint3, dx: number, dy: number, dz: number, box: PlacedBox) {
+export function boxContact(a: TerrainPoint3, dx: number, dy: number, dz: number, box: PlacedBox) {
   const x = a.x - box.x,
     z = a.z - box.z;
   const halfY = (box.top - box.bottom) / 2,
@@ -21,7 +21,11 @@ export function hitsBox(a: TerrainPoint3, dx: number, dy: number, dz: number, bo
     -entry(y, -dy, halfY),
     -entry(z, -dz, box.halfZ),
   );
-  return start <= end;
+  return start <= end ? start : null;
+}
+
+export function hitsBox(a: TerrainPoint3, dx: number, dy: number, dz: number, box: PlacedBox) {
+  return boxContact(a, dx, dy, dz, box) !== null;
 }
 
 export function diskTouches(x: number, z: number, radius: number, box: PlacedBox) {

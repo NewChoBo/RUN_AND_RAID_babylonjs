@@ -1,7 +1,8 @@
 import type { Hittable } from '../combat-target.ts';
 import { sweptEllipseContact } from './projectile-contact.ts';
 import type { CombatPoint, CombatantView, DamageTarget } from '../combat-state.ts';
-import type { Deployable } from '../deployables.ts';
+import { deployablePoint, type Deployable } from '../deployables.ts';
+import { boxContact } from '../../terrain/box-collision.ts';
 import { areaHeightReach, shotHeight } from '../combat-ground.ts';
 
 /**
@@ -87,7 +88,22 @@ export function projectileTargets(
     targets.push({
       id: deployable.targetId,
       team: deployable.vitals.team,
-      projectileContact({ from, direction: { dx, dz }, travel, profile }) {
+      projectileContact({ from, to, height, endHeight, direction: { dx, dz }, travel, profile }) {
+        if (deployable.box) {
+          const y = height ?? deployable.box.bottom + shotHeight;
+          let nearest: number | null = null;
+          for (const box of deployable.hitBoxes ?? [deployable.box]) {
+            const t = boxContact(
+              { ...from, y },
+              to.x - from.x,
+              (endHeight ?? y) - y,
+              to.z - from.z,
+              box,
+            );
+            if (t !== null && (nearest === null || t < nearest)) nearest = t;
+          }
+          return nearest;
+        }
         const x = from.x - deployable.x;
         const z = from.z - deployable.z;
         const radius = deployable.vitals.contactRadius;
@@ -101,7 +117,7 @@ export function projectileTargets(
         );
         return Number.isFinite(t) ? t : null;
       },
-      splashPoint: () => deployable,
+      splashPoint: (from) => deployablePoint(deployable, from),
     });
   }
   return {

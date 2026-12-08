@@ -2,6 +2,8 @@ import { courtyard } from './courtyard.ts';
 import type { FieldMap } from './field-maps.ts';
 import { medievalModels, propPlacement, type TerrainProp } from './medieval-props.ts';
 import type { TerrainShape } from '#game/terrain/terrain.ts';
+import type { MapScenario } from '#game/session/map-scenario.ts';
+import type { MapStructureSpec } from '#game/structures/map-structures.ts';
 
 /** Model units to metres at 100% in the palette. */
 export const palette = {
@@ -17,6 +19,7 @@ export const palette = {
 export type PaletteModel = keyof typeof palette;
 const blocks = courtyard.shapes.filter((s) => s.kind === 'platform' || s.kind === 'wall');
 export interface MapPiece {
+  readonly side?: 'defend' | 'attack';
   readonly id: string;
   /** A model from the palette or the index of a block in the courtyard template. */
   readonly asset: PaletteModel | number;
@@ -89,18 +92,35 @@ export function readMapPieces(value: unknown): MapPiece[] | undefined {
         (typeof p.asset === 'string' && Object.hasOwn(palette, p.asset))
       ) ||
       ![p.x, p.z, p.scale].every(Number.isFinite) ||
-      p.scale <= 0
+      p.scale <= 0 ||
+      (p.side !== undefined && p.side !== 'defend' && p.side !== 'attack')
     )
       return;
     ids.add(p.id);
-    pieces.push(fitPiece({ id: p.id, asset: p.asset, x: p.x, z: p.z, scale: p.scale }));
+    pieces.push(
+      fitPiece({
+        id: p.id,
+        asset: p.asset,
+        x: p.x,
+        z: p.z,
+        scale: p.scale,
+        ...(p.side && { side: p.side }),
+      }),
+    );
   }
   return pieces;
 }
-export function draftFieldMap(pieces: readonly MapPiece[]): FieldMap {
+export function draftFieldMap(pieces: readonly MapPiece[], scenario?: MapScenario): FieldMap {
   const props: TerrainProp[] = [];
+  const structures: MapStructureSpec[] = [];
+  const battle = scenario?.events.some(({ when }) =>
+    ['kills', 'soleSurvivor', 'destroyed'].includes(when.kind),
+  );
+  const watched = new Set(
+    scenario?.events.flatMap(({ when }) => (when.kind === 'destroyed' ? [when.object] : [])),
+  );
   const shapes: TerrainShape[] = [];
-  for (const { asset, x, z, scale } of pieces) {
+  for (const { id, asset, x, z, scale, side } of pieces) {
     if (typeof asset === 'number') {
       const b = draftBlock(asset);
       shapes.push({
@@ -111,11 +131,32 @@ export function draftFieldMap(pieces: readonly MapPiece[]): FieldMap {
         halfZ: b.halfZ * scale,
         top: b.top * scale,
       });
-    } else props.push({ model: asset, x, z, scale: palette[asset] * scale });
+    } else {
+      if (watched.has(id)) {
+        const size = pieceSize(asset);
+        structures.push({
+          id,
+          placement: props.length,
+          team: side === 'attack' ? 1 : 0,
+          x,
+          z,
+          halfX: size.halfX * scale,
+          halfZ: size.halfZ * scale,
+          height: size.height * scale,
+        });
+      }
+      props.push({ model: asset, x, z, scale: palette[asset] * scale });
+    }
   }
   return {
     spec: { ...courtyard, id: 'edited-courtyard', shapes, placements: props.map(propPlacement) },
     props,
+    ...(battle && {
+      battle: {
+        elimination: !!scenario?.events.some((e) => e.when.kind === 'soleSurvivor'),
+        structures,
+      },
+    }),
   };
 }
 

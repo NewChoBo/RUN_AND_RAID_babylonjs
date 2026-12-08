@@ -1,4 +1,5 @@
 import type { TerrainSpec } from '#game/terrain/terrain.ts';
+import type { MapStructureSpec } from '#game/structures/map-structures.ts';
 import type { TerrainProp } from './medieval-props.ts';
 import { medievalVillage, villageProps } from './medieval-village.ts';
 import { provingGround } from './proving-ground.ts';
@@ -8,6 +9,10 @@ import { provingGround } from './proving-ground.ts';
  * map's placements, in the same order, as models.
  */
 export interface FieldMap {
+  readonly battle?: {
+    readonly elimination: boolean;
+    readonly structures: readonly MapStructureSpec[];
+  };
   readonly spec: TerrainSpec;
   readonly props: readonly TerrainProp[];
   /** sRGB hex of the raised ground, the walls, the ramps and the hazards drawn as boxes. */

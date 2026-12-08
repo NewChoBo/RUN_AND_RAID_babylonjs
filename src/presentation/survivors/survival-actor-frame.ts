@@ -21,14 +21,9 @@ export function survivalSlimeFrame(
   point: SurvivalPosition,
   subtick: number,
   reducedMotion: boolean,
+  respawnTicks = secondsToTicks(slimeEncounter.respawnSeconds, runner.tickRate),
 ) {
-  const pose = slimeMotion(
-    clips,
-    view,
-    runner,
-    subtick,
-    secondsToTicks(slimeEncounter.respawnSeconds, runner.tickRate),
-  );
+  const pose = slimeMotion(clips, view, runner, subtick, respawnTicks);
   return {
     position: { x: point.x, y: feetHeight(runner, subtick), z: point.z },
     yaw: runner.respawn ? undefined : runner.yaw,

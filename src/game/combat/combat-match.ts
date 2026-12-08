@@ -51,6 +51,7 @@ import {
 import { CombatFields } from './combat-fields.ts';
 import {
   deployableActive,
+  deployablePoint,
   isDeploymentTarget,
   type DeploymentTargetId,
   type Deployable,
@@ -135,6 +136,7 @@ export interface NpcBasicAttack {
 }
 
 export interface CombatMatchOptions {
+  readonly fieldObjects?: readonly Deployable[];
   readonly roster: { runners: Combatant[]; runtimes: HeroRuntime[] };
   readonly tickRate: number;
   readonly rulesVersion: number;
@@ -177,6 +179,7 @@ export class CombatMatch {
   readonly #forward?: CombatMatchOptions['forward'];
   readonly #skillGeometry: readonly SkillGeometry[];
   readonly #objective?: CombatObjective;
+  readonly #fieldObjects?: readonly Deployable[];
   readonly #respawn: CombatMatchOptions['respawn'];
   readonly #targetSlots: readonly CombatTarget[];
   readonly rulesVersion: number;
@@ -227,6 +230,7 @@ export class CombatMatch {
     forward,
     skillGeometry,
     objective,
+    fieldObjects,
     targets,
     training,
     npcBasicAttack,
@@ -246,6 +250,7 @@ export class CombatMatch {
       hitRules.forceMotion,
     );
     this.#objective = objective;
+    this.#fieldObjects = fieldObjects;
     this.#respawn = respawn;
     this.#training = training;
     this.#projectileBody = projectileBody;
@@ -396,7 +401,7 @@ export class CombatMatch {
       return deployable &&
         deployable.vitals.team !== r.team &&
         deployableActive(deployable, this.tick)
-        ? deployable
+        ? deployablePoint(deployable, from)
         : undefined;
     }
     const other = typeof target === 'number' ? this.#runners[target] : undefined;
@@ -466,6 +471,8 @@ export class CombatMatch {
   }
   #damageableDeployables(excludeTeam?: Team) {
     const targets: Deployable[] = [];
+    for (const item of this.#fieldObjects ?? [])
+      if (item.vitals.team !== excludeTeam && deployableActive(item, this.tick)) targets.push(item);
     for (const { events } of this.#heroes) {
       for (const deployable of events.deployment?.items ?? []) {
         if (deployable.vitals.team !== excludeTeam && deployableActive(deployable, this.tick))
@@ -475,6 +482,8 @@ export class CombatMatch {
     return targets;
   }
   #deployable(id: DeploymentTargetId) {
+    const field = this.#fieldObjects?.find((item) => item.targetId === id);
+    if (field) return field;
     for (const { events } of this.#heroes) {
       const deployable = events.deployment?.items.find((item) => item.targetId === id);
       if (deployable) return deployable;
@@ -518,7 +527,8 @@ export class CombatMatch {
       damageTargets: (p, radius, reach) => {
         const targets: DamageTarget[] = this.#areaTargets(r, p, radius, reach);
         for (const deployable of this.#damageableDeployables(r.team))
-          if (distance(p, deployable) <= radius) targets.push(deployable.targetId);
+          if (distance(p, deployablePoint(deployable, p)) <= radius)
+            targets.push(deployable.targetId);
         return targets;
       },
       damageTargetsAlong: (origin, direction, length, halfWidth) => {
@@ -1452,7 +1462,9 @@ export class CombatMatch {
         };
       if (isDeploymentTarget(target)) {
         const item = this.#deployable(target);
-        return item && deployableActive(item, tick) ? { x: item.x, z: item.z, height: 1 } : null;
+        if (!item || !deployableActive(item, tick)) return null;
+        const { x, z } = deployablePoint(item, shot);
+        return { x, z, height: item.box ? (item.box.bottom + item.box.top) / 2 : 1 };
       }
       const runner = typeof target === 'number' ? this.#runners[target] : undefined;
       return runner && !runner.respawn

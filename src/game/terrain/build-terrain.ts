@@ -81,7 +81,11 @@ function contains(shape: TerrainShape, x: number, z: number) {
  * Bake a map. Placed objects stand on the ground its shapes lay, each on the height under its
  * centre (open ground outside the map), and their boxes are laid over the shapes.
  */
-export function buildTerrain(spec: TerrainSpec, limits = defaultTerrainLimits): TerrainQuery {
+export function buildTerrain(
+  spec: TerrainSpec,
+  limits = defaultTerrainLimits,
+  breakable?: ReadonlySet<number>,
+): TerrainQuery {
   const { sizeX, sizeZ, cell, base } = spec;
   if (![sizeX, sizeZ, cell].every((value) => Number.isFinite(value) && value > 0)) {
     throw new RangeError('Terrain extents and cell size must be positive and finite');
@@ -162,7 +166,10 @@ export function buildTerrain(spec: TerrainSpec, limits = defaultTerrainLimits): 
   }
   const bareAt = (x: number, z: number) => height(surfaceAt(x, z), x, z);
   const boxes: PlacedBox[] = [];
-  const placed = spec.placements?.map((placement) => {
+  const breakableBoxes = new Map<number, Set<PlacedBox>>();
+  const placed = spec.placements?.map((placement, index) => {
+    const owned = breakable?.has(index) ? new Set<PlacedBox>() : undefined;
+    if (owned) breakableBoxes.set(index, owned);
     const { x, z } = placement;
     const baseY = placement.y ?? (inside(x, z) ? bareAt(x, z) : base);
     for (const collider of placement.colliders) {
@@ -175,6 +182,7 @@ export function buildTerrain(spec: TerrainSpec, limits = defaultTerrainLimits): 
       )
         continue;
       boxes.push(box);
+      owned?.add(box);
       for (let j = row(box.z - box.halfZ); j <= row(box.z + box.halfZ); j++)
         for (let i = column(box.x - box.halfX); i <= column(box.x + box.halfX); i++) {
           (at(i, j).boxes ??= []).push(box);
@@ -291,9 +299,22 @@ export function buildTerrain(spec: TerrainSpec, limits = defaultTerrainLimits): 
     return true;
   }
 
+  let shapes: readonly TerrainShape[] = boxes.length ? [...spec.shapes, ...boxes] : spec.shapes;
   return {
     id: spec.id,
-    shapes: boxes.length ? [...spec.shapes, ...boxes] : spec.shapes,
+    get shapes() {
+      return shapes;
+    },
+    ...(breakableBoxes.size && {
+      removePlacement(index: number) {
+        const owned = breakableBoxes.get(index);
+        if (!owned) return;
+        breakableBoxes.delete(index);
+        for (const tile of cells)
+          if (tile.boxes) tile.boxes = tile.boxes.filter((box) => !owned.has(box));
+        shapes = shapes.filter((shape) => !owned.has(shape as PlacedBox));
+      },
+    }),
     placed,
     ...(boxes.length && { verticalContact, boxesClear }),
     limits,

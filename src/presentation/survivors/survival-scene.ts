@@ -8,6 +8,7 @@ import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
 import { FIELD_LIGHTING } from '#content/terrain/field-lighting.ts';
 import { survivalGroundTexture, survivalPracticeTarget } from '#content/survivors/field-assets.ts';
 import { slimeModel } from '#content/monsters/slime.ts';
+import { mapOpponentOffsets } from '#game/survivors/slime-encounter.ts';
 import { monsterModelId, monsterModels } from '#content/monsters/monster-models.ts';
 import { survivalStageOne } from '#content/survivors/survival-stage.ts';
 import { resolveFieldMap, type FieldMapSource } from '#content/terrain/field-maps.ts';
@@ -283,12 +284,13 @@ export function survivalStageSpec(
     heroModelSpec(SURVIVAL_HERO_MODEL, hero, model),
     ...(map ? propModels(map.props) : []),
   ];
-  if (encounter === 'slime')
+  if (encounter === 'slime' || encounter === 'map-battle')
     models.push({
       id: SURVIVAL_SLIME_MODEL,
       url: slimeModel.url,
       asset: 'slime',
       scale: slimeModel.scale,
+      ...(encounter === 'map-battle' && { instances: mapOpponentOffsets.length }),
     });
   if (encounter === 'run')
     for (const [kind, look] of Object.entries(monsterModels)) {
@@ -579,7 +581,11 @@ export function createSurvivalScene(
       state.reducedMotion,
     );
     const nodes: NodeFrame[] = placed.map((node, index) =>
-      faded[index]! < 1 ? { ...node, opacity: faded[index]! } : node,
+      source.structures?.removedPlacements.has(index)
+        ? { ...node, visible: false }
+        : faded[index]! < 1
+          ? { ...node, opacity: faded[index]! }
+          : node,
     );
     const draws: Draw[] = [];
     for (const actor of state.actors) {

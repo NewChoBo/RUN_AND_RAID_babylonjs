@@ -1,4 +1,5 @@
 import type { PawnPosition } from '../pawn/pawn.ts';
+import type { PlacedBox } from '../terrain/terrain.ts';
 
 export interface DeployableSpec {
   readonly maxHp: number;
@@ -21,11 +22,33 @@ export function isDeploymentTarget(target: number | string): target is Deploymen
 }
 
 export interface Deployable extends Readonly<PawnPosition> {
+  readonly box?: PlacedBox;
+  readonly hitBoxes?: readonly PlacedBox[];
   readonly id: number;
   readonly targetId: DeploymentTargetId;
   readonly placed: number;
   readonly vitals: DeployableVitals;
   removed?: true;
+}
+
+/** A large object can be attacked at its near face; ordinary deployables use their centre. */
+export function deployablePoint(item: Deployable, from: PawnPosition) {
+  if (!item.box) return item;
+  const height =
+    ('floor' in from && typeof from.floor === 'number' ? from.floor : item.box.bottom) + 1;
+  let nearest = Infinity,
+    point: PawnPosition = item;
+  for (const box of item.hitBoxes ?? [item.box]) {
+    const x = Math.max(box.x - box.halfX, Math.min(box.x + box.halfX, from.x));
+    const z = Math.max(box.z - box.halfZ, Math.min(box.z + box.halfZ, from.z));
+    const dy = Math.max(0, box.bottom - height, height - box.top);
+    const distance = (x - from.x) ** 2 + (z - from.z) ** 2 + dy ** 2;
+    if (distance < nearest) {
+      nearest = distance;
+      point = { x, z };
+    }
+  }
+  return point;
 }
 
 /** The simulation reads targets and expires them after hits. The owner decides what they do. */

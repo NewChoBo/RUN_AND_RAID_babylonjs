@@ -33,6 +33,9 @@ function validEvent(v: unknown): v is MapEvent {
   const { when, action } = v;
   const condition =
     when.kind === 'start' ||
+    when.kind === 'soleSurvivor' ||
+    (when.kind === 'kills' && integer(when.count, 1, mapLimits.points)) ||
+    (when.kind === 'destroyed' && typeof when.object === 'string') ||
     (when.kind === 'elapsed' && integer(when.seconds, 1, mapLimits.seconds)) ||
     (when.kind === 'region' &&
       numeric(when.x, -mapSize.x / 2, mapSize.x / 2) &&

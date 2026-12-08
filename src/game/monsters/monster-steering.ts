@@ -29,7 +29,7 @@ export function monsterAttack(match: Pick<CombatMatch, 'actions'>, slot: number)
 export function steerMonster(
   match: CombatMatch,
   slot: number,
-  prey: number,
+  prey: number | { x: number; z: number; floor: number; targetId: string },
   runSpeed: number,
   kind: MonsterBody,
   crowd: readonly Readonly<
@@ -37,7 +37,7 @@ export function steerMonster(
   >[] = [],
   field?: Pick<FlowField, 'directionAt'>,
 ) {
-  const player = match.runners[prey];
+  const player = typeof prey === 'number' ? match.runners[prey] : prey;
   const enemy = match.runners[slot];
   if (!player || !enemy || enemy.respawn) return;
   let dx = player.x - enemy.x;
@@ -48,7 +48,7 @@ export function steerMonster(
   const outer = kind.reach * (kind.projectile ? 0.85 : 0.8);
   const canAttack =
     !field ||
-    (match.canSeeTarget(slot, prey) &&
+    (match.canSeeTarget(slot, typeof prey === 'number' ? prey : prey.targetId) &&
       (!!kind.projectile || Math.abs(enemy.floor - player.floor) <= areaHeightReach));
   const retreat = canAttack && !!kind.projectile && gap < kind.reach * 0.45;
   const travel = !canAttack
@@ -56,7 +56,10 @@ export function steerMonster(
     : retreat
       ? kind.reach * 0.45 - gap
       : Math.max(0, gap - outer);
-  let speed = player.respawn || windingUp ? 0 : Math.min(kind.speed, travel * match.tickRate);
+  let speed =
+    ('respawn' in player && player.respawn) || windingUp
+      ? 0
+      : Math.min(kind.speed, travel * match.tickRate);
   if (gap > 0) {
     dx /= gap;
     dz /= gap;

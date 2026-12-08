@@ -15,7 +15,7 @@ import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { TerrainQuery } from '#game/terrain/terrain.ts';
 import { visibleSlots, type VisionRules } from '#game/vision/vision.ts';
 import type { SightGrid } from '../vision/veil.ts';
-import type { FieldMapSource } from '#content/terrain/field-maps.ts';
+import { resolveFieldMap, type FieldMapSource } from '#content/terrain/field-maps.ts';
 import type { GroundAt } from '../combat/aim/ground-aim.ts';
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
@@ -37,6 +37,7 @@ import { createFieldPlayerPresentation } from '../actors/field-player-presentati
 
 /** What the survival scene reads from the running practice session. */
 export interface SurvivalSceneSource {
+  readonly structures?: { readonly removedPlacements: ReadonlySet<number> };
   readonly terrain?: Pick<TerrainQuery, 'groundAt' | 'rayBlocked' | 'placed'>;
   /** The fog of war: how far the player's side sees. Absent where everything is seen. */
   readonly vision?: VisionRules;
@@ -157,6 +158,7 @@ export function createSurvivalFrames(
     return layers && { pose: layers };
   }
   const bars = survivalHealthBars;
+  const elimination = resolveFieldMap(source.map)?.battle?.elimination;
   const groundAt = source.terrain?.groundAt;
   let cameraFloor: number | undefined;
   /** How much of each actor shows, by slot, as it fades with the fog. */
@@ -276,7 +278,10 @@ export function createSurvivalFrames(
           }),
         };
       }
-      if (slot === 1 && source.encounter === 'slime' && models.slime) {
+      if (
+        (source.encounter === 'map-battle' || (slot === 1 && source.encounter === 'slime')) &&
+        models.slime
+      ) {
         const enemy = survivalSlimeFrame(
           view,
           runner,
@@ -284,13 +289,17 @@ export function createSurvivalFrames(
           point,
           subtick,
           input.reducedMotion,
+          elimination ? FIELD_DORMANT_TICKS : undefined,
         );
-        if (enemy.tellOpacity !== undefined && !unseen(slot))
-          tell = {
+        if (enemy.tellOpacity !== undefined && !unseen(slot)) {
+          const ring = {
             position: { ...enemy.position, y: runner.floor },
             radius: slime.reach,
             opacity: enemy.tellOpacity,
           };
+          if (source.encounter === 'map-battle') tells.push(ring);
+          else tell = ring;
+        }
         const playback: MotionPlayback | undefined = enemy.playback && {
           pose: enemy.playback.loop
             ? { ...enemy.playback, loop: true }

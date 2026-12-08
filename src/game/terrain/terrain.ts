@@ -160,6 +160,8 @@ export const defaultTerrainLimits: TerrainLimits = { step: 0.45 };
 
 /** The baked map: what the simulation asks about the ground. */
 export interface TerrainQuery {
+  /** Remove a breakable placement's collision surfaces for the rest of this match. */
+  removePlacement?(index: number): void;
   /** The authored shapes and the boxes of the placed objects, for exact edge checks. */
   readonly shapes?: readonly TerrainShape[];
   /** The base each of the map's placed objects stands on, in the order they were placed. */

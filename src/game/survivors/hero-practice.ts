@@ -28,7 +28,11 @@ import {
 } from './field-movement.ts';
 import { secondsToTicks } from '../session/tick-time.ts';
 import { slime, steerSlime } from '../monsters/slime.ts';
-import { slimeEncounter, slimeSpawn } from './slime-encounter.ts';
+import { steerMonster } from '../monsters/monster-steering.ts';
+import { deployablePoint } from '../combat/deployables.ts';
+import { MapStructures } from '../structures/map-structures.ts';
+import type { MapBattleState } from '../session/map-scenario.ts';
+import { mapOpponentOffsets, slimeEncounter, slimeSpawn } from './slime-encounter.ts';
 import { monsterKinds, type MonsterKindId } from '../monsters/monster-kinds.ts';
 import { survivalStageOne } from '#content/survivors/survival-stage.ts';
 import { FIELD_DORMANT_TICKS, FieldMatch } from '../session/field-match.ts';
@@ -111,7 +115,8 @@ export class HeroPractice extends FieldSession<PracticeInput> {
   /** The rounds, levels and monsters of a run. Absent on the practice fields. */
   readonly run: SurvivalRun | undefined;
   /** The way monsters find to the player over ground with obstacles. */
-  readonly #field: FlowField | undefined;
+  #field: FlowField | undefined;
+  readonly structures?: MapStructures;
 
   /**
    * `map`: ground with height and obstacles to play on instead of the open meadow, by its id or as
@@ -134,10 +139,23 @@ export class HeroPractice extends FieldSession<PracticeInput> {
         ? map
         : undefined;
     const fieldMap = resolveFieldMap(source);
-    const ground = fieldMap ? buildTerrain(fieldMap.spec) : suppliedGround;
+    const battle =
+      encounter === 'practice' || encounter === 'map-battle' ? fieldMap?.battle : undefined;
+    if (battle) encounter = 'map-battle';
+    const ground = fieldMap
+      ? buildTerrain(
+          fieldMap.spec,
+          undefined,
+          battle && new Set(battle.structures.map((s) => s.placement)),
+        )
+      : suppliedGround;
+    const structures =
+      battle && ground
+        ? new MapStructures(battle.structures, ground, fieldMap?.spec.placements ?? [])
+        : undefined;
     const radius = 0.5;
     const field =
-      ground && (encounter === 'slime' || encounter === 'run')
+      ground && (encounter === 'slime' || encounter === 'run' || battle)
         ? createFlowField(ground, { radius })
         : undefined;
     const tickRate = SURVIVAL_TICK_RATE;
@@ -146,13 +164,17 @@ export class HeroPractice extends FieldSession<PracticeInput> {
     const reserve = running ? reserveOf(stage.pool) : [];
     const kindOf = (slot: number) => (slot ? reserve[slot - 1] : undefined);
     const start = fieldMap?.spec.spawn ?? { x: 0, z: 0 };
-    const enemies = running
-      ? reserve.map(() => ({ x: 0, z: 0 }))
-      : encounter === 'slime'
-        ? [slimeSpawn(start)]
-        : proving
-          ? terrainTargets
-          : targets;
+    const place = battle && ground ? placementNear(ground, radius) : undefined;
+    const fitSpawn = (p: SurvivalPosition) => place?.(p, { next: () => 0 }) ?? p;
+    const enemies = battle
+      ? mapOpponentOffsets.map((p) => fitSpawn({ x: start.x + p.x, z: start.z + p.z }))
+      : running
+        ? reserve.map(() => ({ x: 0, z: 0 }))
+        : encounter === 'slime'
+          ? [slimeSpawn(start)]
+          : proving
+            ? terrainTargets
+            : targets;
     const roster = createCombatRoster(
       [hero, ...enemies.map(() => 'rend' as const)].map((id, slot) => {
         const definition = heroDefinition(id);
@@ -161,7 +183,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
           hero: id,
           definition,
           team,
-          position: enemies[slot - 1] ?? start,
+          position: enemies[slot - 1] ?? (battle ? fitSpawn(start) : start),
           stats: kindOf(slot)
             ? {
                 ...definition.stats,
@@ -169,7 +191,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
                 basicAttack: monsterKinds[kindOf(slot)!].damage,
                 cooldown: secondsToTicks(monsterKinds[kindOf(slot)!].cycleSeconds, tickRate),
               }
-            : slot && encounter === 'slime'
+            : slot && (encounter === 'slime' || battle)
               ? {
                   ...definition.stats,
                   hp: slime.hp,
@@ -200,11 +222,12 @@ export class HeroPractice extends FieldSession<PracticeInput> {
       body.slot === 0 && directControl ? directControl.facing : body.yaw;
     const match = new (running ? FieldMatch : CombatMatch)({
       roster,
+      fieldObjects: structures?.items,
       ...(directControl && {
         idleFacing: facing,
         forward: facing,
         projectileBody: (r) => {
-          const kind = run?.enemyKind(r.slot);
+          const kind = battle && r.slot !== 0 ? 'slime' : run?.enemyKind(r.slot);
           return kind
             ? { height: monsterKinds[kind].bodyHeight, radius: monsterKinds[kind].bodyRadius }
             : undefined;
@@ -224,7 +247,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
             const kind = kindOf(runner.slot);
             return kind && monsterKinds[kind];
           }
-        : encounter === 'slime'
+        : encounter === 'slime' || battle
           ? (runner) => (runner.slot ? slime : undefined)
           : undefined,
       hitRules: {
@@ -233,9 +256,9 @@ export class HeroPractice extends FieldSession<PracticeInput> {
         // In a run nobody comes back by themselves: the run summons monsters, and a fallen
         // player ends it.
         respawnTicks: (deaths, victim) =>
-          running
+          running || battle?.elimination
             ? FIELD_DORMANT_TICKS
-            : encounter === 'slime'
+            : encounter === 'slime' || battle
               ? secondsToTicks(victim.slot ? slimeEncounter.respawnSeconds : 2, tickRate)
               : Math.min(35, 10 + 5 * Math.max(0, deaths - 1)) * tickRate,
         height: combatantHeight,
@@ -254,11 +277,13 @@ export class HeroPractice extends FieldSession<PracticeInput> {
       },
       respawn: {
         position: (slot) =>
-          running
-            ? (run?.spawnPoint(slot) ?? { x: 0, z: 0 })
-            : encounter === 'slime' && slot
-              ? slimeSpawn(roster.runners[0]!)
-              : (enemies[slot - 1] ?? start),
+          battle
+            ? fitSpawn(enemies[slot - 1] ?? start)
+            : running
+              ? (run?.spawnPoint(slot) ?? { x: 0, z: 0 })
+              : encounter === 'slime' && slot
+                ? slimeSpawn(roster.runners[0]!)
+                : (enemies[slot - 1] ?? start),
         protectionTicks: (slot) => (slot === 0 ? secondsToTicks(1.5, tickRate) : 0),
       },
     });
@@ -272,6 +297,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
     this.encounter = encounter;
     this.map = source;
     this.#field = field;
+    this.structures = structures;
     if (match instanceof FieldMatch)
       run = new SurvivalRun(
         match,
@@ -300,9 +326,50 @@ export class HeroPractice extends FieldSession<PracticeInput> {
       this.#field?.retarget(this.runner);
       steerSlime(this.match, 1, 0, SURVIVAL_MOVE_SPEED, this.#field);
     }
+    if (this.structures) {
+      const enemies = this.match.runners.slice(1);
+      const objective = this.structures.items.find(
+        (item) => item.vitals.team === this.runner.team && item.vitals.hp > 0,
+      );
+      const aim =
+        objective && deployablePoint(objective, enemies.find((e) => !e.respawn) ?? this.runner);
+      const prey =
+        objective && aim
+          ? { ...aim, floor: objective.box.bottom, targetId: objective.targetId }
+          : this.playerSlot;
+      this.#field?.retarget(aim ?? this.runner);
+      for (const enemy of enemies)
+        steerMonster(
+          this.match,
+          enemy.slot,
+          prey,
+          SURVIVAL_MOVE_SPEED,
+          slime,
+          enemies,
+          this.#field,
+        );
+    }
     run?.beforeStep();
   }
   protected override afterStep() {
+    if (this.terrain && this.structures?.settle(this.terrain))
+      this.#field = createFlowField(this.terrain, { radius: 0.5 });
     this.run?.afterStep();
+  }
+  get mapBattleState(): MapBattleState | undefined {
+    if (!this.structures) return;
+    const players = this.match.runners;
+    return {
+      kills: this.runner.kills,
+      playerAlive: !this.runner.respawn && this.runner.hp > 0,
+      participants: players.length,
+      alive: players.filter((r) => !r.respawn && r.hp > 0).length,
+      destroyed: this.structures.destroyed,
+      objects: this.structures.items.map(({ spec, vitals }) => ({
+        id: spec.id,
+        hp: vitals.hp,
+        maxHp: vitals.maxHp,
+      })),
+    };
   }
 }
