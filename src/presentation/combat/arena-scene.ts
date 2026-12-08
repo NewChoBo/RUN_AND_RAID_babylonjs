@@ -1,15 +1,16 @@
 import type { ArenaMatch } from '#game/arena/arena-match.ts';
-import type { FieldFrameInput } from '../actors/field-look.ts';
+import type { FieldFrameInput, FieldLook } from '../actors/field-look.ts';
 import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
 import { createFieldPlayerPresentation } from '../actors/field-player-presentation.ts';
 import { LayeredPoseResolver } from '../actors/layered-pose.ts';
 import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
 import { FIELD_LIGHTING } from '#content/terrain/field-lighting.ts';
 import { terrainStatics } from '../terrain/terrain-statics.ts';
-import { behindHero } from './camera.ts';
-import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
-import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
-import { healthBarLook, healthMeter } from '../combat/hud/health-display.ts';
+import type { CombatAim } from '#game/combat/combat-state.ts';
+import { aimGuideDraws } from './aim/aim-guide.ts';
+import { combatEffectDraws } from './effects/combat-effect-draws.ts';
+import { combatAccentDraws } from './effects/combat-accent-draws.ts';
+import { healthBarLook, healthMeter } from './hud/health-display.ts';
 import { heroFx } from '#content/combat/hero-fx/catalog.ts';
 import type { AssetReport } from '@run-and-raid/engine-core/contract/report.ts';
 import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
@@ -51,7 +52,12 @@ export function arenaStageSpec(game: ArenaMatch, models: readonly HeroModelSourc
     ],
   };
 }
-export function createArenaScene(game: ArenaMatch, slot: number, report: AssetReport) {
+export function createArenaScene(
+  game: ArenaMatch,
+  slot: number,
+  report: AssetReport,
+  defaultLook: (yaw: number) => FieldLook,
+) {
   const local = game.players[slot]!;
   const actors = game.players.map((player, i) => {
     const clips = clipTable(report.models['seat-' + i]?.clips);
@@ -63,8 +69,9 @@ export function createArenaScene(game: ArenaMatch, slot: number, report: AssetRe
       position: { ...player.position, y: player.height },
     };
   });
-  return (input: FieldFrameInput, reducedMotion: boolean): Frame => {
+  return (input: FieldFrameInput, reducedMotion: boolean, aim?: CombatAim | null): Frame => {
     const { dt, seconds } = input;
+    const look = input.look ?? defaultLook(local.facing);
     const view = game.match;
     const nodes: NodeFrame[] = [];
     const draws: Draw[] = [];
@@ -92,15 +99,16 @@ export function createArenaScene(game: ArenaMatch, slot: number, report: AssetRe
         action: p.action,
         aimYaw: yaw,
       });
+      const visible = !p.runner.respawn && !(i === slot && look.hideLocalBody);
       nodes.push({
         id: i,
         model: 'seat-' + i,
         position,
         yaw: motion.yaw ?? yaw,
-        visible: !p.runner.respawn,
+        visible,
         pose: motion.playback && actor.pose.resolve(motion.playback, dt)?.layers,
       });
-      if (!p.runner.respawn) {
+      if (visible) {
         const box = report.models['seat-' + i]?.box;
         draws.push({
           kind: 'bar',
@@ -112,7 +120,7 @@ export function createArenaScene(game: ArenaMatch, slot: number, report: AssetRe
       }
     }
     const focus = actors[slot]!.position;
-    const camera = (input.look ?? behindHero(local.facing)).camera(
+    const camera = look.camera(
       focus,
       report.models['seat-' + slot]?.box.head ?? 1.8,
       focus.y,
@@ -140,6 +148,15 @@ export function createArenaScene(game: ArenaMatch, slot: number, report: AssetRe
         ink: { color: fx?.projectileColor ?? '#ffbf62', opacity: 1 },
       });
     }
+    if (aim)
+      draws.push(
+        ...aimGuideDraws(
+          aim,
+          focus,
+          typeof aim.target === 'number' ? actors[aim.target]?.position : undefined,
+          game.terrain.groundAt,
+        ),
+      );
     return { camera, nodes, draws };
   };
 }

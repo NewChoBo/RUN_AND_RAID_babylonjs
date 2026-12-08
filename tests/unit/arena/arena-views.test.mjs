@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { perspectiveViewport } from '@run-and-raid/engine-core/runtime/viewport.ts';
+import { frameNodeCandidates } from '@run-and-raid/engine-core/runtime/stage-session.ts';
+import { Deathmatch, duelSeats } from '#game/arena/deathmatch.ts';
+import { idleFieldInput } from '#game/arena/arena-session.ts';
+import { arenaLens, createArenaScene } from '#presentation/combat/arena-scene.ts';
+import { createArenaAim } from '#presentation/combat/aim/arena-aim.ts';
+import { behindHero } from '#presentation/third-person/camera.ts';
+import { survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
+
+const rect = { left: 20, top: 40, width: 900, height: 600 };
+const box = { halfWidth: 0.4, halfDepth: 0.35, foot: 0, head: 1.8 };
+const report = { models: { 'seat-0': { box }, 'seat-1': { box } } };
+const target = { x: 0, y: 1, z: 4 };
+
+test('first-person and third-person centre aim and quarter-view cursor aim resolve the same duel', () => {
+  const looks = {
+    first: (yaw) => ({
+      yaw,
+      hideLocalBody: true,
+      camera: (p, height, feet) => ({
+        eye: { ...p, y: feet + height },
+        look: target,
+      }),
+    }),
+    third: (yaw) => behindHero(yaw, Math.atan2(target.y - (box.head + 0.38), 8)),
+    quarter: (yaw) => ({ yaw, camera: survivalCameraPose }),
+  };
+  const results = [];
+  const eyes = [];
+  for (const [view, look] of Object.entries(looks)) {
+    const game = new Deathmatch(duelSeats(['longshot', 'longshot']), {
+      scoreLimit: 1,
+      timeLimitTicks: 1800,
+    });
+    const local = game.players[0];
+    const scene = createArenaScene(game, 0, report, look);
+    const frame = scene(
+      { position: local.position, height: 0, delta: { x: 0, z: 0 }, seconds: 0, dt: 0, subtick: 0 },
+      false,
+    );
+    const viewport = perspectiveViewport(
+      () => frame.camera,
+      arenaLens,
+      () => rect,
+    );
+    eyes.push(frame.camera.eye);
+    assert.equal(frame.nodes[0].visible, view !== 'first');
+    assert.equal(frame.draws.filter((d) => d.kind === 'bar').length, view === 'first' ? 1 : 2);
+    const stage = { frame, viewport, nodeCandidates: () => frameNodeCandidates(frame, () => box) };
+    const field = createArenaAim(stage, () => rect, game.terrain, arenaLens.far);
+    const caster = { ...local.position, slot: 0 };
+    let attack;
+    if (view === 'quarter') {
+      const cursor = viewport.projectToScreen(target);
+      assert.equal(
+        field.pickTarget(cursor, 0, (id) => id !== 0),
+        1,
+      );
+      const feet = viewport.projectToScreen({ ...target, y: 0 });
+      const { point } = field.placement(feet, caster, 12);
+      attack = {
+        facing: Math.atan2(point.x - local.position.x, point.z - local.position.z),
+        slope: 0,
+      };
+    } else {
+      const aim = field.crosshair(caster, 12);
+      assert.equal(aim.target, 1);
+      attack = { facing: aim.facing, slope: aim.slope };
+    }
+    const order = { ...idleFieldInput(), facing: attack.facing, directBasic: attack };
+    while (!game.match.result) game.step([order, idleFieldInput()]);
+    assert.equal(game.match.result.winner, 0);
+    results.push({ tick: game.match.tick, scores: [...game.scores] });
+  }
+  assert.notDeepEqual(eyes[0], eyes[1]);
+  assert.notDeepEqual(eyes[1], eyes[2]);
+  assert.deepEqual(results[0], results[1]);
+  assert.deepEqual(results[1], results[2]);
+});

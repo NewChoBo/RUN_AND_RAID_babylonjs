@@ -5,6 +5,8 @@ import type { CombatPoint } from '#game/combat/combat-state.ts';
 /** A field camera tied to the hero's heading. */
 export interface FieldLook {
   readonly yaw: number;
+  /** A camera at eye level can omit its own body and overhead bar. */
+  readonly hideLocalBody?: boolean;
   camera(
     position: CombatPoint,
     modelHeight: number,
