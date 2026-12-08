@@ -68,6 +68,7 @@ export function createFieldEncounters(
     };
     return {
       session: practice,
+      ...(practice.structures && { readMapBattle: () => practice.mapBattleState }),
       renderer: (surface, label) =>
         createSurvivalRenderHost(surface, entry.signal, practice, label),
       start() {

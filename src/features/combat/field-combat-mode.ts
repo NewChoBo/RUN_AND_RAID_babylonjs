@@ -11,6 +11,7 @@ import type {
 import type { FieldReticle, SkillAimSource } from '#presentation/combat/aim/field-reticle.ts';
 import type { CombatPoint, Skill } from '#game/combat/combat-state.ts';
 import type { FieldLook } from '#presentation/actors/field-look.ts';
+import type { MapBattleState } from '#game/session/map-scenario.ts';
 
 export interface FieldSkillOrder {
   skill: FieldSkill;
@@ -66,6 +67,7 @@ export type PlayableFieldSession = SkillAimSource &
 
 /** The screen samples input. An online encounter owns the clock for both players. */
 export interface FieldEncounter {
+  readMapBattle?(): MapBattleState | undefined;
   readonly session: PlayableFieldSession;
   renderer(surface: HTMLElement, label: string): FieldRenderHost;
   readonly online?: { initialHeading: number; release(): void };

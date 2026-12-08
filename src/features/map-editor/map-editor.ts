@@ -127,7 +127,17 @@ export function openMapEditor(
     return { control, panel };
   });
   const [sceneTab, rulesTab, eventsTab] = [tabs[0]!, tabs[1]!, tabs[2]!];
-  const designer = scenarioPanel(rulesTab.panel, eventsTab.panel, () => map, updateMap, refresh);
+  const designer = scenarioPanel(
+    rulesTab.panel,
+    eventsTab.panel,
+    () => map,
+    updateMap,
+    refresh,
+    () => {
+      selectTab(eventsTab.control);
+      eventsTab.control.focus();
+    },
+  );
   element('h2', sceneTab.panel, label('assets'));
   const tools = element('div', sceneTab.panel);
   tools.className = 'map-editor-palette';
@@ -308,6 +318,12 @@ export function openMapEditor(
   }
   function refresh() {
     const p = current();
+    test.disabled = map.scenario.events.some(
+      ({ when }) =>
+        when.kind === 'destroyed' &&
+        !pieces.some((piece) => piece.id === when.object && typeof piece.asset === 'string'),
+    );
+    test.title = test.disabled ? label('missingObjective') : '';
     properties.hidden = !eventsTab.panel.hidden;
     remove.hidden = !eventsTab.panel.hidden;
     designer.paint();
@@ -367,6 +383,7 @@ export function openMapEditor(
             : label(p ? 'moving' : 'select');
     const status = [
       hint,
+      test.disabled ? label('missingObjective') : '',
       storageFailed ? label('unsaved') : '',
       modelError ? label('modelError') : '',
     ]

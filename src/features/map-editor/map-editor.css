@@ -80,6 +80,16 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.4rem;
 }
+.map-rule-sentence {
+  display: block;
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--ui-panel-line);
+  overflow-wrap: anywhere;
+}
+.map-editor-form .ui-button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .map-editor-commands .ui-button {
   padding-inline: 0.35rem;
   word-break: keep-all;

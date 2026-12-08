@@ -4,6 +4,7 @@ import { mapLimits, type EditorMap } from '#content/terrain/map-project.ts';
 import { mapSize } from '#content/terrain/map-draft.ts';
 import type { MapAction, MapCondition, MapEvent } from '#game/session/map-scenario.ts';
 import { element, uiButton } from '../../ui/elements.ts';
+import { eventSentence, mapObjectLabel } from './rule-text.ts';
 
 type Key = TranslationKey<'editor'>;
 const editorText = (key: Key) => t('editor', key);
@@ -53,6 +54,7 @@ export function scenarioPanel(
   current: () => EditorMap,
   update: (map: EditorMap) => void,
   refresh: () => void,
+  openEvents: () => void,
 ) {
   let selected: string | undefined;
   let picking = false;
@@ -85,6 +87,46 @@ export function scenarioPanel(
   const target = rule('target', mapLimits.points),
     limit = rule('limit', mapLimits.seconds);
   element('small', rules, editorText('rulesHint'));
+  element('h2', rules, editorText('outcomeRules'));
+  const summaries = element('div', rules);
+  summaries.className = 'map-editor-form';
+  const presets = element('div', rules);
+  presets.className = 'map-editor-form';
+  function defaultCondition(kind: MapCondition['kind']): MapCondition {
+    switch (kind) {
+      case 'kills':
+        return { kind, count: 5 };
+      case 'destroyed':
+        return {
+          kind,
+          object: current().pieces.find((p) => typeof p.asset === 'string')?.id ?? '',
+        };
+      case 'region':
+        return { kind, x: 0, z: 0, radius: 2 };
+      case 'elapsed':
+        return { kind, seconds: 5 };
+      default:
+        return { kind };
+    }
+  }
+  for (const [kind, text, result] of [
+    ['kills', 'addKills', 'win'],
+    ['soleSurvivor', 'addSurvivor', 'win'],
+    ['destroyed', 'addDestroyed', 'lose'],
+  ] as const)
+    presets.append(
+      uiButton(editorText(text), {
+        variant: 'compact',
+        action() {
+          selected = crypto.randomUUID();
+          writeEvents([
+            ...current().scenario.events,
+            { id: selected, when: defaultCondition(kind), action: { kind: result } },
+          ]);
+          openEvents();
+        },
+      }),
+    );
   const listLabel = element('label', events, editorText('eventList'));
   const list = element('select', listLabel);
   list.className = 'ui-field';
@@ -131,16 +173,38 @@ export function scenarioPanel(
   element('small', events, editorText('eventHint'));
   const form = element('div', events);
   form.className = 'map-editor-form';
-  const when = choice(form, 'condition', ['start', 'elapsed', 'region'], (kind) => {
-    picking = false;
-    const condition: MapCondition =
-      kind === 'region'
-        ? { kind, x: 0, z: 0, radius: 2 }
-        : kind === 'elapsed'
-          ? { kind, seconds: 5 }
-          : { kind };
-    edit({ when: condition });
+  const when = choice(
+    form,
+    'condition',
+    ['start', 'elapsed', 'region', 'kills', 'soleSurvivor', 'destroyed'],
+    (kind) => {
+      picking = false;
+      edit({ when: defaultCondition(kind) });
+    },
+  );
+  const combat = element('div', form);
+  const killCount = quantity(
+    combat,
+    'killCount',
+    1,
+    mapLimits.points,
+    (count) => edit({ when: { kind: 'kills', count } }),
+    refresh,
+  );
+  const elimination = element('small', form, editorText('eliminationHint'));
+  const objective = element('div', form);
+  objective.className = 'map-editor-form';
+  const object = element('select', element('label', objective, editorText('objectTarget')));
+  object.className = 'ui-field';
+  object.onchange = () => edit({ when: { kind: 'destroyed', object: object.value } });
+  const ownership = choice(objective, 'objectSide', ['defend', 'attack'], (side) => {
+    update({
+      ...current(),
+      pieces: current().pieces.map((p) => (p.id === object.value ? { ...p, side } : p)),
+    });
   });
+  const sentence = element('output', form);
+  sentence.className = 'map-rule-sentence';
   const timing = element('div', form);
   const seconds = quantity(
     timing,
@@ -198,6 +262,8 @@ export function scenarioPanel(
   const note = element('div', form);
   const message = input(note, 'messageText', (text) => edit({ action: { kind: 'message', text } }));
   message.maxLength = mapLimits.message;
+  form.append(sentence);
+  let lastMap: EditorMap | undefined;
   return {
     form,
     get picking() {
@@ -223,12 +289,34 @@ export function scenarioPanel(
       view.value = m.view;
       target.value = String(s.target);
       limit.value = String(s.limit);
+      if (lastMap !== m) {
+        lastMap = m;
+        summaries.replaceChildren(
+          ...s.events
+            .filter((e) => e.action.kind === 'win' || e.action.kind === 'lose')
+            .map((e) =>
+              uiButton(eventSentence(e, m), {
+                variant: 'plain',
+                action() {
+                  selected = e.id;
+                  openEvents();
+                },
+              }),
+            ),
+        );
+        object.replaceChildren(
+          new Option(editorText('chooseObject'), ''),
+          ...m.pieces
+            .filter((p) => typeof p.asset === 'string')
+            .map((p) => new Option(mapObjectLabel(m, p.id), p.id)),
+        );
+      }
       if (!event()) {
         selected = s.events[0]?.id;
         picking = false;
       }
       s.events.forEach((e, i) => {
-        const label = i + 1 + ' · ' + editorText(e.when.kind) + ' → ' + editorText(e.action.kind);
+        const label = i + 1 + ' · ' + eventSentence(e, m);
         const opt = list.options[i];
         if (!opt) list.add(new Option(label, e.id));
         else {
@@ -245,6 +333,18 @@ export function scenarioPanel(
       remove.disabled = !e;
       if (!e) return;
       when.value = e.when.kind;
+      sentence.textContent = eventSentence(e, m);
+      combat.hidden = e.when.kind !== 'kills';
+      if (e.when.kind === 'kills') killCount.value = String(e.when.count);
+      elimination.hidden = e.when.kind !== 'soleSurvivor';
+      objective.hidden = e.when.kind !== 'destroyed';
+      if (e.when.kind === 'destroyed') {
+        const id = e.when.object;
+        const p = m.pieces.find((piece) => piece.id === id && typeof piece.asset === 'string');
+        object.value = p?.id ?? '';
+        ownership.disabled = !p;
+        ownership.value = p?.side ?? 'defend';
+      }
       actionSelect.value = e.action.kind;
       region.hidden = e.when.kind !== 'region';
       timing.hidden = e.when.kind !== 'elapsed';
