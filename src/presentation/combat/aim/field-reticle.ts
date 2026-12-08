@@ -1,0 +1,23 @@
+import type { CombatPoint } from '#game/combat/combat-state.ts';
+import type { FieldSession } from '#game/session/field-session.ts';
+
+export type SkillAimSource = Pick<
+  FieldSession,
+  'playerSlot' | 'position' | 'skillRule' | 'skillRange' | 'previewSkill'
+>;
+
+/** What the last presented frame puts under its screen centre, in simulation coordinates. */
+export interface FieldReticle {
+  crosshair(
+    caster: CombatPoint & { slot: number },
+    range: number,
+  ):
+    | {
+        point: CombatPoint;
+        target?: number;
+        facing: number;
+        slope: number;
+        atFeet: boolean;
+      }
+    | undefined;
+}

@@ -821,7 +821,7 @@ export const en = {
     experimentSiege: 'Third-person MOBA',
     experimentControl: 'Point Control',
     experimentSurvival: 'Wave Defense',
-    thirdPersonCombat: 'Third-person survival',
+    thirdPersonCombat: 'Hero TPS',
     experimentOpenField: 'Survivors-like',
     experimentZombie: 'Zombie Co-op',
     experimentOperations: 'Co-op Operations',

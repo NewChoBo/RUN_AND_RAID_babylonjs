@@ -1,7 +1,5 @@
 import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
 import { t } from '#content/locales/locale.ts';
-import { usesSteering } from '#game/combat/skills/skill-input.ts';
-import { fieldSkills } from '#game/session/field-session.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import type { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
@@ -57,30 +55,4 @@ export function inspectSurvivalAim(
           : t('raid', 'survivalSlime'),
     limitedCursor: placement?.limitedCursor,
   };
-}
-
-/** Capture a single skill press against the picture the player is aiming at. */
-export function crosshairSkillOrder(practice: HeroPractice, stage: SurvivalStage, slot: Skill) {
-  const skill = fieldSkills[slot];
-  const rule = practice.match.skillRule(practice.playerSlot, slot);
-  if (rule.kind === 'pulse' && !usesSteering(rule)) return { skill };
-  const aim = stage.crosshair(
-    { ...practice.position, slot: practice.playerSlot },
-    practice.skillRange(slot),
-  );
-  if (!aim) return;
-  if (rule.kind === 'target' || rule.kind === 'ward') {
-    // Looking down at one's feet explicitly selects self for skills that allow it.
-    const target = aim.target ?? (aim.atFeet ? practice.playerSlot : undefined);
-    if (target !== undefined && practice.previewSkill(slot, null, target).status === 'ready')
-      return { skill, index: target };
-    return;
-  }
-  if (rule.kind === 'direction' || usesSteering(rule))
-    return {
-      skill,
-      direction: { dx: Math.sin(aim.facing), dz: Math.cos(aim.facing), slope: aim.slope },
-    };
-  if (practice.previewSkill(slot, aim.point).status === 'ready')
-    return { skill, target: aim.point };
 }

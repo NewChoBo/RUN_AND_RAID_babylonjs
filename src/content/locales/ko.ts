@@ -823,7 +823,7 @@ export const ko = {
     experimentSiege: '3인칭 AOS',
     experimentControl: '거점 점령전',
     experimentSurvival: '웨이브 디펜스',
-    thirdPersonCombat: '3인칭 생존전',
+    thirdPersonCombat: '영웅 TPS',
     experimentOpenField: '뱀서류 생존전',
     experimentZombie: '좀비 협동전',
     experimentOperations: '협동 작전',

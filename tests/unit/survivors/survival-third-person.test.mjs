@@ -4,7 +4,7 @@ import { behindHero, clampPitch, thirdPersonDirection } from '#presentation/thir
 import { createSurvivalAim } from '#presentation/survivors/survival-aim.ts';
 import { perspectiveViewport } from '@run-and-raid/engine-core/runtime/viewport.ts';
 import { survivalCameraLens } from '#presentation/survivors/survival-camera.ts';
-import { crosshairSkillOrder } from '../../../src/features/survivors/survival-field-aim.ts';
+import { crosshairSkillOrder } from '#presentation/third-person/quick-cast.ts';
 import { createSurvivalFrames } from '#presentation/survivors/survival-frame.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
 import { createSurvivalFieldInput } from '../../../src/features/survivors/survival-field-input.ts';

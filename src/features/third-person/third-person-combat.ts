@@ -1,3 +1,4 @@
+import { crosshairSkillOrder } from '#presentation/third-person/quick-cast.ts';
 import { t } from '#content/locales/locale.ts';
 import {
   behindHero,
@@ -5,29 +6,43 @@ import {
   initialPitch,
   thirdPersonDirection,
 } from '#presentation/third-person/camera.ts';
-import type { FieldCombatMode } from '../combat/field-combat-mode.ts';
+import type { FieldCombatMode, FieldScenario } from '../combat/field-combat-mode.ts';
 import { devicePreferences } from '../../platform/browser/device/preferences.ts';
-import { openFieldPicker, fieldMapChoice, type FieldEntry } from '../combat/field-picker.ts';
-import { element } from '../../ui/elements.ts';
-import type { FieldMapId } from '#content/terrain/field-maps.ts';
+import { openFieldPicker, fieldMapChoice } from '../combat/field-picker.ts';
+import { element, uiButton } from '../../ui/elements.ts';
 
 export function openThirdPersonCombat(
   signal: AbortSignal,
   exit: () => void,
-  playRound: (
-    entry: FieldEntry,
-    map: FieldMapId | undefined,
-    mode: FieldCombatMode,
-  ) => Promise<() => void>,
+  scenarios: readonly [FieldScenario, ...FieldScenario[]],
 ) {
   openFieldPicker(signal, exit, t('ui', 'thirdPersonCombat'), (menu) => {
+    let selected = scenarios[0];
+    const group = element('div', menu);
+    group.className = 'survival-mode-choice';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', t('survivors', 'mode'));
+    for (const scenario of scenarios) {
+      const button = uiButton(scenario.title(), {
+        variant: 'compact',
+        action() {
+          selected = scenario;
+          for (const peer of group.children)
+            peer.setAttribute('aria-pressed', String(peer === button));
+        },
+      });
+      button.setAttribute('aria-pressed', String(scenario === selected));
+      group.append(button);
+    }
     element('p', menu, t('thirdPerson', 'instructions')).className = 'survival-mode-info';
     const map = fieldMapChoice(menu);
-    return (entry) => playRound(entry, map.selected(), thirdPersonCombat);
+    return (entry) => selected.play(entry, map.selected(), thirdPersonCombat);
   });
 }
 
 const thirdPersonCombat: FieldCombatMode = {
+  attacks: 'direct',
+  quickCast: crosshairSkillOrder,
   title: () => t('ui', 'thirdPersonCombat'),
   keyboardHint: () => t('thirdPerson', 'keyboard'),
   controls(surface, signal, enabled, aimShot) {

@@ -149,7 +149,7 @@ function route(openReadyMenu = true) {
       music.play(running ? survivalTrack : lobbyTrack),
     );
     if (screen === 'third-person')
-      openThirdPersonCombat(fieldSession.signal, exit, encounters.playRound);
+      openThirdPersonCombat(fieldSession.signal, exit, [encounters.survival, encounters.training]);
     else encounters.openSurvival();
   } else if (screen === 'history') {
     historyPanel.querySelector('h1')?.focus({ preventScroll: true });

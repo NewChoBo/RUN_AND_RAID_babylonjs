@@ -27,12 +27,12 @@ import {
 import { setButtonIcon, setButtonIconLabel } from '../../ui/icons.ts';
 import { playableViewport } from '../launch/viewport-limit.ts';
 import { closeSessionSettings, openSettings } from '../settings/settings.ts';
-import { crosshairSkillOrder, inspectSurvivalAim } from './survival-field-aim.ts';
+import { inspectSurvivalAim } from './survival-field-aim.ts';
 import { createSurvivalFieldFrames } from './survival-field-frames.ts';
 import { createSurvivalFieldHud } from './survival-field-hud.ts';
 import { createSurvivalRunHud } from './survival-run-hud.ts';
 import { createSurvivalFieldInput } from './survival-field-input.ts';
-import type { FieldCombatMode } from '../combat/field-combat-mode.ts';
+import type { FieldCombatMode, FieldScenario } from '../combat/field-combat-mode.ts';
 import { bindSurvivalFieldKeys } from './survival-field-keys.ts';
 
 export function createFieldEncounters(
@@ -54,7 +54,7 @@ export function createFieldEncounters(
       encounter,
       seed,
       map,
-      combatMode ? 'direct' : 'assisted',
+      combatMode?.attacks ?? 'assisted',
     );
     entry.signal.throwIfAborted();
     const show = await mountField(
@@ -80,8 +80,14 @@ export function createFieldEncounters(
     return show;
   }
   return {
-    playRound: (entry: FieldEntry, map: FieldMapId | undefined, mode: FieldCombatMode) =>
-      play(entry, 'run', map, mode),
+    survival: {
+      title: () => t('survivors', 'modeRun'),
+      play: (entry, map, mode) => play(entry, 'run', map, mode),
+    } satisfies FieldScenario,
+    training: {
+      title: () => t('ui', 'trainingGround'),
+      play: (entry, map, mode) => play(entry, 'practice', map, mode),
+    } satisfies FieldScenario,
     openSurvival() {
       openFieldPicker(signal, exit, t('survivors', 'selectHero'), (menu) => {
         // The run is the mode; the practice field with one slime stays for trying skills.
@@ -312,7 +318,7 @@ function mountField(
     const kind = skillAimKind(practice.definition.skills[slot]);
     if (view) {
       if (practice.run?.choices || practice.run?.outcome) return;
-      const order = crosshairSkillOrder(practice, renderHost.stage, slot);
+      const order = combatMode?.quickCast(practice, renderHost.stage, slot);
       if (order) controls.cast(order);
       return;
     }

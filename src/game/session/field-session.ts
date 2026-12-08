@@ -198,6 +198,10 @@ export class FieldSession<
     );
   }
 
+  skillRule(slot: Skill) {
+    return this.match.skillRule(this.playerSlot, slot);
+  }
+
   skillRange(slot: Skill) {
     return this.match.skillRange(this.runner.slot, slot).range;
   }

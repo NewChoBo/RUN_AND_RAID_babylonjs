@@ -1,3 +1,4 @@
+import type { FieldSkillOrder } from '../combat/field-combat-mode.ts';
 import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { PracticeInput } from '#game/survivors/practice-session.ts';
 import type { FieldSkill } from '#game/session/field-session.ts';
@@ -14,16 +15,6 @@ const moveKeys = new Set([
   'ArrowRight',
 ]);
 
-interface SkillOrder {
-  skill: FieldSkill;
-  target?: SurvivalPosition;
-  /** The runner the skill is aimed at. */
-  index?: number;
-  direction?: PracticeInput['skillDirection'];
-  /** Cast again with the previous aim. */
-  repeat?: true;
-}
-
 /**
  * Held movement keys, the movement stick, and the jump and skill orders of the survival field,
  * turned into the command of each tick.
@@ -38,7 +29,7 @@ export function createSurvivalFieldInput(
   let stickY = 0;
   let auto = true;
   let jump: PracticeInput['jump'] = false;
-  let order: SkillOrder | undefined;
+  let order: FieldSkillOrder | undefined;
   let upgrade: FieldSkill | undefined;
   let choose: number | undefined;
   const pressed = (first: string, second: string) => Number(keys.has(first) || keys.has(second));
@@ -69,7 +60,7 @@ export function createSurvivalFieldInput(
       jump = jump === 'hold' ? true : 'release';
     },
     /** Cast a skill on the next tick. */
-    cast(next: SkillOrder) {
+    cast(next: FieldSkillOrder) {
       order = next;
     },
     /** Spend a skill point on the next tick. */

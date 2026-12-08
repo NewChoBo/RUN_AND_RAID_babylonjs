@@ -10,7 +10,8 @@ import type {
 import type { ProjectedPoint, ScreenPoint } from '@run-and-raid/engine-core/viewport.ts';
 import type { RenderRuntime } from '@run-and-raid/engine-core/render-runtime.ts';
 import type { StageViewOptions } from '../stage-options.ts';
-import type { createSurvivalAim, SurvivalCaster } from '#presentation/survivors/survival-aim.ts';
+import type { FieldReticle } from '#presentation/combat/aim/field-reticle.ts';
+import type { SurvivalCaster } from '#presentation/survivors/survival-aim.ts';
 
 /** The running practice session every survival renderer reads. */
 export type SurvivalViewSource = SurvivalSceneSource;
@@ -29,7 +30,7 @@ export interface SurvivalView extends Pick<RenderRuntime, 'startRendering'> {
 }
 
 /** The survival field as the mode screen uses it, whichever renderer draws it. */
-export interface SurvivalStage {
+export interface SurvivalStage extends FieldReticle {
   present(input: Omit<SurvivalFrameInput, 'aim' | 'reducedMotion'>): void;
   showAim(aim: CombatAim | null): void;
   aimAt(cursor: ScreenPoint, caster?: SurvivalCaster): SurvivalPosition | undefined;
@@ -38,7 +39,6 @@ export interface SurvivalStage {
     caster: SurvivalCaster,
     range: number,
   ): { point: SurvivalPosition; limitedCursor?: ScreenPoint } | undefined;
-  crosshair: ReturnType<typeof createSurvivalAim>['crosshair'];
   pickTarget(
     cursor: ScreenPoint,
     radius: number,
