@@ -1,7 +1,7 @@
 {
   "dependencies": {
-    "com.tencent.puerts.core": "file:../.dependencies/core",
-    "com.tencent.puerts.quickjs": "file:../.dependencies/quickjs",
+    "com.tencent.puerts.core": "file:../.dependencies/puerts-3.0.5/core",
+    "com.tencent.puerts.quickjs": "file:../.dependencies/puerts-3.0.5/quickjs",
     "com.unity.cloud.gltfast": "6.21.0",
     "com.unity.modules.animation": "1.0.0",
     "com.unity.modules.imageconversion": "1.0.0",

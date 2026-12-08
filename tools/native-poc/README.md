@@ -62,7 +62,7 @@ node tools/native-poc/check-practice.mjs --compare C:\path\to\engine-trace.json
 
 ### Unity 에디터에서 실행
 
-`engines/unity/`에 빈 Unity 프로젝트를 만들고 [PuerTS 3.0.2](https://github.com/Tencent/puerts/releases/tag/Unity_v3.0.2)의 Core와 Quickjs 패키지를 추가한다. [에디터 스크립트](unity/RaidPracticeProbe.cs)를 프로젝트의 `Assets/Editor`에 복사한다. PowerShell에서 `RAID_PROBE_BUNDLE`을 생성된 `practice.js`의 절대 경로로, `RAID_PROBE_TRACE`를 기록할 JSON의 절대 경로로 지정한다.
+`engines/unity/`에 빈 Unity 프로젝트를 만들고 [PuerTS 3.0.5](https://github.com/Tencent/puerts/releases/tag/Unity_v3.0.5)의 Core와 Quickjs 패키지를 추가한다. [에디터 스크립트](unity/RaidPracticeProbe.cs)를 프로젝트의 `Assets/Editor`에 복사한다. PowerShell에서 `RAID_PROBE_BUNDLE`을 생성된 `practice.js`의 절대 경로로, `RAID_PROBE_TRACE`를 기록할 JSON의 절대 경로로 지정한다.
 
 Unity 에디터를 `-batchmode -nographics -quit -projectPath <Unity 프로젝트> -executeMethod RaidPracticeProbe.Run -logFile <로그 파일>`로 실행하고, 생성된 JSON을 `--compare`로 검사한다. Windows Unity 6000.6.0f1 에디터에서 300틱 일치를 확인했다. 이 경로는 전투 시뮬레이션을 실행한다. 패키징과 실제 입력·카메라·애니메이션 연동은 이후 빌드에서 검증한다.
 

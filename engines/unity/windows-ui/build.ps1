@@ -1,13 +1,13 @@
 $ErrorActionPreference = 'Stop'
-$scratch = Join-Path $PSScriptRoot '../.dependencies/webview2'
+$sdkVersion = '1.0.4370.26'
+$scratch = Join-Path $PSScriptRoot "../.dependencies/webview2/$sdkVersion"
 New-Item -ItemType Directory -Force -Path $scratch | Out-Null
 $scratch = (Resolve-Path -LiteralPath $scratch).Path
-$sdkVersion = '1.0.3856.49'
 $package = Join-Path $scratch "Microsoft.Web.WebView2.$sdkVersion.nupkg"
 if (!(Test-Path -LiteralPath $package)) {
     Invoke-WebRequest -UseBasicParsing -Uri "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$sdkVersion/microsoft.web.webview2.$sdkVersion.nupkg" -OutFile $package
 }
-if ((Get-FileHash -LiteralPath $package).Hash -ne 'BC0F76EB911B569838DC4AA8F8D325269B966BEDB592863D26211AEF3A099F1A') {
+if ((Get-FileHash -LiteralPath $package).Hash -ne '1C0DACAC84B70109B3FD42F90C53A0BA942ABC3A87590D7A4E0CCD86E4A06CF4') {
     throw 'Unexpected WebView2 SDK checksum.'
 }
 tar.exe -xf $package -C $scratch build/native/include build/native/x64

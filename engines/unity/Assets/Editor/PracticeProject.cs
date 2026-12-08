@@ -127,8 +127,8 @@ namespace RunAndRaid.UnityEditorHost
 
         private static void Build(BuildTarget target, string output)
         {
-            if (!File.Exists("Assets/Gen/Plugins/puerts_il2cpp/Puerts_il2cpp.cpp"))
-                Puerts.Editor.Generator.UnityMenu.GenMinimumWrappersAndBridge();
+            // Generate the native bridge from the installed PuerTS package on every player build.
+            Puerts.Editor.Generator.UnityMenu.GenMinimumWrappersAndBridge();
             Directory.CreateDirectory("Builds");
             var result = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {

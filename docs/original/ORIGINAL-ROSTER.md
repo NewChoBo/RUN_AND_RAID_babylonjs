@@ -113,7 +113,7 @@ ImageGen으로 다듬은 첫 콘셉트를 참고해 탑승자 몸의 배율을 �
 
 나무판 중앙은 주자 쪽으로 볼록하고 양옆은 머리 쪽으로 감긴다. 철 띠와 뒤쪽 덧대기도 같은 곡률을 따른다. 가면을 위로 올리고 머리를 안쪽으로 내려, 주자가 마차를 쫓을 때 패인 윗변 위로 정수리가 드러나지 않게 했다.
 
-`uv run --no-project --python 3.13 --with bpy==5.3.0 --with pillow==11.1.0 python tools/assets/build_wagon_mask.py`로 가면을 생성한다. 편집용 `.blend`는 `.asset-work/wagon-mask/`에 저장된다. [게임용 가면 GLB](../../public/assets/raid/arena/models/witchdoctor-mask.glb)
+`uv run --no-project --python 3.13 --with bpy==5.3.0 --with pillow==13.0.0 python tools/assets/build_wagon_mask.py`로 가면을 생성한다. 편집용 `.blend`는 `.asset-work/wagon-mask/`에 저장된다. [게임용 가면 GLB](../../public/assets/raid/arena/models/witchdoctor-mask.glb)
 
 <details>
 <summary>콘셉트 아트 생성 프롬프트</summary>

@@ -13,45 +13,26 @@ if (!$Editor) {
 }
 if (!(Test-Path -LiteralPath $Editor -PathType Leaf)) { throw "Unity editor missing: $Editor" }
 
-$sdkPath = Join-Path $projectPath '.dependencies'
+$puertsVersion = '3.0.5'
+$sdkPath = Join-Path $projectPath ".dependencies/puerts-$puertsVersion"
 New-Item -Path $sdkPath -ItemType Directory -Force | Out-Null
 $packages = @(
-    @{ Folder = 'core'; Asset = 'PuerTS_Core_3.0.2.tar.gz'; Sha = 'DD04464B73D7BB5E379BEC1F9F6892F3456F28CC67D7CCB7631858038D4C8BCD' },
-    @{ Folder = 'quickjs'; Asset = 'PuerTS_Quickjs_3.0.2.tar.gz'; Sha = '9DEDE2AE8360083CC2E3700985C97DBF4C417F235A4F24DAA351758A57F8F1C3' }
+    @{ Folder = 'core'; Asset = "PuerTS_Core_$puertsVersion.tar.gz"; Sha = 'E03A587C114343B524E31E2640D376B4A242A8C3B6AF9A3C4D9E74962351B8F5' },
+    @{ Folder = 'quickjs'; Asset = "PuerTS_Quickjs_$puertsVersion.tar.gz"; Sha = '5B69AB2BA112878C990974EF12B3EA9463391C46C3387BB2CCD038DC98554D92' }
 )
 foreach ($package in $packages) {
     $packageJson = Join-Path $sdkPath ($package.Folder + '/package.json')
-    if ((Test-Path -LiteralPath $packageJson) -and (Get-Content -LiteralPath $packageJson -Raw | ConvertFrom-Json).version -eq '3.0.2') { continue }
+    if ((Test-Path -LiteralPath $packageJson) -and (Get-Content -LiteralPath $packageJson -Raw | ConvertFrom-Json).version -eq $puertsVersion) { continue }
     $archive = Join-Path $sdkPath $package.Asset
     if ($PackageDirectory) {
         Copy-Item -LiteralPath (Join-Path $PackageDirectory $package.Asset) -Destination $archive
     } elseif (!(Test-Path -LiteralPath $archive)) {
-        $release = 'https://github.com/Tencent/puerts/releases/download/Unity_v3.0.2/'
+        $release = "https://github.com/Tencent/puerts/releases/download/Unity_v$puertsVersion/"
         Invoke-WebRequest -UseBasicParsing -Uri ($release + $package.Asset) -OutFile $archive
     }
     if ((Get-FileHash -LiteralPath $archive).Hash -ne $package.Sha) { throw "Unexpected archive checksum: $archive" }
     tar.exe -xzf $archive -C $sdkPath
     if ($LASTEXITCODE -or !(Test-Path -LiteralPath $packageJson)) { throw "Package extraction failed: $archive" }
-}
-
-if ($BuildWeb) {
-    # PuerTS 3.0.2's WebGL branch still names the old TypeUtils namespace.
-    $jsEnvPath = Join-Path $sdkPath 'core/Runtime/Src/JsEnv.cs'
-    $jsEnv = [IO.File]::ReadAllText($jsEnvPath)
-    $webJsEnv = $jsEnv.Replace('PuertsIl2cpp.TypeUtils.GetType("Puerts.BackendWebGL")', 'Puerts.TypeUtils.GetType("Puerts.BackendWebGL")')
-    if ($webJsEnv -ne $jsEnv) { [IO.File]::WriteAllText($jsEnvPath, $webJsEnv) }
-
-    # Unity 6000.6 no longer exposes vm::Object::Unbox; the public IL2CPP API is unchanged.
-    $cppPaths = @(
-        (Join-Path $sdkPath 'core/Editor/Resources/puerts/xil2cpp/Puerts_il2cpp.cpp.txt'),
-        (Join-Path $projectPath 'Assets/Gen/Plugins/puerts_il2cpp/Puerts_il2cpp.cpp')
-    )
-    foreach ($cppPath in $cppPaths) {
-        if (!(Test-Path -LiteralPath $cppPath)) { continue }
-        $cpp = [IO.File]::ReadAllText($cppPath)
-        $webCpp = $cpp -replace '(?:il2cpp::vm::)?Object::Unbox\(', 'il2cpp_object_unbox('
-        if ($webCpp -ne $cpp) { [IO.File]::WriteAllText($cppPath, $webCpp) }
-    }
 }
 
 $modelsPath = Join-Path $projectPath 'Assets/Resources/PracticeModels'
@@ -62,7 +43,7 @@ Copy-Item -LiteralPath (Join-Path $repoPath 'public/assets/monsters/green-blob.g
 $groundSource = Join-Path $repoPath 'public/assets/raid/arena/textures/rock_pitted_mossy_diff_1k.webp'
 $groundTarget = Join-Path $projectPath 'Assets/Resources/PracticeGround.png'
 if (!(Test-Path -LiteralPath $groundTarget) -or (Get-Item -LiteralPath $groundSource).LastWriteTimeUtc -gt (Get-Item -LiteralPath $groundTarget).LastWriteTimeUtc) {
-    uv run --no-project --python 3.13 --with pillow==11.1.0 python -c "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], optimize=True)" $groundSource $groundTarget
+    uv run --no-project --python 3.13 --with pillow==13.0.0 python -c "import sys; from PIL import Image; Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2], optimize=True)" $groundSource $groundTarget
     if ($LASTEXITCODE) { throw 'Ground texture conversion failed. Install uv: https://docs.astral.sh/uv/' }
 }
 

@@ -15,15 +15,15 @@
 전체 라이브러리를 다시 만들 때는 에셋 저장소를 연결한다. 편집 작업본의 출력 `.asset-work/player-release/Blender/`도 그 저장소의 `blender/`다. 작업본을 처음부터 다시 만들지 않으면 `glb` 단계부터 실행한다.
 
 ```powershell
-uv run --no-project --python 3.13 --with bpy==5.3.0 --with pillow==11.1.0 python tools/assets/player_archive.py blend --timeline "C:/art/fbx-index.csv"
-uv run --no-project --python 3.13 --with bpy==5.3.0 --with pillow==11.1.0 python tools/assets/player_archive.py glb
+uv run --no-project --python 3.13 --with bpy==5.3.0 --with pillow==13.0.0 python tools/assets/player_archive.py blend --timeline "C:/art/fbx-index.csv"
+uv run --no-project --python 3.13 --with bpy==5.3.0 --with pillow==13.0.0 python tools/assets/player_archive.py glb
 uv run --no-project --python 3.13 --with bpy==5.3.0 python tools/assets/assemble_player.py --plan
 $env:RUN_RAID_PROJECT = (Resolve-Path .).Path
 & "D:/Work/3DSMAX/3ds Max 2027/3dsmaxbatch.exe" (Resolve-Path tools/assets/max/max_motion_reference.py).Path
 uv run --no-project --python 3.13 --with bpy==5.3.0 python tools/assets/prepare_motion_reference.py
 uv run --no-project --python 3.13 --with bpy==5.3.0 python tools/assets/assemble_player.py --outfits
 python tools/assets/package_players.py --fbx-index "C:/art/fbx-index.csv"
-uv run --no-project --python 3.13 --with pillow==11.1.0 python tools/assets/verify.py
+uv run --no-project --python 3.13 --with pillow==13.0.0 python tools/assets/verify.py
 ```
 
 원본 ZIP은 로컬에서만 사용한다. 게임 플레이는 Babylon.js, 저작 형식 변환은 Blender를 사용한다. 원본 이미지의 RGBA와 원작 장면 파일을 보존하고, 복구할 수 있는 결과를 에셋별로 기록한다.
@@ -41,9 +41,9 @@ Babylon의 실행 중 텍스처 로더에는 `arenaTexture('파일.webp')`, `are
 Python 3.13, uv, Git이 필요하다. 프로젝트 루트에서 실행한다. 첫 변환 시 Blender Python과 공개 MAX 임포터를 다운로드한다.
 
 ```powershell
-uv run --no-project --python 3.13 --with olefile==0.47 --with pillow==11.1.0 python tools/assets/prepare.py "$env:USERPROFILE/Downloads/Run and Raid Player.zip"
-uv run --no-project --python 3.13 --with bpy==5.3.0 --with pillow==11.1.0 python tools/assets/convert.py
-uv run --no-project --python 3.13 --with pillow==11.1.0 python tools/assets/verify.py
+uv run --no-project --python 3.13 --with olefile==0.47 --with pillow==13.0.0 python tools/assets/prepare.py "$env:USERPROFILE/Downloads/Run and Raid Player.zip"
+uv run --no-project --python 3.13 --with bpy==5.3.0 --with pillow==13.0.0 python tools/assets/convert.py
+uv run --no-project --python 3.13 --with pillow==13.0.0 python tools/assets/verify.py
 ```
 
 `asset-sources/player/`에는 ZIP의 폴더 구조와 파일을 보존한다. `public/player-assets/catalog.json`은 각 원본 경로·해시·유형·변환 상태와 브라우저용 파일을 연결한다. `models/`에는 정적 GLB 또는 베이크된 애니메이션 GLB, `textures/`에는 무손실 PNG, `rigs/`에는 원본 본·헬퍼 이름과 부모 이름, `previews/`에는 작업 시 저장된 미리보기가 들어간다. 임포터 버전과 중간 기록은 `.asset-work/`에 보관한다. 이 경로들과 베이크한 FBX는 Git에서 제외한다.
@@ -81,7 +81,7 @@ Player 원본 31개 그룹의 MAX 장면 876개를 `asset-sources/baked-fbx/`에
 
 ```powershell
 python tools/assets/bake_fbx.py --maxbatch "C:/Program Files/Autodesk/3ds Max 2025/3dsmaxbatch.exe" --group hammer
-uv run --no-project --python 3.13 --with bpy==5.3.0 --with pillow==11.1.0 python tools/assets/convert.py --group hammer
+uv run --no-project --python 3.13 --with bpy==5.3.0 --with pillow==13.0.0 python tools/assets/convert.py --group hammer
 ```
 
 3ds Max 경로는 설치 위치에 맞춘다. 각 MAX 장면의 타임라인 범위로 스킨과 애니메이션을 베이크한다. `hammer/Animation/hammer#default#run.max`의 출력은 `asset-sources/baked-fbx/hammer/Animation/hammer-default-run.fbx`다. 변환기는 이전 파일명 `hammer#default#run.fbx`도 읽으며, 내보낸 GLB에서 실제 스킨과 클립이 모두 있을 때만 `animated`로 표시한다.
