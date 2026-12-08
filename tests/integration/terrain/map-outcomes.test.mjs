@@ -4,8 +4,35 @@ import { draftFieldMap } from '#content/terrain/map-draft.ts';
 import { initialLibrary, readLibrary } from '#content/terrain/map-project.ts';
 import { MapScenarioRun } from '#game/session/map-scenario.ts';
 import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { buildTerrain } from '#game/terrain/build-terrain.ts';
+import { createFlowField } from '#game/terrain/flow-field.ts';
 
 const input = { move: { x: 0, z: 0 }, auto: true, shoot: false, jump: false };
+test('a destroyed gate opens the previously disconnected route for subsequent opponents', () => {
+  const wall = { kind: 'wall', x: 0, z: 0, halfX: 5, halfZ: 0.5, height: 4 };
+  const terrain = buildTerrain(
+    {
+      id: 'gated',
+      sizeX: 10,
+      sizeZ: 10,
+      cell: 0.5,
+      base: 0,
+      shapes: [],
+      spawn: { x: 0, z: -2 },
+      placements: [{ x: 0, z: 0, colliders: [wall] }],
+    },
+    undefined,
+    new Set([0]),
+  );
+  function routeDistance() {
+    const field = createFlowField(terrain, { radius: 0.5 });
+    field.retarget({ x: 0, z: 2 });
+    return field.distanceAt(0, -2);
+  }
+  assert.equal(routeDistance(), Infinity);
+  terrain.removePlacement(0);
+  assert.equal(routeDistance(), 4);
+});
 function trial(when, action = 'win', pieces = [], hero = 'hammer', controls = 'assisted') {
   const scenario = {
     target: 0,

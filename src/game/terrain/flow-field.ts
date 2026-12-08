@@ -19,7 +19,10 @@ function workQueue(capacity: number) {
   return { ids: new Int32Array(capacity), costs: new Float64Array(capacity), head: 0, end: 0 };
 }
 
-const graphs = new WeakMap<TerrainQuery, Map<string, ReturnType<typeof bakeGraph>>>();
+const graphs = new WeakMap<
+  TerrainQuery,
+  { shapes: TerrainQuery['shapes']; byMovement: Map<string, ReturnType<typeof bakeGraph>> }
+>();
 
 /** Test the portions of a segment inside authored hazard rectangles, including overlaid mire. */
 function crossesPit(
@@ -264,15 +267,15 @@ export function createFlowField(
   if (!Number.isFinite(cell) || cell <= 0 || !(step >= 0 && drop >= 0 && radius >= 0))
     throw new RangeError('Invalid flow field dimensions or movement limits');
   let cache = graphs.get(map);
-  if (!cache) {
-    cache = new Map();
+  if (!cache || cache.shapes !== map.shapes) {
+    cache = { shapes: map.shapes, byMovement: new Map() };
     graphs.set(map, cache);
   }
   const key = [cell, step, drop, radius].join('/');
-  let graph = cache.get(key);
+  let graph = cache.byMovement.get(key);
   if (!graph) {
     graph = bakeGraph(map, cell, step, drop, radius);
-    cache.set(key, graph);
+    cache.byMovement.set(key, graph);
   }
   const {
     minX,
