@@ -31,11 +31,8 @@ import type { ActorBox } from '@run-and-raid/engine-core/contract/report.ts';
 import { jetFuelShare } from '../combat/hud/fuel-gauge.ts';
 import { healthMeter, type CombatVitals } from '../combat/hud/health-display.ts';
 import { survivalSlimeFrame, survivalTargetHit } from './survival-actor-frame.ts';
-import {
-  survivalCameraPose,
-  survivalThirdPersonPose,
-  type SurvivalLook,
-} from './survival-camera.ts';
+import { survivalCameraPose } from './survival-camera.ts';
+import type { FieldLook } from '../actors/field-look.ts';
 import { createSurvivalPlayerPresentation } from './survival-player-presentation.ts';
 
 /** What the survival scene reads from the running practice session. */
@@ -85,7 +82,7 @@ export interface SurvivalFrameInput {
   /** The skill aim being previewed. The hero turns to face it. */
   readonly aim?: CombatAim | null;
   /** Where a third-person camera looks. The quarter view when absent. */
-  readonly look?: SurvivalLook;
+  readonly look?: FieldLook;
   readonly reducedMotion: boolean;
 }
 
@@ -118,6 +115,7 @@ export interface SurvivalActorFrame {
 
 export interface SurvivalFrame {
   readonly groundAt?: GroundAt;
+  readonly rayBlocked?: TerrainQuery['rayBlocked'];
   /** The ground the player's side sees, around the player: darkness lies beyond it. */
   readonly fog?: { readonly center: Vec3; readonly radius: number };
   /** Whether the player's side sees the ground at a point now. Absent without a fog. */
@@ -220,7 +218,7 @@ export function createSurvivalFrames(
           kind: 'hero',
           visible: !runner.respawn,
           position: { x: position.x, y: input.height, z: position.z },
-          yaw: frame.yaw,
+          yaw: input.look?.yaw ?? frame.yaw,
           ...pose(slot, models.hero, playback, dt),
           vitals: healthMeter(runner, tick),
           hit: survivalTargetHit(view, slot),
@@ -355,7 +353,7 @@ export function createSurvivalFrames(
         ? floor
         : floor + (cameraFloor - floor) * Math.exp(-dt / 0.15);
     return {
-      ...(groundAt && { groundAt }),
+      ...(groundAt && { groundAt, rayBlocked: source.terrain?.rayBlocked }),
       ...(sight && { sees: (x: number, z: number) => sight.seen(x, z) }),
       ...(source.vision &&
         player && {
@@ -365,11 +363,10 @@ export function createSurvivalFrames(
           },
         }),
       camera: input.look
-        ? survivalThirdPersonPose(
+        ? input.look.camera(
             position,
             models.heroHeight,
-            cameraFloor,
-            input.look,
+            input.height,
             source.terrain && ((from, to) => source.terrain!.rayBlocked(from, to)),
           )
         : survivalCameraPose(position, models.heroHeight, cameraFloor),

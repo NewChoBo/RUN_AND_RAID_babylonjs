@@ -27,6 +27,7 @@ interface FieldKeyActions {
   enabled(): boolean;
   readonly aim: Pick<AimPad, 'skill' | 'adjust' | 'confirm' | 'close'>;
   settings(): void;
+  attack?(): void;
   /** A key went down. Falsy when it does not move the hero. */
   pressMove(code: string): unknown;
   releaseMove(code: string): void;
@@ -71,6 +72,11 @@ export function bindSurvivalFieldKeys(signal: AbortSignal, actions: FieldKeyActi
       if (event.code === 'Escape' && !event.repeat) {
         event.preventDefault();
         actions.settings();
+        return;
+      }
+      if (event.code === 'KeyF' && actions.attack && actions.aim.skill === null) {
+        event.preventDefault();
+        if (!event.repeat) actions.attack();
         return;
       }
       if (actions.pressMove(event.code)) {

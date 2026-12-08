@@ -10,7 +10,7 @@ import type {
 import type { ProjectedPoint, ScreenPoint } from '@run-and-raid/engine-core/viewport.ts';
 import type { RenderRuntime } from '@run-and-raid/engine-core/render-runtime.ts';
 import type { StageViewOptions } from '../stage-options.ts';
-import type { SurvivalCaster } from '#presentation/survivors/survival-aim.ts';
+import type { createSurvivalAim, SurvivalCaster } from '#presentation/survivors/survival-aim.ts';
 
 /** The running practice session every survival renderer reads. */
 export type SurvivalViewSource = SurvivalSceneSource;
@@ -38,6 +38,7 @@ export interface SurvivalStage {
     caster: SurvivalCaster,
     range: number,
   ): { point: SurvivalPosition; limitedCursor?: ScreenPoint } | undefined;
+  crosshair: ReturnType<typeof createSurvivalAim>['crosshair'];
   pickTarget(
     cursor: ScreenPoint,
     radius: number,

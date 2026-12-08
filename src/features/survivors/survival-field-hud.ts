@@ -29,9 +29,9 @@ interface HudActions {
   enabled(): boolean;
   select(skill: FieldSkill): void;
   /** Cast the skill again with its previous aim. */
-  repeat(skill: FieldSkill): void;
+  repeat?: (skill: FieldSkill) => void;
   /** Flip automatic attacks. Returns whether they are on now. */
-  toggleAuto(): boolean;
+  basic: { toggleAuto(): boolean } | { attack(): void };
   /** The jump button: a press without `held`, or the start and the end of a hold. */
   jump(held?: boolean): void;
 }
@@ -59,12 +59,22 @@ export function createSurvivalFieldHud(
   );
   // What the player is under, below the toolbar, as in the wagon chase.
   const updateStatus = createCombatStatus(toolbar.parentElement ?? actions);
-  const automatic = uiButton('', {
-    action: () => automatic.setAttribute('aria-pressed', String(handlers.toggleAuto())),
-  });
-  setButtonIconLabel(automatic, 'kill', t('survivors', 'auto'));
-  automatic.setAttribute('aria-pressed', 'true');
-  toolbar.append(automatic);
+  const { basic } = handlers;
+  let attackButton: HTMLButtonElement | undefined;
+  if ('attack' in basic) {
+    attackButton = uiButton('', { action: basic.attack });
+    setButtonIconLabel(attackButton, 'kill', t('animation', 'basic'));
+    attackButton.classList.add('field-basic-attack');
+    attackButton.setAttribute('aria-keyshortcuts', 'F');
+    actions.append(attackButton);
+  } else {
+    const automatic = uiButton('', {
+      action: () => automatic.setAttribute('aria-pressed', String(basic.toggleAuto())),
+    });
+    setButtonIconLabel(automatic, 'kill', t('survivors', 'auto'));
+    automatic.setAttribute('aria-pressed', 'true');
+    toolbar.append(automatic);
+  }
   // A practice field can show the fog of war; it is off until switched on.
   const fieldVision = practice.fieldVision;
   if (fieldVision) {
@@ -99,6 +109,7 @@ export function createSurvivalFieldHud(
       tap: select,
       activate: select,
       dragOut() {
+        if (!handlers.repeat) return select();
         if (kind === 'pulse') return;
         const aim = practice.previewRepeat(slot);
         if (aim?.status === 'ready') {
@@ -128,6 +139,7 @@ export function createSurvivalFieldHud(
   return {
     /** Show the rack and the jump button, or hide them while a skill is being aimed. */
     setAiming(aiming: boolean) {
+      if (attackButton) attackButton.hidden = aiming;
       rack.hidden = aiming;
       jumpControl.setHidden(aiming);
     },
@@ -143,6 +155,10 @@ export function createSurvivalFieldHud(
       const view = practice.combatView;
       castBar.update(castGauge(view, practice.playerSlot));
       const player = view.runners[practice.playerSlot];
+      if (attackButton && player) {
+        const unavailable = !!(player.respawn || player.basic || player.stunned);
+        if (attackButton.disabled !== unavailable) attackButton.disabled = unavailable;
+      }
       if (player) updateStatus(view, player);
       const jump = jumpControl.button;
       jump.disabled = !jumpControl.held && !hud.canJump;

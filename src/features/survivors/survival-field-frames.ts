@@ -3,7 +3,7 @@ import { FrameTickClock } from '#game/session/frame-tick-clock.ts';
 import type { SurvivalStage } from '../../platform/browser/rendering/survivors/survival-view.ts';
 import type { createCombatNumbers } from '../../ui/combat-numbers.ts';
 import type { SurvivalFieldInput } from './survival-field-input.ts';
-import type { SurvivalLook } from '#presentation/survivors/survival-camera.ts';
+import type { FieldLook } from '#presentation/actors/field-look.ts';
 
 interface FrameHooks {
   /** Whether the practice runs now. It stands still under settings and while hidden. */
@@ -16,7 +16,7 @@ interface FrameHooks {
   /** Lay the fog of war over the presented frame. */
   drawFog(field: SurvivalStage): void;
   /** Where a third-person camera looks now; undefined for the quarter view. */
-  look(): SurvivalLook | undefined;
+  look(): FieldLook | undefined;
 }
 
 /**

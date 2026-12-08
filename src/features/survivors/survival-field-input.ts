@@ -19,6 +19,7 @@ interface SkillOrder {
   target?: SurvivalPosition;
   /** The runner the skill is aimed at. */
   index?: number;
+  direction?: PracticeInput['skillDirection'];
   /** Cast again with the previous aim. */
   repeat?: true;
 }
@@ -30,6 +31,7 @@ interface SkillOrder {
 export function createSurvivalFieldInput(
   /** A direction on the screen as one on the ground, for the camera the field is seen with. */
   direction: (right: number, up: number) => SurvivalPosition = survivalFieldDirection,
+  direct?: { takeAttack(): PracticeInput['directBasic']; heading(): number },
 ) {
   const keys = new Set<string>();
   let stickX = 0;
@@ -93,11 +95,13 @@ export function createSurvivalFieldInput(
           -stickY + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown'),
         ),
         target: order?.target,
-        auto,
+        auto: !direct && auto,
+        ...(direct && { directBasic: direct.takeAttack(), facing: direct.heading() }),
         shoot: false,
         jump,
         skill: order?.skill,
         skillTarget: order?.index,
+        ...(order?.direction && { skillDirection: order.direction }),
         repeat: order?.repeat,
         ...(upgrade && { upgrade }),
         ...(choose !== undefined && { choose }),

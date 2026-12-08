@@ -1,12 +1,13 @@
 import { t } from '#content/locales/locale.ts';
 import { canRequestLandscape, requestLandscape } from '../../platform/browser/device/landscape.ts';
 import {
+  isFieldScreenHash,
   isRaidScreenHash,
   landscapeFrame,
 } from '../../platform/browser/navigation/game-navigation.ts';
 
 const needsPlayableViewport = () =>
-  isRaidScreenHash(location.hash) || location.hash === '#/survival';
+  isRaidScreenHash(location.hash) || isFieldScreenHash(location.hash);
 
 const regular = { width: 568, height: 320 };
 const compact = { width: 480, height: 216 };

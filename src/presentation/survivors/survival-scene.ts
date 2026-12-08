@@ -1,3 +1,4 @@
+import { heroFx } from '#content/combat/hero-fx/catalog.ts';
 import type { Capabilities } from '@run-and-raid/engine-core/contract/driver.ts';
 import type { Draw, Frame, Ink, NodeFrame } from '@run-and-raid/engine-core/contract/frame.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
@@ -633,15 +634,16 @@ export function createSurvivalScene(
       const travel = Math.min(shot.remaining, state.subtick * shot.metersPerTick);
       const x = shot.x + shot.dx * travel,
         z = shot.z + shot.dz * travel;
+      const style = shot.caster === source.playerSlot ? heroFx(shot.hero)?.basic : undefined;
       // A shot flying through ground the player's side does not see is not shown.
       if (state.sees && !state.sees(x, z)) continue;
       draws.push({
         kind: 'shape',
         shape: 'sphere',
-        center: { x, y: shot.height ?? 1, z },
-        size: { x: 0.36, y: 0.36, z: 0.36 },
-        yaw: 0,
-        ink: { color: tellColor, opacity: 1 },
+        center: { x, y: (shot.height ?? 1) + (shot.slope ?? 0) * travel, z },
+        size: style?.projectileSize ?? { x: 0.36, y: 0.36, z: 0.36 },
+        yaw: Math.atan2(shot.dx, shot.dz),
+        ink: { color: style?.projectileColor ?? tellColor, opacity: 1 },
       });
     }
     if (source.run)

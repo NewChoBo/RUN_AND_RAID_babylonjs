@@ -2,7 +2,9 @@ import './survival-field.css';
 import '../../ui/styles/combat-numbers.css';
 import '../combat/aim/aim-pad.css';
 import { t } from '#content/locales/locale.ts';
-import { ORIGINAL_HERO_IDS, heroKit, type HeroId } from '#game/heroes/hero-id.ts';
+import { heroKit } from '#game/heroes/hero-id.ts';
+import { fieldMapChoice, openFieldPicker, type FieldEntry } from '../combat/field-picker.ts';
+import type { FieldMapId } from '#content/terrain/field-maps.ts';
 import { skillAimKind } from '#game/combat/skills/skill-input.ts';
 import { createHeroPractice, type HeroPractice } from '#game/survivors/hero-practice.ts';
 import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
@@ -25,160 +27,103 @@ import {
 import { setButtonIcon, setButtonIconLabel } from '../../ui/icons.ts';
 import { playableViewport } from '../launch/viewport-limit.ts';
 import { closeSessionSettings, openSettings } from '../settings/settings.ts';
-import { inspectSurvivalAim } from './survival-field-aim.ts';
+import { crosshairSkillOrder, inspectSurvivalAim } from './survival-field-aim.ts';
 import { createSurvivalFieldFrames } from './survival-field-frames.ts';
 import { createSurvivalFieldHud } from './survival-field-hud.ts';
 import { createSurvivalRunHud } from './survival-run-hud.ts';
 import { createSurvivalFieldInput } from './survival-field-input.ts';
-import { createSurvivalFieldView } from './survival-field-view.ts';
+import type { FieldCombatMode } from '../combat/field-combat-mode.ts';
 import { bindSurvivalFieldKeys } from './survival-field-keys.ts';
 
-export function openSurvivalField(
+export function createFieldEncounters(
   signal: AbortSignal,
   exit: () => void,
   setRunMusic: (running: boolean) => void,
 ) {
   const audio = createSurvivalAudio(signal);
-  const picker = element('main', document.body);
-  picker.className = 'survival-field';
-  const menu = element('section', picker);
-  menu.className = 'survival-hero-picker ui-surface';
-  const heading = element('header', menu);
-  heading.append(uiButton(t('survivors', 'exit'), { action: exit, variant: 'compact' }));
-  element('h1', heading, t('survivors', 'selectHero'));
-  // The run is the mode; the practice field with one slime stays for trying skills.
-  let encounter: PracticeEncounter = 'run';
-  const modes = element('div', menu);
-  modes.className = 'survival-mode-choice';
-  modes.setAttribute('role', 'group');
-  modes.setAttribute('aria-label', t('survivors', 'mode'));
-  const modeInfo = element('p', menu);
-  modeInfo.className = 'survival-mode-info';
-  const modeNames = { run: 'modeRun', slime: 'modePractice', terrain: 'modeTerrain' } as const;
-  const modeInfos = {
-    run: 'modeRunInfo',
-    slime: 'modePracticeInfo',
-    terrain: 'modeTerrainInfo',
-  } as const;
-  const modeButtons = (['run', 'slime', 'terrain'] as const).map((mode) => {
-    const control = uiButton(t('survivors', modeNames[mode]), {
-      action: () => choose(mode),
-      variant: 'compact',
-    });
-    modes.append(control);
-    return { mode, control };
-  });
-  function choose(mode: keyof typeof modeNames) {
-    encounter = mode;
-    for (const { mode: own, control } of modeButtons)
-      control.setAttribute('aria-pressed', String(own === mode));
-    modeInfo.textContent = t('survivors', modeInfos[mode]);
-    maps.hidden = mode === 'terrain';
-  }
-  // Survival and the slime field are played on the open meadow or on a map; the proving ground
-  // is a map of its own.
-  let map: 'village' | undefined;
-  const maps = element('div', menu);
-  maps.className = 'survival-mode-choice';
-  maps.setAttribute('role', 'group');
-  maps.setAttribute('aria-label', t('survivors', 'map'));
-  const mapButtons = ([undefined, 'village'] as const).map((id) => {
-    const control = uiButton(t('survivors', id ? 'mapVillage' : 'mapMeadow'), {
-      action: () => chooseMap(id),
-      variant: 'compact',
-    });
-    maps.append(control);
-    return { id, control };
-  });
-  function chooseMap(id: typeof map) {
-    map = id;
-    for (const { id: own, control } of mapButtons)
-      control.setAttribute('aria-pressed', String(own === id));
-  }
-  chooseMap(undefined);
-  choose('run');
-  const roster = element('div', menu);
-  roster.className = 'survival-hero-roster';
-  const status = element('output', menu);
-  status.setAttribute('aria-live', 'polite');
-  let session: AbortController | undefined;
-  /** Open the field for `hero` in the chosen mode. */
-  async function start(hero: HeroId, button: HTMLButtonElement) {
-    if (session || signal.aborted) return;
-    const controller = new AbortController();
-    session = controller;
-    audio.begin(controller.signal);
-    roster.inert = true;
-    status.textContent = t('survivors', 'loading');
-    try {
-      // A fresh seed each run; the run replays the same from it.
-      const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
-      const practice = await createHeroPractice(
-        hero,
-        encounter,
-        seed,
-        encounter === 'terrain' ? undefined : map,
-      );
-      controller.signal.throwIfAborted();
-      const showField = await mountField(
-        controller.signal,
-        exit,
-        practice,
-        audio.combat(practice.tickRate),
+  async function play(
+    entry: FieldEntry,
+    encounter: PracticeEncounter,
+    map?: FieldMapId,
+    combatMode?: FieldCombatMode,
+  ) {
+    audio.begin(entry.signal);
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
+    const practice = await createHeroPractice(
+      entry.hero,
+      encounter,
+      seed,
+      map,
+      combatMode ? 'direct' : 'assisted',
+    );
+    entry.signal.throwIfAborted();
+    const show = await mountField(
+      entry.signal,
+      exit,
+      practice,
+      audio.combat(practice.tickRate),
+      entry.changeHero,
+      entry.restart,
+      combatMode,
+    );
+    entry.signal.throwIfAborted();
+    if (practice.run) {
+      setRunMusic(true);
+      entry.signal.addEventListener(
+        'abort',
         () => {
-          controller.abort();
-          session = undefined;
-          picker.hidden = roster.inert = false;
-          status.textContent = '';
-          button.focus({ preventScroll: true });
+          if (!signal.aborted) setRunMusic(false);
         },
-        () => {
-          controller.abort();
-          session = undefined;
-          void start(hero, button);
-        },
+        { once: true },
       );
-      controller.signal.throwIfAborted();
-      picker.hidden = true;
-      if (practice.run) {
-        setRunMusic(true);
-        controller.signal.addEventListener(
-          'abort',
-          () => {
-            if (!signal.aborted) setRunMusic(false);
-          },
-          { once: true },
-        );
-      }
-      showField();
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      controller.abort();
-      console.error(error);
-      session = undefined;
-      picker.hidden = roster.inert = false;
-      status.textContent = t('survivors', 'error');
     }
+    return show;
   }
-  for (const hero of ORIGINAL_HERO_IDS) {
-    const button: HTMLButtonElement = uiButton(t('raid', hero), {
-      action: () => void start(hero, button),
-    });
-    const face = document.createElement('img');
-    face.alt = '';
-    face.loading = 'lazy';
-    face.src = characterFace(hero);
-    button.prepend(face);
-    roster.append(button);
-  }
-  signal.addEventListener(
-    'abort',
-    () => {
-      session?.abort();
-      picker.remove();
+  return {
+    playRound: (entry: FieldEntry, map: FieldMapId | undefined, mode: FieldCombatMode) =>
+      play(entry, 'run', map, mode),
+    openSurvival() {
+      openFieldPicker(signal, exit, t('survivors', 'selectHero'), (menu) => {
+        // The run is the mode; the practice field with one slime stays for trying skills.
+        let encounter: PracticeEncounter = 'run';
+        const modes = element('div', menu);
+        modes.className = 'survival-mode-choice';
+        modes.setAttribute('role', 'group');
+        modes.setAttribute('aria-label', t('survivors', 'mode'));
+        const modeInfo = element('p', menu);
+        modeInfo.className = 'survival-mode-info';
+        const modeNames = {
+          run: 'modeRun',
+          slime: 'modePractice',
+          terrain: 'modeTerrain',
+        } as const;
+        const modeInfos = {
+          run: 'modeRunInfo',
+          slime: 'modePracticeInfo',
+          terrain: 'modeTerrainInfo',
+        } as const;
+        const modeButtons = (['run', 'slime', 'terrain'] as const).map((mode) => {
+          const control = uiButton(t('survivors', modeNames[mode]), {
+            action: () => choose(mode),
+            variant: 'compact',
+          });
+          modes.append(control);
+          return { mode, control };
+        });
+        function choose(mode: keyof typeof modeNames) {
+          encounter = mode;
+          for (const { mode: own, control } of modeButtons)
+            control.setAttribute('aria-pressed', String(own === mode));
+          modeInfo.textContent = t('survivors', modeInfos[mode]);
+          map.group.hidden = mode === 'terrain';
+        }
+        const map = fieldMapChoice(menu);
+        choose('run');
+        return (entry) =>
+          play(entry, encounter, encounter === 'terrain' ? undefined : map.selected());
+      });
     },
-    { once: true },
-  );
+  };
 }
 
 function mountField(
@@ -188,17 +133,23 @@ function mountField(
   audio: SurvivalCombatAudio,
   changeHero: () => void,
   restart: () => void,
+  combatMode?: FieldCombatMode,
 ) {
   const screen = element('main', document.body);
   screen.className = 'survival-field';
   screen.inert = true;
   screen.style.visibility = 'hidden';
   signal.addEventListener('abort', () => screen.remove(), { once: true });
-  const title = t('ui', 'experimentOpenField');
+  const title = combatMode?.title() ?? t('ui', 'experimentOpenField');
   screen.setAttribute('aria-label', title);
   const surface = element('div', screen);
   surface.className = 'survival-field-surface';
-  const renderHost = createSurvivalRenderHost(surface, signal, practice, t('survivors', 'field'));
+  const renderHost = createSurvivalRenderHost(
+    surface,
+    signal,
+    practice,
+    combatMode?.title() ?? t('survivors', 'field'),
+  );
   const drawCombatNumbers = createCombatNumbers(screen);
   // The fog of war: darkness over the field beyond what the player's side sees, under the HUD.
   const fog = document.createElement('div');
@@ -231,10 +182,31 @@ function mountField(
   settingsButton.setAttribute('aria-controls', 'game-settings');
   settingsButton.setAttribute('aria-keyshortcuts', 'Escape');
   toolbar.append(settingsButton);
-  element('span', toolbar, t('survivors', 'keyboard')).className = 'survival-field-keys';
-  // The camera: the quarter view, or over the hero's shoulder as the settings choose.
-  const view = createSurvivalFieldView(surface, signal, () => active() && skillAim.skill === null);
-  const controls = createSurvivalFieldInput(view.direction);
+  element('span', toolbar, combatMode?.keyboardHint() ?? t('survivors', 'keyboard')).className =
+    'survival-field-keys';
+  const view = combatMode?.controls(
+    surface,
+    signal,
+    () =>
+      !screen.inert &&
+      active() &&
+      skillAim.skill === null &&
+      !practice.run?.choices &&
+      !practice.run?.outcome,
+    () => {
+      const hit = renderHost.stage?.crosshair(
+        { ...practice.position, slot: practice.playerSlot },
+        Infinity,
+      );
+      return hit && { facing: hit.facing, slope: hit.slope };
+    },
+  );
+  const reticle = view && element('span', screen);
+  if (reticle) {
+    reticle.className = 'field-reticle';
+    reticle.setAttribute('aria-hidden', 'true');
+  }
+  const controls = createSurvivalFieldInput(view?.direction, view);
   let settingsOpen = false;
   let switching = false;
   const active = () => !settingsOpen && !switching && playableViewport.matches && !document.hidden;
@@ -261,8 +233,8 @@ function mountField(
   const hud = createSurvivalFieldHud(toolbar, actions, practice, {
     enabled: () => skillAim.skill === null && active(),
     select: selectSkill,
-    repeat: (skill) => controls.cast({ skill, repeat: true }),
-    toggleAuto: controls.toggleAuto,
+    repeat: view ? undefined : (skill) => controls.cast({ skill, repeat: true }),
+    basic: view ? { attack: view.attack } : { toggleAuto: controls.toggleAuto },
     jump(held) {
       if (held === false) releaseJump();
       else if (active()) controls.jump(!!held);
@@ -291,13 +263,25 @@ function mountField(
     {
       aimSensitivity: () => devicePreferences.get().sensitivity,
       preview(slot, input) {
-        const preview = inspectSurvivalAim(practice, renderHost.stage, slot, input, view.direction);
+        const preview = inspectSurvivalAim(
+          practice,
+          renderHost.stage,
+          slot,
+          input,
+          view?.direction,
+        );
         renderHost.stage?.showAim(preview);
         return preview;
       },
       clearPreview: () => renderHost.stage?.showAim(null),
       drop(slot, input) {
-        const preview = inspectSurvivalAim(practice, renderHost.stage, slot, input, view.direction);
+        const preview = inspectSurvivalAim(
+          practice,
+          renderHost.stage,
+          slot,
+          input,
+          view?.direction,
+        );
         if (preview.status !== 'ready' || !preview.point) {
           if (missedAimTarget(preview)) skillAim.close();
           return false;
@@ -311,6 +295,8 @@ function mountField(
       },
     },
     (open) => {
+      if (open) view?.clear();
+      if (reticle) reticle.hidden = open;
       cancelAim.hidden = aimHelp.hidden = !open;
       hud.setAiming(open);
       keys.aimToggled(open);
@@ -324,13 +310,19 @@ function mountField(
     if (skillAim.skill === slot) return;
     skillAim.close();
     const kind = skillAimKind(practice.definition.skills[slot]);
+    if (view) {
+      if (practice.run?.choices || practice.run?.outcome) return;
+      const order = crosshairSkillOrder(practice, renderHost.stage, slot);
+      if (order) controls.cast(order);
+      return;
+    }
     if (kind === 'pulse') controls.cast({ skill });
     else skillAim.open(slot, kitSkillName(heroKit(practice.hero), slot), kind);
   }
   back.focus({ preventScroll: true });
 
   function clearInput() {
-    view.release();
+    view?.clear();
     touch.reset();
     controls.clear();
     practice.releaseControls();
@@ -344,6 +336,7 @@ function mountField(
     enabled: () => active() && !actions.hidden,
     aim: skillAim,
     settings: showSettings,
+    attack: view?.attack,
     pressMove: controls.press,
     releaseMove: controls.lift,
     jump: () => controls.jump(jet),
@@ -362,6 +355,11 @@ function mountField(
   const frames = createSurvivalFieldFrames(practice, controls, {
     active,
     ticked() {
+      if (reticle) {
+        const blocked = !!(practice.run?.choices || practice.run?.outcome);
+        if (blocked && !reticle.hidden) clearInput();
+        reticle.hidden = blocked;
+      }
       hud.paint();
       runHud?.paint(practice.combatView);
       audio.update(practice.combatView, practice.playerSlot);
@@ -369,7 +367,7 @@ function mountField(
     refreshAim: () => skillAim.refresh(),
     drawCombatNumbers,
     drawFog,
-    look: () => view.look(),
+    look: () => view?.look(),
   });
 
   /** Hold the session still while the render host changes renderers. */
@@ -377,6 +375,7 @@ function mountField(
     switching = true;
     frames.rest();
     try {
+      clearInput();
       await change();
     } finally {
       frames.rest();

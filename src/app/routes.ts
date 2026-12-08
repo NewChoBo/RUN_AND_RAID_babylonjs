@@ -1,6 +1,7 @@
 import { t } from '#content/locales/locale.ts';
 import '../features/lobby/home/home.ts';
-import { openSurvivalField } from '../features/survivors/survival-field.ts';
+import { openThirdPersonCombat } from '../features/third-person/third-person-combat.ts';
+import { createFieldEncounters } from '../features/survivors/survival-field.ts';
 import { installLobbyChat } from '../features/lobby/chat/lobby-chat.ts';
 import type { prepareRaid } from '../features/raid/battle/run-and-raid.ts';
 import type { RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
@@ -40,17 +41,21 @@ const gallery = document.querySelector<HTMLElement>('#shop-gallery')!;
 const play = document.querySelector<HTMLAnchorElement>('a.play')!;
 
 let raid: ReturnType<typeof prepareRaid> | undefined;
-let survival: AbortController | undefined;
+let fieldSession: AbortController | undefined;
 let routeGeneration = 0;
 let activeReplay: string | null = null;
 let pendingResume: RaidResumeTicket | undefined;
 let fileReplay: { id: string; source: RaidReplaySource } | undefined;
-const lobbyRoutes: Record<string, 'ready' | 'assets' | 'shop' | 'history' | 'survival'> = {
+const lobbyRoutes: Record<
+  string,
+  'ready' | 'assets' | 'shop' | 'history' | 'survival' | 'third-person'
+> = {
   '#/ready': 'ready',
   '#/assets': 'assets',
   '#/shop': 'shop',
   '#/history': 'history',
   '#/survival': 'survival',
+  '#/third-person': 'third-person',
 };
 
 function openReplayFile(source: RaidReplaySource) {
@@ -95,17 +100,18 @@ function route(openReadyMenu = true) {
   if (lobby.dataset.screen === screen && replayId === activeReplay) return;
   const generation = ++routeGeneration;
   const leavingRaid = lobby.dataset.screen === 'ready' || lobby.dataset.screen === 'replay';
-  const leavingSurvival = lobby.dataset.screen === 'survival';
-  survival?.abort();
-  survival = undefined;
-  if (screen === 'replay' || screen === 'survival' || (leavingRaid && !raid?.matchmaking))
-    raid?.exit();
+  const field = screen === 'survival' || screen === 'third-person';
+  const leavingField =
+    lobby.dataset.screen === 'survival' || lobby.dataset.screen === 'third-person';
+  fieldSession?.abort();
+  fieldSession = undefined;
+  if (screen === 'replay' || field || (leavingRaid && !raid?.matchmaking)) raid?.exit();
   if (screen === 'replay') music.stop();
   else music.play(lobbyTrack);
   matchMenu.close();
   activeReplay = replayId;
   lobby.dataset.screen = screen;
-  lobby.hidden = screen === 'survival';
+  lobby.hidden = field;
   document.body.classList.toggle('raid-mode', screen === 'ready' || screen === 'replay');
   overlay.hidden = screen !== 'ready';
   library.hidden = screen !== 'assets';
@@ -119,6 +125,7 @@ function route(openReadyMenu = true) {
     history: 'matchHistory',
     replay: 'historyReplay',
     survival: 'experimentOpenField',
+    'third-person': 'thirdPersonCombat',
   } as const;
   document.title = t('ui', 'gameName') + ' · ' + t('ui', titleKey[screen]);
   syncGameUrl();
@@ -133,15 +140,17 @@ function route(openReadyMenu = true) {
   }
   if (screen === 'ready' || screen === 'replay') {
     if (screen === 'replay' || openReadyMenu) void enterRaid(replayId, generation, hash);
-  } else if (screen === 'survival') {
-    survival = new AbortController();
-    openSurvivalField(
-      survival.signal,
-      () => {
-        location.hash = '/home';
-      },
-      (running) => music.play(running ? survivalTrack : lobbyTrack),
+  } else if (field) {
+    fieldSession = new AbortController();
+    const exit = () => {
+      location.hash = '/home';
+    };
+    const encounters = createFieldEncounters(fieldSession.signal, exit, (running) =>
+      music.play(running ? survivalTrack : lobbyTrack),
     );
+    if (screen === 'third-person')
+      openThirdPersonCombat(fieldSession.signal, exit, encounters.playRound);
+    else encounters.openSurvival();
   } else if (screen === 'history') {
     historyPanel.querySelector('h1')?.focus({ preventScroll: true });
     void import('../features/raid/replay/match-history.ts').then(({ showMatchHistory }) => {
@@ -151,7 +160,7 @@ function route(openReadyMenu = true) {
     void import('../features/raid/shop/raid-shop.ts');
   } else if (screen === 'assets') {
     void import('../features/lobby/asset-library/asset-library.ts');
-  } else if (leavingRaid || leavingSurvival) {
+  } else if (leavingRaid || leavingField) {
     play.focus({ preventScroll: true });
   }
   if (launchScreen.open) {

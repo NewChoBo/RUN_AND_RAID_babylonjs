@@ -473,6 +473,11 @@ export const en = {
     fullscreenUnavailable: 'Fullscreen is unavailable in this browser.',
     rotateManually: 'Your browser could not rotate the screen. Turn your device sideways.',
   },
+  thirdPerson: {
+    keyboard: 'WASD move · Mouse aim · Click/F attack · Q/Shift/E/R skills',
+    instructions:
+      'Click the field to capture the mouse. Aim the centre dot and press attack or a skill to cast. Esc releases the cursor. On touch, drag the right side to aim.',
+  },
   survivors: {
     field: 'Survival field',
     selectHero: 'Select a hero',
@@ -723,9 +728,6 @@ export const en = {
     showMatchPerformance: 'Show FPS and ping',
     hitCameraShake: 'Camera shake on heavy hits',
     weaponTrails: 'Weapon trails',
-    survivalView: 'Survival camera',
-    viewQuarter: 'Quarter view',
-    viewThird: 'Third person',
     graphics: 'Graphics',
     lowerGraphics: 'Lower graphics quality',
     raiseGraphics: 'Raise graphics quality',
@@ -819,6 +821,7 @@ export const en = {
     experimentSiege: 'Third-person MOBA',
     experimentControl: 'Point Control',
     experimentSurvival: 'Wave Defense',
+    thirdPersonCombat: 'Third-person survival',
     experimentOpenField: 'Survivors-like',
     experimentZombie: 'Zombie Co-op',
     experimentOperations: 'Co-op Operations',

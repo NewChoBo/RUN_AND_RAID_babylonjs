@@ -165,24 +165,6 @@
           <span aria-hidden="true">{format(value)}</span>
         </label>
       {/each}
-      <fieldset class="graphics-strength">
-        <legend>{t('ui', 'survivalView')}</legend>
-        <div>
-          {#each [['quarter', 'viewQuarter'], ['third', 'viewThird']] as const as [view, label] (view)}
-            <label class="ui-choice">
-              <input
-                type="radio"
-                name={`${prefix}-survival-view`}
-                value={view}
-                checked={preferences.survivalView === view}
-                onchange={() =>
-                  devicePreferences.set({ ...devicePreferences.get(), survivalView: view })}
-              />
-              <span>{t('ui', label)}</span>
-            </label>
-          {/each}
-        </div>
-      </fieldset>
     {:else if tab === 'graphics'}
       {@render graphicsHeader?.()}
       <fieldset class="graphics-strength">

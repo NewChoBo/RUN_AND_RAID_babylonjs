@@ -3,6 +3,7 @@ import { t } from '#content/locales/locale.ts';
 import type { RaidHudSettings } from '../../platform/browser/device/preferences.ts';
 import type { BattleRenderer } from '../../platform/browser/device/battle-settings.ts';
 import {
+  isFieldScreenHash,
   isRaidScreenHash,
   landscapeFrame,
 } from '../../platform/browser/navigation/game-navigation.ts';
@@ -62,7 +63,7 @@ export function installSettings(isMatchmaking: () => boolean) {
         closeButton: header.querySelector('button')!,
         display,
         sessionActive: () =>
-          isRaidScreenHash(location.hash) || location.hash === '#/survival' || isMatchmaking(),
+          isRaidScreenHash(location.hash) || isFieldScreenHash(location.hash) || isMatchmaking(),
       },
     }),
   );

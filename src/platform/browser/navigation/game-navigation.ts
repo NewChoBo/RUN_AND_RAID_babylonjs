@@ -15,6 +15,10 @@ export function replayIdFromHash(hash: string): string | null {
   }
 }
 
+export function isFieldScreenHash(hash: string) {
+  return hash === '#/survival' || hash === '#/third-person';
+}
+
 export function isRaidScreenHash(hash: string) {
   return hash === '#/ready' || replayIdFromHash(hash) !== null;
 }

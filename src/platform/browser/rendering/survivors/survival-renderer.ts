@@ -34,6 +34,7 @@ export function createSurvivalStage(
     perspectiveViewport(() => camera!, survivalCameraLens, rect),
     rect,
     view.models.boxes,
+    view.models.monsters,
   );
   let shown: CombatAim | null = null;
   return {
@@ -48,6 +49,7 @@ export function createSurvivalStage(
     },
     aimAt: aim.aimAt,
     placement: aim.placement,
+    crosshair: aim.crosshair,
     pickTarget: aim.pickTarget,
     projectHealthChange: aim.projectHealthChange,
     fogOnScreen: aim.fogOnScreen,
@@ -91,6 +93,7 @@ export async function openSurvivalStage(
       },
       aimAt: aim.aimAt,
       placement: aim.placement,
+      crosshair: aim.crosshair,
       pickTarget: aim.pickTarget,
       projectHealthChange: aim.projectHealthChange,
       fogOnScreen: aim.fogOnScreen,

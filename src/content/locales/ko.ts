@@ -475,6 +475,11 @@ export const ko = {
     fullscreenUnavailable: '이 브라우저에서는 전체화면을 사용할 수 없습니다.',
     rotateManually: '브라우저가 자동 회전을 허용하지 않았습니다. 기기를 옆으로 돌려 주세요.',
   },
+  thirdPerson: {
+    keyboard: 'WASD 이동 · 마우스 조준 · 클릭/F 평타 · Q/Shift/E/R 스킬',
+    instructions:
+      '필드를 클릭하면 마우스로 상하좌우를 조준합니다. 중앙 조준점으로 겨누고 평타나 스킬을 누르세요. Esc로 커서를 풀 수 있습니다. 터치는 화면 오른쪽을 끌어 조준합니다.',
+  },
   survivors: {
     field: '생존전 필드',
     selectHero: '영웅 선택',
@@ -725,9 +730,6 @@ export const ko = {
     showMatchPerformance: 'FPS와 핑 표시',
     hitCameraShake: '강타 시 화면 흔들림',
     weaponTrails: '무기 궤적',
-    survivalView: '생존전 시점',
-    viewQuarter: '쿼터뷰',
-    viewThird: '3인칭',
     graphics: '그래픽',
     lowerGraphics: '그래픽 품질 낮추기',
     raiseGraphics: '그래픽 품질 높이기',
@@ -821,6 +823,7 @@ export const ko = {
     experimentSiege: '3인칭 AOS',
     experimentControl: '거점 점령전',
     experimentSurvival: '웨이브 디펜스',
+    thirdPersonCombat: '3인칭 생존전',
     experimentOpenField: '뱀서류 생존전',
     experimentZombie: '좀비 협동전',
     experimentOperations: '협동 작전',

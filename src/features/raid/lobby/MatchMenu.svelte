@@ -19,13 +19,14 @@
     story: 'storyMode',
   } as const;
   const experiments = [
-    'experimentSiege',
-    'experimentControl',
-    'experimentSurvival',
-    'experimentOpenField',
-    'experimentZombie',
-    'experimentOperations',
-    'experimentIsometricRpg',
+    ['experimentSiege', null],
+    ['experimentControl', null],
+    ['experimentSurvival', null],
+    ['experimentOpenField', '/survival'],
+    ['thirdPersonCombat', '/third-person'],
+    ['experimentZombie', null],
+    ['experimentOperations', null],
+    ['experimentIsometricRpg', null],
   ] as const;
   const modes = ['normalGame', 'rankedGame'] as const;
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -195,14 +196,12 @@
         </ol>
       {:else}
         <ul class="match-modes match-experiments" aria-labelledby={heading.id}>
-          {#each experiments as mode (mode)}
+          {#each experiments as [mode, path] (mode)}
             <li>
               <UiButton
                 variant="menu"
-                disabled={mode !== 'experimentOpenField'}
-                onclick={() => {
-                  location.hash = '/survival';
-                }}
+                disabled={!path}
+                onclick={path ? () => (location.hash = path) : undefined}
               >
                 {t('ui', mode)}
               </UiButton>

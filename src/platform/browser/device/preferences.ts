@@ -28,8 +28,6 @@ export interface InputSettings {
   cameraShoulder: 'left' | 'center' | 'right';
   /** Whether a swung weapon leaves a short trail of light. */
   weaponTrails: boolean;
-  /** How the survival field is seen: from above at an angle, or over the hero's shoulder. */
-  survivalView: 'quarter' | 'third';
   pointerLock: boolean;
   showPerformance: boolean;
   hitCameraShake: boolean;
@@ -46,7 +44,6 @@ export const DEFAULTS: InputSettings = {
   dominantHand: 'right',
   cameraShoulder: 'left',
   weaponTrails: true,
-  survivalView: 'quarter',
   pointerLock: true,
   showPerformance: true,
   hitCameraShake: false,
@@ -150,7 +147,6 @@ export function sanitizePreferences(raw: unknown): InputSettings {
           )
         : DEFAULTS.sensitivity,
     weaponTrails: value.weaponTrails !== false,
-    survivalView: value.survivalView === 'third' ? 'third' : 'quarter',
     pointerLock: typeof value?.pointerLock === 'boolean' ? value.pointerLock : true,
     hitCameraShake: value.hitCameraShake === true,
     // Earlier saves wrote an unused false default before the HUD had this option.

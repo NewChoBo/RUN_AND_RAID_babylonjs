@@ -9,12 +9,12 @@ import test from 'node:test';
  * mode modules an area still imports; it may only go down, and an area without a number has none.
  * docs/architecture/STRUCTURE.md
  */
-const modes = ['raid', 'survivors'];
+const modes = ['raid', 'survivors', 'third-person'];
 
 /** Mode modules a shared area still imports. */
 const shared = {
   // The routes open each mode's screens themselves. A mode registry takes these away.
-  app: { raid: 8, survivors: 1 },
+  app: { raid: 8, survivors: 1, 'third-person': 1 },
   'content/locales': { raid: 2 },
   'features/lobby': { raid: 1 },
   'features/settings': { raid: 1 },
