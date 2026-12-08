@@ -1,7 +1,7 @@
-import Photon from 'photon-realtime';
+import type { RealtimeClient } from '@photonengine/realtime-core';
 import { raidChatText } from '#game/raid/session/raid-chat.ts';
+import { PhotonSession } from './photon-session.ts';
 
-const Client = Photon.LoadBalancing.LoadBalancingClient;
 const roomName = 'run-and-raid-global-chat';
 const chatEvent = 1;
 
@@ -13,63 +13,63 @@ export function connectLobbyChat(
     failed(): void;
   },
 ) {
-  Photon.PhotonPeer.setWebSocketImpl(WebSocket);
-  // Keep this room independent of the rolling match protocol and the matchmaking pool.
-  const client = new Client(Photon.ConnectionProtocol.Wss, appId, 'run-and-raid-chat-1');
-  client.setLogLevel(0);
-  client.setUserId(crypto.randomUUID());
-
+  const session = new PhotonSession();
+  let peer: RealtimeClient | undefined;
   let closed = false;
-  const timeout = window.setTimeout(fail, 12_000);
+  const timeout = setTimeout(fail, 12_000);
   function close() {
     if (closed) return;
     closed = true;
-    window.clearTimeout(timeout);
-    client.disconnect();
+    clearTimeout(timeout);
+    peer = undefined;
+    session.close();
   }
   function fail() {
     if (closed) return;
     close();
     callbacks.failed();
   }
-  function updateCount() {
-    if (!closed && client.isJoinedToRoom()) callbacks.online(client.myRoomActorsArray().length);
-  }
+  void session
+    .open(
+      appId,
+      'run-and-raid-chat-1',
+      crypto.randomUUID(),
+      (client, signal) => {
+        peer = client;
+        const count = () => {
+          if (client.room) callbacks.online(client.room.playerCount);
+        };
+        client.on(
+          'roomJoined',
+          () => {
+            clearTimeout(timeout);
+            count();
+          },
+          { signal },
+        );
+        client.on('playerJoined', count, { signal });
+        client.on('playerLeft', count, { signal });
+        client.on('disconnected', fail, { signal });
+        client.onEvent(
+          chatEvent,
+          ({ senderNumber, data }) => {
+            const text = raidChatText(data);
+            if (text && client.isInRoom && senderNumber > 0)
+              callbacks.message(senderNumber, text, false);
+          },
+          { signal },
+        );
+      },
+      (client) => client.joinOrCreateRoom(roomName, { isVisible: false }),
+    )
+    .catch(fail);
 
-  client.onStateChange = (state) => {
-    if (closed) return;
-    if (state === Client.State.JoinedLobby) {
-      if (
-        !client.joinRoom(roomName, { createIfNotExists: true }, { maxPlayers: 0, isVisible: false })
-      )
-        fail();
-    } else if (state === Client.State.Disconnected || state === Client.State.Error) fail();
-  };
-  client.onError = fail;
-  client.onOperationResponse = (code, _message, operation) => {
-    const { JoinGame, CreateGame } = Photon.LoadBalancing.Constants.OperationCode;
-    if (code && (operation === JoinGame || operation === CreateGame)) fail();
-  };
-  client.onJoinRoom = () => {
-    window.clearTimeout(timeout);
-    updateCount();
-  };
-  client.onActorJoin = () => queueMicrotask(updateCount);
-  client.onActorLeave = () => queueMicrotask(updateCount);
-  client.onEvent = (code, data, sender) => {
-    if (closed || code !== chatEvent || !client.isJoinedToRoom()) return;
-    const text = raidChatText(data);
-    if (text && Number.isSafeInteger(sender) && sender > 0) callbacks.message(sender, text, false);
-  };
-
-  if (!client.connectToRegionMaster('asia')) queueMicrotask(fail);
   return {
     close,
     send(value: string) {
       const text = raidChatText(value);
-      if (!text || closed || !client.isJoinedToRoom()) return false;
-      client.raiseEvent(chatEvent, text);
-      callbacks.message(client.myActor().actorNr, text, true);
+      if (!text || !peer?.isInRoom || !peer.sendEvent(chatEvent, text)) return false;
+      callbacks.message(peer.localPlayer.number, text, true);
       return true;
     },
   };
