@@ -13,6 +13,7 @@ export class PhotonSession {
     enter: (client: RealtimeClient) => Promise<Room>,
   ) {
     const { signal } = this.#life;
+    if (signal.aborted) return;
     try {
       const client = await createRealtimeClient({
         appId,
