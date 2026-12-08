@@ -10,20 +10,20 @@ import {
 } from '../../src/game/combat/skills/skill-cooldowns.ts';
 import type { PawnAirState } from '../../src/game/pawn/movement/air-movement.ts';
 import {
-  createRaidJump,
-  jumpHeight,
-  RAID_JUMP_TICKS,
-  raidAirMovement,
-} from '../../src/game/raid/movement/air-movement.ts';
+  combatAirMovementAt,
+  standardJumpTicks,
+} from '../../src/game/combat/movement/air-timing.ts';
 import {
-  raidDirectionFromYaw,
-  raidPointAlongDirection,
-} from '../../src/game/raid/movement/raid-movement-input.ts';
-import { RAID_HZ } from '../../src/game/raid/raid-rules.ts';
+  directionFromYaw,
+  pointAlongDirection,
+} from '../../src/game/combat/projectiles/projectile-contact.ts';
+import { authoredCombatHz } from '../../src/game/session/tick-time.ts';
 
-const singleJump = createRaidJump();
-const doubleJump = createRaidJump(2);
-const attackCooldown = RAID_HZ / 5;
+const movement = combatAirMovementAt(authoredCombatHz);
+const jumpTicks = standardJumpTicks(authoredCombatHz);
+const singleJump = movement.createJump();
+const doubleJump = movement.createJump(2);
+const attackCooldown = authoredCombatHz / 5;
 
 function createState(allowAirJump: boolean) {
   const air: PawnAirState = { jumping: 0, launchDuration: 0, air: null };
@@ -53,11 +53,11 @@ export function step(
 ): void {
   state.tick += 1;
   advanceSkillCooldowns(state.skills);
-  raidAirMovement.advance(state.air);
-  state.position = raidPointAlongDirection(
+  movement.advance(state.air);
+  state.position = pointAlongDirection(
     state.position,
-    raidDirectionFromYaw(yaw),
-    speed / RAID_HZ,
+    directionFromYaw(yaw),
+    speed / authoredCombatHz,
   );
 
   if (jumpPressed && (state.air.jumping === 0 || state.jump.canAirJump?.(state.air))) {
@@ -81,7 +81,7 @@ export function read(field: number): number {
       return state.position.z;
     case 3:
       if (state.air.air) return state.air.air.height;
-      return state.air.jumping ? jumpHeight(RAID_JUMP_TICKS - state.air.jumping) : 0;
+      return state.air.jumping ? movement.fixedHeight(jumpTicks - state.air.jumping) : 0;
     case 4:
       return state.air.jumping;
     case 5:

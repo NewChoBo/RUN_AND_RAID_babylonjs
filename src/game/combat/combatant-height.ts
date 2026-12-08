@@ -1,12 +1,17 @@
 import { clamp, smoothstep } from '../../shared/math.ts';
-import { createPawnAirMovement, PAWN_JUMP_BEHAVIOR } from '../pawn/movement/air-movement.ts';
+import { PAWN_JUMP_BEHAVIOR } from '../pawn/movement/air-movement.ts';
 import { AERIAL_LANDING_TICK } from '../pawn/aerial-dash.ts';
-import { activeJumpTicks, leapTravelTicks, standardJumpTicks } from './movement/air-timing.ts';
+import {
+  activeJumpTicks,
+  combatAirMovementAt,
+  combatJumpApexMetres,
+  leapTravelTicks,
+} from './movement/air-timing.ts';
 import { createPawnJumpResolver } from '../pawn/movement/jump-profile.ts';
 import { authoredCombatHz } from '../session/tick-time.ts';
 import type { Combatant, CombatantView } from './combat-state.ts';
 
-export const combatJumpApexMetres = 3.2;
+export { combatAirMovementAt, combatJumpApexMetres };
 export const combatLeapApexMetres = 2.2;
 export const combatLeapHeight = (fraction: number, rise = 0) => {
   if (!rise) return combatLeapApexMetres * 4 * fraction * (1 - fraction);
@@ -15,15 +20,6 @@ export const combatLeapHeight = (fraction: number, rise = 0) => {
   const drop = Math.sqrt(Math.max(0, combatLeapApexMetres - rise));
   return combatLeapApexMetres - ((1 - fraction) * climb - fraction * drop) ** 2;
 };
-
-const movementByRate = new Map<number, ReturnType<typeof createPawnAirMovement>>();
-export function combatAirMovementAt(tickRate: number) {
-  const cached = movementByRate.get(tickRate);
-  if (cached) return cached;
-  const movement = createPawnAirMovement(standardJumpTicks(tickRate), combatJumpApexMetres);
-  movementByRate.set(tickRate, movement);
-  return movement;
-}
 
 export const resolveCombatJump = createPawnJumpResolver<Combatant, CombatantView>(
   combatAirMovementAt,

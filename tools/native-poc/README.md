@@ -6,11 +6,11 @@ Node에서 별도로 계산한 체크포인트 19개와 초기화 후 재실행 
 
 ## 실행
 
-Windows x64, Node.js 24, scriptc 0.4.17, Zig 0.16.0을 사용한다. 저장소 밖에 빌드 도구를 설치한다. [scriptc 플랫폼 지원](https://scriptc.dev/docs/platforms) · [Zig 다운로드](https://ziglang.org/download/)
+Windows x64, Node.js 24, scriptc 0.5.1, Zig 0.16.0을 사용한다. 저장소 밖에 빌드 도구를 설치한다. [scriptc 플랫폼 지원](https://scriptc.dev/docs/platforms) · [Zig 다운로드](https://ziglang.org/download/)
 
 ```powershell
-$toolchain = Join-Path $env:TEMP 'run-and-raid-aot-scriptc-0.4.17'
-npm install --prefix $toolchain --no-save --package-lock=false scriptc@0.4.17 @scriptc/runtime-win32-x64-msvc@0.4.17 @scriptc/runtime-wasm32-wasi@0.4.17
+$toolchain = Join-Path $env:TEMP 'run-and-raid-aot-scriptc-0.5.1'
+npm install --prefix $toolchain --no-save --package-lock=false scriptc@0.5.1 @scriptc/runtime-win32-x64-msvc@0.5.1 @scriptc/runtime-wasm32-wasi@0.5.1
 $zig = 'C:\path\to\zig.exe'
 node tools/native-poc/check.mjs $toolchain $zig
 ```
