@@ -67,3 +67,35 @@
     }
   }
 }
+
+.arena-kda-dialog {
+  width: min(33rem, calc(100% - 16px));
+}
+.arena-kda-body {
+  padding: 0.5em 1em 1em;
+}
+.arena-kda-body label {
+  display: grid;
+  gap: 0.25em;
+  margin-bottom: 0.5em;
+}
+.arena-kda-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.arena-kda-table th,
+.arena-kda-table td {
+  padding: 0.22em 0.35em;
+  text-align: end;
+}
+.arena-kda-table th:first-child {
+  text-align: start;
+}
+.arena-kda-table th[scope='row'] {
+  font-weight: normal;
+}
+.arena-kda-table th[scope='rowgroup'] {
+  padding-top: 0.7em;
+  border-bottom: 1px solid var(--ui-panel-line);
+}

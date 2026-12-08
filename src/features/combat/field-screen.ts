@@ -220,6 +220,7 @@ export function mountCombatField(
     aim: skillAim,
     settingsEnabled: () => active() && !screen.inert,
     settings: showSettings,
+    standings: encounter.progress?.standings,
     attack: view?.attack,
     pressMove: controls.press,
     releaseMove: controls.lift,

@@ -28,6 +28,7 @@ interface FieldKeyActions {
   readonly aim?: Pick<AimPad, 'skill' | 'adjust' | 'confirm' | 'close'>;
   settingsEnabled?(): boolean;
   settings(): void;
+  standings?(): void;
   attack?(): void;
   /** A key went down. Falsy when it does not move the hero. */
   pressMove(code: string): unknown;
@@ -52,6 +53,16 @@ export function bindFieldKeys(signal: AbortSignal, actions: FieldKeyActions) {
       if (event.defaultPrevented) return;
       if (event.ctrlKey || event.altKey || event.metaKey) return;
       if (!actions.enabled() && !(event.code === 'Escape' && actions.settingsEnabled?.())) return;
+      if (
+        actions.standings &&
+        event.code === 'Tab' &&
+        !event.shiftKey &&
+        (document.pointerLockElement || event.target instanceof HTMLCanvasElement)
+      ) {
+        event.preventDefault();
+        if (!event.repeat) actions.standings();
+        return;
+      }
       if (actions.aim && actions.aim.skill !== null) {
         const delta = arrowDelta.get(event.code);
         if (delta || event.code === 'Enter' || event.code === 'Escape') {

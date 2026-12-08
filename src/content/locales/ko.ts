@@ -476,6 +476,13 @@ export const ko = {
     rotateManually: '브라우저가 자동 회전을 허용하지 않았습니다. 기기를 옆으로 돌려 주세요.',
   },
   teamArena: {
+    standings: '개인 전적',
+    player: '플레이어',
+    kills: '처치',
+    deaths: '사망',
+    assists: '도움',
+    history: '지난 경기 전적',
+    saveFailed: '이 기기에 경기 전적을 저장하지 못했습니다.',
     name: '팀 데스매치',
     host: '방 만들기',
     join: '방 참가',

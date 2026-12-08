@@ -76,6 +76,7 @@ export interface FieldEncounter {
     readonly kills?: number;
     readonly finalDeath?: boolean;
     mount(parent: HTMLElement, changed: () => void): void;
+    standings?(): void;
     upgrade?(skill: FieldSkill): void;
     paint(): void;
   };

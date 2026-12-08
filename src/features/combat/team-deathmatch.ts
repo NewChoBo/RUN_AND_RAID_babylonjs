@@ -7,6 +7,8 @@ import {
   deathmatchRoom,
 } from '#game/arena/deathmatch.ts';
 import './arena.css';
+import { mountArenaStandings, mountArenaHistory } from './arena-standings.ts';
+import { saveArenaRecord } from '../../platform/browser/storage/arena-history.ts';
 import type { FieldRenderHost } from '../../platform/browser/rendering/field-stage.ts';
 import { joinArenaRoom, type ArenaRoomFailure } from '../../platform/photon/arena/arena-room.ts';
 import { element, uiButton } from '../../ui/elements.ts';
@@ -88,6 +90,7 @@ export function deathmatchScenario(
         if (!make) input.focus();
       }
       select(true);
+      mountArenaHistory(panel);
       element('p', panel, t('teamArena', 'info'));
     },
     async open(entry) {
@@ -134,6 +137,8 @@ export function deathmatchScenario(
       let failure: ArenaRoomFailure | undefined;
       let changed = () => {};
       let draw = () => {};
+      let standings: ReturnType<typeof mountArenaStandings> | undefined;
+      let saveFailed = false;
       return {
         session: game.players[room.slot]!,
         online: { initialHeading: player.facing, release: room.release },
@@ -146,6 +151,19 @@ export function deathmatchScenario(
               if (ready !== room.started || ended !== !!game.match.result) {
                 ready = room.started;
                 ended = !!game.match.result;
+                if (game.match.result) {
+                  try {
+                    saveArenaRecord({
+                      endedAt: Date.now(),
+                      ownSlot: room.slot,
+                      winner: game.match.result.winner,
+                      scores: [game.scores.get(0)!, game.scores.get(1)!],
+                      players: game.readStandings(),
+                    });
+                  } catch {
+                    saveFailed = true;
+                  }
+                }
                 changed();
               }
             },
@@ -159,8 +177,9 @@ export function deathmatchScenario(
         ticked() {},
         progress: {
           get blocked() {
-            return !ready || ended || !!failure;
+            return !ready || ended || !!failure || !!standings?.showing;
           },
+          standings: () => standings?.open(),
           mount(parent, repaint) {
             changed = repaint;
             const board = element('section', parent);
@@ -183,12 +202,17 @@ export function deathmatchScenario(
             const state = element('strong', board);
             state.className = 'tps-match-state';
             state.setAttribute('role', 'status');
+            standings = mountArenaStandings(parent, board, game.match.runners, room.slot, repaint);
+            const saveStatus = element('small', board, t('teamArena', 'saveFailed'));
+            saveStatus.hidden = true;
             const back = uiButton(t('teamArena', 'back'), {
               variant: 'compact',
               action: entry.changeHero,
             });
             board.append(back);
             draw = () => {
+              standings?.paint();
+              saveStatus.hidden = !saveFailed;
               const count = t('teamArena', 'online', { online: room.online, total: seats.length });
               const roleName = room.host
                 ? t('teamArena', room.promoted ? 'promoted' : 'owner') + ' · ' + count

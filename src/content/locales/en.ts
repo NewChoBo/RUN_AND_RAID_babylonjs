@@ -474,6 +474,13 @@ export const en = {
     rotateManually: 'Your browser could not rotate the screen. Turn your device sideways.',
   },
   teamArena: {
+    standings: 'Player scoreboard',
+    player: 'Player',
+    kills: 'Kills',
+    deaths: 'Deaths',
+    assists: 'Assists',
+    history: 'Match records',
+    saveFailed: 'Could not save the match record on this device.',
     name: 'Team Deathmatch',
     host: 'Create room',
     join: 'Join room',
