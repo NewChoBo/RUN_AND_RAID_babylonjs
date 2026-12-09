@@ -142,14 +142,14 @@ test('Theresa taps both heals at her feet and the ultimate samples moving allies
   r.rage = 100;
   assert.equal(cast({ skill: 0, ally: 1 }), false);
   assert.ok(cast({ skill: 0 }));
-  assert.deepEqual([r.hp, ally.hp], [264, 142]);
+  assert.deepEqual([r.hp, ally.hp], [145, 145]);
   assert.ok(cast({ skill: 3 }));
   ally.x = 8;
   for (let i = 0; i < RAID_HZ; i++) match.step();
-  assert.deepEqual([r.hp, ally.hp], [264, 142]);
+  assert.deepEqual([r.hp, ally.hp], [145, 145]);
   ally.x = 1;
   for (let i = 0; i < RAID_HZ; i++) match.step();
-  assert.deepEqual([r.hp, ally.hp], [264, 229]);
+  assert.deepEqual([r.hp, ally.hp], [145, 220]);
 });
 
 test('Emergency Escape lands on a second tap or after two seconds with a single impact and cooldown', () => {
@@ -195,7 +195,7 @@ test('Freesia can shield an ally or blind an enemy, conceal herself, and plant a
   assert.equal(enemy.hp, hp);
   enemy.x = -6;
   match.step();
-  assert.equal(enemy.hp, hp - raidChampionDamage(enemy.hero, 'magic', 435));
+  assert.equal(enemy.hp, hp - raidChampionDamage(enemy.hero, 'magic', 225));
   assert.equal(enemy.slowed, 90);
 });
 

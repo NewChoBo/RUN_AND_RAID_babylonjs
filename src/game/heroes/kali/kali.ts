@@ -1,3 +1,4 @@
+import { officialAmount } from '../../combat/skill-amount.ts';
 import { shadow, stats } from './tuning.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
 import type { CombatTarget, Skill } from '../../combat/combat-state.ts';
@@ -57,7 +58,11 @@ class Kali implements HeroEvents {
     if (!combat.position(poison.target)) {
       this.view.poison = null;
     } else if (combat.tick() >= poison.next) {
-      combat.strike(poison.target, { powerScale: 1, recurring: true }, 1);
+      combat.strike(
+        poison.target,
+        { ...officialAmount([50, 60, 70, 80], 0, 0.45), recurring: true },
+        1,
+      );
       poison.next += shadow.poisonInterval;
       if (!--poison.remaining) this.view.poison = null;
     }
@@ -67,7 +72,10 @@ export const kali = defineHero('kali', {
   stats,
   create: () => new Kali(),
   skills: [
-    { ...sweep({ powerScale: 4 }, { kind: 'circle', radius: 1.5 }), fx: 'weaponSweep' },
+    {
+      ...sweep(officialAmount([100, 120, 140, 160], 1.2), { kind: 'circle', radius: 1.5 }),
+      fx: 'weaponSweep',
+    },
     {
       kind: 'pulse',
       attack: { kind: 'none' },
@@ -80,7 +88,7 @@ export const kali = defineHero('kali', {
       kind: 'target',
       range: shadow.stepRange,
       allowAlly: true,
-      attack: { kind: 'direct', on: 'cast', hit: { powerScale: 2 } },
+      attack: { kind: 'direct', on: 'cast', hit: officialAmount([60, 85, 110, 135], 0, 1) },
       movement: {
         kind: 'blink',
         plan(combat, cast) {
@@ -97,7 +105,7 @@ export const kali = defineHero('kali', {
       range: shadow.bladeRange,
       travelTicks: shadow.bladeTravelTicks,
       cooldownTicks: shadow.bladeInterval,
-      attack: { kind: 'dashPath', halfWidth: shadow.bladeHalfWidth, hit: { powerScale: 4 } },
+      attack: { kind: 'dashPath', halfWidth: shadow.bladeHalfWidth, hit: officialAmount(250, 0.5) },
       apply(_combat, _cast, state) {
         state.view.ultimateRecasts = state.view.ultimateRecasts
           ? state.view.ultimateRecasts - 1

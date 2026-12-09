@@ -1,3 +1,4 @@
+import { skillAmount } from './skill-amount.ts';
 import { heroMotionProfile } from '#content/combat/hero-motion.ts';
 import { advanceSkillCooldowns, startSkillCooldown } from './skills/skill-cooldowns.ts';
 import {
@@ -72,7 +73,6 @@ import { heroDefinition } from '../heroes/hero-catalog.ts';
 import { attackInfusions } from '../heroes/infusion.ts';
 import { infusionFor } from './element.ts';
 import { afflict, lingeringHit } from './affliction.ts';
-import { grownPower } from './combat-loadout.ts';
 import { feetHeight, pitFallShare, settleOnGround } from './combat-floor.ts';
 import { areaReaches, type AreaReach } from './area-reach.ts';
 import { poweredSkill } from '../heroes/hero-power.ts';
@@ -614,9 +614,9 @@ export class CombatMatch {
         this.#runners[id]!.hasteTicks = authoredTicksAtRate(ticks, this.tickRate);
       },
       strike: (id, hit, skill, designated, contact) => {
-        this.#strike(r, id, grownPower(r, skill) * hit.powerScale, skill, designated, hit, contact);
+        this.#strike(r, id, skillAmount(r, skill, hit), skill, designated, hit, contact);
       },
-      afflict: (target, { key, element, skill, powerScale, pulses }) => {
+      afflict: (target, { key, element, skill, powerScale, formula, pulses }) => {
         r.afflictions = afflict(
           r.afflictions,
           {
@@ -624,7 +624,7 @@ export class CombatMatch {
             target,
             element,
             skill,
-            amount: grownPower(r, skill) * powerScale,
+            amount: skillAmount(r, skill, { powerScale, formula }),
             hit: lingeringHit(powerScale),
             everyTicks: this.tickRate,
             pulses,
@@ -930,7 +930,8 @@ export class CombatMatch {
     if (!point) return;
     // An element laid over the attack rides on its hit; what an earlier hit left behind does not.
     const infusion = rule?.lingering ? undefined : infusionFor(attackInfusions(r), skill);
-    if (isDeploymentTarget(target)) this.#hits.enqueue({ from: r.slot, target, amount });
+    if (isDeploymentTarget(target))
+      this.#hits.enqueue({ from: r.slot, target, amount, skill, rule });
     else
       this.#hits.enqueue({
         from: r.slot,

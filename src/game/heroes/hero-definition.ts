@@ -12,6 +12,7 @@ import type {
 import { combatAttackEffect, type CombatAttackEffect } from '#content/combat/attack-effects.ts';
 import type { CombatStatChanges, TargetDamageBonus } from '../combat/stat-effects.ts';
 import type { Infusion, CombatElement } from '../combat/element.ts';
+import type { SkillAmount } from '../combat/skill-amount.ts';
 import type { Affliction } from '../combat/affliction.ts';
 import type { CombatSoundCue, CombatSoundId } from '#content/combat/sound-assets.ts';
 import type {
@@ -40,8 +41,10 @@ import type { TargetedDelivery, TrackTarget } from '../combat/damage/targeted-at
 export interface HeroStats {
   readonly hp: number;
   readonly basicAttack: number;
-  /** Base for skill coefficients, healing and barriers. */
+  /** Magic damage stat (MD). */
   readonly power: number;
+  /** Base of restoration effects such as elemental infusions and run augments. */
+  readonly effectPower?: number;
   readonly reach: number;
   readonly cooldown: number;
   readonly radius: number;
@@ -163,11 +166,10 @@ export interface HeroCombat extends CombatRead {
    */
   afflict(
     target: CombatTarget,
-    affliction: {
+    affliction: SkillAmount & {
       readonly key: string;
       readonly element: CombatElement;
       readonly skill: Skill;
-      readonly powerScale: number;
       readonly pulses: number;
     },
   ): void;

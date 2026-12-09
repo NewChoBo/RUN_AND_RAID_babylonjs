@@ -12,7 +12,7 @@ const hasCrystals = (skill: Skill) => (combatant: CombatantView) =>
 
 const frozenGround = sweep(
   {
-    powerScale: r.powerScale,
+    ...r.hit,
     control: [stun(r.stunTicks), slow(r.slowTicks, r.slowPercent, r.stunTicks)],
   },
   { kind: 'circle', radius: r.radiusMetres },
@@ -27,7 +27,7 @@ export const frozeSkills = {
     attack: {
       kind: 'homing',
       speed: q.metresPerSecond,
-      hit: { powerScale: q.powerScale, control: [slow(q.slowTicks, q.slowPercent)] },
+      hit: { ...q.hit, control: [slow(q.slowTicks, q.slowPercent)] },
     },
     cooldownTicks: q.cooldownTicks,
     available: hasCrystals(0),
@@ -55,7 +55,7 @@ export const frozeSkills = {
       if ((state.chilledUntil.get(cast.target) ?? 0) > combat.tick())
         combat.strike(
           cast.target,
-          { powerScale: w.powerScale, control: [slow(w.slowTicks, w.slowPercent)] },
+          { ...w.hit, control: [slow(w.slowTicks, w.slowPercent)] },
           cast.skill,
           true,
         );

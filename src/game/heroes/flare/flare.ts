@@ -1,3 +1,4 @@
+import { officialAmount } from '../../combat/skill-amount.ts';
 import { fromLegacyHealth } from '../../combat/health-units.ts';
 import { flarePowers } from './powers.ts';
 import { chartStats } from '#content/combat/hero-stats.ts';
@@ -10,7 +11,13 @@ import { shot } from '../archive-skills.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
 
 /** Ignition's burn: four hits a second apart, each of Flare's power, counted to E. */
-const burn = { key: 'flare:burn', element: 'fire', skill: 2, powerScale: 1, pulses: 4 } as const;
+const burn = {
+  key: 'flare:burn',
+  element: 'fire',
+  skill: 2,
+  ...officialAmount([41, 50, 59, 68], 0, 0.2),
+  pulses: 4,
+} as const;
 
 class Ignition implements HeroEvents {
   readonly releaseSounds = { basic: 'fire', q: 'fire', w: 'fire', e: 'spark', r: 'fire' } as const;
@@ -31,16 +38,30 @@ class Ignition implements HeroEvents {
   }
 }
 
-const fireball = shot({ powerScale: 3, control: [slow(45, 15)] }, [0], false, 20);
-const burst = sweep({ powerScale: 3 }, { kind: 'circle', radius: 3 });
-const pillar = field({ powerScale: 6, control: [stun(45)] }, undefined, {
+const fireball = shot(
+  { ...officialAmount([110, 145, 180, 215], 0, 0.9), control: [slow(45, 15)] },
+  [0],
+  false,
+  20,
+);
+const burst = sweep(
+  { ...officialAmount([105, 150, 195, 240], 0, 0.8) },
+  { kind: 'circle', radius: 3 },
+);
+const pillar = field({ ...officialAmount(470, 0, 0.8), control: [stun(45)] }, undefined, {
   kind: 'circle',
   radius: 5,
 });
 export const flare = defineHero('flare', {
   powers: flarePowers,
   basicDelivery: { kind: 'homing', speed: 36 },
-  stats: { ...chartStats.flare, power: fromLegacyHealth(10), radius: 4 },
+  stats: {
+    ...chartStats.flare,
+
+    power: 0,
+    effectPower: fromLegacyHealth(10),
+    radius: 4,
+  },
   create: () => new Ignition(),
   skills: [
     { ...fireball, attack: { ...fireball.attack, splashRadius: 1.5 } },

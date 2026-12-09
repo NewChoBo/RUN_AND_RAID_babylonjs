@@ -40,6 +40,7 @@ import {
 } from '#content/combat/hero-cooldowns.ts';
 import {
   defenseGradeReduction,
+  magicGradeReduction,
   heroDefensePercent,
   type DefenseGrade,
 } from '#content/combat/hero-defenses.ts';
@@ -177,11 +178,9 @@ function ratingFromPercent(percent: number) {
 function dummyModifiersForGrade(grade: DefenseGrade): CombatModifiers {
   const basePhysical = heroDefensePercent(DUMMY_HERO, 'physical');
   const baseMagic = heroDefensePercent(DUMMY_HERO, 'magic');
-  const targetPercent = defenseGradeReduction[grade];
-  const targetRating = ratingFromPercent(targetPercent);
   return {
-    armor: targetRating - ratingFromPercent(basePhysical),
-    magicResistance: targetRating - ratingFromPercent(baseMagic),
+    armor: ratingFromPercent(defenseGradeReduction[grade]) - ratingFromPercent(basePhysical),
+    magicResistance: ratingFromPercent(magicGradeReduction[grade]) - ratingFromPercent(baseMagic),
   };
 }
 

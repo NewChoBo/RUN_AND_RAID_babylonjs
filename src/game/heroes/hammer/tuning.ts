@@ -1,18 +1,36 @@
+import { officialAmount } from '../../combat/skill-amount.ts';
 import { fromLegacyHealth } from '../../combat/health-units.ts';
 import { chartStats } from '#content/combat/hero-stats.ts';
 import type { HeroStats } from '../hero-definition.ts';
 
 export const hammerTuning = {
-  stats: { ...chartStats.hammer, power: fromLegacyHealth(12), radius: 6 } satisfies HeroStats,
+  stats: {
+    ...chartStats.hammer,
+
+    power: 0,
+    effectPower: fromLegacyHealth(12),
+    radius: 6,
+  } satisfies HeroStats,
   passive: { radiusMetres: 3, armorPerEnemy: 6 },
-  q: { radiusMetres: 3, powerScale: 3, objectiveDamageScale: 0.75, slowTicks: 30, slowPercent: 10 },
-  w: { rangeMetres: 13, radiusMetres: 2.5, powerScale: 2, knockUpTicks: 30 },
-  e: { durationSeconds: 2, radiusMetres: 2.9, powerScale: 1 },
+  q: {
+    radiusMetres: 3,
+    hit: officialAmount([80, 100, 120, 140], 1.3),
+    objectiveDamageScale: 0.75,
+    slowTicks: 30,
+    slowPercent: 10,
+  },
+  w: {
+    rangeMetres: 13,
+    radiusMetres: 2.5,
+    hit: officialAmount([145, 165, 185, 205], 0, 0.5),
+    knockUpTicks: 30,
+  },
+  e: { durationSeconds: 2, radiusMetres: 2.9, hit: officialAmount([28, 33, 38, 43], 0.5) },
   r: {
     rangeMetres: 10,
-    powerScale: 7,
+    hit: officialAmount(310, 0, 0.9),
     stunTicks: 45,
     splashRadiusMetres: 3,
-    splashPowerScale: 3.5,
+    splashScale: 0.5,
   },
 } as const;

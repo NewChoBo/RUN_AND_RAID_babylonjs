@@ -90,10 +90,10 @@ test('a fireball ending in its first tick leaves its own shape at the contact fo
   assert.ok(Math.abs(shot.x - contactX) < 1e-9);
   assert.ok(Math.abs(shot.z - target.z) < 1e-9);
   assert.equal(shot.remaining, 0);
-  assert.equal(target.hp, hp - raidChampionDamage(target.hero, 'magic', 261));
+  assert.equal(target.hp, hp - raidChampionDamage(target.hero, 'magic', 110));
   match.step();
   assert.equal(match.endedProjectiles.length, 0);
-  assert.equal(target.hp, hp - raidChampionDamage(target.hero, 'magic', 261));
+  assert.equal(target.hp, hp - raidChampionDamage(target.hero, 'magic', 110));
 });
 
 test('a missed shot ends at its range and clears on the next tick and in a fresh match', () => {

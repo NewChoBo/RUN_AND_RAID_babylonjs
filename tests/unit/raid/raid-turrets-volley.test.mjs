@@ -62,7 +62,7 @@ test('Rolling Shot moves on the selected course heading during the original flip
   assert.ok(Math.abs(archer.x - aim.dash.end.x) < 1e-8);
   assert.equal(archer.z, aim.dash.end.z);
   assert.equal(archer.dash, null);
-  assert.equal(health - enemy.hp, 5 * raidChampionDamage(enemy.hero, 'magic', 113.1));
+  assert.equal(health - enemy.hp, 5 * raidChampionDamage(enemy.hero, 'magic', 55));
   assert.equal(far.hp, farHealth); // Jade stayed outside the flight path.
 });
 test('Rolling Shot starts on the ground, retreats on backward input and stops firing if interrupted', () => {
@@ -294,8 +294,8 @@ test('Remote Detonation originates at each owned turret, applies overlap and bos
   assert.deepEqual(r.cooldowns.slice(0, 3), [225, 225, 240]);
   assert.equal(hofTurretView(r.heroView).blasts.length, 3);
   m.step();
-  assert.equal(m.damage[0], 444);
-  assert.equal(enemy.hp, 1740 - raidChampionDamage(enemy.hero, 'magic', 887.4));
+  assert.equal(m.damage[0], 323);
+  assert.equal(enemy.hp, 1740 - raidChampionDamage(enemy.hero, 'magic', 646));
   assert.equal(
     m.healthChanges.filter((h) => h.tick === 1 && h.from === 0 && h.target === 'wagon').length,
     1,
@@ -399,7 +399,7 @@ test('a non-Hof deployment participates in combat and expires without a hero-spe
   const [placed] = deployment.items;
   assert.ok(m.cast(2, 1));
   m.step();
-  assert.equal(placed.vitals.hp, 609);
+  assert.equal(placed.vitals.hp, 765);
   assert.equal(deployment.items.length, 1);
   advance(m, 9);
   assert.equal(deployment.items.length, 0);
@@ -417,11 +417,11 @@ test('enemy projectiles, area attacks and basics damage a turret without crediti
   assert.ok(m.cast(1, 1));
   assert.ok(m.cast(2, 1));
   m.step();
-  const afterArea = 700 - 3 * enemy.stats.power;
+  const afterArea = 700 - 105;
   assert.equal(turret.vitals.hp, afterArea);
   assert.ok(m.cast(2, 0, { dx: 0, dz: 1 }));
   advance(m, 20);
-  assert.equal(turret.vitals.hp, afterArea - 3 * enemy.stats.power);
+  assert.equal(turret.vitals.hp, afterArea - 110);
   turret.vitals.hp = enemy.stats.basicAttack;
   enemy.basic = 0;
   m.step();
@@ -564,7 +564,7 @@ test('electric contact breaks on range loss, concealment and KO, and overload fo
     const electricHits = m.healthChanges.filter((h) => h.from === owner.slot && h.tick === m.tick);
     assert.deepEqual(
       electricHits.map((h) => h.amount),
-      [-raidChampionDamage(target.hero, 'magic', 61, { magicResistance: 2.5 })],
+      [-raidChampionDamage(target.hero, 'magic', 34)],
     );
   }
 });
@@ -599,7 +599,7 @@ test('a frost round follows its selected recipient through replacement and deton
     assert.equal(other.slowed, 0);
     if (lost) assert.deepEqual(hits, []);
     else {
-      assert.equal(before - target.hp, raidChampionDamage(target.hero, 'magic', 113.1));
+      assert.equal(before - target.hp, raidChampionDamage(target.hero, 'magic', 65));
       assert.equal(target.slowed, 30);
       assert.deepEqual(
         hits.map(({ tick, target, x, z }) => ({ tick, target, x, z })),

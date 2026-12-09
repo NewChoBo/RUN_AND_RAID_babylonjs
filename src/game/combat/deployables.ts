@@ -1,10 +1,14 @@
+import type { CombatModifiers } from './combat-loadout.ts';
 import type { PawnPosition } from '../pawn/pawn.ts';
 import type { PlacedBox } from '../terrain/terrain.ts';
+
+type DeployableDefense = Pick<CombatModifiers, 'armor' | 'magicResistance'>;
 
 export interface DeployableSpec {
   readonly maxHp: number;
   readonly lifetimeTicks: number;
   readonly contactRadius: number;
+  readonly defense?: DeployableDefense;
 }
 
 export interface DeployableVitals {
@@ -12,6 +16,7 @@ export interface DeployableVitals {
   readonly maxHp: number;
   readonly expiresAt: number;
   readonly contactRadius: number;
+  readonly defense?: DeployableDefense;
   hp: number;
 }
 
@@ -92,6 +97,7 @@ export class Deployables<Details extends object> implements Deployment {
         hp: spec.maxHp,
         expiresAt: tick + spec.lifetimeTicks,
         contactRadius: spec.contactRadius,
+        ...(spec.defense && { defense: spec.defense }),
       },
     });
   }

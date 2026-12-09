@@ -7,11 +7,12 @@ import {
 } from '#game/combat/damage/damage.ts';
 import type { CombatAttackEffect } from './attack-effects.ts';
 
-// The GM chart (3424) gives grades. These PvP reduction percentages are remake tuning.
+// Grade 5 plus Theresa?s 8 rating leaves 67.4% damage in the unmodified match footage.
+const gradeFiveReduction = 100 * (1 - 1 / (1 / 0.674 - 0.08));
+export const magicGradeReduction = { 2: 15, 3: 21, 4: 26, 5: gradeFiveReduction } as const;
 export const defenseGradeReduction = { 2: 28, 3: 34, 4: 39, 5: 42 } as const;
 export type DefenseGrade = keyof typeof defenseGradeReduction;
 export const DEFENSE_GRADES = [2, 3, 4, 5] as const satisfies readonly DefenseGrade[];
-const reduction = defenseGradeReduction;
 type Grade = DefenseGrade;
 const unpublishedDefenseKits = new Set<HeroKit>(['freesia', 'rend', 'bastion', 'rime']);
 const grades = {
@@ -53,7 +54,8 @@ const flatDefense = (school: DamageSchool, modifiers?: DefenseModifiers) =>
   (school === 'physical' ? modifiers?.armor : modifiers?.magicResistance) ?? 0;
 
 export function heroDefensePercent(hero: HeroId, type: DamageSchool, modifiers?: DefenseModifiers) {
-  const percent = reduction[grades[heroKit(hero)][type === 'magic' ? 1 : 0]];
+  const [armor, resistance] = grades[heroKit(hero)];
+  const percent = type === 'magic' ? magicGradeReduction[resistance] : defenseGradeReduction[armor];
   return defensePercentWithBonus(percent, flatDefense(type, modifiers));
 }
 

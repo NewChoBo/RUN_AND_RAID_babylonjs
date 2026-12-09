@@ -168,7 +168,7 @@ test('equipment and skill ranks use the same values on both room peers and in th
     const runner = match.combatants[0];
     assert.equal(runner.stats.hp, 2073);
     assert.equal(healthMeter(runner, 1).max, 2073);
-    assert.equal(runner.stats.basicAttack, 206);
+    assert.equal(runner.stats.basicAttack, 208);
     assert.equal(runner.cooldownDurations[0], 150);
   }
   while (!host.match.result) assert.ok(guest.replay(host.advance(6)));

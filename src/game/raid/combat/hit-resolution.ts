@@ -27,8 +27,8 @@ export function raidHitRules(wagon: RaidWagonContest, tickRate: number): CombatH
         bonuses[0] = raidBossBonusPercent(combatants, 0);
         bonuses[1] = raidBossBonusPercent(combatants, 1);
       },
-      strike(attacker, amount) {
-        const damage = wagon.strike(attacker.team, amount, bonuses[attacker.team]!);
+      strike(attacker, amount, school) {
+        const damage = wagon.strike(attacker.team, amount, bonuses[attacker.team]!, school);
         attacker.wagonDamage += damage;
         return damage;
       },

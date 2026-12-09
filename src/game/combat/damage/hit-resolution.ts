@@ -4,7 +4,7 @@ import { grownPower } from '../combat-loadout.ts';
 import { rageGain } from '#content/combat/hero-rage.ts';
 import { combatImpactFeedback } from '#content/combat/impact-feedback.ts';
 import { championDamage, damageSchool } from '#content/combat/hero-defenses.ts';
-import { applyDamage, scaledDamage } from './damage.ts';
+import { applyDamage, damageAfterDefense, scaledDamage, type DamageSchool } from './damage.ts';
 import { EliminationLog } from './elimination-log.ts';
 import { combatAttackEffect, type CombatAttackVisual } from '#content/combat/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../../heroes/hero-definition.ts';
@@ -34,7 +34,10 @@ function chargeRageFromDamage(combatant: Combatant, damage: number) {
 }
 
 type Contact = Omit<Hit, 'amount'>;
-type DeployableHit = { from: number; target: DeploymentTargetId; amount: number };
+type DeployableHit = Pick<Hit, 'amount' | 'skill' | 'rule'> & {
+  from: number;
+  target: DeploymentTargetId;
+};
 
 function isDeployableHit(hit: Hit | DeployableHit): hit is DeployableHit {
   return isDeploymentTarget(hit.target);
@@ -64,7 +67,7 @@ export interface CombatHitRules {
   };
   readonly objective?: {
     beginHits(combatants: readonly Combatant[]): void;
-    strike(attacker: Combatant, amount: number): number;
+    strike(attacker: Combatant, amount: number, school: DamageSchool): number;
     contact(attacker: CombatPoint, tick: number): CombatPoint;
   };
 }
@@ -220,11 +223,30 @@ export class CombatHitResolution {
           deployable &&
           deployableActive(deployable, tick) &&
           deployable.vitals.team !== this.contexts[hit.from]!.self.team
-        )
-          deployable.vitals.hp = Math.max(
-            0,
-            deployable.vitals.hp - Math.max(0, Math.round(hit.amount)),
-          );
+        ) {
+          const attacker = this.contexts[hit.from]!.self;
+          const defense = deployable.vitals.defense;
+          let amount = Math.round(hit.amount);
+          if (defense) {
+            const effect =
+              hit.skill === undefined
+                ? combatAttackEffect(attacker.hero, 'basic')
+                : this.skill(attacker, hit.skill).effect({
+                    shieldMode: attacker.heroView.shieldMode,
+                    stage: hit.rule?.effectStage,
+                  });
+            const magic = damageSchool(effect.damage) === 'magic';
+            const stats = modifiers[attacker.slot]!;
+            amount = damageAfterDefense(
+              hit.amount,
+              0,
+              (magic ? defense.magicResistance : defense.armor) ?? 0,
+              (magic ? stats.magicPenetrationPercent : stats.armorPenetrationPercent) ?? 0,
+              (magic ? stats.magicPenetration : stats.armorPenetration) ?? 0,
+            );
+          }
+          deployable.vitals.hp = Math.max(0, deployable.vitals.hp - Math.max(0, amount));
+        }
         continue;
       }
       const attacker = hit.from === null ? undefined : this.contexts[hit.from]?.self;
@@ -290,7 +312,11 @@ export class CombatHitResolution {
         if (attacker && this.#rules.objective) {
           const scale = hit.rule?.objectiveDamageScale;
           const amount = scale === undefined ? base : Math.round(base * scale);
-          const damage = this.#rules.objective.strike(attacker, amount);
+          const damage = this.#rules.objective.strike(
+            attacker,
+            amount,
+            damageSchool(effect?.damage ?? 'unconfirmed'),
+          );
           this.#record(tick, hit, -damage, visual);
           if (hit.designated && damage > 0) attacker.lastStrike = hit.target;
         }

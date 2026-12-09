@@ -1,4 +1,4 @@
-import { fromLegacyHealth } from '../../combat/health-units.ts';
+import { officialAmount, skillAmount } from '../../combat/skill-amount.ts';
 import { slow } from '../../combat/crowd-control.ts';
 import { dischargeRadius, lightningAffinity, stats, ultimateReach } from './tuning.ts';
 import { defineHero, type CombatRead, type HeroEvents } from '../hero-definition.ts';
@@ -11,7 +11,9 @@ const carrier = (c: CombatRead) => c.ally(c.self.lastWard ?? c.self.slot) ?? c.s
 const point = ({ x, z }: CombatPoint) => ({ x, z });
 const discharge = { kind: 'circle', radius: dischargeRadius } as const;
 const nova = { kind: 'circle', radius: 1.2 } as const;
-const novaPower = 5;
+const novaHit = officialAmount(180, 0, 0.7);
+const beamHit = officialAmount(180, 0, 0.6);
+const chainHit = officialAmount([115, 130, 145, 160], 0, 0.7);
 
 const jadeEvents: HeroEvents = {
   releaseSounds: { basic: 'spark', q: 'ward', w: 'spark', e: 'spark', r: 'spark' },
@@ -29,7 +31,12 @@ export const jade = defineHero('jade', {
       attack: noAttack,
       range: 15,
       apply(c, cast) {
-        c.barrier(cast.target, fromLegacyHealth(Math.round(130 / 3)), 75, cast.skill);
+        c.barrier(
+          cast.target,
+          skillAmount(c.self, cast.skill, officialAmount([140, 165, 190, 215], 0, 0.8)),
+          75,
+          cast.skill,
+        );
         c.self.lastWard = cast.target;
         c.record(cast.skill, cast.point);
       },
@@ -42,7 +49,7 @@ export const jade = defineHero('jade', {
         on: 'cast',
         area: discharge,
         hit: {
-          powerScale: 4,
+          ...officialAmount([120, 150, 185, 210], 0, 0.7),
           control: [slow(authoredCombatHz, 20)],
         },
       },
@@ -75,7 +82,11 @@ export const jade = defineHero('jade', {
           if (!next) break;
           lines.push({ from: point(from), to: point(next.pos) });
           if (next.enemy)
-            c.strike(next.id, { powerScale: visited.has(next.id) ? 2 : 4 }, cast.skill);
+            c.strike(
+              next.id,
+              { ...chainHit, powerScale: visited.has(next.id) ? 0.5 : 1 },
+              cast.skill,
+            );
           visited.add(next.id);
           current = next.id;
           from = next.pos;
@@ -86,13 +97,13 @@ export const jade = defineHero('jade', {
     {
       kind: 'pulse',
       origin: carrier,
-      attack: { kind: 'area', on: 'cast', area: nova, hit: { powerScale: novaPower } },
+      attack: { kind: 'area', on: 'cast', area: nova, hit: novaHit },
       apply(c, cast) {
         const origin = cast.point,
           heading = c.facing(carrier(c).slot);
         // The beams grow with the nova: a wider or harder R reaches and hits as much further.
         const attack = c.skillRule(cast.skill).attack as { hit?: { powerScale: number } };
-        const harder = (attack.hit?.powerScale ?? novaPower) / novaPower;
+        const harder = attack.hit?.powerScale ?? 1;
         const length = (ultimateReach * cast.radius) / nova.radius,
           hitTargets = new Set<DamageTarget>(),
           lines = [];
@@ -103,7 +114,11 @@ export const jade = defineHero('jade', {
           const to = { x: origin.x + dx * length, z: origin.z + dz * length };
           lines.push({ from: point(origin), to });
           for (const id of c.damageTargetsAlong(origin, { dx, dz }, length, 0.6)) {
-            c.strike(id, { powerScale: harder * (hitTargets.has(id) ? 2.1 : 6) }, cast.skill);
+            c.strike(
+              id,
+              { ...beamHit, powerScale: harder * (hitTargets.has(id) ? 0.35 : 1) },
+              cast.skill,
+            );
             hitTargets.add(id);
           }
         }

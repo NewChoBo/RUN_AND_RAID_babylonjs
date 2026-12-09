@@ -1,3 +1,4 @@
+import { officialAmount, skillAmount } from '../../combat/skill-amount.ts';
 import { fromLegacyHealth } from '../../combat/health-units.ts';
 import {
   defineHero,
@@ -36,9 +37,10 @@ class Theresa implements HeroEvents {
     if (aura?.ticks && --aura.ticks % authoredCombatHz === 0) {
       c.recordAreaImpact(aura.skill, c.self, aura.radius);
       for (const ally of c.allies(c.self, aura.radius))
-        if (ally !== c.self.slot) c.heal(ally, c.stats.power);
+        if (ally !== c.self.slot)
+          c.heal(ally, skillAmount(c.self, aura.skill, officialAmount(75, 0, 0.3)), aura.skill);
       for (const enemy of c.damageTargets(c.self, aura.radius))
-        c.strike(enemy, { powerScale: 1.5, recurring: true }, aura.skill);
+        c.strike(enemy, { ...officialAmount(85, 0, 0.4), recurring: true }, aura.skill);
     }
   }
 }
@@ -50,7 +52,10 @@ const shieldCharge = {
     kind: 'direct',
     on: 'dashEnd',
     contactRange: 2.2,
-    hit: { powerScale: 3, control: [stun(Math.ceil(0.75 * authoredCombatHz))] },
+    hit: {
+      ...officialAmount([80, 95, 110, 125], 0.5),
+      control: [stun(Math.ceil(0.75 * authoredCombatHz))],
+    },
   },
   movement: {
     kind: 'dash',
@@ -68,7 +73,7 @@ const shieldCharge = {
 } satisfies HeroSkill<unknown, 'target'>;
 
 export const theresa = defineHero('theresa', {
-  stats: { ...chartStats.theresa, power: fromLegacyHealth(10), radius: 3 },
+  stats: { ...chartStats.theresa, power: 0, effectPower: fromLegacyHealth(10), radius: 3 },
   create: () => new Theresa(),
   skills: {
     q: {
@@ -76,14 +81,18 @@ export const theresa = defineHero('theresa', {
       attack: { kind: 'none', area: { kind: 'circle', radius: 3 } },
       apply(c, cast) {
         for (const ally of c.allies(cast.point, cast.radius))
-          c.heal(ally, fromLegacyHealth(ally === c.self.slot ? 28 : 14));
+          c.heal(
+            ally,
+            skillAmount(c.self, cast.skill, officialAmount([125, 150, 175, 200], 0, 0.3)),
+            cast.skill,
+          );
         c.record(cast.skill, c.self, 'ground');
       },
     },
     w: shieldCharge,
     e: sweep(
       {
-        powerScale: 3,
+        ...officialAmount([110, 125, 140, 155], 0, 0.7),
         forcedMotion: { kind: CombatEffectKind.KnockUp, ticks: authoredCombatHz },
       },
       { kind: 'circle', radius: 1.5 },

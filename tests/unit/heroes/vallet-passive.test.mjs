@@ -55,7 +55,7 @@ test('each successful cast accelerates actual basic shots and their animation cu
     const hit = match.healthChanges.find(
       (event) => event.tick > shots()[0].tick && event.skill === 'basic',
     );
-    assert.equal(hit?.amount, -HEROES.vallet.basicAttack);
+    assert.equal(hit?.amount, -Math.round(HEROES.vallet.basicAttack * 0.905));
     advance(interval - 6);
     assert.equal(shots().length, 1);
     advance(1);

@@ -29,7 +29,7 @@ test('a frontal slash and a basic reach the wagon flank when its nearest corner 
   match.step();
   const basic = match.actions.find((action) => action.skill === 'basic');
   while (match.tick < basic.releaseTick) match.step();
-  assert.equal(match.damage[0], Math.round(HEROES.rildin.power / 2) + HEROES.rildin.basicAttack);
+  assert.equal(match.damage[0], 36 + Math.round(HEROES.rildin.basicAttack * 0.905));
   assert.equal(basic.to.x, closest.x);
   assert.ok(basic.to.z > closest.z);
 });
@@ -51,7 +51,7 @@ test('a ground cast can clip the body, while a just-clear circle misses it', () 
   for (let tick = 1; tick < windup; tick++) match.step();
   assert.equal(runner.wagonDamage, 0);
   match.step();
-  assert.equal(runner.wagonDamage, HEROES.longshot.power);
+  assert.equal(runner.wagonDamage, 34);
 });
 
 test('a sliver of wagon side on screen permits a basic only inside the visible arc and reach', () => {
@@ -104,7 +104,7 @@ test('the wide edge of a piercing blade can cross the body once while its centre
   Object.assign(runner, { x: wagonCenter(0).x + WAGON_BODY.halfWidth + 2, z: 5 });
   assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
   while (match.projectiles.length) match.step();
-  assert.equal(runner.wagonDamage, HEROES.swift.power * 2);
+  assert.equal(runner.wagonDamage, 110);
 });
 
 test('a fireball hitting a rival beside the wagon also splashes the nearby hull once', () => {
@@ -120,8 +120,8 @@ test('a fireball hitting a rival beside the wagon also splashes the nearby hull 
   while (match.tick < release || match.projectiles.length) match.step();
   const [impact] = match.endedProjectiles;
   assert.ok(distance(impact, wagonCenter(match.tick)) > 3);
-  assert.equal(hp - rival.hp, raidChampionDamage(rival.hero, 'magic', HEROES.flare.power * 3));
-  assert.equal(caster.wagonDamage, HEROES.flare.power * 3);
+  assert.equal(hp - rival.hp, raidChampionDamage(rival.hero, 'magic', 110));
+  assert.equal(caster.wagonDamage, 110);
 });
 
 test('Dark Blades sweeping along the rear of the carriage scores only once per dash', () => {
@@ -130,5 +130,5 @@ test('Dark Blades sweeping along the rear of the carriage scores only once per d
   Object.assign(caster, { x: 1.4, z: 8.4, rage: 100 });
   assert.ok(match.cast(0, 3, { dx: -1, dz: 0.4 }));
   while (caster.dash) match.step();
-  assert.equal(caster.wagonDamage, HEROES.kali.power * 4);
+  assert.equal(caster.wagonDamage, 226);
 });

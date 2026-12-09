@@ -1050,7 +1050,7 @@ export const ko = {
     gradeShort: '{grade}급',
     targetDefense: '가상 표적 방어',
     noArmor: '방어 0%',
-    defenseGradeOption: '{grade}등급 ({percent}%)',
+    defenseGradeOption: '{grade}등급 (물리 {armor}% · 마법 {magic}%)',
     vsGrade: '{grade}등급 상대',
     maxHp: '최대 체력',
     basicAttack: '기본 공격',

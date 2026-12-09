@@ -16,7 +16,7 @@ function advance(match, ticks) {
 }
 
 test('Sacrifice checks a 2.5m inclusive radius at spell impact before barriers and leaves basics unchanged', () => {
-  const spellDamage = HEROES.abyss.power * 2.4;
+  const spellDamage = 135;
   for (const [x, scale] of [
     [2.5, 1.25],
     [2.51, 1],
@@ -60,14 +60,14 @@ test('the delayed Distortion uses the current distance from Abyss to each victim
   advance(match, RAID_HZ - 1);
   caster.x = 2;
   match.step();
-  assert.equal(HEROES.hammer.hp - near.hp, raidChampionDamage(near.hero, 'magic', 326.25));
-  assert.equal(HEROES.kali.hp - far.hp, raidChampionDamage(far.hero, 'magic', 261));
+  assert.equal(HEROES.hammer.hp - near.hp, raidChampionDamage(near.hero, 'magic', 150));
+  assert.equal(HEROES.kali.hp - far.hp, raidChampionDamage(far.hero, 'magic', 120));
 });
 
 test('the wagon is eligible and an archived runner keeps its borrowed spell damage at either distance', () => {
   for (const [hero, z, expected] of [
-    ['abyss', 7, 261],
-    ['abyss', 6.5, 209],
+    ['abyss', 7, 169],
+    ['abyss', 6.5, 135],
     ['dwight', 7, 261],
     ['dwight', 6.5, 261],
   ]) {
@@ -91,10 +91,7 @@ test('an orb still in flight after knockout loses Sacrifice and the passive retu
   match.step();
   assert.ok(caster.respawn);
   advance(match, 10);
-  assert.equal(
-    HEROES.hammer.hp - target.hp,
-    raidChampionDamage(target.hero, 'magic', HEROES.abyss.power * 2.4),
-  );
+  assert.equal(HEROES.hammer.hp - target.hp, raidChampionDamage(target.hero, 'magic', 135));
   advance(match, caster.respawn);
   assert.equal(caster.respawn, 0);
   Object.assign(caster, { x: 0, z: 0, brake: 0.4, appliedBrake: 0.4 });
@@ -112,6 +109,6 @@ test('an orb still in flight after knockout loses Sacrifice and the passive retu
           hit.skill === 2,
       )
       .reduce((total, hit) => total + hit.amount, 0),
-    raidChampionDamage(target.hero, 'magic', 1.2 * HEROES.abyss.power * 1.25),
+    raidChampionDamage(target.hero, 'magic', 20 * 1.25),
   );
 });

@@ -393,10 +393,11 @@ test('Magnus magnetic field keeps its magic hit when a shield taunt is cast in t
   assert.ok(match.cast(0, 3));
   assert.ok(match.cast(0, 1));
   match.step();
+  assert.equal(match.combatants[2].taunt?.from, 0);
   const first = match.healthChanges.filter((h) => h.from === 0 && h.target === 2);
   assert.deepEqual(
     first.map((h) => h.visual),
-    ['physical'],
+    [],
   );
   for (let i = 1; i < RAID_HZ; i++) match.step();
   assert.ok(match.combatants[0].heroView.shieldMode);

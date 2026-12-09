@@ -6,7 +6,8 @@ import {
   fullMoon,
   moonDance,
   moonPassive,
-  swordWaveHit,
+  crescentHit,
+  risingMoonHit,
 } from './tuning.ts';
 import { defineHero } from '../hero-definition.ts';
 import {
@@ -22,13 +23,13 @@ const fullMoonHit = {
   kind: 'area',
   on: 'dashEnd',
   area: { kind: 'circle', radius: fullMoon.radius },
-  hit: { powerScale: fullMoon.powerScale },
+  hit: fullMoon.hit,
 } as const satisfies AreaAttack;
 const moonDanceHit = {
   kind: 'area',
   on: 'spinPulse',
   area: { kind: 'circle', radius: moonDance.radius },
-  hit: { powerScale: moonDance.powerScale },
+  hit: moonDance.hit,
 } as const satisfies AreaAttack;
 class Kaiken implements HeroEvents {
   readonly releaseSounds = {
@@ -74,8 +75,8 @@ export const kaiken = defineHero('kaiken', {
   stats,
   create: () => new Kaiken(),
   skills: [
-    projectile(crescent, swordWaveHit),
-    projectile(risingMoon, swordWaveHit),
+    projectile(crescent, crescentHit),
+    projectile(risingMoon, risingMoonHit),
     {
       kind: 'pulse',
       range: fullMoon.range,

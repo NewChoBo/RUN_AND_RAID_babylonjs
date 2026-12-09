@@ -1,10 +1,16 @@
+import { officialAmount } from '../../combat/skill-amount.ts';
 import { fromLegacyHealth } from '../../combat/health-units.ts';
 import { chartStats } from '#content/combat/hero-stats.ts';
 import type { HeroStats } from '../hero-definition.ts';
 import { authoredCombatHz } from '../../session/tick-time.ts';
 
 export const hofTuning = {
-  stats: { ...chartStats.hof, power: fromLegacyHealth(10), radius: 4.2 } satisfies HeroStats,
+  stats: {
+    ...chartStats.hof,
+    power: 0,
+    effectPower: fromLegacyHealth(10),
+    radius: 4.2,
+  } satisfies HeroStats,
   jet: {
     capacity: 60,
     ceilingMetres: 5,
@@ -19,6 +25,7 @@ export const hofTuning = {
     lifetimeTicks: 15 * authoredCombatHz,
     baseHp: 140,
     hpPerRank: 55,
+    gunDefenseGearShare: 0.5,
     contactRadius: 0.44,
   },
   targetHeight: { combatantOffsetMetres: 1, wagonMetres: 1.9 },
@@ -26,13 +33,13 @@ export const hofTuning = {
   objectiveSkillDamageScale: 0.5,
   // Q deploys a gun, W deploys a frost turret, and E deploys a thunder turret.
   turrets: [
-    { rangeMetres: 20, intervalTicks: 15, powerScale: 0.9 },
+    { rangeMetres: 20, intervalTicks: 15, hit: officialAmount([55, 65, 75, 85], 1) },
     {
       rangeMetres: 16,
       intervalTicks: 30,
-      powerScale: 1.3,
+      hit: officialAmount([65, 80, 95, 110], 0, 0.6),
       slowTicks: authoredCombatHz,
-      slowPercent: 15,
+      slowPercent: [15, 20, 25, 30],
       // GLB ice muzzles stand at about 0.65 m. The original flight speed is unconfirmed.
       muzzleHeightMetres: 0.65,
       projectileMetresPerSecond: 36,
@@ -40,17 +47,17 @@ export const hofTuning = {
     {
       rangeMetres: 14,
       intervalTicks: authoredCombatHz,
-      powerScale: 0.8,
+      hit: officialAmount([40, 50, 60, 70], 0, 0.6),
       overload: {
         contactIntervalTicks: 3 * authoredCombatHz,
-        powerScale: 0.7,
+        hit: officialAmount([34, 41, 49, 56], 0, 0.5),
         silenceTicks: authoredCombatHz,
       },
     },
   ],
   r: {
     radiusMetres: 3,
-    powerScale: 6,
+    hit: officialAmount(380, 0, 0.75),
     overlapBonusScale: 0.35,
     remainingCooldownScale: 0.5,
   },

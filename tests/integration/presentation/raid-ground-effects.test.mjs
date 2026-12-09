@@ -17,7 +17,6 @@ import {
   Vector3,
 } from '@babylonjs/core';
 import {
-  HEROES,
   RaidMatch,
   raidGroundPointAfter,
   raidRespawnTicks,
@@ -1953,7 +1952,7 @@ test('Magnus shield Q hits along the charge at half-second intervals with contac
     if (!current.length) continue;
     assert.equal(current.length, 1);
     assert.equal(current[0].target, near.slot);
-    assert.equal(current[0].beforeDefense, HEROES.magnus.power * 2);
+    assert.equal(current[0].beforeDefense, 50);
     assert.equal(near.slowed, magnus.tickRate);
     draw(match, 0);
     const glow = scene.getMeshByName('skill contact burst');

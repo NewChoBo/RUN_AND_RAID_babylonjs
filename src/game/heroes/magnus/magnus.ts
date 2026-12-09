@@ -1,4 +1,4 @@
-import { fromLegacyHealth } from '../../combat/health-units.ts';
+import { officialAmount, skillAmount, skillRank } from '../../combat/skill-amount.ts';
 import { magnusStats } from '#content/combat/hero-stats.ts';
 import { magnusUltimateCooldown } from '#content/combat/hero-cooldowns.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
@@ -8,6 +8,8 @@ import { slow, taunt } from '../../combat/crowd-control.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
 import { pointAlongDirection } from '../../combat/projectiles/projectile-contact.ts';
 
+const attackBoostByRank = [15, 25, 35, 45] as const;
+const tauntSecondsByRank = [1, 1.5, 2, 2.5] as const;
 const modeBarrier = { hpRatio: 0.05, seconds: 2 } as const;
 const shieldCharge = {
   seconds: 2,
@@ -15,11 +17,18 @@ const shieldCharge = {
   halfWidth: 0.95,
   maxHeightDifference: 0.95,
   repeatSeconds: 0.5,
-  hit: { powerScale: 2, recurring: true, control: [slow(authoredCombatHz, 10)] },
+  hit: {
+    ...officialAmount([50, 60, 70, 80], 0.5),
+    recurring: true,
+    control: [slow(authoredCombatHz, 10)],
+  },
   kind: 'dashPath',
 } as const satisfies DashPathAttack & { seconds: number; speedScale: number };
 const magneticFieldRadius = 2.5;
-const pushHit = { powerScale: 3, forcedMotion: { kind: CombatEffectKind.Push } } as const;
+const pushHit = {
+  ...officialAmount([80, 125, 170, 215], 0.4),
+  forcedMotion: { kind: CombatEffectKind.Push },
+} as const;
 
 class Magnus implements HeroEvents {
   readonly releaseSounds = {
@@ -32,6 +41,7 @@ class Magnus implements HeroEvents {
   readonly view = { shieldMode: false, magneticFieldUntil: 0, attackBoostUntil: 0 };
   /** The field's reach, as the cast that raised it had it. */
   magneticRadius: number = magneticFieldRadius;
+  attackBoostPercent = 0;
   private readonly inactiveReadyAt = [0, 0, 0];
   changeMode(c: HeroCombat) {
     const now = c.tick();
@@ -54,20 +64,20 @@ class Magnus implements HeroEvents {
   onOutgoingHit(c: HeroCombat, hit: Hit) {
     const opening = this.openingStrike && hit.skill === undefined;
     if (opening) this.openingStrike = false;
-    return hit.amount + (opening ? fromLegacyHealth(10) : 0);
+    return hit.amount + (opening ? 60 : 0);
   }
   onTimersAdvanced(c: HeroCombat) {
     const remaining = this.view.magneticFieldUntil - c.tick();
     if (remaining >= 0 && remaining % authoredCombatHz === 0) {
       if (this.view.magneticFieldUntil) c.recordAreaImpact(1, c.self, this.magneticRadius);
       for (const id of c.damageTargets(c.self, this.magneticRadius))
-        c.strike(id, { powerScale: 1, effectStage: 'periodic' }, 1);
+        c.strike(id, { ...officialAmount([15, 20, 25, 35], 0, 0.5), effectStage: 'periodic' }, 1);
     }
   }
   passiveStats(c: HeroCombat) {
     // The battle cry raises every hit; the shield stance lets less through.
     return {
-      damageDealtPercent: this.view.attackBoostUntil > c.tick() ? 30 : 0,
+      damageDealtPercent: this.view.attackBoostUntil > c.tick() ? this.attackBoostPercent : 0,
       damageTakenPercent: this.view.shieldMode ? -20 : 0,
     };
   }
@@ -118,9 +128,28 @@ export const magnus = defineHero('magnus', {
       apply(c, cast, state) {
         if (state.view.shieldMode) {
           for (const id of c.damageTargets(cast.point, cast.radius))
-            c.strike(id, { powerScale: 2, control: [taunt(authoredCombatHz)] }, cast.skill);
+            c.strike(
+              id,
+              {
+                powerScale: 0,
+                control: [
+                  taunt(
+                    secondsToTicks(
+                      tauntSecondsByRank[skillRank(c.self.rageLoadout, 1) - 1]!,
+                      c.tickRate,
+                    ),
+                  ),
+                ],
+              },
+              cast.skill,
+            );
         } else {
-          c.barrier(c.self.slot, fromLegacyHealth(24), 5 * authoredCombatHz, cast.skill);
+          c.barrier(
+            c.self.slot,
+            skillAmount(c.self, cast.skill, officialAmount([110, 140, 170, 200], 0, 0.5)),
+            5 * authoredCombatHz,
+            cast.skill,
+          );
           state.view.magneticFieldUntil = c.tick() + 5 * authoredCombatHz;
           state.magneticRadius = cast.radius;
         }
@@ -134,12 +163,18 @@ export const magnus = defineHero('magnus', {
         area: { kind: 'circle', radius: (c) => (c.self.heroView.shieldMode ? 4 : 0) },
       },
       apply(c, cast, state) {
-        if (state.view.shieldMode)
+        if (state.view.shieldMode) {
           c.heal(
             c.self.slot,
-            fromLegacyHealth(12) + fromLegacyHealth(8) * c.opponentCount(cast.point, cast.radius),
+            40 +
+              c.enemies(cast.point, cast.radius).length *
+                skillAmount(c.self, cast.skill, officialAmount([50, 70, 90, 110], 0, 0.5)),
+            cast.skill,
           );
-        else state.view.attackBoostUntil = c.tick() + 5 * authoredCombatHz;
+        } else {
+          state.attackBoostPercent = attackBoostByRank[skillRank(c.self.rageLoadout, 2) - 1]!;
+          state.view.attackBoostUntil = c.tick() + 5 * authoredCombatHz;
+        }
         c.record(cast.skill, c.self);
       },
     },

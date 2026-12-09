@@ -1,9 +1,16 @@
+import { officialAmount } from '../../combat/skill-amount.ts';
 import { fromLegacyHealth } from '../../combat/health-units.ts';
 import { chartStats } from '#content/combat/hero-stats.ts';
 import { standardContact } from '#content/combat/contact-profile.ts';
 import { combatJumpApexMetres } from '../../combat/combatant-height.ts';
 
-export const stats = { ...chartStats.longshot, power: fromLegacyHealth(8), radius: 2.8 } as const;
+export const stats = {
+  ...chartStats.longshot,
+
+  power: 0,
+  effectPower: fromLegacyHealth(8),
+  radius: 2.8,
+} as const;
 export const scatter = {
   reach: 15,
   speed: 15,
@@ -20,8 +27,8 @@ export const ultimate = {
   contact: standardContact,
 } as const;
 
-export const scatterHit = { powerScale: 2.5 } as const;
-export const ultimateHit = { powerScale: 7, piercesShield: true } as const;
+export const scatterHit = officialAmount([100, 120, 140, 160], 0.7);
+export const ultimateHit = { ...officialAmount(400, 0.5), piercesShield: true } as const;
 export const arrowRain = {
   range: 13,
   radius: 3,
@@ -29,7 +36,7 @@ export const arrowRain = {
   // The first hit lands with the first arrows, then one every half second (guide 5735).
   firstPulseTicks: 8,
   intervalTicks: 15,
-  powerScale: 2,
+  hit: officialAmount([75, 90, 105, 120], 0.6),
   objectiveDamageScale: 0.5,
   slowTicks: 30,
   slowPercent: 18,
@@ -41,5 +48,5 @@ export const rollingShot = {
   volleyFrames: [7, 13, 19, 25, 31],
   arrowFlightTicks: 3,
   plantedArrowTicks: 10,
-  hit: { powerScale: 1.625, recurring: true },
+  hit: { ...officialAmount([55, 65, 75, 85], 0, 1.5), recurring: true },
 } as const;

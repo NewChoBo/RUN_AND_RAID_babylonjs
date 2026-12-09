@@ -1,3 +1,5 @@
+import { officialAmount } from '../../combat/skill-amount.ts';
+
 import { stats, crossSlash, lungeTicks, daggerReleaseTicks, daggerSpeed } from './tuning.ts';
 import { defineHero } from '../hero-definition.ts';
 
@@ -10,16 +12,17 @@ import { unitDirection } from '../../combat/projectiles/projectile-contact.ts';
 import { actionLocked, slow } from '../../combat/crowd-control.ts';
 import { noAttack } from '../../combat/attack-rule.ts';
 import type { DirectAttack, DashStrike } from '../../combat/attack-rule.ts';
+const trackingHit = officialAmount([80, 100, 120, 140], 0.3);
 const lunge = {
   kind: 'direct',
   on: 'dashEnd',
   contactRange: stats.reach,
-  hit: { powerScale: 3 },
+  hit: officialAmount([70, 85, 100, 115], 0.5),
 } as const satisfies DashStrike;
 const execution = {
   kind: 'direct',
   on: 'cast',
-  hit: { powerScale: 7, control: [slow(30, 50)] },
+  hit: { ...officialAmount(380, 0.5, 1), control: [slow(30, 50)] },
 } as const satisfies DirectAttack;
 
 export interface TrackingDagger extends CombatPoint {
@@ -82,7 +85,7 @@ class Swift implements HeroEvents {
     const gap = Math.hypot(dx, dy, dz);
     const step = daggerSpeed / authoredCombatHz;
     if (gap <= step) {
-      c.strike(dagger.target, { powerScale: 1 }, 2, true);
+      c.strike(dagger.target, trackingHit, 2, true);
       this.view.trackingDagger = null;
       return;
     }
@@ -130,7 +133,10 @@ export const swift = defineHero('swift', {
   stats,
   create: () => new Swift(),
   skills: [
-    projectile(crossSlash, { powerScale: 2, control: [slow(30, 20)] }),
+    projectile(crossSlash, {
+      ...officialAmount([110, 140, 170, 200], 0, 1),
+      control: [slow(30, 20)],
+    }),
     {
       kind: 'target',
       range: 12,
@@ -155,7 +161,7 @@ export const swift = defineHero('swift', {
       fx: 'trackingDagger',
       apply(c, cast, state) {
         if (c.self.hero === 'swift') state.aimDagger(c, cast.target);
-        else c.strike(cast.target, { powerScale: 1 }, cast.skill, true);
+        else c.strike(cast.target, trackingHit, cast.skill, true);
         c.record(cast.skill, cast.point);
       },
     },

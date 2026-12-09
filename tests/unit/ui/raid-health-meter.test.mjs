@@ -119,12 +119,12 @@ test('a new shield replaces the capacity used by the shared HP scale', () => {
   const baseMax = healthMeter(target, 0).max;
   target.hp -= 15;
   assert.ok(m.cast(1, 2, 1));
-  assert.equal(healthMeter(target, 0).max, baseMax + 174);
+  assert.equal(healthMeter(target, 0).max, baseMax + 110);
   target.barrier.amount = 5;
-  assert.equal(healthMeter(target, 0).max, baseMax + 174);
+  assert.equal(healthMeter(target, 0).max, baseMax + 110);
   assert.ok(m.cast(0, 0, target.slot));
   const meter = healthMeter(target, 0);
-  assert.equal(meter.total, target.hp + 374);
-  assert.equal(meter.max, baseMax + 374);
+  assert.equal(meter.total, target.hp + 140);
+  assert.equal(meter.max, baseMax + 140);
   assert.equal(healthMeter(target, target.barrier.until).max, baseMax);
 });

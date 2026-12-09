@@ -1,3 +1,4 @@
+import { officialAmount, skillAmount } from '../../combat/skill-amount.ts';
 import { fromLegacyHealth } from '../../combat/health-units.ts';
 import { orbDurationSeconds, stats } from './tuning.ts';
 import { silence, slow } from '../../combat/crowd-control.ts';
@@ -27,9 +28,9 @@ class Alice implements HeroEvents {
       const { radius } = this.orb;
       combat.recordAreaImpact(3, combat.self, radius);
       for (const enemy of combat.damageTargets(combat.self, radius))
-        combat.strike(enemy, { powerScale: 1.4, recurring: true }, 3);
+        combat.strike(enemy, { ...officialAmount(75, 0, 0.3), recurring: true }, 3);
       for (const ally of combat.allies(combat.self, radius))
-        combat.heal(ally, fromLegacyHealth(12));
+        combat.heal(ally, skillAmount(combat.self, 3, officialAmount(85, 0, 0.3)), 3);
     }
     if (combat.tick() % (12 * combat.tickRate) === 0) {
       for (const ally of combat.allies(combat.self, 5)) {
@@ -49,7 +50,10 @@ export const alice = defineHero('alice', {
         kind: 'area',
         on: 'cast',
         area: { kind: 'circle', radius: 3, belowHeight: 0.65 },
-        hit: { powerScale: 2.5, forcedMotion: { kind: CombatEffectKind.Push } },
+        hit: {
+          ...officialAmount([105, 135, 165, 195], 0, 0.6),
+          forcedMotion: { kind: CombatEffectKind.Push },
+        },
       },
       apply(combat, cast) {
         combat.record(cast.skill, combat.self, 'ground');
@@ -60,10 +64,18 @@ export const alice = defineHero('alice', {
       allowAlly: 'includingSelf',
       allyEffect: 'heal',
       range: 15,
-      attack: { kind: 'direct', on: 'cast', hit: { powerScale: 2, control: [silence(15)] } },
+      attack: {
+        kind: 'direct',
+        on: 'cast',
+        hit: { ...officialAmount([85, 125, 165, 205], 0, 0.3), control: [silence(15)] },
+      },
       apply(combat, cast) {
         if (typeof cast.target === 'number' && !combat.position(cast.target)) {
-          combat.heal(cast.target, Math.round(combat.stats.power * 2.5), cast.skill);
+          combat.heal(
+            cast.target,
+            skillAmount(combat.self, cast.skill, officialAmount([110, 140, 170, 200], 0, 0.8)),
+            cast.skill,
+          );
           combat.self.lastWard = cast.target;
         }
         combat.record(cast.skill, cast.point);
@@ -74,10 +86,19 @@ export const alice = defineHero('alice', {
       allowAlly: 'includingSelf',
       allyEffect: 'barrier',
       range: 15,
-      attack: { kind: 'direct', on: 'cast', hit: { powerScale: 2.5, control: [slow(60, 20)] } },
+      attack: {
+        kind: 'direct',
+        on: 'cast',
+        hit: { ...officialAmount([90, 120, 150, 180], 0, 0.7), control: [slow(60, 20)] },
+      },
       apply(combat, cast) {
         if (typeof cast.target === 'number' && !combat.position(cast.target)) {
-          combat.barrier(cast.target, 2 * combat.stats.power, 75, cast.skill);
+          combat.barrier(
+            cast.target,
+            skillAmount(combat.self, cast.skill, officialAmount([110, 140, 170, 200], 0, 0.8)),
+            75,
+            cast.skill,
+          );
           combat.self.lastWard = cast.target;
         }
         combat.record(cast.skill, cast.point);

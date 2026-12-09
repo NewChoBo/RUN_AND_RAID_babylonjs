@@ -2,6 +2,7 @@ import { officialGuides } from '#content/characters/catalogs/official-guides.ts'
 import {
   DEFENSE_GRADES,
   defenseGradeReduction,
+  magicGradeReduction,
   type DefenseGrade,
 } from '#content/combat/hero-defenses.ts';
 import { bonusText } from '#content/items/stat-labels.ts';
@@ -547,6 +548,7 @@ export function createHeroStatSheet(parent: HTMLElement, options: HeroStatSheetO
     const measured = sheet.skills;
     if (!measured) return;
 
+    const fmt1 = formatter(1);
     const toolbar = element('div', skillsSection);
     toolbar.className = 'hero-skill-toolbar';
     element('h4', toolbar, t('heroStats', 'skillsHeading'));
@@ -558,7 +560,11 @@ export function createHeroStatSheet(parent: HTMLElement, options: HeroStatSheetO
     element('span', gradeGroup, t('heroStats', 'targetDefense')).className = 'hero-defense-label';
     for (const grade of DEFENSE_GRADES) {
       const btn = uiButton(
-        t('heroStats', 'defenseGradeOption', { grade, percent: defenseGradeReduction[grade] }),
+        t('heroStats', 'defenseGradeOption', {
+          grade,
+          armor: fmt1.format(defenseGradeReduction[grade]),
+          magic: fmt1.format(magicGradeReduction[grade]),
+        }),
         {
           variant: 'compact',
           action: () => {

@@ -4,7 +4,7 @@ export const RAID_TUTORIAL_MATCH = {
   opponentSlot: 2,
   opponentStats: {
     hp: fromLegacyHealth(68),
-    power: fromLegacyHealth(4),
+    effectPower: fromLegacyHealth(4),
     basicAttack: fromLegacyHealth(5),
     cooldown: 45,
   },

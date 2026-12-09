@@ -1,4 +1,4 @@
-import { fromLegacyHealth, legacyHealthFactor } from '../../combat/health-units.ts';
+import { officialAmount, skillAmount } from '../../combat/skill-amount.ts';
 import { freesiaStats } from '#content/combat/hero-stats.ts';
 import {
   defineHero,
@@ -15,15 +15,15 @@ import { defenseBreak } from '../../combat/stat-effects.ts';
 import { bolt } from '../../combat/skills/skill-effects.ts';
 import { startSkillCooldown } from '../../combat/skills/skill-cooldowns.ts';
 
-const flowerGrace = { magicResistancePerPower: 0.25 / legacyHealthFactor } as const;
+const flowerGrace = { magicResistancePerPower: 0.25 } as const;
 const hideAndSeekSeconds = 2;
 const pollen = {
   radius: 3,
   range: 15,
   intervalSeconds: 1,
   pulses: 3,
-  hit: { powerScale: 1, effectStage: 'periodic' },
-  healPowerScale: 1,
+  hit: { ...officialAmount([40, 45, 50, 55], 0, 0.5), effectStage: 'periodic' },
+  heal: officialAmount([33, 43, 53, 63], 0, 0.3),
 } as const;
 interface PollenPulse {
   next: number;
@@ -35,7 +35,7 @@ const snare = {
   radius: 2.5,
   recastSeconds: 3,
   hit: {
-    powerScale: 5,
+    ...officialAmount(225, 0, 0.5),
     control: [stackingSlow({ ticks: 3 * authoredCombatHz, percent: 30 })],
     // Each web that catches someone takes 10 armor and 10 resistance for as long as it slows.
     statEffects: [
@@ -94,7 +94,7 @@ class Freesia implements HeroEvents {
       }
       if (tick < pulse.next) continue;
       if (pulse.healing && typeof target === 'number')
-        c.heal(target, c.stats.power * pollen.healPowerScale);
+        c.heal(target, skillAmount(c.self, 0, pollen.heal), 0);
       else c.strike(target, pollen.hit, 0);
       pulse.next += interval;
       if (!--pulse.remaining) {
@@ -130,7 +130,7 @@ class Freesia implements HeroEvents {
       const point = c.groundPointAfter(decoy, decoy.until - decoy.tick);
       c.recordAreaImpact(decoy.skill, point, decoy.radius);
       for (const id of c.damageTargets(point, decoy.radius))
-        c.strike(id, { powerScale: 3 }, decoy.skill);
+        c.strike(id, officialAmount([110, 155, 200, 245], 0, 0.7), decoy.skill);
       this.view.decoy = undefined;
     }
     this.view.plantedTraps = this.view.plantedTraps.filter((trap) => {
@@ -162,12 +162,20 @@ export const freesia = defineHero('freesia', {
       },
     },
     w: {
-      ...bolt({ powerScale: 2, control: [blind(75)] }, { range: 15 }),
+      ...bolt(
+        { ...officialAmount([75, 110, 145, 180], 0, 0.6), control: [blind(75)] },
+        { range: 15 },
+      ),
       allowAlly: 'includingSelf',
       allyEffect: 'barrier',
       apply(c: HeroCombat, cast: SkillCast<'target'>) {
         if (typeof cast.target === 'number' && c.ally(cast.target)) {
-          c.barrier(cast.target, fromLegacyHealth(12), 75, cast.skill);
+          c.barrier(
+            cast.target,
+            skillAmount(c.self, cast.skill, officialAmount([95, 140, 185, 230], 0, 0.4)),
+            75,
+            cast.skill,
+          );
           c.guardControl(cast.target, 75);
         }
         c.record(cast.skill, cast.point);

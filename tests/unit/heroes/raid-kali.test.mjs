@@ -24,8 +24,8 @@ test('Shadow Strike hits inside 1.5 metres, halves boss damage and awards one po
   assert.ok(m.cast(0, 0));
   assert.equal(r.cooldowns[0], 120);
   m.step();
-  assert.equal(m.damage[0], 156);
-  assert.equal(enemy.hp, HEROES.rend.hp - raidChampionDamage(enemy.hero, 'physical', 312));
+  assert.equal(m.damage[0], 45);
+  assert.equal(enemy.hp, HEROES.rend.hp - raidChampionDamage(enemy.hero, 'physical', 100));
   assert.equal(far.hp, HEROES.hammer.hp);
   assert.equal(r.heroView.comboPoints, 1);
   advance(m, 150);
@@ -51,12 +51,12 @@ test('Poison arms the next landed basic and ticks three times after contact', ()
   assert.equal(r.heroView.comboPoints, 1);
   for (let i = 1; i <= 3; i++) {
     advance(m, 29);
-    assert.equal(m.damage[0], HEROES.kali.basicAttack + (i - 1) * 78);
+    assert.equal(m.damage[0], 94 + (i - 1) * 50);
     m.step();
-    assert.equal(m.damage[0], HEROES.kali.basicAttack + i * 78);
+    assert.equal(m.damage[0], 94 + i * 50);
   }
   advance(m, 30);
-  assert.equal(m.damage[0], HEROES.kali.basicAttack + 234);
+  assert.equal(m.damage[0], 94 + 150);
   assert.equal(r.heroView.comboPoints, 1);
 });
 test('Shadow Step uses either team, excludes self and checks sight and thirteen-metre reach', () => {
@@ -71,12 +71,9 @@ test('Shadow Step uses either team, excludes self and checks sight and thirteen-
     assert.equal(r.cooldowns[2], 390);
     assert.deepEqual([r.x, r.z], [point.x, Math.min(RAID_FRONT_Z, point.z - 0.85)]);
     m.step();
-    if (target === 'wagon') assert.equal(m.damage[0], 156);
+    if (target === 'wagon') assert.equal(m.damage[0], 60);
     else
-      assert.equal(
-        point.hp,
-        hp - (target === 2 ? raidChampionDamage(point.hero, 'magic', 156) : 0),
-      );
+      assert.equal(point.hp, hp - (target === 2 ? raidChampionDamage(point.hero, 'magic', 60) : 0));
     assert.equal(r.lastStrike, target);
   }
   const m = new RaidMatch(['kali', 'jade', 'rend', 'hammer'], () => 0.8),
@@ -110,10 +107,10 @@ test('three different skill hits empower one basic, then start a fresh combo', (
   assert.equal(r.heroView.comboPoints, 3);
   const before = m.damage[0];
   landedBasic();
-  assert.equal(m.damage[0] - before, HEROES.kali.basicAttack + 78);
+  assert.equal(m.damage[0] - before, 130);
   assert.equal(r.heroView.comboPoints, 0);
   landedBasic();
-  assert.equal(m.damage[0] - before, 2 * HEROES.kali.basicAttack + 78);
+  assert.equal(m.damage[0] - before, 224);
 });
 test('Dark Blades crosses moving rivals once per dash, preserves saved rage and requires three manual releases', () => {
   const m = arena(),
@@ -126,7 +123,7 @@ test('Dark Blades crosses moving rivals once per dash, preserves saved rage and 
   assert.deepEqual([r.rage, r.heroView.ultimateRecasts], [0, 2]);
   assert.equal(enemy.hp, HEROES.rend.hp);
   advance(m, 12);
-  assert.equal(enemy.hp, HEROES.rend.hp - raidChampionDamage(enemy.hero, 'physical', 312));
+  assert.equal(enemy.hp, HEROES.rend.hp - raidChampionDamage(enemy.hero, 'physical', 250));
   assert.equal(miss.hp, HEROES.hammer.hp);
   advance(m, 77);
   r.rage = 41;

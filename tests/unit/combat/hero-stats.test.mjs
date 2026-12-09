@@ -1,3 +1,4 @@
+import { championDamage as raidChampionDamage } from '#content/combat/hero-defenses.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEFENSE_GRADES, heroDefensePercent } from '../../../src/content/combat/hero-defenses.ts';
@@ -153,7 +154,7 @@ test('headless skill measurement matches direct simulation against a training du
   assert.ok(magnus.alternateSkills && magnus.alternateSkills.length === 4);
   assert.ok(magnus.skills[0].rawTotal > 0, 'Magnus battle Q damage');
   assert.ok(magnus.skills[1].effects.barrier?.amount > 0, 'Magnus battle W barrier');
-  assert.equal(magnus.skills[2].effects.damageDealtBuff?.percent, 30);
+  assert.equal(magnus.skills[2].effects.damageDealtBuff?.percent, 15);
   assert.equal(magnus.skills[3].effects.damageTakenReductionPercent, 20);
   assert.ok(magnus.alternateSkills[0].rawTotal > 0, 'Magnus shield Q charge damage');
   assert.equal(magnus.alternateSkills[1].effects.tauntSeconds, 1);
@@ -268,4 +269,25 @@ test('comparison table includes all 17 original heroes and sorts accurately by e
   assert.equal(formatHitSequence([36]), '36');
   assert.equal(formatHitSequence([12, 12, 12, 12]), '12×4 = 48');
   assert.equal(formatHitSequence([20, 4, 4, 4, 4, 4, 4]), '20 + 4×6 = 44');
+});
+
+test('the original formulas use skill rank and the appropriate equipment bonus', () => {
+  const ranks = { ranks: [4, 1, 1] };
+  const longshot = measureHeroSkills('longshot', {
+    loadout: ranks,
+    modifiers: { basicAttack: 100, power: 10 },
+  });
+  assert.deepEqual(longshot.skills[0].rawHits, [230, 46, 46, 46, 46, 46, 46]);
+  assert.deepEqual(longshot.skills[2].rawHits, [70, 70, 70, 70, 70]);
+
+  const freesia = measureHeroSkills('freesia', {
+    loadout: { ranks: [1, 4, 1] },
+    modifiers: { power: 100 },
+  });
+  assert.equal(freesia.skills[1].rawTotal, 240);
+  assert.equal(freesia.skills[1].effects.barrier?.amount, 270);
+
+  const abyss = measureHeroSkills('abyss', { loadout: { ranks: [1, 1, 4] } });
+  assert.equal(abyss.skills[2].hitCount, 4);
+  assert.equal(raidChampionDamage('theresa', 'magic', 1000, { magicResistance: 8 }), 674);
 });

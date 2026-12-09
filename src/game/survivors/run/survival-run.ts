@@ -1,3 +1,4 @@
+import { grownPower } from '../../combat/combat-loadout.ts';
 import type { CombatPoint, Skill } from '../../combat/combat-state.ts';
 import { applyStatEffects } from '../../combat/stat-effects.ts';
 import {
@@ -718,7 +719,7 @@ export class SurvivalRun implements SurvivalRunView {
     const blast = this.#special('deathBlast');
     if (blast) {
       const { radius, powerScale } = blast.effect;
-      const power = this.#match.combatants[this.#player]!.stats.power;
+      const power = grownPower(this.#match.combatants[this.#player]!, undefined);
       this.#hurtAround(combatant, radius, power * powerScale * blast.level, entry.slot);
       this.#flourish({ kind: 'blast', x: combatant.x, z: combatant.z, radius });
     }
@@ -857,7 +858,7 @@ export class SurvivalRun implements SurvivalRunView {
     const player = match.combatants[this.#player]!;
     if (player.respawn) return;
     const reach = radius + 0.4 * (aura.level - 1);
-    this.#hurtAround(player, reach, player.stats.power * powerScale * aura.level);
+    this.#hurtAround(player, reach, grownPower(player, undefined) * powerScale * aura.level);
     this.#flourish({ kind: 'aura', x: player.x, z: player.z, radius: reach });
   }
 

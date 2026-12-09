@@ -130,7 +130,7 @@ const explosiveRound: HomingAttack = {
 };
 export const vallet = defineHero('vallet', {
   basicDelivery: { kind: 'homing', speed: 90 },
-  stats: { ...chartStats.vallet, power: fromLegacyHealth(10), radius: 3.8 },
+  stats: { ...chartStats.vallet, power: 0, effectPower: fromLegacyHealth(10), radius: 3.8 },
   create: () => new Vallet(),
   skills: [
     {

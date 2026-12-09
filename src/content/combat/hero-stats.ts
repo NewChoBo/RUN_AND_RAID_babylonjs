@@ -40,11 +40,19 @@ export const chartGrades = {
   vallet: { hp: 3, attack: 3, speed: 4, range: 4 },
 } as const satisfies Record<ChartHero, HeroChartGrades>;
 
-function rated({ hp, attack, speed, range }: HeroChartGrades) {
+const basicAttackOverrides: Partial<Record<ChartHero, number>> = {
+  hammer: basicDamage[4] + 2,
+  longshot: 48,
+  flare: 48,
+  drizz: basicDamage[4] - 2,
+};
+const hpOffsets: Partial<Record<ChartHero, number>> = { rildin: 20 };
+
+function rated(hero: ChartHero, { hp, attack, speed, range }: HeroChartGrades) {
   return {
     reach: basicReach[range],
-    hp: health[hp],
-    basicAttack: basicDamage[attack],
+    hp: health[hp] + (hpOffsets[hero] ?? 0),
+    basicAttack: basicAttackOverrides[hero] ?? basicDamage[attack],
     cooldown: attackIntervalTicks[speed],
   };
 }
@@ -52,7 +60,7 @@ function rated({ hp, attack, speed, range }: HeroChartGrades) {
 export const chartStats = Object.fromEntries(
   (Object.entries(chartGrades) as [ChartHero, HeroChartGrades][]).map(([hero, grades]) => [
     hero,
-    rated(grades),
+    rated(hero, grades),
   ]),
 ) as Record<ChartHero, ReturnType<typeof rated>>;
 
@@ -76,7 +84,8 @@ export function adjustedBasicStats(
 export const freesiaStats = {
   hp: 990,
   basicAttack: fromLegacyHealth(12),
-  power: fromLegacyHealth(10),
+  power: 0,
+  effectPower: fromLegacyHealth(10),
   reach: 8,
   cooldown: 32,
   radius: 4,
@@ -84,6 +93,7 @@ export const freesiaStats = {
 export const magnusStats = {
   ...chartStats.magnus,
   reach: chartStats.magnus.reach + 0.3,
-  power: fromLegacyHealth(10),
+  power: 0,
+  effectPower: fromLegacyHealth(10),
   radius: 4,
 } as const;

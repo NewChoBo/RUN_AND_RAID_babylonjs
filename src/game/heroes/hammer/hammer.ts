@@ -15,7 +15,7 @@ const landing = {
   on: 'land',
   area: { kind: 'circle', radius: w.radiusMetres },
   hit: {
-    powerScale: w.powerScale,
+    ...w.hit,
     forcedMotion: { kind: CombatEffectKind.KnockUp, ticks: w.knockUpTicks },
   },
 } as const satisfies AreaAttack;
@@ -23,7 +23,7 @@ const whirlwind = {
   kind: 'area',
   on: 'spinPulse',
   area: { kind: 'circle', radius: e.radiusMetres },
-  hit: { powerScale: e.powerScale },
+  hit: { ...e.hit },
 } as const satisfies AreaAttack;
 const hammerEvents: HeroEvents = {
   releaseSounds: { basic: 'hammer', q: 'hammer', w: 'hammer', e: 'blade', r: 'blade' },
@@ -37,7 +37,7 @@ const hammerEvents: HeroEvents = {
 };
 const slam = sweep(
   {
-    powerScale: q.powerScale,
+    ...q.hit,
     objectiveDamageScale: q.objectiveDamageScale,
     control: [slow(q.slowTicks, q.slowPercent)],
   },
@@ -66,10 +66,10 @@ export const hammer = defineHero('hammer', {
         kind: 'homing',
         speed: attackTiming.hammer.throwSpeed,
         windupSeconds: attackTiming.hammer.throwRelease / attackFramesPerSecond,
-        hit: { powerScale: r.powerScale, control: [stun(r.stunTicks)] },
+        hit: { ...r.hit, control: [stun(r.stunTicks)] },
         splash: {
           area: { kind: 'circle', radius: r.splashRadiusMetres },
-          hit: { powerScale: r.splashPowerScale },
+          hit: { ...r.hit, powerScale: r.splashScale },
         },
       },
     },

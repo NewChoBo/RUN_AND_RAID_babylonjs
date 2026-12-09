@@ -10,7 +10,7 @@ import type { FieldAttack, LockedProjectileAttack } from '../../combat/attack-ru
 import { arrowRain, ultimate, ultimateHit, rollingShot, scatter, scatterHit } from './tuning.ts';
 
 const arrowRainHit = {
-  powerScale: arrowRain.powerScale,
+  ...arrowRain.hit,
   objectiveDamageScale: arrowRain.objectiveDamageScale,
   control: [slow(arrowRain.slowTicks, arrowRain.slowPercent)],
 };

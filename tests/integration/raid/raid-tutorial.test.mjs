@@ -24,7 +24,7 @@ test('the tutorial teaches one control at a time inside a continuous 2v2 wagon m
   );
   assert.equal(match.training, undefined);
   assert.equal(kaiken.hp, RAID_TUTORIAL_MATCH.opponentStats.hp);
-  assert.ok(kaiken.stats.power < HEROES.kaiken.power);
+  assert.ok(kaiken.stats.basicAttack < HEROES.kaiken.basicAttack);
   const order = (action, payload) => assert.ok(lesson.dispatch(0, action, payload));
   const until = (check, limit = 380) => {
     for (let i = 0; i < limit && !check(); i++) {

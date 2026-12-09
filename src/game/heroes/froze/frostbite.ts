@@ -1,4 +1,4 @@
-import { fromLegacyHealth } from '../../combat/health-units.ts';
+import { skillRank } from '../../combat/skill-amount.ts';
 import type { CombatAttackEffect } from '#content/combat/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../hero-definition.ts';
 import type { CombatTarget, Skill } from '../../combat/combat-state.ts';
@@ -52,18 +52,17 @@ export class Frostbite implements HeroEvents {
       return;
     c.recordAreaImpact(2, c.self, counter.radiusMetres);
     for (const id of c.damageTargets(c.self, counter.radiusMetres))
-      c.strike(id, { powerScale: counter.powerScale, recurring: true, effectStage: 'periodic' }, 2);
+      c.strike(id, { ...counter.hit, recurring: true, effectStage: 'periodic' }, 2);
   }
   onOutgoingHit(c: HeroCombat, hit: Hit) {
     const chilled = (this.chilledUntil.get(hit.target) ?? 0) > c.tick();
     if (hit.skill === undefined && chilled) this.rechargeBy(passive.basicRechargeBonusTicks);
     if (hit.skill !== undefined && hit.skill !== 1)
       this.chilledUntil.set(hit.target, c.tick() + passive.frostbiteTicks);
-    if (hit.skill === 2 && hit.rule?.effectStage === 'periodic') {
-      const rank = (c.self.rageLoadout.iceShieldRank ?? 1) - 1;
-      const flat = counter.baseDamage[rank]! + (chilled ? counter.frostbiteBonus[rank]! : 0);
-      return Math.round(fromLegacyHealth(flat / counter.flatDamageDivisor) + hit.amount);
+    if (chilled && hit.skill === 2 && hit.rule?.effectStage === 'periodic') {
+      const rank = skillRank(c.self.rageLoadout, 2);
+      return hit.amount + counter.frostbiteBonus[rank - 1]!;
     }
-    return chilled ? Math.round(hit.amount * passive.frostbiteDamageMultiplier) : hit.amount;
+    return hit.amount;
   }
 }

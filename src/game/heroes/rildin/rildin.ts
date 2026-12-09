@@ -1,3 +1,4 @@
+import { officialAmount, skillRank } from '../../combat/skill-amount.ts';
 import { stats, chainSlash, advance, unboundSword, swordplayWindupScale } from './tuning.ts';
 import { startSkillCooldown } from '../../combat/skills/skill-cooldowns.ts';
 import {
@@ -50,7 +51,7 @@ const chainAttack: AreaAttack<'cast'> = {
     radius: (combat) => chainSlash.reach + swordReachBonus(combat.self, combat.tick()),
   },
   hit: {
-    powerScale: 1,
+    ...officialAmount([80, 95, 110, 125], 0.7),
     objectiveDamageScale: chainSlash.objectiveDamageScale,
     inheritsBasicHit: true,
   },
@@ -59,7 +60,7 @@ const counter: AreaAttack<'counter'> = {
   kind: 'area',
   on: 'counter',
   area: { kind: 'circle', radius: (c) => 5 + swordReachBonus(c.self, c.tick()) },
-  hit: { powerScale: 1, control: [stun(30)] },
+  hit: { ...officialAmount([80, 110, 140, 170], 0.8), control: [stun(30)] },
 };
 class Rildin implements HeroEvents {
   readonly releaseSounds = {
@@ -104,7 +105,7 @@ class Rildin implements HeroEvents {
     if (this.view.guardUntil <= combat.tick()) return false;
     this.view.guardUntil = 0;
     combat.counter(1);
-    const rank = combat.self.rageLoadout.counterRank ?? 1;
+    const rank = skillRank(combat.self.rageLoadout, 1);
     return { rageMultiplier: 2 + (rank - 1) * 0.5 };
   }
 }

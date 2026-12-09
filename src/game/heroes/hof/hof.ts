@@ -1,3 +1,4 @@
+import { skillRank } from '../../combat/skill-amount.ts';
 import { hofPowers, hofPowerScale } from './powers.ts';
 import { powerLevel } from '../hero-power.ts';
 import { hofTuning } from './tuning.ts';
@@ -22,19 +23,10 @@ import {
 } from './hof-turret-view.ts';
 
 const { stats, placement, turrets, targetHeight, eventRetention, r: detonation } = hofTuning;
-const [gun, frost, thunder] = turrets;
+const [, frost, thunder] = turrets;
 const shotSounds = ['shot', 'ice', 'spark'] as const;
 const overloadTuning = thunder.overload;
 const frostMetresPerTick = frost.projectileMetresPerSecond / authoredCombatHz;
-const hits = [
-  { powerScale: gun.powerScale, recurring: true },
-  {
-    powerScale: frost.powerScale,
-    recurring: true,
-    control: [slow(frost.slowTicks, frost.slowPercent)],
-  },
-  { powerScale: thunder.powerScale, recurring: true },
-] as const;
 
 function turretTargetHeight(combat: HeroCombat, target: CombatPoint | CombatantView) {
   return 'jumping' in target
@@ -65,8 +57,12 @@ class Workshop {
   place(c: HeroCombat, slot: TurretSlot, point: CombatPoint) {
     const tick = c.tick();
     const loadout = c.self.rageLoadout;
+    const gear = c.self.modifiers;
+    const gearShare = slot === 0 ? placement.gunDefenseGearShare : 0;
     const hp =
-      (placement.baseHp + placement.hpPerRank * (loadout.ranks?.[slot] ?? 1)) *
+      (placement.baseHp +
+        placement.hpPerRank * skillRank(loadout, slot) +
+        (gear.hp ?? 0) * gearShare) *
       (1 + hofPowerScale.armorPerLevel * powerLevel(loadout, 'hof:turret-armor'));
     const previous = this.deployment.items.find((item) => item.slot === slot);
     if (previous) this.deployment.remove(previous);
@@ -79,7 +75,17 @@ class Workshop {
       point,
       tick,
       c.self,
-      { maxHp: hp, lifetimeTicks, contactRadius },
+      {
+        maxHp: Math.round(hp),
+        lifetimeTicks,
+        contactRadius,
+        ...(gearShare && {
+          defense: {
+            armor: (gear.armor ?? 0) * gearShare,
+            magicResistance: (gear.magicResistance ?? 0) * gearShare,
+          },
+        }),
+      },
       { slot, next: tick + placement.setupTicks },
     );
     c.record(slot, point, 'ground');
@@ -150,7 +156,15 @@ class Workshop {
         c.deliverAt({
           target,
           skill: t.slot,
-          hit: hits[t.slot],
+          hit: {
+            ...turret.hit,
+            recurring: true,
+            ...(t.slot === 1 && {
+              control: [
+                slow(frost.slowTicks, frost.slowPercent[skillRank(c.self.rageLoadout, 1) - 1]!),
+              ],
+            }),
+          },
           delivery: flightTicks
             ? { kind: 'timed', ticks: flightTicks, origin: shot.from }
             : { kind: 'instant', contact: shot },
@@ -172,7 +186,7 @@ class Workshop {
           target,
           skill: 2,
           hit: {
-            powerScale: overloadTuning.powerScale,
+            ...overloadTuning.hit,
             recurring: true,
             control: [silence(overloadTuning.silenceTicks)],
           },
@@ -218,9 +232,8 @@ class Workshop {
       }
     }
     for (const [id, hit] of hits) {
-      const powerScale =
-        detonation.powerScale * (1 + detonation.overlapBonusScale * (hit.count - 1));
-      c.strike(id, { powerScale }, 3, false, hit.contact);
+      const powerScale = 1 + detonation.overlapBonusScale * (hit.count - 1);
+      c.strike(id, { ...detonation.hit, powerScale }, 3, false, hit.contact);
     }
     this.deployment.clear();
     for (const slot of [0, 1, 2] as const)

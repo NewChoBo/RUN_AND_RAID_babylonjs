@@ -1054,7 +1054,7 @@ export const en = {
     gradeShort: 'G{grade}',
     targetDefense: 'Reference target',
     noArmor: 'No armor',
-    defenseGradeOption: 'Grade {grade} ({percent}%)',
+    defenseGradeOption: 'Grade {grade} (physical {armor}% · magic {magic}%)',
     vsGrade: 'vs Grade {grade}',
     maxHp: 'Max HP',
     basicAttack: 'Basic attack',

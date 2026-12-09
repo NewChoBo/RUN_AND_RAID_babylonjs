@@ -61,12 +61,12 @@ test('armor and magic resistance use the damage school of each impact, including
   }
   // Shield-mode taunt and the lingering magnetic field can both hit from the W slot.
   assert.equal(impact(0, 2, { skill: 1, rule: { control: [{ kind: 'taunt', ticks: 30 }] } }), 58);
-  assert.equal(impact(0, 2, { skill: 1, rule: { effectStage: 'periodic' } }), 66);
+  assert.equal(impact(0, 2, { skill: 1, rule: { effectStage: 'periodic' } }), 79);
   assert.equal(impact(0, 3, { skill: 1, rule: { control: [{ kind: 'taunt', ticks: 30 }] } }), 66);
-  assert.equal(impact(0, 3, { skill: 1, rule: { effectStage: 'periodic' } }), 58);
+  assert.equal(impact(0, 3, { skill: 1, rule: { effectStage: 'periodic' } }), 71);
   // Flare's ordinary attack uses armor even though the impact is fire-colored.
   assert.equal(impact(1, 2), 58);
-  assert.equal(impact(1, 2, { skill: 0 }), 66);
+  assert.equal(impact(1, 2, { skill: 0 }), 79);
   assert.equal(impact(null, 2), 100);
   assert.equal(impact(1, 'wagon', { skill: 0 }), 100);
 });
@@ -80,7 +80,7 @@ test('a contact records its skill, mitigation and barrier absorption separately 
     () => {},
   );
   const hp = target.hp;
-  target.barrier = { amount: 70, until: 10 };
+  target.barrier = { amount: 83, until: 10 };
   hits.enqueue({ from: 0, target: 2, skill: 0, amount: 100 });
   hits.resolve(1);
   assert.equal(target.hp, hp);
@@ -104,7 +104,7 @@ test('a contact records its skill, mitigation and barrier absorption separately 
       ],
     ),
     [
-      [1, 0, 'fire', 'magic', 100, 66, 66, 0],
+      [1, 0, 'fire', 'magic', 100, 79, 79, 0],
       [2, 'basic', 'fire', 'physical', 100, 58, 4, -54],
     ],
   );
@@ -128,11 +128,11 @@ test('equipment armor applies and skill lifesteal counts only HP lost after abso
   hammer.barrier = { amount: 34, until: 30 };
   hits.enqueue({ from: 0, target: 2, skill: 0, amount: 100 });
   hits.resolve(2);
-  assert.equal(hammer.stats.hp - hammer.hp, 32);
-  assert.equal(kaiken.hp - hp, 3);
+  assert.equal(hammer.stats.hp - hammer.hp, 45);
+  assert.equal(kaiken.hp - hp, 4);
   hits.enqueue({ from: 0, target: 'wagon', skill: 0, amount: 100 });
   hits.resolve(3);
-  assert.equal(kaiken.hp - hp, 3);
+  assert.equal(kaiken.hp - hp, 4);
 });
 
 function stageDefenseFight(heroes, { loadouts } = {}) {
@@ -201,7 +201,7 @@ test('Flower Grace uses equipped power and stacks with gear and Holy Armor', () 
     const ally = match.combatants[1];
     const equipmentResistance = ally.modifiers.magicResistance;
     assert.ok(ally.stats.power > HEROES[fighter].power);
-    const passive = fighter === 'freesia' ? 6.7 : 0;
+    const passive = fighter === 'freesia' ? ally.stats.power * 0.25 : 0;
     const aura = 8;
     assert.equal(
       magic.afterDefense,
@@ -252,11 +252,11 @@ test('Steadfast adds armor per living rival within three metres and excludes the
     while (health === hammer.hp && match.tick < 55) match.step();
     return health - hammer.hp;
   }
-  // The 490-point physical arrow crosses the same target; the wagon is nearby in all four cases.
-  assert.equal(piercingDamage(-3, 3.1), 284);
-  assert.equal(piercingDamage(3.5, 3.1), 275);
-  assert.equal(piercingDamage(3.5, 3), 266);
-  assert.equal(piercingDamage(3.5, 3, true), 275);
+  // The 400-point physical arrow crosses the same target; the wagon is nearby in all four cases.
+  assert.equal(piercingDamage(-3, 3.1), 232);
+  assert.equal(piercingDamage(3.5, 3.1), 224);
+  assert.equal(piercingDamage(3.5, 3), 217);
+  assert.equal(piercingDamage(3.5, 3, true), 224);
 });
 
 test('Ice Shield lets a physical skill land and still blocks the following elemental spell', () => {
@@ -267,11 +267,11 @@ test('Ice Shield lets a physical skill land and still blocks the following eleme
   assert.ok(match.cast(0, 0));
   const release = match.actions.at(-1).releaseTick;
   while (match.tick < release) match.step();
-  assert.equal(hp - victim.hp, 206);
+  assert.equal(hp - victim.hp, 53);
   assert.ok(victim.heroView.guardUntil > match.tick);
   assert.ok(match.cast(1, 1));
   match.step();
-  assert.equal(hp - victim.hp, 206);
+  assert.equal(hp - victim.hp, 53);
   assert.equal(victim.heroView.guardUntil, 0);
 });
 
@@ -286,22 +286,22 @@ test('Jade gains magic resistance and penetration exactly while she carries her 
     match.step();
     return [before[0] - jade.hp, before[1] - flare.hp];
   }
-  assert.deepEqual(tradeSpells(), [172, 258]);
+  assert.deepEqual(tradeSpells(), [81, 104]);
   assert.ok(match.cast(0, 0, 1));
   assert.ok(ally.barrier);
   ally.barrier = null; // Losing the granted shield does not return the orb.
-  assert.deepEqual(tradeSpells(), [188, 251]);
+  assert.deepEqual(tradeSpells(), [89, 102]);
   jade.cooldowns[0] = 0;
   assert.ok(match.cast(0, 0, 0));
   jade.barrier = null;
-  assert.deepEqual(tradeSpells(), [172, 258]);
+  assert.deepEqual(tradeSpells(), [81, 104]);
 
   // While carrying the orb Jade still uses her plain armor against Hammer's physical Q.
   const before = jade.hp;
   assert.ok(match.cast(3, 0));
   const release = match.actions.at(-1).releaseTick;
   while (match.tick < release) match.step();
-  assert.equal(before - jade.hp, 206);
+  assert.equal(before - jade.hp, 53);
 });
 
 test('Jade discharges from either carrier without damaging the ally or piercing the wagon', () => {
@@ -315,7 +315,7 @@ test('Jade discharges from either carrier without damaging the ally or piercing 
     const shield = carrier.barrier.amount;
     assert.ok(match.cast(0, 1));
     match.step();
-    assert.equal(match.damage[0] - before, 348);
+    assert.equal(match.damage[0] - before, 120);
     assert.equal(ally.hp, HEROES.longshot.hp);
     assert.equal(carrier.barrier.amount, shield);
   }
@@ -338,7 +338,7 @@ test('Kali’s armed basic hits armor and each following poison tick hits magic 
   assert.equal(pawnConditions(match, flare).poison, false);
   for (let pulse = 1; pulse <= 3; pulse++) {
     for (let i = 0; i < RAID_HZ; i++) match.step();
-    assert.equal(HEROES.hammer.hp - hammer.hp, 58 + 51 * pulse);
+    assert.equal(HEROES.hammer.hp - hammer.hp, 58 + 40 * pulse);
     assert.equal(pawnConditions(match, hammer).poison, pulse < 3);
   }
 });
@@ -349,8 +349,8 @@ test('only substantial resolved direct hits trigger a short local camera respons
   const strike = (overrides) =>
     hits.enqueue({ from: 0, target: 'wagon', amount: 30, ...overrides });
   strike({});
-  strike({ skill: 0, amount: 208 });
-  strike({ skill: 0, amount: 209 });
+  strike({ skill: 0, amount: 230 });
+  strike({ skill: 0, amount: 231 });
   strike({ skill: 1, rule: { recurring: true } });
   strike({ from: null, target: victim.slot, amount: 209 });
   hits.resolve(40);
@@ -387,7 +387,7 @@ test('a full-health Longshot survives Hammer’s opening combo and falls to sust
 
   assert.ok(match.cast(0, 0));
   let firstHit;
-  while (!target.respawn && match.tick < 9 * RAID_HZ) {
+  while (!target.respawn && match.tick < 14 * RAID_HZ) {
     if (match.tick === 10) assert.ok(match.cast(0, 1, { x: target.x, z: target.z + 3 }));
     if (match.tick === 26) assert.ok(match.cast(0, 2));
     match.step();
@@ -618,7 +618,7 @@ test('traded kills, duplicate lethal hits, wagon destruction and environmental K
   hits.enqueue({ from: null, target: other.slot, amount: other.hp });
   hits.enqueue({ from: killer.slot, target: 'wagon', amount: WAGON_HP });
   hits.resolve(1);
-  assert.equal(hits.damage[0], WAGON_HP);
+  assert.equal(hits.damage[0], Math.round(WAGON_HP * 0.905));
   assert.equal(other.deaths, 1);
   assert.equal(ally.assists, 0);
   assert.deepEqual(hits.healingFlights, []);

@@ -4,7 +4,7 @@ import { raidEffectSpace } from '#presentation/raid/raid-effect-space.ts';
 import { raidChampionDamage } from '../../../src/content/raid/balance/defenses.ts';
 import { NullEngine, Scene, TransformNode } from '@babylonjs/core';
 import { daggerReleaseTicks } from '../../../src/game/heroes/swift/tuning.ts';
-import { RaidMatch, RAID_HZ, WAGON, HEROES } from '../../../src/game/raid/raid-match.ts';
+import { RaidMatch, RAID_HZ, WAGON } from '../../../src/game/raid/raid-match.ts';
 import { createSwiftDaggerFx } from '../../../src/platform/browser/babylon/effects/heroes/swift/swift-dagger.ts';
 
 function practice() {
@@ -53,7 +53,7 @@ test('tracking dagger follows only the selected target and starts the five-secon
   step(match, 1);
   target.x = 1.5;
   while (caster.heroView.trackingDagger) match.step();
-  assert.equal(target.hp, hp - raidChampionDamage(target.hero, 'physical', HEROES.swift.power));
+  assert.equal(target.hp, hp - raidChampionDamage(target.hero, 'physical', 80));
   assert.equal(other.hp, otherHp);
   assert.equal(caster.lastStrike, 2);
   assert.equal(caster.heroView.quarry, 2);
