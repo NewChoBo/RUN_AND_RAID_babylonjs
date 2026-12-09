@@ -120,7 +120,7 @@ async function openSurvival(renderer, canvas) {
  */
 async function openRaid(renderer, canvas, heroes, nearRival = false) {
   const [{ raidEngine }, { RaidMatch }, { loadHeroes, heroSkill }] = await Promise.all([
-    import('/src/platform/browser/rendering/battle-renderer.ts'),
+    import('/src/platform/browser/rendering/raid/raid-engine.ts'),
     import('/src/game/raid/raid-match.ts'),
     import('/src/game/heroes/hero-catalog.ts'),
   ]);

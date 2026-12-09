@@ -17,9 +17,6 @@ const shared = {
   app: { raid: 8, survivors: 1, 'third-person': 1 },
   'content/locales': { raid: 2 },
   'features/shop': { raid: 2 },
-  // Each names its modes to register their custom draws, stages or views.
-  'platform/browser/babylon': { raid: 1 },
-  'platform/browser/rendering': { raid: 1 },
 };
 
 /** Folders of a game layer that every mode uses, or that belong to the application. */

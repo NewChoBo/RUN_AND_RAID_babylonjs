@@ -1,7 +1,6 @@
 import { aimLane } from './customs/aim-lane.ts';
 import { visionVeil } from './customs/veil.ts';
 import { heroFinish } from './customs/hero-finish.ts';
-import { raidCustoms } from './raid/raid-course.ts';
 import { practiceCombat } from './customs/practice-combat.ts';
 import { createBabylonDriver } from '@run-and-raid/engine-driver-babylon/babylon-driver.ts';
 
@@ -15,8 +14,3 @@ export const babylonStageDriver = createBabylonDriver({
 });
 
 export const babylonFieldDriver = createBabylonDriver({ finishes: [heroFinish] });
-
-export const babylonRaidDriver = createBabylonDriver({
-  customs: [...raidCustoms, aimLane],
-  finishes: [heroFinish],
-});

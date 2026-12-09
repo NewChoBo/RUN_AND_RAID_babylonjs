@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  raidEngine,
   practiceEngine,
   practiceRenderers,
 } from '../../../src/platform/browser/rendering/battle-renderer.ts';
+import { raidEngine } from '../../../src/platform/browser/rendering/raid/raid-engine.ts';
 
 test('raid selects a supported engine and falls back to Babylon for Unity', () => {
   const babylon = raidEngine('babylon');
