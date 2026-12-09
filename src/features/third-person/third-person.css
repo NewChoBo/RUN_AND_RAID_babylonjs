@@ -35,24 +35,15 @@
   }
 }
 @media (max-height: 500px) {
-  .survival-field:has(.field-reticle) .survival-field-score {
+  .field-screen:has(.field-reticle) .field-score {
     display: inline;
     font-size: 11px;
   }
 }
 
 @media (max-height: 500px) and (max-width: 720px) {
-  .survival-field:has(.field-reticle) .survival-field-keys {
+  .field-screen:has(.field-reticle) .field-keys {
     display: none;
-  }
-  .survival-field:has(.field-reticle) .survival-run-top {
-    left: auto;
-    right: var(--gutter);
-    transform: none;
-  }
-  .survival-field:has(.field-reticle) .survival-run-growth {
-    bottom: calc(var(--base) + 50px);
-    left: 36%;
   }
 }
 

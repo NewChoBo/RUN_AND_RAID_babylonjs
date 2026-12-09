@@ -100,11 +100,11 @@ export function createSurvivalField(
         // The run is the mode; the practice field with one slime stays for trying skills.
         let encounter: Mode = 'run';
         const modes = element('div', menu);
-        modes.className = 'survival-mode-choice';
+        modes.className = 'field-mode-choice';
         modes.setAttribute('role', 'group');
-        modes.setAttribute('aria-label', t('survivors', 'mode'));
+        modes.setAttribute('aria-label', t('field', 'mode'));
         const modeInfo = element('p', menu);
-        modeInfo.className = 'survival-mode-info';
+        modeInfo.className = 'field-mode-info';
         const modeButtons = (['run', 'slime', 'terrain'] as const).map((mode) => {
           const control = uiButton(t('survivors', modeNames[mode]), {
             action: () => choose(mode),

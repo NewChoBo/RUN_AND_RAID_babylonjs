@@ -16,11 +16,11 @@ export type FieldLaunch = (entry: FieldEntry) => Promise<() => void>;
 export function fieldMapChoice(menu: HTMLElement) {
   let map: 'village' | undefined;
   const maps = element('div', menu);
-  maps.className = 'survival-mode-choice';
+  maps.className = 'field-mode-choice';
   maps.setAttribute('role', 'group');
-  maps.setAttribute('aria-label', t('survivors', 'map'));
+  maps.setAttribute('aria-label', t('field', 'map'));
   const mapButtons = ([undefined, 'village'] as const).map((id) => {
-    const control = uiButton(t('survivors', id ? 'mapVillage' : 'mapMeadow'), {
+    const control = uiButton(t('field', id ? 'mapVillage' : 'mapMeadow'), {
       action: () => chooseMap(id),
       variant: 'compact',
     });
@@ -41,13 +41,13 @@ export function openFieldPicker(
   exit: () => void,
   title: string,
   configure: (menu: HTMLElement) => FieldLaunch,
-  exitLabel = t('survivors', 'exit'),
+  exitLabel = t('field', 'exit'),
   heroes: readonly HeroId[] = ORIGINAL_HERO_IDS,
 ) {
   const picker = element('main', document.body);
-  picker.className = 'survival-field';
+  picker.className = 'field-screen';
   const menu = element('section', picker);
-  menu.className = 'survival-hero-picker ui-surface';
+  menu.className = 'field-hero-picker ui-surface';
   const heading = element('header', menu);
   heading.append(uiButton(exitLabel, { action: exit, variant: 'compact' }));
   element('h1', heading, title);
@@ -55,7 +55,7 @@ export function openFieldPicker(
   options.className = 'field-picker-options';
   const launch = configure(options);
   const roster = element('div', menu);
-  roster.className = 'survival-hero-roster';
+  roster.className = 'field-hero-roster';
   const status = element('output', menu);
   status.setAttribute('aria-live', 'polite');
   let session: AbortController | undefined;
@@ -65,7 +65,7 @@ export function openFieldPicker(
     const controller = new AbortController();
     session = controller;
     options.inert = roster.inert = true;
-    status.textContent = t('survivors', 'loading');
+    status.textContent = t('field', 'loading');
     try {
       const showField = await launch({
         hero,
@@ -96,8 +96,7 @@ export function openFieldPicker(
       if (!(error instanceof FieldLaunchError)) console.error(error);
       session = undefined;
       picker.hidden = options.inert = roster.inert = false;
-      status.textContent =
-        error instanceof FieldLaunchError ? error.message : t('survivors', 'error');
+      status.textContent = error instanceof FieldLaunchError ? error.message : t('field', 'error');
     }
   }
   for (const hero of heroes) {

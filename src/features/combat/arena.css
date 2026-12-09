@@ -22,7 +22,7 @@
   text-align: end;
 }
 @media (max-width: 1050px) {
-  .survival-field:has(.tps-scoreboard) .survival-field-keys {
+  .field-screen:has(.tps-scoreboard) .field-keys {
     display: none;
   }
 }
@@ -34,7 +34,7 @@
 }
 
 @media (max-height: 420px) {
-  .survival-hero-picker:has(.tps-room-setup:not([hidden])) {
+  .field-hero-picker:has(.tps-room-setup:not([hidden])) {
     display: grid;
     grid-template-areas: 'heading heading' 'options roster' 'status status';
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -46,7 +46,7 @@
     > output {
       grid-area: status;
     }
-    .survival-hero-roster {
+    .field-hero-roster {
       grid-area: roster;
     }
     .field-picker-options {
@@ -59,10 +59,10 @@
         flex-shrink: 0;
       }
     }
-    .survival-mode-choice {
+    .field-mode-choice {
       flex-wrap: wrap;
     }
-    .survival-mode-info {
+    .field-mode-info {
       order: 1;
     }
   }

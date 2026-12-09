@@ -621,9 +621,8 @@ export const ko = {
     instructions:
       '필드를 클릭해 조준을 시작하세요. 우클릭을 누르고 있으면 정조준하고 V로 카메라 어깨를 바꿉니다. 터치에서는 화면 오른쪽을 끌어 조준하고 정조준 버튼을 눌러 확대를 켜거나 끕니다.',
   },
-  survivors: {
+  field: {
     field: '생존전 필드',
-    selectHero: '영웅 선택',
     movement: '이동',
     keyboard: '이동 · WASD / 방향키 · 점프 · Space',
     skillAim: '방향키로 조준 · Enter 시전 · Esc 취소',
@@ -637,13 +636,17 @@ export const ko = {
     error: '필드를 불러오지 못했습니다.',
     exit: '로비로',
     mode: '모드',
+    map: '맵',
+    mapMeadow: '평원',
+    mapVillage: '중세 마을',
+    defeat: '쓰러졌습니다',
+  },
+  survivors: {
+    selectHero: '영웅 선택',
     modeRun: '생존전',
     modeRunInfo: '라운드마다 몬스터 무리, 전기 피하기, 보스 레이드가 섞여 나옵니다.',
     modePractice: '연습장',
     modePracticeInfo: '슬라임 한 마리를 상대로 스킬을 시험합니다.',
-    map: '맵',
-    mapMeadow: '평원',
-    mapVillage: '중세 마을',
     modeTerrain: '지형 연습장',
     modeTerrainInfo:
       '계단, 단상, 벽, 경사로, 구덩이와 늪이 있는 맵에서 점프로 오르내리며 허수아비를 칩니다.',
@@ -660,7 +663,6 @@ export const ko = {
     upgradeKeys: '스킬 강화 · 1 2 3 4',
     boss: '보스',
     victory: '생존 성공',
-    defeat: '쓰러졌습니다',
     resultRound: '라운드 {round}/{rounds}',
     resultTime: '버틴 시간 {time}',
     resultLevel: '레벨 {level}',

@@ -1,4 +1,4 @@
-.survival-field {
+.field-screen {
   --gutter: max(10px, var(--safe-right));
   --base: max(8px, var(--safe-bottom));
   --disc: clamp(46px, 11.8dvh, 60px);
@@ -11,24 +11,24 @@
   z-index: 1;
   background: #222e26;
 }
-.survival-field-surface,
-.survival-field-surface canvas,
-.survival-fog {
+.field-surface,
+.field-surface canvas,
+.field-fog {
   position: absolute;
   inset: 0;
 }
 html:has(canvas[data-native-renderer]),
 body:has(canvas[data-native-renderer]),
-.survival-field:has(canvas[data-native-renderer]) {
+.field-screen:has(canvas[data-native-renderer]) {
   background: transparent;
 }
-.survival-field canvas {
+.field-screen canvas {
   display: block;
   width: 100%;
   height: 100%;
   touch-action: none;
 }
-.survival-field-toolbar {
+.field-toolbar {
   position: absolute;
   inset: max(8px, var(--safe-top)) auto auto max(8px, var(--safe-left));
   display: flex;
@@ -36,11 +36,11 @@ body:has(canvas[data-native-renderer]),
   gap: 0.7em;
   padding: 4px 10px 4px 4px;
 }
-.survival-field .combat-status {
+.field-screen .combat-status {
   --hud-left: max(8px, var(--safe-left));
   inset-block-start: calc(var(--hud-top) + 52px);
 }
-.survival-hero-picker {
+.field-hero-picker {
   position: absolute;
   inset: max(8px, var(--safe-top)) max(8px, var(--safe-right)) max(8px, var(--safe-bottom))
     max(8px, var(--safe-left));
@@ -49,51 +49,51 @@ body:has(canvas[data-native-renderer]),
   padding: 8px;
   gap: 8px;
 }
-.survival-hero-picker header {
+.field-hero-picker header {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.survival-hero-picker h1 {
+.field-hero-picker h1 {
   font-size: 1.1rem;
   margin: 0;
 }
-.survival-mode-choice {
+.field-mode-choice {
   display: flex;
   gap: 6px;
 }
-.survival-mode-info {
+.field-mode-info {
   margin: 0;
   font-size: 0.85rem;
 }
-.survival-hero-roster {
+.field-hero-roster {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
   align-content: start;
   overflow: auto;
   gap: 6px;
 }
-.survival-hero-roster button {
+.field-hero-roster button {
   display: flex;
   align-items: center;
   gap: 6px;
   min-height: 44px;
 }
-.survival-hero-roster img {
+.field-hero-roster img {
   width: 34px;
   height: 34px;
   object-fit: cover;
 }
 @media (max-height: 319px) {
-  .survival-hero-picker {
+  .field-hero-picker {
     overflow: auto;
   }
-  .survival-hero-roster {
+  .field-hero-roster {
     flex: none;
     overflow: visible;
   }
 }
-.survival-cancel-aim {
+.field-cancel-aim {
   position: absolute;
   z-index: 2;
   top: var(--hud-top);
@@ -101,14 +101,14 @@ body:has(canvas[data-native-renderer]),
 }
 /* The field is seen from above, so a taller pad gives finer control over range. It stops below
    the top toolbar. */
-.survival-field .combat-aim {
+.field-screen .combat-aim {
   --aim-pad-height: clamp(
     96px,
     min(62dvh, calc(100dvh - var(--hud-top) - var(--base) - 60px)),
     360px
   );
 }
-.survival-aim-help {
+.field-aim-help {
   position: absolute;
   z-index: 1;
   margin: 0;
@@ -118,23 +118,23 @@ body:has(canvas[data-native-renderer]),
   pointer-events: none;
 }
 @media not (any-pointer: coarse) {
-  .survival-field .combat-aim-pad {
+  .field-screen .combat-aim-pad {
     pointer-events: none;
   }
-  .survival-field .combat-aim-readout > span:first-child {
+  .field-screen .combat-aim-readout > span:first-child {
     display: none;
   }
 }
-.survival-field-actions .combat-skill-rack,
-.survival-field-jump {
+.field-actions .combat-skill-rack,
+.field-jump {
   position: absolute;
   right: var(--gutter);
   bottom: var(--base);
 }
-.survival-field-actions :is(kbd, small) {
+.field-actions :is(kbd, small) {
   font-size: 11px;
 }
-.survival-field-actions .combat-skill-button :is(kbd, small) {
+.field-actions .combat-skill-button :is(kbd, small) {
   position: absolute;
   color: white;
   text-shadow:
@@ -142,34 +142,34 @@ body:has(canvas[data-native-renderer]),
     0 1px 4px #000,
     0 1px 6px #000;
 }
-.survival-field-actions .combat-skill-button kbd {
+.field-actions .combat-skill-button kbd {
   bottom: 2px;
 }
-.survival-field-actions .combat-skill-button small {
+.field-actions .combat-skill-button small {
   font-size: 17px;
 }
 @media (any-pointer: coarse) {
-  .survival-field-keys {
+  .field-keys {
     display: none;
   }
-  .survival-field-actions .combat-skill-button kbd {
+  .field-actions .combat-skill-button kbd {
     font-size: 0;
   }
-  .survival-field-actions .combat-skill-button kbd::after {
+  .field-actions .combat-skill-button kbd::after {
     content: attr(data-touch-label);
     font-size: 11px;
   }
 }
 @media (max-height: 350px) {
-  .survival-field {
+  .field-screen {
     --jump-size: clamp(54px, 12vw, 66px);
   }
-  .survival-field-jump {
+  .field-jump {
     right: calc(var(--gutter) + (var(--wheel-column) - var(--jump-size)) / 2);
   }
 }
 @media (max-width: 850px) {
-  .survival-field-toolbar {
+  .field-toolbar {
     flex-wrap: wrap;
     max-width: calc(100% - 16px);
     gap: 4px 8px;
@@ -179,31 +179,31 @@ body:has(canvas[data-native-renderer]),
 /* A short landscape screen keeps the field clear: the toolbar shrinks to icons and gives up its
    readout (health shows over the hero, kills in the round strip). */
 @media (max-height: 500px) {
-  .survival-field-toolbar {
+  .field-toolbar {
     gap: 4px;
     padding: 3px;
     max-width: none;
     flex-wrap: nowrap;
   }
-  .survival-field-toolbar .ui-button-label,
-  .survival-field-score {
+  .field-toolbar .ui-button-label,
+  .field-score {
     display: none;
   }
-  .survival-field-toolbar .ui-icon-label-button {
+  .field-toolbar .ui-icon-label-button {
     min-inline-size: 36px;
     padding-inline: 6px;
     justify-content: center;
   }
-  .survival-field .combat-status {
+  .field-screen .combat-status {
     inset-block-start: calc(var(--hud-top) + 46px);
   }
 }
 /* Darkness beyond what the player's side sees. It lets the field's input through. */
-.survival-fog {
-  --survival-fog: #050907c7;
+.field-fog {
+  --field-fog: #050907c7;
   pointer-events: none;
 }
-.survival-fog[hidden] {
+.field-fog[hidden] {
   display: none;
 }
 

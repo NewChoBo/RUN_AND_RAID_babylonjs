@@ -622,9 +622,8 @@ export const en = {
     instructions:
       'Click the field to start aiming. Hold the right mouse button for precise aim and press V to swap shoulders. On touch, drag on the right to look and tap Aim to toggle zoom.',
   },
-  survivors: {
+  field: {
     field: 'Survival field',
-    selectHero: 'Select a hero',
     movement: 'Move',
     keyboard: 'Move · WASD / Arrow keys · Jump · Space',
     skillAim: 'Arrow keys to aim · Enter to cast · Esc to cancel',
@@ -638,13 +637,17 @@ export const en = {
     error: 'Could not load the field.',
     exit: 'Back to lobby',
     mode: 'Mode',
+    map: 'Map',
+    mapMeadow: 'Meadow',
+    mapVillage: 'Medieval village',
+    defeat: 'You fell',
+  },
+  survivors: {
+    selectHero: 'Select a hero',
     modeRun: 'Survival',
     modeRunInfo: 'Rounds mix monster hordes, lightning to dodge and boss raids.',
     modePractice: 'Practice',
     modePracticeInfo: 'Try your skills on a single slime.',
-    map: 'Map',
-    mapMeadow: 'Meadow',
-    mapVillage: 'Medieval village',
     modeTerrain: 'Proving ground',
     modeTerrainInfo:
       'Jump onto ledges, take the ramp and stairs, mind the pit and mire, and strike the dummies.',
@@ -661,7 +664,6 @@ export const en = {
     upgradeKeys: 'Upgrade skills · 1 2 3 4',
     boss: 'Boss',
     victory: 'You survived',
-    defeat: 'You fell',
     resultRound: 'Round {round}/{rounds}',
     resultTime: 'Survived {time}',
     resultLevel: 'Level {level}',

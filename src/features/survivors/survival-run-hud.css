@@ -243,3 +243,15 @@
     display: none;
   }
 }
+/* Under a crosshair the middle of a short screen stays clear. */
+@media (max-height: 500px) and (max-width: 720px) {
+  .field-screen:has(.field-reticle) .survival-run-top {
+    left: auto;
+    right: var(--gutter);
+    transform: none;
+  }
+  .field-screen:has(.field-reticle) .survival-run-growth {
+    bottom: calc(var(--base) + 50px);
+    left: 36%;
+  }
+}

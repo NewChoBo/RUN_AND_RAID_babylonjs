@@ -53,7 +53,7 @@ export function deathmatchScenario(
     configure(panel) {
       panel.className = 'tps-room-setup';
       const actions = element('div', panel);
-      actions.className = 'survival-mode-choice';
+      actions.className = 'field-mode-choice';
       const host = uiButton(t('teamArena', 'host'), {
         variant: 'compact',
         action: () => select(true),

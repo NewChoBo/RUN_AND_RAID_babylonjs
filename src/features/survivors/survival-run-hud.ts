@@ -178,7 +178,7 @@ export function createSurvivalRunHud(
 
   function showResult() {
     resultShown = true;
-    const title = t('survivors', run.outcome === 'victory' ? 'victory' : 'defeat');
+    const title = run.outcome === 'victory' ? t('survivors', 'victory') : t('field', 'defeat');
     dialogHeader(result, title, { dismissible: false });
     const facts = element('ul', result);
     facts.className = 'survival-run-facts';
@@ -186,7 +186,7 @@ export function createSurvivalRunHud(
       t('survivors', 'resultRound', { round: run.round, rounds: run.rounds }),
       t('survivors', 'resultTime', { time: clock(run.elapsedTicks) }),
       t('survivors', 'resultLevel', { level: run.level }),
-      t('survivors', 'kills', { value: run.kills }),
+      t('field', 'kills', { value: run.kills }),
     ])
       element('li', facts, fact);
     const choices = element('div', result);
@@ -194,7 +194,7 @@ export function createSurvivalRunHud(
     choices.append(
       uiButton(t('survivors', 'retry'), { action: actions.retry }),
       uiButton(t('survivors', 'changeHero'), { action: actions.changeHero }),
-      uiButton(t('survivors', 'exit'), { action: actions.exit }),
+      uiButton(t('field', 'exit'), { action: actions.exit }),
     );
     result.showModal();
   }
@@ -207,7 +207,7 @@ export function createSurvivalRunHud(
       const left = run.phaseTicksLeft;
       set(time, left ? t('survivors', 'roundTime', { seconds: Math.ceil(left / tickRate) }) : '');
       set(killCount, String(run.kills));
-      kills.setAttribute('aria-label', t('survivors', 'kills', { value: run.kills }));
+      kills.setAttribute('aria-label', t('field', 'kills', { value: run.kills }));
       top.dataset.phase = run.phase;
 
       set(level, t('survivors', 'level', { level: run.level }));

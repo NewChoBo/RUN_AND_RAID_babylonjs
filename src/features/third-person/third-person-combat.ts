@@ -18,9 +18,9 @@ export function openThirdPersonCombat(
   openFieldPicker(signal, exit, t('ui', 'thirdPersonCombat'), (menu) => {
     let selected = scenarios[0];
     const group = element('div', menu);
-    group.className = 'survival-mode-choice';
+    group.className = 'field-mode-choice';
     group.setAttribute('role', 'group');
-    group.setAttribute('aria-label', t('survivors', 'mode'));
+    group.setAttribute('aria-label', t('field', 'mode'));
     const rooms = [
       ...scenarios,
       deathmatchScenario((surface, signal, label, game, slot) =>
@@ -44,7 +44,7 @@ export function openThirdPersonCombat(
       group.append(button);
     }
     const help = element('p', menu, instructions(!!selected.configure));
-    help.className = 'survival-mode-info';
+    help.className = 'field-mode-info';
     const map = fieldMapChoice(menu);
     for (const scenario of rooms) {
       if (!scenario.configure) continue;

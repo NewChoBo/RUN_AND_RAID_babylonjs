@@ -67,7 +67,7 @@ export function openMapEditor(
   let modelError = false;
   const bar = element('header', main);
   bar.className = 'map-editor-bar';
-  bar.append(uiButton(t('survivors', 'exit'), { action: exit, variant: 'compact' }));
+  bar.append(uiButton(t('field', 'exit'), { action: exit, variant: 'compact' }));
   element('h1', bar, t('ui', 'mapEditor'));
   const undo = uiButton(label('undo'), {
     action: () => {

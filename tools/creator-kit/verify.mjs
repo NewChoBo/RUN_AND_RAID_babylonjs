@@ -126,7 +126,7 @@ try {
   const built = await openPage();
   await built.getByRole('button', { name: '플레이 테스트' }).click();
   await built.getByRole('button', { name: '롱샷' }).click();
-  await built.locator('.survival-field-toolbar [aria-controls="game-settings"]').click();
+  await built.locator('.field-toolbar [aria-controls="game-settings"]').click();
   await built.getByRole('tab', { name: '그래픽' }).click();
   const renderer = built.locator('#settings-renderer');
   assert.equal(await renderer.inputValue(), 'babylon');
@@ -159,7 +159,7 @@ try {
   await mkdir(out, { recursive: true });
   await built.screenshot({ path: join(out, 'starter-win.png') });
   times.won = Date.now() - start;
-  await built.locator('.survival-field-toolbar').getByRole('button', { name: '편집기로' }).click();
+  await built.locator('.field-toolbar').getByRole('button', { name: '편집기로' }).click();
   await built.getByRole('button', { name: '로비로' }).click();
   assert.equal(await built.locator('#game-settings').count(), 0);
   assert.deepEqual(errors, []);

@@ -37,19 +37,19 @@ export function mountCombatField(
   const practice = encounter.session;
   const combatMode = mode.attacks === 'direct' ? mode : undefined;
   const screen = element('main', document.body);
-  screen.className = 'survival-field';
+  screen.className = 'field-screen';
   screen.inert = true;
   screen.style.visibility = 'hidden';
   signal.addEventListener('abort', () => screen.remove(), { once: true });
   const title = combatMode?.title() ?? t('ui', 'experimentOpenField');
   screen.setAttribute('aria-label', title);
   const surface = element('div', screen);
-  surface.className = 'survival-field-surface';
-  const renderHost = encounter.renderer(surface, combatMode?.title() ?? t('survivors', 'field'));
+  surface.className = 'field-surface';
+  const renderHost = encounter.renderer(surface, combatMode?.title() ?? t('field', 'field'));
   const drawCombatNumbers = createCombatNumbers(screen);
   // The fog of war: darkness over the field beyond what the player's side sees, under the HUD.
   const fog = document.createElement('div');
-  fog.className = 'survival-fog';
+  fog.className = 'field-fog';
   fog.hidden = true;
   surface.after(fog);
   function drawFog(field: FieldStage) {
@@ -57,14 +57,14 @@ export function mountCombatField(
     fog.hidden = !seen;
     if (!seen) return;
     const pct = (value: number) => `${(value * 100).toFixed(2)}%`;
-    const gradient = `radial-gradient(ellipse ${pct(seen.rx)} ${pct(seen.ry)} at ${pct(seen.x)} ${pct(seen.y)}, transparent 78%, var(--survival-fog) 100%)`;
+    const gradient = `radial-gradient(ellipse ${pct(seen.rx)} ${pct(seen.ry)} at ${pct(seen.x)} ${pct(seen.y)}, transparent 78%, var(--field-fog) 100%)`;
     if (fog.style.backgroundImage !== gradient) fog.style.backgroundImage = gradient;
   }
   const toolbar = element('header', screen);
-  toolbar.className = 'survival-field-toolbar ui-surface';
+  toolbar.className = 'field-toolbar ui-surface';
   // Icons with their words: a short screen keeps only the icons.
   const back = uiButton('', { action: exit, variant: 'compact' });
-  setButtonIconLabel(back, 'back', exitLabel ?? t('survivors', 'exit'));
+  setButtonIconLabel(back, 'back', exitLabel ?? t('field', 'exit'));
   toolbar.append(back);
   const heroButton = uiButton('', { action: changeHero, variant: 'compact' });
   const face = document.createElement('img');
@@ -78,8 +78,8 @@ export function mountCombatField(
   settingsButton.setAttribute('aria-controls', 'game-settings');
   settingsButton.setAttribute('aria-keyshortcuts', 'Escape');
   toolbar.append(settingsButton);
-  element('span', toolbar, combatMode?.keyboardHint() ?? t('survivors', 'keyboard')).className =
-    'survival-field-keys';
+  element('span', toolbar, combatMode?.keyboardHint() ?? t('field', 'keyboard')).className =
+    'field-keys';
   let settingsOpen = false;
   let switching = false;
   const active = () => !settingsOpen && !switching && playableViewport.matches && !document.hidden;
@@ -104,7 +104,7 @@ export function mountCombatField(
   const direction = mode.attacks === 'assisted' ? mode.direction : view!.direction;
   const controls = createFieldInput(direction, view);
   const touch = createMovementStick(
-    t('survivors', 'movement'),
+    t('field', 'movement'),
     surface,
     {
       shape: 'disc',
@@ -117,7 +117,7 @@ export function mountCombatField(
   touch.pad.hidden = true;
   screen.append(touch.pad);
   const actions = element('div', screen);
-  actions.className = 'survival-field-actions';
+  actions.className = 'field-actions';
   actions.hidden = true;
   const jet = practice.usesJet;
   function releaseJump() {
@@ -143,11 +143,11 @@ export function mountCombatField(
   function createClassicAim() {
     const cancelAim = uiButton('', { action: () => pad.close() });
     setButtonIcon(cancelAim, 'close', t('ui', 'close'));
-    cancelAim.classList.add('survival-cancel-aim');
+    cancelAim.classList.add('field-cancel-aim');
     cancelAim.hidden = true;
     screen.append(cancelAim);
-    const aimHelp = element('p', screen, t('survivors', 'skillAim'));
-    aimHelp.className = 'survival-aim-help survival-field-keys ui-surface';
+    const aimHelp = element('p', screen, t('field', 'skillAim'));
+    aimHelp.className = 'field-aim-help field-keys ui-surface';
     aimHelp.hidden = true;
 
     const pad = new AimPad(

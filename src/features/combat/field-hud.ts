@@ -72,7 +72,7 @@ export function createFieldHud(
     const automatic = uiButton('', {
       action: () => automatic.setAttribute('aria-pressed', String(basic.toggleAuto())),
     });
-    setButtonIconLabel(automatic, 'kill', t('survivors', 'auto'));
+    setButtonIconLabel(automatic, 'kill', t('field', 'auto'));
     automatic.setAttribute('aria-pressed', 'true');
     toolbar.append(automatic);
   }
@@ -85,12 +85,12 @@ export function createFieldHud(
         fog.setAttribute('aria-pressed', String(!!practice.vision));
       },
     });
-    setButtonIconLabel(fog, 'sight', t('survivors', 'fog'));
+    setButtonIconLabel(fog, 'sight', t('field', 'fog'));
     fog.setAttribute('aria-pressed', 'false');
     toolbar.append(fog);
   }
   const score = element('span', toolbar);
-  score.className = 'survival-field-score';
+  score.className = 'field-score';
   const feedback = element('output', toolbar);
   feedback.hidden = true;
   let feedbackUntil = 0;
@@ -132,9 +132,9 @@ export function createFieldHud(
     return { slot, button, art, countdown };
   });
   const jet = practice.usesJet;
-  const jumpControl = createCombatJumpButton(actions, t('survivors', 'jump'), handlers.jump);
+  const jumpControl = createCombatJumpButton(actions, t('field', 'jump'), handlers.jump);
   jumpControl.setHoldControl(jet);
-  jumpControl.button.classList.add('survival-field-jump');
+  jumpControl.button.classList.add('field-jump');
   jumpControl.button.setAttribute('aria-keyshortcuts', 'Space');
 
   return {
@@ -178,15 +178,15 @@ export function createFieldHud(
       // A run has no coming back: a fallen player has lost it.
       const health =
         hud.respawnTicks && progress?.finalDeath
-          ? t('survivors', 'defeat')
+          ? t('field', 'defeat')
           : hud.respawnTicks && !view.result
-            ? t('survivors', 'reviving', {
+            ? t('field', 'reviving', {
                 seconds: Math.ceil(hud.respawnTicks / practice.tickRate),
               })
-            : t('survivors', 'health', { current: hud.hp, max: hud.maxHp });
+            : t('field', 'health', { current: hud.hp, max: hud.maxHp });
       // A run counts every fall, including those its lightning and augments cause.
       const kills = progress?.kills ?? hud.kills;
-      const status = `${health} · ${t('survivors', 'kills', { value: kills })}`;
+      const status = `${health} · ${t('field', 'kills', { value: kills })}`;
       if (score.textContent !== status) score.textContent = status;
     },
   };

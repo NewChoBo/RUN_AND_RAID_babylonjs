@@ -17,18 +17,18 @@ test('first visits and unsupported preferences use Korean, and English variants 
 
 test('translation lookup prefers the active language, then English, then the supplied default or key', (context) => {
   const previous = getLocale();
-  const koreanHealth = ko.survivors.health;
+  const koreanHealth = ko.field.health;
   context.after(() => {
     setLocale(previous);
-    ko.survivors.health = koreanHealth;
+    ko.field.health = koreanHealth;
   });
 
   setLocale('ko');
-  assert.equal(t('survivors', 'health', { current: 0, max: 48 }), '체력 0/48');
-  ko.survivors.health = '';
-  assert.equal(t('survivors', 'health', { current: 12, max: 48 }), 'HP 12/48');
-  delete ko.survivors.health;
-  assert.equal(t('survivors', 'health', { current: 12 }, 'Default'), 'HP 12/{max}');
+  assert.equal(t('field', 'health', { current: 0, max: 48 }), '체력 0/48');
+  ko.field.health = '';
+  assert.equal(t('field', 'health', { current: 12, max: 48 }), 'HP 12/48');
+  delete ko.field.health;
+  assert.equal(t('field', 'health', { current: 12 }, 'Default'), 'HP 12/{max}');
   assert.equal(t('animation', 'health'), 'health');
   assert.equal(
     t('animation', 'missing', { name: '<x>$&', lng: 'en' }, '{name} {lng} $t(run)'),
@@ -37,7 +37,7 @@ test('translation lookup prefers the active language, then English, then the sup
   assert.equal(t('animation', 'missing'), 'missing');
 
   setLocale('en');
-  assert.equal(t('survivors', 'health', { current: 12, max: 48 }), 'HP 12/48');
+  assert.equal(t('field', 'health', { current: 12, max: 48 }), 'HP 12/48');
 });
 
 test('every HTML translation marker has UI copy in both languages', () => {
