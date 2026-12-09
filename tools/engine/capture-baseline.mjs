@@ -74,35 +74,39 @@ async function openScripted([mode, renderer]) {
   } finally {
     if (canvas.getContext === observeContext) delete canvas.getContext;
   }
-  if (!globalThis.scripted) return null;
-  let gpu = null;
-  if (context?.getParameter) {
-    const info = context.getExtension('WEBGL_debug_renderer_info');
-    gpu = {
-      vendor: context.getParameter(info?.UNMASKED_VENDOR_WEBGL ?? context.VENDOR),
-      renderer: context.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? context.RENDERER),
-      unmasked: !!info,
+  if (!globalThis.scripted) return false;
+  // Some drivers size their drawing buffer only when they present the first frame.
+  globalThis.captureEnvironment = () => {
+    let gpu = null;
+    if (context?.getParameter) {
+      const info = context.getExtension('WEBGL_debug_renderer_info');
+      gpu = {
+        vendor: context.getParameter(info?.UNMASKED_VENDOR_WEBGL ?? context.VENDOR),
+        renderer: context.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? context.RENDERER),
+        unmasked: !!info,
+      };
+    } else if (backend === 'webgpu') {
+      const info = context.getConfiguration()?.device.adapterInfo;
+      if (info) gpu = { vendor: info.vendor, renderer: info.description || info.device };
+    }
+    return {
+      mode,
+      renderer,
+      backend,
+      gpu,
+      drawingBuffer: {
+        width: context?.drawingBufferWidth ?? canvas.width,
+        height: context?.drawingBufferHeight ?? canvas.height,
+      },
+      devicePixelRatio: globalThis.devicePixelRatio,
+      hostSettings: stageRenderOptions(
+        canvas,
+        stageViewOptions(),
+        mode === 'raid' && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      ),
     };
-  } else if (backend === 'webgpu') {
-    const info = context.getConfiguration()?.device.adapterInfo;
-    if (info) gpu = { vendor: info.vendor, renderer: info.description || info.device };
-  }
-  return {
-    mode,
-    renderer,
-    backend,
-    gpu,
-    drawingBuffer: {
-      width: context?.drawingBufferWidth ?? canvas.width,
-      height: context?.drawingBufferHeight ?? canvas.height,
-    },
-    devicePixelRatio: globalThis.devicePixelRatio,
-    hostSettings: stageRenderOptions(
-      canvas,
-      stageViewOptions(),
-      mode === 'raid' && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches,
-    ),
   };
+  return true;
 }
 
 /** Runs in the page. The colour of a screenshot at each expected marker position. */
@@ -217,36 +221,34 @@ async function capture(label, only) {
           await page.close();
           continue;
         }
-        environments.push(opened);
         await page.clock.pauseAt(3_600_000);
         if (mode === 'conformance') {
           if (!(await captureConformance(page, renderer, folder, shots))) failed.push(name);
-          for (const problem of new Set(problems)) console.log(`  page error: ${problem}`);
-          await page.close();
-          continue;
-        }
-        let tick = 0;
-        for (const { ticks, shot, ...action } of timeline) {
-          let result;
-          for (let step = 0; step < ticks; step++) {
-            // A cast is one press; movement and aim hold for the whole segment.
-            const cast = step === 0 ? action.cast : undefined;
-            result = (await page.evaluate((input) => globalThis.scripted.step(input), {
-              ...action,
-              cast,
-            })) ?? { tick };
-            if (step === 0 && result.status) action.status = result.status;
-            tick++;
-            // One 30 Hz frame: lets requestAnimationFrame-driven players draw what they were sent.
-            await page.clock.runFor(
-              Math.round((tick * 1000) / 30) - Math.round(((tick - 1) * 1000) / 30),
-            );
+        } else {
+          let tick = 0;
+          for (const { ticks, shot, ...action } of timeline) {
+            let result;
+            for (let step = 0; step < ticks; step++) {
+              // A cast is one press; movement and aim hold for the whole segment.
+              const cast = step === 0 ? action.cast : undefined;
+              result = (await page.evaluate((input) => globalThis.scripted.step(input), {
+                ...action,
+                cast,
+              })) ?? { tick };
+              if (step === 0 && result.status) action.status = result.status;
+              tick++;
+              // One 30 Hz frame: lets requestAnimationFrame-driven players draw what they were sent.
+              await page.clock.runFor(
+                Math.round((tick * 1000) / 30) - Math.round(((tick - 1) * 1000) / 30),
+              );
+            }
+            if (!shot) continue;
+            const file = `${mode}-${renderer}-${shot}.png`;
+            await page.screenshot({ path: join(folder, file) });
+            shots.push({ mode, renderer, shot, tick: result.tick, status: action.status, file });
           }
-          if (!shot) continue;
-          const file = `${mode}-${renderer}-${shot}.png`;
-          await page.screenshot({ path: join(folder, file) });
-          shots.push({ mode, renderer, shot, tick: result.tick, status: action.status, file });
         }
+        environments.push(await page.evaluate(() => globalThis.captureEnvironment()));
         console.log(
           `${name}: ${shots.filter((entry) => entry.file.startsWith(`${mode}-${renderer}-`)).length} frames`,
         );
