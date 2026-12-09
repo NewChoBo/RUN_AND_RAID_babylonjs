@@ -13,8 +13,8 @@ const modes = ['raid', 'survivors', 'third-person'];
 
 /** Mode modules a shared area still imports. */
 const shared = {
-  // The routes open each mode's screens themselves. A mode registry takes these away.
-  app: { raid: 8, survivors: 1, 'third-person': 1 },
+  // `app/modes.ts` names each mode once to register it. The routes import none.
+  app: { raid: 1, survivors: 1, 'third-person': 1 },
   'content/locales': { raid: 2 },
 };
 

@@ -102,7 +102,7 @@ import로 드러나지 않는 결합도 있다.
 - **렌더 호스트의 중복.** [레이드](../../src/platform/browser/rendering/raid/raid-stage.ts)와 [생존전](../../src/platform/browser/rendering/practice-renderer.ts) 호스트는 옵션 처리만 공유하고, 세션을 열어 장면 빌더와 조준 도우미를 잇는 부분은 각자 가진다.
 - **아이템 정의는 아직 묶음 단위다.** 능력치 이름표와 장비 묶음은 공용 [`items/`](../../src/content/items/gear-pages.ts)로 옮겼지만, 아이템 하나하나의 정의와 등급은 없다. 마차전의 스킨 옵션은 [`content/raid/draft/skin-options.ts`](../../src/content/raid/draft/skin-options.ts)에 남는다. 다음 단계는 [아이템](ITEMS.md#구현-순서)에 있다.
 - **영웅의 피해 배율.** 여덟 영웅이 `onOutgoingHit` 안에서 각자 곱하고 반올림한다. 시간에 달린 배율은 스탯 효과로, 대상과 스킬에 달린 배율은 타격 규칙으로 옮긴다([피해 계산](DAMAGE.md#아직-이-계산-밖에-있는-것)).
-- **모드 실행기 없음.** [라우트](../../src/app/routes.ts)가 모드 화면을 직접 연다. 모드 ID와 시작 구성을 받아 세션·화면·오디오를 열고 정리하는 공용 실행기가 없다.
+- **모드 실행기는 첫 단계만 있다.** [라우트](../../src/app/routes.ts)는 [`modes.ts`](../../src/app/modes.ts)에 등록된 모드를 [`LobbyMatchMode`](../../src/features/lobby/lobby-mode.ts) 계약과 필드를 여는 함수로 받는다. 모드 ID와 시작 구성을 받아 세션·화면·오디오를 열고 정리하는 공용 실행기는 아직 없고, 라우트가 화면 이름으로 분기한다.
 
 ### 분리 순서
 
@@ -113,7 +113,7 @@ import로 드러나지 않는 결합도 있다.
 5. **전투 수치와 아이템.** 장비 정의를 공용 `items/`로 옮기고(완료), 영웅마다 따로 곱하는 피해 배율을 [피해 계산](DAMAGE.md)의 단계로 옮긴다. 전투 상태 목록과 대상 고르기를 두 모드가 같이 쓰게 한다(완료). 남은 것은 영웅의 피해 배율 다섯 곳이다. 경기 결과는 바꾸지 않는다.
 6. **조작 설정과 에셋 경로(완료).** [전장 텍스처 경로](../../src/content/terrain/texture-url.ts)와 [전투 에셋 경로](../../src/content/combat/asset-paths.ts), HUD 여백·버튼 크기·조준 감도의 [허용 범위](../../src/content/combat/control-ranges.ts)는 공용 콘텐츠에 있다. 저장 키(`raidSkillSize`, `raidHudPadding`)는 기기에 저장된 이름이라 그대로 둔다.
 7. **표현과 화면의 공용화.** 배우 그리기, 조준 흐름, HUD 조립, 렌더 호스트에서 두 모드가 같은 일을 하는 부분을 모은다. 세 번째 모드를 만들기 전에 한다.
-8. **모드 실행기.** 모드가 진입점을 등록하고 실행기가 세션과 화면을 연다. 세 번째 모드와 함께 만든다.
+8. **모드 실행기.** 모드가 진입점을 등록하는 것까지 했다. 실행기가 세션과 화면을 여는 것은 세 번째 모드와 함께 만든다.
 
 게임 코어를 바꾸는 1~4는 단계마다 [리플레이](../../tests/integration/raid/raid-replay.test.mjs), [생존전 연습](../../tests/unit/survivors/survival-hero-practice.test.mjs) 검사로 결과가 같은지 확인한다. 저장소의 [전투 기준 경기](../../tests/integration/raid/raid-combat-baseline.test.mjs)는 규칙 61 기록이라 지금은 현재 플레이어가 거부하는지만 본다. 현행 규칙의 기준 경기는 [제작 프레임워크 계획 1](FRAMEWORK.md#계획)에서 만든다.
 
