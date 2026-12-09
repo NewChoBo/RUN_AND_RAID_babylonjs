@@ -36,6 +36,70 @@ const soloSlot = new Set([0]);
 const steeringTicks = 8;
 const steeringStride = (RAID_STRAFE_SPEED * steeringTicks) / RAID_HZ;
 
+/**
+ * The rival a bot fights instead of the wagon, if any: one that struck either bot of its team in
+ * the last two seconds, a wounded one worth finishing, or any rival close by while the other team
+ * is about to destroy the wagon. Both bots score rivals the same way, so they converge on one:
+ * lower health and a closer fight first. A team that must score (trailing by a fifth of the
+ * wagon, or holding the knockout bonus) only finishes or answers a rival on top of it.
+ */
+function duelTarget(view: RaidBotWorld, r: RaidRunner, partner: RaidRunner) {
+  const urgent = view.damage[1 - r.team]! > WAGON_HP * 0.8;
+  const mustScore =
+    !urgent &&
+    (view.damage[1 - r.team]! - view.damage[r.team]! > WAGON_HP * 0.2 ||
+      raidBossBonusPercent(view.runners, r.team) > 0);
+  const struck = new Set<number>();
+  for (const change of view.healthChanges)
+    if (
+      change.amount < 0 &&
+      typeof change.from === 'number' &&
+      (change.target === r.slot || change.target === partner.slot) &&
+      view.tick - change.tick < duelMemory * view.tickRate
+    )
+      struck.add(change.from);
+  // Each bot also takes its turn at skirmishing: eight seconds in every twenty-four for each
+  // formation rank, so one of the pair presses the nearest rival two thirds of the time.
+  const rank = r.slot % 2;
+  const phase = Math.floor(view.tick / (8 * view.tickRate)) % 3;
+  const skirmish = (phase === 1 && rank === 1) || (phase === 2 && rank === 0);
+  let best: RaidRunner | undefined;
+  let bestScore = Infinity;
+  for (const rival of view.runners) {
+    if (rival.team === r.team || !view.canTarget(r.slot, rival.slot)) continue;
+    const distance = Math.hypot(rival.x - r.x, rival.z - r.z);
+    const health = rival.hp / rival.stats.hp;
+    // Answer a blow only in a trade the bot can win; a healthier rival is left to the wagon race.
+    const attacking = struck.has(rival.slot) && health <= r.hp / r.stats.hp + duelEdge;
+    const finishing = health < duelFinish && distance < duelChase;
+    const engage = mustScore
+      ? finishing || (attacking && distance < duelClose)
+      : attacking || finishing || skirmish || (urgent && distance < duelChase);
+    if (!engage) continue;
+    // A skirmish presses whoever is nearest; a fight back or a finish goes to the weakest.
+    const score =
+      skirmish && !attacking && !finishing
+        ? distance
+        : health - (attacking ? 0.3 : 0) + distance / 30;
+    if (score < bestScore) {
+      best = rival;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+/** Seconds a bot remembers who struck its team. */
+const duelMemory = 2;
+/** How much healthier than the bot, as a share of health, a rival it answers can be. */
+const duelEdge = 0.1;
+/** A rival this close is answered even by a team that must score, in metres. */
+const duelClose = 5;
+/** A rival under this share of health is chased this far, in metres. */
+const duelFinish = 0.4;
+const duelChase = 8;
+/** How far behind its rival a fighting bot keeps, in metres. */
+const duelBehind = 1.5;
+
 function aimWithinRange(from: RaidPoint, to: RaidPoint, range: number): RaidPoint {
   const dx = to.x - from.x;
   const dz = to.z - from.z;
@@ -112,6 +176,7 @@ type RaidBotWorld = Pick<
   | 'runners'
   | 'damage'
   | 'tick'
+  | 'healthChanges'
   | 'hazard'
   | 'calls'
   | 'canTarget'
@@ -149,21 +214,14 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
       nearestDistance = distance;
     }
   }
-  const phase = Math.floor(view.tick / (8 * RAID_HZ)) % 3;
-  const duel =
-    nearest && (nearest.hp < 32 || (phase === 1 && rank === 1) || (phase === 2 && rank === 0));
-  // A team trailing by a fifth of the boss's health returns to the scoring objective.
-  const behind = view.damage[1 - r.team]! - view.damage[r.team]! > WAGON_HP * 0.2;
+  const partner = view.runners.find((other) => other.team === r.team && other.slot !== r.slot)!;
   const call = view.calls[r.team];
   const target =
     call && 'target' in call && view.canTarget(r.slot, call.target)
       ? typeof call.target === 'number'
         ? view.runners[call.target]
         : undefined
-      : duel && !behind && !raidBossBonusPercent(view.runners, r.team)
-        ? nearest
-        : undefined;
-  const partner = view.runners.find((other) => other.team === r.team && other.slot !== r.slot)!;
+      : duelTarget(view, r, partner);
   // Keep the team's preferred lane while it faces the hull. Follow the near wheel when it passes.
   const formationX = (r.team === 0 ? -1 : 1) * (rank ? 1.8 : 0.65);
   const carriage = wagonCenter(view.tick);
@@ -184,7 +242,16 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
   const retreat = movementCall
     ? movementCall === 'retreat'
     : !keepDistance && !target && partner.respawn > 0 && r.hp < 40 && r.z > 0;
-  const brake = !movementCall && keepDistance ? 0.4 : Number(retreat);
+  // Basics strike the nearest thing, and the wagon is right ahead. To finish a wounded rival the
+  // bot sits a step behind it, which makes it the nearer target even when it hugs the hull. An
+  // answered blow is traded with skills from the bot's place at the wagon.
+  const fallBack =
+    target && target.hp < target.stats.hp * duelFinish
+      ? Math.min(1, Math.max(0, (r.z - target.z + duelBehind) / 3))
+      : 0;
+  const brake = movementCall
+    ? Number(retreat)
+    : Math.max(fallBack, keepDistance ? 0.4 : 0, Number(retreat));
   send(r.slot, 'move', raidMovementInput(side, brake, retreat));
   const evade = counter?.kind === 'low' && arrival <= 16;
   if (evade) send(r.slot, 'jump', r.jetFuel !== undefined ? true : undefined);

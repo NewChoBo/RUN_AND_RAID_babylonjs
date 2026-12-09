@@ -6,7 +6,7 @@
   "tape": {
     "version": 100,
     "tickRate": 30,
-    "durationTicks": 8322,
+    "durationTicks": 7096,
     "heroes": ["hammer", "hof", "longshot", "jade"],
     "humanSlots": [0],
     "loadouts": [{}, {}, {}, {}],
@@ -82,6 +82,6 @@
       "reason": "destruction",
       "winner": 1
     },
-    "damage": [5572, 6300]
+    "damage": [3993, 6300]
   }
 }
