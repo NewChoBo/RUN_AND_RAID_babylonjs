@@ -1827,9 +1827,9 @@ test('each loadout contests wagon damage per active runner when the same teams s
       }
     }
     const rates = totals.map(({ damage, activeTicks }) => damage / activeTicks);
-    // Rule 102 measures a minimum of 56.9% for Swift and 44.2% for the practice kits
-    // against the scripted caster, with both starting sides represented.
-    const floor = PRACTICE_HERO_IDS.includes(hero) ? 0.42 : 0.55;
+    // At 12,000 wagon HP, the measured minima are 52.45% for Swift and 40.48% for Rend.
+    // Allow about 2.5 percentage points of headroom in each group.
+    const floor = PRACTICE_HERO_IDS.includes(hero) ? 0.38 : 0.5;
     assert.ok(Math.min(...rates) >= Math.max(...rates) * floor, hero + ' ' + rates);
   }
 });

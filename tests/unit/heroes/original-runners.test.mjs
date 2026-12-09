@@ -358,8 +358,17 @@ test('only original runners enter practice and every original bot uses its full 
     assert.equal(new Set(roster).size, 4);
     assert.ok(roster.every(isOriginalRaidHero));
     const used = new Set();
-    // An early wagon win can end a match before this runner has taken enough damage to use R.
-    for (const team of [roster, [roster[0], roster[2], roster[1], roster[3]]]) {
+    const [runner, ally, rival, other] = roster;
+    // An early wagon win can leave too little time to use R. Try the same opponents
+    // in different slots and as the runner's ally until every action has been seen.
+    for (const team of [
+      roster,
+      [runner, rival, ally, other],
+      [runner, ally, other, rival],
+      [runner, rival, other, ally],
+      [runner, other, ally, rival],
+      [runner, other, rival, ally],
+    ]) {
       const match = new RaidMatch(team);
       const sim = new RaidSimulation(match, new Set());
       assert.equal(match.combatants[0].hero, hero);
@@ -371,6 +380,7 @@ test('only original runners enter practice and every original bot uses its full 
       assert.ok(match.combatants[0].wagonDamage > 0);
       if (team === roster)
         for (const skill of [0, 1, 2, 'basic']) assert.ok(used.has(skill), hero + ' ' + skill);
+      if (used.has(3)) break;
     }
     assert.deepEqual([...used].sort(), [0, 1, 2, 3, 'basic'].sort(), hero);
   }

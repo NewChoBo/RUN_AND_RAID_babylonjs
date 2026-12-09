@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
+import { RaidMatch, WAGON_HP } from '../../../src/game/raid/raid-match.ts';
 import { RaidRound } from '../../../src/game/raid/session/raid-round.ts';
 import { RaidSimulation } from '../../../src/game/raid/session/raid-simulation.ts';
 import { RaidReplayTimelineRecorder } from '../../../src/game/raid/replay/raid-replay-timeline.ts';
@@ -69,7 +69,7 @@ test('a replay carries the draft and visible chat before the battle, with team c
     events: [],
     durationTicks: 150,
     result: { winner: 0, reason: 'destruction' },
-    damage: [6300, 1000],
+    damage: [WAGON_HP, 1000],
     timeline,
   };
   assert.ok(isRaidReplayTape(tape));
