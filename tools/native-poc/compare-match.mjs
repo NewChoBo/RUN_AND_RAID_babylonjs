@@ -10,7 +10,7 @@ export const matchFixture = JSON.parse(
 );
 
 const { tape, ticksPerSecond, checkpoints } = matchFixture;
-const reference = {
+const archivedReference = {
   rulesVersion: tape.version,
   ticksPerSecond,
   durationTicks: tape.durationTicks,
@@ -43,7 +43,8 @@ export function compareCheckpoint(actual, expected) {
   }
 }
 
-function compareMatch(candidate) {
+export function compareMatch(candidate, reference) {
+  const { checkpoints } = reference;
   for (const field of ['rulesVersion', 'ticksPerSecond', 'durationTicks', 'result', 'damage'])
     assert.deepEqual(candidate[field], reference[field], field);
   assert.equal(candidate.checkpoints.length, checkpoints.length, 'checkpoint count');
@@ -52,18 +53,29 @@ function compareMatch(candidate) {
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
-  const [flag, file] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const current = args[0] === '--current';
+  if (current) args.shift();
+  const [flag, file] = args;
   try {
+    const reference = current
+      ? JSON.parse(
+          readFileSync(
+            new URL('../../tests/fixtures/raid/hammer-v99.trace.json', import.meta.url),
+            'utf8',
+          ),
+        )
+      : archivedReference;
     if (flag === '--reference' && !file) {
       console.log(JSON.stringify(reference, null, 2));
     } else if (flag === '--compare' && file) {
-      compareMatch(JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')));
+      compareMatch(JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')), reference);
       console.log(
-        `Matched ${checkpoints.length} checkpoints and final result at ${ticksPerSecond} Hz.`,
+        `Matched ${reference.checkpoints.length} checkpoints and final result at ${reference.ticksPerSecond} Hz.`,
       );
     } else {
       throw new Error(
-        'Usage: node tools/native-poc/compare-match.mjs --reference | --compare <trace.json>',
+        'Usage: node tools/native-poc/compare-match.mjs [--current] --reference | --compare <trace.json>',
       );
     }
   } catch (error) {
