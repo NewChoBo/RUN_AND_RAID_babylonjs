@@ -69,6 +69,18 @@ function createSpriteTexture(scene: Scene, source: string, onLoad?: () => void) 
   return texture;
 }
 
+/** A projectile can start loading its impact sprite while it is still in flight. */
+export function prepareLightSprite(scene: Scene, source: string) {
+  let sprites = sceneSprites.get(scene);
+  if (!sprites) sceneSprites.set(scene, (sprites = new Map()));
+  let sprite = sprites.get(source);
+  if (!sprite) {
+    sprite = { texture: createSpriteTexture(scene, source), materials: new Map() };
+    sprites.set(source, sprite);
+  }
+  return sprite;
+}
+
 function makeLightMaterial(scene: Scene, name: string) {
   const material = new StandardMaterial(name, scene);
   material.useAlphaFromDiffuseTexture = true;
@@ -103,14 +115,8 @@ export function lightSpriteMaterial(
   roughness = 0,
   texture?: string,
 ) {
-  if (texture) {
-    let sprites = sceneSprites.get(scene);
-    if (!sprites) sceneSprites.set(scene, (sprites = new Map()));
-    let sprite = sprites.get(texture);
-    if (!sprite) {
-      sprite = { texture: createSpriteTexture(scene, texture), materials: new Map() };
-      sprites.set(texture, sprite);
-    }
+  const sprite = texture && prepareLightSprite(scene, texture);
+  if (sprite && sprite.texture.isReady() && !sprite.texture.loadingError) {
     const key = shape + '/' + color;
     let material = sprite.materials.get(key);
     if (!material) {

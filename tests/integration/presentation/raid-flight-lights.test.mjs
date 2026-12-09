@@ -31,6 +31,10 @@ test('Vallet Q shows a dark round from a fixed muzzle flash and detonates only o
   const [shot] = match.homingShots;
   draw(match, 0);
   const [flash] = enabled('projectile release light');
+  assert.ok(
+    scene.textures.some((texture) => texture.name.endsWith('/particles/scorch_01.png')),
+    'the impact texture starts loading before the round lands',
+  );
   const [round] = enabled('skill homing projectile');
   assert.equal(round.material.diffuseColor.toHexString(), '#262126');
   assert.equal(flash.material.emissiveColor.toHexString(), '#FFF2CF');

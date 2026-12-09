@@ -42,7 +42,7 @@ import { createDrizzMist } from './heroes/drizz/drizz-mist.ts';
 import { longshotArrowPalette } from './heroes/longshot/arrow-palette.ts';
 import { createFlightLights } from './flight-lights.ts';
 import { createChargeWind } from './charge-wind.ts';
-import { lightSpriteMaterial } from './light-sprite.ts';
+import { lightSpriteMaterial, prepareLightSprite } from './light-sprite.ts';
 import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 
 // The original skill icons show a dark sphere with a violet rim and a hot orange fireball.
@@ -220,6 +220,8 @@ export function createFlyingShots(
         const fx = skillFx(`${shot.hero}:${skillKeys[shot.skill]}`);
         const flight = fx?.homingFlight;
         if (!flight) continue;
+        if (shot.impactTick === null && fx.contactLight?.texture)
+          prepareLightSprite(scene, fx.contactLight.texture);
         const release =
           fx.releaseLight &&
           sampleBurstLight(fx.releaseLight, now - shot.launchTick, reducedMotion);

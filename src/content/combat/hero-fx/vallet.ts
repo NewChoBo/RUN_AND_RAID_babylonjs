@@ -39,6 +39,7 @@ export const valletFx = {
         offsetTowardSource: 0.38,
         color: '#fff1c1',
         pattern: 'halo',
+        texture: './assets/raid/combat-feedback/particles/scorch_01.png',
         opacity: 1,
         ticks: 4,
         width: [1.6, 2.75],

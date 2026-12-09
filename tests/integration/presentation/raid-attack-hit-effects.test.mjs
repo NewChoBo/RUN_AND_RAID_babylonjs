@@ -12,6 +12,7 @@ import { HeroPractice } from '#game/survivors/hero-practice.ts';
 import {
   createEditableLight,
   lightSpriteMaterial,
+  prepareLightSprite,
 } from '../../../src/platform/browser/babylon/effects/light-sprite.ts';
 
 test('the FX lab samples the game burst envelope and can recolor it without caching every edit', (t) => {
@@ -71,6 +72,24 @@ test('a burst texture keeps its alpha and can be cleared from the editable mater
     editable.material.diffuseTexture,
     lightSpriteMaterial(scene, style.color, style.pattern).diffuseTexture,
   );
+});
+
+test('a contact flash uses its halo until the prepared sprite is ready and on a load error', (t) => {
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const path = './assets/raid/combat-feedback/particles/scorch_01.png';
+  const getMaterial = () => lightSpriteMaterial(scene, '#fff1c1', 'halo', 0, path);
+  const halo = lightSpriteMaterial(scene, '#fff1c1', 'halo');
+  const sprite = prepareLightSprite(scene, path).texture;
+  const ready = t.mock.method(sprite, 'isReady', () => false);
+  assert.equal(getMaterial(), halo);
+  ready.mock.mockImplementation(() => true);
+  const loaded = getMaterial();
+  assert.equal(loaded.diffuseTexture, sprite);
+  assert.equal(getMaterial(), loaded);
+  t.mock.getter(sprite, 'loadingError', () => true);
+  assert.equal(getMaterial(), halo);
 });
 
 test('roughness bakes a shared irregular mask for heavy physical hits', (t) => {
