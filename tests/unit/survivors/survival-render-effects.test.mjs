@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { hammerFx } from '#content/combat/hero-fx/hammer.ts';
 import test from 'node:test';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { HeroPractice } from '#game/session/hero-practice.ts';
 import { combatLeapHeight } from '#game/combat/combatant-height.ts';
 import { hammerTuning } from '#game/heroes/hammer/tuning.ts';
 import { scatter } from '#game/heroes/longshot/tuning.ts';

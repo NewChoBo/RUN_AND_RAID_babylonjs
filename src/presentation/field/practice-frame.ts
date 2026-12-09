@@ -1,7 +1,7 @@
 import type { CameraPose } from '@run-and-raid/engine-core/camera.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import { slimeHeadHeight } from '#content/monsters/slime.ts';
-import { survivalHealthBars, survivalPracticeTarget } from '#content/survivors/field-assets.ts';
+import { fieldHealthBars, practiceTarget } from '#content/combat/field-assets.ts';
 import { combatAimFacing } from '#game/combat/combat-facing.ts';
 import type { CombatMatch, CombatView } from '#game/combat/combat-match.ts';
 import type {
@@ -17,9 +17,9 @@ import { visibleSlots, type VisionRules } from '#game/vision/vision.ts';
 import type { SightGrid } from '../vision/veil.ts';
 import { resolveFieldMap, type FieldMapSource } from '#content/terrain/field-maps.ts';
 import type { GroundAt } from '../combat/aim/ground-aim.ts';
-import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
-import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
-import type { SurvivalRunView } from '#game/survivors/run/survival-run.ts';
+import type { FieldPoint } from '#game/session/field-movement.ts';
+import type { PracticeEncounter } from '#game/session/practice-session.ts';
+import type { FieldRunView } from '#game/session/field-run.ts';
 import { FIELD_DORMANT_TICKS } from '#game/session/field-match.ts';
 import { monsterKinds, type MonsterKind } from '#game/monsters/monster-kinds.ts';
 import { monsterLook, monsterModelId } from '#content/monsters/monster-models.ts';
@@ -31,13 +31,13 @@ import { LayeredPoseResolver, type LayeredPose } from '../actors/layered-pose.ts
 import type { ActorBox } from '@run-and-raid/engine-core/contract/report.ts';
 import { jetFuelShare } from '../combat/hud/fuel-gauge.ts';
 import { healthMeter, type CombatVitals } from '../combat/hud/health-display.ts';
-import { survivalSlimeFrame, survivalTargetHit } from './survival-actor-frame.ts';
-import { survivalCameraPose } from './survival-camera.ts';
+import { practiceSlimeFrame, practiceTargetHit } from './practice-actor-frame.ts';
+import { practiceCameraPose } from './practice-camera.ts';
 import type { FieldFrameInput } from '../actors/field-look.ts';
 import { createFieldPlayerPresentation } from '../actors/field-player-presentation.ts';
 
-/** What the survival scene reads from the running practice session. */
-export interface SurvivalSceneSource {
+/** What the practice scene reads from the running practice session. */
+export interface PracticeSceneSource {
   readonly structures?: { readonly removedPlacements: ReadonlySet<number> };
   readonly terrain?: Pick<TerrainQuery, 'groundAt' | 'rayBlocked' | 'placed'>;
   /** The fog of war: how far the player's side sees. Absent where everything is seen. */
@@ -53,13 +53,13 @@ export interface SurvivalSceneSource {
   readonly action: CombatAction | undefined;
   readonly facing: number;
   /** The rounds, monsters, gems and lightning of a run. */
-  readonly run?: SurvivalRunView;
-  positionAfter(combatant: CombatantView, ticks: number): SurvivalPosition;
-  actionTargetPoint(slot: number, target: CombatTarget): Readonly<SurvivalPosition> | undefined;
+  readonly run?: FieldRunView;
+  positionAfter(combatant: CombatantView, ticks: number): FieldPoint;
+  actionTargetPoint(slot: number, target: CombatTarget): Readonly<FieldPoint> | undefined;
 }
 
 /** What a renderer reports about the models it loaded. Lengths are in metres. */
-export interface SurvivalModels {
+export interface PracticeModels {
   readonly hero: MotionClips;
   readonly heroHeight: number;
   readonly slime?: MotionClips;
@@ -71,12 +71,12 @@ export interface SurvivalModels {
   >;
 }
 
-export interface SurvivalFrameInput extends FieldFrameInput {
+export interface PracticeFrameInput extends FieldFrameInput {
   readonly aim?: CombatAim | null;
   readonly reducedMotion: boolean;
 }
 
-export interface SurvivalActorFrame {
+export interface PracticeActorFrame {
   readonly slot: number;
   readonly kind: 'hero' | 'slime' | 'target' | 'monster';
   /** The stage model of a run's monster. */
@@ -105,7 +105,7 @@ export interface SurvivalActorFrame {
   readonly fuel?: number;
 }
 
-export interface SurvivalFrame {
+export interface PracticeFrame {
   readonly groundAt?: GroundAt;
   readonly rayBlocked?: TerrainQuery['rayBlocked'];
   /** The ground the player's side sees, around the player: darkness lies beyond it. */
@@ -114,7 +114,7 @@ export interface SurvivalFrame {
   readonly sees?: (x: number, z: number) => boolean;
   readonly camera: CameraPose;
   /** Indexed by combat slot. */
-  readonly actors: readonly SurvivalActorFrame[];
+  readonly actors: readonly PracticeActorFrame[];
   /** Ground ring warning of the slime's melee attack. */
   readonly tell?: { readonly position: Vec3; readonly radius: number; readonly opacity: number };
   /** Ground rings warning of the bites a run's monsters are winding up. */
@@ -137,15 +137,15 @@ export interface SurvivalFrame {
 const revealHalfLife = 0.06;
 
 /** Cross-fade length when an actor's body take changes. */
-export const SURVIVAL_POSE_TRANSITION = 0.1;
+export const PRACTICE_POSE_TRANSITION = 0.1;
 
 /**
- * The survival scene for one rendered frame: camera, actors with resolved poses, vitals, bars and
+ * The practice scene for one rendered frame: camera, actors with resolved poses, vitals, bars and
  * the aim preview. Every renderer applies the same frame with its own SDK objects.
  */
-export function createSurvivalFrames(
-  source: SurvivalSceneSource,
-  models: Pick<SurvivalModels, 'hero' | 'heroHeight' | 'slime' | 'monsters'>,
+export function createPracticeFrames(
+  source: PracticeSceneSource,
+  models: Pick<PracticeModels, 'hero' | 'heroHeight' | 'slime' | 'monsters'>,
 ) {
   const present = createFieldPlayerPresentation(
     source.hero,
@@ -157,25 +157,25 @@ export function createSurvivalFrames(
   function pose(slot: number, clips: MotionClips, playback: MotionPlayback, dt: number) {
     let resolver = resolvers.get(slot);
     if (!resolver)
-      resolvers.set(slot, (resolver = new LayeredPoseResolver(clips, SURVIVAL_POSE_TRANSITION)));
+      resolvers.set(slot, (resolver = new LayeredPoseResolver(clips, PRACTICE_POSE_TRANSITION)));
     const layers = resolver.resolve(playback, dt);
     return layers && { pose: layers };
   }
-  const bars = survivalHealthBars;
+  const bars = fieldHealthBars;
   const elimination = resolveFieldMap(source.map)?.battle?.elimination;
   const groundAt = source.terrain?.groundAt;
   let cameraFloor: number | undefined;
   /** How much of each actor shows, by slot, as it fades with the fog. */
   const reveal: number[] = [];
 
-  return (input: SurvivalFrameInput): SurvivalFrame => {
+  return (input: PracticeFrameInput): PracticeFrame => {
     const view = source.combatView;
     const { tick, combatants } = view;
     const { position, subtick, dt } = input;
     const aimYaw = input.look ? source.facing : input.aim ? combatAimFacing(input.aim) : undefined;
-    let tell: SurvivalFrame['tell'];
-    const tells: NonNullable<SurvivalFrame['tells']>[number][] = [];
-    let swing: SurvivalFrame['swing'];
+    let tell: PracticeFrame['tell'];
+    const tells: NonNullable<PracticeFrame['tells']>[number][] = [];
+    let swing: PracticeFrame['swing'];
     // In a fog, a body of another side shows only while the player's side sees it: where the
     // grid sees its ground, or, without a grid, where its eyes reach it.
     const player = combatants[source.playerSlot];
@@ -192,7 +192,7 @@ export function createSurvivalFrames(
       return !!seen && !seen.has(slot);
     };
     const fogged = !!sight || !!seen;
-    const shown = combatants.map((combatant): SurvivalActorFrame => {
+    const shown = combatants.map((combatant): PracticeActorFrame => {
       const slot = combatant.slot;
       if (slot === source.playerSlot) {
         const frame = present({
@@ -220,7 +220,7 @@ export function createSurvivalFrames(
           yaw: frame.yaw,
           ...pose(slot, models.hero, playback, dt),
           vitals: healthMeter(combatant, tick),
-          hit: survivalTargetHit(view, slot),
+          hit: practiceTargetHit(view, slot),
           shadow: !combatant.respawn,
           ground: combatant.floor,
           barHeight: models.heroHeight + bars.hero.lift,
@@ -275,7 +275,7 @@ export function createSurvivalFrames(
           ...(!combatant.respawn && { yaw: combatant.yaw }),
           ...(playback && clips && pose(slot, clips.clips, playback, dt)),
           vitals: healthMeter(combatant, tick),
-          hit: survivalTargetHit(view, slot),
+          hit: practiceTargetHit(view, slot),
           shadow: !!playback && !combatant.respawn,
           ground: combatant.floor,
           barHeight: look.headHeight,
@@ -298,7 +298,7 @@ export function createSurvivalFrames(
         (source.encounter === 'map-battle' || (slot === 1 && source.encounter === 'slime')) &&
         models.slime
       ) {
-        const enemy = survivalSlimeFrame(
+        const enemy = practiceSlimeFrame(
           view,
           combatant,
           models.slime,
@@ -329,7 +329,7 @@ export function createSurvivalFrames(
           ...(enemy.yaw !== undefined && { yaw: enemy.yaw }),
           ...(playback && pose(slot, models.slime, playback, dt)),
           vitals: enemy.vitals,
-          hit: survivalTargetHit(view, slot),
+          hit: practiceTargetHit(view, slot),
           shadow: !combatant.respawn,
           ground: combatant.floor,
           barHeight: slimeHeadHeight,
@@ -342,10 +342,10 @@ export function createSurvivalFrames(
         visible: !combatant.respawn,
         position: { x: point.x, y: feetHeight(combatant, subtick), z: point.z },
         vitals: healthMeter(combatant, tick),
-        hit: survivalTargetHit(view, slot),
+        hit: practiceTargetHit(view, slot),
         shadow: !combatant.respawn,
         ground: combatant.floor,
-        barHeight: survivalPracticeTarget.box.head,
+        barHeight: practiceTarget.box.head,
       };
     });
     // A body coming into sight fades in over a few frames, and one leaving it fades out.
@@ -382,7 +382,7 @@ export function createSurvivalFrames(
             source.terrain && ((from, to) => source.terrain!.rayBlocked(from, to)),
             dt,
           )
-        : survivalCameraPose(position, models.heroHeight, cameraFloor),
+        : practiceCameraPose(position, models.heroHeight, cameraFloor),
       actors,
       ...(tell && { tell }),
       ...(tells.length && { tells }),

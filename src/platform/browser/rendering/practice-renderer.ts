@@ -3,35 +3,33 @@ import type { EngineDriver } from '@run-and-raid/engine-core/contract/driver.ts'
 import type { RenderRuntime } from '@run-and-raid/engine-core/render-runtime.ts';
 import { openStage } from '@run-and-raid/engine-core/runtime/stage-session.ts';
 import { perspectiveViewport } from '@run-and-raid/engine-core/runtime/viewport.ts';
-import { createSurvivalAim } from '#presentation/survivors/survival-aim.ts';
-import { survivalCameraLens } from '#presentation/survivors/survival-camera.ts';
+import { createPracticeAim } from '#presentation/field/practice-aim.ts';
+import { practiceCameraLens } from '#presentation/field/practice-camera.ts';
+import { createPracticeFrames, type PracticeFrame } from '#presentation/field/practice-frame.ts';
 import {
-  createSurvivalFrames,
-  type SurvivalFrame,
-} from '#presentation/survivors/survival-frame.ts';
-import {
-  createSurvivalScene,
-  survivalModels,
-  survivalStageSpec,
-} from '#presentation/survivors/survival-scene.ts';
-import { heroModelSource } from '../../assets/hero-model-source.ts';
-import type { BattleRenderer } from '../../device/battle-settings.ts';
-import { survivalEngine } from '../battle-renderer.ts';
-import { createStageOptions, type StageViewOptions } from '../stage-options.ts';
-import type { SurvivalStage, SurvivalView, SurvivalViewSource } from './survival-view.ts';
+  createPracticeScene,
+  practiceModels,
+  practiceStageSpec,
+} from '#presentation/field/practice-scene.ts';
+import { heroModelSource } from '../assets/hero-model-source.ts';
+import type { BattleRenderer } from '../device/battle-settings.ts';
+import { practiceEngine } from './battle-renderer.ts';
+import { createStageOptions, type StageViewOptions } from './stage-options.ts';
+import type { FieldStage } from './field-stage.ts';
+import type { PracticeView, PracticeViewSource } from './practice-view.ts';
 
 /** Build the shared frame for a renderer and answer aim questions from the same frame. */
-export function createSurvivalStage(
-  view: SurvivalView,
+export function createPracticeStage(
+  view: PracticeView,
   canvas: HTMLCanvasElement,
-  source: SurvivalViewSource,
+  source: PracticeViewSource,
   reducedMotion: () => boolean,
-): SurvivalStage {
-  const frames = createSurvivalFrames(source, view.models);
+): FieldStage {
+  const frames = createPracticeFrames(source, view.models);
   const rect = () => canvas.getBoundingClientRect();
-  let camera: SurvivalFrame['camera'] | undefined;
-  const aim = createSurvivalAim(
-    perspectiveViewport(() => camera!, survivalCameraLens, rect),
+  let camera: PracticeFrame['camera'] | undefined;
+  const aim = createPracticeAim(
+    perspectiveViewport(() => camera!, practiceCameraLens, rect),
     rect,
     view.models.boxes,
     view.models.monsters,
@@ -56,28 +54,34 @@ export function createSurvivalStage(
   };
 }
 
-/** Open the survival field on a stage driver. Aim questions are answered from the shared frame. */
-export async function openSurvivalStage(
+/** Open the practice field on a stage driver. Aim questions are answered from the shared frame. */
+export async function openPracticeStage(
   driver: EngineDriver<HTMLCanvasElement>,
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
-  source: SurvivalViewSource,
+  source: PracticeViewSource,
   view: StageViewOptions,
   reducedMotion: () => boolean,
-): Promise<{ stage: SurvivalStage; runtime: Pick<RenderRuntime, 'startRendering'> }> {
+): Promise<{ stage: FieldStage; runtime: Pick<RenderRuntime, 'startRendering'> }> {
   const rect = () => canvas.getBoundingClientRect();
   const options = createStageOptions(canvas, view, reducedMotion());
   const session = await openStage(
     driver,
     canvas,
-    survivalStageSpec(source.hero, source.encounter, heroModelSource(source.hero), source.map),
+    practiceStageSpec(
+      source.hero,
+      source.encounter,
+      heroModelSource(source.hero),
+      source.map,
+      source.run?.pool,
+    ),
     options.current,
     signal,
     rect,
   );
-  const scene = createSurvivalScene(source, session.report, session.capabilities);
-  const models = survivalModels(session.report);
-  const aim = createSurvivalAim(session.viewport, rect, models.boxes, models.monsters);
+  const scene = createPracticeScene(source, session.report, session.capabilities);
+  const models = practiceModels(session.report);
+  const aim = createPracticeAim(session.viewport, rect, models.boxes, models.monsters);
   let shown: CombatAim | null = null;
   return {
     runtime: session,
@@ -101,20 +105,20 @@ export async function openSurvivalStage(
   };
 }
 
-/** Open the survival field on a renderer, whichever way its engine draws it. */
-export async function openSurvivalRenderer(
+/** Open the practice field on a renderer, whichever way its engine draws it. */
+export async function openPracticeRenderer(
   renderer: BattleRenderer,
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
-  source: SurvivalViewSource,
+  source: PracticeViewSource,
   options: StageViewOptions,
   reducedMotion: () => boolean,
-): Promise<{ stage: SurvivalStage; runtime: Pick<RenderRuntime, 'startRendering'> }> {
-  const engine = survivalEngine(renderer);
+): Promise<{ stage: FieldStage; runtime: Pick<RenderRuntime, 'startRendering'> }> {
+  const engine = practiceEngine(renderer);
   if (engine.driver)
-    return openSurvivalStage(await engine.driver(), canvas, signal, source, options, reducedMotion);
-  if (!engine.createView) throw new Error(`${renderer} cannot draw survival`);
+    return openPracticeStage(await engine.driver(), canvas, signal, source, options, reducedMotion);
+  if (!engine.createView) throw new Error(`${renderer} cannot draw the practice field`);
   const view = await engine.createView(canvas, signal, source, options);
   signal.throwIfAborted();
-  return { stage: createSurvivalStage(view, canvas, source, reducedMotion), runtime: view };
+  return { stage: createPracticeStage(view, canvas, source, reducedMotion), runtime: view };
 }

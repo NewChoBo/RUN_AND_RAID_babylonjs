@@ -15,7 +15,7 @@ import {
 } from '#game/combat/movement/air-timing.ts';
 import { createRaidRunnerRoster } from '#game/raid/session/raid-runner-roster.ts';
 import { raidRespawnTicks, raidRespawnProtectionTicks } from '#game/raid/raid-rules.ts';
-import { moveSurvivor } from '#game/survivors/field-movement.ts';
+import { moveOnField } from '#game/session/field-movement.ts';
 import { raidSkillCooldown } from '#game/raid/heroes/hero-catalog.ts';
 import { projectileReleaseTicks, skillRecoveryTicks } from '#content/combat/attack-timing.ts';
 import { applyCrowdControl, slow, stagger } from '#game/raid/combat/raid-control.ts';
@@ -120,7 +120,7 @@ test('ground movement and brake transitions use elapsed time at every tested rat
       const next = raidRunnerPositionAfter(runner, 1);
       runner.appliedBrake = raidBrakeAfter(runner, 1);
       Object.assign(runner, next);
-      field = moveSurvivor(field, { x: 1, z: 1 }, 1, tickRate);
+      field = moveOnField(field, { x: 1, z: 1 }, 1, tickRate);
     }
     close(Math.hypot(field.x, field.z), 7);
     return runner;

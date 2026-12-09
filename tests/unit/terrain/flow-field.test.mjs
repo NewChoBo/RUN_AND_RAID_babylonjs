@@ -4,8 +4,9 @@ import { provingGround } from '#content/terrain/proving-ground.ts';
 import { loadHeroes } from '#game/heroes/hero-catalog.ts';
 import { monsterKinds } from '#game/monsters/monster-kinds.ts';
 import { steerMonster } from '#game/monsters/monster-steering.ts';
-import { SURVIVAL_MOVE_SPEED } from '#game/survivors/field-movement.ts';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { FIELD_MOVE_SPEED } from '#game/session/field-movement.ts';
+import { HeroPractice } from '#game/session/hero-practice.ts';
+import { survivalRunField } from '#game/survivors/survival-practice.ts';
 import { survivalStageOne } from '#content/survivors/survival-stage.ts';
 import { SurvivalRun } from '#game/survivors/run/survival-run.ts';
 import { SeededRandom } from '#game/session/random.ts';
@@ -102,7 +103,7 @@ test('two closed sides cannot be crossed at their shared corner', () => {
 
 test('a run monster reaches the player across the wall while direct steering stops at its face', () => {
   function chase(guided) {
-    const game = new HeroPractice('hammer', 'run', 3, map);
+    const game = survivalRunField('hammer', 3, map);
     const { match, run } = game;
     const active = () =>
       match.combatants.filter((r) => r.slot && !r.respawn && run.enemyKind(r.slot));
@@ -117,7 +118,7 @@ test('a run monster reaches the player across the wall while direct steering sto
     for (let tick = 0; tick < 240; tick++) {
       if (guided) game.step(idle);
       else {
-        steerMonster(match, enemy.slot, 0, SURVIVAL_MOVE_SPEED, kind);
+        steerMonster(match, enemy.slot, 0, FIELD_MOVE_SPEED, kind);
         match.step(-1);
       }
       if (Math.abs(enemy.x) > 4 && Math.abs(enemy.z - 21) < 0.6) rounded = true;
@@ -179,7 +180,7 @@ for (const [id, playerZ, enemyZ] of [
   ['kingSlime', 22.1, 19.9],
 ]) {
   test(`${id} reaches an attack position from z=${enemyZ} behind the wall`, () => {
-    const { match, run } = new HeroPractice('hammer', 'run', 3, map);
+    const { match, run } = survivalRunField('hammer', 3, map);
     const enemy = match.combatants.find((r) => run.reserveKind(r.slot) === id);
     match.summon(enemy.slot);
     match.step(-1);
@@ -189,7 +190,7 @@ for (const [id, playerZ, enemyZ] of [
     const nav = createFlowField(map, { radius: 0.5 });
     nav.retarget(match.combatants[0]);
     for (let tick = 0; tick < 300; tick++) {
-      steerMonster(match, enemy.slot, 0, SURVIVAL_MOVE_SPEED, monsterKinds[id], [], nav);
+      steerMonster(match, enemy.slot, 0, FIELD_MOVE_SPEED, monsterKinds[id], [], nav);
       match.step(-1);
       if (
         match.canSeeTarget(enemy.slot, 0) &&
@@ -210,8 +211,8 @@ test('a melee monster follows the field at full speed when its prey is on a high
   nav.retarget(player);
   // An unobstructed sight line alone does not put the prey within vertical reach.
   match.canSeeTarget = () => true;
-  steerMonster(match, 1, 0, SURVIVAL_MOVE_SPEED, monsterKinds.slime, [], nav);
-  assert.equal(enemy.steeringStrength, monsterKinds.slime.speed / SURVIVAL_MOVE_SPEED);
+  steerMonster(match, 1, 0, FIELD_MOVE_SPEED, monsterKinds.slime, [], nav);
+  assert.equal(enemy.steeringStrength, monsterKinds.slime.speed / FIELD_MOVE_SPEED);
 });
 
 test('even an off-centre pit thinner than a cell blocks the edge while walking can enter it', () => {
@@ -246,7 +247,7 @@ test('terrain runs place every summon and straggler inside the arena with body c
     ],
     [map, { x: 25, z: 25 }],
   ]) {
-    const game = new HeroPractice('hammer', 'run', 3, ground);
+    const game = survivalRunField('hammer', 3, ground);
     game.match.relocate(0, player);
     for (let i = 0; i < 150; i++) game.step(idle);
     const alive = game.match.combatants.filter((r) => game.run.enemyKind(r.slot) && !r.respawn);
@@ -321,7 +322,7 @@ test('lightning uses terrain placement and skips a strike when the arena has no 
       sizeZ: 12,
       shapes: [{ kind: 'hazard', effect: 'pit', x: 0, z: 0, halfX, halfZ: 6 }],
     });
-    const { match } = new HeroPractice('hammer', 'run', 3, ground);
+    const { match } = survivalRunField('hammer', 3, ground);
     const run = new SurvivalRun(
       match,
       0,

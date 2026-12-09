@@ -3,7 +3,7 @@ import test from 'node:test';
 import { draftFieldMap } from '#content/terrain/map-draft.ts';
 import { initialLibrary, readLibrary } from '#content/terrain/map-project.ts';
 import { MapScenarioRun } from '#game/session/map-scenario.ts';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { HeroPractice } from '#game/session/hero-practice.ts';
 import { buildTerrain } from '#game/terrain/build-terrain.ts';
 import { createFlowField } from '#game/terrain/flow-field.ts';
 

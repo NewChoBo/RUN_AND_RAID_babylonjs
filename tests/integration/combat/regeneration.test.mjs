@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { heroRegeneration } from '../../../src/content/combat/regeneration.ts';
 import { RaidMatch, RAID_HZ } from '../../../src/game/raid/raid-match.ts';
-import { HeroPractice } from '../../../src/game/survivors/hero-practice.ts';
+import { HeroPractice } from '../../../src/game/session/hero-practice.ts';
 import { sampleRestMist } from '../../../src/presentation/combat/effects/status/status-aura.ts';
 import { combatStatusEntries } from '../../../src/presentation/combat/hud/combat-status.ts';
 

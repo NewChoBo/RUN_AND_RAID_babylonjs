@@ -1,5 +1,5 @@
-import { HeroPractice } from '../../src/game/survivors/hero-practice.ts';
-import { survivalEngine } from '../../src/platform/browser/rendering/battle-renderer.ts';
+import { HeroPractice } from '../../src/game/session/hero-practice.ts';
+import { practiceEngine } from '../../src/platform/browser/rendering/battle-renderer.ts';
 import { perspectiveViewport } from '@run-and-raid/engine-core/runtime/viewport.ts';
 import { encodeFrame, encodeStage } from '@run-and-raid/engine-core/runtime/wire-codec.ts';
 
@@ -18,7 +18,7 @@ export async function observeGate(renderer) {
     moved ||=
       Math.hypot(this.position.x - first.position.x, this.position.z - first.position.z) > 0.1;
   };
-  const driver = await survivalEngine(renderer).driver();
+  const driver = await practiceEngine(renderer).driver();
   const open = driver.open.bind(driver);
   driver.open = async (canvas, ...args) => {
     const target = await open(canvas, ...args);

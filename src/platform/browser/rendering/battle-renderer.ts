@@ -46,16 +46,16 @@ export function raidEngine(preferred: BattleRenderer) {
     : { renderer: fallbackRenderer, openRaidStage: raidStageOpener(fallbackRenderer)! };
 }
 
-export function survivalEngine(renderer: BattleRenderer) {
-  const engine = engines[renderer].survival;
-  if (!engine) throw new Error(`${renderer} does not support survival`);
+export function practiceEngine(renderer: BattleRenderer) {
+  const engine = engines[renderer].practice;
+  if (!engine) throw new Error(`${renderer} does not support the practice field`);
   return engine;
 }
 
-export async function survivalRenderers(hero: string, encounter: string) {
+export async function practiceRenderers(hero: string, encounter: string) {
   const available = await Promise.all(
     battleRenderers.map(async (renderer) => {
-      const engine = engines[renderer].survival;
+      const engine = engines[renderer].practice;
       if (!engine) return undefined;
       if (engine.supports && !(await engine.supports(hero, encounter))) return undefined;
       return renderer;

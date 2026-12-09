@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { HeroPractice } from '#game/session/hero-practice.ts';
 import { aimGuideDraws } from '#presentation/combat/aim/aim-guide.ts';
 import { groundPointAt, pickGroundAim } from '#presentation/combat/aim/ground-aim.ts';
-import { createSurvivalAim } from '#presentation/survivors/survival-aim.ts';
-import { createSurvivalFrames } from '#presentation/survivors/survival-frame.ts';
+import { createPracticeAim } from '#presentation/field/practice-aim.ts';
+import { createPracticeFrames } from '#presentation/field/practice-frame.ts';
 
 const caster = { x: 0, z: 0 };
 const cursor = { clientX: 0, clientY: 0 };
@@ -36,7 +36,7 @@ test('a ray hits the platform top, the open floor or the near side of a cliff fi
 
 test('survival placement and the impact guide use the same slope after interpolation', () => {
   const groundAt = (x) => x / 2;
-  const aim = createSurvivalAim(viewport(6), () => ({}), {});
+  const aim = createPracticeAim(viewport(6), () => ({}), {});
   const drawn = { x: 1, z: 0 };
   aim.show({ actors: [{ position: drawn, slot: 0 }], groundAt });
   const point = aim.placement(cursor, { ...caster, slot: 0 }, 8).point;
@@ -66,7 +66,7 @@ test('camera floor follows climbs and drops by elapsed time and snaps for reduce
   const input = { position: practice.position, delta: caster, height: 0, seconds: 0, subtick: 0 };
   const runner = practice.combatView.combatants[practice.playerSlot];
   function climb(steps) {
-    const frame = createSurvivalFrames(practice, models);
+    const frame = createPracticeFrames(practice, models);
     const sample = (dt, reducedMotion = false) => frame({ ...input, dt, reducedMotion });
     runner.floor = 2;
     const first = sample(0);

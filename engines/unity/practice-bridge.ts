@@ -1,15 +1,15 @@
-import { createHeroPractice } from '#game/survivors/hero-practice.ts';
-import type { PracticeInput } from '#game/survivors/practice-session.ts';
-import { createSurvivalFrames } from '#presentation/survivors/survival-frame.ts';
+import { createHeroPractice } from '#game/session/hero-practice.ts';
+import type { PracticeInput } from '#game/session/practice-session.ts';
+import { createPracticeFrames } from '#presentation/field/practice-frame.ts';
 import {
-  encodeSurvivalFrame,
-  survivalEngineStage,
-} from '#presentation/survivors/survival-transport.ts';
-import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
+  encodePracticeFrame,
+  practiceEngineStage,
+} from '#presentation/field/practice-transport.ts';
+import { quarterDirection } from '#presentation/terrain/quarter-view.ts';
 import {
-  createSurvivalModelMotion,
-  type SurvivalMotionMetadata,
-} from '#presentation/survivors/survival-model-motion.ts';
+  createPracticeModelMotion,
+  type PracticeMotionMetadata,
+} from '#presentation/field/practice-model-motion.ts';
 
 interface UnityInput {
   right: number;
@@ -27,10 +27,10 @@ interface UnityInput {
  * Native Unity host: the TS session runs inside PuerTS. Unity steps it at the session tick
  * rate and reads one shared engine frame per rendered frame, as the web host does.
  */
-export async function open(models?: SurvivalMotionMetadata) {
+export async function open(models?: PracticeMotionMetadata) {
   const session = await createHeroPractice('hammer', 'slime');
-  const stage = survivalEngineStage();
-  const frames = createSurvivalFrames(session, createSurvivalModelMotion(stage.heroScale, models));
+  const stage = practiceEngineStage();
+  const frames = createPracticeFrames(session, createPracticeModelMotion(stage.heroScale, models));
   let previous = session.position;
   let previousHeight = session.height;
   let seconds = 0;
@@ -47,7 +47,7 @@ export async function open(models?: SurvivalMotionMetadata) {
     const delta = { x: position.x - previous.x, z: position.z - previous.z };
     const snapshot = session.readSnapshot();
     return JSON.stringify({
-      ...encodeSurvivalFrame(
+      ...encodePracticeFrame(
         frames({
           position: { x: previous.x + delta.x * subtick, z: previous.z + delta.z * subtick },
           delta,
@@ -83,7 +83,7 @@ export async function open(models?: SurvivalMotionMetadata) {
       previous = session.position;
       previousHeight = session.height;
       session.step({
-        move: survivalFieldDirection(input.right, input.forward),
+        move: quarterDirection(input.right, input.forward),
         aim: target && { x: target.x - x, z: target.z - z },
         target,
         jump: input.jump,

@@ -1,20 +1,17 @@
 import type { HeroId } from '../../src/game/heroes/hero-id.ts';
-import { createHeroPractice } from '../../src/game/survivors/hero-practice.ts';
+import { createHeroPractice } from '../../src/game/session/hero-practice.ts';
 import type { FieldSessionView } from '../../src/game/session/field-session.ts';
-import type {
-  PracticeEncounter,
-  PracticeInput,
-} from '../../src/game/survivors/practice-session.ts';
+import type { PracticeEncounter, PracticeInput } from '../../src/game/session/practice-session.ts';
 import { groundAimInRange } from '#presentation/combat/aim/ground-aim.ts';
 import { healthMeter } from '#presentation/combat/hud/health-display.ts';
-import { survivalFieldDirection } from '#presentation/survivors/survival-camera.ts';
+import { quarterDirection } from '#presentation/terrain/quarter-view.ts';
 
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
 
 export async function runPresentationProbe() {
   const practice = await createHeroPractice('hammer', 'slime');
   return {
-    direction: survivalFieldDirection(0, 1),
+    direction: quarterDirection(0, 1),
     aim: groundAimInRange({ x: 1, y: 4, z: 0 }, { x: 0, y: -1, z: 1 }, { x: 0, z: 0 }, 10),
     vitals: healthMeter(practice.match.combatants[practice.playerSlot]!, practice.tick),
   };

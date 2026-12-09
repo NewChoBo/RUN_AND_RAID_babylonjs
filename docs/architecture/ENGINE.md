@@ -178,7 +178,7 @@ interface Ink {
 
 ```ts
 const session = await openStage(driver, surface, spec, options, signal, rect);
-const scene = createSurvivalScene(practice, session.report, session.capabilities); // src/presentation
+const scene = createPracticeScene(practice, session.report, session.capabilities); // src/presentation
 session.startRendering(() => session.present(scene(input)));
 session.viewport; // 마지막 Frame의 카메라 + 렌즈 + 화면 사각형
 session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFrame 변환
@@ -241,7 +241,7 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 | 항목             | Babylon                 | Three                                 | Unity                         |
 | ---------------- | ----------------------- | ------------------------------------- | ----------------------------- |
 | 모드             | 레이드, 생존전          | 레이드, 생존전                        | 해머·슬라임 생존전            |
-| 생존전 계약      | `EngineStage`           | `EngineStage`                         | `SurvivalView`와 평면 JSON    |
+| 생존전 계약      | `EngineStage`           | `EngineStage`                         | `PracticeView`와 평면 JSON    |
 | 생존전 모션 합성 | 프레임의 포즈 레이어    | 프레임의 포즈 레이어                  | 프레임의 `body`·`legs`·`fade` |
 | 생존전 조준·선택 | 세션과 공용 조준 도우미 | 세션과 공용 조준 도우미               | 공용 조준 도우미              |
 | 레이드 계약      | `EngineStage`           | `EngineStage`                         | 없음                          |
@@ -252,14 +252,14 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 
 모드별 연결은 다음과 같다.
 
-- **생존전.** [호스트](../../src/platform/browser/rendering/survivors/survival-renderer.ts)의 `openSurvivalStage`가 `openStage`로 세션을 열고 [`createSurvivalScene`](../../src/presentation/survivors/survival-scene.ts)의 프레임을 넘긴다. 렌더러 목록과 폴백, 전환할 때의 캔버스 교체는 [`survival-render-host.ts`](../../src/platform/browser/rendering/survivors/survival-render-host.ts)가 맡는다. Unity는 모드 단위 계약인 [`SurvivalView`](../../src/platform/browser/rendering/survivors/survival-view.ts)를 쓰므로 같은 호스트에 `createSurvivalStage` 경로가 따로 있다.
+- **생존전.** [호스트](../../src/platform/browser/rendering/practice-renderer.ts)의 `openPracticeStage`가 `openStage`로 세션을 열고 [`createPracticeScene`](../../src/presentation/field/practice-scene.ts)의 프레임을 넘긴다. 렌더러 목록과 폴백, 전환할 때의 캔버스 교체는 [`practice-render-host.ts`](../../src/platform/browser/rendering/practice-render-host.ts)가 맡는다. Unity는 모드 단위 계약인 [`PracticeView`](../../src/platform/browser/rendering/practice-view.ts)를 쓰므로 같은 호스트에 `createPracticeStage` 경로가 따로 있다.
 - **레이드.** [레이드 호스트](../../src/platform/browser/rendering/raid/raid-stage.ts)가 [`createRaidScene`](../../src/presentation/raid/raid-scene.ts)의 프레임을 넘기고 [`createRaidAim`](../../src/presentation/raid/raid-aim.ts)이 질의에 답한다. 모드 화면은 호스트가 돌려주는 `RaidStage`에 경기 상태를 넘기고 조준 답을 받는다.
 - **옵션.** 두 호스트가 [`stage-options.ts`](../../src/platform/browser/rendering/stage-options.ts)로 기기 설정을 `RenderOptions`로 바꾸고 달라진 값만 `setOptions`로 넘긴다.
 
 공용인 것은 다음과 같다.
 
 - 카메라 자세와 렌즈, [투영·광선](../../packages/engine-core/src/runtime/viewport.ts), [지면 조준](../../src/presentation/combat/aim/ground-aim.ts), [대상 선택 규칙](../../packages/engine-core/src/runtime/pick.ts)
-- [생존전 무대와 장면 빌더](../../src/presentation/survivors/survival-scene.ts), [조준 도우미](../../src/presentation/survivors/survival-aim.ts), 지형·소품·배우 치수
+- [생존전 무대와 장면 빌더](../../src/presentation/field/practice-scene.ts), [조준 도우미](../../src/presentation/field/practice-aim.ts), 지형·소품·배우 치수
 - [레이드 무대와 장면 빌더](../../src/presentation/raid/raid-scene.ts), [조준 도우미](../../src/presentation/raid/raid-aim.ts), `custom`이 없는 드라이버가 그리는 [전장 대체 표현](../../src/presentation/raid/raid-arena-draws.ts). 주자의 모델·포즈·팀 고리·체력바·분신·제트 연료 게이지가 프레임에 들어 있다.
 - [전투 FX 드로우 리스트](../../src/presentation/combat/effects/combat-effect-draws.ts)와 [영웅 FX 설정](../../src/content/combat/hero-fx/types.ts). 공용 코드와 Babylon의 공용 효과 파일은 영웅 id로 분기하지 않고 설정을 읽는다.
 - [조준 가이드](../../src/presentation/combat/aim/aim-guide.ts)의 형상과 배치. 도약 조준선은 공용 코드가 선을 정하고 엔진이 받은 선을 그린다.
@@ -268,16 +268,16 @@ session.pick(cursor, radius, candidates); // AssetReport 경계 상자 × NodeFr
 
 ## 목표 구조와의 차이
 
-| 목표                                     | 현재                                                                                                                                                                                                                                                                                     | 처리                                                                                          |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| 모든 엔진이 `EngineStage` 하나로 돈다    | Unity 생존전은 `SurvivalView`로 돈다. C# 호스트는 손으로 옮긴 `Practice*` 계약을 읽고 지형과 모델 상자를 따로 만든다. 이 때문에 [이전 프레임](../../src/presentation/survivors/survival-frame.ts)과 [JSON 전송 형식](../../src/presentation/survivors/survival-transport.ts)이 남아 있다 | [호스트 실험](FRAMEWORK.md#계획) 뒤 전환 범위를 정한다. 전환하면 이전 경로를 지운다           |
-| 드라이버에 게임 지식이 없다              | 드라이버 패키지의 게임 계층 import는 0이고 검사가 강제한다                                                                                                                                                                                                                               | 달성                                                                                          |
-| 엔진 전용 표현은 `custom` 뒤에 있다      | Babylon의 `custom` 여덟 개(`survival.combat`, `aim.lane`, `raid.*` 여섯 개)가 등록돼 있다. `aim.lane`을 뺀 일곱 개는 같은 프로세스 전용 인자로 경기 상태를 직접 읽는다                                                                                                                   | 유지. 다른 엔진이 같은 표현을 필요로 할 때 직렬화할 수 있는 인자로 바꾼다                     |
-| 게임 전용 엔진 코드가 게임을 덜 읽는다   | `src/platform/browser/babylon/`이 게임 계층을 import하는 수는 [상한 검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)에 있다(0단계 238회). 영웅 폴더의 모듈은 자기 영웅의 주자와 투사체를 키트로 고른다                                                                      | 상한 검사가 늘어나는 것을 막는다. 줄이는 작업은 따로 잡지 않았다                              |
-| 엔진을 바꿔도 장면 구성이 같다           | Three는 레이드 전장과 전투 FX를 대체 표현으로 그려 Babylon과 아트가 다르다. 효과 강도별 조명 값과 그림자도 적용하지 않는다                                                                                                                                                               | 엔진별 룩으로 둔다(로드맵 D4)                                                                 |
-| 모드를 추가해도 드라이버를 고치지 않는다 | 레이드를 옮기며 계약에 일곱 항목을 더했다. 세 번째 모드로는 검증하지 않았다                                                                                                                                                                                                              | 새 모드는 `src/presentation/<모드>/`의 장면 빌더·조준 도우미와 `rendering/`의 호스트만 더한다 |
-| 드라이버가 독립 패키지다                 | 코어와 Babylon·Three 드라이버는 워크스페이스 패키지다. Unity 연결은 `src/platform/browser/unity/`에 있다                                                                                                                                                                                 | Unity 전환과 함께 `engine-driver-unity`로 옮긴다                                              |
-| 저장소 밖에서 패키지를 설치해 쓴다       | 세 패키지 모두 `private`이고 빌드 산출물·타입 선언 없이 원본 TypeScript 경로 전체(`./*`)를 내보낸다                                                                                                                                                                                      | [제작 프레임워크 계획 6](FRAMEWORK.md#계획)에서 스타터가 쓴 진입점만 공개한다                 |
+| 목표                                     | 현재                                                                                                                                                                                                                                                                             | 처리                                                                                          |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| 모든 엔진이 `EngineStage` 하나로 돈다    | Unity 생존전은 `PracticeView`로 돈다. C# 호스트는 손으로 옮긴 `Practice*` 계약을 읽고 지형과 모델 상자를 따로 만든다. 이 때문에 [이전 프레임](../../src/presentation/field/practice-frame.ts)과 [JSON 전송 형식](../../src/presentation/field/practice-transport.ts)이 남아 있다 | [호스트 실험](FRAMEWORK.md#계획) 뒤 전환 범위를 정한다. 전환하면 이전 경로를 지운다           |
+| 드라이버에 게임 지식이 없다              | 드라이버 패키지의 게임 계층 import는 0이고 검사가 강제한다                                                                                                                                                                                                                       | 달성                                                                                          |
+| 엔진 전용 표현은 `custom` 뒤에 있다      | Babylon의 `custom` 여덟 개(`survival.combat`, `aim.lane`, `raid.*` 여섯 개)가 등록돼 있다. `aim.lane`을 뺀 일곱 개는 같은 프로세스 전용 인자로 경기 상태를 직접 읽는다                                                                                                           | 유지. 다른 엔진이 같은 표현을 필요로 할 때 직렬화할 수 있는 인자로 바꾼다                     |
+| 게임 전용 엔진 코드가 게임을 덜 읽는다   | `src/platform/browser/babylon/`이 게임 계층을 import하는 수는 [상한 검사](../../tests/unit/engine/engine-adapter-budget.test.mjs)에 있다(0단계 238회). 영웅 폴더의 모듈은 자기 영웅의 주자와 투사체를 키트로 고른다                                                              | 상한 검사가 늘어나는 것을 막는다. 줄이는 작업은 따로 잡지 않았다                              |
+| 엔진을 바꿔도 장면 구성이 같다           | Three는 레이드 전장과 전투 FX를 대체 표현으로 그려 Babylon과 아트가 다르다. 효과 강도별 조명 값과 그림자도 적용하지 않는다                                                                                                                                                       | 엔진별 룩으로 둔다(로드맵 D4)                                                                 |
+| 모드를 추가해도 드라이버를 고치지 않는다 | 레이드를 옮기며 계약에 일곱 항목을 더했다. 세 번째 모드로는 검증하지 않았다                                                                                                                                                                                                      | 새 모드는 `src/presentation/<모드>/`의 장면 빌더·조준 도우미와 `rendering/`의 호스트만 더한다 |
+| 드라이버가 독립 패키지다                 | 코어와 Babylon·Three 드라이버는 워크스페이스 패키지다. Unity 연결은 `src/platform/browser/unity/`에 있다                                                                                                                                                                         | Unity 전환과 함께 `engine-driver-unity`로 옮긴다                                              |
+| 저장소 밖에서 패키지를 설치해 쓴다       | 세 패키지 모두 `private`이고 빌드 산출물·타입 선언 없이 원본 TypeScript 경로 전체(`./*`)를 내보낸다                                                                                                                                                                              | [제작 프레임워크 계획 6](FRAMEWORK.md#계획)에서 스타터가 쓴 진입점만 공개한다                 |
 
 ## Unity와 Unreal
 

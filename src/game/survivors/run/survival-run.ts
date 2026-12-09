@@ -7,15 +7,22 @@ import {
   type MonsterKind,
   type MonsterKindId,
 } from '../../monsters/monster-kinds.ts';
-import { MonsterActs, type MonsterWarning } from '../../monsters/monster-acts.ts';
+import { MonsterActs } from '../../monsters/monster-acts.ts';
 import { steerMonster } from '../../monsters/monster-steering.ts';
 import type { FlowField } from '../../terrain/flow-field.ts';
 import { gainExperience, experienceToLevel } from '../../progression/experience.ts';
 import { SeededRandom } from '../../session/random.ts';
 import { secondsToTicks } from '../../session/tick-time.ts';
 import { waveSpawns } from '../../waves/wave-director.ts';
-import { boundSurvivalPoint, SURVIVAL_MOVE_SPEED } from '../field-movement.ts';
+import { boundFieldPoint, FIELD_MOVE_SPEED } from '../../session/field-movement.ts';
 import type { FieldMatch } from '../../session/field-match.ts';
+import type {
+  FieldFlourish,
+  FieldGem,
+  FieldRun,
+  FieldRunView,
+  FieldStrike,
+} from '../../session/field-run.ts';
 import type { SurvivalRound, SurvivalStage } from './survival-round.ts';
 import type { Augment, AugmentEffect } from './augment.ts';
 import type { HeroPower } from '../../heroes/hero-power.ts';
@@ -28,60 +35,19 @@ import type { PlacePoint } from '../../terrain/placement.ts';
 export type SurvivalPhase = 'intro' | 'fight' | 'break';
 export type SurvivalOutcome = 'victory' | 'defeat';
 
-export interface SurvivalGem {
-  readonly id: number;
-  x: number;
-  z: number;
-  readonly value: number;
-  /** Once in reach it flies to the player and never stops. */
-  drawn: boolean;
-}
-
 /** A card a level-up offers: an augment every hero can take, or a power of this hero's. */
 export type SurvivalChoice =
   | { readonly kind: 'augment'; readonly id: string; readonly augment: Augment }
   | { readonly kind: 'power'; readonly id: string; readonly power: HeroPower };
 
-/** What an augment did this moment, for screens to show. */
-export type SurvivalFlourish =
-  | {
-      readonly id: number;
-      readonly kind: 'chain';
-      readonly tick: number;
-      readonly from: CombatPoint;
-      readonly to: CombatPoint;
-    }
-  | {
-      readonly id: number;
-      readonly kind: 'blast' | 'aura';
-      readonly tick: number;
-      readonly x: number;
-      readonly z: number;
-      readonly radius: number;
-    };
-
-export interface SurvivalStrike {
-  readonly id: number;
-  readonly x: number;
-  readonly z: number;
-  readonly radius: number;
-  /** The tick the ring appeared and the tick it strikes. */
-  readonly warnedTick: number;
-  readonly strikeTick: number;
-  /** What it does, fixed when it was thrown: a later round's lightning does not change it. */
-  readonly damage: number;
-  readonly stunSeconds: number;
-}
-
 /** What screens read of a run. */
-export interface SurvivalRunView {
+export interface SurvivalRunView extends FieldRunView {
   readonly round: number;
   readonly rounds: number;
   readonly roundKind: SurvivalRound['kind'];
   readonly phase: SurvivalPhase;
   /** Ticks left in this phase. Zero in a boss fight, which lasts until the boss falls. */
   readonly phaseTicksLeft: number;
-  readonly bossSlot: number | undefined;
   readonly level: number;
   readonly experience: number;
   readonly experienceToNext: number;
@@ -91,8 +57,6 @@ export interface SurvivalRunView {
   readonly kills: number;
   readonly elapsedTicks: number;
   readonly outcome: SurvivalOutcome | null;
-  readonly gems: readonly Readonly<SurvivalGem>[];
-  readonly strikes: readonly SurvivalStrike[];
   /** The cards offered for the player to pick from, while the run waits. Null otherwise. */
   readonly choices: readonly SurvivalChoice[] | null;
   /** Levels the player has taken in each augment. */
@@ -101,16 +65,6 @@ export interface SurvivalRunView {
   readonly powerLevels: Readonly<Record<string, number>>;
   /** The hero's powers the run can offer. */
   readonly powers: readonly HeroPower[];
-  /** What augments did in the last moments: chains, bursts, pulses. */
-  readonly flourishes: readonly SurvivalFlourish[];
-  /** The marks monsters lay on the ground before a charge, a burst, a shell or a mending. */
-  readonly telegraphs: readonly MonsterWarning[];
-  /** The monsters a mending just gave health to, and when. */
-  readonly mended: readonly { readonly slot: number; readonly tick: number }[];
-  /** The kind of the monster in `slot`, while it is on the field or falling. */
-  enemyKind(slot: number): MonsterKindId | undefined;
-  /** The kind `slot` is reserved for, on the field or not. */
-  reserveKind(slot: number): MonsterKindId | undefined;
 }
 
 /** Highest rank of Q, W, E (as the pick screen allows) and of R. */
@@ -158,7 +112,7 @@ interface Reserve {
  * skill points. It steers the monsters and spends the match's reserved slots; the match does the
  * fighting. Everything random comes from `seed`, so the same seed and input replay the same run.
  */
-export class SurvivalRun implements SurvivalRunView {
+export class SurvivalRun implements SurvivalRunView, FieldRun {
   readonly #match: FieldMatch;
   readonly #player: number;
   readonly #stage: SurvivalStage;
@@ -171,8 +125,8 @@ export class SurvivalRun implements SurvivalRunView {
   #bossSlot: number | undefined;
   #lightningStart = 0;
   #nextId = 1;
-  #gems: SurvivalGem[] = [];
-  #strikes: SurvivalStrike[] = [];
+  #gems: FieldGem[] = [];
+  #strikes: FieldStrike[] = [];
   #progress = { level: 1, experience: 0 };
   #skillPoints = 0;
   #ranks: [number, number, number, number] = [1, 1, 1, 1];
@@ -185,7 +139,7 @@ export class SurvivalRun implements SurvivalRunView {
   readonly #powers: readonly HeroPower[];
   #powerLevels: Record<string, number> = {};
   #augmentLevels: Record<string, number> = {};
-  #flourishes: SurvivalFlourish[] = [];
+  #flourishes: FieldFlourish[] = [];
   /** Monsters to bring in beside a fallen one, on the next step. */
   #splits: { kind: MonsterKindId; at: CombatPoint }[] = [];
   #runTotals = { ...emptyTotals };
@@ -202,7 +156,7 @@ export class SurvivalRun implements SurvivalRunView {
     seed: number,
     powers: readonly HeroPower[] = [],
     field?: FlowField,
-    pickPoint: PlacePoint = boundSurvivalPoint,
+    pickPoint: PlacePoint = boundFieldPoint,
   ) {
     this.#powers = powers;
     this.#field = field;
@@ -218,13 +172,16 @@ export class SurvivalRun implements SurvivalRunView {
       damagePercent: 0,
       apart: false,
     }));
-    this.#acts = new MonsterActs(match, SURVIVAL_MOVE_SPEED);
+    this.#acts = new MonsterActs(match, FIELD_MOVE_SPEED);
     for (const { slot } of this.#reserve) match.dismiss(slot);
     this.#start = this.#phaseStart = match.tick;
     this.#baseModifiers = match.combatants[player]!.modifiers;
   }
 
   /** Where the match should bring a summoned monster in. */
+  get pool() {
+    return this.#stage.pool;
+  }
   spawnPoint(slot: number) {
     return this.#spawnAt.get(slot);
   }
@@ -272,10 +229,10 @@ export class SurvivalRun implements SurvivalRunView {
   get outcome() {
     return this.#outcome;
   }
-  get gems(): readonly Readonly<SurvivalGem>[] {
+  get gems(): readonly Readonly<FieldGem>[] {
     return this.#gems;
   }
-  get strikes(): readonly SurvivalStrike[] {
+  get strikes(): readonly FieldStrike[] {
     return this.#strikes;
   }
   get choices(): readonly SurvivalChoice[] | null {
@@ -290,7 +247,7 @@ export class SurvivalRun implements SurvivalRunView {
   get augmentLevels(): Readonly<Record<string, number>> {
     return this.#augmentLevels;
   }
-  get flourishes(): readonly SurvivalFlourish[] {
+  get flourishes(): readonly FieldFlourish[] {
     return this.#flourishes;
   }
   get telegraphs() {
@@ -693,15 +650,7 @@ export class SurvivalRun implements SurvivalRunView {
         damagePercent: entry.damagePercent,
       });
       if (!acting)
-        steerMonster(
-          match,
-          entry.slot,
-          this.#player,
-          SURVIVAL_MOVE_SPEED,
-          kind,
-          crowd,
-          this.#field,
-        );
+        steerMonster(match, entry.slot, this.#player, FIELD_MOVE_SPEED, kind, crowd, this.#field);
     }
   }
 
@@ -794,12 +743,12 @@ export class SurvivalRun implements SurvivalRunView {
     match.restore(this.#player, combatant.stats.hp * growth.healShare * levels);
   }
 
-  #flourish(flourish: Omit<SurvivalFlourish, 'id' | 'tick'> & Partial<SurvivalFlourish>) {
+  #flourish(flourish: Omit<FieldFlourish, 'id' | 'tick'> & Partial<FieldFlourish>) {
     this.#flourishes.push({
       ...flourish,
       id: this.#nextId++,
       tick: this.#match.tick,
-    } as SurvivalFlourish);
+    } as FieldFlourish);
   }
 
   /** The monsters on the field within `radius` of `point`, nearest first. */

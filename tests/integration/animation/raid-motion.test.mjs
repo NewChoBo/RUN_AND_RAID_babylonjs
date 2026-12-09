@@ -38,7 +38,7 @@ import {
 import { raidCameraPose } from '../../../src/game/raid/movement/raid-sight.ts';
 import { fuelGaugeDraws, fuelGaugeLift } from '#presentation/combat/hud/fuel-gauge.ts';
 import { hofTuning } from '../../../src/game/heroes/hof/tuning.ts';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { HeroPractice } from '#game/session/hero-practice.ts';
 
 const JET_CAPACITY = hofTuning.jet.capacity;
 

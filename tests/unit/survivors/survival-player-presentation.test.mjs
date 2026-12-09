@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { HeroPractice } from '#game/session/hero-practice.ts';
 import { createFieldPlayerPresentation } from '#presentation/actors/field-player-presentation.ts';
-import {
-  survivalSlimeFrame,
-  survivalTargetHit,
-} from '#presentation/survivors/survival-actor-frame.ts';
+import { practiceSlimeFrame, practiceTargetHit } from '#presentation/field/practice-actor-frame.ts';
 
 test('the survival player frame resolves aim and grounded movement without a renderer', () => {
   const practice = new HeroPractice('longshot');
@@ -104,7 +101,7 @@ test('the slime frame supplies the attack tell, clips and visual position outsid
     healthChanges: [{ target: runner.slot, amount: -10, tick: 0 }],
   };
   const draw = (view, reducedMotion = false) =>
-    survivalSlimeFrame(view, runner, clips, point, 0, reducedMotion);
+    practiceSlimeFrame(view, runner, clips, point, 0, reducedMotion);
   const windup = draw(attacking, true);
   assert.deepEqual(windup.position, { ...point, y: 0 });
   assert.equal(windup.yaw, runner.yaw);
@@ -112,8 +109,8 @@ test('the slime frame supplies the attack tell, clips and visual position outsid
   assert.equal(windup.playback.seconds, 3.5 / 30);
   assert.ok(Math.abs(windup.tellOpacity - 0.71) < 1e-10);
   assert.equal(draw({ ...attacking, tick: 8 }).tellOpacity, undefined);
-  assert.equal(survivalTargetHit(attacking, runner.slot), true);
-  assert.equal(survivalTargetHit({ ...attacking, tick: 6 }, runner.slot), false);
+  assert.equal(practiceTargetHit(attacking, runner.slot), true);
+  assert.equal(practiceTargetHit({ ...attacking, tick: 6 }, runner.slot), false);
   const idle = draw({ tick: 4, actions: [], healthChanges: [] }, true);
   assert.equal(idle.playback.seconds, 0);
   assert.equal(idle.playback.loop, true);

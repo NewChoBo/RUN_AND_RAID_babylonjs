@@ -5,8 +5,8 @@ import { MonsterActs } from '#game/monsters/monster-acts.ts';
 import { isMonsterKind, monsterBite, monsterKinds } from '#game/monsters/monster-kinds.ts';
 import { steerMonster } from '#game/monsters/monster-steering.ts';
 import { monsterModels } from '#content/monsters/monster-models.ts';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
-import { SURVIVAL_MOVE_SPEED } from '#game/survivors/field-movement.ts';
+import { survivalRunField } from '#game/survivors/survival-practice.ts';
+import { FIELD_MOVE_SPEED } from '#game/session/field-movement.ts';
 
 await loadHeroes(['hammer', 'rend']);
 const ticksOf = (seconds) => Math.round(seconds * 30);
@@ -16,7 +16,7 @@ const ticksOf = (seconds) => Math.round(seconds * 30);
  * `MonsterActs` the way a mode steps it: the act first, ordinary steering when the act lets go.
  */
 function field(id, at, others = []) {
-  const game = new HeroPractice('hammer', 'run', 7);
+  const game = survivalRunField('hammer', 7);
   const { match, run } = game;
   const kind = monsterKinds[id];
   const free = match.combatants.filter((body) => body.slot);
@@ -35,13 +35,13 @@ function field(id, at, others = []) {
   const pack = [monster, ...others.map(([other, point]) => place(take(other), point))];
   match.relocate(0, { x: 0, z: 0 });
   const player = match.combatants[0];
-  const acts = new MonsterActs(match, SURVIVAL_MOVE_SPEED);
+  const acts = new MonsterActs(match, FIELD_MOVE_SPEED);
   const targets = { prey: 0, foes: [0], pack: pack.map((body) => body.slot) };
   /** One tick: the player walks `move`, the monster acts or steers. */
   const step = (move = { x: 0, z: 0 }, options = targets) => {
     acts.advance();
     if (!monster.respawn && !acts.step(monster.slot, kind, options))
-      steerMonster(match, monster.slot, 0, SURVIVAL_MOVE_SPEED, kind);
+      steerMonster(match, monster.slot, 0, FIELD_MOVE_SPEED, kind);
     const strength = Math.hypot(move.x, move.z);
     match.applyMovement(0, {
       side: strength,

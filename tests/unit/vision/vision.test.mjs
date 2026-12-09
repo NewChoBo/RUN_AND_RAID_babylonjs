@@ -4,7 +4,8 @@ import { visibleSlots } from '#game/vision/vision.ts';
 import { buildTerrain } from '#game/terrain/build-terrain.ts';
 import { provingGround } from '#content/terrain/proving-ground.ts';
 import { loadHeroes } from '../../../src/game/heroes/hero-catalog.ts';
-import { HeroPractice } from '../../../src/game/survivors/hero-practice.ts';
+import { HeroPractice } from '../../../src/game/session/hero-practice.ts';
+import { survivalRunField } from '../../../src/game/survivors/survival-practice.ts';
 
 const body = (slot, team, x, z, extra = {}) => ({
   slot,
@@ -55,7 +56,7 @@ test('practice fields offer a fog switched off at the start; a run offers none',
     assert.deepEqual(practice.fieldVision, { radius: 9 });
     assert.equal(practice.vision, undefined);
   }
-  const run = new HeroPractice('hammer', 'run');
+  const run = survivalRunField('hammer');
   assert.equal(run.fieldVision, undefined);
   assert.equal(run.vision, undefined);
 });

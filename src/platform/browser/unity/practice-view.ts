@@ -1,18 +1,18 @@
 import {
-  createSurvivalModelMotion,
-  type SurvivalMotionMetadata,
-} from '#presentation/survivors/survival-model-motion.ts';
+  createPracticeModelMotion,
+  type PracticeMotionMetadata,
+} from '#presentation/field/practice-model-motion.ts';
 import {
-  encodeSurvivalFrame,
-  survivalEngineStage,
-} from '#presentation/survivors/survival-transport.ts';
-import { graphicsStrengthScale } from '../../device/battle-settings.ts';
-import { battlePixelRatio } from '../../rendering/battle-pixel-ratio.ts';
+  encodePracticeFrame,
+  practiceEngineStage,
+} from '#presentation/field/practice-transport.ts';
+import { graphicsStrengthScale } from '../device/battle-settings.ts';
+import { battlePixelRatio } from '../rendering/battle-pixel-ratio.ts';
 import { bindRenderRuntime } from '@run-and-raid/engine-core/runtime/render-loop.ts';
-import type { SurvivalView, SurvivalViewSource } from '../../rendering/survivors/survival-view.ts';
-import type { StageViewOptions } from '../../rendering/stage-options.ts';
-import { unityDesktop } from '../../rendering/native-shell.ts';
-import { supportsUnitySurvival, type UnityStageEvents } from '../stage-transport.ts';
+import type { PracticeView, PracticeViewSource } from '../rendering/practice-view.ts';
+import type { StageViewOptions } from '../rendering/stage-options.ts';
+import { unityDesktop } from '../rendering/native-shell.ts';
+import { supportsUnityPractice, type UnityStageEvents } from './stage-transport.ts';
 
 /** Model bounds as Unity measures them, before the stage's scale. */
 interface Box {
@@ -20,22 +20,22 @@ interface Box {
   halfDepth: number;
   height: number;
 }
-interface UnityModels extends SurvivalMotionMetadata {
+interface UnityModels extends PracticeMotionMetadata {
   heroBox: Box;
   slimeBox: Box;
 }
 
 /**
- * Unity renderer for the survival field. The page keeps the session, input, HUD and audio and
+ * Unity renderer for the practice field. The page keeps the session, input, HUD and audio and
  * answers aim questions from the shared frame; Unity draws that frame from its flattened JSON.
  */
-export async function createSurvivalView(
+export async function createPracticeView(
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
-  source: SurvivalViewSource,
+  source: PracticeViewSource,
   options: StageViewOptions,
-): Promise<SurvivalView> {
-  if (!supportsUnitySurvival(source.hero, source.encounter))
+): Promise<PracticeView> {
+  if (!supportsUnityPractice(source.hero, source.encounter))
     throw new Error('The Unity stage only has the hammer and slime models');
   let started!: () => void;
   let modelsReady!: (models: UnityModels) => void;
@@ -67,9 +67,9 @@ export async function createSurvivalView(
   };
   const bounds = canvas.getBoundingClientRect();
   const stageTransport = unityDesktop
-    ? (await import('../unity-desktop.ts')).startUnityDesktop(canvas, events, signal)
+    ? (await import('./unity-desktop.ts')).startUnityDesktop(canvas, events, signal)
     : await (
-        await import('../unity-web.ts')
+        await import('./unity-web.ts')
       ).startUnityWeb(
         canvas,
         events,
@@ -95,7 +95,7 @@ export async function createSurvivalView(
     await ready;
     signal.throwIfAborted();
     const strength = options.strength();
-    const stage = survivalEngineStage(
+    const stage = practiceEngineStage(
       graphicsStrengthScale[strength],
       strength === 'medium' || strength === 'strong',
     );
@@ -127,14 +127,14 @@ export async function createSurvivalView(
     return {
       startRendering: runtime.startRendering,
       models: {
-        ...createSurvivalModelMotion(stage.heroScale, models),
+        ...createPracticeModelMotion(stage.heroScale, models),
         boxes: {
           hero: box(models.heroBox, stage.heroScale),
           slime: box(models.slimeBox, stage.slimeScale),
         },
       },
       present(frame) {
-        if (running) stageTransport.draw(JSON.stringify(encodeSurvivalFrame(frame)));
+        if (running) stageTransport.draw(JSON.stringify(encodePracticeFrame(frame)));
       },
     };
   } catch (error) {

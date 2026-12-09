@@ -1,4 +1,5 @@
 import type { MonsterKindId } from '../../monsters/monster-kinds.ts';
+import type { FieldMonsterPool } from '../../session/field-run.ts';
 import type { WaveRule } from '../../waves/wave-director.ts';
 import type { Augment } from './augment.ts';
 
@@ -38,12 +39,10 @@ export interface SurvivalRound {
   readonly enemyToughnessPercent?: number;
 }
 
-/** What the run reserves: how many monsters of each kind can stand on the field at once. */
-export type SurvivalPool = Readonly<Partial<Record<MonsterKindId, number>>>;
-
 export interface SurvivalStage {
   readonly rounds: readonly SurvivalRound[];
-  readonly pool: SurvivalPool;
+  /** What the run reserves: how many monsters of each kind can stand on the field at once. */
+  readonly pool: FieldMonsterPool;
   /** Seconds of the banner before each round and of the rest after it. */
   readonly introSeconds: number;
   readonly breakSeconds: number;

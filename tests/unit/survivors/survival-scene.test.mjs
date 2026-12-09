@@ -7,17 +7,17 @@ import {
   serializableFrame,
 } from '@run-and-raid/engine-core/testing/recording-driver.ts';
 import { AIM_LANE, aimGuideDraws } from '#presentation/combat/aim/aim-guide.ts';
-import { survivalPracticeTarget } from '#content/survivors/field-assets.ts';
-import { survivalTerrain, terrainTint } from '#content/survivors/field-terrain.ts';
-import { SURVIVAL_FIELD_SIZE } from '#game/survivors/field-movement.ts';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { practiceTarget } from '#content/combat/field-assets.ts';
+import { openFieldTerrain, terrainTint } from '#content/terrain/open-field.ts';
+import { OPEN_FIELD_SIZE } from '#game/session/field-movement.ts';
+import { HeroPractice } from '#game/session/hero-practice.ts';
 import { fieldSkills } from '#game/session/field-session.ts';
-import { survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
+import { practiceCameraPose } from '#presentation/field/practice-camera.ts';
 import {
-  createSurvivalScene,
-  SURVIVAL_COMBAT_FX,
-  survivalStageSpec,
-} from '#presentation/survivors/survival-scene.ts';
+  createPracticeScene,
+  PRACTICE_COMBAT_FX,
+  practiceStageSpec,
+} from '#presentation/field/practice-scene.ts';
 
 /** The hammer and slime models as a driver reports them. */
 const report = {
@@ -64,7 +64,7 @@ const close = (actual, expected, message) =>
   assert.ok(Math.abs(actual - expected) < 1e-9, `${message}: ${actual} != ${expected}`);
 
 test('the survival stage describes the field once for every driver', () => {
-  const spec = survivalStageSpec('hammer', 'slime', heroModel);
+  const spec = practiceStageSpec('hammer', 'slime', heroModel);
   assert.deepEqual(JSON.parse(JSON.stringify(spec)), spec, 'the stage must survive JSON');
   assert.deepEqual(
     spec.models.map(({ id, asset, scale }) => ({ id, asset, scale })),
@@ -82,32 +82,32 @@ test('the survival stage describes the field once for every driver', () => {
   assert.ok(new RegExp(hero.masks.legs.pattern).test('Bip001 L Thigh'));
   assert.ok(!new RegExp(hero.masks.legs.pattern).test('Bip001 Spine'));
   assert.deepEqual(
-    survivalStageSpec('hammer', 'slime', { ...heroModel, loop: 'Animation' }).models[0].aliases,
+    practiceStageSpec('hammer', 'slime', { ...heroModel, loop: 'Animation' }).models[0].aliases,
     { death: 'fall', run: 'Animation' },
   );
   assert.deepEqual(
-    survivalStageSpec('longshot', 'practice', heroModel).models.map(({ id }) => id),
+    practiceStageSpec('longshot', 'practice', heroModel).models.map(({ id }) => id),
     ['hero'],
   );
 
   const [meadow, outside, scrub, stone] = spec.statics;
-  const side = survivalTerrain.subdivisions + 1;
-  assert.equal(meadow.size, SURVIVAL_FIELD_SIZE);
+  const side = openFieldTerrain.subdivisions + 1;
+  assert.equal(meadow.size, OPEN_FIELD_SIZE);
   assert.equal(meadow.vertexColors.length, side * side * 3);
   // Rows run from -Z to +Z and columns from -X to +X.
   const column = 17;
   const row = 93;
-  const x = (column / survivalTerrain.subdivisions - 0.5) * SURVIVAL_FIELD_SIZE;
-  const z = (row / survivalTerrain.subdivisions - 0.5) * SURVIVAL_FIELD_SIZE;
+  const x = (column / openFieldTerrain.subdivisions - 0.5) * OPEN_FIELD_SIZE;
+  const z = (row / openFieldTerrain.subdivisions - 0.5) * OPEN_FIELD_SIZE;
   const { blend, shade } = terrainTint(x, z);
   const red = (0x8c / 255 + ((0xb0 - 0x8c) / 255) * blend) * shade;
   close(meadow.vertexColors[(row * side + column) * 3], red, 'vertex red');
-  assert.equal(meadow.texture.repeat, SURVIVAL_FIELD_SIZE / survivalTerrain.repeatMetres);
-  assert.equal(outside.color, survivalTerrain.edge);
-  assert.equal(outside.y, survivalTerrain.outsideY);
+  assert.equal(meadow.texture.repeat, OPEN_FIELD_SIZE / openFieldTerrain.repeatMetres);
+  assert.equal(outside.color, openFieldTerrain.edge);
+  assert.equal(outside.y, openFieldTerrain.outsideY);
   assert.ok(scrub.items.length > 0 && stone.items.length > 0);
-  assert.equal(scrub.color, survivalTerrain.edge);
-  assert.equal(stone.color, survivalTerrain.stone);
+  assert.equal(scrub.color, openFieldTerrain.edge);
+  assert.equal(stone.color, openFieldTerrain.stone);
 
   const { lighting, shadow, background } = spec.environment;
   assert.equal(background, '#212e26');
@@ -117,14 +117,14 @@ test('the survival stage describes the field once for every driver', () => {
     Object.values(lighting.levels).map(({ toneMapping }) => toneMapping),
     [false, false, true, true],
   );
-  assert.deepEqual(shadow.max, { x: SURVIVAL_FIELD_SIZE / 2, y: 8, z: SURVIVAL_FIELD_SIZE / 2 });
+  assert.deepEqual(shadow.max, { x: OPEN_FIELD_SIZE / 2, y: 8, z: OPEN_FIELD_SIZE / 2 });
 });
 
 test('one survival frame becomes nodes and draws for every driver', () => {
   const practice = new HeroPractice('hammer', 'slime');
-  const scene = createSurvivalScene(practice, report, { custom: [SURVIVAL_COMBAT_FX] });
+  const scene = createPracticeScene(practice, report, { custom: [PRACTICE_COMBAT_FX] });
   const { frame, state } = scene(still(practice));
-  assert.deepEqual(frame.camera, survivalCameraPose(practice.position, 2.282));
+  assert.deepEqual(frame.camera, practiceCameraPose(practice.position, 2.282));
   assert.deepEqual(
     frame.nodes.map(({ id, model, visible }) => ({ id, model, visible })),
     [
@@ -156,14 +156,14 @@ test('one survival frame becomes nodes and draws for every driver', () => {
   assert.equal(slimeBar.ally, false);
   assert.equal(slimeBar.anchor.y, slime.position.y + 1.5);
   const custom = frame.draws.at(-1);
-  assert.equal(custom.key, SURVIVAL_COMBAT_FX);
+  assert.equal(custom.key, PRACTICE_COMBAT_FX);
   assert.equal(custom.local.source, practice);
   assert.equal(custom.local.state, state);
   assert.deepEqual(custom.fallback, []);
 
   // A leap preview adds the cast range, the landing ring and the arc.
   const leap = practice.previewSkill(1, { x: practice.position.x + 3, z: practice.position.z + 4 });
-  const aimed = createSurvivalScene(practice, report)({ ...still(practice), aim: leap }).frame;
+  const aimed = createPracticeScene(practice, report)({ ...still(practice), aim: leap }).frame;
   const guide = aimed.draws.filter(({ kind }) => kind === 'ring' || kind === 'polyline');
   assert.deepEqual(
     guide.map(({ kind, thickness }) => [kind, thickness !== undefined]),
@@ -214,7 +214,7 @@ test('a direction aim is a lane each driver may fill, with an arrow as its fallb
 
 test('drivers without their own combat effects draw a hit as primitives, and practice targets are shapes', () => {
   const practice = new HeroPractice('hammer', 'practice');
-  const plain = createSurvivalScene(practice, report);
+  const plain = createPracticeScene(practice, report);
   const { frame, state } = plain(still(practice));
   assert.deepEqual(
     frame.nodes.map(({ model }) => model),
@@ -226,10 +226,10 @@ test('drivers without their own combat effects draw a hit as primitives, and pra
   const [stand, face] = shapes;
   const target = state.actors[1];
   assert.equal(stand.shape, 'cylinder');
-  assert.equal(stand.center.y, target.position.y + survivalPracticeTarget.stand.height / 2);
+  assert.equal(stand.center.y, target.position.y + practiceTarget.stand.height / 2);
   assert.equal(face.shape, 'sphere');
   assert.equal(face.size.z, 1.25 * 0.42);
-  assert.equal(face.ink.color, survivalPracticeTarget.face.color);
+  assert.equal(face.ink.color, practiceTarget.face.color);
   // Targets have no bar; every standing actor has a ground mark.
   assert.equal(frame.draws.filter(({ kind }) => kind === 'bar').length, 1);
   assert.equal(frame.draws.filter(({ kind }) => kind === 'blob').length, state.actors.length);
@@ -251,11 +251,11 @@ test('drivers without their own combat effects draw a hit as primitives, and pra
   assert.ok(struck, 'no hit landed');
   const hitSlot = struck.state.actors.findIndex(({ hit }) => hit);
   const hitFace = struck.frame.draws.filter(({ kind }) => kind === 'shape')[(hitSlot - 1) * 2 + 1];
-  assert.equal(hitFace.ink.color, survivalPracticeTarget.face.hitColor);
+  assert.equal(hitFace.ink.color, practiceTarget.face.hitColor);
   // The hit is no tint on a model: it arrives as fragments any driver can draw.
   assert.ok(struck.frame.nodes.every(({ tint }) => tint === undefined));
   const effects = struck.frame.draws.at(-1);
-  assert.equal(effects.key, SURVIVAL_COMBAT_FX);
+  assert.equal(effects.key, PRACTICE_COMBAT_FX);
   const fragments = effects.fallback.filter(({ shape }) => shape === 'octahedron');
   assert.ok(fragments.length > 0, 'the hit drew no fragments');
   for (const { surface, center, size, pitch } of fragments) {
@@ -263,7 +263,7 @@ test('drivers without their own combat effects draw a hit as primitives, and pra
     assert.ok(center.y > 0 && size.y > 0 && Number.isFinite(pitch));
   }
   // An engine that draws the combat itself is sent no primitives for it.
-  const own = createSurvivalScene(practice, report, { custom: [SURVIVAL_COMBAT_FX] });
+  const own = createPracticeScene(practice, report, { custom: [PRACTICE_COMBAT_FX] });
   assert.deepEqual(own(still(practice)).frame.draws.at(-1).fallback, []);
 });
 
@@ -298,7 +298,7 @@ function scriptedFrames() {
 test('the survival scene matches its reference frames through a recording driver', async () => {
   const { practice, timeline, preview, samples } = scriptedFrames();
   const { driver, recording } = createRecordingDriver(report);
-  const spec = survivalStageSpec('hammer', 'slime', heroModel);
+  const spec = practiceStageSpec('hammer', 'slime', heroModel);
   const session = await openStage(driver, null, spec, {}, new AbortController().signal, () => ({
     left: 0,
     top: 0,
@@ -306,7 +306,7 @@ test('the survival scene matches its reference frames through a recording driver
     height: 720,
   }));
   // The recording driver has no combat effects of its own, so they arrive as primitives.
-  const scene = createSurvivalScene(practice, session.report, session.capabilities);
+  const scene = createPracticeScene(practice, session.report, session.capabilities);
   let seconds = 0;
   let aim = null;
   for (const { ticks, shot, move, aim: aimed, cast } of timeline) {

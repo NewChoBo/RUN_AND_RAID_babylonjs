@@ -21,7 +21,7 @@ import '@babylonjs/loaders/glTF/2.0/glTFLoader.js';
 import { createPoseSampler } from '@run-and-raid/engine-driver-babylon/pose.ts';
 import { loadHeroes } from '../../../src/game/heroes/hero-catalog.ts';
 import { ORIGINAL_HERO_IDS } from '../../../src/game/heroes/hero-id.ts';
-import { HeroPractice } from '../../../src/game/survivors/hero-practice.ts';
+import { HeroPractice } from '../../../src/game/session/hero-practice.ts';
 import { heroMotionProfile } from '../../../src/content/combat/hero-motion.ts';
 
 const heroes = process.argv.slice(2).length ? process.argv.slice(2) : ORIGINAL_HERO_IDS;

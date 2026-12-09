@@ -20,9 +20,8 @@ const shared = {
   'features/settings': { raid: 1 },
   'features/shop': { raid: 5 },
   // Each names its modes to register their custom draws, stages or views.
-  'platform/browser/babylon': { raid: 1, survivors: 1 },
-  'platform/browser/rendering': { raid: 1, survivors: 1 },
-  'platform/browser/unity': { survivors: 1 },
+  'platform/browser/babylon': { raid: 1 },
+  'platform/browser/rendering': { raid: 1 },
   'platform/browser/device': { raid: 1 },
   'platform/photon': { raid: 1 },
 };
@@ -44,7 +43,7 @@ const sharedFolders = {
     'waves',
   ],
   content: ['characters', 'combat', 'items', 'locales', 'monsters', 'terrain'],
-  presentation: ['actors', 'combat', 'rendering', 'terrain', 'vision'],
+  presentation: ['actors', 'combat', 'field', 'rendering', 'terrain', 'vision'],
   features: ['combat', 'launch', 'lobby', 'map-editor', 'settings', 'shop'],
 };
 

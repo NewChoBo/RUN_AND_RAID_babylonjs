@@ -5,12 +5,12 @@ import {
   clampPitch,
   thirdPersonDirection,
 } from '#presentation/third-person/camera.ts';
-import { createSurvivalAim } from '#presentation/survivors/survival-aim.ts';
+import { createPracticeAim } from '#presentation/field/practice-aim.ts';
 import { perspectiveViewport } from '@run-and-raid/engine-core/runtime/viewport.ts';
-import { survivalCameraLens } from '#presentation/survivors/survival-camera.ts';
+import { practiceCameraLens } from '#presentation/field/practice-camera.ts';
 import { crosshairSkillOrder } from '#presentation/third-person/quick-cast.ts';
-import { createSurvivalFrames } from '#presentation/survivors/survival-frame.ts';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { createPracticeFrames } from '#presentation/field/practice-frame.ts';
+import { HeroPractice } from '#game/session/hero-practice.ts';
 import { createFieldInput } from '../../../src/features/combat/field-input.ts';
 
 const idle = { move: { x: 0, z: 0 }, auto: false, shoot: false, jump: false };
@@ -63,7 +63,7 @@ test('strafing keeps the body facing the input heading independently of the came
   field.step({ ...idle, move, facing });
   assert.ok(field.position.z > 0);
   assert.equal(field.facing, facing);
-  const frame = createSurvivalFrames(field, {
+  const frame = createPracticeFrames(field, {
     hero: { has: () => true, duration: () => 1 },
     heroHeight: 2,
   })({
@@ -151,9 +151,9 @@ function aimedField(yaw, pitch, others = [], rayBlocked) {
   const position = { x: 0, y: 0, z: 0 };
   const camera = createThirdPersonCamera()(yaw, clampPitch(pitch)).camera(position, 1.8, 0);
   const rect = () => ({ left: 31, top: 19, width: 840, height: 390 });
-  const viewport = perspectiveViewport(() => camera, survivalCameraLens, rect);
+  const viewport = perspectiveViewport(() => camera, practiceCameraLens, rect);
   const box = { halfWidth: 0.4, halfDepth: 0.4, foot: 0, head: 1.8 };
-  const stage = createSurvivalAim(viewport, rect, { hero: box, slime: box });
+  const stage = createPracticeAim(viewport, rect, { hero: box, slime: box });
   stage.show({
     camera,
     rayBlocked,

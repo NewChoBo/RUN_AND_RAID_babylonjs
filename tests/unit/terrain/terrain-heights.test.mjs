@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadHeroes } from '../../../src/game/heroes/hero-catalog.ts';
-import { HeroPractice } from '../../../src/game/survivors/hero-practice.ts';
+import { HeroPractice } from '../../../src/game/session/hero-practice.ts';
 import { feetHeight } from '../../../src/game/combat/combat-floor.ts';
-import { survivalSlimeFrame } from '../../../src/presentation/survivors/survival-actor-frame.ts';
+import { practiceSlimeFrame } from '../../../src/presentation/field/practice-actor-frame.ts';
 
 await loadHeroes(['hammer', 'longshot']);
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
@@ -85,7 +85,7 @@ test('a slime on a ledge is drawn standing on it', () => {
   const { combatView: view } = new HeroPractice('longshot', 'slime');
   const runner = { ...view.combatants[1], floor: 2.6 };
   const clips = { has: () => true, duration: () => 1 };
-  const frame = survivalSlimeFrame(
+  const frame = practiceSlimeFrame(
     { tick: 4, actions: [], healthChanges: [] },
     runner,
     clips,

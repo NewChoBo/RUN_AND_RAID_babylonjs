@@ -106,7 +106,7 @@ test('raised ground and ramps are laid with the meadow surface; placed objects a
 });
 
 test('placed models stand on the ground under them, not on the walls they add themselves', async () => {
-  const { propNodes } = await import('../../../src/presentation/survivors/survival-scene.ts');
+  const { propNodes } = await import('../../../src/presentation/field/practice-scene.ts');
   const map = fieldMaps.village;
   const nodes = propNodes(map.props, village.placed);
   // The ground the map's shapes lay, with nothing placed on it.
@@ -123,8 +123,7 @@ test('placed models stand on the ground under them, not on the walls they add th
 });
 
 test('lightning, gems and bursts are drawn on the ground where they fall, up on a ledge too', async () => {
-  const { survivalRunDraws } =
-    await import('../../../src/presentation/survivors/survival-scene.ts');
+  const { fieldRunDraws } = await import('../../../src/presentation/field/practice-scene.ts');
   const groundAt = (x, z) => village.groundAt(x, z);
   const on = { x: -8, z: 28 }; // on the castle plateau, 3.5 m up
   const run = {
@@ -137,7 +136,7 @@ test('lightning, gems and bursts are drawn on the ground where they fall, up on 
       { x: 8, z: 28, radius: 2, warnedTick: 0, strikeTick: 2 },
     ],
   };
-  const draws = survivalRunDraws(run, 5, { seconds: 0, groundAt });
+  const draws = fieldRunDraws(run, 5, { seconds: 0, groundAt });
   const lowest = Math.min(
     ...draws.flatMap((draw) =>
       draw.kind === 'beam' ? [draw.from.y, draw.to.y] : draw.center ? [draw.center.y] : [],
@@ -147,8 +146,7 @@ test('lightning, gems and bursts are drawn on the ground where they fall, up on 
 });
 
 test('a lightning ring astride a cliff lies on the ground on both sides of it', async () => {
-  const { survivalRunDraws } =
-    await import('../../../src/presentation/survivors/survival-scene.ts');
+  const { fieldRunDraws } = await import('../../../src/presentation/field/practice-scene.ts');
   const groundAt = (x, z) => village.groundAt(x, z);
   // Across the plateau's front edge (z = 22) beside the ramp.
   const run = {
@@ -158,7 +156,7 @@ test('a lightning ring astride a cliff lies on the ground on both sides of it', 
     mended: [],
     strikes: [{ x: 10, z: 22, radius: 2, warnedTick: 0, strikeTick: 10 }],
   };
-  const [ring] = survivalRunDraws(run, 5, { seconds: 0, groundAt });
+  const [ring] = fieldRunDraws(run, 5, { seconds: 0, groundAt });
   assert.equal(ring.kind, 'polyline');
   const heights = new Set(ring.points.map(({ y }) => Math.round(y * 10) / 10));
   assert.ok(heights.has(0.1) && heights.has(3.6), [...heights].join(', '));

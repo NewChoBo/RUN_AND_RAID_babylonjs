@@ -6,39 +6,36 @@ import type {
 import { traceCrosshair } from '../combat/aim/crosshair.ts';
 import type { ReticleCaster } from '../combat/aim/field-reticle.ts';
 import { slimeHeadHeight } from '#content/monsters/slime.ts';
-import {
-  survivalDamageNumberRise,
-  survivalPracticeTarget,
-} from '#content/survivors/field-assets.ts';
+import { fieldDamageNumberRise, practiceTarget } from '#content/combat/field-assets.ts';
 import type { HealthChange } from '#game/combat/combat-state.ts';
-import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
+import type { FieldPoint } from '#game/session/field-movement.ts';
 import {
   visibleProjectedPoint,
   type ViewRect,
 } from '@run-and-raid/engine-core/runtime/viewport.ts';
 import { aimFrom, aimRayDistance, groundPointAt, pickGroundAim } from '../combat/aim/ground-aim.ts';
 import { pickActor, type PickCandidate } from '@run-and-raid/engine-core/runtime/pick.ts';
-import { survivalCameraLens } from './survival-camera.ts';
-import type { SurvivalFrame, SurvivalModels } from './survival-frame.ts';
+import { practiceCameraLens } from './practice-camera.ts';
+import type { PracticeFrame, PracticeModels } from './practice-frame.ts';
 
 /** A caster as the simulation has it, with its combat slot to find where it is drawn. */
-export type SurvivalCaster = SurvivalPosition & { readonly slot?: number };
+export type PracticeCaster = FieldPoint & { readonly slot?: number };
 
 /**
- * Aim and overlay answers for the survival field, from the last presented scene. `viewport` is
+ * Aim and overlay answers for the practice field, from the last presented scene. `viewport` is
  * the stage session's: the shared camera pose, lens and screen rectangle, so every renderer
  * gives the same aim point and target.
  */
-export function createSurvivalAim(
+export function createPracticeAim(
   viewport: ProjectedViewport,
   rect: () => ViewRect,
-  boxes: SurvivalModels['boxes'],
-  monsters: SurvivalModels['monsters'] = {},
+  boxes: PracticeModels['boxes'],
+  monsters: PracticeModels['monsters'] = {},
 ) {
-  let frame: SurvivalFrame | undefined;
+  let frame: PracticeFrame | undefined;
   // An actor without a facing this frame keeps the one it last had.
   const yaws: number[] = [];
-  const box = { hero: boxes.hero, slime: boxes.slime, target: survivalPracticeTarget.box };
+  const box = { hero: boxes.hero, slime: boxes.slime, target: practiceTarget.box };
 
   function* candidates(eligible?: (slot: number) => boolean): Generator<PickCandidate<number>> {
     for (const { slot, kind, model, visible, position } of frame?.actors ?? []) {
@@ -58,12 +55,12 @@ export function createSurvivalAim(
   }
 
   /** Where the last frame drew a combatant. */
-  const drawn = ({ slot }: SurvivalCaster) =>
+  const drawn = ({ slot }: PracticeCaster) =>
     slot === undefined ? undefined : frame?.actors[slot]?.position;
 
   return {
     /** Answer from this frame until the next one. */
-    show(next: SurvivalFrame) {
+    show(next: PracticeFrame) {
       frame = next;
       for (const { slot, yaw } of next.actors) if (yaw !== undefined) yaws[slot] = yaw;
     },
@@ -82,7 +79,7 @@ export function createSurvivalAim(
         caster,
         body,
         range,
-        survivalCameraLens.far,
+        practiceCameraLens.far,
         candidates((slot) => slot !== caster.slot && frame?.actors[slot]?.vitals?.hp !== 0),
         frame.rayBlocked,
         frame.groundAt,
@@ -92,7 +89,7 @@ export function createSurvivalAim(
      * The ground under a cursor. With the caster and its slot, it is given in the simulation's
      * frame, as `placement` gives it.
      */
-    aimAt(cursor: ScreenPoint, caster?: SurvivalCaster): SurvivalPosition | undefined {
+    aimAt(cursor: ScreenPoint, caster?: PracticeCaster): FieldPoint | undefined {
       const point = frame && groundPointAt(viewport, cursor, frame.groundAt);
       return point && caster ? aimFrom(point, caster, drawn(caster)) : point;
     },
@@ -100,7 +97,7 @@ export function createSurvivalAim(
      * A ground point for a placed skill, pulled inside `range` of the caster. With its slot, the
      * point is measured from where the caster is drawn and given in the simulation's frame.
      */
-    placement: (cursor: ScreenPoint, caster: SurvivalCaster, range: number) =>
+    placement: (cursor: ScreenPoint, caster: PracticeCaster, range: number) =>
       frame && pickGroundAim(viewport, cursor, caster, range, drawn(caster), frame.groundAt),
     pickTarget: (cursor: ScreenPoint, radius: number, eligible: (slot: number) => boolean) =>
       frame && pickActorAt(cursor, radius, eligible),
@@ -142,7 +139,7 @@ export function createSurvivalAim(
       // A hit on ground the player's side does not see shows no number.
       if (frame.sees && !frame.sees(change.x, change.z)) return null;
       const actor = typeof change.target === 'number' ? frame.actors[change.target] : undefined;
-      const height = (actor?.barHeight ?? slimeHeadHeight) + survivalDamageNumberRise;
+      const height = (actor?.barHeight ?? slimeHeadHeight) + fieldDamageNumberRise;
       return visibleProjectedPoint(
         viewport.project({ x: change.x, y: change.elevation + height, z: change.z }),
       );

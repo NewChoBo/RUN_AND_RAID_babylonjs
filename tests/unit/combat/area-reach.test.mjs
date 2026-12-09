@@ -3,7 +3,7 @@ import test from 'node:test';
 import { areaReaches } from '../../../src/game/combat/area-reach.ts';
 import { combatantHeight } from '../../../src/game/combat/combatant-height.ts';
 import { loadHeroes } from '../../../src/game/heroes/hero-catalog.ts';
-import { HeroPractice } from '../../../src/game/survivors/hero-practice.ts';
+import { HeroPractice } from '../../../src/game/session/hero-practice.ts';
 
 await loadHeroes(['hammer']);
 const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createSurvivalModelMotion } from '#presentation/survivors/survival-model-motion.ts';
+import { createPracticeModelMotion } from '#presentation/field/practice-model-motion.ts';
 
 test('engine model metadata becomes separate clip catalogs and scaled camera height', () => {
-  const motion = createSurvivalModelMotion(1.25, {
+  const motion = createPracticeModelMotion(1.25, {
     hero: [{ name: 'run', length: 0.75 }],
     slime: [{ name: 'idle', length: 1.5 }],
     heroHeight: 2,
@@ -16,14 +16,14 @@ test('engine model metadata becomes separate clip catalogs and scaled camera hei
 });
 
 test('the host can open a survival scene without a model report', () => {
-  const motion = createSurvivalModelMotion(1.25);
+  const motion = createPracticeModelMotion(1.25);
   assert.equal(motion.heroHeight, 2.28);
   assert.equal(motion.hero.has('idle'), false);
   assert.equal(motion.slime.duration('idle'), 0);
 });
 
 test('a model report can contain null clip lists', () => {
-  const motion = createSurvivalModelMotion(1.25, { hero: null, slime: null, heroHeight: null });
+  const motion = createPracticeModelMotion(1.25, { hero: null, slime: null, heroHeight: null });
   assert.equal(motion.heroHeight, 2.28);
   assert.equal(motion.hero.duration('idle'), 0);
   assert.equal(motion.slime.has('idle'), false);

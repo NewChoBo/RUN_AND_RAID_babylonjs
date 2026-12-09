@@ -2,7 +2,7 @@ import { readLibrary } from '#content/terrain/map-project.ts';
 import type { MapScriptEvent } from '#game/session/map-scenario.ts';
 import { openMapEditor } from '../../src/features/map-editor/map-editor.ts';
 import { testEditorMap } from '../../src/features/map-editor/map-playtest.ts';
-import { createFieldEncounters } from '../../src/features/survivors/survival-field.ts';
+import { createPracticeFields } from '../../src/features/combat/practice-fields.ts';
 import { thirdPersonCombat } from '../../src/features/third-person/third-person-combat.ts';
 import { installSettings } from '../../src/features/settings/settings.ts';
 
@@ -24,12 +24,12 @@ export function openEditor(project: EditorProject, signal: AbortSignal): void {
   if (!initial || !project.storageKey.trim())
     throw new Error('Expected a v2 map library and a storage key.');
   installSettings(() => true, signal);
-  const encounters = createFieldEncounters(signal, project.onExit, () => {});
+  const fields = createPracticeFields(signal);
   openMapEditor(
     signal,
     project.onExit,
     (map, lifetime, back) => {
-      testEditorMap(lifetime, back, encounters.training, map, thirdPersonCombat, {
+      testEditorMap(lifetime, back, fields.training, map, thirdPersonCombat, {
         heroes: ['longshot'],
         events: project.events,
       });

@@ -5,5 +5,5 @@ export const babylonBattleEngine = {
     driver: async () => (await import('./stage-driver.ts')).babylonRaidDriver,
   },
   fieldDriver: async () => (await import('./stage-driver.ts')).babylonFieldDriver,
-  survival: { driver: async () => (await import('./stage-driver.ts')).babylonStageDriver },
+  practice: { driver: async () => (await import('./stage-driver.ts')).babylonStageDriver },
 } satisfies BattleEngine;

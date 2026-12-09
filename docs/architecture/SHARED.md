@@ -84,9 +84,9 @@ import로 드러나지 않는 결합도 있다.
 - **지면 계약이 둘로 나뉘어 있다.** 스킬 조준이 쓰는 [`SkillGeometry`](../../src/game/combat/skills/skill-targeting.ts)(경계, 설 수 있는 자리, 지면 지점의 이동, 돌진 끝)와 `CombatGround`가 같은 지면을 따로 묻는다. `SkillGeometry`는 전투원마다 하나씩 만든다.
 - **스킬 아이콘의 영웅 분기.** [`skill-icon.ts`](../../src/features/combat/skill-icon.ts)는 매그너스와 프로즈를 가른다. 아이콘 설정을 영웅별 콘텐츠로 옮긴다. 카이켄 Q·W의 방향 유지 시간과 해머 R의 착탄점 기록은 [영웅 모션 설정](../../src/content/combat/hero-motion.ts)에 있다.
 - **레이드 이름의 별칭.** `src/game/raid/`의 모듈 열 개가 공용 전투의 타입과 함수를 `Raid` 이름으로 다시 내보낸다(`RaidRunner`, `raidPointFacing`, `raidMovementInput` 등). 레이드 코드와 테스트가 공용 이름을 직접 쓰게 바꾸고 별칭을 지운다.
-- **장면 빌더의 중복.** [레이드](../../src/presentation/raid/raid-scene.ts)와 [생존전](../../src/presentation/survivors/survival-scene.ts) 장면 빌더가 배우의 노드, 체력바, 고리를 각자 조립한다. 배우 한 명을 노드와 그리기로 바꾸는 부분을 `src/presentation/actors/`로 모은다.
+- **장면 빌더의 중복.** [레이드](../../src/presentation/raid/raid-scene.ts)와 [생존전](../../src/presentation/field/practice-scene.ts) 장면 빌더가 배우의 노드, 체력바, 고리를 각자 조립한다. 배우 한 명을 노드와 그리기로 바꾸는 부분을 `src/presentation/actors/`로 모은다.
 - **모드 화면의 중복.** 조준 입력, 키보드, HUD 조립이 `src/features/raid/battle/`과 `src/features/survivors/`에 따로 있다. 버튼과 패드는 `src/ui/`와 `src/features/combat/`을 함께 쓰지만, 스킬을 누르고 조준하고 확정하는 흐름은 모드마다 다시 구현했다.
-- **렌더 호스트의 중복.** [레이드](../../src/platform/browser/rendering/raid/raid-stage.ts)와 [생존전](../../src/platform/browser/rendering/survivors/survival-renderer.ts) 호스트는 옵션 처리만 공유하고, 세션을 열어 장면 빌더와 조준 도우미를 잇는 부분은 각자 가진다.
+- **렌더 호스트의 중복.** [레이드](../../src/platform/browser/rendering/raid/raid-stage.ts)와 [생존전](../../src/platform/browser/rendering/practice-renderer.ts) 호스트는 옵션 처리만 공유하고, 세션을 열어 장면 빌더와 조준 도우미를 잇는 부분은 각자 가진다.
 - **아이템 정의는 아직 묶음 단위다.** 능력치 이름표와 장비 묶음은 공용 [`items/`](../../src/content/items/gear-pages.ts)로 옮겼지만, 아이템 하나하나의 정의와 등급은 없다. 마차전의 스킨 옵션은 [`content/raid/draft/skin-options.ts`](../../src/content/raid/draft/skin-options.ts)에 남는다. 다음 단계는 [아이템](ITEMS.md#구현-순서)에 있다.
 - **영웅의 피해 배율.** 여덟 영웅이 `onOutgoingHit` 안에서 각자 곱하고 반올림한다. 시간에 달린 배율은 스탯 효과로, 대상과 스킬에 달린 배율은 타격 규칙으로 옮긴다([피해 계산](DAMAGE.md#아직-이-계산-밖에-있는-것)).
 - **모드 실행기 없음.** [라우트](../../src/app/routes.ts)가 모드 화면을 직접 연다. 모드 ID와 시작 구성을 받아 세션·화면·오디오를 열고 정리하는 공용 실행기가 없다.

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { HeroPractice } from '#game/session/hero-practice.ts';
 import { feetHeight } from '#game/combat/combat-floor.ts';
 import { combatEffectDraws } from '#presentation/combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '#presentation/combat/effects/combat-accent-draws.ts';
 
-import { createSurvivalScene } from '#presentation/survivors/survival-scene.ts';
+import { createPracticeScene } from '#presentation/field/practice-scene.ts';
 import { createFxHomingSampler } from '#presentation/combat/effects/effect-space.ts';
 
 const ledge = 4.2;
@@ -130,7 +130,7 @@ test('arrow rain marks each surface across the ledge edge', () => {
 
 test('the survival scene puts the arrow rain boundary on the raised terrace', () => {
   const practice = field('longshot');
-  const scene = createSurvivalScene(practice, {
+  const scene = createPracticeScene(practice, {
     models: {
       hero: {
         clips: [],

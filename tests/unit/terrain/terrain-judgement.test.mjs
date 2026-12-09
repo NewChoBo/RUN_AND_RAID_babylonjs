@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadHeroes } from '../../../src/game/heroes/hero-catalog.ts';
-import { HeroPractice } from '../../../src/game/survivors/hero-practice.ts';
+import { HeroPractice } from '../../../src/game/session/hero-practice.ts';
 import { mapTerrain, terrainSkillGeometry } from '../../../src/game/combat/combat-terrain.ts';
 
 await loadHeroes(['hammer', 'longshot']);

@@ -1,6 +1,6 @@
 # Unity 생존전 비주얼 저하 원인과 개선
 
-2026년 12월 4일, 해머·슬라임 생존전에서 Babylon·Three·Unity의 화면을 비교했다. 모든 화면은 1280×720, 같은 카메라 공식([`survivalCameraPose`](../../src/presentation/survivors/survival-camera.ts))과 30Hz 세션을 쓴다. 각 항목은 **확인**(같은 프레임에서 측정하거나 코드·설정으로 확인)과 **추정**을 구분한다.
+2026년 12월 4일, 해머·슬라임 생존전에서 Babylon·Three·Unity의 화면을 비교했다. 모든 화면은 1280×720, 같은 카메라 공식([`practiceCameraPose`](../../src/presentation/field/practice-camera.ts))과 30Hz 세션을 쓴다. 각 항목은 **확인**(같은 프레임에서 측정하거나 코드·설정으로 확인)과 **추정**을 구분한다.
 
 ## 비교 방법
 

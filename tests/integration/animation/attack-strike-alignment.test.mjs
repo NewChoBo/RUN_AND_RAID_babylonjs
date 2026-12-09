@@ -4,7 +4,7 @@ import { clipStrikeSeconds } from '../../../src/content/combat/attack-timing.ts'
 import { clipSwingFrames } from '../../../src/content/combat/clip-swings.ts';
 import { loadHeroes } from '../../../src/game/heroes/hero-catalog.ts';
 import { borrowedKits, ORIGINAL_HERO_IDS } from '../../../src/game/heroes/hero-id.ts';
-import { HeroPractice } from '../../../src/game/survivors/hero-practice.ts';
+import { HeroPractice } from '../../../src/game/session/hero-practice.ts';
 import { CombatMotion } from '../../../src/presentation/actors/combat-motion.ts';
 
 /** The released heroes and the archive heroes that play borrowed kits with their own bodies. */

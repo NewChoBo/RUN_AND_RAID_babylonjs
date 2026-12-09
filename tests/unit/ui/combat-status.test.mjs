@@ -3,7 +3,7 @@ import test from 'node:test';
 import { combatStatusEntries } from '#presentation/combat/hud/combat-status.ts';
 import { applyStatEffects, defenseBreak, vulnerability } from '#game/combat/stat-effects.ts';
 import { RaidMatch } from '../../../src/game/raid/raid-match.ts';
-import { createHeroPractice } from '../../../src/game/survivors/hero-practice.ts';
+import { createHeroPractice } from '../../../src/game/session/hero-practice.ts';
 
 const labels = (view, runner) => combatStatusEntries(view, runner).map(({ label }) => label);
 

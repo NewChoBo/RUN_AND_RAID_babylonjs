@@ -3,8 +3,8 @@ import test from 'node:test';
 import { loadHeroes } from '#game/heroes/hero-catalog.ts';
 import { monsterKinds } from '#game/monsters/monster-kinds.ts';
 import { steerMonster } from '#game/monsters/monster-steering.ts';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
-import { SURVIVAL_MOVE_SPEED } from '#game/survivors/field-movement.ts';
+import { survivalRunField } from '#game/survivors/survival-practice.ts';
+import { FIELD_MOVE_SPEED } from '#game/session/field-movement.ts';
 import { buildTerrain } from '#game/terrain/build-terrain.ts';
 
 await loadHeroes(['hammer', 'rend']);
@@ -14,7 +14,7 @@ const sidestep = { ...idle, move: { x: 1, z: 0 } };
 
 // Bring one reserved shooter out before the first wave, with the player due south.
 function field(map) {
-  const game = new HeroPractice('hammer', 'run', 11, map);
+  const game = survivalRunField('hammer', 11, map);
   const { match, run } = game;
   const enemy = match.combatants.find((r) => run.reserveKind(r.slot) === 'spitter');
   match.relocate(0, { x: 0, z: -10 });
@@ -39,7 +39,7 @@ test('a spitter approaches, stands at firing distance and retreats when crowded 
     [2, 1],
   ]) {
     game.match.relocate(enemy.slot, { x: 0, z: gap });
-    steerMonster(game.match, enemy.slot, 0, SURVIVAL_MOVE_SPEED, kind);
+    steerMonster(game.match, enemy.slot, 0, FIELD_MOVE_SPEED, kind);
     const next = game.match.positionAfter(enemy, 1);
     assert.equal(Math.sign(next.z - gap), sign);
   }
@@ -51,7 +51,7 @@ test('a spore aims at release, flies straight and deals basic damage on contact'
   assert.ok(game.match.actions.some((a) => a.slot === enemy.slot && a.releaseTick > game.tick));
   game.match.relocate(0, { x: 0, z: 3.5 });
   for (let i = 0; i < 6; i++) {
-    steerMonster(game.match, enemy.slot, 0, SURVIVAL_MOVE_SPEED, kind);
+    steerMonster(game.match, enemy.slot, 0, FIELD_MOVE_SPEED, kind);
     game.step(sidestep);
     assert.equal(enemy.z, 6);
     assert.equal(enemy.x, 0);

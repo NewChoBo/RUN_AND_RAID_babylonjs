@@ -20,7 +20,7 @@ import {
   conformanceFrame,
   conformanceStage,
 } from '@run-and-raid/engine-core/testing/conformance.ts';
-import { survivalStageSpec } from '../../../src/presentation/survivors/survival-scene.ts';
+import { practiceStageSpec } from '../../../src/presentation/field/practice-scene.ts';
 import { currentUnityContract, unityContractFile } from '../../../tools/engine/unity-contract.mjs';
 
 const primitives = {
@@ -49,7 +49,7 @@ function conforms(value, type, path) {
 /** What a bridge delivers: the value after it has been JSON text. */
 const carried = (value) => JSON.parse(JSON.stringify(value));
 
-const hero = survivalStageSpec('hammer', 'slime', {
+const hero = practiceStageSpec('hammer', 'slime', {
   url: './hammer.glb',
   outfitId: 'hammer/default',
   authored: true,
@@ -191,7 +191,7 @@ test('absent node and draw fields cross as their stand-in values and come back a
 });
 
 test('a stage crosses the bridge with its statics grouped by kind', () => {
-  const survival = survivalStageSpec('hammer', 'slime', { url: './hammer.glb', authored: false });
+  const survival = practiceStageSpec('hammer', 'slime', { url: './hammer.glb', authored: false });
   for (const spec of [conformanceStage(hero), conformanceStage(), survival]) {
     const wire = encodeStage(spec);
     conforms(wire, 'Stage', 'Stage');

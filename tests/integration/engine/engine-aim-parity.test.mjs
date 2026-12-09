@@ -2,21 +2,18 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { NullEngine, Scene } from '@babylonjs/core';
 import { AIM_CONTROLS } from '#content/combat/aim-controls.ts';
-import {
-  survivalDamageNumberRise,
-  survivalPracticeTarget,
-} from '#content/survivors/field-assets.ts';
+import { fieldDamageNumberRise, practiceTarget } from '#content/combat/field-assets.ts';
 import { RAID_CAMERA, raidCameraPose, raidCameraRig } from '#game/raid/movement/raid-sight.ts';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { HeroPractice } from '#game/session/hero-practice.ts';
 import {
   perspectiveViewport,
   visibleProjectedPoint,
 } from '@run-and-raid/engine-core/runtime/viewport.ts';
 import { groundPointAt, pickGroundAim } from '#presentation/combat/aim/ground-aim.ts';
 import { pickActorBox } from '@run-and-raid/engine-core/runtime/pick.ts';
-import { createSurvivalAim } from '#presentation/survivors/survival-aim.ts';
-import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
-import { createSurvivalFrames } from '#presentation/survivors/survival-frame.ts';
+import { createPracticeAim } from '#presentation/field/practice-aim.ts';
+import { practiceCameraLens, practiceCameraPose } from '#presentation/field/practice-camera.ts';
+import { createPracticeFrames } from '#presentation/field/practice-frame.ts';
 import { createSceneCamera as babylonCamera } from '@run-and-raid/engine-driver-babylon/scene-camera.ts';
 import { createSceneCamera as threeCamera } from '@run-and-raid/engine-driver-three/scene-camera.ts';
 import { createSceneViewport } from '../../fixtures/babylon-scene-viewport.ts';
@@ -38,8 +35,8 @@ const candidates = (actors) => actors.map((body, target) => ({ target, ...body }
 const views = [
   {
     name: 'survival field',
-    lens: survivalCameraLens,
-    pose: survivalCameraPose({ x: 1.5, z: -2 }, hero.head),
+    lens: practiceCameraLens,
+    pose: practiceCameraPose({ x: 1.5, z: -2 }, hero.head),
     caster: { x: 1.5, z: -2 },
     actors: [
       actor(1.5, -2, 0.4, hero),
@@ -219,7 +216,7 @@ for (const encounter of ['slime', 'target']) {
         slime: clips,
         boxes: { hero, slime },
       };
-      const frame = createSurvivalFrames(
+      const frame = createPracticeFrames(
         practice,
         models,
       )({
@@ -231,7 +228,7 @@ for (const encounter of ['slime', 'target']) {
         subtick: 0,
         reducedMotion: false,
       });
-      const box = { ...models.boxes, target: survivalPracticeTarget.box };
+      const box = { ...models.boxes, target: practiceTarget.box };
       const actors = frame.actors.map(({ kind, position, yaw = 0 }) => ({
         position,
         yaw,
@@ -239,10 +236,10 @@ for (const encounter of ['slime', 'target']) {
       }));
       const { viewports, bounds } = open(
         t,
-        { lens: survivalCameraLens, pose: frame.camera, actors },
+        { lens: practiceCameraLens, pose: frame.camera, actors },
         surface,
       );
-      const aim = createSurvivalAim(viewports.shared, () => bounds, models.boxes);
+      const aim = createPracticeAim(viewports.shared, () => bounds, models.boxes);
       assert.equal(
         aim.aimAt({ clientX: bounds.left + 10, clientY: bounds.bottom - 10 }),
         undefined,
@@ -282,7 +279,7 @@ for (const encounter of ['slime', 'target']) {
       for (const [slot, { position, barHeight }] of frame.actors.entries()) {
         const change = { target: slot, x: position.x, z: position.z, elevation: 0.5 };
         const shown = aim.projectHealthChange(change);
-        const anchor = { ...position, y: 0.5 + barHeight + survivalDamageNumberRise };
+        const anchor = { ...position, y: 0.5 + barHeight + fieldDamageNumberRise };
         for (const [name, viewport] of Object.entries(viewports)) {
           const expected = visibleProjectedPoint(viewport.project(anchor));
           assert.equal(!!shown, !!expected, `${name} number visibility for ${slot}`);

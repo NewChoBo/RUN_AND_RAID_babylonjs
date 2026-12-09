@@ -7,7 +7,7 @@ import { idleFieldInput } from '#game/arena/arena-session.ts';
 import { arenaLens, arenaStageSpec, createArenaScene } from '#presentation/combat/arena-scene.ts';
 import { createArenaAim } from '#presentation/combat/aim/arena-aim.ts';
 import { createThirdPersonCamera } from '#presentation/third-person/camera.ts';
-import { survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
+import { practiceCameraPose } from '#presentation/field/practice-camera.ts';
 
 const rect = { left: 20, top: 40, width: 900, height: 600 };
 const box = { halfWidth: 0.4, halfDepth: 0.35, foot: 0, head: 1.8 };
@@ -30,7 +30,7 @@ test('first-person and third-person centre aim and quarter-view cursor aim resol
       }),
     }),
     third: () => thirdPerson(thirdYaw, thirdPitch),
-    quarter: () => ({ camera: survivalCameraPose }),
+    quarter: () => ({ camera: practiceCameraPose }),
   };
   const results = [];
   const eyes = [];

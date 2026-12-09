@@ -203,7 +203,7 @@ interface WaveRow {
 | 라운드·보석·번개·레벨·스킬 포인트·승패         | 생존전 [`run/survival-run.ts`](../../../src/game/survivors/run/survival-run.ts)                                                                                                                  |
 | 몬스터 예비 칸, 번개 피해, 판 종료             | 공용 [`session/field-match.ts`](../../../src/game/session/field-match.ts)(생존전·미션이 함께 쓴다)                                                                                               |
 | 첫 스테이지의 라운드 표                        | [`content/survivors/survival-stage.ts`](../../../src/content/survivors/survival-stage.ts)                                                                                                        |
-| 몬스터·보석·번개 그리기                        | [`survival-frame.ts`](../../../src/presentation/survivors/survival-frame.ts), [`survival-scene.ts`](../../../src/presentation/survivors/survival-scene.ts)                                       |
+| 몬스터·보석·번개 그리기                        | [`practice-frame.ts`](../../../src/presentation/field/practice-frame.ts), [`practice-scene.ts`](../../../src/presentation/field/practice-scene.ts)                                               |
 | 라운드·레벨·보스 체력·강화 칸·결과 화면        | [`survival-run-hud.ts`](../../../src/features/survivors/survival-run-hud.ts)                                                                                                                     |
 
 공용 전투에는 세 가지를 더했다. 스킬마다 커지는 피해(`skillPowerPercent`)를 장착 구성에서 읽고, 모드가 판 도중에 장착 구성을 바꿀 수 있고(`replaceLoadout`), 평타를 맞은 뒤 잠깐 다른 평타를 받지 않는 시간(`basicHitGuardTicks`)을 모드가 정할 수 있다.
@@ -256,7 +256,7 @@ node --experimental-strip-types --import ./tests/load-raid-heroes.mjs tools/surv
 
 - 연습 표적이나 슬라임에게 이동 중 자동 평타와 수동 스킬을 시험한다. PC는 Space로 점프하고 Q·Shift·E·R로 스킬을 쓴다. W 스킬은 Shift로 써서 WASD 이동을 유지한다. 모바일은 이동과 조준을 각각의 패드로 조작한다.
 - 방향·지점 스킬은 PC에서 방향키와 Enter, 모바일에서 조준 패드로 입력한다. 대상 지정 스킬은 표적을 직접 고르고, 즉시 시전과 이동 방향을 쓰는 스킬은 버튼을 누를 때 나간다.
-- [연습 세션](../../../src/game/survivors/hero-practice.ts)은 공용 전투에 [정지 지형과 열린 시야](../../../src/game/combat/combat-terrain.ts)를 넘긴다. 마차전과 같은 영웅 정의, 시전 조건, 피해, 재사용 대기시간, 설치물과 투사체를 쓴다. [슬라임](../../../src/game/monsters/slime.ts)은 공용 정의이고, 연습장은 [플레이어를 쫓는 적으로 내는 역할](../../../src/game/survivors/slime-encounter.ts)만 정한다.
+- [연습 세션](../../../src/game/session/hero-practice.ts)은 공용 전투에 [정지 지형과 열린 시야](../../../src/game/combat/combat-terrain.ts)를 넘긴다. 마차전과 같은 영웅 정의, 시전 조건, 피해, 재사용 대기시간, 설치물과 투사체를 쓴다. [슬라임](../../../src/game/monsters/slime.ts)은 공용 정의이고, 연습장은 [플레이어를 쫓는 적으로 내는 역할](../../../src/game/session/slime-encounter.ts)만 정한다.
 - 화면은 Babylon과 Three가 전 영웅을, Unity가 해머·슬라임 조합을 그리고 경기 중에 렌더러를 바꿀 수 있다. [엔진 구조](../ENGINE.md)
 
 ## 완료 확인

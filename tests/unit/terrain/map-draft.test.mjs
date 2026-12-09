@@ -9,7 +9,7 @@ import {
   readMapDraft,
 } from '#content/terrain/map-draft.ts';
 import { buildTerrain } from '#game/terrain/build-terrain.ts';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { HeroPractice } from '#game/session/hero-practice.ts';
 import { editorFrame } from '#presentation/terrain/editor-scene.ts';
 
 test('a courtyard copy can move, resize and remove geometry without changing the official map', () => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadHeroes } from '#game/heroes/hero-catalog.ts';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { HeroPractice } from '#game/session/hero-practice.ts';
 import { buildTerrain } from '#game/terrain/build-terrain.ts';
 import { createFlowField } from '#game/terrain/flow-field.ts';
 import { hillHeight } from '#game/terrain/terrain.ts';

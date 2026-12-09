@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { HeroPractice } from '#game/session/hero-practice.ts';
 import { groundPointAt } from '#presentation/combat/aim/ground-aim.ts';
 import {
   perspectiveViewport,
@@ -11,17 +11,17 @@ import {
 import { LayeredPoseResolver } from '#presentation/actors/layered-pose.ts';
 import { battleLightingLevels } from '#presentation/rendering/battle-lighting-levels.ts';
 import { FIELD_LIGHTING } from '#content/terrain/field-lighting.ts';
-import { survivalCameraLens, survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
+import { practiceCameraLens, practiceCameraPose } from '#presentation/field/practice-camera.ts';
 import { slimeHeadHeight } from '#content/monsters/slime.ts';
-import { survivalHealthBars, survivalPracticeTarget } from '#content/survivors/field-assets.ts';
+import { fieldHealthBars, practiceTarget } from '#content/combat/field-assets.ts';
 import {
-  createSurvivalFrames,
-  SURVIVAL_POSE_TRANSITION,
-} from '#presentation/survivors/survival-frame.ts';
+  createPracticeFrames,
+  PRACTICE_POSE_TRANSITION,
+} from '#presentation/field/practice-frame.ts';
 import {
-  encodeSurvivalFrame,
-  survivalEngineStage,
-} from '#presentation/survivors/survival-transport.ts';
+  encodePracticeFrame,
+  practiceEngineStage,
+} from '#presentation/field/practice-transport.ts';
 
 const rect = { left: 10, top: 20, width: 1280, height: 720 };
 const close = (actual, expected, message) =>
@@ -37,18 +37,18 @@ test('overlay projection includes the viewport edges and rejects clipped points'
 });
 
 test('the shared perspective viewport projects like a Three camera with the same pose', () => {
-  const pose = survivalCameraPose({ x: 3, z: -2 }, 2.28);
+  const pose = practiceCameraPose({ x: 3, z: -2 }, 2.28);
   const viewport = perspectiveViewport(
     () => pose,
-    survivalCameraLens,
+    practiceCameraLens,
     () => rect,
   );
   // Three is right-handed, so the browser adapter mirrors X; game space stays left-handed.
   const camera = new PerspectiveCamera(
-    (survivalCameraLens.fov * 180) / Math.PI,
+    (practiceCameraLens.fov * 180) / Math.PI,
     rect.width / rect.height,
-    survivalCameraLens.near,
-    survivalCameraLens.far,
+    practiceCameraLens.near,
+    practiceCameraLens.far,
   );
   camera.position.set(-pose.eye.x, pose.eye.y, pose.eye.z);
   camera.lookAt(-pose.look.x, pose.look.y, pose.look.z);
@@ -177,7 +177,7 @@ test('one survival frame carries poses, bars and the aim for every renderer', ()
   const practice = new HeroPractice('hammer', 'slime');
   const clips = { has: () => true, duration: () => 1 };
   const models = { hero: clips, heroHeight: 2.28, slime: clips };
-  const scene = createSurvivalFrames(practice, models);
+  const scene = createPracticeFrames(practice, models);
   const input = {
     position: practice.position,
     delta: { x: 0, z: 0 },
@@ -188,7 +188,7 @@ test('one survival frame carries poses, bars and the aim for every renderer', ()
     reducedMotion: false,
   };
   const frame = scene(input);
-  assert.deepEqual(frame.camera, survivalCameraPose(practice.position, 2.28));
+  assert.deepEqual(frame.camera, practiceCameraPose(practice.position, 2.28));
   assert.deepEqual(
     frame.actors.map(({ kind }) => kind),
     ['hero', 'slime'],
@@ -199,7 +199,7 @@ test('one survival frame carries poses, bars and the aim for every renderer', ()
     layers: [{ clip: 'idle', seconds: 1.5, loop: true, weight: 1 }],
     body: { clip: 'idle', seconds: 1.5, loop: true },
   });
-  assert.equal(hero.barHeight, 2.28 + survivalHealthBars.hero.lift);
+  assert.equal(hero.barHeight, 2.28 + fieldHealthBars.hero.lift);
   assert.deepEqual(hero.bar, { width: 1.48, thickness: 0.22, ally: true });
   assert.equal(slime.barHeight, slimeHeadHeight);
   assert.deepEqual(slime.bar, { width: 1.1, thickness: 0.16, ally: false });
@@ -214,7 +214,7 @@ test('one survival frame carries poses, bars and the aim for every renderer', ()
     { seconds: 1.5, dt: 1 / 60, subtick: 0.5 },
   );
 
-  const withoutIdle = createSurvivalFrames(practice, {
+  const withoutIdle = createPracticeFrames(practice, {
     ...models,
     hero: { has: (clip) => clip !== 'idle', duration: () => 1 },
   });
@@ -227,26 +227,26 @@ test('one survival frame carries poses, bars and the aim for every renderer', ()
   // A take that replaces another fades in over the shared transition.
   const striding = scene({ ...input, delta: { x: 0.2, z: 0 } }).actors[0];
   assert.equal(striding.pose.fade.from.clip, 'idle');
-  close(striding.pose.fade.weight, 1 / 60 / SURVIVAL_POSE_TRANSITION, 'fade weight');
+  close(striding.pose.fade.weight, 1 / 60 / PRACTICE_POSE_TRANSITION, 'fade weight');
 
   // The hero turns to face a previewed aim, and the frame carries the aim for the guide.
   const leap = practice.previewSkill(1, { x: practice.position.x + 3, z: practice.position.z + 4 });
-  const aiming = createSurvivalFrames(practice, models)({ ...input, aim: leap });
+  const aiming = createPracticeFrames(practice, models)({ ...input, aim: leap });
   assert.equal(aiming.aim, leap);
   close(aiming.actors[0].yaw, Math.atan2(3, 4), 'aim facing');
 
   // A practice target has a head height for damage numbers but no bar.
   const range = new HeroPractice('hammer', 'target');
-  const target = createSurvivalFrames(range, models)(input).actors[1];
+  const target = createPracticeFrames(range, models)(input).actors[1];
   assert.equal(target.kind, 'target');
   assert.equal(target.bar, undefined);
-  assert.equal(target.barHeight, survivalPracticeTarget.box.head);
+  assert.equal(target.barHeight, practiceTarget.box.head);
 });
 
 test('JSON hosts receive the survival frame with every field present', () => {
   const practice = new HeroPractice('hammer', 'slime');
   const clips = { has: () => true, duration: () => 1 };
-  const frames = createSurvivalFrames(practice, { hero: clips, heroHeight: 2.28, slime: clips });
+  const frames = createPracticeFrames(practice, { hero: clips, heroHeight: 2.28, slime: clips });
   const input = {
     position: practice.position,
     delta: { x: 0, z: 0 },
@@ -257,7 +257,7 @@ test('JSON hosts receive the survival frame with every field present', () => {
     reducedMotion: false,
   };
   const frame = frames(input);
-  const flat = encodeSurvivalFrame(frame);
+  const flat = encodePracticeFrame(frame);
   assert.equal(flat.actors[0].body.clip, 'idle');
   assert.equal(flat.actors[0].legs.clip, '');
   assert.equal(flat.actors[0].fade.weight, 0);
@@ -280,9 +280,9 @@ test('JSON hosts receive the survival frame with every field present', () => {
   assert.deepEqual(flat.camera, frame.camera);
   assert.deepEqual(JSON.parse(JSON.stringify(flat)), flat);
 
-  const stage = survivalEngineStage();
+  const stage = practiceEngineStage();
   const leap = practice.previewSkill(1, { x: 3, z: 4 });
-  const aimed = encodeSurvivalFrame(frames({ ...input, dt: 0, aim: leap }));
+  const aimed = encodePracticeFrame(frames({ ...input, dt: 0, aim: leap }));
   assert.equal(aimed.aim.lines[0].id, stage.aimPolylines[0].id);
   assert.equal(stage.aimPolylines[0].points.length, 25);
   const { position, yaw, length } = aimed.aim.lines[0];

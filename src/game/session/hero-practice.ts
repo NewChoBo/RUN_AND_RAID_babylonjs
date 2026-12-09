@@ -20,36 +20,34 @@ import type { Skill, Team } from '../combat/combat-state.ts';
 import { combatantHeight } from '../combat/combatant-height.ts';
 import { applyForcedMotion } from '../combat/movement/forced-motion.ts';
 import {
-  boundSurvivalPoint,
-  moveSurvivor,
-  SURVIVAL_FIELD_SIZE,
-  SURVIVAL_MOVE_SPEED,
-  SURVIVAL_TICK_RATE,
-  type SurvivalPosition,
+  boundFieldPoint,
+  moveOnField,
+  OPEN_FIELD_SIZE,
+  FIELD_MOVE_SPEED,
+  FIELD_TICK_RATE,
+  type FieldPoint,
 } from './field-movement.ts';
-import { secondsToTicks } from '../session/tick-time.ts';
+import { secondsToTicks } from './tick-time.ts';
 import { slime, steerSlime } from '../monsters/slime.ts';
 import { steerMonster } from '../monsters/monster-steering.ts';
 import { deployablePoint } from '../combat/deployables.ts';
 import { MapStructures } from '../structures/map-structures.ts';
-import type { MapBattleState } from '../session/map-scenario.ts';
+import type { MapBattleState } from './map-scenario.ts';
 import { mapOpponentOffsets, slimeEncounter, slimeSpawn } from './slime-encounter.ts';
 import { monsterBite, monsterKinds, type MonsterKindId } from '../monsters/monster-kinds.ts';
-import { survivalStageOne } from '#content/survivors/survival-stage.ts';
-import { FIELD_DORMANT_TICKS, FieldMatch } from '../session/field-match.ts';
-import { SurvivalRun } from './run/survival-run.ts';
-import type { SurvivalPool, SurvivalStage } from './run/survival-round.ts';
+import { FIELD_DORMANT_TICKS, FieldMatch } from './field-match.ts';
+import type { FieldMonsterPool, FieldRun, FieldRunRules } from './field-run.ts';
 import type { PracticeEncounter, PracticeInput } from './practice-session.ts';
-import { FieldSession, fieldSkills, type FieldAttackControl } from '../session/field-session.ts';
+import { FieldSession, fieldSkills, type FieldAttackControl } from './field-session.ts';
 
-/** Version of field practice and survival runs. Existing sessions trace back to version 99. */
-const SURVIVAL_RULES_VERSION = 102;
+/** Version of field practice and the runs on it. Existing sessions trace back to version 99. */
+const PRACTICE_RULES_VERSION = 102;
 
 /** The open field. `speedOf` scales how fast a body moves, such as the player's stride augment. */
-const fieldTerrain = (speedOf: (body: SurvivalPosition) => number) => ({
-  bound: boundSurvivalPoint,
-  move: (point: SurvivalPosition, yaw: number, magnitude: number, tickRate: number) =>
-    moveSurvivor(
+const fieldTerrain = (speedOf: (body: FieldPoint) => number) => ({
+  bound: boundFieldPoint,
+  move: (point: FieldPoint, yaw: number, magnitude: number, tickRate: number) =>
+    moveOnField(
       point,
       { x: Math.sin(yaw), z: Math.cos(yaw) },
       magnitude * speedOf(point),
@@ -59,10 +57,10 @@ const fieldTerrain = (speedOf: (body: SurvivalPosition) => number) => ({
 /** The flat field a fog covers where there is no map. */
 const openField = {
   bounds: {
-    minX: -SURVIVAL_FIELD_SIZE / 2,
-    maxX: SURVIVAL_FIELD_SIZE / 2,
-    minZ: -SURVIVAL_FIELD_SIZE / 2,
-    maxZ: SURVIVAL_FIELD_SIZE / 2,
+    minX: -OPEN_FIELD_SIZE / 2,
+    maxX: OPEN_FIELD_SIZE / 2,
+    minZ: -OPEN_FIELD_SIZE / 2,
+    maxZ: OPEN_FIELD_SIZE / 2,
   },
   groundAt: () => 0,
 };
@@ -99,22 +97,22 @@ export async function createHeroPractice(
 }
 
 /** The reserved monster slots of a run, in slot order after the player. */
-function reserveOf(pool: SurvivalPool) {
+function reserveOf(pool: FieldMonsterPool) {
   return (Object.entries(pool) as [MonsterKindId, number][]).flatMap(([kind, count]) =>
     Array.from({ length: count }, () => kind),
   );
 }
 
 /**
- * The survivors field: one hero on a field of training dummies, one slime, the proving ground, or
- * a full run of rounds. The hero's controls and readouts are the shared `FieldSession`; this adds
- * who stands on the field and the run's own steps.
+ * The practice field: one hero on a field of training dummies, one slime, the proving ground, a
+ * map's battle, or a mode's run of rounds. The hero's controls and readouts are the shared
+ * `FieldSession`; this adds who stands on the field and steps the run a mode hands in.
  */
-export class HeroPractice extends FieldSession<PracticeInput> {
+export class HeroPractice<Run extends FieldRun = FieldRun> extends FieldSession<PracticeInput> {
   readonly encounter: PracticeEncounter;
   readonly map: FieldMapSource | undefined;
   /** The rounds, levels and monsters of a run. Absent on the practice fields. */
-  readonly run: SurvivalRun | undefined;
+  readonly run: Run | undefined;
   /** The way monsters find to the player over ground with obstacles. */
   #field: FlowField | undefined;
   readonly structures?: MapStructures;
@@ -122,8 +120,8 @@ export class HeroPractice extends FieldSession<PracticeInput> {
   /**
    * `map`: ground with height and obstacles to play on instead of the open meadow, by its id or as
    * ground already built. The proving ground's dummies always stand on the proving ground. Bodies
-   * spawn where they are placed and keep off walls by half a metre. `stage`: the rounds and the
-   * reserved monsters of a run.
+   * spawn where they are placed and keep off walls by half a metre. `rules`: the run a mode
+   * plays on the field and the monsters it reserves, which the `run` encounter needs.
    */
   constructor(
     hero: HeroId,
@@ -131,7 +129,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
     seed = 1,
     map?: TerrainQuery | FieldMapSource,
     attacks: FieldAttackControl = 'assisted',
-    stage: SurvivalStage = survivalStageOne,
+    rules?: FieldRunRules<Run>,
   ) {
     const definition = heroDefinition(hero);
     const proving = encounter === 'terrain';
@@ -161,13 +159,14 @@ export class HeroPractice extends FieldSession<PracticeInput> {
       ground && (encounter === 'slime' || encounter === 'run' || battle)
         ? createFlowField(ground, { radius })
         : undefined;
-    const tickRate = SURVIVAL_TICK_RATE;
+    const tickRate = FIELD_TICK_RATE;
     const running = encounter === 'run';
-    const reserve = running ? reserveOf(stage.pool) : [];
+    if (running && !rules) throw new Error('A run on the field needs its rules');
+    const reserve = running ? reserveOf(rules!.pool) : [];
     const kindOf = (slot: number) => (slot ? reserve[slot - 1] : undefined);
     const start = fieldMap?.spec.spawn ?? { x: 0, z: 0 };
     const place = battle && ground ? placementNear(ground, radius) : undefined;
-    const fitSpawn = (p: SurvivalPosition) => place?.(p, { next: () => 0 }) ?? p;
+    const fitSpawn = (p: FieldPoint) => place?.(p, { next: () => 0 }) ?? p;
     const enemies = battle
       ? mapOpponentOffsets.map((p) => fitSpawn({ x: start.x + p.x, z: start.z + p.z }))
       : running
@@ -212,11 +211,11 @@ export class HeroPractice extends FieldSession<PracticeInput> {
     if (!running) roster.combatants[0]!.rage = 100;
     if (encounter === 'practice' || proving)
       for (const combatant of roster.combatants.slice(1)) combatant.trainingDummy = true;
-    let run: SurvivalRun | undefined;
-    const speedOf = (body: SurvivalPosition) =>
+    let run: Run | undefined;
+    const speedOf = (body: FieldPoint) =>
       run && 'slot' in body && body.slot === 0 ? 1 + run.moveSpeedPercent / 100 : 1;
     const terrain: CombatTerrain = ground
-      ? mapTerrain(ground, { speed: SURVIVAL_MOVE_SPEED, speedOf, radius })
+      ? mapTerrain(ground, { speed: FIELD_MOVE_SPEED, speedOf, radius })
       : fieldTerrain(speedOf);
     const skillGeometry = terrainSkillGeometry(terrain, tickRate);
     const directControl = attacks === 'direct' ? { facing: 0 } : undefined;
@@ -239,7 +238,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
       sight: terrainSight(terrain),
       skillGeometry: () => skillGeometry,
       tickRate,
-      rulesVersion: SURVIVAL_RULES_VERSION,
+      rulesVersion: PRACTICE_RULES_VERSION,
       // The player's hero regenerates; monsters and dummies keep their wounds.
       regeneration: (combatant) =>
         combatant.slot === 0 ? heroRegeneration(combatant.hero) : undefined,
@@ -304,16 +303,15 @@ export class HeroPractice extends FieldSession<PracticeInput> {
     this.#field = field;
     this.structures = structures;
     if (match instanceof FieldMatch)
-      run = new SurvivalRun(
+      run = rules!.start({
         match,
-        0,
-        stage,
-        reserve.map((kind, index) => ({ slot: index + 1, kind })),
+        playerSlot: 0,
+        reserve: reserve.map((kind, index) => ({ slot: index + 1, kind })),
         seed,
-        definition.powers,
+        powers: definition.powers,
         field,
-        ground && placementNear(ground, radius),
-      );
+        place: ground && placementNear(ground, radius),
+      });
     this.run = run;
   }
 
@@ -329,7 +327,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
     if (run && input.upgrade) run.upgrade(fieldSkills.indexOf(input.upgrade) as Skill);
     if (this.encounter === 'slime') {
       this.#field?.retarget(this.combatant);
-      steerSlime(this.match, 1, 0, SURVIVAL_MOVE_SPEED, this.#field);
+      steerSlime(this.match, 1, 0, FIELD_MOVE_SPEED, this.#field);
     }
     if (this.structures) {
       const enemies = this.match.combatants.slice(1);
@@ -344,15 +342,7 @@ export class HeroPractice extends FieldSession<PracticeInput> {
           : this.playerSlot;
       this.#field?.retarget(aim ?? this.combatant);
       for (const enemy of enemies)
-        steerMonster(
-          this.match,
-          enemy.slot,
-          prey,
-          SURVIVAL_MOVE_SPEED,
-          slime,
-          enemies,
-          this.#field,
-        );
+        steerMonster(this.match, enemy.slot, prey, FIELD_MOVE_SPEED, slime, enemies, this.#field);
     }
     run?.beforeStep();
   }

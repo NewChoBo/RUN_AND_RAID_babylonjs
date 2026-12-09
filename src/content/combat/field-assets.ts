@@ -1,20 +1,20 @@
 import { arenaTexture } from '../terrain/texture-url.ts';
 
-export const survivalGroundTexture = arenaTexture('rock_pitted_mossy_diff_1k.webp');
+export const openFieldGroundTexture = arenaTexture('rock_pitted_mossy_diff_1k.webp');
 
 // Sizes and colours of the field's actors, in metres. Every renderer draws from these.
-export const survivalHealthBars = {
+export const fieldHealthBars = {
   /** `lift` raises the hero's bar above the top of its model. */
   hero: { width: 1.48, thickness: 0.22, lift: 0.31 },
   enemy: { width: 1.1, thickness: 0.16 },
 } as const;
 
 /** Damage numbers start this far above the bar of the actor they belong to. */
-export const survivalDamageNumberRise = 0.25;
+export const fieldDamageNumberRise = 0.25;
 
 const face = { diameter: 1.25, centre: 1.3, depthScale: 0.42 } as const;
 
-export const survivalPracticeTarget = {
+export const practiceTarget = {
   stand: { height: 1.4, radius: 0.09, color: '#745233' },
   face: { ...face, color: '#d5a667', hitColor: '#ff7554' },
   /** Aim picks the face, not the stand under it. */

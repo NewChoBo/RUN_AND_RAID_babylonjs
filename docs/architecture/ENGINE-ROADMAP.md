@@ -66,17 +66,17 @@ node tools/engine/capture-baseline.mjs --live phase1
 
 생존전의 조준과 질의를 렌더러 밖으로 옮겼다.
 
-- [`createSurvivalAim`](../../src/presentation/survivors/survival-aim.ts)이 마지막 프레임의 카메라, 공용 렌즈, 화면 사각형으로 지면 조준점, 배치, 대상 선택, 피해 숫자 위치를 답한다. 어댑터에는 질의 코드가 없다.
+- [`createPracticeAim`](../../src/presentation/field/practice-aim.ts)이 마지막 프레임의 카메라, 공용 렌즈, 화면 사각형으로 지면 조준점, 배치, 대상 선택, 피해 숫자 위치를 답한다. 어댑터에는 질의 코드가 없다.
 - 대상 선택은 [`pickActorBox`](../../packages/engine-core/src/runtime/pick.ts)가 보이는 배우의 상자를 투영해 고른다(D2).
-- 체력바 크기, 머리 높이, 연습 표적의 치수와 색, 피해 숫자 높이는 [`field-assets.ts`](../../src/content/survivors/field-assets.ts)에 있다.
+- 체력바 크기, 머리 높이, 연습 표적의 치수와 색, 피해 숫자 높이는 [`field-assets.ts`](../../src/content/combat/field-assets.ts)에 있다.
 - 어댑터는 `matchMedia`와 URL 쿼리를 읽지 않는다. 호스트가 값을 넘긴다.
 
-Unity가 쓰는 [`SurvivalView`](../../src/platform/browser/rendering/survivors/survival-view.ts)와 [`createSurvivalFrames`](../../src/presentation/survivors/survival-frame.ts)는 이 단계의 계약이다. Unity 드라이버를 전환하면 지운다.
+Unity가 쓰는 [`PracticeView`](../../src/platform/browser/rendering/practice-view.ts)와 [`createPracticeFrames`](../../src/presentation/field/practice-frame.ts)는 이 단계의 계약이다. Unity 드라이버를 전환하면 지운다.
 
 ### 2단계. 코어 계약과 생존전 드라이버
 
 - **계약과 런타임.** [`contract/`](../../packages/engine-core/src/contract/)에 드라이버·무대(`StageSpec`)·프레임(`Frame`)·옵션(`RenderOptions`)·모델 보고(`AssetReport`)가 있다. [`openStage`](../../packages/engine-core/src/runtime/stage-session.ts)가 드라이버를 열어 `StageSession`을 주고, 뷰포트와 상자 피킹은 세션이 마지막 프레임의 카메라로 답한다.
-- **장면 빌더.** [`survival-scene.ts`](../../src/presentation/survivors/survival-scene.ts)의 `survivalStageSpec`이 지형·소품·조명·모델을, `createSurvivalScene`이 프레임을 낸다. 지형 높이와 색, 바위 배치를 여기서 한 번 계산하므로 엔진별 지형 코드가 없다.
+- **장면 빌더.** [`practice-scene.ts`](../../src/presentation/field/practice-scene.ts)의 `practiceStageSpec`이 지형·소품·조명·모델을, `createPracticeScene`이 프레임을 낸다. 지형 높이와 색, 바위 배치를 여기서 한 번 계산하므로 엔진별 지형 코드가 없다.
 - **옵션.** 호스트가 기기 설정을 `RenderOptions`로 바꿔 열 때 넘기고, 바뀐 항목만 `setOptions`로 보낸다. `src/platform/browser/babylon/`은 기기 설정 모듈을 가져오지 않는다.
 - **상자.** 두 드라이버가 불러온 모델에서 잰 상자를 `AssetReport`의 같은 형식(`foot`, `head`, `halfWidth`, `halfDepth`)으로 보고한다.
 - **전송.** [`wire.ts`](../../packages/engine-core/src/contract/wire.ts)가 브리지용 평탄 스키마이고 [`wire-codec.ts`](../../packages/engine-core/src/runtime/wire-codec.ts)가 프레임·무대·옵션·보고를 바꾸고 되돌린다. 받는 엔진이 그리지 못하는 `custom`은 보내는 쪽에서 `fallback`으로 바꾼다. 코덱은 `Hello`와 `Stage`를 읽을 때 계약 버전을 대조한다. [`unity-contract.mjs`](../../tools/engine/unity-contract.mjs)가 같은 스키마에서 [`StageContract.cs`](../../engines/unity/Assets/Scripts/StageContract.cs)를 만들고 [전송 검사](../../tests/unit/engine/engine-wire.test.mjs)가 저장소의 파일과 대조한다.
@@ -140,8 +140,8 @@ Babylon과 Three의 레이드가 생존전과 같은 `EngineStage`를 쓴다.
 - **프레임 시계.** [`FrameTickClock`](../../src/game/session/frame-tick-clock.ts)이 프레임 간격과 고정 틱 진행, 다음 틱까지의 비율을 맡고 생존전과 레이드의 로컬 경기가 함께 쓴다.
 - **레이드.** [레이드 화면](../../src/features/raid/battle/run-and-raid.ts)은 로비와 경기 전환을 맡는다. [입력](../../src/features/raid/battle/raid-battle-input.ts)과 [렌더 루프](../../src/features/raid/battle/raid-battle-frames.ts)를 분리했고, 경기 구동은 [로컬](../../src/features/raid/battle/raid-local-session.ts)·[Photon](../../src/features/raid/battle/raid-online-session.ts)·[리플레이](../../src/features/raid/battle/raid-replay-session.ts) 세션이 맡는다.
 - **생존전.** [프레임 루프](../../src/features/combat/field-frames.ts), [입력 → 명령 변환](../../src/features/combat/field-input.ts), [조준 판단](../../src/features/combat/field-aim.ts), [키보드](../../src/features/combat/field-keys.ts), [HUD](../../src/features/combat/field-hud.ts)를 분리했다. 화면 본체에는 세션 시작, 설정과 렌더러 전환, 모듈 연결이 남는다.
-- **호스트.** 고를 수 있는 렌더러 목록, 시작 렌더러와 Babylon 폴백은 [캔버스 호스트](../../src/platform/browser/rendering/survivors/survival-render-host.ts)가 정한다. 기기 설정을 `RenderOptions`로 바꾸는 일은 두 모드가 [`stage-options.ts`](../../src/platform/browser/rendering/stage-options.ts)를 함께 쓴다.
-- **오디오.** 생존전 효과음과 브라우저 오디오 잠금 해제는 레이드의 `raid-audio.ts`처럼 [`survival-audio.ts`](../../src/platform/browser/audio/survivors/survival-audio.ts)가 맡는다.
+- **호스트.** 고를 수 있는 렌더러 목록, 시작 렌더러와 Babylon 폴백은 [캔버스 호스트](../../src/platform/browser/rendering/practice-render-host.ts)가 정한다. 기기 설정을 `RenderOptions`로 바꾸는 일은 두 모드가 [`stage-options.ts`](../../src/platform/browser/rendering/stage-options.ts)를 함께 쓴다.
+- **오디오.** 생존전 효과음과 브라우저 오디오 잠금 해제는 레이드의 `raid-audio.ts`처럼 [`field-audio.ts`](../../src/platform/browser/audio/field-audio.ts)가 맡는다.
 
 명령 변환은 공유하지 않았다. 생존전은 틱마다 방향 벡터와 한 번짜리 점프·스킬을 넘기고, 레이드는 조향 값과 명령 이름을 세션에 보내서 형식이 다르다.
 
@@ -162,7 +162,7 @@ Babylon과 Three의 레이드가 생존전과 같은 `EngineStage`를 쓴다.
 
 2~4단계의 Unity 항목이다. [제작 프레임워크 계획 5](FRAMEWORK.md#계획)의 호스트 실험에서 도착하지 않거나 그릴 수 없는 필드를 확인한 뒤, 아래 중 할 범위를 정한다. C# 변경은 [준비 스크립트](../../engines/unity/setup.ps1)가 에디터에서 돌리는 150틱 검사로 확인한다.
 
-- C# `Practice*`를 `StageContract`를 읽는 범용 `Stage*`로 바꾸고, 페이지 쪽 [`unity/survival-view.ts`](../../src/platform/browser/unity/survivors/survival-view.ts)를 `wire-codec`을 쓰는 드라이버로 바꾼다. 끝나면 [`survival-frame.ts`](../../src/presentation/survivors/survival-frame.ts), [`survival-transport.ts`](../../src/presentation/survivors/survival-transport.ts), `SurvivalView`, C# `PracticeTerrain`, [호스트](../../src/platform/browser/rendering/survivors/survival-renderer.ts)의 `createSurvivalStage` 경로를 지운다.
+- C# `Practice*`를 `StageContract`를 읽는 범용 `Stage*`로 바꾸고, 페이지 쪽 [`unity/survival-view.ts`](../../src/platform/browser/unity/practice-view.ts)를 `wire-codec`을 쓰는 드라이버로 바꾼다. 끝나면 [`practice-frame.ts`](../../src/presentation/field/practice-frame.ts), [`practice-transport.ts`](../../src/presentation/field/practice-transport.ts), `PracticeView`, C# `PracticeTerrain`, [호스트](../../src/platform/browser/rendering/practice-renderer.ts)의 `createPracticeStage` 경로를 지운다.
 - C# 프리미티브 렌더러를 만들어 공용 FX 목록을 그린다. 지금 Unity는 공격 예고와 피격 색만 그린다.
 - 호스트가 `LayeredPose`의 `body`·`legs`·`fade`로 자기 레이어를 만드는 대신 `layers`를 받게 하고 이 필드를 지운다.
 - 모델 상자를 `AssetReport` 형식으로 보고한다. 지금은 C#이 따로 재서 해머 기준 높이 2.205 m, 반폭 1.078 m로 Babylon·Three(2.282 m, 1.029 m)와 최대 8% 다르다.
@@ -214,7 +214,7 @@ Unreal 연동 자체는 목표가 아니다([F1](FRAMEWORK.md#결정)). Unity �
 - **계약을 근거보다 앞서 만든다.** 계약 `1.0`은 두 모드와 두 드라이버로 검증했다. 브리지를 건너는 드라이버로는 아직 검증하지 못했으므로, Unity 전환에서 스키마를 바꿔야 하면 버전을 올린다.
 - **최소공배수로 수렴한다.** Babylon의 표현을 줄이지 않는다. 공통 프리미티브로 옮기기 어려운 효과는 `custom`으로 남긴다.
 - **프레임 전송 비용.** 페이지 쪽만 쟀다. Unity 쪽 측정이 남았고 이진 코덱을 대안으로 둔다.
-- **두 경로의 공존.** Unity 전환 전까지 생존전 호스트가 `EngineStage`와 `SurvivalView` 두 경로를 가진다. 생존전 프레임에 필드를 추가하면 두 빌더를 모두 고쳐야 한다.
+- **두 경로의 공존.** Unity 전환 전까지 생존전 호스트가 `EngineStage`와 `PracticeView` 두 경로를 가진다. 생존전 프레임에 필드를 추가하면 두 빌더를 모두 고쳐야 한다.
 
 ## 결정 사항
 

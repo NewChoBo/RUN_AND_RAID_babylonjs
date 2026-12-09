@@ -3,7 +3,8 @@ import test from 'node:test';
 import { ORIGINAL_HERO_IDS } from '#game/heroes/hero-id.ts';
 import { heroDefinition, loadHeroes } from '../../../src/game/heroes/hero-catalog.ts';
 import { powerLevel, poweredSkill } from '#game/heroes/hero-power.ts';
-import { HeroPractice } from '../../../src/game/survivors/hero-practice.ts';
+import { HeroPractice } from '../../../src/game/session/hero-practice.ts';
+import { survivalRunField } from '../../../src/game/survivors/survival-practice.ts';
 import { survivalStageOne } from '#content/survivors/survival-stage.ts';
 import { arrowColors, elementLook, heroFx } from '#content/combat/hero-fx/catalog.ts';
 import { infusionFor } from '#game/combat/element.ts';
@@ -44,7 +45,7 @@ test('a power rewrites its skill only for the loadout that holds it, and keeps t
 });
 
 function practice(hero, powers) {
-  const run = new HeroPractice(hero, 'run', 3);
+  const run = survivalRunField(hero, 3);
   run.match.growSkills(0, { ...run.combatant.rageLoadout, powers });
   return run;
 }
@@ -79,7 +80,7 @@ test("Hof's turrets stand longer and take more with his powers", () => {
 });
 
 test('every third level offers the hero powers, and taking one changes the skill', () => {
-  const game = new HeroPractice('longshot', 'run', 6);
+  const game = survivalRunField('longshot', 6);
   const run = game.run;
   const offers = [];
   for (let guard = 0; run.level < survivalStageOne.powerEvery + 1 && guard < 200; guard++) {
@@ -158,7 +159,7 @@ test('an infusion covers only the attacks it names, and the last one wins', () =
 });
 
 test('any hero burns what it hits with fire laid over its attacks from its loadout', () => {
-  const run = new HeroPractice('hammer', 'run', 3);
+  const run = survivalRunField('hammer', 3);
   const fire = {
     id: 'item:ember-gauntlet',
     element: 'fire',

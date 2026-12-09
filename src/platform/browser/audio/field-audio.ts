@@ -1,11 +1,11 @@
-import { createCombatAudio } from '../combat-audio.ts';
-import { bindAudioUnlock, createCombatEffectPlayer } from '../effect-player.ts';
+import { createCombatAudio } from './combat-audio.ts';
+import { bindAudioUnlock, createCombatEffectPlayer } from './effect-player.ts';
 
 /**
- * The sounds of the survival field, until `signal` aborts. Browsers allow audio only after a
+ * The sounds of a field, until `signal` aborts. Browsers allow audio only after a
  * press, so the player is unlocked by the presses made while a session runs.
  */
-export function createSurvivalAudio(signal: AbortSignal) {
+export function createFieldAudio(signal: AbortSignal) {
   const effects = createCombatEffectPlayer();
   let session: AbortSignal | undefined;
   function unlock() {
@@ -34,4 +34,4 @@ export function createSurvivalAudio(signal: AbortSignal) {
   };
 }
 
-export type SurvivalCombatAudio = ReturnType<ReturnType<typeof createSurvivalAudio>['combat']>;
+export type FieldCombatAudio = ReturnType<ReturnType<typeof createFieldAudio>['combat']>;

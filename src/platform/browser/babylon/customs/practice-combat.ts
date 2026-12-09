@@ -2,10 +2,10 @@ import { TransformNode } from '@babylonjs/core';
 import { combatDecoyStyle, sampleCombatDecoy } from '#presentation/combat/effects/status/decoy.ts';
 import type { HeroModelFinish } from '#presentation/actors/hero-model.ts';
 import {
-  SURVIVAL_COMBAT_FX,
-  SURVIVAL_HERO_MODEL,
-  type SurvivalCombatLocal,
-} from '#presentation/survivors/survival-scene.ts';
+  PRACTICE_COMBAT_FX,
+  PRACTICE_HERO_MODEL,
+  type PracticeCombatLocal,
+} from '#presentation/field/practice-scene.ts';
 import { createCombatDecoy } from '../actors/combat-decoy.ts';
 import { createHeroAttachments } from '../actors/hero-attachments.ts';
 import type {
@@ -24,8 +24,8 @@ import { createSwordAfterimage, playTrailLook } from '../effects/sword-afterimag
  * (docs/architecture/ENGINE-ROADMAP.md).
  */
 const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
-  const heroModel = model(SURVIVAL_HERO_MODEL);
-  if (!heroModel) throw new Error('The survival stage has no hero model');
+  const heroModel = model(PRACTICE_HERO_MODEL);
+  if (!heroModel) throw new Error('The practice stage has no hero model');
   const { hero, outfit } = heroModel.spec.finish!.params as unknown as HeroModelFinish;
   const { container, parent: rig } = heroModel;
   // Attachments follow the hero without turning with it.
@@ -40,11 +40,11 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
   const decoy = combatDecoyStyle(hero) && createCombatDecoy(scene, hero, watchLook);
   const setBodyOpacity = decoy && bodyOpacity(container.meshes);
   await decoy?.prepare(undefined, () => !scene.isDisposed);
-  let shown: SurvivalCombatLocal | undefined;
+  let shown: PracticeCombatLocal | undefined;
   let effects: ReturnType<typeof createCombatEffects>;
 
   return (draws) => {
-    const local = draws[0]?.local as SurvivalCombatLocal | undefined;
+    const local = draws[0]?.local as PracticeCombatLocal | undefined;
     if (!local) {
       // A frame without the draw shows none of this. Effects already playing are not cleared.
       anchor.setEnabled(false);
@@ -90,4 +90,4 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
   };
 };
 
-export const survivalCombat: BabylonCustomEntry = [SURVIVAL_COMBAT_FX, draw];
+export const practiceCombat: BabylonCustomEntry = [PRACTICE_COMBAT_FX, draw];

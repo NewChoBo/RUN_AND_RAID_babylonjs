@@ -1,4 +1,4 @@
-import type { FieldInput, FieldSkill } from '../session/field-session.ts';
+import type { FieldInput, FieldSkill } from './field-session.ts';
 
 /**
  * What the field holds: training dummies, one slime, a run, or dummies on the proving ground

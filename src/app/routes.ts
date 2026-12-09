@@ -6,7 +6,8 @@ import {
 } from '../features/third-person/third-person-combat.ts';
 import { openMapEditor } from '../features/map-editor/map-editor.ts';
 import { testEditorMap } from '../features/map-editor/map-playtest.ts';
-import { createFieldEncounters } from '../features/survivors/survival-field.ts';
+import { createPracticeFields } from '../features/combat/practice-fields.ts';
+import { createSurvivalField } from '../features/survivors/survival-field.ts';
 import { installLobbyChat } from '../features/lobby/chat/lobby-chat.ts';
 import type { prepareRaid } from '../features/raid/battle/run-and-raid.ts';
 import type { RaidReplaySource } from '#game/raid/replay/raid-replay.ts';
@@ -154,16 +155,17 @@ function route(openReadyMenu = true) {
     const exit = () => {
       location.hash = '/home';
     };
-    const encounters = createFieldEncounters(fieldSession.signal, exit, (running) =>
+    const fields = createPracticeFields(fieldSession.signal);
+    const survivors = createSurvivalField(fields, fieldSession.signal, exit, (running) =>
       music.play(running ? survivalTrack : lobbyTrack),
     );
     if (screen === 'map-editor')
       openMapEditor(fieldSession.signal, exit, (map, lifetime, back) =>
-        testEditorMap(lifetime, back, encounters.training, map, thirdPersonCombat),
+        testEditorMap(lifetime, back, fields.training, map, thirdPersonCombat),
       );
     else if (screen === 'third-person')
-      openThirdPersonCombat(fieldSession.signal, exit, [encounters.survival, encounters.training]);
-    else encounters.openSurvival();
+      openThirdPersonCombat(fieldSession.signal, exit, [survivors.survival, fields.training]);
+    else survivors.openSurvival();
   } else if (screen === 'history') {
     historyPanel.querySelector('h1')?.focus({ preventScroll: true });
     void import('../features/raid/replay/match-history.ts').then(({ showMatchHistory }) => {

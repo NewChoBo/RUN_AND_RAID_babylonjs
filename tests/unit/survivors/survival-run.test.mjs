@@ -5,7 +5,7 @@ import { SeededRandom } from '#game/session/random.ts';
 import { waveSpawns } from '#game/waves/wave-director.ts';
 import { monsterKinds } from '#game/monsters/monster-kinds.ts';
 import { survivalStageOne } from '#content/survivors/survival-stage.ts';
-import { HeroPractice } from '../../../src/game/survivors/hero-practice.ts';
+import { survivalRunField } from '../../../src/game/survivors/survival-practice.ts';
 import { loadHeroes } from '../../../src/game/heroes/hero-catalog.ts';
 
 await loadHeroes(['hammer', 'longshot', 'rend']);
@@ -52,7 +52,7 @@ test('a wave fills to its minimum, then adds one of each kind, never past its ma
 });
 
 function run(seed = 3, hero = 'hammer') {
-  const practice = new HeroPractice(hero, 'run', seed);
+  const practice = survivalRunField(hero, seed);
   return { practice, run: practice.run, match: practice.match };
 }
 const advance = (practice, ticks, input = idle) => {
@@ -281,7 +281,7 @@ test("the player's damage counts only the player's side striking others, and an 
 /** A run of `rounds` in place of the first stage's, with the same reserved monsters. */
 function stagedRun(rounds, seed = 5) {
   const stage = { ...survivalStageOne, rounds, introSeconds: 0.1 };
-  const practice = new HeroPractice('hammer', 'run', seed, undefined, 'assisted', stage);
+  const practice = survivalRunField('hammer', seed, undefined, 'assisted', stage);
   const { match, run: state } = practice;
   const step = (ticks = 1) => {
     for (let i = 0; i < ticks; i++) practice.step(idle);

@@ -1,4 +1,4 @@
-export const survivalTerrain = {
+export const openFieldTerrain = {
   background: '#212e26',
   outsideSize: 200,
   outsideY: -0.12,
@@ -21,7 +21,7 @@ export function terrainTint(x: number, z: number) {
   };
 }
 
-export function* survivalTerrainProps() {
+export function* openFieldProps() {
   for (let index = 0; index < 132; index++) {
     const spread = index < 24 ? 30 : 114;
     const x = ((index * 37 + 19) % spread) - spread / 2;

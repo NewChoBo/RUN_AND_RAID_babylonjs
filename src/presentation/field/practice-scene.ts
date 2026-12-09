@@ -7,11 +7,10 @@ import type { ActorBox, AssetReport } from '@run-and-raid/engine-core/contract/r
 import { clipTable } from '@run-and-raid/engine-core/runtime/clips.ts';
 import { DAYLIGHT_PROBE, FIELD_LIGHTING } from '#content/terrain/field-lighting.ts';
 import { actorShadow } from '../combat/actor-shadow.ts';
-import { survivalGroundTexture, survivalPracticeTarget } from '#content/survivors/field-assets.ts';
+import { openFieldGroundTexture, practiceTarget } from '#content/combat/field-assets.ts';
 import { slimeModel } from '#content/monsters/slime.ts';
-import { mapOpponentOffsets } from '#game/survivors/slime-encounter.ts';
+import { mapOpponentOffsets } from '#game/session/slime-encounter.ts';
 import { monsterModelId, monsterModels } from '#content/monsters/monster-models.ts';
-import { survivalStageOne } from '#content/survivors/survival-stage.ts';
 import { resolveFieldMap, type FieldMapSource } from '#content/terrain/field-maps.ts';
 import { hillHeight, placedCollider, type TerrainSpec } from '#game/terrain/terrain.ts';
 import {
@@ -22,15 +21,11 @@ import {
 } from '#content/terrain/medieval-props.ts';
 import { terrainStatics as mapStatics } from '../terrain/terrain-statics.ts';
 import type { MonsterKindId } from '#game/monsters/monster-kinds.ts';
-import type { SurvivalRunView } from '#game/survivors/run/survival-run.ts';
-import {
-  survivalTerrain,
-  survivalTerrainProps,
-  terrainTint,
-} from '#content/survivors/field-terrain.ts';
+import type { FieldMonsterPool, FieldRunView } from '#game/session/field-run.ts';
+import { openFieldTerrain, openFieldProps, terrainTint } from '#content/terrain/open-field.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
-import { SURVIVAL_FIELD_SIZE } from '#game/survivors/field-movement.ts';
-import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
+import { OPEN_FIELD_SIZE } from '#game/session/field-movement.ts';
+import type { PracticeEncounter } from '#game/session/practice-session.ts';
 import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
 import { monsterWarningDraws } from '../actors/monster-warning-draws.ts';
 import { aimGuideDraws } from '../combat/aim/aim-guide.ts';
@@ -42,31 +37,31 @@ import { healthBarLook } from '../combat/hud/health-display.ts';
 import { VEIL } from '@run-and-raid/engine-core/contract/veil.ts';
 import { createVeil, type SightGrid } from '../vision/veil.ts';
 import { battleLightingSpec } from '../rendering/battle-lighting-levels.ts';
-import { survivalCameraLens } from './survival-camera.ts';
+import { practiceCameraLens } from './practice-camera.ts';
 import {
-  createSurvivalFrames,
-  type SurvivalActorFrame,
-  type SurvivalFrame,
-  type SurvivalFrameInput,
-  type SurvivalModels,
-  type SurvivalSceneSource,
-} from './survival-frame.ts';
+  createPracticeFrames,
+  type PracticeActorFrame,
+  type PracticeFrame,
+  type PracticeFrameInput,
+  type PracticeModels,
+  type PracticeSceneSource,
+} from './practice-frame.ts';
 
-/** The model ids of the survival stage. Nodes name them, and the asset report is keyed by them. */
-export const SURVIVAL_HERO_MODEL = 'hero';
-export const SURVIVAL_SLIME_MODEL = 'slime';
+/** The model ids of the practice stage. Nodes name them, and the asset report is keyed by them. */
+export const PRACTICE_HERO_MODEL = 'hero';
+export const PRACTICE_SLIME_MODEL = 'slime';
 
 /**
  * The key of the custom draw for an engine's own combat effects, drawn from the match itself:
  * in Babylon the attack and hit effects, the hero's motion mixer and its attachments. Its
  * fallback is the same combat as primitives every driver draws.
  */
-export const SURVIVAL_COMBAT_FX = 'survival.combat';
+export const PRACTICE_COMBAT_FX = 'survival.combat';
 
-/** What a same-process `SURVIVAL_COMBAT_FX` implementation reads. */
-export interface SurvivalCombatLocal {
-  readonly source: SurvivalSceneSource;
-  readonly state: SurvivalFrame;
+/** What a same-process `PRACTICE_COMBAT_FX` implementation reads. */
+export interface PracticeCombatLocal {
+  readonly source: PracticeSceneSource;
+  readonly state: PracticeFrame;
 }
 
 const shadowInk = { color: '#152016', opacity: 0.55 };
@@ -201,15 +196,15 @@ function terrainStatics(
     maxZ: number;
   },
 ): StaticSpec[] {
-  const { subdivisions, grass, path, edge, stone } = survivalTerrain;
+  const { subdivisions, grass, path, edge, stone } = openFieldTerrain;
   const side = subdivisions + 1;
   const turf = hexRgb(grass);
   const trail = hexRgb(path);
   const vertexColors: number[] = [];
   for (let index = 0; index < side * side; index++) {
     const { blend, shade } = terrainTint(
-      ((index % side) / subdivisions - 0.5) * SURVIVAL_FIELD_SIZE,
-      (Math.floor(index / side) / subdivisions - 0.5) * SURVIVAL_FIELD_SIZE,
+      ((index % side) / subdivisions - 0.5) * OPEN_FIELD_SIZE,
+      (Math.floor(index / side) / subdivisions - 0.5) * OPEN_FIELD_SIZE,
     );
     for (let channel = 0; channel < 3; channel++)
       vertexColors.push((turf[channel]! + (trail[channel]! - turf[channel]!) * blend) * shade);
@@ -221,12 +216,12 @@ function terrainStatics(
     ? Array.from({ length: side * side }, (_, index) =>
         hillHeight(
           map!.shapes,
-          ((index % side) / subdivisions - 0.5) * SURVIVAL_FIELD_SIZE,
-          (Math.floor(index / side) / subdivisions - 0.5) * SURVIVAL_FIELD_SIZE,
+          ((index % side) / subdivisions - 0.5) * OPEN_FIELD_SIZE,
+          (Math.floor(index / side) / subdivisions - 0.5) * OPEN_FIELD_SIZE,
         ),
       )
     : undefined;
-  const props = [...survivalTerrainProps()].filter(
+  const props = [...openFieldProps()].filter(
     ({ x, z }) => !clear || x < clear.minX || x > clear.maxX || z < clear.minZ || z > clear.maxZ,
   );
   const instances = (kind: 'scrub' | 'stone', color: string): StaticSpec => ({
@@ -246,23 +241,23 @@ function terrainStatics(
     {
       kind: 'ground',
       id: 'meadow',
-      size: SURVIVAL_FIELD_SIZE,
+      size: OPEN_FIELD_SIZE,
       y: 0,
       subdivisions,
       vertexColors,
       ...(heights && { heights }),
       texture: {
-        url: survivalGroundTexture,
+        url: openFieldGroundTexture,
         asset: 'ground',
-        repeat: SURVIVAL_FIELD_SIZE / survivalTerrain.repeatMetres,
+        repeat: OPEN_FIELD_SIZE / openFieldTerrain.repeatMetres,
       },
       receiveShadows: true,
     },
     {
       kind: 'ground',
       id: 'beyond field',
-      size: survivalTerrain.outsideSize,
-      y: survivalTerrain.outsideY,
+      size: openFieldTerrain.outsideSize,
+      y: openFieldTerrain.outsideY,
       subdivisions: 1,
       color: edge,
       receiveShadows: false,
@@ -272,23 +267,27 @@ function terrainStatics(
   ];
 }
 
-/** The survival field for a driver to prepare: lens, lights, ground, props and models. */
-export function survivalStageSpec(
+/**
+ * The practice field for a driver to prepare: lens, lights, ground, props and models. `monsters`:
+ * the kinds a run reserves, and how many of each can stand on the field at once.
+ */
+export function practiceStageSpec(
   hero: HeroId,
   encounter: PracticeEncounter,
   model: HeroModelSource,
   sourceMap?: FieldMapSource,
+  monsters: FieldMonsterPool = {},
 ): StageSpec {
   const map = resolveFieldMap(sourceMap);
-  const half = SURVIVAL_FIELD_SIZE / 2;
+  const half = OPEN_FIELD_SIZE / 2;
   const { mapSize, frustumPadding, depthBias, normalBias, darkness } = FIELD_LIGHTING.shadow;
   const models: ModelSpec[] = [
-    heroModelSpec(SURVIVAL_HERO_MODEL, hero, model),
+    heroModelSpec(PRACTICE_HERO_MODEL, hero, model),
     ...(map ? propModels(map.props) : []),
   ];
   if (encounter === 'slime' || encounter === 'map-battle')
     models.push({
-      id: SURVIVAL_SLIME_MODEL,
+      id: PRACTICE_SLIME_MODEL,
       url: slimeModel.url,
       asset: 'slime',
       scale: slimeModel.scale,
@@ -297,7 +296,7 @@ export function survivalStageSpec(
   if (encounter === 'run')
     for (const [kind, look] of Object.entries(monsterModels)) {
       // One instance for each monster of the kind that can stand on the field at once.
-      const count = survivalStageOne.pool[kind as MonsterKindId] ?? 0;
+      const count = monsters[kind as MonsterKindId] ?? 0;
       if (count)
         models.push({
           id: monsterModelId(kind as MonsterKindId),
@@ -308,9 +307,9 @@ export function survivalStageSpec(
         });
     }
   return {
-    lens: survivalCameraLens,
+    lens: practiceCameraLens,
     environment: {
-      background: survivalTerrain.background,
+      background: openFieldTerrain.background,
       lighting: battleLightingSpec(FIELD_LIGHTING),
       probe: DAYLIGHT_PROBE,
       shadow: {
@@ -339,10 +338,10 @@ export function survivalStageSpec(
             // Raised ground and ramps wear the meadow's earth.
             'look' in map
               ? {
-                  url: survivalGroundTexture,
+                  url: openFieldGroundTexture,
                   asset: 'ground',
-                  repeatMetres: survivalTerrain.repeatMetres,
-                  color: survivalTerrain.grass,
+                  repeatMetres: openFieldTerrain.repeatMetres,
+                  color: openFieldTerrain.grass,
                 }
               : undefined,
           ),
@@ -352,10 +351,10 @@ export function survivalStageSpec(
 }
 
 /** The clip tables and boxes the scene builder needs, from what the driver measured. */
-export function survivalModels(report: AssetReport): SurvivalModels {
-  const hero = report.models[SURVIVAL_HERO_MODEL];
+export function practiceModels(report: AssetReport): PracticeModels {
+  const hero = report.models[PRACTICE_HERO_MODEL];
   if (!hero) throw new Error('The stage did not report the hero model');
-  const slime = report.models[SURVIVAL_SLIME_MODEL];
+  const slime = report.models[PRACTICE_SLIME_MODEL];
   const monsters: Record<string, { clips: ReturnType<typeof clipTable>; box: ActorBox }> = {};
   for (const kind of Object.keys(monsterModels) as MonsterKindId[]) {
     const reported = report.models[monsterModelId(kind)];
@@ -382,10 +381,10 @@ const columnHeight = 7;
  * of its monsters' acts, and the arena's lightning, first as a ring that fills toward its strike
  * and then as a bolt from the sky. `tickRate`: the match's ticks a second.
  */
-export function survivalRunDraws(
-  run: SurvivalRunView,
+export function fieldRunDraws(
+  run: FieldRunView,
   clock: number,
-  state: SurvivalFrame,
+  state: PracticeFrame,
   tickRate = 30,
 ): Draw[] {
   const draws: Draw[] = [];
@@ -541,8 +540,8 @@ export function survivalRunDraws(
   return draws;
 }
 
-function targetDraws({ position, hit, opacity = 1 }: SurvivalActorFrame): Draw[] {
-  const { stand, face } = survivalPracticeTarget;
+function targetDraws({ position, hit, opacity = 1 }: PracticeActorFrame): Draw[] {
+  const { stand, face } = practiceTarget;
   return [
     {
       kind: 'shape',
@@ -567,14 +566,14 @@ function targetDraws({ position, hit, opacity = 1 }: SurvivalActorFrame): Draw[]
  * Build the frame a driver draws from the running practice session. `state` is the same scene
  * before it became nodes and draws; the aim helper answers from it.
  */
-export function createSurvivalScene(
-  source: SurvivalSceneSource,
+export function createPracticeScene(
+  source: PracticeSceneSource,
   report: AssetReport,
   capabilities?: Pick<Capabilities, 'custom'>,
 ) {
-  const models = survivalModels(report);
-  const frames = createSurvivalFrames(source, models);
-  const ownEffects = capabilities?.custom.includes(SURVIVAL_COMBAT_FX) ?? false;
+  const models = practiceModels(report);
+  const frames = createPracticeFrames(source, models);
+  const ownEffects = capabilities?.custom.includes(PRACTICE_COMBAT_FX) ?? false;
   // A driver that lays the fog over the ground draws it in the scene; others get the screen layer.
   const drawsVeil = capabilities?.custom.includes(VEIL) ?? false;
   let veil: ({ grid: SightGrid; radius: number } & ReturnType<typeof createVeil>) | null = null;
@@ -592,12 +591,12 @@ export function createSurvivalScene(
   // A frame is a full snapshot, so an actor that keeps its facing still sends it.
   const yaws: number[] = [];
 
-  return (input: SurvivalFrameInput): { frame: Frame; state: SurvivalFrame } => {
+  return (input: PracticeFrameInput): { frame: Frame; state: PracticeFrame } => {
     const built = frames(input);
     const sight = source.vision && source.sight;
     const veiled = drawsVeil && !!sight;
     // The scene's own fog replaces the screen layer.
-    const state: SurvivalFrame = veiled ? { ...built, fog: undefined } : built;
+    const state: PracticeFrame = veiled ? { ...built, fog: undefined } : built;
     const faded = fadeProps(
       state.camera.eye,
       state.actors[source.playerSlot]?.position,
@@ -620,7 +619,7 @@ export function createSurvivalScene(
       } else
         nodes.push({
           id: slot,
-          model: actor.model ?? (kind === 'hero' ? SURVIVAL_HERO_MODEL : SURVIVAL_SLIME_MODEL),
+          model: actor.model ?? (kind === 'hero' ? PRACTICE_HERO_MODEL : PRACTICE_SLIME_MODEL),
           visible,
           position,
           yaw: yaws[slot] ?? 0,
@@ -680,7 +679,7 @@ export function createSurvivalScene(
     }
     if (source.run)
       draws.push(
-        ...survivalRunDraws(
+        ...fieldRunDraws(
           source.run,
           source.combatView.tick + state.subtick,
           state,
@@ -703,7 +702,7 @@ export function createSurvivalScene(
         ),
       );
     }
-    const local: SurvivalCombatLocal = { source, state };
+    const local: PracticeCombatLocal = { source, state };
     const effects = {
       view: source.combatView,
       subtick: state.subtick,
@@ -717,7 +716,7 @@ export function createSurvivalScene(
       groundAt: state.groundAt,
     };
     const fallback = ownEffects ? [] : combatEffectDraws(effects);
-    draws.push({ kind: 'custom', key: SURVIVAL_COMBAT_FX, params: null, fallback, local });
+    draws.push({ kind: 'custom', key: PRACTICE_COMBAT_FX, params: null, fallback, local });
     // Accents are plain draws on the frame: every renderer draws them the same.
     draws.push(...combatAccentDraws(effects));
     if (veiled) {

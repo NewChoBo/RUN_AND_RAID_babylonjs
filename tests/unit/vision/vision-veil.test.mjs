@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadHeroes } from '../../../src/game/heroes/hero-catalog.ts';
-import { HeroPractice } from '../../../src/game/survivors/hero-practice.ts';
+import { HeroPractice } from '../../../src/game/session/hero-practice.ts';
 import { createVeil, veilLook } from '../../../src/presentation/vision/veil.ts';
 import { veilOf } from '../../../packages/engine-core/src/contract/veil.ts';
 
@@ -61,14 +61,14 @@ test('cell edges are softened and the veil eases between shades', () => {
 });
 
 test('a body in ground the side does not see is hidden, and fades back in', async () => {
-  const { createSurvivalFrames } =
-    await import('../../../src/presentation/survivors/survival-frame.ts');
+  const { createPracticeFrames } =
+    await import('../../../src/presentation/field/practice-frame.ts');
   const { practice, hero } = walked(17);
   // Behind the north wall (x -4..4, z 20.5..21.5).
   const dummy = practice.match.combatants[1];
   Object.assign(dummy, { x: 0, z: 24, floor: 0 });
   const clips = { has: () => true, duration: () => 1 };
-  const frames = createSurvivalFrames(practice, {
+  const frames = createPracticeFrames(practice, {
     hero: clips,
     heroHeight: 1.8,
     boxes: { hero: { center: { x: 0, y: 1, z: 0 }, size: { x: 1, y: 2, z: 1 } } },

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { MapScenarioRun } from '#game/session/map-scenario.ts';
 import { initialLibrary, newEditorMap, readLibrary } from '#content/terrain/map-project.ts';
 import { editorStage } from '#presentation/terrain/editor-scene.ts';
-import { survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
+import { practiceCameraPose } from '#presentation/field/practice-camera.ts';
 
 const point = { x: 0, z: 0 };
 const events = [
@@ -75,7 +75,7 @@ test('local maps preserve old geometry, independent settings and validated event
 });
 
 test('editor overview matches the playable quarter camera and frames the courtyard on narrow and wide screens', () => {
-  const pose = survivalCameraPose(point, 0);
+  const pose = practiceCameraPose(point, 0);
   const { camera, size } = editorStage;
   const dir = ['x', 'y', 'z'].map((k) => camera.eye[k] - camera.look[k]);
   assert.deepEqual(

@@ -110,16 +110,16 @@ try {
     await page.goto(server.resolvedUrls.local[0] + 'engine-baseline.html?capture=1');
     await page.evaluate(async (scene) => {
       const [
-        { HeroPractice },
+        { survivalRunField },
         { loadHeroes },
         { survivalStageOne },
-        { openSurvivalRenderer },
+        { openPracticeRenderer },
         { stageViewOptions },
       ] = await Promise.all([
-        import('/src/game/survivors/hero-practice.ts'),
+        import('/src/game/survivors/survival-practice.ts'),
         import('/src/game/heroes/hero-catalog.ts'),
         import('/src/content/survivors/survival-stage.ts'),
-        import('/src/platform/browser/rendering/survivors/survival-renderer.ts'),
+        import('/src/platform/browser/rendering/practice-renderer.ts'),
         import('/src/platform/browser/rendering/stage-options.ts'),
       ]);
       await loadHeroes(['hammer', 'rend']);
@@ -128,10 +128,10 @@ try {
         introSeconds: 0.1,
         rounds: [{ kind: 'horde', seconds: 900, elites: scene.monsters.map(([kind]) => kind) }],
       };
-      const practice = new HeroPractice('hammer', 'run', 3, undefined, 'assisted', stage);
+      const practice = survivalRunField('hammer', 3, undefined, 'assisted', stage);
       const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
       const canvas = globalThis.document.querySelector('canvas');
-      const opened = await openSurvivalRenderer(
+      const opened = await openPracticeRenderer(
         'babylon',
         canvas,
         new globalThis.AbortController().signal,

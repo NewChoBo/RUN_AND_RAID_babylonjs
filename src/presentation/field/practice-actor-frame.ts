@@ -1,24 +1,24 @@
 import type { CombatView } from '#game/combat/combat-match.ts';
 import type { CombatantView } from '#game/combat/combat-state.ts';
 import { feetHeight } from '#game/combat/combat-floor.ts';
-import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
+import type { FieldPoint } from '#game/session/field-movement.ts';
 import type { MotionClips } from '../actors/combat-motion.ts';
 import { secondsToTicks } from '#game/session/tick-time.ts';
-import { slimeEncounter } from '#game/survivors/slime-encounter.ts';
+import { slimeEncounter } from '#game/session/slime-encounter.ts';
 import { slimeMotion } from '../actors/slime-motion.ts';
 import { healthMeter } from '../combat/hud/health-display.ts';
 
-export function survivalTargetHit(view: Pick<CombatView, 'tick' | 'healthChanges'>, slot: number) {
+export function practiceTargetHit(view: Pick<CombatView, 'tick' | 'healthChanges'>, slot: number) {
   return view.healthChanges.some(
     (hit) => hit.target === slot && hit.amount < 0 && view.tick - hit.tick < 6,
   );
 }
 
-export function survivalSlimeFrame(
+export function practiceSlimeFrame(
   view: Pick<CombatView, 'tick' | 'actions' | 'healthChanges'>,
   combatant: CombatantView,
   clips: MotionClips,
-  point: SurvivalPosition,
+  point: FieldPoint,
   subtick: number,
   reducedMotion: boolean,
   respawnTicks = secondsToTicks(slimeEncounter.respawnSeconds, combatant.tickRate),

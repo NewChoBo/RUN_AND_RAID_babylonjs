@@ -4,7 +4,7 @@ export interface UnityStageEvents {
   failed(message: string): void;
 }
 
-export function supportsUnitySurvival(hero: string, encounter: string) {
+export function supportsUnityPractice(hero: string, encounter: string) {
   return hero === 'hammer' && encounter === 'slime';
 }
 

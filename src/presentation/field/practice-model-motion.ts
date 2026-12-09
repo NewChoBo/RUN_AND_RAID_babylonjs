@@ -5,7 +5,7 @@ interface ClipLength {
   readonly length: number;
 }
 
-export interface SurvivalMotionMetadata {
+export interface PracticeMotionMetadata {
   readonly hero?: readonly ClipLength[] | null;
   readonly slime?: readonly ClipLength[] | null;
   /** Height in model space, before applying the stage's hero scale. */
@@ -20,7 +20,7 @@ function motionClips(clips?: readonly ClipLength[] | null): MotionClips {
   };
 }
 
-export function createSurvivalModelMotion(heroScale: number, metadata?: SurvivalMotionMetadata) {
+export function createPracticeModelMotion(heroScale: number, metadata?: PracticeMotionMetadata) {
   return {
     hero: motionClips(metadata?.hero),
     heroHeight: metadata?.heroHeight ? metadata.heroHeight * heroScale : 2.28,

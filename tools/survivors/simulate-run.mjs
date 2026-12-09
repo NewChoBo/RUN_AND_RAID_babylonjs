@@ -8,7 +8,7 @@
 import { log, table } from 'node:console';
 import process from 'node:process';
 import { loadHeroes } from '#game/heroes/hero-catalog.ts';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { survivalRunField } from '#game/survivors/survival-practice.ts';
 import { fieldSkills } from '#game/session/field-session.ts';
 
 const args = Object.fromEntries(
@@ -135,7 +135,7 @@ function decide(game) {
 }
 
 function play(hero, seed) {
-  const game = new HeroPractice(hero, 'run', seed);
+  const game = survivalRunField(hero, seed);
   const { run } = game;
   const seen = new Set();
   let guard = 0;

@@ -5,7 +5,7 @@ import { URL } from 'node:url';
 import { draftFieldMap } from '#content/terrain/map-draft.ts';
 import { readLibrary } from '#content/terrain/map-project.ts';
 import { MapScenarioRun } from '#game/session/map-scenario.ts';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { HeroPractice } from '#game/session/hero-practice.ts';
 
 test('the saved gate map opens in the editor format and wins when the gate collision clears', async (t) => {
   const raw = readFileSync(

@@ -3,7 +3,7 @@ import test from 'node:test';
 import { arrowRain } from '#game/heroes/longshot/tuning.ts';
 import { buildTerrain } from '#game/terrain/build-terrain.ts';
 import { loadHeroes } from '#game/heroes/hero-catalog.ts';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { HeroPractice } from '#game/session/hero-practice.ts';
 import { aimGuideDraws } from '#presentation/combat/aim/aim-guide.ts';
 import { combatAccentDraws } from '#presentation/combat/effects/combat-accent-draws.ts';
 import { feetHeight } from '#game/combat/combat-floor.ts';

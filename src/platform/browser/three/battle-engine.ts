@@ -5,5 +5,5 @@ const driver = async () => (await import('./stage-driver.ts')).threeStageDriver;
 export const threeBattleEngine = {
   raid: { driver },
   fieldDriver: driver,
-  survival: { driver },
+  practice: { driver },
 } satisfies BattleEngine;

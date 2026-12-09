@@ -8,7 +8,7 @@ import { createFlameMaterial } from '../../../src/platform/browser/babylon/effec
 import { createLightMaskPixels } from '@run-and-raid/engine-core/runtime/light-mask.ts';
 import { sampleBurstLight } from '#presentation/combat/effects/burst-light.ts';
 import { combatAttackEffect } from '#content/combat/attack-effects.ts';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { HeroPractice } from '#game/session/hero-practice.ts';
 import {
   createEditableLight,
   lightSpriteMaterial,

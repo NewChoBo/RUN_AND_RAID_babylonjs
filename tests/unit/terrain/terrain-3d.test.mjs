@@ -5,7 +5,7 @@ import { bodyHeight } from '../../../src/game/terrain/terrain.ts';
 import { createFlowField } from '../../../src/game/terrain/flow-field.ts';
 import { placementNear } from '../../../src/game/terrain/placement.ts';
 import { feetHeight } from '../../../src/game/combat/combat-floor.ts';
-import { HeroPractice } from '../../../src/game/survivors/hero-practice.ts';
+import { HeroPractice } from '../../../src/game/session/hero-practice.ts';
 import { loadHeroes } from '../../../src/game/heroes/hero-catalog.ts';
 await loadHeroes(['hammer', 'rend']);
 

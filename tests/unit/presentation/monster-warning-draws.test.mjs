@@ -4,15 +4,15 @@ import { monsterWarningLooks, monsterWarningStyle } from '#content/monsters/mons
 import { monsterModels } from '#content/monsters/monster-models.ts';
 import { loadHeroes } from '#game/heroes/hero-catalog.ts';
 import { monsterKinds } from '#game/monsters/monster-kinds.ts';
-import { HeroPractice } from '#game/survivors/hero-practice.ts';
+import { survivalRunField } from '#game/survivors/survival-practice.ts';
 import { survivalStageOne } from '#content/survivors/survival-stage.ts';
 import {
   fuseTint,
   monsterFuse,
   monsterWarningDraws,
 } from '#presentation/actors/monster-warning-draws.ts';
-import { createSurvivalFrames } from '#presentation/survivors/survival-frame.ts';
-import { survivalRunDraws, survivalStageSpec } from '#presentation/survivors/survival-scene.ts';
+import { createPracticeFrames } from '#presentation/field/practice-frame.ts';
+import { fieldRunDraws, practiceStageSpec } from '#presentation/field/practice-scene.ts';
 
 await loadHeroes(['hammer', 'rend']);
 
@@ -194,7 +194,7 @@ function shown(kind, at = { x: 0, z: 1.5 }) {
       },
     ],
   };
-  const practice = new HeroPractice('hammer', 'run', 4, undefined, 'assisted', stage);
+  const practice = survivalRunField('hammer', 4, undefined, 'assisted', stage);
   const idle = { move: { x: 0, z: 0 }, jump: false, auto: false, shoot: false };
   for (let i = 0; i < 6; i++) practice.step(idle);
   const monster = practice.match.combatants.find(
@@ -202,7 +202,7 @@ function shown(kind, at = { x: 0, z: 1.5 }) {
   );
   practice.match.relocate(monster.slot, at);
   const clips = { has: () => true, duration: () => 1 };
-  const frames = createSurvivalFrames(practice, {
+  const frames = createPracticeFrames(practice, {
     hero: clips,
     heroHeight: 2,
     monsters: Object.fromEntries(
@@ -245,7 +245,7 @@ test('the scene draws an exploder’s ring and blinks its body while the fuse bu
   for (let i = 0; i < 20; i++) {
     const state = frame();
     seen.add(state.actors[monster.slot].tint);
-    const draws = survivalRunDraws(practice.run, practice.tick, state, 30);
+    const draws = fieldRunDraws(practice.run, practice.tick, state, 30);
     rings += draws.filter((item) => item.kind === 'disc').length ? 1 : 0;
     step();
   }
@@ -258,7 +258,13 @@ test('the scene draws an exploder’s ring and blinks its body while the fuse bu
 });
 
 test('the stage loads one model for each kind it reserves, at that kind’s size', () => {
-  const spec = survivalStageSpec('hammer', 'run', { kind: 'glb', url: 'hero.glb' });
+  const spec = practiceStageSpec(
+    'hammer',
+    'run',
+    { kind: 'glb', url: 'hero.glb' },
+    undefined,
+    survivalStageOne.pool,
+  );
   for (const [kind, count] of Object.entries(survivalStageOne.pool)) {
     const model = spec.models.find(({ id }) => id === 'monster.' + kind);
     assert.equal(model.instances, count, kind);

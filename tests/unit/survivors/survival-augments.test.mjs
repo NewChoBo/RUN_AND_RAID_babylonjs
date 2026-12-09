@@ -5,7 +5,7 @@ import { SeededRandom } from '#game/session/random.ts';
 import { statEffectTotals } from '#game/combat/stat-effects.ts';
 import { survivalAugments } from '#content/survivors/augments.ts';
 import { survivalStageOne } from '#content/survivors/survival-stage.ts';
-import { HeroPractice } from '../../../src/game/survivors/hero-practice.ts';
+import { survivalRunField } from '../../../src/game/survivors/survival-practice.ts';
 import { loadHeroes } from '../../../src/game/heroes/hero-catalog.ts';
 
 await loadHeroes(['hammer', 'rend']);
@@ -31,7 +31,7 @@ test('choices are different, drawn by weight, and leave out what is at its highe
 });
 
 function game(seed = 2) {
-  const practice = new HeroPractice('hammer', 'run', seed);
+  const practice = survivalRunField('hammer', seed);
   return { practice, run: practice.run, match: practice.match };
 }
 /** Hand the run experience as if gems were gathered, so it levels up. */

@@ -34,21 +34,21 @@ export const conformanceShots = [
 async function openSurvival(renderer, canvas) {
   const [
     { createHeroPractice },
-    { survivalRenderers },
+    { practiceRenderers },
     { fieldSkills },
-    { openSurvivalRenderer },
+    { openPracticeRenderer },
     { stageViewOptions },
   ] = await Promise.all([
-    import('/src/game/survivors/hero-practice.ts'),
+    import('/src/game/session/hero-practice.ts'),
     import('/src/platform/browser/rendering/battle-renderer.ts'),
     import('/src/game/session/field-session.ts'),
-    import('/src/platform/browser/rendering/survivors/survival-renderer.ts'),
+    import('/src/platform/browser/rendering/practice-renderer.ts'),
     import('/src/platform/browser/rendering/stage-options.ts'),
   ]);
-  if (!(await survivalRenderers('hammer', 'slime')).includes(renderer)) return null;
+  if (!(await practiceRenderers('hammer', 'slime')).includes(renderer)) return null;
   const practice = await createHeroPractice('hammer', 'slime');
   // The page's own stage, without its render loop: frames are presented tick by tick below.
-  const { stage } = await openSurvivalRenderer(
+  const { stage } = await openPracticeRenderer(
     renderer,
     canvas,
     new globalThis.AbortController().signal,
@@ -213,23 +213,23 @@ async function openRaid(renderer, canvas, heroes, nearRival = false) {
  */
 async function openConformance(renderer, canvas) {
   const [
-    { survivalEngine },
+    { practiceEngine },
     { stageRenderOptions, stageViewOptions },
     { openStage },
     { conformanceColors, conformanceFrame, conformanceMarkers, conformanceStage },
-    { survivalStageSpec },
+    { practiceStageSpec },
     { heroModelSource },
   ] = await Promise.all([
     import('/src/platform/browser/rendering/battle-renderer.ts'),
     import('/src/platform/browser/rendering/stage-options.ts'),
     import('/packages/engine-core/src/runtime/stage-session.ts'),
     import('/packages/engine-core/src/testing/conformance.ts'),
-    import('/src/presentation/survivors/survival-scene.ts'),
+    import('/src/presentation/field/practice-scene.ts'),
     import('/src/platform/browser/assets/hero-model-source.ts'),
   ]);
-  const load = survivalEngine(renderer).driver;
+  const load = practiceEngine(renderer).driver;
   if (!load) return null;
-  const [model] = survivalStageSpec('hammer', 'practice', heroModelSource('hammer')).models;
+  const [model] = practiceStageSpec('hammer', 'practice', heroModelSource('hammer')).models;
   const session = await openStage(
     await load(),
     canvas,
