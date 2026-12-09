@@ -20,7 +20,6 @@ test('HUD and overhead bars track remaining absorption, expiry, guard and respaw
     invulnerable: false,
     reducedDamage: true,
     guarding: true,
-    resting: false,
   };
   assert.deepEqual(healthMeter(protectedRunner, 11), full);
   protectedRunner.barrier.amount = 4;

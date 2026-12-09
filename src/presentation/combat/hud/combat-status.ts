@@ -142,7 +142,7 @@ export function combatStatusEntries(
   show('buff', v.reducedDamage, 'damageWard', runner.shield);
   show('buff', v.guarding, 'guardActive', (h.guardUntil ?? 0) - tick);
   show('buff', s.haste, 'haste', s.haste);
-  show('buff', v.resting, 'resting');
+  show('buff', runner.resting, 'resting');
   // The longest of what keeps control off: an ally's guard, a held orb, a spin or a guarded dash.
   const dash = runner.dash;
   const ownRules = runner.resistingControl

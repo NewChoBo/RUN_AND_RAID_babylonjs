@@ -3,7 +3,7 @@ import test from 'node:test';
 import { heroRegeneration } from '../../../src/content/combat/regeneration.ts';
 import { RaidMatch, RAID_HZ } from '../../../src/game/raid/raid-match.ts';
 import { HeroPractice } from '../../../src/game/survivors/hero-practice.ts';
-import { healthBarLook, healthMeter } from '../../../src/presentation/combat/hud/health-display.ts';
+import { sampleRestMist } from '../../../src/presentation/combat/effects/status/status-aura.ts';
 import { combatStatusEntries } from '../../../src/presentation/combat/hud/combat-status.ts';
 
 /** Original-style regeneration: always a little, five times faster at rest. docs/architecture/DAMAGE.md */
@@ -30,9 +30,11 @@ function field(partner = 'longshot') {
   };
   return { match, hammer, alice, step, lastHurt: () => lastHurt };
 }
-const perSecond = (r) =>
+const exactPerSecond = (r) =>
   ((r.stats.hp * heroRegeneration(r.hero).percentPerSecond) / 100) *
   (1 + (r.modifiers.regenPercent ?? 0) / 100);
+/** Health stays whole: a second adds the whole HP earned, and the remainder carries over. */
+const perSecond = (r) => Math.floor(exactPerSecond(r));
 
 test('a wounded hero regenerates its grade every second, five times faster after five quiet seconds', () => {
   const { match, hammer, step, lastHurt } = field();
@@ -46,10 +48,8 @@ test('a wounded hero regenerates its grade every second, five times faster after
   const before = hammer.hp;
   for (let i = 0; i < RAID_HZ; i++) step();
   if (match.tick - lastHurt() >= heroRegeneration('hammer').restAfterSeconds * RAID_HZ + RAID_HZ)
-    close(hammer.hp - before, 5 * perSecond(hammer), 'five times faster at rest');
+    close(hammer.hp - before, Math.floor(5 * exactPerSecond(hammer)), 'five times faster at rest');
   while (!hammer.resting) step();
-  const look = healthBarLook(healthMeter(hammer, match.tick), true);
-  assert.ok(look.accents?.bottom?.includes('#7fe39a'), 'the bar shows the faster rate');
   assert.ok(combatStatusEntries(match, hammer).some((entry) => entry.label === 'resting'));
   hammer.hp = hammer.stats.hp - 0.01;
   for (let i = 0; i < RAID_HZ; i++) step();
@@ -90,7 +90,11 @@ test('a helmet raises regeneration and Holy Aura lends allies three quarters of 
   partnered.hp = 50;
   Object.assign(alice, { x: partnered.x + 4, z: partnered.z });
   for (let i = 0; i < RAID_HZ; i++) paired.step();
-  close(partnered.hp - 50, perSecond(partnered) + 0.75 * perSecond(alice), 'within 10 m');
+  close(
+    partnered.hp - 50,
+    Math.floor(exactPerSecond(partnered) + 0.75 * exactPerSecond(alice)),
+    'within 10 m',
+  );
 });
 
 test('a training dummy keeps its wounds', () => {
@@ -104,4 +108,38 @@ test('a training dummy keeps its wounds', () => {
     practice.match.step();
     assert.ok(dummy.hp <= before);
   }
+});
+
+test('health stays whole: a share below one HP waits for the next second', () => {
+  const { hammer, step } = field();
+  hammer.hp = 50;
+  const share = exactPerSecond(hammer);
+  assert.ok(!Number.isInteger(share), 'the grade earns a fraction of HP a second');
+  // The wagon's lightning strikes at three seconds.
+  for (let second = 1; second <= 2; second++) {
+    for (let i = 0; i < RAID_HZ; i++) step();
+    assert.ok(Number.isInteger(hammer.hp), `whole HP after ${second} s: ${hammer.hp}`);
+    assert.equal(hammer.hp, 50 + Math.floor(second * share + 1e-9));
+  }
+});
+
+test('the resting mist fades in, rises around the hero and fades out after the rest ends', () => {
+  assert.equal(sampleRestMist(0, undefined, false), undefined, 'nothing at the first instant');
+  const settled = sampleRestMist(2, undefined, false);
+  assert.equal(settled.puffs.length, 8);
+  assert.ok(
+    settled.puffs.some((p) => p.opacity > 0.2),
+    'clearly visible beside the body',
+  );
+  for (const p of settled.puffs) assert.ok(Math.hypot(p.x, p.z) > 0.35 && p.y > 0);
+  const fading = sampleRestMist(2, 0.2, false);
+  assert.ok(
+    Math.max(...fading.puffs.map((p) => p.opacity)) <
+      Math.max(...settled.puffs.map((p) => p.opacity)),
+  );
+  assert.equal(sampleRestMist(2, 1, false), undefined, 'gone after the fade');
+  assert.ok(
+    sampleRestMist(2, undefined, true).motes.length === 0,
+    'reduced motion keeps it still and sparse',
+  );
 });

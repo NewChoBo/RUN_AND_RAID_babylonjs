@@ -19,7 +19,12 @@ import type { TranslationKey } from '#content/locales/resources.ts';
 import { createStatusLabels } from './status-labels.ts';
 import { createStatusGround } from './status-ground.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';
-import { phaseAura } from '#presentation/combat/effects/status/status-aura.ts';
+import {
+  createRestMistSampler,
+  phaseAura,
+  restMistLook,
+} from '#presentation/combat/effects/status/status-aura.ts';
+import { createFlightLights } from './flight-lights.ts';
 
 type Point = [number, number, number];
 export type GlyphStroke = readonly (readonly [number, number])[];
@@ -375,5 +380,33 @@ export function createStatusEffects(scene: Scene) {
         );
       } else pool.labels?.hide();
     }
+  };
+}
+
+/** Healing mist around every hero regenerating at the resting rate. */
+export function createRestMist(
+  scene: Scene,
+  actorPosition?: Parameters<typeof createRestMistSampler>[0],
+) {
+  const sample = createRestMistSampler(actorPosition);
+  const lights = {
+    mist: createFlightLights(scene, 'rest mist'),
+    mote: createFlightLights(scene, 'rest mist mote'),
+  };
+  return (...frame: Parameters<ReturnType<typeof createRestMistSampler>>) => {
+    for (const sprite of sample(...frame)) {
+      const { color, pattern } = restMistLook[sprite.kind];
+      const material = lightSpriteMaterial(scene, color, pattern);
+      lights[sprite.kind].draw(
+        sprite.x,
+        sprite.y,
+        sprite.z,
+        sprite.diameter,
+        sprite.opacity,
+        material,
+      );
+    }
+    lights.mist.end();
+    lights.mote.end();
   };
 }

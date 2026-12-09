@@ -200,6 +200,8 @@ export class CombatMatch {
   readonly #regeneration?: CombatMatchOptions['regeneration'];
   /** The tick each slot last took damage, shielded or not. */
   readonly #hurtAt: number[];
+  /** Regeneration earned below one HP, by slot, so health and its numbers stay whole. */
+  readonly #regenCarry: number[];
 
   readonly #skill: NonNullable<CombatMatchOptions['skill']>;
   readonly #npcBasicAttack?: CombatMatchOptions['npcBasicAttack'];
@@ -307,6 +309,7 @@ export class CombatMatch {
     this.#bufferedCasts = runners.map(() => null);
     this.#recoveredAt = runners.map(() => 0);
     this.#hurtAt = runners.map(() => 0);
+    this.#regenCarry = runners.map(() => 0);
     this.#regeneration = regeneration;
     this.#hits = new CombatHitResolution(
       this.#contexts,
@@ -1109,7 +1112,10 @@ export class CombatMatch {
     for (const r of this.#runners) {
       const rule = rules[r.slot];
       r.resting = false;
-      if (!rule || r.hp >= r.stats.hp) continue;
+      if (!rule || r.hp >= r.stats.hp) {
+        this.#regenCarry[r.slot] = 0;
+        continue;
+      }
       let perSecond = own(r, rule);
       for (const ally of this.#runners) {
         const aura = rules[ally.slot]?.aura;
@@ -1121,7 +1127,11 @@ export class CombatMatch {
       // A share each whole second since the last hit, as a regeneration stat ticks.
       if (quiet <= 0 || quiet % this.tickRate !== 0) continue;
       if (r.resting) perSecond *= rule.restMultiplier;
-      r.hp = Math.min(r.stats.hp, r.hp + perSecond);
+      // Whole HP only; the remainder waits for the next second.
+      const earned = this.#regenCarry[r.slot]! + perSecond;
+      const whole = Math.floor(earned + 1e-9);
+      this.#regenCarry[r.slot] = Math.max(0, earned - whole);
+      r.hp = Math.min(r.stats.hp, r.hp + whole);
     }
   }
 

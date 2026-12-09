@@ -52,7 +52,6 @@ export function createCombatDecoy(
           invulnerable: false,
           reducedDamage: false,
           guarding: false,
-          resting: false,
         },
         ally,
       );
