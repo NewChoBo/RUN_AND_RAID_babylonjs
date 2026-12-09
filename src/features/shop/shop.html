@@ -8,6 +8,7 @@
   <nav class="ui-tabs shop-tabs" data-i18n-aria="shopSections" aria-label="상점 탭">
     <button data-i18n="shopMainTab" data-shop-tab="main" type="button">상점메인</button>
     <button data-i18n="character" data-shop-tab="characters" type="button">캐릭터</button>
+    <button data-i18n="shopCompareTab" data-shop-tab="compare" type="button">전체 비교</button>
     <button data-i18n="shopItemsTab" data-shop-tab="items" type="button">아이템</button>
     <button data-i18n="shopAccountItemsTab" data-shop-tab="account-items" type="button">
       계정아이템
@@ -18,6 +19,7 @@
     </button>
   </nav>
   <section id="shop-fx-review" lang="ko" hidden></section>
+  <section id="shop-compare" class="shop-compare" hidden></section>
   <div id="shop-overview" class="shop-overview">
     <button class="ui-button" type="button" data-shop-shortcut>
       <img alt="" decoding="async" />
@@ -63,6 +65,16 @@
             >
               3D 모델
             </button>
+            <button
+              class="ui-button"
+              data-i18n="shopStatsView"
+              type="button"
+              data-mode="stats"
+              aria-pressed="false"
+              disabled
+            >
+              능력치
+            </button>
           </div>
           <button
             id="gallery-outfit"
@@ -82,6 +94,7 @@
             aria-label="회전 및 확대 가능한 캐릭터 모델"
             hidden
           ></canvas>
+          <div id="gallery-stats" class="gallery-stats" hidden></div>
           <button
             id="gallery-animation"
             class="ui-button"

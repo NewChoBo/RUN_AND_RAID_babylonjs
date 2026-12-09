@@ -55,6 +55,15 @@
   font-size: clamp(0.84rem, 1.9cqw, 1.16rem);
   text-align: start;
 }
+.shop-compare {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  width: min(calc(100% - 2 * var(--shop-gutter)), var(--shop-width));
+  margin-inline: auto;
+  padding: clamp(6px, 1.2vw, 14px);
+  border-inline: 1px solid var(--ui-panel-line);
+}
 .shop-unavailable {
   align-self: center;
   color: var(--ui-panel-muted);
@@ -104,7 +113,7 @@
 }
 .shop-preview {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(174px, 43%, 350px);
+  grid-template-columns: minmax(0, 1fr) clamp(210px, 50%, 420px);
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
   margin: 0;
@@ -161,6 +170,14 @@
 .gallery-stage canvas {
   touch-action: none;
 }
+.gallery-stats {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(8px, 1.5vw, 16px);
+  background: var(--ui-panel);
+}
 #gallery-animation {
   position: absolute;
   inset: auto auto 4px 4px;
@@ -190,13 +207,16 @@
 }
 .shop-preview-bar {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(var(--ui-touch-target), 1fr);
+  grid-template-columns: minmax(0, 3fr) minmax(var(--ui-touch-target), 1fr);
   gap: 4px;
   border-bottom: 1px solid var(--ui-panel-line);
 }
+.shop-preview-bar:has(#gallery-outfit[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
 .shop-preview-bar > div {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
 }
 .shop-preview-bar button {

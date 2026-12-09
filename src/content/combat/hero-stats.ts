@@ -1,4 +1,6 @@
-import type { ORIGINAL_HERO_IDS } from '#game/heroes/hero-id.ts';
+import { heroKit, type HeroId, type ORIGINAL_HERO_IDS } from '#game/heroes/hero-id.ts';
+import type { HeroStats } from '#game/heroes/hero-definition.ts';
+import type { CombatModifiers } from '#game/combat/combat-loadout.ts';
 
 // The cafe chart (3424) publishes bars, not absolute values. These scales are in game units.
 const health = { 2: 105, 3: 115, 4: 140, 5: 155 };
@@ -8,12 +10,36 @@ const attackIntervalTicks = { 3: 36, 4: 34, 5: 32 };
 
 // The distances are calibrated in chase metres; the source publishes only four relative grades.
 const basicReach = { 1: 3.5, 2: 4.5, 4: 9, 5: 11 };
-function rated(
-  hp: keyof typeof health,
-  attack: keyof typeof basicDamage,
-  speed: keyof typeof attackIntervalTicks,
-  range: keyof typeof basicReach,
-) {
+
+export interface HeroChartGrades {
+  readonly hp: keyof typeof health;
+  readonly attack: keyof typeof basicDamage;
+  readonly speed: keyof typeof attackIntervalTicks;
+  readonly range: keyof typeof basicReach;
+}
+
+type ChartHero = Exclude<(typeof ORIGINAL_HERO_IDS)[number], 'freesia'>;
+
+export const chartGrades = {
+  hammer: { hp: 4, attack: 4, speed: 4, range: 1 },
+  longshot: { hp: 3, attack: 3, speed: 4, range: 5 },
+  flare: { hp: 2, attack: 3, speed: 3, range: 5 },
+  hof: { hp: 3, attack: 3, speed: 3, range: 5 },
+  alice: { hp: 2, attack: 3, speed: 3, range: 5 },
+  kali: { hp: 3, attack: 3, speed: 5, range: 1 },
+  kaiken: { hp: 3, attack: 4, speed: 5, range: 2 },
+  abyss: { hp: 2, attack: 3, speed: 3, range: 5 },
+  froze: { hp: 3, attack: 3, speed: 5, range: 2 },
+  magnus: { hp: 5, attack: 5, speed: 3, range: 1 },
+  swift: { hp: 4, attack: 4, speed: 4, range: 1 },
+  rildin: { hp: 4, attack: 4, speed: 4, range: 1 },
+  jade: { hp: 2, attack: 3, speed: 3, range: 5 },
+  theresa: { hp: 4, attack: 4, speed: 4, range: 1 },
+  drizz: { hp: 4, attack: 4, speed: 4, range: 1 },
+  vallet: { hp: 3, attack: 3, speed: 4, range: 4 },
+} as const satisfies Record<ChartHero, HeroChartGrades>;
+
+function rated({ hp, attack, speed, range }: HeroChartGrades) {
   return {
     reach: basicReach[range],
     hp: health[hp],
@@ -22,27 +48,29 @@ function rated(
   };
 }
 
-export const chartStats = {
-  hammer: rated(4, 4, 4, 1),
-  longshot: rated(3, 3, 4, 5),
-  flare: rated(2, 3, 3, 5),
-  hof: rated(3, 3, 3, 5),
-  alice: rated(2, 3, 3, 5),
-  kali: rated(3, 3, 5, 1),
-  kaiken: rated(3, 4, 5, 2),
-  abyss: rated(2, 3, 3, 5),
-  froze: rated(3, 3, 5, 2),
-  magnus: rated(5, 5, 3, 1),
-  swift: rated(4, 4, 4, 1),
-  rildin: rated(4, 4, 4, 1),
-  jade: rated(2, 3, 3, 5),
-  theresa: rated(4, 4, 4, 1),
-  drizz: rated(4, 4, 4, 1),
-  vallet: rated(3, 3, 4, 4),
-} satisfies Record<
-  Exclude<(typeof ORIGINAL_HERO_IDS)[number], 'freesia'>,
-  ReturnType<typeof rated>
->;
+export const chartStats = Object.fromEntries(
+  (Object.entries(chartGrades) as [ChartHero, HeroChartGrades][]).map(([hero, grades]) => [
+    hero,
+    rated(grades),
+  ]),
+) as Record<ChartHero, ReturnType<typeof rated>>;
+
+export function heroChartGrades(hero: HeroId): HeroChartGrades | undefined {
+  const kit = heroKit(hero);
+  return Object.hasOwn(chartGrades, kit) ? chartGrades[kit as ChartHero] : undefined;
+}
+
+export function adjustedBasicStats(
+  base: Pick<HeroStats, 'hp' | 'basicAttack' | 'cooldown' | 'reach'>,
+  modifiers: CombatModifiers,
+) {
+  return {
+    hp: base.hp + (modifiers.hp ?? 0),
+    basicAttack: base.basicAttack + (modifiers.basicAttack ?? 0),
+    cooldown: Math.round(base.cooldown / (1 + (modifiers.basicSpeedPercent ?? 0) / 100)),
+    reach: base.reach,
+  };
+}
 
 export const freesiaStats = {
   hp: 96,

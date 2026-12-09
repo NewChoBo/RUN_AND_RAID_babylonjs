@@ -6,6 +6,7 @@ import {
 } from '../../platform/browser/storage/arena-history.ts';
 import { dialogHeader } from '../../ui/dialog.ts';
 import { element, uiButton } from '../../ui/elements.ts';
+import { createHeroStatDialog } from './hero-stat-sheet.ts';
 
 const stats = ['kills', 'deaths', 'assists'] as const;
 
@@ -20,7 +21,12 @@ function standingsDialog(parent: HTMLElement, title: string) {
   return { dialog, body };
 }
 
-function standingsTable(parent: HTMLElement, players: readonly ArenaStanding[], ownSlot: number) {
+function standingsTable(
+  parent: HTMLElement,
+  players: readonly ArenaStanding[],
+  ownSlot: number,
+  onInspectHero?: (hero: ArenaStanding['hero']) => void,
+) {
   const table = element('table', parent);
   table.className = 'arena-kda-table';
   table.setAttribute('aria-label', t('teamArena', 'standings'));
@@ -36,9 +42,25 @@ function standingsTable(parent: HTMLElement, players: readonly ArenaStanding[], 
     for (const p of players.filter((p) => p.team === team)) {
       const row = group.insertRow();
       row.dataset.slot = String(p.slot);
-      const name = element('th', row, 'P' + (p.slot + 1) + ' · ' + t('raid', p.hero));
+      const name = element('th', row);
       name.scope = 'row';
-      if (p.slot === ownSlot) element('strong', name, ' · ' + t('raid', 'you'));
+      const labelText = 'P' + (p.slot + 1) + ' · ' + t('raid', p.hero);
+      if (onInspectHero) {
+        const inspect = element('button', name);
+        inspect.type = 'button';
+        inspect.className = 'ui-table-row-button';
+        inspect.setAttribute(
+          'aria-label',
+          t('heroStats', 'inspectHero', { hero: t('raid', p.hero) }),
+        );
+        inspect.setAttribute('aria-haspopup', 'dialog');
+        inspect.append(labelText);
+        if (p.slot === ownSlot) element('strong', inspect, ' · ' + t('raid', 'you'));
+        inspect.onclick = () => onInspectHero(p.hero);
+      } else {
+        name.textContent = labelText;
+        if (p.slot === ownSlot) element('strong', name, ' · ' + t('raid', 'you'));
+      }
       cells[p.slot] = stats.map((stat) => element('td', row, String(p[stat])));
     }
   }
@@ -60,7 +82,10 @@ export function mountArenaStandings(
   changed: () => void,
 ) {
   const { dialog, body } = standingsDialog(parent, t('teamArena', 'standings'));
-  const updateTable = standingsTable(body, players, ownSlot);
+  const heroDialog = createHeroStatDialog(parent);
+  const updateTable = standingsTable(body, players, ownSlot, (hero) => {
+    heroDialog.open(hero, t('raid', hero) + ' · ' + t('heroStats', 'statsHeading'));
+  });
   const button = uiButton('', { variant: 'compact', action: open });
   button.classList.add('arena-kda-button');
   button.setAttribute('aria-haspopup', 'dialog');

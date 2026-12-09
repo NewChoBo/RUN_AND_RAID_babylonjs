@@ -38,6 +38,23 @@ const auras: Record<string, Regeneration['aura']> = {
   alice: { share: 0.75, radius: 10 },
 };
 
+export type RegenerationGrade = keyof typeof percentPerSecond;
+
+const unpublishedRegenKits = new Set<string>(['freesia']);
+
+/** A hero's regeneration chart grade; heroes not on chart 3424 report `published: false`. */
+export function heroRegenerationGrade(hero: HeroId): {
+  readonly grade: RegenerationGrade;
+  readonly published: boolean;
+} {
+  const kit = heroKit(hero);
+  const grade = grades[kit];
+  return {
+    grade: grade ?? 3,
+    published: grade !== undefined && !unpublishedRegenKits.has(kit),
+  };
+}
+
 /** A hero's regeneration; heroes playing a borrowed kit use the kit's. */
 export function heroRegeneration(hero: HeroId): Regeneration {
   const kit = heroKit(hero);

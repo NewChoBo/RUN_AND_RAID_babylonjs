@@ -86,6 +86,21 @@ export function heroSkillCooldown(
   );
 }
 
+export function heroSkillCooldownRanks(
+  hero: HeroId,
+  skill: Skill,
+  authoredTicks: number | undefined,
+  tickRate = authoredCombatHz,
+): readonly number[] {
+  const kit = heroKit(hero);
+  if (skill !== 3 && Object.hasOwn(originalCooldowns, kit)) {
+    const times: readonly number[] = originalCooldowns[kit as OriginalHero][skill];
+    if (times.length) return times;
+  }
+  const ticks = authoredTicksAtRate(authoredTicks ?? defaultSkillCooldowns[skill], tickRate);
+  return [ticks / tickRate];
+}
+
 export function reducedSkillCooldown(ticks: number, modifiers: CombatModifiers) {
   const reduction = modifiers.cooldownReductionPercent;
   return ticks === 0 || !reduction ? ticks : Math.max(1, Math.round(ticks * (1 - reduction / 100)));

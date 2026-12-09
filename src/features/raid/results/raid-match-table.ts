@@ -1,6 +1,7 @@
 import { getLocale, t } from '#content/locales/locale.ts';
 import type { RaidRunner } from '#game/raid/raid-view.ts';
 import { element } from '../../../ui/elements.ts';
+import { createHeroStatDialog } from '../../combat/hero-stat-sheet.ts';
 import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
 import './raid-match-table.css';
 
@@ -13,6 +14,11 @@ export function createRaidMatchTable(parent: HTMLElement) {
   const table = element('table', parent);
   table.className = 'raid-match-table';
   table.setAttribute('aria-label', t('raid', 'resultRecords'));
+  const scaleFmt = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 });
+  const heroDialog = createHeroStatDialog(parent, {
+    objectiveDamageLabel: (scale) =>
+      t('heroStats', 'wagonDamageScale', { percent: scaleFmt.format(scale * 100) }),
+  });
   const columns = element('tr', table.createTHead());
   for (const label of ['resultTeamDamage', 'runner', 'kda', 'boss'] as const)
     element('th', columns, t('raid', label)).scope = 'col';
@@ -41,7 +47,19 @@ export function createRaidMatchTable(parent: HTMLElement) {
         }
         const identity = element('th', row);
         identity.scope = 'row';
-        const label = element('div', identity);
+        const label = element('button', identity);
+        label.type = 'button';
+        label.className = 'ui-table-row-button';
+        label.setAttribute('aria-haspopup', 'dialog');
+        label.setAttribute(
+          'aria-label',
+          t('heroStats', 'inspectHero', { hero: t('raid', runner.hero) }),
+        );
+        label.onclick = () =>
+          heroDialog.open(
+            runner.hero,
+            t('raid', runner.hero) + ' · ' + t('heroStats', 'statsHeading'),
+          );
         const face = element('span', label);
         face.className = 'raid-result-face';
         addPickFace(face, runner.hero);

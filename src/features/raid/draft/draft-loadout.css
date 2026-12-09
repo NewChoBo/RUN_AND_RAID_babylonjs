@@ -400,8 +400,41 @@
   font: 750 clamp(15px, 3.6dvh, 20px)/1 var(--font-ui);
 }
 .draft-character-details {
-  width: min(28rem, calc(100% - 20px));
+  width: min(38rem, calc(100% - 20px));
   max-height: calc(100dvh - 20px);
+}
+#overlay .draft-character-details .ui-dialog-header > h2 {
+  color: #352d23;
+}
+#overlay .draft-character-details .ui-button {
+  border: 1px solid var(--ui-control-border, var(--ui-panel-line));
+  background: var(--ui-control-background, var(--ui-control));
+  color: var(--ui-control-text, var(--ui-panel-text));
+}
+#overlay .draft-character-details .ui-button[aria-pressed='true'] {
+  border-color: var(--ui-panel-accent);
+  background: var(--ui-panel-selected);
+  color: var(--ui-panel-text);
+}
+#overlay .draft-character-details .ui-tabs > button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ui-panel-muted);
+}
+#overlay .draft-character-details .ui-tabs > button[aria-selected='true'] {
+  border-bottom-color: var(--ui-panel-accent);
+  background: var(--ui-panel-selected);
+  color: var(--ui-panel-text);
+}
+#overlay .draft-character-details .hero-stat-loadout ul {
+  display: flex;
+  flex-wrap: wrap;
+}
+#overlay .draft-character-details .hero-stat-loadout li {
+  border: 0;
+  padding: 0;
+  background: transparent;
 }
 .draft-character-details > .ui-dialog-body {
   padding: 8px 12px;

@@ -1,0 +1,304 @@
+.hero-stat-sheet {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+  color: var(--ui-panel-text);
+  font-size: clamp(0.76rem, 1.5vw, 0.9rem);
+  font-variant-numeric: tabular-nums;
+}
+.hero-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+}
+.hero-stat-sheet--compact .hero-stat-grid {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.3rem;
+}
+.hero-stat-item {
+  display: grid;
+  gap: 0.14rem;
+  padding: 0.42rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--ui-panel-line) 70%, transparent);
+  border-radius: var(--ui-control-radius);
+  background: var(--ui-panel-recessed);
+}
+.hero-stat-item--wide {
+  grid-column: 1 / -1;
+}
+.hero-stat-item dt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  color: var(--ui-panel-muted);
+  font-size: 0.84em;
+  font-weight: 700;
+}
+.hero-stat-item dd {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0;
+}
+.hero-stat-item dd strong {
+  font-size: 1.04em;
+  color: var(--ui-panel-text);
+}
+.hero-stat-item dd small {
+  color: var(--ui-panel-muted);
+  font-size: 0.82em;
+  line-height: 1.3;
+}
+.hero-stat-changed {
+  color: #b8f09c !important;
+}
+.hero-stat-grade {
+  display: inline-block;
+  padding: 0.05em 0.4em;
+  border: 1px solid color-mix(in srgb, var(--ui-panel-accent) 55%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ui-panel-selected) 85%, transparent);
+  color: var(--ui-panel-accent);
+  font-size: 0.85em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hero-stat-grade--estimated {
+  border-color: color-mix(in srgb, var(--ui-panel-line) 75%, transparent);
+  background: transparent;
+  color: var(--ui-panel-muted);
+}
+.hero-stat-loadout {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid #597c46;
+  border-radius: var(--ui-control-radius);
+  background: #232c1f;
+}
+.hero-stat-loadout small {
+  color: #c7f0ab;
+  font-weight: 700;
+}
+.hero-stat-loadout ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #e4f8d6;
+  font-size: 0.88em;
+}
+.hero-stat-expand {
+  justify-self: start;
+}
+.hero-stat-skills {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.hero-stat-loading {
+  margin: 0;
+  color: var(--ui-panel-muted);
+}
+.hero-skill-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+}
+.hero-skill-toolbar h4 {
+  margin: 0;
+  font-size: 1em;
+  color: var(--ui-panel-accent);
+}
+.hero-defense-grades {
+  flex-wrap: wrap;
+}
+.hero-defense-label {
+  color: var(--ui-panel-muted);
+  font-size: 0.86em;
+  font-weight: 700;
+}
+.hero-defense-grades .ui-button {
+  font-size: 0.84em;
+  padding: 0.2em 0.5em;
+}
+.hero-stance-tabs {
+  border: 1px solid var(--ui-panel-line);
+  border-radius: var(--ui-control-radius);
+  overflow: hidden;
+}
+.hero-skill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.45rem;
+}
+.hero-skill-card {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--ui-panel-line);
+  border-radius: var(--ui-control-radius);
+  background: var(--ui-panel-recessed);
+}
+.hero-skill-card--passive {
+  background: color-mix(in srgb, var(--ui-panel-selected) 35%, var(--ui-panel-recessed));
+}
+.hero-skill-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.hero-skill-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--ui-panel-line);
+  border-radius: 3px;
+  background: #1b1814;
+  overflow: hidden;
+}
+.hero-skill-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.hero-skill-key {
+  position: absolute;
+  inset: auto 1px 1px auto;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: #1a1612e0;
+  color: var(--ui-panel-accent);
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.hero-skill-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.hero-skill-title strong {
+  font-size: 0.98em;
+}
+.hero-skill-school {
+  padding: 0.08em 0.42em;
+  border-radius: 3px;
+  font-size: 0.78em;
+  font-weight: 700;
+}
+.hero-skill-school[data-school='physical'] {
+  background: #5c3324;
+  color: #ffd5b8;
+}
+.hero-skill-school[data-school='magic'] {
+  background: #253b61;
+  color: #bddcff;
+}
+.hero-skill-school[data-school='none'] {
+  background: #364538;
+  color: #cbeec8;
+}
+.hero-skill-passive-desc {
+  margin: 0;
+  color: var(--ui-panel-muted);
+  font-size: 0.88em;
+  line-height: 1.4;
+}
+.hero-skill-damage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.35rem 0.45rem;
+  border-radius: 3px;
+  background: #201c17;
+}
+.hero-skill-damage > div {
+  display: grid;
+  gap: 0.08rem;
+}
+.hero-skill-damage span {
+  color: var(--ui-panel-muted);
+  font-size: 0.78em;
+}
+.hero-skill-damage strong {
+  color: #ffe2a4;
+  font-size: 0.94em;
+  overflow-wrap: anywhere;
+}
+.hero-skill-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.7rem;
+  margin: 0;
+  font-size: 0.86em;
+}
+.hero-skill-metrics > div {
+  display: inline-flex;
+  gap: 0.3em;
+}
+.hero-skill-metrics dt {
+  color: var(--ui-panel-muted);
+}
+.hero-skill-metrics dd {
+  margin: 0;
+  font-weight: 700;
+}
+.hero-skill-effects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.24rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8em;
+}
+.hero-skill-effects li {
+  padding: 0.14em 0.45em;
+  border: 1px solid color-mix(in srgb, var(--ui-panel-line) 75%, transparent);
+  border-radius: 3px;
+  background: #221e19;
+  color: var(--ui-panel-text);
+}
+.hero-skill-effects li[data-tone='control'] {
+  border-color: #9e5a47;
+  color: #ffc8b5;
+}
+.hero-skill-effects li[data-tone='support'] {
+  border-color: #4f8558;
+  color: #c4f2c6;
+}
+.hero-skill-effects li[data-tone='buff'] {
+  border-color: #6078a8;
+  color: #c8dcff;
+}
+.hero-stat-dialog {
+  width: min(44rem, calc(100% - 20px));
+}
+.hero-stat-dialog-body {
+  padding: 0.75rem;
+}
+@media (max-width: 780px) {
+  .hero-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .hero-skill-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero-skill-damage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -8,8 +8,12 @@ import {
 import type { CombatAttackEffect } from './attack-effects.ts';
 
 // The GM chart (3424) gives grades. These PvP reduction percentages are remake tuning.
-const reduction = { 2: 28, 3: 34, 4: 39, 5: 42 } as const;
-type Grade = keyof typeof reduction;
+export const defenseGradeReduction = { 2: 28, 3: 34, 4: 39, 5: 42 } as const;
+export type DefenseGrade = keyof typeof defenseGradeReduction;
+export const DEFENSE_GRADES = [2, 3, 4, 5] as const satisfies readonly DefenseGrade[];
+const reduction = defenseGradeReduction;
+type Grade = DefenseGrade;
+const unpublishedDefenseKits = new Set<HeroKit>(['freesia', 'rend', 'bastion', 'rime']);
 const grades = {
   hammer: [5, 3],
   longshot: [3, 2],
@@ -33,6 +37,12 @@ const grades = {
   bastion: [5, 5],
   rime: [3, 2],
 } as const satisfies Record<HeroKit, readonly [physical: Grade, magic: Grade]>;
+
+export function heroDefenseGrades(hero: HeroId) {
+  const kit = heroKit(hero);
+  const [physical, magic] = grades[kit];
+  return { physical, magic, published: !unpublishedDefenseKits.has(kit) };
+}
 
 export function damageSchool(type: CombatAttackEffect['damage']): DamageSchool {
   // Unclassified hits use armor regardless of their visual effect.

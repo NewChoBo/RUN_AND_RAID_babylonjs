@@ -109,6 +109,12 @@ const closePicker = mountShopGallery(document.querySelector<HTMLElement>('#shop-
     const hero = heroByName.get(group);
     return hero && characterFace(hero);
   },
+  heroId(group) {
+    return heroByName.get(group);
+  },
+  objectiveDamageLabel(scale) {
+    return t('heroStats', 'wagonDamageScale', { percent: number.format(scale * 100) });
+  },
   skills,
   animationLabel: raidAnimationLabel,
   modelUrl: versionedModelUrl,

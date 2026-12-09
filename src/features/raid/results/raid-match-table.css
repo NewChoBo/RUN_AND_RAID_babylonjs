@@ -56,7 +56,7 @@
   color: #cec9c0;
   font-size: 0.71em;
 }
-.raid-match-table th[scope='row'] div {
+.raid-match-table th[scope='row'] :is(div, .ui-table-row-button) {
   display: flex;
   align-items: center;
   gap: clamp(3px, 1vw, 10px);
@@ -86,7 +86,7 @@
   white-space: nowrap;
 }
 @media (max-width: 480px) {
-  .raid-match-table th[scope='row'] div {
+  .raid-match-table th[scope='row'] :is(div, .ui-table-row-button) {
     gap: 3px;
   }
   .raid-match-table tbody :is(th, td) {

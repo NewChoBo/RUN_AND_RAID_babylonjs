@@ -1,4 +1,5 @@
 import { t } from '#content/locales/locale.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 import {
   createModelPreview,
   type PreviewClip,
@@ -6,6 +7,8 @@ import {
 import { clearImagePreview, loadImagePreview } from '../../ui/image-preview.ts';
 import { choiceCard, touchPicker } from '../../ui/touch-picker.ts';
 import { mountTabs } from '../../ui/tabs.ts';
+import { createHeroComparisonTable } from '../combat/hero-comparison-table.ts';
+import { createHeroStatSheet } from '../combat/hero-stat-sheet.ts';
 import { shopSkillButton } from './shop-skill-button.ts';
 
 interface GalleryItem {
@@ -18,7 +21,8 @@ interface GalleryItem {
 }
 
 export type GalleryTab = 'characters' | 'gallery';
-type ShopTab = 'main' | 'items' | 'account-items' | 'fx-review' | GalleryTab;
+type ShopTab = 'main' | 'compare' | 'items' | 'account-items' | 'fx-review' | GalleryTab;
+type PreviewMode = 'art' | 'model' | 'stats';
 export interface GallerySection {
   art: GalleryItem[];
   models: GalleryItem[];
@@ -36,6 +40,8 @@ interface ShopCatalog {
   readonly initialHero: string;
   characterLabel(group: string): string;
   characterPortrait(group: string): string | undefined;
+  heroId?(group: string): HeroId | undefined;
+  objectiveDamageLabel?: (scale: number) => string;
   skills(group: string): readonly GallerySkill[];
   animationLabel(clip: string): string;
   modelUrl(path: string): string;
@@ -46,11 +52,13 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   const content = root.querySelector<HTMLElement>('.shop-content')!;
   const unavailable = root.querySelector<HTMLElement>('.shop-unavailable')!;
   const fxPanel = root.querySelector<HTMLElement>('#shop-fx-review')!;
+  const comparePanel = root.querySelector<HTMLElement>('#shop-compare')!;
   const characters = root.querySelector<HTMLElement>('#gallery-characters')!;
   const outfit = root.querySelector<HTMLButtonElement>('#gallery-outfit')!;
   const animation = root.querySelector<HTMLButtonElement>('#gallery-animation')!;
   const image = root.querySelector<HTMLImageElement>('#gallery-art')!;
   const canvas = root.querySelector<HTMLCanvasElement>('#gallery-model')!;
+  const statsPane = root.querySelector<HTMLElement>('#gallery-stats')!;
   const name = root.querySelector<HTMLElement>('#gallery-name')!;
   const caption = root.querySelector<HTMLElement>('#gallery-caption')!;
   const status = root.querySelector<HTMLElement>('#gallery-status')!;
@@ -63,6 +71,7 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   const tabs = root.querySelectorAll<HTMLButtonElement>('[data-shop-tab]');
   const panes: Record<ShopTab, HTMLElement> = {
     main: overview,
+    compare: comparePanel,
     items: unavailable,
     'account-items': unavailable,
     characters: content,
@@ -70,11 +79,27 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     'fx-review': fxPanel,
   };
   let closeFxDialog: (() => void) | undefined;
+  const statSheet = createHeroStatSheet(statsPane, {
+    compact: false,
+    objectiveDamageLabel: catalog.objectiveDamageLabel,
+  });
+  const comparison = createHeroComparisonTable(comparePanel, {
+    onSelectHero(hero) {
+      const { art, models } = catalog.sections.characters;
+      const groups = [...new Set([...art, ...models].map((item) => item.group))];
+      const group = groups.find((g) => catalog.heroId?.(g) === hero);
+      if (!group) return;
+      lastCharacter.set('characters', group);
+      preferredStatsOnOpen = true;
+      selectTab(characterTab, true);
+    },
+  });
+  let preferredStatsOnOpen = false;
   const lastCharacter = new Map<ShopTab, string>([['characters', catalog.initialHero]]);
   let tab: ShopTab = 'main';
   let section = catalog.sections.characters;
   let character: string | undefined;
-  let mode: 'art' | 'model' = 'art';
+  let mode: PreviewMode = 'art';
   let rows: readonly GalleryItem[] = [];
   let selected: GalleryItem | undefined;
   let animations: readonly PreviewClip[] = [];
@@ -109,11 +134,16 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     animation.hidden = true;
     caption.textContent = item?.title ?? '';
     caption.lang = mode === 'art' && !item?.outfitId ? 'ko' : document.documentElement.lang;
+    statsPane.hidden = mode !== 'stats';
     image.hidden = !item || mode !== 'art';
     canvas.hidden = !item || mode !== 'model';
     stage.style.removeProperty('--gallery-backdrop');
     status.textContent = '';
     if (image.hidden) clearImagePreview(image);
+    if (mode === 'stats') {
+      modelPreview.clear();
+      return;
+    }
     if (!item) {
       modelPreview.clear();
       status.textContent = t('ui', 'noResults');
@@ -170,13 +200,29 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   function updatePreview(preferredOutfit?: string) {
     const artwork = section.art.filter((item) => item.group === character);
     const models = section.models.filter((item) => item.group === character);
+    const hero = character !== undefined ? catalog.heroId?.(character) : undefined;
+    const hasStats = tab === 'characters' && hero !== undefined;
+    if (mode === 'stats' && !hasStats) mode = artwork.length ? 'art' : 'model';
     rows = mode === 'art' ? artwork : models;
     for (const button of modes) {
-      const isArt = button.dataset.mode === 'art';
-      const active = isArt === (mode === 'art');
-      button.disabled = !(isArt ? artwork.length : models.length);
+      const target = button.dataset.mode as PreviewMode;
+      const active = target === mode;
+      button.disabled =
+        target === 'art' ? !artwork.length : target === 'model' ? !models.length : !hasStats;
       button.setAttribute('aria-pressed', String(active));
     }
+    if (mode === 'stats' && hero !== undefined) {
+      outfit.hidden = true;
+      profile.hidden = true;
+      picker.close();
+      selected = undefined;
+      preview(undefined);
+      caption.textContent = t('heroStats', 'statsHeading');
+      caption.lang = document.documentElement.lang;
+      void statSheet.show(hero);
+      return;
+    }
+    profile.hidden = !skills.childElementCount;
     const item =
       (preferredOutfit && rows.find((row) => row.outfitId === preferredOutfit)) ||
       rows.find((row) => row.isDefault) ||
@@ -215,7 +261,13 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   function showCharacter(group: string | undefined) {
     character = group;
     if (group !== undefined) lastCharacter.set(tab, group);
-    mode = section.art.some((item) => item.group === group) ? 'art' : 'model';
+    const keepStats =
+      (mode === 'stats' || preferredStatsOnOpen) &&
+      tab === 'characters' &&
+      group !== undefined &&
+      catalog.heroId?.(group) !== undefined;
+    preferredStatsOnOpen = false;
+    mode = keepStats ? 'stats' : section.art.some((item) => item.group === group) ? 'art' : 'model';
     for (const card of characters.querySelectorAll('button'))
       card.setAttribute('aria-pressed', String(card.value === group));
     name.textContent = group === undefined ? '' : catalog.characterLabel(group);
@@ -229,6 +281,7 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
     closeFxDialog?.();
     if (tab !== 'characters' && tab !== 'gallery') {
       preview(undefined);
+      if (tab === 'compare') void comparison.load();
       if (tab === 'fx-review' && !closeFxDialog) {
         void import('./fx-review/fx-review.ts').then(({ mountFxReview }) => {
           closeFxDialog ??= mountFxReview(fxPanel);
@@ -298,7 +351,12 @@ export function mountShopGallery(root: HTMLElement, catalog: ShopCatalog) {
   shortcut.onclick = () => selectTab(characterTab, true);
   for (const button of modes)
     button.onclick = () => {
-      const next = button.dataset.mode === 'model' ? 'model' : 'art';
+      const next: PreviewMode =
+        button.dataset.mode === 'stats'
+          ? 'stats'
+          : button.dataset.mode === 'model'
+            ? 'model'
+            : 'art';
       if (mode === next && !previewFailed) return;
       mode = next;
       updatePreview(selected?.outfitId);

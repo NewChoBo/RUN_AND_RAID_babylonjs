@@ -1,0 +1,41 @@
+.hero-comparison {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.45rem;
+  min-height: 0;
+  min-width: 0;
+}
+.hero-comparison-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+.hero-comparison-header h3 {
+  margin: 0;
+  font-size: clamp(0.95rem, 2vw, 1.2rem);
+  color: var(--ui-panel-text);
+}
+.hero-comparison-header p {
+  margin: 0;
+  color: var(--ui-panel-muted);
+  font-size: clamp(0.74rem, 1.45vw, 0.88rem);
+}
+.hero-comparison-face {
+  width: 28px;
+  height: 28px;
+  border-radius: 3px;
+  object-fit: cover;
+  flex: none;
+}
+.hero-comparison-grade {
+  display: inline-block;
+  margin-inline-start: 0.35em;
+  padding: 0.04em 0.34em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ui-panel-selected) 85%, transparent);
+  color: var(--ui-panel-accent);
+  font-size: 0.78em;
+  font-weight: 700;
+}

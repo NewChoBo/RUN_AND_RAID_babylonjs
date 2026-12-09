@@ -3,13 +3,11 @@ import { syncGameUrl } from '../../../platform/browser/navigation/game-navigatio
 import { createRaidMatchQueue } from './raid-match-queue.ts';
 import { createDraftLoadout } from '../draft/raid-draft-loadout.ts';
 import { draftModifiers, hasDraftCatalog } from '#content/raid/draft/draft-loadout.ts';
-import { raidDisplayStats } from '#content/raid/balance/hero-display.ts';
-import { raidDefensePercent } from '#content/raid/balance/defenses.ts';
 import type { RaidBattleLoadout } from '#content/raid/draft/draft-loadout.ts';
-import { raidRageDamageToFull } from '#content/raid/balance/rage.ts';
 import { addPickFace } from '../characters/presentation/raid-pick-face.ts';
 import { setRunnerArt } from '../characters/presentation/raid-runner-art.ts';
 import { officialGuides } from '#content/characters/catalogs/official-guides.ts';
+import { createHeroStatSheet } from '../../combat/hero-stat-sheet.ts';
 import { battleIconIndex } from '../../combat/skill-icon.ts';
 import { kitSkillName, skillSlots } from '../../combat/skill-names.ts';
 import { skillLabel } from '../characters/presentation/raid-skill-icon.ts';
@@ -26,7 +24,7 @@ import {
   type DraftClock,
   type DraftSeat,
 } from '#game/raid/session/raid-draft.ts';
-import { RAID_HZ, type RaidHero, type Skill } from '#game/raid/raid-match.ts';
+import type { RaidHero, Skill } from '#game/raid/raid-match.ts';
 import {
   HERO_IDS,
   ORIGINAL_HERO_IDS,
@@ -142,7 +140,6 @@ export function createRaidLobby(
   portraitStatus.setAttribute('role', 'status');
   const caption = document.createElement('figcaption');
   const heroName = document.createElement('strong');
-  const baseStats = document.createElement('small');
   const detail = document.createElement('p');
   const skills = document.createElement('p');
   skills.className = 'raid-pick-skills';
@@ -167,13 +164,26 @@ export function createRaidLobby(
   const { heading: moreTitle } = dialogHeader(more, '', { titleId: 'draft-details-title' });
   const moreBody = document.createElement('div');
   moreBody.className = 'ui-dialog-body';
-  moreBody.append(baseStats, detail, skills, loadout.notes, guide);
+  const statNumber = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 1 });
+  const statSheet = createHeroStatSheet(moreBody, {
+    compact: true,
+    objectiveDamageLabel: (scale) =>
+      t('heroStats', 'wagonDamageScale', { percent: statNumber.format(scale * 100) }),
+  });
+  moreBody.append(detail, skills, loadout.notes, guide);
   more.append(moreBody);
   const detailsButton = document.createElement('button');
   setButtonIcon(detailsButton, 'more', t('ui', 'championDetails'));
   detailsButton.classList.add('draft-details-button');
   detailsButton.setAttribute('aria-haspopup', 'dialog');
-  detailsButton.onclick = () => more.showModal();
+  detailsButton.onclick = () => {
+    const currentLoadout = loadout.rageLoadout();
+    void statSheet.show(preview, {
+      modifiers: draftModifiers(preview, currentLoadout),
+      loadout: currentLoadout,
+    });
+    more.showModal();
+  };
   function changePreference() {
     actions.prefer(preview, loadout.outfit(), loadout.rageLoadout());
     paint();
@@ -369,24 +379,9 @@ export function createRaidLobby(
         source.href = 'https://cafe.naver.com/runandraid/' + original.article;
       }
     }
-    const modifiers = draftModifiers(preview, loadout.rageLoadout());
-    const stats = raidDisplayStats(preview, modifiers);
-    baseStats.textContent = t('raid', 'baseCombatStats', {
-      hp: stats.hp,
-      attack: stats.basicAttack,
-      seconds: (stats.cooldown / RAID_HZ).toFixed(2),
-      range: stats.reach,
-    });
-    const threshold = raidRageDamageToFull(preview);
-    if (threshold !== null)
-      baseStats.textContent += ' · ' + t('raid', 'rageThreshold', { hp: threshold });
-    baseStats.append(
-      document.createElement('br'),
-      t('raid', 'baseDefenses', {
-        physical: Number(raidDefensePercent(preview, 'physical', modifiers).toFixed(1)),
-        magic: Number(raidDefensePercent(preview, 'magic', modifiers).toFixed(1)),
-      }),
-    );
+    const currentLoadout = loadout.rageLoadout();
+    const modifiers = draftModifiers(preview, currentLoadout);
+    if (more.open) void statSheet.show(preview, { modifiers, loadout: currentLoadout });
     detail.textContent =
       kit === preview
         ? t('raid', `${kit}Info`)

@@ -1,4 +1,5 @@
 import { t } from '#content/locales/locale.ts';
+import type { TranslationKey } from '#content/locales/resources.ts';
 import type { Skill } from '#game/combat/combat-state.ts';
 import type { HeroKit } from '#game/heroes/hero-id.ts';
 
@@ -7,5 +8,22 @@ export const skillSlots = ['pulse', 'bolt', 'field', 'fury'] as const;
 
 const nameKeys = ['Pulse', 'Bolt', 'Field', 'Fury'] as const;
 
-/** The name of the skill a kit has in a slot. */
-export const kitSkillName = (kit: HeroKit, slot: Skill) => t('raid', `${kit}${nameKeys[slot]}`);
+const alternateNameKeys: Partial<
+  Record<
+    HeroKit,
+    readonly [
+      TranslationKey<'raid'>,
+      TranslationKey<'raid'>,
+      TranslationKey<'raid'>,
+      TranslationKey<'raid'>,
+    ]
+  >
+> = {
+  magnus: ['magnusCharge', 'magnusTaunt', 'magnusCry', 'magnusBattle'],
+};
+
+/** The name of the skill a kit has in a slot (or its alternate stance when `shieldMode` is true). */
+export const kitSkillName = (kit: HeroKit, slot: Skill, shieldMode = false) => {
+  const alternate = shieldMode ? alternateNameKeys[kit]?.[slot] : undefined;
+  return t('raid', alternate ?? `${kit}${nameKeys[slot]}`);
+};
