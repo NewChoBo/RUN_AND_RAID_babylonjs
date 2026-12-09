@@ -4,6 +4,7 @@ import { openMapEditor } from '../../src/features/map-editor/map-editor.ts';
 import { testEditorMap } from '../../src/features/map-editor/map-playtest.ts';
 import { createFieldEncounters } from '../../src/features/survivors/survival-field.ts';
 import { thirdPersonCombat } from '../../src/features/third-person/third-person-combat.ts';
+import { installSettings } from '../../src/features/settings/settings.ts';
 
 export type { MapScriptEvent } from '#game/session/map-scenario.ts';
 
@@ -22,6 +23,7 @@ export function openEditor(project: EditorProject, signal: AbortSignal): void {
   const initial = readLibrary(project.library);
   if (!initial || !project.storageKey.trim())
     throw new Error('Expected a v2 map library and a storage key.');
+  installSettings(() => true, signal);
   const encounters = createFieldEncounters(signal, project.onExit, () => {});
   openMapEditor(
     signal,
