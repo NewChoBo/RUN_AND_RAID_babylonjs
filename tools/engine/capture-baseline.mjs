@@ -1,6 +1,7 @@
 // Capture every renderer at the same ticks of the same scripted session, or compare two captures.
 //
 //   npx -y -p playwright node tools/engine/capture-baseline.mjs [label] [--only survival/three,...]
+//   npx -y -p playwright node tools/engine/capture-baseline.mjs aces --only raid/babylon --look-trial aces --profile
 //   npx -y -p playwright node tools/engine/capture-baseline.mjs --compare <label> <label>
 //   node tools/engine/capture-baseline.mjs --live [label]
 //
@@ -16,6 +17,7 @@ import { basename, delimiter, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 import { conformanceShots, stages, timeline } from './scripted-stages.js';
+import { profileStage } from './profile-stage.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const outputRoot = resolve(root, 'output/playwright/engine-baseline');
@@ -75,6 +77,7 @@ async function openScripted([mode, renderer]) {
     if (canvas.getContext === observeContext) delete canvas.getContext;
   }
   if (!globalThis.scripted) return false;
+  globalThis.captureContext = context;
   // Some drivers size their drawing buffer only when they present the first frame.
   globalThis.captureEnvironment = () => {
     let gpu = null;
@@ -165,10 +168,11 @@ function revision() {
   return git('rev-parse', '--short', 'HEAD') + (git('status', '--porcelain') ? '+changes' : '');
 }
 
-async function capture(label, only) {
+async function capture(label, only, { lookTrial, lookOff, profile }) {
   process.chdir(root);
   const { createServer } = await import('vite');
   const server = await createServer({
+    cacheDir: 'node_modules/.vite-capture',
     logLevel: 'warn',
     server: { port: 5320, strictPort: false, hmr: false },
   });
@@ -179,6 +183,7 @@ async function capture(label, only) {
   const browser = await launch();
   const browserVersion = browser.version();
   const environments = [];
+  const timings = [];
   const shots = [];
   const skipped = [];
   const failed = [];
@@ -201,8 +206,6 @@ async function capture(label, only) {
           )
             problems.push(text.slice(0, 300));
         });
-        // The page clock stands still between ticks, so effects that read it draw the same frame.
-        await page.clock.install({ time: 0 });
         await page.route('**/engine-baseline.html*', (route) =>
           route.fulfill({
             contentType: 'text/html',
@@ -211,10 +214,24 @@ async function capture(label, only) {
               'canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>',
           }),
         );
-        await page.goto(base + 'engine-baseline.html?capture=1');
-        // Vite's dev client defines the build constants the modules read.
-        await page.evaluate(async () => void (await import('/@vite/env')));
-        const opened = await page.evaluate(openScripted, [mode, renderer]);
+        const open = async (captureFrames) => {
+          const url = new URL('engine-baseline.html', base);
+          if (captureFrames) url.searchParams.set('capture', '1');
+          if (lookTrial) url.searchParams.set('lookTrial', lookTrial);
+          if (lookOff) url.searchParams.set('raidLookOff', lookOff);
+          await page.goto(url.href);
+          await page.evaluate(async () => void (await import('/@vite/env')));
+          return page.evaluate(openScripted, [mode, renderer]);
+        };
+        if (profile && mode !== 'conformance' && (await open(false))) {
+          timings.push({
+            ...(await page.evaluate(() => globalThis.captureEnvironment())),
+            ...(await page.evaluate(profileStage, timeline)),
+          });
+        }
+        // Start the screenshot pass with a fresh scene and a clock that stands still between ticks.
+        await page.clock.install({ time: 0 });
+        const opened = await open(true);
         if (!opened) {
           skipped.push(name);
           console.log(`${name}: not available, skipped`);
@@ -263,7 +280,16 @@ async function capture(label, only) {
   writeFileSync(
     join(folder, 'manifest.json'),
     JSON.stringify(
-      { label, revision: revision(), browserVersion, viewport, environments, skipped, shots },
+      {
+        label,
+        revision: revision(),
+        browserVersion,
+        viewport,
+        environments,
+        skipped,
+        shots,
+        ...(profile && { timings }),
+      },
       null,
       2,
     ) + '\n',
@@ -387,7 +413,20 @@ if (args[0] === '--live') {
   if (args.length !== 3) throw new Error('Usage: --compare <label> <label>');
   await compare(args[1], args[2]);
 } else {
-  const onlyAt = args.indexOf('--only');
-  const only = onlyAt < 0 ? undefined : args.splice(onlyAt, 2)[1]?.split(',');
-  await capture(args[0] ?? 'baseline', only);
+  const value = (flag) => {
+    const at = args.indexOf(flag);
+    if (at < 0) return undefined;
+    const entry = args.splice(at, 2)[1];
+    if (!entry || entry.startsWith('--')) throw new Error('Missing value for ' + flag);
+    return entry;
+  };
+  const only = value('--only')?.split(',');
+  const lookTrial = value('--look-trial');
+  const lookOff = value('--look-off');
+  const at = args.indexOf('--profile');
+  const profile = at >= 0;
+  if (profile) args.splice(at, 1);
+  if (args.length > 1 || args[0]?.startsWith('--'))
+    throw new Error('Unexpected capture arguments: ' + args.join(' '));
+  await capture(args[0] ?? 'baseline', only, { lookTrial, lookOff, profile });
 }
