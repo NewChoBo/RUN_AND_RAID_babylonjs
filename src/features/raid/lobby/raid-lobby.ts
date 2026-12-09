@@ -34,7 +34,7 @@ import {
 import { adaptedSkills } from '#content/raid/draft/draft-profiles.ts';
 import { battleOutfit, outfitName } from '#content/characters/catalogs/battle-outfits.ts';
 import type { RaidEntry, RoomError } from '../../../platform/photon/raid/raid-room.ts';
-import type { RaidChatChannel } from '#game/raid/session/raid-chat.ts';
+import type { ChatChannel } from '#game/session/chat.ts';
 
 export function createRaidLobby(
   parent: HTMLElement,
@@ -46,7 +46,7 @@ export function createRaidLobby(
     training(): void;
     tutorial(): void;
     cancelMatch(): void;
-    chat(text: string, channel: RaidChatChannel): boolean | void;
+    chat(text: string, channel: ChatChannel): boolean | void;
     leave(): void;
     pick(hero: RaidHero | null, outfit?: string, rageLoadout?: RaidBattleLoadout): void;
     prefer(hero: RaidHero, outfit?: string, rageLoadout?: RaidBattleLoadout): void;
@@ -492,7 +492,7 @@ export function createRaidLobby(
       chat.dialog.close();
       closePicker();
     },
-    chat(actor: number, text: string, channel: RaidChatChannel) {
+    chat(actor: number, text: string, channel: ChatChannel) {
       const n = pickNumber(seats.findIndex((seat) => seat.actor === actor));
       const name = n ? t('ui', 'pickSeat', { n }) : t('ui', 'chatPlayer', { actor });
       chat.append(

@@ -1,6 +1,6 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { t } from '#content/locales/locale.ts';
-import type { RaidHudSettings } from '../../platform/browser/device/preferences.ts';
+import type { HudSettings } from '../../platform/browser/device/preferences.ts';
 import type { BattleRenderer } from '../../platform/browser/device/battle-settings.ts';
 import {
   isFieldScreenHash,
@@ -24,7 +24,7 @@ export interface SettingsSession {
   notice?: string;
   primaryAction?: SettingsAction;
   actions: readonly SettingsAction[];
-  previewControls?: (key: keyof RaidHudSettings, value: number) => void;
+  previewControls?: (key: keyof HudSettings, value: number) => void;
   changeBattleRenderer?: (renderer: BattleRenderer) => Promise<void>;
   currentBattleRenderer?: () => BattleRenderer | undefined;
   /** Renderers the live session can switch to. Others stay listed but disabled. */

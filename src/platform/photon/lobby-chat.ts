@@ -1,5 +1,5 @@
 import type { RealtimeClient } from '@photonengine/realtime-core';
-import { raidChatText } from '#game/raid/session/raid-chat.ts';
+import { chatText } from '#game/session/chat.ts';
 import { PhotonSession } from './photon-session.ts';
 
 const roomName = 'run-and-raid-global-chat-1';
@@ -52,7 +52,7 @@ export function connectLobbyChat(
         client.onEvent(
           chatEvent,
           ({ senderNumber, data }) => {
-            const text = raidChatText(data);
+            const text = chatText(data);
             if (text && client.isInRoom && senderNumber > 0)
               callbacks.message(senderNumber, text, false);
           },
@@ -66,7 +66,7 @@ export function connectLobbyChat(
   return {
     close,
     send(value: string) {
-      const text = raidChatText(value);
+      const text = chatText(value);
       if (!text || !peer?.isInRoom || !peer.sendEvent(chatEvent, text)) return false;
       callbacks.message(peer.localPlayer.number, text, true);
       return true;

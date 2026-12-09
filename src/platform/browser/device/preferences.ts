@@ -1,4 +1,4 @@
-import { RAID_CONTROL_RANGES } from '#content/raid/battle/controls.ts';
+import { CONTROL_RANGES } from '#content/combat/control-ranges.ts';
 
 const actionIds = [
   'forward',
@@ -36,13 +36,13 @@ export interface InputSettings {
   fpsLimit: number | null;
   bindings: Record<InputAction, string>;
 }
-export type RaidHudSettings = Pick<InputSettings, keyof typeof RAID_CONTROL_RANGES>;
+export type HudSettings = Pick<InputSettings, keyof typeof CONTROL_RANGES>;
 export const DEFAULTS: InputSettings = {
   version: 12,
-  sensitivity: RAID_CONTROL_RANGES.sensitivity.defaultValue,
+  sensitivity: CONTROL_RANGES.sensitivity.defaultValue,
   invertLookY: false,
-  raidSkillSize: RAID_CONTROL_RANGES.raidSkillSize.defaultValue,
-  raidHudPadding: RAID_CONTROL_RANGES.raidHudPadding.defaultValue,
+  raidSkillSize: CONTROL_RANGES.raidSkillSize.defaultValue,
+  raidHudPadding: CONTROL_RANGES.raidHudPadding.defaultValue,
   dominantHand: 'right',
   cameraShoulder: 'left',
   weaponTrails: true,
@@ -132,8 +132,8 @@ export function sanitizePreferences(raw: unknown): InputSettings {
     actionIds.every((id) => id === 'inventory' || bindings[id] !== 'Tab');
   return {
     version: DEFAULTS.version,
-    raidSkillSize: sliderValue(value.raidSkillSize, RAID_CONTROL_RANGES.raidSkillSize),
-    raidHudPadding: sliderValue(value.raidHudPadding, RAID_CONTROL_RANGES.raidHudPadding),
+    raidSkillSize: sliderValue(value.raidSkillSize, CONTROL_RANGES.raidSkillSize),
+    raidHudPadding: sliderValue(value.raidHudPadding, CONTROL_RANGES.raidHudPadding),
     dominantHand: value?.dominantHand === 'left' ? 'left' : 'right',
     cameraShoulder:
       value.cameraShoulder === 'left' ||
@@ -144,8 +144,8 @@ export function sanitizePreferences(raw: unknown): InputSettings {
     sensitivity:
       typeof value.sensitivity === 'number' && Number.isFinite(value.sensitivity)
         ? Math.max(
-            RAID_CONTROL_RANGES.sensitivity.min,
-            Math.min(RAID_CONTROL_RANGES.sensitivity.max, value.sensitivity),
+            CONTROL_RANGES.sensitivity.min,
+            Math.min(CONTROL_RANGES.sensitivity.max, value.sensitivity),
           )
         : DEFAULTS.sensitivity,
     weaponTrails: value.weaponTrails !== false,

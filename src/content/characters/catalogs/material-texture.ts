@@ -1,2 +1,4 @@
+import { characterAssetRoot } from './character-assets.ts';
+
 export const characterMaterialTexture = (hero: string, file: string) =>
-  `./assets/raid/characters/${hero}/materials/${file}`;
+  characterAssetRoot(hero) + 'materials/' + file;

@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte';
   import { t } from '#content/locales/locale.ts';
-  import { RAID_CONTROL_RANGES } from '#content/raid/battle/controls.ts';
+  import { CONTROL_RANGES } from '#content/combat/control-ranges.ts';
   import {
     devicePreferences,
     type InputSettings,
-    type RaidHudSettings,
+    type HudSettings,
   } from '../../platform/browser/device/preferences.ts';
   import {
     audioVolume,
@@ -43,7 +43,7 @@
     beforePanels?: Snippet;
     graphicsHeader?: Snippet;
     afterPanels?: Snippet;
-    previewControls?: (key: keyof RaidHudSettings, value: number) => void;
+    previewControls?: (key: keyof HudSettings, value: number) => void;
   } = $props();
 
   const tabs = (['controls', 'graphics', 'audio'] as const).map((id) => ({
@@ -73,7 +73,7 @@
   } as const;
 
   let preferences = $state.raw(devicePreferences.get());
-  let drafts = $state<Partial<RaidHudSettings>>({});
+  let drafts = $state<Partial<HudSettings>>({});
   let quality = $state(graphicsQuality());
   let strength = $state(graphicsStrength());
   let music = $state(musicVolume());
@@ -105,12 +105,12 @@
     };
   });
 
-  function preview(key: keyof RaidHudSettings, value: number) {
+  function preview(key: keyof HudSettings, value: number) {
     drafts[key] = value;
     previewControls?.(key, value);
   }
 
-  function cancelPreview(key: keyof RaidHudSettings) {
+  function cancelPreview(key: keyof HudSettings) {
     if (drafts[key] === undefined) return;
     delete drafts[key];
     previewControls?.(key, preferences[key]);
@@ -120,7 +120,7 @@
     for (const [key] of controls) cancelPreview(key);
   }
 
-  function saveControl(key: keyof RaidHudSettings, value: number) {
+  function saveControl(key: keyof HudSettings, value: number) {
     delete drafts[key];
     devicePreferences.set({ ...devicePreferences.get(), [key]: value });
   }
@@ -143,7 +143,7 @@
   {#snippet panel(tab)}
     {#if tab === 'controls'}
       {#each controls as [key, label, format] (key)}
-        {@const limits = RAID_CONTROL_RANGES[key]}
+        {@const limits = CONTROL_RANGES[key]}
         {@const value = drafts[key] ?? preferences[key]}
         <label class="raid-hud-range">
           <span>{t('combat', label)}</span>

@@ -1,14 +1,10 @@
 import { t } from '#content/locales/locale.ts';
-import {
-  raidChatText,
-  raidChatTextLimit,
-  type RaidChatChannel,
-} from '#game/raid/session/raid-chat.ts';
+import { chatText, chatTextLimit, type ChatChannel } from '#game/session/chat.ts';
 import { button, element } from '../../../ui/elements.ts';
 
 export function createRaidChatComposer(
   parent: HTMLElement,
-  send: (text: string, channel: RaidChatChannel) => boolean | void,
+  send: (text: string, channel: ChatChannel) => boolean | void,
 ) {
   const form = element('form', parent);
   const channel = element('select', form);
@@ -16,7 +12,7 @@ export function createRaidChatComposer(
   channel.add(new Option(t('ui', 'teamChat'), 'team'));
   channel.add(new Option(t('ui', 'allChat'), 'all'));
   const input = element('input', form);
-  input.maxLength = raidChatTextLimit;
+  input.maxLength = chatTextLimit;
   input.autocomplete = 'off';
   const label = () => {
     input.placeholder = t('ui', channel.value === 'all' ? 'chatAllInput' : 'chatInput');
@@ -27,7 +23,7 @@ export function createRaidChatComposer(
   button(form, t('ui', 'chatSend')).type = 'submit';
   form.onsubmit = (event) => {
     event.preventDefault();
-    const text = raidChatText(input.value);
+    const text = chatText(input.value);
     if (text && send(text, channel.value === 'all' ? 'all' : 'team') !== false) input.value = '';
   };
   input.onkeydown = (event) => {
@@ -52,7 +48,7 @@ export function appendRaidChat(
   log: HTMLElement,
   sender: string,
   text: string,
-  channel: RaidChatChannel,
+  channel: ChatChannel,
   own = false,
 ) {
   const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 4;

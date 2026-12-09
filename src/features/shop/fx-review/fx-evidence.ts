@@ -1,3 +1,4 @@
+import { skillFxDirectory } from '#content/combat/asset-paths.ts';
 import { ko } from '#content/locales/ko.ts';
 import { ORIGINAL_HERO_IDS } from '#game/raid/heroes/hero-id.ts';
 import { element, uiButton } from '../../../ui/elements.ts';
@@ -22,7 +23,7 @@ export const slots = [
   ['R', 'Fury', 'magnusBattle'],
 ] as const;
 
-export const assetRoot = import.meta.env.BASE_URL + 'assets/raid/skill-fx/';
+export const assetRoot = import.meta.env.BASE_URL + skillFxDirectory;
 export const revivalGifRevision = 'babylon-v95-20261205';
 export const sceneId = (hero: Hero, key: string, shield: boolean) =>
   hero + (shield ? '-shield-' : '-') + key.toLowerCase();

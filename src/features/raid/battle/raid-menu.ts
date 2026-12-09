@@ -1,7 +1,7 @@
 import { t } from '#content/locales/locale.ts';
 import {
   devicePreferences,
-  type RaidHudSettings,
+  type HudSettings,
 } from '../../../platform/browser/device/preferences.ts';
 import {
   closeSessionSettings,
@@ -23,7 +23,7 @@ export function createRaidMenu(root: HTMLElement, actions: MenuActions) {
   let canPause = false;
   const isOpen = () => sessionSettingsOpen(actions.closeSettings);
 
-  function previewControls(key: keyof RaidHudSettings, value: number) {
+  function previewControls(key: keyof HudSettings, value: number) {
     if (key === 'raidSkillSize') {
       root.style.setProperty('--skill-scale', String(value / 100));
       root.classList.toggle('large-skills', value > 100);
@@ -32,7 +32,7 @@ export function createRaidMenu(root: HTMLElement, actions: MenuActions) {
     }
   }
 
-  function syncHud(preferences: RaidHudSettings) {
+  function syncHud(preferences: HudSettings) {
     if (isOpen()) return;
     previewControls('raidSkillSize', preferences.raidSkillSize);
     previewControls('raidHudPadding', preferences.raidHudPadding);

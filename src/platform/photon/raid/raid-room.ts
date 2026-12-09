@@ -15,11 +15,7 @@ import {
   type DraftClock,
   type RaidSeat,
 } from '#game/raid/session/raid-draft.ts';
-import {
-  isRaidChatChannel,
-  raidChatText,
-  type RaidChatChannel,
-} from '#game/raid/session/raid-chat.ts';
+import { isChatChannel, chatText, type ChatChannel } from '#game/session/chat.ts';
 import type { RaidCommandName } from '#game/raid/session/raid-command.ts';
 import type { RaidFrames } from '#game/raid/session/raid-round.ts';
 import {
@@ -61,7 +57,7 @@ export type RoomError =
 export type RaidEntry = 'host' | 'join' | 'quick';
 export interface RaidRoomCallbacks {
   waiting(count: number): void;
-  chat(actor: number, text: string, channel: RaidChatChannel, pick: number): void;
+  chat(actor: number, text: string, channel: ChatChannel, pick: number): void;
   lobby(seats: DraftSeat[], self: number, host: boolean, clock: DraftClock | null): void;
   prepareRound?(seats: RaidSeat[]): Promise<void>;
   start(seats: RaidSeat[], self: number, host: boolean, resume?: RaidResumeState): void;
@@ -496,23 +492,23 @@ export class RaidRoom {
     const seats = this.#chatSeats();
     const own = seats.findIndex((seat) => seat.actor === this.self);
     const from = seats.findIndex((seat) => seat.actor === sender);
-    const text = raidChatText(data.value);
+    const text = chatText(data.value);
     if (
       own < 0 ||
       from < 0 ||
       sender === this.self ||
       this.#departed.has(sender) ||
       !text ||
-      !isRaidChatChannel(data.channel) ||
+      !isChatChannel(data.channel) ||
       (data.channel === 'team' && !draftTeammates(seats, this.self).includes(sender)) ||
       data.lineup !== seats.map((seat) => seat.actor).join(',')
     )
       return;
     this.#callbacks.chat(sender, text, data.channel, pickNumber(from));
   }
-  chat(value: string, channel: RaidChatChannel): boolean {
-    const text = raidChatText(value);
-    if (!text || !this.#joined || this.#closed || this.#recovery || !isRaidChatChannel(channel))
+  chat(value: string, channel: ChatChannel): boolean {
+    const text = chatText(value);
+    if (!text || !this.#joined || this.#closed || this.#recovery || !isChatChannel(channel))
       return false;
     const seats = this.#chatSeats();
     const own = seats.findIndex((seat) => seat.actor === this.self);

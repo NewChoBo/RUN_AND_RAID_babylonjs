@@ -28,7 +28,7 @@ import {
   draftMembers,
   draftTeammates,
 } from '../../../src/game/raid/session/raid-draft.ts';
-import { raidChatText, raidChatTextLimit } from '../../../src/game/raid/session/raid-chat.ts';
+import { chatText, chatTextLimit } from '../../../src/game/session/chat.ts';
 
 test('shared draft rules resolve pick and start deadlines before late selection changes', () => {
   const seats = draftMembers([], [1, 2]);
@@ -510,11 +510,11 @@ test('draft chat only targets the other current seat on the same team', () => {
 });
 
 test('raid chat accepts bounded plain text and discards invalid messages', () => {
-  assert.equal(raidChatText('  후방\n지원  '), '후방 지원');
-  assert.equal(raidChatText('<팀>'), '<팀>');
-  assert.equal(raidChatText('x'.repeat(raidChatTextLimit)).length, raidChatTextLimit);
-  for (const value of [null, 7, {}, '   ', 'x'.repeat(raidChatTextLimit + 1)])
-    assert.equal(raidChatText(value), '');
+  assert.equal(chatText('  후방\n지원  '), '후방 지원');
+  assert.equal(chatText('<팀>'), '<팀>');
+  assert.equal(chatText('x'.repeat(chatTextLimit)).length, chatTextLimit);
+  for (const value of [null, 7, {}, '   ', 'x'.repeat(chatTextLimit + 1)])
+    assert.equal(chatText(value), '');
 });
 test('the first lock wins, unlocking and leaving free a hero, and a join needs a fresh pick', () => {
   const seats = draftMembers([], [5, 2]);

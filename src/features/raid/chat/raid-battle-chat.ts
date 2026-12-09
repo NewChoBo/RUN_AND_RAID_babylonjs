@@ -1,12 +1,12 @@
 import { t } from '#content/locales/locale.ts';
-import type { RaidChatChannel } from '#game/raid/session/raid-chat.ts';
+import type { ChatChannel } from '#game/session/chat.ts';
 import { element } from '../../../ui/elements.ts';
 import { dialogHeader } from '../../../ui/dialog.ts';
 import { appendRaidChat, createRaidChatComposer } from './raid-chat.ts';
 import './raid-chat.css';
 
 export function createRaidBattleChat(
-  send: (text: string, channel: RaidChatChannel) => boolean,
+  send: (text: string, channel: ChatChannel) => boolean,
   changed: () => void,
 ) {
   const dialog = element('dialog', document.body);
@@ -39,7 +39,7 @@ export function createRaidBattleChat(
       log.replaceChildren();
       composer.reset();
     },
-    append(pick: number, text: string, channel: RaidChatChannel, own: boolean) {
+    append(pick: number, text: string, channel: ChatChannel, own: boolean) {
       appendRaidChat(log, t('ui', 'pickSeat', { n: pick }), text, channel, own);
     },
   };

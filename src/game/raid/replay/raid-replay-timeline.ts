@@ -1,7 +1,7 @@
 import { RAID_ROOM_CAPACITY } from '#content/raid/session/match-format.ts';
 import { RAID_HZ } from '../raid-rules.ts';
 import { isHero, pickNumber, type DraftSeat } from '../session/raid-draft.ts';
-import { isRaidChatChannel, raidChatText, type RaidChatChannel } from '../session/raid-chat.ts';
+import { isChatChannel, chatText, type ChatChannel } from '../../session/chat.ts';
 import type { RaidHero } from '../heroes/hero-id.ts';
 
 interface ReplayDraftSeat {
@@ -18,7 +18,7 @@ interface ReplayDraftFrame {
 export interface RaidReplayChatLine {
   tick: number;
   pick: number;
-  channel: RaidChatChannel;
+  channel: ChatChannel;
   text: string;
 }
 export interface RaidReplayTimeline {
@@ -81,9 +81,9 @@ export function isRaidReplayTimeline(
       !record(line) ||
       !integer(line.tick, previous, battleAt + duration) ||
       !isPick(line.pick) ||
-      !isRaidChatChannel(line.channel) ||
-      !raidChatText(line.text) ||
-      line.text !== raidChatText(line.text)
+      !isChatChannel(line.channel) ||
+      !chatText(line.text) ||
+      line.text !== chatText(line.text)
     )
       return false;
     previous = line.tick;
@@ -141,7 +141,7 @@ export class RaidReplayTimelineRecorder {
     this.#battleAt ??= this.#elapsed(now);
   }
 
-  chat(now: number, battleTick: number, pick: number, channel: RaidChatChannel, text: string) {
+  chat(now: number, battleTick: number, pick: number, channel: ChatChannel, text: string) {
     const tick = this.#battleAt === undefined ? this.#elapsed(now) : this.#battleAt + battleTick;
     if (this.#chat.length === maxChatLines) this.#chat.shift();
     this.#chat.push({ tick, pick, channel, text });

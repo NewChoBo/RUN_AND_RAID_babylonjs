@@ -1,6 +1,5 @@
 import './styles/combat-skill-button.css';
 import { t } from '#content/locales/locale.ts';
-import type { SkillAimKind } from '#game/combat/skills/skill-input.ts';
 import { element, uiButton } from './elements.ts';
 
 export function createCombatSkillButton(parent: HTMLElement, label: string, action?: () => void) {
@@ -30,7 +29,9 @@ const aimLabels = {
   leap: 'typeGround',
   target: 'typeTarget',
   ward: 'typeTarget',
-} as const satisfies Record<SkillAimKind, string>;
+} as const;
+/** How a skill is aimed. The caller passes the kind the game gives the skill. */
+type SkillAimKind = keyof typeof aimLabels;
 
 export function paintSkillAimKind(button: HTMLButtonElement, kind: SkillAimKind) {
   if (button.dataset.kind !== kind) button.dataset.kind = kind;

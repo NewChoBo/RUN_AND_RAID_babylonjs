@@ -1,3 +1,4 @@
+import { arenaTexture } from '#content/terrain/texture-url.ts';
 import type { HeroId } from '#game/heroes/hero-id.ts';
 import type { ArenaMatch } from '#game/arena/arena-match.ts';
 import type { FieldFrameInput, FieldLook } from '../actors/field-look.ts';
@@ -51,7 +52,7 @@ export function arenaStageSpec(
         subdivisions: 1,
         color: '#b4a998',
         texture: {
-          url: './assets/raid/arena/textures/cobblestone_floor_001_diff_1k.webp',
+          url: arenaTexture('cobblestone_floor_001_diff_1k.webp'),
           asset: 'courtyard-stone',
           repeat: 8,
         },

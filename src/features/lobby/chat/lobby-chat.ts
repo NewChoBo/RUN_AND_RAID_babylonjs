@@ -1,5 +1,5 @@
 import { t } from '#content/locales/locale.ts';
-import { raidChatTextLimit } from '#game/raid/session/raid-chat.ts';
+import { chatTextLimit } from '#game/session/chat.ts';
 import type { connectLobbyChat } from '../../../platform/photon/lobby-chat.ts';
 import { button, element, uiButton } from '../../../ui/elements.ts';
 import { setButtonIcon } from '../../../ui/icons.ts';
@@ -64,7 +64,7 @@ export function installLobbyChat(lobby: HTMLElement, overlay: HTMLElement) {
   form.className = 'ui-actions lobby-chat-compose';
   const input = element('input', form);
   input.className = 'ui-field';
-  input.maxLength = raidChatTextLimit;
+  input.maxLength = chatTextLimit;
   input.autocomplete = 'off';
   input.placeholder = t('ui', 'lobbyChatInput');
   input.setAttribute('aria-label', input.placeholder);

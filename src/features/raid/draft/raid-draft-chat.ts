@@ -1,9 +1,9 @@
 import { t } from '#content/locales/locale.ts';
-import type { RaidChatChannel } from '#game/raid/session/raid-chat.ts';
+import type { ChatChannel } from '#game/session/chat.ts';
 import { appendRaidChat, createRaidChatComposer } from '../chat/raid-chat.ts';
 import { dialogHeader } from '../../../ui/dialog.ts';
 
-export function createDraftChat(send: (text: string, channel: RaidChatChannel) => boolean | void) {
+export function createDraftChat(send: (text: string, channel: ChatChannel) => boolean | void) {
   const dock = document.createElement('section');
   dock.className = 'draft-chat-dock';
   const pane = document.createElement('div');
@@ -78,7 +78,7 @@ export function createDraftChat(send: (text: string, channel: RaidChatChannel) =
       heading.textContent = title.textContent = t('ui', offline ? 'practiceChat' : 'matchChat');
       composer.teamOnly(offline);
     },
-    append(sender: string, text: string, channel: RaidChatChannel, own: boolean) {
+    append(sender: string, text: string, channel: ChatChannel, own: boolean) {
       appendRaidChat(log, sender, text, channel, own);
     },
   };

@@ -1,6 +1,8 @@
-import type { HealthChange } from '#game/combat/combat-state.ts';
 import { combatNumberAge, combatNumberStyle } from '#presentation/combat/hud/health-display.ts';
 import { uiIcon } from './icons.ts';
+
+/** One change of health to show, as the presentation layer styles it. */
+type HealthChange = Parameters<typeof combatNumberStyle>[0];
 
 /** Each label lives for one simulation second, including when several ticks are replayed per frame. */
 export function createCombatNumbers(parent: HTMLElement) {

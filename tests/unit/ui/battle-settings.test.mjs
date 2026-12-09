@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RAID_CONTROL_RANGES } from '../../../src/content/raid/battle/controls.ts';
+import { CONTROL_RANGES } from '../../../src/content/combat/control-ranges.ts';
 import {
   createPreferences,
   sanitizePreferences,
@@ -53,7 +53,7 @@ test('old controls keep their skill size and save the HUD inset across sessions'
 });
 
 test('aim pad sensitivity keeps saved gains and uses the same limits as the settings slider', () => {
-  const { min, max, defaultValue } = RAID_CONTROL_RANGES.sensitivity;
+  const { min, max, defaultValue } = CONTROL_RANGES.sensitivity;
   for (const [saved, expected] of [
     [undefined, defaultValue],
     [NaN, defaultValue],
