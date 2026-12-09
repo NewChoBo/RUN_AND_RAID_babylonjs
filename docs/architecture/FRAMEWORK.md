@@ -130,6 +130,12 @@ Chrome 프로덕션 빌드에서 두 드라이버의 시작 안내·성문 체�
 
 맵·규칙·드라이버 수정은 각각 0건이다. Babylon은 기존 전용 전투 FX, Three는 기존 공용 도형 표현을 사용했다. `npm run dev`를 켠 뒤 `npx -y -p playwright node tools/engine/verify-gate.mjs`로 재현한다. [브라우저 검사](../../tools/engine/verify-gate.mjs)가 조합별 시작·승리 화면, 충돌·투영값과 Three의 첫 Stage·Frame 전송 데이터를 `output/playwright/gate-break/`에 저장한다.
 
+### Unity 호스트 실험
+
+같은 성문 장면의 계약 1.0 JSON을 TS 코덱으로 읽고 다시 써서 모든 필드가 일치함을 확인했다. Three의 첫 Stage는 852,717바이트로 모델 4개, 지면 2개, 정적 인스턴스 묶음 3개를 담았다. 첫 Frame은 2,714바이트로 노드 7개, 체력 막대 4개, 접촉 그림자 4개를 담았다. 생성한 C# 선언은 `node --experimental-strip-types tools/engine/unity-contract.mjs --check`를 통과했다.
+
+현재 [Unity 수신부](../../engines/unity/Assets/Scripts/PracticeStage.cs)는 `Configure`에서 `PracticeContract.Configuration`, `ApplyFrame`에서 `PracticeContract.Frame`을 읽는다. 이 경로에는 계약 1.0의 Stage·노드·정적 인스턴스·공용 도형을 받아 그리는 진입점이 없다. 이 PC에서 Unity 에디터나 실행 가능한 연습장 빌드를 찾지 못해 Unity 도착·표시·수신 시간은 미검증이다. 호스트 전환 범위는 Stage 로드와 모델 보고, 노드·도형 표시, 판본 협상까지로 잡고 실제 캡처와 수신 비용 측정은 Unity 환경에서 진행한다.
+
 ## 현재 구조
 
 계층과 폴더의 전체 설명은 [디렉토리 구조](STRUCTURE.md)와 [엔진 구조](ENGINE.md)에 있다. 여기에는 프레임워크로 넓힐 때 영향을 주는 사실만 둔다. 모두 **구현됨**이다.
