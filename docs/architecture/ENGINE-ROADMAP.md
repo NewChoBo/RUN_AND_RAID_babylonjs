@@ -95,7 +95,7 @@ Unity가 쓰는 [`SurvivalView`](../../src/platform/browser/rendering/survivors/
 node --experimental-strip-types tools/engine/measure-transport.mjs
 ```
 
-2026-12-09(`a4a26433`)에 같은 도구를 다시 돌린 값과 쓸 수 있는 범위는 [과거 증적의 범위](FRAMEWORK.md#과거-증적의-범위)에 있다. 실제 경기 프레임의 비용은 [제작 프레임워크 계획 3](FRAMEWORK.md#계획)에서 잰다.
+2026-12-09(`a4a26433`)에 같은 도구를 다시 돌린 값과 쓸 수 있는 범위는 [과거 증적의 범위](FRAMEWORK.md#과거-증적의-범위)에 있다. 마차전·5대5의 브라우저 측정값과 재현 명령은 [실제 경기 비용](FRAMEWORK.md#실제-경기-비용)에 있다.
 
 ### 3단계. FX 드로우 리스트
 
