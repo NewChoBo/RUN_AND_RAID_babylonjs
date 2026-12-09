@@ -47,7 +47,13 @@
       }
     },
     {
-      "files": ["src/**/*.{js,ts}", "tools/*.js", "tools/audio/review.mjs", "gallery/*.js"],
+      "files": [
+        "src/**/*.{js,ts}",
+        "tools/*.js",
+        "tools/audio/review.mjs",
+        "gallery/*.js",
+        "examples/gate-starter/*.js"
+      ],
       "env": {
         "browser": true
       }

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>성문 돌파</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./editor/editor.css" />
+    <script type="importmap">
+      { "imports": { "@run-and-raid/gate-editor": "./editor/index.js" } }
+    </script>
+  </head>
+  <body>
+    <main class="ui-surface" id="project">
+      <h1>성문 돌파</h1>
+      <button class="ui-button" id="edit" type="button" disabled>맵 편집</button>
+      <button class="ui-button" id="export" type="button" disabled>맵 파일 저장</button>
+      <output role="status"></output>
+    </main>
+    <script type="module" src="./game.js"></script>
+  </body>
+</html>
