@@ -1,3 +1,4 @@
+import { fromLegacyHealth } from '../../combat/health-units.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
 import { chartStats } from '#content/combat/hero-stats.ts';
 import type { Combatant, Skill } from '../../combat/combat-state.ts';
@@ -129,7 +130,7 @@ const explosiveRound: HomingAttack = {
 };
 export const vallet = defineHero('vallet', {
   basicDelivery: { kind: 'homing', speed: 90 },
-  stats: { ...chartStats.vallet, power: 10, radius: 3.8 },
+  stats: { ...chartStats.vallet, power: fromLegacyHealth(10), radius: 3.8 },
   create: () => new Vallet(),
   skills: [
     {

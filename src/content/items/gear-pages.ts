@@ -1,3 +1,4 @@
+import { fromLegacyHealth } from '#game/combat/health-units.ts';
 import type { StatBonus } from '#game/items/item-stats.ts';
 
 /**
@@ -8,14 +9,14 @@ import type { StatBonus } from '#game/items/item-stats.ts';
 export const equipmentPages = {
   empty: [],
   darkKnight: [
-    { item: 'sword', stats: [['basicAttack', 8.65]] },
+    { item: 'sword', stats: [['basicAttack', fromLegacyHealth(8.65)]] },
     { item: 'necklace', stats: [['magicPenetrationPercent', 27]] },
     { item: 'helmet', stats: [['regenPercent', 17]] },
-    { item: 'armor', stats: [['hp', 93.5]] },
+    { item: 'armor', stats: [['hp', fromLegacyHealth(93.5)]] },
   ],
   kaikenSet: [
     { item: 'shield', stats: [['armor', 18.2]] },
-    { item: 'staff', stats: [['power', 16.8]] },
+    { item: 'staff', stats: [['power', fromLegacyHealth(16.8)]] },
     { item: 'cloak', stats: [['magicResistance', 19.5]] },
     {
       item: 'earring',

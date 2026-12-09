@@ -1,8 +1,9 @@
+import { fromLegacyHealth } from '../../combat/health-units.ts';
 import { chartStats } from '#content/combat/hero-stats.ts';
 import { standardContact } from '#content/combat/contact-profile.ts';
 import { combatJumpApexMetres } from '../../combat/combatant-height.ts';
 
-export const stats = { ...chartStats.longshot, power: 8, radius: 2.8 } as const;
+export const stats = { ...chartStats.longshot, power: fromLegacyHealth(8), radius: 2.8 } as const;
 export const scatter = {
   reach: 15,
   speed: 15,

@@ -1,3 +1,4 @@
+import { fromLegacyHealth } from '#game/combat/health-units.ts';
 import type { RageLoadout } from '#game/combat/combat-loadout.ts';
 import { heroKit, type HeroKit, type HeroId } from '#game/heroes/hero-id.ts';
 
@@ -26,7 +27,8 @@ const damageToFull = {
 } satisfies Record<HeroKit, number | null>;
 
 export function rageDamageToFull(hero: HeroId) {
-  return damageToFull[heroKit(hero)];
+  const threshold = damageToFull[heroKit(hero)];
+  return threshold === null ? null : fromLegacyHealth(threshold);
 }
 
 // The Bunny Girl option originally granted +10%. The June 17 patch doubled skin options.

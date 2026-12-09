@@ -1,3 +1,4 @@
+import { fromLegacyHealth } from '../../combat/health-units.ts';
 import { slow } from '../../combat/crowd-control.ts';
 import { dischargeRadius, lightningAffinity, stats, ultimateReach } from './tuning.ts';
 import { defineHero, type CombatRead, type HeroEvents } from '../hero-definition.ts';
@@ -28,7 +29,7 @@ export const jade = defineHero('jade', {
       attack: noAttack,
       range: 15,
       apply(c, cast) {
-        c.barrier(cast.target, Math.round(130 / 3), 75, cast.skill);
+        c.barrier(cast.target, fromLegacyHealth(Math.round(130 / 3)), 75, cast.skill);
         c.self.lastWard = cast.target;
         c.record(cast.skill, cast.point);
       },

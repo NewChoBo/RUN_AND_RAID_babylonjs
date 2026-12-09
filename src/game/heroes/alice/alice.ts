@@ -1,3 +1,4 @@
+import { fromLegacyHealth } from '../../combat/health-units.ts';
 import { orbDurationSeconds, stats } from './tuning.ts';
 import { silence, slow } from '../../combat/crowd-control.ts';
 import { CombatEffectKind } from '../../combat/effect-kind.ts';
@@ -27,11 +28,12 @@ class Alice implements HeroEvents {
       combat.recordAreaImpact(3, combat.self, radius);
       for (const enemy of combat.damageTargets(combat.self, radius))
         combat.strike(enemy, { powerScale: 1.4, recurring: true }, 3);
-      for (const ally of combat.allies(combat.self, radius)) combat.heal(ally, 12);
+      for (const ally of combat.allies(combat.self, radius))
+        combat.heal(ally, fromLegacyHealth(12));
     }
     if (combat.tick() % (12 * combat.tickRate) === 0) {
       for (const ally of combat.allies(combat.self, 5)) {
-        if (ally !== combat.self.slot) combat.heal(ally, 1);
+        if (ally !== combat.self.slot) combat.heal(ally, fromLegacyHealth(1));
       }
     }
   }

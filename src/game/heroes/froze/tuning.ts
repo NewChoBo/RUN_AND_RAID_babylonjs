@@ -1,3 +1,4 @@
+import { fromLegacyHealth } from '../../combat/health-units.ts';
 import { chartStats } from '#content/combat/hero-stats.ts';
 import type { HeroStats } from '../hero-definition.ts';
 import { authoredCombatHz } from '../../session/tick-time.ts';
@@ -5,7 +6,7 @@ import { authoredCombatHz } from '../../session/tick-time.ts';
 type SkillRanks = readonly [number, number, number, number];
 
 export const frozeTuning = {
-  stats: { ...chartStats.froze, power: 10, radius: 6 } satisfies HeroStats,
+  stats: { ...chartStats.froze, power: fromLegacyHealth(10), radius: 6 } satisfies HeroStats,
   passive: {
     crystalCapacity: 5,
     crystalCost: [1, 2, 1, 0],

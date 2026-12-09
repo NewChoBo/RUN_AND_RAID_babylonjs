@@ -83,11 +83,11 @@
     },
     "width": 1.48,
     "thickness": 0.22,
-    "hp": 140,
+    "hp": 1220,
     "barrier": 0,
-    "max": 140,
+    "max": 1220,
     "ally": true,
-    "segment": 25
+    "segment": 200
    },
    {
     "kind": "blob",
@@ -112,11 +112,11 @@
     },
     "width": 1.1,
     "thickness": 0.16,
-    "hp": 38,
+    "hp": 3914,
     "barrier": 0,
-    "max": 48,
+    "max": 4000,
     "ally": false,
-    "segment": 25
+    "segment": 200
    },
    {
     "kind": "custom",
@@ -309,11 +309,11 @@
     },
     "width": 1.48,
     "thickness": 0.22,
-    "hp": 140,
+    "hp": 1220,
     "barrier": 0,
-    "max": 140,
+    "max": 1220,
     "ally": true,
-    "segment": 25
+    "segment": 200
    },
    {
     "kind": "blob",
@@ -338,11 +338,11 @@
     },
     "width": 1.1,
     "thickness": 0.16,
-    "hp": 38,
+    "hp": 3914,
     "barrier": 0,
-    "max": 48,
+    "max": 4000,
     "ally": false,
-    "segment": 25
+    "segment": 200
    },
    {
     "kind": "custom",
@@ -429,11 +429,11 @@
     },
     "width": 1.48,
     "thickness": 0.22,
-    "hp": 140,
+    "hp": 1220,
     "barrier": 0,
-    "max": 140,
+    "max": 1220,
     "ally": true,
-    "segment": 25
+    "segment": 200
    },
    {
     "kind": "blob",
@@ -458,11 +458,11 @@
     },
     "width": 1.1,
     "thickness": 0.16,
-    "hp": 38,
+    "hp": 3914,
     "barrier": 0,
-    "max": 48,
+    "max": 4000,
     "ally": false,
-    "segment": 25
+    "segment": 200
    },
    {
     "kind": "ring",
@@ -570,11 +570,11 @@
     },
     "width": 1.48,
     "thickness": 0.22,
-    "hp": 140,
+    "hp": 1220,
     "barrier": 0,
-    "max": 140,
+    "max": 1220,
     "ally": true,
-    "segment": 25
+    "segment": 200
    },
    {
     "kind": "blob",
@@ -599,11 +599,11 @@
     },
     "width": 1.1,
     "thickness": 0.16,
-    "hp": 38,
+    "hp": 3914,
     "barrier": 0,
-    "max": 48,
+    "max": 4000,
     "ally": false,
-    "segment": 25
+    "segment": 200
    },
    {
     "kind": "custom",
@@ -697,11 +697,11 @@
     },
     "width": 1.48,
     "thickness": 0.22,
-    "hp": 140,
+    "hp": 1220,
     "barrier": 0,
-    "max": 140,
+    "max": 1220,
     "ally": true,
-    "segment": 25
+    "segment": 200
    },
    {
     "kind": "blob",
@@ -726,11 +726,11 @@
     },
     "width": 1.1,
     "thickness": 0.16,
-    "hp": 14,
+    "hp": 3708,
     "barrier": 0,
-    "max": 48,
+    "max": 4000,
     "ally": false,
-    "segment": 25
+    "segment": 200
    },
    {
     "kind": "custom",
@@ -1382,8 +1382,8 @@
      "y": 0.95,
      "z": 3.05886
     },
-    "width": 1.885,
-    "height": 1.885,
+    "width": 1.16,
+    "height": 1.16,
     "rotation": 0,
     "ink": {
      "color": "#ffffff",
@@ -1395,14 +1395,14 @@
    {
     "kind": "beam",
     "from": {
-     "x": 2.5123,
-     "y": 1.45664,
-     "z": 4.02217
+     "x": 2.75336,
+     "y": 1.27639,
+     "z": 3.65575
     },
     "to": {
-     "x": 2.34707,
-     "y": 1.60277,
-     "z": 4.30002
+     "x": 2.65766,
+     "y": 1.37053,
+     "z": 3.82791
     },
     "width": 0.02232,
     "ink": {
@@ -1414,14 +1414,14 @@
    {
     "kind": "beam",
     "from": {
-     "x": 2.97734,
-     "y": 1.68142,
-     "z": 3.99189
+     "x": 3.18687,
+     "y": 1.44976,
+     "z": 3.58476
     },
     "to": {
-     "x": 2.9431,
-     "y": 1.91367,
-     "z": 4.28816
+     "x": 3.21916,
+     "y": 1.60844,
+     "z": 3.75176
     },
     "width": 0.02544,
     "ink": {
@@ -1433,14 +1433,14 @@
    {
     "kind": "beam",
     "from": {
-     "x": 3.7146,
-     "y": 1.43359,
-     "z": 3.22983
+     "x": 3.5364,
+     "y": 1.02186,
+     "z": 2.85664
     },
     "to": {
-     "x": 4.14268,
-     "y": 1.76249,
-     "z": 3.34611
+     "x": 3.84329,
+     "y": 1.07073,
+     "z": 2.7191
     },
     "width": 0.02232,
     "ink": {
@@ -1452,14 +1452,14 @@
    {
     "kind": "beam",
     "from": {
-     "x": 4.2849,
-     "y": 1.51682,
-     "z": 2.96528
+     "x": 3.64012,
+     "y": 0.76446,
+     "z": 2.48644
     },
     "to": {
-     "x": 4.71873,
-     "y": 1.72179,
-     "z": 2.93144
+     "x": 3.8408,
+     "y": 0.69737,
+     "z": 2.27944
     },
     "width": 0.02544,
     "ink": {
@@ -1471,14 +1471,14 @@
    {
     "kind": "beam",
     "from": {
-     "x": 3.5259,
-     "y": 0.77083,
-     "z": 2.56666
+     "x": 2.83012,
+     "y": 0.66426,
+     "z": 2.88348
     },
     "to": {
-     "x": 3.89225,
-     "y": 0.6219,
-     "z": 2.15751
+     "x": 2.61809,
+     "y": 0.42674,
+     "z": 2.7377
     },
     "width": 0.02232,
     "ink": {
@@ -1490,76 +1490,19 @@
    {
     "kind": "beam",
     "from": {
-     "x": 3.1622,
-     "y": 0.4226,
-     "z": 2.38655
+     "x": 2.60248,
+     "y": 0.85016,
+     "z": 3.24804
     },
     "to": {
-     "x": 3.22611,
-     "y": -0.01497,
-     "z": 1.82876
+     "x": 2.20201,
+     "y": 0.76733,
+     "z": 3.40499
     },
     "width": 0.02232,
     "ink": {
      "color": "#ffdeb0",
      "opacity": 0.30529,
-     "blend": "add"
-    }
-   },
-   {
-    "kind": "beam",
-    "from": {
-     "x": 2.86361,
-     "y": 0.44955,
-     "z": 2.60842
-    },
-    "to": {
-     "x": 2.65805,
-     "y": -0.01473,
-     "z": 2.19054
-    },
-    "width": 0.02232,
-    "ink": {
-     "color": "#ffdeb0",
-     "opacity": 0.34347,
-     "blend": "add"
-    }
-   },
-   {
-    "kind": "beam",
-    "from": {
-     "x": 2.14777,
-     "y": 0.36237,
-     "z": 2.96092
-    },
-    "to": {
-     "x": 1.55782,
-     "y": -0.00744,
-     "z": 2.89929
-    },
-    "width": 0.02544,
-    "ink": {
-     "color": "#ffdeb0",
-     "opacity": 0.27854,
-     "blend": "add"
-    }
-   },
-   {
-    "kind": "beam",
-    "from": {
-     "x": 2.20595,
-     "y": 0.99096,
-     "z": 3.66677
-    },
-    "to": {
-     "x": 1.75047,
-     "y": 1.01218,
-     "z": 3.9817
-    },
-    "width": 0.02232,
-    "ink": {
-     "color": "#ffdeb0",
-     "opacity": 0.219,
      "blend": "add"
     }
    }
@@ -1649,11 +1592,11 @@
     },
     "width": 1.48,
     "thickness": 0.22,
-    "hp": 135,
+    "hp": 1215,
     "barrier": 0,
-    "max": 140,
+    "max": 1220,
     "ally": true,
-    "segment": 25
+    "segment": 200
    },
    {
     "kind": "blob",
@@ -1678,11 +1621,11 @@
     },
     "width": 1.1,
     "thickness": 0.16,
-    "hp": 4,
+    "hp": 3622,
     "barrier": 0,
-    "max": 48,
+    "max": 4000,
     "ally": false,
-    "segment": 25
+    "segment": 200
    },
    {
     "kind": "ring",
@@ -2149,11 +2092,11 @@
     },
     "width": 1.48,
     "thickness": 0.22,
-    "hp": 135,
+    "hp": 1215,
     "barrier": 0,
-    "max": 140,
+    "max": 1220,
     "ally": true,
-    "segment": 25
+    "segment": 200
    },
    {
     "kind": "blob",
@@ -2178,11 +2121,11 @@
     },
     "width": 1.1,
     "thickness": 0.16,
-    "hp": 4,
+    "hp": 3622,
     "barrier": 0,
-    "max": 48,
+    "max": 4000,
     "ally": false,
-    "segment": 25
+    "segment": 200
    },
    {
     "kind": "custom",
@@ -2375,11 +2318,11 @@
     },
     "width": 1.48,
     "thickness": 0.22,
-    "hp": 135,
+    "hp": 1215,
     "barrier": 0,
-    "max": 140,
+    "max": 1220,
     "ally": true,
-    "segment": 25
+    "segment": 200
    },
    {
     "kind": "blob",
@@ -2404,11 +2347,11 @@
     },
     "width": 1.1,
     "thickness": 0.16,
-    "hp": 4,
+    "hp": 3622,
     "barrier": 0,
-    "max": 48,
+    "max": 4000,
     "ally": false,
-    "segment": 25
+    "segment": 200
    },
    {
     "kind": "custom",
@@ -2441,26 +2384,41 @@
      "y": 0,
      "z": 3.56463
     },
-    "yaw": -1.99678,
+    "yaw": 1.14481,
     "pose": [
      {
-      "clip": "idle",
-      "seconds": 5.6,
-      "loop": true,
+      "clip": "basic",
+      "seconds": 0.4,
+      "loop": false,
       "weight": 1
+     },
+     {
+      "clip": "idle",
+      "seconds": 0,
+      "loop": false,
+      "weight": 1,
+      "mask": "legs"
      }
     ]
    },
    {
     "id": 1,
     "model": "slime",
-    "visible": false,
+    "visible": true,
     "position": {
      "x": 4.30342,
-     "y": 0,
+     "y": 2.688,
      "z": 3.61166
     },
-    "yaw": 1.14481
+    "yaw": -1.99678,
+    "pose": [
+     {
+      "clip": "HitRecieve",
+      "seconds": 0.16667,
+      "loop": false,
+      "weight": 1
+     }
+    ]
    }
   ],
   "draws": [
@@ -2487,11 +2445,40 @@
     },
     "width": 1.48,
     "thickness": 0.22,
-    "hp": 135,
+    "hp": 1219,
     "barrier": 0,
-    "max": 140,
+    "max": 1220,
     "ally": true,
-    "segment": 25
+    "segment": 200
+   },
+   {
+    "kind": "blob",
+    "center": {
+     "x": 4.30342,
+     "y": 0.015,
+     "z": 3.61166
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    },
+    "contact": 0
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 4.30342,
+     "y": 4.188,
+     "z": 3.61166
+    },
+    "width": 1.1,
+    "thickness": 0.16,
+    "hp": 3399,
+    "barrier": 0,
+    "max": 4000,
+    "ally": false,
+    "segment": 200
    },
    {
     "kind": "ring",
@@ -2875,6 +2862,111 @@
        "color": "#1e1712",
        "opacity": 0.234
       }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.64537,
+       "y": 4.36873,
+       "z": 3.78755
+      },
+      "size": {
+       "x": 0.14063,
+       "y": 0.68817,
+       "z": 0.14063
+      },
+      "yaw": 1.09571,
+      "pitch": 0.85716,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.57143
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.71638,
+       "y": 4.00797,
+       "z": 3.316
+      },
+      "size": {
+       "x": 0.16755,
+       "y": 0.94249,
+       "z": 0.16755
+      },
+      "yaw": 2.19214,
+      "pitch": 1.62549,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.57143
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.2167,
+       "y": 3.68564,
+       "z": 3.25304
+      },
+      "size": {
+       "x": 0.19448,
+       "y": 1.19681,
+       "z": 0.19448
+      },
+      "yaw": -2.90433,
+      "pitch": 2.33004,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.57143
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 3.83687,
+       "y": 3.84719,
+       "z": 3.68567
+      },
+      "size": {
+       "x": 0.14063,
+       "y": 0.68817,
+       "z": 0.14063
+      },
+      "yaw": -1.41346,
+      "pitch": 1.95064,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.57143
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.10179,
+       "y": 4.26936,
+       "z": 4.01602
+      },
+      "size": {
+       "x": 0.16755,
+       "y": 0.94249,
+       "z": 0.16755
+      },
+      "yaw": -0.46256,
+      "pitch": 1.09368,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.57143
+      }
      }
     ]
    }
@@ -2903,7 +2995,7 @@
      "y": 0,
      "z": 3.56463
     },
-    "yaw": -1.99678,
+    "yaw": 1.14481,
     "pose": [
      {
       "clip": "field",
@@ -2916,13 +3008,27 @@
    {
     "id": 1,
     "model": "slime",
-    "visible": false,
+    "visible": true,
     "position": {
      "x": 4.30342,
-     "y": 0,
+     "y": 1.47911,
      "z": 3.61166
     },
-    "yaw": 1.14481
+    "yaw": -1.99678,
+    "pose": [
+     {
+      "clip": "HitRecieve",
+      "seconds": 0.26667,
+      "loop": false,
+      "weight": 1
+     },
+     {
+      "clip": "Idle",
+      "seconds": 5.76667,
+      "loop": true,
+      "weight": 0.66667
+     }
+    ]
    }
   ],
   "draws": [
@@ -2949,11 +3055,40 @@
     },
     "width": 1.48,
     "thickness": 0.22,
-    "hp": 135,
+    "hp": 1219,
     "barrier": 0,
-    "max": 140,
+    "max": 1220,
     "ally": true,
-    "segment": 25
+    "segment": 200
+   },
+   {
+    "kind": "blob",
+    "center": {
+     "x": 4.30342,
+     "y": 0.015,
+     "z": 3.61166
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    },
+    "contact": 0
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 4.30342,
+     "y": 2.97911,
+     "z": 3.61166
+    },
+    "width": 1.1,
+    "thickness": 0.16,
+    "hp": 3399,
+    "barrier": 0,
+    "max": 4000,
+    "ally": false,
+    "segment": 200
    },
    {
     "kind": "custom",
@@ -3164,7 +3299,7 @@
      "y": 0,
      "z": 3.56463
     },
-    "yaw": -1.99678,
+    "yaw": 1.14481,
     "pose": [
      {
       "clip": "field",
@@ -3177,13 +3312,21 @@
    {
     "id": 1,
     "model": "slime",
-    "visible": false,
+    "visible": true,
     "position": {
      "x": 4.30342,
      "y": 0,
      "z": 3.61166
     },
-    "yaw": 1.14481
+    "yaw": -1.99678,
+    "pose": [
+     {
+      "clip": "Bite_Front",
+      "seconds": 0.05,
+      "loop": false,
+      "weight": 1
+     }
+    ]
    }
   ],
   "draws": [
@@ -3210,11 +3353,54 @@
     },
     "width": 1.48,
     "thickness": 0.22,
-    "hp": 135,
+    "hp": 1219,
     "barrier": 0,
-    "max": 140,
+    "max": 1220,
     "ally": true,
-    "segment": 25
+    "segment": 200
+   },
+   {
+    "kind": "blob",
+    "center": {
+     "x": 4.30342,
+     "y": 0.015,
+     "z": 3.61166
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    },
+    "contact": 1
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 4.30342,
+     "y": 1.5,
+     "z": 3.61166
+    },
+    "width": 1.1,
+    "thickness": 0.16,
+    "hp": 3399,
+    "barrier": 0,
+    "max": 4000,
+    "ally": false,
+    "segment": 200
+   },
+   {
+    "kind": "ring",
+    "center": {
+     "x": 4.30342,
+     "y": 0.045,
+     "z": 3.61166
+    },
+    "radius": 1.65,
+    "thickness": 0.045,
+    "ink": {
+     "color": "#ffac4d",
+     "opacity": 0.54429
+    }
    },
    {
     "kind": "custom",
@@ -3368,7 +3554,7 @@
      "y": 0,
      "z": 3.56463
     },
-    "yaw": -1.99678,
+    "yaw": 1.14481,
     "pose": [
      {
       "clip": "field",
@@ -3381,13 +3567,21 @@
    {
     "id": 1,
     "model": "slime",
-    "visible": false,
+    "visible": true,
     "position": {
      "x": 4.30342,
      "y": 0,
      "z": 3.61166
     },
-    "yaw": 1.14481
+    "yaw": -1.99678,
+    "pose": [
+     {
+      "clip": "HitRecieve",
+      "seconds": 0.2,
+      "loop": false,
+      "weight": 1
+     }
+    ]
    }
   ],
   "draws": [
@@ -3414,11 +3608,40 @@
     },
     "width": 1.48,
     "thickness": 0.22,
-    "hp": 136,
+    "hp": 1215,
     "barrier": 0,
-    "max": 140,
+    "max": 1220,
     "ally": true,
-    "segment": 25
+    "segment": 200
+   },
+   {
+    "kind": "blob",
+    "center": {
+     "x": 4.30342,
+     "y": 0.015,
+     "z": 3.61166
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    },
+    "contact": 1
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 4.30342,
+     "y": 1.5,
+     "z": 3.61166
+    },
+    "width": 1.1,
+    "thickness": 0.16,
+    "hp": 3261,
+    "barrier": 0,
+    "max": 4000,
+    "ally": false,
+    "segment": 200
    },
    {
     "kind": "ring",
@@ -3504,6 +3727,111 @@
       "ink": {
        "color": "#ffdeb0",
        "opacity": 0.68
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.67126,
+       "y": 1.19662,
+       "z": 3.78722
+      },
+      "size": {
+       "x": 0.14793,
+       "y": 0.72389,
+       "z": 0.14793
+      },
+      "yaw": 1.12548,
+      "pitch": 0.86606,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.28571
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.73194,
+       "y": 0.81159,
+       "z": 3.29357
+      },
+      "size": {
+       "x": 0.17625,
+       "y": 0.99141,
+       "z": 0.17625
+      },
+      "yaw": 2.20935,
+      "pitch": 1.64265,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.28571
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.20042,
+       "y": 0.47964,
+       "z": 3.2395
+      },
+      "size": {
+       "x": 0.20458,
+       "y": 1.25894,
+       "z": 0.20458
+      },
+      "yaw": -2.87157,
+      "pitch": 2.33534,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.28571
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 3.81125,
+       "y": 0.65952,
+       "z": 3.69974
+      },
+      "size": {
+       "x": 0.14793,
+       "y": 0.72389,
+       "z": 0.14793
+      },
+      "yaw": -1.3937,
+      "pitch": 1.93479,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.28571
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.10225,
+       "y": 1.10264,
+       "z": 4.03825
+      },
+      "size": {
+       "x": 0.17625,
+       "y": 0.99141,
+       "z": 0.17625
+      },
+      "yaw": -0.44066,
+      "pitch": 1.07904,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.28571
       }
      }
     ]
@@ -3685,7 +4013,7 @@
      "y": 0,
      "z": 3.56463
     },
-    "yaw": -1.99678,
+    "yaw": 1.14481,
     "pose": [
      {
       "clip": "field",
@@ -3698,13 +4026,21 @@
    {
     "id": 1,
     "model": "slime",
-    "visible": false,
+    "visible": true,
     "position": {
      "x": 4.30342,
      "y": 0,
      "z": 3.61166
     },
-    "yaw": 1.14481
+    "yaw": -1.99678,
+    "pose": [
+     {
+      "clip": "Idle",
+      "seconds": 6.96667,
+      "loop": true,
+      "weight": 1
+     }
+    ]
    }
   ],
   "draws": [
@@ -3731,11 +4067,40 @@
     },
     "width": 1.48,
     "thickness": 0.22,
-    "hp": 136,
+    "hp": 1215,
     "barrier": 0,
-    "max": 140,
+    "max": 1220,
     "ally": true,
-    "segment": 25
+    "segment": 200
+   },
+   {
+    "kind": "blob",
+    "center": {
+     "x": 4.30342,
+     "y": 0.015,
+     "z": 3.61166
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    },
+    "contact": 1
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 4.30342,
+     "y": 1.5,
+     "z": 3.61166
+    },
+    "width": 1.1,
+    "thickness": 0.16,
+    "hp": 3261,
+    "barrier": 0,
+    "max": 4000,
+    "ally": false,
+    "segment": 200
    },
    {
     "kind": "custom",
@@ -3875,7 +4240,7 @@
      "y": 0,
      "z": 3.56463
     },
-    "yaw": -1.99678,
+    "yaw": 1.14481,
     "pose": [
      {
       "clip": "field",
@@ -3888,13 +4253,21 @@
    {
     "id": 1,
     "model": "slime",
-    "visible": false,
+    "visible": true,
     "position": {
      "x": 4.30342,
      "y": 0,
      "z": 3.61166
     },
-    "yaw": 1.14481
+    "yaw": -1.99678,
+    "pose": [
+     {
+      "clip": "HitRecieve",
+      "seconds": 0.13333,
+      "loop": false,
+      "weight": 1
+     }
+    ]
    }
   ],
   "draws": [
@@ -3921,11 +4294,40 @@
     },
     "width": 1.48,
     "thickness": 0.22,
-    "hp": 136,
+    "hp": 1215,
     "barrier": 0,
-    "max": 140,
+    "max": 1220,
     "ally": true,
-    "segment": 25
+    "segment": 200
+   },
+   {
+    "kind": "blob",
+    "center": {
+     "x": 4.30342,
+     "y": 0.015,
+     "z": 3.61166
+    },
+    "radius": 0.56,
+    "ink": {
+     "color": "#152016",
+     "opacity": 0.55
+    },
+    "contact": 1
+   },
+   {
+    "kind": "bar",
+    "anchor": {
+     "x": 4.30342,
+     "y": 1.5,
+     "z": 3.61166
+    },
+    "width": 1.1,
+    "thickness": 0.16,
+    "hp": 3192,
+    "barrier": 0,
+    "max": 4000,
+    "ally": false,
+    "segment": 200
    },
    {
     "kind": "custom",
@@ -4012,6 +4414,111 @@
       "ink": {
        "color": "#ffe5a3",
        "opacity": 0.34222
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.60949,
+       "y": 1.15808,
+       "z": 3.78098
+      },
+      "size": {
+       "x": 0.12887,
+       "y": 0.63062,
+       "z": 0.12887
+      },
+      "yaw": 1.06548,
+      "pitch": 0.8487,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.85714
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.68676,
+       "y": 0.83252,
+       "z": 3.34706
+      },
+      "size": {
+       "x": 0.15354,
+       "y": 0.86368,
+       "z": 0.15354
+      },
+      "yaw": 2.17495,
+      "pitch": 1.60831,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.85714
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.23427,
+       "y": 0.53112,
+       "z": 3.2788
+      },
+      "size": {
+       "x": 0.17822,
+       "y": 1.09674,
+       "z": 0.17822
+      },
+      "yaw": -2.93674,
+      "pitch": 2.32421,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.85714
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 3.87735,
+       "y": 0.6704,
+       "z": 3.67054
+      },
+      "size": {
+       "x": 0.12887,
+       "y": 0.63062,
+       "z": 0.12887
+      },
+      "yaw": -1.43347,
+      "pitch": 1.96635,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.85714
+      }
+     },
+     {
+      "kind": "shape",
+      "shape": "octahedron",
+      "center": {
+       "x": 4.10925,
+       "y": 1.05788,
+       "z": 3.9809
+      },
+      "size": {
+       "x": 0.15354,
+       "y": 0.86368,
+       "z": 0.15354
+      },
+      "yaw": -0.48412,
+      "pitch": 1.10851,
+      "surface": "flat",
+      "ink": {
+       "color": "#ffdeb0",
+       "opacity": 0.85714
       }
      }
     ]
@@ -4279,6 +4786,63 @@
     "ink": {
      "color": "#ffdeb0",
      "opacity": 0.49127,
+     "blend": "add"
+    }
+   },
+   {
+    "kind": "beam",
+    "from": {
+     "x": 4.62966,
+     "y": 0.78451,
+     "z": 3.20847
+    },
+    "to": {
+     "x": 4.6567,
+     "y": 0.7708,
+     "z": 3.17506
+    },
+    "width": 0.02544,
+    "ink": {
+     "color": "#ffdeb0",
+     "opacity": 0.05305,
+     "blend": "add"
+    }
+   },
+   {
+    "kind": "beam",
+    "from": {
+     "x": 4.05157,
+     "y": 1.05293,
+     "z": 3.89357
+    },
+    "to": {
+     "x": 3.94467,
+     "y": 1.09661,
+     "z": 4.01322
+    },
+    "width": 0.02232,
+    "ink": {
+     "color": "#ffdeb0",
+     "opacity": 0.19509,
+     "blend": "add"
+    }
+   },
+   {
+    "kind": "beam",
+    "from": {
+     "x": 4.82336,
+     "y": 1.23805,
+     "z": 3.62122
+    },
+    "to": {
+     "x": 4.83106,
+     "y": 1.24232,
+     "z": 3.62136
+    },
+    "width": 0.02544,
+    "ink": {
+     "color": "#ffdeb0",
+     "opacity": 0.00992,
      "blend": "add"
     }
    }

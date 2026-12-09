@@ -1,9 +1,10 @@
+import { fromLegacyHealth } from '../../combat/health-units.ts';
 import { chartStats } from '#content/combat/hero-stats.ts';
 import type { HeroStats } from '../hero-definition.ts';
 import { authoredCombatHz } from '../../session/tick-time.ts';
 
 export const hofTuning = {
-  stats: { ...chartStats.hof, power: 10, radius: 4.2 } satisfies HeroStats,
+  stats: { ...chartStats.hof, power: fromLegacyHealth(10), radius: 4.2 } satisfies HeroStats,
   jet: {
     capacity: 60,
     ceilingMetres: 5,

@@ -41,7 +41,7 @@ test('stat sheet values equal live match combatant definitions for every origina
     );
     assert.equal(
       sheet.basicDps.base,
-      (combatant.stats.basicAttack * RAID_HZ) / combatant.stats.cooldown,
+      combatant.stats.basicAttack * (RAID_HZ / combatant.stats.cooldown),
       `${hero} basic DPS`,
     );
     assert.equal(sheet.armor.base, heroDefensePercent(hero, 'physical'), `${hero} armor percent`);
@@ -227,10 +227,10 @@ test('comparison table includes all 17 original heroes and sorts accurately by e
 
   const byHpDesc = sortHeroComparison(rows, 'hp', 'desc');
   assert.equal(byHpDesc[0].hero, 'magnus');
-  assert.equal(byHpDesc[byHpDesc.length - 1].hero, 'freesia');
+  assert.equal(byHpDesc[byHpDesc.length - 1].hp, 950);
 
   const byHpAsc = sortHeroComparison(rows, 'hp', 'asc');
-  assert.equal(byHpAsc[0].hero, 'freesia');
+  assert.equal(byHpAsc[0].hp, 950);
   assert.equal(byHpAsc[byHpAsc.length - 1].hero, 'magnus');
 
   for (const column of [

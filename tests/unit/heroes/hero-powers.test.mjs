@@ -110,7 +110,10 @@ test('fire arrows set what Longshot hits alight, and the burn goes out on its ow
   const burning = (powers) => {
     const run = practice('longshot', powers);
     const burns = () => run.combatant.afflictions;
-    for (let i = 0; i < 600 && !burns().length; i++) run.step(auto);
+    for (let i = 0; i < 600 && !burns().length; i++) {
+      keepActiveMonstersAlive(run);
+      run.step(auto);
+    }
     return { run, burns };
   };
   const plain = burning(undefined);
@@ -164,7 +167,10 @@ test('any hero burns what it hits with fire laid over its attacks from its loado
   };
   run.match.growSkills(0, { ...run.combatant.rageLoadout, infusions: [fire] });
   const auto = { ...idle, auto: true };
-  for (let i = 0; i < 600 && !run.combatant.afflictions.length; i++) run.step(auto);
+  for (let i = 0; i < 600 && !run.combatant.afflictions.length; i++) {
+    keepActiveMonstersAlive(run);
+    run.step(auto);
+  }
   const [burn] = run.combatant.afflictions;
   assert.ok(burn, 'a basic hit leaves a burn');
   assert.equal(burn.key, fire.id);
@@ -187,6 +193,11 @@ test('two heroes that share one loadout object still get their own skills and el
   assert.equal(attackInfusions({ hero: 'hammer', rageLoadout: shared }).length, 0);
 });
 
+function keepActiveMonstersAlive(run) {
+  for (const monster of run.match.combatants.slice(1))
+    if (!monster.respawn && monster.hp > 0) monster.hp = 1000;
+}
+
 /** Damage the slime takes from the hero's skill `key` cast with `powers`, standing at `offset`. */
 function slimeDamage(hero, key, powers, offset, ticks = 6 * 30) {
   const practice = new HeroPractice(hero, 'slime', 1);
@@ -207,7 +218,7 @@ function slimeDamage(hero, key, powers, offset, ticks = 6 * 30) {
   // The slime's own steering runs before the cast resolves: hold it in place through it.
   const steer = () => {
     hold();
-    slime.hp = slime.stats.hp;
+    slime.hp = 1000;
   };
   steer();
   practice.step({ ...idle, skill: key, target, skillTarget: 1 });

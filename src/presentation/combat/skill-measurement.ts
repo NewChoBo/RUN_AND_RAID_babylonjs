@@ -1,3 +1,4 @@
+import { fromLegacyHealth } from '#game/combat/health-units.ts';
 import {
   attackWindupTicks,
   dashContactAttack,
@@ -46,7 +47,7 @@ import { adjustedBasicStats } from '#content/combat/hero-stats.ts';
 
 const SANDBOX_TICK_RATE = authoredCombatHz;
 const DUMMY_HERO: HeroId = 'rend';
-const DUMMY_HP = 10_000;
+const DUMMY_HP = fromLegacyHealth(10_000);
 const CASTER_SLOT = 0;
 const ALLY_SLOT = 1;
 const DUMMY_SLOT = 2;
@@ -164,7 +165,7 @@ class MeasurementSandbox extends CombatMatch {
       from: null,
       bossLightning: true,
       target: targetSlot,
-      amount: 10,
+      amount: fromLegacyHealth(10),
     });
   }
 }

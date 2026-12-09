@@ -1,3 +1,4 @@
+import { fromLegacyHealth } from '../../combat/health-units.ts';
 import { actionLocked } from '../combat/raid-control.ts';
 import { attackWindupTicks, isProjectileAttack } from '../../combat/attack-rule.ts';
 import { raidMovementInput } from '../movement/raid-movement-input.ts';
@@ -241,7 +242,7 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
   const movementCall = call && 'movement' in call ? call.movement : undefined;
   const retreat = movementCall
     ? movementCall === 'retreat'
-    : !keepDistance && !target && partner.respawn > 0 && r.hp < 40 && r.z > 0;
+    : !keepDistance && !target && partner.respawn > 0 && r.hp < fromLegacyHealth(40) && r.z > 0;
   // Basics strike the nearest thing, and the wagon is right ahead. To finish a wounded rival the
   // bot sits a step behind it, which makes it the nearer target even when it hugs the hull. An
   // answered blow is traded with skills from the bot's place at the wagon.
@@ -270,8 +271,9 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
   const opener = openingSkill.kind;
   const needsHealing =
     opener === 'ward' &&
-    (r.hp <= r.stats.hp - 15 ||
-      (partner.hp <= partner.stats.hp - 15 && view.canShield(r.slot, partner.slot)));
+    (r.hp <= r.stats.hp - fromLegacyHealth(15) ||
+      (partner.hp <= partner.stats.hp - fromLegacyHealth(15) &&
+        view.canShield(r.slot, partner.slot)));
   const distance = Math.hypot(point.x - r.x, point.z - r.z);
   // The marker is a road tile. Lead the moving formation by the road travel during the jump.
   const leapTarget = target ?? wagonContact(r, view.tick + RAID_LEAP_TICKS);
@@ -292,7 +294,10 @@ function driveRaidBot(view: RaidBotWorld, r: RaidRunner, send: RaidOrder, policy
   const needsEvasion = !!nearest && nearestDistance < 4 && (r.hp < r.stats.hp * 0.55 || !!danger);
   const inSlamRange = leap.kind !== 'leap' || distance <= r.stats.radius;
   const wounded = [r, partner]
-    .filter((ally) => ally.hp <= ally.stats.hp - 15 && view.canShield(r.slot, ally.slot))
+    .filter(
+      (ally) =>
+        ally.hp <= ally.stats.hp - fromLegacyHealth(15) && view.canShield(r.slot, ally.slot),
+    )
     .sort((a, b) => a.hp / a.stats.hp - b.hp / b.stats.hp)[0];
   const supportSkill =
     wounded &&

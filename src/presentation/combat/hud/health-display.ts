@@ -5,8 +5,8 @@ import {
   type HealthChange,
 } from '#game/combat/combat-state.ts';
 
-// Original footage shows divisions. The unit here uses restoration HP.
-export const HP_PER_SEGMENT = 25;
+// The video measurements put one health bar division at about 200 HP.
+export const HP_PER_SEGMENT = 200;
 export function healthMeter(combatant: CombatantView, tick: number) {
   const alive = !combatant.respawn && combatant.hp > 0;
   const shield =

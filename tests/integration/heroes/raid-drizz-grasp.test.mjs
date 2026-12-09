@@ -46,7 +46,7 @@ test('an absorbed Drizz Q passes its skin hand to the moving victim and releases
   await equipDrizz(scene);
   const match = lineup(),
     victim = match.combatants[2];
-  victim.barrier = { amount: 100, until: 100 };
+  victim.barrier = { amount: 870, until: 100 };
   function drawAt(subtick, reduced = false) {
     draw(match, subtick, 0, reduced, match.tick + subtick);
     shots(match, subtick, reduced);

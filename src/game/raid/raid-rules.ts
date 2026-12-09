@@ -1,3 +1,4 @@
+import { fromLegacyHealth } from '../combat/health-units.ts';
 import { combatJumpApexMetres, combatLeapApexMetres } from '../combat/combatant-height.ts';
 import { leapTravelTicks } from '../combat/movement/air-timing.ts';
 import {
@@ -44,7 +45,7 @@ export const RAID_RUN_LIMIT_X =
 export const ROUND_MINUTES = 5;
 export const raidRoundTicks = (tickRate: number) => ROUND_MINUTES * 60 * tickRate;
 export const ROUND_TICKS = raidRoundTicks(RAID_HZ);
-export const WAGON_HP = 6300;
+export const WAGON_HP = fromLegacyHealth(6300);
 export const RAID_LOCOMOTION = {
   roadMetresPerSecond: 6,
   runMetresPerSecond: 2.8,

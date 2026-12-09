@@ -1,3 +1,4 @@
+import { fromLegacyHealth } from '#game/combat/health-units.ts';
 import { RAID_HZ, RAID_ROAD_WIDTH } from '#game/raid/raid-rules.ts';
 
 // Distances are metres. Adjacent pillars in the reference footage are about 1/8 road width apart.
@@ -10,8 +11,8 @@ export const RAID_ELECTRIC_GRID = {
 
 // Windup, impact and stun durations are simulation ticks. Stun time is a remake tuning value.
 export const RAID_COUNTERS = {
-  low: { windup: 30, active: 7, damage: 20, stunTicks: 18 },
-  pillar: { windup: 42, active: 9, damage: 26, stunTicks: 18 },
+  low: { windup: 30, active: 7, damage: fromLegacyHealth(20), stunTicks: 18 },
+  pillar: { windup: 42, active: 9, damage: fromLegacyHealth(26), stunTicks: 18 },
 } as const;
 
 const narrowBank = 3;

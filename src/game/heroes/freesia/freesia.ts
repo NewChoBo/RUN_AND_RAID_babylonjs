@@ -1,3 +1,4 @@
+import { fromLegacyHealth, legacyHealthFactor } from '../../combat/health-units.ts';
 import { freesiaStats } from '#content/combat/hero-stats.ts';
 import {
   defineHero,
@@ -14,7 +15,7 @@ import { defenseBreak } from '../../combat/stat-effects.ts';
 import { bolt } from '../../combat/skills/skill-effects.ts';
 import { startSkillCooldown } from '../../combat/skills/skill-cooldowns.ts';
 
-const flowerGrace = { magicResistancePerPower: 0.25 } as const;
+const flowerGrace = { magicResistancePerPower: 0.25 / legacyHealthFactor } as const;
 const hideAndSeekSeconds = 2;
 const pollen = {
   radius: 3,
@@ -166,7 +167,7 @@ export const freesia = defineHero('freesia', {
       allyEffect: 'barrier',
       apply(c: HeroCombat, cast: SkillCast<'target'>) {
         if (typeof cast.target === 'number' && c.ally(cast.target)) {
-          c.barrier(cast.target, 12, 75, cast.skill);
+          c.barrier(cast.target, fromLegacyHealth(12), 75, cast.skill);
           c.guardControl(cast.target, 75);
         }
         c.record(cast.skill, cast.point);

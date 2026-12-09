@@ -1,3 +1,4 @@
+import { fromLegacyHealth } from '../../combat/health-units.ts';
 import type { CombatAttackEffect } from '#content/combat/attack-effects.ts';
 import type { HeroCombat, HeroEvents, Hit } from '../hero-definition.ts';
 import type { CombatTarget, Skill } from '../../combat/combat-state.ts';
@@ -61,7 +62,7 @@ export class Frostbite implements HeroEvents {
     if (hit.skill === 2 && hit.rule?.effectStage === 'periodic') {
       const rank = (c.self.rageLoadout.iceShieldRank ?? 1) - 1;
       const flat = counter.baseDamage[rank]! + (chilled ? counter.frostbiteBonus[rank]! : 0);
-      return Math.round(flat / counter.flatDamageDivisor + hit.amount);
+      return Math.round(fromLegacyHealth(flat / counter.flatDamageDivisor) + hit.amount);
     }
     return chilled ? Math.round(hit.amount * passive.frostbiteDamageMultiplier) : hit.amount;
   }

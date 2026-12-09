@@ -1,3 +1,4 @@
+import { fromLegacyHealth } from '../../combat/health-units.ts';
 import {
   defineHero,
   type CombatRead,
@@ -67,7 +68,7 @@ const shieldCharge = {
 } satisfies HeroSkill<unknown, 'target'>;
 
 export const theresa = defineHero('theresa', {
-  stats: { ...chartStats.theresa, power: 10, radius: 3 },
+  stats: { ...chartStats.theresa, power: fromLegacyHealth(10), radius: 3 },
   create: () => new Theresa(),
   skills: {
     q: {
@@ -75,7 +76,7 @@ export const theresa = defineHero('theresa', {
       attack: { kind: 'none', area: { kind: 'circle', radius: 3 } },
       apply(c, cast) {
         for (const ally of c.allies(cast.point, cast.radius))
-          c.heal(ally, ally === c.self.slot ? 28 : 14);
+          c.heal(ally, fromLegacyHealth(ally === c.self.slot ? 28 : 14));
         c.record(cast.skill, c.self, 'ground');
       },
     },

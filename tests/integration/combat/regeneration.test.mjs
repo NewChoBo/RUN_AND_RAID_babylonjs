@@ -38,9 +38,9 @@ const perSecond = (r) => Math.floor(exactPerSecond(r));
 
 test('a wounded hero regenerates its grade every second, five times faster after five quiet seconds', () => {
   const { match, hammer, step, lastHurt } = field();
-  hammer.hp = 50;
+  hammer.hp = 400;
   for (let i = 0; i < RAID_HZ; i++) step();
-  close(hammer.hp, 50 + perSecond(hammer), 'one second at the base rate');
+  close(hammer.hp, 400 + perSecond(hammer), 'one second at the base rate');
   assert.equal(hammer.resting, false);
   while (!hammer.resting) step();
   assert.equal(match.tick - lastHurt(), heroRegeneration('hammer').restAfterSeconds * RAID_HZ);
@@ -48,7 +48,10 @@ test('a wounded hero regenerates its grade every second, five times faster after
   const before = hammer.hp;
   for (let i = 0; i < RAID_HZ; i++) step();
   if (match.tick - lastHurt() >= heroRegeneration('hammer').restAfterSeconds * RAID_HZ + RAID_HZ)
-    close(hammer.hp - before, Math.floor(5 * exactPerSecond(hammer)), 'five times faster at rest');
+    assert.ok(
+      Math.abs(hammer.hp - before - 5 * exactPerSecond(hammer)) < 1,
+      'five times faster at rest, with fractional carry',
+    );
   while (!hammer.resting) step();
   assert.ok(combatStatusEntries(match, hammer).some((entry) => entry.label === 'resting'));
   hammer.hp = hammer.stats.hp - 0.01;
@@ -60,7 +63,7 @@ test('a wounded hero regenerates its grade every second, five times faster after
 
 test('any hit, even one a shield absorbs, ends the rest and starts the five seconds again', () => {
   const { match, hammer, step } = field();
-  hammer.hp = 50;
+  hammer.hp = 400;
   while (!hammer.resting) step();
   hammer.shield = 10000;
   assert.ok(match.cast(2, 1, 0), 'Rend strikes into the shield');
@@ -77,21 +80,24 @@ test('any hit, even one a shield absorbs, ends the rest and starts the five seco
     } else if (match.tick - hitAt < RAID_HZ)
       assert.equal(hammer.hp, before, 'nothing within the second');
   }
-  close(hammer.hp - before, perSecond(hammer), 'back at the base rate');
+  assert.ok(
+    Math.abs(hammer.hp - before - exactPerSecond(hammer)) < 1,
+    'back at the base rate, with fractional carry',
+  );
 });
 
 test('a helmet raises regeneration and Holy Aura lends allies three quarters of Alice’s own', () => {
   const { match, hammer } = field();
-  hammer.hp = 50;
+  hammer.hp = 400;
   hammer.modifiers = { ...hammer.modifiers, regenPercent: 25 };
   for (let i = 0; i < RAID_HZ; i++) match.step();
-  close(hammer.hp - 50, perSecond(hammer), 'with the helmet');
+  close(hammer.hp - 400, perSecond(hammer), 'with the helmet');
   const { match: paired, hammer: partnered, alice } = field('alice');
-  partnered.hp = 50;
+  partnered.hp = 400;
   Object.assign(alice, { x: partnered.x + 4, z: partnered.z });
   for (let i = 0; i < RAID_HZ; i++) paired.step();
   close(
-    partnered.hp - 50,
+    partnered.hp - 400,
     Math.floor(exactPerSecond(partnered) + 0.75 * exactPerSecond(alice)),
     'within 10 m',
   );
@@ -112,14 +118,14 @@ test('a training dummy keeps its wounds', () => {
 
 test('health stays whole: a share below one HP waits for the next second', () => {
   const { hammer, step } = field();
-  hammer.hp = 50;
+  hammer.hp = 400;
   const share = exactPerSecond(hammer);
   assert.ok(!Number.isInteger(share), 'the grade earns a fraction of HP a second');
   // The wagon's lightning strikes at three seconds.
   for (let second = 1; second <= 2; second++) {
     for (let i = 0; i < RAID_HZ; i++) step();
     assert.ok(Number.isInteger(hammer.hp), `whole HP after ${second} s: ${hammer.hp}`);
-    assert.equal(hammer.hp, 50 + Math.floor(second * share + 1e-9));
+    assert.equal(hammer.hp, 400 + Math.floor(second * share + 1e-9));
   }
 });
 

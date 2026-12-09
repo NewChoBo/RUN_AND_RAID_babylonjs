@@ -1,7 +1,13 @@
+import { fromLegacyHealth } from '#game/combat/health-units.ts';
 export const RAID_TUTORIAL_MATCH = {
   roster: ['hammer', 'theresa', 'kaiken', 'longshot'],
   opponentSlot: 2,
-  opponentStats: { hp: 68, power: 4, basicAttack: 5, cooldown: 45 },
+  opponentStats: {
+    hp: fromLegacyHealth(68),
+    power: fromLegacyHealth(4),
+    basicAttack: fromLegacyHealth(5),
+    cooldown: 45,
+  },
   steerDistanceMetres: 1.2,
   walkingGapMetres: 4,
   jumpDistanceMetres: 3.6,

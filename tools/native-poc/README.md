@@ -23,7 +23,7 @@ Node 기준값만 확인할 때는 `node tools/native-poc/check.mjs --node-only`
 
 ## 엔진 이식 시 경기 결과 비교
 
-[규칙 100 해머 봇전](../../tests/fixtures/raid/hammer-v100.replay.json)은 게임의 다시 보기에서 열 수 있다. [원 경기의 체크포인트](../../tests/fixtures/raid/hammer-v100.trace.json)에는 네 좌석의 위치·체력·부활·쿨다운, 팀별 마차 피해, 직전 체크포인트 이후의 모든 피격이 들어 있다. 피격 배열의 각 행은 틱, 공격자, 대상, 스킬, 체력 변화량, 흡수량 순이다. [회귀 테스트](../../tests/integration/raid/raid-combat-baseline.test.mjs)는 두 번 독립적으로 재생해 원 경기와 비교한다. 다른 런타임의 규칙 100 출력은 다음 명령으로 비교한다.
+[규칙 100 해머 봇전](../../tests/fixtures/raid/hammer-current.replay.json)은 게임의 다시 보기에서 열 수 있다. [원 경기의 체크포인트](../../tests/fixtures/raid/hammer-current.trace.json)에는 네 좌석의 위치·체력·부활·쿨다운, 팀별 마차 피해, 직전 체크포인트 이후의 모든 피격이 들어 있다. 피격 배열의 각 행은 틱, 공격자, 대상, 스킬, 체력 변화량, 흡수량 순이다. [회귀 테스트](../../tests/integration/raid/raid-combat-baseline.test.mjs)는 두 번 독립적으로 재생해 원 경기와 비교한다. 다른 런타임의 규칙 100 출력은 다음 명령으로 비교한다.
 
 ```powershell
 node tools/native-poc/compare-match.mjs --current --reference

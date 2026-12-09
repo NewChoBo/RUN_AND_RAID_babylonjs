@@ -302,7 +302,7 @@ test('Freesia Q applies three target-bound pulses to the allies and opponents it
   for (const r of match.combatants) Object.assign(r, { z: -18, basic: 9999 });
   freesia.x = 0;
   ally.x = -2.9;
-  ally.hp -= 40;
+  ally.hp -= 348;
   victim.x = 2.9;
   late.x = -3.1;
   assert.equal(match.skillRange(0, 0).range, 15);
@@ -848,8 +848,8 @@ test('Vallet W fires forward and deals the same damage once along the actual rec
   assert.deepEqual(
     hits.map(({ target, beforeDefense }) => [target, beforeDefense]),
     [
-      [rear.slot, 20],
-      [forward.slot, 20],
+      [rear.slot, 174],
+      [forward.slot, 174],
     ],
   );
   assert.ok(hits[0].tick >= 2 && hits[0].tick < hits[1].tick);
@@ -906,16 +906,16 @@ test('Vallet R attenuates piercing rounds and flashes only on the two magical bl
     }
   }
   for (const [slot, expected] of [
-    [near.slot, 60],
-    [far.slot, 30],
+    [near.slot, 522],
+    [far.slot, 261],
   ]) {
     const contacts = byVictim.get(slot);
     assert.deepEqual(
       contacts.map(({ school, beforeDefense }) => [school, beforeDefense]),
       [
         ['physical', expected],
-        ['magic', 10],
-        ['magic', 10],
+        ['magic', 87],
+        ['magic', 87],
       ],
     );
     const [direct, firstBleed, secondBleed] = contacts;
@@ -1042,7 +1042,7 @@ test('Theresa R distinguishes the cast column from its later healing and damage 
   for (const runner of match.combatants) Object.assign(runner, { x: 0, z: -25, basic: 999 });
   const [theresa, ally, enemy, outside] = match.combatants;
   theresa.rage = 100;
-  ally.hp -= 40;
+  ally.hp -= 348;
   enemy.z += 2;
   outside.x = 9;
   assert.ok(match.cast(0, 3));

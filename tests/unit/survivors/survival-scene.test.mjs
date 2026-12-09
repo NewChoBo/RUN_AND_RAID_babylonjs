@@ -151,7 +151,7 @@ test('one survival frame becomes nodes and draws for every driver', () => {
     barrier: 0,
     max: runner.stats.hp,
     ally: true,
-    segment: 25,
+    segment: 200,
   });
   assert.equal(slimeBar.ally, false);
   assert.equal(slimeBar.anchor.y, slime.position.y + 1.5);
@@ -270,6 +270,10 @@ test('drivers without their own combat effects draw a hit as primitives, and pra
 /** The capture tool's session: stand, run, then aim and cast each skill. */
 function scriptedFrames() {
   const practice = new HeroPractice('hammer', 'slime');
+  // Keep the target available for all four casts, regardless of the current monster tuning.
+  const target = practice.match.combatants[1];
+  const hp = 4_000;
+  Object.assign(target, { hp, stats: { ...target.stats, hp } });
   const samples = {};
   const preview = (skill) => {
     const combatants = practice.combatView.combatants;

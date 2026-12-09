@@ -170,6 +170,8 @@ test('chain lightning leaps from basic hits, not from the burn a basic hit left'
   };
   const auto = { ...idle, auto: true };
   for (let i = 0; i < 600 && !player.afflictions.length; i++) {
+    for (const monster of match.combatants.slice(1))
+      if (!monster.respawn && monster.hp > 0) monster.hp = 1000;
     player.hp = player.stats.hp;
     practice.step(run.choices ? { ...idle, choose: 0 } : auto);
   }

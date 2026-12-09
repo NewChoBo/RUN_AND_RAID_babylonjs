@@ -68,6 +68,7 @@ test('last survivor requires the living player and eliminates the three real opp
   assert.equal(game.practice.mapBattleState.alive, 1);
   assert.ok(game.practice.match.combatants.slice(1).every((r) => r.respawn > 100000));
   const defeated = trial({ kind: 'soleSurvivor' }, 'win', [], 'longshot');
+  defeated.practice.combatant.hp = 1;
   while (!defeated.run.outcome && defeated.practice.tick < 1000)
     defeated.step({ ...input, auto: false });
   assert.equal(defeated.run.outcome, 'lose');
@@ -83,7 +84,7 @@ test('opponents destroy the chosen instance. Its model slot and collision disapp
   while (!game.run.outcome && game.practice.tick < 1400) {
     game.step({ ...input, auto: false });
     const hp = game.practice.mapBattleState.objects[0].hp;
-    if (hp > 0 && hp < 60) damaged = true;
+    if (hp > 0 && hp < game.practice.mapBattleState.objects[0].maxHp) damaged = true;
   }
   assert.ok(damaged);
   assert.equal(game.run.outcome, 'lose');

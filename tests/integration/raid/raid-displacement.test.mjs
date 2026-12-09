@@ -39,7 +39,7 @@ test('a target blinking mid-rush does not teleport Drizz off his dash path', () 
 test('shielded pushes keep the body continuous on a second hit and settle at the combat position', () => {
   const m = prepare(),
     target = m.combatants[2];
-  target.barrier = { amount: 100, until: 100 };
+  target.barrier = { amount: 870, until: 100 };
   assert.ok(m.cast(0, 0));
   m.step();
   const contact = m.healthChanges.find((hit) => hit.target === target.slot);

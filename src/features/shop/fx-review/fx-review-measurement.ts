@@ -1,3 +1,4 @@
+import { fromLegacyHealth } from '#game/combat/health-units.ts';
 import { pawnConditions } from '#game/combat/pawn-feedback.ts';
 import { loadRaidHeroes, raidBasicReach, raidSkill } from '#game/raid/heroes/hero-catalog.ts';
 import type { RaidHero } from '#game/raid/heroes/hero-id.ts';
@@ -97,7 +98,9 @@ export async function measureFxSkills(hero: RaidHero, shield: boolean, distance:
   const lineup = [hero, 'theresa', 'flare', 'jade'] as const;
   await loadRaidHeroes(lineup);
   return slots.map((skill) => {
-    const match = new RaidMatch(lineup, undefined, [], { [targetSlot]: { hp: 10000 } });
+    const match = new RaidMatch(lineup, undefined, [], {
+      [targetSlot]: { hp: fromLegacyHealth(10_000) },
+    });
     const player = match.combatants[0]!;
     const target = match.combatants[targetSlot]!;
     for (const runner of match.combatants) Object.assign(runner, { basic: 10000 });

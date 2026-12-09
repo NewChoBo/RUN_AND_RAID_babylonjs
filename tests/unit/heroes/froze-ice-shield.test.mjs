@@ -23,10 +23,10 @@ function blockFlare(match) {
 
 test('Ice Blades deal six half-second hits around the moving caster and use the selected E rank', () => {
   for (const [rank, first, chilled] of [
-    [1, 6, 7],
-    [2, 8, 9],
-    [3, 9, 11],
-    [4, 11, 13],
+    [1, 52, 60],
+    [2, 66, 77],
+    [3, 81, 94],
+    [4, 96, 110],
   ]) {
     const match = practice(rank);
     const [froze, ally, enemy] = match.combatants;
@@ -53,12 +53,12 @@ test('Ice Blades deal six half-second hits around the moving caster and use the 
   flare.z = -12.5;
   hammer.z = -21.5;
   advance(match, 16);
-  assert.equal(flare.hp, 99);
-  assert.equal(hammer.hp, 140);
+  assert.equal(flare.hp, 898);
+  assert.equal(hammer.hp, 1220);
   froze.z = -20;
   advance(match, 31);
-  assert.equal(flare.hp, 99);
-  assert.equal(hammer.hp, 135);
+  assert.equal(flare.hp, 898);
+  assert.equal(hammer.hp, 1172);
 });
 
 test('basics and physical skills leave the guard up, expiry is silent, and a knockout ends the blades', () => {
@@ -70,7 +70,7 @@ test('basics and physical skills leave the guard up, expiry is silent, and a kno
   assert.ok(match.cast(0, 2));
   assert.ok(match.cast(3, 0));
   advance(match, attackTiming.hammer.slamContact);
-  assert.ok(froze.hp < 115 && froze.heroView.guardUntil === 60);
+  assert.ok(froze.hp < froze.stats.hp && froze.heroView.guardUntil === 60);
   assert.equal(froze.heroView.iceBladesUntil, 0);
   advance(match, 59);
   assert.ok(match.cast(2, 1));

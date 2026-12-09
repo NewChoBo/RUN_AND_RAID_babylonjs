@@ -60,16 +60,16 @@ test('the delayed Distortion uses the current distance from Abyss to each victim
   advance(match, RAID_HZ - 1);
   caster.x = 2;
   match.step();
-  assert.equal(HEROES.hammer.hp - near.hp, raidChampionDamage(near.hero, 'magic', 37.5));
-  assert.equal(HEROES.kali.hp - far.hp, raidChampionDamage(far.hero, 'magic', 30));
+  assert.equal(HEROES.hammer.hp - near.hp, raidChampionDamage(near.hero, 'magic', 326.25));
+  assert.equal(HEROES.kali.hp - far.hp, raidChampionDamage(far.hero, 'magic', 261));
 });
 
 test('the wagon is eligible and an archived runner keeps its borrowed spell damage at either distance', () => {
   for (const [hero, z, expected] of [
-    ['abyss', 7, 30],
-    ['abyss', 6.5, 24],
-    ['dwight', 7, 30],
-    ['dwight', 6.5, 30],
+    ['abyss', 7, 261],
+    ['abyss', 6.5, 209],
+    ['dwight', 7, 261],
+    ['dwight', 6.5, 261],
   ]) {
     const match = encounter(hero);
     match.combatants[0].z = z;

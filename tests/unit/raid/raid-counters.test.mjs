@@ -457,7 +457,7 @@ test('stagger holds steering and basic attacks, denies jumps and casts, then res
   assert.equal(victim.stunned, 0);
   while (theresa.dash) match.step();
   assert.equal(victim.staggered, 0);
-  assert.ok(victim.hp < 98 && victim.x > x);
+  assert.ok(victim.hp < victim.stats.hp && victim.x > x);
   assert.ok(victim.jumping > 0);
   assert.equal(victim.basic, 0);
   assert.equal(victim.stunned, 23);

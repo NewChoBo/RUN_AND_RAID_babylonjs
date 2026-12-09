@@ -1,10 +1,11 @@
+import { fromLegacyHealth } from '#game/combat/health-units.ts';
 import { heroKit, type HeroId, type ORIGINAL_HERO_IDS } from '#game/heroes/hero-id.ts';
 import type { HeroStats } from '#game/heroes/hero-definition.ts';
 import type { CombatModifiers } from '#game/combat/combat-loadout.ts';
 
 // The cafe chart (3424) publishes bars, not absolute values. These scales are in game units.
-const health = { 2: 105, 3: 115, 4: 140, 5: 155 };
-const basicDamage = { 3: 12, 4: 15, 5: 18 };
+const health = { 2: 950, 3: 1000, 4: 1220, 5: 1400 };
+const basicDamage = { 3: fromLegacyHealth(12), 4: fromLegacyHealth(15), 5: fromLegacyHealth(18) };
 // Start-to-start at 30 Hz. The longest default basic take is 30 ticks.
 const attackIntervalTicks = { 3: 36, 4: 34, 5: 32 };
 
@@ -73,9 +74,9 @@ export function adjustedBasicStats(
 }
 
 export const freesiaStats = {
-  hp: 96,
-  basicAttack: 12,
-  power: 10,
+  hp: 990,
+  basicAttack: fromLegacyHealth(12),
+  power: fromLegacyHealth(10),
   reach: 8,
   cooldown: 32,
   radius: 4,
@@ -83,6 +84,6 @@ export const freesiaStats = {
 export const magnusStats = {
   ...chartStats.magnus,
   reach: chartStats.magnus.reach + 0.3,
-  power: 10,
+  power: fromLegacyHealth(10),
   radius: 4,
 } as const;

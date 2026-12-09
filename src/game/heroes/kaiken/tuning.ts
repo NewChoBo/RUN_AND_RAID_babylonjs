@@ -1,7 +1,8 @@
+import { fromLegacyHealth } from '../../combat/health-units.ts';
 import { chartStats } from '#content/combat/hero-stats.ts';
 import { standardContact } from '#content/combat/contact-profile.ts';
 
-export const stats = { ...chartStats.kaiken, power: 9, radius: 3.1 } as const;
+export const stats = { ...chartStats.kaiken, power: fromLegacyHealth(9), radius: 3.1 } as const;
 export const fullMoon = {
   range: 7.5,
   dashTicks: 18,
@@ -10,7 +11,11 @@ export const fullMoon = {
   powerScale: 2,
 } as const;
 export const moonDance = { ticks: 75, radius: 4, powerScale: 2 } as const;
-export const moonPassive = { maxStacks: 5, ticksPerStack: 60, damagePerStack: 2 } as const;
+export const moonPassive = {
+  maxStacks: 5,
+  ticksPerStack: 60,
+  damagePerStack: fromLegacyHealth(2),
+} as const;
 export const crescent = {
   reach: 13,
   speed: 19,

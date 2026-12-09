@@ -1,3 +1,4 @@
+import { fromLegacyHealth } from '../../combat/health-units.ts';
 import { magnusStats } from '#content/combat/hero-stats.ts';
 import { magnusUltimateCooldown } from '#content/combat/hero-cooldowns.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
@@ -53,7 +54,7 @@ class Magnus implements HeroEvents {
   onOutgoingHit(c: HeroCombat, hit: Hit) {
     const opening = this.openingStrike && hit.skill === undefined;
     if (opening) this.openingStrike = false;
-    return hit.amount + (opening ? 10 : 0);
+    return hit.amount + (opening ? fromLegacyHealth(10) : 0);
   }
   onTimersAdvanced(c: HeroCombat) {
     const remaining = this.view.magneticFieldUntil - c.tick();
@@ -119,7 +120,7 @@ export const magnus = defineHero('magnus', {
           for (const id of c.damageTargets(cast.point, cast.radius))
             c.strike(id, { powerScale: 2, control: [taunt(authoredCombatHz)] }, cast.skill);
         } else {
-          c.barrier(c.self.slot, 24, 5 * authoredCombatHz, cast.skill);
+          c.barrier(c.self.slot, fromLegacyHealth(24), 5 * authoredCombatHz, cast.skill);
           state.view.magneticFieldUntil = c.tick() + 5 * authoredCombatHz;
           state.magneticRadius = cast.radius;
         }
@@ -134,7 +135,10 @@ export const magnus = defineHero('magnus', {
       },
       apply(c, cast, state) {
         if (state.view.shieldMode)
-          c.heal(c.self.slot, 12 + 8 * c.opponentCount(cast.point, cast.radius));
+          c.heal(
+            c.self.slot,
+            fromLegacyHealth(12) + fromLegacyHealth(8) * c.opponentCount(cast.point, cast.radius),
+          );
         else state.view.attackBoostUntil = c.tick() + 5 * authoredCombatHz;
         c.record(cast.skill, c.self);
       },

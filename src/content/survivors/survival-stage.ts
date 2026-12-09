@@ -1,9 +1,10 @@
+import { fromLegacyHealth } from '#game/combat/health-units.ts';
 import type { SurvivalStage } from '#game/survivors/run/survival-round.ts';
 import { survivalAugments } from './augments.ts';
 
 const lightning = {
   radius: 2.4,
-  damage: 14,
+  damage: fromLegacyHealth(14),
   stunSeconds: 0.5,
   telegraphSeconds: 1.2,
   spread: 7,
@@ -112,7 +113,7 @@ export const survivalStageOne: SurvivalStage = {
         maximum: 9,
         intervalSeconds: 2,
       },
-      lightning: { ...lightning, everySeconds: 1, count: 4, damage: 16 },
+      lightning: { ...lightning, everySeconds: 1, count: 4, damage: fromLegacyHealth(16) },
       enemyDamagePercent: 15,
       enemyToughnessPercent: 15,
     },
@@ -150,7 +151,7 @@ export const survivalStageOne: SurvivalStage = {
         maximum: 8,
         intervalSeconds: 2.5,
       },
-      lightning: { ...lightning, everySeconds: 2.4, count: 3, damage: 18 },
+      lightning: { ...lightning, everySeconds: 2.4, count: 3, damage: fromLegacyHealth(18) },
       enemyDamagePercent: 30,
       enemyToughnessPercent: 25,
     },

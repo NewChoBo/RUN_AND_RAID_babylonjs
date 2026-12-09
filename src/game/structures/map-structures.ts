@@ -1,3 +1,4 @@
+import { fromLegacyHealth } from '../combat/health-units.ts';
 import { Deployables, type Deployable } from '../combat/deployables.ts';
 import {
   placedCollider,
@@ -58,7 +59,11 @@ export class MapStructures {
         { x, z },
         0,
         { slot: -1, team },
-        { maxHp: 60, lifetimeTicks: Infinity, contactRadius: Math.max(spec.halfX, spec.halfZ) },
+        {
+          maxHp: fromLegacyHealth(60),
+          lifetimeTicks: Infinity,
+          contactRadius: Math.max(spec.halfX, spec.halfZ),
+        },
         { spec, box, hitBoxes: hitBoxes?.length ? hitBoxes : [box] },
       );
     }

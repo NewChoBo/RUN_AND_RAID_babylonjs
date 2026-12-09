@@ -14,12 +14,12 @@ test('the archived Hammer match is rejected by the current replay player', async
   await assert.rejects(createRaidReplayPlayer(tape), /incompatible raid replay/);
 });
 
-test('the exported rule 100 bot match replays twice against the live match checkpoints', async () => {
+test('the exported current bot match replays twice against the live match checkpoints', async () => {
   const fixture = (name) =>
     readFileSync(new URL('../../fixtures/raid/' + name, import.meta.url), 'utf8');
-  const { replay } = decodeRaidReplayFile(fixture('hammer-v100.replay.json'));
+  const { replay } = decodeRaidReplayFile(fixture('hammer-current.replay.json'));
   assert.ok(replay, 'the replay file must open through the in-game importer');
-  const expected = JSON.parse(fixture('hammer-v100.trace.json'));
+  const expected = JSON.parse(fixture('hammer-current.trace.json'));
   const ticks = expected.checkpoints.map(({ tick }) => tick);
   for (let run = 0; run < 2; run++) {
     const player = await createRaidReplayPlayer(replay.tape);
