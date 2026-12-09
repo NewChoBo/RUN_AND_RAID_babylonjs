@@ -18,6 +18,8 @@ interface PlayerFrame {
   subtick: number;
   aimYaw?: number;
   action?: CombatAction;
+  /** Seconds for a presentation-only turn towards the current facing. */
+  turnDt?: number;
 }
 
 export function createFieldPlayerPresentation(
@@ -28,7 +30,8 @@ export function createFieldPlayerPresentation(
 ) {
   const combat = new CombatMotion(hero);
   const heading = new CombatHeading();
-  return ({ view, position, delta, seconds, subtick, aimYaw, action }: PlayerFrame) => {
+  let renderedYaw: number | undefined;
+  return ({ view, position, delta, seconds, subtick, aimYaw, action, turnDt }: PlayerFrame) => {
     const { tick, actions, combatants } = view;
     const combatant = combatants[slot]!;
     const frame = combat.resolve(motion, combatant, actions, { tick, subtick });
@@ -41,12 +44,23 @@ export function createFieldPlayerPresentation(
     );
     const front = heading.update(combatant, tick, combatant.yaw, actionFacing);
     const yaw = actionFacing ?? (frame.groundedStun ? undefined : aimYaw) ?? front;
+    if (yaw === undefined || renderedYaw === undefined || !turnDt || combatant.respawn)
+      renderedYaw = yaw;
+    else {
+      const offset = yaw - renderedYaw;
+      renderedYaw += Math.atan2(Math.sin(offset), Math.cos(offset)) * (1 - Math.exp(-25 * turnDt));
+    }
     const run = combat.stanceClip(motion, combatant, 'run', 'run');
     const moving = Math.hypot(delta.x, delta.z) * combatant.tickRate >= 0.05;
     // Legs run while the body touches its ground, a ledge or a crate as much as the open field:
     // the same judgement that picks a grounded or an airborne attack.
     const grounded = !isAirborne(combatant);
     const gait = moving && !frame.groundedStun && grounded ? { clip: run, seconds } : undefined;
-    return { yaw, run, playback: selectFreeMovementPlayback(frame, gait), swing: frame.swing };
+    return {
+      yaw: renderedYaw,
+      run,
+      playback: selectFreeMovementPlayback(frame, gait),
+      swing: frame.swing,
+    };
   };
 }

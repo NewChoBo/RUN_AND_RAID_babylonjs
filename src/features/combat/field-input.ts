@@ -20,7 +20,10 @@ const moveKeys = new Set([
 export function createFieldInput(
   /** A direction on the screen as one on the ground, for the camera the field is seen with. */
   direction: (right: number, up: number) => CombatPoint,
-  direct?: { takeAttack(): Command['directBasic']; heading(): number },
+  direct?: {
+    takeAttack(): Command['directBasic'];
+    heading(move: CombatPoint, attacking: boolean, attackYaw?: number): number;
+  },
 ) {
   const keys = new Set<string>();
   let stickX = 0;
@@ -60,21 +63,29 @@ export function createFieldInput(
       order = next;
     },
     /** Forget the held keys and the orders no tick has taken. */
-    clear() {
-      keys.clear();
+    clear(keepMovement = false) {
+      if (!keepMovement) keys.clear();
       jump = false;
       order = undefined;
     },
     /** The command of the next tick. A jump or a skill order goes out once. */
     take(): Command {
+      const move = direction(
+        stickX + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'),
+        -stickY + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown'),
+      );
+      const directBasic = direct?.takeAttack();
+      const attackYaw = order?.direction
+        ? Math.atan2(order.direction.dx, order.direction.dz)
+        : directBasic?.facing;
       const command: Command = {
-        move: direction(
-          stickX + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'),
-          -stickY + pressed('KeyW', 'ArrowUp') - pressed('KeyS', 'ArrowDown'),
-        ),
+        move,
         target: order?.target,
         auto: !direct && auto,
-        ...(direct && { directBasic: direct.takeAttack(), facing: direct.heading() }),
+        ...(direct && {
+          directBasic,
+          facing: direct.heading(move, !!directBasic || !!order, attackYaw),
+        }),
         shoot: false,
         jump,
         skill: order?.skill,

@@ -1,13 +1,18 @@
 import { t } from '#content/locales/locale.ts';
 import {
-  behindHero,
   clampPitch,
+  createThirdPersonCamera,
   initialPitch,
   thirdPersonDirection,
+  type Shoulder,
 } from '#presentation/third-person/camera.ts';
 import { devicePreferences } from '../../platform/browser/device/preferences.ts';
 import { uiButton } from '../../ui/elements.ts';
 import type { FieldCombatMode } from '../combat/field-combat-mode.ts';
+
+const adsSensitivity = 0.55;
+const adsSpeed = 0.58;
+const turnRate = 16;
 
 export const createThirdPersonControls: FieldCombatMode['controls'] = (
   surface,
@@ -16,15 +21,22 @@ export const createThirdPersonControls: FieldCombatMode['controls'] = (
   aimShot,
   releaseInput,
   initialHeading = 0,
+  tickRate = 30,
 ) => {
   let yaw = initialHeading;
   let pitch = initialPitch;
+  let facing = initialHeading;
+  let shoulder: Shoulder = 1;
+  let aiming = false;
+  let rightHeld = false;
+  const look = createThirdPersonCamera();
   let pressed: ReturnType<typeof aimShot>;
   let state: 'free' | 'requesting' | 'locked' | 'local' | 'touch' = matchMedia('(pointer: coarse)')
     .matches
     ? 'touch'
     : 'free';
   let pending = false;
+  let pointerIsMouse = true;
   let leftNativeLock = -Infinity;
   let lastMouse: { x: number; y: number } | undefined;
   let drag: { id: number; x: number; y: number } | undefined;
@@ -33,33 +45,51 @@ export const createThirdPersonControls: FieldCombatMode['controls'] = (
   reticle.setAttribute('aria-hidden', 'true');
   const enter = uiButton(t('thirdPerson', 'enter'), { action: capture });
   enter.classList.add('tps-enter');
-  reticle.hidden = enter.hidden = true;
-  surface.parentElement?.append(reticle, enter);
+  const aimButton = uiButton(t('thirdPerson', 'preciseAim'), {
+    variant: 'compact',
+    action: () => {
+      if (state === 'touch' && enabled()) setAiming(!aiming);
+    },
+  });
+  aimButton.classList.add('tps-aim');
+  aimButton.setAttribute('aria-pressed', 'false');
+  reticle.hidden = enter.hidden = aimButton.hidden = true;
+  surface.parentElement?.append(reticle, enter, aimButton);
   const ownsLock = () => document.pointerLockElement === surface;
   const playing = () => state === 'locked' || state === 'local' || state === 'touch';
   function refresh() {
     const ready = enabled();
     reticle.hidden = !ready || !playing();
     enter.hidden = !ready || state !== 'free';
+    aimButton.hidden = !ready || state !== 'touch';
     surface.classList.toggle('tps-free-look', ready && state === 'local');
   }
+  function setAiming(next: boolean) {
+    if (aiming === next) return;
+    aiming = next;
+    reticle.classList.toggle('field-reticle--ads', aiming);
+    aimButton.setAttribute('aria-pressed', String(aiming));
+  }
   function turn(dx: number, dy: number) {
-    const scale = 0.0032 * devicePreferences.get().sensitivity;
+    const { invertLookY, sensitivity } = devicePreferences.get();
+    const scale = 0.0032 * sensitivity * (aiming ? adsSensitivity : 1);
     yaw += dx * scale;
-    pitch = clampPitch(pitch - dy * scale);
+    pitch = clampPitch(pitch + dy * scale * (invertLookY ? 1 : -1));
   }
   function attack() {
     if (playing() && enabled()) pressed = aimShot();
   }
-  function clear() {
+  function clear(keepMovement = false) {
     pressed = undefined;
     lastMouse = undefined;
+    if (!keepMovement) rightHeld = false;
+    setAiming(false);
     if (state === 'locked') leftNativeLock = performance.now();
     if (drag && surface.hasPointerCapture(drag.id)) surface.releasePointerCapture(drag.id);
     drag = undefined;
     if (state !== 'touch') state = 'free';
     if (ownsLock()) document.exitPointerLock();
-    releaseInput();
+    releaseInput(keepMovement);
     refresh();
   }
   function denied() {
@@ -67,6 +97,7 @@ export const createThirdPersonControls: FieldCombatMode['controls'] = (
     if (state !== 'requesting' || signal.aborted) return;
     // Browsers can reject recapture immediately after the user unlocks with Escape.
     state = enabled() && performance.now() - leftNativeLock > 1500 ? 'local' : 'free';
+    if (state === 'local') setAiming(rightHeld);
     refresh();
   }
   function capture() {
@@ -74,6 +105,7 @@ export const createThirdPersonControls: FieldCombatMode['controls'] = (
     surface.querySelector('canvas')?.focus({ preventScroll: true });
     if (!surface.requestPointerLock || !devicePreferences.get().pointerLock) {
       state = 'local';
+      setAiming(rightHeld);
       refresh();
       return;
     }
@@ -99,8 +131,9 @@ export const createThirdPersonControls: FieldCombatMode['controls'] = (
           return;
         }
         state = 'locked';
+        setAiming(rightHeld);
         refresh();
-      } else if (state === 'locked') clear();
+      } else if (state === 'locked') clear(true);
     },
     { signal },
   );
@@ -108,9 +141,21 @@ export const createThirdPersonControls: FieldCombatMode['controls'] = (
   window.addEventListener(
     'keydown',
     (event) => {
-      if (event.code !== 'Escape' || state === 'free' || state === 'touch' || event.repeat) return;
-      event.preventDefault();
-      clear();
+      if (event.repeat || event.defaultPrevented) return;
+      if (event.code === 'Escape' && state !== 'free' && state !== 'touch') {
+        event.preventDefault();
+        clear(true);
+      } else if (
+        event.code === 'KeyV' &&
+        !event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        enabled() &&
+        playing()
+      ) {
+        event.preventDefault();
+        shoulder = shoulder === 1 ? -1 : 1;
+      }
     },
     { signal },
   );
@@ -124,27 +169,45 @@ export const createThirdPersonControls: FieldCombatMode['controls'] = (
         lastMouse = undefined;
         return;
       }
-      const dx = event.movementX || (local && lastMouse ? event.clientX - lastMouse.x : 0);
-      const dy = event.movementY || (local && lastMouse ? event.clientY - lastMouse.y : 0);
+      const dx = local ? (lastMouse ? event.clientX - lastMouse.x : 0) : event.movementX;
+      const dy = local ? (lastMouse ? event.clientY - lastMouse.y : 0) : event.movementY;
       lastMouse = { x: event.clientX, y: event.clientY };
-      const limit = (delta: number) => Math.max(-250, Math.min(250, delta));
-      turn(limit(dx), limit(dy));
+      turn(dx, dy);
+    },
+    { signal },
+  );
+  surface.addEventListener(
+    'mousedown',
+    (event) => {
+      if (!enabled() || !pointerIsMouse) return;
+      if (event.button === 2) {
+        rightHeld = true;
+        if (state === 'locked' || state === 'local') setAiming(true);
+        return;
+      }
+      if (event.button !== 0) return;
+      if (state === 'locked' || state === 'local') attack();
+      else {
+        if (state === 'touch') state = 'free';
+        capture();
+      }
+    },
+    { signal },
+  );
+  window.addEventListener(
+    'mouseup',
+    (event) => {
+      if (event.button !== 2) return;
+      rightHeld = false;
+      if (state !== 'touch') setAiming(false);
     },
     { signal },
   );
   surface.addEventListener(
     'pointerdown',
     (event) => {
-      if (!enabled()) return;
-      if (event.pointerType === 'mouse') {
-        if (event.button !== 0) return;
-        if (state === 'locked' || state === 'local') attack();
-        else {
-          if (state === 'touch') state = 'free';
-          capture();
-        }
-        return;
-      }
+      pointerIsMouse = event.pointerType === 'mouse';
+      if (!enabled() || pointerIsMouse) return;
       if (state !== 'touch') {
         clear();
         state = 'touch';
@@ -179,9 +242,21 @@ export const createThirdPersonControls: FieldCombatMode['controls'] = (
     refresh,
     clear,
     attack,
-    heading: () => yaw,
-    look: () => behindHero(yaw, pitch),
-    direction: (right, forward) => thirdPersonDirection(right, forward, yaw),
+    heading(move, attacking, attackYaw) {
+      const moving = Math.hypot(move.x, move.z) > 0.01;
+      const target =
+        attacking || aiming ? (attackYaw ?? yaw) : moving ? Math.atan2(move.x, move.z) : facing;
+      const offset = target - facing;
+      const turn = Math.atan2(Math.sin(offset), Math.cos(offset));
+      const limit = turnRate / tickRate;
+      facing += Math.max(-limit, Math.min(turn, limit));
+      return facing;
+    },
+    look: () => look(yaw, pitch, shoulder, aiming),
+    direction(right, forward) {
+      const scale = (aiming ? adsSpeed : 1) / Math.max(1, Math.hypot(right, forward));
+      return thirdPersonDirection(right * scale, forward * scale, yaw);
+    },
     takeAttack() {
       const shot = pressed;
       pressed = undefined;

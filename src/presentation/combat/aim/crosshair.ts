@@ -4,11 +4,12 @@ import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { WorldRay } from '@run-and-raid/engine-core/viewport.ts';
 import { rayActorBoxDistance, type PickCandidate } from '@run-and-raid/engine-core/runtime/pick.ts';
 import { aimRayDistance, type GroundAt } from './ground-aim.ts';
+import type { ReticleCaster } from './field-reticle.ts';
 
 /** Trace the camera's centre line, then converge on its hit from the hero's release height. */
 export function traceCrosshair(
   ray: WorldRay,
-  caster: CombatPoint,
+  caster: CombatPoint & Pick<ReticleCaster, 'height'>,
   body: Vec3,
   range: number,
   far: number,
@@ -56,21 +57,29 @@ export function traceCrosshair(
     target = actor.target;
   }
   const hit = at(distance);
-  const dx = hit.x - body.x,
-    dz = hit.z - body.z;
+  // The rendered body sets the projection and caster plane. The live body releases the shot.
+  const muzzle = { ...caster, y: (caster.height ?? body.y) + shotHeight };
+  const dx = hit.x - muzzle.x,
+    dz = hit.z - muzzle.z;
   const horizontal = Math.hypot(dx, dz);
   const forward = dx * direction.x + dz * direction.z > 0;
   const facing = forward ? Math.atan2(dx, dz) : Math.atan2(direction.x, direction.z);
-  const muzzle = { ...body, y: body.y + shotHeight };
   const muzzleBlocked = rayBlocked?.(muzzle, hit) ?? false;
   const slope =
     forward && horizontal > 0.01
       ? (hit.y - muzzle.y) / horizontal
       : direction.y / Math.max(0.001, Math.hypot(direction.x, direction.z));
-  const metres = Math.min(horizontal, Math.max(0, range - 1e-7));
+  const groundX = hit.x - body.x;
+  const groundZ = hit.z - body.z;
+  const groundDistance = Math.hypot(groundX, groundZ);
+  const metres = Math.min(groundDistance, Math.max(0, range - 1e-7));
+  const groundFacing =
+    groundX * direction.x + groundZ * direction.z > 0
+      ? Math.atan2(groundX, groundZ)
+      : Math.atan2(direction.x, direction.z);
   const point = {
-    x: caster.x + Math.sin(facing) * metres,
-    z: caster.z + Math.cos(facing) * metres,
+    x: caster.x + Math.sin(groundFacing) * metres,
+    z: caster.z + Math.cos(groundFacing) * metres,
   };
   return {
     point,
@@ -78,6 +87,6 @@ export function traceCrosshair(
     facing,
     slope,
     muzzleBlocked,
-    atFeet: target === undefined && distance < reach && horizontal < 1.1,
+    atFeet: target === undefined && distance < reach && groundDistance < 1.25 && direction.y < -0.5,
   };
 }

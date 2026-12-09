@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { behindHero, clampPitch, thirdPersonDirection } from '#presentation/third-person/camera.ts';
+import {
+  createThirdPersonCamera,
+  clampPitch,
+  thirdPersonDirection,
+} from '#presentation/third-person/camera.ts';
 import { createSurvivalAim } from '#presentation/survivors/survival-aim.ts';
 import { perspectiveViewport } from '@run-and-raid/engine-core/runtime/viewport.ts';
 import { survivalCameraLens } from '#presentation/survivors/survival-camera.ts';
@@ -20,22 +24,39 @@ function dummyField(hero) {
   return practice;
 }
 
-test('the chase camera stays centered behind the heading when strafing and backs off a wall', () => {
+test('either shoulder offsets the eye without rotating the reticle away from the look heading', () => {
   const at = { x: 3, z: -1 };
   for (const yaw of [0, 0.7, Math.PI / 2, Math.PI]) {
-    const { eye, look } = behindHero(yaw).camera(at, 1.8, 3);
-    const forward = thirdPersonDirection(0, 1, yaw);
-    const side = thirdPersonDirection(1, 0, yaw);
-    assert.ok(Math.abs((eye.x - at.x) * side.x + (eye.z - at.z) * side.z) < 1e-8);
-    assert.ok((eye.x - at.x) * forward.x + (eye.z - at.z) * forward.z < -4);
-    assert.ok((look.x - at.x) * forward.x + (look.z - at.z) * forward.z > 5);
-    assert.ok(eye.y > 3 + 1.8);
+    for (const shoulder of [-1, 1]) {
+      const { eye, look } = createThirdPersonCamera(shoulder)(yaw).camera(at, 1.8, 3);
+      const forward = thirdPersonDirection(0, 1, yaw);
+      const side = thirdPersonDirection(1, 0, yaw);
+      assert.ok(((eye.x - at.x) * side.x + (eye.z - at.z) * side.z) * shoulder > 0.8);
+      assert.ok((eye.x - at.x) * forward.x + (eye.z - at.z) * forward.z < -4);
+      assert.ok(Math.abs((look.x - eye.x) * side.x + (look.z - eye.z) * side.z) < 1e-8);
+      assert.ok(eye.y > 3 + 1.8);
+    }
   }
-  const { eye } = behindHero(0).camera(at, 1.8, 0, (_, to) => to.z < -1.6);
-  assert.ok(eye.z >= -1.6 && eye.z < -1.5);
 });
 
-test('strafing moves the body sideways while the model, camera and combat keep its heading', () => {
+test('camera eases towards the body and out of cover while staying on the clear side', () => {
+  const camera = createThirdPersonCamera();
+  const at = { x: 0, z: 0 };
+  const open = camera(0).camera(at, 1.8, 0);
+  const near = camera(0).camera(at, 1.8, 0, (_, to) => to.z < -4.35, 1 / 60);
+  assert.ok(near.eye.z > open.eye.z && near.eye.z < -4);
+  const blocked = camera(0).camera(at, 1.8, 0, (_, to) => to.z < -1, 1 / 60);
+  assert.ok(blocked.eye.z >= -1 && blocked.eye.x < near.eye.x);
+  const firstClear = camera(0).camera(at, 1.8, 0, undefined, 1 / 60);
+  assert.ok(firstClear.eye.z < blocked.eye.z && firstClear.eye.z > open.eye.z);
+  let settled;
+  for (let i = 0; i < 120; i++) settled = camera(0).camera(at, 1.8, 0, undefined, 1 / 60);
+  assert.ok(Math.abs(settled.eye.z - open.eye.z) < 1e-6);
+  const moving = camera(0).camera({ x: 1, z: 0 }, 1.8, 0, undefined, 1 / 60);
+  assert.ok(moving.eye.x > open.eye.x && moving.eye.x < open.eye.x + 0.5);
+});
+
+test('strafing keeps the body facing the input heading independently of the camera', () => {
   const field = dummyField('hammer');
   const facing = Math.PI / 2;
   const move = thirdPersonDirection(-1, 0, facing);
@@ -52,12 +73,12 @@ test('strafing moves the body sideways while the model, camera and combat keep i
     seconds: 0,
     dt: 0,
     subtick: 0,
-    look: behindHero(facing),
+    look: createThirdPersonCamera()(facing),
     reducedMotion: true,
   });
   assert.equal(frame.actors[0].yaw, facing);
   assert.ok(frame.camera.eye.x < field.position.x);
-  assert.ok(Math.abs(frame.camera.eye.z - field.position.z) < 1e-8);
+  assert.ok(frame.camera.eye.z < field.position.z - 0.8);
 });
 
 test('direct controls never request automatic attacks, and each press goes out once', () => {
@@ -128,7 +149,7 @@ test('a manual swing starts without a target and resolves the front arc at conta
 
 function aimedField(yaw, pitch, others = [], rayBlocked) {
   const position = { x: 0, y: 0, z: 0 };
-  const camera = behindHero(yaw, clampPitch(pitch)).camera(position, 1.8, 0);
+  const camera = createThirdPersonCamera()(yaw, clampPitch(pitch)).camera(position, 1.8, 0);
   const rect = () => ({ left: 31, top: 19, width: 840, height: 390 });
   const viewport = perspectiveViewport(() => camera, survivalCameraLens, rect);
   const box = { halfWidth: 0.4, halfDepth: 0.4, foot: 0, head: 1.8 };
@@ -150,13 +171,14 @@ function aimedField(yaw, pitch, others = [], rayBlocked) {
 test('centre ray obeys pitch, first body, terrain occlusion, and placement range', () => {
   const caster = { x: 0, z: 0, slot: 0 };
   const actors = [
-    { x: 0.8, y: 0, z: 3 },
-    { x: 0, y: 0, z: 6 },
-    { x: 0, y: 0, z: 8 },
+    { x: 0, y: 0, z: 3 },
+    { x: 0.9, y: 0, z: 6 },
+    { x: 0.9, y: 0, z: 8 },
   ];
   const centre = aimedField(0, -0.17, actors).crosshair(caster, 4);
   assert.equal(centre.target, 2);
-  assert.ok(centre.point.z > 3.99 && centre.point.z < 4);
+  assert.ok(Math.hypot(centre.point.x, centre.point.z) > 3.99);
+  assert.ok(Math.hypot(centre.point.x, centre.point.z) < 4);
   assert.equal(aimedField(0, 0.6, actors).crosshair(caster, 8).target, undefined);
   assert.equal(aimedField(0, -0.17, [actors[0]]).crosshair(caster, 8).target, undefined);
   assert.equal(
@@ -164,23 +186,34 @@ test('centre ray obeys pitch, first body, terrain occlusion, and placement range
     undefined,
   );
   const floor = aimedField(0, -0.6).crosshair(caster, 12);
-  assert.ok(Math.abs(floor.point.z - (1.8 + 0.38) / Math.tan(0.6)) < 1e-5);
+  assert.ok(Math.abs(floor.point.z - 1.9 / Math.tan(0.6)) < 1e-5);
   const sky = aimedField(Math.PI / 2, 1.2).crosshair(caster, 12);
   assert.ok(sky.point.x > 11.99 && sky.slope > 2);
   assert.ok(aimedField(0, -9).crosshair(caster, 12).atFeet);
 });
 
+test('the shot converges from the current muzzle onto the off-axis ground point in the reticle', () => {
+  const caster = { x: -0.25, z: 0.2, height: 0.5, slot: 0 };
+  const pitch = -0.4;
+  const hit = aimedField(0, pitch).crosshair(caster, 20);
+  const z = 1.9 / Math.tan(-pitch);
+  const length = Math.hypot(0.9 - caster.x, z - caster.z);
+  assert.ok(Math.abs(caster.x + Math.sin(hit.facing) * length - 0.9) < 1e-6);
+  assert.ok(Math.abs(caster.z + Math.cos(hit.facing) * length - z) < 1e-6);
+  assert.ok(Math.abs(caster.height + 1 + hit.slope * length) < 1e-6);
+});
+
 test('aim ignores bodies behind the caster and checks low cover from the release height', () => {
   const caster = { x: 0, z: 0, slot: 0 };
-  const chaser = { x: 0, y: 1, z: -2 };
-  const ahead = { x: 0, y: 0, z: 6 };
+  const chaser = { x: 0.9, y: 1, z: -2 };
+  const ahead = { x: 0.9, y: 0, z: 6 };
   assert.equal(aimedField(0, -0.17, [chaser, ahead]).crosshair(caster, 10).target, 2);
   assert.equal(aimedField(0, -0.17, [chaser]).crosshair(caster, 10).target, undefined);
-  const overlapping = { x: 0, y: 1, z: 0.1 };
+  const overlapping = { x: 0.9, y: 1, z: 0.1 };
   assert.equal(aimedField(0, -0.17, [overlapping, ahead]).crosshair(caster, 10).target, 1);
   const lowWall = (from, to) => {
     if (from.z >= 3 || to.z < 3) return false;
-    return from.y + (to.y - from.y) * ((3 - from.z) / (to.z - from.z)) <= 1.4;
+    return from.y + (to.y - from.y) * ((3 - from.z) / (to.z - from.z)) <= 1.25;
   };
   const stage = aimedField(0, -0.17, [ahead], lowWall);
   const hit = stage.crosshair(caster, 10);
@@ -194,14 +227,14 @@ test('aim ignores bodies behind the caster and checks low cover from the release
 
 test('skill presses use the current reticle for direction, ground, and target, including a miss', () => {
   const field = dummyField('longshot');
-  Object.assign(field.match.combatants[1], { x: 0, z: 6 });
-  const atEnemy = aimedField(0, -0.17, [{ x: 0, y: 0, z: 6 }]);
+  Object.assign(field.match.combatants[1], { x: 0.9, z: 6 });
+  const atEnemy = aimedField(0, -0.17, [{ x: 0.9, y: 0, z: 6 }]);
   const side = aimedField(Math.PI / 2, 0.5);
-  assert.deepEqual(crosshairSkillOrder(field, atEnemy, 3), { skill: 'r', index: 1 });
+  assert.equal(crosshairSkillOrder(field, atEnemy, 3).index, 1);
   assert.equal(crosshairSkillOrder(field, side, 3), undefined);
   const ground = crosshairSkillOrder(field, side, 1);
   assert.ok(ground.target.x > field.skillRange(1) - 0.01);
-  assert.ok(Math.abs(ground.target.z) < 1e-6);
+  assert.ok(ground.target.z < 0);
   const order = crosshairSkillOrder(field, side, 0);
   assert.ok(order.direction.dx > 0.99 && order.direction.slope > 0.5);
   field.step({
@@ -214,7 +247,7 @@ test('skill presses use the current reticle for direction, ground, and target, i
 
   const ward = dummyField('jade');
   assert.equal(crosshairSkillOrder(ward, side, 0), undefined);
-  assert.deepEqual(crosshairSkillOrder(ward, aimedField(0, -1.22), 0), { skill: 'q', index: 0 });
+  assert.equal(crosshairSkillOrder(ward, aimedField(0, -1.22), 0).index, 0);
 });
 
 test('pitched basic shots and directional volleys can pass over or hit a body on flat ground', () => {
@@ -249,5 +282,5 @@ test('a steering skill starts along the reticle even while strafing', () => {
     skillDirection: order.direction,
   });
   const dash = field.combatant.dash;
-  assert.ok(dash && dash.to.x > dash.from.x && Math.abs(dash.to.z - dash.from.z) < 1e-6);
+  assert.ok(dash && dash.to.x > dash.from.x && dash.to.z < dash.from.z);
 });

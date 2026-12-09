@@ -25,6 +25,8 @@ const arrowDelta = new Map<string, readonly [number, number]>([
 interface FieldKeyActions {
   /** Whether the field takes keys now. */
   enabled(): boolean;
+  /** Track held keys during pointer capture without sending gameplay commands. */
+  trackMovement?(): boolean;
   readonly aim?: Pick<AimPad, 'skill' | 'adjust' | 'confirm' | 'close'>;
   settingsEnabled?(): boolean;
   settings(): void;
@@ -52,7 +54,10 @@ export function bindFieldKeys(signal: AbortSignal, actions: FieldKeyActions) {
       // A dialog over the field, such as the augment picker, has already taken the key.
       if (event.defaultPrevented) return;
       if (event.ctrlKey || event.altKey || event.metaKey) return;
-      if (!actions.enabled() && !(event.code === 'Escape' && actions.settingsEnabled?.())) return;
+      if (!actions.enabled() && !(event.code === 'Escape' && actions.settingsEnabled?.())) {
+        if (actions.trackMovement?.() && actions.pressMove(event.code)) event.preventDefault();
+        return;
+      }
       if (
         actions.standings &&
         event.code === 'Tab' &&

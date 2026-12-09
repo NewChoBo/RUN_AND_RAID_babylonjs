@@ -2,9 +2,8 @@ import type { CameraPose } from '@run-and-raid/engine-core/camera.ts';
 import type { Vec3 } from '@run-and-raid/engine-core/vec3.ts';
 import type { CombatPoint } from '#game/combat/combat-state.ts';
 
-/** A field camera tied to the hero's heading. */
+/** An override for the camera that follows the local body. */
 export interface FieldLook {
-  readonly yaw: number;
   /** A camera at eye level can omit its own body and overhead bar. */
   readonly hideLocalBody?: boolean;
   camera(
@@ -12,6 +11,7 @@ export interface FieldLook {
     modelHeight: number,
     feet: number,
     blocked?: (from: Vec3, to: Vec3) => boolean,
+    dt?: number,
   ): CameraPose;
 }
 
@@ -26,6 +26,6 @@ export interface FieldFrameInput {
   readonly dt: number;
   /** Fraction of the next simulation tick, used to interpolate other actors. */
   readonly subtick: number;
-  /** Camera override for a view that follows the hero's heading. */
+  /** Camera override for a view that the player can turn. */
   readonly look?: FieldLook;
 }

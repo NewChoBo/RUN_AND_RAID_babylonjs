@@ -32,12 +32,13 @@ export interface FieldCombatMode {
     signal: AbortSignal,
     enabled: () => boolean,
     aimShot: () => DirectBasicAttack | undefined,
-    releaseInput: () => void,
+    releaseInput: (keepMovement?: boolean) => void,
     initialHeading?: number,
+    tickRate?: number,
   ): {
     playing(): boolean;
     refresh(): void;
-    heading(): number;
+    heading(move: CombatPoint, attacking: boolean, attackYaw?: number): number;
     look(): FieldLook;
     direction(right: number, forward: number): CombatPoint;
     attack(): void;
@@ -52,6 +53,7 @@ export type PlayableFieldSession = SkillAimSource &
     | 'canUseSkill'
     | 'combatView'
     | 'definition'
+    | 'facing'
     | 'fieldVision'
     | 'height'
     | 'hero'

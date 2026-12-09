@@ -4,7 +4,7 @@ import { t } from '#content/locales/locale.ts';
 import type { FieldCombatMode, FieldScenario } from '../combat/field-combat-mode.ts';
 import { deathmatchScenario } from '../combat/team-deathmatch.ts';
 import { arenaRenderHost } from '../../platform/browser/rendering/arena-renderer.ts';
-import { behindHero } from '#presentation/third-person/camera.ts';
+import { createThirdPersonCamera } from '#presentation/third-person/camera.ts';
 import { mountCombatField } from '../combat/field-screen.ts';
 import { createThirdPersonControls } from './third-person-controls.ts';
 import { openFieldPicker, fieldMapChoice } from '../combat/field-picker.ts';
@@ -24,7 +24,7 @@ export function openThirdPersonCombat(
     const rooms = [
       ...scenarios,
       deathmatchScenario((surface, signal, label, game, slot) =>
-        arenaRenderHost(surface, signal, label, game, slot, behindHero),
+        arenaRenderHost(surface, signal, label, game, slot, createThirdPersonCamera()),
       ),
     ];
     const settings = new Map<FieldScenario, HTMLElement>();
@@ -34,9 +34,7 @@ export function openThirdPersonCombat(
         action() {
           selected = scenario;
           map.group.hidden = !!scenario.configure;
-          help.textContent = scenario.configure
-            ? t('teamArena', 'localEsc')
-            : t('thirdPerson', 'instructions');
+          help.textContent = instructions(!!scenario.configure);
           for (const [choice, panel] of settings) panel.hidden = choice !== selected;
           for (const peer of group.children)
             peer.setAttribute('aria-pressed', String(peer === button));
@@ -45,7 +43,7 @@ export function openThirdPersonCombat(
       button.setAttribute('aria-pressed', String(scenario === selected));
       group.append(button);
     }
-    const help = element('p', menu, t('thirdPerson', 'instructions'));
+    const help = element('p', menu, instructions(!!selected.configure));
     help.className = 'survival-mode-info';
     const map = fieldMapChoice(menu);
     for (const scenario of rooms) {
@@ -61,6 +59,11 @@ export function openThirdPersonCombat(
       return mountCombatField(entry, exit, encounter, thirdPersonCombat);
     };
   });
+}
+
+function instructions(online: boolean) {
+  const controls = t('thirdPerson', 'instructions');
+  return online ? controls + ' ' + t('teamArena', 'localEsc') : controls;
 }
 
 export const thirdPersonCombat: FieldCombatMode = {

@@ -616,9 +616,10 @@ export const ko = {
   },
   thirdPerson: {
     enter: '클릭하여 조준 시작',
-    keyboard: 'WASD 이동 · 마우스 조준 · 클릭/F 평타 · Q/Shift/E/R 스킬',
+    preciseAim: '정조준',
+    keyboard: 'WASD 이동 · 우클릭 유지 정조준 · V 어깨 전환 · 좌클릭/F 평타 · Q/Shift/E/R 스킬',
     instructions:
-      '필드를 클릭하면 마우스로 상하좌우를 조준합니다. 중앙 조준점으로 겨누고 평타나 스킬을 누르세요. Esc를 누르면 일시정지하고 커서가 풀립니다. 다시 클릭하면 전투를 재개합니다. 터치는 화면 오른쪽을 끌어 조준합니다.',
+      '필드를 클릭해 조준을 시작하세요. 우클릭을 누르고 있으면 정조준하고 V로 카메라 어깨를 바꿉니다. 터치에서는 화면 오른쪽을 끌어 조준하고 정조준 버튼을 눌러 확대를 켜거나 끕니다.',
   },
   survivors: {
     field: '생존전 필드',
@@ -868,6 +869,7 @@ export const ko = {
     copyrightAndLicenses: '저작권 및 라이선스',
     showMatchPerformance: 'FPS와 핑 표시',
     hitCameraShake: '강타 시 화면 흔들림',
+    invertLookY: 'TPS 상하 조준 반전',
     weaponTrails: '무기 궤적',
     graphics: '그래픽',
     lowerGraphics: '그래픽 품질 낮추기',

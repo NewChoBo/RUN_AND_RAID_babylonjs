@@ -84,6 +84,15 @@ body:has(canvas[data-native-renderer]),
   height: 34px;
   object-fit: cover;
 }
+@media (max-height: 319px) {
+  .survival-hero-picker {
+    overflow: auto;
+  }
+  .survival-hero-roster {
+    flex: none;
+    overflow: visible;
+  }
+}
 .survival-cancel-aim {
   position: absolute;
   z-index: 2;

@@ -6,7 +6,7 @@ import { Deathmatch, teamDeathmatchSeats } from '#game/arena/deathmatch.ts';
 import { idleFieldInput } from '#game/arena/arena-session.ts';
 import { arenaLens, arenaStageSpec, createArenaScene } from '#presentation/combat/arena-scene.ts';
 import { createArenaAim } from '#presentation/combat/aim/arena-aim.ts';
-import { behindHero } from '#presentation/third-person/camera.ts';
+import { createThirdPersonCamera } from '#presentation/third-person/camera.ts';
 import { survivalCameraPose } from '#presentation/survivors/survival-camera.ts';
 
 const rect = { left: 20, top: 40, width: 900, height: 600 };
@@ -15,17 +15,22 @@ const report = { models: { longshot: { box } } };
 const target = { x: 0, y: 1, z: 4 };
 
 test('first-person and third-person centre aim and quarter-view cursor aim resolve the same duel', () => {
+  const thirdPerson = createThirdPersonCamera();
+  const level = thirdPerson(0, 0).camera({ x: 0, z: -4 }, box.head, 0);
+  const shoulder = level.eye.x;
+  const depth = target.z + 4;
+  const thirdYaw = -Math.asin(shoulder / depth);
+  const thirdPitch = Math.atan2(target.y - level.eye.y, Math.sqrt(depth ** 2 - shoulder ** 2));
   const looks = {
-    first: (yaw) => ({
-      yaw,
+    first: () => ({
       hideLocalBody: true,
       camera: (p, height, feet) => ({
         eye: { ...p, y: feet + height },
         look: target,
       }),
     }),
-    third: (yaw) => behindHero(yaw, Math.atan2(target.y - (box.head + 0.38), 8)),
-    quarter: (yaw) => ({ yaw, camera: survivalCameraPose }),
+    third: () => thirdPerson(thirdYaw, thirdPitch),
+    quarter: () => ({ camera: survivalCameraPose }),
   };
   const results = [];
   const eyes = [];
@@ -100,7 +105,7 @@ test('a crowded team loads each distinct hero model once and gives every seat an
     game,
     0,
     report,
-    behindHero,
+    createThirdPersonCamera(),
   )(
     {
       position: game.players[0].position,

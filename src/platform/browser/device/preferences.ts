@@ -22,6 +22,7 @@ type InputAction = (typeof actionIds)[number];
 export interface InputSettings {
   version: number;
   sensitivity: number;
+  invertLookY: boolean;
   raidSkillSize: number;
   raidHudPadding: number;
   dominantHand: 'left' | 'right';
@@ -39,6 +40,7 @@ export type RaidHudSettings = Pick<InputSettings, keyof typeof RAID_CONTROL_RANG
 export const DEFAULTS: InputSettings = {
   version: 12,
   sensitivity: RAID_CONTROL_RANGES.sensitivity.defaultValue,
+  invertLookY: false,
   raidSkillSize: RAID_CONTROL_RANGES.raidSkillSize.defaultValue,
   raidHudPadding: RAID_CONTROL_RANGES.raidHudPadding.defaultValue,
   dominantHand: 'right',
@@ -147,6 +149,7 @@ export function sanitizePreferences(raw: unknown): InputSettings {
           )
         : DEFAULTS.sensitivity,
     weaponTrails: value.weaponTrails !== false,
+    invertLookY: value.invertLookY === true,
     pointerLock: typeof value?.pointerLock === 'boolean' ? value.pointerLock : true,
     hitCameraShake: value.hitCameraShake === true,
     // Earlier saves wrote an unused false default before the HUD had this option.

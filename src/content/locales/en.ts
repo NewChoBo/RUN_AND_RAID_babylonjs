@@ -617,9 +617,10 @@ export const en = {
   },
   thirdPerson: {
     enter: 'Click to aim',
-    keyboard: 'WASD move · Mouse aim · Click/F attack · Q/Shift/E/R skills',
+    preciseAim: 'Aim',
+    keyboard: 'WASD move · Hold RMB to aim · V swap shoulder · LMB/F attack · Q/Shift/E/R skills',
     instructions:
-      'Click the field to capture the mouse. Aim the crosshair and press attack or a skill. Esc pauses and releases the cursor. Click again to resume. On touch, drag the right side to aim.',
+      'Click the field to start aiming. Hold the right mouse button for precise aim and press V to swap shoulders. On touch, drag on the right to look and tap Aim to toggle zoom.',
   },
   survivors: {
     field: 'Survival field',
@@ -869,6 +870,7 @@ export const en = {
     copyrightAndLicenses: 'Copyright and licenses',
     showMatchPerformance: 'Show FPS and ping',
     hitCameraShake: 'Camera shake on heavy hits',
+    invertLookY: 'Invert TPS vertical aim',
     weaponTrails: 'Weapon trails',
     graphics: 'Graphics',
     lowerGraphics: 'Lower graphics quality',

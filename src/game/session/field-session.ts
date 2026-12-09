@@ -32,7 +32,7 @@ export interface FieldInput {
   /** An explicit press for a free swing or a straight shot at this world bearing. */
   directBasic?: DirectBasicAttack;
   skillDirection?: ShotDirection;
-  /** World heading independent of movement for controls with a fixed back camera. */
+  /** The player's world-space body heading, independent of the move vector. */
   facing?: number;
   skill?: FieldSkill;
   skillTarget?: number;

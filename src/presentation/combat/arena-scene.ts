@@ -98,7 +98,7 @@ export function createArenaScene(
       };
       const delta = { x: position.x - old.x, z: position.z - old.z };
       actor.position = position;
-      const yaw = i === slot ? (input.look?.yaw ?? p.facing) : p.facing;
+      const yaw = p.facing;
       const motion = actor.present({
         view,
         seconds,
@@ -107,6 +107,7 @@ export function createArenaScene(
         delta,
         action: p.action,
         aimYaw: yaw,
+        turnDt: snap ? 0 : dt,
       });
       const visible = !p.combatant.respawn && !(i === slot && look.hideLocalBody);
       nodes.push({
@@ -137,6 +138,7 @@ export function createArenaScene(
       report.models[local.hero]?.box.head ?? 1.8,
       focus.y,
       game.terrain.rayBlocked,
+      dt,
     );
     const effects = {
       view,

@@ -3,13 +3,15 @@ import type { FieldSession } from '#game/session/field-session.ts';
 
 export type SkillAimSource = Pick<
   FieldSession,
-  'playerSlot' | 'position' | 'skillRule' | 'skillRange' | 'previewSkill'
+  'playerSlot' | 'position' | 'height' | 'skillRule' | 'skillRange' | 'previewSkill'
 >;
+
+export type ReticleCaster = CombatPoint & { readonly slot: number; readonly height?: number };
 
 /** What the last presented frame puts under its screen centre, in simulation coordinates. */
 export interface FieldReticle {
   crosshair(
-    caster: CombatPoint & { slot: number },
+    caster: ReticleCaster,
     range: number,
   ):
     | {

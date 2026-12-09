@@ -50,6 +50,7 @@ export interface SurvivalSceneSource {
   readonly map?: FieldMapSource;
   readonly combatView: CombatView & Partial<Pick<CombatMatch, 'basicProjectiles'>>;
   readonly action: CombatAction | undefined;
+  readonly facing: number;
   /** The rounds, monsters, gems and lightning of a run. */
   readonly run?: SurvivalRunView;
   positionAfter(combatant: CombatantView, ticks: number): SurvivalPosition;
@@ -168,7 +169,7 @@ export function createSurvivalFrames(
     const view = source.combatView;
     const { tick, combatants } = view;
     const { position, subtick, dt } = input;
-    const aimYaw = input.aim ? combatAimFacing(input.aim) : undefined;
+    const aimYaw = input.look ? source.facing : input.aim ? combatAimFacing(input.aim) : undefined;
     let tell: SurvivalFrame['tell'];
     const tells: NonNullable<SurvivalFrame['tells']>[number][] = [];
     let swing: SurvivalFrame['swing'];
@@ -191,7 +192,13 @@ export function createSurvivalFrames(
     const shown = combatants.map((combatant): SurvivalActorFrame => {
       const slot = combatant.slot;
       if (slot === source.playerSlot) {
-        const frame = present({ ...input, aimYaw, view, action: source.action });
+        const frame = present({
+          ...input,
+          aimYaw,
+          view,
+          action: source.action,
+          turnDt: input.look ? dt : undefined,
+        });
         swing = frame.swing;
         const idle = models.hero.has('idle');
         // A standing rig without an idle clip holds the first frame of its run.
@@ -207,7 +214,7 @@ export function createSurvivalFrames(
           kind: 'hero',
           visible: !combatant.respawn,
           position: { x: position.x, y: input.height, z: position.z },
-          yaw: input.look?.yaw ?? frame.yaw,
+          yaw: frame.yaw,
           ...pose(slot, models.hero, playback, dt),
           vitals: healthMeter(combatant, tick),
           hit: survivalTargetHit(view, slot),
@@ -364,6 +371,7 @@ export function createSurvivalFrames(
             models.heroHeight,
             input.height,
             source.terrain && ((from, to) => source.terrain!.rayBlocked(from, to)),
+            dt,
           )
         : survivalCameraPose(position, models.heroHeight, cameraFloor),
       actors,

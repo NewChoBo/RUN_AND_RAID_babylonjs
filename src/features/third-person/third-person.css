@@ -17,6 +17,23 @@
   pointer-events: none;
   z-index: 1;
 }
+.field-reticle--ads {
+  transform: translate(-50%, -50%) scale(0.75);
+}
+.tps-aim {
+  position: absolute;
+  z-index: 1;
+  right: var(--gutter);
+  top: max(calc(var(--hud-top) + 48px), 24%);
+  min-height: 44px;
+}
+@media (max-height: 350px) {
+  .tps-aim {
+    top: auto;
+    right: calc(var(--gutter) + 8rem);
+    bottom: calc(var(--base) + var(--disc) * 2 + 12px);
+  }
+}
 @media (max-height: 500px) {
   .survival-field:has(.field-reticle) .survival-field-score {
     display: inline;

@@ -4,6 +4,7 @@ import type {
   ScreenPoint,
 } from '@run-and-raid/engine-core/viewport.ts';
 import { traceCrosshair } from '../combat/aim/crosshair.ts';
+import type { ReticleCaster } from '../combat/aim/field-reticle.ts';
 import { slimeHeadHeight } from '#content/monsters/slime.ts';
 import {
   survivalDamageNumberRise,
@@ -67,7 +68,7 @@ export function createSurvivalAim(
       for (const { slot, yaw } of next.actors) if (yaw !== undefined) yaws[slot] = yaw;
     },
     /** Trace the screen centre to the first visible body or terrain, excluding the caster. */
-    crosshair(caster: SurvivalCaster, range: number) {
+    crosshair(caster: ReticleCaster, range: number) {
       if (!frame) return;
       const bounds = rect();
       const ray = viewport.rayAt({

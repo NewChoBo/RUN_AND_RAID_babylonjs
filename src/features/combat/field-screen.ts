@@ -91,13 +91,14 @@ export function mountCombatField(
     fieldAvailable,
     () => {
       const hit = renderHost.stage?.crosshair(
-        { ...practice.position, slot: practice.playerSlot },
+        { ...practice.position, height: practice.height, slot: practice.playerSlot },
         Infinity,
       );
       return hit && { facing: hit.facing, slope: hit.slope };
     },
     releaseOrders,
-    encounter.online?.initialHeading,
+    encounter.online?.initialHeading ?? practice.facing,
+    practice.tickRate,
   );
   const canPlay = () => fieldAvailable() && (view?.playing() ?? true);
   const direction = mode.attacks === 'assisted' ? mode.direction : view!.direction;
@@ -200,9 +201,9 @@ export function mountCombatField(
   }
   back.focus({ preventScroll: true });
 
-  function releaseOrders() {
+  function releaseOrders(keepMovement = false) {
     touch.reset();
-    controls.clear();
+    controls.clear(keepMovement);
     if (encounter.online) encounter.online.release();
     else practice.releaseControls();
     skillAim?.close();
@@ -217,6 +218,7 @@ export function mountCombatField(
   playableViewport.addEventListener('change', clearInput, { signal });
   const keys = bindFieldKeys(signal, {
     enabled: () => canPlay() && !actions.hidden,
+    trackMovement: view && fieldAvailable,
     aim: skillAim,
     settingsEnabled: () => active() && !screen.inert,
     settings: showSettings,

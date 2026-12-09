@@ -165,6 +165,18 @@
           <span aria-hidden="true">{format(value)}</span>
         </label>
       {/each}
+      <label class="battle-performance">
+        <span>{t('ui', 'invertLookY')}</span>
+        <input
+          type="checkbox"
+          checked={preferences.invertLookY}
+          onchange={(event) =>
+            devicePreferences.set({
+              ...devicePreferences.get(),
+              invertLookY: event.currentTarget.checked,
+            })}
+        />
+      </label>
     {:else if tab === 'graphics'}
       {@render graphicsHeader?.()}
       <fieldset class="graphics-strength">

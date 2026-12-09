@@ -8,6 +8,7 @@ import {
 import type { ArenaMatch } from '#game/arena/arena-match.ts';
 import type { CombatPoint, HealthChange } from '#game/combat/combat-state.ts';
 import { traceCrosshair } from './crosshair.ts';
+import type { ReticleCaster } from './field-reticle.ts';
 import { aimFrom, aimRayDistance, groundPointAt, pickGroundAim } from './ground-aim.ts';
 
 type Caster = CombatPoint & { readonly slot?: number };
@@ -22,7 +23,7 @@ export function createArenaAim(
   const { viewport } = stage;
   const drawn = (id?: number) => stage.frame?.nodes.find((n) => n.id === id)?.position;
   return {
-    crosshair(caster: CombatPoint & { slot: number }, range: number) {
+    crosshair(caster: ReticleCaster, range: number) {
       const body = drawn(caster.slot);
       if (!body) return;
       const bounds = rect();
