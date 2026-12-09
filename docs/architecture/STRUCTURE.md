@@ -61,21 +61,21 @@ src/
     combat/  characters/  monsters/  items/  terrain/  locales/  공용
     raid/  survivors/                                모드
   presentation/
-    actors/  combat/  rendering/  terrain/  vision/  공용
-    raid/  survivors/  third-person/                 모드
+    actors/  combat/  field/  rendering/  terrain/  vision/  공용
+    raid/  third-person/                             모드
   ui/                                                공용 UI 부품, styles/, templates/
   platform/
     browser/
-      rendering/        렌더러 선택, 옵션.    rendering/<모드>/  모드별 호스트
+      rendering/        렌더러 선택, 옵션, 연습 필드와 아레나 호스트.  rendering/<모드>/  모드별 호스트
       audio/            효과음 재생기.        audio/<모드>/      모드별 음악과 연결
       storage/                                storage/<모드>/    모드별 저장 기록
       babylon/          actors/ effects/ customs/ 공용.  babylon/<모드>/  모드 전용 표현
-      three/  unity/                          unity/<모드>/
+      three/  unity/
       device/  assets/  navigation/  performance/
     photon/                                   photon/<모드>/     모드별 방
     server/                                   server/<모드>/
   features/
-    combat/                                          경기 화면이 함께 쓰는 부품
+    combat/                                          경기 화면이 함께 쓰는 부품, 필드 화면과 연습 필드
     raid/  survivors/  third-person/                 모드 화면
     launch/  lobby/  shop/  settings/  map-editor/   앱 화면
   app/
@@ -85,6 +85,8 @@ engines/unity/
 public/assets/
 docs/architecture/modes/<모드>.md
 ```
+
+혼자 조작하는 영웅이 서는 연습 필드는 공용이다. 세션은 [`src/game/session/hero-practice.ts`](../../src/game/session/hero-practice.ts), 장면 빌더와 조준은 `src/presentation/field/`, 렌더 호스트는 `src/platform/browser/rendering/practice-*.ts`, 화면은 [`src/features/combat/practice-fields.ts`](../../src/features/combat/practice-fields.ts)에 있다. 훈련장, 지형 시험장, 맵 전투, 3인칭 전투가 이것을 쓰고, 생존전은 그 위에 [런](SHARED.md#연습-필드와-런)만 얹는다.
 
 데스매치와 배틀로얄의 참가자 편성, 고정 틱과 승패 판정은 `src/game/arena/`에 둔다. 시점별 입력은 같은 월드 좌표 명령을 만든다. 가변 정원 팀전 방과 방장 승계는 [공용 아레나와 멀티플레이](modes/third-person-multiplayer.md)에 정리했다.
 
@@ -128,19 +130,20 @@ docs/architecture/modes/<모드>.md
 
 [경계 검사](../../tests/unit/architecture/mode-boundary.test.mjs)는 `src/` 전체에서 공용 코드가 모드 폴더를, 모드가 다른 모드를 가져오는 수를 센다.
 
-| 가져오는 쪽                                      | 수  | 내용                                                                         | 없애는 방법                                                        |
-| ------------------------------------------------ | --- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `app`                                            | 10  | [라우트](../../src/app/routes.ts)가 세 모드의 화면·기록·이어하기를 직접 연다 | 모드가 진입점을 등록하는 실행기                                    |
-| `platform/browser/{rendering,babylon,unity}`     | 5   | 렌더러 선택과 드라이버 구성이 모드의 호스트와 `custom`을 이름으로 가져온다   | 모드가 자기 호스트와 `custom`을 등록한다                           |
-| `features/shop`                                  | 5   | FX 검토 화면이 마차전 경기로 스킬을 재생하고 `Raid` 별칭 타입을 쓴다         | 별칭을 공용 이름으로 바꾸고, 재생은 공용 전투와 정지 지형으로 한다 |
-| `content/locales`, `features/settings`, `device` | 4   | 조작 범위와 단축키, 경기 수치를 레이드 설정에서 읽는다                       | 모든 모드가 쓰는 조작 설정을 `src/content/combat/`으로 옮긴다      |
-| `features/lobby`, `platform/photon`              | 2   | 로비 채팅이 레이드의 채팅 타입을 쓴다                                        | 채팅 메시지 형식을 `src/game/session/`으로 옮긴다                  |
+| 가져오는 쪽                            | 수  | 내용                                                                         | 없애는 방법                                                        |
+| -------------------------------------- | --- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `app`                                  | 10  | [라우트](../../src/app/routes.ts)가 세 모드의 화면·기록·이어하기를 직접 연다 | 모드가 진입점을 등록하는 실행기                                    |
+| `platform/browser/{rendering,babylon}` | 2   | 렌더러 선택과 드라이버 구성이 마차전의 호스트와 `custom`을 이름으로 가져온다 | 모드가 자기 호스트와 `custom`을 등록한다                           |
+| `features/shop`                        | 5   | FX 검토 화면이 마차전 경기로 스킬을 재생하고 `Raid` 별칭 타입을 쓴다         | 별칭을 공용 이름으로 바꾸고, 재생은 공용 전투와 정지 지형으로 한다 |
+| `content/locales`                      | 2   | 마차전 문구가 단축키와 라운드 시간을 레이드 설정에서 읽어 채운다             | 문구 파일을 모드별로 나누거나 값을 인자로 받는다                   |
 
 모드 간 직접 import는 0개다. 생존전과 마차전은 경기 규칙 버전을 각각 관리한다. 공용 전투 규칙이 바뀌면 영향을 받는 각 모드의 기록 호환성을 확인한다.
 
 ### 자리가 맞지 않는 것
 
-- **공개 에셋.** `public/assets/raid/` 아래에 모든 모드가 쓰는 영웅 모델(`characters/`), 스킬 FX(`skill-fx/`), 전투 효과음(`audio/effects/`), 피격 표시(`combat-feedback/`)가 있다. 목표는 영웅과 전투 에셋을 `public/assets/heroes/`와 `public/assets/combat/`에, 전장·픽창·음악처럼 마차전만 쓰는 것을 `public/assets/raid/`에 두는 것이다. 공개 주소가 바뀌므로 [이전 주소 처리](../../tools/build/legacy-assets.js)와 함께 옮긴다.
+- **문구.** 영웅·스킬·상태 이름과 공용 HUD 단어는 `combat`, 필드 화면의 문구는 `field` 네임스페이스에 있고 `raid`와 `survivors`에는 그 모드의 문구만 남는다. `ui` 네임스페이스에는 앱 문구와 마차전 문구가 아직 섞여 있다.
+- **공용 UI 부품의 의존.** `src/ui/`는 게임 코어를 가져오지 않지만 문구(`t`)와 표현 계층의 체력·피해 숫자 계산을 직접 읽는다. 문구와 계산 결과를 인자로 받게 바꾼다.
+- **공개 에셋.** `public/assets/raid/` 아래에 모든 모드가 쓰는 영웅 모델(`characters/`), 스킬 FX(`skill-fx/`), 전투 효과음(`audio/effects/`), 피격 표시(`combat-feedback/`)가 있다. 목표는 영웅과 전투 에셋을 `public/assets/heroes/`와 `public/assets/combat/`에, 전장·픽창·음악처럼 마차전만 쓰는 것을 `public/assets/raid/`에 두는 것이다. 공개 주소가 바뀌므로 [이전 주소 처리](../../tools/build/legacy-assets.js)와 함께 옮긴다. 그때까지 공용 코드는 경로를 [콘텐츠의 함수](../../src/content/combat/asset-paths.ts)로 읽는다. Babylon 효과 여섯 곳은 어댑터의 콘텐츠 import 상한 때문에 문자열을 그대로 쓴다.
 - **장비 아이콘.** 아이템 정의는 공용 `src/content/items/`에 있지만 아이콘은 `public/assets/raid/draft/gear-icons/`에 있다. 위의 공개 에셋과 함께 옮긴다.
 - **영웅 화면 부품.** 얼굴 크롭, 주자 원화, 스킬 아이콘 연결이 `src/features/raid/characters/`에 있다. 영웅은 모든 모드가 쓰므로 `src/features/combat/`이나 `src/content/characters/`로 옮긴다.
 - **방과 기록.** 방·준비·채팅·경기 기록·리플레이 화면이 `src/features/raid/`에, 세션과 기록 형식이 `src/game/raid/`에 있다. 마차전은 이 경로를 사용한다. 아레나 팀전 방은 `src/platform/photon/arena/`에서 고정 틱의 참가자 입력을 동기화한다.
@@ -155,6 +158,7 @@ docs/architecture/modes/<모드>.md
 1. **개체 정의(슬라임과 마차의 게임 코어는 완료).** 슬라임의 정의·모델 설정·모션·에셋과 마차의 차체 판정을 공용으로 옮겼다. 몬스터를 명단에 직접 넣는 일, 구조물을 여럿 받는 일, 마차의 외형은 남아 있다.
 1. **플랫폼의 모드 폴더(완료).** 파일 이름으로만 구분하던 모드 전용 파일 열네 개를 `rendering/`, `audio/`, `storage/`, `babylon/`, `unity/`, `photon/`, `server/` 아래의 모드 폴더로 옮기고, 경계 검사를 `src/` 전체로 넓혔다.
 1. **게임 코어.** [분리 순서](SHARED.md#분리-순서)의 3~4단계다. 별칭과 영웅 분기를 정리하면 `features/shop`의 다섯 개가 함께 줄어든다.
-1. **조작 설정과 채팅 형식.** 공용 위치로 옮긴다. 여섯 개가 없어진다. 텍스처 경로는 [공용 콘텐츠](../../src/content/terrain/texture-url.ts)로 옮겼다.
+1. **연습 필드(완료).** 생존전 폴더에 있던 필드 세션, 장면 빌더, 렌더 호스트, 화면을 공용 폴더로 옮기고 런만 생존전에 남겼다. `rendering`·`babylon`·`unity`의 세 개가 없어졌다.
+1. **조작 설정과 채팅 형식(완료).** 조작 범위는 [`control-ranges.ts`](../../src/content/combat/control-ranges.ts), 채팅 형식은 [`session/chat.ts`](../../src/game/session/chat.ts)로 옮겼다. 네 개가 없어졌다. 텍스처 경로는 [공용 콘텐츠](../../src/content/terrain/texture-url.ts)에 있다.
 1. **영웅 화면 부품과 공개 에셋.** 이전 주소 처리와 함께 옮긴다.
-1. **모드 등록.** 모드가 화면, 렌더 호스트, `custom`을 등록하고 라우트와 렌더러 선택이 등록된 것을 연다. 남은 열다섯 개가 없어지고, 모드를 추가할 때 공용 파일을 고치지 않게 된다. 세 번째 모드와 함께 만든다.
+1. **모드 등록.** 모드가 화면, 렌더 호스트, `custom`을 등록하고 라우트와 렌더러 선택이 등록된 것을 연다. 남은 열두 개가 없어지고, 모드를 추가할 때 공용 파일을 고치지 않게 된다. 세 번째 모드와 함께 만든다.

@@ -68,14 +68,27 @@ interface CombatSight {
 
 두 지면이 함께 쓰는 계산은 공용 전투에 있다. 몸이 제자리에 묶였는지와 돌진 진행률은 [`combat-ground.ts`](../../src/game/combat/combat-ground.ts), 밀기·당기기·띄우기와 이동 중단은 [`forced-motion.ts`](../../src/game/combat/movement/forced-motion.ts), 감속 입력이 따라붙는 시간은 [`movement-input.ts`](../../src/game/combat/movement/movement-input.ts)다.
 
+### 연습 필드와 런
+
+영웅 한 명이 서는 필드는 공용이고, 그 위에서 도는 런은 모드의 것이다. [`HeroPractice`](../../src/game/session/hero-practice.ts)는 지형, 명단, 피격·부활 규칙, 슬라임과 맵 전투를 맡고, 런은 [`FieldRunRules`](../../src/game/session/field-run.ts)로 받는다.
+
+```ts
+interface FieldRunRules<Run extends FieldRun> {
+  /** 필드가 자리를 잡아 둘 몬스터 종류와 수. */
+  readonly pool: FieldMonsterPool;
+  start(setup: FieldRunSetup): Run;
+}
+```
+
+`FieldRun`은 필드가 틱마다 부르는 것(`beforeStep`, `afterStep`, `choose`, `upgrade`, `spawnPoint`)과 장면이 그리는 것(`FieldRunView`: 몬스터 종류, 예고, 보석, 번개, 보스 칸)이다. 생존전은 [`survivalRunRules`](../../src/game/survivors/survival-practice.ts)로 스테이지의 라운드를 [`SurvivalRun`](../../src/game/survivors/run/survival-run.ts)에 담아 넘긴다. 라운드, 레벨, 증강, 승패는 `SurvivalRun`에만 있고 공용 필드는 그 타입을 모른다. 화면도 같다. [`createPracticeFields`](../../src/features/combat/practice-fields.ts)가 세션·렌더 호스트·효과음을 열고, 생존전 화면은 런 HUD와 음악만 더한다.
+
 ### 남은 결합
 
-게임·콘텐츠 계층과 조작 설정에 남은 참조는 아래와 같다. 화면과 플랫폼 쪽은 [디렉토리 구조](STRUCTURE.md#남은-교차-import)에 있다.
+게임·콘텐츠 계층에 남은 참조는 아래와 같다. 화면과 플랫폼 쪽은 [디렉토리 구조](STRUCTURE.md#남은-교차-import)에 있다.
 
-| 위치                                                                         | 가져오는 것                                                               | 처리                                                                                    |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [`BattleSettings.svelte`](../../src/features/settings/BattleSettings.svelte) | 레이드 [조작 설정](../../src/content/raid/battle/controls.ts)의 허용 범위 | HUD 여백·버튼 크기·커서 감도처럼 모든 모드가 쓰는 값을 `src/content/combat/`으로 옮긴다 |
-| [`preferences.ts`](../../src/platform/browser/device/preferences.ts)         | 같은 조작 설정                                                            | 위와 같다                                                                               |
+| 위치                                                                                            | 가져오는 것                                                                                                   | 처리                                                  |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| 문구 파일 [`ko.ts`](../../src/content/locales/ko.ts)·[`en.ts`](../../src/content/locales/en.ts) | 마차전 [단축키](../../src/content/raid/battle/controls.ts)와 [라운드 시간](../../src/game/raid/raid-rules.ts) | 마차전 문구를 모드 파일로 나누거나 값을 인자로 받는다 |
 
 import로 드러나지 않는 결합도 있다.
 
@@ -98,7 +111,7 @@ import로 드러나지 않는 결합도 있다.
 3. **스킬 아이콘의 영웅 분기와 레이드 별칭 정리.** 위 목록의 두 항목이다. 동작은 바꾸지 않는다.
 4. **지면 계약 통합과 공용 상태 정리.** `SkillGeometry`를 `CombatGround`에 합쳐 지면을 한 번만 묻게 한다. 전투원 상태에서 마차전 전용 값을 모드가 소유하는 상태로 옮기고, 이동 입력을 모드가 자기 형식에서 공용 형식(방향과 세기)으로 바꿔 넘기게 한다. 리플레이 형식에 닿으므로 마차전 기록의 판독 경로를 먼저 정한다.
 5. **전투 수치와 아이템.** 장비 정의를 공용 `items/`로 옮기고(완료), 영웅마다 따로 곱하는 피해 배율을 [피해 계산](DAMAGE.md)의 단계로 옮긴다. 전투 상태 목록과 대상 고르기를 두 모드가 같이 쓰게 한다(완료). 남은 것은 영웅의 피해 배율 다섯 곳이다. 경기 결과는 바꾸지 않는다.
-6. **조작 설정과 에셋 경로.** 두 모드가 쓰는 [전장 텍스처 경로](../../src/content/terrain/texture-url.ts)는 공용 콘텐츠에 있다. 다음으로 HUD 여백과 조준 감도 등 공용 조작 설정을 옮긴다.
+6. **조작 설정과 에셋 경로(완료).** [전장 텍스처 경로](../../src/content/terrain/texture-url.ts)와 [전투 에셋 경로](../../src/content/combat/asset-paths.ts), HUD 여백·버튼 크기·조준 감도의 [허용 범위](../../src/content/combat/control-ranges.ts)는 공용 콘텐츠에 있다. 저장 키(`raidSkillSize`, `raidHudPadding`)는 기기에 저장된 이름이라 그대로 둔다.
 7. **표현과 화면의 공용화.** 배우 그리기, 조준 흐름, HUD 조립, 렌더 호스트에서 두 모드가 같은 일을 하는 부분을 모은다. 세 번째 모드를 만들기 전에 한다.
 8. **모드 실행기.** 모드가 진입점을 등록하고 실행기가 세션과 화면을 연다. 세 번째 모드와 함께 만든다.
 
