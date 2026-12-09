@@ -13,45 +13,16 @@
 import { execFileSync } from 'node:child_process';
 import console from 'node:console';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { basename, delimiter, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import process from 'node:process';
-import { fileURLToPath, pathToFileURL, URL } from 'node:url';
+import { fileURLToPath, URL } from 'node:url';
 import { conformanceShots, stages, timeline } from './scripted-stages.js';
+import { launch } from './browser.mjs';
 import { profileStage } from './profile-stage.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const outputRoot = resolve(root, 'output/playwright/engine-baseline');
 const viewport = { width: 1280, height: 720 };
-async function loadPlaywright() {
-  for (const name of ['playwright', 'playwright-core']) {
-    try {
-      return await import(name);
-    } catch {
-      // Not a dependency of this project; look at what npx put on PATH instead.
-    }
-  }
-  for (const entry of (process.env.PATH ?? '').split(delimiter)) {
-    const module = join(entry, '..', 'playwright', 'index.mjs');
-    if (basename(entry) === '.bin' && existsSync(module)) return import(pathToFileURL(module).href);
-  }
-  throw new Error(
-    'Playwright was not found. Run this through npx:\n' +
-      '  npx -y -p playwright node tools/engine/capture-baseline.mjs',
-  );
-}
-
-async function launch() {
-  const { chromium } = await loadPlaywright();
-  return chromium.launch({
-    channel: process.env.BROWSER_CHANNEL ?? 'chrome',
-    args: [
-      '--ignore-gpu-blocklist',
-      '--enable-unsafe-swiftshader',
-      '--disable-background-timer-throttling',
-    ],
-  });
-}
-
 /** Runs in the page. Opens the scripted session and keeps it for the calls that follow. */
 async function openScripted([mode, renderer]) {
   const { openScripted: open } = await import('/tools/engine/scripted-stages.js');

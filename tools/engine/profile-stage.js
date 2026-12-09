@@ -1,6 +1,9 @@
 /** Runs in the page on its real animation clock, before the fixed-clock screenshot pass. */
-export async function profileStage(timeline) {
-  const gl = globalThis.captureContext;
+export async function profileStage(
+  timeline,
+  scripted = globalThis.scripted,
+  gl = globalThis.captureContext,
+) {
   const timer = gl?.createQuery && gl.getExtension('EXT_disjoint_timer_query_webgl2');
   const nextFrame = () => new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
   const pending = [];
@@ -22,7 +25,7 @@ export async function profileStage(timeline) {
   }
   for (let i = 0; i < 60; i++) {
     await nextFrame();
-    globalThis.scripted.redraw();
+    scripted.redraw();
   }
   let previous = await nextFrame();
   for (const { ticks, move, aim, cast } of timeline) {
@@ -30,7 +33,7 @@ export async function profileStage(timeline) {
       collect();
       const q = timer && gl.createQuery();
       if (q) gl.beginQuery(timer.TIME_ELAPSED_EXT, q);
-      globalThis.scripted.step({ move, aim, cast: i === 0 ? cast : undefined });
+      scripted.step({ move, aim, cast: i === 0 ? cast : undefined });
       if (q) {
         gl.endQuery(timer.TIME_ELAPSED_EXT);
         pending.push(q);
