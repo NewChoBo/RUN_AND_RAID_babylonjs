@@ -22,7 +22,7 @@ import {
 } from '#presentation/raid/raid-scene.ts';
 import { createHeroAttachments } from '../actors/hero-attachments.ts';
 import { HERO_BODY_SCALE } from '../actors/hero-appearance.ts';
-import { createCombatProtection, barrierDiameter } from '../effects/barrier.ts';
+import { createCombatProtection } from '../effects/barrier.ts';
 import { createCombatEffects } from '../effects/combat-effects.ts';
 import { createSwordAfterimage, playTrailLook } from '../effects/sword-afterimage.ts';
 import { createRunnerBearings } from './actors/raid-runner-bearings.ts';
@@ -162,25 +162,8 @@ function createHeroWear(scene: Scene, hero: RaidHero) {
     shoulders = left && right ? { left, right } : undefined;
     const { authored, outfit } = (next?.spec.finish?.params ?? {}) as Partial<HeroModelFinish>;
     attachments?.wear?.(next?.container.transformNodes, outfit ?? null);
-    if (next && authored) {
-      const rig = next.parent;
-      const { head, halfWidth, halfDepth } = next.report.box;
-      const height = head / rig.absoluteScaling.y;
-      const girth = (half: number, scale: number) => Math.max((2 * half) / scale, height * 0.6);
-      ward.parent = rig;
-      ward.position.set(0, height / 2, 0);
-      ward.scaling
-        .set(
-          girth(halfWidth, rig.absoluteScaling.x),
-          height,
-          girth(halfDepth, rig.absoluteScaling.z),
-        )
-        .scaleInPlace(1.15 / barrierDiameter);
-    } else {
-      ward.parent = anchor;
-      ward.position.set(0, 0.99 * HERO_BODY_SCALE, 0);
-      ward.scaling.set(1, 1.39, 1).scaleInPlace(HERO_BODY_SCALE);
-    }
+    if (next && authored) protection.wear(next.parent, next.report.box);
+    else protection.wear(anchor, undefined, HERO_BODY_SCALE);
   }
   wear(undefined, false);
   function hide() {

@@ -580,6 +580,11 @@ export function createRaidScene(host: RaidSceneHost) {
         positions,
         height: (slot: number) => raidRunnerHeight(view.combatants[slot]!, subtick),
         facing: (slot: number) => actors[slot]?.yaw,
+        // A shell wraps the model that carries its own size; a stand-in body has none.
+        shellBody(slot: number) {
+          const model = models.get(view.combatants[slot]!.hero);
+          return model?.authored ? model.loaded?.box : undefined;
+        },
         camera,
         reducedMotion: input.reducedMotion,
         roadTick: input.roadTick,

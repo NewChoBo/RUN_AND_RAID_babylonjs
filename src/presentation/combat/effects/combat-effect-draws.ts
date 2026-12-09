@@ -34,6 +34,7 @@ import {
   type FxGround,
   type FxHomingSampler,
 } from './effect-space.ts';
+import type { ShellBody } from './status/barrier-shell.ts';
 import { sampleFieldPulseWaves } from './area/field-pulse.ts';
 import { firePillarFrame } from './area/fire-pillar.ts';
 import { groundCrackLines } from './area/ground-cracks.ts';
@@ -56,6 +57,8 @@ export interface CombatEffectScene {
   height(slot: number): number;
   /** Where a combatant's body faces, in radians from +Z towards +X. Straight ahead when absent. */
   facing?(slot: number): number | undefined;
+  /** The measured body a combatant's shell is fitted around. The unmeasured egg when absent. */
+  shellBody?(slot: number): ShellBody | undefined;
   /** Hit fragments spread across the plane that faces this camera. */
   readonly camera: CameraPose;
   readonly reducedMotion: boolean;

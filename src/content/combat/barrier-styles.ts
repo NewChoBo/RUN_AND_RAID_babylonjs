@@ -22,8 +22,12 @@ export const electricBarrier: BarrierLightStyle = {
   },
 };
 
-/** A magnetic field held in plates: hard seams, and now and then a spark along one. */
+/**
+ * A magnetic field held in plates: hard seams, and now and then a spark along one. The field is a
+ * ball around all of its bearer, weapon and shield included.
+ */
 export const magneticBarrier: BarrierLightStyle = {
+  shell: 'sphere',
   color: '#ffd27a',
   opacity: 0.12,
   rimOpacity: 0.8,

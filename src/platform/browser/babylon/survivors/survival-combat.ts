@@ -34,7 +34,8 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
   const attachments = createHeroAttachments(scene, hero, anchor);
   attachments?.wear?.(container.transformNodes, outfit);
   const protection = createCombatProtection(scene, hero);
-  const wardHeight = protection.mesh.position.y;
+  // The ward wraps the model, which carries its own size.
+  protection.wear(rig, heroModel.report.box);
   protection.mesh.setEnabled(false);
   const decoy = combatDecoyStyle(hero) && createCombatDecoy(scene, hero, watchLook);
   const setBodyOpacity = decoy && bodyOpacity(container.meshes);
@@ -67,7 +68,6 @@ const draw: BabylonCustom = async ({ scene, model, watchLook }) => {
     }
     anchor.setEnabled(player.visible);
     attachments?.draw(combatant, now, position, player.visible);
-    protection.mesh.position.set(position.x, position.y + wardHeight, position.z);
     protection.draw(player.vitals, true, now / combatant.tickRate);
     bladeTrail?.draw(
       state.swing,

@@ -8,6 +8,7 @@ import {
   StandardMaterial,
   Texture,
   type Scene,
+  type TransformNode,
 } from '@babylonjs/core';
 import {
   createBarrierMaskPixels,
@@ -15,11 +16,16 @@ import {
 } from '@run-and-raid/engine-core/runtime/barrier-mask.ts';
 import { skillFx } from '#content/combat/hero-fx/catalog.ts';
 import type { SkillId } from '#game/combat/skills/skill-rule.ts';
-import { barrierShell, standsInShell } from '#presentation/combat/effects/status/barrier-shell.ts';
+import {
+  barrierShell,
+  fitBarrierShell,
+  standsInShell,
+  type ShellBody,
+} from '#presentation/combat/effects/status/barrier-shell.ts';
 import { effectMaterial } from '@run-and-raid/engine-driver-babylon/effect-material.ts';
 import { lightSpriteMaterial } from './light-sprite.ts';
 
-export const barrierDiameter = 2 * barrierShell.radius;
+const barrierDiameter = 2 * barrierShell.radius;
 
 /** What a protection draws from: the vitals of the body it stands around. */
 interface ProtectionVitals {
@@ -109,8 +115,22 @@ export function createCombatProtection(scene: Scene, name: string) {
   skin.material = skinInk;
   skin.setEnabled(false);
   const glints: Mesh[] = [];
+  let body: ShellBody | undefined;
+  let standInScale = 1;
   return {
     mesh,
+    /**
+     * Stands the shell around a body: `parent` is at its feet, and `measured` is its box in
+     * world metres. A body of no measured size gets the unmeasured egg, `scale` times as large.
+     * The shell is fitted to the style it shows each time it is drawn.
+     */
+    wear(parent: TransformNode, measured: ShellBody | undefined, scale = 1) {
+      mesh.parent = parent;
+      // The fit reads the parent's scale, which a node just placed has not worked out yet.
+      parent.computeWorldMatrix(true);
+      body = measured;
+      standInScale = scale;
+    },
     draw(
       vitals: ProtectionVitals,
       visible = true,
@@ -122,6 +142,18 @@ export function createCombatProtection(scene: Scene, name: string) {
       const style = skillFx(source)?.barrier;
       // A guard held by the body itself has no shell: it is a guard mark on the frame.
       mesh.setEnabled(visible && standsInShell(vitals));
+      if (mesh.parent) {
+        // The fit is in world metres; the parent may carry a scale of its own.
+        const shell = fitBarrierShell(body, style, standInScale);
+        const { x, y, z } = (mesh.parent as TransformNode).absoluteScaling;
+        const radius = barrierShell.radius;
+        mesh.position.set(0, shell.centre / y, 0);
+        mesh.scaling.set(
+          shell.halfWidth / radius / x,
+          shell.halfHeight / radius / y,
+          shell.halfDepth / radius / z,
+        );
+      }
       let activeMaterial = invulnerable ? respawn : shield;
       if (source && style) {
         let material = wards.get(source);

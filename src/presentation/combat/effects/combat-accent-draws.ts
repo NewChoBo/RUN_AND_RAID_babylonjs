@@ -31,7 +31,7 @@ import {
 import type { CombatEffectScene } from './combat-effect-draws.ts';
 import { flatFxGround, fixedGroundPoint } from './effect-space.ts';
 import { rangeLineMetres } from './area/area-impact-rim.ts';
-import { barrierShell, sampleBarrierArcs } from './status/barrier-shell.ts';
+import { fitBarrierShell, sampleBarrierArcs } from './status/barrier-shell.ts';
 import { bladeWaveAtDistance, sampleBladeWave } from './motion/blade-wave.ts';
 import { sampleAuraWisps, sampleCastAura, type AuraWisp } from './status/cast-aura.ts';
 import { sampleDashWake } from './motion/dash-wake.ts';
@@ -648,6 +648,16 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     const at = positions[combatant.slot] ?? combatant;
     const lift = scene.height(combatant.slot);
     const clock = (now * authoredCombatHz) / combatant.tickRate;
+    // The shell every renderer stands around this body, turned as the body faces.
+    const shell = fitBarrierShell(scene.shellBody?.(combatant.slot), style);
+    const facing = scene.facing?.(combatant.slot) ?? 0;
+    const cos = Math.cos(facing);
+    const sin = Math.sin(facing);
+    const place = (point: { x: number; y: number; z: number }) => ({
+      x: at.x + point.x * cos + point.z * sin,
+      y: lift + point.y,
+      z: at.z - point.x * sin + point.z * cos,
+    });
     // The latest hit this shell soaked up.
     let taken: (typeof view.healthChanges)[number] | undefined;
     for (const hit of view.healthChanges)
@@ -663,9 +673,9 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     if (sinceHit >= 0 && sinceHit < 5)
       draws.push({
         kind: 'sprite',
-        center: { x: at.x, y: lift + barrierShell.centre, z: at.z },
-        width: 2.2 * barrierShell.radius * (1 + 0.25 * (sinceHit / 5)),
-        height: 2.2 * barrierShell.radius * barrierShell.heightScale * (1 + 0.25 * (sinceHit / 5)),
+        center: { x: at.x, y: lift + shell.centre, z: at.z },
+        width: 2.2 * Math.max(shell.halfWidth, shell.halfDepth) * (1 + 0.25 * (sinceHit / 5)),
+        height: 2.2 * shell.halfHeight * (1 + 0.25 * (sinceHit / 5)),
         rotation: 0,
         ink: {
           color: style.glintColor,
@@ -677,14 +687,13 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     if (!style.arcs) continue;
     // A hit sets more of them off for a moment.
     const surge = sinceHit >= 0 && sinceHit < 6 ? style.arcs.count : 0;
-    for (const arc of sampleBarrierArcs(style.arcs, combatant.slot * 71 + 9, clock, surge)) {
+    const arcs = sampleBarrierArcs(style.arcs, combatant.slot * 71 + 9, clock, surge, shell);
+    for (const arc of arcs) {
       for (let index = 1; index < arc.points.length; index++) {
-        const from = arc.points[index - 1]!;
-        const to = arc.points[index]!;
         draws.push({
           kind: 'beam',
-          from: { x: at.x + from.x, y: lift + from.y, z: at.z + from.z },
-          to: { x: at.x + to.x, y: lift + to.y, z: at.z + to.z },
+          from: place(arc.points[index - 1]!),
+          to: place(arc.points[index]!),
           width: style.arcs.width,
           ink: { color: style.arcs.color, opacity: arc.opacity, blend: 'add' },
         });
@@ -693,7 +702,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
       if (arc.struck)
         draws.push({
           kind: 'sprite',
-          center: { x: at.x + head.x, y: lift + head.y, z: at.z + head.z },
+          center: place(head),
           width: 0.34,
           height: 0.34,
           rotation: 0,

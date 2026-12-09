@@ -147,6 +147,7 @@ export function createArenaScene(
       subtick: 0,
       height: (i: number) => actors[i]!.position.y,
       facing: (i: number) => game.players[i]!.facing,
+      shellBody: (i: number) => report.models[game.players[i]!.hero]?.box,
       groundAt: game.terrain.groundAt,
       reducedMotion,
     };

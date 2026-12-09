@@ -680,6 +680,7 @@ export function createSurvivalScene(
       positions: state.actors.map(({ position }) => position),
       height: (slot: number) => state.actors[slot]?.position.y ?? 0,
       facing: (slot: number) => yaws[slot],
+      shellBody: (slot: number) => (slot === source.playerSlot ? models.boxes.hero : undefined),
       camera: state.camera,
       reducedMotion: state.reducedMotion,
       homing,

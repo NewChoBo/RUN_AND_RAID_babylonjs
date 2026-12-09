@@ -548,6 +548,8 @@ export interface GuardMarkStyle {
   readonly shimmerTicks: number;
 }
 
+export type BarrierShellShape = 'egg' | 'sphere';
+
 export type BarrierLightStyle = {
   color: string;
   opacity: number;
@@ -562,6 +564,13 @@ export type BarrierLightStyle = {
   surfaceTurnsPerSecond?: number;
   /** A charged shell crackles. */
   arcs?: BarrierArcStyle;
+  /**
+   * The shape of the shell. An egg stands close around an upright body. A sphere takes in the
+   * whole body with whatever it carries, however it turns. An egg unless said.
+   */
+  shell?: BarrierShellShape;
+  /** How much wider than the body the shell stands, as a share of the body. The shape's own unless said. */
+  shellMargin?: number;
 };
 
 export interface DecoyStyle {

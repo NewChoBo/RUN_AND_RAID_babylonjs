@@ -13,6 +13,7 @@ import {
   NullEngine,
   Scene,
   StandardMaterial,
+  TransformNode,
   Vector3,
 } from '@babylonjs/core';
 import {
@@ -645,6 +646,60 @@ test('Alice E gold ward follows the active barrier on herself or an ally', (t) =
   assert.ok(!protection.mesh.isEnabled());
   protection.draw({ ...bare, invulnerable: true });
   assert.ok(protection.mesh.isEnabled());
+});
+
+test("the ward is fitted to the body it wraps: Magnus's is a sphere, a respawn's an egg", async (t) => {
+  const { fitBarrierShell } = await import('#presentation/combat/effects/status/barrier-shell.ts');
+  const { magneticBarrier } = await import('#content/combat/barrier-styles.ts');
+  const engine = new NullEngine();
+  t.after(() => engine.dispose());
+  const scene = new Scene(engine);
+  const match = new RaidMatch(['magnus', 'jade', 'flare', 'swift']);
+  const [magnus] = match.combatants;
+  // A rig that carries a scale of its own, as a model's does.
+  const rig = new TransformNode('rig', scene);
+  rig.scaling.set(0.5, 0.4, 0.25);
+  rig.position.set(3, 1, -2);
+  const body = { foot: 0, head: 2.6, halfWidth: 1.5, halfDepth: 0.7 };
+  const protection = createCombatProtection(scene, 'recipient');
+  protection.wear(rig, body);
+  const shown = () => {
+    rig.computeWorldMatrix(true);
+    protection.mesh.computeWorldMatrix(true);
+    const { x, y, z } = protection.mesh.absoluteScaling;
+    const at = protection.mesh.getAbsolutePosition();
+    // The mesh is a ball of this radius before it is fitted.
+    return {
+      centre: at.y - rig.position.y,
+      halfWidth: 0.75 * x,
+      halfHeight: 0.75 * y,
+      halfDepth: 0.75 * z,
+    };
+  };
+  const same = (actual, expected) => {
+    for (const key of Object.keys(expected))
+      assert.ok(Math.abs(actual[key] - expected[key]) < 1e-5, `${key} ${actual[key]}`);
+  };
+  for (const skill of [1, 3]) {
+    magnus.cooldowns[skill] = 0;
+    assert.ok(match.cast(0, skill));
+    protection.draw(healthMeter(magnus, match.tick));
+    assert.ok(protection.mesh.isEnabled());
+    const sphere = shown();
+    same(sphere, fitBarrierShell(body, magneticBarrier));
+    assert.ok(Math.abs(sphere.halfWidth - sphere.halfHeight) < 1e-5);
+    // The whole box is inside, whichever way the body turns.
+    assert.ok(sphere.halfHeight > Math.hypot(body.head / 2, body.halfWidth, body.halfDepth));
+  }
+  // The protection after a respawn has no style: it stays the egg around the same body.
+  protection.draw({ hp: 100, barrier: 0, invulnerable: true });
+  same(shown(), fitBarrierShell(body));
+  // A body no model has measured gets the stand-in egg at the size asked.
+  const anchor = new TransformNode('anchor', scene);
+  protection.wear(anchor, undefined, 0.75);
+  protection.draw({ hp: 100, barrier: 0, invulnerable: true });
+  rig.position.setAll(0);
+  same(shown(), { centre: 0.99 * 0.75, halfWidth: 0.5625, halfHeight: 0.5625 * 1.39 });
 });
 
 test('Freesia W uses the cyan ward for both receivers and removes it at expiry', (t) => {

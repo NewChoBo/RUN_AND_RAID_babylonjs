@@ -1185,3 +1185,108 @@ test('a guard held with a blade is strokes in front of the body, never a shell a
   while (rildin.heroView.guardUntil > match.tick) match.step();
   assert.equal(strokes().length, 0);
 });
+
+test('a shell is fitted to the body: an egg stands close, a sphere takes in the whole box', async () => {
+  const { barrierShell, fitBarrierShell, sampleBarrierArcs } =
+    await import('#presentation/combat/effects/status/barrier-shell.ts');
+  const { electricBarrier, magneticBarrier } = await import('#content/combat/barrier-styles.ts');
+  const { heroFx } = await import('#content/combat/hero-fx/catalog.ts');
+  // The shape is the hero's own: Magnus's field and battle shield are spheres, others are eggs.
+  assert.equal(heroFx('magnus').skills.w.barrier.shell, 'sphere');
+  assert.equal(heroFx('magnus').skills.r.barrier.shell, 'sphere');
+  assert.equal(electricBarrier.shell, undefined);
+
+  // A body of no measured size keeps the egg it always had, at the size asked.
+  const { radius, heightScale, centre } = barrierShell;
+  assert.deepEqual(fitBarrierShell(undefined), {
+    centre,
+    halfWidth: radius,
+    halfHeight: radius * heightScale,
+    halfDepth: radius,
+  });
+  const small = fitBarrierShell(undefined, electricBarrier, 0.75);
+  assert.ok(Math.abs(small.centre - 0.75 * centre) < 1e-12);
+  assert.ok(Math.abs(small.halfHeight - 0.75 * radius * heightScale) < 1e-12);
+
+  // An egg: as tall as the body and a margin, never thinner than a share of the height.
+  const wide = { foot: 0, head: 2, halfWidth: 0.9, halfDepth: 0.3 };
+  const egg = fitBarrierShell(wide, electricBarrier);
+  assert.ok(Math.abs(egg.centre - 1) < 1e-12);
+  assert.ok(Math.abs(egg.halfHeight - 1.15) < 1e-12);
+  assert.ok(Math.abs(egg.halfWidth - 1.15 * 0.9) < 1e-12);
+  assert.ok(Math.abs(egg.halfDepth - 1.15 * 0.6) < 1e-12);
+
+  // A sphere: centred at mid-height, round, and past every corner of the box however it turns.
+  const sphere = fitBarrierShell(wide, magneticBarrier);
+  assert.equal(sphere.centre, 1);
+  assert.equal(sphere.halfWidth, sphere.halfHeight);
+  assert.equal(sphere.halfWidth, sphere.halfDepth);
+  const corner = Math.hypot(wide.head / 2, wide.halfWidth, wide.halfDepth);
+  assert.ok(sphere.halfHeight > corner && sphere.halfHeight < 1.3 * corner);
+  // Its foot sinks into the ground and its crown clears the head.
+  assert.ok(sphere.centre - sphere.halfHeight < 0);
+  assert.ok(sphere.centre + sphere.halfHeight > wide.head);
+  // The margin is the style's to widen.
+  const roomy = fitBarrierShell(wide, { shell: 'sphere', shellMargin: 1.5 });
+  assert.ok(Math.abs(roomy.halfHeight - 1.5 * corner) < 1e-12);
+  // Without a measured body a sphere still takes in the stand-in the egg stands around.
+  const loose = fitBarrierShell(undefined, magneticBarrier);
+  assert.ok(Math.abs(loose.centre - centre) < 1e-12);
+  assert.ok(loose.halfHeight > centre && loose.halfWidth === loose.halfHeight);
+
+  // The arcs lie on the fitted shell, not on the unmeasured egg.
+  for (const shell of [egg, sphere])
+    for (const { points } of sampleBarrierArcs(magneticBarrier.arcs, 3, 8, 0, shell))
+      for (const { x, y, z } of points) {
+        const on = Math.hypot(
+          x / shell.halfWidth,
+          (y - shell.centre) / shell.halfHeight,
+          z / shell.halfDepth,
+        );
+        assert.ok(Math.abs(on - 1.03) < 1e-9, `shell ${on}`);
+      }
+});
+
+test("Magnus's field sparks on the sphere fitted to his measured body", async () => {
+  const { fitBarrierShell } = await import('#presentation/combat/effects/status/barrier-shell.ts');
+  const { magneticBarrier } = await import('#content/combat/barrier-styles.ts');
+  const match = new RaidMatch(['magnus', 'hammer', 'longshot', 'flare']);
+  for (let i = 0; i < 30; i++) match.step();
+  const [magnus] = match.combatants;
+  assert.ok(match.cast(0, 1));
+  match.step();
+  assert.equal(magnus.barrier.source, 'magnus:w');
+  const body = { foot: 0, head: 2.2, halfWidth: 0.8, halfDepth: 0.5 };
+  const scene = {
+    view: match,
+    subtick: 0,
+    positions: match.combatants,
+    height: () => 0,
+    facing: () => 0.7,
+    camera,
+    reducedMotion: false,
+    roadTick: match.tick,
+    groundPointAfter: raidEffectSpace.groundPointAfter,
+  };
+  const arcs = (given) =>
+    combatAccentDraws(given).filter(
+      ({ kind, ink }) => kind === 'beam' && ink.color === magneticBarrier.arcs.color,
+    );
+  const shell = fitBarrierShell(body, magneticBarrier);
+  const fitted = arcs({ ...scene, shellBody: (slot) => (slot === 0 ? body : undefined) });
+  assert.equal(fitted.length, magneticBarrier.arcs.count * magneticBarrier.arcs.segments);
+  for (const { from, to } of fitted)
+    for (const point of [from, to]) {
+      const out = Math.hypot(point.x - magnus.x, point.y - shell.centre, point.z - magnus.z);
+      assert.ok(Math.abs(out - 1.03 * shell.halfHeight) < 1e-9, `at ${out}`);
+    }
+  // A body no model has measured keeps the stand-in's shell.
+  const loose = fitBarrierShell(undefined, magneticBarrier);
+  for (const { from } of arcs(scene))
+    assert.ok(
+      Math.abs(
+        Math.hypot(from.x - magnus.x, from.y - loose.centre, from.z - magnus.z) -
+          1.03 * loose.halfHeight,
+      ) < 1e-9,
+    );
+});
