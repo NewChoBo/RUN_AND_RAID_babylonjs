@@ -228,19 +228,31 @@ test('Lance, Blink, Blink spends all five crystals in well under a second', () =
   assert.ok(combo.tick - start <= 7, 'the second blink follows within a quarter second');
 });
 
-test('a press long before the cooldown ends is refused, and one just before it casts on time', () => {
+test('Ice Blink has no cooldown: its brief recovery holds the next skill instead', () => {
   const match = stage();
   const [caster, , target] = match.runners;
   assert.ok(match.cast(0, 1, target.slot));
-  match.step();
-  assert.equal(caster.cooldowns[1], 5);
-  assert.ok(match.cast(0, 1, target.slot), 'five ticks early is within the buffer');
+  assert.equal(caster.cooldowns[1], 0, 'no cooldown to show');
+  assert.ok(match.cast(0, 0, target.slot), 'a lance pressed during the recovery is held');
+  assert.equal(match.bufferedCast(0)?.skill, 0);
   for (let i = 0; i < 5; i++) match.step();
-  assert.equal(match.bufferedCast(0), null);
-  assert.equal(caster.cooldowns[1], 6, 'the held blink cast the moment its cooldown ended');
-  assert.equal(caster.heroView.iceCrystals, 1);
+  assert.equal(match.bufferedCast(0)?.skill, 0, 'still recovering');
+  match.step();
+  assert.equal(match.bufferedCast(0), null, 'the lance follows the moment the recovery ends');
+  assert.equal(caster.heroView.iceCrystals, 2);
+});
+
+test('a press long before a cooldown ends is refused, and one just before it casts on time', () => {
+  const match = stage();
+  const [caster] = match.runners;
   assert.ok(match.cast(0, 2), 'Ice Shield');
   match.step();
   assert.equal(match.cast(0, 2), false, 'seconds before its cooldown ends, the press is refused');
+  caster.cooldowns[2] = 5;
+  assert.ok(match.cast(0, 2), 'five ticks early is within the buffer');
+  for (let i = 0; i < 4; i++) match.step();
+  assert.equal(match.bufferedCast(0)?.skill, 2);
+  match.step();
   assert.equal(match.bufferedCast(0), null);
+  assert.ok(caster.cooldowns[2] > 5, 'the held shield cast the moment its cooldown ended');
 });

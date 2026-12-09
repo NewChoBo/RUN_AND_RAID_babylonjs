@@ -27,9 +27,9 @@ export const frozeTuning = {
   },
   w: {
     rangeMetres: 13,
-    // No cooldown in the guide. A blink moves at once, so a short gap keeps two from landing on one
-    // tick; Ice Lance, Blink, Blink still spends all five crystals in well under a second.
-    cooldownTicks: 6,
+    // No cooldown in the guide. A blink moves at once, so its recovery holds the next skill for a
+    // moment; Ice Lance, Blink, Blink still spends all five crystals in well under a second.
+    recoveryTicks: 6,
     behindTargetMetres: 0.85,
     // The May 25 patch confirms a short delay. The exact duration is unknown.
     basicRecoveryTicks: 6,

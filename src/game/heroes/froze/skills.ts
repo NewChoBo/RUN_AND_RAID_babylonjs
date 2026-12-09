@@ -37,7 +37,8 @@ export const frozeSkills = {
     range: w.rangeMetres,
     allowAlly: true,
     attack: noAttack,
-    cooldownTicks: w.cooldownTicks,
+    cooldownTicks: 0,
+    castRecoveryTicks: w.recoveryTicks,
     available: hasCrystals(1),
     movement: {
       kind: 'blink',

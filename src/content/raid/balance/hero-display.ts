@@ -55,7 +55,7 @@ const skillRange = {
 >;
 
 const skillCooldown: Partial<Record<HeroKit, Partial<Record<Skill, number>>>> = {
-  froze: { 0: frozeTuning.q.cooldownTicks, 1: frozeTuning.w.cooldownTicks },
+  froze: { 0: frozeTuning.q.cooldownTicks, 1: 0 },
   kali: { 3: shadow.bladeInterval },
   magnus: { 3: magnusUltimateCooldown },
 };

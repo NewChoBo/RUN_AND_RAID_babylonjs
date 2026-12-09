@@ -189,6 +189,8 @@ export class CombatMatch {
   readonly #contexts: (HeroCombat & TargetRead)[];
   readonly #lastAim: LastAim[];
   readonly #bufferedCasts: (BufferedCast | null)[];
+  /** The tick each slot's last cast recovery ends; skills pressed before it wait. */
+  readonly #recoveredAt: number[];
 
   readonly #skill: NonNullable<CombatMatchOptions['skill']>;
   readonly #npcBasicAttack?: CombatMatchOptions['npcBasicAttack'];
@@ -292,6 +294,7 @@ export class CombatMatch {
     this.#contexts = this.#runners.map((r) => this.#combat(r));
     this.#lastAim = runners.map(() => new LastAim());
     this.#bufferedCasts = runners.map(() => null);
+    this.#recoveredAt = runners.map(() => 0);
     this.#hits = new CombatHitResolution(
       this.#contexts,
       (slot) => this.#heroes[slot]!.events,
@@ -300,6 +303,7 @@ export class CombatMatch {
         this.#timeline.cancelPendingFields(slot, this.tick);
         this.#lastAim[slot] = new LastAim();
         this.#bufferedCasts[slot] = null;
+        this.#recoveredAt[slot] = 0;
         for (const aim of this.#lastAim) aim.forgetTarget(slot);
         const events = this.#heroes[slot]!.events;
         if (events.onKnockout) return events.onKnockout(this.#contexts[slot]!);
@@ -1029,7 +1033,8 @@ export class CombatMatch {
       const castTime =
         release - pending!.cue.tick <= secondsToTicks(CAST_TIME_SECONDS, this.tickRate);
       if (castTime || release - this.tick <= window) until = release + window;
-    } else if (!canUseCombatSkill(r, skill, rule)) until = this.tick + window;
+    } else if (this.#recoveredAt[slot]! > this.tick) until = this.#recoveredAt[slot]! + window;
+    else if (!canUseCombatSkill(r, skill, rule)) until = this.tick + window;
     if (
       until !== undefined &&
       canUseCombatSkill(r, skill, rule, window) &&
@@ -1054,8 +1059,13 @@ export class CombatMatch {
         this.#bufferedCasts[slot] = null;
         continue;
       }
-      // Wait while the previous throw is still in the hand or the cooldown is running out.
-      if (this.#timeline.pending(slot) || r.cooldowns[held.skill]) continue;
+      // Wait while the previous throw is in the hand, its recovery holds, or the cooldown runs out.
+      if (
+        this.#timeline.pending(slot) ||
+        this.#recoveredAt[slot]! > this.tick ||
+        r.cooldowns[held.skill]
+      )
+        continue;
       this.#bufferedCasts[slot] = null;
       this.#castNow(slot, held.skill, held.aim);
     }
@@ -1065,7 +1075,7 @@ export class CombatMatch {
     const r = this.#active(slot);
     if (!r) return false;
     const rule = this.#skill(r, skill);
-    if (!canUseCombatSkill(r, skill, rule)) return false;
+    if (!canUseCombatSkill(r, skill, rule) || this.#recoveredAt[slot]! > this.tick) return false;
     // A new press replaces anything still held.
     this.#bufferedCasts[slot] = null;
     const input = castInput(rule, r, aim);
@@ -1115,6 +1125,9 @@ export class CombatMatch {
     hero.events.onCast?.(c, skill);
     r.basic = Math.max(r.basic, skillRecoveryTicks(r.hero, skill, this.tickRate));
     if (!finishingDash && !landing) startSkillCooldown(r, skill, cooldown);
+    if (rule.castRecoveryTicks)
+      this.#recoveredAt[slot] =
+        this.tick + authoredTicksAtRate(rule.castRecoveryTicks, this.tickRate);
     return true;
   }
   #impact(
