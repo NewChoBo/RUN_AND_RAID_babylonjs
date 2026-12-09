@@ -137,6 +137,7 @@ export function createRaidRunnerMotion(hero: RaidHero, animate: RaidRunnerAnimat
         : combat.resolve(clips, runner, actions, {
             tick,
             subtick,
+            preferSkillPose: true,
             settlingLeap: endingSeconds === undefined ? undefined : endingLeap,
           });
       const now = tick + subtick;

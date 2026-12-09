@@ -90,6 +90,7 @@ interface MotionClock {
   tick: number;
   subtick: number;
   settlingLeap?: LeapTake;
+  preferSkillPose?: boolean;
 }
 
 export function airJumpTime(
@@ -165,12 +166,16 @@ export class CombatMotion {
         clip,
         duration: fitted?.skill === skill ? fitted.seconds : motion.duration(clip),
         start,
+        finishBeforeAutoBasic:
+          clock.preferSkillPose &&
+          skill !== 'basic' &&
+          this.profile.finishBeforeAutoBasic?.includes(skill),
         ...(fitted?.skill !== skill && { strike: clipStrikeSeconds(this.hero, clip, skill) }),
       };
     });
-    if (take?.cue.skill === 'basic' && isAirborne(runner)) {
+    if (isAirborne(runner)) {
       this.playback.endBasicPose();
-      take = undefined;
+      if (take?.cue.skill === 'basic') take = undefined;
     }
     const frame: MotionFrame = { groundedStun, cue: take?.cue };
     if (groundedStun) return frame;

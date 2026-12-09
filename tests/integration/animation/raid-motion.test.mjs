@@ -146,6 +146,65 @@ test('Hammer and Longshot play their authored full-body basic in Raid and plant 
   }
 });
 
+for (const [hero, skill, clip, basicHit] of [
+  ['rildin', 0, 'pulse', 3],
+  ['swift', 3, 'fury', 7],
+]) {
+  test(`${hero} finishes its raid skill pose while its automatic basic hits on time`, async (t) => {
+    const engine = new NullEngine();
+    t.after(() => engine.dispose());
+    const url = new URL(
+      `../../../public/assets/raid/characters/${hero}/models/${hero}-default.glb`,
+      import.meta.url,
+    );
+    const asset = await LoadAssetContainerAsync(
+      new Uint8Array(readFileSync(url)),
+      new Scene(engine),
+      {
+        pluginExtension: '.glb',
+        pluginOptions: { gltf: { animationStartMode: 0, skipMaterials: true } },
+      },
+    );
+    const match = new RaidMatch([hero, 'theresa', 'flare', 'jade'], undefined, [], {
+      2: { hp: 10000 },
+    });
+    const [player, ally, target, other] = match.runners;
+    for (const runner of match.runners) Object.assign(runner, { brake: 0.4, appliedBrake: 0.4 });
+    Object.assign(player, { x: 0, z: -19, rage: 100, basic: 0 });
+    Object.assign(ally, { x: -7, z: -24 });
+    Object.assign(target, { x: 0, z: -17.5 });
+    Object.assign(other, { x: 7, z: -15 });
+    assert.ok(match.cast(0, skill, skill === 3 ? target.slot : undefined));
+    const rig = new ModelMotion(asset.animationGroups, ['run', 'basic', clip]);
+    const draw = matchMotion(match, rig);
+    const first = draw().playback.pose;
+    assert.equal(first.clip, clip);
+    const poseEnd = Math.ceil((rig.duration(clip) - first.seconds) * RAID_HZ);
+    for (let tick = 1; tick < poseEnd; tick++) {
+      match.step(0);
+      const pose = draw().playback.pose;
+      assert.equal(pose.clip, clip, `tick ${tick}`);
+      assert.ok(Math.abs(pose.seconds - first.seconds - tick / RAID_HZ) < 1e-6);
+      if (tick === 1 || tick === basicHit) {
+        assert.ok(
+          match.healthChanges.some(
+            (hit) =>
+              hit.tick === tick &&
+              hit.from === 0 &&
+              hit.target === 2 &&
+              hit.amount < 0 &&
+              hit.skill === (tick === 1 ? skill : 'basic'),
+          ),
+        );
+      }
+    }
+    match.step(0);
+    const next = draw().playback.pose;
+    assert.equal(next.clip, 'basic');
+    assert.ok(next.seconds > 0, 'the overlapping basic resumes at its live pose');
+  });
+}
+
 test('a stunned or staggered chaser retains leg motion at the same wagon-relative position', async (t) => {
   const engine = new NullEngine();
   t.after(() => engine.dispose());

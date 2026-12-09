@@ -20,22 +20,19 @@ export function combatTakeSeconds(take: Take, tick: number, tickRate: number) {
 /** Seconds of wind-up an attack that lands at once still shows before its strike. */
 const instantLead = 2 / 30;
 
-/** Sample the most recent accepted action. A newly accepted attack supersedes the earlier pose. */
+function playing(take: Take | undefined, tick: number) {
+  return take && tick < Math.min(take.end, take.cue.cancelledAt ?? Infinity);
+}
+
+/** Keep overlapping takes on their own clocks, including when a renderer skips a tick. */
 export class CombatActionPlayback {
   private lastId = 0;
   private lastTick = -1;
   private current?: Take;
+  private skillPose?: Take;
 
   endBasicPose() {
     if (this.current?.cue.skill === 'basic') this.current = undefined;
-  }
-
-  private advance(tick: number) {
-    if (
-      this.current &&
-      tick >= Math.min(this.current.end, this.current.cue.cancelledAt ?? Infinity)
-    )
-      this.current = undefined;
   }
 
   update(
@@ -49,18 +46,19 @@ export class CombatActionPlayback {
       start: number;
       /** Seconds into the clip where it strikes, when known. */
       strike?: number;
+      finishBeforeAutoBasic?: boolean;
     },
   ) {
     if (now < this.lastTick) {
       this.lastId = 0;
       this.current = undefined;
+      this.skillPose = undefined;
     }
     this.lastTick = now;
     for (const cue of actions) {
       if (cue.slot !== slot || cue.id <= this.lastId || cue.tick > now) continue;
       this.lastId = cue.id;
-      this.advance(cue.tick);
-      const { clip, duration, start, strike } = resolve(cue);
+      const { clip, duration, start, strike, finishBeforeAutoBasic } = resolve(cue);
       // The clip strikes on the tick the attack lands: its release, or its first tick when it
       // lands at once. The wind-up before the strike speeds up or slows down to fit.
       const seconds = strike ?? cue.basicContactSeconds;
@@ -78,8 +76,12 @@ export class CombatActionPlayback {
           : undefined;
       const remaining = ((duration - (contact?.seconds ?? 0)) * tickRate) / (cue.basicSpeed ?? 1);
       this.current = { cue, clip, start, end: (contact?.tick ?? start) + remaining, contact };
+      // Auto attacks bind a target. Manual attacks carry an aim direction and can take over.
+      if (cue.skill !== 'basic' || cue.trackedTarget === undefined)
+        this.skillPose = finishBeforeAutoBasic ? this.current : undefined;
     }
-    this.advance(now);
-    return this.current;
+    if (!playing(this.current, now)) this.current = undefined;
+    if (!playing(this.skillPose, now)) this.skillPose = undefined;
+    return this.skillPose ?? this.current;
   }
 }
