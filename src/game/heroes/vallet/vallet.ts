@@ -1,4 +1,5 @@
 import { fromLegacyHealth } from '../../combat/health-units.ts';
+import { officialAmount } from '../../combat/skill-amount.ts';
 import { defineHero, type HeroCombat, type HeroEvents, type Hit } from '../hero-definition.ts';
 import { chartStats } from '#content/combat/hero-stats.ts';
 import type { Combatant, Skill } from '../../combat/combat-state.ts';
@@ -8,19 +9,20 @@ import type { DashPathAttack, HomingAttack } from '../../combat/attack-rule.ts';
 import { authoredCombatHz, secondsToTicks } from '../../session/tick-time.ts';
 import { startSkillCooldown } from '../../combat/skills/skill-cooldowns.ts';
 
+// Damage follows the GM skill table (guide 22713). PD and MD are the equipment bonuses.
 const escapeDurationSeconds = 2;
 const scattershot = {
   reach: 6,
   recoilMetres: 2,
   recoilSeconds: 0.2,
-  hit: { powerScale: 2 },
+  hit: officialAmount([150, 180, 210, 240], 0.3, 0.5),
 } as const;
 const sniper = {
   reach: 20,
   pierceScale: 0.5,
-  damage: { powerScale: 6, piercesShield: true },
+  damage: { ...officialAmount(240, 0.5), piercesShield: true },
   recastSeconds: 3,
-  bleed: { secondsBetweenHits: 1, pulses: 2, powerScale: 1 },
+  bleed: { secondsBetweenHits: 1, pulses: 2, hit: officialAmount(40, 0, 1) },
 } as const;
 
 function basicInterval(base: number, stacks: number) {
@@ -82,7 +84,7 @@ class Vallet implements HeroEvents {
     for (const [target, bleed] of this.bleeding) {
       if (!c.position(target)) this.bleeding.delete(target);
       else if (c.tick() >= bleed.tick) {
-        c.strike(target, { powerScale: sniper.bleed.powerScale, effectStage: 'periodic' }, 3);
+        c.strike(target, { ...sniper.bleed.hit, effectStage: 'periodic' }, 3);
         bleed.tick += secondsToTicks(sniper.bleed.secondsBetweenHits, c.tickRate);
         if (!--bleed.remaining) this.bleeding.delete(target);
       }
@@ -126,7 +128,7 @@ const explosiveRound: HomingAttack = {
   // In the original the cast gauge fills for 0.36 s before the muzzle flash.
   windupSeconds: 0.36,
   speed: 24,
-  hit: { powerScale: 2, inheritsBasicHit: true },
+  hit: { ...officialAmount([105, 115, 125, 135], 0.3), inheritsBasicHit: true },
 };
 export const vallet = defineHero('vallet', {
   basicDelivery: { kind: 'homing', speed: 90 },
@@ -167,7 +169,7 @@ export const vallet = defineHero('vallet', {
         kind: 'area',
         on: 'land',
         area: { kind: 'circle', radius: 2 },
-        hit: { powerScale: 3 },
+        hit: officialAmount([140, 160, 180, 200], 0, 1.5),
       },
       apply(c, cast, state) {
         if (state.view.escapeTicks) {

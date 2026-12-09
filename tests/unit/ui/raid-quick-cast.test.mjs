@@ -172,7 +172,7 @@ test('Emergency Escape lands on a second tap or after two seconds with a single 
         match.step();
       }
     assert.equal(combatantHeight(r), 0);
-    assert.equal(enemy.hp, hp - championDamage(enemy.hero, 'magic', 261));
+    assert.equal(enemy.hp, hp - championDamage(enemy.hero, 'magic', 140));
     assert.equal(r.cooldownDurations[2], 21 * RAID_HZ);
     assert.equal(cast({ skill: 2 }), false);
   }

@@ -847,8 +847,8 @@ test('Vallet W fires forward and deals the same damage once along the actual rec
   assert.deepEqual(
     hits.map(({ target, beforeDefense }) => [target, beforeDefense]),
     [
-      [rear.slot, 174],
-      [forward.slot, 174],
+      [rear.slot, 150],
+      [forward.slot, 150],
     ],
   );
   assert.ok(hits[0].tick >= 2 && hits[0].tick < hits[1].tick);
@@ -905,16 +905,16 @@ test('Vallet R attenuates piercing rounds and flashes only on the two magical bl
     }
   }
   for (const [slot, expected] of [
-    [near.slot, 522],
-    [far.slot, 261],
+    [near.slot, 240],
+    [far.slot, 120],
   ]) {
     const contacts = byVictim.get(slot);
     assert.deepEqual(
       contacts.map(({ school, beforeDefense }) => [school, beforeDefense]),
       [
         ['physical', expected],
-        ['magic', 87],
-        ['magic', 87],
+        ['magic', 40],
+        ['magic', 40],
       ],
     );
     const [direct, firstBleed, secondBleed] = contacts;
