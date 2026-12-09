@@ -67,7 +67,6 @@ export abstract class ArenaMatch implements ArenaSession {
           stats: definition.stats,
           team,
           position: { ...spawn },
-          runLimitX: Infinity,
           modifiers: {},
           rageLoadout: {},
         };

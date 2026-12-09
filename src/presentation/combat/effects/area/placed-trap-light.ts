@@ -12,7 +12,7 @@ export function placedTrapLightStyle(hero: HeroId, skill: Skill) {
 export function* visiblePlacedTrapLights(
   combatants: CombatView['combatants'],
   localTeam: Team,
-  roadTick: number,
+  groundTick: number,
   groundPointAfter: (point: CombatPoint, ticks: number) => CombatPoint,
 ) {
   for (const combatant of combatants) {
@@ -21,7 +21,7 @@ export function* visiblePlacedTrapLights(
       const style = placedTrapLightStyle(combatant.hero, trap.skill);
       if (!style) continue;
       yield {
-        point: groundPointAfter(trap, Math.max(0, roadTick - trap.tick)),
+        point: groundPointAfter(trap, Math.max(0, groundTick - trap.tick)),
         diameter: trap.radius * style.widthInRadii,
         style,
       };

@@ -22,7 +22,7 @@ const groundHeight = 0.06;
 export function airArrowPath(
   shot: AirArrow,
   age: number,
-  roadTick: number,
+  groundTick: number,
   groundPointAfter: GroundPointAfter,
   tickRate: number,
   launch?: Vec3,
@@ -31,7 +31,7 @@ export function airArrowPath(
   const flight = rollingShot.arrowFlightTicks;
   const ground = groundPointAfter(
     shot,
-    Math.max(0, roadTick - shot.tick) + Math.max(0, flight - age),
+    Math.max(0, groundTick - shot.tick) + Math.max(0, flight - age),
     tickRate,
   );
   const impact = groundPointAfter(shot, flight, tickRate);

@@ -84,7 +84,7 @@ test('a burst puts its strokes on the frame as beams, and reduced motion draws n
     height: () => 0,
     camera,
     reducedMotion: false,
-    roadTick: match.tick,
+    groundTick: match.tick,
     groundPointAfter: raidEffectSpace.groundPointAfter,
   };
   const draws = combatAccentDraws(scene);
@@ -101,7 +101,7 @@ test('a burst puts its strokes on the frame as beams, and reduced motion draws n
   }
   assert.deepEqual(combatAccentDraws({ ...scene, reducedMotion: true }), []);
   for (let i = 0; i < burstStrays.lifeTicks + 2; i++) match.step();
-  assert.deepEqual(combatAccentDraws({ ...scene, roadTick: match.tick }), []);
+  assert.deepEqual(combatAccentDraws({ ...scene, groundTick: match.tick }), []);
 });
 
 test('a burst is laid on the road a little ahead of its caster and falls behind with it', async () => {
@@ -191,7 +191,7 @@ test('Flare E wraps Flare in its cast aura while the cast is fresh', () => {
     height: () => 0,
     camera,
     reducedMotion: false,
-    roadTick: match.tick,
+    groundTick: match.tick,
     groundPointAfter: raidEffectSpace.groundPointAfter,
   };
   const near = (draw) => Math.hypot(draw.from.x - flare.x, draw.from.z - flare.z) < 1.5;
@@ -199,7 +199,7 @@ test('Flare E wraps Flare in its cast aura while the cast is fresh', () => {
   assert.ok(aura.length >= 12, `beams ${aura.length}`);
   assert.ok(aura.every(({ kind, ink }) => kind === 'beam' && ink.blend === 'add'));
   for (let i = 0; i < 20; i++) match.step();
-  assert.equal(combatAccentDraws({ ...scene, roadTick: match.tick }).filter(near).length, 0);
+  assert.equal(combatAccentDraws({ ...scene, groundTick: match.tick }).filter(near).length, 0);
 });
 
 test('a dash leaves a wake that keeps clear of the body and changes line by line', async () => {
@@ -262,7 +262,7 @@ test('Kaiken E leaves its wake behind Kaiken while the dash lasts', async () => 
       height: () => 0,
       camera,
       reducedMotion: false,
-      roadTick: match.tick,
+      groundTick: match.tick,
       groundPointAfter: raidEffectSpace.groundPointAfter,
     });
     const { from, to } = kaiken.dash;
@@ -327,7 +327,7 @@ test('a skill that cuts draws its arc in front of the cutter; a basic attack dra
     height: () => 0,
     camera,
     reducedMotion: false,
-    roadTick: match.tick,
+    groundTick: match.tick,
     groundPointAfter: raidEffectSpace.groundPointAfter,
   });
   assert.equal(combatAccentDraws(scene()).length, 0);
@@ -357,7 +357,7 @@ test('Kaiken Q flies as one shallow white crescent with thin speed lines', async
     height: () => 0,
     camera,
     reducedMotion: false,
-    roadTick: match.tick,
+    groundTick: match.tick,
     groundPointAfter: raidEffectSpace.groundPointAfter,
   });
   assert.ok(match.cast(0, 0, { dx: -0.6, dz: 0.8 }));
@@ -438,7 +438,7 @@ test('Kaiken W sends one partly buried crescent along each of its three lanes', 
       height: () => 0,
       camera,
       reducedMotion: false,
-      roadTick: match.tick,
+      groundTick: match.tick,
       groundPointAfter: raidEffectSpace.groundPointAfter,
     }).filter((draw) => draw.kind === 'polyline' && draw.offsets);
   const sheets = bladesAt();
@@ -634,7 +634,7 @@ test('a skill hit bursts on its target; a basic hit and a heal do not', async ()
     height: () => 0,
     camera,
     reducedMotion: false,
-    roadTick: match.tick,
+    groundTick: match.tick,
     groundPointAfter: raidEffectSpace.groundPointAfter,
   });
   assert.ok(match.cast(0, 1));
@@ -692,7 +692,7 @@ test('an area hit with no effect of its own sends a shockwave; one with a ground
       height: () => 0,
       camera,
       reducedMotion: false,
-      roadTick: match.tick,
+      groundTick: match.tick,
       groundPointAfter: raidEffectSpace.groundPointAfter,
     });
     return { cue, rings: draws.filter(({ kind }) => kind === 'ring') };
@@ -737,7 +737,7 @@ test('darkness hangs about Abyss and wraps them when a skill is cast', async () 
     height: () => 0,
     camera,
     reducedMotion: false,
-    roadTick: match.tick,
+    groundTick: match.tick,
     groundPointAfter: raidEffectSpace.groundPointAfter,
   });
   const near = ({ center }) => Math.hypot(center.x - abyss.x, center.z - abyss.z) < 1.2;
@@ -836,7 +836,7 @@ test('the grain of an effect follows its travel and its turn', async () => {
       height: () => 0,
       camera,
       reducedMotion: false,
-      roadTick: whirl.tick,
+      groundTick: whirl.tick,
       groundPointAfter: raidEffectSpace.groundPointAfter,
     });
     for (const { kind, from, to } of draws) {
@@ -871,7 +871,7 @@ test('a line that marks a range is thin and as wide whatever the range', async (
       height: () => 0,
       camera,
       reducedMotion: false,
-      roadTick: match.tick,
+      groundTick: match.tick,
       groundPointAfter: raidEffectSpace.groundPointAfter,
     };
     const outer = ({ radius, thickness }) => radius + thickness / 2;
@@ -932,7 +932,7 @@ test('Frozen Ground gathers on Froze, then strikes where she stands when the win
     height: () => 0,
     camera,
     reducedMotion: false,
-    roadTick: match.tick,
+    groundTick: match.tick,
     groundPointAfter: raidEffectSpace.groundPointAfter,
   });
   const hp = rival.hp;
@@ -1037,7 +1037,7 @@ test('a charged shell crackles: arcs lie on the shell, jump on their own ticks a
     height: () => 0,
     camera,
     reducedMotion: false,
-    roadTick: match.tick,
+    groundTick: match.tick,
     groundPointAfter: raidEffectSpace.groundPointAfter,
   });
   const beams = draws.filter(({ kind, ink }) => kind === 'beam' && ink.color === style.color);
@@ -1089,7 +1089,7 @@ test('Jade R lights the five lanes it strikes along, as wide as they hit, with a
     height: () => 0,
     camera,
     reducedMotion: false,
-    roadTick: match.tick,
+    groundTick: match.tick,
     groundPointAfter: raidEffectSpace.groundPointAfter,
   });
   // Five bands on the ground, each as wide as the lane hits and as long as it reaches.
@@ -1265,7 +1265,7 @@ test("Magnus's field sparks on the sphere fitted to his measured body", async ()
     facing: () => 0.7,
     camera,
     reducedMotion: false,
-    roadTick: match.tick,
+    groundTick: match.tick,
     groundPointAfter: raidEffectSpace.groundPointAfter,
   };
   const arcs = (given) =>

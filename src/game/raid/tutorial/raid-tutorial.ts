@@ -1,3 +1,4 @@
+import { RAID_RUN_LIMIT_X } from '../raid-rules.ts';
 import { RAID_TUTORIAL_MATCH } from '#content/raid/battle/tutorial-match.ts';
 import type { CombatView } from '../../combat/combat-match.ts';
 import { readMovementInput } from '../../combat/movement/movement-input.ts';
@@ -130,7 +131,7 @@ export class RaidTutorial {
     const runner = combatants[playerSlot]!;
     const opponent = combatants[opponentSlot]!;
     const offset =
-      runner.x > runner.runLimitX - opponentSideOffsetMetres
+      runner.x > RAID_RUN_LIMIT_X - opponentSideOffsetMetres
         ? -opponentSideOffsetMetres
         : opponentSideOffsetMetres;
     const side = clampSide((runner.x + offset - opponent.x) / opponentSteerDistanceMetres);

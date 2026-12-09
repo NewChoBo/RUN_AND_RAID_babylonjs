@@ -13,7 +13,7 @@ export interface DashTravel {
 /** Where a dash goes, and where its body stands when it ends. */
 export type DashPlan = Pick<
   CombatDash,
-  'to' | 'aerialVolley' | 'aerialFlightOnly' | 'aerialRoadAnchored'
+  'to' | 'aerialVolley' | 'aerialFlightOnly' | 'aerialGroundAnchored'
 > & { readonly end: CombatPoint; readonly ticks?: number };
 
 /**

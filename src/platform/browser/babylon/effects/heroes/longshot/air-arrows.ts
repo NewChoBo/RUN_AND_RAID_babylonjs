@@ -45,7 +45,7 @@ export function createAirArrows(
   return (
     view: CombatView,
     subtick: number,
-    roadTick = view.tick + subtick,
+    groundTick = view.tick + subtick,
     reducedMotion = false,
   ) => {
     for (const r of view.combatants) {
@@ -72,7 +72,7 @@ export function createAirArrows(
         const path = airArrowPath(
           shot,
           age,
-          roadTick,
+          groundTick,
           groundPointAfter,
           r.tickRate,
           from,

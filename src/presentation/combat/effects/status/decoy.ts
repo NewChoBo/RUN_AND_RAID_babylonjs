@@ -17,7 +17,7 @@ export function sampleCombatDecoy(
   combatant: CombatantView,
   viewer: Team,
   now: number,
-  roadTick: number,
+  groundTick: number,
   groundPointAfter: (
     point: CombatPoint,
     ticks: number,
@@ -29,7 +29,7 @@ export function sampleCombatDecoy(
   if (!decoy || !style || now < decoy.tick || now >= decoy.until) return;
   const ally = combatant.team === viewer;
   return {
-    point: groundPointAfter(decoy, Math.max(0, roadTick - decoy.tick), combatant.tickRate),
+    point: groundPointAfter(decoy, Math.max(0, groundTick - decoy.tick), combatant.tickRate),
     facing: decoy.facing,
     poseSeconds: (now - decoy.tick) / combatant.tickRate,
     hp: decoy.hp,

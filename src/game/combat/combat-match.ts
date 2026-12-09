@@ -190,7 +190,7 @@ export class CombatMatch {
   readonly #respawn: CombatMatchOptions['respawn'];
   readonly #targetSlots: readonly CombatTarget[];
   readonly rulesVersion: number;
-  readonly #runners: Combatant[];
+  readonly #combatants: Combatant[];
   readonly #heroes: HeroRuntime[];
   readonly #contexts: (HeroCombat & TargetRead)[];
   readonly #lastAim: LastAim[];
@@ -210,7 +210,7 @@ export class CombatMatch {
   readonly #hits: CombatHitResolution;
   readonly #projectiles = new Projectiles<HeroId, Skill, DamageTarget>();
   readonly #targeted = new TargetedAttacks<HeroId, Skill | 'basic'>(
-    (caster, target, from) => this.position(this.#runners[caster]!, target, from) ?? null,
+    (caster, target, from) => this.position(this.#combatants[caster]!, target, from) ?? null,
   );
   readonly #timeline: CombatActionTimeline;
   readonly #basicProjectiles = new Projectiles<HeroId, 'basic', DamageTarget>();
@@ -279,8 +279,8 @@ export class CombatMatch {
     }
     this.#combatTick = new CombatTick<CombatSample, CombatInput>(tickRate, {
       prepare: () => this.#prepareCombatTick(),
-      move: (sample) => this.#advanceRunnerMovement(sample),
-      act: (sample, input) => this.#advanceRunnerActions(sample, input),
+      move: (sample) => this.#advanceMovement(sample),
+      act: (sample, input) => this.#advanceActions(sample, input),
       beforeContacts: ({ guidedSlot }) => this.#advanceBeforeContacts(guidedSlot !== undefined),
       projectiles: (sample) => this.#advanceProjectiles(sample),
       homingShots: () => this.#advanceHomingShots(),
@@ -299,12 +299,12 @@ export class CombatMatch {
     this.rulesVersion = rulesVersion;
     this.#skill = skill;
     const { combatants, runtimes } = roster;
-    this.#runners = combatants;
+    this.#combatants = combatants;
     this.#heroes = runtimes;
     this.#timeline = new CombatActionTimeline(combatants, runtimes, (combatant, slot) =>
       this.#skill(combatant, slot),
     );
-    this.#contexts = this.#runners.map((r) => this.#combat(r));
+    this.#contexts = this.#combatants.map((r) => this.#combat(r));
     this.#lastAim = combatants.map(() => new LastAim());
     this.#bufferedCasts = combatants.map(() => null);
     this.#recoveredAt = combatants.map(() => 0);
@@ -324,7 +324,7 @@ export class CombatMatch {
         const events = this.#heroes[slot]!.events;
         if (events.onKnockout) return events.onKnockout(this.#contexts[slot]!);
         events.deployment?.clear();
-        this.#heroes[slot] = heroDefinition(this.#runners[slot]!.hero).create();
+        this.#heroes[slot] = heroDefinition(this.#combatants[slot]!.hero).create();
       },
       hitRules,
       (id) => this.#deployable(id),
@@ -332,7 +332,7 @@ export class CombatMatch {
     );
   }
   get combatants(): readonly CombatantView[] {
-    return this.#runners;
+    return this.#combatants;
   }
   positionAfter(combatant: CombatantView, ticks: number) {
     return this.#ground.positionAfter(combatant, ticks);
@@ -361,7 +361,7 @@ export class CombatMatch {
   protected beforeContacts() {}
   /** Give the combatant in `slot` another loadout: ranks and grown skill damage take effect now. */
   protected replaceLoadout(slot: number, loadout: Combatant['rageLoadout']) {
-    const combatant = this.#runners[slot];
+    const combatant = this.#combatants[slot];
     if (combatant) (combatant as { rageLoadout: Combatant['rageLoadout'] }).rageLoadout = loadout;
   }
   /**
@@ -376,10 +376,10 @@ export class CombatMatch {
     r.footing = undefined;
   }
   protected combatantAt(slot: number) {
-    return this.#runners[slot];
+    return this.#combatants[slot];
   }
   #active(slot: number) {
-    const r = this.#runners[slot];
+    const r = this.#combatants[slot];
     return r && !r.trainingDummy && !r.respawn && !this.result ? r : undefined;
   }
   move(slot: number, side: number, brake: number, heading: number | boolean = false) {
@@ -409,10 +409,10 @@ export class CombatMatch {
     return true;
   }
   actionTargetPoint(slot: number, target: CombatTarget) {
-    const r = this.#runners[slot];
+    const r = this.#combatants[slot];
     if (!r || target === slot) return;
     if (typeof target !== 'number') return this.position(r, target);
-    const other = this.#runners[target];
+    const other = this.#combatants[target];
     if (!other || other.respawn) return;
     if (other.team === r.team || (other.heroView.concealedUntil ?? 0) <= this.tick) return other;
   }
@@ -431,7 +431,7 @@ export class CombatMatch {
         ? deployablePoint(deployable, from)
         : undefined;
     }
-    const other = typeof target === 'number' ? this.#runners[target] : undefined;
+    const other = typeof target === 'number' ? this.#combatants[target] : undefined;
     return other && other.team !== r.team && !other.respawn ? other : undefined;
   }
   protected visibleTarget(r: Combatant, target: DamageTarget, aim?: SightAim) {
@@ -478,10 +478,10 @@ export class CombatMatch {
     );
   }
   canTarget(slot: number, target: CombatTarget) {
-    return !this.#runners[slot]?.respawn && this.canSeeTarget(slot, target);
+    return !this.#combatants[slot]?.respawn && this.canSeeTarget(slot, target);
   }
   canSeeTarget(slot: number, target: CombatTarget) {
-    const r = this.#runners[slot];
+    const r = this.#combatants[slot];
     return !!r && !this.result && !!this.visibleTarget(r, target);
   }
   /** The targets an area meets: inside its radius, at the heights its kind reaches (`AreaReach`). */
@@ -539,13 +539,13 @@ export class CombatMatch {
       tick: () => this.tick,
       position: (id, from) => this.position(r, id, from),
       ally: (id) => {
-        const ally = this.#runners[id];
+        const ally = this.#combatants[id];
         return ally?.team === r.team && !ally.respawn ? ally : undefined;
       },
       enemies: (p, radius, reach) => this.#areaTargets(r, p, radius, reach),
       opponentCount: (center, radius) => {
         let count = 0;
-        for (const opponent of this.#runners)
+        for (const opponent of this.#combatants)
           if (opponent.team !== r.team && !opponent.respawn && distance(center, opponent) <= radius)
             count++;
         return count;
@@ -577,7 +577,7 @@ export class CombatMatch {
         return contact !== null && distance(center, contact) <= radius;
       },
       allies: (p, radius) =>
-        this.#runners
+        this.#combatants
           .filter((ally) => this.#inHealingArea(r, ally, p, radius))
           .map((ally) => ally.slot),
       controlImmune: () =>
@@ -588,7 +588,7 @@ export class CombatMatch {
       groundPointAfter: geometry.groundPointAfter,
       groundAreaActive: geometry.groundAreaActive,
       targetPoint: (id, from = r) => {
-        if (typeof id === 'number') return this.#runners[id] ?? null;
+        if (typeof id === 'number') return this.#combatants[id] ?? null;
         if (id !== this.#objective?.id) return null;
         const nearest = this.#objective.aimPoint(from, this.tick);
         return this.#visibleObjective(r, nearest, 'target') ?? nearest;
@@ -596,22 +596,22 @@ export class CombatMatch {
       canTarget: (id) => !!this.#active(r.slot) && !!this.visibleTarget(r, id, 'target'),
       canShield: (id, range) => this.#wardInRange(r.slot, id, range),
       alliesInArea: (p, radius) =>
-        this.#runners.filter((ally) => this.#inHealingArea(r, ally, p, radius)).length,
+        this.#combatants.filter((ally) => this.#inHealingArea(r, ally, p, radius)).length,
       facing: (target = r.slot) =>
         typeof target !== 'number'
           ? 0
           : (combatActionFacing(
-              this.#runners[target]!,
+              this.#combatants[target]!,
               activeCombatAction(this.#timeline.actions, target, this.tick),
             ) ??
-            this.#idleFacing?.(this.#runners[target]!) ??
-            this.#runners[target]!.yaw),
+            this.#idleFacing?.(this.#combatants[target]!) ??
+            this.#combatants[target]!.yaw),
       record: (skill, p, phase, detail) =>
         this.#timeline.record(this.#contexts[r.slot]!, skill, p, phase, detail),
       recordAreaImpact: (skill, { x, z }, radius) =>
         this.#timeline.recordAreaImpact({ x, z, tick: this.tick, slot: r.slot, skill, radius }),
       haste: (id, ticks) => {
-        this.#runners[id]!.hasteTicks = authoredTicksAtRate(ticks, this.tickRate);
+        this.#combatants[id]!.hasteTicks = authoredTicksAtRate(ticks, this.tickRate);
       },
       strike: (id, hit, skill, designated, contact) => {
         this.#strike(r, id, skillAmount(r, skill, hit), skill, designated, hit, contact);
@@ -752,7 +752,7 @@ export class CombatMatch {
       heal: (id, amount, skill) =>
         this.#hits.heal(this.tick, r, id, amount, skill === undefined ? undefined : { skill }),
       barrier: (id, amount, ticks, skill) => {
-        this.#runners[id]!.barrier = {
+        this.#combatants[id]!.barrier = {
           amount,
           capacity: amount,
           source: this.#skill(r, skill).id,
@@ -760,7 +760,7 @@ export class CombatMatch {
         };
       },
       guardControl: (id, ticks) => {
-        const ally = this.#runners[id]!;
+        const ally = this.#combatants[id]!;
         ally.controlGuardUntil = Math.max(
           ally.controlGuardUntil,
           this.tick + authoredTicksAtRate(ticks, this.tickRate),
@@ -770,7 +770,7 @@ export class CombatMatch {
   }
   /** The skill in `slot` of the combatant in `combatant` as it plays now, its powers applied. */
   skillRule(combatant: number, skill: Skill) {
-    return this.#skill(this.#runners[combatant]!, skill);
+    return this.#skill(this.#combatants[combatant]!, skill);
   }
   skillRange(slot: number, skill: Skill) {
     const combat = this.#contexts[slot]!;
@@ -806,7 +806,7 @@ export class CombatMatch {
   previewRepeat(slot: number, skill: Skill) {
     const aim = this.#repeatInput(slot, skill);
     if (aim === undefined) return null;
-    const r = this.#runners[slot]!;
+    const r = this.#combatants[slot]!;
     const input = castInput(this.#skill(r, skill), r, aim)!;
     return this.previewSkill(slot, skill, input.point, input.target);
   }
@@ -894,7 +894,7 @@ export class CombatMatch {
     }
     this.#hits.enqueue({
       from: null,
-      bossLightning: true,
+      environmental: true,
       target: r.slot,
       amount: Math.max(1, Math.round(r.stats.hp * pitFallShare)),
     });
@@ -969,7 +969,7 @@ export class CombatMatch {
       if (skill !== undefined) this.#timeline.cancelSkill(r.slot, skill, this.tick);
   }
   #startDash(r: Combatant, skill: Skill, point: CombatPoint, ticks: number, options?: DashOptions) {
-    // A contact can be a live combatant. Keep the endpoint in the road frame at release.
+    // A contact can be a live combatant. Keep the endpoint in the host's frame at release.
     const desired = { x: point.x, z: point.z };
     const rule = this.#skill(r, skill);
     const directionalDash = isDirectionalDash(rule) ? rule : undefined;
@@ -977,7 +977,7 @@ export class CombatMatch {
       to,
       aerialVolley,
       aerialFlightOnly,
-      aerialRoadAnchored,
+      aerialGroundAnchored,
       ticks: duration,
     } = this.#ground.planDash(
       r,
@@ -1012,7 +1012,7 @@ export class CombatMatch {
       struck,
       aerialVolley,
       aerialFlightOnly,
-      aerialRoadAnchored,
+      aerialGroundAnchored,
       aerialApexMetres: directionalDash?.aerialApexMetres,
       airSteering: directionalDash?.airSteering,
       takeoffHeight,
@@ -1028,7 +1028,7 @@ export class CombatMatch {
     yaw: number,
     aim?: CombatPoint | CombatTarget | ShotDirection,
   ) {
-    const combatant = this.#runners[slot];
+    const combatant = this.#combatants[slot];
     if (!combatant || !Number.isFinite(yaw)) return false;
     const movementYaw = combatant.yaw;
     combatant.yaw = yaw;
@@ -1078,7 +1078,7 @@ export class CombatMatch {
   #castBuffered() {
     for (const [slot, held] of this.#bufferedCasts.entries()) {
       if (!held) continue;
-      const r = this.#runners[slot]!;
+      const r = this.#combatants[slot]!;
       if (this.tick > held.until || r.respawn) {
         this.#bufferedCasts[slot] = null;
         continue;
@@ -1112,12 +1112,12 @@ export class CombatMatch {
     // Health a second: a share of the combatant's own full health, raised by its gear.
     const own = (r: Combatant, rule: Regeneration) =>
       ((r.stats.hp * rule.percentPerSecond) / 100) * (1 + (r.modifiers.regenPercent ?? 0) / 100);
-    const rules = this.#runners.map((r) =>
+    const rules = this.#combatants.map((r) =>
       r.respawn || r.trainingDummy || r.slot === this.#training?.dummySlot
         ? undefined
         : regeneration(r),
     );
-    for (const r of this.#runners) {
+    for (const r of this.#combatants) {
       const rule = rules[r.slot];
       r.resting = false;
       if (!rule || r.hp >= r.stats.hp) {
@@ -1125,7 +1125,7 @@ export class CombatMatch {
         continue;
       }
       let perSecond = own(r, rule);
-      for (const ally of this.#runners) {
+      for (const ally of this.#combatants) {
         const aura = rules[ally.slot]?.aura;
         if (aura && ally !== r && ally.team === r.team && distance(ally, r) <= aura.radius)
           perSecond += aura.share * own(ally, rules[ally.slot]!);
@@ -1180,7 +1180,7 @@ export class CombatMatch {
     const interrupted = this.#timeline.pending(slot);
     const finishingDash = !!r.dash && rule.kind === 'pulse' && rule.recastDuringDash;
     const landing = skill === 2 && !!r.heroView.escapeTicks;
-    // Capture the player's aim before a blink, recoil or road constraint moves the caster.
+    // Capture the player's aim before a blink, recoil or ground bound moves the caster.
     const facing = combatAimFacing(preview);
     const firstCue = this.#timeline.actions.length;
     const previousDash = r.dash;
@@ -1342,7 +1342,7 @@ export class CombatMatch {
     const reach = () => npc?.reach ?? definition.basicReach(r, this.tick);
     let nearest = reach();
     const targetAt = (id: DamageTarget) => {
-      const combatant = npc && typeof id === 'number' ? this.#runners[id] : undefined;
+      const combatant = npc && typeof id === 'number' ? this.#combatants[id] : undefined;
       if (npc && combatant && combatantHeight(combatant) > npc.targetHeight) return;
       const point = this.#basicTarget(r, id, aimYaw);
       // A blow in hand reaches no ledge above or below; a shot only needs to see it.
@@ -1428,8 +1428,8 @@ export class CombatMatch {
       );
     });
   }
-  #advanceRunnerMovement(previous: CombatSample) {
-    for (const r of this.#runners) {
+  #advanceMovement(previous: CombatSample) {
+    for (const r of this.#combatants) {
       advanceSkillCooldowns(r);
       advanceDisplacement(r);
       if (r.respawn) {
@@ -1476,19 +1476,16 @@ export class CombatMatch {
       }
       if (r.shield) r.shield--;
       if (r.barrier && r.barrier.until <= this.tick) r.barrier = null;
-      if (r.taunt && (r.taunt.until <= this.tick || this.#runners[r.taunt.from]!.respawn))
+      if (r.taunt && (r.taunt.until <= this.tick || this.#combatants[r.taunt.from]!.respawn))
         r.taunt = null;
       if (r.afflictions.length) this.#advanceAfflictions(r);
       this.#heroes[r.slot]!.events.onTimersAdvanced?.(this.#contexts[r.slot]!);
       if (r.basic) r.basic--;
     }
   }
-  #advanceRunnerActions(
-    previous: CombatSample,
-    { guidedSlot, aimYaw, directPresses }: CombatInput,
-  ) {
+  #advanceActions(previous: CombatSample, { guidedSlot, aimYaw, directPresses }: CombatInput) {
     // Everyone moves before checking range so combatant ordering cannot change who gets a hit.
-    for (const r of this.#runners) {
+    for (const r of this.#combatants) {
       const npc = this.#npcBasicAttack?.(r);
       const pressed = directPresses?.[r.slot];
       if (r.dash) {
@@ -1541,7 +1538,7 @@ export class CombatMatch {
     }
   }
   #advanceBeforeContacts(guided: boolean) {
-    for (const r of this.#runners) {
+    for (const r of this.#combatants) {
       const events = this.#heroes[r.slot]!.events;
       const combat = this.#contexts[r.slot]!;
       if (!r.respawn) events.onBeforeHits?.(combat);
@@ -1566,10 +1563,10 @@ export class CombatMatch {
         this.#ground.blockedAlong!(
           from,
           to,
-          height ?? this.#runners[caster]!.floor + shotHeight,
+          height ?? this.#combatants[caster]!.floor + shotHeight,
           endHeight,
         ));
-    const teamOf = (slot: number) => this.#runners[slot]!.team;
+    const teamOf = (slot: number) => this.#combatants[slot]!.team;
     if (this.projectiles.length)
       this.#projectiles.step(
         teamOf,
@@ -1592,7 +1589,7 @@ export class CombatMatch {
         teamOf,
         this.tick,
         (slot, target, _skill, hit) => {
-          const caster = this.#runners[slot]!;
+          const caster = this.#combatants[slot]!;
           this.#strike(caster, target, caster.stats.basicAttack * hit.powerScale);
         },
         targets,
@@ -1614,7 +1611,7 @@ export class CombatMatch {
         const { x, z } = deployablePoint(item, shot);
         return { x, z, height: item.box ? (item.box.bottom + item.box.top) / 2 : 1 };
       }
-      const combatant = typeof target === 'number' ? this.#runners[target] : undefined;
+      const combatant = typeof target === 'number' ? this.#combatants[target] : undefined;
       return combatant && !combatant.respawn
         ? { ...this.#ground.positionAfter(combatant, 0), height: combatantHeight(combatant) + 1 }
         : null;
@@ -1652,15 +1649,18 @@ export class CombatMatch {
     return previous;
   }
   #finishCombatTick() {
-    for (const r of this.#runners) {
+    for (const r of this.#combatants) {
       if (r.respawn || actionLocked(r)) this.#timeline.cancelRelease(r.slot, this.tick);
       // The first rendered pose after a hit already belongs to the interrupted motion.
       if (r.stunned) this.#interruptStunnedCast(r);
       if (actionLocked(r)) interruptTravel(r, !!r.stunned);
       // A remembered target belongs to this life, even if the same slot later respawns.
-      if (r.respawn || (typeof r.lastStrike === 'number' && this.#runners[r.lastStrike]!.respawn))
+      if (
+        r.respawn ||
+        (typeof r.lastStrike === 'number' && this.#combatants[r.lastStrike]!.respawn)
+      )
         r.lastStrike = null;
-      if (r.respawn || (r.lastWard !== null && this.#runners[r.lastWard]!.respawn))
+      if (r.respawn || (r.lastWard !== null && this.#combatants[r.lastWard]!.respawn))
         r.lastWard = null;
       const events = this.#heroes[r.slot]!.events;
       events.deployment?.expire(this.tick);

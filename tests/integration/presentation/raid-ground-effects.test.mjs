@@ -31,7 +31,7 @@ import {
   raidElectricRowStepTicks,
 } from '../../../src/game/raid/arena/raid-boss.ts';
 import { RAID_LIGHTNING } from '../../../src/content/raid/arena/boss-lightning.ts';
-import { RAID_LEAP_TICKS } from '../../../src/game/raid/raid-rules.ts';
+import { RAID_LEAP_TICKS, RAID_RUN_LIMIT_X } from '../../../src/game/raid/raid-rules.ts';
 import { createCombatEffects } from '../../../src/platform/browser/babylon/effects/combat-effects.ts';
 import { HeroPractice } from '../../../src/game/session/hero-practice.ts';
 import { hofTurretView } from '#game/heroes/hof/hof-turret-view.ts';
@@ -244,7 +244,7 @@ test('Abyss R pulls outer runners without damage until they enter the visible co
   const match = new RaidMatch(['abyss', 'jade', 'flare', 'hammer']);
   const [caster, ally, core, outer] = match.combatants;
   for (const runner of match.combatants) runner.basic = 999;
-  const outerX = outer.runLimitX;
+  const outerX = RAID_RUN_LIMIT_X;
   const point = { x: outerX - 4.4, z: -2 };
   const allyX = point.x - 3;
   Object.assign(caster, { x: point.x, z: -8, rage: 100 });

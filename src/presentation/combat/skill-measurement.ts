@@ -164,7 +164,7 @@ class MeasurementSandbox extends CombatMatch {
   triggerGuard(targetSlot: number) {
     this.enqueueHit({
       from: null,
-      bossLightning: true,
+      environmental: true,
       target: targetSlot,
       amount: fromLegacyHealth(10),
     });
@@ -215,7 +215,6 @@ function createSandbox(
         team: 0,
         position: { x: 0, z: 0 },
         stats: casterStats,
-        runLimitX: SANDBOX_BOUND,
         rageLoadout: loadout,
         modifiers,
       },
@@ -225,7 +224,6 @@ function createSandbox(
         team: 0,
         position: { ...allyPos },
         stats: allyStats,
-        runLimitX: SANDBOX_BOUND,
         rageLoadout: {},
         modifiers: {},
       },
@@ -235,7 +233,6 @@ function createSandbox(
         team: 1,
         position: { ...dummyPos },
         stats: dummyStats,
-        runLimitX: SANDBOX_BOUND,
         rageLoadout: {},
         modifiers: dummyModifiersForGrade(targetGrade),
       },

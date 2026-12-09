@@ -354,7 +354,7 @@ test('the latest valid attack request guides its team bot, replays and expires',
       host.match.damage[team],
       host.match.combatants
         .filter((r) => r.team === team)
-        .reduce((sum, r) => sum + r.wagonDamage, 0),
+        .reduce((sum, r) => sum + r.objectiveDamage, 0),
     );
 });
 test('drag pings address the two stable enemy seats from either team, even outside the camera', () => {

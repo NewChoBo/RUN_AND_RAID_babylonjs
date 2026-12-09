@@ -156,20 +156,20 @@ function burstLead(cue: CombatAction, tickRate: number) {
  */
 export function groundPulseCenter(
   { cue, delay }: ActionEffectFrame,
-  roadTick: number,
+  groundTick: number,
   groundPointAfter: GroundPointAfter,
   tickRate: number,
 ) {
-  const roadAge = Math.max(0, roadTick - cue.tick);
+  const groundAge = Math.max(0, groundTick - cue.tick);
   const arrival = cue.motionImpact === 'pending' ? undefined : cue.motionImpact;
   if (arrival)
-    return groundPointAfter(arrival.point, Math.max(0, roadTick - arrival.tick), tickRate);
-  const afterContact = Math.max(0, roadAge - delay);
+    return groundPointAfter(arrival.point, Math.max(0, groundTick - arrival.tick), tickRate);
+  const afterContact = Math.max(0, groundAge - delay);
   if (cue.impactOrigin) return groundPointAfter(cue.impactOrigin, afterContact, tickRate);
-  const roadAnchored = cue.aimKind === 'field' || cue.aimKind === 'leap' || cue.phase === 'dash';
+  const groundAnchored = cue.aimKind === 'field' || cue.aimKind === 'leap' || cue.phase === 'dash';
   return groundPointAfter(
     cue.to,
-    roadAnchored ? roadAge : afterContact - burstLead(cue, tickRate),
+    groundAnchored ? groundAge : afterContact - burstLead(cue, tickRate),
     tickRate,
   );
 }

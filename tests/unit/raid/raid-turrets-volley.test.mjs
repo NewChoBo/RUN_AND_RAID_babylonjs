@@ -38,7 +38,7 @@ test('Rolling Shot moves on the selected course heading during the original flip
   assert.ok(m.move(0, 1, 0));
   const aim = m.previewSkill(0, 2, null);
   const strafeX = (ticks) =>
-    Math.min(start.x + (ticks / RAID_HZ) * RAID_LOCOMOTION.strafeMetresPerSecond, archer.runLimitX);
+    Math.min(start.x + (ticks / RAID_HZ) * RAID_LOCOMOTION.strafeMetresPerSecond, RAID_RUN_LIMIT_X);
   assert.equal(aim.dash.end.x, strafeX(aim.dash.ticks));
   assert.ok(Math.abs(aim.dash.end.z) < 1e-9);
   assert.ok(m.cast(0, 2));

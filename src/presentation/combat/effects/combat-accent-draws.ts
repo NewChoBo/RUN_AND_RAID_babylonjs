@@ -72,7 +72,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
   const groundAt = scene.groundAt ?? flatFxGround;
   const groundPointAfter = scene.groundPointAfter ?? fixedGroundPoint;
   const now = view.tick + subtick;
-  const roadTick = scene.roadTick ?? now;
+  const groundTick = scene.groundTick ?? now;
 
   // Terrain hosts share the same surface geometry for the aim, the rain and each hit pulse.
   if (scene.groundAt) {
@@ -81,7 +81,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
       const effect = visibleActionEffect(view, cue, now);
       if (!effect) continue;
       const rate = view.combatants[cue.slot]!.tickRate;
-      const center = groundPulseCenter(effect, roadTick, groundPointAfter, rate);
+      const center = groundPulseCenter(effect, groundTick, groundPointAfter, rate);
       const rim = (radius: number, thickness: number, y: number, color: string, opacity: number) =>
         draws.push(
           ...surfaceGuide(
@@ -140,7 +140,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     if (!effect) continue;
     const center = isFullMoonSpin(action)
       ? (positions[action.slot] ?? action.to)
-      : groundPulseCenter(effect, roadTick, groundPointAfter, combatant.tickRate);
+      : groundPulseCenter(effect, groundTick, groundPointAfter, combatant.tickRate);
     const age = (effect.age * authoredCombatHz) / combatant.tickRate;
     add(
       center,
@@ -158,7 +158,11 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     const skillId = `${combatant.hero}:${skillKeys[impact.skill]}` as const;
     const style = styleFor(skillId, burstStrays);
     if (!style) continue;
-    const point = groundPointAfter(impact, Math.max(0, roadTick - impact.tick), combatant.tickRate);
+    const point = groundPointAfter(
+      impact,
+      Math.max(0, groundTick - impact.tick),
+      combatant.tickRate,
+    );
     const age = ((now - impact.tick) * authoredCombatHz) / combatant.tickRate;
     add(
       point,
@@ -299,7 +303,7 @@ export function combatAccentDraws(scene: CombatEffectScene): Draw[] {
     if (!effect) continue;
     const center = isFullMoonSpin(action)
       ? (positions[action.slot] ?? action.to)
-      : groundPulseCenter(effect, roadTick, groundPointAfter, combatant.tickRate);
+      : groundPulseCenter(effect, groundTick, groundPointAfter, combatant.tickRate);
     const age = (effect.age * authoredCombatHz) / combatant.tickRate;
     if (age >= style.lifeTicks) continue;
     const { boundary } = areaEffectColors(

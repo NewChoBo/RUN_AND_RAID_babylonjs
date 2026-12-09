@@ -378,7 +378,7 @@ test('only original runners enter practice and every original bot uses its full 
         for (const a of match.actions) if (a.slot === 0) used.add(a.skill);
       }
       assert.ok(match.result);
-      assert.ok(match.combatants[0].wagonDamage > 0);
+      assert.ok(match.combatants[0].objectiveDamage > 0);
       if (team === roster)
         for (const skill of [0, 1, 2, 'basic']) assert.ok(used.has(skill), hero + ' ' + skill);
       if (used.has(3)) break;

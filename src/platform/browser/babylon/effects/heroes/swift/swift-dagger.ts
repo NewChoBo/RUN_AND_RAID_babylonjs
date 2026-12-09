@@ -56,7 +56,7 @@ export function createSwiftDaggerFx(
     root.rotationQuaternion = Quaternion.Identity();
     return root;
   }
-  return (view: CombatView, subtick: number, roadTick = view.tick + subtick) => {
+  return (view: CombatView, subtick: number, groundTick = view.tick + subtick) => {
     let count = 0;
     for (const combatant of view.combatants) {
       const shot = combatant.heroView.trackingDagger;
@@ -64,8 +64,8 @@ export function createSwiftDaggerFx(
       const target = typeof shot.target === 'number' ? view.combatants[shot.target] : undefined;
       if (target?.respawn) continue;
       const end = target
-        ? actorPosition(target, subtick, roadTick < view.tick + subtick)
-        : objectiveContact(shot.target, shot, roadTick);
+        ? actorPosition(target, subtick, groundTick < view.tick + subtick)
+        : objectiveContact(shot.target, shot, groundTick);
       if (!end) continue;
       const to = new Vector3(end.x, target ? feetHeight(target, subtick) + 1 : 1.8, end.z);
       const root = (daggers[count] ??= createDagger());

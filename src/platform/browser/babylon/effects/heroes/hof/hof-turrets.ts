@@ -168,7 +168,7 @@ export function createHofTurrets(
     view: CombatView,
     subtick: number,
     outfits: readonly (string | undefined)[],
-    roadTick = view.tick + subtick,
+    groundTick = view.tick + subtick,
     reducedMotion = false,
     localTeam: Team = 0,
   ) => {
@@ -215,15 +215,15 @@ export function createHofTurrets(
             motion.once('attack', (now - shot.tick) / r.tickRate, 1);
           else motion.loop('run', deployed, 1);
         }
-        if (turret.target === undefined || view.tick - roadTick >= 3) continue;
+        if (turret.target === undefined || view.tick - groundTick >= 3) continue;
         if (typeof turret.target !== 'number') {
-          const point = objectiveContact(turret.target, turret, roadTick);
+          const point = objectiveContact(turret.target, turret, groundTick);
           if (!point) continue;
           target.set(point.x, 1.9, point.z);
         } else {
           const combatant = view.combatants[turret.target]!;
           if (combatant.respawn) continue;
-          const point = actorPosition(combatant, subtick, roadTick < now);
+          const point = actorPosition(combatant, subtick, groundTick < now);
           target.set(point.x, 1 + feetHeight(combatant, subtick), point.z);
         }
         barrel?.aim(target);
@@ -253,7 +253,7 @@ export function createHofTurrets(
         ring.setEnabled(true);
         ring.material = inks[0]!;
         ring.isPickable = false;
-        const pos = groundPointAfter(b, Math.max(0, roadTick - b.tick));
+        const pos = groundPointAfter(b, Math.max(0, groundTick - b.tick));
         ring.position.set(pos.x, groundAt(pos.x, pos.z) + 0.12, pos.z);
         ring.scaling.set(b.radius, 1, b.radius);
         ring.visibility = 0.72 * (1 - age / 12);

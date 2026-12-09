@@ -1,3 +1,4 @@
+import { RAID_RUN_LIMIT_X } from '#game/raid/raid-rules.ts';
 import type { ActorBox } from '@run-and-raid/engine-core/contract/report.ts';
 import { pickActor, type PickCandidate } from '@run-and-raid/engine-core/runtime/pick.ts';
 import {
@@ -164,7 +165,7 @@ export function raidAimGuideDraws(
       ...aim,
       origin: drawn,
       point,
-      landingImpact: raidLeapLanding(point, caster.runLimitX, caster.tickRate),
+      landingImpact: raidLeapLanding(point, RAID_RUN_LIMIT_X, caster.tickRate),
     });
   }
   return aimGuideDraws(aim, drawn, target);

@@ -30,7 +30,7 @@ export function raidHitRules(wagon: RaidWagonContest, tickRate: number): CombatH
       },
       strike(attacker, amount, school) {
         const damage = wagon.strike(attacker.team, amount, bonuses[attacker.team]!, school);
-        attacker.wagonDamage += damage;
+        attacker.objectiveDamage += damage;
         return damage;
       },
       contact: wagonContact,

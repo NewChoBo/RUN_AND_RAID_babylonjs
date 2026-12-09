@@ -171,7 +171,7 @@ export function createHitEffects(
     subtick: number,
     team: Team,
     reducedMotion: boolean,
-    roadTick = view.tick + subtick,
+    groundTick = view.tick + subtick,
   ) => {
     used.clear();
     for (const accent of accents.values()) accent.intensity = 0;
@@ -192,7 +192,7 @@ export function createHitEffects(
       const target = typeof hit.target === 'number' ? view.combatants[hit.target] : undefined;
       if (target && target.team !== team && (target.heroView.concealedUntil ?? 0) > view.tick)
         continue;
-      const point = groundPointAfter(hit, Math.max(0, roadTick - hit.tick));
+      const point = groundPointAfter(hit, Math.max(0, groundTick - hit.tick));
       if (contact?.only) {
         for (const sample of contactBurstLights(hit, point, sourceCombatant, !!target, contact))
           bursts.draw(

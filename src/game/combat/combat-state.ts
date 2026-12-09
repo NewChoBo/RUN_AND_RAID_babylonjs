@@ -19,6 +19,10 @@ import type { SkillCooldowns } from './skills/skill-cooldowns.ts';
 import type { CombatTargetId } from './combat-target.ts';
 import type { ProjectileTrace } from './projectiles/projectiles.ts';
 
+/**
+ * The held movement input, in the form match records store. `brake` is how hard the combatant
+ * holds back; a ground that has no use for it ignores it.
+ */
 interface CombatMovementInput {
   side: number;
   brake: number;
@@ -42,7 +46,8 @@ export interface CombatDash {
   readonly aerialVolley?: boolean;
   readonly aerialFlightOnly?: true;
   readonly aerialApexMetres?: number;
-  readonly aerialRoadAnchored?: true;
+  /** The flight keeps its endpoints on the ground where it began, while the host's frame moves. */
+  readonly aerialGroundAnchored?: true;
   readonly airSteering?: true;
   /** A charge the mover steers: it runs along `facing` at this many times its running pace. */
   readonly steeredRun?: number;
@@ -108,7 +113,7 @@ export interface CombatAim {
   areaSector?: { yaw: number; halfAngle: number };
   selfDashEnd?: CombatPoint;
   blinkEnd?: CombatPoint;
-  /** Combatant's bounded landing position in cast-time road coordinates. */
+  /** Combatant's bounded landing position in the host's coordinate frame at cast time. */
   landing?: CombatPoint;
   /** Leap impact in the host's coordinate frame on arrival. */
   landingImpact?: CombatPoint;
@@ -183,7 +188,6 @@ export interface CombatPawn extends PawnState {
 
 export interface Combatant extends CombatPawn, CombatMovementInput, PawnAirState, SkillCooldowns {
   readonly tickRate: number;
-  readonly runLimitX: number;
   readonly [PAWN_JUMP_BEHAVIOR]?: CombatJumpBehavior;
   trainingDummy?: true;
   /** Regenerating at the faster rate of a combatant that has gone a while without damage. */
@@ -233,7 +237,8 @@ export interface Combatant extends CombatPawn, CombatMovementInput, PawnAirState
   /** Height at impact, sampled before a knock-up replaces the current airborne motion. */
   launchFromHeight?: number;
   kills: number;
-  wagonDamage: number;
+  /** Damage dealt to the mode's objective, tallied by the mode's `objective.strike`. */
+  objectiveDamage: number;
   deaths: number;
   assists: number;
 }

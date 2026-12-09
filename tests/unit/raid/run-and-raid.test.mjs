@@ -592,7 +592,7 @@ test('Hammer bots lead the wagon with a ground target beyond the running edge, u
     assert.ok(Math.abs(cast.x - (bot.x + (lead.x - bot.x) * fraction)) < 1e-8);
     assert.ok(Math.abs(cast.z - (bot.z + (lead.z - bot.z) * fraction)) < 1e-8);
     advance(match, RAID_LEAP_TICKS);
-    assert.equal(bot.wagonDamage, 145);
+    assert.equal(bot.objectiveDamage, 145);
   }
 });
 
@@ -1027,11 +1027,15 @@ test('a runner can hold a 56 m rear gap, then close with the wagon and attack it
   for (let i = 0; i < RAID_HZ * 3 && runner.x < -1.6; i++) match.step();
   assert.ok(runner.x >= -1.6);
   send(0, 'move', { side: 0, brake: 0 });
-  const previousDamage = runner.wagonDamage;
-  for (let i = 0; i < 40 * RAID_HZ && (runner.z <= 7 || runner.wagonDamage === previousDamage); i++)
+  const previousDamage = runner.objectiveDamage;
+  for (
+    let i = 0;
+    i < 40 * RAID_HZ && (runner.z <= 7 || runner.objectiveDamage === previousDamage);
+    i++
+  )
     match.step();
   assert.ok(runner.z > 7);
-  assert.ok(runner.wagonDamage > previousDamage);
+  assert.ok(runner.objectiveDamage > previousDamage);
 });
 test('leaps and backward dashes stop at the rear edge as the wagon moves', () => {
   for (const hero of ['hammer', 'rildin']) {
@@ -1381,14 +1385,14 @@ test('PvP earns rage and a knockout, then the defeated runner rejoins behind the
   ]);
   assert.equal(send(2, 'jump'), false);
   assert.equal(victim.respawn, 10 * RAID_HZ);
-  const beforeRespawn = victim.wagonDamage;
+  const beforeRespawn = victim.objectiveDamage;
   advance(match, raidRespawnTicks(victim.deaths) - 1);
   assert.equal(victim.respawn, 1);
   assert.deepEqual(match.knockouts, []);
   assert.equal(victim.hp, 0);
   assert.equal(victim.rage, chargeAtKnockout);
   assert.equal(send(2, 'cast', { skill: 1, target: 'wagon' }), false);
-  assert.equal(victim.wagonDamage, beforeRespawn);
+  assert.equal(victim.objectiveDamage, beforeRespawn);
   match.step();
   assert.equal(victim.respawn, 0);
   assert.equal(victim.hp, HEROES[victim.hero].hp);
@@ -1404,11 +1408,11 @@ test('each rival awaiting respawn boosts only wagon hits until that rival return
     assert.ok(send(slot, 'cast', { skill: 1, target: 'wagon' }));
   }
   function expectHit(expected) {
-    const before = caster.wagonDamage;
+    const before = caster.objectiveDamage;
     hitWagon(0);
     match.step();
-    assert.equal(caster.wagonDamage - before, expected);
-    assert.equal(match.damage[0], caster.wagonDamage + ally.wagonDamage);
+    assert.equal(caster.objectiveDamage - before, expected);
+    assert.equal(match.damage[0], caster.objectiveDamage + ally.objectiveDamage);
   }
   expectHit(236);
   first.hp = 1;
@@ -1433,7 +1437,7 @@ test('each rival awaiting respawn boosts only wagon hits until that rival return
   first.z = 0;
   hitWagon(first.slot);
   expectHit(236);
-  assert.equal(first.wagonDamage, 236);
+  assert.equal(first.objectiveDamage, 236);
 });
 test('each runner starts at ten seconds, adds five per knockout and caps at thirty-five', () => {
   const { match, send } = battle(['rend', 'rime', 'longshot', 'abyss']);

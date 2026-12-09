@@ -25,7 +25,7 @@ export class FieldMatch extends CombatMatch {
     this.enqueueHit({
       from: null,
       // Like the wagon chase's lightning: no counter or ice shield takes it.
-      bossLightning: true,
+      environmental: true,
       target: slot,
       amount,
       // Crowd control is authored at 30 Hz and converted to the match's rate.

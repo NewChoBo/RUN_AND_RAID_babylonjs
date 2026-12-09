@@ -584,7 +584,7 @@ export function createRaidScene(host: RaidSceneHost) {
         },
         camera,
         reducedMotion: input.reducedMotion,
-        roadTick: input.roadTick,
+        groundTick: input.roadTick,
         homing: raidEffectSpace.homing,
         groundPointAfter: raidEffectSpace.groundPointAfter,
       };

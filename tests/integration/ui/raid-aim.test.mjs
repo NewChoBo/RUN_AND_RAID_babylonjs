@@ -122,12 +122,12 @@ test('a projectile aimed at the road beyond the wagon follows that bearing past 
   let hit = 0;
   for (let i = 0; i < 75; i++) {
     match.step();
-    if (runner.wagonDamage > 0) hit ||= runner.wagonDamage;
+    if (runner.objectiveDamage > 0) hit ||= runner.objectiveDamage;
     traversed ||= match.projectiles.some((shot) => shot.z > farSide);
   }
   assert.ok(traversed);
   assert.ok(hit > 0);
-  assert.equal(runner.wagonDamage, hit);
+  assert.equal(runner.objectiveDamage, hit);
   assert.ok(runner.z <= RAID_FRONT_Z);
 });
 
@@ -573,16 +573,16 @@ test('a field preview uses the camera being drawn while aiming zooms during stra
 test('a leap guide lands on the road edge as the caster moves between ticks', () => {
   const match = RaidMatch.trainingGround('hammer');
   const caster = match.combatants[0];
-  Object.assign(caster, { x: caster.runLimitX - 2, z: 0 });
-  const aim = match.previewSkill(0, 1, { x: caster.runLimitX + 3, z: 3 });
+  Object.assign(caster, { x: RAID_RUN_LIMIT_X - 2, z: 0 });
+  const aim = match.previewSkill(0, 1, { x: RAID_RUN_LIMIT_X + 3, z: 3 });
   assert.equal(aim.status, 'ready');
   for (const dx of [-0.15, -0.04, 0, 0.08, 0.15]) {
     const drawn = { x: caster.x + dx, y: 0, z: caster.z };
     const guide = raidAimGuideDraws(aim, { view: match, positions: [drawn] });
     const ring = guide.find((draw) => draw.kind === 'ring' && draw.center.y > 0.1);
     const arc = guide.find((draw) => draw.kind === 'polyline');
-    assert.equal(ring.center.x, caster.runLimitX);
-    assert.equal(arc.points.at(-1).x, caster.runLimitX);
+    assert.equal(ring.center.x, RAID_RUN_LIMIT_X);
+    assert.equal(arc.points.at(-1).x, RAID_RUN_LIMIT_X);
     assert.equal(arc.points[0].x, drawn.x);
   }
 });

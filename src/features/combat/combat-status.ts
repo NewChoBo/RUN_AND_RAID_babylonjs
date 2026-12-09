@@ -15,7 +15,7 @@ import './combat-status.css';
 export function createCombatStatus(parent: HTMLElement) {
   const root = element('section', parent);
   root.className = 'combat-status';
-  root.setAttribute('aria-label', t('combat', 'runnerEffects'));
+  root.setAttribute('aria-label', t('combat', 'combatantEffects'));
   root.hidden = true;
   const passive = element('div', root);
   passive.className = 'combat-passive';

@@ -14,13 +14,12 @@ interface CombatEntrant {
   readonly team: Team;
   readonly position: CombatPoint;
   readonly stats: HeroStats;
-  readonly runLimitX: number;
   readonly rageLoadout: Combatant['rageLoadout'];
   readonly modifiers: Combatant['modifiers'];
 }
 
 function makeCombatant(
-  { hero, definition, team, position, stats, runLimitX, rageLoadout, modifiers }: CombatEntrant,
+  { hero, definition, team, position, stats, rageLoadout, modifiers }: CombatEntrant,
   slot: number,
   view: () => HeroView,
   tickRate: number,
@@ -40,7 +39,6 @@ function makeCombatant(
     slot,
     tickRate,
     team,
-    runLimitX,
     ...(jumpBehavior && { [PAWN_JUMP_BEHAVIOR]: jumpBehavior }),
     ...position,
     hp: stats.hp,
@@ -84,7 +82,7 @@ function makeCombatant(
     controlGuardUntil: 0,
     resistingControl: false,
     kills: 0,
-    wagonDamage: 0,
+    objectiveDamage: 0,
     deaths: 0,
     assists: 0,
   };

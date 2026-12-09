@@ -57,7 +57,7 @@ export class CombatActionTimeline {
   readonly #actions: CombatActionCue[] = [];
   readonly #areaImpacts: CombatAreaImpact[] = [];
   readonly #charging = new Map<number, ScheduledRelease>();
-  readonly #runners: readonly Combatant[];
+  readonly #combatants: readonly Combatant[];
   readonly #heroes: readonly HeroRuntime[];
 
   readonly #skill: (combatant: Combatant, slot: Skill) => CombatSkillDefinition;
@@ -68,7 +68,7 @@ export class CombatActionTimeline {
     skill: (combatant: Combatant, slot: Skill) => CombatSkillDefinition,
   ) {
     this.#skill = skill;
-    this.#runners = combatants;
+    this.#combatants = combatants;
     this.#heroes = heroes;
   }
 
@@ -114,7 +114,7 @@ export class CombatActionTimeline {
 
   prune(tick: number, homing: readonly HomingShotView<unknown, Skill | 'basic', unknown>[]) {
     if (this.#areaImpacts.length) {
-      const impactRetention = secondsToTicks(0.5, this.#runners[0]!.tickRate);
+      const impactRetention = secondsToTicks(0.5, this.#combatants[0]!.tickRate);
       while (this.#areaImpacts.length && tick - this.#areaImpacts[0]!.tick >= impactRetention)
         this.#areaImpacts.shift();
     }
@@ -130,7 +130,7 @@ export class CombatActionTimeline {
       // Readers can be catching up after the action's movement or flight has ended.
       const contactEnd =
         contact && contact !== 'pending'
-          ? contact.tick - first.tick + secondsToTicks(1, this.#runners[first.slot]!.tickRate)
+          ? contact.tick - first.tick + secondsToTicks(1, this.#combatants[first.slot]!.tickRate)
           : 0;
       if (
         tick - first.tick <
@@ -174,7 +174,7 @@ export class CombatActionTimeline {
   ) {
     const r = combat.self;
     const tick = combat.tick();
-    const target = this.#runners.find((other) => other === point);
+    const target = this.#combatants.find((other) => other === point);
     const rule = skill === 'basic' ? undefined : this.#skill(r, skill);
     const attack = rule?.attack;
     const fieldDelay =
@@ -284,7 +284,7 @@ export class CombatActionTimeline {
   releaseDue(tick: number, afterHits: boolean) {
     for (const [slot, pending] of this.#charging) {
       if (pending.afterHits !== afterHits) continue;
-      const caster = this.#runners[slot]!;
+      const caster = this.#combatants[slot]!;
       if (
         caster.respawn ||
         actionLocked(caster) ||

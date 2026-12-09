@@ -200,7 +200,6 @@ export class HeroPractice<Run extends FieldRun = FieldRun> extends FieldSession<
                   cooldown: secondsToTicks(slime.cycleSeconds, tickRate),
                 }
               : definition.stats,
-          runLimitX: Infinity,
           modifiers: {},
           rageLoadout: {},
         };

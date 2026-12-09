@@ -252,7 +252,7 @@ export function createCombatEffects(
       frame: ActionEffectFrame,
       view: CombatView,
       subtick: number,
-      roadTick: number,
+      groundTick: number,
       reducedMotion: boolean,
     ) {
       const { cue, age, duration, delay } = frame;
@@ -308,7 +308,7 @@ export function createCombatEffects(
         if (combatant.respawn || actionLocked(combatant)) blades.hide();
         else
           blades.draw(
-            actorPosition(combatant, subtick, roadTick < view.tick + subtick),
+            actorPosition(combatant, subtick, groundTick < view.tick + subtick),
             Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z),
             age,
             feetHeight(combatant, subtick),
@@ -319,12 +319,12 @@ export function createCombatEffects(
       const arrival = cue.motionImpact === 'pending' ? undefined : cue.motionImpact;
       const tickRate = view.combatants[cue.slot]!.tickRate;
       const impact = arrival
-        ? groundPointAfter(arrival.point, Math.max(0, roadTick - arrival.tick), tickRate)
+        ? groundPointAfter(arrival.point, Math.max(0, groundTick - arrival.tick), tickRate)
         : undefined;
       if ((fx === 'weaponSweep' || lunge) && !hasBladeTrail(hero)) {
         swordCut ??= createBladeWave(scene, 'melee sword trail', new Color3(1, 0.81, 0.48));
         const combatant = view.combatants[cue.slot]!;
-        const point = impact ?? actorPosition(combatant, subtick, roadTick < view.tick + subtick);
+        const point = impact ?? actorPosition(combatant, subtick, groundTick < view.tick + subtick);
         const phase = age / 12;
         const facing = cue.facing ?? Math.atan2(cue.to.x - cue.from.x, cue.to.z - cue.from.z);
         const direction = (cue.comboStep ?? 0) % 2 ? -1 : 1;
@@ -347,12 +347,12 @@ export function createCombatEffects(
       if (lunge) return;
       const kind = cue.aimKind;
       const roadMotion = cue.phase === 'dash';
-      const roadAge = Math.max(0, roadTick - cue.tick);
-      const afterContact = Math.max(0, roadAge - delay);
+      const groundAge = Math.max(0, groundTick - cue.tick);
+      const afterContact = Math.max(0, groundAge - delay);
       let from = roadMotion ? groundPointAfter(cue.from, afterContact) : cue.from;
       let to =
         roadMotion || kind === 'field' || kind === 'leap'
-          ? groundPointAfter(cue.to, roadAge)
+          ? groundPointAfter(cue.to, groundAge)
           : cue.to;
       if (impact) {
         from = to = impact;
@@ -361,7 +361,7 @@ export function createCombatEffects(
         from = to = actorPosition(
           view.combatants[cue.slot]!,
           subtick,
-          roadTick < view.tick + subtick,
+          groundTick < view.tick + subtick,
         );
       } else if (fx === 'hammerSlam') {
         // Use the caster's position on the contact tick. If a frame skipped over it,
@@ -377,7 +377,7 @@ export function createCombatEffects(
         to = groundPointAfter(cue.impactOrigin ?? slamOrigin, afterContact);
       } else if (cue.footprint && kind === 'pulse' && !roadMotion) {
         // A burst around its caster lies on the road just ahead of where it was cast.
-        to = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate);
+        to = groundPulseCenter(frame, groundTick, groundPointAfter, tickRate);
         from = isSelfBurst(cue) ? to : groundPointAfter(from, afterContact);
       }
       const vortex = sampleVortexField(frame, view.combatants[cue.slot]!.tickRate, reducedMotion);
@@ -407,7 +407,7 @@ export function createCombatEffects(
       const footprintRadius = cue.footprint?.radius ?? 0;
       if (fx === 'arrowRain') {
         const tickRate = view.combatants[cue.slot]!.tickRate;
-        to = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate);
+        to = groundPulseCenter(frame, groundTick, groundPointAfter, tickRate);
         const palette = longshotArrowPalette(scene);
         // One ring per damage pulse, on the field's own pulse clock and hit radius.
         const [wave] =
@@ -451,7 +451,7 @@ export function createCombatEffects(
       }
       const groundPulse = groundPulseLight(frame, reducedMotion, tickRate);
       // Every pulse layer stands on the same shared road anchor as in the Three renderer.
-      if (groundPulse) to = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate);
+      if (groundPulse) to = groundPulseCenter(frame, groundTick, groundPointAfter, tickRate);
       const floor = groundAt(to.x, to.z);
       if (groundPulse?.cracks) {
         groundCracks ??= createGroundCracks(scene);
@@ -477,7 +477,7 @@ export function createCombatEffects(
       const pillar = firePillarFrame(cue, view.tick + subtick, tickRate, reducedMotion);
       if (pillar) {
         firePillar ??= createFirePillar(scene, fire, pillar.style, rangeLineMetres);
-        const center = groundPulseCenter(frame, roadTick, groundPointAfter, tickRate);
+        const center = groundPulseCenter(frame, groundTick, groundPointAfter, tickRate);
         firePillar.draw(center, pillar, groundAt(center.x, center.z));
         return;
       }
@@ -728,23 +728,23 @@ export function createCombatEffects(
     outfits: readonly (string | undefined)[] = [],
     localTeam: Team = 0,
     reducedMotion = false,
-    roadTick = view.tick + subtick,
+    groundTick = view.tick + subtick,
     positions = view.combatants.map((combatant) =>
-      actorPosition(combatant, subtick, roadTick < view.tick + subtick),
+      actorPosition(combatant, subtick, groundTick < view.tick + subtick),
     ),
   ) => {
     drawDashWind(view, subtick);
-    drawDrizzGrasp(view, subtick, localTeam, reducedMotion, roadTick);
-    drawTurrets(view, subtick, outfits, roadTick, reducedMotion, localTeam);
-    drawAirArrows(view, subtick, roadTick, reducedMotion);
-    drawSwiftDagger(view, subtick, roadTick);
-    drawIgnition(view, subtick, roadTick, reducedMotion);
-    drawHits(view, subtick, localTeam, reducedMotion, roadTick);
+    drawDrizzGrasp(view, subtick, localTeam, reducedMotion, groundTick);
+    drawTurrets(view, subtick, outfits, groundTick, reducedMotion, localTeam);
+    drawAirArrows(view, subtick, groundTick, reducedMotion);
+    drawSwiftDagger(view, subtick, groundTick);
+    drawIgnition(view, subtick, groundTick, reducedMotion);
+    drawHits(view, subtick, localTeam, reducedMotion, groundTick);
     let trapCount = 0;
     for (const { point, diameter, style } of visiblePlacedTrapLights(
       view.combatants,
       localTeam,
-      roadTick,
+      groundTick,
       groundPointAfter,
     )) {
       const light = (trapLights[trapCount++] ??= MeshBuilder.CreateGround(
@@ -791,7 +791,7 @@ export function createCombatEffects(
       if (decoy) {
         const point = groundPointAfter(
           impact,
-          Math.max(0, roadTick - impact.tick),
+          Math.max(0, groundTick - impact.tick),
           combatant.tickRate,
         );
         const visual = combatAttackEffect(combatant.hero, impact.skill).visual;
@@ -820,7 +820,7 @@ export function createCombatEffects(
         if (age < 0 || age >= areaFlames.seconds) continue;
         const point = groundPointAfter(
           impact,
-          Math.max(0, roadTick - impact.tick),
+          Math.max(0, groundTick - impact.tick),
           combatant.tickRate,
         );
         const { flames } = sampleAreaFlames(areaFlames, impact.radius, age, reducedMotion);
@@ -841,7 +841,7 @@ export function createCombatEffects(
       const rim = sampleAreaImpactRim(combatant.hero, impact, age);
       if (!rim) continue;
       drawAreaRim(
-        groundPointAfter(impact, Math.max(0, roadTick - impact.tick), combatant.tickRate),
+        groundPointAfter(impact, Math.max(0, groundTick - impact.tick), combatant.tickRate),
         rim.radius,
         combatant.hero,
         visual,
@@ -903,7 +903,7 @@ export function createCombatEffects(
       const id = effect.cue.id;
       const fx = active.get(id) ?? pool.pop() ?? allocate();
       active.set(id, fx);
-      fx.draw(effect, view, subtick, roadTick, reducedMotion);
+      fx.draw(effect, view, subtick, groundTick, reducedMotion);
     }
     burstParticles.end();
     areaFlameSprites.end();
@@ -912,7 +912,7 @@ export function createCombatEffects(
     linkLights.end();
     drawJadeOrb(view, positions, subtick);
     drawQuarryMarks(view, positions, subtick, barHeight);
-    drawHealing(view, positions, subtick, localTeam, barHeight, reducedMotion, roadTick);
+    drawHealing(view, positions, subtick, localTeam, barHeight, reducedMotion, groundTick);
     drawFroze(view, positions, subtick, localTeam, reducedMotion);
     drawHammer(view, subtick, reducedMotion);
     drawStatus(view, positions, subtick, localTeam, barHeight, reducedMotion);

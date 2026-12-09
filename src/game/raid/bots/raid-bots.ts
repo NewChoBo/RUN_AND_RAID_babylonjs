@@ -1,3 +1,4 @@
+import { RAID_RUN_LIMIT_X } from '../raid-rules.ts';
 import { fromLegacyHealth } from '../../combat/health-units.ts';
 import { actionLocked } from '../../combat/crowd-control.ts';
 import { attackWindupTicks, isProjectileAttack } from '../../combat/attack-rule.ts';
@@ -138,8 +139,9 @@ function approachingCell(counter: RaidCounter, r: CombatantView, goalX: number) 
 function pillarEscapeX(
   counter: RaidCounter,
   danger: RaidCounterCell,
-  { x: runnerX, runLimitX }: CombatantView,
+  { x: runnerX }: CombatantView,
 ) {
+  const runLimitX = RAID_RUN_LIMIT_X;
   // Two groups on the same line can leave a safe lane between them.
   const occupied = new Set<number>();
   let nearest = danger;
@@ -289,7 +291,7 @@ function driveRaidBot(
     },
     leapRange.range,
   );
-  const landing = raidLeapLanding(leapAim, r.runLimitX);
+  const landing = raidLeapLanding(leapAim, RAID_RUN_LIMIT_X);
   const landingGap = Math.hypot(leapTarget.x - landing.x, leapTarget.z - landing.z);
   const canLeap = leap.kind === 'leap' && !r.jumping && landingGap <= leapRange.radius;
   const pulse = view.skillRange(r.slot, 0);
@@ -375,7 +377,7 @@ function driveRaidBot(
     const point = aimWithinRange(r, aim, range);
     const placement =
       rule.kind === 'field' && rule.placement === 'walkable'
-        ? limitRaidPlacement(point, 0, r.runLimitX)
+        ? limitRaidPlacement(point, 0, RAID_RUN_LIMIT_X)
         : point;
     send(r.slot, 'cast', { skill, ...placement });
   } else if (intent?.kind === 'away' && (kind === 'pulse' || kind === 'direction')) {

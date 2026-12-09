@@ -51,9 +51,9 @@ test('a ground cast can clip the body, while a just-clear circle misses it', () 
   const lead = raidRoadTravel(windup);
   assert.ok(match.cast(0, 1, { ...near, z: near.z + lead }));
   for (let tick = 1; tick < windup; tick++) match.step();
-  assert.equal(runner.wagonDamage, 0);
+  assert.equal(runner.objectiveDamage, 0);
   match.step();
-  assert.equal(runner.wagonDamage, 34);
+  assert.equal(runner.objectiveDamage, 34);
 });
 
 test('a sliver of wagon side on screen permits a basic only inside the visible arc and reach', () => {
@@ -95,7 +95,7 @@ test('a projectile clips the right wheel of the shifted wagon and a parallel sho
     assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
     const release = match.actions.at(-1).releaseTick;
     while (match.tick < release || match.projectiles.length) match.step();
-    assert.equal(runner.wagonDamage > 0, hits);
+    assert.equal(runner.objectiveDamage > 0, hits);
     if (hits) assert.equal(match.endedProjectiles[0].z, center.z - WAGON_BODY.halfDepth);
   }
 });
@@ -106,7 +106,7 @@ test('the wide edge of a piercing blade can cross the body once while its centre
   Object.assign(runner, { x: wagonCenter(0).x + WAGON_BODY.halfWidth + 2, z: 5 });
   assert.ok(match.cast(0, 0, { dx: 0, dz: 1 }));
   while (match.projectiles.length) match.step();
-  assert.equal(runner.wagonDamage, 110);
+  assert.equal(runner.objectiveDamage, 110);
 });
 
 test('a fireball hitting a rival beside the wagon also splashes the nearby hull once', () => {
@@ -123,7 +123,7 @@ test('a fireball hitting a rival beside the wagon also splashes the nearby hull 
   const [impact] = match.endedProjectiles;
   assert.ok(planarDistance(impact, wagonCenter(match.tick)) > 3);
   assert.equal(hp - rival.hp, championDamage(rival.hero, 'magic', 110));
-  assert.equal(caster.wagonDamage, 110);
+  assert.equal(caster.objectiveDamage, 110);
 });
 
 test('Dark Blades sweeping along the rear of the carriage scores only once per dash', () => {
@@ -132,5 +132,5 @@ test('Dark Blades sweeping along the rear of the carriage scores only once per d
   Object.assign(caster, { x: 1.4, z: 8.4, rage: 100 });
   assert.ok(match.cast(0, 3, { dx: -1, dz: 0.4 }));
   while (caster.dash) match.step();
-  assert.equal(caster.wagonDamage, 226);
+  assert.equal(caster.objectiveDamage, 226);
 });

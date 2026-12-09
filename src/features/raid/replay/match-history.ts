@@ -137,7 +137,12 @@ function addRecord(
       .filter(Boolean)
       .join(' · ');
     detailTable(
-      record.runners.map((member, slot) => ({ ...member, slot, team: raidTeamOfSlot(slot) })),
+      record.runners.map(({ wagonDamage, ...member }, slot) => ({
+        ...member,
+        objectiveDamage: wagonDamage,
+        slot,
+        team: raidTeamOfSlot(slot),
+      })),
       record.damage,
       record.slot,
     );

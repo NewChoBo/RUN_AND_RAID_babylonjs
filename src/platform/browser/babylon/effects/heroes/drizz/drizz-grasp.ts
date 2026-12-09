@@ -21,10 +21,10 @@ export function createDrizzGrasp(
     subtick: number,
     team: Team,
     reducedMotion: boolean,
-    roadTick: number,
+    groundTick: number,
   ) => {
     let used = 0;
-    const stopped = roadTick < view.tick + subtick;
+    const stopped = groundTick < view.tick + subtick;
     const age = view.tick + subtick;
     const visible = (r: CombatantView) =>
       !r.respawn && r.hp > 0 && (r.team === team || (r.heroView.concealedUntil ?? 0) <= view.tick);

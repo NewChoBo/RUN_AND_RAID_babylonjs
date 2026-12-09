@@ -19,7 +19,13 @@ import type {
   CombatPoint,
   Combatant,
 } from '../../combat/combat-state.ts';
-import { RAID_HZ, RAID_LOCOMOTION, raidRespawnTicks, WAGON } from '../raid-rules.ts';
+import {
+  RAID_HZ,
+  RAID_LOCOMOTION,
+  RAID_RUN_LIMIT_X,
+  raidRespawnTicks,
+  WAGON,
+} from '../raid-rules.ts';
 
 export { RAID_JUMP_TICKS } from './air-movement.ts';
 
@@ -138,32 +144,32 @@ export function planRaidDash(
     point = { x: from.x + dx * distance, z: from.z + dz * distance };
   }
   const roadAnchored = point.z < from.z;
-  const aerialRoadAnchored = aerialVolley && roadAnchored ? (true as const) : undefined;
-  const roadTicks = aerialVolley && !aerialRoadAnchored ? 0 : ticks;
-  const to = limitRaidDash(from, point, roadTicks, from.runLimitX, from.tickRate);
+  const aerialGroundAnchored = aerialVolley && roadAnchored ? (true as const) : undefined;
+  const roadTicks = aerialVolley && !aerialGroundAnchored ? 0 : ticks;
+  const to = limitRaidDash(from, point, roadTicks, RAID_RUN_LIMIT_X, from.tickRate);
   const end = raidDashPositionAt(
-    { from, to, ticks, aerialVolley, aerialRoadAnchored },
+    { from, to, ticks, aerialVolley, aerialGroundAnchored },
     ticks,
-    from.runLimitX,
+    RAID_RUN_LIMIT_X,
     from.tickRate,
   );
-  return { to, end, aerialVolley, aerialRoadAnchored };
+  return { to, end, aerialVolley, aerialGroundAnchored };
 }
 
 function raidDashPositionAt(
   dash: Pick<
     CombatDash,
-    'from' | 'to' | 'ticks' | 'aerialVolley' | 'aerialFlightOnly' | 'aerialRoadAnchored'
+    'from' | 'to' | 'ticks' | 'aerialVolley' | 'aerialFlightOnly' | 'aerialGroundAnchored'
   >,
   age: number,
   runLimitX: number,
   tickRate: number,
 ): CombatPoint {
-  const { from, to, aerialVolley, aerialRoadAnchored } = dash;
+  const { from, to, aerialVolley, aerialGroundAnchored } = dash;
   const t = dashTravelProgress(dash, age, tickRate);
   const point = { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
   if (aerialVolley)
-    return aerialRoadAnchored
+    return aerialGroundAnchored
       ? limitRaidPlacement(raidGroundPointAfter(point, age, tickRate), 0, runLimitX, tickRate)
       : point;
   return raidGroundPointAfter(point, age, tickRate);
@@ -187,7 +193,7 @@ function raidChargePositionAfter(r: CombatantView, ticks: number): CombatPoint {
   return limitRaidPlacement(
     raidGroundPointAfter(ground, ticks, r.tickRate),
     0,
-    r.runLimitX,
+    RAID_RUN_LIMIT_X,
     r.tickRate,
   );
 }
@@ -204,20 +210,21 @@ function raidSteeringPositionAfter(runner: CombatantView, ticks: number): Combat
   return limitRaidPlacement(
     { x: x + dx * stride * seconds, z: z + foreAft * seconds },
     0,
-    runner.runLimitX,
+    RAID_RUN_LIMIT_X,
     tickRate,
   );
 }
 /** A body moved by a hit stops inside the lane it runs in. */
 export function applyRaidForcedMotion(r: Combatant, attacker: CombatantView, motion: ForcedMotion) {
-  applyForcedMotion(r, attacker, motion, (point) => limitRaidPlacement(point, 0, r.runLimitX));
+  applyForcedMotion(r, attacker, motion, (point) => limitRaidPlacement(point, 0, RAID_RUN_LIMIT_X));
 }
 
 /** Predict the next ground position, or sample an earlier pose within the active dash for its trail. */
 export function raidRunnerPositionAfter(r: CombatantView, ticks: number): CombatPoint {
   // A runner locked in place keeps pace with the wagon, including during Full Moon's sweep.
   if (travelLocked(r)) return { x: r.x, z: r.z };
-  const { runLimitX, tickRate } = r;
+  const { tickRate } = r;
+  const runLimitX = RAID_RUN_LIMIT_X;
   if (r.dash?.airSteering)
     return raidSteeringPositionAfter(r, Math.min(ticks, r.dash.ticks - r.dash.elapsed));
   if (r.dash?.steeredRun)
@@ -263,5 +270,5 @@ export function raidRunnerPositionAfter(r: CombatantView, ticks: number): Combat
 export const raidRoad: CombatGround = {
   positionAfter: raidRunnerPositionAfter,
   planDash: planRaidDash,
-  restingPoint: (runner, point) => limitRaidPlacement(point, 0, runner.runLimitX),
+  restingPoint: (runner, point) => limitRaidPlacement(point, 0, RAID_RUN_LIMIT_X),
 };

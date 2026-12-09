@@ -163,7 +163,7 @@ export const ko = {
   },
   combat: {
     taunted: '도발',
-    runnerEffects: '패시브 및 활성 효과',
+    combatantEffects: '패시브 및 활성 효과',
     effectSeconds: '{seconds}초',
     effectShield: '보호막 {n}',
     controlImmune: '상태이상 면역',

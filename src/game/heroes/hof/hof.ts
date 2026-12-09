@@ -31,7 +31,7 @@ const frostMetresPerTick = frost.projectileMetresPerSecond / authoredCombatHz;
 function turretTargetHeight(combat: HeroCombat, target: CombatPoint | CombatantView) {
   return 'jumping' in target
     ? targetHeight.combatantOffsetMetres + combat.height(target)
-    : targetHeight.wagonMetres;
+    : targetHeight.objectiveMetres;
 }
 
 interface Installation extends HofTurretDetails {

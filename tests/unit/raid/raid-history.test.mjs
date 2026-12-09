@@ -23,9 +23,16 @@ function record(id, replayVersion) {
   };
 }
 
-/** The ended match a stored row came from: the view names its members `combatants`. */
+/**
+ * The ended match a stored row came from: the view names its members `combatants` and their
+ * damage to the wagon `objectiveDamage`.
+ */
 function endedMatch(id) {
-  const { runners: combatants, ...row } = record(id, null);
+  const { runners, ...row } = record(id, null);
+  const combatants = runners.map(({ wagonDamage, ...member }) => ({
+    ...member,
+    objectiveDamage: wagonDamage,
+  }));
   return { ...row, combatants, tick: 9000 };
 }
 

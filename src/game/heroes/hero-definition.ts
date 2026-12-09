@@ -213,7 +213,8 @@ export interface HeroCombat extends CombatRead {
 }
 export interface Hit {
   from: number | null;
-  readonly bossLightning?: true;
+  /** A hit from the ground or the mode with no attacker: a pit fall, a lightning strike. */
+  readonly environmental?: true;
   target: CombatTarget;
   amount: number;
   skill?: Skill;

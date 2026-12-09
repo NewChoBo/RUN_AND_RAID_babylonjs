@@ -151,7 +151,7 @@ export function createHealingEffects(
     localTeam: Team,
     barHeight: (slot: number) => number,
     reducedMotion: boolean,
-    roadTick = view.tick + subtick,
+    groundTick = view.tick + subtick,
   ) => {
     const now = view.tick + subtick;
     function visible(slot: number) {
@@ -168,7 +168,7 @@ export function createHealingEffects(
         const t = Math.min(1, Math.max(0, age / (flight.arrives - flight.started)));
         const end = positions[flight.target]!;
         const startY = flight.elevation + 0.5 * barHeight(flight.victim);
-        const origin = groundPointAfter(flight, Math.max(0, roadTick - flight.started));
+        const origin = groundPointAfter(flight, Math.max(0, groundTick - flight.started));
         const endY =
           feetHeight(view.combatants[flight.target]!, subtick) + 0.5 * barHeight(flight.target);
         fx.mote.setEnabled(true);

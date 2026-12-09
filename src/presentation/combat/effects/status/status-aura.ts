@@ -103,7 +103,7 @@ export function createRestMistSampler(actorPosition: FxActorPosition = currentAc
   return (
     view: Pick<CombatView, 'combatants' | 'tick'>,
     subtick: number,
-    roadTick = view.tick + subtick,
+    groundTick = view.tick + subtick,
     reducedMotion = false,
     // A combatant the viewer cannot see now, such as a concealed rival, shows no mist.
     hidden: (combatant: CombatantView) => boolean = () => false,
@@ -134,7 +134,7 @@ export function createRestMistSampler(actorPosition: FxActorPosition = currentAc
         if (end !== undefined) began[slot] = ended[slot] = undefined;
         continue;
       }
-      const center = actorPosition(combatant, subtick, roadTick < now);
+      const center = actorPosition(combatant, subtick, groundTick < now);
       const floor = feetHeight(combatant, subtick);
       const place = (kind: RestMistSprite['kind']) => (p: (typeof sample.puffs)[number]) =>
         sprites.push({ kind, ...p, x: center.x + p.x, y: floor + p.y, z: center.z + p.z });

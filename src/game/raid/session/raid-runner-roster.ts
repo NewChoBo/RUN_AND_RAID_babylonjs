@@ -14,7 +14,7 @@ import { heroDefinition, heroBattleStats } from '../../heroes/hero-catalog.ts';
 import type { HeroStats } from '../../heroes/hero-definition.ts';
 import type { HeroId } from '../../heroes/hero-id.ts';
 import { authoredTicksAtRate } from '../../session/tick-time.ts';
-import { RAID_HZ, RAID_RUN_LIMIT_X } from '../raid-rules.ts';
+import { RAID_HZ } from '../raid-rules.ts';
 
 function battleLoadout(hero: HeroId, selected: RaidBattleLoadout | undefined): RaidBattleLoadout {
   if (!selected) return normalizeRaidRageLoadout(hero, selected);
@@ -62,7 +62,6 @@ export function createRaidRunnerRoster(
         team: raidTeamOfSlot(slot),
         position: raidSpawn(slot),
         stats,
-        runLimitX: RAID_RUN_LIMIT_X,
         rageLoadout,
         modifiers,
       };

@@ -165,7 +165,7 @@ export const en = {
   },
   combat: {
     taunted: 'Taunted',
-    runnerEffects: 'Passive and active effects',
+    combatantEffects: 'Passive and active effects',
     effectSeconds: '{seconds}s',
     effectShield: 'Shield {n}',
     controlImmune: 'Control immunity',

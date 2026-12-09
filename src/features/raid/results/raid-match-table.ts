@@ -7,7 +7,7 @@ import './raid-match-table.css';
 
 type MatchMember = Pick<
   CombatantView,
-  'slot' | 'team' | 'hero' | 'kills' | 'deaths' | 'assists' | 'wagonDamage'
+  'slot' | 'team' | 'hero' | 'kills' | 'deaths' | 'assists' | 'objectiveDamage'
 >;
 
 export function createRaidMatchTable(parent: HTMLElement) {
@@ -71,7 +71,7 @@ export function createRaidMatchTable(parent: HTMLElement) {
         element('span', label, t('combat', runner.hero));
         if (runner.slot === slot) element('small', label, t('combat', 'you'));
         element('td', row, [runner.kills, runner.deaths, runner.assists].join(' / '));
-        element('td', row, format.format(runner.wagonDamage));
+        element('td', row, format.format(runner.objectiveDamage));
       }
     }
   };

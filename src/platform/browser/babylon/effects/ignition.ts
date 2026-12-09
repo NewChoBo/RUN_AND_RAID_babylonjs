@@ -77,7 +77,7 @@ export function createIgnitionFx(
   return (
     view: Pick<CombatView, 'combatants' | 'tick'>,
     subtick: number,
-    roadTick = view.tick + subtick,
+    groundTick = view.tick + subtick,
     reducedMotion = false,
   ) => {
     for (const caster of view.combatants) {
@@ -86,8 +86,8 @@ export function createIgnitionFx(
         const target = typeof burn.target === 'number' ? view.combatants[burn.target] : undefined;
         if (target?.respawn) continue;
         const center = target
-          ? actorPosition(target, subtick, roadTick < view.tick + subtick)
-          : objectiveContact(burn.target, caster, roadTick);
+          ? actorPosition(target, subtick, groundTick < view.tick + subtick)
+          : objectiveContact(burn.target, caster, groundTick);
         if (!center) continue;
         const floor = target ? feetHeight(target, subtick) : 1.4;
         const age = (view.tick + subtick - burn.started) / caster.tickRate;

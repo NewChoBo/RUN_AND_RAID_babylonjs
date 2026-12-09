@@ -50,7 +50,7 @@ export class RaidMatch extends CombatMatch implements RaidView {
   readonly #bossHit = (slot: number, amount: number, stunTicks: number) => {
     this.enqueueHit({
       from: null,
-      bossLightning: true,
+      environmental: true,
       target: slot,
       amount,
       rule: { control: [stun(stunTicks)] },
