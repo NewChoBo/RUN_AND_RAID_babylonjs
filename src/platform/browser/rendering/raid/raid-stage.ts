@@ -1,6 +1,5 @@
 import type { EngineDriver } from '@run-and-raid/engine-core/contract/driver.ts';
 import { openStage } from '@run-and-raid/engine-core/runtime/stage-session.ts';
-import type { RaidAim } from '#game/raid/raid-view.ts';
 import { createRaidAim } from '#presentation/raid/raid-aim.ts';
 import { createRaidPresentation } from '#presentation/raid/raid-presentation.ts';
 import { createRaidScene, raidStageSpec } from '#presentation/raid/raid-scene.ts';
@@ -8,8 +7,8 @@ import { heroModelSource } from '../../assets/hero-model-source.ts';
 import { createStageOptions, stageViewOptions } from '../stage-options.ts';
 
 /**
- * Open the raid course on a stage driver. The course is built into shared frames, and aim
- * questions are answered from the frame on screen, so every renderer plays the same raid.
+ * Open the raid course on a stage driver. The course and aim answers use the same shared frames,
+ * so every renderer plays the same raid.
  * `dispose` ends the stage and releases the canvas.
  */
 export async function openRaidStage(
@@ -45,19 +44,16 @@ export async function openRaidStage(
     model: heroModelSource,
     prepare: (models) => session.prepare(models),
   });
-  const aim = createRaidAim(session.viewport, rect);
-  let shownAim: RaidAim | null = null;
+  const aim = createRaidAim(rect);
   const presentation = createRaidPresentation(
-    (input) => {
+    (input, shownAim) => {
       options.refresh(session, input.reducedMotion);
       const { frame, state } = scene.frame(input, shownAim);
       aim.show(state);
       session.present(frame);
     },
-    (next) => {
-      shownAim = next;
-    },
     () => reducedMotion.matches,
+    (input, refresh) => aim.sample(input, () => scene.aimTargets(input), refresh),
   );
   const observer = new ResizeObserver(onResize);
   observer.observe(canvas);

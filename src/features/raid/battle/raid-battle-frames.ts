@@ -219,7 +219,12 @@ export function createRaidBattleFrames(
       hud.showSettings(false);
     }
   }
-  function renderCourse(dt: number, subtick: number, waitingSeconds?: number) {
+  function renderCourse(
+    dt: number,
+    subtick: number,
+    waitingSeconds?: number,
+    refreshAim?: () => void,
+  ) {
     const course = courseLoader.require();
     course.render(
       battle.match,
@@ -230,6 +235,7 @@ export function createRaidBattleFrames(
       waitingSeconds,
       device.get().hitCameraShake,
       battle.round ? null : battle.slot,
+      refreshAim,
     );
     hud.drawCombatNumbers(
       battle.match.healthChanges,
@@ -315,12 +321,11 @@ export function createRaidBattleFrames(
       hud.updateCombatControls(battle.match.combatants[battle.slot]!, aim.keyboardSkill);
     lastHudTick = battle.match.tick;
     lastHudCall = call;
-    // Aim from this frame's ticks before drawing it. An aim measured from the last tick names a
-    // caster the scene no longer has there, so its guide is drawn off the body for a frame.
-    if (!onlineInputBlocked()) aim.refresh();
     // The network owns whole ticks. Sample only the fraction before its next tick.
     const subtick = battle.clock?.subtick(now) ?? localSubtick;
-    renderCourse(battle.tutorial?.frozen ? 0 : Math.min(dt, 0.1), subtick);
+    const refreshAim =
+      aim.activeSkill() !== null && !onlineInputBlocked() ? aim.refresh : undefined;
+    renderCourse(battle.tutorial?.frozen ? 0 : Math.min(dt, 0.1), subtick, undefined, refreshAim);
     audio.update(battle.match, battle.slot);
   }
 

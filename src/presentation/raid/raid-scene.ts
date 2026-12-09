@@ -27,7 +27,6 @@ import type { RaidAim, RaidRunner } from '#game/raid/raid-view.ts';
 import { createActorPoses, type ActorPoses } from '../actors/actor-poses.ts';
 import type { MotionClips } from '../actors/combat-motion.ts';
 import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
-import { aimGuideDraws } from '../combat/aim/aim-guide.ts';
 import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
 import { combatDecoyStyle } from '../combat/effects/status/decoy.ts';
@@ -52,7 +51,8 @@ import {
   raidWagonDraws,
 } from './raid-arena-draws.ts';
 import { raidEffectSpace } from './raid-effect-space.ts';
-import type { RaidPresentationFrame } from './raid-presentation.ts';
+import { raidAimGuideDraws } from './raid-aim.ts';
+import type { RaidFrameSample, RaidPresentationFrame } from './raid-presentation.ts';
 import {
   createRaidRunnerMotion,
   raidRunnerBody,
@@ -330,6 +330,23 @@ export function createRaidScene(host: RaidSceneHost) {
     /** Load a hero's model ahead of the frame that shows it. Resolves to whether it loaded. */
     prepare: (hero: RaidHero, outfit?: string) => want(hero, outfit, 1, true).ready,
 
+    aimTargets({ view, positions, subtick, player }: RaidFrameSample) {
+      return view.combatants.map((runner) => {
+        const { slot, hero } = runner;
+        const dummy = ownTraining && slot === view.training?.dummySlot;
+        if (runner.respawn && !dummy) return undefined;
+        const body = raidRunnerBody(runner, positions[slot]!, view.tick, subtick, player.team);
+        if (!body) return undefined;
+        return {
+          slot,
+          position: body.position,
+          ally: body.ally,
+          box: dummy ? raidTrainingDummy.box : touchBox(models.get(hero)),
+          pickable: true,
+        };
+      });
+    },
+
     frame(
       input: RaidPresentationFrame,
       aim: RaidAim | null,
@@ -529,12 +546,7 @@ export function createRaidScene(host: RaidSceneHost) {
           ink: reachInk,
         });
       }
-      if (aim) {
-        // The aim starts at a runner: usually the player, or whoever carries the skill's source.
-        const caster = view.combatants.find(({ x, z }) => x === aim.origin.x && z === aim.origin.z);
-        const target = typeof aim.target === 'number' ? positions[aim.target] : undefined;
-        draws.push(...aimGuideDraws(aim, caster && positions[caster.slot], target));
-      }
+      if (aim) draws.push(...raidAimGuideDraws(aim, input));
 
       const state: RaidSceneLocal = {
         frame: input,

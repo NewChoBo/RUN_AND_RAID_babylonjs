@@ -4,7 +4,8 @@ import { FreeCamera, Matrix, NullEngine, Scene, Vector3, Viewport } from '@babyl
 import { perspectiveViewport } from '@run-and-raid/engine-core/runtime/viewport.ts';
 import { AIM_LANE, aimGuideDraws } from '#presentation/combat/aim/aim-guide.ts';
 import { pickGroundAim } from '#presentation/combat/aim/ground-aim.ts';
-import { createRaidAim } from '#presentation/raid/raid-aim.ts';
+import { createRaidAim, raidAimGuideDraws } from '#presentation/raid/raid-aim.ts';
+import { createRaidPresentation } from '#presentation/raid/raid-presentation.ts';
 import { createSceneViewport } from '../../fixtures/babylon-scene-viewport.ts';
 import { RaidMatch, raidRunnerHeight, WAGON } from '../../../src/game/raid/raid-match.ts';
 import { RAID_LEAP_TICKS, RAID_RUN_LIMIT_X } from '../../../src/game/raid/raid-rules.ts';
@@ -325,10 +326,16 @@ test('targeted dashes and blinks preview the bounded arrival separately from the
 });
 
 /** A raid scene with upright bodies, as the aim helper reads it. */
-function sceneOf(bodies, wagonActive = false) {
+function sceneOf(pose, bodies, wagonActive = false) {
   const box = { foot: 0, head: 1, halfWidth: 0.5, halfDepth: 0.5 };
   return {
-    frame: { wagon: wagonCenter(0), wagonActive, view: { combatants: [] } },
+    frame: {
+      camera: pose,
+      positions: bodies.map((body) => body?.position),
+      wagon: wagonCenter(0),
+      wagonActive,
+      view: { combatants: [] },
+    },
     combatants: bodies.map((body) => body && { box, ally: false, pickable: true, yaw: 0, ...body }),
     barHeight: () => 2,
   };
@@ -340,7 +347,7 @@ function aimOver(pose, bounds) {
     RAID_CAMERA,
     () => bounds,
   );
-  return { viewport, aim: createRaidAim(viewport, () => bounds) };
+  return { viewport, aim: createRaidAim(() => bounds) };
 }
 
 test('exact picking hits the nearest active runner or the road through whatever is not a target', () => {
@@ -354,20 +361,20 @@ test('exact picking hits the nearest active runner or the road through whatever 
   );
   const front = { slot: 2, position: { x: 0, y: 0, z: 6 } };
   const behind = { slot: 3, position: { x: 0, y: 0, z: 9 } };
-  aim.show(sceneOf([undefined, undefined, front, behind]));
+  aim.show(sceneOf(pose, [undefined, undefined, front, behind]));
   const hit = aim.pickTarget(cursor, 'either', 22, () => true);
   assert.equal(hit.target, 2);
   // The ray stops on the body, short of where it would reach the road.
   assert.ok(hit.point.z > 5.4 && hit.point.z < 6.6, `stopped at ${hit.point.z}`);
-  aim.show(sceneOf([undefined, undefined, { ...front, pickable: false }]));
+  aim.show(sceneOf(pose, [undefined, undefined, { ...front, pickable: false }]));
   const road = aim.pickTarget(cursor, 'either', 0, () => true);
   assert.equal(road.target, undefined);
   assert.ok(road.point.z > 6.5, 'the ray passes a body that cannot be picked');
   // A side leaves out the other team, and the wagon counts as an enemy.
-  aim.show(sceneOf([undefined, undefined, { ...front, ally: true }]));
+  aim.show(sceneOf(pose, [undefined, undefined, { ...front, ally: true }]));
   assert.equal(aim.pickTarget(cursor, 'enemies', 22, () => true).target, undefined);
   assert.equal(aim.pickTarget(cursor, 'allies', 22, () => true).target, 2);
-  aim.show(sceneOf([], true));
+  aim.show(sceneOf(pose, [], true));
   const wagon = wagonCenter(0);
   const overWagon = viewport.projectToScreen({ x: wagon.x, y: 1.5, z: wagon.z });
   assert.equal(aim.pickTarget(overWagon, 'enemies', 0, () => true).target, 'wagon');
@@ -388,7 +395,7 @@ test('a reticle grazing a target selects the closest eligible body in display pi
   );
   const { clientY } = viewport.projectToScreen({ x: 0.5, y: 0.5, z: 8 });
   const pick = (gap, eligible, bodies = [undefined, ally, rival]) => {
-    aim.show(sceneOf(bodies));
+    aim.show(sceneOf(pose, bodies));
     return aim.pickTarget({ clientX: edge + gap, clientY }, 'either', 22, eligible).target;
   };
   // Just past the rival's edge the cursor is over neither body; both are within the reticle.
@@ -436,7 +443,7 @@ test('damage numbers start over everything above the runner that was hit', () =>
   const { viewport, aim } = aimOver(pose, bounds);
   const change = { target: 2, x: 0, z: 6, elevation: 0.5, tick: 0, amount: -10 };
   assert.equal(aim.projectHealthChange(change), null);
-  aim.show(sceneOf([]));
+  aim.show(sceneOf(pose, []));
   const shown = aim.projectHealthChange(change);
   const expected = viewport.project({ x: 0, y: 0.5 + 2 + 0.15 * 0.75, z: 6 });
   assert.ok(Math.abs(shown.x - expected.x) < 1e-12 && Math.abs(shown.y - expected.y) < 1e-12);
@@ -492,7 +499,7 @@ test('a placed aim stays under a still cursor while the caster is drawn between 
       z: cursorGround.z + drawn.z - runner.z,
     };
     const cursor = viewport.projectToScreen({ ...ahead, y: 0 });
-    aim.show(sceneOf([{ slot: 0, position: drawn }]));
+    aim.show(sceneOf(pose, [{ slot: 0, position: drawn }]));
     const { point } = aim.placement(cursor, runner, 13);
     const preview = match.previewSkill(0, 1, point);
     assert.equal(preview.status, 'ready');
@@ -510,6 +517,73 @@ test('a placed aim stays under a still cursor while the caster is drawn between 
   }
   for (const centre of centres)
     assert.ok(Math.hypot(centre.x - centres[0].x, centre.z - centres[0].z) < 1e-6);
+});
+
+test('a field preview uses the camera being drawn while aiming zooms during strafe and brake', () => {
+  const bounds = { left: 0, top: 0, width: 960, height: 540 };
+  const cursor = { clientX: 565, clientY: 339 };
+  const match = RaidMatch.trainingGround('longshot');
+  const caster = match.combatants[0];
+  const aim = createRaidAim(() => bounds);
+  let drawn;
+  let preview;
+  const presentation = createRaidPresentation(
+    (frame, skill) => {
+      drawn = frame;
+      preview = skill;
+      aim.show({ ...sceneOf(frame.camera, []), frame });
+    },
+    () => false,
+    (frame, refresh) => aim.sample(frame, () => [], refresh),
+  );
+  const refresh = () => {
+    const { range } = match.skillRange(0, 1);
+    const { point, limitedCursor } = aim.placement(cursor, caster, range);
+    assert.equal(limitedCursor, undefined);
+    presentation.showAim(match.previewSkill(0, 1, point));
+  };
+  const project = perspectiveViewport(
+    () => drawn.camera,
+    RAID_CAMERA,
+    () => bounds,
+  );
+  presentation.render(match, 0, 0);
+  const chaseCamera = drawn.camera;
+  refresh();
+  for (const [ticks, subtick, dt, side, brake] of [
+    [0, 0.21, 0.007, -1, 1],
+    [1, 0.48, 0.042, -1, 1],
+    [0, 0.73, 0.008, 1, 0],
+    [2, 0.09, 0.045, 1, 1],
+  ]) {
+    assert.ok(match.move(0, side, brake));
+    for (let i = 0; i < ticks; i++) match.step();
+    presentation.render(match, dt, subtick, 0, [], undefined, false, 0, refresh);
+    assert.equal(preview.status, 'ready');
+    const guide = aimGuideDraws(preview, drawn.positions[0]);
+    const ring = guide.find((draw) => draw.kind === 'ring' && draw.center.y > 0.1);
+    const placed = project.projectToScreen({ ...ring.center, y: 0 });
+    const error = Math.hypot(placed.clientX - cursor.clientX, placed.clientY - cursor.clientY);
+    assert.ok(error < 1e-6, `guide is ${error} px from the cursor at subtick ${subtick}`);
+  }
+  assert.ok(drawn.camera.eye.y > chaseCamera.eye.y, 'the camera was easing into the aim pose');
+});
+
+test('a leap guide lands on the road edge as the caster moves between ticks', () => {
+  const match = RaidMatch.trainingGround('hammer');
+  const caster = match.combatants[0];
+  Object.assign(caster, { x: caster.runLimitX - 2, z: 0 });
+  const aim = match.previewSkill(0, 1, { x: caster.runLimitX + 3, z: 3 });
+  assert.equal(aim.status, 'ready');
+  for (const dx of [-0.15, -0.04, 0, 0.08, 0.15]) {
+    const drawn = { x: caster.x + dx, y: 0, z: caster.z };
+    const guide = raidAimGuideDraws(aim, { view: match, positions: [drawn] });
+    const ring = guide.find((draw) => draw.kind === 'ring' && draw.center.y > 0.1);
+    const arc = guide.find((draw) => draw.kind === 'polyline');
+    assert.equal(ring.center.x, caster.runLimitX);
+    assert.equal(arc.points.at(-1).x, caster.runLimitX);
+    assert.equal(arc.points[0].x, drawn.x);
+  }
 });
 
 test('the ring on a named target follows that target as it is drawn', () => {

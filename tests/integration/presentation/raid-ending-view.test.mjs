@@ -43,10 +43,10 @@ test('the shared raid frame holds the camera and road at the verdict while effec
   let frame;
   const aimFrames = [];
   const presentation = createRaidPresentation(
-    (next) => {
+    (next, aim) => {
       frame = next;
+      aimFrames.push(aim);
     },
-    (aim) => aimFrames.push(aim),
     () => true,
   );
   presentation.render(match, 0, 0.25, 0, []);

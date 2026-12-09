@@ -73,24 +73,27 @@ function raidRenderFrame(
   };
 }
 
-type DrawRaidFrame = (frame: RaidPresentationFrame) => void;
-export type RaidPresentationFrame = ReturnType<typeof raidRenderFrame> & {
+type DrawRaidFrame = (frame: RaidPresentationFrame, aim: RaidAim | null) => void;
+type SampleAim = (frame: RaidFrameSample, refresh: () => void) => void;
+export type RaidFrameSample = ReturnType<typeof raidRenderFrame> & {
   dt: number;
   subtick: number;
   outfits: readonly (string | undefined)[];
   waitingSeconds?: number;
   endingTicks?: number;
-  aimKind: RaidAim['kind'] | undefined;
-  aimFacing: number | undefined;
   reducedMotion: boolean;
   camera: ReturnType<typeof raidCameraPose>;
   fogOffset: number;
 };
+export type RaidPresentationFrame = RaidFrameSample & {
+  aimKind: RaidAim['kind'] | undefined;
+  aimFacing: number | undefined;
+};
 
 export function createRaidPresentation(
   draw: DrawRaidFrame,
-  drawAim: (aim: RaidAim | null) => void,
   prefersReducedMotion: () => boolean,
+  sampleAim?: SampleAim,
 ) {
   let match: RaidView | undefined;
   let ending: { final: RaidView; sample: ReturnType<typeof createRaidEndingView> } | undefined;
@@ -99,7 +102,6 @@ export function createRaidPresentation(
   let rig = chaseRig;
   function showAim(next: RaidAim | null) {
     aim = next;
-    drawAim(next);
   }
   function present(
     source: RaidView,
@@ -111,6 +113,7 @@ export function createRaidPresentation(
     endingTicks: number | undefined,
     cameraShake: boolean,
     immediateJumpSlot: number | null,
+    refreshAim?: () => void,
   ) {
     const final = ending?.final ?? source;
     if (match !== final) {
@@ -133,7 +136,7 @@ export function createRaidPresentation(
       cameraShake && !reducedMotion && !aim && waitingSeconds === undefined && !final.result
         ? raidImpactCameraLift(frame.view.healthChanges, frame.frameTick, slot)
         : 0;
-    draw({
+    const sample: RaidFrameSample = {
       ...frame,
       dt,
       subtick,
@@ -141,14 +144,22 @@ export function createRaidPresentation(
       waitingSeconds,
       endingTicks,
       reducedMotion,
-      aimKind: aim?.kind,
-      aimFacing: aim && !final.result ? raidAimFacing(aim) : undefined,
       camera: {
         eye: { ...pose.eye, y: pose.eye.y + lift },
         look: { ...pose.look, y: pose.look.y + lift },
       },
       fogOffset: rig.distance - chaseRig.distance + Math.max(0, frame.wagon.z - frame.focus.z - 36),
-    });
+    };
+    // The key or pad has armed the camera rig. Now resolve the guide with this pose and subtick.
+    if (refreshAim) sampleAim?.(sample, refreshAim);
+    draw(
+      {
+        ...sample,
+        aimKind: aim?.kind,
+        aimFacing: aim && !final.result ? raidAimFacing(aim) : undefined,
+      },
+      aim,
+    );
   }
   return {
     showAim,
@@ -161,6 +172,7 @@ export function createRaidPresentation(
       waitingSeconds?: number,
       cameraShake = false,
       immediateJumpSlot: number | null = slot,
+      refreshAim?: () => void,
     ) {
       ending = undefined;
       present(
@@ -173,6 +185,7 @@ export function createRaidPresentation(
         undefined,
         cameraShake,
         immediateJumpSlot,
+        refreshAim,
       );
     },
     renderEnding(

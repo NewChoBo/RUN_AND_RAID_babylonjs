@@ -72,7 +72,6 @@ function presenter(match, reducedMotion = false) {
     (next) => {
       frame = next;
     },
-    () => {},
     () => reducedMotion,
   );
   return (subtick = 0, slot = 0, outfits = []) => {
