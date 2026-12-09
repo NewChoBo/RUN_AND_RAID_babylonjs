@@ -5,6 +5,7 @@ import {
   terrainSight,
   terrainSkillGeometry,
 } from '../combat/combat-terrain.ts';
+import { heroRestRecovery } from '#content/combat/rest-recovery.ts';
 import type { TerrainQuery } from '../terrain/terrain.ts';
 import { createFlowField, type FlowField } from '../terrain/flow-field.ts';
 import { placementNear } from '../terrain/placement.ts';
@@ -42,7 +43,7 @@ import type { PracticeEncounter, PracticeInput } from './practice-session.ts';
 import { FieldSession, fieldSkills, type FieldAttackControl } from '../session/field-session.ts';
 
 /** Version of field practice and survival runs. Existing sessions trace back to version 99. */
-const SURVIVAL_RULES_VERSION = 101;
+const SURVIVAL_RULES_VERSION = 102;
 
 /** The open field. `speedOf` scales how fast a body moves, such as the player's stride augment. */
 const fieldTerrain = (speedOf: (body: SurvivalPosition) => number) => ({
@@ -238,6 +239,8 @@ export class HeroPractice extends FieldSession<PracticeInput> {
       skillGeometry: () => skillGeometry,
       tickRate,
       rulesVersion: SURVIVAL_RULES_VERSION,
+      // The player's hero recovers between fights; monsters and dummies keep their wounds.
+      restRecovery: (runner) => (runner.slot === 0 ? heroRestRecovery : undefined),
       training:
         encounter === 'practice' || proving
           ? { dummySlot: 1, lastDamage: 0, totalDamage: 0 }

@@ -199,21 +199,31 @@ test('Holy Orb follows Alice for five pulses, healing allies and resisting contr
   ally.x = 4;
   enemy.x = 3;
   enemy.z = -25;
+  // Count the orb's heals, not the ally's health: a hero at rest also recovers quietly.
+  let healed = 0;
+  const step = (ticks) => {
+    for (let i = 0; i < ticks; i++) {
+      m.step();
+      for (const change of m.healthChanges)
+        if (change.tick === m.tick && change.target === ally.slot && change.amount > 0)
+          healed += change.amount;
+    }
+  };
   assert.ok(m.cast(0, 3));
   assert.equal(m.jump(0), false);
-  advance(m, RAID_HZ);
-  assert.equal(ally.hp, 17);
+  step(RAID_HZ);
+  assert.equal(healed, 12);
   enemy.z = r.z + 1;
   assert.ok(m.cast(2, 1, 0));
-  m.step();
+  step(1);
   assert.equal(r.silenced, 0);
   const before = enemy.hp;
-  advance(m, 4 * RAID_HZ - 1);
-  assert.equal(ally.hp, 65);
+  step(4 * RAID_HZ - 1);
+  assert.equal(healed, 60);
   assert.equal(before - enemy.hp, 4 * raidChampionDamage(enemy.hero, 'magic', 14));
   assert.ok(m.jump(0));
-  advance(m, RAID_HZ);
-  assert.equal(ally.hp, 65);
+  step(RAID_HZ);
+  assert.equal(healed, 60, 'the orb has ended');
 });
 
 test('Alice bot prioritizes a wounded partner', () => {

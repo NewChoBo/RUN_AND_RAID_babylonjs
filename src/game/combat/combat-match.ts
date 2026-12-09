@@ -40,6 +40,7 @@ import {
   type AreaAttack,
 } from './attack-rule.ts';
 import { unitDirection, type ShotDirection } from './projectiles/projectile-contact.ts';
+import type { RestRecovery } from './rest-recovery.ts';
 import { CAST_BUFFER_SECONDS, CAST_TIME_SECONDS, type BufferedCast } from './skills/cast-buffer.ts';
 import { projectileTargets } from './projectiles/projectile-targets.ts';
 import { Projectiles, type ProjectileLaunch } from './projectiles/projectiles.ts';
@@ -165,6 +166,11 @@ export interface CombatMatchOptions {
     runner: CombatantView,
   ) => { height: number; radius: number } | undefined;
   readonly npcBasicAttack?: (runner: CombatantView) => NpcBasicAttack | undefined;
+  /**
+   * How a combatant recovers health after going without damage, or nothing for one that does not,
+   * such as a monster. The mode decides who recovers; nobody does when absent.
+   */
+  readonly restRecovery?: (runner: CombatantView) => RestRecovery | undefined;
 }
 
 /** The authority advances exactly one tick per step. All damage in a tick resolves together. */
@@ -191,6 +197,9 @@ export class CombatMatch {
   readonly #bufferedCasts: (BufferedCast | null)[];
   /** The tick each slot's last cast recovery ends; skills pressed before it wait. */
   readonly #recoveredAt: number[];
+  readonly #restRecovery?: CombatMatchOptions['restRecovery'];
+  /** The tick each slot last took damage, shielded or not. */
+  readonly #hurtAt: number[];
 
   readonly #skill: NonNullable<CombatMatchOptions['skill']>;
   readonly #npcBasicAttack?: CombatMatchOptions['npcBasicAttack'];
@@ -239,6 +248,7 @@ export class CombatMatch {
     training,
     npcBasicAttack,
     projectileBody,
+    restRecovery,
     skill = (runner, slot) => {
       const definition = heroDefinition(runner.hero);
       return poweredSkill(definition.skills[slot], slot, definition.powers, runner.rageLoadout);
@@ -281,6 +291,7 @@ export class CombatMatch {
       finish: () => {
         this.#finishCombatTick();
         this.#castBuffered();
+        this.#recoverAtRest();
       },
     });
     this.rulesVersion = rulesVersion;
@@ -295,6 +306,8 @@ export class CombatMatch {
     this.#lastAim = runners.map(() => new LastAim());
     this.#bufferedCasts = runners.map(() => null);
     this.#recoveredAt = runners.map(() => 0);
+    this.#hurtAt = runners.map(() => 0);
+    this.#restRecovery = restRecovery;
     this.#hits = new CombatHitResolution(
       this.#contexts,
       (slot) => this.#heroes[slot]!.events,
@@ -1068,6 +1081,36 @@ export class CombatMatch {
         continue;
       this.#bufferedCasts[slot] = null;
       this.#castNow(slot, held.skill, held.aim);
+    }
+  }
+
+  /**
+   * A hero that has taken no damage for `afterSeconds` regains a share of its health once a
+   * second, quietly: no number or sound, as a hit or a heal has. A training dummy keeps its wounds.
+   */
+  #recoverAtRest() {
+    const changes = this.healthChanges;
+    for (let i = changes.length - 1; i >= 0 && changes[i]!.tick === this.tick; i--) {
+      const change = changes[i]!;
+      if (typeof change.target === 'number' && (change.amount < 0 || (change.absorbed ?? 0) > 0))
+        this.#hurtAt[change.target] = this.tick;
+    }
+    if (!this.#restRecovery) return;
+    for (const r of this.#runners) {
+      if (
+        r.respawn ||
+        r.hp >= r.stats.hp ||
+        r.trainingDummy ||
+        r.slot === this.#training?.dummySlot
+      )
+        continue;
+      const rest = this.#restRecovery(r);
+      if (!rest) continue;
+      const rested =
+        this.tick - this.#hurtAt[r.slot]! - secondsToTicks(rest.afterSeconds, this.tickRate);
+      if (rested < 0 || rested % this.tickRate !== 0) continue;
+      const amount = Math.max(1, Math.round((r.stats.hp * rest.percentPerSecond) / 100));
+      r.hp = Math.min(r.stats.hp, r.hp + amount);
     }
   }
 
