@@ -87,4 +87,4 @@ def publish_outfits(files):
                 continue
             skin = fields[1]
         outfits.append({"group": group.lower(), "skin": skin, "model": item["model"]})
-    save_json(ROOT / "src/content/raid/local-outfits.json", outfits)
+    save_json(ROOT / "src/content/characters/local/outfits.json", outfits)

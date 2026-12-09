@@ -10,7 +10,7 @@ import { characterFace } from '#content/characters/catalogs/character-assets.ts'
 import { officialGuides } from '#content/characters/catalogs/official-guides.ts';
 import { outfitCatalog, outfitName } from '#content/characters/catalogs/battle-outfits.ts';
 import { versionedModelUrl } from '#content/characters/catalogs/model-url.ts';
-import { raidOutfits } from '#content/characters/catalogs/outfits.ts';
+import { heroOutfits } from '#content/characters/catalogs/outfits.ts';
 import { HERO_IDS, isOriginalRaidHero } from '#game/raid/heroes/hero-id.ts';
 import {
   raidDisplaySkillRange,
@@ -50,7 +50,7 @@ for (const i of illustrations) {
     });
   }
 }
-for (const o of raidOutfits) {
+for (const o of heroOutfits) {
   const id = o.group + '/' + o.skin;
   const outfit = outfitsById.get(id);
   const item = {

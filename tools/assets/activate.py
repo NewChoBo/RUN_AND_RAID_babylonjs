@@ -60,7 +60,7 @@ def activate(hero, path):
     # The descriptor changes only after the new, immutable GLB is in place.
     file=f"playable/{hero}-{signature[:16]}.glb"
     write_changed(PUBLIC/file,data)
-    save_json(ROOT/"src/content/raid/ready-heroes"/(hero+".json"),{"file":file})
+    save_json(ROOT/"src/content/characters/local/ready-heroes"/(hero+".json"),{"file":file})
     return file
 
 

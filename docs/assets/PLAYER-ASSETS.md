@@ -96,7 +96,7 @@ uv run --no-project --python 3.13 --with bpy==5.3.0 --with pillow==13.0.0 python
 python tools/assets/activate.py hammer C:/art/hammer-ready.glb
 ```
 
-등록 가능한 클립 이름은 `run`, `walk`, `jump`, `death`, `basic`, `pulse`, `bolt`, `field`, `fury`이다. 이전 GLB의 `fall`은 사망 클립인 `death`로 읽는다. 스킨이 없거나 클립이 빠진 GLB는 등록하기 전에 오류를 표시한다. 게임은 출전 스킨에 연결된 공개 GLB를 먼저 사용한다. 공개 기본 모델이 없는 주자는 영웅 ID로 등록한 로컬 GLB, 기존 연습 모델 순으로 사용한다. 로컬 등록 뒤 개발 서버를 다시 열거나 배포본을 다시 빌드한다. 베이크 모델 등록을 해제하려면 `src/content/raid/ready-heroes/<hero>.json`을 제거한다.
+등록 가능한 클립 이름은 `run`, `walk`, `jump`, `death`, `basic`, `pulse`, `bolt`, `field`, `fury`이다. 이전 GLB의 `fall`은 사망 클립인 `death`로 읽는다. 스킨이 없거나 클립이 빠진 GLB는 등록하기 전에 오류를 표시한다. 게임은 출전 스킨에 연결된 공개 GLB를 먼저 사용한다. 공개 기본 모델이 없는 주자는 영웅 ID로 등록한 로컬 GLB, 기존 연습 모델 순으로 사용한다. 로컬 등록 뒤 개발 서버를 다시 열거나 배포본을 다시 빌드한다. 베이크 모델 등록을 해제하려면 `src/content/characters/local/ready-heroes/<hero>.json`을 제거한다.
 
 ### 무기 뼈는 척추에 매단다
 

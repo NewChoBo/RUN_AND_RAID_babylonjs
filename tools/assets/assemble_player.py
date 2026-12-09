@@ -374,7 +374,7 @@ if __name__ == "__main__":
         bodies = {
             r["model"]: r for r in read_json(PUBLIC / "catalog.json")["files"] if r.get("model")
         }
-        for outfit in read_json(ROOT / "src/content/raid/local-outfits.json"):
+        for outfit in read_json(ROOT / "src/content/characters/local/outfits.json"):
             group, skin = outfit["group"], outfit["skin"]
             if (group, skin) in approved and (not args.groups or group in args.groups):
                 item = bodies[outfit["model"]]
