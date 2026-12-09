@@ -32,6 +32,7 @@ import type { HeroId } from '#game/heroes/hero-id.ts';
 import { SURVIVAL_FIELD_SIZE } from '#game/survivors/field-movement.ts';
 import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
 import { heroModelSpec, type HeroModelSource } from '../actors/hero-model.ts';
+import { monsterWarningDraws } from '../actors/monster-warning-draws.ts';
 import { aimGuideDraws } from '../combat/aim/aim-guide.ts';
 import { combatEffectDraws } from '../combat/effects/combat-effect-draws.ts';
 import { combatAccentDraws } from '../combat/effects/combat-accent-draws.ts';
@@ -377,18 +378,39 @@ const lightningRim = '#8fd8ff';
 const columnHeight = 7;
 
 /**
- * What a run lays on the field: experience gems spinning above the grass, and the arena's
- * lightning, first as a ring that fills toward its strike and then as a bolt from the sky.
+ * What a run lays on the field: experience gems spinning above the grass, the warnings and blows
+ * of its monsters' acts, and the arena's lightning, first as a ring that fills toward its strike
+ * and then as a bolt from the sky. `tickRate`: the match's ticks a second.
  */
 export function survivalRunDraws(
   run: SurvivalRunView,
   clock: number,
   state: SurvivalFrame,
+  tickRate = 30,
 ): Draw[] {
   const draws: Draw[] = [];
   const seconds = state.seconds;
   // Everything a run lays on the field stands on the ground where it is, a ledge or a hill too.
   const ground = (x: number, z: number) => state.groundAt?.(x, z) ?? 0;
+  draws.push(
+    ...monsterWarningDraws({
+      warnings: state.sees
+        ? run.telegraphs.filter((warning) =>
+            warning.shape === 'line'
+              ? state.sees!(warning.from.x, warning.from.z)
+              : state.sees!(warning.x, warning.z),
+          )
+        : run.telegraphs,
+      mended: run.mended,
+      clock,
+      tickRate,
+      ground,
+      bodyAt: (slot) => {
+        const actor = state.actors[slot];
+        return actor?.visible ? { position: actor.position, head: actor.barHeight } : undefined;
+      },
+    }),
+  );
   for (const gem of run.gems) {
     const size = 0.16 + Math.min(0.2, gem.value * 0.03);
     const bob = ground(gem.x, gem.z) + 0.32 + Math.sin(seconds * 3 + gem.id) * 0.06;
@@ -603,6 +625,7 @@ export function createSurvivalScene(
           position,
           yaw: yaws[slot] ?? 0,
           ...(actor.pose && { pose: actor.pose.layers }),
+          ...(actor.tint && { tint: actor.tint }),
           ...(actor.opacity !== undefined && { opacity: actor.opacity }),
         });
       if (actor.shadow)
@@ -656,7 +679,14 @@ export function createSurvivalScene(
       });
     }
     if (source.run)
-      draws.push(...survivalRunDraws(source.run, source.combatView.tick + state.subtick, state));
+      draws.push(
+        ...survivalRunDraws(
+          source.run,
+          source.combatView.tick + state.subtick,
+          state,
+          source.combatView.combatants[source.playerSlot]?.tickRate,
+        ),
+      );
     if (state.aim) {
       const { origin } = state.aim;
       const caster = source.combatView.combatants.find(

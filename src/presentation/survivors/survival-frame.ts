@@ -21,8 +21,9 @@ import type { SurvivalPosition } from '#game/survivors/field-movement.ts';
 import type { PracticeEncounter } from '#game/survivors/practice-session.ts';
 import type { SurvivalRunView } from '#game/survivors/run/survival-run.ts';
 import { FIELD_DORMANT_TICKS } from '#game/session/field-match.ts';
-import { monsterKinds } from '#game/monsters/monster-kinds.ts';
-import { monsterModelId, monsterModels } from '#content/monsters/monster-models.ts';
+import { monsterKinds, type MonsterKind } from '#game/monsters/monster-kinds.ts';
+import { monsterLook, monsterModelId } from '#content/monsters/monster-models.ts';
+import { fuseTint, monsterFuse } from '../actors/monster-warning-draws.ts';
 import { monsterMotion } from '../actors/slime-motion.ts';
 import { slime } from '#game/monsters/slime.ts';
 import type { MotionClips, MotionPlayback } from '../actors/combat-motion.ts';
@@ -94,6 +95,8 @@ export interface SurvivalActorFrame {
   readonly ground?: number;
   /** How much of the actor shows while it fades into or out of the fog. Whole when absent. */
   readonly opacity?: number;
+  /** sRGB hex multiplied into the model's colours: a monster kind's tint, or its fuse's blink. */
+  readonly tint?: string;
   /** Height of the health bar and damage numbers above `position`. */
   readonly barHeight: number;
   /** Size of the health bar. Practice targets have none. */
@@ -236,21 +239,22 @@ export function createSurvivalFrames(
         const model = monsterModelId(reserved);
         const clips = models.monsters?.[model];
         const kind = run.enemyKind(slot);
+        const body: MonsterKind = monsterKinds[reserved];
+        const look = monsterLook(reserved);
+        const fuse = combatant.respawn
+          ? undefined
+          : monsterFuse(run.telegraphs, slot, tick + subtick, combatant.tickRate);
+        const tint = fuse ? fuseTint(look.tint, fuse, input.reducedMotion) : look.tint;
+        // A boss and a champion always show their health; the rest show it once they are hurt.
+        const marked = slot === run.bossSlot || !!body.elite;
         const motion =
           kind && clips
-            ? monsterMotion(
-                monsterModels[kind].clips,
-                clips.clips,
-                view,
-                combatant,
-                subtick,
-                FIELD_DORMANT_TICKS,
-              )
+            ? monsterMotion(look.clips, clips.clips, view, combatant, subtick, FIELD_DORMANT_TICKS)
             : undefined;
         if (motion?.charge !== undefined && !unseen(slot))
           tells.push({
             position: { x: point.x, y: combatant.floor, z: point.z },
-            radius: 'projectile' in monsterKinds[reserved] ? 0.55 : monsterKinds[reserved].reach,
+            radius: body.projectile ? 0.55 : body.reach,
             opacity: 0.42 + motion.charge * 0.58,
           });
         const playback: MotionPlayback | undefined = motion && {
@@ -274,11 +278,16 @@ export function createSurvivalFrames(
           hit: survivalTargetHit(view, slot),
           shadow: !!playback && !combatant.respawn,
           ground: combatant.floor,
-          barHeight: monsterModels[reserved].headHeight,
-          // Only the boss always shows its bar; the rest show it once they are hurt.
-          ...((slot === run.bossSlot || combatant.hp < combatant.stats.hp) && {
+          barHeight: look.headHeight,
+          ...(tint && { tint }),
+          ...((marked || combatant.hp < combatant.stats.hp) && {
             bar: {
-              width: slot === run.bossSlot ? bars.enemy.width * 2 : bars.enemy.width,
+              width:
+                slot === run.bossSlot
+                  ? bars.enemy.width * 2
+                  : body.elite
+                    ? bars.enemy.width * 1.5
+                    : bars.enemy.width,
               thickness: bars.enemy.thickness,
               ally: false,
             },
