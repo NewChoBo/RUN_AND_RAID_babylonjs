@@ -32,6 +32,31 @@ test('authored conditions run once per trial and resolve the goal before the dea
   assert.equal(retry.score, 1);
 });
 
+test('scripted conditions share the authored score, fire once per run and stop at victory', () => {
+  const authored = { id: 'opening', when: { kind: 'start' }, action: { kind: 'score', points: 1 } };
+  const gate = { id: 'gate', hp: 60, maxHp: 60 };
+  const battle = { objects: [gate] };
+  const script = {
+    id: 'weakened',
+    when: ({ battle }) => battle.objects[0].hp <= 30,
+    action: { kind: 'score', points: 1 },
+  };
+  const scenario = { target: 3, limit: 0, events: [authored] };
+  const run = new MapScenarioRun(scenario, 30, [script]);
+  run.step(0, point, battle);
+  assert.equal(run.score, 1);
+  gate.hp = 30;
+  run.step(1, point, battle);
+  run.step(2, point, battle);
+  assert.equal(run.score, 2);
+  const retry = new MapScenarioRun({ ...scenario, target: 2 }, 30, [
+    script,
+    { id: 'late', when: () => true, action: { kind: 'lose' } },
+  ]);
+  retry.step(0, point, battle);
+  assert.equal(retry.outcome, 'win');
+});
+
 test('local maps preserve old geometry, independent settings and validated event order', () => {
   const original = initialLibrary('Courtyard', JSON.stringify({ version: 1, pieces: [] }));
   assert.deepEqual(original.maps[0].pieces, []);

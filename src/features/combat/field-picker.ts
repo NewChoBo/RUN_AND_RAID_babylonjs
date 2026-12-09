@@ -42,6 +42,7 @@ export function openFieldPicker(
   title: string,
   configure: (menu: HTMLElement) => FieldLaunch,
   exitLabel = t('survivors', 'exit'),
+  heroes: readonly HeroId[] = ORIGINAL_HERO_IDS,
 ) {
   const picker = element('main', document.body);
   picker.className = 'survival-field';
@@ -99,7 +100,7 @@ export function openFieldPicker(
         error instanceof FieldLaunchError ? error.message : t('survivors', 'error');
     }
   }
-  for (const hero of ORIGINAL_HERO_IDS) {
+  for (const hero of heroes) {
     const button: HTMLButtonElement = uiButton(t('raid', hero), {
       action: () => void start(hero, button),
     });

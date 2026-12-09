@@ -27,6 +27,7 @@ export const ko = {
     killHud: '내 처치 {value}/{target}',
     aliveHud: '생존 {value}/{total}',
     missingObjective: '이벤트에서 파괴 대상을 지정하세요. 장면에 배치한 모델을 선택할 수 있습니다.',
+    invalidScript: '스크립트 이벤트의 ID, 조건, 동작을 확인하세요. 이벤트 ID는 고유해야 합니다.',
     earlier: '앞으로',
     later: '뒤로',
     pan: '화면 이동',

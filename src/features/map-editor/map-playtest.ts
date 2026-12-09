@@ -1,11 +1,12 @@
 import { t } from '#content/locales/locale.ts';
 import { draftFieldMap } from '#content/terrain/map-draft.ts';
-import { type EditorMap } from '#content/terrain/map-project.ts';
-import { MapScenarioRun } from '#game/session/map-scenario.ts';
+import { type EditorMap, validMapAction } from '#content/terrain/map-project.ts';
+import { MapScenarioRun, type MapScriptEvent } from '#game/session/map-scenario.ts';
+import type { HeroId } from '#game/heroes/hero-id.ts';
 import { quarterDirection } from '#presentation/terrain/quarter-view.ts';
 import { element, uiButton } from '../../ui/elements.ts';
 import type { FieldCombatMode, FieldScenario } from '../combat/field-combat-mode.ts';
-import { openFieldPicker } from '../combat/field-picker.ts';
+import { FieldLaunchError, openFieldPicker } from '../combat/field-picker.ts';
 import { mountCombatField } from '../combat/field-screen.ts';
 import { mapObjectLabel } from './rule-text.ts';
 
@@ -15,6 +16,10 @@ export function testEditorMap(
   training: FieldScenario,
   map: EditorMap,
   tps: FieldCombatMode,
+  options?: {
+    heroes: readonly HeroId[];
+    events?: (map: Pick<EditorMap, 'id' | 'name'>) => readonly MapScriptEvent[];
+  },
 ) {
   const mode =
     map.view === 'third' ? tps : { attacks: 'assisted' as const, direction: quarterDirection };
@@ -23,18 +28,30 @@ export function testEditorMap(
     exit,
     map.name,
     () => async (entry) => {
-      const field = await training.open(
-        entry,
-        draftFieldMap(map.pieces, map.scenario),
-        mode.attacks,
-      );
+      const { scenario } = map;
+      const scripts = options?.events?.({ id: map.id, name: map.name }) ?? [];
+      const ids = new Set(scenario.events.map((event) => event.id));
+      if (!Array.isArray(scripts)) throw new FieldLaunchError(t('editor', 'invalidScript'));
+      for (const event of scripts) {
+        if (
+          !event ||
+          typeof event.id !== 'string' ||
+          !event.id ||
+          ids.has(event.id) ||
+          typeof event.when !== 'function' ||
+          !validMapAction(event.action)
+        )
+          throw new FieldLaunchError(t('editor', 'invalidScript'));
+        ids.add(event.id);
+      }
+      const field = await training.open(entry, draftFieldMap(map.pieces, scenario), mode.attacks);
       entry.signal.throwIfAborted();
       const { session } = field;
-      const run = new MapScenarioRun(map.scenario, session.tickRate);
-      const killGoals = map.scenario.events
+      const run = new MapScenarioRun(scenario, session.tickRate, scripts);
+      const killGoals = scenario.events
         .flatMap(({ when }) => (when.kind === 'kills' ? [when.count] : []))
         .sort((a, b) => a - b);
-      const elimination = map.scenario.events.some(({ when }) => when.kind === 'soleSurvivor');
+      const elimination = scenario.events.some(({ when }) => when.kind === 'soleSurvivor');
       let battle = field.readMapBattle?.();
       run.step(session.tick, session.position, battle);
       const advance = () => {
@@ -102,5 +119,6 @@ export function testEditorMap(
       );
     },
     t('editor', 'back'),
+    options?.heroes,
   );
 }

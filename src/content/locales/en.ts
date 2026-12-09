@@ -28,6 +28,8 @@ export const en = {
     killHud: 'Your kills {value}/{target}',
     aliveHud: 'Alive {value}/{total}',
     missingObjective: 'Choose a placed model as the destruction target in Events.',
+    invalidScript:
+      'Check the script event IDs, conditions and actions. Each event needs its own ID.',
     earlier: 'Move up',
     later: 'Move down',
     pan: 'Pan',

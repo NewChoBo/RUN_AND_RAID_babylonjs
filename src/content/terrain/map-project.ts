@@ -1,4 +1,4 @@
-import type { MapEvent, MapScenario } from '#game/session/map-scenario.ts';
+import type { MapAction, MapEvent, MapScenario } from '#game/session/map-scenario.ts';
 import { mapSize, newMapDraft, readMapDraft, readMapPieces, type MapPiece } from './map-draft.ts';
 
 export interface EditorMap {
@@ -28,8 +28,7 @@ const integer = (v: unknown, min: number, max: number): v is number =>
   numeric(v, min, max) && Number.isInteger(v);
 export const mapLimits = { name: 64, points: 999, seconds: 3600, message: 160, radius: 16 };
 function validEvent(v: unknown): v is MapEvent {
-  if (!record(v) || typeof v.id !== 'string' || !v.id || !record(v.when) || !record(v.action))
-    return false;
+  if (!record(v) || typeof v.id !== 'string' || !v.id || !record(v.when)) return false;
   const { when, action } = v;
   const condition =
     when.kind === 'start' ||
@@ -41,14 +40,24 @@ function validEvent(v: unknown): v is MapEvent {
       numeric(when.x, -mapSize.x / 2, mapSize.x / 2) &&
       numeric(when.z, -mapSize.z / 2, mapSize.z / 2) &&
       numeric(when.radius, 0.5, mapLimits.radius));
+  return condition && validMapAction(action);
+}
+export function validMapAction(action: unknown): action is MapAction {
   return (
-    condition &&
+    record(action) &&
     (action.kind === 'win' ||
       action.kind === 'lose' ||
       (action.kind === 'score' && integer(action.points, 1, mapLimits.points)) ||
       (action.kind === 'message' &&
         typeof action.text === 'string' &&
         action.text.length <= mapLimits.message))
+  );
+}
+function validMapEvents(events: unknown): events is readonly MapEvent[] {
+  return (
+    Array.isArray(events) &&
+    events.every(validEvent) &&
+    new Set(events.map((event: MapEvent) => event.id)).size === events.length
   );
 }
 export function readLibrary(raw: string): MapLibrary | undefined {
@@ -79,9 +88,7 @@ export function readLibrary(raw: string): MapLibrary | undefined {
       !s ||
       !integer(s.target, 0, mapLimits.points) ||
       !integer(s.limit, 0, mapLimits.seconds) ||
-      !Array.isArray(s.events) ||
-      !s.events.every(validEvent) ||
-      new Set(s.events.map((e: MapEvent) => e.id)).size !== s.events.length
+      !validMapEvents(s.events)
     )
       return;
     maps.push({ id: m.id, name: m.name, pieces, view: m.view, scenario: s });

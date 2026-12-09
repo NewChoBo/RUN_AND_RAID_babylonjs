@@ -14,6 +14,7 @@ import {
   newEditorMap,
   readLibrary,
   type EditorMap,
+  type MapLibrary,
 } from '#content/terrain/map-project.ts';
 import { quarterDirection } from '#presentation/terrain/quarter-view.ts';
 import { editorFrame } from '#presentation/terrain/editor-scene.ts';
@@ -35,17 +36,19 @@ export function openMapEditor(
   signal: AbortSignal,
   exit: () => void,
   play: (map: EditorMap, lifetime: AbortSignal, back: () => void) => void,
+  project?: { initial: MapLibrary; storageKey: string },
 ) {
   const main = element('main', document.body);
   main.className = 'map-editor ui-surface';
-  let library = initialLibrary(label('courtyard'), null),
+  const key = project?.storageKey ?? libraryKey;
+  let library = project?.initial ?? initialLibrary(label('courtyard'), null),
     storageFailed = false;
   let damagedSave = false;
   try {
-    const saved = localStorage.getItem(libraryKey);
-    if (saved === null)
+    const saved = localStorage.getItem(key);
+    if (saved === null && !project)
       library = initialLibrary(label('courtyard'), localStorage.getItem(draftKey));
-    else {
+    else if (saved !== null) {
       const restored = readLibrary(saved);
       if (restored) library = restored;
       else damagedSave = storageFailed = true;
@@ -274,7 +277,7 @@ export function openMapEditor(
     };
     if (damagedSave) return;
     try {
-      localStorage.setItem(libraryKey, JSON.stringify(library));
+      localStorage.setItem(key, JSON.stringify(library));
       storageFailed = false;
     } catch {
       storageFailed = true;
